@@ -38,3 +38,10 @@ export function getActivePresetValues(
 		] )
 	);
 }
+
+export function withPresetValue( values: WidgetValues | undefined, presetId: string, optionId: string ): WidgetValues {
+	return {
+		...values,
+		[ PRESETS_VALUES_KEY ]: { ...getStoredPresetValues( values ), [ presetId ]: optionId },
+	};
+}

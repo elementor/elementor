@@ -13,7 +13,13 @@ import {
 	WIDGET_DEFINITION,
 	WIDGET_ID,
 } from '../../closed-structure/__tests__/closed-structure-fixture';
-import { type CompositeWidgetQuickEdit } from '../../types';
+import {
+	type CompositeWidgetPreset,
+	type CompositeWidgetPresetOption,
+	type CompositeWidgetQuickEdit,
+} from '../../types';
+import { isPresetOverridden } from '../appearance/is-preset-overridden';
+import { setPresetValue } from '../appearance/set-preset-value';
 import { WidgetStyleTab } from '../widget-style-tab';
 
 const REGISTERED_STYLE_PROP = 'gap';
@@ -65,11 +71,43 @@ jest.mock( '@elementor/editor-elements', () => ( {
 	getElementType: jest.fn(),
 } ) );
 
+jest.mock( '../appearance/set-preset-value' );
+jest.mock( '../appearance/is-preset-overridden' );
+
 const CLASSES_PROP_TYPE = { kind: 'plain', key: 'classes' } as PropType;
 const LABEL_STYLE_ID = 'e-label-style';
 
-const renderTab = ( fixture: ClosedStructureFixture, quickEdit: CompositeWidgetQuickEdit[] ) => {
-	setCompositeWidgetDefinitions( { [ WIDGET_ID ]: { ...WIDGET_DEFINITION, style: { quick_edit: quickEdit } } } );
+const presetOption = ( id: string, label: string ): CompositeWidgetPresetOption => ( {
+	id,
+	label,
+	styles: {
+		label: {
+			variants: [
+				{
+					meta: { breakpoint: 'desktop', state: null },
+					props: { color: { $$type: 'color', value: '#111111' } },
+					custom_css: null,
+				},
+			],
+		},
+	},
+} );
+
+const LABEL_COLOR_PRESET: CompositeWidgetPreset = {
+	id: 'label_color',
+	label: 'Label color',
+	default: 'light',
+	options: [ presetOption( 'light', 'Light' ), presetOption( 'dark', 'Dark' ) ],
+};
+
+const renderTab = (
+	fixture: ClosedStructureFixture,
+	quickEdit: CompositeWidgetQuickEdit[],
+	appearance: CompositeWidgetPreset[] = []
+) => {
+	setCompositeWidgetDefinitions( {
+		[ WIDGET_ID ]: { ...WIDGET_DEFINITION, style: { appearance, quick_edit: quickEdit } },
+	} );
 
 	const element = { id: fixture.root.id, type: 'e-flexbox' };
 	const elementType = createMockElementType( { key: 'e-flexbox', propsSchema: { classes: CLASSES_PROP_TYPE } } );
@@ -167,5 +205,92 @@ describe( '<WidgetStyleTab />', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: 'Edit container' } ) );
 
 		expect( screen.getByText( 'Root style tab' ) ).toBeInTheDocument();
+	} );
+
+	describe( 'Appearance', () => {
+		beforeEach( () => {
+			jest.mocked( isPresetOverridden ).mockReturnValue( false );
+		} );
+
+		it( "should select the copy's stored option", () => {
+			// Arrange
+			fixture.root.model.set( 'widget', {
+				id: WIDGET_ID,
+				version: 1,
+				values: { presets: { label_color: 'dark' } },
+			} );
+
+			// Act
+			renderTab( fixture, [], [ LABEL_COLOR_PRESET ] );
+
+			// Assert
+			expect( screen.getByText( 'Appearance' ) ).toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'Dark' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+			expect( screen.getByRole( 'button', { name: 'Light' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		} );
+
+		it( 'should select the preset default when the copy has no stored option', () => {
+			// Act
+			renderTab( fixture, [], [ LABEL_COLOR_PRESET ] );
+
+			// Assert
+			expect( screen.getByRole( 'button', { name: 'Light' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+		} );
+
+		it( 'should store a click on another option, and ignore a click on the active one', () => {
+			// Arrange
+			renderTab( fixture, [], [ LABEL_COLOR_PRESET ] );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Dark' } ) );
+
+			// Assert
+			expect( setPresetValue ).toHaveBeenCalledTimes( 1 );
+			expect( setPresetValue ).toHaveBeenCalledWith( {
+				rootId: fixture.root.id,
+				preset: LABEL_COLOR_PRESET,
+				optionId: 'dark',
+			} );
+		} );
+
+		it( 'should mark the preset Custom when a style above the widget layer overrides the active option', () => {
+			// Arrange
+			jest.mocked( isPresetOverridden ).mockReturnValue( true );
+
+			// Act
+			renderTab( fixture, [], [ LABEL_COLOR_PRESET ] );
+
+			// Assert
+			expect( screen.getByText( 'Custom' ) ).toBeInTheDocument();
+			expect( isPresetOverridden ).toHaveBeenCalledWith( {
+				rootId: fixture.root.id,
+				preset: LABEL_COLOR_PRESET,
+				optionId: 'light',
+				breakpoint: 'tablet',
+			} );
+		} );
+
+		it( 'should use a select for four or more options', () => {
+			// Arrange
+			const preset = {
+				...LABEL_COLOR_PRESET,
+				options: [ 'a', 'b', 'c', 'd' ].map( ( id ) => presetOption( id, id.toUpperCase() ) ),
+				default: 'c',
+			};
+
+			// Act
+			renderTab( fixture, [], [ preset ] );
+
+			// Assert
+			expect( screen.getByRole( 'combobox', { name: 'Label color' } ) ).toHaveTextContent( 'C' );
+		} );
+
+		it( 'should not render the Appearance section when the definition has no presets', () => {
+			// Act
+			renderTab( fixture, [] );
+
+			// Assert
+			expect( screen.queryByText( 'Appearance' ) ).not.toBeInTheDocument();
+		} );
 	} );
 } );
