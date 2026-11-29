@@ -6,7 +6,19 @@ const logger = createLogger();
 
 const DEFAULT_LIST_PER_PAGE = 100;
 
-async function fetchAllPaginated( fetchPage, pageFailureLogMessage ) {
+function resolveTotalPages( first, perPage ) {
+	if ( typeof first.totalPages === 'number' && first.totalPages >= 1 ) {
+		return first.totalPages;
+	}
+
+	if ( typeof first.totalItems === 'number' && first.totalItems >= 0 && perPage > 0 ) {
+		return Math.max( 1, Math.ceil( first.totalItems / perPage ) );
+	}
+
+	return null;
+}
+
+async function fetchAllPaginated( fetchPage, pageFailureLogMessage, perPage = DEFAULT_LIST_PER_PAGE ) {
 	const first = await fetchPage();
 	if ( ! first.supported ) {
 		return { supported: false, items: [], skippedCount: 0 };
@@ -14,9 +26,19 @@ async function fetchAllPaginated( fetchPage, pageFailureLogMessage ) {
 
 	const collected = [ ...first.items ];
 	let skippedCount = first.skipped.length;
-	const totalPages = first.totalPages ?? 1;
+	const totalPages = resolveTotalPages( first, perPage );
+	let previousPageSize = first.items.length;
+	let page = 2;
 
-	for ( let page = 2; page <= totalPages; page += 1 ) {
+	while ( true ) {
+		if ( totalPages !== null ) {
+			if ( page > totalPages ) {
+				break;
+			}
+		} else if ( previousPageSize < perPage ) {
+			break;
+		}
+
 		try {
 			const next = await fetchPage( page );
 			if ( ! next.supported ) {
@@ -24,6 +46,8 @@ async function fetchAllPaginated( fetchPage, pageFailureLogMessage ) {
 			}
 			collected.push( ...next.items );
 			skippedCount += next.skipped.length;
+			previousPageSize = next.items.length;
+			page += 1;
 		} catch ( error ) {
 			logger.warn( pageFailureLogMessage, {
 				page,
@@ -40,7 +64,7 @@ async function fetchAllPaginated( fetchPage, pageFailureLogMessage ) {
 		items: collected,
 		skippedCount,
 		totalItems: first.totalItems ?? collected.length,
-		totalPages: first.totalPages ?? 1,
+		totalPages: totalPages ?? Math.max( 1, page - 1 ),
 	};
 }
 
@@ -91,6 +115,7 @@ export async function fetchAllAbilities( params = {} ) {
 			};
 		},
 		'Failed to fetch a page of WP abilities; continuing with the abilities collected so far',
+		perPage,
 	);
 
 	return {
@@ -118,6 +143,7 @@ export async function fetchAllAbilityCategories() {
 			};
 		},
 		'Failed to fetch a page of WP ability categories; continuing with categories collected so far',
+		DEFAULT_LIST_PER_PAGE,
 	);
 
 	return {

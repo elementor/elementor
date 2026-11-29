@@ -1,9 +1,16 @@
 import {
+	fetchAllAbilities,
 	groupAbilitiesByCategory,
 	indexCategoriesBySlug,
 	resolveCategorySlug,
 } from 'elementor/modules/agents/assets/js/admin/wp-abilities/abilities-catalog';
 import { UNCATEGORIZED_ABILITY_CATEGORY } from 'elementor/modules/agents/assets/js/admin/wp-abilities/types';
+import { listAbilities } from 'elementor/modules/agents/assets/js/admin/wp-abilities/wp-abilities-client';
+
+jest.mock( 'elementor/modules/agents/assets/js/admin/wp-abilities/wp-abilities-client', () => ( {
+	listAbilities: jest.fn(),
+	listAbilityCategories: jest.fn(),
+} ) );
 
 function makeAbility( overrides ) {
 	return {
@@ -60,5 +67,56 @@ describe( 'indexCategoriesBySlug', () => {
 		expect( index.get( 'elementor' )?.label ).toBe( 'Elementor' );
 		expect( index.get( 'angie-demo' )?.label ).toBe( 'Angie Demo' );
 		expect( index.get( 'missing' ) ).toBeUndefined();
+	} );
+} );
+
+describe( 'fetchAllAbilities pagination', () => {
+	beforeEach( () => {
+		jest.clearAllMocks();
+	} );
+
+	it( 'keeps paging while pages are full when totalPages header is missing', async () => {
+		listAbilities
+			.mockResolvedValueOnce( {
+				supported: true,
+				abilities: Array.from( { length: 2 }, ( _, i ) => makeAbility( { name: `a/item-${ i }`, category: 'data' } ) ),
+				skipped: [],
+			} )
+			.mockResolvedValueOnce( {
+				supported: true,
+				abilities: [ makeAbility( { name: 'a/item-2', category: 'data' } ) ],
+				skipped: [],
+			} );
+
+		const result = await fetchAllAbilities( { per_page: 2 } );
+
+		expect( listAbilities ).toHaveBeenCalledTimes( 2 );
+		expect( result.abilities ).toHaveLength( 3 );
+		expect( result.abilities.map( ( ability ) => ability.name ) ).toEqual( [
+			'a/item-0',
+			'a/item-1',
+			'a/item-2',
+		] );
+	} );
+
+	it( 'derives page count from totalItems when totalPages is missing', async () => {
+		listAbilities
+			.mockResolvedValueOnce( {
+				supported: true,
+				abilities: [ makeAbility( { name: 'a/one', category: 'data' } ) ],
+				skipped: [],
+				totalItems: 2,
+			} )
+			.mockResolvedValueOnce( {
+				supported: true,
+				abilities: [ makeAbility( { name: 'a/two', category: 'data' } ) ],
+				skipped: [],
+				totalItems: 2,
+			} );
+
+		const result = await fetchAllAbilities( { per_page: 1 } );
+
+		expect( listAbilities ).toHaveBeenCalledTimes( 2 );
+		expect( result.abilities.map( ( ability ) => ability.name ) ).toEqual( [ 'a/one', 'a/two' ] );
 	} );
 } );

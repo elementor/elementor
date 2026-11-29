@@ -39,18 +39,35 @@ export function abilityNameToToolName( abilityName ) {
 export function buildToolNameMap( abilityNames ) {
 	const toolToAbility = new Map();
 	const abilityToTool = new Map();
+	const skipped = [];
 
 	for ( const abilityName of abilityNames ) {
-		const toolName = abilityNameToToolName( abilityName );
+		let toolName;
+		try {
+			toolName = abilityNameToToolName( abilityName );
+		} catch ( error ) {
+			skipped.push( {
+				abilityName,
+				reason: error instanceof Error ? error.message : String( error ),
+			} );
+			continue;
+		}
+
 		if ( toolToAbility.has( toolName ) ) {
 			const previous = toolToAbility.get( toolName );
-			throw new Error( `Tool-name collision: ability "${ abilityName }" maps to "${ toolName }" but ability "${ previous }" already claimed it.` );
+			skipped.push( {
+				abilityName,
+				reason: `Tool-name collision: maps to "${ toolName }" but ability "${ previous }" already claimed it.`,
+			} );
+			continue;
 		}
+
 		toolToAbility.set( toolName, abilityName );
 		abilityToTool.set( abilityName, toolName );
 	}
 
 	return {
+		hasAbility: ( abilityName ) => abilityToTool.has( abilityName ),
 		toToolName: ( abilityName ) => {
 			const existing = abilityToTool.get( abilityName );
 			if ( existing ) {
@@ -60,5 +77,6 @@ export function buildToolNameMap( abilityNames ) {
 		},
 		toAbilityName: ( toolName ) => toolToAbility.get( toolName ),
 		entries: () => Array.from( toolToAbility.entries() ),
+		skipped,
 	};
 }

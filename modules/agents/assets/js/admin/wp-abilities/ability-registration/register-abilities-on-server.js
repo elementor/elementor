@@ -9,12 +9,11 @@ const logger = createLogger();
 
 export function registerAbilitiesOnServer( server, abilities ) {
 	const namedAbilities = abilities.filter( ( ability ) => ability.mcpType === 'tool' || ability.mcpType === 'prompt' );
-	let toolNameMap;
-	try {
-		toolNameMap = buildToolNameMap( namedAbilities.map( ( ability ) => ability.name ) );
-	} catch ( error ) {
-		logger.error( 'WP abilities catalog has name collisions; ability tools and prompts will not be registered', {
-			error: error instanceof Error ? error.message : String( error ),
+	const toolNameMap = buildToolNameMap( namedAbilities.map( ( ability ) => ability.name ) );
+
+	if ( toolNameMap.skipped.length > 0 ) {
+		logger.warn( 'Skipped WP abilities with invalid or colliding tool names; registering the rest', {
+			skipped: toolNameMap.skipped,
 		} );
 	}
 
@@ -25,13 +24,13 @@ export function registerAbilitiesOnServer( server, abilities ) {
 					registerAbilityResource( server, ability );
 					break;
 				case 'prompt':
-					if ( ! toolNameMap ) {
+					if ( ! toolNameMap.hasAbility( ability.name ) ) {
 						break;
 					}
 					registerAbilityPrompt( server, ability, toolNameMap );
 					break;
 				default:
-					if ( ! toolNameMap ) {
+					if ( ! toolNameMap.hasAbility( ability.name ) ) {
 						break;
 					}
 					registerAbilityTool( server, ability, toolNameMap );
