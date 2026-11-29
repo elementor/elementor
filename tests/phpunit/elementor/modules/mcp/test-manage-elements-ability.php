@@ -9,6 +9,7 @@ use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Editor_Config;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\GlobalClasses\Global_Class_Post;
 use Elementor\Modules\GlobalClasses\Global_Class_Post_Type;
 use Elementor\Modules\GlobalClasses\Global_Classes_Labels;
@@ -2247,6 +2248,100 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		// Assert.
 		$this->assertOkOperation( $result, 0 );
 		$this->assertNull( $this->find_element_in_document( $post_id, $widget['part'] ) );
+	}
+
+	public function test_execute__duplicates_moves_and_deletes_repeater_items_within_their_range() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$list = $this->given_list_widget_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_closed_structure()->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'duplicate', 'element_id' => $list['items'][0] ],
+				[ 'action' => 'move', 'element_id' => $list['items'][1], 'new_parent_id' => $list['container'], 'index' => 0 ],
+				[ 'action' => 'duplicate', 'element_id' => $list['items'][0] ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( 'partial_error', $result['status'] );
+		$this->assertSame( 'ok', $result['results'][0]['status'] );
+		$this->assertSame( 'ok', $result['results'][1]['status'] );
+		$this->assertSame( Closed_Structure::REPEATER_LIMIT_ERROR_CODE, $result['results'][2]['code'] );
+
+		$items = $this->find_element_in_document( $post_id, $list['container'] )['elements'];
+		$this->assertCount( Closed_Structure_Factory::LIST_MAX_ITEMS, $items );
+		$this->assertSame( $list['items'][1], $items[0]['id'] );
+	}
+
+	public function test_execute__rejects_moving_a_repeater_item_out_of_its_list() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$list = $this->given_list_widget_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_closed_structure()->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'move', 'element_id' => $list['items'][0], 'new_parent_id' => 'document' ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( Closed_Structure::ERROR_CODE, $result['results'][0]['code'] );
+	}
+
+	/**
+	 * @return array{root: string, container: string, items: string[]}
+	 */
+	private function given_list_widget_on_document( int $post_id ): array {
+		$ids = [
+			'root' => $this->random_element_id(),
+			'container' => $this->random_element_id(),
+			'items' => [ $this->random_element_id(), $this->random_element_id() ],
+		];
+
+		$items = array_map( fn ( string $item_id ) => [
+			'id' => $item_id,
+			'elType' => 'e-flexbox',
+			'settings' => [],
+			'part' => 'item',
+			'elements' => [
+				[
+					'id' => $this->random_element_id(),
+					'elType' => 'widget',
+					'widgetType' => 'e-heading',
+					'settings' => [],
+					'part' => 'item_title',
+					'elements' => [],
+				],
+			],
+		], $ids['items'] );
+
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $ids['root'],
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'part' => 'root',
+				'widget' => [ 'id' => Closed_Structure_Factory::LIST_WIDGET_ID, 'version' => 1 ],
+				'elements' => [
+					[
+						'id' => $ids['container'],
+						'elType' => 'e-flexbox',
+						'settings' => [],
+						'part' => 'items',
+						'elements' => $items,
+					],
+				],
+			],
+		] );
+
+		return $ids;
 	}
 
 	private function make_ability_with_closed_structure(): Manage_Elements_Ability {

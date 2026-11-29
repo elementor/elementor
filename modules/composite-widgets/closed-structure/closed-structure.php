@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\ClosedStructure;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 
@@ -16,7 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Closed_Structure {
 	const ERROR_CODE = 'elementor_widget_structure_closed';
+	const REPEATER_LIMIT_ERROR_CODE = 'elementor_widget_repeater_limit';
 	const DOCUMENT_ROOT_ID = 'document';
+	const DELETE_ACTION = 'delete';
+	const DUPLICATE_ACTION = 'duplicate';
+	const MOVE_ACTION = 'move';
+	const MIN_ITEM_PATH_LENGTH = 3;
 
 	private Widgets_Definitions_Registry $registry;
 
@@ -44,6 +50,73 @@ class Closed_Structure {
 		$path = $this->find_path( $tree, $parent_id );
 
 		return null !== $path && $this->is_closed_by( $path );
+	}
+
+	/**
+	 * A locked element can't be deleted, duplicated or moved, except a repeater item: it can be deleted or duplicated
+	 * within the repeater's `min` and `max`, and moved inside its own list.
+	 */
+	public function get_locked_element_error( array $tree, string $action, string $element_id, ?string $new_parent_id = null ): ?\WP_Error {
+		$item = $this->find_repeater_item( $tree, $element_id );
+
+		if ( null === $item ) {
+			return $this->element_error( $element_id );
+		}
+
+		$entry = $item['entry'];
+		$container_id = (string) ( $item['container']['id'] ?? '' );
+		$count = count( Repeaters::get_items( $item['container'], $entry ) );
+		$min = $entry[ Repeaters::MIN_KEY ] ?? 0;
+		$max = $entry[ Repeaters::MAX_KEY ] ?? null;
+
+		if ( self::DELETE_ACTION === $action && $count <= $min ) {
+			return $this->repeater_limit_error(
+				/* translators: 1: element ID, 2: repeater id, 3: minimum item count */
+				sprintf( __( 'Item "%1$s" can’t be deleted: repeater "%2$s" needs at least %3$d items.', 'elementor' ), $element_id, $entry[ Repeaters::REPEATER_KEY ], $min )
+			);
+		}
+
+		if ( self::DUPLICATE_ACTION === $action && null !== $max && $count >= $max ) {
+			return $this->repeater_limit_error(
+				/* translators: 1: element ID, 2: repeater id, 3: maximum item count */
+				sprintf( __( 'Item "%1$s" can’t be duplicated: repeater "%2$s" takes at most %3$d items.', 'elementor' ), $element_id, $entry[ Repeaters::REPEATER_KEY ], $max )
+			);
+		}
+
+		if ( self::MOVE_ACTION === $action && $new_parent_id !== $container_id ) {
+			return new \WP_Error(
+				self::ERROR_CODE,
+				/* translators: 1: element ID, 2: container element ID */
+				sprintf( __( 'Item "%1$s" can only move inside its own list: use new_parent_id "%2$s" with an index.', 'elementor' ), $element_id, $container_id ),
+				[
+					'status' => \WP_Http::BAD_REQUEST,
+					'element_id' => $element_id,
+				]
+			);
+		}
+
+		return null;
+	}
+
+	/**
+	 * @return array<string, string> Element id of every repeater item in the tree => its repeater id.
+	 */
+	public function get_repeater_item_ids( array $elements ): array {
+		$item_ids = [];
+
+		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+
+			if ( $this->is_registered_widget_root( $element ) ) {
+				$item_ids += $this->get_root_item_ids( $element );
+			}
+
+			$item_ids += $this->get_repeater_item_ids( $element['elements'] ?? [] );
+		}
+
+		return $item_ids;
 	}
 
 	public function element_error( string $element_id ): \WP_Error {
@@ -138,18 +211,75 @@ class Closed_Structure {
 		return $is_closed || $this->is_registered_widget_root( $element );
 	}
 
-	private function is_closed_by( array $ancestors ): bool {
-		foreach ( array_reverse( $ancestors ) as $node ) {
-			if ( $this->is_slot( $node ) ) {
-				return false;
-			}
+	private function repeater_limit_error( string $message ): \WP_Error {
+		return new \WP_Error( self::REPEATER_LIMIT_ERROR_CODE, $message, [ 'status' => \WP_Http::BAD_REQUEST ] );
+	}
 
-			if ( $this->is_registered_widget_root( $node ) ) {
-				return true;
+	/**
+	 * @return array{entry: array, container: array}|null
+	 */
+	private function find_repeater_item( array $tree, string $element_id ): ?array {
+		$path = $this->find_path( $tree, $element_id );
+
+		if ( null === $path || count( $path ) < self::MIN_ITEM_PATH_LENGTH ) {
+			return null;
+		}
+
+		$element = array_pop( $path );
+		$container = end( $path );
+		$root = $this->find_closing_root( $path );
+
+		foreach ( $root ? Repeaters::get_entries( $this->get_definition( $root ) ) : [] as $entry ) {
+			$is_item = ( $element[ Widget_Markers::PART_KEY ] ?? null ) === $entry[ Repeaters::ITEM_KEY ];
+			$is_container = ( $container[ Widget_Markers::PART_KEY ] ?? null ) === $entry[ Repeaters::CONTAINER_KEY ];
+
+			if ( $is_item && $is_container ) {
+				return [
+					'entry' => $entry,
+					'container' => $container,
+				];
 			}
 		}
 
-		return false;
+		return null;
+	}
+
+	private function get_root_item_ids( array $root ): array {
+		$item_ids = [];
+
+		foreach ( Repeaters::get_entries( $this->get_definition( $root ) ) as $entry ) {
+			foreach ( Repeaters::get_items( $root, $entry ) as $item ) {
+				if ( is_string( $item['id'] ?? null ) ) {
+					$item_ids[ $item['id'] ] = $entry[ Repeaters::REPEATER_KEY ];
+				}
+			}
+		}
+
+		return $item_ids;
+	}
+
+	private function get_definition( array $root ): array {
+		$marker = Widget_Markers::sanitize_widget( $root[ Widget_Markers::WIDGET_KEY ] ?? null );
+
+		return empty( $marker ) ? [] : ( $this->registry->get( $marker['id'] ) ?? [] );
+	}
+
+	private function is_closed_by( array $ancestors ): bool {
+		return null !== $this->find_closing_root( $ancestors );
+	}
+
+	private function find_closing_root( array $ancestors ): ?array {
+		foreach ( array_reverse( $ancestors ) as $node ) {
+			if ( $this->is_slot( $node ) ) {
+				return null;
+			}
+
+			if ( $this->is_registered_widget_root( $node ) ) {
+				return $node;
+			}
+		}
+
+		return null;
 	}
 
 	private function is_slot( array $node ): bool {
