@@ -111,6 +111,13 @@ export function setupRepeaterFixture(): RepeaterFixture {
 		)
 	);
 
+	root.model.set( 'elements', [
+		{
+			...features.model.toJSON(),
+			elements: [ heading.model.toJSON(), ...items.map( ( item ) => item.model.toJSON() ) ],
+		},
+	] as unknown as V1ElementModelProps[ 'elements' ] );
+
 	setCompositeWidgetDefinitions( { [ REPEATER_WIDGET_ID ]: REPEATER_DEFINITION } );
 
 	( window as unknown as { elementor: unknown } ).elementor = {

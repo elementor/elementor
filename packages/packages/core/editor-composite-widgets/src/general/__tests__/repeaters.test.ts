@@ -1,5 +1,7 @@
+import { type V1ElementData } from '@elementor/editor-elements';
+
 import { type CompositeWidgetDefinition } from '../../types';
-import { findItemPart, findWidgetParts } from '../find-widget-part';
+import { findItemPart, findWidgetPartIds, findWidgetParts } from '../find-widget-part';
 import { getRepeaterPrototype } from '../repeaters';
 import {
 	cleanupRepeaterFixture,
@@ -62,6 +64,24 @@ describe( 'repeated part lookups', () => {
 
 		// Assert
 		expect( texts.map( ( { id } ) => id ) ).toEqual( fixture.texts.map( ( { id } ) => id ) );
+	} );
+
+	it( "should list the ids of a new item's parts before they render", () => {
+		// Arrange
+		const [ featuresData ] = fixture.root.model.toJSON().elements as unknown as V1ElementData[];
+		featuresData.elements?.push( {
+			id: 'feature-duplicate',
+			elType: 'e-flexbox',
+			part: 'feature',
+			elements: [ { id: 'feature-icon-duplicate', elType: 'widget', widgetType: 'e-svg', part: 'feature_icon' } ],
+		} );
+
+		// Act
+		const iconIds = findWidgetPartIds( fixture.root, 'feature_icon' );
+
+		// Assert
+		expect( iconIds ).toEqual( [ ...fixture.icons.map( ( { id } ) => id ), 'feature-icon-duplicate' ] );
+		expect( findWidgetParts( fixture.root, 'feature_icon' ) ).toHaveLength( fixture.icons.length );
 	} );
 
 	it( 'should find the part inside one item only', () => {

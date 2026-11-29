@@ -9,7 +9,7 @@ import {
 import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 
 import { type CompositeWidgetRepeater } from '../types';
-import { findWidgetPart } from './find-widget-part';
+import { findPartData, findWidgetPart } from './find-widget-part';
 
 export type RepeaterItemValue = {
 	id: ElementID;
@@ -61,27 +61,7 @@ function getItemLabel( item: V1Element, repeater: CompositeWidgetRepeater ): str
 	}
 
 	const { part, prop } = repeater.item_label;
-	const labelNode = findPartData( item.model.toJSON() as V1ElementData, part );
+	const [ labelNode ] = findPartData( item.model.toJSON() as V1ElementData, part );
 
 	return htmlToPlainText( extractInlineHtmlContent( labelNode?.settings?.[ prop ] ?? null ) ).trim();
-}
-
-function findPartData( node: V1ElementData, part: string ): V1ElementData | null {
-	if ( node.part === part ) {
-		return node;
-	}
-
-	if ( node.slot ) {
-		return null;
-	}
-
-	for ( const child of node.elements ?? [] ) {
-		const found = findPartData( child, part );
-
-		if ( found ) {
-			return found;
-		}
-	}
-
-	return null;
 }
