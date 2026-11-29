@@ -56,7 +56,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 			}
 			if ( ! widgetData.atomic_props_schema ) {
 				throw new Error(
-					`This tool does not support V3 elements. Please use the elementor-v3-mcp tools instead for element type: ${ elementType }`
+					`This tool does not support V3 elements. Element type: ${ elementType }`
 				);
 			}
 			const propertiesToUpdate = resolveCanonicalPropKeys( elementType, propertiesToChange );
