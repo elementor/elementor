@@ -70,12 +70,7 @@ export function createScope( root ) {
 		return null;
 	}
 
-	// Undocumented Motion API: addToScope (and scopeMotion(element) without a setup function).
-	// Not part of Motion's public API, so semver doesn't protect it: it can change or be
-	// removed in any release, even a minor 14.x one. If it breaks, animations are no longer
-	// collected by the scope, cleanup misses them, and editor re-runs leak or duplicate effects.
-	// Guarded by the Jest existence check (motion-adapter undocumented-exports test).
-	// Before upgrading Motion, follow the upgrade procedure in ED-26504. Only this adapter may use it.
+	// Undocumented Motion API: may break on upgrade. Guarded by motion-engine-undocumented-exports.test.js (see ED-26504).
 	const scope = window.Motion.scopeMotion( root );
 
 	return {
