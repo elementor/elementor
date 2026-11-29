@@ -12,9 +12,12 @@ import { SiteContentSectionToolbarProvider } from '../../contexts/site-content-s
 import useAccessiblePanelPostTypes from '../../hooks/use-accessible-panel-post-types';
 import { getSiteContentSectionById } from '../../site-content-sections';
 import { getInitialSiteContentView, notifySiteContentViewChange, type SiteContentView } from '../../site-content-view';
-import { contentPanelHeaderStackSx } from './content-panel-chrome';
+import {
+	contentPanelHeaderStackSx,
+	contentPanelHubHeaderAddClusterSx,
+	contentPanelHubHeaderCountColumnSpacerSx,
+} from './content-panel-chrome';
 import ContentPanelHeaderAdd from './content-panel-header-add';
-import ContentPanelSectionHeaderActions from './content-panel-section-header-actions';
 import ErrorSnackbar from './error-snackbar';
 import ShellPanelBodyContent from './shell-panel-body-content';
 import { SiteContentSectionHeader } from './site-content-section-header';
@@ -46,8 +49,6 @@ const Shell = () => {
 	const showHome = currentView === null;
 	const postTypeSection = isPostTypeSectionView( currentView, accessiblePostTypes as Slug[] );
 	const registeredSection = currentView ? getSiteContentSectionById( currentView ) : undefined;
-	const usesDrillInToolbarShell = postTypeSection || Boolean( registeredSection?.usesDrillInToolbarShell );
-
 	const panel = (
 		<Panel>
 			<PanelHeader>
@@ -62,16 +63,18 @@ const Shell = () => {
 					} }
 				>
 					{ showHome ? (
-						<PanelHeaderTitle sx={ { flex: 1, minWidth: 0, textAlign: 'start' } }>
-							{ __( 'Site content', 'elementor' ) }
-						</PanelHeaderTitle>
-					) : (
 						<>
-							<SiteContentSectionHeader sectionId={ currentView } onBack={ goHome } />
-							{ usesDrillInToolbarShell ? <ContentPanelSectionHeaderActions /> : null }
+							<PanelHeaderTitle sx={ { flex: 1, minWidth: 0, textAlign: 'start' } }>
+								{ __( 'Site content', 'elementor' ) }
+							</PanelHeaderTitle>
+							<Box sx={ contentPanelHubHeaderAddClusterSx }>
+								<Box aria-hidden sx={ contentPanelHubHeaderCountColumnSpacerSx } />
+								<ContentPanelHeaderAdd />
+							</Box>
 						</>
+					) : (
+						<SiteContentSectionHeader sectionId={ currentView } onBack={ goHome } />
 					) }
-					{ showHome ? <ContentPanelHeaderAdd /> : null }
 				</Stack>
 			</PanelHeader>
 			<Divider />

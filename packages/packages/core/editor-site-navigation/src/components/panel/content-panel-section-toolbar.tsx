@@ -21,15 +21,17 @@ export default function ContentPanelSectionToolbar( { addAction, actionsInHeader
 				<Stack
 					alignItems="center"
 					direction="row"
-					spacing={ 1 }
+					spacing={ 0.5 }
 					width="100%"
 					sx={ { flexShrink: 0, px: 2, pb: 1 } }
 				>
-					<Box sx={ { display: 'flex', flex: 1, minWidth: 0, alignItems: 'center', alignSelf: 'stretch' } }>
+					<Box sx={ { flex: 1, minWidth: 0 } }>
 						<ContentPanelSearch searchAriaLabel={ searchAriaLabel } />
 					</Box>
+					<ContentPanelStatusFilter />
+					<ContentPanelSort />
 					{ addAction ? (
-						<Box sx={ { display: 'flex', flexShrink: 0, alignItems: 'center' } }>{ addAction }</Box>
+						<Box sx={ { alignItems: 'center', display: 'flex', flexShrink: 0 } }>{ addAction }</Box>
 					) : null }
 				</Stack>
 				<Box sx={ { px: 2, pb: 0.75 } }>

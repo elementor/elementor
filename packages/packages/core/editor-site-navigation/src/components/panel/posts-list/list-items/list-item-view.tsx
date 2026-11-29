@@ -8,6 +8,7 @@ import { DotsVerticalIcon, HomeIcon } from '@elementor/icons';
 import {
 	bindMenu,
 	bindTrigger,
+	Box,
 	Divider,
 	IconButton,
 	ListItem,
@@ -34,6 +35,7 @@ import SetHome, { RemoveHomepageDialog } from '../../actions-menu/actions/set-ho
 import View from '../../actions-menu/actions/view';
 import {
 	contentPanelListItemButtonSx,
+	contentPanelListItemTrailingActionSlotSx,
 	getContentPanelListItemRowStateSx,
 	getContentPanelListItemSx,
 } from '../../content-panel-chrome';
@@ -105,21 +107,29 @@ export default function ListItemView( { post }: { post: Post } ) {
 			} }
 			secondaryAction={
 				<Stack alignItems="center" direction="row" spacing={ 0 }>
-					{ showListItemActions && <SiteContentListItemActionsSlot post={ post } title={ title } /> }
-					{ isHome && (
-						<HomeIcon color="disabled" fontSize="tiny" titleAccess={ __( 'Homepage', 'elementor' ) } />
-					) }
-					<IconButton
-						aria-label={ __( 'More actions', 'elementor' ) }
-						size="tiny"
-						{ ...menuTriggerProps }
-						onClick={ ( event: React.MouseEvent ) => {
-							event.stopPropagation();
-							menuTriggerProps.onClick?.( event );
-						} }
-					>
-						<DotsVerticalIcon fontSize="tiny" />
-					</IconButton>
+					{ showListItemActions ? (
+						<Box sx={ contentPanelListItemTrailingActionSlotSx }>
+							<SiteContentListItemActionsSlot post={ post } title={ title } />
+						</Box>
+					) : null }
+					{ isHome ? (
+						<Box sx={ contentPanelListItemTrailingActionSlotSx }>
+							<HomeIcon color="disabled" fontSize="tiny" titleAccess={ __( 'Homepage', 'elementor' ) } />
+						</Box>
+					) : null }
+					<Box sx={ contentPanelListItemTrailingActionSlotSx }>
+						<IconButton
+							aria-label={ __( 'More actions', 'elementor' ) }
+							size="tiny"
+							{ ...menuTriggerProps }
+							onClick={ ( event: React.MouseEvent ) => {
+								event.stopPropagation();
+								menuTriggerProps.onClick?.( event );
+							} }
+						>
+							<DotsVerticalIcon fontSize="tiny" />
+						</IconButton>
+					</Box>
 				</Stack>
 			}
 		>
