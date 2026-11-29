@@ -35,23 +35,60 @@ card_styles.update(style("e-card-a",{"padding":size(24),"margin":size(8),"backgr
 card_styles["e-card-a"]["variants"].append({"meta":{"breakpoint":"desktop","state":"e--selected"},"props":{"background":bg("#16a34a")}})
 card=box("card1",[heading("cardt","Click to select")],interactions=inter(item("click","toggle","selected")),styles=card_styles,css="e-card-a")
 data=[counter("1"),counter("2"),card]
+
+def hbox(i,children,css_id,props,interactions=None,extra_variants=None):
+    st=style(css_id,props)
+    for v in extra_variants or []: st[css_id]["variants"].append(v)
+    return box(i,children,interactions=interactions,styles=st,css=css_id)
+def variant(state,props): return {"meta":{"breakpoint":"desktop","state":state},"props":props}
+def sbutton(i,text,interactions,css_id):
+    b=button(i,text,interactions)
+    b["settings"]["classes"]=cls(css_id)
+    b["styles"]=style(css_id,{"padding":size(8),"background":bg("#4f46e5"),"color":color("#ffffff")})
+    b["styles"][css_id]["variants"].append(variant("e--disabled",{"background":bg("#9ca3af"),"cursor":S("not-allowed")}))
+    return b
+def item_card(n,name,price):
+    cid="e-pcard%s-a"%n
+    return hbox("pc"+n,[heading("pn"+n,name),heading("pp"+n,"$"+price)],cid,
+        {"padding":size(16),"margin":size(8),"background":bg("#f3f4f6"),"cursor":S("pointer")},
+        interactions=inter(item("click","pick","picked",price)),
+        extra_variants=[variant("e--selected",{"background":bg("#16a34a")})])
+def with_params(it,**kw):
+    for k,v in kw.items(): it["value"]["state_action"]["value"][k]=S(v)
+    return it
+cards=hbox("cards",[item_card("1","Venue","100"),item_card("2","Music","80"),item_card("3","Cake","40"),item_card("4","Photos","60")],"e-cards-a",{"display":S("flex")})
+stepper=hbox("stp",[
+    sbutton("gdec","-",inter(with_params(item("click","step","guests","-1"),min="1",max="6")),"e-gdec-a"),
+    heading("gnum","2",inter(item("load","bind","guests"))),
+    sbutton("ginc","+",inter(with_params(item("click","step","guests","1"),min="1",max="6")),"e-ginc-a")],
+    "e-stp-a",{"display":S("flex"),"gap":size(12),"padding":size(8)})
+summary=hbox("sum",[heading("tlabel","Total ($):"),heading("tnum","0",inter(item("load","bind","total")))],"e-sum-a",
+    {"display":S("flex"),"gap":size(12),"padding":size(16),"margin":size(8),"background":bg("#dcfce7")},
+    interactions=inter(with_params(item("load","compare","over","total>budget"),state="e--expanded")),
+    extra_variants=[variant("e--expanded",{"background":bg("#fecaca")})])
+reset=sbutton("rst","Reset",inter(item("click","reset","all")),"e-rst-a")
+party=box("pp",[heading("ptitle","Party Planner (budget $400)"),cards,stepper,summary,reset],
+    interactions=inter(item("load","declare","guests","2"),item("load","declare","budget","400"),item("load","compute","total","picked*guests")),
+    styles=style("e-pp-a",{"padding":size(16)}),css="e-pp-a")
+pages=[("State POC","state-poc",data),("Party Planner","party-planner",[party])]
 php=r'''<?php
 require_once '/wordpress/wp-load.php';
-$data = json_decode( <<<'JSON'
+foreach ( json_decode( <<<'JSON'
 %s
 JSON
-, true );
-$id = wp_insert_post( [ 'post_title' => 'State POC', 'post_status' => 'publish', 'post_type' => 'page', 'post_name' => 'state-poc' ] );
-update_post_meta( $id, '_elementor_data', wp_slash( wp_json_encode( $data ) ) );
-update_post_meta( $id, '_elementor_edit_mode', 'builder' );
-update_post_meta( $id, '_elementor_template_type', 'wp-page' );
-update_post_meta( $id, '_elementor_version', ELEMENTOR_VERSION );
-update_post_meta( $id, '_wp_page_template', 'elementor_canvas' );
-echo $id;
-'''%json.dumps(data)
+, true ) as $page ) {
+	$id = wp_insert_post( [ 'post_title' => $page['title'], 'post_status' => 'publish', 'post_type' => 'page', 'post_name' => $page['slug'] ] );
+	update_post_meta( $id, '_elementor_data', wp_slash( wp_json_encode( $page['data'] ) ) );
+	update_post_meta( $id, '_elementor_edit_mode', 'builder' );
+	update_post_meta( $id, '_elementor_template_type', 'wp-page' );
+	update_post_meta( $id, '_elementor_version', ELEMENTOR_VERSION );
+	update_post_meta( $id, '_wp_page_template', 'elementor_canvas' );
+	echo $id . "\\n";
+}
+'''%json.dumps([{"title":t,"slug":sl,"data":d} for t,sl,d in pages])
 bp=json.load(open('tests/playwright/blueprints/local.json'))
 bp["preferredVersions"]["php"]="8.3"
 bp["landingPage"]="/state-poc/"
 bp["steps"]=[s for s in bp["steps"] if not (s.get("command","").find("import-dir")>=0)]
 bp["steps"].append({"step":"runPHP","code":php.replace("<?php\n","",1) if False else php})
-json.dump(bp,open('blueprint.json','w'),indent=1)
+json.dump(bp,open('tests/poc/state-demo/blueprint.json','w'),indent=1)

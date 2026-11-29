@@ -154,7 +154,7 @@ class Module extends BaseModule {
 		wp_register_script(
 			self::HANDLE_STATE,
 			$this->get_js_assets_url( 'state-interactions' ),
-			[],
+			[ self::HANDLE_MOTION_JS ],
 			'1.0.0',
 			true
 		);

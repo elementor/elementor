@@ -20,6 +20,9 @@ class State_Action_Prop_Type extends Object_Prop_Type {
 			'action' => String_Prop_Type::make()->enum( State_Action_Value::ACTIONS ),
 			'key' => String_Prop_Type::make(),
 			'value' => String_Prop_Type::make(),
+			'min' => String_Prop_Type::make(),
+			'max' => String_Prop_Type::make(),
+			'state' => String_Prop_Type::make(),
 		];
 	}
 }

@@ -13,7 +13,7 @@ class Test_State_Validation extends TestCase {
 		return [ '$$type' => 'string', 'value' => $value ];
 	}
 
-	private function state_item( $action, $key, $value = null, $trigger = 'click' ) {
+	private function state_item( $action, $key, $value = null, $trigger = 'click', $extra = [] ) {
 		$state_action = [
 			'action' => $this->str( $action ),
 			'key' => $this->str( $key ),
@@ -21,6 +21,10 @@ class Test_State_Validation extends TestCase {
 
 		if ( null !== $value ) {
 			$state_action['value'] = $this->str( $value );
+		}
+
+		foreach ( $extra as $name => $extra_value ) {
+			$state_action[ $name ] = $this->str( $extra_value );
 		}
 
 		return [
@@ -74,5 +78,36 @@ class Test_State_Validation extends TestCase {
 		// Assert
 		$this->assertCount( 1, $result );
 		$this->assertSame( 'set', $result[0]['value']['state_action']['value']['action']['value'] );
+	}
+
+	public function test_sanitize__party_planner_actions_survive() {
+		// Arrange
+		$items = [
+			$this->state_item( 'pick', 'picked', '50' ),
+			$this->state_item( 'compute', 'total', 'picked*guests', 'load' ),
+			$this->state_item( 'compare', 'over', 'total>budget', 'load', [ 'state' => 'e--expanded' ] ),
+			$this->state_item( 'step', 'guests', '1', 'click', [ 'min' => '1', 'max' => '10' ] ),
+			$this->state_item( 'reset', 'all', null ),
+		];
+
+		// Act
+		$result = $this->sanitize( $items );
+
+		// Assert
+		$this->assertCount( 5, $result );
+	}
+
+	public function test_sanitize__invalid_optional_params_are_dropped() {
+		// Arrange
+		$non_numeric_min = $this->state_item( 'step', 'guests', '1', 'click', [ 'min' => 'abc' ] );
+		$unknown_state = $this->state_item( 'compare', 'over', 'a>b', 'load', [ 'state' => 'e--bogus' ] );
+		$pseudo_state = $this->state_item( 'compare', 'over', 'a>b', 'load', [ 'state' => 'hover' ] );
+		$compute_without_value = $this->state_item( 'compute', 'total' );
+
+		// Act
+		$result = $this->sanitize( [ $non_numeric_min, $unknown_state, $pseudo_state, $compute_without_value ] );
+
+		// Assert
+		$this->assertSame( [], $result );
 	}
 }

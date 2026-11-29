@@ -212,6 +212,8 @@ class Div_Block extends Atomic_Element_Base {
 	}
 
 	protected function define_atomic_style_states(): array {
-		return [ Style_States::get_class_states_map()['selected'] ];
+		$states = Style_States::get_class_states_map();
+
+		return [ $states['selected'], $states['disabled'], $states['expanded'] ];
 	}
 }
