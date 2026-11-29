@@ -239,7 +239,7 @@ To improve the user experience, Elementor may use the following 3rd party servic
 
 > “An incredibly user-friendly plugin” – ★★★★★ *[Hyeyoga](https://wordpress.org/support/topic/a-wonderful-experience/)*
 
-*[More testimonials](https://wordpress.org/support/plugin/elementor/reviews/?filter=5)*
+*[More testimonials](https://wordpress.org/support/plugin/elementor/reviews/)*
 
 = 🌍 Join a global community =
 
