@@ -7,7 +7,6 @@ use Elementor\Core\Base\Document;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
 use Elementor\Plugin;
-use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -124,15 +123,7 @@ class Module extends BaseModule {
 	}
 
 	private function register_frontend_scripts() {
-		$suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
-
-		wp_register_script(
-			self::HANDLE_MOTION_JS,
-			ELEMENTOR_ASSETS_URL . 'lib/motion/motion' . $suffix . '.js',
-			[],
-			'14.10.1',
-			true
-		);
+		Motion_Build::register_script( Motion_Build::PRESETS );
 
 		wp_register_script(
 			self::HANDLE_SHARED_UTILS,

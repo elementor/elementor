@@ -104,3 +104,43 @@ describe( 'motion-engine undocumented exports (real bundle)', () => {
 		expect( element.style.opacity ).toBe( '' );
 	} );
 } );
+
+describe( 'motion split builds', () => {
+	const MOTION_LIB_DIR = '../../../../../../../assets/lib/motion/';
+	const PRESET_EXPORTS = [ 'animate', 'inView', 'scroll', 'hover', 'press' ];
+	const CODE_EFFECT_EXPORTS = [
+		...PRESET_EXPORTS,
+		'resize',
+		'scopeMotion',
+		'addToScope',
+		'MotionGlobalConfig',
+		'cubicBezier',
+		'steps',
+		'mix',
+		'interpolate',
+		'clamp',
+		'wrap',
+		'progress',
+		'distance',
+	];
+
+	it.each( [
+		[ 'motion-presets', PRESET_EXPORTS, [ 'drag', 'scopeMotion' ] ],
+		[ 'motion-code-effects', CODE_EFFECT_EXPORTS, [ 'drag' ] ],
+		[ 'motion-code-effects-drag', [ ...CODE_EFFECT_EXPORTS, 'drag' ], [] ],
+	] )( 'should ship the expected exports in %s', ( build, expected, absent ) => {
+		// Arrange
+		let motion;
+		jest.isolateModules( () => {
+			motion = require( MOTION_LIB_DIR + build + '.min.js' );
+		} );
+
+		// Act
+		const missing = expected.filter( ( name ) => undefined === motion[ name ] );
+		const unexpected = absent.filter( ( name ) => undefined !== motion[ name ] );
+
+		// Assert
+		expect( missing ).toEqual( [] );
+		expect( unexpected ).toEqual( [] );
+	} );
+} );

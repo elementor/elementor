@@ -83,7 +83,7 @@ class Interactions_Frontend_Handler {
 			return;
 		}
 
-		$this->enqueue_interactions_assets();
+		$this->enqueue_interactions_assets( $elements_with_interactions );
 
 		// Output as JSON script tag
 		$json_data = wp_json_encode( $elements_with_interactions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
@@ -112,7 +112,9 @@ class Interactions_Frontend_Handler {
 		return $this->config_provider ? call_user_func( $this->config_provider ) : [];
 	}
 
-	private function enqueue_interactions_assets() {
+	private function enqueue_interactions_assets( array $elements_with_interactions ) {
+		Motion_Build::register_script( Motion_Build::for_interactions( $elements_with_interactions ) );
+
 		wp_enqueue_script( Module::HANDLE_MOTION_JS );
 		wp_enqueue_script( Module::HANDLE_FRONTEND );
 
