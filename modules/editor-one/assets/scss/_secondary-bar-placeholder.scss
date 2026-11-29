@@ -48,6 +48,11 @@
 			outline: none;
 		}
 
+		&:focus-visible {
+			outline: 2px solid;
+			outline-offset: -2px;
+		}
+
 		&.is-active {
 			font-weight: 500;
 

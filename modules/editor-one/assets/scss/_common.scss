@@ -481,16 +481,16 @@ body:has(#editor-one-top-bar > *) {
 			position: fixed;
 			inset-block-end: 0;
 			inset-inline-start: calc(var(--editor-one-sidebar-left-offset, 160px) + var(--editor-one-sidebar-navigation-width, 240px));
-			width: calc(100vw - var(--editor-one-sidebar-left-offset, 160px) - var(--editor-one-sidebar-navigation-width, 240px));
+			inset-inline-end: 0;
 		}
 	}
 
 	#wpcontent #wpbody-content {
 		padding-block-end: 0;
+		display: flex;
+		flex-direction: column;
 
 		@media screen and (min-width: 783px) {
-			display: flex;
-			flex-direction: column;
 			overflow-y: auto;
 			height: calc(100vh - var(--e-admin-bar-height, 0px) - var(--e-top-bar-header-height, 0px));
 		}
@@ -498,6 +498,26 @@ body:has(#editor-one-top-bar > *) {
 
 	#editor-one-secondary-bar {
 		order: -1;
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 10;
+		align-self: stretch;
+		width: 100%;
+
+		> * {
+			width: 100%;
+		}
+
+		@media screen and (max-width: 782px) {
+			inset-block-start: calc(var(--e-admin-bar-height, 0px) + var(--e-top-bar-header-height, 0px));
+		}
+	}
+
+	&:not(.e-has-sidebar-navigation) #editor-one-secondary-bar {
+		@media screen and (max-width: 782px) {
+			margin-inline-start: -10px;
+			width: calc(100% + 10px);
+		}
 	}
 
 	$e-notice-gap-from-top: 24px;
