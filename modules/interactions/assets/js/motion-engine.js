@@ -1,5 +1,6 @@
 'use strict';
 
+// Bump only on breaking contract changes; consumers detect additions with isAvailable().
 export const ENGINE_VERSION = 1;
 
 const MAX_READY_ATTEMPTS = 10;
