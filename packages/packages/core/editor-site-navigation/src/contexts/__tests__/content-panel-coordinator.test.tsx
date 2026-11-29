@@ -1,10 +1,7 @@
 import * as React from 'react';
 import { act, renderHook } from '@testing-library/react';
 
-import {
-	ContentPanelCoordinatorProvider,
-	useContentPanelCoordinator,
-} from '../content-panel-coordinator';
+import { ContentPanelCoordinatorProvider, useContentPanelCoordinator } from '../content-panel-coordinator';
 
 describe( 'content-panel-coordinator', () => {
 	it( 'runs create after navigate when the section registers later', () => {
