@@ -7,6 +7,8 @@ const CONTENT_PANEL_LIST_SECTION_BOTTOM_SPACING = 1;
 
 const CONTENT_PANEL_SECTION_HEADER_PADDING_BLOCK = 1.25;
 const CONTENT_PANEL_SHELL_HEADER_PADDING_BLOCK = 1;
+const CONTENT_PANEL_SIDEBAR_PANEL_HEADER_PADDING_INLINE = 1;
+const CONTENT_PANEL_SIDEBAR_PANEL_HEADER_PADDING_START = 2;
 const CONTENT_PANEL_SECTION_HEADER_TRAILING_GAP = 0.75;
 const CONTENT_PANEL_FLAT_SECTION_TOOLBAR_PADDING_BLOCK = 1.25;
 const CONTENT_PANEL_SEARCH_PADDING_BLOCK = 1.5;
@@ -60,15 +62,21 @@ export const contentPanelHeaderStackSx = {
 	width: '100%',
 };
 
-export const contentPanelShellHeaderStackInsetSx = {
-	paddingInline: CONTENT_PANEL_INSET_SPACING,
-};
-
 export function getContentPanelShellHeaderStackSx( sidebarPanelChrome: boolean ) {
+	if ( sidebarPanelChrome ) {
+		return {
+			...contentPanelHeaderStackSx,
+			paddingInlineEnd:
+				CONTENT_PANEL_INSET_SPACING - CONTENT_PANEL_SIDEBAR_PANEL_HEADER_PADDING_INLINE,
+			paddingInlineStart:
+				CONTENT_PANEL_INSET_SPACING - CONTENT_PANEL_SIDEBAR_PANEL_HEADER_PADDING_START,
+		};
+	}
+
 	return {
-		...contentPanelShellHeaderStackInsetSx,
 		...contentPanelHeaderStackSx,
-		...( sidebarPanelChrome ? {} : { py: CONTENT_PANEL_SHELL_HEADER_PADDING_BLOCK } ),
+		paddingInline: CONTENT_PANEL_INSET_SPACING,
+		py: CONTENT_PANEL_SHELL_HEADER_PADDING_BLOCK,
 	};
 }
 
