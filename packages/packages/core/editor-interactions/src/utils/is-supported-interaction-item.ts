@@ -5,6 +5,10 @@ import { extractBoolean, extractString } from '../utils/prop-value-utils';
 export function isSupportedInteractionItem( interaction: InteractionItemPropValue ): boolean {
 	const value = interaction.value;
 
+	if ( ! value.animation ) {
+		return false;
+	}
+
 	const replay = extractBoolean( value.animation.value.config?.value.replay );
 	if ( true === replay ) {
 		return hasSupport( 'replay', 'yes' );

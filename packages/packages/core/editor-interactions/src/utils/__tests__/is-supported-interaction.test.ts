@@ -19,6 +19,20 @@ describe( 'isSupportedInteractionItem', () => {
 		jest.clearAllMocks();
 	} );
 
+	it( 'should not support state action items that have no animation', () => {
+		// Arrange
+		const item = {
+			$$type: 'interaction-item',
+			value: { trigger: { $$type: 'string', value: 'click' } },
+		} as unknown as InteractionItemPropValue;
+
+		// Act
+		const result = isSupportedInteractionItem( item );
+
+		// Assert
+		expect( result ).toBe( false );
+	} );
+
 	it( 'should allow interaction when trigger and easing are both in registered options', () => {
 		mockedGetOptions.mockImplementation( ( type ) => {
 			if ( type === 'trigger' ) {
