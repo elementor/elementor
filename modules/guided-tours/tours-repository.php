@@ -17,22 +17,51 @@ class Tours_Repository {
 
 	private const ALLOWED_SIDES = [ 'top', 'right', 'bottom', 'left' ];
 
-	public function get_eligible_tour( string $screen_id, array $roles ): array {
+	public function get_eligible_tour( string $screen_id, array $roles, bool $is_entry_screen = false ): array {
+		foreach ( $this->get_active_tours() as $tour ) {
+			if ( $this->is_eligible( $tour, $screen_id, $roles, $is_entry_screen ) ) {
+				return $tour;
+			}
+		}
+
+		return [];
+	}
+
+	public function get_restartable_tours( array $roles ): array {
+		return array_values( array_filter(
+			$this->get_active_tours(),
+			fn( array $tour ) => (bool) array_intersect( $roles, $tour['roles'] )
+		) );
+	}
+
+	public function get_tour_by_id( string $tour_id, array $roles ): array {
+		foreach ( $this->get_restartable_tours( $roles ) as $tour ) {
+			if ( $tour['id'] === $tour_id ) {
+				return $tour;
+			}
+		}
+
+		return [];
+	}
+
+	private function get_active_tours(): array {
 		$index = $this->load_assets_json( self::INDEX_ASSETS_PATH );
 
 		if ( ! is_array( $index ) || empty( $index['tours'] ) || ! is_array( $index['tours'] ) ) {
 			return [];
 		}
 
+		$tours = [];
+
 		foreach ( $index['tours'] as $tour_id => $tour_reference ) {
 			$tour = $this->get_tour( $tour_id, $tour_reference );
 
-			if ( $this->is_eligible( $tour, $screen_id, $roles ) ) {
-				return $tour;
+			if ( ! empty( $tour['version'] ) ) {
+				$tours[] = $tour;
 			}
 		}
 
-		return [];
+		return $tours;
 	}
 
 	private function get_tour( $tour_id, $tour_reference ): array {
@@ -82,7 +111,7 @@ class Tours_Repository {
 			return [];
 		}
 
-		return [
+		$normalized = [
 			'id' => sanitize_key( $tour['id'] ),
 			'version' => absint( $tour['version'] ),
 			'is_active' => true,
@@ -90,6 +119,69 @@ class Tours_Repository {
 			'roles' => array_values( array_filter( array_map( 'sanitize_key', $tour['roles'] ) ) ),
 			'steps' => $steps,
 		];
+
+		if ( ! empty( $tour['restart_label'] ) && is_string( $tour['restart_label'] ) ) {
+			$normalized['restart_label'] = sanitize_text_field( $tour['restart_label'] );
+		}
+
+		$invitation = $this->normalize_invitation( $tour['invitation'] ?? null );
+
+		if ( $invitation ) {
+			$normalized['invitation'] = $invitation;
+		}
+
+		$completion = $this->normalize_completion( $tour['completion'] ?? null );
+
+		if ( $completion ) {
+			$normalized['completion'] = $completion;
+		}
+
+		return $normalized;
+	}
+
+	private function normalize_invitation( $invitation ): array {
+		if ( ! is_array( $invitation ) ) {
+			return [];
+		}
+
+		$fields = [ 'selector', 'title', 'description', 'start_label', 'dismiss_label' ];
+
+		foreach ( $fields as $field ) {
+			if ( empty( $invitation[ $field ] ) || ! is_string( $invitation[ $field ] ) ) {
+				return [];
+			}
+		}
+
+		return array_map( 'sanitize_text_field', array_intersect_key( $invitation, array_flip( $fields ) ) );
+	}
+
+	private function normalize_completion( $completion ): array {
+		if ( ! is_array( $completion ) ) {
+			return [];
+		}
+
+		$fields = [ 'title', 'description', 'cta_label' ];
+
+		foreach ( $fields as $field ) {
+			if ( empty( $completion[ $field ] ) || ! is_string( $completion[ $field ] ) ) {
+				return [];
+			}
+		}
+
+		$normalized = array_map( 'sanitize_text_field', array_intersect_key( $completion, array_flip( $fields ) ) );
+		$cta_url = $this->normalize_admin_url( $completion['cta_url'] ?? '' );
+
+		if ( $cta_url ) {
+			$normalized['cta_url'] = $cta_url;
+		}
+
+		$image = isset( $completion['image'] ) && is_string( $completion['image'] ) ? esc_url_raw( $completion['image'], [ 'https' ] ) : '';
+
+		if ( $image ) {
+			$normalized['image'] = $image;
+		}
+
+		return $normalized;
 	}
 
 	private function normalize_step( $step ): array {
@@ -139,9 +231,12 @@ class Tours_Repository {
 		return $admin_url;
 	}
 
-	private function is_eligible( array $tour, string $screen_id, array $roles ): bool {
+	private function is_eligible( array $tour, string $screen_id, array $roles, bool $is_entry_screen ): bool {
+		$is_on_tour_screen = in_array( $screen_id, $tour['screens'] ?? [], true )
+			|| ( $is_entry_screen && ! empty( $tour['invitation'] ) );
+
 		return ! empty( $tour['version'] )
-			&& in_array( $screen_id, $tour['screens'] ?? [], true )
+			&& $is_on_tour_screen
 			&& (bool) array_intersect( $roles, $tour['roles'] ?? [] );
 	}
 

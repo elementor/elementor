@@ -3,9 +3,10 @@ import { ArrowUpRightIcon } from '@elementor/icons';
 import { Chip, Link, Stack, withDirection } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { type SecondaryBarConfig } from '../types';
+import { type GuidedToursConfig, type SecondaryBarConfig } from '../types';
 import { AddonsMenu } from './addons-menu';
 import { FinderButton } from './finder-button';
+import { GuidedToursButton } from './guided-tours-button';
 
 type Props = {
 	config: SecondaryBarConfig;
@@ -40,6 +41,9 @@ const getTabSx = ( isActive: boolean ) => {
 		},
 	};
 };
+
+const hasGuidedTours = ( guidedTours: SecondaryBarConfig[ 'guided_tours' ] ): guidedTours is GuidedToursConfig =>
+	Boolean( guidedTours && 'items' in guidedTours && guidedTours.items.length );
 
 export function SecondaryBar( { config }: Props ) {
 	/* translators: %s: Admin section name. */
@@ -77,6 +81,7 @@ export function SecondaryBar( { config }: Props ) {
 			<Stack alignItems="stretch" direction="row" sx={ { flexShrink: 0 } }>
 				{ config.addons.length > 0 && <AddonsMenu addons={ config.addons } /> }
 				{ config.is_finder_available && <FinderButton /> }
+				{ hasGuidedTours( config.guided_tours ) && <GuidedToursButton guidedTours={ config.guided_tours } /> }
 			</Stack>
 		</Stack>
 	);

@@ -1,5 +1,10 @@
+import { expandAdminSidebar, restoreAdminSidebar } from './admin-sidebar';
+import { showCompletionModal } from './completion-modal';
 import { ELEMENT_WAIT_TIMEOUT, POPOVER_CLASS, POPOVER_OFFSET, STAGE_PADDING } from './constants';
+import { showInvitation } from './invitation';
 import { formatProgressText, getPopoverSide, isValidSelector } from './popover-utils';
+import { hasStepTarget, removeUnionTargets, resolveStepTarget } from './step-target';
+import { clearTourOrigin, rememberTourOrigin, restoreTourOrigin } from './tour-origin';
 import {
 	getNextTourStep,
 	getPreviousScreenTarget,
@@ -25,6 +30,12 @@ export class GuidedTours {
 		}
 
 		this.registerTour( this.config.tour, this.config.progress );
+		this.activeTour = this.config.tour;
+
+		if ( this.config.shouldInvite ) {
+			this.invite();
+			return;
+		}
 
 		if ( this.shouldSuppressTour( this.config.tour.id ) ) {
 			return;
@@ -38,6 +49,36 @@ export class GuidedTours {
 		}
 
 		this.startTour( this.config.tour.id, startIndex, stepsOnScreen );
+	}
+
+	invite() {
+		const firstStep = this.config.tour.steps[ 0 ];
+
+		showInvitation( {
+			driverFactory: this.driverFactory,
+			invitation: this.config.tour.invitation,
+			onDismiss: () => this.saveProgress( 'dismissed', firstStep.id ),
+			onStart: () => this.startFromInvitation( firstStep ),
+		} );
+	}
+
+	startFromInvitation( firstStep ) {
+		rememberTourOrigin();
+
+		if ( firstStep.screen === this.config.screenId ) {
+			this.saveProgress( 'in_progress', firstStep.id );
+			this.startTour( this.activeTour.id, 0, getStepsForScreen( this.activeTour.steps, this.config.screenId ) );
+			return;
+		}
+
+		if ( ! firstStep.url ) {
+			return;
+		}
+
+		this.isNavigating = true;
+		this.saveProgressBeforeNavigation( firstStep.id ).then( () => {
+			window.location.assign( this.resolveAdminUrl( firstStep.url ) );
+		} );
 	}
 
 	/**
@@ -63,12 +104,18 @@ export class GuidedTours {
 		const tourSteps = stepsOnScreen ?? registeredTour.tour.steps;
 		this.activeTour = registeredTour.tour;
 		const steps = tourSteps
-			.filter( ( step ) => isValidSelector( step.selector ) )
+			.filter( ( step ) => isValidSelector( step.selector ) && this.isStepTargetAvailable( step ) )
 			.map( ( step ) => this.toDriverStep( step ) );
 
 		if ( ! steps.length ) {
 			return;
 		}
+
+		const startStepIndex = Math.max( 0, steps.findIndex( ( step ) => {
+			return tourSteps.findIndex( ( tourStep ) => tourStep.id === step.data.id ) >= stepIndex;
+		} ) );
+
+		expandAdminSidebar();
 
 		this.activeScreenSteps = tourSteps;
 		this.driver = this.driverFactory( {
@@ -84,7 +131,10 @@ export class GuidedTours {
 			smoothScroll: true,
 			steps,
 			waitForElement: ELEMENT_WAIT_TIMEOUT,
-			onDestroyed: ( element, step, options ) => this.handleDestroyed( step, options.reason ),
+			onDestroyed: ( element, step, options ) => {
+				removeUnionTargets();
+				this.handleDestroyed( step, options.reason );
+			},
 			onHighlighted: ( element, step ) => this.handleHighlighted( step ),
 			onPopoverRender: ( popover, options ) => this.syncPopoverChrome( popover, this.resolveDriverStep( options ) ),
 			onDoneClick: () => this.handleDoneClick( this.resolveDriverStep(), { driver: this.driver } ),
@@ -93,7 +143,11 @@ export class GuidedTours {
 		} );
 
 		this.emit( 'start', { tourId, stepIndex } );
-		this.driver.drive( stepIndex );
+		this.driver.drive( startStepIndex );
+	}
+
+	isStepTargetAvailable( step ) {
+		return 'admin' !== this.config.context || hasStepTarget( step.selector );
 	}
 
 	/**
@@ -144,7 +198,7 @@ export class GuidedTours {
 
 		return {
 			data: { id: step.id },
-			element: step.selector,
+			element: () => resolveStepTarget( step.selector ),
 			popover: {
 				...( canNavigateBack && { disableButtons: [] } ),
 				description: step.description,
@@ -246,7 +300,36 @@ export class GuidedTours {
 
 		this.saveProgress( 'completed', step.data.id, () => {
 			this.driver?.destroy();
+			this.showCompletion();
 		} );
+	}
+
+	showCompletion() {
+		const completion = this.activeTour.completion;
+
+		restoreAdminSidebar();
+
+		if ( ! completion ) {
+			restoreTourOrigin();
+			return;
+		}
+
+		showCompletionModal( {
+			closeLabel: this.config.i18n?.close ?? 'Close',
+			completion,
+			onClose: restoreTourOrigin,
+			onCta: () => this.goToCompletionTarget( completion ),
+		} );
+	}
+
+	goToCompletionTarget( completion ) {
+		if ( ! completion.cta_url ) {
+			restoreTourOrigin();
+			return;
+		}
+
+		clearTourOrigin();
+		window.location.assign( this.resolveAdminUrl( completion.cta_url ) );
 	}
 
 	syncPopoverChrome( popover, step ) {
@@ -258,6 +341,8 @@ export class GuidedTours {
 
 		const { current, total } = getTourProgressNumbers( this.activeTour, stepId );
 
+		this.ensureSkipButton( popover );
+
 		if ( popover.progress ) {
 			popover.progress.textContent = formatProgressText( this.config.i18n?.progress ?? '%1$s of %2$s', current, total );
 		}
@@ -265,6 +350,19 @@ export class GuidedTours {
 		if ( ! isLastTourStep( this.activeTour, stepId ) && popover.nextButton ) {
 			popover.nextButton.textContent = this.config.i18n?.next ?? 'Next';
 		}
+	}
+
+	ensureSkipButton( popover ) {
+		if ( ! popover.footerButtons || popover.footer.querySelector( '.elementor-guided-tour__skip' ) ) {
+			return;
+		}
+
+		const skipButton = document.createElement( 'button' );
+		skipButton.type = 'button';
+		skipButton.className = 'elementor-guided-tour__skip';
+		skipButton.textContent = this.config.i18n?.skip ?? 'Skip tour';
+		skipButton.addEventListener( 'click', () => this.driver?.destroy() );
+		popover.footerButtons.before( skipButton );
 	}
 
 	resolveAdminUrl( path ) {
@@ -297,7 +395,10 @@ export class GuidedTours {
 			return;
 		}
 
-		this.saveProgress( 'dismissed', step.data.id );
+		this.saveProgress( 'dismissed', step.data.id, () => {
+			restoreAdminSidebar();
+			restoreTourOrigin();
+		} );
 		this.emit( 'dismissed', { stepId: step.data.id, tourId: this.activeTour.id } );
 	}
 

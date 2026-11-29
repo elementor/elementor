@@ -70,6 +70,7 @@ describe( 'GuidedTours', () => {
 			drive: jest.fn(),
 			getState: jest.fn(),
 			getConfig: jest.fn(),
+			highlight: jest.fn(),
 		};
 		driverFactory = jest.fn( ( config ) => {
 			driverConfig = config;
@@ -387,5 +388,83 @@ describe( 'GuidedTours', () => {
 
 		// Assert.
 		expect( request ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	describe( 'invitation', () => {
+		const INVITATION = {
+			selector: '#menu-settings',
+			title: 'New look',
+			description: 'Take a tour.',
+			start_label: 'Start tour',
+			dismiss_label: 'Not now',
+		};
+
+		const createInvitedTours = ( screenId ) => new GuidedTours( {
+			...CONFIG,
+			screenId,
+			resumeStepId: '',
+			shouldInvite: true,
+			tour: {
+				...TOUR,
+				invitation: INVITATION,
+				steps: [ { ...TOUR.steps[ 0 ], url: 'index.php' }, ...TOUR.steps.slice( 1 ) ],
+			},
+		}, driverFactory, request );
+
+		beforeEach( () => {
+			document.body.innerHTML = '<div id="menu-settings"></div>';
+		} );
+
+		it( 'highlights the invitation without starting the tour', () => {
+			// Arrange.
+			const guidedTours = createInvitedTours( 'options-general' );
+
+			// Act.
+			guidedTours.init();
+
+			// Assert.
+			expect( driver.highlight ).toHaveBeenCalledWith( expect.objectContaining( { element: INVITATION.selector } ) );
+			expect( driver.drive ).not.toHaveBeenCalled();
+		} );
+
+		it( 'saves dismissed progress when the invitation is dismissed', async () => {
+			// Arrange.
+			const guidedTours = createInvitedTours( 'options-general' );
+			guidedTours.init();
+
+			// Act.
+			driverConfig.onDestroyed();
+			await guidedTours.progressRequest;
+
+			// Assert.
+			expect( request.mock.calls[ 0 ][ 1 ].body.get( 'status' ) ).toBe( 'dismissed' );
+		} );
+
+		it( 'navigates to the first step screen when started from another screen', async () => {
+			// Arrange.
+			const guidedTours = createInvitedTours( 'options-general' );
+			guidedTours.init();
+
+			// Act.
+			driverConfig.onNextClick();
+			await guidedTours.progressRequest;
+			await Promise.resolve();
+
+			// Assert.
+			expect( request.mock.calls[ 0 ][ 1 ].body.get( 'status' ) ).toBe( 'in_progress' );
+			expect( window.location.assign ).toHaveBeenCalledWith( 'https://example.test/wp-admin/index.php' );
+		} );
+
+		it( 'starts the tour when the first step is on the current screen', () => {
+			// Arrange.
+			const guidedTours = createInvitedTours( 'dashboard' );
+			guidedTours.init();
+
+			// Act.
+			driverConfig.onNextClick();
+
+			// Assert.
+			expect( driver.drive ).toHaveBeenCalledWith( 0 );
+		} );
 	} );
 } );
