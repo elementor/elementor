@@ -80,6 +80,15 @@ export const initManageElementInteractionTool = ( reg: MCPRegistryEntry ) => {
 			if ( action === 'get' ) {
 				const summary = currentInteractions.items.map( ( item ) => {
 					const { value } = item;
+
+					if ( ! ( value as { animation?: unknown } ).animation ) {
+						return {
+							id: extractString( value.interaction_id ),
+							trigger: extractString( value.trigger ),
+							stateAction: ( value as { state_action?: unknown } ).state_action,
+						};
+					}
+
 					const animValue = value.animation.value;
 					const timingValue = animValue.timing_config.value;
 					const configValue = animValue.config.value;

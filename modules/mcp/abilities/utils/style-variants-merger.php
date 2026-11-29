@@ -4,6 +4,7 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Modules\AtomicWidgets\CssConverter\Css_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Css_Media_Splitter;
+use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -12,6 +13,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Style_Variants_Merger {
 
 	const PSEUDO_STATES = [ 'hover', 'focus', 'active' ];
+
+	private static function resolve_state( string $selector ): ?string {
+		$candidate = strtolower( ltrim( $selector, ':.' ) );
+
+		if ( ':' === ( $selector[0] ?? '' ) && in_array( $candidate, self::PSEUDO_STATES, true ) ) {
+			return $candidate;
+		}
+
+		if ( '.' === ( $selector[0] ?? '' ) && Style_States::is_class_state( $candidate ) ) {
+			return $candidate;
+		}
+
+		return null;
+	}
 
 	/**
 	 * Matches a property declaration `name: null;` only when it is not inside
@@ -108,9 +123,9 @@ class Style_Variants_Merger {
 					continue;
 				}
 
-				$state = strtolower( ltrim( $selector, ':' ) );
+				$state = self::resolve_state( $selector );
 
-				if ( ':' !== ( $selector[0] ?? '' ) || ! in_array( $state, self::PSEUDO_STATES, true ) ) {
+				if ( null === $state ) {
 					$base_custom_css_parts[] = '&' . $selector . ' { ' . trim( $css ) . ' }';
 					continue;
 				}

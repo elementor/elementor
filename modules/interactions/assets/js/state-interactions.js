@@ -153,6 +153,18 @@ const withinBounds = ( next, { min, max } ) => {
 
 const stepAllowed = ( scope, { key, value, min, max } ) => withinBounds( numeric( state.get( scope, key ) ) + numeric( value ), { min, max } );
 
+const listedTokens = ( value ) => String( value ?? '' ).split( ',' ).map( ( token ) => token.trim() ).filter( Boolean );
+
+const matchesListed = ( current, value ) => {
+	const tokens = listedTokens( value );
+
+	if ( current && 'object' === typeof current ) {
+		return tokens.some( ( token ) => token in current );
+	}
+
+	return tokens.includes( String( current ) );
+};
+
 const runAction = ( element, item ) => {
 	const scope = resolveScope( element );
 	const { action, key, value } = item;
@@ -174,6 +186,8 @@ const runAction = ( element, item ) => {
 		}
 
 		state.set( scope, key, picked );
+	} else if ( 'fill' === action ) {
+		state.set( scope, key, Object.fromEntries( listedTokens( value ).map( ( id ) => [ id, 1 ] ) ) );
 	} else if ( 'reset' === action ) {
 		reset( element );
 	}
@@ -232,6 +246,15 @@ const reflectItemState = ( element, item ) => {
 		reflectClass( element, scope, key, item.state || SELECTED_CLASS, ( picked ) => elementId( element ) in ( picked || {} ) );
 	} else if ( 'toggle' === action && 'selected' === key ) {
 		reflectClass( element, scope, key, item.state || SELECTED_CLASS, Boolean );
+	} else if ( 'set' === action && item.state ) {
+		reflectClass( element, scope, key, item.state, ( current ) => String( current ) === String( item.value ) );
+	} else if ( 'show_if' === action ) {
+		const toggleVisibility = ( current ) => {
+			element.style.display = matchesListed( current, item.value ) ? '' : 'none';
+		};
+
+		toggleVisibility( state.get( scope, key ) );
+		state.subscribe( scope, key, toggleVisibility );
 	} else if ( 'compare' === action && item.state ) {
 		reflectClass( element, scope, key, item.state, Boolean );
 	} else if ( 'step' === action && ( item.min || item.max ) ) {
@@ -255,7 +278,7 @@ const attachItem = ( element, item ) => {
 		reflectItemState( element, item );
 	}
 
-	if ( 'click' === item.trigger && [ 'set', 'step', 'toggle', 'pick', 'reset' ].includes( item.action ) ) {
+	if ( 'click' === item.trigger && [ 'set', 'step', 'toggle', 'pick', 'reset', 'fill' ].includes( item.action ) ) {
 		element.addEventListener( 'click', () => runAction( element, item ) );
 	}
 };

@@ -10,9 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class State_Action_Value {
-	const ACTIONS = [ 'declare', 'set', 'toggle', 'step', 'bind', 'pick', 'compute', 'compare', 'reset' ];
+	const ACTIONS = [ 'declare', 'set', 'toggle', 'step', 'bind', 'pick', 'compute', 'compare', 'reset', 'show_if', 'fill' ];
 	const KEY_PATTERN = '/^[a-z][a-z0-9_-]{0,31}$/i';
-	const ACTIONS_REQUIRING_VALUE = [ 'declare', 'set', 'step', 'pick', 'compute', 'compare' ];
+	const ACTIONS_REQUIRING_VALUE = [ 'declare', 'set', 'step', 'pick', 'compute', 'compare', 'show_if', 'fill' ];
 
 	public static function is_valid( $prop ) {
 		if ( ! is_array( $prop ) || 'state-action' !== ( $prop['$$type'] ?? null ) || ! is_array( $prop['value'] ?? null ) ) {

@@ -114,3 +114,58 @@ describe( 'state-interactions party planner actions', () => {
 		expect( document.querySelector( '.inc' ).classList.contains( 'e--disabled' ) ).toBe( false );
 	} );
 } );
+
+describe( 'state-interactions filter and accordion actions', () => {
+	beforeEach( () => {
+		jest.resetModules();
+		const data = [
+			{ elementId: 'root', interactions: [ item( 'load', 'declare', 'filter', 'all' ), item( 'load', 'declare', 'faq', 'x' ) ] },
+			{ elementId: 'fd', interactions: [ item( 'click', 'set', 'filter', 'design', { state: 'e--selected' } ) ] },
+			{ elementId: 'fa', interactions: [ item( 'click', 'set', 'filter', 'all', { state: 'e--selected' } ) ] },
+			{ elementId: 'cd', interactions: [ item( 'load', 'show_if', 'filter', 'all,design' ) ] },
+			{ elementId: 'cv', interactions: [ item( 'load', 'show_if', 'filter', 'all,dev' ) ] },
+			{ elementId: 'q1', interactions: [ item( 'click', 'pick', 'open', '1', { state: 'e--expanded' } ) ] },
+			{ elementId: 'ans', interactions: [ item( 'load', 'show_if', 'open', 'q1,q2' ) ] },
+			{ elementId: 'all', interactions: [ item( 'click', 'fill', 'open', 'q1,q2' ) ] },
+			{ elementId: 'none', interactions: [ item( 'click', 'reset', 'all' ) ] },
+		];
+
+		document.body.innerHTML = `<script type="application/json" id="elementor-interactions-data">${ JSON.stringify( data ) }</script>
+			<div data-interaction-id="root"><button class="fd" data-interaction-id="fd"></button><button class="fa" data-interaction-id="fa"></button>
+			<div class="cd" data-interaction-id="cd"></div><div class="cv" data-interaction-id="cv"></div>
+			<div class="q1" data-interaction-id="q1"></div><p class="ans" data-interaction-id="ans"></p>
+			<button class="all" data-interaction-id="all"></button><button class="none" data-interaction-id="none"></button></div>`;
+		require( 'elementor/modules/interactions/assets/js/state-interactions.js' );
+	} );
+
+	it( 'filters items and highlights the active filter button', () => {
+		// Act
+		click( '.fd' );
+
+		// Assert
+		expect( document.querySelector( '.cd' ).style.display ).toBe( '' );
+		expect( document.querySelector( '.cv' ).style.display ).toBe( 'none' );
+		expect( document.querySelector( '.fd' ).classList.contains( 'e--selected' ) ).toBe( true );
+		expect( document.querySelector( '.fa' ).classList.contains( 'e--selected' ) ).toBe( false );
+	} );
+
+	it( 'shows the answer of an opened accordion item, expand all and collapse all', () => {
+		// Arrange
+		const answer = document.querySelector( '.ans' );
+
+		// Act
+		const collapsedAtStart = answer.style.display;
+		click( '.q1' );
+		const afterOpen = answer.style.display;
+		click( '.none' );
+		const afterCollapse = answer.style.display;
+		click( '.all' );
+
+		// Assert
+		expect( collapsedAtStart ).toBe( 'none' );
+		expect( afterOpen ).toBe( '' );
+		expect( afterCollapse ).toBe( 'none' );
+		expect( answer.style.display ).toBe( '' );
+		expect( document.querySelector( '.q1' ).classList.contains( 'e--expanded' ) ).toBe( true );
+	} );
+} );

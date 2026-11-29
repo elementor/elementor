@@ -88,13 +88,15 @@ class Test_State_Validation extends TestCase {
 			$this->state_item( 'compare', 'over', 'total>budget', 'load', [ 'state' => 'e--expanded' ] ),
 			$this->state_item( 'step', 'guests', '1', 'click', [ 'min' => '1', 'max' => '10' ] ),
 			$this->state_item( 'reset', 'all', null ),
+			$this->state_item( 'show_if', 'filter', 'all,design', 'load' ),
+			$this->state_item( 'fill', 'open', 'a,b' ),
 		];
 
 		// Act
 		$result = $this->sanitize( $items );
 
 		// Assert
-		$this->assertCount( 5, $result );
+		$this->assertCount( 7, $result );
 	}
 
 	public function test_sanitize__invalid_optional_params_are_dropped() {
