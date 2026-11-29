@@ -1016,15 +1016,18 @@ abstract class Widget_Contact_Button_Base extends Widget_Base {
 		$platform_icons_js = json_encode( Social_Network_Provider::get_social_networks_icons() );
 		$platform_text_js = json_encode( Social_Network_Provider::get_social_networks_text() );
 
-		return <<<JS
-	<#
-	elementor.helpers.enqueueIconFonts( 'fa-solid' );
-	elementor.helpers.enqueueIconFonts( 'fa-brands' );
-	const mapping = {$platform_icons_js};
-	const text_mapping = {$platform_text_js};
-	#>
-	<i class='{{{ mapping[contact_icon_platform] }}}' ></i> {{{ text_mapping[contact_icon_platform] }}}
-JS;
+		return implode(
+			"\n",
+			[
+				'	<#',
+				'	elementor.helpers.enqueueIconFonts( \'fa-solid\' );',
+				'	elementor.helpers.enqueueIconFonts( \'fa-brands\' );',
+				'	const mapping = ' . $platform_icons_js . ';',
+				'	const text_mapping = ' . $platform_text_js . ';',
+				'	#>',
+				'	<i class=\'{{{ mapping[contact_icon_platform] }}}\' ></i> {{{ text_mapping[contact_icon_platform] }}}',
+			]
+		);
 	}
 
 	protected function add_send_button_section(): void {
