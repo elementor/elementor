@@ -1,0 +1,67 @@
+{
+ "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+ "landingPage": "/state-poc/",
+ "preferredVersions": {
+  "php": "8.3",
+  "wp": "latest"
+ },
+ "features": {
+  "networking": true
+ },
+ "extraLibraries": [
+  "wp-cli"
+ ],
+ "steps": [
+  {
+   "step": "login",
+   "username": "admin",
+   "password": "password"
+  },
+  {
+   "step": "defineWpConfigConsts",
+   "consts": {
+    "WP_DISABLE_FATAL_ERROR_HANDLER": true,
+    "WP_DEBUG": true,
+    "WP_DEBUG_DISPLAY": true,
+    "SCRIPT_DEBUG": true,
+    "ELEMENTOR_SHOW_HIDDEN_EXPERIMENTS": true
+   }
+  },
+  {
+   "step": "installTheme",
+   "themeData": {
+    "resource": "wordpress.org/themes",
+    "slug": "hello-elementor"
+   }
+  },
+  {
+   "step": "activatePlugin",
+   "pluginPath": "/wordpress/wp-content/plugins/elementor"
+  },
+  {
+   "step": "activateTheme",
+   "themeFolderName": "hello-elementor"
+  },
+  {
+   "step": "wp-cli",
+   "command": "wp option add 'elementor_onboarded' 1"
+  },
+  {
+   "step": "wp-cli",
+   "command": "wp elementor experiments activate e_atomic_elements,container,e_opt_in_v4"
+  },
+  {
+   "step": "updateUserMeta",
+   "meta": {
+    "announcements_user_counter": 999,
+    "elementor_enable_ai": 0,
+    "_e_welcome_popover_displayed": 1
+   },
+   "userId": 1
+  },
+  {
+   "step": "runPHP",
+   "code": "<?php\nrequire_once '/wordpress/wp-load.php';\n$data = json_decode( <<<'JSON'\n[{\"id\": \"cnt1\", \"elType\": \"e-div-block\", \"settings\": {\"classes\": {\"$$type\": \"classes\", \"value\": [\"e-cnt1-a\"]}}, \"elements\": [{\"id\": \"num1\", \"elType\": \"widget\", \"widgetType\": \"e-heading\", \"settings\": {\"title\": {\"$$type\": \"escaped-html\", \"value\": \"0\"}, \"tag\": {\"$$type\": \"string\", \"value\": \"h2\"}}, \"elements\": [], \"isInner\": false, \"styles\": {}, \"editor_settings\": [], \"version\": \"0.0\", \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"load\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"bind\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"count\\\"}}}}}], \\\"version\\\": 1}\"}, {\"id\": \"row1\", \"elType\": \"e-div-block\", \"settings\": {\"classes\": {\"$$type\": \"classes\", \"value\": [\"e-row1-a\"]}}, \"elements\": [{\"id\": \"inc1\", \"elType\": \"widget\", \"widgetType\": \"e-button\", \"settings\": {\"text\": {\"$$type\": \"escaped-html\", \"value\": \"+\"}}, \"elements\": [], \"isInner\": false, \"styles\": {}, \"editor_settings\": [], \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"click\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"step\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"count\\\"}, \\\"value\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"1\\\"}}}}}], \\\"version\\\": 1}\", \"version\": \"0.0\"}, {\"id\": \"dec1\", \"elType\": \"widget\", \"widgetType\": \"e-button\", \"settings\": {\"text\": {\"$$type\": \"escaped-html\", \"value\": \"-\"}}, \"elements\": [], \"isInner\": false, \"styles\": {}, \"editor_settings\": [], \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"click\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"step\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"count\\\"}, \\\"value\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"-1\\\"}}}}}], \\\"version\\\": 1}\", \"version\": \"0.0\"}], \"isInner\": false, \"styles\": {\"e-row1-a\": {\"id\": \"e-row1-a\", \"label\": \"local\", \"type\": \"class\", \"variants\": [{\"meta\": {\"breakpoint\": \"desktop\", \"state\": null}, \"props\": {\"display\": {\"$$type\": \"string\", \"value\": \"flex\"}, \"gap\": {\"$$type\": \"size\", \"value\": {\"size\": 8, \"unit\": \"px\"}}}}]}}, \"editor_settings\": [], \"version\": \"0.0\"}], \"isInner\": false, \"styles\": {\"e-cnt1-a\": {\"id\": \"e-cnt1-a\", \"label\": \"local\", \"type\": \"class\", \"variants\": [{\"meta\": {\"breakpoint\": \"desktop\", \"state\": null}, \"props\": {\"padding\": {\"$$type\": \"size\", \"value\": {\"size\": 16, \"unit\": \"px\"}}, \"margin\": {\"$$type\": \"size\", \"value\": {\"size\": 8, \"unit\": \"px\"}}, \"background\": {\"$$type\": \"background\", \"value\": {\"color\": {\"$$type\": \"color\", \"value\": \"#eef2ff\"}}}}}]}}, \"editor_settings\": [], \"version\": \"0.0\", \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"load\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"declare\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"count\\\"}, \\\"value\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"0\\\"}}}}}], \\\"version\\\": 1}\"}, {\"id\": \"cnt2\", \"elType\": \"e-div-block\", \"settings\": {\"classes\": {\"$$type\": \"classes\", \"value\": [\"e-cnt2-a\"]}}, \"elements\": [{\"id\": \"num2\", \"elType\": \"widget\", \"widgetType\": \"e-heading\", \"settings\": {\"title\": {\"$$type\": \"escaped-html\", \"value\": \"0\"}, \"tag\": {\"$$type\": \"string\", \"value\": \"h2\"}}, \"elements\": [], \"isInner\": false, \"styles\": {}, \"editor_settings\": [], \"version\": \"0.0\", \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"load\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"bind\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"count\\\"}}}}}], \\\"version\\\": 1}\"}, {\"id\": \"row2\", \"elType\": \"e-div-block\", \"settings\": {\"classes\": {\"$$type\": \"classes\", \"value\": [\"e-row2-a\"]}}, \"elements\": [{\"id\": \"inc2\", \"elType\": \"widget\", \"widgetType\": \"e-button\", \"settings\": {\"text\": {\"$$type\": \"escaped-html\", \"value\": \"+\"}}, \"elements\": [], \"isInner\": false, \"styles\": {}, \"editor_settings\": [], \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"click\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"step\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"count\\\"}, \\\"value\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"1\\\"}}}}}], \\\"version\\\": 1}\", \"version\": \"0.0\"}, {\"id\": \"dec2\", \"elType\": \"widget\", \"widgetType\": \"e-button\", \"settings\": {\"text\": {\"$$type\": \"escaped-html\", \"value\": \"-\"}}, \"elements\": [], \"isInner\": false, \"styles\": {}, \"editor_settings\": [], \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"click\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"step\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"count\\\"}, \\\"value\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"-1\\\"}}}}}], \\\"version\\\": 1}\", \"version\": \"0.0\"}], \"isInner\": false, \"styles\": {\"e-row2-a\": {\"id\": \"e-row2-a\", \"label\": \"local\", \"type\": \"class\", \"variants\": [{\"meta\": {\"breakpoint\": \"desktop\", \"state\": null}, \"props\": {\"display\": {\"$$type\": \"string\", \"value\": \"flex\"}, \"gap\": {\"$$type\": \"size\", \"value\": {\"size\": 8, \"unit\": \"px\"}}}}]}}, \"editor_settings\": [], \"version\": \"0.0\"}], \"isInner\": false, \"styles\": {\"e-cnt2-a\": {\"id\": \"e-cnt2-a\", \"label\": \"local\", \"type\": \"class\", \"variants\": [{\"meta\": {\"breakpoint\": \"desktop\", \"state\": null}, \"props\": {\"padding\": {\"$$type\": \"size\", \"value\": {\"size\": 16, \"unit\": \"px\"}}, \"margin\": {\"$$type\": \"size\", \"value\": {\"size\": 8, \"unit\": \"px\"}}, \"background\": {\"$$type\": \"background\", \"value\": {\"color\": {\"$$type\": \"color\", \"value\": \"#eef2ff\"}}}}}]}}, \"editor_settings\": [], \"version\": \"0.0\", \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"load\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"declare\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"count\\\"}, \\\"value\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"0\\\"}}}}}], \\\"version\\\": 1}\"}, {\"id\": \"card1\", \"elType\": \"e-div-block\", \"settings\": {\"classes\": {\"$$type\": \"classes\", \"value\": [\"e-card-a\"]}}, \"elements\": [{\"id\": \"cardt\", \"elType\": \"widget\", \"widgetType\": \"e-heading\", \"settings\": {\"title\": {\"$$type\": \"escaped-html\", \"value\": \"Click to select\"}, \"tag\": {\"$$type\": \"string\", \"value\": \"h2\"}}, \"elements\": [], \"isInner\": false, \"styles\": {}, \"editor_settings\": [], \"version\": \"0.0\"}], \"isInner\": false, \"styles\": {\"e-card-a\": {\"id\": \"e-card-a\", \"label\": \"local\", \"type\": \"class\", \"variants\": [{\"meta\": {\"breakpoint\": \"desktop\", \"state\": null}, \"props\": {\"padding\": {\"$$type\": \"size\", \"value\": {\"size\": 24, \"unit\": \"px\"}}, \"margin\": {\"$$type\": \"size\", \"value\": {\"size\": 8, \"unit\": \"px\"}}, \"background\": {\"$$type\": \"background\", \"value\": {\"color\": {\"$$type\": \"color\", \"value\": \"#f3f4f6\"}}}, \"cursor\": {\"$$type\": \"string\", \"value\": \"pointer\"}}}, {\"meta\": {\"breakpoint\": \"desktop\", \"state\": \"e--selected\"}, \"props\": {\"background\": {\"$$type\": \"background\", \"value\": {\"color\": {\"$$type\": \"color\", \"value\": \"#16a34a\"}}}}}]}}, \"editor_settings\": [], \"version\": \"0.0\", \"interactions\": \"{\\\"items\\\": [{\\\"$$type\\\": \\\"interaction-item\\\", \\\"value\\\": {\\\"trigger\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"click\\\"}, \\\"state_action\\\": {\\\"$$type\\\": \\\"state-action\\\", \\\"value\\\": {\\\"action\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"toggle\\\"}, \\\"key\\\": {\\\"$$type\\\": \\\"string\\\", \\\"value\\\": \\\"selected\\\"}}}}}], \\\"version\\\": 1}\"}]\nJSON\n, true );\n$id = wp_insert_post( [ 'post_title' => 'State POC', 'post_status' => 'publish', 'post_type' => 'page', 'post_name' => 'state-poc' ] );\nupdate_post_meta( $id, '_elementor_data', wp_slash( wp_json_encode( $data ) ) );\nupdate_post_meta( $id, '_elementor_edit_mode', 'builder' );\nupdate_post_meta( $id, '_elementor_template_type', 'wp-page' );\nupdate_post_meta( $id, '_elementor_version', ELEMENTOR_VERSION );\nupdate_post_meta( $id, '_wp_page_template', 'elementor_canvas' );\necho $id;\n"
+  }
+ ]
+}
