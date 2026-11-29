@@ -215,13 +215,14 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		</>
 	);
 
+	const flatSectionAddAction = isTrashFilter ? undefined : <SectionAddButton />;
+	const accordionSectionAddAction = isTrashFilter ? undefined : (
+		<SectionAddButton onBeforeCreate={ () => setIsOpen( true ) } />
+	);
+
 	const sectionToolbar = (
 		<ContentPanelSectionToolbar
-			addAction={
-				isFlatLayout || isTrashFilter ? undefined : (
-					<SectionAddButton onBeforeCreate={ () => setIsOpen( true ) } />
-				)
-			}
+			addAction={ isFlatLayout ? flatSectionAddAction : accordionSectionAddAction }
 			actionsInHeader={ isFlatLayout }
 			searchAriaLabel={ searchAriaLabel }
 		/>

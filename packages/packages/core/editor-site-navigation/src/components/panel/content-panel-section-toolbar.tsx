@@ -19,7 +19,12 @@ export default function ContentPanelSectionToolbar( { addAction, actionsInHeader
 		return (
 			<Box sx={ contentPanelSearchBoxSx }>
 				<Stack gap={ 0.75 } width="100%">
-					<ContentPanelSearch searchAriaLabel={ searchAriaLabel } />
+					<Stack alignItems="center" direction="row" gap={ 0.5 } width="100%">
+						<Box sx={ { flexGrow: 1, minWidth: 0 } }>
+							<ContentPanelSearch searchAriaLabel={ searchAriaLabel } />
+						</Box>
+						{ addAction }
+					</Stack>
 					<ContentPanelActiveFilters />
 				</Stack>
 			</Box>
