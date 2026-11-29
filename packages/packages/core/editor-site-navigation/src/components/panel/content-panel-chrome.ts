@@ -66,10 +66,8 @@ export function getContentPanelShellHeaderStackSx( sidebarPanelChrome: boolean )
 	if ( sidebarPanelChrome ) {
 		return {
 			...contentPanelHeaderStackSx,
-			paddingInlineEnd:
-				CONTENT_PANEL_INSET_SPACING - CONTENT_PANEL_SIDEBAR_PANEL_HEADER_PADDING_INLINE,
-			paddingInlineStart:
-				CONTENT_PANEL_INSET_SPACING - CONTENT_PANEL_SIDEBAR_PANEL_HEADER_PADDING_START,
+			paddingInlineEnd: CONTENT_PANEL_INSET_SPACING - CONTENT_PANEL_SIDEBAR_PANEL_HEADER_PADDING_INLINE,
+			paddingInlineStart: CONTENT_PANEL_INSET_SPACING - CONTENT_PANEL_SIDEBAR_PANEL_HEADER_PADDING_START,
 		};
 	}
 
