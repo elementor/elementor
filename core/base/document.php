@@ -858,7 +858,20 @@ abstract class Document extends Controls_Stack {
 		}
 
 		if ( ! empty( $data['settings'] ) ) {
-			$this->save_settings( $data['settings'] );
+			$is_autosave = isset( $data['settings']['post_status'] ) && self::STATUS_AUTOSAVE === $data['settings']['post_status'];
+			$has_revision_hook = $is_autosave && has_action( 'post_updated', 'wp_save_post_revision' );
+
+			if ( $has_revision_hook ) {
+				remove_action( 'post_updated', 'wp_save_post_revision' );
+			}
+
+			try {
+				$this->save_settings( $data['settings'] );
+			} finally {
+				if ( $has_revision_hook ) {
+					add_action( 'post_updated', 'wp_save_post_revision' );
+				}
+			}
 
 			$this->refresh_post();
 		}
