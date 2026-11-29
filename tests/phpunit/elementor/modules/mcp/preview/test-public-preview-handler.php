@@ -8,6 +8,7 @@ use Elementor\Core\Files\CSS\Post as Post_CSS;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Mcp\Preview\Preview_Token;
 use Elementor\Modules\Mcp\Preview\Public_Preview_Handler;
+use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,6 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @group Elementor\Modules\Mcp
  */
 class Test_Public_Preview_Handler extends Elementor_Test_Base {
+
+	const LIVE_COLOR = '#111111';
+	const STAGED_COLOR = '#222222';
 
 	private Public_Preview_Handler $handler;
 
@@ -317,7 +321,79 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		$this->assertFalse( Custom_Attributes_Trust::is_post_trusted( $post_id ) );
 	}
 
+	public function test_valid_token__previewed_post_css_uses_its_own_file_name() {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		$other_id = $this->create_snapshot_post( 'other' );
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Act.
+		$previewed_css = new Post_CSS( $post_id );
+		$other_css = new Post_CSS( $other_id );
+
+		// Assert.
+		$this->assertSame( "post-{$post_id}-preview-{$revision_id}.css", $previewed_css->get_file_name() );
+		$this->assertSame( "post-{$other_id}.css", $other_css->get_file_name() );
+	}
+
+	public function test_valid_token__render_leaves_live_post_css_untouched() {
+		// Arrange.
+		update_option( 'elementor_css_print_method', 'external' );
+		$post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
+		update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
+		update_post_meta( $post_id, '_elementor_data', wp_slash( wp_json_encode( $this->make_heading_elements( self::LIVE_COLOR ) ) ) );
+
+		$live_css = new Post_CSS( $post_id );
+		$live_css->update();
+		$live_css_contents = file_get_contents( $live_css->get_path() );
+		$live_css_meta = $this->get_stored_meta( $post_id, Post_CSS::META_KEY );
+
+		$autosave_id = $this->create_autosave_of( $post_id, wp_json_encode( $this->make_heading_elements( self::STAGED_COLOR ) ) );
+		$this->activate_preview( $post_id, $autosave_id );
+
+		// Act.
+		Plugin::$instance->frontend->get_builder_content( $post_id );
+
+		// Assert.
+		$preview_css_contents = file_get_contents( ( new Post_CSS( $post_id ) )->get_path() );
+		$this->assertStringContainsString( self::STAGED_COLOR, $preview_css_contents );
+		$this->assertStringNotContainsString( self::LIVE_COLOR, $preview_css_contents );
+		$this->assertSame( $live_css_contents, file_get_contents( $live_css->get_path() ) );
+		$this->assertSame( $live_css_meta, $this->get_stored_meta( $post_id, Post_CSS::META_KEY ) );
+		$this->assertNull( $this->get_stored_meta( $post_id, Document::CACHE_META_KEY ) );
+	}
+
+	private function make_heading_elements( string $color ): array {
+		return [
+			[
+				'id' => 'section1',
+				'elType' => 'section',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'column1',
+						'elType' => 'column',
+						'settings' => [ '_column_size' => 100 ],
+						'elements' => [
+							[
+								'id' => 'heading1',
+								'elType' => 'widget',
+								'widgetType' => 'heading',
+								'settings' => [
+									'title' => 'Heading',
+									'title_color' => $color,
+								],
+								'elements' => [],
+							],
+						],
+					],
+				],
+			],
+		];
+	}
+
 	private function remove_handler_filters(): void {
+		remove_filter( 'elementor/files/file_name', [ $this->handler, 'filter_css_file_name' ], 10 );
 		remove_filter( 'get_post_metadata', [ $this->handler, 'filter_post_metadata' ], 10 );
 		remove_filter( 'add_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );
 		remove_filter( 'update_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );

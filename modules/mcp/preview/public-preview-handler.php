@@ -138,6 +138,15 @@ class Public_Preview_Handler {
 		add_filter( 'delete_post_metadata', [ $this, 'filter_delete_post_metadata' ], 10, 3 );
 		add_filter( 'posts_results', [ $this, 'filter_posts_results' ], 10, 1 );
 		add_filter( 'the_preview', [ $this, 'filter_the_preview' ], 10, 1 );
+		add_filter( 'elementor/files/file_name', [ $this, 'filter_css_file_name' ], 10, 2 );
+	}
+
+	public function filter_css_file_name( $file_name, $file ) {
+		if ( ! $file instanceof Post_CSS || ! $this->is_active_post( $file->get_post_id() ) ) {
+			return $file_name;
+		}
+
+		return basename( $file_name, '.css' ) . '-preview-' . $this->active_revision_id . '.css';
 	}
 
 	public function filter_post_metadata( $value, $object_id, $meta_key, $single ) {
