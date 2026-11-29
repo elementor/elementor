@@ -560,6 +560,6 @@ $e-secondary-bar-height: 49px;
 
 @media screen and (max-width: 782px) {
 	html:has(#editor-one-secondary-bar) {
-		scroll-padding-block-start: calc(var(--e-admin-bar-height, 0px) + var(--e-top-bar-header-height, 0px) + #{$e-secondary-bar-height});
+		scroll-padding-block-start: calc(46px + 48px + #{$e-secondary-bar-height});
 	}
 }
