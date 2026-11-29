@@ -8,7 +8,12 @@ import { ElementProvider } from '../../contexts/element-context';
 import { useDefaultPanelSettings } from '../../hooks/use-default-panel-settings';
 import { useStateByElement } from '../../hooks/use-state-by-element';
 import { ContentOnlyInfotip } from '../content-only-infotip';
-import { EditingPanelTabs, injectIntoSettingsTab, injectIntoStyleTabContent } from '../editing-panel-tabs';
+import {
+	EditingPanelTabs,
+	injectIntoInteractionsTab,
+	injectIntoSettingsTab,
+	injectIntoStyleTabContent,
+} from '../editing-panel-tabs';
 
 jest.mock( '@elementor/editor-current-user' );
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -36,6 +41,8 @@ const REPLACED_SETTINGS_ELEMENT_TYPE = 'replaced-settings-element';
 const REPLACED_SETTINGS_TAB_PANEL_TEXT = 'Replaced settings tab panel';
 const REPLACED_STYLE_ELEMENT_TYPE = 'replaced-style-element';
 const REPLACED_STYLE_TAB_PANEL_TEXT = 'Replaced style tab panel';
+const REPLACED_INTERACTIONS_ELEMENT_TYPE = 'replaced-interactions-element';
+const REPLACED_INTERACTIONS_TAB_PANEL_TEXT = 'Replaced interactions tab panel';
 const LEARN_MORE_URL = 'https://go.elementor.com/content-only-access-infotip';
 const TAB_GENERAL = 'General';
 const TAB_STYLE = 'Style';
@@ -240,6 +247,25 @@ describe( '<EditingPanelTabs />', () => {
 		expect( screen.queryByText( STYLE_TAB_PANEL_TEXT ) ).not.toBeInTheDocument();
 		fireEvent.click( getTabByName( TAB_GENERAL ) );
 		expect( screen.getByText( SETTINGS_TAB_PANEL_TEXT ) ).toBeInTheDocument();
+	} );
+
+	it( 'should render an interactions tab replacement in the Interactions panel and keep the Style tab', () => {
+		// Arrange
+		injectIntoInteractionsTab( {
+			id: 'test-interactions-tab-replacement',
+			condition: ( { elementType } ) => elementType.key === REPLACED_INTERACTIONS_ELEMENT_TYPE,
+			component: () => <div>{ REPLACED_INTERACTIONS_TAB_PANEL_TEXT }</div>,
+		} );
+		jest.mocked( useStateByElement ).mockReturnValue( [ 'interactions', jest.fn() ] );
+
+		// Act
+		renderEditingPanelTabs( REPLACED_INTERACTIONS_ELEMENT_TYPE );
+
+		// Assert
+		expect( screen.getByText( REPLACED_INTERACTIONS_TAB_PANEL_TEXT ) ).toBeInTheDocument();
+		expect( screen.queryByText( INTERACTIONS_TAB_PANEL_TEXT ) ).not.toBeInTheDocument();
+		fireEvent.click( getTabByName( TAB_STYLE ) );
+		expect( screen.getByText( STYLE_TAB_PANEL_TEXT ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render only the General tab for an element that hides the design tabs', () => {

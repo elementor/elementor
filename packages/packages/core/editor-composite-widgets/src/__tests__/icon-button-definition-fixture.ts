@@ -51,6 +51,10 @@ export function createIconButtonDefinition(): CompositeWidgetDefinition {
 				},
 			],
 		},
+		interactions: [
+			{ label: 'Icon', part: 'icon' },
+			{ label: 'Text', part: 'label' },
+		],
 		style: {
 			defaults: {
 				root: { variants: [ ROOT_DEFAULT_VARIANT ] },

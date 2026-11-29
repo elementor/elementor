@@ -2,6 +2,7 @@ import { __registerSlice as registerSlice } from '@elementor/store';
 
 import { initStructureGuards } from './closed-structure/structure-guards';
 import { initWidgetGeneral } from './general/init-widget-general';
+import { initWidgetInteractions } from './interactions/init-widget-interactions';
 import { initNavigatorIcon } from './navigator/init-navigator-icon';
 import { initNavigatorTitle } from './navigator/init-navigator-title';
 import { loadCompositeWidgetsFromConfig } from './store/load-composite-widgets';
@@ -18,6 +19,7 @@ export function init() {
 	initStructureGuards();
 	initWidgetGeneral();
 	initWidgetStyle();
+	initWidgetInteractions();
 	initWidgetStyles();
 	initNavigatorIcon();
 	initNavigatorTitle();

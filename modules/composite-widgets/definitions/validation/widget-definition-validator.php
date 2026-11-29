@@ -13,6 +13,7 @@ class Widget_Definition_Validator {
 	private Template_Rules $template_rules;
 	private Fields_Rules $fields_rules;
 	private Style_Preset_Rules $style_preset_rules;
+	private Interactions_Rules $interactions_rules;
 
 	public static function make(): self {
 		$variable_references = new Variable_References();
@@ -22,7 +23,8 @@ class Widget_Definition_Validator {
 			new Shape_Rules(),
 			new Template_Rules( $variable_references ),
 			new Fields_Rules(),
-			new Style_Preset_Rules( $variable_references, $style_props_rules, new Widget_Style_Rules( $style_props_rules ) )
+			new Style_Preset_Rules( $variable_references, $style_props_rules, new Widget_Style_Rules( $style_props_rules ) ),
+			new Interactions_Rules()
 		);
 	}
 
@@ -30,12 +32,14 @@ class Widget_Definition_Validator {
 		Shape_Rules $shape_rules,
 		Template_Rules $template_rules,
 		Fields_Rules $fields_rules,
-		Style_Preset_Rules $style_preset_rules
+		Style_Preset_Rules $style_preset_rules,
+		Interactions_Rules $interactions_rules
 	) {
 		$this->shape_rules = $shape_rules;
 		$this->template_rules = $template_rules;
 		$this->fields_rules = $fields_rules;
 		$this->style_preset_rules = $style_preset_rules;
+		$this->interactions_rules = $interactions_rules;
 	}
 
 	public function validate( array $definition ): Parse_Result {
@@ -52,6 +56,7 @@ class Widget_Definition_Validator {
 
 		$this->fields_rules->validate( $definition, $parts, $errors );
 		$this->style_preset_rules->validate( $definition, $parts, $errors );
+		$this->interactions_rules->validate( $definition, $parts, $errors );
 
 		return $result;
 	}

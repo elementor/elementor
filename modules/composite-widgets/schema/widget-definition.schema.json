@@ -32,6 +32,11 @@
 				]
 			}
 		},
+		"interactions": {
+			"type": "array",
+			"description": "Parts whose interactions are edited from the widget's Interactions tab, one section each, after the root's own interactions. Not the root, and not a part inside a slot.",
+			"items": { "$ref": "#/definitions/interactionsEntry" }
+		},
 		"style": { "$ref": "#/definitions/style" },
 		"part_renames": {
 			"type": "object",
@@ -227,6 +232,15 @@
 				"prototype": { "$ref": "#/definitions/templateNode" },
 				"min": { "type": "integer", "minimum": 0 },
 				"max": { "type": "integer", "minimum": 1 }
+			}
+		},
+		"interactionsEntry": {
+			"type": "object",
+			"required": [ "label", "part" ],
+			"additionalProperties": false,
+			"properties": {
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"part": { "$ref": "#/definitions/partName" }
 			}
 		},
 		"partStyles": {

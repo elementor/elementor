@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Shape_Rules {
 	const SOURCES = [ Widget_Definition::SOURCE_CODE, Widget_Definition::SOURCE_SITE ];
 	const OPTIONAL_STRING_KEYS = [ 'icon', 'category' ];
+	const OPTIONAL_ARRAY_KEYS = [ 'style', 'interactions' ];
 
 	public function validate( array $definition, Parse_Errors $errors ): void {
 		$id = $definition['id'] ?? null;
@@ -52,8 +53,10 @@ class Shape_Rules {
 			$errors->add( 'general', Definition_Error_Codes::DEFINITION_INVALID );
 		}
 
-		if ( isset( $definition['style'] ) && ! is_array( $definition['style'] ) ) {
-			$errors->add( 'style', Definition_Error_Codes::DEFINITION_INVALID );
+		foreach ( self::OPTIONAL_ARRAY_KEYS as $key ) {
+			if ( isset( $definition[ $key ] ) && ! is_array( $definition[ $key ] ) ) {
+				$errors->add( $key, Definition_Error_Codes::DEFINITION_INVALID );
+			}
 		}
 	}
 
