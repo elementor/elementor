@@ -5,6 +5,7 @@ namespace Elementor\Modules\Mcp\Preview;
 use Elementor\Core\Base\Document;
 use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
 use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Modules\AtomicWidgets\Styles\Atomic_Widget_Styles;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Plugin;
 
@@ -139,6 +140,20 @@ class Public_Preview_Handler {
 		add_filter( 'posts_results', [ $this, 'filter_posts_results' ], 10, 1 );
 		add_filter( 'the_preview', [ $this, 'filter_the_preview' ], 10, 1 );
 		add_filter( 'elementor/files/file_name', [ $this, 'filter_css_file_name' ], 10, 2 );
+		add_filter( Atomic_Widget_Styles::LOCAL_PATH_FILTER, [ $this, 'filter_local_styles_path' ], 10, 2 );
+	}
+
+	public function filter_local_styles_path( $path, $post_id ) {
+		if ( ! $this->is_active_post( $post_id ) ) {
+			return $path;
+		}
+
+		return [
+			Atomic_Widget_Styles::STYLES_KEY,
+			$this->active_post_id,
+			Atomic_Widget_Styles::CONTEXT_PREVIEW,
+			$this->active_revision_id,
+		];
 	}
 
 	public function filter_css_file_name( $file_name, $file ) {

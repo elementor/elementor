@@ -5,6 +5,7 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp\Preview;
 use Elementor\Core\Base\Document;
 use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
 use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Modules\AtomicWidgets\Styles\Atomic_Widget_Styles;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Mcp\Preview\Preview_Token;
 use Elementor\Modules\Mcp\Preview\Public_Preview_Handler;
@@ -363,6 +364,26 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		$this->assertNull( $this->get_stored_meta( $post_id, Document::CACHE_META_KEY ) );
 	}
 
+	public function test_valid_token__previewed_post_local_styles_use_the_revision_path() {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		$other_id = $this->create_snapshot_post( 'other' );
+		$default_path = [ Atomic_Widget_Styles::STYLES_KEY, $post_id, Atomic_Widget_Styles::CONTEXT_FRONTEND ];
+		$other_path = [ Atomic_Widget_Styles::STYLES_KEY, $other_id, Atomic_Widget_Styles::CONTEXT_FRONTEND ];
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Act.
+		$previewed_path = apply_filters( Atomic_Widget_Styles::LOCAL_PATH_FILTER, $default_path, $post_id );
+		$filtered_other_path = apply_filters( Atomic_Widget_Styles::LOCAL_PATH_FILTER, $other_path, $other_id );
+
+		// Assert.
+		$this->assertSame(
+			[ Atomic_Widget_Styles::STYLES_KEY, $post_id, Atomic_Widget_Styles::CONTEXT_PREVIEW, $revision_id ],
+			$previewed_path
+		);
+		$this->assertSame( $other_path, $filtered_other_path );
+	}
+
 	private function make_heading_elements( string $color ): array {
 		return [
 			[
@@ -394,6 +415,7 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 
 	private function remove_handler_filters(): void {
 		remove_filter( 'elementor/files/file_name', [ $this->handler, 'filter_css_file_name' ], 10 );
+		remove_filter( Atomic_Widget_Styles::LOCAL_PATH_FILTER, [ $this->handler, 'filter_local_styles_path' ], 10 );
 		remove_filter( 'get_post_metadata', [ $this->handler, 'filter_post_metadata' ], 10 );
 		remove_filter( 'add_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );
 		remove_filter( 'update_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );
