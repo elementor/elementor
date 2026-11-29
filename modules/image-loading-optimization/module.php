@@ -44,18 +44,22 @@ class Module extends BaseModule {
 		add_action( 'init', [ $this, 'stop_core_fetchpriority_high_logic' ] );
 		add_filter( 'wp_lazy_loading_enabled', '__return_false' );
 
-		// Run optimization logic on header.
-		add_action( 'get_header', [ $this, 'set_buffer' ] );
-
-		// Ensure buffer is flushed (if any) before the content logic.
-		add_filter( 'the_content', [ $this, 'flush_header_buffer' ], 0 );
-
-		// Pages that never run the content filter must not leave the buffer open.
-		add_action( 'get_footer', [ $this, 'flush_header_buffer' ], 0 );
-		add_action( 'wp_footer', [ $this, 'flush_header_buffer' ], 0 );
+		if ( function_exists( 'wp_start_template_enhancement_output_buffer' ) ) {
+			add_filter( 'wp_template_enhancement_output_buffer', [ $this, 'handle_buffer_content' ] );
+		} else {
+			$this->register_legacy_buffer_hooks();
+		}
 
 		// Run optimization logic on content.
 		add_filter( 'wp_content_img_tag', [ $this, 'loading_optimization_image' ] );
+	}
+
+	private function register_legacy_buffer_hooks() {
+		add_action( 'get_header', [ $this, 'set_buffer' ] );
+
+		add_filter( 'the_content', [ $this, 'flush_header_buffer' ], 0 );
+		add_action( 'get_footer', [ $this, 'flush_header_buffer' ], 0 );
+		add_action( 'wp_footer', [ $this, 'flush_header_buffer' ], 0 );
 	}
 
 	/**
