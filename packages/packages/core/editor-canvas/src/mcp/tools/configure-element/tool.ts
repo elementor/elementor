@@ -55,9 +55,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 				throw new Error( `Element with ID ${ elementId } is not of type ${ elementType }` );
 			}
 			if ( ! widgetData.atomic_props_schema ) {
-				throw new Error(
-					`This tool does not support V3 elements. Element type: ${ elementType }`
-				);
+				throw new Error( `This tool does not support V3 elements. Element type: ${ elementType }` );
 			}
 			const propertiesToUpdate = resolveCanonicalPropKeys( elementType, propertiesToChange );
 			const toUpdate = Object.entries( propertiesToUpdate );
