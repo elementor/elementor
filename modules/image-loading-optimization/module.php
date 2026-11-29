@@ -92,10 +92,10 @@ class Module extends BaseModule {
 	 * This function ensure that buffer if any is flushed before the content is called.
 	 * This function behaves more like an action than a filter.
 	 *
-	 * @param string $content the content.
-	 * @return string We simply return the content from parameter.
+	 * @param string|null $content the content.
+	 * @return string|null We simply return the content from parameter.
 	 */
-	public function flush_header_buffer( $content ) {
+	public function flush_header_buffer( $content = null ) {
 		$buffer_status = ob_get_status();
 
 		if ( ! empty( $buffer_status ) &&
