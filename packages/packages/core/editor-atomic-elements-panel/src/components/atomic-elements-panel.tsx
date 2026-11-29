@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useMemo, useState } from 'react';
-import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
+import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
 import { Box, ErrorBoundary, Tab, Tabs, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -14,7 +14,6 @@ import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { ElementGroup } from './element-group';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
 import { ElementsSearch } from './elements-search';
-import { StickyPromotion } from './sticky-promotion';
 
 const ELEMENTS_TAB = 'elements';
 
@@ -126,7 +125,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 						) }
 					</Box>
 				</PanelBody>
-				<StickyPromotion />
+				<PanelStickyPromotion />
 			</Panel>
 		</ErrorBoundary>
 	);

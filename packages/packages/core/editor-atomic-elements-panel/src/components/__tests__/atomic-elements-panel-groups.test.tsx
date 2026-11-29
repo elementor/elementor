@@ -16,6 +16,7 @@ jest.mock( '@elementor/editor-panels', () => {
 		PanelBody: Main,
 		PanelHeader: Passthrough,
 		PanelHeaderTitle: Passthrough,
+		PanelStickyPromotion: () => <aside>Sticky promotion</aside>,
 	};
 } );
 
@@ -211,43 +212,16 @@ describe( 'AtomicElementsPanel search', () => {
 } );
 
 describe( 'AtomicElementsPanel sticky promotion', () => {
-	afterEach( () => {
-		delete ( window as unknown as { elementor?: unknown } ).elementor;
-	} );
-
-	it( 'should render the sticky upgrade promotion when the editor config provides it', () => {
+	it( 'should render the sticky promotion after the panel body, outside the scrolling list', () => {
 		// Arrange.
 		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
-		( window as unknown as { elementor: unknown } ).elementor = {
-			config: {
-				editingPanelStickyPromotion: {
-					message: 'Access Pro for up to 40% off.',
-					button_text: 'Upgrade now',
-					url: 'https://go.elementor.com/sticky-panel/',
-				},
-			},
-		};
 
 		// Act.
 		render( <AtomicElementsPanel { ...props } /> );
 
 		// Assert.
-		const link = screen.getByRole( 'link', { name: 'Upgrade now' } );
-		expect( link ).toHaveAttribute( 'href', 'https://go.elementor.com/sticky-panel/' );
-		expect( link ).toHaveAttribute( 'target', '_blank' );
-		expect( screen.getByText( 'Access Pro for up to 40% off.', { exact: false } ) ).toContainElement( link );
-		expect( screen.getByRole( 'main' ) ).not.toContainElement( link );
-	} );
-
-	it( 'should not render the sticky upgrade promotion when the editor config has none', () => {
-		// Arrange.
-		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
-		( window as unknown as { elementor: unknown } ).elementor = { config: {} };
-
-		// Act.
-		render( <AtomicElementsPanel { ...props } /> );
-
-		// Assert.
-		expect( screen.queryByRole( 'link', { name: 'Upgrade now' } ) ).not.toBeInTheDocument();
+		const promotion = screen.getByRole( 'complementary' );
+		expect( promotion ).toHaveTextContent( 'Sticky promotion' );
+		expect( screen.getByRole( 'main' ) ).not.toContainElement( promotion );
 	} );
 } );

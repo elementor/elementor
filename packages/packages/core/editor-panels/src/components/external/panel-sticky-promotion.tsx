@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-export function StickyPromotion() {
+export default function PanelStickyPromotion() {
 	const promotion = window.elementor?.config?.editingPanelStickyPromotion;
 
 	if ( ! promotion ) {
