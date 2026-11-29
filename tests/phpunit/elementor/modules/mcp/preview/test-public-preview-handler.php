@@ -2,6 +2,10 @@
 
 namespace Elementor\Tests\Phpunit\Modules\Mcp\Preview;
 
+use Elementor\Core\Base\Document;
+use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
+use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Mcp\Preview\Preview_Token;
 use Elementor\Modules\Mcp\Preview\Public_Preview_Handler;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -25,6 +29,7 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		unset( $_GET[ Preview_Token::QUERY_ARG ] );
+		$this->remove_handler_filters();
 
 		parent::tearDown();
 	}
@@ -110,7 +115,7 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 
 		$this->handler->maybe_activate( new \WP() );
 
-		$this->assertNull( $this->handler->filter_post_metadata( null, $post_id, '_elementor_css', true ) );
+		$this->assertNull( $this->handler->filter_post_metadata( null, $post_id, '_elementor_pro_version', true ) );
 	}
 
 	public function test_valid_token__ignores_other_post_ids() {
@@ -196,6 +201,157 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		remove_filter( 'elementor/mcp/preview/query_vars', $filter );
 
 		$this->assertSame( [ 'snapshot' ], $this->handler->filter_post_metadata( null, $post_id, '_elementor_data', true ) );
+	}
+
+	public function render_state_meta_keys(): array {
+		return [
+			'post css' => [ Post_CSS::META_KEY ],
+			'element cache' => [ Document::CACHE_META_KEY ],
+			'page assets' => [ Assets::ASSETS_META_KEY ],
+		];
+	}
+
+	/**
+	 * @dataProvider render_state_meta_keys
+	 */
+	public function test_valid_token__render_state_ignores_live_and_snapshot_values( string $meta_key ) {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		update_post_meta( $post_id, $meta_key, 'live-value' );
+		update_metadata( 'post', $revision_id, $meta_key, 'snapshot-value' );
+
+		// Act.
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Assert.
+		$this->assertSame( '', get_post_meta( $post_id, $meta_key, true ) );
+		$this->assertSame( [], get_post_meta( $post_id, $meta_key, false ) );
+	}
+
+	/**
+	 * @dataProvider render_state_meta_keys
+	 */
+	public function test_valid_token__render_state_writes_stay_in_the_request( string $meta_key ) {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		update_post_meta( $post_id, $meta_key, 'live-value' );
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Act.
+		$is_updated = update_post_meta( $post_id, $meta_key, 'preview-value' );
+
+		// Assert.
+		$this->assertTrue( $is_updated );
+		$this->assertSame( 'preview-value', get_post_meta( $post_id, $meta_key, true ) );
+		$this->assertSame( 'live-value', $this->get_stored_meta( $post_id, $meta_key ) );
+	}
+
+	/**
+	 * @dataProvider render_state_meta_keys
+	 */
+	public function test_valid_token__render_state_deletes_stay_in_the_request( string $meta_key ) {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		update_post_meta( $post_id, $meta_key, 'live-value' );
+		$this->activate_preview( $post_id, $revision_id );
+		update_post_meta( $post_id, $meta_key, 'preview-value' );
+
+		// Act.
+		delete_post_meta( $post_id, $meta_key );
+
+		// Assert.
+		$this->assertSame( '', get_post_meta( $post_id, $meta_key, true ) );
+		$this->assertSame( 'live-value', $this->get_stored_meta( $post_id, $meta_key ) );
+	}
+
+	public function test_valid_token__snapshot_key_writes_do_not_reach_the_live_post() {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Act.
+		update_post_meta( $post_id, '_elementor_data', 'rewritten' );
+
+		// Assert.
+		$this->assertSame( 'rewritten', get_post_meta( $post_id, '_elementor_data', true ) );
+		$this->assertSame( 'live', $this->get_stored_meta( $post_id, '_elementor_data' ) );
+	}
+
+	public function test_valid_token__writes_to_other_posts_are_stored() {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		$other_id = $this->create_snapshot_post( 'other' );
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Act.
+		update_post_meta( $other_id, Document::CACHE_META_KEY, 'other-cache' );
+
+		// Assert.
+		$this->assertSame( 'other-cache', $this->get_stored_meta( $other_id, Document::CACHE_META_KEY ) );
+	}
+
+	public function test_valid_token__autosave_token_reads_the_autosave() {
+		// Arrange.
+		$post_id = $this->create_snapshot_post( 'live' );
+		$autosave_id = $this->create_autosave_of( $post_id, 'staged' );
+
+		// Act.
+		$this->activate_preview( $post_id, $autosave_id );
+
+		// Assert.
+		$this->assertSame( 'staged', get_post_meta( $post_id, '_elementor_data', true ) );
+	}
+
+	public function test_valid_token__custom_attributes_trust_follows_the_snapshot_editor() {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		$admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+		$author_id = $this->factory()->user->create( [ 'role' => 'author' ] );
+		update_metadata( 'post', $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, $admin_id );
+		update_metadata( 'post', $revision_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, $author_id );
+
+		// Act.
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Assert.
+		$this->assertFalse( Custom_Attributes_Trust::is_post_trusted( $post_id ) );
+	}
+
+	private function remove_handler_filters(): void {
+		remove_filter( 'get_post_metadata', [ $this->handler, 'filter_post_metadata' ], 10 );
+		remove_filter( 'add_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );
+		remove_filter( 'update_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );
+		remove_filter( 'delete_post_metadata', [ $this->handler, 'filter_delete_post_metadata' ], 10 );
+		remove_filter( 'posts_results', [ $this->handler, 'filter_posts_results' ], 10 );
+		remove_filter( 'the_preview', [ $this->handler, 'filter_the_preview' ], 10 );
+	}
+
+	private function get_stored_meta( int $post_id, string $meta_key ) {
+		global $wpdb;
+
+		return $wpdb->get_var( $wpdb->prepare(
+			"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s",
+			$post_id,
+			$meta_key
+		) );
+	}
+
+	private function activate_preview( int $post_id, int $revision_id ): void {
+		$_GET[ Preview_Token::QUERY_ARG ] = Preview_Token::encode( $post_id, $revision_id, time() + HOUR_IN_SECONDS, Preview_Token::secret() );
+		$this->handler->maybe_activate( new \WP() );
+	}
+
+	private function create_autosave_of( int $post_id, string $data ): int {
+		$autosave_id = $this->factory()->post->create( [
+			'post_type' => 'revision',
+			'post_parent' => $post_id,
+			'post_status' => 'inherit',
+			'post_name' => "{$post_id}-autosave-v1",
+		] );
+		update_metadata( 'post', $autosave_id, '_elementor_edit_mode', 'builder' );
+		update_metadata( 'post', $autosave_id, '_elementor_data', $data );
+
+		return $autosave_id;
 	}
 
 	private function create_snapshot_post( string $data ): int {

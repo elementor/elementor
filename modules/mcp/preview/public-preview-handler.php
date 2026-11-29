@@ -2,6 +2,10 @@
 
 namespace Elementor\Modules\Mcp\Preview;
 
+use Elementor\Core\Base\Document;
+use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
+use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -10,20 +14,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Public_Preview_Handler {
 
-	const OVERRIDDEN_META_KEYS = [
+	const SNAPSHOT_META_KEYS = [
 		'_elementor_data',
 		'_elementor_page_settings',
-		'_elementor_css',
 		'_elementor_edit_mode',
 		'_elementor_template_type',
 		'_elementor_version',
 		'_elementor_pro_version',
-		'_elementor_element_cache',
+		Custom_Attributes_Trust::LAST_EDITOR_META_KEY,
+	];
+
+	const RENDER_STATE_META_KEYS = [
+		Post_CSS::META_KEY,
+		Document::CACHE_META_KEY,
+		Assets::ASSETS_META_KEY,
 	];
 
 	private ?int $active_post_id = null;
 	private ?int $active_revision_id = null;
-	private array $revision_meta_cache = [];
+	private array $previewed_meta = [];
 
 	public function register(): void {
 		add_action( 'parse_request', [ $this, 'maybe_activate' ], 1 );
@@ -57,7 +66,7 @@ class Public_Preview_Handler {
 
 		$this->active_post_id = $claims['post_id'];
 		$this->active_revision_id = $claims['revision_id'];
-		$this->prime_revision_meta_cache( $claims['revision_id'] );
+		$this->prime_previewed_meta( $claims['revision_id'] );
 
 		/**
 		 * Fires when a public preview request is accepted, before its main query is set.
@@ -124,34 +133,68 @@ class Public_Preview_Handler {
 
 	private function install_render_filters(): void {
 		add_filter( 'get_post_metadata', [ $this, 'filter_post_metadata' ], 10, 4 );
+		add_filter( 'add_post_metadata', [ $this, 'filter_write_post_metadata' ], 10, 4 );
+		add_filter( 'update_post_metadata', [ $this, 'filter_write_post_metadata' ], 10, 4 );
+		add_filter( 'delete_post_metadata', [ $this, 'filter_delete_post_metadata' ], 10, 3 );
 		add_filter( 'posts_results', [ $this, 'filter_posts_results' ], 10, 1 );
 		add_filter( 'the_preview', [ $this, 'filter_the_preview' ], 10, 1 );
 	}
 
 	public function filter_post_metadata( $value, $object_id, $meta_key, $single ) {
-		if ( (int) $object_id !== $this->active_post_id ) {
+		if ( ! $this->is_active_post( $object_id ) || ! array_key_exists( $meta_key, $this->previewed_meta ) ) {
 			return $value;
 		}
 
-		if ( ! in_array( $meta_key, self::OVERRIDDEN_META_KEYS, true ) ) {
-			return $value;
+		$values = $this->previewed_meta[ $meta_key ];
+
+		if ( empty( $values ) ) {
+			return $single ? [ '' ] : [];
 		}
 
-		if ( ! array_key_exists( $meta_key, $this->revision_meta_cache ) ) {
-			return $value;
-		}
-
-		return $this->revision_meta_cache[ $meta_key ];
+		return $values;
 	}
 
-	private function prime_revision_meta_cache( int $revision_id ): void {
-		foreach ( self::OVERRIDDEN_META_KEYS as $meta_key ) {
+	public function filter_write_post_metadata( $check, $object_id, $meta_key, $meta_value ) {
+		if ( ! $this->is_previewed_meta_key( $object_id, $meta_key ) ) {
+			return $check;
+		}
+
+		$this->previewed_meta[ $meta_key ] = [ $meta_value ];
+
+		return true;
+	}
+
+	public function filter_delete_post_metadata( $check, $object_id, $meta_key ) {
+		if ( ! $this->is_previewed_meta_key( $object_id, $meta_key ) ) {
+			return $check;
+		}
+
+		$this->previewed_meta[ $meta_key ] = [];
+
+		return true;
+	}
+
+	private function prime_previewed_meta( int $revision_id ): void {
+		foreach ( self::SNAPSHOT_META_KEYS as $meta_key ) {
 			$values = get_post_meta( $revision_id, $meta_key, false );
 
 			if ( is_array( $values ) && ! empty( $values ) ) {
-				$this->revision_meta_cache[ $meta_key ] = $values;
+				$this->previewed_meta[ $meta_key ] = $values;
 			}
 		}
+
+		foreach ( self::RENDER_STATE_META_KEYS as $meta_key ) {
+			$this->previewed_meta[ $meta_key ] = [];
+		}
+	}
+
+	private function is_previewed_meta_key( $object_id, $meta_key ): bool {
+		return $this->is_active_post( $object_id )
+			&& in_array( $meta_key, array_merge( self::SNAPSHOT_META_KEYS, self::RENDER_STATE_META_KEYS ), true );
+	}
+
+	private function is_active_post( $object_id ): bool {
+		return null !== $this->active_post_id && (int) $object_id === $this->active_post_id;
 	}
 
 	public function filter_posts_results( $posts ) {
