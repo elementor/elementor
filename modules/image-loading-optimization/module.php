@@ -48,10 +48,10 @@ class Module extends BaseModule {
 			add_filter( 'wp_template_enhancement_output_buffer', [ $this, 'handle_buffer_content' ] );
 		} else {
 			$this->register_legacy_buffer_hooks();
-		}
 
-		// Run optimization logic on content.
-		add_filter( 'wp_content_img_tag', [ $this, 'loading_optimization_image' ] );
+			// Run optimization logic on content.
+			add_filter( 'wp_content_img_tag', [ $this, 'loading_optimization_image' ] );
+		}
 	}
 
 	private function register_legacy_buffer_hooks() {
