@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
 import { parallelTest as test } from '../../../../parallelTest';
+import type EditorPage from '../../../../pages/editor-page';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import DesignSystemPage from '../design-system/design-system-page';
 
@@ -20,6 +21,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 	let page: Page;
 	let context: BrowserContext;
 	let designSystem: DesignSystemPage;
+	let editor: EditorPage;
 
 	const railButton = ( name: string ): Locator => page
 		.getByRole( 'complementary', { name: 'Editor sidebar' } )
@@ -54,7 +56,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 		await page.evaluate( ( key ) => {
 			window.localStorage.removeItem( key );
 		}, ELEMENTS_PANEL_STORAGE_KEY );
-		await wpAdmin.openNewPage();
+		editor = await wpAdmin.openNewPage();
 		await expect( atomicPanelHeading() ).toBeVisible();
 	} );
 
@@ -91,6 +93,33 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 			await atomicSwitcherButton().click();
 			await expect( atomicPanelHeading() ).toBeVisible();
 			await expectRailEnabled( [ DESIGN_SYSTEM, COMPONENTS ] );
+		} );
+	} );
+
+	test( 'Design System opened from the Class Manager in Legacy mode can be closed from the sidebar rail', async () => {
+		await test.step( 'Switch to Legacy', async () => {
+			await legacySwitcherButton().click();
+			await expect( legacySwitcherButton() ).toHaveAttribute( 'aria-pressed', 'true' );
+			await expectRailDisabled( [ DESIGN_SYSTEM, COMPONENTS ] );
+		} );
+
+		await test.step( 'Open Design System from the Class Manager button', async () => {
+			const divBlockId = await editor.addElement( { elType: 'e-div-block' }, 'document' );
+
+			await designSystem.openFromClassManagerButton( editor, divBlockId );
+		} );
+
+		await test.step( 'The Design System rail item is enabled and pressed', async () => {
+			await expect( railButton( DESIGN_SYSTEM ) ).toBeEnabled();
+			await expect( railButton( DESIGN_SYSTEM ) ).toHaveAttribute( 'aria-pressed', 'true' );
+			await expectRailEnabled( [ 'Finder', 'Help' ] );
+		} );
+
+		await test.step( 'Close Design System with the rail toggle', async () => {
+			await railButton( DESIGN_SYSTEM ).click();
+			await designSystem.dismissUnsavedChangesDialogIfVisible();
+			await expect( designSystem.panelHeading ).toBeHidden();
+			await expectRailDisabled( [ DESIGN_SYSTEM, COMPONENTS ] );
 		} );
 	} );
 
