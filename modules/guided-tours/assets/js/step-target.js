@@ -26,10 +26,18 @@ const createUnionTarget = ( elements ) => {
 	return target;
 };
 
+const isVisible = ( element ) => {
+	const rect = element.getBoundingClientRect();
+
+	return rect.width > 0 && rect.height > 0;
+};
+
+const getVisibleElements = ( selector ) => Array.from( document.querySelectorAll( selector ) ).filter( isVisible );
+
 export const resolveStepTarget = ( selector ) => {
 	removeUnionTargets();
 
-	const elements = Array.from( document.querySelectorAll( selector ) );
+	const elements = getVisibleElements( selector );
 
 	if ( elements.length <= 1 ) {
 		return elements[ 0 ] ?? null;
@@ -38,4 +46,4 @@ export const resolveStepTarget = ( selector ) => {
 	return createUnionTarget( elements );
 };
 
-export const hasStepTarget = ( selector ) => null !== document.querySelector( selector );
+export const hasStepTarget = ( selector ) => getVisibleElements( selector ).length > 0;
