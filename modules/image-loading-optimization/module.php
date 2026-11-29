@@ -50,6 +50,10 @@ class Module extends BaseModule {
 		// Ensure buffer is flushed (if any) before the content logic.
 		add_filter( 'the_content', [ $this, 'flush_header_buffer' ], 0 );
 
+		// Pages that never run the content filter must not leave the buffer open.
+		add_action( 'get_footer', [ $this, 'flush_header_buffer' ], 0 );
+		add_action( 'wp_footer', [ $this, 'flush_header_buffer' ], 0 );
+
 		// Run optimization logic on content.
 		add_filter( 'wp_content_img_tag', [ $this, 'loading_optimization_image' ] );
 	}
