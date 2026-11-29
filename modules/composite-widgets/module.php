@@ -15,6 +15,8 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Styles_Registrar;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -102,6 +104,8 @@ class Module extends BaseModule {
 		add_filter( 'elementor/document/load/data', fn ( $data, $document ) => $this->sync_widget_locks( $data, $document ), self::SYNC_LOCKS_PRIORITY, 2 );
 
 		( new Site_Widgets_Visibility() )->register_hooks();
+		( new Widget_Render_Classes( fn () => $this->get_registry() ) )->register_hooks();
+		( new Widget_Styles_Registrar( fn () => $this->get_registry() ) )->register_hooks();
 	}
 
 	/**

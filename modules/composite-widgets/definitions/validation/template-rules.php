@@ -30,6 +30,7 @@ class Template_Rules {
 	const EL_TYPE_KEY = 'elType';
 	const WIDGET_TYPE_KEY = 'widgetType';
 	const FORBIDDEN_NODE_KEYS = [ 'id', Widget_Markers::WIDGET_KEY ];
+	const STYLES_KEY = 'styles';
 	/**
 	 * The keys a template node may have (`templateNode` in the schema), for providers that build a
 	 * template from saved elements.
@@ -40,12 +41,10 @@ class Template_Rules {
 		Widget_Markers::PART_KEY,
 		Widget_Markers::SLOT_KEY,
 		'settings',
-		'styles',
 		'elements',
 	];
 
 	private Variable_References $variable_references;
-	private Local_Style_Rules $local_style_rules;
 	private Parse_Errors $errors;
 
 	/** @var array<string, array{path: string, schema: array}> */
@@ -57,9 +56,8 @@ class Template_Rules {
 	private bool $forbids_globals = true;
 	private bool $is_inside_slot = false;
 
-	public function __construct( Variable_References $variable_references, Local_Style_Rules $local_style_rules ) {
+	public function __construct( Variable_References $variable_references ) {
 		$this->variable_references = $variable_references;
-		$this->local_style_rules = $local_style_rules;
 	}
 
 	/**
@@ -100,7 +98,9 @@ class Template_Rules {
 			$this->validate_settings( $node, $path, $schema );
 		}
 
-		$this->local_style_rules->validate( $node, $path, $part, $this->errors );
+		if ( array_key_exists( self::STYLES_KEY, $node ) ) {
+			$this->errors->add( "{$path}." . self::STYLES_KEY, Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+		}
 
 		if ( $this->forbids_globals ) {
 			$this->validate_no_global_references( $node, $path );
@@ -325,22 +325,22 @@ class Template_Rules {
 		}
 	}
 
+	/**
+	 * Template nodes have no styles of their own, so any class on a code definition's node is a global class.
+	 */
 	private function validate_no_global_references( array $node, string $path ): void {
-		$local_style_ids = is_array( $node['styles'] ?? null ) ? array_keys( $node['styles'] ) : [];
 		$classes = $node['settings']['classes']['value'] ?? [];
 
-		if ( is_array( $classes ) && ! empty( array_diff( $classes, $local_style_ids ) ) ) {
+		if ( is_array( $classes ) && ! empty( $classes ) ) {
 			$this->errors->add( "{$path}.settings.classes", Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
 		}
 
-		foreach ( [ 'settings', 'styles' ] as $key ) {
-			if ( ! is_array( $node[ $key ] ?? null ) ) {
-				continue;
-			}
+		if ( ! is_array( $node['settings'] ?? null ) ) {
+			return;
+		}
 
-			foreach ( $this->variable_references->find_paths( $node[ $key ], "{$path}.{$key}" ) as $reference_path ) {
-				$this->errors->add( $reference_path, Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
-			}
+		foreach ( $this->variable_references->find_paths( $node['settings'], "{$path}.settings" ) as $reference_path ) {
+			$this->errors->add( $reference_path, Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
 		}
 	}
 

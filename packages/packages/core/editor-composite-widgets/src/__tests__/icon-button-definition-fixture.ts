@@ -1,21 +1,18 @@
-import { type StyleDefinition } from '@elementor/editor-styles';
+import { type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 import { type CompositeWidgetDefinition } from '../types';
 
 export const GLOBAL_CLASS_ID = 'g-123abc';
 
-export const LOCAL_ROOT_STYLE = {
-	id: 'local-root',
-	type: 'class',
-	label: 'local',
-	variants: [
-		{
-			meta: { breakpoint: 'desktop', state: null },
-			props: { padding: { $$type: 'size', value: { size: 12, unit: 'px' } } },
-			custom_css: null,
-		},
-	],
-} as StyleDefinition;
+const desktopVariant = ( props: StyleDefinitionVariant[ 'props' ] ): StyleDefinitionVariant => ( {
+	meta: { breakpoint: 'desktop', state: null },
+	props,
+	custom_css: null,
+} );
+
+const color = ( value: string ) => ( { $$type: 'color', value } );
+
+export const ROOT_DEFAULT_VARIANT = desktopVariant( { padding: { $$type: 'size', value: { size: 12, unit: 'px' } } } );
 
 export function createIconButtonDefinition(): CompositeWidgetDefinition {
 	return {
@@ -26,9 +23,8 @@ export function createIconButtonDefinition(): CompositeWidgetDefinition {
 			elType: 'e-flexbox',
 			part: 'root',
 			settings: {
-				classes: { $$type: 'classes', value: [ 'local-root', GLOBAL_CLASS_ID ] },
+				classes: { $$type: 'classes', value: [ GLOBAL_CLASS_ID ] },
 			},
-			styles: { 'local-root': LOCAL_ROOT_STYLE },
 			elements: [
 				{ elType: 'widget', widgetType: 'e-svg', part: 'icon' },
 				{
@@ -36,6 +32,35 @@ export function createIconButtonDefinition(): CompositeWidgetDefinition {
 					widgetType: 'e-paragraph',
 					part: 'label',
 					settings: { paragraph: { $$type: 'escaped-html', value: 'Click me' } },
+				},
+			],
+		},
+		style: {
+			defaults: {
+				root: { variants: [ ROOT_DEFAULT_VARIANT ] },
+			},
+			appearance: [
+				{
+					id: 'button_style',
+					label: 'Button style',
+					default: 'filled',
+					options: [
+						{
+							id: 'filled',
+							label: 'Filled',
+							styles: {
+								root: { variants: [ desktopVariant( { 'border-color': color( '#111111' ) } ) ] },
+								label: { variants: [ desktopVariant( { color: color( '#ffffff' ) } ) ] },
+							},
+						},
+						{
+							id: 'outline',
+							label: 'Outline',
+							styles: {
+								label: { variants: [ desktopVariant( { color: color( '#111111' ) } ) ] },
+							},
+						},
+					],
 				},
 			],
 		},

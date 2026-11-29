@@ -94,27 +94,16 @@ class Composite_Widgets_Registry_Factory {
 	}
 
 	/**
-	 * A root with a local style, a heading part and an open slot.
+	 * A root with a default style, a heading part and an open slot.
 	 */
 	public static function definition( string $id ): array {
 		return [
 			'id' => $id,
 			'version' => self::WIDGET_VERSION,
 			'title' => 'Card',
-			'template' => [
-				'elType' => 'e-flexbox',
-				'part' => 'root',
-				'settings' => [
-					'classes' => [
-						'$$type' => 'classes',
-						'value' => [ 'local-root' ],
-					],
-				],
-				'styles' => [
-					'local-root' => [
-						'id' => 'local-root',
-						'type' => 'class',
-						'label' => 'local',
+			'style' => [
+				'defaults' => [
+					'root' => [
 						'variants' => [
 							[
 								'meta' => [
@@ -134,6 +123,10 @@ class Composite_Widgets_Registry_Factory {
 						],
 					],
 				],
+			],
+			'template' => [
+				'elType' => 'e-flexbox',
+				'part' => 'root',
 				'elements' => [
 					[
 						'elType' => 'widget',

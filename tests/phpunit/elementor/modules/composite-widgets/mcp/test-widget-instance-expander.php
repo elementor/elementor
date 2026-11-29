@@ -79,7 +79,7 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		$this->assertTrue( $slot[ Widget_Markers::SLOT_KEY ] );
 
 		$this->assertCount( 1, $root['styles'] );
-		$this->assertSame( [ 'padding', 'margin' ], $this->get_local_style_prop_names( $root ) );
+		$this->assertSame( [ 'margin' ], $this->get_local_style_prop_names( $root ) );
 	}
 
 	/**

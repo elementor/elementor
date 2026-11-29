@@ -1,4 +1,5 @@
 import { type V1ElementData } from '@elementor/editor-elements';
+import { type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 export type CompositeWidgetTemplateNode = Omit< V1ElementData, 'id' | 'elements' | 'widget' > & {
 	elements?: CompositeWidgetTemplateNode[];
@@ -51,9 +52,32 @@ export type CompositeWidgetQuickEdit = {
 	targets: string[];
 };
 
+export type CompositeWidgetPartStyle = {
+	variants: StyleDefinitionVariant[];
+};
+
+export type CompositeWidgetPartStyles = Record< string, CompositeWidgetPartStyle >;
+
+export type CompositeWidgetPresetOption = {
+	id: string;
+	label: string;
+	styles: CompositeWidgetPartStyles;
+};
+
+export type CompositeWidgetPreset = {
+	id: string;
+	label: string;
+	default: string;
+	options: CompositeWidgetPresetOption[];
+};
+
 export type CompositeWidgetStyle = {
+	defaults?: CompositeWidgetPartStyles;
+	appearance?: CompositeWidgetPreset[];
 	quick_edit?: CompositeWidgetQuickEdit[];
 };
+
+export type CompositeWidgetPresetValues = Record< string, string >;
 
 export type CompositeWidgetDefinition = {
 	id: string;
