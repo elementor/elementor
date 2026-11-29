@@ -19,6 +19,12 @@ const mockSdk = {
 	triggerAngie: jest.fn( () => Promise.resolve() ),
 };
 
+const mockLoadWpAbilitiesMcpServers = jest.fn( () => Promise.resolve() );
+
+jest.mock( 'elementor/modules/agents/assets/js/admin/wp-abilities', () => ( {
+	loadWpAbilitiesMcpServers: ( ...args ) => mockLoadWpAbilitiesMcpServers( ...args ),
+} ) );
+
 jest.mock( '@elementor-external/angie-sdk', () => ( {
 	ANGIE_SIDEBAR_STATE_OPEN: 'open',
 	AngieMcpSdk: jest.fn( () => mockSdk ),
@@ -161,6 +167,7 @@ describe( 'openAngieWithPrompt', () => {
 	beforeEach( () => {
 		AngieMcpSdk.mockClear();
 		Object.values( mockSdk ).forEach( ( mock ) => mock.mockClear() );
+		mockLoadWpAbilitiesMcpServers.mockClear();
 		resetAngieSdkForTests();
 		isAngiePluginAvailable.mockReturnValue( false );
 		setLocation( '' );
@@ -178,6 +185,8 @@ describe( 'openAngieWithPrompt', () => {
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledWith( expect.objectContaining( { prompt: PROMPT } ) );
+		expect( mockLoadWpAbilitiesMcpServers ).toHaveBeenCalledTimes( 1 );
+		expect( mockLoadWpAbilitiesMcpServers ).toHaveBeenCalledWith( mockSdk );
 	} );
 
 	it( 'toggles the already booted SDK sidebar from the admin bar', async () => {

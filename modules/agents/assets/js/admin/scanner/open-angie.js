@@ -14,6 +14,7 @@ import {
 	waitForAngiePluginActive,
 } from '@elementor-external/angie-sdk';
 
+import { loadWpAbilitiesMcpServers } from '../wp-abilities';
 import { enableEndSideResize, injectEndSideStyles } from './end-side-sidebar';
 
 const PROMPT_HASH_KEY = 'angie-prompt';
@@ -68,6 +69,13 @@ const bootSdk = () => {
 		injectEndSideStyles();
 
 		const sdk = new AngieMcpSdk( { appId: ADMIN_PAGES_ANGIE_APP_ID } );
+
+		try {
+			await loadWpAbilitiesMcpServers( sdk );
+		} catch ( error ) {
+			// eslint-disable-next-line no-console
+			console.error( 'Failed to register WP abilities MCP servers:', error );
+		}
 
 		await sdk.loadSidebarV2( {
 			container: {
