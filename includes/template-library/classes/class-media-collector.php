@@ -171,22 +171,6 @@ class Media_Collector {
 			return false;
 		}
 
-		$filetype = wp_check_filetype_and_ext( $file_path, basename( $file_path ) );
-		$type = isset( $filetype['type'] ) ? $filetype['type'] : '';
-
-		if (
-			empty( $type )
-			|| (
-				0 !== strpos( $type, 'image/' )
-				&& 0 !== strpos( $type, 'video/' )
-				&& 0 !== strpos( $type, 'audio/' )
-			)
-		) {
-			unlink( $file_path );
-
-			return false;
-		}
-
 		return $unique_filename;
 	}
 
@@ -260,20 +244,8 @@ class Media_Collector {
 			return false;
 		}
 
-		$allowed_mime_types = get_allowed_mime_types();
 		$file_extension = strtolower( pathinfo( $url, PATHINFO_EXTENSION ) );
 
-		foreach ( $allowed_mime_types as $pattern => $mime_type ) {
-			$pattern_regex = '/^(' . str_replace( '|', '|', $pattern ) . ')$/i';
-			if ( preg_match( $pattern_regex, $file_extension ) ) {
-				return (
-					0 === strpos( $mime_type, 'image/' )
-					|| 0 === strpos( $mime_type, 'video/' )
-					|| 0 === strpos( $mime_type, 'audio/' )
-				);
-			}
-		}
-
-		return false;
+		return in_array( wp_ext2type( $file_extension ), [ 'image', 'audio', 'video' ], true );
 	}
 }
