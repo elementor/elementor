@@ -20,9 +20,7 @@ describe( 'SiteContentHome', () => {
 	} );
 
 	it( 'renders accessible post type rows', () => {
-		renderWithQuery(
-			<SiteContentHome accessiblePostTypes={ [ 'page', 'post' ] } onSelect={ jest.fn() } />
-		);
+		renderWithQuery( <SiteContentHome accessiblePostTypes={ [ 'page', 'post' ] } onSelect={ jest.fn() } /> );
 
 		expect( screen.getByRole( 'button', { name: 'Pages' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Posts' } ) ).toBeInTheDocument();

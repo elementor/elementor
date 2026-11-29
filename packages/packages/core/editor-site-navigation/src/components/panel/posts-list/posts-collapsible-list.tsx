@@ -218,12 +218,12 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	const sectionToolbar = (
 		<ContentPanelSectionToolbar
 			addAction={
-				isTrashFilter ? undefined : (
-					<SectionAddButton onBeforeCreate={ () => ! isFlatLayout && setIsOpen( true ) } />
+				isFlatLayout || isTrashFilter ? undefined : (
+					<SectionAddButton onBeforeCreate={ () => setIsOpen( true ) } />
 				)
 			}
+			actionsInHeader={ isFlatLayout }
 			searchAriaLabel={ searchAriaLabel }
-			stackedLayout={ isFlatLayout }
 		/>
 	);
 
@@ -253,10 +253,16 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 
 export default function PostsCollapsibleList( props: Props ) {
 	const { type } = usePostListContext();
+	const isFlatLayout = props.layout === 'flat';
+	const content = <PostsCollapsibleListContent { ...props } />;
+
+	if ( isFlatLayout ) {
+		return content;
+	}
 
 	return (
 		<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ type ] }>
-			<PostsCollapsibleListContent { ...props } />
+			{ content }
 		</SiteContentSectionToolbarProvider>
 	);
 }
