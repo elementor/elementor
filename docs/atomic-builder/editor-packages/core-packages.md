@@ -64,7 +64,6 @@ From `Editor_Loader::EXTENSIONS`:
 | `editor-mcp` | In-editor MCP registry |
 | `editor-notifications` | Toasts |
 | `unlock-v4-promo` | V4 promotion |
-| `elementor-v3-mcp` / `elementor-kit-mcp` | Legacy MCP bridges |
 
 ### Other filter packages
 
