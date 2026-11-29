@@ -1,12 +1,11 @@
 import * as React from 'react';
 import { EllipsisWithTooltip } from '@elementor/editor-ui';
-import { ComponentsIcon } from '@elementor/icons';
 import { Box, ListItemButton, ListItemIcon, Typography } from '@elementor/ui';
 
 import { type CompositeWidgetDefinition } from '../types';
 import { addCompositeWidgetToPage, canInsertCompositeWidgets } from './add-composite-widget-to-page';
 import { CompositeWidgetItemMenu } from './composite-widget-item-menu';
-import { ICON_COLOR } from './composite-widget-item-styles';
+import { CompositeWidgetsEicon } from './composite-widgets-eicon';
 import { endDragCompositeWidget, startDragCompositeWidget } from './drag-composite-widget';
 import { useIsDragging } from './use-is-dragging';
 
@@ -42,7 +41,7 @@ export function CompositeWidgetItem( { definition }: Props ) {
 		>
 			<Box display="flex" alignItems="center" gap={ 1 } minWidth={ 0 } flexGrow={ 1 } onClick={ onClick }>
 				<ListItemIcon size="tiny">
-					<ComponentsIcon fontSize="tiny" sx={ { color: ICON_COLOR } } />
+					<CompositeWidgetsEicon />
 				</ListItemIcon>
 				<Box display="flex" flex={ 1 } minWidth={ 0 } px={ 1 }>
 					<EllipsisWithTooltip
