@@ -59,4 +59,48 @@ describe( 'motion-engine undocumented exports (real bundle)', () => {
 		expect( draggableBeforeStop ).toBe( 'false' );
 		expect( element.hasAttribute( 'draggable' ) ).toBe( false );
 	} );
+
+	it( 'should run the cleanups of a child scope created inside run when the parent stops', () => {
+		// Arrange
+		const parent = createScope( document.createElement( 'div' ) );
+		const cleanup = jest.fn();
+
+		// Act
+		parent.run( () => createScope( document.createElement( 'div' ) ).add( cleanup ) );
+		parent.stop();
+
+		// Assert
+		expect( cleanup ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'should keep the cleanups of a child scope created inside ignore when the parent stops', () => {
+		// Arrange
+		const parent = createScope( document.createElement( 'div' ) );
+		const cleanup = jest.fn();
+
+		// Act
+		parent.ignore( () => createScope( document.createElement( 'div' ) ).add( cleanup ) );
+		parent.stop();
+
+		// Assert
+		expect( cleanup ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should restore the styles tracked by a child scope when the parent stops', () => {
+		// Arrange
+		const element = document.createElement( 'div' );
+		document.body.appendChild( element );
+		const parent = createScope( element );
+
+		// Act
+		parent.run( () => {
+			const child = createScope( element );
+			child.run( () => drag( element, { axis: 'x' } ) );
+			element.style.opacity = '0.5';
+		} );
+		parent.stop();
+
+		// Assert
+		expect( element.style.opacity ).toBe( '' );
+	} );
 } );

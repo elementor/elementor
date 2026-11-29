@@ -72,6 +72,7 @@ export function createScope( root ) {
 	}
 
 	// Undocumented Motion API: may break on upgrade. Guarded by motion-engine-undocumented-exports.test.js (see ED-26504).
+	// A scope created inside another scope's run is cancelled (styles restored) when the parent ends, even on stop(); create it inside ignore() to opt out.
 	const scope = window.Motion.scopeMotion( root );
 
 	return {
