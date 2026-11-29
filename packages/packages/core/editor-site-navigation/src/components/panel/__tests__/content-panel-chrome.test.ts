@@ -19,17 +19,19 @@ describe( 'getContentPanelListItemSx', () => {
 } );
 
 describe( 'getContentPanelListItemRowStateSx', () => {
-	it( 'applies selected background on the list row container', () => {
+	it( 'applies selected background on the list row button', () => {
 		expect( getContentPanelListItemRowStateSx( true, true ) ).toEqual(
 			expect.objectContaining( {
-				backgroundColor: 'action.selected',
+				'&&': expect.objectContaining( {
+					backgroundColor: 'action.selected',
+				} ),
 			} )
 		);
 	} );
 } );
 
 describe( 'contentPanelListItemButtonSx', () => {
-	it( 'keeps the row button background transparent so the list item can paint selection', () => {
+	it( 'keeps the default row button background transparent', () => {
 		expect( contentPanelListItemButtonSx ).toEqual(
 			expect.objectContaining( {
 				backgroundColor: 'transparent',

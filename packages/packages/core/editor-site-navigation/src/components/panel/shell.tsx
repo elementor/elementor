@@ -18,6 +18,7 @@ import {
 	contentPanelHubHeaderCountColumnSpacerSx,
 } from './content-panel-chrome';
 import ContentPanelHeaderAdd from './content-panel-header-add';
+import ContentPanelSectionHeaderActions from './content-panel-section-header-actions';
 import ErrorSnackbar from './error-snackbar';
 import ShellPanelBodyContent from './shell-panel-body-content';
 import { SiteContentSectionHeader } from './site-content-section-header';
@@ -49,6 +50,7 @@ const Shell = () => {
 	const showHome = currentView === null;
 	const postTypeSection = isPostTypeSectionView( currentView, accessiblePostTypes as Slug[] );
 	const registeredSection = currentView ? getSiteContentSectionById( currentView ) : undefined;
+	const usesDrillInToolbarShell = postTypeSection || Boolean( registeredSection?.usesDrillInToolbarShell );
 	const panel = (
 		<Panel>
 			<PanelHeader>
@@ -73,7 +75,10 @@ const Shell = () => {
 							</Box>
 						</>
 					) : (
-						<SiteContentSectionHeader sectionId={ currentView } onBack={ goHome } />
+						<>
+							<SiteContentSectionHeader sectionId={ currentView } onBack={ goHome } />
+							{ usesDrillInToolbarShell ? <ContentPanelSectionHeaderActions /> : null }
+						</>
 					) }
 				</Stack>
 			</PanelHeader>

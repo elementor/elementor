@@ -10,6 +10,7 @@ const CONTENT_PANEL_LIST_SECTION_BOTTOM_SPACING = 1;
 const CONTENT_PANEL_SHELL_HEADER_PADDING_INLINE = 1;
 const CONTENT_PANEL_SECTION_HEADER_PADDING_BLOCK = 1.25;
 const CONTENT_PANEL_SECTION_HEADER_TRAILING_GAP = 0.75;
+const CONTENT_PANEL_FLAT_SECTION_TOOLBAR_PADDING_BLOCK = 1.25;
 const CONTENT_PANEL_SEARCH_PADDING_BLOCK = 1.5;
 
 export const contentPanelInsetPaddingSx = {
@@ -37,23 +38,21 @@ export function getContentPanelListItemSx( trailingActionCount: number ) {
 export function getContentPanelListItemRowStateSx( isActive: boolean, allowRowHover: boolean ) {
 	if ( isActive ) {
 		return {
-			borderRadius: 1,
-			backgroundColor: 'action.selected',
-			'&:hover': {
+			'&&': {
 				backgroundColor: 'action.selected',
+				'&:hover': {
+					backgroundColor: 'action.selected',
+				},
 			},
 		};
 	}
 
 	if ( ! allowRowHover ) {
-		return {
-			borderRadius: 1,
-		};
+		return {};
 	}
 
 	return {
-		borderRadius: 1,
-		'&:hover': {
+		'&&:hover': {
 			backgroundColor: 'action.hover',
 		},
 	};
@@ -78,12 +77,10 @@ export const contentPanelHubHeaderCountColumnSpacerSx = {
 	width: CONTENT_PANEL_HUB_COUNT_CHIP_MIN_WIDTH,
 };
 
-export const contentPanelListItemTrailingActionSlotSx = {
-	alignItems: 'center',
-	display: 'flex',
-	height: '100%',
-	justifyContent: 'center',
-	width: CONTENT_PANEL_LIST_ROW_SECONDARY_ACTION_SLOT_WIDTH,
+export const contentPanelFlatSectionToolbarRowSx = {
+	flexShrink: 0,
+	px: CONTENT_PANEL_INSET_SPACING,
+	py: CONTENT_PANEL_FLAT_SECTION_TOOLBAR_PADDING_BLOCK,
 };
 
 export const contentPanelSearchBoxSx = {

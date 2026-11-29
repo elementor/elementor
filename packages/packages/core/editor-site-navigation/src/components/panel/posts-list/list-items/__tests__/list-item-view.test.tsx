@@ -83,7 +83,7 @@ describe( 'ListItemView', () => {
 		);
 
 		expect( screen.getByRole( 'button', { name: 'Angie marker' } ) ).toBeInTheDocument();
-		expect( screen.getByTitle( 'Homepage' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Homepage' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'shows the homepage icon in the leading secondary slot when the row is not active', () => {
@@ -93,7 +93,7 @@ describe( 'ListItemView', () => {
 			</PostListContextProvider>
 		);
 
-		expect( screen.getByTitle( 'Homepage' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Homepage' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'renders list item action slot only for the active editable row', () => {

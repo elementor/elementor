@@ -18,7 +18,7 @@ const POST_TYPE_ICONS: Record< Slug, typeof PageTypeIcon > = {
 
 const POST_TYPE_SUBTITLES: Record< Slug, string > = {
 	page: __( 'Website pages', 'elementor' ),
-	post: __( 'Articles & blog content', 'elementor' ),
+	post: __( 'Blog & articles', 'elementor' ),
 };
 
 type HomeItem = {

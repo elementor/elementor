@@ -8,7 +8,6 @@ import { DotsVerticalIcon, HomeIcon } from '@elementor/icons';
 import {
 	bindMenu,
 	bindTrigger,
-	Box,
 	Divider,
 	IconButton,
 	ListItem,
@@ -35,7 +34,6 @@ import SetHome, { RemoveHomepageDialog } from '../../actions-menu/actions/set-ho
 import View from '../../actions-menu/actions/view';
 import {
 	contentPanelListItemButtonSx,
-	contentPanelListItemTrailingActionSlotSx,
 	getContentPanelListItemRowStateSx,
 	getContentPanelListItemSx,
 } from '../../content-panel-chrome';
@@ -101,35 +99,33 @@ export default function ListItemView( { post }: { post: Post } ) {
 	const listRow = (
 		<ListItem
 			disablePadding
-			sx={ {
-				...getContentPanelListItemSx( trailingActionCount ),
-				...getContentPanelListItemRowStateSx( isActive, allowRowHover ),
-			} }
+			sx={ getContentPanelListItemSx( trailingActionCount ) }
 			secondaryAction={
 				<Stack alignItems="center" direction="row" spacing={ 0 }>
-					{ showListItemActions ? (
-						<Box sx={ contentPanelListItemTrailingActionSlotSx }>
-							<SiteContentListItemActionsSlot post={ post } title={ title } />
-						</Box>
-					) : null }
+					{ showListItemActions && <SiteContentListItemActionsSlot post={ post } title={ title } /> }
 					{ isHome ? (
-						<Box sx={ contentPanelListItemTrailingActionSlotSx }>
-							<HomeIcon color="disabled" fontSize="tiny" titleAccess={ __( 'Homepage', 'elementor' ) } />
-						</Box>
-					) : null }
-					<Box sx={ contentPanelListItemTrailingActionSlotSx }>
 						<IconButton
-							aria-label={ __( 'More actions', 'elementor' ) }
+							aria-label={ __( 'Homepage', 'elementor' ) }
+							disableRipple
+							disabled
 							size="tiny"
-							{ ...menuTriggerProps }
-							onClick={ ( event: React.MouseEvent ) => {
-								event.stopPropagation();
-								menuTriggerProps.onClick?.( event );
-							} }
+							sx={ { pointerEvents: 'none' } }
+							tabIndex={ -1 }
 						>
-							<DotsVerticalIcon fontSize="tiny" />
+							<HomeIcon color="disabled" fontSize="tiny" />
 						</IconButton>
-					</Box>
+					) : null }
+					<IconButton
+						aria-label={ __( 'More actions', 'elementor' ) }
+						size="tiny"
+						{ ...menuTriggerProps }
+						onClick={ ( event: React.MouseEvent ) => {
+							event.stopPropagation();
+							menuTriggerProps.onClick?.( event );
+						} }
+					>
+						<DotsVerticalIcon fontSize="tiny" />
+					</IconButton>
 				</Stack>
 			}
 		>
@@ -146,7 +142,11 @@ export default function ListItemView( { post }: { post: Post } ) {
 				} }
 				selected={ isActive }
 				shape="rounded"
-				sx={ contentPanelListItemButtonSx }
+				sx={ {
+					...contentPanelListItemButtonSx,
+					...getContentPanelListItemRowStateSx( isActive, allowRowHover ),
+					borderRadius: 1,
+				} }
 			>
 				<ListItemText disableTypography sx={ { flex: 1, minWidth: 0 } }>
 					<PageTitleAndStatus title={ title } status={ status } />

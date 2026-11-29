@@ -3,7 +3,11 @@ import { type ReactNode } from 'react';
 import { Box, Divider, Stack } from '@elementor/ui';
 
 import ContentPanelActiveFilters from './content-panel-active-filters';
-import { contentPanelFullBleedDividerSx, contentPanelSearchBoxSx } from './content-panel-chrome';
+import {
+	contentPanelFlatSectionToolbarRowSx,
+	contentPanelFullBleedDividerSx,
+	contentPanelSearchBoxSx,
+} from './content-panel-chrome';
 import ContentPanelSearch from './content-panel-search';
 import ContentPanelSort from './content-panel-sort';
 import ContentPanelStatusFilter from './content-panel-status-filter';
@@ -21,15 +25,13 @@ export default function ContentPanelSectionToolbar( { addAction, actionsInHeader
 				<Stack
 					alignItems="center"
 					direction="row"
-					spacing={ 0.5 }
+					spacing={ 1 }
 					width="100%"
-					sx={ { flexShrink: 0, px: 2, pb: 1 } }
+					sx={ contentPanelFlatSectionToolbarRowSx }
 				>
 					<Box sx={ { flex: 1, minWidth: 0 } }>
 						<ContentPanelSearch searchAriaLabel={ searchAriaLabel } />
 					</Box>
-					<ContentPanelStatusFilter />
-					<ContentPanelSort />
 					{ addAction ? (
 						<Box sx={ { alignItems: 'center', display: 'flex', flexShrink: 0 } }>{ addAction }</Box>
 					) : null }
