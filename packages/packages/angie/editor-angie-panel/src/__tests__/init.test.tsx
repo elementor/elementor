@@ -1,7 +1,8 @@
 import { registerAngiePanelOpener } from '@elementor/editor-angie';
+import { utilitiesMenu } from '@elementor/editor-app-bar';
 import { openFloatingPanel, registerFloatingPanel } from '@elementor/editor-floating-panels';
 
-import { ANGIE_PANEL_ID } from '../constants';
+import { ANGIE_PANEL_ID, ANGIE_TOGGLE_ID } from '../constants';
 import { init } from '../init';
 
 jest.mock( '@elementor/editor-floating-panels', () => ( {
@@ -16,7 +17,16 @@ jest.mock( '@elementor/editor-floating-panels', () => ( {
 	FloatingPanelBody: ( { children }: { children?: unknown } ) => children ?? null,
 } ) );
 
+jest.mock( '@elementor/editor-app-bar', () => ( {
+	utilitiesMenu: {
+		registerToggleAction: jest.fn(),
+	},
+} ) );
+
+const mockCanUseAngiePluginSidebar = jest.fn( () => false );
+
 jest.mock( '@elementor/editor-angie', () => ( {
+	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
 	registerAngiePanelOpener: jest.fn(),
 	bootAngieSdk: jest.fn(),
 	openInstalledAngieSidebar: jest.fn( () => false ),
@@ -33,7 +43,7 @@ describe( 'editor angie panel init', () => {
 		jest.clearAllMocks();
 	} );
 
-	it( 'registers a docked kept-mounted panel and the imperative opener', () => {
+	it( 'registers a docked kept-mounted panel, the app-bar toggle, and the imperative opener', () => {
 		init();
 
 		expect( registerFloatingPanel ).toHaveBeenCalledWith(
@@ -43,11 +53,28 @@ describe( 'editor angie panel init', () => {
 				keepMounted: true,
 			} )
 		);
+		expect( utilitiesMenu.registerToggleAction ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ANGIE_TOGGLE_ID,
+			} )
+		);
 		expect( registerAngiePanelOpener ).toHaveBeenCalledTimes( 1 );
 
 		const opener = ( registerAngiePanelOpener as jest.Mock ).mock.calls[ 0 ][ 0 ] as () => void;
 		opener();
 
 		expect( openFloatingPanel ).toHaveBeenCalledWith( ANGIE_PANEL_ID );
+	} );
+
+	it( 'skips the app-bar toggle when the Angie plugin sidebar can be used', () => {
+		// Arrange
+		mockCanUseAngiePluginSidebar.mockReturnValueOnce( true );
+
+		// Act
+		init();
+
+		// Assert
+		expect( utilitiesMenu.registerToggleAction ).not.toHaveBeenCalled();
+		expect( registerFloatingPanel ).toHaveBeenCalled();
 	} );
 } );
