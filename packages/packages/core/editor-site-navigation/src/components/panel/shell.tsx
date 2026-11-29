@@ -12,11 +12,7 @@ import { SiteContentSectionToolbarProvider } from '../../contexts/site-content-s
 import useAccessiblePanelPostTypes from '../../hooks/use-accessible-panel-post-types';
 import { getSiteContentSectionById } from '../../site-content-sections';
 import { getInitialSiteContentView, notifySiteContentViewChange, type SiteContentView } from '../../site-content-view';
-import {
-	contentPanelHeaderStackSx,
-	contentPanelHubHeaderAddClusterSx,
-	contentPanelHubHeaderCountColumnSpacerSx,
-} from './content-panel-chrome';
+import { getContentPanelShellHeaderStackSx } from './content-panel-chrome';
 import ContentPanelHeaderAdd from './content-panel-header-add';
 import ContentPanelSectionHeaderActions from './content-panel-section-header-actions';
 import ErrorSnackbar from './error-snackbar';
@@ -58,21 +54,14 @@ const Shell = () => {
 					alignItems="center"
 					direction="row"
 					spacing={ 0.5 }
-					sx={ {
-						...contentPanelHeaderStackSx,
-						width: '100%',
-						...( sidebarPanelChrome ? {} : { p: 1, pl: 2 } ),
-					} }
+					sx={ getContentPanelShellHeaderStackSx( sidebarPanelChrome ) }
 				>
 					{ showHome ? (
 						<>
 							<PanelHeaderTitle sx={ { flex: 1, minWidth: 0, textAlign: 'start' } }>
 								{ __( 'Site content', 'elementor' ) }
 							</PanelHeaderTitle>
-							<Box sx={ contentPanelHubHeaderAddClusterSx }>
-								<Box aria-hidden sx={ contentPanelHubHeaderCountColumnSpacerSx } />
-								<ContentPanelHeaderAdd />
-							</Box>
+							<ContentPanelHeaderAdd />
 						</>
 					) : (
 						<>
