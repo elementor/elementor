@@ -20,6 +20,7 @@ class Module extends BaseModule {
 	const HANDLE_MOTION_JS            = 'motion-js';
 	const HANDLE_SHARED_UTILS         = 'elementor-interactions-shared-utils';
 	const HANDLE_FRONTEND             = 'elementor-interactions';
+	const HANDLE_STATE                = 'elementor-state-interactions';
 	const HANDLE_EDITOR               = 'elementor-editor-interactions';
 	const JS_CONFIG_OBJECT            = 'ElementorInteractionsConfig';
 	const SCRIPT_ID_INTERACTIONS_DATA = 'elementor-interactions-data';
@@ -146,6 +147,14 @@ class Module extends BaseModule {
 			self::HANDLE_FRONTEND,
 			$this->get_js_assets_url( 'interactions' ),
 			[ self::HANDLE_MOTION_JS, self::HANDLE_SHARED_UTILS ],
+			'1.0.0',
+			true
+		);
+
+		wp_register_script(
+			self::HANDLE_STATE,
+			$this->get_js_assets_url( 'state-interactions' ),
+			[],
 			'1.0.0',
 			true
 		);

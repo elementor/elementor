@@ -45,6 +45,7 @@ export const BASE_ENTRIES = {
 	'editor-one-admin': 'modules/editor-one/assets/js/admin.js',
 	'interactions-shared-utils': 'modules/interactions/assets/js/interactions-shared-utils.js',
 	interactions: 'modules/interactions/assets/js/interactions.js',
+	'state-interactions': 'modules/interactions/assets/js/state-interactions.js',
 	'editor-interactions': 'modules/interactions/assets/js/editor-interactions.js',
 	'kit-elements-defaults-editor': 'modules/kit-elements-defaults/assets/js/editor/index.js',
 	'editor-loader': 'core/editor/loader/js/editor-loader.js',

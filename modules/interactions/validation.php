@@ -4,6 +4,7 @@ namespace Elementor\Modules\Interactions;
 
 use Elementor\Modules\Interactions\Validators\Breakpoints_Value as BreakpointsValueValidator;
 use Elementor\Modules\Interactions\Validators\Custom_Effect_Value;
+use Elementor\Modules\Interactions\Validators\State_Action_Value;
 use Elementor\Modules\Interactions\Validators\String_Value as StringValueValidator;
 use Elementor\Modules\Interactions\Validators\Trigger_Value as TriggerValueValidator;
 
@@ -145,7 +146,7 @@ class Validation {
 			return false;
 		}
 
-		if ( ! $this->is_valid_animation_prop( $value ) ) {
+		if ( ! $this->is_valid_action_prop( $value ) ) {
 			return false;
 		}
 
@@ -154,6 +155,14 @@ class Validation {
 		}
 
 		return true;
+	}
+
+	private function is_valid_action_prop( $value ) {
+		if ( isset( $value['state_action'] ) ) {
+			return State_Action_Value::is_valid( $value['state_action'] );
+		}
+
+		return $this->is_valid_animation_prop( $value );
 	}
 
 	private function is_valid_trigger_prop( $data ) {

@@ -108,6 +108,18 @@ class Interactions_Frontend_Handler {
 		return $elements_with_interactions;
 	}
 
+	private function has_state_items() {
+		foreach ( Interactions_Collector::instance()->get_all() as $interactions ) {
+			foreach ( $interactions as $interaction ) {
+				if ( isset( $interaction['value']['state_action'] ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
 	private function get_interactions_config() {
 		return $this->config_provider ? call_user_func( $this->config_provider ) : [];
 	}
@@ -115,6 +127,10 @@ class Interactions_Frontend_Handler {
 	private function enqueue_interactions_assets() {
 		wp_enqueue_script( Module::HANDLE_MOTION_JS );
 		wp_enqueue_script( Module::HANDLE_FRONTEND );
+
+		if ( $this->has_state_items() ) {
+			wp_enqueue_script( Module::HANDLE_STATE );
+		}
 
 		wp_localize_script(
 			Module::HANDLE_FRONTEND,
