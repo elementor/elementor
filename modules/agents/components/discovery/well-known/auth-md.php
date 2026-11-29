@@ -51,47 +51,6 @@ class Auth_Md extends Abstract_Well_Known_Endpoint {
 		$usage_target  = $advertise_mcp ? ' with every MCP request' : '';
 
 		/* phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped */
-<<<<<<< HEAD
-		$markdown = <<<MD
-# Authentication — {$site_name}
-
-> **Machine-readable metadata**
-{$metadata}
-
----
-
-{$mcp_section}## Authentication Methods
-
-{$oauth_section}### Application Passwords (active)
-
-WordPress Application Passwords provide per-agent, individually-revocable
-credentials without requiring a full OAuth setup. They are available on
-WordPress 5.6 and later, over HTTPS.
-
-**Steps to obtain credentials:**
-
-1. Ask the site owner to create a dedicated WordPress user for your agent,
-   with the lowest role that covers what you need to read.
-2. In *Users → Profile* (or *Users → Edit User* for another account), open
-   *Application Passwords* → *Add New*.
-3. Name the credential after your agent (e.g. `my-agent-prod`). WordPress shows
-   that name, the creation date, and the last-used date and IP on the same screen.
-4. Copy the generated password — it is shown once and cannot be retrieved later.
-
-**Usage:**
-
-Send HTTP Basic authentication{$usage_target}:
-
-```
-Authorization: Basic base64(username:application_password)
-```
-
-**Permissions:** An application password grants exactly the capabilities of the
-WordPress user it belongs to. There is no separate Elementor role or scope to
-assign. The discovery documents and Markdown page variants on this site are
-public and require no credentials.
-MD;
-=======
 		$markdown = implode(
 			"\n",
 			[
@@ -132,10 +91,8 @@ MD;
 				'WordPress user it belongs to. There is no separate Elementor role or scope to',
 				'assign. The discovery documents and Markdown page variants on this site are',
 				'public and require no credentials.',
-				$audit_log,
 			]
 		);
->>>>>>> b358902f2b (Fix: Replace heredoc strings with implode-built strings [ED-26590] (#38454))
 		/* phpcs:enable */
 
 		/**
@@ -189,26 +146,6 @@ MD;
 		);
 	}
 
-<<<<<<< HEAD
-=======
-	private function audit_log_section(): string {
-		return implode(
-			"\n",
-			[
-				'',
-				'---',
-				'',
-				'## Audit Log',
-				'',
-				'All authenticated MCP tool invocations are logged with timestamp, tool name,',
-				'agent label (Application Password name), anonymised IP hash, response status,',
-				'and duration. Logs are retained for 30 days by default.',
-				'',
-			]
-		);
-	}
-
->>>>>>> b358902f2b (Fix: Replace heredoc strings with implode-built strings [ED-26590] (#38454))
 	private function oauth_section( string $home ): string {
 		$applicable = (bool) apply_filters( 'elementor/agents/oauth_authorization_server/is_applicable', false );
 
