@@ -170,6 +170,25 @@ describe( '<SecondaryBar />', () => {
 		expect( await screen.findByRole( 'menuitem', { name: 'Take a tour' } ) ).toBeInTheDocument();
 	} );
 
+	it( 'should not throw when restarting a tour fails', async () => {
+		// Arrange
+		const guidedTours = {
+			ajax: { url: '/ajax', action: 'restart', nonce: 'nonce' },
+			items: [ { id: 'admin-navigation', label: 'Take a tour' } ],
+		};
+		const fetchMock = jest.fn().mockRejectedValue( new Error( 'network' ) );
+		global.fetch = fetchMock;
+
+		render( <SecondaryBar config={ createConfig( { guided_tours: guidedTours } ) } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Guided tours' } ) );
+
+		// Act
+		fireEvent.click( await screen.findByRole( 'menuitem', { name: 'Take a tour' } ) );
+
+		// Assert
+		await waitFor( () => expect( fetchMock ).toHaveBeenCalled() );
+	} );
+
 	it( 'should hide the guided tours button when there are no tours', () => {
 		// Act
 		render( <SecondaryBar config={ createConfig( { guided_tours: [] } ) } /> );

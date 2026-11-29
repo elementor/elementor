@@ -13,15 +13,25 @@ type Props = {
 
 const restartTour = async ( { ajax }: GuidedToursConfig, tourId: string ) => {
 	const body = new URLSearchParams( { action: ajax.action, nonce: ajax.nonce, tourId } );
-	const response = await fetch( ajax.url, { method: 'POST', credentials: 'same-origin', body } );
-	const { success, data } = await response.json();
 
-	if ( ! success ) {
-		return;
+	try {
+		const response = await fetch( ajax.url, { method: 'POST', credentials: 'same-origin', body } );
+
+		if ( ! response.ok ) {
+			return;
+		}
+
+		const { success, data } = await response.json();
+
+		if ( ! success ) {
+			return;
+		}
+
+		window.sessionStorage.setItem( TOUR_ORIGIN_STORAGE_KEY, window.location.href );
+		window.location.assign( data.url );
+	} catch {
+		// The menu stays usable; the user can click the tour again.
 	}
-
-	window.sessionStorage.setItem( TOUR_ORIGIN_STORAGE_KEY, window.location.href );
-	window.location.assign( data.url );
 };
 
 export function GuidedToursButton( { guidedTours }: Props ) {
