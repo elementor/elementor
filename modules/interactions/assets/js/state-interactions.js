@@ -153,10 +153,12 @@ const withinBounds = ( next, { min, max } ) => {
 
 const stepAllowed = ( scope, { key, value, min, max } ) => withinBounds( numeric( state.get( scope, key ) ) + numeric( value ), { min, max } );
 
+const parentId = ( element ) => element.parentElement?.closest( '[data-interaction-id]' )?.getAttribute( 'data-interaction-id' );
+
 const listedTokens = ( value ) => String( value ?? '' ).split( ',' ).map( ( token ) => token.trim() ).filter( Boolean );
 
-const matchesListed = ( current, value ) => {
-	const tokens = listedTokens( value );
+const matchesListed = ( current, value, element ) => {
+	const tokens = listedTokens( value ).map( ( token ) => '@parent' === token ? parentId( element ) : token );
 
 	if ( current && 'object' === typeof current ) {
 		return tokens.some( ( token ) => token in current );
@@ -187,7 +189,9 @@ const runAction = ( element, item ) => {
 
 		state.set( scope, key, picked );
 	} else if ( 'fill' === action ) {
-		state.set( scope, key, Object.fromEntries( listedTokens( value ).map( ( id ) => [ id, 1 ] ) ) );
+		const ids = '*' === value ? ( scope.__ePickIds?.[ key ] || [] ) : listedTokens( value );
+
+		state.set( scope, key, Object.fromEntries( ids.map( ( id ) => [ id, 1 ] ) ) );
 	} else if ( 'reset' === action ) {
 		reset( element );
 	}
@@ -243,6 +247,7 @@ const reflectItemState = ( element, item ) => {
 	const { action, key } = item;
 
 	if ( 'pick' === action ) {
+		scope.__ePickIds = { ...scope.__ePickIds, [ key ]: [ ...( scope.__ePickIds?.[ key ] || [] ), elementId( element ) ] };
 		reflectClass( element, scope, key, item.state || SELECTED_CLASS, ( picked ) => elementId( element ) in ( picked || {} ) );
 	} else if ( 'toggle' === action && 'selected' === key ) {
 		reflectClass( element, scope, key, item.state || SELECTED_CLASS, Boolean );
@@ -250,7 +255,7 @@ const reflectItemState = ( element, item ) => {
 		reflectClass( element, scope, key, item.state, ( current ) => String( current ) === String( item.value ) );
 	} else if ( 'show_if' === action ) {
 		const toggleVisibility = ( current ) => {
-			element.style.display = matchesListed( current, item.value ) ? '' : 'none';
+			element.style.display = matchesListed( current, item.value, element ) ? '' : 'none';
 		};
 
 		toggleVisibility( state.get( scope, key ) );

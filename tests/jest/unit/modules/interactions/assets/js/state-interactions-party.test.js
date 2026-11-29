@@ -125,15 +125,15 @@ describe( 'state-interactions filter and accordion actions', () => {
 			{ elementId: 'cd', interactions: [ item( 'load', 'show_if', 'filter', 'all,design' ) ] },
 			{ elementId: 'cv', interactions: [ item( 'load', 'show_if', 'filter', 'all,dev' ) ] },
 			{ elementId: 'q1', interactions: [ item( 'click', 'pick', 'open', '1', { state: 'e--expanded' } ) ] },
-			{ elementId: 'ans', interactions: [ item( 'load', 'show_if', 'open', 'q1,q2' ) ] },
-			{ elementId: 'all', interactions: [ item( 'click', 'fill', 'open', 'q1,q2' ) ] },
+			{ elementId: 'ans', interactions: [ item( 'load', 'show_if', 'open', '@parent' ) ] },
+			{ elementId: 'all', interactions: [ item( 'click', 'fill', 'open', '*' ) ] },
 			{ elementId: 'none', interactions: [ item( 'click', 'reset', 'all' ) ] },
 		];
 
 		document.body.innerHTML = `<script type="application/json" id="elementor-interactions-data">${ JSON.stringify( data ) }</script>
 			<div data-interaction-id="root"><button class="fd" data-interaction-id="fd"></button><button class="fa" data-interaction-id="fa"></button>
 			<div class="cd" data-interaction-id="cd"></div><div class="cv" data-interaction-id="cv"></div>
-			<div class="q1" data-interaction-id="q1"></div><p class="ans" data-interaction-id="ans"></p>
+			<div class="q1" data-interaction-id="q1"><p class="ans" data-interaction-id="ans"></p></div>
 			<button class="all" data-interaction-id="all"></button><button class="none" data-interaction-id="none"></button></div>`;
 		require( 'elementor/modules/interactions/assets/js/state-interactions.js' );
 	} );
