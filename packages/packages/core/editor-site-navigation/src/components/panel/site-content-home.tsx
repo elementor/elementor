@@ -7,8 +7,8 @@ import { postTypesMap, type Slug } from '../../api/post';
 import { type ContentPanelSectionId } from '../../contexts/content-panel-coordinator';
 import { usePostsBaselineTotal } from '../../hooks/use-posts-baseline-total';
 import { getIconsMap } from '../../icons-map';
-import { getSiteContentSectionById } from '../../site-content-sections';
 import { getSiteContentPanelSectionDescriptors } from '../../site-content-panel-sections';
+import { getSiteContentSectionById } from '../../site-content-sections';
 import { onKeyboardClick } from '../../utils/keyboard-click';
 
 const POST_TYPE_ICONS: Record< Slug, typeof PageTypeIcon > = {

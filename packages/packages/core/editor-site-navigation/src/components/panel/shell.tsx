@@ -89,7 +89,6 @@ const Shell = () => {
 						accessiblePostTypes={ accessiblePostTypes as Slug[] }
 						currentView={ currentView }
 						isUserPending={ isUserPending }
-						onListError={ () => setIsErrorSnackbarOpen( true ) }
 						onSelectSection={ openSection }
 						showUserLoadError={ showUserLoadError }
 					/>

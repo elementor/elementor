@@ -12,7 +12,6 @@ type ShellPanelBodyContentProps = {
 	accessiblePostTypes: Slug[];
 	currentView: SiteContentView;
 	isUserPending: boolean;
-	onListError: () => void;
 	onSelectSection: ( sectionId: string ) => void;
 	showUserLoadError: boolean;
 };
@@ -21,7 +20,6 @@ export default function ShellPanelBodyContent( {
 	accessiblePostTypes,
 	currentView,
 	isUserPending,
-	onListError,
 	onSelectSection,
 	showUserLoadError,
 }: ShellPanelBodyContentProps ) {
