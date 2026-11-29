@@ -7,6 +7,7 @@ import { postTypesMap, type Slug } from '../../api/post';
 import { type ContentPanelSectionId } from '../../contexts/content-panel-coordinator';
 import { usePostsBaselineTotal } from '../../hooks/use-posts-baseline-total';
 import { getIconsMap } from '../../icons-map';
+import { getSiteContentSectionById } from '../../site-content-sections';
 import { getSiteContentPanelSectionDescriptors } from '../../site-content-panel-sections';
 import { onKeyboardClick } from '../../utils/keyboard-click';
 
@@ -21,6 +22,7 @@ const POST_TYPE_SUBTITLES: Record< Slug, string > = {
 };
 
 type HomeItem = {
+	hubCount?: React.ReactNode;
 	id: ContentPanelSectionId;
 	title: string;
 	description?: string;
@@ -51,8 +53,10 @@ export function SiteContentHome( { accessiblePostTypes, onSelect }: SiteContentH
 		}
 
 		const RegisteredIcon = getIconsMap()[ descriptor.id ] ?? PageTypeIcon;
+		const registeredSection = getSiteContentSectionById( descriptor.id );
 
 		return {
+			hubCount: registeredSection?.renderHubCount?.(),
 			id: descriptor.id,
 			title: descriptor.label,
 			icon: <RegisteredIcon fontSize="small" color="action" />,
@@ -87,7 +91,7 @@ type HomeRowProps = HomeItem & {
 	onSelect: () => void;
 };
 
-function HomeRow( { title, description, icon, id, isPostType, isRtl, onSelect }: HomeRowProps ) {
+function HomeRow( { hubCount, title, description, icon, id, isPostType, isRtl, onSelect }: HomeRowProps ) {
 	return (
 		<Box
 			role="button"
@@ -121,7 +125,7 @@ function HomeRow( { title, description, icon, id, isPostType, isRtl, onSelect }:
 					</Typography>
 				) : null }
 			</Stack>
-			{ isPostType ? <HubCountBadge postTypeSlug={ id as Slug } /> : null }
+			{ isPostType ? <HubCountBadge postTypeSlug={ id as Slug } /> : hubCount }
 			<Rotate in={ isRtl }>
 				<ChevronRightIcon fontSize="small" color="action" />
 			</Rotate>

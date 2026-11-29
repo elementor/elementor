@@ -2,6 +2,7 @@ export { extendIconsMap } from './icons-map';
 
 export { init } from './init';
 export {
+	getSiteContentSectionById,
 	getSiteContentSections,
 	registerSiteContentSection,
 	resetSiteContentSections,

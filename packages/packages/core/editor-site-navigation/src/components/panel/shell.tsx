@@ -10,6 +10,7 @@ import { ContentPanelCoordinatorProvider, type ContentPanelSectionId } from '../
 import { PostListContextProvider } from '../../contexts/post-list-context';
 import { SiteContentSectionToolbarProvider } from '../../contexts/site-content-section-toolbar';
 import useAccessiblePanelPostTypes from '../../hooks/use-accessible-panel-post-types';
+import { getSiteContentSectionById } from '../../site-content-sections';
 import { getInitialSiteContentView, notifySiteContentViewChange, type SiteContentView } from '../../site-content-view';
 import { contentPanelHeaderStackSx } from './content-panel-chrome';
 import ContentPanelHeaderAdd from './content-panel-header-add';
@@ -44,6 +45,8 @@ const Shell = () => {
 
 	const showHome = currentView === null;
 	const postTypeSection = isPostTypeSectionView( currentView, accessiblePostTypes as Slug[] );
+	const registeredSection = currentView ? getSiteContentSectionById( currentView ) : undefined;
+	const usesDrillInToolbarShell = postTypeSection || Boolean( registeredSection?.usesDrillInToolbarShell );
 
 	const panel = (
 		<Panel>
@@ -65,7 +68,7 @@ const Shell = () => {
 					) : (
 						<>
 							<SiteContentSectionHeader sectionId={ currentView } onBack={ goHome } />
-							{ postTypeSection ? <ContentPanelSectionHeaderActions /> : null }
+							{ usesDrillInToolbarShell ? <ContentPanelSectionHeaderActions /> : null }
 						</>
 					) }
 					{ showHome ? <ContentPanelHeaderAdd /> : null }
@@ -96,17 +99,25 @@ const Shell = () => {
 		</Panel>
 	);
 
-	return (
-		<ContentPanelCoordinatorProvider onNavigateToSection={ openSection }>
-			{ postTypeSection ? (
+	const panelWithProviders = ( () => {
+		let resolvedPanel = registeredSection?.wrapDrillInPanel ? registeredSection.wrapDrillInPanel( panel ) : panel;
+
+		if ( postTypeSection ) {
+			resolvedPanel = (
 				<PostListContextProvider type={ currentView } setError={ () => setIsErrorSnackbarOpen( true ) }>
 					<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ currentView ] }>
-						{ panel }
+						{ resolvedPanel }
 					</SiteContentSectionToolbarProvider>
 				</PostListContextProvider>
-			) : (
-				panel
-			) }
+			);
+		}
+
+		return resolvedPanel;
+	} )();
+
+	return (
+		<ContentPanelCoordinatorProvider onNavigateToSection={ openSection }>
+			{ panelWithProviders }
 		</ContentPanelCoordinatorProvider>
 	);
 };

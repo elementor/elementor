@@ -27,11 +27,26 @@ export function ContentPanelCoordinatorProvider( {
 	children,
 	onNavigateToSection,
 }: ContentPanelCoordinatorProviderProps ) {
+	const pendingCreateSectionRef = useRef< ContentPanelSectionId | null >( null );
 	const sectionsRef = useRef( new Map< ContentPanelSectionId, SectionHandlers >() );
 
-	const registerSection = useCallback( ( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
-		sectionsRef.current.set( type, handlers );
+	const runPendingCreate = useCallback( ( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
+		if ( pendingCreateSectionRef.current !== type ) {
+			return;
+		}
+
+		pendingCreateSectionRef.current = null;
+		handlers.setExpanded( true );
+		handlers.startCreate();
 	}, [] );
+
+	const registerSection = useCallback(
+		( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
+			sectionsRef.current.set( type, handlers );
+			runPendingCreate( type, handlers );
+		},
+		[ runPendingCreate ]
+	);
 
 	const unregisterSection = useCallback( ( type: ContentPanelSectionId ) => {
 		sectionsRef.current.delete( type );
@@ -41,18 +56,16 @@ export function ContentPanelCoordinatorProvider( {
 		( type: ContentPanelSectionId ) => {
 			onNavigateToSection?.( type );
 
-			const runCreate = () => {
-				const handlers = sectionsRef.current.get( type );
+			const handlers = sectionsRef.current.get( type );
 
-				if ( ! handlers ) {
-					return;
-				}
-
+			if ( handlers ) {
 				handlers.setExpanded( true );
 				handlers.startCreate();
-			};
+				pendingCreateSectionRef.current = null;
+				return;
+			}
 
-			requestAnimationFrame( runCreate );
+			pendingCreateSectionRef.current = type;
 		},
 		[ onNavigateToSection ]
 	);
