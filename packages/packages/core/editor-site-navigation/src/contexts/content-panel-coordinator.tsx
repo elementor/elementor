@@ -18,7 +18,15 @@ type ContentPanelCoordinatorValue = {
 
 const ContentPanelCoordinatorContext = createContext< ContentPanelCoordinatorValue | null >( null );
 
-export function ContentPanelCoordinatorProvider( { children }: { children: ReactNode } ) {
+type ContentPanelCoordinatorProviderProps = {
+	children: ReactNode;
+	onNavigateToSection?: ( type: ContentPanelSectionId ) => void;
+};
+
+export function ContentPanelCoordinatorProvider( {
+	children,
+	onNavigateToSection,
+}: ContentPanelCoordinatorProviderProps ) {
 	const sectionsRef = useRef( new Map< ContentPanelSectionId, SectionHandlers >() );
 
 	const registerSection = useCallback( ( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
@@ -29,16 +37,25 @@ export function ContentPanelCoordinatorProvider( { children }: { children: React
 		sectionsRef.current.delete( type );
 	}, [] );
 
-	const requestCreate = useCallback( ( type: ContentPanelSectionId ) => {
-		const handlers = sectionsRef.current.get( type );
+	const requestCreate = useCallback(
+		( type: ContentPanelSectionId ) => {
+			onNavigateToSection?.( type );
 
-		if ( ! handlers ) {
-			return;
-		}
+			const runCreate = () => {
+				const handlers = sectionsRef.current.get( type );
 
-		handlers.setExpanded( true );
-		handlers.startCreate();
-	}, [] );
+				if ( ! handlers ) {
+					return;
+				}
+
+				handlers.setExpanded( true );
+				handlers.startCreate();
+			};
+
+			requestAnimationFrame( runCreate );
+		},
+		[ onNavigateToSection ]
+	);
 
 	const value = useMemo(
 		() => ( {

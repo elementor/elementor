@@ -62,6 +62,14 @@ export {
 export { POPUPS_SITE_CONTENT_SECTION_ID } from './popups/constants';
 export { env, type PopupsSiteContentEnv } from './env';
 export {
+	getActiveSiteContentView,
+	getInitialSiteContentView,
+	notifySiteContentViewChange,
+	setPendingSiteContentHome,
+	setPendingSiteContentSection,
+	type SiteContentView,
+} from './site-content-view';
+export {
 	injectIntoSiteContentListItemActions,
 	SiteContentListItemActionsSlot,
 	type SiteContentListItemActionsProps,

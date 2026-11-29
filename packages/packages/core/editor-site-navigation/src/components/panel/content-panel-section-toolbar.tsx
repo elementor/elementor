@@ -11,9 +11,26 @@ import ContentPanelStatusFilter from './content-panel-status-filter';
 type Props = {
 	addAction?: ReactNode;
 	searchAriaLabel?: string;
+	stackedLayout?: boolean;
 };
 
-export default function ContentPanelSectionToolbar( { addAction, searchAriaLabel }: Props ) {
+export default function ContentPanelSectionToolbar( { addAction, searchAriaLabel, stackedLayout }: Props ) {
+	if ( stackedLayout ) {
+		return (
+			<Box sx={ contentPanelSearchBoxSx }>
+				<Stack gap={ 0.75 } width="100%">
+					<Stack alignItems="center" direction="row" gap={ 0.5 } width="100%" justifyContent="flex-end">
+						<ContentPanelStatusFilter />
+						<ContentPanelSort />
+						{ addAction }
+					</Stack>
+					<ContentPanelSearch searchAriaLabel={ searchAriaLabel } />
+					<ContentPanelActiveFilters />
+				</Stack>
+			</Box>
+		);
+	}
+
 	return (
 		<Box sx={ contentPanelSearchBoxSx }>
 			<Stack gap={ 0.75 } width="100%">
