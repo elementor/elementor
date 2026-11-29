@@ -1,7 +1,7 @@
 import {
 	abilityNameToToolName,
 	buildToolNameMap,
-} from 'elementor/modules/agents/assets/js/admin/wp-abilities/tool-name-map';
+} from 'elementor/modules/ai/assets/js/admin/abilities-reader/tool-name-map';
 
 describe( 'abilityNameToToolName', () => {
 	it( 'maps a short ability name as namespace_ability', () => {

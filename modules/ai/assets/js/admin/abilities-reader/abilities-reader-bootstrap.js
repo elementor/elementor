@@ -16,7 +16,7 @@ import { createLogger } from './logger';
 
 const logger = createLogger();
 
-export async function loadWpAbilitiesMcpServers( sdk ) {
+export async function loadAbilitiesReader( sdk ) {
 	let catalog;
 	try {
 		catalog = await fetchAllAbilities();

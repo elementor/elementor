@@ -3,11 +3,11 @@ import {
 	groupAbilitiesByCategory,
 	indexCategoriesBySlug,
 	resolveCategorySlug,
-} from 'elementor/modules/agents/assets/js/admin/wp-abilities/abilities-catalog';
-import { UNCATEGORIZED_ABILITY_CATEGORY } from 'elementor/modules/agents/assets/js/admin/wp-abilities/types';
-import { listAbilities } from 'elementor/modules/agents/assets/js/admin/wp-abilities/wp-abilities-client';
+} from 'elementor/modules/ai/assets/js/admin/abilities-reader/abilities-catalog';
+import { UNCATEGORIZED_ABILITY_CATEGORY } from 'elementor/modules/ai/assets/js/admin/abilities-reader/types';
+import { listAbilities } from 'elementor/modules/ai/assets/js/admin/abilities-reader/abilities-client';
 
-jest.mock( 'elementor/modules/agents/assets/js/admin/wp-abilities/wp-abilities-client', () => ( {
+jest.mock( 'elementor/modules/ai/assets/js/admin/abilities-reader/abilities-client', () => ( {
 	listAbilities: jest.fn(),
 	listAbilityCategories: jest.fn(),
 } ) );

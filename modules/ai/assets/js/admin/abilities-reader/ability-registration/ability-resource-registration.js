@@ -1,4 +1,4 @@
-import { executeAbility, isExpectedAbilityRegistrationError } from '../wp-abilities-client';
+import { executeAbility, isExpectedAbilityRegistrationError } from '../abilities-client';
 import { createLogger } from '../logger';
 
 const logger = createLogger();

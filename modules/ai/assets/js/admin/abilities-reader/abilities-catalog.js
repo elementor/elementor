@@ -1,5 +1,5 @@
 import { createLogger } from './logger';
-import { listAbilities, listAbilityCategories } from './wp-abilities-client';
+import { listAbilities, listAbilityCategories } from './abilities-client';
 import { UNCATEGORIZED_ABILITY_CATEGORY } from './types';
 
 const logger = createLogger();

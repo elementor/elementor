@@ -1,13 +1,13 @@
-import { loadWpAbilitiesMcpServers } from 'elementor/modules/agents/assets/js/admin/wp-abilities/wp-abilities-bootstrap';
+import { loadAbilitiesReader } from 'elementor/modules/ai/assets/js/admin/abilities-reader/abilities-reader-bootstrap';
 
-jest.mock( 'elementor/modules/agents/assets/js/admin/wp-abilities/abilities-catalog', () => ( {
+jest.mock( 'elementor/modules/ai/assets/js/admin/abilities-reader/abilities-catalog', () => ( {
 	fetchAllAbilities: jest.fn(),
 	fetchAllAbilityCategories: jest.fn(),
 	groupAbilitiesByCategory: jest.fn(),
 	indexCategoriesBySlug: jest.fn( () => new Map() ),
 } ) );
 
-jest.mock( 'elementor/modules/agents/assets/js/admin/wp-abilities/category-server-factory', () => ( {
+jest.mock( 'elementor/modules/ai/assets/js/admin/abilities-reader/category-server-factory', () => ( {
 	createCategoryMcpServer: jest.fn( () => ( {} ) ),
 } ) );
 
@@ -15,7 +15,7 @@ const {
 	fetchAllAbilities,
 	fetchAllAbilityCategories,
 	groupAbilitiesByCategory,
-} = jest.requireMock( 'elementor/modules/agents/assets/js/admin/wp-abilities/abilities-catalog' );
+} = jest.requireMock( 'elementor/modules/ai/assets/js/admin/abilities-reader/abilities-catalog' );
 
 function makeAbility( name, category ) {
 	return {
@@ -38,7 +38,7 @@ beforeEach( () => {
 	jest.clearAllMocks();
 } );
 
-describe( 'loadWpAbilitiesMcpServers', () => {
+describe( 'loadAbilitiesReader', () => {
 	it( 'registers no servers when the abilities API is unsupported', async () => {
 		fetchAllAbilities.mockResolvedValue( {
 			supported: false,
@@ -47,7 +47,7 @@ describe( 'loadWpAbilitiesMcpServers', () => {
 		} );
 
 		const sdk = createMockSdk();
-		await loadWpAbilitiesMcpServers( sdk );
+		await loadAbilitiesReader( sdk );
 
 		expect( sdk.registerServer ).not.toHaveBeenCalled();
 	} );
@@ -60,7 +60,7 @@ describe( 'loadWpAbilitiesMcpServers', () => {
 		} );
 
 		const sdk = createMockSdk();
-		await loadWpAbilitiesMcpServers( sdk );
+		await loadAbilitiesReader( sdk );
 
 		expect( sdk.registerServer ).not.toHaveBeenCalled();
 	} );
@@ -90,7 +90,7 @@ describe( 'loadWpAbilitiesMcpServers', () => {
 		groupAbilitiesByCategory.mockReturnValue( grouped );
 
 		const sdk = createMockSdk();
-		await loadWpAbilitiesMcpServers( sdk );
+		await loadAbilitiesReader( sdk );
 
 		expect( sdk.registerServer ).toHaveBeenCalledTimes( 3 );
 		expect( sdk.registerServer.mock.calls.map( ( call ) => call[ 0 ].name ).sort() ).toEqual( [
@@ -104,7 +104,7 @@ describe( 'loadWpAbilitiesMcpServers', () => {
 		fetchAllAbilities.mockRejectedValue( new Error( 'network failure' ) );
 
 		const sdk = createMockSdk();
-		await loadWpAbilitiesMcpServers( sdk );
+		await loadAbilitiesReader( sdk );
 
 		expect( sdk.registerServer ).not.toHaveBeenCalled();
 	} );

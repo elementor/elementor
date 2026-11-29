@@ -1,12 +1,12 @@
-import { callWpApi } from 'elementor/modules/agents/assets/js/admin/wp-abilities/rest-client';
+import { callWpApi } from 'elementor/modules/ai/assets/js/admin/abilities-reader/rest-client';
 import {
 	buildAbilityRunInputQuery,
 	executeAbility,
 	WpAbilityNotFoundError,
 	WpAbilityPermissionError,
-} from 'elementor/modules/agents/assets/js/admin/wp-abilities/wp-abilities-client';
+} from 'elementor/modules/ai/assets/js/admin/abilities-reader/abilities-client';
 
-jest.mock( 'elementor/modules/agents/assets/js/admin/wp-abilities/rest-client', () => ( {
+jest.mock( 'elementor/modules/ai/assets/js/admin/abilities-reader/rest-client', () => ( {
 	callWpApi: jest.fn(),
 } ) );
 

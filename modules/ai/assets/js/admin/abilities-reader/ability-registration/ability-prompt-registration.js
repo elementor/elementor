@@ -1,4 +1,4 @@
-import { executeAbility, isExpectedAbilityRegistrationError } from '../wp-abilities-client';
+import { executeAbility, isExpectedAbilityRegistrationError } from '../abilities-client';
 import { normalizeAbilityInputSchema } from '../ability-schema/ability-json-schema';
 import { registerAbilityPromptDefinition } from './ability-mcp-registry';
 import { createLogger } from '../logger';

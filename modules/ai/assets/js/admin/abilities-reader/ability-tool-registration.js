@@ -1,7 +1,7 @@
 import {
 	executeAbility,
 	isExpectedAbilityRegistrationError,
-} from './wp-abilities-client';
+} from './abilities-client';
 import {
 	normalizeAbilityInputSchema,
 	injectConfirmationMessageIntoSchema,
