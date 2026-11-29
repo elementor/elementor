@@ -82,7 +82,8 @@ class Module extends BaseModule {
 		$tour = $this->tours_repository->get_eligible_tour(
 			$screen_id,
 			wp_get_current_user()->roles,
-			'admin' === $context && $this->is_elementor_admin_page()
+			'admin' === $context && $this->is_elementor_admin_page(),
+			fn( array $candidate ) => ! empty( $this->progress_manager->get_progress( $candidate['id'], $candidate['version'] ) )
 		);
 
 		if ( empty( $tour ) ) {
@@ -161,7 +162,7 @@ class Module extends BaseModule {
 			return (array) $secondary_bar_tours;
 		}
 
-		$tours = $this->tours_repository->get_restartable_tours( wp_get_current_user()->roles );
+		$tours = $this->tours_repository->get_menu_tours( wp_get_current_user()->roles );
 
 		if ( empty( $tours ) ) {
 			return (array) $secondary_bar_tours;

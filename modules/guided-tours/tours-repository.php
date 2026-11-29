@@ -15,11 +15,15 @@ class Tours_Repository {
 	const CACHE_EXPIRATION = DAY_IN_SECONDS;
 	const FAILED_FETCH_CACHE_EXPIRATION = 12 * HOUR_IN_SECONDS;
 
-	private const ALLOWED_SIDES = [ 'top', 'right', 'bottom', 'left' ];
+	const LAUNCH_MODE_AUTO = 'auto';
+	const LAUNCH_MODE_MENU = 'menu';
 
-	public function get_eligible_tour( string $screen_id, array $roles, bool $is_entry_screen = false ): array {
+	private const ALLOWED_SIDES = [ 'top', 'right', 'bottom', 'left' ];
+	private const ALLOWED_LAUNCH_MODES = [ self::LAUNCH_MODE_AUTO, self::LAUNCH_MODE_MENU ];
+
+	public function get_eligible_tour( string $screen_id, array $roles, bool $is_entry_screen = false, ?callable $has_progress = null ): array {
 		foreach ( $this->get_active_tours() as $tour ) {
-			if ( $this->is_eligible( $tour, $screen_id, $roles, $is_entry_screen ) ) {
+			if ( $this->is_eligible( $tour, $screen_id, $roles, $is_entry_screen ) && $this->can_launch( $tour, $has_progress ) ) {
 				return $tour;
 			}
 		}
@@ -31,6 +35,13 @@ class Tours_Repository {
 		return array_values( array_filter(
 			$this->get_active_tours(),
 			fn( array $tour ) => (bool) array_intersect( $roles, $tour['roles'] )
+		) );
+	}
+
+	public function get_menu_tours( array $roles ): array {
+		return array_values( array_filter(
+			$this->get_restartable_tours( $roles ),
+			fn( array $tour ) => in_array( self::LAUNCH_MODE_MENU, $tour['launch_modes'], true )
 		) );
 	}
 
@@ -118,6 +129,7 @@ class Tours_Repository {
 			'screens' => array_values( array_filter( array_map( 'sanitize_key', $tour['screens'] ) ) ),
 			'roles' => array_values( array_filter( array_map( 'sanitize_key', $tour['roles'] ) ) ),
 			'steps' => $steps,
+			'launch_modes' => $this->normalize_launch_modes( $tour['launch_modes'] ?? null ),
 		];
 
 		if ( ! empty( $tour['restart_label'] ) && is_string( $tour['restart_label'] ) ) {
@@ -137,6 +149,12 @@ class Tours_Repository {
 		}
 
 		return $normalized;
+	}
+
+	private function normalize_launch_modes( $launch_modes ): array {
+		$modes = is_array( $launch_modes ) ? array_values( array_intersect( self::ALLOWED_LAUNCH_MODES, $launch_modes ) ) : [];
+
+		return empty( $modes ) ? self::ALLOWED_LAUNCH_MODES : $modes;
 	}
 
 	private function normalize_invitation( $invitation ): array {
@@ -240,11 +258,20 @@ class Tours_Repository {
 			&& (bool) array_intersect( $roles, $tour['roles'] ?? [] );
 	}
 
+	private function can_launch( array $tour, ?callable $has_progress ): bool {
+		if ( in_array( self::LAUNCH_MODE_AUTO, $tour['launch_modes'], true ) ) {
+			return true;
+		}
+
+		return null !== $has_progress && $has_progress( $tour );
+	}
+
 	private function is_valid_tour_path( $path ): bool {
 		return is_string( $path ) && 1 === preg_match( '/^tours\/[a-z0-9-]+\.json$/', $path );
 	}
 
 	private function load_assets_json( string $assets_path ): array {
+
 		$cache_key = self::CACHE_KEY_PREFIX . md5( $assets_path );
 		$cached = get_transient( $cache_key );
 

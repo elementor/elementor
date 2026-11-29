@@ -182,7 +182,7 @@ class Tours_Repository_Stub extends Tours_Repository {
 		$this->tour = $tour;
 	}
 
-	public function get_eligible_tour( string $screen_id, array $roles ): array {
+	public function get_eligible_tour( string $screen_id, array $roles, bool $is_entry_screen = false, ?callable $has_progress = null ): array {
 		$this->calls++;
 
 		return $this->tour;
