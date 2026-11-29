@@ -829,6 +829,25 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		return null;
 	}
 
+	public function test_get_collapsible_breakpoints__keeps_the_contract_an_older_pro_reads() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet', 'viewport_laptop', 'viewport_widescreen' ] );
+
+		try {
+			// Act.
+			$breakpoints = Atomic_Menu::get_collapsible_breakpoints();
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertSame( [ 'mobile', 'tablet', 'laptop' ], array_keys( $breakpoints ) );
+
+		foreach ( $breakpoints as $breakpoint ) {
+			$this->assertSame( 'max', $breakpoint->get_direction() );
+		}
+	}
+
 	private function activate_breakpoints( array $keys ): void {
 		$this->set_admin_user();
 
