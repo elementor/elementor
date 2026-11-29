@@ -1,4 +1,4 @@
-import { type StyleDefinitionVariant } from '@elementor/editor-styles';
+import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 import { type CompositeWidgetDefinition } from '../types';
 
@@ -13,6 +13,22 @@ const desktopVariant = ( props: StyleDefinitionVariant[ 'props' ] ): StyleDefini
 const color = ( value: string ) => ( { $$type: 'color', value } );
 
 export const ROOT_DEFAULT_VARIANT = desktopVariant( { padding: { $$type: 'size', value: { size: 12, unit: 'px' } } } );
+
+const FILLED_ROOT_VARIANT = desktopVariant( { 'border-color': color( '#111111' ) } );
+const FILLED_LABEL_VARIANT = desktopVariant( { color: color( '#ffffff' ) } );
+const OUTLINE_LABEL_VARIANT = desktopVariant( { color: color( '#111111' ) } );
+
+export const ROOT_CLASS = 'e-w-elementor_icon-button__root';
+export const FILLED_ROOT_CLASS = 'e-w-elementor_icon-button__root--button_style--filled';
+export const FILLED_LABEL_CLASS = 'e-w-elementor_icon-button__label--button_style--filled';
+export const OUTLINE_LABEL_CLASS = 'e-w-elementor_icon-button__label--button_style--outline';
+
+const classStyle = ( id: string, label: string, variant: StyleDefinitionVariant ): StyleDefinition => ( {
+	id,
+	type: 'class',
+	label,
+	variants: [ variant ],
+} );
 
 export function createIconButtonDefinition(): CompositeWidgetDefinition {
 	return {
@@ -49,20 +65,37 @@ export function createIconButtonDefinition(): CompositeWidgetDefinition {
 							id: 'filled',
 							label: 'Filled',
 							styles: {
-								root: { variants: [ desktopVariant( { 'border-color': color( '#111111' ) } ) ] },
-								label: { variants: [ desktopVariant( { color: color( '#ffffff' ) } ) ] },
+								root: { variants: [ FILLED_ROOT_VARIANT ] },
+								label: { variants: [ FILLED_LABEL_VARIANT ] },
 							},
 						},
 						{
 							id: 'outline',
 							label: 'Outline',
 							styles: {
-								label: { variants: [ desktopVariant( { color: color( '#111111' ) } ) ] },
+								label: { variants: [ OUTLINE_LABEL_VARIANT ] },
 							},
 						},
 					],
 				},
 			],
+		},
+		widget_styles: {
+			styles: [
+				classStyle( ROOT_CLASS, 'Icon button', ROOT_DEFAULT_VARIANT ),
+				classStyle( FILLED_ROOT_CLASS, 'Icon button · Filled', FILLED_ROOT_VARIANT ),
+				classStyle( FILLED_LABEL_CLASS, 'Icon button · Filled', FILLED_LABEL_VARIANT ),
+				classStyle( OUTLINE_LABEL_CLASS, 'Icon button · Outline', OUTLINE_LABEL_VARIANT ),
+			],
+			classes: {
+				defaults: { root: ROOT_CLASS },
+				presets: {
+					button_style: {
+						filled: { root: FILLED_ROOT_CLASS, label: FILLED_LABEL_CLASS },
+						outline: { label: OUTLINE_LABEL_CLASS },
+					},
+				},
+			},
 		},
 	};
 }

@@ -1,7 +1,11 @@
-import { createIconButtonDefinition } from '../../__tests__/icon-button-definition-fixture';
+import {
+	createIconButtonDefinition,
+	FILLED_LABEL_CLASS,
+	FILLED_ROOT_CLASS,
+	OUTLINE_LABEL_CLASS,
+	ROOT_CLASS,
+} from '../../__tests__/icon-button-definition-fixture';
 import { getPartClasses } from '../get-part-classes';
-
-const ROOT_CLASS = 'e-w-elementor_icon-button__root';
 
 describe( 'getPartClasses', () => {
 	it( "should give each part its default, then the active option's class", () => {
@@ -13,8 +17,8 @@ describe( 'getPartClasses', () => {
 
 		// Assert.
 		expect( classes ).toEqual( {
-			root: [ ROOT_CLASS, 'e-w-elementor_icon-button__root--button_style--filled' ],
-			label: [ 'e-w-elementor_icon-button__label--button_style--filled' ],
+			root: [ ROOT_CLASS, FILLED_ROOT_CLASS ],
+			label: [ FILLED_LABEL_CLASS ],
 		} );
 	} );
 
@@ -27,7 +31,7 @@ describe( 'getPartClasses', () => {
 
 		// Assert.
 		expect( classes.root ).toEqual( [ ROOT_CLASS ] );
-		expect( classes.label ).toEqual( [ 'e-w-elementor_icon-button__label--button_style--outline' ] );
+		expect( classes.label ).toEqual( [ OUTLINE_LABEL_CLASS ] );
 	} );
 
 	it( 'should fall back to the preset default for a missing or unknown option', () => {
@@ -39,7 +43,18 @@ describe( 'getPartClasses', () => {
 		const withUnknownOption = getPartClasses( definition, { presets: { button_style: 'removed' } } );
 
 		// Assert.
-		expect( withoutValues.label ).toEqual( [ 'e-w-elementor_icon-button__label--button_style--filled' ] );
+		expect( withoutValues.label ).toEqual( [ FILLED_LABEL_CLASS ] );
 		expect( withUnknownOption ).toEqual( withoutValues );
+	} );
+
+	it( 'should render no widget classes when the server sent no class map', () => {
+		// Arrange.
+		const { widget_styles: _widgetStyles, ...definition } = createIconButtonDefinition();
+
+		// Act.
+		const classes = getPartClasses( definition, { presets: { button_style: 'filled' } } );
+
+		// Assert.
+		expect( classes ).toEqual( {} );
 	} );
 } );

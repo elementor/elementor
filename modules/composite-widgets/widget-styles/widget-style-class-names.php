@@ -7,8 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Same names as the editor's `widget-style-class-names.ts`. Widget ids have no `_`, and part, preset and option ids
- * have no `-`, so the separators keep every (widget, part, preset, option) name unique.
+ * Widget ids have no `_`, and part, preset and option ids have no `-`, so the separators keep every
+ * (widget, part, preset, option) name unique. The editor gets the names through `Widget_Style_Class_Map`.
  */
 class Widget_Style_Class_Names {
 	const CLASS_PREFIX = 'e-w-';

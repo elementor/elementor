@@ -4,7 +4,9 @@ namespace Elementor\Testing\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Part_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Names;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
 use PHPUnit\Framework\TestCase;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,7 +18,7 @@ class Test_Part_Classes extends TestCase {
 	const ROOT_CLASS = 'e-w-elementor_icon-button__root';
 	const LABEL_OUTLINE_CLASS = 'e-w-elementor_icon-button__label--button_style--outline';
 
-	public function test_class_names__match_the_editor_naming() {
+	public function test_class_names__join_the_widget_part_preset_and_option() {
 		// Act.
 		$part_class = Widget_Style_Class_Names::get_part_class_name( 'elementor/icon-button', 'root' );
 		$option_class = Widget_Style_Class_Names::get_preset_option_class_name( 'elementor/icon-button', 'label', 'button_style', 'outline' );
@@ -51,6 +53,30 @@ class Test_Part_Classes extends TestCase {
 		// Assert.
 		$this->assertSame( [ 'e-w-elementor_icon-button__label--button_style--filled' ], $without_values['label'] );
 		$this->assertSame( $without_values, $with_unknown_option );
+	}
+
+	public function test_class_map__lists_every_class_copies_can_render() {
+		// Act.
+		$map = Widget_Style_Class_Map::build( $this->icon_button() );
+
+		// Assert.
+		$this->assertSame( [ 'root' => self::ROOT_CLASS ], $map['defaults'] );
+		$this->assertSame( [ 'filled', 'outline' ], array_keys( $map['presets']['button_style'] ) );
+		$this->assertSame( self::LABEL_OUTLINE_CLASS, $map['presets']['button_style']['outline']['label'] );
+	}
+
+	public function test_style_definitions__list_defaults_then_options_labeled_after_the_widget() {
+		// Act.
+		$styles = Widget_Style_Definitions::build( $this->icon_button() );
+
+		// Assert.
+		$this->assertSame( self::ROOT_CLASS, $styles[0]['id'] );
+		$this->assertSame( 'Icon button', $styles[0]['label'] );
+		$this->assertSame( 'class', $styles[0]['type'] );
+
+		$outline_label = array_values( array_filter( $styles, fn ( $style ) => self::LABEL_OUTLINE_CLASS === $style['id'] ) );
+
+		$this->assertSame( 'Icon button · Outline', $outline_label[0]['label'] );
 	}
 
 	public function test_preset_values__defaults_map_each_preset_to_its_default_option() {

@@ -1,5 +1,5 @@
 import { type V1ElementData } from '@elementor/editor-elements';
-import { type StyleDefinitionVariant } from '@elementor/editor-styles';
+import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 export type CompositeWidgetTemplateNode = Omit< V1ElementData, 'id' | 'elements' | 'widget' > & {
 	elements?: CompositeWidgetTemplateNode[];
@@ -79,6 +79,18 @@ export type CompositeWidgetStyle = {
 
 export type CompositeWidgetPresetValues = Record< string, string >;
 
+type PartClassNames = Record< string, string >;
+
+export type CompositeWidgetStyleClassMap = {
+	defaults: PartClassNames;
+	presets: Record< string, Record< string, PartClassNames > >;
+};
+
+export type CompositeWidgetStyles = {
+	styles: StyleDefinition[];
+	classes: CompositeWidgetStyleClassMap;
+};
+
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
@@ -87,6 +99,7 @@ export type CompositeWidgetDefinition = {
 	template: CompositeWidgetTemplateNode;
 	general?: CompositeWidgetGeneralEntry[];
 	style?: CompositeWidgetStyle;
+	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 };
 

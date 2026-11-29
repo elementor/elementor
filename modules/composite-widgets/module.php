@@ -16,6 +16,8 @@ use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Styles_Registrar;
 use Elementor\Plugin;
 
@@ -32,6 +34,7 @@ class Module extends BaseModule {
 		'schema/examples/icon-button.json',
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'title', 'icon', 'template', 'general', 'style' ];
+	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const SYNC_LOCKS_PRIORITY = 20;
 
 	const PACKAGES = [
@@ -204,9 +207,22 @@ class Module extends BaseModule {
 		$keys = array_flip( array_merge( self::EDITOR_DEFINITION_KEYS, [ Widgets_Definitions_Registry::ARCHIVED_KEY ] ) );
 
 		return array_map(
-			fn ( array $definition ) => array_intersect_key( $definition, $keys ),
+			fn ( array $definition ) => array_merge(
+				array_intersect_key( $definition, $keys ),
+				[ self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ) ]
+			),
 			$this->get_registry()->all()
 		);
+	}
+
+	/**
+	 * The editor renders and lists the same widget styles as the frontend, by reading them instead of rebuilding them.
+	 */
+	private function build_editor_widget_styles( array $definition ): array {
+		return [
+			'styles' => Widget_Style_Definitions::build( $definition ),
+			'classes' => Widget_Style_Class_Map::build( $definition ),
+		];
 	}
 
 	private function get_panel_tile_key( array $definition ): string {

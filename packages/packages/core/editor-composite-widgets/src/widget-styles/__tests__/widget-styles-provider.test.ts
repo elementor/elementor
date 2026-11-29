@@ -1,10 +1,14 @@
 import { __deleteStore as deleteStore } from '@elementor/store';
 
-import { createIconButtonDefinition } from '../../__tests__/icon-button-definition-fixture';
+import {
+	createIconButtonDefinition,
+	FILLED_LABEL_CLASS,
+	FILLED_ROOT_CLASS,
+	OUTLINE_LABEL_CLASS,
+	ROOT_CLASS,
+} from '../../__tests__/icon-button-definition-fixture';
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import { widgetStylesProvider } from '../widget-styles-provider';
-
-const ROOT_CLASS = 'e-w-elementor_icon-button__root';
 
 describe( 'widgetStylesProvider', () => {
 	beforeEach( () => {
@@ -20,20 +24,13 @@ describe( 'widgetStylesProvider', () => {
 		const ids = widgetStylesProvider.actions.all().map( ( { id } ) => id );
 
 		// Assert.
-		expect( ids ).toEqual( [
-			'e-w-elementor_icon-button__label--button_style--outline',
-			'e-w-elementor_icon-button__label--button_style--filled',
-			'e-w-elementor_icon-button__root--button_style--filled',
-			ROOT_CLASS,
-		] );
+		expect( ids ).toEqual( [ OUTLINE_LABEL_CLASS, FILLED_LABEL_CLASS, FILLED_ROOT_CLASS, ROOT_CLASS ] );
 	} );
 
 	it( 'should resolve a style by its class name, labeled after the widget and option', () => {
 		// Act.
 		const rootDefault = widgetStylesProvider.actions.get( ROOT_CLASS );
-		const filledLabel = widgetStylesProvider.actions.get(
-			'e-w-elementor_icon-button__label--button_style--filled'
-		);
+		const filledLabel = widgetStylesProvider.actions.get( FILLED_LABEL_CLASS );
 
 		// Assert.
 		expect( rootDefault ).toMatchObject( { type: 'class', label: 'Icon button' } );
@@ -43,6 +40,20 @@ describe( 'widgetStylesProvider', () => {
 		} );
 		expect( filledLabel?.label ).toBe( 'Icon button · Filled' );
 		expect( widgetStylesProvider.actions.resolveCssName( ROOT_CLASS ) ).toBe( ROOT_CLASS );
+	} );
+
+	it( 'should keep the same styles list until the definitions change', () => {
+		// Act.
+		const first = widgetStylesProvider.actions.all();
+		const second = widgetStylesProvider.actions.all();
+
+		setCompositeWidgetDefinitions( { 'elementor/icon-button': createIconButtonDefinition() } );
+
+		const afterChange = widgetStylesProvider.actions.all();
+
+		// Assert.
+		expect( second ).toBe( first );
+		expect( afterChange ).not.toBe( first );
 	} );
 
 	it( 'should be read-only', () => {

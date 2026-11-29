@@ -326,7 +326,7 @@ class Template_Rules {
 	}
 
 	/**
-	 * Template nodes have no styles of their own, so any class on a code definition's node is a global class.
+	 * Code definitions can't reference site global classes, and nodes have no local styles, so any class id is a reference.
 	 */
 	private function validate_no_global_references( array $node, string $path ): void {
 		$classes = $node['settings']['classes']['value'] ?? [];

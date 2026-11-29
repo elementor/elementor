@@ -1,11 +1,8 @@
-import { type StyleDefinition } from '@elementor/editor-styles';
 import { createStylesProvider, type StylesCollection } from '@elementor/editor-styles-repository';
 import { __getState as getState, __subscribeWithSelector as subscribeWithSelector } from '@elementor/store';
 import { __ } from '@wordpress/i18n';
 
-import { selectDefinitions } from '../store/store';
-import { type CompositeWidgetDefinitions } from '../types';
-import { getWidgetStyleDefinitions } from './get-widget-style-definitions';
+import { selectWidgetStyles, selectWidgetStylesById } from '../store/store';
 
 export const WIDGET_STYLES_PROVIDER_KEY = 'composite-widget-styles';
 
@@ -13,8 +10,8 @@ export const WIDGET_STYLES_PROVIDER_KEY = 'composite-widget-styles';
 const WIDGET_STYLES_PRIORITY = 20;
 
 /**
- * Read-only: the styles come from the definitions. `all()` lists the strongest style first, so preset options come
- * before the part defaults they override (the canvas prints them in reverse).
+ * Read-only: the server builds the styles from the definitions. `all()` lists the strongest style first, so preset
+ * options come before the part defaults they override (the canvas prints them in reverse).
  */
 export const widgetStylesProvider = createStylesProvider( {
 	key: WIDGET_STYLES_PROVIDER_KEY,
@@ -23,28 +20,18 @@ export const widgetStylesProvider = createStylesProvider( {
 		singular: __( 'widget style', 'elementor' ),
 		plural: __( 'widget styles', 'elementor' ),
 	},
-	subscribe: ( callback ) => subscribeToDefinitions( callback ),
+	subscribe: ( callback ) => subscribeToWidgetStyles( callback ),
 	actions: {
-		all: () => getAllStyles( selectDefinitions( getState() ) ),
-		get: ( id ) => toCollection( selectDefinitions( getState() ) )[ id ] ?? null,
+		all: () => selectWidgetStyles( getState() ),
+		get: ( id ) => selectWidgetStylesById( getState() )[ id ] ?? null,
 	},
 } );
 
-function subscribeToDefinitions( callback: ( previous: StylesCollection, current: StylesCollection ) => void ) {
-	let previous = toCollection( selectDefinitions( getState() ) );
+function subscribeToWidgetStyles( callback: ( previous: StylesCollection, current: StylesCollection ) => void ) {
+	let previous = selectWidgetStylesById( getState() );
 
-	return subscribeWithSelector( selectDefinitions, ( definitions ) => {
-		const current = toCollection( definitions );
-
+	return subscribeWithSelector( selectWidgetStylesById, ( current ) => {
 		callback( previous, current );
 		previous = current;
 	} );
-}
-
-function getAllStyles( definitions: CompositeWidgetDefinitions ): StyleDefinition[] {
-	return Object.values( definitions ).flatMap( getWidgetStyleDefinitions ).reverse();
-}
-
-function toCollection( definitions: CompositeWidgetDefinitions ): StylesCollection {
-	return Object.fromEntries( getAllStyles( definitions ).map( ( style ) => [ style.id, style ] ) );
 }

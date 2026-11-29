@@ -2,7 +2,11 @@ import { createMockElement } from 'test-utils';
 import { type V1Element, type V1ElementModelProps } from '@elementor/editor-elements';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
-import { createIconButtonDefinition } from '../../__tests__/icon-button-definition-fixture';
+import {
+	createIconButtonDefinition,
+	OUTLINE_LABEL_CLASS,
+	ROOT_CLASS,
+} from '../../__tests__/icon-button-definition-fixture';
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import { getElementWidgetClasses } from '../get-element-widget-classes';
 
@@ -41,17 +45,13 @@ describe( 'getElementWidgetClasses', () => {
 
 	it( "should give the root and its parts their widget's classes for the stored preset", () => {
 		// Act & Assert.
-		expect( getElementWidgetClasses( 'root' ) ).toEqual( [ 'e-w-elementor_icon-button__root' ] );
-		expect( getElementWidgetClasses( 'label' ) ).toEqual( [
-			'e-w-elementor_icon-button__label--button_style--outline',
-		] );
+		expect( getElementWidgetClasses( 'root' ) ).toEqual( [ ROOT_CLASS ] );
+		expect( getElementWidgetClasses( 'label' ) ).toEqual( [ OUTLINE_LABEL_CLASS ] );
 	} );
 
 	it( 'should give a slot its own part classes but none to the slot content', () => {
 		// Act & Assert.
-		expect( getElementWidgetClasses( 'slot' ) ).toEqual( [
-			'e-w-elementor_icon-button__label--button_style--outline',
-		] );
+		expect( getElementWidgetClasses( 'slot' ) ).toEqual( [ OUTLINE_LABEL_CLASS ] );
 		expect( getElementWidgetClasses( 'slot-child' ) ).toEqual( [] );
 	} );
 

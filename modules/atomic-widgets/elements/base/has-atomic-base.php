@@ -379,8 +379,11 @@ trait Has_Atomic_Base {
 	}
 
 	/**
-	 * Classes that come from the element's context rather than its settings, for example a composite
-	 * widget part's widget styles. Every template prints them through `settings.classes`.
+	 * Classes that come from the element's context rather than its settings: a composite widget part's
+	 * default style class and its active preset option classes. Every template prints them through
+	 * `settings.classes`, so no template knows about widgets.
+	 *
+	 * @internal The `elementor/atomic-widgets/render/classes` filter isn't a public API yet.
 	 */
 	private function add_render_classes( array $parsed ): array {
 		if ( ! array_key_exists( 'classes', static::get_props_schema() ) ) {
