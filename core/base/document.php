@@ -858,12 +858,6 @@ abstract class Document extends Controls_Stack {
 		}
 
 		if ( ! empty( $data['settings'] ) ) {
-			if ( isset( $data['settings']['post_status'] ) && self::STATUS_AUTOSAVE === $data['settings']['post_status'] ) {
-				if ( ! defined( 'DOING_AUTOSAVE' ) ) {
-					define( 'DOING_AUTOSAVE', true );
-				}
-			}
-
 			$this->save_settings( $data['settings'] );
 
 			$this->refresh_post();
