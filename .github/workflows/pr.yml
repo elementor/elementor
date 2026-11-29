@@ -17,6 +17,10 @@ permissions:
   statuses: write
   deployments: write
 
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   set-pending-playwright-on-draft:
     name: Set Pending Playwright Status on Draft
