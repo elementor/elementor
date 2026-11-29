@@ -9,14 +9,13 @@ import { initWidgetGeneral } from './general/init-widget-general';
 import { initNavigatorIcon } from './navigator/init-navigator-icon';
 import { initNavigatorTitle } from './navigator/init-navigator-title';
 import { CompositeWidgetsTab } from './panel/composite-widgets-tab';
+import { COMPOSITE_WIDGETS_TAB_ID } from './panel/consts';
 import { panel } from './panel/panel';
 import { useTogglePanelProps } from './panel/use-toggle-panel-props';
 import { loadCompositeWidgetsFromConfig } from './store/load-composite-widgets';
 import { slice } from './store/store';
 import { initWidgetStyle } from './style/init-widget-style';
 import { initExpandWidgetOnDrop } from './sync/expand-widget-on-drop';
-
-const COMPOSITE_WIDGETS_TAB_ID = 'composite-widgets';
 
 export function init() {
 	registerSlice( slice );

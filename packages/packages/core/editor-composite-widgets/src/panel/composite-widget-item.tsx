@@ -3,31 +3,34 @@ import { EllipsisWithTooltip } from '@elementor/editor-ui';
 import { Box, ListItemButton, ListItemIcon, Typography } from '@elementor/ui';
 
 import { type CompositeWidgetDefinition } from '../types';
-import { addCompositeWidgetToPage, canInsertCompositeWidgets } from './add-composite-widget-to-page';
-import { CompositeWidgetItemMenu } from './composite-widget-item-menu';
 import { CompositeWidgetsEicon } from './composite-widgets-eicon';
-import { endDragCompositeWidget, startDragCompositeWidget } from './drag-composite-widget';
-import { useIsDragging } from './use-is-dragging';
 
-type Props = {
+export type CompositeWidgetItemProps = {
 	definition: CompositeWidgetDefinition;
+	disabled?: boolean;
+	draggable?: boolean;
+	onDragStart?: React.DragEventHandler;
+	onDragEnd?: React.DragEventHandler;
+	onClick?: () => void;
+	endSlot?: React.ReactNode;
 };
 
-export function CompositeWidgetItem( { definition }: Props ) {
-	const isDragging = useIsDragging();
-
-	const onClick = () => {
-		if ( ! isDragging && canInsertCompositeWidgets() ) {
-			addCompositeWidgetToPage( definition );
-		}
-	};
-
+export function CompositeWidgetItem( {
+	definition,
+	disabled = true,
+	draggable,
+	onDragStart,
+	onDragEnd,
+	onClick,
+	endSlot,
+}: CompositeWidgetItemProps ) {
 	return (
 		<ListItemButton
-			draggable
+			disabled={ disabled }
+			draggable={ draggable }
+			onDragStart={ onDragStart }
+			onDragEnd={ onDragEnd }
 			shape="rounded"
-			onDragStart={ ( event: React.DragEvent ) => startDragCompositeWidget( definition, event ) }
-			onDragEnd={ endDragCompositeWidget }
 			sx={ {
 				border: 'solid 1px',
 				borderColor: 'divider',
@@ -52,7 +55,7 @@ export function CompositeWidgetItem( { definition }: Props ) {
 					/>
 				</Box>
 			</Box>
-			{ 'site' === definition.source && <CompositeWidgetItemMenu definition={ definition } /> }
+			{ endSlot }
 		</ListItemButton>
 	);
 }

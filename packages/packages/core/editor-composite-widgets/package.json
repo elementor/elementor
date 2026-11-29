@@ -39,7 +39,6 @@
     "dev": "tsup --config=../../tsup.dev.ts"
   },
   "dependencies": {
-    "@elementor/editor-canvas": "4.5.0",
     "@elementor/editor-editing-panel": "4.5.0",
     "@elementor/editor-elements": "4.5.0",
     "@elementor/editor-elements-panel": "4.5.0",

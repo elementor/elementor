@@ -1,87 +1,55 @@
 import * as React from 'react';
 import { renderWithTheme } from 'test-utils';
-import { startDragElementFromPanel } from '@elementor/editor-canvas';
-import { dropElement } from '@elementor/editor-elements';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
 import { CompositeWidgetItem } from '../composite-widget-item';
 import { createDefinition } from './panel-definitions-fixture';
 
-jest.mock( '@elementor/editor-elements', () => ( {
-	...jest.requireActual( '@elementor/editor-elements' ),
-	dropElement: jest.fn( () => ( {} ) ),
-} ) );
-
-jest.mock( '@elementor/editor-canvas', () => ( {
-	startDragElementFromPanel: jest.fn(),
-	endDragElementFromPanel: jest.fn(),
-} ) );
-
-type Listener = () => void;
-
-const PREVIEW_ID = 'document';
 const DEFINITION = createDefinition( 'site/card', { title: 'Card' } );
-const EXPECTED_MODEL = {
-	elType: 'e-flexbox',
-	custom: { originalWidget: 'e-flexbox', compositeWidgetId: 'site/card' },
-};
 
 describe( 'CompositeWidgetItem', () => {
-	const listeners: Record< string, Listener > = {};
-
-	beforeEach( () => {
-		jest.mocked( dropElement ).mockClear();
-
-		( window as never as Record< string, unknown > ).elementor = {
-			selection: { getElements: () => [] },
-			getPreviewContainer: () => ( { id: PREVIEW_ID } ),
-			userCan: () => true,
-			channels: {
-				panelElements: {
-					on: ( event: string, callback: Listener ) => {
-						listeners[ event ] = callback;
-					},
-					off: jest.fn(),
-				},
-			},
-		};
-	} );
-
-	it( 'should drop the widget with its composite id on click', () => {
-		// Arrange.
+	it( 'should render a disabled, non-draggable item by default', () => {
+		// Arrange & Act.
 		renderWithTheme( <CompositeWidgetItem definition={ DEFINITION } /> );
 
+		// Assert.
+		const item = screen.getByRole( 'button' );
+
+		expect( screen.getByText( 'Card' ) ).toBeInTheDocument();
+		expect( item ).toHaveAttribute( 'aria-disabled', 'true' );
+		expect( item ).not.toHaveAttribute( 'draggable', 'true' );
+	} );
+
+	it( 'should forward the interaction handlers it is given', () => {
+		// Arrange.
+		const onClick = jest.fn();
+		const onDragStart = jest.fn();
+		const onDragEnd = jest.fn();
+
+		renderWithTheme(
+			<CompositeWidgetItem
+				definition={ DEFINITION }
+				disabled={ false }
+				draggable
+				onClick={ onClick }
+				onDragStart={ onDragStart }
+				onDragEnd={ onDragEnd }
+				endSlot={ <span>actions</span> }
+			/>
+		);
+
 		// Act.
+		const item = screen.getByRole( 'button' );
+
 		fireEvent.click( screen.getByText( 'Card' ) );
+		fireEvent.dragStart( item );
+		fireEvent.dragEnd( item );
 
 		// Assert.
-		expect( dropElement ).toHaveBeenCalledWith( {
-			containerId: PREVIEW_ID,
-			model: EXPECTED_MODEL,
-			options: { at: undefined, scrollIntoView: true },
-		} );
-	} );
-
-	it( 'should start a panel drag with its composite id', () => {
-		// Arrange.
-		renderWithTheme( <CompositeWidgetItem definition={ DEFINITION } /> );
-
-		// Act.
-		fireEvent.dragStart( screen.getByRole( 'button' ) );
-
-		// Assert.
-		expect( startDragElementFromPanel ).toHaveBeenCalledWith( EXPECTED_MODEL, expect.anything() );
-	} );
-
-	it( 'should not insert on click while dragging', () => {
-		// Arrange.
-		renderWithTheme( <CompositeWidgetItem definition={ DEFINITION } /> );
-		act( () => listeners[ 'element:drag:start' ]() );
-
-		// Act.
-		fireEvent.click( screen.getByText( 'Card' ) );
-
-		// Assert.
-		expect( dropElement ).not.toHaveBeenCalled();
+		expect( item ).toHaveAttribute( 'draggable', 'true' );
+		expect( screen.getByText( 'actions' ) ).toBeInTheDocument();
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
+		expect( onDragStart ).toHaveBeenCalledTimes( 1 );
+		expect( onDragEnd ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

@@ -40,6 +40,20 @@ describe( 'CompositeWidgetsList', () => {
 		expect( screen.queryByText( 'Icon button' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'should render items through the given renderer', () => {
+		// Arrange.
+		const store = setupStore( [ createDefinition( 'site/card', { title: 'Card' } ) ] );
+
+		// Act.
+		renderWithStore(
+			<CompositeWidgetsList renderItem={ ( definition ) => <span>custom { definition.title }</span> } />,
+			store
+		);
+
+		// Assert.
+		expect( screen.getByText( 'custom Card' ) ).toBeInTheDocument();
+	} );
+
 	it( 'should render nothing when there are no site widgets', () => {
 		// Arrange.
 		const store = setupStore( [ createDefinition( 'elementor/icon-button', { source: 'code' } ) ] );
