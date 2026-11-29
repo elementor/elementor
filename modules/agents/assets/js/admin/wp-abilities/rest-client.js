@@ -5,7 +5,7 @@ function mapApiFetchError( error ) {
 		return error;
 	}
 
-	const status = error.data?.status ?? ( error.code === 'rest_no_route' ? 404 : 500 );
+	const status = error.data?.status ?? ( 'rest_no_route' === error.code ? 404 : 500 );
 	const payload = JSON.stringify( {
 		code: error.code ?? 'unknown_error',
 		message: error.message ?? String( error ),
@@ -22,7 +22,7 @@ export async function callWpApi( endpoint, method, data ) {
 			parse: false,
 		};
 
-		if ( data && ( method === 'POST' || method === 'PUT' || method === 'PATCH' ) ) {
+		if ( data && ( 'POST' === method || 'PUT' === method || 'PATCH' === method ) ) {
 			options.data = data;
 		}
 

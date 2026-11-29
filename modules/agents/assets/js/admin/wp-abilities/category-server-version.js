@@ -14,7 +14,7 @@ function hashStringToBase36( value ) {
 /* eslint-enable no-bitwise */
 
 function buildCategoryServerVersionFromAbilities( abilities ) {
-	if ( abilities.length === 0 ) {
+	if ( 0 === abilities.length ) {
 		return DEFAULT_CATEGORY_SERVER_VERSION;
 	}
 

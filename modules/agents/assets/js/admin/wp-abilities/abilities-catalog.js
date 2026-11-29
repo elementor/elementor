@@ -7,11 +7,11 @@ const logger = createLogger();
 const DEFAULT_LIST_PER_PAGE = 100;
 
 function resolveTotalPages( first, perPage ) {
-	if ( typeof first.totalPages === 'number' && first.totalPages >= 1 ) {
+	if ( 'number' === typeof first.totalPages && first.totalPages >= 1 ) {
 		return first.totalPages;
 	}
 
-	if ( typeof first.totalItems === 'number' && first.totalItems >= 0 && perPage > 0 ) {
+	if ( 'number' === typeof first.totalItems && first.totalItems >= 0 && perPage > 0 ) {
 		return Math.max( 1, Math.ceil( first.totalItems / perPage ) );
 	}
 

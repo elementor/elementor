@@ -9,13 +9,13 @@ function buildResourceAnnotations( ability ) {
 
 	if ( Array.isArray( annotations.audience ) ) {
 		resourceAnnotations.audience = annotations.audience.filter(
-			( role ) => role === 'user' || role === 'assistant',
+			( role ) => 'user' === role || 'assistant' === role,
 		);
 	}
-	if ( typeof annotations.lastModified === 'string' ) {
+	if ( 'string' === typeof annotations.lastModified ) {
 		resourceAnnotations.lastModified = annotations.lastModified;
 	}
-	if ( typeof annotations.priority === 'number' ) {
+	if ( 'number' === typeof annotations.priority ) {
 		resourceAnnotations.priority = annotations.priority;
 	}
 

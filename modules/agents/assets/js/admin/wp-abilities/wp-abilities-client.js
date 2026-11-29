@@ -79,7 +79,7 @@ function isPermissionError( error ) {
 }
 
 function readOptionalString( value ) {
-	return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+	return 'string' === typeof value && value.trim().length > 0 ? value.trim() : undefined;
 }
 
 function readMetaVersion( meta ) {
@@ -142,14 +142,14 @@ function buildListQuery( params ) {
 }
 
 function extractAbilityName( item ) {
-	if ( item && typeof item === 'object' && 'name' in item && typeof item.name === 'string' ) {
+	if ( item && 'object' === typeof item && 'name' in item && 'string' === typeof item.name ) {
 		return item.name;
 	}
 	return undefined;
 }
 
 function extractCategorySlug( item ) {
-	if ( item && typeof item === 'object' && 'slug' in item && typeof item.slug === 'string' ) {
+	if ( item && 'object' === typeof item && 'slug' in item && 'string' === typeof item.slug ) {
 		return item.slug;
 	}
 	return undefined;
@@ -238,7 +238,7 @@ function normalizeInput( input ) {
 		return input;
 	}
 	const trimmed = input.trim();
-	if ( trimmed === '' ) {
+	if ( '' === trimmed ) {
 		return undefined;
 	}
 	if ( ! trimmed.startsWith( '{' ) && ! trimmed.startsWith( '[' ) ) {
@@ -252,27 +252,27 @@ function normalizeInput( input ) {
 }
 
 function hasInput( input ) {
-	if ( input === undefined || input === null ) {
+	if ( input === undefined || null === input ) {
 		return false;
 	}
-	if ( typeof input === 'object' && ! Array.isArray( input ) && Object.keys( input ).length === 0 ) {
+	if ( 'object' === typeof input && ! Array.isArray( input ) && 0 === Object.keys( input ).length ) {
 		return false;
 	}
-	if ( Array.isArray( input ) && input.length === 0 ) {
+	if ( Array.isArray( input ) && 0 === input.length ) {
 		return false;
 	}
 	return true;
 }
 
 function isPlainInputObject( value ) {
-	return typeof value === 'object' && value !== null && ! Array.isArray( value );
+	return 'object' === typeof value && value !== null && ! Array.isArray( value );
 }
 
 function serializeQueryScalar( value ) {
-	if ( typeof value === 'boolean' ) {
+	if ( 'boolean' === typeof value ) {
 		return value ? 'true' : 'false';
 	}
-	if ( value === null ) {
+	if ( null === value ) {
 		return '';
 	}
 	return String( value );
@@ -299,10 +299,10 @@ export function buildAbilityRunInputQuery( input ) {
 }
 
 function chooseExecuteMethod( annotations ) {
-	if ( annotations.destructive === true && annotations.idempotent === true ) {
+	if ( true === annotations.destructive && true === annotations.idempotent ) {
 		return 'DELETE';
 	}
-	if ( annotations.readonly === true ) {
+	if ( true === annotations.readonly ) {
 		return 'GET';
 	}
 	return 'POST';
@@ -318,7 +318,7 @@ export async function executeAbility( args ) {
 	try {
 		const sendInput = hasInput( input );
 
-		if ( method === 'POST' ) {
+		if ( 'POST' === method ) {
 			const body = sendInput ? { input } : {};
 			const response = await callWpApi( basePath, 'POST', body );
 			return response.data;

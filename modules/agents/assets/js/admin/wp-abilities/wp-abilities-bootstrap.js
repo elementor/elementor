@@ -29,7 +29,7 @@ export async function loadWpAbilitiesMcpServers( sdk ) {
 
 	const abilities = catalog.abilities;
 
-	if ( ! catalog.supported || abilities.length === 0 ) {
+	if ( ! catalog.supported || 0 === abilities.length ) {
 		return;
 	}
 
@@ -50,7 +50,7 @@ export async function loadWpAbilitiesMcpServers( sdk ) {
 	const grouped = groupAbilitiesByCategory( abilities );
 
 	for ( const [ slug, categoryAbilities ] of grouped ) {
-		if ( categoryAbilities.length === 0 ) {
+		if ( 0 === categoryAbilities.length ) {
 			continue;
 		}
 

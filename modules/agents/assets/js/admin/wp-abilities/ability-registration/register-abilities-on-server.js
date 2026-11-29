@@ -8,7 +8,7 @@ import { createLogger } from '../logger';
 const logger = createLogger();
 
 export function registerAbilitiesOnServer( server, abilities ) {
-	const namedAbilities = abilities.filter( ( ability ) => ability.mcpType === 'tool' || ability.mcpType === 'prompt' );
+	const namedAbilities = abilities.filter( ( ability ) => 'tool' === ability.mcpType || 'prompt' === ability.mcpType );
 	const toolNameMap = buildToolNameMap( namedAbilities.map( ( ability ) => ability.name ) );
 
 	if ( toolNameMap.skipped.length > 0 ) {

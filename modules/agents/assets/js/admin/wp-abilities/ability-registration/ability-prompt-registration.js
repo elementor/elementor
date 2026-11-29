@@ -8,7 +8,7 @@ const logger = createLogger();
 function normalizePromptResult( result ) {
 	if (
 		result &&
-		typeof result === 'object' &&
+		'object' === typeof result &&
 		'messages' in result &&
 		Array.isArray( result.messages )
 	) {
@@ -30,7 +30,7 @@ export function registerAbilityPrompt( server, ability, toolNameMap ) {
 	const promptName = toolNameMap.toToolName( ability.name );
 	const adapter = normalizeAbilityInputSchema( ability.inputSchema, ability.name );
 	const properties = adapter.inputSchema.properties;
-	const hasArgs = typeof properties === 'object' && properties !== null && Object.keys( properties ).length > 0;
+	const hasArgs = 'object' === typeof properties && properties !== null && Object.keys( properties ).length > 0;
 	const argsSchema = hasArgs ? adapter.inputSchema : undefined;
 
 	registerAbilityPromptDefinition( server, {

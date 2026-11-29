@@ -14,7 +14,7 @@ import { createLogger } from './logger';
 const logger = createLogger();
 
 function isPlainObject( value ) {
-	return typeof value === 'object' && value !== null && ! Array.isArray( value );
+	return 'object' === typeof value && value !== null && ! Array.isArray( value );
 }
 
 export function isExpectedToolError( error ) {
@@ -24,7 +24,7 @@ export function isExpectedToolError( error ) {
 export function registerAbilityTool( server, ability, toolNameMap ) {
 	const toolName = toolNameMap.toToolName( ability.name );
 	const adapter = normalizeAbilityInputSchema( ability.inputSchema, ability.name );
-	const isDestructive = ability.annotations.destructive === true;
+	const isDestructive = true === ability.annotations.destructive;
 	const inputSchema = isDestructive
 		? injectConfirmationMessageIntoSchema( adapter.inputSchema, ability.name )
 		: adapter.inputSchema;
@@ -38,15 +38,15 @@ export function registerAbilityTool( server, ability, toolNameMap ) {
 		outputSchema,
 		annotations: {
 			title: ability.label || ability.name,
-			readOnlyHint: ability.annotations.readonly === true,
+			readOnlyHint: true === ability.annotations.readonly,
 			destructiveHint: isDestructive,
-			idempotentHint: ability.annotations.idempotent === true,
+			idempotentHint: true === ability.annotations.idempotent,
 		},
 		enabled: true,
 		handler: async ( args ) => {
 			try {
 				if ( isDestructive ) {
-					const confirmationMessage = typeof args.confirmationMessage === 'string' ? args.confirmationMessage : undefined;
+					const confirmationMessage = 'string' === typeof args.confirmationMessage ? args.confirmationMessage : undefined;
 					requireConfirmationMessage( confirmationMessage, `WordPress ability "${ ability.name }"` );
 				}
 

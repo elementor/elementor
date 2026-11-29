@@ -26,7 +26,7 @@ export const LOOSE_ABILITY_INPUT_SCHEMA = {
 };
 
 function isPlainObject( value ) {
-	return typeof value === 'object' && value !== null && ! Array.isArray( value );
+	return 'object' === typeof value && value !== null && ! Array.isArray( value );
 }
 
 function normalizeObjectSchemaProperties( schema ) {
@@ -41,7 +41,7 @@ function normalizeObjectSchemaProperties( schema ) {
 }
 
 function isObjectJsonSchema( schema ) {
-	return isPlainObject( schema ) && schema.type === 'object';
+	return isPlainObject( schema ) && 'object' === schema.type;
 }
 
 function buildLooseInputAdapter() {
@@ -79,7 +79,7 @@ export function normalizeAbilityInputSchema( schema, abilityName ) {
 }
 
 export function normalizeAbilityOutputSchema( schema, abilityName ) {
-	if ( schema === undefined || schema === null ) {
+	if ( schema === undefined || null === schema ) {
 		return undefined;
 	}
 	if ( ! isObjectJsonSchema( schema ) ) {
@@ -132,7 +132,7 @@ export function promptArgumentsFromJsonSchema( schema ) {
 	const required = new Set( Array.isArray( schema.required ) ? schema.required : [] );
 	return Object.entries( properties ).map( ( [ name, property ] ) => ( {
 		name,
-		description: typeof property.description === 'string' ? property.description : undefined,
+		description: 'string' === typeof property.description ? property.description : undefined,
 		required: required.has( name ),
 	} ) );
 }
