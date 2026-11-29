@@ -15,6 +15,7 @@ import { undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
 
 import { useElement } from '../contexts/element-context';
+import { useSettingsFieldTargets } from '../contexts/settings-field-targets-context';
 import { useIsHiddenByAncestor } from '../hooks/use-is-hidden-by-ancestor';
 import { isResponsivePropType } from '../utils/is-responsive-prop-type';
 import {
@@ -33,6 +34,7 @@ type SettingsFieldProps = {
 };
 
 const HISTORY_DEBOUNCE_WAIT = 800;
+const TARGETS_KEY_SEPARATOR = ',';
 const DESKTOP_BREAKPOINT: BreakpointId = 'desktop';
 
 export const SettingsField = ( { bind, children, propDisplayName }: SettingsFieldProps ) => {
@@ -44,9 +46,11 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 
 	const value = { [ bind ]: currentElementSettings?.[ bind ] ?? null };
 	const propType = createTopLevelObjectType( { schema: propsSchema } );
+	const targetIds = useSettingsFieldTargets() ?? [ elementId ];
 
 	const undoableUpdateElementProp = useUndoableUpdateElementProp( {
 		elementId,
+		targetIds,
 		propDisplayName,
 	} );
 
@@ -68,7 +72,7 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 		if ( withHistory ) {
 			undoableUpdateElementProp( settings );
 		} else {
-			updateElementSettings( { id: elementId, props: settings, withHistory: false } );
+			targetIds.forEach( ( id ) => updateElementSettings( { id, props: settings, withHistory: false } ) );
 		}
 	};
 
@@ -110,25 +114,37 @@ const ResponsiveBinding = ( { children }: { children: React.ReactNode } ) => {
 
 function useUndoableUpdateElementProp( {
 	elementId,
+	targetIds,
 	propDisplayName,
 }: {
 	elementId: ElementID;
+	targetIds: ElementID[];
 	propDisplayName: string;
 } ) {
+	const targetsKey = targetIds.join( TARGETS_KEY_SEPARATOR );
+
 	return useMemo( () => {
+		const ids = targetsKey.split( TARGETS_KEY_SEPARATOR );
+
 		return undoable(
 			{
 				do: ( newSettings: Props ) => {
-					const prevPropValue = getElementSettings( elementId, Object.keys( newSettings ) ) as Props;
+					const prevPropsById = Object.fromEntries(
+						ids.map( ( id ) => [ id, getElementSettings( id, Object.keys( newSettings ) ) as Props ] )
+					);
 
-					updateElementSettings( { id: elementId, props: newSettings as Props, withHistory: false } );
+					ids.forEach( ( id ) =>
+						updateElementSettings( { id, props: newSettings as Props, withHistory: false } )
+					);
 					setDocumentModifiedStatus( true );
 
-					return prevPropValue;
+					return prevPropsById;
 				},
 
-				undo: ( {}, prevProps ) => {
-					updateElementSettings( { id: elementId, props: prevProps, withHistory: false } );
+				undo: ( {}, prevPropsById ) => {
+					Object.entries( prevPropsById ).forEach( ( [ id, prevProps ] ) =>
+						updateElementSettings( { id, props: prevProps, withHistory: false } )
+					);
 				},
 			},
 			{
@@ -138,5 +154,5 @@ function useUndoableUpdateElementProp( {
 				debounce: { wait: HISTORY_DEBOUNCE_WAIT },
 			}
 		);
-	}, [ elementId, propDisplayName ] );
+	}, [ elementId, targetsKey, propDisplayName ] );
 }

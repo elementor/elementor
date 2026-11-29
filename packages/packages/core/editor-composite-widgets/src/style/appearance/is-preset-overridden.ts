@@ -2,7 +2,7 @@ import { getElementStylesInheritance } from '@elementor/editor-editing-panel';
 import { type ElementID, getContainer } from '@elementor/editor-elements';
 import { type BreakpointId } from '@elementor/editor-responsive';
 
-import { findWidgetPart } from '../../general/find-widget-part';
+import { findWidgetParts } from '../../general/find-widget-part';
 import { type CompositeWidgetPartStyle, type CompositeWidgetPreset } from '../../types';
 import { WIDGET_STYLES_PROVIDER_KEY } from '../../widget-styles/widget-styles-provider';
 
@@ -26,14 +26,13 @@ export function isPresetOverridden( { rootId, preset, optionId, breakpoint }: Is
 	}
 
 	return Object.entries( option.styles ).some( ( [ part, style ] ) => {
-		const container = findWidgetPart( root, part );
-		const snapshot = container
-			? getElementStylesInheritance( container.id )?.getSnapshot( { breakpoint, state: null } )
-			: null;
+		const props = getNormalStateProps( style );
 
-		return (
-			!! snapshot && getNormalStateProps( style ).some( ( prop ) => isWidgetValueOverridden( snapshot[ prop ] ) )
-		);
+		return findWidgetParts( root, part ).some( ( container ) => {
+			const snapshot = getElementStylesInheritance( container.id )?.getSnapshot( { breakpoint, state: null } );
+
+			return !! snapshot && props.some( ( prop ) => isWidgetValueOverridden( snapshot[ prop ] ) );
+		} );
 	} );
 }
 

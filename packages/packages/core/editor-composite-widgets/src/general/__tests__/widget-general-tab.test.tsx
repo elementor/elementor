@@ -45,7 +45,7 @@ const GENERAL: CompositeWidgetGeneralEntry[] = [
 			{ label: 'Panel', fields: [ { label: 'Panel link', target: { part: 'tab_content', prop: 'link' } } ] },
 		],
 	},
-	{ repeater: 'items', label: 'Items', item: 'label', container: 'root', item_fields: [] },
+	{ repeater: 'labels', label: 'Labels', item: 'label', container: 'root', item_fields: [] },
 ];
 
 const createControl = ( bind: string ): Control => ( {
@@ -114,7 +114,26 @@ describe( '<WidgetGeneralTab />', () => {
 		expect( screen.getByText( 'tag' ) ).toBeInTheDocument();
 	} );
 
-	it( 'should hide fields whose part or control is missing, and skip repeaters', () => {
+	it( 'should render a repeater as its own section, in definition order', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		const sectionTitles = screen
+			.getAllByRole( 'button', { name: /section$/ } )
+			.map( ( { textContent } ) => textContent );
+
+		expect( sectionTitles.slice( 0, 2 ) ).toEqual( [ 'Content', 'Labels' ] );
+	} );
+
+	it( 'should hide fields whose part or control is missing', () => {
 		// Arrange
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
 
@@ -128,6 +147,5 @@ describe( '<WidgetGeneralTab />', () => {
 		// Assert
 		expect( screen.queryByText( /^Icon/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /^Unknown prop/ ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( 'Items' ) ).not.toBeInTheDocument();
 	} );
 } );

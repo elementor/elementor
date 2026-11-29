@@ -463,6 +463,149 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.1.container', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
 	}
 
+	public function test_validate__accepts_a_prototype_with_the_items_shape() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][1]['prototype'] = $this->pricing_card_feature();
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
+	public function test_validate__a_prototype_alone_provides_the_item_parts() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['template']['elements'][3]['elements'] = [];
+		$definition['general'][1]['min'] = 0;
+		$definition['general'][1]['prototype'] = $this->pricing_card_feature();
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
+	public function test_validate__rejects_invalid_prototypes() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$wrong_root = $this->pricing_card_feature();
+		$wrong_root['part'] = 'not_feature';
+		$wrong_shape = $this->pricing_card_feature();
+		array_pop( $wrong_shape['elements'] );
+		$with_styles = $this->pricing_card_feature();
+		$with_styles['styles'] = [];
+
+		// Act.
+		$results = array_map( function ( array $prototype ) use ( $definition ) {
+			$definition['general'][1]['prototype'] = $prototype;
+
+			return $this->validator->validate( $definition );
+		}, [ $wrong_root, $wrong_shape, $with_styles ] );
+
+		// Assert.
+		$this->assert_has_error( $results[0], 'general.1.prototype', Definition_Error_Codes::REPEATER_PROTOTYPE_INVALID );
+		$this->assert_has_error( $results[1], 'general.1.prototype', Definition_Error_Codes::REPEATER_ITEM_SHAPE_MISMATCH );
+		$this->assert_has_error( $results[2], 'general.1.prototype.styles', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+	}
+
+	public function test_validate__rejects_a_repeater_without_items_or_prototype() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['template']['elements'][3]['elements'] = [];
+		$definition['general'][1]['min'] = 0;
+		$definition['general'][1]['item_fields'] = [];
+		$definition['general'][1]['list_fields'] = [];
+		unset( $definition['general'][1]['item_label'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.1.item', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
+	}
+
+	public function test_validate__rejects_invalid_item_ranges() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$ranges = [
+			[ 'min' => -1, 'max' => 10 ],
+			[ 'min' => 3, 'max' => 2 ],
+			[ 'min' => 3, 'max' => 10 ],
+			[ 'min' => 0, 'max' => 1 ],
+		];
+
+		// Act.
+		$results = array_map( function ( array $range ) use ( $definition ) {
+			$definition['general'][1] = array_merge( $definition['general'][1], $range );
+
+			return $this->validator->validate( $definition );
+		}, $ranges );
+
+		// Assert.
+		$this->assert_has_error( $results[0], 'general.1.min', Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		$this->assert_has_error( $results[1], 'general.1.max', Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		$this->assert_has_error( $results[2], 'general.1', Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		$this->assert_has_error( $results[3], 'general.1', Definition_Error_Codes::REPEATER_RANGE_INVALID );
+	}
+
+	public function test_validate__rejects_duplicate_repeater_ids_and_containers() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][] = $definition['general'][1];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.2.repeater', Definition_Error_Codes::REPEATER_DUPLICATE );
+		$this->assert_has_error( $result, 'general.2.container', Definition_Error_Codes::REPEATER_DUPLICATE );
+	}
+
+	public function test_validate__rejects_a_nested_repeater() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][] = [
+			'repeater' => 'icons',
+			'label' => 'Icons',
+			'item' => 'feature_icon',
+			'container' => 'feature',
+			'item_fields' => [],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'template.elements.3.elements.0.part', Definition_Error_Codes::REPEATER_NESTED );
+	}
+
+	public function test_validate__rejects_repeater_fields_outside_the_item() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][1]['item_fields'][] = [
+			'label' => 'Title',
+			'target' => [
+				'part' => 'title',
+				'prop' => 'title',
+			],
+		];
+		$definition['general'][1]['item_label'] = [
+			'part' => 'price',
+			'prop' => 'paragraph',
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.1.item_fields.1.target.part', Definition_Error_Codes::REPEATER_FIELD_OUTSIDE_ITEM );
+		$this->assert_has_error( $result, 'general.1.item_label.part', Definition_Error_Codes::REPEATER_FIELD_OUTSIDE_ITEM );
+	}
+
 	public function test_validate__accepts_a_slot_with_regular_content() {
 		// Arrange.
 		$definition = $this->tabs_like_with_slot();
@@ -581,6 +724,10 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 			],
 			'general' => [],
 		];
+	}
+
+	private function pricing_card_feature(): array {
+		return $this->read_example( 'pricing-card.json' )['template']['elements'][3]['elements'][0];
 	}
 
 	private function with_global_references( array $definition ): array {

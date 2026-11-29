@@ -115,6 +115,7 @@ export type { V4PromotionData, V4PromotionKey } from './components/promotions/ty
 export type { PromotionTriggerRef } from './components/promotions/promotion-trigger';
 export { trackViewPromotion, trackUpgradePromotionClick } from './utils/tracking';
 export type { PromotionTrackingData } from './utils/tracking';
+export { extractInlineHtmlContent, htmlToPlainText } from './utils/inline-editing';
 
 // providers
 export {

@@ -4,6 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\Definitions\Validation;
 
 use Elementor\Core\Utils\Api\Parse_Errors;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -11,19 +12,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Fields_Rules {
 	const REPEATER_FIELD_LISTS = [ 'item_fields', 'list_fields' ];
-	const REPEATER_PART_KEYS = [ 'container', 'item' ];
+	const REPEATER_PART_KEYS = [ Repeaters::CONTAINER_KEY, Repeaters::ITEM_KEY ];
 	const ALLOWS_GROUPS = true;
+	const DEFAULT_MIN_ITEMS = 0;
+	const MIN_MAX_ITEMS = 1;
 
 	private Parse_Errors $errors;
+	private array $definition = [];
 
 	/** @var array<string, array{path: string, schema: array}> */
 	private array $parts = [];
 	private ?string $root_part = null;
 
+	/** @var array<string, true> */
+	private array $repeater_ids = [];
+
+	/** @var array<string, true> */
+	private array $repeater_containers = [];
+
 	public function validate( array $definition, array $parts, Parse_Errors $errors ): void {
 		$this->errors = $errors;
+		$this->definition = $definition;
 		$this->parts = $parts;
 		$this->root_part = $definition['template'][ Widget_Markers::PART_KEY ] ?? null;
+		$this->repeater_ids = [];
+		$this->repeater_containers = [];
 
 		foreach ( $definition['general'] as $index => $entry ) {
 			$path = "general.{$index}";
@@ -88,13 +101,18 @@ class Fields_Rules {
 	}
 
 	private function validate_repeater( array $repeater, string $path ): void {
+		$has_parts = true;
+
 		foreach ( self::REPEATER_PART_KEYS as $key ) {
 			$part = $repeater[ $key ] ?? null;
 
 			if ( ! is_string( $part ) || ! isset( $this->parts[ $part ] ) ) {
 				$this->errors->add( "{$path}.{$key}", Definition_Error_Codes::TARGET_PART_NOT_FOUND );
+				$has_parts = false;
 			}
 		}
+
+		$this->validate_repeater_identity( $repeater, $path );
 
 		if ( isset( $repeater['item_label'] ) ) {
 			$this->validate_target( $repeater['item_label'], "{$path}.item_label" );
@@ -103,6 +121,92 @@ class Fields_Rules {
 		foreach ( self::REPEATER_FIELD_LISTS as $key ) {
 			if ( isset( $repeater[ $key ] ) ) {
 				$this->validate_fields( $repeater[ $key ], "{$path}.{$key}", ! self::ALLOWS_GROUPS );
+			}
+		}
+
+		if ( ! $has_parts ) {
+			return;
+		}
+
+		$this->validate_repeater_items( $repeater, $path );
+		$this->validate_targets_inside_item( $repeater, $path );
+	}
+
+	/**
+	 * Repeater ids name the list in the editor and in MCP configuration ids, and a container holds one list.
+	 */
+	private function validate_repeater_identity( array $repeater, string $path ): void {
+		$id = $repeater[ Repeaters::REPEATER_KEY ];
+
+		if ( ! is_string( $id ) || ! preg_match( Widget_Markers::PART_PATTERN, $id ) ) {
+			$this->errors->add( "{$path}." . Repeaters::REPEATER_KEY, Definition_Error_Codes::DEFINITION_INVALID );
+		} elseif ( isset( $this->repeater_ids[ $id ] ) ) {
+			$this->errors->add( "{$path}." . Repeaters::REPEATER_KEY, Definition_Error_Codes::REPEATER_DUPLICATE );
+		} else {
+			$this->repeater_ids[ $id ] = true;
+		}
+
+		$container = $repeater[ Repeaters::CONTAINER_KEY ] ?? null;
+
+		if ( ! is_string( $container ) ) {
+			return;
+		}
+
+		if ( isset( $this->repeater_containers[ $container ] ) ) {
+			$this->errors->add( "{$path}." . Repeaters::CONTAINER_KEY, Definition_Error_Codes::REPEATER_DUPLICATE );
+			return;
+		}
+
+		$this->repeater_containers[ $container ] = true;
+	}
+
+	/**
+	 * `min` and `max` bound the item count, starting with the template's own items.
+	 */
+	private function validate_repeater_items( array $repeater, string $path ): void {
+		$min = $repeater[ Repeaters::MIN_KEY ] ?? self::DEFAULT_MIN_ITEMS;
+		$max = $repeater[ Repeaters::MAX_KEY ] ?? null;
+		$is_min_valid = is_int( $min ) && $min >= self::DEFAULT_MIN_ITEMS;
+		$is_max_valid = null === $max || ( is_int( $max ) && $max >= self::MIN_MAX_ITEMS );
+
+		if ( ! $is_min_valid ) {
+			$this->errors->add( "{$path}." . Repeaters::MIN_KEY, Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		}
+
+		if ( ! $is_max_valid || ( $is_min_valid && null !== $max && $min > $max ) ) {
+			$this->errors->add( "{$path}." . Repeaters::MAX_KEY, Definition_Error_Codes::REPEATER_RANGE_INVALID );
+			return;
+		}
+
+		$count = count( Repeaters::get_items( $this->definition['template'], $repeater ) );
+
+		if ( $is_min_valid && ( $count < $min || ( null !== $max && $count > $max ) ) ) {
+			$this->errors->add( $path, Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		}
+	}
+
+	/**
+	 * Item fields and list fields are read on each item, so their parts are the item or inside it.
+	 */
+	private function validate_targets_inside_item( array $repeater, string $path ): void {
+		$item_parts = Repeaters::get_item_part_names( $this->definition, $repeater );
+		$targets = [];
+
+		if ( isset( $repeater['item_label'] ) ) {
+			$targets[ "{$path}.item_label" ] = $repeater['item_label'];
+		}
+
+		foreach ( self::REPEATER_FIELD_LISTS as $key ) {
+			foreach ( is_array( $repeater[ $key ] ?? null ) ? $repeater[ $key ] : [] as $index => $field ) {
+				$targets[ "{$path}.{$key}.{$index}.target" ] = is_array( $field ) ? ( $field['target'] ?? null ) : null;
+			}
+		}
+
+		foreach ( $targets as $target_path => $target ) {
+			$part = is_array( $target ) ? ( $target['part'] ?? null ) : null;
+
+			if ( is_string( $part ) && isset( $this->parts[ $part ] ) && ! in_array( $part, $item_parts, true ) ) {
+				$this->errors->add( "{$target_path}.part", Definition_Error_Codes::REPEATER_FIELD_OUTSIDE_ITEM );
 			}
 		}
 	}
