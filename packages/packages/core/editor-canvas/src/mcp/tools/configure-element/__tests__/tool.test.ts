@@ -180,3 +180,22 @@ describe( 'configure-element handler sensitive props', () => {
 		expect( doUpdateElementProperty ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
+
+describe( 'configure-element handler V3 elements', () => {
+	it( 'rejects a widget without atomic_props_schema', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: { get: () => 'heading' },
+		} as never );
+		jest.mocked( doUpdateElementProperty ).mockReset();
+		const handler = getHandler();
+
+		// Act & Assert
+		await expect(
+			handler( { elementId: ELEMENT_ID, elementType: 'heading', propertiesToChange: {}, style: {} } )
+		).rejects.toThrow( 'This tool does not support V3 elements. Element type: heading' );
+
+		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
+	} );
+} );
