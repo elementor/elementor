@@ -4,9 +4,10 @@ import {
 	getContainer,
 	getContainerWidgetMarker,
 	getElementLabel,
+	updateElementWidgetMarker,
 	type V1ElementWidgetMarker,
 } from '@elementor/editor-elements';
-import { __privateRunCommandSync as runCommandSync, undoable } from '@elementor/editor-v1-adapters';
+import { undoable } from '@elementor/editor-v1-adapters';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { type CompositeWidgetPreset } from '../../types';
@@ -17,8 +18,6 @@ type SetPresetValuePayload = {
 	preset: CompositeWidgetPreset;
 	optionId: string;
 };
-
-type RenderableView = { render?: () => void };
 
 export const setPresetValue = undoable(
 	{
@@ -49,15 +48,10 @@ export const setPresetValue = undoable(
 
 // The parts' widget style classes come from the root's marker, so the root re-renders its whole structure.
 function writeWidgetMarker( rootId: ElementID, marker: V1ElementWidgetMarker ) {
-	const root = getContainer( rootId );
-
-	if ( ! root ) {
+	if ( ! getContainer( rootId ) ) {
 		return;
 	}
 
-	root.model.set( 'widget', marker );
-	( root.view as RenderableView | undefined )?.render?.();
-
-	runCommandSync( 'document/save/set-is-modified', { status: true }, { internal: true } );
+	updateElementWidgetMarker( { elementId: rootId, marker } );
 	window.dispatchEvent( new CustomEvent( ELEMENT_STYLE_CHANGE_EVENT ) );
 }
