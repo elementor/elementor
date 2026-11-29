@@ -32,7 +32,13 @@ export function GuidedToursButton( { guidedTours }: Props ) {
 			<IconButton
 				aria-label={ __( 'Guided tours', 'elementor' ) }
 				disableRipple
-				sx={ { height: '100%', paddingBlock: 0, paddingInline: '14px', borderRadius: 0 } }
+				sx={ {
+					height: '100%',
+					paddingBlock: 0,
+					paddingInline: '14px',
+					borderRadius: 0,
+					'&:hover': { backgroundColor: 'transparent' },
+				} }
 				{ ...bindTrigger( popupState ) }
 			>
 				<GuidedToursIcon sx={ { fontSize: 18 } } />
