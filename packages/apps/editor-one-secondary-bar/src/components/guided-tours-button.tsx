@@ -1,9 +1,9 @@
 import * as React from 'react';
+import { RocketIcon } from '@elementor/icons';
 import { bindMenu, bindTrigger, IconButton, Menu, MenuItem, usePopupState } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { type GuidedToursConfig } from '../types';
-import { GuidedToursIcon } from './guided-tours-icon';
 
 const TOUR_ORIGIN_STORAGE_KEY = 'elementorGuidedToursOrigin';
 
@@ -51,7 +51,7 @@ export function GuidedToursButton( { guidedTours }: Props ) {
 				} }
 				{ ...bindTrigger( popupState ) }
 			>
-				<GuidedToursIcon sx={ { fontSize: 18 } } />
+				<RocketIcon sx={ { fontSize: 22 } } />
 			</IconButton>
 			<Menu { ...bindMenu( popupState ) }>
 				{ guidedTours.items.map( ( { id, label } ) => (
