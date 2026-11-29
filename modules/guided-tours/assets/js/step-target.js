@@ -1,27 +1,42 @@
 const UNION_TARGET_CLASS = 'elementor-guided-tour-target';
 
+const unionTargets = new Map();
+
 export const removeUnionTargets = () => {
-	document.querySelectorAll( `.${ UNION_TARGET_CLASS }` ).forEach( ( element ) => element.remove() );
+	unionTargets.forEach( ( target ) => target.remove() );
+	unionTargets.clear();
 };
 
-const createUnionTarget = ( elements ) => {
+const getUnionRect = ( elements ) => {
 	const rects = elements.map( ( element ) => element.getBoundingClientRect() );
 	const left = Math.min( ...rects.map( ( rect ) => rect.left ) );
 	const top = Math.min( ...rects.map( ( rect ) => rect.top ) );
 	const right = Math.max( ...rects.map( ( rect ) => rect.right ) );
 	const bottom = Math.max( ...rects.map( ( rect ) => rect.bottom ) );
-	const target = document.createElement( 'div' );
 
-	target.className = UNION_TARGET_CLASS;
+	return { left, top, width: right - left, height: bottom - top };
+};
+
+const getUnionTarget = ( selector, elements ) => {
+	let target = unionTargets.get( selector );
+
+	if ( ! target?.isConnected ) {
+		target = document.createElement( 'div' );
+		target.className = UNION_TARGET_CLASS;
+		document.body.appendChild( target );
+		unionTargets.set( selector, target );
+	}
+
+	const { left, top, width, height } = getUnionRect( elements );
+
 	Object.assign( target.style, {
 		position: 'absolute',
 		pointerEvents: 'none',
 		left: `${ left + window.scrollX }px`,
 		top: `${ top + window.scrollY }px`,
-		width: `${ right - left }px`,
-		height: `${ bottom - top }px`,
+		width: `${ width }px`,
+		height: `${ height }px`,
 	} );
-	document.body.appendChild( target );
 
 	return target;
 };
@@ -35,15 +50,13 @@ const isVisible = ( element ) => {
 const getVisibleElements = ( selector ) => Array.from( document.querySelectorAll( selector ) ).filter( isVisible );
 
 export const resolveStepTarget = ( selector ) => {
-	removeUnionTargets();
-
 	const elements = getVisibleElements( selector );
 
 	if ( elements.length <= 1 ) {
 		return elements[ 0 ] ?? null;
 	}
 
-	return createUnionTarget( elements );
+	return getUnionTarget( selector, elements );
 };
 
 export const hasStepTarget = ( selector ) => getVisibleElements( selector ).length > 0;
