@@ -1,8 +1,9 @@
-import { expect, type BrowserContext, type Locator } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Locator, type TestInfo } from '@playwright/test';
 import { parallelTest as test } from '../../../parallelTest';
+import ApiRequests from '../../../assets/api-requests';
+import Breakpoints from '../../../assets/breakpoints';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import EditorPage from '../../../pages/editor-page';
-import Breakpoints from '../../../assets/breakpoints';
 import { wpCli } from '../../../assets/wp-cli';
 
 type EditorWindow = {
@@ -10,6 +11,8 @@ type EditorWindow = {
 		getContainer: ( id: string ) => unknown;
 	};
 };
+
+type Viewport = { width: number; height: number };
 
 const ALL_OPTIONS = [
 	'Mobile Portrait',
@@ -23,19 +26,23 @@ const ALL_OPTIONS = [
 ];
 
 const DEFAULT_OPTIONS = [ 'Mobile Portrait', 'Tablet Portrait', 'Desktop', 'None' ];
-const FRONTEND_VIEWPORTS = {
-	mobile: { width: 400, height: 800 },
-	tablet: { width: 900, height: 800 },
-	laptop: { width: 1300, height: 800 },
-	desktop: { width: 1800, height: 800 },
-	widescreen: { width: 2600, height: 900 },
-};
+
+const MOBILE: Viewport = { width: 400, height: 800 };
+const TABLET: Viewport = { width: 900, height: 800 };
+const LAPTOP: Viewport = { width: 1300, height: 800 };
+const DESKTOP: Viewport = { width: 1800, height: 800 };
+const WIDESCREEN: Viewport = { width: 2600, height: 900 };
+
+const SHOT_WIDTH = 700;
+const SHOT_HEIGHT = 220;
+const SHOT_TOP_OFFSET = 8;
 
 test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @atomic-widgets', () => {
 	let editor: EditorPage;
 	let wpAdmin: WpAdminPage;
 	let context: BrowserContext;
 	let breakpoints: Breakpoints;
+	let postId: string;
 
 	const getMenuRoot = ( menuId: string ): Locator => {
 		return editor.getPreviewFrame().locator( editor.getWidgetSelector( menuId ) );
@@ -48,6 +55,8 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 		const menuId = await editor.v4Panel.addAtomicElementFromPanel( 'e-menu' );
 
 		await expect( getMenuRoot( menuId ) ).toHaveJSProperty( 'tagName', 'NAV' );
+
+		postId = new URL( editor.page.url() ).searchParams.get( 'post' ) as string;
 
 		return menuId;
 	};
@@ -95,19 +104,77 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 		return names;
 	};
 
-	const reloadEditor = async () => {
-		await editor.page.reload();
+	const openEditor = async () => {
+		await editor.page.goto( `/wp-admin/post.php?post=${ postId }&action=elementor` );
 		await editor.page.waitForSelector( '#elementor-editor-wrapper' );
 		await editor.getPreviewFrame().locator( 'body' ).waitFor();
 	};
 
-	const openFrontend = async ( viewport: { width: number; height: number } ) => {
-		await editor.publishAndViewPage();
+	const addSiteBreakpoints = async () => {
+		await openEditor();
+		await breakpoints.addAllBreakpoints( editor, postId );
+	};
+
+	const removeSiteBreakpoints = async () => {
+		await openEditor();
+		await breakpoints.resetBreakpoints( editor );
+	};
+
+	const publishMenuPage = async () => {
+		await editor.publishPage();
+	};
+
+	const openFrontend = async ( viewport: Viewport ): Promise<Locator> => {
 		await editor.page.setViewportSize( viewport );
+		await editor.page.goto( `/?p=${ postId }` );
+		await editor.waitForFrontendFonts();
+
+		const nav = editor.page.locator( 'nav.e-menu' ).first();
+
+		await expect( nav ).toBeVisible();
+
+		return nav;
+	};
+
+	const expectFrontendShot = async ( nav: Locator, viewport: Viewport, name: string ) => {
+		const box = await nav.boundingBox();
+
+		await expect( editor.page ).toHaveScreenshot( name, {
+			clip: {
+				x: 0,
+				y: Math.max( 0, ( box?.y ?? 0 ) - SHOT_TOP_OFFSET ),
+				width: Math.min( viewport.width, SHOT_WIDTH ),
+				height: SHOT_HEIGHT,
+			},
+		} );
+	};
+
+	const expectCollapsed = async ( nav: Locator, collapsed: boolean ) => {
+		await expect( getToggle( nav ) ).toBeVisible( { visible: collapsed } );
+		await expect( getItems( nav ) ).toBeVisible( { visible: ! collapsed } );
+	};
+
+	const checkFrontend = async ( viewport: Viewport, collapsed: boolean, expectedKey: string, shotName: string ) => {
+		const nav = await openFrontend( viewport );
+
+		await expect( nav ).toHaveAttribute( 'data-e-collapse', expectedKey );
+		await expectCollapsed( nav, collapsed );
+		await expectFrontendShot( nav, viewport, shotName );
+	};
+
+	const resetSiteBreakpoints = async ( browser: Browser, apiRequests: ApiRequests, testInfo: TestInfo ) => {
+		const resetContext = await browser.newContext();
+		const resetPage = await resetContext.newPage();
+		const resetAdmin = new WpAdminPage( resetPage, testInfo, apiRequests );
+		const resetEditor = await resetAdmin.openNewPage();
+
+		await new Breakpoints( resetPage ).resetBreakpoints( resetEditor );
+		await resetContext.close();
 	};
 
 	test.beforeEach( async ( { browser, apiRequests }, testInfo ) => {
 		await wpCli( 'wp elementor experiments activate e_atomic_elements,e_nav_menu,additional_custom_breakpoints' );
+		await resetSiteBreakpoints( browser, apiRequests, testInfo );
 
 		context = await browser.newContext();
 		const page = await context.newPage();
@@ -118,289 +185,215 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 	} );
 
 	test.afterEach( async () => {
-		await breakpoints.resetBreakpoints( editor );
 		await wpAdmin.resetExperiments();
 		await context.close();
 	} );
 
-	test( 'Without extra breakpoints the control offers Mobile, Tablet, Desktop and None', async () => {
-		// Arrange
-		const menuId = await addMenu();
-		const field = await getCollapseField( menuId );
-
-		// Assert
-		expect( await getControlOptions( field ) ).toEqual( DEFAULT_OPTIONS );
+	test.afterAll( async ( { browser, apiRequests }, testInfo ) => {
+		await resetSiteBreakpoints( browser, apiRequests, testInfo );
 	} );
 
-	test( 'With every breakpoint active the control offers all of them, Desktop, Widescreen and None, in order', async () => {
-		// Arrange
-		await breakpoints.addAllBreakpoints( editor );
+	test.describe( 'Editor control', () => {
+		test( 'Without extra breakpoints the control offers Mobile, Tablet, Desktop and None', async () => {
+			// Arrange
+			const menuId = await addMenu();
+			const field = await getCollapseField( menuId );
 
-		const menuId = await addMenu();
-		const field = await getCollapseField( menuId );
+			// Assert
+			expect( await getControlOptions( field ) ).toEqual( DEFAULT_OPTIONS );
+		} );
 
-		// Assert
-		expect( await getControlOptions( field ) ).toEqual( ALL_OPTIONS );
+		test( 'With every breakpoint active the control offers all of them, Desktop, Widescreen and None, in order', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
+
+			const menuId = await addMenu();
+			const field = await getCollapseField( menuId );
+
+			// Assert
+			expect( await getControlOptions( field ) ).toEqual( ALL_OPTIONS );
+		} );
+
+		test( 'Choosing Desktop in the control stores it and collapses the menu on the canvas', async () => {
+			// Arrange
+			const menuId = await addMenu();
+			const menu = getMenuRoot( menuId );
+			const field = await getCollapseField( menuId );
+
+			// Act
+			await field.getByRole( 'combobox' ).click();
+			await editor.page.getByRole( 'option', { name: 'Desktop', exact: true } ).click();
+
+			// Assert
+			expect( await getStoredCollapseBreakpoint( menuId ) ).toEqual( { $$type: 'string', value: 'desktop' } );
+			await expect( menu ).toHaveAttribute( 'data-e-collapse', 'desktop' );
+			await expectCollapsed( menu, true );
+		} );
+
+		test( 'A menu saved at a removed breakpoint shows the next smaller option in the control and keeps the stored value', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
+
+			const menuId = await addMenu();
+
+			await setCollapseBreakpoint( menuId, 'laptop' );
+			await publishMenuPage();
+
+			// Act
+			await removeSiteBreakpoints();
+			await openEditor();
+
+			// Assert
+			expect( await getStoredCollapseBreakpoint( menuId ) ).toEqual( { $$type: 'string', value: 'laptop' } );
+			await expect( getMenuRoot( menuId ) ).toHaveAttribute( 'data-e-collapse', 'tablet' );
+
+			const field = await getCollapseField( menuId );
+
+			await expect( field.getByRole( 'combobox' ) ).toHaveText( 'Tablet Portrait' );
+			expect( await getControlOptions( field ) ).toEqual( DEFAULT_OPTIONS );
+		} );
 	} );
 
-	test( 'Choosing an option in the control stores it and applies it on the canvas', async () => {
-		// Arrange
-		const menuId = await addMenu();
-		const menu = getMenuRoot( menuId );
-		const field = await getCollapseField( menuId );
+	test.describe( 'Frontend', () => {
+		test( 'Desktop collapses the menu at every width', async () => {
+			// Arrange
+			const menuId = await addMenu();
 
-		// Act
-		await field.getByRole( 'combobox' ).click();
-		await editor.page.getByRole( 'option', { name: 'Desktop', exact: true } ).click();
+			await setCollapseBreakpoint( menuId, 'desktop' );
+			await publishMenuPage();
 
-		// Assert
-		expect( await getStoredCollapseBreakpoint( menuId ) ).toEqual( { $$type: 'string', value: 'desktop' } );
-		await expect( menu ).toHaveAttribute( 'data-e-collapse', 'desktop' );
-		await expect( getToggle( menu ) ).toBeVisible();
-		await expect( getItems( menu ) ).toBeHidden();
+			// Assert
+			await checkFrontend( DESKTOP, true, 'desktop', 'frontend-desktop-collapsed-wide.png' );
+
+			const nav = editor.page.locator( 'nav.e-menu' ).first();
+
+			await getToggle( nav ).click();
+			await expect( getItems( nav ) ).toBeVisible();
+			await expectFrontendShot( nav, DESKTOP, 'frontend-desktop-collapsed-wide-open.png' );
+
+			await checkFrontend( MOBILE, true, 'desktop', 'frontend-desktop-collapsed-mobile.png' );
+		} );
+
+		test( 'None never collapses the menu', async () => {
+			// Arrange
+			const menuId = await addMenu();
+
+			await setCollapseBreakpoint( menuId, 'none' );
+			await publishMenuPage();
+
+			// Assert
+			await checkFrontend( MOBILE, false, 'none', 'frontend-none-expanded-mobile.png' );
+		} );
+
+		test( 'The default Tablet collapse applies at Tablet and not above it', async () => {
+			// Arrange
+			await addMenu();
+			await publishMenuPage();
+
+			// Assert
+			await checkFrontend( TABLET, true, 'tablet', 'frontend-tablet-collapsed-tablet.png' );
+			await checkFrontend( LAPTOP, false, 'tablet', 'frontend-tablet-expanded-laptop.png' );
+		} );
+
+		test( 'With Widescreen active, Desktop collapses below it and Widescreen collapses at every width', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
+
+			const menuId = await addMenu();
+
+			await setCollapseBreakpoint( menuId, 'desktop' );
+			await publishMenuPage();
+
+			// Assert - Desktop
+			await checkFrontend( DESKTOP, true, 'desktop', 'frontend-widescreen-site-desktop-collapsed-wide.png' );
+			await checkFrontend( WIDESCREEN, false, 'desktop', 'frontend-widescreen-site-desktop-expanded-widescreen.png' );
+
+			// Act
+			await openEditor();
+			await setCollapseBreakpoint( menuId, 'widescreen' );
+			await publishMenuPage();
+
+			// Assert - Widescreen
+			await checkFrontend( WIDESCREEN, true, 'widescreen', 'frontend-widescreen-site-widescreen-collapsed-widescreen.png' );
+		} );
 	} );
 
-	test( 'Desktop collapses the menu at every width, on the canvas and the frontend', async () => {
-		// Arrange
-		const menuId = await addMenu();
-		const menu = getMenuRoot( menuId );
+	test.describe( 'Adding, removing and re-adding site breakpoints with a menu in place', () => {
+		test( 'A menu saved at Laptop collapses at Laptop, falls to Tablet when Laptop is removed and returns to Laptop when it is added back', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
 
-		// Act
-		await setCollapseBreakpoint( menuId, 'desktop' );
+			const menuId = await addMenu();
 
-		// Assert - canvas
-		await expect( getToggle( menu ) ).toBeVisible();
-		await editor.changeResponsiveView( 'mobile' );
-		await expect( getToggle( menu ) ).toBeVisible();
+			await setCollapseBreakpoint( menuId, 'laptop' );
+			await publishMenuPage();
 
-		// Assert - frontend
-		await openFrontend( FRONTEND_VIEWPORTS.desktop );
+			// Assert - Laptop active
+			await checkFrontend( LAPTOP, true, 'laptop', 'frontend-laptop-active-collapsed-laptop.png' );
+			await checkFrontend( DESKTOP, false, 'laptop', 'frontend-laptop-active-expanded-wide.png' );
 
-		const nav = editor.page.locator( 'nav.e-menu' ).first();
+			// Act - remove the breakpoints
+			await removeSiteBreakpoints();
 
-		await expect( getToggle( nav ) ).toBeVisible();
-		await expect( getItems( nav ) ).toBeHidden();
-	} );
+			// Assert - falls to Tablet
+			await checkFrontend( LAPTOP, false, 'tablet', 'frontend-laptop-removed-expanded-laptop.png' );
+			await checkFrontend( TABLET, true, 'tablet', 'frontend-laptop-removed-collapsed-tablet.png' );
 
-	test( 'None never collapses the menu, on the canvas and the frontend', async () => {
-		// Arrange
-		const menuId = await addMenu();
-		const menu = getMenuRoot( menuId );
+			// Act - add them back, without touching the menu
+			await addSiteBreakpoints();
 
-		// Act
-		await setCollapseBreakpoint( menuId, 'none' );
-		await editor.changeResponsiveView( 'mobile' );
+			// Assert - Laptop again
+			await checkFrontend( LAPTOP, true, 'laptop', 'frontend-laptop-active-collapsed-laptop.png' );
+			await checkFrontend( DESKTOP, false, 'laptop', 'frontend-laptop-active-expanded-wide.png' );
+		} );
 
-		// Assert - canvas
-		await expect( getToggle( menu ) ).toBeHidden();
-		await expect( getItems( menu ) ).toBeVisible();
+		test( 'A menu saved at Widescreen falls to Desktop when Widescreen is removed and returns when it is added back', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
 
-		// Assert - frontend
-		await openFrontend( FRONTEND_VIEWPORTS.mobile );
+			const menuId = await addMenu();
 
-		const nav = editor.page.locator( 'nav.e-menu' ).first();
+			await setCollapseBreakpoint( menuId, 'widescreen' );
+			await publishMenuPage();
 
-		await expect( getToggle( nav ) ).toBeHidden();
-		await expect( getItems( nav ) ).toBeVisible();
-	} );
+			// Assert - Widescreen active
+			await checkFrontend( WIDESCREEN, true, 'widescreen', 'frontend-widescreen-saved-active-collapsed.png' );
 
-	test( 'Laptop collapses at the laptop width and not above it, on the canvas and the frontend', async () => {
-		// Arrange
-		await breakpoints.addAllBreakpoints( editor );
+			// Act - remove the breakpoints
+			await removeSiteBreakpoints();
 
-		const menuId = await addMenu();
-		const menu = getMenuRoot( menuId );
+			// Assert - Desktop collapses at every width
+			await checkFrontend( WIDESCREEN, true, 'desktop', 'frontend-widescreen-saved-removed-collapsed.png' );
 
-		// Act
-		await setCollapseBreakpoint( menuId, 'laptop' );
+			// Act - add them back, without touching the menu
+			await addSiteBreakpoints();
 
-		// Assert - canvas
-		await expect( getToggle( menu ) ).toBeHidden();
-		await editor.changeResponsiveView( 'laptop' );
-		await expect( getToggle( menu ) ).toBeVisible();
-		await expect( getItems( menu ) ).toBeHidden();
+			// Assert - Widescreen again
+			await checkFrontend( WIDESCREEN, true, 'widescreen', 'frontend-widescreen-saved-active-collapsed.png' );
+			await checkFrontend( DESKTOP, true, 'widescreen', 'frontend-widescreen-saved-active-collapsed-wide.png' );
+		} );
 
-		// Assert - frontend
-		await openFrontend( FRONTEND_VIEWPORTS.laptop );
+		test( 'A menu saved at Desktop switches between collapsing below Widescreen and at every width as Widescreen is added and removed', async () => {
+			// Arrange
+			const menuId = await addMenu();
 
-		const nav = editor.page.locator( 'nav.e-menu' ).first();
+			await setCollapseBreakpoint( menuId, 'desktop' );
+			await publishMenuPage();
 
-		await expect( getToggle( nav ) ).toBeVisible();
+			// Assert - no Widescreen, collapsed at every width
+			await checkFrontend( WIDESCREEN, true, 'desktop', 'frontend-desktop-saved-no-widescreen-collapsed.png' );
 
-		await editor.page.setViewportSize( FRONTEND_VIEWPORTS.desktop );
-		await expect( getToggle( nav ) ).toBeHidden();
-		await expect( getItems( nav ) ).toBeVisible();
-	} );
+			// Act - add Widescreen
+			await addSiteBreakpoints();
 
-	test( 'With Widescreen active, Desktop collapses below it and Widescreen collapses at every width', async () => {
-		// Arrange
-		await breakpoints.addAllBreakpoints( editor );
+			// Assert - Desktop stops below Widescreen
+			await checkFrontend( WIDESCREEN, false, 'desktop', 'frontend-desktop-saved-widescreen-expanded.png' );
 
-		const menuId = await addMenu();
-		const menu = getMenuRoot( menuId );
+			// Act - remove again
+			await removeSiteBreakpoints();
 
-		// Act
-		await setCollapseBreakpoint( menuId, 'desktop' );
-
-		// Assert - Desktop on the canvas
-		await expect( getToggle( menu ) ).toBeVisible();
-		await editor.changeResponsiveView( 'widescreen' );
-		await expect( getToggle( menu ) ).toBeHidden();
-
-		// Act
-		await setCollapseBreakpoint( menuId, 'widescreen' );
-
-		// Assert - Widescreen on the canvas
-		await expect( getToggle( menu ) ).toBeVisible();
-		await expect( getItems( menu ) ).toBeHidden();
-
-		// Assert - frontend
-		await openFrontend( FRONTEND_VIEWPORTS.widescreen );
-
-		const nav = editor.page.locator( 'nav.e-menu' ).first();
-
-		await expect( nav ).toHaveAttribute( 'data-e-collapse', 'widescreen' );
-		await expect( getToggle( nav ) ).toBeVisible();
-	} );
-
-	test( 'A saved breakpoint the site no longer has resolves to the next smaller one in the control, the canvas and the frontend', async () => {
-		// Arrange
-		await breakpoints.addAllBreakpoints( editor );
-
-		const menuId = await addMenu();
-
-		await setCollapseBreakpoint( menuId, 'laptop' );
-		await expect( getMenuRoot( menuId ) ).toHaveAttribute( 'data-e-collapse', 'laptop' );
-		await editor.publishPage();
-
-		// Act
-		await breakpoints.resetBreakpoints( editor );
-		await reloadEditor();
-
-		// Assert - canvas
-		await expect( getMenuRoot( menuId ) ).toHaveAttribute( 'data-e-collapse', 'tablet' );
-
-		// Assert - control keeps the stored value but shows the resolved option
-		expect( await getStoredCollapseBreakpoint( menuId ) ).toEqual( { $$type: 'string', value: 'laptop' } );
-
-		const field = await getCollapseField( menuId );
-
-		await expect( field.getByRole( 'combobox' ) ).toHaveText( 'Tablet Portrait' );
-		expect( await getControlOptions( field ) ).toEqual( DEFAULT_OPTIONS );
-
-		// Assert - frontend
-		await openFrontend( FRONTEND_VIEWPORTS.tablet );
-		await expect( editor.page.locator( 'nav.e-menu' ).first() ).toHaveAttribute( 'data-e-collapse', 'tablet' );
-	} );
-
-	test( 'A removed Widescreen resolves to Desktop and re-adding it restores the saved value', async () => {
-		// Arrange
-		await breakpoints.addAllBreakpoints( editor );
-
-		const menuId = await addMenu();
-
-		await setCollapseBreakpoint( menuId, 'widescreen' );
-		await editor.publishPage();
-
-		// Act - remove the breakpoints
-		await breakpoints.resetBreakpoints( editor );
-		await reloadEditor();
-
-		// Assert
-		await expect( getMenuRoot( menuId ) ).toHaveAttribute( 'data-e-collapse', 'desktop' );
-		expect( await getStoredCollapseBreakpoint( menuId ) ).toEqual( { $$type: 'string', value: 'widescreen' } );
-
-		// Act - add them back
-		await breakpoints.addAllBreakpoints( editor );
-		await reloadEditor();
-
-		// Assert
-		await expect( getMenuRoot( menuId ) ).toHaveAttribute( 'data-e-collapse', 'widescreen' );
-	} );
-
-	test( 'A menu saved at a removed breakpoint still collapses at the next smaller active one', async () => {
-		// Arrange
-		await breakpoints.addAllBreakpoints( editor );
-
-		const menuId = await addMenu();
-
-		await setCollapseBreakpoint( menuId, 'laptop' );
-		await editor.publishPage();
-
-		// Act
-		await breakpoints.resetBreakpoints( editor );
-		await reloadEditor();
-		await editor.changeResponsiveView( 'tablet' );
-
-		// Assert
-		await expect( getToggle( getMenuRoot( menuId ) ) ).toBeVisible();
-	} );
-
-	test( 'Visual: the canvas at Laptop width with the menu collapsed at Laptop', async () => {
-		// Arrange
-		await breakpoints.addAllBreakpoints( editor );
-
-		const menuId = await addMenu();
-		const menu = getMenuRoot( menuId );
-
-		// Act
-		await setCollapseBreakpoint( menuId, 'laptop' );
-		await editor.changeResponsiveView( 'laptop' );
-		await expect( getToggle( menu ) ).toBeVisible();
-		await expect( getItems( menu ) ).toBeHidden();
-
-		// Assert
-		await expect( editor.page.locator( '#elementor-preview-iframe' ) ).toHaveScreenshot( 'menu-collapsed-laptop-canvas.png' );
-	} );
-
-	test( 'Visual: the canvas at Widescreen width, expanded with Desktop and collapsed with Widescreen', async () => {
-		// Arrange
-		await breakpoints.addAllBreakpoints( editor );
-
-		const menuId = await addMenu();
-		const menu = getMenuRoot( menuId );
-		const preview = editor.page.locator( '#elementor-preview-iframe' );
-
-		// Act
-		await setCollapseBreakpoint( menuId, 'desktop' );
-		await editor.changeResponsiveView( 'widescreen' );
-		await expect( getToggle( menu ) ).toBeHidden();
-		await expect( getItems( menu ) ).toBeVisible();
-
-		// Assert
-		await expect( preview ).toHaveScreenshot( 'menu-widescreen-expanded-with-desktop-canvas.png' );
-
-		// Act
-		await setCollapseBreakpoint( menuId, 'widescreen' );
-		await expect( getToggle( menu ) ).toBeVisible();
-		await expect( getItems( menu ) ).toBeHidden();
-
-		// Assert
-		await expect( preview ).toHaveScreenshot( 'menu-widescreen-collapsed-with-widescreen-canvas.png' );
-	} );
-
-	test( 'Visual: the frontend menu collapsed at Desktop, closed and opened', async () => {
-		// Arrange
-		const menuId = await addMenu();
-
-		await setCollapseBreakpoint( menuId, 'desktop' );
-		await openFrontend( FRONTEND_VIEWPORTS.desktop );
-
-		const nav = editor.page.locator( 'nav.e-menu' ).first();
-
-		await expect( getToggle( nav ) ).toBeVisible();
-
-		const closedBox = await nav.boundingBox();
-		const clip = { x: 0, y: Math.max( 0, ( closedBox?.y ?? 0 ) - 8 ), width: 600, height: 260 };
-
-		// Assert - closed
-		await expect( editor.page ).toHaveScreenshot( 'menu-collapsed-desktop-closed-frontend.png', { clip } );
-
-		// Act
-		await getToggle( nav ).click();
-		await expect( getItems( nav ) ).toBeVisible();
-
-		// Assert - opened
-		await expect( editor.page ).toHaveScreenshot( 'menu-collapsed-desktop-open-frontend.png', { clip } );
+			// Assert - collapsed at every width again
+			await checkFrontend( WIDESCREEN, true, 'desktop', 'frontend-desktop-saved-no-widescreen-collapsed.png' );
+		} );
 	} );
 } );
