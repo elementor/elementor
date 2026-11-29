@@ -114,7 +114,7 @@ trait Has_Element_Template {
 	protected function build_base_template_context(): array {
 		$settings = $this->get_atomic_settings();
 
-		return [
+		return array_merge( $this->get_template_extra_context(), [
 			'id' => $this->get_id(),
 			'interaction_id' => $this->get_interaction_id(),
 			'type' => $this->get_name(),
@@ -122,7 +122,7 @@ trait Has_Element_Template {
 			'tag' => static::get_computed_html_tag( $settings ),
 			'base_styles' => $this->get_base_styles_dictionary(),
 			'children_placeholder' => $this->get_children_placeholder(),
-		];
+		] );
 	}
 
 	public function before_render() {
@@ -160,6 +160,6 @@ trait Has_Element_Template {
 	abstract protected function get_templates(): array;
 
 	protected function build_template_context(): array {
-		return array_merge( $this->get_template_extra_context(), $this->build_base_template_context() );
+		return $this->build_base_template_context();
 	}
 }
