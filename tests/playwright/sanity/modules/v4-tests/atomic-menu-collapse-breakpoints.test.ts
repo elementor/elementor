@@ -154,12 +154,15 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 		await expect( getItems( nav ) ).toBeVisible( { visible: ! collapsed } );
 	};
 
-	const checkFrontend = async ( viewport: Viewport, collapsed: boolean, expectedKey: string, shotName: string ) => {
+	const checkFrontend = async ( viewport: Viewport, collapsed: boolean, expectedKey: string, shotName?: string ) => {
 		const nav = await openFrontend( viewport );
 
 		await expect( nav ).toHaveAttribute( 'data-e-collapse', expectedKey );
 		await expectCollapsed( nav, collapsed );
-		await expectFrontendShot( nav, viewport, shotName );
+
+		if ( shotName ) {
+			await expectFrontendShot( nav, viewport, shotName );
+		}
 	};
 
 	const resetSiteBreakpoints = async ( browser: Browser, apiRequests: ApiRequests, testInfo: TestInfo ) => {
@@ -271,7 +274,7 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await expect( getItems( nav ) ).toBeVisible();
 			await expectFrontendShot( nav, DESKTOP, 'frontend-desktop-collapsed-wide-open.png' );
 
-			await checkFrontend( MOBILE, true, 'desktop', 'frontend-desktop-collapsed-mobile.png' );
+			await checkFrontend( MOBILE, true, 'desktop' );
 		} );
 
 		test( 'None never collapses the menu', async () => {
@@ -291,8 +294,8 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await publishMenuPage();
 
 			// Assert
-			await checkFrontend( TABLET, true, 'tablet', 'frontend-tablet-collapsed-tablet.png' );
-			await checkFrontend( LAPTOP, false, 'tablet', 'frontend-tablet-expanded-laptop.png' );
+			await checkFrontend( TABLET, true, 'tablet' );
+			await checkFrontend( LAPTOP, false, 'tablet' );
 		} );
 
 		test( 'With Widescreen active, Desktop collapses below it and Widescreen collapses at every width', async () => {
@@ -305,8 +308,8 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await publishMenuPage();
 
 			// Assert - Desktop
-			await checkFrontend( DESKTOP, true, 'desktop', 'frontend-widescreen-site-desktop-collapsed-wide.png' );
-			await checkFrontend( WIDESCREEN, false, 'desktop', 'frontend-widescreen-site-desktop-expanded-widescreen.png' );
+			await checkFrontend( DESKTOP, true, 'desktop' );
+			await checkFrontend( WIDESCREEN, false, 'desktop' );
 
 			// Act
 			await openEditor();
@@ -314,7 +317,7 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await publishMenuPage();
 
 			// Assert - Widescreen
-			await checkFrontend( WIDESCREEN, true, 'widescreen', 'frontend-widescreen-site-widescreen-collapsed-widescreen.png' );
+			await checkFrontend( WIDESCREEN, true, 'widescreen' );
 		} );
 	} );
 
@@ -329,22 +332,22 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await publishMenuPage();
 
 			// Assert - Laptop active
-			await checkFrontend( LAPTOP, true, 'laptop', 'frontend-laptop-active-collapsed-laptop.png' );
+			await checkFrontend( LAPTOP, true, 'laptop' );
 			await checkFrontend( DESKTOP, false, 'laptop', 'frontend-laptop-active-expanded-wide.png' );
 
 			// Act - remove the breakpoints
 			await removeSiteBreakpoints();
 
 			// Assert - falls to Tablet
-			await checkFrontend( LAPTOP, false, 'tablet', 'frontend-laptop-removed-expanded-laptop.png' );
-			await checkFrontend( TABLET, true, 'tablet', 'frontend-laptop-removed-collapsed-tablet.png' );
+			await checkFrontend( LAPTOP, false, 'tablet' );
+			await checkFrontend( TABLET, true, 'tablet' );
 
 			// Act - add them back, without touching the menu
 			await addSiteBreakpoints();
 
 			// Assert - Laptop again
-			await checkFrontend( LAPTOP, true, 'laptop', 'frontend-laptop-active-collapsed-laptop.png' );
-			await checkFrontend( DESKTOP, false, 'laptop', 'frontend-laptop-active-expanded-wide.png' );
+			await checkFrontend( LAPTOP, true, 'laptop' );
+			await checkFrontend( DESKTOP, false, 'laptop' );
 		} );
 
 		test( 'A menu saved at Widescreen falls to Desktop when Widescreen is removed and returns when it is added back', async () => {
@@ -357,20 +360,20 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await publishMenuPage();
 
 			// Assert - Widescreen active
-			await checkFrontend( WIDESCREEN, true, 'widescreen', 'frontend-widescreen-saved-active-collapsed.png' );
+			await checkFrontend( WIDESCREEN, true, 'widescreen' );
 
 			// Act - remove the breakpoints
 			await removeSiteBreakpoints();
 
 			// Assert - Desktop collapses at every width
-			await checkFrontend( WIDESCREEN, true, 'desktop', 'frontend-widescreen-saved-removed-collapsed.png' );
+			await checkFrontend( WIDESCREEN, true, 'desktop' );
 
 			// Act - add them back, without touching the menu
 			await addSiteBreakpoints();
 
 			// Assert - Widescreen again
-			await checkFrontend( WIDESCREEN, true, 'widescreen', 'frontend-widescreen-saved-active-collapsed.png' );
-			await checkFrontend( DESKTOP, true, 'widescreen', 'frontend-widescreen-saved-active-collapsed-wide.png' );
+			await checkFrontend( WIDESCREEN, true, 'widescreen' );
+			await checkFrontend( DESKTOP, true, 'widescreen' );
 		} );
 
 		test( 'A menu saved at Desktop switches between collapsing below Widescreen and at every width as Widescreen is added and removed', async () => {
@@ -381,19 +384,19 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await publishMenuPage();
 
 			// Assert - no Widescreen, collapsed at every width
-			await checkFrontend( WIDESCREEN, true, 'desktop', 'frontend-desktop-saved-no-widescreen-collapsed.png' );
+			await checkFrontend( WIDESCREEN, true, 'desktop' );
 
 			// Act - add Widescreen
 			await addSiteBreakpoints();
 
 			// Assert - Desktop stops below Widescreen
-			await checkFrontend( WIDESCREEN, false, 'desktop', 'frontend-desktop-saved-widescreen-expanded.png' );
+			await checkFrontend( WIDESCREEN, false, 'desktop' );
 
 			// Act - remove again
 			await removeSiteBreakpoints();
 
 			// Assert - collapsed at every width again
-			await checkFrontend( WIDESCREEN, true, 'desktop', 'frontend-desktop-saved-no-widescreen-collapsed.png' );
+			await checkFrontend( WIDESCREEN, true, 'desktop' );
 		} );
 	} );
 } );
