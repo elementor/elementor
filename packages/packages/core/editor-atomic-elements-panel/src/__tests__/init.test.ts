@@ -1,8 +1,8 @@
 import { injectIntoLogic, injectIntoTop } from '@elementor/editor';
+import { isAtomicElementsPanelEnabled } from '@elementor/editor-elements-panel';
 import { registerPanel } from '@elementor/editor-panels';
 import { blockCommand } from '@elementor/editor-v1-adapters';
 
-import { isAtomicElementsPanelEnabled } from '../gate';
 import { init } from '../init';
 
 jest.mock( '@elementor/editor-panels', () => ( {
@@ -17,7 +17,10 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	...jest.requireActual( '@elementor/editor-v1-adapters' ),
 	blockCommand: jest.fn(),
 } ) );
-jest.mock( '../gate' );
+jest.mock( '@elementor/editor-elements-panel', () => ( {
+	...jest.requireActual( '@elementor/editor-elements-panel' ),
+	isAtomicElementsPanelEnabled: jest.fn(),
+} ) );
 
 describe( 'editor-atomic-elements-panel init', () => {
 	beforeEach( () => {

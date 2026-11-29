@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-
-import { setElementsPanelSelection } from '../elements-panel-selection';
+import { __privateSetElementsPanelSelection as setElementsPanelSelection } from '@elementor/editor-elements-panel';
 
 type Props = {
 	close: () => Promise< void >;

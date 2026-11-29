@@ -7,10 +7,6 @@ import {
 } from './elements-panel-selection';
 import { isAtomicElementsPanelEnabled } from './gate';
 
-export function isLegacyElementsPanelSelected() {
-	return isAtomicElementsPanelEnabled() && getElementsPanelSelection() === 'non_atomic';
-}
-
 export function useIsLegacyElementsPanelSelected() {
 	const selection = useElementsPanelSelection();
 

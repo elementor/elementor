@@ -1,7 +1,10 @@
 import * as React from 'react';
+import {
+	__privateGetElementsPanelSelection as getElementsPanelSelection,
+	__privateSetElementsPanelSelection as setElementsPanelSelection,
+} from '@elementor/editor-elements-panel';
 import { render } from '@testing-library/react';
 
-import { getElementsPanelSelection, setElementsPanelSelection } from '../../elements-panel-selection';
 import { AtomicElementsPanel } from '../atomic-elements-panel';
 
 jest.mock( '@elementor/editor-panels', () => {

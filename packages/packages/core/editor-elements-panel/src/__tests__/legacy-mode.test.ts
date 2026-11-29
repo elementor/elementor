@@ -46,10 +46,13 @@ describe( 'legacy elements panel mode', () => {
 	it( 'should be legacy only when both experiments are on and non_atomic is selected', () => {
 		// Arrange.
 		window.localStorage.setItem( STORAGE_KEY, 'non_atomic' );
-		const { isLegacyElementsPanelSelected } = loadApi();
+		const { useIsLegacyElementsPanelSelected } = loadApi();
 
-		// Act & Assert.
-		expect( isLegacyElementsPanelSelected() ).toBe( true );
+		// Act.
+		const { result } = renderHook( () => useIsLegacyElementsPanelSelected() );
+
+		// Assert.
+		expect( result.current ).toBe( true );
 	} );
 
 	it.each( [
@@ -59,18 +62,13 @@ describe( 'legacy elements panel mode', () => {
 		// Arrange.
 		mockExperiments( v4, atomicPanel );
 		window.localStorage.setItem( STORAGE_KEY, 'non_atomic' );
-		const { isLegacyElementsPanelSelected } = loadApi();
+		const { useIsLegacyElementsPanelSelected } = loadApi();
 
-		// Act & Assert.
-		expect( isLegacyElementsPanelSelected() ).toBe( false );
-	} );
+		// Act.
+		const { result } = renderHook( () => useIsLegacyElementsPanelSelected() );
 
-	it( 'should not be legacy when atomic is selected', () => {
-		// Arrange.
-		const { isLegacyElementsPanelSelected } = loadApi();
-
-		// Act & Assert.
-		expect( isLegacyElementsPanelSelected() ).toBe( false );
+		// Assert.
+		expect( result.current ).toBe( false );
 	} );
 
 	it( 'should flip the hook value when the selection changes', () => {

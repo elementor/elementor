@@ -1,9 +1,12 @@
 import * as React from 'react';
+import {
+	__privateSetElementsPanelSelection as setElementsPanelSelection,
+	type ElementsPanelSelection,
+} from '@elementor/editor-elements-panel';
 import { AtomIcon, WidgetsIcon } from '@elementor/icons';
 import { Box, ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { type ElementsPanelSelection, setElementsPanelSelection } from '../elements-panel-selection';
 import { useIsDragging } from '../hooks/use-is-dragging';
 
 export type ElementsPanelSwitcherProps = {

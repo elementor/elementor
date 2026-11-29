@@ -1,10 +1,10 @@
 import { injectIntoLogic, injectIntoTop } from '@elementor/editor';
+import { isAtomicElementsPanelEnabled } from '@elementor/editor-elements-panel';
 import { registerPanel } from '@elementor/editor-panels';
 import { blockCommand } from '@elementor/editor-v1-adapters';
 
 import { AtomicEntryRedirect } from './components/atomic-entry-redirect';
 import { LegacyPanelSwitcher } from './components/legacy-panel-switcher';
-import { isAtomicElementsPanelEnabled } from './gate';
 import { isPanelOpen, panel } from './panel';
 
 export function init() {

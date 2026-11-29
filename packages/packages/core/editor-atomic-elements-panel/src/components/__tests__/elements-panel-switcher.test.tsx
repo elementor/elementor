@@ -1,7 +1,10 @@
 import * as React from 'react';
+import {
+	__privateGetElementsPanelSelection as getElementsPanelSelection,
+	__privateSetElementsPanelSelection as setElementsPanelSelection,
+} from '@elementor/editor-elements-panel';
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { getElementsPanelSelection, setElementsPanelSelection } from '../../elements-panel-selection';
 import { ElementsPanelSwitcher } from '../elements-panel-switcher';
 
 const mockIsDragging = jest.fn();

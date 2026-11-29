@@ -1,8 +1,8 @@
 import * as React from 'react';
+import { __privateSetElementsPanelSelection as setElementsPanelSelection } from '@elementor/editor-elements-panel';
 import { __privateUseRouteStatus as useRouteStatus } from '@elementor/editor-v1-adapters';
 import { render } from '@testing-library/react';
 
-import { setElementsPanelSelection } from '../../elements-panel-selection';
 import { usePanelActions, usePanelStatus } from '../../panel';
 import { AtomicEntryRedirect } from '../atomic-entry-redirect';
 

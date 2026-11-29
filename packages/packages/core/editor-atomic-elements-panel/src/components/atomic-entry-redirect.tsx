@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
+import { __privateUseElementsPanelSelection as useElementsPanelSelection } from '@elementor/editor-elements-panel';
 import { __privateUseRouteStatus as useRouteStatus } from '@elementor/editor-v1-adapters';
 
 import { ELEMENTS_ROUTE } from '../consts';
-import { useElementsPanelSelection } from '../elements-panel-selection';
 import { usePanelActions, usePanelStatus } from '../panel';
 
 export function AtomicEntryRedirect() {
