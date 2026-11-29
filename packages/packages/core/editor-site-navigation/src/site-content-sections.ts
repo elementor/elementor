@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 export type SiteContentSection = {
+	description?: string;
 	id: string;
 	label?: string;
 	priority?: number;

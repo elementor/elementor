@@ -17,8 +17,8 @@ const POST_TYPE_ICONS: Record< Slug, typeof PageTypeIcon > = {
 };
 
 const POST_TYPE_SUBTITLES: Record< Slug, string > = {
-	page: __( 'Static site pages', 'elementor' ),
-	post: __( 'Blog posts', 'elementor' ),
+	page: __( 'Website pages', 'elementor' ),
+	post: __( 'Articles & blog content', 'elementor' ),
 };
 
 type HomeItem = {
@@ -56,6 +56,7 @@ export function SiteContentHome( { accessiblePostTypes, onSelect }: SiteContentH
 		const registeredSection = getSiteContentSectionById( descriptor.id );
 
 		return {
+			description: registeredSection?.description,
 			hubCount: registeredSection?.renderHubCount?.(),
 			id: descriptor.id,
 			title: descriptor.label,
