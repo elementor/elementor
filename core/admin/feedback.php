@@ -165,6 +165,12 @@ class Feedback extends Module {
 		}
 
 		$reason_key = Utils::get_super_global_value( $_POST, 'reason_key' ) ?? '';
+
+		if ( '' === $reason_key ) {
+			wp_send_json_success();
+			return;
+		}
+
 		$reason_text = Utils::get_super_global_value( $_POST, "reason_{$reason_key}" ) ?? '';
 
 		Api::send_feedback( $reason_key, $reason_text );
