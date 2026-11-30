@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { Box, ButtonBase, Image, Stack, Typography } from '@elementor/ui';
+import { Box, ButtonBase, Image, Typography } from '@elementor/ui';
 
 import { type CreativeIdea } from '../types/creative-idea';
 
-const PREVIEW_HEIGHT = 120;
+const PREVIEW_HEIGHT = 88;
 
 type CreativeIdeaCardProps = {
 	idea: CreativeIdea;
@@ -35,17 +35,13 @@ export function CreativeIdeaCard( { idea, onSelect }: CreativeIdeaCardProps ) {
 					overflow: 'hidden',
 				} }
 			>
-				<Image
-					alt=""
-					src={ idea.previewUrl }
-					sx={ { width: '100%', height: '100%', objectFit: 'cover' } }
-				/>
+				<Image alt="" src={ idea.previewUrl } sx={ { width: '100%', height: '100%', objectFit: 'cover' } } />
 			</Box>
-			<Stack sx={ { px: 1.5, py: 1.25 } } spacing={ 0.25 }>
-				<Typography variant="subtitle2" fontWeight={ 600 }>
+			<Box sx={ { px: 1, py: 1 } }>
+				<Typography variant="caption" fontWeight={ 600 } component="span" sx={ { display: 'block' } }>
 					{ idea.title }
 				</Typography>
-			</Stack>
+			</Box>
 		</ButtonBase>
 	);
 }

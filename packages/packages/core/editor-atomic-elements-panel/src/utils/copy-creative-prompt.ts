@@ -1,13 +1,14 @@
-export async function copyCreativePrompt( prompt: string ): Promise< boolean > {
-	if ( ! navigator.clipboard?.writeText ) {
-		return false;
-	}
+export function copyCreativePrompt( prompt: string ): boolean {
+	const textarea = document.createElement( 'textarea' );
+	textarea.value = prompt;
+	textarea.setAttribute( 'readonly', '' );
+	textarea.style.position = 'absolute';
+	textarea.style.left = '-9999px';
+	document.body.appendChild( textarea );
+	textarea.select();
 
-	try {
-		await navigator.clipboard.writeText( prompt );
+	const copied = document.execCommand( 'copy' );
+	document.body.removeChild( textarea );
 
-		return true;
-	} catch {
-		return false;
-	}
+	return copied;
 }

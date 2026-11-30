@@ -19,7 +19,7 @@ export function ElementsTabBody() {
 	const groups = filterGroups( allGroups, query );
 	const isSearching = query.trim() !== '';
 
-	const onKeyDown = ( event: React.KeyboardEvent< HTMLElement > ) => {
+	const onKeyDown = ( event: React.KeyboardEvent< HTMLDivElement > ) => {
 		const current = ( event.target as HTMLElement ).closest< HTMLElement >( '[data-nav-item]' );
 
 		if ( ! current ) {
@@ -41,13 +41,8 @@ export function ElementsTabBody() {
 	};
 
 	return (
-		<div onKeyDown={ onKeyDown }>
-			<ElementsSearch
-				value={ query }
-				isSearching={ isSearching }
-				onChange={ setQuery }
-				groups={ groups }
-			/>
+		<Box role="group" aria-label={ __( 'Atomic elements', 'elementor' ) } onKeyDown={ onKeyDown }>
+			<ElementsSearch value={ query } isSearching={ isSearching } onChange={ setQuery } groups={ groups } />
 			<Box sx={ { px: 2 } }>
 				{ groups.length === 0 ? (
 					<Box sx={ { py: 4, textAlign: 'center' } }>
@@ -66,6 +61,6 @@ export function ElementsTabBody() {
 					) )
 				) }
 			</Box>
-		</div>
+		</Box>
 	);
 }

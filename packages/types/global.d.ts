@@ -141,7 +141,7 @@ declare global {
 					autoShow?: boolean;
 				};
 				creativeCatalog?: {
-					ideas: Array<{
+					ideas: Array< {
 						description: string;
 						id: string;
 						previewUrl: string;

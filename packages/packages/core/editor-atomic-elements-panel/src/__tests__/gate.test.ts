@@ -27,20 +27,17 @@ describe( 'isCreativeTabEnabled', () => {
 		[ true, true, false, false ],
 		[ true, false, true, false ],
 		[ false, true, true, false ],
-	] )(
-		'should be atomic=%s panel=%s creative=%s => %s',
-		( atomic, panel, creative, expected ) => {
-			jest.mocked( isExperimentActive ).mockImplementation( ( name ) => {
-				if ( name === 'e_atomic_elements' ) {
-					return atomic;
-				}
-				if ( name === 'e_editor_atomic_panel' ) {
-					return panel;
-				}
-				return creative;
-			} );
+	] )( 'should be atomic=%s panel=%s creative=%s => %s', ( atomic, panel, creative, expected ) => {
+		jest.mocked( isExperimentActive ).mockImplementation( ( name ) => {
+			if ( name === 'e_atomic_elements' ) {
+				return atomic;
+			}
+			if ( name === 'e_editor_atomic_panel' ) {
+				return panel;
+			}
+			return creative;
+		} );
 
-			expect( isCreativeTabEnabled() ).toBe( expected );
-		}
-	);
+		expect( isCreativeTabEnabled() ).toBe( expected );
+	} );
 } );

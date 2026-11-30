@@ -4,17 +4,12 @@ import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion }
 import { Box, ErrorBoundary, Tab, Tabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import {
-	CREATIVE_PANEL_TAB,
-	ELEMENTS_PANEL_TAB,
-	MY_LIBRARY_PANEL_TAB,
-} from '../consts/panel-tabs';
+import { CREATIVE_PANEL_TAB, ELEMENTS_PANEL_TAB, MY_LIBRARY_PANEL_TAB } from '../consts/panel-tabs';
 import { isCreativeTabEnabled } from '../gate';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { CreativeTab } from './creative-tab';
 import { ElementsTabBody } from './elements-tab-body';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
-import { MyLibraryTabPlaceholder } from './my-library-tab-placeholder';
 
 const HEADER_SX = {
 	justifyContent: 'space-between',
@@ -79,7 +74,6 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 				<PanelBody sx={ PANEL_BODY_SX }>
 					{ activeTab === ELEMENTS_PANEL_TAB && <ElementsTabBody /> }
 					{ activeTab === CREATIVE_PANEL_TAB && showCreativeTab && <CreativeTab /> }
-					{ activeTab === MY_LIBRARY_PANEL_TAB && <MyLibraryTabPlaceholder /> }
 				</PanelBody>
 				<PanelStickyPromotion />
 			</Panel>

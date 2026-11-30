@@ -1,8 +1,7 @@
 import * as React from 'react';
-import { isAngieAvailable } from '@elementor/editor-mcp';
+import { notify } from '@elementor/editor-notifications';
 import { XIcon } from '@elementor/icons';
 import {
-	Alert,
 	Box,
 	Button,
 	Dialog,
@@ -24,28 +23,35 @@ const PREVIEW_MAX_HEIGHT = 200;
 type CreativeIdeaDialogProps = {
 	idea: CreativeIdea | null;
 	onClose: () => void;
-	onCopied?: () => void;
 };
 
-export function CreativeIdeaDialog( { idea, onClose, onCopied }: CreativeIdeaDialogProps ) {
+export function CreativeIdeaDialog( { idea, onClose }: CreativeIdeaDialogProps ) {
 	if ( ! idea ) {
 		return null;
 	}
 
-	const handleCopy = async () => {
-		const copied = await copyCreativePrompt( idea.prompt );
+	const handleCopy = () => {
+		if ( copyCreativePrompt( idea.prompt ) ) {
+			notify( {
+				id: 'creative-prompt-copied',
+				message: __( 'Prompt copied to clipboard.', 'elementor' ),
+				type: 'success',
+			} );
 
-		if ( copied ) {
-			onCopied?.();
+			return;
 		}
+
+		notify( {
+			id: 'creative-prompt-copy-failed',
+			message: __( 'Could not copy the prompt. Try selecting the text manually.', 'elementor' ),
+			type: 'error',
+		} );
 	};
 
 	const handleOpenAngie = () => {
 		openCreativeInAngie( idea.prompt );
 		onClose();
 	};
-
-	const angieAvailable = isAngieAvailable();
 
 	return (
 		<Dialog fullWidth maxWidth="xs" open onClose={ onClose } aria-labelledby="creative-idea-dialog-title">
@@ -78,26 +84,15 @@ export function CreativeIdeaDialog( { idea, onClose, onCopied }: CreativeIdeaDia
 					<Typography variant="body2" color="text.secondary">
 						{ idea.description }
 					</Typography>
-					{ ! angieAvailable && (
-						<Alert severity="info" variant="outlined">
-							{ __(
-								'Install Angie to open this prompt in the editor. You can still copy the prompt for any AI tool.',
-								'elementor'
-							) }
-						</Alert>
-					) }
 				</Stack>
 			</DialogContent>
-			<DialogActions sx={ { px: 3, pb: 2, justifyContent: 'space-between' } }>
-				<Button onClick={ onClose }>{ __( 'Cancel', 'elementor' ) }</Button>
-				<Stack direction="row" spacing={ 1 }>
-					<Button variant="outlined" onClick={ handleCopy }>
-						{ __( 'Copy prompt', 'elementor' ) }
-					</Button>
-					<Button variant="contained" onClick={ handleOpenAngie }>
-						{ __( 'Open in Angie', 'elementor' ) }
-					</Button>
-				</Stack>
+			<DialogActions sx={ { px: 3, pb: 2, justifyContent: 'flex-end', gap: 1 } }>
+				<Button variant="outlined" onClick={ handleCopy }>
+					{ __( 'Copy prompt', 'elementor' ) }
+				</Button>
+				<Button variant="contained" onClick={ handleOpenAngie }>
+					{ __( 'Open in Angie', 'elementor' ) }
+				</Button>
 			</DialogActions>
 		</Dialog>
 	);
