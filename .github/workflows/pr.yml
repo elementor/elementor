@@ -1,6 +1,7 @@
 name: PR
 
 on:
+  merge_group:
   pull_request:
     # labeled is kept so run-tests / full-browser-compatibility still start CI.
     # Other labels must not rerun install/build/lint/jest/phpunit/Playwright (ED-26492).
