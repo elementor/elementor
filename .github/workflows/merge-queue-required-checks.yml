@@ -1,30 +1,36 @@
 name: Merge Queue Required Checks
 
-# The main ruleset requires "Pull Request Validations" (pr.yml) and
-# "Enhanced Code Review" (pr-enhance-review.yml). Both workflows run only on
-# pull_request, so on merge_group commits these checks never report and the
-# merge queue waits on them until it times out.
-#
-# Both checks already ran on the PR itself before it could be queued. Here we
-# report them on the merge group commit under the same names, so the queue can
-# proceed. The real merge group suites (build, PHPUnit, Playwright, Lighthouse)
-# keep running from their own workflows.
-
 on:
   merge_group:
 
 permissions:
+  actions: read
   contents: read
+
+env:
+  GATED_WORKFLOWS: Build,PHPUnit,Playwright
+  POLL_INTERVAL_SECONDS: 60
+  MAX_POLLS: 120
 
 jobs:
   pr-validations:
     name: Pull Request Validations
     runs-on: ubuntu-latest
+    timeout-minutes: 130
     steps:
-      - run: echo "Validated on the pull request; reporting for merge group ${{ github.sha }}"
+      - uses: actions/checkout@v4
+      - run: bash .github/scripts/wait-for-merge-group-workflows.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA_TO_CHECK: ${{ github.sha }}
 
   enhanced-code-review:
     name: Enhanced Code Review
     runs-on: ubuntu-latest
+    timeout-minutes: 130
     steps:
-      - run: echo "Reviewed on the pull request; reporting for merge group ${{ github.sha }}"
+      - uses: actions/checkout@v4
+      - run: bash .github/scripts/wait-for-merge-group-workflows.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA_TO_CHECK: ${{ github.sha }}
