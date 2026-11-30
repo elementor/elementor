@@ -3,11 +3,6 @@
 namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Core\Base\Document;
-use Elementor\Modules\AtomicWidgets\CssConverter\Converter_Registry_Factory;
-use Elementor\Modules\AtomicWidgets\CssConverter\Css_Converter;
-use Elementor\Modules\AtomicWidgets\CssConverter\Expander_Registry_Factory;
-use Elementor\Modules\AtomicWidgets\CssConverter\Metrics\Null_Failure_Reporter;
-use Elementor\Modules\AtomicWidgets\CssConverter\Variable_Prop_Value_Transformer;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
@@ -24,10 +19,6 @@ use Elementor\Modules\Mcp\Abilities\Build_Composition\Form_Structure_Validator;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Subtree_Builder;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Widget_Type_Resolver;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Xml_Parser;
-use Elementor\Modules\Variables\Module as Variables_Module;
-use Elementor\Modules\Variables\Services\Batch_Operations\Batch_Processor;
-use Elementor\Modules\Variables\Services\Variables_Service;
-use Elementor\Modules\Variables\Storage\Variables_Repository;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -147,7 +138,7 @@ final class Composition_Compiler {
 
 		$widget_configs = $widget_placeholders->add_type_configs( $subtrees, $widget_configs, $type_resolver );
 
-		$variables_service = $this->create_variables_service();
+		$variables_service = Css_Variants_Builder::create_variables_service();
 
 		$config_applier = new Element_Config_Applier( $type_resolver, $this->get_plain_values_resolver() );
 		$config_result = $config_applier->apply( $index, $element_config, $widget_configs, $document );
@@ -161,7 +152,7 @@ final class Composition_Compiler {
 		$class_applier = new Class_Applier( $this->create_global_classes_repository() );
 		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
 
-		$style_applier = new Style_Applier( $this->create_css_converter( $variables_service ), $this->get_active_breakpoints(), $variables_service );
+		$style_applier = new Style_Applier( Css_Variants_Builder::create_css_converter( $variables_service ), $this->get_active_breakpoints(), $variables_service );
 		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
 		Grid_Empty_Rows_Warnings::report( $index, $warnings );
 
@@ -385,36 +376,6 @@ final class Composition_Compiler {
 		return array_keys( Plugin::$instance->breakpoints->get_active_breakpoints() );
 	}
 
-	private function create_css_converter( ?Variables_Service $variables_service ): Css_Converter {
-		$variable_transformer = $variables_service
-			? new Variable_Prop_Value_Transformer( $variables_service )
-			: null;
-
-		return new Css_Converter(
-			Converter_Registry_Factory::create( $variables_service ),
-			new Null_Failure_Reporter(),
-			Expander_Registry_Factory::create( $variables_service ),
-			$variable_transformer
-		);
-	}
-
-	private function create_variables_service(): ?Variables_Service {
-		if ( ! $this->is_variables_active() ) {
-			return null;
-		}
-
-		$kit = Plugin::$instance->kits_manager->get_active_kit();
-
-		if ( ! $kit ) {
-			return null;
-		}
-
-		return new Variables_Service(
-			new Variables_Repository( $kit ),
-			new Batch_Processor()
-		);
-	}
-
 	private function get_plain_values_resolver(): Plain_Values_Resolver {
 		return AtomicWidgetsModule::instance()->get_settings_plain_values_resolver();
 	}
@@ -446,13 +407,6 @@ final class Composition_Compiler {
 		$applier = new Interactions_Applier( $this->get_plain_values_resolver() );
 
 		return $applier->apply( $index, $interactions );
-	}
-
-	private function is_variables_active(): bool {
-		$experiments = Plugin::$instance->experiments;
-
-		return $experiments->is_feature_active( Variables_Module::EXPERIMENT_NAME )
-			&& $experiments->is_feature_active( AtomicWidgetsModule::EXPERIMENT_NAME );
 	}
 
 	private function create_global_classes_repository(): Global_Classes_Repository {
