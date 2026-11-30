@@ -1,7 +1,11 @@
-import { createScope, drag, isAvailable, resolve } from 'elementor/modules/interactions/assets/js/motion-engine.js';
+import { animate, createScope, drag, isAvailable, resolve } from 'elementor/modules/interactions/assets/js/motion-engine.js';
 
 const MOTION_BUNDLE_PATH = '../../../../../../../assets/js/motion-code-effects-drag.js';
-const ADAPTER_CAPABILITIES = [ 'animate', 'inView', 'scroll', 'hover', 'press', 'drag', 'resize', 'scope' ];
+const ADAPTER_CAPABILITIES = [
+	'animate', 'inView', 'scroll', 'hover', 'press', 'drag', 'resize', 'scope',
+	'animateView', 'arc', 'attrEffect', 'clamp', 'cubicBezier', 'delay', 'distance', 'interpolate', 'mapValue', 'mix', 'motionValue',
+	'progress', 'propEffect', 'springValue', 'stagger', 'steps', 'styleEffect', 'svgEffect', 'transform', 'transformValue', 'wrap',
+];
 
 describe( 'motion-engine undocumented exports (real bundle)', () => {
 	beforeAll( () => {
@@ -33,6 +37,24 @@ describe( 'motion-engine undocumented exports (real bundle)', () => {
 		// Assert
 		expect( ADAPTER_CAPABILITIES.filter( ( capability ) => ! isAvailable( capability ) ) ).toEqual( [] );
 		expect( typeof resolve( 'animate' ) ).toBe( 'function' );
+	} );
+
+	it( 'should run a sequence with a label and at through the engine animate', () => {
+		// Arrange
+		const element = document.createElement( 'div' );
+		document.body.appendChild( element );
+
+		// Act
+		const controls = animate( [
+			[ element, { opacity: 1 }, { duration: 0.2 } ],
+			'label',
+			[ element, { opacity: 0 }, { duration: 0.2, at: 'label' } ],
+		] );
+
+		// Assert
+		expect( controls ).not.toBeNull();
+		expect( typeof controls.stop ).toBe( 'function' );
+		controls.stop();
 	} );
 
 	it( 'should provide the global config used by setSkipAnimations', () => {
@@ -103,6 +125,49 @@ describe( 'motion-engine undocumented exports (real bundle)', () => {
 		// Assert
 		expect( element.style.opacity ).toBe( '' );
 	} );
+
+	it( 'should report the scope as inactive inside a cleanup that runs during stop', () => {
+		// Arrange
+		const scope = createScope( document.createElement( 'div' ) );
+		const activeStates = [];
+		scope.add( () => activeStates.push( scope.isActive() ) );
+		activeStates.push( scope.isActive() );
+
+		// Act
+		scope.stop();
+
+		// Assert
+		expect( activeStates ).toEqual( [ true, false ] );
+		expect( scope.isActive() ).toBe( false );
+	} );
+
+	it( 'should report a cancelled scope as inactive', () => {
+		// Arrange
+		const scope = createScope( document.createElement( 'div' ) );
+
+		// Act
+		scope.cancel();
+
+		// Assert
+		expect( scope.isActive() ).toBe( false );
+	} );
+
+	it( 'should read an array of segments with labels as a sequence and an array of elements as one animation', () => {
+		// Arrange
+		const first = document.createElement( 'div' );
+		const second = document.createElement( 'div' );
+		document.body.append( first, second );
+
+		// Act
+		const sequence = animate( [ [ first, { opacity: 1 }, { duration: 0.1 } ], 'end' ] );
+		const group = animate( [ first, second ], { opacity: 1 }, { duration: 0.2 } );
+
+		// Assert
+		expect( sequence.getLabelTime( 'end' ) ).toBeCloseTo( 0.1 );
+		expect( group.duration ).toBeCloseTo( 0.2 );
+		sequence.stop();
+		group.stop();
+	} );
 } );
 
 describe( 'motion split builds', () => {
@@ -127,6 +192,26 @@ describe( 'motion split builds', () => {
 		'attrEffect',
 		'propEffect',
 		'svgEffect',
+		'styleEffect',
+		'mapValue',
+		'motionValue',
+		'springValue',
+		'stagger',
+		'delay',
+		'frame',
+		'cancelFrame',
+		'transform',
+		'transformValue',
+		'anticipate',
+		'backIn',
+		'backInOut',
+		'backOut',
+		'circIn',
+		'circInOut',
+		'circOut',
+		'easeIn',
+		'easeInOut',
+		'easeOut',
 	];
 
 	it.each( [

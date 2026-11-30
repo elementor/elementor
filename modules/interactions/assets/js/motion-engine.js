@@ -5,6 +5,7 @@ export const ENGINE_VERSION = 1;
 
 const MAX_READY_ATTEMPTS = 10;
 const READY_POLL_INTERVAL_MS = 100;
+const SCOPE_ACTIVE_STATE = 'active';
 
 const CAPABILITY_EXPORTS = {
 	animate: [ 'animate' ],
@@ -15,7 +16,41 @@ const CAPABILITY_EXPORTS = {
 	drag: [ 'drag' ],
 	resize: [ 'resize' ],
 	scope: [ 'scopeMotion', 'addToScope' ],
+	animateView: [ 'animateView' ],
+	arc: [ 'arc' ],
+	attrEffect: [ 'attrEffect' ],
+	clamp: [ 'clamp' ],
+	cubicBezier: [ 'cubicBezier' ],
+	delay: [ 'delay' ],
+	distance: [ 'distance' ],
+	interpolate: [ 'interpolate' ],
+	mapValue: [ 'mapValue' ],
+	mix: [ 'mix' ],
+	motionValue: [ 'motionValue' ],
+	progress: [ 'progress' ],
+	propEffect: [ 'propEffect' ],
+	springValue: [ 'springValue' ],
+	stagger: [ 'stagger' ],
+	steps: [ 'steps' ],
+	styleEffect: [ 'styleEffect' ],
+	svgEffect: [ 'svgEffect' ],
+	transform: [ 'transform' ],
+	transformValue: [ 'transformValue' ],
+	wrap: [ 'wrap' ],
 };
+
+const EASING_NAMES = [
+	'anticipate',
+	'backIn',
+	'backInOut',
+	'backOut',
+	'circIn',
+	'circInOut',
+	'circOut',
+	'easeIn',
+	'easeInOut',
+	'easeOut',
+];
 
 export function resolve( capability ) {
 	const exportNames = CAPABILITY_EXPORTS[ capability ];
@@ -57,6 +92,47 @@ export const hover = delegate( 'hover' );
 export const press = delegate( 'press' );
 export const drag = delegate( 'drag' );
 export const resize = delegate( 'resize' );
+export const animateView = delegate( 'animateView' );
+export const arc = delegate( 'arc' );
+export const attrEffect = delegate( 'attrEffect' );
+export const clamp = delegate( 'clamp' );
+export const cubicBezier = delegate( 'cubicBezier' );
+export const delay = delegate( 'delay' );
+export const distance = delegate( 'distance' );
+export const interpolate = delegate( 'interpolate' );
+export const mapValue = delegate( 'mapValue' );
+export const mix = delegate( 'mix' );
+export const motionValue = delegate( 'motionValue' );
+export const progress = delegate( 'progress' );
+export const propEffect = delegate( 'propEffect' );
+export const springValue = delegate( 'springValue' );
+export const stagger = delegate( 'stagger' );
+export const steps = delegate( 'steps' );
+export const styleEffect = delegate( 'styleEffect' );
+export const svgEffect = delegate( 'svgEffect' );
+export const transform = delegate( 'transform' );
+export const transformValue = delegate( 'transformValue' );
+export const wrap = delegate( 'wrap' );
+
+export function frame( callback ) {
+	const motion = window?.Motion;
+
+	if ( ! motion?.frame?.update || 'function' !== typeof motion.cancelFrame ) {
+		return null;
+	}
+
+	motion.frame.update( callback, true );
+
+	return () => motion.cancelFrame( callback );
+}
+
+export const easings = Object.freeze(
+	Object.fromEntries( EASING_NAMES.map( ( name ) => [ name, delegateExport( name ) ] ) ),
+);
+
+function delegateExport( exportName ) {
+	return ( ...args ) => window?.Motion?.[ exportName ]?.( ...args ) ?? null;
+}
 
 export function setSkipAnimations( skip ) {
 	const config = window?.Motion?.MotionGlobalConfig;
@@ -72,6 +148,7 @@ export function createScope( root ) {
 	}
 
 	// Undocumented Motion API: may break on upgrade. Guarded by motion-engine-undocumented-exports.test.js (see ED-26504).
+	// scope.state is documented, but not that it is already non-active while the scope's cleanups run. isActive() relies on that order; guarded by the same test.
 	// A scope created inside another scope's run is cancelled (styles restored) when the parent ends, even on stop(); create it inside ignore() to opt out.
 	const scope = window.Motion.scopeMotion( root );
 
@@ -80,6 +157,7 @@ export function createScope( root ) {
 		stop: () => scope.stop(),
 		cancel: () => scope.cancel(),
 		ignore: ( callback ) => scope.ignore( callback ),
+		isActive: () => SCOPE_ACTIVE_STATE === scope.state,
 		add: ( cleanup ) => scope.run( () => window.Motion.addToScope( cleanup ) ),
 	};
 }
@@ -95,6 +173,29 @@ export const engine = Object.freeze( {
 	press,
 	drag,
 	resize,
+	animateView,
+	arc,
+	attrEffect,
+	clamp,
+	cubicBezier,
+	delay,
+	distance,
+	easings,
+	frame,
+	interpolate,
+	mapValue,
+	mix,
+	motionValue,
+	progress,
+	propEffect,
+	springValue,
+	stagger,
+	steps,
+	styleEffect,
+	svgEffect,
+	transform,
+	transformValue,
+	wrap,
 	createScope,
 	setSkipAnimations,
 } );
