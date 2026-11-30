@@ -2,6 +2,7 @@ import { createReadStream } from 'fs';
 import { type APIRequestContext } from '@playwright/test';
 
 import { Image, Post, WpPage, User } from '../types/types';
+import { timeouts } from '../config/timeouts';
 
 export default class ApiRequests {
 	private readonly nonce: string;
@@ -154,6 +155,7 @@ export default class ApiRequests {
 			headers: {
 				'X-WP-Nonce': this.nonce,
 			},
+			timeout: timeouts.heavyAction,
 		} );
 
 		if ( ! response.ok() ) {

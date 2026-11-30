@@ -262,9 +262,10 @@ export default class WpAdminPage extends BasePage {
 	 *
 	 * @return {Promise<void>}
 	 */
-	async waitForPanel(): Promise<void> {
-		await this.page.waitForSelector( '.elementor-panel-loading', { state: 'detached', timeout: timeouts.heavyAction } );
-		await this.page.waitForSelector( '#elementor-loading', { state: 'hidden', timeout: timeouts.heavyAction } );
+	async waitForPanel( customTimeout?: number ): Promise<void> {
+		const timeout = customTimeout ?? timeouts.heavyAction;
+		await this.page.waitForSelector( '.elementor-panel-loading', { state: 'detached', timeout } );
+		await this.page.waitForSelector( '#elementor-loading', { state: 'hidden', timeout } );
 		// The DOM signals above hide before the editor bootstrap assigns `window.elementor` and
 		// registers the `document` container, so a test that immediately does
 		// `elementor.getContainer( 'document' )` can get back `undefined` rather than a
@@ -273,7 +274,7 @@ export default class WpAdminPage extends BasePage {
 		await this.page.waitForFunction(
 			() => Boolean( ( window as unknown as { elementor?: { getContainer?: ( id: string ) => unknown } } ).elementor?.getContainer?.( 'document' ) ),
 			null,
-			{ timeout: timeouts.heavyAction },
+			{ timeout },
 		);
 	}
 

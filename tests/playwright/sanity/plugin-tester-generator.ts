@@ -12,12 +12,12 @@ const isBelowVersion = ( currentVersion?: string, minVersion?: string ) => {
 
 const lawFirmAboutEditorUrl = '/law-firm-about/?elementor';
 
-const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage ): Promise<void> => {
+const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, customPanelTimeout?: number ): Promise<void> => {
 	await page.goto( lawFirmAboutEditorUrl, {
 		waitUntil: 'domcontentloaded',
 		timeout: timeouts.heavyAction,
 	} );
-	await wpAdmin.waitForPanel();
+	await wpAdmin.waitForPanel( customPanelTimeout );
 };
 
 const pluginList: { pluginName: string, installSource: 'api' | 'cli' | 'zip', hasInstallationPage?: boolean, dependency?: string, minPhp?: string, minWp?: string }[] = [
@@ -111,16 +111,18 @@ export const generatePluginTests = ( testType: string ) => {
 					}
 				}
 
-				await openLawFirmAboutInElementor( page, wpAdmin );
+				const panelTimeout = 'header-footer-elementor' === plugin.pluginName ? timeouts.singleTest : undefined;
+
+				await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
 
 				if ( 'connect-polylang-elementor' === plugin.pluginName && page.url().includes( 'page=mlang_wizard' ) ) {
 					await page.getByRole( 'link', { name: 'Not right now' } ).click();
-					await openLawFirmAboutInElementor( page, wpAdmin );
+					await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
 				}
 
 				if ( 'header-footer-elementor' === plugin.pluginName && page.url().includes( 'page=hfe' ) ) {
 					await page.getByText( 'Exit Guided Setup' ).click();
-					await openLawFirmAboutInElementor( page, wpAdmin );
+					await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
 				}
 
 				await wpAdmin.closeAnnouncementsIfVisible();
