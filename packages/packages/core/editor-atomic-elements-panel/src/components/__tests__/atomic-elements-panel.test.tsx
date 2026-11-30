@@ -15,6 +15,7 @@ jest.mock( '@elementor/editor-panels', () => {
 		PanelHeader: Passthrough,
 		PanelHeaderTitle: Passthrough,
 		PanelBody: Passthrough,
+		PanelStickyPromotion: () => null,
 	};
 } );
 
