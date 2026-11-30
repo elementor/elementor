@@ -1,7 +1,11 @@
 import * as React from 'react';
+import {
+	ELEMENTS_PANEL_SELECTION,
+	getElementsPanelSelection,
+	setElementsPanelSelection,
+} from '@elementor/editor-elements-panel';
 import { render } from '@testing-library/react';
 
-import { getElementsPanelSelection, setElementsPanelSelection } from '../../elements-panel-selection';
 import { AtomicElementsPanel } from '../atomic-elements-panel';
 
 jest.mock( '@elementor/editor-panels', () => {
@@ -23,14 +27,14 @@ describe( 'AtomicElementsPanel', () => {
 	it( 'should fall back to the legacy panel when the atomic panel fails to render', () => {
 		// Arrange.
 		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
-		setElementsPanelSelection( 'atomic' );
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		const close = jest.fn();
 
 		// Act.
 		render( <AtomicElementsPanel isBlocked={ false } open={ jest.fn() } close={ close } /> );
 
 		// Assert.
-		expect( getElementsPanelSelection() ).toBe( 'non_atomic' );
+		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
 		expect( close ).toHaveBeenCalled();
 	} );
 } );
