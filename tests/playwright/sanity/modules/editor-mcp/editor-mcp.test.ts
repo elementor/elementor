@@ -252,7 +252,12 @@ test.describe( 'Editor MCP @editor-mcp', () => {
 			expect( Boolean( json?.error ) || Boolean( json?.result?.isError ) ).toBe( true );
 
 			const nonce = await fetchNonce( request, baseURL );
-			const settings = await request.get( `${ baseURL }/wp-json/elementor-mcp-composer/v1.0.20/mcp-settings`, { headers: { 'X-WP-Nonce': nonce } } );
+			// The composer package versions its REST namespace (elementor-mcp-composer/v<version>), so look it up.
+			const { namespaces } = await ( await request.get( `${ baseURL }/wp-json/` ) ).json();
+			const composerNamespace = ( namespaces as string[] ).find( ( namespace ) => namespace.startsWith( 'elementor-mcp-composer/' ) );
+			const settings = await request.get( `${ baseURL }/wp-json/${ composerNamespace }/mcp-settings`, { headers: { 'X-WP-Nonce': nonce } } );
+
+			expect( settings.ok() ).toBe( true );
 
 			expect( ( await settings.json() ).data.enabled ).toBe( false );
 		} finally {
