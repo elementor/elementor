@@ -1,10 +1,15 @@
 import { useSyncExternalStore } from 'react';
 
-export type ElementsPanelSelection = 'atomic' | 'non_atomic';
+export const ELEMENTS_PANEL_SELECTION = {
+	ATOMIC: 'atomic',
+	NON_ATOMIC: 'non_atomic',
+} as const;
+
+export type ElementsPanelSelection = ( typeof ELEMENTS_PANEL_SELECTION )[ keyof typeof ELEMENTS_PANEL_SELECTION ];
 
 const STORAGE_KEY = 'elementor:new-experience:elements-panel';
-const DEFAULT_SELECTION: ElementsPanelSelection = 'atomic';
-const SELECTIONS: ElementsPanelSelection[] = [ 'atomic', 'non_atomic' ];
+const DEFAULT_SELECTION: ElementsPanelSelection = ELEMENTS_PANEL_SELECTION.ATOMIC;
+const SELECTIONS: ElementsPanelSelection[] = Object.values( ELEMENTS_PANEL_SELECTION );
 
 const listeners = new Set< () => void >();
 
@@ -37,11 +42,13 @@ export function setElementsPanelSelection( selection: ElementsPanelSelection ) {
 }
 
 export function useElementsPanelSelection() {
-	return useSyncExternalStore( ( listener ) => {
-		listeners.add( listener );
+	return useSyncExternalStore( subscribeToElementsPanelSelection, getElementsPanelSelection );
+}
 
-		return () => {
-			listeners.delete( listener );
-		};
-	}, getElementsPanelSelection );
+export function subscribeToElementsPanelSelection( listener: () => void ) {
+	listeners.add( listener );
+
+	return () => {
+		listeners.delete( listener );
+	};
 }
