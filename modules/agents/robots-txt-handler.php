@@ -171,7 +171,8 @@ class Robots_Txt_Handler {
 	}
 
 	/**
-	 * @param array<string, bool>                                       $permissions Permission flags keyed by Agent_Ready_Settings::BOT_PERMISSION_*.
+	 * @param string                                                   $token       User-agent token of the managed bot.
+	 * @param array<string, bool>                                      $permissions Permission flags keyed by Agent_Ready_Settings::BOT_PERMISSION_*.
 	 * @param array{ wildcard_rules: string[], user_agents: string[] } $site_rules  Rules parsed from the site's robots.txt.
 	 * @return string[]
 	 */
@@ -184,7 +185,11 @@ class Robots_Txt_Handler {
 			return [];
 		}
 
-		return $site_rules['wildcard_rules'] ?: [ 'Allow: /' ];
+		if ( empty( $site_rules['wildcard_rules'] ) ) {
+			return [ 'Allow: /' ];
+		}
+
+		return $site_rules['wildcard_rules'];
 	}
 
 	/**

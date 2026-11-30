@@ -69,7 +69,8 @@ class Robots_Txt_Parser {
 	}
 
 	/**
-	 * @param string[] $tokens User-agent tokens whose own groups lose their Content-Signal lines.
+	 * @param string   $content Robots.txt content.
+	 * @param string[] $tokens  User-agent tokens whose own groups lose their Content-Signal lines.
 	 */
 	public function strip_content_signals( string $content, array $tokens ): string {
 		$managed      = array_map( 'strtolower', $tokens );
