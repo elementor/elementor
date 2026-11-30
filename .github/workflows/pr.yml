@@ -1,6 +1,7 @@
 name: PR
 
 on:
+  merge_group:
   pull_request:
     # labeled is kept so run-tests / full-browser-compatibility still start CI.
     # Other labels must not rerun install/build/lint/jest/phpunit/Playwright (ED-26492).
@@ -57,8 +58,8 @@ jobs:
       startsWith( github.repository, 'elementor/' ) &&
       (github.event.action != 'labeled' || contains(fromJSON('["run-tests","full-browser-compatibility"]'), github.event.label.name))
     outputs:
-      js: ${{ steps.filter.outputs.js }}
-      php: ${{ steps.filter.outputs.php }}
+      js: ${{ github.event_name == 'merge_group' && 'true' || steps.filter.outputs.js }}
+      php: ${{ github.event_name == 'merge_group' && 'true' || steps.filter.outputs.php }}
       playwright: ${{ steps.filter.outputs.playwright }}
       composer: ${{ steps.filter.outputs.composer }}
       skip_checks: ${{ steps.filter.outputs.changelog == 'true' && steps.filter.outputs.all_count == steps.filter.outputs.changelog_count && !contains(github.event.pull_request.labels.*.name, 'run-tests') && !contains(github.event.pull_request.labels.*.name, 'full-browser-compatibility') }}
@@ -66,6 +67,7 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v6
       - name: Detect changed paths
+        if: github.event_name != 'merge_group'
         uses: dorny/paths-filter@v3
         id: filter
         with:
@@ -234,6 +236,7 @@ jobs:
     needs: [build, detect-changes]
     if: |
       always() &&
+      github.event_name != 'merge_group' &&
       needs.detect-changes.outputs.skip_checks != 'true' &&
       needs.build.result == 'success' &&
       startsWith(github.repository, 'elementor/') &&
@@ -428,6 +431,7 @@ jobs:
     name: PHPUnit
     needs: [detect-changes]
     if: |
+      github.event_name != 'merge_group' &&
       github.event.action != 'ready_for_review' &&
       needs.detect-changes.outputs.skip_checks != 'true' &&
       needs.detect-changes.outputs.php == 'true'
@@ -662,6 +666,7 @@ jobs:
 
       - name: Resolve pending Playwright commit status
         if: |
+          github.event_name == 'pull_request' &&
           github.event.pull_request.draft == false &&
           (github.event.action != 'labeled' || contains(fromJSON(env.CI_TRIGGER_LABELS), github.event.label.name))
         continue-on-error: true
