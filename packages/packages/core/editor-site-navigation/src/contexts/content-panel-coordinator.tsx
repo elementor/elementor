@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 
 import { type Slug } from '../api/post';
 
@@ -37,7 +37,7 @@ export function ContentPanelCoordinatorProvider( {
 		pendingCreateSectionRef.current = null;
 	}, [] );
 
-	React.useEffect( () => {
+	useEffect( () => {
 		if ( ! clearPendingCreateRef ) {
 			return;
 		}
