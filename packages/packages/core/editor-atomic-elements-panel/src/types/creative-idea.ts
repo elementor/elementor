@@ -6,6 +6,12 @@ export type CreativeIdea = {
 	title: string;
 };
 
-export type CreativeCatalog = {
+export type CreativeSection = {
+	id: string;
 	ideas: CreativeIdea[];
+	title: string;
+};
+
+export type CreativeCatalog = {
+	sections: CreativeSection[];
 };

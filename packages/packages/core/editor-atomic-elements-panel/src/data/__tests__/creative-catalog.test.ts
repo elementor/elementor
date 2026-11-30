@@ -3,7 +3,7 @@ import { getCreativeCatalog, getCreativeIdeas } from '../creative-catalog';
 describe( 'creative catalog', () => {
 	it( 'should return the hardcoded catalog when config is missing', () => {
 		expect( getCreativeIdeas().length ).toBeGreaterThan( 0 );
-		expect( getCreativeCatalog().ideas[ 0 ] ).toMatchObject( {
+		expect( getCreativeCatalog().sections[ 0 ].ideas[ 0 ] ).toMatchObject( {
 			id: expect.any( String ),
 			title: expect.any( String ),
 			prompt: expect.any( String ),

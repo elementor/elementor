@@ -141,13 +141,24 @@ declare global {
 					autoShow?: boolean;
 				};
 				creativeCatalog?: {
-					ideas: Array< {
+					ideas?: Array< {
 						description: string;
 						id: string;
 						previewUrl: string;
 						prompt: string;
 						title: string;
-					}>;
+					} >;
+					sections?: Array< {
+						id: string;
+						ideas: Array< {
+							description: string;
+							id: string;
+							previewUrl: string;
+							prompt: string;
+							title: string;
+						} >;
+						title: string;
+					} >;
 				};
 				widgetCreation?: {
 					canCreateWidget?: boolean;

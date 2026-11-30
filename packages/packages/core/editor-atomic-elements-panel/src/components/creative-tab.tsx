@@ -3,19 +3,22 @@ import { useMemo, useState } from 'react';
 import { Box, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { CREATIVE_CARDS_PER_ROW } from '../consts/creative-catalog';
-import { getCreativeIdeas } from '../data/creative-catalog';
+import { getCreativeSections } from '../data/creative-catalog';
 import { type CreativeIdea } from '../types/creative-idea';
-import { filterCreativeIdeas } from '../utils/filter-creative-ideas';
-import { CreativeIdeaCard } from './creative-idea-card';
+import { filterCreativeSections } from '../utils/filter-creative-sections';
 import { CreativeIdeaDialog } from './creative-idea-dialog';
 import { CreativeSearch } from './creative-search';
+import { CreativeSection } from './creative-section';
 
 export function CreativeTab() {
-	const allIdeas = useMemo( () => getCreativeIdeas(), [] );
+	const allSections = useMemo( () => getCreativeSections(), [] );
 	const [ query, setQuery ] = useState( '' );
 	const [ selectedIdea, setSelectedIdea ] = useState< CreativeIdea | null >( null );
-	const filteredIdeas = useMemo( () => filterCreativeIdeas( allIdeas, query ), [ allIdeas, query ] );
+	const sections = useMemo( () => filterCreativeSections( allSections, query ), [ allSections, query ] );
+	const resultCount = useMemo(
+		() => sections.reduce( ( count, section ) => count + section.ideas.length, 0 ),
+		[ sections ]
+	);
 	const isSearching = query.trim() !== '';
 
 	return (
@@ -24,10 +27,10 @@ export function CreativeTab() {
 				value={ query }
 				isSearching={ isSearching }
 				onChange={ setQuery }
-				resultCount={ filteredIdeas.length }
+				resultCount={ resultCount }
 			/>
 			<Box sx={ { px: 2, py: 1.5 } }>
-				{ filteredIdeas.length === 0 ? (
+				{ sections.length === 0 ? (
 					<Box sx={ { py: 4, textAlign: 'center' } }>
 						<Typography variant="body2" color="text.secondary">
 							{ isSearching
@@ -36,17 +39,14 @@ export function CreativeTab() {
 						</Typography>
 					</Box>
 				) : (
-					<Box
-						sx={ {
-							display: 'grid',
-							gridTemplateColumns: `repeat(${ CREATIVE_CARDS_PER_ROW }, minmax(0, 1fr))`,
-							gap: 1,
-						} }
-					>
-						{ filteredIdeas.map( ( idea ) => (
-							<CreativeIdeaCard key={ idea.id } idea={ idea } onSelect={ setSelectedIdea } />
-						) ) }
-					</Box>
+					sections.map( ( section ) => (
+						<CreativeSection
+							key={ section.id }
+							forceOpen={ isSearching }
+							onSelectIdea={ setSelectedIdea }
+							section={ section }
+						/>
+					) )
 				) }
 			</Box>
 			<CreativeIdeaDialog idea={ selectedIdea } onClose={ () => setSelectedIdea( null ) } />
