@@ -70,6 +70,22 @@ describe( 'ListItemView', () => {
 		expect( screen.getByRole( 'button', { name: 'Slot title Renamed in editor' } ) ).toBeInTheDocument();
 	} );
 
+	it( 'shows Angie and homepage icons together on the active homepage row', () => {
+		const { __useActiveDocument } = jest.requireMock( '@elementor/editor-documents' );
+		__useActiveDocument.mockReturnValue( { id: pagePost.id, status: { value: 'publish' }, title: 'Test Page' } );
+
+		injectIntoSiteContentListItemActions( { id: 'test-angie', component: AngieMarker } );
+
+		renderWithQuery(
+			<PostListContextProvider type="page" setError={ () => {} }>
+				<ListItemView post={ { ...pagePost, isHome: true } } />
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByRole( 'button', { name: 'Angie marker' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Homepage' } ) ).toBeInTheDocument();
+	} );
+
 	it( 'shows the homepage icon in the leading secondary slot when the row is not active', () => {
 		renderWithQuery(
 			<PostListContextProvider type="page" setError={ () => {} }>
@@ -77,7 +93,7 @@ describe( 'ListItemView', () => {
 			</PostListContextProvider>
 		);
 
-		expect( screen.getByTitle( 'Homepage' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Homepage' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'renders list item action slot only for the active editable row', () => {

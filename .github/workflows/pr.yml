@@ -1,6 +1,7 @@
 name: PR
 
 on:
+  merge_group:
   pull_request:
     # labeled is kept so run-tests / full-browser-compatibility still start CI.
     # Other labels must not rerun install/build/lint/jest/phpunit/Playwright (ED-26492).
@@ -234,6 +235,7 @@ jobs:
     needs: [build, detect-changes]
     if: |
       always() &&
+      github.event_name == 'pull_request' &&
       needs.detect-changes.outputs.skip_checks != 'true' &&
       needs.build.result == 'success' &&
       startsWith(github.repository, 'elementor/') &&
@@ -483,7 +485,8 @@ jobs:
     runs-on: ubuntu-22.04
     needs: [detect-changes, install, build, lint-js, lint-php, jest, js-qunit, phpunit, playwright]
     if: |
-      always() && (
+      always() &&
+      github.event_name == 'pull_request' && (
         needs.install.result == 'failure' ||
         needs.build.result == 'failure' ||
         needs.lint-js.result == 'failure' ||
@@ -662,6 +665,7 @@ jobs:
 
       - name: Resolve pending Playwright commit status
         if: |
+          github.event_name == 'pull_request' &&
           github.event.pull_request.draft == false &&
           (github.event.action != 'labeled' || contains(fromJSON(env.CI_TRIGGER_LABELS), github.event.label.name))
         continue-on-error: true

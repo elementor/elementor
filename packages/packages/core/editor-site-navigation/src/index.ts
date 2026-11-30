@@ -2,6 +2,7 @@ export { extendIconsMap } from './icons-map';
 
 export { init } from './init';
 export {
+	getSiteContentSectionById,
 	getSiteContentSections,
 	registerSiteContentSection,
 	resetSiteContentSections,
@@ -61,6 +62,14 @@ export {
 } from './components/panel/popups/popup-section-add-button';
 export { POPUPS_SITE_CONTENT_SECTION_ID } from './popups/constants';
 export { env, type PopupsSiteContentEnv } from './env';
+export {
+	getActiveSiteContentView,
+	getInitialSiteContentView,
+	notifySiteContentViewChange,
+	setPendingSiteContentHome,
+	setPendingSiteContentSection,
+	type SiteContentView,
+} from './site-content-view';
 export {
 	injectIntoSiteContentListItemActions,
 	SiteContentListItemActionsSlot,

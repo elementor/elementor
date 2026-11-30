@@ -99,16 +99,22 @@ export default function ListItemView( { post }: { post: Post } ) {
 	const listRow = (
 		<ListItem
 			disablePadding
-			sx={ {
-				...getContentPanelListItemSx( trailingActionCount ),
-				...getContentPanelListItemRowStateSx( isActive, allowRowHover ),
-			} }
+			sx={ getContentPanelListItemSx( trailingActionCount ) }
 			secondaryAction={
 				<Stack alignItems="center" direction="row" spacing={ 0 }>
 					{ showListItemActions && <SiteContentListItemActionsSlot post={ post } title={ title } /> }
-					{ isHome && (
-						<HomeIcon color="disabled" fontSize="tiny" titleAccess={ __( 'Homepage', 'elementor' ) } />
-					) }
+					{ isHome ? (
+						<IconButton
+							aria-label={ __( 'Homepage', 'elementor' ) }
+							disableRipple
+							disabled
+							size="tiny"
+							sx={ { pointerEvents: 'none' } }
+							tabIndex={ -1 }
+						>
+							<HomeIcon color="disabled" fontSize="tiny" />
+						</IconButton>
+					) : null }
 					<IconButton
 						aria-label={ __( 'More actions', 'elementor' ) }
 						size="tiny"
@@ -136,7 +142,11 @@ export default function ListItemView( { post }: { post: Post } ) {
 				} }
 				selected={ isActive }
 				shape="rounded"
-				sx={ contentPanelListItemButtonSx }
+				sx={ {
+					...contentPanelListItemButtonSx,
+					...getContentPanelListItemRowStateSx( isActive, allowRowHover ),
+					borderRadius: 1,
+				} }
 			>
 				<ListItemText disableTypography sx={ { flex: 1, minWidth: 0 } }>
 					<PageTitleAndStatus title={ title } status={ status } />
