@@ -66,11 +66,6 @@
 			"type": "string",
 			"pattern": "^[a-z][a-z0-9-]*$"
 		},
-		"localStyleId": {
-			"type": "string",
-			"pattern": "^local-[a-z][a-z0-9_]*$",
-			"description": "Placeholder local style ID: local-<part>. The insert step remaps it to e-{newElementId}-{hash}."
-		},
 		"propValue": {
 			"type": "object",
 			"required": [ "$$type", "value" ],
@@ -80,7 +75,7 @@
 		},
 		"templateNode": {
 			"type": "object",
-			"description": "An element in the template tree. Any element-level key the element itself accepts passes through to the element's own save and sanitize pipeline. Element IDs and the widget marker are not part of a template: IDs are generated and the marker is stamped on insert.",
+			"description": "An element in the template tree. Any element-level key the element itself accepts passes through to the element's own save and sanitize pipeline. Element IDs and the widget marker are not part of a template: IDs are generated and the marker is stamped on insert. Template nodes carry no styles: a part's default design lives in style.defaults.",
 			"required": [ "elType" ],
 			"properties": {
 				"elType": { "$ref": "#/definitions/elementTypeName" },
@@ -93,13 +88,6 @@
 				"settings": {
 					"type": "object",
 					"additionalProperties": { "$ref": "#/definitions/propValue" }
-				},
-				"styles": {
-					"type": "object",
-					"patternProperties": {
-						"^local-[a-z][a-z0-9_]*$": { "$ref": "#/definitions/localStyle" }
-					},
-					"additionalProperties": false
 				},
 				"elements": {
 					"type": "array",
@@ -119,17 +107,17 @@
 			"not": {
 				"anyOf": [
 					{ "required": [ "id" ] },
-					{ "required": [ "widget" ] }
+					{ "required": [ "widget" ] },
+					{ "required": [ "styles" ] }
 				]
 			}
 		},
-		"localStyle": {
+		"widgetStyle": {
 			"type": "object",
-			"required": [ "id", "type", "label", "variants" ],
+			"description": "A part's style in the widget styles layer: printed once per widget type, after the default tag styles and before global classes.",
+			"required": [ "variants" ],
+			"additionalProperties": false,
 			"properties": {
-				"id": { "$ref": "#/definitions/localStyleId" },
-				"type": { "type": "string", "enum": [ "class" ] },
-				"label": { "type": "string", "enum": [ "local" ] },
 				"variants": {
 					"type": "array",
 					"items": {
@@ -241,10 +229,22 @@
 				"max": { "type": "integer", "minimum": 1 }
 			}
 		},
+		"partStyles": {
+			"type": "object",
+			"description": "Part name to its widget style.",
+			"patternProperties": {
+				"^[a-z][a-z0-9_]*$": { "$ref": "#/definitions/widgetStyle" }
+			},
+			"additionalProperties": false
+		},
 		"style": {
 			"type": "object",
 			"additionalProperties": false,
 			"properties": {
+				"defaults": {
+					"description": "Each part's default design. Copies render it from the definition, so a definition update reaches every copy.",
+					"allOf": [ { "$ref": "#/definitions/partStyles" } ]
+				},
 				"appearance": {
 					"type": "array",
 					"items": { "$ref": "#/definitions/preset" }
@@ -257,11 +257,15 @@
 		},
 		"preset": {
 			"type": "object",
-			"required": [ "id", "label", "options" ],
+			"required": [ "id", "label", "default", "options" ],
 			"additionalProperties": false,
 			"properties": {
 				"id": { "$ref": "#/definitions/partName" },
 				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"default": {
+					"$ref": "#/definitions/partName",
+					"description": "The option a new copy starts with, and the fallback when a copy's stored option no longer exists."
+				},
 				"options": {
 					"type": "array",
 					"minItems": 1,
@@ -271,39 +275,15 @@
 		},
 		"presetOption": {
 			"type": "object",
-			"required": [ "id", "label", "set" ],
+			"required": [ "id", "label", "styles" ],
 			"additionalProperties": false,
 			"properties": {
 				"id": { "$ref": "#/definitions/partName" },
 				"label": { "$ref": "#/definitions/nonEmptyString" },
-				"set": {
-					"type": "array",
-					"minItems": 1,
-					"items": { "$ref": "#/definitions/presetWrite" }
-				}
-			}
-		},
-		"presetWrite": {
-			"type": "object",
-			"required": [ "part", "style" ],
-			"additionalProperties": false,
-			"properties": {
-				"part": { "$ref": "#/definitions/partName" },
-				"style": {
-					"type": "object",
-					"description": "Breakpoint name to style props (style-schema keys to PropValues). Written to the part's local style at that breakpoint, normal state.",
-					"minProperties": 1,
-					"patternProperties": {
-						"^[a-z][a-z_]*$": {
-							"type": "object",
-							"minProperties": 1,
-							"patternProperties": {
-								"^[a-z][a-z-]*$": { "$ref": "#/definitions/propValue" }
-							},
-							"additionalProperties": false
-						}
-					},
-					"additionalProperties": false
+				"styles": {
+					"description": "Printed after the parts' defaults and applied while the option is the copy's choice. Local styles still win.",
+					"allOf": [ { "$ref": "#/definitions/partStyles" } ],
+					"minProperties": 1
 				}
 			}
 		},
