@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
 import { isSidebarEnabled } from '@elementor/editor-sidebar';
 import { Box, Divider, Stack } from '@elementor/ui';
@@ -28,13 +28,16 @@ const Shell = () => {
 	const [ isErrorSnackbarOpen, setIsErrorSnackbarOpen ] = useState( false );
 	const { accessiblePostTypes, isUserPending, showUserLoadError } = useAccessiblePanelPostTypes();
 	const [ currentView, setCurrentView ] = useState< SiteContentView >( () => getInitialSiteContentView() );
+	const clearPendingCreateRef = useRef< ( () => void ) | undefined >();
 
 	const openSection = useCallback( ( sectionId: ContentPanelSectionId ) => {
+		clearPendingCreateRef.current?.();
 		setCurrentView( sectionId );
 		notifySiteContentViewChange( sectionId );
 	}, [] );
 
 	const goHome = useCallback( () => {
+		clearPendingCreateRef.current?.();
 		setCurrentView( null );
 		notifySiteContentViewChange( null );
 	}, [] );
@@ -112,7 +115,10 @@ const Shell = () => {
 	} )();
 
 	return (
-		<ContentPanelCoordinatorProvider onNavigateToSection={ openSection }>
+		<ContentPanelCoordinatorProvider
+			clearPendingCreateRef={ clearPendingCreateRef }
+			onNavigateToSection={ openSection }
+		>
 			{ panelWithProviders }
 		</ContentPanelCoordinatorProvider>
 	);

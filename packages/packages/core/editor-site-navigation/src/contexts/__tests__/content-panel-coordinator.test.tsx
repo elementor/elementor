@@ -29,4 +29,32 @@ describe( 'content-panel-coordinator', () => {
 		expect( setExpanded ).toHaveBeenCalledWith( true );
 		expect( startCreate ).toHaveBeenCalled();
 	} );
+
+	it( 'does not run pending create after the section unregisters before registration', () => {
+		const startCreate = jest.fn();
+		const setExpanded = jest.fn();
+
+		const wrapper = ( { children }: { children: React.ReactNode } ) => (
+			<ContentPanelCoordinatorProvider onNavigateToSection={ jest.fn() }>
+				{ children }
+			</ContentPanelCoordinatorProvider>
+		);
+
+		const { result } = renderHook( () => useContentPanelCoordinator(), { wrapper } );
+
+		act( () => {
+			result.current.requestCreate( 'page' );
+		} );
+
+		act( () => {
+			result.current.unregisterSection( 'page' );
+		} );
+
+		act( () => {
+			result.current.registerSection( 'page', { setExpanded, startCreate } );
+		} );
+
+		expect( startCreate ).not.toHaveBeenCalled();
+		expect( setExpanded ).not.toHaveBeenCalled();
+	} );
 } );

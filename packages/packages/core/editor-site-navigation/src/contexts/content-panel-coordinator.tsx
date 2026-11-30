@@ -11,6 +11,7 @@ type SectionHandlers = {
 };
 
 type ContentPanelCoordinatorValue = {
+	clearPendingCreate: () => void;
 	registerSection: ( type: ContentPanelSectionId, handlers: SectionHandlers ) => void;
 	requestCreate: ( type: ContentPanelSectionId ) => void;
 	unregisterSection: ( type: ContentPanelSectionId ) => void;
@@ -20,15 +21,33 @@ const ContentPanelCoordinatorContext = createContext< ContentPanelCoordinatorVal
 
 type ContentPanelCoordinatorProviderProps = {
 	children: ReactNode;
+	clearPendingCreateRef?: React.MutableRefObject< ( () => void ) | undefined >;
 	onNavigateToSection?: ( type: ContentPanelSectionId ) => void;
 };
 
 export function ContentPanelCoordinatorProvider( {
 	children,
+	clearPendingCreateRef,
 	onNavigateToSection,
 }: ContentPanelCoordinatorProviderProps ) {
 	const pendingCreateSectionRef = useRef< ContentPanelSectionId | null >( null );
 	const sectionsRef = useRef( new Map< ContentPanelSectionId, SectionHandlers >() );
+
+	const clearPendingCreate = useCallback( () => {
+		pendingCreateSectionRef.current = null;
+	}, [] );
+
+	React.useEffect( () => {
+		if ( ! clearPendingCreateRef ) {
+			return;
+		}
+
+		clearPendingCreateRef.current = clearPendingCreate;
+
+		return () => {
+			clearPendingCreateRef.current = undefined;
+		};
+	}, [ clearPendingCreate, clearPendingCreateRef ] );
 
 	const runPendingCreate = useCallback( ( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
 		if ( pendingCreateSectionRef.current !== type ) {
@@ -50,6 +69,10 @@ export function ContentPanelCoordinatorProvider( {
 
 	const unregisterSection = useCallback( ( type: ContentPanelSectionId ) => {
 		sectionsRef.current.delete( type );
+
+		if ( pendingCreateSectionRef.current === type ) {
+			pendingCreateSectionRef.current = null;
+		}
 	}, [] );
 
 	const requestCreate = useCallback(
@@ -72,11 +95,12 @@ export function ContentPanelCoordinatorProvider( {
 
 	const value = useMemo(
 		() => ( {
+			clearPendingCreate,
 			registerSection,
 			requestCreate,
 			unregisterSection,
 		} ),
-		[ registerSection, requestCreate, unregisterSection ]
+		[ clearPendingCreate, registerSection, requestCreate, unregisterSection ]
 	);
 
 	return (
