@@ -154,4 +154,69 @@ class Test_Frontend extends Elementor_Test_Base {
 		$this->assertTrue( wp_script_is( 'elementor-frontend-modules' ) );
 		$this->assertTrue( wp_script_is( 'jquery' ) );
 	}
+
+	public function test_process_more_tag__escapes_aria_label_and_permalink_on_non_singular() {
+		// Arrange
+		$post = $this->factory()->post->create_and_get( [
+			'post_title' => 'Title "with quotes" & <script>alert(1)</script>',
+			'post_content' => 'Before more<!--more-->After more',
+		] );
+
+		query_posts( [
+			'p' => $post->ID,
+		] );
+		the_post();
+
+		global $wp_query;
+		$wp_query->is_singular = false;
+
+		remove_all_filters( 'the_content_more_link' );
+
+		$frontend = new Frontend();
+		$method = new \ReflectionMethod( Frontend::class, 'process_more_tag' );
+		$method->setAccessible( true );
+
+		$content = 'Before more<!--more-->After more';
+
+		// Act
+		$result = $method->invoke( $frontend, $content );
+
+		// Assert
+		$this->assertStringContainsString( 'class="more-link elementor-more-link"', $result );
+		$this->assertStringContainsString( 'href="' . esc_url( get_permalink( $post ) ) . '#more-' . absint( $post->ID ) . '"', $result );
+		$this->assertDoesNotMatchRegularExpression( '/aria-label="[^"]*<script/', $result );
+		$this->assertStringContainsString(
+			'aria-label="' . esc_attr( sprintf( __( 'Continue reading %s', 'elementor' ), get_the_title( $post ) ) ) . '"',
+			$result
+		);
+		$this->assertStringNotContainsString( '<script>alert(1)</script>', $result );
+	}
+
+	public function test_process_more_tag__uses_absint_post_id_on_singular() {
+		// Arrange
+		$post = $this->factory()->post->create_and_get( [
+			'post_content' => 'Before more<!--more-->After more',
+		] );
+
+		query_posts( [
+			'p' => $post->ID,
+		] );
+		the_post();
+
+		global $wp_query;
+		$wp_query->is_singular = true;
+
+		$frontend = new Frontend();
+		$method = new \ReflectionMethod( Frontend::class, 'process_more_tag' );
+		$method->setAccessible( true );
+
+		$content = 'Before more<!--more-->After more';
+
+		// Act
+		$result = $method->invoke( $frontend, $content );
+
+		// Assert
+		$this->assertStringContainsString( '<div id="more-' . absint( $post->ID ) . '"></div>', $result );
+		$this->assertStringContainsString( 'After more', $result );
+	}
 }
