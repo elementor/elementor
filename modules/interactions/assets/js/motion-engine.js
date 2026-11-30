@@ -7,6 +7,19 @@ const MAX_READY_ATTEMPTS = 10;
 const READY_POLL_INTERVAL_MS = 100;
 const SCOPE_ACTIVE_STATE = 'active';
 
+const EASING_NAMES = [
+	'anticipate',
+	'backIn',
+	'backInOut',
+	'backOut',
+	'circIn',
+	'circInOut',
+	'circOut',
+	'easeIn',
+	'easeInOut',
+	'easeOut',
+];
+
 const CAPABILITY_EXPORTS = {
 	animate: [ 'animate' ],
 	inView: [ 'inView' ],
@@ -37,20 +50,8 @@ const CAPABILITY_EXPORTS = {
 	transform: [ 'transform' ],
 	transformValue: [ 'transformValue' ],
 	wrap: [ 'wrap' ],
+	...Object.fromEntries( EASING_NAMES.map( ( name ) => [ name, [ name ] ] ) ),
 };
-
-const EASING_NAMES = [
-	'anticipate',
-	'backIn',
-	'backInOut',
-	'backOut',
-	'circIn',
-	'circInOut',
-	'circOut',
-	'easeIn',
-	'easeInOut',
-	'easeOut',
-];
 
 export function resolve( capability ) {
 	const exportNames = CAPABILITY_EXPORTS[ capability ];
@@ -127,12 +128,8 @@ export function frame( callback ) {
 }
 
 export const easings = Object.freeze(
-	Object.fromEntries( EASING_NAMES.map( ( name ) => [ name, delegateExport( name ) ] ) ),
+	Object.fromEntries( EASING_NAMES.map( ( name ) => [ name, delegate( name ) ] ) ),
 );
-
-function delegateExport( exportName ) {
-	return ( ...args ) => window?.Motion?.[ exportName ]?.( ...args ) ?? null;
-}
 
 export function setSkipAnimations( skip ) {
 	const config = window?.Motion?.MotionGlobalConfig;
