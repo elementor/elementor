@@ -77,14 +77,22 @@ describe( 'ElementTile', () => {
 		expect( lock ).toHaveClass( 'eicon-lock', LOCK_CLASS );
 	} );
 
-	it( 'should not mark a widget icon that is itself eicon-lock as the lock badge', () => {
+	it( 'should keep the lock badge distinct from a widget icon that is itself eicon-lock', () => {
 		// Arrange & Act.
-		render( <ElementTile tile={ { ...tile, icon: 'eicon-lock' } } groupId="form" /> );
+		render( <ElementTile tile={ { ...tile, icon: 'eicon-lock', promotionType: 'atomic-form' } } groupId="form" /> );
 
 		// Assert.
-		expect( screen.queryByRole( 'img', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
 		// eslint-disable-next-line testing-library/no-node-access
-		expect( document.querySelector( `.${ LOCK_CLASS }` ) ).toBeNull();
+		const badges = document.querySelectorAll( `.${ LOCK_CLASS }` );
+		// eslint-disable-next-line testing-library/no-node-access
+		const lockIcons = Array.from( document.querySelectorAll( '.eicon-lock' ) );
+		const widgetIcon = lockIcons.find( ( element ) => ! element.classList.contains( LOCK_CLASS ) );
+
+		expect( badges ).toHaveLength( 1 );
+		expect( screen.getByRole( 'img', { name: 'Upgrade' } ) ).toHaveClass( LOCK_CLASS );
+		expect( lockIcons ).toHaveLength( 2 );
+		expect( widgetIcon ).toBeDefined();
+		expect( widgetIcon ).not.toHaveAttribute( 'role', 'img' );
 	} );
 
 	it( 'should insert the element when a regular tile is clicked', () => {

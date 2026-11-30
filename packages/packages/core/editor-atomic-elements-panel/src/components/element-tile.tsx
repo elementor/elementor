@@ -23,8 +23,8 @@ const LOCK_SX = {
 	position: 'absolute',
 	top: 4,
 	insetInlineEnd: 4,
-	// Raise specificity: the eicons `font-size: inherit` rule would otherwise win.
-	[ `&.${ LOCK_CLASS }` ]: { fontSize: 14 },
+	// `&&` doubles the generated class so (0,2,0) beats the eicons `font-size: inherit` rule regardless of order.
+	'&&': { fontSize: 14 },
 	lineHeight: 1,
 	color: 'text.disabled',
 };
