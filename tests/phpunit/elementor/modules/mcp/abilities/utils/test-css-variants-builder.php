@@ -83,6 +83,32 @@ class Test_Css_Variants_Builder extends TestCase {
 		$this->assertStringNotContainsString( 'color: red', $warnings->all()[0]['message'] );
 	}
 
+	public function test_build__skips_the_custom_css_warning_when_opted_out() {
+		// Arrange.
+		add_filter( self::LICENSE_FILTER, $this->keep_custom_css, 10, 2 );
+		$builder = $this->make_builder()->without_custom_css_fallback_warning();
+		$warnings = Warnings_Bag::make();
+
+		// Act.
+		$result = $builder->build_style( 'color: red; align-items: baseline;', self::CONFIG_ID, $warnings );
+
+		// Assert.
+		$this->assertTrue( $warnings->is_empty() );
+		$this->assertNotEmpty( $result['style']['variants'][0]['custom_css'] );
+	}
+
+	public function test_build__still_reports_dropped_custom_css_when_the_fallback_warning_is_off() {
+		// Arrange.
+		$builder = $this->make_builder()->without_custom_css_fallback_warning();
+		$warnings = Warnings_Bag::make();
+
+		// Act.
+		$builder->build( 'color: red; align-items: baseline;', self::CONFIG_ID, $warnings );
+
+		// Assert.
+		$this->assertSame( [ Css_Variants_Builder::UNSUPPORTED_CSS_CODE ], $warnings->codes() );
+	}
+
 	public function test_build__reports_dropped_custom_css_as_unsupported() {
 		// Arrange.
 		$builder = $this->make_builder();

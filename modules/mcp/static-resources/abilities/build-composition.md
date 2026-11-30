@@ -157,7 +157,7 @@ Read [elementor://global-variables] before styling. Create or update via `elemen
 - Literal `font-family` values MUST be a single Google Font family name (e.g. `Playfair Display`). NEVER pass fallback stacks (`Inter, sans-serif`) or generic families as the primary value.
 - Do NOT use the internal `e-gv-` id prefix (e.g. `var(--e-gv-wc26-gold)` is wrong; use `var(--wc26-gold)`)
 - Unrecognized variable references fall back to `custom_css` and return an `unknown_variable` warning
-- Other declarations with no Style panel control (for example `align-items: baseline`, `white-space: nowrap`) are saved as `custom_css` and return a `custom_css_fallback` warning: they render, but the Style panel can't edit them. Prefer a supported value when one gives the same look
+- Other declarations with no Style panel control (for example `align-items: baseline`, `white-space: nowrap`, `box-shadow: none`) are saved as `custom_css` and return a `custom_css_fallback` warning. It needs no action: they render as written, and only the Style panel can't edit them. Don't swap in lookalikes to silence it (`text-align: left/right` differ from `start/end` in right-to-left languages)
 
 ## GLOBAL CLASSES
 Read [elementor://global-classes] before composing. Create or update via `elementor/manage-classes`. Use `elementor/reorder-classes` when conflicting global class declarations need a priority change. Use class **labels** from that list — not internal ids.

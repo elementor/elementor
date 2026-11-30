@@ -39,6 +39,7 @@ class Css_Variants_Builder {
 	private Css_Converter $css_converter;
 	private array $active_breakpoints;
 	private ?Variables_Service $variables_service;
+	private bool $reports_custom_css_fallback = true;
 
 	public function __construct( Css_Converter $css_converter, array $active_breakpoints, ?Variables_Service $variables_service = null ) {
 		$this->css_converter = $css_converter;
@@ -57,6 +58,17 @@ class Css_Variants_Builder {
 			array_keys( Plugin::$instance->breakpoints->get_active_breakpoints() ),
 			$variables_service
 		);
+	}
+
+	/**
+	 * For styles nobody edits in the Style panel (a widget definition's defaults and presets), where custom CSS
+	 * is as good as a style prop. Dropped and unknown-variable declarations are still reported.
+	 */
+	public function without_custom_css_fallback_warning(): self {
+		$builder = clone $this;
+		$builder->reports_custom_css_fallback = false;
+
+		return $builder;
 	}
 
 	public static function create_css_converter( ?Variables_Service $variables_service ): Css_Converter {
@@ -192,12 +204,12 @@ class Css_Variants_Builder {
 			);
 		}
 
-		if ( ! empty( $kept_declarations ) ) {
+		if ( $this->reports_custom_css_fallback && ! empty( $kept_declarations ) ) {
 			$warnings->add(
 				self::CUSTOM_CSS_FALLBACK_CODE,
 				sprintf(
 					/* translators: %s: CSS declarations saved as custom CSS */
-					__( 'These declarations have no Style panel control, so they were saved as custom CSS: they render, but can only be edited as custom CSS. %s', 'elementor' ),
+					__( 'Saved as custom CSS and rendered as written; no action needed. They have no Style panel control, so change them only if the user needs to edit them in the panel, and don\'t swap in lookalikes: text-align left/right differ from start/end in right-to-left languages, and box-shadow: none is meant to be custom CSS. %s', 'elementor' ),
 					self::truncate_css_snippet( implode( '; ', array_unique( $kept_declarations ) ) . ';' )
 				),
 				$config_id
