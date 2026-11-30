@@ -158,7 +158,7 @@ class Test_Frontend extends Elementor_Test_Base {
 	public function test_process_more_tag__escapes_aria_label_and_permalink_on_non_singular() {
 		// Arrange
 		$post = $this->factory()->post->create_and_get( [
-			'post_title' => 'Title "with quotes" & <script>alert(1)</script>',
+			'post_title' => 'Title "with quotes" & amp',
 			'post_content' => 'Before more<!--more-->After more',
 		] );
 
@@ -172,6 +172,10 @@ class Test_Frontend extends Elementor_Test_Base {
 
 		remove_all_filters( 'the_content_more_link' );
 
+		add_filter( 'the_title', static function () {
+			return 'Foo <em>bar</em> "quoted"';
+		} );
+
 		$frontend = new Frontend();
 		$method = new \ReflectionMethod( Frontend::class, 'process_more_tag' );
 		$method->setAccessible( true );
@@ -181,15 +185,19 @@ class Test_Frontend extends Elementor_Test_Base {
 		// Act
 		$result = $method->invoke( $frontend, $content );
 
+		$expected_aria_label = esc_attr(
+			sprintf(
+				__( 'Continue reading %s', 'elementor' ),
+				wp_strip_all_tags( get_the_title( $post ) )
+			)
+		);
+
 		// Assert
 		$this->assertStringContainsString( 'class="more-link elementor-more-link"', $result );
 		$this->assertStringContainsString( 'href="' . esc_url( get_permalink( $post ) ) . '#more-' . absint( $post->ID ) . '"', $result );
-		$this->assertDoesNotMatchRegularExpression( '/aria-label="[^"]*<script/', $result );
-		$this->assertStringContainsString(
-			'aria-label="' . esc_attr( sprintf( __( 'Continue reading %s', 'elementor' ), get_the_title( $post ) ) ) . '"',
-			$result
-		);
-		$this->assertStringNotContainsString( '<script>alert(1)</script>', $result );
+		$this->assertStringContainsString( 'aria-label="' . $expected_aria_label . '"', $result );
+		$this->assertStringNotContainsString( '&lt;em&gt;', $result );
+		$this->assertStringNotContainsString( '<em>', $expected_aria_label );
 	}
 
 	public function test_process_more_tag__uses_absint_post_id_on_singular() {

@@ -1573,7 +1573,7 @@ class Frontend extends App {
 				sprintf(
 					/* translators: %s: Current post name. */
 					__( 'Continue reading %s', 'elementor' ),
-					get_the_title()
+					wp_strip_all_tags( get_the_title() )
 				)
 			),
 			$parts['more_text']
