@@ -33,6 +33,8 @@ class Module extends BaseModule {
 
 	const ANGIE_BLOCKED_BY_SITE_OPTION = 'elementor_angie_blocked_by_site';
 
+	const ABILITIES_READER_SCRIPT_HANDLE = 'e-abilities-reader';
+
 	public function get_name() {
 		return 'ai';
 	}
@@ -45,6 +47,7 @@ class Module extends BaseModule {
 		if ( is_admin() ) {
 			( new Preferences() )->register();
 			add_action( 'elementor/import-export/import-kit/runner/after-run', [ $this, 'handle_kit_install' ] );
+			add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_abilities_reader' ] );
 		}
 
 		$this->register_angie_in_panels_experiment();
@@ -94,6 +97,32 @@ class Module extends BaseModule {
 		add_action( 'elementor/element/container/section_effects/after_section_start', [ $this, 'register_ai_motion_effect_control' ], 10, 1 );
 		add_action( 'elementor/element/common/_section_transform/after_section_end', [ $this, 'register_ai_hover_effect_control' ], 10, 1 );
 		add_action( 'elementor/element/container/_section_transform/after_section_end', [ $this, 'register_ai_hover_effect_control' ], 10, 1 );
+	}
+
+	public function enqueue_abilities_reader(): void {
+		if ( ! $this->should_enqueue_abilities_reader() ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			self::ABILITIES_READER_SCRIPT_HANDLE,
+			$this->get_js_assets_url( 'abilities-reader' ),
+			[ 'wp-api-fetch' ],
+			ELEMENTOR_VERSION,
+			true
+		);
+	}
+
+	private function should_enqueue_abilities_reader(): bool {
+		if ( ! $this->is_ai_enabled() || ! self::is_angie_enabled() ) {
+			return false;
+		}
+
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return false;
+		}
+
+		return ! Hints::is_plugin_active( 'angie' );
 	}
 
 	public function is_ai_enabled() {
