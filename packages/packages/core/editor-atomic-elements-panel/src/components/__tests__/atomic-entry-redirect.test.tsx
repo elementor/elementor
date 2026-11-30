@@ -1,12 +1,18 @@
 import * as React from 'react';
-import { __privateUseRouteStatus as useRouteStatus } from '@elementor/editor-v1-adapters';
+import { ELEMENTS_PANEL_SELECTION, setElementsPanelSelection } from '@elementor/editor-elements-panel';
+import {
+	__privateIsRouteActive as isRouteActive,
+	__privateUseRouteStatus as useRouteStatus,
+} from '@elementor/editor-v1-adapters';
 import { render } from '@testing-library/react';
 
-import { setElementsPanelSelection } from '../../elements-panel-selection';
 import { usePanelActions, usePanelStatus } from '../../panel';
 import { AtomicEntryRedirect } from '../atomic-entry-redirect';
 
-jest.mock( '@elementor/editor-v1-adapters', () => ( { __privateUseRouteStatus: jest.fn() } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	__privateIsRouteActive: jest.fn(),
+	__privateUseRouteStatus: jest.fn(),
+} ) );
 jest.mock( '../../panel', () => ( { usePanelActions: jest.fn(), usePanelStatus: jest.fn() } ) );
 
 describe( 'AtomicEntryRedirect', () => {
@@ -14,10 +20,11 @@ describe( 'AtomicEntryRedirect', () => {
 
 	beforeEach( () => {
 		open.mockClear();
-		setElementsPanelSelection( 'atomic' );
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		jest.mocked( usePanelActions ).mockReturnValue( { open, close: jest.fn() } );
 		jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
 		jest.mocked( useRouteStatus ).mockReturnValue( { isActive: true, isBlocked: false } );
+		jest.mocked( isRouteActive ).mockReturnValue( true );
 	} );
 
 	it( 'should open the atomic panel when the elements route is active and atomic is selected', () => {
@@ -30,7 +37,7 @@ describe( 'AtomicEntryRedirect', () => {
 
 	it( 'should not open the atomic panel when legacy is selected', () => {
 		// Arrange.
-		setElementsPanelSelection( 'non_atomic' );
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
 
 		// Act.
 		render( <AtomicEntryRedirect /> );
@@ -58,6 +65,18 @@ describe( 'AtomicEntryRedirect', () => {
 		render( <AtomicEntryRedirect /> );
 
 		// Assert.
+		expect( open ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should not open the atomic panel when the elements route was left before the effect ran', () => {
+		// Arrange - the render saw the elements route, but another panel (e.g. Design System) moved the route on.
+		jest.mocked( isRouteActive ).mockReturnValue( false );
+
+		// Act.
+		render( <AtomicEntryRedirect /> );
+
+		// Assert.
+		expect( isRouteActive ).toHaveBeenCalledWith( 'panel/elements' );
 		expect( open ).not.toHaveBeenCalled();
 	} );
 } );

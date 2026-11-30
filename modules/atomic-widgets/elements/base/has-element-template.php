@@ -34,7 +34,24 @@ trait Has_Element_Template {
 		$config['twig_templates'] = $this->get_templates_contents();
 		$config['base_styles_dictionary'] = $this->get_base_styles_dictionary();
 
+		$extra_context = $this->get_template_extra_context();
+
+		if ( ! empty( $extra_context ) ) {
+			$config['template_context'] = $extra_context;
+		}
+
 		return $config;
+	}
+
+	/**
+	 * Static, element-level values exposed to the Twig template on both the frontend and the editor canvas.
+	 * Must not depend on element settings, since the editor receives it once per page load.
+	 * Values are sent to every user who can open the editor: only return data that is already public
+	 * in the rendered frontend, never server-side secrets.
+	 * Core context keys (id, settings, type, ...) take precedence over these.
+	 */
+	protected function get_template_extra_context(): array {
+		return [];
 	}
 
 	protected function get_shared_templates(): array {
@@ -97,7 +114,7 @@ trait Has_Element_Template {
 	protected function build_base_template_context(): array {
 		$settings = $this->get_atomic_settings();
 
-		return [
+		return array_merge( $this->get_template_extra_context(), [
 			'id' => $this->get_id(),
 			'interaction_id' => $this->get_interaction_id(),
 			'type' => $this->get_name(),
@@ -105,7 +122,7 @@ trait Has_Element_Template {
 			'tag' => static::get_computed_html_tag( $settings ),
 			'base_styles' => $this->get_base_styles_dictionary(),
 			'children_placeholder' => $this->get_children_placeholder(),
-		];
+		] );
 	}
 
 	public function before_render() {
