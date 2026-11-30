@@ -4,10 +4,6 @@ on:
   merge_group:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  # "Enhanced Code Review" is a required check, so it must report on merge queue
-  # commits too. Every job here runs only on pull_request, so on merge_group they
-  # are skipped, and a skipped required check counts as passed.
-  merge_group:
 
 jobs:
   check-label:

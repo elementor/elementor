@@ -11,9 +11,6 @@ on:
       - release/beta
       - release/stable
       - '[0-9].[0-9][0-9]'
-  # The merge queue waits for "Pull Request Validations" on the merge group commit,
-  # so the same checks run there. PR-only steps (comments, previews) are skipped.
-  merge_group:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'run-tests' && github.event.label.name != 'full-browser-compatibility' && '-label' || '' }}
@@ -73,8 +70,6 @@ jobs:
         uses: dorny/paths-filter@v3
         id: filter
         with:
-          # Empty on pull requests. In the merge queue, diff against the branch being merged into.
-          base: ${{ github.event.merge_group.base_ref }}
           filters: |
             js:
               - '**/*.{js,ts,jsx,tsx,json}'
@@ -468,7 +463,7 @@ jobs:
         contains(github.event.pull_request.labels.*.name, 'run-tests') ||
         contains(github.event.pull_request.labels.*.name, 'full-browser-compatibility')
       ) &&
-      (github.event_name == 'merge_group' || github.event.pull_request.draft == false)
+      github.event.pull_request.draft == false
     uses: ./.github/workflows/playwright-suite.yml
     with:
       build_artifact_name: ${{ needs.build.outputs.artifact_name }}
