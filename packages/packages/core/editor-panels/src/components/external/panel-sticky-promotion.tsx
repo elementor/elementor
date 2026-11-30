@@ -1,11 +1,7 @@
 import * as React from 'react';
 
-function getStickyPromotion() {
-	return window.elementor?.config?.editingPanelStickyPromotion;
-}
-
-export const EditingPanelStickyPromotion = () => {
-	const promotion = getStickyPromotion();
+export default function PanelStickyPromotion() {
+	const promotion = window.elementor?.config?.editingPanelStickyPromotion;
 
 	if ( ! promotion ) {
 		return null;
@@ -21,4 +17,4 @@ export const EditingPanelStickyPromotion = () => {
 			</div>
 		</div>
 	);
-};
+}
