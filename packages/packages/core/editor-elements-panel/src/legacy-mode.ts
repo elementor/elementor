@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import {
+	ELEMENTS_PANEL_SELECTION,
 	getElementsPanelSelection,
 	subscribeToElementsPanelSelection,
 	useElementsPanelSelection,
@@ -10,7 +11,7 @@ import { isAtomicElementsPanelEnabled } from './gate';
 export function useIsLegacyElementsPanelSelected() {
 	const selection = useElementsPanelSelection();
 
-	return isAtomicElementsPanelEnabled() && selection === 'non_atomic';
+	return isAtomicElementsPanelEnabled() && selection === ELEMENTS_PANEL_SELECTION.NON_ATOMIC;
 }
 
 export function useOnSwitchToLegacyElementsPanel( callback: () => void ) {
@@ -24,7 +25,11 @@ export function useOnSwitchToLegacyElementsPanel( callback: () => void ) {
 		return subscribeToElementsPanelSelection( () => {
 			const next = getElementsPanelSelection();
 
-			if ( previous === 'atomic' && next === 'non_atomic' && isAtomicElementsPanelEnabled() ) {
+			if (
+				previous === ELEMENTS_PANEL_SELECTION.ATOMIC &&
+				next === ELEMENTS_PANEL_SELECTION.NON_ATOMIC &&
+				isAtomicElementsPanelEnabled()
+			) {
 				callbackRef.current();
 			}
 

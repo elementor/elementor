@@ -1,10 +1,15 @@
 import { useSyncExternalStore } from 'react';
 
-export type ElementsPanelSelection = 'atomic' | 'non_atomic';
+export const ELEMENTS_PANEL_SELECTION = {
+	ATOMIC: 'atomic',
+	NON_ATOMIC: 'non_atomic',
+} as const;
+
+export type ElementsPanelSelection = ( typeof ELEMENTS_PANEL_SELECTION )[ keyof typeof ELEMENTS_PANEL_SELECTION ];
 
 const STORAGE_KEY = 'elementor:new-experience:elements-panel';
-const DEFAULT_SELECTION: ElementsPanelSelection = 'atomic';
-const SELECTIONS: ElementsPanelSelection[] = [ 'atomic', 'non_atomic' ];
+const DEFAULT_SELECTION: ElementsPanelSelection = ELEMENTS_PANEL_SELECTION.ATOMIC;
+const SELECTIONS: ElementsPanelSelection[] = Object.values( ELEMENTS_PANEL_SELECTION );
 
 const listeners = new Set< () => void >();
 

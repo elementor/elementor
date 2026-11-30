@@ -1,7 +1,8 @@
 import * as React from 'react';
 import {
-	__privateGetElementsPanelSelection as getElementsPanelSelection,
-	__privateSetElementsPanelSelection as setElementsPanelSelection,
+	ELEMENTS_PANEL_SELECTION,
+	getElementsPanelSelection,
+	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
 import { fireEvent, render, screen } from '@testing-library/react';
 
@@ -19,56 +20,84 @@ describe( 'ElementsPanelSwitcher', () => {
 		open.mockClear();
 		close.mockClear();
 		mockIsDragging.mockReturnValue( false );
-		setElementsPanelSelection( 'atomic' );
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.ATOMIC );
 	} );
 
 	it( 'should save legacy and close the atomic panel when switching to legacy', () => {
 		// Arrange.
-		render( <ElementsPanelSwitcher value="atomic" isBlocked={ false } open={ open } close={ close } /> );
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
 
 		// Act.
 		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
 
 		// Assert.
-		expect( getElementsPanelSelection() ).toBe( 'non_atomic' );
+		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
 		expect( close ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'should save atomic and open the atomic panel when switching to atomic', () => {
 		// Arrange.
-		setElementsPanelSelection( 'non_atomic' );
-		render( <ElementsPanelSwitcher value="non_atomic" isBlocked={ false } open={ open } close={ close } /> );
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
 
 		// Act.
 		fireEvent.click( screen.getByLabelText( 'Atomic elements panel' ) );
 
 		// Assert.
-		expect( getElementsPanelSelection() ).toBe( 'atomic' );
+		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		expect( open ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'should not switch while dragging', () => {
 		// Arrange.
 		mockIsDragging.mockReturnValue( true );
-		render( <ElementsPanelSwitcher value="atomic" isBlocked={ false } open={ open } close={ close } /> );
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
 
 		// Act.
 		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
 
 		// Assert.
-		expect( getElementsPanelSelection() ).toBe( 'atomic' );
+		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		expect( close ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should not switch when the panel is blocked', () => {
 		// Arrange.
-		render( <ElementsPanelSwitcher value="atomic" isBlocked={ true } open={ open } close={ close } /> );
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ true }
+				open={ open }
+				close={ close }
+			/>
+		);
 
 		// Act.
 		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
 
 		// Assert.
-		expect( getElementsPanelSelection() ).toBe( 'atomic' );
+		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		expect( close ).not.toHaveBeenCalled();
 	} );
 } );

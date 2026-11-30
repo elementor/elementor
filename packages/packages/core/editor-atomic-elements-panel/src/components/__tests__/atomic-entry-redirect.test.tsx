@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { __privateSetElementsPanelSelection as setElementsPanelSelection } from '@elementor/editor-elements-panel';
+import { ELEMENTS_PANEL_SELECTION, setElementsPanelSelection } from '@elementor/editor-elements-panel';
 import { __privateUseRouteStatus as useRouteStatus } from '@elementor/editor-v1-adapters';
 import { render } from '@testing-library/react';
 
@@ -14,7 +14,7 @@ describe( 'AtomicEntryRedirect', () => {
 
 	beforeEach( () => {
 		open.mockClear();
-		setElementsPanelSelection( 'atomic' );
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		jest.mocked( usePanelActions ).mockReturnValue( { open, close: jest.fn() } );
 		jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
 		jest.mocked( useRouteStatus ).mockReturnValue( { isActive: true, isBlocked: false } );
@@ -30,7 +30,7 @@ describe( 'AtomicEntryRedirect', () => {
 
 	it( 'should not open the atomic panel when legacy is selected', () => {
 		// Arrange.
-		setElementsPanelSelection( 'non_atomic' );
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
 
 		// Act.
 		render( <AtomicEntryRedirect /> );
