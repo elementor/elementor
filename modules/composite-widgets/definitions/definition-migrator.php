@@ -3,7 +3,6 @@
 namespace Elementor\Modules\CompositeWidgets\Definitions;
 
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
-use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Schema_Resolver;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -25,6 +24,10 @@ class Definition_Migrator {
 			$this->orchestrator->migrate_data( $definition['template'] );
 		}
 
+		if ( is_array( $definition['style']['defaults'] ?? null ) ) {
+			$this->migrate_part_styles( $definition['style']['defaults'] );
+		}
+
 		if ( ! is_array( $definition['style']['appearance'] ?? null ) ) {
 			return;
 		}
@@ -35,36 +38,21 @@ class Definition_Migrator {
 			}
 
 			foreach ( $preset['options'] as &$option ) {
-				if ( ! is_array( $option['set'] ?? null ) ) {
-					continue;
-				}
-
-				foreach ( $option['set'] as &$write ) {
-					$this->migrate_preset_write( $write );
+				if ( is_array( $option['styles'] ?? null ) ) {
+					$this->migrate_part_styles( $option['styles'] );
 				}
 			}
 		}
 	}
 
 	/**
-	 * Preset values are keyed by breakpoint, so they are wrapped as style variants for the duration
-	 * of the migration: the schema resolver only finds style prop types under `variants` / `props`.
+	 * Each part style is `{ variants: [ { props } ] }`, the path the schema resolver finds style prop types under.
 	 */
-	private function migrate_preset_write( &$write ): void {
-		if ( ! is_array( $write['style'] ?? null ) ) {
-			return;
-		}
-
-		foreach ( $write['style'] as &$props ) {
-			if ( ! is_array( $props ) ) {
-				continue;
+	private function migrate_part_styles( array &$part_styles ): void {
+		foreach ( $part_styles as &$style ) {
+			if ( is_array( $style ) ) {
+				$this->orchestrator->migrate_data( $style );
 			}
-
-			$wrapped = [ Schema_Resolver::STYLE_VARIANTS_PATH => [ [ Schema_Resolver::STYLE_PROPS_PATH => $props ] ] ];
-
-			$this->orchestrator->migrate_data( $wrapped );
-
-			$props = $wrapped[ Schema_Resolver::STYLE_VARIANTS_PATH ][0][ Schema_Resolver::STYLE_PROPS_PATH ];
 		}
 	}
 }

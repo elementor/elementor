@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useMemo, useState } from 'react';
-import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
+import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
 import { Box, ErrorBoundary, Tab, Tabs, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -51,6 +51,8 @@ const TABS_SX = {
 	},
 };
 
+const PANEL_BODY_SX = { overflowY: 'auto', height: 'auto', flex: 1, minHeight: 0 };
+
 export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'value' > ) {
 	const widgets = useAtomicWidgets();
 	const [ query, setQuery ] = useState( '' );
@@ -97,7 +99,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					<Tab value={ ELEMENTS_TAB } label={ __( 'Elements', 'elementor' ) } />
 					<Tab value="my-library" label={ __( 'My Library', 'elementor' ) } />
 				</Tabs>
-				<PanelBody sx={ { overflowY: 'auto' } } onKeyDown={ onKeyDown }>
+				<PanelBody sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
 					<ElementsSearch
 						value={ query }
 						isSearching={ isSearching }
@@ -123,6 +125,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 						) }
 					</Box>
 				</PanelBody>
+				<PanelStickyPromotion />
 			</Panel>
 		</ErrorBoundary>
 	);
