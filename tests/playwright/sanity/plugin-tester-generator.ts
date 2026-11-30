@@ -12,15 +12,53 @@ const isBelowVersion = ( currentVersion?: string, minVersion?: string ) => {
 
 const lawFirmAboutEditorUrl = '/law-firm-about/?elementor';
 
-const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, customPanelTimeout?: number ): Promise<void> => {
+type OnboardingRedirect = {
+	urlPart: string,
+	dismiss: ( page: Page ) => Promise<void>,
+};
+
+type PluginConfig = {
+	pluginName: string,
+	installSource: 'api' | 'cli' | 'zip',
+	hasInstallationPage?: boolean,
+	dependency?: string,
+	minPhp?: string,
+	minWp?: string,
+	// Some plugins redirect the first admin request after activation to their own setup wizard.
+	onboardingRedirect?: OnboardingRedirect,
+};
+
+const gotoLawFirmAboutEditor = async ( page: Page ): Promise<void> => {
 	await page.goto( lawFirmAboutEditorUrl, {
 		waitUntil: 'domcontentloaded',
 		timeout: timeouts.heavyAction,
 	} );
-	await wpAdmin.waitForPanel( customPanelTimeout );
 };
 
-const pluginList: { pluginName: string, installSource: 'api' | 'cli' | 'zip', hasInstallationPage?: boolean, dependency?: string, minPhp?: string, minWp?: string }[] = [
+const isEditorUrl = ( url: string ) => url.includes( 'action=elementor' );
+
+const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, onboardingRedirect?: OnboardingRedirect ): Promise<void> => {
+	await gotoLawFirmAboutEditor( page );
+
+	// The redirect to a plugin's setup wizard is server-side, so the final URL is known right after `goto`.
+	// It must be handled before `waitForPanel`, which would otherwise wait for `window.elementor` on a page that never has it.
+	if ( onboardingRedirect && page.url().includes( onboardingRedirect.urlPart ) ) {
+		await onboardingRedirect.dismiss( page );
+		await gotoLawFirmAboutEditor( page );
+	}
+
+	if ( ! isEditorUrl( page.url() ) ) {
+		throw new Error( `Expected the Elementor editor, but the page was redirected to ${ page.url() }` );
+	}
+
+	await wpAdmin.waitForPanel();
+};
+
+const uninstallPlugin = async ( pluginName: string ): Promise<void> => {
+	await wpCli( `wp plugin uninstall ${ pluginName } --deactivate` );
+};
+
+const pluginList: PluginConfig[] = [
 	{ pluginName: 'essential-addons-for-elementor-lite', installSource: 'api' },
 	{ pluginName: 'jetsticky-for-elementor', installSource: 'api' },
 	{ pluginName: 'jetgridbuilder', installSource: 'api' },
@@ -30,11 +68,18 @@ const pluginList: { pluginName: string, installSource: 'api' | 'cli' | 'zip', ha
 	{ pluginName: 'addon-elements-for-elementor-page-builder', installSource: 'api' },
 	{ pluginName: 'anywhere-elementor', installSource: 'api' },
 	{ pluginName: 'astra-sites', installSource: 'api', hasInstallationPage: true },
-	// { pluginName: 'connect-polylang-elementor', installSource: 'api', dependency: 'polylang' },
+	// { pluginName: 'connect-polylang-elementor', installSource: 'api', dependency: 'polylang', onboardingRedirect: { urlPart: 'page=mlang_wizard', dismiss: ( page ) => page.getByRole( 'link', { name: 'Not right now' } ).click() } },
 	{ pluginName: 'dynamic-visibility-for-elementor', installSource: 'api' },
 	{ pluginName: 'elementskit-lite', installSource: 'api' },
 	{ pluginName: 'exclusive-addons-for-elementor', installSource: 'api', hasInstallationPage: true },
-	{ pluginName: 'header-footer-elementor', installSource: 'api' },
+	{
+		pluginName: 'header-footer-elementor',
+		installSource: 'api',
+		onboardingRedirect: {
+			urlPart: 'page=hfe',
+			dismiss: ( page ) => page.getByText( 'Exit Guided Setup' ).click(),
+		},
+	},
 	{ pluginName: 'jeg-elementor-kit', installSource: 'cli' },
 	{ pluginName: 'make-column-clickable-elementor', installSource: 'api' },
 	{ pluginName: 'metform', installSource: 'cli' },
@@ -70,18 +115,18 @@ export const generatePluginTests = ( testType: string ) => {
 			test.skip( isBelowVersion( process.env.PHP_VERSION, plugin.minPhp ), `Requires PHP ${ plugin.minPhp }+` );
 			test.skip( isBelowVersion( process.env.WP_CORE_VERSION, plugin.minWp ), `Requires WordPress ${ plugin.minWp }+` );
 
-			const isHeaderFooterElementor = 'header-footer-elementor' === plugin.pluginName;
-			if ( isHeaderFooterElementor ) {
-				test.setTimeout( timeouts.singleTest * 2 );
+			if ( testInfo.retry > 0 ) {
+				// A previous attempt may have failed before its cleanup finished, leaving the plugin folder behind.
+				// Installing over it fails with `folder_exists`, so every retry would fail for an unrelated reason.
+				await uninstallPlugin( plugin.pluginName ).catch( () => {} );
 			}
 
-			let pluginTechnicalName: string;
 			if ( plugin.dependency ) {
 				await wpCli( `wp plugin install ${ plugin.dependency } --activate` );
 			}
 			switch ( plugin.installSource ) {
 				case 'api':
-					pluginTechnicalName = await apiRequests.installPlugin( page.context().request, plugin.pluginName, true );
+					await apiRequests.installPlugin( page.context().request, plugin.pluginName, true );
 					break;
 				case 'cli':
 					await wpCli( `wp plugin install ${ plugin.pluginName } --activate` );
@@ -90,6 +135,8 @@ export const generatePluginTests = ( testType: string ) => {
 					await wpCli( `wp plugin install elementor-playwright/plugin-tester-plugins/${ plugin.pluginName }.zip --activate` );
 					break;
 			}
+
+			let testError: unknown;
 
 			try {
 				const editor = new EditorPage( page, testInfo );
@@ -116,19 +163,7 @@ export const generatePluginTests = ( testType: string ) => {
 					}
 				}
 
-				const panelTimeout = isHeaderFooterElementor ? timeouts.panelLoad : undefined;
-
-				await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
-
-				if ( 'connect-polylang-elementor' === plugin.pluginName && page.url().includes( 'page=mlang_wizard' ) ) {
-					await page.getByRole( 'link', { name: 'Not right now' } ).click();
-					await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
-				}
-
-				if ( isHeaderFooterElementor && page.url().includes( 'page=hfe' ) ) {
-					await page.getByText( 'Exit Guided Setup' ).click();
-					await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
-				}
+				await openLawFirmAboutInElementor( page, wpAdmin, plugin.onboardingRedirect );
 
 				await wpAdmin.closeAnnouncementsIfVisible();
 
@@ -148,12 +183,22 @@ export const generatePluginTests = ( testType: string ) => {
 				await editor.closeNavigatorIfOpen();
 
 				await expect.soft( page ).toHaveScreenshot( 'editor.png', { fullPage: true } );
+			} catch ( error ) {
+				testError = error;
+				throw error;
 			} finally {
-				if ( 'api' === plugin.installSource ) {
-					await apiRequests.deactivatePlugin( page.context().request, pluginTechnicalName );
-					await apiRequests.deletePlugin( page.context().request, pluginTechnicalName );
-				} else {
-					await wpCli( `wp plugin uninstall ${ plugin.pluginName } --deactivate` );
+				// Uninstall through WP-CLI rather than the REST API: it runs PHP directly instead of going through
+				// the web server, so it isn't bound by the 5s API request timeout or queued behind the open editor's requests.
+				try {
+					await uninstallPlugin( plugin.pluginName );
+				} catch ( cleanupError ) {
+					// Don't let a cleanup failure hide the real reason the test failed.
+					if ( ! testError ) {
+						throw cleanupError;
+					}
+
+					// eslint-disable-next-line no-console
+					console.warn( `Failed to uninstall "${ plugin.pluginName }" after a failed test:`, cleanupError );
 				}
 			}
 		} );
