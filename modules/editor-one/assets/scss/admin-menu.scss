@@ -1,4 +1,4 @@
-#adminmenu {
+#adminmenu .elementor-has-flyout {
 	--editor-one-flyout-menu-bg: #2c3338;
 	--editor-one-flyout-menu-bg-level-4: #23282d;
 	--editor-one-flyout-menu-bg-hover: #2c3338;
@@ -33,11 +33,8 @@
 	--editor-one-flyout-menu-box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
 	--editor-one-flyout-menu-folded-left: 36px;
 
-	.elementor-has-flyout {
-
-        & .elementor-submenu-flyout {
-            display: none;
-        }
+	& .elementor-submenu-flyout {
+		display: none;
 	}
 }
 
@@ -170,7 +167,7 @@
 }
 
 [class*="branch-7"] {
-	#adminmenu {
+	#adminmenu .elementor-has-flyout {
 		--editor-one-flyout-menu-bg: rgb(12.15, 12.15, 12.15);
         --editor-one-flyout-menu-bg-level-4: rgb(12.15, 12.15, 12.15);
         --editor-one-flyout-menu-bg-hover: rgb(12.15, 12.15, 12.15);
