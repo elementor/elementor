@@ -51,45 +51,48 @@ class Auth_Md extends Abstract_Well_Known_Endpoint {
 		$usage_target  = $advertise_mcp ? ' with every MCP request' : '';
 
 		/* phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped */
-		$markdown = <<<MD
-# Authentication — {$site_name}
-
-> **Machine-readable metadata**
-{$metadata}
-
----
-
-{$mcp_section}## Authentication Methods
-
-{$oauth_section}### Application Passwords (active)
-
-WordPress Application Passwords provide per-agent, individually-revocable
-credentials without requiring a full OAuth setup. They are available on
-WordPress 5.6 and later, over HTTPS.
-
-**Steps to obtain credentials:**
-
-1. Ask the site owner to create a dedicated WordPress user for your agent,
-   with the lowest role that covers what you need to read.
-2. In *Users → Profile* (or *Users → Edit User* for another account), open
-   *Application Passwords* → *Add New*.
-3. Name the credential after your agent (e.g. `my-agent-prod`). WordPress shows
-   that name, the creation date, and the last-used date and IP on the same screen.
-4. Copy the generated password — it is shown once and cannot be retrieved later.
-
-**Usage:**
-
-Send HTTP Basic authentication{$usage_target}:
-
-```
-Authorization: Basic base64(username:application_password)
-```
-
-**Permissions:** An application password grants exactly the capabilities of the
-WordPress user it belongs to. There is no separate Elementor role or scope to
-assign. The discovery documents and Markdown page variants on this site are
-public and require no credentials.
-MD;
+		$markdown = implode(
+			"\n",
+			[
+				'# Authentication — ' . $site_name,
+				'',
+				'> **Machine-readable metadata**',
+				$metadata,
+				'',
+				'---',
+				'',
+				$mcp_section . '## Authentication Methods',
+				'',
+				$oauth_section . '### Application Passwords (active)',
+				'',
+				'WordPress Application Passwords provide per-agent, individually-revocable',
+				'credentials without requiring a full OAuth setup. They are available on',
+				'WordPress 5.6 and later, over HTTPS.',
+				'',
+				'**Steps to obtain credentials:**',
+				'',
+				'1. Ask the site owner to create a dedicated WordPress user for your agent,',
+				'   with the lowest role that covers what you need to read.',
+				'2. In *Users → Profile* (or *Users → Edit User* for another account), open',
+				'   *Application Passwords* → *Add New*.',
+				'3. Name the credential after your agent (e.g. `my-agent-prod`). WordPress shows',
+				'   that name, the creation date, and the last-used date and IP on the same screen.',
+				'4. Copy the generated password — it is shown once and cannot be retrieved later.',
+				'',
+				'**Usage:**',
+				'',
+				'Send HTTP Basic authentication' . $usage_target . ':',
+				'',
+				'```',
+				'Authorization: Basic base64(username:application_password)',
+				'```',
+				'',
+				'**Permissions:** An application password grants exactly the capabilities of the',
+				'WordPress user it belongs to. There is no separate Elementor role or scope to',
+				'assign. The discovery documents and Markdown page variants on this site are',
+				'public and require no credentials.',
+			]
+		);
 		/* phpcs:enable */
 
 		/**
@@ -125,19 +128,22 @@ MD;
 		$mcp_endpoint = Mcp_Discovery::get_server_url();
 		$is_ssl       = is_ssl() ? 'yes' : 'no (HTTPS required in production)';
 
-		return <<<MD
-## MCP Endpoint
-
-| Property  | Value |
-|-----------|-------|
-| URL       | `{$mcp_endpoint}` |
-| Transport | Streamable HTTP (MCP spec 2025-11-25) |
-| Protocol  | JSON-RPC 2.0 over HTTP POST |
-| HTTPS     | {$is_ssl} |
-
----
-
-MD;
+		return implode(
+			"\n",
+			[
+				'## MCP Endpoint',
+				'',
+				'| Property  | Value |',
+				'|-----------|-------|',
+				'| URL       | `' . $mcp_endpoint . '` |',
+				'| Transport | Streamable HTTP (MCP spec 2025-11-25) |',
+				'| Protocol  | JSON-RPC 2.0 over HTTP POST |',
+				'| HTTPS     | ' . $is_ssl . ' |',
+				'',
+				'---',
+				'',
+			]
+		);
 	}
 
 	private function oauth_section( string $home ): string {
@@ -152,16 +158,19 @@ MD;
 			rest_url( 'elementor/agents/oauth/token' )
 		);
 
-		return <<<MD
-
-### OAuth 2.1 + PKCE (available)
-
-| Property             | Value |
-|----------------------|-------|
-| Authorization server | `{$home}.well-known/oauth-authorization-server` |
-| Token endpoint       | `{$token_url}` |
-| Grant type           | `authorization_code` with PKCE (S256) |
-
-MD;
+		return implode(
+			"\n",
+			[
+				'',
+				'### OAuth 2.1 + PKCE (available)',
+				'',
+				'| Property             | Value |',
+				'|----------------------|-------|',
+				'| Authorization server | `' . $home . '.well-known/oauth-authorization-server` |',
+				'| Token endpoint       | `' . $token_url . '` |',
+				'| Grant type           | `authorization_code` with PKCE (S256) |',
+				'',
+			]
+		);
 	}
 }
