@@ -141,6 +141,32 @@ class Test_Robots_Txt_Handler extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'Allow: /', $output );
 	}
 
+	public function test_add_rules__replaces_site_content_signal_for_managed_bot_and_keeps_disallow() {
+		// Arrange
+		$handler = new Robots_Txt_Handler( $this->settings );
+		$input   = "User-agent: *\nDisallow: /wp-admin/\n\nUser-agent: GPTBot\nDisallow: /private/\nContent-Signal: search=no, ai-input=no, ai-train=no\n";
+
+		// Act
+		$output = $handler->add_rules( $input, true );
+
+		// Assert
+		$this->assertStringContainsString( "User-agent: GPTBot\nDisallow: /private/\n", $output );
+		$this->assertStringNotContainsString( 'Content-Signal: search=no, ai-input=no, ai-train=no', $output );
+		$this->assertSame( 1, substr_count( $output, "User-agent: GPTBot\nContent-Signal: search=yes, ai-input=yes, ai-train=no" ) );
+	}
+
+	public function test_add_rules__second_pass_gives_same_output_with_site_signal() {
+		// Arrange
+		$handler = new Robots_Txt_Handler( $this->settings );
+		$first   = $handler->add_rules( "User-agent: GPTBot\nDisallow: /private/\nContent-Signal: search=no, ai-input=no, ai-train=no\n", true );
+
+		// Act
+		$second = $handler->add_rules( $first, true );
+
+		// Assert
+		$this->assertSame( $first, $second );
+	}
+
 	public function test_add_rules__second_pass_gives_same_output() {
 		// Arrange
 		$handler = new Robots_Txt_Handler( $this->settings );
@@ -219,7 +245,7 @@ class Test_Robots_Txt_Handler extends Elementor_Test_Base {
 		$handler->register();
 
 		// Assert
-		$this->assertNotFalse( has_filter( 'robots_txt', [ $handler, 'add_rules' ] ) );
+		$this->assertSame( Robots_Txt_Handler::FILTER_PRIORITY, has_filter( 'robots_txt', [ $handler, 'add_rules' ] ) );
 		$this->assertFalse( $handler->get_status()['physical_file_exists'] );
 	}
 

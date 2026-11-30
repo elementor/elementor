@@ -47,6 +47,45 @@ class Test_Robots_Txt_Parser extends TestCase {
 		$this->assertSame( [ 'Disallow: /a/' ], $result['wildcard_rules'] );
 	}
 
+	public function test_strip_content_signals__removes_signal_from_managed_bot_group_and_keeps_rules() {
+		// Arrange
+		$parser  = new Robots_Txt_Parser();
+		$content = "User-agent: *\nDisallow: /a/\n\nuser-agent: gptbot\nDisallow: /private/\nContent-Signal: search=no, ai-input=no, ai-train=no\n";
+
+		// Act
+		$result = $parser->strip_content_signals( $content, [ 'GPTBot' ] );
+
+		// Assert
+		$this->assertStringNotContainsString( 'Content-Signal', $result );
+		$this->assertStringContainsString( "user-agent: gptbot\nDisallow: /private/", $result );
+		$this->assertStringContainsString( "User-agent: *\nDisallow: /a/", $result );
+	}
+
+	public function test_strip_content_signals__keeps_signal_in_group_shared_with_unmanaged_bot() {
+		// Arrange
+		$parser  = new Robots_Txt_Parser();
+		$content = "User-agent: GPTBot\nUser-agent: Bingbot\nContent-Signal: search=no, ai-input=no, ai-train=no\n";
+
+		// Act
+		$result = $parser->strip_content_signals( $content, [ 'GPTBot' ] );
+
+		// Assert
+		$this->assertSame( $content, $result );
+	}
+
+	public function test_strip_content_signals__keeps_signal_in_wildcard_group() {
+		// Arrange
+		$parser  = new Robots_Txt_Parser();
+		$content = "User-agent: *\nContent-Signal: search=yes, ai-input=no, ai-train=no\n\nUser-agent: GPTBot\nContent-Signal: search=no, ai-input=no, ai-train=no\n";
+
+		// Act
+		$result = $parser->strip_content_signals( $content, [ 'GPTBot' ] );
+
+		// Assert
+		$this->assertStringContainsString( 'Content-Signal: search=yes, ai-input=no, ai-train=no', $result );
+		$this->assertStringNotContainsString( 'search=no', $result );
+	}
+
 	public function test_parse__lowercases_explicit_user_agents() {
 		// Arrange
 		$parser  = new Robots_Txt_Parser();

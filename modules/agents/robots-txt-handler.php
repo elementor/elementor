@@ -16,7 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * `User-agent: *`, so each group repeats the site's `*` rules, unless the site
  * already defines a group for that bot. A bot with every permission off gets
  * `Disallow: /`. Bots outside that list get no group and fall back to the
- * site's `User-agent: *` rules.
+ * site's `User-agent: *` rules. Content-Signal lines the site already has in a
+ * managed bot's own group are replaced by the admin's choice. The callback runs
+ * at the last filter priority so it sees rules added by SEO plugins.
  *
  * The rules are wrapped in a delimited block so they can be identified and
  * replaced idempotently:
@@ -34,6 +36,8 @@ class Robots_Txt_Handler {
 
 	const BLOCK_BEGIN = '# BEGIN Elementor Agent Ready';
 	const BLOCK_END   = '# END Elementor Agent Ready';
+
+	const FILTER_PRIORITY = PHP_INT_MAX;
 
 	const SITE_WIDE_CONTENT_SIGNAL = [
 		Agent_Ready_Settings::BOT_PERMISSION_SEARCH   => true,
@@ -78,7 +82,7 @@ class Robots_Txt_Handler {
 			return;
 		}
 
-		add_filter( 'robots_txt', [ $this, 'add_rules' ], 20, 2 );
+		add_filter( 'robots_txt', [ $this, 'add_rules' ], self::FILTER_PRIORITY, 2 );
 	}
 
 	/**
@@ -93,16 +97,14 @@ class Robots_Txt_Handler {
 			return $this->strip_block( $output );
 		}
 
-		$block = $this->build_block( $this->parser->parse( $this->strip_block( $output ) ) );
+		$site_output = $this->parser->strip_content_signals(
+			$this->strip_block( $output ),
+			array_keys( $this->settings->get_managed_bots() )
+		);
 
-		if ( false !== strpos( $output, self::BLOCK_BEGIN ) ) {
-			$pattern = '/' . preg_quote( self::BLOCK_BEGIN, '/' ) . '.*?' . preg_quote( self::BLOCK_END, '/' ) . '/s';
-			$output  = preg_replace( $pattern, $block, $output );
+		$block = $this->build_block( $this->parser->parse( $site_output ) );
 
-			return rtrim( $output ) . "\n";
-		}
-
-		return rtrim( $output ) . "\n\n" . $block . "\n";
+		return rtrim( $site_output ) . "\n\n" . $block . "\n";
 	}
 
 	/**
