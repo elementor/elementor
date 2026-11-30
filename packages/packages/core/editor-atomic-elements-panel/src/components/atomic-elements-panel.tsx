@@ -1,21 +1,20 @@
 import * as React from 'react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
-import { Box, ErrorBoundary, Tab, Tabs, Typography } from '@elementor/ui';
+import { Box, ErrorBoundary, Tab, Tabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { TILES_PER_ROW } from '../consts';
-import { useAtomicWidgets } from '../hooks/use-atomic-widgets';
-import { filterGroups } from '../utils/filter-groups';
-import { getNavigationTarget } from '../utils/get-navigation-target';
-import { getPromotionTiles } from '../utils/get-promotion-tiles';
-import { groupWidgets } from '../utils/group-widgets';
+import {
+	CREATIVE_PANEL_TAB,
+	ELEMENTS_PANEL_TAB,
+	MY_LIBRARY_PANEL_TAB,
+} from '../consts/panel-tabs';
+import { isCreativeTabEnabled } from '../gate';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
-import { ElementGroup } from './element-group';
+import { CreativeTab } from './creative-tab';
+import { ElementsTabBody } from './elements-tab-body';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
-import { ElementsSearch } from './elements-search';
-
-const ELEMENTS_TAB = 'elements';
+import { MyLibraryTabPlaceholder } from './my-library-tab-placeholder';
 
 const HEADER_SX = {
 	justifyContent: 'space-between',
@@ -52,32 +51,8 @@ const TABS_SX = {
 };
 
 export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'value' > ) {
-	const widgets = useAtomicWidgets();
-	const [ query, setQuery ] = useState( '' );
-	const allGroups = useMemo( () => groupWidgets( widgets, getPromotionTiles( widgets ) ), [ widgets ] );
-	const groups = filterGroups( allGroups, query );
-	const isSearching = query.trim() !== '';
-
-	const onKeyDown = ( event: React.KeyboardEvent< HTMLElement > ) => {
-		const current = ( event.target as HTMLElement ).closest< HTMLElement >( '[data-nav-item]' );
-
-		if ( ! current ) {
-			return;
-		}
-
-		const target = getNavigationTarget( {
-			items: Array.from( event.currentTarget.querySelectorAll< HTMLElement >( '[data-nav-item]' ) ),
-			current,
-			key: event.key,
-			columns: TILES_PER_ROW,
-			isRtl: getComputedStyle( current ).direction === 'rtl',
-		} );
-
-		if ( target ) {
-			event.preventDefault();
-			target.focus();
-		}
-	};
+	const showCreativeTab = isCreativeTabEnabled();
+	const [ activeTab, setActiveTab ] = useState( ELEMENTS_PANEL_TAB );
 
 	return (
 		<ErrorBoundary fallback={ <AtomicPanelFallback close={ props.close } /> }>
@@ -89,39 +64,20 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					</Box>
 				</PanelHeader>
 				<Tabs
-					value={ ELEMENTS_TAB }
+					value={ activeTab }
+					onChange={ ( _, value ) => setActiveTab( value ) }
 					variant="fullWidth"
 					aria-label={ __( 'Elements panel tabs', 'elementor' ) }
 					sx={ TABS_SX }
 				>
-					<Tab value={ ELEMENTS_TAB } label={ __( 'Elements', 'elementor' ) } />
-					<Tab value="my-library" label={ __( 'My Library', 'elementor' ) } />
+					<Tab value={ ELEMENTS_PANEL_TAB } label={ __( 'Elements', 'elementor' ) } />
+					{ showCreativeTab && <Tab value={ CREATIVE_PANEL_TAB } label={ __( 'Creative', 'elementor' ) } /> }
+					<Tab value={ MY_LIBRARY_PANEL_TAB } label={ __( 'My Library', 'elementor' ) } />
 				</Tabs>
-				<PanelBody sx={ { overflowY: 'auto' } } onKeyDown={ onKeyDown }>
-					<ElementsSearch
-						value={ query }
-						isSearching={ isSearching }
-						onChange={ setQuery }
-						groups={ groups }
-					/>
-					<Box sx={ { px: 2 } }>
-						{ groups.length === 0 ? (
-							<Box sx={ { py: 4, textAlign: 'center' } }>
-								<Typography variant="body2" color="text.secondary">
-									{ isSearching
-										? __(
-												'No elements found. Clear the search or switch to the Legacy panel.',
-												'elementor'
-										  )
-										: __( 'No atomic elements available.', 'elementor' ) }
-								</Typography>
-							</Box>
-						) : (
-							groups.map( ( group ) => (
-								<ElementGroup key={ group.id } group={ group } forceOpen={ isSearching } />
-							) )
-						) }
-					</Box>
+				<PanelBody sx={ { overflowY: 'auto' } }>
+					{ activeTab === ELEMENTS_PANEL_TAB && <ElementsTabBody /> }
+					{ activeTab === CREATIVE_PANEL_TAB && showCreativeTab && <CreativeTab /> }
+					{ activeTab === MY_LIBRARY_PANEL_TAB && <MyLibraryTabPlaceholder /> }
 				</PanelBody>
 			</Panel>
 		</ErrorBoundary>

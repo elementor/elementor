@@ -140,6 +140,15 @@ declare global {
 				angie?: {
 					autoShow?: boolean;
 				};
+				creativeCatalog?: {
+					ideas: Array<{
+						description: string;
+						id: string;
+						previewUrl: string;
+						prompt: string;
+						title: string;
+					}>;
+				};
 				widgetCreation?: {
 					canCreateWidget?: boolean;
 				};
