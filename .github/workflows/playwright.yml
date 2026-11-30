@@ -1,7 +1,6 @@
 name: Playwright
 
 on:
-  merge_group:
   schedule:
     - cron: '0 2 * * 0,1,2,3,4,5'
     # Checks the promotions of the live CDN, and reports a failure to the test automation channel.
@@ -63,7 +62,6 @@ jobs:
 
   build-plugin:
     if: |
-      github.event_name == 'merge_group' ||
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch'
     name: Playwright build artifact
