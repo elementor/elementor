@@ -1,13 +1,7 @@
 import * as React from 'react';
-<<<<<<< HEAD
 import { useState } from 'react';
-import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
-import { Box, ErrorBoundary, Tab, Tabs } from '@elementor/ui';
-=======
-import { useMemo, useState } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
-import { Box, ErrorBoundary, Tab, Tabs, Typography } from '@elementor/ui';
->>>>>>> upstream/main
+import { Box, ErrorBoundary, Tab, Tabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import {
@@ -82,38 +76,10 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					{ showCreativeTab && <Tab value={ CREATIVE_PANEL_TAB } label={ __( 'Creative', 'elementor' ) } /> }
 					<Tab value={ MY_LIBRARY_PANEL_TAB } label={ __( 'My Library', 'elementor' ) } />
 				</Tabs>
-<<<<<<< HEAD
-				<PanelBody sx={ { overflowY: 'auto' } }>
+				<PanelBody sx={ PANEL_BODY_SX }>
 					{ activeTab === ELEMENTS_PANEL_TAB && <ElementsTabBody /> }
 					{ activeTab === CREATIVE_PANEL_TAB && showCreativeTab && <CreativeTab /> }
 					{ activeTab === MY_LIBRARY_PANEL_TAB && <MyLibraryTabPlaceholder /> }
-=======
-				<PanelBody sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
-					<ElementsSearch
-						value={ query }
-						isSearching={ isSearching }
-						onChange={ setQuery }
-						groups={ groups }
-					/>
-					<Box sx={ { px: 2 } }>
-						{ groups.length === 0 ? (
-							<Box sx={ { py: 4, textAlign: 'center' } }>
-								<Typography variant="body2" color="text.secondary">
-									{ isSearching
-										? __(
-												'No elements found. Clear the search or switch to the Legacy panel.',
-												'elementor'
-										  )
-										: __( 'No atomic elements available.', 'elementor' ) }
-								</Typography>
-							</Box>
-						) : (
-							groups.map( ( group ) => (
-								<ElementGroup key={ group.id } group={ group } forceOpen={ isSearching } />
-							) )
-						) }
-					</Box>
->>>>>>> upstream/main
 				</PanelBody>
 				<PanelStickyPromotion />
 			</Panel>
