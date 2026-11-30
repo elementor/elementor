@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import { startTileDrag } from '../../utils/drag-element';
 import { insertElement } from '../../utils/insert-element';
-import { ElementTile } from '../element-tile';
+import { ElementTile, LOCK_CLASS } from '../element-tile';
 
 jest.mock( '../../utils/insert-element', () => ( {
 	canInsertElements: () => true,
@@ -64,15 +64,27 @@ describe( 'ElementTile', () => {
 		document.removeEventListener( 'atomic-form-promotion:open', listener );
 	} );
 
-	it( 'should show the crown only on locked tiles', () => {
+	it( 'should show the eicon lock only on locked tiles', () => {
 		// Arrange & Act.
 		const { rerender } = render( <ElementTile tile={ tile } groupId="form" /> );
-		const withoutCrown = screen.queryByRole( 'img', { name: 'Upgrade' } );
+		const withoutLock = screen.queryByRole( 'img', { name: 'Upgrade' } );
 		rerender( <ElementTile tile={ { ...tile, promotionType: 'atomic-form' } } groupId="form" /> );
+		const lock = screen.getByRole( 'img', { name: 'Upgrade' } );
 
 		// Assert.
-		expect( withoutCrown ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'img', { name: 'Upgrade' } ) ).toBeInTheDocument();
+		expect( withoutLock ).not.toBeInTheDocument();
+		expect( lock.tagName ).toBe( 'I' );
+		expect( lock ).toHaveClass( 'eicon-lock', LOCK_CLASS );
+	} );
+
+	it( 'should not mark a widget icon that is itself eicon-lock as the lock badge', () => {
+		// Arrange & Act.
+		render( <ElementTile tile={ { ...tile, icon: 'eicon-lock' } } groupId="form" /> );
+
+		// Assert.
+		expect( screen.queryByRole( 'img', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
+		// eslint-disable-next-line testing-library/no-node-access
+		expect( document.querySelector( `.${ LOCK_CLASS }` ) ).toBeNull();
 	} );
 
 	it( 'should insert the element when a regular tile is clicked', () => {
