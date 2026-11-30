@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Definitions\Validation;
 
 use Elementor\Core\Utils\Api\Parse_Errors;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -10,17 +11,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Style_Preset_Rules {
+	const DEFAULTS_KEY = 'defaults';
 	const APPEARANCE_KEY = 'appearance';
 	const QUICK_EDIT_KEY = 'quick_edit';
+	const PRESET_DEFAULT_KEY = 'default';
+	const OPTION_STYLES_KEY = 'styles';
 
 	private Variable_References $variable_references;
 	private Style_Props_Rules $style_props_rules;
+	private Widget_Style_Rules $widget_style_rules;
 	private Parse_Errors $errors;
 	private array $parts = [];
 
-	public function __construct( Variable_References $variable_references, Style_Props_Rules $style_props_rules ) {
+	public function __construct( Variable_References $variable_references, Style_Props_Rules $style_props_rules, Widget_Style_Rules $widget_style_rules ) {
 		$this->variable_references = $variable_references;
 		$this->style_props_rules = $style_props_rules;
+		$this->widget_style_rules = $widget_style_rules;
 	}
 
 	public function validate( array $definition, array $parts, Parse_Errors $errors ): void {
@@ -28,19 +34,38 @@ class Style_Preset_Rules {
 		$this->parts = $parts;
 
 		$style = $definition['style'] ?? [];
+
+		if ( isset( $style[ self::DEFAULTS_KEY ] ) ) {
+			$this->widget_style_rules->validate(
+				$style[ self::DEFAULTS_KEY ],
+				'style.' . self::DEFAULTS_KEY,
+				$this->parts,
+				Definition_Error_Codes::TEMPLATE_STYLE_INVALID,
+				$this->errors
+			);
+		}
+
 		$appearance = $this->get_list( $style, self::APPEARANCE_KEY );
 		$quick_edit = $this->get_list( $style, self::QUICK_EDIT_KEY );
 
-		foreach ( $appearance as $index => $preset ) {
-			$this->validate_preset( $preset, "style.appearance.{$index}" );
-		}
+		$this->validate_appearance( $appearance );
 
 		foreach ( $quick_edit as $index => $quick_edit_entry ) {
 			$this->validate_quick_edit( $quick_edit_entry, "style.quick_edit.{$index}" );
 		}
 
 		if ( Widget_Definition::SOURCE_CODE === $definition['source'] ) {
-			foreach ( $this->variable_references->find_paths( $appearance, 'style.appearance' ) as $reference_path ) {
+			$this->validate_no_variable_references( $style );
+		}
+	}
+
+	private function validate_no_variable_references( array $style ): void {
+		foreach ( [ self::DEFAULTS_KEY, self::APPEARANCE_KEY ] as $key ) {
+			if ( ! is_array( $style[ $key ] ?? null ) ) {
+				continue;
+			}
+
+			foreach ( $this->variable_references->find_paths( $style[ $key ], "style.{$key}" ) as $reference_path ) {
 				$this->errors->add( $reference_path, Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
 			}
 		}
@@ -59,51 +84,68 @@ class Style_Preset_Rules {
 		return $style[ $key ];
 	}
 
-	private function validate_preset( $preset, string $path ): void {
-		$options = is_array( $preset ) ? ( $preset['options'] ?? null ) : null;
+	/**
+	 * Preset and option ids become part of the class names copies render, so they follow the part name pattern.
+	 */
+	private function validate_appearance( array $appearance ): void {
+		$preset_ids = [];
 
-		if ( ! is_array( $options ) ) {
-			$this->errors->add( $path, Definition_Error_Codes::PRESET_STYLE_INVALID );
-			return;
-		}
+		foreach ( $appearance as $index => $preset ) {
+			$path = "style.appearance.{$index}";
+			$preset_id = is_array( $preset ) ? ( $preset['id'] ?? null ) : null;
 
-		foreach ( $options as $option_index => $option ) {
-			$writes = is_array( $option ) ? ( $option['set'] ?? null ) : null;
-			$option_path = "{$path}.options.{$option_index}";
-
-			if ( ! is_array( $writes ) ) {
-				$this->errors->add( $option_path, Definition_Error_Codes::PRESET_STYLE_INVALID );
-				continue;
+			if ( ! $this->is_valid_id( $preset_id ) || in_array( $preset_id, $preset_ids, true ) ) {
+				$this->errors->add( "{$path}.id", Definition_Error_Codes::PRESET_STYLE_INVALID );
+			} else {
+				$preset_ids[] = $preset_id;
 			}
 
-			foreach ( $writes as $write_index => $write ) {
-				$this->validate_preset_write( $write, "{$option_path}.set.{$write_index}" );
-			}
+			$this->validate_preset( $preset, $path );
 		}
 	}
 
-	private function validate_preset_write( $write, string $path ): void {
-		if ( ! is_array( $write ) || ! is_array( $write['style'] ?? null ) ) {
+	private function validate_preset( $preset, string $path ): void {
+		$options = is_array( $preset ) ? ( $preset['options'] ?? null ) : null;
+
+		if ( ! is_array( $options ) || empty( $options ) ) {
 			$this->errors->add( $path, Definition_Error_Codes::PRESET_STYLE_INVALID );
 			return;
 		}
 
-		$part = $write['part'] ?? null;
+		$option_ids = [];
 
-		if ( ! is_string( $part ) || ! isset( $this->parts[ $part ] ) ) {
-			$this->errors->add( "{$path}.part", Definition_Error_Codes::TARGET_PART_NOT_FOUND );
-		}
+		foreach ( $options as $option_index => $option ) {
+			$option_path = "{$path}.options.{$option_index}";
+			$option_id = is_array( $option ) ? ( $option['id'] ?? null ) : null;
 
-		foreach ( $write['style'] as $breakpoint => $props ) {
-			$breakpoint_path = "{$path}.style.{$breakpoint}";
-
-			if ( ! is_array( $props ) || ! $this->style_props_rules->is_known_breakpoint( $breakpoint ) ) {
-				$this->errors->add( $breakpoint_path, Definition_Error_Codes::PRESET_STYLE_INVALID );
-				continue;
+			if ( ! $this->is_valid_id( $option_id ) || in_array( $option_id, $option_ids, true ) ) {
+				$this->errors->add( "{$option_path}.id", Definition_Error_Codes::PRESET_STYLE_INVALID );
+			} else {
+				$option_ids[] = $option_id;
 			}
 
-			$this->style_props_rules->validate_props( $props, $breakpoint_path, $this->errors, Definition_Error_Codes::PRESET_STYLE_INVALID );
+			$this->validate_option_styles( $option, $option_path );
 		}
+
+		if ( ! in_array( $preset[ self::PRESET_DEFAULT_KEY ] ?? null, $option_ids, true ) ) {
+			$this->errors->add( "{$path}." . self::PRESET_DEFAULT_KEY, Definition_Error_Codes::PRESET_DEFAULT_INVALID );
+		}
+	}
+
+	private function validate_option_styles( $option, string $option_path ): void {
+		$styles = is_array( $option ) ? ( $option[ self::OPTION_STYLES_KEY ] ?? null ) : null;
+		$styles_path = "{$option_path}." . self::OPTION_STYLES_KEY;
+
+		if ( ! is_array( $styles ) || empty( $styles ) ) {
+			$this->errors->add( $styles_path, Definition_Error_Codes::PRESET_STYLE_INVALID );
+			return;
+		}
+
+		$this->widget_style_rules->validate( $styles, $styles_path, $this->parts, Definition_Error_Codes::PRESET_STYLE_INVALID, $this->errors );
+	}
+
+	private function is_valid_id( $id ): bool {
+		return is_string( $id ) && (bool) preg_match( Widget_Markers::PART_PATTERN, $id );
 	}
 
 	private function validate_quick_edit( $quick_edit, string $path ): void {

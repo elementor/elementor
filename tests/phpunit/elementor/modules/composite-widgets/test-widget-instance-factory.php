@@ -13,6 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 	const ICON_BUTTON_PATH = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/icon-button.json';
 	const GLOBAL_CLASS_ID = 'g-123abc';
+	const ICON_BUTTON_MARKER = [
+		'id' => 'elementor/icon-button',
+		'version' => 1,
+		'values' => [ 'presets' => [ 'button_style' => 'filled' ] ],
+	];
 
 	private Widget_Instance_Factory $instance_factory;
 
@@ -33,33 +38,47 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertCount( 3, array_unique( array_filter( $ids ) ) );
 	}
 
-	public function test_create__rewrites_local_style_ids_and_their_class_references() {
+	public function test_create__adds_no_local_styles_and_keeps_global_class_references() {
 		// Arrange.
 		$definition = $this->read_icon_button();
-		$definition['template']['settings']['classes']['value'][] = self::GLOBAL_CLASS_ID;
+		$definition['template']['settings']['classes'] = [
+			'$$type' => 'classes',
+			'value' => [ self::GLOBAL_CLASS_ID ],
+		];
 
 		// Act.
 		$instance = $this->instance_factory->create( $definition );
 
 		// Assert.
-		$style_ids = array_keys( $instance['styles'] );
+		foreach ( $this->flatten( $instance ) as $element ) {
+			$this->assertEmpty( $element['styles'] ?? [] );
+		}
 
-		$this->assertCount( 1, $style_ids );
-		$this->assertMatchesRegularExpression( '/^e-' . preg_quote( $instance['id'], '/' ) . '-/', $style_ids[0] );
-		$this->assertSame( $style_ids[0], $instance['styles'][ $style_ids[0] ]['id'] );
-		$this->assertSame( [ $style_ids[0], self::GLOBAL_CLASS_ID ], $instance['settings']['classes']['value'] );
+		$this->assertSame( [ self::GLOBAL_CLASS_ID ], $instance['settings']['classes']['value'] );
 	}
 
-	public function test_create__stamps_the_widget_marker_on_the_root_only() {
+	public function test_create__stamps_the_widget_marker_with_preset_defaults_on_the_root_only() {
 		// Act.
 		$instance = $this->instance_factory->create( $this->read_icon_button() );
 
 		// Assert.
-		$this->assertSame( [ 'id' => 'elementor/icon-button', 'version' => 1 ], $instance['widget'] );
+		$this->assertSame( self::ICON_BUTTON_MARKER, $instance['widget'] );
 
 		foreach ( $instance['elements'] as $child ) {
 			$this->assertArrayNotHasKey( 'widget', $child );
 		}
+	}
+
+	public function test_create__omits_values_for_a_definition_without_presets() {
+		// Arrange.
+		$definition = $this->read_icon_button();
+		unset( $definition['style']['appearance'] );
+
+		// Act.
+		$instance = $this->instance_factory->create( $definition );
+
+		// Assert.
+		$this->assertSame( [ 'id' => 'elementor/icon-button', 'version' => 1 ], $instance['widget'] );
 	}
 
 	public function test_create__locks_every_part_except_the_root() {
@@ -127,7 +146,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$saved = Plugin::$instance->documents->get( $post->ID, false )->get_elements_data()[0];
 
 		$this->assertSame( $instance['id'], $saved['id'] );
-		$this->assertSame( [ 'id' => 'elementor/icon-button', 'version' => 1 ], $saved['widget'] );
+		$this->assertSame( self::ICON_BUTTON_MARKER, $saved['widget'] );
 		$this->assertSame( 'root', $saved['part'] );
 		$this->assertArrayNotHasKey( 'isLocked', $saved );
 		$this->assertSame( [ 'icon', 'label' ], array_column( $saved['elements'], 'part' ) );

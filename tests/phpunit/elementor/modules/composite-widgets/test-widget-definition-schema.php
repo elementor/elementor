@@ -103,12 +103,31 @@ class Test_Widget_Definition_Schema extends TestCase {
 					return $definition;
 				},
 			],
-			'local style key is not a local- placeholder' => [
+			'template node carries styles' => [
 				'icon-button.json',
 				function ( array $definition ) {
-					$style = $definition['template']['styles']['local-root'];
-					unset( $definition['template']['styles']['local-root'] );
-					$definition['template']['styles']['e-a1b2c3-d4e5f6'] = $style;
+					$definition['template']['styles'] = [ 'local-root' => $definition['style']['defaults']['root'] ];
+					return $definition;
+				},
+			],
+			'default style key is not a part name' => [
+				'icon-button.json',
+				function ( array $definition ) {
+					$definition['style']['defaults']['not-a-part'] = $definition['style']['defaults']['root'];
+					return $definition;
+				},
+			],
+			'preset without a default' => [
+				'icon-button.json',
+				function ( array $definition ) {
+					unset( $definition['style']['appearance'][0]['default'] );
+					return $definition;
+				},
+			],
+			'preset option without styles' => [
+				'icon-button.json',
+				function ( array $definition ) {
+					$definition['style']['appearance'][0]['options'][0]['styles'] = [];
 					return $definition;
 				},
 			],
