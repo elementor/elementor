@@ -26,5 +26,6 @@ class Definition_Error_Codes {
 	const TARGET_PART_IS_ROOT = 'widget_target_root';
 	const REMOVABLE_PART_INVALID = 'widget_removable_part_invalid';
 	const PRESET_STYLE_INVALID = 'widget_preset_style_invalid';
+	const PRESET_DEFAULT_INVALID = 'widget_preset_default_invalid';
 	const QUICK_EDIT_INVALID = 'widget_quick_edit_invalid';
 }

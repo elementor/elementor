@@ -54,7 +54,7 @@ class Test_Definitions_REST_API extends Elementor_Test_Base {
 
 		$this->assertSame( \WP_Http::OK, $response->get_status() );
 		$this->assertEqualsCanonicalizing(
-			[ 'id', 'version', 'title', 'template', 'general', Widgets_Definitions_Registry::ARCHIVED_KEY ],
+			[ 'id', 'version', 'title', 'template', 'general', Module::EDITOR_WIDGET_STYLES_KEY, Widgets_Definitions_Registry::ARCHIVED_KEY ],
 			array_keys( $definition )
 		);
 		$this->assertTrue( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
