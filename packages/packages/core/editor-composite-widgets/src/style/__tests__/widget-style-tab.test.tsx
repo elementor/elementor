@@ -267,6 +267,7 @@ describe( '<WidgetStyleTab />', () => {
 				preset: LABEL_COLOR_PRESET,
 				optionId: 'light',
 				breakpoint: 'tablet',
+				snapshots: expect.any( Map ),
 			} );
 		} );
 
