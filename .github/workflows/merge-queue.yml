@@ -6,10 +6,10 @@ name: Merge Queue
 #
 # The required checks are the same as on pull requests, so the queue can be
 # turned on and off in the ruleset without changing any workflow:
-# - Pull Request Validations: builds the plugin, runs PHPUnit and Playwright on
-#   the merge group commit, and passes only when all of them pass.
-# - Enhanced Code Review: the AI review already ran on the pull request, so this
-#   only reports the check for the merge group commit.
+# - Pull Request Validations: this workflow builds the plugin, runs PHPUnit and
+#   Playwright on the merge group commit, and passes only when all of them pass.
+# - Enhanced Code Review: pr-enhance-review.yml reports it, skipped, since the
+#   AI review already ran on the pull request.
 
 on:
   merge_group:
@@ -60,9 +60,3 @@ jobs:
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success")' > /dev/null
-
-  enhanced-code-review:
-    name: Enhanced Code Review
-    runs-on: ubuntu-22.04
-    steps:
-      - run: echo "The AI review runs on the pull request. Nothing to review on merge group ${{ github.sha }}."
