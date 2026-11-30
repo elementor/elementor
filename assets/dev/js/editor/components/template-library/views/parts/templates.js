@@ -496,10 +496,6 @@ const TemplateLibraryCollectionView = Marionette.CompositeView.extend( {
 		this.$childViewContainer.imagesLoaded( masonry.run.bind( masonry ) );
 	},
 
-	toggleFilterClass() {
-		this.$el.toggleClass( 'elementor-templates-filter-active', ! ! ( elementor.templates.getFilter( 'text' ) || elementor.templates.getFilter( 'favorite' ) ) );
-	},
-
 	isPageOrLandingPageTemplates() {
 		const templatesType = elementor.templates.getFilter( 'type' );
 
@@ -562,8 +558,6 @@ const TemplateLibraryCollectionView = Marionette.CompositeView.extend( {
 
 	onRenderCollection() {
 		this.addSourceData();
-
-		this.toggleFilterClass();
 
 		const activeSource = elementor.templates.getFilter( 'source' );
 

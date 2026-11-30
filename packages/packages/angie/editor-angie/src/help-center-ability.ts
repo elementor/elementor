@@ -1,4 +1,4 @@
-import type { AngieLocalServerConfig, AngieMcpSdk } from '@elementor-external/angie-sdk';
+import type { AngieLocalServerConfig, AngieMcpSdk } from '@elementor/editor-angie-sdk';
 import { WpSearchMcpServer } from '@elementor-external/wp-search-mcp';
 
 import { isAngiePluginActive } from './is-angie-plugin-active';
@@ -25,6 +25,11 @@ export const helpCenterAbility: HelpCenterAbility = {
 				name: HELP_CENTER_SERVER_NAME,
 				title: 'Elementor Help Center',
 				version: HELP_CENTER_SERVER_VERSION,
+				tools: {
+					response: {
+						enabled: false,
+					},
+				},
 			},
 			postTypes: {
 				post: 'posts',

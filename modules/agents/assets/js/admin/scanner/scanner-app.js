@@ -49,7 +49,6 @@ const ScannerShell = ( { children, hideOverline, fillViewport } ) => (
 			flexDirection: 'column',
 			width: `calc(100% + ${ SCANNER_LAYOUT.wrapInlinePadding * 2 }px)`,
 			marginInline: `-${ SCANNER_LAYOUT.wrapInlinePadding }px`,
-			marginTop: `-${ SCANNER_LAYOUT.wrapBlockStart }px`,
 			minHeight: SCANNER_LAYOUT.progressPaneMinHeight,
 		} : {
 			width: '100%',
@@ -92,13 +91,16 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } )
 			ringDurationMs={ flow.ringDurationMs }
 			isDimmed={ isActivating }
 			isActivated={ flow.isActivated }
-			isBusy={ isActivating }
+			isAgentAccessOn={ flow.isAgentAccessOn }
+			isBusy={ isActivating || flow.isTurningAgentAccessOn }
+			isTurningOn={ flow.isTurningAgentAccessOn }
 			needsRescanForScore={ flow.needsRescanForScore }
 			siteDomain={ siteDomain }
 			ranAt={ scan?.ranAt }
 			agentAccessUrl={ agentAccessUrl }
-			retryAt={ scan?.retryAt }
+			retryAt={ flow.retryAt }
 			onRescan={ flow.startScan }
+			onTurnBackOn={ flow.turnAgentAccessBackOn }
 		/>
 	);
 
@@ -223,7 +225,7 @@ const ScannerScreen = ( {
 	angieAppUrl,
 	angiePluginSearchUrl,
 	isActivated,
-	isAngieActive,
+	isAngieEnabled,
 	isAngieInstalled,
 	lastReport,
 	retryAt = null,
@@ -241,7 +243,7 @@ const ScannerScreen = ( {
 		initialScan,
 		initialRetryAt: lastReport ? null : retryAt,
 		isActivated,
-		isAngieActive,
+		isAngieEnabled,
 		llmsConfig,
 		markdownConfig,
 		botAccessConfig,
@@ -282,7 +284,7 @@ ScannerScreen.propTypes = {
 	angieAppUrl: PropTypes.string.isRequired,
 	angiePluginSearchUrl: PropTypes.string.isRequired,
 	isActivated: PropTypes.bool,
-	isAngieActive: PropTypes.bool,
+	isAngieEnabled: PropTypes.bool,
 	isAngieInstalled: PropTypes.bool,
 	lastReport: PropTypes.object,
 	retryAt: PropTypes.string,
@@ -302,7 +304,7 @@ export const ScannerApp = ( {
 	angieAppUrl = '',
 	angiePluginSearchUrl = '',
 	isActivated = false,
-	isAngieActive = false,
+	isAngieEnabled = false,
 	isAngieInstalled = false,
 	lastReport,
 	retryAt = null,
@@ -323,7 +325,7 @@ export const ScannerApp = ( {
 					angieAppUrl={ angieAppUrl }
 					angiePluginSearchUrl={ angiePluginSearchUrl }
 					isActivated={ isActivated }
-					isAngieActive={ isAngieActive }
+					isAngieEnabled={ isAngieEnabled }
 					isAngieInstalled={ isAngieInstalled }
 					lastReport={ lastReport }
 					retryAt={ retryAt }
@@ -347,7 +349,7 @@ ScannerApp.propTypes = {
 	angieAppUrl: PropTypes.string,
 	angiePluginSearchUrl: PropTypes.string,
 	isActivated: PropTypes.bool,
-	isAngieActive: PropTypes.bool,
+	isAngieEnabled: PropTypes.bool,
 	isAngieInstalled: PropTypes.bool,
 	lastReport: PropTypes.object,
 	retryAt: PropTypes.string,
