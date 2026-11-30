@@ -7,18 +7,18 @@ import {
 	preserveTransformKeyframes,
 	extractAnimationConfig,
 	extractInteractionId,
-	getAnimateFunction,
-	waitForAnimateFunction,
 	parseInteractionsData,
 	resetElementStyles,
 } from './interactions-utils.js';
+
+import * as motionEngine from './motion-engine.js';
 
 /**
  * @type {Record<string, Promise<void> & { cancel: () => void }>}
  */
 const playingInteractionsToStop = {};
 
-function applyAnimation( element, animConfig, animateFunc ) {
+function applyAnimation( element, animConfig ) {
 	const { id } = element;
 	if ( playingInteractionsToStop[ id ] ) {
 		playingInteractionsToStop[ id ].cancel();
@@ -41,8 +41,8 @@ function applyAnimation( element, animConfig, animateFunc ) {
 		initialKeyframes[ key ] = keyframes[ key ][ 0 ];
 	} );
 
-	animateFunc( element, initialKeyframes, { duration: 0 } ).then( () => {
-		const animation = animateFunc( element, keyframes, options );
+	motionEngine.animate( element, initialKeyframes, { duration: 0 } ).then( () => {
+		const animation = motionEngine.animate( element, keyframes, options );
 
 		playingInteractionsToStop[ id ] = animation;
 
@@ -74,9 +74,7 @@ function findElementByInteractionId( interactionId ) {
 }
 
 function applyInteractionsToElement( element, interactionsData ) {
-	const animateFunc = getAnimateFunction();
-
-	if ( ! animateFunc ) {
+	if ( ! motionEngine.isAvailable( 'animate' ) ) {
 		return;
 	}
 
@@ -91,7 +89,7 @@ function applyInteractionsToElement( element, interactionsData ) {
 		const animConfig = extractAnimationConfig( interaction );
 
 		if ( animConfig ) {
-			applyAnimation( element, animConfig, animateFunc );
+			applyAnimation( element, animConfig );
 		}
 	} );
 }
@@ -151,7 +149,7 @@ function handleInteractionsUpdate() {
 }
 
 function initEditorInteractionsHandler() {
-	waitForAnimateFunction( () => {
+	motionEngine.whenReady( () => {
 		const head = document.head;
 		let scriptTag = null;
 		let observer = null;
