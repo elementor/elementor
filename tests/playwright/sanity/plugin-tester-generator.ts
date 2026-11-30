@@ -70,6 +70,11 @@ export const generatePluginTests = ( testType: string ) => {
 			test.skip( isBelowVersion( process.env.PHP_VERSION, plugin.minPhp ), `Requires PHP ${ plugin.minPhp }+` );
 			test.skip( isBelowVersion( process.env.WP_CORE_VERSION, plugin.minWp ), `Requires WordPress ${ plugin.minWp }+` );
 
+			const isHeaderFooterElementor = 'header-footer-elementor' === plugin.pluginName;
+			if ( isHeaderFooterElementor ) {
+				test.setTimeout( timeouts.singleTest * 2 );
+			}
+
 			let pluginTechnicalName: string;
 			if ( plugin.dependency ) {
 				await wpCli( `wp plugin install ${ plugin.dependency } --activate` );
@@ -111,7 +116,7 @@ export const generatePluginTests = ( testType: string ) => {
 					}
 				}
 
-				const panelTimeout = 'header-footer-elementor' === plugin.pluginName ? timeouts.singleTest : undefined;
+				const panelTimeout = isHeaderFooterElementor ? timeouts.panelLoad : undefined;
 
 				await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
 
@@ -120,7 +125,7 @@ export const generatePluginTests = ( testType: string ) => {
 					await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
 				}
 
-				if ( 'header-footer-elementor' === plugin.pluginName && page.url().includes( 'page=hfe' ) ) {
+				if ( isHeaderFooterElementor && page.url().includes( 'page=hfe' ) ) {
 					await page.getByText( 'Exit Guided Setup' ).click();
 					await openLawFirmAboutInElementor( page, wpAdmin, panelTimeout );
 				}

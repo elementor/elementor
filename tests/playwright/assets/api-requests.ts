@@ -1,8 +1,8 @@
 import { createReadStream } from 'fs';
 import { type APIRequestContext } from '@playwright/test';
 
-import { Image, Post, WpPage, User } from '../types/types';
 import { timeouts } from '../config/timeouts';
+import { Image, Post, User, WpPage } from '../types/types';
 
 export default class ApiRequests {
 	private readonly nonce: string;

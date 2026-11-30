@@ -260,6 +260,8 @@ export default class WpAdminPage extends BasePage {
 	/**
 	 * Wait for the Elementor editor panel to finish loading.
 	 *
+	 * @param {number} customTimeout - Optional. Override for panel load waits. Defaults to timeouts.heavyAction.
+	 *
 	 * @return {Promise<void>}
 	 */
 	async waitForPanel( customTimeout?: number ): Promise<void> {
