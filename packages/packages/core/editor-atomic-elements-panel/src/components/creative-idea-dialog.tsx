@@ -1,17 +1,7 @@
 import * as React from 'react';
 import { notify } from '@elementor/editor-notifications';
 import { XIcon } from '@elementor/icons';
-import {
-	Box,
-	Button,
-	Dialog,
-	DialogActions,
-	DialogContent,
-	IconButton,
-	Image,
-	Stack,
-	Typography,
-} from '@elementor/ui';
+import { Box, Button, Dialog, DialogActions, DialogContent, IconButton, Image, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { type CreativeIdea } from '../types/creative-idea';

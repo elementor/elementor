@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { useState } from 'react';
+import { isCreativeTabEnabled } from '@elementor/editor-elements-panel';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
 import { Box, ErrorBoundary, Tab, Tabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { CREATIVE_PANEL_TAB, ELEMENTS_PANEL_TAB, MY_LIBRARY_PANEL_TAB } from '../consts/panel-tabs';
-import { isCreativeTabEnabled } from '../gate';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { CreativeTab } from './creative-tab';
 import { ElementsTabBody } from './elements-tab-body';
@@ -62,7 +62,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 				</PanelHeader>
 				<Tabs
 					value={ activeTab }
-					onChange={ ( _, value ) => setActiveTab( value ) }
+					onChange={ ( _event: React.SyntheticEvent, value: string ) => setActiveTab( value ) }
 					variant="fullWidth"
 					aria-label={ __( 'Elements panel tabs', 'elementor' ) }
 					sx={ TABS_SX }
