@@ -144,7 +144,10 @@ describe( 'Menus components', () => {
 			// eslint-disable-next-line testing-library/no-node-access -- no accessible role/label exists for this structural layout container.
 			const layout = screen.getByRole( 'button', { name: 'Elementor Logo' } ).parentElement;
 
-			expect( layout ).toHaveStyle( { justifyContent: 'flex-start' } );
+			expect( layout ).toHaveStyle( {
+				justifyContent: 'flex-start',
+				paddingInlineStart: 'calc((var(--e-editor-sidebar-width) - 28px) / 2)',
+			} );
 		} );
 	} );
 
