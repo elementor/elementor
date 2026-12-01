@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 import { build as viteBuild } from 'vite-plus';
 
+import { buildMotion } from '../motion/build-motion.mjs';
 import { createChunkConfig, createEntryConfig, CHUNKS_OUTPUT_DIR } from './create-config.mjs';
 import { generateEiconsFile } from './shared/eicons.mjs';
 import { BASE_ENTRIES, FRONTEND_ENTRIES, QUNIT_ENTRIES } from './shared/entries.mjs';
@@ -182,6 +183,7 @@ export async function buildScripts( { targets, watch, devOnly, prodOnly, clean }
 	// The frontend entries import the generated icon module, so it has to exist before bundling.
 	generateEiconsFile();
 	copyElementorOneLocales();
+	await buildMotion();
 
 	const watchers = [];
 	const modes = resolveModes( { devOnly, prodOnly } );

@@ -1,6 +1,6 @@
 import { createScope, drag, isAvailable, resolve } from 'elementor/modules/interactions/assets/js/motion-engine.js';
 
-const MOTION_BUNDLE_PATH = '../../../../../../../assets/lib/motion/motion.js';
+const MOTION_BUNDLE_PATH = '../../../../../../../assets/lib/motion/motion-code-effects-drag.js';
 const ADAPTER_CAPABILITIES = [ 'animate', 'inView', 'scroll', 'hover', 'press', 'drag', 'resize', 'scope' ];
 
 describe( 'motion-engine undocumented exports (real bundle)', () => {
