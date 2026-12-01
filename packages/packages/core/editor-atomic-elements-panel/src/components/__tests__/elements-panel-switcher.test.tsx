@@ -4,7 +4,7 @@ import {
 	getElementsPanelSelection,
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { ElementsPanelSwitcher } from '../elements-panel-switcher';
 
@@ -99,5 +99,39 @@ describe( 'ElementsPanelSwitcher', () => {
 		// Assert.
 		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		expect( close ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [
+		[ ELEMENTS_PANEL_SELECTION.ATOMIC, 'Atomic elements panel' ],
+		[ ELEMENTS_PANEL_SELECTION.NON_ATOMIC, 'Legacy elements panel' ],
+	] )( 'should render icon-only options when %s is selected', ( value, selectedName ) => {
+		// Arrange & Act.
+		render( <ElementsPanelSwitcher value={ value } isBlocked={ false } open={ open } close={ close } /> );
+
+		// Assert.
+		expect( screen.queryByText( 'Atomic' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Legacy' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'group', { name: 'Elements panel' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: selectedName } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+	} );
+
+	it( 'should render the legacy option with the new icon that inherits the text color', () => {
+		// Arrange & Act.
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		// Assert.
+		/* eslint-disable testing-library/no-test-id-queries, testing-library/no-node-access */
+		const icon = within( screen.getByRole( 'button', { name: 'Legacy elements panel' } ) ).getByTestId(
+			'legacy-elements-icon'
+		);
+		expect( icon.querySelector( 'path' ) ).not.toHaveAttribute( 'fill' );
+		/* eslint-enable testing-library/no-test-id-queries, testing-library/no-node-access */
 	} );
 } );
