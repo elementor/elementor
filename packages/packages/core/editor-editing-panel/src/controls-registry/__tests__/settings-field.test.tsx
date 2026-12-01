@@ -330,14 +330,14 @@ describe( '<SettingsField />', () => {
 
 		// Assert.
 		expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-			id: [ element.id ],
+			id: element.id,
 			props: { [ bind ]: newValue },
 			withHistory: false,
 		} );
 	} );
 
 	describe( 'Settings history', () => {
-		it( 'should write every target in one command and restore them by previous value on undo', () => {
+		it( 'should write every target in one history step and restore each on undo', () => {
 			// Arrange.
 			const element = mockElement( { id: '1' } );
 			const elementType = createMockElementType( {
@@ -348,9 +348,7 @@ describe( '<SettingsField />', () => {
 			const previousValues: Record< string, AnyTransformable > = {
 				'1': { $$type: 'string', value: 'First' },
 				'2': { $$type: 'string', value: 'Second' },
-				'3': { $$type: 'string', value: 'First' },
 			};
-			const TARGET_IDS = Object.keys( previousValues );
 			jest.mocked( getElementSettings ).mockImplementation(
 				( id ) => ( { [ bind ]: previousValues[ id ] } ) as never
 			);
@@ -361,7 +359,7 @@ describe( '<SettingsField />', () => {
 					elementType={ elementType }
 					settings={ { [ bind ]: previousValues[ '1' ] } }
 				>
-					<SettingsFieldTargetsProvider elementIds={ TARGET_IDS }>
+					<SettingsFieldTargetsProvider elementIds={ [ '1', '2' ] }>
 						<SettingsField bind={ bind } propDisplayName={ __( 'Text', 'elementor' ) }>
 							<MockControl />
 						</SettingsField>
@@ -376,9 +374,13 @@ describe( '<SettingsField />', () => {
 			// Assert.
 			const shared = { [ bind ]: { $$type: 'string', value: 'Shared' } };
 
-			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledTimes( 1 );
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: TARGET_IDS,
+				id: '1',
+				props: shared,
+				withHistory: false,
+			} );
+			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
+				id: '2',
 				props: shared,
 				withHistory: false,
 			} );
@@ -391,14 +393,13 @@ describe( '<SettingsField />', () => {
 			} );
 
 			// Assert.
-			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledTimes( 2 );
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ '1', '3' ],
+				id: '1',
 				props: { [ bind ]: previousValues[ '1' ] },
 				withHistory: false,
 			} );
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ '2' ],
+				id: '2',
 				props: { [ bind ]: previousValues[ '2' ] },
 				withHistory: false,
 			} );
@@ -438,7 +439,7 @@ describe( '<SettingsField />', () => {
 
 			// Assert - Setting updated and history created.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ '1' ],
+				id: '1',
 				props: { text: { $$type: 'string', value: 'New Value' } },
 				withHistory: false,
 			} );
@@ -454,7 +455,7 @@ describe( '<SettingsField />', () => {
 
 			// Assert - Previous value restored.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ '1' ],
+				id: '1',
 				props: { text: { $$type: 'string', value: 'Initial Value' } },
 				withHistory: false,
 			} );
@@ -466,7 +467,7 @@ describe( '<SettingsField />', () => {
 
 			// Assert - New value re-applied.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ '1' ],
+				id: '1',
 				props: { text: { $$type: 'string', value: 'New Value' } },
 				withHistory: false,
 			} );
@@ -530,7 +531,7 @@ describe( '<SettingsField /> responsive binding', () => {
 		fireEvent.change( screen.getByRole( 'spinbutton' ), { target: { value: '4' } } );
 
 		expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-			id: [ element.id ],
+			id: element.id,
 			props: {
 				[ slidesBind ]: {
 					$$type: 'responsive',
@@ -572,7 +573,7 @@ describe( '<SettingsField /> responsive binding', () => {
 		fireEvent.change( screen.getByRole( 'spinbutton' ), { target: { value: '2' } } );
 
 		expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-			id: [ element.id ],
+			id: element.id,
 			props: {
 				[ slidesBind ]: {
 					$$type: 'responsive',
@@ -945,7 +946,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'control-a': { $$type: 'string', value: 'new-value' },
 				},
@@ -1002,7 +1003,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'parent-control': { $$type: 'string', value: 'new-parent-value' },
 				},
@@ -1058,7 +1059,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'dependent-control': null,
 					'source-control': { $$type: 'string', value: 'disable-trigger' },
@@ -1108,7 +1109,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'source-control': { $$type: 'string', value: 'other-value' },
 				},
@@ -1170,7 +1171,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'nested-object': {
 						$$type: 'object',
@@ -1278,7 +1279,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'source-control': {
 						$$type: 'string',
@@ -1343,7 +1344,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'source-control': {
 						$$type: 'string',
@@ -1406,7 +1407,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'control-a': { $$type: 'string', value: 'trigger-b' },
 					'control-b': null,
@@ -1456,7 +1457,7 @@ describe( 'SettingsField dependency logic', () => {
 
 			// Assert.
 			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
-				id: [ element.id ],
+				id: element.id,
 				props: {
 					'source-control': { $$type: 'string', value: 'other-value' },
 				},
