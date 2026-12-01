@@ -43,6 +43,10 @@
 			]
 		}
 	],
+	"interactions": [
+		{ "label": "Icon", "part": "icon" },
+		{ "label": "Text", "part": "label" }
+	],
 	"style": {
 		"defaults": {
 			"root": {

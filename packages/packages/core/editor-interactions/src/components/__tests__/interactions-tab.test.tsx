@@ -1,0 +1,47 @@
+import * as React from 'react';
+import { type ElementInteractions } from '@elementor/editor-elements';
+import { render, screen } from '@testing-library/react';
+
+import { useElementInteractions } from '../../hooks/use-element-interactions';
+import { InteractionsTab } from '../interactions-tab';
+
+jest.mock( '@elementor/editor-elements' );
+jest.mock( '../../hooks/use-element-interactions' );
+jest.mock( '../../utils/get-interactions-config', () => ( {
+	getInteractionsConfig: jest.fn( () => ( {
+		constants: {
+			defaultDuration: 600,
+			defaultDelay: 0,
+			slideDistance: 100,
+			scaleStart: 0,
+			defaultEasing: 'easeIn',
+		},
+	} ) ),
+} ) );
+
+const ELEMENT_ID = 'part-1';
+const EMPTY_STATE_TITLE = 'Animate elements with Interactions';
+
+describe( 'InteractionsTab', () => {
+	beforeEach( () => {
+		jest.mocked( useElementInteractions ).mockReturnValue( { version: 1, items: [] } as ElementInteractions );
+	} );
+
+	it( 'shows the empty state when the element has no interactions', () => {
+		// Act.
+		render( <InteractionsTab elementId={ ELEMENT_ID } /> );
+
+		// Assert.
+		expect( screen.getByText( EMPTY_STATE_TITLE ) ).toBeInTheDocument();
+	} );
+
+	it( 'shows the list with its label instead of the empty state when the empty state is off', () => {
+		// Act.
+		render( <InteractionsTab elementId={ ELEMENT_ID } label="Icon" showEmptyState={ false } /> );
+
+		// Assert.
+		expect( screen.queryByText( EMPTY_STATE_TITLE ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Icon' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: /add/i } ) ).toBeInTheDocument();
+	} );
+} );

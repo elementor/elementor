@@ -120,6 +120,10 @@
 			"max": 10
 		}
 	],
+	"interactions": [
+		{ "label": "Button", "part": "button" },
+		{ "label": "Feature", "part": "feature" }
+	],
 	"style": {
 		"defaults": {
 			"root": {

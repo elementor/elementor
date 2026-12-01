@@ -25,10 +25,17 @@ export type InteractionListProps = {
 	interactions: ElementInteractions;
 	onPlayInteraction: ( interactionId: string ) => void;
 	triggerCreateOnShowEmpty?: boolean;
+	label?: string;
 };
 
 export function InteractionsList( props: InteractionListProps ) {
-	const { interactions, onSelectInteractions, onPlayInteraction, triggerCreateOnShowEmpty } = props;
+	const {
+		interactions,
+		onSelectInteractions,
+		onPlayInteraction,
+		triggerCreateOnShowEmpty,
+		label = __( 'Interactions', 'elementor' ),
+	} = props;
 	const { elementId } = useInteractionsContext();
 
 	const hasInitializedRef = useRef( false );
@@ -122,7 +129,7 @@ export function InteractionsList( props: InteractionListProps ) {
 			<Repeater
 				openOnAdd
 				openItem={ triggerCreateOnShowEmpty ? 0 : undefined }
-				label={ __( 'Interactions', 'elementor' ) }
+				label={ label }
 				headerActions={ <InteractionsHeaderSlot elementId={ elementId } /> }
 				values={ interactions.items }
 				setValues={ handleRepeaterChange }

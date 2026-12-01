@@ -10,7 +10,12 @@ export { ControlLabel } from './components/control-label';
 export { injectIntoClassSelectorActions } from './components/css-classes/css-class-selector';
 export { CustomCssIndicator } from './components/custom-css-indicator';
 export { injectIntoPanelHeaderTop } from './components/editing-panel';
-export { EditingPanelTabs, injectIntoSettingsTab, injectIntoStyleTabContent } from './components/editing-panel-tabs';
+export {
+	EditingPanelTabs,
+	injectIntoInteractionsTab,
+	injectIntoSettingsTab,
+	injectIntoStyleTabContent,
+} from './components/editing-panel-tabs';
 export { Section } from './components/section';
 export { SectionContent } from './components/section-content';
 export { SectionsList } from './components/sections-list';

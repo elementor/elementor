@@ -28,4 +28,5 @@ class Definition_Error_Codes {
 	const PRESET_STYLE_INVALID = 'widget_preset_style_invalid';
 	const PRESET_DEFAULT_INVALID = 'widget_preset_default_invalid';
 	const QUICK_EDIT_INVALID = 'widget_quick_edit_invalid';
+	const INTERACTIONS_INVALID = 'widget_interactions_invalid';
 }
