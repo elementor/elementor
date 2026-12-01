@@ -88,7 +88,9 @@ export class GuidedTours {
 	}
 
 	startFromInvitation( firstStep ) {
-		rememberTourOrigin();
+		if ( ! this.isEditor() ) {
+			rememberTourOrigin();
+		}
 
 		if ( firstStep.screen === this.config.screenId ) {
 			this.saveProgress( 'in_progress', firstStep.id );
@@ -567,26 +569,38 @@ export class GuidedTours {
 		const completion = this.activeTour.completion;
 
 		if ( ! completion ) {
-			restoreTourOrigin();
+			this.restoreOrigin();
 			return;
 		}
 
 		showCompletionModal( {
 			closeLabel: this.config.i18n?.close ?? 'Close',
 			completion,
-			onClose: restoreTourOrigin,
+			onClose: () => this.restoreOrigin(),
 			onCta: () => this.goToCompletionTarget( completion ),
 		} );
 	}
 
 	goToCompletionTarget( completion ) {
 		if ( ! completion.cta_url ) {
-			restoreTourOrigin();
+			this.restoreOrigin();
 			return;
 		}
 
 		clearTourOrigin();
 		window.location.assign( this.resolveAdminUrl( completion.cta_url ) );
+	}
+
+	/**
+	 * The editor rewrites its own URL (e.g. `active-document`), so it never navigates back to a remembered origin.
+	 */
+	restoreOrigin() {
+		if ( this.isEditor() ) {
+			clearTourOrigin();
+			return;
+		}
+
+		restoreTourOrigin();
 	}
 
 	syncPopoverChrome( popover, step ) {
@@ -643,7 +657,7 @@ export class GuidedTours {
 			this.restoreEditorPanel();
 		}
 
-		this.saveProgress( 'dismissed', step.data.id, restoreTourOrigin );
+		this.saveProgress( 'dismissed', step.data.id, () => this.restoreOrigin() );
 		this.emit( 'dismissed', { stepId: step.data.id, tourId: this.activeTour.id } );
 	}
 

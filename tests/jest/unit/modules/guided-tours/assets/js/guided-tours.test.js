@@ -877,6 +877,55 @@ describe( 'GuidedTours', () => {
 			expect( window.location.assign ).not.toHaveBeenCalled();
 		} );
 
+		it( 'does not navigate away when a tour started from the editor invitation is dismissed', async () => {
+			// Arrange.
+			window.sessionStorage.removeItem( 'elementorGuidedToursOrigin' );
+			window.location.href = 'https://example.test/wp-admin/post.php?post=1&action=elementor';
+			const invitation = {
+				selector: '#add-element',
+				title: 'New editor',
+				description: 'Take a tour.',
+				start_label: 'Start tour',
+				dismiss_label: 'Not now',
+			};
+			const guidedTours = new GuidedTours( createEditorConfig( {
+				shouldInvite: '1',
+				tour: { ...EDITOR_TOUR, invitation },
+			} ), driverFactory, request );
+			guidedTours.init();
+			drivers[ 0 ].config.onNextClick();
+			await flush();
+			window.location.href = 'https://example.test/wp-admin/post.php?post=1&action=elementor&active-document=5';
+
+			// Act.
+			driverConfig.onDestroyed( null, driverConfig.steps[ 0 ], { reason: 'close' } );
+			await guidedTours.progressRequest;
+
+			// Assert.
+			expect( drivers[ 1 ].drive ).toHaveBeenCalledWith( 0 );
+			expect( window.sessionStorage.getItem( 'elementorGuidedToursOrigin' ) ).toBeNull();
+			expect( window.location.assign ).not.toHaveBeenCalled();
+		} );
+
+		it( 'stays on the editor when the completion modal closes', async () => {
+			// Arrange.
+			const completion = { title: 'Done!', description: 'You made it.', cta_label: 'Start building' };
+			const tour = { ...EDITOR_TOUR, completion };
+			const guidedTours = await startEditorTour( { menuTours: [ { id: tour.id, label: 'Take a tour', tour } ] } );
+			drivers[ 0 ].getActiveStep = () => driverConfig.steps[ 2 ];
+			driverConfig.onDoneClick();
+			await guidedTours.progressRequest;
+			await flush();
+			window.sessionStorage.setItem( 'elementorGuidedToursOrigin', 'https://example.test/wp-admin/index.php' );
+
+			// Act.
+			document.querySelector( '.elementor-guided-tour-modal__close' ).click();
+
+			// Assert.
+			expect( window.sessionStorage.getItem( 'elementorGuidedToursOrigin' ) ).toBeNull();
+			expect( window.location.assign ).not.toHaveBeenCalled();
+		} );
+
 		it( 'closes the invitation without dismissing when a tour restarts', async () => {
 			// Arrange.
 			const invitation = {
