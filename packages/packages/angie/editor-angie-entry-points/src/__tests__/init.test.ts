@@ -1,8 +1,10 @@
 import { injectIntoComponentInstanceHeader, injectIntoComponentsTabHeader } from '@elementor/editor-components';
 import { injectIntoControlHeader } from '@elementor/editor-controls';
+import { injectIntoDefaultStylesHeader } from '@elementor/editor-default-styles';
 import { injectIntoClassSelectorActions, injectIntoCustomCssHeader } from '@elementor/editor-editing-panel';
 import { injectIntoClassManagerHeader } from '@elementor/editor-global-classes';
 import { injectIntoInteractionsHeader } from '@elementor/editor-interactions';
+import { injectIntoSiteContentListItemActions } from '@elementor/editor-site-navigation';
 import { injectIntoVariableFormHeader, injectIntoVariablesManagerHeader } from '@elementor/editor-variables';
 
 import { AngieComponentInstanceHeaderAction } from '../components/angie-component-instance-header-action';
@@ -10,8 +12,10 @@ import { AngieComponentsTabHeaderAction } from '../components/angie-components-t
 import { AngieControlHeaderAction } from '../control-header/angie-control-header-action';
 import { AngieClassManagerHeaderAction } from '../css-classes/angie-class-manager-header-action';
 import { AngieClassSelectorAction } from '../css-classes/angie-class-selector-action';
+import { AngieDefaultStylesHeaderAction } from '../default-styles/angie-default-styles-header-action';
 import { init } from '../init';
 import { AngieInteractionsHeaderAction } from '../interactions/angie-interactions-header-action';
+import { AngieSiteContentListItemAction } from '../site-content/angie-site-content-list-item-action';
 import { AngieCustomCssHeaderAction } from '../style-section/angie-custom-css-header-action';
 import { AngieVariableFormHeaderAction } from '../variables/angie-variable-form-header-action';
 import { AngieVariablesManagerHeaderAction } from '../variables/angie-variables-manager-header-action';
@@ -25,6 +29,10 @@ jest.mock( '@elementor/editor-controls', () => ( {
 	injectIntoControlHeader: jest.fn(),
 } ) );
 
+jest.mock( '@elementor/editor-default-styles', () => ( {
+	injectIntoDefaultStylesHeader: jest.fn(),
+} ) );
+
 jest.mock( '@elementor/editor-editing-panel', () => ( {
 	injectIntoClassSelectorActions: jest.fn(),
 	injectIntoCustomCssHeader: jest.fn(),
@@ -36,6 +44,10 @@ jest.mock( '@elementor/editor-global-classes', () => ( {
 
 jest.mock( '@elementor/editor-interactions', () => ( {
 	injectIntoInteractionsHeader: jest.fn(),
+} ) );
+
+jest.mock( '@elementor/editor-site-navigation', () => ( {
+	injectIntoSiteContentListItemActions: jest.fn(),
 } ) );
 
 jest.mock( '@elementor/editor-variables', () => ( {
@@ -72,6 +84,10 @@ describe( 'init', () => {
 			id: 'angie-class-manager-header-action',
 			component: AngieClassManagerHeaderAction,
 		} );
+		expect( injectIntoDefaultStylesHeader ).toHaveBeenCalledWith( {
+			id: 'angie-default-styles-header-action',
+			component: AngieDefaultStylesHeaderAction,
+		} );
 		expect( injectIntoInteractionsHeader ).toHaveBeenCalledWith( {
 			id: 'angie-interactions-header-action',
 			component: AngieInteractionsHeaderAction,
@@ -91,6 +107,10 @@ describe( 'init', () => {
 		expect( injectIntoComponentsTabHeader ).toHaveBeenCalledWith( {
 			id: 'angie-components-tab-header-action',
 			component: AngieComponentsTabHeaderAction,
+		} );
+		expect( injectIntoSiteContentListItemActions ).toHaveBeenCalledWith( {
+			id: 'angie-site-content-list-item-action',
+			component: AngieSiteContentListItemAction,
 		} );
 	} );
 } );

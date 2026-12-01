@@ -6,13 +6,19 @@ import {
 } from '@elementor/editor-elements';
 
 import { getCompositeWidgetDefinition } from '../sync/get-composite-widget-definition';
+import { hasPart, hasWidgetMarkers } from './has-widget-markers';
 
 export function isInsertionLocked( target: V1Element ): boolean {
-	return null !== findLockingWidgetRoot( target );
+	return hasWidgetMarkers( target ) && null !== findLockingWidgetRoot( target );
 }
 
 export function isElementLocked( element: V1Element ): boolean {
-	return null !== findLockingWidgetRoot( element.parent );
+	return hasPart( element ) && null !== findLockingWidgetRoot( element.parent );
+}
+
+// A slot is a part of its widget, but the locking lookup stops at slots, so a part starts above itself.
+export function findOwnerWidgetRoot( element: V1Element ): V1Element | null {
+	return isRegisteredWidgetRoot( element ) ? element : findLockingWidgetRoot( element.parent );
 }
 
 export function findLockingWidgetRoot( start: V1Element | undefined ): V1Element | null {
@@ -25,7 +31,7 @@ export function findLockingWidgetRoot( start: V1Element | undefined ): V1Element
 	return boundary && ! isContainerSlot( boundary ) ? boundary : null;
 }
 
-function isRegisteredWidgetRoot( element: V1Element ): boolean {
+export function isRegisteredWidgetRoot( element: V1Element ): boolean {
 	const marker = getContainerWidgetMarker( element );
 
 	return null !== marker && null !== getCompositeWidgetDefinition( marker.id );

@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\CompositeWidgets\Definitions;
 
+use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -9,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Widget_Definition {
 	const SOURCE_CODE = 'code';
 	const SOURCE_SITE = 'site';
+	const ID_NAMESPACE_SEPARATOR = '/';
 	const DEFAULT_VERSION = 1;
 
 	private string $id;
@@ -20,6 +23,22 @@ class Widget_Definition {
 	private array $template = [];
 	private array $general = [];
 	private ?array $style = null;
+
+	/** @var array<string, array{variants: array}> */
+	private array $default_styles = [];
+
+	/**
+	 * Ids are `<namespace>/<name>`; site widgets use the `site` namespace.
+	 */
+	public static function get_id_namespace( string $id ): string {
+		$separator_position = strpos( $id, self::ID_NAMESPACE_SEPARATOR );
+
+		return false === $separator_position ? '' : substr( $id, 0, $separator_position );
+	}
+
+	public static function is_site_namespace( string $id ): bool {
+		return self::SOURCE_SITE === self::get_id_namespace( $id );
+	}
 
 	public static function make( string $id ): self {
 		return new self( $id );
@@ -69,6 +88,14 @@ class Widget_Definition {
 		return $this;
 	}
 
+	public function default_style( string $part, Style_Definition $style ): self {
+		$this->default_styles[ $part ] = [
+			'variants' => $style->build( $part )['variants'],
+		];
+
+		return $this;
+	}
+
 	public function build(): array {
 		$definition = [
 			'id' => $this->id,
@@ -80,9 +107,20 @@ class Widget_Definition {
 			'detachable' => $this->detachable,
 			'template' => $this->template,
 			'general' => $this->general,
-			'style' => $this->style,
+			'style' => $this->build_style(),
 		];
 
 		return array_filter( $definition, fn ( $value ) => null !== $value );
+	}
+
+	private function build_style(): ?array {
+		if ( empty( $this->default_styles ) ) {
+			return $this->style;
+		}
+
+		$style = $this->style ?? [];
+		$style['defaults'] = array_merge( $style['defaults'] ?? [], $this->default_styles );
+
+		return $style;
 	}
 }

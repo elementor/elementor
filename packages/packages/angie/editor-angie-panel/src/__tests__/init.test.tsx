@@ -30,7 +30,8 @@ jest.mock( '@elementor/editor-angie', () => ( {
 	registerAngiePanelOpener: jest.fn(),
 	bootAngieSdk: jest.fn(),
 	openInstalledAngieSidebar: jest.fn( () => false ),
-	isAngiePluginInstalled: jest.fn( () => false ),
+	isAngiePluginInstalled: () => mockCanUseAngiePluginSidebar(),
+	getAngieState: jest.fn( () => 'sdk' ),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
 } ) );
 

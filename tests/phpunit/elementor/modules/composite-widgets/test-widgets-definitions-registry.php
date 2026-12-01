@@ -11,19 +11,26 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
+use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
+use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/fixtures/site-definition-fixture.php';
+
 class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	const EXAMPLES_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/';
+	const MIGRATIONS_DIR = __DIR__ . '/../../../../../migrations/';
 	const ICON_BUTTON_ID = 'elementor/icon-button';
 	const INCORRECT_USAGE = Widgets_Definitions_Registry::class . '::register';
 
@@ -32,7 +39,18 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->registry = new Widgets_Definitions_Registry( Widget_Definition_Validator::make() );
+		Migrations_Orchestrator::destroy();
+
+		$this->registry = new Widgets_Definitions_Registry(
+			Widget_Definition_Validator::make(),
+			new Definition_Migrator( Migrations_Orchestrator::make( self::MIGRATIONS_DIR ) )
+		);
+	}
+
+	public function tearDown(): void {
+		Migrations_Orchestrator::destroy();
+
+		parent::tearDown();
 	}
 
 	public function test_register_from_json__registers_every_example() {
@@ -59,20 +77,26 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $this->registry->get( self::ICON_BUTTON_ID )['source'] );
 	}
 
-	public function test_register__template_built_with_builders_matches_icon_button_json() {
+	public function test_register__definition_built_with_builders_matches_icon_button_json() {
 		// Arrange.
 		$json = $this->read_example( 'icon-button.json' );
 		$definition = Widget_Definition::make( self::ICON_BUTTON_ID )
 			->title( 'Icon button' )
 			->template( $this->build_icon_button_template() )
-			->general( $json['general'] );
+			->general( $json['general'] )
+			->style( [ 'quick_edit' => $json['style']['quick_edit'] ] )
+			->default_style( 'root', $this->build_icon_button_root_style() );
 
 		// Act.
 		$registered = $this->registry->register( $definition );
 
 		// Assert.
+		$registered_definition = $this->registry->get( self::ICON_BUTTON_ID );
+
 		$this->assertTrue( $registered );
-		$this->assertEquals( $json['template'], $this->strip_builder_defaults( $this->registry->get( self::ICON_BUTTON_ID )['template'] ) );
+		$this->assertEquals( $json['template'], $this->strip_builder_defaults( $registered_definition['template'] ) );
+		$this->assertEquals( $json['style']['defaults'], $registered_definition['style']['defaults'] );
+		$this->assertSame( $json['style']['quick_edit'], $registered_definition['style']['quick_edit'] );
 	}
 
 	public function test_register__rejects_a_declared_site_source() {
@@ -130,10 +154,137 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertSame( [], $this->registry->all() );
 	}
 
-	private function build_icon_button_template(): array {
+	public function test_register__migrates_template_default_and_preset_values() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$legacy_border_radius = [
+			'$$type' => 'border-radius',
+			'value' => [ 'top-left' => Size_Prop_Type::generate( [ 'size' => 12, 'unit' => 'px' ] ) ],
+		];
+		$definition['template']['elements'][1]['settings']['title'] = [
+			'$$type' => 'html-v3',
+			'value' => [
+				'content' => String_Prop_Type::generate( 'Pro' ),
+				'children' => [],
+			],
+		];
+		$definition['style']['defaults']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
+		$definition['style']['appearance'][0]['options'][1]['styles']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
+
+		// Act.
+		$this->registry->register( $definition );
+
+		// Assert.
+		$registered = $this->registry->get( 'elementor/pricing-card' );
+		$default_props = $registered['style']['defaults']['root']['variants'][0]['props'];
+		$preset_props = $registered['style']['appearance'][0]['options'][1]['styles']['root']['variants'][0]['props'];
+
+		$this->assertSame( Escaped_Html_Prop_Type::generate( 'Pro' ), $registered['template']['elements'][1]['settings']['title'] );
+
+		foreach ( [ $default_props, $preset_props ] as $props ) {
+			$this->assertSame( 'border-radius-v2', $props['border-radius']['$$type'] );
+			$this->assertArrayHasKey( 'start-start', $props['border-radius']['value'] );
+		}
+	}
+
+	public function test_register__rejects_a_code_definition_in_the_site_namespace() {
+		// Arrange.
+		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
+		$definition = $this->read_example( 'icon-button.json' );
+		$definition['id'] = Site_Definition_Fixture::WIDGET_ID;
+
+		// Act.
+		$registered = $this->registry->register( $definition );
+
+		// Assert.
+		$this->assertFalse( $registered );
+		$this->assertNull( $this->registry->get( Site_Definition_Fixture::WIDGET_ID ) );
+	}
+
+	public function test_construct__registers_site_definitions_with_global_references() {
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ Site_Definition_Fixture::definition(), false ] ] );
+
+		// Assert.
+		$registered = $registry->get( Site_Definition_Fixture::WIDGET_ID );
+
+		$this->assertSame( Widget_Definition::SOURCE_SITE, $registered['source'] );
+		$this->assertContains( Site_Definition_Fixture::GLOBAL_CLASS_ID, $registered['template']['settings']['classes']['value'] );
+		$this->assertArrayNotHasKey( Widgets_Definitions_Registry::ARCHIVED_KEY, $registered );
+	}
+
+	public function test_construct__migrates_site_definitions() {
+		// Arrange.
+		$site_definition = Site_Definition_Fixture::definition();
+		$site_definition['template']['elements'][0]['settings']['title'] = [
+			'$$type' => 'html-v3',
+			'value' => [
+				'content' => String_Prop_Type::generate( 'Promo' ),
+				'children' => [],
+			],
+		];
+
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ $site_definition, false ] ] );
+
+		// Assert.
+		$this->assertSame(
+			Escaped_Html_Prop_Type::generate( 'Promo' ),
+			$registry->get( Site_Definition_Fixture::WIDGET_ID )['template']['elements'][0]['settings']['title']
+		);
+	}
+
+	public function test_construct__keeps_archived_site_definitions_registered_and_flagged() {
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ Site_Definition_Fixture::definition(), true ] ] );
+
+		// Assert.
+		$this->assertTrue( $registry->get( Site_Definition_Fixture::WIDGET_ID )[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
+	}
+
+	public function test_construct__drops_site_definitions_outside_the_site_namespace() {
+		// Arrange.
+		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
+
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ Site_Definition_Fixture::definition( 'acme/spoofed' ), false ] ] );
+
+		// Assert.
+		$this->assertSame( [], $registry->all() );
+	}
+
+	public function test_construct__drops_invalid_site_definitions() {
+		// Arrange.
+		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
+		$site_definition = Site_Definition_Fixture::definition();
+		$site_definition['template']['elements'][0]['widgetType'] = 'e-tabs';
+
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ $site_definition, false ] ] );
+
+		// Assert.
+		$this->assertNull( $registry->get( Site_Definition_Fixture::WIDGET_ID ) );
+	}
+
+	/**
+	 * @param array<array{0: array, 1: bool}> $definitions Definition and archived flag pairs.
+	 */
+	private function make_registry_with_site_definitions( array $definitions ): Widgets_Definitions_Registry {
+		return new Widgets_Definitions_Registry(
+			Widget_Definition_Validator::make(),
+			new Definition_Migrator( Migrations_Orchestrator::make( self::MIGRATIONS_DIR ) ),
+			function ( Site_Definitions_Registrar $registrar ) use ( $definitions ) {
+				foreach ( $definitions as [ $definition, $is_archived ] ) {
+					$registrar->register( $definition, $is_archived );
+				}
+			}
+		);
+	}
+
+	private function build_icon_button_root_style(): Style_Definition {
 		$size = fn ( int $px ) => Size_Prop_Type::generate( [ 'size' => $px, 'unit' => 'px' ] );
 
-		$root_style = Style_Definition::make()->add_variant(
+		return Style_Definition::make()->add_variant(
 			Style_Variant::make()->set_breakpoint( 'desktop' )->add_props( [
 				'flex-direction' => String_Prop_Type::generate( 'row' ),
 				'align-items' => String_Prop_Type::generate( 'center' ),
@@ -145,7 +296,9 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 				'border-color' => Color_Prop_Type::generate( '#111111' ),
 			] )
 		);
+	}
 
+	private function build_icon_button_template(): array {
 		return Element_Builder::make( 'e-flexbox' )
 			->part( 'root' )
 			->settings( [
@@ -154,7 +307,6 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 					'isTargetBlank' => Boolean_Prop_Type::generate( false ),
 				] ),
 			] )
-			->local_style( $root_style )
 			->children( [
 				Widget_Builder::make( 'e-svg' )->part( 'icon' )->build(),
 				Widget_Builder::make( 'e-paragraph' )

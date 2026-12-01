@@ -2,6 +2,7 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 
@@ -26,6 +27,17 @@ class Test_Widget_Definition_Schema extends TestCase {
 
 		// Assert.
 		$this->assertSame( [], $errors );
+	}
+
+	public function test_template_node_keys__match_the_schema_template_node() {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+
+		// Act.
+		$schema_keys = array_keys( $schema['definitions']['templateNode']['properties'] );
+
+		// Assert.
+		$this->assertEqualsCanonicalizing( $schema_keys, Template_Rules::TEMPLATE_NODE_KEYS );
 	}
 
 	public function example_files_provider(): array {
@@ -91,12 +103,31 @@ class Test_Widget_Definition_Schema extends TestCase {
 					return $definition;
 				},
 			],
-			'local style key is not a local- placeholder' => [
+			'template node carries styles' => [
 				'icon-button.json',
 				function ( array $definition ) {
-					$style = $definition['template']['styles']['local-root'];
-					unset( $definition['template']['styles']['local-root'] );
-					$definition['template']['styles']['e-a1b2c3-d4e5f6'] = $style;
+					$definition['template']['styles'] = [ 'local-root' => $definition['style']['defaults']['root'] ];
+					return $definition;
+				},
+			],
+			'default style key is not a part name' => [
+				'icon-button.json',
+				function ( array $definition ) {
+					$definition['style']['defaults']['not-a-part'] = $definition['style']['defaults']['root'];
+					return $definition;
+				},
+			],
+			'preset without a default' => [
+				'icon-button.json',
+				function ( array $definition ) {
+					unset( $definition['style']['appearance'][0]['default'] );
+					return $definition;
+				},
+			],
+			'preset option without styles' => [
+				'icon-button.json',
+				function ( array $definition ) {
+					$definition['style']['appearance'][0]['options'][0]['styles'] = [];
 					return $definition;
 				},
 			],

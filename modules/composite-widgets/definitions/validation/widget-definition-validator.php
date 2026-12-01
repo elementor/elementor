@@ -20,9 +20,9 @@ class Widget_Definition_Validator {
 
 		return new self(
 			new Shape_Rules(),
-			new Template_Rules( $variable_references, new Local_Style_Rules( $style_props_rules ) ),
+			new Template_Rules( $variable_references ),
 			new Fields_Rules(),
-			new Style_Preset_Rules( $variable_references, $style_props_rules )
+			new Style_Preset_Rules( $variable_references, $style_props_rules, new Widget_Style_Rules( $style_props_rules ) )
 		);
 	}
 

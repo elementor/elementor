@@ -41,10 +41,12 @@
   "dependencies": {
     "@elementor/editor": "4.5.0",
     "@elementor/editor-app-bar": "4.5.0",
+    "@elementor/editor-sidebar": "4.5.0",
     "@elementor/editor-canvas": "4.5.0",
     "@elementor/editor-default-styles": "4.5.0",
     "@elementor/editor-current-user": "4.5.0",
     "@elementor/editor-documents": "4.5.0",
+    "@elementor/editor-elements-panel": "4.5.0",
     "@elementor/editor-global-classes": "4.5.0",
     "@elementor/editor-notifications": "4.5.0",
     "@elementor/editor-panels": "4.5.0",

@@ -205,6 +205,7 @@ export default [
 						'e-utils',
 						'e-styles',
 						'react',
+						'^@modelcontextprotocol/sdk/',
 					],
 				},
 			],
