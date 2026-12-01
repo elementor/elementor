@@ -1,6 +1,6 @@
 import { createScope, drag, isAvailable, resolve } from 'elementor/modules/interactions/assets/js/motion-engine.js';
 
-const MOTION_BUNDLE_PATH = '../../../../../../../assets/js/motion-code-effects-drag.js';
+const MOTION_BUNDLE_PATH = '../../../../../../../assets/js/motion-code-effects.js';
 const ADAPTER_CAPABILITIES = [ 'animate', 'inView', 'scroll', 'hover', 'press', 'drag', 'resize', 'scope' ];
 
 describe( 'motion-engine undocumented exports (real bundle)', () => {
@@ -131,8 +131,7 @@ describe( 'motion split builds', () => {
 
 	it.each( [
 		[ 'motion-presets', PRESET_EXPORTS, [ 'drag', 'scopeMotion' ] ],
-		[ 'motion-code-effects', CODE_EFFECT_EXPORTS, [ 'drag' ] ],
-		[ 'motion-code-effects-drag', [ ...CODE_EFFECT_EXPORTS, 'drag' ], [] ],
+		[ 'motion-code-effects', [ ...CODE_EFFECT_EXPORTS, 'drag' ], [] ],
 	] )( 'should ship the expected exports in %s', ( build, expected, absent ) => {
 		// Arrange
 		require( MOTION_LIB_DIR + build + '.min.js' );

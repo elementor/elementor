@@ -96,7 +96,7 @@ class Test_Motion_Build extends TestCase {
 		$build = Motion_Build::for_interactions( $payload );
 
 		// Assert
-		$this->assertSame( Motion_Build::CODE_EFFECTS_DRAG, $build );
+		$this->assertSame( Motion_Build::CODE_EFFECTS, $build );
 	}
 
 	public function test_for_interactions__returns_presets_for_preset_only_footer_payload() {
@@ -133,7 +133,7 @@ class Test_Motion_Build extends TestCase {
 		$this->assertSame( Motion_Build::CODE_EFFECTS, $build );
 	}
 
-	public function test_for_interactions__returns_drag_build_when_a_drag_trigger_exists() {
+	public function test_for_interactions__returns_code_effects_build_when_a_drag_trigger_exists() {
 		// Arrange
 		$interactions = $this->element_interactions(
 			$this->interaction_item( 'load' ),
@@ -149,33 +149,19 @@ class Test_Motion_Build extends TestCase {
 		$build = Motion_Build::for_interactions( $interactions );
 
 		// Assert
-		$this->assertSame( Motion_Build::CODE_EFFECTS_DRAG, $build );
-	}
-
-	public function test_for_interactions__prefers_drag_build_over_code_effects_across_elements() {
-		// Arrange
-		$interactions = [
-			'element-1' => [ 'items' => [ $this->interaction_item( 'click', [ 'code_effect' => [] ] ) ] ],
-			'element-2' => [ 'items' => [ $this->interaction_item( 'drag' ) ] ],
-		];
-
-		// Act
-		$build = Motion_Build::for_interactions( $interactions );
-
-		// Assert
-		$this->assertSame( Motion_Build::CODE_EFFECTS_DRAG, $build );
+		$this->assertSame( Motion_Build::CODE_EFFECTS, $build );
 	}
 
 	public function test_select_build__points_motion_js_to_the_selected_build() {
 		// Arrange
 		Motion_Build::register_script();
-		Motion_Build::select_build( Motion_Build::CODE_EFFECTS_DRAG );
+		Motion_Build::select_build( Motion_Build::CODE_EFFECTS );
 
 		// Act
 		$src = apply_filters( 'script_loader_src', 'https://example.test/presets.js', Module::HANDLE_MOTION_JS );
 
 		// Assert
-		$this->assertStringContainsString( Motion_Build::CODE_EFFECTS_DRAG, $src );
+		$this->assertStringContainsString( Motion_Build::CODE_EFFECTS, $src );
 		$this->assertStringContainsString( 'ver=' . ELEMENTOR_VERSION, $src );
 	}
 
@@ -238,6 +224,6 @@ class Test_Motion_Build extends TestCase {
 		$src = apply_filters( 'script_loader_src', 'https://example.test/presets.js', Module::HANDLE_MOTION_JS );
 
 		// Assert
-		$this->assertStringContainsString( Motion_Build::CODE_EFFECTS_DRAG, $src );
+		$this->assertStringContainsString( Motion_Build::CODE_EFFECTS, $src );
 	}
 }
