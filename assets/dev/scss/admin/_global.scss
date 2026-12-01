@@ -316,7 +316,8 @@ body {
 }
 
 // Settings (Admin flow experiment)
-$e-admin-settings-save-sticky-z-index: 20;
+$e-admin-settings-form-grid-row-span: 100;
+$e-admin-settings-save-sticky-z-index: 9;
 
 body.e-admin-navigation-active .elementor-settings-form {
 	display: grid;
@@ -346,7 +347,7 @@ body.e-admin-navigation-active .elementor-settings-page-header {
 
 	&__save {
 		grid-column: 2;
-		grid-row: 1 / -1;
+		grid-row: 1 / span #{$e-admin-settings-form-grid-row-span};
 		position: sticky;
 		inset-block-start: calc(var(--e-secondary-bar-height, 0px) + var(--e-secondary-bar-sticky-save-gap, 0px));
 		z-index: $e-admin-settings-save-sticky-z-index;
@@ -368,6 +369,28 @@ body.e-admin-navigation-active .elementor-settings-page-header {
 
 	&--role-manager .elementor-settings-page-header__title {
 		margin-block-end: 1em;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	body.e-admin-navigation-active .elementor-settings-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	body.e-admin-navigation-active .elementor-settings-page-header {
+		.wp-heading-inline,
+		&__title {
+			grid-row: 1;
+		}
+
+		&__save {
+			grid-column: 1;
+			grid-row: 2;
+			justify-self: end;
+			position: static;
+			z-index: auto;
+			inset-block-start: auto;
+		}
 	}
 }
 

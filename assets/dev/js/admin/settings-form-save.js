@@ -6,6 +6,48 @@ const NAV_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_nav_after_save';
 const NAV_AFTER_SAVE_INTENT_KEY = 'elementor_admin_settings_nav_after_save_intent';
 const SCROLL_Y_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_scroll_y_after_save';
 const SCROLL_RESTORE_RAF_PASSES = 3;
+const SETTINGS_SCROLL_CONTAINER_ID = 'wpbody-content';
+
+export function getSettingsScrollContainer() {
+	const wpBodyContent = document.getElementById( SETTINGS_SCROLL_CONTAINER_ID );
+
+	if ( ! wpBodyContent ) {
+		return null;
+	}
+
+	const { overflowY } = window.getComputedStyle( wpBodyContent );
+
+	if ( 'auto' !== overflowY && 'scroll' !== overflowY ) {
+		return null;
+	}
+
+	return wpBodyContent;
+}
+
+export function getSettingsScrollPosition() {
+	const container = getSettingsScrollContainer();
+
+	return container ? container.scrollTop : window.scrollY;
+}
+
+export function setSettingsScrollPosition( scrollY ) {
+	const container = getSettingsScrollContainer();
+
+	if ( container ) {
+		container.scrollTo( {
+			left: 0,
+			top: scrollY,
+			behavior: 'auto',
+		} );
+		return;
+	}
+
+	window.scrollTo( {
+		left: 0,
+		top: scrollY,
+		behavior: 'auto',
+	} );
+}
 
 export function serializeSettingsForm( form ) {
 	if ( ! form ) {
@@ -185,7 +227,7 @@ export default class SettingsFormSave {
 			}
 
 			this.allowNavigation = true;
-			sessionStorage.setItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY, String( window.scrollY ) );
+			sessionStorage.setItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY, String( getSettingsScrollPosition() ) );
 		};
 
 		this.form.addEventListener( 'submit', this.onFormSubmit, true );
@@ -420,11 +462,7 @@ export default class SettingsFormSave {
 
 	pinScrollPosition( scrollY ) {
 		const applyScroll = () => {
-			window.scrollTo( {
-				left: 0,
-				top: scrollY,
-				behavior: 'auto',
-			} );
+			setSettingsScrollPosition( scrollY );
 		};
 
 		applyScroll();

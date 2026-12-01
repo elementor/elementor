@@ -1,8 +1,11 @@
 import SettingsFormSave, {
+	getSettingsScrollContainer,
+	getSettingsScrollPosition,
 	isNavigationLeavingCurrentScreen,
 	isSafeAdminNavigationDestination,
 	resolveAdminNavigationUrl,
 	serializeSettingsForm,
+	setSettingsScrollPosition,
 } from 'elementor-admin/settings-form-save';
 
 const NAV_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_nav_after_save';
@@ -81,6 +84,49 @@ describe( 'isNavigationLeavingCurrentScreen', () => {
 		const target = 'https://example.com/wp-admin/admin.php?page=elementor-tools';
 
 		expect( isNavigationLeavingCurrentScreen( current, target ) ).toBe( true );
+	} );
+} );
+
+describe( 'getSettingsScrollPosition', () => {
+	it( 'should use wpbody-content scrollTop when it is the scroll container', () => {
+		const scrollContainer = document.createElement( 'div' );
+		scrollContainer.id = 'wpbody-content';
+		Object.defineProperty( scrollContainer, 'scrollTop', {
+			value: 240,
+			writable: true,
+		} );
+		jest.spyOn( window, 'getComputedStyle' ).mockReturnValue( { overflowY: 'auto' } );
+		document.body.appendChild( scrollContainer );
+
+		expect( getSettingsScrollPosition() ).toBe( 240 );
+		expect( getSettingsScrollContainer() ).toBe( scrollContainer );
+	} );
+
+	it( 'should fall back to window scrollY when wpbody-content is not scrollable', () => {
+		const scrollContainer = document.createElement( 'div' );
+		scrollContainer.id = 'wpbody-content';
+		jest.spyOn( window, 'getComputedStyle' ).mockReturnValue( { overflowY: 'visible' } );
+		jest.spyOn( window, 'scrollY', 'get' ).mockReturnValue( 80 );
+		document.body.appendChild( scrollContainer );
+
+		expect( getSettingsScrollPosition() ).toBe( 80 );
+	} );
+
+	it( 'should restore scroll on wpbody-content when present', () => {
+		const scrollToMock = jest.fn();
+		const scrollContainer = document.createElement( 'div' );
+		scrollContainer.id = 'wpbody-content';
+		scrollContainer.scrollTo = scrollToMock;
+		jest.spyOn( window, 'getComputedStyle' ).mockReturnValue( { overflowY: 'auto' } );
+		document.body.appendChild( scrollContainer );
+
+		setSettingsScrollPosition( 512 );
+
+		expect( scrollToMock ).toHaveBeenCalledWith( {
+			left: 0,
+			top: 512,
+			behavior: 'auto',
+		} );
 	} );
 } );
 
