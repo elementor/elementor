@@ -122,6 +122,11 @@ describe( 'motion split builds', () => {
 		'wrap',
 		'progress',
 		'distance',
+		'animateView',
+		'arc',
+		'attrEffect',
+		'propEffect',
+		'svgEffect',
 	];
 
 	it.each( [

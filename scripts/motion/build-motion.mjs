@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build as viteBuild } from 'vite-plus';
 
 import { createEntryConfig } from '../vite/create-config.mjs';
+import { resolveModes } from '../vite/shared/build-modes.mjs';
 import { withProductionSuffix } from '../vite/shared/entries.mjs';
 import { ASSETS_JS } from '../vite/shared/paths.mjs';
 
@@ -53,20 +54,14 @@ function motionBundlesAreCurrent() {
 	return oldestOutput >= latestMtime( INPUT_FILES );
 }
 
-export async function buildMotionEntries() {
+export async function buildMotionEntries( { devOnly = false, prodOnly = false } = {} ) {
 	const startedAt = Date.now();
+	const modes = resolveModes( { devOnly, prodOnly } );
 
 	for ( const [ entryName, entry ] of Object.entries( MOTION_ENTRIES ) ) {
-		await viteBuild( createEntryConfig( {
-			entryName,
-			entry,
-			isProduction: false,
-		} ) );
-		await viteBuild( createEntryConfig( {
-			entryName,
-			entry,
-			isProduction: true,
-		} ) );
+		for ( const isProduction of modes ) {
+			await viteBuild( createEntryConfig( { entryName, entry, isProduction } ) );
+		}
 	}
 
 	console.log( `[vite:motion] ${ Object.keys( MOTION_ENTRIES ).length } bundles in ${ Date.now() - startedAt }ms` );
@@ -77,11 +72,13 @@ function isExecutedDirectly() {
 }
 
 if ( isExecutedDirectly() ) {
-	const run = process.argv.includes( '--if-needed' ) && motionBundlesAreCurrent()
-		? () => Promise.resolve()
-		: buildMotionEntries;
+	const skipBuild = process.argv.includes( '--if-needed' ) && motionBundlesAreCurrent();
+	const build = () => buildMotionEntries( {
+		devOnly: process.argv.includes( '--dev' ),
+		prodOnly: process.argv.includes( '--prod' ),
+	} );
 
-	run().catch( ( error ) => {
+	( skipBuild ? Promise.resolve() : build() ).catch( ( error ) => {
 		console.error( error );
 		process.exit( 1 );
 	} );
