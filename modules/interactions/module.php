@@ -123,7 +123,7 @@ class Module extends BaseModule {
 	}
 
 	private function register_frontend_scripts() {
-		Motion_Build::register_script( Motion_Build::PRESETS );
+		Motion_Build::register_script();
 
 		wp_register_script(
 			self::HANDLE_SHARED_UTILS,

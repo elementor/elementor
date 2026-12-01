@@ -1,5 +1,6 @@
 <?php
 
+use Elementor\Modules\Interactions\Module;
 use Elementor\Modules\Interactions\Motion_Build;
 use PHPUnit\Framework\TestCase;
 
@@ -9,6 +10,14 @@ use PHPUnit\Framework\TestCase;
  * @group Elementor\Modules\Interactions\Motion_Build
  */
 class Test_Motion_Build extends TestCase {
+
+	protected function tearDown(): void {
+		Motion_Build::select_build( Motion_Build::PRESETS );
+		remove_filter( 'script_loader_src', [ Motion_Build::class, 'filter_script_src' ] );
+		wp_deregister_script( Module::HANDLE_MOTION_JS );
+
+		parent::tearDown();
+	}
 
 	private function interaction_item( $trigger, array $animation_value = [] ) {
 		return [
@@ -103,5 +112,68 @@ class Test_Motion_Build extends TestCase {
 
 		// Assert
 		$this->assertSame( Motion_Build::CODE_EFFECTS_DRAG, $build );
+	}
+
+	public function test_select_build__points_motion_js_to_the_selected_build() {
+		// Arrange
+		Motion_Build::register_script();
+		Motion_Build::select_build( Motion_Build::CODE_EFFECTS_DRAG );
+
+		// Act
+		$src = apply_filters( 'script_loader_src', 'https://example.test/presets.js', Module::HANDLE_MOTION_JS );
+
+		// Assert
+		$this->assertStringContainsString( Motion_Build::CODE_EFFECTS_DRAG, $src );
+		$this->assertStringContainsString( 'ver=' . ELEMENTOR_VERSION, $src );
+	}
+
+	public function test_select_build__keeps_the_src_of_other_handles() {
+		// Arrange
+		Motion_Build::select_build( Motion_Build::CODE_EFFECTS );
+
+		// Act
+		$src = apply_filters( 'script_loader_src', 'https://example.test/other.js', 'other-handle' );
+
+		// Assert
+		$this->assertSame( 'https://example.test/other.js', $src );
+	}
+
+	public function test_select_build__keeps_the_src_when_presets_are_selected() {
+		// Arrange
+		Motion_Build::select_build( Motion_Build::PRESETS );
+
+		// Act
+		$src = apply_filters( 'script_loader_src', 'https://example.test/presets.js', Module::HANDLE_MOTION_JS );
+
+		// Assert
+		$this->assertSame( 'https://example.test/presets.js', $src );
+	}
+
+	public function test_select_build__keeps_inline_scripts_attached_to_motion_js() {
+		// Arrange
+		Motion_Build::register_script();
+		wp_add_inline_script( Module::HANDLE_MOTION_JS, 'window.motionExtra = true;', 'before' );
+
+		// Act
+		Motion_Build::select_build( Motion_Build::CODE_EFFECTS );
+
+		// Assert
+		$this->assertSame(
+			[ 'window.motionExtra = true;' ],
+			wp_scripts()->get_data( Module::HANDLE_MOTION_JS, 'before' )
+		);
+	}
+
+	public function test_select_build__is_not_reset_by_registering_the_script_again() {
+		// Arrange
+		Motion_Build::register_script();
+		Motion_Build::select_build( Motion_Build::CODE_EFFECTS );
+
+		// Act
+		Motion_Build::register_script();
+		$src = apply_filters( 'script_loader_src', 'https://example.test/presets.js', Module::HANDLE_MOTION_JS );
+
+		// Assert
+		$this->assertStringContainsString( Motion_Build::CODE_EFFECTS, $src );
 	}
 }
