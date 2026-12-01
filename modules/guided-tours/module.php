@@ -161,7 +161,8 @@ class Module extends BaseModule {
 			return (array) $secondary_bar_tours;
 		}
 
-		$tours = $this->tours_repository->get_menu_tours( wp_get_current_user()->roles );
+		$screen = get_current_screen();
+		$tours = $this->tours_repository->get_menu_tours( wp_get_current_user()->roles, $screen->id ?? '' );
 
 		if ( empty( $tours ) ) {
 			return (array) $secondary_bar_tours;
