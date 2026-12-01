@@ -15,6 +15,7 @@ export function resetExperiment( experimentId ) {
 function setExperimentState( experimentId, state ) {
 	const experiment = document.querySelector( `[data-experiment-id="${ experimentId }"]` );
 
+	fireEvent.focus( experiment );
 	fireEvent.change( experiment, { target: { value: state } } );
 }
 

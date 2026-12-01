@@ -198,7 +198,7 @@ describe( 'ExperimentsMessages Behavior', () => {
 		cancel();
 
 		// Assert.
-		expect( getExperimentState( 'active_dependency' ) ).toBe( 'active' );
+		expect( getExperimentState( 'active_dependency' ) ).toBe( 'default' );
 		expect( getExperimentState( 'depends_on_active' ) ).toBe( 'active' );
 		expect( submitMock ).not.toHaveBeenCalled();
 	} );

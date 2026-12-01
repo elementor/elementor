@@ -22,9 +22,13 @@ export default class ExperimentsMessages {
 
 	bindEvents() {
 		this.elements.selects.forEach( ( select ) => {
-			select.addEventListener( 'focus', ( e ) => {
+			const rememberSelectValue = ( e ) => {
 				e.currentTarget.dataset[ EXPERIMENT_PREVIOUS_VALUE_DATASET_KEY ] = e.currentTarget.value;
-			} );
+			};
+
+			select.dataset[ EXPERIMENT_PREVIOUS_VALUE_DATASET_KEY ] = select.value;
+			select.addEventListener( 'mousedown', rememberSelectValue );
+			select.addEventListener( 'focus', rememberSelectValue );
 			select.addEventListener( 'change', ( e ) => this.onExperimentStateChange( e ) );
 		} );
 	}
