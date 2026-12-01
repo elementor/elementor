@@ -139,7 +139,7 @@ class Public_Preview_Handler {
 		add_filter( 'delete_post_metadata', [ $this, 'filter_delete_post_metadata' ], 10, 3 );
 		add_filter( 'posts_results', [ $this, 'filter_posts_results' ], 10, 1 );
 		add_filter( 'the_preview', [ $this, 'filter_the_preview' ], 10, 1 );
-		add_filter( 'elementor/files/file_name', [ $this, 'filter_css_file_name' ], 10, 2 );
+		add_filter( 'elementor/css-file/use_external_file', [ $this, 'filter_use_external_css_file' ], 10, 2 );
 		add_filter( Atomic_Widget_Styles::LOCAL_PATH_FILTER, [ $this, 'filter_local_styles_path' ], 10, 2 );
 	}
 
@@ -156,12 +156,12 @@ class Public_Preview_Handler {
 		];
 	}
 
-	public function filter_css_file_name( $file_name, $file ) {
-		if ( ! $file instanceof Post_CSS || ! $this->is_active_post( $file->get_post_id() ) ) {
-			return $file_name;
+	public function filter_use_external_css_file( $use_external_file, $css_file ) {
+		if ( ! $css_file instanceof Post_CSS || ! $this->is_active_post( $css_file->get_post_id() ) ) {
+			return $use_external_file;
 		}
 
-		return basename( $file_name, '.css' ) . '-preview-' . $this->active_revision_id . '.css';
+		return false;
 	}
 
 	public function filter_post_metadata( $value, $object_id, $meta_key, $single ) {

@@ -322,22 +322,22 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		$this->assertFalse( Custom_Attributes_Trust::is_post_trusted( $post_id ) );
 	}
 
-	public function test_valid_token__previewed_post_css_uses_its_own_file_name() {
+	public function test_valid_token__only_previewed_post_css_is_printed_inline() {
 		// Arrange.
 		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
 		$other_id = $this->create_snapshot_post( 'other' );
 		$this->activate_preview( $post_id, $revision_id );
 
 		// Act.
-		$previewed_css = new Post_CSS( $post_id );
-		$other_css = new Post_CSS( $other_id );
+		$previewed_uses_file = apply_filters( 'elementor/css-file/use_external_file', true, new Post_CSS( $post_id ) );
+		$other_uses_file = apply_filters( 'elementor/css-file/use_external_file', true, new Post_CSS( $other_id ) );
 
 		// Assert.
-		$this->assertSame( "post-{$post_id}-preview-{$revision_id}.css", $previewed_css->get_file_name() );
-		$this->assertSame( "post-{$other_id}.css", $other_css->get_file_name() );
+		$this->assertFalse( $previewed_uses_file );
+		$this->assertTrue( $other_uses_file );
 	}
 
-	public function test_valid_token__render_leaves_live_post_css_untouched() {
+	public function test_valid_token__render_prints_preview_css_inline_and_leaves_live_css_untouched() {
 		// Arrange.
 		update_option( 'elementor_css_print_method', 'external' );
 		$post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
@@ -348,17 +348,23 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		$live_css->update();
 		$live_css_contents = file_get_contents( $live_css->get_path() );
 		$live_css_meta = $this->get_stored_meta( $post_id, Post_CSS::META_KEY );
+		$post_css_files_pattern = dirname( $live_css->get_path() ) . "/post-{$post_id}*.css";
+		$post_css_files = glob( $post_css_files_pattern );
 
 		$autosave_id = $this->create_autosave_of( $post_id, wp_json_encode( $this->make_heading_elements( self::STAGED_COLOR ) ) );
 		$this->activate_preview( $post_id, $autosave_id );
 
 		// Act.
+		ob_start();
 		Plugin::$instance->frontend->get_builder_content( $post_id );
+		ob_end_clean();
 
 		// Assert.
-		$preview_css_contents = file_get_contents( ( new Post_CSS( $post_id ) )->get_path() );
-		$this->assertStringContainsString( self::STAGED_COLOR, $preview_css_contents );
-		$this->assertStringNotContainsString( self::LIVE_COLOR, $preview_css_contents );
+		$preview_css_meta = get_post_meta( $post_id, Post_CSS::META_KEY, true );
+		$this->assertSame( Post_CSS::CSS_STATUS_INLINE, $preview_css_meta['status'] );
+		$this->assertStringContainsString( self::STAGED_COLOR, $preview_css_meta['css'] );
+		$this->assertStringNotContainsString( self::LIVE_COLOR, $preview_css_meta['css'] );
+		$this->assertSame( $post_css_files, glob( $post_css_files_pattern ) );
 		$this->assertSame( $live_css_contents, file_get_contents( $live_css->get_path() ) );
 		$this->assertSame( $live_css_meta, $this->get_stored_meta( $post_id, Post_CSS::META_KEY ) );
 		$this->assertNull( $this->get_stored_meta( $post_id, Document::CACHE_META_KEY ) );
@@ -414,7 +420,7 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 	}
 
 	private function remove_handler_filters(): void {
-		remove_filter( 'elementor/files/file_name', [ $this->handler, 'filter_css_file_name' ], 10 );
+		remove_filter( 'elementor/css-file/use_external_file', [ $this->handler, 'filter_use_external_css_file' ], 10 );
 		remove_filter( Atomic_Widget_Styles::LOCAL_PATH_FILTER, [ $this->handler, 'filter_local_styles_path' ], 10 );
 		remove_filter( 'get_post_metadata', [ $this->handler, 'filter_post_metadata' ], 10 );
 		remove_filter( 'add_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );
