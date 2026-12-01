@@ -1,7 +1,10 @@
 import * as React from 'react';
 import { useState } from 'react';
+import { CollapseIcon } from '@elementor/editor-ui';
 import { styled, SvgIcon, type SvgIconProps, ToggleButton, type ToggleButtonProps } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
+
+import { SIDEBAR_LOGO_SIZE } from '../../constants';
 
 interface StyledElementorLogoProps extends SvgIconProps {
 	showMenuIcon?: boolean;
@@ -28,6 +31,7 @@ const ElementorLogo = ( props: SvgIconProps ) => {
 const StyledToggleButton = styled( ToggleButton )( ( { theme } ) => ( {
 	padding: 0,
 	border: 0,
+	gap: theme.spacing( 0.5 ),
 	color: theme.palette.text.primary,
 	'&.MuiToggleButton-root:hover': {
 		backgroundColor: 'initial',
@@ -79,9 +83,10 @@ export default function ToolbarLogo( { alignWithSidebar = false, ...props }: Too
 			<StyledElementorLogo
 				fontSize={ alignWithSidebar ? 'inherit' : 'large' }
 				showMenuIcon={ showMenuIcon }
-				sx={ alignWithSidebar ? { fontSize: 28 } : undefined }
+				sx={ alignWithSidebar ? { fontSize: SIDEBAR_LOGO_SIZE } : undefined }
 				titleAccess={ __( 'Elementor Logo', 'elementor' ) }
 			/>
+			<CollapseIcon open={ !! props.selected } fontSize="small" data-testid="elementor-logo-chevron" />
 		</StyledToggleButton>
 	);
 }
