@@ -156,6 +156,41 @@ describe( 'AtomicElementsPanel search', () => {
 		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toBeInTheDocument();
 	} );
 
+	it( 'should show the "nothing matched" state with the query and clear the search from it', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Act.
+		fireEvent.change( screen.getByRole( 'searchbox' ), { target: { value: 'pricing' } } );
+
+		// Assert.
+		expect( screen.getByText( 'Sorry, nothing matched' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'pricing' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Try something else.' ) ).toBeInTheDocument();
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Clear & try again' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( '' );
+		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should clear the search with the clear button in the search field', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+		render( <AtomicElementsPanel { ...props } /> );
+		expect( screen.queryByRole( 'button', { name: 'Clear' } ) ).not.toBeInTheDocument();
+		fireEvent.change( screen.getByRole( 'searchbox' ), { target: { value: 'head' } } );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Clear' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( '' );
+	} );
+
 	it( 'should match by widget type', () => {
 		// Arrange.
 		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );

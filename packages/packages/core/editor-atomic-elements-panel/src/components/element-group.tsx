@@ -13,7 +13,14 @@ export function ElementGroup( { group, forceOpen = false }: { group: ElementGrou
 	const contentId = useId();
 
 	return (
-		<Box sx={ { '&:not(:last-of-type)': { borderBottom: 1, borderColor: 'divider' } } }>
+		<Box
+			sx={ {
+				// Let the divider run edge to edge, like the section dividers of the editing panel.
+				mx: -2,
+				px: 2,
+				'&:not(:last-of-type)': { borderBottom: 1, borderColor: 'divider' },
+			} }
+		>
 			<ButtonBase
 				aria-expanded={ isOpen }
 				data-nav-item="header"
@@ -23,6 +30,7 @@ export function ElementGroup( { group, forceOpen = false }: { group: ElementGrou
 				sx={ {
 					width: '100%',
 					justifyContent: 'space-between',
+					minHeight: 43,
 					py: 1,
 					'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
 				} }

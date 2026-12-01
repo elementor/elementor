@@ -51,11 +51,6 @@
 	padding-inline: 16px;
 }
 
-#elementor-panel-elements-search-area.e-atomic-elements-search #elementor-panel-elements-search-input {
-	border-radius: 100px;
-	font-style: normal;
-}
-
 #elementor-panel-elements-notice-area:not(:empty) {
 	padding-block-end: 4px;
 }
@@ -64,7 +59,7 @@
 	position: relative;
 }
 
-#elementor-panel-elements-search-input {
+#elementor-panel-elements-search-area:not(.e-atomic-elements-search) #elementor-panel-elements-search-input {
 	font-size: 11px;
 	padding-block: 10px;
 	padding-inline: 29px 10px;
