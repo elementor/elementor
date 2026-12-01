@@ -286,4 +286,108 @@ describe( 'SettingsFormSave', () => {
 		expect( sessionStorage.getItem( NAV_AFTER_SAVE_STORAGE_KEY ) ).toBeNull();
 		expect( sessionStorage.getItem( NAV_AFTER_SAVE_INTENT_KEY ) ).toBeNull();
 	} );
+
+	it( 'should block cross-screen navigation when the form is dirty', () => {
+		const assignMock = jest.fn();
+		const leaveDialogOptions = { current: null };
+
+		delete window.location;
+		window.location = {
+			origin: TEST_ORIGIN,
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
+			assign: assignMock,
+		};
+
+		window.elementorCommon = {
+			dialogsManager: {
+				createWidget: jest.fn( ( type, options ) => {
+					leaveDialogOptions.current = options;
+
+					return { show: jest.fn() };
+				} ),
+			},
+		};
+
+		const form = createForm();
+		const saveHandler = new SettingsFormSave( form );
+		const field = form.querySelector( '[name="sample"]' );
+		const link = document.createElement( 'a' );
+		const destination = 'https://example.com/wp-admin/admin.php?page=elementor-tools';
+
+		field.value = 'updated';
+		saveHandler.syncSubmitState();
+
+		link.href = 'admin.php?page=elementor-tools';
+		document.body.appendChild( link );
+
+		const clickEvent = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
+		const preventDefaultSpy = jest.spyOn( clickEvent, 'preventDefault' );
+
+		link.dispatchEvent( clickEvent );
+
+		expect( preventDefaultSpy ).toHaveBeenCalled();
+		expect( window.elementorCommon.dialogsManager.createWidget ).toHaveBeenCalled();
+		expect( leaveDialogOptions.current ).not.toBeNull();
+		expect( assignMock ).not.toHaveBeenCalled();
+
+		leaveDialogOptions.current.onConfirm();
+
+		expect( sessionStorage.getItem( NAV_AFTER_SAVE_STORAGE_KEY ) ).toBe( destination );
+		expect( sessionStorage.getItem( NAV_AFTER_SAVE_INTENT_KEY ) ).toBe( '1' );
+		expect( saveHandler.allowNavigation ).toBe( true );
+
+		saveHandler.allowNavigation = false;
+		saveHandler.pendingNavigationUrl = destination;
+		assignMock.mockClear();
+
+		leaveDialogOptions.current.onCancel();
+
+		expect( assignMock ).toHaveBeenCalledWith( destination );
+		expect( saveHandler.allowNavigation ).toBe( true );
+	} );
+
+	it( 'should use native confirm when dialogsManager is unavailable', () => {
+		const assignMock = jest.fn();
+		const confirmMock = jest
+			.spyOn( window, 'confirm' )
+			.mockReturnValueOnce( false )
+			.mockReturnValueOnce( true );
+
+		delete window.location;
+		window.location = {
+			origin: TEST_ORIGIN,
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
+			assign: assignMock,
+		};
+
+		const form = createForm();
+		const saveHandler = new SettingsFormSave( form );
+		const field = form.querySelector( '[name="sample"]' );
+		const link = document.createElement( 'a' );
+		const destination = 'https://example.com/wp-admin/admin.php?page=elementor-tools';
+
+		field.value = 'updated';
+		saveHandler.syncSubmitState();
+
+		link.href = 'admin.php?page=elementor-tools';
+		document.body.appendChild( link );
+		link.dispatchEvent( new MouseEvent( 'click', { bubbles: true, cancelable: true } ) );
+
+		expect( confirmMock ).toHaveBeenCalled();
+		expect( assignMock ).toHaveBeenCalledWith( destination );
+		expect( saveHandler.allowNavigation ).toBe( true );
+
+		confirmMock.mockRestore();
+	} );
+
+	it( 'should not submit when save is clicked while the form is clean', () => {
+		const form = createForm();
+		const saveHandler = new SettingsFormSave( form );
+		const submit = form.querySelector( '#submit' );
+
+		submit.click();
+
+		expect( saveHandler.allowNavigation ).toBe( false );
+		expect( submit.disabled ).toBe( true );
+	} );
 } );
