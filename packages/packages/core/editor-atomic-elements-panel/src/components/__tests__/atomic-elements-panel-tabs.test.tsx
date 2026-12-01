@@ -70,6 +70,28 @@ describe( 'AtomicElementsPanel tabs', () => {
 		expect( screen.queryByRole( 'button', { name: 'Flexbox' } ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'should keep collapsed groups collapsed after switching tabs and back', () => {
+		render( <AtomicElementsPanel { ...props } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Layout' } ) );
+
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		fireEvent.click( screen.getByRole( 'tab', { name: 'Elements' } ) );
+
+		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toHaveAttribute( 'aria-expanded', 'false' );
+	} );
+
+	it( 'should restore the Elements scroll position after switching tabs and back', () => {
+		render( <AtomicElementsPanel { ...props } /> );
+		const scrollContainer = screen.getByRole( 'main' );
+		scrollContainer.scrollTop = 120;
+
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		scrollContainer.scrollTop = 0;
+		fireEvent.click( screen.getByRole( 'tab', { name: 'Elements' } ) );
+
+		expect( scrollContainer.scrollTop ).toBe( 120 );
+	} );
+
 	it( 'should label each tab panel by its tab', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 

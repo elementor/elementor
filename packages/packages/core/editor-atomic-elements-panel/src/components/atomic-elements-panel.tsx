@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
 import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -50,8 +50,26 @@ const TABS_SX = {
 const PANEL_BODY_SX = { overflowY: 'auto', height: 'auto', flex: 1, minHeight: 0 };
 
 export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'value' > ) {
-	const [ query, setQuery ] = useState( '' );
 	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< PanelTab >( 'elements' );
+	const { value: currentTab, onChange: setCurrentTab } = getTabsProps();
+	const elementsPanelRef = useRef< HTMLDivElement >( null );
+	const elementsScrollTop = useRef( 0 );
+
+	const onTabChange = ( event: React.SyntheticEvent, tab: PanelTab ) => {
+		if ( currentTab === 'elements' ) {
+			elementsScrollTop.current = elementsPanelRef.current?.parentElement?.scrollTop ?? 0;
+		}
+
+		setCurrentTab( event, tab );
+	};
+
+	useLayoutEffect( () => {
+		const scrollContainer = elementsPanelRef.current?.parentElement;
+
+		if ( currentTab === 'elements' && scrollContainer ) {
+			scrollContainer.scrollTop = elementsScrollTop.current;
+		}
+	}, [ currentTab ] );
 
 	const onKeyDown = ( event: React.KeyboardEvent< HTMLElement > ) => {
 		const current = ( event.target as HTMLElement ).closest< HTMLElement >( '[data-nav-item]' );
@@ -84,7 +102,8 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					</Box>
 				</PanelHeader>
 				<Tabs
-					{ ...getTabsProps() }
+					value={ currentTab }
+					onChange={ onTabChange }
 					variant="fullWidth"
 					aria-label={ __( 'Elements panel tabs', 'elementor' ) }
 					sx={ TABS_SX }
@@ -93,9 +112,10 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-widgets' ) } />
 				</Tabs>
 				<PanelBody sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
-					<TabPanel { ...getTabPanelProps( 'elements' ) } disablePadding>
-						<ElementsTab query={ query } onQueryChange={ setQuery } />
-					</TabPanel>
+					{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
+					<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
+						<ElementsTab />
+					</Box>
 					<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
 						<MyWidgetsTab />
 					</TabPanel>

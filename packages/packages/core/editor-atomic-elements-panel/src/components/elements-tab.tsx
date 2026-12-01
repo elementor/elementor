@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Box, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -10,12 +10,8 @@ import { groupWidgets } from '../utils/group-widgets';
 import { ElementGroup } from './element-group';
 import { ElementsSearch } from './elements-search';
 
-type Props = {
-	query: string;
-	onQueryChange: ( value: string ) => void;
-};
-
-export function ElementsTab( { query, onQueryChange }: Props ) {
+export function ElementsTab() {
+	const [ query, setQuery ] = useState( '' );
 	const widgets = useAtomicWidgets();
 	const allGroups = useMemo( () => groupWidgets( widgets, getPromotionTiles( widgets ) ), [ widgets ] );
 	const groups = filterGroups( allGroups, query );
@@ -23,7 +19,7 @@ export function ElementsTab( { query, onQueryChange }: Props ) {
 
 	return (
 		<>
-			<ElementsSearch value={ query } isSearching={ isSearching } onChange={ onQueryChange } groups={ groups } />
+			<ElementsSearch value={ query } isSearching={ isSearching } onChange={ setQuery } groups={ groups } />
 			<Box sx={ { px: 2 } }>
 				{ groups.length === 0 ? (
 					<Box sx={ { py: 4, textAlign: 'center' } }>
