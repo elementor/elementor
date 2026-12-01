@@ -13,7 +13,7 @@ import ControlActions from '../control-actions/control-actions';
 import { hasExternalControlHeaderInjections } from '../control-header/init';
 import { createControl } from '../create-control';
 import { extractInlineHtmlContent } from '../utils/inline-editing';
-import { type ControlProps } from '../utils/types';
+import { type ControlProps, type ControlVariant } from '../utils/types';
 import { type AppPromotion } from './app-promotion-trigger';
 
 type Props = ControlProps< {
@@ -22,10 +22,15 @@ type Props = ControlProps< {
 	props?: ComponentProps< 'div' >;
 	label?: string;
 	promotion?: AppPromotion;
+	controlVariant?: ControlVariant;
 } >;
 
+const DEFAULT_MIN_HEIGHT = '100px';
+const COMPACT_MIN_HEIGHT = '1.5em';
+
 export const InlineEditingControl = createControl(
-	( { sx, attributes, props, label, promotion, context: { elementId } }: Props ) => {
+	( { sx, attributes, props, label, promotion, controlVariant = 'default', context: { elementId } }: Props ) => {
+		const isCompact = controlVariant === 'compact';
 		const { setValue, placeholder, value } = useBoundProp( escapedHtmlPropTypeUtil );
 		const { value: rawValue } = usePropKeyContext();
 		const content = value ?? extractInlineHtmlContent( rawValue );
@@ -44,7 +49,7 @@ export const InlineEditingControl = createControl(
 		const editorField = (
 			<ControlActions>
 				<Box sx={ { position: 'relative' } }>
-					{ editor && editor.isEditable && (
+					{ ! isCompact && editor && editor.isEditable && (
 						<InlineEditorToolbar
 							editor={ editor }
 							elementId={ elementId }
@@ -75,7 +80,7 @@ export const InlineEditingControl = createControl(
 								outline: 'none',
 							},
 							'& .ProseMirror': {
-								minHeight: '100px',
+								minHeight: isCompact ? COMPACT_MIN_HEIGHT : DEFAULT_MIN_HEIGHT,
 								fontSize: '12px',
 								'& a': {
 									color: 'inherit',
@@ -107,7 +112,7 @@ export const InlineEditingControl = createControl(
 							onEditorCreate={ setEditor }
 							onEditorDestroy={ () => setEditor( null ) }
 							sx={ {
-								paddingBlockStart: 5,
+								paddingBlockStart: isCompact ? 0 : 5,
 							} }
 						/>
 					</Box>
