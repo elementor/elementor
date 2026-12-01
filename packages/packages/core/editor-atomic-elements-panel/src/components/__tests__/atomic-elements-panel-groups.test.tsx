@@ -9,7 +9,9 @@ jest.mock( '../elements-panel-switcher', () => ( { ElementsPanelSwitcher: () => 
 jest.mock( '@elementor/editor-panels', () => {
 	const Passthrough = ( { children }: React.PropsWithChildren ) => <div>{ children }</div>;
 
-	const Main = ( { children }: React.PropsWithChildren ) => <main>{ children }</main>;
+	const Main = ( { children, className }: React.PropsWithChildren< { className?: string } > ) => (
+		<main className={ className }>{ children }</main>
+	);
 
 	return {
 		Panel: Passthrough,
@@ -91,6 +93,17 @@ describe( 'AtomicElementsPanel groups', () => {
 		expect( getComputedStyle( layout ).borderBottomWidth ).toBe( '1px' );
 		expect( getComputedStyle( content ).borderBottomWidth ).toBe( '1px' );
 		expect( getComputedStyle( form ).borderBottomWidth ).not.toBe( '1px' );
+	} );
+
+	it( 'should fade the panel body in when it opens', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'main' ) ).toHaveClass( 'e-elements-panel-enter' );
 	} );
 
 	it( 'should show the panel title as "Add"', () => {

@@ -35,6 +35,28 @@
 	}
 }
 
+// Entrance motion when switching between the Atomic and Legacy elements panels.
+@keyframes e-elements-panel-enter {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+#elementor-panel-page-elements,
+.e-elements-panel-enter {
+	animation: e-elements-panel-enter 0.2s ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
 #elementor-panel-elements-search-area {
 	background-color: var(--e-a-bg-default);
 	position: sticky;

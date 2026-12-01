@@ -13,6 +13,9 @@ import { MyWidgetsTab } from './my-widgets/my-widgets-tab';
 
 type PanelTab = 'elements' | 'my-widgets';
 
+// Defined in the editor's panel styles; fades the panel in when it opens.
+const ENTER_CLASS = 'e-elements-panel-enter';
+
 const HEADER_SX = {
 	justifyContent: 'space-between',
 	boxSizing: 'border-box',
@@ -103,6 +106,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					</Box>
 				</PanelHeader>
 				<Tabs
+					className={ ENTER_CLASS }
 					value={ currentTab }
 					onChange={ onTabChange }
 					variant="fullWidth"
@@ -112,7 +116,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					<Tab label={ __( 'Elements', 'elementor' ) } { ...getTabProps( 'elements' ) } />
 					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-widgets' ) } />
 				</Tabs>
-				<PanelBody sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
+				<PanelBody className={ ENTER_CLASS } sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
 					{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
 					<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
 						<ElementsTab />
