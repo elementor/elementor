@@ -13,8 +13,6 @@ class Motion_Build {
 	const CODE_EFFECTS = 'motion-code-effects';
 	const CODE_EFFECTS_DRAG = 'motion-code-effects-drag';
 
-	const VERSION = '14.10.1';
-
 	const CODE_EFFECT_KEY = 'code_effect';
 	const DRAG_TRIGGER = 'drag';
 
@@ -37,7 +35,7 @@ class Motion_Build {
 			Module::HANDLE_MOTION_JS,
 			self::get_url( $build ),
 			[],
-			self::VERSION,
+			ELEMENTOR_VERSION,
 			true
 		);
 	}
