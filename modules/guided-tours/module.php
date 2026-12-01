@@ -85,7 +85,8 @@ class Module extends BaseModule {
 			wp_get_current_user()->roles,
 			$is_admin && $this->is_elementor_admin_page(),
 			$is_admin
-				? fn( array $candidate ) => ! empty( $this->progress_manager->get_progress( $candidate['id'], $candidate['version'] ) )
+				? fn( array $candidate ) => $this->tours_repository->belongs_to_context( $candidate, Tours_Repository::CONTEXT_ADMIN )
+					&& ! empty( $this->progress_manager->get_progress( $candidate['id'], $candidate['version'] ) )
 				: null
 		);
 		$menu_tours = $is_admin ? [] : $this->get_editor_menu_tours();
@@ -98,8 +99,10 @@ class Module extends BaseModule {
 			$is_suppressed = $this->progress_manager->should_suppress_tour( $tour['id'], $tour['version'] );
 			$should_invite = empty( $progress ) && ! empty( $tour['invitation'] );
 			$resume_step = $should_invite ? [] : $this->get_resume_step( $tour['steps'] ?? [], $progress, $screen_id, $context );
+			// The editor never resumes on load; a tour with any progress is reachable only from the menu.
+			$is_editor_with_progress = ! $is_admin && ! empty( $progress );
 
-			if ( ! $should_invite && ( $is_suppressed || empty( $resume_step ) ) ) {
+			if ( ! $should_invite && ( $is_suppressed || $is_editor_with_progress || empty( $resume_step ) ) ) {
 				$tour = [];
 				$progress = [];
 				$resume_step = [];

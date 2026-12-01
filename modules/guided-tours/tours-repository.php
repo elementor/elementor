@@ -59,7 +59,7 @@ class Tours_Repository {
 		) );
 	}
 
-	private function belongs_to_context( array $tour, string $context ): bool {
+	public function belongs_to_context( array $tour, string $context ): bool {
 		if ( self::CONTEXT_EDITOR === $context ) {
 			return in_array( Module::EDITOR_SCREEN_ID, $tour['screens'], true );
 		}
