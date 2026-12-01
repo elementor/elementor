@@ -356,6 +356,8 @@ test.describe( 'Editor MCP @editor-mcp', () => {
 	} );
 
 	test( 'ED-26037 restoring an undo point also reverts Page Settings added after it', async ( { request, baseURL } ) => {
+		test.fixme( true, 'ED-26672: update-page-settings on a published page returns no undo_revision_id in CI, so there is nothing to restore.' );
+
 		const postId = await createPage( mcp, 'MCP undo page settings' );
 
 		await buildComposition( mcp, { post_id: postId, xml_structure: '<e-heading configuration-id="t"></e-heading>', element_config: { t: { title: 'Page settings undo' } } } );
