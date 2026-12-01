@@ -63,6 +63,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 		>
 			<ToggleButton
 				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				data-guided-tour="atomic-elements-switch"
 				aria-label={ __( 'Atomic elements panel', 'elementor' ) }
 			>
 				<AtomIcon sx={ { fontSize: ICON_SIZE } } />
@@ -70,6 +71,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 			</ToggleButton>
 			<ToggleButton
 				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+				data-guided-tour="legacy-elements-switch"
 				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
 			>
 				<WidgetsIcon sx={ { fontSize: ICON_SIZE } } />

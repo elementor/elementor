@@ -100,4 +100,26 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		expect( close ).not.toHaveBeenCalled();
 	} );
+
+	it( 'should expose stable guided tour anchors on the switch buttons', () => {
+		// Arrange.
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Atomic elements panel' } ) ).toHaveAttribute(
+			'data-guided-tour',
+			'atomic-elements-switch'
+		);
+		expect( screen.getByRole( 'button', { name: 'Legacy elements panel' } ) ).toHaveAttribute(
+			'data-guided-tour',
+			'legacy-elements-switch'
+		);
+	} );
 } );
