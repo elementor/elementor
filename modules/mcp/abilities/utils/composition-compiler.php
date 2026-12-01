@@ -138,7 +138,7 @@ final class Composition_Compiler {
 
 		$widget_configs = $widget_placeholders->add_type_configs( $subtrees, $widget_configs, $type_resolver );
 
-		$variables_service = Css_Variants_Builder::create_variables_service();
+		$variables_service = Css_Converter_Factory::create_variables_service();
 
 		$config_applier = new Element_Config_Applier( $type_resolver, $this->get_plain_values_resolver() );
 		$config_result = $config_applier->apply( $index, $element_config, $widget_configs, $document );
@@ -152,7 +152,7 @@ final class Composition_Compiler {
 		$class_applier = new Class_Applier( $this->create_global_classes_repository() );
 		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
 
-		$style_applier = new Style_Applier( Css_Variants_Builder::create_css_converter( $variables_service ), $this->get_active_breakpoints(), $variables_service );
+		$style_applier = new Style_Applier( Css_Converter_Factory::create( $variables_service ), $this->get_active_breakpoints(), $variables_service );
 		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
 		Grid_Empty_Rows_Warnings::report( $index, $warnings );
 

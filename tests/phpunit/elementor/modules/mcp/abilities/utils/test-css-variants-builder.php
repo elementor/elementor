@@ -6,6 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Elementor\Modules\AtomicWidgets\CssConverter\Css_Converter;
 use Elementor\Modules\Mcp\Abilities\Appliers\Style_Applier;
+use Elementor\Modules\Mcp\Abilities\Utils\Css_Converter_Factory;
 use Elementor\Modules\Mcp\Abilities\Utils\Css_Variants_Builder;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 use Elementor\Modules\Variables\Services\Variables_Service;
@@ -60,7 +61,7 @@ class Test_Css_Variants_Builder extends TestCase {
 
 		// Act.
 		$result = $builder->build_style( $css, self::CONFIG_ID, Warnings_Bag::make() );
-		( new Style_Applier( Css_Variants_Builder::create_css_converter( null ), self::ACTIVE_BREAKPOINTS ) )->apply( $index, [ self::CONFIG_ID => $css ] );
+		( new Style_Applier( Css_Converter_Factory::create( null ), self::ACTIVE_BREAKPOINTS ) )->apply( $index, [ self::CONFIG_ID => $css ] );
 
 		// Assert.
 		$this->assertSame( reset( $node['styles'] )['variants'], $result['style']['variants'] );
@@ -153,7 +154,7 @@ class Test_Css_Variants_Builder extends TestCase {
 	}
 
 	private function make_builder(): Css_Variants_Builder {
-		return new Css_Variants_Builder( Css_Variants_Builder::create_css_converter( null ), self::ACTIVE_BREAKPOINTS );
+		return new Css_Variants_Builder( Css_Converter_Factory::create( null ), self::ACTIVE_BREAKPOINTS );
 	}
 
 	private function make_converter_with_custom_css( string $css ): Css_Converter {
