@@ -123,6 +123,8 @@ Registered by `elementor-pro/modules/atomic-menu/module.php` when Core `>= 4.5` 
 | `e-menu-submenu-trigger-open` | element | yes | any | Shown while the Submenu is open; seeds an `e-svg` chevron |
 | `e-menu-submenu` | element | yes | any | Panel after the trigger; settings `position-relative-to`, `horizontal-alignment` |
 
+Editor contract: the canvas re-renders into the same nodes, so Core's `e-menu` preview handler dispatches `elementor/menu/submenu/replace` on the menu element (once per frame, only when it holds a Submenu) after a descendant renders, styles reach the preview head, or the menu is resized. Pro recomputes the open Submenu's placement.
+
 | Site | `e_nav_menu` | Registers |
 |------|--------------|-----------|
 | Free | active | Core placeholders only |
