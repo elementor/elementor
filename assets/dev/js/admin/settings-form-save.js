@@ -495,22 +495,15 @@ export default class SettingsFormSave {
 		);
 		/* eslint-enable no-alert */
 
+		this.pendingNavigationUrl = null;
+
 		if ( saveChanges ) {
 			this.persistNavigationAndSubmit( destination );
 			return;
 		}
 
-		/* eslint-disable-next-line no-alert */
-		const discardChanges = window.confirm(
-			__( 'Discard unsaved changes and leave this page?', 'elementor' ),
-		);
-
-		this.pendingNavigationUrl = null;
-
-		if ( discardChanges ) {
-			this.allowNavigation = true;
-			window.location.assign( destination );
-		}
+		this.allowNavigation = true;
+		window.location.assign( destination );
 	}
 
 	persistNavigationAndSubmit( destination ) {

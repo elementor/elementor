@@ -456,8 +456,7 @@ describe( 'SettingsFormSave', () => {
 		const assignMock = jest.fn();
 		const confirmMock = jest
 			.spyOn( window, 'confirm' )
-			.mockReturnValueOnce( false )
-			.mockReturnValueOnce( true );
+			.mockReturnValueOnce( false );
 
 		delete window.location;
 		window.location = {
@@ -476,7 +475,7 @@ describe( 'SettingsFormSave', () => {
 		saveHandler.pendingNavigationUrl = destination;
 		saveHandler.showNativeLeaveDialog( destination );
 
-		expect( confirmMock ).toHaveBeenCalled();
+		expect( confirmMock ).toHaveBeenCalledTimes( 1 );
 		expect( assignMock ).toHaveBeenCalledWith( destination );
 		expect( saveHandler.allowNavigation ).toBe( true );
 
