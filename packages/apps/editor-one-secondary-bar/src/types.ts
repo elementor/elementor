@@ -13,11 +13,17 @@ export type SecondaryBarLink = {
 	url: string;
 };
 
+export type GuidedToursConfig = {
+	ajax: { url: string; action: string; nonce: string };
+	items: { id: string; label: string }[];
+};
+
 export type SecondaryBarConfig = {
 	label: string;
 	tabs: SecondaryBarTab[];
 	addons: SecondaryBarLink[];
 	is_finder_available: boolean;
+	guided_tours?: GuidedToursConfig | [];
 };
 
 declare global {

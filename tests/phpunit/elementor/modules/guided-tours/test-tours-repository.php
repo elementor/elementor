@@ -175,6 +175,59 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 		$this->assertCount( 1, $this->requests );
 	}
 
+	public function test_launch_modes__menu_only_tour_is_not_auto_launched_without_progress(): void {
+		// Arrange
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ]['launch_modes'] = [ Tours_Repository::LAUNCH_MODE_MENU ];
+		$repository = new Tours_Repository();
+
+		// Act
+		$without_progress = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ], false, fn() => false );
+		$with_progress = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ], false, fn() => true );
+
+		// Assert
+		$this->assertSame( [], $without_progress );
+		$this->assertSame( 'admin-navigation', $with_progress['id'] );
+		$this->assertCount( 1, $repository->get_menu_tours( [ 'administrator' ] ) );
+	}
+
+	public function test_launch_modes__auto_only_tour_is_not_listed_in_menu(): void {
+		// Arrange
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ]['launch_modes'] = [ Tours_Repository::LAUNCH_MODE_AUTO ];
+		$repository = new Tours_Repository();
+
+		// Act
+		$auto_tour = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ] );
+		$menu_tours = $repository->get_menu_tours( [ 'administrator' ] );
+
+		// Assert
+		$this->assertSame( 'admin-navigation', $auto_tour['id'] );
+		$this->assertSame( [], $menu_tours );
+	}
+
+	public function test_launch_modes__defaults_to_auto_and_menu(): void {
+		// Arrange
+		$repository = new Tours_Repository();
+
+		// Act
+		$tour = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ] );
+
+		// Assert
+		$this->assertSame( [ Tours_Repository::LAUNCH_MODE_AUTO, Tours_Repository::LAUNCH_MODE_MENU ], $tour['launch_modes'] );
+	}
+
+	public function test_get_eligible_tour__is_eligible_on_any_screen_when_progress_exists(): void {
+		// Arrange
+		$repository = new Tours_Repository();
+
+		// Act
+		$without_progress = $repository->get_eligible_tour( 'plugins', [ 'administrator' ], false, fn() => false );
+		$with_progress = $repository->get_eligible_tour( 'plugins', [ 'administrator' ], false, fn() => true );
+
+		// Assert
+		$this->assertSame( [], $without_progress );
+		$this->assertSame( 'admin-navigation', $with_progress['id'] );
+	}
+
 	private function get_tour(): array {
 		return [
 			'id' => 'admin-navigation',

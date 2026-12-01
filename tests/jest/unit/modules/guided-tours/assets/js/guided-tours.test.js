@@ -70,6 +70,7 @@ describe( 'GuidedTours', () => {
 			drive: jest.fn(),
 			getState: jest.fn(),
 			getConfig: jest.fn(),
+			highlight: jest.fn(),
 		};
 		driverFactory = jest.fn( ( config ) => {
 			driverConfig = config;
@@ -123,15 +124,36 @@ describe( 'GuidedTours', () => {
 		expect( driver.drive ).toHaveBeenCalledWith( 0 );
 	} );
 
-	it( 'does not start when no step matches the current screen', () => {
+	it( 'resumes the stored step on a screen that none of the steps declare', () => {
 		// Arrange.
 		const guidedTours = new GuidedTours( {
 			...CONFIG,
 			screenId: 'plugins',
-			resumeStepId: null,
+			resumeStepId: 'reading-tab',
 			progress: {
 				status: 'in_progress',
-				step_id: 'settings-menu',
+				step_id: 'reading-tab',
+				version: 2,
+			},
+		}, driverFactory, request );
+
+		// Act.
+		guidedTours.init();
+
+		// Assert.
+		expect( driver.drive ).toHaveBeenCalledWith( 0 );
+	} );
+
+	it( 'does not start when the resume step target is missing from the page', () => {
+		// Arrange.
+		document.body.innerHTML = '';
+		const guidedTours = new GuidedTours( {
+			...CONFIG,
+			context: 'admin',
+			resumeStepId: 'homepage-display',
+			progress: {
+				status: 'in_progress',
+				step_id: 'homepage-display',
 				version: 2,
 			},
 		}, driverFactory, request );
@@ -141,6 +163,40 @@ describe( 'GuidedTours', () => {
 
 		// Assert.
 		expect( driverFactory ).not.toHaveBeenCalled();
+	} );
+
+	it( 'navigates with the last page step url when the only available step is not the last of the page', async () => {
+		// Arrange.
+		document.body.innerHTML = '<div id="menu-settings"></div>';
+		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockReturnValue( { width: 10, height: 10 } );
+		const guidedTours = new GuidedTours( {
+			...CONFIG,
+			context: 'admin',
+			resumeStepId: 'first',
+			progress: {
+				status: 'in_progress',
+				step_id: 'first',
+				version: 2,
+			},
+			tour: {
+				...TOUR,
+				steps: [
+					{ ...TOUR.steps[ 2 ], id: 'first', selector: '#menu-settings', next_url: undefined },
+					{ ...TOUR.steps[ 3 ], id: 'second', selector: '#missing', next_url: 'options-general.php' },
+					{ ...TOUR.steps[ 0 ], id: 'third' },
+				],
+			},
+		}, driverFactory, request );
+		guidedTours.init();
+
+		// Act.
+		driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver: { hasNextStep: () => false, moveNext: jest.fn() } } );
+		await guidedTours.progressRequest;
+
+		// Assert.
+		expect( request.mock.calls[ 0 ][ 1 ].body.get( 'stepId' ) ).toBe( 'third' );
+		expect( window.location.assign ).toHaveBeenCalledWith( 'https://example.test/wp-admin/options-general.php' );
+		Element.prototype.getBoundingClientRect.mockRestore();
 	} );
 
 	it( 'does not start a dismissed tour', () => {
@@ -387,5 +443,84 @@ describe( 'GuidedTours', () => {
 
 		// Assert.
 		expect( request ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	describe( 'invitation', () => {
+		const INVITATION = {
+			selector: '#menu-settings',
+			title: 'New look',
+			description: 'Take a tour.',
+			start_label: 'Start tour',
+			dismiss_label: 'Not now',
+		};
+
+		const createInvitedTours = ( screenId ) => new GuidedTours( {
+			...CONFIG,
+			screenId,
+			resumeStepId: '',
+			shouldInvite: true,
+			tour: {
+				...TOUR,
+				invitation: INVITATION,
+				steps: [ { ...TOUR.steps[ 0 ], url: 'index.php' }, ...TOUR.steps.slice( 1 ) ],
+			},
+		}, driverFactory, request );
+
+		beforeEach( () => {
+			document.body.innerHTML = '<div id="menu-settings"></div>';
+		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockReturnValue( { width: 10, height: 10 } );
+		} );
+
+		it( 'highlights the invitation without starting the tour', () => {
+			// Arrange.
+			const guidedTours = createInvitedTours( 'options-general' );
+
+			// Act.
+			guidedTours.init();
+
+			// Assert.
+			expect( driver.highlight ).toHaveBeenCalledWith( expect.objectContaining( { element: INVITATION.selector } ) );
+			expect( driver.drive ).not.toHaveBeenCalled();
+		} );
+
+		it( 'saves dismissed progress when the invitation is dismissed', async () => {
+			// Arrange.
+			const guidedTours = createInvitedTours( 'options-general' );
+			guidedTours.init();
+
+			// Act.
+			driverConfig.onDestroyed();
+			await guidedTours.progressRequest;
+
+			// Assert.
+			expect( request.mock.calls[ 0 ][ 1 ].body.get( 'status' ) ).toBe( 'dismissed' );
+		} );
+
+		it( 'navigates to the first step screen when started from another screen', async () => {
+			// Arrange.
+			const guidedTours = createInvitedTours( 'options-general' );
+			guidedTours.init();
+
+			// Act.
+			driverConfig.onNextClick();
+			await guidedTours.progressRequest;
+			await Promise.resolve();
+
+			// Assert.
+			expect( request.mock.calls[ 0 ][ 1 ].body.get( 'status' ) ).toBe( 'in_progress' );
+			expect( window.location.assign ).toHaveBeenCalledWith( 'https://example.test/wp-admin/index.php' );
+		} );
+
+		it( 'starts the tour when the first step is on the current screen', () => {
+			// Arrange.
+			const guidedTours = createInvitedTours( 'dashboard' );
+			guidedTours.init();
+
+			// Act.
+			driverConfig.onNextClick();
+
+			// Assert.
+			expect( driver.drive ).toHaveBeenCalledWith( 0 );
+		} );
 	} );
 } );
