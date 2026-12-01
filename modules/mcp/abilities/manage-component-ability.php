@@ -728,7 +728,7 @@ class Manage_Component_Ability extends Abstract_Ability {
 				'warnings' => [
 					'type' => 'array',
 					'items' => [ 'type' => 'string' ],
-					'description' => 'Every warning is fixable: one field was skipped or adjusted during XML compilation and the rest was saved. Errors fail the call instead.',
+					'description' => 'Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted during XML compilation and the rest was saved. Errors fail the call instead.',
 				],
 				'warning_details' => Warnings_Bag::get_details_schema(),
 				'undo_revision_id' => Document_Mutation_Links::undo_revision_id_schema_property(),

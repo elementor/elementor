@@ -24,35 +24,19 @@ class Definition_Migrator {
 			$this->orchestrator->migrate_data( $definition['template'] );
 		}
 
-		if ( is_array( $definition['style']['defaults'] ?? null ) ) {
-			$this->migrate_part_styles( $definition['style']['defaults'] );
-		}
-
-		if ( ! is_array( $definition['style']['appearance'] ?? null ) ) {
-			return;
-		}
-
-		foreach ( $definition['style']['appearance'] as &$preset ) {
-			if ( ! is_array( $preset['options'] ?? null ) ) {
-				continue;
-			}
-
-			foreach ( $preset['options'] as &$option ) {
-				if ( is_array( $option['styles'] ?? null ) ) {
-					$this->migrate_part_styles( $option['styles'] );
-				}
-			}
-		}
+		$definition = Definition_Part_Styles::map( $definition, fn ( $part_style ) => $this->migrate_part_style( $part_style ) );
 	}
 
 	/**
 	 * Each part style is `{ variants: [ { props } ] }`, the path the schema resolver finds style prop types under.
+	 *
+	 * @return mixed
 	 */
-	private function migrate_part_styles( array &$part_styles ): void {
-		foreach ( $part_styles as &$style ) {
-			if ( is_array( $style ) ) {
-				$this->orchestrator->migrate_data( $style );
-			}
+	private function migrate_part_style( $part_style ) {
+		if ( is_array( $part_style ) ) {
+			$this->orchestrator->migrate_data( $part_style );
 		}
+
+		return $part_style;
 	}
 }

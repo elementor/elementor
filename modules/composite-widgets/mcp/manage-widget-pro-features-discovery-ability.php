@@ -68,6 +68,11 @@ class Manage_Widget_Pro_Features_Discovery_Ability extends Abstract_Ability {
 				'source' => [ 'type' => 'object' ],
 				'parts' => [ 'type' => 'object' ],
 				'definition' => [ 'type' => 'object' ],
+				'definition_mode' => [
+					'type' => 'string',
+					'enum' => [ 'replace', 'patch' ],
+				],
+				'include_content' => [ 'type' => 'boolean' ],
 				'archived' => [ 'type' => 'boolean' ],
 			],
 		];
