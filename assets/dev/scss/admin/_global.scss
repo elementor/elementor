@@ -341,6 +341,7 @@ body.e-admin-navigation-active .elementor-settings-page-header {
 	&__title {
 		grid-column: 1;
 		grid-row: 1;
+		align-self: center;
 		margin: 0;
 		min-inline-size: 0;
 	}
@@ -351,7 +352,7 @@ body.e-admin-navigation-active .elementor-settings-page-header {
 		position: sticky;
 		inset-block-start: calc(var(--e-secondary-bar-height, 0px) + var(--e-secondary-bar-sticky-save-gap, 0px));
 		z-index: $e-admin-settings-save-sticky-z-index;
-		align-self: start;
+		align-self: center;
 		padding-block-end: 4px;
 		background-color: $white;
 
@@ -373,24 +374,13 @@ body.e-admin-navigation-active .elementor-settings-page-header {
 }
 
 @media screen and (max-width: 782px) {
-	body.e-admin-navigation-active .elementor-settings-form {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	body.e-admin-navigation-active .elementor-settings-page-header {
-		.wp-heading-inline,
-		&__title {
-			grid-row: 1;
-		}
-
-		&__save {
-			grid-column: 1;
-			grid-row: 2;
-			justify-self: end;
-			position: static;
-			z-index: auto;
-			inset-block-start: auto;
-		}
+	body.e-admin-navigation-active .elementor-settings-page-header__save {
+		inset-block-start: calc(
+			var(--e-admin-bar-height, 0px)
+			+ var(--e-top-bar-header-height, 0px)
+			+ var(--e-secondary-bar-height, 0px)
+			+ var(--e-secondary-bar-sticky-save-gap, 0px)
+		);
 	}
 }
 

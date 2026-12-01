@@ -5,23 +5,30 @@ const SETTINGS_FORM_FIELD_SELECTOR = 'input, select, textarea';
 const NAV_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_nav_after_save';
 const NAV_AFTER_SAVE_INTENT_KEY = 'elementor_admin_settings_nav_after_save_intent';
 const SCROLL_Y_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_scroll_y_after_save';
-const SCROLL_RESTORE_RAF_PASSES = 3;
+const SCROLL_TARGET_STORAGE_KEY = 'elementor_admin_settings_scroll_target';
+const SCROLL_TARGET_CONTAINER = 'container';
+const SCROLL_TARGET_WINDOW = 'window';
+const SCROLL_RESTORE_RAF_PASSES = 8;
+const SCROLL_RESTORE_DELAY_MS = 100;
 const SETTINGS_SCROLL_CONTAINER_ID = 'wpbody-content';
+const SETTINGS_SCROLL_DESKTOP_QUERY = '(min-width: 783px)';
 
 export function getSettingsScrollContainer() {
-	const wpBodyContent = document.getElementById( SETTINGS_SCROLL_CONTAINER_ID );
-
-	if ( ! wpBodyContent ) {
+	if ( ! document.body.classList.contains( 'e-admin-navigation-active' ) ) {
 		return null;
 	}
 
-	const { overflowY } = window.getComputedStyle( wpBodyContent );
+	const wpBodyContent = document.getElementById( SETTINGS_SCROLL_CONTAINER_ID );
 
-	if ( 'auto' !== overflowY && 'scroll' !== overflowY ) {
+	if ( ! wpBodyContent || ! window.matchMedia( SETTINGS_SCROLL_DESKTOP_QUERY ).matches ) {
 		return null;
 	}
 
 	return wpBodyContent;
+}
+
+export function getSettingsScrollTarget() {
+	return getSettingsScrollContainer() ? SCROLL_TARGET_CONTAINER : SCROLL_TARGET_WINDOW;
 }
 
 export function getSettingsScrollPosition() {
@@ -30,15 +37,22 @@ export function getSettingsScrollPosition() {
 	return container ? container.scrollTop : window.scrollY;
 }
 
-export function setSettingsScrollPosition( scrollY ) {
-	const container = getSettingsScrollContainer();
+export function setSettingsScrollPosition( scrollY, target = getSettingsScrollTarget() ) {
+	if ( SCROLL_TARGET_CONTAINER === target ) {
+		const container = document.getElementById( SETTINGS_SCROLL_CONTAINER_ID );
 
-	if ( container ) {
-		container.scrollTo( {
-			left: 0,
-			top: scrollY,
-			behavior: 'auto',
-		} );
+		if ( container ) {
+			if ( 'function' === typeof container.scrollTo ) {
+				container.scrollTo( {
+					left: 0,
+					top: scrollY,
+					behavior: 'auto',
+				} );
+			} else {
+				container.scrollTop = scrollY;
+			}
+		}
+
 		return;
 	}
 
@@ -47,6 +61,14 @@ export function setSettingsScrollPosition( scrollY ) {
 		top: scrollY,
 		behavior: 'auto',
 	} );
+}
+
+export function persistSettingsScrollPosition() {
+	sessionStorage.setItem(
+		SCROLL_Y_AFTER_SAVE_STORAGE_KEY,
+		String( getSettingsScrollPosition() ),
+	);
+	sessionStorage.setItem( SCROLL_TARGET_STORAGE_KEY, getSettingsScrollTarget() );
 }
 
 export function serializeSettingsForm( form ) {
@@ -227,7 +249,7 @@ export default class SettingsFormSave {
 			}
 
 			this.allowNavigation = true;
-			sessionStorage.setItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY, String( getSettingsScrollPosition() ) );
+			persistSettingsScrollPosition();
 		};
 
 		this.form.addEventListener( 'submit', this.onFormSubmit, true );
@@ -255,11 +277,11 @@ export default class SettingsFormSave {
 			}
 
 			if (
-				0 !== event.button
-				|| event.metaKey
-				|| event.ctrlKey
-				|| event.shiftKey
-				|| event.altKey
+				0 !== event.button ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.shiftKey ||
+				event.altKey
 			) {
 				return;
 			}
@@ -411,6 +433,7 @@ export default class SettingsFormSave {
 			this.syncSubmitState();
 
 			if ( ! this.submitButton.disabled ) {
+				persistSettingsScrollPosition();
 				this.allowNavigation = true;
 				nativeClick();
 			}
@@ -444,12 +467,14 @@ export default class SettingsFormSave {
 		}
 
 		const storedScrollY = sessionStorage.getItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY );
+		const scrollTarget = sessionStorage.getItem( SCROLL_TARGET_STORAGE_KEY );
 
 		if ( null === storedScrollY ) {
 			return;
 		}
 
 		sessionStorage.removeItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY );
+		sessionStorage.removeItem( SCROLL_TARGET_STORAGE_KEY );
 
 		const scrollY = Number.parseInt( storedScrollY, 10 );
 
@@ -457,12 +482,16 @@ export default class SettingsFormSave {
 			return;
 		}
 
-		this.pinScrollPosition( scrollY );
+		const resolvedTarget = SCROLL_TARGET_WINDOW === scrollTarget || SCROLL_TARGET_CONTAINER === scrollTarget
+			? scrollTarget
+			: getSettingsScrollTarget();
+
+		this.pinScrollPosition( scrollY, resolvedTarget );
 	}
 
-	pinScrollPosition( scrollY ) {
+	pinScrollPosition( scrollY, scrollTarget ) {
 		const applyScroll = () => {
-			setSettingsScrollPosition( scrollY );
+			setSettingsScrollPosition( scrollY, scrollTarget );
 		};
 
 		applyScroll();
@@ -483,6 +512,8 @@ export default class SettingsFormSave {
 		};
 
 		scheduleScrollRestorePass();
+
+		window.setTimeout( applyScroll, SCROLL_RESTORE_DELAY_MS );
 
 		if ( 'complete' === document.readyState ) {
 			window.requestAnimationFrame( applyScroll );
