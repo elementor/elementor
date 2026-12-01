@@ -131,7 +131,9 @@ export function shouldGuardSettingsLeaveNavigation(
 		return false;
 	}
 
-	return isElementorAdminInAppNavigationDestination( resolved );
+	const currentOrigin = new URL( currentHref, window.location.href ).origin;
+
+	return isElementorAdminInAppNavigationDestination( resolved, currentOrigin );
 }
 
 const SCREEN_NAV_BODIES = {

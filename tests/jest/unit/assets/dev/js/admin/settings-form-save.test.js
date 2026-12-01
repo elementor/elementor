@@ -2,9 +2,9 @@ import SettingsFormSave, {
 	isElementorAdminInAppNavigationDestination,
 	isNavigationLeavingCurrentScreen,
 	isSafeAdminNavigationDestination,
-	shouldGuardSettingsLeaveNavigation,
 	resolveAdminNavigationUrl,
 	serializeSettingsForm,
+	shouldGuardSettingsLeaveNavigation,
 } from 'elementor-admin/settings-form-save';
 
 const NAV_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_nav_after_save';
