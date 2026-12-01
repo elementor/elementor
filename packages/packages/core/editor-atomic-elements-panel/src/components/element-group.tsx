@@ -43,7 +43,10 @@ export function ElementGroup( { group, forceOpen = false }: { group: ElementGrou
 					sx={ {
 						display: 'grid',
 						gridTemplateColumns: `repeat(${ TILES_PER_ROW }, minmax(0, 1fr))`,
-						gap: 0.5,
+						columnGap: 0.5,
+						rowGap: 1.25,
+						// Cancel the tile's own padding so the previews line up with the heading and search edges.
+						mx: -0.5,
 						pb: 2,
 					} }
 				>

@@ -36,12 +36,12 @@ const TITLE_SX = {
 
 const TABS_SX = {
 	flexShrink: 0,
-	minHeight: 36,
+	minHeight: 42,
 	borderBottom: 1,
 	borderColor: 'divider',
 	'& .MuiTabs-indicator': { height: 3, backgroundColor: 'text.primary' },
 	'& .MuiTab-root.MuiTab-root': {
-		minHeight: 35,
+		minHeight: 41,
 		py: 0,
 		fontSize: 12,
 		fontWeight: 400,
