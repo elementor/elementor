@@ -7,8 +7,8 @@ import { hasStepTarget, removeUnionTargets, resolveStepTarget } from './step-tar
 import { clearTourOrigin, rememberTourOrigin, restoreTourOrigin } from './tour-origin';
 import {
 	getNextTourStep,
+	getPageSteps,
 	getPreviousScreenTarget,
-	getStepsForScreen,
 	getTourProgressNumbers,
 	isLastTourStep,
 } from './tour-steps';
@@ -41,10 +41,10 @@ export class GuidedTours {
 			return;
 		}
 
-		const stepsOnScreen = getStepsForScreen( this.config.tour.steps, this.config.screenId );
+		const stepsOnScreen = getPageSteps( this.config.tour.steps, this.config.resumeStepId );
 		const startIndex = stepsOnScreen.findIndex( ( step ) => step.id === this.config.resumeStepId );
 
-		if ( -1 === startIndex ) {
+		if ( -1 === startIndex || ! this.isStepTargetAvailable( stepsOnScreen[ startIndex ] ) ) {
 			return;
 		}
 
@@ -67,7 +67,7 @@ export class GuidedTours {
 
 		if ( firstStep.screen === this.config.screenId ) {
 			this.saveProgress( 'in_progress', firstStep.id );
-			this.startTour( this.activeTour.id, 0, getStepsForScreen( this.activeTour.steps, this.config.screenId ) );
+			this.startTour( this.activeTour.id, 0, getPageSteps( this.activeTour.steps, firstStep.id ) );
 			return;
 		}
 
@@ -251,6 +251,17 @@ export class GuidedTours {
 		return this.activeTour?.steps?.find( ( step ) => step.id === stepId ) ?? null;
 	}
 
+	getAdvanceStep( stepId, options ) {
+		const tourStep = this.getTourStepById( stepId );
+		const hasNextOnPage = options?.driver?.hasNextStep?.() ?? true;
+
+		if ( tourStep?.next_url || hasNextOnPage ) {
+			return tourStep;
+		}
+
+		return this.activeScreenSteps?.[ this.activeScreenSteps.length - 1 ] ?? tourStep;
+	}
+
 	handleNextClick( step, options ) {
 		const driverStep = step ?? this.resolveDriverStep( options );
 		const stepId = driverStep?.data?.id;
@@ -260,7 +271,7 @@ export class GuidedTours {
 			return;
 		}
 
-		const tourStep = this.getTourStepById( stepId );
+		const tourStep = this.getAdvanceStep( stepId, options );
 
 		if ( this.shouldNavigateOnAdvance( tourStep, stepId ) ) {
 			this.handleNextWithNavigation( tourStep, this.activeTour );
@@ -283,7 +294,7 @@ export class GuidedTours {
 			return;
 		}
 
-		const tourStep = this.getTourStepById( stepId );
+		const tourStep = this.getAdvanceStep( stepId, options );
 
 		if ( this.shouldNavigateOnAdvance( tourStep, stepId ) ) {
 			this.handleNextWithNavigation( tourStep, this.activeTour );
@@ -341,8 +352,6 @@ export class GuidedTours {
 
 		const { current, total } = getTourProgressNumbers( this.activeTour, stepId );
 
-		this.ensureSkipButton( popover );
-
 		if ( popover.progress ) {
 			popover.progress.textContent = formatProgressText( this.config.i18n?.progress ?? '%1$s of %2$s', current, total );
 		}
@@ -350,19 +359,6 @@ export class GuidedTours {
 		if ( ! isLastTourStep( this.activeTour, stepId ) && popover.nextButton ) {
 			popover.nextButton.textContent = this.config.i18n?.next ?? 'Next';
 		}
-	}
-
-	ensureSkipButton( popover ) {
-		if ( ! popover.footerButtons || popover.footer.querySelector( '.elementor-guided-tour__skip' ) ) {
-			return;
-		}
-
-		const skipButton = document.createElement( 'button' );
-		skipButton.type = 'button';
-		skipButton.className = 'elementor-guided-tour__skip';
-		skipButton.textContent = this.config.i18n?.skip ?? 'Skip tour';
-		skipButton.addEventListener( 'click', () => this.driver?.destroy() );
-		popover.footerButtons.before( skipButton );
 	}
 
 	resolveAdminUrl( path ) {

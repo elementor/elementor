@@ -215,6 +215,19 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 		$this->assertSame( [ Tours_Repository::LAUNCH_MODE_AUTO, Tours_Repository::LAUNCH_MODE_MENU ], $tour['launch_modes'] );
 	}
 
+	public function test_get_eligible_tour__is_eligible_on_any_screen_when_progress_exists(): void {
+		// Arrange
+		$repository = new Tours_Repository();
+
+		// Act
+		$without_progress = $repository->get_eligible_tour( 'plugins', [ 'administrator' ], false, fn() => false );
+		$with_progress = $repository->get_eligible_tour( 'plugins', [ 'administrator' ], false, fn() => true );
+
+		// Assert
+		$this->assertSame( [], $without_progress );
+		$this->assertSame( 'admin-navigation', $with_progress['id'] );
+	}
+
 	private function get_tour(): array {
 		return [
 			'id' => 'admin-navigation',

@@ -149,26 +149,6 @@ $popover-shadow: 0 -6px 10px 2px rgba(0, 0, 0, 0.025), 6px 0 10px 2px rgba(0, 0,
 	display: none;
 }
 
-.driver-popover.elementor-guided-tour {
-	.elementor-guided-tour__skip {
-		margin-inline-start: auto;
-		margin-inline-end: 8px;
-		padding: 4px 8px;
-		border: 0;
-		background: transparent;
-		color: var(--e-a-color-txt);
-		font-family: var(--e-a-font-family);
-		font-size: 12px;
-		cursor: pointer;
-
-		&:hover,
-		&:focus-visible {
-			color: var(--e-a-color-txt-accent);
-			text-decoration: underline;
-		}
-	}
-}
-
 .elementor-guided-tour-modal {
 	position: fixed;
 	z-index: 100000001;

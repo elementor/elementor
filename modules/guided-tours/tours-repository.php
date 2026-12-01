@@ -23,7 +23,7 @@ class Tours_Repository {
 
 	public function get_eligible_tour( string $screen_id, array $roles, bool $is_entry_screen = false, ?callable $has_progress = null ): array {
 		foreach ( $this->get_active_tours() as $tour ) {
-			if ( $this->is_eligible( $tour, $screen_id, $roles, $is_entry_screen ) && $this->can_launch( $tour, $has_progress ) ) {
+			if ( $this->is_eligible( $tour, $screen_id, $roles, $is_entry_screen, $has_progress ) && $this->can_launch( $tour, $has_progress ) ) {
 				return $tour;
 			}
 		}
@@ -249,9 +249,10 @@ class Tours_Repository {
 		return $admin_url;
 	}
 
-	private function is_eligible( array $tour, string $screen_id, array $roles, bool $is_entry_screen ): bool {
+	private function is_eligible( array $tour, string $screen_id, array $roles, bool $is_entry_screen, ?callable $has_progress ): bool {
 		$is_on_tour_screen = in_array( $screen_id, $tour['screens'] ?? [], true )
-			|| ( $is_entry_screen && ! empty( $tour['invitation'] ) );
+			|| ( $is_entry_screen && ! empty( $tour['invitation'] ) )
+			|| ( null !== $has_progress && $has_progress( $tour ) );
 
 		return ! empty( $tour['version'] )
 			&& $is_on_tour_screen

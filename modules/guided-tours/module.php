@@ -93,7 +93,7 @@ class Module extends BaseModule {
 		$progress = $this->progress_manager->get_progress( $tour['id'], $tour['version'] );
 		$is_suppressed = $this->progress_manager->should_suppress_tour( $tour['id'], $tour['version'] );
 		$should_invite = 'admin' === $context && empty( $progress ) && ! empty( $tour['invitation'] );
-		$resume_step = $should_invite ? [] : $this->get_resume_step_for_screen( $tour['steps'] ?? [], $progress, $screen_id );
+		$resume_step = $should_invite ? [] : $this->get_resume_step( $tour['steps'] ?? [], $progress, $screen_id, $context );
 
 		if ( ! $should_invite && ( $is_suppressed || empty( $resume_step ) ) ) {
 			return;
@@ -135,7 +135,6 @@ class Module extends BaseModule {
 				'done' => esc_html__( 'Done', 'elementor' ),
 				'next' => esc_html__( 'Next', 'elementor' ),
 				'previous' => esc_html__( 'Previous', 'elementor' ),
-				'skip' => esc_html__( 'Skip tour', 'elementor' ),
 				'close' => esc_html__( 'Close', 'elementor' ),
 				/* translators: 1: Current step number, 2: Total steps in the tour. */
 				'progress' => esc_html__( '%1$s of %2$s', 'elementor' ),
@@ -209,7 +208,7 @@ class Module extends BaseModule {
 		] );
 	}
 
-	private function get_resume_step_for_screen( array $steps, array $progress, string $screen_id ): array {
+	private function get_resume_step( array $steps, array $progress, string $screen_id, string $context ): array {
 		if ( empty( $steps ) || '' === $screen_id ) {
 			return [];
 		}
@@ -220,30 +219,12 @@ class Module extends BaseModule {
 			return ( $first_step['screen'] ?? '' ) === $screen_id ? $first_step : [];
 		}
 
-		$progress_index = null;
-
-		foreach ( $steps as $index => $step ) {
+		foreach ( $steps as $step ) {
 			if ( ( $step['id'] ?? '' ) !== $progress['step_id'] ) {
 				continue;
 			}
 
-			$progress_index = $index;
-
-			if ( ( $step['screen'] ?? '' ) === $screen_id ) {
-				return $step;
-			}
-
-			break;
-		}
-
-		if ( null === $progress_index ) {
-			return [];
-		}
-
-		foreach ( array_slice( $steps, $progress_index + 1 ) as $step ) {
-			if ( ( $step['screen'] ?? '' ) === $screen_id ) {
-				return $step;
-			}
+			return 'admin' === $context || ( $step['screen'] ?? '' ) === $screen_id ? $step : [];
 		}
 
 		return [];

@@ -198,7 +198,7 @@ class Test_Module extends Elementor_Test_Base {
 		];
 	}
 
-	public function test_enqueue_assets__does_not_enqueue_when_resume_step_is_on_another_screen(): void {
+	public function test_enqueue_assets__enqueues_on_any_admin_screen_when_progress_exists(): void {
 		// Arrange.
 		$this->act_as_admin();
 		set_current_screen( 'options-reading' );
@@ -213,7 +213,8 @@ class Test_Module extends Elementor_Test_Base {
 		$module->enqueue_admin_assets();
 
 		// Assert.
-		$this->assertFalse( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
+		$this->assertTrue( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
+		$this->assertStringContainsString( '"resumeStepId":"dashboard"', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
 	}
 }
 
