@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The CSS converter the MCP style inputs share, with the active kit's variables so `var(--label)` keeps its
- * variable reference. Elementor Pro's `manage-widget` uses it too: keep the signatures, and deprecate before changing them.
+ * variable reference.
  */
 class Css_Converter_Factory {
 	public static function create( ?Variables_Service $variables_service ): Css_Converter {
