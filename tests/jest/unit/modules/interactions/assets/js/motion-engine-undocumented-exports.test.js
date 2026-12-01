@@ -1,11 +1,11 @@
 import { createScope, drag, isAvailable, resolve } from 'elementor/modules/interactions/assets/js/motion-engine.js';
 
-const MOTION_BUNDLE_PATH = '../../../../../../../assets/lib/motion/motion-code-effects-drag.js';
+const MOTION_BUNDLE_PATH = '../../../../../../../assets/js/motion-code-effects-drag.js';
 const ADAPTER_CAPABILITIES = [ 'animate', 'inView', 'scroll', 'hover', 'press', 'drag', 'resize', 'scope' ];
 
 describe( 'motion-engine undocumented exports (real bundle)', () => {
 	beforeAll( () => {
-		window.Motion = require( MOTION_BUNDLE_PATH );
+		require( MOTION_BUNDLE_PATH );
 	} );
 
 	afterAll( () => {
@@ -106,7 +106,7 @@ describe( 'motion-engine undocumented exports (real bundle)', () => {
 } );
 
 describe( 'motion split builds', () => {
-	const MOTION_LIB_DIR = '../../../../../../../assets/lib/motion/';
+	const MOTION_LIB_DIR = '../../../../../../../assets/js/';
 	const PRESET_EXPORTS = [ 'animate', 'inView', 'scroll', 'hover', 'press' ];
 	const CODE_EFFECT_EXPORTS = [
 		...PRESET_EXPORTS,
@@ -130,10 +130,8 @@ describe( 'motion split builds', () => {
 		[ 'motion-code-effects-drag', [ ...CODE_EFFECT_EXPORTS, 'drag' ], [] ],
 	] )( 'should ship the expected exports in %s', ( build, expected, absent ) => {
 		// Arrange
-		let motion;
-		jest.isolateModules( () => {
-			motion = require( MOTION_LIB_DIR + build + '.min.js' );
-		} );
+		require( MOTION_LIB_DIR + build + '.min.js' );
+		const motion = window.Motion;
 
 		// Act
 		const missing = expected.filter( ( name ) => undefined === motion[ name ] );

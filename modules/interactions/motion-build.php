@@ -45,7 +45,7 @@ class Motion_Build {
 	private static function get_url( string $build ): string {
 		$suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
 
-		return ELEMENTOR_ASSETS_URL . 'lib/motion/' . $build . $suffix . '.js';
+		return ELEMENTOR_ASSETS_URL . 'js/' . $build . $suffix . '.js';
 	}
 
 	private static function has_key( array $data, string $key ): bool {

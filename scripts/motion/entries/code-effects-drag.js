@@ -1,2 +1,5 @@
-export * from './code-effects.js';
-export { drag } from 'motion';
+import { drag } from 'motion';
+
+import './code-effects.js';
+
+window.Motion.drag = drag;

@@ -1,5 +1,11 @@
-export * from './presets.js';
-export {
+import {
+	animate,
+	hover,
+	inView,
+	press,
+	scroll,
+} from './presets.js';
+import {
 	addToScope,
 	anticipate,
 	backIn,
@@ -34,3 +40,44 @@ export {
 	transformValue,
 	wrap,
 } from 'motion';
+
+window.Motion = {
+	animate,
+	hover,
+	inView,
+	press,
+	scroll,
+	addToScope,
+	anticipate,
+	backIn,
+	backInOut,
+	backOut,
+	cancelFrame,
+	circIn,
+	circInOut,
+	circOut,
+	clamp,
+	cubicBezier,
+	delay,
+	distance,
+	easeIn,
+	easeInOut,
+	easeOut,
+	frame,
+	interpolate,
+	mapValue,
+	mix,
+	motionValue,
+	MotionGlobalConfig,
+	progress,
+	resize,
+	scopeMotion,
+	spring,
+	springValue,
+	stagger,
+	steps,
+	styleEffect,
+	transform,
+	transformValue,
+	wrap,
+};
