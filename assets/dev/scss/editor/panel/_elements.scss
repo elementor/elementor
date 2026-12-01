@@ -35,16 +35,14 @@
 	}
 }
 
-// Entrance motion when switching between the Atomic and Legacy elements panels.
+// Entrance fade when switching between the Atomic and Legacy elements panels.
 @keyframes e-elements-panel-enter {
 	from {
 		opacity: 0;
-		transform: translateY(4px);
 	}
 
 	to {
 		opacity: 1;
-		transform: none;
 	}
 }
 

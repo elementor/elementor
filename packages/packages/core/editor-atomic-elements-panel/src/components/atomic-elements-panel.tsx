@@ -5,6 +5,7 @@ import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui'
 import { __ } from '@wordpress/i18n';
 
 import { TILES_PER_ROW } from '../consts';
+import { hasPerfectScrollbar, usePerfectScrollbar } from '../hooks/use-perfect-scrollbar';
 import { getNavigationTarget } from '../utils/get-navigation-target';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
@@ -51,24 +52,25 @@ const TABS_SX = {
 	},
 };
 
-const PANEL_BODY_SX = { overflowY: 'auto', height: 'auto', flex: 1, minHeight: 0 };
+const PANEL_BODY_SX = { position: 'relative', height: 'auto', flex: 1, minHeight: 0 };
 
 export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'value' > ) {
 	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< PanelTab >( 'elements' );
 	const { value: currentTab, onChange: setCurrentTab } = getTabsProps();
+	const contentRef = usePerfectScrollbar();
 	const elementsPanelRef = useRef< HTMLDivElement >( null );
 	const elementsScrollTop = useRef( 0 );
 
 	const onTabChange = ( event: React.SyntheticEvent, tab: PanelTab ) => {
 		if ( currentTab === 'elements' ) {
-			elementsScrollTop.current = elementsPanelRef.current?.parentElement?.scrollTop ?? 0;
+			elementsScrollTop.current = contentRef.current?.parentElement?.scrollTop ?? 0;
 		}
 
 		setCurrentTab( event, tab );
 	};
 
 	useLayoutEffect( () => {
-		const scrollContainer = elementsPanelRef.current?.parentElement;
+		const scrollContainer = contentRef.current?.parentElement;
 
 		if ( currentTab === 'elements' && scrollContainer ) {
 			scrollContainer.scrollTop = elementsScrollTop.current;
@@ -116,14 +118,21 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					<Tab label={ __( 'Elements', 'elementor' ) } { ...getTabProps( 'elements' ) } />
 					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-widgets' ) } />
 				</Tabs>
-				<PanelBody className={ ENTER_CLASS } sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
-					{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
-					<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
-						<ElementsTab />
-					</Box>
-					<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
-						<MyWidgetsTab />
-					</TabPanel>
+				<PanelBody
+					className={ ENTER_CLASS }
+					// The overlay scrollbar owns the scrolling when available, so the native one never flashes in.
+					sx={ { ...PANEL_BODY_SX, overflowY: hasPerfectScrollbar() ? 'hidden' : 'auto' } }
+					onKeyDown={ onKeyDown }
+				>
+					<div ref={ contentRef }>
+						{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
+						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
+							<ElementsTab />
+						</Box>
+						<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
+							<MyWidgetsTab />
+						</TabPanel>
+					</div>
 				</PanelBody>
 				<PanelStickyPromotion />
 			</Panel>
