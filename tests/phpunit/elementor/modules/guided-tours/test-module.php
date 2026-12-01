@@ -155,6 +155,49 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertTrue( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
 	}
 
+	public function test_enqueue_assets__invites_when_tour_has_invitation_and_no_progress(): void {
+		// Arrange.
+		$this->act_as_admin();
+		set_current_screen( 'dashboard' );
+		$tour = $this->get_tour() + [ 'invitation' => $this->get_invitation() ];
+		$module = new Module( new Tours_Repository_Stub( $tour ), new Progress_Manager_Stub() );
+
+		// Act.
+		$module->enqueue_admin_assets();
+
+		// Assert.
+		$this->assertTrue( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
+		$this->assertStringContainsString( '"shouldInvite":true', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
+	}
+
+	public function test_enqueue_assets__does_not_invite_when_progress_exists(): void {
+		// Arrange.
+		$this->act_as_admin();
+		set_current_screen( 'dashboard' );
+		$tour = $this->get_tour() + [ 'invitation' => $this->get_invitation() ];
+		$module = new Module( new Tours_Repository_Stub( $tour ), new Progress_Manager_Stub( [
+			'status' => Progress_Manager::STATUS_IN_PROGRESS,
+			'step_id' => 'dashboard',
+			'version' => 1,
+		] ) );
+
+		// Act.
+		$module->enqueue_admin_assets();
+
+		// Assert.
+		$this->assertStringNotContainsString( '"shouldInvite":true', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
+	}
+
+	private function get_invitation(): array {
+		return [
+			'selector' => '#menu-dashboard',
+			'title' => 'New look',
+			'description' => 'Take a quick tour.',
+			'start_label' => 'Start tour',
+			'dismiss_label' => 'Not now',
+		];
+	}
+
 	public function test_enqueue_assets__does_not_enqueue_when_resume_step_is_on_another_screen(): void {
 		// Arrange.
 		$this->act_as_admin();
