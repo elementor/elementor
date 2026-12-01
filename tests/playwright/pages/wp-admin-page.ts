@@ -1,4 +1,4 @@
-import { type APIRequestContext, type Page, Response, type TestInfo } from '@playwright/test';
+import { expect, type APIRequestContext, type Page, Response, type TestInfo } from '@playwright/test';
 import ApiRequests from '../assets/api-requests';
 import { wpCli } from '../assets/wp-cli';
 import { timeouts } from '../config/timeouts';
@@ -53,8 +53,15 @@ export default class WpAdminPage extends BasePage {
 	 * @return {Promise<void>}
 	 */
 	async openElementorSettings( tab: 'tab-general' | 'tab-integrations' | 'tab-advanced' | 'tab-performance' | 'tab-experiments' ): Promise<void> {
-		await this.page.goto( `/wp-admin/admin.php?page=elementor-settings#${ tab }` );
+		await this.page.goto( `/wp-admin/admin.php?page=elementor#${ tab }` );
 		await this.page.locator( `#elementor-settings-${ tab }` ).waitFor();
+	}
+
+	async submitElementorSettingsForm(): Promise<void> {
+		const saveButton = this.page.locator( '#elementor-settings-form #submit' );
+		await saveButton.waitFor( { state: 'visible' } );
+		await expect( saveButton ).toBeEnabled();
+		await saveButton.click();
 	}
 
 	/**
@@ -75,7 +82,7 @@ export default class WpAdminPage extends BasePage {
 			await selectLocator.selectOption( state.toString(), { force: true } );
 		}
 
-		await this.page.click( '#submit' );
+		await this.submitElementorSettingsForm();
 	}
 
 	/**
@@ -326,7 +333,7 @@ export default class WpAdminPage extends BasePage {
 			await this.confirmExperimentModalIfOpen();
 		}
 
-		await this.page.click( '#submit' );
+		await this.submitElementorSettingsForm();
 	}
 
 	/**

@@ -1,6 +1,8 @@
 import SettingsFormSave, {
+	isElementorAdminInAppNavigationDestination,
 	isNavigationLeavingCurrentScreen,
 	isSafeAdminNavigationDestination,
+	shouldGuardSettingsLeaveNavigation,
 	resolveAdminNavigationUrl,
 	serializeSettingsForm,
 } from 'elementor-admin/settings-form-save';
@@ -69,17 +71,64 @@ describe( 'resolveAdminNavigationUrl', () => {
 
 describe( 'isNavigationLeavingCurrentScreen', () => {
 	it( 'should allow in-page settings tab hash navigation', () => {
-		const current = 'https://example.com/wp-admin/admin.php?page=elementor-settings#tab-general';
-		const target = 'https://example.com/wp-admin/admin.php?page=elementor-settings#tab-features';
+		const current = 'https://example.com/wp-admin/admin.php?page=elementor#tab-general';
+		const target = 'https://example.com/wp-admin/admin.php?page=elementor#tab-features';
 
 		expect( isNavigationLeavingCurrentScreen( current, target ) ).toBe( false );
 	} );
 
 	it( 'should block navigation to another elementor admin screen', () => {
-		const current = 'https://example.com/wp-admin/admin.php?page=elementor-settings';
+		const current = 'https://example.com/wp-admin/admin.php?page=elementor';
 		const target = 'https://example.com/wp-admin/admin.php?page=elementor-tools';
 
 		expect( isNavigationLeavingCurrentScreen( current, target ) ).toBe( true );
+	} );
+} );
+
+describe( 'isElementorAdminInAppNavigationDestination', () => {
+	it( 'should allow elementor admin destinations', () => {
+		expect(
+			isElementorAdminInAppNavigationDestination(
+				'https://example.com/wp-admin/admin.php?page=elementor-tools',
+				TEST_ORIGIN,
+			),
+		).toBe( true );
+	} );
+
+	it( 'should reject front-of-site destinations', () => {
+		expect(
+			isElementorAdminInAppNavigationDestination( 'https://example.com/', TEST_ORIGIN ),
+		).toBe( false );
+	} );
+
+	it( 'should reject logout URLs', () => {
+		expect(
+			isElementorAdminInAppNavigationDestination(
+				'https://example.com/wp-admin/wp-login.php?action=logout',
+				TEST_ORIGIN,
+			),
+		).toBe( false );
+	} );
+} );
+
+describe( 'shouldGuardSettingsLeaveNavigation', () => {
+	it( 'should not guard visit-site style links', () => {
+		const current = 'https://example.com/wp-admin/admin.php?page=elementor';
+
+		expect(
+			shouldGuardSettingsLeaveNavigation( 'https://example.com/', current ),
+		).toBe( false );
+	} );
+
+	it( 'should guard elementor admin page changes', () => {
+		const current = 'https://example.com/wp-admin/admin.php?page=elementor';
+
+		expect(
+			shouldGuardSettingsLeaveNavigation(
+				'https://example.com/wp-admin/admin.php?page=elementor-tools',
+				current,
+			),
+		).toBe( true );
 	} );
 } );
 
@@ -118,6 +167,13 @@ describe( 'isSafeAdminNavigationDestination', () => {
 } );
 
 describe( 'SettingsFormSave', () => {
+	const appendSettingsSavedNotice = () => {
+		const notice = document.createElement( 'div' );
+		notice.id = 'setting-error-settings_updated';
+		notice.className = 'notice notice-success';
+		document.body.appendChild( notice );
+	};
+
 	const createForm = () => {
 		const form = document.createElement( 'form' );
 		form.innerHTML = `
@@ -186,6 +242,8 @@ describe( 'SettingsFormSave', () => {
 			assign: assignMock,
 		};
 
+		appendSettingsSavedNotice();
+
 		sessionStorage.setItem(
 			NAV_AFTER_SAVE_STORAGE_KEY,
 			'https://example.com/wp-admin/admin.php?page=elementor-element-manager',
@@ -206,10 +264,12 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings&settings-updated=true',
-			search: '?page=elementor-settings&settings-updated=true',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
+			search: '?page=elementor&settings-updated=true',
 			assign: assignMock,
 		};
+
+		appendSettingsSavedNotice();
 
 		sessionStorage.setItem(
 			NAV_AFTER_SAVE_STORAGE_KEY,
@@ -233,10 +293,12 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings&settings-updated=true',
-			search: '?page=elementor-settings&settings-updated=true',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
+			search: '?page=elementor&settings-updated=true',
 			assign: assignMock,
 		};
+
+		appendSettingsSavedNotice();
 
 		sessionStorage.setItem(
 			NAV_AFTER_SAVE_STORAGE_KEY,
@@ -249,16 +311,42 @@ describe( 'SettingsFormSave', () => {
 		expect( assignMock ).not.toHaveBeenCalled();
 	} );
 
+	it( 'should not redirect when only the query string indicates success', () => {
+		const assignMock = jest.fn();
+
+		delete window.location;
+		window.location = {
+			origin: TEST_ORIGIN,
+			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
+			search: '?page=elementor&settings-updated=true',
+			assign: assignMock,
+		};
+
+		sessionStorage.setItem(
+			NAV_AFTER_SAVE_STORAGE_KEY,
+			'https://example.com/wp-admin/admin.php?page=elementor-tools',
+		);
+		sessionStorage.setItem( NAV_AFTER_SAVE_INTENT_KEY, '1' );
+
+		const form = createForm();
+		new SettingsFormSave( form );
+
+		expect( assignMock ).not.toHaveBeenCalled();
+		expect( sessionStorage.getItem( NAV_AFTER_SAVE_STORAGE_KEY ) ).toBeNull();
+	} );
+
 	it( 'should clear unsafe post-save destinations', () => {
 		const assignMock = jest.fn();
 
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings&settings-updated=true',
-			search: '?page=elementor-settings&settings-updated=true',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
+			search: '?page=elementor&settings-updated=true',
 			assign: assignMock,
 		};
+
+		appendSettingsSavedNotice();
 
 		sessionStorage.setItem(
 			NAV_AFTER_SAVE_STORAGE_KEY,
@@ -280,8 +368,8 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
-			search: '?page=elementor-settings',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor',
+			search: '?page=elementor',
 			assign: assignMock,
 		};
 
@@ -306,7 +394,7 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor',
 			assign: assignMock,
 		};
 
@@ -348,6 +436,10 @@ describe( 'SettingsFormSave', () => {
 
 		expect( sessionStorage.getItem( NAV_AFTER_SAVE_STORAGE_KEY ) ).toBe( destination );
 		expect( sessionStorage.getItem( NAV_AFTER_SAVE_INTENT_KEY ) ).toBe( '1' );
+		expect( saveHandler.allowNavigation ).toBe( false );
+
+		form.dispatchEvent( new Event( 'submit', { bubbles: true, cancelable: true } ) );
+
 		expect( saveHandler.allowNavigation ).toBe( true );
 
 		saveHandler.allowNavigation = false;
@@ -370,7 +462,7 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor',
 			assign: assignMock,
 		};
 
@@ -389,6 +481,52 @@ describe( 'SettingsFormSave', () => {
 		expect( saveHandler.allowNavigation ).toBe( true );
 
 		confirmMock.mockRestore();
+	} );
+
+	it( 'should not guard non-elementor admin destinations when the form is dirty', () => {
+		const assignMock = jest.fn();
+
+		delete window.location;
+		window.location = {
+			origin: TEST_ORIGIN,
+			href: 'https://example.com/wp-admin/admin.php?page=elementor',
+			assign: assignMock,
+		};
+
+		const form = createForm();
+		const saveHandler = new SettingsFormSave( form );
+		const field = form.querySelector( '[name="sample"]' );
+		const link = document.createElement( 'a' );
+		const destination = 'https://example.com/blog/';
+
+		field.value = 'updated';
+		saveHandler.syncSubmitState();
+
+		link.href = destination;
+		document.body.appendChild( link );
+
+		const clickEvent = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
+		const preventDefaultSpy = jest.spyOn( clickEvent, 'preventDefault' );
+
+		link.dispatchEvent( clickEvent );
+
+		expect( preventDefaultSpy ).not.toHaveBeenCalled();
+		expect( window.elementorCommon ).toBeUndefined();
+	} );
+
+	it( 'should keep navigation blocked when save-and-leave does not submit', () => {
+		const form = createForm();
+		const saveHandler = new SettingsFormSave( form );
+		const field = form.querySelector( '[name="sample"]' );
+		const destination = 'https://example.com/wp-admin/admin.php?page=elementor-tools';
+
+		field.value = 'updated';
+		saveHandler.syncSubmitState();
+		form.requestSubmit = jest.fn();
+
+		saveHandler.persistNavigationAndSubmit( destination );
+
+		expect( saveHandler.allowNavigation ).toBe( false );
 	} );
 
 	it( 'should not submit when save is clicked while the form is clean', () => {

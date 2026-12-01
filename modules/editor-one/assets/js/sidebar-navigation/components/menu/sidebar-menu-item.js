@@ -48,6 +48,11 @@ const SidebarMenuItem = ( { item, isActive, children, activeChildSlug } ) => {
 		EditorOneEventManager.sendSidebarMenuItemClicked( {
 			eventId: item.event_id,
 		} );
+
+		if ( window.elementorAdmin?.settingsFormSave?.guardNavigation( item.url ) ) {
+			return;
+		}
+
 		window.location.href = item.url;
 	}, [ hasChildren, isExpanded, item.event_id, item.slug, item.url ] );
 
@@ -78,7 +83,13 @@ const SidebarMenuItem = ( { item, isActive, children, activeChildSlug } ) => {
 								<ChildMenuItemButton
 									component="a"
 									href={ childItem.url }
-									onClick={ () => handleChildClick( childItem ) }
+									onClick={ ( event ) => {
+										handleChildClick( childItem );
+
+										if ( window.elementorAdmin?.settingsFormSave?.guardNavigation( childItem.url ) ) {
+											event.preventDefault();
+										}
+									} }
 									selected={ childItem.slug === activeChildSlug }
 								>
 									<ListItemText

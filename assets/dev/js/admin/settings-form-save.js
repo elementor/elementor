@@ -86,6 +86,54 @@ export function isSafeAdminNavigationDestination( destination, origin = window.l
 	}
 }
 
+export function isElementorAdminInAppNavigationDestination(
+	destination,
+	origin = window.location.origin,
+) {
+	try {
+		const target = new URL( destination, origin );
+
+		if ( target.origin !== origin ) {
+			return false;
+		}
+
+		if ( ! target.pathname.includes( '/wp-admin/' ) ) {
+			return false;
+		}
+
+		if ( target.pathname.includes( 'wp-login.php' ) ) {
+			return false;
+		}
+
+		if ( 'logout' === target.searchParams.get( 'action' ) ) {
+			return false;
+		}
+
+		const page = target.searchParams.get( 'page' );
+
+		if ( ! page ) {
+			return false;
+		}
+
+		return page.startsWith( 'elementor' ) || 'home_screen' === page;
+	} catch ( error ) {
+		return false;
+	}
+}
+
+export function shouldGuardSettingsLeaveNavigation(
+	destination,
+	currentHref = window.location.href,
+) {
+	const resolved = resolveAdminNavigationUrl( destination, currentHref );
+
+	if ( ! resolved || ! isNavigationLeavingCurrentScreen( currentHref, resolved ) ) {
+		return false;
+	}
+
+	return isElementorAdminInAppNavigationDestination( resolved );
+}
+
 const SCREEN_NAV_BODIES = {
 	settings: __(
 		'You have unsaved changes on Settings. Save your changes before leaving, or discard them to continue.',
@@ -111,6 +159,7 @@ export default class SettingsFormSave {
 
 		this.bindEvents();
 		this.bindNavigationGuard();
+		this.bindSidebarNavigationGuard();
 		this.patchSubmitClick();
 		this.syncSubmitState();
 		this.completeNavigationAfterSave();
@@ -126,8 +175,22 @@ export default class SettingsFormSave {
 		return !! document.getElementById( 'setting-error-settings_updated' );
 	}
 
+	hasSettingsSaveErrorNotices() {
+		const content = document.getElementById( 'wpbody-content' );
+
+		if ( ! content ) {
+			return false;
+		}
+
+		return !! content.querySelector( '.notice-error, .notice.is-error, .error' );
+	}
+
 	wasSettingsSavedForRedirect() {
-		return this.wasSettingsJustSaved() || this.hasSettingsSaveNotice();
+		if ( this.hasSettingsSaveErrorNotices() ) {
+			return false;
+		}
+
+		return this.hasSettingsSaveNotice();
 	}
 
 	clearNavigationAfterSaveStorage() {
@@ -228,7 +291,7 @@ export default class SettingsFormSave {
 
 			const destination = resolveAdminNavigationUrl( href );
 
-			if ( ! destination || ! isNavigationLeavingCurrentScreen( window.location.href, destination ) ) {
+			if ( ! this.shouldOfferLeaveDialog( destination ) ) {
 				return;
 			}
 
@@ -244,6 +307,120 @@ export default class SettingsFormSave {
 		};
 
 		document.addEventListener( 'click', this.onDocumentClick, true );
+	}
+
+	bindSidebarNavigationGuard() {
+		this.onSidebarCaptureClick = ( event ) => {
+			if (
+				0 !== event.button ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.shiftKey ||
+				event.altKey
+			) {
+				return;
+			}
+
+			const sidebarRoot = event.target.closest( '#editor-one-sidebar-navigation' );
+
+			if ( ! sidebarRoot ) {
+				return;
+			}
+
+			const link = event.target.closest( 'a[href]' );
+
+			if ( link ) {
+				return;
+			}
+
+			const clickable = event.target.closest( 'button,[role="button"]' );
+
+			if ( ! clickable || ! sidebarRoot.contains( clickable ) ) {
+				return;
+			}
+
+			const destination = this.resolveSidebarNavigationUrl( clickable );
+
+			if ( ! destination || ! this.shouldOfferLeaveDialog( destination ) ) {
+				return;
+			}
+
+			if ( ! this.canShowLeavePrompt() ) {
+				return;
+			}
+
+			event.preventDefault();
+			event.stopImmediatePropagation();
+
+			this.pendingNavigationUrl = destination;
+			this.showLeaveDialog();
+		};
+
+		document.addEventListener( 'click', this.onSidebarCaptureClick, true );
+	}
+
+	resolveSidebarNavigationUrl( element ) {
+		const link = element.closest( 'a[href]' );
+
+		if ( link ) {
+			return resolveAdminNavigationUrl( link.getAttribute( 'href' ) );
+		}
+
+		const label = element.textContent?.trim();
+
+		if ( ! label || ! window.editorOneSidebarConfig?.menuItems ) {
+			return null;
+		}
+
+		const match = this.findSidebarMenuUrlByLabel(
+			window.editorOneSidebarConfig.menuItems,
+			label,
+		);
+
+		return match ? resolveAdminNavigationUrl( match ) : null;
+	}
+
+	findSidebarMenuUrlByLabel( items, label ) {
+		for ( const item of items ) {
+			if ( item.label === label && item.url ) {
+				return item.url;
+			}
+
+			if ( item.children?.length ) {
+				const childMatch = this.findSidebarMenuUrlByLabel( item.children, label );
+
+				if ( childMatch ) {
+					return childMatch;
+				}
+			}
+		}
+
+		return null;
+	}
+
+	shouldOfferLeaveDialog( destination ) {
+		if ( this.allowNavigation || ! this.isDirty() ) {
+			return false;
+		}
+
+		return shouldGuardSettingsLeaveNavigation( destination );
+	}
+
+	guardNavigation( destination ) {
+		const resolved = resolveAdminNavigationUrl( destination );
+
+		if ( ! resolved || ! this.shouldOfferLeaveDialog( resolved ) ) {
+			return false;
+		}
+
+		if ( ! this.canShowLeavePrompt() ) {
+			return false;
+		}
+
+		this.pendingNavigationUrl = resolved;
+		this.showLeaveDialog();
+
+		return true;
 	}
 
 	canShowLeavePrompt() {
@@ -337,12 +514,16 @@ export default class SettingsFormSave {
 	persistNavigationAndSubmit( destination ) {
 		sessionStorage.setItem( NAV_AFTER_SAVE_STORAGE_KEY, destination );
 		sessionStorage.setItem( NAV_AFTER_SAVE_INTENT_KEY, '1' );
-		this.allowNavigation = true;
+		this.allowNavigation = false;
 
 		if ( 'function' === typeof this.form.requestSubmit ) {
 			this.form.requestSubmit( this.submitButton );
 		} else {
 			this.submitButton?.click();
+		}
+
+		if ( this.isDirty() ) {
+			this.allowNavigation = false;
 		}
 	}
 

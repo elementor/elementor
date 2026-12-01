@@ -618,6 +618,8 @@ import 'elementor-app/event-track/wp-dashboard-tracking';
 				$controls.each( function( index, input ) {
 					$( input ).prop( 'disabled', state );
 				} );
+
+				window.elementorAdmin?.settingsFormSave?.syncSubmitState();
 			},
 			bind() {
 				var self = this;

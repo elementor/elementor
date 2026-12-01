@@ -58,7 +58,13 @@ const CollapsedMenuItemPopover = ( {
 								<PopoverListItemButton
 									component="a"
 									href={ childItem.url }
-									onClick={ () => handleChildClick( childItem ) }
+									onClick={ ( event ) => {
+										handleChildClick( childItem );
+
+										if ( window.elementorAdmin?.settingsFormSave?.guardNavigation( childItem.url ) ) {
+											event.preventDefault();
+										}
+									} }
 									selected={ childItem.slug === activeChildSlug }
 								>
 									<ListItemText

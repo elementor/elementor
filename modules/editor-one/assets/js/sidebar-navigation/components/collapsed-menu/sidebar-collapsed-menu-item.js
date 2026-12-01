@@ -31,6 +31,11 @@ const SidebarCollapsedMenuItem = ( {
 			EditorOneEventManager.sendSidebarMenuItemClicked( {
 				eventId: item.event_id,
 			} );
+
+			if ( window.elementorAdmin?.settingsFormSave?.guardNavigation( item.url ) ) {
+				return;
+			}
+
 			window.location.href = item.url;
 		}
 	};
