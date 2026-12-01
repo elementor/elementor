@@ -224,4 +224,150 @@ describe( 'menu submenu placement preview handler', () => {
 		// Assert
 		expect( onReplace ).not.toHaveBeenCalled();
 	} );
+
+	describe( 'watching the preview head', () => {
+		const flushStyleMutation = async () => {
+			document.head.append( document.createElement( 'style' ) );
+			await Promise.resolve();
+			flushFrame();
+		};
+
+		const buildMenuWithSubmenu = ( id ) => {
+			const other = document.createElement( 'div' );
+			other.dataset.id = id;
+			other.innerHTML = '<div data-element_type="e-menu-submenu"></div>';
+			document.body.append( other );
+
+			const listener = jest.fn();
+			other.addEventListener( REPLACE_EVENT, listener );
+
+			return { other, listener };
+		};
+
+		it( 'should use one observer for every menu in the document', () => {
+			// Arrange
+			const OriginalObserver = global.MutationObserver;
+			let created = 0;
+
+			global.MutationObserver = class extends OriginalObserver {
+				constructor( ...args ) {
+					super( ...args );
+					created += 1;
+				}
+			};
+
+			const { other } = buildMenuWithSubmenu( 'menu2' );
+			const secondController = new AbortController();
+
+			try {
+				// Act
+				run();
+				registration.callback( { element: other, signal: secondController.signal } );
+
+				// Assert
+				expect( created ).toBe( 1 );
+			} finally {
+				secondController.abort();
+				global.MutationObserver = OriginalObserver;
+			}
+		} );
+
+		it( 'should disconnect the shared observer only once the last menu is torn down', () => {
+			// Arrange
+			const OriginalObserver = global.MutationObserver;
+			let disconnected = 0;
+
+			global.MutationObserver = class extends OriginalObserver {
+				disconnect() {
+					disconnected += 1;
+					super.disconnect();
+				}
+			};
+
+			const { other } = buildMenuWithSubmenu( 'menu2' );
+			const secondController = new AbortController();
+
+			try {
+				run();
+				registration.callback( { element: other, signal: secondController.signal } );
+
+				// Act
+				controller.abort();
+
+				// Assert
+				expect( disconnected ).toBe( 0 );
+
+				// Act
+				secondController.abort();
+
+				// Assert
+				expect( disconnected ).toBe( 1 );
+			} finally {
+				global.MutationObserver = OriginalObserver;
+			}
+		} );
+
+		it( 'should tell every menu about a style change', async () => {
+			// Arrange
+			const { other, listener } = buildMenuWithSubmenu( 'menu2' );
+			const secondController = new AbortController();
+
+			run();
+			registration.callback( { element: other, signal: secondController.signal } );
+			flushFrame();
+			onReplace.mockClear();
+			listener.mockClear();
+
+			// Act
+			await flushStyleMutation();
+
+			// Assert
+			expect( onReplace ).toHaveBeenCalledTimes( 1 );
+			expect( listener ).toHaveBeenCalledTimes( 1 );
+
+			secondController.abort();
+		} );
+
+		it( 'should keep watching for the remaining menus when one is torn down', async () => {
+			// Arrange
+			const { other, listener } = buildMenuWithSubmenu( 'menu2' );
+			const secondController = new AbortController();
+
+			run();
+			registration.callback( { element: other, signal: secondController.signal } );
+			flushFrame();
+			onReplace.mockClear();
+			listener.mockClear();
+
+			// Act
+			controller.abort();
+			await flushStyleMutation();
+
+			// Assert
+			expect( onReplace ).not.toHaveBeenCalled();
+			expect( listener ).toHaveBeenCalledTimes( 1 );
+
+			secondController.abort();
+		} );
+
+		it( 'should start watching again after every menu was torn down', async () => {
+			// Arrange
+			run();
+			controller.abort();
+
+			const nextController = new AbortController();
+
+			registration.callback( { element: menu, signal: nextController.signal } );
+			flushFrame();
+			onReplace.mockClear();
+
+			// Act
+			await flushStyleMutation();
+
+			// Assert
+			expect( onReplace ).toHaveBeenCalledTimes( 1 );
+
+			nextController.abort();
+		} );
+	} );
 } );

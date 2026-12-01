@@ -68,16 +68,41 @@ const createReplaceRequester = ( element ) => {
 	};
 };
 
+// One observer per preview document, shared by every menu, because any style mutation on the page wakes all of them.
+const headWatchers = new WeakMap();
+
+const watchHead = ( doc, onChange, signal ) => {
+	let watcher = headWatchers.get( doc );
+
+	if ( ! watcher ) {
+		const listeners = new Set();
+		const observer = new MutationObserver( () => listeners.forEach( ( listener ) => listener() ) );
+
+		observer.observe( doc.head, { childList: true, characterData: true, subtree: true } );
+		watcher = { listeners, observer };
+		headWatchers.set( doc, watcher );
+	}
+
+	watcher.listeners.add( onChange );
+
+	signal.addEventListener( 'abort', () => {
+		watcher.listeners.delete( onChange );
+
+		if ( ! watcher.listeners.size ) {
+			watcher.observer.disconnect();
+
+			if ( headWatchers.get( doc ) === watcher ) {
+				headWatchers.delete( doc );
+			}
+		}
+	}, { once: true } );
+};
+
 register( {
 	elementType: 'e-menu',
 	id: 'e-menu-submenu-placement-preview-handler',
 	callback: ( { element, signal } ) => {
 		const { request, cancel } = createReplaceRequester( element );
-
-		const observe = ( observer, target, options ) => {
-			observer.observe( target, options );
-			signal.addEventListener( 'abort', () => observer.disconnect(), { once: true } );
-		};
 
 		// The menu itself just re-rendered: its handlers re-ran on fresh nodes, so place whatever Submenu is open.
 		request();
@@ -90,10 +115,13 @@ register( {
 			}
 		}, { signal } );
 
-		observe( new MutationObserver( request ), element.ownerDocument.head, { childList: true, characterData: true, subtree: true } );
+		watchHead( element.ownerDocument, request, signal );
 
 		if ( 'function' === typeof ResizeObserver ) {
-			observe( new ResizeObserver( request ), element );
+			const resizeObserver = new ResizeObserver( request );
+
+			resizeObserver.observe( element );
+			signal.addEventListener( 'abort', () => resizeObserver.disconnect(), { once: true } );
 		}
 
 		signal.addEventListener( 'abort', cancel, { once: true } );
