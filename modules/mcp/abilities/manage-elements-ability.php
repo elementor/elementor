@@ -429,7 +429,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		$new_parent_id = $operation['new_parent_id'] ?? null;
 
 		if ( $closed_structure->is_element_locked( $tree, $element_id ) ) {
-			return $closed_structure->get_locked_element_error( $tree, $action, $element_id, is_string( $new_parent_id ) ? $new_parent_id : null );
+			return $closed_structure->get_structure_edit_error( $tree, $action, $element_id, is_string( $new_parent_id ) ? $new_parent_id : null );
 		}
 
 		if ( 'move' === $action && is_string( $new_parent_id ) && $closed_structure->is_insertion_locked( $tree, $new_parent_id ) ) {

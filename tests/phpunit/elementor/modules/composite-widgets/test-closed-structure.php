@@ -113,30 +113,30 @@ class Test_Closed_Structure extends Elementor_Test_Base {
 		$this->assertFalse( Closed_Structure::contains_widget_root( [ [ 'id' => 'plain', 'elType' => 'e-flexbox' ] ] ) );
 	}
 
-	public function test_get_locked_element_error__lets_repeater_items_change_within_their_list_and_range() {
+	public function test_get_structure_edit_error__lets_repeater_items_change_within_their_list_and_range() {
 		// Arrange.
 		$tree = $this->list_tree( 2 );
 
 		// Act.
 		$results = [
-			'delete' => $this->closed_structure->get_locked_element_error( $tree, 'delete', 'item-0' ),
-			'duplicate' => $this->closed_structure->get_locked_element_error( $tree, 'duplicate', 'item-0' ),
-			'move' => $this->closed_structure->get_locked_element_error( $tree, 'move', 'item-1', 'items' ),
+			'delete' => $this->closed_structure->get_structure_edit_error( $tree, 'delete', 'item-0' ),
+			'duplicate' => $this->closed_structure->get_structure_edit_error( $tree, 'duplicate', 'item-0' ),
+			'move' => $this->closed_structure->get_structure_edit_error( $tree, 'move', 'item-1', 'items' ),
 		];
 
 		// Assert.
 		$this->assertSame( [ 'delete' => null, 'duplicate' => null, 'move' => null ], $results );
 	}
 
-	public function test_get_locked_element_error__rejects_item_edits_outside_the_range_or_the_list() {
+	public function test_get_structure_edit_error__rejects_item_edits_outside_the_range_or_the_list() {
 		// Arrange.
 		$at_min = $this->list_tree( Closed_Structure_Factory::LIST_MIN_ITEMS );
 		$at_max = $this->list_tree( Closed_Structure_Factory::LIST_MAX_ITEMS );
 
 		// Act.
-		$delete = $this->closed_structure->get_locked_element_error( $at_min, 'delete', 'item-0' );
-		$duplicate = $this->closed_structure->get_locked_element_error( $at_max, 'duplicate', 'item-0' );
-		$move = $this->closed_structure->get_locked_element_error( $at_max, 'move', 'item-0', 'list-root' );
+		$delete = $this->closed_structure->get_structure_edit_error( $at_min, 'delete', 'item-0' );
+		$duplicate = $this->closed_structure->get_structure_edit_error( $at_max, 'duplicate', 'item-0' );
+		$move = $this->closed_structure->get_structure_edit_error( $at_max, 'move', 'item-0', 'list-root' );
 
 		// Assert.
 		$this->assertSame( Closed_Structure::REPEATER_LIMIT_ERROR_CODE, $delete->get_error_code() );
@@ -144,10 +144,10 @@ class Test_Closed_Structure extends Elementor_Test_Base {
 		$this->assertSame( Closed_Structure::ERROR_CODE, $move->get_error_code() );
 	}
 
-	public function test_get_locked_element_error__keeps_other_parts_closed() {
+	public function test_get_structure_edit_error__keeps_other_parts_closed() {
 		// Act.
-		$item_title = $this->closed_structure->get_locked_element_error( $this->list_tree( 2 ), 'delete', 'item-title-0' );
-		$part = $this->closed_structure->get_locked_element_error( $this->tree(), 'duplicate', 'label' );
+		$item_title = $this->closed_structure->get_structure_edit_error( $this->list_tree( 2 ), 'delete', 'item-title-0' );
+		$part = $this->closed_structure->get_structure_edit_error( $this->tree(), 'duplicate', 'label' );
 
 		// Assert.
 		$this->assertSame( Closed_Structure::ERROR_CODE, $item_title->get_error_code() );

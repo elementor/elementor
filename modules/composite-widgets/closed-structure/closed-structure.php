@@ -3,7 +3,6 @@
 namespace Elementor\Modules\CompositeWidgets\ClosedStructure;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 
@@ -22,7 +21,6 @@ class Closed_Structure {
 	const DELETE_ACTION = 'delete';
 	const DUPLICATE_ACTION = 'duplicate';
 	const MOVE_ACTION = 'move';
-	const MIN_ITEM_PATH_LENGTH = 3;
 
 	private Widgets_Definitions_Registry $registry;
 
@@ -53,49 +51,16 @@ class Closed_Structure {
 	}
 
 	/**
-	 * A locked element can't be deleted, duplicated or moved, except a repeater item: it can be deleted or duplicated
-	 * within the repeater's `min` and `max`, and moved inside its own list.
+	 * For a locked element: repeater items allow some edits (`Repeater_Item_Edits`), every other part allows none.
 	 */
-	public function get_locked_element_error( array $tree, string $action, string $element_id, ?string $new_parent_id = null ): ?\WP_Error {
+	public function get_structure_edit_error( array $tree, string $action, string $element_id, ?string $new_parent_id = null ): ?\WP_Error {
 		$item = $this->find_repeater_item( $tree, $element_id );
 
 		if ( null === $item ) {
 			return $this->element_error( $element_id );
 		}
 
-		$entry = $item['entry'];
-		$container_id = (string) ( $item['container']['id'] ?? '' );
-		$count = count( Repeaters::get_items( $item['container'], $entry ) );
-		$min = $entry[ Repeaters::MIN_KEY ] ?? 0;
-		$max = $entry[ Repeaters::MAX_KEY ] ?? null;
-
-		if ( self::DELETE_ACTION === $action && $count <= $min ) {
-			return $this->repeater_limit_error(
-				/* translators: 1: element ID, 2: repeater id, 3: minimum item count */
-				sprintf( __( 'Item "%1$s" can’t be deleted: repeater "%2$s" needs at least %3$d items.', 'elementor' ), $element_id, $entry[ Repeaters::REPEATER_KEY ], $min )
-			);
-		}
-
-		if ( self::DUPLICATE_ACTION === $action && null !== $max && $count >= $max ) {
-			return $this->repeater_limit_error(
-				/* translators: 1: element ID, 2: repeater id, 3: maximum item count */
-				sprintf( __( 'Item "%1$s" can’t be duplicated: repeater "%2$s" takes at most %3$d items.', 'elementor' ), $element_id, $entry[ Repeaters::REPEATER_KEY ], $max )
-			);
-		}
-
-		if ( self::MOVE_ACTION === $action && $new_parent_id !== $container_id ) {
-			return new \WP_Error(
-				self::ERROR_CODE,
-				/* translators: 1: element ID, 2: container element ID */
-				sprintf( __( 'Item "%1$s" can only move inside its own list: use new_parent_id "%2$s" with an index.', 'elementor' ), $element_id, $container_id ),
-				[
-					'status' => \WP_Http::BAD_REQUEST,
-					'element_id' => $element_id,
-				]
-			);
-		}
-
-		return null;
+		return Repeater_Item_Edits::get_edit_error( $item, $action, $new_parent_id );
 	}
 
 	/**
@@ -110,7 +75,7 @@ class Closed_Structure {
 			}
 
 			if ( $this->is_registered_widget_root( $element ) ) {
-				$item_ids += $this->get_root_item_ids( $element );
+				$item_ids += Repeater_Item_Edits::get_item_ids( $element, $this->get_definition( $element ) );
 			}
 
 			$item_ids += $this->get_repeater_item_ids( $element['elements'] ?? [] );
@@ -211,51 +176,11 @@ class Closed_Structure {
 		return $is_closed || $this->is_registered_widget_root( $element );
 	}
 
-	private function repeater_limit_error( string $message ): \WP_Error {
-		return new \WP_Error( self::REPEATER_LIMIT_ERROR_CODE, $message, [ 'status' => \WP_Http::BAD_REQUEST ] );
-	}
-
-	/**
-	 * @return array{entry: array, container: array}|null
-	 */
 	private function find_repeater_item( array $tree, string $element_id ): ?array {
 		$path = $this->find_path( $tree, $element_id );
+		$root = null === $path ? null : $this->find_closing_root( array_slice( $path, 0, -1 ) );
 
-		if ( null === $path || count( $path ) < self::MIN_ITEM_PATH_LENGTH ) {
-			return null;
-		}
-
-		$element = array_pop( $path );
-		$container = end( $path );
-		$root = $this->find_closing_root( $path );
-
-		foreach ( $root ? Repeaters::get_entries( $this->get_definition( $root ) ) : [] as $entry ) {
-			$is_item = ( $element[ Widget_Markers::PART_KEY ] ?? null ) === $entry[ Repeaters::ITEM_KEY ];
-			$is_container = ( $container[ Widget_Markers::PART_KEY ] ?? null ) === $entry[ Repeaters::CONTAINER_KEY ];
-
-			if ( $is_item && $is_container ) {
-				return [
-					'entry' => $entry,
-					'container' => $container,
-				];
-			}
-		}
-
-		return null;
-	}
-
-	private function get_root_item_ids( array $root ): array {
-		$item_ids = [];
-
-		foreach ( Repeaters::get_entries( $this->get_definition( $root ) ) as $entry ) {
-			foreach ( Repeaters::get_items( $root, $entry ) as $item ) {
-				if ( is_string( $item['id'] ?? null ) ) {
-					$item_ids[ $item['id'] ] = $entry[ Repeaters::REPEATER_KEY ];
-				}
-			}
-		}
-
-		return $item_ids;
+		return null === $root ? null : Repeater_Item_Edits::find_item( $path, $this->get_definition( $root ) );
 	}
 
 	private function get_definition( array $root ): array {
