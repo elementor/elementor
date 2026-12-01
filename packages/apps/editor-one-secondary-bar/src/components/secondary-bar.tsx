@@ -35,6 +35,9 @@ const getTabSx = ( isActive: boolean ) => {
 			color: 'text.primary',
 			boxShadow,
 		},
+		'&:focus:not(:focus-visible)': {
+			outline: 'none',
+		},
 		'&:focus-visible': {
 			outline: '2px solid',
 			outlineOffset: '-2px',

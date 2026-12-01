@@ -1,9 +1,13 @@
 import * as React from 'react';
+import {
+	ELEMENTS_PANEL_SELECTION,
+	type ElementsPanelSelection,
+	setElementsPanelSelection,
+} from '@elementor/editor-elements-panel';
 import { AtomIcon, WidgetsIcon } from '@elementor/icons';
 import { Box, ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { type ElementsPanelSelection, setElementsPanelSelection } from '../elements-panel-selection';
 import { useIsDragging } from '../hooks/use-is-dragging';
 
 export type ElementsPanelSwitcherProps = {
@@ -25,7 +29,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 
 		setElementsPanelSelection( next );
 
-		await ( next === 'atomic' ? open() : close() );
+		await ( next === ELEMENTS_PANEL_SELECTION.ATOMIC ? open() : close() );
 	};
 
 	return (
@@ -57,13 +61,19 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 				},
 			} }
 		>
-			<ToggleButton value="atomic" aria-label={ __( 'Atomic elements panel', 'elementor' ) }>
+			<ToggleButton
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				aria-label={ __( 'Atomic elements panel', 'elementor' ) }
+			>
 				<AtomIcon sx={ { fontSize: ICON_SIZE } } />
-				{ value === 'atomic' && <Label>{ __( 'Atomic', 'elementor' ) }</Label> }
+				{ value === ELEMENTS_PANEL_SELECTION.ATOMIC && <Label>{ __( 'Atomic', 'elementor' ) }</Label> }
 			</ToggleButton>
-			<ToggleButton value="non_atomic" aria-label={ __( 'Legacy elements panel', 'elementor' ) }>
+			<ToggleButton
+				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
+			>
 				<WidgetsIcon sx={ { fontSize: ICON_SIZE } } />
-				{ value === 'non_atomic' && <Label>{ __( 'Legacy', 'elementor' ) }</Label> }
+				{ value === ELEMENTS_PANEL_SELECTION.NON_ATOMIC && <Label>{ __( 'Legacy', 'elementor' ) }</Label> }
 			</ToggleButton>
 		</ToggleButtonGroup>
 	);

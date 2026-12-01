@@ -147,7 +147,6 @@ class Modules_Manager {
 			'guided-tours',
 			'markdown-render',
 			'agents',
-			'elementor-capabilities-mcp',
 			'assets-manager',
 		];
 	}

@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { CrownIcon, WidgetsIcon } from '@elementor/icons';
-import { ButtonBase, Stack, Typography } from '@elementor/ui';
+import { WidgetsIcon } from '@elementor/icons';
+import { Box, ButtonBase, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { isPanelDragging } from '../drag-state';
@@ -16,10 +16,17 @@ const TITLE_SX = {
 	'&.MuiTypography-root': { fontSize: 11, letterSpacing: 0 },
 };
 
-const CROWN_SX = {
+export const LOCK_CLASS = 'e-atomic-tile-lock';
+const PREVIEW_CLASS = 'e-atomic-tile-preview';
+
+const LOCK_SX = {
 	position: 'absolute',
-	top: 6,
-	insetInlineEnd: 6,
+	top: 4,
+	insetInlineEnd: 4,
+	// `&&` doubles the generated class so (0,2,0) beats the eicons `font-size: inherit` rule regardless of order.
+	'&&': { fontSize: 14 },
+	lineHeight: 1,
+	color: 'text.disabled',
 };
 
 export function ElementTile( { tile, groupId }: { tile: ElementTileData; groupId: string } ) {
@@ -65,9 +72,14 @@ export function ElementTile( { tile, groupId }: { tile: ElementTileData; groupId
 				p: 0.5,
 				borderRadius: 1,
 				'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
+				'&:hover, &.Mui-focusVisible': {
+					[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
+					[ `& .${ LOCK_CLASS }` ]: { color: 'promotion.main' },
+				},
 			} }
 		>
 			<Stack
+				className={ PREVIEW_CLASS }
 				alignItems="center"
 				justifyContent="center"
 				sx={ {
@@ -76,14 +88,16 @@ export function ElementTile( { tile, groupId }: { tile: ElementTileData; groupId
 					height: 72,
 					borderRadius: 1,
 					backgroundColor: 'action.hover',
+					transition: 'background-color 0.3s',
 				} }
 			>
 				{ isLocked && (
-					<CrownIcon
-						fontSize="tiny"
-						color="promotion"
-						sx={ CROWN_SX }
-						titleAccess={ __( 'Upgrade', 'elementor' ) }
+					<Box
+						component="i"
+						className={ `eicon-lock ${ LOCK_CLASS }` }
+						role="img"
+						aria-label={ __( 'Upgrade', 'elementor' ) }
+						sx={ LOCK_SX }
 					/>
 				) }
 				{ tile.icon ? (

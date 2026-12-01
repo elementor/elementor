@@ -1,4 +1,11 @@
-import { __createSlice as createSlice, type PayloadAction, type SliceState } from '@elementor/store';
+import { type StyleDefinition } from '@elementor/editor-styles';
+import { type StylesCollection } from '@elementor/editor-styles-repository';
+import {
+	__createSelector as createSelector,
+	__createSlice as createSlice,
+	type PayloadAction,
+	type SliceState,
+} from '@elementor/store';
 
 import { type CompositeWidgetDefinitions } from '../types';
 
@@ -22,5 +29,19 @@ export const slice = createSlice( {
 	},
 } );
 
+const EMPTY_DEFINITIONS: CompositeWidgetDefinitions = {};
+
 export const selectDefinitions = ( state: SliceState< typeof slice > ): CompositeWidgetDefinitions =>
-	state[ SLICE_NAME ]?.definitions ?? {};
+	state[ SLICE_NAME ]?.definitions ?? EMPTY_DEFINITIONS;
+
+// Strongest first, like `stylesRepository.all()`: preset options before the part defaults they override.
+export const selectWidgetStyles = createSelector( [ selectDefinitions ], ( definitions ): StyleDefinition[] =>
+	Object.values( definitions )
+		.flatMap( ( definition ) => definition.widget_styles?.styles ?? [] )
+		.reverse()
+);
+
+export const selectWidgetStylesById = createSelector(
+	[ selectWidgetStyles ],
+	( styles ): StylesCollection => Object.fromEntries( styles.map( ( style ) => [ style.id, style ] ) )
+);
