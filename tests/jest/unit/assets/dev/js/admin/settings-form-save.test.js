@@ -4,6 +4,7 @@ import SettingsFormSave, {
 	getSettingsScrollTarget,
 	isNavigationLeavingCurrentScreen,
 	isSafeAdminNavigationDestination,
+	persistSettingsScrollPosition,
 	resolveAdminNavigationUrl,
 	serializeSettingsForm,
 	setSettingsScrollPosition,
@@ -102,6 +103,31 @@ describe( 'isNavigationLeavingCurrentScreen', () => {
 	} );
 } );
 
+describe( 'persistSettingsScrollPosition', () => {
+	it( 'should append scroll state to the wp http referer field', () => {
+		const form = document.createElement( 'form' );
+		const referer = document.createElement( 'input' );
+		referer.type = 'hidden';
+		referer.name = '_wp_http_referer';
+		referer.value = '/wp-admin/admin.php?page=elementor';
+		form.appendChild( referer );
+
+		Object.defineProperty( window, 'scrollY', {
+			configurable: true,
+			value: 320,
+		} );
+		Object.defineProperty( document.documentElement, 'scrollTop', {
+			configurable: true,
+			value: 320,
+		} );
+
+		persistSettingsScrollPosition( form );
+
+		expect( referer.value ).toContain( 'elementor_settings_scroll_y=320' );
+		expect( referer.value ).toContain( 'elementor_settings_scroll_target=window' );
+	} );
+} );
+
 describe( 'getSettingsScrollPosition', () => {
 	afterEach( () => {
 		document.body.innerHTML = '';
@@ -189,6 +215,7 @@ describe( 'SettingsFormSave', () => {
 		const form = document.createElement( 'form' );
 		form.innerHTML = `
 			<input type="text" name="sample" value="initial">
+			<input type="hidden" name="_wp_http_referer" value="/wp-admin/admin.php?page=elementor">
 			<input type="submit" id="submit" class="button button-primary" value="Save Changes">
 		`;
 		document.body.appendChild( form );
@@ -229,13 +256,11 @@ describe( 'SettingsFormSave', () => {
 		expect( form.classList.contains( 'elementor-settings-form-is-dirty' ) ).toBe( true );
 	} );
 
-	it( 'should restore scroll position after settings save redirect', () => {
+	it( 'should restore scroll position from the redirect url after settings save', () => {
 		jest.useFakeTimers();
 		const scrollToMock = jest.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
-		let now = 0;
-		jest.spyOn( Date, 'now' ).mockImplementation( () => now );
+		const replaceStateMock = jest.spyOn( window.history, 'replaceState' ).mockImplementation( () => {} );
 		jest.spyOn( window, 'requestAnimationFrame' ).mockImplementation( ( callback ) => {
-			now += 2_500;
 			callback();
 			return 1;
 		} );
@@ -243,23 +268,21 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
-			search: '?page=elementor&settings-updated=true',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true&elementor_settings_scroll_y=120&elementor_settings_scroll_target=window',
+			search: '?page=elementor&settings-updated=true&elementor_settings_scroll_y=120&elementor_settings_scroll_target=window',
 			assign: jest.fn(),
 		};
 
-		sessionStorage.setItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY, '120' );
-		sessionStorage.setItem( SCROLL_TARGET_STORAGE_KEY, 'window' );
-
 		const form = createForm();
 		new SettingsFormSave( form );
-		jest.runOnlyPendingTimers();
+		jest.runAllTimers();
 
 		expect( scrollToMock ).toHaveBeenCalled();
 		expect( scrollToMock.mock.calls.some( ( call ) => 120 === call[ 0 ].top ) ).toBe( true );
-		expect( sessionStorage.getItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY ) ).toBeNull();
+		expect( replaceStateMock ).toHaveBeenCalled();
 
 		scrollToMock.mockRestore();
+		replaceStateMock.mockRestore();
 		jest.restoreAllMocks();
 		jest.useRealTimers();
 	} );
