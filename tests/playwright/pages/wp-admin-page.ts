@@ -53,7 +53,7 @@ export default class WpAdminPage extends BasePage {
 	 * @return {Promise<void>}
 	 */
 	async openElementorSettings( tab: 'tab-general' | 'tab-integrations' | 'tab-advanced' | 'tab-performance' | 'tab-experiments' ): Promise<void> {
-		await this.page.goto( `/wp-admin/admin.php?page=elementor#${ tab }` );
+		await this.page.goto( `/wp-admin/admin.php?page=elementor-settings#${ tab }` );
 		await this.page.locator( `#elementor-settings-${ tab }` ).waitFor();
 	}
 
@@ -294,7 +294,7 @@ export default class WpAdminPage extends BasePage {
 	 */
 	async setExperiments( experiments: { [ n: string ]: boolean | string }, oldUrl: boolean = false ): Promise<void> {
 		if ( oldUrl ) {
-			await this.page.goto( '/wp-admin/admin.php?page=elementor#tab-experiments' );
+			await this.page.goto( '/wp-admin/admin.php?page=elementor-settings#tab-experiments' );
 			await this.page.click( '#elementor-settings-tab-experiments' );
 		} else {
 			await this.openElementorSettings( 'tab-experiments' );

@@ -71,14 +71,14 @@ describe( 'resolveAdminNavigationUrl', () => {
 
 describe( 'isNavigationLeavingCurrentScreen', () => {
 	it( 'should allow in-page settings tab hash navigation', () => {
-		const current = 'https://example.com/wp-admin/admin.php?page=elementor#tab-general';
-		const target = 'https://example.com/wp-admin/admin.php?page=elementor#tab-features';
+		const current = 'https://example.com/wp-admin/admin.php?page=elementor-settings#tab-general';
+		const target = 'https://example.com/wp-admin/admin.php?page=elementor-settings#tab-features';
 
 		expect( isNavigationLeavingCurrentScreen( current, target ) ).toBe( false );
 	} );
 
 	it( 'should block navigation to another elementor admin screen', () => {
-		const current = 'https://example.com/wp-admin/admin.php?page=elementor';
+		const current = 'https://example.com/wp-admin/admin.php?page=elementor-settings';
 		const target = 'https://example.com/wp-admin/admin.php?page=elementor-tools';
 
 		expect( isNavigationLeavingCurrentScreen( current, target ) ).toBe( true );
@@ -113,7 +113,7 @@ describe( 'isElementorAdminInAppNavigationDestination', () => {
 
 describe( 'shouldGuardSettingsLeaveNavigation', () => {
 	it( 'should not guard visit-site style links', () => {
-		const current = 'https://example.com/wp-admin/admin.php?page=elementor';
+		const current = 'https://example.com/wp-admin/admin.php?page=elementor-settings';
 
 		expect(
 			shouldGuardSettingsLeaveNavigation( 'https://example.com/', current ),
@@ -121,7 +121,7 @@ describe( 'shouldGuardSettingsLeaveNavigation', () => {
 	} );
 
 	it( 'should guard elementor admin page changes', () => {
-		const current = 'https://example.com/wp-admin/admin.php?page=elementor';
+		const current = 'https://example.com/wp-admin/admin.php?page=elementor-settings';
 
 		expect(
 			shouldGuardSettingsLeaveNavigation(
@@ -264,8 +264,8 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
-			search: '?page=elementor&settings-updated=true',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings&settings-updated=true',
+			search: '?page=elementor-settings&settings-updated=true',
 			assign: assignMock,
 		};
 
@@ -293,8 +293,8 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
-			search: '?page=elementor&settings-updated=true',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings&settings-updated=true',
+			search: '?page=elementor-settings&settings-updated=true',
 			assign: assignMock,
 		};
 
@@ -317,8 +317,8 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
-			search: '?page=elementor&settings-updated=true',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings&settings-updated=true',
+			search: '?page=elementor-settings&settings-updated=true',
 			assign: assignMock,
 		};
 
@@ -341,8 +341,8 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor&settings-updated=true',
-			search: '?page=elementor&settings-updated=true',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings&settings-updated=true',
+			search: '?page=elementor-settings&settings-updated=true',
 			assign: assignMock,
 		};
 
@@ -368,8 +368,8 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor',
-			search: '?page=elementor',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
+			search: '?page=elementor-settings',
 			assign: assignMock,
 		};
 
@@ -394,7 +394,7 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
 			assign: assignMock,
 		};
 
@@ -462,7 +462,7 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
 			assign: assignMock,
 		};
 
@@ -489,7 +489,7 @@ describe( 'SettingsFormSave', () => {
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
 			assign: assignMock,
 		};
 

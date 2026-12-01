@@ -320,7 +320,7 @@ abstract class Settings_Page {
 	 */
 	public static function get_settings_form_layout_page_slugs(): array {
 		return [
-			'elementor',
+			'elementor-settings',
 			'elementor-tools',
 			'elementor-role-manager',
 		];
