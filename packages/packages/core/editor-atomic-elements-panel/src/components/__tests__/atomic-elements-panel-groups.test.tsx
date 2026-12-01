@@ -28,6 +28,10 @@ const widgets = {
 
 const props = { isBlocked: false, open: jest.fn(), close: jest.fn() };
 
+function getGroupWrapper( name: string ) {
+	return screen.getByRole( 'button', { name } ).parentElement as HTMLElement;
+}
+
 describe( 'AtomicElementsPanel groups', () => {
 	it( 'should render a labeled group per non-empty category with its tiles', () => {
 		// Arrange.
@@ -72,6 +76,32 @@ describe( 'AtomicElementsPanel groups', () => {
 		// Assert.
 		expect( screen.getByText( 'No atomic elements available.' ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { expanded: true } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should divide the groups from each other, but not after the last group', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		const [ layout, content, form ] = [ 'Layout', 'Content', 'Form' ].map( getGroupWrapper );
+
+		expect( getComputedStyle( layout ).borderBottomWidth ).toBe( '1px' );
+		expect( getComputedStyle( content ).borderBottomWidth ).toBe( '1px' );
+		expect( getComputedStyle( form ).borderBottomWidth ).not.toBe( '1px' );
+	} );
+
+	it( 'should show the panel title as "Add"', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByText( 'Add' ) ).toBeInTheDocument();
 	} );
 } );
 
@@ -208,6 +238,31 @@ describe( 'AtomicElementsPanel search', () => {
 
 		// Assert.
 		expect( input ).toHaveValue( '' );
+	} );
+
+	it( 'should use a short "Search…" placeholder', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'searchbox' ) ).toHaveAttribute( 'placeholder', 'Search…' );
+	} );
+
+	it( 'should mark the search area as atomic, so only it gets the rounded styling', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		// eslint-disable-next-line testing-library/no-node-access -- the area is a plain wrapper with no accessible role.
+		expect( screen.getByRole( 'searchbox' ).closest( '#elementor-panel-elements-search-area' ) ).toHaveClass(
+			'e-atomic-elements-search'
+		);
 	} );
 } );
 
