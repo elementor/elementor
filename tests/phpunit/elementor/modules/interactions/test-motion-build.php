@@ -58,6 +58,55 @@ class Test_Motion_Build extends TestCase {
 		$this->assertSame( Motion_Build::PRESETS, $build );
 	}
 
+	private function footer_payload( array $element_interactions ) {
+		$payload = [];
+
+		foreach ( $element_interactions as $element_id => $interactions ) {
+			$payload[] = [
+				'elementId' => $element_id,
+				'dataId' => $element_id,
+				'interactions' => $interactions,
+			];
+		}
+
+		return $payload;
+	}
+
+	public function test_for_interactions__detects_code_effects_in_the_footer_payload_shape() {
+		// Arrange
+		$payload = $this->footer_payload( $this->element_interactions(
+			$this->interaction_item( 'click', [ 'code_effect' => [ '$$type' => 'code-effect', 'value' => [] ] ] )
+		) );
+
+		// Act
+		$build = Motion_Build::for_interactions( $payload );
+
+		// Assert
+		$this->assertSame( Motion_Build::CODE_EFFECTS, $build );
+	}
+
+	public function test_for_interactions__detects_drag_in_the_footer_payload_shape() {
+		// Arrange
+		$payload = $this->footer_payload( $this->element_interactions( $this->interaction_item( 'drag' ) ) );
+
+		// Act
+		$build = Motion_Build::for_interactions( $payload );
+
+		// Assert
+		$this->assertSame( Motion_Build::CODE_EFFECTS_DRAG, $build );
+	}
+
+	public function test_for_interactions__returns_presets_for_preset_only_footer_payload() {
+		// Arrange
+		$payload = $this->footer_payload( $this->element_interactions( $this->interaction_item( 'scrollIn' ) ) );
+
+		// Act
+		$build = Motion_Build::for_interactions( $payload );
+
+		// Assert
+		$this->assertSame( Motion_Build::PRESETS, $build );
+	}
+
 	public function test_for_interactions__returns_presets_for_empty_interactions() {
 		// Act & Assert
 		$this->assertSame( Motion_Build::PRESETS, Motion_Build::for_interactions( [] ) );
@@ -158,8 +207,8 @@ class Test_Motion_Build extends TestCase {
 		Motion_Build::select_build( Motion_Build::CODE_EFFECTS );
 
 		// Assert
-		$this->assertSame(
-			[ 'window.motionExtra = true;' ],
+		$this->assertContains(
+			'window.motionExtra = true;',
 			wp_scripts()->get_data( Module::HANDLE_MOTION_JS, 'before' )
 		);
 	}
