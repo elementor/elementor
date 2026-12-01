@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "@elementor/editor-angie-sdk": "4.5.0",
+    "@elementor/editor-atomic-elements-panel": "4.5.0",
     "@elementor/editor-current-user": "4.5.0",
     "@elementor/editor-notifications": "4.5.0",
     "@elementor/editor-ui": "4.5.0",

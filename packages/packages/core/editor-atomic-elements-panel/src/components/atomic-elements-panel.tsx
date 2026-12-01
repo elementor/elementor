@@ -22,6 +22,7 @@ const HEADER_SX = {
 	boxSizing: 'border-box',
 	height: 48,
 	gap: 0,
+	pl: 2,
 	flexShrink: 0,
 	borderBottom: 1,
 	borderColor: 'divider',
@@ -29,7 +30,7 @@ const HEADER_SX = {
 
 const TITLE_SX = {
 	flex: 1,
-	textAlign: 'center',
+	textAlign: 'start',
 	'&.MuiTypography-root': { fontSize: 15, fontWeight: 700, lineHeight: '15px' },
 };
 

@@ -1,3 +1,4 @@
+import { useAtomicElementsPanelStatus } from '@elementor/editor-atomic-elements-panel';
 import {
 	__privateOpenRoute as openRoute,
 	__privateUseRouteStatus as useRouteStatus,
@@ -9,6 +10,7 @@ import { type ExtendedWindow } from '../../../types';
 
 export default function useActionProps() {
 	const { isActive, isBlocked } = useRouteStatus( 'panel/elements' );
+	const { isOpen: isAtomicPanelOpen } = useAtomicElementsPanelStatus();
 
 	return {
 		title: __( 'Add Element', 'elementor' ),
@@ -29,7 +31,7 @@ export default function useActionProps() {
 
 			openRoute( 'panel/elements/categories' );
 		},
-		selected: isActive,
+		selected: isActive || isAtomicPanelOpen,
 		disabled: isBlocked,
 	};
 }

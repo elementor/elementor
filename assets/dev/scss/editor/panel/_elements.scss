@@ -47,6 +47,11 @@
 	display: none;
 }
 
+#elementor-panel-elements-search-area.e-atomic-elements-search #elementor-panel-elements-search-input {
+	border-radius: 100px;
+	font-style: normal;
+}
+
 #elementor-panel-elements-notice-area:not(:empty) {
 	padding-block-end: 4px;
 }

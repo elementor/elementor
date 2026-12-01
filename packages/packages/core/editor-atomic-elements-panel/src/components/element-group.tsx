@@ -13,7 +13,7 @@ export function ElementGroup( { group, forceOpen = false }: { group: ElementGrou
 	const contentId = useId();
 
 	return (
-		<Box>
+		<Box sx={ { '&:not(:last-of-type)': { borderBottom: 1, borderColor: 'divider' } } }>
 			<ButtonBase
 				aria-expanded={ isOpen }
 				data-nav-item="header"

@@ -25,7 +25,7 @@ export function ElementsSearch( { value, isSearching, onChange, groups }: Props 
 	const resultsCount = groups.reduce( ( total, { tiles } ) => total + tiles.length, 0 );
 
 	return (
-		<div id="elementor-panel-elements-search-area">
+		<div id="elementor-panel-elements-search-area" className="e-atomic-elements-search">
 			<div id="elementor-panel-elements-search-wrapper">
 				<label htmlFor={ INPUT_ID } className="screen-reader-text">
 					{ __( 'Search Widget:', 'elementor' ) }
@@ -34,7 +34,7 @@ export function ElementsSearch( { value, isSearching, onChange, groups }: Props 
 					type="search"
 					id={ INPUT_ID }
 					value={ value }
-					placeholder={ __( 'Search Widget…', 'elementor' ) }
+					placeholder={ __( 'Search…', 'elementor' ) }
 					autoComplete="off"
 					onChange={ ( event ) => onChange( event.target.value ) }
 					onKeyDown={ ( event ) => event.key === 'Escape' && onChange( '' ) }
