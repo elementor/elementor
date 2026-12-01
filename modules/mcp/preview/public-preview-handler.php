@@ -16,10 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Public_Preview_Handler {
 
 	const SNAPSHOT_META_KEYS = [
-		'_elementor_data',
-		'_elementor_page_settings',
-		'_elementor_edit_mode',
-		'_elementor_template_type',
+		Document::ELEMENTOR_DATA_META_KEY,
+		Document::PAGE_META_KEY,
+		Document::BUILT_WITH_ELEMENTOR_META_KEY,
+		Document::TYPE_META_KEY,
 		'_elementor_version',
 		'_elementor_pro_version',
 		Custom_Attributes_Trust::LAST_EDITOR_META_KEY,
@@ -214,7 +214,7 @@ class Public_Preview_Handler {
 
 	private function is_previewed_meta_key( $object_id, $meta_key ): bool {
 		return $this->is_active_post( $object_id )
-			&& in_array( $meta_key, array_merge( self::SNAPSHOT_META_KEYS, self::RENDER_STATE_META_KEYS ), true );
+			&& ( in_array( $meta_key, self::SNAPSHOT_META_KEYS, true ) || in_array( $meta_key, self::RENDER_STATE_META_KEYS, true ) );
 	}
 
 	private function is_active_post( $object_id ): bool {
@@ -227,7 +227,7 @@ class Public_Preview_Handler {
 		}
 
 		foreach ( $posts as $post ) {
-			if ( isset( $post->ID ) && (int) $post->ID === $this->active_post_id ) {
+			if ( isset( $post->ID ) && $this->is_active_post( $post->ID ) ) {
 				$post->post_status = 'publish';
 			}
 		}
@@ -236,7 +236,7 @@ class Public_Preview_Handler {
 	}
 
 	public function filter_the_preview( $post ) {
-		if ( isset( $post->ID ) && (int) $post->ID === $this->active_post_id ) {
+		if ( isset( $post->ID ) && $this->is_active_post( $post->ID ) ) {
 			$post->post_status = 'publish';
 		}
 
