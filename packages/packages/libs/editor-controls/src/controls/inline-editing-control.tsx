@@ -26,7 +26,11 @@ type Props = ControlProps< {
 } >;
 
 const DEFAULT_MIN_HEIGHT = '100px';
-const COMPACT_MIN_HEIGHT = '1.5em';
+
+// Matches the panel's tiny text inputs, sized to two rows.
+const COMPACT_LINE_HEIGHT = '1.25em';
+const COMPACT_ROWS = 2;
+const COMPACT_PADDING = '6.5px 8px';
 
 export const InlineEditingControl = createControl(
 	( { sx, attributes, props, label, promotion, controlVariant = 'default', context: { elementId } }: Props ) => {
@@ -64,7 +68,7 @@ export const InlineEditingControl = createControl(
 					) }
 					<Box
 						sx={ ( theme: Theme ) => ( {
-							p: 0.8,
+							p: isCompact ? COMPACT_PADDING : 0.8,
 							border: '1px solid',
 							borderColor: theme.palette.text.secondary,
 							borderRadius: '8px',
@@ -80,7 +84,12 @@ export const InlineEditingControl = createControl(
 								outline: 'none',
 							},
 							'& .ProseMirror': {
-								minHeight: isCompact ? COMPACT_MIN_HEIGHT : DEFAULT_MIN_HEIGHT,
+								...( isCompact
+									? {
+											lineHeight: COMPACT_LINE_HEIGHT,
+											minHeight: `calc(${ COMPACT_ROWS } * ${ COMPACT_LINE_HEIGHT })`,
+									  }
+									: { minHeight: DEFAULT_MIN_HEIGHT } ),
 								fontSize: '12px',
 								'& a': {
 									color: 'inherit',
