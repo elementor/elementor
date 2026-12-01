@@ -1,4 +1,7 @@
 import ElementView from './element';
+import { isStructureIndicationsEnabled } from './structure-indications/feature';
+import { mountStructureIndicationsFilterUi } from './structure-indications/filter-ui';
+import { scheduleStructureIndicationsSync } from './structure-indications/sync';
 
 export default class extends Marionette.LayoutView {
 	getTemplate() {
@@ -73,6 +76,11 @@ export default class extends Marionette.LayoutView {
 		this.elements.show( new ElementView( {
 			model: elementor.elementsModel,
 		} ) );
+
+		if ( isStructureIndicationsEnabled() ) {
+			mountStructureIndicationsFilterUi( this );
+			scheduleStructureIndicationsSync();
+		}
 	}
 
 	onCloseButtonClick() {

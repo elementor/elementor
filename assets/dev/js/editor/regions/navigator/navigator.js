@@ -3,6 +3,8 @@ import Component from './component';
 const BaseRegion = require( 'elementor-regions/base' );
 
 import NavigatorLayout from './layout';
+import { isStructureIndicationsEnabled } from './structure-indications/feature';
+import { bindStructureIndicationsRefreshEvents } from './structure-indications/sync';
 
 export default class extends BaseRegion {
 	constructor( options ) {
@@ -29,6 +31,10 @@ export default class extends BaseRegion {
 		// TODO: Move to hook on 'editor/documents/load'.
 		elementor.on( 'document:loaded', this.onDocumentLoaded.bind( this ) );
 		elementor.on( 'document:unloaded', this.onDocumentUnloaded.bind( this ) );
+
+		if ( isStructureIndicationsEnabled() ) {
+			bindStructureIndicationsRefreshEvents();
+		}
 	}
 
 	getStorageKey() {

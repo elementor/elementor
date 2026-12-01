@@ -199,6 +199,28 @@ class Model extends BaseModel {
 		);
 
 		$this->add_control(
+			'structure_indications_interactions',
+			[
+				'label' => esc_html__( 'Show Interactions in Structure', 'elementor' ),
+				'type' => Controls_Manager::SWITCHER,
+				'default' => 'yes',
+				'label_on' => esc_html__( 'Yes', 'elementor' ),
+				'label_off' => esc_html__( 'No', 'elementor' ),
+			]
+		);
+
+		$this->add_control(
+			'structure_indications_custom_css',
+			[
+				'label' => esc_html__( 'Show Custom CSS in Structure', 'elementor' ),
+				'type' => Controls_Manager::SWITCHER,
+				'default' => 'yes',
+				'label_on' => esc_html__( 'Yes', 'elementor' ),
+				'label_off' => esc_html__( 'No', 'elementor' ),
+			]
+		);
+
+		$this->add_control(
 			'exit_to',
 			[
 				'label' => esc_html__( 'Exit to', 'elementor' ),

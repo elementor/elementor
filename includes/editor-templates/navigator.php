@@ -80,6 +80,7 @@ if ( ! $has_pro ) {
 				<i class="eicon-preview-medium" aria-hidden="true"></i>
 				<span class="elementor-screen-only"><?php echo esc_html__( 'Show/hide Element', 'elementor' ); ?></span>
 			</div>
+			<div class="elementor-navigator__element__structure-indications"></div>
 			<div class="elementor-navigator__element__indicators"></div>
 		</div>
 	<# } #>

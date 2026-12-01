@@ -1,5 +1,14 @@
 import ElementEmpty from './element-empty';
 import RootEmpty from './root-empty';
+import { isStructureFilterAncestor, isStructureFilterMatch, shouldKeepRowInFilteredTree } from './structure-indications/filter-tree';
+import { isStructureIndicationsEnabled, isV4NavigatorElement } from './structure-indications/feature';
+import {
+	getInteractionCount,
+	hasCustomCssOnLayer,
+	resolveCustomCssNavigation,
+} from './structure-indications/layer-data';
+import { openCustomCssFromStructure, openInteractionsFromStructure } from './structure-indications/open-panel';
+import { getIndicationVisibility, isStructureFiltering } from './structure-indications/state';
 
 const NEW_NESTABLE_CLASS = 'elementor-navigator__element-new-nestable';
 
@@ -16,6 +25,9 @@ export default class extends Marionette.CompositeView {
 			toggleList: '> .elementor-navigator__item > .elementor-navigator__element__list-toggle',
 			indicators: '> .elementor-navigator__item > .elementor-navigator__element__indicators',
 			indicator: '> .elementor-navigator__item > .elementor-navigator__element__indicators > .elementor-navigator__element__indicator',
+			structureIndications: '> .elementor-navigator__item > .elementor-navigator__element__structure-indications',
+			structureInteractionBadge: '> .elementor-navigator__item .elementor-navigator__structure-indication--interactions',
+			structureCustomCssBadge: '> .elementor-navigator__item .elementor-navigator__structure-indication--custom-css',
 			elements: '> .elementor-navigator__elements',
 			icon: '> .elementor-navigator__item .elementor-navigator__element__element-type',
 		};
@@ -29,6 +41,8 @@ export default class extends Marionette.CompositeView {
 			'click @ui.toggle': 'onToggleClick',
 			'click @ui.toggleList': 'onToggleListClick',
 			'click @ui.indicator': 'onIndicatorClick',
+			'click @ui.structureInteractionBadge': 'onStructureInteractionBadgeClick',
+			'click @ui.structureCustomCssBadge': 'onStructureCustomCssBadgeClick',
 			'dblclick @ui.title': 'onTitleDoubleClick',
 			'keydown @ui.title': 'onTitleKeyDown',
 			'paste @ui.title': 'onTitlePaste',
@@ -128,6 +142,8 @@ export default class extends Marionette.CompositeView {
 		this.childViewContainer = '.elementor-navigator__elements';
 
 		this.listenTo( this.model, 'change', this.onModelChange )
+			.listenTo( this.model, 'change:interactions', this.renderStructureIndications )
+			.listenTo( this.model, 'change:styles', this.renderStructureIndications )
 			.listenTo( this.model.get( 'settings' ), 'change', this.onModelSettingsChange );
 		this.listenTo( this.model, 'change:editor_settings', this.onModelEditorSettingsChange );
 		this.listenTo( this.model, 'title_external_change', this.onTitleExternalChange );
@@ -420,7 +436,91 @@ export default class extends Marionette.CompositeView {
 
 		this.toggleHiddenClass();
 		this.renderIndicators();
+		this.renderStructureIndications();
 		this.syncNavigatorStructureState();
+	}
+
+	applyStructureIndicationFilter( { ancestors, isFiltering, matches } ) {
+		if ( this.isNavigatorContainer() ) {
+			return;
+		}
+
+		const id = this.model.get( 'id' );
+		const isMatch = isStructureFilterMatch( id, matches );
+		const isAncestor = isStructureFilterAncestor( id, ancestors );
+		const keep = shouldKeepRowInFilteredTree( id, matches, ancestors, isFiltering );
+
+		this.$el.toggleClass( 'elementor-navigator__element--structure-filter-hidden', isFiltering && ! keep );
+		this.$el.toggleClass( 'elementor-navigator__element--structure-filter-match', isMatch );
+		this.$el.toggleClass( 'elementor-navigator__element--structure-filter-ancestor', isAncestor );
+		this.ui.item.toggleClass(
+			'elementor-navigator__item--structure-filter-context',
+			isAncestor && ! isMatch
+		);
+
+		if ( isFiltering && isAncestor && this.hasChildren() ) {
+			this.toggleList( true );
+		}
+	}
+
+	renderStructureIndications() {
+		if ( ! isStructureIndicationsEnabled() || this.isNavigatorContainer() || ! this.ui.structureIndications ) {
+			return;
+		}
+
+		this.ui.structureIndications.empty();
+
+		if ( ! isV4NavigatorElement( this.model ) ) {
+			return;
+		}
+
+		const visibility = getIndicationVisibility();
+		const interactionCount = getInteractionCount( this.model );
+		const hasCss = hasCustomCssOnLayer( this.model );
+		const locked = 'true' === this.ui.item.attr( 'data-locked' );
+
+		if ( visibility.interactions && interactionCount > 0 ) {
+			const countLabel = interactionCount > 1 ? String( interactionCount ) : '';
+			const $button = jQuery( '<button>', {
+				type: 'button',
+				class: 'elementor-navigator__structure-indication elementor-navigator__structure-indication--interactions',
+				title: __( 'Open item interactions', 'elementor' ),
+				disabled: locked,
+				html: `<span class="elementor-navigator__structure-indication__count" aria-hidden="true">${ countLabel }</span><i class="eicon-flash" aria-hidden="true"></i>`,
+			} );
+
+			this.ui.structureIndications.append( $button );
+		}
+
+		if ( visibility.css && hasCss ) {
+			const $button = jQuery( '<button>', {
+				type: 'button',
+				class: 'elementor-navigator__structure-indication elementor-navigator__structure-indication--custom-css',
+				title: __( 'Open item Custom CSS', 'elementor' ),
+				disabled: locked,
+				html: '<i class="eicon-code-bold" aria-hidden="true"></i>',
+			} );
+
+			this.ui.structureIndications.append( $button );
+		}
+	}
+
+	onStructureInteractionBadgeClick( event ) {
+		event.stopPropagation();
+
+		openInteractionsFromStructure( this.model );
+	}
+
+	onStructureCustomCssBadgeClick( event ) {
+		event.stopPropagation();
+
+		const navigation = resolveCustomCssNavigation( this.model );
+
+		if ( ! navigation ) {
+			return;
+		}
+
+		openCustomCssFromStructure( this.model, navigation );
 	}
 
 	onModelChange() {
@@ -452,6 +552,8 @@ export default class extends Marionette.CompositeView {
 				return false;
 			}
 		} );
+
+		this.renderStructureIndications();
 	}
 
 	syncNavigatorStructureState() {
@@ -518,6 +620,12 @@ export default class extends Marionette.CompositeView {
 
 	onToggleListClick( event ) {
 		event.stopPropagation();
+
+		if ( isStructureFiltering() ) {
+			event.preventDefault();
+
+			return;
+		}
 
 		this.toggleList();
 	}
