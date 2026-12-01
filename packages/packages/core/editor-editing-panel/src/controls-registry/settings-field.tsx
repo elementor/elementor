@@ -72,7 +72,7 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 		if ( withHistory ) {
 			undoableUpdateElementProp( settings );
 		} else {
-			updateElementSettings( { id: targetIds, props: settings, withHistory: false } );
+			targetIds.forEach( ( id ) => updateElementSettings( { id, props: settings, withHistory: false } ) );
 		}
 	};
 
@@ -129,15 +129,17 @@ function useUndoableUpdateElementProp( {
 						targetIds.map( ( id ) => [ id, getElementSettings( id, Object.keys( newSettings ) ) as Props ] )
 					);
 
-					updateElementSettings( { id: targetIds, props: newSettings, withHistory: false } );
+					targetIds.forEach( ( id ) =>
+						updateElementSettings( { id, props: newSettings, withHistory: false } )
+					);
 					setDocumentModifiedStatus( true );
 
 					return prevPropsById;
 				},
 
 				undo: ( {}, prevPropsById ) => {
-					groupIdsByProps( prevPropsById ).forEach( ( { ids, props } ) =>
-						updateElementSettings( { id: ids, props, withHistory: false } )
+					Object.entries( prevPropsById ).forEach( ( [ id, prevProps ] ) =>
+						updateElementSettings( { id, props: prevProps, withHistory: false } )
 					);
 				},
 			},
@@ -149,18 +151,4 @@ function useUndoableUpdateElementProp( {
 			}
 		);
 	}, [ elementId, targetIds, propDisplayName ] );
-}
-
-function groupIdsByProps( propsById: Record< ElementID, Props > ): Array< { ids: ElementID[]; props: Props } > {
-	const groups = new Map< string, { ids: ElementID[]; props: Props } >();
-
-	Object.entries( propsById ).forEach( ( [ id, props ] ) => {
-		const key = JSON.stringify( props );
-		const group = groups.get( key ) ?? { ids: [], props };
-
-		group.ids.push( id );
-		groups.set( key, group );
-	} );
-
-	return [ ...groups.values() ];
 }
