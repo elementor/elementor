@@ -25,11 +25,10 @@ const INPUT_FILES = [
 	MOTION_PACKAGE_JSON,
 ];
 
-function outputFiles() {
-	return Object.keys( MOTION_ENTRIES ).flatMap( ( entryName ) => [
-		join( ASSETS_JS, `${ entryName }.js` ),
-		join( ASSETS_JS, `${ withProductionSuffix( entryName ) }.js` ),
-	] );
+function outputFiles( modes ) {
+	return Object.keys( MOTION_ENTRIES ).flatMap( ( entryName ) => modes.map( ( isProduction ) =>
+		join( ASSETS_JS, `${ isProduction ? withProductionSuffix( entryName ) : entryName }.js` ),
+	) );
 }
 
 function latestMtime( filePaths ) {
@@ -42,8 +41,8 @@ function latestMtime( filePaths ) {
 	}, 0 );
 }
 
-function motionBundlesAreCurrent() {
-	const outputs = outputFiles();
+function motionBundlesAreCurrent( modes ) {
+	const outputs = outputFiles( modes );
 
 	if ( ! existsSync( MOTION_PACKAGE_JSON ) || outputs.some( ( filePath ) => ! existsSync( filePath ) ) ) {
 		return false;
@@ -54,9 +53,14 @@ function motionBundlesAreCurrent() {
 	return oldestOutput >= latestMtime( INPUT_FILES );
 }
 
-export async function buildMotionEntries( { devOnly = false, prodOnly = false } = {} ) {
-	const startedAt = Date.now();
+export async function buildMotionEntries( { devOnly = false, prodOnly = false, ifNeeded = true } = {} ) {
 	const modes = resolveModes( { devOnly, prodOnly } );
+
+	if ( ifNeeded && motionBundlesAreCurrent( modes ) ) {
+		return;
+	}
+
+	const startedAt = Date.now();
 
 	for ( const [ entryName, entry ] of Object.entries( MOTION_ENTRIES ) ) {
 		for ( const isProduction of modes ) {
@@ -72,13 +76,11 @@ function isExecutedDirectly() {
 }
 
 if ( isExecutedDirectly() ) {
-	const skipBuild = process.argv.includes( '--if-needed' ) && motionBundlesAreCurrent();
-	const build = () => buildMotionEntries( {
+	buildMotionEntries( {
 		devOnly: process.argv.includes( '--dev' ),
 		prodOnly: process.argv.includes( '--prod' ),
-	} );
-
-	( skipBuild ? Promise.resolve() : build() ).catch( ( error ) => {
+		ifNeeded: process.argv.includes( '--if-needed' ),
+	} ).catch( ( error ) => {
 		console.error( error );
 		process.exit( 1 );
 	} );
