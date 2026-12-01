@@ -17,6 +17,16 @@ const getUnionRect = ( elements ) => {
 	return { left, top, width: right - left, height: bottom - top };
 };
 
+const isInFixedContainer = ( element ) => {
+	for ( let current = element; current; current = current.parentElement ) {
+		if ( 'fixed' === window.getComputedStyle( current ).position ) {
+			return true;
+		}
+	}
+
+	return false;
+};
+
 const getUnionTarget = ( selector, elements ) => {
 	let target = unionTargets.get( selector );
 
@@ -28,12 +38,13 @@ const getUnionTarget = ( selector, elements ) => {
 	}
 
 	const { left, top, width, height } = getUnionRect( elements );
+	const isFixed = elements.some( isInFixedContainer );
 
 	Object.assign( target.style, {
-		position: 'absolute',
+		position: isFixed ? 'fixed' : 'absolute',
 		pointerEvents: 'none',
-		left: `${ left + window.scrollX }px`,
-		top: `${ top + window.scrollY }px`,
+		left: `${ isFixed ? left : left + window.scrollX }px`,
+		top: `${ isFixed ? top : top + window.scrollY }px`,
 		width: `${ width }px`,
 		height: `${ height }px`,
 	} );

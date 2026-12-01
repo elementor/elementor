@@ -395,10 +395,8 @@ export class GuidedTours {
 			return;
 		}
 
-		this.saveProgress( 'dismissed', step.data.id, () => {
-			restoreAdminSidebar();
-			restoreTourOrigin();
-		} );
+		restoreAdminSidebar();
+		this.saveProgress( 'dismissed', step.data.id, restoreTourOrigin );
 		this.emit( 'dismissed', { stepId: step.data.id, tourId: this.activeTour.id } );
 	}
 
