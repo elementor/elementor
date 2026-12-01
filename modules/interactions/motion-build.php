@@ -19,6 +19,10 @@ class Motion_Build {
 	private static $selected_build = self::PRESETS;
 
 	public static function for_interactions( array $elements_interactions ): string {
+		if ( ! Module::is_code_interactions_active() ) {
+			return self::PRESETS;
+		}
+
 		if ( self::has_trigger( $elements_interactions, self::DRAG_TRIGGER ) ) {
 			return self::CODE_EFFECTS_DRAG;
 		}

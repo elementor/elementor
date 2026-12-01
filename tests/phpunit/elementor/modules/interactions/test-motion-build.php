@@ -1,7 +1,9 @@
 <?php
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\Interactions\Module;
 use Elementor\Modules\Interactions\Motion_Build;
+use Elementor\Plugin;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -11,7 +13,19 @@ use PHPUnit\Framework\TestCase;
  */
 class Test_Motion_Build extends TestCase {
 
+	protected function setUp(): void {
+		parent::setUp();
+
+		Plugin::$instance->experiments->add_feature( Module::get_code_interactions_experiment_data() );
+		$this->set_code_interactions_experiment( Experiments_Manager::STATE_ACTIVE );
+	}
+
+	private function set_code_interactions_experiment( $state ) {
+		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
+	}
+
 	protected function tearDown(): void {
+		$this->set_code_interactions_experiment( Experiments_Manager::STATE_INACTIVE );
 		Motion_Build::select_build( Motion_Build::PRESETS );
 		remove_filter( 'script_loader_src', [ Motion_Build::class, 'filter_script_src' ] );
 		wp_deregister_script( Module::HANDLE_MOTION_JS );
@@ -105,6 +119,20 @@ class Test_Motion_Build extends TestCase {
 
 		// Act
 		$build = Motion_Build::for_interactions( $payload );
+
+		// Assert
+		$this->assertSame( Motion_Build::PRESETS, $build );
+	}
+
+	public function test_for_interactions__returns_presets_when_the_code_interactions_experiment_is_inactive() {
+		// Arrange
+		$this->set_code_interactions_experiment( Experiments_Manager::STATE_INACTIVE );
+		$interactions = $this->element_interactions(
+			$this->interaction_item( 'drag', [ 'code_effect' => [ '$$type' => 'code-effect', 'value' => [] ] ] )
+		);
+
+		// Act
+		$build = Motion_Build::for_interactions( $interactions );
 
 		// Assert
 		$this->assertSame( Motion_Build::PRESETS, $build );
