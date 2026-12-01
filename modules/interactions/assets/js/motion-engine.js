@@ -50,6 +50,7 @@ const CAPABILITY_EXPORTS = {
 	transform: [ 'transform' ],
 	transformValue: [ 'transformValue' ],
 	wrap: [ 'wrap' ],
+	easings: EASING_NAMES,
 	...Object.fromEntries( EASING_NAMES.map( ( name ) => [ name, [ name ] ] ) ),
 };
 

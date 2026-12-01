@@ -4,7 +4,7 @@ const MOTION_BUNDLE_PATH = '../../../../../../../assets/js/motion-code-effects-d
 const ADAPTER_CAPABILITIES = [
 	'animate', 'inView', 'scroll', 'hover', 'press', 'drag', 'resize', 'scope',
 	'animateView', 'arc', 'attrEffect', 'clamp', 'cubicBezier', 'delay', 'distance', 'interpolate', 'mapValue', 'mix', 'motionValue',
-	'progress', 'propEffect', 'springValue', 'stagger', 'steps', 'styleEffect', 'svgEffect', 'transform', 'transformValue', 'wrap',
+	'progress', 'propEffect', 'springValue', 'stagger', 'steps', 'styleEffect', 'svgEffect', 'transform', 'transformValue', 'wrap', 'easings',
 ];
 
 describe( 'motion-engine undocumented exports (real bundle)', () => {

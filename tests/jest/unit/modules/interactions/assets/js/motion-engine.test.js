@@ -77,6 +77,25 @@ describe( 'motion-engine', () => {
 			// Act & Assert
 			expect( isAvailable( 'scope' ) ).toBe( false );
 		} );
+
+		it( 'should require every named easing behind the easings capability', () => {
+			// Arrange
+			window.Motion = { easeIn: jest.fn() };
+
+			// Act & Assert
+			expect( isAvailable( 'easings' ) ).toBe( false );
+		} );
+
+		it( 'should be true for easings when every named easing exists', () => {
+			// Arrange
+			window.Motion = Object.fromEntries(
+				[ 'anticipate', 'backIn', 'backInOut', 'backOut', 'circIn', 'circInOut', 'circOut', 'easeIn', 'easeInOut', 'easeOut' ]
+					.map( ( name ) => [ name, jest.fn() ] ),
+			);
+
+			// Act & Assert
+			expect( isAvailable( 'easings' ) ).toBe( true );
+		} );
 	} );
 
 	describe( 'delegates', () => {
