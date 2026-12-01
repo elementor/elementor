@@ -324,17 +324,24 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 
 	public function test_valid_token__only_previewed_post_css_is_printed_inline() {
 		// Arrange.
+		update_option( 'elementor_css_print_method', 'external' );
 		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
 		$other_id = $this->create_snapshot_post( 'other' );
 		$this->activate_preview( $post_id, $revision_id );
 
 		// Act.
-		$previewed_uses_file = apply_filters( 'elementor/css-file/use_external_file', true, new Post_CSS( $post_id ) );
-		$other_uses_file = apply_filters( 'elementor/css-file/use_external_file', true, new Post_CSS( $other_id ) );
+		do_action( 'elementor/css-file/before_enqueue', new Post_CSS( $other_id ) );
+		$other_print_method = get_option( 'elementor_css_print_method' );
+		do_action( 'elementor/css-file/after_enqueue', new Post_CSS( $other_id ) );
+
+		do_action( 'elementor/css-file/before_enqueue', new Post_CSS( $post_id ) );
+		$previewed_print_method = get_option( 'elementor_css_print_method' );
+		do_action( 'elementor/css-file/after_enqueue', new Post_CSS( $post_id ) );
 
 		// Assert.
-		$this->assertFalse( $previewed_uses_file );
-		$this->assertTrue( $other_uses_file );
+		$this->assertSame( 'external', $other_print_method );
+		$this->assertSame( 'internal', $previewed_print_method );
+		$this->assertSame( 'external', get_option( 'elementor_css_print_method' ) );
 	}
 
 	public function test_valid_token__render_prints_preview_css_inline_and_leaves_live_css_untouched() {
@@ -420,7 +427,9 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 	}
 
 	private function remove_handler_filters(): void {
-		remove_filter( 'elementor/css-file/use_external_file', [ $this->handler, 'filter_use_external_css_file' ], 10 );
+		remove_action( 'elementor/css-file/before_enqueue', [ $this->handler, 'maybe_print_css_inline' ], 10 );
+		remove_action( 'elementor/css-file/after_enqueue', [ $this->handler, 'restore_css_print_method' ], 10 );
+		$this->handler->restore_css_print_method();
 		remove_filter( Atomic_Widget_Styles::LOCAL_PATH_FILTER, [ $this->handler, 'filter_local_styles_path' ], 10 );
 		remove_filter( 'get_post_metadata', [ $this->handler, 'filter_post_metadata' ], 10 );
 		remove_filter( 'add_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );

@@ -31,6 +31,9 @@ class Public_Preview_Handler {
 		Assets::ASSETS_META_KEY,
 	];
 
+	const CSS_PRINT_METHOD_PRE_OPTION = 'pre_option_elementor_css_print_method';
+	const CSS_PRINT_METHOD_INTERNAL = 'internal';
+
 	private ?int $active_post_id = null;
 	private ?int $active_revision_id = null;
 	private array $previewed_meta = [];
@@ -139,7 +142,8 @@ class Public_Preview_Handler {
 		add_filter( 'delete_post_metadata', [ $this, 'filter_delete_post_metadata' ], 10, 3 );
 		add_filter( 'posts_results', [ $this, 'filter_posts_results' ], 10, 1 );
 		add_filter( 'the_preview', [ $this, 'filter_the_preview' ], 10, 1 );
-		add_filter( 'elementor/css-file/use_external_file', [ $this, 'filter_use_external_css_file' ], 10, 2 );
+		add_action( 'elementor/css-file/before_enqueue', [ $this, 'maybe_print_css_inline' ], 10, 1 );
+		add_action( 'elementor/css-file/after_enqueue', [ $this, 'restore_css_print_method' ], 10, 0 );
 		add_filter( Atomic_Widget_Styles::LOCAL_PATH_FILTER, [ $this, 'filter_local_styles_path' ], 10, 2 );
 	}
 
@@ -156,12 +160,20 @@ class Public_Preview_Handler {
 		];
 	}
 
-	public function filter_use_external_css_file( $use_external_file, $css_file ) {
+	public function maybe_print_css_inline( $css_file ): void {
 		if ( ! $css_file instanceof Post_CSS || ! $this->is_active_post( $css_file->get_post_id() ) ) {
-			return $use_external_file;
+			return;
 		}
 
-		return false;
+		add_filter( self::CSS_PRINT_METHOD_PRE_OPTION, [ $this, 'filter_css_print_method' ] );
+	}
+
+	public function restore_css_print_method(): void {
+		remove_filter( self::CSS_PRINT_METHOD_PRE_OPTION, [ $this, 'filter_css_print_method' ] );
+	}
+
+	public function filter_css_print_method(): string {
+		return self::CSS_PRINT_METHOD_INTERNAL;
 	}
 
 	public function filter_post_metadata( $value, $object_id, $meta_key, $single ) {

@@ -117,17 +117,7 @@ abstract class Base extends Base_File {
 	 * @return bool True if the CSS requires an update, False otherwise.
 	 */
 	protected function use_external_file() {
-		$use_external_file = 'internal' !== get_option( 'elementor_css_print_method' );
-
-		/**
-		 * Filters whether a CSS file is written to disk or printed inline.
-		 *
-		 * @since 4.5.0
-		 *
-		 * @param bool $use_external_file Whether the CSS is written to an external file.
-		 * @param Base $css_file          The CSS file.
-		 */
-		return (bool) apply_filters( 'elementor/css-file/use_external_file', $use_external_file, $this );
+		return 'internal' !== get_option( 'elementor_css_print_method' );
 	}
 
 	/**
