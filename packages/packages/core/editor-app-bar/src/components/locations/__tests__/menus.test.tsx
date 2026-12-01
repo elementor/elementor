@@ -2,6 +2,7 @@ import * as React from 'react';
 import { createMockMenuAction, createMockMenuLink, createMockMenuToggleAction, renderWithTheme } from 'test-utils';
 import { isSidebarEnabled } from '@elementor/editor-sidebar';
 import { __flushAllInjections } from '@elementor/locations';
+import { DirectionProvider } from '@elementor/ui';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 jest.mock( '@elementor/editor-current-user', () => ( {
@@ -13,7 +14,7 @@ jest.mock( '@elementor/editor-sidebar', () => ( {
 	isSidebarEnabled: jest.fn( () => false ),
 } ) );
 
-import { DEFAULT_MAX_TOOLBAR_ACTIONS } from '../../../constants';
+import { DEFAULT_MAX_TOOLBAR_ACTIONS, LOGO_CHEVRON_TEST_ID, SIDEBAR_LOGO_SIZE } from '../../../constants';
 import { AppBarSizeProvider } from '../../../contexts/app-bar-size-context';
 import { integrationsMenu, mainMenu, toolsMenu, utilitiesMenu } from '../../../locations';
 import MainMenuLocation from '../main-menu-location';
@@ -97,7 +98,7 @@ describe( 'Menus components', () => {
 
 			// Act.
 			// eslint-disable-next-line testing-library/no-test-id-queries -- The chevron is decorative (aria-hidden), so it has no role or name.
-			fireEvent.click( screen.getByTestId( 'elementor-logo-chevron' ) );
+			fireEvent.click( screen.getByTestId( LOGO_CHEVRON_TEST_ID ) );
 
 			// Assert.
 			expect( screen.getAllByRole( 'menuitem' ) ).toHaveLength( 1 );
@@ -116,7 +117,7 @@ describe( 'Menus components', () => {
 			renderWithTheme( <MainMenuLocation /> );
 
 			// eslint-disable-next-line testing-library/no-test-id-queries -- The chevron is decorative (aria-hidden), so it has no role or name.
-			const chevron = screen.getByTestId( 'elementor-logo-chevron' );
+			const chevron = screen.getByTestId( LOGO_CHEVRON_TEST_ID );
 
 			expect( chevron ).toHaveStyle( { transform: 'rotate(0deg)' } );
 
@@ -146,7 +147,29 @@ describe( 'Menus components', () => {
 
 			expect( layout ).toHaveStyle( {
 				justifyContent: 'flex-start',
-				paddingInlineStart: 'calc((var(--e-editor-sidebar-width) - 28px) / 2)',
+				paddingInlineStart: `calc((var(--e-editor-sidebar-width) - ${ SIDEBAR_LOGO_SIZE }px) / 2)`,
+			} );
+		} );
+
+		it( 'should keep the rail padding on the inline start side in RTL', () => {
+			// Arrange.
+			jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+
+			// Act.
+			renderWithTheme(
+				<DirectionProvider rtl>
+					<MainMenuLocation />
+				</DirectionProvider>
+			);
+
+			// Assert.
+			// eslint-disable-next-line testing-library/no-node-access -- no accessible role/label exists for this structural layout container.
+			const layout = screen.getByRole( 'button', { name: 'Elementor Logo' } ).parentElement;
+
+			expect( layout ).toHaveStyle( {
+				paddingInlineStart: `calc((var(--e-editor-sidebar-width) - ${ SIDEBAR_LOGO_SIZE }px) / 2)`,
+				paddingLeft: '',
+				paddingRight: '',
 			} );
 		} );
 	} );

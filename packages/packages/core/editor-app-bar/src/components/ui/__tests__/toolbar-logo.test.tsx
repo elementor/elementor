@@ -2,6 +2,7 @@ import * as React from 'react';
 import { renderWithTheme } from 'test-utils';
 import { screen } from '@testing-library/react';
 
+import { LOGO_CHEVRON_TEST_ID } from '../../../constants';
 import ToolbarLogo from '../toolbar-logo';
 
 describe( 'ToolbarLogo', () => {
@@ -12,7 +13,7 @@ describe( 'ToolbarLogo', () => {
 		// Assert.
 		const button = screen.getByRole( 'button', { name: 'Elementor Logo' } );
 		// eslint-disable-next-line testing-library/no-test-id-queries -- The chevron is decorative (aria-hidden), so it has no role or name.
-		const chevron = screen.getByTestId( 'elementor-logo-chevron' );
+		const chevron = screen.getByTestId( LOGO_CHEVRON_TEST_ID );
 
 		expect( button ).toContainElement( chevron );
 		expect( chevron ).toHaveAttribute( 'aria-hidden', 'true' );
@@ -27,6 +28,6 @@ describe( 'ToolbarLogo', () => {
 
 		// Assert.
 		// eslint-disable-next-line testing-library/no-test-id-queries -- The chevron is decorative (aria-hidden), so it has no role or name.
-		expect( screen.getByTestId( 'elementor-logo-chevron' ) ).toHaveStyle( { transform } );
+		expect( screen.getByTestId( LOGO_CHEVRON_TEST_ID ) ).toHaveStyle( { transform } );
 	} );
 } );
