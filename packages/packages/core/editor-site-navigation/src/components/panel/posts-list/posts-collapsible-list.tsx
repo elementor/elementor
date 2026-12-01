@@ -30,13 +30,15 @@ import PostListPaginationActions from './post-list-pagination-actions';
 
 type Props = {
 	isOpenByDefault?: boolean;
+	layout?: 'accordion' | 'flat';
 };
 
-function PostsCollapsibleListContent( { isOpenByDefault = false }: Props ) {
+function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accordion' }: Props ) {
+	const isFlatLayout = layout === 'flat';
 	const { type, editMode, resetEditMode, setEditMode } = usePostListContext();
 	const { registerSection, unregisterSection } = useContentPanelCoordinator();
 	const { clearStatusFilters, debouncedSearch, siteContentSort, statusFilters } = useSiteContentSectionToolbar();
-	const [ isOpen, setIsOpen ] = useState( isOpenByDefault );
+	const [ isOpen, setIsOpen ] = useState( isFlatLayout || isOpenByDefault );
 	const focusAfterShowLessRef = useRef( false );
 	const listTopRef = useRef< HTMLDivElement | null >( null );
 	const loadMoreButtonRef = useRef< HTMLButtonElement | null >( null );
@@ -150,10 +152,14 @@ function PostsCollapsibleListContent( { isOpenByDefault = false }: Props ) {
 	}, [ pagination.canLoadMore, pagination.visibleCount ] );
 
 	useEffect( () => {
+		if ( isFlatLayout ) {
+			return;
+		}
+
 		if ( ( debouncedSearch || hasActiveSiteContentStatusFilters( statusFilters ) ) && filteredPosts.length > 0 ) {
 			setIsOpen( true );
 		}
-	}, [ debouncedSearch, filteredPosts.length, statusFilters ] );
+	}, [ debouncedSearch, filteredPosts.length, isFlatLayout, statusFilters ] );
 
 	if ( postsError ) {
 		return <ErrorState />;
@@ -184,23 +190,8 @@ function PostsCollapsibleListContent( { isOpenByDefault = false }: Props ) {
 		sectionTitle
 	);
 
-	return (
-		<CollapsibleList
-			count={ displayCount }
-			countChipLabel={ countChipLabel }
-			headerRef={ sectionHeaderRef }
-			isOpen={ isOpen }
-			onOpenChange={ setIsOpen }
-			sectionToolbar={
-				<ContentPanelSectionToolbar
-					addAction={
-						isTrashFilter ? undefined : <SectionAddButton onBeforeCreate={ () => setIsOpen( true ) } />
-					}
-					searchAriaLabel={ searchAriaLabel }
-				/>
-			}
-			title={ sectionTitle }
-		>
+	const listBody = (
+		<>
 			{ showNoResults && (
 				<Box sx={ { py: 2, px: 2 } }>
 					<Typography variant="body2" color="text.secondary">
@@ -221,16 +212,58 @@ function PostsCollapsibleListContent( { isOpenByDefault = false }: Props ) {
 				onLoadMore={ pagination.handleLoadMore }
 				onShowLess={ handleShowLess }
 			/>
+		</>
+	);
+
+	const flatSectionAddAction = isTrashFilter ? undefined : <SectionAddButton />;
+	const accordionSectionAddAction = isTrashFilter ? undefined : (
+		<SectionAddButton onBeforeCreate={ () => setIsOpen( true ) } />
+	);
+
+	const sectionToolbar = (
+		<ContentPanelSectionToolbar
+			addAction={ isFlatLayout ? flatSectionAddAction : accordionSectionAddAction }
+			actionsInHeader={ isFlatLayout }
+			searchAriaLabel={ searchAriaLabel }
+		/>
+	);
+
+	if ( isFlatLayout ) {
+		return (
+			<Box sx={ { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, width: '100%' } }>
+				{ sectionToolbar }
+				<Box sx={ { flex: 1, minHeight: 0, overflow: 'auto' } }>{ listBody }</Box>
+			</Box>
+		);
+	}
+
+	return (
+		<CollapsibleList
+			count={ displayCount }
+			countChipLabel={ countChipLabel }
+			headerRef={ sectionHeaderRef }
+			isOpen={ isOpen }
+			onOpenChange={ setIsOpen }
+			sectionToolbar={ sectionToolbar }
+			title={ sectionTitle }
+		>
+			{ listBody }
 		</CollapsibleList>
 	);
 }
 
 export default function PostsCollapsibleList( props: Props ) {
 	const { type } = usePostListContext();
+	const isFlatLayout = props.layout === 'flat';
+	const content = <PostsCollapsibleListContent { ...props } />;
+
+	if ( isFlatLayout ) {
+		return content;
+	}
 
 	return (
 		<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ type ] }>
-			<PostsCollapsibleListContent { ...props } />
+			{ content }
 		</SiteContentSectionToolbarProvider>
 	);
 }

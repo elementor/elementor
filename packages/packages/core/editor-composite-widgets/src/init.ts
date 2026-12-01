@@ -8,6 +8,7 @@ import { loadCompositeWidgetsFromConfig } from './store/load-composite-widgets';
 import { slice } from './store/store';
 import { initWidgetStyle } from './style/init-widget-style';
 import { initExpandWidgetOnDrop } from './sync/expand-widget-on-drop';
+import { initWidgetStyles } from './widget-styles/init-widget-styles';
 
 export function init() {
 	registerSlice( slice );
@@ -17,6 +18,7 @@ export function init() {
 	initStructureGuards();
 	initWidgetGeneral();
 	initWidgetStyle();
+	initWidgetStyles();
 	initNavigatorIcon();
 	initNavigatorTitle();
 }

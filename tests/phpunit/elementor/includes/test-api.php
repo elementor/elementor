@@ -115,7 +115,7 @@ class Test_Api extends Elementor_Test_AJAX {
 		$this->assertEquals( 1, $request_count );
 
 		// Act - force update should bypass cache
-		Api::get_canary_deployment_info( true );
+		Api::get_feed_data( true );
 
 		// Assert - new HTTP request was made
 		$this->assertEquals( 2, $request_count );
@@ -153,7 +153,7 @@ class Test_Api extends Elementor_Test_AJAX {
 
 		try {
 			// Act
-			Api::get_canary_deployment_info( true );
+			Api::get_feed_data( true );
 		} finally {
 			remove_filter( 'pre_http_request', $filter );
 			delete_option( Site_Flag::OPTION_NAME );
@@ -194,7 +194,7 @@ class Test_Api extends Elementor_Test_AJAX {
 
 		try {
 			// Act
-			Api::get_canary_deployment_info( true );
+			Api::get_feed_data( true );
 		} finally {
 			remove_filter( 'pre_http_request', $filter );
 			delete_transient( Api::TRANSIENT_KEY_PREFIX . ELEMENTOR_VERSION );

@@ -56,6 +56,7 @@ export {
 	isContainerSlot,
 	WIDGET_MARKER_KEYS,
 } from './sync/get-element-widget-markers';
+export { updateElementWidgetMarker } from './sync/update-element-widget-marker';
 export { regenerateLocalStyleIds } from './sync/regenerate-local-style-ids';
 export { getAllDescendants } from './sync/get-all-descendants';
 export {

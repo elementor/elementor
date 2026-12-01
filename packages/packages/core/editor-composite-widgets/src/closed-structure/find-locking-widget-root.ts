@@ -16,6 +16,11 @@ export function isElementLocked( element: V1Element ): boolean {
 	return hasPart( element ) && null !== findLockingWidgetRoot( element.parent );
 }
 
+// A slot is a part of its widget, but the locking lookup stops at slots, so a part starts above itself.
+export function findOwnerWidgetRoot( element: V1Element ): V1Element | null {
+	return isRegisteredWidgetRoot( element ) ? element : findLockingWidgetRoot( element.parent );
+}
+
 export function findLockingWidgetRoot( start: V1Element | undefined ): V1Element | null {
 	// Slot content is regular page content, outside the widget's closed structure.
 	const boundary = findClosestContainer(
