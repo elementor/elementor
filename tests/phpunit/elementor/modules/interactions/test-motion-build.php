@@ -15,6 +15,9 @@ class Test_Motion_Build extends TestCase {
 		Motion_Build::select_build( Motion_Build::PRESETS );
 		remove_filter( 'script_loader_src', [ Motion_Build::class, 'filter_script_src' ] );
 		wp_deregister_script( Module::HANDLE_MOTION_JS );
+		wp_dequeue_script( Module::HANDLE_MOTION_JS );
+		wp_dequeue_script( Module::HANDLE_SHARED_UTILS );
+		wp_dequeue_script( Module::HANDLE_EDITOR );
 
 		parent::tearDown();
 	}
@@ -224,5 +227,17 @@ class Test_Motion_Build extends TestCase {
 
 		// Assert
 		$this->assertStringContainsString( Motion_Build::CODE_EFFECTS, $src );
+	}
+
+	public function test_enqueue_preview_scripts__selects_the_full_build_for_the_editor_preview() {
+		// Arrange
+		Motion_Build::register_script();
+
+		// Act
+		Module::instance()->enqueue_preview_scripts();
+		$src = apply_filters( 'script_loader_src', 'https://example.test/presets.js', Module::HANDLE_MOTION_JS );
+
+		// Assert
+		$this->assertStringContainsString( Motion_Build::CODE_EFFECTS_DRAG, $src );
 	}
 }
