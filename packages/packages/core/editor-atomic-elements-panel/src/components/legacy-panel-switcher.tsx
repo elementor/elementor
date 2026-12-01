@@ -22,7 +22,7 @@ export function LegacyPanelSwitcher() {
 
 	return isActive && container ? (
 		<Portal container={ container }>
-			<Box sx={ { display: 'flex', alignItems: 'center', px: 1.5 } }>
+			<Box sx={ { display: 'flex', alignItems: 'center', paddingInlineStart: 1.5, paddingInlineEnd: 2 } }>
 				<ElementsPanelSwitcher value="non_atomic" isBlocked={ isBlocked } open={ open } close={ close } />
 			</Box>
 		</Portal>

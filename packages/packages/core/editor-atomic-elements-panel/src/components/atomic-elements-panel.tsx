@@ -86,7 +86,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 			<Panel>
 				<PanelHeader sx={ HEADER_SX }>
 					<PanelHeaderTitle sx={ TITLE_SX }>{ __( 'Add', 'elementor' ) }</PanelHeaderTitle>
-					<Box sx={ { display: 'flex', alignItems: 'center', px: 1.5 } }>
+					<Box sx={ { display: 'flex', alignItems: 'center', paddingInlineStart: 1.5, paddingInlineEnd: 2 } }>
 						<ElementsPanelSwitcher value="atomic" { ...props } />
 					</Box>
 				</PanelHeader>
