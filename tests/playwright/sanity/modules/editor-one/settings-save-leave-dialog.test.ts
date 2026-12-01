@@ -1,17 +1,29 @@
 import { expect } from '@playwright/test';
+import { wpCli } from '../../../assets/wp-cli';
+import WpAdminPage from '../../../pages/wp-admin-page';
 import { parallelTest as test } from '../../../parallelTest';
 
+const ADMIN_NAVIGATION_EXPERIMENT = 'e_admin_navigation';
 const CSS_PRINT_METHOD_SELECTOR = 'select[name="elementor_css_print_method"]';
 const LEAVE_DIALOG_TITLE = 'You have unsaved changes';
-const SETTINGS_URL = '/wp-admin/admin.php?page=elementor-settings#tab-advanced';
-const TOOLS_NAV_SELECTOR = 'a[href*="page=elementor-tools"]';
+const SETTINGS_TAB = 'tab-advanced';
+const TOOLS_NAV_SELECTOR = '#editor-one-sidebar-navigation [data-elementor-sidebar-nav-url*="page=elementor-tools"]';
 
 test.describe( 'Settings unsaved leave dialog', () => {
-	test.beforeEach( async ( { page } ) => {
-		await page.goto( SETTINGS_URL );
-		await page.waitForSelector( '#elementor-settings-form' );
-		await page.locator( '#elementor-settings-tab-advanced' ).click();
-		await page.locator( CSS_PRINT_METHOD_SELECTOR ).waitFor( { state: 'visible' } );
+	test.beforeAll( async () => {
+		await wpCli( `wp elementor experiments activate ${ ADMIN_NAVIGATION_EXPERIMENT }` );
+	} );
+
+	test.beforeEach( async ( { page, apiRequests }, testInfo ) => {
+		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
+
+		await wpAdmin.openElementorSettings( SETTINGS_TAB );
+		await expect( page.locator( '#tab-advanced' ) ).toHaveClass( /elementor-active/ );
+
+		const cssPrintMethod = page.locator( CSS_PRINT_METHOD_SELECTOR );
+		await cssPrintMethod.waitFor( { state: 'attached' } );
+		await cssPrintMethod.scrollIntoViewIfNeeded();
+		await expect( cssPrintMethod ).toBeVisible();
 	} );
 
 	test( 'discards and navigates when leaving with unsaved changes', async ( { page } ) => {
@@ -25,7 +37,7 @@ test.describe( 'Settings unsaved leave dialog', () => {
 		await page.locator( CSS_PRINT_METHOD_SELECTOR ).selectOption( alternateValue );
 		await expect( submit ).toBeEnabled();
 
-		await page.locator( TOOLS_NAV_SELECTOR ).first().click();
+		await page.locator( TOOLS_NAV_SELECTOR ).click();
 
 		const dialog = page.getByRole( 'dialog', { name: LEAVE_DIALOG_TITLE } );
 		await expect( dialog ).toBeVisible();
@@ -39,7 +51,7 @@ test.describe( 'Settings unsaved leave dialog', () => {
 		const alternateValue = 'internal' === currentValue ? 'external' : 'internal';
 
 		await page.locator( CSS_PRINT_METHOD_SELECTOR ).selectOption( alternateValue );
-		await page.locator( TOOLS_NAV_SELECTOR ).first().click();
+		await page.locator( TOOLS_NAV_SELECTOR ).click();
 
 		const dialog = page.getByRole( 'dialog', { name: LEAVE_DIALOG_TITLE } );
 		await expect( dialog ).toBeVisible();
@@ -50,13 +62,14 @@ test.describe( 'Settings unsaved leave dialog', () => {
 		await expect( page.locator( '#elementor-settings-form #submit' ) ).toBeEnabled();
 	} );
 
-	test( 'save changes from leave dialog persists and continues navigation', async ( { page } ) => {
+	test( 'save changes from leave dialog persists and continues navigation', async ( { page, apiRequests }, testInfo ) => {
+		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 		const submit = page.locator( '#elementor-settings-form #submit' );
 		const currentValue = await page.locator( CSS_PRINT_METHOD_SELECTOR ).inputValue();
 		const alternateValue = 'internal' === currentValue ? 'external' : 'internal';
 
 		await page.locator( CSS_PRINT_METHOD_SELECTOR ).selectOption( alternateValue );
-		await page.locator( TOOLS_NAV_SELECTOR ).first().click();
+		await page.locator( TOOLS_NAV_SELECTOR ).click();
 
 		const dialog = page.getByRole( 'dialog', { name: LEAVE_DIALOG_TITLE } );
 		await dialog.getByRole( 'button', { name: 'Save changes' } ).click();
@@ -64,11 +77,11 @@ test.describe( 'Settings unsaved leave dialog', () => {
 		await expect( page.locator( '#setting-error-settings_updated' ) ).toBeVisible( { timeout: 15000 } );
 		await expect( page ).toHaveURL( /page=elementor-tools/, { timeout: 15000 } );
 
-		await page.goto( SETTINGS_URL );
+		await wpAdmin.openElementorSettings( SETTINGS_TAB );
 		await page.locator( CSS_PRINT_METHOD_SELECTOR ).waitFor( { state: 'visible' } );
 		await page.locator( CSS_PRINT_METHOD_SELECTOR ).selectOption( currentValue );
 		await expect( submit ).toBeEnabled();
-		await submit.click();
+		await wpAdmin.submitElementorSettingsForm();
 		await expect( page.locator( '#setting-error-settings_updated' ) ).toBeVisible( { timeout: 15000 } );
 	} );
 } );
