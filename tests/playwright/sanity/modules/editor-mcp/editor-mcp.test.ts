@@ -160,7 +160,7 @@ test.describe( 'Editor MCP @editor-mcp', () => {
 	} );
 
 	test( 'ED-25023 S2 setting an unknown icon on an e-svg fails with an actionable error', async () => {
-		test.fixme( true, 'ED-25023 AC says unknown icons fail; the product saves them with an icon_not_found warning and renders a placeholder. Needs a product decision or bug ticket.' );
+		test.fixme( true, 'ED-26673: the product saves an unknown icon with an icon_not_found warning and renders a placeholder, while the ED-25023 AC says it should fail.' );
 
 		const postId = await createPage( mcp, 'MCP unknown icon' );
 		const result = await buildComposition( mcp, {
@@ -268,7 +268,7 @@ test.describe( 'Editor MCP @editor-mcp', () => {
 	} );
 
 	test( 'ED-25734 every MCP write returns an undo_revision_id that restores and re-applies the change', async ( { request, baseURL, browser } ) => {
-		test.fixme( true, 'Blocked: manage-elements on a published page sometimes returns no undo_revision_id in CI, which breaks this AC. Needs a bug ticket.' );
+		test.fixme( true, 'ED-26672: manage-elements on a published page returns no undo_revision_id in CI, which breaks this AC.' );
 
 		const postId = await createPage( mcp, 'MCP undo' );
 		const base = await buildComposition( mcp, {
@@ -331,7 +331,7 @@ test.describe( 'Editor MCP @editor-mcp', () => {
 	} );
 
 	test( 'ED-26100 the frontend shows a restored revision after publish', async ( { request, baseURL } ) => {
-		test.fixme( true, 'Blocked: manage-elements on a published page sometimes returns no undo_revision_id in CI (also hit ED-25734), so there is nothing to restore. Needs a bug ticket.' );
+		test.fixme( true, 'ED-26672: manage-elements on a published page returns no undo_revision_id in CI, so there is nothing to restore.' );
 
 		const postId = await createPage( mcp, 'MCP restore cache' );
 		const base = await buildComposition( mcp, { post_id: postId, xml_structure: '<e-heading configuration-id="t"></e-heading>', element_config: { t: { title: 'Original heading' } } } );
@@ -356,8 +356,6 @@ test.describe( 'Editor MCP @editor-mcp', () => {
 	} );
 
 	test( 'ED-26037 restoring an undo point also reverts Page Settings added after it', async ( { request, baseURL } ) => {
-		test.fixme( true, 'ED-26037: restore copies only the meta stored in the revision, so Page Settings the undo point did not have are kept.' );
-
 		const postId = await createPage( mcp, 'MCP undo page settings' );
 
 		await buildComposition( mcp, { post_id: postId, xml_structure: '<e-heading configuration-id="t"></e-heading>', element_config: { t: { title: 'Page settings undo' } } } );
