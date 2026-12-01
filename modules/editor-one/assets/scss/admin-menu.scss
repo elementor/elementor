@@ -187,6 +187,9 @@ body.e-admin-navigation-active #adminmenu {
 }
 
 #adminmenu .wp-submenu li.elementor-submenu-has-divider {
+	--editor-one-flyout-menu-divider: #5c636a;
+	--editor-one-flyout-menu-divider-width: 1px;
+
 	position: relative;
 	padding-block-start: 17px;
 
