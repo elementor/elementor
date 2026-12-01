@@ -6,55 +6,88 @@ const NAV_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_nav_after_save';
 const NAV_AFTER_SAVE_INTENT_KEY = 'elementor_admin_settings_nav_after_save_intent';
 const SCROLL_Y_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_scroll_y_after_save';
 const SCROLL_TARGET_STORAGE_KEY = 'elementor_admin_settings_scroll_target';
+const SCROLL_ELEMENT_ID_STORAGE_KEY = 'elementor_admin_settings_scroll_element_id';
 const SCROLL_TARGET_CONTAINER = 'container';
 const SCROLL_TARGET_WINDOW = 'window';
-const SCROLL_RESTORE_RAF_PASSES = 8;
-const SCROLL_RESTORE_DELAY_MS = 100;
+const SCROLL_RESTORE_MS = 2000;
+const SCROLL_RESTORE_RETRY_MS = [ 0, 50, 150, 300, 600 ];
 const SETTINGS_SCROLL_CONTAINER_ID = 'wpbody-content';
-const SETTINGS_SCROLL_DESKTOP_QUERY = '(min-width: 783px)';
 
-export function getSettingsScrollContainer() {
-	if ( ! document.body.classList.contains( 'e-admin-navigation-active' ) ) {
-		return null;
-	}
-
+export function resolveSettingsScrollElement( form = document.getElementById( 'elementor-settings-form' ) ) {
 	const wpBodyContent = document.getElementById( SETTINGS_SCROLL_CONTAINER_ID );
 
-	if ( ! wpBodyContent || ! window.matchMedia( SETTINGS_SCROLL_DESKTOP_QUERY ).matches ) {
-		return null;
+	if ( wpBodyContent ) {
+		const { overflowY } = window.getComputedStyle( wpBodyContent );
+
+		if (
+			wpBodyContent.scrollHeight > wpBodyContent.clientHeight &&
+			( 'auto' === overflowY || 'scroll' === overflowY )
+		) {
+			return wpBodyContent;
+		}
 	}
 
-	return wpBodyContent;
+	let element = form?.parentElement;
+
+	while ( element && element !== document.body ) {
+		const { overflowY } = window.getComputedStyle( element );
+		const canScroll = element.scrollHeight > element.clientHeight;
+
+		if ( canScroll && ( 'auto' === overflowY || 'scroll' === overflowY ) ) {
+			return element;
+		}
+
+		element = element.parentElement;
+	}
+
+	return null;
 }
 
-export function getSettingsScrollTarget() {
-	return getSettingsScrollContainer() ? SCROLL_TARGET_CONTAINER : SCROLL_TARGET_WINDOW;
+export function getDocumentScrollPosition() {
+	return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
 }
 
-export function getSettingsScrollPosition() {
-	const container = getSettingsScrollContainer();
-
-	return container ? container.scrollTop : window.scrollY;
+export function getSettingsScrollTarget( form ) {
+	return resolveSettingsScrollElement( form ) ? SCROLL_TARGET_CONTAINER : SCROLL_TARGET_WINDOW;
 }
 
-export function setSettingsScrollPosition( scrollY, target = getSettingsScrollTarget() ) {
+export function getSettingsScrollPosition( form = document.getElementById( 'elementor-settings-form' ) ) {
+	const scrollElement = resolveSettingsScrollElement( form );
+
+	return scrollElement ? scrollElement.scrollTop : getDocumentScrollPosition();
+}
+
+export function getSettingsScrollContainer() {
+	return resolveSettingsScrollElement();
+}
+
+export function setSettingsScrollPosition(
+	scrollY,
+	target,
+	scrollElementId = sessionStorage.getItem( SCROLL_ELEMENT_ID_STORAGE_KEY ),
+) {
 	if ( SCROLL_TARGET_CONTAINER === target ) {
-		const container = document.getElementById( SETTINGS_SCROLL_CONTAINER_ID );
+		const scrollElement = scrollElementId
+			? document.getElementById( scrollElementId )
+			: document.getElementById( SETTINGS_SCROLL_CONTAINER_ID );
 
-		if ( container ) {
-			if ( 'function' === typeof container.scrollTo ) {
-				container.scrollTo( {
+		if ( scrollElement ) {
+			scrollElement.scrollTop = scrollY;
+
+			if ( 'function' === typeof scrollElement.scrollTo ) {
+				scrollElement.scrollTo( {
 					left: 0,
 					top: scrollY,
 					behavior: 'auto',
 				} );
-			} else {
-				container.scrollTop = scrollY;
 			}
 		}
 
 		return;
 	}
+
+	document.documentElement.scrollTop = scrollY;
+	document.body.scrollTop = scrollY;
 
 	window.scrollTo( {
 		left: 0,
@@ -63,12 +96,22 @@ export function setSettingsScrollPosition( scrollY, target = getSettingsScrollTa
 	} );
 }
 
-export function persistSettingsScrollPosition() {
-	sessionStorage.setItem(
-		SCROLL_Y_AFTER_SAVE_STORAGE_KEY,
-		String( getSettingsScrollPosition() ),
-	);
-	sessionStorage.setItem( SCROLL_TARGET_STORAGE_KEY, getSettingsScrollTarget() );
+export function persistSettingsScrollPosition( form = document.getElementById( 'elementor-settings-form' ) ) {
+	const scrollElement = resolveSettingsScrollElement( form );
+
+	if ( scrollElement ) {
+		sessionStorage.setItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY, String( scrollElement.scrollTop ) );
+		sessionStorage.setItem( SCROLL_TARGET_STORAGE_KEY, SCROLL_TARGET_CONTAINER );
+		sessionStorage.setItem(
+			SCROLL_ELEMENT_ID_STORAGE_KEY,
+			scrollElement.id || SETTINGS_SCROLL_CONTAINER_ID,
+		);
+		return;
+	}
+
+	sessionStorage.setItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY, String( getDocumentScrollPosition() ) );
+	sessionStorage.setItem( SCROLL_TARGET_STORAGE_KEY, SCROLL_TARGET_WINDOW );
+	sessionStorage.removeItem( SCROLL_ELEMENT_ID_STORAGE_KEY );
 }
 
 export function serializeSettingsForm( form ) {
@@ -178,10 +221,11 @@ export default class SettingsFormSave {
 		this.enableManualScrollRestoration();
 
 		this.bindEvents();
+		this.bindScrollPersistence();
 		this.bindNavigationGuard();
 		this.patchSubmitClick();
 		this.syncSubmitState();
-		this.restoreScrollAfterSave();
+		window.requestAnimationFrame( () => this.restoreScrollAfterSave() );
 		this.completeNavigationAfterSave();
 	}
 
@@ -249,7 +293,7 @@ export default class SettingsFormSave {
 			}
 
 			this.allowNavigation = true;
-			persistSettingsScrollPosition();
+			persistSettingsScrollPosition( this.form );
 		};
 
 		this.form.addEventListener( 'submit', this.onFormSubmit, true );
@@ -264,6 +308,38 @@ export default class SettingsFormSave {
 		};
 
 		window.addEventListener( 'beforeunload', this.onBeforeUnload );
+	}
+
+	bindScrollPersistence() {
+		let scrollRememberRaf = null;
+
+		const rememberScroll = () => {
+			scrollRememberRaf = null;
+
+			if ( ! this.isDirty() ) {
+				return;
+			}
+
+			persistSettingsScrollPosition( this.form );
+		};
+
+		const scheduleRememberScroll = () => {
+			if ( scrollRememberRaf ) {
+				return;
+			}
+
+			scrollRememberRaf = window.requestAnimationFrame( rememberScroll );
+		};
+
+		const scrollElement = resolveSettingsScrollElement( this.form );
+		scrollElement?.addEventListener( 'scroll', scheduleRememberScroll, { passive: true } );
+		window.addEventListener( 'scroll', scheduleRememberScroll, { passive: true } );
+
+		this.submitButton?.addEventListener( 'pointerdown', () => {
+			if ( ! this.submitButton.disabled ) {
+				persistSettingsScrollPosition( this.form );
+			}
+		}, true );
 	}
 
 	isDirty() {
@@ -433,7 +509,7 @@ export default class SettingsFormSave {
 			this.syncSubmitState();
 
 			if ( ! this.submitButton.disabled ) {
-				persistSettingsScrollPosition();
+				persistSettingsScrollPosition( this.form );
 				this.allowNavigation = true;
 				nativeClick();
 			}
@@ -468,6 +544,7 @@ export default class SettingsFormSave {
 
 		const storedScrollY = sessionStorage.getItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY );
 		const scrollTarget = sessionStorage.getItem( SCROLL_TARGET_STORAGE_KEY );
+		const scrollElementId = sessionStorage.getItem( SCROLL_ELEMENT_ID_STORAGE_KEY );
 
 		if ( null === storedScrollY ) {
 			return;
@@ -475,6 +552,7 @@ export default class SettingsFormSave {
 
 		sessionStorage.removeItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY );
 		sessionStorage.removeItem( SCROLL_TARGET_STORAGE_KEY );
+		sessionStorage.removeItem( SCROLL_ELEMENT_ID_STORAGE_KEY );
 
 		const scrollY = Number.parseInt( storedScrollY, 10 );
 
@@ -484,41 +562,33 @@ export default class SettingsFormSave {
 
 		const resolvedTarget = SCROLL_TARGET_WINDOW === scrollTarget || SCROLL_TARGET_CONTAINER === scrollTarget
 			? scrollTarget
-			: getSettingsScrollTarget();
+			: getSettingsScrollTarget( this.form );
 
-		this.pinScrollPosition( scrollY, resolvedTarget );
+		this.pinScrollPosition( scrollY, resolvedTarget, scrollElementId );
 	}
 
-	pinScrollPosition( scrollY, scrollTarget ) {
+	pinScrollPosition( scrollY, scrollTarget, scrollElementId ) {
 		const applyScroll = () => {
-			setSettingsScrollPosition( scrollY, scrollTarget );
+			setSettingsScrollPosition( scrollY, scrollTarget, scrollElementId );
 		};
 
-		applyScroll();
+		const endTime = Date.now() + SCROLL_RESTORE_MS;
 
-		let remainingPasses = SCROLL_RESTORE_RAF_PASSES;
+		const rafRestore = () => {
+			applyScroll();
 
-		const scheduleScrollRestorePass = () => {
-			if ( remainingPasses <= 0 ) {
-				return;
+			if ( Date.now() < endTime ) {
+				window.requestAnimationFrame( rafRestore );
 			}
-
-			remainingPasses -= 1;
-
-			window.requestAnimationFrame( () => {
-				applyScroll();
-				scheduleScrollRestorePass();
-			} );
 		};
 
-		scheduleScrollRestorePass();
+		rafRestore();
 
-		window.setTimeout( applyScroll, SCROLL_RESTORE_DELAY_MS );
+		SCROLL_RESTORE_RETRY_MS.forEach( ( delayMs ) => {
+			window.setTimeout( applyScroll, delayMs );
+		} );
 
-		if ( 'complete' === document.readyState ) {
-			window.requestAnimationFrame( applyScroll );
-		} else {
-			window.addEventListener( 'load', applyScroll, { once: true } );
-		}
+		window.addEventListener( 'load', applyScroll, { once: true } );
+		window.addEventListener( 'pageshow', applyScroll, { once: true } );
 	}
 }

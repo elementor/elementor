@@ -11,17 +11,21 @@ import SettingsFormSave, {
 
 const NAV_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_nav_after_save';
 const NAV_AFTER_SAVE_INTENT_KEY = 'elementor_admin_settings_nav_after_save_intent';
+const SCROLL_ELEMENT_ID_STORAGE_KEY = 'elementor_admin_settings_scroll_element_id';
 const SCROLL_TARGET_STORAGE_KEY = 'elementor_admin_settings_scroll_target';
 const SCROLL_Y_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_scroll_y_after_save';
 const TEST_ORIGIN = 'https://example.com';
 
-const mockAdminScrollMediaQuery = ( matchesDesktopLayout ) => {
-	window.matchMedia = jest.fn().mockImplementation( ( query ) => ( {
-		matches: matchesDesktopLayout && query.includes( 'min-width: 783px' ),
-		media: query,
-		addEventListener: jest.fn(),
-		removeEventListener: jest.fn(),
-	} ) );
+const mockScrollableWpBodyContent = ( scrollTop ) => {
+	const scrollContainer = document.createElement( 'div' );
+	scrollContainer.id = 'wpbody-content';
+	scrollContainer.scrollTop = scrollTop;
+	Object.defineProperty( scrollContainer, 'scrollHeight', { value: 1_200, configurable: true } );
+	Object.defineProperty( scrollContainer, 'clientHeight', { value: 400, configurable: true } );
+	jest.spyOn( window, 'getComputedStyle' ).mockReturnValue( { overflowY: 'auto' } );
+	document.body.appendChild( scrollContainer );
+
+	return scrollContainer;
 };
 
 describe( 'serializeSettingsForm', () => {
@@ -100,31 +104,25 @@ describe( 'isNavigationLeavingCurrentScreen', () => {
 
 describe( 'getSettingsScrollPosition', () => {
 	afterEach( () => {
-		document.body.classList.remove( 'e-admin-navigation-active' );
 		document.body.innerHTML = '';
+		jest.restoreAllMocks();
 	} );
 
-	it( 'should use wpbody-content scrollTop on desktop admin layout', () => {
-		mockAdminScrollMediaQuery( true );
-		document.body.classList.add( 'e-admin-navigation-active' );
-
-		const scrollContainer = document.createElement( 'div' );
-		scrollContainer.id = 'wpbody-content';
-		scrollContainer.scrollTop = 240;
-		document.body.appendChild( scrollContainer );
+	it( 'should use wpbody-content scrollTop when it is scrollable', () => {
+		const scrollContainer = mockScrollableWpBodyContent( 240 );
 
 		expect( getSettingsScrollPosition() ).toBe( 240 );
 		expect( getSettingsScrollContainer() ).toBe( scrollContainer );
 		expect( getSettingsScrollTarget() ).toBe( 'container' );
 	} );
 
-	it( 'should fall back to window scrollY on narrow admin layout', () => {
-		mockAdminScrollMediaQuery( false );
-		document.body.classList.add( 'e-admin-navigation-active' );
-
+	it( 'should fall back to document scroll when wpbody-content is not scrollable', () => {
 		const scrollContainer = document.createElement( 'div' );
 		scrollContainer.id = 'wpbody-content';
-		Object.defineProperty( window, 'scrollY', {
+		Object.defineProperty( scrollContainer, 'scrollHeight', { value: 100, configurable: true } );
+		Object.defineProperty( scrollContainer, 'clientHeight', { value: 100, configurable: true } );
+		jest.spyOn( window, 'getComputedStyle' ).mockReturnValue( { overflowY: 'visible' } );
+		Object.defineProperty( document.documentElement, 'scrollTop', {
 			configurable: true,
 			value: 80,
 		} );
@@ -134,15 +132,16 @@ describe( 'getSettingsScrollPosition', () => {
 		expect( getSettingsScrollTarget() ).toBe( 'window' );
 	} );
 
-	it( 'should restore scroll on the stored scroll target', () => {
+	it( 'should restore scroll on the stored scroll element id', () => {
 		const scrollToMock = jest.fn();
 		const scrollContainer = document.createElement( 'div' );
 		scrollContainer.id = 'wpbody-content';
 		scrollContainer.scrollTo = scrollToMock;
 		document.body.appendChild( scrollContainer );
 
-		setSettingsScrollPosition( 512, 'container' );
+		setSettingsScrollPosition( 512, 'container', 'wpbody-content' );
 
+		expect( scrollContainer.scrollTop ).toBe( 512 );
 		expect( scrollToMock ).toHaveBeenCalledWith( {
 			left: 0,
 			top: 512,
@@ -233,6 +232,13 @@ describe( 'SettingsFormSave', () => {
 	it( 'should restore scroll position after settings save redirect', () => {
 		jest.useFakeTimers();
 		const scrollToMock = jest.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
+		let now = 0;
+		jest.spyOn( Date, 'now' ).mockImplementation( () => now );
+		jest.spyOn( window, 'requestAnimationFrame' ).mockImplementation( ( callback ) => {
+			now += 2_500;
+			callback();
+			return 1;
+		} );
 
 		delete window.location;
 		window.location = {
@@ -247,7 +253,6 @@ describe( 'SettingsFormSave', () => {
 
 		const form = createForm();
 		new SettingsFormSave( form );
-
 		jest.runOnlyPendingTimers();
 
 		expect( scrollToMock ).toHaveBeenCalled();
@@ -255,6 +260,7 @@ describe( 'SettingsFormSave', () => {
 		expect( sessionStorage.getItem( SCROLL_Y_AFTER_SAVE_STORAGE_KEY ) ).toBeNull();
 
 		scrollToMock.mockRestore();
+		jest.restoreAllMocks();
 		jest.useRealTimers();
 	} );
 
