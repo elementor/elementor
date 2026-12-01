@@ -10,7 +10,7 @@ import {
 import { type AnyTransformable } from '@elementor/editor-props';
 import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 
-import { findItemPart, findWidgetPart } from './find-widget-part';
+import { findWidgetPart } from './find-widget-part';
 
 export type WidgetPartElement = {
 	element: Element;
@@ -20,7 +20,7 @@ export type WidgetPartElement = {
 
 type WidgetPartElements = Record< string, WidgetPartElement | null >;
 
-export function useWidgetPartElements( rootId: ElementID, parts: string[], itemId?: ElementID ): WidgetPartElements {
+export function useWidgetPartElements( rootId: ElementID, parts: string[], scopeId?: ElementID ): WidgetPartElements {
 	const partsKey = parts.join( ',' );
 
 	return useListenTo(
@@ -29,26 +29,26 @@ export function useWidgetPartElements( rootId: ElementID, parts: string[], itemI
 			commandEndEvent( 'document/elements/create' ),
 			commandEndEvent( 'document/elements/delete' ),
 		],
-		() => getWidgetPartElements( rootId, parts, itemId ),
-		[ rootId, partsKey, itemId ]
+		() => getWidgetPartElements( rootId, parts, scopeId ),
+		[ rootId, partsKey, scopeId ]
 	);
 }
 
-function getWidgetPartElements( rootId: ElementID, parts: string[], itemId?: ElementID ): WidgetPartElements {
+function getWidgetPartElements( rootId: ElementID, parts: string[], scopeId?: ElementID ): WidgetPartElements {
 	const root = getContainer( rootId );
-	const item = itemId ? getContainer( itemId ) : null;
+	const scope = scopeId ? getContainer( scopeId ) : root;
 
-	if ( ! root || ( itemId && ! item ) ) {
+	if ( ! root || ! scope ) {
 		return {};
 	}
 
 	return Object.fromEntries(
-		[ ...new Set( parts ) ].map( ( part ) => [ part, getWidgetPartElement( root, part, item ) ] )
+		[ ...new Set( parts ) ].map( ( part ) => [ part, getWidgetPartElement( root, part, scope ) ] )
 	);
 }
 
-function getWidgetPartElement( root: V1Element, part: string, item: V1Element | null ): WidgetPartElement | null {
-	const container = item ? findItemPart( root, item, part ) : findWidgetPart( root, part );
+function getWidgetPartElement( root: V1Element, part: string, scope: V1Element ): WidgetPartElement | null {
+	const container = findWidgetPart( root, part, scope );
 
 	return container ? toWidgetPartElement( container ) : null;
 }

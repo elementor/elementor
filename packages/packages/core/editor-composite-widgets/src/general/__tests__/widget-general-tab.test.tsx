@@ -45,7 +45,14 @@ const GENERAL: CompositeWidgetGeneralEntry[] = [
 			{ label: 'Panel', fields: [ { label: 'Panel link', target: { part: 'tab_content', prop: 'link' } } ] },
 		],
 	},
-	{ repeater: 'labels', label: 'Labels', item: 'label', container: 'root', item_fields: [] },
+	{
+		repeater: 'labels',
+		label: 'Labels',
+		item: 'label',
+		container: 'root',
+		item_fields: [],
+		prototype: { elType: 'widget', widgetType: 'e-paragraph', part: 'label' },
+	},
 ];
 
 const createControl = ( bind: string ): Control => ( {

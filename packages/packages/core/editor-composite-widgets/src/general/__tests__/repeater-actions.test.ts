@@ -11,7 +11,6 @@ import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeat
 import {
 	cleanupRepeaterFixture,
 	FEATURES_REPEATER,
-	REPEATER_DEFINITION,
 	type RepeaterFixture,
 	setupRepeaterFixture,
 } from './repeater-fixture';
@@ -31,7 +30,7 @@ describe( 'repeater actions', () => {
 
 	beforeEach( () => {
 		fixture = setupRepeaterFixture();
-		actionArgs = { rootId: fixture.root.id, definition: REPEATER_DEFINITION, repeater: FEATURES_REPEATER };
+		actionArgs = { rootId: fixture.root.id, repeater: FEATURES_REPEATER };
 	} );
 
 	afterEach( () => {

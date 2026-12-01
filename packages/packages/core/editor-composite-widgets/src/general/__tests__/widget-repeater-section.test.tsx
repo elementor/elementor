@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createMockElementType, renderWithTheme } from 'test-utils';
 import { ElementProvider } from '@elementor/editor-editing-panel';
-import { type Control, getElementType } from '@elementor/editor-elements';
+import { type Control, getElementType, updateElementEditorSettings } from '@elementor/editor-elements';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { type CompositeWidgetRepeater } from '../../types';
@@ -10,7 +10,7 @@ import { WidgetRepeaterSection } from '../widget-repeater-section';
 import {
 	cleanupRepeaterFixture,
 	FEATURES_REPEATER,
-	REPEATER_DEFINITION,
+	ITEM_TITLES,
 	type RepeaterFixture,
 	setupRepeaterFixture,
 } from './repeater-fixture';
@@ -40,6 +40,7 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 jest.mock( '@elementor/editor-elements', () => ( {
 	...jest.requireActual( '@elementor/editor-elements' ),
 	getElementType: jest.fn(),
+	updateElementEditorSettings: jest.fn(),
 } ) );
 
 jest.mock( '../repeater-actions', () => ( {
@@ -77,21 +78,32 @@ describe( '<WidgetRepeaterSection />', () => {
 				elementType={ createMockElementType( { key: 'e-flexbox' } ) }
 				settings={ {} }
 			>
-				<WidgetRepeaterSection
-					rootId={ fixture.root.id }
-					definition={ REPEATER_DEFINITION }
-					repeater={ repeater }
-				/>
+				<WidgetRepeaterSection rootId={ fixture.root.id } repeater={ repeater } />
 			</ElementProvider>
 		);
 
-	it( "should label each item with its item_label part's plain text", () => {
+	it( 'should label each item with its layer name, or its position when it has none', () => {
 		// Act
 		renderSection();
 
 		// Assert
-		expect( screen.getByText( 'Fast sites' ) ).toBeInTheDocument();
-		expect( screen.getByText( 'Safe' ) ).toBeInTheDocument();
+		expect( screen.getByText( ITEM_TITLES[ 0 ] as string ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Item 2' ) ).toBeInTheDocument();
+	} );
+
+	it( "should rename the opened item's layer from its Name field", () => {
+		// Arrange
+		renderSection();
+		fireEvent.click( screen.getAllByLabelText( 'Open item' )[ 1 ] );
+
+		// Act
+		fireEvent.change( screen.getByDisplayValue( '' ), { target: { value: 'Secure' } } );
+
+		// Assert
+		expect( updateElementEditorSettings ).toHaveBeenCalledWith( {
+			elementId: fixture.items[ 1 ].id,
+			settings: { title: 'Secure' },
+		} );
 	} );
 
 	it( "should render a list field on the first item's part, writing to every item", () => {

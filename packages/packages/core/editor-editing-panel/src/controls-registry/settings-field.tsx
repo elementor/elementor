@@ -34,7 +34,6 @@ type SettingsFieldProps = {
 };
 
 const HISTORY_DEBOUNCE_WAIT = 800;
-const TARGETS_KEY_SEPARATOR = ',';
 const DESKTOP_BREAKPOINT: BreakpointId = 'desktop';
 
 export const SettingsField = ( { bind, children, propDisplayName }: SettingsFieldProps ) => {
@@ -46,7 +45,8 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 
 	const value = { [ bind ]: currentElementSettings?.[ bind ] ?? null };
 	const propType = createTopLevelObjectType( { schema: propsSchema } );
-	const targetIds = useSettingsFieldTargets() ?? [ elementId ];
+	const ownId = useMemo( () => [ elementId ], [ elementId ] );
+	const targetIds = useSettingsFieldTargets() ?? ownId;
 
 	const undoableUpdateElementProp = useUndoableUpdateElementProp( {
 		elementId,
@@ -72,7 +72,7 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 		if ( withHistory ) {
 			undoableUpdateElementProp( settings );
 		} else {
-			targetIds.forEach( ( id ) => updateElementSettings( { id, props: settings, withHistory: false } ) );
+			updateElementSettings( { id: targetIds, props: settings, withHistory: false } );
 		}
 	};
 
@@ -121,29 +121,23 @@ function useUndoableUpdateElementProp( {
 	targetIds: ElementID[];
 	propDisplayName: string;
 } ) {
-	const targetsKey = targetIds.join( TARGETS_KEY_SEPARATOR );
-
 	return useMemo( () => {
-		const ids = targetsKey.split( TARGETS_KEY_SEPARATOR );
-
 		return undoable(
 			{
 				do: ( newSettings: Props ) => {
 					const prevPropsById = Object.fromEntries(
-						ids.map( ( id ) => [ id, getElementSettings( id, Object.keys( newSettings ) ) as Props ] )
+						targetIds.map( ( id ) => [ id, getElementSettings( id, Object.keys( newSettings ) ) as Props ] )
 					);
 
-					ids.forEach( ( id ) =>
-						updateElementSettings( { id, props: newSettings as Props, withHistory: false } )
-					);
+					updateElementSettings( { id: targetIds, props: newSettings, withHistory: false } );
 					setDocumentModifiedStatus( true );
 
 					return prevPropsById;
 				},
 
 				undo: ( {}, prevPropsById ) => {
-					Object.entries( prevPropsById ).forEach( ( [ id, prevProps ] ) =>
-						updateElementSettings( { id, props: prevProps, withHistory: false } )
+					groupIdsByProps( prevPropsById ).forEach( ( { ids, props } ) =>
+						updateElementSettings( { id: ids, props, withHistory: false } )
 					);
 				},
 			},
@@ -154,5 +148,19 @@ function useUndoableUpdateElementProp( {
 				debounce: { wait: HISTORY_DEBOUNCE_WAIT },
 			}
 		);
-	}, [ elementId, targetsKey, propDisplayName ] );
+	}, [ elementId, targetIds, propDisplayName ] );
+}
+
+function groupIdsByProps( propsById: Record< ElementID, Props > ): Array< { ids: ElementID[]; props: Props } > {
+	const groups = new Map< string, { ids: ElementID[]; props: Props } >();
+
+	Object.entries( propsById ).forEach( ( [ id, props ] ) => {
+		const key = JSON.stringify( props );
+		const group = groups.get( key ) ?? { ids: [], props };
+
+		group.ids.push( id );
+		groups.set( key, group );
+	} );
+
+	return [ ...groups.values() ];
 }

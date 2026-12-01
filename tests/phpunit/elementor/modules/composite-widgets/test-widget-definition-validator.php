@@ -463,6 +463,27 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.1.container', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
 	}
 
+	public function test_validate__rejects_repeater_keys_that_are_not_strings_before_other_rules() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][1]['repeater'] = 1;
+		$definition['general'][1]['container'] = [ 'features' ];
+		unset( $definition['general'][1]['item'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame(
+			implode( ', ', [
+				'general.1.repeater: ' . Definition_Error_Codes::DEFINITION_INVALID,
+				'general.1.container: ' . Definition_Error_Codes::DEFINITION_INVALID,
+				'general.1.item: ' . Definition_Error_Codes::DEFINITION_INVALID,
+			] ),
+			$result->errors()->to_string()
+		);
+	}
+
 	public function test_validate__accepts_a_prototype_with_the_items_shape() {
 		// Arrange.
 		$definition = $this->read_example( 'pricing-card.json' );
