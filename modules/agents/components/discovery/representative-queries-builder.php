@@ -66,6 +66,20 @@ class Representative_Queries_Builder {
 		return $queries;
 	}
 
+	public function apply_filter_and_finalize( array $queries, string $entry_id, string $entry_type ): array {
+		$context = [
+			'entry_type'   => $entry_type,
+			'is_public'    => true,
+			'site_name'    => get_bloginfo( 'name' ),
+			'has_woo'      => class_exists( 'WooCommerce' ),
+			'blog_public'  => get_option( 'blog_public' ),
+		];
+
+		$queries = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
+
+		return $this->sanitize_and_finalize( $queries );
+	}
+
 	public function sanitize_and_finalize( array $queries ): array {
 		$sanitized = [];
 

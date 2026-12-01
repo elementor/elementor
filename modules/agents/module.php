@@ -215,6 +215,8 @@ class Module extends BaseModule {
 			add_action( 'update_option_page_on_front', [ $this, 'on_global_change' ] );
 			add_action( 'update_option_show_on_front', [ $this, 'on_global_change' ] );
 			add_action( 'update_option_blog_public', [ $this, 'on_global_change' ] );
+			add_action( 'update_option_blogname', [ $this, 'on_global_change' ] );
+			add_action( 'update_option_blogdescription', [ $this, 'on_global_change' ] );
 		}
 
 		add_action( 'elementor/ajax/register_actions', [ $this, 'register_ajax_actions' ] );

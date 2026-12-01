@@ -182,16 +182,6 @@ class Mcp_Discovery extends Feature_Component {
 		$builder = new Representative_Queries_Builder();
 		$queries = $builder->build_queries_for_mcp_server();
 
-		$context = [
-			'entry_type'   => 'mcp-server',
-			'is_public'    => true,
-			'site_name'    => get_bloginfo( 'name' ),
-			'has_woo'      => class_exists( 'WooCommerce' ),
-			'blog_public'  => get_option( 'blog_public' ),
-		];
-
-		$queries = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
-
-		return $builder->sanitize_and_finalize( $queries );
+		return $builder->apply_filter_and_finalize( $queries, $entry_id, 'mcp-server' );
 	}
 }

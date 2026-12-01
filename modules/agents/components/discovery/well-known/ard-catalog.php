@@ -224,16 +224,6 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 			$queries = $builder->build_queries_for_site();
 		}
 
-		$context = [
-			'entry_type'   => $entry_type,
-			'is_public'    => true,
-			'site_name'    => get_bloginfo( 'name' ),
-			'has_woo'      => class_exists( 'WooCommerce' ),
-			'blog_public'  => get_option( 'blog_public' ),
-		];
-
-		$queries = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
-
-		return $builder->sanitize_and_finalize( $queries );
+		return $builder->apply_filter_and_finalize( $queries, $entry_id, $entry_type );
 	}
 }

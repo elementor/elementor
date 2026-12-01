@@ -416,6 +416,73 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_cache_invalidation_on_blogname_change() {
+		$original_blogname = get_option( 'blogname' );
+
+		try {
+			new Module();
+
+			update_option( 'blogname', 'Original Site Name' );
+
+			$transient_key = $this->ard_catalog->get_transient_key();
+
+			set_transient( $transient_key, [ 'body' => 'cached' ], 3600 );
+
+			$cached = get_transient( $transient_key );
+			$this->assertIsArray( $cached, 'Cache should be stored before blogname change' );
+
+			update_option( 'blogname', 'Updated Site Name' );
+
+			$cached_after = get_transient( $transient_key );
+			$this->assertFalse( $cached_after, 'Cache should be invalidated after blogname change' );
+
+			$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+			$method->setAccessible( true );
+			$content = $method->invoke( $this->ard_catalog );
+
+			$entries = $content['entries'] ?? [];
+			$llms_txt_entry = null;
+
+			foreach ( $entries as $entry ) {
+				if ( 'text/plain' === ( $entry['type'] ?? '' ) ) {
+					$llms_txt_entry = $entry;
+					break;
+				}
+			}
+
+			$this->assertNotNull( $llms_txt_entry, 'llms.txt entry should exist after regeneration' );
+			$queries        = $llms_txt_entry['representativeQueries'] ?? [];
+			$current_name   = get_bloginfo( 'name' );
+			$site_query     = "What is {$current_name}?";
+
+			$this->assertContains( $site_query, $queries, 'Regenerated queries should use new blogname' );
+		} finally {
+			update_option( 'blogname', $original_blogname );
+		}
+	}
+
+	public function test_cache_invalidation_on_blogdescription_change() {
+		$original_blogdescription = get_option( 'blogdescription' );
+
+		try {
+			new Module();
+
+			$transient_key = $this->ard_catalog->get_transient_key();
+
+			set_transient( $transient_key, [ 'body' => 'cached' ], 3600 );
+
+			$cached = get_transient( $transient_key );
+			$this->assertIsArray( $cached, 'Cache should be stored before blogdescription change' );
+
+			update_option( 'blogdescription', 'New Site Description' );
+
+			$cached_after = get_transient( $transient_key );
+			$this->assertFalse( $cached_after, 'Cache should be invalidated after blogdescription change' );
+		} finally {
+			update_option( 'blogdescription', $original_blogdescription );
+		}
+	}
+
 	public function test_mcp_entry_has_public_queries() {
 		if ( ! class_exists( 'Elementor\MCP\Composer\Admin\McpSettingsController' ) ) {
 			$this->markTestSkipped( 'MCP package not available' );
