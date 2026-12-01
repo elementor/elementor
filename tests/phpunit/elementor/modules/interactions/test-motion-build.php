@@ -26,7 +26,7 @@ class Test_Motion_Build extends TestCase {
 
 	protected function tearDown(): void {
 		$this->set_code_interactions_experiment( Experiments_Manager::STATE_INACTIVE );
-		Motion_Build::select_build( Motion_Build::PRESETS );
+		Motion_Build::reset();
 		remove_filter( 'script_loader_src', [ Motion_Build::class, 'filter_script_src' ] );
 		wp_deregister_script( Module::HANDLE_MOTION_JS );
 		wp_dequeue_script( Module::HANDLE_MOTION_JS );
@@ -194,10 +194,10 @@ class Test_Motion_Build extends TestCase {
 		$this->assertSame( Motion_Build::CODE_EFFECTS_DRAG, $build );
 	}
 
-	public function test_select_build__points_motion_js_to_the_selected_build() {
+	public function test_require_build__points_motion_js_to_the_selected_build() {
 		// Arrange
 		Motion_Build::register_script();
-		Motion_Build::select_build( Motion_Build::CODE_EFFECTS_DRAG );
+		Motion_Build::require_build( Motion_Build::CODE_EFFECTS_DRAG );
 
 		// Act
 		$src = apply_filters( 'script_loader_src', 'https://example.test/presets.js', Module::HANDLE_MOTION_JS );
@@ -207,9 +207,9 @@ class Test_Motion_Build extends TestCase {
 		$this->assertStringContainsString( 'ver=' . ELEMENTOR_VERSION, $src );
 	}
 
-	public function test_select_build__keeps_the_src_of_other_handles() {
+	public function test_require_build__keeps_the_src_of_other_handles() {
 		// Arrange
-		Motion_Build::select_build( Motion_Build::CODE_EFFECTS );
+		Motion_Build::require_build( Motion_Build::CODE_EFFECTS );
 
 		// Act
 		$src = apply_filters( 'script_loader_src', 'https://example.test/other.js', 'other-handle' );
@@ -218,9 +218,9 @@ class Test_Motion_Build extends TestCase {
 		$this->assertSame( 'https://example.test/other.js', $src );
 	}
 
-	public function test_select_build__keeps_the_src_when_presets_are_selected() {
+	public function test_require_build__keeps_the_src_when_presets_are_selected() {
 		// Arrange
-		Motion_Build::select_build( Motion_Build::PRESETS );
+		Motion_Build::require_build( Motion_Build::PRESETS );
 
 		// Act
 		$src = apply_filters( 'script_loader_src', 'https://example.test/presets.js', Module::HANDLE_MOTION_JS );
@@ -229,13 +229,13 @@ class Test_Motion_Build extends TestCase {
 		$this->assertSame( 'https://example.test/presets.js', $src );
 	}
 
-	public function test_select_build__keeps_inline_scripts_attached_to_motion_js() {
+	public function test_require_build__keeps_inline_scripts_attached_to_motion_js() {
 		// Arrange
 		Motion_Build::register_script();
 		wp_add_inline_script( Module::HANDLE_MOTION_JS, 'window.motionExtra = true;', 'before' );
 
 		// Act
-		Motion_Build::select_build( Motion_Build::CODE_EFFECTS );
+		Motion_Build::require_build( Motion_Build::CODE_EFFECTS );
 
 		// Assert
 		$this->assertContains(
@@ -244,10 +244,10 @@ class Test_Motion_Build extends TestCase {
 		);
 	}
 
-	public function test_select_build__is_not_reset_by_registering_the_script_again() {
+	public function test_require_build__is_not_reset_by_registering_the_script_again() {
 		// Arrange
 		Motion_Build::register_script();
-		Motion_Build::select_build( Motion_Build::CODE_EFFECTS );
+		Motion_Build::require_build( Motion_Build::CODE_EFFECTS );
 
 		// Act
 		Motion_Build::register_script();

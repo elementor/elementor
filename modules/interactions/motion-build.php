@@ -16,6 +16,12 @@ class Motion_Build {
 	const CODE_EFFECT_KEY = 'code_effect';
 	const DRAG_TRIGGER = 'drag';
 
+	private const BUILD_RANK = [
+		self::PRESETS => 0,
+		self::CODE_EFFECTS => 1,
+		self::CODE_EFFECTS_DRAG => 2,
+	];
+
 	private static $selected_build = self::PRESETS;
 
 	public static function for_interactions( array $elements_interactions ): string {
@@ -34,6 +40,10 @@ class Motion_Build {
 		return self::PRESETS;
 	}
 
+	public static function for_preview(): string {
+		return Module::is_code_interactions_active() ? self::CODE_EFFECTS_DRAG : self::PRESETS;
+	}
+
 	public static function register_script() {
 		wp_register_script(
 			Module::HANDLE_MOTION_JS,
@@ -44,12 +54,18 @@ class Motion_Build {
 		);
 	}
 
-	public static function select_build( string $build ) {
-		self::$selected_build = $build;
+	public static function require_build( string $build ) {
+		if ( self::BUILD_RANK[ $build ] > self::BUILD_RANK[ self::$selected_build ] ) {
+			self::$selected_build = $build;
+		}
 
 		if ( ! has_filter( 'script_loader_src', [ self::class, 'filter_script_src' ] ) ) {
 			add_filter( 'script_loader_src', [ self::class, 'filter_script_src' ], 10, 2 );
 		}
+	}
+
+	public static function reset() {
+		self::$selected_build = self::PRESETS;
 	}
 
 	public static function filter_script_src( $src, $handle ) {

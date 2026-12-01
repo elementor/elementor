@@ -113,7 +113,7 @@ class Interactions_Frontend_Handler {
 	}
 
 	private function enqueue_interactions_assets( array $elements_with_interactions ) {
-		Motion_Build::select_build( Motion_Build::for_interactions( $elements_with_interactions ) );
+		Motion_Build::require_build( Motion_Build::for_interactions( $elements_with_interactions ) );
 
 		wp_enqueue_script( Module::HANDLE_MOTION_JS );
 		wp_enqueue_script( Module::HANDLE_FRONTEND );
