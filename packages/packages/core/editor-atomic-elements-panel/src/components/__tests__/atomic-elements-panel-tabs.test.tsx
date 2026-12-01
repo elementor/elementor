@@ -1,0 +1,79 @@
+import * as React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import { useAtomicWidgets } from '../../hooks/use-atomic-widgets';
+import { AtomicElementsPanel } from '../atomic-elements-panel';
+
+jest.mock( '../../hooks/use-atomic-widgets' );
+jest.mock( '../elements-panel-switcher', () => ( { ElementsPanelSwitcher: () => null } ) );
+jest.mock( '@elementor/editor-panels', () => {
+	const Passthrough = ( { children }: React.PropsWithChildren ) => <div>{ children }</div>;
+
+	const Main = ( { children }: React.PropsWithChildren ) => <main>{ children }</main>;
+
+	return {
+		Panel: Passthrough,
+		PanelBody: Main,
+		PanelHeader: Passthrough,
+		PanelHeaderTitle: Passthrough,
+		PanelStickyPromotion: () => <aside>Sticky promotion</aside>,
+	};
+} );
+
+const widgets = {
+	'e-flexbox': { title: 'Flexbox', atomic: true, controls: {} },
+	'e-heading': { title: 'Heading', atomic: true, controls: {} },
+};
+
+const props = { isBlocked: false, open: jest.fn(), close: jest.fn() };
+
+describe( 'AtomicElementsPanel tabs', () => {
+	beforeEach( () => {
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+	} );
+
+	it( 'should render Elements and My Widgets tabs with Elements selected by default', () => {
+		render( <AtomicElementsPanel { ...props } /> );
+
+		expect( screen.getAllByRole( 'tab' ).map( ( { textContent } ) => textContent ) ).toEqual( [
+			'Elements',
+			'My Widgets',
+		] );
+		expect( screen.getByRole( 'tab', { name: 'Elements' } ) ).toHaveAttribute( 'aria-selected', 'true' );
+		expect( screen.getByRole( 'searchbox' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Turn any idea into a reusable widget' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should show only the My Widgets empty state when My Widgets is selected', () => {
+		render( <AtomicElementsPanel { ...props } /> );
+
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+
+		expect( screen.getByRole( 'tab', { name: 'My Widgets' } ) ).toHaveAttribute( 'aria-selected', 'true' );
+		expect( screen.getByText( 'Turn any idea into a reusable widget' ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'searchbox' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Layout' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Flexbox' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /No elements found/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should keep the Elements search query after switching tabs and back', () => {
+		render( <AtomicElementsPanel { ...props } /> );
+		fireEvent.change( screen.getByRole( 'searchbox' ), { target: { value: 'head' } } );
+
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		fireEvent.click( screen.getByRole( 'tab', { name: 'Elements' } ) );
+
+		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( 'head' );
+		expect( screen.getByRole( 'button', { name: 'Heading' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Flexbox' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should label each tab panel by its tab', () => {
+		render( <AtomicElementsPanel { ...props } /> );
+
+		const panel = screen.getByRole( 'tabpanel' );
+
+		expect( panel ).toHaveAttribute( 'aria-labelledby', screen.getByRole( 'tab', { name: 'Elements' } ).id );
+	} );
+} );
