@@ -105,7 +105,7 @@ The tour-level `screens` list must include every screen where the tour should lo
 ## Launching and restarting
 
 - **wp-admin:** an `auto` tour starts (or shows its invitation) on its screens and resumes across screens from saved progress. **Take a tour** in the Editor One secondary bar lists `menu` tours that have at least one non-editor screen.
-- **Editor:** the only automatic launch is the invitation, shown while the user has no progress. The editor never auto-starts or resumes: once a tour is `in_progress`, `dismissed` or `completed`, it opens only from **Help → Take a tour**, which lists `menu` tours whose `screens` include `elementor-editor` and restarts them in place (no reload).
+- **Editor:** the only automatic launch is the invitation, shown while the user has no progress. The editor never auto-starts or resumes: once a tour is `in_progress`, `dismissed` or `completed`, it opens only from **Help → Take a tour**, which lists `menu` tours whose `screens` include `elementor-editor` and restarts them in place (no reload). An editor tour without an `invitation` starts at step 1 on the first editor load instead.
 
 ## One tour per screen (current limitation)
 

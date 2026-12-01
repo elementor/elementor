@@ -291,7 +291,7 @@ class Tours_Repository {
 
 	private function is_eligible( array $tour, string $screen_id, array $roles, bool $is_entry_screen, ?callable $has_progress ): bool {
 		$is_on_tour_screen = in_array( $screen_id, $tour['screens'] ?? [], true )
-			|| ( $is_entry_screen && ! empty( $tour['invitation'] ) )
+			|| ( $is_entry_screen && ! empty( $tour['invitation'] ) && $this->belongs_to_context( $tour, self::CONTEXT_ADMIN ) )
 			|| ( null !== $has_progress && $has_progress( $tour ) );
 
 		return ! empty( $tour['version'] )

@@ -323,6 +323,26 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 		$this->assertSame( [ 'admin-navigation' ], array_column( $admin_menu, 'id' ) );
 	}
 
+	public function test_editor_tour_invitation_is_not_eligible_on_admin_entry_screen(): void {
+		// Arrange
+		$this->set_editor_tour( [
+			'invitation' => [
+				'selector' => '#elementor-panel',
+				'title' => 'Explore the Editor',
+				'description' => 'Take a quick tour.',
+				'start_label' => 'Start tour',
+				'dismiss_label' => 'Not now',
+			],
+		] );
+		$repository = new Tours_Repository( fn() => true );
+
+		// Act
+		$result = $repository->get_eligible_tour( 'toplevel_page_elementor-home', [ 'administrator' ], true, fn() => false );
+
+		// Assert
+		$this->assertSame( [], $result );
+	}
+
 	private function set_editor_tour( array $overrides ): void {
 		$tour = array_merge( $this->get_tour(), [ 'screens' => [ 'elementor-editor' ] ], $overrides );
 		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ] = $tour;
