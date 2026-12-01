@@ -21,6 +21,7 @@ class Test_Restart_Tour extends Elementor_Test_AJAX {
 		parent::setUp();
 
 		remove_all_actions( 'admin_init' );
+		remove_all_actions( 'wp_ajax_' . Module::RESTART_AJAX_ACTION );
 		delete_user_meta( get_current_user_id(), Progress_Manager::USER_META_KEY );
 	}
 

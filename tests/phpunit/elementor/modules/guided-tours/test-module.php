@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Test_Module extends Elementor_Test_Base {
 	public function tearDown(): void {
+		wp_deregister_script( 'elementor-guided-tours' );
 		wp_dequeue_script( 'elementor-guided-tours' );
 		wp_dequeue_script( 'elementor-guided-tours-driver' );
 		wp_dequeue_style( 'elementor-guided-tours' );
@@ -167,7 +168,7 @@ class Test_Module extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertTrue( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
-		$this->assertStringContainsString( '"shouldInvite":true', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
+		$this->assertStringContainsString( '"shouldInvite":"1"', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
 	}
 
 	public function test_enqueue_assets__does_not_invite_when_progress_exists(): void {
@@ -185,7 +186,7 @@ class Test_Module extends Elementor_Test_Base {
 		$module->enqueue_admin_assets();
 
 		// Assert.
-		$this->assertStringNotContainsString( '"shouldInvite":true', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
+		$this->assertStringNotContainsString( '"shouldInvite":"1"', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
 	}
 
 	private function get_invitation(): array {
