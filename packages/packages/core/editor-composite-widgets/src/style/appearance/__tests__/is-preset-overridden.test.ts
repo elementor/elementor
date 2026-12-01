@@ -100,4 +100,29 @@ describe( 'isPresetOverridden', () => {
 			} )
 		).toBe( false );
 	} );
+
+	it( 'should build the inheritance of a part once when presets that style it share the snapshots', () => {
+		// Arrange
+		givenColorChain( [ 'document-elements-1', WIDGET_STYLES_PROVIDER_KEY ] );
+		jest.mocked( getElementStylesInheritance ).mockClear();
+
+		const snapshots = new Map();
+		const presetsStylingLabel = [ PRESET, { ...PRESET, id: 'label_tone' } ];
+
+		// Act
+		const results = presetsStylingLabel.map( ( preset ) =>
+			isPresetOverridden( {
+				rootId: fixture.root.id,
+				preset,
+				optionId: 'dark',
+				breakpoint: 'desktop',
+				snapshots,
+			} )
+		);
+
+		// Assert
+		expect( results ).toEqual( [ true, true ] );
+		expect( getElementStylesInheritance ).toHaveBeenCalledTimes( 1 );
+		expect( getElementStylesInheritance ).toHaveBeenCalledWith( fixture.label.id );
+	} );
 } );

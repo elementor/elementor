@@ -7,12 +7,15 @@ import {
 } from '@elementor/editor-elements';
 import { type BreakpointId, useActiveBreakpoint } from '@elementor/editor-responsive';
 import { __privateListenTo as listenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
+import { debounce } from '@elementor/utils';
 
 import { type CompositeWidgetPreset } from '../../types';
 import { getActivePresetOptionId } from '../../widget-styles/preset-values';
 import { isPresetOverridden, type PartSnapshots } from './is-preset-overridden';
 
 const DESKTOP_BREAKPOINT: BreakpointId = 'desktop';
+
+const ONE_FRAME_MS = 16;
 
 const PRESETS_STATE_EVENTS = [
 	...styleRerenderEvents,
@@ -28,34 +31,21 @@ export type PresetState = {
 type PresetsState = Record< string, PresetState >;
 
 // A preset change re-renders the widget's elements, and each one fires the style event, so the state is built once
-// per frame for all presets together.
+// per burst of events for all presets together.
 export function usePresetsState( rootId: ElementID, presets: CompositeWidgetPreset[] ): PresetsState {
 	const breakpoint = useActiveBreakpoint() ?? DESKTOP_BREAKPOINT;
 	const [ state, setState ] = useState( () => getPresetsState( rootId, presets, breakpoint ) );
 
 	useEffect( () => {
-		let scheduledFrame: number | null = null;
-
 		const update = () => setState( getPresetsState( rootId, presets, breakpoint ) );
+		const scheduleUpdate = debounce( update, ONE_FRAME_MS );
 
 		update();
 
-		const unsubscribe = listenTo( PRESETS_STATE_EVENTS, () => {
-			if ( scheduledFrame !== null ) {
-				return;
-			}
-
-			scheduledFrame = requestAnimationFrame( () => {
-				scheduledFrame = null;
-				update();
-			} );
-		} );
+		const unsubscribe = listenTo( PRESETS_STATE_EVENTS, () => scheduleUpdate() );
 
 		return () => {
-			if ( scheduledFrame !== null ) {
-				cancelAnimationFrame( scheduledFrame );
-			}
-
+			scheduleUpdate.cancel();
 			unsubscribe();
 		};
 	}, [ rootId, presets, breakpoint ] );
