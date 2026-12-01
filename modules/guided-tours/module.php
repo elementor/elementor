@@ -79,23 +79,34 @@ class Module extends BaseModule {
 	}
 
 	private function maybe_enqueue_tour_assets( string $screen_id, string $context = 'admin' ): void {
+		$is_admin = 'admin' === $context;
 		$tour = $this->tours_repository->get_eligible_tour(
 			$screen_id,
 			wp_get_current_user()->roles,
-			'admin' === $context && $this->is_elementor_admin_page(),
-			fn( array $candidate ) => ! empty( $this->progress_manager->get_progress( $candidate['id'], $candidate['version'] ) )
+			$is_admin && $this->is_elementor_admin_page(),
+			$is_admin
+				? fn( array $candidate ) => ! empty( $this->progress_manager->get_progress( $candidate['id'], $candidate['version'] ) )
+				: null
 		);
+		$menu_tours = $is_admin ? [] : $this->get_editor_menu_tours();
+		$progress = [];
+		$should_invite = false;
+		$resume_step = [];
 
-		if ( empty( $tour ) ) {
-			return;
+		if ( ! empty( $tour ) ) {
+			$progress = $this->progress_manager->get_progress( $tour['id'], $tour['version'] );
+			$is_suppressed = $this->progress_manager->should_suppress_tour( $tour['id'], $tour['version'] );
+			$should_invite = empty( $progress ) && ! empty( $tour['invitation'] );
+			$resume_step = $should_invite ? [] : $this->get_resume_step( $tour['steps'] ?? [], $progress, $screen_id, $context );
+
+			if ( ! $should_invite && ( $is_suppressed || empty( $resume_step ) ) ) {
+				$tour = [];
+				$progress = [];
+				$resume_step = [];
+			}
 		}
 
-		$progress = $this->progress_manager->get_progress( $tour['id'], $tour['version'] );
-		$is_suppressed = $this->progress_manager->should_suppress_tour( $tour['id'], $tour['version'] );
-		$should_invite = 'admin' === $context && empty( $progress ) && ! empty( $tour['invitation'] );
-		$resume_step = $should_invite ? [] : $this->get_resume_step( $tour['steps'] ?? [], $progress, $screen_id, $context );
-
-		if ( ! $should_invite && ( $is_suppressed || empty( $resume_step ) ) ) {
+		if ( empty( $tour ) && empty( $menu_tours ) ) {
 			return;
 		}
 
@@ -144,12 +155,25 @@ class Module extends BaseModule {
 			'progress' => $progress,
 			'resumeStepId' => $resume_step['id'] ?? '',
 			'shouldInvite' => $should_invite,
+			'menuTours' => $menu_tours,
 			'ajax' => [
 				'url' => admin_url( 'admin-ajax.php' ),
 				'action' => self::AJAX_ACTION,
+				'restartAction' => self::RESTART_AJAX_ACTION,
 				'nonce' => wp_create_nonce( self::NONCE_ACTION ),
 			],
 		] );
+	}
+
+	private function get_editor_menu_tours(): array {
+		return array_map(
+			fn( array $tour ) => [
+				'id' => $tour['id'],
+				'label' => $tour['restart_label'] ?? esc_html__( 'Take a tour', 'elementor' ),
+				'tour' => $tour,
+			],
+			$this->tours_repository->get_menu_tours( wp_get_current_user()->roles, Tours_Repository::CONTEXT_EDITOR )
+		);
 	}
 
 	private function is_elementor_admin_page(): bool {
