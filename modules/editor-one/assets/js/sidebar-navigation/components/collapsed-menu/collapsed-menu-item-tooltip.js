@@ -9,7 +9,12 @@ const CollapsedMenuItemTooltip = ( { item, isActive, onClick, IconComponent, onM
 	return (
 		<ListItem disablePadding dense disableGutters onMouseEnter={ onMouseEnter }>
 			<Tooltip title={ item.label } placement={ isRtlLanguage ? 'left' : 'right' }>
-				<MenuItemButton onClick={ onClick } selected={ isActive } sx={ { height: 36 } }>
+				<MenuItemButton
+					data-elementor-sidebar-nav-url={ item.url }
+					onClick={ onClick }
+					selected={ isActive }
+					sx={ { height: 36 } }
+				>
 					<MenuIcon>
 						<IconComponent />
 					</MenuIcon>

@@ -3,6 +3,7 @@ import SettingsFormSave, {
 	isNavigationLeavingCurrentScreen,
 	isSafeAdminNavigationDestination,
 	resolveAdminNavigationUrl,
+	SIDEBAR_NAV_URL_ATTRIBUTE,
 	serializeSettingsForm,
 	shouldGuardSettingsLeaveNavigation,
 } from 'elementor-admin/settings-form-save';
@@ -511,6 +512,26 @@ describe( 'SettingsFormSave', () => {
 
 		expect( preventDefaultSpy ).not.toHaveBeenCalled();
 		expect( window.elementorCommon ).toBeUndefined();
+	} );
+
+	it( 'should resolve sidebar navigation URL from data attribute', () => {
+		const form = createForm();
+		const saveHandler = new SettingsFormSave( form );
+		const button = document.createElement( 'button' );
+		const child = document.createElement( 'span' );
+
+		button.setAttribute(
+			SIDEBAR_NAV_URL_ATTRIBUTE,
+			'admin.php?page=elementor-tools',
+		);
+		button.appendChild( child );
+		document.body.appendChild( button );
+
+		const resolved = saveHandler.resolveSidebarNavigationUrl( child );
+
+		expect( resolved ).toBe(
+			'https://example.com/wp-admin/admin.php?page=elementor-tools',
+		);
 	} );
 
 	it( 'should keep navigation blocked when save-and-leave does not submit', () => {

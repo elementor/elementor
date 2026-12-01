@@ -58,6 +58,7 @@ const CollapsedMenuItemPopover = ( {
 								<PopoverListItemButton
 									component="a"
 									href={ childItem.url }
+									data-elementor-sidebar-nav-url={ childItem.url }
 									onClick={ ( event ) => {
 										handleChildClick( childItem );
 

@@ -1,3 +1,4 @@
+const EXPERIMENT_PREVIOUS_VALUE_DATASET_KEY = 'elementorExperimentPreviousValue';
 const STATE_ACTIVE = 'active';
 const STATE_INACTIVE = 'inactive';
 const STATE_DEFAULT = 'default';
@@ -21,6 +22,9 @@ export default class ExperimentsMessages {
 
 	bindEvents() {
 		this.elements.selects.forEach( ( select ) => {
+			select.addEventListener( 'focus', ( e ) => {
+				e.currentTarget.dataset[ EXPERIMENT_PREVIOUS_VALUE_DATASET_KEY ] = e.currentTarget.value;
+			} );
 			select.addEventListener( 'change', ( e ) => this.onExperimentStateChange( e ) );
 		} );
 	}
@@ -64,6 +68,22 @@ export default class ExperimentsMessages {
 
 	getExperimentSelect( experimentId ) {
 		return this.elements.selects.find( ( select ) => select.matches( `[data-experiment-id="${ experimentId }"]` ) );
+	}
+
+	revertExperimentSelect( experimentId ) {
+		const select = this.getExperimentSelect( experimentId );
+
+		if ( ! select ) {
+			return;
+		}
+
+		const previousValue = select.dataset[ EXPERIMENT_PREVIOUS_VALUE_DATASET_KEY ];
+
+		if ( previousValue ) {
+			select.value = previousValue;
+		}
+
+		window.elementorAdmin?.settingsFormSave?.syncSubmitState();
 	}
 
 	setExperimentState( experimentId, state ) {
@@ -187,7 +207,7 @@ export default class ExperimentsMessages {
 				this.elements.submit.click();
 			},
 			onCancel: () => {
-				this.setExperimentState( experimentId, STATE_INACTIVE );
+				this.revertExperimentSelect( experimentId );
 			},
 		} );
 	}
@@ -206,7 +226,7 @@ export default class ExperimentsMessages {
 				this.elements.submit.click();
 			},
 			onCancel: () => {
-				this.setExperimentState( experimentId, STATE_ACTIVE );
+				this.revertExperimentSelect( experimentId );
 			},
 		} );
 	}

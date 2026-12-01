@@ -66,7 +66,11 @@ const SidebarMenuItem = ( { item, isActive, children, activeChildSlug } ) => {
 	return (
 		<>
 			<ListItem disablePadding dense disableGutters>
-				<MenuItemButton onClick={ handleClick } selected={ isActive && ! hasChildren }>
+				<MenuItemButton
+					onClick={ handleClick }
+					selected={ isActive && ! hasChildren }
+					{ ...( ! hasChildren ? { 'data-elementor-sidebar-nav-url': item.url } : {} ) }
+				>
 					<MenuIcon>
 						<IconComponent />
 					</MenuIcon>
@@ -83,6 +87,7 @@ const SidebarMenuItem = ( { item, isActive, children, activeChildSlug } ) => {
 								<ChildMenuItemButton
 									component="a"
 									href={ childItem.url }
+									data-elementor-sidebar-nav-url={ childItem.url }
 									onClick={ ( event ) => {
 										handleChildClick( childItem );
 

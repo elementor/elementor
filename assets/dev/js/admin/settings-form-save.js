@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
 
 const SETTINGS_FIELD_IGNORE_ATTRIBUTE = 'data-elementor-settings-save-ignore';
+export const SIDEBAR_NAV_URL_ATTRIBUTE = 'data-elementor-sidebar-nav-url';
 const SETTINGS_FORM_FIELD_SELECTOR = 'input, select, textarea';
 const NAV_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_nav_after_save';
 const NAV_AFTER_SAVE_INTENT_KEY = 'elementor_admin_settings_nav_after_save_intent';
@@ -368,6 +369,16 @@ export default class SettingsFormSave {
 			return resolveAdminNavigationUrl( link.getAttribute( 'href' ) );
 		}
 
+		const navHost = element.closest( `[${ SIDEBAR_NAV_URL_ATTRIBUTE }]` );
+
+		if ( navHost ) {
+			const explicitUrl = navHost.getAttribute( SIDEBAR_NAV_URL_ATTRIBUTE );
+
+			if ( explicitUrl ) {
+				return resolveAdminNavigationUrl( explicitUrl );
+			}
+		}
+
 		const label = element.textContent?.trim();
 
 		if ( ! label || ! window.editorOneSidebarConfig?.menuItems ) {
@@ -515,10 +526,6 @@ export default class SettingsFormSave {
 			this.form.requestSubmit( this.submitButton );
 		} else {
 			this.submitButton?.click();
-		}
-
-		if ( this.isDirty() ) {
-			this.allowNavigation = false;
 		}
 	}
 
