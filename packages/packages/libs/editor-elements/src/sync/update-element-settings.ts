@@ -3,22 +3,25 @@ import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-
 
 import { type ElementID } from '../types';
 import { getContainer } from './get-container';
+import { type V1Element } from './types';
 
 export type UpdateElementSettingsArgs = {
-	id: ElementID;
+	id: ElementID | ElementID[];
 	props: Props;
 	withHistory?: boolean;
 };
 
 export const updateElementSettings = ( { id, props, withHistory = true }: UpdateElementSettingsArgs ) => {
-	const container = getContainer( id );
+	const containers = ( Array.isArray( id ) ? id : [ id ] )
+		.map( ( elementId ) => getContainer( elementId ) )
+		.filter( ( container ): container is V1Element => !! container );
 
-	if ( ! container ) {
+	if ( ! containers.length ) {
 		return;
 	}
 
 	const args = {
-		container,
+		...( 1 === containers.length ? { container: containers[ 0 ] } : { containers } ),
 		settings: { ...props },
 	};
 

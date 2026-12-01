@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { createContext, useContext } from 'react';
-import { Repeater, type RepeaterItem, type SetRepeaterValuesMeta } from '@elementor/editor-controls';
-import { type ElementID } from '@elementor/editor-elements';
+import { ControlFormLabel, Repeater, type RepeaterItem, type SetRepeaterValuesMeta } from '@elementor/editor-controls';
+import { type ElementID, updateElementEditorSettings, useElementEditorSettings } from '@elementor/editor-elements';
 import { type CreateOptions } from '@elementor/editor-props';
-import { Stack } from '@elementor/ui';
+import { Stack, TextField } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { type CompositeWidgetDefinition, type CompositeWidgetRepeater } from '../types';
+import { type CompositeWidgetRepeater } from '../types';
 import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeaterItems } from './repeater-actions';
 import { type RepeaterItemValue, useRepeaterItems } from './use-repeater-items';
 import { useWidgetPartElements } from './use-widget-part-elements';
@@ -14,17 +14,14 @@ import { WidgetGeneralField } from './widget-general-field';
 
 type Props = {
 	rootId: ElementID;
-	definition: CompositeWidgetDefinition;
 	repeater: CompositeWidgetRepeater;
 };
 
 const DEFAULT_MIN_ITEMS = 0;
 
-type RepeaterContextValue = Pick< Props, 'rootId' | 'repeater' >;
+const RepeaterContext = createContext< Props | null >( null );
 
-const RepeaterContext = createContext< RepeaterContextValue | null >( null );
-
-function useRepeaterContext(): RepeaterContextValue {
+function useRepeaterContext(): Props {
 	const context = useContext( RepeaterContext );
 
 	if ( ! context ) {
@@ -34,11 +31,11 @@ function useRepeaterContext(): RepeaterContextValue {
 	return context;
 }
 
-export function WidgetRepeater( { rootId, definition, repeater }: Props ) {
+export function WidgetRepeater( { rootId, repeater }: Props ) {
 	const items = useRepeaterItems( rootId, repeater );
 	const min = repeater.min ?? DEFAULT_MIN_ITEMS;
 	const isAtMax = undefined !== repeater.max && items.length >= repeater.max;
-	const actionArgs = { rootId, definition, repeater };
+	const actionArgs = { rootId, repeater };
 
 	const setValues = (
 		_values: RepeaterItem< RepeaterItemValue >[],
@@ -78,7 +75,7 @@ export function WidgetRepeater( { rootId, definition, repeater }: Props ) {
 				adornment={ () => null }
 				itemSettings={ {
 					getId: ( { item } ) => item.id,
-					initialValues: { id: '', label: '' },
+					initialValues: { id: '' },
 					Label: ItemLabel,
 					Content: ItemFields,
 					Icon: () => null,
@@ -94,8 +91,27 @@ function getMaxItemsMessage( max?: number ): string {
 }
 
 function ItemLabel( { value, index }: { value: RepeaterItemValue; index: number } ) {
+	const editorSettings = useElementEditorSettings( value.id );
+
 	/* translators: %d: The item's position in the list. */
-	return <span>{ value.label || sprintf( __( 'Item %d', 'elementor' ), index + 1 ) }</span>;
+	return <span>{ editorSettings?.title || sprintf( __( 'Item %d', 'elementor' ), index + 1 ) }</span>;
+}
+
+function ItemName( { value }: { value: RepeaterItemValue } ) {
+	const editorSettings = useElementEditorSettings( value.id );
+
+	return (
+		<Stack gap={ 1 }>
+			<ControlFormLabel>{ __( 'Name', 'elementor' ) }</ControlFormLabel>
+			<TextField
+				size="tiny"
+				value={ editorSettings?.title ?? '' }
+				onChange={ ( { target }: React.ChangeEvent< HTMLInputElement > ) => {
+					updateElementEditorSettings( { elementId: value.id, settings: { title: target.value } } );
+				} }
+			/>
+		</Stack>
+	);
 }
 
 function ItemFields( { value }: { value: RepeaterItemValue } ) {
@@ -109,6 +125,7 @@ function ItemFields( { value }: { value: RepeaterItemValue } ) {
 
 	return (
 		<Stack p={ 2 } gap={ 1.5 }>
+			<ItemName value={ value } />
 			{ fields.map( ( field, index ) => (
 				<WidgetGeneralField
 					key={ index }

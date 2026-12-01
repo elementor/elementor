@@ -12,13 +12,11 @@ import {
 
 import { WIDGET_STRUCTURE_ORIGIN } from '../closed-structure/widget-structure-origin';
 import { prepareRepeaterItemForInsert } from '../prepare-widget-template-for-insert';
-import { type CompositeWidgetDefinition, type CompositeWidgetRepeater } from '../types';
-import { getRepeaterPrototype } from './repeaters';
+import { type CompositeWidgetRepeater } from '../types';
 import { getRepeaterContainer, getRepeaterItemElements } from './use-repeater-items';
 
 type RepeaterActionArgs = {
 	rootId: ElementID;
-	definition: CompositeWidgetDefinition;
 	repeater: CompositeWidgetRepeater;
 };
 
@@ -26,12 +24,11 @@ type ItemsArgs = RepeaterActionArgs & { itemIds: ElementID[] };
 
 type MoveArgs = RepeaterActionArgs & { from: number; to: number };
 
-export function addRepeaterItem( { rootId, definition, repeater }: RepeaterActionArgs ) {
+export function addRepeaterItem( { rootId, repeater }: RepeaterActionArgs ) {
 	const root = getContainer( rootId );
 	const container = root ? getRepeaterContainer( root, repeater ) : null;
-	const prototype = getRepeaterPrototype( definition, repeater );
 
-	if ( ! root || ! container || ! prototype ) {
+	if ( ! root || ! container ) {
 		return;
 	}
 
@@ -41,7 +38,7 @@ export function addRepeaterItem( { rootId, definition, repeater }: RepeaterActio
 		elements: [
 			{
 				container,
-				model: prepareRepeaterItemForInsert( prototype ) as CreateElementParams[ 'model' ],
+				model: prepareRepeaterItemForInsert( repeater.prototype ) as CreateElementParams[ 'model' ],
 				options: { at: getIndexAfterLastItem( container, getRepeaterItemElements( root, repeater ) ) },
 			},
 		],

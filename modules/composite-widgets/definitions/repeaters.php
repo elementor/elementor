@@ -21,7 +21,7 @@ class Repeaters {
 	const MAX_KEY = 'max';
 
 	/**
-	 * @return array<int|string, array> `general` index => repeater entry, for entries that name a container and an item.
+	 * @return array<int|string, array> `general` index => repeater entry.
 	 */
 	public static function get_entries( array $definition ): array {
 		$general = is_array( $definition['general'] ?? null ) ? $definition['general'] : [];
@@ -29,11 +29,11 @@ class Repeaters {
 		return array_filter( $general, [ self::class, 'is_entry' ] );
 	}
 
+	/**
+	 * `Shape_Rules` checks that an entry's repeater, container and item are strings before anything else reads them.
+	 */
 	public static function is_entry( $entry ): bool {
-		return is_array( $entry )
-			&& isset( $entry[ self::REPEATER_KEY ] )
-			&& is_string( $entry[ self::CONTAINER_KEY ] ?? null )
-			&& is_string( $entry[ self::ITEM_KEY ] ?? null );
+		return is_array( $entry ) && isset( $entry[ self::REPEATER_KEY ] );
 	}
 
 	public static function find_entry( array $definition, string $repeater_id ): ?array {
@@ -70,6 +70,17 @@ class Repeaters {
 		$template = is_array( $definition['template'] ?? null ) ? $definition['template'] : [];
 
 		return self::get_items( $template, $entry )[0] ?? null;
+	}
+
+	/**
+	 * The editor inserts the prototype on "Add", so every repeater entry gets one, resolved from the template when unset.
+	 */
+	public static function with_prototypes( array $definition ): array {
+		foreach ( self::get_entries( $definition ) as $index => $entry ) {
+			$definition['general'][ $index ][ self::PROTOTYPE_KEY ] = self::get_prototype( $definition, $entry );
+		}
+
+		return $definition;
 	}
 
 	/**

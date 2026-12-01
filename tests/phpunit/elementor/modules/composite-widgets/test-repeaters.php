@@ -13,10 +13,9 @@ class Test_Repeaters extends TestCase {
 	const PRICING_CARD = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json';
 	const FEATURES_REPEATER_INDEX = 1;
 
-	public function test_get_entries__keeps_only_repeaters_with_a_container_and_an_item() {
+	public function test_get_entries__keeps_only_repeater_entries() {
 		// Arrange.
 		$definition = $this->pricing_card();
-		$definition['general'][] = [ 'repeater' => 'broken' ];
 
 		// Act.
 		$entries = Repeaters::get_entries( $definition );
@@ -52,6 +51,21 @@ class Test_Repeaters extends TestCase {
 
 		// Assert.
 		$this->assertSame( $entry['prototype'], $prototype );
+	}
+
+	public function test_with_prototypes__sets_each_repeater_prototype_and_leaves_sections_alone() {
+		// Arrange.
+		$definition = $this->pricing_card();
+
+		// Act.
+		$stamped = Repeaters::with_prototypes( $definition );
+
+		// Assert.
+		$this->assertSame(
+			$definition['template']['elements'][3]['elements'][0],
+			$stamped['general'][ self::FEATURES_REPEATER_INDEX ]['prototype']
+		);
+		$this->assertSame( $definition['general'][0], $stamped['general'][0] );
 	}
 
 	public function test_get_items__returns_the_item_elements_of_the_container() {

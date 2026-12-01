@@ -3,7 +3,7 @@ import { Section, SectionsList, SettingsTab, useElement } from '@elementor/edito
 import { type ElementID } from '@elementor/editor-elements';
 
 import { type CompositeWidgetDefinition, type CompositeWidgetGeneralSection } from '../types';
-import { getSectionFields, isSection } from './general-fields';
+import { getGeneralEntries, getSectionFields, isRepeater, isSection } from './general-fields';
 import { useWidgetDefinition } from './use-widget-definition';
 import { useWidgetPartElements } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
@@ -29,18 +29,17 @@ function WidgetGeneral( { rootId, definition }: WidgetGeneralProps ) {
 	return (
 		<>
 			<SectionsList>
-				{ ( definition.general ?? [] ).map( ( entry, index ) =>
-					isSection( entry ) ? (
-						<WidgetSection key={ index } rootId={ rootId } section={ entry } />
-					) : (
-						<WidgetRepeaterSection
-							key={ index }
-							rootId={ rootId }
-							definition={ definition }
-							repeater={ entry }
-						/>
-					)
-				) }
+				{ getGeneralEntries( definition ).map( ( entry, index ) => {
+					if ( isSection( entry ) ) {
+						return <WidgetSection key={ index } rootId={ rootId } section={ entry } />;
+					}
+
+					if ( isRepeater( entry ) ) {
+						return <WidgetRepeaterSection key={ index } rootId={ rootId } repeater={ entry } />;
+					}
+
+					return null;
+				} ) }
 			</SectionsList>
 			<SettingsTab />
 		</>

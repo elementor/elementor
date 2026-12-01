@@ -39,7 +39,7 @@ export type CompositeWidgetRepeater = {
 	item_fields: CompositeWidgetField[];
 	item_label?: CompositeWidgetFieldTarget;
 	list_fields?: CompositeWidgetField[];
-	prototype?: CompositeWidgetTemplateNode;
+	prototype: CompositeWidgetTemplateNode;
 	min?: number;
 	max?: number;
 };

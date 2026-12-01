@@ -3,9 +3,27 @@ import { type V1Element, type V1ElementModelProps, type V1ElementSettingsProps }
 import { __deleteStore as deleteStore } from '@elementor/store';
 
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
-import { type CompositeWidgetDefinition, type CompositeWidgetRepeater } from '../../types';
+import {
+	type CompositeWidgetDefinition,
+	type CompositeWidgetRepeater,
+	type CompositeWidgetTemplateNode,
+} from '../../types';
 
 export const REPEATER_WIDGET_ID = 'elementor/features-list';
+
+const FEATURE_PROTOTYPE: CompositeWidgetTemplateNode = {
+	elType: 'e-flexbox',
+	part: 'feature',
+	elements: [
+		{ elType: 'widget', widgetType: 'e-svg', part: 'feature_icon' },
+		{
+			elType: 'widget',
+			widgetType: 'e-paragraph',
+			part: 'feature_text',
+			settings: { paragraph: { $$type: 'escaped-html', value: 'Template feature' } },
+		},
+	],
+};
 
 export const FEATURES_REPEATER: CompositeWidgetRepeater = {
 	repeater: 'features',
@@ -15,6 +33,7 @@ export const FEATURES_REPEATER: CompositeWidgetRepeater = {
 	item_label: { part: 'feature_text', prop: 'paragraph' },
 	item_fields: [ { label: 'Text', target: { part: 'feature_text', prop: 'paragraph' } } ],
 	list_fields: [ { label: 'List icon', target: { part: 'feature_icon', prop: 'svg' } } ],
+	prototype: FEATURE_PROTOTYPE,
 	min: 1,
 	max: 3,
 };
@@ -26,27 +45,7 @@ export const REPEATER_DEFINITION: CompositeWidgetDefinition = {
 	template: {
 		elType: 'e-flexbox',
 		part: 'root',
-		elements: [
-			{
-				elType: 'e-flexbox',
-				part: 'features',
-				elements: [
-					{
-						elType: 'e-flexbox',
-						part: 'feature',
-						elements: [
-							{ elType: 'widget', widgetType: 'e-svg', part: 'feature_icon' },
-							{
-								elType: 'widget',
-								widgetType: 'e-paragraph',
-								part: 'feature_text',
-								settings: { paragraph: { $$type: 'escaped-html', value: 'Template feature' } },
-							},
-						],
-					},
-				],
-			},
-		],
+		elements: [ { elType: 'e-flexbox', part: 'features', elements: [ FEATURE_PROTOTYPE ] } ],
 	},
 	general: [ FEATURES_REPEATER ],
 };
@@ -61,6 +60,7 @@ export type RepeaterFixture = {
 };
 
 const ITEM_TEXTS = [ 'Fast <b>sites</b>', 'Safe' ];
+export const ITEM_TITLES = [ 'Fast sites', undefined ];
 
 export function setupRepeaterFixture(): RepeaterFixture {
 	const elements = new Map< string, V1Element >();
@@ -86,16 +86,13 @@ export function setupRepeaterFixture(): RepeaterFixture {
 	const features = add( { id: 'features', elType: 'e-flexbox', part: 'features' }, root );
 	const heading = add( { id: 'heading', widgetType: 'e-heading', part: 'features_title' }, features );
 	const itemTextSettings = ITEM_TEXTS.map( ( text ) => ( { paragraph: { $$type: 'escaped-html', value: text } } ) );
-	const items = itemTextSettings.map( ( settings, index ) =>
+	const items = ITEM_TITLES.map( ( title, index ) =>
 		add(
 			{
 				id: `feature-${ index }`,
 				elType: 'e-flexbox',
 				part: 'feature',
-				elements: [
-					{ id: `feature-icon-${ index }`, widgetType: 'e-svg', part: 'feature_icon' },
-					{ id: `feature-text-${ index }`, widgetType: 'e-paragraph', part: 'feature_text', settings },
-				] as unknown as V1ElementModelProps[ 'elements' ],
+				...( title ? { editor_settings: { title } } : {} ),
 			},
 			features
 		)
@@ -111,12 +108,9 @@ export function setupRepeaterFixture(): RepeaterFixture {
 		)
 	);
 
-	root.model.set( 'elements', [
-		{
-			...features.model.toJSON(),
-			elements: [ heading.model.toJSON(), ...items.map( ( item ) => item.model.toJSON() ) ],
-		},
-	] as unknown as V1ElementModelProps[ 'elements' ] );
+	elements.forEach( ( element ) => {
+		element.model.set( 'elements', ( element.children ?? [] ).map( ( { model } ) => model ) as never );
+	} );
 
 	setCompositeWidgetDefinitions( { [ REPEATER_WIDGET_ID ]: REPEATER_DEFINITION } );
 

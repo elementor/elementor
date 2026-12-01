@@ -1,43 +1,33 @@
 import {
 	type ElementID,
+	findChildrenRecursive,
 	getAllDescendants,
 	getContainerPart,
 	type V1Element,
-	type V1ElementData,
 } from '@elementor/editor-elements';
 
 import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
 
-export function findWidgetPart( root: V1Element, part: string ): V1Element | null {
-	return findWidgetParts( root, part )[ 0 ] ?? null;
+type V1Model = V1Element[ 'model' ];
+
+export function findWidgetPart( root: V1Element, part: string, scope: V1Element = root ): V1Element | null {
+	return getAllDescendants( scope ).find( ( element ) => isWidgetPart( root, element, part ) ) ?? null;
 }
 
 export function findWidgetParts( root: V1Element, part: string ): V1Element[] {
-	return findPartsWithin( root, root, part );
+	return getAllDescendants( root ).filter( ( element ) => isWidgetPart( root, element, part ) );
 }
 
-export function findItemPart( root: V1Element, item: V1Element, part: string ): V1Element | null {
-	return findPartsWithin( root, item, part )[ 0 ] ?? null;
-}
-
-// Read from the model data: atomic children render asynchronously, so the parts of a new or duplicated item have no
+// Read from the models: atomic children render asynchronously, so the parts of a new or duplicated item have no
 // containers yet when its command ends.
 export function findWidgetPartIds( root: V1Element, part: string ): ElementID[] {
-	return findPartData( root.model.toJSON() as V1ElementData, part ).map( ( { id } ) => id );
+	const isPart = ( model: V1Model ) => model.get( 'part' ) === part;
+	const isOutsideSlot = ( model: V1Model ) => ! model.get( 'slot' );
+	const descendants = findChildrenRecursive( root.model, isPart, isOutsideSlot ).map( ( { model } ) => model );
+
+	return [ ...( isPart( root.model ) ? [ root.model ] : [] ), ...descendants ].map( ( model ) => model.get( 'id' ) );
 }
 
-export function findPartData( node: V1ElementData, part: string ): V1ElementData[] {
-	const matches = node.part === part ? [ node ] : [];
-
-	if ( node.slot ) {
-		return matches;
-	}
-
-	return [ ...matches, ...( node.elements ?? [] ).flatMap( ( child ) => findPartData( child, part ) ) ];
-}
-
-function findPartsWithin( root: V1Element, scope: V1Element, part: string ): V1Element[] {
-	return getAllDescendants( scope ).filter(
-		( element ) => getContainerPart( element ) === part && findOwnerWidgetRoot( element ) === root
-	);
+function isWidgetPart( root: V1Element, element: V1Element, part: string ): boolean {
+	return getContainerPart( element ) === part && findOwnerWidgetRoot( element ) === root;
 }
