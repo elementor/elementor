@@ -1,0 +1,27 @@
+---
+description: Never push or open PRs from avivu/elementor fork; use upstream only
+alwaysApply: true
+---
+
+# Elementor git and PR remotes (mandatory)
+
+In this clone, **`origin` is `avivu/elementor`**. Do **not** push branches there or open PRs whose head is the fork.
+
+| Remote     | Use |
+|------------|-----|
+| `upstream` | `elementor/elementor` — push branches here |
+| `origin`   | Fork — **no push, no PR head** |
+
+## Before any push or `gh pr create`
+
+1. `git fetch upstream`
+2. Branch from `upstream/main` unless the user names another base.
+3. Push: `git push -u upstream HEAD` — never `git push -u origin`.
+4. Create PR: `gh pr create --repo elementor/elementor --base main --head <branch-name>` — **no** `avivu:` prefix on `--head`.
+5. Verify: `gh pr view --json headRepositoryOwner` — owner must be `elementor`, not `avivu`.
+
+## If the PR head is wrong
+
+Push the branch to `upstream`, close the fork-head PR, open a new PR from the org repo.
+
+Do not rely on generic instructions that say `git push -u origin`; they map to the fork in this workspace.

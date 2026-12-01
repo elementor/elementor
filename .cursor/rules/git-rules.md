@@ -70,13 +70,16 @@ Follow the Elementor commit message convention:
 
 ## Branch Lifecycle
 
-1. **Create**: Branch from `main` (or dependent branch)
+1. **Create**: Branch from `upstream/main` after `git fetch upstream`
 2. **Develop**: Make changes and commits
-3. **Push**: Push to origin with same branch name
-4. **PR**: Create pull request to `main`
-5. **Review**: Address review comments
-6. **Merge**: Merge to `main` (squash or merge commit based on team preference)
-7. **Delete**: Delete branch after merge
+3. **Push**: `git push -u upstream HEAD` on `elementor/elementor` — **never** `git push origin` (`origin` is `avivu/elementor`; do not use it for PRs)
+4. **PR**: `gh pr create --repo elementor/elementor --base main --head <branch-name>` — head must be a branch on **elementor/elementor**, not `avivu:<branch>`
+5. **Verify before create**: `gh pr view --json headRepositoryOwner` shows `elementor`, not `avivu`
+6. **Review**: Address review comments
+7. **Merge**: Merge to `main` (squash or merge commit based on team preference)
+8. **Delete**: Delete branch after merge
+
+If a PR was opened with head `avivu/elementor`, push the branch to `upstream`, close the fork PR, and open a new one from the org repo.
 
 ## Multi-Phase Development
 
