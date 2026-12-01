@@ -35,7 +35,8 @@
 	}
 }
 
-#elementor-panel-elements-search-area {
+#elementor-panel-elements-search-area,
+#elementor-panel-creative-search-area {
 	background-color: var(--e-a-bg-default);
 	position: sticky;
 	inset-block-start: 0;
@@ -43,7 +44,8 @@
 	z-index: $first-layer;
 }
 
-#elementor-panel-elements-search-area:empty {
+#elementor-panel-elements-search-area:empty,
+#elementor-panel-creative-search-area:empty {
 	display: none;
 }
 
@@ -51,11 +53,13 @@
 	padding-block-end: 4px;
 }
 
-#elementor-panel-elements-search-wrapper {
+#elementor-panel-elements-search-wrapper,
+#elementor-panel-creative-search-wrapper {
 	position: relative;
 }
 
-#elementor-panel-elements-search-input {
+#elementor-panel-elements-search-input,
+#elementor-panel-creative-search-input {
 	font-size: 11px;
 	padding-block: 10px;
 	padding-inline: 29px 10px;
