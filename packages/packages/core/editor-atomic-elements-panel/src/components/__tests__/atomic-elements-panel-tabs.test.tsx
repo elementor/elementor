@@ -55,6 +55,7 @@ describe( 'AtomicElementsPanel tabs', () => {
 		expect( screen.queryByRole( 'button', { name: 'Layout' } ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Flexbox' } ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /No elements found/ ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Sticky promotion' ) ).toBeInTheDocument();
 	} );
 
 	it( 'should keep the Elements search query after switching tabs and back', () => {
@@ -75,5 +76,20 @@ describe( 'AtomicElementsPanel tabs', () => {
 		const panel = screen.getByRole( 'tabpanel' );
 
 		expect( panel ).toHaveAttribute( 'aria-labelledby', screen.getByRole( 'tab', { name: 'Elements' } ).id );
+
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+
+		expect( screen.getByRole( 'tabpanel' ) ).toHaveAttribute(
+			'aria-labelledby',
+			screen.getByRole( 'tab', { name: 'My Widgets' } ).id
+		);
+	} );
+
+	it( 'should make the My Widgets tab panel focusable since it has no focusable content', () => {
+		render( <AtomicElementsPanel { ...props } /> );
+
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+
+		expect( screen.getByRole( 'tabpanel' ) ).toHaveAttribute( 'tabindex', '0' );
 	} );
 } );

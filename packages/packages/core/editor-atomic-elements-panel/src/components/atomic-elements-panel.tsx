@@ -96,7 +96,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					<TabPanel { ...getTabPanelProps( 'elements' ) } disablePadding>
 						<ElementsTab query={ query } onQueryChange={ setQuery } />
 					</TabPanel>
-					<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding>
+					<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
 						<MyWidgetsTab />
 					</TabPanel>
 				</PanelBody>
