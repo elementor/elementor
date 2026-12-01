@@ -481,16 +481,16 @@ body:has(#editor-one-top-bar > *) {
 			position: fixed;
 			inset-block-end: 0;
 			inset-inline-start: calc(var(--editor-one-sidebar-left-offset, 160px) + var(--editor-one-sidebar-navigation-width, 240px));
-			width: calc(100vw - var(--editor-one-sidebar-left-offset, 160px) - var(--editor-one-sidebar-navigation-width, 240px));
+			inset-inline-end: 0;
 		}
 	}
 
 	#wpcontent #wpbody-content {
 		padding-block-end: 0;
+		display: flex;
+		flex-direction: column;
 
 		@media screen and (min-width: 783px) {
-			display: flex;
-			flex-direction: column;
 			overflow-y: auto;
 			height: calc(100vh - var(--e-admin-bar-height, 0px) - var(--e-top-bar-header-height, 0px));
 		}
@@ -498,6 +498,18 @@ body:has(#editor-one-top-bar > *) {
 
 	#editor-one-secondary-bar {
 		order: -1;
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 10;
+
+		> * {
+			width: 100%;
+		}
+
+		@media screen and (max-width: 782px) {
+			inset-block-start: calc(var(--e-admin-bar-height, 0px) + var(--e-top-bar-header-height, 0px));
+			margin-inline-start: -10px;
+		}
 	}
 
 	$e-notice-gap-from-top: 24px;
@@ -535,5 +547,19 @@ body:has(#editor-one-top-bar > *) {
 		.elementor-system-info-header {
 			margin-block-end: 20px;
 		}
+	}
+}
+
+$e-secondary-bar-height: 49px;
+
+@media screen and (min-width: 783px) {
+	body:has(#editor-one-secondary-bar) #wpcontent #wpbody-content {
+		scroll-padding-block-start: $e-secondary-bar-height;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	html:has(#editor-one-secondary-bar) {
+		scroll-padding-block-start: calc(46px + 48px + #{$e-secondary-bar-height});
 	}
 }

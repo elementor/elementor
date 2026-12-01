@@ -77,20 +77,26 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $this->registry->get( self::ICON_BUTTON_ID )['source'] );
 	}
 
-	public function test_register__template_built_with_builders_matches_icon_button_json() {
+	public function test_register__definition_built_with_builders_matches_icon_button_json() {
 		// Arrange.
 		$json = $this->read_example( 'icon-button.json' );
 		$definition = Widget_Definition::make( self::ICON_BUTTON_ID )
 			->title( 'Icon button' )
 			->template( $this->build_icon_button_template() )
-			->general( $json['general'] );
+			->general( $json['general'] )
+			->style( [ 'quick_edit' => $json['style']['quick_edit'] ] )
+			->default_style( 'root', $this->build_icon_button_root_style() );
 
 		// Act.
 		$registered = $this->registry->register( $definition );
 
 		// Assert.
+		$registered_definition = $this->registry->get( self::ICON_BUTTON_ID );
+
 		$this->assertTrue( $registered );
-		$this->assertEquals( $json['template'], $this->strip_builder_defaults( $this->registry->get( self::ICON_BUTTON_ID )['template'] ) );
+		$this->assertEquals( $json['template'], $this->strip_builder_defaults( $registered_definition['template'] ) );
+		$this->assertEquals( $json['style']['defaults'], $registered_definition['style']['defaults'] );
+		$this->assertSame( $json['style']['quick_edit'], $registered_definition['style']['quick_edit'] );
 	}
 
 	public function test_register__rejects_a_declared_site_source() {
@@ -148,9 +154,13 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertSame( [], $this->registry->all() );
 	}
 
-	public function test_register__migrates_template_and_preset_values() {
+	public function test_register__migrates_template_default_and_preset_values() {
 		// Arrange.
 		$definition = $this->read_example( 'pricing-card.json' );
+		$legacy_border_radius = [
+			'$$type' => 'border-radius',
+			'value' => [ 'top-left' => Size_Prop_Type::generate( [ 'size' => 12, 'unit' => 'px' ] ) ],
+		];
 		$definition['template']['elements'][1]['settings']['title'] = [
 			'$$type' => 'html-v3',
 			'value' => [
@@ -158,21 +168,23 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 				'children' => [],
 			],
 		];
-		$definition['style']['appearance'][0]['options'][1]['set'][0]['style']['desktop']['border-radius'] = [
-			'$$type' => 'border-radius',
-			'value' => [ 'top-left' => Size_Prop_Type::generate( [ 'size' => 12, 'unit' => 'px' ] ) ],
-		];
+		$definition['style']['defaults']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
+		$definition['style']['appearance'][0]['options'][1]['styles']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
 
 		// Act.
 		$this->registry->register( $definition );
 
 		// Assert.
 		$registered = $this->registry->get( 'elementor/pricing-card' );
-		$preset_props = $registered['style']['appearance'][0]['options'][1]['set'][0]['style']['desktop'];
+		$default_props = $registered['style']['defaults']['root']['variants'][0]['props'];
+		$preset_props = $registered['style']['appearance'][0]['options'][1]['styles']['root']['variants'][0]['props'];
 
 		$this->assertSame( Escaped_Html_Prop_Type::generate( 'Pro' ), $registered['template']['elements'][1]['settings']['title'] );
-		$this->assertSame( 'border-radius-v2', $preset_props['border-radius']['$$type'] );
-		$this->assertArrayHasKey( 'start-start', $preset_props['border-radius']['value'] );
+
+		foreach ( [ $default_props, $preset_props ] as $props ) {
+			$this->assertSame( 'border-radius-v2', $props['border-radius']['$$type'] );
+			$this->assertArrayHasKey( 'start-start', $props['border-radius']['value'] );
+		}
 	}
 
 	public function test_register__rejects_a_code_definition_in_the_site_namespace() {
@@ -269,10 +281,10 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		);
 	}
 
-	private function build_icon_button_template(): array {
+	private function build_icon_button_root_style(): Style_Definition {
 		$size = fn ( int $px ) => Size_Prop_Type::generate( [ 'size' => $px, 'unit' => 'px' ] );
 
-		$root_style = Style_Definition::make()->add_variant(
+		return Style_Definition::make()->add_variant(
 			Style_Variant::make()->set_breakpoint( 'desktop' )->add_props( [
 				'flex-direction' => String_Prop_Type::generate( 'row' ),
 				'align-items' => String_Prop_Type::generate( 'center' ),
@@ -284,7 +296,9 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 				'border-color' => Color_Prop_Type::generate( '#111111' ),
 			] )
 		);
+	}
 
+	private function build_icon_button_template(): array {
 		return Element_Builder::make( 'e-flexbox' )
 			->part( 'root' )
 			->settings( [
@@ -293,7 +307,6 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 					'isTargetBlank' => Boolean_Prop_Type::generate( false ),
 				] ),
 			] )
-			->local_style( $root_style )
 			->children( [
 				Widget_Builder::make( 'e-svg' )->part( 'icon' )->build(),
 				Widget_Builder::make( 'e-paragraph' )

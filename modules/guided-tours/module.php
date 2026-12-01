@@ -3,6 +3,7 @@
 namespace Elementor\Modules\GuidedTours;
 
 use Elementor\Core\Base\Module as BaseModule;
+use Elementor\Modules\EditorOne\Classes\Menu_Data_Provider;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -10,12 +11,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Module extends BaseModule {
 	const AJAX_ACTION = 'elementor_guided_tours_update_progress';
+	const RESTART_AJAX_ACTION = 'elementor_guided_tours_restart';
 	const NONCE_ACTION = 'elementor-guided-tours-progress';
 	const EDITOR_SCREEN_ID = 'elementor-editor';
 
 	private const DRIVER_ASSET_VERSION = '1.10.2';
 	private const DRIVER_SCRIPT_HANDLE = 'elementor-guided-tours-driver';
 	private const SCRIPT_HANDLE = 'elementor-guided-tours';
+	private const THEME_TOKENS_HANDLE = 'e-theme-ui-light';
 
 	private Progress_Manager $progress_manager;
 	private Tours_Repository $tours_repository;
@@ -32,6 +35,8 @@ class Module extends BaseModule {
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_assets' ] );
 		add_action( 'elementor/editor/after_enqueue_scripts', [ $this, 'enqueue_editor_assets' ] );
 		add_action( 'wp_ajax_' . self::AJAX_ACTION, [ $this, 'update_progress' ] );
+		add_action( 'wp_ajax_' . self::RESTART_AJAX_ACTION, [ $this, 'restart_tour' ] );
+		add_filter( 'elementor/editor-one/secondary-bar/guided_tours', [ $this, 'get_secondary_bar_tours' ] );
 	}
 
 	public function get_name(): string {
@@ -60,10 +65,25 @@ class Module extends BaseModule {
 		$this->maybe_enqueue_tour_assets( self::EDITOR_SCREEN_ID, 'editor' );
 	}
 
+	private function maybe_enqueue_theme_tokens( string $context ): void {
+		if ( 'admin' !== $context ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			self::THEME_TOKENS_HANDLE,
+			$this->get_css_assets_url( 'theme-light' ),
+			[],
+			ELEMENTOR_VERSION
+		);
+	}
+
 	private function maybe_enqueue_tour_assets( string $screen_id, string $context = 'admin' ): void {
 		$tour = $this->tours_repository->get_eligible_tour(
 			$screen_id,
-			wp_get_current_user()->roles
+			wp_get_current_user()->roles,
+			'admin' === $context && $this->is_elementor_admin_page(),
+			fn( array $candidate ) => ! empty( $this->progress_manager->get_progress( $candidate['id'], $candidate['version'] ) )
 		);
 
 		if ( empty( $tour ) ) {
@@ -71,10 +91,11 @@ class Module extends BaseModule {
 		}
 
 		$progress = $this->progress_manager->get_progress( $tour['id'], $tour['version'] );
+		$is_suppressed = $this->progress_manager->should_suppress_tour( $tour['id'], $tour['version'] );
+		$should_invite = 'admin' === $context && empty( $progress ) && ! empty( $tour['invitation'] );
+		$resume_step = $should_invite ? [] : $this->get_resume_step( $tour['steps'] ?? [], $progress, $screen_id, $context );
 
-		$resume_step = $this->get_resume_step_for_screen( $tour['steps'] ?? [], $progress, $screen_id );
-
-		if ( $this->progress_manager->should_suppress_tour( $tour['id'], $tour['version'] ) || empty( $resume_step ) ) {
+		if ( ! $should_invite && ( $is_suppressed || empty( $resume_step ) ) ) {
 			return;
 		}
 
@@ -84,6 +105,8 @@ class Module extends BaseModule {
 			[],
 			self::DRIVER_ASSET_VERSION
 		);
+		$this->maybe_enqueue_theme_tokens( $context );
+
 		wp_enqueue_style(
 			self::SCRIPT_HANDLE,
 			$this->get_css_assets_url( 'modules/guided-tours/guided-tours' ),
@@ -112,13 +135,15 @@ class Module extends BaseModule {
 				'done' => esc_html__( 'Done', 'elementor' ),
 				'next' => esc_html__( 'Next', 'elementor' ),
 				'previous' => esc_html__( 'Previous', 'elementor' ),
+				'close' => esc_html__( 'Close', 'elementor' ),
 				/* translators: 1: Current step number, 2: Total steps in the tour. */
 				'progress' => esc_html__( '%1$s of %2$s', 'elementor' ),
 			],
 			'tour' => $tour,
 			'screenId' => $screen_id,
 			'progress' => $progress,
-			'resumeStepId' => $resume_step['id'],
+			'resumeStepId' => $resume_step['id'] ?? '',
+			'shouldInvite' => $should_invite,
 			'ajax' => [
 				'url' => admin_url( 'admin-ajax.php' ),
 				'action' => self::AJAX_ACTION,
@@ -127,7 +152,63 @@ class Module extends BaseModule {
 		] );
 	}
 
-	private function get_resume_step_for_screen( array $steps, array $progress, string $screen_id ): array {
+	private function is_elementor_admin_page(): bool {
+		return class_exists( Menu_Data_Provider::class ) && Menu_Data_Provider::instance()->is_editor_one_admin_page();
+	}
+
+	public function get_secondary_bar_tours( $secondary_bar_tours ): array {
+		if ( ! $this->can_current_user_view_tours() ) {
+			return (array) $secondary_bar_tours;
+		}
+
+		$tours = $this->tours_repository->get_menu_tours( wp_get_current_user()->roles );
+
+		if ( empty( $tours ) ) {
+			return (array) $secondary_bar_tours;
+		}
+
+		return [
+			'ajax' => [
+				'url' => admin_url( 'admin-ajax.php' ),
+				'action' => self::RESTART_AJAX_ACTION,
+				'nonce' => wp_create_nonce( self::NONCE_ACTION ),
+			],
+			'items' => array_map(
+				fn( array $tour ) => [
+					'id' => $tour['id'],
+					'label' => $tour['restart_label'] ?? esc_html__( 'Take a tour', 'elementor' ),
+				],
+				$tours
+			),
+		];
+	}
+
+	public function restart_tour(): void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+
+		if ( ! $this->can_current_user_view_tours() ) {
+			wp_send_json_error( null, \WP_Http::FORBIDDEN );
+		}
+
+		$tour_id = sanitize_key( wp_unslash( $_POST['tourId'] ?? '' ) );
+		$tour = $this->tours_repository->get_tour_by_id( $tour_id, wp_get_current_user()->roles );
+
+		if ( empty( $tour ) ) {
+			wp_send_json_error( null, \WP_Http::NOT_FOUND );
+		}
+
+		$first_step = $tour['steps'][0];
+
+		if ( ! $this->progress_manager->restart( $tour['id'], $tour['version'], $first_step['id'] ) ) {
+			wp_send_json_error( null, \WP_Http::INTERNAL_SERVER_ERROR );
+		}
+
+		wp_send_json_success( [
+			'url' => admin_url( $first_step['url'] ?? '' ),
+		] );
+	}
+
+	private function get_resume_step( array $steps, array $progress, string $screen_id, string $context ): array {
 		if ( empty( $steps ) || '' === $screen_id ) {
 			return [];
 		}
@@ -138,30 +219,12 @@ class Module extends BaseModule {
 			return ( $first_step['screen'] ?? '' ) === $screen_id ? $first_step : [];
 		}
 
-		$progress_index = null;
-
-		foreach ( $steps as $index => $step ) {
+		foreach ( $steps as $step ) {
 			if ( ( $step['id'] ?? '' ) !== $progress['step_id'] ) {
 				continue;
 			}
 
-			$progress_index = $index;
-
-			if ( ( $step['screen'] ?? '' ) === $screen_id ) {
-				return $step;
-			}
-
-			break;
-		}
-
-		if ( null === $progress_index ) {
-			return [];
-		}
-
-		foreach ( array_slice( $steps, $progress_index + 1 ) as $step ) {
-			if ( ( $step['screen'] ?? '' ) === $screen_id ) {
-				return $step;
-			}
+			return 'admin' === $context || ( $step['screen'] ?? '' ) === $screen_id ? $step : [];
 		}
 
 		return [];

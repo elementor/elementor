@@ -35,7 +35,16 @@ class Test_Module extends Elementor_Test_Base {
 		$settings = apply_filters( 'elementor/editor/localize_settings', [ 'elementsPresets' => [] ] );
 
 		// Assert.
-		$this->assertSame( Module::EDITOR_DEFINITION_KEYS, array_keys( $settings['compositeWidgets'][ self::ICON_BUTTON_ID ] ) );
+		$icon_button = $settings['compositeWidgets'][ self::ICON_BUTTON_ID ];
+
+		$this->assertSame(
+			array_merge( Module::EDITOR_DEFINITION_KEYS, [ Module::EDITOR_WIDGET_STYLES_KEY ] ),
+			array_keys( $icon_button )
+		);
+		$this->assertSame(
+			'e-w-elementor_icon-button__label--button_style--outline',
+			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['button_style']['outline']['label']
+		);
 		$this->assertSame(
 			self::ICON_BUTTON_ID,
 			$settings['elementsPresets']['composite-widget-elementor-icon-button']['replacements']['custom']['compositeWidgetId']

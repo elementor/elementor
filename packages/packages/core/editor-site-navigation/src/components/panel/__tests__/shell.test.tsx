@@ -3,6 +3,7 @@ import { renderWithQuery } from 'test-utils';
 import { screen } from '@testing-library/react';
 
 import useAccessiblePanelPostTypes from '../../../hooks/use-accessible-panel-post-types';
+import { registerSiteContentSection, resetSiteContentSections } from '../../../site-content-sections';
 import Shell from '../shell';
 
 jest.mock( '../../../hooks/use-posts', () => ( {
@@ -37,15 +38,27 @@ jest.mock( '../../../hooks/use-accessible-panel-post-types', () => ( {
 	default: jest.fn(),
 } ) );
 
+jest.mock( '../../../hooks/use-posts-baseline-total', () => ( {
+	usePostsBaselineTotal: jest.fn( () => ( {
+		data: 0,
+		isPending: false,
+	} ) ),
+} ) );
+
 const mockUseAccessiblePanelPostTypes = jest.mocked( useAccessiblePanelPostTypes );
 
 describe( 'Shell', () => {
 	beforeEach( () => {
+		resetSiteContentSections();
 		mockUseAccessiblePanelPostTypes.mockReturnValue( {
 			accessiblePostTypes: [ 'page', 'post' ],
 			isUserPending: false,
 			showUserLoadError: false,
 		} );
+	} );
+
+	afterEach( () => {
+		resetSiteContentSections();
 	} );
 
 	it( 'shows no sections while user capabilities are pending', () => {
@@ -75,7 +88,7 @@ describe( 'Shell', () => {
 		expect( screen.queryByText( 'Pages' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'opens the first accessible section by default', () => {
+	it( 'opens the site content hub by default', () => {
 		mockUseAccessiblePanelPostTypes.mockReturnValue( {
 			accessiblePostTypes: [ 'post' ],
 			isUserPending: false,
@@ -84,8 +97,8 @@ describe( 'Shell', () => {
 
 		renderWithQuery( <Shell /> );
 
-		expect( screen.getByRole( 'button', { name: 'Posts (0)' } ) ).toBeInTheDocument();
-		expect( screen.getByPlaceholderText( 'Search' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Posts' } ) ).toBeInTheDocument();
+		expect( screen.queryByPlaceholderText( 'Search' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'falls back to all sections when user capabilities fail to load but the env gate allows access', () => {
@@ -99,6 +112,19 @@ describe( 'Shell', () => {
 
 		expect( screen.getByText( 'Pages' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Posts' ) ).toBeInTheDocument();
+	} );
+
+	it( 'lists registered extension sections on the hub', () => {
+		registerSiteContentSection( {
+			id: 'popups',
+			label: 'Popups',
+			render: () => null,
+		} );
+
+		renderWithQuery( <Shell /> );
+
+		expect( screen.getByRole( 'button', { name: 'Popups' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Content types' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows an error message when user capabilities fail to load', () => {

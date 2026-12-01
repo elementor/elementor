@@ -2,7 +2,28 @@ import {
 	contentPanelListItemButtonSx,
 	getContentPanelListItemRowStateSx,
 	getContentPanelListItemSx,
+	getContentPanelShellHeaderStackSx,
 } from '../content-panel-chrome';
+
+describe( 'getContentPanelShellHeaderStackSx', () => {
+	it( 'offsets sidebar PanelHeader padding so trailing controls match body inset', () => {
+		expect( getContentPanelShellHeaderStackSx( true ) ).toEqual(
+			expect.objectContaining( {
+				paddingInlineEnd: 1,
+				paddingInlineStart: 0,
+			} )
+		);
+	} );
+
+	it( 'applies full body inset when legacy panel chrome is used', () => {
+		expect( getContentPanelShellHeaderStackSx( false ) ).toEqual(
+			expect.objectContaining( {
+				paddingInline: 2,
+				py: 1,
+			} )
+		);
+	} );
+} );
 
 describe( 'getContentPanelListItemSx', () => {
 	it( 'reserves trailing space for secondary actions on the list row button', () => {
@@ -19,17 +40,19 @@ describe( 'getContentPanelListItemSx', () => {
 } );
 
 describe( 'getContentPanelListItemRowStateSx', () => {
-	it( 'applies selected background on the list row container', () => {
+	it( 'applies selected background on the list row button', () => {
 		expect( getContentPanelListItemRowStateSx( true, true ) ).toEqual(
 			expect.objectContaining( {
-				backgroundColor: 'action.selected',
+				'&&': expect.objectContaining( {
+					backgroundColor: 'action.selected',
+				} ),
 			} )
 		);
 	} );
 } );
 
 describe( 'contentPanelListItemButtonSx', () => {
-	it( 'keeps the row button background transparent so the list item can paint selection', () => {
+	it( 'keeps the default row button background transparent', () => {
 		expect( contentPanelListItemButtonSx ).toEqual(
 			expect.objectContaining( {
 				backgroundColor: 'transparent',

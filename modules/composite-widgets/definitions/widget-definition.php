@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\CompositeWidgets\Definitions;
 
+use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -21,6 +23,9 @@ class Widget_Definition {
 	private array $template = [];
 	private array $general = [];
 	private ?array $style = null;
+
+	/** @var array<string, array{variants: array}> */
+	private array $default_styles = [];
 
 	/**
 	 * Ids are `<namespace>/<name>`; site widgets use the `site` namespace.
@@ -83,6 +88,14 @@ class Widget_Definition {
 		return $this;
 	}
 
+	public function default_style( string $part, Style_Definition $style ): self {
+		$this->default_styles[ $part ] = [
+			'variants' => $style->build( $part )['variants'],
+		];
+
+		return $this;
+	}
+
 	public function build(): array {
 		$definition = [
 			'id' => $this->id,
@@ -94,9 +107,20 @@ class Widget_Definition {
 			'detachable' => $this->detachable,
 			'template' => $this->template,
 			'general' => $this->general,
-			'style' => $this->style,
+			'style' => $this->build_style(),
 		];
 
 		return array_filter( $definition, fn ( $value ) => null !== $value );
+	}
+
+	private function build_style(): ?array {
+		if ( empty( $this->default_styles ) ) {
+			return $this->style;
+		}
+
+		$style = $this->style ?? [];
+		$style['defaults'] = array_merge( $style['defaults'] ?? [], $this->default_styles );
+
+		return $style;
 	}
 }

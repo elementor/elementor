@@ -9,11 +9,14 @@ jest.mock( '../elements-panel-switcher', () => ( { ElementsPanelSwitcher: () => 
 jest.mock( '@elementor/editor-panels', () => {
 	const Passthrough = ( { children }: React.PropsWithChildren ) => <div>{ children }</div>;
 
+	const Main = ( { children }: React.PropsWithChildren ) => <main>{ children }</main>;
+
 	return {
 		Panel: Passthrough,
-		PanelBody: Passthrough,
+		PanelBody: Main,
 		PanelHeader: Passthrough,
 		PanelHeaderTitle: Passthrough,
+		PanelStickyPromotion: () => <aside>Sticky promotion</aside>,
 	};
 } );
 
@@ -35,7 +38,7 @@ describe( 'AtomicElementsPanel groups', () => {
 
 		// Assert.
 		expect( screen.getAllByRole( 'button', { expanded: true } ).map( ( { textContent } ) => textContent ) ).toEqual(
-			[ 'Layout', 'Basic', 'Form' ]
+			[ 'Layout', 'Content', 'Form' ]
 		);
 		expect( screen.getByRole( 'button', { name: 'Flexbox' } ) ).toBeInTheDocument();
 	} );
@@ -205,5 +208,20 @@ describe( 'AtomicElementsPanel search', () => {
 
 		// Assert.
 		expect( input ).toHaveValue( '' );
+	} );
+} );
+
+describe( 'AtomicElementsPanel sticky promotion', () => {
+	it( 'should render the sticky promotion after the panel body, outside the scrolling list', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		const promotion = screen.getByRole( 'complementary' );
+		expect( promotion ).toHaveTextContent( 'Sticky promotion' );
+		expect( screen.getByRole( 'main' ) ).not.toContainElement( promotion );
 	} );
 } );
