@@ -68,6 +68,7 @@ export default class ExperimentsMessages {
 
 	setExperimentState( experimentId, state ) {
 		this.getExperimentSelect( experimentId ).value = state;
+		window.elementorAdmin?.settingsFormSave?.syncSubmitState();
 	}
 
 	getExperimentActualState( experimentId ) {

@@ -32,6 +32,18 @@ describe( 'serializeSettingsForm', () => {
 		expect( snapshot ).not.toContain( 'off' );
 	} );
 
+	it( 'should ignore fields marked as excluded from settings save tracking', () => {
+		const form = createForm( `
+			<input type="text" name="tracked" value="1">
+			<input type="text" name="from" value="https://old.test" data-elementor-settings-save-ignore>
+		` );
+
+		const snapshot = serializeSettingsForm( form );
+
+		expect( snapshot ).toContain( 'tracked\u00001' );
+		expect( snapshot ).not.toContain( 'from' );
+	} );
+
 	it( 'should produce the same snapshot when values are unchanged', () => {
 		const form = createForm( `
 			<input type="text" name="b_field" value="2">
@@ -188,14 +200,14 @@ describe( 'SettingsFormSave', () => {
 		expect( sessionStorage.getItem( 'elementor_admin_settings_scroll_y_after_save' ) ).not.toBeNull();
 	} );
 
-	it( 'should redirect after save when form is clean and intent is set', () => {
+	it( 'should redirect after save when settings-updated and intent are set', () => {
 		const assignMock = jest.fn();
 
 		delete window.location;
 		window.location = {
 			origin: TEST_ORIGIN,
-			href: 'https://example.com/wp-admin/admin.php?page=elementor-role-manager',
-			search: '?page=elementor-role-manager',
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-role-manager&settings-updated=true',
+			search: '?page=elementor-role-manager&settings-updated=true',
 			assign: assignMock,
 		};
 
@@ -287,6 +299,31 @@ describe( 'SettingsFormSave', () => {
 		expect( sessionStorage.getItem( NAV_AFTER_SAVE_INTENT_KEY ) ).toBeNull();
 	} );
 
+	it( 'should clear stale save-and-navigate intent when the save did not complete', () => {
+		const assignMock = jest.fn();
+
+		delete window.location;
+		window.location = {
+			origin: TEST_ORIGIN,
+			href: 'https://example.com/wp-admin/admin.php?page=elementor-settings',
+			search: '?page=elementor-settings',
+			assign: assignMock,
+		};
+
+		sessionStorage.setItem(
+			NAV_AFTER_SAVE_STORAGE_KEY,
+			'https://example.com/wp-admin/admin.php?page=elementor-tools',
+		);
+		sessionStorage.setItem( NAV_AFTER_SAVE_INTENT_KEY, '1' );
+
+		const form = createForm();
+		new SettingsFormSave( form );
+
+		expect( assignMock ).not.toHaveBeenCalled();
+		expect( sessionStorage.getItem( NAV_AFTER_SAVE_STORAGE_KEY ) ).toBeNull();
+		expect( sessionStorage.getItem( NAV_AFTER_SAVE_INTENT_KEY ) ).toBeNull();
+	} );
+
 	it( 'should block cross-screen navigation when the form is dirty', () => {
 		const assignMock = jest.fn();
 		const leaveDialogOptions = { current: null };
@@ -313,6 +350,8 @@ describe( 'SettingsFormSave', () => {
 		const field = form.querySelector( '[name="sample"]' );
 		const link = document.createElement( 'a' );
 		const destination = 'https://example.com/wp-admin/admin.php?page=elementor-tools';
+
+		form.requestSubmit = jest.fn();
 
 		field.value = 'updated';
 		saveHandler.syncSubmitState();
@@ -363,15 +402,12 @@ describe( 'SettingsFormSave', () => {
 		const form = createForm();
 		const saveHandler = new SettingsFormSave( form );
 		const field = form.querySelector( '[name="sample"]' );
-		const link = document.createElement( 'a' );
 		const destination = 'https://example.com/wp-admin/admin.php?page=elementor-tools';
 
 		field.value = 'updated';
 		saveHandler.syncSubmitState();
-
-		link.href = 'admin.php?page=elementor-tools';
-		document.body.appendChild( link );
-		link.dispatchEvent( new MouseEvent( 'click', { bubbles: true, cancelable: true } ) );
+		saveHandler.pendingNavigationUrl = destination;
+		saveHandler.showNativeLeaveDialog( destination );
 
 		expect( confirmMock ).toHaveBeenCalled();
 		expect( assignMock ).toHaveBeenCalledWith( destination );

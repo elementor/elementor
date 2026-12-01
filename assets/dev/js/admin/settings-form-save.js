@@ -1,5 +1,6 @@
 import { __ } from '@wordpress/i18n';
 
+const SETTINGS_FIELD_IGNORE_ATTRIBUTE = 'data-elementor-settings-save-ignore';
 const SETTINGS_FORM_FIELD_SELECTOR = 'input, select, textarea';
 const NAV_AFTER_SAVE_STORAGE_KEY = 'elementor_admin_settings_nav_after_save';
 const NAV_AFTER_SAVE_INTENT_KEY = 'elementor_admin_settings_nav_after_save_intent';
@@ -14,7 +15,7 @@ export function serializeSettingsForm( form ) {
 	const entries = [];
 
 	form.querySelectorAll( SETTINGS_FORM_FIELD_SELECTOR ).forEach( ( field ) => {
-		if ( ! field.name || field.disabled ) {
+		if ( ! field.name || field.disabled || field.hasAttribute( SETTINGS_FIELD_IGNORE_ATTRIBUTE ) ) {
 			return;
 		}
 
@@ -148,9 +149,13 @@ export default class SettingsFormSave {
 	completeNavigationAfterSave() {
 		const destination = sessionStorage.getItem( NAV_AFTER_SAVE_STORAGE_KEY );
 		const hasNavIntent = '1' === sessionStorage.getItem( NAV_AFTER_SAVE_INTENT_KEY );
-		const saveSucceeded = this.wasSettingsSavedForRedirect() || ! this.isDirty();
 
-		if ( ! destination || ! hasNavIntent || ! saveSucceeded ) {
+		if ( ! destination || ! hasNavIntent ) {
+			return;
+		}
+
+		if ( ! this.wasSettingsSavedForRedirect() ) {
+			this.clearNavigationAfterSaveStorage();
 			return;
 		}
 
@@ -204,6 +209,16 @@ export default class SettingsFormSave {
 	bindNavigationGuard() {
 		this.onDocumentClick = ( event ) => {
 			if ( this.allowNavigation || ! this.isDirty() ) {
+				return;
+			}
+
+			if (
+				0 !== event.button
+				|| event.metaKey
+				|| event.ctrlKey
+				|| event.shiftKey
+				|| event.altKey
+			) {
 				return;
 			}
 
