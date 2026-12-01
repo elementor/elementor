@@ -35,6 +35,7 @@ const CAPABILITY_EXPORTS = {
 	clamp: [ 'clamp' ],
 	cubicBezier: [ 'cubicBezier' ],
 	delay: [ 'delay' ],
+	frame: [ 'frame.update', 'cancelFrame' ],
 	distance: [ 'distance' ],
 	interpolate: [ 'interpolate' ],
 	mapValue: [ 'mapValue' ],
@@ -61,11 +62,15 @@ export function resolve( capability ) {
 		return undefined;
 	}
 
-	return window.Motion[ exportNames[ 0 ] ];
+	return getExport( exportNames[ 0 ] );
+}
+
+function getExport( exportName ) {
+	return exportName.split( '.' ).reduce( ( target, key ) => target?.[ key ], window?.Motion );
 }
 
 function isFunctionExport( exportName ) {
-	return 'function' === typeof window?.Motion?.[ exportName ];
+	return 'function' === typeof getExport( exportName );
 }
 
 export function isAvailable( ...capabilities ) {
@@ -117,11 +122,11 @@ export const transformValue = delegate( 'transformValue' );
 export const wrap = delegate( 'wrap' );
 
 export function frame( callback ) {
-	const motion = window?.Motion;
-
-	if ( ! motion?.frame?.update || 'function' !== typeof motion.cancelFrame ) {
+	if ( ! isAvailable( 'frame' ) ) {
 		return null;
 	}
+
+	const motion = window.Motion;
 
 	motion.frame.update( callback, true );
 
