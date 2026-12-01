@@ -16,6 +16,7 @@ const MOTION_PACKAGE_JSON = join( ROOT, 'node_modules/motion/package.json' );
 const MOTION_ENTRIES = {
 	'motion-presets': 'scripts/motion/entries/presets.js',
 	'motion-code-effects': 'scripts/motion/entries/code-effects.js',
+	'motion-code-effects-drag': 'scripts/motion/entries/code-effects-drag.js',
 };
 
 const INPUT_FILES = [

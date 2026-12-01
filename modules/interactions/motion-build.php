@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Motion_Build {
 	const PRESETS = 'motion-presets';
 	const CODE_EFFECTS = 'motion-code-effects';
+	const CODE_EFFECTS_DRAG = 'motion-code-effects-drag';
 
 	const CODE_EFFECT_KEY = 'code_effect';
 	const DRAG_TRIGGER = 'drag';
@@ -18,10 +19,11 @@ class Motion_Build {
 	private static $selected_build = self::PRESETS;
 
 	public static function for_interactions( array $elements_interactions ): string {
-		if (
-			self::has_key( $elements_interactions, self::CODE_EFFECT_KEY ) ||
-			self::has_trigger( $elements_interactions, self::DRAG_TRIGGER )
-		) {
+		if ( self::has_trigger( $elements_interactions, self::DRAG_TRIGGER ) ) {
+			return self::CODE_EFFECTS_DRAG;
+		}
+
+		if ( self::has_key( $elements_interactions, self::CODE_EFFECT_KEY ) ) {
 			return self::CODE_EFFECTS;
 		}
 
