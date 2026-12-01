@@ -2,6 +2,7 @@ body {
 	--e-editor-navigator-width: 240px;
 	--e-editor-navigator-indicator-width: 3px;
 	--e-editor-navigator-promotion-height: 30px;
+	--e-editor-navigator-structure-filter-width: min(224px, calc(100vw - 16px));
 }
 
 #elementor-navigator {
@@ -83,6 +84,7 @@ body {
 
 	&__structure-filter {
 		position: relative;
+		overflow: visible;
 		display: grid;
 		place-items: center;
 		align-self: center;
@@ -95,6 +97,13 @@ body {
 		background: transparent;
 		color: var(--e-a-color-txt);
 		cursor: pointer;
+
+		svg {
+			display: block;
+			width: 15px;
+			height: 15px;
+			fill: currentColor;
+		}
 
 		&:hover,
 		&:focus-visible,
@@ -121,9 +130,11 @@ body {
 		inset: auto;
 		z-index: 110;
 		box-sizing: border-box;
-		width: min(224px, calc(100vw - 16px));
+		width: var(--e-editor-navigator-structure-filter-width);
+		max-height: calc(100dvh - 16px);
 		margin: 0;
 		padding: 12px;
+		overflow: auto;
 		border: var(--e-a-border);
 		border-radius: 8px;
 		background: var(--e-a-bg-default);
@@ -137,6 +148,7 @@ body {
 	}
 
 	&__structure-filter-group {
+		min-width: 0;
 		margin: 0;
 		padding: 0;
 		border: 0;
@@ -144,20 +156,15 @@ body {
 		legend {
 			margin-block-end: 4px;
 			padding: 0 4px;
-			font-size: 11px;
-			font-weight: 600;
 		}
 
 		label {
 			display: flex;
 			align-items: center;
-			justify-content: space-between;
-			gap: 8px;
 			min-height: 30px;
 			padding: 0 4px;
 			border-radius: 4px;
 			cursor: pointer;
-			font-size: 12px;
 
 			&:hover {
 				background: var(--e-a-bg-hover);
@@ -165,14 +172,77 @@ body {
 		}
 	}
 
-	&__structure-filter-empty {
-		padding: 24px 16px;
-		text-align: center;
-		color: var(--e-a-color-txt-muted);
-		font-size: 12px;
+	&__structure-indication-options label {
+		justify-content: space-between;
+		gap: 8px;
+	}
 
-		button {
-			margin-block-start: 8px;
+	&__structure-checkbox-options label {
+		gap: 8px;
+
+		input {
+			appearance: auto;
+			flex: none;
+			width: 14px;
+			height: 14px;
+			margin: 0;
+			accent-color: var(--e-a-color-txt-accent);
+			cursor: pointer;
+		}
+	}
+
+	&__structure-filter:focus-visible,
+	&__structure-checkbox-options input:focus-visible {
+		outline: 2px solid var(--e-a-color-txt-accent);
+		outline-offset: 1px;
+	}
+
+	@media (pointer: coarse) {
+		.elementor-navigator__structure-filter-group label {
+			min-height: 44px;
+		}
+	}
+
+	&__structure-filter-empty-host[hidden] {
+		display: none !important;
+	}
+
+	&__elements--structure-filter-empty {
+
+		> .elementor-navigator__element {
+			display: none !important;
+		}
+	}
+
+	&__structure-filter-empty {
+		padding: 24px 16px 16px;
+		text-align: center;
+		color: var(--e-a-color-txt-secondary);
+
+		svg,
+		.eicon-filter {
+			display: block;
+			margin: 0 auto 8px;
+			font-size: 28px;
+			color: var(--e-a-color-txt-muted);
+		}
+
+		&__title {
+			margin: 0 0 4px;
+			font-size: 13px;
+			font-weight: 600;
+			color: var(--e-a-color-txt);
+		}
+
+		&__message {
+			margin: 0 0 12px;
+			font-size: 12px;
+			line-height: 1.45;
+			color: var(--e-a-color-txt-secondary);
+		}
+
+		button,
+		.elementor-navigator__structure-filter-clear {
 			border: 0;
 			background: transparent;
 			color: var(--e-a-color-txt-accent);
@@ -266,6 +336,10 @@ body {
 		cursor: pointer;
 		transition: padding .5s linear;
 		overflow: hidden;
+
+		&--has-structure-indications .elementor-navigator__element__indicators {
+			display: none;
+		}
 
 		&:hover,
 		&:focus {
@@ -439,8 +513,8 @@ body {
 			align-items: center;
 			justify-content: center;
 			gap: 1px;
-			min-width: 22px;
-			height: 22px;
+			min-width: 25px;
+			height: 24px;
 			padding: 0 4px;
 			border: 0;
 			border-radius: 4px;
@@ -449,6 +523,7 @@ body {
 			cursor: pointer;
 			font-size: 11px;
 			font-weight: 600;
+			font-variant-numeric: tabular-nums;
 
 			&:hover,
 			&:focus-visible {
@@ -458,7 +533,11 @@ body {
 
 			&:disabled {
 				cursor: default;
-				opacity: 0.5;
+				opacity: 0.45;
+			}
+
+			&__count {
+				color: inherit;
 			}
 
 			i {

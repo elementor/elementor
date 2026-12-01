@@ -1,5 +1,9 @@
 import { scheduleStructureIndicationsSync } from './sync';
 import {
+	canUseReactFilterPopover,
+	mountReactStructureFilterPopover,
+} from './filter-popover-react';
+import {
 	getIndicationVisibility,
 	getStructureFilters,
 	setIndicationVisibility,
@@ -8,65 +12,52 @@ import {
 
 const getEmptyMessage = ( filters ) => {
 	if ( filters.interactions && filters.css ) {
-		return __( 'No elements on this page have Interactions or Custom CSS.', 'elementor' );
+		return __( 'No elements on this page have interactions or Custom CSS.', 'elementor' );
 	}
 
 	if ( filters.interactions ) {
-		return __( 'No elements on this page have Interactions.', 'elementor' );
+		return __( 'No elements on this page have interactions.', 'elementor' );
 	}
 
 	return __( 'No elements on this page have Custom CSS.', 'elementor' );
 };
 
-export const mountStructureIndicationsFilterUi = ( layoutView ) => {
-	const header = layoutView.el.querySelector( '#elementor-navigator__header' );
-
-	if ( ! header || header.querySelector( '.elementor-navigator__structure-filter' ) ) {
-		return;
-	}
-
-	const button = document.createElement( 'button' );
-	button.type = 'button';
-	button.className = 'elementor-navigator__structure-filter';
-	button.setAttribute( 'aria-expanded', 'false' );
-	button.setAttribute(
-		'aria-label',
-		__( 'Structure filters and indications', 'elementor' )
-	);
-	button.innerHTML = '<i class="eicon-filter" aria-hidden="true"></i>';
-
+const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 	const popover = document.createElement( 'div' );
 	popover.id = 'elementor-navigator-structure-filter-popover';
 	popover.setAttribute( 'popover', 'auto' );
 	popover.className = 'elementor-navigator__structure-filter-popover';
-	popover.setAttribute( 'hidden', '' );
+
+	button.innerHTML = '<i class="eicon-filter" aria-hidden="true"></i>';
+	button.setAttribute( 'popovertarget', popover.id );
+	button.setAttribute( 'aria-label', __( 'Structure filters and indicators', 'elementor' ) );
 
 	const renderPopover = () => {
 		const indicationVisibility = getIndicationVisibility();
 		const filters = getStructureFilters();
 
 		popover.innerHTML = `
-			<fieldset class="elementor-navigator__structure-filter-group">
-				<legend>${ __( 'Show indications', 'elementor' ) }</legend>
+			<fieldset class="elementor-navigator__structure-filter-group elementor-navigator__structure-indication-options">
+				<legend>${ __( 'Show badges', 'elementor' ) }</legend>
 				<label>
 					<span>${ __( 'Interactions', 'elementor' ) }</span>
-					<input type="checkbox" data-kind="indication" data-name="interactions" ${ indicationVisibility.interactions ? 'checked' : '' } />
+					<input type="checkbox" role="switch" data-kind="indication" data-name="interactions" ${ indicationVisibility.interactions ? 'checked' : '' } />
 				</label>
 				<label>
 					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
-					<input type="checkbox" data-kind="indication" data-name="css" ${ indicationVisibility.css ? 'checked' : '' } />
+					<input type="checkbox" role="switch" data-kind="indication" data-name="css" ${ indicationVisibility.css ? 'checked' : '' } />
 				</label>
 			</fieldset>
 			<hr />
-			<fieldset class="elementor-navigator__structure-filter-group">
-				<legend>${ __( 'Filter structure items', 'elementor' ) }</legend>
+			<fieldset class="elementor-navigator__structure-filter-group elementor-navigator__structure-checkbox-options">
+				<legend>${ __( 'Filter tree', 'elementor' ) }</legend>
 				<label>
-					<span>${ __( 'Interactions', 'elementor' ) }</span>
 					<input type="checkbox" data-kind="filter" data-name="interactions" ${ filters.interactions ? 'checked' : '' } />
+					<span>${ __( 'Interactions', 'elementor' ) }</span>
 				</label>
 				<label>
-					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
 					<input type="checkbox" data-kind="filter" data-name="css" ${ filters.css ? 'checked' : '' } />
+					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
 				</label>
 			</fieldset>
 		`;
@@ -94,75 +85,54 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 		scheduleStructureIndicationsSync();
 	} );
 
-	button.addEventListener( 'click', () => {
-		const isOpen = ! popover.hasAttribute( 'hidden' );
+	popover.addEventListener( 'toggle', ( event ) => {
+		if ( 'open' === event.newState && ! popover.contains( document.activeElement ) ) {
+			popover.querySelector( 'input' )?.focus( { preventScroll: true } );
+		}
+	} );
 
-		if ( isOpen ) {
-			popover.setAttribute( 'hidden', '' );
-			button.setAttribute( 'aria-expanded', 'false' );
+	popover.addEventListener( 'beforetoggle', ( event ) => {
+		button.setAttribute( 'aria-expanded', String( 'open' === event.newState ) );
+
+		if ( 'open' !== event.newState ) {
 			return;
 		}
 
+		const bounds = button.getBoundingClientRect();
+		const viewportWidth = document.documentElement.clientWidth;
+		const rtl = 'rtl' === getComputedStyle( button ).direction;
+		const left = rtl ? `${ bounds.left }px` : `${ bounds.right }px - var(--e-editor-navigator-structure-filter-width)`;
+
+		popover.style.left = `clamp(8px, ${ left }, ${ viewportWidth }px - var(--e-editor-navigator-structure-filter-width) - 8px)`;
+		popover.style.top = `clamp(8px, ${ bounds.bottom + 6 }px, 100dvh - 225px)`;
 		renderPopover();
-		popover.removeAttribute( 'hidden' );
-		button.setAttribute( 'aria-expanded', 'true' );
 	} );
 
-	document.addEventListener( 'click', ( event ) => {
-		if ( popover.hasAttribute( 'hidden' ) ) {
+	popover.addEventListener( 'keydown', ( event ) => {
+		if ( 'Escape' !== event.key ) {
 			return;
 		}
 
-		if ( popover.contains( event.target ) || button.contains( event.target ) ) {
-			return;
-		}
+		event.preventDefault();
+		event.stopPropagation();
+		popover.hidePopover();
+		button.focus();
+	}, true );
 
-		popover.setAttribute( 'hidden', '' );
-		button.setAttribute( 'aria-expanded', 'false' );
-	} );
-
-	const closeButton = header.querySelector( '#elementor-navigator__close' );
-	header.insertBefore( button, closeButton );
-	header.appendChild( popover );
-
-	const list = layoutView.el.querySelector( '#elementor-navigator__elements' );
-	let emptyState = list.querySelector( '.elementor-navigator__structure-filter-empty' );
-
-	if ( ! emptyState ) {
-		emptyState = document.createElement( 'div' );
-		emptyState.className = 'elementor-navigator__structure-filter-empty';
-		emptyState.setAttribute( 'hidden', '' );
-		list.appendChild( emptyState );
-	}
-
-	window.addEventListener( 'elementor/navigator/structure-indications/synced', ( event ) => {
-		const { detail } = event;
-		const filters = getStructureFilters();
-		const isFiltering = detail.isFiltering;
-
-		button.classList.toggle( 'elementor-navigator__structure-filter--active', isFiltering );
-		button.title = isFiltering
-			? __( 'Structure filters active', 'elementor' )
-			: __( 'Structure filters and indications', 'elementor' );
-
-		const expandAll = header.querySelector( '#elementor-navigator__toggle-all' );
-
-		if ( expandAll ) {
-			expandAll.disabled = isFiltering;
-		}
-
-		if ( isFiltering && 0 === detail.matchCount ) {
-			emptyState.innerHTML = `
-				<p>${ getEmptyMessage( filters ) }</p>
+	const setEmptyMessage = ( message ) => {
+		emptyContainer.innerHTML = message
+			? `<div class="elementor-navigator__structure-filter-empty">
+				<i class="eicon-filter" aria-hidden="true"></i>
+				<p class="elementor-navigator__structure-filter-empty__title">${ __( 'No matching elements', 'elementor' ) }</p>
+				<p class="elementor-navigator__structure-filter-empty__message">${ message }</p>
 				<button type="button" class="elementor-navigator__structure-filter-clear">${ __( 'Clear filters', 'elementor' ) }</button>
-			`;
-			emptyState.removeAttribute( 'hidden' );
-		} else {
-			emptyState.setAttribute( 'hidden', '' );
-		}
-	} );
+			</div>`
+			: '';
 
-	emptyState.addEventListener( 'click', ( event ) => {
+		emptyContainer.toggleAttribute( 'hidden', ! message );
+	};
+
+	emptyContainer.addEventListener( 'click', ( event ) => {
 		if ( ! event.target.closest( '.elementor-navigator__structure-filter-clear' ) ) {
 			return;
 		}
@@ -172,4 +142,76 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 		renderPopover();
 	} );
 
+	renderPopover();
+
+	return {
+		popover,
+		setEmptyMessage,
+		rerender: renderPopover,
+		updateControlChrome: ( isFiltering ) => {
+			const title = isFiltering
+				? __( 'Structure filters active', 'elementor' )
+				: __( 'Structure filters and indicators', 'elementor' );
+
+			button.title = title;
+
+			if ( isFiltering ) {
+				button.setAttribute( 'aria-description', title );
+			} else {
+				button.removeAttribute( 'aria-description' );
+			}
+		},
+	};
+};
+
+export const mountStructureIndicationsFilterUi = ( layoutView ) => {
+	const navigatorRoot = document.getElementById( 'elementor-navigator' );
+	const header = layoutView.el.querySelector( '#elementor-navigator__header' );
+
+	if ( ! header || navigatorRoot?.querySelector( '.elementor-navigator__structure-filter' ) ) {
+		return;
+	}
+
+	const button = document.createElement( 'button' );
+	button.type = 'button';
+	button.className = 'elementor-navigator__structure-filter';
+	button.setAttribute( 'aria-expanded', 'false' );
+
+	const closeButton = header.querySelector( '#elementor-navigator__close' );
+	header.insertBefore( button, closeButton );
+
+	const list = layoutView.el.querySelector( '#elementor-navigator__elements' );
+	let emptyContainer = list.querySelector( '.elementor-navigator__structure-filter-empty-host' );
+
+	if ( ! emptyContainer ) {
+		emptyContainer = document.createElement( 'div' );
+		emptyContainer.className = 'elementor-navigator__structure-filter-empty-host';
+		emptyContainer.setAttribute( 'hidden', '' );
+		list.appendChild( emptyContainer );
+	}
+
+	const popoverView = canUseReactFilterPopover()
+		? mountReactStructureFilterPopover( { button, emptyContainer } )
+		: mountPlainStructureFilterPopover( button, emptyContainer );
+
+	header.appendChild( popoverView.popover );
+
+	window.addEventListener( 'elementor/navigator/structure-indications/synced', ( event ) => {
+		const { detail } = event;
+		const filters = getStructureFilters();
+		const isFiltering = detail.isFiltering;
+		const emptyMessage = isFiltering && 0 === detail.matchCount ? getEmptyMessage( filters ) : '';
+
+		button.classList.toggle( 'elementor-navigator__structure-filter--active', isFiltering );
+		popoverView.updateControlChrome?.( isFiltering );
+
+		const expandAll = header.querySelector( '#elementor-navigator__toggle-all' );
+
+		if ( expandAll ) {
+			expandAll.disabled = isFiltering;
+		}
+
+		popoverView.setEmptyMessage( emptyMessage );
+		list.classList.toggle( 'elementor-navigator__elements--structure-filter-empty', !! emptyMessage );
+	} );
 };
