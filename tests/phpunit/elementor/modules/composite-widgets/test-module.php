@@ -34,12 +34,18 @@ class Test_Module extends Elementor_Test_Base {
 		$settings = apply_filters( 'elementor/editor/localize_settings', [ 'elementsPresets' => [] ] );
 
 		// Assert.
+		$icon_button = $settings['compositeWidgets'][ self::ICON_BUTTON_ID ];
+
 		$this->assertSame(
-			array_merge( Module::EDITOR_DEFINITION_KEYS, [ Module::INSERTABLE_KEY ] ),
-			array_keys( $settings['compositeWidgets'][ self::ICON_BUTTON_ID ] )
+			array_merge( Module::EDITOR_DEFINITION_KEYS, [ Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY ] ),
+			array_keys( $icon_button )
 		);
-		$this->assertSame( Widget_Definition::SOURCE_CODE, $settings['compositeWidgets'][ self::ICON_BUTTON_ID ]['source'] );
-		$this->assertTrue( $settings['compositeWidgets'][ self::ICON_BUTTON_ID ][ Module::INSERTABLE_KEY ] );
+		$this->assertSame(
+			'e-w-elementor_icon-button__label--button_style--outline',
+			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['button_style']['outline']['label']
+		);
+		$this->assertSame( Widget_Definition::SOURCE_CODE, $icon_button['source'] );
+		$this->assertTrue( $icon_button[ Module::INSERTABLE_KEY ] );
 		$this->assertSame( [], $settings['elementsPresets'] );
 	}
 

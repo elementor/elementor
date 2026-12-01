@@ -218,6 +218,8 @@ To improve the user experience, Elementor may use the following 3rd party servic
 
 - Google Fonts are loaded to add additional fonts to your website. Google’s [TOS](https://policies.google.com/terms) and [Privacy Policy](https://policies.google.com/privacy) apply.  
 - Some Elementor features require loading assets from Elementor.com. These assets are not used for tracking unless explicitly stated, and require your approval and manual opt-in. Learn more in our [TOS](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-terms/) and [Privacy Policy](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-privacy/).
+- Mixpanel is an analytics service used by the editor, including the editor top bar, to record usage events. The editor loads the Mixpanel library through a proxy on your site, which forwards event requests to Mixpanel (api-eu.mixpanel.com) and fetches the library from Mixpanel's CDN (cdn.mxpnl.com). Data is sent only when the site allows sending usage events (users who opt in to sharing usage data), when the user works in the editor, and includes event names, a user identifier, a hashed site URL, the Elementor and WordPress versions, site language, browser user agent, subscription details and, for a sample of sessions, session recordings of the editor. Mixpanel's [Terms of Service](https://mixpanel.com/legal/terms-of-use/) and [Privacy Policy](https://mixpanel.com/legal/privacy-policy/) apply.
+- Elementor Cloud Library and Cloud Kits (cloud-library.prod.builder.elementor.red) are cloud storage services provided by Elementor, used to save, list, import, rename and delete templates and website kits in your Elementor account. They are called only when a connected user uses these features, and send the template or kit content, its title and identifiers, the site URL and the user's Elementor connection credentials. Elementor's [Terms of Service](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-terms/) and [Privacy Policy](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-privacy/) apply.
 
 = 📧 Related products by Elementor =
 
@@ -239,7 +241,7 @@ To improve the user experience, Elementor may use the following 3rd party servic
 
 > “An incredibly user-friendly plugin” – ★★★★★ *[Hyeyoga](https://wordpress.org/support/topic/a-wonderful-experience/)*
 
-*[More testimonials](https://wordpress.org/support/plugin/elementor/reviews/?filter=5)*
+*[More testimonials](https://go.elementor.com/wp-dash-elementor-reviews-readme)*
 
 = 🌍 Join a global community =
 

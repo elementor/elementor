@@ -1,7 +1,7 @@
 /**
  * @typedef {Object} TourStep
  * @property {string}                        id          Stable step identifier.
- * @property {string}                        screen      Admin screen id for this step.
+ * @property {string}                        screen      Admin screen id of the step, used to start a tour that has no progress yet.
  * @property {string}                        selector    Target CSS selector.
  * @property {string}                        title       Popover title.
  * @property {string}                        description Popover description.
@@ -19,11 +19,28 @@
 
 /**
  * @param {TourStep[]} steps
- * @param {string}     screenId
+ * @param {string}     stepId
  * @return {TourStep[]}
  */
-export const getStepsForScreen = ( steps, screenId ) => {
-	return steps.filter( ( step ) => step.screen === screenId );
+export const getPageSteps = ( steps, stepId ) => {
+	const index = steps.findIndex( ( step ) => step.id === stepId );
+
+	if ( -1 === index ) {
+		return [];
+	}
+
+	let start = index;
+	let end = index;
+
+	while ( start > 0 && ! steps[ start - 1 ].next_url ) {
+		start--;
+	}
+
+	while ( end < steps.length - 1 && ! steps[ end ].next_url ) {
+		end++;
+	}
+
+	return steps.slice( start, end + 1 );
 };
 
 const getPreviousStepUrl = ( steps, index ) => {
@@ -34,7 +51,7 @@ const getPreviousStepUrl = ( steps, index ) => {
 		return previousStep.url;
 	}
 
-	if ( ! linkingStep?.next_url || linkingStep.screen === previousStep.screen ) {
+	if ( ! linkingStep?.next_url ) {
 		return null;
 	}
 
@@ -46,7 +63,7 @@ export const getPreviousScreenTarget = ( tour, stepId ) => {
 	const index = steps.findIndex( ( step ) => step.id === stepId );
 	const previousStep = steps[ index - 1 ];
 
-	if ( ! previousStep || previousStep.screen === steps[ index ].screen ) {
+	if ( ! previousStep?.next_url ) {
 		return null;
 	}
 
