@@ -187,7 +187,7 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 		// Assert
 		$this->assertSame( [], $without_progress );
 		$this->assertSame( 'admin-navigation', $with_progress['id'] );
-		$this->assertCount( 1, $repository->get_menu_tours( [ 'administrator' ], 'dashboard' ) );
+		$this->assertCount( 1, $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_ADMIN ) );
 	}
 
 	public function test_launch_modes__auto_only_tour_is_not_listed_in_menu(): void {
@@ -197,7 +197,7 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 
 		// Act
 		$auto_tour = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ] );
-		$menu_tours = $repository->get_menu_tours( [ 'administrator' ], 'dashboard' );
+		$menu_tours = $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_ADMIN );
 
 		// Assert
 		$this->assertSame( 'admin-navigation', $auto_tour['id'] );
@@ -281,7 +281,7 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'action', $steps[2] );
 	}
 
-	public function test_get_menu_tours_filters_by_screen(): void {
+	public function test_get_menu_tours_filters_by_context(): void {
 		// Arrange
 		$this->responses[ Tours_Repository::INDEX_URL ]['tours']['editor-tour'] = [
 			'file' => 'tours/editor-tour.json',
@@ -299,11 +299,27 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 		$repository = new Tours_Repository( fn() => true );
 
 		// Act
-		$editor_menu = $repository->get_menu_tours( [ 'administrator' ], 'elementor-editor' );
-		$admin_menu = $repository->get_menu_tours( [ 'administrator' ], 'toplevel_page_elementor-home' );
+		$editor_menu = $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_EDITOR );
+		$admin_menu = $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_ADMIN );
 
 		// Assert
 		$this->assertSame( [ 'editor-tour' ], array_column( $editor_menu, 'id' ) );
+		$this->assertSame( [ 'admin-navigation' ], array_column( $admin_menu, 'id' ) );
+	}
+
+	public function test_get_menu_tours_lists_tour_with_both_admin_and_editor_screens_in_both_contexts(): void {
+		// Arrange
+		$tour = $this->get_tour();
+		$tour['screens'] = [ 'toplevel_page_elementor-home', 'elementor-editor' ];
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ] = $tour;
+		$repository = new Tours_Repository( fn() => true );
+
+		// Act
+		$editor_menu = $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_EDITOR );
+		$admin_menu = $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_ADMIN );
+
+		// Assert
+		$this->assertSame( [ 'admin-navigation' ], array_column( $editor_menu, 'id' ) );
 		$this->assertSame( [ 'admin-navigation' ], array_column( $admin_menu, 'id' ) );
 	}
 

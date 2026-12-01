@@ -19,6 +19,9 @@ class Tours_Repository {
 	const LAUNCH_MODE_AUTO = 'auto';
 	const LAUNCH_MODE_MENU = 'menu';
 
+	const CONTEXT_EDITOR = 'editor';
+	const CONTEXT_ADMIN = 'admin';
+
 	private const ALLOWED_SIDES = [ 'top', 'right', 'bottom', 'left' ];
 	private const ALLOWED_LAUNCH_MODES = [ self::LAUNCH_MODE_AUTO, self::LAUNCH_MODE_MENU ];
 
@@ -48,12 +51,21 @@ class Tours_Repository {
 		) );
 	}
 
-	public function get_menu_tours( array $roles, string $screen_id ): array {
+	public function get_menu_tours( array $roles, string $context ): array {
 		return array_values( array_filter(
 			$this->get_restartable_tours( $roles ),
 			fn( array $tour ) => in_array( self::LAUNCH_MODE_MENU, $tour['launch_modes'], true )
-				&& in_array( $screen_id, $tour['screens'], true )
+				&& $this->belongs_to_context( $tour, $context )
 		) );
+	}
+
+	private function belongs_to_context( array $tour, string $context ): bool {
+		if ( self::CONTEXT_EDITOR === $context ) {
+			return in_array( Module::EDITOR_SCREEN_ID, $tour['screens'], true );
+		}
+
+		return self::CONTEXT_ADMIN === $context
+			&& (bool) array_diff( $tour['screens'], [ Module::EDITOR_SCREEN_ID ] );
 	}
 
 	public function get_tour_by_id( string $tour_id, array $roles ): array {
