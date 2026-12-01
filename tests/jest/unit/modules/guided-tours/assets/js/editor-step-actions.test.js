@@ -10,8 +10,15 @@ const ELEMENTS_TAB = '[data-guided-tour="elements-tab"]';
 const MY_WIDGETS_TAB = '[data-guided-tour="my-widgets-tab"]';
 
 const later = ( callback ) => setTimeout( callback, 0 );
+const wait = ( ms ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
+const ATOMIC_REDIRECT_DELAY_MS = 50;
 
-const createEditor = ( { selection = 'atomic', route = 'panel/history/actions', args = {} } = {} ) => {
+const createEditor = ( {
+	selection = 'atomic',
+	route = 'panel/history/actions',
+	args = {},
+	mountsLegacyBeforeRedirect = false,
+} = {} ) => {
 	const state = { selection, route, args };
 	const clicks = { atomicSwitch: 0, legacySwitch: 0, elementsTab: 0, myWidgetsTab: 0 };
 
@@ -98,7 +105,10 @@ const createEditor = ( { selection = 'atomic', route = 'panel/history/actions', 
 			state.route = nextRoute;
 			state.args = nextArgs;
 
-			if ( nextRoute.startsWith( 'panel/elements' ) ) {
+			if ( nextRoute.startsWith( 'panel/elements' ) && 'atomic' === state.selection && mountsLegacyBeforeRedirect ) {
+				later( renderLegacyPanel );
+				setTimeout( renderAtomicPanel, ATOMIC_REDIRECT_DELAY_MS );
+			} else if ( nextRoute.startsWith( 'panel/elements' ) ) {
 				later( 'atomic' === state.selection ? renderAtomicPanel : renderLegacyPanel );
 			} else {
 				renderOtherPanel();
@@ -206,9 +216,11 @@ describe( 'editor step actions', () => {
 
 		// Act.
 		await runStepAction( 'open-my-widgets' );
-		await new Promise( ( resolve ) => setTimeout( resolve, 20 ) );
+		await wait( 20 );
 
 		// Assert.
+		expect( editor.clicks.elementsTab ).toBe( 0 );
+		expect( editor.clicks.myWidgetsTab ).toBe( 0 );
 		expect( isOn( MY_WIDGETS_TAB, 'aria-selected' ) ).toBe( true );
 		expect( isOn( ELEMENTS_TAB, 'aria-selected' ) ).toBe( false );
 	} );
@@ -245,6 +257,23 @@ describe( 'editor step actions', () => {
 		expect( window.$e.route ).toHaveBeenCalledWith( 'panel/elements/categories' );
 		expect( editor.clicks.legacySwitch ).toBe( 0 );
 		expect( isOn( LEGACY_SWITCH, 'aria-pressed' ) ).toBe( true );
+	} );
+
+	it( 'open-legacy-elements waits for the persisted atomic panel before switching to legacy', async () => {
+		// Arrange.
+		const editor = createEditor( { selection: 'atomic', mountsLegacyBeforeRedirect: true } );
+		editor.renderOtherPanel();
+
+		// Act.
+		await runStepAction( 'open-legacy-elements' );
+		await wait( ATOMIC_REDIRECT_DELAY_MS * 2 );
+
+		// Assert.
+		expect( window.$e.route ).toHaveBeenCalledWith( 'panel/elements/categories' );
+		expect( editor.clicks.legacySwitch ).toBe( 1 );
+		expect( editor.state.selection ).toBe( 'non_atomic' );
+		expect( isOn( LEGACY_SWITCH, 'aria-pressed' ) ).toBe( true );
+		expect( isOn( ATOMIC_SWITCH, 'aria-pressed' ) ).toBe( false );
 	} );
 
 	it( 'unknown action resolves without touching the DOM', async () => {

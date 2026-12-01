@@ -4,6 +4,7 @@ const ELEMENTS_ROUTE = 'panel/elements';
 const ELEMENTS_CATEGORIES_ROUTE = 'panel/elements/categories';
 const ATOMIC_PANEL_ROUTE = 'panel/v2';
 const ATOMIC_SELECTION = 'atomic';
+const LEGACY_SELECTION = 'non_atomic';
 
 const ATOMIC_SWITCH = '[data-guided-tour="atomic-elements-switch"]';
 const LEGACY_SWITCH = '[data-guided-tour="legacy-elements-switch"]';
@@ -44,6 +45,26 @@ const waitFor = ( predicate ) => new Promise( ( resolve ) => {
 
 const click = ( selector ) => document.querySelector( selector )?.click();
 
+const getPersistedSelection = () => {
+	try {
+		return window.elementorV2?.editorElementsPanel?.getElementsPanelSelection?.() ?? null;
+	} catch ( error ) {
+		return null;
+	}
+};
+
+const getPanelOpenCheck = ( selection ) => {
+	if ( ATOMIC_SELECTION === selection ) {
+		return isAtomicOpen;
+	}
+
+	if ( LEGACY_SELECTION === selection ) {
+		return isLegacyOpen;
+	}
+
+	return isElementsPanelOpen;
+};
+
 const ensureElementsRoute = async () => {
 	if ( isElementsPanelOpen() ) {
 		return;
@@ -51,7 +72,8 @@ const ensureElementsRoute = async () => {
 
 	window.$e.route( ELEMENTS_CATEGORIES_ROUTE );
 
-	await waitFor( isElementsPanelOpen );
+	// The legacy switcher mounts with the route; the atomic redirect follows a frame later.
+	await waitFor( getPanelOpenCheck( getPersistedSelection() ) );
 };
 
 const selectTab = async ( selector ) => {
@@ -64,19 +86,22 @@ const selectTab = async ( selector ) => {
 	await waitFor( () => isSelected( selector ) );
 };
 
-const openAtomicElements = async () => {
+const ensureAtomicOpen = async () => {
 	await ensureElementsRoute();
 
 	if ( isLegacyOpen() ) {
 		click( ATOMIC_SWITCH );
 		await waitFor( isAtomicOpen );
 	}
+};
 
+const openAtomicElements = async () => {
+	await ensureAtomicOpen();
 	await selectTab( ELEMENTS_TAB );
 };
 
 const openMyWidgets = async () => {
-	await openAtomicElements();
+	await ensureAtomicOpen();
 	await selectTab( MY_WIDGETS_TAB );
 };
 
@@ -108,11 +133,7 @@ export const runStepAction = async ( action ) => {
 };
 
 export const captureEditorPanelState = () => {
-	const snapshot = { selection: null, route: null, args: {} };
-
-	try {
-		snapshot.selection = window.elementorV2?.editorElementsPanel?.getElementsPanelSelection?.() ?? null;
-	} catch ( error ) {}
+	const snapshot = { selection: getPersistedSelection(), route: null, args: {} };
 
 	try {
 		snapshot.route = window.$e?.routes?.getCurrent?.( 'panel' ) || null;
