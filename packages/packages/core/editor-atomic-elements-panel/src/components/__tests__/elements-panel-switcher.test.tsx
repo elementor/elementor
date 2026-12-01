@@ -82,6 +82,23 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( close ).not.toHaveBeenCalled();
 	} );
 
+	it( 'should disable both options while dragging', () => {
+		// Arrange & Act.
+		mockIsDragging.mockReturnValue( true );
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Atomic elements panel' } ) ).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: 'Legacy elements panel' } ) ).toBeDisabled();
+	} );
+
 	it( 'should not switch when the panel is blocked', () => {
 		// Arrange.
 		render(

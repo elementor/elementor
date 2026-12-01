@@ -60,6 +60,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 						boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.12)',
 					},
 					'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
+					'&.Mui-disabled': { color: 'action.disabled', border: 0 },
 				},
 			} }
 		>
