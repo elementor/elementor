@@ -855,7 +855,8 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		// Assert
 		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : 'unknown' );
 		$this->assertTrue( $result['success'] );
-		$this->assertArrayNotHasKey( 'warnings', $result );
+		$this->assertSame( [ 'custom_css_fallback' ], array_column( $result['warning_details'] ?? [], 'code' ) );
+		$this->assertStringContainsString( 'box-shadow: none;', $this->warning_messages( $result, 'custom_css_fallback' )[0] );
 		$this->assertNotFalse( $mobile, 'Expected a mobile variant.' );
 		$this->assertArrayNotHasKey( 'box-shadow', $mobile['props'] );
 		$this->assertStringContainsString( 'box-shadow: none', Utils::decode_string( $mobile['custom_css']['raw'] ?? '' ) );
