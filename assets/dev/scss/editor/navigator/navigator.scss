@@ -337,10 +337,6 @@ body {
 		transition: padding .5s linear;
 		overflow: hidden;
 
-		&--has-structure-indications .elementor-navigator__element__indicators {
-			display: none;
-		}
-
 		&:hover,
 		&:focus {
 			background-color: var(--e-a-bg-hover);

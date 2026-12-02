@@ -370,32 +370,12 @@ export default class extends Marionette.CompositeView {
 		} );
 	}
 
-	shouldSkipNavigatorIndicator( indicatorName ) {
-		if ( ! isStructureIndicationsEnabled() || ! isV4NavigatorElement( this.model ) ) {
-			return false;
-		}
-
-		if ( 'customCSS' === indicatorName && hasCustomCssOnLayer( this.model ) ) {
-			return true;
-		}
-
-		if ( 'motionFX' === indicatorName && getInteractionCount( this.model ) > 0 ) {
-			return true;
-		}
-
-		return false;
-	}
-
 	renderIndicators() {
 		const settings = this.model.get( 'settings' ).attributes;
 
 		this.ui.indicators.empty();
 
 		jQuery.each( elementor.navigator.indicators, ( indicatorName, indicatorSettings ) => {
-			if ( this.shouldSkipNavigatorIndicator( indicatorName ) ) {
-				return;
-			}
-
 			const isShouldBeIndicated = indicatorSettings.settingKeys.some( ( key ) => settings[ key ] );
 
 			if ( ! isShouldBeIndicated ) {
@@ -455,6 +435,7 @@ export default class extends Marionette.CompositeView {
 		this.ui.item.css( 'padding-inline-start', this.getIndent() + 'px' );
 
 		this.toggleHiddenClass();
+		this.renderIndicators();
 		this.renderStructureIndications();
 		this.syncNavigatorStructureState();
 	}
@@ -522,14 +503,6 @@ export default class extends Marionette.CompositeView {
 
 			this.ui.structureIndications.append( $button );
 		}
-
-		const hasBadges =
-			( visibility.interactions && interactionCount > 0 ) ||
-			( visibility.css && hasCss );
-
-		this.ui.item.toggleClass( 'elementor-navigator__item--has-structure-indications', hasBadges );
-
-		this.renderIndicators();
 	}
 
 	onStructureInteractionBadgeClick( event ) {
