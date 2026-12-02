@@ -13,7 +13,14 @@ export function ElementGroup( { group, forceOpen = false }: { group: ElementGrou
 	const contentId = useId();
 
 	return (
-		<Box>
+		<Box
+			sx={ {
+				// Let the divider run edge to edge, like the section dividers of the editing panel.
+				mx: -2,
+				px: 2,
+				'&:not(:last-of-type)': { borderBottom: 1, borderColor: 'divider' },
+			} }
+		>
 			<ButtonBase
 				aria-expanded={ isOpen }
 				data-nav-item="header"
@@ -23,6 +30,7 @@ export function ElementGroup( { group, forceOpen = false }: { group: ElementGrou
 				sx={ {
 					width: '100%',
 					justifyContent: 'space-between',
+					minHeight: 43,
 					py: 1,
 					'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
 				} }
@@ -43,7 +51,10 @@ export function ElementGroup( { group, forceOpen = false }: { group: ElementGrou
 					sx={ {
 						display: 'grid',
 						gridTemplateColumns: `repeat(${ TILES_PER_ROW }, minmax(0, 1fr))`,
-						gap: 0.5,
+						columnGap: 0.5,
+						rowGap: 1.25,
+						// Cancel the tile's own padding so the previews line up with the heading and search edges.
+						mx: -0.5,
 						pb: 2,
 					} }
 				>
