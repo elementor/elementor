@@ -16,7 +16,7 @@ describe( 'init', () => {
 		jest.clearAllMocks();
 	} );
 
-	it( 'should register the My Elements section in the My Library tab', () => {
+	it( 'should register the My Elements section in the My Widgets tab', () => {
 		// Act.
 		init();
 

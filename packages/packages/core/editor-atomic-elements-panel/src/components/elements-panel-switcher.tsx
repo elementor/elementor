@@ -4,22 +4,23 @@ import {
 	type ElementsPanelSelection,
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
+import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
 import { AtomIcon, WidgetsIcon } from '@elementor/icons';
 import { Box, ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { LEGACY_ELEMENTS_ROUTE } from '../consts';
 import { useIsDragging } from '../hooks/use-is-dragging';
 
 export type ElementsPanelSwitcherProps = {
 	value: ElementsPanelSelection;
 	isBlocked: boolean;
 	open: () => Promise< void >;
-	close: () => Promise< void >;
 };
 
 const ICON_SIZE = 16;
 
-export function ElementsPanelSwitcher( { value, isBlocked, open, close }: ElementsPanelSwitcherProps ) {
+export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanelSwitcherProps ) {
 	const isDragging = useIsDragging();
 
 	const onChange = async ( _: React.MouseEvent, next: ElementsPanelSelection | null ) => {
@@ -29,7 +30,13 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 
 		setElementsPanelSelection( next );
 
-		await ( next === ELEMENTS_PANEL_SELECTION.ATOMIC ? open() : close() );
+		if ( next === ELEMENTS_PANEL_SELECTION.ATOMIC ) {
+			await open();
+			return;
+		}
+
+		// Panel `close()` re-selects the previously selected element, which would replace the legacy list.
+		await openRoute( LEGACY_ELEMENTS_ROUTE );
 	};
 
 	return (

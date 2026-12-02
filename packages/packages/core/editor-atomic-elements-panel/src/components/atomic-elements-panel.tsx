@@ -49,7 +49,11 @@ const TABS_SX = {
 
 const PANEL_BODY_SX = { overflowY: 'auto', height: 'auto', flex: 1, minHeight: 0 };
 
-export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'value' > ) {
+type AtomicElementsPanelProps = Omit< ElementsPanelSwitcherProps, 'value' > & {
+	close: () => Promise< void >;
+};
+
+export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElementsPanelProps ) {
 	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< PanelTab >( 'elements' );
 	const { value: currentTab, onChange: setCurrentTab } = getTabsProps();
 	const elementsPanelRef = useRef< HTMLDivElement >( null );
@@ -93,12 +97,12 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 	};
 
 	return (
-		<ErrorBoundary fallback={ <AtomicPanelFallback close={ props.close } /> }>
+		<ErrorBoundary fallback={ <AtomicPanelFallback close={ close } /> }>
 			<Panel>
 				<PanelHeader sx={ HEADER_SX }>
 					<PanelHeaderTitle sx={ TITLE_SX }>{ __( 'Add', 'elementor' ) }</PanelHeaderTitle>
 					<Box sx={ { display: 'flex', alignItems: 'center', px: 1.5 } }>
-						<ElementsPanelSwitcher value="atomic" { ...props } />
+						<ElementsPanelSwitcher value="atomic" { ...switcherProps } />
 					</Box>
 				</PanelHeader>
 				<Tabs
@@ -109,7 +113,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					sx={ TABS_SX }
 				>
 					<Tab label={ __( 'Elements', 'elementor' ) } { ...getTabProps( 'elements' ) } />
-					<Tab label={ __( 'My Library', 'elementor' ) } { ...getTabProps( 'my-library' ) } />
+					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-library' ) } />
 				</Tabs>
 				<PanelBody sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
 					{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
