@@ -25,6 +25,11 @@ class Test_Code_Interactions_Experiment extends TestCase {
 			Experiments_Manager::STATE_INACTIVE
 		);
 
+		Plugin::$instance->experiments->set_feature_default_state(
+			AtomicWidgetsModule::EXPERIMENT_NAME,
+			Experiments_Manager::STATE_INACTIVE
+		);
+
 		parent::tearDown();
 	}
 
@@ -39,12 +44,12 @@ class Test_Code_Interactions_Experiment extends TestCase {
 		$this->assertSame( Experiments_Manager::RELEASE_STATUS_DEV, $data['release_status'] );
 	}
 
-	public function test_get_code_interactions_experiment_data__depends_on_the_atomic_elements_experiment() {
+	public function test_get_code_interactions_experiment_data__has_no_experiment_dependencies() {
 		// Act
 		$data = Module::get_code_interactions_experiment_data();
 
 		// Assert
-		$this->assertSame( [ AtomicWidgetsModule::EXPERIMENT_NAME ], $data['dependencies'] );
+		$this->assertArrayNotHasKey( 'dependencies', $data );
 	}
 
 	public function test_is_code_interactions_active__is_false_by_default() {
@@ -52,14 +57,21 @@ class Test_Code_Interactions_Experiment extends TestCase {
 		$this->assertFalse( Module::is_code_interactions_active() );
 	}
 
-	public function test_is_code_interactions_active__is_true_when_the_experiment_is_activated() {
+	public function test_is_code_interactions_active__is_true_when_both_experiments_are_activated() {
 		// Arrange
-		Plugin::$instance->experiments->set_feature_default_state(
-			Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
-			Experiments_Manager::STATE_ACTIVE
-		);
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
 
 		// Act & Assert
 		$this->assertTrue( Module::is_code_interactions_active() );
+	}
+
+	public function test_is_code_interactions_active__is_false_when_atomic_elements_is_inactive() {
+		// Arrange
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+
+		// Act & Assert
+		$this->assertFalse( Module::is_code_interactions_active() );
 	}
 }

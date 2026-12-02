@@ -9,6 +9,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Module;
+use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -152,6 +153,24 @@ class Test_Module extends Elementor_Test_Base {
 		$definition = $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ];
 		$this->assertSame( Widget_Definition::SOURCE_SITE, $definition['source'] );
 		$this->assertSame( $is_insertable, $definition[ Module::INSERTABLE_KEY ] );
+	}
+
+	/**
+	 * @dataProvider site_widget_insertable_provider
+	 */
+	public function test_editor_settings__list_site_widgets_in_the_legacy_panel_disabled_when_not_insertable( bool $is_active, bool $is_expired, bool $is_insertable ) {
+		// Arrange.
+		\Mock_Pro_License_API::set_license_state( $is_active, $is_expired );
+		$this->register_site_widget();
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$items = $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ];
+		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID ], array_column( $items, 'name' ) );
+		$this->assertSame( ! $is_insertable, $items[0]['disabled'] );
 	}
 
 	public function site_widget_insertable_provider(): array {

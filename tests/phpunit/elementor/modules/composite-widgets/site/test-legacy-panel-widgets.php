@@ -1,0 +1,133 @@
+<?php
+
+namespace Elementor\Testing\Modules\CompositeWidgets\Site;
+
+use Elementor\Elements_Manager;
+use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
+use Elementor\Utils;
+use ElementorEditorTesting\Elementor_Test_Base;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
+	const SITE_ID = 'site/promo-card';
+	const CODE_ID = 'elementor/icon-button';
+
+	public function test_build_items__lists_site_widgets_that_are_not_archived() {
+		// Arrange.
+		$definitions = [
+			self::SITE_ID => $this->definition( self::SITE_ID, Widget_Definition::SOURCE_SITE ),
+			'site/old' => $this->definition( 'site/old', Widget_Definition::SOURCE_SITE, [ Widgets_Definitions_Registry::ARCHIVED_KEY => true ] ),
+			self::CODE_ID => $this->definition( self::CODE_ID, Widget_Definition::SOURCE_CODE ),
+		];
+
+		// Act.
+		$items = Legacy_Panel_Widgets::build_items( $definitions );
+
+		// Assert.
+		$this->assertSame( [
+			[
+				'name' => self::SITE_ID,
+				'title' => 'Promo card',
+				'icon' => Legacy_Panel_Widgets::ICON,
+				'categories' => [ Elements_Manager::CATEGORY_ATOMIC_WIDGETS ],
+				'elType' => 'e-flexbox',
+				'custom' => [
+					'originalWidget' => 'e-flexbox',
+					'compositeWidgetId' => self::SITE_ID,
+				],
+				'disabled' => false,
+			],
+		], $items );
+	}
+
+	public function test_build_items__disables_widgets_that_are_not_insertable() {
+		// Arrange.
+		$definitions = [
+			self::SITE_ID => $this->definition( self::SITE_ID, Widget_Definition::SOURCE_SITE, [ 'insertable' => false ] ),
+		];
+
+		// Act.
+		$items = Legacy_Panel_Widgets::build_items( $definitions );
+
+		// Assert.
+		$this->assertTrue( $items[0]['disabled'] );
+	}
+
+	public function test_build_items__adds_the_favorites_category_to_favorite_widgets() {
+		// Arrange.
+		$definitions = [
+			self::SITE_ID => $this->definition( self::SITE_ID, Widget_Definition::SOURCE_SITE ),
+			'site/other' => $this->definition( 'site/other', Widget_Definition::SOURCE_SITE ),
+		];
+
+		// Act.
+		$items = Legacy_Panel_Widgets::build_items( $definitions, [ self::SITE_ID ] );
+
+		// Assert.
+		$this->assertSame( [ Elements_Manager::CATEGORY_ATOMIC_WIDGETS, Elements_Manager::CATEGORY_FAVORITES ], $items[0]['categories'] );
+		$this->assertSame( [ Elements_Manager::CATEGORY_ATOMIC_WIDGETS ], $items[1]['categories'] );
+	}
+
+	public function test_get_category__shows_an_upgrade_link_without_pro() {
+		if ( Utils::has_pro() ) {
+			$this->markTestSkipped( 'Pro is loaded in this run.' );
+		}
+
+		// Act.
+		$category = Legacy_Panel_Widgets::get_category();
+
+		// Assert.
+		$this->assertFalse( $category['hideIfEmpty'] );
+		$this->assertSame( Legacy_Panel_Widgets::PROMOTION_URL, $category['promotion']['url'] );
+	}
+
+	public function test_register_hooks__places_the_category_right_after_atomic_form() {
+		// Arrange.
+		( new Legacy_Panel_Widgets() )->register_hooks();
+		$elements_manager = $this->elementor()->elements_manager;
+		$this->reset_categories( $elements_manager );
+
+		// Act.
+		$names = array_keys( $elements_manager->get_categories() );
+
+		// Assert.
+		$atomic_form_position = array_search( Elements_Manager::CATEGORY_ATOMIC_FORM, $names, true );
+
+		if ( false === $atomic_form_position ) {
+			$this->markTestSkipped( 'The atomic elements experiment is off in this run.' );
+		}
+
+		$this->assertSame( Elements_Manager::CATEGORY_ATOMIC_WIDGETS, $names[ $atomic_form_position + 1 ] );
+	}
+
+	public function tearDown(): void {
+		$this->reset_categories( $this->elementor()->elements_manager );
+
+		parent::tearDown();
+	}
+
+	private function reset_categories( Elements_Manager $elements_manager ): void {
+		$categories = new \ReflectionProperty( $elements_manager, 'categories' );
+		$categories->setAccessible( true );
+		$categories->setValue( $elements_manager, null );
+	}
+
+	private function definition( string $id, string $source, array $overrides = [] ): array {
+		return array_merge( [
+			'id' => $id,
+			'version' => 1,
+			'source' => $source,
+			'title' => 'Promo card',
+			'template' => [
+				'elType' => 'e-flexbox',
+				'part' => 'root',
+			],
+			'insertable' => true,
+		], $overrides );
+	}
+}

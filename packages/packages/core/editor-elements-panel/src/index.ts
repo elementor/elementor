@@ -1,6 +1,7 @@
 export { init } from './init';
 export { injectTab } from './inject-tab';
 export { getTab, registerTab } from './tabs';
+export { getMyLibrarySections, registerMyLibrarySection, type MyLibrarySection } from './my-library-sections';
 export {
 	ELEMENTS_PANEL_SELECTION,
 	getElementsPanelSelection,

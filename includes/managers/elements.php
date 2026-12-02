@@ -19,6 +19,7 @@ class Elements_Manager {
 
 	const CATEGORY_ATOMIC_ELEMENTS = 'v4-elements';
 	const CATEGORY_ATOMIC_FORM = 'atomic-form';
+	const CATEGORY_ATOMIC_WIDGETS = 'atomic-widgets';
 	const CATEGORY_FAVORITES = 'favorites';
 	const CATEGORY_ANGIE_WIDGETS = 'angie-widgets';
 	const CATEGORY_CUSTOM_WIDGETS = 'custom-widgets';
@@ -387,8 +388,10 @@ class Elements_Manager {
 		 */
 		do_action( 'elementor/elements/categories_registered', $this );
 
+		$this->promote_category_after( self::CATEGORY_ATOMIC_WIDGETS, [ self::CATEGORY_ATOMIC_FORM, self::CATEGORY_ATOMIC_ELEMENTS ] );
+
 		$after_candidates = Plugin::$instance->experiments->is_feature_active( 'e_atomic_elements' )
-			? [ self::CATEGORY_ATOMIC_FORM, self::CATEGORY_ATOMIC_ELEMENTS ]
+			? [ self::CATEGORY_ATOMIC_WIDGETS, self::CATEGORY_ATOMIC_FORM, self::CATEGORY_ATOMIC_ELEMENTS ]
 			: [ self::CATEGORY_BASIC ];
 
 		$this->promote_category_after( self::CATEGORY_ANGIE_WIDGETS, $after_candidates );
@@ -398,6 +401,7 @@ class Elements_Manager {
 			$this->promote_category_after( self::CATEGORY_PRO_ELEMENTS, [
 				self::CATEGORY_CUSTOM_WIDGETS,
 				self::CATEGORY_ANGIE_WIDGETS,
+				self::CATEGORY_ATOMIC_WIDGETS,
 				self::CATEGORY_ATOMIC_FORM,
 				self::CATEGORY_ATOMIC_ELEMENTS,
 			] );

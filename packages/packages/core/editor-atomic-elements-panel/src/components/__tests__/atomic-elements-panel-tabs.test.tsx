@@ -32,24 +32,24 @@ describe( 'AtomicElementsPanel tabs', () => {
 		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
 	} );
 
-	it( 'should render Elements and My Widgets tabs with Elements selected by default', () => {
+	it( 'should render Elements and My Library tabs with Elements selected by default', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 
 		expect( screen.getAllByRole( 'tab' ).map( ( { textContent } ) => textContent ) ).toEqual( [
 			'Elements',
-			'My Widgets',
+			'My Library',
 		] );
 		expect( screen.getByRole( 'tab', { name: 'Elements' } ) ).toHaveAttribute( 'aria-selected', 'true' );
 		expect( screen.getByRole( 'searchbox' ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'Turn any idea into a reusable widget' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'should show only the My Widgets empty state when My Widgets is selected', () => {
+	it( 'should show only the My Library empty state when My Library is selected', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 
-		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Library' } ) );
 
-		expect( screen.getByRole( 'tab', { name: 'My Widgets' } ) ).toHaveAttribute( 'aria-selected', 'true' );
+		expect( screen.getByRole( 'tab', { name: 'My Library' } ) ).toHaveAttribute( 'aria-selected', 'true' );
 		expect( screen.getByText( 'Turn any idea into a reusable widget' ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'searchbox' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Layout' } ) ).not.toBeInTheDocument();
@@ -62,7 +62,7 @@ describe( 'AtomicElementsPanel tabs', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 		fireEvent.change( screen.getByRole( 'searchbox' ), { target: { value: 'head' } } );
 
-		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Library' } ) );
 		fireEvent.click( screen.getByRole( 'tab', { name: 'Elements' } ) );
 
 		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( 'head' );
@@ -74,7 +74,7 @@ describe( 'AtomicElementsPanel tabs', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Layout' } ) );
 
-		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Library' } ) );
 		fireEvent.click( screen.getByRole( 'tab', { name: 'Elements' } ) );
 
 		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toHaveAttribute( 'aria-expanded', 'false' );
@@ -85,7 +85,7 @@ describe( 'AtomicElementsPanel tabs', () => {
 		const scrollContainer = screen.getByRole( 'main' );
 		scrollContainer.scrollTop = 120;
 
-		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Library' } ) );
 		scrollContainer.scrollTop = 0;
 		fireEvent.click( screen.getByRole( 'tab', { name: 'Elements' } ) );
 
@@ -99,18 +99,18 @@ describe( 'AtomicElementsPanel tabs', () => {
 
 		expect( panel ).toHaveAttribute( 'aria-labelledby', screen.getByRole( 'tab', { name: 'Elements' } ).id );
 
-		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Library' } ) );
 
 		expect( screen.getByRole( 'tabpanel' ) ).toHaveAttribute(
 			'aria-labelledby',
-			screen.getByRole( 'tab', { name: 'My Widgets' } ).id
+			screen.getByRole( 'tab', { name: 'My Library' } ).id
 		);
 	} );
 
-	it( 'should make the My Widgets tab panel focusable since it has no focusable content', () => {
+	it( 'should make the My Library tab panel focusable since it has no focusable content', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 
-		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Library' } ) );
 
 		expect( screen.getByRole( 'tabpanel' ) ).toHaveAttribute( 'tabindex', '0' );
 	} );

@@ -55,7 +55,8 @@ class Module extends BaseModule {
 	}
 
 	public static function is_code_interactions_active(): bool {
-		return Plugin::$instance->experiments->is_feature_active( self::CODE_INTERACTIONS_EXPERIMENT_NAME );
+		return Plugin::$instance->experiments->is_feature_active( AtomicWidgetsModule::EXPERIMENT_NAME )
+			&& Plugin::$instance->experiments->is_feature_active( self::CODE_INTERACTIONS_EXPERIMENT_NAME );
 	}
 
 	public static function get_code_interactions_experiment_data(): array {
@@ -66,9 +67,6 @@ class Module extends BaseModule {
 			'hidden' => true,
 			'default' => Experiments_Manager::STATE_INACTIVE,
 			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
-			'dependencies' => [
-				AtomicWidgetsModule::EXPERIMENT_NAME,
-			],
 		];
 	}
 
