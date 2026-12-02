@@ -4,6 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\Definitions\Validation;
 
 use Elementor\Core\Utils\Api\Parse_Errors;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Shape_Rules {
 	const SOURCES = [ Widget_Definition::SOURCE_CODE, Widget_Definition::SOURCE_SITE ];
 	const OPTIONAL_STRING_KEYS = [ 'icon', 'category' ];
+	const REPEATER_STRING_KEYS = [ Repeaters::REPEATER_KEY, Repeaters::CONTAINER_KEY, Repeaters::ITEM_KEY ];
 
 	public function validate( array $definition, Parse_Errors $errors ): void {
 		$id = $definition['id'] ?? null;
@@ -50,10 +52,26 @@ class Shape_Rules {
 
 		if ( ! is_array( $definition['general'] ?? null ) ) {
 			$errors->add( 'general', Definition_Error_Codes::DEFINITION_INVALID );
+		} else {
+			$this->validate_repeater_keys( $definition['general'], $errors );
 		}
 
 		if ( isset( $definition['style'] ) && ! is_array( $definition['style'] ) ) {
 			$errors->add( 'style', Definition_Error_Codes::DEFINITION_INVALID );
+		}
+	}
+
+	private function validate_repeater_keys( array $general, Parse_Errors $errors ): void {
+		foreach ( $general as $index => $entry ) {
+			if ( ! Repeaters::is_entry( $entry ) ) {
+				continue;
+			}
+
+			foreach ( self::REPEATER_STRING_KEYS as $key ) {
+				if ( ! is_string( $entry[ $key ] ?? null ) ) {
+					$errors->add( "general.{$index}.{$key}", Definition_Error_Codes::DEFINITION_INVALID );
+				}
+			}
 		}
 	}
 
