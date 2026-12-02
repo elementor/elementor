@@ -44,8 +44,8 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		delete_option( Experiments_Manager::OPTION_PREFIX . Module::ANGIE_IN_PANELS_EXPERIMENT_NAME );
 		delete_option( Module::ANGIE_CONSENT_OPTION );
 		delete_option( Module::ANGIE_BLOCKED_BY_SITE_OPTION );
-		delete_user_meta( get_current_user_id(), Module::ANGIE_USER_CONSENT_META_KEY );
-		delete_user_meta( get_current_user_id(), Module::ANGIE_USER_CONSENT_REVOKED_META_KEY );
+		delete_user_meta( get_current_user_id(), Module::AI_USER_CONSENT_META_KEY );
+		delete_user_meta( get_current_user_id(), Module::AI_USER_CONSENT_REVOKED_META_KEY );
 		delete_user_meta( get_current_user_id(), \Elementor\User::INTRODUCTION_KEY );
 		remove_all_filters( 'pre_option_active_plugins' );
 		wp_deregister_script( self::ANGIE_SCRIPT_HANDLE );
@@ -64,7 +64,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		// Arrange
 		$this->act_as_admin();
 		update_option( Module::ANGIE_CONSENT_OPTION, 'yes' );
-		$this->set_user_consent( Module::ANGIE_USER_CONSENT_VERSION );
+		$this->set_user_consent( Module::AI_USER_CONSENT_VERSION );
 
 		$this->activate_experiment();
 
@@ -119,7 +119,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 	}
 
 	private function set_user_consent( int $version ): void {
-		update_user_meta( get_current_user_id(), Module::ANGIE_USER_CONSENT_META_KEY, [
+		update_user_meta( get_current_user_id(), Module::AI_USER_CONSENT_META_KEY, [
 			'version' => $version,
 			'timestamp' => time(),
 		] );
@@ -142,9 +142,9 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		}
 
 		if ( 'current' === $user_consent ) {
-			$this->set_user_consent( Module::ANGIE_USER_CONSENT_VERSION );
+			$this->set_user_consent( Module::AI_USER_CONSENT_VERSION );
 		} elseif ( 'old' === $user_consent ) {
-			$this->set_user_consent( Module::ANGIE_USER_CONSENT_VERSION - 1 );
+			$this->set_user_consent( Module::AI_USER_CONSENT_VERSION - 1 );
 		} elseif ( 'legacy' === $user_consent ) {
 			$this->set_legacy_consent();
 		}
@@ -186,8 +186,8 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_angie_config();
 
 		// Assert
-		$meta = get_user_meta( get_current_user_id(), Module::ANGIE_USER_CONSENT_META_KEY, true );
-		$this->assertSame( Module::ANGIE_USER_CONSENT_VERSION, $meta['version'] );
+		$meta = get_user_meta( get_current_user_id(), Module::AI_USER_CONSENT_META_KEY, true );
+		$this->assertSame( Module::AI_USER_CONSENT_VERSION, $meta['version'] );
 		$this->assertStringContainsString( '"hasConsent":true', implode( '', wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) );
 	}
 
@@ -200,9 +200,9 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		do_action( 'rest_api_init' );
 
 		// Act
-		$record = rest_do_request( new \WP_REST_Request( 'POST', '/elementor/v1/angie/user-consent' ) );
+		$record = rest_do_request( new \WP_REST_Request( 'POST', '/elementor/v1/ai/consent' ) );
 		$enabled_after_record = Module::is_angie_enabled();
-		$revoke = rest_do_request( new \WP_REST_Request( 'DELETE', '/elementor/v1/angie/user-consent' ) );
+		$revoke = rest_do_request( new \WP_REST_Request( 'DELETE', '/elementor/v1/ai/consent' ) );
 
 		// Assert
 		$this->assertSame( 200, $record->get_status() );
@@ -217,7 +217,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		do_action( 'rest_api_init' );
 
 		// Act
-		$response = rest_do_request( new \WP_REST_Request( 'POST', '/elementor/v1/angie/user-consent' ) );
+		$response = rest_do_request( new \WP_REST_Request( 'POST', '/elementor/v1/ai/consent' ) );
 
 		// Assert
 		$this->assertSame( 403, $response->get_status() );

@@ -33,11 +33,11 @@ class Module extends BaseModule {
 
 	const ANGIE_BLOCKED_BY_SITE_OPTION = 'elementor_angie_blocked_by_site';
 
-	const ANGIE_USER_CONSENT_META_KEY = 'elementor_angie_consent';
+	const AI_USER_CONSENT_META_KEY = 'elementor_ai_consent';
 
-	const ANGIE_USER_CONSENT_REVOKED_META_KEY = 'elementor_angie_consent_revoked';
+	const AI_USER_CONSENT_REVOKED_META_KEY = 'elementor_ai_consent_revoked';
 
-	const ANGIE_USER_CONSENT_VERSION = 1;
+	const AI_USER_CONSENT_VERSION = 1;
 
 	const ABILITIES_READER_SCRIPT_HANDLE = 'e-abilities-reader';
 
@@ -163,54 +163,54 @@ class Module extends BaseModule {
 			return true;
 		}
 
-		return self::has_site_consent() && self::has_valid_user_consent();
+		return self::has_site_consent() && self::has_valid_user_ai_consent();
 	}
 
 	public static function has_site_consent(): bool {
 		return 'yes' === get_option( self::ANGIE_CONSENT_OPTION );
 	}
 
-	public static function has_valid_user_consent(): bool {
+	public static function has_valid_user_ai_consent(): bool {
 		$user_id = get_current_user_id();
 
 		if ( ! $user_id ) {
 			return false;
 		}
 
-		$consent = get_user_meta( $user_id, self::ANGIE_USER_CONSENT_META_KEY, true );
+		$consent = get_user_meta( $user_id, self::AI_USER_CONSENT_META_KEY, true );
 
 		if ( is_array( $consent ) && isset( $consent['version'] ) ) {
-			return (int) $consent['version'] >= self::ANGIE_USER_CONSENT_VERSION;
+			return (int) $consent['version'] >= self::AI_USER_CONSENT_VERSION;
 		}
 
-		return self::has_legacy_user_consent( $user_id );
+		return self::has_legacy_user_ai_consent( $user_id );
 	}
 
-	private static function has_legacy_user_consent( int $user_id ): bool {
-		if ( get_user_meta( $user_id, self::ANGIE_USER_CONSENT_REVOKED_META_KEY, true ) ) {
+	private static function has_legacy_user_ai_consent( int $user_id ): bool {
+		if ( get_user_meta( $user_id, self::AI_USER_CONSENT_REVOKED_META_KEY, true ) ) {
 			return false;
 		}
 
 		return (bool) User::get_introduction_meta( 'ai_get_started' );
 	}
 
-	private static function record_user_consent( int $user_id ): void {
-		update_user_meta( $user_id, self::ANGIE_USER_CONSENT_META_KEY, [
-			'version' => self::ANGIE_USER_CONSENT_VERSION,
+	private static function record_user_ai_consent( int $user_id ): void {
+		update_user_meta( $user_id, self::AI_USER_CONSENT_META_KEY, [
+			'version' => self::AI_USER_CONSENT_VERSION,
 			'timestamp' => time(),
 		] );
-		delete_user_meta( $user_id, self::ANGIE_USER_CONSENT_REVOKED_META_KEY );
+		delete_user_meta( $user_id, self::AI_USER_CONSENT_REVOKED_META_KEY );
 	}
 
-	private static function migrate_legacy_user_consent(): void {
+	private static function migrate_legacy_user_ai_consent(): void {
 		$user_id = get_current_user_id();
 
-		if ( ! $user_id || metadata_exists( 'user', $user_id, self::ANGIE_USER_CONSENT_META_KEY ) ) {
+		if ( ! $user_id || metadata_exists( 'user', $user_id, self::AI_USER_CONSENT_META_KEY ) ) {
 			return;
 		}
 
-		if ( self::has_legacy_user_consent( $user_id ) ) {
-			self::record_user_consent( $user_id );
+		if ( self::has_legacy_user_ai_consent( $user_id ) ) {
+			self::record_user_ai_consent( $user_id );
 		}
 	}
 
@@ -227,14 +227,14 @@ class Module extends BaseModule {
 			return;
 		}
 
-		self::migrate_legacy_user_consent();
+		self::migrate_legacy_user_ai_consent();
 
 		Utils::print_js_config( 'elementor-v2-editor-angie', 'elementorEditorAngie', [
 			'isAngiePluginActive' => Hints::is_plugin_active( 'angie' ),
 			// Intentionally coupled to Show AI (ED-26336): entry points and the abilities reader follow elementor_enable_ai.
 			'showEntryPoints' => $this->is_ai_enabled(),
 			'isExperimentActive' => true,
-			'hasConsent' => self::has_site_consent() && self::has_valid_user_consent(),
+			'hasConsent' => self::has_site_consent() && self::has_valid_user_ai_consent(),
 			'isUserDisabled' => self::is_current_user_angie_disabled(),
 			'isBlockedBySite' => self::is_angie_blocked_by_site(),
 			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
@@ -265,31 +265,31 @@ class Module extends BaseModule {
 			'permission_callback' => fn() => current_user_can( 'manage_options' ),
 		] );
 
-		register_rest_route( 'elementor/v1', '/angie/user-consent', [
+		register_rest_route( 'elementor/v1', '/ai/consent', [
 			[
 				'methods'             => 'POST',
-				'callback'            => fn() => $this->handle_save_user_consent(),
+				'callback'            => fn() => $this->handle_save_user_ai_consent(),
 				'permission_callback' => fn() => current_user_can( 'edit_posts' ),
 			],
 			[
 				'methods'             => 'DELETE',
-				'callback'            => fn() => $this->handle_revoke_user_consent(),
+				'callback'            => fn() => $this->handle_revoke_user_ai_consent(),
 				'permission_callback' => fn() => current_user_can( 'edit_posts' ),
 			],
 		] );
 	}
 
-	private function handle_save_user_consent(): \WP_REST_Response {
-		self::record_user_consent( get_current_user_id() );
+	private function handle_save_user_ai_consent(): \WP_REST_Response {
+		self::record_user_ai_consent( get_current_user_id() );
 
 		return new \WP_REST_Response( [ 'success' => true ], 200 );
 	}
 
-	private function handle_revoke_user_consent(): \WP_REST_Response {
+	private function handle_revoke_user_ai_consent(): \WP_REST_Response {
 		$user_id = get_current_user_id();
 
-		delete_user_meta( $user_id, self::ANGIE_USER_CONSENT_META_KEY );
-		update_user_meta( $user_id, self::ANGIE_USER_CONSENT_REVOKED_META_KEY, true );
+		delete_user_meta( $user_id, self::AI_USER_CONSENT_META_KEY );
+		update_user_meta( $user_id, self::AI_USER_CONSENT_REVOKED_META_KEY, true );
 
 		return new \WP_REST_Response( [ 'success' => true ], 200 );
 	}
