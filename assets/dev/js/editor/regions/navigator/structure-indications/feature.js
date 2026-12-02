@@ -9,6 +9,10 @@ export const isStructureIndicationsEnabled = () => {
 	return !! elementorCommon?.config?.experimentalFeatures?.e_atomic_elements;
 };
 
+export const isStructureCustomCssAvailable = () => {
+	return ! elementor?.config?.v4Promotions?.customCss;
+};
+
 export const isV4NavigatorElement = ( model ) => {
 	if ( ! model?.get ) {
 		return false;

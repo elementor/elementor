@@ -2,9 +2,22 @@ const INDICATION_INTERACTIONS_KEY = 'structure_indications_interactions';
 const INDICATION_CUSTOM_CSS_KEY = 'structure_indications_custom_css';
 const FILTER_STORAGE_PREFIX = 'elementor/navigator-structure-filter/';
 
+import { isStructureCustomCssAvailable } from './feature';
+
 const DEFAULT_STRUCTURE_FILTERS = {
 	interactions: false,
 	css: false,
+};
+
+const withoutUnavailableCustomCss = ( state ) => {
+	if ( isStructureCustomCssAvailable() ) {
+		return state;
+	}
+
+	return {
+		...state,
+		css: false,
+	};
 };
 
 let inMemoryStructureFilters = null;
@@ -34,16 +47,20 @@ export const getIndicationVisibility = () => {
 		return { interactions: true, css: true };
 	}
 
-	return {
+	return withoutUnavailableCustomCss( {
 		interactions: preferences.get( INDICATION_INTERACTIONS_KEY ) !== '',
 		css: preferences.get( INDICATION_CUSTOM_CSS_KEY ) !== '',
-	};
+	} );
 };
 
 export const setIndicationVisibility = ( kind, isVisible ) => {
 	const preferences = elementor.settings?.editorPreferences?.model;
 
 	if ( ! preferences ) {
+		return;
+	}
+
+	if ( 'css' === kind && ! isStructureCustomCssAvailable() ) {
 		return;
 	}
 
@@ -91,17 +108,17 @@ export const getStructureFilters = () => {
 	const fromStorage = readStructureFiltersFromStorage();
 
 	if ( fromStorage ) {
-		return fromStorage;
+		return withoutUnavailableCustomCss( fromStorage );
 	}
 
-	return inMemoryStructureFilters ?? { ...DEFAULT_STRUCTURE_FILTERS };
+	return withoutUnavailableCustomCss( inMemoryStructureFilters ?? { ...DEFAULT_STRUCTURE_FILTERS } );
 };
 
 export const setStructureFilters = ( filters ) => {
-	inMemoryStructureFilters = {
+	inMemoryStructureFilters = withoutUnavailableCustomCss( {
 		interactions: !! filters.interactions,
 		css: !! filters.css,
-	};
+	} );
 
 	const storageKey = getFilterStorageKey();
 

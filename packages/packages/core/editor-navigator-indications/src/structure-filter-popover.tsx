@@ -19,10 +19,7 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { getEmptyFilterMessage, STRUCTURE_FILTER_POPOVER_WIDTH_PX } from './structure-filter-messages';
-import {
-	type StructureFilterKind,
-	type StructureIndicationsFilterApi,
-} from './types';
+import { type StructureFilterKind, type StructureIndicationsFilterApi } from './types';
 
 type Props = {
 	api: StructureIndicationsFilterApi;
@@ -31,6 +28,16 @@ type Props = {
 const OPTION_LABELS: Record< StructureFilterKind, () => string > = {
 	interactions: () => __( 'Interactions', 'elementor' ),
 	css: () => __( 'Custom CSS', 'elementor' ),
+};
+
+const getVisibleFilterKinds = ( api: StructureIndicationsFilterApi ): StructureFilterKind[] => {
+	const kinds: StructureFilterKind[] = [ 'interactions' ];
+
+	if ( api.isCustomCssFilterAvailable() ) {
+		kinds.push( 'css' );
+	}
+
+	return kinds;
 };
 
 const rowHoverSx = {
@@ -73,14 +80,17 @@ export function StructureFilterPopover( { api }: Props ) {
 		};
 	}, [ getIndicationVisibility ] );
 
-	const renderSection = ( title: string, renderRows: ( kind: StructureFilterKind, text: string ) => React.ReactNode ) => (
+	const visibleFilterKinds = getVisibleFilterKinds( api );
+
+	const renderSection = (
+		title: string,
+		renderRows: ( kind: StructureFilterKind, text: string ) => React.ReactNode
+	) => (
 		<Stack gap={ 0.25 } width="100%">
 			<Typography color="text.primary" fontWeight="bold" sx={ { pb: 0.25 } } variant="caption">
 				{ title }
 			</Typography>
-			{ ( Object.keys( OPTION_LABELS ) as StructureFilterKind[] ).map( ( kind ) =>
-				renderRows( kind, OPTION_LABELS[ kind ]() ),
-			) }
+			{ visibleFilterKinds.map( ( kind ) => renderRows( kind, OPTION_LABELS[ kind ]() ) ) }
 		</Stack>
 	);
 
@@ -184,12 +194,7 @@ export function StructureFilterPopover( { api }: Props ) {
 					title={ __( 'Filters', 'elementor' ) }
 				/>
 				<Divider sx={ { borderWidth: '1px 0 0 0' } } />
-				<PopoverBody
-					fillWidth
-					height="auto"
-					overflow="visible"
-					width={ STRUCTURE_FILTER_POPOVER_WIDTH_PX }
-				>
+				<PopoverBody fillWidth height="auto" overflow="visible" width={ STRUCTURE_FILTER_POPOVER_WIDTH_PX }>
 					<Box
 						className="elementor-navigator__structure-filter-popover-content"
 						onMouseDown={ ( event: React.MouseEvent ) => {
@@ -278,10 +283,7 @@ export function StructureFilterPopover( { api }: Props ) {
 	);
 }
 
-export function mountStructureFilterPopover(
-	host: HTMLElement,
-	api: StructureIndicationsFilterApi,
-) {
+export function mountStructureFilterPopover( host: HTMLElement, api: StructureIndicationsFilterApi ) {
 	const root = createRoot( host );
 
 	root.render( <StructureFilterPopover api={ api } /> );

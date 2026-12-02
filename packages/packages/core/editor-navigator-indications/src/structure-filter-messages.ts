@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 
 import { type StructureFiltersState } from './types';
 
-export const STRUCTURE_FILTER_POPOVER_WIDTH_PX = 280;
+export const STRUCTURE_FILTER_POPOVER_WIDTH_PX = 256;
 
 export const getEmptyFilterMessage = ( filters: StructureFiltersState ) => {
 	if ( filters.interactions && filters.css ) {

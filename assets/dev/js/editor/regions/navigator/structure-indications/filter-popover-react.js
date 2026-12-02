@@ -1,3 +1,4 @@
+import { isStructureCustomCssAvailable } from './feature';
 import {
 	getIndicationVisibility,
 	getStructureFilters,
@@ -13,6 +14,7 @@ export const canUseReactFilterPopover = () => {
 const createFilterApi = () => ( {
 	getIndicationVisibility,
 	getStructureFilters,
+	isCustomCssFilterAvailable: isStructureCustomCssAvailable,
 	scheduleStructureIndicationsSync,
 	setIndicationVisibility,
 	setStructureFilters,

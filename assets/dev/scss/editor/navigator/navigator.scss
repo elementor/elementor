@@ -2,9 +2,10 @@ body {
 	--e-editor-navigator-width: 240px;
 	--e-editor-navigator-indicator-width: 3px;
 	--e-editor-navigator-promotion-height: 30px;
-	--e-editor-navigator-structure-filter-width: min(280px, calc(100vw - 16px));
+	--e-editor-navigator-structure-filter-width: min(256px, calc(100vw - 16px));
 	--e-editor-navigator-structure-visibility-toggle-width: 23px;
 	--e-editor-navigator-header-trailing-inset: 16px;
+	--e-editor-navigator-structure-trailing-inset: 16px;
 }
 
 #elementor-navigator {
@@ -520,6 +521,8 @@ body {
 		}
 
 		&--has-structure-indications {
+			padding-inline-end: var(--e-editor-navigator-structure-trailing-inset);
+
 			> .elementor-navigator__element__title {
 				flex: 1 1 auto;
 				min-width: 0;
@@ -720,7 +723,7 @@ body {
 			height: 24px;
 			margin: 0;
 			padding: 0 2px;
-			border: 0;
+			border: none;
 			border-radius: 4px;
 			background: transparent;
 			color: var(--e-a-color-txt);
@@ -736,15 +739,17 @@ body {
 				color: var(--e-a-color-txt-hover);
 			}
 
-			&:focus {
+			&:focus,
+			&:focus-visible,
+			&:active {
+				border: none;
+				box-shadow: none;
 				outline: 0;
 			}
 
 			&:focus-visible {
 				background: var(--e-a-bg-active);
 				color: var(--e-a-color-txt-hover);
-				outline: 1px solid currentColor;
-				outline-offset: 1px;
 			}
 
 			&:disabled {

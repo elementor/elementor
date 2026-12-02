@@ -1,3 +1,4 @@
+import { isStructureCustomCssAvailable } from './feature';
 import { scheduleStructureIndicationsSync } from './sync';
 import {
 	canUseReactFilterPopover,
@@ -32,6 +33,24 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 	button.setAttribute( 'popovertarget', popover.id );
 	button.setAttribute( 'aria-label', __( 'Structure filters and indicators', 'elementor' ) );
 
+	const renderCustomCssIndicationRow = ( indicationVisibility ) => (
+		isStructureCustomCssAvailable()
+			? `<label>
+					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
+					<input type="checkbox" role="switch" data-kind="indication" data-name="css" ${ indicationVisibility.css ? 'checked' : '' } />
+				</label>`
+			: ''
+	);
+
+	const renderCustomCssFilterRow = ( filters ) => (
+		isStructureCustomCssAvailable()
+			? `<label>
+					<input type="checkbox" data-kind="filter" data-name="css" ${ filters.css ? 'checked' : '' } />
+					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
+				</label>`
+			: ''
+	);
+
 	const renderPopover = () => {
 		const indicationVisibility = getIndicationVisibility();
 		const filters = getStructureFilters();
@@ -43,10 +62,7 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 					<span>${ __( 'Interactions', 'elementor' ) }</span>
 					<input type="checkbox" role="switch" data-kind="indication" data-name="interactions" ${ indicationVisibility.interactions ? 'checked' : '' } />
 				</label>
-				<label>
-					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
-					<input type="checkbox" role="switch" data-kind="indication" data-name="css" ${ indicationVisibility.css ? 'checked' : '' } />
-				</label>
+				${ renderCustomCssIndicationRow( indicationVisibility ) }
 			</div>
 			<hr />
 			<div class="elementor-navigator__structure-filter-group elementor-navigator__structure-checkbox-options">
@@ -55,10 +71,7 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 					<input type="checkbox" data-kind="filter" data-name="interactions" ${ filters.interactions ? 'checked' : '' } />
 					<span>${ __( 'Interactions', 'elementor' ) }</span>
 				</label>
-				<label>
-					<input type="checkbox" data-kind="filter" data-name="css" ${ filters.css ? 'checked' : '' } />
-					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
-				</label>
+				${ renderCustomCssFilterRow( filters ) }
 			</div>
 		`;
 	};

@@ -5,6 +5,7 @@ export type StructureFiltersState = Record< StructureFilterKind, boolean >;
 export type StructureIndicationsFilterApi = {
 	getIndicationVisibility: () => StructureFiltersState;
 	getStructureFilters: () => StructureFiltersState;
+	isCustomCssFilterAvailable: () => boolean;
 	scheduleStructureIndicationsSync: () => void;
 	setIndicationVisibility: ( kind: StructureFilterKind, isVisible: boolean ) => void;
 	setStructureFilters: ( filters: StructureFiltersState ) => void;
