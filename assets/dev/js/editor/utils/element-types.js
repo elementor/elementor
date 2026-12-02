@@ -21,7 +21,11 @@ const isCompoundAtomicType = ( elType ) => {
 	return !! elementor.getConfig().elements[ elType ]?.meta?.is_compound;
 };
 
-const SITE_TEMPLATE_ATOMIC_ELEMENT_TYPES = [ 'e-div-block', 'e-flexbox', 'e-grid' ];
+const SITE_TEMPLATE_ATOMIC_ELEMENT_TYPES = [
+	'e-div-block',
+	'e-flexbox',
+	'e-grid',
+];
 
 /**
  * Whether an atomic element may be saved to the local template library from the context menu.

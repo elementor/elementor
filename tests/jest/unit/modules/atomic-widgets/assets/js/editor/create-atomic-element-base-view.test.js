@@ -142,13 +142,15 @@ describe( 'createAtomicElementBaseView - components Pro gating', () => {
 		const listViewInstance = new ListView();
 		listViewInstance.model = mockModel;
 		listViewInstance.getContainer = jest.fn( () => ( { isLocked: () => false } ) );
-		global.elementor.config.user.is_administrator = false;
+		setProState( { isActive: true, hasInstalled: true, isAtLeast: true } );
+		global.elementor.config.user.is_administrator = true;
 
 		// Act
 		const groups = listViewInstance.getContextMenuGroups();
 
 		// Assert
 		expect( findSaveTemplateAction( groups ) ).toBeUndefined();
+		expect( findCreateAction( groups ) ).toBeDefined();
 
 		// Cleanup
 		global.elementor.config.user.is_administrator = true;
