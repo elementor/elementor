@@ -81,6 +81,7 @@ class Ab_Test {
 	 * @return int Random variation ID
 	 */
 	private static function get_random_variation(): int {
+		// plugin-check demo
 		return mt_rand( 1, 2 );
 	}
 }
