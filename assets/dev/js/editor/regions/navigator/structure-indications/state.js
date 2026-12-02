@@ -72,9 +72,13 @@ const readStructureFiltersFromStorage = () => {
 
 	const saved = parseSessionItem( storageKey );
 
+	if ( undefined === saved ) {
+		return null;
+	}
+
 	return {
-		interactions: !! saved?.interactions,
-		css: !! saved?.css,
+		interactions: !! saved.interactions,
+		css: !! saved.css,
 	};
 };
 

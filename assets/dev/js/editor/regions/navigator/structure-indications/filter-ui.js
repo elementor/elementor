@@ -79,6 +79,8 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 				...getStructureFilters(),
 				[ input.dataset.name ]: input.checked,
 			} );
+			scheduleStructureIndicationsSync();
+			return;
 		}
 
 		renderPopover();

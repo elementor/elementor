@@ -270,7 +270,14 @@ body {
 	}
 
 	&__structure-checkbox-options label {
+		justify-content: flex-start;
 		gap: 8px;
+		width: 100%;
+
+		> span {
+			flex: 1;
+			text-align: start;
+		}
 
 		input {
 			appearance: auto;

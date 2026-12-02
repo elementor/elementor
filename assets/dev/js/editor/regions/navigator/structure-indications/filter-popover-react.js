@@ -73,7 +73,6 @@ const StructureFilterPopover = () => {
 	};
 
 	const refreshFromSharedState = () => {
-		setFilters( getStructureFilters() );
 		setIndicationVisibilityState( getIndicationVisibility() );
 	};
 
@@ -263,20 +262,24 @@ const StructureFilterPopover = () => {
 									direction: 'row',
 									gap: 1,
 									sx: rowHoverSx,
+									width: '100%',
 								},
 								createElement( Checkbox, {
 									checked: filters[ kind ],
+									id: `elementor-structure-filter-${ kind }`,
 									inputProps: { 'aria-label': text },
 									onChange: ( event ) => {
 										updateFilters( kind, event.target.checked );
 									},
 									size: 'small',
+									sx: { flex: 'none', padding: 0 },
 								} ),
 								createElement(
 									Typography,
 									{
 										component: 'label',
-										sx: { cursor: 'pointer', flex: 1 },
+										htmlFor: `elementor-structure-filter-${ kind }`,
+										sx: { cursor: 'pointer', flex: 1, textAlign: 'start' },
 										variant: 'body2',
 										fontSize: 12,
 									},
