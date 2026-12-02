@@ -1,4 +1,6 @@
-import { isV4NavigatorElement } from './feature';
+import { isStructureIndicationElement, isV4NavigatorElement } from './feature';
+
+const LEGACY_CUSTOM_CSS_SETTING_KEYS = [ 'custom_css', '_element_custom_css' ];
 
 const decodeCustomCss = ( raw ) => {
 	if ( typeof raw !== 'string' ) {
@@ -38,15 +40,18 @@ const getInteractionCountFromModel = ( model ) => {
 };
 
 export const getInteractionCount = ( model ) => {
-	if ( ! isV4NavigatorElement( model ) ) {
+	if ( ! isStructureIndicationElement( model ) ) {
 		return 0;
 	}
 
 	const id = model.get( 'id' );
-	const apiCount = getEditorElementsApi()?.getElementInteractions?.( id )?.items?.length;
 
-	if ( 'number' === typeof apiCount ) {
-		return apiCount;
+	if ( isV4NavigatorElement( model ) ) {
+		const apiCount = getEditorElementsApi()?.getElementInteractions?.( id )?.items?.length;
+
+		if ( 'number' === typeof apiCount ) {
+			return apiCount;
+		}
 	}
 
 	return getInteractionCountFromModel( model );
@@ -83,24 +88,38 @@ const getGlobalStyleById = ( styleId ) => {
 	return repository.all().find( ( style ) => style.id === styleId ) ?? null;
 };
 
+const hasLegacyCustomCss = ( model ) => {
+	const settings = model.get( 'settings' )?.attributes ?? model.get( 'settings' )?.toJSON?.() ?? {};
+
+	return LEGACY_CUSTOM_CSS_SETTING_KEYS.some( ( key ) => decodeCustomCss( settings[ key ] ) !== '' );
+};
+
 export const resolveCustomCssNavigation = ( model ) => {
-	if ( ! isV4NavigatorElement( model ) ) {
+	if ( ! isStructureIndicationElement( model ) ) {
 		return null;
 	}
 
-	const localStyles = getLocalStyles( model );
-	const localWithCss = localStyles.find( styleDefinitionHasCustomCss );
+	if ( isV4NavigatorElement( model ) ) {
+		const localStyles = getLocalStyles( model );
+		const localWithCss = localStyles.find( styleDefinitionHasCustomCss );
 
-	if ( localWithCss ) {
-		return { source: 'local', styleId: localWithCss.id };
+		if ( localWithCss ) {
+			return { source: 'local', styleId: localWithCss.id };
+		}
+
+		for ( const classId of getAppliedClassIds( model ) ) {
+			const globalStyle = getGlobalStyleById( classId );
+
+			if ( globalStyle && styleDefinitionHasCustomCss( globalStyle ) ) {
+				return { source: 'class', styleId: classId };
+			}
+		}
+
+		return null;
 	}
 
-	for ( const classId of getAppliedClassIds( model ) ) {
-		const globalStyle = getGlobalStyleById( classId );
-
-		if ( globalStyle && styleDefinitionHasCustomCss( globalStyle ) ) {
-			return { source: 'class', styleId: classId };
-		}
+	if ( hasLegacyCustomCss( model ) ) {
+		return { source: 'legacy' };
 	}
 
 	return null;
@@ -109,7 +128,7 @@ export const resolveCustomCssNavigation = ( model ) => {
 export const hasCustomCssOnLayer = ( model ) => !! resolveCustomCssNavigation( model );
 
 export const layerMatchesStructureFilter = ( model, filters ) => {
-	if ( ! isV4NavigatorElement( model ) ) {
+	if ( ! isStructureIndicationElement( model ) ) {
 		return false;
 	}
 

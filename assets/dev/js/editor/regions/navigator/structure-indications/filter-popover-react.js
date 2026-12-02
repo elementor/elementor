@@ -18,11 +18,11 @@ export const canUseReactFilterPopover = () => {
 
 const getEmptyFilterMessage = ( filters ) => {
 	if ( filters.interactions && filters.css ) {
-		return __( 'No elements on this page have interactions or Custom CSS.', 'elementor' );
+		return __( 'No elements on this page have Interactions or Custom CSS.', 'elementor' );
 	}
 
 	if ( filters.interactions ) {
-		return __( 'No elements on this page have interactions.', 'elementor' );
+		return __( 'No elements on this page have Interactions.', 'elementor' );
 	}
 
 	return __( 'No elements on this page have Custom CSS.', 'elementor' );
@@ -87,7 +87,7 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 		lastRenderKey = renderKey;
 
 		const indications = renderGroup(
-			__( 'Show badges', 'elementor' ),
+			__( 'Show indications', 'elementor' ),
 			'elementor-navigator__structure-indication-options',
 			( kind, name ) => [
 				name,
@@ -106,7 +106,7 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 		);
 
 		const filterOptions = renderGroup(
-			__( 'Filter tree', 'elementor' ),
+			__( 'Filter structure items', 'elementor' ),
 			'elementor-navigator__structure-checkbox-options',
 			( kind, name ) => [
 				createElement( 'input', {

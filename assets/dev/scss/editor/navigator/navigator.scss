@@ -3,6 +3,7 @@ body {
 	--e-editor-navigator-indicator-width: 3px;
 	--e-editor-navigator-promotion-height: 30px;
 	--e-editor-navigator-structure-filter-width: min(224px, calc(100vw - 16px));
+	--e-editor-navigator-structure-visibility-toggle-width: 23px;
 }
 
 #elementor-navigator {
@@ -428,6 +429,38 @@ body {
 		+ .elementor-navigator__elements {
 			display: none;
 		}
+
+		&--has-structure-indications {
+			> .elementor-navigator__element__title {
+				flex: 1 1 auto;
+				min-width: 0;
+			}
+
+			> .elementor-navigator__element__toggle {
+				position: static;
+				flex: 0 0 var(--e-editor-navigator-structure-visibility-toggle-width);
+				justify-content: center;
+			}
+
+			> .elementor-navigator__element__structure-indications {
+				flex: 0 0 auto;
+				margin-inline-start: 0;
+				min-width: 0;
+			}
+
+			> .elementor-navigator__element__indicators {
+				flex: 0 0 auto;
+				min-width: var(--e-editor-navigator-indicator-width);
+
+				&:not(:hover) {
+					z-index: 0;
+				}
+			}
+
+			> .elementor-navigator__element__structure-indications {
+				z-index: 3;
+			}
+		}
 	}
 
 	&__elements {
@@ -499,11 +532,22 @@ body {
 					}
 				}
 
-				&:not(:hover) {
+				&:not(:hover):not(.elementor-navigator__item--has-structure-indications) {
 
 					.elementor-navigator__element__toggle {
 						display: none;
 					}
+				}
+
+				&.elementor-navigator__item--has-structure-indications:not(:hover) > .elementor-navigator__element__toggle {
+					display: flex;
+					visibility: hidden;
+					pointer-events: none;
+				}
+
+				&.elementor-navigator__item--has-structure-indications:hover > .elementor-navigator__element__toggle {
+					visibility: visible;
+					pointer-events: auto;
 				}
 			}
 
@@ -558,6 +602,7 @@ body {
 		&__structure-indications {
 			display: inline-flex;
 			align-items: center;
+			flex: 0 0 auto;
 			gap: 2px;
 			margin-inline-start: auto;
 			z-index: 2;
@@ -584,6 +629,11 @@ body {
 			&:focus-visible {
 				background: var(--e-a-bg-active);
 				color: var(--e-a-color-txt-hover);
+			}
+
+			&:focus-visible {
+				outline: 1px solid currentColor;
+				outline-offset: -1px;
 			}
 
 			&:disabled {

@@ -1,12 +1,15 @@
-import { ContainerHelper } from '../../../utils/container-helper';
 import { isCompoundAtomicType } from '../../../utils/element-types';
 
-export const isStructureIndicationsEnabled = () => {
-	if ( ! ContainerHelper.isV4OptIn() ) {
-		return false;
-	}
+const INTERACTIONS_EXPERIMENT = 'e_interactions';
 
-	return !! elementorCommon?.config?.experimentalFeatures?.e_atomic_elements;
+export const isStructureIndicationsEnabled = () => {
+	return !! elementorCommon?.config?.experimentalFeatures?.[ INTERACTIONS_EXPERIMENT ];
+};
+
+export const isStructureIndicationElement = ( model ) => {
+	const elType = model?.get?.( 'elType' );
+
+	return Boolean( elType && 'document' !== elType );
 };
 
 export const isV4NavigatorElement = ( model ) => {

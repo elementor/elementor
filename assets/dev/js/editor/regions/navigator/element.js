@@ -1,7 +1,7 @@
 import ElementEmpty from './element-empty';
 import RootEmpty from './root-empty';
 import { isStructureFilterAncestor, isStructureFilterMatch, shouldKeepRowInFilteredTree } from './structure-indications/filter-tree';
-import { isStructureIndicationsEnabled, isV4NavigatorElement } from './structure-indications/feature';
+import { isStructureIndicationsEnabled, isStructureIndicationElement } from './structure-indications/feature';
 import {
 	getInteractionCount,
 	hasCustomCssOnLayer,
@@ -370,12 +370,44 @@ export default class extends Marionette.CompositeView {
 		} );
 	}
 
+	shouldSkipNavigatorIndicator( indicatorName, hasInteractionsBadge, hasCustomCssBadge ) {
+		if ( ! isStructureIndicationsEnabled() || ! isStructureIndicationElement( this.model ) ) {
+			return false;
+		}
+
+		if ( 'customCSS' === indicatorName && hasCustomCssBadge ) {
+			return true;
+		}
+
+		if ( 'motionFX' === indicatorName && hasInteractionsBadge ) {
+			return true;
+		}
+
+		return false;
+	}
+
 	renderIndicators() {
 		const settings = this.model.get( 'settings' ).attributes;
 
 		this.ui.indicators.empty();
 
+		const visibility = getIndicationVisibility();
+		const interactionCount = getInteractionCount( this.model );
+		const hasCss = hasCustomCssOnLayer( this.model );
+		const hasInteractionsBadge = isStructureIndicationsEnabled() &&
+			isStructureIndicationElement( this.model ) &&
+			visibility.interactions &&
+			interactionCount > 0;
+		const hasCustomCssBadge = isStructureIndicationsEnabled() &&
+			isStructureIndicationElement( this.model ) &&
+			visibility.css &&
+			hasCss;
+
 		jQuery.each( elementor.navigator.indicators, ( indicatorName, indicatorSettings ) => {
+			if ( this.shouldSkipNavigatorIndicator( indicatorName, hasInteractionsBadge, hasCustomCssBadge ) ) {
+				return;
+			}
+
 			const isShouldBeIndicated = indicatorSettings.settingKeys.some( ( key ) => settings[ key ] );
 
 			if ( ! isShouldBeIndicated ) {
@@ -469,8 +501,9 @@ export default class extends Marionette.CompositeView {
 		}
 
 		this.ui.structureIndications.empty();
+		this.ui.item.toggleClass( 'elementor-navigator__item--has-structure-indications', false );
 
-		if ( ! isV4NavigatorElement( this.model ) ) {
+		if ( ! isStructureIndicationElement( this.model ) ) {
 			return;
 		}
 
@@ -503,6 +536,12 @@ export default class extends Marionette.CompositeView {
 
 			this.ui.structureIndications.append( $button );
 		}
+
+		const hasBadges =
+			( visibility.interactions && interactionCount > 0 ) ||
+			( visibility.css && hasCss );
+
+		this.ui.item.toggleClass( 'elementor-navigator__item--has-structure-indications', hasBadges );
 	}
 
 	onStructureInteractionBadgeClick( event ) {

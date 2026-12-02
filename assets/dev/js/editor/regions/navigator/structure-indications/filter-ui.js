@@ -12,11 +12,11 @@ import {
 
 const getEmptyMessage = ( filters ) => {
 	if ( filters.interactions && filters.css ) {
-		return __( 'No elements on this page have interactions or Custom CSS.', 'elementor' );
+		return __( 'No elements on this page have Interactions or Custom CSS.', 'elementor' );
 	}
 
 	if ( filters.interactions ) {
-		return __( 'No elements on this page have interactions.', 'elementor' );
+		return __( 'No elements on this page have Interactions.', 'elementor' );
 	}
 
 	return __( 'No elements on this page have Custom CSS.', 'elementor' );
@@ -38,7 +38,7 @@ const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 
 		popover.innerHTML = `
 			<fieldset class="elementor-navigator__structure-filter-group elementor-navigator__structure-indication-options">
-				<legend>${ __( 'Show badges', 'elementor' ) }</legend>
+				<legend>${ __( 'Show indications', 'elementor' ) }</legend>
 				<label>
 					<span>${ __( 'Interactions', 'elementor' ) }</span>
 					<input type="checkbox" role="switch" data-kind="indication" data-name="interactions" ${ indicationVisibility.interactions ? 'checked' : '' } />
@@ -50,7 +50,7 @@ const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 			</fieldset>
 			<hr />
 			<fieldset class="elementor-navigator__structure-filter-group elementor-navigator__structure-checkbox-options">
-				<legend>${ __( 'Filter tree', 'elementor' ) }</legend>
+				<legend>${ __( 'Filter structure items', 'elementor' ) }</legend>
 				<label>
 					<input type="checkbox" data-kind="filter" data-name="interactions" ${ filters.interactions ? 'checked' : '' } />
 					<span>${ __( 'Interactions', 'elementor' ) }</span>
