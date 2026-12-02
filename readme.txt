@@ -328,7 +328,7 @@ There is also a managed security Bug Bounty program, using the power of communit
 
 **Can I buy templates separately?**
 
-Yes. you can use any template that supports Elementor.
+Yes. You can use any template that supports Elementor.
 
 **Is Elementor compatible with Post and Custom Post Types?**
 
