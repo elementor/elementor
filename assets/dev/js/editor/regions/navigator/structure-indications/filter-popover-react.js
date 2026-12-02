@@ -6,20 +6,26 @@ import {
 } from './state';
 import { scheduleStructureIndicationsSync } from './sync';
 
+const STRUCTURE_FILTER_POPOVER_WIDTH_PX = 224;
+
 export const canUseReactFilterPopover = () => {
 	return Boolean(
 		window.React &&
 		window.ReactDOM?.createRoot &&
 		window.elementorV2?.icons?.FilterIcon &&
+		window.elementorV2?.editorUi?.PopoverBody &&
+		window.elementorV2?.editorUi?.PopoverHeader &&
+		window.elementorV2?.editorUi?.ThemeProvider &&
+		window.elementorV2?.ui?.Box &&
 		window.elementorV2?.ui?.Checkbox &&
 		window.elementorV2?.ui?.Divider &&
 		window.elementorV2?.ui?.Link &&
+		window.elementorV2?.ui?.Popover &&
 		window.elementorV2?.ui?.Stack &&
 		window.elementorV2?.ui?.Switch &&
 		window.elementorV2?.ui?.ToggleButton &&
 		window.elementorV2?.ui?.Tooltip &&
-		window.elementorV2?.ui?.Typography &&
-		window.elementorV2?.editorUi?.ThemeProvider
+		window.elementorV2?.ui?.Typography,
 	);
 };
 
@@ -35,37 +41,53 @@ const getEmptyFilterMessage = ( filters ) => {
 	return __( 'No elements on this page have Custom CSS.', 'elementor' );
 };
 
-export const mountReactStructureFilterPopover = ( { host, emptyContainer } ) => {
-	const { createElement } = window.React;
-	const { createRoot, createPortal } = window.ReactDOM;
+const StructureFilterPopover = () => {
+	const { createElement, Fragment, useEffect, useState } = window.React;
 	const { FilterIcon } = window.elementorV2.icons;
-	const { Checkbox, Divider, Link, Stack, Switch, ToggleButton, Tooltip, Typography } = window.elementorV2.ui;
-	const { ThemeProvider } = window.elementorV2.editorUi;
+	const { PopoverBody, PopoverHeader, ThemeProvider } = window.elementorV2.editorUi;
+	const {
+		Box,
+		Checkbox,
+		Divider,
+		Link,
+		Popover,
+		Stack,
+		Switch,
+		ToggleButton,
+		Tooltip,
+		Typography,
+	} = window.elementorV2.ui;
+
+	const [ anchorEl, setAnchorEl ] = useState( null );
+	const [ filters, setFilters ] = useState( () => getStructureFilters() );
+	const [ indicationVisibility, setIndicationVisibilityState ] = useState( () => getIndicationVisibility() );
+	const isPopoverOpen = Boolean( anchorEl );
+	const isFiltering = filters.interactions || filters.css;
+	const tooltipTitle = isFiltering
+		? __( 'Structure filters active', 'elementor' )
+		: __( 'Structure filters and indicators', 'elementor' );
 
 	const optionLabels = {
 		interactions: __( 'Interactions', 'elementor' ),
 		css: __( 'Custom CSS', 'elementor' ),
 	};
 
-	const popover = document.createElement( 'div' );
-	popover.id = 'elementor-navigator-structure-filter-popover';
-	popover.setAttribute( 'popover', 'auto' );
-	popover.className = 'elementor-navigator__structure-filter-popover elementor-navigator__structure-filter-popover--eds';
-
-	const mountTarget = document.createElement( 'div' );
-	popover.append( mountTarget );
-
-	const controlRoot = createRoot( host );
-	const contentRoot = createRoot( mountTarget );
-	let emptyMessage = '';
-	let lastRenderKey = '';
-	let isPopoverOpen = false;
-	let isFilteringActive = false;
-	let controlTitle = __( 'Structure filters and indicators', 'elementor' );
-
-	const focusFilterControl = () => {
-		host.querySelector( 'button' )?.focus( { preventScroll: true } );
+	const refreshFromSharedState = () => {
+		setFilters( getStructureFilters() );
+		setIndicationVisibilityState( getIndicationVisibility() );
 	};
+
+	useEffect( () => {
+		const onSynced = () => {
+			refreshFromSharedState();
+		};
+
+		window.addEventListener( 'elementor/navigator/structure-indications/synced', onSynced );
+
+		return () => {
+			window.removeEventListener( 'elementor/navigator/structure-indications/synced', onSynced );
+		};
+	}, [] );
 
 	const rowHoverSx = {
 		borderRadius: 1,
@@ -79,14 +101,14 @@ export const mountReactStructureFilterPopover = ( { host, emptyContainer } ) => 
 	const renderSection = ( title, renderRows ) => {
 		return createElement(
 			Stack,
-			{ gap: 0, width: '100%' },
+			{ gap: 0.25, width: '100%' },
 			createElement(
 				Typography,
 				{
 					variant: 'caption',
 					color: 'text.primary',
 					fontWeight: 'bold',
-					sx: { px: 0.5, pb: 0.5 },
+					sx: { px: 0.5, pb: 0.25 },
 				},
 				title,
 			),
@@ -94,225 +116,194 @@ export const mountReactStructureFilterPopover = ( { host, emptyContainer } ) => 
 		);
 	};
 
-	const renderControl = () => {
-		controlRoot.render(
-			createElement(
-				ThemeProvider,
-				null,
-				createElement(
-					Tooltip,
-					{ placement: 'top', title: controlTitle },
-					createElement(
-						ToggleButton,
-						{
-							'aria-expanded': String( isPopoverOpen ),
-							'aria-label': controlTitle,
-							onClick: () => {
-								if ( isPopoverOpen ) {
-									popover.hidePopover();
-									return;
-								}
+	const updateFilters = ( kind, checked ) => {
+		const nextFilters = {
+			...filters,
+			[ kind ]: checked,
+		};
 
-								popover.showPopover();
-							},
-							selected: isPopoverOpen || isFilteringActive,
-							size: 'tiny',
-							value: 'structure-filter',
-						},
-						createElement( FilterIcon, { fontSize: 'tiny', 'aria-hidden': true } ),
-					),
-				),
-			),
-		);
+		setStructureFilters( nextFilters );
+		setFilters( nextFilters );
+		scheduleStructureIndicationsSync();
 	};
 
-	const render = () => {
-		const indicationVisibility = getIndicationVisibility();
-		const filters = getStructureFilters();
-		const filtersKey = `${ filters.interactions }/${ filters.css }`;
-		const renderKey = `${ filtersKey }|${ indicationVisibility.interactions }|${ indicationVisibility.css }|${ emptyMessage }`;
+	const updateIndicationVisibility = ( kind, checked ) => {
+		setIndicationVisibility( kind, checked );
+		setIndicationVisibilityState( {
+			...indicationVisibility,
+			[ kind ]: checked,
+		} );
+		scheduleStructureIndicationsSync();
+	};
 
-		if ( renderKey === lastRenderKey ) {
-			return;
-		}
+	const clearStructureFilters = () => {
+		const cleared = { interactions: false, css: false };
 
-		lastRenderKey = renderKey;
+		setStructureFilters( cleared );
+		setFilters( cleared );
+		scheduleStructureIndicationsSync();
+		setAnchorEl( null );
+	};
 
-		const indications = renderSection( __( 'Show indications', 'elementor' ), ( kind, text ) =>
+	const headerClearAction = isFiltering
+		? [
 			createElement(
-				Stack,
+				Link,
 				{
-					key: kind,
-					direction: 'row',
-					alignItems: 'center',
-					justifyContent: 'space-between',
-					sx: rowHoverSx,
+					key: 'clear-structure-filters',
+					component: 'button',
+					type: 'button',
+					variant: 'caption',
+					color: 'secondary',
+					onClick: clearStructureFilters,
+					sx: { fontSize: '11px' },
 				},
-				createElement( Typography, { variant: 'body2', fontSize: 12 }, text ),
-				createElement( Switch, {
-					size: 'small',
-					checked: indicationVisibility[ kind ],
-					inputProps: { 'aria-label': text },
-					onChange: ( event ) => {
-						setIndicationVisibility( kind, event.target.checked );
-						lastRenderKey = '';
-						render();
-						scheduleStructureIndicationsSync();
-					},
-				} ),
+				__( 'Clear all', 'elementor' ),
 			),
-		);
+		]
+		: [];
 
-		const filterOptions = renderSection( __( 'Filter structure items', 'elementor' ), ( kind, text ) =>
+	return createElement(
+		ThemeProvider,
+		null,
+		createElement(
+			Fragment,
+			null,
 			createElement(
-				Stack,
-				{
-					key: kind,
-					direction: 'row',
-					alignItems: 'center',
-					gap: 1,
-					sx: rowHoverSx,
-				},
-				createElement( Checkbox, {
-					size: 'small',
-					checked: filters[ kind ],
-					inputProps: { 'aria-label': text },
-					onChange: ( event ) => {
-						setStructureFilters( {
-							...getStructureFilters(),
-							[ kind ]: event.target.checked,
-						} );
-						lastRenderKey = '';
-						render();
-						scheduleStructureIndicationsSync();
-					},
-				} ),
-				createElement( Typography, { variant: 'body2', fontSize: 12 }, text ),
-			),
-		);
-
-		const emptyState = emptyMessage
-			? createPortal(
+				Tooltip,
+				{ placement: 'top', title: __( 'Filters', 'elementor' ) },
 				createElement(
-					Stack,
+					ToggleButton,
 					{
-						alignItems: 'center',
-						gap: 1,
-						className: 'elementor-navigator__structure-filter-empty',
-						sx: { px: 2, pt: 3, pb: 2, color: 'text.secondary', textAlign: 'center' },
+						'aria-expanded': String( isPopoverOpen ),
+						'aria-label': tooltipTitle,
+						onClick: ( event ) => {
+							setAnchorEl( isPopoverOpen ? null : event.currentTarget );
+						},
+						selected: isPopoverOpen || isFiltering,
+						size: 'tiny',
+						value: 'structure-filter',
 					},
-					createElement( FilterIcon, { fontSize: 'small', 'aria-hidden': true } ),
-					createElement(
-						Typography,
-						{ variant: 'subtitle2', component: 'div', color: 'text.primary' },
-						__( 'No matching elements', 'elementor' ),
-					),
-					createElement(
-						Typography,
-						{ variant: 'caption', component: 'p', color: 'text.secondary' },
-						emptyMessage,
-					),
-					createElement(
-						Link,
-						{
-							component: 'button',
-							type: 'button',
-							variant: 'caption',
-							color: 'secondary',
-							onClick: () => {
-								setStructureFilters( { interactions: false, css: false } );
-								scheduleStructureIndicationsSync();
-								lastRenderKey = '';
-								render();
-								focusFilterControl();
+					createElement( FilterIcon, { fontSize: 'tiny', 'aria-hidden': true } ),
+				),
+			),
+			createElement(
+				Popover,
+				{
+					anchorEl,
+					anchorOrigin: {
+						horizontal: 'right',
+						vertical: 'bottom',
+					},
+					disableAutoFocus: true,
+					onClose: () => setAnchorEl( null ),
+					open: isPopoverOpen,
+					slotProps: {
+						paper: {
+							className: 'elementor-navigator__structure-filter-popover-mui',
+							onMouseDown: ( event ) => {
+								event.stopPropagation();
 							},
 						},
-						__( 'Clear filters', 'elementor' ),
+					},
+					sx: {
+						maxWidth: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
+					},
+					transformOrigin: {
+						horizontal: 'right',
+						vertical: 'top',
+					},
+				},
+				createElement( PopoverHeader, {
+					actions: headerClearAction,
+					icon: createElement( FilterIcon, { fontSize: 'tiny', 'aria-hidden': true } ),
+					onClose: () => setAnchorEl( null ),
+					title: __( 'Filters', 'elementor' ),
+				} ),
+				createElement( Divider, { sx: { borderWidth: '1px 0 0 0' } } ),
+				createElement(
+					PopoverBody,
+					{ height: 'auto', width: STRUCTURE_FILTER_POPOVER_WIDTH_PX },
+					createElement(
+						Box,
+						{
+							onMouseDown: ( event ) => {
+								event.stopPropagation();
+							},
+							sx: { display: 'flex', flexDirection: 'column', gap: 1, px: 2, py: 1.5 },
+						},
+						renderSection( __( 'Show indications', 'elementor' ), ( kind, text ) =>
+							createElement(
+								Stack,
+								{
+									key: `indication-${ kind }`,
+									direction: 'row',
+									alignItems: 'center',
+									justifyContent: 'space-between',
+									sx: rowHoverSx,
+								},
+								createElement( Typography, { variant: 'body2', fontSize: 12 }, text ),
+								createElement( Switch, {
+									checked: indicationVisibility[ kind ],
+									inputProps: { 'aria-label': text },
+									onChange: ( event ) => {
+										updateIndicationVisibility( kind, event.target.checked );
+									},
+									size: 'small',
+								} ),
+							),
+						),
+						createElement( Divider, { sx: { my: 0.25 } } ),
+						renderSection( __( 'Filter structure items', 'elementor' ), ( kind, text ) =>
+							createElement(
+								Stack,
+								{
+									key: `filter-${ kind }`,
+									alignItems: 'center',
+									direction: 'row',
+									gap: 1,
+									sx: rowHoverSx,
+								},
+								createElement( Checkbox, {
+									checked: filters[ kind ],
+									inputProps: { 'aria-label': text },
+									onChange: ( event ) => {
+										updateFilters( kind, event.target.checked );
+									},
+									size: 'small',
+								} ),
+								createElement(
+									Typography,
+									{
+										component: 'label',
+										sx: { cursor: 'pointer', flex: 1 },
+										variant: 'body2',
+										fontSize: 12,
+									},
+									text,
+								),
+							),
+						),
 					),
 				),
-				emptyContainer,
-			)
-			: null;
-
-		contentRoot.render(
-			createElement(
-				ThemeProvider,
-				null,
-				createElement(
-					Stack,
-					{ gap: 0, width: '100%' },
-					indications,
-					createElement( Divider ),
-					filterOptions,
-				),
-				emptyState,
 			),
-		);
-	};
+		),
+	);
+};
 
-	popover.addEventListener( 'toggle', ( event ) => {
-		isPopoverOpen = 'open' === event.newState;
-		renderControl();
+export const mountReactStructureFilterPopover = ( { host } ) => {
+	const { createElement } = window.React;
+	const { createRoot } = window.ReactDOM;
 
-		if ( 'open' === event.newState ) {
-			const activeElement = popover.ownerDocument.activeElement;
+	const root = createRoot( host );
 
-			if ( ! popover.contains( activeElement ) ) {
-				popover.querySelector( 'input' )?.focus( { preventScroll: true } );
-			}
-		}
-	} );
-
-	popover.addEventListener( 'beforetoggle', ( event ) => {
-		if ( 'open' !== event.newState ) {
-			return;
-		}
-
-		const triggerButton = host.querySelector( 'button' );
-		const bounds = ( triggerButton ?? host ).getBoundingClientRect();
-		const viewportWidth = document.documentElement.clientWidth;
-		const rtl = 'rtl' === getComputedStyle( host ).direction;
-		const left = rtl ? `${ bounds.left }px` : `${ bounds.right }px - var(--e-editor-navigator-structure-filter-width)`;
-
-		popover.style.left = `clamp(8px, ${ left }, ${ viewportWidth }px - var(--e-editor-navigator-structure-filter-width) - 8px)`;
-		popover.style.top = `clamp(8px, ${ bounds.bottom + 6 }px, 100dvh - 225px)`;
-		lastRenderKey = '';
-		render();
-	} );
-
-	popover.addEventListener( 'keydown', ( event ) => {
-		if ( 'Escape' !== event.key ) {
-			return;
-		}
-
-		event.preventDefault();
-		event.stopPropagation();
-		popover.hidePopover();
-		focusFilterControl();
-	}, true );
-
-	renderControl();
-	render();
+	root.render( createElement( StructureFilterPopover ) );
 
 	return {
-		popover,
-		setEmptyMessage: ( message ) => {
-			emptyMessage = message;
-			emptyContainer.toggleAttribute( 'hidden', ! message );
-			lastRenderKey = '';
-			render();
-		},
-		rerender: () => {
-			lastRenderKey = '';
-			render();
-		},
-		updateControlChrome: ( isFiltering ) => {
-			isFilteringActive = isFiltering;
-			controlTitle = isFiltering
-				? __( 'Structure filters active', 'elementor' )
-				: __( 'Structure filters and indicators', 'elementor' );
-			renderControl();
-		},
 		getEmptyFilterMessage,
+		popover: null,
+		rerender: () => {},
+		setEmptyMessage: () => {},
+		updateControlChrome: () => {},
 	};
 };

@@ -494,7 +494,7 @@ export default class extends Marionette.CompositeView {
 		this.$el.toggleClass( 'elementor-navigator__element--structure-filter-ancestor', isAncestor );
 		this.ui.item.toggleClass(
 			'elementor-navigator__item--structure-filter-context',
-			isAncestor && ! isMatch
+			isAncestor && ! isMatch,
 		);
 
 		if ( isFiltering && isAncestor && this.hasChildren() ) {

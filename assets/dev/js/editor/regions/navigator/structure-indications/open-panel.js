@@ -1,6 +1,6 @@
 const EDITOR_STATE_PREFIX = 'elementor/editor-state';
 const CUSTOM_CSS_SECTION_TITLE = __( 'Custom CSS', 'elementor' );
-const PANEL_FOCUS_TIMEOUT_MS = 1500;
+const PANEL_FOCUS_TIMEOUT_MS = 3000;
 const PANEL_FOCUS_POLL_MS = 50;
 
 const setEditorElementState = ( elementId, key, value ) => {
@@ -16,7 +16,7 @@ const setEditorElementState = ( elementId, key, value ) => {
 		new StorageEvent( 'storage', {
 			key: storageKey,
 			storageArea: sessionStorage,
-		} )
+		} ),
 	);
 };
 
@@ -41,83 +41,103 @@ const ensureElementEditorPanel = ( model ) => {
 	} );
 };
 
+const focusEditorTab = ( tabName ) => {
+	const tab = document.querySelector( `[role="tab"][id^="tab-"][id$="-${ tabName }"]` );
+
+	if ( ! tab || tab.disabled ) {
+		return false;
+	}
+
+	if ( 'true' !== tab.getAttribute( 'aria-selected' ) ) {
+		tab.click();
+	}
+
+	return true;
+};
+
+const isStyleTabVisible = () => {
+	const styleTab = document.querySelector( '[role="tab"][id$="-style"]' );
+
+	if ( ! styleTab || 'true' !== styleTab.getAttribute( 'aria-selected' ) ) {
+		return false;
+	}
+
+	const tabPanels = Array.from( document.querySelectorAll( '[role="tabpanel"]' ) );
+
+	return tabPanels.some( ( panel ) => {
+		if ( panel.hasAttribute( 'hidden' ) ) {
+			return false;
+		}
+
+		return panel.offsetParent !== null;
+	} );
+};
+
+const ensureStyleSelectorReady = ( navigation ) => {
+	const selectorRoot = document.getElementById( 'elementor-css-class-selector' );
+
+	if ( ! selectorRoot ) {
+		return false;
+	}
+
+	const activeChip = selectorRoot.querySelector( '.MuiChip-root[aria-pressed="true"]' );
+
+	if ( activeChip ) {
+		return true;
+	}
+
+	if ( 'local' === navigation.source ) {
+		const localChip = selectorRoot.querySelector( '.MuiChip-root' );
+
+		localChip?.click();
+
+		return Boolean( localChip );
+	}
+
+	return true;
+};
+
 const focusCustomCssSection = () => {
-	const deadline = Date.now() + PANEL_FOCUS_TIMEOUT_MS;
+	const sectionLabels = document.querySelectorAll( '[aria-label$="Custom CSS section"]' );
+	const sectionLabel = Array.from( sectionLabels ).find( ( node ) =>
+		node.getAttribute( 'aria-label' )?.includes( CUSTOM_CSS_SECTION_TITLE ),
+	);
 
-	const tryFocus = () => {
-		const sectionLabels = document.querySelectorAll( '[aria-label$="Custom CSS section"]' );
-
-		const sectionLabel = Array.from( sectionLabels ).find( ( node ) =>
-			node.getAttribute( 'aria-label' )?.includes( CUSTOM_CSS_SECTION_TITLE )
-		);
-
-		if ( ! sectionLabel ) {
-			return Date.now() < deadline;
-		}
-
-		const contentId = sectionLabel.getAttribute( 'aria-controls' );
-		const content = contentId ? document.getElementById( contentId ) : null;
-
-		if ( content && 'hidden' === getComputedStyle( content ).visibility ) {
-			sectionLabel.click();
-		}
-
-		sectionLabel.scrollIntoView( { block: 'start' } );
-
+	if ( ! sectionLabel ) {
 		return false;
-	};
+	}
 
-	const pollId = window.setInterval( () => {
-		if ( ! tryFocus() ) {
-			window.clearInterval( pollId );
-		}
-	}, PANEL_FOCUS_POLL_MS );
+	const contentId = sectionLabel.getAttribute( 'aria-controls' );
+	const content = contentId ? document.getElementById( contentId ) : null;
 
-	window.setTimeout( () => window.clearInterval( pollId ), PANEL_FOCUS_TIMEOUT_MS );
+	if ( ! content || ! content.offsetParent ) {
+		sectionLabel.click();
+	}
+
+	sectionLabel.scrollIntoView( { block: 'start' } );
+
+	return true;
 };
 
-const focusInteractionsTab = () => {
-	const deadline = Date.now() + PANEL_FOCUS_TIMEOUT_MS;
-
-	const tryFocus = () => {
-		const tab = document.querySelector( '[role="tab"][id^="tab-"][id$="-interactions"]' );
-
-		if ( ! tab || tab.disabled ) {
-			return Date.now() < deadline;
-		}
-
-		if ( 'true' !== tab.getAttribute( 'aria-selected' ) ) {
-			tab.click();
-		}
-
-		return false;
-	};
-
+const runWhen = ( predicate, action, timeoutMs = PANEL_FOCUS_TIMEOUT_MS ) => {
+	const deadline = Date.now() + timeoutMs;
 	const pollId = window.setInterval( () => {
-		if ( ! tryFocus() ) {
+		if ( predicate() ) {
 			window.clearInterval( pollId );
-		}
-	}, PANEL_FOCUS_POLL_MS );
-
-	window.setTimeout( () => window.clearInterval( pollId ), PANEL_FOCUS_TIMEOUT_MS );
-};
-
-const scheduleWhenElementIsCurrent = ( elementId, focus ) => {
-	const deadline = Date.now() + PANEL_FOCUS_TIMEOUT_MS;
-	const pollId = window.setInterval( () => {
-		if ( ! isCurrentEditorElement( elementId ) ) {
-			if ( Date.now() >= deadline ) {
-				window.clearInterval( pollId );
-			}
-
+			action();
 			return;
 		}
 
-		focus();
-		window.clearInterval( pollId );
+		if ( Date.now() >= deadline ) {
+			window.clearInterval( pollId );
+		}
 	}, PANEL_FOCUS_POLL_MS );
 
-	window.setTimeout( () => window.clearInterval( pollId ), PANEL_FOCUS_TIMEOUT_MS );
+	window.setTimeout( () => window.clearInterval( pollId ), timeoutMs );
+};
+
+const scheduleWhenElementIsCurrent = ( elementId, action ) => {
+	runWhen( () => isCurrentEditorElement( elementId ), action );
 };
 
 export const openInteractionsFromStructure = ( model ) => {
@@ -125,7 +145,9 @@ export const openInteractionsFromStructure = ( model ) => {
 
 	setEditorElementState( elementId, 'tab', 'interactions' );
 	ensureElementEditorPanel( model );
-	scheduleWhenElementIsCurrent( elementId, focusInteractionsTab );
+	scheduleWhenElementIsCurrent( elementId, () => {
+		runWhen( () => focusEditorTab( 'interactions' ), () => focusEditorTab( 'interactions' ) );
+	} );
 };
 
 export const openCustomCssFromStructure = ( model, navigation ) => {
@@ -140,5 +162,16 @@ export const openCustomCssFromStructure = ( model, navigation ) => {
 	setEditorElementState( elementId, CUSTOM_CSS_SECTION_TITLE, true );
 
 	ensureElementEditorPanel( model );
-	scheduleWhenElementIsCurrent( elementId, focusCustomCssSection );
+
+	scheduleWhenElementIsCurrent( elementId, () => {
+		focusEditorTab( 'style' );
+
+		runWhen(
+			() => isStyleTabVisible(),
+			() => {
+				ensureStyleSelectorReady( navigation );
+				runWhen( () => focusCustomCssSection(), () => focusCustomCssSection() );
+			},
+		);
+	} );
 };

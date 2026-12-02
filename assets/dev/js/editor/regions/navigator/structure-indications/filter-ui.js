@@ -213,13 +213,15 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 
 	const mountPopoverView = () => (
 		canUseReactFilterPopover()
-			? mountReactStructureFilterPopover( { host, emptyContainer } )
+			? mountReactStructureFilterPopover( { host } )
 			: mountPlainStructureFilterPopover( host, button, emptyContainer )
 	);
 
 	let popoverView = mountPopoverView();
 
-	header.appendChild( popoverView.popover );
+	if ( popoverView.popover ) {
+		header.appendChild( popoverView.popover );
+	}
 
 	if ( ! canUseReactFilterPopover() ) {
 		const waitForEds = window.setInterval( () => {
@@ -231,8 +233,7 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 			popoverView.popover.remove();
 			host.replaceChildren();
 			button = null;
-			popoverView = mountReactStructureFilterPopover( { host, emptyContainer } );
-			header.appendChild( popoverView.popover );
+			popoverView = mountReactStructureFilterPopover( { host } );
 		}, 200 );
 
 		window.setTimeout( () => window.clearInterval( waitForEds ), 20000 );
@@ -244,7 +245,10 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 		const isFiltering = detail.isFiltering;
 		const emptyMessage = isFiltering && 0 === detail.matchCount ? getEmptyMessage( filters ) : '';
 
-		popoverView.updateControlChrome?.( isFiltering );
+		if ( popoverView.popover ) {
+			popoverView.updateControlChrome?.( isFiltering );
+			popoverView.setEmptyMessage( emptyMessage );
+		}
 
 		const expandAll = header.querySelector( '#elementor-navigator__toggle-all' );
 
@@ -252,7 +256,16 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 			expandAll.disabled = isFiltering;
 		}
 
-		popoverView.setEmptyMessage( emptyMessage );
+		emptyContainer.innerHTML = emptyMessage
+			? `<div class="elementor-navigator__structure-filter-empty">
+				<i class="eicon-filter" aria-hidden="true"></i>
+				<p class="elementor-navigator__structure-filter-empty__title">${ __( 'No matching elements', 'elementor' ) }</p>
+				<p class="elementor-navigator__structure-filter-empty__message">${ emptyMessage }</p>
+				<button type="button" class="elementor-navigator__structure-filter-clear">${ __( 'Clear filters', 'elementor' ) }</button>
+			</div>`
+			: '';
+
+		emptyContainer.toggleAttribute( 'hidden', ! emptyMessage );
 		list.classList.toggle( 'elementor-navigator__elements--structure-filter-empty', !! emptyMessage );
 	} );
 };

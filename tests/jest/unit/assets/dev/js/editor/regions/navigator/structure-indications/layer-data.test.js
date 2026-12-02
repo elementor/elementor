@@ -2,7 +2,7 @@ jest.mock(
 	'elementor/assets/dev/js/editor/regions/navigator/structure-indications/feature',
 	() => ( {
 		isV4NavigatorElement: () => true,
-	} )
+	} ),
 );
 
 describe( 'structure indications layer data', () => {

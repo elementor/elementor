@@ -2,11 +2,11 @@ jest.mock(
 	'elementor/assets/dev/js/editor/regions/navigator/structure-indications/layer-data',
 	() => ( {
 		layerMatchesStructureFilter: jest.fn(),
-	} )
+	} ),
 );
 
 const { layerMatchesStructureFilter } = require(
-	'elementor/assets/dev/js/editor/regions/navigator/structure-indications/layer-data'
+	'elementor/assets/dev/js/editor/regions/navigator/structure-indications/layer-data',
 );
 
 describe( 'structure indications filter tree', () => {

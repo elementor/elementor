@@ -120,6 +120,34 @@ describe( 'useActiveStyleDefId', () => {
 		expect( result.current[ 0 ] ).toBe( firstStyleId );
 	} );
 
+	it( 'should accept local element style ids that are not applied classes', () => {
+		// Arrange
+		const localStyleId = 'local-style-id';
+
+		jest.mocked( usePanelElementSetting ).mockReturnValue( {
+			value: [],
+		} );
+
+		jest.mocked( getElementStyles ).mockReturnValue( {
+			[ localStyleId ]: {
+				id: localStyleId,
+				label: 'local',
+				type: 'local',
+				variants: [],
+			},
+		} );
+
+		// Act
+		const { result } = renderHook( () => useActiveStyleDefId( 'test-classes' ) );
+
+		act( () => {
+			result.current[ 1 ]( localStyleId );
+		} );
+
+		// Assert
+		expect( result.current[ 0 ] ).toBe( localStyleId );
+	} );
+
 	it( 'should handle case when usePanelElementSetting returns null', () => {
 		// Arrange
 		jest.mocked( usePanelElementSetting ).mockReturnValue( null );

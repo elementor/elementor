@@ -54,7 +54,7 @@ body {
 
 	&__header {
 		display: flex;
-		align-items: stretch;
+		align-items: center;
 		overflow: visible;
 		border-block-end: var(--e-a-border);
 		color: var(--e-a-color-txt-accent);
@@ -91,6 +91,7 @@ body {
 	&__structure-filter-host {
 		display: inline-flex;
 		align-items: center;
+		align-self: center;
 		flex: none;
 		flex-shrink: 0;
 		margin-inline-end: 4px;
@@ -98,6 +99,7 @@ body {
 
 		.MuiToggleButton-root {
 			flex: none;
+			margin: 0;
 		}
 	}
 
@@ -231,6 +233,10 @@ body {
 				}
 			}
 		}
+	}
+
+	&__structure-filter-popover-mui {
+		overflow: hidden;
 	}
 
 	&__structure-filter-group {

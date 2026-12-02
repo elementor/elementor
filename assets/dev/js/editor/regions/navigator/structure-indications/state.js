@@ -2,6 +2,13 @@ const INDICATION_INTERACTIONS_KEY = 'structure_indications_interactions';
 const INDICATION_CUSTOM_CSS_KEY = 'structure_indications_custom_css';
 const FILTER_STORAGE_PREFIX = 'elementor/navigator-structure-filter/';
 
+const DEFAULT_STRUCTURE_FILTERS = {
+	interactions: false,
+	css: false,
+};
+
+let inMemoryStructureFilters = null;
+
 const parseSessionItem = ( key ) => {
 	try {
 		const stored = sessionStorage.getItem( key );
@@ -56,9 +63,14 @@ const getFilterStorageKey = () => {
 	return `${ FILTER_STORAGE_PREFIX }${ documentId }`;
 };
 
-export const getStructureFilters = () => {
+const readStructureFiltersFromStorage = () => {
 	const storageKey = getFilterStorageKey();
-	const saved = storageKey ? parseSessionItem( storageKey ) : undefined;
+
+	if ( ! storageKey ) {
+		return null;
+	}
+
+	const saved = parseSessionItem( storageKey );
 
 	return {
 		interactions: !! saved?.interactions,
@@ -66,14 +78,29 @@ export const getStructureFilters = () => {
 	};
 };
 
+export const getStructureFilters = () => {
+	const fromStorage = readStructureFiltersFromStorage();
+
+	if ( fromStorage ) {
+		return fromStorage;
+	}
+
+	return inMemoryStructureFilters ?? { ...DEFAULT_STRUCTURE_FILTERS };
+};
+
 export const setStructureFilters = ( filters ) => {
+	inMemoryStructureFilters = {
+		interactions: !! filters.interactions,
+		css: !! filters.css,
+	};
+
 	const storageKey = getFilterStorageKey();
 
 	if ( ! storageKey ) {
 		return;
 	}
 
-	writeSessionItem( storageKey, filters );
+	writeSessionItem( storageKey, inMemoryStructureFilters );
 };
 
 export const isStructureFiltering = () => {
