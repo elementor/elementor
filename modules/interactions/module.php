@@ -183,7 +183,7 @@ class Module extends BaseModule {
 	public function enqueue_preview_scripts() {
 		wp_enqueue_script( self::HANDLE_SHARED_UTILS );
 		// The preview cannot know which interactions the user will add, so it always loads the full build
-		Motion_Build::select_build( Motion_Build::CODE_EFFECTS_DRAG );
+		Motion_Build::require_build( Motion_Build::for_preview() );
 		// Ensure motion-js and editor-interactions handler are available in preview iframe
 		wp_enqueue_script( self::HANDLE_MOTION_JS );
 		wp_enqueue_script( self::HANDLE_EDITOR );
