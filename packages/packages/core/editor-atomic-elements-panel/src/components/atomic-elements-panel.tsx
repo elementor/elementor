@@ -5,11 +5,11 @@ import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui'
 import { __ } from '@wordpress/i18n';
 
 import { TILES_PER_ROW } from '../consts';
-import { MyWidgetsTab } from './my-widgets/my-widgets-tab';
 import { getNavigationTarget } from '../utils/get-navigation-target';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
 import { ElementsTab } from './elements-tab';
+import { MyWidgetsTab } from './my-widgets/my-widgets-tab';
 
 type PanelTab = 'elements' | 'my-widgets';
 
