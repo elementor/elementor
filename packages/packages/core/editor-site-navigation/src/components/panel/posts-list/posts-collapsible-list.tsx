@@ -182,8 +182,7 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	const displayCount = total;
 	const sectionTitle = postTypesMap[ type ].labels.plural_name;
 	const showNoResults = isNarrowed && filteredPosts.length === 0;
-	const showEmptyState =
-		! isNarrowed && total === 0 && ! [ 'duplicate', 'create' ].includes( editMode.mode );
+	const showEmptyState = ! isNarrowed && total === 0 && ! [ 'duplicate', 'create' ].includes( editMode.mode );
 	const countChipLabel = isNarrowed && baselineTotal !== undefined ? `${ total } / ${ baselineTotal }` : undefined;
 
 	const searchAriaLabel = sprintf(
