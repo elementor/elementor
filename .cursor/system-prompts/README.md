@@ -1,18 +1,7 @@
-# System Prompts Directory
+# System prompts
 
-This directory contains AI agent system prompts organized by purpose and domain.
+Playwright test authoring for Core and Pro lives in the Testing plugin:
 
-## Structure
+`plugins/testing/skills/write-elementor-playwright` in `elementor/elementor-cursor-marketplace`.
 
-### Test Generation (`/test-gen/`)
-Specialized prompts for automated test generation and QA workflows:
-- **Process & Strategy** - High-level testing workflows and standards
-- **Platform Implementation** - Elementor-specific testing patterns
-- **Tool Integration** - MCP usage for interactive analysis
-
-See `/test-gen/README.md` for detailed documentation.
-
-## Usage Principle
-**Analyze → Understand → Act → Verify**
-
-These prompts work together to provide comprehensive guidance for AI-assisted test generation, from planning through implementation to debugging.
+Install or update the Testing plugin to use it. Do not add a second copy of that guidance here.
