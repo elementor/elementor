@@ -4,12 +4,11 @@ import {
 	type ElementsPanelSelection,
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
-import { AtomIcon } from '@elementor/icons';
+import { AtomIcon, WidgetsGridIcon } from '@elementor/icons';
 import { ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useIsDragging } from '../hooks/use-is-dragging';
-import { LegacyElementsIcon } from './icons/legacy-elements-icon';
 
 export type ElementsPanelSwitcherProps = {
 	value: ElementsPanelSelection;
@@ -74,7 +73,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
 				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
 			>
-				<LegacyElementsIcon sx={ { fontSize: ICON_SIZE } } />
+				<WidgetsGridIcon sx={ { fontSize: ICON_SIZE } } />
 			</ToggleButton>
 		</ToggleButtonGroup>
 	);

@@ -4,7 +4,7 @@ import {
 	getElementsPanelSelection,
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { ElementsPanelSwitcher } from '../elements-panel-switcher';
 
@@ -132,7 +132,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( screen.getByRole( 'button', { name: selectedName } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
-	it( 'should render the legacy option with the new icon that inherits the text color', () => {
+	it( 'should render the legacy option with the widgets grid icon that inherits the text color', () => {
 		// Arrange & Act.
 		render(
 			<ElementsPanelSwitcher
@@ -144,11 +144,11 @@ describe( 'ElementsPanelSwitcher', () => {
 		);
 
 		// Assert.
-		/* eslint-disable testing-library/no-test-id-queries, testing-library/no-node-access */
-		const icon = within( screen.getByRole( 'button', { name: 'Legacy elements panel' } ) ).getByTestId(
-			'legacy-elements-icon'
-		);
-		expect( icon.querySelector( 'path' ) ).not.toHaveAttribute( 'fill' );
-		/* eslint-enable testing-library/no-test-id-queries, testing-library/no-node-access */
+		/* eslint-disable testing-library/no-node-access */
+		const icon = screen.getByRole( 'button', { name: 'Legacy elements panel' } ).querySelector( 'svg' );
+		expect( icon ).toBeInTheDocument();
+		expect( icon ).toHaveAttribute( 'viewBox', '0 0 24 24' );
+		expect( icon?.querySelector( 'path' ) ).not.toHaveAttribute( 'fill' );
+		/* eslint-enable testing-library/no-node-access */
 	} );
 } );
