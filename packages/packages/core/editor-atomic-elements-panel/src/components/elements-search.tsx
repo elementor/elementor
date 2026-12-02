@@ -34,12 +34,14 @@ export function ElementsSearch( { value, isSearching, onChange, groups }: Props 
 				fullWidth
 				size="tiny"
 				type="search"
+				// The field has its own clear button, so hide the browser's built-in one.
+				sx={ { '& input::-webkit-search-cancel-button': { display: 'none' } } }
 				id={ INPUT_ID }
 				value={ value }
 				placeholder={ __( 'Search…', 'elementor' ) }
 				autoComplete="off"
-				onChange={ ( event ) => onChange( event.target.value ) }
-				onKeyDown={ ( event ) => event.key === 'Escape' && onChange( '' ) }
+				onChange={ ( event: React.ChangeEvent< HTMLInputElement > ) => onChange( event.target.value ) }
+				onKeyDown={ ( event: React.KeyboardEvent ) => event.key === 'Escape' && onChange( '' ) }
 				InputProps={ {
 					startAdornment: (
 						<InputAdornment position="start">

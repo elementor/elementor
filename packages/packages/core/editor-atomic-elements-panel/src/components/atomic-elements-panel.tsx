@@ -75,7 +75,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 		if ( currentTab === 'elements' && scrollContainer ) {
 			scrollContainer.scrollTop = elementsScrollTop.current;
 		}
-	}, [ currentTab ] );
+	}, [ currentTab, contentRef ] );
 
 	const onKeyDown = ( event: React.KeyboardEvent< HTMLElement > ) => {
 		const current = ( event.target as HTMLElement ).closest< HTMLElement >( '[data-nav-item]' );
