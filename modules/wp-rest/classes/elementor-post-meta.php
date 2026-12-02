@@ -15,6 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Elementor_Post_Meta {
+	const REJECTED_STATUS = 400;
+
 
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
@@ -24,6 +26,8 @@ class Elementor_Post_Meta {
 			$this->register_template_type_meta( $post_type );
 			$this->register_elementor_data_meta( $post_type );
 			$this->register_page_settings_meta( $post_type );
+
+			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'reject_excess_interactions' ], 10, 2 );
 
 			if ( Utils::has_pro() ) {
 				$this->register_conditions_meta( $post_type );
@@ -168,41 +172,42 @@ class Elementor_Post_Meta {
 		return $elements;
 	}
 
-	private function sanitize_interactions( array $elements ): array {
-		$document = [ 'elements' => $elements ];
-
-		$validation = new Interactions_Validation();
-		$document = $validation->sanitize( $document );
-
-		try {
-			$validation->validate();
-		} catch ( \Exception $e ) {
-			$document['elements'] = $this->strip_interactions( $document['elements'] );
+	public function reject_excess_interactions( $prepared_post, $request ) {
+		if ( is_wp_error( $prepared_post ) || current_user_can( 'unfiltered_html' ) ) {
+			return $prepared_post;
 		}
 
-		$parser = new Interactions_Parser( 0 );
-		$document = $parser->assign_interaction_ids( $document );
+		$meta = $request->get_param( 'meta' );
+		$value = is_array( $meta ) ? ( $meta['_elementor_data'] ?? null ) : null;
+		$elements = is_string( $value ) ? json_decode( $value, true ) : null;
+
+		if ( ! is_array( $elements ) ) {
+			return $prepared_post;
+		}
+
+		try {
+			$validation = new Interactions_Validation();
+			$validation->sanitize( [ 'elements' => $elements ] );
+			$validation->validate();
+		} catch ( \Exception $e ) {
+			return new \WP_Error(
+				'elementor_interactions_limit_exceeded',
+				$e->getMessage(),
+				[ 'status' => self::REJECTED_STATUS ]
+			);
+		}
+
+		return $prepared_post;
+	}
+
+	private function sanitize_interactions( array $elements ): array {
+		$document = ( new Interactions_Validation() )->sanitize( [ 'elements' => $elements ] );
+		$document = ( new Interactions_Parser( 0 ) )->assign_interaction_ids( $document );
 
 		return $this->sanitize_interactions_extension( $document['elements'] );
 	}
 
 	protected function sanitize_interactions_extension( array $elements ): array {
-		return $elements;
-	}
-
-	private function strip_interactions( array $elements ): array {
-		foreach ( $elements as $index => $element ) {
-			if ( ! is_array( $element ) ) {
-				continue;
-			}
-
-			unset( $elements[ $index ]['interactions'] );
-
-			if ( isset( $element['elements'] ) && is_array( $element['elements'] ) ) {
-				$elements[ $index ]['elements'] = $this->strip_interactions( $element['elements'] );
-			}
-		}
-
 		return $elements;
 	}
 

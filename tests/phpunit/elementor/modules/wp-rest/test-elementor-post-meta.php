@@ -4,6 +4,7 @@ namespace Elementor\Testing\Modules\WpRest;
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Modules\WpRest\Classes\Elementor_Post_Meta;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -230,6 +231,45 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( $elementor_data, $sanitized );
+	}
+
+	public function test_rest_update__rejects_excess_interactions_and_preserves_stored_meta() {
+		// Arrange.
+		$this->act_as( 'editor' );
+		$stored = $this->make_elementor_data_with_interactions( [ $this->make_interaction_item( 'linear' ) ] );
+		update_post_meta( $this->post_id, '_elementor_data', wp_slash( $stored ) );
+		$excess = array_fill( 0, $this->get_interactions_limit() + 1, $this->make_interaction_item( 'linear' ) );
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$request->set_param( 'meta', [ '_elementor_data' => $this->make_elementor_data_with_interactions( $excess ) ] );
+
+		// Act.
+		$response = rest_get_server()->dispatch( $request );
+
+		// Assert.
+		$this->assertSame( Elementor_Post_Meta::REJECTED_STATUS, $response->get_status() );
+		$this->assertSame( 'elementor_interactions_limit_exceeded', $response->get_data()['code'] );
+		$this->assertSame( $stored, get_post_meta( $this->post_id, '_elementor_data', true ) );
+	}
+
+	public function test_rest_update__accepts_interactions_at_the_limit() {
+		// Arrange.
+		$this->act_as( 'editor' );
+		$items = array_fill( 0, $this->get_interactions_limit(), $this->make_interaction_item( 'linear' ) );
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$request->set_param( 'meta', [ '_elementor_data' => $this->make_elementor_data_with_interactions( $items ) ] );
+
+		// Act.
+		$response = rest_get_server()->dispatch( $request );
+
+		// Assert.
+		$this->assertSame( 200, $response->get_status() );
+	}
+
+	private function get_interactions_limit(): int {
+		$property = new \ReflectionProperty( Interactions_Validation::class, 'max_number_of_interactions' );
+		$property->setAccessible( true );
+
+		return $property->getValue( new Interactions_Validation() );
 	}
 
 	public function code_interactions_experiment_states(): array {
