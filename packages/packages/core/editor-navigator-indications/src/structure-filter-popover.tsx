@@ -119,7 +119,7 @@ export function StructureFilterPopover( { api }: Props ) {
 				<ToggleButton
 					aria-expanded={ String( isPopoverOpen ) }
 					aria-label={ tooltipTitle }
-					onClick={ ( event ) => {
+					onClick={ ( event: React.MouseEvent< HTMLElement > ) => {
 						setAnchorEl( isPopoverOpen ? null : event.currentTarget );
 					} }
 					selected={ isPopoverOpen || isFiltering }
@@ -181,7 +181,7 @@ export function StructureFilterPopover( { api }: Props ) {
 				<PopoverBody fillWidth height="auto" width={ STRUCTURE_FILTER_POPOVER_WIDTH_PX }>
 					<Box
 						className="elementor-navigator__structure-filter-popover-content"
-						onMouseDown={ ( event ) => {
+						onMouseDown={ ( event: React.MouseEvent ) => {
 							event.stopPropagation();
 						} }
 						sx={ {
@@ -200,7 +200,7 @@ export function StructureFilterPopover( { api }: Props ) {
 									<Switch
 										checked={ indicationVisibility[ kind ] }
 										inputProps={ { 'aria-label': text } }
-										onChange={ ( event ) => {
+										onChange={ ( event: React.ChangeEvent< HTMLInputElement > ) => {
 											updateIndicationVisibility( kind, event.target.checked );
 										} }
 										size="small"
@@ -243,7 +243,7 @@ export function StructureFilterPopover( { api }: Props ) {
 									checked={ filters[ kind ] }
 									id={ `elementor-structure-filter-${ kind }` }
 									inputProps={ { 'aria-label': text } }
-									onChange={ ( event ) => {
+									onChange={ ( event: React.ChangeEvent< HTMLInputElement > ) => {
 										updateFilters( kind, event.target.checked );
 									} }
 									size="small"
