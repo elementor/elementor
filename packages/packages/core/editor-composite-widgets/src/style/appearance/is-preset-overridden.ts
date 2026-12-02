@@ -8,27 +8,20 @@ import { WIDGET_STYLES_PROVIDER_KEY } from '../../widget-styles/widget-styles-pr
 
 type PartSnapshot = ReturnType< StylesInheritanceAPI[ 'getSnapshot' ] > | null;
 
-export type PartSnapshots = Map< ElementID, PartSnapshot >;
+export type PartSnapshotReader = ( elementId: ElementID ) => PartSnapshot;
 
 type IsPresetOverriddenArgs = {
 	rootId: ElementID;
 	preset: CompositeWidgetPreset;
 	optionId: string;
-	breakpoint: BreakpointId;
-	snapshots?: PartSnapshots;
+	readPartSnapshot: PartSnapshotReader;
 };
 
 type InheritedValue = { provider: string | null };
 
 // The option is overridden when a style above the widget layer (a global class or a local style) wins a prop the
 // option sets on one of its parts.
-export function isPresetOverridden( {
-	rootId,
-	preset,
-	optionId,
-	breakpoint,
-	snapshots = new Map(),
-}: IsPresetOverriddenArgs ): boolean {
+export function isPresetOverridden( { rootId, preset, optionId, readPartSnapshot }: IsPresetOverriddenArgs ): boolean {
 	const root = getContainer( rootId );
 	const option = preset.options.find( ( { id } ) => id === optionId );
 
@@ -38,7 +31,7 @@ export function isPresetOverridden( {
 
 	return Object.entries( option.styles ).some( ( [ part, style ] ) => {
 		const container = findWidgetPart( root, part );
-		const snapshot = container ? getPartSnapshot( container.id, breakpoint, snapshots ) : null;
+		const snapshot = container ? readPartSnapshot( container.id ) : null;
 
 		return (
 			!! snapshot && getNormalStateProps( style ).some( ( prop ) => isWidgetValueOverridden( snapshot[ prop ] ) )
@@ -46,15 +39,19 @@ export function isPresetOverridden( {
 	} );
 }
 
-function getPartSnapshot( elementId: ElementID, breakpoint: BreakpointId, snapshots: PartSnapshots ): PartSnapshot {
-	if ( ! snapshots.has( elementId ) ) {
-		snapshots.set(
-			elementId,
-			getElementStylesInheritance( elementId )?.getSnapshot( { breakpoint, state: null } ) ?? null
-		);
-	}
+export function createPartSnapshotReader( breakpoint: BreakpointId ): PartSnapshotReader {
+	const snapshots = new Map< ElementID, PartSnapshot >();
 
-	return snapshots.get( elementId ) ?? null;
+	return ( elementId ) => {
+		if ( ! snapshots.has( elementId ) ) {
+			snapshots.set(
+				elementId,
+				getElementStylesInheritance( elementId )?.getSnapshot( { breakpoint, state: null } ) ?? null
+			);
+		}
+
+		return snapshots.get( elementId ) ?? null;
+	};
 }
 
 function getNormalStateProps( style: CompositeWidgetPartStyle ): string[] {

@@ -11,7 +11,7 @@ import { throttleToFrame } from '@elementor/utils';
 
 import { type CompositeWidgetPreset } from '../../types';
 import { getActivePresetOptionId } from '../../widget-styles/preset-values';
-import { isPresetOverridden, type PartSnapshots } from './is-preset-overridden';
+import { createPartSnapshotReader, isPresetOverridden } from './is-preset-overridden';
 
 const DESKTOP_BREAKPOINT: BreakpointId = 'desktop';
 
@@ -57,7 +57,7 @@ function getPresetsState(
 	breakpoint: BreakpointId
 ): PresetsState {
 	const values = getContainerWidgetMarker( getContainer( rootId ) )?.values;
-	const snapshots: PartSnapshots = new Map();
+	const readPartSnapshot = createPartSnapshotReader( breakpoint );
 
 	return Object.fromEntries(
 		presets.map( ( preset ) => {
@@ -67,7 +67,7 @@ function getPresetsState(
 				preset.id,
 				{
 					activeOptionId: optionId,
-					isOverridden: isPresetOverridden( { rootId, preset, optionId, breakpoint, snapshots } ),
+					isOverridden: isPresetOverridden( { rootId, preset, optionId, readPartSnapshot } ),
 				},
 			];
 		} )
