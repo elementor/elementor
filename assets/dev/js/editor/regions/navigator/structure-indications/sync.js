@@ -61,7 +61,7 @@ export const syncStructureIndications = () => {
 				matchCount: matches.size,
 				matches,
 			},
-		}, )
+		} )
 	);
 };
 

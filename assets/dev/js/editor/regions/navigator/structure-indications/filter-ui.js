@@ -73,16 +73,12 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 		if ( 'indication' === input.dataset.kind ) {
 			setIndicationVisibility( input.dataset.name, input.checked );
 			scheduleStructureIndicationsSync();
-			return;
-		}
-
-		if ( 'filter' === input.dataset.kind ) {
+		} else if ( 'filter' === input.dataset.kind ) {
 			setStructureFilters( {
 				...getStructureFilters(),
 				[ input.dataset.name ]: input.checked,
 			} );
 			scheduleStructureIndicationsSync();
-			return;
 		}
 	} );
 
