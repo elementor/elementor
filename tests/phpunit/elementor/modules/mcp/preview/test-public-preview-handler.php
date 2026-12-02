@@ -5,7 +5,7 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp\Preview;
 use Elementor\Core\Base\Document;
 use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
 use Elementor\Core\Files\CSS\Post as Post_CSS;
-use Elementor\Modules\AtomicWidgets\Styles\Atomic_Widget_Styles;
+use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Mcp\Preview\Preview_Token;
 use Elementor\Modules\Mcp\Preview\Public_Preview_Handler;
@@ -377,24 +377,26 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		$this->assertNull( $this->get_stored_meta( $post_id, Document::CACHE_META_KEY ) );
 	}
 
-	public function test_valid_token__previewed_post_local_styles_use_the_revision_path() {
+	public function test_valid_token__atomic_styles_render_in_request() {
 		// Arrange.
 		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
-		$other_id = $this->create_snapshot_post( 'other' );
-		$default_path = [ Atomic_Widget_Styles::STYLES_KEY, $post_id, Atomic_Widget_Styles::CONTEXT_FRONTEND ];
-		$other_path = [ Atomic_Widget_Styles::STYLES_KEY, $other_id, Atomic_Widget_Styles::CONTEXT_FRONTEND ];
-		$this->activate_preview( $post_id, $revision_id );
 
 		// Act.
-		$previewed_path = apply_filters( Atomic_Widget_Styles::LOCAL_PATH_FILTER, $default_path, $post_id );
-		$filtered_other_path = apply_filters( Atomic_Widget_Styles::LOCAL_PATH_FILTER, $other_path, $other_id );
+		$this->activate_preview( $post_id, $revision_id );
 
 		// Assert.
-		$this->assertSame(
-			[ Atomic_Widget_Styles::STYLES_KEY, $post_id, Atomic_Widget_Styles::CONTEXT_PREVIEW, $revision_id ],
-			$previewed_path
-		);
-		$this->assertSame( $other_path, $filtered_other_path );
+		$this->assertFalse( Atomic_Styles_Manager::instance()->is_persistent() );
+	}
+
+	public function test_invalid_token__atomic_styles_stay_persistent() {
+		// Arrange.
+		$_GET[ Preview_Token::QUERY_ARG ] = 'not-a-token';
+
+		// Act.
+		$this->handler->maybe_activate( new \WP() );
+
+		// Assert.
+		$this->assertTrue( Atomic_Styles_Manager::instance()->is_persistent() );
 	}
 
 	private function make_heading_elements( string $color ): array {
@@ -430,13 +432,19 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		remove_action( 'elementor/css-file/before_enqueue', [ $this->handler, 'maybe_print_css_inline' ], 10 );
 		remove_action( 'elementor/css-file/after_enqueue', [ $this->handler, 'restore_css_print_method' ], 10 );
 		$this->handler->restore_css_print_method();
-		remove_filter( Atomic_Widget_Styles::LOCAL_PATH_FILTER, [ $this->handler, 'filter_local_styles_path' ], 10 );
+		$this->restore_atomic_styles_persistence();
 		remove_filter( 'get_post_metadata', [ $this->handler, 'filter_post_metadata' ], 10 );
 		remove_filter( 'add_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );
 		remove_filter( 'update_post_metadata', [ $this->handler, 'filter_write_post_metadata' ], 10 );
 		remove_filter( 'delete_post_metadata', [ $this->handler, 'filter_delete_post_metadata' ], 10 );
 		remove_filter( 'posts_results', [ $this->handler, 'filter_posts_results' ], 10 );
 		remove_filter( 'the_preview', [ $this->handler, 'filter_the_preview' ], 10 );
+	}
+
+	private function restore_atomic_styles_persistence(): void {
+		$is_persistent = new \ReflectionProperty( Atomic_Styles_Manager::class, 'is_persistent' );
+		$is_persistent->setAccessible( true );
+		$is_persistent->setValue( Atomic_Styles_Manager::instance(), true );
 	}
 
 	private function get_stored_meta( int $post_id, string $meta_key ) {

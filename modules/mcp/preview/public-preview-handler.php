@@ -5,7 +5,7 @@ namespace Elementor\Modules\Mcp\Preview;
 use Elementor\Core\Base\Document;
 use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
 use Elementor\Core\Files\CSS\Post as Post_CSS;
-use Elementor\Modules\AtomicWidgets\Styles\Atomic_Widget_Styles;
+use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Plugin;
 
@@ -144,20 +144,8 @@ class Public_Preview_Handler {
 		add_filter( 'the_preview', [ $this, 'filter_the_preview' ], 10, 1 );
 		add_action( 'elementor/css-file/before_enqueue', [ $this, 'maybe_print_css_inline' ], 10, 1 );
 		add_action( 'elementor/css-file/after_enqueue', [ $this, 'restore_css_print_method' ], 10, 0 );
-		add_filter( Atomic_Widget_Styles::LOCAL_PATH_FILTER, [ $this, 'filter_local_styles_path' ], 10, 2 );
-	}
 
-	public function filter_local_styles_path( $path, $post_id ) {
-		if ( ! $this->is_active_post( $post_id ) ) {
-			return $path;
-		}
-
-		return [
-			Atomic_Widget_Styles::STYLES_KEY,
-			$this->active_post_id,
-			Atomic_Widget_Styles::CONTEXT_PREVIEW,
-			$this->active_revision_id,
-		];
+		Atomic_Styles_Manager::instance()->render_in_request();
 	}
 
 	public function maybe_print_css_inline( $css_file ): void {

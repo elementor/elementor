@@ -12,7 +12,6 @@ class Atomic_Widget_Styles {
 	const STYLES_KEY = 'local';
 	const CONTEXT_FRONTEND = 'frontend';
 	const CONTEXT_PREVIEW = 'preview';
-	const LOCAL_PATH_FILTER = 'elementor/atomic-widgets/styles/local_path';
 
 	public function register_hooks() {
 		add_action( 'elementor/atomic-widgets/styles/register', function( Atomic_Styles_Manager $styles_manager, array $post_ids ) {
@@ -75,27 +74,8 @@ class Atomic_Widget_Styles {
 		foreach ( $post_ids as $post_id ) {
 			$get_styles = fn() => $this->parse_post_styles( $post_id );
 
-			$styles_manager->register( $this->get_styles_path( $post_id, $context ), $get_styles );
+			$styles_manager->register( [ self::STYLES_KEY, $post_id, $context ], $get_styles );
 		}
-	}
-
-	private function get_styles_path( $post_id, string $context ): array {
-		$default_path = [ self::STYLES_KEY, $post_id, $context ];
-
-		/**
-		 * Filters the cache path of a post's local styles.
-		 *
-		 * The path keys both the cache validity entry and the generated CSS file name.
-		 * Keep the path under [ 'local', $post_id ] so the post's cache invalidation still clears it.
-		 *
-		 * @since 4.5.0
-		 *
-		 * @param array      $path    The local styles cache path.
-		 * @param int|string $post_id The post whose styles are registered.
-		 */
-		$path = apply_filters( self::LOCAL_PATH_FILTER, $default_path, $post_id );
-
-		return is_array( $path ) && ! empty( $path ) ? array_values( $path ) : $default_path;
 	}
 
 	private function parse_post_styles( $post_id ) {
