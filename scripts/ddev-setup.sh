@@ -51,7 +51,8 @@ write_pro_mount() {
 
 configure_wordpress() {
 	local constant
-	sed -i '' '/#ddev-generated/d' "$ROOT_DIR/.ddev-wp/wp-config.php"
+	local wp_config="$ROOT_DIR/.ddev-wp/wp-config.php"
+	sed -i.bak '/#ddev-generated/d' "$wp_config" && rm -f "$wp_config.bak"
 	for constant in WP_DEBUG WP_DEBUG_LOG SCRIPT_DEBUG ELEMENTOR_SHOW_HIDDEN_EXPERIMENTS; do
 		ddev wp config set "$constant" true --raw
 	done
