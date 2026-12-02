@@ -49,6 +49,22 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( [], $settings['elementsPresets'] );
 	}
 
+	public function test_editor_settings__give_each_repeater_its_prototype() {
+		// Arrange.
+		$pricing_card = json_decode( file_get_contents( __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json' ), true );
+		add_action( Module::REGISTER_HOOK, fn ( Widgets_Definitions_Registry $registry ) => $registry->register( $pricing_card ) );
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$repeater = $settings['compositeWidgets'][ $pricing_card['id'] ]['general'][1];
+
+		$this->assertSame( 'features', $repeater['repeater'] );
+		$this->assertSame( $pricing_card['template']['elements'][3]['elements'][0], $repeater['prototype'] );
+	}
+
 	public function test_register_hook__adds_third_party_definitions_next_to_core_ones() {
 		// Arrange.
 		add_action( Module::REGISTER_HOOK, function ( Widgets_Definitions_Registry $registry ) {
