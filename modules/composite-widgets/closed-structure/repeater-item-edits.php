@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Repeater_Item_Edits {
 	const MIN_PATH_LENGTH = 3;
+	const ACTIONS = [ Closed_Structure::DELETE_ACTION, Closed_Structure::DUPLICATE_ACTION, Closed_Structure::MOVE_ACTION ];
 
 	/**
 	 * @param array[] $path       Nodes from the top of the tree down to the element, the element included.
@@ -46,6 +47,10 @@ class Repeater_Item_Edits {
 		return null;
 	}
 
+	public static function allows_action( string $action ): bool {
+		return in_array( $action, self::ACTIONS, true );
+	}
+
 	/**
 	 * @param array{element: array, entry: array, container: array} $item
 	 */
@@ -57,9 +62,9 @@ class Repeater_Item_Edits {
 				return self::duplicate_error( $item );
 			case Closed_Structure::MOVE_ACTION:
 				return self::move_error( $item, $new_parent_id );
-			default:
-				return null;
 		}
+
+		return null;
 	}
 
 	/**
@@ -115,7 +120,7 @@ class Repeater_Item_Edits {
 		return new \WP_Error(
 			Closed_Structure::ERROR_CODE,
 			/* translators: 1: element ID, 2: container element ID */
-			sprintf( __( 'Item "%1$s" can only move inside its own list: use new_parent_id "%2$s" with an index.', 'elementor' ), $item['element']['id'], $container_id ),
+			sprintf( __( 'Item "%1$s" can only move inside its own list: use new_parent_id "%2$s" (the index is optional).', 'elementor' ), $item['element']['id'], $container_id ),
 			[
 				'status' => \WP_Http::BAD_REQUEST,
 				'element_id' => $item['element']['id'],

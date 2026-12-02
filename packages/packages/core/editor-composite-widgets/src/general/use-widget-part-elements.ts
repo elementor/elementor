@@ -28,6 +28,8 @@ export function useWidgetPartElements( rootId: ElementID, parts: string[], scope
 			commandEndEvent( 'document/elements/set-settings' ),
 			commandEndEvent( 'document/elements/create' ),
 			commandEndEvent( 'document/elements/delete' ),
+			commandEndEvent( 'document/elements/duplicate' ),
+			commandEndEvent( 'document/elements/move' ),
 		],
 		() => getWidgetPartElements( rootId, parts, scopeId ),
 		[ rootId, partsKey, scopeId ]

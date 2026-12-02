@@ -32,7 +32,7 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		);
 		$this->registry->register_from_json( self::ICON_BUTTON_PATH );
 
-		( new Widget_Render_Classes( fn () => $this->registry ) )->register_hooks();
+		( new Widget_Render_Classes( fn () => $this->registry->all() ) )->register_hooks();
 	}
 
 	public function tearDown(): void {

@@ -30,7 +30,6 @@ export const FEATURES_REPEATER: CompositeWidgetRepeater = {
 	label: 'Features',
 	item: 'feature',
 	container: 'features',
-	item_label: { part: 'feature_text', prop: 'paragraph' },
 	item_fields: [ { label: 'Text', target: { part: 'feature_text', prop: 'paragraph' } } ],
 	list_fields: [ { label: 'List icon', target: { part: 'feature_icon', prop: 'svg' } } ],
 	prototype: FEATURE_PROTOTYPE,
@@ -41,6 +40,7 @@ export const FEATURES_REPEATER: CompositeWidgetRepeater = {
 export const REPEATER_DEFINITION: CompositeWidgetDefinition = {
 	id: REPEATER_WIDGET_ID,
 	version: 1,
+	source: 'code',
 	title: 'Features list',
 	template: {
 		elType: 'e-flexbox',

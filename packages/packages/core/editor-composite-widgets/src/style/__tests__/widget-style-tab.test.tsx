@@ -18,7 +18,7 @@ import {
 	type CompositeWidgetPresetOption,
 	type CompositeWidgetQuickEdit,
 } from '../../types';
-import { isPresetOverridden } from '../appearance/is-preset-overridden';
+import { createPartSnapshotReader, isPresetOverridden } from '../appearance/is-preset-overridden';
 import { setPresetValue } from '../appearance/set-preset-value';
 import { WidgetStyleTab } from '../widget-style-tab';
 
@@ -76,6 +76,7 @@ jest.mock( '../appearance/is-preset-overridden' );
 
 const CLASSES_PROP_TYPE = { kind: 'plain', key: 'classes' } as PropType;
 const LABEL_STYLE_ID = 'e-label-style';
+const READ_PART_SNAPSHOT = () => null;
 
 const presetOption = ( id: string, label: string ): CompositeWidgetPresetOption => ( {
 	id,
@@ -209,6 +210,7 @@ describe( '<WidgetStyleTab />', () => {
 
 	describe( 'Appearance', () => {
 		beforeEach( () => {
+			jest.mocked( createPartSnapshotReader ).mockReturnValue( READ_PART_SNAPSHOT );
 			jest.mocked( isPresetOverridden ).mockReturnValue( false );
 		} );
 
@@ -262,11 +264,12 @@ describe( '<WidgetStyleTab />', () => {
 
 			// Assert
 			expect( screen.getByText( 'Custom' ) ).toBeInTheDocument();
+			expect( createPartSnapshotReader ).toHaveBeenCalledWith( 'tablet' );
 			expect( isPresetOverridden ).toHaveBeenCalledWith( {
 				rootId: fixture.root.id,
 				preset: LABEL_COLOR_PRESET,
 				optionId: 'light',
-				breakpoint: 'tablet',
+				readPartSnapshot: READ_PART_SNAPSHOT,
 			} );
 		} );
 

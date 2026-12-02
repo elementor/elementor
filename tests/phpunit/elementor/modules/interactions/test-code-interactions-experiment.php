@@ -1,7 +1,6 @@
 <?php
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
-use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\Interactions\Module;
 use Elementor\Plugin;
 use PHPUnit\Framework\TestCase;
@@ -39,12 +38,12 @@ class Test_Code_Interactions_Experiment extends TestCase {
 		$this->assertSame( Experiments_Manager::RELEASE_STATUS_DEV, $data['release_status'] );
 	}
 
-	public function test_get_code_interactions_experiment_data__depends_on_the_atomic_elements_experiment() {
+	public function test_get_code_interactions_experiment_data__declares_no_dependencies_on_hidden_experiments() {
 		// Act
 		$data = Module::get_code_interactions_experiment_data();
 
 		// Assert
-		$this->assertSame( [ AtomicWidgetsModule::EXPERIMENT_NAME ], $data['dependencies'] );
+		$this->assertArrayNotHasKey( 'dependencies', $data );
 	}
 
 	public function test_is_code_interactions_active__is_false_by_default() {

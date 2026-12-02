@@ -127,6 +127,11 @@ class Fields_Rules {
 			return;
 		}
 
+		if ( null === Repeaters::get_prototype( $this->definition, $repeater ) ) {
+			$this->errors->add( "{$path}." . Repeaters::PROTOTYPE_KEY, Definition_Error_Codes::REPEATER_PROTOTYPE_INVALID );
+			return;
+		}
+
 		$this->validate_repeater_items( $repeater, $path );
 		$this->validate_targets_inside_item( $repeater, $path );
 	}
