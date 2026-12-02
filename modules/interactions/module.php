@@ -8,7 +8,6 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
 use Elementor\Plugin;
-use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -144,15 +143,7 @@ class Module extends BaseModule {
 	}
 
 	private function register_frontend_scripts() {
-		$suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
-
-		wp_register_script(
-			self::HANDLE_MOTION_JS,
-			ELEMENTOR_ASSETS_URL . 'lib/motion/motion' . $suffix . '.js',
-			[],
-			'14.10.1',
-			true
-		);
+		Motion_Build::register_script();
 
 		wp_register_script(
 			self::HANDLE_SHARED_UTILS,
@@ -189,6 +180,8 @@ class Module extends BaseModule {
 
 	public function enqueue_preview_scripts() {
 		wp_enqueue_script( self::HANDLE_SHARED_UTILS );
+		// The preview cannot know which interactions the user will add, so it always loads the full build
+		Motion_Build::require_build( Motion_Build::for_preview() );
 		// Ensure motion-js and editor-interactions handler are available in preview iframe
 		wp_enqueue_script( self::HANDLE_MOTION_JS );
 		wp_enqueue_script( self::HANDLE_EDITOR );
