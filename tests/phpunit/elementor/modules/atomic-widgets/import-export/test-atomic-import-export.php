@@ -32,9 +32,11 @@ use Spatie\Snapshots\MatchesSnapshots;
 use Elementor\TemplateLibrary\Classes\Import_Images;
 
 require_once __DIR__ . '/../dynamic-tags/mocks/mock-dynamic-tag.php';
+require_once __DIR__ . '/../../interactions/utils.php';
 
 class Test_Atomic_Import_Export extends Elementor_Test_Base {
 	use MatchesSnapshots;
+	use \Interactions_Utils;
 
 	private $old_templates_manager;
 	private $original_dynamic_tags;
@@ -465,5 +467,47 @@ class Test_Atomic_Import_Export extends Elementor_Test_Base {
 		$this->assertEquals( 'dynamic', $imported_text['$$type'] );
 		$this->assertEquals( 'mock-dynamic-tag', $imported_text['value']['name'] );
 		$this->assertEquals( 'custom-group', $imported_text['value']['group'] );
+	}
+
+	public function test_export_import__keeps_code_effect_with_every_option() {
+		// Arrange.
+		( new Atomic_Import_Export() )->register_hooks();
+
+		$animation = $this->create_animation( [ 'effect' => 'code' ] );
+		$animation['value']['code_effect'] = $this->create_code_effect(
+			[
+				$this->create_code_effect_option(),
+				$this->create_code_effect_option( [ 'name' => [ '$$type' => 'string', 'value' => 'Second option' ] ] ),
+			],
+			1
+		);
+
+		$item = $this->create_interaction_item( 'code-effect-item', [
+			'trigger' => $this->create_trigger( 'load' ),
+			'animation' => $animation,
+		] );
+
+		$data = [
+			[
+				'id' => 'test-container',
+				'elType' => Flexbox::get_element_type(),
+				'settings' => [],
+				'interactions' => $this->create_interactions_list_array( [ $item ] ),
+				'elements' => [],
+			],
+		];
+
+		// Act.
+		$exported = apply_filters( 'elementor/template_library/sources/local/export/elements', $data );
+		$imported = apply_filters( 'elementor/template_library/sources/local/import/elements', $exported );
+
+		// Assert.
+		$expected_code_effect = $animation['value']['code_effect'];
+
+		foreach ( [ $exported, $imported ] as $result ) {
+			$code_effect = $result[0]['interactions']['items'][0]['value']['animation']['value']['code_effect'];
+
+			$this->assertEquals( $expected_code_effect, $code_effect );
+		}
 	}
 }

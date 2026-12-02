@@ -4,6 +4,8 @@ use PHPUnit\Framework\TestCase;
 
 use Elementor\Modules\Interactions\Validation;
 
+require_once __DIR__ . '/utils.php';
+
 /**
  *
  * @group Elementor\Modules
@@ -12,6 +14,7 @@ use Elementor\Modules\Interactions\Validation;
  *
  */
 class Test_Validation extends TestCase {
+	use Interactions_Utils;
 
 	private function validation() {
 		return new Validation();
@@ -569,5 +572,57 @@ class Test_Validation extends TestCase {
 		$result = $this->validation()->sanitize( $document );
 
 		$this->assertNotEmpty( $result['elements'][0]['interactions'] );
+	}
+
+	private function document_with_code_item( array $animation_overrides ): array {
+		$interaction = $this->create_prop_type_interaction( 'load', 'code', 'in', '', 100, 0, '1' );
+		$interaction['value']['animation']['value'] = array_merge( $interaction['value']['animation']['value'], $animation_overrides );
+
+		return [
+			'elements' => [
+				[
+					'id' => '1',
+					'elType' => 'e-flexbox',
+					'settings' => [],
+					'interactions' => json_encode( [
+						'items' => [ $interaction ],
+						'version' => 1,
+					] ),
+				],
+			],
+		];
+	}
+
+	public function test_sanitize__keeps_a_valid_code_effect_item() {
+		// Arrange.
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect() ] );
+
+		// Act.
+		$result = $this->validation()->sanitize( $document );
+
+		// Assert.
+		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_code_effect_item_with_an_invalid_code_effect() {
+		// Arrange.
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [] ) ] );
+
+		// Act.
+		$result = $this->validation()->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_code_effect_item_without_a_code_effect() {
+		// Arrange.
+		$document = $this->document_with_code_item( [] );
+
+		// Act.
+		$result = $this->validation()->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
 	}
 }

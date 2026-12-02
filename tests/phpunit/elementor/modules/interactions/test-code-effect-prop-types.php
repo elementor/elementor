@@ -1,0 +1,369 @@
+<?php
+
+use Elementor\Modules\Interactions\Props\Code_Effect_Option_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Params_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Prop_Type;
+use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/utils.php';
+
+/**
+ * @group Elementor\Modules
+ * @group Elementor\Modules\Interactions
+ * @group Elementor\Modules\Interactions\Code_Effect_Prop_Types
+ */
+class Test_Code_Effect_Prop_Types extends TestCase {
+	use Interactions_Utils;
+
+	private const OPTIONS_COUNT_ABOVE_LIMIT = 4;
+	private const NAME_LENGTH_LIMIT = 60;
+	private const PARAMS_LIMIT = 10;
+
+	private function options( int $count ): array {
+		return array_fill( 0, $count, $this->create_code_effect_option() );
+	}
+
+	private function params_with_unique_keys( int $count ): array {
+		return array_map(
+			fn( $index ) => $this->create_code_effect_param( [ 'key' => [ '$$type' => 'string', 'value' => 'param' . $index ] ] ),
+			range( 1, $count )
+		);
+	}
+
+	private function params_prop( array $params ): array {
+		return [
+			'$$type' => 'code-effect-params',
+			'value' => $params,
+		];
+	}
+
+	private function string_prop( string $value ): array {
+		return [
+			'$$type' => 'string',
+			'value' => $value,
+		];
+	}
+
+	private function string_array_prop( array $values ): array {
+		return [
+			'$$type' => 'string-array',
+			'value' => array_map( fn( $value ) => $this->string_prop( $value ), $values ),
+		];
+	}
+
+	/**
+	 * @dataProvider valid_options_counts
+	 */
+	public function test_validate__accepts_one_to_three_options( int $count ) {
+		// Arrange.
+		$effect = $this->create_code_effect( $this->options( $count ) );
+
+		// Act.
+		$result = Code_Effect_Prop_Type::make()->validate( $effect );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	public function valid_options_counts(): array {
+		return [ [ 1 ], [ 2 ], [ 3 ] ];
+	}
+
+	/**
+	 * @dataProvider invalid_options_counts
+	 */
+	public function test_validate__rejects_zero_or_more_than_three_options( int $count ) {
+		// Arrange.
+		$effect = $this->create_code_effect( $this->options( $count ) );
+
+		// Act.
+		$result = Code_Effect_Prop_Type::make()->validate( $effect );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function invalid_options_counts(): array {
+		return [ [ 0 ], [ self::OPTIONS_COUNT_ABOVE_LIMIT ] ];
+	}
+
+	public function test_validate__accepts_a_missing_selected() {
+		// Arrange.
+		$effect = $this->create_code_effect( $this->options( 2 ) );
+
+		// Act.
+		$result = Code_Effect_Prop_Type::make()->validate( $effect );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	public function test_validate__accepts_the_last_option_as_selected() {
+		// Arrange.
+		$effect = $this->create_code_effect( $this->options( 3 ), 2 );
+
+		// Act.
+		$result = Code_Effect_Prop_Type::make()->validate( $effect );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	/**
+	 * @dataProvider invalid_selected_values
+	 */
+	public function test_validate__rejects_an_invalid_selected( $selected ) {
+		// Arrange.
+		$effect = $this->create_code_effect( $this->options( 2 ), $selected );
+
+		// Act.
+		$result = Code_Effect_Prop_Type::make()->validate( $effect );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function invalid_selected_values(): array {
+		return [
+			'negative' => [ -1 ],
+			'float' => [ 1.5 ],
+			'numeric string' => [ '1' ],
+			'equal to the option count' => [ 2 ],
+			'above the option count' => [ 5 ],
+		];
+	}
+
+	public function test_validate__rejects_an_option_without_a_name() {
+		// Arrange.
+		$option = $this->create_code_effect_option();
+		unset( $option['value']['name'] );
+
+		// Act.
+		$result = Code_Effect_Prop_Type::make()->validate( $this->create_code_effect( [ $option ] ) );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_validate__rejects_a_multi_line_name() {
+		// Arrange.
+		$option = $this->create_code_effect_option( [ 'name' => $this->string_prop( "Line one\nLine two" ) ] );
+
+		// Act.
+		$result = Code_Effect_Option_Prop_Type::make()->validate( $option );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_validate__rejects_a_name_over_the_limit() {
+		// Arrange.
+		$option = $this->create_code_effect_option( [ 'name' => $this->string_prop( str_repeat( 'a', self::NAME_LENGTH_LIMIT + 1 ) ) ] );
+
+		// Act.
+		$result = Code_Effect_Option_Prop_Type::make()->validate( $option );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_validate__accepts_a_name_at_the_limit() {
+		// Arrange.
+		$option = $this->create_code_effect_option( [ 'name' => $this->string_prop( str_repeat( 'a', self::NAME_LENGTH_LIMIT ) ) ] );
+
+		// Act.
+		$result = Code_Effect_Option_Prop_Type::make()->validate( $option );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	public function test_validate__rejects_empty_code() {
+		// Arrange.
+		$option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => '' ] ] );
+
+		// Act.
+		$result = Code_Effect_Option_Prop_Type::make()->validate( $option );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_validate__rejects_code_over_the_limit() {
+		// Arrange.
+		$code = [ '$$type' => 'code', 'value' => str_repeat( 'a', Code_Prop_Type::MAX_LENGTH + 1 ) ];
+
+		// Act.
+		$result = Code_Prop_Type::make()->validate( $code );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_validate__rejects_the_whole_effect_when_an_unselected_option_has_an_invalid_param() {
+		// Arrange.
+		$invalid_param = $this->create_code_effect_param( [ 'value' => $this->string_prop( 'wide' ) ] );
+		$options = [
+			$this->create_code_effect_option(),
+			$this->create_code_effect_option( [], [ $invalid_param ] ),
+		];
+
+		// Act.
+		$result = Code_Effect_Prop_Type::make()->validate( $this->create_code_effect( $options, 0 ) );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	/**
+	 * @dataProvider invalid_params
+	 */
+	public function test_validate__rejects_an_invalid_param( array $overrides ) {
+		// Arrange.
+		$params = $this->params_prop( [ $this->create_code_effect_param( $overrides ) ] );
+
+		// Act.
+		$result = Code_Effect_Params_Prop_Type::make()->validate( $params );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function invalid_params(): array {
+		return [
+			'value type does not match the control' => [ [ 'value' => $this->string_prop( 'wide' ) ] ],
+			'default type does not match the control' => [ [ 'default' => [ '$$type' => 'boolean', 'value' => true ] ] ],
+			'number above max' => [ [ 'value' => [ '$$type' => 'number', 'value' => 3 ] ] ],
+			'number below min' => [ [ 'value' => [ '$$type' => 'number', 'value' => 0.5 ] ] ],
+			'unknown control' => [ [ 'control' => $this->string_prop( 'dial' ) ] ],
+			'invalid key' => [ [ 'key' => $this->string_prop( '1bad-key' ) ] ],
+			'select value not in options' => [ [
+				'control' => $this->string_prop( 'select' ),
+				'value' => $this->string_prop( 'c' ),
+				'default' => $this->string_prop( 'a' ),
+				'options' => $this->string_array_prop( [ 'a', 'b' ] ),
+			] ],
+		];
+	}
+
+	/**
+	 * @dataProvider valid_params
+	 */
+	public function test_validate__accepts_a_param_matching_its_control( array $overrides ) {
+		// Arrange.
+		$params = $this->params_prop( [ $this->create_code_effect_param( $overrides ) ] );
+
+		// Act.
+		$result = Code_Effect_Params_Prop_Type::make()->validate( $params );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	public function valid_params(): array {
+		return [
+			'slider within range' => [ [] ],
+			'text' => [ [
+				'control' => $this->string_prop( 'text' ),
+				'value' => $this->string_prop( 'hello' ),
+				'default' => $this->string_prop( 'hi' ),
+			] ],
+			'color' => [ [
+				'control' => $this->string_prop( 'color' ),
+				'value' => [ '$$type' => 'color', 'value' => '#ff0000' ],
+				'default' => [ '$$type' => 'color', 'value' => '#00ff00' ],
+			] ],
+			'switch' => [ [
+				'control' => $this->string_prop( 'switch' ),
+				'value' => [ '$$type' => 'boolean', 'value' => false ],
+				'default' => [ '$$type' => 'boolean', 'value' => true ],
+			] ],
+			'select with a value in options' => [ [
+				'control' => $this->string_prop( 'select' ),
+				'value' => $this->string_prop( 'b' ),
+				'default' => $this->string_prop( 'a' ),
+				'options' => $this->string_array_prop( [ 'a', 'b' ] ),
+			] ],
+		];
+	}
+
+	public function test_validate__rejects_more_params_than_the_limit() {
+		// Arrange.
+		$params = $this->params_prop( $this->params_with_unique_keys( self::PARAMS_LIMIT + 1 ) );
+
+		// Act.
+		$result = Code_Effect_Params_Prop_Type::make()->validate( $params );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_validate__accepts_params_at_the_limit() {
+		// Arrange.
+		$params = $this->params_prop( $this->params_with_unique_keys( self::PARAMS_LIMIT ) );
+
+		// Act.
+		$result = Code_Effect_Params_Prop_Type::make()->validate( $params );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	public function test_validate__rejects_duplicate_param_keys() {
+		// Arrange.
+		$params = $this->params_prop( [ $this->create_code_effect_param(), $this->create_code_effect_param() ] );
+
+		// Act.
+		$result = Code_Effect_Params_Prop_Type::make()->validate( $params );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_validate__accepts_an_option_without_fx_version() {
+		// Arrange.
+		$option = $this->create_code_effect_option();
+		unset( $option['value']['fx_version'] );
+
+		// Act.
+		$result = Code_Effect_Option_Prop_Type::make()->validate( $option );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	public function test_sanitize__keeps_fx_version_and_the_code_string_unchanged() {
+		// Arrange.
+		$code = '({ element }) => { if ( 1 < 2 && "<b>" ) { element.title = \'a\\\\b\'; } }';
+		$option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $code ] ] );
+		$effect = $this->create_code_effect( [ $option ], 0 );
+
+		// Act.
+		$sanitized = Code_Effect_Prop_Type::make()->sanitize( $effect );
+
+		// Assert.
+		$option_value = $sanitized['value']['options']['value'][0]['value'];
+		$this->assertSame( $code, $option_value['code']['value'] );
+		$this->assertSame( 1, $option_value['fx_version']['value'] );
+	}
+
+	public function test_to_json_schema__exposes_the_options_limits() {
+		// Act.
+		$schema = Code_Effect_Options_Prop_Type::make()->to_json_schema();
+
+		// Assert.
+		$this->assertSame( Code_Effect_Options_Prop_Type::MIN_OPTIONS, $schema['properties']['value']['minItems'] );
+		$this->assertSame( Code_Effect_Options_Prop_Type::MAX_OPTIONS, $schema['properties']['value']['maxItems'] );
+	}
+
+	public function test_to_json_schema__describes_the_selected_range() {
+		// Act.
+		$schema = Code_Effect_Prop_Type::make()->to_json_schema();
+
+		// Assert.
+		$description = $schema['properties']['value']['properties']['selected']['description'];
+		$this->assertStringContainsString( '0 to the number of options minus 1', $description );
+	}
+}
