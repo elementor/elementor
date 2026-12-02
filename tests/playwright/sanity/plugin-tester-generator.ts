@@ -83,13 +83,15 @@ const pluginList: PluginConfig[] = [
 	{ pluginName: 'jeg-elementor-kit', installSource: 'cli' },
 	{ pluginName: 'make-column-clickable-elementor', installSource: 'api' },
 	{ pluginName: 'metform', installSource: 'cli' },
-	{ pluginName: 'music-player-for-elementor', installSource: 'cli' },
+	// Freemius redirects the first admin request after activation to the plugin's dashboard.
+	{ pluginName: 'music-player-for-elementor', installSource: 'cli', hasInstallationPage: true },
 	{ pluginName: 'ooohboi-steroids-for-elementor', installSource: 'api' },
 	{ pluginName: 'post-grid-elementor-addon', installSource: 'api' },
 	{ pluginName: 'powerpack-lite-for-elementor', installSource: 'api', hasInstallationPage: true },
 	{ pluginName: 'premium-addons-for-elementor', installSource: 'cli', hasInstallationPage: true },
 	{ pluginName: 'rife-elementor-extensions', installSource: 'api' },
-	{ pluginName: 'royal-elementor-addons', installSource: 'cli' },
+	// Freemius redirects the first admin request after activation to the plugin's dashboard.
+	{ pluginName: 'royal-elementor-addons', installSource: 'cli', hasInstallationPage: true },
 	{ pluginName: 'sb-elementor-contact-form-db', installSource: 'cli' },
 	{ pluginName: 'skyboot-custom-icons-for-elementor', installSource: 'api', hasInstallationPage: true },
 	{ pluginName: 'sticky-header-effects-for-elementor', installSource: 'api' },
