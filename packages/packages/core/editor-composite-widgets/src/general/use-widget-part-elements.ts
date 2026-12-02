@@ -10,9 +10,7 @@ import {
 import { type AnyTransformable } from '@elementor/editor-props';
 import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 
-import { type CompositeWidgetDefinition } from '../types';
 import { findWidgetPart } from './find-widget-part';
-import { getSectionFields, getSections } from './general-fields';
 
 export type WidgetPartElement = {
 	element: Element;
@@ -22,36 +20,37 @@ export type WidgetPartElement = {
 
 type WidgetPartElements = Record< string, WidgetPartElement | null >;
 
-export function useWidgetPartElements( rootId: ElementID, definition: CompositeWidgetDefinition ): WidgetPartElements {
+export function useWidgetPartElements( rootId: ElementID, parts: string[], scopeId?: ElementID ): WidgetPartElements {
+	const partsKey = parts.join( ',' );
+
 	return useListenTo(
 		[
 			commandEndEvent( 'document/elements/set-settings' ),
 			commandEndEvent( 'document/elements/create' ),
 			commandEndEvent( 'document/elements/delete' ),
+			commandEndEvent( 'document/elements/duplicate' ),
+			commandEndEvent( 'document/elements/move' ),
 		],
-		() => getWidgetPartElements( rootId, definition ),
-		[ rootId, definition ]
+		() => getWidgetPartElements( rootId, parts, scopeId ),
+		[ rootId, partsKey, scopeId ]
 	);
 }
 
-function getWidgetPartElements( rootId: ElementID, definition: CompositeWidgetDefinition ): WidgetPartElements {
+function getWidgetPartElements( rootId: ElementID, parts: string[], scopeId?: ElementID ): WidgetPartElements {
 	const root = getContainer( rootId );
+	const scope = scopeId ? getContainer( scopeId ) : root;
 
-	if ( ! root ) {
+	if ( ! root || ! scope ) {
 		return {};
 	}
 
-	const parts = getSections( definition )
-		.flatMap( getSectionFields )
-		.map( ( field ) => field.target.part );
-
 	return Object.fromEntries(
-		[ ...new Set( parts ) ].map( ( part ) => [ part, getWidgetPartElement( root, part ) ] )
+		[ ...new Set( parts ) ].map( ( part ) => [ part, getWidgetPartElement( root, part, scope ) ] )
 	);
 }
 
-function getWidgetPartElement( root: V1Element, part: string ): WidgetPartElement | null {
-	const container = findWidgetPart( root, part );
+function getWidgetPartElement( root: V1Element, part: string, scope: V1Element ): WidgetPartElement | null {
+	const container = findWidgetPart( root, part, scope );
 
 	return container ? toWidgetPartElement( container ) : null;
 }
