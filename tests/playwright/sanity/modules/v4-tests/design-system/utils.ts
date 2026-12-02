@@ -10,8 +10,7 @@ export const DESIGN_SYSTEM_EXPERIMENTS = {
 
 export const DESIGN_SYSTEM_SIDEBAR_EXPERIMENTS = {
 	...DESIGN_SYSTEM_EXPERIMENTS,
-	e_editor_sidebar: 'active',
-	e_editor_atomic_panel: 'active',
+	e_editor_experience: 'active',
 } as const;
 
 export async function initDesignSystemTest(

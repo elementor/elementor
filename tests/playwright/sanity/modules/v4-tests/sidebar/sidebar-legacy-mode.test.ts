@@ -6,8 +6,7 @@ import DesignSystemPage from '../design-system/design-system-page';
 
 const SIDEBAR_RAIL_EXPERIMENTS = {
 	e_atomic_elements: 'active',
-	e_editor_sidebar: 'active',
-	e_editor_atomic_panel: 'active',
+	e_editor_experience: 'active',
 } as const;
 
 const ELEMENTS_PANEL_STORAGE_KEY = 'elementor:new-experience:elements-panel';
