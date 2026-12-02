@@ -25,16 +25,38 @@ type Props = ControlProps< {
 	controlVariant?: ControlVariant;
 } >;
 
-const DEFAULT_MIN_HEIGHT = '100px';
+type VariantConfig = {
+	showToolbar: boolean;
+	padding: number | string;
+	editorStyle: React.CSSProperties;
+	toolbarSpace: number;
+};
 
-// Matches the panel's tiny text inputs, sized to two rows.
+// Compact matches the panel's tiny text inputs (line height and padding), sized to two rows.
 const COMPACT_LINE_HEIGHT = '1.25em';
 const COMPACT_ROWS = 2;
-const COMPACT_PADDING = '6.5px 8px';
+
+const VARIANTS: Record< ControlVariant, VariantConfig > = {
+	default: {
+		showToolbar: true,
+		padding: 0.8,
+		editorStyle: { minHeight: '100px' },
+		toolbarSpace: 5,
+	},
+	compact: {
+		showToolbar: false,
+		padding: '6.5px 8px',
+		editorStyle: {
+			lineHeight: COMPACT_LINE_HEIGHT,
+			minHeight: `calc(${ COMPACT_ROWS } * ${ COMPACT_LINE_HEIGHT })`,
+		},
+		toolbarSpace: 0,
+	},
+};
 
 export const InlineEditingControl = createControl(
 	( { sx, attributes, props, label, promotion, controlVariant = 'default', context: { elementId } }: Props ) => {
-		const isCompact = controlVariant === 'compact';
+		const variant = VARIANTS[ controlVariant ];
 		const { setValue, placeholder, value } = useBoundProp( escapedHtmlPropTypeUtil );
 		const { value: rawValue } = usePropKeyContext();
 		const content = value ?? extractInlineHtmlContent( rawValue );
@@ -53,7 +75,7 @@ export const InlineEditingControl = createControl(
 		const editorField = (
 			<ControlActions>
 				<Box sx={ { position: 'relative' } }>
-					{ ! isCompact && editor && editor.isEditable && (
+					{ variant.showToolbar && editor && editor.isEditable && (
 						<InlineEditorToolbar
 							editor={ editor }
 							elementId={ elementId }
@@ -68,7 +90,7 @@ export const InlineEditingControl = createControl(
 					) }
 					<Box
 						sx={ ( theme: Theme ) => ( {
-							p: isCompact ? COMPACT_PADDING : 0.8,
+							p: variant.padding,
 							border: '1px solid',
 							borderColor: theme.palette.text.secondary,
 							borderRadius: '8px',
@@ -84,12 +106,7 @@ export const InlineEditingControl = createControl(
 								outline: 'none',
 							},
 							'& .ProseMirror': {
-								...( isCompact
-									? {
-											lineHeight: COMPACT_LINE_HEIGHT,
-											minHeight: `calc(${ COMPACT_ROWS } * ${ COMPACT_LINE_HEIGHT })`,
-									  }
-									: { minHeight: DEFAULT_MIN_HEIGHT } ),
+								...variant.editorStyle,
 								fontSize: '12px',
 								'& a': {
 									color: 'inherit',
@@ -121,7 +138,7 @@ export const InlineEditingControl = createControl(
 							onEditorCreate={ setEditor }
 							onEditorDestroy={ () => setEditor( null ) }
 							sx={ {
-								paddingBlockStart: isCompact ? 0 : 5,
+								paddingBlockStart: variant.toolbarSpace,
 							} }
 						/>
 					</Box>
