@@ -1,4 +1,8 @@
-<?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+?>
 <script type="text/template" id="tmpl-elementor-kit-panel">
 	<main id="elementor-kit__panel-content__wrapper" class="elementor-panel-content-wrapper"></main>
 </script>
