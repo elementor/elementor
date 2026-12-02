@@ -37,6 +37,7 @@ final class Editor_Loader {
 		'editor-current-user',
 		'editor-elements-panel-notice',
 		'elementor-mcp-common',
+		'editor-angie-sdk',
 		'editor-embedded-documents-manager',
 	];
 
@@ -47,9 +48,8 @@ final class Editor_Loader {
 		'editor-panels',
 		'editor-elements-panel',
 		'unlock-v4-promo',
+		'pro-setup-promotion',
 		'editor-mcp',
-		'elementor-v3-mcp',
-		'elementor-kit-mcp',
 	];
 
 	const ADDITIONAL_DEPS = [

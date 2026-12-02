@@ -1,10 +1,11 @@
 import { type ComponentType } from 'react';
 import {
+	__privateIsRouteActive as isRouteActive,
 	__privateRunCommand as runCommand,
 	__privateUseRouteStatus as useRouteStatus,
 	type UseRouteStatusOptions,
 } from '@elementor/editor-v1-adapters';
-import { __useDispatch as useDispatch, __useSelector as useSelector } from '@elementor/store';
+import { __getState as getState, __useDispatch as useDispatch, __useSelector as useSelector } from '@elementor/store';
 
 import { injectIntoPanels } from './location';
 import { selectOpenId, slice } from './store';
@@ -14,6 +15,7 @@ export type PanelDeclaration< TOnOpenReturn = unknown > = {
 	id: string;
 	component: ComponentType;
 	isOpenPreviousElement?: boolean;
+	keepMounted?: boolean;
 } & UseActionsOptions< TOnOpenReturn > &
 	UseRouteStatusOptions;
 
@@ -25,6 +27,7 @@ export function createPanel< TOnOpenReturn >( {
 	allowedEditModes,
 	blockOnKitRoutes,
 	isOpenPreviousElement = false,
+	keepMounted = false,
 }: PanelDeclaration< TOnOpenReturn > ) {
 	const usePanelStatus = createUseStatus( id, {
 		allowedEditModes,
@@ -45,16 +48,23 @@ export function createPanel< TOnOpenReturn >( {
 		panel: {
 			id,
 			component,
+			keepMounted,
 		},
 		usePanelStatus,
 		usePanelActions,
+		isPanelOpen: () => selectOpenId( getState() ) === id && isRouteActive( V2_PANEL ),
 	};
 }
 
-export function registerPanel( { id, component }: Pick< PanelDeclaration, 'id' | 'component' > ) {
+export function registerPanel( {
+	id,
+	component,
+	keepMounted,
+}: Pick< PanelDeclaration, 'id' | 'component' | 'keepMounted' > ) {
 	injectIntoPanels( {
 		id,
 		component,
+		keepMounted,
 	} );
 }
 

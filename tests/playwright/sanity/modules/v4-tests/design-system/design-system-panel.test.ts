@@ -3,7 +3,7 @@ import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import DesignSystemPage from './design-system-page';
-import { cleanupDesignSystemData, initDesignSystemTest } from './utils';
+import { cleanupDesignSystemData, DESIGN_SYSTEM_SIDEBAR_EXPERIMENTS, initDesignSystemTest } from './utils';
 
 test.describe( 'Design System Panel @v4-tests', () => {
 	let wpAdmin: WpAdminPage;
@@ -40,9 +40,11 @@ test.describe( 'Design System Panel @v4-tests', () => {
 			await expect( designSystem.panelHeading ).toHaveText( 'Design system' );
 		} );
 
-		await test.step( 'Both tabs are rendered', async () => {
-			await expect( designSystem.variablesTab ).toBeVisible();
-			await expect( designSystem.classesTab ).toBeVisible();
+		await test.step( 'Home navigation cards are rendered', async () => {
+			await expect( designSystem.homeList ).toBeVisible();
+			await expect( designSystem.variablesHomeItem ).toBeVisible();
+			await expect( designSystem.classesHomeItem ).toBeVisible();
+			await expect( designSystem.defaultStylesHomeItem ).toBeVisible();
 		} );
 	} );
 
@@ -58,8 +60,8 @@ test.describe( 'Design System Panel @v4-tests', () => {
 		} );
 	} );
 
-	test( 'Variables tab is active by default when panel opens from toolbar', async () => {
-		await test.step( 'Open panel from top bar with no prior preference', async () => {
+	test( 'Toolbar opens home hub instead of a specific section', async () => {
+		await test.step( 'Open panel from top bar', async () => {
 			await page.evaluate( () => {
 				window.localStorage.removeItem( 'elementor_editor_design_system_active_tab' );
 			} );
@@ -67,88 +69,65 @@ test.describe( 'Design System Panel @v4-tests', () => {
 			await designSystem.openFromToolbar();
 		} );
 
-		await test.step( 'Variables tab is selected', async () => {
-			await expect( designSystem.variablesTab ).toHaveAttribute( 'aria-selected', 'true' );
-		} );
-
-		await test.step( 'Variables tab content (empty state) is displayed', async () => {
-			await expect( designSystem.variablesEmptyState ).toBeVisible();
-		} );
-
-		await test.step( 'Classes tab is not selected', async () => {
-			await expect( designSystem.classesTab ).toHaveAttribute( 'aria-selected', 'false' );
+		await test.step( 'Home list is shown and section content is hidden', async () => {
+			await expect( designSystem.homeList ).toBeVisible();
+			await expect( designSystem.defaultsTagSelector ).toBeHidden();
 		} );
 	} );
 
-	test( 'Clicking Classes tab shows Class Manager content', async () => {
-		await test.step( 'Open panel (starts on Variables tab)', async () => {
+	test( 'Choosing Classes from home shows Class Manager content', async () => {
+		await test.step( 'Open panel on home', async () => {
 			await page.evaluate( () => {
 				window.localStorage.removeItem( 'elementor_editor_design_system_active_tab' );
 			} );
 			await designSystem.openFromToolbar();
-			await expect( designSystem.variablesTab ).toHaveAttribute( 'aria-selected', 'true' );
+			await expect( designSystem.homeList ).toBeVisible();
 		} );
 
-		await test.step( 'Switch to Classes tab', async () => {
-			await designSystem.switchToClassesTab();
-		} );
-
-		await test.step( 'Classes tab is now selected', async () => {
-			await expect( designSystem.classesTab ).toHaveAttribute( 'aria-selected', 'true' );
+		await test.step( 'Open Classes from home', async () => {
+			await designSystem.switchToClassesFromHome();
 		} );
 
 		await test.step( 'Class Manager content (Save changes button) is visible', async () => {
 			await expect( designSystem.classesSaveButton ).toBeVisible();
 		} );
 
-		await test.step( 'Variables Manager content is no longer displayed', async () => {
-			await expect( designSystem.variablesEmptyState ).toBeHidden();
+		await test.step( 'Default styles content is not displayed', async () => {
+			await expect( designSystem.defaultsTagSelector ).toBeHidden();
 		} );
 	} );
 
-	test( 'Clicking Variables tab switches back from Classes to Variables', async () => {
-		await test.step( 'Open panel and switch to Classes', async () => {
-			await page.evaluate( () => {
-				window.localStorage.setItem( 'elementor_editor_design_system_active_tab', 'classes' );
-			} );
+	test( 'Choosing Variables from home shows Variables manager', async () => {
+		await test.step( 'Open panel and drill into Variables', async () => {
 			await designSystem.openFromToolbar();
-			await expect( designSystem.classesTab ).toHaveAttribute( 'aria-selected', 'true' );
+			await designSystem.switchToVariablesFromHome();
 		} );
 
-		await test.step( 'Switch to Variables tab', async () => {
-			await designSystem.switchToVariablesTab();
-		} );
-
-		await test.step( 'Variables tab is selected and content is visible', async () => {
-			await expect( designSystem.variablesTab ).toHaveAttribute( 'aria-selected', 'true' );
+		await test.step( 'Variables empty state is visible', async () => {
 			await expect( designSystem.variablesEmptyState ).toBeVisible();
 		} );
 	} );
 
-	test( 'Active tab is persisted across close and reopen from toolbar', async () => {
-		await test.step( 'Open panel and switch to Classes tab', async () => {
+	test( 'Reopen from toolbar lands on home even after visiting Classes', async () => {
+		await test.step( 'Open panel, open Classes, then close', async () => {
 			await page.evaluate( () => {
 				window.localStorage.removeItem( 'elementor_editor_design_system_active_tab' );
 			} );
 
 			await designSystem.openFromToolbar();
-			await designSystem.switchToClassesTab();
-			await expect( designSystem.classesTab ).toHaveAttribute( 'aria-selected', 'true' );
-		} );
-
-		await test.step( 'Close the panel', async () => {
+			await designSystem.switchToClassesFromHome();
 			await designSystem.closePanel();
 			await expect( designSystem.panelHeading ).toBeHidden();
 		} );
 
-		await test.step( 'Reopen from toolbar — Classes tab should still be active', async () => {
+		await test.step( 'Reopen from toolbar shows home, not Classes', async () => {
 			await designSystem.openFromToolbar();
-			await expect( designSystem.classesTab ).toHaveAttribute( 'aria-selected', 'true' );
-			await expect( designSystem.classesSaveButton ).toBeVisible();
+			await expect( designSystem.homeList ).toBeVisible();
+			await expect( designSystem.classesSaveButton ).toBeHidden();
 		} );
 	} );
 
-	test( 'Class Manager button in style panel opens Design System on Classes tab', async () => {
+	test( 'Class Manager button in style panel opens Design System on Classes', async () => {
 		let divBlockId: string;
 
 		await test.step( 'Add a div block element to the canvas', async () => {
@@ -159,19 +138,13 @@ test.describe( 'Design System Panel @v4-tests', () => {
 			await designSystem.openFromClassManagerButton( editor, divBlockId );
 		} );
 
-		await test.step( 'Design System panel is open', async () => {
-			await expect( designSystem.panelHeading ).toBeVisible();
-			await expect( designSystem.panelHeading ).toHaveText( 'Design system' );
-		} );
-
-		await test.step( 'Classes tab is active', async () => {
-			await expect( designSystem.classesTab ).toHaveAttribute( 'aria-selected', 'true' );
+		await test.step( 'Class Manager content is visible', async () => {
 			await expect( designSystem.classesSaveButton ).toBeVisible();
 		} );
 	} );
 
-	test( 'Toolbar button toggles panel closed when same tab is already active', async () => {
-		await test.step( 'Open panel on Variables tab', async () => {
+	test( 'Toolbar button toggles panel closed when home is already showing', async () => {
+		await test.step( 'Open panel on home', async () => {
 			await page.evaluate( () => {
 				window.localStorage.removeItem( 'elementor_editor_design_system_active_tab' );
 			} );
@@ -185,12 +158,13 @@ test.describe( 'Design System Panel @v4-tests', () => {
 		} );
 	} );
 
-	test( 'Variables tab shows create menu when Add variable button is clicked', async () => {
-		await test.step( 'Open panel on Variables tab', async () => {
+	test( 'Variables section shows create menu when Add variable button is clicked', async () => {
+		await test.step( 'Open panel and open Variables from home', async () => {
 			await page.evaluate( () => {
 				window.localStorage.removeItem( 'elementor_editor_design_system_active_tab' );
 			} );
 			await designSystem.openFromToolbar();
+			await designSystem.switchToVariablesFromHome();
 		} );
 
 		await test.step( 'Click "Add variable" button', async () => {
@@ -204,12 +178,13 @@ test.describe( 'Design System Panel @v4-tests', () => {
 		} );
 	} );
 
-	test( 'Design System panel screenshot — Variables tab', async () => {
-		await test.step( 'Open panel on Variables tab', async () => {
+	test( 'Design System panel screenshot — Variables section', async () => {
+		await test.step( 'Open panel and open Variables from home', async () => {
 			await page.evaluate( () => {
 				window.localStorage.removeItem( 'elementor_editor_design_system_active_tab' );
 			} );
 			await designSystem.openFromToolbar();
+			await designSystem.switchToVariablesFromHome();
 		} );
 
 		await expect( page.locator( '#elementor-panel' ) ).toHaveScreenshot(
@@ -217,17 +192,142 @@ test.describe( 'Design System Panel @v4-tests', () => {
 		);
 	} );
 
-	test( 'Design System panel screenshot — Classes tab', async () => {
-		await test.step( 'Open panel and switch to Classes tab', async () => {
+	test( 'Design System panel screenshot — Classes section', async () => {
+		await test.step( 'Open panel and open Classes from home', async () => {
 			await page.evaluate( () => {
 				window.localStorage.removeItem( 'elementor_editor_design_system_active_tab' );
 			} );
 			await designSystem.openFromToolbar();
-			await designSystem.switchToClassesTab();
+			await designSystem.switchToClassesFromHome();
 		} );
 
 		await expect( page.locator( '#elementor-panel' ) ).toHaveScreenshot(
 			'design-system-classes-tab.png',
 		);
+	} );
+} );
+
+test.describe( 'Design System Panel - editor sidebar with atomic elements panel @v4-tests', () => {
+	let wpAdmin: WpAdminPage;
+	let editor: EditorPage;
+	let page: Page;
+	let context: BrowserContext;
+	let designSystem: DesignSystemPage;
+
+	const isV1RouteActive = ( route: string ) => page.evaluate(
+		( r ) => ( window as unknown as { $e: { routes: { isPartOf: ( name: string ) => boolean } } } ).$e.routes.isPartOf( r ),
+		route,
+	);
+
+	test.beforeAll( async ( { browser, apiRequests }, testInfo ) => {
+		context = await browser.newContext();
+		page = await context.newPage();
+		wpAdmin = await initDesignSystemTest( page, testInfo, apiRequests, DESIGN_SYSTEM_SIDEBAR_EXPERIMENTS );
+		designSystem = new DesignSystemPage( page );
+	} );
+
+	test.beforeEach( async ( { apiRequests } ) => {
+		await page.evaluate( () => {
+			window.localStorage.removeItem( 'elementor:new-experience:elements-panel' );
+			window.localStorage.removeItem( 'elementor_editor_design_system_active_tab' );
+		} );
+		editor = await wpAdmin.openNewPage();
+		await cleanupDesignSystemData( apiRequests, page );
+		await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+	} );
+
+	test.afterAll( async ( { apiRequests } ) => {
+		await cleanupDesignSystemData( apiRequests, page );
+		await wpAdmin.resetExperiments();
+		await context.close();
+	} );
+
+	test( 'First click on Design System in the sidebar rail opens the panel', async () => {
+		await test.step( 'Click Design System once', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+		} );
+
+		await test.step( 'Design System panel replaces the atomic elements panel', async () => {
+			await expect( designSystem.panelHeading ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+		} );
+	} );
+
+	test( 'Design System panel stays interactive and closing it brings back the atomic elements panel', async () => {
+		await test.step( 'Open Design System from the rail', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await expect( designSystem.panelHeading ).toBeVisible();
+		} );
+
+		await test.step( 'Drill into sections and back to home', async () => {
+			await expect( designSystem.homeList ).toBeVisible();
+			await designSystem.switchToClassesFromHome();
+			await designSystem.panel.getByRole( 'button', { name: 'Back' } ).click();
+			await expect( designSystem.homeList ).toBeVisible();
+			await designSystem.switchToVariablesFromHome();
+		} );
+
+		await test.step( 'Close the panel', async () => {
+			await designSystem.closePanel();
+		} );
+
+		await test.step( 'Atomic elements panel is back', async () => {
+			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+			await expect( designSystem.getSidebarRailButton( 'Add Element' ) ).toBeEnabled();
+		} );
+	} );
+
+	test( 'Other sidebar rail entries still open their panels', async () => {
+		const backToAddPanel = async () => {
+			await designSystem.getSidebarRailButton( 'Add Element' ).click();
+			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+		};
+
+		await test.step( 'Components', async () => {
+			await designSystem.getSidebarRailButton( 'Components' ).click();
+			await expect( designSystem.panel.getByRole( 'heading', { level: 2, name: 'Components', exact: true } ) ).toBeVisible();
+			await backToAddPanel();
+		} );
+
+		await test.step( 'Page Settings', async () => {
+			await designSystem.getSidebarRailButton( 'Page Settings' ).click();
+			await expect.poll( () => isV1RouteActive( 'panel/page-settings' ) ).toBe( true );
+			await backToAddPanel();
+		} );
+
+		await test.step( 'History', async () => {
+			await designSystem.getSidebarRailButton( 'History' ).click();
+			await expect.poll( () => isV1RouteActive( 'panel/history' ) ).toBe( true );
+			await backToAddPanel();
+		} );
+
+		await test.step( 'Design System from Page Settings', async () => {
+			await designSystem.getSidebarRailButton( 'Page Settings' ).click();
+			await expect.poll( () => isV1RouteActive( 'panel/page-settings' ) ).toBe( true );
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await expect( designSystem.panelHeading ).toBeVisible();
+		} );
+	} );
+
+	test( 'Closing Design System restores the selected element', async () => {
+		let divBlockId: string;
+
+		await test.step( 'Add and select a div block', async () => {
+			divBlockId = await editor.addElement( { elType: 'e-div-block' }, 'document' );
+			await editor.selectElement( divBlockId );
+		} );
+
+		await test.step( 'Open Design System from the rail', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await designSystem.dismissUnsavedChangesDialogIfVisible();
+			await expect( designSystem.panelHeading ).toBeVisible();
+		} );
+
+		await test.step( 'Close the panel and check the selection', async () => {
+			await designSystem.closePanel();
+			await expect(
+				editor.getPreviewFrame().locator( `.elementor-element-${ divBlockId }.elementor-element-editable` ),
+			).toBeVisible();
+		} );
 	} );
 } );

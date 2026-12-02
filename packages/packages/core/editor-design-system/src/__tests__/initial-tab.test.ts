@@ -18,8 +18,8 @@ beforeEach( () => {
 } );
 
 describe( 'getInitialDesignSystemTab — reading from localStorage', () => {
-	it( 'returns "variables" when localStorage is empty', () => {
-		expect( mod.getInitialDesignSystemTab() ).toBe( 'variables' );
+	it( 'returns "defaults" when localStorage is empty', () => {
+		expect( mod.getInitialDesignSystemTab() ).toBe( 'defaults' );
 	} );
 
 	it( 'returns "classes" when localStorage contains "classes"', () => {
@@ -28,16 +28,22 @@ describe( 'getInitialDesignSystemTab — reading from localStorage', () => {
 		expect( mod.getInitialDesignSystemTab() ).toBe( 'classes' );
 	} );
 
+	it( 'returns "defaults" when localStorage contains "defaults"', () => {
+		localStorage.setItem( STORAGE_KEY, 'defaults' );
+		mod = loadModule();
+		expect( mod.getInitialDesignSystemTab() ).toBe( 'defaults' );
+	} );
+
 	it( 'returns "variables" when localStorage contains "variables"', () => {
 		localStorage.setItem( STORAGE_KEY, 'variables' );
 		mod = loadModule();
 		expect( mod.getInitialDesignSystemTab() ).toBe( 'variables' );
 	} );
 
-	it( 'falls back to "variables" for an unrecognised stored value', () => {
+	it( 'falls back to "defaults" for an unrecognised stored value', () => {
 		localStorage.setItem( STORAGE_KEY, 'something-invalid' );
 		mod = loadModule();
-		expect( mod.getInitialDesignSystemTab() ).toBe( 'variables' );
+		expect( mod.getInitialDesignSystemTab() ).toBe( 'defaults' );
 	} );
 } );
 
@@ -74,7 +80,7 @@ describe( 'getInitialDesignSystemTab — pending tab (key new behaviour)', () =>
 } );
 
 describe( 'notifyDesignSystemTabChange and getActiveDesignSystemTab', () => {
-	it( 'getActiveDesignSystemTab returns the initial stored value on fresh load', () => {
+	it( 'getActiveDesignSystemTab falls back to stored tab when view is home', () => {
 		localStorage.setItem( STORAGE_KEY, 'classes' );
 		mod = loadModule();
 
@@ -94,6 +100,24 @@ describe( 'notifyDesignSystemTabChange and getActiveDesignSystemTab', () => {
 	} );
 } );
 
+describe( 'getInitialDesignSystemView', () => {
+	it( 'returns null when no pending open is set', () => {
+		expect( mod.getInitialDesignSystemView() ).toBeNull();
+	} );
+
+	it( 'returns the pending section when setPendingDesignSystemTab was called', () => {
+		mod.setPendingDesignSystemTab( 'variables' );
+
+		expect( mod.getInitialDesignSystemView() ).toBe( 'variables' );
+	} );
+
+	it( 'returns null when setPendingDesignSystemHome was called', () => {
+		mod.setPendingDesignSystemHome();
+
+		expect( mod.getInitialDesignSystemView() ).toBeNull();
+	} );
+} );
+
 describe( 'persistDesignSystemTab', () => {
 	it( 'writes the tab value to localStorage', () => {
 		mod.persistDesignSystemTab( 'classes' );
@@ -108,9 +132,12 @@ describe( 'persistDesignSystemTab', () => {
 		expect( localStorage.getItem( STORAGE_KEY ) ).toBe( 'variables' );
 	} );
 
-	it( 'does NOT update activeTabInMemory (only notifyDesignSystemTabChange does that)', () => {
+	it( 'persists storage without changing the in-memory view', () => {
+		mod.notifyDesignSystemViewChange( null );
+
 		mod.persistDesignSystemTab( 'classes' );
 
-		expect( mod.getActiveDesignSystemTab() ).toBe( 'variables' );
+		expect( mod.getActiveDesignSystemView() ).toBeNull();
+		expect( mod.getActiveDesignSystemTab() ).toBe( 'classes' );
 	} );
 } );

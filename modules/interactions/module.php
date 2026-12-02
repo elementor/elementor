@@ -15,8 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Module extends BaseModule {
+	const EXPERIMENT_NAME = AtomicWidgetsModule::EXPERIMENT_NAME;
+	const CODE_INTERACTIONS_EXPERIMENT_NAME = 'e_code_interactions';
 	const MODULE_NAME = 'e-interactions';
-	const EXPERIMENT_NAME = 'e_interactions';
 
 	const HANDLE_MOTION_JS            = 'motion-js';
 	const HANDLE_SHARED_UTILS         = 'elementor-interactions-shared-utils';
@@ -49,20 +50,26 @@ class Module extends BaseModule {
 		return $this->frontend_handler;
 	}
 
-	public static function get_experimental_data() {
-		return [
-			'name' => self::EXPERIMENT_NAME,
-			'title' => esc_html__( 'Interactions', 'elementor' ),
-			'description' => esc_html__( 'Enable element interactions.', 'elementor' ),
-			'hidden' => true,
-			'default' => Experiments_Manager::STATE_ACTIVE,
-			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
-		];
+	public function is_experiment_active() {
+		return Plugin::$instance->experiments->is_feature_active( AtomicWidgetsModule::EXPERIMENT_NAME );
 	}
 
-	public function is_experiment_active() {
-		return Plugin::$instance->experiments->is_feature_active( self::EXPERIMENT_NAME )
-			&& Plugin::$instance->experiments->is_feature_active( AtomicWidgetsModule::EXPERIMENT_NAME );
+	public static function is_code_interactions_active(): bool {
+		return Plugin::$instance->experiments->is_feature_active( self::CODE_INTERACTIONS_EXPERIMENT_NAME );
+	}
+
+	public static function get_code_interactions_experiment_data(): array {
+		return [
+			'name' => self::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			'title' => esc_html__( 'Code Interactions', 'elementor' ),
+			'description' => esc_html__( 'Enable code-based interactions.', 'elementor' ),
+			'hidden' => true,
+			'default' => Experiments_Manager::STATE_INACTIVE,
+			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
+			'dependencies' => [
+				AtomicWidgetsModule::EXPERIMENT_NAME,
+			],
+		];
 	}
 
 	public function __construct() {
@@ -71,6 +78,8 @@ class Module extends BaseModule {
 		if ( ! $this->is_experiment_active() ) {
 			return;
 		}
+
+		Plugin::$instance->experiments->add_feature( self::get_code_interactions_experiment_data() );
 
 		$this->register_hooks();
 	}
@@ -143,7 +152,7 @@ class Module extends BaseModule {
 			self::HANDLE_MOTION_JS,
 			ELEMENTOR_ASSETS_URL . 'lib/motion/motion' . $suffix . '.js',
 			[],
-			'11.13.5',
+			'14.10.1',
 			true
 		);
 

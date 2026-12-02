@@ -65,7 +65,7 @@ const EditorSelectors = {
 		},
 		pageSettings: {
 			wrapper: '#elementor-panel-page-settings',
-			footerButton: '#elementor-panel-footer-settings i',
+			footerButton: '#elementor-editor-wrapper-v2 button[aria-label="Page Settings"]',
 		},
 		siteSettings: {
 			wrapper: '#elementor-panel-page-menu',
@@ -83,7 +83,7 @@ const EditorSelectors = {
 			wrapper: '#elementor-navigator',
 			footer: '#elementor-navigator__footer',
 			closeButton: '#elementor-navigator__close',
-			footerButton: '#elementor-panel-footer-navigator i',
+			footerButton: '#elementor-editor-wrapper-v2 button[value="Structure"]',
 			getElement: ( elementId: string ) => `#elementor-navigator .elementor-navigator__element[data-id="${ elementId }"]`,
 			getElementItem: ( elementId: string ) => `${ EditorSelectors.panels.navigator.getElement( elementId ) } .elementor-navigator__item`,
 		},
@@ -210,34 +210,6 @@ const EditorSelectors = {
 	soundCloud: {
 		iframe: 'iframe[src*="https://w.soundcloud.com/"]',
 		waveForm: 'div.waveform.loaded',
-	},
-	ai: {
-		aiButton: '.e-ai-button',
-		aiDialogCloseButton: '.MuiDialog-container button[aria-label="close"]',
-		promptInput: 'input[name="prompt"]',
-		resultTextarea: 'textarea.MuiInputBase-inputMultiline',
-		image: {
-			promptTextarea: '[data-testid="e-image-prompt"] textarea',
-			typeInput: '#image-type + input',
-			styleInput: '#style + input',
-			aspectRationInput: '#aspect-ratio + input',
-			generatedImage: '[data-testid="e-gallery-image"] img',
-		},
-		promptHistory: {
-			button: 'button[aria-label="Show prompt history"]',
-			modal: '#prompt-history-modal',
-			closeButton: 'button[aria-label="Hide prompt history"]',
-			upgradeMessageFullTestId: 'e-ph-upgrade-full',
-			upgradeMessageSmallTestId: 'e-ph-upgrade-small',
-			noDataMessageTestId: 'e-ph-empty',
-			periodTestId: 'e-ph-p',
-			itemTestId: 'e-ph-i',
-			fallbackIconTestId: 'e-ph-fi',
-			removeButton: 'button[aria-label="Remove item"]',
-			reuseButton: 'button[aria-label="Reuse prompt"]',
-			restoreButton: 'button[aria-label="Restore"]',
-			editButton: 'button[aria-label="Edit result"]',
-		},
 	},
 	floatingElements: {
 		floatingButtons: {

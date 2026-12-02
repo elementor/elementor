@@ -42,6 +42,30 @@ describe( 'SelectControl', () => {
 		} );
 	} );
 
+	it( 'should display the fallback option when the stored value is no longer an option', () => {
+		// Arrange.
+		const setValue = jest.fn();
+		const props = { setValue, value: { $$type: 'string', value: 'tablet' }, bind: 'tag', propType };
+
+		// Act.
+		renderControl( <SelectControl options={ defaultOptions } fallbackValues={ { tablet: 'value2' } } />, props );
+
+		// Assert.
+		expect( screen.getByText( 'Option 2' ) ).toBeInTheDocument();
+		expect( setValue ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should ignore the fallback values when the stored value is still an option', () => {
+		// Arrange.
+		const props = { setValue: jest.fn(), value: { $$type: 'string', value: 'value1' }, bind: 'tag', propType };
+
+		// Act.
+		renderControl( <SelectControl options={ defaultOptions } fallbackValues={ { value1: 'value2' } } />, props );
+
+		// Assert.
+		expect( screen.getByText( 'Option 1' ) ).toBeInTheDocument();
+	} );
+
 	it( 'should disable the select options', () => {
 		// Arrange.
 		const setValue = jest.fn();
@@ -295,5 +319,69 @@ describe( 'SelectControl', () => {
 		expect( screen.getByText( 'None' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Option 1' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Option 2' ) ).toBeInTheDocument();
+	} );
+
+	describe( 'grouped options', () => {
+		const groups = [
+			{
+				label: 'Group A',
+				options: [
+					{ label: 'A Option 1', value: 'a1' },
+					{ label: 'A Option 2', value: 'a2' },
+				],
+			},
+			{
+				label: 'Group B',
+				options: [ { label: 'B Option 1', value: 'b1' } ],
+			},
+		];
+
+		it( 'should render a subheader per group with its own options', () => {
+			// Arrange.
+			const props = { setValue: jest.fn(), value: { $$type: 'string', value: 'a1' }, bind: 'tag', propType };
+
+			// Act.
+			renderControl( <SelectControl groups={ groups } />, props );
+
+			const select = screen.getByRole( 'combobox' );
+			fireEvent.mouseDown( select );
+
+			// Assert.
+			expect( screen.getByText( 'Group A' ) ).toBeInTheDocument();
+			expect( screen.getByText( 'Group B' ) ).toBeInTheDocument();
+			expect( screen.getByRole( 'option', { name: 'A Option 1' } ) ).toBeInTheDocument();
+			expect( screen.getByRole( 'option', { name: 'A Option 2' } ) ).toBeInTheDocument();
+			expect( screen.getByRole( 'option', { name: 'B Option 1' } ) ).toBeInTheDocument();
+		} );
+
+		it( 'should resolve the selected value label across groups', () => {
+			// Arrange.
+			const props = { setValue: jest.fn(), value: { $$type: 'string', value: 'b1' }, bind: 'tag', propType };
+
+			// Act.
+			renderControl( <SelectControl groups={ groups } />, props );
+
+			// Assert.
+			expect( screen.getByRole( 'combobox' ) ).toHaveTextContent( 'B Option 1' );
+		} );
+
+		it( 'should select a value from a grouped option and call setValue', () => {
+			// Arrange.
+			const setValue = jest.fn();
+			const props = { setValue, value: { $$type: 'string', value: null }, bind: 'tag', propType };
+
+			// Act.
+			renderControl( <SelectControl groups={ groups } />, props );
+
+			const select = screen.getByRole( 'combobox' );
+			fireEvent.mouseDown( select );
+			fireEvent.click( screen.getByRole( 'option', { name: 'B Option 1' } ) );
+
+			// Assert.
+			expect( setValue ).toHaveBeenCalledWith( {
+				$$type: 'string',
+				value: 'b1',
+			} );
+		} );
 	} );
 } );

@@ -4,6 +4,8 @@ import {
 	__useActiveDocument as useActiveDocument,
 	__useActiveDocumentActions as useActiveDocumentActions,
 } from '@elementor/editor-documents';
+import { useOnSwitchToLegacyElementsPanel } from '@elementor/editor-elements-panel';
+import { isSidebarEnabled } from '@elementor/editor-sidebar';
 import { SaveChangesDialog, ThemeProvider, useDialog } from '@elementor/editor-ui';
 import {
 	__privateListenTo as listenTo,
@@ -13,18 +15,32 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { usePanelActions, usePanelStatus } from '../design-system-panel';
-import { type DesignSystemTab, getActiveDesignSystemTab, setPendingDesignSystemTab } from '../initial-tab';
+import {
+	type DesignSystemTab,
+	getActiveDesignSystemView,
+	setPendingDesignSystemHome,
+	setPendingDesignSystemTab,
+} from '../initial-tab';
 
 const V1_ELEMENTS_PANEL_ROUTE = 'panel/elements/categories';
+const EVENT_OPEN_DEFAULTS = 'elementor/open-default-styles';
 const EVENT_OPEN_VARIABLES = 'elementor/open-variables-manager';
 const EVENT_OPEN_CLASSES = 'elementor/open-global-classes-manager';
 const EVENT_TOGGLE = 'elementor/toggle-design-system';
 const EVENT_SET_TAB = 'elementor/design-system/set-tab';
+const EVENT_GO_HOME = 'elementor/design-system/go-home';
 
 const ACTIVE_PANEL_PARAM = 'active-panel';
 const PANEL_ID = 'design-system';
+const LEGACY_DEFAULT_STYLES_PANEL = 'default-styles';
 const LEGACY_GLOBAL_CLASSES_PANEL = 'global-classes-manager';
 const LEGACY_VARIABLES_PANEL = 'variables-manager';
+
+const OPEN_EVENT_BY_TAB: Record< DesignSystemTab, string > = {
+	defaults: EVENT_OPEN_DEFAULTS,
+	variables: EVENT_OPEN_VARIABLES,
+	classes: EVENT_OPEN_CLASSES,
+};
 
 export function DesignSystemEntrypoints() {
 	const { open, close } = usePanelActions();
@@ -71,14 +87,40 @@ export function DesignSystemEntrypoints() {
 	const isOpenRef = useRef( isOpen );
 	isOpenRef.current = isOpen;
 
+	useOnSwitchToLegacyElementsPanel( () => {
+		if ( isSidebarEnabled() && isOpenRef.current ) {
+			void close();
+		}
+	} );
+
 	useEffect( () => {
 		const handler = ( event: Event ) => {
-			const tab = ( event as CustomEvent< { tab: DesignSystemTab } > ).detail?.tab;
-			if ( tab !== 'variables' && tab !== 'classes' ) {
+			const detail = ( event as CustomEvent< { tab?: DesignSystemTab; home?: true } > ).detail;
+
+			if ( detail?.home ) {
+				if ( isOpenRef.current && getActiveDesignSystemView() === null ) {
+					void close();
+					return;
+				}
+
+				if ( isOpenRef.current ) {
+					window.dispatchEvent( new CustomEvent( EVENT_GO_HOME ) );
+					return;
+				}
+
+				gatedOpen( () => {
+					pendingHomeRef.current = true;
+					openRoute( V1_ELEMENTS_PANEL_ROUTE );
+				} );
 				return;
 			}
 
-			if ( isOpenRef.current && getActiveDesignSystemTab() === tab ) {
+			const tab = detail?.tab;
+			if ( tab !== 'defaults' && tab !== 'variables' && tab !== 'classes' ) {
+				return;
+			}
+
+			if ( isOpenRef.current && getActiveDesignSystemView() === tab ) {
 				void close();
 				return;
 			}
@@ -89,9 +131,7 @@ export function DesignSystemEntrypoints() {
 			}
 
 			gatedOpen( () => {
-				window.dispatchEvent(
-					new CustomEvent( tab === 'variables' ? EVENT_OPEN_VARIABLES : EVENT_OPEN_CLASSES )
-				);
+				window.dispatchEvent( new CustomEvent( OPEN_EVENT_BY_TAB[ tab ] ) );
 			} );
 		};
 
@@ -103,6 +143,7 @@ export function DesignSystemEntrypoints() {
 	}, [ close, gatedOpen ] );
 
 	const pendingTabRef = useRef< DesignSystemTab | null >( null );
+	const pendingHomeRef = useRef( false );
 	const [ readyToOpenFromEvent, setReadyToOpenFromEvent ] = useState( false );
 
 	useEffect( () => {
@@ -114,6 +155,13 @@ export function DesignSystemEntrypoints() {
 
 	useEffect( () => {
 		return listenTo( routeOpenEvent( V1_ELEMENTS_PANEL_ROUTE ), () => {
+			if ( pendingHomeRef.current ) {
+				pendingHomeRef.current = false;
+				setPendingDesignSystemHome();
+				setReadyToOpenFromEvent( true );
+				return;
+			}
+
 			const tab = pendingTabRef.current;
 			if ( tab ) {
 				pendingTabRef.current = null;
@@ -135,10 +183,12 @@ export function DesignSystemEntrypoints() {
 			return () => window.removeEventListener( eventName, handler );
 		};
 
+		const unlistenDefaults = bind( EVENT_OPEN_DEFAULTS, 'defaults' );
 		const unlistenVariables = bind( EVENT_OPEN_VARIABLES, 'variables' );
 		const unlistenClasses = bind( EVENT_OPEN_CLASSES, 'classes' );
 
 		return () => {
+			unlistenDefaults();
 			unlistenVariables();
 			unlistenClasses();
 		};
@@ -154,11 +204,22 @@ export function DesignSystemEntrypoints() {
 			return;
 		}
 
-		let targetTab: 'variables' | 'classes' | null = null;
+		let targetTab: DesignSystemTab | null = null;
+		let openHome = false;
 
 		if ( activePanel === PANEL_ID ) {
 			const tab = urlParams.get( 'design-system-tab' );
-			targetTab = tab === 'classes' ? 'classes' : 'variables';
+			if ( tab === 'classes' ) {
+				targetTab = 'classes';
+			} else if ( tab === 'variables' ) {
+				targetTab = 'variables';
+			} else if ( tab === 'defaults' ) {
+				targetTab = 'defaults';
+			} else {
+				openHome = true;
+			}
+		} else if ( activePanel === LEGACY_DEFAULT_STYLES_PANEL ) {
+			targetTab = 'defaults';
 		} else if ( activePanel === LEGACY_GLOBAL_CLASSES_PANEL ) {
 			targetTab = 'classes';
 		} else if ( activePanel === LEGACY_VARIABLES_PANEL ) {
@@ -175,7 +236,9 @@ export function DesignSystemEntrypoints() {
 			hasOpenedFromUrl.current = true;
 
 			requestAnimationFrame( () => {
-				if ( targetTab ) {
+				if ( openHome ) {
+					setPendingDesignSystemHome();
+				} else if ( targetTab ) {
 					setPendingDesignSystemTab( targetTab );
 				}
 				gatedOpen( () => void open() );

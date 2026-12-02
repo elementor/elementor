@@ -1,0 +1,2 @@
+export const DOCKED_FLOATING_PANEL_Z_INDEX = 100;
+export const FLOATING_PANEL_Z_INDEX_BASE = 200;

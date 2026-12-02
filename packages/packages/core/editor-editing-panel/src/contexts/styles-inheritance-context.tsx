@@ -1,13 +1,14 @@
 import * as React from 'react';
 import { createContext, type PropsWithChildren, useContext, useMemo } from 'react';
-import { getWidgetsCache } from '@elementor/editor-elements';
 import { classesPropTypeUtil, type ClassesPropValue, type PropValue } from '@elementor/editor-props';
 import { getBreakpointsTree } from '@elementor/editor-responsive';
 import { getStylesSchema } from '@elementor/editor-styles';
-import { stylesRepository } from '@elementor/editor-styles-repository';
 
+import { useDefaultStyleTagFromPreview } from '../hooks/use-default-style-tag-from-preview';
 import { useStylesRerender } from '../hooks/use-styles-rerender';
+import { getResolvedAppliedStyleIds } from '../styles-inheritance/applied-style-ids-registry';
 import { createStylesInheritance } from '../styles-inheritance/create-styles-inheritance';
+import { getAppliedStyles } from '../styles-inheritance/get-applied-styles';
 import {
 	type SnapshotPropValue,
 	type StylesInheritanceAPI,
@@ -80,21 +81,25 @@ export function useInheritedValues( propKeys: string[] ): Record< string, PropVa
 
 const useAppliedStyles = () => {
 	const currentClassesProp = useClassesProp();
-	const baseStyles = useBaseStyles();
+	const { element, elementType } = useElement();
+	const defaultTagStyleId = useDefaultTagStyleId();
+	const { id: activeStyleId } = useStyle();
 
 	useStylesRerender();
 
 	const classesProp = usePanelElementSetting< ClassesPropValue >( currentClassesProp );
 
-	const appliedStyles = classesPropTypeUtil.extract( classesProp ) ?? [];
-
-	return stylesRepository.all().filter( ( style ) => [ ...baseStyles, ...appliedStyles ].includes( style.id ) );
+	return getAppliedStyles( {
+		elementTypeKey: elementType.key,
+		appliedStyleIds: classesPropTypeUtil.extract( classesProp ) ?? [],
+		resolvedStyleIds: getResolvedAppliedStyleIds( element.id ),
+		defaultTagStyleId,
+		activeStyleId,
+	} );
 };
 
-const useBaseStyles = () => {
-	const { elementType } = useElement();
-	const widgetsCache = getWidgetsCache();
-	const widgetCache = widgetsCache?.[ elementType.key ];
+const useDefaultTagStyleId = () => {
+	const { element } = useElement();
 
-	return Object.keys( widgetCache?.base_styles ?? {} );
+	return useDefaultStyleTagFromPreview( element.id );
 };

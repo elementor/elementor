@@ -10,6 +10,12 @@ class Style_States {
 	const CHECKED = 'checked';
 
 	const SELECTED = 'e--selected';
+	const DISABLED = 'e--disabled';
+	const PLAYING = 'e--playing';
+	const PAUSED = 'e--paused';
+	const CURRENT = 'e--current';
+	const CURRENT_ANCESTOR = 'e--current-ancestor';
+	const EXPANDED = 'e--expanded';
 
 	private static function get_pseudo_states(): array {
 		return [
@@ -24,6 +30,12 @@ class Style_States {
 	private static function get_class_states(): array {
 		return [
 			self::SELECTED,
+			self::DISABLED,
+			self::PLAYING,
+			self::PAUSED,
+			self::CURRENT,
+			self::CURRENT_ANCESTOR,
+			self::EXPANDED,
 		];
 	}
 
@@ -92,6 +104,30 @@ class Style_States {
 			'selected' => [
 				'name' => 'selected',
 				'value' => self::SELECTED,
+			],
+			'disabled' => [
+				'name' => 'disabled',
+				'value' => self::DISABLED,
+			],
+			'playing' => [
+				'name' => 'playing',
+				'value' => self::PLAYING,
+			],
+			'paused' => [
+				'name' => 'paused',
+				'value' => self::PAUSED,
+			],
+			'current' => [
+				'name' => 'current',
+				'value' => self::CURRENT,
+			],
+			'current-ancestor' => [
+				'name' => 'current-ancestor',
+				'value' => self::CURRENT_ANCESTOR,
+			],
+			'expanded' => [
+				'name' => 'expanded',
+				'value' => self::EXPANDED,
 			],
 		];
 	}

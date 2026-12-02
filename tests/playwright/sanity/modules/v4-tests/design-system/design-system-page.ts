@@ -1,7 +1,7 @@
 import { expect, type Download, type Locator, type Page } from '@playwright/test';
 import * as path from 'path';
 import EditorPage from '../../../../pages/editor-page';
-import { dismissClassManagerIntro } from '../global-classes/utils';
+import { timeouts } from '../../../../config/timeouts';
 
 export type ConflictStrategy = 'keep' | 'replace';
 
@@ -24,16 +24,32 @@ export default class DesignSystemPage {
 		return this.panel.getByRole( 'heading', { level: 2, name: 'Design system' } );
 	}
 
+	get homeList(): Locator {
+		return this.panel.getByRole( 'list', { name: 'Design system sections' } );
+	}
+
+	get variablesHomeItem(): Locator {
+		return this.panel.getByRole( 'button', { name: 'Variables', exact: true } );
+	}
+
+	get classesHomeItem(): Locator {
+		return this.panel.getByRole( 'button', { name: 'Classes', exact: true } );
+	}
+
+	get defaultStylesHomeItem(): Locator {
+		return this.panel.getByRole( 'button', { name: 'Default styles', exact: true } );
+	}
+
+	get atomicElementsPanelHeading(): Locator {
+		return this.panel.getByRole( 'heading', { level: 2, name: 'Add', exact: true } );
+	}
+
+	getSidebarRailButton( name: string ): Locator {
+		return this.page.getByRole( 'complementary', { name: 'Editor sidebar' } ).getByRole( 'button', { name, exact: true } );
+	}
+
 	get closeButton(): Locator {
 		return this.panel.getByRole( 'button', { name: 'Close' } );
-	}
-
-	get variablesTab(): Locator {
-		return this.panel.getByRole( 'tab', { name: 'Variables' } );
-	}
-
-	get classesTab(): Locator {
-		return this.panel.getByRole( 'tab', { name: 'Classes' } );
 	}
 
 	get addVariableButton(): Locator {
@@ -48,8 +64,16 @@ export default class DesignSystemPage {
 		return this.panel.getByPlaceholder( 'Search' );
 	}
 
+	get defaultsTagSelector(): Locator {
+		return this.panel.locator( '#default-styles-tag-selector' );
+	}
+
+	get defaultsSaveButton(): Locator {
+		return this.panel.getByRole( 'region', { name: 'Default Styles' } ).getByRole( 'button', { name: 'Save changes' } );
+	}
+
 	get classesSaveButton(): Locator {
-		return this.panel.getByRole( 'button', { name: 'Save changes' } );
+		return this.panel.getByRole( 'region', { name: 'Classes Manager' } ).getByRole( 'button', { name: 'Save changes' } );
 	}
 
 	get headerMenuButton(): Locator {
@@ -121,26 +145,17 @@ export default class DesignSystemPage {
 	}
 
 	async openFromToolbar(): Promise< void > {
-		const isInToolbar = await this.toolbarButton.isVisible( { timeout: 2_000 } ).catch( () => false );
+		const isInToolbar = await this.toolbarButton.isVisible( { timeout: timeouts.longAction } ).catch( () => false );
 
 		if ( isInToolbar ) {
 			await this.toolbarButton.click();
 		} else {
-			await this.page.getByRole( 'button', { name: 'More', exact: true } ).click();
+			await this.page.getByLabel( 'More' ).first().click();
 			await this.page.getByRole( 'menuitem', { name: 'Design System', exact: true } ).click();
 		}
 
 		await this.dismissUnsavedChangesDialogIfVisible();
-		await this.dismissClassManagerIntroIfVisible();
 		await this.panelHeading.waitFor( { state: 'visible' } );
-	}
-
-	async dismissClassManagerIntroIfVisible(): Promise< void > {
-		const introDialog = this.page.getByRole( 'dialog' ).filter( { hasText: "Don't show this again" } );
-
-		if ( await introDialog.isVisible( { timeout: 2000 } ).catch( () => false ) ) {
-			await dismissClassManagerIntro( this.page );
-		}
 	}
 
 	async closePanel(): Promise< void > {
@@ -148,15 +163,19 @@ export default class DesignSystemPage {
 		await this.panelHeading.waitFor( { state: 'hidden' } );
 	}
 
-	async switchToVariablesTab(): Promise< void > {
-		await this.variablesTab.click();
+	async switchToDefaultsFromHome(): Promise< void > {
+		await this.defaultStylesHomeItem.click();
+		await expect( this.defaultsTagSelector ).toBeVisible();
+	}
+
+	async switchToVariablesFromHome(): Promise< void > {
+		await this.variablesHomeItem.click();
 		await this.addVariableButton.waitFor( { state: 'visible' } );
 	}
 
-	async switchToClassesTab(): Promise< void > {
-		await this.classesTab.click();
-		await dismissClassManagerIntro( this.page );
-		await expect( this.classesTab ).toHaveAttribute( 'aria-selected', 'true' );
+	async switchToClassesFromHome(): Promise< void > {
+		await this.classesHomeItem.click();
+		await expect( this.classesSaveButton ).toBeVisible();
 	}
 
 	async openFromClassManagerButton( editor: EditorPage, elementId: string ): Promise< void > {
@@ -164,8 +183,8 @@ export default class DesignSystemPage {
 		await editor.v4Panel.openTab( 'style' );
 		await this.page.getByRole( 'button', { name: 'Class Manager' } ).click();
 		await this.dismissUnsavedChangesDialogIfVisible();
-		await dismissClassManagerIntro( this.page );
-		await this.panelHeading.waitFor( { state: 'visible' } );
+		await expect( this.panel.getByRole( 'button', { name: 'Back' } ) ).toBeVisible();
+		await expect( this.classesSaveButton ).toBeVisible();
 	}
 
 	async dismissUnsavedChangesDialogIfVisible(): Promise< void > {
@@ -178,8 +197,9 @@ export default class DesignSystemPage {
 	}
 
 	async openHeaderMenu(): Promise< void > {
-		await this.headerMenuButton.click();
-		await this.importMenuItem.waitFor( { state: 'visible' } );
+		await this.panelHeading.hover();
+		await this.headerMenuButton.evaluate( ( button ) => ( button as HTMLButtonElement ).click() );
+		await this.importMenuItem.waitFor( { state: 'visible', timeout: timeouts.longAction } );
 	}
 
 	async openImportDialog(): Promise< void > {
@@ -244,7 +264,7 @@ export default class DesignSystemPage {
 
 	getClassItem( className: string ): Locator {
 		return this.panel
-			.getByRole( 'tabpanel' )
+			.getByRole( 'region', { name: 'Classes Manager' } )
 			.locator( 'li' )
 			.filter( { has: this.page.getByRole( 'button', { name: 'More actions' } ) } )
 			.filter( { hasText: className } );

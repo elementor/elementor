@@ -7,35 +7,33 @@ import {
 	preserveTransformKeyframes,
 	skipInteraction,
 	extractAnimationConfig,
-	getAnimateFunction,
-	getInViewFunction,
-	waitForAnimateFunction,
 	parseInteractionsData,
 } from './interactions-utils.js';
 
 import { initBreakpoints } from './interactions-breakpoints.js';
+import * as motionEngine from './motion-engine.js';
 
-function scrollOutAnimation( element, transition, keyframes, resetKeyframes, options, animateFunc, inViewFunc ) {
+function scrollOutAnimation( element, transition, animConfig, keyframes, resetKeyframes, options ) {
 	const viewOptions = { amount: 0.85, root: null };
 
-	animateFunc( element, resetKeyframes, { duration: 0 } );
+	motionEngine.animate( element, resetKeyframes, { duration: 0 } );
 
-	const stop = inViewFunc( element, () => {
+	const stop = motionEngine.inView( element, () => {
 		return () => {
-			animateFunc( element, keyframes, options ).then( () => {
+			motionEngine.animate( element, keyframes, options ).then( () => {
 				element.style.transition = transition;
 			} );
 			if ( false === animConfig.replay ) {
-				stop();
+				Promise.resolve().then( () => stop() );
 			}
 		};
 	}, viewOptions );
 }
 
-function scrollInAnimation( element, transition, animConfig, keyframes, options, animateFunc, inViewFunc ) {
+function scrollInAnimation( element, transition, animConfig, keyframes, options ) {
 	const viewOptions = { amount: 0, root: null };
-	const stop = inViewFunc( element, () => {
-		animateFunc( element, keyframes, options ).then( () => {
+	const stop = motionEngine.inView( element, () => {
+		motionEngine.animate( element, keyframes, options ).then( () => {
 			element.style.transition = transition;
 		} );
 		if ( false === animConfig.replay ) {
@@ -44,13 +42,13 @@ function scrollInAnimation( element, transition, animConfig, keyframes, options,
 	}, viewOptions );
 }
 
-function defaultAnimation( element, transition, keyframes, options, animateFunc ) {
-	animateFunc( element, keyframes, options ).then( () => {
+function defaultAnimation( element, transition, keyframes, options ) {
+	motionEngine.animate( element, keyframes, options ).then( () => {
 		element.style.transition = transition;
 	} );
 }
 
-function applyAnimation( element, animConfig, animateFunc, inViewFunc ) {
+function applyAnimation( element, animConfig ) {
 	const baseline = getTransformBaselineFromComputedStyle( element );
 	const keyframes = preserveTransformKeyframes(
 		getKeyframes( animConfig.effect, animConfig.type, animConfig.direction ),
@@ -71,15 +69,15 @@ function applyAnimation( element, animConfig, animateFunc, inViewFunc ) {
 	const transition = element.style.transition;
 	element.style.transition = 'none';
 	if ( 'scrollOut' === animConfig.trigger ) {
-		scrollOutAnimation( element, transition, keyframes, resetKeyframes, options, animateFunc, inViewFunc );
+		scrollOutAnimation( element, transition, animConfig, keyframes, resetKeyframes, options );
 	} else if ( 'scrollIn' === animConfig.trigger ) {
-		scrollInAnimation( element, transition, animConfig, keyframes, options, animateFunc, inViewFunc );
+		scrollInAnimation( element, transition, animConfig, keyframes, options );
 	} else {
-		defaultAnimation( element, transition, keyframes, options, animateFunc );
+		defaultAnimation( element, transition, keyframes, options );
 	}
 }
 
-function processElementInteractions( element, interactions, animateFunc, inViewFunc ) {
+function processElementInteractions( element, interactions ) {
 	if ( ! interactions || ! Array.isArray( interactions ) ) {
 		return;
 	}
@@ -88,17 +86,14 @@ function processElementInteractions( element, interactions, animateFunc, inViewF
 		const animConfig = extractAnimationConfig( interaction );
 
 		if ( animConfig && ! skipInteraction( animConfig ) ) {
-			applyAnimation( element, animConfig, animateFunc, inViewFunc );
+			applyAnimation( element, animConfig );
 		}
 	} );
 }
 
 function initInteractions() {
-	waitForAnimateFunction( () => {
-		const animateFunc = getAnimateFunction();
-		const inViewFunc = getInViewFunction();
-
-		if ( ! inViewFunc || ! animateFunc ) {
+	motionEngine.whenReady( () => {
+		if ( ! motionEngine.isAvailable( 'animate', 'inView' ) ) {
 			return;
 		}
 
@@ -115,7 +110,7 @@ function initInteractions() {
 				}
 
 				document.querySelectorAll( `[data-interaction-id="${ elementId }"]` ).forEach( ( element ) => {
-					processElementInteractions( element, interactions, animateFunc, inViewFunc );
+					processElementInteractions( element, interactions );
 				} );
 			} );
 
@@ -129,7 +124,7 @@ function initInteractions() {
 			const interactionsData = element.getAttribute( 'data-interactions' );
 			const parsedData = parseInteractionsData( interactionsData );
 
-			processElementInteractions( element, parsedData, animateFunc, inViewFunc );
+			processElementInteractions( element, parsedData );
 		} );
 	} );
 }

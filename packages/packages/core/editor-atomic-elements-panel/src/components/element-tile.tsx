@@ -1,0 +1,114 @@
+import * as React from 'react';
+import { WidgetsIcon } from '@elementor/icons';
+import { Box, ButtonBase, Stack, Typography } from '@elementor/ui';
+import { __ } from '@wordpress/i18n';
+
+import { isPanelDragging } from '../drag-state';
+import { endTileDrag, isDraggableTile, startTileDrag } from '../utils/drag-element';
+import { type ElementTile as ElementTileData } from '../utils/group-widgets';
+import { canInsertElements, insertElement } from '../utils/insert-element';
+
+const ICON_SIZE = 28;
+
+const TITLE_SX = {
+	maxWidth: '100%',
+	textAlign: 'center',
+	'&.MuiTypography-root': { fontSize: 11, letterSpacing: 0 },
+};
+
+export const LOCK_CLASS = 'e-atomic-tile-lock';
+const PREVIEW_CLASS = 'e-atomic-tile-preview';
+
+const LOCK_SX = {
+	position: 'absolute',
+	top: 4,
+	insetInlineEnd: 4,
+	// `&&` doubles the generated class so (0,2,0) beats the eicons `font-size: inherit` rule regardless of order.
+	'&&': { fontSize: 14 },
+	lineHeight: 1,
+	color: 'text.disabled',
+};
+
+export function ElementTile( { tile, groupId }: { tile: ElementTileData; groupId: string } ) {
+	const isLocked = !! tile.promotionType;
+
+	const openPromotion = ( event: React.MouseEvent< HTMLElement > ) => {
+		document.dispatchEvent(
+			new CustomEvent( `${ tile.promotionType }-promotion:open`, {
+				detail: { target: event.currentTarget, title: tile.title },
+			} )
+		);
+	};
+
+	const onClick = ( event: React.MouseEvent< HTMLElement > ) => {
+		if ( isLocked ) {
+			openPromotion( event );
+
+			return;
+		}
+
+		if ( ! isPanelDragging() && canInsertElements() ) {
+			insertElement( tile );
+		}
+	};
+
+	const draggable = isDraggableTile( tile );
+
+	return (
+		<ButtonBase
+			onClick={ onClick }
+			draggable={ draggable }
+			onDragStart={ draggable ? ( event: React.DragEvent ) => startTileDrag( tile, event ) : undefined }
+			onDragEnd={ draggable ? endTileDrag : undefined }
+			data-nav-item="tile"
+			data-group-id={ groupId }
+			data-el-type={ tile.elType }
+			data-widget-type={ tile.widgetType }
+			sx={ {
+				flexDirection: 'column',
+				justifyContent: 'flex-start',
+				minWidth: 0,
+				gap: 0.5,
+				p: 0.5,
+				borderRadius: 1,
+				'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
+				'&:hover, &.Mui-focusVisible': {
+					[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
+					[ `& .${ LOCK_CLASS }` ]: { color: 'promotion.main' },
+				},
+			} }
+		>
+			<Stack
+				className={ PREVIEW_CLASS }
+				alignItems="center"
+				justifyContent="center"
+				sx={ {
+					position: 'relative',
+					width: '100%',
+					height: 72,
+					borderRadius: 1,
+					backgroundColor: 'action.hover',
+					transition: 'background-color 0.3s',
+				} }
+			>
+				{ isLocked && (
+					<Box
+						component="i"
+						className={ `eicon-lock ${ LOCK_CLASS }` }
+						role="img"
+						aria-label={ __( 'Upgrade', 'elementor' ) }
+						sx={ LOCK_SX }
+					/>
+				) }
+				{ tile.icon ? (
+					<i className={ tile.icon } aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
+				) : (
+					<WidgetsIcon sx={ { fontSize: ICON_SIZE } } />
+				) }
+			</Stack>
+			<Typography variant="caption" color="text.secondary" sx={ TITLE_SX }>
+				{ tile.title }
+			</Typography>
+		</ButtonBase>
+	);
+}

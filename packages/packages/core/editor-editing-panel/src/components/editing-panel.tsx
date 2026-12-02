@@ -5,7 +5,7 @@ import {
 	getControlReplacements,
 } from '@elementor/editor-controls';
 import { useSelectedElementSettings } from '@elementor/editor-elements';
-import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
+import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { AtomIcon } from '@elementor/icons';
 import { createLocation } from '@elementor/locations';
@@ -17,7 +17,6 @@ import { __ } from '@wordpress/i18n';
 import { ElementProvider } from '../contexts/element-context';
 import { getEditingPanelReplacement } from '../editing-panel-replacement-registry';
 import { EditorPanelErrorFallback } from './editing-panel-error-fallback';
-import { EditingPanelStickyPromotion } from './editing-panel-sticky-promotion';
 import { EditingPanelTabs } from './editing-panel-tabs';
 
 export const { Slot: PanelHeaderTopSlot, inject: injectIntoPanelHeaderTop } = createLocation();
@@ -47,7 +46,7 @@ export const EditingPanel = () => {
 			<PanelBody sx={ { height: 'auto', flex: 1, minHeight: 0 } }>
 				<EditingPanelTabs />
 			</PanelBody>
-			<EditingPanelStickyPromotion />
+			<PanelStickyPromotion />
 		</>
 	);
 

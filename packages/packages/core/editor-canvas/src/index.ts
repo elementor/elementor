@@ -22,6 +22,10 @@ export {
 	type NestedTemplatedElementConfig,
 } from './legacy/create-nested-templated-element-type';
 export { registerElementType, registerModelExtensions } from './legacy/init-legacy-views';
+export {
+	type ElementRenderClassesResolver,
+	registerElementRenderClassesResolver,
+} from './legacy/element-render-classes';
 export { waitForChildrenToComplete } from './legacy/twig-rendering-utils';
 export * from './legacy/types';
 export { createPropsResolver, type PropsResolver } from './renderers/create-props-resolver';
@@ -44,4 +48,4 @@ export { UnknownStyleTypeError, UnknownStyleStateError } from './renderers/error
 export { useCanvasDocument } from './hooks/use-canvas-document';
 export { useEscapeOnCanvas } from './hooks/use-escape-on-canvas';
 export { doAfterRender } from './utils/after-render';
-export { ELEMENT_ADDED_EVENT, type ElementAddedEvent } from './mcp/tools/build-composition/tool';
+export { ELEMENT_ADDED_EVENT, type ElementAddedEvent } from './sync/element-added-event';
