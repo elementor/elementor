@@ -3,7 +3,7 @@
 namespace Elementor\Modules\Announcements\Classes;
 
 use Elementor\Modules\Announcements\Triggers\{
-	IsFlexContainerInactive, AiStarted
+	IsFlexContainerInactive
 };
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -29,8 +29,6 @@ class Utils {
 		switch ( $trigger['action'] ) {
 			case 'isFlexContainerInactive':
 				return new IsFlexContainerInactive();
-			case 'aiStarted':
-				return new AiStarted();
 			default:
 				return false;
 		}
