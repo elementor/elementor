@@ -549,6 +549,26 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.1.item', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
 	}
 
+	public function test_validate__rejects_a_repeater_whose_item_part_exists_only_outside_its_container() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['template']['elements'][3]['elements'] = [];
+		$definition['template']['elements'][] = [ 'elType' => 'e-flexbox', 'part' => 'feature' ];
+		$definition['general'][1]['min'] = 0;
+		$definition['general'][1]['item_fields'] = [];
+		$definition['general'][1]['list_fields'] = [];
+		unset( $definition['general'][1]['item_label'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame(
+			'general.1.prototype: ' . Definition_Error_Codes::REPEATER_PROTOTYPE_INVALID,
+			$result->errors()->to_string()
+		);
+	}
+
 	public function test_validate__rejects_invalid_item_ranges() {
 		// Arrange.
 		$definition = $this->read_example( 'pricing-card.json' );
