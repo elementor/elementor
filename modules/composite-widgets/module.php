@@ -7,6 +7,7 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
+use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
@@ -36,6 +37,7 @@ class Module extends BaseModule {
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style' ];
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
+	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];
 	const INSERTABLE_KEY = 'insertable';
 	const SYNC_LOCKS_PRIORITY = 20;
 
@@ -109,8 +111,22 @@ class Module extends BaseModule {
 		add_filter( 'elementor/document/load/data', fn ( $data, $document ) => $this->sync_widget_locks( $data, $document ), self::SYNC_LOCKS_PRIORITY, 2 );
 
 		( new Site_Widgets_Visibility() )->register_hooks();
-		( new Widget_Render_Classes( fn () => $this->get_registry() ) )->register_hooks();
-		( new Widget_Styles_Registrar( fn () => $this->get_registry() ) )->register_hooks();
+		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
+
+		( new Widget_Render_Classes( fn () => $definitions_cache->get() ) )->register_hooks();
+		( new Widget_Styles_Registrar( $definitions_cache ) )->register_hooks();
+	}
+
+	/**
+	 * The frontend renders widget classes and styles only, so the compiled cache keeps only what they read.
+	 */
+	private function get_render_definitions(): array {
+		$keys = array_flip( self::RENDER_DEFINITION_KEYS );
+
+		return array_map(
+			fn ( array $definition ) => array_intersect_key( $definition, $keys ),
+			$this->get_registry()->all()
+		);
 	}
 
 	/**

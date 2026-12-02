@@ -375,7 +375,7 @@ trait Has_Atomic_Base {
 			);
 		}
 
-		return $this->transform_link_for_render( $this->add_render_classes( $parsed ) );
+		return $this->transform_link_for_render( $this->add_render_classes( $parsed, $schema ) );
 	}
 
 	/**
@@ -385,8 +385,8 @@ trait Has_Atomic_Base {
 	 *
 	 * @internal The `elementor/atomic-widgets/render/classes` filter isn't a public API yet.
 	 */
-	private function add_render_classes( array $parsed ): array {
-		if ( ! array_key_exists( 'classes', static::get_props_schema() ) ) {
+	private function add_render_classes( array $parsed, array $schema ): array {
+		if ( ! array_key_exists( 'classes', $schema ) ) {
 			return $parsed;
 		}
 
