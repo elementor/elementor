@@ -7,19 +7,17 @@ import { SiteContentEmptyState } from '../site-content-empty-state';
 
 describe( 'SiteContentEmptyState', () => {
 	it( 'renders icon, title, and description', () => {
-		render(
+		const { container } = render(
 			<SiteContentEmptyState
 				description="Create your first page to start building your website."
-				icon={ <PageTypeIcon data-testid="empty-icon" /> }
+				icon={ <PageTypeIcon fontSize="large" /> }
 				title="No pages yet"
 			/>
 		);
 
-		expect( screen.getByTestId( 'empty-icon' ) ).toBeInTheDocument();
+		expect( container.querySelector( 'svg' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
-		expect(
-			screen.getByText( 'Create your first page to start building your website.' )
-		).toBeInTheDocument();
+		expect( screen.getByText( 'Create your first page to start building your website.' ) ).toBeInTheDocument();
 	} );
 } );
 
@@ -28,17 +26,13 @@ describe( 'PostTypeSiteContentEmptyState', () => {
 		render( <PostTypeSiteContentEmptyState type="page" /> );
 
 		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
-		expect(
-			screen.getByText( 'Create your first page to start building your website.' )
-		).toBeInTheDocument();
+		expect( screen.getByText( 'Create your first page to start building your website.' ) ).toBeInTheDocument();
 	} );
 
 	it( 'renders post copy', () => {
 		render( <PostTypeSiteContentEmptyState type="post" /> );
 
 		expect( screen.getByText( 'No posts yet' ) ).toBeInTheDocument();
-		expect(
-			screen.getByText( 'Create your first post to share articles, news, and updates.' )
-		).toBeInTheDocument();
+		expect( screen.getByText( 'Create your first post to share articles, news, and updates.' ) ).toBeInTheDocument();
 	} );
 } );

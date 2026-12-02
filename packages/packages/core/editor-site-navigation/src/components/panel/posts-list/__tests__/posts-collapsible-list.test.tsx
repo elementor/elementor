@@ -183,9 +183,29 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		);
 
 		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
-		expect(
-			screen.getByText( 'Create your first page to start building your website.' )
-		).toBeInTheDocument();
+		expect( screen.getByText( 'Create your first page to start building your website.' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows empty state when drill-in list has no posts', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="post">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'post' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No posts yet' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Create your first post to share articles, news, and updates.' ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
 	} );
 
