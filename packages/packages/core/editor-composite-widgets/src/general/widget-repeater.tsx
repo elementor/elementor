@@ -34,8 +34,7 @@ function useRepeaterContext(): Props {
 export function WidgetRepeater( { rootId, repeater }: Props ) {
 	const items = useRepeaterItems( rootId, repeater );
 	const min = repeater.min ?? DEFAULT_MIN_ITEMS;
-	const maxItemsMessage =
-		undefined !== repeater.max && items.length >= repeater.max ? getMaxItemsMessage( repeater.max ) : undefined;
+	const maxItemsMessage = getMaxItemsMessage( repeater, items.length );
 	const isAtMax = undefined !== maxItemsMessage;
 	const actionArgs = { rootId, repeater };
 
@@ -87,7 +86,13 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 	);
 }
 
-function getMaxItemsMessage( max: number ): string {
+function getMaxItemsMessage( repeater: CompositeWidgetRepeater, itemCount: number ): string | undefined {
+	const { max } = repeater;
+
+	if ( undefined === max || itemCount < max ) {
+		return undefined;
+	}
+
 	/* translators: %d: The maximum number of items. */
 	return sprintf( __( 'You can add up to %d items.', 'elementor' ), max );
 }
