@@ -7,6 +7,7 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
+use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
@@ -34,8 +35,10 @@ class Module extends BaseModule {
 	const CORE_DEFINITION_FILES = [
 		'schema/examples/icon-button.json',
 	];
-	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'title', 'icon', 'template', 'general', 'style' ];
+	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style' ];
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
+	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];
+	const INSERTABLE_KEY = 'insertable';
 	const SYNC_LOCKS_PRIORITY = 20;
 
 	const PACKAGES = [
@@ -108,8 +111,22 @@ class Module extends BaseModule {
 		add_filter( 'elementor/document/load/data', fn ( $data, $document ) => $this->sync_widget_locks( $data, $document ), self::SYNC_LOCKS_PRIORITY, 2 );
 
 		( new Site_Widgets_Visibility() )->register_hooks();
-		( new Widget_Render_Classes( fn () => $this->get_registry() ) )->register_hooks();
-		( new Widget_Styles_Registrar( fn () => $this->get_registry() ) )->register_hooks();
+		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
+
+		( new Widget_Render_Classes( fn () => $definitions_cache->get() ) )->register_hooks();
+		( new Widget_Styles_Registrar( $definitions_cache ) )->register_hooks();
+	}
+
+	/**
+	 * The frontend renders widget classes and styles only, so the compiled cache keeps only what they read.
+	 */
+	private function get_render_definitions(): array {
+		$keys = array_flip( self::RENDER_DEFINITION_KEYS );
+
+		return array_map(
+			fn ( array $definition ) => array_intersect_key( $definition, $keys ),
+			$this->get_registry()->all()
+		);
 	}
 
 	/**
@@ -187,22 +204,12 @@ class Module extends BaseModule {
 	private function add_editor_settings( array $settings ): array {
 		$settings['compositeWidgets'] = $this->get_editor_definitions();
 
-		if ( isset( $settings['elementsPresets'] ) ) {
-			foreach ( $this->get_registry()->all() as $definition ) {
-				if ( ! self::can_insert( $definition ) ) {
-					continue;
-				}
-
-				$settings['elementsPresets'][ $this->get_panel_tile_key( $definition ) ] = $this->build_panel_tile( $definition );
-			}
-		}
-
 		return $settings;
 	}
 
 	/**
-	 * Archived definitions stay registered, so existing copies keep their panel and locks; the flag
-	 * only hides them from new drops.
+	 * Archived and non-insertable definitions stay registered, so existing copies keep their panel and
+	 * locks; the flags only hide them from new drops.
 	 */
 	private function get_editor_definitions(): array {
 		$keys = array_flip( array_merge( self::EDITOR_DEFINITION_KEYS, [ Widgets_Definitions_Registry::ARCHIVED_KEY ] ) );
@@ -210,7 +217,10 @@ class Module extends BaseModule {
 		return array_map(
 			fn ( array $definition ) => array_merge(
 				array_intersect_key( Repeaters::with_prototypes( $definition ), $keys ),
-				[ self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ) ]
+				[
+					self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ),
+					self::INSERTABLE_KEY => self::can_insert( $definition ),
+				]
 			),
 			$this->get_registry()->all()
 		);
@@ -223,28 +233,6 @@ class Module extends BaseModule {
 		return [
 			'styles' => Widget_Style_Definitions::build( $definition ),
 			'classes' => Widget_Style_Class_Map::build( $definition ),
-		];
-	}
-
-	private function get_panel_tile_key( array $definition ): string {
-		return 'composite-widget-' . str_replace( '/', '-', $definition['id'] );
-	}
-
-	/**
-	 * TEMPORARY: reuses the legacy container-presets channel only to test inserting a widget tree.
-	 * Real panel tiles and categories are a separate ticket.
-	 */
-	private function build_panel_tile( array $definition ): array {
-		return [
-			'replacements' => [
-				'name' => $this->get_panel_tile_key( $definition ),
-				'title' => $definition['title'],
-				'icon' => $definition['icon'] ?? 'eicon-apps',
-				'custom' => [
-					'originalWidget' => $definition['template']['elType'],
-					'compositeWidgetId' => $definition['id'],
-				],
-			],
 		];
 	}
 }
