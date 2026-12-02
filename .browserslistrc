@@ -2,7 +2,8 @@ baseline widely available on 2026-12-01
 
 # Resolved minimums (reference for the requirements page)
 # Chrome >= 125
-# Edge >= 125
 # Firefox >= 126
+# Edge >= 125
 # Safari >= 17.5
 # iOS >= 17.5
+# ChromeAndroid >= 150
