@@ -38,6 +38,7 @@ class Module extends BaseModule {
 	const AI_USER_CONSENT_REVOKED_META_KEY = 'elementor_ai_consent_revoked';
 
 	const AI_USER_CONSENT_VERSION = 1;
+	const LEGACY_AI_USER_CONSENT_VERSION = 1;
 
 	const ABILITIES_READER_SCRIPT_HANDLE = 'e-abilities-reader';
 
@@ -183,7 +184,8 @@ class Module extends BaseModule {
 			return (int) $consent['version'] >= self::AI_USER_CONSENT_VERSION;
 		}
 
-		return self::has_legacy_user_ai_consent( $user_id );
+		return self::has_legacy_user_ai_consent( $user_id )
+			&& self::LEGACY_AI_USER_CONSENT_VERSION >= self::AI_USER_CONSENT_VERSION;
 	}
 
 	private static function has_legacy_user_ai_consent( int $user_id ): bool {
@@ -196,9 +198,9 @@ class Module extends BaseModule {
 		return ! empty( $introduction_meta['ai_get_started'] );
 	}
 
-	private static function record_user_ai_consent( int $user_id ): void {
+	private static function record_user_ai_consent( int $user_id, int $version = self::AI_USER_CONSENT_VERSION ): void {
 		update_user_meta( $user_id, self::AI_USER_CONSENT_META_KEY, [
-			'version' => self::AI_USER_CONSENT_VERSION,
+			'version' => $version,
 			'timestamp' => time(),
 		] );
 		delete_user_meta( $user_id, self::AI_USER_CONSENT_REVOKED_META_KEY );
@@ -212,7 +214,7 @@ class Module extends BaseModule {
 		}
 
 		if ( self::has_legacy_user_ai_consent( $user_id ) ) {
-			self::record_user_ai_consent( $user_id );
+			self::record_user_ai_consent( $user_id, self::LEGACY_AI_USER_CONSENT_VERSION );
 		}
 	}
 
