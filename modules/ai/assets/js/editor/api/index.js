@@ -29,7 +29,6 @@ export const getUserInformation = ( immediately ) => request( 'ai_get_user_infor
 
 export const getRemoteConfig = () => request( 'ai_get_remote_config' );
 
-
 export const getCompletionText = ( payload ) => request( 'ai_get_completion_text', { payload } );
 
 export const getExcerpt = ( payload ) => request( 'ai_get_excerpt', { payload } );
@@ -59,7 +58,6 @@ export const getImageToImageRemoveBackground = ( payload ) => request( 'ai_get_i
 export const getImageToImageIsolateObjects = ( payload ) => request( 'ai_get_image_to_image_isolate_objects', { payload } );
 
 export const getImageToImageReplaceBackground = ( payload ) => request( 'ai_get_image_to_image_replace_background', { payload } );
-
 
 export const getImagePromptEnhanced = ( prompt ) => request( 'ai_get_image_prompt_enhancer', { prompt } );
 
