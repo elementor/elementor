@@ -205,4 +205,21 @@ describe( 'openAngieWithPrompt', () => {
 		expect( window.location.hash ).toContain( `angie-prompt=${ encodeURIComponent( PROMPT ) }` );
 		expect( mockSdk.loadSidebarV2 ).not.toHaveBeenCalled();
 	} );
+
+	it( 'opens the Angie plugin sidebar container before handing over the prompt', async () => {
+		// Arrange
+		isAngiePluginAvailable.mockReturnValue( true );
+		const container = document.createElement( 'div' );
+		container.id = 'angie-sidebar-container';
+		document.body.appendChild( container );
+		window.toggleAngieSidebar = jest.fn();
+
+		// Act
+		await openAngieWithPrompt( PROMPT );
+
+		// Assert
+		expect( window.toggleAngieSidebar ).toHaveBeenCalledWith( true );
+
+		container.remove();
+	} );
 } );

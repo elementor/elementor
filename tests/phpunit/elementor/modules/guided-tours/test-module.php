@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Test_Module extends Elementor_Test_Base {
 	public function tearDown(): void {
+		wp_deregister_script( 'elementor-guided-tours' );
 		wp_dequeue_script( 'elementor-guided-tours' );
 		wp_dequeue_script( 'elementor-guided-tours-driver' );
 		wp_dequeue_style( 'elementor-guided-tours' );
@@ -155,7 +156,50 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertTrue( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
 	}
 
-	public function test_enqueue_assets__does_not_enqueue_when_resume_step_is_on_another_screen(): void {
+	public function test_enqueue_assets__invites_when_tour_has_invitation_and_no_progress(): void {
+		// Arrange.
+		$this->act_as_admin();
+		set_current_screen( 'dashboard' );
+		$tour = $this->get_tour() + [ 'invitation' => $this->get_invitation() ];
+		$module = new Module( new Tours_Repository_Stub( $tour ), new Progress_Manager_Stub() );
+
+		// Act.
+		$module->enqueue_admin_assets();
+
+		// Assert.
+		$this->assertTrue( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
+		$this->assertStringContainsString( '"shouldInvite":"1"', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
+	}
+
+	public function test_enqueue_assets__does_not_invite_when_progress_exists(): void {
+		// Arrange.
+		$this->act_as_admin();
+		set_current_screen( 'dashboard' );
+		$tour = $this->get_tour() + [ 'invitation' => $this->get_invitation() ];
+		$module = new Module( new Tours_Repository_Stub( $tour ), new Progress_Manager_Stub( [
+			'status' => Progress_Manager::STATUS_IN_PROGRESS,
+			'step_id' => 'dashboard',
+			'version' => 1,
+		] ) );
+
+		// Act.
+		$module->enqueue_admin_assets();
+
+		// Assert.
+		$this->assertStringNotContainsString( '"shouldInvite":"1"', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
+	}
+
+	private function get_invitation(): array {
+		return [
+			'selector' => '#menu-dashboard',
+			'title' => 'New look',
+			'description' => 'Take a quick tour.',
+			'start_label' => 'Start tour',
+			'dismiss_label' => 'Not now',
+		];
+	}
+
+	public function test_enqueue_assets__enqueues_on_any_admin_screen_when_progress_exists(): void {
 		// Arrange.
 		$this->act_as_admin();
 		set_current_screen( 'options-reading' );
@@ -170,7 +214,8 @@ class Test_Module extends Elementor_Test_Base {
 		$module->enqueue_admin_assets();
 
 		// Assert.
-		$this->assertFalse( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
+		$this->assertTrue( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
+		$this->assertStringContainsString( '"resumeStepId":"dashboard"', wp_scripts()->get_data( 'elementor-guided-tours', 'data' ) );
 	}
 }
 
@@ -182,7 +227,7 @@ class Tours_Repository_Stub extends Tours_Repository {
 		$this->tour = $tour;
 	}
 
-	public function get_eligible_tour( string $screen_id, array $roles ): array {
+	public function get_eligible_tour( string $screen_id, array $roles, bool $is_entry_screen = false, ?callable $has_progress = null ): array {
 		$this->calls++;
 
 		return $this->tour;

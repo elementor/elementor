@@ -1,21 +1,17 @@
 import * as React from 'react';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
-import { Box, ErrorBoundary, Tab, Tabs, Typography } from '@elementor/ui';
+import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { TILES_PER_ROW } from '../consts';
-import { useAtomicWidgets } from '../hooks/use-atomic-widgets';
-import { filterGroups } from '../utils/filter-groups';
 import { getNavigationTarget } from '../utils/get-navigation-target';
-import { getPromotionTiles } from '../utils/get-promotion-tiles';
-import { groupWidgets } from '../utils/group-widgets';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
-import { ElementGroup } from './element-group';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
-import { ElementsSearch } from './elements-search';
+import { ElementsTab } from './elements-tab';
+import { MyWidgetsTab } from './my-widgets/my-widgets-tab';
 
-const ELEMENTS_TAB = 'elements';
+type PanelTab = 'elements' | 'my-widgets';
 
 const HEADER_SX = {
 	justifyContent: 'space-between',
@@ -54,11 +50,26 @@ const TABS_SX = {
 const PANEL_BODY_SX = { overflowY: 'auto', height: 'auto', flex: 1, minHeight: 0 };
 
 export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'value' > ) {
-	const widgets = useAtomicWidgets();
-	const [ query, setQuery ] = useState( '' );
-	const allGroups = useMemo( () => groupWidgets( widgets, getPromotionTiles( widgets ) ), [ widgets ] );
-	const groups = filterGroups( allGroups, query );
-	const isSearching = query.trim() !== '';
+	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< PanelTab >( 'elements' );
+	const { value: currentTab, onChange: setCurrentTab } = getTabsProps();
+	const elementsPanelRef = useRef< HTMLDivElement >( null );
+	const elementsScrollTop = useRef( 0 );
+
+	const onTabChange = ( event: React.SyntheticEvent, tab: PanelTab ) => {
+		if ( currentTab === 'elements' ) {
+			elementsScrollTop.current = elementsPanelRef.current?.parentElement?.scrollTop ?? 0;
+		}
+
+		setCurrentTab( event, tab );
+	};
+
+	useLayoutEffect( () => {
+		const scrollContainer = elementsPanelRef.current?.parentElement;
+
+		if ( currentTab === 'elements' && scrollContainer ) {
+			scrollContainer.scrollTop = elementsScrollTop.current;
+		}
+	}, [ currentTab ] );
 
 	const onKeyDown = ( event: React.KeyboardEvent< HTMLElement > ) => {
 		const current = ( event.target as HTMLElement ).closest< HTMLElement >( '[data-nav-item]' );
@@ -91,39 +102,23 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					</Box>
 				</PanelHeader>
 				<Tabs
-					value={ ELEMENTS_TAB }
+					value={ currentTab }
+					onChange={ onTabChange }
 					variant="fullWidth"
 					aria-label={ __( 'Elements panel tabs', 'elementor' ) }
 					sx={ TABS_SX }
 				>
-					<Tab value={ ELEMENTS_TAB } label={ __( 'Elements', 'elementor' ) } />
-					<Tab value="my-library" label={ __( 'My Library', 'elementor' ) } />
+					<Tab label={ __( 'Elements', 'elementor' ) } { ...getTabProps( 'elements' ) } />
+					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-widgets' ) } />
 				</Tabs>
 				<PanelBody sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
-					<ElementsSearch
-						value={ query }
-						isSearching={ isSearching }
-						onChange={ setQuery }
-						groups={ groups }
-					/>
-					<Box sx={ { px: 2 } }>
-						{ groups.length === 0 ? (
-							<Box sx={ { py: 4, textAlign: 'center' } }>
-								<Typography variant="body2" color="text.secondary">
-									{ isSearching
-										? __(
-												'No elements found. Clear the search or switch to the Legacy panel.',
-												'elementor'
-										  )
-										: __( 'No atomic elements available.', 'elementor' ) }
-								</Typography>
-							</Box>
-						) : (
-							groups.map( ( group ) => (
-								<ElementGroup key={ group.id } group={ group } forceOpen={ isSearching } />
-							) )
-						) }
+					{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
+					<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
+						<ElementsTab />
 					</Box>
+					<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
+						<MyWidgetsTab />
+					</TabPanel>
 				</PanelBody>
 				<PanelStickyPromotion />
 			</Panel>
