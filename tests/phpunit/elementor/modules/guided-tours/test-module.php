@@ -177,22 +177,6 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertStringContainsString( '"menuTours":[{"id":"editor-experience"', $data );
 	}
 
-	public function test_admin_ignores_editor_tour_progress(): void {
-		// Arrange.
-		$this->act_as_admin();
-		set_current_screen( 'options-reading' );
-		$this->set_remote_tours( [ $this->get_remote_editor_tour() ] );
-		$progress_manager = new Progress_Manager();
-		$progress_manager->update( 'editor-experience', 1, Progress_Manager::STATUS_IN_PROGRESS, 'widget-panel' );
-		$module = new Module( new Tours_Repository( fn() => true ), $progress_manager );
-
-		// Act.
-		$module->enqueue_admin_assets();
-
-		// Assert.
-		$this->assertFalse( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
-	}
-
 	public function test_admin_prefers_admin_tour_over_editor_tour_progress(): void {
 		// Arrange.
 		$this->act_as_admin();

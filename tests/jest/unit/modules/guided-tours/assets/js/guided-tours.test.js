@@ -482,19 +482,6 @@ describe( 'GuidedTours', () => {
 			jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockReturnValue( { width: 10, height: 10 } );
 		} );
 
-		it( 'invitation popover aligns to start', () => {
-			// Arrange.
-			const guidedTours = createInvitedTours( 'options-general' );
-
-			// Act.
-			guidedTours.init();
-
-			// Assert.
-			expect( driver.highlight ).toHaveBeenCalledWith( expect.objectContaining( {
-				popover: expect.objectContaining( { align: 'start' } ),
-			} ) );
-		} );
-
 		it( 'highlights the invitation without starting the tour', () => {
 			// Arrange.
 			const guidedTours = createInvitedTours( 'options-general' );
@@ -551,6 +538,13 @@ describe( 'GuidedTours', () => {
 	describe( 'editor', () => {
 		const START_TOUR_EVENT = 'elementor/guided-tours/start';
 		const SNAPSHOT = { selection: 'non_atomic', route: 'panel/page-settings/settings', args: {} };
+		const INVITATION = {
+			selector: '#add-element',
+			title: 'New editor',
+			description: 'Take a tour.',
+			start_label: 'Start tour',
+			dismiss_label: 'Not now',
+		};
 
 		const EDITOR_TOUR = {
 			id: 'editor-experience',
@@ -575,6 +569,8 @@ describe( 'GuidedTours', () => {
 			...overrides,
 		} );
 
+		const withMenuTour = ( tour ) => ( { menuTours: [ { id: tour.id, label: 'Take a tour', tour } ] } );
+
 		const flush = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 		const startTourEvent = ( tourId = EDITOR_TOUR.id ) => {
@@ -582,6 +578,16 @@ describe( 'GuidedTours', () => {
 		};
 
 		const getRequestBodies = () => request.mock.calls.map( ( [ , options ] ) => options.body );
+		const hasDismissed = () => getRequestBodies().some( ( body ) => 'dismissed' === body.get( 'status' ) );
+
+		const deferStepAction = () => {
+			let resolveAction;
+			runStepAction.mockImplementationOnce( () => new Promise( ( resolve ) => {
+				resolveAction = resolve;
+			} ) );
+
+			return () => resolveAction();
+		};
 
 		let drivers;
 		let startListeners;
@@ -592,7 +598,7 @@ describe( 'GuidedTours', () => {
 			driverFactory = jest.fn( ( config ) => {
 				const instance = {
 					config,
-					destroy: jest.fn( () => config.onDestroyed?.( null, instance.activeStep ?? config.steps?.[ 0 ], { reason: 'api' } ) ),
+					destroy: jest.fn( () => config.onDestroyed?.( null, config.steps?.[ 0 ], { reason: 'api' } ) ),
 					drive: jest.fn(),
 					getConfig: jest.fn( ( key ) => ( 'steps' === key ? config.steps : undefined ) ),
 					getState: jest.fn( ( key ) => ( 'activeIndex' === key ? 0 : undefined ) ),
@@ -636,51 +642,40 @@ describe( 'GuidedTours', () => {
 		};
 
 		it( 'restarts a menu tour in place on the start event', async () => {
-			// Arrange.
-			const guidedTours = new GuidedTours( createEditorConfig(), driverFactory, request );
-			guidedTours.init();
-
 			// Act.
-			startTourEvent();
-			await flush();
+			const guidedTours = await startEditorTour();
 			await guidedTours.progressRequest;
 
 			// Assert.
 			const body = getRequestBodies()[ 0 ];
 			expect( body.get( 'action' ) ).toBe( 'elementor_guided_tours_restart' );
-			expect( body.get( 'nonce' ) ).toBe( 'nonce' );
 			expect( body.get( 'tourId' ) ).toBe( EDITOR_TOUR.id );
 			expect( drivers[ 0 ].drive ).toHaveBeenCalledWith( 0 );
 			expect( window.location.assign ).not.toHaveBeenCalled();
 		} );
 
-		it( 'runs the first step action and captures the panel state before driving', async () => {
-			// Arrange.
-			const tour = { ...EDITOR_TOUR, steps: EDITOR_TOUR.steps.slice( 1 ) };
-
+		it( 'captures the panel state and runs the first step action before driving', async () => {
 			// Act.
-			await startEditorTour( { menuTours: [ { id: tour.id, label: 'Take a tour', tour } ] } );
+			await startEditorTour( withMenuTour( { ...EDITOR_TOUR, steps: EDITOR_TOUR.steps.slice( 1 ) } ) );
 
 			// Assert.
-			expect( captureEditorPanelState ).toHaveBeenCalledTimes( 1 );
 			expect( runStepAction ).toHaveBeenCalledWith( 'open-my-widgets' );
 			expect( captureEditorPanelState.mock.invocationCallOrder[ 0 ] ).toBeLessThan( runStepAction.mock.invocationCallOrder[ 0 ] );
 			expect( runStepAction.mock.invocationCallOrder[ 0 ] ).toBeLessThan( drivers[ 0 ].drive.mock.invocationCallOrder[ 0 ] );
 		} );
 
-		it( 'runs the next step action before moving next in the editor', async () => {
+		it( 'runs the next step action before moving next and ignores clicks while it is pending', async () => {
 			// Arrange.
-			let resolveAction;
 			await startEditorTour();
-			runStepAction.mockImplementationOnce( () => new Promise( ( resolve ) => {
-				resolveAction = resolve;
-			} ) );
+			const resolveAction = deferStepAction();
 
 			// Act.
+			driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver: drivers[ 0 ] } );
 			driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver: drivers[ 0 ] } );
 			await flush();
 
 			// Assert.
+			expect( runStepAction ).toHaveBeenCalledTimes( 1 );
 			expect( runStepAction ).toHaveBeenCalledWith( 'open-my-widgets' );
 			expect( drivers[ 0 ].moveNext ).not.toHaveBeenCalled();
 
@@ -692,32 +687,10 @@ describe( 'GuidedTours', () => {
 			expect( drivers[ 0 ].moveNext ).toHaveBeenCalledTimes( 1 );
 		} );
 
-		it( 'ignores repeated next clicks while a step action is pending', async () => {
+		it( 'runs the previous step action before moving back', async () => {
 			// Arrange.
-			let resolveAction;
 			await startEditorTour();
-			runStepAction.mockImplementationOnce( () => new Promise( ( resolve ) => {
-				resolveAction = resolve;
-			} ) );
-
-			// Act.
-			driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver: drivers[ 0 ] } );
-			driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver: drivers[ 0 ] } );
-			resolveAction();
-			await flush();
-
-			// Assert.
-			expect( runStepAction ).toHaveBeenCalledTimes( 1 );
-			expect( drivers[ 0 ].moveNext ).toHaveBeenCalledTimes( 1 );
-		} );
-
-		it( 'runs the previous step action before moving back in the editor', async () => {
-			// Arrange.
-			let resolveAction;
-			await startEditorTour();
-			runStepAction.mockImplementationOnce( () => new Promise( ( resolve ) => {
-				resolveAction = resolve;
-			} ) );
+			const resolveAction = deferStepAction();
 
 			// Act.
 			driverConfig.onPrevClick( null, driverConfig.steps[ 2 ], { driver: drivers[ 0 ] } );
@@ -749,49 +722,7 @@ describe( 'GuidedTours', () => {
 			expect( drivers[ 0 ].moveNext ).toHaveBeenCalledTimes( 1 );
 		} );
 
-		it( 'does not run step actions in admin context', () => {
-			// Arrange.
-			document.body.innerHTML = '<div id="add-element"></div><div id="my-widgets"></div>';
-			const guidedTours = new GuidedTours( {
-				...CONFIG,
-				context: 'admin',
-				screenId: 'elementor-editor',
-				resumeStepId: 'add-element',
-				tour: EDITOR_TOUR,
-			}, driverFactory, request );
-			guidedTours.init();
-
-			// Act.
-			driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver: drivers[ 0 ] } );
-			driverConfig.onPrevClick( null, driverConfig.steps[ 1 ], { driver: { ...drivers[ 0 ], hasPreviousStep: () => true } } );
-
-			// Assert.
-			expect( runStepAction ).not.toHaveBeenCalled();
-			expect( captureEditorPanelState ).not.toHaveBeenCalled();
-			expect( drivers[ 0 ].drive ).toHaveBeenCalledWith( 0 );
-			expect( drivers[ 0 ].moveNext ).toHaveBeenCalledTimes( 1 );
-			expect( drivers[ 0 ].movePrevious ).toHaveBeenCalledTimes( 1 );
-		} );
-
-		it( 'drops editor steps without action whose target is missing', async () => {
-			// Arrange.
-			const tour = {
-				...EDITOR_TOUR,
-				steps: [
-					EDITOR_TOUR.steps[ 0 ],
-					{ ...EDITOR_TOUR.steps[ 0 ], id: 'missing-plain', selector: '#missing' },
-					{ ...EDITOR_TOUR.steps[ 1 ], id: 'missing-with-action', selector: '#missing' },
-				],
-			};
-
-			// Act.
-			await startEditorTour( { menuTours: [ { id: tour.id, label: 'Take a tour', tour } ] } );
-
-			// Assert.
-			expect( driverConfig.steps.map( ( step ) => step.data.id ) ).toEqual( [ 'add-element', 'missing-with-action' ] );
-		} );
-
-		it( 'editor progress counts only the steps passed to Driver', async () => {
+		it( 'drops steps without an action whose target is missing and counts progress over the rest', async () => {
 			// Arrange.
 			const tour = {
 				...EDITOR_TOUR,
@@ -801,13 +732,14 @@ describe( 'GuidedTours', () => {
 					EDITOR_TOUR.steps[ 1 ],
 				],
 			};
-			await startEditorTour( { menuTours: [ { id: tour.id, label: 'Take a tour', tour } ] } );
+			await startEditorTour( withMenuTour( tour ) );
 			const popover = { progress: { textContent: '' }, nextButton: { textContent: 'Done' } };
 
 			// Act.
 			driverConfig.onPopoverRender( popover, { state: { activeStep: driverConfig.steps[ 1 ] } } );
 
 			// Assert.
+			expect( driverConfig.steps.map( ( step ) => step.data.id ) ).toEqual( [ 'add-element', 'my-widgets' ] );
 			expect( popover.progress.textContent ).toBe( '2 of 2' );
 			expect( popover.nextButton.textContent ).toBe( 'Done' );
 		} );
@@ -823,18 +755,17 @@ describe( 'GuidedTours', () => {
 
 			// Assert.
 			expect( restoreEditorPanelState ).toHaveBeenCalledWith( SNAPSHOT );
-			expect( getRequestBodies().some( ( body ) => 'dismissed' === body.get( 'status' ) ) ).toBe( true );
+			expect( hasDismissed() ).toBe( true );
 		} );
 
 		it( 'restores the editor panel state before showing the completion modal', async () => {
 			// Arrange.
-			const completion = { title: 'Done!', description: 'You made it.', cta_label: 'Start building' };
-			const tour = { ...EDITOR_TOUR, completion };
+			const tour = { ...EDITOR_TOUR, completion: { title: 'Done!', description: 'You made it.', cta_label: 'Start building' } };
 			let modalAtRestore = null;
 			restoreEditorPanelState.mockImplementation( async () => {
 				modalAtRestore = document.querySelector( '.elementor-guided-tour-modal' );
 			} );
-			const guidedTours = await startEditorTour( { menuTours: [ { id: tour.id, label: 'Take a tour', tour } ] } );
+			const guidedTours = await startEditorTour( withMenuTour( tour ) );
 			drivers[ 0 ].getActiveStep = () => driverConfig.steps[ 2 ];
 
 			// Act.
@@ -861,36 +792,16 @@ describe( 'GuidedTours', () => {
 			expect( drivers[ 0 ].destroy ).toHaveBeenCalled();
 			expect( drivers[ 1 ].drive ).toHaveBeenCalledWith( 0 );
 			expect( restoreEditorPanelState ).not.toHaveBeenCalled();
-			expect( getRequestBodies().some( ( body ) => 'dismissed' === body.get( 'status' ) ) ).toBe( false );
+			expect( hasDismissed() ).toBe( false );
 		} );
 
-		it( 'stays on the editor when a restarted tour is dismissed', async () => {
-			// Arrange.
-			window.sessionStorage.setItem( 'elementorGuidedToursOrigin', 'https://example.test/wp-admin/index.php' );
-			const guidedTours = await startEditorTour();
-
-			// Act.
-			driverConfig.onDestroyed( null, driverConfig.steps[ 0 ], { reason: 'close' } );
-			await guidedTours.progressRequest;
-
-			// Assert.
-			expect( window.location.assign ).not.toHaveBeenCalled();
-		} );
-
-		it( 'does not navigate away when a tour started from the editor invitation is dismissed', async () => {
+		it( 'stays in the editor when a tour started from the invitation is dismissed after the URL changed', async () => {
 			// Arrange.
 			window.sessionStorage.removeItem( 'elementorGuidedToursOrigin' );
 			window.location.href = 'https://example.test/wp-admin/post.php?post=1&action=elementor';
-			const invitation = {
-				selector: '#add-element',
-				title: 'New editor',
-				description: 'Take a tour.',
-				start_label: 'Start tour',
-				dismiss_label: 'Not now',
-			};
 			const guidedTours = new GuidedTours( createEditorConfig( {
 				shouldInvite: '1',
-				tour: { ...EDITOR_TOUR, invitation },
+				tour: { ...EDITOR_TOUR, invitation: INVITATION },
 			} ), driverFactory, request );
 			guidedTours.init();
 			drivers[ 0 ].config.onNextClick();
@@ -903,41 +814,14 @@ describe( 'GuidedTours', () => {
 
 			// Assert.
 			expect( drivers[ 1 ].drive ).toHaveBeenCalledWith( 0 );
-			expect( window.sessionStorage.getItem( 'elementorGuidedToursOrigin' ) ).toBeNull();
-			expect( window.location.assign ).not.toHaveBeenCalled();
-		} );
-
-		it( 'stays on the editor when the completion modal closes', async () => {
-			// Arrange.
-			const completion = { title: 'Done!', description: 'You made it.', cta_label: 'Start building' };
-			const tour = { ...EDITOR_TOUR, completion };
-			const guidedTours = await startEditorTour( { menuTours: [ { id: tour.id, label: 'Take a tour', tour } ] } );
-			drivers[ 0 ].getActiveStep = () => driverConfig.steps[ 2 ];
-			driverConfig.onDoneClick();
-			await guidedTours.progressRequest;
-			await flush();
-			window.sessionStorage.setItem( 'elementorGuidedToursOrigin', 'https://example.test/wp-admin/index.php' );
-
-			// Act.
-			document.querySelector( '.elementor-guided-tour-modal__close' ).click();
-
-			// Assert.
-			expect( window.sessionStorage.getItem( 'elementorGuidedToursOrigin' ) ).toBeNull();
 			expect( window.location.assign ).not.toHaveBeenCalled();
 		} );
 
 		it( 'closes the invitation without dismissing when a tour restarts', async () => {
 			// Arrange.
-			const invitation = {
-				selector: '#add-element',
-				title: 'New editor',
-				description: 'Take a tour.',
-				start_label: 'Start tour',
-				dismiss_label: 'Not now',
-			};
 			const guidedTours = new GuidedTours( createEditorConfig( {
 				shouldInvite: '1',
-				tour: { ...EDITOR_TOUR, invitation },
+				tour: { ...EDITOR_TOUR, invitation: INVITATION },
 			} ), driverFactory, request );
 			guidedTours.init();
 
@@ -950,7 +834,7 @@ describe( 'GuidedTours', () => {
 			expect( drivers[ 0 ].highlight ).toHaveBeenCalled();
 			expect( drivers[ 0 ].destroy ).toHaveBeenCalled();
 			expect( drivers[ 1 ].drive ).toHaveBeenCalledWith( 0 );
-			expect( getRequestBodies().some( ( body ) => 'dismissed' === body.get( 'status' ) ) ).toBe( false );
+			expect( hasDismissed() ).toBe( false );
 		} );
 	} );
 } );

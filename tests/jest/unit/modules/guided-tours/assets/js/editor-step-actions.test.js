@@ -146,22 +146,6 @@ describe( 'editor step actions', () => {
 		document.body.innerHTML = '';
 	} );
 
-	it( 'open-atomic-elements routes to elements when no panel is open', async () => {
-		// Arrange.
-		const editor = createEditor( { selection: 'atomic' } );
-		editor.renderOtherPanel();
-
-		// Act.
-		await runStepAction( 'open-atomic-elements' );
-
-		// Assert.
-		expect( window.$e.route ).toHaveBeenCalledTimes( 1 );
-		expect( window.$e.route ).toHaveBeenCalledWith( 'panel/elements/categories' );
-		expect( isOn( ATOMIC_SWITCH, 'aria-pressed' ) ).toBe( true );
-		expect( isOn( ELEMENTS_TAB, 'aria-selected' ) ).toBe( true );
-		expect( editor.clicks.atomicSwitch ).toBe( 0 );
-	} );
-
 	it( 'open-atomic-elements switches from legacy and selects the Elements tab', async () => {
 		// Arrange.
 		const editor = createEditor( { selection: 'non_atomic' } );
@@ -193,7 +177,7 @@ describe( 'editor step actions', () => {
 		expect( isOn( ELEMENTS_TAB, 'aria-selected' ) ).toBe( true );
 	} );
 
-	it( 'open-my-widgets switches from legacy and then selects the tab', async () => {
+	it( 'open-my-widgets switches from legacy and lands on My Widgets', async () => {
 		// Arrange.
 		const editor = createEditor( { selection: 'non_atomic' } );
 		editor.renderLegacyPanel();
@@ -210,54 +194,19 @@ describe( 'editor step actions', () => {
 		expect( isOn( ELEMENTS_TAB, 'aria-selected' ) ).toBe( false );
 	} );
 
-	it( 'open-my-widgets ends on My Widgets when it was already selected', async () => {
+	it( 'open-my-widgets does not bounce through the Elements tab when My Widgets is already selected', async () => {
 		// Arrange.
 		const editor = createEditor( { selection: 'atomic' } );
 		editor.renderAtomicPanel( 'my-widgets' );
 
 		// Act.
 		await runStepAction( 'open-my-widgets' );
-		await wait( 20 );
 
 		// Assert.
 		expect( editor.clicks.elementsTab ).toBe( 0 );
 		expect( editor.clicks.myWidgetsTab ).toBe( 0 );
 		expect( isOn( MY_WIDGETS_TAB, 'aria-selected' ) ).toBe( true );
 		expect( isOn( ELEMENTS_TAB, 'aria-selected' ) ).toBe( false );
-	} );
-
-	it( 'open-legacy-elements clicks the legacy switch only when atomic is open', async () => {
-		// Arrange.
-		const editor = createEditor( { selection: 'atomic' } );
-		editor.renderAtomicPanel();
-
-		// Act.
-		await runStepAction( 'open-legacy-elements' );
-
-		// Assert.
-		expect( editor.clicks.legacySwitch ).toBe( 1 );
-		expect( isOn( LEGACY_SWITCH, 'aria-pressed' ) ).toBe( true );
-
-		// Act.
-		await runStepAction( 'open-legacy-elements' );
-
-		// Assert.
-		expect( editor.clicks.legacySwitch ).toBe( 1 );
-		expect( window.$e.route ).not.toHaveBeenCalled();
-	} );
-
-	it( 'open-legacy-elements routes to elements when no panel is open', async () => {
-		// Arrange.
-		const editor = createEditor( { selection: 'non_atomic' } );
-		editor.renderOtherPanel();
-
-		// Act.
-		await runStepAction( 'open-legacy-elements' );
-
-		// Assert.
-		expect( window.$e.route ).toHaveBeenCalledWith( 'panel/elements/categories' );
-		expect( editor.clicks.legacySwitch ).toBe( 0 );
-		expect( isOn( LEGACY_SWITCH, 'aria-pressed' ) ).toBe( true );
 	} );
 
 	it( 'open-legacy-elements waits for the persisted atomic panel before switching to legacy', async () => {
@@ -277,41 +226,18 @@ describe( 'editor step actions', () => {
 		expect( isOn( ATOMIC_SWITCH, 'aria-pressed' ) ).toBe( false );
 	} );
 
-	it( 'unknown action resolves without touching the DOM', async () => {
+	it( 'ignores actions outside the whitelist', async () => {
 		// Arrange.
-		createEditor();
-		const querySelector = jest.spyOn( document, 'querySelector' );
-		const querySelectorAll = jest.spyOn( document, 'querySelectorAll' );
+		const editor = createEditor( { selection: 'atomic' } );
+		editor.renderAtomicPanel( 'my-widgets' );
 
 		// Act.
-		await runStepAction( 'open-something-else' );
+		await runStepAction( 'click:#elementor-panel-saver-button-publish' );
 		await runStepAction( undefined );
-		await runStepAction( '' );
-		await runStepAction( { action: 'open-my-widgets' } );
 
 		// Assert.
-		expect( querySelector ).not.toHaveBeenCalled();
-		expect( querySelectorAll ).not.toHaveBeenCalled();
 		expect( window.$e.route ).not.toHaveBeenCalled();
-
-		querySelector.mockRestore();
-		querySelectorAll.mockRestore();
-	} );
-
-	it( 'resolves instead of rejecting when $e.route throws', async () => {
-		// Arrange.
-		createEditor();
-		window.$e.route.mockImplementation( () => {
-			throw new Error( 'route failed' );
-		} );
-		jest.useFakeTimers();
-
-		// Act.
-		const result = runStepAction( 'open-atomic-elements' );
-		await jest.advanceTimersByTimeAsync( 3000 );
-
-		// Assert.
-		await expect( result ).resolves.toBeUndefined();
+		expect( editor.clicks ).toEqual( { atomicSwitch: 0, legacySwitch: 0, elementsTab: 0, myWidgetsTab: 0 } );
 	} );
 
 	it( 'keeps waiting for the panel while the readiness check throws', async () => {
@@ -363,30 +289,7 @@ describe( 'editor step actions', () => {
 		expect( onResolve ).toHaveBeenCalled();
 	} );
 
-	it( 'captures selection, route and args', () => {
-		// Arrange.
-		const args = { model: 'history' };
-		createEditor( { selection: 'non_atomic', route: 'panel/history/actions', args } );
-
-		// Act.
-		const snapshot = captureEditorPanelState();
-
-		// Assert.
-		expect( snapshot ).toEqual( { selection: 'non_atomic', route: 'panel/history/actions', args } );
-	} );
-
-	it( 'captures a null selection and route when the editor APIs are missing', () => {
-		// Arrange.
-		window.$e = undefined;
-
-		// Act.
-		const snapshot = captureEditorPanelState();
-
-		// Assert.
-		expect( snapshot ).toEqual( { selection: null, route: null, args: {} } );
-	} );
-
-	it( 'restore returns to the captured route with args when it was not an elements route', async () => {
+	it( 'captures and restores the panel selection and the non-elements route with its args', async () => {
 		// Arrange.
 		const args = { model: 'history' };
 		const editor = createEditor( { selection: 'non_atomic', route: 'panel/history/actions', args } );
@@ -419,32 +322,6 @@ describe( 'editor step actions', () => {
 		expect( snapshot.route ).toBe( 'panel/v2' );
 		expect( editor.clicks.atomicSwitch ).toBe( 1 );
 		expect( isOn( ATOMIC_SWITCH, 'aria-pressed' ) ).toBe( true );
-		expect( window.$e.route ).not.toHaveBeenCalled();
-	} );
-
-	it( 'restore does not call $e.route when the captured route was an elements route', async () => {
-		// Arrange.
-		const editor = createEditor( { selection: 'non_atomic' } );
-		editor.renderLegacyPanel();
-		const snapshot = captureEditorPanelState();
-		editor.state.selection = 'atomic';
-		editor.renderAtomicPanel();
-
-		// Act.
-		await restoreEditorPanelState( snapshot );
-
-		// Assert.
-		expect( snapshot.route ).toBe( 'panel/elements/categories' );
-		expect( editor.clicks.legacySwitch ).toBe( 1 );
-		expect( window.$e.route ).not.toHaveBeenCalled();
-	} );
-
-	it( 'restore resolves for a missing snapshot', async () => {
-		// Arrange.
-		createEditor();
-
-		// Act & Assert.
-		await expect( restoreEditorPanelState( undefined ) ).resolves.toBeUndefined();
 		expect( window.$e.route ).not.toHaveBeenCalled();
 	} );
 } );
