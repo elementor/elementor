@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Mcp;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
+use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Module;
@@ -18,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Widget_Schema_Builder {
 	public static function build( array $definition ): array {
-		$parts = Template_Parts::describe( $definition['template'] );
+		$parts = Template_Parts::describe( $definition['template'], Repeaters::get_repeated_part_names( $definition ) );
 
 		return [
 			'id' => $definition['id'],
