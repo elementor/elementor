@@ -1,5 +1,6 @@
 <?php
 
+use Elementor\Modules\Interactions\Props\Animation_Preset_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Option_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Params_Prop_Type;
@@ -347,6 +348,24 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		$option_value = $sanitized['value']['options']['value'][0]['value'];
 		$this->assertSame( $code, $option_value['code']['value'] );
 		$this->assertSame( 1, $option_value['fx_version']['value'] );
+	}
+
+	public function test_validate__keeps_an_animation_without_a_code_effect_valid() {
+		// Arrange.
+		$animation = [
+			'$$type' => 'animation-preset-props',
+			'value' => [
+				'effect' => $this->string_prop( 'fade' ),
+				'type' => $this->string_prop( 'in' ),
+				'direction' => $this->string_prop( '' ),
+			],
+		];
+
+		// Act.
+		$result = Animation_Preset_Prop_Type::make()->validate( $animation );
+
+		// Assert.
+		$this->assertTrue( $result );
 	}
 
 	public function test_to_json_schema__exposes_the_options_limits() {

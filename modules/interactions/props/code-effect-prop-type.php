@@ -28,6 +28,10 @@ class Code_Effect_Prop_Type extends Object_Prop_Type {
 		];
 	}
 
+	public function get_default() {
+		return null;
+	}
+
 	protected function validate_value( $value ): bool {
 		if ( ! parent::validate_value( $value ) ) {
 			return false;
