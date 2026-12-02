@@ -1073,6 +1073,17 @@ class Utils {
 		return file_get_contents( $file, ...$args );
 	}
 
+	public static function get_wp_filesystem(): \WP_Filesystem_Base {
+		global $wp_filesystem;
+
+		if ( empty( $wp_filesystem ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			WP_Filesystem();
+		}
+
+		return $wp_filesystem;
+	}
+
 	public static function get_super_global_value( $super_global, $key ) {
 		if ( ! isset( $super_global[ $key ] ) ) {
 			return null;
