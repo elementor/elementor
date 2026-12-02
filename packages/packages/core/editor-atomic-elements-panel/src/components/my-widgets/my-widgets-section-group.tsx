@@ -8,7 +8,7 @@ type Props = React.PropsWithChildren< {
 	title: string;
 } >;
 
-export function MyLibrarySectionGroup( { id, title, children }: Props ) {
+export function MyWidgetsSectionGroup( { id, title, children }: Props ) {
 	const [ isOpen, setIsOpen ] = useState( true );
 	const contentId = useId();
 

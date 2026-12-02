@@ -1,4 +1,4 @@
-import { registerMyLibrarySection } from '@elementor/editor-elements-panel';
+import { registerMyWidgetsSection } from '@elementor/editor-elements-panel';
 import { __registerSlice as registerSlice } from '@elementor/store';
 import { __ } from '@wordpress/i18n';
 
@@ -26,7 +26,7 @@ export function init() {
 	initNavigatorIcon();
 	initNavigatorTitle();
 
-	registerMyLibrarySection( {
+	registerMyWidgetsSection( {
 		id: MY_ELEMENTS_SECTION_ID,
 		title: __( 'My Elements', 'elementor' ),
 		component: CompositeWidgetsSection,

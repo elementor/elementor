@@ -5,13 +5,13 @@ import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui'
 import { __ } from '@wordpress/i18n';
 
 import { TILES_PER_ROW } from '../consts';
-import { MyLibraryTab } from '../my-library/my-library-tab';
+import { MyWidgetsTab } from './my-widgets/my-widgets-tab';
 import { getNavigationTarget } from '../utils/get-navigation-target';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
 import { ElementsTab } from './elements-tab';
 
-type PanelTab = 'elements' | 'my-library';
+type PanelTab = 'elements' | 'my-widgets';
 
 const HEADER_SX = {
 	justifyContent: 'space-between',
@@ -113,15 +113,15 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 					sx={ TABS_SX }
 				>
 					<Tab label={ __( 'Elements', 'elementor' ) } { ...getTabProps( 'elements' ) } />
-					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-library' ) } />
+					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-widgets' ) } />
 				</Tabs>
 				<PanelBody sx={ PANEL_BODY_SX } onKeyDown={ onKeyDown }>
 					{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
 					<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
 						<ElementsTab />
 					</Box>
-					<TabPanel { ...getTabPanelProps( 'my-library' ) } disablePadding tabIndex={ 0 }>
-						<MyLibraryTab />
+					<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
+						<MyWidgetsTab />
 					</TabPanel>
 				</PanelBody>
 				<PanelStickyPromotion />

@@ -1,9 +1,9 @@
-import { registerMyLibrarySection } from '@elementor/editor-elements-panel';
+import { registerMyWidgetsSection } from '@elementor/editor-elements-panel';
 
 import { init } from '../init';
 import { CompositeWidgetsSection } from '../panel/composite-widgets-section';
 
-jest.mock( '@elementor/editor-elements-panel', () => ( { registerMyLibrarySection: jest.fn() } ) );
+jest.mock( '@elementor/editor-elements-panel', () => ( { registerMyWidgetsSection: jest.fn() } ) );
 jest.mock( '../closed-structure/structure-guards', () => ( { initStructureGuards: jest.fn() } ) );
 jest.mock( '../general/init-widget-general', () => ( { initWidgetGeneral: jest.fn() } ) );
 jest.mock( '../navigator/init-navigator-icon', () => ( { initNavigatorIcon: jest.fn() } ) );
@@ -21,7 +21,7 @@ describe( 'init', () => {
 		init();
 
 		// Assert.
-		expect( registerMyLibrarySection ).toHaveBeenCalledWith( {
+		expect( registerMyWidgetsSection ).toHaveBeenCalledWith( {
 			id: 'my-elements',
 			title: 'My Elements',
 			component: CompositeWidgetsSection,

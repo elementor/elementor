@@ -1,6 +1,6 @@
 import { type ComponentType } from 'react';
 
-export type MyLibrarySection = {
+export type MyWidgetsSection = {
 	id: string;
 	title: string;
 	component: ComponentType;
@@ -9,12 +9,12 @@ export type MyLibrarySection = {
 
 const DEFAULT_PRIORITY = 10;
 
-const registry = new Map< string, MyLibrarySection >();
+const registry = new Map< string, MyWidgetsSection >();
 
-export function registerMyLibrarySection( {
+export function registerMyWidgetsSection( {
 	priority = DEFAULT_PRIORITY,
 	...section
-}: Omit< MyLibrarySection, 'priority' > & { priority?: number } ) {
+}: Omit< MyWidgetsSection, 'priority' > & { priority?: number } ) {
 	const existing = registry.get( section.id );
 
 	if ( ! existing || priority <= existing.priority ) {
@@ -22,6 +22,6 @@ export function registerMyLibrarySection( {
 	}
 }
 
-export function getMyLibrarySections(): MyLibrarySection[] {
+export function getMyWidgetsSections(): MyWidgetsSection[] {
 	return Array.from( registry.values() );
 }
