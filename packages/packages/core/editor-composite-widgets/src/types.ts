@@ -37,7 +37,6 @@ export type CompositeWidgetRepeater = {
 	item: string;
 	container: string;
 	item_fields: CompositeWidgetField[];
-	item_label?: CompositeWidgetFieldTarget;
 	list_fields?: CompositeWidgetField[];
 	prototype: CompositeWidgetTemplateNode;
 	min?: number;
