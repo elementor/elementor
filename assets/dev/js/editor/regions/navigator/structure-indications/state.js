@@ -13,7 +13,11 @@ const parseSessionItem = ( key ) => {
 };
 
 const writeSessionItem = ( key, item ) => {
-	sessionStorage.setItem( key, JSON.stringify( { item } ) );
+	try {
+		sessionStorage.setItem( key, JSON.stringify( { item } ) );
+	} catch {
+		// Session storage may be unavailable or full.
+	}
 };
 
 export const getIndicationVisibility = () => {

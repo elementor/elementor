@@ -88,51 +88,56 @@ body {
 		}
 	}
 
+	&__structure-filter-host {
+		display: inline-flex;
+		align-items: center;
+		flex: none;
+		flex-shrink: 0;
+		margin-inline-end: 4px;
+		overflow: visible;
+
+		.MuiToggleButton-root {
+			flex: none;
+		}
+	}
+
 	&__structure-filter {
 		position: relative;
 		overflow: visible;
 		display: grid;
 		place-items: center;
 		align-self: center;
+		box-sizing: border-box;
 		flex: none;
 		width: 28px;
-		height: 26px;
-		margin-inline-end: 4px;
+		height: 28px;
+		margin: 0;
 		padding: 0;
-		border: 0;
-		border-radius: 4px;
-		background: transparent;
+		border: var(--e-a-border);
+		border-radius: 6px;
+		background: var(--e-a-bg-default);
 		color: var(--e-a-color-txt);
 		cursor: pointer;
+		appearance: none;
+		box-shadow: none;
 		outline: 0;
 
-		svg {
+		svg,
+		i {
 			display: block;
 			width: 15px;
 			height: 15px;
 			fill: currentColor;
+			font-size: 15px;
 		}
 
 		&:hover,
-		&:focus,
 		&:focus-visible,
-		&--active {
+		&--selected {
 			background: var(--e-a-bg-active);
 			color: var(--e-a-color-txt-accent);
-			outline: 0;
 			box-shadow: none;
-		}
-
-		&--active::after {
-			position: absolute;
-			inset-block-start: 2px;
-			inset-inline-end: 2px;
-			width: 6px;
-			height: 6px;
-			border-radius: 50%;
-			background: var(--e-a-color-txt-accent);
-			pointer-events: none;
-			content: "";
+			outline: 0;
 		}
 	}
 
@@ -149,12 +154,18 @@ body {
 		border: var(--e-a-border);
 		border-radius: 8px;
 		background: var(--e-a-bg-default);
-		box-shadow: 0 6px 24px rgb(0 0 0 / 15%);
+		box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
 		color: var(--e-a-color-txt);
 		font-size: 12px;
+		outline: none;
+
+		&:popover-open {
+			outline: none;
+		}
 
 		&--eds {
-			padding: 8px 12px;
+			padding: 12px;
+			border-color: var(--e-a-border-color);
 		}
 
 		hr {
@@ -641,27 +652,35 @@ body {
 			align-items: center;
 			justify-content: center;
 			gap: 1px;
-			min-width: 25px;
+			min-width: 0;
 			height: 24px;
-			padding: 0 4px;
+			margin: 0;
+			padding: 0 2px;
 			border: 0;
 			border-radius: 4px;
 			background: transparent;
 			color: var(--e-a-color-txt);
 			cursor: pointer;
+			appearance: none;
+			box-shadow: none;
 			font-size: 11px;
 			font-weight: 600;
 			font-variant-numeric: tabular-nums;
 
-			&:hover,
-			&:focus-visible {
-				background: var(--e-a-bg-active);
+			&:hover {
+				background: var(--e-a-bg-hover);
 				color: var(--e-a-color-txt-hover);
 			}
 
+			&:focus {
+				outline: 0;
+			}
+
 			&:focus-visible {
+				background: var(--e-a-bg-active);
+				color: var(--e-a-color-txt-hover);
 				outline: 1px solid currentColor;
-				outline-offset: -1px;
+				outline-offset: 1px;
 			}
 
 			&:disabled {

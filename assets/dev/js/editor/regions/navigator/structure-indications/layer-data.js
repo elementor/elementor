@@ -69,7 +69,7 @@ const getAppliedClassIds = ( model ) => {
 	const settings = model.get( 'settings' )?.attributes ?? model.get( 'settings' )?.toJSON?.() ?? {};
 
 	return Object.values( settings )
-		.filter( ( value ) => value?.$$type === 'classes' && Array.isArray( value.value ) )
+		.filter( ( value ) => 'classes' === value?.$$type && Array.isArray( value.value ) )
 		.flatMap( ( value ) => value.value );
 };
 

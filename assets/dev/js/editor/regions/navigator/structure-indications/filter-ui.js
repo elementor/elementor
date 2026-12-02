@@ -22,7 +22,7 @@ const getEmptyMessage = ( filters ) => {
 	return __( 'No elements on this page have Custom CSS.', 'elementor' );
 };
 
-const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
+const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 	const popover = document.createElement( 'div' );
 	popover.id = 'elementor-navigator-structure-filter-popover';
 	popover.setAttribute( 'popover', 'auto' );
@@ -86,14 +86,22 @@ const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 	} );
 
 	popover.addEventListener( 'toggle', ( event ) => {
-		if ( 'open' === event.newState && ! popover.contains( document.activeElement ) ) {
-			popover.querySelector( 'input' )?.focus( { preventScroll: true } );
+		button.setAttribute( 'aria-expanded', String( 'open' === event.newState ) );
+		button.classList.toggle(
+			'elementor-navigator__structure-filter--selected',
+			'open' === event.newState,
+		);
+
+		if ( 'open' === event.newState ) {
+			const activeElement = popover.ownerDocument.activeElement;
+
+			if ( ! popover.contains( activeElement ) ) {
+				popover.querySelector( 'input' )?.focus( { preventScroll: true } );
+			}
 		}
 	} );
 
 	popover.addEventListener( 'beforetoggle', ( event ) => {
-		button.setAttribute( 'aria-expanded', String( 'open' === event.newState ) );
-
 		if ( 'open' !== event.newState ) {
 			return;
 		}
@@ -154,6 +162,7 @@ const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 				: __( 'Structure filters and indicators', 'elementor' );
 
 			button.title = title;
+			button.classList.toggle( 'elementor-navigator__structure-filter--selected', isFiltering || 'true' === button.getAttribute( 'aria-expanded' ) );
 
 			if ( isFiltering ) {
 				button.setAttribute( 'aria-description', title );
@@ -164,21 +173,33 @@ const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 	};
 };
 
+const createFilterHost = ( header, closeButton ) => {
+	const host = document.createElement( 'span' );
+	host.className = 'elementor-navigator__structure-filter-host';
+	header.insertBefore( host, closeButton );
+
+	return host;
+};
+
 export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 	const navigatorRoot = document.getElementById( 'elementor-navigator' );
 	const header = layoutView.el.querySelector( '#elementor-navigator__header' );
 
-	if ( ! header || navigatorRoot?.querySelector( '.elementor-navigator__structure-filter' ) ) {
+	if ( ! header || navigatorRoot?.querySelector( '.elementor-navigator__structure-filter-host' ) ) {
 		return;
 	}
 
-	const button = document.createElement( 'button' );
-	button.type = 'button';
-	button.className = 'elementor-navigator__structure-filter';
-	button.setAttribute( 'aria-expanded', 'false' );
-
 	const closeButton = header.querySelector( '#elementor-navigator__close' );
-	header.insertBefore( button, closeButton );
+	const host = createFilterHost( header, closeButton );
+	let button = null;
+
+	if ( ! canUseReactFilterPopover() ) {
+		button = document.createElement( 'button' );
+		button.type = 'button';
+		button.className = 'elementor-navigator__structure-filter';
+		button.setAttribute( 'aria-expanded', 'false' );
+		host.appendChild( button );
+	}
 
 	const list = layoutView.el.querySelector( '#elementor-navigator__elements' );
 	let emptyContainer = list.querySelector( '.elementor-navigator__structure-filter-empty-host' );
@@ -192,8 +213,8 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 
 	const mountPopoverView = () => (
 		canUseReactFilterPopover()
-			? mountReactStructureFilterPopover( { button, emptyContainer } )
-			: mountPlainStructureFilterPopover( button, emptyContainer )
+			? mountReactStructureFilterPopover( { host, emptyContainer } )
+			: mountPlainStructureFilterPopover( host, button, emptyContainer )
 	);
 
 	let popoverView = mountPopoverView();
@@ -208,8 +229,9 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 
 			window.clearInterval( waitForEds );
 			popoverView.popover.remove();
-			button.replaceChildren();
-			popoverView = mountReactStructureFilterPopover( { button, emptyContainer } );
+			host.replaceChildren();
+			button = null;
+			popoverView = mountReactStructureFilterPopover( { host, emptyContainer } );
 			header.appendChild( popoverView.popover );
 		}, 200 );
 
@@ -222,7 +244,6 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 		const isFiltering = detail.isFiltering;
 		const emptyMessage = isFiltering && 0 === detail.matchCount ? getEmptyMessage( filters ) : '';
 
-		button.classList.toggle( 'elementor-navigator__structure-filter--active', isFiltering );
 		popoverView.updateControlChrome?.( isFiltering );
 
 		const expandAll = header.querySelector( '#elementor-navigator__toggle-all' );

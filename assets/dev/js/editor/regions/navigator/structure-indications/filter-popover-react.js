@@ -16,6 +16,8 @@ export const canUseReactFilterPopover = () => {
 		window.elementorV2?.ui?.Link &&
 		window.elementorV2?.ui?.Stack &&
 		window.elementorV2?.ui?.Switch &&
+		window.elementorV2?.ui?.ToggleButton &&
+		window.elementorV2?.ui?.Tooltip &&
 		window.elementorV2?.ui?.Typography &&
 		window.elementorV2?.editorUi?.ThemeProvider
 	);
@@ -33,11 +35,11 @@ const getEmptyFilterMessage = ( filters ) => {
 	return __( 'No elements on this page have Custom CSS.', 'elementor' );
 };
 
-export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) => {
+export const mountReactStructureFilterPopover = ( { host, emptyContainer } ) => {
 	const { createElement } = window.React;
 	const { createRoot, createPortal } = window.ReactDOM;
 	const { FilterIcon } = window.elementorV2.icons;
-	const { Checkbox, Divider, Link, Stack, Switch, Typography } = window.elementorV2.ui;
+	const { Checkbox, Divider, Link, Stack, Switch, ToggleButton, Tooltip, Typography } = window.elementorV2.ui;
 	const { ThemeProvider } = window.elementorV2.editorUi;
 
 	const optionLabels = {
@@ -53,9 +55,17 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 	const mountTarget = document.createElement( 'div' );
 	popover.append( mountTarget );
 
-	const root = createRoot( mountTarget );
+	const controlRoot = createRoot( host );
+	const contentRoot = createRoot( mountTarget );
 	let emptyMessage = '';
 	let lastRenderKey = '';
+	let isPopoverOpen = false;
+	let isFilteringActive = false;
+	let controlTitle = __( 'Structure filters and indicators', 'elementor' );
+
+	const focusFilterControl = () => {
+		host.querySelector( 'button' )?.focus( { preventScroll: true } );
+	};
 
 	const rowHoverSx = {
 		borderRadius: 1,
@@ -78,9 +88,41 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 					fontWeight: 'bold',
 					sx: { px: 0.5, pb: 0.5 },
 				},
-				title
+				title,
 			),
-			...Object.entries( optionLabels ).map( ( [ kind, text ] ) => renderRows( kind, text ) )
+			...Object.entries( optionLabels ).map( ( [ kind, text ] ) => renderRows( kind, text ) ),
+		);
+	};
+
+	const renderControl = () => {
+		controlRoot.render(
+			createElement(
+				ThemeProvider,
+				null,
+				createElement(
+					Tooltip,
+					{ placement: 'top', title: controlTitle },
+					createElement(
+						ToggleButton,
+						{
+							'aria-expanded': String( isPopoverOpen ),
+							'aria-label': controlTitle,
+							onClick: () => {
+								if ( isPopoverOpen ) {
+									popover.hidePopover();
+									return;
+								}
+
+								popover.showPopover();
+							},
+							selected: isPopoverOpen || isFilteringActive,
+							size: 'tiny',
+							value: 'structure-filter',
+						},
+						createElement( FilterIcon, { fontSize: 'tiny', 'aria-hidden': true } ),
+					),
+				),
+			),
 		);
 	};
 
@@ -117,8 +159,8 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 						render();
 						scheduleStructureIndicationsSync();
 					},
-				} )
-			)
+				} ),
+			),
 		);
 
 		const filterOptions = renderSection( __( 'Filter structure items', 'elementor' ), ( kind, text ) =>
@@ -145,13 +187,8 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 						scheduleStructureIndicationsSync();
 					},
 				} ),
-				createElement( Typography, { variant: 'body2', fontSize: 12 }, text )
-			)
-		);
-
-		const icon = createPortal(
-			createElement( FilterIcon, { fontSize: 'tiny', 'aria-hidden': true } ),
-			button
+				createElement( Typography, { variant: 'body2', fontSize: 12 }, text ),
+			),
 		);
 
 		const emptyState = emptyMessage
@@ -168,12 +205,12 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 					createElement(
 						Typography,
 						{ variant: 'subtitle2', component: 'div', color: 'text.primary' },
-						__( 'No matching elements', 'elementor' )
+						__( 'No matching elements', 'elementor' ),
 					),
 					createElement(
 						Typography,
 						{ variant: 'caption', component: 'p', color: 'text.secondary' },
-						emptyMessage
+						emptyMessage,
 					),
 					createElement(
 						Link,
@@ -187,46 +224,54 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 								scheduleStructureIndicationsSync();
 								lastRenderKey = '';
 								render();
-								button.focus();
+								focusFilterControl();
 							},
 						},
-						__( 'Clear filters', 'elementor' )
-					)
+						__( 'Clear filters', 'elementor' ),
+					),
 				),
-				emptyContainer
+				emptyContainer,
 			)
 			: null;
 
-		root.render(
+		contentRoot.render(
 			createElement(
 				ThemeProvider,
 				null,
-				icon,
-				createElement( Stack, { gap: 0, width: '100%' }, indications, createElement( Divider ), filterOptions ),
-				emptyState
-			)
+				createElement(
+					Stack,
+					{ gap: 0, width: '100%' },
+					indications,
+					createElement( Divider ),
+					filterOptions,
+				),
+				emptyState,
+			),
 		);
 	};
 
-	button.setAttribute( 'popovertarget', popover.id );
-	button.setAttribute( 'aria-label', __( 'Structure filters and indicators', 'elementor' ) );
-
 	popover.addEventListener( 'toggle', ( event ) => {
-		if ( 'open' === event.newState && ! popover.contains( document.activeElement ) ) {
-			popover.querySelector( 'input' )?.focus( { preventScroll: true } );
+		isPopoverOpen = 'open' === event.newState;
+		renderControl();
+
+		if ( 'open' === event.newState ) {
+			const activeElement = popover.ownerDocument.activeElement;
+
+			if ( ! popover.contains( activeElement ) ) {
+				popover.querySelector( 'input' )?.focus( { preventScroll: true } );
+			}
 		}
 	} );
 
 	popover.addEventListener( 'beforetoggle', ( event ) => {
-		button.setAttribute( 'aria-expanded', String( 'open' === event.newState ) );
-
 		if ( 'open' !== event.newState ) {
 			return;
 		}
 
-		const bounds = button.getBoundingClientRect();
+		const triggerButton = host.querySelector( 'button' );
+		const bounds = ( triggerButton ?? host ).getBoundingClientRect();
 		const viewportWidth = document.documentElement.clientWidth;
-		const rtl = 'rtl' === getComputedStyle( button ).direction;
+		const rtl = 'rtl' === getComputedStyle( host ).direction;
 		const left = rtl ? `${ bounds.left }px` : `${ bounds.right }px - var(--e-editor-navigator-structure-filter-width)`;
 
 		popover.style.left = `clamp(8px, ${ left }, ${ viewportWidth }px - var(--e-editor-navigator-structure-filter-width) - 8px)`;
@@ -243,9 +288,10 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 		event.preventDefault();
 		event.stopPropagation();
 		popover.hidePopover();
-		button.focus();
+		focusFilterControl();
 	}, true );
 
+	renderControl();
 	render();
 
 	return {
@@ -261,17 +307,11 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 			render();
 		},
 		updateControlChrome: ( isFiltering ) => {
-			const title = isFiltering
+			isFilteringActive = isFiltering;
+			controlTitle = isFiltering
 				? __( 'Structure filters active', 'elementor' )
 				: __( 'Structure filters and indicators', 'elementor' );
-
-			button.title = title;
-
-			if ( isFiltering ) {
-				button.setAttribute( 'aria-description', title );
-			} else {
-				button.removeAttribute( 'aria-description' );
-			}
+			renderControl();
 		},
 		getEmptyFilterMessage,
 	};

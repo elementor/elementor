@@ -30,9 +30,13 @@ export const collectFilterAncestors = ( rootModel, matches ) => {
 			parentChain.forEach( ( ancestorId ) => ancestors.add( ancestorId ) );
 		}
 
+		parentChain.push( id );
+
 		const children = model.get( 'elements' )?.models ?? [];
 
-		children.forEach( ( child ) => walk( child, [ ...parentChain, id ] ) );
+		children.forEach( ( child ) => walk( child, parentChain ) );
+
+		parentChain.pop();
 	};
 
 	if ( rootModel ) {

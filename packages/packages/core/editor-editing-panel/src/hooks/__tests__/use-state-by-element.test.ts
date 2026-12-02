@@ -56,6 +56,28 @@ describe( 'useStateByElement', () => {
 		expect( result.current[ 0 ] ).toStrictEqual( storedValue );
 	} );
 
+	it( 'should sync state when session storage changes externally', () => {
+		// Arrange
+		const key = 'testKey';
+		const initialValue = 'initial';
+		const lookup = `elementor/editor-state/test-element-id/${ key }`;
+		const { result } = renderHook( () => useStateByElement( key, initialValue ) );
+
+		// Act
+		act( () => {
+			store[ lookup ] = 'external';
+			window.dispatchEvent(
+				new StorageEvent( 'storage', {
+					key: lookup,
+					storageArea: sessionStorage,
+				} )
+			);
+		} );
+
+		// Assert
+		expect( result.current[ 0 ] ).toStrictEqual( 'external' );
+	} );
+
 	it( 'should update the session storage and state when the value changes', () => {
 		// Arrange
 		const key = 'testKey';
