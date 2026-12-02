@@ -1,7 +1,7 @@
 import ElementEmpty from './element-empty';
 import RootEmpty from './root-empty';
 import { isStructureFilterAncestor, isStructureFilterMatch, shouldKeepRowInFilteredTree } from './structure-indications/filter-tree';
-import { isStructureIndicationsEnabled, isStructureIndicationElement } from './structure-indications/feature';
+import { isStructureIndicationsEnabled, isV4NavigatorElement } from './structure-indications/feature';
 import {
 	getInteractionCount,
 	hasCustomCssOnLayer,
@@ -378,7 +378,7 @@ export default class extends Marionette.CompositeView {
 	}
 
 	shouldSkipNavigatorIndicator( indicatorName, hasInteractionsBadge, hasCustomCssBadge ) {
-		if ( ! isStructureIndicationsEnabled() || ! isStructureIndicationElement( this.model ) ) {
+		if ( ! isStructureIndicationsEnabled() || ! isV4NavigatorElement( this.model ) ) {
 			return false;
 		}
 
@@ -402,11 +402,11 @@ export default class extends Marionette.CompositeView {
 		const interactionCount = getInteractionCount( this.model );
 		const hasCss = hasCustomCssOnLayer( this.model );
 		const hasInteractionsBadge = isStructureIndicationsEnabled() &&
-			isStructureIndicationElement( this.model ) &&
+			isV4NavigatorElement( this.model ) &&
 			visibility.interactions &&
 			interactionCount > 0;
 		const hasCustomCssBadge = isStructureIndicationsEnabled() &&
-			isStructureIndicationElement( this.model ) &&
+			isV4NavigatorElement( this.model ) &&
 			visibility.css &&
 			hasCss;
 
@@ -510,7 +510,7 @@ export default class extends Marionette.CompositeView {
 		this.ui.structureIndications.empty();
 		this.ui.item.toggleClass( 'elementor-navigator__item--has-structure-indications', false );
 
-		if ( ! isStructureIndicationElement( this.model ) ) {
+		if ( ! isV4NavigatorElement( this.model ) ) {
 			return;
 		}
 

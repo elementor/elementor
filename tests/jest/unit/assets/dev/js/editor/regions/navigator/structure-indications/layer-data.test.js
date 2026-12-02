@@ -1,7 +1,6 @@
 jest.mock(
 	'elementor/assets/dev/js/editor/regions/navigator/structure-indications/feature',
 	() => ( {
-		isStructureIndicationElement: () => true,
 		isV4NavigatorElement: () => true,
 	} )
 );
@@ -42,35 +41,6 @@ describe( 'structure indications layer data', () => {
 
 		// Assert.
 		expect( count ).toBe( 2 );
-	} );
-
-	it( 'detects legacy custom css on settings', () => {
-		// Arrange.
-		let hasLegacyCss;
-
-		jest.isolateModules( () => {
-			jest.doMock(
-				'elementor/assets/dev/js/editor/regions/navigator/structure-indications/feature',
-				() => ( {
-					isStructureIndicationElement: () => true,
-					isV4NavigatorElement: () => false,
-				} )
-			);
-
-			hasLegacyCss = require(
-				'elementor/assets/dev/js/editor/regions/navigator/structure-indications/layer-data'
-			).hasCustomCssOnLayer;
-		} );
-
-		const model = createModel( {
-			settings: { attributes: { custom_css: '.foo { color: red; }' } },
-		} );
-
-		// Act.
-		const hasCss = hasLegacyCss( model );
-
-		// Assert.
-		expect( hasCss ).toBe( true );
 	} );
 
 	it( 'detects local custom css on a v4 layer', () => {

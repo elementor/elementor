@@ -1,5 +1,3 @@
-const LEGACY_CUSTOM_CSS_SECTIONS = [ 'section_custom_css', 'section_custom_css_pro' ];
-
 const setEditorElementState = ( elementId, key, value ) => {
 	const storageKey = `elementor/editor-state/${ elementId }/${ key }`;
 
@@ -13,30 +11,6 @@ const setEditorElementState = ( elementId, key, value ) => {
 	);
 };
 
-const activateLegacyCustomCssSection = () => {
-	const editor = elementor.getPanelView()?.currentPageView;
-
-	if ( ! editor?.getControlModel ) {
-		return;
-	}
-
-	for ( const section of LEGACY_CUSTOM_CSS_SECTIONS ) {
-		const control = editor.getControlModel( section );
-
-		if ( ! control ) {
-			continue;
-		}
-
-		const tab = control.get( 'tab' );
-
-		editor.activateSection( section );
-		editor.activateTab( tab );
-		editor.render();
-
-		return;
-	}
-};
-
 export const openInteractionsFromStructure = ( model ) => {
 	const elementId = model.get( 'id' );
 
@@ -48,21 +22,7 @@ export const openInteractionsFromStructure = ( model ) => {
 };
 
 export const openCustomCssFromStructure = ( model, navigation ) => {
-	if ( ! navigation ) {
-		return;
-	}
-
-	if ( 'legacy' === navigation.source ) {
-		model.trigger( 'request:edit', {
-			scrollIntoView: true,
-		} );
-
-		setTimeout( activateLegacyCustomCssSection );
-
-		return;
-	}
-
-	if ( ! navigation.styleId ) {
+	if ( ! navigation?.styleId ) {
 		return;
 	}
 
