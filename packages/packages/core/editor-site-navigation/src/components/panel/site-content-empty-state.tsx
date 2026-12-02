@@ -7,12 +7,13 @@ const SUBTITLE_OVERRIDE_SX = {
 };
 
 export type SiteContentEmptyStateProps = {
+	action?: React.ReactNode;
 	description: string;
 	icon: React.ReactNode;
 	title: string;
 };
 
-export function SiteContentEmptyState( { description, icon, title }: SiteContentEmptyStateProps ) {
+export function SiteContentEmptyState( { action, description, icon, title }: SiteContentEmptyStateProps ) {
 	return (
 		<Stack
 			alignItems="center"
@@ -29,6 +30,8 @@ export function SiteContentEmptyState( { description, icon, title }: SiteContent
 			<Typography align="center" maxWidth="240px" variant="caption">
 				{ description }
 			</Typography>
+
+			{ action }
 		</Stack>
 	);
 }

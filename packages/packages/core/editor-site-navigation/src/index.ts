@@ -45,6 +45,7 @@ export { default as SiteContentCollapsibleList } from './components/panel/posts-
 export { default as SiteContentListErrorState } from './components/panel/posts-list/error-state';
 export { PostTypeSiteContentEmptyState } from './components/panel/post-type-site-content-empty-state';
 export { SiteContentEmptyState, type SiteContentEmptyStateProps } from './components/panel/site-content-empty-state';
+export { SiteContentOutlinedActionButton } from './components/panel/site-content-outlined-action-button';
 export { default as SiteContentPaginationActions } from './components/panel/posts-list/post-list-pagination-actions';
 export { usePostListPagination } from './hooks/use-post-list-pagination';
 export { POST_PER_PAGE } from './api/post';

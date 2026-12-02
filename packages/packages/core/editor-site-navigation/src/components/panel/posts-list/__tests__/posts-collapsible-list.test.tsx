@@ -184,6 +184,7 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 
 		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Create your first page to start building your website.' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Create a page' } ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
 	} );
 
@@ -208,6 +209,7 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		expect(
 			screen.getByText( 'Create your first post to share articles, news, and updates.' )
 		).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Create a post' } ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
 	} );
 
