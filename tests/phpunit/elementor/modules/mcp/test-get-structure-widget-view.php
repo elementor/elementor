@@ -3,7 +3,6 @@
 namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
-use Elementor\Modules\CompositeWidgets\WidgetStyles\Document_Widget_Styles;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Structure_View;
 use Elementor\Plugin;
@@ -209,8 +208,79 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		return new Get_Structure_Ability();
 	}
 
+	public function test_index_widgets__covers_a_root_inside_slot_content_and_skips_an_unregistered_one() {
+		// Arrange.
+		$elements = [
+			[
+				'id' => 'outer',
+				'elType' => 'e-flexbox',
+				'part' => 'root',
+				'widget' => $this->widget_marker( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID, Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ),
+				'elements' => [
+					[
+						'id' => 'slot',
+						'elType' => 'e-flexbox',
+						'part' => 'content',
+						'slot' => true,
+						'elements' => [
+							[
+								'id' => 'inner',
+								'elType' => 'e-flexbox',
+								'part' => 'root',
+								'widget' => $this->widget_marker( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ),
+								'elements' => [
+									[
+										'id' => 'inner-title',
+										'elType' => 'widget',
+										'widgetType' => 'e-heading',
+										'part' => 'title',
+										'elements' => [],
+									],
+								],
+							],
+						],
+					],
+				],
+			],
+			[
+				'id' => 'orphan',
+				'elType' => 'e-flexbox',
+				'widget' => $this->widget_marker( 'test/missing' ),
+				'elements' => [],
+			],
+		];
+
+		// Act.
+		$index = Widget_Structure_View::index_widgets( $elements, Composite_Widgets_Registry_Factory::make(), true );
+
+		// Assert.
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ],
+			$index[ Widget_Structure_View::PRESETS_KEY ]['outer']
+		);
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID ],
+			$index[ Widget_Structure_View::PRESETS_KEY ]['inner']
+		);
+		$this->assertArrayHasKey( 'inner-title', $index[ Widget_Structure_View::STYLES_KEY ] );
+		$this->assertArrayNotHasKey( 'orphan', $index[ Widget_Structure_View::PRESETS_KEY ] );
+	}
+
+	private function widget_marker( string $widget_id, ?string $tone = null ): array {
+		$marker = [
+			'id' => $widget_id,
+			'version' => Composite_Widgets_Registry_Factory::WIDGET_VERSION,
+		];
+
+		if ( null !== $tone ) {
+			$marker['values'] = [ 'presets' => [ Composite_Widgets_Registry_Factory::PRESET_ID => $tone ] ];
+		}
+
+		return $marker;
+	}
+
 	private function make_ability_with_widget_styles(): Get_Structure_Ability {
-		return new Get_Structure_Ability( null, null, new Document_Widget_Styles( Composite_Widgets_Registry_Factory::make() ) );
+		return new Get_Structure_Ability( null, null, Composite_Widgets_Registry_Factory::make() );
 	}
 
 	private function given_document_with_widget( string $widget_id, ?string $tone = null ): int {

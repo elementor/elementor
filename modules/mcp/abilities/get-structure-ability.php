@@ -6,10 +6,10 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
 use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
 use Elementor\Modules\AtomicWidgets\Utils\Element_Structure_Title;
+use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widget_Instances;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
-use Elementor\Modules\CompositeWidgets\WidgetStyles\Document_Widget_Styles;
 use Elementor\Modules\DefaultStyles\Default_Styles_Repository;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
@@ -40,16 +40,16 @@ class Get_Structure_Ability extends Abstract_Ability {
 
 	private ?V3_Map_Default_Styles $v3_default_styles;
 
-	private ?Document_Widget_Styles $document_widget_styles;
+	private ?Widgets_Definitions_Registry $composite_widgets_registry;
 
 	public function __construct(
 		?Default_Styles_Repository $default_styles_repository = null,
 		?V3_Map_Default_Styles $v3_default_styles = null,
-		?Document_Widget_Styles $document_widget_styles = null
+		?Widgets_Definitions_Registry $composite_widgets_registry = null
 	) {
 		$this->default_styles_repository = $default_styles_repository;
 		$this->v3_default_styles = $v3_default_styles;
-		$this->document_widget_styles = $document_widget_styles;
+		$this->composite_widgets_registry = $composite_widgets_registry;
 	}
 
 	protected function get_ability_id(): string {
@@ -132,9 +132,9 @@ class Get_Structure_Ability extends Abstract_Ability {
 
 		$document_root_ids = array_column( $elements, 'id' );
 		$repeater_item_ids = $this->get_repeater_item_ids( $elements );
-		$document_widget_styles = $this->get_document_widget_styles();
-		$active_presets_by_root_id = $document_widget_styles ? $document_widget_styles->get_active_presets_by_root_id( $elements ) : [];
-		$widget_styles_by_element_id = $document_widget_styles && $include_content ? $document_widget_styles->get_widget_styles_by_element_id( $elements ) : [];
+		$widget_index = $this->index_widgets( $elements, $include_content );
+		$active_presets_by_root_id = $widget_index[ Widget_Structure_View::PRESETS_KEY ];
+		$widget_styles_by_element_id = $widget_index[ Widget_Structure_View::STYLES_KEY ];
 
 		if ( '' !== $element_id ) {
 			$subtree = Utils::find_element_recursive( $elements, $element_id );
@@ -211,14 +211,15 @@ class Get_Structure_Ability extends Abstract_Ability {
 		return $closed_structure ? $closed_structure->get_repeater_item_ids( $elements ) : [];
 	}
 
-	private function get_document_widget_styles(): ?Document_Widget_Styles {
-		if ( null !== $this->document_widget_styles ) {
-			return $this->document_widget_styles;
-		}
+	private function index_widgets( array $elements, bool $with_styles ): array {
+		$registry = $this->composite_widgets_registry ?? Composite_Widgets_Module::get_active_registry();
 
-		$registry = Composite_Widgets_Module::get_active_registry();
-
-		return $registry ? new Document_Widget_Styles( $registry ) : null;
+		return $registry
+			? Widget_Structure_View::index_widgets( $elements, $registry, $with_styles )
+			: [
+				Widget_Structure_View::PRESETS_KEY => [],
+				Widget_Structure_View::STYLES_KEY => [],
+			];
 	}
 
 	private function hides_site_widgets(): bool {

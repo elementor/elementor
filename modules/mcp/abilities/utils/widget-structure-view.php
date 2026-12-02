@@ -4,8 +4,12 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
+use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Part_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
-use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Styles_Resolver;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
+use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,6 +25,37 @@ class Widget_Structure_View {
 	const UNAVAILABLE_PRO_REQUIRED = 'pro_required';
 	const REPEATER_KEY = 'repeater';
 	const WIDGET_STYLES_KEY = 'widget_styles';
+	const PRESETS_KEY = 'presets';
+	const STYLES_KEY = 'styles';
+
+	/**
+	 * The preset choice of every registered widget root, and, when asked, each part's widget styles.
+	 *
+	 * @return array{presets: array<string, array<string, string>>, styles: array<string, array>}
+	 */
+	public static function index_widgets( array $elements, Widgets_Definitions_Registry $registry, bool $with_styles ): array {
+		$index = [
+			self::PRESETS_KEY => [],
+			self::STYLES_KEY => [],
+		];
+
+		Plugin::$instance->db->iterate_data( $elements, function ( array $node ) use ( $registry, $with_styles, &$index ) {
+			$widget_marker = Widget_Markers::sanitize_widget( $node[ Widget_Markers::WIDGET_KEY ] ?? null );
+			$definition = empty( $widget_marker ) ? null : $registry->get( $widget_marker['id'] );
+
+			if ( $definition && is_string( $node['id'] ?? null ) ) {
+				$index[ self::PRESETS_KEY ][ $node['id'] ] = Preset_Values::get_active( $definition, $widget_marker );
+
+				if ( $with_styles ) {
+					self::index_part_styles( $index[ self::STYLES_KEY ], $node, $definition, $widget_marker );
+				}
+			}
+
+			return $node;
+		} );
+
+		return $index;
+	}
 
 	/**
 	 * @param array                                $skeleton
@@ -54,19 +89,19 @@ class Widget_Structure_View {
 	 * A part's widget styles layer, in cascade order: its default, then each active preset option that styles it.
 	 *
 	 * @param array $skeleton
-	 * @param array $layers   As `Widget_Styles_Resolver::resolve()` returns them for the part.
+	 * @param array $layers Each is `{ source, preset?, option?, variants }`, from `index_widgets()`.
 	 */
 	public static function add_widget_styles( array $skeleton, array $layers ): array {
 		$widget_styles = [];
 
 		foreach ( $layers as $layer ) {
-			$css = Local_Style_Serializer::variants_to_css( $layer[ Widget_Styles_Resolver::VARIANTS_KEY ] );
+			$css = Local_Style_Serializer::variants_to_css( $layer[ Part_Classes::VARIANTS_KEY ] );
 
 			if ( '' === $css ) {
 				continue;
 			}
 
-			$widget_styles[] = array_diff_key( $layer, [ Widget_Styles_Resolver::VARIANTS_KEY => true ] ) + [ 'css' => $css ];
+			$widget_styles[] = array_diff_key( $layer, [ Part_Classes::VARIANTS_KEY => true ] ) + [ 'css' => $css ];
 		}
 
 		if ( ! empty( $widget_styles ) ) {
@@ -93,6 +128,32 @@ class Widget_Structure_View {
 		}
 
 		return $view;
+	}
+
+	/**
+	 * @param array<string, array> $styles        Part element id => its layers, with variants joined in.
+	 * @param array                $root
+	 * @param array                $definition
+	 * @param array                $widget_marker
+	 */
+	private static function index_part_styles( array &$styles, array $root, array $definition, array $widget_marker ): void {
+		$entries = Part_Classes::get_entries( $definition, $widget_marker );
+		$variants_by_class = array_column( Widget_Style_Definitions::build( $definition ), Part_Classes::VARIANTS_KEY, 'id' );
+
+		Template_Parts::walk( $root, function ( array &$part_element, string $part ) use ( $entries, $variants_by_class, &$styles ) {
+			$element_id = $part_element['id'] ?? null;
+
+			if ( ! is_string( $element_id ) || empty( $entries[ $part ] ) ) {
+				return;
+			}
+
+			$styles[ $element_id ] = array_map(
+				fn ( array $entry ) => array_diff_key( $entry, [ Part_Classes::CLASS_KEY => true ] ) + [
+					Part_Classes::VARIANTS_KEY => $variants_by_class[ $entry[ Part_Classes::CLASS_KEY ] ] ?? [],
+				],
+				$entries[ $part ]
+			);
+		} );
 	}
 
 	/**

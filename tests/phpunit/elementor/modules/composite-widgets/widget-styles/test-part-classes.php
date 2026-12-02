@@ -42,6 +42,36 @@ class Test_Part_Classes extends TestCase {
 		], $classes );
 	}
 
+	public function test_get_entries__records_the_source_preset_and_option_in_cascade_order() {
+		// Arrange.
+		$marker = $this->marker_with_presets( [ 'button_style' => 'outline' ] );
+
+		// Act.
+		$entries = Part_Classes::get_entries( $this->icon_button(), $marker );
+
+		// Assert.
+		$this->assertSame( [
+			[
+				'class' => self::ROOT_CLASS,
+				'source' => 'default',
+			],
+			[
+				'class' => 'e-w-elementor_icon-button__root--button_style--outline',
+				'source' => 'preset',
+				'preset' => 'button_style',
+				'option' => 'outline',
+			],
+		], $entries['root'] );
+		$this->assertSame( [
+			[
+				'class' => self::LABEL_OUTLINE_CLASS,
+				'source' => 'preset',
+				'preset' => 'button_style',
+				'option' => 'outline',
+			],
+		], $entries['label'] );
+	}
+
 	public function test_get__falls_back_to_the_preset_default_for_a_missing_or_unknown_option() {
 		// Arrange.
 		$definition = $this->icon_button();
