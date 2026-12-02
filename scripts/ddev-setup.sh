@@ -45,8 +45,16 @@ write_pro_mount() {
 		services:
 		  web:
 		    volumes:
-		      - $pro_path:/var/www/html/.ddev-wp/wp-content/plugins/elementor-pro
+		      - "$pro_path:/var/www/html/.ddev-wp/wp-content/plugins/elementor-pro"
 	YAML
+}
+
+mount_config() {
+	cat "$PRO_COMPOSE_FILE" 2>/dev/null || true
+}
+
+primary_url() {
+	ddev exec printenv DDEV_PRIMARY_URL
 }
 
 configure_wordpress() {
@@ -74,7 +82,7 @@ install_wordpress() {
 
 	ddev wp core download --skip-content --force
 	ddev wp core install \
-		--url="$(ddev describe -j | jq -r .raw.primary_url)" \
+		--url="$(primary_url)" \
 		--title="Elementor $(basename "$ROOT_DIR")" \
 		--admin_user="$ADMIN_USER" \
 		--admin_password="$ADMIN_PASSWORD" \
@@ -94,7 +102,8 @@ activate_plugins() {
 main() {
 	cd "$ROOT_DIR"
 
-	local pro_path
+	local pro_path previous_mount_config
+	previous_mount_config="$(mount_config)"
 	pro_path="$(resolve_pro_path || true)"
 	if [[ -n "$pro_path" ]]; then
 		echo "Mounting Elementor Pro from: $pro_path"
@@ -105,11 +114,15 @@ main() {
 	fi
 
 	prepare_mount_points
-	ddev start
+	if [[ "$(mount_config)" == "$previous_mount_config" ]]; then
+		ddev start
+	else
+		ddev restart
+	fi
 	install_wordpress
 	activate_plugins
 
-	echo "Ready: $(ddev describe -j | jq -r .raw.primary_url)/wp-admin ($ADMIN_USER / $ADMIN_PASSWORD)"
+	echo "Ready: $(primary_url)/wp-admin ($ADMIN_USER / $ADMIN_PASSWORD)"
 }
 
 main "$@"
