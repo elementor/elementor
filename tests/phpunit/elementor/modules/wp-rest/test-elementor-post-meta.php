@@ -2,6 +2,8 @@
 
 namespace Elementor\Testing\Modules\WpRest;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\WpRest\Classes\Elementor_Post_Meta;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -192,6 +194,85 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( $elementor_data, $sanitized );
+	}
+
+	/**
+	 * @dataProvider code_interactions_experiment_states
+	 */
+	public function test_sanitize_elementor_data__keeps_valid_and_drops_invalid_interactions_for_users_without_unfiltered_html( string $state ) {
+		// Arrange.
+		$this->set_code_interactions_state( $state );
+		$this->act_as( 'contributor' );
+		$valid_item = $this->make_interaction_item( 'a\\b' );
+		$elementor_data = $this->make_elementor_data_with_interactions( [ $valid_item, [ '$$type' => 'unknown', 'value' => [] ] ] );
+
+		// Act.
+		$sanitized = json_decode( $this->post_meta->sanitize_elementor_data( $elementor_data ), true );
+
+		// Assert.
+		$items = json_decode( $sanitized[0]['interactions'], true )['items'];
+		$this->assertCount( 1, $items );
+		$this->assertSame( 'a\\b', $items[0]['value']['animation']['value']['effect']['value'] );
+		$this->assertSame( 'load', $items[0]['value']['trigger']['value'] );
+	}
+
+	/**
+	 * @dataProvider code_interactions_experiment_states
+	 */
+	public function test_sanitize_elementor_data__keeps_interactions_untouched_for_users_with_unfiltered_html( string $state ) {
+		// Arrange.
+		$this->set_code_interactions_state( $state );
+		$this->act_as_admin_or_network_admin();
+		$elementor_data = $this->make_elementor_data_with_interactions( [ [ '$$type' => 'unknown', 'value' => [] ] ] );
+
+		// Act.
+		$sanitized = $this->post_meta->sanitize_elementor_data( $elementor_data );
+
+		// Assert.
+		$this->assertSame( $elementor_data, $sanitized );
+	}
+
+	public function code_interactions_experiment_states(): array {
+		return [
+			'experiment on' => [ Experiments_Manager::STATE_ACTIVE ],
+			'experiment off' => [ Experiments_Manager::STATE_INACTIVE ],
+		];
+	}
+
+	private function set_code_interactions_state( string $state ): void {
+		Plugin::$instance->experiments->add_feature( Interactions_Module::get_code_interactions_experiment_data() );
+		Plugin::$instance->experiments->set_feature_default_state( Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
+	}
+
+	private function make_interaction_item( string $effect ): array {
+		$string_prop = fn ( $value ) => [ '$$type' => 'string', 'value' => $value ];
+
+		return [
+			'$$type' => 'interaction-item',
+			'value' => [
+				'trigger' => $string_prop( 'load' ),
+				'animation' => [
+					'$$type' => 'animation-preset-props',
+					'value' => [
+						'effect' => $string_prop( $effect ),
+						'type' => $string_prop( 'in' ),
+						'direction' => $string_prop( '' ),
+					],
+				],
+			],
+		];
+	}
+
+	private function make_elementor_data_with_interactions( array $items ): string {
+		return wp_json_encode( [
+			[
+				'id' => 'abc1234',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'interactions' => wp_json_encode( [ 'items' => $items, 'version' => 1 ] ),
+				'elements' => [],
+			],
+		] );
 	}
 
 	private function make_attributes( array $pairs ): array {

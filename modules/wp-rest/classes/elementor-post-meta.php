@@ -5,6 +5,8 @@ namespace Elementor\Modules\WpRest\Classes;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\Interactions\Parser as Interactions_Parser;
+use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Plugin;
 use Elementor\Utils;
 
@@ -104,6 +106,7 @@ class Elementor_Post_Meta {
 		$elementor_data = Utils::kses_post_deep( $elementor_data );
 		$elementor_data = $this->sanitize_stored_links( $elementor_data );
 		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
+		$elementor_data = $this->sanitize_interactions( $elementor_data );
 
 		return wp_json_encode( $elementor_data );
 	}
@@ -159,6 +162,44 @@ class Elementor_Post_Meta {
 
 			if ( isset( $element['elements'] ) && is_array( $element['elements'] ) ) {
 				$elements[ $index ]['elements'] = $this->sanitize_custom_attributes( $element['elements'] );
+			}
+		}
+
+		return $elements;
+	}
+
+	private function sanitize_interactions( array $elements ): array {
+		$document = [ 'elements' => $elements ];
+
+		$validation = new Interactions_Validation();
+		$document = $validation->sanitize( $document );
+
+		try {
+			$validation->validate();
+		} catch ( \Exception $e ) {
+			$document['elements'] = $this->strip_interactions( $document['elements'] );
+		}
+
+		$parser = new Interactions_Parser( 0 );
+		$document = $parser->assign_interaction_ids( $document );
+
+		return $this->sanitize_interactions_extension( $document['elements'] );
+	}
+
+	protected function sanitize_interactions_extension( array $elements ): array {
+		return $elements;
+	}
+
+	private function strip_interactions( array $elements ): array {
+		foreach ( $elements as $index => $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+
+			unset( $elements[ $index ]['interactions'] );
+
+			if ( isset( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$elements[ $index ]['elements'] = $this->strip_interactions( $element['elements'] );
 			}
 		}
 
