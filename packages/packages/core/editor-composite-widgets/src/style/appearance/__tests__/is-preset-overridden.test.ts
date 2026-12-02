@@ -8,7 +8,7 @@ import {
 import { cleanupRepeaterFixture, setupRepeaterFixture } from '../../../general/__tests__/repeater-fixture';
 import { type CompositeWidgetPreset } from '../../../types';
 import { WIDGET_STYLES_PROVIDER_KEY } from '../../../widget-styles/widget-styles-provider';
-import { isPresetOverridden } from '../is-preset-overridden';
+import { createPartSnapshotReader, isPresetOverridden } from '../is-preset-overridden';
 
 jest.mock( '@elementor/editor-editing-panel', () => ( {
 	...jest.requireActual( '@elementor/editor-editing-panel' ),
@@ -72,7 +72,7 @@ describe( 'isPresetOverridden', () => {
 			rootId: fixture.root.id,
 			preset: PRESET,
 			optionId: 'dark',
-			breakpoint: 'desktop',
+			readPartSnapshot: createPartSnapshotReader( 'desktop' ),
 		} );
 
 		// Assert
@@ -109,7 +109,7 @@ describe( 'isPresetOverridden', () => {
 			rootId: repeaterFixture.root.id,
 			preset: itemPreset,
 			optionId: 'dark',
-			breakpoint: 'desktop',
+			readPartSnapshot: createPartSnapshotReader( 'desktop' ),
 		} );
 
 		// Assert
@@ -125,17 +125,53 @@ describe( 'isPresetOverridden', () => {
 			} ),
 		} as unknown as StylesInheritanceAPI );
 
+		const readPartSnapshot = createPartSnapshotReader( 'desktop' );
+
 		// Act & Assert
 		expect(
-			isPresetOverridden( { rootId: fixture.root.id, preset: PRESET, optionId: 'dark', breakpoint: 'desktop' } )
+			isPresetOverridden( { rootId: fixture.root.id, preset: PRESET, optionId: 'dark', readPartSnapshot } )
 		).toBe( false );
 		expect(
-			isPresetOverridden( {
-				rootId: fixture.root.id,
-				preset: PRESET,
-				optionId: 'missing',
-				breakpoint: 'desktop',
-			} )
+			isPresetOverridden( { rootId: fixture.root.id, preset: PRESET, optionId: 'missing', readPartSnapshot } )
 		).toBe( false );
+	} );
+
+	it( 'should build the inheritance of a part once when presets that style it share a reader', () => {
+		// Arrange
+		givenColorChain( [ 'document-elements-1', WIDGET_STYLES_PROVIDER_KEY ] );
+		jest.mocked( getElementStylesInheritance ).mockClear();
+
+		const readPartSnapshot = createPartSnapshotReader( 'desktop' );
+		const presetsStylingLabel = [ PRESET, { ...PRESET, id: 'label_tone' } ];
+
+		// Act
+		const results = presetsStylingLabel.map( ( preset ) =>
+			isPresetOverridden( { rootId: fixture.root.id, preset, optionId: 'dark', readPartSnapshot } )
+		);
+
+		// Assert
+		expect( results ).toEqual( [ true, true ] );
+		expect( getElementStylesInheritance ).toHaveBeenCalledTimes( 1 );
+		expect( getElementStylesInheritance ).toHaveBeenCalledWith( fixture.label.id );
+	} );
+
+	it( "should read each part at its reader's breakpoint", () => {
+		// Arrange
+		const getSnapshot = jest.fn( () => ( {} ) );
+
+		jest.mocked( getElementStylesInheritance ).mockReturnValue( {
+			getSnapshot,
+		} as unknown as StylesInheritanceAPI );
+
+		const readDesktop = createPartSnapshotReader( 'desktop' );
+		const readTablet = createPartSnapshotReader( 'tablet' );
+
+		// Act
+		readDesktop( fixture.label.id );
+		readTablet( fixture.label.id );
+
+		// Assert
+		expect( getSnapshot ).toHaveBeenNthCalledWith( 1, { breakpoint: 'desktop', state: null } );
+		expect( getSnapshot ).toHaveBeenNthCalledWith( 2, { breakpoint: 'tablet', state: null } );
 	} );
 } );
