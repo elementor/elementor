@@ -186,7 +186,13 @@ class Atomic_Styles_Manager {
 
 		wp_register_style( $handle, false, [], ELEMENTOR_VERSION );
 		wp_enqueue_style( $handle );
-		wp_add_inline_style( $handle, $css );
+		wp_add_inline_style( $handle, $this->escape_style_closing_tags( $css ) );
+	}
+
+	private function escape_style_closing_tags( string $css ): string {
+		$escaped_css = preg_replace( '/<\/(style)/i', '<\\\\/$1', $css );
+
+		return is_string( $escaped_css ) ? $escaped_css : $css;
 	}
 
 	private function render_css( array $styles, string $style_key ) {

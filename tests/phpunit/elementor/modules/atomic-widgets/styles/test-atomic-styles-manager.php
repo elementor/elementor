@@ -250,6 +250,48 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 		$this->assertContains( 'Poppins', Plugin::$instance->frontend->fonts_to_enqueue );
 	}
 
+	public function test_enqueue__in_request_escapes_style_closing_tags() {
+		// Arrange.
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+		$styles_manager->render_in_request();
+
+		$get_style_defs = fn() => [
+			[
+				'id' => $this->test_style_key,
+				'type' => 'class',
+				'variants' => [
+					[
+						'meta' => [
+							'breakpoint' => 'desktop',
+						],
+						'props' => [],
+						'custom_css' => [
+							'raw' => Utils::encode_string( 'color:red;</STYLE><script>alert(1)</script>' ),
+						],
+					],
+				],
+			],
+		];
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager ) use ( $get_style_defs ) {
+			$styles_manager->register( [ $this->test_style_key ], $get_style_defs );
+		}, 100, 1 );
+
+		do_action( 'elementor/post/render', 1 );
+
+		// Act.
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		// Assert.
+		global $wp_styles;
+
+		$inline_css = implode( '', $wp_styles->get_data( $this->test_style_key . '-desktop', 'after' ) );
+
+		$this->assertStringNotContainsStringIgnoringCase( '</style', $inline_css );
+		$this->assertStringContainsString( '<\/STYLE><script>alert(1)</script>', $inline_css );
+	}
+
 	public function test_enqueue__with_multiple_styles_from_multiple_keys() {
 		// Arrange.
 		$styles_manager = new Atomic_Styles_Manager();
