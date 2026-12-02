@@ -44,6 +44,9 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		delete_option( Experiments_Manager::OPTION_PREFIX . Module::ANGIE_IN_PANELS_EXPERIMENT_NAME );
 		delete_option( Module::ANGIE_CONSENT_OPTION );
 		delete_option( Module::ANGIE_BLOCKED_BY_SITE_OPTION );
+		delete_user_meta( get_current_user_id(), Module::ANGIE_USER_CONSENT_META_KEY );
+		delete_user_meta( get_current_user_id(), Module::ANGIE_USER_CONSENT_REVOKED_META_KEY );
+		delete_user_meta( get_current_user_id(), \Elementor\User::INTRODUCTION_KEY );
 		remove_all_filters( 'pre_option_active_plugins' );
 		wp_deregister_script( self::ANGIE_SCRIPT_HANDLE );
 
@@ -59,7 +62,9 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 
 	public function test_is_angie_enabled__true_with_consent() {
 		// Arrange
+		$this->act_as_admin();
 		update_option( Module::ANGIE_CONSENT_OPTION, 'yes' );
+		$this->set_user_consent( Module::ANGIE_USER_CONSENT_VERSION );
 
 		$this->activate_experiment();
 
@@ -111,6 +116,111 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 
 		// Act & Assert
 		$this->assertFalse( Module::is_angie_enabled() );
+	}
+
+	private function set_user_consent( int $version ): void {
+		update_user_meta( get_current_user_id(), Module::ANGIE_USER_CONSENT_META_KEY, [
+			'version' => $version,
+			'timestamp' => time(),
+		] );
+	}
+
+	private function set_legacy_consent(): void {
+		\Elementor\User::set_introduction_viewed( [ 'introductionKey' => 'ai_get_started' ] );
+	}
+
+	/**
+	 * @dataProvider consent_gate_provider
+	 */
+	public function test_is_angie_enabled__consent_gate_combinations( bool $site_consent, string $user_consent, bool $opted_out, bool $site_blocked, bool $expected ) {
+		// Arrange
+		$this->act_as_admin();
+		$this->activate_experiment();
+
+		if ( $site_consent ) {
+			update_option( Module::ANGIE_CONSENT_OPTION, 'yes' );
+		}
+
+		if ( 'current' === $user_consent ) {
+			$this->set_user_consent( Module::ANGIE_USER_CONSENT_VERSION );
+		} elseif ( 'old' === $user_consent ) {
+			$this->set_user_consent( Module::ANGIE_USER_CONSENT_VERSION - 1 );
+		} elseif ( 'legacy' === $user_consent ) {
+			$this->set_legacy_consent();
+		}
+
+		if ( $opted_out ) {
+			update_user_meta( get_current_user_id(), Module::ANGIE_USER_DISABLED_META_KEY, true );
+		}
+
+		if ( $site_blocked ) {
+			update_option( Module::ANGIE_BLOCKED_BY_SITE_OPTION, true );
+		}
+
+		// Act & Assert
+		$this->assertSame( $expected, Module::is_angie_enabled() );
+	}
+
+	public function consent_gate_provider(): array {
+		return [
+			'all consents current' => [ true, 'current', false, false, true ],
+			'site consent off' => [ false, 'current', false, false, false ],
+			'user consent missing' => [ true, 'missing', false, false, false ],
+			'user consent old version' => [ true, 'old', false, false, false ],
+			'legacy ai_get_started' => [ true, 'legacy', false, false, true ],
+			'legacy without site consent' => [ false, 'legacy', false, false, false ],
+			'user opt-out' => [ true, 'current', true, false, false ],
+			'site block' => [ true, 'current', false, true, false ],
+		];
+	}
+
+	public function test_print_angie_config__legacy_consent_writes_new_meta_on_first_boot() {
+		// Arrange
+		$this->act_as_admin();
+		$this->activate_experiment();
+		update_option( Module::ANGIE_CONSENT_OPTION, 'yes' );
+		$this->set_legacy_consent();
+		$this->register_angie_script();
+
+		// Act
+		$this->get_ai_module()->print_angie_config();
+
+		// Assert
+		$meta = get_user_meta( get_current_user_id(), Module::ANGIE_USER_CONSENT_META_KEY, true );
+		$this->assertSame( Module::ANGIE_USER_CONSENT_VERSION, $meta['version'] );
+		$this->assertStringContainsString( '"hasConsent":true', implode( '', wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) );
+	}
+
+	public function test_consent_routes__record_then_revoke_asks_again_even_with_legacy_flag() {
+		// Arrange
+		$this->act_as_admin();
+		$this->activate_experiment();
+		update_option( Module::ANGIE_CONSENT_OPTION, 'yes' );
+		$this->set_legacy_consent();
+		do_action( 'rest_api_init' );
+
+		// Act
+		$record = rest_do_request( new \WP_REST_Request( 'POST', '/elementor/v1/angie/user-consent' ) );
+		$enabled_after_record = Module::is_angie_enabled();
+		$revoke = rest_do_request( new \WP_REST_Request( 'DELETE', '/elementor/v1/angie/user-consent' ) );
+
+		// Assert
+		$this->assertSame( 200, $record->get_status() );
+		$this->assertTrue( $enabled_after_record );
+		$this->assertSame( 200, $revoke->get_status() );
+		$this->assertFalse( Module::is_angie_enabled() );
+	}
+
+	public function test_consent_route__rejects_user_without_edit_posts() {
+		// Arrange
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'subscriber' ] ) );
+		do_action( 'rest_api_init' );
+
+		// Act
+		$response = rest_do_request( new \WP_REST_Request( 'POST', '/elementor/v1/angie/user-consent' ) );
+
+		// Assert
+		$this->assertSame( 403, $response->get_status() );
 	}
 
 	public function test_experiment_is_registered_as_default_inactive() {
