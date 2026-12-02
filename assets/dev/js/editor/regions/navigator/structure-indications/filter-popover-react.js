@@ -34,9 +34,6 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 	const { FilterIcon } = window.elementorV2.icons;
 	const { Link, Stack, Switch, Typography } = window.elementorV2.ui;
 	const { ThemeProvider } = window.elementorV2.editorUi;
-	const ControlFormLabel =
-		window.elementorV2?.editorControls?.ControlFormLabel ||
-		( ( props ) => createElement( 'span', props, props.children ) );
 
 	const optionLabels = {
 		interactions: __( 'Interactions', 'elementor' ),
@@ -70,7 +67,7 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 				title
 			),
 			...Object.entries( optionLabels ).map( ( [ kind, text ] ) => {
-				const name = createElement( ControlFormLabel, { component: 'span' }, text );
+				const name = createElement( 'span', null, text );
 
 				return createElement( 'label', { key: kind }, ...renderRows( kind, name ) );
 			} )

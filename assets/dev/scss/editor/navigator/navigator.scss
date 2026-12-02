@@ -88,6 +88,7 @@ body {
 		display: grid;
 		place-items: center;
 		align-self: center;
+		flex: none;
 		width: 28px;
 		height: 26px;
 		margin-inline-end: 4px;
@@ -97,6 +98,7 @@ body {
 		background: transparent;
 		color: var(--e-a-color-txt);
 		cursor: pointer;
+		outline: 0;
 
 		svg {
 			display: block;
@@ -106,10 +108,13 @@ body {
 		}
 
 		&:hover,
+		&:focus,
 		&:focus-visible,
 		&--active {
 			background: var(--e-a-bg-active);
 			color: var(--e-a-color-txt-accent);
+			outline: 0;
+			box-shadow: none;
 		}
 
 		&--active::after {
@@ -139,11 +144,66 @@ body {
 		border-radius: 8px;
 		background: var(--e-a-bg-default);
 		box-shadow: 0 6px 24px rgb(0 0 0 / 15%);
+		color: var(--e-a-color-txt);
+		font-size: 12px;
 
 		hr {
 			margin: 8px 0 10px;
 			border: 0;
 			border-block-start: var(--e-a-border);
+		}
+
+		.elementor-navigator__structure-filter-group {
+			display: block;
+			width: 100%;
+			min-width: 0;
+			min-inline-size: 0;
+			margin: 0;
+			padding: 0;
+			border: 0;
+
+			legend {
+				display: block;
+				width: 100%;
+				max-width: 100%;
+				float: none;
+				margin: 0 0 4px;
+				padding: 0 4px;
+				font-size: 11px;
+				font-weight: 600;
+				color: var(--e-a-color-txt);
+			}
+
+			label {
+				display: flex;
+				align-items: center;
+				width: 100%;
+				box-sizing: border-box;
+				min-height: 30px;
+				margin: 0;
+				padding: 0 4px;
+				border: 0;
+				border-radius: 4px;
+				cursor: pointer;
+				font-size: 12px;
+				font-weight: 400;
+				color: var(--e-a-color-txt);
+
+				&:hover {
+					background: var(--e-a-bg-hover);
+				}
+
+				> .MuiFormControlLabel-root,
+				> span {
+					flex: 1;
+					min-width: 0;
+				}
+
+				.MuiSwitch-root {
+					flex: none;
+					margin: 0;
+				}
+			}
 		}
 	}
 
@@ -191,8 +251,7 @@ body {
 		}
 	}
 
-	&__structure-filter:focus-visible,
-	&__structure-checkbox-options input:focus-visible {
+	&__structure-filter-popover &__structure-checkbox-options input:focus-visible {
 		outline: 2px solid var(--e-a-color-txt-accent);
 		outline-offset: 1px;
 	}
