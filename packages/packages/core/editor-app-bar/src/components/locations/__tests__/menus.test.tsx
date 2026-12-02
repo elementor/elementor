@@ -1,13 +1,20 @@
 import * as React from 'react';
 import { createMockMenuAction, createMockMenuLink, createMockMenuToggleAction, renderWithTheme } from 'test-utils';
+import { isSidebarEnabled } from '@elementor/editor-sidebar';
 import { __flushAllInjections } from '@elementor/locations';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { DirectionProvider } from '@elementor/ui';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 jest.mock( '@elementor/editor-current-user', () => ( {
 	useCurrentUserCapabilities: () => ( { isAdmin: true, canUser: jest.fn(), capabilities: [] } ),
 } ) );
 
-import { DEFAULT_MAX_TOOLBAR_ACTIONS } from '../../../constants';
+jest.mock( '@elementor/editor-sidebar', () => ( {
+	...jest.requireActual( '@elementor/editor-sidebar' ),
+	isSidebarEnabled: jest.fn( () => false ),
+} ) );
+
+import { DEFAULT_MAX_TOOLBAR_ACTIONS, LOGO_CHEVRON_TEST_ID, SIDEBAR_LOGO_SIZE } from '../../../constants';
 import { AppBarSizeProvider } from '../../../contexts/app-bar-size-context';
 import { integrationsMenu, mainMenu, toolsMenu, utilitiesMenu } from '../../../locations';
 import MainMenuLocation from '../main-menu-location';
@@ -21,6 +28,7 @@ describe( 'Menus components', () => {
 			id: '__reset__',
 		} );
 		__flushAllInjections();
+		jest.mocked( isSidebarEnabled ).mockReturnValue( false );
 	} );
 	describe( 'Main menu', () => {
 		it( 'should render ordered menu items in a popover', () => {
@@ -77,6 +85,92 @@ describe( 'Menus components', () => {
 
 			// Assert.
 			expect( screen.queryByText( 'Integrations' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'should open the main menu when the chevron is clicked', () => {
+			// Arrange.
+			mainMenu.registerAction( {
+				...createMockMenuAction(),
+				id: 'test-action',
+			} );
+
+			renderWithTheme( <MainMenuLocation /> );
+
+			// Act.
+			// eslint-disable-next-line testing-library/no-test-id-queries -- The chevron is decorative (aria-hidden), so it has no role or name.
+			fireEvent.click( screen.getByTestId( LOGO_CHEVRON_TEST_ID ) );
+
+			// Assert.
+			expect( screen.getAllByRole( 'menuitem' ) ).toHaveLength( 1 );
+		} );
+
+		it.each( [
+			[ 'Escape', () => fireEvent.keyDown( screen.getByRole( 'menu' ), { key: 'Escape' } ) ],
+			[ 'a menu item click', () => fireEvent.click( screen.getByRole( 'menuitem' ) ) ],
+		] )( 'should flip the chevron up while open and back down after %s', async ( _, closeMenu ) => {
+			// Arrange.
+			mainMenu.registerAction( {
+				...createMockMenuAction(),
+				id: 'test-action',
+			} );
+
+			renderWithTheme( <MainMenuLocation /> );
+
+			// eslint-disable-next-line testing-library/no-test-id-queries -- The chevron is decorative (aria-hidden), so it has no role or name.
+			const chevron = screen.getByTestId( LOGO_CHEVRON_TEST_ID );
+
+			expect( chevron ).toHaveStyle( { transform: 'rotate(0deg)' } );
+
+			// Act.
+			fireEvent.click( screen.getByRole( 'button', { name: 'Elementor Logo' } ) );
+
+			// Assert.
+			expect( chevron ).toHaveStyle( { transform: 'rotate(180deg)' } );
+
+			// Act.
+			act( closeMenu );
+
+			// Assert.
+			await waitFor( () => expect( chevron ).toHaveStyle( { transform: 'rotate(0deg)' } ) );
+		} );
+
+		it( 'should start the logo at the rail axis instead of centering the wider button when the sidebar is enabled', () => {
+			// Arrange.
+			jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+
+			// Act.
+			renderWithTheme( <MainMenuLocation /> );
+
+			// Assert.
+			// eslint-disable-next-line testing-library/no-node-access -- no accessible role/label exists for this structural layout container.
+			const layout = screen.getByRole( 'button', { name: 'Elementor Logo' } ).parentElement;
+
+			expect( layout ).toHaveStyle( {
+				justifyContent: 'flex-start',
+				paddingInlineStart: `calc((var(--e-editor-sidebar-width) - ${ SIDEBAR_LOGO_SIZE }px) / 2)`,
+			} );
+		} );
+
+		it( 'should keep the rail padding on the inline start side in RTL', () => {
+			// Arrange.
+			jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+
+			// Act.
+			renderWithTheme(
+				<DirectionProvider rtl>
+					<MainMenuLocation />
+				</DirectionProvider>
+			);
+
+			// Assert.
+			// eslint-disable-next-line testing-library/no-node-access -- no accessible role/label exists for this structural layout container.
+			const layout = screen.getByRole( 'button', { name: 'Elementor Logo' } ).parentElement;
+
+			expect( layout ).toHaveStyle( {
+				paddingInlineStart: `calc((var(--e-editor-sidebar-width) - ${ SIDEBAR_LOGO_SIZE }px) / 2)`,
+				paddingLeft: '',
+				paddingRight: '',
+			} );
 		} );
 	} );
 

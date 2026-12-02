@@ -10,7 +10,7 @@
 
 There are 5 types of menus:
 
-- `mainMenu` - Provides access to the main features and functionality of the application. Represented by an Elementor logo that changes to a hamburger.
+- `mainMenu` - Provides access to the main features and functionality of the application. Represented by an Elementor logo with a chevron; the logo changes to a hamburger on hover and while the menu is open.
 - `toolsMenu` - A menu where the user can access various editing tools (e.g. "add widget", "structure", etc.) for manipulating the data or interface in some way. This
   section may contain a limited number of buttons for common tools, as well as a dropdown menu for accessing additional
   ones.
