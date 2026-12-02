@@ -44,7 +44,7 @@ class Test_Json_Handling extends Elementor_Test_Base {
 		$loaded = $postmeta->load_content( $post_id );
 
 		// Assert.
-		$this->assertSame( $value, $loaded['el1']['items'][0]['value'] );
+		$this->assertSame( $value, $loaded['el1'][0]['value'] );
 	}
 
 	/**

@@ -212,7 +212,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		// Assert.
 		$items = json_decode( $sanitized[0]['interactions'], true )['items'];
 		$this->assertCount( 1, $items );
-		$this->assertSame( 'a\\b', $items[0]['value']['animation']['value']['effect']['value'] );
+		$this->assertSame( 'a\\b', $items[0]['value']['animation']['value']['config']['value']['easing']['value'] );
 		$this->assertSame( 'load', $items[0]['value']['trigger']['value'] );
 	}
 
@@ -244,7 +244,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		Plugin::$instance->experiments->set_feature_default_state( Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
 	}
 
-	private function make_interaction_item( string $effect ): array {
+	private function make_interaction_item( string $easing ): array {
 		$string_prop = fn ( $value ) => [ '$$type' => 'string', 'value' => $value ];
 
 		return [
@@ -254,9 +254,20 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 				'animation' => [
 					'$$type' => 'animation-preset-props',
 					'value' => [
-						'effect' => $string_prop( $effect ),
+						'effect' => $string_prop( 'fade' ),
 						'type' => $string_prop( 'in' ),
 						'direction' => $string_prop( '' ),
+						'timing_config' => [
+							'$$type' => 'timing-config',
+							'value' => [
+								'duration' => [ '$$type' => 'number', 'value' => 300 ],
+								'delay' => [ '$$type' => 'number', 'value' => 0 ],
+							],
+						],
+						'config' => [
+							'$$type' => 'animation-config',
+							'value' => [ 'easing' => $string_prop( $easing ) ],
+						],
 					],
 				],
 			],
