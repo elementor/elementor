@@ -59,6 +59,14 @@ configure_wordpress() {
 	ddev wp config set WP_DEBUG_DISPLAY false --raw
 }
 
+prepare_mount_points() {
+	# Docker creates missing bind-mount parents as root on Linux, which breaks wp-cli.
+	local plugins_dir="$ROOT_DIR/.ddev-wp/wp-content/plugins"
+	mkdir -p "$plugins_dir/elementor" "$ROOT_DIR/.ddev-wp/wp-content/mu-plugins"
+	[[ -f "$PRO_COMPOSE_FILE" ]] && mkdir -p "$plugins_dir/elementor-pro"
+	return 0
+}
+
 install_wordpress() {
 	if ddev wp core is-installed >/dev/null 2>&1; then
 		return
@@ -96,6 +104,7 @@ main() {
 		rm -f "$PRO_COMPOSE_FILE"
 	fi
 
+	prepare_mount_points
 	ddev start
 	install_wordpress
 	activate_plugins
