@@ -1,4 +1,4 @@
-import { useAtomicElementsPanelStatus } from '@elementor/editor-atomic-elements-panel';
+import { __useIsPanelOpen as useIsPanelOpen } from '@elementor/editor-panels';
 import {
 	__privateOpenRoute as openRoute,
 	__privateUseRouteStatus as useRouteStatus,
@@ -8,9 +8,11 @@ import { __ } from '@wordpress/i18n';
 
 import { type ExtendedWindow } from '../../../types';
 
+const ATOMIC_ELEMENTS_PANEL_ID = 'atomic-elements-panel';
+
 export default function useActionProps() {
 	const { isActive, isBlocked } = useRouteStatus( 'panel/elements' );
-	const { isOpen: isAtomicPanelOpen } = useAtomicElementsPanelStatus();
+	const isAtomicPanelOpen = useIsPanelOpen( ATOMIC_ELEMENTS_PANEL_ID );
 
 	return {
 		title: __( 'Add Element', 'elementor' ),
