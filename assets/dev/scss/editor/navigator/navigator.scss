@@ -2,8 +2,9 @@ body {
 	--e-editor-navigator-width: 240px;
 	--e-editor-navigator-indicator-width: 3px;
 	--e-editor-navigator-promotion-height: 30px;
-	--e-editor-navigator-structure-filter-width: min(224px, calc(100vw - 16px));
+	--e-editor-navigator-structure-filter-width: min(280px, calc(100vw - 16px));
 	--e-editor-navigator-structure-visibility-toggle-width: 23px;
+	--e-editor-navigator-header-trailing-inset: 16px;
 }
 
 #elementor-navigator {
@@ -58,6 +59,7 @@ body {
 		overflow: visible;
 		border-block-end: var(--e-a-border);
 		color: var(--e-a-color-txt-accent);
+		padding-inline-end: calc(var(--e-editor-navigator-header-trailing-inset) - 10px);
 
 		&__title {
 			flex: 1;
@@ -100,6 +102,19 @@ body {
 		.MuiToggleButton-root {
 			flex: none;
 			margin: 0;
+			border: 0;
+			border-radius: 6px;
+			background: transparent;
+			box-shadow: none;
+			color: var(--e-a-color-txt);
+
+			&:hover,
+			&.Mui-selected {
+				background: var(--e-a-bg-active);
+				border: 0;
+				color: var(--e-a-color-txt-accent);
+				box-shadow: none;
+			}
 		}
 	}
 
@@ -115,9 +130,9 @@ body {
 		height: 28px;
 		margin: 0;
 		padding: 0;
-		border: var(--e-a-border);
+		border: 0;
 		border-radius: 6px;
-		background: var(--e-a-bg-default);
+		background: transparent;
 		color: var(--e-a-color-txt);
 		cursor: pointer;
 		appearance: none;
@@ -236,12 +251,19 @@ body {
 	}
 
 	&__structure-filter-popover-mui {
-		overflow: hidden;
+		overflow: visible;
+		border: 0;
+		background: var(--e-a-bg-default);
+		box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
 	}
 
 	&__structure-filter-popover-content {
 		.MuiFormControlLabel-root {
 			box-sizing: border-box;
+		}
+
+		.MuiSwitch-root {
+			margin-inline: 0;
 		}
 	}
 
@@ -318,18 +340,23 @@ body {
 		}
 	}
 
-	&__structure-filter-empty-host[hidden] {
-		display: none !important;
-	}
-
-	&__elements--structure-filter-empty {
+	#elementor-navigator__elements.elementor-navigator__elements--structure-filter-empty {
 
 		> .elementor-navigator__element {
 			display: none !important;
 		}
 	}
 
-	&__structure-filter-empty {
+	.elementor-navigator__structure-filter-empty-host[hidden] {
+		display: none !important;
+	}
+
+	.elementor-navigator__structure-filter-empty-host {
+		box-sizing: border-box;
+		width: 100%;
+	}
+
+	.elementor-navigator__structure-filter-empty {
 		padding: 24px 16px 16px;
 		text-align: center;
 		color: var(--e-a-color-txt-secondary);
@@ -358,12 +385,19 @@ body {
 
 		button,
 		.elementor-navigator__structure-filter-clear {
+			margin: 0;
+			padding: 0;
+			appearance: none;
 			border: 0;
 			background: transparent;
 			color: var(--e-a-color-txt-accent);
 			cursor: pointer;
 			font-size: 12px;
 			text-decoration: underline;
+
+			&:hover {
+				color: var(--e-a-color-txt-hover);
+			}
 		}
 	}
 

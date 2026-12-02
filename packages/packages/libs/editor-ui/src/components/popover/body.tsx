@@ -11,6 +11,7 @@ type PopoverBodyProps = PropsWithChildren< {
 	width?: number;
 	id?: string;
 	fillWidth?: boolean;
+	overflow?: 'auto' | 'hidden' | 'visible';
 } >;
 
 export const PopoverBody = ( {
@@ -19,6 +20,7 @@ export const PopoverBody = ( {
 	width,
 	id,
 	fillWidth = false,
+	overflow = 'hidden',
 }: PopoverBodyProps ) => {
 	const resolvedWidth = resolvePopoverWidth( width, fillWidth );
 
@@ -28,7 +30,7 @@ export const PopoverBody = ( {
 			flexDirection="column"
 			sx={ {
 				height,
-				overflow: 'hidden',
+				overflow,
 				width: `${ resolvedWidth }px`,
 				maxWidth: fillWidth ? resolvedWidth : 496,
 			} }

@@ -1,5 +1,6 @@
 import { isStructureIndicationsEnabled } from './feature';
 import { collectFilterAncestors, collectMatchingElements } from './filter-tree';
+import { runWithLayerMatchCache } from './layer-data';
 import { getStructureFilters, isStructureFiltering } from './state';
 
 let syncScheduled = false;
@@ -36,8 +37,14 @@ export const syncStructureIndications = () => {
 	const rootModel = rootView.model;
 	const filters = getStructureFilters();
 	const isFiltering = isStructureFiltering();
-	const matches = isFiltering ? collectMatchingElements( rootModel, filters ) : new Set();
-	const ancestors = isFiltering ? collectFilterAncestors( rootModel, matches ) : new Set();
+	const { ancestors, matches } = runWithLayerMatchCache( () => {
+		const filteredMatches = isFiltering ? collectMatchingElements( rootModel, filters ) : new Set();
+		const filteredAncestors = isFiltering
+			? collectFilterAncestors( rootModel, filteredMatches )
+			: new Set();
+
+		return { ancestors: filteredAncestors, matches: filteredMatches };
+	} );
 
 	rootView.recursiveChildInvoke( 'applyStructureIndicationFilter', {
 		ancestors,

@@ -48,9 +48,14 @@ export const setIndicationVisibility = ( kind, isVisible ) => {
 	}
 
 	const key = 'interactions' === kind ? INDICATION_INTERACTIONS_KEY : INDICATION_CUSTOM_CSS_KEY;
+	const nextValue = isVisible ? 'yes' : '';
+	const isCurrentlyVisible = preferences.get( key ) !== '';
 
-	preferences.set( key, isVisible ? 'yes' : '' );
-	elementor.settings.editorPreferences.save();
+	if ( isCurrentlyVisible === isVisible ) {
+		return;
+	}
+
+	preferences.set( key, nextValue );
 };
 
 const getFilterStorageKey = () => {

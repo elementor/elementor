@@ -132,7 +132,7 @@ describe( 'useActiveStyleDefId', () => {
 			[ localStyleId ]: {
 				id: localStyleId,
 				label: 'local',
-				type: 'local',
+				type: 'class',
 				variants: [],
 			},
 		} );

@@ -144,6 +144,12 @@ export function StructureFilterPopover( { api }: Props ) {
 						onMouseDown: ( event: React.MouseEvent ) => {
 							event.stopPropagation();
 						},
+						sx: {
+							border: 'none',
+							boxSizing: 'border-box',
+							maxWidth: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
+							width: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
+						},
 					},
 				} }
 				sx={ {
@@ -174,11 +180,16 @@ export function StructureFilterPopover( { api }: Props ) {
 					}
 					icon={ <FilterIcon aria-hidden fontSize="tiny" /> }
 					onClose={ () => setAnchorEl( null ) }
-					sx={ { pr: 2 } }
+					sx={ { pl: 2, pr: 1 } }
 					title={ __( 'Filters', 'elementor' ) }
 				/>
 				<Divider sx={ { borderWidth: '1px 0 0 0' } } />
-				<PopoverBody fillWidth height="auto" width={ STRUCTURE_FILTER_POPOVER_WIDTH_PX }>
+				<PopoverBody
+					fillWidth
+					height="auto"
+					overflow="visible"
+					width={ STRUCTURE_FILTER_POPOVER_WIDTH_PX }
+				>
 					<Box
 						className="elementor-navigator__structure-filter-popover-content"
 						onMouseDown={ ( event: React.MouseEvent ) => {
@@ -189,8 +200,8 @@ export function StructureFilterPopover( { api }: Props ) {
 							display: 'flex',
 							flexDirection: 'column',
 							gap: 1,
-							px: 2,
-							py: 1.5,
+							paddingBlock: 1.5,
+							paddingInline: 2,
 							width: '100%',
 						} }
 					>
@@ -224,7 +235,7 @@ export function StructureFilterPopover( { api }: Props ) {
 									},
 									'& .MuiSwitch-root': {
 										flex: 'none',
-										marginInlineEnd: 0.5,
+										marginInlineEnd: 0,
 									},
 								} }
 							/>

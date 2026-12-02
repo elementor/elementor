@@ -71,4 +71,13 @@ describe( 'structure indications filter tree', () => {
 		expect( shouldKeepRowInFilteredTree( 'child', matches, ancestors, true ) ).toBe( true );
 		expect( shouldKeepRowInFilteredTree( 'other', matches, ancestors, true ) ).toBe( false );
 	} );
+
+	it( 'returns all rows when filtering is inactive', () => {
+		// Arrange.
+		const matches = new Set();
+		const ancestors = new Set();
+
+		// Act & Assert.
+		expect( shouldKeepRowInFilteredTree( 'any-id', matches, ancestors, false ) ).toBe( true );
+	} );
 } );

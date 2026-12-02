@@ -106,7 +106,39 @@ export const resolveCustomCssNavigation = ( model ) => {
 	return null;
 };
 
-export const hasCustomCssOnLayer = ( model ) => !! resolveCustomCssNavigation( model );
+let customCssOnLayerCache = null;
+
+export const runWithLayerMatchCache = ( callback ) => {
+	customCssOnLayerCache = new Map();
+
+	try {
+		return callback();
+	} finally {
+		customCssOnLayerCache = null;
+	}
+};
+
+const readCustomCssOnLayer = ( model ) => {
+	const cacheKey = model.get( 'id' );
+
+	if ( customCssOnLayerCache?.has( cacheKey ) ) {
+		return customCssOnLayerCache.get( cacheKey );
+	}
+
+	const hasCss = !! resolveCustomCssNavigation( model );
+
+	customCssOnLayerCache?.set( cacheKey, hasCss );
+
+	return hasCss;
+};
+
+export const hasCustomCssOnLayer = ( model ) => {
+	if ( customCssOnLayerCache ) {
+		return readCustomCssOnLayer( model );
+	}
+
+	return !! resolveCustomCssNavigation( model );
+};
 
 export const layerMatchesStructureFilter = ( model, filters ) => {
 	if ( ! isV4NavigatorElement( model ) ) {
