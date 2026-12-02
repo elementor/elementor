@@ -9,7 +9,6 @@ export { SamplingMessageSchema } from '@modelcontextprotocol/sdk/types.js';
 export {
 	isGutenbergEditor,
 	isElementorEditor,
-	isElementorAIActive,
 	hasGutenbergUI,
 	ensureElementorFrontend,
 	isElementorEditorReady,
