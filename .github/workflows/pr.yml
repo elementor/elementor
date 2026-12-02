@@ -539,7 +539,7 @@ jobs:
   summarize:
     name: Summarize PR checks
     runs-on: ubuntu-22.04
-    needs: [detect-changes, install, build, lint-js, lint-php, jest, js-qunit, phpunit, playwright]
+    needs: [detect-changes, install, build, lint-js, lint-php, jest, js-qunit, phpunit, plugin-check, playwright]
     if: |
       always() &&
       github.event_name == 'pull_request' && (
@@ -550,6 +550,7 @@ jobs:
         needs.jest.result == 'failure' ||
         needs.js-qunit.result == 'failure' ||
         needs.phpunit.result == 'failure' ||
+        needs.plugin-check.result == 'failure' ||
         needs.playwright.result == 'failure'
       )
     permissions:
@@ -567,6 +568,7 @@ jobs:
           JEST_RESULT: ${{ needs.jest.result }}
           QUNIT_RESULT: ${{ needs.js-qunit.result }}
           PHPUNIT_RESULT: ${{ needs.phpunit.result }}
+          PLUGIN_CHECK_RESULT: ${{ needs.plugin-check.result }}
           PLAYWRIGHT_RESULT: ${{ needs.playwright.result }}
         with:
           script: |
@@ -591,6 +593,7 @@ jobs:
               ['Jest', process.env.JEST_RESULT, jobUrl('Jest')],
               ['QUnit', process.env.QUNIT_RESULT, jobUrl('QUnit')],
               ['PHPUnit', process.env.PHPUNIT_RESULT, jobUrl('PHPUnit')],
+              ['Plugin Check', process.env.PLUGIN_CHECK_RESULT, jobUrl('Plugin Check')],
               ['Playwright', process.env.PLAYWRIGHT_RESULT, jobUrl('Playwright')],
             ];
 
@@ -634,6 +637,7 @@ jobs:
       - jest
       - js-qunit
       - phpunit
+      - plugin-check
       - playwright
     if: always() && !cancelled()
     steps:
@@ -769,6 +773,8 @@ jobs:
           QUNIT_RESULT: ${{ needs.js-qunit.result }}
           PHPUNIT_RESULT: ${{ needs.phpunit.result }}
           PLAYWRIGHT_RESULT: ${{ needs.playwright.result }}
+          PLUGIN_CHECK_RESULT: ${{ needs.plugin-check.result }}
+          PLUGIN_CHECK_CHANGED: ${{ needs.detect-changes.outputs.plugin_check == 'true' }}
           JS_CHANGED: ${{ needs.detect-changes.outputs.js == 'true' }}
           PHP_CHANGED: ${{ needs.detect-changes.outputs.php == 'true' }}
           PLAYWRIGHT_ONLY_EVENT: ${{ github.event.action == 'ready_for_review' }}
@@ -806,6 +812,13 @@ jobs:
                   FAILED=1
                 fi
               done
+            fi
+          fi
+
+          if [ "$PLAYWRIGHT_ONLY_EVENT" != "true" ] && [ "$PLUGIN_CHECK_CHANGED" = "true" ] && [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            if [ "$PLUGIN_CHECK_RESULT" != "success" ]; then
+              echo "Plugin Check was required but result was: $PLUGIN_CHECK_RESULT"
+              FAILED=1
             fi
           fi
 
