@@ -1,21 +1,20 @@
 import * as React from 'react';
-import { PageTypeIcon } from '@elementor/icons';
 import { render, screen } from '@testing-library/react';
 
 import { PostTypeSiteContentEmptyState } from '../post-type-site-content-empty-state';
 import { SiteContentEmptyState } from '../site-content-empty-state';
 
 describe( 'SiteContentEmptyState', () => {
-	it( 'renders icon, title, and description', () => {
-		const { container } = render(
+	it( 'renders title and description', () => {
+		render(
 			<SiteContentEmptyState
 				description="Create your first page to start building your website."
-				icon={ <PageTypeIcon fontSize="large" /> }
+				icon={ <span>Icon</span> }
 				title="No pages yet"
 			/>
 		);
 
-		expect( container.querySelector( 'svg' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Icon' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Create your first page to start building your website.' ) ).toBeInTheDocument();
 	} );
@@ -33,6 +32,8 @@ describe( 'PostTypeSiteContentEmptyState', () => {
 		render( <PostTypeSiteContentEmptyState type="post" /> );
 
 		expect( screen.getByText( 'No posts yet' ) ).toBeInTheDocument();
-		expect( screen.getByText( 'Create your first post to share articles, news, and updates.' ) ).toBeInTheDocument();
+		expect(
+			screen.getByText( 'Create your first post to share articles, news, and updates.' )
+		).toBeInTheDocument();
 	} );
 } );
