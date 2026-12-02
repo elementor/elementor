@@ -3,7 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
-use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -22,22 +22,32 @@ class Widget_Styles_Registrar {
 	 */
 	const DEFINITIONS_CHANGED_ACTION = 'elementor/composite-widgets/definitions/changed';
 
-	/** @var callable(): Widgets_Definitions_Registry */
-	private $get_registry;
+	/**
+	 * Fallbacks for providers that don't add to the definitions revision.
+	 */
+	const INVALIDATE_ACTIONS = [
+		'elementor/core/files/clear_cache',
+		self::DEFINITIONS_CHANGED_ACTION,
+		'activated_plugin',
+		'deactivated_plugin',
+		'upgrader_process_complete',
+	];
 
-	public function __construct( callable $get_registry ) {
-		$this->get_registry = $get_registry;
+	private Compiled_Definitions_Cache $definitions_cache;
+
+	public function __construct( Compiled_Definitions_Cache $definitions_cache ) {
+		$this->definitions_cache = $definitions_cache;
 	}
 
 	public function register_hooks(): void {
 		add_action(
 			'elementor/atomic-widgets/styles/register',
-			fn( Atomic_Styles_Manager $styles_manager ) => $styles_manager->register( [ self::STYLES_KEY ], fn() => $this->get_styles() ),
+			fn( Atomic_Styles_Manager $styles_manager ) => $this->register_styles( $styles_manager ),
 			self::REGISTER_PRIORITY,
 			1
 		);
 
-		foreach ( [ 'elementor/core/files/clear_cache', self::DEFINITIONS_CHANGED_ACTION, 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete' ] as $hook ) {
+		foreach ( self::INVALIDATE_ACTIONS as $hook ) {
 			add_action( $hook, fn() => $this->invalidate_cache() );
 		}
 	}
@@ -45,14 +55,31 @@ class Widget_Styles_Registrar {
 	public function get_styles(): array {
 		$styles = [];
 
-		foreach ( ( $this->get_registry )()->all() as $definition ) {
+		foreach ( $this->definitions_cache->get() as $definition ) {
 			$styles = array_merge( $styles, Widget_Style_Definitions::build( $definition ) );
 		}
 
 		return $styles;
 	}
 
+	/**
+	 * Copies render their classes from the current definitions, so the styles file is rebuilt as soon as the
+	 * definitions revision moves, instead of waiting for a cache clear.
+	 */
+	private function register_styles( Atomic_Styles_Manager $styles_manager ): void {
+		if ( $this->definitions_cache->has_styles_revision_changed() ) {
+			$this->clear_styles();
+		}
+
+		$styles_manager->register( [ self::STYLES_KEY ], fn() => $this->get_styles() );
+	}
+
 	private function invalidate_cache(): void {
+		$this->definitions_cache->clear();
+		$this->clear_styles();
+	}
+
+	private function clear_styles(): void {
 		do_action( 'elementor/atomic-widgets/styles/clear', [ self::STYLES_KEY ] );
 	}
 }
