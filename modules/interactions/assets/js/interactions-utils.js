@@ -15,16 +15,18 @@ import {
 	preserveTransformKeyframes,
 } from './interactions-shared-utils.js';
 
+const SUPPORTED_TRIGGERS = [ 'load', 'scrollIn', 'scrollOut' ];
+const SUPPORTED_EFFECTS = [ 'fade', 'slide', 'scale' ];
+
 function isSupportedInteraction( animationConfig ) {
-	if ( ! [ 'load', 'scrollIn', 'scrollOut' ].includes( animationConfig.trigger ) ) {
-		return false;
-	}
+	return SUPPORTED_TRIGGERS.includes( animationConfig.trigger ) && SUPPORTED_EFFECTS.includes( animationConfig.effect );
+}
 
-	if ( 'custom' === animationConfig.effect ) {
-		return false;
-	}
+export function hasCodeEffect( interaction ) {
+	const payload = ( 'interaction-item' === interaction?.$$type && interaction?.value ) ? interaction.value : interaction;
+	const animation = unwrapInteractionValue( payload?.animation );
 
-	return true;
+	return !! animation?.code_effect;
 }
 
 function skipInteraction( animationConfig ) {

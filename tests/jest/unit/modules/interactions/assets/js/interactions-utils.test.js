@@ -8,6 +8,7 @@ import {
 	extractInteractionId,
 	getAnimateFunction,
 	getInViewFunction,
+	hasCodeEffect,
 	waitForAnimateFunction,
 	parseInteractionsData,
 } from 'elementor/modules/interactions/assets/js/interactions-utils';
@@ -44,9 +45,18 @@ describe( 'interactions-utils', () => {
 			expect( result ).toBe( true );
 		} );
 
-		it( 'should skip interaction when effect is custom', () => {
-			const result = skipInteraction( { trigger: 'load', effect: 'custom' } );
+		it.each( [ 'custom', 'code', 'unknown-effect' ] )( 'should skip interaction when effect is %s', ( effect ) => {
+			const result = skipInteraction( { trigger: 'load', effect } );
 			expect( result ).toBe( true );
+		} );
+
+		it.each( [ 'fade', 'slide', 'scale' ] )( 'should not skip interaction when effect is %s', ( effect ) => {
+			window.innerWidth = 1024;
+
+			initBreakpoints();
+
+			const result = skipInteraction( { trigger: 'load', effect, breakpoints: { excluded: [ 'mobile' ] } } );
+			expect( result ).toBe( false );
 		} );
 
 		it( 'should skip interaction when breakpoint is excluded', () => {
@@ -77,6 +87,41 @@ describe( 'interactions-utils', () => {
 			} );
 
 			expect( result ).toBe( false );
+		} );
+	} );
+
+	describe( 'hasCodeEffect', () => {
+		const createItem = ( animationValue ) => ( {
+			$$type: 'interaction-item',
+			value: {
+				trigger: { $$type: 'string', value: 'load' },
+				animation: { $$type: 'animation-preset-props', value: animationValue },
+			},
+		} );
+
+		it( 'should be true for an item that carries a code effect', () => {
+			const item = createItem( {
+				effect: { $$type: 'string', value: 'code' },
+				code_effect: { $$type: 'code-effect', value: {} },
+			} );
+
+			expect( hasCodeEffect( item ) ).toBe( true );
+		} );
+
+		it( 'should be false for a custom effect item', () => {
+			const item = createItem( {
+				effect: { $$type: 'string', value: 'custom' },
+				custom_effect: { $$type: 'custom-effect', value: {} },
+			} );
+
+			expect( hasCodeEffect( item ) ).toBe( false );
+		} );
+
+		it( 'should be false for a preset item and for a legacy animation name', () => {
+			const item = createItem( { effect: { $$type: 'string', value: 'fade' } } );
+
+			expect( hasCodeEffect( item ) ).toBe( false );
+			expect( hasCodeEffect( 'load-fade-in--600-0' ) ).toBe( false );
 		} );
 	} );
 
