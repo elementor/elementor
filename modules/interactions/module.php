@@ -66,9 +66,6 @@ class Module extends BaseModule {
 			'hidden' => true,
 			'default' => Experiments_Manager::STATE_INACTIVE,
 			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
-			'dependencies' => [
-				AtomicWidgetsModule::EXPERIMENT_NAME,
-			],
 		];
 	}
 
