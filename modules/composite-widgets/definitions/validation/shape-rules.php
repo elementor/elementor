@@ -38,6 +38,10 @@ class Shape_Rules {
 			$errors->add( 'source', Definition_Error_Codes::DEFINITION_INVALID );
 		}
 
+		if ( isset( $definition['description'] ) && ! is_string( $definition['description'] ) ) {
+			$errors->add( 'description', Definition_Error_Codes::DEFINITION_INVALID );
+		}
+
 		foreach ( self::OPTIONAL_STRING_KEYS as $key ) {
 			if ( isset( $definition[ $key ] ) && ! $this->is_non_empty_string( $definition[ $key ] ) ) {
 				$errors->add( $key, Definition_Error_Codes::DEFINITION_INVALID );

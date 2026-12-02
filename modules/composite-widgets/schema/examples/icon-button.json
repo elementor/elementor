@@ -3,6 +3,7 @@
 	"version": 1,
 	"source": "code",
 	"title": "Icon button",
+	"description": "Button with a text label and an icon.",
 	"icon": "eicon-button",
 	"category": "v4-elements",
 	"detachable": true,

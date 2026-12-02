@@ -58,6 +58,7 @@ Integer post id of a reusable component from `elementor/list-components`. This i
 
 # COMPOSITE WIDGETS
 When `elementor/list-resources` lists [elementor://composite-widgets], read it before placing a ready-made widget with the `<e-widget>` tag; it has the widget ids and the rules for configuring their parts. Without that resource, `<e-widget>` is not available.
+Before building a block from atoms, check that resource and prefer an insertable widget whose `description` matches the request, placing it with `<e-widget>`.
 
 # COMPONENTS (only when explicitly requested)
 Elementor components are reusable widget compositions; global classes are reusable styles. Do not substitute one for the other.

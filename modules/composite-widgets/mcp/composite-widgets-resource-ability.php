@@ -61,6 +61,7 @@ class Composite_Widgets_Resource_Ability extends Abstract_Ability {
 	 */
 	private function get_usage(): array {
 		return [
+			__( 'Before building a block from atoms, check each widget\'s description here and prefer an insertable widget whose description matches the request, placing it with <e-widget>.', 'elementor' ),
 			__( 'Place a widget in elementor/build-composition as the self-closing leaf tag <e-widget configuration-id="buy-button"/>, with element_config { "buy-button": { "widget_id": "<widget id>" } } only. <e-widget> takes no children.', 'elementor' ),
 			__( 'Configure a part under the key "<configuration-id>.<part>" (e.g. "buy-button.label") in element_config, style, classes and interactions, with that part element\'s own schema. The widget\'s configuration-id alone styles its root. A key that matches no part is skipped with a widget_part_not_found warning; never use a part key as another element\'s configuration-id.', 'elementor' ),
 			__( 'Parts marked "repeated": true exist once per repeater item, so they can\'t be configured at insertion (widget_part_repeated warning); edit each item with elementor/manage-elements afterwards.', 'elementor' ),

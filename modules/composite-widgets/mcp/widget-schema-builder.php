@@ -20,7 +20,7 @@ class Widget_Schema_Builder {
 	public static function build( array $definition ): array {
 		$parts = Template_Parts::describe( $definition['template'] );
 
-		return [
+		$schema = [
 			'id' => $definition['id'],
 			'title' => $definition['title'] ?? $definition['id'],
 			'source' => $definition['source'],
@@ -30,6 +30,12 @@ class Widget_Schema_Builder {
 			'parts' => $parts,
 			'fields' => self::build_fields( $definition['general'] ?? [], $parts ),
 		];
+
+		if ( isset( $definition['description'] ) && is_string( $definition['description'] ) ) {
+			$schema['description'] = $definition['description'];
+		}
+
+		return $schema;
 	}
 
 	/**
