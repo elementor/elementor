@@ -469,7 +469,7 @@ jobs:
       needs.detect-changes.result == 'success' &&
       needs.detect-changes.outputs.plugin_check == 'true' &&
       (needs.build.result == 'success' || needs.build.result == 'skipped') &&
-      (github.event.action != 'labeled' || contains(fromJSON(env.CI_TRIGGER_LABELS), github.event.label.name))
+      (github.event.action != 'labeled' || contains(fromJSON('["run-tests","full-browser-compatibility"]'), github.event.label.name))
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
