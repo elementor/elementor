@@ -5,8 +5,10 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp\Preview;
 use Elementor\Core\Base\Document;
 use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
 use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Cache;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
+use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
 use Elementor\Modules\Mcp\Preview\Preview_Token;
 use Elementor\Modules\Mcp\Preview\Public_Preview_Handler;
 use Elementor\Plugin;
@@ -23,6 +25,7 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 
 	const LIVE_COLOR = '#111111';
 	const STAGED_COLOR = '#222222';
+	const MIGRATIONS_MANIFEST_HASH = 'manifest-hash';
 
 	private Public_Preview_Handler $handler;
 
@@ -213,6 +216,7 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 			'post css' => [ Post_CSS::META_KEY ],
 			'element cache' => [ Document::CACHE_META_KEY ],
 			'page assets' => [ Assets::ASSETS_META_KEY ],
+			'interactions cache' => [ Interactions_Postmeta::META_KEY ],
 		];
 	}
 
@@ -267,6 +271,31 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( '', get_post_meta( $post_id, $meta_key, true ) );
 		$this->assertSame( 'live-value', $this->get_stored_meta( $post_id, $meta_key ) );
+	}
+
+	public function test_valid_token__live_migration_state_does_not_skip_snapshot_migration() {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		Migrations_Cache::mark_as_migrated( $post_id, Document::ELEMENTOR_DATA_META_KEY, self::MIGRATIONS_MANIFEST_HASH );
+
+		// Act.
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Assert.
+		$this->assertFalse( Migrations_Cache::is_migrated( $post_id, Document::ELEMENTOR_DATA_META_KEY, self::MIGRATIONS_MANIFEST_HASH ) );
+	}
+
+	public function test_valid_token__migration_state_writes_stay_in_the_request() {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Act.
+		Migrations_Cache::mark_as_migrated( $post_id, Document::ELEMENTOR_DATA_META_KEY, self::MIGRATIONS_MANIFEST_HASH );
+
+		// Assert.
+		$this->assertTrue( Migrations_Cache::is_migrated( $post_id, Document::ELEMENTOR_DATA_META_KEY, self::MIGRATIONS_MANIFEST_HASH ) );
+		$this->assertSame( 0, $this->count_stored_migration_states( $post_id ) );
 	}
 
 	public function test_valid_token__snapshot_key_writes_do_not_reach_the_live_post() {
@@ -454,6 +483,16 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 			"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s",
 			$post_id,
 			$meta_key
+		) );
+	}
+
+	private function count_stored_migration_states( int $post_id ): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var( $wpdb->prepare(
+			"SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key LIKE %s",
+			$post_id,
+			$wpdb->esc_like( '_elementor_migrations_state_' ) . '%'
 		) );
 	}
 

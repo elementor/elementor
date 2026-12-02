@@ -5,8 +5,10 @@ namespace Elementor\Modules\Mcp\Preview;
 use Elementor\Core\Base\Document;
 use Elementor\Core\Base\Elements_Iteration_Actions\Assets;
 use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Cache;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
+use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -29,6 +31,7 @@ class Public_Preview_Handler {
 		Post_CSS::META_KEY,
 		Document::CACHE_META_KEY,
 		Assets::ASSETS_META_KEY,
+		Interactions_Postmeta::META_KEY,
 	];
 
 	const CSS_PRINT_METHOD_PRE_OPTION = 'pre_option_elementor_css_print_method';
@@ -165,11 +168,15 @@ class Public_Preview_Handler {
 	}
 
 	public function filter_post_metadata( $value, $object_id, $meta_key, $single ) {
-		if ( ! $this->is_active_post( $object_id ) || ! array_key_exists( $meta_key, $this->previewed_meta ) ) {
+		if ( ! $this->is_active_post( $object_id ) ) {
 			return $value;
 		}
 
-		$values = $this->previewed_meta[ $meta_key ];
+		if ( ! array_key_exists( $meta_key, $this->previewed_meta ) && ! $this->is_render_state_key( $meta_key ) ) {
+			return $value;
+		}
+
+		$values = $this->previewed_meta[ $meta_key ] ?? [];
 
 		if ( empty( $values ) ) {
 			return $single ? [ '' ] : [];
@@ -206,15 +213,16 @@ class Public_Preview_Handler {
 				$this->previewed_meta[ $meta_key ] = $values;
 			}
 		}
-
-		foreach ( self::RENDER_STATE_META_KEYS as $meta_key ) {
-			$this->previewed_meta[ $meta_key ] = [];
-		}
 	}
 
 	private function is_previewed_meta_key( $object_id, $meta_key ): bool {
 		return $this->is_active_post( $object_id )
-			&& ( in_array( $meta_key, self::SNAPSHOT_META_KEYS, true ) || in_array( $meta_key, self::RENDER_STATE_META_KEYS, true ) );
+			&& ( in_array( $meta_key, self::SNAPSHOT_META_KEYS, true ) || $this->is_render_state_key( $meta_key ) );
+	}
+
+	private function is_render_state_key( $meta_key ): bool {
+		return in_array( $meta_key, self::RENDER_STATE_META_KEYS, true )
+			|| ( is_string( $meta_key ) && Migrations_Cache::is_state_meta_key( $meta_key ) );
 	}
 
 	private function is_active_post( $object_id ): bool {
