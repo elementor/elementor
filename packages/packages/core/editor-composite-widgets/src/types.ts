@@ -77,6 +77,8 @@ export type CompositeWidgetStyle = {
 	quick_edit?: CompositeWidgetQuickEdit[];
 };
 
+export type CompositeWidgetSource = 'code' | 'site';
+
 export type CompositeWidgetPresetValues = Record< string, string >;
 
 type PartClassNames = Record< string, string >;
@@ -94,6 +96,7 @@ export type CompositeWidgetStyles = {
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
+	source: CompositeWidgetSource;
 	title: string;
 	icon?: string;
 	template: CompositeWidgetTemplateNode;
@@ -101,6 +104,7 @@ export type CompositeWidgetDefinition = {
 	style?: CompositeWidgetStyle;
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
+	insertable?: boolean;
 };
 
 export type CompositeWidgetDefinitions = Record< string, CompositeWidgetDefinition >;
