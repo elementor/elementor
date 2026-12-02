@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { PageTypeIcon, PostTypeIcon } from '@elementor/icons';
+import { Button } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { type Slug } from '../../api/post';
 import { usePostListContext } from '../../contexts/post-list-context';
 import useCanCreate from '../../hooks/use-can-create';
 import { SiteContentEmptyState } from './site-content-empty-state';
-import { SiteContentOutlinedActionButton } from './site-content-outlined-action-button';
 
 type PostTypeEmptyStateSlug = Extract< Slug, 'page' | 'post' >;
 
@@ -44,12 +44,16 @@ export function PostTypeSiteContentEmptyState( { type }: Props ) {
 	return (
 		<SiteContentEmptyState
 			action={
-				<SiteContentOutlinedActionButton
+				<Button
+					color="secondary"
 					disabled={ ! canCreate }
 					onClick={ () => setEditMode( { mode: 'create', details: {} } ) }
+					size="small"
+					sx={ { mt: 1.5 } }
+					variant="outlined"
 				>
 					{ ctaLabel }
-				</SiteContentOutlinedActionButton>
+				</Button>
 			}
 			description={ description }
 			icon={ icon }

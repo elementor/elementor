@@ -1,11 +1,6 @@
 import * as React from 'react';
 import { Stack, Typography } from '@elementor/ui';
 
-const SUBTITLE_OVERRIDE_SX = {
-	fontSize: '0.875rem !important',
-	fontWeight: '500 !important',
-};
-
 export type SiteContentEmptyStateProps = {
 	action?: React.ReactNode;
 	description: string;
@@ -23,7 +18,7 @@ export function SiteContentEmptyState( { action, description, icon, title }: Sit
 		>
 			{ icon }
 
-			<Typography align="center" color="text.secondary" sx={ SUBTITLE_OVERRIDE_SX } variant="subtitle2">
+			<Typography align="center" color="text.secondary" variant="subtitle2">
 				{ title }
 			</Typography>
 
