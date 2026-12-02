@@ -236,8 +236,9 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 	public function test_rest_update__rejects_excess_interactions_and_preserves_stored_meta() {
 		// Arrange.
 		$this->act_as( 'editor' );
-		$stored = $this->make_elementor_data_with_interactions( [ $this->make_interaction_item( 'linear' ) ] );
-		update_post_meta( $this->post_id, '_elementor_data', wp_slash( $stored ) );
+		$this->revoke_unfiltered_html();
+		update_post_meta( $this->post_id, '_elementor_data', wp_slash( $this->make_elementor_data_with_interactions( [ $this->make_interaction_item( 'linear' ) ] ) ) );
+		$stored = get_post_meta( $this->post_id, '_elementor_data', true );
 		$excess = array_fill( 0, $this->get_interactions_limit() + 1, $this->make_interaction_item( 'linear' ) );
 		$request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
 		$request->set_param( 'meta', [ '_elementor_data' => $this->make_elementor_data_with_interactions( $excess ) ] );
@@ -263,6 +264,10 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( 200, $response->get_status() );
+	}
+
+	private function revoke_unfiltered_html(): void {
+		add_filter( 'map_meta_cap', fn ( $caps, $cap ) => 'unfiltered_html' === $cap ? [ 'do_not_allow' ] : $caps, 10, 2 );
 	}
 
 	private function get_interactions_limit(): int {
