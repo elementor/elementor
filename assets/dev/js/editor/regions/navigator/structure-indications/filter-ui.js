@@ -37,8 +37,8 @@ const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 		const filters = getStructureFilters();
 
 		popover.innerHTML = `
-			<fieldset class="elementor-navigator__structure-filter-group elementor-navigator__structure-indication-options">
-				<legend>${ __( 'Show indications', 'elementor' ) }</legend>
+			<div class="elementor-navigator__structure-filter-group elementor-navigator__structure-indication-options">
+				<p class="elementor-navigator__structure-filter-group__title">${ __( 'Show indications', 'elementor' ) }</p>
 				<label>
 					<span>${ __( 'Interactions', 'elementor' ) }</span>
 					<input type="checkbox" role="switch" data-kind="indication" data-name="interactions" ${ indicationVisibility.interactions ? 'checked' : '' } />
@@ -47,10 +47,10 @@ const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
 					<input type="checkbox" role="switch" data-kind="indication" data-name="css" ${ indicationVisibility.css ? 'checked' : '' } />
 				</label>
-			</fieldset>
+			</div>
 			<hr />
-			<fieldset class="elementor-navigator__structure-filter-group elementor-navigator__structure-checkbox-options">
-				<legend>${ __( 'Filter structure items', 'elementor' ) }</legend>
+			<div class="elementor-navigator__structure-filter-group elementor-navigator__structure-checkbox-options">
+				<p class="elementor-navigator__structure-filter-group__title">${ __( 'Filter structure items', 'elementor' ) }</p>
 				<label>
 					<input type="checkbox" data-kind="filter" data-name="interactions" ${ filters.interactions ? 'checked' : '' } />
 					<span>${ __( 'Interactions', 'elementor' ) }</span>
@@ -59,7 +59,7 @@ const mountPlainStructureFilterPopover = ( button, emptyContainer ) => {
 					<input type="checkbox" data-kind="filter" data-name="css" ${ filters.css ? 'checked' : '' } />
 					<span>${ __( 'Custom CSS', 'elementor' ) }</span>
 				</label>
-			</fieldset>
+			</div>
 		`;
 	};
 
@@ -190,11 +190,31 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 		list.appendChild( emptyContainer );
 	}
 
-	const popoverView = canUseReactFilterPopover()
-		? mountReactStructureFilterPopover( { button, emptyContainer } )
-		: mountPlainStructureFilterPopover( button, emptyContainer );
+	const mountPopoverView = () => (
+		canUseReactFilterPopover()
+			? mountReactStructureFilterPopover( { button, emptyContainer } )
+			: mountPlainStructureFilterPopover( button, emptyContainer )
+	);
+
+	let popoverView = mountPopoverView();
 
 	header.appendChild( popoverView.popover );
+
+	if ( ! canUseReactFilterPopover() ) {
+		const waitForEds = window.setInterval( () => {
+			if ( ! canUseReactFilterPopover() ) {
+				return;
+			}
+
+			window.clearInterval( waitForEds );
+			popoverView.popover.remove();
+			button.replaceChildren();
+			popoverView = mountReactStructureFilterPopover( { button, emptyContainer } );
+			header.appendChild( popoverView.popover );
+		}, 200 );
+
+		window.setTimeout( () => window.clearInterval( waitForEds ), 20000 );
+	}
 
 	window.addEventListener( 'elementor/navigator/structure-indications/synced', ( event ) => {
 		const { detail } = event;

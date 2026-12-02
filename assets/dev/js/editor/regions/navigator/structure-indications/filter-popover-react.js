@@ -11,7 +11,12 @@ export const canUseReactFilterPopover = () => {
 		window.React &&
 		window.ReactDOM?.createRoot &&
 		window.elementorV2?.icons?.FilterIcon &&
+		window.elementorV2?.ui?.Checkbox &&
+		window.elementorV2?.ui?.Divider &&
+		window.elementorV2?.ui?.Link &&
+		window.elementorV2?.ui?.Stack &&
 		window.elementorV2?.ui?.Switch &&
+		window.elementorV2?.ui?.Typography &&
 		window.elementorV2?.editorUi?.ThemeProvider
 	);
 };
@@ -32,7 +37,7 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 	const { createElement } = window.React;
 	const { createRoot, createPortal } = window.ReactDOM;
 	const { FilterIcon } = window.elementorV2.icons;
-	const { Link, Stack, Switch, Typography } = window.elementorV2.ui;
+	const { Checkbox, Divider, Link, Stack, Switch, Typography } = window.elementorV2.ui;
 	const { ThemeProvider } = window.elementorV2.editorUi;
 
 	const optionLabels = {
@@ -43,7 +48,7 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 	const popover = document.createElement( 'div' );
 	popover.id = 'elementor-navigator-structure-filter-popover';
 	popover.setAttribute( 'popover', 'auto' );
-	popover.className = 'elementor-navigator__structure-filter-popover';
+	popover.className = 'elementor-navigator__structure-filter-popover elementor-navigator__structure-filter-popover--eds';
 
 	const mountTarget = document.createElement( 'div' );
 	popover.append( mountTarget );
@@ -52,25 +57,30 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 	let emptyMessage = '';
 	let lastRenderKey = '';
 
-	const renderGroup = ( title, className, renderRows ) => {
+	const rowHoverSx = {
+		borderRadius: 1,
+		minHeight: 30,
+		px: 0.5,
+		'&:hover': {
+			backgroundColor: 'action.hover',
+		},
+	};
+
+	const renderSection = ( title, renderRows ) => {
 		return createElement(
-			'fieldset',
-			{ className: `elementor-navigator__structure-filter-group ${ className }` },
+			Stack,
+			{ gap: 0, width: '100%' },
 			createElement(
 				Typography,
 				{
-					component: 'legend',
 					variant: 'caption',
 					color: 'text.primary',
 					fontWeight: 'bold',
+					sx: { px: 0.5, pb: 0.5 },
 				},
 				title
 			),
-			...Object.entries( optionLabels ).map( ( [ kind, text ] ) => {
-				const name = createElement( 'span', null, text );
-
-				return createElement( 'label', { key: kind }, ...renderRows( kind, name ) );
-			} )
+			...Object.entries( optionLabels ).map( ( [ kind, text ] ) => renderRows( kind, text ) )
 		);
 	};
 
@@ -86,32 +96,45 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 
 		lastRenderKey = renderKey;
 
-		const indications = renderGroup(
-			__( 'Show indications', 'elementor' ),
-			'elementor-navigator__structure-indication-options',
-			( kind, name ) => [
-				name,
+		const indications = renderSection( __( 'Show indications', 'elementor' ), ( kind, text ) =>
+			createElement(
+				Stack,
+				{
+					key: kind,
+					direction: 'row',
+					alignItems: 'center',
+					justifyContent: 'space-between',
+					sx: rowHoverSx,
+				},
+				createElement( Typography, { variant: 'body2', fontSize: 12 }, text ),
 				createElement( Switch, {
 					size: 'small',
 					checked: indicationVisibility[ kind ],
-					inputProps: { role: 'switch' },
+					inputProps: { 'aria-label': text },
 					onChange: ( event ) => {
 						setIndicationVisibility( kind, event.target.checked );
 						lastRenderKey = '';
 						render();
 						scheduleStructureIndicationsSync();
 					},
-				} ),
-			]
+				} )
+			)
 		);
 
-		const filterOptions = renderGroup(
-			__( 'Filter structure items', 'elementor' ),
-			'elementor-navigator__structure-checkbox-options',
-			( kind, name ) => [
-				createElement( 'input', {
-					type: 'checkbox',
+		const filterOptions = renderSection( __( 'Filter structure items', 'elementor' ), ( kind, text ) =>
+			createElement(
+				Stack,
+				{
+					key: kind,
+					direction: 'row',
+					alignItems: 'center',
+					gap: 1,
+					sx: rowHoverSx,
+				},
+				createElement( Checkbox, {
+					size: 'small',
 					checked: filters[ kind ],
+					inputProps: { 'aria-label': text },
 					onChange: ( event ) => {
 						setStructureFilters( {
 							...getStructureFilters(),
@@ -122,8 +145,8 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 						scheduleStructureIndicationsSync();
 					},
 				} ),
-				name,
-			]
+				createElement( Typography, { variant: 'body2', fontSize: 12 }, text )
+			)
 		);
 
 		const icon = createPortal(
@@ -175,7 +198,13 @@ export const mountReactStructureFilterPopover = ( { button, emptyContainer } ) =
 			: null;
 
 		root.render(
-			createElement( ThemeProvider, null, icon, indications, createElement( 'hr' ), filterOptions, emptyState )
+			createElement(
+				ThemeProvider,
+				null,
+				icon,
+				createElement( Stack, { gap: 0, width: '100%' }, indications, createElement( Divider ), filterOptions ),
+				emptyState
+			)
 		);
 	};
 

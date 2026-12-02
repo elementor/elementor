@@ -55,6 +55,7 @@ body {
 	&__header {
 		display: flex;
 		align-items: stretch;
+		overflow: visible;
 		border-block-end: var(--e-a-border);
 		color: var(--e-a-color-txt-accent);
 
@@ -124,8 +125,8 @@ body {
 
 		&--active::after {
 			position: absolute;
-			inset-block-start: -3px;
-			inset-inline-end: -3px;
+			inset-block-start: 2px;
+			inset-inline-end: 2px;
 			width: 6px;
 			height: 6px;
 			border-radius: 50%;
@@ -152,6 +153,10 @@ body {
 		color: var(--e-a-color-txt);
 		font-size: 12px;
 
+		&--eds {
+			padding: 8px 12px;
+		}
+
 		hr {
 			margin: 8px 0 10px;
 			border: 0;
@@ -167,7 +172,8 @@ body {
 			padding: 0;
 			border: 0;
 
-			legend {
+			legend,
+			&__title {
 				display: block;
 				width: 100%;
 				max-width: 100%;
@@ -177,6 +183,10 @@ body {
 				font-size: 11px;
 				font-weight: 600;
 				color: var(--e-a-color-txt);
+			}
+
+			&__title {
+				cursor: default;
 			}
 
 			label {
@@ -458,6 +468,19 @@ body {
 
 				&:not(:hover) {
 					z-index: 0;
+					visibility: hidden;
+					width: 0;
+					min-width: 0;
+					overflow: hidden;
+					pointer-events: none;
+				}
+
+				&:hover {
+					visibility: visible;
+					width: auto;
+					min-width: var(--e-editor-navigator-indicator-width);
+					overflow: visible;
+					pointer-events: auto;
 				}
 			}
 
@@ -605,6 +628,7 @@ body {
 
 		&__structure-indications {
 			display: inline-flex;
+			flex-flow: row nowrap;
 			align-items: center;
 			flex: 0 0 auto;
 			gap: 2px;
