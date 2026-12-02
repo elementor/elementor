@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Widget_Schema_Builder {
 	public static function build( array $definition ): array {
-		$parts = Template_Parts::describe( $definition['template'], Repeaters::get_repeated_part_names( $definition ) );
+		$parts = self::describe_parts( $definition );
 
 		return [
 			'id' => $definition['id'],
@@ -30,12 +30,28 @@ class Widget_Schema_Builder {
 			'insertable' => Module::can_insert( $definition ),
 			'parts' => $parts,
 			'fields' => self::build_fields( $definition['general'] ?? [], $parts ),
+			'repeaters' => self::build_repeaters( $definition, $parts ),
 		];
 	}
 
 	/**
-	 * Repeaters aren't supported by MCP yet, so only section fields and field groups are listed.
+	 * A repeater whose template list is empty has its item's parts in its prototype only.
 	 */
+	private static function describe_parts( array $definition ): array {
+		$repeated_names = Repeaters::get_repeated_part_names( $definition );
+		$parts = Template_Parts::describe( $definition['template'], $repeated_names );
+
+		foreach ( Repeaters::get_entries( $definition ) as $entry ) {
+			$prototype = Repeaters::get_prototype( $definition, $entry );
+
+			if ( null !== $prototype ) {
+				$parts += Template_Parts::describe( $prototype, $repeated_names );
+			}
+		}
+
+		return $parts;
+	}
+
 	private static function build_fields( array $general, array $parts ): array {
 		$fields = [];
 
@@ -48,7 +64,7 @@ class Widget_Schema_Builder {
 				$group_fields = isset( $entry['target'] ) ? [ $entry ] : ( $entry['fields'] ?? [] );
 
 				foreach ( $group_fields as $field ) {
-					$fields[] = self::build_field( $section['section'], $field, $parts );
+					$fields[] = array_merge( [ 'section' => $section['section'] ], self::build_field( $field, $parts ) );
 				}
 			}
 		}
@@ -56,11 +72,30 @@ class Widget_Schema_Builder {
 		return $fields;
 	}
 
-	private static function build_field( string $section, array $field, array $parts ): array {
+	private static function build_repeaters( array $definition, array $parts ): array {
+		return array_values( array_map(
+			fn ( array $entry ) => [
+				'id' => $entry[ Repeaters::REPEATER_KEY ],
+				'label' => $entry['label'],
+				'item' => $entry[ Repeaters::ITEM_KEY ],
+				'container' => $entry[ Repeaters::CONTAINER_KEY ],
+				'min' => $entry[ Repeaters::MIN_KEY ] ?? 0,
+				'max' => $entry[ Repeaters::MAX_KEY ] ?? null,
+				'item_fields' => self::build_repeater_fields( $entry['item_fields'] ?? [], $parts ),
+				'list_fields' => self::build_repeater_fields( $entry['list_fields'] ?? [], $parts ),
+			],
+			Repeaters::get_entries( $definition )
+		) );
+	}
+
+	private static function build_repeater_fields( array $fields, array $parts ): array {
+		return array_map( fn ( array $field ) => self::build_field( $field, $parts ), $fields );
+	}
+
+	private static function build_field( array $field, array $parts ): array {
 		$target = $field['target'];
 
 		return [
-			'section' => $section,
 			'label' => $field['label'],
 			'target' => [
 				'part' => $target['part'],

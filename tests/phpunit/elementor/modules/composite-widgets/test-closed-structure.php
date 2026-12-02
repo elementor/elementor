@@ -113,6 +113,91 @@ class Test_Closed_Structure extends Elementor_Test_Base {
 		$this->assertFalse( Closed_Structure::contains_widget_root( [ [ 'id' => 'plain', 'elType' => 'e-flexbox' ] ] ) );
 	}
 
+	public function test_get_structure_edit_error__lets_repeater_items_change_within_their_list_and_range() {
+		// Arrange.
+		$tree = $this->list_tree( 2 );
+
+		// Act.
+		$results = [
+			'delete' => $this->closed_structure->get_structure_edit_error( $tree, 'delete', 'item-0' ),
+			'duplicate' => $this->closed_structure->get_structure_edit_error( $tree, 'duplicate', 'item-0' ),
+			'move' => $this->closed_structure->get_structure_edit_error( $tree, 'move', 'item-1', 'items' ),
+		];
+
+		// Assert.
+		$this->assertSame( [ 'delete' => null, 'duplicate' => null, 'move' => null ], $results );
+	}
+
+	public function test_get_structure_edit_error__rejects_item_edits_outside_the_range_or_the_list() {
+		// Arrange.
+		$at_min = $this->list_tree( Closed_Structure_Factory::LIST_MIN_ITEMS );
+		$at_max = $this->list_tree( Closed_Structure_Factory::LIST_MAX_ITEMS );
+
+		// Act.
+		$delete = $this->closed_structure->get_structure_edit_error( $at_min, 'delete', 'item-0' );
+		$duplicate = $this->closed_structure->get_structure_edit_error( $at_max, 'duplicate', 'item-0' );
+		$move = $this->closed_structure->get_structure_edit_error( $at_max, 'move', 'item-0', 'list-root' );
+
+		// Assert.
+		$this->assertSame( Closed_Structure::REPEATER_LIMIT_ERROR_CODE, $delete->get_error_code() );
+		$this->assertSame( Closed_Structure::REPEATER_LIMIT_ERROR_CODE, $duplicate->get_error_code() );
+		$this->assertSame( Closed_Structure::ERROR_CODE, $move->get_error_code() );
+	}
+
+	public function test_get_structure_edit_error__keeps_other_parts_closed() {
+		// Act.
+		$item_title = $this->closed_structure->get_structure_edit_error( $this->list_tree( 2 ), 'delete', 'item-title-0' );
+		$part = $this->closed_structure->get_structure_edit_error( $this->tree(), 'duplicate', 'label' );
+
+		// Assert.
+		$this->assertSame( Closed_Structure::ERROR_CODE, $item_title->get_error_code() );
+		$this->assertSame( Closed_Structure::ERROR_CODE, $part->get_error_code() );
+	}
+
+	public function test_get_structure_edit_error__keeps_repeater_items_closed_to_unknown_actions() {
+		// Act.
+		$error = $this->closed_structure->get_structure_edit_error( $this->list_tree( 2 ), 'replace', 'item-0' );
+
+		// Assert.
+		$this->assertSame( Closed_Structure::ERROR_CODE, $error->get_error_code() );
+	}
+
+	public function test_get_repeater_item_ids__maps_each_item_root_to_its_repeater() {
+		// Act.
+		$item_ids = $this->closed_structure->get_repeater_item_ids( array_merge( $this->tree(), $this->list_tree( 2 ) ) );
+
+		// Assert.
+		$this->assertSame( [ 'item-0' => 'items', 'item-1' => 'items' ], $item_ids );
+	}
+
+	private function list_tree( int $item_count ): array {
+		$items = array_map( fn ( int $index ) => [
+			'id' => "item-{$index}",
+			'elType' => 'e-flexbox',
+			'part' => 'item',
+			'elements' => [
+				[ 'id' => "item-title-{$index}", 'elType' => 'widget', 'widgetType' => 'e-heading', 'part' => 'item_title' ],
+			],
+		], range( 0, $item_count - 1 ) );
+
+		return [
+			[
+				'id' => 'list-root',
+				'elType' => 'e-flexbox',
+				'part' => 'root',
+				'widget' => [ 'id' => Closed_Structure_Factory::LIST_WIDGET_ID, 'version' => 1 ],
+				'elements' => [
+					[
+						'id' => 'items',
+						'elType' => 'e-flexbox',
+						'part' => 'items',
+						'elements' => $items,
+					],
+				],
+			],
+		];
+	}
+
 	private function lock_every_part( array $elements ): array {
 		return array_map( function ( array $element ) {
 			if ( isset( $element['part'] ) ) {
