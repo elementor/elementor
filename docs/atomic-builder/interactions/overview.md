@@ -13,7 +13,7 @@ Interactions add motion to atomic (v4) elements. Each element holds an `interact
 | PHP module | `modules/interactions/` |
 | Editor package | `packages/packages/core/editor-interactions/` |
 | Frontend scripts | `modules/interactions/assets/js/` |
-| Animation library | Motion.js (`lib/motion/motion.js`, v14.10.1) |
+| Animation library | Motion.js v14.10.1, built from the `motion` dependency into `assets/js/motion-*.js` by `scripts/motion/build-motion.mjs` and selected per page by `Motion_Build` |
 
 Data is validated on save, cached in postmeta for frontend reads, and executed client-side via Motion.js.
 

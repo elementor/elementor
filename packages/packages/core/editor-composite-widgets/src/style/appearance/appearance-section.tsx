@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 
 import { type CompositeWidgetPreset } from '../../types';
 import { PresetField } from './preset-field';
+import { usePresetsState } from './use-presets-state';
 
 type Props = {
 	rootId: ElementID;
@@ -20,11 +21,23 @@ export function AppearanceSection( { rootId, presets }: Props ) {
 		<SectionsList>
 			<Section title={ __( 'Appearance', 'elementor' ) } defaultExpanded>
 				<SectionContent>
-					{ presets.map( ( preset ) => (
-						<PresetField key={ preset.id } rootId={ rootId } preset={ preset } />
-					) ) }
+					<PresetFields key={ rootId } rootId={ rootId } presets={ presets } />
 				</SectionContent>
 			</Section>
 		</SectionsList>
+	);
+}
+
+function PresetFields( { rootId, presets }: Props ) {
+	const presetsState = usePresetsState( rootId, presets );
+
+	return (
+		<>
+			{ presets.map( ( preset ) => {
+				const state = presetsState[ preset.id ];
+
+				return state && <PresetField key={ preset.id } rootId={ rootId } preset={ preset } state={ state } />;
+			} ) }
+		</>
 	);
 }
