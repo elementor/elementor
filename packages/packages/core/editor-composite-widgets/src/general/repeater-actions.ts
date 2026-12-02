@@ -15,8 +15,6 @@ import { prepareRepeaterItemForInsert } from '../prepare-widget-template-for-ins
 import { type CompositeWidgetRepeater } from '../types';
 import { getRepeaterContainer, getRepeaterItemElements } from './use-repeater-items';
 
-const MIN_ITEMS_FLOOR = 0;
-
 type RepeaterActionArgs = {
 	rootId: ElementID;
 	repeater: CompositeWidgetRepeater;
@@ -55,19 +53,11 @@ export function duplicateRepeaterItems( { rootId, itemIds }: ItemsArgs ) {
 	} );
 }
 
-export function removeRepeaterItems( { rootId, repeater, itemIds }: ItemsArgs ) {
-	const root = getContainer( rootId );
-	const itemCount = root ? getRepeaterItemElements( root, repeater ).length : 0;
-	const removableCount = itemCount - ( repeater.min ?? MIN_ITEMS_FLOOR );
-
-	if ( removableCount <= 0 ) {
-		return;
-	}
-
+export function removeRepeaterItems( { rootId, itemIds }: ItemsArgs ) {
 	removeElements( {
 		title: getElementLabel( rootId ),
 		origin: WIDGET_STRUCTURE_ORIGIN,
-		elementIds: itemIds.slice( 0, removableCount ),
+		elementIds: itemIds,
 	} );
 }
 

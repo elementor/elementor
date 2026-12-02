@@ -78,31 +78,6 @@ describe( 'repeater actions', () => {
 		);
 	} );
 
-	it( "should not remove items below the repeater's minimum", () => {
-		// Arrange
-		const itemIds = fixture.items.map( ( { id } ) => id );
-		const minItems = FEATURES_REPEATER.min ?? 0;
-
-		// Act
-		removeRepeaterItems( { ...actionArgs, itemIds } );
-
-		// Assert
-		expect( removeElements ).toHaveBeenCalledWith(
-			expect.objectContaining( { elementIds: itemIds.slice( 0, itemIds.length - minItems ) } )
-		);
-	} );
-
-	it( 'should remove nothing when the list is already at its minimum', () => {
-		// Arrange
-		const repeater = { ...FEATURES_REPEATER, min: fixture.items.length };
-
-		// Act
-		removeRepeaterItems( { ...actionArgs, repeater, itemIds: [ fixture.items[ 0 ].id ] } );
-
-		// Assert
-		expect( removeElements ).not.toHaveBeenCalled();
-	} );
-
 	it( "should move an item to the target item's position in the container", () => {
 		// Act
 		moveRepeaterItem( { ...actionArgs, from: 1, to: 0 } );
