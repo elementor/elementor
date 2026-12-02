@@ -191,7 +191,9 @@ class Module extends BaseModule {
 			return false;
 		}
 
-		return (bool) User::get_introduction_meta( 'ai_get_started' );
+		$introduction_meta = get_user_meta( $user_id, User::INTRODUCTION_KEY, true );
+
+		return ! empty( $introduction_meta['ai_get_started'] );
 	}
 
 	private static function record_user_ai_consent( int $user_id ): void {
