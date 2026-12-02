@@ -18,6 +18,7 @@ export const canUseReactFilterPopover = () => {
 		window.elementorV2?.editorUi?.ThemeProvider &&
 		window.elementorV2?.ui?.Box &&
 		window.elementorV2?.ui?.Checkbox &&
+		window.elementorV2?.ui?.FormControlLabel &&
 		window.elementorV2?.ui?.Divider &&
 		window.elementorV2?.ui?.Link &&
 		window.elementorV2?.ui?.Popover &&
@@ -48,6 +49,7 @@ const StructureFilterPopover = () => {
 	const {
 		Box,
 		Checkbox,
+		FormControlLabel,
 		Divider,
 		Link,
 		Popover,
@@ -91,7 +93,8 @@ const StructureFilterPopover = () => {
 	const rowHoverSx = {
 		borderRadius: 1,
 		minHeight: 30,
-		px: 0.5,
+		marginInline: 0,
+		width: '100%',
 		'&:hover': {
 			backgroundColor: 'action.hover',
 		},
@@ -107,7 +110,7 @@ const StructureFilterPopover = () => {
 					variant: 'caption',
 					color: 'text.primary',
 					fontWeight: 'bold',
-					sx: { px: 0.5, pb: 0.25 },
+					sx: { pb: 0.25 },
 				},
 				title,
 			),
@@ -217,32 +220,38 @@ const StructureFilterPopover = () => {
 					actions: headerClearAction,
 					icon: createElement( FilterIcon, { fontSize: 'tiny', 'aria-hidden': true } ),
 					onClose: () => setAnchorEl( null ),
+					sx: { pr: 2 },
 					title: __( 'Filters', 'elementor' ),
 				} ),
 				createElement( Divider, { sx: { borderWidth: '1px 0 0 0' } } ),
 				createElement(
 					PopoverBody,
-					{ height: 'auto', width: STRUCTURE_FILTER_POPOVER_WIDTH_PX },
+					{
+						fillWidth: true,
+						height: 'auto',
+						width: STRUCTURE_FILTER_POPOVER_WIDTH_PX,
+					},
 					createElement(
 						Box,
 						{
+							className: 'elementor-navigator__structure-filter-popover-content',
 							onMouseDown: ( event ) => {
 								event.stopPropagation();
 							},
-							sx: { display: 'flex', flexDirection: 'column', gap: 1, px: 2, py: 1.5 },
+							sx: {
+								boxSizing: 'border-box',
+								display: 'flex',
+								flexDirection: 'column',
+								gap: 1,
+								px: 2,
+								py: 1.5,
+								width: '100%',
+							},
 						},
 						renderSection( __( 'Show indications', 'elementor' ), ( kind, text ) =>
-							createElement(
-								Stack,
-								{
-									key: `indication-${ kind }`,
-									direction: 'row',
-									alignItems: 'center',
-									justifyContent: 'space-between',
-									sx: rowHoverSx,
-								},
-								createElement( Typography, { variant: 'body2', fontSize: 12 }, text ),
-								createElement( Switch, {
+							createElement( FormControlLabel, {
+								key: `indication-${ kind }`,
+								control: createElement( Switch, {
 									checked: indicationVisibility[ kind ],
 									inputProps: { 'aria-label': text },
 									onChange: ( event ) => {
@@ -250,7 +259,27 @@ const StructureFilterPopover = () => {
 									},
 									size: 'small',
 								} ),
-							),
+								label: createElement(
+									Typography,
+									{ component: 'span', fontSize: 12, variant: 'body2' },
+									text,
+								),
+								labelPlacement: 'start',
+								sx: {
+									...rowHoverSx,
+									gap: 1,
+									justifyContent: 'space-between',
+									margin: 0,
+									'& .MuiFormControlLabel-label': {
+										flex: 1,
+										textAlign: 'start',
+									},
+									'& .MuiSwitch-root': {
+										flex: 'none',
+										marginInlineEnd: 0.5,
+									},
+								},
+							} ),
 						),
 						createElement( Divider, { sx: { my: 0.25 } } ),
 						renderSection( __( 'Filter structure items', 'elementor' ), ( kind, text ) =>

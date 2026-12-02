@@ -72,6 +72,8 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 
 		if ( 'indication' === input.dataset.kind ) {
 			setIndicationVisibility( input.dataset.name, input.checked );
+			scheduleStructureIndicationsSync();
+			return;
 		}
 
 		if ( 'filter' === input.dataset.kind ) {
@@ -82,9 +84,6 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 			scheduleStructureIndicationsSync();
 			return;
 		}
-
-		renderPopover();
-		scheduleStructureIndicationsSync();
 	} );
 
 	popover.addEventListener( 'toggle', ( event ) => {

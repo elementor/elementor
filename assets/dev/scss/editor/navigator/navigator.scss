@@ -239,6 +239,12 @@ body {
 		overflow: hidden;
 	}
 
+	&__structure-filter-popover-content {
+		.MuiFormControlLabel-root {
+			box-sizing: border-box;
+		}
+	}
+
 	&__structure-filter-group {
 		min-width: 0;
 		margin: 0;
@@ -267,6 +273,17 @@ body {
 	&__structure-indication-options label {
 		justify-content: space-between;
 		gap: 8px;
+		width: 100%;
+
+		> span {
+			flex: 1;
+			text-align: start;
+		}
+
+		input[role='switch'] {
+			flex: none;
+			margin-inline-end: 4px;
+		}
 	}
 
 	&__structure-checkbox-options label {
