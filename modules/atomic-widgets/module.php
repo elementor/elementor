@@ -204,6 +204,7 @@ class Module extends BaseModule {
 		'editor-styles',
 		'editor-styles-repository',
 		'editor-interactions',
+		'editor-navigator-indications',
 		'editor-templates',
 		'editor-design-system',
 		'editor-site-settings',
