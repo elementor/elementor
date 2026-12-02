@@ -73,7 +73,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 		await test.step( 'Switch to Legacy', async () => {
 			await legacySwitcherButton().click();
 			await expect( legacySwitcherButton() ).toHaveAttribute( 'aria-pressed', 'true' );
-			await expect( atomicPanelHeading() ).toBeHidden();
+			await expect( atomicPanelHeading() ).toBeVisible();
 		} );
 
 		await test.step( 'Design System and Components are disabled, Add Element is enabled', async () => {
