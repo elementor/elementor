@@ -67,7 +67,7 @@ Clones the element subtree with fresh IDs, inserted immediately after the source
 
 ### Composite widgets (`e_composite_widgets`)
 
-A widget's parts are closed: only `update` works on them. Repeater items are the exception: an item root (`repeater` in `get-page-structure`) can be deleted or duplicated within the repeater's `min` and `max`, and moved inside its own list (`new_parent_id` = the container part's element ID). The rule lives in `Closed_Structure::get_locked_element_error()`.
+A widget's parts are closed: only `update` works on them. Repeater items are the exception: an item root (`repeater` in `get-page-structure`) can be deleted or duplicated within the repeater's `min` and `max`, and moved inside its own list (`new_parent_id` = the container part's element ID). The rule lives in `Closed_Structure::get_structure_edit_error()`.
 
 ### Output (success)
 

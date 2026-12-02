@@ -190,15 +190,15 @@ class Get_Structure_Ability extends Abstract_Ability {
 		} );
 	}
 
-	/**
-	 * Site widget copies are hidden on the page without access, so their content isn't returned either.
-	 */
 	private function get_repeater_item_ids( array $elements ): array {
 		$closed_structure = Composite_Widgets_Module::get_active_closed_structure();
 
 		return $closed_structure ? $closed_structure->get_repeater_item_ids( $elements ) : [];
 	}
 
+	/**
+	 * Site widget copies are hidden on the page without access, so their content isn't returned either.
+	 */
 	private function hides_site_widgets(): bool {
 		return Plugin::$instance->experiments->is_feature_active( Composite_Widgets_Module::EXPERIMENT_NAME )
 			&& ! Site_Widgets_Access_Controller::can_display();

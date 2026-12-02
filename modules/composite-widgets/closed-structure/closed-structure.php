@@ -56,7 +56,7 @@ class Closed_Structure {
 	public function get_structure_edit_error( array $tree, string $action, string $element_id, ?string $new_parent_id = null ): ?\WP_Error {
 		$item = $this->find_repeater_item( $tree, $element_id );
 
-		if ( null === $item ) {
+		if ( null === $item || ! Repeater_Item_Edits::allows_action( $action ) ) {
 			return $this->element_error( $element_id );
 		}
 

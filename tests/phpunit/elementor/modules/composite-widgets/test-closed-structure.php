@@ -154,6 +154,14 @@ class Test_Closed_Structure extends Elementor_Test_Base {
 		$this->assertSame( Closed_Structure::ERROR_CODE, $part->get_error_code() );
 	}
 
+	public function test_get_structure_edit_error__keeps_repeater_items_closed_to_unknown_actions() {
+		// Act.
+		$error = $this->closed_structure->get_structure_edit_error( $this->list_tree( 2 ), 'replace', 'item-0' );
+
+		// Assert.
+		$this->assertSame( Closed_Structure::ERROR_CODE, $error->get_error_code() );
+	}
+
 	public function test_get_repeater_item_ids__maps_each_item_root_to_its_repeater() {
 		// Act.
 		$item_ids = $this->closed_structure->get_repeater_item_ids( array_merge( $this->tree(), $this->list_tree( 2 ) ) );
