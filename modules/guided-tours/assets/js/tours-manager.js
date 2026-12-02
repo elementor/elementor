@@ -152,15 +152,7 @@ export class GuidedTours {
 			tourId,
 		} );
 
-		this.progressRequest = this.progressRequest.then( () => this.request( this.config.ajax.url, {
-			body,
-			credentials: 'same-origin',
-			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded',
-			},
-			keepalive: true,
-			method: 'POST',
-		} ) ).catch( () => {} );
+		this.postAjax( body );
 	}
 
 	/**
@@ -457,17 +449,7 @@ export class GuidedTours {
 	saveProgressBeforeNavigation( stepId ) {
 		const body = this.createProgressBody( 'in_progress', stepId );
 
-		this.progressRequest = this.progressRequest.then( () => this.request( this.config.ajax.url, {
-			body,
-			credentials: 'same-origin',
-			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded',
-			},
-			keepalive: true,
-			method: 'POST',
-		} ) ).catch( () => {} );
-
-		return this.progressRequest;
+		return this.postAjax( body );
 	}
 
 	resolveDriverStep( options = null ) {
@@ -687,6 +669,17 @@ export class GuidedTours {
 	saveProgress( status, stepId, callback = null ) {
 		const body = this.createProgressBody( status, stepId );
 
+		this.postAjax( body, callback );
+	}
+
+	/**
+	 * Queue a POST to admin-ajax behind earlier progress requests; failures are swallowed.
+	 *
+	 * @param {URLSearchParams} body
+	 * @param {Function|null}   onSuccess
+	 * @return {Promise<void>} The queued request.
+	 */
+	postAjax( body, onSuccess = null ) {
 		this.progressRequest = this.progressRequest.then( () => this.request( this.config.ajax.url, {
 			body,
 			credentials: 'same-origin',
@@ -695,7 +688,9 @@ export class GuidedTours {
 			},
 			keepalive: true,
 			method: 'POST',
-		} ) ).then( () => callback?.() ).catch( () => {} );
+		} ) ).then( () => onSuccess?.() ).catch( () => {} );
+
+		return this.progressRequest;
 	}
 
 	emit( eventName, payload ) {

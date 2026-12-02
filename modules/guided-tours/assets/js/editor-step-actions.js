@@ -26,10 +26,10 @@ const waitFor = ( predicate ) => new Promise( ( resolve ) => {
 	const deadline = Date.now() + EDITOR_ACTION_TIMEOUT_MS;
 
 	const poll = () => {
-		let isDone = true;
+		let isDone = Date.now() >= deadline;
 
 		try {
-			isDone = predicate() || Date.now() >= deadline;
+			isDone = isDone || Boolean( predicate() );
 		} catch ( error ) {}
 
 		if ( isDone ) {

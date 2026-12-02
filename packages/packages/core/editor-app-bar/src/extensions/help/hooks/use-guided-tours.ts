@@ -9,6 +9,7 @@ type GuidedToursWindow = Window & {
 	};
 };
 
+// Contract with the Core runtime: must match START_TOUR_EVENT in modules/guided-tours/assets/js/constants.js.
 const START_TOUR_EVENT = 'elementor/guided-tours/start';
 
 export function useGuidedTours() {

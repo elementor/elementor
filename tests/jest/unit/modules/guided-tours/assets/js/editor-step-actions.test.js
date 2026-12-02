@@ -139,6 +139,7 @@ describe( 'editor step actions', () => {
 	} );
 
 	afterEach( () => {
+		jest.restoreAllMocks();
 		jest.useRealTimers();
 		window.$e = originalE;
 		delete window.elementorV2;
@@ -311,6 +312,34 @@ describe( 'editor step actions', () => {
 
 		// Assert.
 		await expect( result ).resolves.toBeUndefined();
+	} );
+
+	it( 'keeps waiting for the panel while the readiness check throws', async () => {
+		// Arrange.
+		const editor = createEditor( { selection: 'atomic' } );
+		editor.renderOtherPanel();
+		const route = window.$e.route.getMockImplementation();
+		const originalQuerySelectorAll = document.querySelectorAll.bind( document );
+		let throwsLeft = 0;
+		jest.spyOn( document, 'querySelectorAll' ).mockImplementation( ( selector ) => {
+			if ( throwsLeft > 0 ) {
+				throwsLeft--;
+				throw new Error( 'not ready' );
+			}
+
+			return originalQuerySelectorAll( selector );
+		} );
+		window.$e.route.mockImplementation( ( ...args ) => {
+			throwsLeft = 2;
+			route( ...args );
+		} );
+
+		// Act.
+		await runStepAction( 'open-atomic-elements' );
+
+		// Assert.
+		expect( isOn( ATOMIC_SWITCH, 'aria-pressed' ) ).toBe( true );
+		expect( isOn( ELEMENTS_TAB, 'aria-selected' ) ).toBe( true );
 	} );
 
 	it( 'resolves after the timeout when the panel never opens', async () => {
