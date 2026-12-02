@@ -184,9 +184,11 @@ export default class Widgets extends FavoriteType {
 	 * @return {string} favorite key
 	 */
 	getFavoriteKey( model ) {
-		return model.get( 'custom' )?.compositeWidgetId
-			|| model.get( 'widgetType' )
-			|| model.get( 'elType' );
+		if ( model.get( 'custom' )?.compositeWidgetId ) {
+			return model.get( 'custom' )?.compositeWidgetId;
+		}
+
+		return model.get( 'widgetType' ) || model.get( 'elType' );
 	}
 
 	getCompositePanelItem( widget ) {
