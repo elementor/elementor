@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\CompositeWidgets\Mcp;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
@@ -86,7 +87,7 @@ class Widget_Instance_Expander {
 			Editor_Settings::apply_name( $instance, $config_id );
 
 			$config_id_index[ $config_id ] = $instance;
-			$repeated_parts[ $config_id ] = Template_Parts::get_repeated_names( $instance );
+			$repeated_parts[ $config_id ] = Repeaters::get_repeated_part_names( $definition );
 			$this->index_parts( $config_id_index, $config_id, $repeated_parts[ $config_id ], $errors );
 		}
 

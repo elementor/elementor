@@ -1,17 +1,40 @@
 import {
 	animate,
+	animateView,
+	arc,
+	attrEffect,
+	clamp,
 	createScope,
+	cubicBezier,
+	delay,
+	distance,
 	drag,
+	easings,
 	engine,
 	ENGINE_VERSION,
+	frame,
 	hover,
 	inView,
+	interpolate,
 	isAvailable,
+	mapValue,
+	mix,
+	motionValue,
 	press,
+	progress,
+	propEffect,
 	resize,
 	resolve,
 	scroll,
 	setSkipAnimations,
+	springValue,
+	stagger,
+	steps,
+	styleEffect,
+	svgEffect,
+	transform,
+	transformValue,
+	wrap,
 	whenReady,
 } from 'elementor/modules/interactions/assets/js/motion-engine.js';
 
@@ -54,6 +77,25 @@ describe( 'motion-engine', () => {
 			// Act & Assert
 			expect( isAvailable( 'scope' ) ).toBe( false );
 		} );
+
+		it( 'should require every named easing behind the easings capability', () => {
+			// Arrange
+			window.Motion = { easeIn: jest.fn() };
+
+			// Act & Assert
+			expect( isAvailable( 'easings' ) ).toBe( false );
+		} );
+
+		it( 'should be true for easings when every named easing exists', () => {
+			// Arrange
+			window.Motion = Object.fromEntries(
+				[ 'anticipate', 'backIn', 'backInOut', 'backOut', 'circIn', 'circInOut', 'circOut', 'easeIn', 'easeInOut', 'easeOut' ]
+					.map( ( name ) => [ name, jest.fn() ] ),
+			);
+
+			// Act & Assert
+			expect( isAvailable( 'easings' ) ).toBe( true );
+		} );
 	} );
 
 	describe( 'delegates', () => {
@@ -65,6 +107,27 @@ describe( 'motion-engine', () => {
 			[ 'press', press ],
 			[ 'drag', drag ],
 			[ 'resize', resize ],
+			[ 'animateView', animateView ],
+			[ 'arc', arc ],
+			[ 'attrEffect', attrEffect ],
+			[ 'clamp', clamp ],
+			[ 'cubicBezier', cubicBezier ],
+			[ 'delay', delay ],
+			[ 'distance', distance ],
+			[ 'interpolate', interpolate ],
+			[ 'mapValue', mapValue ],
+			[ 'mix', mix ],
+			[ 'motionValue', motionValue ],
+			[ 'progress', progress ],
+			[ 'propEffect', propEffect ],
+			[ 'springValue', springValue ],
+			[ 'stagger', stagger ],
+			[ 'steps', steps ],
+			[ 'styleEffect', styleEffect ],
+			[ 'svgEffect', svgEffect ],
+			[ 'transform', transform ],
+			[ 'transformValue', transformValue ],
+			[ 'wrap', wrap ],
 		] )( 'should pass %s arguments through and return the library value', ( name, delegate ) => {
 			// Arrange
 			const returned = { name };
@@ -115,6 +178,45 @@ describe( 'motion-engine', () => {
 		} );
 	} );
 
+	describe( 'frame', () => {
+		it( 'should run the callback every frame and return a cancel function', () => {
+			// Arrange
+			const callback = jest.fn();
+			window.Motion = { frame: { update: jest.fn() }, cancelFrame: jest.fn() };
+
+			// Act
+			const cancel = frame( callback );
+			cancel();
+
+			// Assert
+			expect( window.Motion.frame.update ).toHaveBeenCalledWith( callback, true );
+			expect( window.Motion.cancelFrame ).toHaveBeenCalledWith( callback );
+		} );
+
+		it( 'should return null when the library lacks frame', () => {
+			// Arrange
+			window.Motion = {};
+
+			// Act & Assert
+			expect( frame( jest.fn() ) ).toBeNull();
+		} );
+	} );
+
+	describe( 'easings', () => {
+		it( 'should delegate each named easing to the library', () => {
+			// Arrange
+			window.Motion = { backOut: jest.fn( () => 0.5 ) };
+
+			// Act
+			const result = easings.backOut( 0.2 );
+
+			// Assert
+			expect( window.Motion.backOut ).toHaveBeenCalledWith( 0.2 );
+			expect( result ).toBe( 0.5 );
+			expect( Object.isFrozen( easings ) ).toBe( true );
+		} );
+	} );
+
 	describe( 'createScope', () => {
 		const installScopeMock = () => {
 			const nativeScope = {
@@ -122,6 +224,7 @@ describe( 'motion-engine', () => {
 				stop: jest.fn(),
 				cancel: jest.fn(),
 				ignore: jest.fn(),
+				state: 'active',
 			};
 			window.Motion = {
 				scopeMotion: jest.fn( () => nativeScope ),
@@ -157,6 +260,22 @@ describe( 'motion-engine', () => {
 			expect( nativeScope.ignore ).toHaveBeenCalledWith( callback );
 			expect( nativeScope.stop ).toHaveBeenCalled();
 			expect( nativeScope.cancel ).toHaveBeenCalled();
+		} );
+
+		it.each( [
+			[ 'active', true ],
+			[ 'stopped', false ],
+			[ 'cancelled', false ],
+		] )( 'should report isActive for a native scope state of %s', ( state, expected ) => {
+			// Arrange
+			const nativeScope = installScopeMock();
+			nativeScope.state = state;
+
+			// Act
+			const scope = createScope( 'root' );
+
+			// Assert
+			expect( scope.isActive() ).toBe( expected );
 		} );
 
 		it( 'should register cleanups inside the scope with add', () => {
@@ -201,17 +320,40 @@ describe( 'motion-engine', () => {
 			expect( Object.isFrozen( engine ) ).toBe( true );
 			expect( Object.keys( engine ).sort() ).toEqual( [
 				'animate',
+				'animateView',
+				'arc',
+				'attrEffect',
+				'clamp',
 				'createScope',
+				'cubicBezier',
+				'delay',
+				'distance',
 				'drag',
+				'easings',
+				'frame',
 				'hover',
 				'inView',
+				'interpolate',
 				'isAvailable',
+				'mapValue',
+				'mix',
+				'motionValue',
 				'press',
+				'progress',
+				'propEffect',
 				'resize',
 				'scroll',
 				'setSkipAnimations',
+				'springValue',
+				'stagger',
+				'steps',
+				'styleEffect',
+				'svgEffect',
+				'transform',
+				'transformValue',
 				'version',
 				'whenReady',
+				'wrap',
 			] );
 		} );
 	} );

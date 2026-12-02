@@ -30,6 +30,27 @@ export function findChildRecursive( model: V1Model, predicate: ( model: V1Model 
 	return null;
 }
 
+export function findChildrenRecursive(
+	model: V1Model,
+	predicate: ( model: V1Model ) => boolean,
+	shouldDescend: ( model: V1Model ) => boolean = () => true
+): ModelResult[] {
+	const childModels = ( model.get( 'elements' ) ?? [] ) as V1Model[];
+	const found: ModelResult[] = [];
+
+	for ( const childModel of childModels ) {
+		if ( predicate( childModel ) ) {
+			found.push( { model: childModel } );
+		}
+
+		if ( shouldDescend( childModel ) ) {
+			found.push( ...findChildrenRecursive( childModel, predicate, shouldDescend ) );
+		}
+	}
+
+	return found;
+}
+
 export function getElementChildren( model: V1Model, predicate?: ( model: V1Model ) => boolean ): ModelResult[] {
 	const childModels = ( model.get( 'elements' ) ?? [] ) as V1Model[];
 

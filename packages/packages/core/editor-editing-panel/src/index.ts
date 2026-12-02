@@ -47,6 +47,7 @@ export {
 } from './styles-inheritance/applied-style-ids-registry';
 export { getElementStylesInheritance } from './styles-inheritance/get-element-styles-inheritance';
 export type { StylesInheritanceAPI, StylesInheritanceSnapshot } from './styles-inheritance/types';
+export { SettingsFieldTargetsProvider } from './contexts/settings-field-targets-context';
 export { StylesFieldTargetsProvider } from './contexts/styles-field-targets-context';
 export { Control as BaseControl } from './controls-registry/control';
 export { ControlTypeContainer } from './controls-registry/control-type-container';
