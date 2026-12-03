@@ -34,4 +34,12 @@ describe( '@elementor/editor-app-bar - useHistoryActionProps', () => {
 		expect( useRouteStatus ).toHaveBeenCalledTimes( 1 );
 		expect( useRouteStatus ).toHaveBeenCalledWith( 'panel/history' );
 	} );
+
+	it( 'should expose a stable id for the guided tour', () => {
+		// Act.
+		const { result } = renderHook( () => useActionProps() );
+
+		// Assert.
+		expect( result.current.id ).toBe( 'e-editor-history' );
+	} );
 } );
