@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, Divider, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -24,7 +24,7 @@ function isPostTypeSectionView( view: SiteContentView, accessiblePostTypes: Slug
 }
 
 const Shell = () => {
-	const sidebarPanelChrome = isSidebarEnabled();
+	const sidebarPanelChrome = isEditorExperienceEnabled();
 	const [ isErrorSnackbarOpen, setIsErrorSnackbarOpen ] = useState( false );
 	const { accessiblePostTypes, isUserPending, showUserLoadError } = useAccessiblePanelPostTypes();
 	const [ currentView, setCurrentView ] = useState< SiteContentView >( () => getInitialSiteContentView() );

@@ -5,7 +5,7 @@ const INVITATION_POPOVER_CLASS = `${ POPOVER_CLASS } ${ POPOVER_CLASS }--invitat
 
 export const showInvitation = ( { driverFactory, invitation, onStart, onDismiss } ) => {
 	if ( ! document.querySelector( invitation.selector ) ) {
-		return;
+		return null;
 	}
 
 	let isStarted = false;
@@ -40,7 +40,15 @@ export const showInvitation = ( { driverFactory, invitation, onStart, onDismiss 
 			showButtons: [ 'next', 'previous' ],
 			showProgress: false,
 			side: getPopoverSide( 'right' ),
+			align: 'start',
 			title: invitation.title,
 		},
 	} );
+
+	return {
+		closeWithoutDismiss: () => {
+			isStarted = true;
+			invitationDriver.destroy();
+		},
+	};
 };
