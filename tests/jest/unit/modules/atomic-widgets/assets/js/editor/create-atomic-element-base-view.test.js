@@ -120,6 +120,42 @@ describe( 'createAtomicElementBaseView - components Pro gating', () => {
 		return saveGroup?.actions?.find( ( a ) => 'save-component' === a.name );
 	};
 
+	const findSaveTemplateAction = ( groups ) => {
+		const saveGroup = groups.find( ( g ) => 'save' === g.name );
+		return saveGroup?.actions?.find( ( a ) => 'save' === a.name );
+	};
+
+	it( 'should show save as template for layout atomics', () => {
+		// Act
+		const action = findSaveTemplateAction( viewInstance.getContextMenuGroups() );
+
+		// Assert
+		expect( action ).toBeDefined();
+		expect( action.title ).toContain( 'Save as a template' );
+	} );
+
+	it( 'should not show save as template for compound atomics', async () => {
+		// Arrange
+		jest.resetModules();
+		const createAtomicElementBaseView = ( await import( 'elementor/modules/atomic-widgets/assets/js/editor/create-atomic-element-base-view' ) ).default;
+		const ListView = createAtomicElementBaseView( 'e-list' );
+		const listViewInstance = new ListView();
+		listViewInstance.model = mockModel;
+		listViewInstance.getContainer = jest.fn( () => ( { isLocked: () => false } ) );
+		setProState( { isActive: true, hasInstalled: true, isAtLeast: true } );
+		global.elementor.config.user.is_administrator = true;
+
+		// Act
+		const groups = listViewInstance.getContextMenuGroups();
+
+		// Assert
+		expect( findSaveTemplateAction( groups ) ).toBeUndefined();
+		expect( findCreateAction( groups ) ).toBeDefined();
+
+		// Cleanup
+		global.elementor.config.user.is_administrator = true;
+	} );
+
 	it( 'should show new badge and enable create-component when Pro is active', () => {
 		// Arrange
 		setProState( { isActive: true, hasInstalled: true, isAtLeast: true } );
