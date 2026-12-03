@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Part_Classes extends TestCase {
-	const ICON_BUTTON_PATH = __DIR__ . '/../../../../../../modules/composite-widgets/schema/examples/icon-button.json';
+	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const ROOT_CLASS = 'e-w-elementor_icon-button__root';
 	const LABEL_OUTLINE_CLASS = 'e-w-elementor_icon-button__label--button_style--outline';
 

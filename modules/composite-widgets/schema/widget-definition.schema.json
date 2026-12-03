@@ -245,13 +245,28 @@
 					"description": "Each part's default design. Copies render it from the definition, so a definition update reaches every copy.",
 					"allOf": [ { "$ref": "#/definitions/partStyles" } ]
 				},
-				"appearance": {
+				"sections": {
 					"type": "array",
-					"items": { "$ref": "#/definitions/preset" }
-				},
-				"quick_edit": {
+					"description": "The widget Style tab, in panel order, like general.",
+					"items": { "$ref": "#/definitions/styleSection" }
+				}
+			}
+		},
+		"styleSection": {
+			"type": "object",
+			"required": [ "section", "fields" ],
+			"additionalProperties": false,
+			"properties": {
+				"section": { "$ref": "#/definitions/nonEmptyString" },
+				"fields": {
 					"type": "array",
-					"items": { "$ref": "#/definitions/quickEdit" }
+					"description": "Presets and quick edits, in panel order. Preset ids are unique across sections.",
+					"items": {
+						"oneOf": [
+							{ "$ref": "#/definitions/preset" },
+							{ "$ref": "#/definitions/quickEdit" }
+						]
+					}
 				}
 			}
 		},
