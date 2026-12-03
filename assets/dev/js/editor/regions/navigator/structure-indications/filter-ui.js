@@ -132,9 +132,12 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 		const bounds = button.getBoundingClientRect();
 		const viewportWidth = document.documentElement.clientWidth;
 		const rtl = 'rtl' === getComputedStyle( button ).direction;
-		const left = rtl ? `${ bounds.left }px` : `${ bounds.right }px - var(--e-editor-navigator-structure-filter-width)`;
+		const filterWidthVar = 'var(--e-editor-navigator-structure-filter-width)';
+		const left = rtl
+			? `clamp(8px, ${ bounds.right }px, ${ viewportWidth }px - ${ filterWidthVar } - 8px)`
+			: `clamp(8px, ${ bounds.left }px - ${ filterWidthVar }, ${ viewportWidth }px - ${ filterWidthVar } - 8px)`;
 
-		popover.style.left = `clamp(8px, ${ left }, ${ viewportWidth }px - var(--e-editor-navigator-structure-filter-width) - 8px)`;
+		popover.style.left = left;
 		popover.style.top = `clamp(8px, ${ bounds.bottom + 6 }px, 100dvh - 225px)`;
 		renderPopover();
 	} );

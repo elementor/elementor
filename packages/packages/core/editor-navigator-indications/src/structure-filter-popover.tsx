@@ -15,6 +15,7 @@ import {
 	ToggleButton,
 	Tooltip,
 	Typography,
+	useTheme,
 } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -50,6 +51,32 @@ const rowHoverSx = {
 	},
 };
 
+const getCanvasFacingPopoverOrigins = ( isRtl: boolean ) => {
+	if ( isRtl ) {
+		return {
+			anchorOrigin: {
+				horizontal: 'right' as const,
+				vertical: 'bottom' as const,
+			},
+			transformOrigin: {
+				horizontal: 'left' as const,
+				vertical: 'top' as const,
+			},
+		};
+	}
+
+	return {
+		anchorOrigin: {
+			horizontal: 'left' as const,
+			vertical: 'bottom' as const,
+		},
+		transformOrigin: {
+			horizontal: 'right' as const,
+			vertical: 'top' as const,
+		},
+	};
+};
+
 export function StructureFilterPopover( { api }: Props ) {
 	const {
 		getIndicationVisibility,
@@ -62,6 +89,8 @@ export function StructureFilterPopover( { api }: Props ) {
 	const [ anchorEl, setAnchorEl ] = useState< HTMLElement | null >( null );
 	const [ filters, setFilters ] = useState( () => getStructureFilters() );
 	const [ indicationVisibility, setIndicationVisibilityState ] = useState( () => getIndicationVisibility() );
+	const theme = useTheme();
+	const { anchorOrigin, transformOrigin } = getCanvasFacingPopoverOrigins( 'rtl' === theme.direction );
 	const isPopoverOpen = Boolean( anchorEl );
 	const isFiltering = filters.interactions || filters.css;
 	const tooltipTitle = isFiltering
@@ -141,11 +170,9 @@ export function StructureFilterPopover( { api }: Props ) {
 			</Tooltip>
 			<Popover
 				anchorEl={ anchorEl }
-				anchorOrigin={ {
-					horizontal: 'right',
-					vertical: 'bottom',
-				} }
+				anchorOrigin={ anchorOrigin }
 				disableAutoFocus
+				marginThreshold={ 8 }
 				onClose={ () => setAnchorEl( null ) }
 				open={ isPopoverOpen }
 				slotProps={ {
@@ -157,6 +184,7 @@ export function StructureFilterPopover( { api }: Props ) {
 						sx: {
 							border: 'none',
 							boxSizing: 'border-box',
+							marginTop: '6px',
 							maxWidth: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
 							width: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
 						},
@@ -165,10 +193,7 @@ export function StructureFilterPopover( { api }: Props ) {
 				sx={ {
 					maxWidth: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
 				} }
-				transformOrigin={ {
-					horizontal: 'right',
-					vertical: 'top',
-				} }
+				transformOrigin={ transformOrigin }
 			>
 				<PopoverHeader
 					actions={
