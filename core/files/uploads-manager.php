@@ -10,6 +10,7 @@ use Elementor\Core\Files\File_Types\Zip;
 use Elementor\Core\Files\Fonts\Google_Font;
 use Elementor\Core\Utils\Exceptions;
 use Elementor\Fonts;
+use Elementor\Utils;
 use Elementor\User;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -725,17 +726,18 @@ class Uploads_Manager extends Base_Object {
 	 * @return bool
 	 */
 	private function remove_directory_with_files( $dir ) {
+		$wp_filesystem = Utils::get_wp_filesystem();
 		$dir_iterator = new \RecursiveDirectoryIterator( $dir, \RecursiveDirectoryIterator::SKIP_DOTS );
 
 		foreach ( new \RecursiveIteratorIterator( $dir_iterator, \RecursiveIteratorIterator::CHILD_FIRST ) as $name => $item ) {
 			if ( is_dir( $name ) ) {
-				rmdir( $name );
+				$wp_filesystem->rmdir( $name );
 			} elseif ( is_file( $name ) ) {
 				wp_delete_file( $name );
 			}
 		}
 
-		return rmdir( $dir );
+		return $wp_filesystem->rmdir( $dir );
 	}
 
 	/**

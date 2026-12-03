@@ -2,6 +2,7 @@
 namespace Elementor\Core\Utils\ImportExport;
 
 use Elementor\Core\Utils\ImportExport\Parsers\WXR_Parser;
+use Elementor\Utils;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -1166,7 +1167,7 @@ class WP_Import extends \WP_Importer {
 		// Set correct file permissions.
 		$stat = stat( dirname( $new_file ) );
 		$perms = $stat['mode'] & 0000666;
-		chmod( $new_file, $perms );
+		Utils::get_wp_filesystem()->chmod( $new_file, $perms );
 
 		$upload = [
 			'file' => $new_file,
