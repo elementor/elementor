@@ -449,4 +449,57 @@ describe( 'createPropsResolver', () => {
 		// Assert.
 		expect( result ).toEqual( { items: [ CONTEXT_VALUE, CONTEXT_VALUE ] } );
 	} );
+
+	it( 'should use the schema default when a union prop key is missing', async () => {
+		// Arrange.
+		const transformers = createTransformersRegistry().register(
+			'svg-src',
+			createTransformer< { id: unknown; url: unknown } >( () => ( {
+				html: '<svg />',
+				url: 'https://example.com/default.svg',
+			} ) )
+		);
+		const resolve = createPropsResolver( {
+			transformers,
+			schema: {
+				svg: createMockPropType( {
+					kind: 'union',
+					default: { $$type: 'svg-src', value: { id: null, url: 'https://example.com/default.svg' } },
+					prop_types: {
+						'svg-src': createMockPropType( { kind: 'object', key: 'svg-src' } ),
+					},
+				} ),
+			},
+		} );
+
+		// Act.
+		const result = await resolve( { props: {} } );
+
+		// Assert.
+		expect( result ).toEqual( {
+			svg: { html: '<svg />', url: 'https://example.com/default.svg' },
+		} );
+	} );
+
+	it( 'should resolve explicit null on a union prop without falling back to default', async () => {
+		// Arrange.
+		const resolve = createPropsResolver( {
+			transformers: createTransformersRegistry(),
+			schema: {
+				svg: createMockPropType( {
+					kind: 'union',
+					default: { $$type: 'svg-src', value: { id: null, url: 'https://example.com/default.svg' } },
+					prop_types: {
+						'svg-src': createMockPropType( { kind: 'object', key: 'svg-src' } ),
+					},
+				} ),
+			},
+		} );
+
+		// Act.
+		const result = await resolve( { props: { svg: null } } );
+
+		// Assert.
+		expect( result ).toEqual( { svg: null } );
+	} );
 } );

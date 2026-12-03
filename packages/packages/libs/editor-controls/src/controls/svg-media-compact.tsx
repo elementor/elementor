@@ -24,20 +24,23 @@ const CompactGroup = styled( Stack )( ( { theme } ) => ( {
 	border: `1px solid ${ theme.palette.divider }`,
 	borderRadius: '8px',
 	overflow: 'hidden',
-	'& > *:not( :last-of-type )': {
-		borderRight: `1px solid ${ theme.palette.divider }`,
-	},
 } ) );
 
-const SegmentCell = styled( Box )( {
+const SegmentCell = styled( Box )( ( { theme } ) => ( {
 	display: 'flex',
+	minHeight: SEGMENT_MIN_HEIGHT,
 	minWidth: 0,
 	width: '100%',
+	'&:not( :last-of-type )': {
+		borderRight: `1px solid ${ theme.palette.divider }`,
+	},
 	'& > *': {
 		display: 'flex',
+		flex: '1 1 0',
+		minWidth: 0,
 		width: '100%',
 	},
-} );
+} ) );
 
 const segmentButtonSx = {
 	borderRadius: 0,
@@ -84,22 +87,24 @@ export const SvgMediaCompact = ( {
 			role="group"
 			aria-label={ __( 'Icon', 'elementor' ) }
 		>
-			<Tooltip placement="top" title={ NONE_TOOLTIP }>
-				<Button
-					aria-label={ NONE_TOOLTIP }
-					aria-pressed={ isNoIconActive }
-					color="inherit"
-					onClick={ onClear }
-					size="tiny"
-					sx={ {
-						...segmentButtonSx,
-						backgroundColor: isNoIconActive ? 'action.selected' : undefined,
-					} }
-					variant="text"
-				>
-					<BanIcon fontSize="tiny" />
-				</Button>
-			</Tooltip>
+			<SegmentCell>
+				<Tooltip placement="top" title={ NONE_TOOLTIP }>
+					<Button
+						aria-label={ NONE_TOOLTIP }
+						aria-pressed={ isNoIconActive }
+						color="inherit"
+						onClick={ onClear }
+						size="tiny"
+						sx={ {
+							...segmentButtonSx,
+							backgroundColor: isNoIconActive ? 'action.selected' : undefined,
+						} }
+						variant="text"
+					>
+						<BanIcon fontSize="tiny" />
+					</Button>
+				</Tooltip>
+			</SegmentCell>
 			<SegmentCell>
 				<ConditionalControlInfotip
 					description={ infotipDescription }
@@ -139,44 +144,46 @@ export const SvgMediaCompact = ( {
 					</Box>
 				</ConditionalControlInfotip>
 			</SegmentCell>
-			<Tooltip placement="top" title={ ICON_LIBRARY_TOOLTIP }>
-				<Button
-					ref={ previewButtonRef }
-					aria-label={ ICON_LIBRARY_TOOLTIP }
-					aria-pressed={ hasLibrarySelection }
-					color="inherit"
-					onClick={ onOpenIconLibrary }
-					size="tiny"
-					sx={ {
-						...segmentButtonSx,
-						backgroundColor: hasLibrarySelection ? 'action.selected' : undefined,
-					} }
-					variant="text"
-				>
-					<Box
+			<SegmentCell>
+				<Tooltip placement="top" title={ ICON_LIBRARY_TOOLTIP }>
+					<Button
+						ref={ previewButtonRef }
+						aria-label={ ICON_LIBRARY_TOOLTIP }
+						aria-pressed={ hasLibrarySelection }
+						color="inherit"
+						onClick={ onOpenIconLibrary }
+						size="tiny"
 						sx={ {
-							alignItems: 'center',
-							display: 'flex',
-							height: COMPACT_PREVIEW_SIZE,
-							justifyContent: 'center',
-							width: COMPACT_PREVIEW_SIZE,
-							'& img, & svg': { maxHeight: '100%', maxWidth: '100%' },
+							...segmentButtonSx,
+							backgroundColor: hasLibrarySelection ? 'action.selected' : undefined,
 						} }
+						variant="text"
 					>
-						{ hasLibrarySelection ? (
-							<SvgMediaPreview
-								iconClassName={ iconClassName }
-								iconLibrary={ iconLibrary }
-								isFetching={ isFetching }
-								previewSize={ COMPACT_PREVIEW_SIZE }
-								src={ src }
-							/>
-						) : (
-							<ArrowLeftIcon fontSize="tiny" />
-						) }
-					</Box>
-				</Button>
-			</Tooltip>
+						<Box
+							sx={ {
+								alignItems: 'center',
+								display: 'flex',
+								height: COMPACT_PREVIEW_SIZE,
+								justifyContent: 'center',
+								width: COMPACT_PREVIEW_SIZE,
+								'& img, & svg': { maxHeight: '100%', maxWidth: '100%' },
+							} }
+						>
+							{ hasLibrarySelection ? (
+								<SvgMediaPreview
+									iconClassName={ iconClassName }
+									iconLibrary={ iconLibrary }
+									isFetching={ isFetching }
+									previewSize={ COMPACT_PREVIEW_SIZE }
+									src={ src }
+								/>
+							) : (
+								<ArrowLeftIcon fontSize="tiny" />
+							) }
+						</Box>
+					</Button>
+				</Tooltip>
+			</SegmentCell>
 		</CompactGroup>
 	</ControlActions>
 );

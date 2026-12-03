@@ -809,7 +809,52 @@ describe( 'SvgMediaControl', () => {
 
 		// Assert.
 		expect( screen.queryByRole( 'img', { name: 'Preview SVG' } ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+	} );
+
+	it( 'should preview the widget default svg in the compact variant when the union value is unset', () => {
+		// Arrange.
+		const defaultSvgUrl = 'https://localhost/default-widget.svg';
+		const defaultSvg = {
+			$$type: 'svg-src',
+			value: {
+				id: null,
+				url: { $$type: 'url', value: defaultSvgUrl },
+			},
+		};
+		const unionPropType = createMockPropType( {
+			kind: 'union',
+			default: defaultSvg,
+			prop_types: {
+				'svg-src': createMockPropType( {
+					kind: 'object',
+					key: 'svg-src',
+					default: defaultSvg,
+					shape: {
+						id: createMockPropType( { kind: 'plain' } ),
+						url: createMockPropType( { kind: 'plain' } ),
+					},
+				} ),
+				icon: createMockPropType( { kind: 'object', key: 'icon' } ),
+			},
+		} );
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = {
+			setValue: jest.fn(),
+			value: undefined,
+			bind: 'svg',
+			propType: unionPropType,
+		};
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+
+		// Assert.
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', defaultSvgUrl );
+		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
 	it( 'should open the icon library from the compact preview segment', () => {
@@ -825,6 +870,56 @@ describe( 'SvgMediaControl', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Pick star' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should open the compact icon library at the standard popover width', () => {
+		// Arrange.
+		const COMPACT_COLUMN_WIDTH = 90;
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		jest.spyOn( HTMLElement.prototype, 'getBoundingClientRect' ).mockImplementation( function (
+			this: HTMLElement
+		) {
+			const testId = this.getAttribute( 'data-testid' );
+
+			if ( testId === SVG_MEDIA_CONTROL_CONTAINER_TEST_ID ) {
+				return {
+					x: SVG_CONTROL_LEFT,
+					y: SVG_CONTROL_TOP,
+					top: SVG_CONTROL_TOP,
+					left: SVG_CONTROL_LEFT,
+					right: SVG_CONTROL_LEFT + COMPACT_COLUMN_WIDTH,
+					bottom: SVG_CONTROL_TOP + 32,
+					width: COMPACT_COLUMN_WIDTH,
+					height: 32,
+					toJSON: () => ( {} ),
+				} as DOMRect;
+			}
+
+			return {
+				x: 0,
+				y: 0,
+				top: SVG_CONTROL_TOP,
+				left: SVG_CONTROL_LEFT,
+				right: 100,
+				bottom: 100,
+				width: 100,
+				height: 32,
+				toJSON: () => ( {} ),
+			} as DOMRect;
+		} );
+		jest.mocked( IconLibraryPopover ).mockClear();
+
+		const props = { setValue: jest.fn(), value: {}, bind: 'svg', propType };
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Icon Library' } ) );
+
+		// Assert.
+		expect( jest.mocked( IconLibraryPopover ) ).toHaveBeenCalledWith(
+			expect.objectContaining( { width: 300 } ),
+			expect.anything()
+		);
 	} );
 
 	it( 'should show infotip on hover for user without admin permissions', async () => {

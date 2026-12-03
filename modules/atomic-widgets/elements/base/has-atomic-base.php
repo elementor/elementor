@@ -430,10 +430,9 @@ trait Has_Atomic_Base {
 		}
 
 		$props = $this->get_settings();
-		$prop_value = $props[ $key ] ?? null;
 
 		$single_schema = [ $key => $schema[ $key ] ];
-		$single_props = [ $key => $prop_value ];
+		$single_props = array_key_exists( $key, $props ) ? [ $key => $props[ $key ] ] : [];
 
 		$resolved = Render_Props_Resolver::for_settings()->resolve( $single_schema, $single_props );
 		$resolved_value = $resolved[ $key ] ?? null;

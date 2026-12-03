@@ -39,13 +39,28 @@ type ResolvedProps = Record< string, unknown >;
 export type PropsResolver = ReturnType< typeof createPropsResolver >;
 
 const TRANSFORM_DEPTH_LIMIT = 3;
+
+const resolveSchemaPropValue = ( props: Props, key: string, type: PropType ) => {
+	if ( ! Object.prototype.hasOwnProperty.call( props, key ) ) {
+		return type.default;
+	}
+
+	const propValue = props[ key ];
+
+	if ( propValue === null ) {
+		return type.kind === 'union' ? null : type.default;
+	}
+
+	return propValue ?? type.default;
+};
+
 export function createPropsResolver( { transformers, schema: initialSchema, onPropResolve }: CreatePropResolverArgs ) {
 	async function resolve( { props, schema, signal, renderContext }: ResolveArgs ): Promise< ResolvedProps > {
 		schema = schema ?? initialSchema;
 
 		const promises = Promise.all(
 			Object.entries( schema ).map( async ( [ key, type ] ) => {
-				const value = props[ key ] ?? type.default;
+				const value = resolveSchemaPropValue( props, key, type );
 				const transformed = ( await transform( { value, key, type, signal, renderContext } ) ) as PropValue;
 
 				onPropResolve?.( { key, value: transformed, propValue: value, propType: type } );
