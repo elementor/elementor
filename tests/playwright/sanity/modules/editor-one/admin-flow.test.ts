@@ -15,6 +15,16 @@ const CURRENT_ITEM = `${ SUBMENU } li.current`;
 const SECONDARY_BAR = '#editor-one-secondary-bar';
 const TOP_BAR = '#elementor-home-app-top-bar';
 
+const HTTP_FORBIDDEN = 403;
+const ADMIN_ONLY_LABELS = [ 'Home', 'Settings', 'Tools', 'Role Manager', 'Account' ];
+const ADMIN_ONLY_URLS = [
+	'/wp-admin/admin.php?page=elementor-settings',
+	'/wp-admin/admin.php?page=elementor-tools',
+	'/wp-admin/admin.php?page=elementor-role-manager',
+	'/wp-admin/admin.php?page=elementor-system-info',
+	'/wp-admin/admin.php?page=elementor-home',
+];
+
 const SETTINGS_URL = '/wp-admin/admin.php?page=elementor-settings';
 const TOOLS_URL = '/wp-admin/admin.php?page=elementor-tools';
 const HOME_URL = '/wp-admin/admin.php?page=elementor-home';
@@ -109,13 +119,17 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 			// Assert
 			await expect( rolePage.locator( 'body' ) ).not.toHaveClass( ACTIVE_BODY_CLASS );
 
-			for ( const label of [ 'Settings', 'Tools', 'Role Manager', 'Account' ] ) {
-				await expect( rolePage.locator( SUBMENU ).getByRole( 'link', { name: label, exact: true } ) ).toHaveCount( 0 );
+			const itemLabels = ( await rolePage.locator( `${ SUBMENU } li:not(.wp-submenu-head)` ).allInnerTexts() ).map( ( label ) => label.trim() );
+			expect( itemLabels ).toContain( 'Editor' );
+
+			for ( const label of ADMIN_ONLY_LABELS ) {
+				expect( itemLabels ).not.toContain( label );
 			}
 
-			await rolePage.goto( SETTINGS_URL );
-			await expect( rolePage.locator( 'body' ) ).not.toHaveClass( /wp-die-message/ );
-			await expect( rolePage.locator( '#elementor-settings-form' ) ).toHaveCount( 0 );
+			for ( const url of ADMIN_ONLY_URLS ) {
+				const response = await rolePage.goto( url );
+				expect( response?.status() ).toBe( HTTP_FORBIDDEN );
+			}
 
 			await context.close();
 		} );
