@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { ThemeProvider } from '@elementor/editor-ui';
-import { BanIcon, UploadIcon } from '@elementor/icons';
+import { ArrowLeftIcon, BanIcon, UploadIcon } from '@elementor/icons';
 import { Box, Button, Stack, styled, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -163,13 +163,17 @@ export const SvgMediaCompact = ( {
 							'& img, & svg': { maxHeight: '100%', maxWidth: '100%' },
 						} }
 					>
-						<SvgMediaPreview
-							iconClassName={ iconClassName }
-							iconLibrary={ iconLibrary }
-							isFetching={ isFetching }
-							previewSize={ COMPACT_PREVIEW_SIZE }
-							src={ src }
-						/>
+						{ hasLibrarySelection ? (
+							<SvgMediaPreview
+								iconClassName={ iconClassName }
+								iconLibrary={ iconLibrary }
+								isFetching={ isFetching }
+								previewSize={ COMPACT_PREVIEW_SIZE }
+								src={ src }
+							/>
+						) : (
+							<ArrowLeftIcon fontSize="tiny" />
+						) }
 					</Box>
 				</Button>
 			</Tooltip>
