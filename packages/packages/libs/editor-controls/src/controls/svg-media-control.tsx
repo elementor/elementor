@@ -116,7 +116,9 @@ export const SvgMediaControl = createControl(
 
 		const { data: attachment, isFetching } = useWpMediaAttachment( previewSvgValue?.id?.value || null );
 		const src =
-			isCompactVariant && ! hasCompactSelection ? null : attachment?.url ?? previewSvgValue?.url?.value ?? null;
+			isCompactVariant && ! hasCompactSelection
+				? null
+				: attachment?.url ?? previewSvgValue?.url?.value ?? null;
 		const { data: allowSvgUpload } = useUnfilteredFilesUpload();
 		const [ unfilteredModalOpenState, setUnfilteredModalOpenState ] = useState( false );
 		const iconLibraryPopoverState = usePopupState( { variant: 'popover' } );
