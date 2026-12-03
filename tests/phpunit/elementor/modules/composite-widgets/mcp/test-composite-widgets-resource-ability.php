@@ -68,6 +68,27 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'repeated', $repeater_parts['items'] );
 	}
 
+	public function test_execute__lists_each_repeater_with_its_range_and_fields() {
+		// Arrange.
+		$this->act_as_admin();
+
+		// Act.
+		$widget = $this->read_resource()['widgets'][ Composite_Widgets_Registry_Factory::REPEATER_WIDGET_ID ];
+
+		// Assert.
+		$repeater = $widget['repeaters'][0];
+
+		$this->assertSame( [], $widget['fields'] );
+		$this->assertSame( 'items', $repeater['id'] );
+		$this->assertSame( 'item', $repeater['item'] );
+		$this->assertSame( 'items', $repeater['container'] );
+		$this->assertSame( 0, $repeater['min'] );
+		$this->assertNull( $repeater['max'] );
+		$this->assertSame( [ 'part' => 'item_title', 'prop' => 'title' ], $repeater['item_fields'][0]['target'] );
+		$this->assertIsArray( $repeater['item_fields'][0]['schema'] );
+		$this->assertSame( [], $repeater['list_fields'] );
+	}
+
 	/**
 	 * @dataProvider experiment_states_provider
 	 */

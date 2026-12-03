@@ -123,6 +123,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 		}
 
 		$document_root_ids = array_column( $elements, 'id' );
+		$repeater_item_ids = $this->get_repeater_item_ids( $elements );
 
 		if ( '' !== $element_id ) {
 			$subtree = Utils::find_element_recursive( $elements, $element_id );
@@ -141,7 +142,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 		$is_staged = Document_Mutation_Save::is_staged( $document );
 
 		$response = [
-			'elements' => $this->prune_elements( $elements, $include_content, $document_root_ids ),
+			'elements' => $this->prune_elements( $elements, $include_content, $document_root_ids, $repeater_item_ids ),
 			'staged' => $is_staged,
 		];
 
@@ -152,10 +153,10 @@ class Get_Structure_Ability extends Abstract_Ability {
 		return $response;
 	}
 
-	private function prune_elements( array $elements, bool $include_content = false, array $document_root_ids = [] ): array {
+	private function prune_elements( array $elements, bool $include_content = false, array $document_root_ids = [], array $repeater_item_ids = [] ): array {
 		$hides_site_widgets = $this->hides_site_widgets();
 
-		return Plugin::$instance->db->iterate_data( $elements, function ( $node ) use ( $include_content, $document_root_ids, $hides_site_widgets ) {
+		return Plugin::$instance->db->iterate_data( $elements, function ( $node ) use ( $include_content, $document_root_ids, $hides_site_widgets, $repeater_item_ids ) {
 			$skeleton = [
 				'id' => $node['id'] ?? null,
 				'elType' => $node['elType'] ?? null,
@@ -175,7 +176,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 				$skeleton['title'] = $title;
 			}
 
-			$skeleton = Widget_Structure_View::add_markers( $skeleton, $node );
+			$skeleton = Widget_Structure_View::add_markers( $skeleton, $node, $repeater_item_ids );
 
 			if ( ! empty( $node['elements'] ) ) {
 				$skeleton['elements'] = $node['elements'];
@@ -187,6 +188,12 @@ class Get_Structure_Ability extends Abstract_Ability {
 
 			return $skeleton;
 		} );
+	}
+
+	private function get_repeater_item_ids( array $elements ): array {
+		$closed_structure = Composite_Widgets_Module::get_active_closed_structure();
+
+		return $closed_structure ? $closed_structure->get_repeater_item_ids( $elements ) : [];
 	}
 
 	/**

@@ -5,6 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\Definitions\Validation;
 use Elementor\Core\Utils\Api\Parse_Errors;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
+use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Plugin;
 
@@ -52,9 +53,13 @@ class Template_Rules {
 
 	/** @var array<string, string> Repeater container part => item part */
 	private array $repeater_items = [];
+
+	/** @var array<string, string[]> Item part => the parts of its first template item */
+	private array $first_item_parts = [];
 	private array $allowed_types = [];
 	private bool $forbids_globals = true;
 	private bool $is_inside_slot = false;
+	private bool $is_inside_item = false;
 
 	public function __construct( Variable_References $variable_references ) {
 		$this->variable_references = $variable_references;
@@ -66,14 +71,45 @@ class Template_Rules {
 	public function validate( array $definition, Parse_Errors $errors ): array {
 		$this->errors = $errors;
 		$this->parts = [];
-		$this->repeater_items = $this->get_repeater_items( $definition['general'] );
+		$this->repeater_items = Repeaters::get_items_by_container( $definition );
+		$this->first_item_parts = [];
 		$this->allowed_types = self::get_allowed_types();
 		$this->forbids_globals = Widget_Definition::SOURCE_CODE === $definition['source'];
 		$this->is_inside_slot = false;
+		$this->is_inside_item = false;
 
 		$this->validate_node( $definition['template'], self::TEMPLATE_PATH, true );
+		$this->validate_prototypes( $definition );
 
 		return $this->parts;
+	}
+
+	/**
+	 * A prototype is an item template: same node rules, rooted at the item part, with the parts of the template's items.
+	 * Without template items, the prototype's parts are the ones fields can target.
+	 */
+	private function validate_prototypes( array $definition ): void {
+		foreach ( Repeaters::get_entries( $definition ) as $index => $entry ) {
+			if ( ! array_key_exists( Repeaters::PROTOTYPE_KEY, $entry ) ) {
+				continue;
+			}
+
+			$path = "general.{$index}." . Repeaters::PROTOTYPE_KEY;
+			$prototype = $entry[ Repeaters::PROTOTYPE_KEY ];
+			$item_part = $entry[ Repeaters::ITEM_KEY ];
+
+			if ( ! is_array( $prototype ) || ( $prototype[ Widget_Markers::PART_KEY ] ?? null ) !== $item_part ) {
+				$this->errors->add( $path, Definition_Error_Codes::REPEATER_PROTOTYPE_INVALID );
+				continue;
+			}
+
+			$first_item_parts = $this->first_item_parts[ $item_part ] ?? null;
+			$prototype_parts = $this->in_item_scope( fn () => $this->validate_node( $prototype, $path, null === $first_item_parts ) );
+
+			if ( null !== $first_item_parts && ! $this->have_same_parts( $first_item_parts, $prototype_parts ) ) {
+				$this->errors->add( $path, Definition_Error_Codes::REPEATER_ITEM_SHAPE_MISMATCH );
+			}
+		}
 	}
 
 	/**
@@ -171,11 +207,30 @@ class Template_Rules {
 
 		$item_part = null !== $part ? ( $this->repeater_items[ $part ] ?? null ) : null;
 
+		if ( null !== $item_part && $this->is_inside_item ) {
+			$this->errors->add( "{$path}.part", Definition_Error_Codes::REPEATER_NESTED );
+			$item_part = null;
+		}
+
 		if ( null === $item_part ) {
 			return $this->validate_plain_children( $children, $path, $indexes_parts );
 		}
 
 		return $this->validate_repeater_children( $children, $path, $item_part, $indexes_parts );
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function in_item_scope( callable $validate ): array {
+		$was_inside_item = $this->is_inside_item;
+		$this->is_inside_item = true;
+
+		try {
+			return $validate();
+		} finally {
+			$this->is_inside_item = $was_inside_item;
+		}
 	}
 
 	private function validate_plain_children( array $children, string $path, bool $indexes_parts ): array {
@@ -205,12 +260,13 @@ class Template_Rules {
 			}
 
 			if ( null === $first_item_parts ) {
-				$first_item_parts = $this->validate_node( $child, $child_path, $indexes_parts );
+				$first_item_parts = $this->in_item_scope( fn () => $this->validate_node( $child, $child_path, $indexes_parts ) );
+				$this->first_item_parts[ $item_part ] ??= $first_item_parts;
 				$parts = array_merge( $parts, $first_item_parts );
 				continue;
 			}
 
-			$item_parts = $this->validate_node( $child, $child_path, false );
+			$item_parts = $this->in_item_scope( fn () => $this->validate_node( $child, $child_path, false ) );
 
 			if ( ! $this->have_same_parts( $first_item_parts, $item_parts ) ) {
 				$this->errors->add( $child_path, Definition_Error_Codes::REPEATER_ITEM_SHAPE_MISMATCH );
@@ -342,18 +398,6 @@ class Template_Rules {
 		foreach ( $this->variable_references->find_paths( $node['settings'], "{$path}.settings" ) as $reference_path ) {
 			$this->errors->add( $reference_path, Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
 		}
-	}
-
-	private function get_repeater_items( array $general ): array {
-		$repeater_items = [];
-
-		foreach ( $general as $entry ) {
-			if ( is_array( $entry ) && isset( $entry['repeater'] ) && is_string( $entry['container'] ?? null ) && is_string( $entry['item'] ?? null ) ) {
-				$repeater_items[ $entry['container'] ] = $entry['item'];
-			}
-		}
-
-		return $repeater_items;
 	}
 
 	private function have_same_parts( array $expected, array $actual ): bool {
