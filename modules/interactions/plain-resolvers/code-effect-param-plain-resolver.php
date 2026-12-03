@@ -83,10 +83,6 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		return $fields;
 	}
 
-	/**
-	 * Kept under its real PHP type so the param fails validation and the caller gets a warning,
-	 * instead of silently saving a control without the value they sent.
-	 */
 	private function unsupported_value( $value ): array {
 		return [
 			'$$type' => gettype( $value ),
