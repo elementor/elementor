@@ -43,4 +43,34 @@ test.describe( 'Editor One Tools settings tabs', () => {
 		await expect( page.locator( SETTINGS_PANEL_SELECTORS.websiteTemplates ) ).toHaveClass( /elementor-active/ );
 		await expect( page.locator( SETTINGS_PANEL_SELECTORS.replaceUrl ) ).not.toHaveClass( /elementor-active/ );
 	} );
+
+	test( 'keeps tab bar height stable when switching tabs', async ( { page } ) => {
+		await page.goto( TOOLS_PAGE_URL );
+		await page.waitForSelector( '#elementor-settings-form' );
+
+		const measureTabHeights = () =>
+			page.evaluate( () => {
+				const tabs = Array.from( document.querySelectorAll( '.nav-tab-wrapper .nav-tab' ) );
+
+				return tabs.map( ( tab ) => ( {
+					id: tab.id,
+					height: tab.getBoundingClientRect().height,
+					transition: window.getComputedStyle( tab ).transitionProperty,
+				} ) );
+			} );
+
+		const heightsBefore = await measureTabHeights();
+
+		await page.locator( SETTINGS_TAB_SELECTORS.replaceUrl ).click();
+		await page.locator( SETTINGS_TAB_SELECTORS.replaceUrl ).waitFor( { state: 'visible' } );
+
+		const heightsAfter = await measureTabHeights();
+
+		for ( const before of heightsBefore ) {
+			const after = heightsAfter.find( ( tab ) => tab.id === before.id );
+
+			expect( after?.height ).toBe( before.height );
+			expect( after?.transition ).not.toMatch( /max-height|all/i );
+		}
+	} );
 } );
