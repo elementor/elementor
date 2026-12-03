@@ -1,6 +1,6 @@
 import { injectIntoTop } from '@elementor/editor';
 
-import { isSidebarEnabled } from '../gate';
+import { isEditorExperienceEnabled } from '../gate';
 import { init } from '../init';
 
 jest.mock( '@elementor/editor', () => ( {
@@ -16,7 +16,7 @@ describe( 'init', () => {
 
 	it( 'injects the sidebar into the top location when the sidebar is enabled', () => {
 		// Arrange.
-		jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 
 		// Act.
 		init();
@@ -27,7 +27,7 @@ describe( 'init', () => {
 
 	it( 'does not inject the sidebar when the sidebar is disabled', () => {
 		// Arrange.
-		jest.mocked( isSidebarEnabled ).mockReturnValue( false );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 
 		// Act.
 		init();

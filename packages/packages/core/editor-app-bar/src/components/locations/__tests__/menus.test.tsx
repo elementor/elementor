@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createMockMenuAction, createMockMenuLink, createMockMenuToggleAction, renderWithTheme } from 'test-utils';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { __flushAllInjections } from '@elementor/locations';
 import { DirectionProvider } from '@elementor/ui';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -11,7 +11,7 @@ jest.mock( '@elementor/editor-current-user', () => ( {
 
 jest.mock( '@elementor/editor-sidebar', () => ( {
 	...jest.requireActual( '@elementor/editor-sidebar' ),
-	isSidebarEnabled: jest.fn( () => false ),
+	isEditorExperienceEnabled: jest.fn( () => false ),
 } ) );
 
 import { DEFAULT_MAX_TOOLBAR_ACTIONS, LOGO_CHEVRON_TEST_ID, SIDEBAR_LOGO_SIZE } from '../../../constants';
@@ -28,7 +28,7 @@ describe( 'Menus components', () => {
 			id: '__reset__',
 		} );
 		__flushAllInjections();
-		jest.mocked( isSidebarEnabled ).mockReturnValue( false );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 	} );
 	describe( 'Main menu', () => {
 		it( 'should render ordered menu items in a popover', () => {
@@ -136,7 +136,7 @@ describe( 'Menus components', () => {
 
 		it( 'should start the logo at the rail axis instead of centering the wider button when the sidebar is enabled', () => {
 			// Arrange.
-			jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 
 			// Act.
 			renderWithTheme( <MainMenuLocation /> );
@@ -153,7 +153,7 @@ describe( 'Menus components', () => {
 
 		it( 'should keep the rail padding on the inline start side in RTL', () => {
 			// Arrange.
-			jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 
 			// Act.
 			renderWithTheme(
