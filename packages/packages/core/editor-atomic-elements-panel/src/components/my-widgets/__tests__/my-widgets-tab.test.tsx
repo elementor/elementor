@@ -1,17 +1,17 @@
 import * as React from 'react';
-import { getMyWidgetsSections } from '@elementor/editor-elements-panel';
+import { useMyWidgetsSections } from '@elementor/editor-elements-panel';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { MyWidgetsTab } from '../my-widgets-tab';
 
-jest.mock( '@elementor/editor-elements-panel', () => ( { getMyWidgetsSections: jest.fn() } ) );
+jest.mock( '@elementor/editor-elements-panel', () => ( { useMyWidgetsSections: jest.fn() } ) );
 
 const SavedWidgets = () => <p>Saved widgets list</p>;
 
 describe( 'MyWidgetsTab', () => {
 	it( 'should render the empty state when no section is registered', () => {
 		// Arrange.
-		jest.mocked( getMyWidgetsSections ).mockReturnValue( [] );
+		jest.mocked( useMyWidgetsSections ).mockReturnValue( [] );
 
 		// Act.
 		render( <MyWidgetsTab /> );
@@ -22,7 +22,7 @@ describe( 'MyWidgetsTab', () => {
 
 	it( 'should render each registered section under its title', () => {
 		// Arrange.
-		jest.mocked( getMyWidgetsSections ).mockReturnValue( [
+		jest.mocked( useMyWidgetsSections ).mockReturnValue( [
 			{ id: 'my-elements', title: 'My Elements', component: SavedWidgets, priority: 10 },
 		] );
 
@@ -37,7 +37,7 @@ describe( 'MyWidgetsTab', () => {
 
 	it( 'should collapse a section when its title is clicked', () => {
 		// Arrange.
-		jest.mocked( getMyWidgetsSections ).mockReturnValue( [
+		jest.mocked( useMyWidgetsSections ).mockReturnValue( [
 			{ id: 'my-elements', title: 'My Elements', component: SavedWidgets, priority: 10 },
 		] );
 		render( <MyWidgetsTab /> );

@@ -1,12 +1,12 @@
 import * as React from 'react';
-import { getMyWidgetsSections } from '@elementor/editor-elements-panel';
+import { useMyWidgetsSections } from '@elementor/editor-elements-panel';
 import { Box } from '@elementor/ui';
 
 import { MyWidgetsEmptyState } from './my-widgets-empty-state';
 import { MyWidgetsSectionGroup } from './my-widgets-section-group';
 
 export function MyWidgetsTab() {
-	const sections = getMyWidgetsSections();
+	const sections = useMyWidgetsSections();
 
 	if ( ! sections.length ) {
 		return <MyWidgetsEmptyState />;

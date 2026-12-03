@@ -119,14 +119,7 @@ describe( 'ElementsPanelSwitcher', () => {
 
 	it( 'should expose stable guided tour anchors on the switch buttons', () => {
 		// Arrange & Act.
-		render(
-			<ElementsPanelSwitcher
-				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
-				isBlocked={ false }
-				open={ open }
-				close={ close }
-			/>
-		);
+		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
 
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Atomic elements panel' } ) ).toHaveAttribute(

@@ -1,4 +1,4 @@
-import { type ComponentType } from 'react';
+import { type ComponentType, useSyncExternalStore } from 'react';
 
 export type MyWidgetsSection = {
 	id: string;
@@ -10,6 +10,9 @@ export type MyWidgetsSection = {
 const DEFAULT_PRIORITY = 10;
 
 const registry = new Map< string, MyWidgetsSection >();
+const listeners = new Set< () => void >();
+
+let snapshot: MyWidgetsSection[] = [];
 
 export function registerMyWidgetsSection( {
 	priority = DEFAULT_PRIORITY,
@@ -19,9 +22,23 @@ export function registerMyWidgetsSection( {
 
 	if ( ! existing || priority <= existing.priority ) {
 		registry.set( section.id, { ...section, priority } );
+		snapshot = Array.from( registry.values() );
+		listeners.forEach( ( listener ) => listener() );
 	}
 }
 
 export function getMyWidgetsSections(): MyWidgetsSection[] {
-	return Array.from( registry.values() );
+	return snapshot;
+}
+
+export function subscribeToMyWidgetsSections( listener: () => void ) {
+	listeners.add( listener );
+
+	return () => {
+		listeners.delete( listener );
+	};
+}
+
+export function useMyWidgetsSections() {
+	return useSyncExternalStore( subscribeToMyWidgetsSections, getMyWidgetsSections );
 }
