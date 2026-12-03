@@ -10,6 +10,7 @@ import { mergeIconsById } from './icon-library/merge-icons-by-id';
 import { useFontAwesome7Catalog } from './icon-library/use-font-awesome-7-catalog';
 
 const DEFAULT_ICON_PREVIEW_SIZE = 50;
+const DEFAULT_SVG_UPLOAD_MAX_HEIGHT = 140;
 const ICON_PREVIEW_COLOR = '#000000';
 
 type SvgMediaPreviewProps = {
@@ -57,7 +58,12 @@ export const SvgMediaPreview = ( {
 	}
 
 	if ( shouldLoadIconCatalog && iconClassName && iconLibrary && isFontAwesomeLibrary ) {
-		return <IconPreview icon={ createLazyIcon( iconLibrary, iconClassName, iconPreviewSize ) } previewSize={ iconPreviewSize } />;
+		return (
+			<IconPreview
+				icon={ createLazyIcon( iconLibrary, iconClassName, iconPreviewSize ) }
+				previewSize={ iconPreviewSize }
+			/>
+		);
 	}
 
 	if ( savedIconSvg ) {
@@ -129,6 +135,10 @@ const SvgPreview = ( { previewSize, src }: { previewSize: number; src: string | 
 		alt={ __( 'Preview SVG', 'elementor' ) }
 		component="img"
 		image={ src }
-		sx={ { color: ICON_PREVIEW_COLOR, maxHeight: previewSize, width: `${ previewSize }px` } }
+		sx={ {
+			color: ICON_PREVIEW_COLOR,
+			maxHeight: DEFAULT_SVG_UPLOAD_MAX_HEIGHT,
+			width: `${ previewSize }px`,
+		} }
 	/>
 );

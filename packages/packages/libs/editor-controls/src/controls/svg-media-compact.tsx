@@ -62,7 +62,11 @@ export const SvgMediaCompact = ( {
 	src,
 }: SvgMediaCompactProps ) => (
 	<ControlActions>
-		<CompactGroup data-testid={ SVG_MEDIA_COMPACT_GROUP_TEST_ID } role="group" aria-label={ __( 'Icon', 'elementor' ) }>
+		<CompactGroup
+			data-testid={ SVG_MEDIA_COMPACT_GROUP_TEST_ID }
+			role="group"
+			aria-label={ __( 'Icon', 'elementor' ) }
+		>
 			<Button
 				aria-label={ __( 'No icon', 'elementor' ) }
 				color="inherit"
@@ -73,7 +77,11 @@ export const SvgMediaCompact = ( {
 			>
 				<BanIcon fontSize="tiny" />
 			</Button>
-			<ConditionalControlInfotip description={ infotipDescription } isEnabled={ ! isAdmin } title={ infotipTitle }>
+			<ConditionalControlInfotip
+				description={ infotipDescription }
+				isEnabled={ ! isAdmin }
+				title={ infotipTitle }
+			>
 				<Box component="span" sx={ { display: 'flex', flex: '1 1 0' } }>
 					{ isAdmin ? (
 						<Button
