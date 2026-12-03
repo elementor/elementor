@@ -1,11 +1,13 @@
 import { type ComponentType } from 'react';
 
+import type * as MyWidgetsSectionsApi from '../my-widgets-sections';
+
 const DefaultSection: ComponentType = () => null;
 const OverrideSection: ComponentType = () => null;
 const OtherSection: ComponentType = () => null;
 
 describe( 'my widgets sections', () => {
-	let api: typeof import('../my-widgets-sections');
+	let api: typeof MyWidgetsSectionsApi;
 
 	beforeEach( () => {
 		jest.isolateModules( () => {

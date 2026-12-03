@@ -76,7 +76,6 @@ describe( 'ElementsPanelSwitcher', () => {
 				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
 				isBlocked={ false }
 				open={ open }
-				close={ close }
 			/>
 		);
 
@@ -102,7 +101,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		[ ELEMENTS_PANEL_SELECTION.NON_ATOMIC, 'Legacy elements panel' ],
 	] )( 'should render icon-only options when %s is selected', ( value, selectedName ) => {
 		// Arrange & Act.
-		render( <ElementsPanelSwitcher value={ value } isBlocked={ false } open={ open } close={ close } /> );
+		render( <ElementsPanelSwitcher value={ value } isBlocked={ false } open={ open } /> );
 
 		// Assert.
 		expect( screen.queryByText( 'Atomic' ) ).not.toBeInTheDocument();
@@ -118,7 +117,6 @@ describe( 'ElementsPanelSwitcher', () => {
 				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
 				isBlocked={ false }
 				open={ open }
-				close={ close }
 			/>
 		);
 
