@@ -84,10 +84,11 @@ class Menu_Structure_Guard {
 	 * @param array  $tree       Whole document tree.
 	 * @param string $element_id Element the operation targets.
 	 * @param string $operation  `delete`, `move` or `duplicate`.
+	 * @param string $new_parent_id Parent the element is moved to, for `move`.
 	 *
 	 * @return array{reason: string, conflicts_with: string}|null
 	 */
-	public static function protection_for( array $tree, string $element_id, string $operation ): ?array {
+	public static function protection_for( array $tree, string $element_id, string $operation, string $new_parent_id = '' ): ?array {
 		$found = self::find_with_parent( $tree, $element_id, null );
 
 		if ( ! $found || ! $found['parent'] ) {
@@ -108,7 +109,9 @@ class Menu_Structure_Guard {
 			return self::protection( $operation, $type, sprintf( 'The Submenu of <%1$s id="%2$s"> is turned on, so its trigger and Submenu are locked. Turn the Submenu off on the entry instead.', $parent_type, $parent_id ), $parent_id );
 		}
 
-		if ( 'delete' === $operation && self::ENTRY === $type && 1 >= self::count_children_of_type( $parent, self::ENTRY ) ) {
+		$leaves_parent = 'delete' === $operation || ( 'move' === $operation && $new_parent_id !== $parent_id );
+
+		if ( $leaves_parent && self::ENTRY === $type && 1 >= self::count_children_of_type( $parent, self::ENTRY ) ) {
 			return self::protection( $operation, $type, sprintf( 'It is the last entry of <%1$s id="%2$s">, and a Menu needs at least one entry.', $parent_type, $parent_id ), $parent_id );
 		}
 

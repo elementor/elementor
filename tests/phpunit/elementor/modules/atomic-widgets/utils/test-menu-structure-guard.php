@@ -261,7 +261,16 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertNull( Menu_Structure_Guard::protection_for( $two, 'e1', 'delete' ) );
 		$this->assertNotNull( Menu_Structure_Guard::protection_for( $one, 'e1', 'delete' ) );
 		$this->assertNull( Menu_Structure_Guard::protection_for( $one, 'e1', 'duplicate' ) );
-		$this->assertNull( Menu_Structure_Guard::protection_for( $one, 'e1', 'move' ) );
+		$this->assertNull( Menu_Structure_Guard::protection_for( $one, 'e1', 'move', 'items' ) );
+	}
+
+	public function test_protection__blocks_moving_the_last_entry_to_another_parent_only() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ) ] ) ];
+
+		// Act & Assert
+		$this->assertNotNull( Menu_Structure_Guard::protection_for( $tree, 'e1', 'move', 'other-items' ) );
+		$this->assertNull( Menu_Structure_Guard::protection_for( $tree, 'e1', 'move', 'items' ) );
 	}
 
 	public function test_protection__allows_changes_to_content_inside_a_menu_item() {

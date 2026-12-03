@@ -11,6 +11,7 @@ use Elementor\Modules\AtomicWidgets\CssConverter\Metrics\Null_Failure_Reporter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Variable_Prop_Value_Transformer;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
 use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
@@ -442,6 +443,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	}
 
 	private function apply_delete( array $tree, string $element_id ) {
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'delete' );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
 		$new_tree = $this->get_mutator()->remove( $tree, $element_id );
 		if ( is_wp_error( $new_tree ) ) {
 			return $this->to_public_error( $new_tree );
@@ -454,6 +460,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	}
 
 	private function apply_duplicate( array $tree, string $element_id ) {
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'duplicate' );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
 		$source_node = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$duplicate_result = $this->get_mutator()->duplicate( $tree, $element_id );
 		if ( is_wp_error( $duplicate_result ) ) {
@@ -529,6 +540,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return new \WP_Error( 'invalid_input', __( 'new_parent_id is required for action=move.', 'elementor' ) );
 		}
 
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'move', $new_parent_id );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
 		$index = array_key_exists( 'index', $operation ) && null !== $operation['index'] ? (int) $operation['index'] : null;
 
 		$new_tree = $this->get_mutator()->move( $tree, $element_id, $new_parent_id, $index );
@@ -577,6 +593,31 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		}
 
 		return $warnings;
+	}
+
+	private function skip_for_menu_structure( array $tree, string $element_id, string $operation, string $new_parent_id = '' ): ?array {
+		$protection = Menu_Structure_Guard::protection_for( $tree, $element_id, $operation, $new_parent_id );
+
+		if ( ! $protection ) {
+			return null;
+		}
+
+		$target = $this->get_mutator()->find_by_id( $tree, $element_id );
+		$entry = [
+			'code' => Menu_Structure_Guard::CODE_OPERATION_SKIPPED,
+			'element_id' => $element_id,
+			'element_type' => is_array( $target ) ? (string) ( $target['widgetType'] ?? $target['elType'] ?? '' ) : '',
+			'action' => $operation . '_skipped',
+			'reason' => $protection['reason'],
+			'conflicts_with' => $protection['conflicts_with'],
+		];
+
+		return [
+			'tree' => $tree,
+			'warnings' => $this->build_nesting_warnings( [ $entry ] ),
+			'omitted' => [ $entry ],
+			'no_change' => true,
+		];
 	}
 
 	private function build_skipped_move_entry( array $tree, string $element_id, array $omitted ): array {
