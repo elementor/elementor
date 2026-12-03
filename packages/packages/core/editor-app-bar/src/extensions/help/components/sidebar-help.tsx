@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { hasLoadedEditorAngie, isAngieAvailable, openAngieInAskMode } from '@elementor/editor-mcp';
-import { AngieIcon, HelpIcon } from '@elementor/icons';
+import { AngieIcon, HelpIcon, RocketIcon } from '@elementor/icons';
 import {
 	bindMenu,
 	bindTrigger,
@@ -16,10 +16,12 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { dispatchHelpClickEvent, HELP_CENTER_ANGIE_PROMPT, HELP_CENTER_URL } from '../hooks/use-action-props';
+import { useGuidedTours } from '../hooks/use-guided-tours';
 
 export default function SidebarHelp() {
 	const popupState = usePopupState( { variant: 'popover', popupId: 'elementor-editor-sidebar-help' } );
 	const hasAngieActive = hasLoadedEditorAngie() || isAngieAvailable();
+	const { tours, startTour } = useGuidedTours();
 	const title = __( 'Help', 'elementor' );
 
 	return (
@@ -39,6 +41,14 @@ export default function SidebarHelp() {
 				transformOrigin={ { vertical: 'bottom', horizontal: 'left' } }
 				onClick={ popupState.close }
 			>
+				{ tours.map( ( { id, label } ) => (
+					<MenuItem key={ id } onClick={ () => startTour( id ) }>
+						<ListItemIcon>
+							<RocketIcon />
+						</ListItemIcon>
+						<ListItemText primary={ label } />
+					</MenuItem>
+				) ) }
 				<MenuItem component="a" href={ HELP_CENTER_URL } target="_blank" onClick={ dispatchHelpClickEvent }>
 					<ListItemIcon>
 						<HelpIcon />

@@ -149,6 +149,11 @@ $popover-shadow: 0 -6px 10px 2px rgba(0, 0, 0, 0.025), 6px 0 10px 2px rgba(0, 0,
 	display: none;
 }
 
+// The invitation is non-blocking: undo Driver's page-wide `pointer-events: none`.
+.elementor-guided-tour-invitation-active.driver-active * {
+	pointer-events: auto;
+}
+
 .elementor-guided-tour-modal {
 	position: fixed;
 	z-index: 100000001;
