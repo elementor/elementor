@@ -128,6 +128,12 @@ class Module extends BaseModule {
 		];
 	}
 
+	public function get_editor_config() {
+		return array_merge( $this->get_config(), [
+			'codeEffect' => Code_Effect_Limits::to_array(),
+		] );
+	}
+
 	private function get_active_breakpoints() {
 		$breakpoints_config = Plugin::$instance->breakpoints->get_breakpoints_config();
 		$active_breakpoints = Plugin::$instance->breakpoints->get_active_breakpoints();
@@ -172,7 +178,7 @@ class Module extends BaseModule {
 	public function enqueue_editor_scripts() {
 		wp_add_inline_script(
 			'elementor-common',
-			'window.' . self::JS_CONFIG_OBJECT . ' = ' . wp_json_encode( $this->get_config() ) . ';',
+			'window.' . self::JS_CONFIG_OBJECT . ' = ' . wp_json_encode( $this->get_editor_config() ) . ';',
 			'before'
 		);
 	}
