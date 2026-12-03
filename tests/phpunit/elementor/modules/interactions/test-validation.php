@@ -625,4 +625,15 @@ class Test_Validation extends TestCase {
 		// Assert.
 		$this->assertEquals( [], $result['elements'][0]['interactions'] );
 	}
+
+	public function test_sanitize__removes_an_item_with_an_unknown_effect() {
+		// Arrange.
+		$document = $this->document_with_code_item( [ 'effect' => [ '$$type' => 'string', 'value' => 'unknown' ] ] );
+
+		// Act.
+		$result = $this->validation()->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
 }

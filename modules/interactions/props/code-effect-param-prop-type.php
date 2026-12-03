@@ -26,7 +26,13 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		'switch' => 'boolean',
 	];
 
+	const NUMERIC_CONTROLS = [ 'number', 'slider' ];
+
 	const VALUE_FIELDS = [ 'value', 'default' ];
+
+	const MAX_LABEL_LENGTH = 60;
+	const MAX_TEXT_LENGTH = 200;
+	const MAX_SELECT_OPTIONS = 20;
 
 	public static function get_key(): string {
 		return 'code-effect-param';
@@ -43,6 +49,7 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 				->required()
 				->description( 'Identifier read by the code as params.<key>' ),
 			'label' => String_Prop_Type::make()
+				->regex( sprintf( '/\A[^\r\n]{1,%d}\z/u', self::MAX_LABEL_LENGTH ) )
 				->required()
 				->description( 'Field label shown in the Interactions tab' ),
 			'control' => String_Prop_Type::make()
@@ -72,6 +79,41 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		}
 
 		$control = $value['control']['value'];
+
+		return $this->has_valid_numeric_constraints( $value, $control )
+			&& $this->has_valid_select_options( $value )
+			&& $this->has_valid_field_values( $value, $control );
+	}
+
+	private function has_valid_numeric_constraints( array $value, string $control ): bool {
+		if ( ! in_array( $control, self::NUMERIC_CONTROLS, true ) ) {
+			return true;
+		}
+
+		$min = $this->get_number( $value, 'min' );
+		$max = $this->get_number( $value, 'max' );
+		$step = $this->get_number( $value, 'step' );
+
+		return ( null === $min || null === $max || $min <= $max ) && ( null === $step || $step > 0 );
+	}
+
+	private function has_valid_select_options( array $value ): bool {
+		$options = $value['options']['value'] ?? [];
+
+		if ( count( $options ) > self::MAX_SELECT_OPTIONS ) {
+			return false;
+		}
+
+		foreach ( $options as $option ) {
+			if ( ! $this->is_within_text_length( $option['value'] ?? '' ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private function has_valid_field_values( array $value, string $control ): bool {
 		$expected_type = self::CONTROL_VALUE_TYPES[ $control ];
 
 		foreach ( self::VALUE_FIELDS as $field ) {
@@ -90,7 +132,11 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 			return false;
 		}
 
-		if ( 'number' === $expected_type && ! $this->is_within_range( $value, (float) $field_value['value'] ) ) {
+		if ( 'number' === $expected_type ) {
+			return $this->is_within_range( $value, (float) $field_value['value'] );
+		}
+
+		if ( 'string' === $expected_type && ! $this->is_within_text_length( $field_value['value'] ) ) {
 			return false;
 		}
 
@@ -98,8 +144,8 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 	}
 
 	private function is_within_range( array $value, float $number ): bool {
-		$min = isset( $value['min'] ) ? (float) $value['min']['value'] : null;
-		$max = isset( $value['max'] ) ? (float) $value['max']['value'] : null;
+		$min = $this->get_number( $value, 'min' );
+		$max = $this->get_number( $value, 'max' );
 
 		return ( null === $min || $number >= $min ) && ( null === $max || $number <= $max );
 	}
@@ -111,5 +157,13 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		);
 
 		return in_array( $option, $options, true );
+	}
+
+	private function is_within_text_length( string $text ): bool {
+		return mb_strlen( $text, 'UTF-8' ) <= self::MAX_TEXT_LENGTH;
+	}
+
+	private function get_number( array $value, string $field ): ?float {
+		return isset( $value[ $field ] ) ? (float) $value[ $field ]['value'] : null;
 	}
 }

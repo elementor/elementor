@@ -46,23 +46,23 @@ Built-in schema: `version` + `items` array typed by `Interaction_Item_Prop_Type`
 
 ### Code effect (`code-effect`)
 
-Required when `effect` is `code`. Validation and the shape are always on, so stored code effects survive the `e_code_interactions` experiment being turned off or Pro being deactivated.
+Required when `effect` is `code`. `type` and `direction` stay in the shape but code effects ignore them. Validation and the shape are always on, so stored code effects survive the `e_code_interactions` experiment being turned off or Pro being deactivated.
 
 | Field | Prop type | Description |
 |-------|-----------|-------------|
 | `selected` | `number` | Index into `options`, default `0`. Must be an integer from `0` to the option count minus `1` |
-| `options` | `code-effect-options` | 1 to 3 `code-effect-option` items. Every option is validated, including unselected ones |
+| `options` | `code-effect-options` | 1 to 5 `code-effect-option` items. Every option is validated, including unselected ones |
 
 `code-effect-option` fields:
 
 | Field | Prop type | Description |
 |-------|-----------|-------------|
 | `name` | `string` | Required, one line, max 60 characters |
-| `code` | `code` | Required, non-empty, max 20000 characters. Stored as is, never run through `sanitize_text_field` |
+| `code` | `code` | Required, non-empty, max 20000 characters (counted as characters, not bytes). Stored as is, never run through `sanitize_text_field` |
 | `fx_version` | `number` | Optional. Version of the `fx` contract the code was written against |
 | `params` | `code-effect-params` | Max 10 `code-effect-param` items with unique keys |
 
-`code-effect-param` fields: `key` (`^[a-zA-Z_][a-zA-Z0-9_]{0,31}$`), `label`, `control`, `value`, `default`, `min`, `max`, `step`, `options`. The type of `value` and `default` follows `control`: `number` and `slider` hold `number`, `text` and `select` hold `string`, `color` holds `color`, `switch` holds `boolean`. Numbers must be within `min` and `max`, and a `select` value must be one of `options`.
+`code-effect-param` fields: `key` (`^[a-zA-Z_][a-zA-Z0-9_]{0,31}$`), `label` (one line, max 60 characters), `control`, `value`, `default`, `min`, `max`, `step`, `options`. The type of `value` and `default` follows `control`: `number` and `slider` hold `number`, `text` and `select` hold `string`, `color` holds `color`, `switch` holds `boolean`. Numbers must be within `min` and `max`, and `min` must not exceed `max` and `step` must be above 0. A `select` value must be one of `options`, with at most 20 options. Text values and select options are limited to 200 characters.
 
 ### Breakpoints (`interaction-breakpoints`)
 
@@ -93,8 +93,6 @@ Source: `modules/interactions/presets.php`. **pro** meta = Pro-only.
 
 **Limit:** max 5 items per element (`Validation`).
 
-**Known rollback limitations:** a Core version that predates the `code` effect drops `code` items on the next save, because its `Validation` doesn't know the effect. No migration can cover this, and no downgrade warning is shown.
-
 ## Extension
 
 ### Filter: `elementor/atomic-widgets/interactions/schema`
@@ -123,7 +121,7 @@ Prop types live under `modules/interactions/props/`. Follow existing `Object_Pro
 | `Animation_Config_Prop_Type` | `::get_key()` → `'config-v2'` | Replay, easing, scroll range | `props/animation-config-prop-type.php` |
 | `Timing_Config_Prop_Type` | `::get_key()` → `'timing-config'` | Duration + delay | `props/timing-config-prop-type.php` |
 | `Custom_Effect_Prop_Type` | `::get_key()` → `'custom-effect'` | Keyframe custom effects | `props/custom-effect-prop-type.php` |
-| `Code_Effect_Prop_Type` | `::get_key()` → `'code-effect'` | Code effect with 1 to 3 options | `props/code-effect-prop-type.php` |
+| `Code_Effect_Prop_Type` | `::get_key()` → `'code-effect'` | Code effect with 1 to 5 options | `props/code-effect-prop-type.php` |
 | `Interaction_Breakpoints_Prop_Type` | `::get_key()` → `'interaction-breakpoints'` | Breakpoint wrapper | `props/interaction-breakpoints-prop-type.php` |
 | `Presets` | `triggers_options()`, `effects_options()`, `easing_options()`, `defaults()` | Enum constants and defaults | `presets.php` |
 

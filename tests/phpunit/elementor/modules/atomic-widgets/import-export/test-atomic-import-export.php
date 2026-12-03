@@ -492,6 +492,7 @@ class Test_Atomic_Import_Export extends Elementor_Test_Base {
 				'id' => 'test-container',
 				'elType' => Flexbox::get_element_type(),
 				'settings' => [],
+				'styles' => [],
 				'interactions' => $this->create_interactions_list_array( [ $item ] ),
 				'elements' => [],
 			],

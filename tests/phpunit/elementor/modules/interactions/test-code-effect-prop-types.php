@@ -3,6 +3,7 @@
 use Elementor\Modules\Interactions\Props\Animation_Preset_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Option_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Params_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Prop_Type;
@@ -18,9 +19,12 @@ require_once __DIR__ . '/utils.php';
 class Test_Code_Effect_Prop_Types extends TestCase {
 	use Interactions_Utils;
 
-	private const OPTIONS_COUNT_ABOVE_LIMIT = 4;
-	private const NAME_LENGTH_LIMIT = 60;
-	private const PARAMS_LIMIT = 10;
+	private const OPTIONS_COUNT_ABOVE_LIMIT = Code_Effect_Options_Prop_Type::MAX_OPTIONS + 1;
+	private const NAME_LENGTH_LIMIT = Code_Effect_Option_Prop_Type::MAX_NAME_LENGTH;
+	private const PARAMS_LIMIT = Code_Effect_Params_Prop_Type::MAX_PARAMS;
+	private const LABEL_LENGTH_LIMIT = Code_Effect_Param_Prop_Type::MAX_LABEL_LENGTH;
+	private const TEXT_LENGTH_LIMIT = Code_Effect_Param_Prop_Type::MAX_TEXT_LENGTH;
+	private const SELECT_OPTIONS_LIMIT = Code_Effect_Param_Prop_Type::MAX_SELECT_OPTIONS;
 
 	private function options( int $count ): array {
 		return array_fill( 0, $count, $this->create_code_effect_option() );
@@ -57,7 +61,7 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 	/**
 	 * @dataProvider valid_options_counts
 	 */
-	public function test_validate__accepts_one_to_three_options( int $count ) {
+	public function test_validate__accepts_one_to_five_options( int $count ) {
 		// Arrange.
 		$effect = $this->create_code_effect( $this->options( $count ) );
 
@@ -69,13 +73,13 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 	}
 
 	public function valid_options_counts(): array {
-		return [ [ 1 ], [ 2 ], [ 3 ] ];
+		return [ [ 1 ], [ 2 ], [ Code_Effect_Options_Prop_Type::MAX_OPTIONS ] ];
 	}
 
 	/**
 	 * @dataProvider invalid_options_counts
 	 */
-	public function test_validate__rejects_zero_or_more_than_three_options( int $count ) {
+	public function test_validate__rejects_zero_or_more_than_five_options( int $count ) {
 		// Arrange.
 		$effect = $this->create_code_effect( $this->options( $count ) );
 
@@ -203,6 +207,36 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		$this->assertFalse( $result );
 	}
 
+	public function test_validate__accepts_multibyte_code_at_the_character_limit() {
+		// Arrange.
+		$code = [ '$$type' => 'code', 'value' => str_repeat( 'א', Code_Prop_Type::MAX_LENGTH ) ];
+
+		// Act.
+		$result = Code_Prop_Type::make()->validate( $code );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	public function test_validate__rejects_multibyte_code_over_the_character_limit() {
+		// Arrange.
+		$code = [ '$$type' => 'code', 'value' => str_repeat( 'א', Code_Prop_Type::MAX_LENGTH + 1 ) ];
+
+		// Act.
+		$result = Code_Prop_Type::make()->validate( $code );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_get_default__returns_null_so_animations_do_not_get_a_code_effect_by_default() {
+		// Act.
+		$default = Code_Effect_Prop_Type::make()->get_default();
+
+		// Assert.
+		$this->assertNull( $default );
+	}
+
 	public function test_validate__rejects_the_whole_effect_when_an_unselected_option_has_an_invalid_param() {
 		// Arrange.
 		$invalid_param = $this->create_code_effect_param( [ 'value' => $this->string_prop( 'wide' ) ] );
@@ -240,6 +274,34 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 			'number below min' => [ [ 'value' => [ '$$type' => 'number', 'value' => 0.5 ] ] ],
 			'unknown control' => [ [ 'control' => $this->string_prop( 'dial' ) ] ],
 			'invalid key' => [ [ 'key' => $this->string_prop( '1bad-key' ) ] ],
+			'label over the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT + 1 ) ) ] ],
+			'multi-line label' => [ [ 'label' => $this->string_prop( "Line one\nLine two" ) ] ],
+			'min above max' => [ [ 'min' => [ '$$type' => 'number', 'value' => 3 ], 'max' => [ '$$type' => 'number', 'value' => 2 ] ] ],
+			'zero step' => [ [ 'step' => [ '$$type' => 'number', 'value' => 0 ] ] ],
+			'negative step' => [ [ 'step' => [ '$$type' => 'number', 'value' => -0.1 ] ] ],
+			'text value over the limit' => [ [
+				'control' => $this->string_prop( 'text' ),
+				'value' => $this->string_prop( str_repeat( 'a', self::TEXT_LENGTH_LIMIT + 1 ) ),
+				'default' => $this->string_prop( 'a' ),
+			] ],
+			'select with too many options' => [ [
+				'control' => $this->string_prop( 'select' ),
+				'value' => $this->string_prop( 'option0' ),
+				'default' => $this->string_prop( 'option0' ),
+				'options' => $this->string_array_prop( array_map( fn( $index ) => 'option' . $index, range( 0, self::SELECT_OPTIONS_LIMIT ) ) ),
+			] ],
+			'select option over the limit' => [ [
+				'control' => $this->string_prop( 'select' ),
+				'value' => $this->string_prop( 'a' ),
+				'default' => $this->string_prop( 'a' ),
+				'options' => $this->string_array_prop( [ 'a', str_repeat( 'b', self::TEXT_LENGTH_LIMIT + 1 ) ] ),
+			] ],
+			'select default not in options' => [ [
+				'control' => $this->string_prop( 'select' ),
+				'value' => $this->string_prop( 'a' ),
+				'default' => $this->string_prop( 'c' ),
+				'options' => $this->string_array_prop( [ 'a', 'b' ] ),
+			] ],
 			'select value not in options' => [ [
 				'control' => $this->string_prop( 'select' ),
 				'value' => $this->string_prop( 'c' ),
@@ -266,6 +328,19 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 	public function valid_params(): array {
 		return [
 			'slider within range' => [ [] ],
+			'label at the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT ) ) ] ],
+			'min equal to max' => [ [
+				'min' => [ '$$type' => 'number', 'value' => 1.5 ],
+				'max' => [ '$$type' => 'number', 'value' => 1.5 ],
+				'value' => [ '$$type' => 'number', 'value' => 1.5 ],
+				'default' => [ '$$type' => 'number', 'value' => 1.5 ],
+			] ],
+			'select with options at the limit' => [ [
+				'control' => $this->string_prop( 'select' ),
+				'value' => $this->string_prop( 'option1' ),
+				'default' => $this->string_prop( 'option1' ),
+				'options' => $this->string_array_prop( array_map( fn( $index ) => 'option' . $index, range( 1, self::SELECT_OPTIONS_LIMIT ) ) ),
+			] ],
 			'text' => [ [
 				'control' => $this->string_prop( 'text' ),
 				'value' => $this->string_prop( 'hello' ),
@@ -335,6 +410,46 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		$this->assertTrue( $result );
 	}
 
+	/**
+	 * @dataProvider invalid_fx_versions
+	 */
+	public function test_validate__rejects_an_invalid_fx_version( $fx_version ) {
+		// Arrange.
+		$option = $this->create_code_effect_option( [ 'fx_version' => [ '$$type' => 'number', 'value' => $fx_version ] ] );
+
+		// Act.
+		$result = Code_Effect_Option_Prop_Type::make()->validate( $option );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function invalid_fx_versions(): array {
+		return [
+			'zero' => [ 0 ],
+			'negative' => [ -1 ],
+			'fraction' => [ 1.5 ],
+		];
+	}
+
+	public function test_validate__ignores_numeric_constraints_on_a_non_numeric_control() {
+		// Arrange.
+		$params = $this->params_prop( [ $this->create_code_effect_param( [
+			'control' => $this->string_prop( 'text' ),
+			'value' => $this->string_prop( 'a' ),
+			'default' => $this->string_prop( 'a' ),
+			'min' => [ '$$type' => 'number', 'value' => 3 ],
+			'max' => [ '$$type' => 'number', 'value' => 2 ],
+			'step' => [ '$$type' => 'number', 'value' => 0 ],
+		] ) ] );
+
+		// Act.
+		$result = Code_Effect_Params_Prop_Type::make()->validate( $params );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
 	public function test_sanitize__keeps_fx_version_and_the_code_string_unchanged() {
 		// Arrange.
 		$code = '({ element }) => { if ( 1 < 2 && "<b>" ) { element.title = \'a\\\\b\'; } }';
@@ -384,5 +499,14 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		// Assert.
 		$description = $schema['properties']['value']['properties']['selected']['description'];
 		$this->assertStringContainsString( '0 to the number of options minus 1', $description );
+	}
+
+	public function test_to_json_schema__states_that_code_effects_ignore_type_and_direction() {
+		// Act.
+		$schema = Animation_Preset_Prop_Type::make()->to_json_schema();
+
+		// Assert.
+		$description = $schema['properties']['value']['properties']['code_effect']['description'];
+		$this->assertStringContainsString( 'type and direction of a code effect are ignored', $description );
 	}
 }
