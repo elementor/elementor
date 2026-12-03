@@ -4,6 +4,7 @@ use PHPUnit\Framework\TestCase;
 
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Interactions\Presets;
+use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
 use Elementor\Modules\Interactions\Validation;
 
 require_once __DIR__ . '/utils.php';
@@ -17,6 +18,8 @@ require_once __DIR__ . '/utils.php';
  */
 class Test_Validation extends TestCase {
 	use Interactions_Utils;
+
+	private const SELECTED_OUT_OF_RANGE = Code_Effect_Options_Prop_Type::MAX_OPTIONS;
 
 	private function validation() {
 		return new Validation();
@@ -786,7 +789,7 @@ class Test_Validation extends TestCase {
 	public function test_sanitize__removes_a_stored_code_effect_item_with_a_selected_out_of_range() {
 		// Arrange.
 		$stored_effect = $this->create_code_effect();
-		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( null, 4 ) ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( null, self::SELECTED_OUT_OF_RANGE ) ] );
 		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
 
 		// Act.
