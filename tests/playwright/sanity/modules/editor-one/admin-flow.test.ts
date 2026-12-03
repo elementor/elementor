@@ -1,5 +1,6 @@
 import { expect, request, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import { wpCli } from '../../../assets/wp-cli';
+import { timeouts } from '../../../config/timeouts';
 import { parallelTest as test } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import { login } from '../../../wp-authentication';
@@ -12,6 +13,7 @@ const ACTIVE_BODY_CLASS = /e-admin-navigation-active/;
 
 const SUBMENU = '#toplevel_page_elementor-home .wp-submenu';
 const CURRENT_ITEM = `${ SUBMENU } li.current`;
+const ELEMENTOR_MENU = '#toplevel_page_elementor-home';
 const SECONDARY_BAR = '#editor-one-secondary-bar';
 const TOP_BAR = '#elementor-home-app-top-bar';
 
@@ -105,6 +107,7 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 
 		await expect( page.locator( `${ SECONDARY_BAR } a[href*="elementor-tools"], ${ SECONDARY_BAR } a[href*="elementor-role-manager"]` ).first() ).toBeVisible();
 		await expect( page.locator( '#editor-one-sidebar-navigation' ) ).toHaveCount( 0 );
+		await expect( page.locator( ELEMENTOR_MENU ) ).toHaveScreenshot( 'admin-flow-menu-desktop.png' );
 	} );
 
 	for ( const role of [ 'editor', 'author', 'contributor', 'custom' ] as const ) {
@@ -145,12 +148,16 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 		// Assert
 		await expect( page.locator( SECONDARY_BAR ) ).toBeVisible();
 		expect( await hasHorizontalOverflow( page ) ).toBe( false );
+		await expect( page.locator( SECONDARY_BAR ) ).toHaveScreenshot( 'admin-flow-secondary-bar-mobile.png' );
 	} );
 
 	test( 'RTL layout is correct', async ( { page, apiRequests }, testInfo ) => {
 		// Arrange
+		test.setTimeout( timeouts.singleTest );
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 		await wpAdmin.setSiteLanguage( 'he_IL' );
+		await wpAdmin.updateTranslations();
+		await wpCli( 'wp language plugin install elementor he_IL' );
 
 		try {
 			// Act
@@ -161,6 +168,7 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 			await expect( page.locator( SECONDARY_BAR ) ).toBeVisible();
 			await expect( page.locator( SUBMENU ) ).toBeAttached();
 			expect( await hasHorizontalOverflow( page ) ).toBe( false );
+			await expect( page.locator( ELEMENTOR_MENU ) ).toHaveScreenshot( 'admin-flow-menu-rtl.png' );
 		} finally {
 			await wpAdmin.setSiteLanguage( '' );
 		}
