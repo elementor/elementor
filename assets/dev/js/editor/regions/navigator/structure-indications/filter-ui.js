@@ -2,6 +2,7 @@ import { isStructureCustomCssAvailable } from './feature';
 import { scheduleStructureIndicationsSync } from './sync';
 import {
 	canUseReactFilterPopover,
+	mountReactStructureFilterEmptyHost,
 	mountReactStructureFilterPopover,
 } from './filter-popover-react';
 import {
@@ -10,6 +11,26 @@ import {
 	setIndicationVisibility,
 	setStructureFilters,
 } from './state';
+
+const clearStructureFilters = () => {
+	setStructureFilters( { interactions: false, css: false } );
+	scheduleStructureIndicationsSync();
+};
+
+const renderPlainEmptyState = ( emptyContainer, emptyMessage ) => {
+	emptyContainer.innerHTML = emptyMessage
+		? `<div class="elementor-navigator__structure-filter-empty">
+			<span class="elementor-navigator__structure-filter-empty__icon" aria-hidden="true">
+				<i class="eicon-filter"></i>
+			</span>
+			<p class="elementor-navigator__structure-filter-empty__title">${ __( 'No matching elements', 'elementor' ) }</p>
+			<p class="elementor-navigator__structure-filter-empty__message">${ emptyMessage }</p>
+			<button type="button" class="elementor-navigator__structure-filter-clear">${ __( 'Clear filters', 'elementor' ) }</button>
+		</div>`
+		: '';
+
+	emptyContainer.toggleAttribute( 'hidden', ! emptyMessage );
+};
 
 const getEmptyMessage = ( filters ) => {
 	if ( filters.interactions && filters.css ) {
@@ -138,27 +159,8 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 	}, true );
 
 	const setEmptyMessage = ( message ) => {
-		emptyContainer.innerHTML = message
-			? `<div class="elementor-navigator__structure-filter-empty">
-				<i class="eicon-filter" aria-hidden="true"></i>
-				<p class="elementor-navigator__structure-filter-empty__title">${ __( 'No matching elements', 'elementor' ) }</p>
-				<p class="elementor-navigator__structure-filter-empty__message">${ message }</p>
-				<button type="button" class="elementor-navigator__structure-filter-clear">${ __( 'Clear filters', 'elementor' ) }</button>
-			</div>`
-			: '';
-
-		emptyContainer.toggleAttribute( 'hidden', ! message );
+		renderPlainEmptyState( emptyContainer, message );
 	};
-
-	emptyContainer.addEventListener( 'click', ( event ) => {
-		if ( ! event.target.closest( '.elementor-navigator__structure-filter-clear' ) ) {
-			return;
-		}
-
-		setStructureFilters( { interactions: false, css: false } );
-		scheduleStructureIndicationsSync();
-		renderPopover();
-	} );
 
 	renderPopover();
 
@@ -221,6 +223,33 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 		list.appendChild( emptyContainer );
 	}
 
+	let unmountReactEmptyHost = null;
+	let usesReactEmptyHost = false;
+
+	const mountEmptyHost = () => {
+		if ( ! canUseReactFilterPopover() || ! window.elementorV2?.editorNavigatorIndications?.mountStructureFilterEmptyHost ) {
+			usesReactEmptyHost = false;
+			return;
+		}
+
+		unmountReactEmptyHost?.();
+		emptyContainer.replaceChildren();
+		unmountReactEmptyHost = mountReactStructureFilterEmptyHost( emptyContainer, list );
+		usesReactEmptyHost = true;
+	};
+
+	emptyContainer.addEventListener( 'click', ( event ) => {
+		if ( usesReactEmptyHost || ! event.target.closest( '.elementor-navigator__structure-filter-clear' ) ) {
+			return;
+		}
+
+		event.preventDefault();
+		clearStructureFilters();
+		popoverView.rerender?.();
+	} );
+
+	mountEmptyHost();
+
 	const mountPopoverView = () => (
 		canUseReactFilterPopover()
 			? mountReactStructureFilterPopover( { host } )
@@ -240,10 +269,11 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 			}
 
 			window.clearInterval( waitForEds );
-			popoverView.popover.remove();
+			popoverView.popover?.remove();
 			host.replaceChildren();
 			button = null;
 			popoverView = mountReactStructureFilterPopover( { host } );
+			mountEmptyHost();
 		}, 200 );
 
 		window.setTimeout( () => window.clearInterval( waitForEds ), 20000 );
@@ -255,9 +285,12 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 		const isFiltering = detail.isFiltering;
 		const emptyMessage = isFiltering && 0 === detail.matchCount ? getEmptyMessage( filters ) : '';
 
-		if ( popoverView.popover ) {
-			popoverView.updateControlChrome?.( isFiltering );
-			popoverView.setEmptyMessage( emptyMessage );
+		popoverView.updateControlChrome?.( isFiltering );
+
+		if ( ! usesReactEmptyHost ) {
+			popoverView.setEmptyMessage?.( emptyMessage );
+			renderPlainEmptyState( emptyContainer, emptyMessage );
+			list.classList.toggle( 'elementor-navigator__elements--structure-filter-empty', !! emptyMessage );
 		}
 
 		const expandAll = header.querySelector( '#elementor-navigator__toggle-all' );
@@ -265,17 +298,5 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 		if ( expandAll ) {
 			expandAll.disabled = isFiltering;
 		}
-
-		emptyContainer.innerHTML = emptyMessage
-			? `<div class="elementor-navigator__structure-filter-empty">
-				<i class="eicon-filter" aria-hidden="true"></i>
-				<p class="elementor-navigator__structure-filter-empty__title">${ __( 'No matching elements', 'elementor' ) }</p>
-				<p class="elementor-navigator__structure-filter-empty__message">${ emptyMessage }</p>
-				<button type="button" class="elementor-navigator__structure-filter-clear">${ __( 'Clear filters', 'elementor' ) }</button>
-			</div>`
-			: '';
-
-		emptyContainer.toggleAttribute( 'hidden', ! emptyMessage );
-		list.classList.toggle( 'elementor-navigator__elements--structure-filter-empty', !! emptyMessage );
 	} );
 };

@@ -23,3 +23,7 @@ const createFilterApi = () => ( {
 export const mountReactStructureFilterPopover = ( { host } ) => {
 	return window.elementorV2.editorNavigatorIndications.mountStructureFilterPopover( host, createFilterApi() );
 };
+
+export const mountReactStructureFilterEmptyHost = ( host, list ) => {
+	return window.elementorV2.editorNavigatorIndications.mountStructureFilterEmptyHost( host, list, createFilterApi() );
+};

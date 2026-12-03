@@ -363,12 +363,24 @@ body {
 		text-align: center;
 		color: var(--e-a-color-txt-secondary);
 
-		svg,
-		.eicon-filter {
+		svg {
 			display: block;
 			margin: 0 auto 8px;
-			font-size: 28px;
 			color: var(--e-a-color-txt-muted);
+		}
+
+		&__icon {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 28px;
+			height: 28px;
+			margin: 0 auto 8px;
+			color: var(--e-a-color-txt-muted);
+
+			.eicon-filter {
+				font-size: 15px;
+			}
 		}
 
 		&__title {
