@@ -1,4 +1,4 @@
-name: CI Sync
+name: PR Sync
 
 on:
   pull_request:
@@ -26,5 +26,5 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           gh api repos/elementor/elementor-editor-github-actions-internal/dispatches \
-            -f event_type=ci-sync \
+            -f event_type=pr-sync \
             -F "client_payload[pr]=$PR" -f "client_payload[sha]=$SHA"
