@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PopoverBody, PopoverHeader, ThemeProvider } from '@elementor/editor-ui';
 import { FilterIcon } from '@elementor/icons';
@@ -20,7 +20,10 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { getEmptyFilterMessage, STRUCTURE_FILTER_POPOVER_WIDTH_PX } from './structure-filter-messages';
-import { getStructureFilterPopoverAnchorPosition } from './structure-filter-popover-position';
+import {
+	getStructureFilterPopoverAnchorPosition,
+	subscribeStructureFilterPopoverAnchorPosition,
+} from './structure-filter-popover-position';
 import { type StructureFilterKind, type StructureIndicationsFilterApi } from './types';
 
 type Props = {
@@ -66,6 +69,7 @@ export function StructureFilterPopover( { api }: Props ) {
 		setStructureFilters,
 	} = api;
 
+	const filterButtonRef = useRef< HTMLElement | null >( null );
 	const [ anchorPosition, setAnchorPosition ] = useState< AnchorPosition | null >( null );
 	const [ filters, setFilters ] = useState( () => getStructureFilters() );
 	const [ indicationVisibility, setIndicationVisibilityState ] = useState( () => getIndicationVisibility() );
@@ -88,6 +92,14 @@ export function StructureFilterPopover( { api }: Props ) {
 			window.removeEventListener( 'elementor/navigator/structure-indications/synced', onSynced );
 		};
 	}, [ getIndicationVisibility ] );
+
+	useEffect( () => {
+		if ( ! isPopoverOpen || ! filterButtonRef.current ) {
+			return;
+		}
+
+		return subscribeStructureFilterPopoverAnchorPosition( filterButtonRef.current, isRtl, setAnchorPosition );
+	}, [ isPopoverOpen, isRtl ] );
 
 	const visibleFilterKinds = getVisibleFilterKinds( api );
 
@@ -129,10 +141,11 @@ export function StructureFilterPopover( { api }: Props ) {
 		setStructureFilters( cleared );
 		setFilters( cleared );
 		scheduleStructureIndicationsSync();
-		setAnchorPosition( null );
+		closePopover();
 	};
 
 	const closePopover = () => {
+		filterButtonRef.current = null;
 		setAnchorPosition( null );
 	};
 
@@ -142,6 +155,7 @@ export function StructureFilterPopover( { api }: Props ) {
 			return;
 		}
 
+		filterButtonRef.current = event.currentTarget;
 		setAnchorPosition( getStructureFilterPopoverAnchorPosition( event.currentTarget, isRtl ) );
 	};
 

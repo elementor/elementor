@@ -29,3 +29,41 @@ export const getStructureFilterPopoverPosition = ( button ) => {
 		top: buttonBounds.bottom + STRUCTURE_FILTER_POPOVER_TOP_OFFSET_PX,
 	};
 };
+
+const positionCacheKey = ( position ) => `${ position.left },${ position.top }`;
+
+export const subscribeStructureFilterPopoverPosition = ( button, onPosition ) => {
+	const navigator = button.closest( '#elementor-navigator' );
+	let frameId = 0;
+	let lastKey = '';
+
+	const syncPosition = () => {
+		const position = getStructureFilterPopoverPosition( button );
+		const key = positionCacheKey( position );
+
+		if ( key === lastKey ) {
+			return;
+		}
+
+		lastKey = key;
+		onPosition( position );
+	};
+
+	const trackFrame = () => {
+		syncPosition();
+		frameId = window.requestAnimationFrame( trackFrame );
+	};
+
+	frameId = window.requestAnimationFrame( trackFrame );
+
+	const resizeObserver = navigator ? new ResizeObserver( syncPosition ) : null;
+
+	resizeObserver?.observe( navigator );
+	window.addEventListener( 'resize', syncPosition, { passive: true } );
+
+	return () => {
+		window.cancelAnimationFrame( frameId );
+		resizeObserver?.disconnect();
+		window.removeEventListener( 'resize', syncPosition );
+	};
+};

@@ -1,5 +1,5 @@
 import { resolveEmptyFilterMessage } from './empty-filter-message';
-import { getStructureFilterPopoverPosition } from './popover-position';
+import { getStructureFilterPopoverPosition, subscribeStructureFilterPopoverPosition } from './popover-position';
 import { isStructureCustomCssAvailable } from './feature';
 import { scheduleStructureIndicationsSync } from './sync';
 import {
@@ -109,6 +109,13 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 		}
 	} );
 
+	let unsubscribePopoverPosition = null;
+
+	const applyPopoverPosition = ( { left, top } ) => {
+		popover.style.left = `${ left }px`;
+		popover.style.top = `clamp(8px, ${ top }px, 100dvh - 225px)`;
+	};
+
 	popover.addEventListener( 'toggle', ( event ) => {
 		button.setAttribute( 'aria-expanded', String( 'open' === event.newState ) );
 		button.classList.toggle(
@@ -117,12 +124,20 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 		);
 
 		if ( 'open' === event.newState ) {
+			unsubscribePopoverPosition?.();
+			unsubscribePopoverPosition = subscribeStructureFilterPopoverPosition( button, applyPopoverPosition );
+
 			const activeElement = popover.ownerDocument.activeElement;
 
 			if ( ! popover.contains( activeElement ) ) {
 				popover.querySelector( 'input' )?.focus( { preventScroll: true } );
 			}
+
+			return;
 		}
+
+		unsubscribePopoverPosition?.();
+		unsubscribePopoverPosition = null;
 	} );
 
 	popover.addEventListener( 'beforetoggle', ( event ) => {
@@ -130,10 +145,7 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 			return;
 		}
 
-		const { left, top } = getStructureFilterPopoverPosition( button );
-
-		popover.style.left = `${ left }px`;
-		popover.style.top = `clamp(8px, ${ top }px, 100dvh - 225px)`;
+		applyPopoverPosition( getStructureFilterPopoverPosition( button ) );
 		renderPopover();
 	} );
 

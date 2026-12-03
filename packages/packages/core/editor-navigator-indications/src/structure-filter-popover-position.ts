@@ -27,3 +27,45 @@ export const getStructureFilterPopoverAnchorPosition = ( button: HTMLElement, is
 		top: buttonRect.bottom + STRUCTURE_FILTER_POPOVER_TOP_OFFSET_PX,
 	};
 };
+
+const positionCacheKey = ( position: { left: number; top: number } ) => `${ position.left },${ position.top }`;
+
+export const subscribeStructureFilterPopoverAnchorPosition = (
+	button: HTMLElement,
+	isRtl: boolean,
+	onPosition: ( position: { left: number; top: number } ) => void
+) => {
+	const navigator = button.closest( '#elementor-navigator' );
+	let frameId = 0;
+	let lastKey = '';
+
+	const syncPosition = () => {
+		const position = getStructureFilterPopoverAnchorPosition( button, isRtl );
+		const key = positionCacheKey( position );
+
+		if ( key === lastKey ) {
+			return;
+		}
+
+		lastKey = key;
+		onPosition( position );
+	};
+
+	const trackFrame = () => {
+		syncPosition();
+		frameId = window.requestAnimationFrame( trackFrame );
+	};
+
+	frameId = window.requestAnimationFrame( trackFrame );
+
+	const resizeObserver = navigator ? new ResizeObserver( syncPosition ) : null;
+
+	resizeObserver?.observe( navigator );
+	window.addEventListener( 'resize', syncPosition, { passive: true } );
+
+	return () => {
+		window.cancelAnimationFrame( frameId );
+		resizeObserver?.disconnect();
+		window.removeEventListener( 'resize', syncPosition );
+	};
+};
