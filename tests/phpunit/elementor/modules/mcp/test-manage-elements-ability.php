@@ -2571,6 +2571,83 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
 	}
 
+	public function test_duplicate__rejects_duplicating_link_that_sits_inside_linked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => $this->link_settings(),
+				'elements' => [
+					[
+						'id' => $button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => $this->link_settings(),
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'duplicate',
+					'element_id' => $button_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertSame( 'error', $result['status'] );
+		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
+	}
+
+	public function test_duplicate__allows_duplicating_link_inside_unlinked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => $button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => $this->link_settings(),
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'duplicate',
+					'element_id' => $button_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+	}
+
 	private function given_linked_container_and_loose_linked_button( int $post_id ): array {
 		$container_id = $this->random_element_id();
 		$inner_button_id = $this->random_element_id();
