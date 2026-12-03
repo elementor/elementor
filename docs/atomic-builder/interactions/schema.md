@@ -58,11 +58,11 @@ Required when `effect` is `code`. Validation and the shape are always on, so sto
 | Field | Prop type | Description |
 |-------|-----------|-------------|
 | `name` | `string` | Required, one line, max 60 characters |
-| `code` | `code` | Required, non-empty, max 20000 characters. Stored as is, never run through `sanitize_text_field` |
+| `code` | `code` | Required, non-empty, max 20000 characters (counted as characters, not bytes). Stored as is, never run through `sanitize_text_field` |
 | `fx_version` | `number` | Optional. Version of the `fx` contract the code was written against |
 | `params` | `code-effect-params` | Max 10 `code-effect-param` items with unique keys |
 
-`code-effect-param` fields: `key` (`^[a-zA-Z_][a-zA-Z0-9_]{0,31}$`), `label`, `control`, `value`, `default`, `min`, `max`, `step`, `options`. The type of `value` and `default` follows `control`: `number` and `slider` hold `number`, `text` and `select` hold `string`, `color` holds `color`, `switch` holds `boolean`. Numbers must be within `min` and `max`, and a `select` value must be one of `options`.
+`code-effect-param` fields: `key` (`^[a-zA-Z_][a-zA-Z0-9_]{0,31}$`), `label` (one line, max 60 characters), `control`, `value`, `default`, `min`, `max`, `step`, `options`. The type of `value` and `default` follows `control`: `number` and `slider` hold `number`, `text` and `select` hold `string`, `color` holds `color`, `switch` holds `boolean`. Numbers must be within `min` and `max`, and `min` must not exceed `max` and `step` must be above 0. A `select` value must be one of `options`, with at most 20 options. Text values and select options are limited to 200 characters.
 
 ### Breakpoints (`interaction-breakpoints`)
 
