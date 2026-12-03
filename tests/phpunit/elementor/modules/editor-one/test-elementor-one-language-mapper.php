@@ -38,7 +38,10 @@ class Test_Elementor_One_Language_Mapper extends PHPUnit_TestCase {
 		return [
 			'english_language_code' => [ 'en', [ 'en' ] ],
 			'english_us_includes_both_codes' => [ 'en_US', [ 'en', 'en-US' ] ],
-			'hebrew_includes_english' => [ 'he_IL', [ 'en', 'he-IL' ] ],
+			'hebrew_includes_english' => [ 'he_IL', [ 'en', 'he-IL', 'he' ] ],
+			'french_includes_base' => [ 'fr_FR', [ 'en', 'fr-FR', 'fr' ] ],
+			'portuguese_brazil_includes_base' => [ 'pt_BR', [ 'en', 'pt-BR', 'pt' ] ],
+			'base_only_has_no_duplicates' => [ 'de', [ 'en', 'de' ] ],
 			'empty_defaults_to_english_only' => [ '', [ 'en' ] ],
 		];
 	}
