@@ -97,6 +97,38 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertStringContainsString( 'e-menu-toggle', $result['omitted'][0]['reason'] );
 	}
 
+	public function test_sanitize__removes_the_menu_when_it_has_two_items_shells() {
+		// Arrange
+		$tree = [ $this->node( 'menu1', 'e-menu', [], [
+			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
+			$this->node( 'items2', 'e-menu-items', [], [ $this->entry( 'e2' ) ] ),
+			$this->toggle(),
+		] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertStringContainsString( 'more than one', $result['omitted'][0]['reason'] );
+	}
+
+	public function test_sanitize__removes_the_menu_when_it_has_two_toggles() {
+		// Arrange
+		$tree = [ $this->node( 'menu1', 'e-menu', [], [
+			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
+			$this->toggle( 'toggle' ),
+			$this->toggle( 'toggle2' ),
+		] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertStringContainsString( 'more than one', $result['omitted'][0]['reason'] );
+	}
+
 	public function test_sanitize__removes_the_menu_when_the_toggle_lacks_its_open_state() {
 		// Arrange
 		$toggle = $this->node( 'toggle', 'e-menu-toggle', [], [ $this->node( 'closed', 'e-menu-toggle-closed' ) ] );

@@ -106,8 +106,6 @@ final class Composition_Compiler {
 
 		$warnings = Warnings_Bag::make();
 
-		$this->reorder_menu_children( $dom, $xml_parser, $warnings );
-
 		$wrapping_result = $this->wrap_document_root_content( $dom, $widget_configs, $parent_id, $type_resolver, $xml_parser );
 		if ( is_wp_error( $wrapping_result ) ) {
 			return $wrapping_result;
@@ -124,6 +122,8 @@ final class Composition_Compiler {
 				[ 'status' => \WP_Http::BAD_REQUEST ]
 			);
 		}
+
+		$this->reorder_menu_children( $dom, $xml_parser, $warnings );
 
 		$subtrees = $subtree_builder->build( $dom, $widget_configs );
 		if ( empty( $subtrees ) ) {
@@ -177,7 +177,11 @@ final class Composition_Compiler {
 		$menu_structure = Menu_Structure_Guard::sanitize( $subtrees, $label );
 		$subtrees = $this->apply_omissions( $menu_structure, $dom, $xml_parser, $warnings, $omitted );
 
-		$nesting = Nesting_Guard::sanitize( $subtrees, Nesting_Guard::find_ancestor_chain( $document_tree, $parent_id ), [], $label );
+		$ancestors = Nesting_Guard::find_ancestor_chain( $document_tree, $parent_id );
+		$into_menu = Menu_Structure_Guard::sanitize_into( $subtrees, $ancestors, $label );
+		$subtrees = $this->apply_omissions( $into_menu, $dom, $xml_parser, $warnings, $omitted );
+
+		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
 		$subtrees = $this->apply_omissions( $nesting, $dom, $xml_parser, $warnings, $omitted );
 
 		return [
