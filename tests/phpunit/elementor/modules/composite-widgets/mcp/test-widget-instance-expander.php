@@ -7,6 +7,7 @@ use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
+use Elementor\Modules\CompositeWidgets\Mcp\Widget_Preset_Choice;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
@@ -66,6 +67,9 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		$this->assertSame( [
 			'id' => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID,
 			'version' => Composite_Widgets_Registry_Factory::WIDGET_VERSION,
+			'values' => [
+				'presets' => [ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID ],
+			],
 		], $root[ Widget_Markers::WIDGET_KEY ] );
 		$this->assertSame( 'root', $root[ Widget_Markers::PART_KEY ] );
 		$this->assertSame( 'card', $root['editor_settings']['title'] );
@@ -351,6 +355,62 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'items.items', $negative->get_error_message() );
 	}
 
+	public function test_execute__stores_the_preset_choice_on_the_widget_root() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+
+		// Act.
+		$result = $this->insert_card_with_presets( $post_id, [ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ] );
+
+		// Assert.
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+		$this->assertEmpty( $result['warning_details'] ?? [] );
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ],
+			$this->get_saved_preset_values( $post_id )
+		);
+	}
+
+	public function test_execute__falls_back_to_the_default_for_an_unknown_option_and_ignores_an_unknown_preset() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+
+		// Act.
+		$result = $this->insert_card_with_presets( $post_id, [
+			Composite_Widgets_Registry_Factory::PRESET_ID => 'neon',
+			'size' => 'large',
+		] );
+
+		// Assert.
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+		$this->assertSame(
+			[ Widget_Preset_Choice::OPTION_NOT_FOUND_WARNING, Widget_Preset_Choice::PRESET_NOT_FOUND_WARNING ],
+			array_column( $result['warning_details'], 'code' )
+		);
+		$this->assertStringContainsString( Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID, $result['warning_details'][0]['message'] );
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID ],
+			$this->get_saved_preset_values( $post_id )
+		);
+	}
+
+	public function test_execute__rejects_presets_that_are_not_a_map() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+
+		// Act.
+		$result = $this->insert_card_with_presets( $post_id, Composite_Widgets_Registry_Factory::OTHER_OPTION_ID );
+
+		// Assert.
+		$this->assertWPError( $result );
+		$this->assertSame( Widget_Instance_Expander::ERROR_CODE, $result->get_error_code() );
+		$this->assertStringContainsString( '"presets"', $result->get_error_message() );
+		$this->assertSame( [], $this->get_saved_elements( $post_id ) );
+	}
+
 	public function test_execute__gives_two_instances_of_a_widget_their_own_element_and_style_ids() {
 		// Arrange.
 		$this->act_as_admin();
@@ -405,6 +465,27 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 			new Closed_Structure( $this->registry ),
 			new Widget_Instance_Expander( fn () => $this->registry )
 		);
+	}
+
+	/**
+	 * @param int   $post_id
+	 * @param mixed $presets
+	 */
+	private function insert_card_with_presets( int $post_id, $presets ) {
+		return $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-widget configuration-id="card"/>',
+			'element_config' => [
+				'card' => [
+					'widget_id' => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID,
+					'presets' => $presets,
+				],
+			],
+		] );
+	}
+
+	private function get_saved_preset_values( int $post_id ): array {
+		return $this->get_saved_elements( $post_id )[0][ Widget_Markers::WIDGET_KEY ]['values']['presets'] ?? [];
 	}
 
 	private function given_site_widget_access( string $access ): void {

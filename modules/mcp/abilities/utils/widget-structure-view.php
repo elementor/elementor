@@ -3,34 +3,71 @@
 namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
+use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Part_Classes;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
+use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * The atomic widget markers in the page structure: `widget` on an instance root, `part` and `slot` on its atoms, and
- * `repeater` on the root of each repeater item.
+ * The atomic widget markers in the page structure: `widget` on an instance root (with its preset choice), `part` and
+ * `slot` on its atoms, `repeater` on the root of each repeater item, and each part's `widget_styles`.
  */
 class Widget_Structure_View {
 
 	const UNAVAILABLE_KEY = 'unavailable';
 	const UNAVAILABLE_PRO_REQUIRED = 'pro_required';
 	const REPEATER_KEY = 'repeater';
+	const WIDGET_STYLES_KEY = 'widget_styles';
+	const PRESETS_KEY = 'presets';
+	const STYLES_KEY = 'styles';
 
 	/**
-	 * @param array                 $skeleton
-	 * @param array                 $node
-	 * @param array<string, string> $repeater_item_ids Repeater item element id => its repeater id.
+	 * The preset choice of every registered widget root, and, when asked, each part's widget styles.
+	 *
+	 * @return array{presets: array<string, array<string, string>>, styles: array<string, array>}
 	 */
-	public static function add_markers( array $skeleton, array $node, array $repeater_item_ids = [] ): array {
+	public static function index_widgets( array $elements, Widgets_Definitions_Registry $registry, bool $with_styles ): array {
+		$index = [
+			self::PRESETS_KEY => [],
+			self::STYLES_KEY => [],
+		];
+
+		Plugin::$instance->db->iterate_data( $elements, function ( array $node ) use ( $registry, $with_styles, &$index ) {
+			$widget_marker = Widget_Markers::sanitize_widget( $node[ Widget_Markers::WIDGET_KEY ] ?? null );
+			$definition = empty( $widget_marker ) ? null : $registry->get( $widget_marker['id'] );
+
+			if ( $definition && is_string( $node['id'] ?? null ) ) {
+				$index[ self::PRESETS_KEY ][ $node['id'] ] = Preset_Values::get_active( $definition, $widget_marker );
+
+				if ( $with_styles ) {
+					self::index_part_styles( $index[ self::STYLES_KEY ], $node, $definition, $widget_marker );
+				}
+			}
+
+			return $node;
+		} );
+
+		return $index;
+	}
+
+	/**
+	 * @param array                                $skeleton
+	 * @param array                                $node
+	 * @param array<string, string>                $repeater_item_ids         Repeater item element id => its repeater id.
+	 * @param array<string, array<string, string>> $active_presets_by_root_id Widget root element id => preset id => option id.
+	 */
+	public static function add_markers( array $skeleton, array $node, array $repeater_item_ids = [], array $active_presets_by_root_id = [] ): array {
 		$widget = Widget_Markers::sanitize_widget( $node[ Widget_Markers::WIDGET_KEY ] ?? null );
 
 		if ( ! empty( $widget ) ) {
-			$skeleton[ Widget_Markers::WIDGET_KEY ] = [
-				'id' => $widget['id'],
-				'version' => $widget['version'],
-			];
+			$skeleton[ Widget_Markers::WIDGET_KEY ] = self::build_widget( $widget, $active_presets_by_root_id[ $node['id'] ?? '' ] ?? null );
 		}
 
 		if ( is_string( $node[ Widget_Markers::PART_KEY ] ?? null ) ) {
@@ -46,6 +83,77 @@ class Widget_Structure_View {
 		}
 
 		return $skeleton;
+	}
+
+	/**
+	 * A part's widget styles layer, in cascade order: its default, then each active preset option that styles it.
+	 *
+	 * @param array $skeleton
+	 * @param array $layers Each is `{ source, preset?, option?, variants }`, from `index_widgets()`.
+	 */
+	public static function add_widget_styles( array $skeleton, array $layers ): array {
+		$widget_styles = [];
+
+		foreach ( $layers as $layer ) {
+			$css = Local_Style_Serializer::variants_to_css( $layer[ Part_Classes::VARIANTS_KEY ] );
+
+			if ( '' === $css ) {
+				continue;
+			}
+
+			$widget_styles[] = array_diff_key( $layer, [ Part_Classes::VARIANTS_KEY => true ] ) + [ 'css' => $css ];
+		}
+
+		if ( ! empty( $widget_styles ) ) {
+			$skeleton[ self::WIDGET_STYLES_KEY ] = $widget_styles;
+		}
+
+		return $skeleton;
+	}
+
+	/**
+	 * Without a registered definition there is no fallback to apply, so the stored choice is shown as it is.
+	 */
+	private static function build_widget( array $widget, ?array $active_presets ): array {
+		$view = [
+			'id' => $widget['id'],
+			'version' => $widget['version'],
+		];
+
+		$stored_presets = $widget[ Preset_Values::VALUES_KEY ][ Preset_Values::PRESETS_KEY ] ?? null;
+		$presets = $active_presets ?? ( is_array( $stored_presets ) ? $stored_presets : [] );
+
+		if ( ! empty( $presets ) ) {
+			$view[ Preset_Values::VALUES_KEY ] = [ Preset_Values::PRESETS_KEY => $presets ];
+		}
+
+		return $view;
+	}
+
+	/**
+	 * @param array<string, array> $styles        Part element id => its layers, with variants joined in.
+	 * @param array                $root
+	 * @param array                $definition
+	 * @param array                $widget_marker
+	 */
+	private static function index_part_styles( array &$styles, array $root, array $definition, array $widget_marker ): void {
+		$entries = Part_Classes::get_entries( $definition, $widget_marker );
+		$variants_by_class = array_column( Widget_Style_Definitions::build( $definition ), Part_Classes::VARIANTS_KEY, 'id' );
+
+		Template_Parts::walk( $root, function ( array &$part_element, string $part ) use ( $entries, $variants_by_class, &$styles ) {
+			$element_id = $part_element['id'] ?? null;
+
+			if ( ! is_string( $element_id ) || empty( $entries[ $part ] ) ) {
+				return;
+			}
+
+			$styles[ $element_id ] = array_map(
+				fn ( array $entry ) => array_diff_key( $entry, [ Part_Classes::CLASS_KEY => true ] ) + [
+					Part_Classes::VARIANTS_KEY => $variants_by_class[ $entry[ Part_Classes::CLASS_KEY ] ] ?? [],
+				],
+				$entries[ $part ]
+			);
+		} );
 	}
 
 	/**

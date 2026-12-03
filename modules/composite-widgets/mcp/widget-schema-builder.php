@@ -7,6 +7,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Module;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 
@@ -15,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The agent's view of a definition: its parts, and the `general` fields with the target prop's plain JSON schema.
+ * The agent's view of a definition: its parts, the `general` fields with the target prop's plain JSON schema, its
+ * repeaters and its presets.
  */
 class Widget_Schema_Builder {
 	public static function build( array $definition ): array {
@@ -31,7 +33,29 @@ class Widget_Schema_Builder {
 			'parts' => $parts,
 			'fields' => self::build_fields( $definition['general'] ?? [], $parts ),
 			'repeaters' => self::build_repeaters( $definition, $parts ),
+			'presets' => self::build_presets( $definition ),
 		];
+	}
+
+	/**
+	 * Option styles are left out: an agent picks an option by id and label, and reads a copy's styles from the page structure.
+	 */
+	private static function build_presets( array $definition ): array {
+		return array_values( array_map(
+			fn ( array $preset ) => [
+				'id' => $preset['id'],
+				'label' => $preset['label'] ?? $preset['id'],
+				'default' => $preset['default'],
+				'options' => array_values( array_map(
+					fn ( array $option ) => [
+						'id' => $option['id'],
+						'label' => $option['label'] ?? $option['id'],
+					],
+					$preset['options']
+				) ),
+			],
+			Preset_Values::get_presets( $definition )
+		) );
 	}
 
 	/**
