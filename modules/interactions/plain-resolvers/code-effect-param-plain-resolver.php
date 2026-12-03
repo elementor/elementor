@@ -72,18 +72,26 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		$fields = [];
 
 		foreach ( Code_Effect_Param_Prop_Type::VALUE_FIELDS as $field ) {
-			if ( ! array_key_exists( $field, $plain_value ) ) {
+			if ( ! isset( $plain_value[ $field ] ) ) {
 				continue;
 			}
 
-			$typed = $this->resolve_typed_value( $value_type, $plain_value[ $field ] );
-
-			if ( null !== $typed ) {
-				$fields[ $field ] = $typed;
-			}
+			$fields[ $field ] = $this->resolve_typed_value( $value_type, $plain_value[ $field ] )
+				?? $this->unsupported_value( $plain_value[ $field ] );
 		}
 
 		return $fields;
+	}
+
+	/**
+	 * Kept under its real PHP type so the param fails validation and the caller gets a warning,
+	 * instead of silently saving a control without the value they sent.
+	 */
+	private function unsupported_value( $value ): array {
+		return [
+			'$$type' => gettype( $value ),
+			'value' => $value,
+		];
 	}
 
 	private function resolve_number_fields( array $plain_value ): array {

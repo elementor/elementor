@@ -1,6 +1,7 @@
 <?php
 
 use Elementor\Modules\Interactions\PlainResolvers\Code_Effect_Param_Plain_Resolver;
+use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -77,6 +78,42 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 		$this->assertSame( [ '$$type' => 'string', 'value' => 'b' ], $result['value']['value'] );
 		$this->assertSame( 'string-array', $result['value']['options']['$$type'] );
 		$this->assertCount( 2, $result['value']['options']['value'] );
+	}
+
+	public function test_resolve__keeps_an_untypable_value_under_its_real_type() {
+		// Arrange.
+		$plain = $this->plain_param( [ 'control' => 'slider', 'value' => 'abc' ] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertSame( [ '$$type' => 'string', 'value' => 'abc' ], $result['value']['value'] );
+		$this->assertFalse( Code_Effect_Param_Prop_Type::make()->validate( $result ) );
+	}
+
+	public function test_resolve__keeps_a_non_scalar_value_under_its_real_type() {
+		// Arrange.
+		$plain = $this->plain_param( [ 'control' => 'text', 'value' => [ 'a' ] ] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertSame( 'array', $result['value']['value']['$$type'] );
+		$this->assertFalse( Code_Effect_Param_Prop_Type::make()->validate( $result ) );
+	}
+
+	public function test_resolve__omits_a_null_value() {
+		// Arrange.
+		$plain = $this->plain_param( [ 'value' => null ] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'value', $result['value'] );
+		$this->assertTrue( Code_Effect_Param_Prop_Type::make()->validate( $result ) );
 	}
 
 	public function test_resolve__returns_null_for_an_unknown_control() {

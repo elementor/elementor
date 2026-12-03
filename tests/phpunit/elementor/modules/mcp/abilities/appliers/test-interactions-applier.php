@@ -434,4 +434,27 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertSame( 1.2, $params[0]['value']['value']['value'] );
 		$this->assertSame( 'color', $params[1]['value']['value']['$$type'] );
 	}
+
+	public function test_apply__warns_when_a_code_effect_param_value_does_not_fit_its_control() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->code_effect_interaction( [
+			[
+				'name' => 'Spring scale',
+				'fx_version' => 1,
+				'code' => '({ element, params, fx }) => { fx.animate( element, { scale: params.scale } ); }',
+				'params' => [
+					[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'slider', 'value' => 'abc' ],
+				],
+			],
+		] );
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes() );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
 }
