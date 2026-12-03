@@ -12,6 +12,11 @@ import { getIndicationVisibility, isStructureFiltering } from './structure-indic
 
 const NEW_NESTABLE_CLASS = 'elementor-navigator__element-new-nestable';
 
+const STRUCTURE_INDICATION_BASE_CLASS = 'elementor-navigator__element__structure-indication';
+const STRUCTURE_INDICATION_COUNT_CLASS = 'elementor-navigator__element__structure-indication__count';
+const STRUCTURE_INDICATION_INTERACTIONS_CLASS = `${ STRUCTURE_INDICATION_BASE_CLASS } ${ STRUCTURE_INDICATION_BASE_CLASS }--interactions`;
+const STRUCTURE_INDICATION_CUSTOM_CSS_CLASS = `${ STRUCTURE_INDICATION_BASE_CLASS } ${ STRUCTURE_INDICATION_BASE_CLASS }--custom-css`;
+
 export default class extends Marionette.CompositeView {
 	getTemplate() {
 		return '#tmpl-elementor-navigator__elements';
@@ -26,8 +31,8 @@ export default class extends Marionette.CompositeView {
 			indicators: '> .elementor-navigator__item > .elementor-navigator__element__indicators',
 			indicator: '> .elementor-navigator__item > .elementor-navigator__element__indicators > .elementor-navigator__element__indicator',
 			structureIndications: '> .elementor-navigator__item > .elementor-navigator__element__structure-indications',
-			structureInteractionBadge: '> .elementor-navigator__item .elementor-navigator__structure-indication--interactions',
-			structureCustomCssBadge: '> .elementor-navigator__item .elementor-navigator__structure-indication--custom-css',
+			structureInteractionBadge: `> .elementor-navigator__item .${ STRUCTURE_INDICATION_BASE_CLASS }--interactions`,
+			structureCustomCssBadge: `> .elementor-navigator__item .${ STRUCTURE_INDICATION_BASE_CLASS }--custom-css`,
 			elements: '> .elementor-navigator__elements',
 			icon: '> .elementor-navigator__item .elementor-navigator__element__element-type',
 		};
@@ -529,10 +534,10 @@ export default class extends Marionette.CompositeView {
 			const countLabel = interactionCount > 1 ? String( interactionCount ) : '';
 			const $button = jQuery( '<button>', {
 				type: 'button',
-				class: 'elementor-navigator__structure-indication elementor-navigator__structure-indication--interactions',
+				class: STRUCTURE_INDICATION_INTERACTIONS_CLASS,
 				title: __( 'Open item interactions', 'elementor' ),
 				disabled: locked,
-				html: `<span class="elementor-navigator__structure-indication__count" aria-hidden="true">${ countLabel }</span><i class="eicon-flash" aria-hidden="true"></i>`,
+				html: `<span class="${ STRUCTURE_INDICATION_COUNT_CLASS }" aria-hidden="true">${ countLabel }</span><i class="eicon-flash" aria-hidden="true"></i>`,
 			} );
 
 			this.ui.structureIndications.append( $button );
@@ -541,7 +546,7 @@ export default class extends Marionette.CompositeView {
 		if ( visibility.css && hasCss ) {
 			const $button = jQuery( '<button>', {
 				type: 'button',
-				class: 'elementor-navigator__structure-indication elementor-navigator__structure-indication--custom-css',
+				class: STRUCTURE_INDICATION_CUSTOM_CSS_CLASS,
 				title: __( 'Open item Custom CSS', 'elementor' ),
 				disabled: locked,
 				html: '<i class="eicon-code-bold" aria-hidden="true"></i>',

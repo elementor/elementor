@@ -5,7 +5,8 @@ body {
 	--e-editor-navigator-structure-filter-width: min(256px, calc(100vw - 16px));
 	--e-editor-navigator-structure-visibility-toggle-width: 23px;
 	--e-editor-navigator-header-trailing-inset: 16px;
-	--e-editor-navigator-structure-trailing-inset: 16px;
+	--e-editor-navigator-structure-trailing-inset: 8px;
+	--e-editor-navigator-structure-indication-gap: 10px;
 }
 
 #elementor-navigator {
@@ -709,7 +710,7 @@ body {
 			flex-flow: row nowrap;
 			align-items: center;
 			flex: 0 0 auto;
-			gap: 2px;
+			gap: var(--e-editor-navigator-structure-indication-gap);
 			margin-inline-start: auto;
 			z-index: 2;
 		}
@@ -722,9 +723,9 @@ body {
 			min-width: 0;
 			height: 24px;
 			margin: 0;
-			padding: 0 2px;
-			border: none;
-			border-radius: 4px;
+			padding: 0;
+			border: 0;
+			border-radius: 0;
 			background: transparent;
 			color: var(--e-a-color-txt);
 			cursor: pointer;
@@ -735,20 +736,20 @@ body {
 			font-variant-numeric: tabular-nums;
 
 			&:hover {
-				background: var(--e-a-bg-hover);
+				background: transparent;
 				color: var(--e-a-color-txt-hover);
 			}
 
 			&:focus,
 			&:focus-visible,
 			&:active {
-				border: none;
+				border: 0;
 				box-shadow: none;
 				outline: 0;
 			}
 
 			&:focus-visible {
-				background: var(--e-a-bg-active);
+				background: transparent;
 				color: var(--e-a-color-txt-hover);
 			}
 
