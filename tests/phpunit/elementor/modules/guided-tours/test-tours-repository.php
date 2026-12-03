@@ -230,7 +230,7 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 
 	public function test_tour_with_active_required_experiments_is_eligible(): void {
 		// Arrange
-		$this->set_editor_tour( [ 'required_experiments' => [ 'e_editor_sidebar' ] ] );
+		$this->set_editor_tour( [ 'required_experiments' => [ 'e_editor_experience' ] ] );
 		$repository = new Tours_Repository( fn() => true );
 
 		// Act
@@ -238,7 +238,7 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertSame( 'admin-navigation', $result['id'] );
-		$this->assertSame( [ 'e_editor_sidebar' ], $result['required_experiments'] );
+		$this->assertSame( [ 'e_editor_experience' ], $result['required_experiments'] );
 	}
 
 	public function test_step_action_is_kept_when_whitelisted_and_dropped_otherwise(): void {
