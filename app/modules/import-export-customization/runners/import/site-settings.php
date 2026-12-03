@@ -284,7 +284,13 @@ class Site_Settings extends Import_Runner_Base {
 			return false;
 		}
 
-		return wp_get_theme( $theme_slug )->exists() || current_user_can( 'install_themes' );
+		$theme = wp_get_theme( $theme_slug );
+
+		if ( is_multisite() && $theme->exists() && ! $theme->is_allowed() ) {
+			return false;
+		}
+
+		return $theme->exists() || current_user_can( 'install_themes' );
 	}
 
 	public function import_theme( array $data ) {
