@@ -296,7 +296,7 @@ class Nesting_Guard {
 		return $kind . '|' . $element_label . '|' . $container_label;
 	}
 
-	private static function get_type( array $node ): string {
+	public static function get_type( array $node ): string {
 		return (string) ( $node['widgetType'] ?? $node['elType'] ?? '' );
 	}
 
