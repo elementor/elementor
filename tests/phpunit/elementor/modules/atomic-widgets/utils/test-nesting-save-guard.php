@@ -120,6 +120,36 @@ class Test_Nesting_Save_Guard extends Elementor_Test_Base {
 		$this->assertArrayHasKey( 'link', $this->stored( $document )[0]['elements'][0]['settings'] );
 	}
 
+	public function test_editor_save_response__reports_what_was_filtered_out() {
+		// Arrange
+		$document = $this->create_document();
+
+		// Act
+		$document->save( [ 'elements' => [
+			$this->node( 'a1', 'e-flexbox', $this->link(), [ $this->node( 'b1', 'e-button', $this->link() ) ] ),
+		] ] );
+		$response = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ], $document );
+
+		// Assert
+		$this->assertSame( 'link_removed', $response['nesting_omitted'][0]['action'] );
+		$this->assertSame( 'b1', $response['nesting_omitted'][0]['element_id'] );
+		$this->assertArrayNotHasKey( 'path', $response['nesting_omitted'][0] );
+	}
+
+	public function test_editor_save_response__is_untouched_when_nothing_was_filtered_out() {
+		// Arrange
+		$document = $this->create_document();
+
+		// Act
+		$document->save( [ 'elements' => [
+			$this->node( 'a1', 'e-flexbox', [], [ $this->node( 'b1', 'e-button', $this->link() ) ] ),
+		] ] );
+		$response = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ], $document );
+
+		// Assert
+		$this->assertArrayNotHasKey( 'nesting_omitted', $response );
+	}
+
 	public function test_import__removes_link_inside_a_linked_container() {
 		// Arrange
 		$document = $this->create_document();
