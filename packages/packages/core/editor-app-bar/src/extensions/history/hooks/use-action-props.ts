@@ -11,6 +11,7 @@ export default function useActionProps() {
 	const { isActive, isBlocked } = useRouteStatus( 'panel/history' );
 
 	return {
+		id: 'e-editor-history',
 		title: __( 'History', 'elementor' ),
 		icon: HistoryIcon,
 		onClick: () => {
