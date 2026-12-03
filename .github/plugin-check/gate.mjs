@@ -26,7 +26,7 @@ const parseResults = ( content ) => {
 
 const isAllowlisted = ( { file, code } ) => allowlist.some( ( entry ) => entry.file === file && entry.code === code );
 
-const escapeCell = ( value ) => String( value ?? '' ).replace( /\|/g, '\\|' ).replace( /\n/g, ' ' );
+const escapeCell = ( value ) => String( value ?? '' ).replace( /\\/g, '\\\\' ).replace( /\|/g, '\\|' ).replace( /\n/g, ' ' );
 
 const findings = parseResults( readFileSync( resultsPath, 'utf8' ) );
 
