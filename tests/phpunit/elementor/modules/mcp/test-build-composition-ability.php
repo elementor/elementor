@@ -478,7 +478,6 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->original_element_types = $this->get_element_types_property()->getValue( Plugin::$instance->elements_manager );
 		$this->original_menu_experiment_state = Plugin::$instance->experiments->get_features( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU )['default'];
 		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_ACTIVE );
-		$this->register_menu_element_types();
 	}
 
 	public function tear_down() {
