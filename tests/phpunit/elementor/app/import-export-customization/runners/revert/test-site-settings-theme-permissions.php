@@ -73,6 +73,10 @@ class Test_Site_Settings_Theme_Permissions extends Elementor_Test_Base {
 		}
 
 		wp_set_current_user( $user->ID );
+
+		if ( is_multisite() && in_array( 'delete_themes', $caps, true ) ) {
+			grant_super_admin( $user->ID );
+		}
 	}
 
 	private function create_runner( string $runner_class ) {
