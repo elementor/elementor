@@ -2,6 +2,7 @@
 namespace Elementor;
 
 use Elementor\Includes\Elements\Container;
+use Elementor\Modules\EditorExperience\Module as EditorExperienceModule;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -397,7 +398,7 @@ class Elements_Manager {
 		$this->promote_category_after( self::CATEGORY_ANGIE_WIDGETS, $after_candidates );
 		$this->promote_category_after( self::CATEGORY_CUSTOM_WIDGETS, $after_candidates );
 
-		if ( ! Utils::has_pro() && Plugin::$instance->experiments->is_feature_active( 'e_atomic_elements' ) ) {
+		if ( ! Utils::has_pro() && Plugin::$instance->experiments->is_feature_active( 'e_atomic_elements' ) && ! EditorExperienceModule::is_active() ) {
 			$this->promote_category_after( self::CATEGORY_PRO_ELEMENTS, [
 				self::CATEGORY_CUSTOM_WIDGETS,
 				self::CATEGORY_ANGIE_WIDGETS,

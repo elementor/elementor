@@ -1,5 +1,7 @@
 import { EDITOR_TOUR_READY_TIMEOUT_MS } from './constants';
 
+const ATOMIC_PANEL_ANCHOR = '#elementor-panel-inner [data-guided-tour="atomic-elements-switch"]';
+
 const isEditorTargetVisible = ( element ) => {
 	if ( ! element ) {
 		return false;
@@ -35,6 +37,10 @@ const isEditorPanelReadyForTour = () => {
 
 	if ( isEditorLoadingOverlayVisible() ) {
 		return false;
+	}
+
+	if ( document.querySelector( ATOMIC_PANEL_ANCHOR ) ) {
+		return true;
 	}
 
 	const elementsWrapper = document.querySelector( '#elementor-panel-elements-wrapper' );

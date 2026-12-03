@@ -116,4 +116,26 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( icon?.querySelector( 'path' ) ).not.toHaveAttribute( 'fill' );
 		/* eslint-enable testing-library/no-node-access */
 	} );
+
+	it( 'should expose stable guided tour anchors on the switch buttons', () => {
+		// Arrange & Act.
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Atomic elements panel' } ) ).toHaveAttribute(
+			'data-guided-tour',
+			'atomic-elements-switch'
+		);
+		expect( screen.getByRole( 'button', { name: 'Legacy elements panel' } ) ).toHaveAttribute(
+			'data-guided-tour',
+			'legacy-elements-switch'
+		);
+	} );
 } );

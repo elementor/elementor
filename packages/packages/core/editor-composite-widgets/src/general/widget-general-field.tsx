@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { type ControlVariant } from '@elementor/editor-controls';
 import { ElementProvider, SettingsControl, useControlsByWidgetType } from '@elementor/editor-editing-panel';
 import { type Control } from '@elementor/editor-elements';
 import { SessionStorageProvider } from '@elementor/session';
@@ -22,12 +23,21 @@ export function WidgetGeneralField( { field, partElement }: Props ) {
 	return (
 		<ElementProvider { ...partElement }>
 			<SessionStorageProvider prefix={ partElement.element.id }>
-				<SettingsControl control={ withLabel( control, field.label ) } />
+				<SettingsControl control={ toQuickAccessControl( control, field.label ) } />
 			</SessionStorageProvider>
 		</ElementProvider>
 	);
 }
 
-function withLabel( control: Control, label: string ): Control {
-	return { ...control, value: { ...control.value, label } };
+const QUICK_ACCESS_CONTROL_VARIANT: ControlVariant = 'compact';
+
+function toQuickAccessControl( control: Control, label: string ): Control {
+	return {
+		...control,
+		value: {
+			...control.value,
+			label,
+			props: { ...control.value.props, controlVariant: QUICK_ACCESS_CONTROL_VARIANT },
+		},
+	};
 }
