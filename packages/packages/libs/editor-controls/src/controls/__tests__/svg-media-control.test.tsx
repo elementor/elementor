@@ -744,9 +744,9 @@ describe( 'SvgMediaControl', () => {
 		// Assert.
 		expect( screen.getByTestId( SVG_MEDIA_COMPACT_GROUP_TEST_ID ) ).toBeInTheDocument();
 		expect( screen.queryByTestId( SVG_MEDIA_ACTION_GROUP_TEST_ID ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'No icon' } ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Upload' } ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Icon library' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'None' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Upload SVG' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should clear the union value when clicking no icon in the compact variant', () => {
@@ -768,7 +768,7 @@ describe( 'SvgMediaControl', () => {
 
 		// Act.
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
-		fireEvent.click( screen.getByRole( 'button', { name: 'No icon' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'None' } ) );
 
 		// Assert.
 		expect( setValue ).toHaveBeenCalledWith( null );
@@ -783,8 +783,8 @@ describe( 'SvgMediaControl', () => {
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
 
 		// Assert.
-		expect( screen.getByRole( 'button', { name: 'No icon' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( screen.getByRole( 'button', { name: 'Icon library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
 	} );
 
 	it( 'should open the icon library from the compact preview segment', () => {
@@ -796,7 +796,7 @@ describe( 'SvgMediaControl', () => {
 
 		// Act.
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Icon library' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Icon Library' } ) );
 
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Pick star' } ) ).toBeInTheDocument();

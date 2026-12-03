@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { BanIcon, UploadIcon } from '@elementor/icons';
-import { Box, Button, Stack, styled } from '@elementor/ui';
+import { Box, Button, Stack, styled, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { ConditionalControlInfotip } from '../components/conditional-control-infotip';
@@ -12,6 +12,10 @@ export const SVG_MEDIA_COMPACT_GROUP_TEST_ID = 'svg-media-compact-group';
 
 const COMPACT_PREVIEW_SIZE = 18;
 const SEGMENT_MIN_HEIGHT = 32;
+
+const NONE_TOOLTIP = __( 'None', 'elementor' );
+const UPLOAD_SVG_TOOLTIP = __( 'Upload SVG', 'elementor' );
+const ICON_LIBRARY_TOOLTIP = __( 'Icon Library', 'elementor' );
 
 const CompactGroup = styled( Stack )( ( { theme } ) => ( {
 	display: 'grid',
@@ -80,20 +84,22 @@ export const SvgMediaCompact = ( {
 			role="group"
 			aria-label={ __( 'Icon', 'elementor' ) }
 		>
-			<Button
-				aria-label={ __( 'No icon', 'elementor' ) }
-				aria-pressed={ isNoIconActive }
-				color="inherit"
-				onClick={ onClear }
-				size="tiny"
-				sx={ {
-					...segmentButtonSx,
-					backgroundColor: isNoIconActive ? 'action.selected' : undefined,
-				} }
-				variant="text"
-			>
-				<BanIcon fontSize="tiny" />
-			</Button>
+			<Tooltip placement="top" title={ NONE_TOOLTIP }>
+				<Button
+					aria-label={ NONE_TOOLTIP }
+					aria-pressed={ isNoIconActive }
+					color="inherit"
+					onClick={ onClear }
+					size="tiny"
+					sx={ {
+						...segmentButtonSx,
+						backgroundColor: isNoIconActive ? 'action.selected' : undefined,
+					} }
+					variant="text"
+				>
+					<BanIcon fontSize="tiny" />
+				</Button>
+			</Tooltip>
 			<SegmentCell>
 				<ConditionalControlInfotip
 					description={ infotipDescription }
@@ -102,65 +108,71 @@ export const SvgMediaCompact = ( {
 				>
 					<Box component="span" sx={ { display: 'flex', width: '100%' } }>
 						{ isAdmin ? (
-							<Button
-								aria-label={ __( 'Upload', 'elementor' ) }
-								color="inherit"
-								onClick={ onUpload }
-								size="tiny"
-								sx={ segmentButtonSx }
-								variant="text"
-							>
-								<UploadIcon fontSize="tiny" />
-							</Button>
-						) : (
-							<ThemeProvider colorScheme="dark">
+							<Tooltip placement="top" title={ UPLOAD_SVG_TOOLTIP }>
 								<Button
-									aria-label={ __( 'Upload', 'elementor' ) }
+									aria-label={ UPLOAD_SVG_TOOLTIP }
 									color="inherit"
-									disabled
+									onClick={ onUpload }
 									size="tiny"
 									sx={ segmentButtonSx }
 									variant="text"
 								>
 									<UploadIcon fontSize="tiny" />
 								</Button>
-							</ThemeProvider>
+							</Tooltip>
+						) : (
+							<Tooltip placement="top" title={ UPLOAD_SVG_TOOLTIP }>
+								<ThemeProvider colorScheme="dark">
+									<Button
+										aria-label={ UPLOAD_SVG_TOOLTIP }
+										color="inherit"
+										disabled
+										size="tiny"
+										sx={ segmentButtonSx }
+										variant="text"
+									>
+										<UploadIcon fontSize="tiny" />
+									</Button>
+								</ThemeProvider>
+							</Tooltip>
 						) }
 					</Box>
 				</ConditionalControlInfotip>
 			</SegmentCell>
-			<Button
-				ref={ previewButtonRef }
-				aria-label={ __( 'Icon library', 'elementor' ) }
-				aria-pressed={ hasLibrarySelection }
-				color="inherit"
-				onClick={ onOpenIconLibrary }
-				size="tiny"
-				sx={ {
-					...segmentButtonSx,
-					backgroundColor: hasLibrarySelection ? 'action.selected' : undefined,
-				} }
-				variant="text"
-			>
-				<Box
+			<Tooltip placement="top" title={ ICON_LIBRARY_TOOLTIP }>
+				<Button
+					ref={ previewButtonRef }
+					aria-label={ ICON_LIBRARY_TOOLTIP }
+					aria-pressed={ hasLibrarySelection }
+					color="inherit"
+					onClick={ onOpenIconLibrary }
+					size="tiny"
 					sx={ {
-						alignItems: 'center',
-						display: 'flex',
-						height: COMPACT_PREVIEW_SIZE,
-						justifyContent: 'center',
-						width: COMPACT_PREVIEW_SIZE,
-						'& img, & svg': { maxHeight: '100%', maxWidth: '100%' },
+						...segmentButtonSx,
+						backgroundColor: hasLibrarySelection ? 'action.selected' : undefined,
 					} }
+					variant="text"
 				>
-					<SvgMediaPreview
-						iconClassName={ iconClassName }
-						iconLibrary={ iconLibrary }
-						isFetching={ isFetching }
-						previewSize={ COMPACT_PREVIEW_SIZE }
-						src={ src }
-					/>
-				</Box>
-			</Button>
+					<Box
+						sx={ {
+							alignItems: 'center',
+							display: 'flex',
+							height: COMPACT_PREVIEW_SIZE,
+							justifyContent: 'center',
+							width: COMPACT_PREVIEW_SIZE,
+							'& img, & svg': { maxHeight: '100%', maxWidth: '100%' },
+						} }
+					>
+						<SvgMediaPreview
+							iconClassName={ iconClassName }
+							iconLibrary={ iconLibrary }
+							isFetching={ isFetching }
+							previewSize={ COMPACT_PREVIEW_SIZE }
+							src={ src }
+						/>
+					</Box>
+				</Button>
+			</Tooltip>
 		</CompactGroup>
 	</ControlActions>
 );
