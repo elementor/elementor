@@ -88,6 +88,7 @@ jobs:
             playwright:
               - 'tests/playwright/**'
               - 'tests/elements-regression/**'
+              - 'tests/wp-env/**'
               - '.github/actions/playwright-**'
               - '.github/workflows/playwright-**'
               - '.github/**/*.yml'
@@ -469,6 +470,7 @@ jobs:
       build_artifact_name: ${{ needs.build.outputs.artifact_name }}
       pull_request_number: ${{ github.event.pull_request.number }}
       build_report: false
+      run_plugin_tester: false
 
   allure-report:
     name: Allure report

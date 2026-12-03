@@ -68,6 +68,7 @@ jobs:
       (github.event.inputs.tag == '' || github.event.inputs.tag == null) &&
       needs.build-plugin.result == 'success'
     uses: ./.github/workflows/playwright-suite.yml
+    secrets: inherit
     with:
       build_artifact_name: ${{ needs.build-plugin.outputs.artifact_name }}
 
