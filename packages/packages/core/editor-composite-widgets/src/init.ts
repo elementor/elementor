@@ -1,6 +1,6 @@
 import { injectTab } from '@elementor/editor-elements-panel';
 import { registerPanel } from '@elementor/editor-panels';
-import { isSidebarEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
 import { __registerSlice as registerSlice } from '@elementor/store';
 import { __ } from '@wordpress/i18n';
 
@@ -34,7 +34,7 @@ export function init() {
 }
 
 function registerCompositeWidgetsEntry() {
-	if ( isSidebarEnabled() ) {
+	if ( isEditorExperienceEnabled() ) {
 		registerPanel( panel );
 
 		sidebarTools.registerToggleAction( {

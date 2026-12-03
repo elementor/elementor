@@ -204,6 +204,10 @@ class Wp_Cli extends \WP_CLI_Command {
 	 * Revert last imported kit.
 	 */
 	public function revert() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			\WP_CLI::error( 'You must run this command as an admin user' );
+		}
+
 		\WP_CLI::line( 'Kit revert started.' );
 
 		try {
