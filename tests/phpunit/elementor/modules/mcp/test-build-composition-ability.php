@@ -265,7 +265,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
 	}
 
-	public function test_execute__rejects_link_inside_link() {
+	public function test_execute__removes_link_from_inner_link_and_reports_it_as_omitted() {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->create_real_document();
@@ -281,9 +281,43 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		] );
 
 		// Assert
-		$this->assertWPError( $result );
-		$this->assertSame( 'elementor_invalid_nesting', $result->get_error_code() );
-		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertTrue( $result['success'] );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'link_removed', $result['omitted'][0]['action'] );
+		$this->assertSame( 'inner', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'outer', $result['omitted'][0]['conflicts_with'] );
+		$this->assertContains( 'nesting_link_removed', array_column( $result['warning_details'], 'code' ) );
+
+		$outer = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertArrayHasKey( 'link', $outer['settings'] );
+		$this->assertArrayNotHasKey( 'link', $outer['elements'][0]['settings'] ?? [] );
+	}
+
+	public function test_execute__leaves_out_menu_inside_link_and_keeps_siblings_and_ids_aligned() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="outer"><e-menu configuration-id="menu"/><e-heading configuration-id="heading"/></e-flexbox>',
+			'element_config' => [
+				'outer' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+			],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'element_removed', $result['omitted'][0]['action'] );
+		$this->assertSame( 'menu', $result['omitted'][0]['element_id'] );
+
+		$children = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'];
+		$this->assertCount( 1, $children );
+		$this->assertSame( 'e-heading', $children[0]['widgetType'] );
+		$this->assertStringContainsString( 'id="' . $children[0]['id'] . '"', $result['resolved_xml'] );
+		$this->assertStringNotContainsString( '<e-menu', $result['resolved_xml'] );
 	}
 
 	public function test_execute__allows_link_inside_unlinked_container() {
@@ -303,6 +337,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		// Assert
 		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
 		$this->assertTrue( $result['success'] );
+		$this->assertArrayNotHasKey( 'omitted', $result );
 	}
 
 	public function form_structure_validation_cases(): array {

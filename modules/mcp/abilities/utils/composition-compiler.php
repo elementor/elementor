@@ -150,11 +150,6 @@ final class Composition_Compiler {
 
 		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
 
-		$nesting_error = Nesting_Guard::to_wp_error( Nesting_Guard::collect_insertion_errors( $document_tree, $parent_id, $subtrees ) );
-		if ( $nesting_error ) {
-			return $nesting_error;
-		}
-
 		$class_applier = new Class_Applier( $this->create_global_classes_repository() );
 		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
 
@@ -164,13 +159,75 @@ final class Composition_Compiler {
 
 		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ) )['warnings'] );
 
+		$nesting = Nesting_Guard::sanitize(
+			$subtrees,
+			Nesting_Guard::find_ancestor_chain( $document_tree, $parent_id ),
+			[],
+			fn( array $node ) => (string) ( $node['id'] ?? Editor_Settings::read( $node )[ Editor_Settings::NAME ] ?? '' )
+		);
+		$this->remove_omitted_from_dom( $dom, $xml_parser, $nesting['omitted'] );
+		$subtrees = $nesting['nodes'];
+
+		foreach ( $nesting['omitted'] as $omitted ) {
+			$warnings->add( $omitted['code'], $omitted['reason'], ( '' !== $omitted['element_id'] ? $omitted['element_id'] : null ) );
+		}
+
 		return [
 			'elements' => $subtrees,
 			'warnings' => $warnings,
+			'omitted' => array_map( fn( $entry ) => $this->to_public_omitted( $entry ), $nesting['omitted'] ),
 			'dom' => $dom,
 			'xml_parser' => $xml_parser,
 			'pro_features_discovery' => $pro_features_discovery,
 		];
+	}
+
+	private function to_public_omitted( array $entry ): array {
+		unset( $entry['path'], $entry['kind'] );
+
+		return $entry;
+	}
+
+	private function remove_omitted_from_dom( \DOMDocument $dom, Xml_Parser $xml_parser, array $omitted ): void {
+		$removals = array_filter( $omitted, fn( $entry ) => Nesting_Guard::ACTION_ELEMENT_REMOVED === $entry['action'] );
+		$root = $xml_parser->get_root( $dom );
+
+		if ( ! $root || empty( $removals ) ) {
+			return;
+		}
+
+		usort( $removals, fn( $a, $b ) => $this->compare_paths_descending( $a['path'], $b['path'] ) );
+
+		foreach ( $removals as $entry ) {
+			$node = $root;
+
+			foreach ( $entry['path'] as $index ) {
+				$children = $xml_parser->get_child_elements( $node );
+				$node = $children[ $index ] ?? null;
+
+				if ( ! $node ) {
+					break;
+				}
+			}
+
+			if ( $node && $node !== $root ) {
+				$xml_parser->remove_element( $node );
+			}
+		}
+	}
+
+	private function compare_paths_descending( array $a, array $b ): int {
+		foreach ( $a as $position => $value ) {
+			if ( ! isset( $b[ $position ] ) ) {
+				return -1;
+			}
+
+			if ( $value !== $b[ $position ] ) {
+				return $b[ $position ] <=> $value;
+			}
+		}
+
+		return count( $b ) <=> count( $a );
 	}
 
 	/**

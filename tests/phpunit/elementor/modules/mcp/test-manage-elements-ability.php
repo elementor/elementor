@@ -2493,7 +2493,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		] );
 	}
 
-	public function test_move__rejects_moving_link_into_linked_container() {
+	public function test_move__skips_move_that_would_nest_link_in_link_and_reports_it() {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->create_real_document();
@@ -2512,15 +2512,21 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		] );
 
 		// Assert
-		$this->assertSame( 'error', $result['status'] );
-		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $loose_button_id, $result['results'][0]['omitted'][0]['element_id'] );
+		$this->assertSame( $linked_container_id, $result['results'][0]['omitted'][0]['conflicts_with'] );
+		$this->assertContains( 'nesting_move_skipped', array_column( $result['results'][0]['warning_details'], 'code' ) );
+
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->assertSame( $loose_button_id, $elements[1]['id'] );
 	}
 
-	public function test_update__rejects_setting_link_on_element_inside_linked_container() {
+	public function test_update__removes_link_set_on_element_inside_linked_container_and_reports_it() {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->create_real_document();
-		[ , , $inner_button_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
+		[ $container_id, , $inner_button_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
 
 		// Act
 		$result = ( new Manage_Elements_Ability() )->execute( [
@@ -2535,43 +2541,18 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		] );
 
 		// Assert
-		$this->assertSame( 'error', $result['status'] );
-		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
+		$this->assertOkOperation( $result, 0 );
+		$omitted = $result['results'][0]['omitted'][0];
+		$this->assertSame( 'link_removed', $omitted['action'] );
+		$this->assertSame( $inner_button_id, $omitted['element_id'] );
+		$this->assertSame( $container_id, $omitted['conflicts_with'] );
+
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->assertArrayHasKey( 'link', $elements[0]['settings'] );
+		$this->assertArrayNotHasKey( 'link', $elements[0]['elements'][0]['settings'] ?? [] );
 	}
 
-	public function test_move__rejects_moving_linked_container_into_linked_container() {
-		// Arrange
-		$this->act_as_admin();
-		$post_id = $this->create_real_document();
-		[ $linked_container_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
-		$wrapper_id = $this->random_element_id();
-		$this->append_elements_to_document( $post_id, [
-			[
-				'id' => $wrapper_id,
-				'elType' => 'e-flexbox',
-				'settings' => $this->link_settings(),
-				'elements' => [],
-			],
-		] );
-
-		// Act
-		$result = ( new Manage_Elements_Ability() )->execute( [
-			'post_id' => $post_id,
-			'operations' => [
-				[
-					'action' => 'move',
-					'element_id' => $linked_container_id,
-					'new_parent_id' => $wrapper_id,
-				],
-			],
-		] );
-
-		// Assert
-		$this->assertSame( 'error', $result['status'] );
-		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
-	}
-
-	public function test_duplicate__rejects_duplicating_link_that_sits_inside_linked_container() {
+	public function test_duplicate__removes_link_from_copy_that_lands_inside_linked_container() {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->create_real_document();
@@ -2606,8 +2587,15 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		] );
 
 		// Assert
-		$this->assertSame( 'error', $result['status'] );
-		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
+		$this->assertOkOperation( $result, 0 );
+		$new_id = $result['results'][0]['new_element_id'];
+		$this->assertSame( $new_id, $result['results'][0]['omitted'][0]['element_id'] );
+
+		$children = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'];
+		$this->assertSame( $button_id, $children[0]['id'] );
+		$this->assertArrayHasKey( 'link', $children[0]['settings'] );
+		$this->assertSame( $new_id, $children[1]['id'] );
+		$this->assertArrayNotHasKey( 'link', $children[1]['settings'] ?? [] );
 	}
 
 	public function test_duplicate__allows_duplicating_link_inside_unlinked_container() {
@@ -2646,6 +2634,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
 	}
 
 	private function given_linked_container_and_loose_linked_button( int $post_id ): array {

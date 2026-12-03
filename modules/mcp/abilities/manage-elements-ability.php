@@ -90,6 +90,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'items' => [ 'type' => 'string' ],
 								],
 								'warning_details' => Warnings_Bag::get_details_schema(),
+								'omitted' => Warnings_Bag::get_omitted_schema(),
 							],
 						],
 					],
@@ -466,14 +467,20 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $form_structure_error;
 		}
 
-		$nesting_error = $this->reject_new_nesting_violations( $tree, $new_tree );
-		if ( $nesting_error ) {
-			return $nesting_error;
+		$nesting = $this->sanitize_nesting( $tree, $new_tree );
+
+		if ( ! Nesting_Guard::contains_element( $nesting['tree'], (string) $duplicate_result['new_element_id'] ) ) {
+			return [
+				'tree' => $tree,
+				'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
+				'omitted' => $nesting['omitted'],
+			];
 		}
 
 		return [
-			'tree' => $new_tree,
-			'warnings' => Warnings_Bag::make(),
+			'tree' => $nesting['tree'],
+			'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
+			'omitted' => $nesting['omitted'],
 			'new_element_id' => $duplicate_result['new_element_id'],
 			'event_metadata' => [
 				'duplicated_element_types' => is_array( $source_node ) ? $this->collect_element_types( $source_node ) : [],
@@ -486,6 +493,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		if ( 'duplicate' === $action && array_key_exists( 'new_element_id', $outcome ) ) {
 			$fields['new_element_id'] = $outcome['new_element_id'];
+		}
+
+		if ( ! empty( $outcome['omitted'] ) ) {
+			$fields['omitted'] = $this->to_public_omitted( $outcome['omitted'] );
 		}
 
 		return $fields;
@@ -529,9 +540,16 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $form_structure_error;
 		}
 
-		$nesting_error = $this->reject_new_nesting_violations( $tree, $new_tree );
-		if ( $nesting_error ) {
-			return $nesting_error;
+		$nesting = $this->sanitize_nesting( $tree, $new_tree );
+
+		if ( ! empty( $nesting['omitted'] ) ) {
+			$skipped = $this->build_skipped_move_entry( $tree, $element_id, $nesting['omitted'] );
+
+			return [
+				'tree' => $tree,
+				'warnings' => $this->build_nesting_warnings( [ $skipped ] ),
+				'omitted' => [ $skipped ],
+			];
 		}
 
 		return [
@@ -540,8 +558,47 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		];
 	}
 
-	private function reject_new_nesting_violations( array $tree_before, array $tree_after ): ?\WP_Error {
-		return Nesting_Guard::to_wp_error( Nesting_Guard::collect_new_errors( $tree_before, $tree_after ) );
+	private function sanitize_nesting( array $tree_before, array $tree_after ): array {
+		$result = Nesting_Guard::sanitize( $tree_after, [], Nesting_Guard::collect_violation_keys( $tree_before ) );
+
+		return [
+			'tree' => $result['nodes'],
+			'omitted' => $result['omitted'],
+		];
+	}
+
+	private function build_nesting_warnings( array $omitted ): Warnings_Bag {
+		$warnings = Warnings_Bag::make();
+
+		foreach ( $omitted as $entry ) {
+			$warnings->add( $entry['code'], $entry['reason'], '' !== $entry['element_id'] ? $entry['element_id'] : null );
+		}
+
+		return $warnings;
+	}
+
+	private function build_skipped_move_entry( array $tree, string $element_id, array $omitted ): array {
+		$moved = $this->get_mutator()->find_by_id( $tree, $element_id );
+
+		return [
+			'code' => Nesting_Guard::CODE_MOVE_SKIPPED,
+			'element_id' => $element_id,
+			'element_type' => is_array( $moved ) ? (string) ( $moved['widgetType'] ?? $moved['elType'] ?? '' ) : '',
+			'action' => 'move_skipped',
+			'reason' => 'The move was skipped and the element stays where it was, because it would have created invalid nesting. ' . implode( ' ', array_column( $omitted, 'reason' ) ),
+			'conflicts_with' => (string) ( $omitted[0]['conflicts_with'] ?? '' ),
+		];
+	}
+
+	private function to_public_omitted( array $omitted ): array {
+		return array_map(
+			function ( array $entry ) {
+				unset( $entry['path'], $entry['kind'] );
+
+				return $entry;
+			},
+			$omitted
+		);
 	}
 
 	private function reject_new_single_instance_violations( array $tree_before, array $tree_after ): ?\WP_Error {
@@ -710,14 +767,14 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			$variable_connections = $style_result['variable_connections'][ $element_id ] ?? [];
 		}
 
-		$nesting_error = $this->reject_new_nesting_violations( $tree_before, $tree );
-		if ( $nesting_error ) {
-			return $nesting_error;
-		}
+		$nesting = $this->sanitize_nesting( $tree_before, $tree );
+		$tree = $nesting['tree'];
+		$warnings->merge( $this->build_nesting_warnings( $nesting['omitted'] ) );
 
 		return [
 			'tree'           => $tree,
 			'warnings'       => $warnings,
+			'omitted'        => $nesting['omitted'],
 			'event_metadata' => [
 				'element_id'           => $element_id,
 				'element_type'         => (string) $element_type,

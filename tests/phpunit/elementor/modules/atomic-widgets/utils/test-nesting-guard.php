@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Test_Nesting_Guard extends TestCase {
 
-	public function test_collect_errors__allows_plain_nesting() {
+	public function test_sanitize__keeps_valid_tree_untouched() {
 		// Arrange
 		$tree = [
 			$this->node( 'a1', 'e-flexbox', [], [
@@ -21,13 +21,14 @@ class Test_Nesting_Guard extends TestCase {
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertSame( [], $errors );
+		$this->assertSame( $tree, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
 	}
 
-	public function test_collect_errors__rejects_link_inside_link() {
+	public function test_sanitize__removes_link_from_inner_link_and_keeps_the_element() {
 		// Arrange
 		$tree = [
 			$this->node( 'outer', 'e-flexbox', $this->linked(), [
@@ -36,30 +37,51 @@ class Test_Nesting_Guard extends TestCase {
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertCount( 1, $errors );
-		$this->assertStringContainsString( 'inner', $errors[0] );
-		$this->assertStringContainsString( 'outer', $errors[0] );
+		$this->assertSame( $this->linked(), $result['nodes'][0]['settings'] );
+		$this->assertSame( [], $result['nodes'][0]['elements'][0]['settings'] );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( Nesting_Guard::CODE_LINK_REMOVED, $result['omitted'][0]['code'] );
+		$this->assertSame( 'inner', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'outer', $result['omitted'][0]['conflicts_with'] );
+		$this->assertSame( [ 0, 0 ], $result['omitted'][0]['path'] );
+		$this->assertNotEmpty( $result['omitted'][0]['reason'] );
 	}
 
-	public function test_collect_errors__rejects_link_inside_container_with_anchor_tag() {
+	public function test_sanitize__removes_anchor_tag_from_inner_container() {
 		// Arrange
 		$tree = [
-			$this->node( 'outer', 'e-div-block', [ 'tag' => $this->string_prop( 'a' ) ], [
-				$this->node( 'inner', 'e-button', $this->linked() ),
+			$this->node( 'outer', 'e-flexbox', $this->linked(), [
+				$this->node( 'inner', 'e-div-block', [ 'tag' => $this->string_prop( 'a' ) ] ),
 			] ),
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertCount( 1, $errors );
+		$this->assertArrayNotHasKey( 'tag', $result['nodes'][0]['elements'][0]['settings'] );
+		$this->assertCount( 1, $result['omitted'] );
 	}
 
-	public function test_collect_errors__rejects_link_inside_linked_menu_item() {
+	public function test_sanitize__keeps_other_settings_when_removing_link() {
+		// Arrange
+		$tree = [
+			$this->node( 'outer', 'e-flexbox', $this->linked(), [
+				$this->node( 'inner', 'e-button', $this->linked() + [ 'text' => 'Hi' ] ),
+			] ),
+		];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [ 'text' => 'Hi' ], $result['nodes'][0]['elements'][0]['settings'] );
+	}
+
+	public function test_sanitize__removes_link_from_content_of_linked_menu_item() {
 		// Arrange
 		$tree = [
 			$this->node( 'menu', 'e-menu', [], [
@@ -70,14 +92,14 @@ class Test_Nesting_Guard extends TestCase {
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertCount( 1, $errors );
-		$this->assertStringContainsString( 'button', $errors[0] );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'button', $result['omitted'][0]['element_id'] );
 	}
 
-	public function test_collect_errors__allows_link_inside_unlinked_menu_item() {
+	public function test_sanitize__allows_link_inside_unlinked_menu_item() {
 		// Arrange
 		$tree = [
 			$this->node( 'menu', 'e-menu', [], [
@@ -88,29 +110,35 @@ class Test_Nesting_Guard extends TestCase {
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertSame( [], $errors );
+		$this->assertSame( [], $result['omitted'] );
 	}
 
-	public function test_collect_errors__rejects_menu_inside_link() {
+	public function test_sanitize__removes_menu_inside_link() {
 		// Arrange
 		$tree = [
 			$this->node( 'outer', 'e-flexbox', $this->linked(), [
-				$this->node( 'menu', 'e-menu' ),
+				$this->node( 'heading', 'e-heading' ),
+				$this->node( 'menu', 'e-menu', [], [ $this->node( 'child', 'e-menu-items' ) ] ),
 			] ),
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertCount( 1, $errors );
-		$this->assertStringContainsString( 'menu', $errors[0] );
+		$this->assertCount( 1, $result['nodes'][0]['elements'] );
+		$this->assertSame( 'heading', $result['nodes'][0]['elements'][0]['id'] );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( Nesting_Guard::CODE_ELEMENT_REMOVED, $result['omitted'][0]['code'] );
+		$this->assertSame( 'menu', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'outer', $result['omitted'][0]['conflicts_with'] );
+		$this->assertSame( [ 0, 1 ], $result['omitted'][0]['path'] );
 	}
 
-	public function test_collect_errors__rejects_menu_inside_menu() {
+	public function test_sanitize__removes_menu_inside_menu() {
 		// Arrange
 		$tree = [
 			$this->node( 'outer', 'e-menu', [], [
@@ -125,14 +153,15 @@ class Test_Nesting_Guard extends TestCase {
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertCount( 1, $errors );
-		$this->assertStringContainsString( 'inner', $errors[0] );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'inner', $result['omitted'][0]['element_id'] );
+		$this->assertSame( [], $result['nodes'][0]['elements'][0]['elements'][0]['elements'][0]['elements'] );
 	}
 
-	public function test_collect_errors__allows_menu_inside_submenu() {
+	public function test_sanitize__allows_menu_inside_submenu() {
 		// Arrange
 		$tree = [
 			$this->node( 'outer', 'e-menu', [], [
@@ -145,13 +174,13 @@ class Test_Nesting_Guard extends TestCase {
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertSame( [], $errors );
+		$this->assertSame( [], $result['omitted'] );
 	}
 
-	public function test_collect_errors__reads_widget_type_before_el_type() {
+	public function test_sanitize__reads_widget_type_before_el_type() {
 		// Arrange
 		$tree = [
 			[
@@ -171,48 +200,14 @@ class Test_Nesting_Guard extends TestCase {
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertCount( 1, $errors );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'e-button', $result['omitted'][0]['element_type'] );
 	}
 
-	public function test_collect_new_errors__ignores_violations_already_in_the_before_tree() {
-		// Arrange
-		$violating = [
-			$this->node( 'outer', 'e-flexbox', $this->linked(), [
-				$this->node( 'inner', 'e-button', $this->linked() ),
-			] ),
-		];
-
-		// Act
-		$errors = Nesting_Guard::collect_new_errors( $violating, $violating );
-
-		// Assert
-		$this->assertSame( [], $errors );
-	}
-
-	public function test_collect_new_errors__reports_violations_introduced_by_the_change() {
-		// Arrange
-		$before = [
-			$this->node( 'outer', 'e-flexbox', $this->linked(), [
-				$this->node( 'inner', 'e-button' ),
-			] ),
-		];
-		$after = [
-			$this->node( 'outer', 'e-flexbox', $this->linked(), [
-				$this->node( 'inner', 'e-button', $this->linked() ),
-			] ),
-		];
-
-		// Act
-		$errors = Nesting_Guard::collect_new_errors( $before, $after );
-
-		// Assert
-		$this->assertCount( 1, $errors );
-	}
-
-	public function test_collect_errors__ignores_empty_link_destination() {
+	public function test_sanitize__ignores_empty_link_destination() {
 		// Arrange
 		$tree = [
 			$this->node( 'outer', 'e-flexbox', [ 'link' => [ '$$type' => 'link', 'value' => [ 'destination' => null ] ] ], [
@@ -221,70 +216,94 @@ class Test_Nesting_Guard extends TestCase {
 		];
 
 		// Act
-		$errors = Nesting_Guard::collect_errors( $tree );
+		$result = Nesting_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertSame( [], $errors );
+		$this->assertSame( [], $result['omitted'] );
 	}
 
-	public function test_collect_insertion_errors__rejects_link_inserted_under_linked_ancestor() {
+	public function test_sanitize__uses_ancestors_as_context_for_inserted_nodes() {
 		// Arrange
 		$document = [
 			$this->node( 'outer', 'e-flexbox', $this->linked(), [
 				$this->node( 'inner', 'e-flexbox' ),
 			] ),
 		];
-		$inserted = [ $this->node( 'new', 'e-button', $this->linked() ) ];
-
-		// Act
-		$errors = Nesting_Guard::collect_insertion_errors( $document, 'inner', $inserted );
-
-		// Assert
-		$this->assertCount( 1, $errors );
-		$this->assertStringContainsString( 'new', $errors[0] );
-	}
-
-	public function test_collect_insertion_errors__rejects_menu_inserted_under_menu() {
-		// Arrange
-		$document = [
-			$this->node( 'menu', 'e-menu', [], [
-				$this->node( 'items', 'e-menu-items' ),
-			] ),
+		$inserted = [
+			$this->node( 'new-link', 'e-button', $this->linked() ),
+			$this->node( 'new-menu', 'e-menu' ),
 		];
-		$inserted = [ $this->node( 'new', 'e-menu' ) ];
 
 		// Act
-		$errors = Nesting_Guard::collect_insertion_errors( $document, 'items', $inserted );
+		$result = Nesting_Guard::sanitize( $inserted, Nesting_Guard::find_ancestor_chain( $document, 'inner' ) );
 
 		// Assert
-		$this->assertCount( 1, $errors );
+		$this->assertCount( 1, $result['nodes'] );
+		$this->assertSame( 'new-link', $result['nodes'][0]['id'] );
+		$this->assertSame( [], $result['nodes'][0]['settings'] );
+		$this->assertSame( [ 'link_removed', 'element_removed' ], array_column( $result['omitted'], 'action' ) );
+		$this->assertSame( [ [ 0 ], [ 1 ] ], array_column( $result['omitted'], 'path' ) );
 	}
 
-	public function test_collect_insertion_errors__allows_insertion_at_document_root() {
+	public function test_sanitize__allows_insertion_at_document_root() {
 		// Arrange
 		$inserted = [ $this->node( 'new', 'e-menu' ) ];
 
 		// Act
-		$errors = Nesting_Guard::collect_insertion_errors( [], 'document', $inserted );
+		$result = Nesting_Guard::sanitize( $inserted, Nesting_Guard::find_ancestor_chain( [], 'document' ) );
 
 		// Assert
-		$this->assertSame( [], $errors );
+		$this->assertSame( [], $result['omitted'] );
 	}
 
-	public function test_collect_insertion_errors__ignores_violations_already_in_the_ancestors() {
+	public function test_sanitize__leaves_violations_listed_in_the_baseline_alone() {
 		// Arrange
-		$document = [
+		$tree = [
 			$this->node( 'outer', 'e-flexbox', $this->linked(), [
 				$this->node( 'inner', 'e-button', $this->linked() ),
 			] ),
 		];
-		$inserted = [ $this->node( 'new', 'e-heading' ) ];
+		$baseline = Nesting_Guard::collect_violation_keys( $tree );
 
 		// Act
-		$errors = Nesting_Guard::collect_insertion_errors( $document, 'outer', $inserted );
+		$result = Nesting_Guard::sanitize( $tree, [], $baseline );
 
 		// Assert
-		$this->assertSame( [], $errors );
+		$this->assertSame( $tree, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
+	}
+
+	public function test_sanitize__reports_only_violations_introduced_after_the_baseline() {
+		// Arrange
+		$before = [
+			$this->node( 'outer', 'e-flexbox', $this->linked(), [
+				$this->node( 'old', 'e-button', $this->linked() ),
+				$this->node( 'new', 'e-button' ),
+			] ),
+		];
+		$after = [
+			$this->node( 'outer', 'e-flexbox', $this->linked(), [
+				$this->node( 'old', 'e-button', $this->linked() ),
+				$this->node( 'new', 'e-button', $this->linked() ),
+			] ),
+		];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $after, [], Nesting_Guard::collect_violation_keys( $before ) );
+
+		// Assert
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'new', $result['omitted'][0]['element_id'] );
+		$this->assertSame( $this->linked(), $result['nodes'][0]['elements'][0]['settings'] );
+	}
+
+	public function test_contains_element__finds_nested_ids() {
+		// Arrange
+		$tree = [ $this->node( 'a', 'e-flexbox', [], [ $this->node( 'b', 'e-heading' ) ] ) ];
+
+		// Act & Assert
+		$this->assertTrue( Nesting_Guard::contains_element( $tree, 'b' ) );
+		$this->assertFalse( Nesting_Guard::contains_element( $tree, 'c' ) );
 	}
 
 	private function node( string $id, string $type, array $settings = [], array $children = [] ): array {
