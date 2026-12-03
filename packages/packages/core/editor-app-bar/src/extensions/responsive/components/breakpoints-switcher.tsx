@@ -5,7 +5,7 @@ import {
 	useActiveBreakpoint,
 	useBreakpoints,
 } from '@elementor/editor-responsive';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
 	DesktopIcon,
 	LaptopIcon,
@@ -24,7 +24,7 @@ export default function BreakpointsSwitcher() {
 	const breakpoints = useBreakpoints();
 	const activeBreakpoint = useActiveBreakpoint();
 	const activateBreakpoint = useActivateBreakpoint();
-	const sidebarChrome = isSidebarEnabled();
+	const sidebarChrome = isEditorExperienceEnabled();
 
 	if ( ! breakpoints.length || ! activeBreakpoint ) {
 		return null;
