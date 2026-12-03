@@ -60,7 +60,9 @@ export const subscribeStructureFilterPopoverAnchorPosition = (
 
 	const resizeObserver = navigator ? new ResizeObserver( syncPosition ) : null;
 
-	resizeObserver?.observe( navigator );
+	if ( navigator && resizeObserver ) {
+		resizeObserver.observe( navigator );
+	}
 	window.addEventListener( 'resize', syncPosition, { passive: true } );
 
 	return () => {
