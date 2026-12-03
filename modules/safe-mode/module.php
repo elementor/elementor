@@ -124,7 +124,7 @@ class Module extends \Elementor\Core\Base\Module {
 
 		$file_path = WP_CONTENT_DIR . '/mu-plugins/elementor-safe-mode.php';
 		if ( file_exists( $file_path ) ) {
-			unlink( $file_path );
+			wp_delete_file( $file_path );
 		}
 
 		if ( get_option( 'elementor_safe_mode_created_mu_dir' ) ) {
