@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useLayoutEffect, useRef } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
+import { isSidebarEnabled } from '@elementor/editor-sidebar';
 import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -103,7 +104,15 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 			<Panel>
 				<PanelHeader sx={ HEADER_SX }>
 					<PanelHeaderTitle sx={ TITLE_SX }>{ __( 'Add', 'elementor' ) }</PanelHeaderTitle>
-					<Box sx={ { display: 'flex', alignItems: 'center', px: 1.5 } }>
+					{ /* The sidebar chrome header already adds an 8px end padding; Figma wants 16px in total. */ }
+					<Box
+						sx={ {
+							display: 'flex',
+							alignItems: 'center',
+							paddingInlineStart: 1.5,
+							paddingInlineEnd: isSidebarEnabled() ? 1 : 2,
+						} }
+					>
 						<ElementsPanelSwitcher value="atomic" { ...props } />
 					</Box>
 				</PanelHeader>
