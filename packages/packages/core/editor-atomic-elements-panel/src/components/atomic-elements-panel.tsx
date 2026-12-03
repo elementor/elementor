@@ -1,27 +1,29 @@
 import * as React from 'react';
-import { useMemo, useState } from 'react';
-import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
-import { Box, ErrorBoundary, Tab, Tabs, Typography } from '@elementor/ui';
+import { useLayoutEffect, useRef } from 'react';
+import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
+import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { TILES_PER_ROW } from '../consts';
-import { useAtomicWidgets } from '../hooks/use-atomic-widgets';
-import { filterGroups } from '../utils/filter-groups';
+import { hasPerfectScrollbar, usePerfectScrollbar } from '../hooks/use-perfect-scrollbar';
 import { getNavigationTarget } from '../utils/get-navigation-target';
-import { getPromotionTiles } from '../utils/get-promotion-tiles';
-import { groupWidgets } from '../utils/group-widgets';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
-import { ElementGroup } from './element-group';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
-import { ElementsSearch } from './elements-search';
+import { ElementsTab } from './elements-tab';
+import { MyWidgetsTab } from './my-widgets/my-widgets-tab';
 
-const ELEMENTS_TAB = 'elements';
+type PanelTab = 'elements' | 'my-widgets';
+
+// Defined in the editor's panel styles; fades the panel in when it opens.
+const ENTER_CLASS = 'e-elements-panel-enter';
 
 const HEADER_SX = {
 	justifyContent: 'space-between',
 	boxSizing: 'border-box',
 	height: 48,
 	gap: 0,
+	pl: 2,
 	flexShrink: 0,
 	borderBottom: 1,
 	borderColor: 'divider',
@@ -29,18 +31,18 @@ const HEADER_SX = {
 
 const TITLE_SX = {
 	flex: 1,
-	textAlign: 'center',
+	textAlign: 'start',
 	'&.MuiTypography-root': { fontSize: 15, fontWeight: 700, lineHeight: '15px' },
 };
 
 const TABS_SX = {
 	flexShrink: 0,
-	minHeight: 36,
+	minHeight: 42,
 	borderBottom: 1,
 	borderColor: 'divider',
 	'& .MuiTabs-indicator': { height: 3, backgroundColor: 'text.primary' },
 	'& .MuiTab-root.MuiTab-root': {
-		minHeight: 35,
+		minHeight: 41,
 		py: 0,
 		fontSize: 12,
 		fontWeight: 400,
@@ -51,12 +53,30 @@ const TABS_SX = {
 	},
 };
 
+const PANEL_BODY_SX = { position: 'relative', height: 'auto', flex: 1, minHeight: 0 };
+
 export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'value' > ) {
-	const widgets = useAtomicWidgets();
-	const [ query, setQuery ] = useState( '' );
-	const allGroups = useMemo( () => groupWidgets( widgets, getPromotionTiles( widgets ) ), [ widgets ] );
-	const groups = filterGroups( allGroups, query );
-	const isSearching = query.trim() !== '';
+	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< PanelTab >( 'elements' );
+	const { value: currentTab, onChange: setCurrentTab } = getTabsProps();
+	const contentRef = usePerfectScrollbar();
+	const elementsPanelRef = useRef< HTMLDivElement >( null );
+	const elementsScrollTop = useRef( 0 );
+
+	const onTabChange = ( event: React.SyntheticEvent, tab: PanelTab ) => {
+		if ( currentTab === 'elements' ) {
+			elementsScrollTop.current = contentRef.current?.parentElement?.scrollTop ?? 0;
+		}
+
+		setCurrentTab( event, tab );
+	};
+
+	useLayoutEffect( () => {
+		const scrollContainer = contentRef.current?.parentElement;
+
+		if ( currentTab === 'elements' && scrollContainer ) {
+			scrollContainer.scrollTop = elementsScrollTop.current;
+		}
+	}, [ currentTab, contentRef ] );
 
 	const onKeyDown = ( event: React.KeyboardEvent< HTMLElement > ) => {
 		const current = ( event.target as HTMLElement ).closest< HTMLElement >( '[data-nav-item]' );
@@ -84,45 +104,54 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 			<Panel>
 				<PanelHeader sx={ HEADER_SX }>
 					<PanelHeaderTitle sx={ TITLE_SX }>{ __( 'Add', 'elementor' ) }</PanelHeaderTitle>
-					<Box sx={ { display: 'flex', alignItems: 'center', px: 1.5 } }>
+					{ /* The sidebar chrome header already adds an 8px end padding; Figma wants 16px in total. */ }
+					<Box
+						sx={ {
+							display: 'flex',
+							alignItems: 'center',
+							paddingInlineStart: 1.5,
+							paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
+						} }
+					>
 						<ElementsPanelSwitcher value="atomic" { ...props } />
 					</Box>
 				</PanelHeader>
 				<Tabs
-					value={ ELEMENTS_TAB }
+					className={ ENTER_CLASS }
+					value={ currentTab }
+					onChange={ onTabChange }
 					variant="fullWidth"
 					aria-label={ __( 'Elements panel tabs', 'elementor' ) }
 					sx={ TABS_SX }
 				>
-					<Tab value={ ELEMENTS_TAB } label={ __( 'Elements', 'elementor' ) } />
-					<Tab value="my-library" label={ __( 'My Library', 'elementor' ) } />
-				</Tabs>
-				<PanelBody sx={ { overflowY: 'auto' } } onKeyDown={ onKeyDown }>
-					<ElementsSearch
-						value={ query }
-						isSearching={ isSearching }
-						onChange={ setQuery }
-						groups={ groups }
+					<Tab
+						label={ __( 'Elements', 'elementor' ) }
+						data-guided-tour="elements-tab"
+						{ ...getTabProps( 'elements' ) }
 					/>
-					<Box sx={ { px: 2 } }>
-						{ groups.length === 0 ? (
-							<Box sx={ { py: 4, textAlign: 'center' } }>
-								<Typography variant="body2" color="text.secondary">
-									{ isSearching
-										? __(
-												'No elements found. Clear the search or switch to the Legacy panel.',
-												'elementor'
-										  )
-										: __( 'No atomic elements available.', 'elementor' ) }
-								</Typography>
-							</Box>
-						) : (
-							groups.map( ( group ) => (
-								<ElementGroup key={ group.id } group={ group } forceOpen={ isSearching } />
-							) )
-						) }
-					</Box>
+					<Tab
+						label={ __( 'My Widgets', 'elementor' ) }
+						data-guided-tour="my-widgets-tab"
+						{ ...getTabProps( 'my-widgets' ) }
+					/>
+				</Tabs>
+				<PanelBody
+					className={ ENTER_CLASS }
+					// The overlay scrollbar owns the scrolling when available, so the native one never flashes in.
+					sx={ { ...PANEL_BODY_SX, overflowY: hasPerfectScrollbar() ? 'hidden' : 'auto' } }
+					onKeyDown={ onKeyDown }
+				>
+					<div ref={ contentRef }>
+						{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
+						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
+							<ElementsTab />
+						</Box>
+						<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
+							<MyWidgetsTab />
+						</TabPanel>
+					</div>
 				</PanelBody>
+				<PanelStickyPromotion />
 			</Panel>
 		</ErrorBoundary>
 	);

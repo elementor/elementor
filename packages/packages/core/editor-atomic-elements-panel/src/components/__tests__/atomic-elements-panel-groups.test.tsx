@@ -9,11 +9,16 @@ jest.mock( '../elements-panel-switcher', () => ( { ElementsPanelSwitcher: () => 
 jest.mock( '@elementor/editor-panels', () => {
 	const Passthrough = ( { children }: React.PropsWithChildren ) => <div>{ children }</div>;
 
+	const Main = ( { children, className }: React.PropsWithChildren< { className?: string } > ) => (
+		<main className={ className }>{ children }</main>
+	);
+
 	return {
 		Panel: Passthrough,
-		PanelBody: Passthrough,
+		PanelBody: Main,
 		PanelHeader: Passthrough,
 		PanelHeaderTitle: Passthrough,
+		PanelStickyPromotion: () => <aside>Sticky promotion</aside>,
 	};
 } );
 
@@ -24,6 +29,10 @@ const widgets = {
 };
 
 const props = { isBlocked: false, open: jest.fn(), close: jest.fn() };
+
+function getGroupWrapper( name: string ) {
+	return screen.getByRole( 'button', { name } ).parentElement as HTMLElement;
+}
 
 describe( 'AtomicElementsPanel groups', () => {
 	it( 'should render a labeled group per non-empty category with its tiles', () => {
@@ -69,6 +78,43 @@ describe( 'AtomicElementsPanel groups', () => {
 		// Assert.
 		expect( screen.getByText( 'No atomic elements available.' ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { expanded: true } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should divide the groups from each other, but not after the last group', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		const [ layout, content, form ] = [ 'Layout', 'Content', 'Form' ].map( getGroupWrapper );
+
+		expect( getComputedStyle( layout ).borderBottomWidth ).toBe( '1px' );
+		expect( getComputedStyle( content ).borderBottomWidth ).toBe( '1px' );
+		expect( getComputedStyle( form ).borderBottomWidth ).not.toBe( '1px' );
+	} );
+
+	it( 'should fade the panel body in when it opens', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'main' ) ).toHaveClass( 'e-elements-panel-enter' );
+	} );
+
+	it( 'should show the panel title as "Add"', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByText( 'Add' ) ).toBeInTheDocument();
 	} );
 } );
 
@@ -121,6 +167,41 @@ describe( 'AtomicElementsPanel search', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should show the "nothing matched" state with the query and clear the search from it', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Act.
+		fireEvent.change( screen.getByRole( 'searchbox' ), { target: { value: 'pricing' } } );
+
+		// Assert.
+		expect( screen.getByText( 'Sorry, nothing matched' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'pricing' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Try something else.' ) ).toBeInTheDocument();
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Clear & try again' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( '' );
+		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should clear the search with the clear button in the search field', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+		render( <AtomicElementsPanel { ...props } /> );
+		expect( screen.queryByRole( 'button', { name: 'Clear' } ) ).not.toBeInTheDocument();
+		fireEvent.change( screen.getByRole( 'searchbox' ), { target: { value: 'head' } } );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Clear' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( '' );
 	} );
 
 	it( 'should match by widget type', () => {
@@ -205,5 +286,45 @@ describe( 'AtomicElementsPanel search', () => {
 
 		// Assert.
 		expect( input ).toHaveValue( '' );
+	} );
+
+	it( 'should use a short "Search…" placeholder', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'searchbox' ) ).toHaveAttribute( 'placeholder', 'Search…' );
+	} );
+
+	it( 'should mark the search area as atomic, so only it gets the rounded styling', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		// eslint-disable-next-line testing-library/no-node-access -- the area is a plain wrapper with no accessible role.
+		expect( screen.getByRole( 'searchbox' ).closest( '#elementor-panel-elements-search-area' ) ).toHaveClass(
+			'e-atomic-elements-search'
+		);
+	} );
+} );
+
+describe( 'AtomicElementsPanel sticky promotion', () => {
+	it( 'should render the sticky promotion after the panel body, outside the scrolling list', () => {
+		// Arrange.
+		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
+
+		// Act.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		const promotion = screen.getByRole( 'complementary' );
+		expect( promotion ).toHaveTextContent( 'Sticky promotion' );
+		expect( screen.getByRole( 'main' ) ).not.toContainElement( promotion );
 	} );
 } );

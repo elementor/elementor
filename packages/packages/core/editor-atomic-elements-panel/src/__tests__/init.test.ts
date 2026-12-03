@@ -1,8 +1,8 @@
 import { injectIntoLogic, injectIntoTop } from '@elementor/editor';
 import { registerPanel } from '@elementor/editor-panels';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { blockCommand } from '@elementor/editor-v1-adapters';
 
-import { isAtomicElementsPanelEnabled } from '../gate';
 import { init } from '../init';
 import { registerLegacyHiding } from '../legacy-hiding/register-legacy-hiding';
 
@@ -18,7 +18,9 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	...jest.requireActual( '@elementor/editor-v1-adapters' ),
 	blockCommand: jest.fn(),
 } ) );
-jest.mock( '../gate' );
+jest.mock( '@elementor/editor-sidebar', () => ( {
+	isEditorExperienceEnabled: jest.fn(),
+} ) );
 jest.mock( '../legacy-hiding/register-legacy-hiding' );
 
 describe( 'editor-atomic-elements-panel init', () => {
@@ -32,7 +34,7 @@ describe( 'editor-atomic-elements-panel init', () => {
 
 	it( 'should register the panel when the gate is on', () => {
 		// Arrange.
-		jest.mocked( isAtomicElementsPanelEnabled ).mockReturnValue( true );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 
 		// Act.
 		init();
@@ -47,7 +49,7 @@ describe( 'editor-atomic-elements-panel init', () => {
 
 	it( 'should not register the panel when the gate is off', () => {
 		// Arrange.
-		jest.mocked( isAtomicElementsPanelEnabled ).mockReturnValue( false );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 
 		// Act.
 		init();

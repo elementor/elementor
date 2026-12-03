@@ -158,71 +158,95 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, self::LABEL_PATH . '.settings.paragraph', Definition_Error_Codes::TEMPLATE_SETTINGS_INVALID );
 	}
 
-	public function test_validate__rejects_local_style_not_keyed_by_the_part() {
+	public function test_validate__rejects_styles_on_template_nodes() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$definition['template']['styles']['local-other'] = $definition['template']['styles']['local-root'];
+		$definition['template']['elements'][1]['styles'] = [ 'local-label' => [ 'id' => 'local-label' ] ];
 
 		// Act.
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
-		$this->assert_has_error( $result, 'template.styles.local-other', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+		$this->assert_has_error( $result, self::LABEL_PATH . '.styles', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
 	}
 
-	public function test_validate__rejects_local_style_the_style_parser_rejects() {
+	public function test_validate__rejects_default_style_for_a_missing_part() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$definition['template']['styles']['local-root']['variants'][0]['meta']['state'] = 'not-a-state';
+		$definition['style']['defaults']['missing'] = $definition['style']['defaults']['root'];
 
 		// Act.
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
-		$this->assertStringContainsString( 'template.styles.local-root.', $result->errors()->to_string() );
+		$this->assert_has_error( $result, 'style.defaults.missing', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
+	}
+
+	public function test_validate__rejects_default_style_the_style_parser_rejects() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['defaults']['root']['variants'][0]['meta']['state'] = 'not-a-state';
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertStringContainsString( 'style.defaults.root.', $result->errors()->to_string() );
 		$this->assertStringContainsString( Definition_Error_Codes::TEMPLATE_STYLE_INVALID, $result->errors()->to_string() );
 	}
 
-	public function test_validate__rejects_unknown_style_prop_in_local_style() {
+	public function test_validate__rejects_unknown_style_prop_in_default_style() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$definition['template']['styles']['local-root']['variants'][0]['props']['colr'] = [ '$$type' => 'color', 'value' => '#000000' ];
+		$definition['style']['defaults']['root']['variants'][0]['props']['colr'] = [ '$$type' => 'color', 'value' => '#000000' ];
 
 		// Act.
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
-		$this->assert_has_error( $result, 'template.styles.local-root.variants.0.props.colr', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+		$this->assert_has_error( $result, 'style.defaults.root.variants.0.props.colr', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
 	}
 
-	public function test_validate__rejects_unknown_breakpoints_in_local_styles_and_presets() {
+	public function test_validate__rejects_unknown_breakpoints_in_default_styles_and_presets() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$definition['template']['styles']['local-root']['variants'][0]['meta']['breakpoint'] = 'phone';
-		$definition['style']['appearance'][0]['options'][0]['set'][0]['style']['phone'] = [ 'color' => [ '$$type' => 'color', 'value' => '#000000' ] ];
+		$definition['style']['defaults']['root']['variants'][0]['meta']['breakpoint'] = 'phone';
+		$definition['style']['appearance'][0]['options'][0]['styles']['label']['variants'][0]['meta']['breakpoint'] = 'phone';
 
 		// Act.
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
-		$this->assert_has_error( $result, 'template.styles.local-root.variants.0.meta.breakpoint', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
-		$this->assert_has_error( $result, 'style.appearance.0.options.0.set.0.style.phone', Definition_Error_Codes::PRESET_STYLE_INVALID );
+		$this->assert_has_error( $result, 'style.defaults.root.variants.0.meta.breakpoint', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+		$this->assert_has_error( $result, 'style.appearance.0.options.0.styles.label.variants.0.meta.breakpoint', Definition_Error_Codes::PRESET_STYLE_INVALID );
 	}
 
 	public function test_validate__accepts_every_defined_breakpoint_active_or_not() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$root_variant = $definition['template']['styles']['local-root']['variants'][0];
-		$preset_write = $definition['style']['appearance'][0]['options'][0]['set'][1];
+		$root_variant = $definition['style']['defaults']['root']['variants'][0];
+		$label_variant = $definition['style']['appearance'][0]['options'][0]['styles']['label']['variants'][0];
 
 		foreach ( [ 'widescreen', 'laptop', 'tablet_extra', 'tablet', 'mobile_extra', 'mobile' ] as $breakpoint ) {
-			$variant = $root_variant;
-			$variant['meta']['breakpoint'] = $breakpoint;
-			$definition['template']['styles']['local-root']['variants'][] = $variant;
-			$preset_write['style'][ $breakpoint ] = $preset_write['style']['desktop'];
+			$root_variant['meta']['breakpoint'] = $breakpoint;
+			$label_variant['meta']['breakpoint'] = $breakpoint;
+			$definition['style']['defaults']['root']['variants'][] = $root_variant;
+			$definition['style']['appearance'][0]['options'][0]['styles']['label']['variants'][] = $label_variant;
 		}
 
-		$definition['style']['appearance'][0]['options'][0]['set'][1] = $preset_write;
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
+	public function test_validate__accepts_state_variants_in_default_and_preset_styles() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$hover_variant = $definition['style']['appearance'][0]['options'][0]['styles']['label']['variants'][0];
+		$hover_variant['meta']['state'] = 'hover';
+		$definition['style']['appearance'][0]['options'][0]['styles']['label']['variants'][] = $hover_variant;
 
 		// Act.
 		$result = $this->validator->validate( $definition );
@@ -254,8 +278,8 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assert_has_error( $result, 'template.settings.classes', Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
-		$this->assert_has_error( $result, 'template.styles.local-root.variants.0.props.border-color', Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
-		$this->assert_has_error( $result, 'style.appearance.0.options.0.set.1.style.desktop.color', Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
+		$this->assert_has_error( $result, 'style.defaults.root.variants.0.props.border-color', Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
+		$this->assert_has_error( $result, 'style.appearance.0.options.0.styles.label.variants.0.props.color', Definition_Error_Codes::GLOBAL_REFERENCE_NOT_ALLOWED );
 	}
 
 	public function test_validate__allows_global_references_in_site_definitions() {
@@ -335,20 +359,65 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.0.fields.0.removable', Definition_Error_Codes::REMOVABLE_PART_INVALID );
 	}
 
-	public function test_validate__rejects_invalid_preset_writes() {
+	public function test_validate__rejects_invalid_preset_option_styles() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$definition['style']['appearance'][0]['options'][0]['set'][0]['part'] = 'missing';
-		$definition['style']['appearance'][0]['options'][1]['set'][1]['style']['desktop']['not-a-css-prop'] = [ '$$type' => 'string', 'value' => 'x' ];
-		$definition['style']['appearance'][0]['options'][1]['set'][1]['style']['desktop']['color'] = [ '$$type' => 'size', 'value' => 1 ];
+		$label_props_path = 'style.appearance.0.options.1.styles.label.variants.0.props';
+		$definition['style']['appearance'][0]['options'][0]['styles']['missing'] = $definition['style']['appearance'][0]['options'][0]['styles']['label'];
+		$definition['style']['appearance'][0]['options'][1]['styles']['label']['variants'][0]['props']['not-a-css-prop'] = [ '$$type' => 'string', 'value' => 'x' ];
+		$definition['style']['appearance'][0]['options'][1]['styles']['label']['variants'][0]['props']['color'] = [ '$$type' => 'size', 'value' => 1 ];
 
 		// Act.
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
-		$this->assert_has_error( $result, 'style.appearance.0.options.0.set.0.part', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
-		$this->assert_has_error( $result, 'style.appearance.0.options.1.set.1.style.desktop.not-a-css-prop', Definition_Error_Codes::PRESET_STYLE_INVALID );
-		$this->assert_has_error( $result, 'style.appearance.0.options.1.set.1.style.desktop.color', Definition_Error_Codes::PRESET_STYLE_INVALID );
+		$this->assert_has_error( $result, 'style.appearance.0.options.0.styles.missing', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
+		$this->assert_has_error( $result, "{$label_props_path}.not-a-css-prop", Definition_Error_Codes::PRESET_STYLE_INVALID );
+		$this->assertStringContainsString( 'style.appearance.0.options.1.styles.label.variants[0].color', $result->errors()->to_string() );
+	}
+
+	public function test_validate__rejects_preset_option_without_styles() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['appearance'][0]['options'][0]['styles'] = [];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'style.appearance.0.options.0.styles', Definition_Error_Codes::PRESET_STYLE_INVALID );
+	}
+
+	public function test_validate__rejects_missing_or_unknown_preset_default() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['appearance'][1] = $definition['style']['appearance'][0];
+		$definition['style']['appearance'][1]['id'] = 'second_style';
+		$definition['style']['appearance'][0]['default'] = 'missing';
+		unset( $definition['style']['appearance'][1]['default'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'style.appearance.0.default', Definition_Error_Codes::PRESET_DEFAULT_INVALID );
+		$this->assert_has_error( $result, 'style.appearance.1.default', Definition_Error_Codes::PRESET_DEFAULT_INVALID );
+	}
+
+	public function test_validate__rejects_preset_and_option_ids_that_cannot_be_class_names_or_repeat() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['appearance'][1] = $definition['style']['appearance'][0];
+		$definition['style']['appearance'][0]['options'][1]['id'] = 'filled';
+		$definition['style']['appearance'][1]['options'][0]['id'] = 'Not-Valid';
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'style.appearance.0.options.1.id', Definition_Error_Codes::PRESET_STYLE_INVALID );
+		$this->assert_has_error( $result, 'style.appearance.1.id', Definition_Error_Codes::PRESET_STYLE_INVALID );
+		$this->assert_has_error( $result, 'style.appearance.1.options.0.id', Definition_Error_Codes::PRESET_STYLE_INVALID );
 	}
 
 	public function test_validate__rejects_invalid_quick_edit() {
@@ -392,6 +461,190 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assert_has_error( $result, 'general.1.container', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
+	}
+
+	public function test_validate__rejects_repeater_keys_that_are_not_strings_before_other_rules() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][1]['repeater'] = 1;
+		$definition['general'][1]['container'] = [ 'features' ];
+		unset( $definition['general'][1]['item'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame(
+			implode( ', ', [
+				'general.1.repeater: ' . Definition_Error_Codes::DEFINITION_INVALID,
+				'general.1.container: ' . Definition_Error_Codes::DEFINITION_INVALID,
+				'general.1.item: ' . Definition_Error_Codes::DEFINITION_INVALID,
+			] ),
+			$result->errors()->to_string()
+		);
+	}
+
+	public function test_validate__accepts_a_prototype_with_the_items_shape() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][1]['prototype'] = $this->pricing_card_feature();
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
+	public function test_validate__a_prototype_alone_provides_the_item_parts() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['template']['elements'][3]['elements'] = [];
+		$definition['general'][1]['min'] = 0;
+		$definition['general'][1]['prototype'] = $this->pricing_card_feature();
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
+	public function test_validate__rejects_invalid_prototypes() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$wrong_root = $this->pricing_card_feature();
+		$wrong_root['part'] = 'not_feature';
+		$wrong_shape = $this->pricing_card_feature();
+		array_pop( $wrong_shape['elements'] );
+		$with_styles = $this->pricing_card_feature();
+		$with_styles['styles'] = [];
+
+		// Act.
+		$results = array_map( function ( array $prototype ) use ( $definition ) {
+			$definition['general'][1]['prototype'] = $prototype;
+
+			return $this->validator->validate( $definition );
+		}, [ $wrong_root, $wrong_shape, $with_styles ] );
+
+		// Assert.
+		$this->assert_has_error( $results[0], 'general.1.prototype', Definition_Error_Codes::REPEATER_PROTOTYPE_INVALID );
+		$this->assert_has_error( $results[1], 'general.1.prototype', Definition_Error_Codes::REPEATER_ITEM_SHAPE_MISMATCH );
+		$this->assert_has_error( $results[2], 'general.1.prototype.styles', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+	}
+
+	public function test_validate__rejects_a_repeater_without_items_or_prototype() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['template']['elements'][3]['elements'] = [];
+		$definition['general'][1]['min'] = 0;
+		$definition['general'][1]['item_fields'] = [];
+		$definition['general'][1]['list_fields'] = [];
+		unset( $definition['general'][1]['item_label'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.1.item', Definition_Error_Codes::TARGET_PART_NOT_FOUND );
+	}
+
+	public function test_validate__rejects_a_repeater_whose_item_part_exists_only_outside_its_container() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['template']['elements'][3]['elements'] = [];
+		$definition['template']['elements'][] = [ 'elType' => 'e-flexbox', 'part' => 'feature' ];
+		$definition['general'][1]['min'] = 0;
+		$definition['general'][1]['item_fields'] = [];
+		$definition['general'][1]['list_fields'] = [];
+		unset( $definition['general'][1]['item_label'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame(
+			'general.1.prototype: ' . Definition_Error_Codes::REPEATER_PROTOTYPE_INVALID,
+			$result->errors()->to_string()
+		);
+	}
+
+	public function test_validate__rejects_invalid_item_ranges() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$ranges = [
+			[ 'min' => -1, 'max' => 10 ],
+			[ 'min' => 3, 'max' => 2 ],
+			[ 'min' => 3, 'max' => 10 ],
+			[ 'min' => 0, 'max' => 1 ],
+		];
+
+		// Act.
+		$results = array_map( function ( array $range ) use ( $definition ) {
+			$definition['general'][1] = array_merge( $definition['general'][1], $range );
+
+			return $this->validator->validate( $definition );
+		}, $ranges );
+
+		// Assert.
+		$this->assert_has_error( $results[0], 'general.1.min', Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		$this->assert_has_error( $results[1], 'general.1.max', Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		$this->assert_has_error( $results[2], 'general.1', Definition_Error_Codes::REPEATER_RANGE_INVALID );
+		$this->assert_has_error( $results[3], 'general.1', Definition_Error_Codes::REPEATER_RANGE_INVALID );
+	}
+
+	public function test_validate__rejects_duplicate_repeater_ids_and_containers() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][] = $definition['general'][1];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.2.repeater', Definition_Error_Codes::REPEATER_DUPLICATE );
+		$this->assert_has_error( $result, 'general.2.container', Definition_Error_Codes::REPEATER_DUPLICATE );
+	}
+
+	public function test_validate__rejects_a_nested_repeater() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][] = [
+			'repeater' => 'icons',
+			'label' => 'Icons',
+			'item' => 'feature_icon',
+			'container' => 'feature',
+			'item_fields' => [],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'template.elements.3.elements.0.part', Definition_Error_Codes::REPEATER_NESTED );
+	}
+
+	public function test_validate__rejects_repeater_fields_outside_the_item() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][1]['item_fields'][] = [
+			'label' => 'Title',
+			'target' => [
+				'part' => 'title',
+				'prop' => 'title',
+			],
+		];
+		$definition['general'][1]['item_label'] = [
+			'part' => 'price',
+			'prop' => 'paragraph',
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.1.item_fields.1.target.part', Definition_Error_Codes::REPEATER_FIELD_OUTSIDE_ITEM );
+		$this->assert_has_error( $result, 'general.1.item_label.part', Definition_Error_Codes::REPEATER_FIELD_OUTSIDE_ITEM );
 	}
 
 	public function test_validate__accepts_a_slot_with_regular_content() {
@@ -514,16 +767,22 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		];
 	}
 
+	private function pricing_card_feature(): array {
+		return $this->read_example( 'pricing-card.json' )['template']['elements'][3]['elements'][0];
+	}
+
 	private function with_global_references( array $definition ): array {
-		$definition['template']['settings']['classes']['value'][] = 'g-123';
-		$definition['template']['styles']['local-root']['variants'][0]['props']['border-color'] = [
+		$global_color = [
 			'$$type' => 'global-color-variable',
 			'value' => 'e-gv-123',
 		];
-		$definition['style']['appearance'][0]['options'][0]['set'][1]['style']['desktop']['color'] = [
-			'$$type' => 'global-color-variable',
-			'value' => 'e-gv-123',
+
+		$definition['template']['settings']['classes'] = [
+			'$$type' => 'classes',
+			'value' => [ 'g-123' ],
 		];
+		$definition['style']['defaults']['root']['variants'][0]['props']['border-color'] = $global_color;
+		$definition['style']['appearance'][0]['options'][0]['styles']['label']['variants'][0]['props']['color'] = $global_color;
 
 		return $definition;
 	}

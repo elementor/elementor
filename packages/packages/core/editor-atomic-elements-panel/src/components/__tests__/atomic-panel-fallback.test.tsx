@@ -1,13 +1,17 @@
 import * as React from 'react';
+import {
+	ELEMENTS_PANEL_SELECTION,
+	getElementsPanelSelection,
+	setElementsPanelSelection,
+} from '@elementor/editor-elements-panel';
 import { render } from '@testing-library/react';
 
-import { getElementsPanelSelection, setElementsPanelSelection } from '../../elements-panel-selection';
 import { isLegacyHidingDisabled } from '../../legacy-hiding/legacy-hiding-state';
 import { AtomicPanelFallback } from '../atomic-panel-fallback';
 
 describe( 'AtomicPanelFallback', () => {
 	beforeEach( () => {
-		setElementsPanelSelection( 'atomic' );
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.ATOMIC );
 	} );
 
 	it( 'should disable legacy hiding and switch to the legacy panel', () => {
@@ -27,6 +31,6 @@ describe( 'AtomicPanelFallback', () => {
 		expect( close ).toHaveBeenCalledTimes( 1 );
 		expect( isDisabledOnClose ).toBe( true );
 		expect( isLegacyHidingDisabled() ).toBe( true );
-		expect( getElementsPanelSelection() ).toBe( 'non_atomic' );
+		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
 	} );
 } );

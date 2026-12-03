@@ -72,7 +72,7 @@ Register types per [authoring-widgets.md](authoring-widgets.md). Override `defin
 | `e-tab` | element | no | — | Single tab trigger |
 | `e-tabs-content-area` | element | yes | `e-tab-content`, `container` | Tab panels wrapper |
 | `e-tab-content` | element | yes | any | Panel body |
-| `e-menu` | element | yes | `e-menu-items`, `e-menu-toggle` | `<nav>`; experiment `e_nav_menu`; collapses into the toggle at a breakpoint; default: items + toggle |
+| `e-menu` | element | yes | `e-menu-items`, `e-menu-toggle` | `<nav>`; experiment `e_nav_menu`; collapses into the toggle at the chosen site breakpoint, always (`desktop`, or `widescreen` when the site has it) or never (`none`); a saved breakpoint the site no longer has resolves to the next smaller one, then `none`; default: items + toggle |
 | `e-menu-items` | element | yes | `e-menu-entry` | `<ul>` of entries; permanently locked |
 | `e-menu-entry` | element | yes | `e-menu-item`, `e-menu-submenu-trigger`, `e-menu-submenu` | `<li>`; permanently locked; boolean `submenu` setting adds the trigger after the item and the Submenu after the trigger (children dependencies), and stashes both when off |
 | `e-menu-item` | element | yes | any | Link inside an entry; permanently locked |
@@ -122,6 +122,8 @@ Registered by `elementor-pro/modules/atomic-menu/module.php` when Core `>= 4.5` 
 | `e-menu-submenu-trigger-closed` | element | yes | any | Shown while the Submenu is closed; seeds an `e-svg` chevron |
 | `e-menu-submenu-trigger-open` | element | yes | any | Shown while the Submenu is open; seeds an `e-svg` chevron |
 | `e-menu-submenu` | element | yes | any | Panel after the trigger; settings `position-relative-to`, `horizontal-alignment` |
+
+Editor contract: the canvas re-renders into the same nodes, so Core's `e-menu` preview handler dispatches `elementor/menu/submenu/replace` on the menu element (once per frame, only when it holds a Submenu) after a descendant renders, styles reach the preview head, or the menu is resized. Pro recomputes the open Submenu's placement.
 
 | Site | `e_nav_menu` | Registers |
 |------|--------------|-----------|

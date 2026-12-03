@@ -69,7 +69,7 @@ function buildMenu( links ) {
 function buildEntries( parent, nodes, items ) {
 	const list = document.createElement( 'ul' );
 
-	nodes.forEach( ( { key, href = null, children = [] } ) => {
+	nodes.forEach( ( { key, href = null, children = [], content = [] } ) => {
 		const entry = document.createElement( 'li' );
 		entry.dataset.element_type = 'e-menu-entry';
 
@@ -83,12 +83,24 @@ function buildEntries( parent, nodes, items ) {
 		entry.append( item );
 		items[ key ] = item;
 
-		if ( children.length ) {
+		if ( children.length || content.length ) {
 			const trigger = document.createElement( 'button' );
 			trigger.dataset.element_type = 'e-menu-submenu-trigger';
 
 			const submenu = document.createElement( 'div' );
 			submenu.dataset.element_type = 'e-menu-submenu';
+
+			// Authored content, such as a paragraph holding a link, is not an e-menu-item.
+			content.forEach( ( { key: contentKey, href: contentHref } ) => {
+				const paragraph = document.createElement( 'p' );
+				paragraph.dataset.element_type = 'e-paragraph';
+				const link = document.createElement( 'a' );
+				link.setAttribute( 'href', contentHref );
+				paragraph.append( link );
+				submenu.append( paragraph );
+				items[ contentKey ] = link;
+			} );
+
 			buildEntries( submenu, children, items );
 
 			entry.append( trigger, submenu );
@@ -652,6 +664,250 @@ describe( 'atomic-menu current handler', () => {
 
 			// Assert
 			expect( isAncestor( items.parent ) ).toBe( false );
+		} );
+	} );
+	describe( 'links authored inside a submenu', () => {
+		const isAncestor = ( item ) => item.classList.contains( ANCESTOR_CLASS );
+		const flush = () => Promise.resolve();
+
+		it( 'should mark the parent item when a submenu paragraph links to the current page', () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/about/` } ] },
+				{ key: 'other', content: [ { key: 'otherLink', href: `${ ORIGIN }/contact/` } ] },
+			] );
+
+			// Act
+			run( menu );
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( true );
+			expect( isAncestor( items.other ) ).toBe( false );
+			expect( items.link.getAttribute( 'aria-current' ) ).toBe( 'page' );
+			expect( items.otherLink.hasAttribute( 'aria-current' ) ).toBe( false );
+		} );
+
+		it( 'should not give a content link the Current class, which only an item can style', () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/about/` } ] },
+			] );
+
+			// Act
+			run( menu );
+
+			// Assert
+			expect( items.link.classList.contains( CURRENT_CLASS ) ).toBe( false );
+			expect( items.parent.classList.contains( CURRENT_CLASS ) ).toBe( false );
+		} );
+
+		it( 'should mark every item above a content link inside a nested submenu', () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'grandparent', children: [
+					{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/about/` } ] },
+					{ key: 'sibling', content: [ { key: 'siblingLink', href: `${ ORIGIN }/team/` } ] },
+				] },
+			] );
+
+			// Act
+			run( menu );
+
+			// Assert
+			expect( isAncestor( items.grandparent ) ).toBe( true );
+			expect( isAncestor( items.parent ) ).toBe( true );
+			expect( isAncestor( items.sibling ) ).toBe( false );
+		} );
+
+		it( 'should mark the parent when an item and a content link share the submenu', () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{
+					key: 'parent',
+					content: [ { key: 'link', href: `${ ORIGIN }/team/` } ],
+					children: [ { key: 'child', href: `${ ORIGIN }/about/` } ],
+				},
+			] );
+
+			// Act
+			run( menu );
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( true );
+			expect( items.child.classList.contains( CURRENT_CLASS ) ).toBe( true );
+			expect( items.link.hasAttribute( 'aria-current' ) ).toBe( false );
+		} );
+
+		it( 'should clear the ancestor once the content link points elsewhere', async () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/about/` } ] },
+			] );
+			run( menu );
+			expect( isAncestor( items.parent ) ).toBe( true );
+
+			// Act
+			items.link.setAttribute( 'href', `${ ORIGIN }/contact/` );
+			menu.dispatchEvent( new CustomEvent( 'elementor/element/rendered', { detail: { element: items.link.parentElement } } ) );
+			await flush();
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( false );
+			expect( items.link.hasAttribute( 'aria-current' ) ).toBe( false );
+		} );
+
+		it( 'should pick up a content link rendered after the first run', async () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/contact/` } ] },
+			] );
+			run( menu );
+			const paragraph = document.createElement( 'p' );
+			const added = document.createElement( 'a' );
+			added.setAttribute( 'href', `${ ORIGIN }/about/` );
+			paragraph.append( added );
+			items.link.parentElement.after( paragraph );
+
+			// Act
+			menu.dispatchEvent( new CustomEvent( 'elementor/element/rendered', { bubbles: true, detail: { element: paragraph } } ) );
+			await flush();
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( true );
+		} );
+
+		it( 'should refresh once when several submenu elements render together', async () => {
+			// Arrange
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/#contact` } ] },
+			] );
+			run( menu );
+			const observersBefore = IntersectionObserverMock.instances.length;
+			const paragraph = items.link.parentElement;
+
+			// Act
+			[ 1, 2, 3 ].forEach( () => {
+				menu.dispatchEvent( new CustomEvent( 'elementor/element/rendered', { detail: { element: paragraph } } ) );
+			} );
+			await flush();
+
+			// Assert
+			expect( IntersectionObserverMock.instances ).toHaveLength( observersBefore + 1 );
+		} );
+
+		it( 'should ignore elements that render outside a submenu or belong to a nested menu', async () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/contact/` } ] },
+			] );
+			run( menu );
+			const outside = document.createElement( 'div' );
+			menu.append( outside );
+			const nested = document.createElement( 'nav' );
+			nested.dataset.element_type = 'e-menu';
+			const nestedParagraph = document.createElement( 'p' );
+			nested.append( nestedParagraph );
+			items.link.parentElement.after( nested );
+			items.link.setAttribute( 'href', `${ ORIGIN }/about/` );
+
+			// Act
+			[ outside, nestedParagraph ].forEach( ( element ) => {
+				menu.dispatchEvent( new CustomEvent( 'elementor/element/rendered', { detail: { element } } ) );
+			} );
+			await flush();
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( false );
+		} );
+
+		it( 'should stop following rendered content once the handler is aborted', async () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/contact/` } ] },
+			] );
+			const controller = new AbortController();
+			run( menu, controller.signal );
+			items.link.setAttribute( 'href', `${ ORIGIN }/about/` );
+			controller.abort();
+
+			// Act
+			menu.dispatchEvent( new CustomEvent( 'elementor/element/rendered', { detail: { element: items.link.parentElement } } ) );
+			await flush();
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( false );
+		} );
+
+		it( 'should leave content links of a nested menu to that menu', () => {
+			// Arrange
+			const outer = buildNestedMenu( [
+				{ key: 'outerParent', content: [ { key: 'outerLink', href: `${ ORIGIN }/contact/` } ] },
+			] );
+			const submenu = outer.items.outerParent.parentElement.querySelector( '[data-element_type="e-menu-submenu"]' );
+			const inner = buildNestedMenu( [
+				{ key: 'innerParent', content: [ { key: 'innerLink', href: `${ ORIGIN }/about/` } ] },
+			], submenu );
+
+			// Act
+			run( outer.menu );
+
+			// Assert
+			expect( inner.items.innerLink.hasAttribute( 'aria-current' ) ).toBe( false );
+
+			// Act
+			run( inner.menu );
+
+			// Assert
+			expect( inner.items.innerLink.getAttribute( 'aria-current' ) ).toBe( 'page' );
+			expect( isAncestor( inner.items.innerParent ) ).toBe( true );
+			expect( isAncestor( outer.items.outerParent ) ).toBe( true );
+		} );
+
+		it( 'should not count a link outside any submenu', () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/contact/` } ] },
+			] );
+			const stray = document.createElement( 'a' );
+			stray.setAttribute( 'href', `${ ORIGIN }/about/` );
+			menu.append( stray );
+
+			// Act
+			run( menu );
+
+			// Assert
+			expect( stray.hasAttribute( 'aria-current' ) ).toBe( false );
+			expect( isAncestor( items.parent ) ).toBe( false );
+		} );
+
+		it( 'should move the ancestor with the anchor section in view and clear it when the section leaves', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/#contact` } ] },
+			] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( false );
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( true );
+			expect( items.link.getAttribute( 'aria-current' ) ).toBe( 'location' );
+
+			// Act
+			observer.trigger( false );
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( false );
+			expect( items.link.hasAttribute( 'aria-current' ) ).toBe( false );
 		} );
 	} );
 } );

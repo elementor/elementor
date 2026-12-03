@@ -175,6 +175,143 @@ class Test_Tours_Repository extends Elementor_Test_Base {
 		$this->assertCount( 1, $this->requests );
 	}
 
+	public function test_launch_modes__menu_only_tour_is_not_auto_launched_without_progress(): void {
+		// Arrange
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ]['launch_modes'] = [ Tours_Repository::LAUNCH_MODE_MENU ];
+		$repository = new Tours_Repository();
+
+		// Act
+		$without_progress = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ], false, fn() => false );
+		$with_progress = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ], false, fn() => true );
+
+		// Assert
+		$this->assertSame( [], $without_progress );
+		$this->assertSame( 'admin-navigation', $with_progress['id'] );
+		$this->assertCount( 1, $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_ADMIN ) );
+	}
+
+	public function test_launch_modes__auto_only_tour_is_not_listed_in_menu(): void {
+		// Arrange
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ]['launch_modes'] = [ Tours_Repository::LAUNCH_MODE_AUTO ];
+		$repository = new Tours_Repository();
+
+		// Act
+		$auto_tour = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ] );
+		$menu_tours = $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_ADMIN );
+
+		// Assert
+		$this->assertSame( 'admin-navigation', $auto_tour['id'] );
+		$this->assertSame( [], $menu_tours );
+	}
+
+	public function test_launch_modes__defaults_to_auto_and_menu(): void {
+		// Arrange
+		$repository = new Tours_Repository();
+
+		// Act
+		$tour = $repository->get_eligible_tour( 'dashboard', [ 'administrator' ] );
+
+		// Assert
+		$this->assertSame( [ Tours_Repository::LAUNCH_MODE_AUTO, Tours_Repository::LAUNCH_MODE_MENU ], $tour['launch_modes'] );
+	}
+
+	public function test_get_eligible_tour__is_eligible_on_any_screen_when_progress_exists(): void {
+		// Arrange
+		$repository = new Tours_Repository();
+
+		// Act
+		$without_progress = $repository->get_eligible_tour( 'plugins', [ 'administrator' ], false, fn() => false );
+		$with_progress = $repository->get_eligible_tour( 'plugins', [ 'administrator' ], false, fn() => true );
+
+		// Assert
+		$this->assertSame( [], $without_progress );
+		$this->assertSame( 'admin-navigation', $with_progress['id'] );
+	}
+
+	public function test_tour_with_active_required_experiments_is_eligible(): void {
+		// Arrange
+		$this->set_editor_tour( [ 'required_experiments' => [ 'e_editor_experience' ] ] );
+		$repository = new Tours_Repository( fn() => true );
+
+		// Act
+		$result = $repository->get_eligible_tour( 'elementor-editor', [ 'administrator' ] );
+
+		// Assert
+		$this->assertSame( 'admin-navigation', $result['id'] );
+		$this->assertSame( [ 'e_editor_experience' ], $result['required_experiments'] );
+	}
+
+	public function test_step_action_is_kept_when_whitelisted_and_dropped_otherwise(): void {
+		// Arrange
+		$tour = $this->get_tour();
+		$tour['steps'] = [
+			array_merge( $tour['steps'][0], [ 'id' => 'first', 'action' => 'open-my-widgets' ] ),
+			array_merge( $tour['steps'][0], [ 'id' => 'second', 'action' => 'click:#publish' ] ),
+			array_merge( $tour['steps'][0], [ 'id' => 'third', 'action' => 123 ] ),
+		];
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ] = $tour;
+
+		// Act
+		$steps = ( new Tours_Repository() )->get_eligible_tour( 'dashboard', [ 'administrator' ] )['steps'];
+
+		// Assert
+		$this->assertCount( 3, $steps );
+		$this->assertSame( 'open-my-widgets', $steps[0]['action'] );
+		$this->assertArrayNotHasKey( 'action', $steps[1] );
+		$this->assertArrayNotHasKey( 'action', $steps[2] );
+	}
+
+	public function test_get_menu_tours_filters_by_context(): void {
+		// Arrange
+		$this->responses[ Tours_Repository::INDEX_URL ]['tours']['editor-tour'] = [
+			'file' => 'tours/editor-tour.json',
+			'is_active' => true,
+		];
+		$admin_tour = $this->get_tour();
+		$admin_tour['screens'] = [ 'toplevel_page_elementor-home' ];
+		$admin_tour['launch_modes'] = [ Tours_Repository::LAUNCH_MODE_MENU ];
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ] = $admin_tour;
+		$editor_tour = $this->get_tour();
+		$editor_tour['id'] = 'editor-tour';
+		$editor_tour['screens'] = [ 'elementor-editor' ];
+		$editor_tour['launch_modes'] = [ Tours_Repository::LAUNCH_MODE_MENU ];
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/editor-tour.json' ] = $editor_tour;
+		$repository = new Tours_Repository( fn() => true );
+
+		// Act
+		$editor_menu = $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_EDITOR );
+		$admin_menu = $repository->get_menu_tours( [ 'administrator' ], Tours_Repository::CONTEXT_ADMIN );
+
+		// Assert
+		$this->assertSame( [ 'editor-tour' ], array_column( $editor_menu, 'id' ) );
+		$this->assertSame( [ 'admin-navigation' ], array_column( $admin_menu, 'id' ) );
+	}
+
+	public function test_editor_tour_invitation_is_not_eligible_on_admin_entry_screen(): void {
+		// Arrange
+		$this->set_editor_tour( [
+			'invitation' => [
+				'selector' => '#elementor-panel',
+				'title' => 'Explore the Editor',
+				'description' => 'Take a quick tour.',
+				'start_label' => 'Start tour',
+				'dismiss_label' => 'Not now',
+			],
+		] );
+		$repository = new Tours_Repository( fn() => true );
+
+		// Act
+		$result = $repository->get_eligible_tour( 'toplevel_page_elementor-home', [ 'administrator' ], true, fn() => false );
+
+		// Assert
+		$this->assertSame( [], $result );
+	}
+
+	private function set_editor_tour( array $overrides ): void {
+		$tour = array_merge( $this->get_tour(), [ 'screens' => [ 'elementor-editor' ] ], $overrides );
+		$this->responses[ EditorAssetsAPI::PRODUCTION_URL . '/tours/admin-navigation.json' ] = $tour;
+	}
+
 	private function get_tour(): array {
 		return [
 			'id' => 'admin-navigation',

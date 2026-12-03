@@ -1,23 +1,32 @@
-import {
-	cloneElementTree,
-	regenerateLocalStyleIds,
-	type V1ElementData,
-	type V1ElementModelProps,
-} from '@elementor/editor-elements';
+import { cloneElementTree, type V1ElementData, type V1ElementModelProps } from '@elementor/editor-elements';
 
-import { type CompositeWidgetDefinition } from './types';
+import { type CompositeWidgetDefinition, type CompositeWidgetTemplateNode } from './types';
+import { getDefaultPresetValues, PRESETS_VALUES_KEY } from './widget-styles/preset-values';
 
-type DefinitionForInsert = Pick< CompositeWidgetDefinition, 'id' | 'version' | 'template' >;
+type DefinitionForInsert = Pick< CompositeWidgetDefinition, 'id' | 'version' | 'template' | 'style' >;
 
-export function prepareWidgetTemplateForInsert( { id, version, template }: DefinitionForInsert ): V1ElementData {
-	const tree = cloneElementTree( structuredClone( template ) as Partial< V1ElementModelProps > ) as V1ElementData;
-	const root = regenerateLocalStyleIdsRecursive( tree );
+export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert ): V1ElementData {
+	const { id, version, template } = definition;
+	const root = cloneTemplateNode( template );
+	const presets = getDefaultPresetValues( definition );
 
 	return {
 		...root,
 		elements: ( root.elements ?? [] ).map( lockPartsRecursive ),
-		widget: { id, version },
+		widget: {
+			id,
+			version,
+			...( Object.keys( presets ).length && { values: { [ PRESETS_VALUES_KEY ]: presets } } ),
+		},
 	};
+}
+
+export function prepareRepeaterItemForInsert( prototype: CompositeWidgetTemplateNode ): V1ElementData {
+	return lockPartsRecursive( cloneTemplateNode( prototype ) );
+}
+
+function cloneTemplateNode( node: CompositeWidgetTemplateNode ): V1ElementData {
+	return cloneElementTree( structuredClone( node ) as Partial< V1ElementModelProps > ) as V1ElementData;
 }
 
 function lockPartsRecursive( element: V1ElementData ): V1ElementData {
@@ -25,16 +34,5 @@ function lockPartsRecursive( element: V1ElementData ): V1ElementData {
 		...element,
 		...( element.part && { isLocked: true } ),
 		elements: ( element.elements ?? [] ).map( lockPartsRecursive ),
-	};
-}
-
-function regenerateLocalStyleIdsRecursive( element: V1ElementData ): V1ElementData {
-	const { styles, settings } = regenerateLocalStyleIds( element );
-
-	return {
-		...element,
-		...( styles && { styles } ),
-		...( settings && { settings } ),
-		elements: ( element.elements ?? [] ).map( regenerateLocalStyleIdsRecursive ),
 	};
 }

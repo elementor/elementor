@@ -68,6 +68,55 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'repeated', $repeater_parts['items'] );
 	}
 
+	public function test_execute__lists_each_repeater_with_its_range_and_fields() {
+		// Arrange.
+		$this->act_as_admin();
+
+		// Act.
+		$widget = $this->read_resource()['widgets'][ Composite_Widgets_Registry_Factory::REPEATER_WIDGET_ID ];
+
+		// Assert.
+		$repeater = $widget['repeaters'][0];
+
+		$this->assertSame( [], $widget['fields'] );
+		$this->assertSame( 'items', $repeater['id'] );
+		$this->assertSame( 'item', $repeater['item'] );
+		$this->assertSame( 'items', $repeater['container'] );
+		$this->assertSame( 0, $repeater['min'] );
+		$this->assertNull( $repeater['max'] );
+		$this->assertSame( [ 'part' => 'item_title', 'prop' => 'title' ], $repeater['item_fields'][0]['target'] );
+		$this->assertIsArray( $repeater['item_fields'][0]['schema'] );
+		$this->assertSame( [], $repeater['list_fields'] );
+	}
+
+	public function test_execute__lists_each_preset_with_its_default_and_options_without_styles() {
+		// Arrange.
+		$this->act_as_admin();
+
+		// Act.
+		$resource = $this->read_resource();
+
+		// Assert.
+		$this->assertSame( [
+			[
+				'id' => Composite_Widgets_Registry_Factory::PRESET_ID,
+				'label' => 'Tone',
+				'default' => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID,
+				'options' => [
+					[
+						'id' => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID,
+						'label' => 'Light',
+					],
+					[
+						'id' => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID,
+						'label' => 'Dark',
+					],
+				],
+			],
+		], $resource['widgets'][ Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ]['presets'] );
+		$this->assertSame( [], $resource['widgets'][ Composite_Widgets_Registry_Factory::REPEATER_WIDGET_ID ]['presets'] );
+	}
+
 	/**
 	 * @dataProvider experiment_states_provider
 	 */

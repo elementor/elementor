@@ -1,6 +1,5 @@
 import {
 	ANGIE_SIDEBAR_STATE_OPEN,
-	AngieMcpSdk,
 	applyWidth,
 	clearReferrerRedirect,
 	getAngieIframe,
@@ -14,25 +13,25 @@ import {
 	waitForAngiePluginActive,
 } from '@elementor-external/angie-sdk';
 
+import {
+	ADMIN_PAGES_ANGIE_APP_ID,
+	ensureAdminAngieSdk,
+	getAdminAngieSdkState,
+	SHARED_SDK_STATE_KEY,
+} from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
 import { enableEndSideResize, injectEndSideStyles } from './end-side-sidebar';
 
 const PROMPT_HASH_KEY = 'angie-prompt';
 const PENDING_PROMPT_STORAGE_KEY = 'elementor_agent_ready_pending_angie_prompt';
 const ANGIE_ACTIVATION_RETURN_PARAM = 'open-angie';
 const ANGIE_READY_TIMEOUT_MS = 10000;
-const ADMIN_PAGES_ANGIE_APP_ID = 'elementor-admin-pages';
 const SIDEBAR_STATE_STORAGE_KEY = 'elementor_admin_pages_angie_sidebar_state';
 const SIDEBAR_STATE_OPEN = 'open';
 const SIDEBAR_STATE_CLOSED = 'closed';
 const SIDEBAR_ACTIVE_CLASS = 'angie-sidebar-active';
+const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
-const SHARED_SDK_STATE_KEY = 'elementorAdminPagesAngie';
-
-const getSdkState = () => {
-	window[ SHARED_SDK_STATE_KEY ] ??= { bootPromise: null, isBooted: false };
-
-	return window[ SHARED_SDK_STATE_KEY ];
-};
+const getSdkState = () => getAdminAngieSdkState();
 
 const saveSidebarState = ( isOpen ) => {
 	try {
@@ -58,6 +57,10 @@ const sendPromptToPlugin = ( prompt ) => {
 		toggleAngieSidebar( iframe, true );
 	}
 
+	if ( document.getElementById( PLUGIN_SIDEBAR_CONTAINER_ID ) ) {
+		window.toggleAngieSidebar?.( true );
+	}
+
 	window.location.hash = `${ PROMPT_HASH_KEY }=${ encodeURIComponent( prompt ) }`;
 };
 
@@ -67,7 +70,7 @@ const bootSdk = () => {
 	state.bootPromise ??= ( async () => {
 		injectEndSideStyles();
 
-		const sdk = new AngieMcpSdk( { appId: ADMIN_PAGES_ANGIE_APP_ID } );
+		const sdk = ensureAdminAngieSdk();
 
 		await sdk.loadSidebarV2( {
 			container: {

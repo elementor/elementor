@@ -1,15 +1,15 @@
 import { injectIntoLogic, injectIntoTop } from '@elementor/editor';
 import { registerPanel } from '@elementor/editor-panels';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { blockCommand } from '@elementor/editor-v1-adapters';
 
 import { AtomicEntryRedirect } from './components/atomic-entry-redirect';
 import { LegacyPanelSwitcher } from './components/legacy-panel-switcher';
-import { isAtomicElementsPanelEnabled } from './gate';
 import { registerLegacyHiding } from './legacy-hiding/register-legacy-hiding';
 import { isPanelOpen, panel } from './panel';
 
 export function init() {
-	if ( ! isAtomicElementsPanelEnabled() ) {
+	if ( ! isEditorExperienceEnabled() ) {
 		return;
 	}
 

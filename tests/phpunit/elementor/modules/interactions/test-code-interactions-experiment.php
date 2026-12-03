@@ -1,0 +1,64 @@
+<?php
+
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Modules\Interactions\Module;
+use Elementor\Plugin;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * @group Elementor\Modules
+ * @group Elementor\Modules\Interactions
+ * @group Elementor\Modules\Interactions\Code_Interactions_Experiment
+ */
+class Test_Code_Interactions_Experiment extends TestCase {
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		Plugin::$instance->experiments->add_feature( Module::get_code_interactions_experiment_data() );
+	}
+
+	protected function tearDown(): void {
+		Plugin::$instance->experiments->set_feature_default_state(
+			Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_INACTIVE
+		);
+
+		parent::tearDown();
+	}
+
+	public function test_get_code_interactions_experiment_data__is_hidden_and_inactive_by_default() {
+		// Act
+		$data = Module::get_code_interactions_experiment_data();
+
+		// Assert
+		$this->assertSame( 'e_code_interactions', $data['name'] );
+		$this->assertTrue( $data['hidden'] );
+		$this->assertSame( Experiments_Manager::STATE_INACTIVE, $data['default'] );
+		$this->assertSame( Experiments_Manager::RELEASE_STATUS_DEV, $data['release_status'] );
+	}
+
+	public function test_get_code_interactions_experiment_data__declares_no_dependencies_on_hidden_experiments() {
+		// Act
+		$data = Module::get_code_interactions_experiment_data();
+
+		// Assert
+		$this->assertArrayNotHasKey( 'dependencies', $data );
+	}
+
+	public function test_is_code_interactions_active__is_false_by_default() {
+		// Act & Assert
+		$this->assertFalse( Module::is_code_interactions_active() );
+	}
+
+	public function test_is_code_interactions_active__is_true_when_the_experiment_is_activated() {
+		// Arrange
+		Plugin::$instance->experiments->set_feature_default_state(
+			Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_ACTIVE
+		);
+
+		// Act & Assert
+		$this->assertTrue( Module::is_code_interactions_active() );
+	}
+}

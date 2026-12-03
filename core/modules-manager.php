@@ -142,12 +142,10 @@ class Modules_Manager {
 			'feedback',
 			'widget-creation',
 			'editor-one',
-			'editor-sidebar',
-			'editor-atomic-panel',
+			'editor-experience',
 			'guided-tours',
 			'markdown-render',
 			'agents',
-			'elementor-capabilities-mcp',
 			'assets-manager',
 		];
 	}
