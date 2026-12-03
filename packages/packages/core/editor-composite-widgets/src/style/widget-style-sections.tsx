@@ -4,7 +4,7 @@ import { Section, SectionContent, SectionsList } from '@elementor/editor-editing
 import { type ElementID } from '@elementor/editor-elements';
 
 import { type CompositeWidgetStyleField, type CompositeWidgetStyleSection } from '../types';
-import { isPresetField } from '../widget-styles/style-sections';
+import { isPresetField, isQuickEditField } from '../widget-styles/style-sections';
 import { PresetField } from './appearance/preset-field';
 import { type PresetsState, usePresetsState } from './appearance/use-presets-state';
 import { QuickEditField } from './quick-edit-field';
@@ -49,8 +49,12 @@ type WidgetStyleFieldProps = {
 };
 
 function WidgetStyleField( { rootId, field, presetsState }: WidgetStyleFieldProps ) {
-	if ( ! isPresetField( field ) ) {
+	if ( isQuickEditField( field ) ) {
 		return <QuickEditField rootId={ rootId } quickEdit={ field } />;
+	}
+
+	if ( ! isPresetField( field ) ) {
+		return null;
 	}
 
 	const state = presetsState[ field.id ];
