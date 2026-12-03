@@ -61,6 +61,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 			$this->registered_form_element = false;
 		}
 
+		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
 		V3_Widget_Map_Registry::reset_instance();
 		Plugin::$instance->documents = $this->original_documents;
 		Plugin::$instance->widgets_manager = $this->original_widgets_manager;
@@ -3009,6 +3010,144 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
 		$items = $this->find_element_in_document( $post_id, $source['items'] );
 		$this->assertSame( [ $source['entries']['only'] ], array_column( $items['elements'], 'id' ) );
+	}
+
+	public function test_update__keeps_the_submenu_off_when_the_license_locks_submenu_creation() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'settings' => [ 'submenu' => true ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$omitted = $result['results'][0]['omitted'][0];
+		$this->assertSame( 'menu_submenu_refused', $omitted['code'] );
+		$this->assertSame( 'setting_reset', $omitted['action'] );
+		$this->assertSame( $menu['entries']['first'], $omitted['element_id'] );
+		$entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertNotTrue( $entry['settings']['submenu']['value'] ?? false );
+	}
+
+	public function test_update__keeps_the_other_settings_when_it_refuses_the_submenu() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'settings' => [ 'submenu' => true ],
+			'editor_settings' => [ 'name' => 'Products' ],
+		] );
+
+		// Assert
+		$entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( 'Products', $entry['editor_settings']['title'] );
+	}
+
+	public function test_update__adds_the_default_trigger_and_submenu_when_the_submenu_is_turned_on() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'settings' => [ 'submenu' => true ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertCount( 3, array_unique( array_column( $entry['elements'], 'id' ) ) );
+		$this->assertArrayNotHasKey( 'hydrateDefaultChildren', $entry['elements'][1] );
+		$this->assertContains( 'menu_submenu_layers_added', array_column( $result['results'][0]['warning_details'] ?? [], 'code' ) );
+	}
+
+	public function test_update__removes_the_trigger_and_submenu_when_the_submenu_is_turned_off_even_when_locked() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu_with_submenu_entry( $post_id );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entry'],
+			'settings' => [ 'submenu' => false ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$entry = $this->find_element_in_document( $post_id, $menu['entry'] );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+	}
+
+	public function test_update__leaves_an_existing_submenu_alone_when_locked() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu_with_submenu_entry( $post_id );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entry'],
+			'editor_settings' => [ 'name' => 'Renamed' ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$entry = $this->find_element_in_document( $post_id, $menu['entry'] );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertTrue( $entry['settings']['submenu']['value'] );
+	}
+
+	private function given_menu_with_submenu_entry( int $post_id ): array {
+		$ids = [
+			'entry' => $this->random_element_id(),
+			'trigger' => $this->random_element_id(),
+			'submenu' => $this->random_element_id(),
+		];
+
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $ids['entry'], 'e-menu-entry', [ 'submenu' => [ '$$type' => 'boolean', 'value' => true ] ], [
+						$this->element( $this->random_element_id(), 'e-menu-item' ),
+						$this->element( $ids['trigger'], 'e-menu-submenu-trigger' ),
+						$this->element( $ids['submenu'], 'e-menu-submenu' ),
+					] ),
+				] ),
+				$this->element( $this->random_element_id(), 'e-menu-toggle', [], [
+					$this->element( $this->random_element_id(), 'e-menu-toggle-closed' ),
+					$this->element( $this->random_element_id(), 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		] );
+
+		return $ids;
 	}
 
 	private function given_menu( int $post_id, array $entry_names, bool $append = false ): array {
