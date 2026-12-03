@@ -1,4 +1,4 @@
-import { getContainer, getWidgetsCache } from '@elementor/editor-elements';
+import { getContainer, getWidgetsCache, reconcileInitialChildren } from '@elementor/editor-elements';
 
 import { doUpdateElementProperty, UnsupportedPropertyError } from '../../../utils/do-update-element-property';
 import { initConfigureElementTool } from '../tool';
@@ -6,6 +6,7 @@ import { initConfigureElementTool } from '../tool';
 jest.mock('@elementor/editor-elements', () => ({
 	getContainer: jest.fn(),
 	getWidgetsCache: jest.fn(),
+	reconcileInitialChildren: jest.fn(),
 }));
 
 jest.mock('@elementor/editor-mcp', () => ({
@@ -273,5 +274,76 @@ describe('configure-element handler Submenu entitlement', () => {
 		// Assert
 		expect(result.success).toBe(true);
 		expect(doUpdateElementProperty).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('configure-element handler Submenu layer sync', () => {
+	const ENTRY_TYPE = 'e-menu-entry';
+	const SUBMENU_CONFIG = {
+		children_dependencies: [{ child_type: 'e-menu-submenu-trigger' }, { child_type: 'e-menu-submenu' }],
+	};
+
+	const givenEntry = ( children: unknown[] ) => {
+		jest.mocked(getWidgetsCache).mockReturnValue({
+			[ENTRY_TYPE]: {
+				atomic_props_schema: { submenu: { key: 'boolean', kind: 'plain', settings: {}, meta: {} } },
+				config: SUBMENU_CONFIG,
+			},
+		} as never);
+		jest.mocked(getContainer).mockReturnValue({
+			id: ELEMENT_ID,
+			settings: { get: (key: string) => (key === 'widgetType' ? ENTRY_TYPE : undefined) },
+			type: ENTRY_TYPE,
+			model: {
+				get: (key: string) => ('meta' === key ? { submenu_entitlement: { locked: false } } : undefined),
+				get_children: () => children,
+			},
+		} as never);
+		jest.mocked(doUpdateElementProperty).mockReset();
+		jest.mocked(reconcileInitialChildren).mockReset();
+	};
+
+	it('reconciles the entry layers after the Submenu setting is written', async () => {
+		// Arrange
+		givenEntry([{ elType: 'e-menu-item' }]);
+		const handler = getHandler();
+
+		// Act
+		await handler({
+			elementId: ELEMENT_ID,
+			elementType: ENTRY_TYPE,
+			propertiesToChange: { submenu: { $$type: 'boolean', value: true } },
+			style: {},
+		});
+
+		// Assert
+		expect(doUpdateElementProperty).toHaveBeenCalledTimes(1);
+		expect(reconcileInitialChildren).toHaveBeenCalledWith(
+			expect.objectContaining({
+				elementId: ELEMENT_ID,
+				elementConfig: SUBMENU_CONFIG,
+				attributes: expect.objectContaining({
+					elements: [{ elType: 'e-menu-item' }],
+					settings: expect.objectContaining({ submenu: { $$type: 'boolean', value: true } }),
+				}),
+			})
+		);
+	});
+
+	it('does not reconcile layers when the write is not the Submenu setting', async () => {
+		// Arrange
+		givenEntry([{ elType: 'e-menu-item' }]);
+		const handler = getHandler();
+
+		// Act
+		await handler({
+			elementId: ELEMENT_ID,
+			elementType: ENTRY_TYPE,
+			propertiesToChange: { title: { $$type: 'string', value: 'Hi' } },
+			style: {},
+		});
+
+		// Assert
+		expect(reconcileInitialChildren).not.toHaveBeenCalled();
 	});
 });

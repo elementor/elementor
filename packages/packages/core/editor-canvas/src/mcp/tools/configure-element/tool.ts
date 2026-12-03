@@ -1,4 +1,4 @@
-import { getContainer, getWidgetsCache } from '@elementor/editor-elements';
+import { getContainer, getWidgetsCache, reconcileInitialChildren } from '@elementor/editor-elements';
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
 import { dispatchMcpStylesAppliedEvent } from '@elementor/editor-mcp';
 import { type PropValue, Schema } from '@elementor/editor-props';
@@ -87,6 +87,10 @@ export const initConfigureElementTool = (reg: MCPRegistryEntry) => {
 					throw new Error(errorMessage);
 				}
 			}
+			if (isSubmenuChanged(elementType, propertiesToUpdate)) {
+				reconcileSubmenuLayers(container, elementId, widgetData, propertiesToUpdate);
+			}
+
 			await applyStyleFromCss({ elementId, elementType, style });
 			return {
 				success: true,
@@ -124,6 +128,29 @@ function isSubmenuTurnedOnWhileLocked(
 	const isOn = true === (entry.settings?.get(SUBMENU_PROP) as { value?: unknown } | undefined)?.value;
 
 	return isLocked && turnsOn && !isOn;
+}
+
+function isSubmenuChanged(elementType: string, properties: Record<string, unknown>): boolean {
+	return ENTRY_TYPE === elementType && SUBMENU_PROP in properties;
+}
+
+function reconcileSubmenuLayers(
+	container: unknown,
+	elementId: string,
+	widgetData: { config?: unknown },
+	properties: Record<string, unknown>
+) {
+	const entry = container as { model: { get_children?: () => unknown[] } };
+	const children = entry.model.get_children?.() ?? [];
+
+	reconcileInitialChildren({
+		elementId,
+		elementConfig: widgetData.config as never,
+		attributes: {
+			elements: children as never,
+			settings: properties as never,
+		},
+	});
 }
 
 async function applyStyleFromCss(opts: {
