@@ -226,11 +226,10 @@ final class Composition_Compiler {
 			}
 
 			$children = $xml_parser->get_child_elements( $node );
-			$sorted = $children;
-			usort(
-				$sorted,
-				fn( \DOMElement $a, \DOMElement $b ) => Menu_Structure_Guard::canonical_rank( $tag, $xml_parser->get_tag_name( $a ) ) <=> Menu_Structure_Guard::canonical_rank( $tag, $xml_parser->get_tag_name( $b ) )
-			);
+			$ranks = array_map( fn( \DOMElement $child ) => Menu_Structure_Guard::canonical_rank( $tag, $xml_parser->get_tag_name( $child ) ), $children );
+			$positions = array_keys( $children );
+			usort( $positions, fn( $a, $b ) => [ $ranks[ $a ], $a ] <=> [ $ranks[ $b ], $b ] );
+			$sorted = array_map( fn( $position ) => $children[ $position ], $positions );
 
 			if ( $sorted === $children ) {
 				continue;
