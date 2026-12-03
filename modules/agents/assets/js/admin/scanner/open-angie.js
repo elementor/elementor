@@ -29,6 +29,7 @@ const SIDEBAR_STATE_STORAGE_KEY = 'elementor_admin_pages_angie_sidebar_state';
 const SIDEBAR_STATE_OPEN = 'open';
 const SIDEBAR_STATE_CLOSED = 'closed';
 const SIDEBAR_ACTIVE_CLASS = 'angie-sidebar-active';
+const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
 const getSdkState = () => getAdminAngieSdkState();
 
@@ -54,6 +55,10 @@ const sendPromptToPlugin = ( prompt ) => {
 
 	if ( iframe ) {
 		toggleAngieSidebar( iframe, true );
+	}
+
+	if ( document.getElementById( PLUGIN_SIDEBAR_CONTAINER_ID ) ) {
+		window.toggleAngieSidebar?.( true );
 	}
 
 	window.location.hash = `${ PROMPT_HASH_KEY }=${ encodeURIComponent( prompt ) }`;
