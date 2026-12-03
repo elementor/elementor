@@ -292,6 +292,65 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		$this->assertSame( [ 'gap' ], $this->get_local_style_prop_names( $items ) );
 	}
 
+	public function test_execute__sets_the_item_count_and_configures_each_item() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+
+		// Act.
+		$result = $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-widget configuration-id="list"/>',
+			'element_config' => [
+				'list' => [
+					'widget_id' => Composite_Widgets_Registry_Factory::REPEATER_WIDGET_ID,
+					'items' => [ 'items' => 3 ],
+				],
+				'list.items.0.item_title' => [ 'title' => 'First' ],
+				'list.items.2.item_title' => [ 'title' => 'Third' ],
+			],
+			'style' => [ 'list.items.1.item' => 'gap: 4px;' ],
+		] );
+
+		// Assert.
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+		$this->assertEmpty( $result['warning_details'] ?? [] );
+
+		$items = $this->get_saved_elements( $post_id )[0]['elements'][0]['elements'];
+		$titles = array_map( fn ( array $item ) => $item['elements'][0]['settings']['title']['value'] ?? null, $items );
+
+		$this->assertSame( [ 'item', 'item', 'item' ], array_column( $items, Widget_Markers::PART_KEY ) );
+		$this->assertSame( 'First', $titles[0] );
+		$this->assertSame( 'Third', $titles[2] );
+		$this->assertSame( [ 'gap' ], $this->get_local_style_prop_names( $items[1] ) );
+	}
+
+	public function test_execute__rejects_an_unknown_repeater_or_an_invalid_item_count() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+		$insert = fn ( array $items ) => $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-widget configuration-id="list"/>',
+			'element_config' => [
+				'list' => [
+					'widget_id' => Composite_Widgets_Registry_Factory::REPEATER_WIDGET_ID,
+					'items' => $items,
+				],
+			],
+		] );
+
+		// Act.
+		$unknown = $insert( [ 'missing' => 2 ] );
+		$negative = $insert( [ 'items' => -1 ] );
+
+		// Assert.
+		$this->assertSame( Widget_Instance_Expander::ERROR_CODE, $unknown->get_error_code() );
+		$this->assertStringContainsString( '"missing"', $unknown->get_error_message() );
+		$this->assertSame( Widget_Instance_Expander::ERROR_CODE, $negative->get_error_code() );
+		$this->assertStringContainsString( 'items.items', $negative->get_error_message() );
+	}
+
 	public function test_execute__gives_two_instances_of_a_widget_their_own_element_and_style_ids() {
 		// Arrange.
 		$this->act_as_admin();
