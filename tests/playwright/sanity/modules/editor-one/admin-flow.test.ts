@@ -65,8 +65,7 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 
 	test.beforeAll( async ( { browser, apiRequests } ) => {
 		const context = await browser.newContext();
-		const page = await context.newPage();
-		const request = page.context().request;
+		const request = context.request;
 
 		await wpCli( `wp role create ${ CUSTOM_ROLE } TestRole` );
 		await wpCli( `wp cap add ${ CUSTOM_ROLE } read edit_posts` );
@@ -82,14 +81,12 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 
 	test.afterAll( async ( { browser, apiRequests } ) => {
 		const context = await browser.newContext();
-		const page = await context.newPage();
 
 		for ( const user of Object.values( users ) ) {
-			await apiRequests.deleteUser( page.context().request, user.id );
+			await apiRequests.deleteUser( context.request, user.id );
 		}
 
 		await wpCli( `wp role delete ${ CUSTOM_ROLE }` );
-		await wpCli( `wp option delete ${ THIRD_PARTY_OPTION }` );
 		await setAdminFlow( false );
 		await context.close();
 	} );
@@ -114,27 +111,29 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 		test( `${ role } role sees only permitted items`, async ( { browser }, testInfo ) => {
 			// Arrange
 			const context = await openContextAs( browser, testInfo, users[ role ] );
-			const rolePage = await context.newPage();
+			try {
+				const rolePage = await context.newPage();
 
-			// Act
-			await rolePage.goto( '/wp-admin/index.php' );
+				// Act
+				await rolePage.goto( '/wp-admin/index.php' );
 
-			// Assert
-			await expect( rolePage.locator( 'body' ) ).not.toHaveClass( ACTIVE_BODY_CLASS );
+				// Assert
+				await expect( rolePage.locator( 'body' ) ).not.toHaveClass( ACTIVE_BODY_CLASS );
 
-			const itemLabels = ( await rolePage.locator( `${ SUBMENU } li:not(.wp-submenu-head)` ).allInnerTexts() ).map( ( label ) => label.trim() );
-			expect( itemLabels ).toContain( 'Editor' );
+				const itemLabels = ( await rolePage.locator( `${ SUBMENU } li:not(.wp-submenu-head)` ).allInnerTexts() ).map( ( label ) => label.trim() );
+				expect( itemLabels ).toContain( 'Editor' );
 
-			for ( const label of ADMIN_ONLY_LABELS ) {
-				expect( itemLabels ).not.toContain( label );
+				for ( const label of ADMIN_ONLY_LABELS ) {
+					expect( itemLabels ).not.toContain( label );
+				}
+
+				for ( const url of ADMIN_ONLY_URLS ) {
+					const response = await rolePage.goto( url );
+					expect( response?.status() ).toBe( HTTP_FORBIDDEN );
+				}
+			} finally {
+				await context.close();
 			}
-
-			for ( const url of ADMIN_ONLY_URLS ) {
-				const response = await rolePage.goto( url );
-				expect( response?.status() ).toBe( HTTP_FORBIDDEN );
-			}
-
-			await context.close();
 		} );
 	}
 
