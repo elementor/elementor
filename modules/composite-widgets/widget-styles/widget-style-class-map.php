@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\CompositeWidgets\WidgetStyles;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Style_Sections;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -27,7 +29,7 @@ class Widget_Style_Class_Map {
 			$map[ self::DEFAULTS_KEY ][ $part ] = Widget_Style_Class_Names::get_part_class_name( $widget_id, $part );
 		}
 
-		foreach ( self::get_presets( $definition ) as $preset ) {
+		foreach ( Style_Sections::get_presets( $definition ) as $preset ) {
 			foreach ( $preset['options'] as $option ) {
 				foreach ( array_keys( self::get_part_styles( $option['styles'] ?? null ) ) as $part ) {
 					$map[ self::PRESETS_KEY ][ $preset['id'] ][ $option['id'] ][ $part ] = Widget_Style_Class_Names::get_preset_option_class_name(
@@ -45,11 +47,5 @@ class Widget_Style_Class_Map {
 
 	private static function get_part_styles( $part_styles ): array {
 		return is_array( $part_styles ) ? $part_styles : [];
-	}
-
-	private static function get_presets( array $definition ): array {
-		$appearance = $definition['style']['appearance'] ?? [];
-
-		return is_array( $appearance ) ? $appearance : [];
 	}
 }
