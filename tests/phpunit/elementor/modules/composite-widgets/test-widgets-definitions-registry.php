@@ -19,6 +19,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Native\Icon_Button;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -77,26 +78,19 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $this->registry->get( self::ICON_BUTTON_ID )['source'] );
 	}
 
-	public function test_register__definition_built_with_builders_matches_icon_button_json() {
+	public function test_register__native_icon_button_matches_its_json_example() {
 		// Arrange.
 		$json = $this->read_example( 'icon-button.json' );
-		$definition = Widget_Definition::make( self::ICON_BUTTON_ID )
-			->title( 'Icon button' )
-			->template( $this->build_icon_button_template() )
-			->general( $json['general'] )
-			->style( [ 'sections' => $json['style']['sections'] ] )
-			->default_style( 'root', $this->build_icon_button_root_style() );
 
 		// Act.
-		$registered = $this->registry->register( $definition );
+		$registered = $this->registry->register( Icon_Button::definition() );
 
 		// Assert.
 		$registered_definition = $this->registry->get( self::ICON_BUTTON_ID );
+		$registered_definition['template'] = $this->strip_builder_defaults( $registered_definition['template'] );
 
 		$this->assertTrue( $registered );
-		$this->assertEquals( $json['template'], $this->strip_builder_defaults( $registered_definition['template'] ) );
-		$this->assertEquals( $json['style']['defaults'], $registered_definition['style']['defaults'] );
-		$this->assertEquals( $json['style']['sections'], $registered_definition['style']['sections'] );
+		$this->assertEquals( $json, $registered_definition );
 	}
 
 	public function test_register__rejects_a_declared_site_source() {
@@ -279,42 +273,6 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 				}
 			}
 		);
-	}
-
-	private function build_icon_button_root_style(): Style_Definition {
-		$size = fn ( int $px ) => Size_Prop_Type::generate( [ 'size' => $px, 'unit' => 'px' ] );
-
-		return Style_Definition::make()->add_variant(
-			Style_Variant::make()->set_breakpoint( 'desktop' )->add_props( [
-				'flex-direction' => String_Prop_Type::generate( 'row' ),
-				'align-items' => String_Prop_Type::generate( 'center' ),
-				'gap' => $size( 8 ),
-				'padding' => $size( 12 ),
-				'border-radius' => $size( 8 ),
-				'border-width' => $size( 1 ),
-				'border-style' => String_Prop_Type::generate( 'solid' ),
-				'border-color' => Color_Prop_Type::generate( '#111111' ),
-			] )
-		);
-	}
-
-	private function build_icon_button_template(): array {
-		return Element_Builder::make( 'e-flexbox' )
-			->part( 'root' )
-			->settings( [
-				'link' => Link_Prop_Type::generate( [
-					'destination' => Url_Prop_Type::generate( '#' ),
-					'isTargetBlank' => Boolean_Prop_Type::generate( false ),
-				] ),
-			] )
-			->children( [
-				Widget_Builder::make( 'e-svg' )->part( 'icon' )->build(),
-				Widget_Builder::make( 'e-paragraph' )
-					->part( 'label' )
-					->settings( [ 'paragraph' => Escaped_Html_Prop_Type::generate( 'Click me' ) ] )
-					->build(),
-			] )
-			->build();
 	}
 
 	private function strip_builder_defaults( array $node ): array {
