@@ -1,6 +1,7 @@
 import { expandAdminSidebar, restoreAdminSidebar } from './admin-sidebar';
 import { showCompletionModal } from './completion-modal';
-import { ELEMENT_WAIT_TIMEOUT, POPOVER_CLASS, POPOVER_OFFSET, STAGE_PADDING } from './constants';
+import { ELEMENT_WAIT_TIMEOUT, POPOVER_CLASS, POPOVER_OFFSET, STAGE_PADDING, START_TOUR_EVENT } from './constants';
+import { captureEditorPanelState, restoreEditorPanelState, runStepAction } from './editor-step-actions';
 import { showInvitation } from './invitation';
 import { formatProgressText, getPopoverSide, isValidSelector } from './popover-utils';
 import { hasStepTarget, removeUnionTargets, resolveStepTarget } from './step-target';
@@ -22,10 +23,18 @@ export class GuidedTours {
 		this.progressRequest = Promise.resolve();
 		this.tours = new Map();
 		this.isNavigating = false;
+		this.isRestarting = false;
+		this.pendingAction = null;
 	}
 
 	init() {
-		if ( ! this.driverFactory || ! this.config?.tour ) {
+		if ( ! this.driverFactory ) {
+			return;
+		}
+
+		this.registerMenuTours();
+
+		if ( ! this.config?.tour?.id ) {
 			return;
 		}
 
@@ -51,10 +60,26 @@ export class GuidedTours {
 		this.startTour( this.config.tour.id, startIndex, stepsOnScreen );
 	}
 
+	registerMenuTours() {
+		( this.config?.menuTours ?? [] ).forEach( ( { tour } ) => {
+			if ( tour?.id ) {
+				this.registerTour( tour );
+			}
+		} );
+
+		if ( this.isEditor() ) {
+			window.addEventListener( START_TOUR_EVENT, ( event ) => this.restartTour( event?.detail?.tourId ) );
+		}
+	}
+
+	isEditor() {
+		return 'editor' === this.config?.context;
+	}
+
 	invite() {
 		const firstStep = this.config.tour.steps[ 0 ];
 
-		showInvitation( {
+		this.invitation = showInvitation( {
 			driverFactory: this.driverFactory,
 			invitation: this.config.tour.invitation,
 			onDismiss: () => this.saveProgress( 'dismissed', firstStep.id ),
@@ -63,7 +88,9 @@ export class GuidedTours {
 	}
 
 	startFromInvitation( firstStep ) {
-		rememberTourOrigin();
+		if ( ! this.isEditor() ) {
+			rememberTourOrigin();
+		}
 
 		if ( firstStep.screen === this.config.screenId ) {
 			this.saveProgress( 'in_progress', firstStep.id );
@@ -90,6 +117,45 @@ export class GuidedTours {
 	}
 
 	/**
+	 * Restart a registered tour from its first step on the current screen.
+	 *
+	 * @param {string} tourId
+	 */
+	restartTour( tourId ) {
+		if ( ! this.tours.has( tourId ) ) {
+			return;
+		}
+
+		this.closeForRestart();
+		clearTourOrigin();
+		this.requestRestart( tourId );
+		this.startTour( tourId, 0 );
+	}
+
+	closeForRestart() {
+		this.isRestarting = true;
+
+		try {
+			this.invitation?.closeWithoutDismiss();
+			this.driver?.destroy();
+		} finally {
+			this.isRestarting = false;
+			this.invitation = null;
+			this.pendingAction = null;
+		}
+	}
+
+	requestRestart( tourId ) {
+		const body = new URLSearchParams( {
+			action: this.config.ajax.restartAction,
+			nonce: this.config.ajax.nonce,
+			tourId,
+		} );
+
+		this.postAjax( body );
+	}
+
+	/**
 	 * @param {string}     tourId
 	 * @param {number}     stepIndex
 	 * @param {TourStep[]} stepsOnScreen
@@ -104,7 +170,7 @@ export class GuidedTours {
 		const tourSteps = stepsOnScreen ?? registeredTour.tour.steps;
 		this.activeTour = registeredTour.tour;
 		const steps = tourSteps
-			.filter( ( step ) => isValidSelector( step.selector ) && this.isStepTargetAvailable( step ) )
+			.filter( ( step ) => isValidSelector( step.selector ) && this.canDriveStep( step ) )
 			.map( ( step ) => this.toDriverStep( step ) );
 
 		if ( ! steps.length ) {
@@ -118,6 +184,7 @@ export class GuidedTours {
 		expandAdminSidebar();
 
 		this.activeScreenSteps = tourSteps;
+		this.driverSteps = steps;
 		this.driver = this.driverFactory( {
 			allowClose: true,
 			doneBtnText: this.config.i18n?.done,
@@ -143,11 +210,160 @@ export class GuidedTours {
 		} );
 
 		this.emit( 'start', { tourId, stepIndex } );
+
+		if ( this.isEditor() ) {
+			this.driveEditorTour( startStepIndex );
+			return;
+		}
+
 		this.driver.drive( startStepIndex );
 	}
 
 	isStepTargetAvailable( step ) {
 		return 'admin' !== this.config.context || hasStepTarget( step.selector );
+	}
+
+	/**
+	 * In the editor a step action can mount its own target, so only steps without one are dropped up front.
+	 *
+	 * @param {TourStep} step
+	 * @return {boolean}
+	 */
+	canDriveStep( step ) {
+		if ( ! this.isEditor() ) {
+			return this.isStepTargetAvailable( step );
+		}
+
+		return Boolean( step.action ) || hasStepTarget( step.selector );
+	}
+
+	driveEditorTour( startStepIndex ) {
+		const driver = this.driver;
+		const startStep = this.getTourStepById( this.driverSteps[ startStepIndex ]?.data?.id );
+
+		this.panelSnapshot = captureEditorPanelState();
+		this.runEditorAction( startStep?.action, () => {
+			if ( this.driver === driver ) {
+				driver.drive( startStepIndex );
+			}
+		} );
+	}
+
+	/**
+	 * @param {string}   action
+	 * @param {Function} onSettled
+	 */
+	runEditorAction( action, onSettled ) {
+		if ( ! action ) {
+			onSettled();
+			return;
+		}
+
+		const pendingAction = runStepAction( action ).then( () => {
+			if ( this.pendingAction === pendingAction ) {
+				this.pendingAction = null;
+			}
+
+			onSettled();
+		} );
+
+		this.pendingAction = pendingAction;
+	}
+
+	/**
+	 * @param {string} stepId    Id of the step the popover is on.
+	 * @param {1|-1}   direction
+	 */
+	moveEditorTour( stepId, direction ) {
+		if ( this.pendingAction ) {
+			return;
+		}
+
+		const driver = this.driver;
+		const targetStep = this.findEditorTargetStep( stepId, direction );
+
+		if ( ! targetStep && direction < 0 ) {
+			return;
+		}
+
+		this.runEditorAction( targetStep?.action, () => {
+			if ( this.driver !== driver || false === driver?.isActive?.() ) {
+				return;
+			}
+
+			if ( direction > 0 ) {
+				driver.moveNext();
+			} else {
+				driver.movePrevious();
+			}
+		} );
+	}
+
+	/**
+	 * The step Driver lands on: the nearest one in `direction` that has an action or a visible target,
+	 * since Driver skips missing targets.
+	 *
+	 * @param {string} stepId
+	 * @param {1|-1}   direction
+	 * @return {TourStep|null}
+	 */
+	findEditorTargetStep( stepId, direction ) {
+		const steps = this.driverSteps ?? [];
+		const index = steps.findIndex( ( step ) => step.data.id === stepId );
+
+		if ( -1 === index ) {
+			return null;
+		}
+
+		for ( let i = index + direction; i >= 0 && i < steps.length; i += direction ) {
+			const tourStep = this.getTourStepById( steps[ i ].data.id );
+
+			if ( tourStep && ( tourStep.action || hasStepTarget( tourStep.selector ) ) ) {
+				return tourStep;
+			}
+		}
+
+		return null;
+	}
+
+	restoreEditorPanel() {
+		const snapshot = this.panelSnapshot;
+
+		this.panelSnapshot = null;
+
+		return Promise.resolve( this.pendingAction )
+			.then( () => restoreEditorPanelState( snapshot ) )
+			.catch( () => {} );
+	}
+
+	/**
+	 * The editor counts against the steps handed to Driver; admin tours span several screens.
+	 *
+	 * @param {string} stepId
+	 * @return {boolean}
+	 */
+	isLastStep( stepId ) {
+		if ( ! this.isEditor() ) {
+			return isLastTourStep( this.activeTour, stepId );
+		}
+
+		const steps = this.driverSteps ?? [];
+
+		return steps.length > 0 && steps[ steps.length - 1 ].data.id === stepId;
+	}
+
+	getProgressNumbers( stepId ) {
+		if ( ! this.isEditor() ) {
+			return getTourProgressNumbers( this.activeTour, stepId );
+		}
+
+		const steps = this.driverSteps ?? [];
+		const index = steps.findIndex( ( step ) => step.data.id === stepId );
+
+		return {
+			current: Math.max( index + 1, 1 ),
+			total: steps.length,
+		};
 	}
 
 	/**
@@ -175,6 +391,11 @@ export class GuidedTours {
 
 	handlePrevClick( step, options ) {
 		const stepId = ( step ?? this.resolveDriverStep( options ) )?.data?.id;
+
+		if ( this.isEditor() && stepId ) {
+			this.moveEditorTour( stepId, -1 );
+			return;
+		}
 
 		if ( options?.driver?.hasPreviousStep?.() ) {
 			options.driver.movePrevious();
@@ -228,17 +449,7 @@ export class GuidedTours {
 	saveProgressBeforeNavigation( stepId ) {
 		const body = this.createProgressBody( 'in_progress', stepId );
 
-		this.progressRequest = this.progressRequest.then( () => this.request( this.config.ajax.url, {
-			body,
-			credentials: 'same-origin',
-			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded',
-			},
-			keepalive: true,
-			method: 'POST',
-		} ) ).catch( () => {} );
-
-		return this.progressRequest;
+		return this.postAjax( body );
 	}
 
 	resolveDriverStep( options = null ) {
@@ -271,6 +482,11 @@ export class GuidedTours {
 			return;
 		}
 
+		if ( this.isEditor() ) {
+			this.moveEditorTour( stepId, 1 );
+			return;
+		}
+
 		const tourStep = this.getAdvanceStep( stepId, options );
 
 		if ( this.shouldNavigateOnAdvance( tourStep, stepId ) ) {
@@ -289,8 +505,13 @@ export class GuidedTours {
 			return;
 		}
 
-		if ( isLastTourStep( this.activeTour, stepId ) ) {
+		if ( this.isLastStep( stepId ) ) {
 			this.handleTourComplete( driverStep );
+			return;
+		}
+
+		if ( this.isEditor() ) {
+			this.moveEditorTour( stepId, 1 );
 			return;
 		}
 
@@ -316,31 +537,52 @@ export class GuidedTours {
 	}
 
 	showCompletion() {
-		const completion = this.activeTour.completion;
-
 		restoreAdminSidebar();
 
+		if ( this.isEditor() ) {
+			this.restoreEditorPanel().then( () => this.presentCompletion() );
+			return;
+		}
+
+		this.presentCompletion();
+	}
+
+	presentCompletion() {
+		const completion = this.activeTour.completion;
+
 		if ( ! completion ) {
-			restoreTourOrigin();
+			this.restoreOrigin();
 			return;
 		}
 
 		showCompletionModal( {
 			closeLabel: this.config.i18n?.close ?? 'Close',
 			completion,
-			onClose: restoreTourOrigin,
+			onClose: () => this.restoreOrigin(),
 			onCta: () => this.goToCompletionTarget( completion ),
 		} );
 	}
 
 	goToCompletionTarget( completion ) {
 		if ( ! completion.cta_url ) {
-			restoreTourOrigin();
+			this.restoreOrigin();
 			return;
 		}
 
 		clearTourOrigin();
 		window.location.assign( this.resolveAdminUrl( completion.cta_url ) );
+	}
+
+	/**
+	 * The editor rewrites its own URL (e.g. `active-document`), so it never navigates back to a remembered origin.
+	 */
+	restoreOrigin() {
+		if ( this.isEditor() ) {
+			clearTourOrigin();
+			return;
+		}
+
+		restoreTourOrigin();
 	}
 
 	syncPopoverChrome( popover, step ) {
@@ -350,13 +592,13 @@ export class GuidedTours {
 			return;
 		}
 
-		const { current, total } = getTourProgressNumbers( this.activeTour, stepId );
+		const { current, total } = this.getProgressNumbers( stepId );
 
 		if ( popover.progress ) {
 			popover.progress.textContent = formatProgressText( this.config.i18n?.progress ?? '%1$s of %2$s', current, total );
 		}
 
-		if ( ! isLastTourStep( this.activeTour, stepId ) && popover.nextButton ) {
+		if ( ! this.isLastStep( stepId ) && popover.nextButton ) {
 			popover.nextButton.textContent = this.config.i18n?.next ?? 'Next';
 		}
 	}
@@ -377,12 +619,12 @@ export class GuidedTours {
 	}
 
 	handleDestroyed( step, reason ) {
-		if ( ! step?.data?.id || this.isNavigating ) {
+		if ( ! step?.data?.id || this.isNavigating || this.isRestarting ) {
 			return;
 		}
 
 		if ( 'done' === reason ) {
-			if ( isLastTourStep( this.activeTour, step.data.id ) ) {
+			if ( this.isLastStep( step.data.id ) ) {
 				return;
 			}
 
@@ -392,7 +634,12 @@ export class GuidedTours {
 		}
 
 		restoreAdminSidebar();
-		this.saveProgress( 'dismissed', step.data.id, restoreTourOrigin );
+
+		if ( this.isEditor() ) {
+			this.restoreEditorPanel();
+		}
+
+		this.saveProgress( 'dismissed', step.data.id, () => this.restoreOrigin() );
 		this.emit( 'dismissed', { stepId: step.data.id, tourId: this.activeTour.id } );
 	}
 
@@ -422,6 +669,17 @@ export class GuidedTours {
 	saveProgress( status, stepId, callback = null ) {
 		const body = this.createProgressBody( status, stepId );
 
+		this.postAjax( body, callback );
+	}
+
+	/**
+	 * Queue a POST to admin-ajax behind earlier progress requests; failures are swallowed.
+	 *
+	 * @param {URLSearchParams} body
+	 * @param {Function|null}   onSuccess
+	 * @return {Promise<void>} The queued request.
+	 */
+	postAjax( body, onSuccess = null ) {
 		this.progressRequest = this.progressRequest.then( () => this.request( this.config.ajax.url, {
 			body,
 			credentials: 'same-origin',
@@ -430,7 +688,9 @@ export class GuidedTours {
 			},
 			keepalive: true,
 			method: 'POST',
-		} ) ).then( () => callback?.() ).catch( () => {} );
+		} ) ).then( () => onSuccess?.() ).catch( () => {} );
+
+		return this.progressRequest;
 	}
 
 	emit( eventName, payload ) {
