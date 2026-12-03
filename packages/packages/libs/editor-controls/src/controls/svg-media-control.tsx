@@ -62,7 +62,7 @@ const DEFAULT_CONTROL_VARIANT: ControlVariant = 'default';
 export const SvgMediaControl = createControl(
 	( { label, controlVariant = DEFAULT_CONTROL_VARIANT }: SvgMediaControlProps ) => {
 		const groupLabel = label ?? __( 'SVG', 'elementor' );
-		const { setValue: setUnionValue } = useBoundProp();
+		const { setValue: setUnionValue, value: unionRawValue, placeholder: unionPlaceholder } = useBoundProp();
 		const {
 			value: svgValue,
 			setValue: setSvgValue,
@@ -82,11 +82,29 @@ export const SvgMediaControl = createControl(
 		// setValue writes.
 		const hasOwnValue =
 			( svgValue !== null && svgValue !== undefined ) || ( iconValue !== null && iconValue !== undefined );
-		const previewSvgValue = hasOwnValue ? svgValue : svgPlaceholder;
-		const previewIconValue = hasOwnValue ? iconValue : iconPlaceholder;
+
+		const inheritsUnionPlaceholder =
+			unionRawValue === undefined || ( unionRawValue === null && unionPlaceholder != null );
+		const isCompactExplicitlyEmpty =
+			controlVariant === 'compact' && unionRawValue === null && unionPlaceholder == null;
+
+		const previewSvgValue = isCompactExplicitlyEmpty
+			? null
+			: controlVariant === 'compact' && inheritsUnionPlaceholder
+				? svgPlaceholder
+				: hasOwnValue
+					? svgValue
+					: svgPlaceholder;
+		const previewIconValue = isCompactExplicitlyEmpty
+			? null
+			: controlVariant === 'compact' && inheritsUnionPlaceholder
+				? iconPlaceholder
+				: hasOwnValue
+					? iconValue
+					: iconPlaceholder;
 
 		const { data: attachment, isFetching } = useWpMediaAttachment( previewSvgValue?.id?.value || null );
-		const src = attachment?.url ?? previewSvgValue?.url?.value ?? null;
+		const src = isCompactExplicitlyEmpty ? null : attachment?.url ?? previewSvgValue?.url?.value ?? null;
 		const { data: allowSvgUpload } = useUnfilteredFilesUpload();
 		const [ unfilteredModalOpenState, setUnfilteredModalOpenState ] = useState( false );
 		const iconLibraryPopoverState = usePopupState( { variant: 'popover' } );
@@ -189,6 +207,7 @@ export const SvgMediaControl = createControl(
 		const hasSelection = Boolean(
 			( svgValue !== null && svgValue !== undefined ) || ( iconValue !== null && iconValue !== undefined )
 		);
+		const hasCompactLibrarySelection = ! isCompactExplicitlyEmpty && Boolean( selectedIconClass || src );
 
 		const iconLibraryPopover =
 			iconLibraryAnchor !== null ? (
@@ -219,7 +238,8 @@ export const SvgMediaControl = createControl(
 							src={ src }
 							iconClassName={ selectedIconClass }
 							iconLibrary={ selectedIconLibrary }
-							hasSelection={ hasSelection }
+							hasLibrarySelection={ hasCompactLibrarySelection }
+							isNoIconActive={ isCompactExplicitlyEmpty }
 							previewButtonRef={ compactPreviewRef }
 							onClear={ handleClearIcon }
 							onUpload={ handleUpload }

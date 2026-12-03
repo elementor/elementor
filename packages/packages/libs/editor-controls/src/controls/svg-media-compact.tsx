@@ -14,8 +14,9 @@ const COMPACT_PREVIEW_SIZE = 18;
 const SEGMENT_MIN_HEIGHT = 32;
 
 const CompactGroup = styled( Stack )( ( { theme } ) => ( {
+	display: 'grid',
+	gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
 	width: '100%',
-	flexDirection: 'row',
 	border: `1px solid ${ theme.palette.divider }`,
 	borderRadius: '8px',
 	overflow: 'hidden',
@@ -23,6 +24,16 @@ const CompactGroup = styled( Stack )( ( { theme } ) => ( {
 		borderRight: `1px solid ${ theme.palette.divider }`,
 	},
 } ) );
+
+const SegmentCell = styled( Box )( {
+	display: 'flex',
+	minWidth: 0,
+	width: '100%',
+	'& > *': {
+		display: 'flex',
+		width: '100%',
+	},
+} );
 
 const segmentButtonSx = {
 	borderRadius: 0,
@@ -33,8 +44,9 @@ const segmentButtonSx = {
 };
 
 type SvgMediaCompactProps = {
-	hasSelection: boolean;
+	hasLibrarySelection: boolean;
 	iconClassName: string | null;
+	isNoIconActive: boolean;
 	iconLibrary: string | null;
 	infotipDescription: React.ReactNode;
 	infotipTitle: string;
@@ -48,8 +60,9 @@ type SvgMediaCompactProps = {
 };
 
 export const SvgMediaCompact = ( {
-	hasSelection,
+	hasLibrarySelection,
 	iconClassName,
+	isNoIconActive,
 	iconLibrary,
 	infotipDescription,
 	infotipTitle,
@@ -69,56 +82,63 @@ export const SvgMediaCompact = ( {
 		>
 			<Button
 				aria-label={ __( 'No icon', 'elementor' ) }
+				aria-pressed={ isNoIconActive }
 				color="inherit"
 				onClick={ onClear }
 				size="tiny"
-				sx={ segmentButtonSx }
+				sx={ {
+					...segmentButtonSx,
+					backgroundColor: isNoIconActive ? 'action.selected' : undefined,
+				} }
 				variant="text"
 			>
 				<BanIcon fontSize="tiny" />
 			</Button>
-			<ConditionalControlInfotip
-				description={ infotipDescription }
-				isEnabled={ ! isAdmin }
-				title={ infotipTitle }
-			>
-				<Box component="span" sx={ { display: 'flex', flex: '1 1 0' } }>
-					{ isAdmin ? (
-						<Button
-							aria-label={ __( 'Upload', 'elementor' ) }
-							color="inherit"
-							onClick={ onUpload }
-							size="tiny"
-							sx={ segmentButtonSx }
-							variant="text"
-						>
-							<UploadIcon fontSize="tiny" />
-						</Button>
-					) : (
-						<ThemeProvider colorScheme="dark">
+			<SegmentCell>
+				<ConditionalControlInfotip
+					description={ infotipDescription }
+					isEnabled={ ! isAdmin }
+					title={ infotipTitle }
+				>
+					<Box component="span" sx={ { display: 'flex', width: '100%' } }>
+						{ isAdmin ? (
 							<Button
 								aria-label={ __( 'Upload', 'elementor' ) }
 								color="inherit"
-								disabled
+								onClick={ onUpload }
 								size="tiny"
 								sx={ segmentButtonSx }
 								variant="text"
 							>
 								<UploadIcon fontSize="tiny" />
 							</Button>
-						</ThemeProvider>
-					) }
-				</Box>
-			</ConditionalControlInfotip>
+						) : (
+							<ThemeProvider colorScheme="dark">
+								<Button
+									aria-label={ __( 'Upload', 'elementor' ) }
+									color="inherit"
+									disabled
+									size="tiny"
+									sx={ segmentButtonSx }
+									variant="text"
+								>
+									<UploadIcon fontSize="tiny" />
+								</Button>
+							</ThemeProvider>
+						) }
+					</Box>
+				</ConditionalControlInfotip>
+			</SegmentCell>
 			<Button
 				ref={ previewButtonRef }
 				aria-label={ __( 'Icon library', 'elementor' ) }
+				aria-pressed={ hasLibrarySelection }
 				color="inherit"
 				onClick={ onOpenIconLibrary }
 				size="tiny"
 				sx={ {
 					...segmentButtonSx,
-					backgroundColor: hasSelection ? 'action.selected' : undefined,
+					backgroundColor: hasLibrarySelection ? 'action.selected' : undefined,
 				} }
 				variant="text"
 			>

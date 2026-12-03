@@ -774,6 +774,19 @@ describe( 'SvgMediaControl', () => {
 		expect( setValue ).toHaveBeenCalledWith( null );
 	} );
 
+	it( 'should keep the no-icon segment active when the compact union value is null', () => {
+		// Arrange.
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType };
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'No icon' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( screen.getByRole( 'button', { name: 'Icon library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+	} );
+
 	it( 'should open the icon library from the compact preview segment', () => {
 		// Arrange.
 		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
