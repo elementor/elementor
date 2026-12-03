@@ -35,6 +35,10 @@ export function usePresetsState( rootId: ElementID, presets: CompositeWidgetPres
 	const [ state, setState ] = useState( () => getPresetsState( rootId, presets, breakpoint ) );
 
 	useEffect( () => {
+		if ( ! presets.length ) {
+			return;
+		}
+
 		const update = () => setState( getPresetsState( rootId, presets, breakpoint ) );
 		const scheduleUpdate = throttleToFrame( update );
 

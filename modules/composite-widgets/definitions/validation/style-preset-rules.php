@@ -60,7 +60,7 @@ class Style_Preset_Rules {
 	private function validate_replaced_keys( array $style ): void {
 		foreach ( self::REPLACED_KEYS as $key ) {
 			if ( isset( $style[ $key ] ) ) {
-				$this->errors->add( "style.{$key}", Definition_Error_Codes::DEFINITION_INVALID );
+				$this->errors->add( "style.{$key}", Definition_Error_Codes::STYLE_SECTION_INVALID );
 			}
 		}
 	}
@@ -93,16 +93,27 @@ class Style_Preset_Rules {
 	}
 
 	/**
-	 * Preset ids are unique across sections: a copy stores one choice per preset id (`widget.values.presets`).
+	 * Preset ids are unique across sections: a copy stores one choice per preset id (`widget.values.presets`). Section
+	 * titles, and quick edit labels inside a section, are unique too: patch mode matches them by title and label, and
+	 * the editor keeps a section's open state by its title.
 	 */
 	private function validate_sections( array $sections ): void {
 		$preset_ids = [];
+		$titles = [];
 
 		foreach ( $sections as $section_index => $section ) {
+			$section_path = "style.sections.{$section_index}";
+
 			if ( ! $this->is_valid_section( $section ) ) {
-				$this->errors->add( "style.sections.{$section_index}", Definition_Error_Codes::STYLE_SECTION_INVALID );
+				$this->errors->add( $section_path, Definition_Error_Codes::STYLE_SECTION_INVALID );
 				continue;
 			}
+
+			if ( ! $this->is_first_use( $titles, $section[ Style_Sections::SECTION_TITLE_KEY ] ) ) {
+				$this->errors->add( $section_path, Definition_Error_Codes::STYLE_SECTION_INVALID );
+			}
+
+			$quick_edit_labels = [];
 
 			foreach ( $section[ Style_Sections::FIELDS_KEY ] as $field_index => $field ) {
 				$path = Style_Sections::get_field_path( $section_index, $field_index );
@@ -112,11 +123,30 @@ class Style_Preset_Rules {
 					$this->validate_preset( $field, $path );
 				} elseif ( Style_Sections::is_quick_edit( $field ) ) {
 					$this->validate_quick_edit( $field, $path );
+					$this->validate_quick_edit_label( $field, $path, $quick_edit_labels );
 				} else {
 					$this->errors->add( $path, Definition_Error_Codes::STYLE_FIELD_INVALID );
 				}
 			}
 		}
+	}
+
+	private function validate_quick_edit_label( array $quick_edit, string $path, array &$labels ): void {
+		$label = $quick_edit['label'] ?? null;
+
+		if ( is_string( $label ) && ! $this->is_first_use( $labels, $label ) ) {
+			$this->errors->add( "{$path}.label", Definition_Error_Codes::QUICK_EDIT_INVALID );
+		}
+	}
+
+	private function is_first_use( array &$seen, string $value ): bool {
+		if ( isset( $seen[ $value ] ) ) {
+			return false;
+		}
+
+		$seen[ $value ] = true;
+
+		return true;
 	}
 
 	private function is_valid_section( $section ): bool {
