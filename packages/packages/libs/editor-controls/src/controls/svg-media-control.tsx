@@ -105,8 +105,13 @@ export const SvgMediaControl = createControl(
 		let previewIconValue = resolveDefaultPreviewValue( iconValue, iconPlaceholder );
 
 		if ( isCompactVariant ) {
-			previewSvgValue = hasCompactSelection ? compactUnionSvg : null;
-			previewIconValue = hasCompactSelection ? compactUnionIcon : null;
+			if ( hasCompactSelection ) {
+				previewSvgValue = compactUnionSvg ?? undefined;
+				previewIconValue = compactUnionIcon ?? undefined;
+			} else {
+				previewSvgValue = undefined;
+				previewIconValue = undefined;
+			}
 		}
 
 		const { data: attachment, isFetching } = useWpMediaAttachment( previewSvgValue?.id?.value || null );
