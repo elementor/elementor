@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { POST_PER_PAGE } from '../../../../api/post';
 import { ContentPanelCoordinatorProvider } from '../../../../contexts/content-panel-coordinator';
 import { PostListContextProvider } from '../../../../contexts/post-list-context';
+import { SiteContentSectionToolbarProvider } from '../../../../contexts/site-content-section-toolbar';
 import { usePosts } from '../../../../hooks/use-posts';
 import useUser from '../../../../hooks/use-user';
 import PostsCollapsibleList from '../posts-collapsible-list';
@@ -162,6 +163,79 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 
 		const postInList = screen.queryByText( 'Home' );
 		expect( postInList ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows empty state when drill-in list has no pages', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="page">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'page' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Create your first page to start building your website.' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Create a page' } ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows empty state when drill-in list has no posts', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="post">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'post' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No posts yet' ) ).toBeInTheDocument();
+		expect(
+			screen.getByText( 'Create your first post to share articles, news, and updates.' )
+		).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Create a post' } ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'hides empty state while creating a page on an empty list', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="page">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'page' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'New Page' } ) );
+
+		expect( screen.queryByText( 'No pages yet' ) ).not.toBeInTheDocument();
+		expect( screen.getByDisplayValue( 'New Page' ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render open list with home icon and page status', () => {
