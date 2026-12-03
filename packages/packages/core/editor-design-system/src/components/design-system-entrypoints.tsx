@@ -5,7 +5,7 @@ import {
 	__useActiveDocumentActions as useActiveDocumentActions,
 } from '@elementor/editor-documents';
 import { useOnSwitchToLegacyElementsPanel } from '@elementor/editor-elements-panel';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { SaveChangesDialog, ThemeProvider, useDialog } from '@elementor/editor-ui';
 import {
 	__privateListenTo as listenTo,
@@ -88,7 +88,7 @@ export function DesignSystemEntrypoints() {
 	isOpenRef.current = isOpen;
 
 	useOnSwitchToLegacyElementsPanel( () => {
-		if ( isSidebarEnabled() && isOpenRef.current ) {
+		if ( isEditorExperienceEnabled() && isOpenRef.current ) {
 			void close();
 		}
 	} );
