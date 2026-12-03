@@ -9,14 +9,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The atomic widget markers in the page structure: `widget` on an instance root, `part` and `slot` on its atoms.
+ * The atomic widget markers in the page structure: `widget` on an instance root, `part` and `slot` on its atoms, and
+ * `repeater` on the root of each repeater item.
  */
 class Widget_Structure_View {
 
 	const UNAVAILABLE_KEY = 'unavailable';
 	const UNAVAILABLE_PRO_REQUIRED = 'pro_required';
+	const REPEATER_KEY = 'repeater';
 
-	public static function add_markers( array $skeleton, array $node ): array {
+	/**
+	 * @param array                 $skeleton
+	 * @param array                 $node
+	 * @param array<string, string> $repeater_item_ids Repeater item element id => its repeater id.
+	 */
+	public static function add_markers( array $skeleton, array $node, array $repeater_item_ids = [] ): array {
 		$widget = Widget_Markers::sanitize_widget( $node[ Widget_Markers::WIDGET_KEY ] ?? null );
 
 		if ( ! empty( $widget ) ) {
@@ -32,6 +39,10 @@ class Widget_Structure_View {
 
 		if ( ! empty( $node[ Widget_Markers::SLOT_KEY ] ) ) {
 			$skeleton[ Widget_Markers::SLOT_KEY ] = true;
+		}
+
+		if ( isset( $repeater_item_ids[ $node['id'] ?? '' ] ) ) {
+			$skeleton[ self::REPEATER_KEY ] = $repeater_item_ids[ $node['id'] ];
 		}
 
 		return $skeleton;
