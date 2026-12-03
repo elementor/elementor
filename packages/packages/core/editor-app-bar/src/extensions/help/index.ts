@@ -1,11 +1,11 @@
-import { isSidebarEnabled, sidebarFooter } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarFooter } from '@elementor/editor-sidebar';
 
 import { mainMenu } from '../../locations';
 import SidebarHelp from './components/sidebar-help';
 import useActionProps from './hooks/use-action-props';
 
 export function init() {
-	if ( isSidebarEnabled() ) {
+	if ( isEditorExperienceEnabled() ) {
 		sidebarFooter.registerCustom( {
 			id: 'open-help-center',
 			priority: 40,

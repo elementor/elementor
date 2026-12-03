@@ -10,6 +10,7 @@ export function useTogglePanelProps() {
 	const { open, close } = usePanelActions();
 
 	return {
+		id: 'e-editor-components',
 		title: __( 'Components', 'elementor' ),
 		icon: ComponentsIcon,
 		onClick: () => ( isOpen ? close() : open() ),
