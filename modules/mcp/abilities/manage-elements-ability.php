@@ -606,7 +606,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		$entry = [
 			'code' => Menu_Structure_Guard::CODE_OPERATION_SKIPPED,
 			'element_id' => $element_id,
-			'element_type' => is_array( $target ) ? (string) ( $target['widgetType'] ?? $target['elType'] ?? '' ) : '',
+			'element_type' => is_array( $target ) ? Nesting_Guard::get_type( $target ) : '',
 			'action' => $operation . '_skipped',
 			'reason' => $protection['reason'],
 			'conflicts_with' => $protection['conflicts_with'],
