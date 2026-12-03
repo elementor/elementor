@@ -37,20 +37,8 @@ export type InteractionConstants = {
 	end: number;
 };
 
-export type CodeEffectLimits = {
-	minOptions: number;
-	maxOptions: number;
-	maxNameLength: number;
-	maxParams: number;
-	maxLabelLength: number;
-	maxTextLength: number;
-	maxSelectOptions: number;
-	paramControls: string[];
-};
-
 export type InteractionsConfig = {
 	constants: InteractionConstants;
-	codeEffect?: CodeEffectLimits;
 };
 
 export type FieldProps< T = string > = {
