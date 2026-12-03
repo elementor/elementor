@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Menu_Structure_Guard {
 
 	const CODE_ELEMENT_REMOVED = 'menu_structure_element_removed';
+	const CODE_REORDERED = 'menu_structure_reordered';
 	const CODE_OPERATION_SKIPPED = 'menu_structure_operation_skipped';
 
 	const ACTION_ELEMENT_REMOVED = 'element_removed';
