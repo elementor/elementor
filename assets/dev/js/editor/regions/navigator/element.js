@@ -157,11 +157,17 @@ export default class extends Marionette.CompositeView {
 		this.listenTo( this.model, 'navigator:add', this.onNavigatorAdd );
 
 		this._onRefreshChildrenRequest = this._onRefreshChildrenRequest.bind( this );
+		this._onStructureInteractionsUpdated = this.renderStructureIndications.bind( this );
+		this._onStructureStyleUpdated = this.renderStructureIndications.bind( this );
 		window.addEventListener( 'elementor/navigator/refresh-children', this._onRefreshChildrenRequest );
+		window.addEventListener( 'elementor/element/update_interactions', this._onStructureInteractionsUpdated );
+		window.addEventListener( 'elementor/editor-v2/editor-elements/style', this._onStructureStyleUpdated );
 	}
 
 	onDestroy() {
 		window.removeEventListener( 'elementor/navigator/refresh-children', this._onRefreshChildrenRequest );
+		window.removeEventListener( 'elementor/element/update_interactions', this._onStructureInteractionsUpdated );
+		window.removeEventListener( 'elementor/editor-v2/editor-elements/style', this._onStructureStyleUpdated );
 	}
 
 	_onRefreshChildrenRequest( event ) {

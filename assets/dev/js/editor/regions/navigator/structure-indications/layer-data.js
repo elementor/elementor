@@ -24,12 +24,19 @@ const getEditorElementsApi = () => window.elementorV2?.editorElements;
 
 const getStylesRepository = () => window.elementorV2?.editorStylesRepository?.stylesRepository;
 
-const getInteractionCountFromModel = ( model ) => {
-	const interactions = model.get( 'interactions' );
+const countInteractionItems = ( interactions ) => {
+	if ( ! interactions ) {
+		return 0;
+	}
 
 	try {
 		const payload = 'string' === typeof interactions ? JSON.parse( interactions ) : interactions;
-		const items = payload?.items;
+
+		if ( ! payload || 'object' !== typeof payload ) {
+			return 0;
+		}
+
+		const items = payload.items;
 
 		return Array.isArray( items ) ? items.length : 0;
 	} catch {
@@ -43,13 +50,28 @@ export const getInteractionCount = ( model ) => {
 	}
 
 	const id = model.get( 'id' );
-	const apiCount = getEditorElementsApi()?.getElementInteractions?.( id )?.items?.length;
+	const editorElements = getEditorElementsApi();
 
-	if ( 'number' === typeof apiCount ) {
-		return apiCount;
+	if ( editorElements?.getElementInteractions ) {
+		try {
+			const { items } = editorElements.getElementInteractions( id ) ?? {};
+
+			if ( Array.isArray( items ) ) {
+				return items.length;
+			}
+		} catch {
+			// Older documents may store invalid serialized interaction data.
+		}
 	}
 
-	return getInteractionCountFromModel( model );
+	const containerInteractions = elementor?.getContainer?.( id )?.model?.get?.( 'interactions' );
+	const fromContainer = countInteractionItems( containerInteractions );
+
+	if ( fromContainer > 0 ) {
+		return fromContainer;
+	}
+
+	return countInteractionItems( model.get( 'interactions' ) );
 };
 
 const getLocalStyles = ( model ) => {

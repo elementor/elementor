@@ -10,6 +10,12 @@ export const isStructureIndicationsEnabled = () => {
 };
 
 export const isStructureCustomCssAvailable = () => {
+	const fromConfig = elementor?.config?.structureIndications?.isCustomCssAvailable;
+
+	if ( typeof fromConfig === 'boolean' ) {
+		return fromConfig;
+	}
+
 	return ! elementor?.config?.v4Promotions?.customCss;
 };
 

@@ -233,6 +233,7 @@ class Module extends BaseModule {
 		add_filter( 'elementor/editor/localize_settings', fn ( $settings ) => $this->add_font_awesome_7_config( $settings ) );
 		add_filter( 'elementor/common/localize_settings', fn ( $settings ) => $this->add_font_awesome_7_config( $settings ) );
 		add_filter( 'elementor/editor/localize_settings', fn ( $settings ) => $this->add_supported_units( $settings ) );
+		add_filter( 'elementor/editor/localize_settings', fn ( $settings ) => $this->add_structure_indications_config( $settings ) );
 		add_filter( 'elementor/editor/localize_settings', fn ( $settings ) => $this->move_background_video_to_panel_end( $settings ) );
 		add_filter( 'elementor/widgets/register', fn ( Widgets_Manager $widgets_manager ) => $this->register_widgets( $widgets_manager ) );
 		add_filter( 'elementor/usage/elements/element_title', fn ( $title, $type ) => $this->get_element_usage_name( $title, $type ), 10, 2 );
@@ -784,6 +785,30 @@ class Module extends BaseModule {
 			'.e-list > .e-list-item.e-con > .elementor-element-overlay > .elementor-editor-element-settings { inset-inline-start: auto; inset-inline-end: 0; }' .
 			'.e-list.e-con.e-atomic-element > .elementor-element-overlay > .elementor-editor-element-settings { inset-inline-start: auto; inset-inline-end: 0; transform: none; }'
 		);
+	}
+
+	private function add_structure_indications_config( array $settings ): array {
+		$settings['structureIndications'] = [
+			'isCustomCssAvailable' => $this->is_structure_custom_css_available(),
+		];
+
+		return $settings;
+	}
+
+	private function is_structure_custom_css_available(): bool {
+		if ( ! \Elementor\Utils::has_pro() || ! defined( 'ELEMENTOR_PRO_VERSION' ) ) {
+			return false;
+		}
+
+		if ( version_compare( ELEMENTOR_PRO_VERSION, '3.35', '<' ) ) {
+			return true;
+		}
+
+		if ( ! class_exists( '\ElementorPro\License\API' ) ) {
+			return false;
+		}
+
+		return \ElementorPro\License\API::is_licence_has_feature( 'atomic-custom-css' );
 	}
 
 	private function enqueue_promotion_styles() {

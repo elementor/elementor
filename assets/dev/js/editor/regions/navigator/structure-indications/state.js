@@ -40,6 +40,20 @@ const writeSessionItem = ( key, item ) => {
 	}
 };
 
+const readIndicationPreference = ( preferences, key ) => {
+	const value = preferences.get( key );
+
+	if ( 'yes' === value ) {
+		return true;
+	}
+
+	if ( '' === value || 'no' === value ) {
+		return false;
+	}
+
+	return true;
+};
+
 export const getIndicationVisibility = () => {
 	const preferences = elementor.settings?.editorPreferences?.model;
 
@@ -48,8 +62,8 @@ export const getIndicationVisibility = () => {
 	}
 
 	return withoutUnavailableCustomCss( {
-		interactions: preferences.get( INDICATION_INTERACTIONS_KEY ) !== '',
-		css: preferences.get( INDICATION_CUSTOM_CSS_KEY ) !== '',
+		interactions: readIndicationPreference( preferences, INDICATION_INTERACTIONS_KEY ),
+		css: readIndicationPreference( preferences, INDICATION_CUSTOM_CSS_KEY ),
 	} );
 };
 
