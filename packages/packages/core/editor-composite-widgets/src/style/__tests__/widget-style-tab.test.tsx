@@ -236,6 +236,20 @@ describe( '<WidgetStyleTab />', () => {
 		expect( iconSectionText ).toContain( 'Icon color' );
 	} );
 
+	it( 'should skip a field that is both a preset and a quick edit', () => {
+		// Arrange
+		jest.mocked( createPartSnapshotReader ).mockReturnValue( READ_PART_SNAPSHOT );
+		jest.mocked( isPresetOverridden ).mockReturnValue( false );
+
+		const field = { ...LABEL_COLOR_PRESET, style_prop: REGISTERED_STYLE_PROP, targets: [ 'root' ] };
+
+		// Act
+		renderTabWithSections( fixture, [ { section: 'Button', fields: [ field ] } ] );
+
+		// Assert
+		expect( screen.getByLabelText( 'Button section content' ) ).toHaveTextContent( /^$/ );
+	} );
+
 	it( "should show the root's own style tab only after Edit container is opened", () => {
 		// Arrange
 		renderTab( fixture, [] );

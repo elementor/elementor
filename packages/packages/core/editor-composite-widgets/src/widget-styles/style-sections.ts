@@ -11,11 +11,11 @@ type DefinitionStyle = Pick< CompositeWidgetDefinition, 'style' >;
 const NO_SECTIONS: CompositeWidgetStyleSection[] = [];
 
 export function isPresetField( field: CompositeWidgetStyleField ): field is CompositeWidgetPreset {
-	return 'options' in field;
+	return 'options' in field && ! ( 'style_prop' in field );
 }
 
 export function isQuickEditField( field: CompositeWidgetStyleField ): field is CompositeWidgetQuickEdit {
-	return 'style_prop' in field;
+	return 'style_prop' in field && ! ( 'options' in field );
 }
 
 // The empty list is shared, so hooks that depend on the sections don't re-run on every render.
