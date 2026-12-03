@@ -270,6 +270,30 @@ describe( 'panels api', () => {
 			} );
 		} );
 
+		it( 'should not restore the previous element when closed with restoreSelection false', async () => {
+			// Arrange.
+			const mockPanel = createMockPanel( { isOpenPreviousElement: true } );
+
+			__registerSlice( slice );
+			registerPanel( mockPanel.panel );
+
+			const { open, close } = renderHook( () => mockPanel.usePanelActions(), {
+				wrapper: ( { children } ) => <StoreProvider store={ __createStore() }>{ children }</StoreProvider>,
+			} ).result.current;
+
+			await act( async () => {
+				await open();
+			} );
+
+			// Act.
+			await act( async () => {
+				await close( { restoreSelection: false } );
+			} );
+
+			// Assert.
+			expect( mockedRunCommand ).not.toHaveBeenCalled();
+		} );
+
 		it( 'should not store or restore previous element when isOpenPreviousElement is false', async () => {
 			// Arrange.
 			const mockPanel = createMockPanel( { isOpenPreviousElement: false } );

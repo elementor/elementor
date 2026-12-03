@@ -335,6 +335,11 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 			return;
 		}
 
+		// Don't steal focus from the atomic/legacy panel switcher right after it was used to get here.
+		if ( this.el.ownerDocument.activeElement?.closest?.( '[data-elements-panel-switcher]' ) ) {
+			return;
+		}
+
 		this.search.currentView.ui.input.trigger( 'focus' );
 	},
 

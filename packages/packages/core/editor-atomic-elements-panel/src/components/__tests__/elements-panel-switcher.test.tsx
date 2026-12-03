@@ -42,6 +42,70 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( close ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'should not restore the previously selected element when switching to legacy', () => {
+		// Arrange.
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		// Act.
+		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
+
+		// Assert.
+		expect( close ).toHaveBeenCalledWith( { restoreSelection: false } );
+	} );
+
+	it( 'should hand the focus over to the switcher that replaces the one that was used', () => {
+		// Arrange.
+		const { unmount } = render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		const legacyButton = screen.getByLabelText( 'Legacy elements panel' );
+		legacyButton.focus();
+
+		// Act.
+		fireEvent.click( legacyButton );
+		unmount();
+
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		// Assert.
+		expect( screen.getByLabelText( 'Legacy elements panel' ) ).toHaveFocus();
+	} );
+
+	it( 'should not take the focus when the switch was not made with the switcher focused', () => {
+		// Arrange.
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		// Assert.
+		expect( screen.getByLabelText( 'Legacy elements panel' ) ).not.toHaveFocus();
+	} );
+
 	it( 'should save atomic and open the atomic panel when switching to atomic', () => {
 		// Arrange.
 		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
