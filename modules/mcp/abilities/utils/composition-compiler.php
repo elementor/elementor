@@ -105,8 +105,6 @@ final class Composition_Compiler {
 
 		$warnings = Warnings_Bag::make();
 
-		$this->reorder_menu_children( $dom, $xml_parser, $warnings );
-
 		$wrapping_result = $this->wrap_document_root_content( $dom, $widget_configs, $parent_id, $type_resolver, $xml_parser );
 		if ( is_wp_error( $wrapping_result ) ) {
 			return $wrapping_result;
@@ -123,6 +121,8 @@ final class Composition_Compiler {
 				[ 'status' => \WP_Http::BAD_REQUEST ]
 			);
 		}
+
+		$this->reorder_menu_children( $dom, $xml_parser, $warnings );
 
 		$subtrees = $subtree_builder->build( $dom, $widget_configs );
 		if ( empty( $subtrees ) ) {
