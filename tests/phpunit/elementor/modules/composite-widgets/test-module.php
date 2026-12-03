@@ -2,6 +2,7 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
@@ -10,6 +11,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
+use Elementor\Modules\EditorAtomicPanel\Module as Editor_Atomic_Panel_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -287,6 +289,12 @@ class Test_Module extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( $this->stale_widget_instances(), $data );
+	}
+
+	public function setUp(): void {
+		parent::setUp();
+
+		Plugin::$instance->experiments->set_feature_default_state( Editor_Atomic_Panel_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
 	}
 
 	public function tearDown(): void {

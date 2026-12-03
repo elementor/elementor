@@ -1,6 +1,7 @@
 <?php
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\Interactions\Module;
 use Elementor\Plugin;
 use PHPUnit\Framework\TestCase;
