@@ -22,6 +22,7 @@ import {
 	serializeSiteContentStatusFilters,
 } from '../../../site-content-status-filter';
 import ContentPanelSectionToolbar from '../content-panel-section-toolbar';
+import { PostTypeSiteContentEmptyState } from '../post-type-site-content-empty-state';
 import SectionAddButton from '../section-add-button';
 import CollapsibleList from './collapsible-list';
 import ErrorState from './error-state';
@@ -180,8 +181,8 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 
 	const displayCount = total;
 	const sectionTitle = postTypesMap[ type ].labels.plural_name;
-	const showNoResults =
-		( debouncedSearch || hasActiveSiteContentStatusFilters( statusFilters ) ) && filteredPosts.length === 0;
+	const showNoResults = isNarrowed && filteredPosts.length === 0;
+	const showEmptyState = ! isNarrowed && total === 0 && ! [ 'duplicate', 'create' ].includes( editMode.mode );
 	const countChipLabel = isNarrowed && baselineTotal !== undefined ? `${ total } / ${ baselineTotal }` : undefined;
 
 	const searchAriaLabel = sprintf(
@@ -190,7 +191,9 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		sectionTitle
 	);
 
-	const listBody = (
+	const listBody = showEmptyState ? (
+		<PostTypeSiteContentEmptyState type={ type } />
+	) : (
 		<>
 			{ showNoResults && (
 				<Box sx={ { py: 2, px: 2 } }>
