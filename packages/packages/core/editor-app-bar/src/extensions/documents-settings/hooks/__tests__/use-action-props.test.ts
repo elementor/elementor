@@ -75,4 +75,12 @@ describe( '@elementor/editor-app-bar - useDocumentSettingsPanelActionProps', () 
 		expect( result.current.title ).toBe( 'Page Settings' );
 		expect( result.current.disabled ).toBe( true );
 	} );
+
+	it( 'should expose a stable id for the guided tour', () => {
+		// Act.
+		const { result } = renderHook( () => useActionProps() );
+
+		// Assert.
+		expect( result.current.id ).toBe( 'e-editor-page-settings' );
+	} );
 } );

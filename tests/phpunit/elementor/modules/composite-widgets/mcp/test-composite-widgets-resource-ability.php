@@ -90,6 +90,34 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 		$this->assertSame( [], $repeater['list_fields'] );
 	}
 
+	public function test_execute__lists_each_preset_with_its_default_and_options_without_styles() {
+		// Arrange.
+		$this->act_as_admin();
+
+		// Act.
+		$resource = $this->read_resource();
+
+		// Assert.
+		$this->assertSame( [
+			[
+				'id' => Composite_Widgets_Registry_Factory::PRESET_ID,
+				'label' => 'Tone',
+				'default' => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID,
+				'options' => [
+					[
+						'id' => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID,
+						'label' => 'Light',
+					],
+					[
+						'id' => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID,
+						'label' => 'Dark',
+					],
+				],
+			],
+		], $resource['widgets'][ Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ]['presets'] );
+		$this->assertSame( [], $resource['widgets'][ Composite_Widgets_Registry_Factory::REPEATER_WIDGET_ID ]['presets'] );
+	}
+
 	/**
 	 * @dataProvider experiment_states_provider
 	 */
