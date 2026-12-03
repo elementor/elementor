@@ -1,9 +1,9 @@
 import { getElementClassesProp, getElementLocalStyle } from '@elementor/editor-editing-panel';
-import { type ElementID, getContainer, styleRerenderEvents, type V1Element } from '@elementor/editor-elements';
+import { type ElementID, getContainer, styleRerenderEvents } from '@elementor/editor-elements';
 import { type StyleDefinitionID } from '@elementor/editor-styles';
 import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 
-import { findWidgetPart } from '../general/find-widget-part';
+import { findWidgetPart, findWidgetPartIds } from '../general/find-widget-part';
 import { toWidgetPartElement, type WidgetPartElement } from '../general/use-widget-part-elements';
 
 export type QuickEditTargets = {
@@ -18,7 +18,9 @@ export function useQuickEditTargets( rootId: ElementID, parts: string[] ): Quick
 		[
 			...styleRerenderEvents,
 			commandEndEvent( 'document/elements/set-settings' ),
+			commandEndEvent( 'document/elements/create' ),
 			commandEndEvent( 'document/elements/delete' ),
+			commandEndEvent( 'document/elements/duplicate' ),
 		],
 		() => getQuickEditTargets( rootId, parts ),
 		[ rootId, parts ]
@@ -32,14 +34,11 @@ function getQuickEditTargets( rootId: ElementID, parts: string[] ): QuickEditTar
 		return null;
 	}
 
-	const containers = parts
-		.map( ( part ) => findWidgetPart( root, part ) )
-		.filter( ( container ): container is V1Element => !! container );
-	const [ firstContainer ] = containers;
+	const firstContainer = parts.map( ( part ) => findWidgetPart( root, part ) ).find( Boolean );
 	const readTarget = firstContainer ? toWidgetPartElement( firstContainer ) : null;
 	const classesProp = firstContainer ? getElementClassesProp( firstContainer.id ) : null;
 
-	if ( ! readTarget || ! classesProp ) {
+	if ( ! firstContainer || ! readTarget || ! classesProp ) {
 		return null;
 	}
 
@@ -47,6 +46,6 @@ function getQuickEditTargets( rootId: ElementID, parts: string[] ): QuickEditTar
 		readTarget,
 		readStyleId: getElementLocalStyle( firstContainer.id )?.styleId ?? null,
 		classesProp,
-		elementIds: containers.map( ( container ) => container.id ),
+		elementIds: parts.flatMap( ( part ) => findWidgetPartIds( root, part ) ),
 	};
 }

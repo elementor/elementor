@@ -16,7 +16,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Closed_Structure {
 	const ERROR_CODE = 'elementor_widget_structure_closed';
+	const REPEATER_LIMIT_ERROR_CODE = 'elementor_widget_repeater_limit';
 	const DOCUMENT_ROOT_ID = 'document';
+	const DELETE_ACTION = 'delete';
+	const DUPLICATE_ACTION = 'duplicate';
+	const MOVE_ACTION = 'move';
 
 	private Widgets_Definitions_Registry $registry;
 
@@ -44,6 +48,40 @@ class Closed_Structure {
 		$path = $this->find_path( $tree, $parent_id );
 
 		return null !== $path && $this->is_closed_by( $path );
+	}
+
+	/**
+	 * For a locked element: repeater items allow some edits (`Repeater_Item_Edits`), every other part allows none.
+	 */
+	public function get_structure_edit_error( array $tree, string $action, string $element_id, ?string $new_parent_id = null ): ?\WP_Error {
+		$item = $this->find_repeater_item( $tree, $element_id );
+
+		if ( null === $item || ! Repeater_Item_Edits::allows_action( $action ) ) {
+			return $this->element_error( $element_id );
+		}
+
+		return Repeater_Item_Edits::get_edit_error( $item, $action, $new_parent_id );
+	}
+
+	/**
+	 * @return array<string, string> Element id of every repeater item in the tree => its repeater id.
+	 */
+	public function get_repeater_item_ids( array $elements ): array {
+		$item_ids = [];
+
+		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+
+			if ( $this->is_registered_widget_root( $element ) ) {
+				$item_ids += Repeater_Item_Edits::get_item_ids( $element, $this->get_definition( $element ) );
+			}
+
+			$item_ids += $this->get_repeater_item_ids( $element['elements'] ?? [] );
+		}
+
+		return $item_ids;
 	}
 
 	public function element_error( string $element_id ): \WP_Error {
@@ -138,18 +176,35 @@ class Closed_Structure {
 		return $is_closed || $this->is_registered_widget_root( $element );
 	}
 
+	private function find_repeater_item( array $tree, string $element_id ): ?array {
+		$path = $this->find_path( $tree, $element_id );
+		$root = null === $path ? null : $this->find_closing_root( array_slice( $path, 0, -1 ) );
+
+		return null === $root ? null : Repeater_Item_Edits::find_item( $path, $this->get_definition( $root ) );
+	}
+
+	private function get_definition( array $root ): array {
+		$marker = Widget_Markers::sanitize_widget( $root[ Widget_Markers::WIDGET_KEY ] ?? null );
+
+		return empty( $marker ) ? [] : ( $this->registry->get( $marker['id'] ) ?? [] );
+	}
+
 	private function is_closed_by( array $ancestors ): bool {
+		return null !== $this->find_closing_root( $ancestors );
+	}
+
+	private function find_closing_root( array $ancestors ): ?array {
 		foreach ( array_reverse( $ancestors ) as $node ) {
 			if ( $this->is_slot( $node ) ) {
-				return false;
+				return null;
 			}
 
 			if ( $this->is_registered_widget_root( $node ) ) {
-				return true;
+				return $node;
 			}
 		}
 
-		return false;
+		return null;
 	}
 
 	private function is_slot( array $node ): bool {
