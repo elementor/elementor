@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 
 import {
 	ELEMENTS_PANEL_SELECTION,
@@ -6,12 +7,11 @@ import {
 	subscribeToElementsPanelSelection,
 	useElementsPanelSelection,
 } from './elements-panel-selection';
-import { isAtomicElementsPanelEnabled } from './gate';
 
 export function useIsLegacyElementsPanelSelected() {
 	const selection = useElementsPanelSelection();
 
-	return isAtomicElementsPanelEnabled() && selection === ELEMENTS_PANEL_SELECTION.NON_ATOMIC;
+	return isEditorExperienceEnabled() && selection === ELEMENTS_PANEL_SELECTION.NON_ATOMIC;
 }
 
 export function useOnSwitchToLegacyElementsPanel( callback: () => void ) {
@@ -28,7 +28,7 @@ export function useOnSwitchToLegacyElementsPanel( callback: () => void ) {
 			if (
 				previous === ELEMENTS_PANEL_SELECTION.ATOMIC &&
 				next === ELEMENTS_PANEL_SELECTION.NON_ATOMIC &&
-				isAtomicElementsPanelEnabled()
+				isEditorExperienceEnabled()
 			) {
 				callbackRef.current();
 			}
