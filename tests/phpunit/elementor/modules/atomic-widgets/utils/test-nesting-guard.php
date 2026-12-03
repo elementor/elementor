@@ -297,6 +297,119 @@ class Test_Nesting_Guard extends TestCase {
 		$this->assertSame( $this->linked(), $result['nodes'][0]['elements'][0]['settings'] );
 	}
 
+	public function test_sanitize__drops_the_touched_outer_link_instead_of_stripping_existing_inner_links() {
+		// Arrange
+		$before = [ $this->node( 'outer', 'e-flexbox', [], [ $this->node( 'inner', 'e-button', $this->linked() ) ] ) ];
+		$after = [ $this->node( 'outer', 'e-flexbox', $this->linked( 'https://new.com' ), [ $this->node( 'inner', 'e-button', $this->linked() ) ] ) ];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $after, [], Nesting_Guard::collect_violation_keys( $before ), null, [ 'outer' ] );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'][0]['settings'] );
+		$this->assertSame( $this->linked(), $result['nodes'][0]['elements'][0]['settings'] );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'outer', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'inner', $result['omitted'][0]['conflicts_with'] );
+	}
+
+	public function test_sanitize__drops_the_touched_outer_link_instead_of_removing_a_menu_inside_it() {
+		// Arrange
+		$after = [ $this->node( 'outer', 'e-flexbox', $this->linked(), [ $this->node( 'menu', 'e-menu' ) ] ) ];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $after, [], [], null, [ 'outer' ] );
+
+		// Assert
+		$this->assertSame( 'menu', $result['nodes'][0]['elements'][0]['id'] );
+		$this->assertSame( [], $result['nodes'][0]['settings'] );
+		$this->assertSame( [ 'link_removed' ], array_column( $result['omitted'], 'action' ) );
+	}
+
+	public function test_sanitize__keeps_touched_outer_link_when_nothing_inside_conflicts() {
+		// Arrange
+		$after = [ $this->node( 'outer', 'e-flexbox', $this->linked(), [ $this->node( 'heading', 'e-heading' ) ] ) ];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $after, [], [], null, [ 'outer' ] );
+
+		// Assert
+		$this->assertSame( $this->linked(), $result['nodes'][0]['settings'] );
+		$this->assertSame( [], $result['omitted'] );
+	}
+
+	public function test_sanitize__does_not_treat_empty_url_as_a_link() {
+		// Arrange
+		$tree = [
+			$this->node( 'outer', 'e-flexbox', $this->linked( '  ' ), [
+				$this->node( 'inner', 'e-button', $this->linked() ),
+			] ),
+		];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['omitted'] );
+	}
+
+	public function test_sanitize__recognizes_anchor_tag_in_any_case() {
+		// Arrange
+		$tree = [
+			$this->node( 'outer', 'e-div-block', [ 'tag' => $this->string_prop( 'A' ) ], [
+				$this->node( 'inner', 'e-button', $this->linked() ),
+			] ),
+		];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertCount( 1, $result['omitted'] );
+	}
+
+	public function test_sanitize__names_elements_without_an_id_by_position() {
+		// Arrange
+		$tree = [
+			[
+				'elType' => 'e-flexbox',
+				'settings' => $this->linked(),
+				'elements' => [
+					[ 'elType' => 'e-heading' ],
+					[
+						'elType' => 'e-button',
+						'settings' => $this->linked(),
+					],
+				],
+			],
+		];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( 'position 0.1', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'position 0', $result['omitted'][0]['conflicts_with'] );
+	}
+
+	public function test_sanitize__treats_an_existing_violation_moved_under_another_link_as_new() {
+		// Arrange
+		$before = [
+			$this->node( 'a', 'e-flexbox', $this->linked(), [ $this->node( 'inner', 'e-button', $this->linked() ) ] ),
+			$this->node( 'b', 'e-flexbox', $this->linked() ),
+		];
+		$after = [
+			$this->node( 'a', 'e-flexbox', $this->linked() ),
+			$this->node( 'b', 'e-flexbox', $this->linked(), [ $this->node( 'inner', 'e-button', $this->linked() ) ] ),
+		];
+
+		// Act
+		$result = Nesting_Guard::sanitize( $after, [], Nesting_Guard::collect_violation_keys( $before ) );
+
+		// Assert
+		$this->assertSame( 'b', $result['omitted'][0]['conflicts_with'] );
+	}
+
 	public function test_contains_element__finds_nested_ids() {
 		// Arrange
 		$tree = [ $this->node( 'a', 'e-flexbox', [], [ $this->node( 'b', 'e-heading' ) ] ) ];
@@ -315,14 +428,14 @@ class Test_Nesting_Guard extends TestCase {
 		];
 	}
 
-	private function linked(): array {
+	private function linked( string $url = 'https://example.com' ): array {
 		return [
 			'link' => [
 				'$$type' => 'link',
 				'value' => [
 					'destination' => [
 						'$$type' => 'url',
-						'value' => 'https://example.com',
+						'value' => $url,
 					],
 				],
 			],

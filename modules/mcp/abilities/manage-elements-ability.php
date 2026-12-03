@@ -279,7 +279,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			}
 
 			$tree = $outcome['tree'];
-			$any_change = true;
+			$any_change = $any_change || empty( $outcome['no_change'] );
 
 			$results->add_success(
 				$index,
@@ -474,6 +474,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				'tree' => $tree,
 				'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
 				'omitted' => $nesting['omitted'],
+				'no_change' => true,
 			];
 		}
 
@@ -549,6 +550,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				'tree' => $tree,
 				'warnings' => $this->build_nesting_warnings( [ $skipped ] ),
 				'omitted' => [ $skipped ],
+				'no_change' => true,
 			];
 		}
 
@@ -558,8 +560,8 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		];
 	}
 
-	private function sanitize_nesting( array $tree_before, array $tree_after ): array {
-		$result = Nesting_Guard::sanitize( $tree_after, [], Nesting_Guard::collect_violation_keys( $tree_before ) );
+	private function sanitize_nesting( array $tree_before, array $tree_after, array $touched_ids = [] ): array {
+		$result = Nesting_Guard::sanitize( $tree_after, [], Nesting_Guard::collect_violation_keys( $tree_before ), null, $touched_ids );
 
 		return [
 			'tree' => $result['nodes'],
@@ -767,7 +769,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			$variable_connections = $style_result['variable_connections'][ $element_id ] ?? [];
 		}
 
-		$nesting = $this->sanitize_nesting( $tree_before, $tree );
+		$nesting = $this->sanitize_nesting( $tree_before, $tree, [ $element_id ] );
 		$tree = $nesting['tree'];
 		$warnings->merge( $this->build_nesting_warnings( $nesting['omitted'] ) );
 

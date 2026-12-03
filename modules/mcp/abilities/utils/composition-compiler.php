@@ -210,7 +210,7 @@ final class Composition_Compiler {
 				}
 			}
 
-			if ( $node && $node !== $root ) {
+			if ( $node && $node !== $root && $xml_parser->get_tag_name( $node ) === $entry['element_type'] ) {
 				$xml_parser->remove_element( $node );
 			}
 		}
