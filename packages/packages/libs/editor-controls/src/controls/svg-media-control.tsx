@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useCurrentUserCapabilities } from '@elementor/editor-current-user';
 import { iconPropTypeUtil, svgSrcPropTypeUtil, urlPropTypeUtil } from '@elementor/editor-props';
-import { Box, Card, CardOverlay, Popover, Stack, styled, usePopupState } from '@elementor/ui';
+import { Box, Card, CardOverlay, Stack, styled, usePopupState } from '@elementor/ui';
 import { type OpenOptions, useWpMediaAttachment, useWpMediaFrame } from '@elementor/wp-media';
 import { __ } from '@wordpress/i18n';
 
@@ -11,10 +11,13 @@ import { EnableUnfilteredModal } from '../components/enable-unfiltered-modal';
 import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
 import { useUnfilteredFilesUpload } from '../hooks/use-unfiltered-files-upload';
+import { type ControlVariant } from '../utils/types';
 import { type IconLibraryAnchor, measureIconLibraryAnchor } from './icon-library/get-icon-library-anchor';
-import { ICON_LIBRARY_POPOVER_WIDTH, IconLibraryPopover } from './icon-library/icon-library-popover';
+import { ICON_LIBRARY_POPOVER_WIDTH } from './icon-library/icon-library-popover';
 import { createIconPropValue } from './open-icon-library';
 import { SVG_MEDIA_CONTROL_CONTAINER_TEST_ID, SvgMediaOverlay } from './svg-media-overlay';
+import { SvgMediaCompact } from './svg-media-compact';
+import { SvgMediaIconLibraryPopover } from './svg-media-icon-library-popover';
 import { SvgMediaPreview } from './svg-media-preview';
 
 const TILE_SIZE = 8;
@@ -50,11 +53,18 @@ const MODE_BROWSE: OpenOptions = { mode: 'browse' };
 const MODE_UPLOAD: OpenOptions = { mode: 'upload' };
 
 type SvgMediaControlProps = {
+	controlVariant?: ControlVariant;
 	label?: string;
 };
 
-export const SvgMediaControl = createControl( ( { label }: SvgMediaControlProps ) => {
+const DEFAULT_CONTROL_VARIANT: ControlVariant = 'default';
+
+export const SvgMediaControl = createControl( ( {
+	label,
+	controlVariant = DEFAULT_CONTROL_VARIANT,
+}: SvgMediaControlProps ) => {
 	const groupLabel = label ?? __( 'SVG', 'elementor' );
+	const { setValue: setUnionValue } = useBoundProp();
 	const { value: svgValue, setValue: setSvgValue, placeholder: svgPlaceholder } = useBoundProp( svgSrcPropTypeUtil );
 	const { value: iconValue, setValue: setIconValue, placeholder: iconPlaceholder } = useBoundProp( iconPropTypeUtil );
 	const id = svgValue?.id;
@@ -76,6 +86,7 @@ export const SvgMediaControl = createControl( ( { label }: SvgMediaControlProps 
 	const iconLibraryPopoverState = usePopupState( { variant: 'popover' } );
 	const controlContainerRef = useRef< HTMLDivElement >( null );
 	const buttonGroupRef = useRef< HTMLDivElement >( null );
+	const compactPreviewRef = useRef< HTMLButtonElement >( null );
 	const [ iconLibraryAnchor, setIconLibraryAnchor ] = useState< IconLibraryAnchor | null >( null );
 	const { isAdmin } = useCurrentUserCapabilities();
 	const selectedIconClass = typeof previewIconValue?.value?.value === 'string' ? previewIconValue.value.value : null;
@@ -130,8 +141,11 @@ export const SvgMediaControl = createControl( ( { label }: SvgMediaControlProps 
 		setIconValue( createIconPropValue( icon.value, icon.library ) );
 	};
 
+	const resolveIconLibraryMeasureTarget = () =>
+		controlVariant === 'compact' ? compactPreviewRef.current : buttonGroupRef.current;
+
 	const handleOpenIconLibrary = ( event: React.MouseEvent< HTMLElement > ) => {
-		const anchor = measureIconLibraryAnchor( controlContainerRef.current, buttonGroupRef.current );
+		const anchor = measureIconLibraryAnchor( controlContainerRef.current, resolveIconLibraryMeasureTarget() );
 
 		if ( ! anchor ) {
 			return;
@@ -141,13 +155,17 @@ export const SvgMediaControl = createControl( ( { label }: SvgMediaControlProps 
 		iconLibraryPopoverState.open( event );
 	};
 
+	const handleClearIcon = () => {
+		setUnionValue( null, {} );
+	};
+
 	useEffect( () => {
 		if ( ! iconLibraryPopoverState.isOpen ) {
 			return;
 		}
 
 		const handleResize = () => {
-			const nextAnchor = measureIconLibraryAnchor( controlContainerRef.current, buttonGroupRef.current );
+			const nextAnchor = measureIconLibraryAnchor( controlContainerRef.current, resolveIconLibraryMeasureTarget() );
 
 			if ( nextAnchor ) {
 				setIconLibraryAnchor( nextAnchor );
@@ -159,42 +177,59 @@ export const SvgMediaControl = createControl( ( { label }: SvgMediaControlProps 
 		return () => {
 			window.removeEventListener( 'resize', handleResize );
 		};
-	}, [ iconLibraryPopoverState.isOpen ] );
+	}, [ iconLibraryPopoverState.isOpen, controlVariant ] );
 
 	const iconLibraryWidth = iconLibraryAnchor?.width ?? ICON_LIBRARY_POPOVER_WIDTH;
+	const hasSelection = Boolean(
+		( svgValue !== null && svgValue !== undefined ) || ( iconValue !== null && iconValue !== undefined )
+	);
+
+	const iconLibraryPopover =
+		iconLibraryAnchor !== null ? (
+			<SvgMediaIconLibraryPopover
+				anchor={ iconLibraryAnchor }
+				isOpen={ iconLibraryPopoverState.isOpen }
+				selectedIconClass={ selectedIconClass }
+				selectedIconLibrary={ selectedIconLibrary }
+				width={ iconLibraryWidth }
+				onClose={ handleCloseIconLibrary }
+				onSelect={ handleIconLibrarySelect }
+			/>
+		) : null;
+
+	if ( controlVariant === 'compact' ) {
+		return (
+			<Stack gap={ 1 } aria-label={ __( 'SVG control', 'elementor' ) }>
+				<EnableUnfilteredModal open={ unfilteredModalOpenState } onClose={ handleCloseUnfilteredModal } />
+				{ iconLibraryPopover }
+				<Box
+					ref={ controlContainerRef }
+					data-testid={ SVG_MEDIA_CONTROL_CONTAINER_TEST_ID }
+					sx={ { width: '100%' } }
+				>
+					<SvgMediaCompact
+						isAdmin={ isAdmin }
+						isFetching={ isFetching }
+						src={ src }
+						iconClassName={ selectedIconClass }
+						iconLibrary={ selectedIconLibrary }
+						hasSelection={ hasSelection }
+						previewButtonRef={ compactPreviewRef }
+						onClear={ handleClearIcon }
+						onUpload={ handleUpload }
+						onOpenIconLibrary={ handleOpenIconLibrary }
+						infotipTitle={ __( "Sorry, you can't upload that file yet.", 'elementor' ) }
+						infotipDescription={ <UnfilteredUploadInfotipDescription /> }
+					/>
+				</Box>
+			</Stack>
+		);
+	}
 
 	return (
 		<Stack gap={ 1 } aria-label={ __( 'SVG control', 'elementor' ) }>
 			<EnableUnfilteredModal open={ unfilteredModalOpenState } onClose={ handleCloseUnfilteredModal } />
-			{ iconLibraryAnchor ? (
-				<Popover
-					disableScrollLock
-					open={ iconLibraryPopoverState.isOpen }
-					onClose={ handleCloseIconLibrary }
-					anchorReference="anchorPosition"
-					anchorPosition={ { top: iconLibraryAnchor.top, left: iconLibraryAnchor.left } }
-					anchorOrigin={ { vertical: 'top', horizontal: 'left' } }
-					transformOrigin={ { vertical: 'top', horizontal: 'left' } }
-					marginThreshold={ 0 }
-					PaperProps={ {
-						sx: {
-							width: iconLibraryWidth,
-							minWidth: iconLibraryWidth,
-							maxWidth: iconLibraryWidth,
-							m: 0,
-						},
-					} }
-				>
-					<IconLibraryPopover
-						open={ iconLibraryPopoverState.isOpen }
-						selectedIconClass={ selectedIconClass }
-						selectedIconLibrary={ selectedIconLibrary }
-						onSelect={ handleIconLibrarySelect }
-						onClose={ handleCloseIconLibrary }
-						width={ iconLibraryWidth }
-					/>
-				</Popover>
-			) : null }
+			{ iconLibraryPopover }
 			<Box
 				ref={ controlContainerRef }
 				data-testid={ SVG_MEDIA_CONTROL_CONTAINER_TEST_ID }

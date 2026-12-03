@@ -19,7 +19,10 @@ export const SettingsControl = ( { control: { value, type } }: { control: Contro
 		return null;
 	}
 
-	const layout = value.meta?.layout || controlsRegistry.getLayout( value.type as ControlType );
+	const registryLayout = controlsRegistry.getLayout( value.type as ControlType );
+	const isCompactSvgMedia =
+		value.type === 'svg-media' && ( value.props?.controlVariant as string | undefined ) === 'compact';
+	const layout = value.meta?.layout || ( isCompactSvgMedia ? 'two-columns' : registryLayout );
 	const controlProps = populateChildControlProps( value.props );
 
 	if ( layout === 'custom' || value.type === 'video' || value.type === 'svg-media' ) {

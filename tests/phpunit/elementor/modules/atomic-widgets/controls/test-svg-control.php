@@ -18,6 +18,23 @@ class Test_Svg_Control extends Elementor_Test_Base {
 		$props = $control->get_props();
 
 		// Assert.
-		$this->assertSame( [ 'type' => 'svg-media' ], $props );
+		$this->assertSame(
+			[
+				'type' => 'svg-media',
+				'controlVariant' => 'default',
+			],
+			$props
+		);
+	}
+
+	public function test_get_props__returns_compact_control_variant() {
+		// Arrange.
+		$control = Svg_Control::bind_to( 'svg' )->set_control_variant( 'compact' );
+
+		// Act.
+		$props = $control->get_props();
+
+		// Assert.
+		$this->assertSame( 'compact', $props['controlVariant'] );
 	}
 }

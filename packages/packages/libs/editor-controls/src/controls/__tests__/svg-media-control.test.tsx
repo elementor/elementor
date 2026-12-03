@@ -10,6 +10,7 @@ import { IconLibraryPopover } from '../icon-library/icon-library-popover';
 import { resolveProviderIconPreviewSvg, useProviderIconSvg } from '../icon-library/icon-library-providers';
 import { useFontAwesome7Catalog } from '../icon-library/use-font-awesome-7-catalog';
 import { SvgMediaControl } from '../svg-media-control';
+import { SVG_MEDIA_COMPACT_GROUP_TEST_ID } from '../svg-media-compact';
 import { SVG_MEDIA_ACTION_GROUP_TEST_ID, SVG_MEDIA_CONTROL_CONTAINER_TEST_ID } from '../svg-media-overlay';
 
 const SVG_CONTROL_LEFT = 72;
@@ -730,6 +731,62 @@ describe( 'SvgMediaControl', () => {
 
 		// Assert
 		expect( useProviderIconSvg ).toHaveBeenCalledWith( 'my-icons', 'icon icon-emo-surprised', true );
+	} );
+
+	it( 'should render compact variant with no icon upload and library segments', () => {
+		// Arrange.
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = { setValue: jest.fn(), value: {}, bind: 'svg', propType };
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+
+		// Assert.
+		expect( screen.getByTestId( SVG_MEDIA_COMPACT_GROUP_TEST_ID ) ).toBeInTheDocument();
+		expect( screen.queryByTestId( SVG_MEDIA_ACTION_GROUP_TEST_ID ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'No icon' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Upload' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Icon library' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should clear the union value when clicking no icon in the compact variant', () => {
+		// Arrange.
+		const setValue = jest.fn();
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = {
+			setValue,
+			value: {
+				$$type: 'icon',
+				value: {
+					value: { $$type: 'string', value: 'fa-solid fa-star' },
+					library: { $$type: 'string', value: 'fa-solid' },
+				},
+			},
+			bind: 'svg',
+			propType,
+		};
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+		fireEvent.click( screen.getByRole( 'button', { name: 'No icon' } ) );
+
+		// Assert.
+		expect( setValue ).toHaveBeenCalledWith( null );
+	} );
+
+	it( 'should open the icon library from the compact preview segment', () => {
+		// Arrange.
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		mockSvgControlLayout();
+
+		const props = { setValue: jest.fn(), value: {}, bind: 'svg', propType };
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Icon library' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Pick star' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should show infotip on hover for user without admin permissions', async () => {

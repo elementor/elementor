@@ -9,17 +9,25 @@ import { useIconLibraryProviderIcons, useProviderIconSvg } from './icon-library/
 import { mergeIconsById } from './icon-library/merge-icons-by-id';
 import { useFontAwesome7Catalog } from './icon-library/use-font-awesome-7-catalog';
 
-const ICON_PREVIEW_SIZE = 50;
+const DEFAULT_ICON_PREVIEW_SIZE = 50;
 const ICON_PREVIEW_COLOR = '#000000';
 
 type SvgMediaPreviewProps = {
-	isFetching: boolean;
-	src: string | null;
 	iconClassName: string | null;
 	iconLibrary: string | null;
+	isFetching: boolean;
+	previewSize?: number;
+	src: string | null;
 };
 
-export const SvgMediaPreview = ( { isFetching, src, iconClassName, iconLibrary }: SvgMediaPreviewProps ) => {
+export const SvgMediaPreview = ( {
+	isFetching,
+	src,
+	iconClassName,
+	iconLibrary,
+	previewSize = DEFAULT_ICON_PREVIEW_SIZE,
+}: SvgMediaPreviewProps ) => {
+	const iconPreviewSize = previewSize;
 	const shouldLoadIconCatalog = Boolean( iconClassName && iconLibrary );
 	const { data: fontAwesomeIcons = [], isLoading: isFontAwesomeLoading } =
 		useFontAwesome7Catalog( shouldLoadIconCatalog );
@@ -45,33 +53,38 @@ export const SvgMediaPreview = ( { isFetching, src, iconClassName, iconLibrary }
 	}
 
 	if ( selectedIcon ) {
-		return <IconPreview icon={ selectedIcon } />;
+		return <IconPreview icon={ selectedIcon } previewSize={ iconPreviewSize } />;
 	}
 
 	if ( shouldLoadIconCatalog && iconClassName && iconLibrary && isFontAwesomeLibrary ) {
-		return <IconPreview icon={ createLazyIcon( iconLibrary, iconClassName ) } />;
+		return <IconPreview icon={ createLazyIcon( iconLibrary, iconClassName, iconPreviewSize ) } previewSize={ iconPreviewSize } />;
 	}
 
 	if ( savedIconSvg ) {
-		return <IconPreview icon={ toSvgMarkupIcon( savedIconSvg, iconLibrary, iconClassName ) } />;
+		return (
+			<IconPreview
+				icon={ toSvgMarkupIcon( savedIconSvg, iconLibrary, iconClassName ) }
+				previewSize={ iconPreviewSize }
+			/>
+		);
 	}
 
 	if ( shouldLoadIconCatalog ) {
-		return <IconPreviewPlaceholder />;
+		return <IconPreviewPlaceholder previewSize={ iconPreviewSize } />;
 	}
 
-	return <SvgPreview src={ src } />;
+	return <SvgPreview previewSize={ iconPreviewSize } src={ src } />;
 };
 
-const createLazyIcon = ( library: string, value: string ): FontAwesome7Icon => ( {
+const createLazyIcon = ( library: string, value: string, previewSize: number ): FontAwesome7Icon => ( {
 	id: `${ library }:${ value }`,
 	name: value,
 	label: value,
 	library,
 	value,
 	aliases: [],
-	width: ICON_PREVIEW_SIZE,
-	height: ICON_PREVIEW_SIZE,
+	width: previewSize,
+	height: previewSize,
 	paths: [],
 	lazySvg: true,
 } );
@@ -89,33 +102,33 @@ const toSvgMarkupIcon = ( svgMarkup: string, library: string | null, value: stri
 	svgMarkup,
 } );
 
-const IconPreview = ( { icon }: { icon: FontAwesome7Icon } ) => (
-	<Box sx={ { color: ICON_PREVIEW_COLOR, minWidth: ICON_PREVIEW_SIZE, minHeight: ICON_PREVIEW_SIZE } }>
+const IconPreview = ( { icon, previewSize }: { icon: FontAwesome7Icon; previewSize: number } ) => (
+	<Box sx={ { color: ICON_PREVIEW_COLOR, minHeight: previewSize, minWidth: previewSize } }>
 		<FontAwesomeGlyph
-			icon={ icon }
-			size={ ICON_PREVIEW_SIZE }
 			color={ ICON_PREVIEW_COLOR }
+			icon={ icon }
 			label={ __( 'Preview icon', 'elementor' ) }
+			size={ previewSize }
 		/>
 	</Box>
 );
 
-const IconPreviewPlaceholder = () => (
+const IconPreviewPlaceholder = ( { previewSize }: { previewSize: number } ) => (
 	<Box
 		aria-hidden
 		sx={ {
-			width: ICON_PREVIEW_SIZE,
-			height: ICON_PREVIEW_SIZE,
 			color: ICON_PREVIEW_COLOR,
+			height: previewSize,
+			width: previewSize,
 		} }
 	/>
 );
 
-const SvgPreview = ( { src }: { src: string | null } ) => (
+const SvgPreview = ( { previewSize, src }: { previewSize: number; src: string | null } ) => (
 	<CardMedia
+		alt={ __( 'Preview SVG', 'elementor' ) }
 		component="img"
 		image={ src }
-		alt={ __( 'Preview SVG', 'elementor' ) }
-		sx={ { maxHeight: '140px', width: `${ ICON_PREVIEW_SIZE }px`, color: ICON_PREVIEW_COLOR } }
+		sx={ { color: ICON_PREVIEW_COLOR, maxHeight: previewSize, width: `${ previewSize }px` } }
 	/>
 );
