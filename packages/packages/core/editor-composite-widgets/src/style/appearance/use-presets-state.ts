@@ -26,7 +26,7 @@ export type PresetState = {
 	isOverridden: boolean;
 };
 
-type PresetsState = Record< string, PresetState >;
+export type PresetsState = Record< string, PresetState >;
 
 // A preset change re-renders the widget's elements, and each one fires the style event, so the state is built once
 // per frame for all presets together.

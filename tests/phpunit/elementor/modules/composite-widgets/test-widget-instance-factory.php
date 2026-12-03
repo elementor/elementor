@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Widget_Instance_Factory extends Elementor_Test_Base {
-	const ICON_BUTTON_PATH = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/icon-button.json';
+	const ICON_BUTTON_PATH = __DIR__ . '/fixtures/icon-button.json';
 	const PRICING_CARD_PATH = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json';
 	const GLOBAL_CLASS_ID = 'g-123abc';
 	const ICON_BUTTON_MARKER = [
@@ -73,7 +73,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 	public function test_create__omits_values_for_a_definition_without_presets() {
 		// Arrange.
 		$definition = $this->read_icon_button();
-		unset( $definition['style']['appearance'] );
+		unset( $definition['style']['sections'] );
 
 		// Act.
 		$instance = $this->instance_factory->create( $definition );

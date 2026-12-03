@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\CompositeWidgets\WidgetStyles;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Style_Sections;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -47,8 +49,6 @@ class Preset_Values {
 	}
 
 	private static function get_presets( array $definition ): array {
-		$appearance = $definition['style']['appearance'] ?? [];
-
-		return is_array( $appearance ) ? $appearance : [];
+		return Style_Sections::get_presets( $definition );
 	}
 }
