@@ -68,6 +68,7 @@ class Menu_Structure_Guard {
 	/**
 	 * Re-checks the Menu that the new subtrees are composed into, so a shell added to an existing Menu is caught.
 	 *
+	 * @param array[]       $nodes     Composed subtrees to check.
 	 * @param array[]       $ancestors Chain of nodes from the document root to the composition parent.
 	 * @param callable|null $labeler   Optional fn( array $node ): string naming an element in the report.
 	 *
@@ -84,7 +85,10 @@ class Menu_Structure_Guard {
 		}
 
 		if ( null === $menu ) {
-			return [ 'nodes' => $nodes, 'omitted' => [] ];
+			return [
+				'nodes' => $nodes,
+				'omitted' => [],
+			];
 		}
 
 		$omitted = [];
@@ -108,7 +112,10 @@ class Menu_Structure_Guard {
 			$menu_kept['elements'] = array_merge( self::children_of( $menu_kept ), [ $node ] );
 		}
 
-		return [ 'nodes' => $kept, 'omitted' => $omitted ];
+		return [
+			'nodes' => $kept,
+			'omitted' => $omitted,
+		];
 	}
 
 	/**
