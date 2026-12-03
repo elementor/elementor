@@ -6,13 +6,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once ELEMENTOR_TEST_ROOT_DIR . '/modules/components/mocks/mock-pro-license-api.php';
+require_once __DIR__ . '/../../components/mocks/mock-pro-license-api.php';
 
 class Test_Structure_Indications_Editor_Config extends Elementor_Test_Base {
 	private bool $pro_version_was_defined = false;
 
 	public function set_up() {
 		parent::set_up();
+
+		update_option( 'elementor_experiment-e_atomic_elements', 'active' );
 
 		$this->pro_version_was_defined = defined( 'ELEMENTOR_PRO_VERSION' );
 
