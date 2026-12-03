@@ -40,7 +40,7 @@ class Render_Props_Resolver extends Props_Resolver {
 	}
 
 	public function resolve_value( $value, Prop_Type $prop_type ) {
-		$value = $this->get_validated_value( $prop_type, $value );
+		$value = $this->get_validated_value( $prop_type, $value, null !== $value );
 
 		return $this->resolve_item( $value, null, $prop_type );
 	}
@@ -53,8 +53,9 @@ class Render_Props_Resolver extends Props_Resolver {
 				continue;
 			}
 
-			$prop_value = $props[ $key ] ?? null;
-			$actual_value = $this->get_validated_value( $prop_type, $prop_value );
+			$prop_is_set = array_key_exists( $key, $props );
+			$prop_value = $prop_is_set ? $props[ $key ] : null;
+			$actual_value = $this->get_validated_value( $prop_type, $prop_value, $prop_is_set );
 
 			$transformed = $this->resolve_item(
 				$actual_value,
@@ -96,11 +97,11 @@ class Render_Props_Resolver extends Props_Resolver {
 		return $this->resolve_item( $transformed, $key, $prop_type, $depth + 1 );
 	}
 
-	private function get_validated_value( Prop_Type $prop_type, $prop_value ) {
+	private function get_validated_value( Prop_Type $prop_type, $prop_value, bool $prop_is_set = false ) {
 		$default = $prop_type->get_default() ?? null;
 
 		if ( null === $prop_value ) {
-			return $default;
+			return $prop_is_set ? null : $default;
 		}
 
 		if ( ! Dynamic_Prop_Type::is_dynamic_prop_value( $prop_value ) ) {
