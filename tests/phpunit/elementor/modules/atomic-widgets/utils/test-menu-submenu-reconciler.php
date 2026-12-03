@@ -172,6 +172,18 @@ class Test_Menu_Submenu_Reconciler extends TestCase {
 		$this->assertSame( [ 'i1', 'new1', 'new2' ], array_column( $result['nodes'][0]['elements'], 'id' ) );
 	}
 
+	public function test_reconcile__does_not_fail_on_an_element_type_that_is_not_registered_as_an_element() {
+		// Arrange
+		$tree = [ $this->entry( 'e1', true, [ $this->node( 'i1', 'e-menu-item' ) ] ) ];
+		$reconciler = new Menu_Submenu_Reconciler( false, fn() => [ 'rules' => [], 'settings' => [] ] );
+
+		// Act
+		$result = $reconciler->reconcile( $tree );
+
+		// Assert
+		$this->assertSame( $tree, $result['nodes'] );
+	}
+
 	private function reconciler( bool $is_locked ): Menu_Submenu_Reconciler {
 		return new Menu_Submenu_Reconciler( $is_locked, $this->context_provider() );
 	}

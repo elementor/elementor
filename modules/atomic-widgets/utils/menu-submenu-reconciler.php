@@ -7,6 +7,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Submenu_Entitlement;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
 use Elementor\Modules\Components\Utils\Reconcile_Component_Instance_Elements;
 use Elementor\Plugin;
+use Elementor\Element_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -306,12 +307,22 @@ class Menu_Submenu_Reconciler {
 	 * @return array{rules: array, settings: array}
 	 */
 	private function read_element_context( array $node ): array {
+		$type = (string) ( $node['elType'] ?? Nesting_Guard::get_type( $node ) );
+		$element_type = Plugin::$instance->elements_manager->get_element_types( $type );
+
+		if ( ! $element_type instanceof Element_Base ) {
+			return [
+				'rules' => [],
+				'settings' => [],
+			];
+		}
+
 		$instance = Plugin::$instance->elements_manager->create_element_instance( [
 			'id' => (string) ( $node['id'] ?? 'new' ),
-			'elType' => $node['elType'] ?? Nesting_Guard::get_type( $node ),
+			'elType' => $type,
 			'settings' => is_array( $node['settings'] ?? null ) ? $node['settings'] : [],
 			'elements' => [],
-		] );
+		], [], $element_type );
 
 		if ( ! $instance || ! Utils::is_atomic( $instance ) ) {
 			return [
