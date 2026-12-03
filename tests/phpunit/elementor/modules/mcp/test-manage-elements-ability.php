@@ -7,6 +7,7 @@ use Elementor\Core\Documents_Manager;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Elements_Manager;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Editor_Config;
+use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
@@ -35,6 +36,18 @@ require_once __DIR__ . '/../composite-widgets/fixtures/closed-structure-factory.
  * @group Elementor\Modules\Mcp
  */
 class Test_Manage_Elements_Ability extends Elementor_Test_Base {
+
+	public function set_up() {
+		parent::set_up();
+
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_ACTIVE );
+	}
+
+	public function tear_down() {
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_INACTIVE );
+
+		parent::tear_down();
+	}
 	const LICENSE_FILTER = 'elementor/atomic_widgets/editor_data/element_styles';
 
 	private Documents_Manager $original_documents;
@@ -1800,8 +1813,8 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
 	private function assertOkOperation( $result, int $index ): void {
 		$this->assertIsArray( $result, 'Expected success but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
-		$this->assertSame( 'ok', $result['status'] );
-		$this->assertSame( 'ok', $result['results'][ $index ]['status'] ?? null );
+		$this->assertSame( 'ok', $result['status'], json_encode( $result ) );
+		$this->assertSame( 'ok', $result['results'][ $index ]['status'] ?? null, json_encode( $result ) );
 	}
 
 	private function update_editor_settings( int $post_id, string $element_id, array $editor_settings ) {
