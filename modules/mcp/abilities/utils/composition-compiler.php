@@ -5,6 +5,7 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 use Elementor\Core\Base\Document;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
@@ -148,6 +149,11 @@ final class Composition_Compiler {
 		$warnings->merge( $config_result['warnings'] );
 
 		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
+
+		$nesting_error = Nesting_Guard::to_wp_error( Nesting_Guard::collect_insertion_errors( $document_tree, $parent_id, $subtrees ) );
+		if ( $nesting_error ) {
+			return $nesting_error;
+		}
 
 		$class_applier = new Class_Applier( $this->create_global_classes_repository() );
 		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );

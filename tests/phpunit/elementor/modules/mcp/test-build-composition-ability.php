@@ -265,6 +265,46 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
 	}
 
+	public function test_execute__rejects_link_inside_link() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="outer"><e-button configuration-id="inner"/></e-flexbox>',
+			'element_config' => [
+				'outer' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+				'inner' => [ 'link' => [ 'destination' => 'https://example.com/inner' ] ],
+			],
+		] );
+
+		// Assert
+		$this->assertWPError( $result );
+		$this->assertSame( 'elementor_invalid_nesting', $result->get_error_code() );
+		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
+	}
+
+	public function test_execute__allows_link_inside_unlinked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="outer"><e-button configuration-id="inner"/></e-flexbox>',
+			'element_config' => [
+				'inner' => [ 'link' => [ 'destination' => 'https://example.com/inner' ] ],
+			],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertTrue( $result['success'] );
+	}
+
 	public function form_structure_validation_cases(): array {
 		return [
 			'orphaned form field' => [ '<e-flexbox><e-form-input configuration-id="input-1"/></e-flexbox>', 'elementor_invalid_form_structure' ],

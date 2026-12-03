@@ -11,6 +11,7 @@ use Elementor\Modules\AtomicWidgets\CssConverter\Metrics\Null_Failure_Reporter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Variable_Prop_Value_Transformer;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
@@ -465,6 +466,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $form_structure_error;
 		}
 
+		$nesting_error = $this->reject_new_nesting_violations( $tree, $new_tree );
+		if ( $nesting_error ) {
+			return $nesting_error;
+		}
+
 		return [
 			'tree' => $new_tree,
 			'warnings' => Warnings_Bag::make(),
@@ -523,10 +529,19 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $form_structure_error;
 		}
 
+		$nesting_error = $this->reject_new_nesting_violations( $tree, $new_tree );
+		if ( $nesting_error ) {
+			return $nesting_error;
+		}
+
 		return [
 			'tree' => $new_tree,
 			'warnings' => Warnings_Bag::make(),
 		];
+	}
+
+	private function reject_new_nesting_violations( array $tree_before, array $tree_after ): ?\WP_Error {
+		return Nesting_Guard::to_wp_error( Nesting_Guard::collect_new_errors( $tree_before, $tree_after ) );
 	}
 
 	private function reject_new_single_instance_violations( array $tree_before, array $tree_after ): ?\WP_Error {
@@ -595,6 +610,8 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		if ( null === $this->get_mutator()->find_by_id( $tree, $element_id ) ) {
 			return new \WP_Error( 'elementor_not_found', __( 'Element not found.', 'elementor' ) );
 		}
+
+		$tree_before = $tree;
 
 		$index = $this->get_mutator()->build_ref_index( $tree, $element_id );
 		if ( empty( $index ) ) {
@@ -691,6 +708,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			$style_result = $style_applier->apply( $index, [ $element_id => $style ], $style_apply_mode );
 			$warnings->merge( $style_result['warnings'] );
 			$variable_connections = $style_result['variable_connections'][ $element_id ] ?? [];
+		}
+
+		$nesting_error = $this->reject_new_nesting_violations( $tree_before, $tree );
+		if ( $nesting_error ) {
+			return $nesting_error;
 		}
 
 		return [

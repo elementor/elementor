@@ -2493,6 +2493,130 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		] );
 	}
 
+	public function test_move__rejects_moving_link_into_linked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		[ $linked_container_id, $loose_button_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'move',
+					'element_id' => $loose_button_id,
+					'new_parent_id' => $linked_container_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertSame( 'error', $result['status'] );
+		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
+	}
+
+	public function test_update__rejects_setting_link_on_element_inside_linked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		[ , , $inner_button_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $inner_button_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/inner' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertSame( 'error', $result['status'] );
+		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
+	}
+
+	public function test_move__rejects_moving_linked_container_into_linked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		[ $linked_container_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
+		$wrapper_id = $this->random_element_id();
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $wrapper_id,
+				'elType' => 'e-flexbox',
+				'settings' => $this->link_settings(),
+				'elements' => [],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'move',
+					'element_id' => $linked_container_id,
+					'new_parent_id' => $wrapper_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertSame( 'error', $result['status'] );
+		$this->assertSame( 'elementor_invalid_nesting', $result['results'][0]['code'] );
+	}
+
+	private function given_linked_container_and_loose_linked_button( int $post_id ): array {
+		$container_id = $this->random_element_id();
+		$inner_button_id = $this->random_element_id();
+		$loose_button_id = $this->random_element_id();
+
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => $this->link_settings(),
+				'elements' => [
+					[
+						'id' => $inner_button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => [],
+						'elements' => [],
+					],
+				],
+			],
+			[
+				'id' => $loose_button_id,
+				'elType' => 'widget',
+				'widgetType' => 'e-button',
+				'settings' => $this->link_settings(),
+				'elements' => [],
+			],
+		] );
+
+		return [ $container_id, $loose_button_id, $inner_button_id ];
+	}
+
+	private function link_settings(): array {
+		return [
+			'link' => [
+				'$$type' => 'link',
+				'value' => [
+					'destination' => [
+						'$$type' => 'url',
+						'value' => 'https://example.com',
+					],
+				],
+			],
+		];
+	}
+
 	private function given_form_with_atom_in_container( int $post_id, string $widget_type ): string {
 		$this->given_form_element_registered();
 
