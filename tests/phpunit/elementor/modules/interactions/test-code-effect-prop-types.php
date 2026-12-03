@@ -3,6 +3,7 @@
 use Elementor\Modules\Interactions\Props\Animation_Preset_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Option_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Params_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Prop_Type;
@@ -19,11 +20,11 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 	use Interactions_Utils;
 
 	private const OPTIONS_COUNT_ABOVE_LIMIT = Code_Effect_Options_Prop_Type::MAX_OPTIONS + 1;
-	private const NAME_LENGTH_LIMIT = 60;
-	private const PARAMS_LIMIT = 10;
-	private const LABEL_LENGTH_LIMIT = 60;
-	private const TEXT_LENGTH_LIMIT = 200;
-	private const SELECT_OPTIONS_LIMIT = 20;
+	private const NAME_LENGTH_LIMIT = Code_Effect_Option_Prop_Type::MAX_NAME_LENGTH;
+	private const PARAMS_LIMIT = Code_Effect_Params_Prop_Type::MAX_PARAMS;
+	private const LABEL_LENGTH_LIMIT = Code_Effect_Param_Prop_Type::MAX_LABEL_LENGTH;
+	private const TEXT_LENGTH_LIMIT = Code_Effect_Param_Prop_Type::MAX_TEXT_LENGTH;
+	private const SELECT_OPTIONS_LIMIT = Code_Effect_Param_Prop_Type::MAX_SELECT_OPTIONS;
 
 	private function options( int $count ): array {
 		return array_fill( 0, $count, $this->create_code_effect_option() );
