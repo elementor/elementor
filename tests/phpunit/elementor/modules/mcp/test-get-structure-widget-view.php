@@ -4,6 +4,7 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
+use Elementor\Modules\Mcp\Abilities\Utils\Widget_Structure_View;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -53,6 +54,27 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$this->assertSame( 'content', $slot['part'] );
 		$this->assertTrue( $slot['slot'] );
 		$this->assertSame( 'slot-child', $slot['elements'][0]['id'] );
+	}
+
+	public function test_add_markers__flags_a_repeater_item_root_with_its_repeater() {
+		// Arrange.
+		$item = [
+			'id' => 'item-1',
+			'part' => 'item',
+		];
+		$title = [
+			'id' => 'item-1-title',
+			'part' => 'item_title',
+		];
+		$repeater_item_ids = [ 'item-1' => 'items' ];
+
+		// Act.
+		$item_view = Widget_Structure_View::add_markers( [ 'id' => 'item-1' ], $item, $repeater_item_ids );
+		$title_view = Widget_Structure_View::add_markers( [ 'id' => 'item-1-title' ], $title, $repeater_item_ids );
+
+		// Assert.
+		$this->assertSame( 'items', $item_view[ Widget_Structure_View::REPEATER_KEY ] );
+		$this->assertArrayNotHasKey( Widget_Structure_View::REPEATER_KEY, $title_view );
 	}
 
 	/**
