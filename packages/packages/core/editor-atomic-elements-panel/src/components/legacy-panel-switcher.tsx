@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
 	__privateUseListenTo as useListenTo,
 	__privateUseRouteStatus as useRouteStatus,
@@ -22,7 +23,15 @@ export function LegacyPanelSwitcher() {
 
 	return isActive && container ? (
 		<Portal container={ container }>
-			<Box sx={ { display: 'flex', alignItems: 'center', px: 1.5 } }>
+			{ /* The sidebar chrome header already adds an 8px end padding; Figma wants 16px in total. */ }
+			<Box
+				sx={ {
+					display: 'flex',
+					alignItems: 'center',
+					paddingInlineStart: 1.5,
+					paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
+				} }
+			>
 				<ElementsPanelSwitcher value="non_atomic" isBlocked={ isBlocked } open={ open } close={ close } />
 			</Box>
 		</Portal>

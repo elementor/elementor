@@ -9,6 +9,7 @@ use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Editor_Config;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\GlobalClasses\Global_Class_Post;
 use Elementor\Modules\GlobalClasses\Global_Class_Post_Type;
 use Elementor\Modules\GlobalClasses\Global_Classes_Labels;
@@ -33,6 +34,7 @@ require_once __DIR__ . '/../composite-widgets/fixtures/closed-structure-factory.
  * @group Elementor\Modules\Mcp
  */
 class Test_Manage_Elements_Ability extends Elementor_Test_Base {
+	const LICENSE_FILTER = 'elementor/atomic_widgets/editor_data/element_styles';
 
 	private Documents_Manager $original_documents;
 	private Widgets_Manager $original_widgets_manager;
@@ -632,6 +634,39 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$node_after = $this->find_element_in_document( $post_id, $heading_id );
 		$this->assertArrayNotHasKey( 'title', $node_after['settings'] ?? [] );
 		$this->assertNotSame( 'h99', $node_after['settings']['tag']['value'] ?? null );
+	}
+
+	public function test_update__style_kept_as_custom_css_warns_custom_css_fallback() {
+		// Arrange.
+		$keep_custom_css = fn( $filtered_styles, $original_styles ) => $original_styles;
+		add_filter( self::LICENSE_FILTER, $keep_custom_css, 10, 2 );
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$heading_id = $this->given_heading_on_document( $post_id );
+
+		// Act.
+		$result = $this->update_heading_style( $post_id, $heading_id, 'color: #ff0000; white-space: nowrap;' );
+		remove_filter( self::LICENSE_FILTER, $keep_custom_css );
+
+		// Assert.
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( [ 'custom_css_fallback' ], array_column( $result['results'][0]['warning_details'] ?? [], 'code' ) );
+		$this->assertStringContainsString( 'white-space: nowrap', $result['results'][0]['warnings'][0] ?? '' );
+	}
+
+	public function test_update__style_dropped_without_custom_css_warns_unsupported_css() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$heading_id = $this->given_heading_on_document( $post_id );
+
+		// Act.
+		$result = $this->update_heading_style( $post_id, $heading_id, 'color: #ff0000; white-space: nowrap;' );
+
+		// Assert.
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( [ 'unsupported_css' ], array_column( $result['results'][0]['warning_details'] ?? [], 'code' ) );
+		$this->assertStringContainsString( 'white-space: nowrap', $result['results'][0]['warnings'][0] ?? '' );
 	}
 
 	public function test_update__null_unknown_setting_warns_without_clearing() {
@@ -1781,6 +1816,19 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		] );
 	}
 
+	private function update_heading_style( int $post_id, string $heading_id, string $css ) {
+		return ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $heading_id,
+					'style' => $css,
+				],
+			],
+		] );
+	}
+
 	public function test_execute__reports_staged_when_saving_to_a_published_page() {
 		// Arrange
 		$post_id = $this->create_published_document();
@@ -2247,6 +2295,100 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		// Assert.
 		$this->assertOkOperation( $result, 0 );
 		$this->assertNull( $this->find_element_in_document( $post_id, $widget['part'] ) );
+	}
+
+	public function test_execute__duplicates_moves_and_deletes_repeater_items_within_their_range() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$list = $this->given_list_widget_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_closed_structure()->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'duplicate', 'element_id' => $list['items'][0] ],
+				[ 'action' => 'move', 'element_id' => $list['items'][1], 'new_parent_id' => $list['container'], 'index' => 0 ],
+				[ 'action' => 'duplicate', 'element_id' => $list['items'][0] ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( 'partial_error', $result['status'] );
+		$this->assertSame( 'ok', $result['results'][0]['status'] );
+		$this->assertSame( 'ok', $result['results'][1]['status'] );
+		$this->assertSame( Closed_Structure::REPEATER_LIMIT_ERROR_CODE, $result['results'][2]['code'] );
+
+		$items = $this->find_element_in_document( $post_id, $list['container'] )['elements'];
+		$this->assertCount( Closed_Structure_Factory::LIST_MAX_ITEMS, $items );
+		$this->assertSame( $list['items'][1], $items[0]['id'] );
+	}
+
+	public function test_execute__rejects_moving_a_repeater_item_out_of_its_list() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$list = $this->given_list_widget_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_closed_structure()->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'move', 'element_id' => $list['items'][0], 'new_parent_id' => 'document' ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( Closed_Structure::ERROR_CODE, $result['results'][0]['code'] );
+	}
+
+	/**
+	 * @return array{root: string, container: string, items: string[]}
+	 */
+	private function given_list_widget_on_document( int $post_id ): array {
+		$ids = [
+			'root' => $this->random_element_id(),
+			'container' => $this->random_element_id(),
+			'items' => [ $this->random_element_id(), $this->random_element_id() ],
+		];
+
+		$items = array_map( fn ( string $item_id ) => [
+			'id' => $item_id,
+			'elType' => 'e-flexbox',
+			'settings' => [],
+			'part' => 'item',
+			'elements' => [
+				[
+					'id' => $this->random_element_id(),
+					'elType' => 'widget',
+					'widgetType' => 'e-heading',
+					'settings' => [],
+					'part' => 'item_title',
+					'elements' => [],
+				],
+			],
+		], $ids['items'] );
+
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $ids['root'],
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'part' => 'root',
+				'widget' => [ 'id' => Closed_Structure_Factory::LIST_WIDGET_ID, 'version' => 1 ],
+				'elements' => [
+					[
+						'id' => $ids['container'],
+						'elType' => 'e-flexbox',
+						'settings' => [],
+						'part' => 'items',
+						'elements' => $items,
+					],
+				],
+			],
+		] );
+
+		return $ids;
 	}
 
 	private function make_ability_with_closed_structure(): Manage_Elements_Ability {

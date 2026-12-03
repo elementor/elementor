@@ -18,6 +18,11 @@ class Definition_Error_Codes {
 	const SLOT_CONTENT_PART = 'widget_slot_content_part';
 	const ELEMENT_TYPE_NOT_FOUND = 'widget_element_type_not_found';
 	const REPEATER_ITEM_SHAPE_MISMATCH = 'widget_repeater_item_shape_mismatch';
+	const REPEATER_NESTED = 'widget_repeater_nested';
+	const REPEATER_DUPLICATE = 'widget_repeater_duplicate';
+	const REPEATER_RANGE_INVALID = 'widget_repeater_range_invalid';
+	const REPEATER_PROTOTYPE_INVALID = 'widget_repeater_prototype_invalid';
+	const REPEATER_FIELD_OUTSIDE_ITEM = 'widget_repeater_field_outside_item';
 	const TEMPLATE_SETTINGS_INVALID = 'widget_template_settings_invalid';
 	const TEMPLATE_STYLE_INVALID = 'widget_template_style_invalid';
 	const GLOBAL_REFERENCE_NOT_ALLOWED = 'widget_global_reference_not_allowed';
