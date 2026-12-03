@@ -19,8 +19,8 @@ class Nesting_Guard {
 	const KIND_MENU_IN_LINK = 'menu_in_link';
 	const KIND_MENU_IN_MENU = 'menu_in_menu';
 
-	const MENU_TYPE = 'e-menu';
-	const SUBMENU_TYPE = 'e-menu-submenu';
+	const MENU_TYPE = Menu_Element_Types::MENU;
+	const SUBMENU_TYPE = Menu_Element_Types::SUBMENU;
 	const ANCHOR_TAG = 'a';
 
 	/**
