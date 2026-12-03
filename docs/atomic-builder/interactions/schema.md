@@ -93,8 +93,6 @@ Source: `modules/interactions/presets.php`. **pro** meta = Pro-only.
 
 **Limit:** max 5 items per element (`Validation`).
 
-**Known rollback limitations:** a Core version that predates the `code` effect drops `code` items on the next save, because its `Validation` doesn't know the effect. No migration can cover this, and no downgrade warning is shown.
-
 ## Extension
 
 ### Filter: `elementor/atomic-widgets/interactions/schema`
