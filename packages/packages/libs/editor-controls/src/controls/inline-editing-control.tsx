@@ -25,30 +25,37 @@ type Props = ControlProps< {
 	controlVariant?: ControlVariant;
 } >;
 
+// Numbers are theme spacing units, strings are CSS lengths.
+type Spacing = number | string;
+
 type VariantConfig = {
 	showToolbar: boolean;
-	padding: number | string;
+	padding: { block: Spacing; inline: Spacing };
 	editorStyle: React.CSSProperties;
 	toolbarSpace: number;
 };
 
-// Compact matches the panel's tiny text inputs (line height and padding), sized to two rows.
-const COMPACT_LINE_HEIGHT = '1.25em';
+// Compact mirrors the panel's tiny text inputs, sized to two rows. These values come from the
+// @elementor/ui MuiOutlinedInput `size: tiny` style (`.MuiInputBase-input` padding `6.5px 8px` and
+// TINY_OUTLINED_INPUT_HEIGHT), which the package doesn't export. Keep them in sync if that style changes.
+const TINY_INPUT_PADDING_BLOCK = '6.5px';
+const TINY_INPUT_PADDING_INLINE = 1; // theme.spacing( 1 ) = 8px
+const TINY_INPUT_LINE_HEIGHT = '1.25em';
 const COMPACT_ROWS = 2;
 
 const VARIANTS: Record< ControlVariant, VariantConfig > = {
 	default: {
 		showToolbar: true,
-		padding: 0.8,
+		padding: { block: 0.8, inline: 0.8 },
 		editorStyle: { minHeight: '100px' },
 		toolbarSpace: 5,
 	},
 	compact: {
 		showToolbar: false,
-		padding: '6.5px 8px',
+		padding: { block: TINY_INPUT_PADDING_BLOCK, inline: TINY_INPUT_PADDING_INLINE },
 		editorStyle: {
-			lineHeight: COMPACT_LINE_HEIGHT,
-			minHeight: `calc(${ COMPACT_ROWS } * ${ COMPACT_LINE_HEIGHT })`,
+			lineHeight: TINY_INPUT_LINE_HEIGHT,
+			minHeight: `calc(${ COMPACT_ROWS } * ${ TINY_INPUT_LINE_HEIGHT })`,
 		},
 		toolbarSpace: 0,
 	},
@@ -90,7 +97,8 @@ export const InlineEditingControl = createControl(
 					) }
 					<Box
 						sx={ ( theme: Theme ) => ( {
-							p: variant.padding,
+							py: variant.padding.block,
+							px: variant.padding.inline,
 							border: '1px solid',
 							borderColor: theme.palette.text.secondary,
 							borderRadius: '8px',
