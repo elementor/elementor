@@ -277,8 +277,36 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
-		$this->assert_has_error( $result, 'style.appearance', Definition_Error_Codes::DEFINITION_INVALID );
-		$this->assert_has_error( $result, 'style.quick_edit', Definition_Error_Codes::DEFINITION_INVALID );
+		$this->assert_has_error( $result, 'style.appearance', Definition_Error_Codes::STYLE_SECTION_INVALID );
+		$this->assert_has_error( $result, 'style.quick_edit', Definition_Error_Codes::STYLE_SECTION_INVALID );
+	}
+
+	public function test_validate__rejects_a_repeated_section_title() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['sections'][] = [ 'section' => 'Button', 'fields' => [] ];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'style.sections.1', Definition_Error_Codes::STYLE_SECTION_INVALID );
+		$this->assertStringNotContainsString( 'style.sections.0:', $result->errors()->to_string() );
+	}
+
+	public function test_validate__rejects_a_quick_edit_label_repeated_in_its_section_only() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$gap = [ 'label' => 'Gap', 'style_prop' => 'gap', 'targets' => [ 'root' ] ];
+		$definition['style']['sections'][0]['fields'][] = $gap;
+		$definition['style']['sections'][] = [ 'section' => 'Icon', 'fields' => [ $gap ] ];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'style.sections.0.fields.2.label', Definition_Error_Codes::QUICK_EDIT_INVALID );
+		$this->assertStringNotContainsString( 'style.sections.1.fields.0', $result->errors()->to_string() );
 	}
 
 	public function test_validate__rejects_sections_without_a_title_or_fields() {

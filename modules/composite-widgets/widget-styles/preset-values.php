@@ -48,7 +48,10 @@ class Preset_Values {
 		return $active;
 	}
 
+	/**
+	 * @return array[] The definition's presets in panel order, as a list.
+	 */
 	public static function get_presets( array $definition ): array {
-		return Style_Sections::get_presets( $definition );
+		return array_values( Style_Sections::get_presets( $definition ) );
 	}
 }
