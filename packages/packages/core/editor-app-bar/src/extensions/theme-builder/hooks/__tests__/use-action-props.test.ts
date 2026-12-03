@@ -20,4 +20,12 @@ describe( '@elementor/editor-app-bar - useThemeBuilderActionProps', () => {
 		expect( runCommand ).toBeCalledTimes( 1 );
 		expect( runCommand ).toHaveBeenCalledWith( command );
 	} );
+
+	it( 'should expose a stable id for the guided tour', () => {
+		// Act.
+		const { result } = renderHook( () => useThemeBuilderActionProps() );
+
+		// Assert.
+		expect( result.current.id ).toBe( 'e-editor-theme-builder' );
+	} );
 } );
