@@ -7,7 +7,7 @@ import {
 	preserveTransformKeyframes,
 	extractAnimationConfig,
 	extractInteractionId,
-	hasCodeEffect,
+	isSupportedEffect,
 	parseInteractionsData,
 	resetElementStyles,
 } from './interactions-utils.js';
@@ -89,7 +89,7 @@ function applyInteractionsToElement( element, interactionsData ) {
 	interactions.forEach( ( interaction ) => {
 		const animConfig = extractAnimationConfig( interaction );
 
-		if ( animConfig && ! hasCodeEffect( interaction ) ) {
+		if ( animConfig && isSupportedEffect( animConfig ) ) {
 			applyAnimation( element, animConfig );
 		}
 	} );

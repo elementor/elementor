@@ -8,7 +8,7 @@ import {
 	extractInteractionId,
 	getAnimateFunction,
 	getInViewFunction,
-	hasCodeEffect,
+	isSupportedEffect,
 	waitForAnimateFunction,
 	parseInteractionsData,
 } from 'elementor/modules/interactions/assets/js/interactions-utils';
@@ -90,58 +90,13 @@ describe( 'interactions-utils', () => {
 		} );
 	} );
 
-	describe( 'hasCodeEffect', () => {
-		const createItem = ( animationValue ) => ( {
-			$$type: 'interaction-item',
-			value: {
-				trigger: { $$type: 'string', value: 'load' },
-				animation: { $$type: 'animation-preset-props', value: animationValue },
-			},
+	describe( 'isSupportedEffect', () => {
+		it.each( [ 'fade', 'slide', 'scale' ] )( 'should be true for %s', ( effect ) => {
+			expect( isSupportedEffect( { effect } ) ).toBe( true );
 		} );
 
-		it( 'should be true for an item that carries a code effect', () => {
-			const item = createItem( {
-				effect: { $$type: 'string', value: 'code' },
-				code_effect: { $$type: 'code-effect', value: {} },
-			} );
-
-			expect( hasCodeEffect( item ) ).toBe( true );
-		} );
-
-		it( 'should be false for a custom effect item', () => {
-			const item = createItem( {
-				effect: { $$type: 'string', value: 'custom' },
-				custom_effect: { $$type: 'custom-effect', value: {} },
-			} );
-
-			expect( hasCodeEffect( item ) ).toBe( false );
-		} );
-
-		it( 'should be false for a preset item and for a legacy animation name', () => {
-			const item = createItem( { effect: { $$type: 'string', value: 'fade' } } );
-
-			expect( hasCodeEffect( item ) ).toBe( false );
-			expect( hasCodeEffect( 'load-fade-in--600-0' ) ).toBe( false );
-		} );
-	} );
-
-	describe( 'hasCodeEffect stale data', () => {
-		it( 'should be false when a stale code effect remains on a preset effect', () => {
-			const item = {
-				$$type: 'interaction-item',
-				value: {
-					trigger: { $$type: 'string', value: 'load' },
-					animation: {
-						$$type: 'animation-preset-props',
-						value: {
-							effect: { $$type: 'string', value: 'fade' },
-							code_effect: { $$type: 'code-effect', value: {} },
-						},
-					},
-				},
-			};
-
-			expect( hasCodeEffect( item ) ).toBe( false );
+		it.each( [ 'custom', 'code', 'unknown-effect' ] )( 'should be false for %s', ( effect ) => {
+			expect( isSupportedEffect( { effect } ) ).toBe( false );
 		} );
 	} );
 

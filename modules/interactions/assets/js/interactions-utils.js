@@ -16,15 +16,14 @@ import {
 } from './interactions-shared-utils.js';
 
 const SUPPORTED_TRIGGERS = [ 'load', 'scrollIn', 'scrollOut' ];
-const CODE_EFFECT = 'code';
 const SUPPORTED_EFFECTS = [ 'fade', 'slide', 'scale' ];
 
 function isSupportedInteraction( animationConfig ) {
-	return SUPPORTED_TRIGGERS.includes( animationConfig.trigger ) && SUPPORTED_EFFECTS.includes( animationConfig.effect );
+	return SUPPORTED_TRIGGERS.includes( animationConfig.trigger ) && isSupportedEffect( animationConfig );
 }
 
-export function hasCodeEffect( interaction ) {
-	return CODE_EFFECT === extractAnimationConfig( interaction )?.effect;
+export function isSupportedEffect( animationConfig ) {
+	return SUPPORTED_EFFECTS.includes( animationConfig.effect );
 }
 
 function skipInteraction( animationConfig ) {
