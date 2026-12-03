@@ -19,6 +19,11 @@ const STYLES = `
 		--angie-sidebar-hide-transform: translateX(100%);
 	}
 
+	html body.admin-bar #angie-sidebar-container {
+		top: var(--wp-admin--admin-bar--height, 32px) !important;
+		height: calc(100vh - var(--wp-admin--admin-bar--height, 32px)) !important;
+	}
+
 	[dir="rtl"] body #angie-sidebar-container {
 		--angie-sidebar-hide-transform: translateX(-100%);
 	}
@@ -35,8 +40,8 @@ const STYLES = `
 
 	html body.angie-sidebar-active #wpadminbar {
 		inset-inline-start: 0 !important;
-		inset-inline-end: var(--angie-sidebar-width) !important;
-		width: auto !important;
+		inset-inline-end: 0 !important;
+		width: 100% !important;
 	}
 
 	html body.angie-sidebar-active:has(#editor-one-top-bar > *) #wpbody,
