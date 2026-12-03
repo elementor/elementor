@@ -18,7 +18,7 @@ require_once __DIR__ . '/utils.php';
 class Test_Code_Effect_Prop_Types extends TestCase {
 	use Interactions_Utils;
 
-	private const OPTIONS_COUNT_ABOVE_LIMIT = 4;
+	private const OPTIONS_COUNT_ABOVE_LIMIT = Code_Effect_Options_Prop_Type::MAX_OPTIONS + 1;
 	private const NAME_LENGTH_LIMIT = 60;
 	private const PARAMS_LIMIT = 10;
 	private const LABEL_LENGTH_LIMIT = 60;
@@ -60,7 +60,7 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 	/**
 	 * @dataProvider valid_options_counts
 	 */
-	public function test_validate__accepts_one_to_three_options( int $count ) {
+	public function test_validate__accepts_one_to_five_options( int $count ) {
 		// Arrange.
 		$effect = $this->create_code_effect( $this->options( $count ) );
 
@@ -72,13 +72,13 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 	}
 
 	public function valid_options_counts(): array {
-		return [ [ 1 ], [ 2 ], [ 3 ] ];
+		return [ [ 1 ], [ 2 ], [ Code_Effect_Options_Prop_Type::MAX_OPTIONS ] ];
 	}
 
 	/**
 	 * @dataProvider invalid_options_counts
 	 */
-	public function test_validate__rejects_zero_or_more_than_three_options( int $count ) {
+	public function test_validate__rejects_zero_or_more_than_five_options( int $count ) {
 		// Arrange.
 		$effect = $this->create_code_effect( $this->options( $count ) );
 
@@ -458,5 +458,14 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		// Assert.
 		$description = $schema['properties']['value']['properties']['selected']['description'];
 		$this->assertStringContainsString( '0 to the number of options minus 1', $description );
+	}
+
+	public function test_to_json_schema__states_that_code_effects_ignore_type_and_direction() {
+		// Act.
+		$schema = Animation_Preset_Prop_Type::make()->to_json_schema();
+
+		// Assert.
+		$description = $schema['properties']['value']['properties']['code_effect']['description'];
+		$this->assertStringContainsString( 'type and direction of a code effect are ignored', $description );
 	}
 }
