@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\CompositeWidgets\WidgetStyles;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Style_Sections;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -24,7 +26,7 @@ class Widget_Style_Definitions {
 			$styles[] = self::to_style( $class_name, $title, $definition['style']['defaults'][ $part ] );
 		}
 
-		foreach ( $definition['style']['appearance'] ?? [] as $preset ) {
+		foreach ( Style_Sections::get_presets( $definition ) as $preset ) {
 			foreach ( $preset['options'] as $option ) {
 				$label = $title . self::LABEL_SEPARATOR . ( $option['label'] ?? $option['id'] );
 
