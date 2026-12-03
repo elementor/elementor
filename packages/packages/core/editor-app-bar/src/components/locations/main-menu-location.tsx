@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { isSidebarEnabled, SIDEBAR_WIDTH_VAR } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, SIDEBAR_WIDTH_VAR } from '@elementor/editor-sidebar';
 import { bindMenu, bindTrigger, Divider, Stack, usePopupState } from '@elementor/ui';
 
 import { SIDEBAR_LOGO_SIZE } from '../../constants';
@@ -36,7 +36,7 @@ export default function MainMenuLocation() {
 		toolbarLogoProps.onClick( e );
 	};
 
-	const sidebarEnabled = isSidebarEnabled();
+	const sidebarEnabled = isEditorExperienceEnabled();
 
 	return (
 		<Stack

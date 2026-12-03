@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useLayoutEffect, useRef } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -114,7 +114,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 							display: 'flex',
 							alignItems: 'center',
 							paddingInlineStart: 1.5,
-							paddingInlineEnd: isSidebarEnabled() ? 1 : 2,
+							paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
 						} }
 					>
 						<ElementsPanelSwitcher value="atomic" { ...switcherProps } />

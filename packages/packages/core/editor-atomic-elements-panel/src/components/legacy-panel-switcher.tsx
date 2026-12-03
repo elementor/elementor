@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
 	__privateUseListenTo as useListenTo,
 	__privateUseRouteStatus as useRouteStatus,
@@ -29,7 +29,7 @@ export function LegacyPanelSwitcher() {
 					display: 'flex',
 					alignItems: 'center',
 					paddingInlineStart: 1.5,
-					paddingInlineEnd: isSidebarEnabled() ? 1 : 2,
+					paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
 				} }
 			>
 				<ElementsPanelSwitcher value="non_atomic" isBlocked={ isBlocked } open={ open } />
