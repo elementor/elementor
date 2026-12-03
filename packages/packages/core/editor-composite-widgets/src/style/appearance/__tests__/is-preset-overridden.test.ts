@@ -5,6 +5,7 @@ import {
 	type ClosedStructureFixture,
 	setupClosedStructureFixture,
 } from '../../../closed-structure/__tests__/closed-structure-fixture';
+import { cleanupRepeaterFixture, setupRepeaterFixture } from '../../../general/__tests__/repeater-fixture';
 import { type CompositeWidgetPreset } from '../../../types';
 import { WIDGET_STYLES_PROVIDER_KEY } from '../../../widget-styles/widget-styles-provider';
 import { createPartSnapshotReader, isPresetOverridden } from '../is-preset-overridden';
@@ -77,6 +78,43 @@ describe( 'isPresetOverridden', () => {
 		// Assert
 		expect( result ).toBe( expected );
 		expect( getElementStylesInheritance ).toHaveBeenCalledWith( fixture.label.id );
+	} );
+
+	it( 'should be overridden when any repeater item wins the prop', () => {
+		// Arrange
+		cleanupClosedStructureFixture();
+		const repeaterFixture = setupRepeaterFixture();
+		const itemPreset: CompositeWidgetPreset = {
+			...PRESET,
+			options: [ { ...PRESET.options[ 0 ], styles: { feature_text: PRESET.options[ 0 ].styles.label } } ],
+		};
+		const overriddenTextId = repeaterFixture.texts[ 1 ].id;
+		jest.mocked( getElementStylesInheritance ).mockImplementation(
+			( elementId ) =>
+				( {
+					getSnapshot: () => ( {
+						color: [
+							{
+								provider:
+									elementId === overriddenTextId ? 'document-elements-1' : WIDGET_STYLES_PROVIDER_KEY,
+							},
+							{ provider: WIDGET_STYLES_PROVIDER_KEY },
+						],
+					} ),
+				} ) as unknown as StylesInheritanceAPI
+		);
+
+		// Act
+		const result = isPresetOverridden( {
+			rootId: repeaterFixture.root.id,
+			preset: itemPreset,
+			optionId: 'dark',
+			readPartSnapshot: createPartSnapshotReader( 'desktop' ),
+		} );
+
+		// Assert
+		expect( result ).toBe( true );
+		cleanupRepeaterFixture();
 	} );
 
 	it( 'should ignore state variants and unknown options', () => {

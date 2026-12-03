@@ -34,9 +34,15 @@ class Template_Parts {
 	}
 
 	/**
+	 * `$repeated_names` comes from the definition's repeaters (`Repeaters::get_repeated_part_names()`); without it,
+	 * names used more than once in the template are treated as repeated.
+	 *
+	 * @param array         $template
+	 * @param string[]|null $repeated_names
+	 *
 	 * @return array<string, array{type: string, slot?: true, repeated?: true}> Part name => its element type, and whether it's a slot or repeated.
 	 */
-	public static function describe( array $template ): array {
+	public static function describe( array $template, ?array $repeated_names = null ): array {
 		$parts = [];
 
 		self::walk( $template, function ( array &$element, string $part ) use ( &$parts ) {
@@ -47,8 +53,10 @@ class Template_Parts {
 			}
 		} );
 
-		foreach ( self::get_repeated_names( $template ) as $part ) {
-			$parts[ $part ]['repeated'] = true;
+		foreach ( $repeated_names ?? self::get_repeated_names( $template ) as $part ) {
+			if ( isset( $parts[ $part ] ) ) {
+				$parts[ $part ]['repeated'] = true;
+			}
 		}
 
 		return $parts;

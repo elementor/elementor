@@ -5,8 +5,8 @@ import {
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
-import { AtomIcon, WidgetsIcon } from '@elementor/icons';
-import { Box, ToggleButton, ToggleButtonGroup } from '@elementor/ui';
+import { AtomIcon, WidgetsGridIcon } from '@elementor/icons';
+import { ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../consts';
@@ -56,15 +56,17 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 					border: 0,
 					height: 24,
 					px: 1,
-					gap: 0.5,
-					borderRadius: 1,
-					textTransform: 'none',
+					width: 55.5,
+					minWidth: 0,
+					borderRadius: '4px',
 					color: 'text.primary',
 					'&.Mui-selected, &.Mui-selected:hover': {
 						backgroundColor: 'common.white',
+						borderRadius: '6px',
 						boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.12)',
 					},
 					'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
+					'&.Mui-disabled': { color: 'action.disabled', border: 0 },
 				},
 			} }
 		>
@@ -73,23 +75,13 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 				aria-label={ __( 'Atomic elements panel', 'elementor' ) }
 			>
 				<AtomIcon sx={ { fontSize: ICON_SIZE } } />
-				{ value === ELEMENTS_PANEL_SELECTION.ATOMIC && <Label>{ __( 'Atomic', 'elementor' ) }</Label> }
 			</ToggleButton>
 			<ToggleButton
 				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
 				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
 			>
-				<WidgetsIcon sx={ { fontSize: ICON_SIZE } } />
-				{ value === ELEMENTS_PANEL_SELECTION.NON_ATOMIC && <Label>{ __( 'Legacy', 'elementor' ) }</Label> }
+				<WidgetsGridIcon sx={ { fontSize: ICON_SIZE } } />
 			</ToggleButton>
 		</ToggleButtonGroup>
-	);
-}
-
-function Label( { children }: React.PropsWithChildren ) {
-	return (
-		<Box component="span" sx={ { fontSize: 13, fontWeight: 500, lineHeight: '18px' } }>
-			{ children }
-		</Box>
 	);
 }
