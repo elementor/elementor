@@ -35,6 +35,22 @@ class Nesting_Guard {
 		) );
 	}
 
+	/**
+	 * @return string[] Errors that inserting the subtrees under the parent would introduce.
+	 */
+	public static function collect_insertion_errors( array $document_tree, string $parent_id, array $subtrees ): array {
+		$ancestors = self::find_ancestor_chain( $document_tree, $parent_id );
+
+		if ( empty( $ancestors ) ) {
+			return self::collect_errors( $subtrees );
+		}
+
+		return self::collect_new_errors(
+			self::nest_in_chain( $ancestors, [] ),
+			self::nest_in_chain( $ancestors, $subtrees )
+		);
+	}
+
 	public static function to_wp_error( array $errors ): ?\WP_Error {
 		if ( empty( $errors ) ) {
 			return null;
@@ -45,6 +61,39 @@ class Nesting_Guard {
 			implode( ' ', $errors ),
 			[ 'status' => \WP_Http::BAD_REQUEST ]
 		);
+	}
+
+	private static function find_ancestor_chain( array $nodes, string $target_id, array $chain = [] ): array {
+		foreach ( $nodes as $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+
+			$next_chain = array_merge( $chain, [ $node ] );
+
+			if ( (string) ( $node['id'] ?? '' ) === $target_id ) {
+				return $next_chain;
+			}
+
+			$found = self::find_ancestor_chain( $node['elements'] ?? [], $target_id, $next_chain );
+
+			if ( ! empty( $found ) ) {
+				return $found;
+			}
+		}
+
+		return [];
+	}
+
+	private static function nest_in_chain( array $chain, array $leaf_children ): array {
+		$children = $leaf_children;
+
+		foreach ( array_reverse( $chain ) as $ancestor ) {
+			$ancestor['elements'] = $children;
+			$children = [ $ancestor ];
+		}
+
+		return $children;
 	}
 
 	private static function walk( array $nodes, ?array $anchor, ?array $menu, array &$errors ): void {

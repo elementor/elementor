@@ -227,6 +227,66 @@ class Test_Nesting_Guard extends TestCase {
 		$this->assertSame( [], $errors );
 	}
 
+	public function test_collect_insertion_errors__rejects_link_inserted_under_linked_ancestor() {
+		// Arrange
+		$document = [
+			$this->node( 'outer', 'e-flexbox', $this->linked(), [
+				$this->node( 'inner', 'e-flexbox' ),
+			] ),
+		];
+		$inserted = [ $this->node( 'new', 'e-button', $this->linked() ) ];
+
+		// Act
+		$errors = Nesting_Guard::collect_insertion_errors( $document, 'inner', $inserted );
+
+		// Assert
+		$this->assertCount( 1, $errors );
+		$this->assertStringContainsString( 'new', $errors[0] );
+	}
+
+	public function test_collect_insertion_errors__rejects_menu_inserted_under_menu() {
+		// Arrange
+		$document = [
+			$this->node( 'menu', 'e-menu', [], [
+				$this->node( 'items', 'e-menu-items' ),
+			] ),
+		];
+		$inserted = [ $this->node( 'new', 'e-menu' ) ];
+
+		// Act
+		$errors = Nesting_Guard::collect_insertion_errors( $document, 'items', $inserted );
+
+		// Assert
+		$this->assertCount( 1, $errors );
+	}
+
+	public function test_collect_insertion_errors__allows_insertion_at_document_root() {
+		// Arrange
+		$inserted = [ $this->node( 'new', 'e-menu' ) ];
+
+		// Act
+		$errors = Nesting_Guard::collect_insertion_errors( [], 'document', $inserted );
+
+		// Assert
+		$this->assertSame( [], $errors );
+	}
+
+	public function test_collect_insertion_errors__ignores_violations_already_in_the_ancestors() {
+		// Arrange
+		$document = [
+			$this->node( 'outer', 'e-flexbox', $this->linked(), [
+				$this->node( 'inner', 'e-button', $this->linked() ),
+			] ),
+		];
+		$inserted = [ $this->node( 'new', 'e-heading' ) ];
+
+		// Act
+		$errors = Nesting_Guard::collect_insertion_errors( $document, 'outer', $inserted );
+
+		// Assert
+		$this->assertSame( [], $errors );
+	}
+
 	private function node( string $id, string $type, array $settings = [], array $children = [] ): array {
 		return [
 			'id' => $id,
