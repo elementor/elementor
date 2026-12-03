@@ -20,6 +20,7 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { getEmptyFilterMessage, STRUCTURE_FILTER_POPOVER_WIDTH_PX } from './structure-filter-messages';
+import { getStructureFilterPopoverAnchorPosition } from './structure-filter-popover-position';
 import { type StructureFilterKind, type StructureIndicationsFilterApi } from './types';
 
 type Props = {
@@ -51,30 +52,9 @@ const rowHoverSx = {
 	},
 };
 
-const getCanvasFacingPopoverOrigins = ( isRtl: boolean ) => {
-	if ( isRtl ) {
-		return {
-			anchorOrigin: {
-				horizontal: 'right' as const,
-				vertical: 'bottom' as const,
-			},
-			transformOrigin: {
-				horizontal: 'left' as const,
-				vertical: 'top' as const,
-			},
-		};
-	}
-
-	return {
-		anchorOrigin: {
-			horizontal: 'left' as const,
-			vertical: 'bottom' as const,
-		},
-		transformOrigin: {
-			horizontal: 'right' as const,
-			vertical: 'top' as const,
-		},
-	};
+type AnchorPosition = {
+	left: number;
+	top: number;
 };
 
 export function StructureFilterPopover( { api }: Props ) {
@@ -86,12 +66,12 @@ export function StructureFilterPopover( { api }: Props ) {
 		setStructureFilters,
 	} = api;
 
-	const [ anchorEl, setAnchorEl ] = useState< HTMLElement | null >( null );
+	const [ anchorPosition, setAnchorPosition ] = useState< AnchorPosition | null >( null );
 	const [ filters, setFilters ] = useState( () => getStructureFilters() );
 	const [ indicationVisibility, setIndicationVisibilityState ] = useState( () => getIndicationVisibility() );
 	const theme = useTheme();
-	const { anchorOrigin, transformOrigin } = getCanvasFacingPopoverOrigins( 'rtl' === theme.direction );
-	const isPopoverOpen = Boolean( anchorEl );
+	const isRtl = 'rtl' === theme.direction;
+	const isPopoverOpen = Boolean( anchorPosition );
 	const isFiltering = filters.interactions || filters.css;
 	const tooltipTitle = isFiltering
 		? __( 'Structure filters active', 'elementor' )
@@ -149,7 +129,20 @@ export function StructureFilterPopover( { api }: Props ) {
 		setStructureFilters( cleared );
 		setFilters( cleared );
 		scheduleStructureIndicationsSync();
-		setAnchorEl( null );
+		setAnchorPosition( null );
+	};
+
+	const closePopover = () => {
+		setAnchorPosition( null );
+	};
+
+	const togglePopover = ( event: React.MouseEvent< HTMLElement > ) => {
+		if ( isPopoverOpen ) {
+			closePopover();
+			return;
+		}
+
+		setAnchorPosition( getStructureFilterPopoverAnchorPosition( event.currentTarget, isRtl ) );
 	};
 
 	return (
@@ -158,9 +151,7 @@ export function StructureFilterPopover( { api }: Props ) {
 				<ToggleButton
 					aria-expanded={ String( isPopoverOpen ) }
 					aria-label={ tooltipTitle }
-					onClick={ ( event: React.MouseEvent< HTMLElement > ) => {
-						setAnchorEl( isPopoverOpen ? null : event.currentTarget );
-					} }
+					onClick={ togglePopover }
 					selected={ isPopoverOpen || isFiltering }
 					size="tiny"
 					value="structure-filter"
@@ -169,11 +160,11 @@ export function StructureFilterPopover( { api }: Props ) {
 				</ToggleButton>
 			</Tooltip>
 			<Popover
-				anchorEl={ anchorEl }
-				anchorOrigin={ anchorOrigin }
+				anchorPosition={ anchorPosition ?? undefined }
+				anchorReference="anchorPosition"
 				disableAutoFocus
 				marginThreshold={ 8 }
-				onClose={ () => setAnchorEl( null ) }
+				onClose={ closePopover }
 				open={ isPopoverOpen }
 				slotProps={ {
 					paper: {
@@ -184,7 +175,6 @@ export function StructureFilterPopover( { api }: Props ) {
 						sx: {
 							border: 'none',
 							boxSizing: 'border-box',
-							marginTop: '6px',
 							maxWidth: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
 							width: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
 						},
@@ -193,7 +183,10 @@ export function StructureFilterPopover( { api }: Props ) {
 				sx={ {
 					maxWidth: `${ STRUCTURE_FILTER_POPOVER_WIDTH_PX }px`,
 				} }
-				transformOrigin={ transformOrigin }
+				transformOrigin={ {
+					horizontal: 'left',
+					vertical: 'top',
+				} }
 			>
 				<PopoverHeader
 					actions={
@@ -214,7 +207,7 @@ export function StructureFilterPopover( { api }: Props ) {
 							: []
 					}
 					icon={ <FilterIcon aria-hidden fontSize="tiny" /> }
-					onClose={ () => setAnchorEl( null ) }
+					onClose={ closePopover }
 					sx={ { pl: 2, pr: 1 } }
 					title={ __( 'Filters', 'elementor' ) }
 				/>

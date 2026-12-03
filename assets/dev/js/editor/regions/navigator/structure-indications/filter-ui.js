@@ -1,4 +1,5 @@
 import { resolveEmptyFilterMessage } from './empty-filter-message';
+import { getStructureFilterPopoverPosition } from './popover-position';
 import { isStructureCustomCssAvailable } from './feature';
 import { scheduleStructureIndicationsSync } from './sync';
 import {
@@ -129,16 +130,10 @@ const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 			return;
 		}
 
-		const bounds = button.getBoundingClientRect();
-		const viewportWidth = document.documentElement.clientWidth;
-		const rtl = 'rtl' === getComputedStyle( button ).direction;
-		const filterWidthVar = 'var(--e-editor-navigator-structure-filter-width)';
-		const left = rtl
-			? `clamp(8px, ${ bounds.right }px, ${ viewportWidth }px - ${ filterWidthVar } - 8px)`
-			: `clamp(8px, ${ bounds.left }px - ${ filterWidthVar }, ${ viewportWidth }px - ${ filterWidthVar } - 8px)`;
+		const { left, top } = getStructureFilterPopoverPosition( button );
 
-		popover.style.left = left;
-		popover.style.top = `clamp(8px, ${ bounds.bottom + 6 }px, 100dvh - 225px)`;
+		popover.style.left = `${ left }px`;
+		popover.style.top = `clamp(8px, ${ top }px, 100dvh - 225px)`;
 		renderPopover();
 	} );
 
