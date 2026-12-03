@@ -83,25 +83,30 @@ export const SvgMediaControl = createControl(
 		const hasOwnValue =
 			( svgValue !== null && svgValue !== undefined ) || ( iconValue !== null && iconValue !== undefined );
 
+		const hasUnionPlaceholder = unionPlaceholder !== undefined && unionPlaceholder !== null;
 		const inheritsUnionPlaceholder =
-			unionRawValue === undefined || ( unionRawValue === null && unionPlaceholder != null );
+			unionRawValue === undefined || ( unionRawValue === null && hasUnionPlaceholder );
 		const isCompactExplicitlyEmpty =
-			controlVariant === 'compact' && unionRawValue === null && unionPlaceholder == null;
+			controlVariant === 'compact' && unionRawValue === null && ! hasUnionPlaceholder;
 
-		const previewSvgValue = isCompactExplicitlyEmpty
-			? null
-			: controlVariant === 'compact' && inheritsUnionPlaceholder
-				? svgPlaceholder
-				: hasOwnValue
-					? svgValue
-					: svgPlaceholder;
-		const previewIconValue = isCompactExplicitlyEmpty
-			? null
-			: controlVariant === 'compact' && inheritsUnionPlaceholder
-				? iconPlaceholder
-				: hasOwnValue
-					? iconValue
-					: iconPlaceholder;
+		const resolveUnionPreviewValue = < T, >( ownValue: T, placeholderValue: T ) => {
+			if ( isCompactExplicitlyEmpty ) {
+				return null;
+			}
+
+			if ( controlVariant === 'compact' && inheritsUnionPlaceholder ) {
+				return placeholderValue;
+			}
+
+			if ( hasOwnValue ) {
+				return ownValue;
+			}
+
+			return placeholderValue;
+		};
+
+		const previewSvgValue = resolveUnionPreviewValue( svgValue, svgPlaceholder );
+		const previewIconValue = resolveUnionPreviewValue( iconValue, iconPlaceholder );
 
 		const { data: attachment, isFetching } = useWpMediaAttachment( previewSvgValue?.id?.value || null );
 		const src = isCompactExplicitlyEmpty ? null : attachment?.url ?? previewSvgValue?.url?.value ?? null;
@@ -204,9 +209,6 @@ export const SvgMediaControl = createControl(
 		}, [ iconLibraryPopoverState.isOpen, controlVariant ] );
 
 		const iconLibraryWidth = iconLibraryAnchor?.width ?? ICON_LIBRARY_POPOVER_WIDTH;
-		const hasSelection = Boolean(
-			( svgValue !== null && svgValue !== undefined ) || ( iconValue !== null && iconValue !== undefined )
-		);
 		const hasCompactLibrarySelection = ! isCompactExplicitlyEmpty && Boolean( selectedIconClass || src );
 
 		const iconLibraryPopover =

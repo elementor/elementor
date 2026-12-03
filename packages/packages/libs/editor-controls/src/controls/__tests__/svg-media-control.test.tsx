@@ -10,7 +10,6 @@ import { IconLibraryPopover } from '../icon-library/icon-library-popover';
 import { resolveProviderIconPreviewSvg, useProviderIconSvg } from '../icon-library/icon-library-providers';
 import { useFontAwesome7Catalog } from '../icon-library/use-font-awesome-7-catalog';
 import { SvgMediaControl } from '../svg-media-control';
-import { SVG_MEDIA_COMPACT_GROUP_TEST_ID } from '../svg-media-compact';
 import { SVG_MEDIA_ACTION_GROUP_TEST_ID, SVG_MEDIA_CONTROL_CONTAINER_TEST_ID } from '../svg-media-overlay';
 
 const SVG_CONTROL_LEFT = 72;
@@ -742,8 +741,8 @@ describe( 'SvgMediaControl', () => {
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
 
 		// Assert.
-		expect( screen.getByTestId( SVG_MEDIA_COMPACT_GROUP_TEST_ID ) ).toBeInTheDocument();
-		expect( screen.queryByTestId( SVG_MEDIA_ACTION_GROUP_TEST_ID ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'group', { name: 'Icon' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'group', { name: 'SVG' } ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'None' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Upload SVG' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();

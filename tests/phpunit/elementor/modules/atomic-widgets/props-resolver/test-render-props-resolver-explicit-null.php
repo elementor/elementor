@@ -3,6 +3,7 @@
 namespace Elementor\Testing\Modules\AtomicWidgets\PropsResolver;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Union_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -41,7 +42,7 @@ class Test_Render_Props_Resolver_Explicit_Null extends Elementor_Test_Base {
 		$this->assertSame( 'fallback', $resolved['item'] );
 	}
 
-	public function test_resolve__explicit_null_skips_default() {
+	public function test_resolve__explicit_null_on_scalar_uses_default() {
 		// Arrange.
 		$schema = [
 			'item' => String_Prop_Type::make()->default( String_Prop_Type::generate( 'fallback' ) ),
@@ -52,6 +53,22 @@ class Test_Render_Props_Resolver_Explicit_Null extends Elementor_Test_Base {
 		$resolved = $resolver->resolve( $schema, [ 'item' => null ] );
 
 		// Assert.
-		$this->assertNull( $resolved['item'] );
+		$this->assertSame( 'fallback', $resolved['item'] );
+	}
+
+	public function test_resolve__explicit_null_on_union_skips_default() {
+		// Arrange.
+		$schema = [
+			'svg' => Union_Prop_Type::create_from(
+				String_Prop_Type::make()->default( String_Prop_Type::generate( 'fallback' ) )
+			),
+		];
+		$resolver = Render_Props_Resolver::for_settings();
+
+		// Act.
+		$resolved = $resolver->resolve( $schema, [ 'svg' => null ] );
+
+		// Assert.
+		$this->assertNull( $resolved['svg'] );
 	}
 }

@@ -101,7 +101,11 @@ class Render_Props_Resolver extends Props_Resolver {
 		$default = $prop_type->get_default() ?? null;
 
 		if ( null === $prop_value ) {
-			return $prop_is_set ? null : $default;
+			if ( $prop_is_set && $prop_type instanceof Union_Prop_Type ) {
+				return null;
+			}
+
+			return $default;
 		}
 
 		if ( ! Dynamic_Prop_Type::is_dynamic_prop_value( $prop_value ) ) {
