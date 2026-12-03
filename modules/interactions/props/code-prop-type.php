@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Code_Prop_Type extends Plain_Prop_Type {
+	static $KIND = 'string';
+
 	const MAX_LENGTH = 20000;
 
 	public static function get_key(): string {
