@@ -1698,6 +1698,84 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'existing-1', $elements[0]['id'] );
 	}
 
+	public function test_execute__leaves_out_a_second_toggle_composed_into_an_existing_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			[
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'id' => 'existing-menu',
+				'settings' => [],
+				'elements' => [
+					[ 'elType' => 'e-menu-items', 'widgetType' => 'e-menu-items', 'id' => 'items', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-entry', 'widgetType' => 'e-menu-entry', 'id' => 'entry', 'settings' => [], 'elements' => [
+							[ 'elType' => 'e-menu-item', 'widgetType' => 'e-menu-item', 'id' => 'item', 'settings' => [], 'elements' => [] ],
+						] ],
+					] ],
+					[ 'elType' => 'e-menu-toggle', 'widgetType' => 'e-menu-toggle', 'id' => 'toggle', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-toggle-closed', 'widgetType' => 'e-menu-toggle-closed', 'id' => 'closed', 'settings' => [], 'elements' => [] ],
+						[ 'elType' => 'e-menu-toggle-open', 'widgetType' => 'e-menu-toggle-open', 'id' => 'open', 'settings' => [], 'elements' => [] ],
+					] ],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu-toggle configuration-id="extra"><e-menu-toggle-closed/><e-menu-toggle-open/></e-menu-toggle>',
+			'parent_id' => 'existing-menu',
+			'mode' => 'append',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertNotEmpty( $result['omitted'] );
+		$this->assertSame( 'e-menu-toggle', $result['omitted'][0]['element_type'] );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$toggles = array_filter( $menu['elements'], fn( $child ) => 'e-menu-toggle' === ( $child['elType'] ?? '' ) );
+		$this->assertCount( 1, $toggles );
+	}
+
+	public function test_execute__keeps_a_valid_entry_composed_into_an_existing_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			[
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'id' => 'existing-menu',
+				'settings' => [],
+				'elements' => [
+					[ 'elType' => 'e-menu-items', 'widgetType' => 'e-menu-items', 'id' => 'items', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-entry', 'widgetType' => 'e-menu-entry', 'id' => 'entry', 'settings' => [], 'elements' => [
+							[ 'elType' => 'e-menu-item', 'widgetType' => 'e-menu-item', 'id' => 'item', 'settings' => [], 'elements' => [] ],
+						] ],
+					] ],
+					[ 'elType' => 'e-menu-toggle', 'widgetType' => 'e-menu-toggle', 'id' => 'toggle', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-toggle-closed', 'widgetType' => 'e-menu-toggle-closed', 'id' => 'closed', 'settings' => [], 'elements' => [] ],
+						[ 'elType' => 'e-menu-toggle-open', 'widgetType' => 'e-menu-toggle-open', 'id' => 'open', 'settings' => [], 'elements' => [] ],
+					] ],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>',
+			'parent_id' => 'items',
+			'mode' => 'append',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( [], $result['omitted'] ?? [], json_encode( $result['omitted'] ?? [] ) );
+	}
+
 	public function test_execute__mode_replace_children_removes_existing_and_inserts_new() {
 		// Arrange
 		$this->act_as_admin();

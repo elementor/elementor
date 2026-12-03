@@ -66,6 +66,52 @@ class Menu_Structure_Guard {
 	}
 
 	/**
+	 * Re-checks the Menu that the new subtrees are composed into, so a shell added to an existing Menu is caught.
+	 *
+	 * @param array[]       $ancestors Chain of nodes from the document root to the composition parent.
+	 * @param callable|null $labeler   Optional fn( array $node ): string naming an element in the report.
+	 *
+	 * @return array{nodes: array, omitted: array}
+	 */
+	public static function sanitize_into( array $nodes, array $ancestors, ?callable $labeler = null ): array {
+		$label = $labeler ?? fn( array $node ) => (string) ( $node['id'] ?? '' );
+		$menu = null;
+
+		foreach ( $ancestors as $ancestor ) {
+			if ( self::MENU === Nesting_Guard::get_type( $ancestor ) ) {
+				$menu = $ancestor;
+			}
+		}
+
+		if ( null === $menu ) {
+			return [ 'nodes' => $nodes, 'omitted' => [] ];
+		}
+
+		$omitted = [];
+		$kept = [];
+		$menu_kept = $menu;
+
+		foreach ( $nodes as $index => $node ) {
+			if ( ! is_array( $node ) ) {
+				$kept[] = $node;
+				continue;
+			}
+
+			$type = Nesting_Guard::get_type( $node );
+
+			if ( in_array( $type, [ self::ITEMS, self::TOGGLE ], true ) && self::count_children_of_type( $menu_kept, $type ) > 0 ) {
+				$omitted[] = self::removal( $node, [ $index ], self::KIND_INCOMPLETE_MENU, sprintf( 'The Menu already has an <%s>, so the new one was left out.', $type ), (string) ( $menu['id'] ?? '' ), $label );
+				continue;
+			}
+
+			$kept[] = $node;
+			$menu_kept['elements'] = array_merge( self::children_of( $menu_kept ), [ $node ] );
+		}
+
+		return [ 'nodes' => $kept, 'omitted' => $omitted ];
+	}
+
+	/**
 	 * Position of a child among its parent's locked children, or null when the parent is not a Menu part.
 	 */
 	public static function canonical_rank( string $parent_type, string $child_type ): ?int {
@@ -215,6 +261,10 @@ class Menu_Structure_Guard {
 	private static function find_menu_problem( array $menu ): ?string {
 		$items = self::first_child_of_type( $menu, self::ITEMS );
 		$toggle = self::first_child_of_type( $menu, self::TOGGLE );
+
+		if ( self::count_children_of_type( $menu, self::ITEMS ) > 1 || self::count_children_of_type( $menu, self::TOGGLE ) > 1 ) {
+			return 'A Menu needs exactly one <e-menu-items> and one <e-menu-toggle>, but it has more than one, so the Menu was left out.';
+		}
 
 		if ( ! $items ) {
 			return 'A Menu needs an <e-menu-items> child that holds its entries, so the Menu was left out.';

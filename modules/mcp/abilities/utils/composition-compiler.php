@@ -168,7 +168,11 @@ final class Composition_Compiler {
 		$menu_structure = Menu_Structure_Guard::sanitize( $subtrees, $label );
 		$subtrees = $this->apply_omissions( $menu_structure, $dom, $xml_parser, $warnings, $omitted );
 
-		$nesting = Nesting_Guard::sanitize( $subtrees, Nesting_Guard::find_ancestor_chain( $document_tree, $parent_id ), [], $label );
+		$ancestors = Nesting_Guard::find_ancestor_chain( $document_tree, $parent_id );
+		$into_menu = Menu_Structure_Guard::sanitize_into( $subtrees, $ancestors, $label );
+		$subtrees = $this->apply_omissions( $into_menu, $dom, $xml_parser, $warnings, $omitted );
+
+		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
 		$subtrees = $this->apply_omissions( $nesting, $dom, $xml_parser, $warnings, $omitted );
 
 		return [
