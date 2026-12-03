@@ -53,6 +53,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use PHPUnit\Framework\TestCase;
@@ -244,6 +245,36 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertSame( 'interaction_invalid', $warning['code'] ?? null );
 		$this->assertSame( 'hero', $warning['config_id'] ?? null );
 		$this->assertStringContainsString( 'elementor://interactions/schema', $warning['message'] ?? '' );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
+
+	public function test_apply__too_long_code_returns_code_too_long_warning() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->valid_interaction();
+		$interaction['animation']['effect'] = 'code';
+		$interaction['animation']['code_effect'] = [
+			'selected' => 1,
+			'options' => [
+				[ 'name' => 'Short', 'code' => 'fx.animate( element, { opacity: 1 } );' ],
+				[ 'name' => 'Long', 'code' => str_repeat( 'a', Code_Prop_Type::MAX_LENGTH + 1 ) ],
+			],
+		];
+
+		// Act.
+		$result = $applier->apply( $index, [
+			'hero' => [ $interaction ],
+		] );
+
+		// Assert.
+		$warnings = $result['warnings']->all();
+		$this->assertNull( $result['error'] );
+		$this->assertCount( 1, $warnings );
+		$this->assertSame( 'code_effect_code_too_long', $warnings[0]['code'] ?? null );
+		$this->assertSame( 'hero', $warnings[0]['config_id'] ?? null );
+		$this->assertStringContainsString( 'option(s) 1 ', $warnings[0]['message'] ?? '' );
+		$this->assertStringContainsString( (string) Code_Prop_Type::MAX_LENGTH, $warnings[0]['message'] ?? '' );
 		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
 	}
 

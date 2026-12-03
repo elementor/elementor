@@ -4,6 +4,7 @@ namespace Elementor\Modules\Mcp\Abilities\Appliers;
 
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
@@ -93,6 +94,22 @@ class Interactions_Applier {
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
 
 			if ( null === $resolved || ! $prop_type->validate( $resolved ) ) {
+				$too_long_options = $this->find_too_long_code_options( $plain_item );
+
+				if ( ! empty( $too_long_options ) ) {
+					$warnings->add(
+						'code_effect_code_too_long',
+						sprintf(
+							'Interaction at index %d was not saved: the code of code effect option(s) %s is longer than %d bytes. Shorten the code and retry.',
+							$item_index,
+							implode( ', ', $too_long_options ),
+							Code_Prop_Type::MAX_LENGTH
+						),
+						$config_id
+					);
+					continue;
+				}
+
 				$warnings->add(
 					'interaction_invalid',
 					sprintf(
@@ -108,5 +125,20 @@ class Interactions_Applier {
 		}
 
 		return $built;
+	}
+
+	private function find_too_long_code_options( array $plain_item ): array {
+		$options = $plain_item['animation']['code_effect']['options'] ?? [];
+		$too_long = [];
+
+		foreach ( is_array( $options ) ? array_values( $options ) : [] as $option_index => $option ) {
+			$code = $option['code'] ?? null;
+
+			if ( is_string( $code ) && strlen( $code ) > Code_Prop_Type::MAX_LENGTH ) {
+				$too_long[] = $option_index;
+			}
+		}
+
+		return $too_long;
 	}
 }
