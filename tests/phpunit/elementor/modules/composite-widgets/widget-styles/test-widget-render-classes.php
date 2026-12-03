@@ -15,9 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Widget_Render_Classes extends Elementor_Test_Base {
-	const ICON_BUTTON_PATH = __DIR__ . '/../../../../../../modules/composite-widgets/schema/examples/icon-button.json';
+	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const MIGRATIONS_DIR = __DIR__ . '/../../../../../../migrations/';
 	const LOCAL_CLASS = 'e-label-local';
+	const WIDGET_ID = 'test/icon-button';
 
 	private Widgets_Definitions_Registry $registry;
 
@@ -30,7 +31,7 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 			Widget_Definition_Validator::make(),
 			new Definition_Migrator( Migrations_Orchestrator::make( self::MIGRATIONS_DIR ) )
 		);
-		$this->registry->register_from_json( self::ICON_BUTTON_PATH );
+		$this->registry->register( $this->icon_button_fixture() );
 
 		( new Widget_Render_Classes( fn () => $this->registry->all() ) )->register_hooks();
 	}
@@ -49,9 +50,9 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		$html = $this->render( $root );
 
 		// Assert.
-		$this->assertMatchesRegularExpression( '/class="[^"]*e-w-elementor_icon-button__root [^"]*e-w-elementor_icon-button__root--button_style--outline/', $html );
+		$this->assertMatchesRegularExpression( '/class="[^"]*e-w-test_icon-button__root [^"]*e-w-test_icon-button__root--button_style--outline/', $html );
 		$this->assertMatchesRegularExpression(
-			'/class="[^"]*e-w-elementor_icon-button__label--button_style--outline ' . self::LOCAL_CLASS . '/',
+			'/class="[^"]*e-w-test_icon-button__label--button_style--outline ' . self::LOCAL_CLASS . '/',
 			$html
 		);
 	}
@@ -75,7 +76,7 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 			'elType' => 'e-flexbox',
 			'part' => 'root',
 			'widget' => [
-				'id' => 'elementor/icon-button',
+				'id' => self::WIDGET_ID,
 				'version' => 1,
 				'values' => [ 'presets' => $presets ],
 			],
@@ -94,6 +95,16 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 				],
 			],
 		];
+	}
+
+	/**
+	 * Under its own id: the module renders the native Icon button's classes for `elementor/icon-button` too.
+	 */
+	private function icon_button_fixture(): array {
+		$definition = wp_json_file_decode( self::ICON_BUTTON_PATH, [ 'associative' => true ] );
+		$definition['id'] = self::WIDGET_ID;
+
+		return $definition;
 	}
 
 	private function render( array $root_data ): string {
