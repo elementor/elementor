@@ -16,6 +16,7 @@ import {
 } from './interactions-shared-utils.js';
 
 const SUPPORTED_TRIGGERS = [ 'load', 'scrollIn', 'scrollOut' ];
+const CODE_EFFECT = 'code';
 const SUPPORTED_EFFECTS = [ 'fade', 'slide', 'scale' ];
 
 function isSupportedInteraction( animationConfig ) {
@@ -23,10 +24,7 @@ function isSupportedInteraction( animationConfig ) {
 }
 
 export function hasCodeEffect( interaction ) {
-	const payload = ( 'interaction-item' === interaction?.$$type && interaction?.value ) ? interaction.value : interaction;
-	const animation = unwrapInteractionValue( payload?.animation );
-
-	return !! animation?.code_effect;
+	return CODE_EFFECT === extractAnimationConfig( interaction )?.effect;
 }
 
 function skipInteraction( animationConfig ) {

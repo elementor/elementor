@@ -21,6 +21,8 @@ import { type PlainCustomEffect, toCustomEffectPropValue } from './custom-effect
 import { getInteractionsConfig } from './get-interactions-config';
 import { generateTempInteractionId } from './temp-id-utils';
 
+const CODE_EFFECT = 'code';
+
 export const createString = ( value: string ): StringPropValue => ( {
 	$$type: 'string',
 	value,
@@ -139,7 +141,7 @@ export const createAnimationPreset = ( {
 		value: {
 			effect: createString( effect ),
 			...( customEffectProp !== undefined && { custom_effect: customEffectProp } ),
-			...( codeEffect !== undefined && { code_effect: codeEffect } ),
+			...( effect === CODE_EFFECT && codeEffect !== undefined && { code_effect: codeEffect } ),
 			type: createString( type ),
 			direction: createString( direction ?? '' ),
 			timing_config: createTimingConfig( duration, delay ),

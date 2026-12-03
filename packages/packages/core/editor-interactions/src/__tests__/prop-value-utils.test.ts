@@ -171,6 +171,14 @@ describe( 'createAnimationPreset code effect', () => {
 		expect( result.value.code_effect ).toBe( codeEffect );
 	} );
 
+	it( 'should drop the code effect when the effect is not code', () => {
+		// Act
+		const result = createAnimationPreset( { ...baseProps, effect: 'fade', codeEffect } );
+
+		// Assert
+		expect( result.value ).not.toHaveProperty( 'code_effect' );
+	} );
+
 	it( 'should not write a code effect key when it is not given', () => {
 		// Act
 		const result = createAnimationPreset( baseProps );

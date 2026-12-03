@@ -125,6 +125,26 @@ describe( 'interactions-utils', () => {
 		} );
 	} );
 
+	describe( 'hasCodeEffect stale data', () => {
+		it( 'should be false when a stale code effect remains on a preset effect', () => {
+			const item = {
+				$$type: 'interaction-item',
+				value: {
+					trigger: { $$type: 'string', value: 'load' },
+					animation: {
+						$$type: 'animation-preset-props',
+						value: {
+							effect: { $$type: 'string', value: 'fade' },
+							code_effect: { $$type: 'code-effect', value: {} },
+						},
+					},
+				},
+			};
+
+			expect( hasCodeEffect( item ) ).toBe( false );
+		} );
+	} );
+
 	describe( 'getKeyframes', () => {
 		it( 'should generate fade in keyframes without direction', () => {
 			const result = getKeyframes( 'fade', 'in', '' );
