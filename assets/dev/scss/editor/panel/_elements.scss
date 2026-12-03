@@ -139,6 +139,15 @@
 			}
 		}
 
+		&--disabled {
+
+			.elementor-element {
+				cursor: not-allowed;
+				opacity: 0.5;
+				user-select: none;
+			}
+		}
+
 		.eicon-atomic,
 		.e-widget-new-badge {
 			position: absolute;
