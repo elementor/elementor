@@ -1,8 +1,8 @@
+import { isStructureCustomCssAvailable } from './feature';
+
 const INDICATION_INTERACTIONS_KEY = 'structure_indications_interactions';
 const INDICATION_CUSTOM_CSS_KEY = 'structure_indications_custom_css';
 const FILTER_STORAGE_PREFIX = 'elementor/navigator-structure-filter/';
-
-import { isStructureCustomCssAvailable } from './feature';
 
 const DEFAULT_STRUCTURE_FILTERS = {
 	interactions: false,

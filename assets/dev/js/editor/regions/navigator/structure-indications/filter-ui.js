@@ -1,3 +1,4 @@
+import { resolveEmptyFilterMessage } from './empty-filter-message';
 import { isStructureCustomCssAvailable } from './feature';
 import { scheduleStructureIndicationsSync } from './sync';
 import {
@@ -32,17 +33,8 @@ const renderPlainEmptyState = ( emptyContainer, emptyMessage ) => {
 	emptyContainer.toggleAttribute( 'hidden', ! emptyMessage );
 };
 
-const getEmptyMessage = ( filters ) => {
-	if ( filters.interactions && filters.css ) {
-		return __( 'No elements on this page have Interactions or Custom CSS.', 'elementor' );
-	}
-
-	if ( filters.interactions ) {
-		return __( 'No elements on this page have Interactions.', 'elementor' );
-	}
-
-	return __( 'No elements on this page have Custom CSS.', 'elementor' );
-};
+const EDS_FILTER_POPOVER_POLL_MS = 200;
+const EDS_FILTER_POPOVER_POLL_TIMEOUT_MS = 20000;
 
 const mountPlainStructureFilterPopover = ( host, button, emptyContainer ) => {
 	const popover = document.createElement( 'div' );
@@ -274,16 +266,16 @@ export const mountStructureIndicationsFilterUi = ( layoutView ) => {
 			button = null;
 			popoverView = mountReactStructureFilterPopover( { host } );
 			mountEmptyHost();
-		}, 200 );
+		}, EDS_FILTER_POPOVER_POLL_MS );
 
-		window.setTimeout( () => window.clearInterval( waitForEds ), 20000 );
+		window.setTimeout( () => window.clearInterval( waitForEds ), EDS_FILTER_POPOVER_POLL_TIMEOUT_MS );
 	}
 
 	window.addEventListener( 'elementor/navigator/structure-indications/synced', ( event ) => {
 		const { detail } = event;
 		const filters = getStructureFilters();
 		const isFiltering = detail.isFiltering;
-		const emptyMessage = isFiltering && 0 === detail.matchCount ? getEmptyMessage( filters ) : '';
+		const emptyMessage = isFiltering && 0 === detail.matchCount ? resolveEmptyFilterMessage( filters ) : '';
 
 		popoverView.updateControlChrome?.( isFiltering );
 
