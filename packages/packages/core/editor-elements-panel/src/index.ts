@@ -8,5 +8,4 @@ export {
 	useElementsPanelSelection,
 	type ElementsPanelSelection,
 } from './elements-panel-selection';
-export { isAtomicElementsPanelEnabled } from './gate';
 export { useIsLegacyElementsPanelSelected, useOnSwitchToLegacyElementsPanel } from './legacy-mode';

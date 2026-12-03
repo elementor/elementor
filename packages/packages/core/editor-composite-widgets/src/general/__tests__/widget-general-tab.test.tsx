@@ -24,7 +24,11 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 		SettingsControl: ( { control }: { control: Control } ) => {
 			const { element } = actual.useElement();
 
-			return createElement( 'div', null, `${ control.value.label } -> ${ element.id }` );
+			return createElement(
+				'div',
+				{ 'data-control-variant': control.value.props?.controlVariant },
+				`${ control.value.label } -> ${ element.id }`
+			);
 		},
 	};
 } );
@@ -101,6 +105,28 @@ describe( '<WidgetGeneralTab />', () => {
 		expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
 		expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toBeInTheDocument();
 		expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).toBeInTheDocument();
+	} );
+
+	it( 'should render the fields with the compact control variant', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toHaveAttribute(
+			'data-control-variant',
+			'compact'
+		);
+		expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).toHaveAttribute(
+			'data-control-variant',
+			'compact'
+		);
 	} );
 
 	it( "should render the root's own settings after the fields", () => {
