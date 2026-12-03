@@ -408,6 +408,15 @@ describe( 'styles prop resolver', () => {
 			},
 		},
 		{
+			name: 'cursor',
+			props: {
+				cursor: stringPropTypeUtil.create( 'grab' ),
+			},
+			expected: {
+				cursor: 'grab',
+			},
+		},
+		{
 			name: 'filter',
 			props: {
 				filter: filters,
