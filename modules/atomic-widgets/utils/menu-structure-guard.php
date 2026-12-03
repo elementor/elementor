@@ -24,15 +24,15 @@ class Menu_Structure_Guard {
 	const KIND_INCOMPLETE_MENU = 'incomplete_menu';
 	const KIND_UNUSED_SUBMENU_LAYER = 'unused_submenu_layer';
 
-	const MENU = 'e-menu';
-	const ITEMS = 'e-menu-items';
-	const ENTRY = 'e-menu-entry';
-	const ITEM = 'e-menu-item';
-	const TOGGLE = 'e-menu-toggle';
-	const TOGGLE_CLOSED = 'e-menu-toggle-closed';
-	const TOGGLE_OPEN = 'e-menu-toggle-open';
-	const SUBMENU_TRIGGER = 'e-menu-submenu-trigger';
-	const SUBMENU = 'e-menu-submenu';
+	const MENU = Menu_Element_Types::MENU;
+	const ITEMS = Menu_Element_Types::ITEMS;
+	const ENTRY = Menu_Element_Types::ENTRY;
+	const ITEM = Menu_Element_Types::ITEM;
+	const TOGGLE = Menu_Element_Types::TOGGLE;
+	const TOGGLE_CLOSED = Menu_Element_Types::TOGGLE_CLOSED;
+	const TOGGLE_OPEN = Menu_Element_Types::TOGGLE_OPEN;
+	const SUBMENU_TRIGGER = Menu_Element_Types::SUBMENU_TRIGGER;
+	const SUBMENU = Menu_Element_Types::SUBMENU;
 
 	const SUBMENU_FLAG = 'submenu';
 
