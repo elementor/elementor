@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\Interactions;
 
+use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Validators\Breakpoints_Value as BreakpointsValueValidator;
 use Elementor\Modules\Interactions\Validators\Code_Effect_Value;
 use Elementor\Modules\Interactions\Validators\Custom_Effect_Value;
@@ -113,7 +114,9 @@ class Validation {
 		$list_of_interactions = $this->decode_interactions( $interactions );
 
 		foreach ( $list_of_interactions as $interaction ) {
-			if ( $this->is_valid_interaction_item( $interaction ) ) {
+			$interaction = $this->with_stored_code_effect( $interaction );
+
+			if ( null !== $interaction && $this->is_valid_interaction_item( $interaction ) ) {
 				$sanitized['items'][] = $interaction;
 				$this->increment_interactions_counter_for( $element_id );
 			}
@@ -159,33 +162,29 @@ class Validation {
 			return false;
 		}
 
-		return $this->is_code_effect_permitted( $item );
+		return true;
 	}
 
-	private function is_code_effect_permitted( array $item ): bool {
-		if ( ! Code_Effect_Value::is_effect( $item['value']['animation']['value'] ) || Code_Effect_Authoring::is_active() ) {
-			return true;
+	private function with_stored_code_effect( $item ) {
+		$animation_value = $item['value']['animation']['value'] ?? null;
+
+		if ( ! is_array( $animation_value ) || ! Code_Effect_Value::is_effect( $animation_value ) || Code_Effect_Authoring::is_active() ) {
+			return $item;
 		}
 
 		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+		$stored_item = is_string( $interaction_id ) ? ( $this->stored_code_effect_items[ $interaction_id ] ?? null ) : null;
 
-		if ( ! is_string( $interaction_id ) || ! isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
-			return false;
+		if ( null === $stored_item ) {
+			return null;
 		}
 
-		return $this->normalize( $this->stored_code_effect_items[ $interaction_id ] ) === $this->normalize( $item );
-	}
+		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge(
+			$stored_item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [],
+			$animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? []
+		);
 
-	private function normalize( array $value ): array {
-		foreach ( $value as $key => $item ) {
-			if ( is_array( $item ) ) {
-				$value[ $key ] = $this->normalize( $item );
-			}
-		}
-
-		ksort( $value );
-
-		return $value;
+		return $item;
 	}
 
 	private function is_valid_trigger_prop( $data ) {
