@@ -21,6 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 	const NUMBER_FIELDS = [ 'min', 'max', 'step' ];
 
+	const REQUIRED_STRING_FIELDS = [ 'key', 'label', 'control' ];
+
 	public function resolve( $plain_value ) {
 		if ( ! is_array( $plain_value ) ) {
 			return null;
@@ -30,15 +32,19 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 			return $plain_value;
 		}
 
-		$value_type = Code_Effect_Param_Prop_Type::CONTROL_VALUE_TYPES[ $plain_value['control'] ?? '' ] ?? null;
+		if ( ! $this->has_string_fields( $plain_value, self::REQUIRED_STRING_FIELDS ) ) {
+			return null;
+		}
 
-		if ( null === $value_type || ! isset( $plain_value['key'], $plain_value['label'] ) ) {
+		$value_type = Code_Effect_Param_Prop_Type::CONTROL_VALUE_TYPES[ $plain_value['control'] ] ?? null;
+
+		if ( null === $value_type ) {
 			return null;
 		}
 
 		$param = [
-			'key' => String_Prop_Type::generate( (string) $plain_value['key'] ),
-			'label' => String_Prop_Type::generate( (string) $plain_value['label'] ),
+			'key' => String_Prop_Type::generate( $plain_value['key'] ),
+			'label' => String_Prop_Type::generate( $plain_value['label'] ),
 			'control' => String_Prop_Type::generate( $plain_value['control'] ),
 		];
 
@@ -50,6 +56,16 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		);
 
 		return Code_Effect_Param_Prop_Type::generate( $param );
+	}
+
+	private function has_string_fields( array $plain_value, array $fields ): bool {
+		foreach ( $fields as $field ) {
+			if ( ! isset( $plain_value[ $field ] ) || ! is_string( $plain_value[ $field ] ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private function resolve_value_fields( array $plain_value, string $value_type ): array {

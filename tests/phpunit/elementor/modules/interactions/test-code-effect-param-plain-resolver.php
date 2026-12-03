@@ -102,6 +102,39 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 		$this->assertNull( $result );
 	}
 
+	public function test_resolve__returns_null_for_a_non_string_control() {
+		// Arrange.
+		$plain = $this->plain_param( [ 'control' => [ 'slider' ] ] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertNull( $result );
+	}
+
+	public function test_resolve__returns_null_for_a_non_string_key() {
+		// Arrange.
+		$plain = $this->plain_param( [ 'key' => [ 'scale' ] ] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertNull( $result );
+	}
+
+	public function test_resolve__returns_null_for_a_non_string_label() {
+		// Arrange.
+		$plain = $this->plain_param( [ 'label' => [ 'Scale' ] ] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertNull( $result );
+	}
+
 	public function test_resolve__passes_a_typed_value_through() {
 		// Arrange.
 		$typed = [ '$$type' => 'code-effect-param', 'value' => [] ];
