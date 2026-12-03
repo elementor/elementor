@@ -576,14 +576,14 @@ class Test_Validation extends TestCase {
 		$this->assertNotEmpty( $result['elements'][0]['interactions'] );
 	}
 
-	private function code_item( array $animation_overrides ): array {
-		$interaction = $this->create_prop_type_interaction( 'load', 'code', 'in', '', 100, 0, '1' );
+	private function code_item( array $animation_overrides, string $interaction_id = '1' ): array {
+		$interaction = $this->create_prop_type_interaction( 'load', 'code', 'in', '', 100, 0, $interaction_id );
 		$interaction['value']['animation']['value'] = array_merge( $interaction['value']['animation']['value'], $animation_overrides );
 
 		return $interaction;
 	}
 
-	private function document_with_code_item( array $animation_overrides ): array {
+	private function document_with_code_item( array $animation_overrides, string $interaction_id = '1' ): array {
 		return [
 			'elements' => [
 				[
@@ -591,7 +591,7 @@ class Test_Validation extends TestCase {
 					'elType' => 'e-flexbox',
 					'settings' => [],
 					'interactions' => json_encode( [
-						'items' => [ $this->code_item( $animation_overrides ) ],
+						'items' => [ $this->code_item( $animation_overrides, $interaction_id ) ],
 						'version' => 1,
 					] ),
 				],
@@ -710,17 +710,120 @@ class Test_Validation extends TestCase {
 		$this->assertEquals( [], $result['elements'][0]['interactions'] );
 	}
 
-	public function test_sanitize__removes_a_code_effect_item_stored_under_another_interaction_id() {
+	public function test_sanitize__keeps_a_duplicated_code_effect_item_with_a_temp_id_and_its_edited_values() {
 		// Arrange.
-		$animation_overrides = [ 'code_effect' => $this->create_code_effect() ];
-		$document = $this->document_with_code_item( $animation_overrides );
-		$validation = new Validation( [ 'other-id' => $this->code_item( $animation_overrides ) ] );
+		$stored_effect = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ], 0 );
+		$edited_param = $this->create_code_effect_param( [ 'value' => [ '$$type' => 'number', 'value' => 1.8 ] ] );
+		$edited_effect = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $edited_param ] ), $this->create_code_effect_option() ], 1 );
+		$document = $this->document_with_code_item( [ 'code_effect' => $edited_effect ], 'temp-abc' );
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$saved = json_decode( $result['elements'][0]['interactions'], true );
+		$this->assertSame( $edited_effect, $saved['items'][0]['value']['animation']['value']['code_effect'] );
+	}
+
+	public function test_sanitize__removes_a_code_effect_item_with_a_temp_id_when_its_definition_changed() {
+		// Arrange.
+		$modified_option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => 'alert(1)' ] ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $modified_option ] ) ], 'temp-abc' );
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $this->create_code_effect() ] ) ] );
 
 		// Act.
 		$result = $validation->sanitize( $document );
 
 		// Assert.
 		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_code_effect_item_with_a_temp_id_when_nothing_is_stored() {
+		// Arrange.
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect() ], 'temp-abc' );
+
+		// Act.
+		$result = $this->validation()->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__keeps_the_stored_options_when_an_editor_save_sends_more_or_fewer_options() {
+		// Arrange.
+		$stored_effect = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ] );
+		$extra_option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => 'alert(1)' ] ] );
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
+
+		// Act.
+		$with_more = $validation->sanitize( $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option(), $extra_option ] ) ] ) );
+		$with_fewer = $validation->sanitize( $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $this->create_code_effect_option() ] ) ] ) );
+
+		// Assert.
+		foreach ( [ $with_more, $with_fewer ] as $result ) {
+			$saved = json_decode( $result['elements'][0]['interactions'], true );
+			$this->assertSame( $stored_effect, $saved['items'][0]['value']['animation']['value']['code_effect'] );
+		}
+	}
+
+	public function test_sanitize__keeps_the_stored_option_order_when_an_editor_save_reorders_options() {
+		// Arrange.
+		$first = $this->create_code_effect_option( [ 'name' => [ '$$type' => 'string', 'value' => 'First' ] ] );
+		$second = $this->create_code_effect_option( [ 'name' => [ '$$type' => 'string', 'value' => 'Second' ] ] );
+		$stored_effect = $this->create_code_effect( [ $first, $second ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $second, $first ] ) ] );
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$saved = json_decode( $result['elements'][0]['interactions'], true );
+		$this->assertSame( $stored_effect, $saved['items'][0]['value']['animation']['value']['code_effect'] );
+	}
+
+	public function test_sanitize__removes_a_stored_code_effect_item_with_a_selected_out_of_range() {
+		// Arrange.
+		$stored_effect = $this->create_code_effect();
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( null, 4 ) ] );
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__does_not_restore_a_stored_code_effect_item_the_editor_removed() {
+		// Arrange.
+		$document = [ 'elements' => [ [ 'id' => '1', 'elType' => 'e-flexbox', 'settings' => [] ] ] ];
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $this->create_code_effect() ] ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'interactions', $result['elements'][0] );
+	}
+
+	public function test_sanitize__drops_a_code_effect_payload_from_an_item_with_another_effect() {
+		// Arrange.
+		$item = $this->create_prop_type_interaction( 'load', 'fade', 'in', '', 100, 0, '1' );
+		$item['value']['animation']['value']['code_effect'] = $this->create_code_effect();
+		$document = [ 'elements' => [ [ 'id' => '1', 'elType' => 'e-flexbox', 'settings' => [], 'interactions' => json_encode( [ 'items' => [ $item ], 'version' => 1 ] ) ] ] ];
+
+		// Act.
+		$editor_result = $this->validation()->sanitize( $document );
+		$authoring_result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
+
+		// Assert.
+		foreach ( [ $editor_result, $authoring_result ] as $result ) {
+			$saved = json_decode( $result['elements'][0]['interactions'], true );
+			$this->assertCount( 1, $saved['items'] );
+			$this->assertArrayNotHasKey( 'code_effect', $saved['items'][0]['value']['animation']['value'] );
+		}
 	}
 
 	public function test_sanitize__removes_a_code_effect_item_with_an_invalid_code_effect() {

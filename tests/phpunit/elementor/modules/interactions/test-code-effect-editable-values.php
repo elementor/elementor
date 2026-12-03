@@ -71,4 +71,30 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 		$this->assertSame( $stored, Code_Effect_Editable_Values::merge( $stored, 'invalid' ) );
 		$this->assertSame( $stored, Code_Effect_Editable_Values::merge( $stored, [ 'value' => [ 'options' => [ 'value' => 'invalid' ] ] ] ) );
 	}
+
+	public function test_has_same_definition__ignores_selected_param_values_and_key_order() {
+		// Arrange.
+		$stored = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ], 0 );
+		$edited_param = $this->create_code_effect_param( [ 'value' => $this->number( 1.9 ) ] );
+		$incoming = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $edited_param ] ), $this->create_code_effect_option() ], 1 );
+		$incoming['value'] = array_reverse( $incoming['value'], true );
+
+		// Act & Assert.
+		$this->assertTrue( Code_Effect_Editable_Values::has_same_definition( $stored, $incoming ) );
+	}
+
+	public function test_has_same_definition__detects_changed_code_definition_options_and_invalid_data() {
+		// Arrange.
+		$stored = $this->create_code_effect();
+		$changed_code = $this->create_code_effect( [ $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => 'alert(1)' ] ] ) ] );
+		$changed_param = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $this->create_code_effect_param( [ 'max' => $this->number( 10 ) ] ) ] ) ] );
+		$more_options = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ] );
+
+		// Act & Assert.
+		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, $changed_code ) );
+		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, $changed_param ) );
+		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, $more_options ) );
+		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, null ) );
+		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, [ 'value' => 'invalid' ] ) );
+	}
 }

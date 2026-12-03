@@ -168,23 +168,52 @@ class Validation {
 	private function with_stored_code_effect( $item ) {
 		$animation_value = $item['value']['animation']['value'] ?? null;
 
-		if ( ! is_array( $animation_value ) || ! Code_Effect_Value::is_effect( $animation_value ) || Code_Effect_Authoring::is_active() ) {
+		if ( ! is_array( $animation_value ) ) {
 			return $item;
 		}
 
-		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
-		$stored_item = is_string( $interaction_id ) ? ( $this->stored_code_effect_items[ $interaction_id ] ?? null ) : null;
+		if ( ! Code_Effect_Value::is_effect( $animation_value ) ) {
+			unset( $item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] );
 
-		if ( null === $stored_item ) {
+			return $item;
+		}
+
+		if ( Code_Effect_Authoring::is_active() ) {
+			return $item;
+		}
+
+		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
+		$stored_code_effect = $this->find_stored_code_effect( $item, $incoming_code_effect );
+
+		if ( null === $stored_code_effect ) {
 			return null;
 		}
 
-		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge(
-			$stored_item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [],
-			$animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? []
-		);
+		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $stored_code_effect, $incoming_code_effect );
 
 		return $item;
+	}
+
+	private function find_stored_code_effect( array $item, $incoming_code_effect ): ?array {
+		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+
+		if ( is_string( $interaction_id ) && isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
+			return $this->get_code_effect( $this->stored_code_effect_items[ $interaction_id ] );
+		}
+
+		foreach ( $this->stored_code_effect_items as $stored_item ) {
+			$stored_code_effect = $this->get_code_effect( $stored_item );
+
+			if ( Code_Effect_Editable_Values::has_same_definition( $stored_code_effect, $incoming_code_effect ) ) {
+				return $stored_code_effect;
+			}
+		}
+
+		return null;
+	}
+
+	private function get_code_effect( array $item ): array {
+		return $item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
 	}
 
 	private function is_valid_trigger_prop( $data ) {
