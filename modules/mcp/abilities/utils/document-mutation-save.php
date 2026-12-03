@@ -4,6 +4,7 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Core\Base\Document;
 use Elementor\Core\Utils\Document\Document_Mutator;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -19,7 +20,9 @@ class Document_Mutation_Save {
 		Document $document,
 		array $elements
 	) {
-		return self::ensure_document( $mutator->save_as_draft( $document, $elements, true ) );
+		return self::ensure_document( Code_Effect_Authoring::run(
+			fn() => $mutator->save_as_draft( $document, $elements, true )
+		) );
 	}
 
 	/**

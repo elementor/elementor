@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Validation;
 
 require_once __DIR__ . '/utils.php';
@@ -574,10 +576,14 @@ class Test_Validation extends TestCase {
 		$this->assertNotEmpty( $result['elements'][0]['interactions'] );
 	}
 
-	private function document_with_code_item( array $animation_overrides ): array {
+	private function code_item( array $animation_overrides ): array {
 		$interaction = $this->create_prop_type_interaction( 'load', 'code', 'in', '', 100, 0, '1' );
 		$interaction['value']['animation']['value'] = array_merge( $interaction['value']['animation']['value'], $animation_overrides );
 
+		return $interaction;
+	}
+
+	private function document_with_code_item( array $animation_overrides ): array {
 		return [
 			'elements' => [
 				[
@@ -585,7 +591,7 @@ class Test_Validation extends TestCase {
 					'elType' => 'e-flexbox',
 					'settings' => [],
 					'interactions' => json_encode( [
-						'items' => [ $interaction ],
+						'items' => [ $this->code_item( $animation_overrides ) ],
 						'version' => 1,
 					] ),
 				],
@@ -593,7 +599,18 @@ class Test_Validation extends TestCase {
 		];
 	}
 
-	public function test_sanitize__keeps_a_valid_code_effect_item() {
+	public function test_sanitize__keeps_a_valid_code_effect_item_while_authoring() {
+		// Arrange.
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect() ] );
+
+		// Act.
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
+
+		// Assert.
+		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_new_code_effect_item_when_not_authoring() {
 		// Arrange.
 		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect() ] );
 
@@ -601,7 +618,47 @@ class Test_Validation extends TestCase {
 		$result = $this->validation()->sanitize( $document );
 
 		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__keeps_a_stored_code_effect_item_when_not_authoring() {
+		// Arrange.
+		$animation_overrides = [ 'code_effect' => $this->create_code_effect() ];
+		$document = $this->document_with_code_item( $animation_overrides );
+		$validation = new Validation( [ '1' => $this->code_item( $animation_overrides ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
 		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_modified_code_effect_item_when_not_authoring() {
+		// Arrange.
+		$stored_item = $this->code_item( [ 'code_effect' => $this->create_code_effect() ] );
+		$modified_option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => 'alert(1)' ] ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $modified_option ] ) ] );
+		$validation = new Validation( [ '1' => $stored_item ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_code_effect_item_stored_under_another_interaction_id() {
+		// Arrange.
+		$animation_overrides = [ 'code_effect' => $this->create_code_effect() ];
+		$document = $this->document_with_code_item( $animation_overrides );
+		$validation = new Validation( [ 'other-id' => $this->code_item( $animation_overrides ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
 	}
 
 	public function test_sanitize__removes_a_code_effect_item_with_an_invalid_code_effect() {
@@ -609,7 +666,7 @@ class Test_Validation extends TestCase {
 		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [] ) ] );
 
 		// Act.
-		$result = $this->validation()->sanitize( $document );
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
 
 		// Assert.
 		$this->assertEquals( [], $result['elements'][0]['interactions'] );
@@ -620,7 +677,7 @@ class Test_Validation extends TestCase {
 		$document = $this->document_with_code_item( [] );
 
 		// Act.
-		$result = $this->validation()->sanitize( $document );
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
 
 		// Assert.
 		$this->assertEquals( [], $result['elements'][0]['interactions'] );
@@ -631,9 +688,27 @@ class Test_Validation extends TestCase {
 		$document = $this->document_with_code_item( [ 'effect' => [ '$$type' => 'string', 'value' => 'unknown' ] ] );
 
 		// Act.
-		$result = $this->validation()->sanitize( $document );
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
 
 		// Assert.
 		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	/**
+	 * @dataProvider additional_effects
+	 */
+	public function test_sanitize__removes_an_additional_effect_item_without_its_payload( string $effect ) {
+		// Arrange.
+		$document = $this->document_with_code_item( [ 'effect' => [ '$$type' => 'string', 'value' => $effect ] ] );
+
+		// Act.
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function additional_effects(): array {
+		return array_map( fn( $effect ) => [ $effect ], Presets::ADDITIONAL_EFFECTS );
 	}
 }

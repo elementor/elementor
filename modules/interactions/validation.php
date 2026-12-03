@@ -20,6 +20,12 @@ class Validation {
 	private const VALID_DIRECTIONS = [ '', 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right' ];
 	private const VALID_REPEAT_MODES = [ '', 'loop', 'times' ];
 
+	private array $stored_code_effect_items;
+
+	public function __construct( array $stored_code_effect_items = [] ) {
+		$this->stored_code_effect_items = $stored_code_effect_items;
+	}
+
 	public function sanitize( $document ) {
 		return $this->sanitize_document_data( $document );
 	}
@@ -153,7 +159,17 @@ class Validation {
 			return false;
 		}
 
-		return true;
+		return $this->is_code_effect_permitted( $item );
+	}
+
+	private function is_code_effect_permitted( array $item ): bool {
+		if ( ! Code_Effect_Value::is_effect( $item['value']['animation']['value'] ) || Code_Effect_Authoring::is_active() ) {
+			return true;
+		}
+
+		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+
+		return is_string( $interaction_id ) && ( $this->stored_code_effect_items[ $interaction_id ] ?? null ) === $item;
 	}
 
 	private function is_valid_trigger_prop( $data ) {
