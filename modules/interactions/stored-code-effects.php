@@ -32,7 +32,7 @@ class Stored_Code_Effects {
 		return $items;
 	}
 
-	private static function collect_from_elements( $elements ): array {
+	public static function collect_from_elements( $elements ): array {
 		if ( ! is_array( $elements ) ) {
 			return [];
 		}

@@ -169,7 +169,23 @@ class Validation {
 
 		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
 
-		return is_string( $interaction_id ) && ( $this->stored_code_effect_items[ $interaction_id ] ?? null ) === $item;
+		if ( ! is_string( $interaction_id ) || ! isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
+			return false;
+		}
+
+		return $this->normalize( $this->stored_code_effect_items[ $interaction_id ] ) === $this->normalize( $item );
+	}
+
+	private function normalize( array $value ): array {
+		foreach ( $value as $key => $item ) {
+			if ( is_array( $item ) ) {
+				$value[ $key ] = $this->normalize( $item );
+			}
+		}
+
+		ksort( $value );
+
+		return $value;
 	}
 
 	private function is_valid_trigger_prop( $data ) {

@@ -10,6 +10,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Code effects are dropped by any document save that is not marked with `Code_Effect_Authoring::run()`.
+ * MCP abilities that write elements must save through `elements_preserving_live_status()`, or wrap their own
+ * save in `Code_Effect_Authoring::run()`, otherwise the code effects they apply are stripped.
+ */
 class Document_Mutation_Save {
 
 	/**

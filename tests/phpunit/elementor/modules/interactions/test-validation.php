@@ -634,6 +634,22 @@ class Test_Validation extends TestCase {
 		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
 	}
 
+	public function test_sanitize__keeps_a_stored_code_effect_item_when_only_the_key_order_differs() {
+		// Arrange.
+		$animation_overrides = [ 'code_effect' => $this->create_code_effect() ];
+		$document = $this->document_with_code_item( $animation_overrides );
+		$validation = new Validation( [ '1' => $this->code_item( $animation_overrides ) ] );
+		$reordered_item = array_reverse( $this->code_item( $animation_overrides ), true );
+		$reordered_item['value'] = array_reverse( $reordered_item['value'], true );
+		$document['elements'][0]['interactions'] = json_encode( [ 'items' => [ $reordered_item ], 'version' => 1 ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
+	}
+
 	public function test_sanitize__removes_a_modified_code_effect_item_when_not_authoring() {
 		// Arrange.
 		$stored_item = $this->code_item( [ 'code_effect' => $this->create_code_effect() ] );
