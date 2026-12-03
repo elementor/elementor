@@ -94,14 +94,30 @@ const pluginList: PluginConfig[] = [
 	{ pluginName: 'make-column-clickable-elementor', installSource: 'api' },
 	{ pluginName: 'metform', installSource: 'cli' },
 	// Freemius redirects the first admin request after activation to the plugin's dashboard.
+<<<<<<< HEAD
 	{ pluginName: 'music-player-for-elementor', installSource: 'cli' },
+=======
+	{
+		pluginName: 'music-player-for-elementor',
+		installSource: 'cli',
+		onboardingRedirect: { urlPart: 'page=mpfe-dashboard', dismiss: async () => {} },
+	},
+>>>>>>> 2b519ebd32 (Internal: Cherry-pick plugin tester redirect fixes to release/stable (#38561))
 	{ pluginName: 'ooohboi-steroids-for-elementor', installSource: 'api' },
 	{ pluginName: 'post-grid-elementor-addon', installSource: 'api' },
 	{ pluginName: 'powerpack-lite-for-elementor', installSource: 'api' },
 	{ pluginName: 'premium-addons-for-elementor', installSource: 'cli' },
 	{ pluginName: 'rife-elementor-extensions', installSource: 'api' },
 	// Freemius redirects the first admin request after activation to the plugin's dashboard.
+<<<<<<< HEAD
 	{ pluginName: 'royal-elementor-addons', installSource: 'cli' },
+=======
+	{
+		pluginName: 'royal-elementor-addons',
+		installSource: 'cli',
+		onboardingRedirect: { urlPart: 'page=wpr-addons', dismiss: async () => {} },
+	},
+>>>>>>> 2b519ebd32 (Internal: Cherry-pick plugin tester redirect fixes to release/stable (#38561))
 	{ pluginName: 'sb-elementor-contact-form-db', installSource: 'cli' },
 	{ pluginName: 'skyboot-custom-icons-for-elementor', installSource: 'api' },
 	{ pluginName: 'sticky-header-effects-for-elementor', installSource: 'api' },
