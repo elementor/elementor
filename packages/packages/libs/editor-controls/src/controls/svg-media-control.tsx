@@ -62,7 +62,7 @@ const DEFAULT_CONTROL_VARIANT: ControlVariant = 'default';
 export const SvgMediaControl = createControl(
 	( { label, controlVariant = DEFAULT_CONTROL_VARIANT }: SvgMediaControlProps ) => {
 		const groupLabel = label ?? __( 'SVG', 'elementor' );
-		const { setValue: setUnionValue, value: unionRawValue, placeholder: unionPlaceholder } = useBoundProp();
+		const { setValue: setUnionValue, value: unionRawValue } = useBoundProp();
 		const {
 			value: svgValue,
 			setValue: setSvgValue,
@@ -80,24 +80,20 @@ export const SvgMediaControl = createControl(
 		// isn't broken. If there IS an own value, use it as-is — even if it's only one of the two types —
 		// so we never mix an own value with an unrelated inherited placeholder. This never affects what
 		// setValue writes.
+		const isCompactVariant = controlVariant === 'compact';
+		const compactUnionSvg = svgSrcPropTypeUtil.extract( unionRawValue ?? null );
+		const compactUnionIcon = iconPropTypeUtil.extract( unionRawValue ?? null );
+		const hasCompactSelection =
+			isCompactVariant &&
+			unionRawValue !== null &&
+			unionRawValue !== undefined &&
+			( compactUnionSvg !== null || compactUnionIcon !== null );
+		const isCompactExplicitlyEmpty = isCompactVariant && ! hasCompactSelection;
+
 		const hasOwnValue =
 			( svgValue !== null && svgValue !== undefined ) || ( iconValue !== null && iconValue !== undefined );
 
-		const hasUnionPlaceholder = unionPlaceholder !== undefined && unionPlaceholder !== null;
-		const inheritsUnionPlaceholder =
-			unionRawValue === undefined || ( unionRawValue === null && hasUnionPlaceholder );
-		const isCompactExplicitlyEmpty =
-			controlVariant === 'compact' && unionRawValue === null && ! hasUnionPlaceholder;
-
-		const resolveUnionPreviewValue = < T, >( ownValue: T, placeholderValue: T ) => {
-			if ( isCompactExplicitlyEmpty ) {
-				return null;
-			}
-
-			if ( controlVariant === 'compact' && inheritsUnionPlaceholder ) {
-				return placeholderValue;
-			}
-
+		const resolveDefaultPreviewValue = < T, >( ownValue: T, placeholderValue: T ) => {
 			if ( hasOwnValue ) {
 				return ownValue;
 			}
@@ -105,11 +101,17 @@ export const SvgMediaControl = createControl(
 			return placeholderValue;
 		};
 
-		const previewSvgValue = resolveUnionPreviewValue( svgValue, svgPlaceholder );
-		const previewIconValue = resolveUnionPreviewValue( iconValue, iconPlaceholder );
+		let previewSvgValue = resolveDefaultPreviewValue( svgValue, svgPlaceholder );
+		let previewIconValue = resolveDefaultPreviewValue( iconValue, iconPlaceholder );
+
+		if ( isCompactVariant ) {
+			previewSvgValue = hasCompactSelection ? compactUnionSvg : null;
+			previewIconValue = hasCompactSelection ? compactUnionIcon : null;
+		}
 
 		const { data: attachment, isFetching } = useWpMediaAttachment( previewSvgValue?.id?.value || null );
-		const src = isCompactExplicitlyEmpty ? null : attachment?.url ?? previewSvgValue?.url?.value ?? null;
+		const src =
+			isCompactVariant && ! hasCompactSelection ? null : attachment?.url ?? previewSvgValue?.url?.value ?? null;
 		const { data: allowSvgUpload } = useUnfilteredFilesUpload();
 		const [ unfilteredModalOpenState, setUnfilteredModalOpenState ] = useState( false );
 		const iconLibraryPopoverState = usePopupState( { variant: 'popover' } );
@@ -209,7 +211,7 @@ export const SvgMediaControl = createControl(
 		}, [ iconLibraryPopoverState.isOpen, controlVariant ] );
 
 		const iconLibraryWidth = iconLibraryAnchor?.width ?? ICON_LIBRARY_POPOVER_WIDTH;
-		const hasCompactLibrarySelection = ! isCompactExplicitlyEmpty && Boolean( selectedIconClass || src );
+		const hasCompactLibrarySelection = hasCompactSelection;
 
 		const iconLibraryPopover =
 			iconLibraryAnchor !== null ? (

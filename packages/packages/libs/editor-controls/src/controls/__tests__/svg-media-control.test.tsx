@@ -786,6 +786,32 @@ describe( 'SvgMediaControl', () => {
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
 	} );
 
+	it( 'should not preview a placeholder in the compact variant when the union value is unset', () => {
+		// Arrange.
+		const inheritedSvgUrl = 'https://localhost/inherited.svg';
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = {
+			setValue: jest.fn(),
+			value: undefined,
+			placeholder: {
+				$$type: 'svg-src',
+				value: {
+					id: null,
+					url: { $$type: 'url', value: inheritedSvgUrl },
+				},
+			},
+			bind: 'svg',
+			propType,
+		};
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+
+		// Assert.
+		expect( screen.queryByRole( 'img', { name: 'Preview SVG' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+	} );
+
 	it( 'should open the icon library from the compact preview segment', () => {
 		// Arrange.
 		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );

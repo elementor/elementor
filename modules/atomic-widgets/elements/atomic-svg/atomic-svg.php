@@ -60,6 +60,7 @@ class Atomic_Svg extends Atomic_Widget_Base {
 				Svg_Src_Prop_Type::make()->default_url( static::DEFAULT_SVG_URL )
 			)->add_prop_type( Icon_Prop_Type::make() ),
 			'link' => Link_Prop_Type::make(),
+			'icon_compact_demo' => Union_Prop_Type::create_from( Svg_Src_Prop_Type::make() )->add_prop_type( Icon_Prop_Type::make() ),
 			'attributes' => Attributes_Prop_Type::make()->meta( Overridable_Prop_Type::ignore() ),
 		];
 	}
@@ -85,7 +86,7 @@ class Atomic_Svg extends Atomic_Widget_Base {
 			Link_Control::bind_to( 'link' )
 				->set_placeholder( __( 'Type or paste your URL', 'elementor' ) )
 				->set_label( __( 'Link', 'elementor' ) ),
-			Svg_Control::bind_to( 'svg' )
+			Svg_Control::bind_to( 'icon_compact_demo' )
 				->set_label( __( 'Icon (compact demo)', 'elementor' ) )
 				->set_control_variant( 'compact' ),
 			Text_Control::bind_to( '_cssid' )
