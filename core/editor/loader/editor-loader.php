@@ -269,7 +269,7 @@ final class Editor_Loader {
 
 		return [
 			'ace' => [
-				'src' => "{$assets_url}lib/ace/ace.js",
+				'src' => "{$assets_url}lib/ace/ace.min.js",
 				'deps' => [],
 				'ver' => '1.43.2',
 			],
