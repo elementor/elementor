@@ -8,6 +8,7 @@ import ToolbarMenuItem from '../ui/toolbar-menu-item';
 export type Props = {
 	title: string;
 	icon: ElementType;
+	id?: string;
 	disabled?: boolean;
 	visible?: boolean;
 	onClick?: () => void;

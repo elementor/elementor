@@ -48,7 +48,7 @@ class Preset_Values {
 		return $active;
 	}
 
-	private static function get_presets( array $definition ): array {
+	public static function get_presets( array $definition ): array {
 		return Style_Sections::get_presets( $definition );
 	}
 }
