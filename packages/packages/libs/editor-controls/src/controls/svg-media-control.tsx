@@ -110,12 +110,17 @@ export const SvgMediaControl = createControl(
 			if ( isCompactExplicitlyCleared ) {
 				previewSvgValue = undefined;
 				previewIconValue = undefined;
-			} else if ( hasCompactOwnSelection ) {
-				previewSvgValue = compactUnionSvg ?? undefined;
-				previewIconValue = compactUnionIcon ?? undefined;
-			} else if ( ! hasOwnValue ) {
+			} else if (
+				! hasOwnValue &&
+				unionRawValue === undefined &&
+				! unionSchemaDefault &&
+				( svgPlaceholder || iconPlaceholder )
+			) {
 				previewSvgValue = undefined;
 				previewIconValue = undefined;
+			} else {
+				previewSvgValue = compactUnionSvg ?? previewSvgValue;
+				previewIconValue = compactUnionIcon ?? previewIconValue;
 			}
 		}
 
@@ -222,9 +227,9 @@ export const SvgMediaControl = createControl(
 		const iconLibraryWidth = isCompactVariant
 			? ICON_LIBRARY_POPOVER_WIDTH
 			: iconLibraryAnchor?.width ?? ICON_LIBRARY_POPOVER_WIDTH;
-		const hasCompactLibrarySelection =
+		const hasCompactPreview =
 			! isCompactExplicitlyCleared &&
-			( hasCompactOwnSelection || Boolean( previewSvgValue || previewIconValue ) );
+			( hasCompactOwnSelection || Boolean( previewSvgValue || previewIconValue || src ) );
 
 		const iconLibraryPopover =
 			iconLibraryAnchor !== null ? (
@@ -255,7 +260,7 @@ export const SvgMediaControl = createControl(
 							src={ src }
 							iconClassName={ selectedIconClass }
 							iconLibrary={ selectedIconLibrary }
-							hasLibrarySelection={ hasCompactLibrarySelection }
+							hasCompactPreview={ hasCompactPreview }
 							isNoIconActive={ isCompactExplicitlyCleared }
 							previewButtonRef={ compactPreviewRef }
 							onClear={ handleClearIcon }

@@ -7,8 +7,10 @@ import {
 	type CreateOptions,
 	type PropKey,
 	type Props,
+	type PropsSchema,
 	responsiveFallbackChain,
 	responsivePropTypeUtil,
+	type TransformablePropValue,
 } from '@elementor/editor-props';
 import { type BreakpointId, useActiveBreakpoint, useBreakpoints } from '@elementor/editor-responsive';
 import { undoable } from '@elementor/editor-v1-adapters';
@@ -43,8 +45,7 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 		settings: currentElementSettings,
 	} = useElement();
 
-	const settingValue = currentElementSettings?.[ bind ];
-	const value: Values = settingValue === undefined ? ( {} as Values ) : { [ bind ]: settingValue };
+	const value: Values = resolveSettingsFieldProviderValue( bind, currentElementSettings, propsSchema );
 	const propType = createTopLevelObjectType( { schema: propsSchema } );
 	const ownId = useMemo( () => [ elementId ], [ elementId ] );
 	const targetIds = useSettingsFieldTargets() ?? ownId;
@@ -112,6 +113,31 @@ const ResponsiveBinding = ( { children }: { children: React.ReactNode } ) => {
 		</PropProvider>
 	);
 };
+
+function resolveSettingsFieldProviderValue(
+	bind: PropKey,
+	currentElementSettings: Props | undefined,
+	propsSchema: PropsSchema
+): Values {
+	const hasSettingKey =
+		currentElementSettings !== undefined &&
+		currentElementSettings !== null &&
+		Object.prototype.hasOwnProperty.call( currentElementSettings, bind );
+
+	if ( hasSettingKey ) {
+		return {
+			[ bind ]: ( currentElementSettings?.[ bind ] ?? null ) as TransformablePropValue< string > | null,
+		};
+	}
+
+	const schemaDefault = propsSchema[ bind ]?.default;
+
+	if ( schemaDefault !== undefined && schemaDefault !== null ) {
+		return { [ bind ]: schemaDefault as TransformablePropValue< string > };
+	}
+
+	return {} as Values;
+}
 
 function useUndoableUpdateElementProp( {
 	elementId,
