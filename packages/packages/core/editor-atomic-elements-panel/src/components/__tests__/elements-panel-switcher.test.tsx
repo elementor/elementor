@@ -91,6 +91,43 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( screen.getByLabelText( 'Legacy elements panel' ) ).toHaveFocus();
 	} );
 
+	it( 'should not hand the focus over when the new switcher mounts after the handoff expired', () => {
+		// Arrange.
+		const now = jest.spyOn( Date, 'now' );
+		now.mockReturnValue( 1000 );
+
+		const { unmount } = render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		const legacyButton = screen.getByLabelText( 'Legacy elements panel' );
+		legacyButton.focus();
+		fireEvent.click( legacyButton );
+		unmount();
+
+		// Act.
+		now.mockReturnValue( 5000 );
+
+		render(
+			<ElementsPanelSwitcher
+				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+				isBlocked={ false }
+				open={ open }
+				close={ close }
+			/>
+		);
+
+		// Assert.
+		expect( screen.getByLabelText( 'Legacy elements panel' ) ).not.toHaveFocus();
+
+		now.mockRestore();
+	} );
+
 	it( 'should not take the focus when the switch was not made with the switcher focused', () => {
 		// Arrange.
 		render(

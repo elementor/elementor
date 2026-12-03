@@ -37,15 +37,17 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 
 		const { value: pendingValue, at } = pendingFocus;
 
+		if ( Date.now() - at > FOCUS_HANDOFF_TTL_MS ) {
+			pendingFocus = null;
+
+			return;
+		}
+
 		if ( pendingValue !== value ) {
 			return;
 		}
 
 		pendingFocus = null;
-
-		if ( Date.now() - at > FOCUS_HANDOFF_TTL_MS ) {
-			return;
-		}
 
 		groupRef.current?.querySelector< HTMLElement >( `button[value="${ value }"]` )?.focus();
 	}, [ value ] );
