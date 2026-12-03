@@ -5,7 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\Site;
 use Elementor\Elements_Manager;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
-use Elementor\Modules\EditorAtomicPanel\Module as Editor_Atomic_Panel_Module;
+use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -63,7 +63,7 @@ class Legacy_Panel_Widgets {
 	 * The atomic panel lists saved widgets itself, so the legacy category and favorites items would duplicate them.
 	 */
 	public static function is_enabled(): bool {
-		return ! Editor_Atomic_Panel_Module::is_active();
+		return ! Editor_Experience_Module::is_active();
 	}
 
 	private function register_category( Elements_Manager $elements_manager ): void {

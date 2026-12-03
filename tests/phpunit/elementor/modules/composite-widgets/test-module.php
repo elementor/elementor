@@ -11,7 +11,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
-use Elementor\Modules\EditorAtomicPanel\Module as Editor_Atomic_Panel_Module;
+use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -296,12 +296,12 @@ class Test_Module extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->original_atomic_panel_default = Plugin::$instance->experiments->get_features( Editor_Atomic_Panel_Module::EXPERIMENT_NAME )['default'];
-		Plugin::$instance->experiments->set_feature_default_state( Editor_Atomic_Panel_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
+		$this->original_atomic_panel_default = Plugin::$instance->experiments->get_features( Editor_Experience_Module::EXPERIMENT_NAME )['default'];
+		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
 	}
 
 	public function tearDown(): void {
-		Plugin::$instance->experiments->set_feature_default_state( Editor_Atomic_Panel_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
+		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
 		Plugin::$instance->editor->set_edit_mode( null );
 		\Mock_Pro_License_API::reset();
 

@@ -7,7 +7,7 @@ use Elementor\Elements_Manager;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
-use Elementor\Modules\EditorAtomicPanel\Module as Editor_Atomic_Panel_Module;
+use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Utils;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -93,8 +93,8 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 
 	public function test_register_hooks__places_the_category_right_after_atomic_form() {
 		// Arrange.
-		$this->original_atomic_panel_default = Plugin::$instance->experiments->get_features( Editor_Atomic_Panel_Module::EXPERIMENT_NAME )['default'];
-		Plugin::$instance->experiments->set_feature_default_state( Editor_Atomic_Panel_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
+		$this->original_atomic_panel_default = Plugin::$instance->experiments->get_features( Editor_Experience_Module::EXPERIMENT_NAME )['default'];
+		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
 		( new Legacy_Panel_Widgets() )->register_hooks();
 		$elements_manager = $this->elementor()->elements_manager;
 		$this->reset_categories( $elements_manager );
@@ -114,7 +114,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		if ( isset( $this->original_atomic_panel_default ) ) {
-			Plugin::$instance->experiments->set_feature_default_state( Editor_Atomic_Panel_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
+			Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
 		}
 
 		$this->reset_categories( $this->elementor()->elements_manager );
