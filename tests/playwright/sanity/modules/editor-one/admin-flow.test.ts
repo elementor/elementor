@@ -68,7 +68,7 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 		const page = await context.newPage();
 		const request = page.context().request;
 
-		await wpCli( `wp role create ${ CUSTOM_ROLE } "Test Role"` );
+		await wpCli( `wp role create ${ CUSTOM_ROLE } TestRole` );
 		await wpCli( `wp cap add ${ CUSTOM_ROLE } read edit_posts` );
 
 		users.editor = await apiRequests.createNewUser( request, { username: 'flowEditor', password: 'password', roles: [ 'editor' ] } );
