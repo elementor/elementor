@@ -12,7 +12,7 @@ export const isStructureIndicationsEnabled = () => {
 export const isStructureCustomCssAvailable = () => {
 	const fromConfig = elementor?.config?.structureIndications?.isCustomCssAvailable;
 
-	if ( typeof fromConfig === 'boolean' ) {
+	if ( 'boolean' === typeof fromConfig ) {
 		return fromConfig;
 	}
 

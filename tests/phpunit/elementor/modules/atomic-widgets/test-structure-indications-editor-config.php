@@ -6,12 +6,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/../components/mocks/mock-pro-license-api.php';
-
+/**
+ * Defines ELEMENTOR_PRO_VERSION and loads the Pro license mock — isolate so the full suite is not affected.
+ *
+ * @runTestsInSeparateProcesses
+ * @preserveGlobalState disabled
+ */
 class Test_Structure_Indications_Editor_Config extends Elementor_Test_Base {
 	private bool $pro_version_was_defined = false;
 
 	public function set_up() {
+		require_once __DIR__ . '/../components/mocks/mock-pro-license-api.php';
+
 		parent::set_up();
 
 		update_option( 'elementor_experiment-e_atomic_elements', 'active' );
@@ -27,6 +33,7 @@ class Test_Structure_Indications_Editor_Config extends Elementor_Test_Base {
 	}
 
 	public function tear_down() {
+		\Mock_Pro_License_API::set_license_state( false );
 		\Mock_Pro_License_API::reset();
 
 		parent::tear_down();
