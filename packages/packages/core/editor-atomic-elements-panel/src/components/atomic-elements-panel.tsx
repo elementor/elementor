@@ -124,8 +124,16 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					aria-label={ __( 'Elements panel tabs', 'elementor' ) }
 					sx={ TABS_SX }
 				>
-					<Tab label={ __( 'Elements', 'elementor' ) } { ...getTabProps( 'elements' ) } />
-					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-widgets' ) } />
+					<Tab
+						label={ __( 'Elements', 'elementor' ) }
+						data-guided-tour="elements-tab"
+						{ ...getTabProps( 'elements' ) }
+					/>
+					<Tab
+						label={ __( 'My Widgets', 'elementor' ) }
+						data-guided-tour="my-widgets-tab"
+						{ ...getTabProps( 'my-widgets' ) }
+					/>
 				</Tabs>
 				<PanelBody
 					className={ ENTER_CLASS }

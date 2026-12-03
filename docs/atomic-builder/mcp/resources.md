@@ -54,7 +54,7 @@ Resources expose **labels** for author-facing references. Do not use internal pr
 | `style/best-practices` | Markdown from `static-resources/style/best-practices.md` |
 | `wordpress/best-practices` | Markdown from `static-resources/wordpress/best-practices.md` |
 | `interactions/schema` | LLM JSON Schema for interaction items |
-| `composite-widgets` | `{ usage, widgets, allowed_part_types }`, where each widget has `id`, `title`, `source`, `version`, `archived`, `insertable`, `parts`, `fields` and `repeaters` (`id`, `label`, `item`, `container`, `min`, `max`, `item_fields`, `list_fields`); place one with `<e-widget>` in `build-composition`, with `items: { <repeater id>: <count> }` and item parts as `<configuration-id>.<repeater id>.<n>.<part>` |
+| `composite-widgets` | `{ usage, widgets, allowed_part_types }`, where each widget has `id`, `title`, `source`, `version`, `archived`, `insertable`, `parts`, `fields`, `repeaters` (`id`, `label`, `item`, `container`, `min`, `max`, `item_fields`, `list_fields`) and `presets` (`id`, `label`, `default`, `options` with `id` and `label`); place one with `<e-widget>` in `build-composition`, with `items: { <repeater id>: <count> }`, `presets: { <preset id>: <option id> }` and item parts as `<configuration-id>.<repeater id>.<n>.<part>` |
 | `dynamic-tags` | `[{ name, label, categories, settings }]` via `list-dynamic-tags` proxy |
 
 Cache `watermark` from global-variables to detect stale reads.
