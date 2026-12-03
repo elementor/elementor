@@ -71,13 +71,7 @@ describe( 'ElementsPanelSwitcher', () => {
 	it( 'should disable both options while dragging', () => {
 		// Arrange & Act.
 		mockIsDragging.mockReturnValue( true );
-		render(
-			<ElementsPanelSwitcher
-				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
-				isBlocked={ false }
-				open={ open }
-			/>
-		);
+		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
 
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Atomic elements panel' } ) ).toBeDisabled();
@@ -112,13 +106,7 @@ describe( 'ElementsPanelSwitcher', () => {
 
 	it( 'should render the legacy option with the widgets grid icon that inherits the text color', () => {
 		// Arrange & Act.
-		render(
-			<ElementsPanelSwitcher
-				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
-				isBlocked={ false }
-				open={ open }
-			/>
-		);
+		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
 
 		// Assert.
 		/* eslint-disable testing-library/no-node-access */

@@ -1,6 +1,7 @@
 <?php
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\Interactions\Interactions_Collector;
 use Elementor\Modules\Interactions\Interactions_Frontend_Handler;
 use Elementor\Modules\Interactions\Module;
@@ -19,6 +20,7 @@ class Test_Motion_Build extends TestCase {
 		parent::setUp();
 
 		Plugin::$instance->experiments->add_feature( Module::get_code_interactions_experiment_data() );
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
 		$this->set_code_interactions_experiment( Experiments_Manager::STATE_ACTIVE );
 	}
 
@@ -28,6 +30,7 @@ class Test_Motion_Build extends TestCase {
 
 	protected function tearDown(): void {
 		$this->set_code_interactions_experiment( Experiments_Manager::STATE_INACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
 		Motion_Build::reset();
 		remove_filter( 'script_loader_src', [ Motion_Build::class, 'filter_script_src' ] );
 		wp_deregister_script( Module::HANDLE_MOTION_JS );
