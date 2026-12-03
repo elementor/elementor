@@ -29,6 +29,8 @@ class Test_Module extends Elementor_Test_Base {
 	const LOCKING_WIDGET_ID = 'acme/card';
 	const UNREGISTERED_WIDGET_ID = 'acme/removed';
 
+	private string $original_atomic_panel_default;
+
 	public function test_editor_settings__expose_registered_definitions_without_panel_presets() {
 		// Arrange.
 		new Module();
@@ -294,10 +296,12 @@ class Test_Module extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
+		$this->original_atomic_panel_default = Plugin::$instance->experiments->get_features( Editor_Atomic_Panel_Module::EXPERIMENT_NAME )['default'];
 		Plugin::$instance->experiments->set_feature_default_state( Editor_Atomic_Panel_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
 	}
 
 	public function tearDown(): void {
+		Plugin::$instance->experiments->set_feature_default_state( Editor_Atomic_Panel_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
 		Plugin::$instance->editor->set_edit_mode( null );
 		\Mock_Pro_License_API::reset();
 

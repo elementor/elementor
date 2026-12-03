@@ -13,8 +13,12 @@ use PHPUnit\Framework\TestCase;
  */
 class Test_Code_Interactions_Experiment extends TestCase {
 
+	private string $original_atomic_default;
+
 	protected function setUp(): void {
 		parent::setUp();
+
+		$this->original_atomic_default = Plugin::$instance->experiments->get_features( AtomicWidgetsModule::EXPERIMENT_NAME )['default'];
 
 		Plugin::$instance->experiments->add_feature( Module::get_code_interactions_experiment_data() );
 	}
@@ -27,7 +31,7 @@ class Test_Code_Interactions_Experiment extends TestCase {
 
 		Plugin::$instance->experiments->set_feature_default_state(
 			AtomicWidgetsModule::EXPERIMENT_NAME,
-			Experiments_Manager::STATE_INACTIVE
+			$this->original_atomic_default
 		);
 
 		parent::tearDown();
