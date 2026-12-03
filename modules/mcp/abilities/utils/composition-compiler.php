@@ -6,6 +6,7 @@ use Elementor\Core\Base\Document;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
 use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
 use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
@@ -165,6 +166,14 @@ final class Composition_Compiler {
 		$label = fn( array $node ) => (string) ( $node['id'] ?? Editor_Settings::read( $node )[ Editor_Settings::NAME ] ?? '' );
 		$omitted = [];
 
+		$submenu = ( new Menu_Submenu_Reconciler() )->reconcile( $subtrees, null, $label );
+		$subtrees = $this->apply_omissions( $submenu, $dom, $xml_parser, $warnings, $omitted );
+		$this->sync_submenu_layers_to_dom( $submenu['changes'], $dom, $xml_parser );
+
+		foreach ( $submenu['warnings'] as $warning ) {
+			$warnings->add( $warning['code'], $warning['message'], '' !== $warning['element_id'] ? $warning['element_id'] : null );
+		}
+
 		$menu_structure = Menu_Structure_Guard::sanitize( $subtrees, $label );
 		$subtrees = $this->apply_omissions( $menu_structure, $dom, $xml_parser, $warnings, $omitted );
 
@@ -213,6 +222,55 @@ final class Composition_Compiler {
 		}
 
 		return $result['nodes'];
+	}
+
+	/**
+	 * Mirrors the Submenu layers the reconciler added or removed in the XML, so ids still line up with the saved elements.
+	 *
+	 * @param array[] $changes
+	 */
+	private function sync_submenu_layers_to_dom( array $changes, \DOMDocument $dom, Xml_Parser $xml_parser ): void {
+		$root = $xml_parser->get_root( $dom );
+
+		foreach ( $changes as $change ) {
+			$parent = $root;
+
+			foreach ( $change['parent_path'] as $position ) {
+				$parent = $parent ? ( $xml_parser->get_child_elements( $parent )[ $position ] ?? null ) : null;
+			}
+
+			if ( ! $parent ) {
+				continue;
+			}
+
+			$sibling = $xml_parser->get_child_elements( $parent )[ $change['index'] ] ?? null;
+
+			if ( Menu_Submenu_Reconciler::CHANGE_REMOVED === $change['kind'] ) {
+				if ( $sibling ) {
+					$xml_parser->remove_element( $sibling );
+				}
+
+				continue;
+			}
+
+			$added = $this->create_dom_element( $dom, $change['node'] );
+
+			if ( $sibling ) {
+				$parent->insertBefore( $added, $sibling );
+			} else {
+				$parent->appendChild( $added );
+			}
+		}
+	}
+
+	private function create_dom_element( \DOMDocument $dom, array $node ): \DOMElement {
+		$element = $dom->createElement( Nesting_Guard::get_type( $node ) );
+
+		foreach ( $node['elements'] ?? [] as $child ) {
+			$element->appendChild( $this->create_dom_element( $dom, $child ) );
+		}
+
+		return $element;
 	}
 
 	private function reorder_menu_children( \DOMDocument $dom, Xml_Parser $xml_parser, Warnings_Bag $warnings ): void {
