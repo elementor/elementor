@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Code_Effect_Options_Prop_Type extends Array_Prop_Type {
 	const MIN_OPTIONS = 1;
-	const MAX_OPTIONS = 3;
+	const MAX_OPTIONS = 5;
 
 	public static function get_key(): string {
 		return 'code-effect-options';
