@@ -37,14 +37,17 @@ require_once __DIR__ . '/../composite-widgets/fixtures/closed-structure-factory.
  */
 class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
+	private $original_menu_experiment_state;
+
 	public function set_up() {
 		parent::set_up();
 
+		$this->original_menu_experiment_state = Plugin::$instance->experiments->get_features( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU )['default'];
 		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_ACTIVE );
 	}
 
 	public function tear_down() {
-		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_INACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, $this->original_menu_experiment_state );
 
 		parent::tear_down();
 	}
