@@ -130,19 +130,21 @@ describe( 'SvgMediaPreview', () => {
 		expect( screen.getByRole( 'progressbar', { name: 'Loading icon' } ) ).toBeInTheDocument();
 	} );
 
-	it( 'keeps uploaded svg preview max height at 140px on the default preview size', () => {
+	it( 'should constrain uploaded svg preview to the preview size in compact contexts', () => {
 		// Act.
 		render(
 			<SvgMediaPreview
 				iconClassName={ null }
 				iconLibrary={ null }
 				isFetching={ false }
+				previewSize={ 18 }
 				src="https://example.com/icon.svg"
 			/>
 		);
 
 		// Assert.
-		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveStyle( { maxHeight: '140px' } );
+		const preview = screen.getByRole( 'img', { name: 'Preview SVG' } );
+		expect( preview ).toHaveStyle( { maxHeight: '18px', height: '18px', width: '18px' } );
 	} );
 
 	it( 'falls back to the placeholder for a custom icon that cannot be resolved', () => {

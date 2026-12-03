@@ -43,7 +43,8 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 		settings: currentElementSettings,
 	} = useElement();
 
-	const value = { [ bind ]: currentElementSettings?.[ bind ] ?? null };
+	const settingValue = currentElementSettings?.[ bind ];
+	const value: Values = settingValue === undefined ? ( {} as Values ) : { [ bind ]: settingValue };
 	const propType = createTopLevelObjectType( { schema: propsSchema } );
 	const ownId = useMemo( () => [ elementId ], [ elementId ] );
 	const targetIds = useSettingsFieldTargets() ?? ownId;

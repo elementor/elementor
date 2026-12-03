@@ -683,6 +683,7 @@ class Module extends BaseModule {
 			'.e-heading-base a, .e-paragraph-base a { all: unset; cursor: pointer; }',
 			// Default SVG size. A slot sets the variables; the SVG's own Width and Height outrank `:where()`.
 			'.elementor :where(.e-svg-base) { width: var(--e-svg-width, 65px); height: var(--e-svg-height, 65px); }',
+			'.elementor :where(.e-svg-base:not(:has(> svg))) { display: none; }',
 			'form[data-element_type="e-form"].form-state-success [data-element_type="e-form-success-message"],',
 			'form[data-element_type="e-form"].form-state-error [data-element_type="e-form-error-message"]',
 			'{ display: block; }',

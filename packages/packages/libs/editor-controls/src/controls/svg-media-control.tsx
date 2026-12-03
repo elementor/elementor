@@ -62,7 +62,8 @@ const DEFAULT_CONTROL_VARIANT: ControlVariant = 'default';
 export const SvgMediaControl = createControl(
 	( { label, controlVariant = DEFAULT_CONTROL_VARIANT }: SvgMediaControlProps ) => {
 		const groupLabel = label ?? __( 'SVG', 'elementor' );
-		const { setValue: setUnionValue, value: unionRawValue } = useBoundProp();
+		const { propType: unionPropType, setValue: setUnionValue, value: unionRawValue } = useBoundProp();
+		const unionSchemaDefault = unionPropType?.default;
 		const {
 			value: svgValue,
 			setValue: setSvgValue,
@@ -81,12 +82,14 @@ export const SvgMediaControl = createControl(
 		// so we never mix an own value with an unrelated inherited placeholder. This never affects what
 		// setValue writes.
 		const isCompactVariant = controlVariant === 'compact';
-		const compactUnionSvg = svgSrcPropTypeUtil.extract( unionRawValue ?? null );
-		const compactUnionIcon = iconPropTypeUtil.extract( unionRawValue ?? null );
+		const compactUnionSource = unionRawValue === undefined ? unionSchemaDefault ?? null : unionRawValue ?? null;
+		const compactUnionSvg = svgSrcPropTypeUtil.extract( compactUnionSource );
+		const compactUnionIcon = iconPropTypeUtil.extract( compactUnionSource );
 		const isCompactExplicitlyCleared = isCompactVariant && unionRawValue === null;
 		const hasCompactOwnSelection =
-			unionRawValue !== null &&
-			unionRawValue !== undefined &&
+			! isCompactExplicitlyCleared &&
+			compactUnionSource !== null &&
+			compactUnionSource !== undefined &&
 			( compactUnionSvg !== null || compactUnionIcon !== null );
 
 		const hasOwnValue =

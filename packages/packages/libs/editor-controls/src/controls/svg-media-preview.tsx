@@ -130,15 +130,21 @@ const IconPreviewPlaceholder = ( { previewSize }: { previewSize: number } ) => (
 	/>
 );
 
-const SvgPreview = ( { previewSize, src }: { previewSize: number; src: string | null } ) => (
-	<CardMedia
-		alt={ __( 'Preview SVG', 'elementor' ) }
-		component="img"
-		image={ src }
-		sx={ {
-			color: ICON_PREVIEW_COLOR,
-			maxHeight: DEFAULT_SVG_UPLOAD_MAX_HEIGHT,
-			width: `${ previewSize }px`,
-		} }
-	/>
-);
+const SvgPreview = ( { previewSize, src }: { previewSize: number; src: string | null } ) => {
+	const maxHeight = previewSize < DEFAULT_SVG_UPLOAD_MAX_HEIGHT ? previewSize : DEFAULT_SVG_UPLOAD_MAX_HEIGHT;
+
+	return (
+		<CardMedia
+			alt={ __( 'Preview SVG', 'elementor' ) }
+			component="img"
+			image={ src }
+			sx={ {
+				color: ICON_PREVIEW_COLOR,
+				height: `${ previewSize }px`,
+				maxHeight: `${ maxHeight }px`,
+				objectFit: 'contain',
+				width: `${ previewSize }px`,
+			} }
+		/>
+	);
+};

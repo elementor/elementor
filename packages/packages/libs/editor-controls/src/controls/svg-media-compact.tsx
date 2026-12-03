@@ -17,9 +17,12 @@ const NONE_TOOLTIP = __( 'None', 'elementor' );
 const UPLOAD_SVG_TOOLTIP = __( 'Upload SVG', 'elementor' );
 const ICON_LIBRARY_TOOLTIP = __( 'Icon Library', 'elementor' );
 
+const COMPACT_SEGMENT_GRID_COLUMNS = 'repeat(3, minmax(0, 25%))';
+
 const CompactGroup = styled( Stack )( ( { theme } ) => ( {
 	display: 'grid',
-	gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+	gridTemplateColumns: COMPACT_SEGMENT_GRID_COLUMNS,
+	justifyContent: 'end',
 	width: '100%',
 	border: `1px solid ${ theme.palette.divider }`,
 	borderRadius: '8px',

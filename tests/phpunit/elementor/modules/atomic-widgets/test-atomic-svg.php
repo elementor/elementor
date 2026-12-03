@@ -384,6 +384,7 @@ class Test_Atomic_Svg extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertStringNotContainsString( '<svg', $rendered_output );
+		$this->assertStringNotContainsString( 'e-svg-base', $rendered_output );
 	}
 
 	public function test__initial_config_marks_svg_as_new_in_4_4(): void {
