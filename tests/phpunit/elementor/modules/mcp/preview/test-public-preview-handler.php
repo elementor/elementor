@@ -8,6 +8,8 @@ use Elementor\Core\Files\CSS\Post as Post_CSS;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Cache;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
+use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Names;
 use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
 use Elementor\Modules\Mcp\Preview\Preview_Token;
 use Elementor\Modules\Mcp\Preview\Public_Preview_Handler;
@@ -26,6 +28,11 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 	const LIVE_COLOR = '#111111';
 	const STAGED_COLOR = '#222222';
 	const MIGRATIONS_MANIFEST_HASH = 'manifest-hash';
+	const ICON_BUTTON_ID = 'elementor/icon-button';
+	const ICON_BUTTON_LABEL_PART = 'label';
+	const BUTTON_STYLE_PRESET = 'button_style';
+	const LIVE_BUTTON_STYLE = 'filled';
+	const STAGED_BUTTON_STYLE = 'outline';
 
 	private Public_Preview_Handler $handler;
 
@@ -406,6 +413,32 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		$this->assertNull( $this->get_stored_meta( $post_id, Document::CACHE_META_KEY ) );
 	}
 
+	public function test_valid_token__composite_widget_renders_revision_preset_and_live_keeps_its_own() {
+		// Arrange.
+		new Composite_Widgets_Module();
+		$post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
+		update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
+		update_post_meta( $post_id, '_elementor_data', wp_slash( wp_json_encode( $this->make_icon_button_elements( self::LIVE_BUTTON_STYLE ) ) ) );
+		$live_preset_class = $this->get_label_preset_class( self::LIVE_BUTTON_STYLE );
+		$staged_preset_class = $this->get_label_preset_class( self::STAGED_BUTTON_STYLE );
+		$live_html_before_preview = $this->render_builder_content( $post_id );
+
+		$autosave_id = $this->create_autosave_of( $post_id, wp_json_encode( $this->make_icon_button_elements( self::STAGED_BUTTON_STYLE ) ) );
+		$this->activate_preview( $post_id, $autosave_id );
+
+		// Act.
+		$preview_html = $this->render_builder_content( $post_id );
+		$this->remove_handler_filters();
+		$live_html_after_preview = $this->render_builder_content( $post_id );
+
+		// Assert.
+		$this->assertStringContainsString( $live_preset_class, $live_html_before_preview );
+		$this->assertStringContainsString( $staged_preset_class, $preview_html );
+		$this->assertStringNotContainsString( $live_preset_class, $preview_html );
+		$this->assertStringContainsString( $live_preset_class, $live_html_after_preview );
+		$this->assertStringNotContainsString( $staged_preset_class, $live_html_after_preview );
+	}
+
 	public function test_valid_token__atomic_styles_render_in_request() {
 		// Arrange.
 		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
@@ -455,6 +488,51 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 				],
 			],
 		];
+	}
+
+	private function make_icon_button_elements( string $button_style ): array {
+		return [
+			[
+				'id' => 'root1',
+				'elType' => 'e-flexbox',
+				'part' => 'root',
+				'widget' => [
+					'id' => self::ICON_BUTTON_ID,
+					'version' => 1,
+					'values' => [ 'presets' => [ self::BUTTON_STYLE_PRESET => $button_style ] ],
+				],
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'label1',
+						'elType' => 'widget',
+						'widgetType' => 'e-paragraph',
+						'part' => self::ICON_BUTTON_LABEL_PART,
+						'settings' => [
+							'paragraph' => [ '$$type' => 'string', 'value' => 'Click me' ],
+						],
+						'elements' => [],
+					],
+				],
+			],
+		];
+	}
+
+	private function get_label_preset_class( string $button_style ): string {
+		return Widget_Style_Class_Names::get_preset_option_class_name(
+			self::ICON_BUTTON_ID,
+			self::ICON_BUTTON_LABEL_PART,
+			self::BUTTON_STYLE_PRESET,
+			$button_style
+		);
+	}
+
+	private function render_builder_content( int $post_id ): string {
+		ob_start();
+		$html = Plugin::$instance->frontend->get_builder_content( $post_id );
+		ob_end_clean();
+
+		return $html;
 	}
 
 	private function remove_handler_filters(): void {
