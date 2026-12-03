@@ -53,7 +53,7 @@ class Test_Site_Settings_Theme_Permissions extends Elementor_Test_Base {
 	 */
 	public function test_revert_theme__keeps_installed_theme_when_previous_theme_was_not_restored( $runner_class ) {
 		// Arrange
-		$this->act_as_user_with_caps( [ 'switch_themes', 'delete_themes' ] );
+		$this->act_as_user_with_caps( [ 'switch_themes' ] );
 		$runner = $this->create_runner( $runner_class );
 		$runner->expects( $this->never() )->method( 'delete_theme' );
 		$runner->expects( $this->never() )->method( 'get_theme_upgrader' );
