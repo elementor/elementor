@@ -37,17 +37,11 @@ class Mcp_Discovery extends Feature_Component {
 
 	const SERVER_TITLE = 'Elementor MCP';
 
-	const SERVER_DESCRIPTION = 'Read and edit this Elementor site\'s pages, content and design through MCP tools.';
+	const SERVER_DESCRIPTION = 'Discover and read public pages and content from this Elementor site through MCP tools.';
 
 	const TRANSPORT = 'streamable-http';
 
-	const ARD_ENTRY_TYPE = 'application/json';
-
-	const ARD_REPRESENTATIVE_QUERIES = [
-		'Edit a page on this site with Elementor',
-		'Update the site\'s global colors and fonts',
-		'Create a new landing page layout',
-	];
+	const ARD_ENTRY_TYPE = 'application/mcp-server-card+json';
 
 	const FALLBACK_HOST = 'localhost';
 
@@ -143,14 +137,21 @@ class Mcp_Discovery extends Feature_Component {
 			return $entries;
 		}
 
-		$entries[] = [
-			'identifier'            => Ard_Catalog::build_identifier( 'server', self::SERVER_SLUG ),
-			'displayName'           => self::SERVER_TITLE,
-			'type'                  => self::ARD_ENTRY_TYPE,
-			'url'                   => self::get_server_card_url(),
-			'description'           => self::SERVER_DESCRIPTION,
-			'representativeQueries' => self::ARD_REPRESENTATIVE_QUERIES,
+		$entry = [
+			'identifier'  => Ard_Catalog::build_identifier( 'server', self::SERVER_SLUG ),
+			'displayName' => self::SERVER_TITLE,
+			'type'        => self::ARD_ENTRY_TYPE,
+			'url'         => self::get_server_card_url(),
+			'description' => self::SERVER_DESCRIPTION,
 		];
+
+		$queries = $this->build_representative_queries( $entry['identifier'] );
+
+		if ( ! empty( $queries ) ) {
+			$entry['representativeQueries'] = $queries;
+		}
+
+		$entries[] = $entry;
 
 		return $entries;
 	}
@@ -175,5 +176,12 @@ class Mcp_Discovery extends Feature_Component {
 		$host = strtolower( trim( (string) wp_parse_url( home_url(), PHP_URL_HOST ), '[]' ) );
 
 		return '' !== $host ? $host : self::FALLBACK_HOST;
+	}
+
+	private function build_representative_queries( string $entry_id ): array {
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_mcp_server();
+
+		return $builder->apply_filter_and_finalize( $queries, $entry_id, 'mcp-server' );
 	}
 }

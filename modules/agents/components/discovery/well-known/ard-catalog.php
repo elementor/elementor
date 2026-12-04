@@ -3,6 +3,7 @@
 namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 
 use Elementor\Modules\Agents\Components\Discovery\Openapi_Spec;
+use Elementor\Modules\Agents\Components\Discovery\Representative_Queries_Builder;
 use Elementor\Modules\Agents\Module;
 use Elementor\Plugin;
 
@@ -33,11 +34,6 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 
 	const LLMS_TXT_MEDIA_TYPE = 'text/plain';
 
-	const LLMS_TXT_REPRESENTATIVE_QUERIES = [
-		'What is this website about?',
-		'Which pages on this site are the most important?',
-		'Summarize the content this site offers.',
-	];
 
 	const AGENT_SKILLS_SLUG = 'agent-skills';
 
@@ -146,16 +142,21 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 			return [];
 		}
 
-		return [
-			[
-				'identifier'            => self::build_identifier( 'document', 'llms-txt' ),
-				'displayName'           => 'llms.txt',
-				'type'                  => self::LLMS_TXT_MEDIA_TYPE,
-				'url'                   => $home . Module::LLMS_FILENAME,
-				'description'           => 'Plain-text overview of this site and its key pages, written for language models.',
-				'representativeQueries' => self::LLMS_TXT_REPRESENTATIVE_QUERIES,
-			],
+		$entry = [
+			'identifier'  => self::build_identifier( 'document', 'llms-txt' ),
+			'displayName' => 'llms.txt',
+			'type'        => self::LLMS_TXT_MEDIA_TYPE,
+			'url'         => $home . Module::LLMS_FILENAME,
+			'description' => 'Plain-text overview of this site and its key pages, written for language models.',
 		];
+
+		$queries = $this->build_representative_queries( $entry['identifier'], 'llms.txt' );
+
+		if ( ! empty( $queries ) ) {
+			$entry['representativeQueries'] = $queries;
+		}
+
+		return [ $entry ];
 	}
 
 	private function build_agent_skills_entries( string $home ): array {
@@ -197,19 +198,32 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 			return [];
 		}
 
-		return [
-			[
-				'identifier'            => self::build_identifier( 'api', 'openapi' ),
-				'displayName'           => 'OpenAPI',
-				'type'                  => 'application/json',
-				'url'                   => $home . 'openapi.json',
-				'description'           => 'OpenAPI 3.0.3 specification describing the WordPress REST API endpoints safe for agent access.',
-				'representativeQueries' => [
-					'What REST API endpoints does this site expose?',
-					'How do I access posts and pages via the API?',
-					'What parameters does the search endpoint accept?',
-				],
-			],
+		$entry = [
+			'identifier'  => self::build_identifier( 'api', 'openapi' ),
+			'displayName' => 'OpenAPI',
+			'type'        => 'application/json',
+			'url'         => $home . 'openapi.json',
+			'description' => 'OpenAPI 3.0.3 specification describing the WordPress REST API endpoints safe for agent access.',
 		];
+
+		$queries = $this->build_representative_queries( $entry['identifier'], 'openapi' );
+
+		if ( ! empty( $queries ) ) {
+			$entry['representativeQueries'] = $queries;
+		}
+
+		return [ $entry ];
+	}
+
+	private function build_representative_queries( string $entry_id, string $entry_type ): array {
+		$builder = new Representative_Queries_Builder();
+
+		if ( 'openapi' === $entry_type ) {
+			$queries = $builder->build_queries_for_openapi();
+		} else {
+			$queries = $builder->build_queries_for_site();
+		}
+
+		return $builder->apply_filter_and_finalize( $queries, $entry_id, $entry_type );
 	}
 }

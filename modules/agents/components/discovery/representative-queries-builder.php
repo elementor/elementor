@@ -1,0 +1,440 @@
+<?php
+
+namespace Elementor\Modules\Agents\Components\Discovery;
+
+use Elementor\Modules\Agents\Classes\Post_Noindex;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Representative_Queries_Builder {
+
+	const MAX_QUERIES = 5;
+
+	const MAX_MENU_ITEMS = 2;
+
+	const MAX_CATEGORIES = 2;
+
+	public function build_queries_for_site(): array {
+		if ( $this->is_site_discouraged_from_indexing() ) {
+			return [];
+		}
+
+		$queries = [];
+
+		$queries = array_merge( $queries, $this->get_site_overview_queries() );
+		$queries = array_merge( $queries, $this->get_navigation_queries() );
+		$queries = array_merge( $queries, $this->get_category_queries() );
+		$queries = array_merge( $queries, $this->get_woocommerce_queries() );
+		$queries = array_merge( $queries, $this->get_contact_query() );
+
+		return $queries;
+	}
+
+	public function build_queries_for_mcp_server(): array {
+		if ( $this->is_site_discouraged_from_indexing() ) {
+			return [];
+		}
+
+		$site_name = $this->get_site_name();
+
+		return [
+			"Read pages and content from {$site_name}",
+			"Search content on {$site_name}",
+		];
+	}
+
+	public function build_queries_for_openapi(): array {
+		if ( $this->is_site_discouraged_from_indexing() ) {
+			return [];
+		}
+
+		$site_name  = $this->get_site_name();
+		$queries    = [ "Get {$site_name} pages as JSON" ];
+		$categories = $this->get_non_empty_categories();
+
+		if ( ! empty( $categories ) ) {
+			$first_cat = reset( $categories );
+			$queries[] = "List {$first_cat->name} posts from {$site_name}";
+		}
+
+		if ( $this->is_woocommerce_active() ) {
+			$queries[] = "Search {$site_name} products via API";
+		}
+
+		return $queries;
+	}
+
+	public function apply_filter_and_finalize( array $queries, string $entry_id, string $entry_type ): array {
+		$context = [
+			'entry_type'   => $entry_type,
+			'is_public'    => true,
+			'site_name'    => get_bloginfo( 'name' ),
+			'has_woo'      => class_exists( 'WooCommerce' ),
+			'blog_public'  => get_option( 'blog_public' ),
+		];
+
+		$queries = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
+
+		return $this->sanitize_and_finalize( $queries );
+	}
+
+	public function sanitize_and_finalize( array $queries ): array {
+		$sanitized = [];
+
+		foreach ( $queries as $query ) {
+			if ( ! is_string( $query ) ) {
+				continue;
+			}
+
+			$clean = sanitize_text_field( $query );
+
+			if ( '' === trim( $clean ) ) {
+				continue;
+			}
+
+			$sanitized[] = $clean;
+		}
+
+		$unique = $this->case_insensitive_unique( $sanitized );
+
+		return array_slice( $unique, 0, self::MAX_QUERIES );
+	}
+
+	private function is_site_discouraged_from_indexing(): bool {
+		return '0' === get_option( 'blog_public' );
+	}
+
+	private function get_site_overview_queries(): array {
+		$site_name = $this->get_site_name();
+		$queries   = [ "What is {$site_name}?" ];
+
+		$tagline = get_bloginfo( 'description' );
+
+		if ( '' !== $tagline ) {
+			$queries[] = "What can I find at {$site_name}?";
+		}
+
+		return $queries;
+	}
+
+	private function get_navigation_queries(): array {
+		$site_name = $this->get_site_name();
+		$items     = $this->get_primary_menu_pages();
+
+		if ( empty( $items ) ) {
+			$items = $this->get_top_level_pages();
+		}
+
+		$queries = [];
+
+		foreach ( array_slice( $items, 0, self::MAX_MENU_ITEMS ) as $item ) {
+			$queries[] = "{$item['title']} at {$site_name}";
+		}
+
+		return $queries;
+	}
+
+	private function get_category_queries(): array {
+		$site_name = $this->get_site_name();
+		$queries   = [];
+
+		if ( $this->is_woocommerce_active() ) {
+			$product_categories = $this->get_product_categories();
+			$post_categories    = $this->get_non_empty_categories();
+
+			$product_count = min( 2, count( $product_categories ) );
+			$post_count    = min( 1, count( $post_categories ) );
+
+			$total = min( self::MAX_CATEGORIES, $product_count + $post_count );
+
+			foreach ( array_slice( $product_categories, 0, $product_count ) as $category ) {
+				if ( count( $queries ) >= $total ) {
+					break;
+				}
+				$queries[] = "{$category->name} content on {$site_name}";
+			}
+
+			foreach ( array_slice( $post_categories, 0, $post_count ) as $category ) {
+				if ( count( $queries ) >= $total ) {
+					break;
+				}
+				$queries[] = "{$category->name} content on {$site_name}";
+			}
+		} else {
+			$categories = $this->get_non_empty_categories();
+
+			foreach ( array_slice( $categories, 0, self::MAX_CATEGORIES ) as $category ) {
+				$queries[] = "{$category->name} content on {$site_name}";
+			}
+		}
+
+		return $queries;
+	}
+
+	private function get_woocommerce_queries(): array {
+		if ( ! $this->is_woocommerce_active() ) {
+			return [];
+		}
+
+		$site_name = $this->get_site_name();
+		$queries   = [ "What does {$site_name} sell?" ];
+
+		$categories = $this->get_product_categories();
+
+		if ( ! empty( $categories ) ) {
+			$first_cat = reset( $categories );
+			$queries[] = "{$first_cat->name} at {$site_name}";
+		}
+
+		return $queries;
+	}
+
+	private function get_contact_query(): array {
+		$contact_page = $this->find_contact_page();
+
+		if ( ! $contact_page ) {
+			return [];
+		}
+
+		$site_name = $this->get_site_name();
+
+		return [ "How to contact {$site_name}" ];
+	}
+
+	private function get_site_name(): string {
+		$name = get_bloginfo( 'name' );
+
+		return '' !== $name ? $name : 'this site';
+	}
+
+	private function get_primary_menu_pages(): array {
+		$locations = get_nav_menu_locations();
+
+		if ( empty( $locations['primary'] ) ) {
+			return [];
+		}
+
+		$menu_items = wp_get_nav_menu_items( $locations['primary'] );
+
+		if ( ! is_array( $menu_items ) ) {
+			return [];
+		}
+
+		$front_page_id = $this->get_front_page_id();
+		$pages         = [];
+
+		foreach ( $menu_items as $item ) {
+			if ( 0 !== (int) $item->menu_item_parent ) {
+				continue;
+			}
+
+			if ( 'post_type' !== $item->type ) {
+				continue;
+			}
+
+			if ( empty( $item->object_id ) ) {
+				continue;
+			}
+
+			$post = get_post( $item->object_id );
+
+			if ( ! $post || 'publish' !== $post->post_status ) {
+				continue;
+			}
+
+			if ( $front_page_id && $post->ID === $front_page_id ) {
+				continue;
+			}
+
+			if ( Post_Noindex::is_noindex( $post->ID ) ) {
+				continue;
+			}
+
+			$pages[] = [
+				'title' => wp_strip_all_tags( $item->title ),
+				'id'    => $post->ID,
+			];
+		}
+
+		return $pages;
+	}
+
+	private function get_top_level_pages(): array {
+		$pages_query = get_posts( [
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'posts_per_page' => 10,
+			'orderby'        => 'menu_order',
+			'order'          => 'ASC',
+			'post_parent'    => 0,
+		] );
+
+		$front_page_id = $this->get_front_page_id();
+		$pages         = [];
+
+		foreach ( $pages_query as $post ) {
+			if ( $front_page_id && $post->ID === $front_page_id ) {
+				continue;
+			}
+
+			if ( Post_Noindex::is_noindex( $post->ID ) ) {
+				continue;
+			}
+
+			$pages[] = [
+				'title' => wp_strip_all_tags( $post->post_title ),
+				'id'    => $post->ID,
+			];
+		}
+
+		return $pages;
+	}
+
+	private function get_non_empty_categories(): array {
+		$categories = get_categories( [
+			'hide_empty' => true,
+			'orderby'    => 'count',
+			'order'      => 'DESC',
+		] );
+
+		$filtered = [];
+
+		foreach ( $categories as $category ) {
+			if ( $this->is_default_category( $category ) ) {
+				continue;
+			}
+
+			if ( $this->is_category_noindex( $category ) ) {
+				continue;
+			}
+
+			$filtered[] = $category;
+		}
+
+		return $filtered;
+	}
+
+	private function get_product_categories(): array {
+		if ( ! taxonomy_exists( 'product_cat' ) ) {
+			return [];
+		}
+
+		$terms = get_terms( [
+			'taxonomy'   => 'product_cat',
+			'hide_empty' => true,
+			'orderby'    => 'count',
+			'order'      => 'DESC',
+			'number'     => 5,
+		] );
+
+		if ( is_wp_error( $terms ) || ! is_array( $terms ) ) {
+			return [];
+		}
+
+		$filtered = [];
+
+		foreach ( $terms as $term ) {
+			if ( $this->is_category_noindex( $term ) ) {
+				continue;
+			}
+
+			$filtered[] = $term;
+		}
+
+		return $filtered;
+	}
+
+	private function find_contact_page(): ?\WP_Post {
+		$contact_patterns = [ 'contact', 'contact-us', 'get-in-touch', 'reach-us' ];
+
+		foreach ( $contact_patterns as $pattern ) {
+			$page = get_page_by_path( $pattern );
+
+			if ( $page && 'publish' === $page->post_status && ! Post_Noindex::is_noindex( $page->ID ) ) {
+				return $page;
+			}
+		}
+
+		$pages = get_posts( [
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'posts_per_page' => 1,
+			's'              => 'contact',
+			'orderby'        => 'relevance',
+		] );
+
+		if ( ! empty( $pages ) ) {
+			$page = reset( $pages );
+
+			if ( ! Post_Noindex::is_noindex( $page->ID ) ) {
+				return $page;
+			}
+		}
+
+		return null;
+	}
+
+	private function is_default_category( \WP_Term $category ): bool {
+		$default_id = (int) get_option( 'default_category' );
+
+		if ( $default_id === $category->term_id ) {
+			return true;
+		}
+
+		if ( 'uncategorized' === strtolower( $category->slug ) ) {
+			return true;
+		}
+
+		return false;
+	}
+
+	private function is_category_noindex( \WP_Term $term ): bool {
+		$yoast_noindex = get_term_meta( $term->term_id, '_yoast_wpseo_noindex', true );
+
+		if ( 'noindex' === $yoast_noindex ) {
+			return true;
+		}
+
+		$rank_math_robots = get_term_meta( $term->term_id, 'rank_math_robots', true );
+
+		if ( is_array( $rank_math_robots ) && in_array( 'noindex', $rank_math_robots, true ) ) {
+			return true;
+		}
+
+		return false;
+	}
+
+	private function is_woocommerce_active(): bool {
+		return class_exists( 'WooCommerce' );
+	}
+
+	private function get_front_page_id(): ?int {
+		if ( 'page' !== get_option( 'show_on_front' ) ) {
+			return null;
+		}
+
+		$front_page_id = (int) get_option( 'page_on_front' );
+
+		return $front_page_id > 0 ? $front_page_id : null;
+	}
+
+	private function case_insensitive_unique( array $items ): array {
+		$seen   = [];
+		$unique = [];
+
+		foreach ( $items as $item ) {
+			$lower = strtolower( $item );
+
+			if ( in_array( $lower, $seen, true ) ) {
+				continue;
+			}
+
+			$seen[]   = $lower;
+			$unique[] = $item;
+		}
+
+		return $unique;
+	}
+}
