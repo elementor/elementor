@@ -119,25 +119,30 @@ class Composite_Widgets_Registry_Factory {
 						],
 					] ),
 				],
-				'appearance' => [
+				'sections' => [
 					[
-						'id' => self::PRESET_ID,
-						'label' => 'Tone',
-						'default' => self::DEFAULT_OPTION_ID,
-						'options' => [
+						'section' => 'Style',
+						'fields' => [
 							[
-								'id' => self::DEFAULT_OPTION_ID,
-								'label' => 'Light',
-								'styles' => [
-									'title' => self::color_style( self::LIGHT_TITLE_COLOR ),
-								],
-							],
-							[
-								'id' => self::OTHER_OPTION_ID,
-								'label' => 'Dark',
-								'styles' => [
-									'root' => self::color_style( self::DARK_COLOR ),
-									'title' => self::color_style( self::DARK_COLOR ),
+								'id' => self::PRESET_ID,
+								'label' => 'Tone',
+								'default' => self::DEFAULT_OPTION_ID,
+								'options' => [
+									[
+										'id' => self::DEFAULT_OPTION_ID,
+										'label' => 'Light',
+										'styles' => [
+											'title' => self::color_style( self::LIGHT_TITLE_COLOR ),
+										],
+									],
+									[
+										'id' => self::OTHER_OPTION_ID,
+										'label' => 'Dark',
+										'styles' => [
+											'root' => self::color_style( self::DARK_COLOR ),
+											'title' => self::color_style( self::DARK_COLOR ),
+										],
+									],
 								],
 							],
 						],
