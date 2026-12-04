@@ -372,6 +372,25 @@ describe( 'InteractionDetails', () => {
 			} );
 		} );
 
+		it( 'should keep the code effect when another field changes', () => {
+			// Arrange
+			const interaction = createInteractionItemValue( { effect: 'code', duration: 300 } );
+			const codeEffect = {
+				$$type: 'code-effect',
+				value: { options: { $$type: 'code-effect-options', value: [] } },
+			};
+			interaction.animation.value.code_effect = codeEffect;
+
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.input( screen.getAllByRole( 'spinbutton' )[ 0 ], { target: { value: 354 } } );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.code_effect ).toEqual( codeEffect );
+		} );
+
 		it( 'should call onChange when delay changes', () => {
 			const interaction = createInteractionItemValue( {
 				trigger: 'load',
