@@ -107,11 +107,13 @@ export const STYLE_SECTIONS: StyleSectionDefinition[] = [
 			'mix-blend-mode',
 			'box-shadow',
 			'opacity',
+			'cursor',
 			'transform',
 			'filter',
 			'backdrop-filter',
 			'transform-origin',
 			'transition',
+			'pointer-events',
 		],
 	},
 ];

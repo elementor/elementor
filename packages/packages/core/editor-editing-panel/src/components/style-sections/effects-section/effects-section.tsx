@@ -15,7 +15,9 @@ import { getRecentlyUsedList } from '../../../utils/get-recently-used-styles';
 import { PanelDivider } from '../../panel-divider';
 import { SectionContent } from '../../section-content';
 import { BlendModeField } from './blend-mode-field';
+import { CursorField } from './cursor-field';
 import { OpacityControlField } from './opacity-control-field';
+import { PointerEventsField } from './pointer-events-field';
 
 const BOX_SHADOW_LABEL = __( 'Box shadow', 'elementor' );
 const FILTER_LABEL = __( 'Filters', 'elementor' );
@@ -34,6 +36,8 @@ export const EffectsSection = () => {
 			<BlendModeField />
 			<PanelDivider />
 			<OpacityControlField />
+			<PanelDivider />
+			<CursorField />
 			<PanelDivider />
 			<StylesField bind="box-shadow" propDisplayName={ BOX_SHADOW_LABEL }>
 				<BoxShadowRepeaterControl />
@@ -57,6 +61,8 @@ export const EffectsSection = () => {
 			<StylesField bind="backdrop-filter" propDisplayName={ BACKDROP_FILTER_LABEL }>
 				<FilterRepeaterControl filterPropName="backdrop-filter" />
 			</StylesField>
+			<PanelDivider />
+			<PointerEventsField />
 		</SectionContent>
 	);
 };
