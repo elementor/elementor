@@ -1,0 +1,372 @@
+<?php
+
+namespace Elementor\Tests\Phpunit\Elementor\Modules\AtomicWidgets\Utils;
+
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
+use PHPUnit\Framework\TestCase;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Test_Menu_Structure_Guard extends TestCase {
+
+	public function test_sanitize__keeps_a_valid_menu_untouched() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ), $this->entry( 'e2' ) ] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( $tree, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
+	}
+
+	public function test_sanitize__ignores_trees_without_a_menu() {
+		// Arrange
+		$tree = [ $this->node( 'a1', 'e-flexbox', [], [ $this->node( 'a2', 'e-heading' ) ] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( $tree, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
+	}
+
+	public function test_sanitize__removes_an_entry_without_an_item_and_keeps_the_others() {
+		// Arrange
+		$broken = $this->node( 'broken', 'e-menu-entry' );
+		$tree = [ $this->menu( [ $this->entry( 'e1' ), $broken ] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$entries = $result['nodes'][0]['elements'][0]['elements'];
+		$this->assertCount( 1, $entries );
+		$this->assertSame( 'e1', $entries[0]['id'] );
+		$this->assertSame( 'element_removed', $result['omitted'][0]['action'] );
+		$this->assertSame( 'broken', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'e-menu-entry', $result['omitted'][0]['element_type'] );
+		$this->assertSame( [ 0, 0, 1 ], $result['omitted'][0]['path'] );
+	}
+
+	public function test_sanitize__removes_the_menu_when_no_entry_is_left() {
+		// Arrange
+		$tree = [
+			$this->node( 'keep', 'e-heading' ),
+			$this->menu( [ $this->node( 'broken', 'e-menu-entry' ) ], 'menu1' ),
+		];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertCount( 1, $result['nodes'] );
+		$this->assertSame( 'keep', $result['nodes'][0]['id'] );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'menu1', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'e-menu', $result['omitted'][0]['element_type'] );
+		$this->assertSame( [ 1 ], $result['omitted'][0]['path'] );
+	}
+
+	public function test_sanitize__removes_the_menu_when_it_has_no_items_shell() {
+		// Arrange
+		$tree = [ $this->node( 'menu1', 'e-menu', [], [ $this->toggle() ] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( 'element_removed', $result['omitted'][0]['action'] );
+		$this->assertStringContainsString( 'e-menu-items', $result['omitted'][0]['reason'] );
+	}
+
+	public function test_sanitize__removes_the_menu_when_it_has_no_toggle() {
+		// Arrange
+		$tree = [ $this->node( 'menu1', 'e-menu', [], [ $this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ) ] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertStringContainsString( 'e-menu-toggle', $result['omitted'][0]['reason'] );
+	}
+
+	public function test_sanitize__removes_the_menu_when_it_has_two_items_shells() {
+		// Arrange
+		$tree = [ $this->node( 'menu1', 'e-menu', [], [
+			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
+			$this->node( 'items2', 'e-menu-items', [], [ $this->entry( 'e2' ) ] ),
+			$this->toggle(),
+		] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertStringContainsString( 'more than one', $result['omitted'][0]['reason'] );
+	}
+
+	public function test_sanitize__removes_the_menu_when_it_has_two_toggles() {
+		// Arrange
+		$tree = [ $this->node( 'menu1', 'e-menu', [], [
+			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
+			$this->toggle( 'toggle' ),
+			$this->toggle( 'toggle2' ),
+		] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertStringContainsString( 'more than one', $result['omitted'][0]['reason'] );
+	}
+
+	public function test_sanitize__removes_the_menu_when_the_toggle_lacks_its_open_state() {
+		// Arrange
+		$toggle = $this->node( 'toggle', 'e-menu-toggle', [], [ $this->node( 'closed', 'e-menu-toggle-closed' ) ] );
+		$tree = [ $this->node( 'menu1', 'e-menu', [], [ $this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ), $toggle ] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertStringContainsString( 'e-menu-toggle-open', $result['omitted'][0]['reason'] );
+	}
+
+	public function test_sanitize__removes_submenu_layers_when_the_entry_flag_is_off() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', [], [
+			$this->node( 'item1', 'e-menu-item' ),
+			$this->node( 'trigger1', 'e-menu-submenu-trigger' ),
+			$this->node( 'sub1', 'e-menu-submenu' ),
+		] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( [ $this->menu( [ $entry ] ) ] );
+
+		// Assert
+		$children = $result['nodes'][0]['elements'][0]['elements'][0]['elements'];
+		$this->assertCount( 1, $children );
+		$this->assertSame( 'item1', $children[0]['id'] );
+		$this->assertSame( [ 'trigger1', 'sub1' ], array_column( $result['omitted'], 'element_id' ) );
+	}
+
+	public function test_sanitize__keeps_submenu_layers_when_the_entry_flag_is_on() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [
+			$this->node( 'item1', 'e-menu-item' ),
+			$this->node( 'trigger1', 'e-menu-submenu-trigger' ),
+			$this->node( 'sub1', 'e-menu-submenu' ),
+		] );
+		$tree = [ $this->menu( [ $entry ] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( $tree, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
+	}
+
+	public function test_sanitize__reads_a_raw_boolean_submenu_flag() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', [ 'submenu' => true ], [
+			$this->node( 'item1', 'e-menu-item' ),
+			$this->node( 'sub1', 'e-menu-submenu' ),
+		] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( [ $this->menu( [ $entry ] ) ] );
+
+		// Assert
+		$this->assertSame( [], $result['omitted'] );
+	}
+
+	public function test_sanitize__fixes_a_menu_nested_inside_a_submenu() {
+		// Arrange
+		$inner = $this->node( 'inner', 'e-menu', [], [ $this->toggle( 'toggle2' ) ] );
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [
+			$this->node( 'item1', 'e-menu-item' ),
+			$this->node( 'trigger1', 'e-menu-submenu-trigger' ),
+			$this->node( 'sub1', 'e-menu-submenu', [], [ $inner ] ),
+		] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( [ $this->menu( [ $entry ] ) ] );
+
+		// Assert
+		$submenu = $result['nodes'][0]['elements'][0]['elements'][0]['elements'][2];
+		$this->assertSame( [], $submenu['elements'] );
+		$this->assertSame( [ 'inner' ], array_column( $result['omitted'], 'element_id' ) );
+		$this->assertSame( [ 0, 0, 0, 2, 0 ], $result['omitted'][0]['path'] );
+	}
+
+	public function test_sanitize__reports_only_the_outermost_removal() {
+		// Arrange
+		$inner_menu = $this->node( 'inner', 'e-menu', [], [ $this->toggle( 'toggle2' ) ] );
+		$layer = $this->node( 'sub1', 'e-menu-submenu', [], [ $inner_menu ] );
+		$entry = $this->node( 'e1', 'e-menu-entry', [], [ $this->node( 'item1', 'e-menu-item' ), $layer ] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( [ $this->menu( [ $entry ] ) ] );
+
+		// Assert
+		$this->assertSame( [ 'sub1' ], array_column( $result['omitted'], 'element_id' ) );
+	}
+
+	public function test_sanitize__skips_malformed_nodes_without_failing() {
+		// Arrange
+		$tree = [ $this->node( 'a1', 'e-flexbox', [], [ null, 'text' ] ), 'junk' ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree );
+
+		// Assert
+		$this->assertSame( $tree, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
+		$this->assertNull( Menu_Structure_Guard::protection_for( $tree, 'a1', 'delete' ) );
+	}
+
+	public function test_sanitize__names_elements_with_the_labeler() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ), $this->node( 'broken', 'e-menu-entry' ) ] ) ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( $tree, fn( array $node ) => 'label-' . $node['id'] );
+
+		// Assert
+		$this->assertSame( 'label-broken', $result['omitted'][0]['element_id'] );
+	}
+
+	public function test_canonical_rank__orders_the_locked_children() {
+		// Assert
+		$this->assertLessThan(
+			Menu_Structure_Guard::canonical_rank( 'e-menu', 'e-menu-toggle' ),
+			Menu_Structure_Guard::canonical_rank( 'e-menu', 'e-menu-items' )
+		);
+		$this->assertLessThan(
+			Menu_Structure_Guard::canonical_rank( 'e-menu-entry', 'e-menu-submenu-trigger' ),
+			Menu_Structure_Guard::canonical_rank( 'e-menu-entry', 'e-menu-item' )
+		);
+		$this->assertLessThan(
+			Menu_Structure_Guard::canonical_rank( 'e-menu-entry', 'e-menu-submenu' ),
+			Menu_Structure_Guard::canonical_rank( 'e-menu-entry', 'e-menu-submenu-trigger' )
+		);
+		$this->assertLessThan(
+			Menu_Structure_Guard::canonical_rank( 'e-menu-toggle', 'e-menu-toggle-open' ),
+			Menu_Structure_Guard::canonical_rank( 'e-menu-toggle', 'e-menu-toggle-closed' )
+		);
+		$this->assertNull( Menu_Structure_Guard::canonical_rank( 'e-flexbox', 'e-heading' ) );
+	}
+
+	public function test_protection__blocks_every_change_to_a_locked_shell() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ), $this->entry( 'e2' ) ] ) ];
+
+		foreach ( [ 'items', 'toggle', 'closed', 'open', 'item-e1' ] as $shell_id ) {
+			foreach ( [ 'delete', 'move', 'duplicate' ] as $operation ) {
+				// Act
+				$blocked = Menu_Structure_Guard::protection_for( $tree, $shell_id, $operation );
+
+				// Assert
+				$this->assertNotNull( $blocked, "$operation of $shell_id" );
+				$this->assertNotSame( '', $blocked['reason'] );
+			}
+		}
+	}
+
+	public function test_protection__blocks_deleting_the_last_entry_only() {
+		// Arrange
+		$two = [ $this->menu( [ $this->entry( 'e1' ), $this->entry( 'e2' ) ] ) ];
+		$one = [ $this->menu( [ $this->entry( 'e1' ) ] ) ];
+
+		// Act & Assert
+		$this->assertNull( Menu_Structure_Guard::protection_for( $two, 'e1', 'delete' ) );
+		$this->assertNotNull( Menu_Structure_Guard::protection_for( $one, 'e1', 'delete' ) );
+		$this->assertNull( Menu_Structure_Guard::protection_for( $one, 'e1', 'duplicate' ) );
+		$this->assertNull( Menu_Structure_Guard::protection_for( $one, 'e1', 'move', 'items' ) );
+	}
+
+	public function test_protection__blocks_moving_the_last_entry_to_another_parent_only() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ) ] ) ];
+
+		// Act & Assert
+		$this->assertNotNull( Menu_Structure_Guard::protection_for( $tree, 'e1', 'move', 'other-items' ) );
+		$this->assertNull( Menu_Structure_Guard::protection_for( $tree, 'e1', 'move', 'items' ) );
+	}
+
+	public function test_protection__allows_changes_to_content_inside_a_menu_item() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', [], [
+			$this->node( 'item1', 'e-menu-item', [], [ $this->node( 'text1', 'e-paragraph' ) ] ),
+		] );
+		$tree = [ $this->menu( [ $entry ] ) ];
+
+		// Act & Assert
+		$this->assertNull( Menu_Structure_Guard::protection_for( $tree, 'text1', 'delete' ) );
+		$this->assertNull( Menu_Structure_Guard::protection_for( $tree, 'text1', 'move' ) );
+	}
+
+	public function test_protection__blocks_deleting_the_submenu_while_the_flag_is_on() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [
+			$this->node( 'item1', 'e-menu-item' ),
+			$this->node( 'trigger1', 'e-menu-submenu-trigger' ),
+			$this->node( 'sub1', 'e-menu-submenu' ),
+		] );
+		$tree = [ $this->menu( [ $entry ] ) ];
+
+		// Act & Assert
+		$this->assertNotNull( Menu_Structure_Guard::protection_for( $tree, 'sub1', 'delete' ) );
+		$this->assertNotNull( Menu_Structure_Guard::protection_for( $tree, 'trigger1', 'delete' ) );
+	}
+
+	public function test_protection__ignores_elements_outside_a_menu() {
+		// Arrange
+		$tree = [ $this->node( 'a1', 'e-flexbox', [], [ $this->node( 'a2', 'e-heading' ) ] ) ];
+
+		// Act & Assert
+		$this->assertNull( Menu_Structure_Guard::protection_for( $tree, 'a2', 'delete' ) );
+	}
+
+	private function menu( array $entries, string $id = 'menu1' ): array {
+		return $this->node( $id, 'e-menu', [], [
+			$this->node( 'items', 'e-menu-items', [], $entries ),
+			$this->toggle(),
+		] );
+	}
+
+	private function toggle( string $id = 'toggle' ): array {
+		return $this->node( $id, 'e-menu-toggle', [], [
+			$this->node( 'closed', 'e-menu-toggle-closed' ),
+			$this->node( 'open', 'e-menu-toggle-open' ),
+		] );
+	}
+
+	private function entry( string $id ): array {
+		return $this->node( $id, 'e-menu-entry', [], [ $this->node( 'item-' . $id, 'e-menu-item' ) ] );
+	}
+
+	private function submenu_flag(): array {
+		return [ 'submenu' => [ '$$type' => 'boolean', 'value' => true ] ];
+	}
+
+	private function node( string $id, string $type, array $settings = [], array $children = [] ): array {
+		return [
+			'id' => $id,
+			'elType' => $type,
+			'settings' => $settings,
+			'elements' => $children,
+		];
+	}
+}
