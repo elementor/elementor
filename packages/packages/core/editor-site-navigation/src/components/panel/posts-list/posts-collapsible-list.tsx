@@ -58,7 +58,7 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	const baselineStatus = isTrashFilter ? 'trash' : 'any';
 	const { data: baselineTotal } = usePostsBaselineTotal( type, isNarrowed, baselineStatus );
 	const { data: homepageId } = useHomepage();
-	const isPageType = type === 'page';
+	const supportsHomepage = postTypesMap[ type ].supportsHomepage;
 	const statusFiltersKey = serializeSiteContentStatusFilters( statusFilters );
 
 	useEffect( () => {
@@ -87,11 +87,11 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 			return [];
 		}
 
-		const mappedPosts = isPageType
+		const mappedPosts = supportsHomepage
 			? posts.map( ( post ) => ( { ...post, isHome: post.id === homepageId } ) )
 			: posts;
 
-		const shouldPinHomepage = isPageType && shouldPinHomepageForSiteContentSort( siteContentSort );
+		const shouldPinHomepage = supportsHomepage && shouldPinHomepageForSiteContentSort( siteContentSort );
 
 		const sorted = shouldPinHomepage
 			? [ ...mappedPosts ].sort( ( a, b ) => {
@@ -108,7 +108,7 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 			: mappedPosts;
 
 		return sorted;
-	}, [ homepageId, isPageType, posts, siteContentSort ] );
+	}, [ homepageId, posts, siteContentSort, supportsHomepage ] );
 
 	const pagination = usePostListPagination( {
 		fetchNextPage,

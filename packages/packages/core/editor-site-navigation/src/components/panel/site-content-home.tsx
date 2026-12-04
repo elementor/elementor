@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ChevronRightIcon, PageTypeIcon, PostTypeIcon } from '@elementor/icons';
+import { ChevronRightIcon, PageTypeIcon } from '@elementor/icons';
 import { Box, Chip, Rotate, Skeleton, Stack, Typography, useTheme } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -10,16 +10,6 @@ import { getIconsMap } from '../../icons-map';
 import { getSiteContentPanelSectionDescriptors } from '../../site-content-panel-sections';
 import { getSiteContentSectionById } from '../../site-content-sections';
 import { onKeyboardClick } from '../../utils/keyboard-click';
-
-const POST_TYPE_ICONS: Record< Slug, typeof PageTypeIcon > = {
-	page: PageTypeIcon,
-	post: PostTypeIcon,
-};
-
-const POST_TYPE_SUBTITLES: Record< Slug, string > = {
-	page: __( 'Website pages', 'elementor' ),
-	post: __( 'Blog & articles', 'elementor' ),
-};
 
 type HomeItem = {
 	hubCount?: React.ReactNode;
@@ -42,11 +32,11 @@ export function SiteContentHome( { accessiblePostTypes, onSelect }: SiteContentH
 
 		if ( isPostType ) {
 			const slug = descriptor.id as Slug;
-			const Icon = POST_TYPE_ICONS[ slug ];
+			const { icon: Icon, hubSubtitle } = postTypesMap[ slug ];
 			return {
 				id: descriptor.id,
 				title: descriptor.label,
-				description: POST_TYPE_SUBTITLES[ slug ],
+				description: hubSubtitle,
 				icon: <Icon fontSize="small" color="action" />,
 				isPostType: true,
 			};
