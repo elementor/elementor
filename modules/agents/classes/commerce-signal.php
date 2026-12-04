@@ -16,6 +16,10 @@ class Commerce_Signal {
 
 	const UCP_PROBE_TIMEOUT = 5;
 
+	const UCP_MAX_REDIRECTS = 3;
+
+	const UCP_MAX_RESPONSE_BYTES = 1048576;
+
 	const HTTP_OK = 200;
 
 	const AGENTIC_CHECKOUT_FEATURE = 'agentic_checkout';
@@ -95,6 +99,9 @@ class Commerce_Signal {
 	protected function has_ucp_profile(): bool {
 		$response = wp_remote_get( home_url( self::UCP_PATH ), [
 			'timeout' => self::UCP_PROBE_TIMEOUT,
+			'redirection' => self::UCP_MAX_REDIRECTS,
+			'limit_response_size' => self::UCP_MAX_RESPONSE_BYTES,
+			// Same filter WordPress uses for its own loopback requests.
 			'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
 		] );
 
@@ -102,9 +109,23 @@ class Commerce_Signal {
 			return false;
 		}
 
+		if ( ! $this->is_site_host( wp_parse_url( $this->get_final_url( $response ), PHP_URL_HOST ) ) ) {
+			return false;
+		}
+
 		$profile = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		return is_array( $profile ) && isset( $profile[ self::UCP_PROFILE_KEY ] );
+	}
+
+	private function get_final_url( array $response ): string {
+		$http_response = $response['http_response'] ?? null;
+
+		if ( ! ( $http_response instanceof \WP_HTTP_Requests_Response ) ) {
+			return home_url( self::UCP_PATH );
+		}
+
+		return (string) $http_response->get_response_object()->url;
 	}
 
 	protected function get_product_feed_plugin(): ?string {
@@ -151,6 +172,10 @@ class Commerce_Signal {
 	private function is_same_site_url( string $url ): bool {
 		$host = wp_parse_url( $url, PHP_URL_HOST );
 
-		return empty( $host ) || wp_parse_url( home_url(), PHP_URL_HOST ) === $host;
+		return empty( $host ) || $this->is_site_host( $host );
+	}
+
+	private function is_site_host( $host ): bool {
+		return is_string( $host ) && strtolower( $host ) === strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 	}
 }
