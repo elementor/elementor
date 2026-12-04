@@ -96,4 +96,29 @@ describe( 'useSectionPosts', () => {
 		expect( result.current.isNarrowed ).toBe( true );
 		expect( result.current.posts ).toEqual( [] );
 	} );
+
+	it( 'treats a resolved empty result as loaded', () => {
+		// Arrange.
+		mockPosts( [] );
+
+		// Act.
+		const { result } = renderHook( () => useSectionPosts( { ...baseParams, type: 'page' } ) );
+
+		// Assert.
+		expect( result.current.hasLoadedPosts ).toBe( true );
+	} );
+
+	it( 'treats missing data as not loaded', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			data: { posts: undefined, total: 0 },
+			isPending: true,
+		} as unknown as ReturnType< typeof usePosts > );
+
+		// Act.
+		const { result } = renderHook( () => useSectionPosts( { ...baseParams, type: 'page' } ) );
+
+		// Assert.
+		expect( result.current.hasLoadedPosts ).toBe( false );
+	} );
 } );

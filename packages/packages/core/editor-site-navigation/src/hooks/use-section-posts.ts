@@ -77,6 +77,6 @@ export function useSectionPosts( { type, debouncedSearch, statusFilters, siteCon
 		isTrashFilter,
 		posts: sectionPosts,
 		total,
-		hasLoadedPosts: Boolean( posts?.length ),
+		hasLoadedPosts: posts !== undefined,
 	};
 }
