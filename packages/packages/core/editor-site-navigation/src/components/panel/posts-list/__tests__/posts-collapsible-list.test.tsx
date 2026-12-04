@@ -395,6 +395,87 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		);
 	} );
 
+	it( 'marks the list as busy and hides no-results while a new search is loading', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			isPlaceholderData: true,
+		} as ReturnType< typeof usePosts > );
+
+		// Act.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'group', { name: 'Pages' } ) ).toHaveAttribute( 'aria-busy', 'true' );
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'does not mark the list as busy once results are loaded', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			isPlaceholderData: false,
+		} as ReturnType< typeof usePosts > );
+
+		// Act.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'group', { name: 'Pages' } ) ).toHaveAttribute( 'aria-busy', 'false' );
+	} );
+
+	it( 'announces "No results found" through a polite live region', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			isLoading: false,
+			data: { posts: [], total: 0 },
+		} as unknown as ReturnType< typeof usePosts > );
+
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		fireEvent.change( screen.getByRole( 'textbox', { name: 'Search' } ), { target: { value: 'missing' } } );
+
+		// Assert.
+		return waitFor(
+			() => {
+				expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'No results found' );
+			},
+			{ timeout: 500 }
+		);
+	} );
+
+	it( 'announces the result count when a search narrows the list', async () => {
+		// Arrange.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Act.
+		fireEvent.change( screen.getByRole( 'textbox', { name: 'Search' } ), { target: { value: 'about' } } );
+
+		// Assert.
+		await waitFor(
+			() => {
+				expect( screen.getByRole( 'status' ) ).toHaveTextContent( '2 results' );
+			},
+			{ timeout: 500 }
+		);
+	} );
+
 	it( 'does not show no-results empty state when only sort is non-default', async () => {
 		jest.mocked( usePosts ).mockReturnValue( {
 			isLoading: false,

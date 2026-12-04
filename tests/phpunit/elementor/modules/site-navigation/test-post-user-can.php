@@ -2,10 +2,10 @@
 
 namespace Elementor\Tests\Phpunit\Elementor\Modules\SiteNavigation;
 
-use Elementor\Modules\SiteNavigation\Rest_Fields\Page_User_Can;
+use Elementor\Modules\SiteNavigation\Rest_Fields\Post_User_Can;
 use ElementorEditorTesting\Elementor_Test_Base;
 
-class Test_Page_User_Can extends Elementor_Test_Base {
+class Test_Post_User_Can extends Elementor_Test_Base {
 
 	public function test_register_rest_field_registers_page_and_post_when_user_can_requested() {
 		// Arrange.
@@ -14,7 +14,7 @@ class Test_Page_User_Can extends Elementor_Test_Base {
 
 		$_GET['_fields'] = 'id,title,user_can';
 
-		$subject = new Page_User_Can();
+		$subject = new Post_User_Can();
 
 		// Act.
 		$subject->register_rest_field();
@@ -35,7 +35,7 @@ class Test_Page_User_Can extends Elementor_Test_Base {
 
 		$_GET['_fields'] = 'id,title';
 
-		$subject = new Page_User_Can();
+		$subject = new Post_User_Can();
 
 		// Act.
 		$subject->register_rest_field();
@@ -51,7 +51,7 @@ class Test_Page_User_Can extends Elementor_Test_Base {
 		$this->act_as_admin();
 		$post_id = $this->factory()->post->create( [ 'post_type' => 'page' ] );
 
-		$subject = new Page_User_Can();
+		$subject = new Post_User_Can();
 
 		// Act.
 		$result = $subject->get_callback( [ 'id' => $post_id ] );

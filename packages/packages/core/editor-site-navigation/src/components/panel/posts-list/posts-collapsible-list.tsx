@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Skeleton, Typography } from '@elementor/ui';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { postTypesMap } from '../../../api/post';
 import { useContentPanelCoordinator } from '../../../contexts/content-panel-coordinator';
@@ -10,17 +10,14 @@ import {
 	SiteContentSectionToolbarProvider,
 	useSiteContentSectionToolbar,
 } from '../../../contexts/site-content-section-toolbar';
-import { useHomepage } from '../../../hooks/use-homepage';
 import { usePostListPagination } from '../../../hooks/use-post-list-pagination';
-import { usePosts } from '../../../hooks/use-posts';
-import { usePostsBaselineTotal } from '../../../hooks/use-posts-baseline-total';
-import { shouldPinHomepageForSiteContentSort } from '../../../site-content-sort';
+import { useSectionPosts } from '../../../hooks/use-section-posts';
 import {
 	hasActiveSiteContentStatusFilters,
-	isSiteContentListNarrowed,
 	isSiteContentTrashFilterActive,
 	serializeSiteContentStatusFilters,
 } from '../../../site-content-status-filter';
+import { contentPanelVisuallyHiddenSx } from '../content-panel-chrome';
 import ContentPanelSectionToolbar from '../content-panel-section-toolbar';
 import { PostTypeSiteContentEmptyState } from '../post-type-site-content-empty-state';
 import SectionAddButton from '../section-add-button';
@@ -28,6 +25,8 @@ import CollapsibleList from './collapsible-list';
 import ErrorState from './error-state';
 import PostListItem from './post-list-item';
 import PostListPaginationActions from './post-list-pagination-actions';
+
+const staleListSx = { opacity: 0.5, pointerEvents: 'none', transition: 'opacity 150ms' } as const;
 
 type Props = {
 	isOpenByDefault?: boolean;
@@ -46,19 +45,19 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	const sectionHeaderRef = useRef< HTMLDivElement | null >( null );
 
 	const {
-		data: { posts, total },
-		isError: postsError,
-		isPending: postsPending,
+		baselineTotal,
 		fetchNextPage,
+		hasLoadedPosts,
 		hasNextPage,
+		isError: postsError,
 		isFetchingNextPage,
-	} = usePosts( type, debouncedSearch, statusFilters, siteContentSort );
-	const isNarrowed = isSiteContentListNarrowed( statusFilters, debouncedSearch );
-	const isTrashFilter = isSiteContentTrashFilterActive( statusFilters );
-	const baselineStatus = isTrashFilter ? 'trash' : 'any';
-	const { data: baselineTotal } = usePostsBaselineTotal( type, isNarrowed, baselineStatus );
-	const { data: homepageId } = useHomepage();
-	const isPageType = type === 'page';
+		isNarrowed,
+		isPending: postsPending,
+		isStale,
+		isTrashFilter,
+		posts,
+		total,
+	} = useSectionPosts( { type, debouncedSearch, statusFilters, siteContentSort } );
 	const statusFiltersKey = serializeSiteContentStatusFilters( statusFilters );
 
 	useEffect( () => {
@@ -82,46 +81,18 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		return () => unregisterSection( type );
 	}, [ clearStatusFilters, registerSection, setEditMode, statusFilters, type, unregisterSection ] );
 
-	const filteredPosts = useMemo( () => {
-		if ( ! posts ) {
-			return [];
-		}
-
-		const mappedPosts = isPageType
-			? posts.map( ( post ) => ( { ...post, isHome: post.id === homepageId } ) )
-			: posts;
-
-		const shouldPinHomepage = isPageType && shouldPinHomepageForSiteContentSort( siteContentSort );
-
-		const sorted = shouldPinHomepage
-			? [ ...mappedPosts ].sort( ( a, b ) => {
-					if ( a.id === homepageId ) {
-						return -1;
-					}
-
-					if ( b.id === homepageId ) {
-						return 1;
-					}
-
-					return 0;
-			  } )
-			: mappedPosts;
-
-		return sorted;
-	}, [ homepageId, isPageType, posts, siteContentSort ] );
-
 	const pagination = usePostListPagination( {
 		fetchNextPage,
 		hasNextPage,
 		isFetchingNextPage,
-		loadedCount: filteredPosts.length,
+		loadedCount: posts.length,
 		resetKey: `${ type }:${ debouncedSearch }:${ statusFiltersKey }:${ siteContentSort }`,
 		totalCount: total,
 	} );
 
 	const displayedPosts = useMemo(
-		() => filteredPosts.slice( 0, pagination.visibleCount ),
-		[ filteredPosts, pagination.visibleCount ]
+		() => posts.slice( 0, pagination.visibleCount ),
+		[ posts, pagination.visibleCount ]
 	);
 
 	const handleShowLess = () => {
@@ -157,16 +128,16 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 			return;
 		}
 
-		if ( ( debouncedSearch || hasActiveSiteContentStatusFilters( statusFilters ) ) && filteredPosts.length > 0 ) {
+		if ( ( debouncedSearch || hasActiveSiteContentStatusFilters( statusFilters ) ) && posts.length > 0 ) {
 			setIsOpen( true );
 		}
-	}, [ debouncedSearch, filteredPosts.length, isFlatLayout, statusFilters ] );
+	}, [ debouncedSearch, posts.length, isFlatLayout, statusFilters ] );
 
 	if ( postsError ) {
 		return <ErrorState />;
 	}
 
-	if ( postsPending && ! posts?.length ) {
+	if ( postsPending && ! hasLoadedPosts ) {
 		return (
 			<Box sx={ { px: 2 } }>
 				<Box>
@@ -181,9 +152,15 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 
 	const displayCount = total;
 	const sectionTitle = postTypesMap[ type ].labels.plural_name;
-	const showNoResults = isNarrowed && filteredPosts.length === 0;
+	const showNoResults = isNarrowed && posts.length === 0 && ! isStale;
 	const showEmptyState = ! isNarrowed && total === 0 && ! [ 'duplicate', 'create' ].includes( editMode.mode );
 	const countChipLabel = isNarrowed && baselineTotal !== undefined ? `${ total } / ${ baselineTotal }` : undefined;
+
+	const resultCountLabel = sprintf(
+		/* translators: %d: number of matching items. */
+		_n( '%d result', '%d results', total, 'elementor' ),
+		total
+	);
 
 	const searchAriaLabel = sprintf(
 		/* translators: %s: document type plural label. */
@@ -195,17 +172,29 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		<PostTypeSiteContentEmptyState type={ type } />
 	) : (
 		<>
-			{ showNoResults && (
-				<Box sx={ { py: 2, px: 2 } }>
+			<Box
+				aria-live="polite"
+				role="status"
+				sx={ showNoResults ? { py: 2, px: 2 } : contentPanelVisuallyHiddenSx }
+			>
+				{ showNoResults && (
 					<Typography variant="body2" color="text.secondary">
 						{ __( 'No results found', 'elementor' ) }
 					</Typography>
-				</Box>
-			) }
+				) }
+				{ isNarrowed && ! isStale && posts.length > 0 && resultCountLabel }
+			</Box>
 			<Box ref={ listTopRef } />
-			{ displayedPosts.map( ( post ) => {
-				return <PostListItem key={ post.id } post={ post } />;
-			} ) }
+			<Box
+				aria-busy={ isStale }
+				aria-label={ sectionTitle }
+				role="group"
+				sx={ isStale ? staleListSx : undefined }
+			>
+				{ displayedPosts.map( ( post ) => {
+					return <PostListItem key={ post.id } post={ post } />;
+				} ) }
+			</Box>
 			{ ! isTrashFilter && [ 'duplicate', 'create' ].includes( editMode.mode ) && <PostListItem /> }
 			<PostListPaginationActions
 				canLoadMore={ pagination.canLoadMore }
