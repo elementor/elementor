@@ -748,29 +748,16 @@ describe( 'SvgMediaControl', () => {
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();
 	} );
 
-	it( 'should clear the union value when clicking no icon in the compact variant', () => {
+	it( 'should disable None when the union does not accept an explicit none value', () => {
 		// Arrange.
-		const setValue = jest.fn();
 		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const props = {
-			setValue,
-			value: {
-				$$type: 'icon',
-				value: {
-					value: { $$type: 'string', value: 'fa-solid fa-star' },
-					library: { $$type: 'string', value: 'fa-solid' },
-				},
-			},
-			bind: 'svg',
-			propType,
-		};
+		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType };
 
 		// Act.
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
-		fireEvent.click( screen.getByRole( 'button', { name: 'None' } ) );
 
 		// Assert.
-		expect( setValue ).toHaveBeenCalledWith( null );
+		expect( screen.getByRole( 'button', { name: 'None' } ) ).toBeDisabled();
 	} );
 
 	it( 'should store an explicit none value when clicking None and the union supports it', () => {

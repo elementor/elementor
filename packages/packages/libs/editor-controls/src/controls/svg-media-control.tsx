@@ -91,16 +91,8 @@ export const SvgMediaControl = createControl(
 		const hasOwnValue =
 			( svgValue !== null && svgValue !== undefined ) || ( iconValue !== null && iconValue !== undefined );
 
-		const resolveDefaultPreviewValue = < T, >( ownValue: T, placeholderValue: T ) => {
-			if ( hasOwnValue ) {
-				return ownValue;
-			}
-
-			return placeholderValue;
-		};
-
-		let previewSvgValue = resolveDefaultPreviewValue( svgValue, svgPlaceholder );
-		let previewIconValue = resolveDefaultPreviewValue( iconValue, iconPlaceholder );
+		let previewSvgValue = hasOwnValue ? svgValue : svgPlaceholder;
+		let previewIconValue = hasOwnValue ? iconValue : iconPlaceholder;
 
 		// Compact states:
 		// - unset / null → the schema default is what renders, so preview it and keep "None" off.
@@ -204,8 +196,6 @@ export const SvgMediaControl = createControl(
 
 		const handleSelectNone = () => {
 			if ( ! isNoneSupported ) {
-				setUnionValue( null );
-
 				return;
 			}
 
@@ -289,6 +279,7 @@ export const SvgMediaControl = createControl(
 							hasCompactPreview={ hasCompactPreview }
 							isPreviewSelected={ hasCompactPreview && ! isNoneSelected }
 							isNoIconActive={ isNoneSelected }
+							isNoneAvailable={ isNoneSupported }
 							previewButtonRef={ compactPreviewRef }
 							onClear={ handleSelectNone }
 							onUpload={ handleUpload }

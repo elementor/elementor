@@ -28,7 +28,6 @@ export const SvgMediaPreview = ( {
 	iconLibrary,
 	previewSize = DEFAULT_ICON_PREVIEW_SIZE,
 }: SvgMediaPreviewProps ) => {
-	const iconPreviewSize = previewSize;
 	const shouldLoadIconCatalog = Boolean( iconClassName && iconLibrary );
 	const { data: fontAwesomeIcons = [], isLoading: isFontAwesomeLoading } =
 		useFontAwesome7Catalog( shouldLoadIconCatalog );
@@ -54,14 +53,14 @@ export const SvgMediaPreview = ( {
 	}
 
 	if ( selectedIcon ) {
-		return <IconPreview icon={ selectedIcon } previewSize={ iconPreviewSize } />;
+		return <IconPreview icon={ selectedIcon } previewSize={ previewSize } />;
 	}
 
 	if ( shouldLoadIconCatalog && iconClassName && iconLibrary && isFontAwesomeLibrary ) {
 		return (
 			<IconPreview
-				icon={ createLazyIcon( iconLibrary, iconClassName, iconPreviewSize ) }
-				previewSize={ iconPreviewSize }
+				icon={ createLazyIcon( iconLibrary, iconClassName, previewSize ) }
+				previewSize={ previewSize }
 			/>
 		);
 	}
@@ -70,16 +69,16 @@ export const SvgMediaPreview = ( {
 		return (
 			<IconPreview
 				icon={ toSvgMarkupIcon( savedIconSvg, iconLibrary, iconClassName ) }
-				previewSize={ iconPreviewSize }
+				previewSize={ previewSize }
 			/>
 		);
 	}
 
 	if ( shouldLoadIconCatalog ) {
-		return <IconPreviewPlaceholder previewSize={ iconPreviewSize } />;
+		return <IconPreviewPlaceholder previewSize={ previewSize } />;
 	}
 
-	return <SvgPreview previewSize={ iconPreviewSize } src={ src } />;
+	return <SvgPreview previewSize={ previewSize } src={ src } />;
 };
 
 const createLazyIcon = ( library: string, value: string, previewSize: number ): FontAwesome7Icon => ( {

@@ -38,7 +38,7 @@ const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
 	{
 		id: 'basic',
 		title: __( 'Content', 'elementor' ),
-		widgetTypes: [ 'e-heading', 'e-paragraph', 'e-image', 'e-svg', 'e-svg-compact-demo', 'e-button', 'e-divider' ],
+		widgetTypes: [ 'e-heading', 'e-paragraph', 'e-image', 'e-svg', 'e-button', 'e-divider' ],
 	},
 	{
 		id: 'media',

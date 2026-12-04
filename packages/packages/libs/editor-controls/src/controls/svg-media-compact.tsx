@@ -55,6 +55,7 @@ type SvgMediaCompactProps = {
 	isPreviewSelected: boolean;
 	iconClassName: string | null;
 	isNoIconActive: boolean;
+	isNoneAvailable: boolean;
 	iconLibrary: string | null;
 	infotipDescription: React.ReactNode;
 	infotipTitle: string;
@@ -72,6 +73,7 @@ export const SvgMediaCompact = ( {
 	isPreviewSelected,
 	iconClassName,
 	isNoIconActive,
+	isNoneAvailable,
 	iconLibrary,
 	infotipDescription,
 	infotipTitle,
@@ -111,20 +113,24 @@ export const SvgMediaCompact = ( {
 			>
 				<CompactSegmentCell>
 					<ConditionalTooltip label={ NONE_TOOLTIP } showTooltip>
-						<StyledToggleButton
-							value="none"
-							aria-label={ NONE_TOOLTIP }
-							aria-pressed={ isNoIconActive }
-							size={ COMPACT_TOGGLE_SIZE }
-							isPlaceholder={ false }
-							selected={ isNoIconActive }
-							onClick={ ( event: React.MouseEvent< HTMLElement > ) => {
-								event.preventDefault();
-								onClear();
-							} }
-						>
-							<BanIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-						</StyledToggleButton>
+						{ /* Span wrapper lets the tooltip work while None is disabled. */ }
+						<Box component="span" sx={ { display: 'flex', flex: '1 1 0', minWidth: 0 } }>
+							<StyledToggleButton
+								value="none"
+								aria-label={ NONE_TOOLTIP }
+								aria-pressed={ isNoIconActive }
+								disabled={ ! isNoneAvailable }
+								size={ COMPACT_TOGGLE_SIZE }
+								isPlaceholder={ false }
+								selected={ isNoIconActive }
+								onClick={ ( event: React.MouseEvent< HTMLElement > ) => {
+									event.preventDefault();
+									onClear();
+								} }
+							>
+								<BanIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+							</StyledToggleButton>
+						</Box>
 					</ConditionalTooltip>
 				</CompactSegmentCell>
 				<CompactSegmentCell>

@@ -1,8 +1,6 @@
 {% import 'elementor/macros' as m %}
 {%- set has_link = settings.link is defined and settings.link.href is defined and settings.link.href is not empty -%}
 {%- set classes = settings.classes | merge([base_styles.base, m.default_tag_class(tag)]) | join(' ') -%}
-{%- set svg_html = settings.svg is defined and settings.svg is not null and settings.svg.html is defined and settings.svg.html is not empty ? settings.svg.html : '' -%}
-{% if svg_html is not empty %}<{{ tag | e('html_tag') }}
+<{{ tag | e('html_tag') }}
 	{%- if has_link %}{{ m.render_link_attributes(settings.link) }}{% endif %} class="{{ classes }}" data-interaction-id="{{ interaction_id }}"
-	{{- m.render_custom_attributes(settings) }}>{{ svg_html | raw }}</{{ tag | e('html_tag') }}>
-{% endif %}
+	{{- m.render_custom_attributes(settings) }}>{{ settings.svg.html | raw }}</{{ tag | e('html_tag') }}>
