@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useDebounceState } from '@elementor/utils';
 
 import { DEFAULT_SITE_CONTENT_SORT, type SiteContentSortOption } from '../site-content-sort';
 import {
@@ -11,20 +12,17 @@ import {
 const SEARCH_DEBOUNCE_MS = 300;
 
 export function useSiteContentSectionListControls() {
-	const [ searchQuery, setSearchQuery ] = useState( '' );
-	const [ debouncedSearch, setDebouncedSearch ] = useState( '' );
+	const {
+		debouncedValue,
+		handleChange: setSearchQuery,
+		inputValue: searchQuery,
+	} = useDebounceState( { delay: SEARCH_DEBOUNCE_MS } );
 	const [ siteContentSort, setSiteContentSortState ] = useState< SiteContentSortOption >( DEFAULT_SITE_CONTENT_SORT );
 	const [ statusFilters, setStatusFilters ] = useState< SiteContentStatusFilters >(
 		EMPTY_SITE_CONTENT_STATUS_FILTERS
 	);
 
-	const trimmedSearch = searchQuery.trim();
-
-	useEffect( () => {
-		const handle = window.setTimeout( () => setDebouncedSearch( trimmedSearch ), SEARCH_DEBOUNCE_MS );
-
-		return () => window.clearTimeout( handle );
-	}, [ trimmedSearch ] );
+	const debouncedSearch = debouncedValue.trim();
 
 	const clearActiveToolbarFilters = useCallback( () => {
 		setSiteContentSortState( DEFAULT_SITE_CONTENT_SORT );

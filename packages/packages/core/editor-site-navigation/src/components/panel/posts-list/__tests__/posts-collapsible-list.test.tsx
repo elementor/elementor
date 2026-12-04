@@ -395,6 +395,43 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		);
 	} );
 
+	it( 'marks the list as busy and hides no-results while a new search is loading', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			isPlaceholderData: true,
+		} as ReturnType< typeof usePosts > );
+
+		// Act.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'group', { name: 'Pages' } ) ).toHaveAttribute( 'aria-busy', 'true' );
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'does not mark the list as busy once results are loaded', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			isPlaceholderData: false,
+		} as ReturnType< typeof usePosts > );
+
+		// Act.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'group', { name: 'Pages' } ) ).toHaveAttribute( 'aria-busy', 'false' );
+	} );
+
 	it( 'does not show no-results empty state when only sort is non-default', async () => {
 		jest.mocked( usePosts ).mockReturnValue( {
 			isLoading: false,
