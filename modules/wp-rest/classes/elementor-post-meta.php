@@ -5,6 +5,8 @@ namespace Elementor\Modules\WpRest\Classes;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\Interactions\Parser as Interactions_Parser;
+use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Plugin;
 use Elementor\Utils;
 
@@ -13,6 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Elementor_Post_Meta {
+	const REJECTED_STATUS = 400;
+
 
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
@@ -22,6 +26,8 @@ class Elementor_Post_Meta {
 			$this->register_template_type_meta( $post_type );
 			$this->register_elementor_data_meta( $post_type );
 			$this->register_page_settings_meta( $post_type );
+
+			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'reject_excess_interactions' ], 10, 2 );
 
 			if ( Utils::has_pro() ) {
 				$this->register_conditions_meta( $post_type );
@@ -104,6 +110,7 @@ class Elementor_Post_Meta {
 		$elementor_data = Utils::kses_post_deep( $elementor_data );
 		$elementor_data = $this->sanitize_stored_links( $elementor_data );
 		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
+		$elementor_data = $this->sanitize_interactions( $elementor_data );
 
 		return wp_json_encode( $elementor_data );
 	}
@@ -162,6 +169,45 @@ class Elementor_Post_Meta {
 			}
 		}
 
+		return $elements;
+	}
+
+	public function reject_excess_interactions( $prepared_post, $request ) {
+		if ( is_wp_error( $prepared_post ) || current_user_can( 'unfiltered_html' ) ) {
+			return $prepared_post;
+		}
+
+		$meta = $request->get_param( 'meta' );
+		$value = is_array( $meta ) ? ( $meta['_elementor_data'] ?? null ) : null;
+		$elements = is_string( $value ) ? json_decode( $value, true ) : null;
+
+		if ( ! is_array( $elements ) ) {
+			return $prepared_post;
+		}
+
+		try {
+			$validation = new Interactions_Validation();
+			$validation->sanitize( [ 'elements' => $elements ] );
+			$validation->validate();
+		} catch ( \Exception $e ) {
+			return new \WP_Error(
+				'elementor_interactions_limit_exceeded',
+				$e->getMessage(),
+				[ 'status' => self::REJECTED_STATUS ]
+			);
+		}
+
+		return $prepared_post;
+	}
+
+	private function sanitize_interactions( array $elements ): array {
+		$document = ( new Interactions_Validation() )->sanitize( [ 'elements' => $elements ] );
+		$document = ( new Interactions_Parser( 0 ) )->assign_interaction_ids( $document );
+
+		return $this->sanitize_interactions_extension( $document['elements'] );
+	}
+
+	protected function sanitize_interactions_extension( array $elements ): array {
 		return $elements;
 	}
 
