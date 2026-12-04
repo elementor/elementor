@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Skeleton, Typography } from '@elementor/ui';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { postTypesMap } from '../../../api/post';
 import { useContentPanelCoordinator } from '../../../contexts/content-panel-coordinator';
@@ -17,6 +17,7 @@ import {
 	isSiteContentTrashFilterActive,
 	serializeSiteContentStatusFilters,
 } from '../../../site-content-status-filter';
+import { contentPanelVisuallyHiddenSx } from '../content-panel-chrome';
 import ContentPanelSectionToolbar from '../content-panel-section-toolbar';
 import { PostTypeSiteContentEmptyState } from '../post-type-site-content-empty-state';
 import SectionAddButton from '../section-add-button';
@@ -155,6 +156,12 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	const showEmptyState = ! isNarrowed && total === 0 && ! [ 'duplicate', 'create' ].includes( editMode.mode );
 	const countChipLabel = isNarrowed && baselineTotal !== undefined ? `${ total } / ${ baselineTotal }` : undefined;
 
+	const resultCountLabel = sprintf(
+		/* translators: %d: number of matching items. */
+		_n( '%d result', '%d results', total, 'elementor' ),
+		total
+	);
+
 	const searchAriaLabel = sprintf(
 		/* translators: %s: document type plural label. */
 		__( 'Search %s', 'elementor' ),
@@ -165,13 +172,18 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		<PostTypeSiteContentEmptyState type={ type } />
 	) : (
 		<>
-			{ showNoResults && (
-				<Box sx={ { py: 2, px: 2 } }>
+			<Box
+				aria-live="polite"
+				role="status"
+				sx={ showNoResults ? { py: 2, px: 2 } : contentPanelVisuallyHiddenSx }
+			>
+				{ showNoResults && (
 					<Typography variant="body2" color="text.secondary">
 						{ __( 'No results found', 'elementor' ) }
 					</Typography>
-				</Box>
-			) }
+				) }
+				{ isNarrowed && ! isStale && posts.length > 0 && resultCountLabel }
+			</Box>
 			<Box ref={ listTopRef } />
 			<Box
 				aria-busy={ isStale }
