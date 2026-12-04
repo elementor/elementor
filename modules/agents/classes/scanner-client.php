@@ -38,6 +38,12 @@ class Scanner_Client {
 
 	const CURL_TIMEOUT_ERROR = 'cURL error 28';
 
+	private Commerce_Signal $commerce_signal;
+
+	public function __construct( ?Commerce_Signal $commerce_signal = null ) {
+		$this->commerce_signal = $commerce_signal ?? new Commerce_Signal();
+	}
+
 	/**
 	 * @return array|\WP_Error The decoded scan report, or an error carrying `status`, `reason` and `retry_at` (Unix timestamp) data.
 	 */
@@ -48,10 +54,7 @@ class Scanner_Client {
 				'Content-Type' => 'application/json',
 				'Accept' => 'application/json',
 			],
-			'body' => wp_json_encode( [
-				'url' => $this->get_site_url(),
-				'testType' => self::TEST_TYPE,
-			] ),
+			'body' => wp_json_encode( $this->build_request_body() ),
 		] );
 
 		if ( is_wp_error( $response ) ) {
@@ -89,6 +92,21 @@ class Scanner_Client {
 		 * @param string $site_url URL to scan.
 		 */
 		return (string) apply_filters( 'elementor/agents/scanner/site_url', home_url( '/' ) );
+	}
+
+	private function build_request_body(): array {
+		$body = [
+			'url' => $this->get_site_url(),
+			'testType' => self::TEST_TYPE,
+		];
+
+		$commerce = $this->commerce_signal->get();
+
+		if ( null !== $commerce ) {
+			$body['commerce'] = $commerce;
+		}
+
+		return $body;
 	}
 
 	private function get_timeout(): int {
