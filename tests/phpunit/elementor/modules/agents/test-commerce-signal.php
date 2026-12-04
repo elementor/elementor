@@ -164,6 +164,52 @@ class Test_Commerce_Signal extends Elementor_Test_Base {
 		$this->assertFalse( $result['checkoutReadiness']['addToCartResolves'] );
 	}
 
+	private function probe_ucp( string $final_url, int $status = 200, string $body = '{"ucp":{}}' ): bool {
+		add_filter( 'pre_http_request', function () use ( $final_url, $status, $body ) {
+			$requests_response = new \WpOrg\Requests\Response();
+			$requests_response->url = $final_url;
+
+			return [
+				'response' => [ 'code' => $status ],
+				'headers' => [],
+				'body' => $body,
+				'http_response' => new \WP_HTTP_Requests_Response( $requests_response ),
+			];
+		} );
+
+		$probe = new class() extends Commerce_Signal {
+			public function probe(): bool {
+				return $this->has_ucp_profile();
+			}
+		};
+
+		return $probe->probe();
+	}
+
+	public function test_has_ucp_profile__true_for_a_profile_served_on_the_site_host() {
+		// Act
+		$result = $this->probe_ucp( home_url( Commerce_Signal::UCP_PATH ) );
+
+		// Assert
+		$this->assertTrue( $result );
+	}
+
+	public function test_has_ucp_profile__false_when_redirected_to_another_host() {
+		// Act
+		$result = $this->probe_ucp( 'https://other.example/.well-known/ucp' );
+
+		// Assert
+		$this->assertFalse( $result );
+	}
+
+	public function test_has_ucp_profile__false_for_a_non_profile_body() {
+		// Act
+		$result = $this->probe_ucp( home_url( Commerce_Signal::UCP_PATH ), 200, '{"other":true}' );
+
+		// Assert
+		$this->assertFalse( $result );
+	}
+
 	public function test_get__is_null_on_a_site_without_woocommerce_using_the_real_detector() {
 		// Arrange
 		$signal = new Commerce_Signal();
