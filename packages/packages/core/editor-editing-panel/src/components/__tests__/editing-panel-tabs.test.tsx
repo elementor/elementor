@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useState } from 'react';
 import { createMockElementType, renderWithTheme } from 'test-utils';
 import { useHasContentOnlyAccess } from '@elementor/editor-current-user';
 import { getWidgetsCache } from '@elementor/editor-elements';
@@ -56,6 +57,11 @@ const renderEditingPanelTabs = ( elementTypeKey: string = ELEMENT_TYPE ) => {
 	);
 };
 
+// The tabs follow the stored tab, so the mock keeps real state: clicking a tab stores it.
+const mockStoredTab = ( tab: string ) => {
+	jest.mocked( useStateByElement ).mockImplementation( () => useState( tab ) as never );
+};
+
 const getTabByName = ( name: string ) => screen.getByRole( 'tab', { name } );
 
 const expectTabEnabled = ( tab: HTMLElement ) => {
@@ -84,7 +90,7 @@ describe( '<EditingPanelTabs />', () => {
 			},
 			defaultTab: 'settings',
 		} );
-		jest.mocked( useStateByElement ).mockReturnValue( [ 'settings', jest.fn() ] );
+		mockStoredTab( 'settings' );
 	} );
 
 	it( 'should render General, Style and Interactions tabs enabled for an unrestricted user', () => {
@@ -129,7 +135,7 @@ describe( '<EditingPanelTabs />', () => {
 	it( 'should force the General tab when a content-only user stored tab was Style', () => {
 		// Arrange
 		jest.mocked( useHasContentOnlyAccess ).mockReturnValue( true );
-		jest.mocked( useStateByElement ).mockReturnValue( [ 'style', jest.fn() ] );
+		mockStoredTab( 'style' );
 		renderEditingPanelTabs();
 
 		// Act
@@ -230,7 +236,7 @@ describe( '<EditingPanelTabs />', () => {
 			condition: ( { elementType } ) => elementType.key === REPLACED_STYLE_ELEMENT_TYPE,
 			component: () => <div>{ REPLACED_STYLE_TAB_PANEL_TEXT }</div>,
 		} );
-		jest.mocked( useStateByElement ).mockReturnValue( [ 'style', jest.fn() ] );
+		mockStoredTab( 'style' );
 
 		// Act
 		renderEditingPanelTabs( REPLACED_STYLE_ELEMENT_TYPE );
@@ -244,7 +250,7 @@ describe( '<EditingPanelTabs />', () => {
 
 	it( 'should render only the General tab for an element that hides the design tabs', () => {
 		// Arrange
-		jest.mocked( useStateByElement ).mockReturnValue( [ 'style', jest.fn() ] );
+		mockStoredTab( 'style' );
 		jest.mocked( getWidgetsCache ).mockReturnValue( {
 			[ HIDDEN_DESIGN_TABS_ELEMENT_TYPE ]: {
 				title: 'Hidden field',

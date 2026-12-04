@@ -57,6 +57,11 @@ export { createTopLevelObjectType } from './controls-registry/create-top-level-o
 export { useControlsByWidgetType } from './hooks/use-controls-by-widget-type';
 export { useCustomCss } from './hooks/use-custom-css';
 export { useStateByElement } from './hooks/use-state-by-element';
+export {
+	focusElementPanel,
+	type ElementPanelFocus,
+	type ElementPanelTab,
+} from './element-panel-focus/focus-element-panel';
 export { getSubtitle, getTitle, HISTORY_DEBOUNCE_WAIT } from './hooks/use-styles-fields';
 export { useStylesRerender } from './hooks/use-styles-rerender';
 export { init } from './init';

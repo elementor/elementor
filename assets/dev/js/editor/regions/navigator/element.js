@@ -2,6 +2,9 @@ import ElementEmpty from './element-empty';
 import RootEmpty from './root-empty';
 
 const NEW_NESTABLE_CLASS = 'elementor-navigator__element-new-nestable';
+const BADGES_CLASS = 'elementor-navigator__element__structure-indications';
+const BADGE_CLASS = 'elementor-navigator__element__structure-indication';
+const HAS_BADGES_CLASS = 'elementor-navigator__item--has-structure-indications';
 
 export default class extends Marionette.CompositeView {
 	getTemplate() {
@@ -16,6 +19,7 @@ export default class extends Marionette.CompositeView {
 			toggleList: '> .elementor-navigator__item > .elementor-navigator__element__list-toggle',
 			indicators: '> .elementor-navigator__item > .elementor-navigator__element__indicators',
 			indicator: '> .elementor-navigator__item > .elementor-navigator__element__indicators > .elementor-navigator__element__indicator',
+			badge: `> .elementor-navigator__item > .${ BADGES_CLASS } > .${ BADGE_CLASS }`,
 			elements: '> .elementor-navigator__elements',
 			icon: '> .elementor-navigator__item .elementor-navigator__element__element-type',
 		};
@@ -29,6 +33,7 @@ export default class extends Marionette.CompositeView {
 			'click @ui.toggle': 'onToggleClick',
 			'click @ui.toggleList': 'onToggleListClick',
 			'click @ui.indicator': 'onIndicatorClick',
+			'click @ui.badge': 'onBadgeClick',
 			'dblclick @ui.title': 'onTitleDoubleClick',
 			'keydown @ui.title': 'onTitleKeyDown',
 			'paste @ui.title': 'onTitlePaste',
@@ -361,12 +366,131 @@ export default class extends Marionette.CompositeView {
 		} );
 	}
 
+	/**
+	 * Badges are added by extensions through the `navigator/element/badges` filter.
+	 * Each badge: { id, icon, label, title?, countLabel?, replacesIndicator?, onClick( model ) }.
+	 *
+	 * @return {Array} The badges to show for this element.
+	 */
+	getBadges() {
+		if ( this.isNavigatorContainer() ) {
+			return [];
+		}
+
+		return elementor.hooks.applyFilters( 'navigator/element/badges', [], this.model );
+	}
+
+	renderBadges() {
+		if ( this.isNavigatorContainer() || ! this.ui.item?.length ) {
+			return;
+		}
+
+		const $item = this.ui.item;
+		const isLocked = 'true' === $item.attr( 'data-locked' );
+		const badges = this.getBadges();
+		const signature = JSON.stringify( [ isLocked, badges.map( ( { id, icon, label, title, countLabel, replacesIndicator } ) =>
+			[ id, icon, label, title, countLabel, replacesIndicator ],
+		) ] );
+
+		this.badges = badges;
+
+		// Syncs run on every style change (a slider drag fires many), so leave unchanged rows alone.
+		if ( signature === this.badgesSignature ) {
+			return;
+		}
+
+		this.badgesSignature = signature;
+
+		let $badges = $item.children( `.${ BADGES_CLASS }` );
+
+		if ( ! badges.length ) {
+			$badges.remove();
+			$item.removeClass( HAS_BADGES_CLASS );
+			this.renderIndicators();
+
+			return;
+		}
+
+		if ( ! $badges.length ) {
+			$badges = jQuery( '<div>', { class: BADGES_CLASS } ).insertBefore( this.ui.indicators );
+		}
+
+		$badges.empty().append( badges.map( ( badge ) => {
+			const $badge = jQuery( '<button>', {
+				type: 'button',
+				class: `${ BADGE_CLASS } ${ BADGE_CLASS }--${ badge.id }`,
+				title: badge.title ?? badge.label,
+				'aria-label': badge.label,
+				'data-badge-id': badge.id,
+				disabled: isLocked,
+			} );
+
+			if ( undefined !== badge.countLabel ) {
+				$badge.append( jQuery( '<span>', {
+					class: `${ BADGE_CLASS }__count`,
+					'aria-hidden': 'true',
+					text: badge.countLabel,
+				} ) );
+			}
+
+			return $badge.append( jQuery( '<i>', { class: badge.icon, 'aria-hidden': 'true' } ) );
+		} ) );
+
+		$item.addClass( HAS_BADGES_CLASS );
+		this.renderIndicators();
+	}
+
+	onBadgeClick( event ) {
+		event.stopPropagation();
+
+		const badgeId = event.currentTarget.getAttribute( 'data-badge-id' );
+		const badge = this.badges?.find( ( { id } ) => id === badgeId );
+
+		if ( ! badge ) {
+			return;
+		}
+
+		badge.onClick( this.model );
+
+		this.model.trigger( 'request:edit', {
+			scrollIntoView: true,
+		} );
+	}
+
+	isStructureFilterActive() {
+		return !! elementor.navigator.getLayout?.()?.isStructureFilterActive?.();
+	}
+
+	applyStructureFilter( { isActive, matchIds, contextIds } ) {
+		if ( this.isNavigatorContainer() ) {
+			return;
+		}
+
+		const id = this.model.get( 'id' );
+		const isMatch = isActive && matchIds.has( id );
+		const isContext = isActive && contextIds.has( id );
+
+		this.$el.toggleClass( 'elementor-navigator__element--structure-filter-hidden', isActive && ! isMatch && ! isContext );
+		this.$el.toggleClass( 'elementor-navigator__element--structure-filter-match', isMatch );
+		this.$el.toggleClass( 'elementor-navigator__element--structure-filter-ancestor', isContext );
+		this.ui.item.toggleClass( 'elementor-navigator__item--structure-filter-context', isContext && ! isMatch );
+
+		if ( isContext && this.hasChildren() ) {
+			this.toggleList( true );
+		}
+	}
+
 	renderIndicators() {
 		const settings = this.model.get( 'settings' ).attributes;
+		const replacedIndicators = ( this.badges ?? [] ).map( ( badge ) => badge.replacesIndicator ).filter( Boolean );
 
 		this.ui.indicators.empty();
 
 		jQuery.each( elementor.navigator.indicators, ( indicatorName, indicatorSettings ) => {
+			if ( replacedIndicators.includes( indicatorName ) ) {
+				return;
+			}
+
 			const isShouldBeIndicated = indicatorSettings.settingKeys.some( ( key ) => settings[ key ] );
 
 			if ( ! isShouldBeIndicated ) {
@@ -426,8 +550,17 @@ export default class extends Marionette.CompositeView {
 		this.ui.item.css( 'padding-inline-start', this.getIndent() + 'px' );
 
 		this.toggleHiddenClass();
-		this.renderIndicators();
+
+		// The template was just re-rendered, so its badges and indicators are gone.
+		this.badgesSignature = null;
+		this.renderBadges();
 		this.syncNavigatorStructureState();
+
+		const layout = elementor.navigator.getLayout?.();
+
+		if ( layout?.structureFilter ) {
+			this.applyStructureFilter( layout.structureFilter );
+		}
 	}
 
 	onModelChange() {
@@ -525,6 +658,13 @@ export default class extends Marionette.CompositeView {
 
 	onToggleListClick( event ) {
 		event.stopPropagation();
+
+		// While filtering, ancestors of matches stay expanded.
+		if ( this.isStructureFilterActive() ) {
+			event.preventDefault();
+
+			return;
+		}
 
 		this.toggleList();
 	}
