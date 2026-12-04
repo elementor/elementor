@@ -32,7 +32,6 @@ export const subscribeStructureFilterPopoverAnchorPosition = (
 	onPosition: ( position: { left: number; top: number } ) => void
 ) => {
 	const navigator = button.closest( '#elementor-navigator' );
-	let frameId = 0;
 	let lastKey = '';
 
 	const syncPosition = () => {
@@ -47,23 +46,21 @@ export const subscribeStructureFilterPopoverAnchorPosition = (
 		onPosition( position );
 	};
 
-	const trackFrame = () => {
-		syncPosition();
-		frameId = window.requestAnimationFrame( trackFrame );
-	};
+	syncPosition();
 
-	frameId = window.requestAnimationFrame( trackFrame );
-
+	// The panel moves by dragging and docking, which change its inline style and classes, and by resizing.
+	const mutationObserver = navigator ? new MutationObserver( syncPosition ) : null;
 	const resizeObserver = navigator ? new ResizeObserver( syncPosition ) : null;
 
-	if ( navigator && resizeObserver ) {
-		resizeObserver.observe( navigator );
+	if ( navigator ) {
+		mutationObserver?.observe( navigator, { attributes: true, attributeFilter: [ 'style', 'class' ] } );
+		resizeObserver?.observe( navigator );
 	}
 
 	window.addEventListener( 'resize', syncPosition, { passive: true } );
 
 	return () => {
-		window.cancelAnimationFrame( frameId );
+		mutationObserver?.disconnect();
 		resizeObserver?.disconnect();
 		window.removeEventListener( 'resize', syncPosition );
 	};
