@@ -106,7 +106,6 @@ class Media_Collector {
 
 		$possible_paths = [
 			$uploads_path . '/' . $relative_path,
-			ABSPATH . $relative_path,
 			$uploads_path . '/' . basename( $url ),
 		];
 
@@ -126,7 +125,21 @@ class Media_Collector {
 		$unique_filename = sanitize_file_name( $name_without_extension . '_' . uniqid() . '.' . $extension );
 
 		$destination_path = $this->temp_dir . '/' . $unique_filename;
-		$copied = copy( $source_path, $destination_path );
+
+		$source_realpath = realpath( $source_path );
+		$uploads_basedir = wp_upload_dir()['basedir'];
+		$uploads_realpath = realpath( $uploads_basedir );
+
+		if (
+			false === $source_realpath
+			|| ! is_file( $source_realpath )
+			|| false === $uploads_realpath
+			|| 0 !== strpos( $source_realpath, trailingslashit( $uploads_realpath ) )
+		) {
+			return false;
+		}
+
+		$copied = copy( $source_realpath, $destination_path );
 
 		return $copied ? $unique_filename : false;
 	}
@@ -154,7 +167,11 @@ class Media_Collector {
 		$file_path = $this->temp_dir . '/' . $unique_filename;
 		$saved = file_put_contents( $file_path, $file_content );
 
-		return $saved ? $unique_filename : false;
+		if ( ! $saved ) {
+			return false;
+		}
+
+		return $unique_filename;
 	}
 
 	public function get_collected_urls(): array {
@@ -227,16 +244,8 @@ class Media_Collector {
 			return false;
 		}
 
-		$allowed_mime_types = get_allowed_mime_types();
 		$file_extension = strtolower( pathinfo( $url, PATHINFO_EXTENSION ) );
 
-		foreach ( $allowed_mime_types as $pattern => $mime_type ) {
-			$pattern_regex = '/^(' . str_replace( '|', '|', $pattern ) . ')$/i';
-			if ( preg_match( $pattern_regex, $file_extension ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		return in_array( wp_ext2type( $file_extension ), [ 'image', 'audio', 'video' ], true );
 	}
 }

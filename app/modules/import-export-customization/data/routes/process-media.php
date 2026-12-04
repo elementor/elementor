@@ -72,6 +72,10 @@ class Process_Media extends Base_Route {
 			] );
 
 		} catch ( \Error | \Exception $e ) {
+			if ( isset( $media_collector ) ) {
+				$media_collector->cleanup();
+			}
+
 			Plugin::$instance->logger->get_logger()->error( $e->getMessage(), [
 				'meta' => [
 					'trace' => $e->getTraceAsString(),

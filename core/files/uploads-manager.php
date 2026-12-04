@@ -410,6 +410,16 @@ class Uploads_Manager extends Base_Object {
 			if ( ! is_dir( $this->temp_dir ) ) {
 				wp_mkdir_p( $this->temp_dir );
 			}
+
+			$htaccess_path = $this->temp_dir . '.htaccess';
+			if ( ! file_exists( $htaccess_path ) ) {
+				@file_put_contents( $htaccess_path, "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n" );
+			}
+
+			$index_path = $this->temp_dir . 'index.php';
+			if ( ! file_exists( $index_path ) ) {
+				@file_put_contents( $index_path, "<?php\n// Silence is golden.\n" );
+			}
 		}
 
 		return $this->temp_dir;
@@ -426,7 +436,7 @@ class Uploads_Manager extends Base_Object {
 	 * @return string the new directory path
 	 */
 	public function create_unique_dir() {
-		$unique_dir_path = $this->get_temp_dir() . uniqid() . DIRECTORY_SEPARATOR;
+		$unique_dir_path = $this->get_temp_dir() . bin2hex( random_bytes( 16 ) ) . DIRECTORY_SEPARATOR;
 
 		wp_mkdir_p( $unique_dir_path );
 
