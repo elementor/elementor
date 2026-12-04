@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { ArrowLeftIcon, BanIcon, UploadIcon } from '@elementor/icons';
-import { Box } from '@elementor/ui';
+import { Box, styled } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { ConditionalControlInfotip } from '../components/conditional-control-infotip';
 import { ConditionalTooltip } from '../components/conditional-tooltip';
-import { StyledToggleButton, StyledToggleButtonGroup } from '../components/control-toggle-button-group';
+import { StyledToggleButton } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
 import { SvgMediaPreview } from './svg-media-preview';
 
@@ -23,25 +23,31 @@ const ICON_LIBRARY_TOOLTIP = __( 'Icon Library', 'elementor' );
 
 const ICON_GROUP_LABEL = __( 'Icon', 'elementor' );
 
-function resolveCompactGroupValue( isNoIconActive: boolean, hasCompactPreview: boolean ): CompactSegmentValue | null {
-	if ( isNoIconActive ) {
-		return 'none';
-	}
-
-	if ( hasCompactPreview ) {
-		return 'library';
-	}
-
-	return null;
-}
-
-const compactGroupGridSx = {
+const CompactSegmentGroup = styled( 'div' )( ( { theme } ) => ( {
+	border: `1px solid ${ theme.palette.divider }`,
+	borderRadius: '8px',
 	display: 'grid',
 	gridTemplateColumns: `repeat(${ COMPACT_SEGMENT_COLUMNS }, minmax(0, ${ COMPACT_SEGMENT_WIDTH_PERCENT }%))`,
+	justifyContent: 'end',
+	overflow: 'hidden',
 	width: '100%',
-};
+} ) );
 
-type CompactSegmentValue = 'none' | 'upload' | 'library';
+const CompactSegmentCell = styled( 'div' )( ( { theme } ) => ( {
+	display: 'flex',
+	minWidth: 0,
+	width: '100%',
+	'&:not( :last-of-type )': {
+		borderRight: `1px solid ${ theme.palette.divider }`,
+	},
+	'& .MuiToggleButton-root': {
+		border: 'none',
+		borderRadius: 0,
+		flex: '1 1 0',
+		minWidth: 0,
+		width: '100%',
+	},
+} ) );
 
 type SvgMediaCompactProps = {
 	hasCompactPreview: boolean;
@@ -74,112 +80,103 @@ export const SvgMediaCompact = ( {
 	previewButtonRef,
 	src,
 }: SvgMediaCompactProps ) => {
-	const groupValue = resolveCompactGroupValue( isNoIconActive, hasCompactPreview );
-
-	const handleGroupChange = ( event: React.MouseEvent< HTMLElement >, newValue: CompactSegmentValue | null ) => {
-		if ( newValue === 'none' ) {
-			onClear();
-			return;
-		}
-
-		if ( newValue === 'upload' ) {
-			onUpload();
-			return;
-		}
-
-		if ( newValue === 'library' || ( newValue === null && hasCompactPreview ) ) {
-			onOpenIconLibrary( event );
-		}
-	};
+	const uploadToggle = (
+		<StyledToggleButton
+			value="upload"
+			aria-label={ UPLOAD_SVG_TOOLTIP }
+			disabled={ ! isAdmin }
+			size={ COMPACT_TOGGLE_SIZE }
+			isPlaceholder={ false }
+			selected={ false }
+			onClick={ ( event ) => {
+				event.preventDefault();
+				if ( isAdmin ) {
+					onUpload();
+				}
+			} }
+		>
+			<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+		</StyledToggleButton>
+	);
 
 	return (
 		<ControlActions>
-			<StyledToggleButtonGroup
+			<CompactSegmentGroup
 				data-testid={ SVG_MEDIA_COMPACT_GROUP_TEST_ID }
+				role="group"
 				aria-label={ ICON_GROUP_LABEL }
-				exclusive
-				justify="end"
-				value={ groupValue }
-				onChange={ handleGroupChange }
-				sx={ compactGroupGridSx }
 			>
-				<ConditionalTooltip label={ NONE_TOOLTIP } showTooltip>
-					<StyledToggleButton
-						value="none"
-						aria-label={ NONE_TOOLTIP }
-						size={ COMPACT_TOGGLE_SIZE }
-						isPlaceholder={ false }
-					>
-						<BanIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-					</StyledToggleButton>
-				</ConditionalTooltip>
-				<ConditionalControlInfotip
-					description={ infotipDescription }
-					isEnabled={ ! isAdmin }
-					title={ infotipTitle }
-				>
-					<Box component="span" sx={ { display: 'flex', width: '100%' } }>
-						{ isAdmin ? (
-							<ConditionalTooltip label={ UPLOAD_SVG_TOOLTIP } showTooltip>
-								<StyledToggleButton
-									value="upload"
-									aria-label={ UPLOAD_SVG_TOOLTIP }
-									size={ COMPACT_TOGGLE_SIZE }
-									isPlaceholder={ false }
-								>
-									<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-								</StyledToggleButton>
-							</ConditionalTooltip>
-						) : (
-							<ConditionalTooltip label={ UPLOAD_SVG_TOOLTIP } showTooltip>
-								<ThemeProvider colorScheme="dark">
-									<StyledToggleButton
-										value="upload"
-										aria-label={ UPLOAD_SVG_TOOLTIP }
-										disabled
-										size={ COMPACT_TOGGLE_SIZE }
-										isPlaceholder={ false }
-									>
-										<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-									</StyledToggleButton>
-								</ThemeProvider>
-							</ConditionalTooltip>
-						) }
-					</Box>
-				</ConditionalControlInfotip>
-				<ConditionalTooltip label={ ICON_LIBRARY_TOOLTIP } showTooltip>
-					<StyledToggleButton
-						ref={ previewButtonRef }
-						value="library"
-						aria-label={ ICON_LIBRARY_TOOLTIP }
-						size={ COMPACT_TOGGLE_SIZE }
-						isPlaceholder={ false }
-					>
-						<Box
-							sx={ {
-								alignItems: 'center',
-								display: 'flex',
-								height: COMPACT_PREVIEW_SIZE,
-								justifyContent: 'center',
-								width: COMPACT_PREVIEW_SIZE,
-								'& img, & svg': { maxHeight: '100%', maxWidth: '100%' },
+				<CompactSegmentCell>
+					<ConditionalTooltip label={ NONE_TOOLTIP } showTooltip>
+						<StyledToggleButton
+							value="none"
+							aria-label={ NONE_TOOLTIP }
+							aria-pressed={ isNoIconActive }
+							size={ COMPACT_TOGGLE_SIZE }
+							isPlaceholder={ false }
+							selected={ isNoIconActive }
+							onClick={ ( event ) => {
+								event.preventDefault();
+								onClear();
 							} }
 						>
-							{ hasCompactPreview ? (
-								<SvgMediaPreview
-									iconClassName={ iconClassName }
-									iconLibrary={ iconLibrary }
-									isFetching={ isFetching }
-									previewSize={ COMPACT_PREVIEW_SIZE }
-									src={ src }
-								/>
+							<BanIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+						</StyledToggleButton>
+					</ConditionalTooltip>
+				</CompactSegmentCell>
+				<CompactSegmentCell>
+					<ConditionalTooltip label={ UPLOAD_SVG_TOOLTIP } showTooltip>
+						<ConditionalControlInfotip
+							description={ infotipDescription }
+							isEnabled={ ! isAdmin }
+							title={ infotipTitle }
+						>
+							{ isAdmin ? (
+								uploadToggle
 							) : (
-								<ArrowLeftIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+								<ThemeProvider colorScheme="dark">{ uploadToggle }</ThemeProvider>
 							) }
-						</Box>
-					</StyledToggleButton>
-				</ConditionalTooltip>
-			</StyledToggleButtonGroup>
+						</ConditionalControlInfotip>
+					</ConditionalTooltip>
+				</CompactSegmentCell>
+				<CompactSegmentCell>
+					<ConditionalTooltip label={ ICON_LIBRARY_TOOLTIP } showTooltip>
+						<StyledToggleButton
+							ref={ previewButtonRef }
+							value="library"
+							aria-label={ ICON_LIBRARY_TOOLTIP }
+							aria-pressed={ hasCompactPreview }
+							size={ COMPACT_TOGGLE_SIZE }
+							isPlaceholder={ false }
+							selected={ hasCompactPreview }
+							onClick={ onOpenIconLibrary }
+						>
+							<Box
+								sx={ {
+									alignItems: 'center',
+									display: 'flex',
+									height: COMPACT_PREVIEW_SIZE,
+									justifyContent: 'center',
+									width: COMPACT_PREVIEW_SIZE,
+									'& img, & svg': { maxHeight: '100%', maxWidth: '100%' },
+								} }
+							>
+								{ hasCompactPreview ? (
+									<SvgMediaPreview
+										iconClassName={ iconClassName }
+										iconLibrary={ iconLibrary }
+										isFetching={ isFetching }
+										previewSize={ COMPACT_PREVIEW_SIZE }
+										src={ src }
+									/>
+								) : (
+									<ArrowLeftIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+								) }
+							</Box>
+						</StyledToggleButton>
+					</ConditionalTooltip>
+				</CompactSegmentCell>
+			</CompactSegmentGroup>
 		</ControlActions>
 	);
 };

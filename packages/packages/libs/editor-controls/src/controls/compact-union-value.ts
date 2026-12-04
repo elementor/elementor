@@ -5,7 +5,18 @@ import {
 	type PropType,
 	svgSrcPropTypeUtil,
 	type SvgSrcPropValue,
+	urlPropTypeUtil,
 } from '@elementor/editor-props';
+
+export function normalizeEmptyUnionValue( raw: unknown ) {
+	if ( raw !== null && raw !== undefined && typeof raw === 'object' && ! isTransformable( raw ) ) {
+		if ( Object.keys( raw as object ).length === 0 ) {
+			return undefined;
+		}
+	}
+
+	return raw;
+}
 
 export function resolveCompactUnionSource(
 	unionRawValue: unknown,
@@ -31,6 +42,66 @@ function isPlainIconInnerValue( value: Record< string, unknown > ) {
 	return 'value' in value && 'library' in value;
 }
 
+function coercePlainUrl( url: unknown ) {
+	if ( url === null || url === undefined ) {
+		return null;
+	}
+
+	if ( isTransformable( url ) ) {
+		return url;
+	}
+
+	if ( typeof url === 'string' ) {
+		return urlPropTypeUtil.create( url );
+	}
+
+	if (
+		typeof url === 'object' &&
+		url !== null &&
+		'value' in url &&
+		typeof ( url as { value: unknown } ).value === 'string'
+	) {
+		return urlPropTypeUtil.create( ( url as { value: string } ).value );
+	}
+
+	return url;
+}
+
+function coerceSvgSrcInnerValue( inner: unknown ): SvgSrcPropValue | null {
+	if ( inner === null || inner === undefined || typeof inner !== 'object' ) {
+		return null;
+	}
+
+	if ( svgSrcPropTypeUtil.isValid( inner ) ) {
+		return svgSrcPropTypeUtil.extract( inner );
+	}
+
+	const record = inner as Record< string, unknown >;
+
+	if ( ! isPlainSvgSrcInnerValue( record ) ) {
+		return null;
+	}
+
+	const id = record.id === undefined ? null : record.id;
+	const url = coercePlainUrl( record.url );
+
+	return { id, url } as SvgSrcPropValue;
+}
+
+function coerceSvgSrcPropValue( inner: unknown ) {
+	const shape = coerceSvgSrcInnerValue( inner );
+
+	if ( shape === null ) {
+		return null;
+	}
+
+	try {
+		return svgSrcPropTypeUtil.create( shape );
+	} catch {
+		return null;
+	}
+}
+
 export function coerceUnionPropValue( unionPropType: PropType | undefined, raw: unknown ): unknown {
 	if ( raw === null || raw === undefined ) {
 		return raw;
@@ -50,8 +121,10 @@ export function coerceUnionPropValue( unionPropType: PropType | undefined, raw: 
 
 	const record = raw as Record< string, unknown >;
 
-	if ( isPlainSvgSrcInnerValue( record ) ) {
-		return svgSrcPropTypeUtil.create( record as SvgSrcPropValue );
+	const svgSrcProp = coerceSvgSrcPropValue( record );
+
+	if ( svgSrcProp !== null ) {
+		return svgSrcProp;
 	}
 
 	if ( isPlainIconInnerValue( record ) ) {

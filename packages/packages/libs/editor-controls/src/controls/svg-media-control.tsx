@@ -12,7 +12,12 @@ import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
 import { useUnfilteredFilesUpload } from '../hooks/use-unfiltered-files-upload';
 import { type ControlVariant } from '../utils/types';
-import { coerceUnionPropValue, resolveCompactUnionSource, resolveUnionSchemaDefault } from './compact-union-value';
+import {
+	coerceUnionPropValue,
+	normalizeEmptyUnionValue,
+	resolveCompactUnionSource,
+	resolveUnionSchemaDefault,
+} from './compact-union-value';
 import { type IconLibraryAnchor, measureIconLibraryAnchor } from './icon-library/get-icon-library-anchor';
 import { ICON_LIBRARY_POPOVER_WIDTH } from './icon-library/icon-library-popover';
 import { createIconPropValue } from './open-icon-library';
@@ -65,7 +70,7 @@ export const SvgMediaControl = createControl(
 		const groupLabel = label ?? __( 'SVG', 'elementor' );
 		const { propType: unionPropType, setValue: setUnionValue, value: unionRawValue } = useBoundProp();
 		const unionSchemaDefault = resolveUnionSchemaDefault( unionPropType );
-		const coercedUnionRawValue = coerceUnionPropValue( unionPropType, unionRawValue );
+		const coercedUnionRawValue = coerceUnionPropValue( unionPropType, normalizeEmptyUnionValue( unionRawValue ) );
 		const {
 			value: svgValue,
 			setValue: setSvgValue,
@@ -84,6 +89,7 @@ export const SvgMediaControl = createControl(
 		// so we never mix an own value with an unrelated inherited placeholder. This never affects what
 		// setValue writes.
 		const isCompactVariant = controlVariant === 'compact';
+		const isUnionSettingUnset = unionRawValue === undefined;
 		const isCompactExplicitlyCleared = isCompactVariant && unionRawValue === null;
 		const compactUnionSource = isCompactVariant
 			? resolveCompactUnionSource( coercedUnionRawValue, unionSchemaDefault, isCompactExplicitlyCleared )
@@ -116,15 +122,17 @@ export const SvgMediaControl = createControl(
 				previewIconValue = undefined;
 			} else if (
 				! hasOwnValue &&
-				unionRawValue === undefined &&
+				isUnionSettingUnset &&
 				! unionSchemaDefault &&
 				( svgPlaceholder || iconPlaceholder )
 			) {
 				previewSvgValue = undefined;
 				previewIconValue = undefined;
 			} else {
-				previewSvgValue = compactUnionSvg ?? previewSvgValue;
-				previewIconValue = compactUnionIcon ?? previewIconValue;
+				const unsetChildSvg = isUnionSettingUnset ? svgValue : undefined;
+				const unsetChildIcon = isUnionSettingUnset ? iconValue : undefined;
+				previewSvgValue = compactUnionSvg ?? unsetChildSvg ?? previewSvgValue;
+				previewIconValue = compactUnionIcon ?? unsetChildIcon ?? previewIconValue;
 			}
 		}
 
