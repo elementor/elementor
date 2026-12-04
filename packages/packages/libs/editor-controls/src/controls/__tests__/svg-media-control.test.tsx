@@ -773,22 +773,59 @@ describe( 'SvgMediaControl', () => {
 		expect( setValue ).toHaveBeenCalledWith( null );
 	} );
 
-	it( 'should keep the no-icon segment active when the compact union value is null', () => {
+	it( 'should store an explicit none value when clicking None and the union supports it', () => {
 		// Arrange.
+		const setValue = jest.fn();
 		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType };
+		const props = { setValue, value: null, bind: 'svg', propType: createNoneSupportingUnionPropType() };
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+		fireEvent.click( screen.getByRole( 'button', { name: 'None' } ) );
+
+		// Assert.
+		expect( setValue ).toHaveBeenCalledWith( { $$type: 'string', value: 'none' } );
+	} );
+
+	it( 'should show None as active and hide the preview when the stored value is none', () => {
+		// Arrange.
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = {
+			setValue: jest.fn(),
+			value: { $$type: 'string', value: 'none' },
+			bind: 'svg',
+			propType: createNoneSupportingUnionPropType(),
+		};
 
 		// Act.
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
 
 		// Assert.
+		expect( screen.queryByRole( 'img', { name: 'Preview SVG' } ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
 	} );
 
-	it( 'should not preview a placeholder in the compact variant when the union value is unset', () => {
+	it( 'should treat a null value as the default (None off, default preview) in the compact variant', () => {
+		// Arrange.
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType: createNoneSupportingUnionPropType() };
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+
+		// Assert.
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', NONE_UNION_DEFAULT_URL );
+		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+	} );
+
+	it( 'should preview the inherited placeholder in the compact variant when the union value is unset', () => {
 		// Arrange.
 		const inheritedSvgUrl = 'https://localhost/inherited.svg';
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
 		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
 		const props = {
 			setValue: jest.fn(),
@@ -808,9 +845,8 @@ describe( 'SvgMediaControl', () => {
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
 
 		// Assert.
-		expect( screen.queryByRole( 'img', { name: 'Preview SVG' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', inheritedSvgUrl );
 		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
-		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
 	} );
 
 	it( 'should preview the widget default svg in the compact variant when the union schema default is unwrapped', () => {
@@ -1030,5 +1066,35 @@ function mockSvgControlLayout() {
 			height: 0,
 			toJSON: () => ( {} ),
 		};
+	} );
+}
+
+const NONE_UNION_DEFAULT_URL = 'https://localhost/default-widget.svg';
+
+function createNoneSupportingUnionPropType() {
+	const defaultSvg = {
+		$$type: 'svg-src',
+		value: {
+			id: null,
+			url: { $$type: 'url', value: NONE_UNION_DEFAULT_URL },
+		},
+	};
+
+	return createMockPropType( {
+		kind: 'union',
+		default: defaultSvg,
+		prop_types: {
+			'svg-src': createMockPropType( {
+				kind: 'object',
+				key: 'svg-src',
+				default: defaultSvg,
+				shape: {
+					id: createMockPropType( { kind: 'plain' } ),
+					url: createMockPropType( { kind: 'plain' } ),
+				},
+			} ),
+			icon: createMockPropType( { kind: 'object', key: 'icon' } ),
+			string: createMockPropType( { kind: 'plain', key: 'string', settings: { enum: [ 'none' ] } } ),
+		},
 	} );
 }

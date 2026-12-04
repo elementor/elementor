@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { ThemeProvider } from '@elementor/editor-ui';
-import { ArrowLeftIcon, BanIcon, UploadIcon } from '@elementor/icons';
+import { BanIcon, LibraryIcon, UploadIcon } from '@elementor/icons';
 import { Box, styled } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -14,7 +14,8 @@ export const SVG_MEDIA_COMPACT_GROUP_TEST_ID = 'svg-media-compact-group';
 
 const COMPACT_PREVIEW_SIZE = 16;
 const COMPACT_SEGMENT_COLUMNS = 3;
-const COMPACT_SEGMENT_WIDTH_PERCENT = 25;
+// Each segment is a quarter of the row, like the Overflow control, so the bar spans 75% and sits on the right.
+const COMPACT_GROUP_WIDTH_PERCENT = 75;
 const COMPACT_TOGGLE_SIZE = 'tiny';
 
 const NONE_TOOLTIP = __( 'None', 'elementor' );
@@ -27,10 +28,10 @@ const CompactSegmentGroup = styled( 'div' )( ( { theme } ) => ( {
 	border: `1px solid ${ theme.palette.divider }`,
 	borderRadius: '8px',
 	display: 'grid',
-	gridTemplateColumns: `repeat(${ COMPACT_SEGMENT_COLUMNS }, minmax(0, ${ COMPACT_SEGMENT_WIDTH_PERCENT }%))`,
-	justifyContent: 'end',
+	gridTemplateColumns: `repeat(${ COMPACT_SEGMENT_COLUMNS }, minmax(0, 1fr))`,
+	marginInlineStart: 'auto',
 	overflow: 'hidden',
-	width: '100%',
+	width: `${ COMPACT_GROUP_WIDTH_PERCENT }%`,
 } ) );
 
 const CompactSegmentCell = styled( 'div' )( ( { theme } ) => ( {
@@ -170,7 +171,7 @@ export const SvgMediaCompact = ( {
 										src={ src }
 									/>
 								) : (
-									<ArrowLeftIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+									<LibraryIcon fontSize={ COMPACT_TOGGLE_SIZE } />
 								) }
 							</Box>
 						</StyledToggleButton>

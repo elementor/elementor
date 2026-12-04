@@ -3,6 +3,7 @@ import {
 	type IconPropValue,
 	isTransformable,
 	type PropType,
+	stringPropTypeUtil,
 	svgSrcPropTypeUtil,
 	type SvgSrcPropValue,
 	urlPropTypeUtil,
@@ -18,20 +19,27 @@ export function normalizeEmptyUnionValue( raw: unknown ) {
 	return raw;
 }
 
-export function resolveCompactUnionSource(
-	unionRawValue: unknown,
-	unionSchemaDefault: unknown,
-	isExplicitlyCleared: boolean
-) {
-	if ( isExplicitlyCleared ) {
-		return null;
+export const UNION_NONE_VALUE = 'none';
+
+// A union that accepts `{ $$type: 'string', value: 'none' }` can store an explicit "no icon" choice.
+// `null`/unset keeps its editor-wide meaning: use the schema default.
+export function supportsUnionNoneValue( unionPropType: PropType | undefined ) {
+	if ( unionPropType?.kind !== 'union' ) {
+		return false;
 	}
 
-	if ( unionRawValue === undefined ) {
-		return unionSchemaDefault ?? null;
-	}
+	const stringPropType = unionPropType.prop_types.string;
+	const allowedValues = ( stringPropType?.settings as { enum?: unknown[] } | undefined )?.enum;
 
-	return unionRawValue ?? null;
+	return Array.isArray( allowedValues ) && allowedValues.includes( UNION_NONE_VALUE );
+}
+
+export function isUnionNoneValue( value: unknown ) {
+	return stringPropTypeUtil.isValid( value ) && stringPropTypeUtil.extract( value ) === UNION_NONE_VALUE;
+}
+
+export function createUnionNoneValue() {
+	return stringPropTypeUtil.create( UNION_NONE_VALUE );
 }
 
 function isPlainSvgSrcInnerValue( value: Record< string, unknown > ) {

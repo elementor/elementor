@@ -14,9 +14,11 @@ import { useUnfilteredFilesUpload } from '../hooks/use-unfiltered-files-upload';
 import { type ControlVariant } from '../utils/types';
 import {
 	coerceUnionPropValue,
+	createUnionNoneValue,
+	isUnionNoneValue,
 	normalizeEmptyUnionValue,
-	resolveCompactUnionSource,
 	resolveUnionSchemaDefault,
+	supportsUnionNoneValue,
 } from './compact-union-value';
 import { type IconLibraryAnchor, measureIconLibraryAnchor } from './icon-library/get-icon-library-anchor';
 import { ICON_LIBRARY_POPOVER_WIDTH } from './icon-library/icon-library-popover';
@@ -69,8 +71,6 @@ export const SvgMediaControl = createControl(
 	( { label, controlVariant = DEFAULT_CONTROL_VARIANT }: SvgMediaControlProps ) => {
 		const groupLabel = label ?? __( 'SVG', 'elementor' );
 		const { propType: unionPropType, setValue: setUnionValue, value: unionRawValue } = useBoundProp();
-		const unionSchemaDefault = resolveUnionSchemaDefault( unionPropType );
-		const coercedUnionRawValue = coerceUnionPropValue( unionPropType, normalizeEmptyUnionValue( unionRawValue ) );
 		const {
 			value: svgValue,
 			setValue: setSvgValue,
@@ -88,20 +88,6 @@ export const SvgMediaControl = createControl(
 		// isn't broken. If there IS an own value, use it as-is — even if it's only one of the two types —
 		// so we never mix an own value with an unrelated inherited placeholder. This never affects what
 		// setValue writes.
-		const isCompactVariant = controlVariant === 'compact';
-		const isUnionSettingUnset = unionRawValue === undefined;
-		const isCompactExplicitlyCleared = isCompactVariant && unionRawValue === null;
-		const compactUnionSource = isCompactVariant
-			? resolveCompactUnionSource( coercedUnionRawValue, unionSchemaDefault, isCompactExplicitlyCleared )
-			: null;
-		const compactUnionSvg = compactUnionSource !== null ? svgSrcPropTypeUtil.extract( compactUnionSource ) : null;
-		const compactUnionIcon = compactUnionSource !== null ? iconPropTypeUtil.extract( compactUnionSource ) : null;
-		const hasCompactOwnSelection =
-			! isCompactExplicitlyCleared &&
-			compactUnionSource !== null &&
-			compactUnionSource !== undefined &&
-			( compactUnionSvg !== null || compactUnionIcon !== null );
-
 		const hasOwnValue =
 			( svgValue !== null && svgValue !== undefined ) || ( iconValue !== null && iconValue !== undefined );
 
@@ -116,28 +102,30 @@ export const SvgMediaControl = createControl(
 		let previewSvgValue = resolveDefaultPreviewValue( svgValue, svgPlaceholder );
 		let previewIconValue = resolveDefaultPreviewValue( iconValue, iconPlaceholder );
 
+		// Compact states:
+		// - unset / null → the schema default is what renders, so preview it and keep "None" off.
+		// - explicit "none" value → "None" on, no preview, canvas empty.
+		// - user pick (svg-src / icon) → preview that asset.
+		const isCompactVariant = controlVariant === 'compact';
+		const isNoneSupported = isCompactVariant && supportsUnionNoneValue( unionPropType );
+		const isNoneSelected = isNoneSupported && isUnionNoneValue( unionRawValue );
+
 		if ( isCompactVariant ) {
-			if ( isCompactExplicitlyCleared ) {
+			if ( isNoneSelected ) {
 				previewSvgValue = undefined;
 				previewIconValue = undefined;
-			} else if (
-				! hasOwnValue &&
-				isUnionSettingUnset &&
-				! unionSchemaDefault &&
-				( svgPlaceholder || iconPlaceholder )
-			) {
-				previewSvgValue = undefined;
-				previewIconValue = undefined;
-			} else {
-				const unsetChildSvg = isUnionSettingUnset ? svgValue : undefined;
-				const unsetChildIcon = isUnionSettingUnset ? iconValue : undefined;
-				previewSvgValue = compactUnionSvg ?? unsetChildSvg ?? previewSvgValue;
-				previewIconValue = compactUnionIcon ?? unsetChildIcon ?? previewIconValue;
+			} else if ( ! hasOwnValue ) {
+				const schemaDefault = resolveUnionSchemaDefault( unionPropType );
+				const ownUnionValue = coerceUnionPropValue( unionPropType, normalizeEmptyUnionValue( unionRawValue ) );
+				const source = ownUnionValue ?? schemaDefault;
+
+				previewSvgValue = svgSrcPropTypeUtil.extract( source ) ?? previewSvgValue;
+				previewIconValue = iconPropTypeUtil.extract( source ) ?? previewIconValue;
 			}
 		}
 
 		const { data: attachment, isFetching } = useWpMediaAttachment( previewSvgValue?.id?.value || null );
-		const src = isCompactExplicitlyCleared ? null : attachment?.url ?? previewSvgValue?.url?.value ?? null;
+		const src = isNoneSelected ? null : attachment?.url ?? previewSvgValue?.url?.value ?? null;
 		const { data: allowSvgUpload } = useUnfilteredFilesUpload();
 		const [ unfilteredModalOpenState, setUnfilteredModalOpenState ] = useState( false );
 		const iconLibraryPopoverState = usePopupState( { variant: 'popover' } );
@@ -211,8 +199,8 @@ export const SvgMediaControl = createControl(
 			iconLibraryPopoverState.open( event );
 		};
 
-		const handleClearIcon = () => {
-			setUnionValue( null, {} );
+		const handleSelectNone = () => {
+			setUnionValue( isNoneSupported ? createUnionNoneValue() : null );
 		};
 
 		useEffect( () => {
@@ -239,9 +227,7 @@ export const SvgMediaControl = createControl(
 		const iconLibraryWidth = isCompactVariant
 			? ICON_LIBRARY_POPOVER_WIDTH
 			: iconLibraryAnchor?.width ?? ICON_LIBRARY_POPOVER_WIDTH;
-		const hasCompactPreview =
-			! isCompactExplicitlyCleared &&
-			( hasCompactOwnSelection || Boolean( previewSvgValue || previewIconValue || src ) );
+		const hasCompactPreview = ! isNoneSelected && Boolean( previewSvgValue || previewIconValue || src );
 
 		const iconLibraryPopover =
 			iconLibraryAnchor !== null ? (
@@ -273,9 +259,9 @@ export const SvgMediaControl = createControl(
 							iconClassName={ selectedIconClass }
 							iconLibrary={ selectedIconLibrary }
 							hasCompactPreview={ hasCompactPreview }
-							isNoIconActive={ isCompactExplicitlyCleared }
+							isNoIconActive={ isNoneSelected }
 							previewButtonRef={ compactPreviewRef }
-							onClear={ handleClearIcon }
+							onClear={ handleSelectNone }
 							onUpload={ handleUpload }
 							onOpenIconLibrary={ handleOpenIconLibrary }
 							infotipTitle={ __( "Sorry, you can't upload that file yet.", 'elementor' ) }

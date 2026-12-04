@@ -24,6 +24,12 @@ class Atomic_Svg_Compact_Demo extends Atomic_Widget_Base {
 
 	const BASE_STYLE_KEY = 'base';
 
+	/**
+	 * Stored when the user picks "None": an explicit "no icon" value, so `null`/unset keeps meaning
+	 * "use the default icon" everywhere else in the editor and renderer.
+	 */
+	const SVG_NONE_VALUE = 'none';
+
 	public static $widget_description = 'Internal widget for testing the compact SVG media control.';
 
 	public static function get_element_type(): string {
@@ -51,7 +57,9 @@ class Atomic_Svg_Compact_Demo extends Atomic_Widget_Base {
 			'classes' => Classes_Prop_Type::make()->default( [] ),
 			'svg' => Union_Prop_Type::create_from(
 				Svg_Src_Prop_Type::make()->default_url( Atomic_Svg::DEFAULT_SVG_URL )
-			)->add_prop_type( Icon_Prop_Type::make() ),
+			)
+				->add_prop_type( Icon_Prop_Type::make() )
+				->add_prop_type( String_Prop_Type::make()->enum( [ self::SVG_NONE_VALUE ] ) ),
 		];
 	}
 
