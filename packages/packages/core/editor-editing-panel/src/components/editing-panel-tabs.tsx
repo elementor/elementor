@@ -57,7 +57,13 @@ const PanelTabContent = () => {
 
 	const [ storedTab, setCurrentTab ] = useStateByElement< TabValue >( 'tab', defaultComponentTab );
 	const currentTab = resolveCurrentTab( { storedTab, isPromotedElement, areDesignTabsRestricted, hasDesignTabs } );
-	const { getTabProps, getTabPanelProps, getTabsProps } = useTabs< TabValue >( currentTab );
+	const { getTabProps, getTabPanelProps: getUncontrolledTabPanelProps } = useTabs< TabValue >( currentTab );
+
+	// The stored tab is the source of truth, so a tab set from outside the panel (see `focusElementPanel`) shows at once.
+	const getTabPanelProps = ( tab: TabValue ) => ( {
+		...getUncontrolledTabPanelProps( tab ),
+		hidden: currentTab !== tab,
+	} );
 
 	const getDesignTabProps = ( tab: TabValue ) => ( {
 		...getTabProps( tab ),
@@ -76,13 +82,12 @@ const PanelTabContent = () => {
 						variant="fullWidth"
 						size="small"
 						sx={ { mt: 0.5 } }
-						{ ...getTabsProps() }
+						value={ currentTab }
 						onChange={ ( _: unknown, newValue: TabValue ) => {
 							if ( areDesignTabsRestricted && DESIGN_TABS.includes( newValue ) ) {
 								return;
 							}
 
-							getTabsProps().onChange( _, newValue );
 							setCurrentTab( newValue );
 						} }
 					>

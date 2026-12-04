@@ -49,4 +49,44 @@ describe( 'Section', () => {
 		// Assert.
 		expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
 	} );
+
+	it( 'expands the section and reports back when a reveal is requested', () => {
+		// Arrange.
+		const onRevealed = jest.fn();
+		const scrollIntoView = jest.fn();
+		window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+
+		// Act.
+		render(
+			<Section title={ SECTION_TITLE } reveal onRevealed={ onRevealed }>
+				<span>Content</span>
+			</Section>
+		);
+
+		// Assert.
+		expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
+		expect( scrollIntoView ).toHaveBeenCalledWith( { block: 'start' } );
+		expect( onRevealed ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not expand a section that only has an action when a reveal is requested', () => {
+		// Arrange.
+		const onRevealed = jest.fn();
+
+		// Act.
+		render(
+			<Section
+				title={ SECTION_TITLE }
+				reveal
+				onRevealed={ onRevealed }
+				action={ { component: <span>Upgrade</span>, onClick: jest.fn() } }
+			>
+				<span>Content</span>
+			</Section>
+		);
+
+		// Assert.
+		expect( screen.queryByText( 'Content' ) ).not.toBeInTheDocument();
+		expect( onRevealed ).toHaveBeenCalledTimes( 1 );
+	} );
 } );
