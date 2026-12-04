@@ -85,9 +85,6 @@ class Atomic_Svg extends Atomic_Widget_Base {
 			Link_Control::bind_to( 'link' )
 				->set_placeholder( __( 'Type or paste your URL', 'elementor' ) )
 				->set_label( __( 'Link', 'elementor' ) ),
-			Svg_Control::bind_to( 'svg' )
-				->set_label( __( 'Icon (compact demo)', 'elementor' ) )
-				->set_control_variant( 'compact' ),
 			Text_Control::bind_to( '_cssid' )
 				->set_label( __( 'ID', 'elementor' ) )
 				->set_meta( $this->get_css_id_control_meta() ),

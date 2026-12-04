@@ -59,6 +59,22 @@ type SvgMediaControlProps = {
 
 const DEFAULT_CONTROL_VARIANT: ControlVariant = 'default';
 
+function resolveCompactUnionSource(
+	unionRawValue: unknown,
+	unionSchemaDefault: unknown,
+	isExplicitlyCleared: boolean
+) {
+	if ( isExplicitlyCleared ) {
+		return null;
+	}
+
+	if ( unionRawValue === undefined ) {
+		return unionSchemaDefault ?? null;
+	}
+
+	return unionRawValue ?? null;
+}
+
 export const SvgMediaControl = createControl(
 	( { label, controlVariant = DEFAULT_CONTROL_VARIANT }: SvgMediaControlProps ) => {
 		const groupLabel = label ?? __( 'SVG', 'elementor' );
@@ -82,10 +98,12 @@ export const SvgMediaControl = createControl(
 		// so we never mix an own value with an unrelated inherited placeholder. This never affects what
 		// setValue writes.
 		const isCompactVariant = controlVariant === 'compact';
-		const compactUnionSource = unionRawValue === undefined ? unionSchemaDefault ?? null : unionRawValue ?? null;
-		const compactUnionSvg = svgSrcPropTypeUtil.extract( compactUnionSource );
-		const compactUnionIcon = iconPropTypeUtil.extract( compactUnionSource );
 		const isCompactExplicitlyCleared = isCompactVariant && unionRawValue === null;
+		const compactUnionSource = isCompactVariant
+			? resolveCompactUnionSource( unionRawValue, unionSchemaDefault, isCompactExplicitlyCleared )
+			: null;
+		const compactUnionSvg = compactUnionSource !== null ? svgSrcPropTypeUtil.extract( compactUnionSource ) : null;
+		const compactUnionIcon = compactUnionSource !== null ? iconPropTypeUtil.extract( compactUnionSource ) : null;
 		const hasCompactOwnSelection =
 			! isCompactExplicitlyCleared &&
 			compactUnionSource !== null &&
