@@ -114,4 +114,16 @@ describe( 'AtomicElementsPanel tabs', () => {
 
 		expect( screen.getByRole( 'tabpanel' ) ).toHaveAttribute( 'tabindex', '0' );
 	} );
+
+	it( 'should expose stable guided tour anchors on the tabs', () => {
+		// Arrange.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'tab', { name: 'Elements' } ) ).toHaveAttribute( 'data-guided-tour', 'elements-tab' );
+		expect( screen.getByRole( 'tab', { name: 'My Widgets' } ) ).toHaveAttribute(
+			'data-guided-tour',
+			'my-widgets-tab'
+		);
+	} );
 } );
