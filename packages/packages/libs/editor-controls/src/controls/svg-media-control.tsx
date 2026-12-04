@@ -12,6 +12,7 @@ import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
 import { useUnfilteredFilesUpload } from '../hooks/use-unfiltered-files-upload';
 import { type ControlVariant } from '../utils/types';
+import { coerceUnionPropValue, resolveCompactUnionSource, resolveUnionSchemaDefault } from './compact-union-value';
 import { type IconLibraryAnchor, measureIconLibraryAnchor } from './icon-library/get-icon-library-anchor';
 import { ICON_LIBRARY_POPOVER_WIDTH } from './icon-library/icon-library-popover';
 import { createIconPropValue } from './open-icon-library';
@@ -59,27 +60,12 @@ type SvgMediaControlProps = {
 
 const DEFAULT_CONTROL_VARIANT: ControlVariant = 'default';
 
-function resolveCompactUnionSource(
-	unionRawValue: unknown,
-	unionSchemaDefault: unknown,
-	isExplicitlyCleared: boolean
-) {
-	if ( isExplicitlyCleared ) {
-		return null;
-	}
-
-	if ( unionRawValue === undefined ) {
-		return unionSchemaDefault ?? null;
-	}
-
-	return unionRawValue ?? null;
-}
-
 export const SvgMediaControl = createControl(
 	( { label, controlVariant = DEFAULT_CONTROL_VARIANT }: SvgMediaControlProps ) => {
 		const groupLabel = label ?? __( 'SVG', 'elementor' );
 		const { propType: unionPropType, setValue: setUnionValue, value: unionRawValue } = useBoundProp();
-		const unionSchemaDefault = unionPropType?.default;
+		const unionSchemaDefault = resolveUnionSchemaDefault( unionPropType );
+		const coercedUnionRawValue = coerceUnionPropValue( unionPropType, unionRawValue );
 		const {
 			value: svgValue,
 			setValue: setSvgValue,
@@ -100,7 +86,7 @@ export const SvgMediaControl = createControl(
 		const isCompactVariant = controlVariant === 'compact';
 		const isCompactExplicitlyCleared = isCompactVariant && unionRawValue === null;
 		const compactUnionSource = isCompactVariant
-			? resolveCompactUnionSource( unionRawValue, unionSchemaDefault, isCompactExplicitlyCleared )
+			? resolveCompactUnionSource( coercedUnionRawValue, unionSchemaDefault, isCompactExplicitlyCleared )
 			: null;
 		const compactUnionSvg = compactUnionSource !== null ? svgSrcPropTypeUtil.extract( compactUnionSource ) : null;
 		const compactUnionIcon = compactUnionSource !== null ? iconPropTypeUtil.extract( compactUnionSource ) : null;
