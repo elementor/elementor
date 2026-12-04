@@ -10,15 +10,7 @@ const locked = ( widgetType: string, categories: string[] ): PromotionTile => ( 
 
 const GROUP_ORDER: Record< string, string[] > = {
 	layout: [ 'e-div-block', 'e-flexbox', 'e-grid' ],
-	basic: [
-		'e-heading',
-		'e-paragraph',
-		'e-image',
-		'e-svg',
-		'e-svg-compact-demo',
-		'e-button',
-		'e-divider',
-	],
+	basic: [ 'e-heading', 'e-paragraph', 'e-image', 'e-svg', 'e-svg-compact-demo', 'e-button', 'e-divider' ],
 	media: [ 'e-youtube', 'e-self-hosted-video', 'e-background-video', 'e-google-maps' ],
 	interactive: [ 'e-tabs', 'e-accordion', 'e-list', 'e-menu', 'e-collection-loop', 'e-carousel' ],
 	form: [ 'e-form' ],

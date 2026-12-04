@@ -2,6 +2,10 @@
 
 namespace Elementor\Modules\AtomicWidgets;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
@@ -186,10 +190,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Video_Src_Prop_Type;
-
-if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly.
-}
 
 class Module extends BaseModule {
 	const EXPERIMENT_NAME = 'e_atomic_elements';
@@ -686,7 +686,7 @@ class Module extends BaseModule {
 		$inline_css = implode( '', [
 			'.e-heading-base a, .e-paragraph-base a { all: unset; cursor: pointer; }',
 			// Default SVG size. A slot sets the variables; the SVG's own Width and Height outrank `:where()`.
-			'.elementor :where(.e-svg-base) { width: var(--e-svg-width, 65px); height: var(--e-svg-height, 65px); }',
+			'.elementor :where(.e-svg-base, .e-svg-compact-demo-base) { width: var(--e-svg-width, 65px); height: var(--e-svg-height, 65px); }',
 			'.elementor :where(.e-svg-base:not(:has(> svg))) { display: none; }',
 			'form[data-element_type="e-form"].form-state-success [data-element_type="e-form-success-message"],',
 			'form[data-element_type="e-form"].form-state-error [data-element_type="e-form-error-message"]',

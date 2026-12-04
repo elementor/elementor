@@ -1,7 +1,9 @@
 <?php
 
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Svg\Atomic_Svg;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Svg_Compact_Demo\Atomic_Svg_Compact_Demo;
 use Elementor\Modules\AtomicWidgets\PropTypes\Image_Attachment_Id_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Svg_Src_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
 use Elementor\Plugin;
@@ -364,18 +366,36 @@ class Test_Atomic_Svg extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'id=&quot;', $rendered_output );
 	}
 
-	public function test__explicit_none_svg_hides_rendered_icon() : void {
+	public function test__null_svg_renders_default_icon() : void {
 		// Arrange.
-		$mock_svg = [
+		$this->instance = Plugin::$instance->elements_manager->create_element_instance( [
 			'id' => 'abcd123',
 			'elType' => 'widget',
 			'settings' => [
 				'svg' => null,
 			],
 			'widgetType' => Atomic_Svg::get_element_type(),
-		];
+		] );
 
-		$this->instance = Plugin::$instance->elements_manager->create_element_instance( $mock_svg );
+		// Act.
+		ob_start();
+		$this->instance->render_content();
+		$rendered_output = ob_get_clean();
+
+		// Assert.
+		$this->assertStringContainsString( '<svg', $rendered_output );
+	}
+
+	public function test__compact_demo_none_value_hides_rendered_icon() : void {
+		// Arrange.
+		$this->instance = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'abcd123',
+			'elType' => 'widget',
+			'settings' => [
+				'svg' => String_Prop_Type::generate( Atomic_Svg_Compact_Demo::SVG_NONE_VALUE ),
+			],
+			'widgetType' => Atomic_Svg_Compact_Demo::get_element_type(),
+		] );
 
 		// Act.
 		ob_start();
@@ -384,7 +404,26 @@ class Test_Atomic_Svg extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertStringNotContainsString( '<svg', $rendered_output );
-		$this->assertStringNotContainsString( 'e-svg-base', $rendered_output );
+	}
+
+	public function test__compact_demo_null_value_renders_default_icon() : void {
+		// Arrange.
+		$this->instance = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'abcd123',
+			'elType' => 'widget',
+			'settings' => [
+				'svg' => null,
+			],
+			'widgetType' => Atomic_Svg_Compact_Demo::get_element_type(),
+		] );
+
+		// Act.
+		ob_start();
+		$this->instance->render_content();
+		$rendered_output = ob_get_clean();
+
+		// Assert.
+		$this->assertStringContainsString( '<svg', $rendered_output );
 	}
 
 	public function test__initial_config_marks_svg_as_new_in_4_4(): void {

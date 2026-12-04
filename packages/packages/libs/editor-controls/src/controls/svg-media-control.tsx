@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useCurrentUserCapabilities } from '@elementor/editor-current-user';
-import { iconPropTypeUtil, svgSrcPropTypeUtil, urlPropTypeUtil } from '@elementor/editor-props';
+import { iconPropTypeUtil, type PropValue, svgSrcPropTypeUtil, urlPropTypeUtil } from '@elementor/editor-props';
 import { Box, Card, CardOverlay, Stack, styled, usePopupState } from '@elementor/ui';
 import { type OpenOptions, useWpMediaAttachment, useWpMediaFrame } from '@elementor/wp-media';
 import { __ } from '@wordpress/i18n';
@@ -104,20 +104,23 @@ export const SvgMediaControl = createControl(
 
 		// Compact states:
 		// - unset / null → the schema default is what renders, so preview it and keep "None" off.
-		// - explicit "none" value → "None" on, no preview, canvas empty.
+		// - explicit "none" value → "None" on, canvas empty. The third segment still shows the icon used
+		//   before "None" (or the schema default) unselected, so one click brings it back.
 		// - user pick (svg-src / icon) → preview that asset.
 		const isCompactVariant = controlVariant === 'compact';
 		const isNoneSupported = isCompactVariant && supportsUnionNoneValue( unionPropType );
 		const isNoneSelected = isNoneSupported && isUnionNoneValue( unionRawValue );
+		const [ valueBeforeNone, setValueBeforeNone ] = useState< PropValue | null >( null );
+		const compactSchemaDefault = isCompactVariant ? resolveUnionSchemaDefault( unionPropType ) : null;
+		const restorableValue = valueBeforeNone ?? compactSchemaDefault;
 
 		if ( isCompactVariant ) {
 			if ( isNoneSelected ) {
-				previewSvgValue = undefined;
-				previewIconValue = undefined;
+				previewSvgValue = svgSrcPropTypeUtil.extract( restorableValue ) ?? undefined;
+				previewIconValue = iconPropTypeUtil.extract( restorableValue ) ?? undefined;
 			} else if ( ! hasOwnValue ) {
-				const schemaDefault = resolveUnionSchemaDefault( unionPropType );
 				const ownUnionValue = coerceUnionPropValue( unionPropType, normalizeEmptyUnionValue( unionRawValue ) );
-				const source = ownUnionValue ?? schemaDefault;
+				const source = ownUnionValue ?? compactSchemaDefault;
 
 				previewSvgValue = svgSrcPropTypeUtil.extract( source ) ?? previewSvgValue;
 				previewIconValue = iconPropTypeUtil.extract( source ) ?? previewIconValue;
@@ -125,7 +128,7 @@ export const SvgMediaControl = createControl(
 		}
 
 		const { data: attachment, isFetching } = useWpMediaAttachment( previewSvgValue?.id?.value || null );
-		const src = isNoneSelected ? null : attachment?.url ?? previewSvgValue?.url?.value ?? null;
+		const src = attachment?.url ?? previewSvgValue?.url?.value ?? null;
 		const { data: allowSvgUpload } = useUnfilteredFilesUpload();
 		const [ unfilteredModalOpenState, setUnfilteredModalOpenState ] = useState( false );
 		const iconLibraryPopoverState = usePopupState( { variant: 'popover' } );
@@ -200,7 +203,32 @@ export const SvgMediaControl = createControl(
 		};
 
 		const handleSelectNone = () => {
-			setUnionValue( isNoneSupported ? createUnionNoneValue() : null );
+			if ( ! isNoneSupported ) {
+				setUnionValue( null );
+
+				return;
+			}
+
+			if ( ! isNoneSelected ) {
+				const currentValue = coerceUnionPropValue( unionPropType, normalizeEmptyUnionValue( unionRawValue ) );
+				const isRestorable =
+					svgSrcPropTypeUtil.isValid( currentValue ) || iconPropTypeUtil.isValid( currentValue );
+
+				// `null` here means "was on the default", which is restored by writing `null` back.
+				setValueBeforeNone( isRestorable ? ( currentValue as PropValue ) : null );
+			}
+
+			setUnionValue( createUnionNoneValue() );
+		};
+
+		const handleCompactPreviewClick = ( event: React.MouseEvent< HTMLElement > ) => {
+			if ( isNoneSelected && restorableValue ) {
+				setUnionValue( valueBeforeNone );
+
+				return;
+			}
+
+			handleOpenIconLibrary( event );
 		};
 
 		useEffect( () => {
@@ -227,7 +255,7 @@ export const SvgMediaControl = createControl(
 		const iconLibraryWidth = isCompactVariant
 			? ICON_LIBRARY_POPOVER_WIDTH
 			: iconLibraryAnchor?.width ?? ICON_LIBRARY_POPOVER_WIDTH;
-		const hasCompactPreview = ! isNoneSelected && Boolean( previewSvgValue || previewIconValue || src );
+		const hasCompactPreview = Boolean( previewSvgValue || previewIconValue || src );
 
 		const iconLibraryPopover =
 			iconLibraryAnchor !== null ? (
@@ -259,11 +287,12 @@ export const SvgMediaControl = createControl(
 							iconClassName={ selectedIconClass }
 							iconLibrary={ selectedIconLibrary }
 							hasCompactPreview={ hasCompactPreview }
+							isPreviewSelected={ hasCompactPreview && ! isNoneSelected }
 							isNoIconActive={ isNoneSelected }
 							previewButtonRef={ compactPreviewRef }
 							onClear={ handleSelectNone }
 							onUpload={ handleUpload }
-							onOpenIconLibrary={ handleOpenIconLibrary }
+							onOpenIconLibrary={ handleCompactPreviewClick }
 							infotipTitle={ __( "Sorry, you can't upload that file yet.", 'elementor' ) }
 							infotipDescription={ <UnfilteredUploadInfotipDescription /> }
 						/>

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { ThemeProvider } from '@elementor/editor-ui';
-import { BanIcon, LibraryIcon, UploadIcon } from '@elementor/icons';
+import { BanIcon, PlusIcon, UploadIcon } from '@elementor/icons';
 import { Box, styled } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -52,6 +52,7 @@ const CompactSegmentCell = styled( 'div' )( ( { theme } ) => ( {
 
 type SvgMediaCompactProps = {
 	hasCompactPreview: boolean;
+	isPreviewSelected: boolean;
 	iconClassName: string | null;
 	isNoIconActive: boolean;
 	iconLibrary: string | null;
@@ -68,6 +69,7 @@ type SvgMediaCompactProps = {
 
 export const SvgMediaCompact = ( {
 	hasCompactPreview,
+	isPreviewSelected,
 	iconClassName,
 	isNoIconActive,
 	iconLibrary,
@@ -89,7 +91,7 @@ export const SvgMediaCompact = ( {
 			size={ COMPACT_TOGGLE_SIZE }
 			isPlaceholder={ false }
 			selected={ false }
-			onClick={ ( event ) => {
+			onClick={ ( event: React.MouseEvent< HTMLElement > ) => {
 				event.preventDefault();
 				if ( isAdmin ) {
 					onUpload();
@@ -116,7 +118,7 @@ export const SvgMediaCompact = ( {
 							size={ COMPACT_TOGGLE_SIZE }
 							isPlaceholder={ false }
 							selected={ isNoIconActive }
-							onClick={ ( event ) => {
+							onClick={ ( event: React.MouseEvent< HTMLElement > ) => {
 								event.preventDefault();
 								onClear();
 							} }
@@ -146,10 +148,10 @@ export const SvgMediaCompact = ( {
 							ref={ previewButtonRef }
 							value="library"
 							aria-label={ ICON_LIBRARY_TOOLTIP }
-							aria-pressed={ hasCompactPreview }
+							aria-pressed={ isPreviewSelected }
 							size={ COMPACT_TOGGLE_SIZE }
 							isPlaceholder={ false }
-							selected={ hasCompactPreview }
+							selected={ isPreviewSelected }
 							onClick={ onOpenIconLibrary }
 						>
 							<Box
@@ -158,8 +160,15 @@ export const SvgMediaCompact = ( {
 									display: 'flex',
 									height: COMPACT_PREVIEW_SIZE,
 									justifyContent: 'center',
+									// Icon previews render inline; without this they sit on the text baseline, off-center.
+									lineHeight: 0,
 									width: COMPACT_PREVIEW_SIZE,
-									'& img, & svg': { maxHeight: '100%', maxWidth: '100%' },
+									'& > *': {
+										alignItems: 'center',
+										display: 'flex',
+										justifyContent: 'center',
+									},
+									'& img, & svg': { display: 'block', maxHeight: '100%', maxWidth: '100%' },
 								} }
 							>
 								{ hasCompactPreview ? (
@@ -171,7 +180,7 @@ export const SvgMediaCompact = ( {
 										src={ src }
 									/>
 								) : (
-									<LibraryIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+									<PlusIcon fontSize={ COMPACT_TOGGLE_SIZE } />
 								) }
 							</Box>
 						</StyledToggleButton>

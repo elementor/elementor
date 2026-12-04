@@ -787,7 +787,7 @@ describe( 'SvgMediaControl', () => {
 		expect( setValue ).toHaveBeenCalledWith( { $$type: 'string', value: 'none' } );
 	} );
 
-	it( 'should show None as active and hide the preview when the stored value is none', () => {
+	it( 'should show None as active and the default icon unselected when the stored value is none', () => {
 		// Arrange.
 		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
 		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
@@ -802,9 +802,69 @@ describe( 'SvgMediaControl', () => {
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
 
 		// Assert.
-		expect( screen.queryByRole( 'img', { name: 'Preview SVG' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', NONE_UNION_DEFAULT_URL );
 		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+	} );
+
+	it( 'should restore the default when clicking the icon segment while None is on', () => {
+		// Arrange.
+		const setValue = jest.fn();
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = {
+			setValue,
+			value: { $$type: 'string', value: 'none' },
+			bind: 'svg',
+			propType: createNoneSupportingUnionPropType(),
+		};
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" />, props );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Icon Library' } ) );
+
+		// Assert.
+		expect( setValue ).toHaveBeenCalledWith( null );
+		expect( screen.queryByRole( 'button', { name: 'Pick star' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should restore the previously picked icon after None', () => {
+		// Arrange.
+		const setValue = jest.fn();
+		const pickedSvg = {
+			$$type: 'svg-src',
+			value: {
+				id: null,
+				url: { $$type: 'url', value: 'https://localhost/picked.svg' },
+			},
+		};
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const nonePropType = createNoneSupportingUnionPropType();
+		const { rerender } = renderControl( <SvgMediaControl controlVariant="compact" />, {
+			setValue,
+			value: pickedSvg,
+			bind: 'svg',
+			propType: nonePropType,
+		} );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'None' } ) );
+		rerender( <SvgMediaControl controlVariant="compact" />, {
+			value: { svg: { $$type: 'string', value: 'none' } },
+		} );
+
+		// Assert.
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute(
+			'src',
+			'https://localhost/picked.svg'
+		);
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Icon Library' } ) );
+
+		// Assert.
+		expect( setValue ).toHaveBeenLastCalledWith( pickedSvg );
 	} );
 
 	it( 'should treat a null value as the default (None off, default preview) in the compact variant', () => {
@@ -863,7 +923,8 @@ describe( 'SvgMediaControl', () => {
 				'svg-src': createMockPropType( {
 					kind: 'object',
 					key: 'svg-src',
-					default: defaultInner,
+					// Unwrapped on purpose: mirrors how PHP can serialize the inner svg-src default.
+					default: defaultInner as never,
 					shape: {
 						id: createMockPropType( { kind: 'plain' } ),
 						url: createMockPropType( { kind: 'plain' } ),

@@ -32,7 +32,8 @@ describe( 'compact-union-value', () => {
 				'svg-src': createMockPropType( {
 					kind: 'object',
 					key: 'svg-src',
-					default: defaultInner,
+					// Unwrapped on purpose: mirrors how PHP can serialize the inner svg-src default.
+					default: defaultInner as never,
 					shape: {
 						id: createMockPropType( { kind: 'plain' } ),
 						url: createMockPropType( { kind: 'plain' } ),
