@@ -364,6 +364,26 @@ class Test_Atomic_Svg extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'id=&quot;', $rendered_output );
 	}
 
+	public function test__null_svg_renders_default_icon() : void {
+		// Arrange.
+		$this->instance = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'abcd123',
+			'elType' => 'widget',
+			'settings' => [
+				'svg' => null,
+			],
+			'widgetType' => Atomic_Svg::get_element_type(),
+		] );
+
+		// Act.
+		ob_start();
+		$this->instance->render_content();
+		$rendered_output = ob_get_clean();
+
+		// Assert.
+		$this->assertStringContainsString( '<svg', $rendered_output );
+	}
+
 	public function test__initial_config_marks_svg_as_new_in_4_4(): void {
 		// Act.
 		$config = ( new Atomic_Svg() )->get_initial_config();
