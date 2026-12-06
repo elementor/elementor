@@ -79,7 +79,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 </script>
 
 <script type="text/template" id="tmpl-elementor-element-library-element">
-	<# const v4Categories = ['v4-elements', 'atomic-form']; #>
+	<# const v4Categories = ['v4-elements', 'atomic-form', 'atomic-widgets']; #>
 	<button class="elementor-element" data-library-element-type="{{ elType === 'widget' ? widgetType : elType }}">
 	<# if ( obj.integration ) { #>
 			<i class="eicon-plug"></i>

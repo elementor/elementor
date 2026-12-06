@@ -5,6 +5,7 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 use Elementor\Core\Base\Document;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
@@ -158,13 +159,97 @@ final class Composition_Compiler {
 
 		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ) )['warnings'] );
 
+		$nesting = Nesting_Guard::sanitize(
+			$subtrees,
+			Nesting_Guard::find_ancestor_chain( $document_tree, $parent_id ),
+			[],
+			fn( array $node ) => (string) ( $node['id'] ?? Editor_Settings::read( $node )[ Editor_Settings::NAME ] ?? '' )
+		);
+		$unsynced = $this->remove_omitted_from_dom( $dom, $xml_parser, $nesting['omitted'] );
+		$subtrees = $nesting['nodes'];
+
+		foreach ( $nesting['omitted'] as $omitted ) {
+			$warnings->add( $omitted['code'], $omitted['reason'], ( '' !== $omitted['element_id'] ? $omitted['element_id'] : null ) );
+		}
+
+		foreach ( $unsynced as $omitted ) {
+			$warnings->add(
+				'nesting_xml_not_synced',
+				sprintf( '<%1$s> at position %2$s was left out of the saved page, but could not be matched in the XML, so resolved_xml may still show it. Use the saved page structure, not resolved_xml, for this element.', $omitted['element_type'], implode( '.', $omitted['path'] ) ),
+				( '' !== $omitted['element_id'] ? $omitted['element_id'] : null )
+			);
+		}
+
 		return [
 			'elements' => $subtrees,
 			'warnings' => $warnings,
+			'omitted' => array_map( fn( $entry ) => $this->to_public_omitted( $entry ), $nesting['omitted'] ),
 			'dom' => $dom,
 			'xml_parser' => $xml_parser,
 			'pro_features_discovery' => $pro_features_discovery,
 		];
+	}
+
+	private function to_public_omitted( array $entry ): array {
+		unset( $entry['path'], $entry['kind'] );
+
+		return $entry;
+	}
+
+	/**
+	 * @return array[] Removed elements that could not be matched in the XML.
+	 */
+	private function remove_omitted_from_dom( \DOMDocument $dom, Xml_Parser $xml_parser, array $omitted ): array {
+		$removals = array_values( array_filter( $omitted, fn( $entry ) => Nesting_Guard::ACTION_ELEMENT_REMOVED === $entry['action'] ) );
+		$root = $xml_parser->get_root( $dom );
+
+		if ( empty( $removals ) ) {
+			return [];
+		}
+
+		if ( ! $root ) {
+			return $removals;
+		}
+
+		usort( $removals, fn( $a, $b ) => $this->compare_paths_descending( $a['path'], $b['path'] ) );
+
+		$unsynced = [];
+
+		foreach ( $removals as $entry ) {
+			$node = $root;
+
+			foreach ( $entry['path'] as $index ) {
+				$children = $xml_parser->get_child_elements( $node );
+				$node = $children[ $index ] ?? null;
+
+				if ( ! $node ) {
+					break;
+				}
+			}
+
+			if ( $node && $node !== $root && $xml_parser->get_tag_name( $node ) === $entry['element_type'] ) {
+				$xml_parser->remove_element( $node );
+				continue;
+			}
+
+			$unsynced[] = $entry;
+		}
+
+		return $unsynced;
+	}
+
+	private function compare_paths_descending( array $a, array $b ): int {
+		foreach ( $a as $position => $value ) {
+			if ( ! isset( $b[ $position ] ) ) {
+				return -1;
+			}
+
+			if ( $value !== $b[ $position ] ) {
+				return $b[ $position ] <=> $value;
+			}
+		}
+
+		return count( $b ) <=> count( $a );
 	}
 
 	/**

@@ -20,7 +20,8 @@ class Presets {
 
 	const DEFAULT_EASING = 'easeIn';
 	const BASE_EFFECTS = [ 'fade', 'slide', 'scale' ];
-	const ADDITIONAL_EFFECTS = [ 'custom' ];
+	const CODE_EFFECT = 'code';
+	const ADDITIONAL_EFFECTS = [ 'custom', self::CODE_EFFECT ];
 
 	const TYPES = [ 'in', 'out' ];
 	const DIRECTIONS = [ 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right', '' ];

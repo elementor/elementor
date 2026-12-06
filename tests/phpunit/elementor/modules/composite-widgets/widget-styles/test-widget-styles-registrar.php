@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
-	const ICON_BUTTON_PATH = __DIR__ . '/../../../../../../modules/composite-widgets/schema/examples/icon-button.json';
+	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const MIGRATIONS_DIR = __DIR__ . '/../../../../../../migrations/';
 
 	private Widgets_Definitions_Registry $registry;
