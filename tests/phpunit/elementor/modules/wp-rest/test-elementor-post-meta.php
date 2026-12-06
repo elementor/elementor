@@ -271,10 +271,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 	}
 
 	private function get_interactions_limit(): int {
-		$property = new \ReflectionProperty( Interactions_Validation::class, 'max_number_of_interactions' );
-		$property->setAccessible( true );
-
-		return $property->getValue( new Interactions_Validation() );
+		return Interactions_Validation::MAX_NUMBER_OF_INTERACTIONS;
 	}
 
 	public function code_interactions_experiment_states(): array {
