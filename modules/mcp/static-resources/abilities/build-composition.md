@@ -132,6 +132,7 @@ Below `collapse-breakpoint` the items stack in a panel behind the toggle. Core's
 - In that block give `e-menu-items` `flex-direction: column`, a `background`, `padding` and `gap`.
 - Panel width: the overlay panel is positioned against the `e-menu` itself (Core makes the collapsed `e-menu` `position: relative` and pins the panel at `inset-inline-start: 0`; both win over your classes), and its `width: 100%` is the `e-menu` width. In a header row the collapsed `e-menu` shrinks to the toggle, so the panel becomes as narrow as the icon. In that block give the `e-menu` `flex-grow: 1; justify-content: flex-end;` so it spans the free header space with the toggle at its end; the panel then spans that width. For a fixed-width dropdown instead, give `e-menu-items` `width: min(320px, 90vw)`; it opens from the menu's start edge.
 - In that block give each `e-menu-entry` and `e-menu-item` `width: 100%` so they stack.
+- Treat the collapsed panel as its own surface and make it look designed, not just correct: give `e-menu-items` in that block a `border`, `border-radius`, `box-shadow` and `background` that suit the page, and a small `margin-top` to separate it from the header. Do this even if the expanded menu has no such styling; it need not match.
 - Style the toggle icons (`e-svg` inside `e-menu-toggle-closed` / `e-menu-toggle-open`), e.g. `width`, `height`, `color`.
 - Header siblings of the menu (e.g. an `e-button`): in the same block set `white-space: nowrap; flex-shrink: 0;` so they don't wrap or get squeezed (e.g. `"Header Button": "@media(--mobile) { white-space: nowrap; flex-shrink: 0; }"`).
 
@@ -147,7 +148,7 @@ Below `collapse-breakpoint` the items stack in a panel behind the toggle. Core's
 },
 "style": {
   "Main Menu": "@media(--mobile) { flex-grow: 1; justify-content: flex-end; }",
-  "Menu Items": "display: flex; flex-direction: row; align-items: center; gap: 2rem; @media(--mobile) { flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 1rem; background: #ffffff; }",
+  "Menu Items": "display: flex; flex-direction: row; align-items: center; gap: 2rem; @media(--mobile) { flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 1rem; margin-top: 0.5rem; background: #ffffff; border: 1px solid #e7e5e4; border-radius: 12px; box-shadow: 0 16px 32px rgba(23, 23, 20, 0.12); }",
   "Home Entry": "@media(--mobile) { width: 100%; }",
   "About Entry": "@media(--mobile) { width: 100%; }",
   "Home Item": "@media(--mobile) { width: 100%; padding: 0.5rem 0; }",
