@@ -10,6 +10,7 @@ use Elementor\Core\Files\File_Types\Zip;
 use Elementor\Core\Files\Fonts\Google_Font;
 use Elementor\Core\Utils\Exceptions;
 use Elementor\Fonts;
+use Elementor\Utils;
 use Elementor\User;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -339,7 +340,7 @@ class Uploads_Manager extends Base_Object {
 		if ( is_dir( $path ) ) {
 			$this->remove_directory_with_files( $path );
 		} elseif ( is_file( $path ) ) {
-			unlink( $path );
+			wp_delete_file( $path );
 		}
 	}
 
@@ -410,6 +411,12 @@ class Uploads_Manager extends Base_Object {
 			if ( ! is_dir( $this->temp_dir ) ) {
 				wp_mkdir_p( $this->temp_dir );
 			}
+
+			$htaccess_path = $this->temp_dir . '.htaccess';
+
+			if ( is_dir( $this->temp_dir ) && ! file_exists( $htaccess_path ) ) {
+				file_put_contents( $htaccess_path, "Options -Indexes\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n" ); // phpcs:ignore
+			}
 		}
 
 		return $this->temp_dir;
@@ -426,7 +433,7 @@ class Uploads_Manager extends Base_Object {
 	 * @return string the new directory path
 	 */
 	public function create_unique_dir() {
-		$unique_dir_path = $this->get_temp_dir() . uniqid() . DIRECTORY_SEPARATOR;
+		$unique_dir_path = $this->get_temp_dir() . bin2hex( random_bytes( 16 ) ) . DIRECTORY_SEPARATOR;
 
 		wp_mkdir_p( $unique_dir_path );
 
@@ -725,17 +732,18 @@ class Uploads_Manager extends Base_Object {
 	 * @return bool
 	 */
 	private function remove_directory_with_files( $dir ) {
+		$wp_filesystem = Utils::get_wp_filesystem();
 		$dir_iterator = new \RecursiveDirectoryIterator( $dir, \RecursiveDirectoryIterator::SKIP_DOTS );
 
 		foreach ( new \RecursiveIteratorIterator( $dir_iterator, \RecursiveIteratorIterator::CHILD_FIRST ) as $name => $item ) {
 			if ( is_dir( $name ) ) {
-				rmdir( $name );
+				$wp_filesystem->rmdir( $name );
 			} elseif ( is_file( $name ) ) {
-				unlink( $name );
+				wp_delete_file( $name );
 			}
 		}
 
-		return rmdir( $dir );
+		return $wp_filesystem->rmdir( $dir );
 	}
 
 	/**

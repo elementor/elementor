@@ -1,3 +1,4 @@
+import { PageTypeIcon, PostTypeIcon } from '@elementor/icons';
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 
@@ -25,6 +26,14 @@ export const postTypesMap = {
 		},
 		rest_base: 'pages',
 		createCapability: 'edit_pages',
+		icon: PageTypeIcon,
+		supportsHomepage: true,
+		hubSubtitle: __( 'Website pages', 'elementor' ),
+		cannotEditMessage: __( 'You cannot edit this page.', 'elementor' ),
+		deleteDialogBody: __(
+			'The page and its content will be deleted forever and we won’t be able to recover them.',
+			'elementor'
+		),
 	},
 	post: {
 		labels: {
@@ -33,6 +42,14 @@ export const postTypesMap = {
 		},
 		rest_base: 'posts',
 		createCapability: 'edit_posts',
+		icon: PostTypeIcon,
+		supportsHomepage: false,
+		hubSubtitle: __( 'Blog & articles', 'elementor' ),
+		cannotEditMessage: __( 'You cannot edit this post.', 'elementor' ),
+		deleteDialogBody: __(
+			'The post and its content will be deleted forever and we won’t be able to recover them.',
+			'elementor'
+		),
 	},
 };
 
@@ -51,11 +68,7 @@ export function canAccessSiteContentPanel( capabilities: Record< string, boolean
 }
 
 export function getCannotEditPanelItemMessage( postTypeSlug: Slug ): string {
-	if ( 'page' === postTypeSlug ) {
-		return __( 'You cannot edit this page.', 'elementor' );
-	}
-
-	return __( 'You cannot edit this post.', 'elementor' );
+	return postTypesMap[ postTypeSlug ].cannotEditMessage;
 }
 
 export const POST_PER_PAGE = 10;
