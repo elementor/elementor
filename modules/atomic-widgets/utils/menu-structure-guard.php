@@ -192,7 +192,10 @@ class Menu_Structure_Guard {
 	}
 
 	private static function is_locked_shell_or_entry_item( string $type, string $parent_type ): bool {
-		return in_array( $type, self::LOCKED_SHELLS, true ) || ( self::ITEM === $type && self::ENTRY === $parent_type );
+		$is_locked_shell = in_array( $type, self::LOCKED_SHELLS, true );
+		$is_entry_item = self::ITEM === $type && self::ENTRY === $parent_type;
+
+		return $is_locked_shell || $is_entry_item;
 	}
 
 	private static function is_submenu_layer_of_an_open_entry( string $type, string $parent_type, array $parent_node ): bool {
@@ -443,7 +446,13 @@ class Menu_Structure_Guard {
 	}
 
 	private static function count_children_of_type( array $node, string $type ): int {
-		return count( array_filter( self::children_of( $node ), fn( $child ) => Nesting_Guard::get_type( $child ) === $type ) );
+		$matching = array_filter( self::children_of( $node ), fn( $child ) => self::is_type( $child, $type ) );
+
+		return count( $matching );
+	}
+
+	private static function is_type( array $node, string $type ): bool {
+		return Nesting_Guard::get_type( $node ) === $type;
 	}
 
 	private static function is_submenu_on( array $entry ): bool {

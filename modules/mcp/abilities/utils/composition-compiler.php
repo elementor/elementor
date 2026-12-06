@@ -162,7 +162,7 @@ final class Composition_Compiler {
 
 		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ) )['warnings'] );
 
-		$label = fn( array $node ) => (string) ( $node['id'] ?? Editor_Settings::read( $node )[ Editor_Settings::NAME ] ?? '' );
+		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
 
 		$menu_structure = Menu_Structure_Guard::sanitize( $subtrees, $label );
@@ -185,6 +185,16 @@ final class Composition_Compiler {
 		];
 	}
 
+	private function label_of( array $node ): string {
+		$settings_name = Editor_Settings::read( $node )[ Editor_Settings::NAME ] ?? '';
+
+		return (string) ( $node['id'] ?? $settings_name );
+	}
+
+	private function warning_element_id( array $entry ): ?string {
+		return '' !== $entry['element_id'] ? $entry['element_id'] : null;
+	}
+
 	/**
 	 * Applies a guard result: removes the left-out elements from the XML, warns about each, and collects the public report.
 	 *
@@ -200,7 +210,7 @@ final class Composition_Compiler {
 		$unsynced = $this->remove_omitted_from_dom( $dom, $xml_parser, $result['omitted'] );
 
 		foreach ( $result['omitted'] as $entry ) {
-			$warnings->add( $entry['code'], $entry['reason'], ( '' !== $entry['element_id'] ? $entry['element_id'] : null ) );
+			$warnings->add( $entry['code'], $entry['reason'], $this->warning_element_id( $entry ) );
 			$omitted[] = $this->to_public_omitted( $entry );
 		}
 
@@ -234,7 +244,8 @@ final class Composition_Compiler {
 			}
 
 			$children = $xml_parser->get_child_elements( $node );
-			$ranks = array_map( fn( \DOMElement $child ) => Menu_Structure_Guard::canonical_rank( $tag, $xml_parser->get_tag_name( $child ) ), $children );
+			$child_tags = array_map( fn( \DOMElement $child ) => $xml_parser->get_tag_name( $child ), $children );
+			$ranks = array_map( fn( string $child_tag ) => Menu_Structure_Guard::canonical_rank( $tag, $child_tag ), $child_tags );
 			$positions = array_keys( $children );
 			usort( $positions, fn( $a, $b ) => [ $ranks[ $a ], $a ] <=> [ $ranks[ $b ], $b ] );
 			$sorted = array_map( fn( $position ) => $children[ $position ], $positions );

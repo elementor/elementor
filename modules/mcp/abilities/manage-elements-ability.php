@@ -626,6 +626,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		$element_type = is_array( $moved ) ? (string) ( $moved['widgetType'] ?? $moved['elType'] ?? '' ) : '';
 		$intro = __( 'The move was skipped and the element stays where it was, because it would have created invalid nesting.', 'elementor' );
 		$reasons = implode( ' ', array_column( $omitted, 'reason' ) );
+		$reason = $intro . ' ' . $reasons;
 		$conflicts = implode( ', ', array_unique( array_column( $omitted, 'conflicts_with' ) ) );
 
 		return [
@@ -633,7 +634,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			'element_id' => $element_id,
 			'element_type' => $element_type,
 			'action' => Menu_Structure_Guard::ACTION_MOVE_SKIPPED,
-			'reason' => $intro . ' ' . $reasons,
+			'reason' => $reason,
 			'conflicts_with' => $conflicts,
 		];
 	}
