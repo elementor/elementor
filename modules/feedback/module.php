@@ -28,7 +28,7 @@ class Module extends Module_Base {
 		register_rest_route( 'elementor/v1/feedback', '/submit', [
 			'methods' => 'POST',
 			'callback' => fn( $request ) => $this->handle_submit( $request ),
-			'permission_callback' => '__return_true',
+			'permission_callback' => fn() => current_user_can( 'edit_posts' ),
 		] );
 	}
 
