@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { ThemeProvider } from '@elementor/editor-ui';
-import { BanIcon, PlusIcon, UploadIcon } from '@elementor/icons';
+import { PlusIcon, UploadIcon } from '@elementor/icons';
 import { Box, styled } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -13,12 +13,11 @@ import { SvgMediaPreview } from './svg-media-preview';
 export const SVG_MEDIA_COMPACT_GROUP_TEST_ID = 'svg-media-compact-group';
 
 const COMPACT_PREVIEW_SIZE = 16;
-const COMPACT_SEGMENT_COLUMNS = 3;
-// Each segment is a quarter of the row, like the Overflow control, so the bar spans 75% and sits on the right.
-const COMPACT_GROUP_WIDTH_PERCENT = 75;
+const COMPACT_SEGMENT_COLUMNS = 2;
+// Each segment is a quarter of the row, like the Overflow control, so the bar spans 50% and sits on the right.
+const COMPACT_GROUP_WIDTH_PERCENT = 50;
 const COMPACT_TOGGLE_SIZE = 'tiny';
 
-const NONE_TOOLTIP = __( 'None', 'elementor' );
 const UPLOAD_SVG_TOOLTIP = __( 'Upload SVG', 'elementor' );
 const ICON_LIBRARY_TOOLTIP = __( 'Icon Library', 'elementor' );
 
@@ -57,17 +56,13 @@ const CompactSegmentCell = styled( 'div' )( ( { theme } ) => ( {
 } ) );
 
 type SvgMediaCompactProps = {
-	hasCompactPreview: boolean;
-	isPreviewSelected: boolean;
+	hasPreview: boolean;
 	iconClassName: string | null;
-	isNoIconActive: boolean;
-	isNoneAvailable: boolean;
 	iconLibrary: string | null;
 	infotipDescription: React.ReactNode;
 	infotipTitle: string;
 	isAdmin: boolean;
 	isFetching: boolean;
-	onClear: () => void;
 	onOpenIconLibrary: ( event: React.MouseEvent< HTMLElement > ) => void;
 	onUpload: () => void;
 	previewButtonRef: React.Ref< HTMLButtonElement >;
@@ -75,17 +70,13 @@ type SvgMediaCompactProps = {
 };
 
 export const SvgMediaCompact = ( {
-	hasCompactPreview,
-	isPreviewSelected,
+	hasPreview,
 	iconClassName,
-	isNoIconActive,
-	isNoneAvailable,
 	iconLibrary,
 	infotipDescription,
 	infotipTitle,
 	isAdmin,
 	isFetching,
-	onClear,
 	onOpenIconLibrary,
 	onUpload,
 	previewButtonRef,
@@ -118,28 +109,6 @@ export const SvgMediaCompact = ( {
 				aria-label={ ICON_GROUP_LABEL }
 			>
 				<CompactSegmentCell>
-					<ConditionalTooltip label={ NONE_TOOLTIP } showTooltip>
-						{ /* Span wrapper lets the tooltip work while None is disabled. */ }
-						<Box component="span">
-							<StyledToggleButton
-								value="none"
-								aria-label={ NONE_TOOLTIP }
-								aria-pressed={ isNoIconActive }
-								disabled={ ! isNoneAvailable }
-								size={ COMPACT_TOGGLE_SIZE }
-								isPlaceholder={ false }
-								selected={ isNoIconActive }
-								onClick={ ( event: React.MouseEvent< HTMLElement > ) => {
-									event.preventDefault();
-									onClear();
-								} }
-							>
-								<BanIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-							</StyledToggleButton>
-						</Box>
-					</ConditionalTooltip>
-				</CompactSegmentCell>
-				<CompactSegmentCell>
 					<ConditionalTooltip label={ UPLOAD_SVG_TOOLTIP } showTooltip>
 						<ConditionalControlInfotip
 							description={ infotipDescription }
@@ -160,10 +129,10 @@ export const SvgMediaCompact = ( {
 							ref={ previewButtonRef }
 							value="library"
 							aria-label={ ICON_LIBRARY_TOOLTIP }
-							aria-pressed={ isPreviewSelected }
+							aria-pressed={ hasPreview }
 							size={ COMPACT_TOGGLE_SIZE }
 							isPlaceholder={ false }
-							selected={ isPreviewSelected }
+							selected={ hasPreview }
 							onClick={ onOpenIconLibrary }
 						>
 							<Box
@@ -183,7 +152,7 @@ export const SvgMediaCompact = ( {
 									'& img, & svg': { display: 'block', maxHeight: '100%', maxWidth: '100%' },
 								} }
 							>
-								{ hasCompactPreview ? (
+								{ hasPreview ? (
 									<SvgMediaPreview
 										iconClassName={ iconClassName }
 										iconLibrary={ iconLibrary }

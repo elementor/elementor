@@ -2,7 +2,6 @@
 
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Svg\Atomic_Svg;
 use Elementor\Modules\AtomicWidgets\PropTypes\Image_Attachment_Id_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Svg_Src_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
 use Elementor\Plugin;
@@ -363,47 +362,6 @@ class Test_Atomic_Svg extends Elementor_Test_Base {
 		// Assert.
 		$this->assertStringContainsString( 'id="my-custom-id"', $rendered_output );
 		$this->assertStringNotContainsString( 'id=&quot;', $rendered_output );
-	}
-
-	public function test__null_svg_renders_default_icon() : void {
-		// Arrange.
-		$this->instance = Plugin::$instance->elements_manager->create_element_instance( [
-			'id' => 'abcd123',
-			'elType' => 'widget',
-			'settings' => [
-				'svg' => null,
-			],
-			'widgetType' => Atomic_Svg::get_element_type(),
-		] );
-
-		// Act.
-		ob_start();
-		$this->instance->render_content();
-		$rendered_output = ob_get_clean();
-
-		// Assert.
-		$this->assertStringContainsString( '<svg', $rendered_output );
-	}
-
-	public function test__none_svg_renders_nothing() : void {
-		// Arrange.
-		$this->instance = Plugin::$instance->elements_manager->create_element_instance( [
-			'id' => 'abcd123',
-			'elType' => 'widget',
-			'settings' => [
-				'svg' => String_Prop_Type::generate( Atomic_Svg::SVG_NONE_VALUE ),
-			],
-			'widgetType' => Atomic_Svg::get_element_type(),
-		] );
-
-		// Act.
-		ob_start();
-		$this->instance->render_content();
-		$rendered_output = ob_get_clean();
-
-		// Assert.
-		$this->assertStringNotContainsString( '<svg', $rendered_output );
-		$this->assertStringNotContainsString( 'e-svg-base', $rendered_output );
 	}
 
 	public function test__initial_config_marks_svg_as_new_in_4_4(): void {

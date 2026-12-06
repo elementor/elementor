@@ -743,129 +743,22 @@ describe( 'SvgMediaControl', () => {
 		// Assert.
 		expect( screen.getByRole( 'group', { name: 'Icon' } ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'group', { name: 'SVG' } ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'None' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'None' } ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Upload SVG' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();
 	} );
 
-	it( 'should disable None when the union does not accept an explicit none value', () => {
-		// Arrange.
-		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType };
-
-		// Act.
-		renderControl( <SvgMediaControl controlVariant="compact" />, props );
-
-		// Assert.
-		expect( screen.getByRole( 'button', { name: 'None' } ) ).toBeDisabled();
-	} );
-
-	it( 'should store an explicit none value when clicking None and the union supports it', () => {
-		// Arrange.
-		const setValue = jest.fn();
-		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const props = { setValue, value: null, bind: 'svg', propType: createNoneSupportingUnionPropType() };
-
-		// Act.
-		renderControl( <SvgMediaControl controlVariant="compact" />, props );
-		fireEvent.click( screen.getByRole( 'button', { name: 'None' } ) );
-
-		// Assert.
-		expect( setValue ).toHaveBeenCalledWith( { $$type: 'string', value: 'none' } );
-	} );
-
-	it( 'should show None as active and the default icon unselected when the stored value is none', () => {
+	it( 'should treat a null value as the default in the compact variant', () => {
 		// Arrange.
 		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
 		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const props = {
-			setValue: jest.fn(),
-			value: { $$type: 'string', value: 'none' },
-			bind: 'svg',
-			propType: createNoneSupportingUnionPropType(),
-		};
+		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType: createDefaultSvgUnionPropType() };
 
 		// Act.
 		renderControl( <SvgMediaControl controlVariant="compact" />, props );
 
 		// Assert.
-		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', NONE_UNION_DEFAULT_URL );
-		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
-	} );
-
-	it( 'should restore the default when clicking the icon segment while None is on', () => {
-		// Arrange.
-		const setValue = jest.fn();
-		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
-		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const props = {
-			setValue,
-			value: { $$type: 'string', value: 'none' },
-			bind: 'svg',
-			propType: createNoneSupportingUnionPropType(),
-		};
-
-		// Act.
-		renderControl( <SvgMediaControl controlVariant="compact" />, props );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Icon Library' } ) );
-
-		// Assert.
-		expect( setValue ).toHaveBeenCalledWith( null );
-		expect( screen.queryByRole( 'button', { name: 'Pick star' } ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'should restore the previously picked icon after None', () => {
-		// Arrange.
-		const setValue = jest.fn();
-		const pickedSvg = {
-			$$type: 'svg-src',
-			value: {
-				id: null,
-				url: { $$type: 'url', value: 'https://localhost/picked.svg' },
-			},
-		};
-		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
-		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const nonePropType = createNoneSupportingUnionPropType();
-		const { rerender } = renderControl( <SvgMediaControl controlVariant="compact" />, {
-			setValue,
-			value: pickedSvg,
-			bind: 'svg',
-			propType: nonePropType,
-		} );
-
-		// Act.
-		fireEvent.click( screen.getByRole( 'button', { name: 'None' } ) );
-		rerender( <SvgMediaControl controlVariant="compact" />, {
-			value: { svg: { $$type: 'string', value: 'none' } },
-		} );
-
-		// Assert.
-		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute(
-			'src',
-			'https://localhost/picked.svg'
-		);
-
-		// Act.
-		fireEvent.click( screen.getByRole( 'button', { name: 'Icon Library' } ) );
-
-		// Assert.
-		expect( setValue ).toHaveBeenLastCalledWith( pickedSvg );
-	} );
-
-	it( 'should treat a null value as the default (None off, default preview) in the compact variant', () => {
-		// Arrange.
-		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
-		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType: createNoneSupportingUnionPropType() };
-
-		// Act.
-		renderControl( <SvgMediaControl controlVariant="compact" />, props );
-
-		// Assert.
-		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', NONE_UNION_DEFAULT_URL );
-		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', DEFAULT_UNION_SVG_URL );
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
@@ -893,7 +786,6 @@ describe( 'SvgMediaControl', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', inheritedSvgUrl );
-		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
 	} );
 
 	it( 'should preview the widget default svg in the compact variant when the union value is unset', () => {
@@ -936,7 +828,6 @@ describe( 'SvgMediaControl', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', defaultSvgUrl );
-		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
@@ -1075,14 +966,14 @@ function mockSvgControlLayout() {
 	} );
 }
 
-const NONE_UNION_DEFAULT_URL = 'https://localhost/default-widget.svg';
+const DEFAULT_UNION_SVG_URL = 'https://localhost/default-widget.svg';
 
-function createNoneSupportingUnionPropType() {
+function createDefaultSvgUnionPropType() {
 	const defaultSvg = {
 		$$type: 'svg-src',
 		value: {
 			id: null,
-			url: { $$type: 'url', value: NONE_UNION_DEFAULT_URL },
+			url: { $$type: 'url', value: DEFAULT_UNION_SVG_URL },
 		},
 	};
 
@@ -1100,7 +991,6 @@ function createNoneSupportingUnionPropType() {
 				},
 			} ),
 			icon: createMockPropType( { kind: 'object', key: 'icon' } ),
-			string: createMockPropType( { kind: 'plain', key: 'string', settings: { enum: [ 'none' ] } } ),
 		},
 	} );
 }
