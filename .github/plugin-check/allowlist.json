@@ -23,15 +23,5 @@
 		"file": "core/editor/loader/editor-loader.php",
 		"code": "PluginCheck.CodeAnalysis.EnqueuedResourceOffloading.OffloadedContent",
 		"reason": "Ace editor loaded from CDN (ED-26597)"
-	},
-	{
-		"file": "core/files/uploads-manager.php",
-		"code": "WordPress.WP.AlternativeFunctions.unlink_unlink",
-		"reason": "Pre-existing temp file cleanup, unrelated to ED-26601"
-	},
-	{
-		"file": "core/files/uploads-manager.php",
-		"code": "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir",
-		"reason": "Pre-existing temp dir cleanup, unrelated to ED-26601"
 	}
 ]
