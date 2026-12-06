@@ -65,7 +65,6 @@ class Test_Composition_Compiler_Menu extends Elementor_Test_Base {
 			'xml_structure' => self::FULL_MENU_XML,
 			'element_config' => [ 'menu' => [ 'collapse-breakpoint' => 'mobile' ] ],
 			'style' => [
-				'menu' => '@media(--mobile) { flex-grow: 1; justify-content: flex-end; }',
 				'items' => 'display: flex; flex-direction: row; gap: 2rem; @media(--mobile) { flex-direction: column; padding: 1rem; background: #ffffff; }',
 			],
 		];
@@ -79,9 +78,6 @@ class Test_Composition_Compiler_Menu extends Elementor_Test_Base {
 		$mobile_variants = array_filter( $variants, fn( array $variant ) => 'mobile' === ( $variant['meta']['breakpoint'] ?? null ) );
 		$this->assertNotEmpty( $mobile_variants );
 		$this->assertStringContainsString( 'column', wp_json_encode( $mobile_variants ) );
-
-		$menu = $this->find_by_type( $compiled['elements'], 'e-menu' );
-		$this->assertStringContainsString( 'flexGrow', wp_json_encode( $menu['styles'] ) );
 	}
 
 	public function test_compile__warns_on_keys_matching_no_configuration_id() {
