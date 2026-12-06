@@ -2,6 +2,12 @@ export { init } from './init';
 export { injectTab } from './inject-tab';
 export { getTab, registerTab } from './tabs';
 export {
+	getMyWidgetsSections,
+	registerMyWidgetsSection,
+	useMyWidgetsSections,
+	type MyWidgetsSection,
+} from './my-widgets-sections';
+export {
 	ELEMENTS_PANEL_SELECTION,
 	getElementsPanelSelection,
 	setElementsPanelSelection,

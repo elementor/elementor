@@ -64,69 +64,72 @@
 				]
 			}
 		},
-		"appearance": [
+		"sections": [
 			{
-				"id": "button_style",
-				"label": "Button style",
-				"default": "filled",
-				"options": [
+				"section": "Button",
+				"fields": [
 					{
-						"id": "filled",
-						"label": "Filled",
-						"styles": {
-							"root": {
-								"variants": [
-									{
-										"meta": { "breakpoint": "desktop", "state": null },
-										"props": {
-											"background": { "$$type": "background", "value": { "color": { "$$type": "color", "value": "#111111" } } }
-										}
+						"id": "button_style",
+						"label": "Button style",
+						"default": "filled",
+						"options": [
+							{
+								"id": "filled",
+								"label": "Filled",
+								"styles": {
+									"root": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"background": { "$$type": "background", "value": { "color": { "$$type": "color", "value": "#111111" } } }
+												}
+											}
+										]
+									},
+									"label": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"color": { "$$type": "color", "value": "#ffffff" }
+												}
+											}
+										]
 									}
-								]
+								}
 							},
-							"label": {
-								"variants": [
-									{
-										"meta": { "breakpoint": "desktop", "state": null },
-										"props": {
-											"color": { "$$type": "color", "value": "#ffffff" }
-										}
+							{
+								"id": "outline",
+								"label": "Outline",
+								"styles": {
+									"root": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"background": { "$$type": "background", "value": { "color": { "$$type": "color", "value": "transparent" } } }
+												}
+											}
+										]
+									},
+									"label": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"color": { "$$type": "color", "value": "#111111" }
+												}
+											}
+										]
 									}
-								]
+								}
 							}
-						}
+						]
 					},
-					{
-						"id": "outline",
-						"label": "Outline",
-						"styles": {
-							"root": {
-								"variants": [
-									{
-										"meta": { "breakpoint": "desktop", "state": null },
-										"props": {
-											"background": { "$$type": "background", "value": { "color": { "$$type": "color", "value": "transparent" } } }
-										}
-									}
-								]
-							},
-							"label": {
-								"variants": [
-									{
-										"meta": { "breakpoint": "desktop", "state": null },
-										"props": {
-											"color": { "$$type": "color", "value": "#111111" }
-										}
-									}
-								]
-							}
-						}
-					}
+					{ "label": "Gap", "style_prop": "gap", "targets": [ "root" ] }
 				]
 			}
-		],
-		"quick_edit": [
-			{ "label": "Gap", "style_prop": "gap", "targets": [ "root" ] }
 		]
 	}
 }

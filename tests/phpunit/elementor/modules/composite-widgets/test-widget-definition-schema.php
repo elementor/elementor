@@ -14,6 +14,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 	const SCHEMA_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/';
 	const SCHEMA_FILE = self::SCHEMA_DIR . 'widget-definition.schema.json';
 	const EXAMPLES_DIR = self::SCHEMA_DIR . 'examples/';
+	const ICON_BUTTON_FIXTURE = __DIR__ . '/fixtures/icon-button.json';
 
 	/**
 	 * @dataProvider example_files_provider
@@ -50,9 +51,9 @@ class Test_Widget_Definition_Schema extends TestCase {
 	/**
 	 * @dataProvider invalid_definitions_provider
 	 */
-	public function test_invalid_definition__fails_schema( string $example_file, callable $break_definition ) {
+	public function test_invalid_definition__fails_schema( string $definition_file, callable $break_definition ) {
 		// Arrange.
-		$definition = $this->read_json_as_array( self::EXAMPLES_DIR . $example_file );
+		$definition = $this->read_json_as_array( $definition_file );
 		$definition = $break_definition( $definition );
 
 		// Act.
@@ -65,21 +66,21 @@ class Test_Widget_Definition_Schema extends TestCase {
 	public function invalid_definitions_provider(): array {
 		return [
 			'missing template' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					unset( $definition['template'] );
 					return $definition;
 				},
 			],
 			'id is not namespaced' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['id'] = 'icon-button';
 					return $definition;
 				},
 			],
 			'unknown top-level key' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['unknown_key'] = true;
 					return $definition;
@@ -93,7 +94,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 				},
 			],
 			'template root carries the widget marker' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['widget'] = [
 						'id' => $definition['id'],
@@ -104,70 +105,91 @@ class Test_Widget_Definition_Schema extends TestCase {
 				},
 			],
 			'template node carries an element id' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['elements'][0]['id'] = 'a1b2c3';
 					return $definition;
 				},
 			],
 			'template node carries styles' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['styles'] = [ 'local-root' => $definition['style']['defaults']['root'] ];
 					return $definition;
 				},
 			],
 			'default style key is not a part name' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['style']['defaults']['not-a-part'] = $definition['style']['defaults']['root'];
 					return $definition;
 				},
 			],
 			'preset without a default' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
-					unset( $definition['style']['appearance'][0]['default'] );
+					unset( $definition['style']['sections'][0]['fields'][0]['default'] );
 					return $definition;
 				},
 			],
 			'preset option without styles' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
-					$definition['style']['appearance'][0]['options'][0]['styles'] = [];
+					$definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] = [];
+					return $definition;
+				},
+			],
+			'style section without a title' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					unset( $definition['style']['sections'][0]['section'] );
+					return $definition;
+				},
+			],
+			'style field that is neither a preset nor a quick edit' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['style']['sections'][0]['fields'][] = [ 'label' => 'Nothing' ];
+					return $definition;
+				},
+			],
+			'replaced appearance list' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['style']['appearance'] = [];
 					return $definition;
 				},
 			],
 			'part name does not match the part pattern' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['elements'][0]['part'] = 'feature-icon';
 					return $definition;
 				},
 			],
 			'slot is not a boolean' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['elements'][0]['slot'] = 'yes';
 					return $definition;
 				},
 			],
 			'widget node without widgetType' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					unset( $definition['template']['elements'][1]['widgetType'] );
 					return $definition;
 				},
 			],
 			'field target without prop' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					unset( $definition['general'][0]['fields'][0]['target']['prop'] );
 					return $definition;
 				},
 			],
 			'repeater without item' => [
-				'pricing-card.json',
+				self::EXAMPLES_DIR . 'pricing-card.json',
 				function ( array $definition ) {
 					unset( $definition['general'][1]['item'] );
 					return $definition;

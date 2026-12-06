@@ -165,52 +165,60 @@
 				]
 			}
 		},
-		"appearance": [
+		"sections": [
 			{
-				"id": "card_style",
-				"label": "Card style",
-				"default": "plain",
-				"options": [
+				"section": "Card",
+				"fields": [
 					{
-						"id": "plain",
-						"label": "Plain",
-						"styles": {
-							"root": {
-								"variants": [
-									{
-										"meta": { "breakpoint": "desktop", "state": null },
-										"props": {
-											"border-style": { "$$type": "string", "value": "none" }
-										}
+						"id": "card_style",
+						"label": "Card style",
+						"default": "plain",
+						"options": [
+							{
+								"id": "plain",
+								"label": "Plain",
+								"styles": {
+									"root": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"border-style": { "$$type": "string", "value": "none" }
+												}
+											}
+										]
 									}
-								]
-							}
-						}
-					},
-					{
-						"id": "card",
-						"label": "Card",
-						"styles": {
-							"root": {
-								"variants": [
-									{
-										"meta": { "breakpoint": "desktop", "state": null },
-										"props": {
-											"border-style": { "$$type": "string", "value": "solid" },
-											"border-width": { "$$type": "size", "value": { "size": 1, "unit": "px" } },
-											"border-color": { "$$type": "color", "value": "#e0e0e0" },
-											"border-radius": { "$$type": "size", "value": { "size": 12, "unit": "px" } }
-										}
+								}
+							},
+							{
+								"id": "card",
+								"label": "Card",
+								"styles": {
+									"root": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"border-style": { "$$type": "string", "value": "solid" },
+													"border-width": { "$$type": "size", "value": { "size": 1, "unit": "px" } },
+													"border-color": { "$$type": "color", "value": "#e0e0e0" },
+													"border-radius": { "$$type": "size", "value": { "size": 12, "unit": "px" } }
+												}
+											}
+										]
 									}
-								]
+								}
 							}
-						}
+						]
 					}
 				]
+			},
+			{
+				"section": "Quick edit",
+				"fields": [
+					{ "label": "Align items", "style_prop": "align-items", "targets": [ "root", "features", "feature" ] }
+				]
 			}
-		],
-		"quick_edit": [
-			{ "label": "Align items", "style_prop": "align-items", "targets": [ "root", "features", "feature" ] }
 		]
 	}
 }
