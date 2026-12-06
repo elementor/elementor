@@ -1,5 +1,5 @@
-import { type WidgetsCache } from '../get-atomic-widgets';
 import { buildFavoritesGroup, getFavoriteTypes, toggleFavorite } from '../favorites';
+import { type WidgetsCache } from '../get-atomic-widgets';
 import { type ElementGroup, type ElementTile } from '../group-widgets';
 
 const tile = ( widgetType: string, promotionType?: string ): ElementTile => ( {
@@ -34,7 +34,11 @@ describe( 'favorites', () => {
 	it( 'should build a group of unlocked favorite tiles only', () => {
 		// Arrange.
 		const groups: ElementGroup[] = [
-			{ id: 'basic', title: 'Basic', tiles: [ tile( 'e-heading' ), tile( 'e-button' ), tile( 'e-form', 'pro' ) ] },
+			{
+				id: 'basic',
+				title: 'Basic',
+				tiles: [ tile( 'e-heading' ), tile( 'e-button' ), tile( 'e-form', 'pro' ) ],
+			},
 		];
 
 		// Act.
@@ -53,11 +57,7 @@ describe( 'favorites', () => {
 
 		// Assert.
 		expect( widgets[ 'e-heading' ].categories ).toEqual( [ 'favorites' ] );
-		expect( data.create ).toHaveBeenCalledWith(
-			'favorites/index',
-			{},
-			{ type: 'widgets', favorite: 'e-heading' }
-		);
+		expect( data.create ).toHaveBeenCalledWith( 'favorites/index', {}, { type: 'widgets', favorite: 'e-heading' } );
 
 		// Act.
 		toggleFavorite( tile( 'e-heading' ), widgets, true );
