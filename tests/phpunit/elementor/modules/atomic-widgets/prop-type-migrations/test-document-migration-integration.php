@@ -20,6 +20,8 @@ use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 use Spatie\Snapshots\MatchesSnapshots;
 
+require_once __DIR__ . '/../../interactions/utils.php';
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -48,6 +50,7 @@ class Mock_Migration_Component_Document extends Component_Document {
  */
 class Test_Document_Migration_Integration extends Elementor_Test_Base {
 	use MatchesSnapshots;
+	use \Interactions_Utils;
 
 	const COMPONENT_ID = 1530;
 
@@ -324,6 +327,57 @@ class Test_Document_Migration_Integration extends Elementor_Test_Base {
 			'code interactions on' => [ Experiments_Manager::STATE_ACTIVE ],
 			'code interactions off' => [ Experiments_Manager::STATE_INACTIVE ],
 		];
+	}
+
+	public function test_interactions_migrations__keeps_a_code_effect_item_unchanged() {
+		// Arrange
+		$post_id = 1003;
+
+		$animation = [
+			'$$type' => 'animation-preset-props',
+			'value' => [
+				'effect' => [ '$$type' => 'string', 'value' => 'code' ],
+				'type' => [ '$$type' => 'string', 'value' => 'in' ],
+				'timing_config' => [
+					'$$type' => 'timing-config',
+					'value' => [
+						'duration' => [ '$$type' => 'size', 'value' => [ 'size' => 600, 'unit' => 'ms' ] ],
+						'delay' => [ '$$type' => 'size', 'value' => [ 'size' => 0, 'unit' => 'ms' ] ],
+					],
+				],
+				'code_effect' => $this->create_code_effect(),
+			],
+		];
+
+		$interactions = $this->create_interactions_list_array( [
+			$this->create_interaction_item( 'code-effect-item', [
+				'trigger' => $this->create_trigger( 'load' ),
+				'animation' => $animation,
+			] ),
+		] );
+
+		$document_data = [
+			[
+				'id' => 'element_with_code_effect',
+				'elType' => 'widget',
+				'widgetType' => 'e-heading',
+				'settings' => [],
+				'interactions' => $interactions,
+			],
+		];
+
+		$orchestrator = Migrations_Orchestrator::make( $this->fixtures_path );
+
+		// Act
+		$orchestrator->migrate(
+			$document_data,
+			$post_id,
+			'_elementor_data',
+			function() {}
+		);
+
+		// Assert
+		$this->assertEquals( $interactions, $document_data[0]['interactions'] );
 	}
 
 	public function extend_schema_with_overridable( $schema ) {
