@@ -239,6 +239,7 @@ class Remote_Image_Fetcher {
 				return;
 			}
 
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt_array -- Pins the resolved IP; not supported by the WP HTTP API.
 			curl_setopt_array( $handle, self::curl_options( $host, $ip ) );
 			$pinned = true;
 		};
