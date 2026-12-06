@@ -17,10 +17,16 @@ class Stored_Code_Effects {
 	public static function collect( Document $document ): array {
 		$main_document = Plugin::$instance->documents->get( $document->get_main_id() );
 
-		$sources = [ $document->get_elements_data() ];
+		$sources = [ self::read_stored_elements( $document ) ];
 
 		if ( $main_document instanceof Document ) {
-			$sources[] = $main_document->get_elements_data( Document::STATUS_DRAFT );
+			$sources[] = self::read_stored_elements( $main_document );
+
+			$autosave = $main_document->get_newer_autosave();
+
+			if ( $autosave instanceof Document ) {
+				$sources[] = self::read_stored_elements( $autosave );
+			}
 		}
 
 		$items = [];
@@ -30,6 +36,10 @@ class Stored_Code_Effects {
 		}
 
 		return $items;
+	}
+
+	private static function read_stored_elements( Document $document ): array {
+		return $document->get_json_meta( Document::ELEMENTOR_DATA_META_KEY );
 	}
 
 	public static function collect_from_elements( $elements ): array {
