@@ -15,7 +15,7 @@ import { ElementsPanelSwitcher } from './elements-panel-switcher';
 export function LegacyPanelSwitcher() {
 	const { isActive } = useRouteStatus( ELEMENTS_ROUTE );
 	const { isBlocked } = usePanelStatus();
-	const { open, close } = usePanelActions();
+	const { open } = usePanelActions();
 
 	const container = useListenTo( [ v1ReadyEvent(), routeOpenEvent( `${ ELEMENTS_ROUTE }/` ) ], () =>
 		document.getElementById( PANEL_HEADER_ID )
@@ -32,7 +32,7 @@ export function LegacyPanelSwitcher() {
 					paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
 				} }
 			>
-				<ElementsPanelSwitcher value="non_atomic" isBlocked={ isBlocked } open={ open } close={ close } />
+				<ElementsPanelSwitcher value="non_atomic" isBlocked={ isBlocked } open={ open } />
 			</Box>
 		</Portal>
 	) : null;
