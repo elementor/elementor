@@ -18,6 +18,7 @@ use Elementor\Modules\Mcp\Abilities\Appliers\Element_Config_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Style_Applier;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Composite_Widget_Placeholders;
+use Elementor\Modules\Mcp\Abilities\Build_Composition\Composition_Persister;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Form_Structure_Validator;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Subtree_Builder;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Widget_Type_Resolver;
@@ -31,6 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Composition_Compiler {
 
 	private const DEFAULT_PARENT_ID = 'document';
+	private const DEFAULT_MODE = 'append';
 	private const DOCUMENT_ROOT_WRAPPER = 'e-div-block';
 	private const DOCUMENT_ROOT_V3_WRAPPER = 'container';
 
@@ -69,7 +71,8 @@ final class Composition_Compiler {
 		array $input,
 		?Document $document = null,
 		array $document_tree = [],
-		string $parent_id = self::DEFAULT_PARENT_ID
+		string $parent_id = self::DEFAULT_PARENT_ID,
+		string $mode = self::DEFAULT_MODE
 	) {
 		$xml_parser = new Xml_Parser();
 		$widget_placeholders = new Composite_Widget_Placeholders( $xml_parser, $this->widget_instance_expander );
@@ -163,7 +166,7 @@ final class Composition_Compiler {
 
 		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ) )['warnings'] );
 
-		$label = fn( array $node ) => (string) ( $node['id'] ?? Editor_Settings::read( $node )[ Editor_Settings::NAME ] ?? '' );
+		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
 
 		$submenu = ( new Menu_Submenu_Reconciler() )->reconcile( $subtrees, null, $label );
@@ -178,7 +181,8 @@ final class Composition_Compiler {
 		$subtrees = $this->apply_omissions( $menu_structure, $dom, $xml_parser, $warnings, $omitted );
 
 		$ancestors = Nesting_Guard::find_ancestor_chain( $document_tree, $parent_id );
-		$into_menu = Menu_Structure_Guard::sanitize_into( $subtrees, $ancestors, $label );
+		$ancestors_after_mode = $this->ancestors_after_mode( $ancestors, $mode );
+		$into_menu = Menu_Structure_Guard::sanitize_into( $subtrees, $ancestors_after_mode, $label );
 		$subtrees = $this->apply_omissions( $into_menu, $dom, $xml_parser, $warnings, $omitted );
 
 		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
@@ -192,6 +196,30 @@ final class Composition_Compiler {
 			'xml_parser' => $xml_parser,
 			'pro_features_discovery' => $pro_features_discovery,
 		];
+	}
+
+	/**
+	 * In replace_children mode the parent's current children are removed first, so replacements are checked against the result.
+	 */
+	private function ancestors_after_mode( array $ancestors, string $mode ): array {
+		if ( Composition_Persister::MODE_REPLACE_CHILDREN !== $mode || empty( $ancestors ) ) {
+			return $ancestors;
+		}
+
+		$parent_index = count( $ancestors ) - 1;
+		$ancestors[ $parent_index ]['elements'] = [];
+
+		return $ancestors;
+	}
+
+	private function label_of( array $node ): string {
+		$settings_name = Editor_Settings::read( $node )[ Editor_Settings::NAME ] ?? '';
+
+		return (string) ( $node['id'] ?? $settings_name );
+	}
+
+	private function warning_element_id( array $entry ): ?string {
+		return '' !== $entry['element_id'] ? $entry['element_id'] : null;
 	}
 
 	/**
@@ -209,14 +237,18 @@ final class Composition_Compiler {
 		$unsynced = $this->remove_omitted_from_dom( $dom, $xml_parser, $result['omitted'] );
 
 		foreach ( $result['omitted'] as $entry ) {
-			$warnings->add( $entry['code'], $entry['reason'], ( '' !== $entry['element_id'] ? $entry['element_id'] : null ) );
+			$warnings->add( $entry['code'], $entry['reason'], $this->warning_element_id( $entry ) );
 			$omitted[] = $this->to_public_omitted( $entry );
 		}
 
 		foreach ( $unsynced as $entry ) {
 			$warnings->add(
 				'nesting_xml_not_synced',
-				sprintf( '<%1$s> at position %2$s was left out of the saved page, but could not be matched in the XML, so resolved_xml may still show it. Use the saved page structure, not resolved_xml, for this element.', $entry['element_type'], implode( '.', $entry['path'] ) ),
+				sprintf(
+					'<%1$s> at position %2$s was left out of the saved page, but could not be matched in the XML, so resolved_xml may still show it. Use the saved page structure, not resolved_xml, for this element.',
+					$entry['element_type'],
+					implode( '.', $entry['path'] )
+				),
 				( '' !== $entry['element_id'] ? $entry['element_id'] : null )
 			);
 		}
@@ -288,7 +320,8 @@ final class Composition_Compiler {
 			}
 
 			$children = $xml_parser->get_child_elements( $node );
-			$ranks = array_map( fn( \DOMElement $child ) => Menu_Structure_Guard::canonical_rank( $tag, $xml_parser->get_tag_name( $child ) ), $children );
+			$child_tags = array_map( fn( \DOMElement $child ) => $xml_parser->get_tag_name( $child ), $children );
+			$ranks = array_map( fn( string $child_tag ) => Menu_Structure_Guard::canonical_rank( $tag, $child_tag ), $child_tags );
 			$positions = array_keys( $children );
 			usort( $positions, fn( $a, $b ) => [ $ranks[ $a ], $a ] <=> [ $ranks[ $b ], $b ] );
 			$sorted = array_map( fn( $position ) => $children[ $position ], $positions );

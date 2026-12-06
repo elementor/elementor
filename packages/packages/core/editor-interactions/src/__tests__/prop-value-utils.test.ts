@@ -1,4 +1,5 @@
 import {
+	createAnimationPreset,
 	createExcludedBreakpoints,
 	createInteractionBreakpoints,
 	createString,
@@ -155,5 +156,34 @@ describe( 'Breakpoints Utility Functions', () => {
 
 			expect( extracted ).toEqual( originalExcluded );
 		} );
+	} );
+} );
+
+describe( 'createAnimationPreset code effect', () => {
+	const baseProps = { effect: 'code', type: 'in', duration: 600, delay: 0, replay: false };
+	const codeEffect = { $$type: 'code-effect', value: { selected: { $$type: 'number', value: 1 } } };
+
+	it( 'should write the code effect unchanged when it is given', () => {
+		// Act
+		const result = createAnimationPreset( { ...baseProps, codeEffect } );
+
+		// Assert
+		expect( result.value.code_effect ).toBe( codeEffect );
+	} );
+
+	it( 'should drop the code effect when the effect is not code', () => {
+		// Act
+		const result = createAnimationPreset( { ...baseProps, effect: 'fade', codeEffect } );
+
+		// Assert
+		expect( result.value ).not.toHaveProperty( 'code_effect' );
+	} );
+
+	it( 'should not write a code effect key when it is not given', () => {
+		// Act
+		const result = createAnimationPreset( baseProps );
+
+		// Assert
+		expect( result.value ).not.toHaveProperty( 'code_effect' );
 	} );
 } );

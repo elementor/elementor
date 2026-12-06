@@ -624,13 +624,19 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	private function build_skipped_move_entry( array $tree, string $element_id, array $omitted ): array {
 		$moved = $this->get_mutator()->find_by_id( $tree, $element_id );
 
+		$element_type = is_array( $moved ) ? (string) ( $moved['widgetType'] ?? $moved['elType'] ?? '' ) : '';
+		$intro = __( 'The move was skipped and the element stays where it was, because it would have created invalid nesting.', 'elementor' );
+		$reasons = implode( ' ', array_column( $omitted, 'reason' ) );
+		$reason = $intro . ' ' . $reasons;
+		$conflicts = implode( ', ', array_unique( array_column( $omitted, 'conflicts_with' ) ) );
+
 		return [
 			'code' => Nesting_Guard::CODE_MOVE_SKIPPED,
 			'element_id' => $element_id,
-			'element_type' => is_array( $moved ) ? (string) ( $moved['widgetType'] ?? $moved['elType'] ?? '' ) : '',
-			'action' => 'move_skipped',
-			'reason' => 'The move was skipped and the element stays where it was, because it would have created invalid nesting. ' . implode( ' ', array_column( $omitted, 'reason' ) ),
-			'conflicts_with' => implode( ', ', array_unique( array_column( $omitted, 'conflicts_with' ) ) ),
+			'element_type' => $element_type,
+			'action' => Menu_Structure_Guard::ACTION_MOVE_SKIPPED,
+			'reason' => $reason,
+			'conflicts_with' => $conflicts,
 		];
 	}
 

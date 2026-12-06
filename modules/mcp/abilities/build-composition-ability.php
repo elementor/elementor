@@ -115,7 +115,8 @@ class Build_Composition_Ability extends Abstract_Ability {
 			$input,
 			$document,
 			$elements_data,
-			$parent_id
+			$parent_id,
+			$mode
 		);
 		if ( is_wp_error( $compiled ) ) {
 			$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, $compiled, null, [], $document );

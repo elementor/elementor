@@ -97,7 +97,7 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertStringContainsString( 'e-menu-toggle', $result['omitted'][0]['reason'] );
 	}
 
-	public function test_sanitize__removes_the_menu_when_it_has_two_items_shells() {
+	public function test_sanitize__keeps_the_first_items_shell_and_drops_the_second() {
 		// Arrange
 		$tree = [ $this->node( 'menu1', 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
@@ -109,11 +109,15 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$result = Menu_Structure_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertSame( [], $result['nodes'] );
-		$this->assertStringContainsString( 'more than one', $result['omitted'][0]['reason'] );
+		$menu_children = array_column( $result['nodes'][0]['elements'], 'id' );
+		$this->assertSame( [ 'items', 'toggle' ], $menu_children );
+		$this->assertSame( [ 'e1' ], array_column( $result['nodes'][0]['elements'][0]['elements'], 'id' ) );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'items2', $result['omitted'][0]['element_id'] );
+		$this->assertStringContainsString( 'already has an <e-menu-items>', $result['omitted'][0]['reason'] );
 	}
 
-	public function test_sanitize__removes_the_menu_when_it_has_two_toggles() {
+	public function test_sanitize__keeps_the_first_toggle_and_drops_the_second() {
 		// Arrange
 		$tree = [ $this->node( 'menu1', 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
@@ -125,8 +129,11 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$result = Menu_Structure_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertSame( [], $result['nodes'] );
-		$this->assertStringContainsString( 'more than one', $result['omitted'][0]['reason'] );
+		$menu_children = array_column( $result['nodes'][0]['elements'], 'id' );
+		$this->assertSame( [ 'items', 'toggle' ], $menu_children );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'toggle2', $result['omitted'][0]['element_id'] );
+		$this->assertStringContainsString( 'already has an <e-menu-toggle>', $result['omitted'][0]['reason'] );
 	}
 
 	public function test_sanitize__removes_the_menu_when_the_toggle_lacks_its_open_state() {
@@ -337,6 +344,64 @@ class Test_Menu_Structure_Guard extends TestCase {
 
 		// Act & Assert
 		$this->assertNull( Menu_Structure_Guard::protection_for( $tree, 'a2', 'delete' ) );
+	}
+
+	public function test_sanitize_into__drops_submenu_layers_appended_to_an_entry_with_submenu_off() {
+		// Arrange
+		$entry = $this->entry( 'e1' );
+		$menu = $this->menu( [ $entry ] );
+		$ancestors = [ $menu, $this->node( 'items', 'e-menu-items' ), $entry ];
+		$layer = $this->node( 'trigger', 'e-menu-submenu-trigger' );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $layer ], $ancestors );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( Menu_Structure_Guard::KIND_UNUSED_SUBMENU_LAYER, $result['omitted'][0]['kind'] );
+	}
+
+	public function test_sanitize_into__keeps_submenu_layers_appended_to_an_entry_with_submenu_on() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [ $this->node( 'item-e1', 'e-menu-item' ) ] );
+		$menu = $this->menu( [ $entry ] );
+		$ancestors = [ $menu, $this->node( 'items', 'e-menu-items' ), $entry ];
+		$layer = $this->node( 'trigger', 'e-menu-submenu-trigger' );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $layer ], $ancestors );
+
+		// Assert
+		$this->assertCount( 1, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
+	}
+
+	public function test_sanitize_into__drops_a_toggle_replacement_missing_its_open_state() {
+		// Arrange
+		$menu = $this->node( 'menu1', 'e-menu', [], [] );
+		$ancestors = [ $menu ];
+		$toggle = $this->node( 'toggle', 'e-menu-toggle', [], [ $this->node( 'closed', 'e-menu-toggle-closed' ) ] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $toggle ], $ancestors );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( Menu_Structure_Guard::KIND_INCOMPLETE_MENU, $result['omitted'][0]['kind'] );
+	}
+
+	public function test_sanitize_into__keeps_valid_replacement_items_when_the_menu_is_emptied() {
+		// Arrange
+		$empty_menu = $this->node( 'menu1', 'e-menu', [], [] );
+		$item = $this->entry( 'new' );
+		$items_node = $this->node( 'items', 'e-menu-items', [], [ $item ] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $items_node ], [ $empty_menu ] );
+
+		// Assert
+		$this->assertCount( 1, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
 	}
 
 	private function menu( array $entries, string $id = 'menu1' ): array {
