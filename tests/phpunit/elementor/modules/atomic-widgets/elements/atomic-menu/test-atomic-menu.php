@@ -1227,4 +1227,37 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertSame( 'flex', $styles['display']['value'] );
 		$this->assertSame( 'center', $styles['align-items']['value'] );
 	}
+
+	public function test_collapse_css__panel_direction_defaults_hold_against_a_base_level_row() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$this->assertStringContainsString( '> .e-menu-items-base){flex-direction:column;flex-wrap:wrap;flex-basis:100%;width:100%}', $css );
+		$this->assertStringContainsString( '> .e-menu-items-base > *){flex:0 0 100%;min-width:0}', $css );
+	}
+
+	public function test_collapse_css__panel_defaults_have_zero_specificity_so_authors_can_override_them() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$this->assertSame( 0, preg_match( '/\.e-menu\[data-e-collapse="tablet"\]:has\(> \.e-menu-toggle-base\) > \.e-menu-items-base\{[^}]*(flex-direction|min-width|flex-wrap)/', $css ) );
+	}
+
+	public function test_collapse_css__overlay_panel_gets_a_viewport_clamped_min_width() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$this->assertStringContainsString( '[data-e-collapsed-position="overlay"] > .e-menu-items-base){min-width:min(16rem,100vw);box-sizing:border-box}', $css );
+	}
+
+	public function test_collapse_css__in_flow_panel_gets_no_overlay_min_width() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$this->assertStringNotContainsString( '[data-e-collapsed-position="in-flow"]', $css );
+	}
 }
