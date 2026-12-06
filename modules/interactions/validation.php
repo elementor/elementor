@@ -162,6 +162,10 @@ class Validation {
 			return false;
 		}
 
+		if ( ! TriggerValueValidator::is_valid_for_effect( $value ) ) {
+			return false;
+		}
+
 		return true;
 	}
 
