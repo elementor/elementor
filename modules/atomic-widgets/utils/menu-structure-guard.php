@@ -107,8 +107,10 @@ class Menu_Structure_Guard {
 
 			$type = Nesting_Guard::get_type( $node );
 
-			if ( self::is_shell_allowed_once( $type ) && self::count_children_of_type( $menu_kept, $type ) > 0 ) {
-				$omitted[] = self::duplicate_shell_removal( $node, [ $index ], $type, 'new', (string) ( $menu['id'] ?? '' ), $label );
+			if ( self::is_second_shell_in_menu( $type, $menu_kept ) ) {
+				$node_path = [ $index ];
+				$existing_menu_id = (string) ( $menu['id'] ?? '' );
+				$omitted[] = self::duplicate_shell_removal( $node, $node_path, $type, 'new', $existing_menu_id, $label );
 				continue;
 			}
 
@@ -175,6 +177,14 @@ class Menu_Structure_Guard {
 
 	private static function is_shell_allowed_once( string $type ): bool {
 		return in_array( $type, self::SHELLS_ALLOWED_ONCE, true );
+	}
+
+	private static function is_second_shell_in_menu( string $type, array $menu_node ): bool {
+		return self::is_shell_allowed_once( $type ) && self::count_children_of_type( $menu_node, $type ) > 0;
+	}
+
+	private static function is_repeat_shell( string $type, array $seen_ids ): bool {
+		return self::is_shell_allowed_once( $type ) && isset( $seen_ids[ $type ] );
 	}
 
 	private static function is_submenu_layer( string $type ): bool {
@@ -344,9 +354,10 @@ class Menu_Structure_Guard {
 		foreach ( self::children_of( $menu ) as $index => $child ) {
 			$type = Nesting_Guard::get_type( $child );
 
-			if ( self::is_shell_allowed_once( $type ) && isset( $seen[ $type ] ) ) {
+			if ( self::is_repeat_shell( $type, $seen ) ) {
 				$child_path = array_merge( $path, [ $index ] );
-				$omitted[] = self::duplicate_shell_removal( $child, $child_path, $type, 'extra', (string) $seen[ $type ], $label );
+				$kept_id = (string) $seen[ $type ];
+				$omitted[] = self::duplicate_shell_removal( $child, $child_path, $type, 'extra', $kept_id, $label );
 				continue;
 			}
 
