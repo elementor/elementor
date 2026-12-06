@@ -125,6 +125,15 @@ Some elements have internal tree structures (nesting). When using these elements
 - Mobile behavior is set in `element_config` on `e-menu` (`collapse-breakpoint`, `collapsed-position`, `collapsed-submenus`, `open-submenus-on`); read the values from `elementor/get-widget-schemas`.
 - Style the labels and items with `&:hover` and `@media(--mobile)` blocks.
 
+### Collapsed menu recipe (CRITICAL)
+Below `collapse-breakpoint` the items stack in a panel behind the toggle. Core's collapsed column rule has zero specificity, so any `flex-direction` you set on `e-menu-items` beats it, and there is no default panel background.
+- Set `collapse-breakpoint` explicitly in `element_config` on `e-menu`, and use the matching `@media(--<breakpoint>)` block (e.g. `"collapse-breakpoint": "mobile"` → `@media(--mobile)`).
+- Never set `flex-direction` on the `e-menu-items` base unless that breakpoint block resets it to `flex-direction: column`.
+- In that block give `e-menu-items` `flex-direction: column`, a `background`, `padding` and `gap`.
+- In that block give each `e-menu-entry` and `e-menu-item` `width: 100%` so they stack.
+- Style the toggle icons (`e-svg` inside `e-menu-toggle-closed` / `e-menu-toggle-open`), e.g. `width`, `height`, `color`.
+- Header siblings of the menu (e.g. an `e-button`): in the same block set `white-space: nowrap; flex-shrink: 0;` so they don't wrap or get squeezed (e.g. `"Header Button": "@media(--mobile) { white-space: nowrap; flex-shrink: 0; }"`).
+
 ```json
 "element_config": {
   "Main Menu": { "menu-name": "Primary", "collapse-breakpoint": "mobile", "collapsed-position": "overlay" },
@@ -136,7 +145,13 @@ Some elements have internal tree structures (nesting). When using these elements
   "Close Icon": { "svg": { "value": "fa-solid fa-xmark", "library": "fa-solid" } }
 },
 "style": {
-  "Menu Items": "display: flex; gap: 2rem; @media(--mobile) { flex-direction: column; gap: 1rem; }",
+  "Menu Items": "display: flex; flex-direction: row; align-items: center; gap: 2rem; @media(--mobile) { flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 1rem; background: #ffffff; }",
+  "Home Entry": "@media(--mobile) { width: 100%; }",
+  "About Entry": "@media(--mobile) { width: 100%; }",
+  "Home Item": "@media(--mobile) { width: 100%; padding: 0.5rem 0; }",
+  "About Item": "@media(--mobile) { width: 100%; padding: 0.5rem 0; }",
+  "Open Icon": "width: 24px; height: 24px; color: #171714;",
+  "Close Icon": "width: 24px; height: 24px; color: #171714;",
   "Home Label": "color: #171714; font-weight: 500; &:hover { color: #6b4eff; }",
   "About Label": "color: #171714; font-weight: 500; &:hover { color: #6b4eff; }"
 },

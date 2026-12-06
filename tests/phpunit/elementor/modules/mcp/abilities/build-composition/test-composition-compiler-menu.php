@@ -59,6 +59,27 @@ class Test_Composition_Compiler_Menu extends Elementor_Test_Base {
 		$this->assertNotEmpty( $label['styles'] );
 	}
 
+	public function test_compile__collapsed_recipe_keeps_a_column_variant_on_menu_items() {
+		// Arrange.
+		$input = [
+			'xml_structure' => self::FULL_MENU_XML,
+			'element_config' => [ 'menu' => [ 'collapse-breakpoint' => 'mobile' ] ],
+			'style' => [
+				'items' => 'display: flex; flex-direction: row; gap: 2rem; @media(--mobile) { flex-direction: column; padding: 1rem; background: #ffffff; }',
+			],
+		];
+
+		// Act.
+		$compiled = $this->compile( $input );
+
+		// Assert.
+		$items = $this->find_by_type( $compiled['elements'], 'e-menu-items' );
+		$variants = array_merge( ...array_column( $items['styles'], 'variants' ) );
+		$mobile_variants = array_filter( $variants, fn( array $variant ) => 'mobile' === ( $variant['meta']['breakpoint'] ?? null ) );
+		$this->assertNotEmpty( $mobile_variants );
+		$this->assertStringContainsString( 'column', wp_json_encode( $mobile_variants ) );
+	}
+
 	public function test_compile__warns_on_keys_matching_no_configuration_id() {
 		// Act.
 		$compiled = $this->compile( [
