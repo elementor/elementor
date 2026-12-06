@@ -1736,6 +1736,28 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'existing-1', $elements[0]['id'] );
 	}
 
+	public function test_execute__keeps_the_first_toggle_of_a_menu_composed_with_two_and_reports_the_second() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$xml = '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>'
+			. $this->menu_toggle_xml() . $this->menu_toggle_xml() . '</e-menu>';
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $xml,
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'e-menu-toggle', $result['omitted'][0]['element_type'] );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$toggles = array_filter( $menu['elements'], fn( $child ) => 'e-menu-toggle' === ( $child['elType'] ?? '' ) );
+		$this->assertCount( 1, $toggles );
+	}
+
 	public function test_execute__leaves_out_a_second_toggle_composed_into_an_existing_menu() {
 		// Arrange
 		$this->act_as_admin();

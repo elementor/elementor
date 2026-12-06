@@ -205,6 +205,7 @@ class Menu_Structure_Guard {
 			}
 
 			if ( self::MENU === $type ) {
+				$node = self::drop_duplicate_shells( $node, $node_path, $label, $omitted );
 				$problem = self::find_menu_problem( $node );
 
 				if ( null !== $problem ) {
@@ -270,10 +271,6 @@ class Menu_Structure_Guard {
 		$items = self::first_child_of_type( $menu, self::ITEMS );
 		$toggle = self::first_child_of_type( $menu, self::TOGGLE );
 
-		if ( self::count_children_of_type( $menu, self::ITEMS ) > 1 || self::count_children_of_type( $menu, self::TOGGLE ) > 1 ) {
-			return 'A Menu needs exactly one <e-menu-items> and one <e-menu-toggle>, but it has more than one, so the Menu was left out.';
-		}
-
 		if ( ! $items ) {
 			return 'A Menu needs an <e-menu-items> child that holds its entries, so the Menu was left out.';
 		}
@@ -293,6 +290,30 @@ class Menu_Structure_Guard {
 		}
 
 		return null;
+	}
+
+	private static function drop_duplicate_shells( array $menu, array $path, callable $label, array &$omitted ): array {
+		$kept = [];
+		$seen = [];
+
+		foreach ( self::children_of( $menu ) as $index => $child ) {
+			$type = Nesting_Guard::get_type( $child );
+
+			if ( in_array( $type, [ self::ITEMS, self::TOGGLE ], true ) && isset( $seen[ $type ] ) ) {
+				$omitted[] = self::removal( $child, array_merge( $path, [ $index ] ), self::KIND_INCOMPLETE_MENU, sprintf( 'The Menu already has an <%s>, so the extra one was left out.', $type ), (string) ( $seen[ $type ] ), $label );
+				continue;
+			}
+
+			if ( in_array( $type, [ self::ITEMS, self::TOGGLE ], true ) ) {
+				$seen[ $type ] = (string) ( $child['id'] ?? '' );
+			}
+
+			$kept[] = $child;
+		}
+
+		$menu['elements'] = $kept;
+
+		return $menu;
 	}
 
 	private static function removal( array $node, array $path, string $kind, string $reason, string $conflicts_with, callable $label ): array {

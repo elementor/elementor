@@ -97,7 +97,7 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertStringContainsString( 'e-menu-toggle', $result['omitted'][0]['reason'] );
 	}
 
-	public function test_sanitize__removes_the_menu_when_it_has_two_items_shells() {
+	public function test_sanitize__keeps_the_first_items_shell_and_drops_the_second() {
 		// Arrange
 		$tree = [ $this->node( 'menu1', 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
@@ -109,11 +109,15 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$result = Menu_Structure_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertSame( [], $result['nodes'] );
-		$this->assertStringContainsString( 'more than one', $result['omitted'][0]['reason'] );
+		$menu_children = array_column( $result['nodes'][0]['elements'], 'id' );
+		$this->assertSame( [ 'items', 'toggle' ], $menu_children );
+		$this->assertSame( [ 'e1' ], array_column( $result['nodes'][0]['elements'][0]['elements'], 'id' ) );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'items2', $result['omitted'][0]['element_id'] );
+		$this->assertStringContainsString( 'already has an <e-menu-items>', $result['omitted'][0]['reason'] );
 	}
 
-	public function test_sanitize__removes_the_menu_when_it_has_two_toggles() {
+	public function test_sanitize__keeps_the_first_toggle_and_drops_the_second() {
 		// Arrange
 		$tree = [ $this->node( 'menu1', 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
@@ -125,8 +129,11 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$result = Menu_Structure_Guard::sanitize( $tree );
 
 		// Assert
-		$this->assertSame( [], $result['nodes'] );
-		$this->assertStringContainsString( 'more than one', $result['omitted'][0]['reason'] );
+		$menu_children = array_column( $result['nodes'][0]['elements'], 'id' );
+		$this->assertSame( [ 'items', 'toggle' ], $menu_children );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'toggle2', $result['omitted'][0]['element_id'] );
+		$this->assertStringContainsString( 'already has an <e-menu-toggle>', $result['omitted'][0]['reason'] );
 	}
 
 	public function test_sanitize__removes_the_menu_when_the_toggle_lacks_its_open_state() {
