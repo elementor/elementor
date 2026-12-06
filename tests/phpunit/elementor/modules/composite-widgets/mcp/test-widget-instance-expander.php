@@ -72,7 +72,7 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 			],
 		], $root[ Widget_Markers::WIDGET_KEY ] );
 		$this->assertSame( 'root', $root[ Widget_Markers::PART_KEY ] );
-		$this->assertSame( 'card', $root['editor_settings']['title'] );
+		$this->assertArrayNotHasKey( 'title', $root['editor_settings'] ?? [], 'The root shows the widget title, not the configuration-id' );
 		$this->assertStringContainsString( 'id="' . $root['id'] . '"', $result['resolved_xml'] );
 
 		$this->assertSame( 'title', $title[ Widget_Markers::PART_KEY ] );
@@ -138,8 +138,12 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
 
 		$children = $this->get_saved_elements( $post_id )[0]['elements'];
-		$expected_children = $is_inserted ? [ 'promo', 'heading' ] : [ 'heading' ];
-		$this->assertSame( $expected_children, array_column( array_column( $children, 'editor_settings' ), 'title' ) );
+		$expected_children = $is_inserted ? [ Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, 'heading' ] : [ 'heading' ];
+		$child_labels = array_map(
+			fn ( array $child ) => $child[ Widget_Markers::WIDGET_KEY ]['id'] ?? $child['editor_settings']['title'] ?? null,
+			$children
+		);
+		$this->assertSame( $expected_children, $child_labels );
 		$this->assertSame( $is_inserted, empty( $result['pro_features_discovery'] ) );
 	}
 

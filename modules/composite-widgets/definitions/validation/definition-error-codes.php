@@ -25,6 +25,7 @@ class Definition_Error_Codes {
 	const REPEATER_FIELD_OUTSIDE_ITEM = 'widget_repeater_field_outside_item';
 	const TEMPLATE_SETTINGS_INVALID = 'widget_template_settings_invalid';
 	const TEMPLATE_STYLE_INVALID = 'widget_template_style_invalid';
+	const TEMPLATE_EDITOR_SETTINGS_INVALID = 'widget_template_editor_settings_invalid';
 	const GLOBAL_REFERENCE_NOT_ALLOWED = 'widget_global_reference_not_allowed';
 	const TARGET_PART_NOT_FOUND = 'widget_target_part_not_found';
 	const TARGET_PROP_NOT_FOUND = 'widget_target_prop_not_found';

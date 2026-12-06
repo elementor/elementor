@@ -170,6 +170,105 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, self::LABEL_PATH . '.styles', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
 	}
 
+	public function test_validate__accepts_layer_names_and_decorative_on_parts() {
+		// Arrange.
+		$definition = $this->with_glow_part( $this->icon_button(), [
+			'title' => 'Glow',
+			'decorative' => true,
+		] );
+		$definition['template']['elements'][1]['editor_settings'] = [ 'title' => 'Button label' ];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertTrue( $result->is_valid(), $result->errors()->to_string() );
+	}
+
+	/**
+	 * @dataProvider invalid_editor_settings_provider
+	 */
+	public function test_validate__rejects_invalid_editor_settings( callable $mutate, string $path ) {
+		// Arrange.
+		$definition = $mutate( $this->with_glow_part( $this->icon_button(), [] ) );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, $path, Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
+	}
+
+	public function invalid_editor_settings_provider(): array {
+		return [
+			'title on the root' => [
+				function ( array $definition ) {
+					$definition['template']['editor_settings'] = [ 'title' => 'Card' ];
+					return $definition;
+				},
+				'template.editor_settings.title',
+			],
+			'title that is not a string' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][1]['editor_settings'] = [ 'title' => 5 ];
+					return $definition;
+				},
+				self::LABEL_PATH . '.editor_settings.title',
+			],
+			'decorative on a widget' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][1]['editor_settings'] = [ 'decorative' => true ];
+					return $definition;
+				},
+				self::LABEL_PATH . '.editor_settings.decorative',
+			],
+			'decorative that is not a boolean' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][2]['editor_settings'] = [ 'decorative' => 'yes' ];
+					return $definition;
+				},
+				'template.elements.2.editor_settings.decorative',
+			],
+			'unknown editor setting' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][2]['editor_settings'] = [ 'grid_outline' => true ];
+					return $definition;
+				},
+				'template.elements.2.editor_settings.grid_outline',
+			],
+			'editor_settings that is not an object' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][1]['editor_settings'] = 'Label';
+					return $definition;
+				},
+				self::LABEL_PATH . '.editor_settings',
+			],
+		];
+	}
+
+	public function test_sanitize_editor_settings__keeps_template_fields_and_drops_the_root_title() {
+		// Arrange.
+		$editor_settings = [
+			'title' => 'Card root',
+			'decorative' => true,
+			'grid_outline' => true,
+		];
+		$container = [ 'elType' => 'e-div-block', 'editor_settings' => $editor_settings ];
+		$widget = [ 'elType' => 'widget', 'widgetType' => 'e-paragraph', 'editor_settings' => $editor_settings ];
+
+		// Act.
+		$root = Template_Rules::sanitize_editor_settings( $container, true );
+		$part = Template_Rules::sanitize_editor_settings( $container, false );
+		$label = Template_Rules::sanitize_editor_settings( $widget, false );
+		$unnamed_root = Template_Rules::sanitize_editor_settings( [ 'elType' => 'e-flexbox', 'editor_settings' => [ 'title' => 'Root' ] ], true );
+
+		// Assert.
+		$this->assertSame( [ 'decorative' => true ], $root['editor_settings'] );
+		$this->assertSame( [ 'title' => 'Card root', 'decorative' => true ], $part['editor_settings'] );
+		$this->assertSame( [ 'title' => 'Card root' ], $label['editor_settings'] );
+		$this->assertArrayNotHasKey( 'editor_settings', $unnamed_root );
+	}
+
 	public function test_validate__rejects_default_style_for_a_missing_part() {
 		// Arrange.
 		$definition = $this->icon_button();
@@ -893,6 +992,21 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 			$result->errors()->all(),
 			$result->errors()->to_string()
 		);
+	}
+
+	private function with_glow_part( array $definition, array $editor_settings ): array {
+		$glow = [
+			'elType' => 'e-div-block',
+			'part' => 'glow',
+		];
+
+		if ( ! empty( $editor_settings ) ) {
+			$glow['editor_settings'] = $editor_settings;
+		}
+
+		$definition['template']['elements'][] = $glow;
+
+		return $definition;
 	}
 
 	private function icon_button(): array {

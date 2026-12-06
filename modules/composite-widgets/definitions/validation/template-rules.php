@@ -7,6 +7,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\Mcp\Abilities\Utils\Editor_Settings;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -32,6 +33,14 @@ class Template_Rules {
 	const WIDGET_TYPE_KEY = 'widgetType';
 	const FORBIDDEN_NODE_KEYS = [ 'id', Widget_Markers::WIDGET_KEY ];
 	const STYLES_KEY = 'styles';
+	const EDITOR_SETTINGS_KEY = 'editor_settings';
+	const EDITOR_TITLE_KEY = 'title';
+	const EDITOR_DECORATIVE_KEY = 'decorative';
+	/**
+	 * The editor-only fields a template node may carry: its layer name and the decorative flag. Insert
+	 * copies them onto each part, so a rename on one copy stays on that copy.
+	 */
+	const TEMPLATE_EDITOR_SETTINGS_KEYS = [ self::EDITOR_TITLE_KEY, self::EDITOR_DECORATIVE_KEY ];
 	/**
 	 * The keys a template node may have (`templateNode` in the schema), for providers that build a
 	 * template from saved elements.
@@ -42,6 +51,7 @@ class Template_Rules {
 		Widget_Markers::PART_KEY,
 		Widget_Markers::SLOT_KEY,
 		'settings',
+		self::EDITOR_SETTINGS_KEY,
 		'elements',
 	];
 
@@ -136,6 +146,10 @@ class Template_Rules {
 
 		if ( array_key_exists( self::STYLES_KEY, $node ) ) {
 			$this->errors->add( "{$path}." . self::STYLES_KEY, Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+		}
+
+		if ( array_key_exists( self::EDITOR_SETTINGS_KEY, $node ) ) {
+			$this->validate_editor_settings( $node, $path );
 		}
 
 		if ( $this->forbids_globals ) {
@@ -379,6 +393,72 @@ class Template_Rules {
 		foreach ( $result->errors()->all() as $error ) {
 			$this->errors->add( "{$path}.settings.{$error['key']}", Definition_Error_Codes::TEMPLATE_SETTINGS_INVALID );
 		}
+	}
+
+	/**
+	 * The root takes the widget title in the editor, so it has no layer name of its own.
+	 */
+	private function validate_editor_settings( array $node, string $path ): void {
+		$editor_settings = $node[ self::EDITOR_SETTINGS_KEY ];
+		$editor_path = "{$path}." . self::EDITOR_SETTINGS_KEY;
+
+		if ( ! is_array( $editor_settings ) ) {
+			$this->errors->add( $editor_path, Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
+			return;
+		}
+
+		foreach ( $editor_settings as $key => $value ) {
+			if ( ! $this->is_valid_editor_setting( (string) $key, $value, $node, $path ) ) {
+				$this->errors->add( "{$editor_path}.{$key}", Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
+			}
+		}
+	}
+
+	private function is_valid_editor_setting( string $key, $value, array $node, string $path ): bool {
+		if ( self::EDITOR_TITLE_KEY === $key ) {
+			return is_string( $value ) && self::TEMPLATE_PATH !== $path;
+		}
+
+		if ( self::EDITOR_DECORATIVE_KEY === $key ) {
+			return is_bool( $value ) && self::supports_decorative( $node );
+		}
+
+		return false;
+	}
+
+	private static function supports_decorative( array $node ): bool {
+		return in_array( $node[ self::EL_TYPE_KEY ] ?? null, Editor_Settings::DECORATIVE_ELEMENT_TYPES, true );
+	}
+
+	/**
+	 * For providers that build a template from saved elements: keeps only the editor-only fields a
+	 * template node may carry, and drops the root's layer name (the root takes the widget title).
+	 */
+	public static function sanitize_editor_settings( array $node, bool $is_root ): array {
+		$editor_settings = $node[ self::EDITOR_SETTINGS_KEY ] ?? null;
+		unset( $node[ self::EDITOR_SETTINGS_KEY ] );
+
+		if ( ! is_array( $editor_settings ) ) {
+			return $node;
+		}
+
+		$kept = [];
+		$title = $editor_settings[ self::EDITOR_TITLE_KEY ] ?? null;
+		$decorative = $editor_settings[ self::EDITOR_DECORATIVE_KEY ] ?? null;
+
+		if ( ! $is_root && is_string( $title ) && '' !== $title ) {
+			$kept[ self::EDITOR_TITLE_KEY ] = $title;
+		}
+
+		if ( is_bool( $decorative ) && self::supports_decorative( $node ) ) {
+			$kept[ self::EDITOR_DECORATIVE_KEY ] = $decorative;
+		}
+
+		if ( ! empty( $kept ) ) {
+			$node[ self::EDITOR_SETTINGS_KEY ] = $kept;
+		}
+
+		return $node;
 	}
 
 	/**
