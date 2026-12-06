@@ -91,7 +91,7 @@ Source: `modules/interactions/presets.php`. **pro** meta = Pro-only.
 
 **Defaults:** duration `600` ms, delay `0`, slide distance `100`, scale start `0`, easing `easeIn`, scroll range `85%`–`15%`, `relativeTo` `viewport`.
 
-**Limit:** max 5 items per element (`Validation`).
+**Limit:** max 10 items per element (`Validation`).
 
 ## Extension
 
