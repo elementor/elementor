@@ -432,7 +432,7 @@ class Uploads_Manager extends Base_Object {
 	 * @return string the new directory path
 	 */
 	public function create_unique_dir() {
-		$unique_dir_path = $this->get_temp_dir() . wp_generate_password( 32, false ) . DIRECTORY_SEPARATOR;
+		$unique_dir_path = $this->get_temp_dir() . bin2hex( random_bytes( 16 ) ) . DIRECTORY_SEPARATOR;
 
 		wp_mkdir_p( $unique_dir_path );
 

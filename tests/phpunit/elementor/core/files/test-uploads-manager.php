@@ -537,7 +537,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 		$dir = Plugin::$instance->uploads_manager->create_unique_dir();
 
 		// Assert
-		$this->assertMatchesRegularExpression( '/^[a-zA-Z0-9]{32}$/', basename( $dir ) );
+		$this->assertMatchesRegularExpression( '/^[a-f0-9]{32}$/', basename( $dir ) );
 
 		Plugin::$instance->uploads_manager->remove_file_or_dir( $dir );
 	}
