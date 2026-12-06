@@ -26,6 +26,8 @@ const ICON_GROUP_LABEL = __( 'Icon', 'elementor' );
 const CompactSegmentGroup = styled( 'div' )( ( { theme } ) => ( {
 	border: `1px solid ${ theme.palette.divider }`,
 	borderRadius: '8px',
+	// The divider is drawn inside this gap, so it doesn't take width from either segment.
+	columnGap: '1px',
 	display: 'grid',
 	gridTemplateColumns: `repeat(${ COMPACT_SEGMENT_COLUMNS }, minmax(0, 1fr))`,
 	marginInlineStart: 'auto',
@@ -36,9 +38,15 @@ const CompactSegmentGroup = styled( 'div' )( ( { theme } ) => ( {
 const CompactSegmentCell = styled( 'div' )( ( { theme } ) => ( {
 	display: 'flex',
 	minWidth: 0,
+	position: 'relative',
 	width: '100%',
-	'&:not( :last-of-type )': {
-		borderRight: `1px solid ${ theme.palette.divider }`,
+	'&:not( :first-of-type )::before': {
+		backgroundColor: theme.palette.divider,
+		content: '""',
+		insetBlock: 0,
+		insetInlineStart: '-1px',
+		position: 'absolute',
+		width: '1px',
 	},
 	// Tooltip and infotip wrappers sit between the cell and the button, so stretch them to fill the cell.
 	'& > *': {
