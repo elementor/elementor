@@ -5,6 +5,8 @@ namespace Elementor\Testing\Modules\AtomicWidgets\Styles;
 use Elementor\Modules\AtomicWidgets\Parsers\Style_Parser;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\AtomicWidgets\Styles\CacheValidity\Cache_Validity;
+use Elementor\Modules\AtomicWidgets\Styles\CacheValidity\Cache_Validity_Item;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Fonts;
 use Elementor\Plugin;
 use Elementor\Utils;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -212,6 +214,82 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 		$this->assertEquals( $version, $mobile_style->ver );
 
 		$this->assertContains( 'Poppins', Plugin::$instance->frontend->fonts_to_enqueue );
+	}
+
+	public function test_enqueue__in_request_prints_inline_without_persisting() {
+		// Arrange.
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+		$styles_manager->render_in_request();
+
+		$this->filesystemMock->expects( $this->never() )->method( 'put_contents' );
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager ) {
+			$styles_manager->register( [ $this->test_style_key ], fn() => $this->get_test_style_defs() );
+		}, 100, 1 );
+
+		do_action( 'elementor/post/render', 1 );
+
+		// Act.
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		// Assert.
+		global $wp_styles;
+
+		$this->assertSame(
+			[ '.elementor .test-style{font-family:Poppins;color:red;}.elementor .test-style:hover,.elementor .test-style:focus-visible{color:yellow;}' ],
+			$wp_styles->get_data( $this->test_style_key . '-desktop', 'after' )
+		);
+		$this->assertSame(
+			[ '@media(max-width:767px){.elementor .test-style{color:blue;}}' ],
+			$wp_styles->get_data( $this->test_style_key . '-mobile', 'after' )
+		);
+		$this->assertFalse( $wp_styles->registered[ $this->test_style_key . '-desktop' ]->src );
+		$this->assertFalse( get_option( Cache_Validity_Item::CACHE_KEY_PREFIX . $this->test_style_key ) );
+		$this->assertSame( [], Style_Fonts::make( $this->test_style_key )->get() );
+		$this->assertContains( 'Poppins', Plugin::$instance->frontend->fonts_to_enqueue );
+	}
+
+	public function test_enqueue__in_request_escapes_style_closing_tags() {
+		// Arrange.
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+		$styles_manager->render_in_request();
+
+		$get_style_defs = fn() => [
+			[
+				'id' => $this->test_style_key,
+				'type' => 'class',
+				'variants' => [
+					[
+						'meta' => [
+							'breakpoint' => 'desktop',
+						],
+						'props' => [],
+						'custom_css' => [
+							'raw' => Utils::encode_string( 'color:red;</STYLE><script>alert(1)</script>' ),
+						],
+					],
+				],
+			],
+		];
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager ) use ( $get_style_defs ) {
+			$styles_manager->register( [ $this->test_style_key ], $get_style_defs );
+		}, 100, 1 );
+
+		do_action( 'elementor/post/render', 1 );
+
+		// Act.
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		// Assert.
+		global $wp_styles;
+
+		$inline_css = implode( '', $wp_styles->get_data( $this->test_style_key . '-desktop', 'after' ) );
+
+		$this->assertStringNotContainsStringIgnoringCase( '</style', $inline_css );
+		$this->assertStringContainsString( '<\/STYLE><script>alert(1)</script>', $inline_css );
 	}
 
 	public function test_enqueue__with_multiple_styles_from_multiple_keys() {
