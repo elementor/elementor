@@ -435,6 +435,87 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.1.item_fields.1', Definition_Error_Codes::DEFINITION_INVALID );
 	}
 
+	public function test_validate__rejects_top_level_keys_the_schema_does_not_define() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['repeaters'] = [ [ 'id' => 'items', 'container' => 'list', 'item' => 'item' ] ];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'repeaters', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+	}
+
+	public function test_validate__rejects_a_repeater_shaped_entry_inside_a_section() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$field = $definition['general'][0]['fields'][0];
+		$definition['general'][0]['fields'][] = [
+			'type' => 'repeater',
+			'container' => 'list',
+			'item' => 'item',
+			'fields' => [ $field ],
+		];
+		$index = array_key_last( $definition['general'][0]['fields'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$path = "general.0.fields.{$index}";
+
+		$this->assert_has_error( $result, "{$path}.type", Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, "{$path}.container", Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, "{$path}.item", Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, "{$path}.label", Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__rejects_a_group_named_with_group_instead_of_label() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$field = $definition['general'][0]['fields'][0];
+		$definition['general'][0]['fields'][] = [ 'group' => 'Primary button', 'fields' => [ $field ] ];
+		$index = array_key_last( $definition['general'][0]['fields'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, "general.0.fields.{$index}.group", Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, "general.0.fields.{$index}.label", Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__rejects_a_general_section_without_a_title() {
+		// Arrange.
+		$definition = $this->icon_button();
+		unset( $definition['general'][0]['section'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.0.section', Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__rejects_unknown_keys_on_sections_fields_and_repeaters() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][0]['hint'] = 'Content';
+		$definition['general'][0]['fields'][0]['help'] = 'Text';
+		$definition['general'][1]['fields'] = [];
+		$definition['general'][1]['item_fields'][0]['help'] = 'Text';
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.0.hint', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, 'general.0.fields.0.help', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, 'general.1.fields', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, 'general.1.item_fields.0.help', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+	}
+
 	public function test_validate__rejects_removable_root_and_missing_removable_part() {
 		// Arrange.
 		$definition = $this->icon_button();
