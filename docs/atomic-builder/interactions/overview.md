@@ -47,7 +47,7 @@ Data is validated on save, cached in postmeta for frontend reads, and executed c
 }
 ```
 
-**Save pipeline** — `elementor/document/save/data`: `Validation` sanitizes/validates (max 5 items), `Parser` assigns stable `interaction_id` values. `elementor/document/after_save`: `Interactions_Postmeta` writes per-element cache.
+**Save pipeline** — `elementor/document/save/data`: `Validation` sanitizes/validates (max 5 items, or 10 with `e_code_interactions`), `Parser` assigns stable `interaction_id` values. `elementor/document/after_save`: `Interactions_Postmeta` writes per-element cache.
 
 **Config** — `ElementorInteractionsConfig` (`Module::JS_CONFIG_OBJECT`) exposes preset defaults and active breakpoints to JS.
 
