@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-class Page_User_Can {
+class Post_User_Can {
 
 	private const SUPPORTED_POST_TYPES = [ 'page', 'post', 'elementor_library' ];
 
