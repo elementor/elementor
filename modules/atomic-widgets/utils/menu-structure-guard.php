@@ -19,6 +19,7 @@ class Menu_Structure_Guard {
 	const CODE_OPERATION_SKIPPED = 'menu_structure_operation_skipped';
 
 	const ACTION_ELEMENT_REMOVED = 'element_removed';
+	const ACTION_MOVE_SKIPPED = 'move_skipped';
 
 	const KIND_ENTRY_WITHOUT_ITEM = 'entry_without_item';
 	const KIND_INCOMPLETE_MENU = 'incomplete_menu';
