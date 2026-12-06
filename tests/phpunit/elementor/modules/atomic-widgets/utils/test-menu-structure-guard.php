@@ -346,6 +346,36 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertNull( Menu_Structure_Guard::protection_for( $tree, 'a2', 'delete' ) );
 	}
 
+	public function test_sanitize_into__drops_submenu_layers_appended_to_an_entry_with_submenu_off() {
+		// Arrange
+		$entry = $this->entry( 'e1' );
+		$menu = $this->menu( [ $entry ] );
+		$ancestors = [ $menu, $this->node( 'items', 'e-menu-items' ), $entry ];
+		$layer = $this->node( 'trigger', 'e-menu-submenu-trigger' );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $layer ], $ancestors );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( Menu_Structure_Guard::KIND_UNUSED_SUBMENU_LAYER, $result['omitted'][0]['kind'] );
+	}
+
+	public function test_sanitize_into__keeps_submenu_layers_appended_to_an_entry_with_submenu_on() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [ $this->node( 'item-e1', 'e-menu-item' ) ] );
+		$menu = $this->menu( [ $entry ] );
+		$ancestors = [ $menu, $this->node( 'items', 'e-menu-items' ), $entry ];
+		$layer = $this->node( 'trigger', 'e-menu-submenu-trigger' );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $layer ], $ancestors );
+
+		// Assert
+		$this->assertCount( 1, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
+	}
+
 	private function menu( array $entries, string $id = 'menu1' ): array {
 		return $this->node( $id, 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], $entries ),

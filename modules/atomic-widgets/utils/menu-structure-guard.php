@@ -98,6 +98,7 @@ class Menu_Structure_Guard {
 		$omitted = [];
 		$kept = [];
 		$menu_kept = $menu;
+		$parent_entry = self::nearest_entry( $ancestors );
 
 		foreach ( $nodes as $index => $node ) {
 			if ( ! is_array( $node ) ) {
@@ -106,6 +107,14 @@ class Menu_Structure_Guard {
 			}
 
 			$type = Nesting_Guard::get_type( $node );
+
+			if ( self::is_submenu_layer_into_disabled_entry( $type, $parent_entry ) ) {
+				$layer_path = [ $index ];
+				$entry_id = $label( $parent_entry );
+				$reason = self::explain_unused_layer( $entry_id );
+				$omitted[] = self::removal( $node, $layer_path, self::KIND_UNUSED_SUBMENU_LAYER, $reason, $entry_id, $label );
+				continue;
+			}
 
 			if ( self::is_second_shell_in_menu( $type, $menu_kept ) ) {
 				$node_path = [ $index ];
@@ -185,6 +194,30 @@ class Menu_Structure_Guard {
 
 	private static function is_repeat_shell( string $type, array $seen_ids ): bool {
 		return self::is_shell_allowed_once( $type ) && isset( $seen_ids[ $type ] );
+	}
+
+	private static function is_submenu_layer_into_disabled_entry( string $type, ?array $parent_entry ): bool {
+		return null !== $parent_entry && self::is_submenu_layer( $type ) && ! self::is_submenu_on( $parent_entry );
+	}
+
+	private static function nearest_entry( array $ancestors ): ?array {
+		$entry = null;
+
+		foreach ( $ancestors as $ancestor ) {
+			if ( self::ENTRY === Nesting_Guard::get_type( $ancestor ) ) {
+				$entry = $ancestor;
+			}
+		}
+
+		return $entry;
+	}
+
+	private static function explain_unused_layer( string $entry_id ): string {
+		return sprintf(
+			/* translators: %s: menu entry element id */
+			__( 'The Submenu of <e-menu-entry id="%s"> is off, so its trigger and Submenu are not used and were left out.', 'elementor' ),
+			$entry_id
+		);
 	}
 
 	private static function is_submenu_layer( string $type ): bool {
@@ -307,11 +340,7 @@ class Menu_Structure_Guard {
 				$layer_path = array_merge( $path, [ $index ] );
 				self::forget_inside( $omitted, $layer_path );
 				$entry_id = $label( $entry );
-				$reason = sprintf(
-					/* translators: %s: menu entry element id */
-					__( 'The Submenu of <e-menu-entry id="%s"> is off, so its trigger and Submenu are not used and were left out.', 'elementor' ),
-					$entry_id
-				);
+				$reason = self::explain_unused_layer( $entry_id );
 				$omitted[] = self::removal( $child, $layer_path, self::KIND_UNUSED_SUBMENU_LAYER, $reason, $entry_id, $label );
 				continue;
 			}
