@@ -129,7 +129,7 @@ class Module extends \Elementor\Core\Base\Module {
 
 		if ( get_option( 'elementor_safe_mode_created_mu_dir' ) ) {
 			// It will be removed only if it's empty and don't have other mu-plugins.
-			@rmdir( WPMU_PLUGIN_DIR );
+			Utils::get_wp_filesystem()->rmdir( WPMU_PLUGIN_DIR );
 		}
 
 		delete_option( 'elementor_safe_mode' );
