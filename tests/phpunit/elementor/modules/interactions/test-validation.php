@@ -902,6 +902,33 @@ class Test_Validation extends TestCase {
 		$this->assertSame( 'longPress', $saved['items'][0]['value']['trigger']['value'] );
 	}
 
+	public function test_sanitize__removes_an_item_with_an_unknown_trigger() {
+		// Arrange.
+		$item = $this->create_prop_type_interaction( 'unknown', 'fade', 'in', '', 100, 0, 'plain' );
+		$document = [ 'elements' => [ [ 'id' => '1', 'elType' => 'e-flexbox', 'settings' => [], 'interactions' => json_encode( [ 'items' => [ $item ], 'version' => 1 ] ) ] ] ];
+
+		// Act.
+		$result = $this->validation()->sanitize( $document );
+
+		// Assert.
+		$this->assertEmpty( $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__keeps_a_stored_code_only_trigger_item_when_not_authoring() {
+		// Arrange.
+		$item = $this->code_item( [ 'code_effect' => $this->create_code_effect() ] );
+		$item['value']['trigger']['value'] = 'drag';
+		$document = [ 'elements' => [ [ 'id' => '1', 'elType' => 'e-flexbox', 'settings' => [], 'interactions' => json_encode( [ 'items' => [ $item ], 'version' => 1 ] ) ] ] ];
+		$validation = new Validation( [ '1' => $item ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$saved = json_decode( $result['elements'][0]['interactions'], true );
+		$this->assertSame( 'drag', $saved['items'][0]['value']['trigger']['value'] );
+	}
+
 	public function additional_effects(): array {
 		return array_map( fn( $effect ) => [ $effect ], Presets::ADDITIONAL_EFFECTS );
 	}

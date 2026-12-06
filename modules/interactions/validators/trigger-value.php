@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Trigger_Value {
 	public static function is_valid( $trigger_prop_value ) {
-		return StringValueValidator::is_valid( $trigger_prop_value, Presets::valid_triggers_options() );
+		return StringValueValidator::is_valid( $trigger_prop_value, Presets::storable_triggers_options() );
 	}
 
 	public static function is_valid_for_effect( array $interaction_value ): bool {

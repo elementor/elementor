@@ -45,7 +45,7 @@ class Presets {
 		return array_merge( self::BASE_TRIGGERS, self::ADDITIONAL_TRIGGERS );
 	}
 
-	public static function valid_triggers_options() {
+	public static function storable_triggers_options() {
 		return array_merge( self::triggers_options(), self::CODE_EFFECT_ONLY_TRIGGERS );
 	}
 
