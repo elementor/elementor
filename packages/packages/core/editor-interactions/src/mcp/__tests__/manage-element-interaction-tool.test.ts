@@ -12,7 +12,7 @@ jest.mock( '../../interactions-repository', () => ( {
 } ) );
 
 jest.mock( '../../utils/get-interactions-config', () => ( {
-	getInteractionsConfig: jest.fn(),
+	getInteractionsConfig: jest.fn( () => ( { maxInteractionsPerElement: 5 } ) ),
 } ) );
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -21,10 +21,6 @@ jest.mock( '@elementor/editor-elements', () => ( {
 
 const mockAll = interactionsRepository.all as jest.Mock;
 const mockUpdateElementInteractions = updateElementInteractions as jest.Mock;
-const mockGetInteractionsConfig = getInteractionsConfig as jest.Mock;
-
-const DEFAULT_MAX_INTERACTIONS = 5;
-const MAX_INTERACTIONS_WITH_CODE_INTERACTIONS = 10;
 
 function createRegistryAndGetHandler(): ( args: Record< string, unknown > ) => unknown {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,10 +62,6 @@ function makeElementData( elementId: string, items = [] as ReturnType< typeof cr
 }
 
 describe( 'manage-element-interaction tool', () => {
-	beforeEach( () => {
-		mockGetInteractionsConfig.mockReturnValue( { maxInteractionsPerElement: DEFAULT_MAX_INTERACTIONS } );
-	} );
-
 	afterEach( () => {
 		jest.clearAllMocks();
 	} );
@@ -263,41 +255,36 @@ describe( 'manage-element-interaction tool', () => {
 			expect( createdItem.value.animation.value.type.value ).toBe( 'out' );
 		} );
 
-		it.each( [ DEFAULT_MAX_INTERACTIONS, MAX_INTERACTIONS_WITH_CODE_INTERACTIONS ] )(
-			'throws when element already has the configured maximum of %d interactions',
-			( maxInteractionsPerElement ) => {
-				// Arrange
-				mockGetInteractionsConfig.mockReturnValue( { maxInteractionsPerElement } );
+		it.each( [ 5, 10 ] )( 'throws when element already has the configured maximum of %d interactions', ( max ) => {
+			( getInteractionsConfig as jest.Mock ).mockReturnValueOnce( { maxInteractionsPerElement: max } );
 
-				const items = Array.from( { length: maxInteractionsPerElement }, ( _, i ) =>
-					createInteractionItem( {
-						interactionId: `id-${ i }`,
-						trigger: 'load',
-						effect: 'fade',
-						type: 'in',
-						duration: 300,
-						delay: 0,
-						replay: false,
-						easing: 'easeIn',
-					} )
-				);
+			const items = Array.from( { length: max }, ( _, i ) =>
+				createInteractionItem( {
+					interactionId: `id-${ i }`,
+					trigger: 'load',
+					effect: 'fade',
+					type: 'in',
+					duration: 300,
+					delay: 0,
+					replay: false,
+					easing: 'easeIn',
+				} )
+			);
 
-				mockAll.mockReturnValue( [ makeElementData( 'el-full', items ) ] );
+			mockAll.mockReturnValue( [ makeElementData( 'el-full', items ) ] );
 
-				const callHandler = createRegistryAndGetHandler();
+			const callHandler = createRegistryAndGetHandler();
 
-				// Act & Assert
-				expect( () =>
-					callHandler( {
-						elementId: 'el-full',
-						action: 'add',
-						trigger: 'load',
-						effect: 'fade',
-						effectType: 'in',
-					} )
-				).toThrow( new RegExp( `${ maxInteractionsPerElement }`, 'i' ) );
-			}
-		);
+			expect( () =>
+				callHandler( {
+					elementId: 'el-full',
+					action: 'add',
+					trigger: 'load',
+					effect: 'fade',
+					effectType: 'in',
+				} )
+			).toThrow( `Cannot add more than ${ max } interactions` );
+		} );
 	} );
 
 	describe( 'update action', () => {

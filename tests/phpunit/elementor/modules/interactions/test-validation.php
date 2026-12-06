@@ -38,16 +38,8 @@ class Test_Validation extends TestCase {
 		parent::tearDown();
 	}
 
-	private function set_code_interactions_experiment( $state ) {
-		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
-		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
-	}
-
 	private function validate_element_with_interactions_count( $count ) {
-		$interactions = [];
-		for ( $i = 0; $i < $count; $i++ ) {
-			$interactions[] = $this->create_prop_type_interaction( 'load', 'fade', 'in', '', 100, 0 );
-		}
+		$interactions = array_fill( 0, $count, $this->create_prop_type_interaction( 'load', 'fade', 'in', '', 100, 0 ) );
 
 		$document = [
 			'elements' => [
@@ -55,7 +47,7 @@ class Test_Validation extends TestCase {
 					'id' => '1',
 					'elType' => 'e-flexbox',
 					'settings' => [],
-					'interactions' => json_encode( [
+					'interactions' => wp_json_encode( [
 						'items' => $interactions,
 						'version' => 1,
 					] ),
@@ -335,42 +327,28 @@ class Test_Validation extends TestCase {
 		$this->assertArrayNotHasKey( 'direction', $decoded['items'][1]['value']['animation']['value'] );
 	}
 
-	public function test_validate__will_throw_if_number_of_interactions_per_element_exceeds_the_limit_when_code_interactions_is_inactive() {
+	public function limit_per_experiment_state_provider() {
+		return [
+			'code interactions inactive' => [ Experiments_Manager::STATE_INACTIVE, Module::MAX_INTERACTIONS_PER_ELEMENT ],
+			'code interactions active' => [ Experiments_Manager::STATE_ACTIVE, Module::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS ],
+		];
+	}
+
+	/**
+	 * @dataProvider limit_per_experiment_state_provider
+	 */
+	public function test_validate__enforces_the_limit_of_the_code_interactions_experiment_state( $state, $limit ) {
 		// Arrange
-		$this->set_code_interactions_experiment( Experiments_Manager::STATE_INACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
 
 		// Act & Assert
+		$this->assertTrue( $this->validate_element_with_interactions_count( $limit ) );
+
 		$this->expectException( \Exception::class );
-		$this->expectExceptionMessage( 'Element 1 has more than ' . Module::MAX_INTERACTIONS_PER_ELEMENT . ' interactions' );
+		$this->expectExceptionMessage( "Element 1 has more than {$limit} interactions" );
 
-		$this->validate_element_with_interactions_count( Module::MAX_INTERACTIONS_PER_ELEMENT + 1 );
-	}
-
-	public function test_validate__will_not_throw_if_number_of_interactions_per_element_within_the_limit_when_code_interactions_is_inactive() {
-		// Arrange
-		$this->set_code_interactions_experiment( Experiments_Manager::STATE_INACTIVE );
-
-		// Act & Assert
-		$this->assertTrue( $this->validate_element_with_interactions_count( Module::MAX_INTERACTIONS_PER_ELEMENT ) );
-	}
-
-	public function test_validate__will_throw_if_number_of_interactions_per_element_exceeds_the_limit_when_code_interactions_is_active() {
-		// Arrange
-		$this->set_code_interactions_experiment( Experiments_Manager::STATE_ACTIVE );
-
-		// Act & Assert
-		$this->expectException( \Exception::class );
-		$this->expectExceptionMessage( 'Element 1 has more than ' . Module::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS . ' interactions' );
-
-		$this->validate_element_with_interactions_count( Module::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS + 1 );
-	}
-
-	public function test_validate__will_not_throw_if_number_of_interactions_per_element_within_the_limit_when_code_interactions_is_active() {
-		// Arrange
-		$this->set_code_interactions_experiment( Experiments_Manager::STATE_ACTIVE );
-
-		// Act & Assert
-		$this->assertTrue( $this->validate_element_with_interactions_count( Module::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS ) );
+		$this->validate_element_with_interactions_count( $limit + 1 );
 	}
 
 	public function test_validate__will_not_throw_if_breakpoints_prop_is_valid() {
