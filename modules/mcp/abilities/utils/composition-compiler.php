@@ -38,6 +38,9 @@ final class Composition_Compiler {
 
 	private const NAME_COMES_FROM_CONFIGURATION_ID_HINT = 'The layer name is the element\'s configuration-id; rename it afterwards with elementor/manage-elements editor_settings.name.';
 
+	private const CONFIG_KEYED_MAPS = [ 'element_config', 'style', 'classes' ];
+	private const CODE_UNMATCHED_CONFIGURATION_ID = 'configuration_id_not_found';
+
 	public const COMPONENT_PARENT_ID = 'component';
 
 	private ?Closed_Structure $closed_structure;
@@ -137,12 +140,16 @@ final class Composition_Compiler {
 			);
 		}
 
+		$seeded_toggle_states = Menu_Composition_Content::seed_empty_toggle_states( $subtrees, $widget_configs );
+
 		$index = $subtree_builder->index_by_config_id( $subtrees, $dom );
 
 		$expansion_error = $widget_placeholders->expand( $index, $element_config, $this->collect_referenced_config_ids( $input ), $warnings );
 		if ( $expansion_error ) {
 			return $expansion_error;
 		}
+
+		$this->warn_unmatched_config_keys( $input, $index, $warnings );
 
 		$widget_configs = $widget_placeholders->add_type_configs( $subtrees, $widget_configs, $type_resolver );
 
@@ -187,6 +194,8 @@ final class Composition_Compiler {
 
 		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
 		$subtrees = $this->apply_omissions( $nesting, $dom, $xml_parser, $warnings, $omitted );
+
+		Menu_Composition_Content::report( $subtrees, $seeded_toggle_states, $warnings );
 
 		return [
 			'elements' => $subtrees,
@@ -603,6 +612,45 @@ final class Composition_Compiler {
 		}
 
 		return $referenced;
+	}
+
+	private function warn_unmatched_config_keys( array $input, array $index, Warnings_Bag $warnings ): void {
+		foreach ( self::CONFIG_KEYED_MAPS as $map_key ) {
+			foreach ( array_keys( $this->as_map( $input[ $map_key ] ?? [] ) ) as $config_id ) {
+				$config_id = (string) $config_id;
+
+				if ( $this->matches_a_configuration_id( $config_id, $index ) ) {
+					continue;
+				}
+
+				$warnings->add(
+					self::CODE_UNMATCHED_CONFIGURATION_ID,
+					sprintf(
+						/* translators: 1: Input map name, 2: Key in that map. */
+						__( '%1$s key "%2$s" matches no configuration-id in xml_structure, so it was ignored. Use the exact configuration-id attribute of the element it is meant for.', 'elementor' ),
+						$map_key,
+						$config_id
+					),
+					$config_id
+				);
+			}
+		}
+	}
+
+	private function matches_a_configuration_id( string $config_id, array $index ): bool {
+		if ( isset( $index[ $config_id ] ) ) {
+			return true;
+		}
+
+		foreach ( array_keys( $index ) as $indexed_id ) {
+			$is_widget_part = str_starts_with( $config_id, $indexed_id . Widget_Instance_Expander::PART_SEPARATOR );
+
+			if ( $is_widget_part ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function as_map( $value ): array {
