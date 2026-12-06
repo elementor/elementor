@@ -318,6 +318,22 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		$this->assertSame( 'live', $this->get_stored_meta( $post_id, '_elementor_data' ) );
 	}
 
+	public function test_valid_token__snapshot_key_writes_read_back_like_a_db_round_trip() {
+		// Arrange.
+		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
+		$other_id = $this->create_snapshot_post( 'other' );
+		$json_with_escaped_quotes = wp_json_encode( [ 'title' => 'Say "hi"' ] );
+		update_post_meta( $other_id, '_elementor_data', wp_slash( $json_with_escaped_quotes ) );
+		$this->activate_preview( $post_id, $revision_id );
+
+		// Act.
+		update_post_meta( $post_id, '_elementor_data', wp_slash( $json_with_escaped_quotes ) );
+
+		// Assert.
+		$this->assertSame( $json_with_escaped_quotes, get_post_meta( $post_id, '_elementor_data', true ) );
+		$this->assertSame( $this->get_stored_meta( $other_id, '_elementor_data' ), get_post_meta( $post_id, '_elementor_data', true ) );
+	}
+
 	public function test_valid_token__writes_to_other_posts_are_stored() {
 		// Arrange.
 		[ $post_id, $revision_id ] = $this->create_post_and_revision( 'live', 'snapshot' );
