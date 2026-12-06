@@ -2,6 +2,8 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
@@ -39,6 +41,31 @@ class Test_Widget_Definition_Schema extends TestCase {
 
 		// Assert.
 		$this->assertEqualsCanonicalizing( $schema_keys, Template_Rules::TEMPLATE_NODE_KEYS );
+	}
+
+	/**
+	 * @dataProvider validated_key_lists_provider
+	 */
+	public function test_validated_keys__match_the_schema_properties( ?string $definition_name, array $validated_keys ) {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+		$schema_node = null === $definition_name ? $schema : $schema['definitions'][ $definition_name ];
+
+		// Act.
+		$schema_keys = array_keys( $schema_node['properties'] );
+
+		// Assert.
+		$this->assertEqualsCanonicalizing( $schema_keys, $validated_keys );
+	}
+
+	public function validated_key_lists_provider(): array {
+		return [
+			'definition' => [ null, Shape_Rules::DEFINITION_KEYS ],
+			'general section' => [ 'generalSection', Fields_Rules::SECTION_KEYS ],
+			'field group' => [ 'fieldGroup', Fields_Rules::GROUP_KEYS ],
+			'field' => [ 'field', Fields_Rules::FIELD_KEYS ],
+			'repeater' => [ 'repeater', Fields_Rules::REPEATER_KEYS ],
+		];
 	}
 
 	public function example_files_provider(): array {

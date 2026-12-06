@@ -13,6 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Fields_Rules {
 	const REPEATER_FIELD_LISTS = [ 'item_fields', 'list_fields' ];
 	const REPEATER_PART_KEYS = [ Repeaters::CONTAINER_KEY, Repeaters::ITEM_KEY ];
+	const SECTION_KEYS = [ 'section', 'fields' ];
+	const GROUP_KEYS = [ 'label', 'removable', 'fields' ];
+	const FIELD_KEYS = [ 'label', 'target', 'removable' ];
+	const REPEATER_KEYS = [ 'repeater', 'label', 'item', 'container', 'item_label', 'item_fields', 'list_fields', 'prototype', 'min', 'max' ];
 	const ALLOWS_GROUPS = true;
 	const MIN_ITEMS_FLOOR = 0;
 	const MAX_ITEMS_FLOOR = 1;
@@ -51,8 +55,18 @@ class Fields_Rules {
 				continue;
 			}
 
-			$this->validate_fields( $entry['fields'] ?? null, "{$path}.fields", self::ALLOWS_GROUPS );
+			$this->validate_section( $entry, $path );
 		}
+	}
+
+	private function validate_section( array $section, string $path ): void {
+		Unknown_Keys::report( $section, self::SECTION_KEYS, $path, $this->errors );
+
+		if ( ! $this->is_non_empty_string( $section['section'] ?? null ) ) {
+			$this->errors->add( "{$path}.section", Definition_Error_Codes::DEFINITION_INVALID );
+		}
+
+		$this->validate_fields( $section['fields'] ?? null, "{$path}.fields", self::ALLOWS_GROUPS );
 	}
 
 	/**
@@ -82,12 +96,20 @@ class Fields_Rules {
 				continue;
 			}
 
+			Unknown_Keys::report( $field, self::GROUP_KEYS, $field_path, $this->errors );
+
+			if ( ! $this->is_non_empty_string( $field['label'] ?? null ) ) {
+				$this->errors->add( "{$field_path}.label", Definition_Error_Codes::DEFINITION_INVALID );
+			}
+
 			$this->validate_removable_reference( $field['removable'] ?? null, "{$field_path}.removable" );
 			$this->validate_fields( $field['fields'], "{$field_path}.fields", ! self::ALLOWS_GROUPS );
 		}
 	}
 
 	private function validate_field( array $field, string $path ): void {
+		Unknown_Keys::report( $field, self::FIELD_KEYS, $path, $this->errors );
+
 		$is_target_valid = $this->validate_field_target( $field['target'] ?? null, "{$path}.target" );
 		$removable = $field['removable'] ?? false;
 
@@ -101,6 +123,8 @@ class Fields_Rules {
 	}
 
 	private function validate_repeater( array $repeater, string $path ): void {
+		Unknown_Keys::report( $repeater, self::REPEATER_KEYS, $path, $this->errors );
+
 		$has_parts = true;
 
 		foreach ( self::REPEATER_PART_KEYS as $key ) {
@@ -261,6 +285,10 @@ class Fields_Rules {
 		}
 
 		return true;
+	}
+
+	private function is_non_empty_string( $value ): bool {
+		return is_string( $value ) && '' !== $value;
 	}
 
 	private function validate_removable_reference( $removable, string $path ): void {
