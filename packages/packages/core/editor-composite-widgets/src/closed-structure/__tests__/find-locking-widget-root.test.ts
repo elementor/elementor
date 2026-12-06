@@ -1,6 +1,6 @@
 import { findClosestContainer } from '@elementor/editor-elements';
 
-import { findStructureRoot, isElementLocked, isInsertionLocked } from '../find-locking-widget-root';
+import { isElementLocked, isInsertionLocked } from '../find-locking-widget-root';
 import {
 	cleanupClosedStructureFixture,
 	type ClosedStructureFixture,
@@ -52,36 +52,6 @@ describe( 'find-locking-widget-root', () => {
 
 			// Assert.
 			expect( result ).toBe( false );
-		} );
-	} );
-
-	describe( 'findStructureRoot', () => {
-		it.each( [
-			[ 'the widget root', 'root', 'root' ],
-			[ 'a part', 'label', 'root' ],
-			[ 'the slot itself', 'slot', 'root' ],
-			[ 'a nested widget root inside a slot', 'nestedRoot', 'nestedRoot' ],
-			[ 'a part inside a nested widget', 'nestedPart', 'nestedRoot' ],
-		] as const )( 'resolves %s to its owning root', ( _, elementKey, rootKey ) => {
-			// Act.
-			const result = findStructureRoot( fixture[ elementKey ] );
-
-			// Assert.
-			expect( result ).toBe( fixture[ rootKey ] );
-		} );
-
-		it.each( [
-			[ 'slot content', 'slotChild' ],
-			[ 'a page element', 'page' ],
-			[ 'a widget whose definition is not registered', 'unknownRoot' ],
-			[ 'a part of a widget whose definition is not registered', 'unknownPart' ],
-			[ 'an unnamed node inside a widget, which definitions reject', 'unnamedNode' ],
-		] as const )( 'resolves %s to no root', ( _, elementKey ) => {
-			// Act.
-			const result = findStructureRoot( fixture[ elementKey ] );
-
-			// Assert.
-			expect( result ).toBeNull();
 		} );
 	} );
 

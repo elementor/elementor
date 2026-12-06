@@ -21,11 +21,6 @@ export function findOwnerWidgetRoot( element: V1Element ): V1Element | null {
 	return isRegisteredWidgetRoot( element ) ? element : findLockingWidgetRoot( element.parent );
 }
 
-// Unlike findOwnerWidgetRoot, a descendant without a part is excluded: it is foreign to the closed structure.
-export function findStructureRoot( element: V1Element ): V1Element | null {
-	return isRegisteredWidgetRoot( element ) || hasPart( element ) ? findOwnerWidgetRoot( element ) : null;
-}
-
 export function findLockingWidgetRoot( start: V1Element | undefined ): V1Element | null {
 	// Slot content is regular page content, outside the widget's closed structure.
 	const boundary = findClosestContainer(

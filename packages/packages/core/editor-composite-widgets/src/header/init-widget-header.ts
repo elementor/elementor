@@ -1,7 +1,7 @@
 import { registerEditingPanelHeaderReplacement } from '@elementor/editor-editing-panel';
 import { type Element, getContainer } from '@elementor/editor-elements';
 
-import { findStructureRoot } from '../closed-structure/find-locking-widget-root';
+import { isElementLocked, isRegisteredWidgetRoot } from '../closed-structure/find-locking-widget-root';
 import { WidgetHeader } from './widget-header';
 
 export function initWidgetHeader() {
@@ -15,5 +15,5 @@ export function initWidgetHeader() {
 export function isInsideWidgetStructure( element: Element ): boolean {
 	const container = getContainer( element.id );
 
-	return !! container && null !== findStructureRoot( container );
+	return !! container && ( isRegisteredWidgetRoot( container ) || isElementLocked( container ) );
 }
