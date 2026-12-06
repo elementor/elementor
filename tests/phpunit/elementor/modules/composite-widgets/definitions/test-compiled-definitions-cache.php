@@ -13,16 +13,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 	const WIDGET_ID = 'acme/badge';
+	const OTHER_WIDGET_ID = 'acme/card';
+	const REMOVED_WIDGET_ID = 'acme/banner';
 
 	private int $builds = 0;
+
+	/** @var array<int, string[]> */
+	private array $reported_changes = [];
 
 	public function setUp(): void {
 		parent::setUp();
 
 		$this->builds = 0;
+		$this->reported_changes = [];
 		remove_all_filters( Definitions_Revision::FILTER );
+		remove_all_actions( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION );
 		delete_option( Compiled_Definitions_Cache::OPTION_NAME );
-		delete_option( Compiled_Definitions_Cache::STYLES_REVISION_OPTION_NAME );
+
+		add_action( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION, function ( array $widget_ids ) {
+			$this->reported_changes[] = $widget_ids;
+		} );
+	}
+
+	public function tearDown(): void {
+		remove_all_actions( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION );
+
+		parent::tearDown();
 	}
 
 	public function test_get__reuses_the_stored_definitions_on_the_next_request_without_building_the_registry() {
@@ -49,7 +65,7 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 		$this->assertSame( 2, $this->builds );
 	}
 
-	public function test_get__rebuilds_after_clear() {
+	public function test_get__rebuilds_after_clear_without_reporting_changes() {
 		// Arrange.
 		$cache = $this->make_cache();
 		$cache->get();
@@ -60,6 +76,39 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( 2, $this->builds );
+		$this->assertSame( [], $this->reported_changes );
+	}
+
+	public function test_get__reports_only_the_definitions_whose_style_changed_or_which_are_gone() {
+		// Arrange.
+		$this->make_cache( [
+			self::WIDGET_ID => $this->definition( self::WIDGET_ID, '#111111' ),
+			self::OTHER_WIDGET_ID => $this->definition( self::OTHER_WIDGET_ID, '#222222' ),
+			self::REMOVED_WIDGET_ID => $this->definition( self::REMOVED_WIDGET_ID, '#333333' ),
+		] )->get();
+		add_filter( Definitions_Revision::FILTER, fn ( array $parts ) => $parts + [ 'acme' => '2.0.0' ] );
+
+		// Act.
+		$this->make_cache( [
+			self::WIDGET_ID => $this->definition( self::WIDGET_ID, '#999999' ),
+			self::OTHER_WIDGET_ID => $this->definition( self::OTHER_WIDGET_ID, '#222222' ),
+		] )->get();
+
+		// Assert.
+		$this->assertSame( [ [ self::WIDGET_ID, self::REMOVED_WIDGET_ID ] ], $this->reported_changes );
+	}
+
+	public function test_mark_stale__rebuilds_on_the_next_read_and_reports_the_changed_style() {
+		// Arrange.
+		$this->make_cache( [ self::WIDGET_ID => $this->definition( self::WIDGET_ID, '#111111' ) ] )->get();
+
+		// Act.
+		$this->make_cache()->mark_stale();
+		$this->make_cache( [ self::WIDGET_ID => $this->definition( self::WIDGET_ID, '#999999' ) ] )->get();
+
+		// Assert.
+		$this->assertSame( 2, $this->builds );
+		$this->assertSame( [ [ self::WIDGET_ID ] ], $this->reported_changes );
 	}
 
 	public function test_revision__changes_with_the_site_widgets_access() {
@@ -75,28 +124,22 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 		$this->assertNotSame( $without_access, $with_access );
 	}
 
-	public function test_has_styles_revision_changed__is_true_once_per_revision() {
-		// Arrange.
-		$cache = $this->make_cache();
-
-		// Act.
-		$first = $cache->has_styles_revision_changed();
-		$second = $cache->has_styles_revision_changed();
-
-		add_filter( Definitions_Revision::FILTER, fn ( array $parts ) => $parts + [ 'acme' => '2.0.0' ] );
-		$after_change = $cache->has_styles_revision_changed();
-
-		// Assert.
-		$this->assertTrue( $first );
-		$this->assertFalse( $second );
-		$this->assertTrue( $after_change );
-	}
-
-	private function make_cache(): Compiled_Definitions_Cache {
-		return new Compiled_Definitions_Cache( function () {
+	private function make_cache( ?array $definitions = null ): Compiled_Definitions_Cache {
+		return new Compiled_Definitions_Cache( function () use ( $definitions ) {
 			++$this->builds;
 
-			return [ self::WIDGET_ID => [ 'id' => self::WIDGET_ID ] ];
+			return $definitions ?? [ self::WIDGET_ID => [ 'id' => self::WIDGET_ID ] ];
 		} );
+	}
+
+	private function definition( string $id, string $color ): array {
+		return [
+			'id' => $id,
+			'style' => [
+				'defaults' => [
+					'root' => [ 'variants' => [ [ 'props' => [ 'color' => $color ] ] ] ],
+				],
+			],
+		];
 	}
 }
