@@ -161,7 +161,7 @@ class Test_Admin_Flow_Map extends Elementor_Test_Base {
 		$this->register_items( self::FREE_ITEMS );
 
 		// Act
-		$state = $this->create_map()->resolve( [ 'page' => 'e-site-planner-password-generator' ] );
+		$state = $this->create_map()->resolve( [ 'page' => 'e-unmapped-page' ] );
 
 		// Assert
 		$this->assertSame( [ 'parent' => '', 'group' => '', 'tab' => '' ], $state );
