@@ -196,24 +196,30 @@ class Menu_Structure_Guard {
 	}
 
 	private static function explain_locked_part( string $parent_type, string $parent_id ): string {
-		return sprintf( 'It is a locked part of the Menu structure (<%1$s id="%2$s">).', $parent_type, $parent_id );
+		/* translators: %1$s: parent element type, %2$s: parent element id */
+		return sprintf( __( 'It is a locked part of the Menu structure (<%1$s id="%2$s">).', 'elementor' ), $parent_type, $parent_id );
 	}
 
 	private static function explain_open_submenu( string $parent_type, string $parent_id ): string {
 		return sprintf(
-			'The Submenu of <%1$s id="%2$s"> is turned on, so its trigger and Submenu are locked. Turn the Submenu off on the entry instead.',
+			/* translators: %1$s: parent element type, %2$s: parent element id */
+			__( 'The Submenu of <%1$s id="%2$s"> is turned on, so its trigger and Submenu are locked. Turn the Submenu off on the entry instead.', 'elementor' ),
 			$parent_type,
 			$parent_id
 		);
 	}
 
 	private static function explain_last_entry( string $parent_type, string $parent_id ): string {
-		return sprintf( 'It is the last entry of <%1$s id="%2$s">, and a Menu needs at least one entry.', $parent_type, $parent_id );
+		/* translators: %1$s: parent element type, %2$s: parent element id */
+		return sprintf( __( 'It is the last entry of <%1$s id="%2$s">, and a Menu needs at least one entry.', 'elementor' ), $parent_type, $parent_id );
 	}
 
 	private static function protection( string $operation, string $type, string $why, string $conflicts_with ): array {
+		/* translators: %1$s: operation name, %2$s: element type, %3$s: explanation of why it was skipped */
+		$reason = sprintf( __( 'The %1$s of <%2$s> was skipped and nothing changed. %3$s', 'elementor' ), $operation, $type, $why );
+
 		return [
-			'reason' => sprintf( 'The %1$s of <%2$s> was skipped and nothing changed. %3$s', $operation, $type, $why ),
+			'reason' => $reason,
 			'conflicts_with' => $conflicts_with,
 		];
 	}
@@ -269,7 +275,7 @@ class Menu_Structure_Guard {
 				$entry,
 				$path,
 				self::KIND_ENTRY_WITHOUT_ITEM,
-				'A Menu entry needs an <e-menu-item> that holds its content, so the entry was left out.',
+				__( 'A Menu entry needs an <e-menu-item> that holds its content, so the entry was left out.', 'elementor' ),
 				'',
 				$label
 			);
@@ -287,14 +293,13 @@ class Menu_Structure_Guard {
 			if ( is_array( $child ) && self::is_submenu_layer( Nesting_Guard::get_type( $child ) ) ) {
 				$layer_path = array_merge( $path, [ $index ] );
 				self::forget_inside( $omitted, $layer_path );
-				$omitted[] = self::removal(
-					$child,
-					$layer_path,
-					self::KIND_UNUSED_SUBMENU_LAYER,
-					sprintf( 'The Submenu of <e-menu-entry id="%s"> is off, so its trigger and Submenu are not used and were left out.', $label( $entry ) ),
-					$label( $entry ),
-					$label
+				$entry_id = $label( $entry );
+				$reason = sprintf(
+					/* translators: %s: menu entry element id */
+					__( 'The Submenu of <e-menu-entry id="%s"> is off, so its trigger and Submenu are not used and were left out.', 'elementor' ),
+					$entry_id
 				);
+				$omitted[] = self::removal( $child, $layer_path, self::KIND_UNUSED_SUBMENU_LAYER, $reason, $entry_id, $label );
 				continue;
 			}
 
@@ -311,20 +316,21 @@ class Menu_Structure_Guard {
 		$toggle = self::first_child_of_type( $menu, self::TOGGLE );
 
 		if ( ! $items ) {
-			return 'A Menu needs an <e-menu-items> child that holds its entries, so the Menu was left out.';
+			return __( 'A Menu needs an <e-menu-items> child that holds its entries, so the Menu was left out.', 'elementor' );
 		}
 
 		if ( 0 === self::count_children_of_type( $items, self::ENTRY ) ) {
-			return 'A Menu needs at least one valid entry and none was left, so the Menu was left out.';
+			return __( 'A Menu needs at least one valid entry and none was left, so the Menu was left out.', 'elementor' );
 		}
 
 		if ( ! $toggle ) {
-			return 'A Menu needs an <e-menu-toggle> child for the collapsed layout, so the Menu was left out.';
+			return __( 'A Menu needs an <e-menu-toggle> child for the collapsed layout, so the Menu was left out.', 'elementor' );
 		}
 
 		foreach ( [ self::TOGGLE_CLOSED, self::TOGGLE_OPEN ] as $state ) {
 			if ( ! self::first_child_of_type( $toggle, $state ) ) {
-				return sprintf( 'The <e-menu-toggle> of a Menu needs an <%s> child, so the Menu was left out.', $state );
+				/* translators: %s: missing child element type */
+				return sprintf( __( 'The <e-menu-toggle> of a Menu needs an <%s> child, so the Menu was left out.', 'elementor' ), $state );
 			}
 		}
 
@@ -357,14 +363,10 @@ class Menu_Structure_Guard {
 	}
 
 	private static function duplicate_shell_removal( array $node, array $path, string $type, string $which, string $kept_id, callable $label ): array {
-		return self::removal(
-			$node,
-			$path,
-			self::KIND_INCOMPLETE_MENU,
-			sprintf( 'The Menu already has an <%s>, so the %s one was left out.', $type, $which ),
-			$kept_id,
-			$label
-		);
+		/* translators: %1$s: shell element type, %2$s: which one is left out ("new" or "extra") */
+		$reason = sprintf( __( 'The Menu already has an <%1$s>, so the %2$s one was left out.', 'elementor' ), $type, $which );
+
+		return self::removal( $node, $path, self::KIND_INCOMPLETE_MENU, $reason, $kept_id, $label );
 	}
 
 	private static function removal( array $node, array $path, string $kind, string $reason, string $conflicts_with, callable $label ): array {
