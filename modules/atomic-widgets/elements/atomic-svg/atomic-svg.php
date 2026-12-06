@@ -31,6 +31,12 @@ class Atomic_Svg extends Atomic_Widget_Base {
 	const DEFAULT_SVG_PATH = ELEMENTOR_ASSETS_PATH . self::DEFAULT_SVG;
 	const DEFAULT_SVG_URL = ELEMENTOR_ASSETS_URL . self::DEFAULT_SVG;
 
+	/**
+	 * Stored when the user picks "None" in the compact svg control: render no icon at all.
+	 * `null`/unset still means "use the default icon".
+	 */
+	const SVG_NONE_VALUE = 'none';
+
 	public static $widget_description = 'Display an SVG image with customizable styles and link options.';
 
 	public static function get_element_type(): string {
@@ -58,7 +64,9 @@ class Atomic_Svg extends Atomic_Widget_Base {
 			'classes' => Classes_Prop_Type::make()->default( [] ),
 			'svg' => Union_Prop_Type::create_from(
 				Svg_Src_Prop_Type::make()->default_url( static::DEFAULT_SVG_URL )
-			)->add_prop_type( Icon_Prop_Type::make() ),
+			)
+				->add_prop_type( Icon_Prop_Type::make() )
+				->add_prop_type( String_Prop_Type::make()->enum( [ self::SVG_NONE_VALUE ] ) ),
 			'link' => Link_Prop_Type::make(),
 			'attributes' => Attributes_Prop_Type::make()->meta( Overridable_Prop_Type::ignore() ),
 		];

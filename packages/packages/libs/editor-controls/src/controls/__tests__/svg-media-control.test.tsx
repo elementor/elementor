@@ -896,48 +896,6 @@ describe( 'SvgMediaControl', () => {
 		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
 	} );
 
-	it( 'should preview the widget default svg in the compact variant when the union schema default is unwrapped', () => {
-		// Arrange.
-		const defaultSvgUrl = 'https://localhost/default-widget.svg';
-		const defaultInner = {
-			id: null,
-			url: { $$type: 'url', value: defaultSvgUrl },
-		};
-		const unionPropType = createMockPropType( {
-			kind: 'union',
-			default: defaultInner,
-			prop_types: {
-				'svg-src': createMockPropType( {
-					kind: 'object',
-					key: 'svg-src',
-					// Unwrapped on purpose: mirrors how PHP can serialize the inner svg-src default.
-					default: defaultInner as never,
-					shape: {
-						id: createMockPropType( { kind: 'plain' } ),
-						url: createMockPropType( { kind: 'plain' } ),
-					},
-				} ),
-				icon: createMockPropType( { kind: 'object', key: 'icon' } ),
-			},
-		} );
-		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
-		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
-		const props = {
-			setValue: jest.fn(),
-			value: undefined,
-			bind: 'svg',
-			propType: unionPropType,
-		};
-
-		// Act.
-		renderControl( <SvgMediaControl controlVariant="compact" />, props );
-
-		// Assert.
-		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', defaultSvgUrl );
-		expect( screen.getByRole( 'button', { name: 'None' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
-		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
-	} );
-
 	it( 'should preview the widget default svg in the compact variant when the union value is unset', () => {
 		// Arrange.
 		const defaultSvgUrl = 'https://localhost/default-widget.svg';

@@ -10,15 +10,15 @@ import { mergeIconsById } from './icon-library/merge-icons-by-id';
 import { useFontAwesome7Catalog } from './icon-library/use-font-awesome-7-catalog';
 
 const DEFAULT_ICON_PREVIEW_SIZE = 50;
-const DEFAULT_SVG_UPLOAD_MAX_HEIGHT = 140;
 const ICON_PREVIEW_COLOR = '#000000';
 
 type SvgMediaPreviewProps = {
+	isFetching: boolean;
+	src: string | null;
 	iconClassName: string | null;
 	iconLibrary: string | null;
-	isFetching: boolean;
+	// Compact contexts pass a small fixed size. Omitted, the card's original sizing applies.
 	previewSize?: number;
-	src: string | null;
 };
 
 export const SvgMediaPreview = ( {
@@ -26,8 +26,9 @@ export const SvgMediaPreview = ( {
 	src,
 	iconClassName,
 	iconLibrary,
-	previewSize = DEFAULT_ICON_PREVIEW_SIZE,
+	previewSize,
 }: SvgMediaPreviewProps ) => {
+	const iconSize = previewSize ?? DEFAULT_ICON_PREVIEW_SIZE;
 	const shouldLoadIconCatalog = Boolean( iconClassName && iconLibrary );
 	const { data: fontAwesomeIcons = [], isLoading: isFontAwesomeLoading } =
 		useFontAwesome7Catalog( shouldLoadIconCatalog );
@@ -53,43 +54,33 @@ export const SvgMediaPreview = ( {
 	}
 
 	if ( selectedIcon ) {
-		return <IconPreview icon={ selectedIcon } previewSize={ previewSize } />;
+		return <IconPreview icon={ selectedIcon } size={ iconSize } />;
 	}
 
 	if ( shouldLoadIconCatalog && iconClassName && iconLibrary && isFontAwesomeLibrary ) {
-		return (
-			<IconPreview
-				icon={ createLazyIcon( iconLibrary, iconClassName, previewSize ) }
-				previewSize={ previewSize }
-			/>
-		);
+		return <IconPreview icon={ createLazyIcon( iconLibrary, iconClassName, iconSize ) } size={ iconSize } />;
 	}
 
 	if ( savedIconSvg ) {
-		return (
-			<IconPreview
-				icon={ toSvgMarkupIcon( savedIconSvg, iconLibrary, iconClassName ) }
-				previewSize={ previewSize }
-			/>
-		);
+		return <IconPreview icon={ toSvgMarkupIcon( savedIconSvg, iconLibrary, iconClassName ) } size={ iconSize } />;
 	}
 
 	if ( shouldLoadIconCatalog ) {
-		return <IconPreviewPlaceholder previewSize={ previewSize } />;
+		return <IconPreviewPlaceholder size={ iconSize } />;
 	}
 
-	return <SvgPreview previewSize={ previewSize } src={ src } />;
+	return <SvgPreview src={ src } compactSize={ previewSize } />;
 };
 
-const createLazyIcon = ( library: string, value: string, previewSize: number ): FontAwesome7Icon => ( {
+const createLazyIcon = ( library: string, value: string, size: number ): FontAwesome7Icon => ( {
 	id: `${ library }:${ value }`,
 	name: value,
 	label: value,
 	library,
 	value,
 	aliases: [],
-	width: previewSize,
-	height: previewSize,
+	width: size,
+	height: size,
 	paths: [],
 	lazySvg: true,
 } );
@@ -107,43 +98,37 @@ const toSvgMarkupIcon = ( svgMarkup: string, library: string | null, value: stri
 	svgMarkup,
 } );
 
-const IconPreview = ( { icon, previewSize }: { icon: FontAwesome7Icon; previewSize: number } ) => (
-	<Box sx={ { color: ICON_PREVIEW_COLOR, minHeight: previewSize, minWidth: previewSize } }>
+const IconPreview = ( { icon, size }: { icon: FontAwesome7Icon; size: number } ) => (
+	<Box sx={ { color: ICON_PREVIEW_COLOR, minWidth: size, minHeight: size } }>
 		<FontAwesomeGlyph
-			color={ ICON_PREVIEW_COLOR }
 			icon={ icon }
+			size={ size }
+			color={ ICON_PREVIEW_COLOR }
 			label={ __( 'Preview icon', 'elementor' ) }
-			size={ previewSize }
 		/>
 	</Box>
 );
 
-const IconPreviewPlaceholder = ( { previewSize }: { previewSize: number } ) => (
+const IconPreviewPlaceholder = ( { size }: { size: number } ) => (
 	<Box
 		aria-hidden
 		sx={ {
+			width: size,
+			height: size,
 			color: ICON_PREVIEW_COLOR,
-			height: previewSize,
-			width: previewSize,
 		} }
 	/>
 );
 
-const SvgPreview = ( { previewSize, src }: { previewSize: number; src: string | null } ) => {
-	const maxHeight = previewSize < DEFAULT_SVG_UPLOAD_MAX_HEIGHT ? previewSize : DEFAULT_SVG_UPLOAD_MAX_HEIGHT;
-
-	return (
-		<CardMedia
-			alt={ __( 'Preview SVG', 'elementor' ) }
-			component="img"
-			image={ src }
-			sx={ {
-				color: ICON_PREVIEW_COLOR,
-				height: `${ previewSize }px`,
-				maxHeight: `${ maxHeight }px`,
-				objectFit: 'contain',
-				width: `${ previewSize }px`,
-			} }
-		/>
-	);
-};
+const SvgPreview = ( { src, compactSize }: { src: string | null; compactSize?: number } ) => (
+	<CardMedia
+		component="img"
+		image={ src }
+		alt={ __( 'Preview SVG', 'elementor' ) }
+		sx={
+			compactSize
+				? { width: compactSize, height: compactSize, objectFit: 'contain', color: ICON_PREVIEW_COLOR }
+				: { maxHeight: '140px', width: `${ DEFAULT_ICON_PREVIEW_SIZE }px`, color: ICON_PREVIEW_COLOR }
+		}
+	/>
+);
