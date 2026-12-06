@@ -17,6 +17,7 @@ use Elementor\Modules\Mcp\Abilities\Appliers\Element_Config_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Style_Applier;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Composite_Widget_Placeholders;
+use Elementor\Modules\Mcp\Abilities\Build_Composition\Composition_Persister;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Form_Structure_Validator;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Subtree_Builder;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Widget_Type_Resolver;
@@ -30,6 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Composition_Compiler {
 
 	private const DEFAULT_PARENT_ID = 'document';
+	private const DEFAULT_MODE = 'append';
 	private const DOCUMENT_ROOT_WRAPPER = 'e-div-block';
 	private const DOCUMENT_ROOT_V3_WRAPPER = 'container';
 
@@ -68,7 +70,8 @@ final class Composition_Compiler {
 		array $input,
 		?Document $document = null,
 		array $document_tree = [],
-		string $parent_id = self::DEFAULT_PARENT_ID
+		string $parent_id = self::DEFAULT_PARENT_ID,
+		string $mode = self::DEFAULT_MODE
 	) {
 		$xml_parser = new Xml_Parser();
 		$widget_placeholders = new Composite_Widget_Placeholders( $xml_parser, $this->widget_instance_expander );
@@ -169,7 +172,8 @@ final class Composition_Compiler {
 		$subtrees = $this->apply_omissions( $menu_structure, $dom, $xml_parser, $warnings, $omitted );
 
 		$ancestors = Nesting_Guard::find_ancestor_chain( $document_tree, $parent_id );
-		$into_menu = Menu_Structure_Guard::sanitize_into( $subtrees, $ancestors, $label );
+		$ancestors_after_mode = $this->ancestors_after_mode( $ancestors, $mode );
+		$into_menu = Menu_Structure_Guard::sanitize_into( $subtrees, $ancestors_after_mode, $label );
 		$subtrees = $this->apply_omissions( $into_menu, $dom, $xml_parser, $warnings, $omitted );
 
 		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
@@ -183,6 +187,20 @@ final class Composition_Compiler {
 			'xml_parser' => $xml_parser,
 			'pro_features_discovery' => $pro_features_discovery,
 		];
+	}
+
+	/**
+	 * In replace_children mode the parent's current children are removed first, so replacements are checked against the result.
+	 */
+	private function ancestors_after_mode( array $ancestors, string $mode ): array {
+		if ( Composition_Persister::MODE_REPLACE_CHILDREN !== $mode || empty( $ancestors ) ) {
+			return $ancestors;
+		}
+
+		$parent_index = count( $ancestors ) - 1;
+		$ancestors[ $parent_index ]['elements'] = [];
+
+		return $ancestors;
 	}
 
 	private function label_of( array $node ): string {

@@ -376,6 +376,34 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertSame( [], $result['omitted'] );
 	}
 
+	public function test_sanitize_into__drops_a_toggle_replacement_missing_its_open_state() {
+		// Arrange
+		$menu = $this->node( 'menu1', 'e-menu', [], [] );
+		$ancestors = [ $menu ];
+		$toggle = $this->node( 'toggle', 'e-menu-toggle', [], [ $this->node( 'closed', 'e-menu-toggle-closed' ) ] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $toggle ], $ancestors );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( Menu_Structure_Guard::KIND_INCOMPLETE_MENU, $result['omitted'][0]['kind'] );
+	}
+
+	public function test_sanitize_into__keeps_valid_replacement_items_when_the_menu_is_emptied() {
+		// Arrange
+		$empty_menu = $this->node( 'menu1', 'e-menu', [], [] );
+		$item = $this->entry( 'new' );
+		$items_node = $this->node( 'items', 'e-menu-items', [], [ $item ] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $items_node ], [ $empty_menu ] );
+
+		// Assert
+		$this->assertCount( 1, $result['nodes'] );
+		$this->assertSame( [], $result['omitted'] );
+	}
+
 	private function menu( array $entries, string $id = 'menu1' ): array {
 		return $this->node( $id, 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], $entries ),

@@ -108,6 +108,13 @@ class Menu_Structure_Guard {
 
 			$type = Nesting_Guard::get_type( $node );
 
+			if ( self::is_toggle_missing_a_state( $type, $node ) ) {
+				$toggle_path = [ $index ];
+				$reason = self::explain_toggle_missing_a_state();
+				$omitted[] = self::removal( $node, $toggle_path, self::KIND_INCOMPLETE_MENU, $reason, '', $label );
+				continue;
+			}
+
 			if ( self::is_submenu_layer_into_disabled_entry( $type, $parent_entry ) ) {
 				$layer_path = [ $index ];
 				$entry_id = $label( $parent_entry );
@@ -194,6 +201,19 @@ class Menu_Structure_Guard {
 
 	private static function is_repeat_shell( string $type, array $seen_ids ): bool {
 		return self::is_shell_allowed_once( $type ) && isset( $seen_ids[ $type ] );
+	}
+
+	private static function is_toggle_missing_a_state( string $type, array $node ): bool {
+		if ( self::TOGGLE !== $type ) {
+			return false;
+		}
+
+		return null === self::first_child_of_type( $node, self::TOGGLE_CLOSED )
+			|| null === self::first_child_of_type( $node, self::TOGGLE_OPEN );
+	}
+
+	private static function explain_toggle_missing_a_state(): string {
+		return __( 'The <e-menu-toggle> of a Menu needs both a closed and an open state, so the toggle was left out.', 'elementor' );
 	}
 
 	private static function is_submenu_layer_into_disabled_entry( string $type, ?array $parent_entry ): bool {

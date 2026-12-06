@@ -1758,6 +1758,46 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertCount( 1, $toggles );
 	}
 
+	public function test_execute__replace_children_keeps_valid_replacement_items_of_an_existing_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			[
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'id' => 'existing-menu',
+				'settings' => [],
+				'elements' => [
+					[ 'elType' => 'e-menu-items', 'widgetType' => 'e-menu-items', 'id' => 'items', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-entry', 'widgetType' => 'e-menu-entry', 'id' => 'entry', 'settings' => [], 'elements' => [
+							[ 'elType' => 'e-menu-item', 'widgetType' => 'e-menu-item', 'id' => 'item', 'settings' => [], 'elements' => [] ],
+						] ],
+					] ],
+					[ 'elType' => 'e-menu-toggle', 'widgetType' => 'e-menu-toggle', 'id' => 'toggle', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-toggle-closed', 'widgetType' => 'e-menu-toggle-closed', 'id' => 'closed', 'settings' => [], 'elements' => [] ],
+						[ 'elType' => 'e-menu-toggle-open', 'widgetType' => 'e-menu-toggle-open', 'id' => 'open', 'settings' => [], 'elements' => [] ],
+					] ],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => 'existing-menu',
+			'mode' => 'replace_children',
+			'xml_structure' => '<e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$items = array_filter( $menu['elements'], fn( $child ) => 'e-menu-items' === ( $child['elType'] ?? '' ) );
+		$this->assertNotEmpty( $items, 'The replaced Menu lost its e-menu-items.' );
+	}
+
 	public function test_execute__leaves_out_a_second_toggle_composed_into_an_existing_menu() {
 		// Arrange
 		$this->act_as_admin();
