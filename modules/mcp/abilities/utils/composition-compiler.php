@@ -160,6 +160,7 @@ final class Composition_Compiler {
 			return $config_result['error'];
 		}
 		$warnings->merge( $config_result['warnings'] );
+		Menu_Composition_Content::default_label_tags( $subtrees );
 
 		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
 

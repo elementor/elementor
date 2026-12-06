@@ -125,6 +125,13 @@ Some elements have internal tree structures (nesting). When using these elements
 - Mobile behavior is set in `element_config` on `e-menu` (`collapse-breakpoint`, `collapsed-position`, `collapsed-submenus`, `open-submenus-on`); read the values from `elementor/get-widget-schemas`.
 - Style the labels and items with `&:hover` and `@media(--mobile)` blocks.
 
+### Desktop layout first (CRITICAL)
+Bare declarations are the desktop (base) style and apply at every width; `@media(--tablet)` / `@media(--mobile)` blocks only override below that width. A menu styled only inside breakpoint blocks has no desktop design.
+- Give `e-menu-items` its desktop layout as bare declarations: `display: flex; flex-direction: row; align-items: center; gap: ...`.
+- Give label text a desktop `color` that contrasts with the surface actually behind the menu (header background), and with the collapsed panel background inside the breakpoint block.
+- Don't set `width` on entries or items at desktop; `width: 100%` belongs only inside the collapse breakpoint block.
+- Labels in `e-menu-item` render as inline `span` by default; keep `e-paragraph` (or `e-heading` with a `span`-like look) and set its text in `element_config`.
+
 ### Collapsed menu recipe (CRITICAL)
 Below `collapse-breakpoint` the items stack in a panel behind the toggle. Core's collapsed column rule has zero specificity, so any `flex-direction` you set on `e-menu-items` beats it, and there is no default panel background.
 - Set `collapse-breakpoint` explicitly in `element_config` on `e-menu`, and use the matching `@media(--<breakpoint>)` block (e.g. `"collapse-breakpoint": "mobile"` → `@media(--mobile)`).

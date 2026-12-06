@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\Mcp\Abilities\Utils;
 
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Utils\Menu_Element_Types;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,6 +16,9 @@ class Menu_Composition_Content {
 
 	const CODE_ITEM_EMPTY = 'menu_item_empty';
 	const CODE_TOGGLE_STATE_EMPTY = 'menu_toggle_state_empty';
+
+	const PARAGRAPH = 'e-paragraph';
+	const INLINE_LABEL_TAG = 'span';
 
 	const TOGGLE_STATES = [ Menu_Element_Types::TOGGLE_CLOSED, Menu_Element_Types::TOGGLE_OPEN ];
 
@@ -35,6 +39,18 @@ class Menu_Composition_Content {
 		unset( $subtree );
 
 		return $seeded;
+	}
+
+	/**
+	 * Renders menu labels inline, as the editor's default menu does, unless the model chose a tag.
+	 *
+	 * @param array[] $subtrees Built subtrees, updated in place.
+	 */
+	public static function default_label_tags( array &$subtrees ): void {
+		foreach ( $subtrees as &$subtree ) {
+			self::default_label_tags_in( $subtree );
+		}
+		unset( $subtree );
 	}
 
 	public static function report( array $subtrees, array $seeded_toggle_states, Warnings_Bag $warnings ): void {
@@ -73,6 +89,22 @@ class Menu_Composition_Content {
 		foreach ( $node['elements'] ?? [] as $i => $child ) {
 			self::seed_node( $node['elements'][ $i ], $widget_configs, $seeded );
 		}
+	}
+
+	private static function default_label_tags_in( array &$node ): void {
+		$is_menu_item = Menu_Element_Types::ITEM === ( $node['elType'] ?? '' );
+
+		foreach ( $node['elements'] ?? [] as $i => $child ) {
+			if ( $is_menu_item && self::is_untagged_paragraph( $child ) ) {
+				$node['elements'][ $i ]['settings']['tag'] = String_Prop_Type::generate( self::INLINE_LABEL_TAG );
+			}
+
+			self::default_label_tags_in( $node['elements'][ $i ] );
+		}
+	}
+
+	private static function is_untagged_paragraph( array $node ): bool {
+		return self::PARAGRAPH === ( $node['widgetType'] ?? '' ) && ! isset( $node['settings']['tag'] );
 	}
 
 	private static function find_empty_items( array $nodes ): array {

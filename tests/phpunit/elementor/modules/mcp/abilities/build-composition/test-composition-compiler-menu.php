@@ -85,6 +85,30 @@ class Test_Composition_Compiler_Menu extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'flexGrow', wp_json_encode( $menu['styles'] ) );
 	}
 
+	public function test_compile__menu_labels_default_to_inline_span_like_the_editor_menu() {
+		// Act.
+		$compiled = $this->compile( [
+			'xml_structure' => self::FULL_MENU_XML,
+			'element_config' => [ 'label' => [ 'paragraph' => 'Home' ] ],
+		] );
+
+		// Assert.
+		$label = $this->find_by_type( $compiled['elements'], 'e-paragraph' );
+		$this->assertSame( 'span', $label['settings']['tag']['value'] );
+	}
+
+	public function test_compile__menu_label_keeps_an_explicit_tag() {
+		// Act.
+		$compiled = $this->compile( [
+			'xml_structure' => self::FULL_MENU_XML,
+			'element_config' => [ 'label' => [ 'paragraph' => 'Home', 'tag' => 'p' ] ],
+		] );
+
+		// Assert.
+		$label = $this->find_by_type( $compiled['elements'], 'e-paragraph' );
+		$this->assertSame( 'p', $label['settings']['tag']['value'] );
+	}
+
 	public function test_compile__warns_on_keys_matching_no_configuration_id() {
 		// Act.
 		$compiled = $this->compile( [
