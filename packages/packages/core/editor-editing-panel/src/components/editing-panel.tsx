@@ -15,6 +15,7 @@ import { ErrorBoundary } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { ElementProvider } from '../contexts/element-context';
+import { getEditingPanelHeaderReplacement } from '../editing-panel-header-replacement-registry';
 import { getEditingPanelReplacement } from '../editing-panel-replacement-registry';
 import { EditorPanelErrorFallback } from './editing-panel-error-fallback';
 import { EditingPanelTabs } from './editing-panel-tabs';
@@ -36,12 +37,19 @@ export const EditingPanel = () => {
 	const panelTitle = __( 'Edit %s', 'elementor' ).replace( '%s', elementType.title );
 
 	const { component: ReplacementComponent } = getEditingPanelReplacement( element, elementType ) ?? {};
+	const { component: HeaderReplacementComponent } = getEditingPanelHeaderReplacement( element, elementType ) ?? {};
 
 	let panelContent = (
 		<>
 			<PanelHeader>
-				<PanelHeaderTitle>{ panelTitle }</PanelHeaderTitle>
-				<AtomIcon fontSize="small" sx={ { color: 'text.tertiary' } } />
+				{ HeaderReplacementComponent ? (
+					<HeaderReplacementComponent />
+				) : (
+					<>
+						<PanelHeaderTitle>{ panelTitle }</PanelHeaderTitle>
+						<AtomIcon fontSize="small" sx={ { color: 'text.tertiary' } } />
+					</>
+				) }
 			</PanelHeader>
 			<PanelBody sx={ { height: 'auto', flex: 1, minHeight: 0 } }>
 				<EditingPanelTabs />
