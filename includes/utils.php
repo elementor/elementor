@@ -404,7 +404,7 @@ class Utils {
 	 * @return string Random string.
 	 */
 	public static function generate_random_string() {
-		return dechex( rand() );
+		return dechex( wp_rand() );
 	}
 
 	/**
