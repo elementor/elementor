@@ -531,4 +531,23 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 
 		$this->assertFalse( $method->invoke( Plugin::$instance->uploads_manager, '/etc/passwd' ) );
 	}
+
+	public function test_create_unique_dir_uses_unguessable_name() {
+		// Act
+		$dir = Plugin::$instance->uploads_manager->create_unique_dir();
+
+		// Assert
+		$this->assertMatchesRegularExpression( '/^[a-zA-Z0-9]{32}$/', basename( $dir ) );
+
+		Plugin::$instance->uploads_manager->remove_file_or_dir( $dir );
+	}
+
+	public function test_get_temp_dir_denies_direct_access_with_htaccess() {
+		// Arrange
+		$htaccess_path = Plugin::$instance->uploads_manager->get_temp_dir() . '.htaccess';
+
+		// Assert
+		$this->assertFileExists( $htaccess_path );
+		$this->assertStringContainsString( 'Deny from all', file_get_contents( $htaccess_path ) );
+	}
 }
