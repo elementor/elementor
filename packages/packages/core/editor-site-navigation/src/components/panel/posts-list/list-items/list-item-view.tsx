@@ -21,7 +21,7 @@ import {
 } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { getCannotEditPanelItemMessage, type Slug } from '../../../../api/post';
+import { getCannotEditPanelItemMessage, postTypesMap, type Slug } from '../../../../api/post';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { type Post } from '../../../../types';
 import PageTitleAndStatus from '../../../shared/page-title-and-status';
@@ -180,7 +180,7 @@ export default function ListItemView( { post }: { post: Post } ) {
 						<Duplicate post={ post } popupState={ popupState } />
 						<Delete post={ post } />
 						<View post={ post } />
-						{ type === 'page' && (
+						{ postTypesMap[ type ].supportsHomepage && (
 							<>
 								<Divider />
 								<SetHome
