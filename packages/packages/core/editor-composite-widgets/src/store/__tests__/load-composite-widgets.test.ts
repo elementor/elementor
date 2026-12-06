@@ -56,6 +56,21 @@ describe( 'composite widget definitions store', () => {
 		expect( getCompositeWidgetDefinition( CONFIG_WIDGET_ID )?.id ).toBe( CONFIG_WIDGET_ID );
 	} );
 
+	it( 'reads the editor config when the store is created, not when the package inits', () => {
+		// Arrange.
+		__deleteStore();
+		registerSlice( slice );
+
+		// Act.
+		// The package init runs before WordPress prints the inline `ElementorConfig` script.
+		loadCompositeWidgetsFromConfig();
+		setEditorConfig( { [ CONFIG_WIDGET_ID ]: createDefinition( CONFIG_WIDGET_ID ) } );
+		__createStore();
+
+		// Assert.
+		expect( getCompositeWidgetDefinition( CONFIG_WIDGET_ID )?.id ).toBe( CONFIG_WIDGET_ID );
+	} );
+
 	it( 'has no definitions before the editor config is loaded', () => {
 		// Arrange.
 		setEditorConfig( { [ CONFIG_WIDGET_ID ]: createDefinition( CONFIG_WIDGET_ID ) } );
