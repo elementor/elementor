@@ -116,7 +116,7 @@ class Module extends BaseModule {
 	 * @return array
 	 */
 	public function handle_interactions( $data, $document ) {
-		$validation = new Validation();
+		$validation = new Validation( Stored_Code_Effects::collect( $document ) );
 		$document_after_sanitization = $validation->sanitize( $data );
 
 		$validation->validate();
