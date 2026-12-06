@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Part_Classes extends TestCase {
-	const ICON_BUTTON_PATH = __DIR__ . '/../../../../../../modules/composite-widgets/schema/examples/icon-button.json';
+	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const ROOT_CLASS = 'e-w-elementor_icon-button__root';
 	const LABEL_OUTLINE_CLASS = 'e-w-elementor_icon-button__label--button_style--outline';
 
@@ -40,6 +40,36 @@ class Test_Part_Classes extends TestCase {
 			'root' => [ self::ROOT_CLASS, 'e-w-elementor_icon-button__root--button_style--outline' ],
 			'label' => [ self::LABEL_OUTLINE_CLASS ],
 		], $classes );
+	}
+
+	public function test_get_entries__records_the_source_preset_and_option_in_cascade_order() {
+		// Arrange.
+		$marker = $this->marker_with_presets( [ 'button_style' => 'outline' ] );
+
+		// Act.
+		$entries = Part_Classes::get_entries( $this->icon_button(), $marker );
+
+		// Assert.
+		$this->assertSame( [
+			[
+				'class' => self::ROOT_CLASS,
+				'source' => 'default',
+			],
+			[
+				'class' => 'e-w-elementor_icon-button__root--button_style--outline',
+				'source' => 'preset',
+				'preset' => 'button_style',
+				'option' => 'outline',
+			],
+		], $entries['root'] );
+		$this->assertSame( [
+			[
+				'class' => self::LABEL_OUTLINE_CLASS,
+				'source' => 'preset',
+				'preset' => 'button_style',
+				'option' => 'outline',
+			],
+		], $entries['label'] );
 	}
 
 	public function test_get__falls_back_to_the_preset_default_for_a_missing_or_unknown_option() {
