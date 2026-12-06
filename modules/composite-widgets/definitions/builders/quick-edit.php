@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-class Quick_Edit implements Style_Field {
+class Quick_Edit {
 	private string $style_prop;
 	private string $label = '';
 

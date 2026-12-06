@@ -22,17 +22,18 @@ class Test_Style_Builders extends TestCase {
 
 	public function test_build__writes_a_section_with_its_presets_and_quick_edits_in_order() {
 		// Arrange.
-		$section = Style_Section::make( 'Button' )->fields( [
-			Quick_Edit::make( 'gap' )->label( 'Gap' )->targets( [ 'root', 'icon_box' ] ),
-			Preset::make( 'look' )
-				->label( 'Look' )
-				->default( 'filled' )
-				->options( [
-					Preset_Option::make( 'filled' )
-						->label( 'Filled' )
-						->style( 'label', $this->color_style( 'hover' ) ),
-				] ),
-		] );
+		$section = Style_Section::make( 'Button' )
+			->quick_edit( Quick_Edit::make( 'gap' )->label( 'Gap' )->targets( [ 'root', 'icon_box' ] ) )
+			->preset(
+				Preset::make( 'look' )
+					->label( 'Look' )
+					->default( 'filled' )
+					->options( [
+						Preset_Option::make( 'filled' )
+							->label( 'Filled' )
+							->style( 'label', $this->color_style( 'hover' ) ),
+					] )
+			);
 
 		// Act.
 		$built = $section->build();
