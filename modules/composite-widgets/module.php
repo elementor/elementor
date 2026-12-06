@@ -15,6 +15,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
+use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
@@ -104,6 +105,8 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
+		add_filter( 'elementor/favorites/widgets/available', fn ( array $available ) => array_merge( $available, $this->get_favoritable_widget_ids() ) );
+
 		( new Definitions_REST_API( fn () => $this->get_editor_definitions() ) )->register_hooks();
 
 		add_filter( 'elementor/editor/v2/packages', fn ( $packages ) => $this->add_packages( $packages ) );
@@ -111,6 +114,8 @@ class Module extends BaseModule {
 		add_filter( 'elementor/document/load/data', fn ( $data, $document ) => $this->sync_widget_locks( $data, $document ), self::SYNC_LOCKS_PRIORITY, 2 );
 
 		( new Site_Widgets_Visibility() )->register_hooks();
+		( new Legacy_Panel_Widgets() )->register_hooks();
+
 		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
 
 		( new Widget_Render_Classes( fn () => $definitions_cache->get() ) )->register_hooks();
@@ -202,9 +207,36 @@ class Module extends BaseModule {
 	}
 
 	private function add_editor_settings( array $settings ): array {
-		$settings['compositeWidgets'] = $this->get_editor_definitions();
+		$definitions = $this->get_editor_definitions();
+
+		$settings['compositeWidgets'] = $definitions;
+
+		if ( Legacy_Panel_Widgets::is_enabled() ) {
+			$settings[ Legacy_Panel_Widgets::SETTINGS_KEY ] = Legacy_Panel_Widgets::build_items( $definitions, $this->get_favorite_widget_ids() );
+		}
 
 		return $settings;
+	}
+
+	/**
+	 * Only site widgets can be favorited; code definitions are not.
+	 * Empty while the registry is being built, since reading it then would re-enter the build.
+	 */
+	private function get_favoritable_widget_ids(): array {
+		if ( $this->is_building_registry ) {
+			return [];
+		}
+
+		return array_keys( array_filter(
+			$this->get_registry()->all(),
+			fn ( array $definition ) => Widget_Definition::SOURCE_SITE === $definition['source']
+		) );
+	}
+
+	private function get_favorite_widget_ids(): array {
+		$favorites = Plugin::$instance->modules_manager->get_modules( 'favorites' );
+
+		return $favorites ? $favorites->get( 'widgets' ) : [];
 	}
 
 	/**

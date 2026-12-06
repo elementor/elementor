@@ -133,6 +133,19 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 			} );
 		} );
 
+		( elementor.config.compositeWidgetsPanelItems || [] ).forEach( ( widget ) => {
+			elementsCollection.add( {
+				name: widget.name,
+				title: widget.title,
+				icon: widget.icon,
+				categories: widget.categories,
+				elType: widget.elType,
+				custom: widget.custom,
+				disabled: widget.disabled,
+				keywords: [],
+			} );
+		} );
+
 		if ( elementor.config.integrationWidgets ) {
 			const injectionPoint = elementsCollection.findIndex( { widgetType: 'image-carousel' } ) + 1;
 

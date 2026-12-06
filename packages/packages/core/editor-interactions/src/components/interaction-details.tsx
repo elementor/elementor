@@ -123,6 +123,7 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 	const trigger = extractString( interaction.trigger, DEFAULT_VALUES.trigger );
 	const effect = extractString( interaction.animation.value.effect, DEFAULT_VALUES.effect );
 	const customEffects = interaction.animation.value.custom_effect;
+	const codeEffect = interaction.animation.value.code_effect;
 	const type = extractString( interaction.animation.value.type, DEFAULT_VALUES.type );
 	const direction = extractString( interaction.animation.value.direction, DEFAULT_VALUES.direction );
 	const duration = extractSize( interaction.animation.value.timing_config.value.duration );
@@ -227,6 +228,7 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 				start: updates.start ?? start,
 				end: updates.end ?? end,
 				customEffects: updates.customEffects ?? customEffects,
+				codeEffect,
 			} ),
 		};
 
