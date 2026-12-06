@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-class Preset implements Style_Field {
+class Preset {
 	private string $id;
 	private string $label = '';
 	private string $default = '';

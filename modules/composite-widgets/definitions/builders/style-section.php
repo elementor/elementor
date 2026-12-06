@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Style_Section {
 	private string $title;
 
-	/** @var Style_Field[] */
+	/** @var array<Preset|Quick_Edit> */
 	private array $fields = [];
 
 	public static function make( string $title ): self {
@@ -22,18 +22,20 @@ class Style_Section {
 		$this->title = $title;
 	}
 
-	/**
-	 * @param Style_Field[] $fields Presets and quick edits, in panel order.
-	 */
-	public function fields( array $fields ): self {
-		$this->fields = $fields;
+	public function preset( Preset $preset ): self {
+		$this->fields[] = $preset;
+		return $this;
+	}
+
+	public function quick_edit( Quick_Edit $quick_edit ): self {
+		$this->fields[] = $quick_edit;
 		return $this;
 	}
 
 	public function build(): array {
 		return [
 			Style_Sections::SECTION_TITLE_KEY => $this->title,
-			Style_Sections::FIELDS_KEY => array_map( fn ( Style_Field $field ) => $field->build(), $this->fields ),
+			Style_Sections::FIELDS_KEY => array_map( fn ( $field ) => $field->build(), $this->fields ),
 		];
 	}
 }
