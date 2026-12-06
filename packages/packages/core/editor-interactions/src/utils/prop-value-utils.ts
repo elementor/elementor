@@ -21,6 +21,8 @@ import { type PlainCustomEffect, toCustomEffectPropValue } from './custom-effect
 import { getInteractionsConfig } from './get-interactions-config';
 import { generateTempInteractionId } from './temp-id-utils';
 
+const CODE_EFFECT = 'code';
+
 export const createString = ( value: string ): StringPropValue => ( {
 	$$type: 'string',
 	value,
@@ -116,6 +118,7 @@ export const createAnimationPreset = ( {
 	start,
 	end,
 	customEffects,
+	codeEffect,
 }: {
 	effect: string;
 	type: string;
@@ -130,6 +133,7 @@ export const createAnimationPreset = ( {
 	start?: SizeStringValue;
 	end?: SizeStringValue;
 	customEffects?: PropValue | PlainCustomEffect;
+	codeEffect?: PropValue;
 } ): AnimationPresetPropValue => {
 	const customEffectProp = toCustomEffectPropValue( customEffects );
 	return {
@@ -137,6 +141,7 @@ export const createAnimationPreset = ( {
 		value: {
 			effect: createString( effect ),
 			...( customEffectProp !== undefined && { custom_effect: customEffectProp } ),
+			...( effect === CODE_EFFECT && codeEffect !== undefined && { code_effect: codeEffect } ),
 			type: createString( type ),
 			direction: createString( direction ?? '' ),
 			timing_config: createTimingConfig( duration, delay ),
@@ -170,6 +175,7 @@ export const createInteractionItem = ( {
 	end,
 	excludedBreakpoints,
 	customEffects,
+	codeEffect,
 }: {
 	trigger?: string;
 	effect?: string;
@@ -187,6 +193,7 @@ export const createInteractionItem = ( {
 	end?: number;
 	excludedBreakpoints?: string[];
 	customEffects?: PropValue | PlainCustomEffect;
+	codeEffect?: PropValue;
 } ): InteractionItemPropValue => ( {
 	$$type: 'interaction-item',
 	value: {
@@ -206,6 +213,7 @@ export const createInteractionItem = ( {
 			start,
 			end,
 			customEffects,
+			codeEffect,
 		} ),
 		...( excludedBreakpoints &&
 			excludedBreakpoints.length > 0 && {
