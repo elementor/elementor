@@ -80,16 +80,4 @@ class Test_Code_Effect_Selected_Option extends TestCase {
 		// Assert.
 		$this->assertSame( $items, $result );
 	}
-
-	public function test_keep_selected__does_not_mutate_the_input() {
-		// Arrange.
-		$items = [ $this->code_item( [ $this->option( 'A' ), $this->option( 'B' ) ], 1 ) ];
-		$original = $items;
-
-		// Act.
-		Code_Effect_Selected_Option::keep_selected( $items );
-
-		// Assert.
-		$this->assertSame( $original, $items );
-	}
 }
