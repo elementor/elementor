@@ -14,11 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Validation {
 	private $elements_to_interactions_counter = [];
-	private $max_number_of_interactions = 5;
+	private $max_number_of_interactions;
 
 	private const VALID_TYPES = [ 'in', 'out' ];
 	private const VALID_DIRECTIONS = [ '', 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right' ];
 	private const VALID_REPEAT_MODES = [ '', 'loop', 'times' ];
+
+	public function __construct() {
+		$this->max_number_of_interactions = Module::get_max_interactions_per_element();
+	}
 
 	public function sanitize( $document ) {
 		return $this->sanitize_document_data( $document );

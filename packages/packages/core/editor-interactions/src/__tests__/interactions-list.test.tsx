@@ -4,17 +4,26 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { InteractionsList } from '../components/interactions-list';
 import { PopupStateProvider } from '../contexts/popup-state-context';
 import { type ElementInteractions } from '../types';
+import { getInteractionsConfig } from '../utils/get-interactions-config';
+
+const mockGetInteractionsConfig = getInteractionsConfig as jest.Mock;
+
+const mockInteractionsConfig = ( maxInteractionsPerElement: number ) => ( {
+	constants: {
+		defaultDuration: 600,
+		defaultDelay: 0,
+		slideDistance: 100,
+		scaleStart: 0,
+		defaultEasing: 'easeIn',
+	},
+	maxInteractionsPerElement,
+} );
+
+const DEFAULT_MAX_INTERACTIONS = 5;
+const MAX_INTERACTIONS_WITH_CODE_INTERACTIONS = 10;
 
 jest.mock( '../utils/get-interactions-config', () => ( {
-	getInteractionsConfig: jest.fn( () => ( {
-		constants: {
-			defaultDuration: 600,
-			defaultDelay: 0,
-			slideDistance: 100,
-			scaleStart: 0,
-			defaultEasing: 'easeIn',
-		},
-	} ) ),
+	getInteractionsConfig: jest.fn(),
 } ) );
 
 jest.mock( '../contexts/interactions-context', () => ( {
@@ -85,7 +94,23 @@ const createInteraction = (
 	],
 } );
 
+const createInteractionsWithCount = ( count: number ): ElementInteractions => {
+	const [ template ] = createInteraction( 'load', 'fade', 'in', '', 300, 0 ).items;
+
+	return {
+		version: 1,
+		items: Array.from( { length: count }, ( _, index ) => ( {
+			...template,
+			value: { ...template.value, interaction_id: { $$type: 'string', value: `id-${ index }` } },
+		} ) ),
+	};
+};
+
 describe( 'InteractionsList', () => {
+	beforeEach( () => {
+		mockGetInteractionsConfig.mockReturnValue( mockInteractionsConfig( DEFAULT_MAX_INTERACTIONS ) );
+	} );
+
 	afterEach( () => {
 		jest.clearAllMocks();
 	} );
@@ -300,4 +325,52 @@ describe( 'InteractionsList onPlayInteraction', () => {
 
 		expect( screen.getByText( 'On page load: Fade In' ) ).toBeInTheDocument();
 	} );
+} );
+
+describe( 'InteractionsList max number of interactions', () => {
+	const renderList = ( count: number ) =>
+		render(
+			<PopupStateProvider>
+				<InteractionsList
+					interactions={ createInteractionsWithCount( count ) }
+					onSelectInteractions={ jest.fn() }
+					onPlayInteraction={ jest.fn() }
+				/>
+			</PopupStateProvider>
+		);
+
+	it.each( [ DEFAULT_MAX_INTERACTIONS, MAX_INTERACTIONS_WITH_CODE_INTERACTIONS ] )(
+		'should disable the add button only once the configured maximum of %d is reached',
+		( maxInteractionsPerElement ) => {
+			// Arrange
+			mockGetInteractionsConfig.mockReturnValue( mockInteractionsConfig( maxInteractionsPerElement ) );
+
+			// Act
+			const { unmount } = renderList( maxInteractionsPerElement - 1 );
+
+			// Assert
+			expect( screen.getByLabelText( /add item/i ) ).toBeEnabled();
+
+			unmount();
+			renderList( maxInteractionsPerElement );
+			expect( screen.getByLabelText( /add item/i ) ).toBeDisabled();
+		}
+	);
+
+	it.each( [ DEFAULT_MAX_INTERACTIONS, MAX_INTERACTIONS_WITH_CODE_INTERACTIONS ] )(
+		'should show the configured maximum of %d in the limit message',
+		async ( maxInteractionsPerElement ) => {
+			// Arrange
+			mockGetInteractionsConfig.mockReturnValue( mockInteractionsConfig( maxInteractionsPerElement ) );
+			renderList( maxInteractionsPerElement );
+
+			// Act
+			fireEvent.mouseOver( screen.getByLabelText( /add item/i ) );
+
+			// Assert
+			expect(
+				await screen.findByText( new RegExp( `limit of ${ maxInteractionsPerElement } interactions` ) )
+			).toBeInTheDocument();
+		}
+	);
 } );

@@ -20,6 +20,8 @@ class Module extends BaseModule {
 	const EXPERIMENT_NAME = AtomicWidgetsModule::EXPERIMENT_NAME;
 	const CODE_INTERACTIONS_EXPERIMENT_NAME = 'e_code_interactions';
 	const MODULE_NAME = 'e-interactions';
+	const MAX_INTERACTIONS_PER_ELEMENT = 5;
+	const MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS = 10;
 
 	const HANDLE_MOTION_JS            = 'motion-js';
 	const HANDLE_SHARED_UTILS         = 'elementor-interactions-shared-utils';
@@ -59,6 +61,12 @@ class Module extends BaseModule {
 	public static function is_code_interactions_active(): bool {
 		return Plugin::$instance->experiments->is_feature_active( AtomicWidgetsModule::EXPERIMENT_NAME )
 			&& Plugin::$instance->experiments->is_feature_active( self::CODE_INTERACTIONS_EXPERIMENT_NAME );
+	}
+
+	public static function get_max_interactions_per_element(): int {
+		return self::is_code_interactions_active()
+			? self::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS
+			: self::MAX_INTERACTIONS_PER_ELEMENT;
 	}
 
 	public static function get_code_interactions_experiment_data(): array {
@@ -134,6 +142,7 @@ class Module extends BaseModule {
 		return [
 			'constants' => $this->get_presets()->defaults(),
 			'breakpoints' => $this->get_active_breakpoints(),
+			'maxInteractionsPerElement' => self::get_max_interactions_per_element(),
 		];
 	}
 

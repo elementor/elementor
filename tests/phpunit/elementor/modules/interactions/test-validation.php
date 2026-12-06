@@ -2,7 +2,12 @@
 
 use PHPUnit\Framework\TestCase;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
+use Elementor\Modules\Interactions\Module;
+
 use Elementor\Modules\Interactions\Validation;
+use Elementor\Plugin;
 
 require_once __DIR__ . '/utils.php';
 
@@ -15,6 +20,54 @@ require_once __DIR__ . '/utils.php';
  */
 class Test_Validation extends TestCase {
 	use Interactions_Utils;
+
+	private string $original_atomic_default;
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		$this->original_atomic_default = Plugin::$instance->experiments->get_features( AtomicWidgetsModule::EXPERIMENT_NAME )['default'];
+
+		Plugin::$instance->experiments->add_feature( Module::get_code_interactions_experiment_data() );
+	}
+
+	protected function tearDown(): void {
+		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, $this->original_atomic_default );
+
+		parent::tearDown();
+	}
+
+	private function set_code_interactions_experiment( $state ) {
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
+	}
+
+	private function validate_element_with_interactions_count( $count ) {
+		$interactions = [];
+		for ( $i = 0; $i < $count; $i++ ) {
+			$interactions[] = $this->create_prop_type_interaction( 'load', 'fade', 'in', '', 100, 0 );
+		}
+
+		$document = [
+			'elements' => [
+				[
+					'id' => '1',
+					'elType' => 'e-flexbox',
+					'settings' => [],
+					'interactions' => json_encode( [
+						'items' => $interactions,
+						'version' => 1,
+					] ),
+				],
+			],
+		];
+
+		$validation = $this->validation();
+		$validation->sanitize( $document );
+
+		return $validation->validate();
+	}
 
 	private function validation() {
 		return new Validation();
@@ -282,58 +335,42 @@ class Test_Validation extends TestCase {
 		$this->assertArrayNotHasKey( 'direction', $decoded['items'][1]['value']['animation']['value'] );
 	}
 
-	public function test_sanitize__will_throw_if_number_of_interactions_per_element_exceeds_the_limit() {
-		$interactions = [];
-		for ( $i = 0; $i < 6; $i++ ) {
-			$interactions[] = $this->create_prop_type_interaction( 'load', 'fade', 'in', '', 100, 0 );
-		}
+	public function test_validate__will_throw_if_number_of_interactions_per_element_exceeds_the_limit_when_code_interactions_is_inactive() {
+		// Arrange
+		$this->set_code_interactions_experiment( Experiments_Manager::STATE_INACTIVE );
 
-		$document = [
-			'elements' => [
-				[
-					'id' => '1',
-					'elType' => 'e-flexbox',
-					'settings' => [],
-					'interactions' => json_encode( [
-						'items' => $interactions,
-						'version' => 1,
-					] ),
-				],
-			],
-		];
-
+		// Act & Assert
 		$this->expectException( \Exception::class );
+		$this->expectExceptionMessage( 'Element 1 has more than ' . Module::MAX_INTERACTIONS_PER_ELEMENT . ' interactions' );
 
-		$validation = $this->validation();
-		$validation->sanitize( $document );
-		$validation->validate();
+		$this->validate_element_with_interactions_count( Module::MAX_INTERACTIONS_PER_ELEMENT + 1 );
 	}
 
-	public function test_validate__will_not_throw_if_number_of_interactions_per_element_within_the_limit() {
-		$interactions = [];
-		for ( $i = 0; $i < 5; $i++ ) {
-			$interactions[] = $this->create_prop_type_interaction( 'load', 'fade', 'in', '', 100, 0 );
-		}
+	public function test_validate__will_not_throw_if_number_of_interactions_per_element_within_the_limit_when_code_interactions_is_inactive() {
+		// Arrange
+		$this->set_code_interactions_experiment( Experiments_Manager::STATE_INACTIVE );
 
-		$document = [
-			'elements' => [
-				[
-					'id' => '1',
-					'elType' => 'e-flexbox',
-					'settings' => [],
-					'interactions' => json_encode( [
-						'items' => $interactions,
-						'version' => 1,
-					] ),
-				],
-			],
-		];
+		// Act & Assert
+		$this->assertTrue( $this->validate_element_with_interactions_count( Module::MAX_INTERACTIONS_PER_ELEMENT ) );
+	}
 
-		$validation = $this->validation();
-		$validation->sanitize( $document );
-		$validation->validate();
+	public function test_validate__will_throw_if_number_of_interactions_per_element_exceeds_the_limit_when_code_interactions_is_active() {
+		// Arrange
+		$this->set_code_interactions_experiment( Experiments_Manager::STATE_ACTIVE );
 
-		$this->assertTrue( true, 'No exception was thrown' );
+		// Act & Assert
+		$this->expectException( \Exception::class );
+		$this->expectExceptionMessage( 'Element 1 has more than ' . Module::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS . ' interactions' );
+
+		$this->validate_element_with_interactions_count( Module::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS + 1 );
+	}
+
+	public function test_validate__will_not_throw_if_number_of_interactions_per_element_within_the_limit_when_code_interactions_is_active() {
+		// Arrange
+		$this->set_code_interactions_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act & Assert
+		$this->assertTrue( $this->validate_element_with_interactions_count( Module::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS ) );
 	}
 
 	public function test_validate__will_not_throw_if_breakpoints_prop_is_valid() {

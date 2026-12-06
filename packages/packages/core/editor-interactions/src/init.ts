@@ -12,8 +12,8 @@ import { initCleanInteractionIdsOnDuplicate } from './hooks/on-duplicate';
 import { registerInteractionsControl } from './interactions-controls-registry';
 import { interactionsRepository } from './interactions-repository';
 import {
-	EDITOR_INTERACTIONS_MCP_DESCRIPTION,
 	EDITOR_INTERACTIONS_MCP_SHORT_DESCRIPTION,
+	getEditorInteractionsMcpDescription,
 	initMcpInteractions,
 } from './mcp';
 import { documentElementsInteractionsProvider } from './providers/document-elements-interactions-provider';
@@ -68,7 +68,7 @@ export function init() {
 
 		initMcpInteractions(
 			getMCPByDomain( 'interactions', {
-				docs: EDITOR_INTERACTIONS_MCP_DESCRIPTION,
+				docs: getEditorInteractionsMcpDescription(),
 				instructions: EDITOR_INTERACTIONS_MCP_SHORT_DESCRIPTION,
 			} )
 		);

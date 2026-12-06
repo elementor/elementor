@@ -78,4 +78,18 @@ class Test_Code_Interactions_Experiment extends TestCase {
 		// Act & Assert
 		$this->assertFalse( Module::is_code_interactions_active() );
 	}
+
+	public function test_get_max_interactions_per_element__is_the_default_limit_when_code_interactions_is_inactive() {
+		// Act & Assert
+		$this->assertSame( Module::MAX_INTERACTIONS_PER_ELEMENT, Module::get_max_interactions_per_element() );
+	}
+
+	public function test_get_max_interactions_per_element__is_the_raised_limit_when_code_interactions_is_active() {
+		// Arrange
+		Plugin::$instance->experiments->set_feature_default_state( AtomicWidgetsModule::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+		Plugin::$instance->experiments->set_feature_default_state( Module::CODE_INTERACTIONS_EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+
+		// Act & Assert
+		$this->assertSame( Module::MAX_INTERACTIONS_PER_ELEMENT_WITH_CODE_INTERACTIONS, Module::get_max_interactions_per_element() );
+	}
 }
