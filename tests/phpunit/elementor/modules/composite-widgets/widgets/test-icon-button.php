@@ -1,11 +1,11 @@
 <?php
 
-namespace Elementor\Testing\Modules\CompositeWidgets\Native;
+namespace Elementor\Testing\Modules\CompositeWidgets\Widgets;
 
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Svg\Atomic_Svg;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Module;
-use Elementor\Modules\CompositeWidgets\Native\Icon_Button;
+use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -16,16 +16,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Test_Icon_Button extends Elementor_Test_Base {
 	const CLASS_PREFIX = 'e-w-elementor_icon-button';
 
-	public function test_registry__registers_the_native_icon_button_with_its_style_sections() {
+	public function test_registry__registers_the_icon_button_with_its_style_section() {
 		// Act.
 		$definition = $this->get_registered_definition();
 
 		// Assert.
-		$this->assertSame( [ 'Button', 'Icon' ], array_column( $definition['style']['sections'], 'section' ) );
-		$this->assertSame( [ 'look', 'shape', 'size' ], array_column( $definition['style']['sections'][0]['fields'], 'id' ) );
+		$this->assertSame( [ 'Icon' ], array_column( $definition['style']['sections'], 'section' ) );
+		$this->assertSame(
+			[ 'icon_position', null ],
+			array_map( fn ( array $field ) => $field['id'] ?? null, $definition['style']['sections'][0]['fields'] )
+		);
 	}
 
-	public function test_render__a_new_copy_prints_its_default_preset_classes_label_and_icon() {
+	public function test_render__a_new_copy_renders_a_button_with_its_label_icon_and_default_preset() {
 		// Arrange.
 		$instance = ( new Widget_Instance_Factory() )->create( $this->get_registered_definition() );
 
@@ -33,12 +36,24 @@ class Test_Icon_Button extends Elementor_Test_Base {
 		$html = $this->render( $instance );
 
 		// Assert.
-		$this->assertStringContainsString( self::CLASS_PREFIX . '__root--look--filled', $html );
-		$this->assertStringContainsString( self::CLASS_PREFIX . '__root--shape--rounded', $html );
-		$this->assertStringContainsString( self::CLASS_PREFIX . '__icon--size--m', $html );
+		$this->assertStringContainsString( '<button', $html );
+		$this->assertStringContainsString( self::CLASS_PREFIX . '__root--icon_position--right', $html );
 		$this->assertStringContainsString( 'Get started', $html );
 		$this->assertMatchesRegularExpression( '/<svg[^>]*>\s*<path/', $html );
 		$this->assertStringNotContainsString( Atomic_Svg::DEFAULT_SVG, $html );
+	}
+
+	public function test_render__a_chosen_icon_position_prints_its_class() {
+		// Arrange.
+		$instance = ( new Widget_Instance_Factory() )->create( $this->get_registered_definition() );
+		$instance['widget']['values']['presets']['icon_position'] = 'left';
+
+		// Act.
+		$html = $this->render( $instance );
+
+		// Assert.
+		$this->assertStringContainsString( self::CLASS_PREFIX . '__root--icon_position--left', $html );
+		$this->assertStringNotContainsString( self::CLASS_PREFIX . '__root--icon_position--right', $html );
 	}
 
 	private function get_registered_definition(): array {

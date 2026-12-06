@@ -33,8 +33,8 @@ class Module extends BaseModule {
 	const EXPERIMENT_NAME = 'e_composite_widgets';
 	const REGISTER_HOOK = 'elementor/composite-widgets/register';
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
-	const NATIVE_DEFINITIONS = [
-		Native\Icon_Button::class,
+	const CORE_DEFINITIONS = [
+		Widgets\Icon_Button\Icon_Button::class,
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style' ];
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
@@ -180,8 +180,8 @@ class Module extends BaseModule {
 	}
 
 	private function register_core_definitions( Widgets_Definitions_Registry $registry ): void {
-		foreach ( self::NATIVE_DEFINITIONS as $native_definition ) {
-			$registry->register( $native_definition::definition() );
+		foreach ( self::CORE_DEFINITIONS as $core_definition ) {
+			$registry->register( $core_definition::definition() );
 		}
 	}
 
