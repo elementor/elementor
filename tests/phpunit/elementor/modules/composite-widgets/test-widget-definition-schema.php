@@ -87,7 +87,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 				},
 			],
 			'description is not a string' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['description'] = 1;
 					return $definition;
