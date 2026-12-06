@@ -2,6 +2,10 @@
 
 namespace Elementor\Modules\Agents;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
 use Elementor\Core\Kits\Documents\Kit;
@@ -57,10 +61,6 @@ use Elementor\Modules\Agents\Components\Webmcp\Webmcp_Browser_Tools;
 use Elementor\Modules\EditorOne\Classes\Menu_Data_Provider;
 use Elementor\Plugin;
 use Elementor\Utils;
-
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
 
 class Module extends BaseModule {
 
