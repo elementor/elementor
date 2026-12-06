@@ -6,14 +6,14 @@ import { ChevronRightIcon } from '@elementor/icons';
 import { ButtonBase, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
+import { findStructureRoot } from '../closed-structure/find-locking-widget-root';
 import { CompositeWidgetsEicon } from '../panel/composite-widgets-eicon';
 import { getUserTitle, getWidgetRootTitle } from '../sync/get-element-titles';
 
 export function WidgetHeader() {
 	const { element, elementType } = useSelectedElementSettings();
 	const container = element ? getContainer( element.id ) : null;
-	const root = container ? findOwnerWidgetRoot( container ) : null;
+	const root = container ? findStructureRoot( container ) : null;
 
 	if ( ! container || ! root || ! elementType ) {
 		return null;
