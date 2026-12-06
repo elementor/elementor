@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ArrowLeftIcon, PageTypeIcon, PostTypeIcon } from '@elementor/icons';
+import { ArrowLeftIcon, PageTypeIcon } from '@elementor/icons';
 import { IconButton, Rotate, Stack, Typography, useTheme } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -7,11 +7,6 @@ import { postTypesMap, type Slug } from '../../api/post';
 import { type ContentPanelSectionId } from '../../contexts/content-panel-coordinator';
 import { getIconsMap } from '../../icons-map';
 import { getSiteContentSections } from '../../site-content-sections';
-
-const POST_TYPE_ICONS: Record< Slug, typeof PageTypeIcon > = {
-	page: PageTypeIcon,
-	post: PostTypeIcon,
-};
 
 function getSectionTitle( sectionId: ContentPanelSectionId ): string {
 	if ( sectionId in postTypesMap ) {
@@ -23,8 +18,8 @@ function getSectionTitle( sectionId: ContentPanelSectionId ): string {
 }
 
 function getSectionIcon( sectionId: ContentPanelSectionId ) {
-	if ( sectionId in POST_TYPE_ICONS ) {
-		return POST_TYPE_ICONS[ sectionId as Slug ];
+	if ( sectionId in postTypesMap ) {
+		return postTypesMap[ sectionId as Slug ].icon;
 	}
 
 	return getIconsMap()[ sectionId ] ?? PageTypeIcon;
