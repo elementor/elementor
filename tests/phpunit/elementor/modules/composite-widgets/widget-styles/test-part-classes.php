@@ -95,6 +95,33 @@ class Test_Part_Classes extends TestCase {
 		$this->assertSame( self::LABEL_OUTLINE_CLASS, $map['presets']['button_style']['outline']['label'] );
 	}
 
+	public function test_get__adds_no_class_for_an_option_part_without_declarations() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] = [
+			'root' => [ 'variants' => [] ],
+			'label' => [
+				'variants' => [
+					[
+						'meta' => [
+							'breakpoint' => 'desktop',
+							'state' => null,
+						],
+						'props' => [],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$classes = Part_Classes::get( $definition, $this->marker_with_presets( [ 'button_style' => 'filled' ] ) );
+		$styles = Widget_Style_Definitions::build( $definition );
+
+		// Assert.
+		$this->assertSame( [ 'root' => [ self::ROOT_CLASS ] ], $classes );
+		$this->assertNotContains( 'e-w-elementor_icon-button__root--button_style--filled', array_column( $styles, 'id' ) );
+	}
+
 	public function test_style_definitions__list_defaults_then_options_labeled_after_the_widget() {
 		// Act.
 		$styles = Widget_Style_Definitions::build( $this->icon_button() );

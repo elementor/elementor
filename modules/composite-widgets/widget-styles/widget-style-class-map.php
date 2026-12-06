@@ -14,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Widget_Style_Class_Map {
 	const DEFAULTS_KEY = 'defaults';
 	const PRESETS_KEY = 'presets';
+	const VARIANTS_KEY = 'variants';
+	const PROPS_KEY = 'props';
+	const CUSTOM_CSS_KEY = 'custom_css';
 
 	/**
 	 * @return array{defaults: array<string, string>, presets: array<string, array<string, array<string, string>>>}
@@ -45,7 +48,24 @@ class Widget_Style_Class_Map {
 		return $map;
 	}
 
+	/**
+	 * A part whose style prints nothing (an option that keeps the defaults) gets no class.
+	 */
 	private static function get_part_styles( $part_styles ): array {
-		return is_array( $part_styles ) ? $part_styles : [];
+		if ( ! is_array( $part_styles ) ) {
+			return [];
+		}
+
+		return array_filter( $part_styles, fn ( $style ) => self::has_declarations( $style ) );
+	}
+
+	private static function has_declarations( $style ): bool {
+		foreach ( $style[ self::VARIANTS_KEY ] ?? [] as $variant ) {
+			if ( ! empty( $variant[ self::PROPS_KEY ] ) || ! empty( $variant[ self::CUSTOM_CSS_KEY ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
