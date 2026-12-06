@@ -207,7 +207,11 @@ final class Composition_Compiler {
 		foreach ( $unsynced as $entry ) {
 			$warnings->add(
 				'nesting_xml_not_synced',
-				sprintf( '<%1$s> at position %2$s was left out of the saved page, but could not be matched in the XML, so resolved_xml may still show it. Use the saved page structure, not resolved_xml, for this element.', $entry['element_type'], implode( '.', $entry['path'] ) ),
+				sprintf(
+					'<%1$s> at position %2$s was left out of the saved page, but could not be matched in the XML, so resolved_xml may still show it. Use the saved page structure, not resolved_xml, for this element.',
+					$entry['element_type'],
+					implode( '.', $entry['path'] )
+				),
 				( '' !== $entry['element_id'] ? $entry['element_id'] : null )
 			);
 		}

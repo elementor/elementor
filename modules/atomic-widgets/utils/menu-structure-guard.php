@@ -45,6 +45,9 @@ class Menu_Structure_Guard {
 
 	const LOCKED_SHELLS = [ self::ITEMS, self::TOGGLE, self::TOGGLE_CLOSED, self::TOGGLE_OPEN ];
 
+	const SHELLS_ALLOWED_ONCE = [ self::ITEMS, self::TOGGLE ];
+	const SUBMENU_LAYERS = [ self::SUBMENU_TRIGGER, self::SUBMENU ];
+
 	/**
 	 * Removes what breaks the Menu structure: an entry without an item, submenu layers on an entry whose submenu is
 	 * off, and a Menu that lacks its locked shells or has no entry left.
@@ -104,8 +107,8 @@ class Menu_Structure_Guard {
 
 			$type = Nesting_Guard::get_type( $node );
 
-			if ( in_array( $type, [ self::ITEMS, self::TOGGLE ], true ) && self::count_children_of_type( $menu_kept, $type ) > 0 ) {
-				$omitted[] = self::removal( $node, [ $index ], self::KIND_INCOMPLETE_MENU, sprintf( 'The Menu already has an <%s>, so the new one was left out.', $type ), (string) ( $menu['id'] ?? '' ), $label );
+			if ( self::is_shell_allowed_once( $type ) && self::count_children_of_type( $menu_kept, $type ) > 0 ) {
+				$omitted[] = self::duplicate_shell_removal( $node, [ $index ], $type, 'new', (string) ( $menu['id'] ?? '' ), $label );
 				continue;
 			}
 
@@ -155,21 +158,57 @@ class Menu_Structure_Guard {
 		$parent_type = Nesting_Guard::get_type( $parent );
 		$parent_id = (string) ( $parent['id'] ?? '' );
 
-		if ( in_array( $type, self::LOCKED_SHELLS, true ) || ( self::ITEM === $type && self::ENTRY === $parent_type ) ) {
-			return self::protection( $operation, $type, sprintf( 'It is a locked part of the Menu structure (<%1$s id="%2$s">).', $parent_type, $parent_id ), $parent_id );
+		if ( self::is_locked_shell_or_entry_item( $type, $parent_type ) ) {
+			return self::protection( $operation, $type, self::explain_locked_part( $parent_type, $parent_id ), $parent_id );
 		}
 
-		if ( in_array( $type, [ self::SUBMENU_TRIGGER, self::SUBMENU ], true ) && self::ENTRY === $parent_type && self::is_submenu_on( $parent ) ) {
-			return self::protection( $operation, $type, sprintf( 'The Submenu of <%1$s id="%2$s"> is turned on, so its trigger and Submenu are locked. Turn the Submenu off on the entry instead.', $parent_type, $parent_id ), $parent_id );
+		if ( self::is_submenu_layer_of_an_open_entry( $type, $parent_type, $parent ) ) {
+			return self::protection( $operation, $type, self::explain_open_submenu( $parent_type, $parent_id ), $parent_id );
 		}
 
-		$leaves_parent = 'delete' === $operation || ( 'move' === $operation && $new_parent_id !== $parent_id );
-
-		if ( $leaves_parent && self::ENTRY === $type && 1 >= self::count_children_of_type( $parent, self::ENTRY ) ) {
-			return self::protection( $operation, $type, sprintf( 'It is the last entry of <%1$s id="%2$s">, and a Menu needs at least one entry.', $parent_type, $parent_id ), $parent_id );
+		if ( self::removes_last_entry( $operation, $type, $parent, $new_parent_id ) ) {
+			return self::protection( $operation, $type, self::explain_last_entry( $parent_type, $parent_id ), $parent_id );
 		}
 
 		return null;
+	}
+
+	private static function is_shell_allowed_once( string $type ): bool {
+		return in_array( $type, self::SHELLS_ALLOWED_ONCE, true );
+	}
+
+	private static function is_submenu_layer( string $type ): bool {
+		return in_array( $type, self::SUBMENU_LAYERS, true );
+	}
+
+	private static function is_locked_shell_or_entry_item( string $type, string $parent_type ): bool {
+		return in_array( $type, self::LOCKED_SHELLS, true ) || ( self::ITEM === $type && self::ENTRY === $parent_type );
+	}
+
+	private static function is_submenu_layer_of_an_open_entry( string $type, string $parent_type, array $parent_node ): bool {
+		return self::is_submenu_layer( $type ) && self::ENTRY === $parent_type && self::is_submenu_on( $parent_node );
+	}
+
+	private static function removes_last_entry( string $operation, string $type, array $parent_node, string $new_parent_id ): bool {
+		$leaves_parent = 'delete' === $operation || ( 'move' === $operation && (string) ( $parent_node['id'] ?? '' ) !== $new_parent_id );
+
+		return $leaves_parent && self::ENTRY === $type && 1 >= self::count_children_of_type( $parent_node, self::ENTRY );
+	}
+
+	private static function explain_locked_part( string $parent_type, string $parent_id ): string {
+		return sprintf( 'It is a locked part of the Menu structure (<%1$s id="%2$s">).', $parent_type, $parent_id );
+	}
+
+	private static function explain_open_submenu( string $parent_type, string $parent_id ): string {
+		return sprintf(
+			'The Submenu of <%1$s id="%2$s"> is turned on, so its trigger and Submenu are locked. Turn the Submenu off on the entry instead.',
+			$parent_type,
+			$parent_id
+		);
+	}
+
+	private static function explain_last_entry( string $parent_type, string $parent_id ): string {
+		return sprintf( 'It is the last entry of <%1$s id="%2$s">, and a Menu needs at least one entry.', $parent_type, $parent_id );
 	}
 
 	private static function protection( string $operation, string $type, string $why, string $conflicts_with ): array {
@@ -245,7 +284,7 @@ class Menu_Structure_Guard {
 		$kept = [];
 
 		foreach ( $children as $index => $child ) {
-			if ( is_array( $child ) && in_array( Nesting_Guard::get_type( $child ), [ self::SUBMENU_TRIGGER, self::SUBMENU ], true ) ) {
+			if ( is_array( $child ) && self::is_submenu_layer( Nesting_Guard::get_type( $child ) ) ) {
 				$layer_path = array_merge( $path, [ $index ] );
 				self::forget_inside( $omitted, $layer_path );
 				$omitted[] = self::removal(
@@ -299,12 +338,13 @@ class Menu_Structure_Guard {
 		foreach ( self::children_of( $menu ) as $index => $child ) {
 			$type = Nesting_Guard::get_type( $child );
 
-			if ( in_array( $type, [ self::ITEMS, self::TOGGLE ], true ) && isset( $seen[ $type ] ) ) {
-				$omitted[] = self::removal( $child, array_merge( $path, [ $index ] ), self::KIND_INCOMPLETE_MENU, sprintf( 'The Menu already has an <%s>, so the extra one was left out.', $type ), (string) ( $seen[ $type ] ), $label );
+			if ( self::is_shell_allowed_once( $type ) && isset( $seen[ $type ] ) ) {
+				$child_path = array_merge( $path, [ $index ] );
+				$omitted[] = self::duplicate_shell_removal( $child, $child_path, $type, 'extra', (string) $seen[ $type ], $label );
 				continue;
 			}
 
-			if ( in_array( $type, [ self::ITEMS, self::TOGGLE ], true ) ) {
+			if ( self::is_shell_allowed_once( $type ) ) {
 				$seen[ $type ] = (string) ( $child['id'] ?? '' );
 			}
 
@@ -314,6 +354,17 @@ class Menu_Structure_Guard {
 		$menu['elements'] = $kept;
 
 		return $menu;
+	}
+
+	private static function duplicate_shell_removal( array $node, array $path, string $type, string $which, string $kept_id, callable $label ): array {
+		return self::removal(
+			$node,
+			$path,
+			self::KIND_INCOMPLETE_MENU,
+			sprintf( 'The Menu already has an <%s>, so the %s one was left out.', $type, $which ),
+			$kept_id,
+			$label
+		);
 	}
 
 	private static function removal( array $node, array $path, string $kind, string $reason, string $conflicts_with, callable $label ): array {
