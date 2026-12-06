@@ -13,16 +13,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Validation {
+	const MAX_NUMBER_OF_INTERACTIONS = 10;
+
 	private $elements_to_interactions_counter = [];
-	private $max_number_of_interactions;
 
 	private const VALID_TYPES = [ 'in', 'out' ];
 	private const VALID_DIRECTIONS = [ '', 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right' ];
 	private const VALID_REPEAT_MODES = [ '', 'loop', 'times' ];
-
-	public function __construct() {
-		$this->max_number_of_interactions = Module::get_max_interactions_per_element();
-	}
 
 	public function sanitize( $document ) {
 		return $this->sanitize_document_data( $document );
@@ -30,13 +27,13 @@ class Validation {
 
 	public function validate() {
 		foreach ( $this->elements_to_interactions_counter as $element_id => $number_of_interactions ) {
-			if ( $number_of_interactions > $this->max_number_of_interactions ) {
+			if ( $number_of_interactions > self::MAX_NUMBER_OF_INTERACTIONS ) {
 				throw new \Exception(
 					sprintf(
 						// translators: %1$s: element ID, %2$d: maximum number of interactions allowed.
 						esc_html__( 'Element %1$s has more than %2$d interactions', 'elementor' ),
 						esc_html( $element_id ),
-						esc_html( $this->max_number_of_interactions )
+						esc_html( self::MAX_NUMBER_OF_INTERACTIONS )
 					)
 				);
 			}

@@ -39,7 +39,6 @@ export type InteractionConstants = {
 
 export type InteractionsConfig = {
 	constants: InteractionConstants;
-	maxInteractionsPerElement: number;
 };
 
 export type FieldProps< T = string > = {

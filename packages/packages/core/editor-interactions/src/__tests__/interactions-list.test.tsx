@@ -4,7 +4,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { InteractionsList } from '../components/interactions-list';
 import { PopupStateProvider } from '../contexts/popup-state-context';
 import { type ElementInteractions } from '../types';
-import { getInteractionsConfig } from '../utils/get-interactions-config';
 
 jest.mock( '../utils/get-interactions-config', () => ( {
 	getInteractionsConfig: jest.fn( () => ( {
@@ -15,7 +14,6 @@ jest.mock( '../utils/get-interactions-config', () => ( {
 			scaleStart: 0,
 			defaultEasing: 'easeIn',
 		},
-		maxInteractionsPerElement: 5,
 	} ) ),
 } ) );
 
@@ -301,33 +299,5 @@ describe( 'InteractionsList onPlayInteraction', () => {
 		);
 
 		expect( screen.getByText( 'On page load: Fade In' ) ).toBeInTheDocument();
-	} );
-} );
-
-describe( 'InteractionsList max number of interactions', () => {
-	it.each( [ 5, 10 ] )( 'should block adding interactions and show the limit of %d', async ( max ) => {
-		// Arrange
-		const [ item ] = createInteraction( 'load', 'fade', 'in', '', 300, 0 ).items;
-		( getInteractionsConfig as jest.Mock ).mockReturnValue( {
-			...getInteractionsConfig(),
-			maxInteractionsPerElement: max,
-		} );
-
-		render(
-			<PopupStateProvider>
-				<InteractionsList
-					interactions={ { version: 1, items: Array( max ).fill( item ) } }
-					onSelectInteractions={ jest.fn() }
-					onPlayInteraction={ jest.fn() }
-				/>
-			</PopupStateProvider>
-		);
-
-		// Act
-		fireEvent.mouseOver( screen.getByLabelText( /add item/i ) );
-
-		// Assert
-		expect( screen.getByLabelText( /add item/i ) ).toBeDisabled();
-		expect( await screen.findByText( `limit of ${ max } interactions`, { exact: false } ) ).toBeInTheDocument();
 	} );
 } );

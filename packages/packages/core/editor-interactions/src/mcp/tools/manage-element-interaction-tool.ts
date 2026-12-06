@@ -5,7 +5,6 @@ import { isProActive } from '@elementor/utils';
 
 import { interactionsRepository } from '../../interactions-repository';
 import { type ElementInteractions } from '../../types';
-import { getInteractionsConfig } from '../../utils/get-interactions-config';
 import {
 	createInteractionItem,
 	extractExcludedBreakpoints,
@@ -13,6 +12,7 @@ import {
 	extractString,
 } from '../../utils/prop-value-utils';
 import { generateTempInteractionId } from '../../utils/temp-id-utils';
+import { MAX_INTERACTIONS_PER_ELEMENT } from '../constants';
 import { INTERACTIONS_SCHEMA_URI } from '../resources/interactions-schema-resource';
 import { baseSchema, proSchema } from './schema';
 
@@ -110,11 +110,9 @@ export const initManageElementInteractionTool = ( reg: MCPRegistryEntry ) => {
 
 			switch ( action ) {
 				case 'add': {
-					const { maxInteractionsPerElement } = getInteractionsConfig();
-
-					if ( updatedItems.length >= maxInteractionsPerElement ) {
+					if ( updatedItems.length >= MAX_INTERACTIONS_PER_ELEMENT ) {
 						throw new Error(
-							`Cannot add more than ${ maxInteractionsPerElement } interactions per element. Current count: ${ updatedItems.length }. Delete an existing interaction first.`
+							`Cannot add more than ${ MAX_INTERACTIONS_PER_ELEMENT } interactions per element. Current count: ${ updatedItems.length }. Delete an existing interaction first.`
 						);
 					}
 

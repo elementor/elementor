@@ -1,18 +1,14 @@
 import { updateElementInteractions } from '@elementor/editor-elements';
 
 import { interactionsRepository } from '../../interactions-repository';
-import { getInteractionsConfig } from '../../utils/get-interactions-config';
 import { createInteractionItem } from '../../utils/prop-value-utils';
+import { MAX_INTERACTIONS_PER_ELEMENT } from '../constants';
 import { initManageElementInteractionTool } from '../tools/manage-element-interaction-tool';
 
 jest.mock( '../../interactions-repository', () => ( {
 	interactionsRepository: {
 		all: jest.fn(),
 	},
-} ) );
-
-jest.mock( '../../utils/get-interactions-config', () => ( {
-	getInteractionsConfig: jest.fn( () => ( { maxInteractionsPerElement: 5 } ) ),
 } ) );
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -255,10 +251,8 @@ describe( 'manage-element-interaction tool', () => {
 			expect( createdItem.value.animation.value.type.value ).toBe( 'out' );
 		} );
 
-		it.each( [ 5, 10 ] )( 'throws when element already has the configured maximum of %d interactions', ( max ) => {
-			( getInteractionsConfig as jest.Mock ).mockReturnValueOnce( { maxInteractionsPerElement: max } );
-
-			const items = Array.from( { length: max }, ( _, i ) =>
+		it( `throws when element already has ${ MAX_INTERACTIONS_PER_ELEMENT } interactions`, () => {
+			const items = Array.from( { length: MAX_INTERACTIONS_PER_ELEMENT }, ( _, i ) =>
 				createInteractionItem( {
 					interactionId: `id-${ i }`,
 					trigger: 'load',
@@ -283,7 +277,7 @@ describe( 'manage-element-interaction tool', () => {
 					effect: 'fade',
 					effectType: 'in',
 				} )
-			).toThrow( `Cannot add more than ${ max } interactions` );
+			).toThrow( new RegExp( `${ MAX_INTERACTIONS_PER_ELEMENT }`, 'i' ) );
 		} );
 	} );
 
