@@ -19,6 +19,34 @@ const TITLE_SX = {
 export const LOCK_CLASS = 'e-atomic-tile-lock';
 const PREVIEW_CLASS = 'e-atomic-tile-preview';
 
+export const NEW_BADGE_CLASS = 'e-atomic-tile-new-badge';
+
+// Figma "Editor / Atomic Widget / New badge": 26x14, radius 2, 9px medium. Legacy keeps its own `.e-widget-new-badge` styles.
+const NEW_BADGE_SX = {
+	position: 'absolute',
+	top: 4,
+	insetInlineEnd: 4,
+	boxSizing: 'border-box',
+	minWidth: 26,
+	maxWidth: 'calc(100% - 8px)',
+	height: 14,
+	px: 0.5,
+	display: 'inline-flex',
+	alignItems: 'center',
+	justifyContent: 'center',
+	overflow: 'hidden',
+	textOverflow: 'ellipsis',
+	whiteSpace: 'nowrap',
+	borderRadius: '2px',
+	backgroundColor: '#EAF1FF',
+	color: '#356FDD',
+	fontSize: 9,
+	fontWeight: 500,
+	lineHeight: 1,
+	letterSpacing: 0,
+	pointerEvents: 'none',
+};
+
 const LOCK_SX = {
 	position: 'absolute',
 	top: 4,
@@ -99,6 +127,11 @@ export function ElementTile( { tile, groupId }: { tile: ElementTileData; groupId
 						aria-label={ __( 'Upgrade', 'elementor' ) }
 						sx={ LOCK_SX }
 					/>
+				) }
+				{ tile.isNew && ! isLocked && (
+					<Box component="span" className={ `${ NEW_BADGE_CLASS } e-widget-new-badge` } sx={ NEW_BADGE_SX }>
+						{ __( 'New', 'elementor' ) }
+					</Box>
 				) }
 				{ tile.icon ? (
 					<i className={ tile.icon } aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
