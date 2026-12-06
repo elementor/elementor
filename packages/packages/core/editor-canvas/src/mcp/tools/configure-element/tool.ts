@@ -68,6 +68,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
       const propertiesToUpdate = resolveCanonicalPropKeys( elementType, propertiesToChange );
       const toUpdate = Object.entries( propertiesToUpdate );
       const skippedProps: string[] = [];
+      const skippedLockedProps: string[] = [];
       for ( const [ propertyName, propertyValue ] of toUpdate as [ string, PropValue ][] ) {
         if (
           ! Schema.isPropKeyConfigurable(
@@ -78,7 +79,8 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
           throw new Error( `Not allowed to update ${ propertyName }` );
         }
         if ( isSubmenuTurnedOnWhileLocked( container, elementType, propertyName, propertyValue ) ) {
-          throw new Error( SUBMENU_LOCKED_MESSAGE );
+          skippedLockedProps.push( propertyName );
+          continue;
         }
         try {
           doUpdateElementProperty( {
@@ -107,13 +109,18 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
       }
 
       await applyStyleFromCss( { elementId, elementType, style } );
-      return {
-        success: true,
-        warnings: skippedProps.length
+      const warnings = [
+        skippedProps.length
           ? `Skipped unsupported props (not in the "${ elementType }" schema; other changes were applied): ${ skippedProps.join(
               ', '
             ) }.`
-          : undefined,
+          : null,
+        skippedLockedProps.length ? SUBMENU_LOCKED_MESSAGE : null,
+      ].filter( Boolean );
+
+      return {
+        success: true,
+        warnings: warnings.length ? warnings.join( ' ' ) : undefined,
       };
     },
   } );

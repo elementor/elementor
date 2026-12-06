@@ -242,21 +242,22 @@ describe( 'configure-element handler Submenu entitlement', () => {
     jest.mocked( doUpdateElementProperty ).mockReset();
   };
 
-  it( 'refuses turning the Submenu on when Submenu creation is locked, and writes nothing', async () => {
+  it( 'leaves the Submenu off when Submenu creation is locked, and reports it as a warning', async () => {
     // Arrange
     givenEntry( { submenuOn: false, locked: true } );
     const handler = getHandler();
 
-    // Act & Assert
-    await expect(
-      handler( {
-        elementId: ELEMENT_ID,
-        elementType: ENTRY_TYPE,
-        propertiesToChange: { submenu: { $$type: 'boolean', value: true } },
-        style: {},
-      } )
-    ).rejects.toThrow( /Submenu creation is not available on this license/ );
+    // Act
+    const result = await handler( {
+      elementId: ELEMENT_ID,
+      elementType: ENTRY_TYPE,
+      propertiesToChange: { submenu: { $$type: 'boolean', value: true } },
+      style: {},
+    } );
+
+    // Assert
     expect( doUpdateElementProperty ).not.toHaveBeenCalled();
+    expect( result.warnings ).toMatch( /Submenu creation is not available on this license/ );
   } );
 
   it( 'keeps an existing Submenu editable when locked', async () => {
