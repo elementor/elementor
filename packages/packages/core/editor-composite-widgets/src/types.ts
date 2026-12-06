@@ -70,10 +70,16 @@ export type CompositeWidgetPreset = {
 	options: CompositeWidgetPresetOption[];
 };
 
+export type CompositeWidgetStyleField = CompositeWidgetPreset | CompositeWidgetQuickEdit;
+
+export type CompositeWidgetStyleSection = {
+	section: string;
+	fields: CompositeWidgetStyleField[];
+};
+
 export type CompositeWidgetStyle = {
 	defaults?: CompositeWidgetPartStyles;
-	appearance?: CompositeWidgetPreset[];
-	quick_edit?: CompositeWidgetQuickEdit[];
+	sections?: CompositeWidgetStyleSection[];
 };
 
 export type CompositeWidgetSource = 'code' | 'site';
