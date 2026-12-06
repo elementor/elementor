@@ -41,6 +41,12 @@ const CompactSegmentCell = styled( 'div' )( ( { theme } ) => ( {
 	'&:not( :last-of-type )': {
 		borderRight: `1px solid ${ theme.palette.divider }`,
 	},
+	// Tooltip and infotip wrappers sit between the cell and the button, so stretch them to fill the cell.
+	'& > *': {
+		display: 'flex',
+		flex: '1 1 0',
+		minWidth: 0,
+	},
 	'& .MuiToggleButton-root': {
 		border: 'none',
 		borderRadius: 0,
@@ -114,7 +120,7 @@ export const SvgMediaCompact = ( {
 				<CompactSegmentCell>
 					<ConditionalTooltip label={ NONE_TOOLTIP } showTooltip>
 						{ /* Span wrapper lets the tooltip work while None is disabled. */ }
-						<Box component="span" sx={ { display: 'flex', flex: '1 1 0', minWidth: 0 } }>
+						<Box component="span">
 							<StyledToggleButton
 								value="none"
 								aria-label={ NONE_TOOLTIP }
