@@ -6,6 +6,7 @@ use Elementor\Modules\Mcp\Abilities\Build_Composition\Xml_Parser;
 use Elementor\Modules\Mcp\Abilities\Utils\Menu_Submenu_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Pro_Elements_Remover;
 use Elementor\Modules\Mcp\Abilities\Utils\Pro_Features_Discovery_Registry;
+use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,10 +15,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Test_Menu_Submenu_Pro_Features_Discovery extends Elementor_Test_Base {
 
+	private $original_element_types;
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->original_element_types = $this->get_element_types_property()->getValue( Plugin::$instance->elements_manager );
+	}
+
 	public function tearDown(): void {
 		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
+		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, $this->original_element_types );
 
 		parent::tearDown();
+	}
+
+	private function get_element_types_property(): \ReflectionProperty {
+		$property = new \ReflectionProperty( Plugin::$instance->elements_manager, '_element_types' );
+		$property->setAccessible( true );
+
+		return $property;
 	}
 
 	public function test_supports_widget__covers_submenu_and_trigger_when_locked() {
