@@ -15,8 +15,8 @@ jobs:
       - id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ secrets.CI_DISPATCH_APP_ID }}
-          private-key: ${{ secrets.CI_DISPATCH_APP_KEY }}
+          app-id: ${{ secrets.PR_SYNC_DISPATCH_APP_ID }}
+          private-key: ${{ secrets.PR_SYNC_DISPATCH_APP_KEY }}
           owner: elementor
           repositories: elementor-editor-github-actions-internal
 
