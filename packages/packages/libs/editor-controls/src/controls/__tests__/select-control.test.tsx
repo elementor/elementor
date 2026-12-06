@@ -336,6 +336,24 @@ describe( 'SelectControl', () => {
 			},
 		];
 
+		it( 'should keep group labels sticky while the menu scrolls', () => {
+			// Arrange.
+			const props = { setValue: jest.fn(), value: { $$type: 'string', value: null }, bind: 'tag', propType };
+
+			// Act.
+			renderControl( <SelectControl groups={ groups } />, props );
+			fireEvent.mouseDown( screen.getByRole( 'combobox' ) );
+
+			// Assert.
+			expect( screen.getByRole( 'listbox' ) ).toHaveStyle( { maxHeight: 'none', paddingTop: '0px' } );
+			expect( screen.getByText( 'Group A' ) ).toHaveStyle( {
+				position: 'sticky',
+				top: '0px',
+				zIndex: 2,
+				backgroundColor: 'rgb(255, 255, 255)',
+			} );
+		} );
+
 		it( 'should render a subheader per group with its own options', () => {
 			// Arrange.
 			const props = { setValue: jest.fn(), value: { $$type: 'string', value: 'a1' }, bind: 'tag', propType };

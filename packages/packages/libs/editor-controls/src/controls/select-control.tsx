@@ -27,10 +27,12 @@ type SelectControlProps = {
 	fallbackValues?: Record< string, string >;
 };
 
+const MENU_LIST_MAX_HEIGHT = '160px';
+
 const DEFAULT_MENU_PROPS = {
 	MenuListProps: {
 		sx: {
-			maxHeight: '160px',
+			maxHeight: MENU_LIST_MAX_HEIGHT,
 		},
 	},
 };
@@ -55,6 +57,7 @@ export const SelectControl = createControl(
 		const isStoredValueAvailable = flatOptions.some( ( option ) => option.value === value );
 		const resolvedValue = ( ! isStoredValueAvailable && value && fallbackValues?.[ value ] ) || value;
 		const isDisabled = disabled || flatOptions.length === 0;
+		const menuProps = groups.length ? getStickyGroupMenuProps( MenuProps ) : MenuProps;
 
 		return (
 			<ControlActions>
@@ -62,7 +65,7 @@ export const SelectControl = createControl(
 					sx={ { overflow: 'hidden' } }
 					displayEmpty
 					size="tiny"
-					MenuProps={ MenuProps }
+					MenuProps={ menuProps }
 					aria-label={ ariaLabel || placeholder }
 					renderValue={ ( selectedValue: string | null ) =>
 						getSelectRenderValue( flatOptions, placeholder, selectedValue )
@@ -83,9 +86,36 @@ export const SelectControl = createControl(
 
 const GROUPED_OPTION_INDENT = 3.5;
 
+function getStickyGroupMenuProps( menuProps: SelectProps[ 'MenuProps' ] ): SelectProps[ 'MenuProps' ] {
+	const listProps = menuProps?.MenuListProps;
+	const paperProps = menuProps?.PaperProps;
+
+	return {
+		...menuProps,
+		PaperProps: {
+			...paperProps,
+			sx: [ paperProps?.sx, { maxHeight: MENU_LIST_MAX_HEIGHT, overflowY: 'auto' } ].filter( Boolean ),
+		},
+		MenuListProps: {
+			...listProps,
+			// The paper scrolls. A max-height on the list would trap the sticky labels inside a shorter box.
+			sx: [ listProps?.sx, { maxHeight: 'none', overflow: 'visible', paddingTop: 0 } ].filter( Boolean ),
+		},
+	};
+}
+
+const GROUP_LABEL_SX = {
+	position: 'sticky',
+	top: 0,
+	zIndex: 2,
+	bgcolor: 'background.paper',
+	fontWeight: 400,
+	color: 'text.tertiary',
+} as const;
+
 function renderGroup( group: SelectOptionGroup ): React.ReactNode[] {
 	return [
-		<MenuSubheader key={ `group-${ group.label }` } sx={ { fontWeight: 400, color: 'text.tertiary' } }>
+		<MenuSubheader key={ `group-${ group.label }` } sx={ GROUP_LABEL_SX }>
 			{ group.label }
 		</MenuSubheader>,
 		...group.options.map( ( option ) => renderOption( option, true ) ),
