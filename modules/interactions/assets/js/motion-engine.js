@@ -6,6 +6,9 @@ export const ENGINE_VERSION = 1;
 const MAX_READY_ATTEMPTS = 10;
 const READY_POLL_INTERVAL_MS = 100;
 const SCOPE_ACTIVE_STATE = 'active';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+let isReducedMotionTracked = false;
 
 const EASING_NAMES = [
 	'anticipate',
@@ -77,8 +80,22 @@ export function isAvailable( ...capabilities ) {
 	return capabilities.every( ( capability ) => !! resolve( capability ) );
 }
 
+function trackReducedMotionPreference() {
+	if ( isReducedMotionTracked || ! window.matchMedia ) {
+		return;
+	}
+
+	isReducedMotionTracked = true;
+
+	const query = window.matchMedia( REDUCED_MOTION_QUERY );
+
+	setSkipAnimations( query.matches );
+	query.addEventListener?.( 'change', ( event ) => setSkipAnimations( event.matches ) );
+}
+
 export function whenReady( callback, maxAttempts = MAX_READY_ATTEMPTS ) {
 	if ( isAvailable( 'animate' ) ) {
+		trackReducedMotionPreference();
 		callback();
 		return;
 	}

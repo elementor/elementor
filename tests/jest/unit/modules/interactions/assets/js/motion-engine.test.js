@@ -313,6 +313,96 @@ describe( 'motion-engine', () => {
 		} );
 	} );
 
+	describe( 'reduced motion preference', () => {
+		const MOTION_PATH = 'elementor/modules/interactions/assets/js/motion-engine.js';
+
+		function loadEngine() {
+			let loaded;
+
+			jest.isolateModules( () => {
+				loaded = require( MOTION_PATH );
+			} );
+
+			return loaded;
+		}
+
+		function mockPreference( matches ) {
+			const query = { matches, addEventListener: jest.fn() };
+			window.matchMedia = jest.fn( () => query );
+
+			return query;
+		}
+
+		afterEach( () => {
+			delete window.matchMedia;
+		} );
+
+		it( 'should skip animations when the visitor prefers reduced motion', () => {
+			// Arrange
+			window.Motion = { animate: jest.fn(), MotionGlobalConfig: {} };
+			mockPreference( true );
+
+			// Act
+			loadEngine().whenReady( jest.fn() );
+
+			// Assert
+			expect( window.Motion.MotionGlobalConfig.skipAnimations ).toBe( true );
+		} );
+
+		it( 'should keep animations when the visitor does not prefer reduced motion', () => {
+			// Arrange
+			window.Motion = { animate: jest.fn(), MotionGlobalConfig: {} };
+			mockPreference( false );
+
+			// Act
+			loadEngine().whenReady( jest.fn() );
+
+			// Assert
+			expect( window.Motion.MotionGlobalConfig.skipAnimations ).toBe( false );
+		} );
+
+		it( 'should follow later changes of the preference', () => {
+			// Arrange
+			window.Motion = { animate: jest.fn(), MotionGlobalConfig: {} };
+			const query = mockPreference( false );
+			loadEngine().whenReady( jest.fn() );
+			const [ , onChange ] = query.addEventListener.mock.calls[ 0 ];
+
+			// Act
+			onChange( { matches: true } );
+
+			// Assert
+			expect( window.Motion.MotionGlobalConfig.skipAnimations ).toBe( true );
+		} );
+
+		it( 'should track the preference only once', () => {
+			// Arrange
+			window.Motion = { animate: jest.fn(), MotionGlobalConfig: {} };
+			mockPreference( false );
+			const { whenReady: readyOnce } = loadEngine();
+
+			// Act
+			readyOnce( jest.fn() );
+			readyOnce( jest.fn() );
+
+			// Assert
+			expect( window.matchMedia ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should not throw when matchMedia is unavailable', () => {
+			// Arrange
+			window.Motion = { animate: jest.fn(), MotionGlobalConfig: {} };
+			const callback = jest.fn();
+
+			// Act
+			loadEngine().whenReady( callback );
+
+			// Assert
+			expect( callback ).toHaveBeenCalledTimes( 1 );
+			expect( window.Motion.MotionGlobalConfig.skipAnimations ).toBeUndefined();
+		} );
+	} );
+
 	describe( 'engine', () => {
 		it( 'should expose a frozen, versioned contract', () => {
 			// Assert
