@@ -63,7 +63,11 @@ class Atomic_Global_Styles {
 			$this->resolve_embedded_post_descendants( (int) $post_id, $parent_to_embedded, $visited );
 		}
 
-		$this->persist_relation_maps( $parent_to_embedded, $context );
+		$is_persistent = $styles_manager->is_persistent();
+
+		if ( $is_persistent ) {
+			$this->persist_relation_maps( $parent_to_embedded, $context );
+		}
 
 		$all_embedded = [];
 		foreach ( $parent_to_embedded as $children ) {
@@ -83,7 +87,7 @@ class Atomic_Global_Styles {
 			$embedded_ids = $parent_to_embedded[ $post_id_int ] ?? [];
 			$aggregate_ids = array_merge( [ $post_id_int ], $embedded_ids );
 
-			$get_styles = fn() => $this->get_document_global_styles( $aggregate_ids, $context );
+			$get_styles = fn() => $this->get_document_global_styles( $aggregate_ids, $context, $is_persistent );
 
 			$styles_manager->register(
 				[ $this->get_cache_root_key(), $post_id, $context ],
@@ -128,16 +132,20 @@ class Atomic_Global_Styles {
 	/**
 	 * Returns the merged, ordered global class styles for one or more post ids.
 	 *
-	 * @param int[]  $post_ids One or more post ids whose classes should be merged.
-	 * @param string $context  Frontend or preview context.
-	 * @return array           Ordered style items ready for serialization.
+	 * @param int[]  $post_ids      One or more post ids whose classes should be merged.
+	 * @param string $context       Frontend or preview context.
+	 * @param bool   $is_persistent Whether the post class relations may be stored.
+	 * @return array                Ordered style items ready for serialization.
 	 */
-	private function get_document_global_styles( array $post_ids, string $context ): array {
+	private function get_document_global_styles( array $post_ids, string $context, bool $is_persistent ): array {
 		$is_preview = Global_Classes_Repository::CONTEXT_PREVIEW === $context;
+		$relations = $this->relations->set_preview( $is_preview );
 
 		$class_ids = [];
 		foreach ( $post_ids as $pid ) {
-			$ids = $this->relations->set_preview( $is_preview )->get_styles_by_post( (int) $pid );
+			$ids = $is_persistent
+				? $relations->get_styles_by_post( (int) $pid )
+				: $relations->collect_class_ids_from_post( (int) $pid );
 			$class_ids = array_merge( $class_ids, $ids );
 		}
 		$class_ids = array_values( array_unique( $class_ids ) );

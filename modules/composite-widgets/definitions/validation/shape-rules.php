@@ -25,7 +25,7 @@ class Shape_Rules {
 		$id = $definition['id'] ?? null;
 		$version = $definition['version'] ?? null;
 
-		Unknown_Keys::report( $definition, self::DEFINITION_KEYS, '', $errors );
+		Unknown_Keys::validate( $definition, self::DEFINITION_KEYS, '', $errors );
 
 		if ( ! is_string( $id ) || ! preg_match( Widget_Markers::WIDGET_ID_PATTERN, $id ) ) {
 			$errors->add( 'id', Definition_Error_Codes::DEFINITION_INVALID );

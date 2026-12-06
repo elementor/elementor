@@ -60,9 +60,9 @@ class Fields_Rules {
 	}
 
 	private function validate_section( array $section, string $path ): void {
-		Unknown_Keys::report( $section, self::SECTION_KEYS, $path, $this->errors );
+		Unknown_Keys::validate( $section, self::SECTION_KEYS, $path, $this->errors );
 
-		if ( ! $this->is_non_empty_string( $section['section'] ?? null ) ) {
+		if ( $this->is_empty_string( $section['section'] ?? null ) ) {
 			$this->errors->add( "{$path}.section", Definition_Error_Codes::DEFINITION_INVALID );
 		}
 
@@ -96,9 +96,9 @@ class Fields_Rules {
 				continue;
 			}
 
-			Unknown_Keys::report( $field, self::GROUP_KEYS, $field_path, $this->errors );
+			Unknown_Keys::validate( $field, self::GROUP_KEYS, $field_path, $this->errors );
 
-			if ( ! $this->is_non_empty_string( $field['label'] ?? null ) ) {
+			if ( $this->is_empty_string( $field['label'] ?? null ) ) {
 				$this->errors->add( "{$field_path}.label", Definition_Error_Codes::DEFINITION_INVALID );
 			}
 
@@ -108,7 +108,7 @@ class Fields_Rules {
 	}
 
 	private function validate_field( array $field, string $path ): void {
-		Unknown_Keys::report( $field, self::FIELD_KEYS, $path, $this->errors );
+		Unknown_Keys::validate( $field, self::FIELD_KEYS, $path, $this->errors );
 
 		$is_target_valid = $this->validate_field_target( $field['target'] ?? null, "{$path}.target" );
 		$removable = $field['removable'] ?? false;
@@ -123,7 +123,7 @@ class Fields_Rules {
 	}
 
 	private function validate_repeater( array $repeater, string $path ): void {
-		Unknown_Keys::report( $repeater, self::REPEATER_KEYS, $path, $this->errors );
+		Unknown_Keys::validate( $repeater, self::REPEATER_KEYS, $path, $this->errors );
 
 		$has_parts = true;
 
@@ -287,8 +287,8 @@ class Fields_Rules {
 		return true;
 	}
 
-	private function is_non_empty_string( $value ): bool {
-		return is_string( $value ) && '' !== $value;
+	private function is_empty_string( $value ): bool {
+		return ! is_string( $value ) || '' === $value;
 	}
 
 	private function validate_removable_reference( $removable, string $path ): void {
