@@ -410,6 +410,12 @@ class Uploads_Manager extends Base_Object {
 			if ( ! is_dir( $this->temp_dir ) ) {
 				wp_mkdir_p( $this->temp_dir );
 			}
+
+			$htaccess_path = $this->temp_dir . '.htaccess';
+
+			if ( is_dir( $this->temp_dir ) && ! file_exists( $htaccess_path ) ) {
+				file_put_contents( $htaccess_path, "Options -Indexes\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n" ); // phpcs:ignore
+			}
 		}
 
 		return $this->temp_dir;
@@ -426,7 +432,7 @@ class Uploads_Manager extends Base_Object {
 	 * @return string the new directory path
 	 */
 	public function create_unique_dir() {
-		$unique_dir_path = $this->get_temp_dir() . uniqid() . DIRECTORY_SEPARATOR;
+		$unique_dir_path = $this->get_temp_dir() . wp_generate_password( 32, false ) . DIRECTORY_SEPARATOR;
 
 		wp_mkdir_p( $unique_dir_path );
 
