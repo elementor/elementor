@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\Mcp\Abilities\Utils;
 
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -44,7 +46,7 @@ final class Warnings_Bag {
 					'element_type' => [ 'type' => 'string' ],
 					'action' => [
 						'type' => 'string',
-						'enum' => [ 'link_removed', 'element_removed', 'move_skipped', 'delete_skipped', 'duplicate_skipped', 'setting_reset' ],
+						'enum' => [ 'link_removed', 'element_removed', 'move_skipped', 'delete_skipped', 'duplicate_skipped', Menu_Submenu_Reconciler::ACTION_SETTING_RESET ],
 					],
 					'reason' => [ 'type' => 'string' ],
 					'conflicts_with' => [ 'type' => 'string' ],
