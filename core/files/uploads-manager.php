@@ -339,7 +339,7 @@ class Uploads_Manager extends Base_Object {
 		if ( is_dir( $path ) ) {
 			$this->remove_directory_with_files( $path );
 		} elseif ( is_file( $path ) ) {
-			wp_delete_file( $path );
+			unlink( $path );
 		}
 	}
 
@@ -737,7 +737,7 @@ class Uploads_Manager extends Base_Object {
 			if ( is_dir( $name ) ) {
 				rmdir( $name );
 			} elseif ( is_file( $name ) ) {
-				wp_delete_file( $name );
+				unlink( $name );
 			}
 		}
 
