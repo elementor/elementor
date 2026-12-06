@@ -6,6 +6,7 @@ use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Classes\Feature_Component;
 use Elementor\Modules\Agents\Classes\Post_Noindex;
 use Elementor\Modules\Agents\Markdown_Manual_Content;
+use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -265,6 +266,7 @@ class Markdown_Endpoint extends Feature_Component {
 
 		$output = $this->build_markdown( $post );
 
+		Utils::do_not_cache();
 		$this->send_headers( $post->ID );
 		status_header( 200 );
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -345,6 +347,7 @@ class Markdown_Endpoint extends Feature_Component {
 	public function build_response_headers( int $post_id ): array {
 		return array_merge(
 			$this->build_base_markdown_headers(),
+			array_filter( wp_get_nocache_headers() ),
 			[
 				'Link' => '<' . esc_url_raw( get_permalink( $post_id ) ) . '>; rel="canonical"',
 			]

@@ -4,6 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\Definitions\Validation;
 
 use Elementor\Core\Utils\Api\Parse_Errors;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\Definitions\Style_Sections;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,8 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Style_Preset_Rules {
 	const DEFAULTS_KEY = 'defaults';
-	const APPEARANCE_KEY = 'appearance';
-	const QUICK_EDIT_KEY = 'quick_edit';
+	const REPLACED_KEYS = [ 'appearance', 'quick_edit' ];
 	const PRESET_DEFAULT_KEY = 'default';
 	const OPTION_STYLES_KEY = 'styles';
 
@@ -45,22 +45,28 @@ class Style_Preset_Rules {
 			);
 		}
 
-		$appearance = $this->get_list( $style, self::APPEARANCE_KEY );
-		$quick_edit = $this->get_list( $style, self::QUICK_EDIT_KEY );
-
-		$this->validate_appearance( $appearance );
-
-		foreach ( $quick_edit as $index => $quick_edit_entry ) {
-			$this->validate_quick_edit( $quick_edit_entry, "style.quick_edit.{$index}" );
-		}
+		$this->validate_replaced_keys( $style );
+		$this->validate_sections( $this->get_sections( $style ) );
 
 		if ( Widget_Definition::SOURCE_CODE === $definition['source'] ) {
 			$this->validate_no_variable_references( $style );
 		}
 	}
 
+	/**
+	 * Presets and quick edits live in `style.sections`; the old keys fail instead of being ignored, so a definition
+	 * written for the old shape doesn't silently lose its presets.
+	 */
+	private function validate_replaced_keys( array $style ): void {
+		foreach ( self::REPLACED_KEYS as $key ) {
+			if ( isset( $style[ $key ] ) ) {
+				$this->errors->add( "style.{$key}", Definition_Error_Codes::STYLE_SECTION_INVALID );
+			}
+		}
+	}
+
 	private function validate_no_variable_references( array $style ): void {
-		foreach ( [ self::DEFAULTS_KEY, self::APPEARANCE_KEY ] as $key ) {
+		foreach ( [ self::DEFAULTS_KEY, Style_Sections::SECTIONS_KEY ] as $key ) {
 			if ( ! is_array( $style[ $key ] ?? null ) ) {
 				continue;
 			}
@@ -71,13 +77,15 @@ class Style_Preset_Rules {
 		}
 	}
 
-	private function get_list( array $style, string $key ): array {
+	private function get_sections( array $style ): array {
+		$key = Style_Sections::SECTIONS_KEY;
+
 		if ( ! isset( $style[ $key ] ) ) {
 			return [];
 		}
 
 		if ( ! is_array( $style[ $key ] ) ) {
-			$this->errors->add( "style.{$key}", Definition_Error_Codes::DEFINITION_INVALID );
+			$this->errors->add( "style.{$key}", Definition_Error_Codes::STYLE_SECTION_INVALID );
 			return [];
 		}
 
@@ -85,23 +93,80 @@ class Style_Preset_Rules {
 	}
 
 	/**
-	 * Preset and option ids become part of the class names copies render, so they follow the part name pattern.
+	 * Preset ids are unique across sections: a copy stores one choice per preset id (`widget.values.presets`). Section
+	 * titles, and quick edit labels inside a section, are unique too: patch mode matches them by title and label, and
+	 * the editor keeps a section's open state by its title.
 	 */
-	private function validate_appearance( array $appearance ): void {
+	private function validate_sections( array $sections ): void {
 		$preset_ids = [];
+		$titles = [];
 
-		foreach ( $appearance as $index => $preset ) {
-			$path = "style.appearance.{$index}";
-			$preset_id = is_array( $preset ) ? ( $preset['id'] ?? null ) : null;
+		foreach ( $sections as $section_index => $section ) {
+			$section_path = "style.sections.{$section_index}";
 
-			if ( ! $this->is_valid_id( $preset_id ) || in_array( $preset_id, $preset_ids, true ) ) {
-				$this->errors->add( "{$path}.id", Definition_Error_Codes::PRESET_STYLE_INVALID );
-			} else {
-				$preset_ids[] = $preset_id;
+			if ( ! $this->is_valid_section( $section ) ) {
+				$this->errors->add( $section_path, Definition_Error_Codes::STYLE_SECTION_INVALID );
+				continue;
 			}
 
-			$this->validate_preset( $preset, $path );
+			if ( ! $this->is_first_use( $titles, $section[ Style_Sections::SECTION_TITLE_KEY ] ) ) {
+				$this->errors->add( $section_path, Definition_Error_Codes::STYLE_SECTION_INVALID );
+			}
+
+			$quick_edit_labels = [];
+
+			foreach ( $section[ Style_Sections::FIELDS_KEY ] as $field_index => $field ) {
+				$path = Style_Sections::get_field_path( $section_index, $field_index );
+
+				if ( Style_Sections::is_preset( $field ) ) {
+					$this->validate_preset_id( $field, $path, $preset_ids );
+					$this->validate_preset( $field, $path );
+				} elseif ( Style_Sections::is_quick_edit( $field ) ) {
+					$this->validate_quick_edit( $field, $path );
+					$this->validate_quick_edit_label( $field, $path, $quick_edit_labels );
+				} else {
+					$this->errors->add( $path, Definition_Error_Codes::STYLE_FIELD_INVALID );
+				}
+			}
 		}
+	}
+
+	private function validate_quick_edit_label( array $quick_edit, string $path, array &$labels ): void {
+		$label = $quick_edit['label'] ?? null;
+
+		if ( is_string( $label ) && ! $this->is_first_use( $labels, $label ) ) {
+			$this->errors->add( "{$path}.label", Definition_Error_Codes::QUICK_EDIT_INVALID );
+		}
+	}
+
+	private function is_first_use( array &$seen, string $value ): bool {
+		if ( isset( $seen[ $value ] ) ) {
+			return false;
+		}
+
+		$seen[ $value ] = true;
+
+		return true;
+	}
+
+	private function is_valid_section( $section ): bool {
+		$title = is_array( $section ) ? ( $section[ Style_Sections::SECTION_TITLE_KEY ] ?? null ) : null;
+
+		return is_string( $title ) && '' !== $title && is_array( $section[ Style_Sections::FIELDS_KEY ] ?? null );
+	}
+
+	/**
+	 * Preset and option ids become part of the class names copies render, so they follow the part name pattern.
+	 */
+	private function validate_preset_id( array $preset, string $path, array &$preset_ids ): void {
+		$preset_id = $preset['id'] ?? null;
+
+		if ( ! $this->is_valid_id( $preset_id ) || in_array( $preset_id, $preset_ids, true ) ) {
+			$this->errors->add( "{$path}.id", Definition_Error_Codes::PRESET_STYLE_INVALID );
+			return;
+		}
+
+		$preset_ids[] = $preset_id;
 	}
 
 	private function validate_preset( $preset, string $path ): void {
