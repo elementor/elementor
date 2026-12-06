@@ -46,7 +46,7 @@ Built-in schema: `version` + `items` array typed by `Interaction_Item_Prop_Type`
 
 ### Code effect (`code-effect`)
 
-Required when `effect` is `code`. `type` and `direction` stay in the shape but code effects ignore them. Validation and the shape are always on, so stored code effects survive the `e_code_interactions` experiment being turned off or Pro being deactivated.
+Required when `effect` is `code`. `type` and `direction` stay in the shape but code effects ignore them. Code effects can only be created and their code changed through MCP. The editor can change only `selected` and the `value` of each param. A document save from the editor restores the stored `code_effect` under the same `interaction_id` and applies only those two changes to it, and drops a `code` interaction that has no stored effect. The shape is always validated, so stored code effects survive the `e_code_interactions` experiment being turned off or Pro being deactivated.
 
 | Field | Prop type | Description |
 |-------|-----------|-------------|
