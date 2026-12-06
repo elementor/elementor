@@ -410,6 +410,46 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		$this->assertTrue( $result );
 	}
 
+	/**
+	 * @dataProvider invalid_fx_versions
+	 */
+	public function test_validate__rejects_an_invalid_fx_version( $fx_version ) {
+		// Arrange.
+		$option = $this->create_code_effect_option( [ 'fx_version' => [ '$$type' => 'number', 'value' => $fx_version ] ] );
+
+		// Act.
+		$result = Code_Effect_Option_Prop_Type::make()->validate( $option );
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function invalid_fx_versions(): array {
+		return [
+			'zero' => [ 0 ],
+			'negative' => [ -1 ],
+			'fraction' => [ 1.5 ],
+		];
+	}
+
+	public function test_validate__ignores_numeric_constraints_on_a_non_numeric_control() {
+		// Arrange.
+		$params = $this->params_prop( [ $this->create_code_effect_param( [
+			'control' => $this->string_prop( 'text' ),
+			'value' => $this->string_prop( 'a' ),
+			'default' => $this->string_prop( 'a' ),
+			'min' => [ '$$type' => 'number', 'value' => 3 ],
+			'max' => [ '$$type' => 'number', 'value' => 2 ],
+			'step' => [ '$$type' => 'number', 'value' => 0 ],
+		] ) ] );
+
+		// Act.
+		$result = Code_Effect_Params_Prop_Type::make()->validate( $params );
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
 	public function test_sanitize__keeps_fx_version_and_the_code_string_unchanged() {
 		// Arrange.
 		$code = '({ element }) => { if ( 1 < 2 && "<b>" ) { element.title = \'a\\\\b\'; } }';

@@ -3,6 +3,7 @@
 namespace Elementor\Modules\GuidedTours;
 
 use Elementor\Includes\EditorAssetsAPI;
+use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -18,8 +19,20 @@ class Tours_Repository {
 	const LAUNCH_MODE_AUTO = 'auto';
 	const LAUNCH_MODE_MENU = 'menu';
 
+	const CONTEXT_EDITOR = 'editor';
+	const CONTEXT_ADMIN = 'admin';
+
 	private const ALLOWED_SIDES = [ 'top', 'right', 'bottom', 'left' ];
 	private const ALLOWED_LAUNCH_MODES = [ self::LAUNCH_MODE_AUTO, self::LAUNCH_MODE_MENU ];
+
+	const ALLOWED_STEP_ACTIONS = [ 'open-atomic-elements', 'open-my-widgets', 'open-legacy-elements' ];
+
+	private $is_experiment_active;
+
+	public function __construct( ?callable $is_experiment_active = null ) {
+		$this->is_experiment_active = $is_experiment_active
+			?? fn( string $name ) => (bool) Plugin::$instance->experiments->is_feature_active( $name );
+	}
 
 	public function get_eligible_tour( string $screen_id, array $roles, bool $is_entry_screen = false, ?callable $has_progress = null ): array {
 		foreach ( $this->get_active_tours() as $tour ) {
@@ -38,11 +51,21 @@ class Tours_Repository {
 		) );
 	}
 
-	public function get_menu_tours( array $roles ): array {
+	public function get_menu_tours( array $roles, string $context ): array {
 		return array_values( array_filter(
 			$this->get_restartable_tours( $roles ),
 			fn( array $tour ) => in_array( self::LAUNCH_MODE_MENU, $tour['launch_modes'], true )
+				&& $this->belongs_to_context( $tour, $context )
 		) );
+	}
+
+	public function belongs_to_context( array $tour, string $context ): bool {
+		if ( self::CONTEXT_EDITOR === $context ) {
+			return in_array( Module::EDITOR_SCREEN_ID, $tour['screens'], true );
+		}
+
+		return self::CONTEXT_ADMIN === $context
+			&& (bool) array_diff( $tour['screens'], [ Module::EDITOR_SCREEN_ID ] );
 	}
 
 	public function get_tour_by_id( string $tour_id, array $roles ): array {
@@ -67,12 +90,22 @@ class Tours_Repository {
 		foreach ( $index['tours'] as $tour_id => $tour_reference ) {
 			$tour = $this->get_tour( $tour_id, $tour_reference );
 
-			if ( ! empty( $tour['version'] ) ) {
+			if ( ! empty( $tour['version'] ) && $this->are_required_experiments_active( $tour ) ) {
 				$tours[] = $tour;
 			}
 		}
 
 		return $tours;
+	}
+
+	private function are_required_experiments_active( array $tour ): bool {
+		foreach ( $tour['required_experiments'] as $experiment_name ) {
+			if ( ! ( $this->is_experiment_active )( $experiment_name ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private function get_tour( $tour_id, $tour_reference ): array {
@@ -130,6 +163,9 @@ class Tours_Repository {
 			'roles' => array_values( array_filter( array_map( 'sanitize_key', $tour['roles'] ) ) ),
 			'steps' => $steps,
 			'launch_modes' => $this->normalize_launch_modes( $tour['launch_modes'] ?? null ),
+			'required_experiments' => is_array( $tour['required_experiments'] ?? null )
+				? array_values( array_filter( array_map( 'sanitize_key', $tour['required_experiments'] ) ) )
+				: [],
 		];
 
 		if ( ! empty( $tour['restart_label'] ) && is_string( $tour['restart_label'] ) ) {
@@ -224,6 +260,10 @@ class Tours_Repository {
 			'side' => $step['side'],
 		];
 
+		if ( in_array( $step['action'] ?? null, self::ALLOWED_STEP_ACTIONS, true ) ) {
+			$normalized['action'] = $step['action'];
+		}
+
 		foreach ( [ 'next_url', 'url' ] as $url_key ) {
 			$admin_url = $this->normalize_admin_url( $step[ $url_key ] ?? '' );
 
@@ -251,7 +291,7 @@ class Tours_Repository {
 
 	private function is_eligible( array $tour, string $screen_id, array $roles, bool $is_entry_screen, ?callable $has_progress ): bool {
 		$is_on_tour_screen = in_array( $screen_id, $tour['screens'] ?? [], true )
-			|| ( $is_entry_screen && ! empty( $tour['invitation'] ) )
+			|| ( $is_entry_screen && ! empty( $tour['invitation'] ) && $this->belongs_to_context( $tour, self::CONTEXT_ADMIN ) )
 			|| ( null !== $has_progress && $has_progress( $tour ) );
 
 		return ! empty( $tour['version'] )

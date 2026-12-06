@@ -67,7 +67,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 
 	public function test_register__defaults_source_to_code() {
 		// Arrange.
-		$definition = $this->read_example( 'icon-button.json' );
+		$definition = $this->read_fixture();
 		unset( $definition['source'] );
 
 		// Act.
@@ -84,7 +84,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 			->title( 'Icon button' )
 			->template( $this->build_icon_button_template() )
 			->general( $json['general'] )
-			->style( [ 'quick_edit' => $json['style']['quick_edit'] ] )
+			->style( [ 'sections' => $json['style']['sections'] ] )
 			->default_style( 'root', $this->build_icon_button_root_style() );
 
 		// Act.
@@ -96,13 +96,13 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertTrue( $registered );
 		$this->assertEquals( $json['template'], $this->strip_builder_defaults( $registered_definition['template'] ) );
 		$this->assertEquals( $json['style']['defaults'], $registered_definition['style']['defaults'] );
-		$this->assertSame( $json['style']['quick_edit'], $registered_definition['style']['quick_edit'] );
+		$this->assertEquals( $json['style']['sections'], $registered_definition['style']['sections'] );
 	}
 
 	public function test_register__rejects_a_declared_site_source() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
-		$definition = $this->read_example( 'icon-button.json' );
+		$definition = $this->read_fixture();
 		$definition['source'] = Widget_Definition::SOURCE_SITE;
 
 		// Act.
@@ -116,7 +116,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	public function test_register__drops_invalid_definition_with_doing_it_wrong() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
-		$definition = $this->read_example( 'icon-button.json' );
+		$definition = $this->read_fixture();
 		$definition['template']['elements'][0]['widgetType'] = 'e-tabs';
 
 		// Act.
@@ -130,8 +130,8 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	public function test_register__rejects_duplicate_id() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
-		$this->registry->register( $this->read_example( 'icon-button.json' ) );
-		$duplicate = $this->read_example( 'icon-button.json' );
+		$this->registry->register( $this->read_fixture() );
+		$duplicate = $this->read_fixture();
 		$duplicate['title'] = 'Duplicate';
 
 		// Act.
@@ -169,7 +169,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 			],
 		];
 		$definition['style']['defaults']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
-		$definition['style']['appearance'][0]['options'][1]['styles']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
+		$definition['style']['sections'][0]['fields'][0]['options'][1]['styles']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
 
 		// Act.
 		$this->registry->register( $definition );
@@ -177,7 +177,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		// Assert.
 		$registered = $this->registry->get( 'elementor/pricing-card' );
 		$default_props = $registered['style']['defaults']['root']['variants'][0]['props'];
-		$preset_props = $registered['style']['appearance'][0]['options'][1]['styles']['root']['variants'][0]['props'];
+		$preset_props = $registered['style']['sections'][0]['fields'][0]['options'][1]['styles']['root']['variants'][0]['props'];
 
 		$this->assertSame( Escaped_Html_Prop_Type::generate( 'Pro' ), $registered['template']['elements'][1]['settings']['title'] );
 
@@ -190,7 +190,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	public function test_register__rejects_a_code_definition_in_the_site_namespace() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
-		$definition = $this->read_example( 'icon-button.json' );
+		$definition = $this->read_fixture();
 		$definition['id'] = Site_Definition_Fixture::WIDGET_ID;
 
 		// Act.
@@ -332,5 +332,9 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 
 	private function read_example( string $file ): array {
 		return json_decode( file_get_contents( self::EXAMPLES_DIR . $file ), true );
+	}
+
+	private function read_fixture(): array {
+		return json_decode( file_get_contents( __DIR__ . '/fixtures/icon-button.json' ), true );
 	}
 }

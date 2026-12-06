@@ -26,6 +26,8 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		'switch' => 'boolean',
 	];
 
+	const NUMERIC_CONTROLS = [ 'number', 'slider' ];
+
 	const VALUE_FIELDS = [ 'value', 'default' ];
 
 	const MAX_LABEL_LENGTH = 60;
@@ -78,12 +80,16 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 
 		$control = $value['control']['value'];
 
-		return $this->has_valid_numeric_constraints( $value )
+		return $this->has_valid_numeric_constraints( $value, $control )
 			&& $this->has_valid_select_options( $value )
 			&& $this->has_valid_field_values( $value, $control );
 	}
 
-	private function has_valid_numeric_constraints( array $value ): bool {
+	private function has_valid_numeric_constraints( array $value, string $control ): bool {
+		if ( ! in_array( $control, self::NUMERIC_CONTROLS, true ) ) {
+			return true;
+		}
+
 		$min = $this->get_number( $value, 'min' );
 		$max = $this->get_number( $value, 'max' );
 		$step = $this->get_number( $value, 'step' );
