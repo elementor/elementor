@@ -75,6 +75,48 @@ class Atomic_Form_Widget_Promotion {
 				'icon' => 'eicon-atomic-checkbox',
 				'categories' => '["atomic-form"]',
 			],
+			[
+				'name' => 'e-form-radio-button',
+				'title' => __( 'Radio button', 'elementor' ),
+				'icon' => 'eicon-atomic-radiobutton',
+				'categories' => '["atomic-form"]',
+			],
+			[
+				'name' => 'e-form-date-picker',
+				'title' => __( 'Date picker', 'elementor' ),
+				'icon' => 'eicon-atomic-date-picker',
+				'categories' => '["atomic-form"]',
+			],
+			[
+				'name' => 'e-form-time-picker',
+				'title' => __( 'Time picker', 'elementor' ),
+				'icon' => 'eicon-atomic-time-picker',
+				'categories' => '["atomic-form"]',
+			],
+			[
+				'name' => 'e-form-select',
+				'title' => __( 'Select', 'elementor' ),
+				'icon' => 'eicon-atomic-select',
+				'categories' => '["atomic-form"]',
+			],
+			[
+				'name' => 'e-form-file-upload',
+				'title' => __( 'File Upload', 'elementor' ),
+				'icon' => 'eicon-atomic-file-upload',
+				'categories' => '["atomic-form"]',
+			],
+			[
+				'name' => 'e-form-hidden',
+				'title' => __( 'Hidden', 'elementor' ),
+				'icon' => 'eicon-atomic-form-hidden',
+				'categories' => '["atomic-form"]',
+			],
+			[
+				'name' => 'e-form-honeypot',
+				'title' => __( 'Honeypot', 'elementor' ),
+				'icon' => 'eicon-atomic-form-honeypot',
+				'categories' => '["atomic-form"]',
+			],
 		];
 	}
 
