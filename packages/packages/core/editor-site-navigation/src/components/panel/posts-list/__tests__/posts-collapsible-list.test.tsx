@@ -410,7 +410,10 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		);
 
 		// Assert.
-		expect( screen.getByRole( 'group', { name: 'Pages' } ) ).toHaveAttribute( 'aria-busy', 'true' );
+		const list = screen.getByRole( 'list' );
+
+		expect( list ).toHaveAttribute( 'aria-busy', 'true' );
+		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 2 );
 		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
 	} );
 
@@ -429,7 +432,10 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		);
 
 		// Assert.
-		expect( screen.getByRole( 'group', { name: 'Pages' } ) ).toHaveAttribute( 'aria-busy', 'false' );
+		const list = screen.getByRole( 'list' );
+
+		expect( list ).toHaveAttribute( 'aria-busy', 'false' );
+		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 2 );
 	} );
 
 	it( 'announces "No results found" through a polite live region', () => {

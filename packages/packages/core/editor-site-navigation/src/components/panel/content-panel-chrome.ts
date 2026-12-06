@@ -187,3 +187,9 @@ export const contentPanelVisuallyHiddenSx = {
 	whiteSpace: 'nowrap',
 	width: '1px',
 } as const;
+
+export const contentPanelStaleListSx = {
+	opacity: 0.5,
+	pointerEvents: 'none',
+	transition: 'opacity 150ms',
+} as const;

@@ -17,7 +17,7 @@ import {
 	isSiteContentTrashFilterActive,
 	serializeSiteContentStatusFilters,
 } from '../../../site-content-status-filter';
-import { contentPanelVisuallyHiddenSx } from '../content-panel-chrome';
+import { contentPanelStaleListSx, contentPanelVisuallyHiddenSx } from '../content-panel-chrome';
 import ContentPanelSectionToolbar from '../content-panel-section-toolbar';
 import { PostTypeSiteContentEmptyState } from '../post-type-site-content-empty-state';
 import SectionAddButton from '../section-add-button';
@@ -25,8 +25,6 @@ import CollapsibleList from './collapsible-list';
 import ErrorState from './error-state';
 import PostListItem from './post-list-item';
 import PostListPaginationActions from './post-list-pagination-actions';
-
-const staleListSx = { opacity: 0.5, pointerEvents: 'none', transition: 'opacity 150ms' } as const;
 
 type Props = {
 	isOpenByDefault?: boolean;
@@ -168,33 +166,25 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		sectionTitle
 	);
 
+	const liveRegion = (
+		<Box aria-live="polite" role="status" sx={ showNoResults ? { py: 2, px: 2 } : contentPanelVisuallyHiddenSx }>
+			{ showNoResults && (
+				<Typography variant="body2" color="text.secondary">
+					{ __( 'No results found', 'elementor' ) }
+				</Typography>
+			) }
+			{ isNarrowed && ! isStale && posts.length > 0 && resultCountLabel }
+		</Box>
+	);
+
 	const listBody = showEmptyState ? (
 		<PostTypeSiteContentEmptyState type={ type } />
 	) : (
 		<>
-			<Box
-				aria-live="polite"
-				role="status"
-				sx={ showNoResults ? { py: 2, px: 2 } : contentPanelVisuallyHiddenSx }
-			>
-				{ showNoResults && (
-					<Typography variant="body2" color="text.secondary">
-						{ __( 'No results found', 'elementor' ) }
-					</Typography>
-				) }
-				{ isNarrowed && ! isStale && posts.length > 0 && resultCountLabel }
-			</Box>
-			<Box ref={ listTopRef } />
-			<Box
-				aria-busy={ isStale }
-				aria-label={ sectionTitle }
-				role="group"
-				sx={ isStale ? staleListSx : undefined }
-			>
-				{ displayedPosts.map( ( post ) => {
-					return <PostListItem key={ post.id } post={ post } />;
-				} ) }
-			</Box>
+			<Box aria-hidden component="li" ref={ listTopRef } sx={ { listStyle: 'none' } } />
+			{ displayedPosts.map( ( post ) => {
+				return <PostListItem key={ post.id } post={ post } />;
+			} ) }
 			{ ! isTrashFilter && [ 'duplicate', 'create' ].includes( editMode.mode ) && <PostListItem /> }
 			<PostListPaginationActions
 				canLoadMore={ pagination.canLoadMore }
@@ -224,7 +214,13 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		return (
 			<Box sx={ { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, width: '100%' } }>
 				{ sectionToolbar }
-				<Box sx={ { flex: 1, minHeight: 0, overflow: 'auto' } }>{ listBody }</Box>
+				{ liveRegion }
+				<Box
+					aria-busy={ isStale }
+					sx={ { flex: 1, minHeight: 0, overflow: 'auto', ...( isStale ? contentPanelStaleListSx : {} ) } }
+				>
+					{ listBody }
+				</Box>
 			</Box>
 		);
 	}
@@ -234,9 +230,15 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 			count={ displayCount }
 			countChipLabel={ countChipLabel }
 			headerRef={ sectionHeaderRef }
+			isBusy={ isStale }
 			isOpen={ isOpen }
 			onOpenChange={ setIsOpen }
-			sectionToolbar={ sectionToolbar }
+			sectionToolbar={
+				<>
+					{ sectionToolbar }
+					{ liveRegion }
+				</>
+			}
 			title={ sectionTitle }
 		>
 			{ listBody }
