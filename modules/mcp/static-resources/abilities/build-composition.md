@@ -90,6 +90,64 @@ Some elements have internal tree structures (nesting). When using these elements
 - `allowed_child_types` lists which element types can be nested inside
 - `allowed_parents` lists which element types this element can be placed inside
 
+## MENU
+`e-menu` is a navigation menu. Always send the full skeleton — never bare shells:
+
+```xml
+<e-menu configuration-id="Main Menu">
+  <e-menu-items configuration-id="Menu Items">
+    <e-menu-entry configuration-id="Home Entry">
+      <e-menu-item configuration-id="Home Item">
+        <e-paragraph configuration-id="Home Label"/>
+      </e-menu-item>
+    </e-menu-entry>
+    <e-menu-entry configuration-id="About Entry">
+      <e-menu-item configuration-id="About Item">
+        <e-paragraph configuration-id="About Label"/>
+      </e-menu-item>
+    </e-menu-entry>
+  </e-menu-items>
+  <e-menu-toggle configuration-id="Menu Toggle">
+    <e-menu-toggle-closed configuration-id="Toggle Closed">
+      <e-svg configuration-id="Open Icon"/>
+    </e-menu-toggle-closed>
+    <e-menu-toggle-open configuration-id="Toggle Open">
+      <e-svg configuration-id="Close Icon"/>
+    </e-menu-toggle-open>
+  </e-menu-toggle>
+</e-menu>
+```
+
+- Shells are locked: `e-menu-items`, `e-menu-toggle`, `e-menu-toggle-closed` and `e-menu-toggle-open` cannot be removed or reordered, only filled. Each `e-menu-entry` holds exactly one `e-menu-item`.
+- An `e-menu-item` has no text of its own: its label is a child text widget (`e-heading`, `e-paragraph`, ...). An empty item renders nothing and returns a `menu_item_empty` warning.
+- Put the `link` on the `e-menu-item`, not on the label.
+- Toggle icons: get `svg` values from `elementor/find-icons` (e.g. a bars icon for closed, an x icon for open). An empty toggle state gets the default icon and returns a `menu_toggle_state_empty` warning.
+- Mobile behavior is set in `element_config` on `e-menu` (`collapse-breakpoint`, `collapsed-position`, `collapsed-submenus`, `open-submenus-on`); read the values from `elementor/get-widget-schemas`.
+- Style the labels and items with `&:hover` and `@media(--mobile)` blocks.
+
+```json
+"element_config": {
+  "Main Menu": { "menu-name": "Primary", "collapse-breakpoint": "mobile", "collapsed-position": "overlay" },
+  "Home Item": { "link": { "destination": "https://example.com/", "tag": "a" } },
+  "Home Label": { "paragraph": "Home" },
+  "About Item": { "link": { "destination": "https://example.com/about", "tag": "a" } },
+  "About Label": { "paragraph": "About" },
+  "Open Icon": { "svg": { "value": "fa-solid fa-bars", "library": "fa-solid" } },
+  "Close Icon": { "svg": { "value": "fa-solid fa-xmark", "library": "fa-solid" } }
+},
+"style": {
+  "Menu Items": "display: flex; gap: 2rem; @media(--mobile) { flex-direction: column; gap: 1rem; }",
+  "Home Label": "color: #171714; font-weight: 500; &:hover { color: #6b4eff; }",
+  "About Label": "color: #171714; font-weight: 500; &:hover { color: #6b4eff; }"
+},
+"classes": {
+  "Home Label": ["Nav Link"],
+  "About Label": ["Nav Link"]
+}
+```
+
+Keys in `element_config`, `style` and `classes` must match a `configuration-id` in `xml_structure`; a key that matches none is ignored with a `configuration_id_not_found` warning.
+
 # CONFIGURATION
 - Map configuration-id → element_config (props) + style (plain CSS string) + classes (global class labels)
 - **element_config uses plain JSON values** — send scalars and objects exactly as shown in the widget schema.
