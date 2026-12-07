@@ -8,7 +8,7 @@ import { __ } from '@wordpress/i18n';
 import { type ExtendedWindow, type ToggleActionProps } from '../../../types';
 
 export default function useActionProps(): ToggleActionProps {
-	const { isActive, isBlocked } = useRouteStatus( 'navigator' );
+	const { isActive, isBlocked } = useRouteStatus( 'navigator', { allowedEditModes: [ 'edit' ] } );
 
 	return {
 		title: __( 'Structure', 'elementor' ),
