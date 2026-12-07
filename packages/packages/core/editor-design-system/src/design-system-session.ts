@@ -108,6 +108,10 @@ export function skipElementsPanelRestore() {
 	}
 }
 
+export function hasActiveSession() {
+	return session !== null;
+}
+
 export function endSession() {
 	pendingContext = null;
 

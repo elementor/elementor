@@ -10,6 +10,7 @@ import {
 import {
 	captureOpenContext,
 	endSession,
+	hasActiveSession,
 	readCurrentDocumentId,
 	selectElement,
 	skipElementsPanelRestore,
@@ -54,6 +55,23 @@ describe( 'design system session', () => {
 
 	it( 'should end with null when no session is active', () => {
 		expect( endSession() ).toBeNull();
+	} );
+
+	it( 'should report whether a session is active', () => {
+		// Assert.
+		expect( hasActiveSession() ).toBe( false );
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( hasActiveSession() ).toBe( true );
+
+		// Act.
+		endSession();
+
+		// Assert.
+		expect( hasActiveSession() ).toBe( false );
 	} );
 
 	it( 'should remember the current document id when the session starts', () => {

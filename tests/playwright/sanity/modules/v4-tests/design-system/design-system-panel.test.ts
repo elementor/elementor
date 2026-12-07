@@ -3,7 +3,9 @@ import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import DesignSystemPage from './design-system-page';
-import { cleanupDesignSystemData, DESIGN_SYSTEM_SIDEBAR_EXPERIMENTS, initDesignSystemTest } from './utils';
+import { cleanupDesignSystemData, createTestClass, DESIGN_SYSTEM_SIDEBAR_EXPERIMENTS, initDesignSystemTest } from './utils';
+import { deleteClassFromClassManager } from '../global-classes/utils';
+import { timeouts } from '../../../../config/timeouts';
 
 test.describe( 'Design System Panel @v4-tests', () => {
 	let wpAdmin: WpAdminPage;
@@ -468,6 +470,41 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			await designSystem.getSidebarRailButton( 'Add Element' ).click();
 			await designSystem.unsavedChangesDialog.getByRole( 'button', { name: 'Discard', exact: true } ).click();
 			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+			await expect( designSystem.panelHeading ).toBeHidden();
+		} );
+	} );
+
+	test( 'The chosen rail destination opens after saved Design System changes reload the document', async ( { apiRequests } ) => {
+		const className = 'rail-destination-class';
+
+		await test.step( 'Seed a class and reload the editor so it is loaded', async () => {
+			await createTestClass( apiRequests, page.context().request, { id: 'e-gc-rail-destination', label: className } );
+			editor = await wpAdmin.openNewPage();
+			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+		} );
+
+		await test.step( 'Delete the class in Classes and save', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await designSystem.switchToClassesFromHome();
+			await deleteClassFromClassManager( page, className );
+
+			const [ response ] = await Promise.all( [
+				page.waitForResponse(
+					( res ) => res.url().includes( 'global-classes' ) && 'PUT' === res.request().method(),
+					{ timeout: timeouts.longAction },
+				),
+				designSystem.classesSaveButton.click(),
+			] );
+			expect( response.ok() ).toBe( true );
+		} );
+
+		await test.step( 'Click Page Settings in the rail', async () => {
+			await designSystem.getSidebarRailButton( 'Page Settings' ).click();
+		} );
+
+		await test.step( 'Page Settings is open and the Add panel is not', async () => {
+			await expect.poll( () => isV1RouteActive( 'panel/page-settings' ) ).toBe( true );
+			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
 			await expect( designSystem.panelHeading ).toBeHidden();
 		} );
 	} );

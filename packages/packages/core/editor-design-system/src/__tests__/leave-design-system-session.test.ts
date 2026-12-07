@@ -8,7 +8,7 @@ import {
 } from '@elementor/editor-v1-adapters';
 
 import { endSession, skipElementsPanelRestore, startSession } from '../design-system-session';
-import { leaveDesignSystem } from '../leave-design-system';
+import { leaveDesignSystem, leaveDesignSystemForNavigation } from '../leave-design-system';
 
 jest.mock( '@elementor/editor-documents', () => ( {
 	reloadCurrentDocument: jest.fn( () => Promise.resolve() ),
@@ -41,6 +41,8 @@ function mockCurrentDocument( id: number | null ) {
 		( id === null ? null : { id } ) as ReturnType< typeof getV1CurrentDocument >
 	);
 }
+
+const flushPromises = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 describe( 'leaveDesignSystem with the real session', () => {
 	beforeEach( () => {
@@ -120,6 +122,94 @@ describe( 'leaveDesignSystem with the real session', () => {
 
 			// Assert.
 			expect( reloadCurrentDocument ).toHaveBeenCalledTimes( 1 );
+		} );
+	} );
+
+	describe( 'leaving for a rail destination', () => {
+		it( 'should proceed only after the reload resolved when globals changed', async () => {
+			// Arrange.
+			let resolveReload: () => void = () => {};
+			jest.mocked( reloadCurrentDocument ).mockReturnValueOnce(
+				new Promise< void >( ( resolve ) => {
+					resolveReload = resolve;
+				} )
+			);
+			const proceed = jest.fn();
+			startSession();
+			window.dispatchEvent( new CustomEvent( 'classes:updated' ) );
+
+			// Act.
+			leaveDesignSystemForNavigation( proceed );
+			await Promise.resolve();
+
+			// Assert.
+			expect( reloadCurrentDocument ).toHaveBeenCalledTimes( 1 );
+			expect( proceed ).not.toHaveBeenCalled();
+
+			// Act.
+			resolveReload();
+			await flushPromises();
+
+			// Assert.
+			expect( proceed ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should proceed without a reload when globals did not change', async () => {
+			// Arrange.
+			const proceed = jest.fn();
+			startSession();
+
+			// Act.
+			leaveDesignSystemForNavigation( proceed );
+			await flushPromises();
+
+			// Assert.
+			expect( reloadCurrentDocument ).not.toHaveBeenCalled();
+			expect( changeEditMode ).toHaveBeenCalledWith( 'edit' );
+			expect( proceed ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should proceed synchronously when no session is active', () => {
+			// Arrange.
+			const proceed = jest.fn();
+
+			// Act.
+			leaveDesignSystemForNavigation( proceed );
+
+			// Assert.
+			expect( proceed ).toHaveBeenCalledTimes( 1 );
+			expect( changeEditMode ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should still proceed when the reload rejects', async () => {
+			// Arrange.
+			jest.mocked( reloadCurrentDocument ).mockRejectedValueOnce( new Error( 'reload failed' ) );
+			const proceed = jest.fn();
+			startSession();
+			window.dispatchEvent( new CustomEvent( 'classes:updated' ) );
+
+			// Act.
+			leaveDesignSystemForNavigation( proceed );
+			await flushPromises();
+
+			// Assert.
+			expect( proceed ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should not reload again when the exit detector leaves afterwards', async () => {
+			// Arrange.
+			const proceed = jest.fn();
+			startSession();
+			window.dispatchEvent( new CustomEvent( 'classes:updated' ) );
+
+			// Act: the chosen destination opens, the panel leaves the store and the detector runs.
+			leaveDesignSystemForNavigation( proceed );
+			await flushPromises();
+			await leaveDesignSystem( { restoreContext: false } );
+
+			// Assert.
+			expect( reloadCurrentDocument ).toHaveBeenCalledTimes( 1 );
+			expect( changeEditMode ).toHaveBeenCalledTimes( 1 );
 		} );
 	} );
 

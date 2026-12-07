@@ -3,7 +3,7 @@ import { setElementsPanelRestoreTab } from '@elementor/editor-elements-panel';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { changeEditMode, getCurrentEditMode } from '@elementor/editor-v1-adapters';
 
-import { endSession, readCurrentDocumentId, selectElement } from './design-system-session';
+import { endSession, hasActiveSession, readCurrentDocumentId, selectElement } from './design-system-session';
 
 const DESIGN_SYSTEM_EDIT_MODE = 'design-system';
 
@@ -39,4 +39,19 @@ export async function leaveDesignSystem( { restoreContext }: { restoreContext: b
 // one, and the incoming document loads with fresh globals anyway. No current document means a switch is in flight.
 function hasLeftDocument( sessionDocumentId: number | null, restoreContext: boolean ) {
 	return ! restoreContext && sessionDocumentId !== null && readCurrentDocumentId() !== sessionDocumentId;
+}
+
+// For rail destinations: the document must be reloaded (when globals changed) before the chosen destination opens,
+// otherwise the reload's own panel route resets it to the Add panel. A failed reload must not strand the user here.
+// With no reload needed `proceed` runs one microtask later; with no session (Design System not open) it runs at once.
+export function leaveDesignSystemForNavigation( proceed: () => void ) {
+	if ( ! hasActiveSession() ) {
+		proceed();
+
+		return;
+	}
+
+	leaveDesignSystem( { restoreContext: false } )
+		.catch( () => {} )
+		.then( proceed );
 }
