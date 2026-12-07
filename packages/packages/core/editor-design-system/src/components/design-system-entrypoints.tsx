@@ -5,6 +5,7 @@ import {
 	__useActiveDocumentActions as useActiveDocumentActions,
 } from '@elementor/editor-documents';
 import { useOnSwitchToLegacyElementsPanel } from '@elementor/editor-elements-panel';
+import { __useOpenPanelId as useOpenPanelId } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { SaveChangesDialog, ThemeProvider, useDialog } from '@elementor/editor-ui';
 import {
@@ -96,16 +97,18 @@ export function DesignSystemEntrypoints() {
 		}
 	} );
 
-	const wasOpenRef = useRef( isOpen );
+	// Watch the panel store, not `isOpen`: `isOpen` also turns false when only the edit mode changes (Ctrl+P preview).
+	const isDesignSystemInStore = useOpenPanelId() === PANEL_ID;
+	const wasInStoreRef = useRef( isDesignSystemInStore );
 
 	useEffect( () => {
-		if ( isEditorExperienceEnabled() && wasOpenRef.current && ! isOpen ) {
+		if ( isEditorExperienceEnabled() && wasInStoreRef.current && ! isDesignSystemInStore ) {
 			// The panel left the store without its own close(): another rail item, a route change or a document switch.
-			void leaveDesignSystem( { restoreContext: false } );
+			leaveDesignSystem( { restoreContext: false } ).catch( () => {} );
 		}
 
-		wasOpenRef.current = isOpen;
-	}, [ isOpen ] );
+		wasInStoreRef.current = isDesignSystemInStore;
+	}, [ isDesignSystemInStore ] );
 
 	useEffect( () => {
 		const handler = ( event: Event ) => {

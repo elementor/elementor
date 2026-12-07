@@ -37,7 +37,7 @@ jest.mock( '../../design-system-panel', () => ( {
 } ) );
 
 jest.mock( '../../design-system-session', () => ( { captureOpenContext: jest.fn() } ) );
-jest.mock( '../../leave-design-system', () => ( { leaveDesignSystem: jest.fn() } ) );
+jest.mock( '../../leave-design-system', () => ( { leaveDesignSystem: jest.fn( () => Promise.resolve() ) } ) );
 jest.mock( '../../leave-requester', () => ( {
 	requestLeave: jest.fn( ( after: () => void ) => after() ),
 } ) );
@@ -59,6 +59,10 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	routeOpenEvent: jest.fn( ( route: string ) => `route:open:${ route }` ),
 } ) );
 
+jest.mock( '@elementor/editor-panels', () => ( {
+	__useOpenPanelId: jest.fn( () => null ),
+} ) );
+
 jest.mock( '@elementor/editor-sidebar', () => ( {
 	isEditorExperienceEnabled: jest.fn( () => false ),
 } ) );
@@ -75,6 +79,7 @@ jest.mock( '@wordpress/i18n', () => ( {
 	__: ( str: string ) => str,
 } ) );
 
+import { __useOpenPanelId as useOpenPanelId } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { __privateListenTo as listenTo, __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
 
@@ -114,6 +119,7 @@ describe( 'DesignSystemEntrypoints', () => {
 		} );
 
 		jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
+		jest.mocked( useOpenPanelId ).mockReturnValue( null );
 		jest.mocked( getActiveDesignSystemView ).mockReturnValue( null );
 		mockUseActiveDocument.mockReturnValue( null );
 
@@ -453,18 +459,47 @@ describe( 'DesignSystemEntrypoints', () => {
 				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 			} );
 
-			it( 'should leave without restoring context when the panel closes without its own close', () => {
+			it( 'should leave without restoring context when the panel leaves the store without its own close', () => {
 				// Arrange.
 				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
 				const { rerender } = render( <DesignSystemEntrypoints /> );
 
 				// Act.
 				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
+				jest.mocked( useOpenPanelId ).mockReturnValue( null );
 				rerender( <DesignSystemEntrypoints /> );
 
 				// Assert.
 				expect( leaveDesignSystem ).toHaveBeenCalledTimes( 1 );
 				expect( leaveDesignSystem ).toHaveBeenCalledWith( { restoreContext: false } );
+			} );
+
+			it( 'should leave when another panel replaces Design System in the store', () => {
+				// Arrange.
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'editing-panel' );
+				rerender( <DesignSystemEntrypoints /> );
+
+				// Assert.
+				expect( leaveDesignSystem ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'should not leave when isOpen turns false but Design System is still the open panel (e.g. preview mode)', () => {
+				// Arrange.
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: true } );
+				rerender( <DesignSystemEntrypoints /> );
+
+				// Assert.
+				expect( leaveDesignSystem ).not.toHaveBeenCalled();
 			} );
 
 			it( 'should not leave while the panel stays closed or open', () => {
@@ -473,12 +508,32 @@ describe( 'DesignSystemEntrypoints', () => {
 
 				// Act.
 				rerender( <DesignSystemEntrypoints /> );
-				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
 				rerender( <DesignSystemEntrypoints /> );
 				rerender( <DesignSystemEntrypoints /> );
 
 				// Assert.
 				expect( leaveDesignSystem ).not.toHaveBeenCalled();
+			} );
+
+			it( 'should not surface a rejected leave as an unhandled rejection', async () => {
+				// Arrange.
+				jest.mocked( leaveDesignSystem ).mockRejectedValueOnce( new Error( 'reload failed' ) );
+				const onUnhandled = jest.fn();
+				process.on( 'unhandledRejection', onUnhandled );
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				jest.mocked( useOpenPanelId ).mockReturnValue( null );
+				rerender( <DesignSystemEntrypoints /> );
+				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+				// Assert.
+				expect( leaveDesignSystem ).toHaveBeenCalledTimes( 1 );
+				expect( onUnhandled ).not.toHaveBeenCalled();
+
+				process.off( 'unhandledRejection', onUnhandled );
 			} );
 		} );
 
@@ -486,10 +541,12 @@ describe( 'DesignSystemEntrypoints', () => {
 			// Arrange.
 			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+			jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
 			const { rerender } = render( <DesignSystemEntrypoints /> );
 
 			// Act.
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
+			jest.mocked( useOpenPanelId ).mockReturnValue( null );
 			rerender( <DesignSystemEntrypoints /> );
 
 			// Assert.

@@ -15,7 +15,7 @@ import {
 } from '@elementor/store';
 import { act, fireEvent, renderHook, screen } from '@testing-library/react';
 
-import { createPanel, isPanelOpen, type PanelDeclaration, registerPanel } from '../api';
+import { createPanel, isPanelOpen, type PanelDeclaration, registerPanel, useOpenPanelId } from '../api';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '../components/external';
 import Panels from '../components/internal/panels';
 import { slice } from '../store';
@@ -407,9 +407,11 @@ describe( 'panels api', () => {
 } );
 
 describe( 'isPanelOpen', () => {
+	let store: ReturnType< typeof __createStore >;
+
 	beforeEach( () => {
 		__registerSlice( slice );
-		__createStore();
+		store = __createStore();
 	} );
 
 	afterEach( () => {
@@ -449,6 +451,33 @@ describe( 'isPanelOpen', () => {
 
 		// Assert.
 		expect( isPanelOpen( 'editing-panel' ) ).toBe( false );
+	} );
+
+	it( 'should expose the open panel id from the store regardless of the route or edit mode', () => {
+		// Arrange.
+		jest.mocked( isRouteActive ).mockReturnValue( false );
+		const { result } = renderHook( () => useOpenPanelId(), {
+			wrapper: ( { children } ) => <StoreProvider store={ store }>{ children }</StoreProvider>,
+		} );
+
+		// Assert.
+		expect( result.current ).toBeNull();
+
+		// Act.
+		act( () => {
+			__dispatch( slice.actions.open( 'design-system' ) );
+		} );
+
+		// Assert.
+		expect( result.current ).toBe( 'design-system' );
+
+		// Act.
+		act( () => {
+			__dispatch( slice.actions.close() );
+		} );
+
+		// Assert.
+		expect( result.current ).toBeNull();
 	} );
 } );
 

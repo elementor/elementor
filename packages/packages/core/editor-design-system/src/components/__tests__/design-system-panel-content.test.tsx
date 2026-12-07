@@ -458,7 +458,12 @@ describe( 'DesignSystemPanelContent', () => {
 			act( () => requestLeave( after ) );
 
 			// Assert.
-			expect( mockDefaultsCloseAttempt ).toHaveBeenCalled();
+			// The hub starts the chain at Default styles, then moves on to Variables.
+			expect( mockDefaultsCloseAttempt ).toHaveBeenCalledTimes( 1 );
+			expect( mockVariablesCloseAttempt ).toHaveBeenCalledTimes( 1 );
+			expect( mockDefaultsCloseAttempt.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+				mockVariablesCloseAttempt.mock.invocationCallOrder[ 0 ]
+			);
 			expect( after ).toHaveBeenCalledTimes( 1 );
 			expect( onRequestClose ).not.toHaveBeenCalled();
 		} );
@@ -474,7 +479,8 @@ describe( 'DesignSystemPanelContent', () => {
 			act( () => requestLeave( after ) );
 
 			// Assert.
-			expect( mockVariablesCloseAttempt ).toHaveBeenCalled();
+			expect( mockVariablesCloseAttempt ).toHaveBeenCalledTimes( 1 );
+			expect( mockDefaultsCloseAttempt ).not.toHaveBeenCalled();
 			expect( after ).toHaveBeenCalledTimes( 1 );
 		} );
 
@@ -488,7 +494,8 @@ describe( 'DesignSystemPanelContent', () => {
 			act( () => requestLeave( after ) );
 
 			// Assert.
-			expect( mockVariablesCloseAttempt ).toHaveBeenCalled();
+			expect( mockVariablesCloseAttempt ).toHaveBeenCalledTimes( 1 );
+			expect( mockDefaultsCloseAttempt ).not.toHaveBeenCalled();
 			expect( after ).not.toHaveBeenCalled();
 		} );
 
