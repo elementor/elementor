@@ -236,7 +236,53 @@ describe( 'DesignSystemEntrypoints', () => {
 		} );
 	} );
 
+	describe( 'open-* events — panel is already open', () => {
+		beforeEach( () => {
+			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+		} );
+
+		it.each( [
+			[ EVENT_OPEN_DEFAULTS, 'defaults' ],
+			[ EVENT_OPEN_VARIABLES, 'variables' ],
+			[ EVENT_OPEN_CLASSES, 'classes' ],
+		] )( 'should switch the section and keep the captured context when %s fires', ( eventName, expectedTab ) => {
+			// Arrange.
+			const dispatchSpy = jest.spyOn( window, 'dispatchEvent' );
+			render( <DesignSystemEntrypoints /> );
+
+			// Act.
+			act( () => {
+				dispatchWindowEvent( eventName );
+			} );
+
+			// Assert.
+			const setTabEvents = dispatchSpy.mock.calls
+				.map( ( [ e ]: [ Event ] ) => e as CustomEvent )
+				.filter( ( e: CustomEvent ) => e.type === EVENT_SET_TAB );
+
+			expect( setTabEvents ).toHaveLength( 1 );
+			expect( setTabEvents[ 0 ].detail ).toEqual( { tab: expectedTab } );
+			expect( captureOpenContext ).not.toHaveBeenCalled();
+			expect( openRoute ).not.toHaveBeenCalled();
+
+			dispatchSpy.mockRestore();
+		} );
+	} );
+
 	describe( 'open from defaults/variables/classes events (via route handoff)', () => {
+		it( 'should capture the open context before leaving through the route when the panel is closed', () => {
+			render( <DesignSystemEntrypoints /> );
+
+			act( () => {
+				dispatchWindowEvent( EVENT_OPEN_CLASSES );
+			} );
+
+			expect( captureOpenContext ).toHaveBeenCalledTimes( 1 );
+			expect( jest.mocked( captureOpenContext ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+				jest.mocked( openRoute ).mock.invocationCallOrder[ 0 ]
+			);
+		} );
+
 		it( 'should call openRoute when open-defaults event fires', () => {
 			render( <DesignSystemEntrypoints /> );
 

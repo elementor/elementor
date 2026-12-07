@@ -200,6 +200,13 @@ export function DesignSystemEntrypoints() {
 	useEffect( () => {
 		const bind = ( eventName: string, tab: DesignSystemTab ) => {
 			const handler = () => {
+				// Already open (e.g. the duplicate-label dialog after a save): keep the captured context and don't
+				// round-trip through the route, which would end the session and re-capture it as 'other'.
+				if ( isOpenRef.current ) {
+					window.dispatchEvent( new CustomEvent( EVENT_SET_TAB, { detail: { tab } } ) );
+					return;
+				}
+
 				captureOpenContext();
 				pendingTabRef.current = tab;
 				openRoute( V1_ELEMENTS_PANEL_ROUTE );
