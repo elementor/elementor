@@ -66,7 +66,7 @@ class Global_Classes_REST_API {
 			[
 				'methods' => 'GET',
 				'callback' => fn( $request ) => $this->route_wrapper( fn() => $this->all( $request ) ),
-				'permission_callback' => fn() => is_user_logged_in(),
+				'permission_callback' => fn() => current_user_can( 'edit_posts' ),
 				'args' => [
 					'context' => [
 						'type' => 'string',
@@ -85,7 +85,7 @@ class Global_Classes_REST_API {
 			[
 				'methods' => 'GET',
 				'callback' => fn( $request ) => $this->route_wrapper( fn() => $this->styles_for_post( $request ) ),
-				'permission_callback' => fn() => is_user_logged_in(),
+				'permission_callback' => fn( $request ) => $this->can_read_post_styles( $request ),
 				'args' => [
 					'context' => [
 						'type' => 'string',
@@ -108,7 +108,7 @@ class Global_Classes_REST_API {
 			[
 				'methods' => 'GET',
 				'callback' => fn( $request ) => $this->route_wrapper( fn() => $this->styles_by_ids( $request ) ),
-				'permission_callback' => fn() => is_user_logged_in(),
+				'permission_callback' => fn() => current_user_can( 'edit_posts' ),
 				'args' => [
 					'context' => [
 						'type' => 'string',
@@ -224,6 +224,12 @@ class Global_Classes_REST_API {
 				],
 			],
 		] );
+	}
+
+	private function can_read_post_styles( \WP_REST_Request $request ): bool {
+		$post_id = (int) $request->get_param( 'post_id' );
+
+		return current_user_can( 'edit_posts' ) && current_user_can( 'read_post', $post_id );
 	}
 
 	private function all( \WP_REST_Request $request ) {
