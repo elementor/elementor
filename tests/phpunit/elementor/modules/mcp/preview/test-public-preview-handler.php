@@ -29,10 +29,11 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 	const STAGED_COLOR = '#222222';
 	const MIGRATIONS_MANIFEST_HASH = 'manifest-hash';
 	const ICON_BUTTON_ID = 'elementor/icon-button';
+	const ICON_BUTTON_ROOT_PART = 'root';
 	const ICON_BUTTON_LABEL_PART = 'label';
-	const BUTTON_STYLE_PRESET = 'button_style';
-	const LIVE_BUTTON_STYLE = 'filled';
-	const STAGED_BUTTON_STYLE = 'outline';
+	const ICON_POSITION_PRESET = 'icon_position';
+	const LIVE_ICON_POSITION = 'right';
+	const STAGED_ICON_POSITION = 'left';
 
 	private Public_Preview_Handler $handler;
 
@@ -434,12 +435,12 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		new Composite_Widgets_Module();
 		$post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
 		update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
-		update_post_meta( $post_id, '_elementor_data', wp_slash( wp_json_encode( $this->make_icon_button_elements( self::LIVE_BUTTON_STYLE ) ) ) );
-		$live_preset_class = $this->get_label_preset_class( self::LIVE_BUTTON_STYLE );
-		$staged_preset_class = $this->get_label_preset_class( self::STAGED_BUTTON_STYLE );
+		update_post_meta( $post_id, '_elementor_data', wp_slash( wp_json_encode( $this->make_icon_button_elements( self::LIVE_ICON_POSITION ) ) ) );
+		$live_preset_class = $this->get_root_preset_class( self::LIVE_ICON_POSITION );
+		$staged_preset_class = $this->get_root_preset_class( self::STAGED_ICON_POSITION );
 		$live_html_before_preview = $this->render_builder_content( $post_id );
 
-		$autosave_id = $this->create_autosave_of( $post_id, wp_json_encode( $this->make_icon_button_elements( self::STAGED_BUTTON_STYLE ) ) );
+		$autosave_id = $this->create_autosave_of( $post_id, wp_json_encode( $this->make_icon_button_elements( self::STAGED_ICON_POSITION ) ) );
 		$this->activate_preview( $post_id, $autosave_id );
 
 		// Act.
@@ -506,16 +507,16 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		];
 	}
 
-	private function make_icon_button_elements( string $button_style ): array {
+	private function make_icon_button_elements( string $icon_position ): array {
 		return [
 			[
 				'id' => 'root1',
 				'elType' => 'e-flexbox',
-				'part' => 'root',
+				'part' => self::ICON_BUTTON_ROOT_PART,
 				'widget' => [
 					'id' => self::ICON_BUTTON_ID,
 					'version' => 1,
-					'values' => [ 'presets' => [ self::BUTTON_STYLE_PRESET => $button_style ] ],
+					'values' => [ 'presets' => [ self::ICON_POSITION_PRESET => $icon_position ] ],
 				],
 				'settings' => [],
 				'elements' => [
@@ -534,12 +535,12 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 		];
 	}
 
-	private function get_label_preset_class( string $button_style ): string {
+	private function get_root_preset_class( string $icon_position ): string {
 		return Widget_Style_Class_Names::get_preset_option_class_name(
 			self::ICON_BUTTON_ID,
-			self::ICON_BUTTON_LABEL_PART,
-			self::BUTTON_STYLE_PRESET,
-			$button_style
+			self::ICON_BUTTON_ROOT_PART,
+			self::ICON_POSITION_PRESET,
+			$icon_position
 		);
 	}
 
