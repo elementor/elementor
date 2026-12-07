@@ -19,8 +19,8 @@ class Nesting_Guard {
 	const KIND_MENU_IN_LINK = 'menu_in_link';
 	const KIND_MENU_IN_MENU = 'menu_in_menu';
 
-	const MENU_TYPE = 'e-menu';
-	const SUBMENU_TYPE = 'e-menu-submenu';
+	const MENU_TYPE = Menu_Element_Types::MENU;
+	const SUBMENU_TYPE = Menu_Element_Types::SUBMENU;
 	const ANCHOR_TAG = 'a';
 
 	/**
@@ -296,7 +296,7 @@ class Nesting_Guard {
 		return $kind . '|' . $element_label . '|' . $container_label;
 	}
 
-	private static function get_type( array $node ): string {
+	public static function get_type( array $node ): string {
 		return (string) ( $node['widgetType'] ?? $node['elType'] ?? '' );
 	}
 
