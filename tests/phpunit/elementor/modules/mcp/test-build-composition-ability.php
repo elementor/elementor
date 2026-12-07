@@ -476,6 +476,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__keeps_the_submenu_off_when_the_license_locks_submenu_creation( string $license ) {
 		// Arrange
 		$this->act_as_admin();
+		$this->register_menu_element_types();
 		$this->given_submenu_lock( true );
 		$post_id = $this->create_real_document();
 
@@ -509,6 +510,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__drops_submenu_elements_when_locked_and_reports_the_license() {
 		// Arrange
 		$this->act_as_admin();
+		$this->register_menu_element_types();
 		$this->given_submenu_lock( true );
 		$post_id = $this->create_real_document();
 
@@ -534,6 +536,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__adds_the_default_trigger_and_submenu_when_the_submenu_is_on( string $license ) {
 		// Arrange
 		$this->act_as_admin();
+		$this->register_menu_element_types();
 		$this->given_submenu_lock( false );
 		$post_id = $this->create_real_document();
 
@@ -564,6 +567,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	public function test_execute__removes_nothing_when_the_submenu_is_off() {
 		// Arrange
 		$this->act_as_admin();
+		$this->register_menu_element_types();
 		$this->given_submenu_lock( false );
 		$post_id = $this->create_real_document();
 
