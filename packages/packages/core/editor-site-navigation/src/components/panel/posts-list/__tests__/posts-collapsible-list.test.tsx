@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { POST_PER_PAGE } from '../../../../api/post';
 import { ContentPanelCoordinatorProvider } from '../../../../contexts/content-panel-coordinator';
 import { PostListContextProvider } from '../../../../contexts/post-list-context';
+import { SiteContentSectionToolbarProvider } from '../../../../contexts/site-content-section-toolbar';
 import { usePosts } from '../../../../hooks/use-posts';
 import useUser from '../../../../hooks/use-user';
 import PostsCollapsibleList from '../posts-collapsible-list';
@@ -164,6 +165,79 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		expect( postInList ).not.toBeInTheDocument();
 	} );
 
+	it( 'shows empty state when drill-in list has no pages', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="page">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'page' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Create your first page to start building your website.' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Create a page' } ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows empty state when drill-in list has no posts', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="post">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'post' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No posts yet' ) ).toBeInTheDocument();
+		expect(
+			screen.getByText( 'Create your first post to share articles, news, and updates.' )
+		).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Create a post' } ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'hides empty state while creating a page on an empty list', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="page">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'page' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'New Page' } ) );
+
+		expect( screen.queryByText( 'No pages yet' ) ).not.toBeInTheDocument();
+		expect( screen.getByDisplayValue( 'New Page' ) ).toBeInTheDocument();
+	} );
+
 	it( 'should render open list with home icon and page status', () => {
 		// Act.
 		renderList( <PostsCollapsibleList isOpenByDefault={ true } /> );
@@ -316,6 +390,93 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		await waitFor(
 			() => {
 				expect( screen.getByText( 'No results found' ) ).toBeInTheDocument();
+			},
+			{ timeout: 500 }
+		);
+	} );
+
+	it( 'marks the list as busy and hides no-results while a new search is loading', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			isPlaceholderData: true,
+		} as ReturnType< typeof usePosts > );
+
+		// Act.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		const list = screen.getByRole( 'list' );
+
+		expect( list ).toHaveAttribute( 'aria-busy', 'true' );
+		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'does not mark the list as busy once results are loaded', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			isPlaceholderData: false,
+		} as ReturnType< typeof usePosts > );
+
+		// Act.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		const list = screen.getByRole( 'list' );
+
+		expect( list ).toHaveAttribute( 'aria-busy', 'false' );
+		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+	} );
+
+	it( 'announces "No results found" through a polite live region', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			isLoading: false,
+			data: { posts: [], total: 0 },
+		} as unknown as ReturnType< typeof usePosts > );
+
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		fireEvent.change( screen.getByRole( 'textbox', { name: 'Search' } ), { target: { value: 'missing' } } );
+
+		// Assert.
+		return waitFor(
+			() => {
+				expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'No results found' );
+			},
+			{ timeout: 500 }
+		);
+	} );
+
+	it( 'announces the result count when a search narrows the list', async () => {
+		// Arrange.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Act.
+		fireEvent.change( screen.getByRole( 'textbox', { name: 'Search' } ), { target: { value: 'about' } } );
+
+		// Assert.
+		await waitFor(
+			() => {
+				expect( screen.getByRole( 'status' ) ).toHaveTextContent( '2 results' );
 			},
 			{ timeout: 500 }
 		);

@@ -133,6 +133,19 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 			} );
 		} );
 
+		( elementor.config.compositeWidgetsPanelItems || [] ).forEach( ( widget ) => {
+			elementsCollection.add( {
+				name: widget.name,
+				title: widget.title,
+				icon: widget.icon,
+				categories: widget.categories,
+				elType: widget.elType,
+				custom: widget.custom,
+				disabled: widget.disabled,
+				keywords: [],
+			} );
+		} );
+
 		if ( elementor.config.integrationWidgets ) {
 			const injectionPoint = elementsCollection.findIndex( { widgetType: 'image-carousel' } ) + 1;
 
@@ -336,6 +349,8 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 		}
 
 		// Don't steal focus from the atomic/legacy panel switcher right after it was used to get here.
+		// `data-elements-panel-switcher` is set by the React `ElementsPanelSwitcher` (editor-atomic-elements-panel),
+		// which has a test for it. Keep both in sync when renaming.
 		if ( this.el.ownerDocument.activeElement?.closest?.( '[data-elements-panel-switcher]' ) ) {
 			return;
 		}

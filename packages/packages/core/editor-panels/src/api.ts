@@ -89,14 +89,6 @@ function createUseStatus( id: PanelDeclaration[ 'id' ], options: UseRouteStatusO
 	};
 }
 
-export type CloseOptions = {
-	/**
-	 * Re-select the element that was selected when the panel opened (only for `isOpenPreviousElement` panels).
-	 * Pass `false` when the caller is navigating to another panel and re-selecting would open the editing panel.
-	 */
-	restoreSelection?: boolean;
-};
-
 type UseActionsOptions< TOnOpenReturn > = {
 	onOpen?: () => TOnOpenReturn;
 	onClose?: ( state: TOnOpenReturn ) => Promise< void >;
@@ -129,7 +121,7 @@ function createUseActions< TOnOpenReturn >(
 
 				stateSnapshot = options.onOpen?.() ?? null;
 			},
-			close: async ( { restoreSelection = true }: CloseOptions = {} ) => {
+			close: async () => {
 				if ( isBlocked ) {
 					return;
 				}
@@ -137,10 +129,6 @@ function createUseActions< TOnOpenReturn >(
 				dispatch( slice.actions.close( id ) );
 
 				await options.onClose?.( stateSnapshot as TOnOpenReturn );
-
-				if ( ! restoreSelection ) {
-					previousSelectedElement = null;
-				}
 
 				if ( previousSelectedElement ) {
 					try {

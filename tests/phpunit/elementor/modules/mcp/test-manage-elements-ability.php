@@ -2,6 +2,7 @@
 
 namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
+use Elementor\Core\Base\Document;
 use Elementor\Core\Documents_Manager;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Elements_Manager;
@@ -2491,6 +2492,371 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 				],
 			],
 		] );
+	}
+
+	public function test_move__skips_move_that_would_nest_link_in_link_and_reports_it() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		[ $linked_container_id, $loose_button_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'move',
+					'element_id' => $loose_button_id,
+					'new_parent_id' => $linked_container_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $loose_button_id, $result['results'][0]['omitted'][0]['element_id'] );
+		$this->assertSame( $linked_container_id, $result['results'][0]['omitted'][0]['conflicts_with'] );
+		$this->assertContains( 'nesting_move_skipped', array_column( $result['results'][0]['warning_details'], 'code' ) );
+
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->assertSame( $loose_button_id, $elements[1]['id'] );
+	}
+
+	public function test_update__removes_link_set_on_element_inside_linked_container_and_reports_it() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		[ $container_id, , $inner_button_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $inner_button_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/inner' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$omitted = $result['results'][0]['omitted'][0];
+		$this->assertSame( 'link_removed', $omitted['action'] );
+		$this->assertSame( $inner_button_id, $omitted['element_id'] );
+		$this->assertSame( $container_id, $omitted['conflicts_with'] );
+
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->assertArrayHasKey( 'link', $elements[0]['settings'] );
+		$this->assertArrayNotHasKey( 'link', $elements[0]['elements'][0]['settings'] ?? [] );
+	}
+
+	public function test_update__drops_new_outer_link_and_keeps_existing_inner_link() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => $button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => $this->link_settings(),
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $container_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$omitted = $result['results'][0]['omitted'][0];
+		$this->assertSame( $container_id, $omitted['element_id'] );
+		$this->assertSame( $button_id, $omitted['conflicts_with'] );
+
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->assertArrayNotHasKey( 'link', $elements[0]['settings'] ?? [] );
+		$this->assertArrayHasKey( 'link', $elements[0]['elements'][0]['settings'] );
+	}
+
+	public function test_duplicate__removes_link_from_copy_that_lands_inside_linked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => $this->link_settings(),
+				'elements' => [
+					[
+						'id' => $button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => $this->link_settings(),
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'duplicate',
+					'element_id' => $button_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$new_id = $result['results'][0]['new_element_id'];
+		$this->assertSame( $new_id, $result['results'][0]['omitted'][0]['element_id'] );
+
+		$children = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'];
+		$this->assertSame( $button_id, $children[0]['id'] );
+		$this->assertArrayHasKey( 'link', $children[0]['settings'] );
+		$this->assertSame( $new_id, $children[1]['id'] );
+		$this->assertArrayNotHasKey( 'link', $children[1]['settings'] ?? [] );
+	}
+
+	public function test_duplicate__allows_duplicating_link_inside_unlinked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => $button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => $this->link_settings(),
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'duplicate',
+					'element_id' => $button_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+	}
+
+	public function test_duplicate__drops_whole_copy_when_a_menu_copy_would_land_inside_a_link() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$menu_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $container_id, 'e-flexbox', $this->link_settings(), [
+				$this->element( $menu_id, 'e-menu' ),
+			] ),
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [ [ 'action' => 'duplicate', 'element_id' => $menu_id ] ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+		$this->assertSame( 'element_removed', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertCount( 1, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'] );
+	}
+
+	public function test_move__skips_moving_a_menu_into_a_link() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu_id = $this->random_element_id();
+		$container_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $menu_id, 'e-menu' ),
+			$this->element( $container_id, 'e-flexbox', $this->link_settings() ),
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [ [ 'action' => 'move', 'element_id' => $menu_id, 'new_parent_id' => $container_id ] ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $container_id, $result['results'][0]['omitted'][0]['conflicts_with'] );
+		$this->assertSame( $menu_id, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['id'] );
+	}
+
+	public function test_update__removes_link_set_on_content_of_a_linked_menu_item() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$item_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $this->random_element_id(), 'e-menu-entry', [], [
+						$this->element( $item_id, 'e-menu-item', $this->link_settings(), [
+							$this->element( $button_id, 'e-button' ),
+						] ),
+					] ),
+				] ),
+			] ),
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $button_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/button' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'link_removed', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $item_id, $result['results'][0]['omitted'][0]['conflicts_with'] );
+	}
+
+	public function test_update__drops_new_outer_link_instead_of_removing_a_menu_inside_it() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$menu_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $container_id, 'e-flexbox', [], [ $this->element( $menu_id, 'e-menu' ) ] ),
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $container_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'link_removed', $result['results'][0]['omitted'][0]['action'] );
+
+		$container = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertSame( $menu_id, $container['elements'][0]['id'] );
+		$this->assertArrayNotHasKey( 'link', $container['settings'] ?? [] );
+	}
+
+	private function element( string $id, string $type, array $settings = [], array $children = [] ): array {
+		return [
+			'id' => $id,
+			'elType' => $type,
+			'settings' => $settings,
+			'elements' => $children,
+		];
+	}
+
+	private function write_raw_elements( int $post_id, array $elements ): void {
+		Plugin::$instance->documents->get( $post_id )->update_json_meta( Document::ELEMENTOR_DATA_META_KEY, $elements );
+	}
+
+	private function given_linked_container_and_loose_linked_button( int $post_id ): array {
+		$container_id = $this->random_element_id();
+		$inner_button_id = $this->random_element_id();
+		$loose_button_id = $this->random_element_id();
+
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => $this->link_settings(),
+				'elements' => [
+					[
+						'id' => $inner_button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => [],
+						'elements' => [],
+					],
+				],
+			],
+			[
+				'id' => $loose_button_id,
+				'elType' => 'widget',
+				'widgetType' => 'e-button',
+				'settings' => $this->link_settings(),
+				'elements' => [],
+			],
+		] );
+
+		return [ $container_id, $loose_button_id, $inner_button_id ];
+	}
+
+	private function link_settings(): array {
+		return [
+			'link' => [
+				'$$type' => 'link',
+				'value' => [
+					'destination' => [
+						'$$type' => 'url',
+						'value' => 'https://example.com',
+					],
+				],
+			],
+		];
 	}
 
 	private function given_form_with_atom_in_container( int $post_id, string $widget_type ): string {

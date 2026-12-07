@@ -55,7 +55,11 @@ const TABS_SX = {
 
 const PANEL_BODY_SX = { position: 'relative', height: 'auto', flex: 1, minHeight: 0 };
 
-export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'value' > ) {
+type AtomicElementsPanelProps = Omit< ElementsPanelSwitcherProps, 'value' > & {
+	close: () => Promise< void >;
+};
+
+export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElementsPanelProps ) {
 	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< PanelTab >( 'elements' );
 	const { value: currentTab, onChange: setCurrentTab } = getTabsProps();
 	const contentRef = usePerfectScrollbar();
@@ -100,7 +104,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 	};
 
 	return (
-		<ErrorBoundary fallback={ <AtomicPanelFallback close={ props.close } /> }>
+		<ErrorBoundary fallback={ <AtomicPanelFallback close={ close } /> }>
 			<Panel>
 				<PanelHeader sx={ HEADER_SX }>
 					<PanelHeaderTitle sx={ TITLE_SX }>{ __( 'Add', 'elementor' ) }</PanelHeaderTitle>
@@ -113,7 +117,7 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 							paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
 						} }
 					>
-						<ElementsPanelSwitcher value="atomic" { ...props } />
+						<ElementsPanelSwitcher value="atomic" { ...switcherProps } />
 					</Box>
 				</PanelHeader>
 				<Tabs
@@ -124,8 +128,16 @@ export function AtomicElementsPanel( props: Omit< ElementsPanelSwitcherProps, 'v
 					aria-label={ __( 'Elements panel tabs', 'elementor' ) }
 					sx={ TABS_SX }
 				>
-					<Tab label={ __( 'Elements', 'elementor' ) } { ...getTabProps( 'elements' ) } />
-					<Tab label={ __( 'My Widgets', 'elementor' ) } { ...getTabProps( 'my-widgets' ) } />
+					<Tab
+						label={ __( 'Elements', 'elementor' ) }
+						data-guided-tour="elements-tab"
+						{ ...getTabProps( 'elements' ) }
+					/>
+					<Tab
+						label={ __( 'My Widgets', 'elementor' ) }
+						data-guided-tour="my-widgets-tab"
+						{ ...getTabProps( 'my-widgets' ) }
+					/>
 				</Tabs>
 				<PanelBody
 					className={ ENTER_CLASS }

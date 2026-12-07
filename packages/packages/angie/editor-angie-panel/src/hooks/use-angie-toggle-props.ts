@@ -14,6 +14,7 @@ export function useAngieToggleProps(): ToggleActionProps {
 	const angieState = getAngieState();
 
 	return {
+		id: 'e-editor-angie',
 		title: __( 'Angie', 'elementor' ),
 		icon: AngieIcon,
 		selected: isOpen,

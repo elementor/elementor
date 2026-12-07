@@ -5,18 +5,18 @@ import {
 	type ElementsPanelSelection,
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
-import { type CloseOptions } from '@elementor/editor-panels';
+import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
 import { AtomIcon, WidgetsGridIcon } from '@elementor/icons';
 import { ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { LEGACY_ELEMENTS_ROUTE } from '../consts';
 import { useIsDragging } from '../hooks/use-is-dragging';
 
 export type ElementsPanelSwitcherProps = {
 	value: ElementsPanelSelection;
 	isBlocked: boolean;
 	open: () => Promise< void >;
-	close: ( options?: CloseOptions ) => Promise< void >;
 };
 
 const ICON_SIZE = 16;
@@ -26,7 +26,7 @@ const FOCUS_HANDOFF_TTL_MS = 1000;
 // unmounts the clicked button and mounts a new one. This hands keyboard focus over to the new instance.
 let pendingFocus: { value: ElementsPanelSelection; at: number } | null = null;
 
-export function ElementsPanelSwitcher( { value, isBlocked, open, close }: ElementsPanelSwitcherProps ) {
+export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanelSwitcherProps ) {
 	const isDragging = useIsDragging();
 	const groupRef = useRef< HTMLDivElement >( null );
 
@@ -65,13 +65,20 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 
 		setElementsPanelSelection( next );
 
-		// Closing for the legacy panel must not re-select the previous element, that would open its editing panel.
-		await ( next === ELEMENTS_PANEL_SELECTION.ATOMIC ? open() : close( { restoreSelection: false } ) );
+		if ( next === ELEMENTS_PANEL_SELECTION.ATOMIC ) {
+			await open();
+			return;
+		}
+
+		// Panel `close()` re-selects the previously selected element, which would replace the legacy list.
+		await openRoute( LEGACY_ELEMENTS_ROUTE );
 	};
 
 	return (
 		<ToggleButtonGroup
 			ref={ groupRef }
+			// Read by `PanelElementsLayoutView.focusSearch()` (assets/dev/js/editor/regions/panel/pages/elements/elements.js)
+			// so the legacy panel doesn't steal the focus from the switcher. Keep both in sync when renaming.
 			data-elements-panel-switcher
 			exclusive
 			value={ value }
@@ -104,12 +111,14 @@ export function ElementsPanelSwitcher( { value, isBlocked, open, close }: Elemen
 		>
 			<ToggleButton
 				value={ ELEMENTS_PANEL_SELECTION.ATOMIC }
+				data-guided-tour="atomic-elements-switch"
 				aria-label={ __( 'Atomic elements panel', 'elementor' ) }
 			>
 				<AtomIcon sx={ { fontSize: ICON_SIZE } } />
 			</ToggleButton>
 			<ToggleButton
 				value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC }
+				data-guided-tour="legacy-elements-switch"
 				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
 			>
 				<WidgetsGridIcon sx={ { fontSize: ICON_SIZE } } />
