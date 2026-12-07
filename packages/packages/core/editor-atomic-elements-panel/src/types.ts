@@ -39,7 +39,7 @@ export type ExtendedWindow = {
 			addAction: ( name: string, callback: () => void ) => void;
 			removeAction: ( name: string, callback: () => void ) => void;
 		};
-		config?: { atomicWidgetPromotions?: AtomicWidgetPromotion[] };
+		config?: { atomicWidgetPromotions?: AtomicWidgetPromotion[]; version?: string };
 	};
 	elementorCommon?: {
 		eventsManager?: { dispatchEvent?: ( name: string, data: Record< string, unknown > ) => void };

@@ -6,6 +6,7 @@ export type WidgetConfig = V1ElementConfig< {
 	editable?: boolean;
 	hide_on_search?: boolean;
 	deprecation?: { replacement?: string };
+	new_until_version?: string;
 	custom?: { isPreset?: boolean; preset_settings?: Record< string, unknown > };
 } >;
 export type WidgetsCache = Record< string, WidgetConfig >;
