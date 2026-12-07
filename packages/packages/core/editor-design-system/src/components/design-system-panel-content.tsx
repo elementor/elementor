@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DefaultStylesTabEmbedded, trackDefaultStyles } from '@elementor/editor-default-styles';
 import { ClassManagerPanelEmbedded, trackGlobalClasses } from '@elementor/editor-global-classes';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { trackVariablesManagerEvent, VariablesManagerPanelEmbedded } from '@elementor/editor-variables';
 import { Box, CloseButton, Stack } from '@elementor/ui';
@@ -50,7 +50,7 @@ const trackDesignSystemSectionOpened = ( tab: DesignSystemTab ) => {
 };
 
 export function DesignSystemPanelContent( { onRequestClose }: DesignSystemPanelContentProps ) {
-	const sidebarPanelChrome = isSidebarEnabled();
+	const sidebarPanelChrome = isEditorExperienceEnabled();
 	const [ currentView, setCurrentView ] = useState< DesignSystemView >( () => getInitialDesignSystemView() );
 	const [ sectionMountKeys, setSectionMountKeys ] = useState( INITIAL_SECTION_MOUNT_KEYS );
 	const defaultsCloseAttemptRef = useRef< ( () => void ) | null >( null );
