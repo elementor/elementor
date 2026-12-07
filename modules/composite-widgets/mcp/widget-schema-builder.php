@@ -23,7 +23,7 @@ class Widget_Schema_Builder {
 	public static function build( array $definition ): array {
 		$parts = self::describe_parts( $definition );
 
-		return [
+		$schema = [
 			'id' => $definition['id'],
 			'title' => $definition['title'] ?? $definition['id'],
 			'source' => $definition['source'],
@@ -35,6 +35,12 @@ class Widget_Schema_Builder {
 			'repeaters' => self::build_repeaters( $definition, $parts ),
 			'presets' => self::build_presets( $definition ),
 		];
+
+		if ( isset( $definition['description'] ) && is_string( $definition['description'] ) ) {
+			$schema['description'] = $definition['description'];
+		}
+
+		return $schema;
 	}
 
 	/**

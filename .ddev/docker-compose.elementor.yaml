@@ -1,0 +1,5 @@
+services:
+  web:
+    volumes:
+      - ../:/var/www/html/.ddev-wp/wp-content/plugins/elementor
+      - ../tests/playwright/mu-plugins:/var/www/html/.ddev-wp/wp-content/mu-plugins

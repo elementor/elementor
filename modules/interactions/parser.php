@@ -74,7 +74,7 @@ class Parser {
 			}
 		}
 
-		return wp_json_encode( $interactions );
+		return wp_json_encode( $interactions, JSON_HEX_TAG | JSON_HEX_AMP );
 	}
 
 	private function is_temp_id( $id ) {

@@ -47,6 +47,7 @@ class Icon_Button {
 	public static function definition(): Widget_Definition {
 		return Widget_Definition::make( self::ID )
 			->title( __( 'Icon button', 'elementor' ) )
+			->description( __( 'Button with a text label and an icon.', 'elementor' ) )
 			->icon( 'eicon-button' )
 			->category( 'v4-elements' )
 			->detachable( true )
