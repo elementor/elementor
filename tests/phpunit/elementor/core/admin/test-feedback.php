@@ -19,6 +19,10 @@ class Test_Feedback extends Elementor_Test_Base {
 	private function call_deactivate_feedback( $reason_key, $reason_text = '' ) {
 		$this->act_as_admin();
 
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+
 		$_POST['reason_key'] = $reason_key;
 		$_POST[ "reason_{$reason_key}" ] = $reason_text;
 		$_POST['_wpnonce'] = wp_create_nonce( '_elementor_deactivate_feedback_nonce' );
