@@ -44,7 +44,7 @@ final class Warnings_Bag {
 					'element_type' => [ 'type' => 'string' ],
 					'action' => [
 						'type' => 'string',
-						'enum' => [ 'link_removed', 'element_removed', 'move_skipped' ],
+						'enum' => [ 'link_removed', 'element_removed', 'move_skipped', 'delete_skipped', 'duplicate_skipped' ],
 					],
 					'reason' => [ 'type' => 'string' ],
 					'conflicts_with' => [ 'type' => 'string' ],
