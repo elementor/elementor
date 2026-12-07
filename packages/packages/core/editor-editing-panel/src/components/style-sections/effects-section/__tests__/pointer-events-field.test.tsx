@@ -57,6 +57,40 @@ describe( '<PointerEventsField />', () => {
 		);
 	} );
 
+	it( 'should not show the info alert when pointer events is auto', () => {
+		// Arrange.
+		jest.mocked( useStylesFields ).mockReturnValue( {
+			values: { 'pointer-events': { $$type: 'string', value: 'auto' } },
+			setValues: jest.fn(),
+			canEdit: true,
+		} );
+
+		// Act.
+		renderPointerEventsField();
+
+		// Assert.
+		expect(
+			screen.queryByText( "To keep the element editable, 'none' only applies on the front end" )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'should show the info alert when pointer events is none', () => {
+		// Arrange.
+		jest.mocked( useStylesFields ).mockReturnValue( {
+			values: { 'pointer-events': { $$type: 'string', value: 'none' } },
+			setValues: jest.fn(),
+			canEdit: true,
+		} );
+
+		// Act.
+		renderPointerEventsField();
+
+		// Assert.
+		expect(
+			screen.getByText( "To keep the element editable, 'none' only applies on the front end" )
+		).toBeInTheDocument();
+	} );
+
 	it( 'should call setValues with none when None is clicked', () => {
 		// Arrange.
 		const setValues = jest.fn();
