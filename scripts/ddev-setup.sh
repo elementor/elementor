@@ -5,6 +5,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PRO_COMPOSE_FILE="$ROOT_DIR/.ddev/docker-compose.pro.local.yaml"
 ADMIN_USER="admin"
 ADMIN_PASSWORD="password"
+WP_CONFIG_WAIT_MAX_ATTEMPTS=30
+WP_CONFIG_WAIT_SLEEP_SECONDS=1
 
 is_pro_checkout() {
 	[[ -f "$1/elementor-pro.php" && -d "$1/assets/js" ]]
@@ -57,14 +59,49 @@ primary_url() {
 	ddev exec printenv DDEV_PRIMARY_URL
 }
 
+wait_for_wp_config() {
+	local wp_config="$ROOT_DIR/.ddev-wp/wp-config.php"
+	local attempt=0
+
+	while (( attempt < WP_CONFIG_WAIT_MAX_ATTEMPTS )); do
+		if [[ -s "$wp_config" ]]; then
+			return 0
+		fi
+		sleep "$WP_CONFIG_WAIT_SLEEP_SECONDS"
+		attempt=$(( attempt + 1 ))
+	done
+
+	echo "Timed out waiting for a non-empty $wp_config" >&2
+	return 1
+}
+
 configure_wordpress() {
 	local constant
 	local wp_config="$ROOT_DIR/.ddev-wp/wp-config.php"
+
+	wait_for_wp_config
 	sed -i.bak '/#ddev-generated/d' "$wp_config" && rm -f "$wp_config.bak"
 	for constant in WP_DEBUG WP_DEBUG_LOG SCRIPT_DEBUG ELEMENTOR_SHOW_HIDDEN_EXPERIMENTS; do
 		ddev wp config set "$constant" true --raw
 	done
 	ddev wp config set WP_DEBUG_DISPLAY false --raw
+}
+
+active_theme_is_valid() {
+	ddev wp eval 'echo wp_get_theme()->exists() ? "1" : "0";' 2>/dev/null | tail -1
+}
+
+ensure_theme() {
+	if ! ddev wp theme is-installed hello-elementor >/dev/null 2>&1; then
+		ddev wp theme install hello-elementor
+	fi
+	if [[ "$(active_theme_is_valid)" != "1" ]]; then
+		ddev wp theme activate hello-elementor
+	fi
+}
+
+ensure_permalink_structure() {
+	ddev wp rewrite structure '/%postname%/'
 }
 
 prepare_mount_points() {
@@ -76,21 +113,20 @@ prepare_mount_points() {
 }
 
 install_wordpress() {
-	if ddev wp core is-installed >/dev/null 2>&1; then
-		return
+	if ! ddev wp core is-installed >/dev/null 2>&1; then
+		ddev wp core download --skip-content --force
+		ddev wp core install \
+			--url="$(primary_url)" \
+			--title="Elementor $(basename "$ROOT_DIR")" \
+			--admin_user="$ADMIN_USER" \
+			--admin_password="$ADMIN_PASSWORD" \
+			--admin_email="$ADMIN_USER@example.com" \
+			--skip-email
 	fi
 
-	ddev wp core download --skip-content --force
-	ddev wp core install \
-		--url="$(primary_url)" \
-		--title="Elementor $(basename "$ROOT_DIR")" \
-		--admin_user="$ADMIN_USER" \
-		--admin_password="$ADMIN_PASSWORD" \
-		--admin_email="$ADMIN_USER@example.com" \
-		--skip-email
 	configure_wordpress
-	ddev wp theme install hello-elementor --activate
-	ddev wp rewrite structure '/%postname%/'
+	ensure_theme
+	ensure_permalink_structure
 }
 
 activate_plugins() {

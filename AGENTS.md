@@ -122,7 +122,7 @@ Details live in Pro [AGENTS.md](../elementor-pro/AGENTS.md).
 | QUnit | `npm run test:qunit` |
 | Playground | `npm run wp-playground` |
 | Watch + playground + Playwright UI | `npm run full-e2e-local` |
-| DDEV per-worktree site | `npm run env:ddev` (install once: `env:ddev:install:mac` / `env:ddev:install:linux`) |
+| DDEV per-worktree site | `npm run env:ddev` (install once: `env:ddev:install:mac` / `env:ddev:install:linux`); assets watch without host PHP: `npm run watch:assets` |
 | Playwright Docker setup | `SKIP_CONFIRMATION=true npm run env:setup` |
 | Playwright run | `npm run test:playwright` |
 | PHPUnit (CI-like) | `composer run test` |
@@ -151,9 +151,13 @@ npm run env:ddev:destroy        # delete containers, database and the generated 
 ```
 
 - The worktree is mounted live as the `elementor` plugin; `.ddev-wp/` holds WordPress and is gitignored.
-- Pro is mounted when found, in order: `ELEMENTOR_PRO_PATH`, an Orca `elementor-pro` worktree on the same branch, any built Orca Pro worktree, then `../elementor-pro`. The script prints which one it used.
+- Pro is mounted only from a **built** checkout (`elementor-pro.php` plus `assets/js`). Set `ELEMENTOR_PRO_PATH` to that directory if auto-discovery misses it. Discovery order: `ELEMENTOR_PRO_PATH`, Orca `elementor-pro` on the same branch, any built Orca Pro worktree, then `../elementor-pro`.
+- Every `npm run env:ddev` run reapplies debug constants, theme, and permalinks (safe to rerun after a partial first install).
 - `WP_DEBUG`, `SCRIPT_DEBUG` and `ELEMENTOR_SHOW_HIDDEN_EXPERIMENTS` are on; errors go to `.ddev-wp/wp-content/debug.log`, not the page.
+- Hosts without PHP: run `npm run start` once where PHP is available, or build assets another way; for ongoing edits use `npm run watch:assets` (skips `composer:no-dev`). Run `ddev composer install` inside DDEV when PHP dependencies are needed in the container.
+- PHPUnit in DDEV: `ddev composer install` (dev deps), then once per worktree `ddev exec "WP_TESTS_DIR=/var/www/html/tmp/wordpress-tests-lib WP_CORE_DIR=/var/www/html/tmp/wordpress/ bash bin/install-wp-tests.sh wordpress_test root root db latest"` (needs `subversion` in the web image — see `.ddev/config.yaml`), then `ddev exec vendor/bin/phpunit --filter '<Class>'`.
 - WP-CLI: `ddev wp <command>`. Stop without deleting: `ddev stop`.
+- If PHP in the container reports parse errors for files that are valid on the host, restart to refresh Docker file sharing: `ddev restart`.
 
 Playground uses [tests/playwright/blueprints/local.json](tests/playwright/blueprints/local.json), so PHP/WordPress versions may differ from [tests/playwright/.playwright-wp-lite-env.json](tests/playwright/.playwright-wp-lite-env.json). For CI-style mounted build output use `npm run wp-playground:ci` (expects `./build`).
 
