@@ -297,6 +297,44 @@ class Test_Document extends Elementor_Test_Base {
 		$this->assertNotEquals( $document->get_id(), $autosave->get_id() );
 	}
 
+	public function test_save__autosave_outside_ajax_does_not_define_doing_autosave() {
+		// Arrange.
+		$this->act_as_admin();
+		$document = Plugin::$instance->documents->get( $this->factory()->create_and_get_default_post()->ID );
+		$data = self::$document_mock_default;
+		$data['settings']['post_status'] = \Elementor\Core\Base\Document::STATUS_AUTOSAVE;
+
+		// Act.
+		$document->save( $data );
+
+		// Assert.
+		$this->assertFalse( defined( 'DOING_AUTOSAVE' ) );
+	}
+
+	public function test_save__autosave_restores_core_revision_hooks() {
+		// Arrange.
+		$this->act_as_admin();
+		$document = Plugin::$instance->documents->get( $this->factory()->create_and_get_default_post()->ID );
+		$data = self::$document_mock_default;
+		$data['settings']['post_status'] = \Elementor\Core\Base\Document::STATUS_AUTOSAVE;
+		$revision_hooks_during_save = [];
+
+		add_action( 'elementor/document/after_save', function () use ( &$revision_hooks_during_save ) {
+			$revision_hooks_during_save = [
+				has_action( 'post_updated', 'wp_save_post_revision' ),
+				has_action( 'wp_after_insert_post', 'wp_save_post_revision_on_insert' ),
+			];
+		} );
+
+		// Act.
+		$document->save( $data );
+
+		// Assert.
+		$this->assertSame( [ false, false ], $revision_hooks_during_save );
+		$this->assertSame( 10, has_action( 'post_updated', 'wp_save_post_revision' ) );
+		$this->assertSame( 9, has_action( 'wp_after_insert_post', 'wp_save_post_revision_on_insert' ) );
+	}
+
 	public function tearDown(): void {
 		unset( $_GET['active-document'] );
 		unset( $_GET['active-tab'] );

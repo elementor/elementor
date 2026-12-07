@@ -84,6 +84,8 @@ abstract class Document extends Controls_Stack {
 	 */
 	private $is_saving = false;
 
+	private $suspended_core_revision_hooks = [];
+
 	private static $properties = [];
 
 	/**
@@ -860,8 +862,12 @@ abstract class Document extends Controls_Stack {
 		if ( ! empty( $data['settings'] ) ) {
 			$is_autosave = isset( $data['settings']['post_status'] ) && self::STATUS_AUTOSAVE === $data['settings']['post_status'];
 
-			if ( $is_autosave && ! defined( 'DOING_AUTOSAVE' ) && $this->is_autosave_only_request() ) {
-				define( 'DOING_AUTOSAVE', true );
+			if ( $is_autosave ) {
+				$this->suspend_core_revisions();
+
+				if ( ! defined( 'DOING_AUTOSAVE' ) && $this->is_autosave_only_request() ) {
+					define( 'DOING_AUTOSAVE', true );
+				}
 			}
 
 			$this->save_settings( $data['settings'] );
@@ -901,6 +907,8 @@ abstract class Document extends Controls_Stack {
 		$this->set_is_saving( false );
 
 		$this->remove_handle_revisions_changed_filter();
+
+		$this->restore_core_revisions();
 
 		setlocale( LC_NUMERIC, $original_lc );
 
@@ -2114,6 +2122,33 @@ abstract class Document extends Controls_Stack {
 
 	private function remove_handle_revisions_changed_filter() {
 		remove_filter( 'wp_save_post_revision_post_has_changed', [ $this, 'handle_revisions_changed' ] );
+	}
+
+	private function get_core_revision_hooks() {
+		return [
+			[ 'post_updated', 'wp_save_post_revision', 10, 1 ],
+			[ 'wp_after_insert_post', 'wp_save_post_revision_on_insert', 9, 3 ],
+		];
+	}
+
+	private function suspend_core_revisions() {
+		foreach ( $this->get_core_revision_hooks() as $hook ) {
+			list( $hook_name, $callback, $priority ) = $hook;
+
+			if ( remove_action( $hook_name, $callback, $priority ) ) {
+				$this->suspended_core_revision_hooks[] = $hook;
+			}
+		}
+	}
+
+	private function restore_core_revisions() {
+		foreach ( $this->suspended_core_revision_hooks as $hook ) {
+			list( $hook_name, $callback, $priority, $accepted_args ) = $hook;
+
+			add_action( $hook_name, $callback, $priority, $accepted_args );
+		}
+
+		$this->suspended_core_revision_hooks = [];
 	}
 
 	private function get_runtime_elements_iteration_actions() {
