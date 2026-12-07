@@ -95,6 +95,79 @@ class Test_Part_Classes extends TestCase {
 		$this->assertSame( self::LABEL_OUTLINE_CLASS, $map['presets']['button_style']['outline']['label'] );
 	}
 
+	public function test_get__adds_no_class_for_an_option_part_without_declarations() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] = [
+			'root' => [ 'variants' => [] ],
+			'label' => [
+				'variants' => [
+					[
+						'meta' => [
+							'breakpoint' => 'desktop',
+							'state' => null,
+						],
+						'props' => [],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$classes = Part_Classes::get( $definition, $this->marker_with_presets( [ 'button_style' => 'filled' ] ) );
+		$styles = Widget_Style_Definitions::build( $definition );
+
+		// Assert.
+		$this->assertSame( [ 'root' => [ self::ROOT_CLASS ] ], $classes );
+		$this->assertNotContains( 'e-w-elementor_icon-button__root--button_style--filled', array_column( $styles, 'id' ) );
+	}
+
+	public function test_get__adds_no_class_for_an_option_part_with_empty_custom_css() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] = [
+			'root' => $this->custom_css_style( '' ),
+			'label' => $this->custom_css_style( 'color: red;' ),
+		];
+
+		// Act.
+		$classes = Part_Classes::get( $definition, $this->marker_with_presets( [ 'button_style' => 'filled' ] ) );
+		$style_ids = array_column( Widget_Style_Definitions::build( $definition ), 'id' );
+
+		// Assert.
+		$this->assertSame( [ 'root' => [ self::ROOT_CLASS ], 'label' => [ 'e-w-elementor_icon-button__label--button_style--filled' ] ], $classes );
+		$this->assertNotContains( 'e-w-elementor_icon-button__root--button_style--filled', $style_ids );
+	}
+
+	public function test_get__keeps_the_class_of_an_option_part_that_only_has_custom_css() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] = [
+			'root' => $this->custom_css_style( 'box-shadow: none;' ),
+		];
+
+		// Act.
+		$classes = Part_Classes::get( $definition, $this->marker_with_presets( [ 'button_style' => 'filled' ] ) );
+
+		// Assert.
+		$this->assertSame( [ self::ROOT_CLASS, 'e-w-elementor_icon-button__root--button_style--filled' ], $classes['root'] );
+	}
+
+	public function test_get__adds_no_class_for_an_empty_default_part_and_keeps_the_others() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['defaults']['label'] = [ 'variants' => [] ];
+
+		// Act.
+		$map = Widget_Style_Class_Map::build( $definition );
+		$style_ids = array_column( Widget_Style_Definitions::build( $definition ), 'id' );
+
+		// Assert.
+		$this->assertSame( [ 'root' => self::ROOT_CLASS ], $map['defaults'] );
+		$this->assertNotContains( 'e-w-elementor_icon-button__label', $style_ids );
+		$this->assertContains( self::ROOT_CLASS, $style_ids );
+	}
+
 	public function test_style_definitions__list_defaults_then_options_labeled_after_the_widget() {
 		// Act.
 		$styles = Widget_Style_Definitions::build( $this->icon_button() );
@@ -115,6 +188,21 @@ class Test_Part_Classes extends TestCase {
 
 		// Assert.
 		$this->assertSame( [ 'button_style' => 'filled' ], $defaults );
+	}
+
+	private function custom_css_style( string $raw ): array {
+		return [
+			'variants' => [
+				[
+					'meta' => [
+						'breakpoint' => 'desktop',
+						'state' => null,
+					],
+					'props' => [],
+					'custom_css' => [ 'raw' => $raw ],
+				],
+			],
+		];
 	}
 
 	private function marker_with_presets( array $presets ): array {
