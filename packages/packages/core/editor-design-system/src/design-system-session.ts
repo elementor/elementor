@@ -1,4 +1,5 @@
 import { GLOBAL_STYLES_IMPORTED_EVENT } from '@elementor/editor-canvas';
+import { getV1CurrentDocument } from '@elementor/editor-documents';
 import { type ElementsPanelTab, getPublishedElementsPanelTab } from '@elementor/editor-elements-panel';
 import { __isPanelOpen as isPanelOpen } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
@@ -12,6 +13,7 @@ export type OpenContext = { kind: 'editor'; elementId: string } | { kind: 'other
 type Session = {
 	context: OpenContext;
 	globalsChanged: boolean;
+	documentId: number | null;
 };
 
 type ExtendedWindow = Window & {
@@ -37,6 +39,12 @@ let session: Session | null = null;
 
 function getSelectedElementId(): string | null {
 	return ( window as ExtendedWindow ).elementor?.selection?.getElements?.()[ 0 ]?.model.get( 'id' ) ?? null;
+}
+
+// Reads the live V1 document, not the store: during a document switch the store keeps the previous id until the
+// new document is opened, while V1 has no current document between unload and load.
+export function readCurrentDocumentId(): number | null {
+	return getV1CurrentDocument()?.id ?? null;
 }
 
 function readOpenContext(): OpenContext {
@@ -75,7 +83,7 @@ export function startSession() {
 		removeListeners();
 	}
 
-	session = { context: pendingContext ?? readOpenContext(), globalsChanged };
+	session = { context: pendingContext ?? readOpenContext(), globalsChanged, documentId: readCurrentDocumentId() };
 	pendingContext = null;
 
 	GLOBALS_CHANGED_EVENTS.forEach( ( eventName ) => window.addEventListener( eventName, handleGlobalsChanged ) );

@@ -1,4 +1,4 @@
-import { reloadCurrentDocument } from '@elementor/editor-documents';
+import { getV1CurrentDocument, reloadCurrentDocument } from '@elementor/editor-documents';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
 	__privateIsRouteActive as isRouteActive,
@@ -9,7 +9,10 @@ import {
 import { endSession, startSession } from '../design-system-session';
 import { leaveDesignSystem } from '../leave-design-system';
 
-jest.mock( '@elementor/editor-documents', () => ( { reloadCurrentDocument: jest.fn( () => Promise.resolve() ) } ) );
+jest.mock( '@elementor/editor-documents', () => ( {
+	reloadCurrentDocument: jest.fn( () => Promise.resolve() ),
+	getV1CurrentDocument: jest.fn(),
+} ) );
 jest.mock( '@elementor/editor-canvas', () => ( {
 	GLOBAL_STYLES_IMPORTED_EVENT: 'elementor/global-styles/imported',
 } ) );
@@ -26,12 +29,19 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	__privateRunCommand: jest.fn( () => Promise.resolve() ),
 } ) );
 
+function mockCurrentDocument( id: number | null ) {
+	jest.mocked( getV1CurrentDocument ).mockReturnValue(
+		( id === null ? null : { id } ) as ReturnType< typeof getV1CurrentDocument >
+	);
+}
+
 describe( 'leaveDesignSystem with the real session', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
 		endSession();
 		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 		jest.mocked( isRouteActive ).mockReturnValue( false );
+		mockCurrentDocument( 1 );
 	} );
 
 	it( 'should be idempotent across a double leave', async () => {
@@ -64,5 +74,45 @@ describe( 'leaveDesignSystem with the real session', () => {
 		expect( runCommand ).toHaveBeenCalledTimes( 1 );
 		expect( runCommand ).toHaveBeenCalledWith( 'document/elements/select', { container: { id: 'abc' } } );
 		expect( changeEditMode ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	describe( 'reload after globals changed', () => {
+		it( 'should skip the reload when an external exit happens after the document switched', async () => {
+			// Arrange.
+			startSession();
+			window.dispatchEvent( new CustomEvent( 'classes:updated' ) );
+			mockCurrentDocument( 2 );
+
+			// Act.
+			await leaveDesignSystem( { restoreContext: false } );
+
+			// Assert.
+			expect( reloadCurrentDocument ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should reload when an external exit happens on the same document', async () => {
+			// Arrange.
+			startSession();
+			window.dispatchEvent( new CustomEvent( 'classes:updated' ) );
+
+			// Act.
+			await leaveDesignSystem( { restoreContext: false } );
+
+			// Assert.
+			expect( reloadCurrentDocument ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should reload on an own close', async () => {
+			// Arrange.
+			startSession();
+			window.dispatchEvent( new CustomEvent( 'classes:updated' ) );
+			mockCurrentDocument( 2 );
+
+			// Act.
+			await leaveDesignSystem( { restoreContext: true } );
+
+			// Assert.
+			expect( reloadCurrentDocument ).toHaveBeenCalledTimes( 1 );
+		} );
 	} );
 } );

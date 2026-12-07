@@ -1,3 +1,4 @@
+import { getV1CurrentDocument } from '@elementor/editor-documents';
 import { getPublishedElementsPanelTab } from '@elementor/editor-elements-panel';
 import { __isPanelOpen as isPanelOpen } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
@@ -6,8 +7,15 @@ import {
 	__privateRunCommand as runCommand,
 } from '@elementor/editor-v1-adapters';
 
-import { captureOpenContext, endSession, selectElement, startSession } from '../design-system-session';
+import {
+	captureOpenContext,
+	endSession,
+	readCurrentDocumentId,
+	selectElement,
+	startSession,
+} from '../design-system-session';
 
+jest.mock( '@elementor/editor-documents', () => ( { getV1CurrentDocument: jest.fn() } ) );
 jest.mock( '@elementor/editor-elements-panel', () => ( {
 	getPublishedElementsPanelTab: jest.fn( () => 'elements' ),
 } ) );
@@ -38,11 +46,34 @@ describe( 'design system session', () => {
 		jest.mocked( isRouteActive ).mockReturnValue( false );
 		jest.mocked( isPanelOpen ).mockReturnValue( false );
 		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'elements' );
+		jest.mocked( getV1CurrentDocument ).mockReturnValue( { id: 7 } as ReturnType< typeof getV1CurrentDocument > );
 		mockSelection( null );
 	} );
 
 	it( 'should end with null when no session is active', () => {
 		expect( endSession() ).toBeNull();
+	} );
+
+	it( 'should remember the current document id when the session starts', () => {
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.documentId ).toBe( 7 );
+	} );
+
+	it( 'should store a null document id when no document is loaded yet', () => {
+		// Arrange.
+		jest.mocked( getV1CurrentDocument ).mockReturnValue(
+			undefined as unknown as ReturnType< typeof getV1CurrentDocument >
+		);
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.documentId ).toBeNull();
+		expect( readCurrentDocumentId() ).toBeNull();
 	} );
 
 	it( 'should capture an editor context in the sidebar only when the editor route is active', () => {
