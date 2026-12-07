@@ -362,6 +362,73 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertCount( 2, $menu['elements'][0]['elements'] );
 	}
 
+	public function test_execute__empty_menu_item_warns() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry><e-menu-item/></e-menu-entry>' ),
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertContains( 'menu_item_empty', array_column( $result['warning_details'], 'code' ) );
+	}
+
+	public function test_execute__full_menu_keeps_labels_and_styles_and_defaults_label_tag_to_span() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$entries = '<e-menu-entry><e-menu-item><e-paragraph configuration-id="default-label"/></e-menu-item></e-menu-entry>'
+			. '<e-menu-entry><e-menu-item><e-paragraph configuration-id="tagged-label"/></e-menu-item></e-menu-entry>';
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( $entries ),
+			'element_config' => [
+				'default-label' => [ 'paragraph' => 'Home' ],
+				'tagged-label' => [ 'paragraph' => 'About', 'tag' => 'h3' ],
+			],
+			'style' => [ 'default-label' => 'color: red;' ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$items = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'];
+		$default_label = $items[0]['elements'][0]['elements'][0];
+		$tagged_label = $items[1]['elements'][0]['elements'][0];
+		$this->assertSame( 'span', $default_label['settings']['tag']['value'] );
+		$this->assertSame( 'h3', $tagged_label['settings']['tag']['value'] );
+		$this->assertNotEmpty( $default_label['styles'] );
+		$this->assertNotContains( 'menu_item_empty', array_column( $result['warning_details'] ?? [], 'code' ) );
+	}
+
+	public function test_execute__unmatched_configuration_id_keys_return_configuration_id_not_found() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="box"/>',
+			'element_config' => [ 'missing-config' => [ 'tag' => 'section' ] ],
+			'style' => [ 'missing-style' => 'color: red;' ],
+			'classes' => [ 'missing-classes' => [ 'any' ] ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$not_found = array_filter( $result['warning_details'], fn( $warning ) => 'configuration_id_not_found' === $warning['code'] );
+		$this->assertSame( [ 'missing-config', 'missing-style', 'missing-classes' ], array_values( array_column( $not_found, 'config_id' ) ) );
+	}
+
 	public function test_execute__leaves_out_an_entry_without_an_item_and_keeps_the_others() {
 		// Arrange
 		$this->act_as_admin();

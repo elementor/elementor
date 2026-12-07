@@ -35,6 +35,8 @@ Only if the prompt names a logo, header or CTA; else the menu is the root. Text 
 <e-flexbox configuration-id="header"><e-heading configuration-id="brand"/><e-menu configuration-id="menu">...</e-menu><e-button configuration-id="cta"/></e-flexbox>
 ```
 
+Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 auto; justify-content: flex-end;`. Collapsed, the menu is `position: relative` (the open list anchors left); `flex-end` keeps the toggle right.
+
 ## Skeleton
 
 Icons: `elementor/find-icons` output. One `item-<name>` key per top-level link; one `text-<name>` key per label, sub-links included.
@@ -49,6 +51,20 @@ Icons: `elementor/find-icons` output. One `item-<name>` key per top-level link; 
 ```json
 {"menu":{"menu-name":"Main"},"item-home":{"link":{"destination":"#","tag":"a"}},"text-home":{"paragraph":"Home"},"entry-services":{"submenu":true},"item-services":{"link":{"destination":"#","tag":"a"}},"text-services":{"paragraph":"Services"},"text-branding":{"paragraph":"Branding","link":{"destination":"#","tag":"a"}},"text-web-design":{"paragraph":"Web design","link":{"destination":"#","tag":"a"}},"text-print":{"paragraph":"Print","link":{"destination":"#","tag":"a"}},"toggle":{"label-open":"Open menu","label-close":"Close menu"},"icon-closed":{"svg":{"value":"<value from find-icons>","library":"<library from find-icons>"}},"icon-open":{"svg":{"value":"<value from find-icons>","library":"<library from find-icons>"}}}
 ```
+
+## Styling
+
+Required style pass: the bar (`menu`), each item and label (`item-home`, `text-home`...), `toggle`, `icon-closed`, `icon-open`, each card (`submenu-services`). No wildcards.
+
+Hardcode colors, fonts and sizes when the prompt gives them or forbids variables. With none given, use global variables (`var(--label)`) and list them in the final line.
+
+Global classes only when asked. Glow (`text-shadow`) is plain CSS: ignore a `custom_css_fallback` warning on it. It is kept only when Pro is active; a dropped declaration is named in the final line.
+
+## Collapsed layout (styling)
+
+Links collapse behind the toggle at `collapse-breakpoint`. Recipe is for `tablet`; other keys: `@media(--<key>)`. Desktop item rules apply without a media query; with `none`, add no collapse styles.
+
+- `items` in `@media(--tablet)`: `flex-direction: column; width: max-content; min-width: 220px;`. For a card, `items` also takes `background`, `border`, `border-radius`, `box-shadow` and `padding` from the prompt, or neutral values if none.
 
 ## Settings
 

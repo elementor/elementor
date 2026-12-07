@@ -144,6 +144,16 @@ final class Composition_Compiler {
 			return $expansion_error;
 		}
 
+		Menu_Composition_Content::warn_unmatched_keys(
+			$index,
+			[
+				'element_config' => $element_config,
+				'style' => $this->as_map( $input['style'] ?? [] ),
+				'classes' => $this->as_map( $input['classes'] ?? [] ),
+			],
+			$warnings
+		);
+
 		$widget_configs = $widget_placeholders->add_type_configs( $subtrees, $widget_configs, $type_resolver );
 
 		$variables_service = Css_Converter_Factory::create_variables_service();
@@ -172,6 +182,8 @@ final class Composition_Compiler {
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
+
+		( new Menu_Composition_Content( $xml_parser ) )->hydrate( $subtrees, $dom, $warnings );
 
 		$submenu = ( new Menu_Submenu_Reconciler() )->reconcile( $subtrees, null, $label );
 		$subtrees = $this->apply_omissions( $submenu, $dom, $xml_parser, $warnings, $omitted );
