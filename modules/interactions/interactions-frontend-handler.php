@@ -93,7 +93,10 @@ class Interactions_Frontend_Handler {
 	}
 
 	private function elements_with_interactions() {
-		$all_interactions = Interactions_Collector::instance()->get_all();
+		$all_interactions = array_map(
+			[ Code_Effect_Selected_Option::class, 'keep_selected' ],
+			Interactions_Collector::instance()->get_all()
+		);
 
 		$elements_with_interactions = [];
 
