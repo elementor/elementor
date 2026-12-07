@@ -583,6 +583,43 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
 	}
 
+	public function menu_item_state_cases(): array {
+		return [
+			'current' => [ 'current', 'e--current' ],
+			'current ancestor' => [ 'current-ancestor', 'e--current-ancestor' ],
+			'expanded' => [ 'expanded', 'e--expanded' ],
+		];
+	}
+
+	/**
+	 * @dataProvider menu_item_state_cases
+	 */
+	public function test_execute__stores_a_menu_item_state_block_as_a_state_variant( string $alias, string $stored_state ) {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu><e-menu-items><e-menu-entry><e-menu-item configuration-id="item"><e-paragraph/></e-menu-item></e-menu-entry></e-menu-items>' . $this->menu_toggle_xml() . '</e-menu>',
+			'style' => [ 'item' => 'color: #111111; &:' . $alias . ' { color: #ff0000; }' ],
+		] );
+
+		// Assert
+		$this->assertTrue( $result['success'] );
+		$this->assertArrayNotHasKey( 'warnings', $result );
+		$item = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'][0]['elements'][0];
+		$states = [];
+
+		foreach ( $item['styles'] as $style ) {
+			$states = array_merge( $states, array_column( array_column( $style['variants'], 'meta' ), 'state' ) );
+		}
+
+		$this->assertContains( $stored_state, $states );
+	}
+
 	public function menu_enum_settings(): array {
 		return [
 			'collapse breakpoint' => [ 'collapse-breakpoint', 'tablet, tablet_extra, laptop, desktop, widescreen, and none' ],
