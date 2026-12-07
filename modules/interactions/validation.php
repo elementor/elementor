@@ -2,7 +2,9 @@
 
 namespace Elementor\Modules\Interactions;
 
+use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Validators\Breakpoints_Value as BreakpointsValueValidator;
+use Elementor\Modules\Interactions\Validators\Code_Effect_Value;
 use Elementor\Modules\Interactions\Validators\Custom_Effect_Value;
 use Elementor\Modules\Interactions\Validators\String_Value as StringValueValidator;
 use Elementor\Modules\Interactions\Validators\Trigger_Value as TriggerValueValidator;
@@ -12,13 +14,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Validation {
-	private $elements_to_interactions_counter = [];
-	private $max_number_of_interactions = 5;
+	const MAX_NUMBER_OF_INTERACTIONS = 10;
 
-	private const VALID_EFFECTS = [ 'fade', 'slide', 'scale', 'custom' ];
+	private $elements_to_interactions_counter = [];
+
 	private const VALID_TYPES = [ 'in', 'out' ];
 	private const VALID_DIRECTIONS = [ '', 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right' ];
 	private const VALID_REPEAT_MODES = [ '', 'loop', 'times' ];
+
+	private array $stored_code_effect_items;
+
+	public function __construct( array $stored_code_effect_items = [] ) {
+		$this->stored_code_effect_items = $stored_code_effect_items;
+	}
 
 	public function sanitize( $document ) {
 		return $this->sanitize_document_data( $document );
@@ -26,13 +34,13 @@ class Validation {
 
 	public function validate() {
 		foreach ( $this->elements_to_interactions_counter as $element_id => $number_of_interactions ) {
-			if ( $number_of_interactions > $this->max_number_of_interactions ) {
+			if ( $number_of_interactions > self::MAX_NUMBER_OF_INTERACTIONS ) {
 				throw new \Exception(
 					sprintf(
 						// translators: %1$s: element ID, %2$d: maximum number of interactions allowed.
 						esc_html__( 'Element %1$s has more than %2$d interactions', 'elementor' ),
 						esc_html( $element_id ),
-						esc_html( $this->max_number_of_interactions )
+						esc_html( self::MAX_NUMBER_OF_INTERACTIONS )
 					)
 				);
 			}
@@ -107,7 +115,9 @@ class Validation {
 		$list_of_interactions = $this->decode_interactions( $interactions );
 
 		foreach ( $list_of_interactions as $interaction ) {
-			if ( $this->is_valid_interaction_item( $interaction ) ) {
+			$interaction = $this->with_stored_code_effect( $interaction );
+
+			if ( null !== $interaction && $this->is_valid_interaction_item( $interaction ) ) {
 				$sanitized['items'][] = $interaction;
 				$this->increment_interactions_counter_for( $element_id );
 			}
@@ -153,7 +163,62 @@ class Validation {
 			return false;
 		}
 
+		if ( ! TriggerValueValidator::is_valid_for_effect( $value ) ) {
+			return false;
+		}
+
 		return true;
+	}
+
+	private function with_stored_code_effect( $item ) {
+		$animation_value = $item['value']['animation']['value'] ?? null;
+
+		if ( ! is_array( $animation_value ) ) {
+			return $item;
+		}
+
+		if ( ! Code_Effect_Value::is_effect( $animation_value ) ) {
+			unset( $item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] );
+
+			return $item;
+		}
+
+		if ( Code_Effect_Authoring::is_active() ) {
+			return $item;
+		}
+
+		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
+		$stored_code_effect = $this->find_stored_code_effect( $item, $incoming_code_effect );
+
+		if ( null === $stored_code_effect ) {
+			return null;
+		}
+
+		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $stored_code_effect, $incoming_code_effect );
+
+		return $item;
+	}
+
+	private function find_stored_code_effect( array $item, $incoming_code_effect ): ?array {
+		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+
+		if ( is_string( $interaction_id ) && isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
+			return $this->get_code_effect( $this->stored_code_effect_items[ $interaction_id ] );
+		}
+
+		foreach ( $this->stored_code_effect_items as $stored_item ) {
+			$stored_code_effect = $this->get_code_effect( $stored_item );
+
+			if ( Code_Effect_Editable_Values::has_same_definition( $stored_code_effect, $incoming_code_effect ) ) {
+				return $stored_code_effect;
+			}
+		}
+
+		return null;
+	}
+
+	private function get_code_effect( array $item ): array {
+		return $item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
 	}
 
 	private function is_valid_trigger_prop( $data ) {
@@ -290,7 +355,7 @@ class Validation {
 		$animation_value = $animation['value'];
 
 		// Validate effect
-		if ( ! $this->is_valid_string_prop( $animation_value, 'effect', self::VALID_EFFECTS ) ) {
+		if ( ! $this->is_valid_string_prop( $animation_value, 'effect', Presets::effects_options() ) ) {
 			return false;
 		}
 
@@ -313,6 +378,10 @@ class Validation {
 		}
 
 		if ( ! Custom_Effect_Value::is_valid( $animation_value ) ) {
+			return false;
+		}
+
+		if ( ! Code_Effect_Value::is_valid( $animation_value ) ) {
 			return false;
 		}
 
