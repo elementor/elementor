@@ -72,6 +72,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 			delete_option( Experiments_Manager::OPTION_PREFIX . $experiment_name );
 		}
 
+		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
 		V3_Widget_Map_Registry::reset_instance();
 		Plugin::$instance->dynamic_tags->unregister( 'mcp-v3-heading-title' );
 		Plugin::$instance->documents = $this->original_documents;
@@ -263,6 +264,370 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertWPError( $result );
 		$this->assertSame( $expected_code, $result->get_error_code() );
 		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
+	}
+
+	public function test_execute__removes_link_from_inner_link_and_reports_it_as_omitted() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="outer"><e-button configuration-id="inner"/></e-flexbox>',
+			'element_config' => [
+				'outer' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+				'inner' => [ 'link' => [ 'destination' => 'https://example.com/inner' ] ],
+			],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertTrue( $result['success'] );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( 'link_removed', $result['omitted'][0]['action'] );
+		$this->assertSame( 'inner', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'outer', $result['omitted'][0]['conflicts_with'] );
+		$this->assertContains( 'nesting_link_removed', array_column( $result['warning_details'], 'code' ) );
+
+		$outer = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertArrayHasKey( 'link', $outer['settings'] );
+		$this->assertArrayNotHasKey( 'link', $outer['elements'][0]['settings'] ?? [] );
+	}
+
+	public function test_execute__leaves_out_menu_inside_link_and_keeps_siblings_and_ids_aligned() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="outer"><e-menu configuration-id="menu"/><e-heading configuration-id="heading"/></e-flexbox>',
+			'element_config' => [
+				'outer' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+			],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'element_removed', $result['omitted'][0]['action'] );
+		$this->assertSame( 'menu', $result['omitted'][0]['element_id'] );
+
+		$children = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'];
+		$this->assertCount( 1, $children );
+		$this->assertSame( 'e-heading', $children[0]['widgetType'] );
+		$this->assertStringContainsString( 'id="' . $children[0]['id'] . '"', $result['resolved_xml'] );
+		$this->assertStringNotContainsString( '<e-menu', $result['resolved_xml'] );
+	}
+
+	public function test_execute__allows_link_inside_unlinked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="outer"><e-button configuration-id="inner"/></e-flexbox>',
+			'element_config' => [
+				'inner' => [ 'link' => [ 'destination' => 'https://example.com/inner' ] ],
+			],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertTrue( $result['success'] );
+		$this->assertArrayNotHasKey( 'omitted', $result );
+	}
+
+	public function test_execute__keeps_a_valid_menu_untouched() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>' ),
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertArrayNotHasKey( 'omitted', $result );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertSame( 'e-menu', $menu['elType'] );
+		$this->assertCount( 2, $menu['elements'][0]['elements'] );
+	}
+
+	public function test_execute__leaves_out_an_entry_without_an_item_and_keeps_the_others() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry><e-menu-entry configuration-id="broken"/>' ),
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'element_removed', $result['omitted'][0]['action'] );
+		$this->assertSame( 'e-menu-entry', $result['omitted'][0]['element_type'] );
+		$this->assertSame( 'broken', $result['omitted'][0]['element_id'] );
+		$this->assertCount( 1, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'] );
+		$this->assertStringNotContainsString( 'configuration-id="broken"', $result['resolved_xml'] );
+	}
+
+	public function test_execute__leaves_out_a_menu_without_a_toggle_and_keeps_siblings() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$xml = '<e-flexbox><e-menu configuration-id="menu"><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items></e-menu><e-heading/></e-flexbox>';
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $xml,
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'menu', $result['omitted'][0]['element_id'] );
+		$this->assertSame( 'e-menu', $result['omitted'][0]['element_type'] );
+		$children = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'];
+		$this->assertCount( 1, $children );
+		$this->assertSame( 'e-heading', $children[0]['widgetType'] );
+		$this->assertStringNotContainsString( '<e-menu', $result['resolved_xml'] );
+		$this->assertStringContainsString( 'id="' . $children[0]['id'] . '"', $result['resolved_xml'] );
+	}
+
+	public function test_execute__reorders_menu_children_written_in_the_wrong_order_and_warns() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$xml = '<e-menu>' . $this->menu_toggle_xml() . '<e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items></e-menu>';
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $xml,
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertArrayNotHasKey( 'omitted', $result );
+		$this->assertContains( 'menu_structure_reordered', array_column( $result['warning_details'], 'code' ) );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertSame( [ 'e-menu-items', 'e-menu-toggle' ], array_column( $menu['elements'], 'elType' ) );
+	}
+
+	public function test_execute__leaves_out_a_menu_with_no_children() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox><e-menu configuration-id="menu"/><e-heading/></e-flexbox>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'menu', $result['omitted'][0]['element_id'] );
+		$this->assertCount( 1, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'] );
+	}
+
+	public function test_execute__reports_menu_structure_and_nesting_omissions_together() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="outer"><e-menu configuration-id="menu"/><e-button configuration-id="inner"/></e-flexbox>',
+			'element_config' => [
+				'outer' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+				'inner' => [ 'link' => [ 'destination' => 'https://example.com/inner' ] ],
+			],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( [ 'element_removed', 'link_removed' ], array_column( $result['omitted'], 'action' ) );
+		$this->assertSame( [ 'menu', 'inner' ], array_column( $result['omitted'], 'element_id' ) );
+		$children = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'];
+		$this->assertSame( [ 'e-button' ], array_column( $children, 'widgetType' ) );
+	}
+
+	/**
+	 * @dataProvider submenu_licenses_that_refuse_new_submenus
+	 */
+	public function test_execute__keeps_the_submenu_off_when_the_license_locks_submenu_creation( string $license ) {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( true );
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry configuration-id="entry">' . $this->menu_item_xml() . '</e-menu-entry><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>' ),
+			'element_config' => [ 'entry' => [ 'submenu' => true ] ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'menu_submenu_refused', $result['omitted'][0]['code'] );
+		$this->assertSame( 'setting_reset', $result['omitted'][0]['action'] );
+		$this->assertSame( 'entry', $result['omitted'][0]['element_id'] );
+		$this->assertStringContainsString( 'Submenu creation is not available on this license', $result['omitted'][0]['reason'] );
+		$entries = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'];
+		$this->assertCount( 2, $entries );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entries[0]['elements'], 'elType' ) );
+		$this->assertFalse( $entries[0]['settings']['submenu']['value'] );
+	}
+
+	public function submenu_licenses_that_refuse_new_submenus(): array {
+		return [
+			'free' => [ 'free' ],
+			'pro off' => [ 'pro-off' ],
+			'not connected' => [ 'not-connected' ],
+		];
+	}
+
+	public function test_execute__drops_submenu_elements_when_locked_and_reports_the_license() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( true );
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry configuration-id="entry">' . $this->menu_item_xml() . '<e-menu-submenu-trigger/><e-menu-submenu/></e-menu-entry>' ),
+			'element_config' => [ 'entry' => [ 'submenu' => true ] ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertStringContainsString( 'Submenu creation is not available on this license', $result['pro_features_discovery'][0]['message'] );
+		$this->assertSame( 'menu_submenu_refused', $result['omitted'][0]['code'] );
+		$entry = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'][0];
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertStringNotContainsString( 'e-menu-submenu', $result['resolved_xml'] );
+	}
+
+	/**
+	 * @dataProvider submenu_licenses_that_allow_new_submenus
+	 */
+	public function test_execute__adds_the_default_trigger_and_submenu_when_the_submenu_is_on( string $license ) {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( false );
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry configuration-id="entry">' . $this->menu_item_xml() . '</e-menu-entry>' ),
+			'element_config' => [ 'entry' => [ 'submenu' => true ] ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertArrayNotHasKey( 'omitted', $result );
+		$this->assertContains( 'menu_submenu_layers_added', array_column( $result['warning_details'], 'code' ) );
+		$entry = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'][0];
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertTrue( $entry['settings']['submenu']['value'] );
+		$this->assertMatchesRegularExpression( '/<e-menu-submenu-trigger[^>]* id="[a-z0-9]+"/', $result['resolved_xml'] );
+	}
+
+	public function submenu_licenses_that_allow_new_submenus(): array {
+		return [
+			'expired' => [ 'expired' ],
+			'active with the feature' => [ 'active' ],
+		];
+	}
+
+	public function test_execute__removes_nothing_when_the_submenu_is_off() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( false );
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>' ),
+		] );
+
+		// Assert
+		$this->assertArrayNotHasKey( 'omitted', $result );
+		$entry = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'][0];
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
+	}
+
+	private function given_submenu_lock( bool $is_locked ): void {
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', $is_locked ? '__return_true' : '__return_false' );
+	}
+
+	private $original_element_types;
+	private $original_menu_experiment_state;
+
+	public function set_up() {
+		parent::set_up();
+
+		$this->original_element_types = $this->get_element_types_property()->getValue( Plugin::$instance->elements_manager );
+		$this->original_menu_experiment_state = Plugin::$instance->experiments->get_features( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU )['default'];
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_ACTIVE );
+	}
+
+	public function tear_down() {
+		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, $this->original_element_types );
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, $this->original_menu_experiment_state );
+
+		parent::tear_down();
+	}
+
+	private function get_element_types_property(): \ReflectionProperty {
+		$property = new \ReflectionProperty( Plugin::$instance->elements_manager, '_element_types' );
+		$property->setAccessible( true );
+
+		return $property;
+	}
+
+	private function register_menu_element_types() {
+		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, null );
+
+		Plugin::$instance->elements_manager->get_element_types();
+	}
+
+	private function menu_xml( string $entries ): string {
+		return '<e-menu><e-menu-items>' . $entries . '</e-menu-items>' . $this->menu_toggle_xml() . '</e-menu>';
+	}
+
+	private function menu_toggle_xml(): string {
+		return '<e-menu-toggle><e-menu-toggle-closed/><e-menu-toggle-open/></e-menu-toggle>';
+	}
+
+	private function menu_item_xml(): string {
+		return '<e-menu-item><e-paragraph/></e-menu-item>';
 	}
 
 	public function form_structure_validation_cases(): array {
@@ -1487,6 +1852,325 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$elements = $document->get_elements_data();
 		$this->assertCount( 2, $elements );
 		$this->assertSame( 'existing-1', $elements[0]['id'] );
+	}
+
+	public function test_execute__keeps_the_first_toggle_of_a_menu_composed_with_two_and_reports_the_second() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$xml = '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>'
+			. $this->menu_toggle_xml() . $this->menu_toggle_xml() . '</e-menu>';
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $xml,
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'e-menu-toggle', $result['omitted'][0]['element_type'] );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$toggles = array_filter( $menu['elements'], fn( $child ) => 'e-menu-toggle' === ( $child['elType'] ?? '' ) );
+		$this->assertCount( 1, $toggles );
+	}
+
+	public function test_execute__replace_children_keeps_valid_replacement_items_of_an_existing_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			[
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'id' => 'existing-menu',
+				'settings' => [],
+				'elements' => [
+					[ 'elType' => 'e-menu-items', 'widgetType' => 'e-menu-items', 'id' => 'items', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-entry', 'widgetType' => 'e-menu-entry', 'id' => 'entry', 'settings' => [], 'elements' => [
+							[ 'elType' => 'e-menu-item', 'widgetType' => 'e-menu-item', 'id' => 'item', 'settings' => [], 'elements' => [] ],
+						] ],
+					] ],
+					[ 'elType' => 'e-menu-toggle', 'widgetType' => 'e-menu-toggle', 'id' => 'toggle', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-toggle-closed', 'widgetType' => 'e-menu-toggle-closed', 'id' => 'closed', 'settings' => [], 'elements' => [] ],
+						[ 'elType' => 'e-menu-toggle-open', 'widgetType' => 'e-menu-toggle-open', 'id' => 'open', 'settings' => [], 'elements' => [] ],
+					] ],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => 'existing-menu',
+			'mode' => 'replace_children',
+			'xml_structure' => '<e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$items = array_filter( $menu['elements'], fn( $child ) => 'e-menu-items' === ( $child['elType'] ?? '' ) );
+		$this->assertNotEmpty( $items, 'The replaced Menu lost its e-menu-items.' );
+	}
+
+	public function test_execute__replace_children_skips_a_menu_replaced_with_items_only_so_the_toggle_survives() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$menu_id = 'existing-menu';
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( $menu_id ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => $menu_id,
+			'mode' => 'replace_children',
+			'xml_structure' => '<e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertCount( 1, array_filter( $menu['elements'], fn( $child ) => 'e-menu-toggle' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	public function test_execute__replace_children_keeps_existing_entries_when_every_new_entry_is_dropped() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( 'existing-menu' ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => 'items',
+			'mode' => 'replace_children',
+			'xml_structure' => '<e-menu-entry></e-menu-entry>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$items = $this->find_entry_in_menu( $post_id, 'items' );
+		$this->assertCount( 1, array_filter( $items['elements'], fn( $child ) => 'e-menu-entry' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	public function test_execute__replace_children_keeps_the_toggle_states_when_its_only_child_is_invalid() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( 'existing-menu' ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => 'toggle',
+			'mode' => 'replace_children',
+			'xml_structure' => '<e-menu-toggle-closed></e-menu-toggle-closed>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$toggle = $this->find_entry_in_menu( $post_id, 'toggle' );
+		$this->assertCount( 2, $toggle['elements'] );
+	}
+
+	public function test_execute__keeps_one_item_when_a_freshly_composed_entry_has_two_items() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . $this->menu_item_xml()
+				. '</e-menu-entry></e-menu-items>' . $this->menu_toggle_xml() . '</e-menu>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$entry = $menu['elements'][0]['elements'][0];
+		$this->assertCount( 1, array_filter( $entry['elements'], fn( $child ) => 'e-menu-item' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	public function test_execute__replace_children_keeps_one_item_when_the_replacement_has_two() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( 'existing-menu', 'existing-entry' ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => 'existing-entry',
+			'mode' => 'replace_children',
+			'xml_structure' => $this->menu_item_xml() . $this->menu_item_xml(),
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$entry = $this->find_entry_in_menu( $post_id, 'existing-entry' );
+		$this->assertCount( 1, array_filter( $entry['elements'], fn( $child ) => 'e-menu-item' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	public function test_execute__leaves_out_a_second_item_composed_into_an_entry_that_already_has_one() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$entry_id = 'existing-entry';
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( 'existing-menu', $entry_id ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => $entry_id,
+			'xml_structure' => $this->menu_item_xml(),
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertNotEmpty( $result['omitted'] );
+		$entry = $this->find_entry_in_menu( $post_id, $entry_id );
+		$this->assertCount( 1, array_filter( $entry['elements'], fn( $child ) => 'e-menu-item' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	private function menu_with_items_and_toggle_raw( string $menu_id, ?string $entry_id = null ): array {
+		$entry = [ 'elType' => 'e-menu-entry', 'widgetType' => 'e-menu-entry', 'id' => $entry_id ?? 'entry', 'settings' => [], 'elements' => [
+			[ 'elType' => 'e-menu-item', 'widgetType' => 'e-menu-item', 'id' => 'item', 'settings' => [], 'elements' => [] ],
+		] ];
+
+		return [
+			'elType' => 'e-menu',
+			'widgetType' => 'e-menu',
+			'id' => $menu_id,
+			'settings' => [],
+			'elements' => [
+				[ 'elType' => 'e-menu-items', 'widgetType' => 'e-menu-items', 'id' => 'items', 'settings' => [], 'elements' => [ $entry ] ],
+				[ 'elType' => 'e-menu-toggle', 'widgetType' => 'e-menu-toggle', 'id' => 'toggle', 'settings' => [], 'elements' => [
+					[ 'elType' => 'e-menu-toggle-closed', 'widgetType' => 'e-menu-toggle-closed', 'id' => 'closed', 'settings' => [], 'elements' => [] ],
+					[ 'elType' => 'e-menu-toggle-open', 'widgetType' => 'e-menu-toggle-open', 'id' => 'open', 'settings' => [], 'elements' => [] ],
+				] ],
+			],
+		];
+	}
+
+	private function find_entry_in_menu( int $post_id, string $entry_id ): array {
+		return $this->find_node_by_id( Plugin::$instance->documents->get( $post_id )->get_elements_data(), $entry_id );
+	}
+
+	private function find_node_by_id( array $nodes, string $id ): array {
+		foreach ( $nodes as $node ) {
+			if ( ( $node['id'] ?? null ) === $id ) {
+				return $node;
+			}
+
+			$found = $this->find_node_by_id( $node['elements'] ?? [], $id );
+
+			if ( ! empty( $found ) ) {
+				return $found;
+			}
+		}
+
+		return [];
+	}
+
+	public function test_execute__leaves_out_a_second_toggle_composed_into_an_existing_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			[
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'id' => 'existing-menu',
+				'settings' => [],
+				'elements' => [
+					[ 'elType' => 'e-menu-items', 'widgetType' => 'e-menu-items', 'id' => 'items', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-entry', 'widgetType' => 'e-menu-entry', 'id' => 'entry', 'settings' => [], 'elements' => [
+							[ 'elType' => 'e-menu-item', 'widgetType' => 'e-menu-item', 'id' => 'item', 'settings' => [], 'elements' => [] ],
+						] ],
+					] ],
+					[ 'elType' => 'e-menu-toggle', 'widgetType' => 'e-menu-toggle', 'id' => 'toggle', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-toggle-closed', 'widgetType' => 'e-menu-toggle-closed', 'id' => 'closed', 'settings' => [], 'elements' => [] ],
+						[ 'elType' => 'e-menu-toggle-open', 'widgetType' => 'e-menu-toggle-open', 'id' => 'open', 'settings' => [], 'elements' => [] ],
+					] ],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu-toggle configuration-id="extra"><e-menu-toggle-closed/><e-menu-toggle-open/></e-menu-toggle>',
+			'parent_id' => 'existing-menu',
+			'mode' => 'append',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertNotEmpty( $result['omitted'] );
+		$this->assertSame( 'e-menu-toggle', $result['omitted'][0]['element_type'] );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$toggles = array_filter( $menu['elements'], fn( $child ) => 'e-menu-toggle' === ( $child['elType'] ?? '' ) );
+		$this->assertCount( 1, $toggles );
+	}
+
+	public function test_execute__keeps_a_valid_entry_composed_into_an_existing_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			[
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'id' => 'existing-menu',
+				'settings' => [],
+				'elements' => [
+					[ 'elType' => 'e-menu-items', 'widgetType' => 'e-menu-items', 'id' => 'items', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-entry', 'widgetType' => 'e-menu-entry', 'id' => 'entry', 'settings' => [], 'elements' => [
+							[ 'elType' => 'e-menu-item', 'widgetType' => 'e-menu-item', 'id' => 'item', 'settings' => [], 'elements' => [] ],
+						] ],
+					] ],
+					[ 'elType' => 'e-menu-toggle', 'widgetType' => 'e-menu-toggle', 'id' => 'toggle', 'settings' => [], 'elements' => [
+						[ 'elType' => 'e-menu-toggle-closed', 'widgetType' => 'e-menu-toggle-closed', 'id' => 'closed', 'settings' => [], 'elements' => [] ],
+						[ 'elType' => 'e-menu-toggle-open', 'widgetType' => 'e-menu-toggle-open', 'id' => 'open', 'settings' => [], 'elements' => [] ],
+					] ],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>',
+			'parent_id' => 'items',
+			'mode' => 'append',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( [], $result['omitted'] ?? [], json_encode( $result['omitted'] ?? [] ) );
 	}
 
 	public function test_execute__mode_replace_children_removes_existing_and_inserts_new() {

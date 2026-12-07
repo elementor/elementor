@@ -20,7 +20,6 @@ type OnboardingRedirect = {
 type PluginConfig = {
 	pluginName: string,
 	installSource: 'api' | 'cli' | 'zip',
-	hasInstallationPage?: boolean,
 	dependency?: string,
 	minPhp?: string,
 	minWp?: string,
@@ -54,6 +53,17 @@ const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, on
 	await wpAdmin.waitForPanel();
 };
 
+// Plugins commonly flag a one-time activation redirect with a short-lived transient (e.g. Royal Addons, 60s),
+// so whether it fires depends on how fast the test reaches wp-admin. Clearing transients and loading wp-admin
+// once consumes any remaining one-shot redirect before the editor is opened.
+const skipPluginOnboarding = async ( page: Page ): Promise<void> => {
+	await wpCli( 'wp transient delete --all' );
+	await page.goto( '/wp-admin/index.php', {
+		waitUntil: 'domcontentloaded',
+		timeout: timeouts.heavyAction,
+	} );
+};
+
 const uninstallPlugin = async ( pluginName: string ): Promise<void> => {
 	await wpCli( `wp plugin uninstall ${ pluginName } --deactivate` );
 };
@@ -67,11 +77,11 @@ const pluginList: PluginConfig[] = [
 	// { pluginName: 'bdthemes-prime-slider-lite', installSource: 'api' },
 	{ pluginName: 'addon-elements-for-elementor-page-builder', installSource: 'api' },
 	{ pluginName: 'anywhere-elementor', installSource: 'api' },
-	{ pluginName: 'astra-sites', installSource: 'api', hasInstallationPage: true },
+	{ pluginName: 'astra-sites', installSource: 'api' },
 	// { pluginName: 'connect-polylang-elementor', installSource: 'api', dependency: 'polylang', onboardingRedirect: { urlPart: 'page=mlang_wizard', dismiss: ( page ) => page.getByRole( 'link', { name: 'Not right now' } ).click() } },
 	{ pluginName: 'dynamic-visibility-for-elementor', installSource: 'api' },
 	{ pluginName: 'elementskit-lite', installSource: 'api' },
-	{ pluginName: 'exclusive-addons-for-elementor', installSource: 'api', hasInstallationPage: true },
+	{ pluginName: 'exclusive-addons-for-elementor', installSource: 'api' },
 	{
 		pluginName: 'header-footer-elementor',
 		installSource: 'api',
@@ -84,28 +94,36 @@ const pluginList: PluginConfig[] = [
 	{ pluginName: 'make-column-clickable-elementor', installSource: 'api' },
 	{ pluginName: 'metform', installSource: 'cli' },
 	// Freemius redirects the first admin request after activation to the plugin's dashboard.
-	{ pluginName: 'music-player-for-elementor', installSource: 'cli', hasInstallationPage: true },
+	{
+		pluginName: 'music-player-for-elementor',
+		installSource: 'cli',
+		onboardingRedirect: { urlPart: 'page=mpfe-dashboard', dismiss: async () => {} },
+	},
 	{ pluginName: 'ooohboi-steroids-for-elementor', installSource: 'api' },
 	{ pluginName: 'post-grid-elementor-addon', installSource: 'api' },
-	{ pluginName: 'powerpack-lite-for-elementor', installSource: 'api', hasInstallationPage: true },
-	{ pluginName: 'premium-addons-for-elementor', installSource: 'cli', hasInstallationPage: true },
+	{ pluginName: 'powerpack-lite-for-elementor', installSource: 'api' },
+	{ pluginName: 'premium-addons-for-elementor', installSource: 'cli' },
 	{ pluginName: 'rife-elementor-extensions', installSource: 'api' },
 	// Freemius redirects the first admin request after activation to the plugin's dashboard.
-	{ pluginName: 'royal-elementor-addons', installSource: 'cli', hasInstallationPage: true },
+	{
+		pluginName: 'royal-elementor-addons',
+		installSource: 'cli',
+		onboardingRedirect: { urlPart: 'page=wpr-addons', dismiss: async () => {} },
+	},
 	{ pluginName: 'sb-elementor-contact-form-db', installSource: 'cli' },
-	{ pluginName: 'skyboot-custom-icons-for-elementor', installSource: 'api', hasInstallationPage: true },
+	{ pluginName: 'skyboot-custom-icons-for-elementor', installSource: 'api' },
 	{ pluginName: 'sticky-header-effects-for-elementor', installSource: 'api' },
-	{ pluginName: 'timeline-widget-addon-for-elementor', installSource: 'cli', hasInstallationPage: true },
+	{ pluginName: 'timeline-widget-addon-for-elementor', installSource: 'cli' },
 	{ pluginName: 'unlimited-elements-for-elementor', installSource: 'api' },
 	{ pluginName: 'visibility-logic-elementor', installSource: 'api' },
 	{ pluginName: 'ht-mega-for-elementor', installSource: 'api' },
 	{ pluginName: 'tutor-lms-elementor-addons', installSource: 'api' },
 	{ pluginName: 'code-block-for-elementor', installSource: 'api' },
 	{ pluginName: 'jetwidgets-for-elementor', installSource: 'api' },
-	{ pluginName: 'happy-elementor-addons', installSource: 'cli', hasInstallationPage: true },
+	{ pluginName: 'happy-elementor-addons', installSource: 'cli' },
 	{ pluginName: 'enqueue-media-on-front', installSource: 'zip' },
 	{ pluginName: 'akismet', installSource: 'api' },
-	{ pluginName: 'wordpress-seo', installSource: 'api', hasInstallationPage: true, minWp: '6.9' },
+	{ pluginName: 'wordpress-seo', installSource: 'api', minWp: '6.9' },
 	{ pluginName: 'hello-plus', installSource: 'cli' },
 	{ pluginName: 'template-kit-import', installSource: 'api', minPhp: '8.3' },
 	{ pluginName: 'template-kit-export', installSource: 'api' },
@@ -145,6 +163,8 @@ export const generatePluginTests = ( testType: string ) => {
 				const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 				const adminBar = 'wpadminbar';
 
+				await skipPluginOnboarding( page );
+
 				await page.goto( '/law-firm-about/' );
 				await page.locator( `#${ adminBar }` ).waitFor();
 				await page.evaluate( ( selector ) => {
@@ -156,14 +176,6 @@ export const generatePluginTests = ( testType: string ) => {
 				await progressWidget.scrollIntoViewIfNeeded();
 				await expect( progressWidget ).toBeVisible();
 				await expect.soft( page ).toHaveScreenshot( 'frontPage.png', { fullPage: true } );
-
-				if ( plugin.hasInstallationPage ) {
-					try {
-						await page.goto( '/wp-admin/index.php' );
-					} catch ( error ) {
-						throw Error( `Error during navigation: ${ error.message }` );
-					}
-				}
 
 				await openLawFirmAboutInElementor( page, wpAdmin, plugin.onboardingRedirect );
 

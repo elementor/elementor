@@ -2,7 +2,11 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
+use Elementor\Modules\CompositeWidgets\Module;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 
@@ -14,6 +18,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 	const SCHEMA_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/';
 	const SCHEMA_FILE = self::SCHEMA_DIR . 'widget-definition.schema.json';
 	const EXAMPLES_DIR = self::SCHEMA_DIR . 'examples/';
+	const ICON_BUTTON_FIXTURE = __DIR__ . '/fixtures/icon-button.json';
 
 	/**
 	 * @dataProvider example_files_provider
@@ -40,19 +45,97 @@ class Test_Widget_Definition_Schema extends TestCase {
 		$this->assertEqualsCanonicalizing( $schema_keys, Template_Rules::TEMPLATE_NODE_KEYS );
 	}
 
+	/**
+	 * @dataProvider validated_key_lists_provider
+	 */
+	public function test_validated_keys__match_the_schema_properties( ?string $definition_name, array $validated_keys ) {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+		$schema_node = null === $definition_name ? $schema : $schema['definitions'][ $definition_name ];
+
+		// Act.
+		$schema_keys = array_keys( $schema_node['properties'] );
+
+		// Assert.
+		$this->assertEqualsCanonicalizing( $schema_keys, $validated_keys );
+	}
+
+	public function test_preset_options_limit__matches_the_validator() {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+
+		// Act.
+		$max_options = $schema['definitions']['preset']['properties']['options']['maxItems'];
+
+		// Assert.
+		$this->assertSame( Style_Preset_Rules::MAX_OPTIONS_PER_PRESET, $max_options );
+	}
+
+	public function test_presets_limit__matches_the_schema_description() {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+
+		// Act.
+		$description = $schema['definitions']['styleSection']['properties']['fields']['description'];
+
+		// Assert.
+		$this->assertStringContainsString( 'at most ' . Style_Preset_Rules::MAX_PRESETS . ' presets', $description );
+	}
+
+	public function test_preset_option_with_empty_styles__matches_schema() {
+		// Arrange.
+		$definition = $this->read_json( self::ICON_BUTTON_FIXTURE );
+		$definition->style->sections[0]->fields[0]->options[0]->styles = new \stdClass();
+
+		// Act.
+		$errors = $this->validate( $definition );
+
+		// Assert.
+		$this->assertSame( [], $errors );
+	}
+
+	public function validated_key_lists_provider(): array {
+		return [
+			'definition' => [ null, Shape_Rules::DEFINITION_KEYS ],
+			'general section' => [ 'generalSection', Fields_Rules::SECTION_KEYS ],
+			'field group' => [ 'fieldGroup', Fields_Rules::GROUP_KEYS ],
+			'field' => [ 'field', Fields_Rules::FIELD_KEYS ],
+			'repeater' => [ 'repeater', Fields_Rules::REPEATER_KEYS ],
+		];
+	}
+
 	public function example_files_provider(): array {
 		return [
-			'icon button' => [ 'icon-button.json' ],
 			'pricing card' => [ 'pricing-card.json' ],
 		];
 	}
 
 	/**
+	 * @dataProvider core_definitions_provider
+	 */
+	public function test_core_definition__matches_schema( string $core_definition ) {
+		// Arrange.
+		$built = $core_definition::definition()->build();
+		$built['template'] = $this->drop_empty_settings( $built['template'] );
+		$definition = $this->to_json_object( $built );
+
+		// Act.
+		$errors = $this->validate( $definition );
+
+		// Assert.
+		$this->assertSame( [], $errors );
+	}
+
+	public function core_definitions_provider(): array {
+		return array_map( fn ( string $core_definition ) => [ $core_definition ], Module::CORE_DEFINITIONS );
+	}
+
+	/**
 	 * @dataProvider invalid_definitions_provider
 	 */
-	public function test_invalid_definition__fails_schema( string $example_file, callable $break_definition ) {
+	public function test_invalid_definition__fails_schema( string $definition_file, callable $break_definition ) {
 		// Arrange.
-		$definition = $this->read_json_as_array( self::EXAMPLES_DIR . $example_file );
+		$definition = $this->read_json_as_array( $definition_file );
 		$definition = $break_definition( $definition );
 
 		// Act.
@@ -65,28 +148,35 @@ class Test_Widget_Definition_Schema extends TestCase {
 	public function invalid_definitions_provider(): array {
 		return [
 			'missing template' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					unset( $definition['template'] );
 					return $definition;
 				},
 			],
 			'id is not namespaced' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['id'] = 'icon-button';
 					return $definition;
 				},
 			],
 			'unknown top-level key' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['unknown_key'] = true;
 					return $definition;
 				},
 			],
+			'description is not a string' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['description'] = 1;
+					return $definition;
+				},
+			],
 			'template root carries the widget marker' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['widget'] = [
 						'id' => $definition['id'],
@@ -97,70 +187,103 @@ class Test_Widget_Definition_Schema extends TestCase {
 				},
 			],
 			'template node carries an element id' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['elements'][0]['id'] = 'a1b2c3';
 					return $definition;
 				},
 			],
 			'template node carries styles' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['styles'] = [ 'local-root' => $definition['style']['defaults']['root'] ];
 					return $definition;
 				},
 			],
 			'default style key is not a part name' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['style']['defaults']['not-a-part'] = $definition['style']['defaults']['root'];
 					return $definition;
 				},
 			],
 			'preset without a default' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
-					unset( $definition['style']['appearance'][0]['default'] );
+					unset( $definition['style']['sections'][0]['fields'][0]['default'] );
 					return $definition;
 				},
 			],
 			'preset option without styles' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
-					$definition['style']['appearance'][0]['options'][0]['styles'] = [];
+					unset( $definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] );
+					return $definition;
+				},
+			],
+			'preset with more options than the limit' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$option = $definition['style']['sections'][0]['fields'][0]['options'][0];
+
+					for ( $index = 1; $index <= Style_Preset_Rules::MAX_OPTIONS_PER_PRESET; $index++ ) {
+						$definition['style']['sections'][0]['fields'][0]['options'][] = array_merge( $option, [ 'id' => "option_{$index}" ] );
+					}
+
+					return $definition;
+				},
+			],
+			'style section without a title' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					unset( $definition['style']['sections'][0]['section'] );
+					return $definition;
+				},
+			],
+			'style field that is neither a preset nor a quick edit' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['style']['sections'][0]['fields'][] = [ 'label' => 'Nothing' ];
+					return $definition;
+				},
+			],
+			'replaced appearance list' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['style']['appearance'] = [];
 					return $definition;
 				},
 			],
 			'part name does not match the part pattern' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['elements'][0]['part'] = 'feature-icon';
 					return $definition;
 				},
 			],
 			'slot is not a boolean' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					$definition['template']['elements'][0]['slot'] = 'yes';
 					return $definition;
 				},
 			],
 			'widget node without widgetType' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					unset( $definition['template']['elements'][1]['widgetType'] );
 					return $definition;
 				},
 			],
 			'field target without prop' => [
-				'icon-button.json',
+				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					unset( $definition['general'][0]['fields'][0]['target']['prop'] );
 					return $definition;
 				},
 			],
 			'repeater without item' => [
-				'pricing-card.json',
+				self::EXAMPLES_DIR . 'pricing-card.json',
 				function ( array $definition ) {
 					unset( $definition['general'][1]['item'] );
 					return $definition;
@@ -182,6 +305,16 @@ class Test_Widget_Definition_Schema extends TestCase {
 
 	private function read_json_as_array( string $path ): array {
 		return json_decode( file_get_contents( $path ), true );
+	}
+
+	private function drop_empty_settings( array $node ): array {
+		$node = array_filter( $node, fn ( $value, $key ) => ! ( 'settings' === $key && [] === $value ), ARRAY_FILTER_USE_BOTH );
+
+		if ( isset( $node['elements'] ) ) {
+			$node['elements'] = array_map( fn ( array $child ) => $this->drop_empty_settings( $child ), $node['elements'] );
+		}
+
+		return $node;
 	}
 
 	private function to_json_object( array $definition ) {

@@ -96,6 +96,7 @@ export default [
 			'docker-output/',
 			'.lighthouserc.js',
 			'.grunt-config/**',
+			'.github/plugin-check/**',
 			'.github/scripts/**',
 		],
 	},

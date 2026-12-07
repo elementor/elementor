@@ -4,6 +4,7 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
+use Elementor\Modules\Mcp\Abilities\Utils\Widget_Structure_View;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -55,6 +56,111 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$this->assertSame( 'slot-child', $slot['elements'][0]['id'] );
 	}
 
+	public function test_add_markers__flags_a_repeater_item_root_with_its_repeater() {
+		// Arrange.
+		$item = [
+			'id' => 'item-1',
+			'part' => 'item',
+		];
+		$title = [
+			'id' => 'item-1-title',
+			'part' => 'item_title',
+		];
+		$repeater_item_ids = [ 'item-1' => 'items' ];
+
+		// Act.
+		$item_view = Widget_Structure_View::add_markers( [ 'id' => 'item-1' ], $item, $repeater_item_ids );
+		$title_view = Widget_Structure_View::add_markers( [ 'id' => 'item-1-title' ], $title, $repeater_item_ids );
+
+		// Assert.
+		$this->assertSame( 'items', $item_view[ Widget_Structure_View::REPEATER_KEY ] );
+		$this->assertArrayNotHasKey( Widget_Structure_View::REPEATER_KEY, $title_view );
+	}
+
+	public function test_execute__returns_the_active_preset_choice_on_the_root() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->given_document_with_widget( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID, 'removed' );
+
+		// Act.
+		$result = $this->make_ability_with_widget_styles()->execute( [ 'post_id' => $post_id ] );
+
+		// Assert.
+		$this->assertSame(
+			[ 'presets' => [ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID ] ],
+			$result['elements'][0]['widget']['values']
+		);
+		$this->assertArrayNotHasKey( Widget_Structure_View::WIDGET_STYLES_KEY, $result['elements'][0] );
+	}
+
+	public function test_add_markers__shows_the_stored_choice_when_the_definition_isnt_registered() {
+		// Arrange.
+		$root = [
+			'id' => 'widget-root',
+			'widget' => [
+				'id' => 'test/missing',
+				'version' => 1,
+				'values' => [ 'presets' => [ 'tone' => 'dark' ] ],
+			],
+		];
+
+		// Act.
+		$view = Widget_Structure_View::add_markers( [ 'id' => 'widget-root' ], $root );
+
+		// Assert.
+		$this->assertSame( [ 'presets' => [ 'tone' => 'dark' ] ], $view['widget']['values'] );
+	}
+
+	public function test_execute__returns_each_part_widget_styles_in_cascade_order_with_a_part_as_element_id() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->given_document_with_widget( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID, Composite_Widgets_Registry_Factory::OTHER_OPTION_ID );
+		$ability = $this->make_ability_with_widget_styles();
+
+		// Act.
+		$root = $ability->execute( [
+			'post_id' => $post_id,
+			'element_id' => 'widget-root',
+			'include_content' => true,
+		] )['elements'][0];
+		$title = $ability->execute( [
+			'post_id' => $post_id,
+			'element_id' => 'widget-title',
+			'include_content' => true,
+		] )['elements'][0];
+
+		// Assert.
+		$this->assertSame( [ 'default', 'preset' ], array_column( $root[ Widget_Structure_View::WIDGET_STYLES_KEY ], 'source' ) );
+		$this->assertStringContainsString( 'padding', $root[ Widget_Structure_View::WIDGET_STYLES_KEY ][0]['css'] );
+		$this->assertArrayNotHasKey( 'preset', $root[ Widget_Structure_View::WIDGET_STYLES_KEY ][0] );
+
+		$this->assertSame( [
+			[
+				'source' => 'preset',
+				'preset' => Composite_Widgets_Registry_Factory::PRESET_ID,
+				'option' => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID,
+			],
+		], array_map( fn ( array $layer ) => array_diff_key( $layer, [ 'css' => true ] ), $title[ Widget_Structure_View::WIDGET_STYLES_KEY ] ) );
+		$this->assertStringContainsString( Composite_Widgets_Registry_Factory::DARK_COLOR, $title[ Widget_Structure_View::WIDGET_STYLES_KEY ][0]['css'] );
+		$this->assertArrayHasKey( 'default_styles', $title );
+	}
+
+	public function test_add_widget_styles__leaves_out_layers_without_css() {
+		// Arrange.
+		$layers = [
+			[
+				'source' => 'default',
+				'variants' => [],
+			],
+		];
+
+		// Act.
+		$view = Widget_Structure_View::add_widget_styles( [ 'id' => 'widget-title' ], $layers );
+
+		// Assert.
+		$this->assertSame( [ 'id' => 'widget-title' ], $view );
+	}
+
 	/**
 	 * @dataProvider site_widget_access_provider
 	 */
@@ -102,18 +208,99 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		return new Get_Structure_Ability();
 	}
 
-	private function given_document_with_widget( string $widget_id ): int {
+	public function test_index_widgets__covers_a_root_inside_slot_content_and_skips_an_unregistered_one() {
+		// Arrange.
+		$elements = [
+			[
+				'id' => 'outer',
+				'elType' => 'e-flexbox',
+				'part' => 'root',
+				'widget' => $this->widget_marker( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID, Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ),
+				'elements' => [
+					[
+						'id' => 'slot',
+						'elType' => 'e-flexbox',
+						'part' => 'content',
+						'slot' => true,
+						'elements' => [
+							[
+								'id' => 'inner',
+								'elType' => 'e-flexbox',
+								'part' => 'root',
+								'widget' => $this->widget_marker( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ),
+								'elements' => [
+									[
+										'id' => 'inner-title',
+										'elType' => 'widget',
+										'widgetType' => 'e-heading',
+										'part' => 'title',
+										'elements' => [],
+									],
+								],
+							],
+						],
+					],
+				],
+			],
+			[
+				'id' => 'orphan',
+				'elType' => 'e-flexbox',
+				'widget' => $this->widget_marker( 'test/missing' ),
+				'elements' => [],
+			],
+		];
+
+		// Act.
+		$index = Widget_Structure_View::index_widgets( $elements, Composite_Widgets_Registry_Factory::make(), true );
+
+		// Assert.
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ],
+			$index[ Widget_Structure_View::PRESETS_KEY ]['outer']
+		);
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID ],
+			$index[ Widget_Structure_View::PRESETS_KEY ]['inner']
+		);
+		$this->assertArrayHasKey( 'inner-title', $index[ Widget_Structure_View::STYLES_KEY ] );
+		$this->assertArrayNotHasKey( 'orphan', $index[ Widget_Structure_View::PRESETS_KEY ] );
+	}
+
+	private function widget_marker( string $widget_id, ?string $tone = null ): array {
+		$marker = [
+			'id' => $widget_id,
+			'version' => Composite_Widgets_Registry_Factory::WIDGET_VERSION,
+		];
+
+		if ( null !== $tone ) {
+			$marker['values'] = [ 'presets' => [ Composite_Widgets_Registry_Factory::PRESET_ID => $tone ] ];
+		}
+
+		return $marker;
+	}
+
+	private function make_ability_with_widget_styles(): Get_Structure_Ability {
+		return new Get_Structure_Ability( null, null, Composite_Widgets_Registry_Factory::make() );
+	}
+
+	private function given_document_with_widget( string $widget_id, ?string $tone = null ): int {
 		$post_id = $this->factory()->create_and_get_custom_post( [ 'post_status' => 'draft' ] )->ID;
+		$widget_marker = [
+			'id' => $widget_id,
+			'version' => Composite_Widgets_Registry_Factory::WIDGET_VERSION,
+		];
+
+		if ( null !== $tone ) {
+			$widget_marker['values'] = [ 'presets' => [ Composite_Widgets_Registry_Factory::PRESET_ID => $tone ] ];
+		}
+
 		$elements = [
 			[
 				'id' => 'widget-root',
 				'elType' => 'e-flexbox',
 				'settings' => [],
 				'part' => 'root',
-				'widget' => [
-					'id' => $widget_id,
-					'version' => Composite_Widgets_Registry_Factory::WIDGET_VERSION,
-				],
+				'widget' => $widget_marker,
 				'elements' => [
 					[
 						'id' => 'widget-title',

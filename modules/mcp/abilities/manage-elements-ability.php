@@ -11,6 +11,9 @@ use Elementor\Modules\AtomicWidgets\CssConverter\Metrics\Null_Failure_Reporter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Variable_Prop_Value_Transformer;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
+use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
@@ -89,6 +92,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'items' => [ 'type' => 'string' ],
 								],
 								'warning_details' => Warnings_Bag::get_details_schema(),
+								'omitted' => Warnings_Bag::get_omitted_schema(),
 							],
 						],
 					],
@@ -277,7 +281,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			}
 
 			$tree = $outcome['tree'];
-			$any_change = true;
+			$any_change = $any_change || empty( $outcome['no_change'] );
 
 			$results->add_success(
 				$index,
@@ -426,11 +430,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return null;
 		}
 
-		if ( $closed_structure->is_element_locked( $tree, $element_id ) ) {
-			return $closed_structure->element_error( $element_id );
-		}
-
 		$new_parent_id = $operation['new_parent_id'] ?? null;
+
+		if ( $closed_structure->is_element_locked( $tree, $element_id ) ) {
+			return $closed_structure->get_structure_edit_error( $tree, $action, $element_id, is_string( $new_parent_id ) ? $new_parent_id : null );
+		}
 
 		if ( 'move' === $action && is_string( $new_parent_id ) && $closed_structure->is_insertion_locked( $tree, $new_parent_id ) ) {
 			return $closed_structure->target_error( $new_parent_id );
@@ -440,6 +444,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	}
 
 	private function apply_delete( array $tree, string $element_id ) {
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'delete' );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
 		$new_tree = $this->get_mutator()->remove( $tree, $element_id );
 		if ( is_wp_error( $new_tree ) ) {
 			return $this->to_public_error( $new_tree );
@@ -452,6 +461,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	}
 
 	private function apply_duplicate( array $tree, string $element_id ) {
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'duplicate' );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
 		$source_node = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$duplicate_result = $this->get_mutator()->duplicate( $tree, $element_id );
 		if ( is_wp_error( $duplicate_result ) ) {
@@ -465,9 +479,30 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $form_structure_error;
 		}
 
+		$nesting = $this->sanitize_nesting( $tree, $new_tree );
+
+		if ( ! Nesting_Guard::contains_element( $nesting['tree'], (string) $duplicate_result['new_element_id'] ) ) {
+			return [
+				'tree' => $tree,
+				'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
+				'omitted' => $nesting['omitted'],
+				'no_change' => true,
+			];
+		}
+
+		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
+			->reconcile( $nesting['tree'], null, null, (string) $duplicate_result['new_element_id'] );
+
+		$warnings = $this->build_nesting_warnings( array_merge( $nesting['omitted'], $submenu['omitted'] ) );
+
+		foreach ( $submenu['warnings'] as $warning ) {
+			$warnings->add( $warning['code'], $warning['message'], $warning['element_id'] );
+		}
+
 		return [
-			'tree' => $new_tree,
-			'warnings' => Warnings_Bag::make(),
+			'tree' => $submenu['nodes'],
+			'warnings' => $warnings,
+			'omitted' => array_merge( $nesting['omitted'], $submenu['omitted'] ),
 			'new_element_id' => $duplicate_result['new_element_id'],
 			'event_metadata' => [
 				'duplicated_element_types' => is_array( $source_node ) ? $this->collect_element_types( $source_node ) : [],
@@ -480,6 +515,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		if ( 'duplicate' === $action && array_key_exists( 'new_element_id', $outcome ) ) {
 			$fields['new_element_id'] = $outcome['new_element_id'];
+		}
+
+		if ( ! empty( $outcome['omitted'] ) ) {
+			$fields['omitted'] = $this->to_public_omitted( $outcome['omitted'] );
 		}
 
 		return $fields;
@@ -511,6 +550,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return new \WP_Error( 'invalid_input', __( 'new_parent_id is required for action=move.', 'elementor' ) );
 		}
 
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'move', $new_parent_id );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
 		$index = array_key_exists( 'index', $operation ) && null !== $operation['index'] ? (int) $operation['index'] : null;
 
 		$new_tree = $this->get_mutator()->move( $tree, $element_id, $new_parent_id, $index );
@@ -523,10 +567,97 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $form_structure_error;
 		}
 
+		$nesting = $this->sanitize_nesting( $tree, $new_tree );
+
+		if ( ! empty( $nesting['omitted'] ) ) {
+			$skipped = $this->build_skipped_move_entry( $tree, $element_id, $nesting['omitted'] );
+
+			return [
+				'tree' => $tree,
+				'warnings' => $this->build_nesting_warnings( [ $skipped ] ),
+				'omitted' => [ $skipped ],
+				'no_change' => true,
+			];
+		}
+
 		return [
 			'tree' => $new_tree,
 			'warnings' => Warnings_Bag::make(),
 		];
+	}
+
+	private function sanitize_nesting( array $tree_before, array $tree_after, array $touched_ids = [] ): array {
+		$result = Nesting_Guard::sanitize( $tree_after, [], Nesting_Guard::collect_violation_keys( $tree_before ), null, $touched_ids );
+
+		return [
+			'tree' => $result['nodes'],
+			'omitted' => $result['omitted'],
+		];
+	}
+
+	private function build_nesting_warnings( array $omitted ): Warnings_Bag {
+		$warnings = Warnings_Bag::make();
+
+		foreach ( $omitted as $entry ) {
+			$warnings->add( $entry['code'], $entry['reason'], '' !== $entry['element_id'] ? $entry['element_id'] : null );
+		}
+
+		return $warnings;
+	}
+
+	private function skip_for_menu_structure( array $tree, string $element_id, string $operation, string $new_parent_id = '' ): ?array {
+		$protection = Menu_Structure_Guard::protection_for( $tree, $element_id, $operation, $new_parent_id );
+
+		if ( ! $protection ) {
+			return null;
+		}
+
+		$target = $this->get_mutator()->find_by_id( $tree, $element_id );
+		$entry = [
+			'code' => Menu_Structure_Guard::CODE_OPERATION_SKIPPED,
+			'element_id' => $element_id,
+			'element_type' => is_array( $target ) ? Nesting_Guard::get_type( $target ) : '',
+			'action' => $operation . '_skipped',
+			'reason' => $protection['reason'],
+			'conflicts_with' => $protection['conflicts_with'],
+		];
+
+		return [
+			'tree' => $tree,
+			'warnings' => $this->build_nesting_warnings( [ $entry ] ),
+			'omitted' => [ $entry ],
+			'no_change' => true,
+		];
+	}
+
+	private function build_skipped_move_entry( array $tree, string $element_id, array $omitted ): array {
+		$moved = $this->get_mutator()->find_by_id( $tree, $element_id );
+
+		$element_type = is_array( $moved ) ? (string) ( $moved['widgetType'] ?? $moved['elType'] ?? '' ) : '';
+		$intro = __( 'The move was skipped and the element stays where it was, because it would have created invalid nesting.', 'elementor' );
+		$reasons = implode( ' ', array_column( $omitted, 'reason' ) );
+		$reason = $intro . ' ' . $reasons;
+		$conflicts = implode( ', ', array_unique( array_column( $omitted, 'conflicts_with' ) ) );
+
+		return [
+			'code' => Nesting_Guard::CODE_MOVE_SKIPPED,
+			'element_id' => $element_id,
+			'element_type' => $element_type,
+			'action' => Menu_Structure_Guard::ACTION_MOVE_SKIPPED,
+			'reason' => $reason,
+			'conflicts_with' => $conflicts,
+		];
+	}
+
+	private function to_public_omitted( array $omitted ): array {
+		return array_map(
+			function ( array $entry ) {
+				unset( $entry['path'], $entry['kind'] );
+
+				return $entry;
+			},
+			$omitted
+		);
 	}
 
 	private function reject_new_single_instance_violations( array $tree_before, array $tree_after ): ?\WP_Error {
@@ -595,6 +726,8 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		if ( null === $this->get_mutator()->find_by_id( $tree, $element_id ) ) {
 			return new \WP_Error( 'elementor_not_found', __( 'Element not found.', 'elementor' ) );
 		}
+
+		$tree_before = $tree;
 
 		$index = $this->get_mutator()->build_ref_index( $tree, $element_id );
 		if ( empty( $index ) ) {
@@ -693,9 +826,23 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			$variable_connections = $style_result['variable_connections'][ $element_id ] ?? [];
 		}
 
+		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
+			->reconcile( $tree, $tree_before, null, $element_id );
+		$tree = $submenu['nodes'];
+		$warnings->merge( $this->build_nesting_warnings( $submenu['omitted'] ) );
+
+		foreach ( $submenu['warnings'] as $warning ) {
+			$warnings->add( $warning['code'], $warning['message'], $warning['element_id'] );
+		}
+
+		$nesting = $this->sanitize_nesting( $tree_before, $tree, [ $element_id ] );
+		$tree = $nesting['tree'];
+		$warnings->merge( $this->build_nesting_warnings( $nesting['omitted'] ) );
+
 		return [
 			'tree'           => $tree,
 			'warnings'       => $warnings,
+			'omitted'        => array_merge( $submenu['omitted'], $nesting['omitted'] ),
 			'event_metadata' => [
 				'element_id'           => $element_id,
 				'element_type'         => (string) $element_type,

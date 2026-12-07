@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Widget_Instance_Factory extends Elementor_Test_Base {
-	const ICON_BUTTON_PATH = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/icon-button.json';
+	const ICON_BUTTON_PATH = __DIR__ . '/fixtures/icon-button.json';
+	const PRICING_CARD_PATH = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json';
 	const GLOBAL_CLASS_ID = 'g-123abc';
 	const ICON_BUTTON_MARKER = [
 		'id' => 'elementor/icon-button',
@@ -72,7 +73,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 	public function test_create__omits_values_for_a_definition_without_presets() {
 		// Arrange.
 		$definition = $this->read_icon_button();
-		unset( $definition['style']['appearance'] );
+		unset( $definition['style']['sections'] );
 
 		// Act.
 		$instance = $this->instance_factory->create( $definition );
@@ -151,6 +152,28 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'isLocked', $saved );
 		$this->assertSame( [ 'icon', 'label' ], array_column( $saved['elements'], 'part' ) );
 		$this->assertSame( [ true, true ], array_column( $saved['elements'], 'isLocked' ) );
+	}
+
+	public function test_create__resizes_a_repeater_list_with_locked_prototype_copies() {
+		// Arrange.
+		$pricing_card = wp_json_file_decode( self::PRICING_CARD_PATH, [ 'associative' => true ] );
+
+		// Act.
+		$shorter = $this->instance_factory->create( $pricing_card, [ 'features' => 1 ] );
+		$longer = $this->instance_factory->create( $pricing_card, [ 'features' => 4 ] );
+
+		// Assert.
+		$longer_items = $longer['elements'][3]['elements'];
+		$longer_ids = array_column( $this->flatten( $longer ), 'id' );
+
+		$this->assertSame( [ 'Unlimited sites' ], $this->get_feature_texts( $shorter ) );
+		$this->assertSame( [ 'Unlimited sites', 'Priority support', 'Unlimited sites', 'Unlimited sites' ], $this->get_feature_texts( $longer ) );
+		$this->assertSame( [ true, true, true, true ], array_column( $longer_items, 'isLocked' ) );
+		$this->assertSame( $longer_ids, array_unique( $longer_ids ) );
+	}
+
+	private function get_feature_texts( array $instance ): array {
+		return array_map( fn ( array $item ) => $item['elements'][1]['settings']['paragraph']['value'], $instance['elements'][3]['elements'] );
 	}
 
 	private function read_icon_button(): array {
