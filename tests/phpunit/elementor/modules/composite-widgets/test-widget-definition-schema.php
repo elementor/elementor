@@ -2,7 +2,10 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
+use Elementor\Modules\CompositeWidgets\Module;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 
@@ -41,11 +44,55 @@ class Test_Widget_Definition_Schema extends TestCase {
 		$this->assertEqualsCanonicalizing( $schema_keys, Template_Rules::TEMPLATE_NODE_KEYS );
 	}
 
+	/**
+	 * @dataProvider validated_key_lists_provider
+	 */
+	public function test_validated_keys__match_the_schema_properties( ?string $definition_name, array $validated_keys ) {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+		$schema_node = null === $definition_name ? $schema : $schema['definitions'][ $definition_name ];
+
+		// Act.
+		$schema_keys = array_keys( $schema_node['properties'] );
+
+		// Assert.
+		$this->assertEqualsCanonicalizing( $schema_keys, $validated_keys );
+	}
+
+	public function validated_key_lists_provider(): array {
+		return [
+			'definition' => [ null, Shape_Rules::DEFINITION_KEYS ],
+			'general section' => [ 'generalSection', Fields_Rules::SECTION_KEYS ],
+			'field group' => [ 'fieldGroup', Fields_Rules::GROUP_KEYS ],
+			'field' => [ 'field', Fields_Rules::FIELD_KEYS ],
+			'repeater' => [ 'repeater', Fields_Rules::REPEATER_KEYS ],
+		];
+	}
+
 	public function example_files_provider(): array {
 		return [
-			'icon button' => [ 'icon-button.json' ],
 			'pricing card' => [ 'pricing-card.json' ],
 		];
+	}
+
+	/**
+	 * @dataProvider core_definitions_provider
+	 */
+	public function test_core_definition__matches_schema( string $core_definition ) {
+		// Arrange.
+		$built = $core_definition::definition()->build();
+		$built['template'] = $this->drop_empty_settings( $built['template'] );
+		$definition = $this->to_json_object( $built );
+
+		// Act.
+		$errors = $this->validate( $definition );
+
+		// Assert.
+		$this->assertSame( [], $errors );
+	}
+
+	public function core_definitions_provider(): array {
+		return array_map( fn ( string $core_definition ) => [ $core_definition ], Module::CORE_DEFINITIONS );
 	}
 
 	/**
@@ -211,6 +258,16 @@ class Test_Widget_Definition_Schema extends TestCase {
 
 	private function read_json_as_array( string $path ): array {
 		return json_decode( file_get_contents( $path ), true );
+	}
+
+	private function drop_empty_settings( array $node ): array {
+		$node = array_filter( $node, fn ( $value, $key ) => ! ( 'settings' === $key && [] === $value ), ARRAY_FILTER_USE_BOTH );
+
+		if ( isset( $node['elements'] ) ) {
+			$node['elements'] = array_map( fn ( array $child ) => $this->drop_empty_settings( $child ), $node['elements'] );
+		}
+
+		return $node;
 	}
 
 	private function to_json_object( array $definition ) {

@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Definition_Error_Codes {
 	const DEFINITION_INVALID = 'widget_definition_invalid';
+	const DEFINITION_KEY_UNKNOWN = 'widget_definition_key_unknown';
 	const DUPLICATE_ID = 'widget_definition_duplicate_id';
 	const TEMPLATE_NODE_INVALID = 'widget_template_node_invalid';
 	const PART_INVALID = 'widget_part_invalid';

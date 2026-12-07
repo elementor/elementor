@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Definitions;
 
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
+use Elementor\Modules\CompositeWidgets\Definitions\Builders\Style_Section;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -27,6 +28,9 @@ class Widget_Definition {
 
 	/** @var array<string, array{variants: array}> */
 	private array $default_styles = [];
+
+	/** @var Style_Section[] */
+	private array $style_sections = [];
 
 	/**
 	 * Ids are `<namespace>/<name>`; site widgets use the `site` namespace.
@@ -102,6 +106,15 @@ class Widget_Definition {
 		return $this;
 	}
 
+	/**
+	 * Appends a section to the widget Style tab, after any given through `style()`.
+	 */
+	public function style_section( Style_Section $section ): self {
+		$this->style_sections[] = $section;
+
+		return $this;
+	}
+
 	public function build(): array {
 		$definition = [
 			'id' => $this->id,
@@ -121,12 +134,22 @@ class Widget_Definition {
 	}
 
 	private function build_style(): ?array {
-		if ( empty( $this->default_styles ) ) {
+		if ( empty( $this->default_styles ) && empty( $this->style_sections ) ) {
 			return $this->style;
 		}
 
 		$style = $this->style ?? [];
-		$style['defaults'] = array_merge( $style['defaults'] ?? [], $this->default_styles );
+
+		if ( ! empty( $this->default_styles ) ) {
+			$style['defaults'] = array_merge( $style['defaults'] ?? [], $this->default_styles );
+		}
+
+		if ( ! empty( $this->style_sections ) ) {
+			$style[ Style_Sections::SECTIONS_KEY ] = array_merge(
+				$style[ Style_Sections::SECTIONS_KEY ] ?? [],
+				array_map( fn ( Style_Section $section ) => $section->build(), $this->style_sections )
+			);
+		}
 
 		return $style;
 	}
