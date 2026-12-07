@@ -2922,6 +2922,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
 	public function test_duplicate__copies_a_menu_entry_with_submenu_on_keeping_both_layers_with_new_ids() {
 		// Arrange
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
 		$this->act_as_admin();
 		$post_id = $this->create_real_document();
 		$menu = $this->given_menu( $post_id, [ 'first' ] );
