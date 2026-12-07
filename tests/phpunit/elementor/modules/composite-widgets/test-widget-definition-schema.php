@@ -4,6 +4,7 @@ namespace Elementor\Testing\Modules\CompositeWidgets;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Module;
 use JsonSchema\Validator;
@@ -57,6 +58,40 @@ class Test_Widget_Definition_Schema extends TestCase {
 
 		// Assert.
 		$this->assertEqualsCanonicalizing( $schema_keys, $validated_keys );
+	}
+
+	public function test_preset_options_limit__matches_the_validator() {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+
+		// Act.
+		$max_options = $schema['definitions']['preset']['properties']['options']['maxItems'];
+
+		// Assert.
+		$this->assertSame( Style_Preset_Rules::MAX_OPTIONS_PER_PRESET, $max_options );
+	}
+
+	public function test_presets_limit__matches_the_schema_description() {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+
+		// Act.
+		$description = $schema['definitions']['styleSection']['properties']['fields']['description'];
+
+		// Assert.
+		$this->assertStringContainsString( 'at most ' . Style_Preset_Rules::MAX_PRESETS . ' presets', $description );
+	}
+
+	public function test_preset_option_with_empty_styles__matches_schema() {
+		// Arrange.
+		$definition = $this->read_json( self::ICON_BUTTON_FIXTURE );
+		$definition->style->sections[0]->fields[0]->options[0]->styles = new \stdClass();
+
+		// Act.
+		$errors = $this->validate( $definition );
+
+		// Assert.
+		$this->assertSame( [], $errors );
 	}
 
 	public function validated_key_lists_provider(): array {
@@ -182,7 +217,19 @@ class Test_Widget_Definition_Schema extends TestCase {
 			'preset option without styles' => [
 				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
-					$definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] = [];
+					unset( $definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] );
+					return $definition;
+				},
+			],
+			'preset with more options than the limit' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$option = $definition['style']['sections'][0]['fields'][0]['options'][0];
+
+					for ( $index = 1; $index <= Style_Preset_Rules::MAX_OPTIONS_PER_PRESET; $index++ ) {
+						$definition['style']['sections'][0]['fields'][0]['options'][] = array_merge( $option, [ 'id' => "option_{$index}" ] );
+					}
+
 					return $definition;
 				},
 			],
