@@ -18,7 +18,7 @@ Discover valid `widget_type` values via `elementor/list-widget-schemas?summary=t
 1. Check/create global variables via `elementor/manage-global-variable`
 2. Check/create global classes via `elementor/manage-classes`
 3. When component capabilities permit, prefer reusable components for cohesive structures that are repeated or likely to be reused
-4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout
+4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout. If the prompt asks for a menu, navigation, nav links, a dropdown or a hamburger, also read the `e-menu` schema and build it with `e-menu` (see MENUS), never with plain containers.
 5. Build composition (THIS TOOL) - minimal inline styles; attach existing global classes via `classes`
 6. Use returned element IDs for subsequent configuration changes
 
@@ -73,6 +73,7 @@ Place a component as the self-closing leaf tag `<e-component configuration-id="m
 # XML STRUCTURE
 - Use widget tags: `<e-button configuration-id="primary-button"></e-button>`
 - Containers: "e-div-block", "e-grid", "e-flexbox"
+- Navigation: links, dropdowns and hamburger menus are `e-menu` (see MENUS). Never build links as plain containers.
 - Every element needs a unique `configuration-id` — see **ID RULES**
 - No other attributes, classes, element ids, or text nodes in XML
 - Multiple root elements are allowed. Every opening tag needs exactly one matching closing tag (or use a self-closing tag); a stray or missing closing tag fails the whole call with `invalid_xml`, even on `dry_run`
@@ -244,27 +245,64 @@ BAD: `<e-div-block style="height:100vh"><e-div-block style="height:100vh">overfl
 
 # MENUS (e-menu)
 
+Use `e-menu` for any navigation, nav links, dropdown or hamburger menu. Map the prompt's words to its parts:
+- "navigation", "nav", "menu", "links" → `e-menu` with one `e-menu-entry` per link, each holding an `e-menu-item`.
+- "dropdown", "submenu", or a link that opens a list → that entry gets `"submenu": true` in `element_config`, with an `e-menu-submenu-trigger` and an `e-menu-submenu` holding the sub-links.
+- "hamburger", "mobile menu", "collapse" → the `e-menu-toggle`, which Core provides. Set `collapse-breakpoint` on `menu`; do not build a hamburger by hand.
+- "logo", "brand" → an `e-heading` or `e-image` beside the menu, inside a header row only when the page needs one.
+
+Skeleton (replace the names and links; keep the structure):
+
+```xml
+<e-menu configuration-id="menu">
+  <e-menu-items configuration-id="items">
+    <e-menu-entry configuration-id="entry-work"><e-menu-item configuration-id="item-work"><e-paragraph configuration-id="text-work"/></e-menu-item></e-menu-entry>
+    <e-menu-entry configuration-id="entry-services"><e-menu-item configuration-id="item-services"><e-paragraph configuration-id="text-services"/></e-menu-item><e-menu-submenu-trigger configuration-id="trigger-services"/><e-menu-submenu configuration-id="submenu-services"><e-paragraph configuration-id="sub-branding"/><e-paragraph configuration-id="sub-web"/><e-paragraph configuration-id="sub-print"/></e-menu-submenu></e-menu-entry>
+  </e-menu-items>
+  <e-menu-toggle configuration-id="toggle">
+    <e-menu-toggle-closed configuration-id="toggle-closed"><e-svg configuration-id="icon-closed"/></e-menu-toggle-closed>
+    <e-menu-toggle-open configuration-id="toggle-open"><e-svg configuration-id="icon-open"/></e-menu-toggle-open>
+  </e-menu-toggle>
+</e-menu>
+```
+
+The matching `element_config` (the `e-menu-toggle` and each `e-svg` must be present, or the toggle renders at 0 by 0):
+
+```json
+{
+  "menu": { "collapse-breakpoint": "tablet", "open-submenus-on": "click", "collapsed-position": "overlay" },
+  "entry-services": { "submenu": true },
+  "text-work": { "paragraph": "Work" },
+  "text-services": { "paragraph": "Services" },
+  "sub-branding": { "paragraph": "Branding" },
+  "sub-web": { "paragraph": "Web design" },
+  "sub-print": { "paragraph": "Print" },
+  "icon-closed": { "svg": { "value": "fa-solid fa-bars", "library": "fa-solid" } },
+  "icon-open": { "svg": { "value": "fa-solid fa-xmark", "library": "fa-solid" } }
+}
+```
+
 Build a menu as its own root, or inside a parent the user asked for. Decide from the prompt whether a header fits: a header is a row that holds a brand or logo, the menu, and optionally a CTA. Add one when the page context calls for a site header; leave it out when the prompt asks only for a menu or the menu already fits the page.
 
 When a header fits:
-- The header is the row: `position: relative; display: flex; align-items: center; gap: 1.5rem;`. `position: relative` makes the header the reference for the open list, so the list lines up with the header's left edge.
+- The header is the row: `position: relative; display: flex; align-items: center; gap: 1.5rem;`. The open list anchors to the menu's left edge, not the header's, because Core sets the menu to `position: relative` when collapsed.
 - The menu takes the free space: `flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 1.5rem;`. With the brand first and the CTA last, the menu fills the gap between them.
 - On collapse (the toggle is shown), the menu holds only the toggle, so `justify-content: flex-end` puts it at the right edge of the row, before the CTA.
 - Do not add margins to the brand, the menu or the CTA. Use `gap` for spacing.
 - Align the header's items vertically with `align-items: center`, so the toggle, brand and CTA share one centre line.
 
-- Style the menu parts, not the parent: `menu` (root `e-menu`), `items`, `entry-*`, `item-*`, `toggle`, `toggle-closed`, `toggle-open`, `submenu-*` and `trigger-*`.
-- `menu`: `display: flex; align-items: center; justify-content: flex-end; gap: 1.5rem;`. Keep the toggle inside the menu so it sits at the end.
-- `items`: `display: flex; align-items: center; gap: 1.5rem;`.
-- Menu items (`item-*`): `font-size: 1rem; font-weight: 500; color: #1f2937; padding: 0.5rem 0; text-decoration: none; &:hover { color: #2563eb; }`. Use `&:current { color: #2563eb; }` for the active page.
-- Toggle (`toggle`, `toggle-closed`, `toggle-open`): the toggle is the only control visible at collapsed widths. Give it `color: #1f2937; font-size: 1.5rem; padding: 0.25rem; background: transparent; border: 0;` and do not add a margin to it. Each toggle state needs its own `e-svg` child with a library icon: `toggle-closed` holds `fa-solid fa-bars` and `toggle-open` holds `fa-solid fa-xmark`. Without the child the toggle renders at 0 by 0 and cannot be opened. Copy the `value` and `library` from `elementor/find-icons`.
-- Desktop list (`items`): a row, `display: flex; align-items: center; gap: 1.5rem;`.
-- Collapsed list (`items` at tablet width): it opens as a panel under the toggle. Put the panel rules in an `@media(--tablet)` block, not in the base style: `@media(--tablet) { flex-direction: column; align-items: stretch; gap: 0.25rem; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 16px 32px rgba(0,0,0,0.12); padding: 0.75rem; min-width: 220px; }`. Left-align the entries (`align-items: stretch` on the list) so the text starts at the panel's left edge.
-- Menu items at tablet width: `@media(--tablet) { padding: 0.75rem 1rem; }`, so each row is a comfortable tap target.
-- Submenu panel (`submenu-*`): `background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 16px 32px rgba(0,0,0,0.12); padding: 0.75rem; min-width: 220px;`. Its entries use the same item styling with `padding: 0.5rem 0.75rem; border-radius: 8px; &:hover { background: #f3f4f6; }`.
+- Style the menu parts, not the parent: `menu` (root `e-menu`), `items`, `entry-*`, `item-*`, `toggle`, `icon-closed`, `icon-open`, `submenu-*`, `sub-*`.
+- Desktop: `menu` takes the free space: `flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 1.5rem;`. `items` is a row: `display: flex; align-items: center; gap: 1.5rem;`. Each `item-*`: `font-size: 1rem; font-weight: 500; color: #1f2937; padding: 0.5rem 0; &:hover { color: #2563eb; }`.
+- Toggle: the toggle is the only control at collapsed widths, and it sits at the right edge because `menu` keeps `justify-content: flex-end`. Give `toggle` `color: #1f2937; font-size: 1.5rem; padding: 0.25rem; background: transparent; border: 0;`. Give both icon children (`icon-closed`, `icon-open`) `width: 1.5rem; height: 1.5rem; color: #1f2937;`. Always set `color` on the icons, because an uncoloured icon can render in an accent colour.
+- Collapsed recipe (tablet width):
+  - `element_config` on `menu`: `"collapse-breakpoint": "tablet"`, `"collapsed-position": "overlay"`, `"open-submenus-on": "click"`.
+  - `items` in an `@media(--tablet)` block: `flex-direction: column; align-items: stretch; width: max-content; min-width: 220px; max-width: 320px; gap: 0.25rem; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 16px 32px rgba(0,0,0,0.12); padding: 0.75rem;`. `width: max-content` sizes the card to its content. The card opens from the menu's left edge, so keep `menu` at `flex: 1 1 auto` so the card stays inside the header.
+  - Each `item-*` at tablet: `@media(--tablet) { padding: 0.75rem 1rem; }`.
+- Submenus:
+  - Fill every `e-menu-submenu` with the links the prompt names: one `e-paragraph` per link, with its text in `element_config`. Never leave a submenu empty. Pro fills an empty submenu with the placeholders "Category 1" and "Category 2".
+  - Submenu panel (`submenu-*`): `background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 16px 32px rgba(0,0,0,0.12); padding: 0.75rem; min-width: 220px;`. Its `sub-*` entries: `padding: 0.5rem 0.75rem; border-radius: 8px; &:hover { background: #f3f4f6; }`.
+  - A submenu trigger keeps the item font and colour, with no background.
 - A Submenu exists only when its entry has `"submenu": true` in `element_config`. Without it, the trigger and Submenu are left out.
-- Collapse settings go in `element_config` on `menu`: `"collapse-breakpoint": "tablet"`, `"open-submenus-on": "click"`, `"collapsed-position": "overlay"`.
-- A submenu trigger keeps the item font and colour. Do not give it a background.
 - Responsive: set breakpoint changes with `@media(--tablet) { ... }` or `@media(--mobile) { ... }`, only for the values that change.
 - Only set menu styles that you need. Leave the defaults alone for anything you did not mean to change.
 
