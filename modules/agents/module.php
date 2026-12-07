@@ -2,6 +2,10 @@
 
 namespace Elementor\Modules\Agents;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use Elementor\Api;
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
@@ -60,10 +64,6 @@ use Elementor\Modules\Ai\Module as Ai_Module;
 use Elementor\Modules\EditorOne\Classes\Menu_Data_Provider;
 use Elementor\Plugin;
 use Elementor\Utils;
-
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
 
 class Module extends BaseModule {
 

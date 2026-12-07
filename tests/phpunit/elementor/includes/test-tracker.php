@@ -51,6 +51,7 @@ class Test_Tracker extends Elementor_Test_Base {
 			'font_display' => 'block',
 			'font_awesome_support' => 'yes',
 			'meta_generator_tag' => '1',
+			'ai_assistant' => '1',
 		], $actual );
 	}
 
