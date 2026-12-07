@@ -22,7 +22,13 @@ export type PanelChannel = {
 	off: ( event: string, callback: () => void ) => void;
 };
 
+export type FavoritesData = {
+	create: ( command: string, query: Record< string, unknown >, data: Record< string, unknown > ) => unknown;
+	delete: ( command: string, query: Record< string, unknown > ) => unknown;
+};
+
 export type ExtendedWindow = {
+	$e?: { data?: FavoritesData };
 	elementor?: {
 		selection?: { getElements: () => SelectedContainer[] };
 		getPreviewContainer?: () => { id: string } | undefined;
@@ -33,7 +39,7 @@ export type ExtendedWindow = {
 			addAction: ( name: string, callback: () => void ) => void;
 			removeAction: ( name: string, callback: () => void ) => void;
 		};
-		config?: { atomicWidgetPromotions?: AtomicWidgetPromotion[] };
+		config?: { atomicWidgetPromotions?: AtomicWidgetPromotion[]; version?: string };
 	};
 	elementorCommon?: {
 		eventsManager?: { dispatchEvent?: ( name: string, data: Record< string, unknown > ) => void };
