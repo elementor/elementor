@@ -14,4 +14,11 @@ export {
 	useElementsPanelSelection,
 	type ElementsPanelSelection,
 } from './elements-panel-selection';
+export {
+	consumeElementsPanelRestoreTab,
+	getPublishedElementsPanelTab,
+	publishElementsPanelTab,
+	setElementsPanelRestoreTab,
+	type ElementsPanelTab,
+} from './elements-panel-tab';
 export { useIsLegacyElementsPanelSelected, useOnSwitchToLegacyElementsPanel } from './legacy-mode';

@@ -1,4 +1,9 @@
 import * as React from 'react';
+import {
+	consumeElementsPanelRestoreTab,
+	getPublishedElementsPanelTab,
+	setElementsPanelRestoreTab,
+} from '@elementor/editor-elements-panel';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { useAtomicWidgets } from '../../hooks/use-atomic-widgets';
@@ -125,5 +130,37 @@ describe( 'AtomicElementsPanel tabs', () => {
 			'data-guided-tour',
 			'my-widgets-tab'
 		);
+	} );
+
+	it( 'should open on the restore tab when one is pending, once', () => {
+		// Arrange.
+		setElementsPanelRestoreTab( 'my-widgets' );
+
+		// Act.
+		const { unmount } = render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'tab', { name: 'My Widgets' } ) ).toHaveAttribute( 'aria-selected', 'true' );
+
+		// Act: a later mount has nothing left to restore.
+		unmount();
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'tab', { name: 'Elements' } ) ).toHaveAttribute( 'aria-selected', 'true' );
+	} );
+
+	it( 'should publish the selected tab', () => {
+		// Arrange.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+
+		// Assert.
+		expect( getPublishedElementsPanelTab() ).toBe( 'my-widgets' );
+
+		// Cleanup.
+		consumeElementsPanelRestoreTab();
 	} );
 } );
