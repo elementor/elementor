@@ -1,3 +1,4 @@
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { __privateIsRouteActive as isRouteActive } from '@elementor/editor-v1-adapters';
 
 import syncPanelTitle from '../sync-panel-title';
@@ -12,6 +13,10 @@ type ExtendedWindow = Window & {
 	};
 };
 
+jest.mock( '@elementor/editor-sidebar', () => ( {
+	isEditorExperienceEnabled: jest.fn().mockReturnValue( false ),
+} ) );
+
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	...jest.requireActual( '@elementor/editor-v1-adapters' ),
 	__privateIsRouteActive: jest.fn().mockReturnValue( false ),
@@ -24,6 +29,7 @@ describe( '@elementor/editor-app-bar - syncPanelTitle', () => {
 
 	beforeEach( () => {
 		mockSetTitle = jest.fn();
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 
 		( window as unknown as ExtendedWindow ).elementor = {
 			getPanelView: () => ( {
@@ -49,6 +55,24 @@ describe( '@elementor/editor-app-bar - syncPanelTitle', () => {
 
 		// Assert.
 		expect( mockSetTitle ).toHaveBeenCalledWith( 'Elements' );
+	} );
+
+	it( 'should clear the panel title when the editor experience is enabled', () => {
+		// Arrange.
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+		syncPanelTitle();
+
+		// Act.
+		window.dispatchEvent(
+			new CustomEvent( 'elementor/routes/open', {
+				detail: {
+					route: 'panel/elements/categories',
+				},
+			} )
+		);
+
+		// Assert.
+		expect( mockSetTitle ).toHaveBeenCalledWith( '' );
 	} );
 
 	it( 'should change the panel title when V1 is ready and the elements panel is open', () => {

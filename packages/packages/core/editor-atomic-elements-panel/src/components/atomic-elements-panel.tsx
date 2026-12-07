@@ -47,8 +47,6 @@ const TABS_SX = {
 	},
 };
 
-const PANEL_BOTTOM_GAP = 16;
-
 const PANEL_BODY_SX = { position: 'relative', height: 'auto', flex: 1, minHeight: 0 };
 
 type AtomicElementsPanelProps = Omit< ElementsPanelSwitcherProps, 'value' > & {
@@ -141,7 +139,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 					sx={ { ...PANEL_BODY_SX, overflowY: hasPerfectScrollbar() ? 'hidden' : 'auto' } }
 					onKeyDown={ onKeyDown }
 				>
-					<div ref={ contentRef } style={ { paddingBlockEnd: PANEL_BOTTOM_GAP } }>
+					<div ref={ contentRef }>
 						{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
 						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
 							<ElementsTab />
