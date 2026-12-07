@@ -46,8 +46,8 @@ class Test_Module extends Elementor_Test_Base {
 			array_keys( $icon_button )
 		);
 		$this->assertSame(
-			'e-w-elementor_icon-button__label--button_style--outline',
-			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['button_style']['outline']['label']
+			'e-w-elementor_icon-button__root--icon_position--left',
+			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['icon_position']['left']['root']
 		);
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $icon_button['source'] );
 		$this->assertTrue( $icon_button[ Module::INSERTABLE_KEY ] );
