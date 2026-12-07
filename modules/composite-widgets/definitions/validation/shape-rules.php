@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Shape_Rules {
 	const SOURCES = [ Widget_Definition::SOURCE_CODE, Widget_Definition::SOURCE_SITE ];
-	const DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'detachable', 'template', 'general', 'style', 'part_renames' ];
+	const DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'description', 'icon', 'category', 'detachable', 'template', 'general', 'style', 'part_renames' ];
 	const OPTIONAL_STRING_KEYS = [ 'icon', 'category' ];
 	const REPEATER_STRING_KEYS = [ Repeaters::REPEATER_KEY, Repeaters::CONTAINER_KEY, Repeaters::ITEM_KEY ];
 
