@@ -35,7 +35,7 @@ const FAVORITE_HOVER_DELAY = '0.5s';
 const FAVORITE_SX = {
 	position: 'absolute',
 	top: 8,
-	insetInlineEnd: 8,
+	insetInlineStart: 8,
 	p: 0.25,
 	opacity: 0,
 	'&&': { fontSize: 14 },
