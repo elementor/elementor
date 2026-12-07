@@ -1,8 +1,4 @@
-import {
-  getContainer,
-  getWidgetsCache,
-  reconcileInitialChildren,
-} from '@elementor/editor-elements';
+import { getContainer, getWidgetsCache } from '@elementor/editor-elements';
 
 import {
   doUpdateElementProperty,
@@ -13,7 +9,6 @@ import { initConfigureElementTool } from '../tool';
 jest.mock( '@elementor/editor-elements', () => ( {
   getContainer: jest.fn(),
   getWidgetsCache: jest.fn(),
-  reconcileInitialChildren: jest.fn(),
 } ) );
 
 jest.mock( '@elementor/editor-mcp', () => ( {
@@ -226,18 +221,20 @@ describe( 'configure-element handler Submenu entitlement', () => {
     jest.mocked( getWidgetsCache ).mockReturnValue( {
       [ ENTRY_TYPE ]: {
         atomic_props_schema: { submenu: { key: 'boolean', kind: 'plain', settings: {}, meta: {} } },
+        meta: { submenu_entitlement: { locked } },
       },
     } as never );
     jest.mocked( getContainer ).mockReturnValue( {
       settings: {
-        get: ( key: string ) => ( 'widgetType' === key ? ENTRY_TYPE : undefined ),
+        get: ( key: string ) => {
+          if ( 'widgetType' === key ) {
+            return ENTRY_TYPE;
+          }
+
+          return 'submenu' === key ? { value: submenuOn } : undefined;
+        },
       },
       type: ENTRY_TYPE,
-      model: {
-        get: ( key: string ) =>
-          'meta' === key ? { submenu_entitlement: { locked } } : undefined,
-      },
-      __submenuOn: submenuOn,
     } as never );
     jest.mocked( doUpdateElementProperty ).mockReset();
   };
@@ -299,37 +296,20 @@ describe( 'configure-element handler Submenu entitlement', () => {
 
 describe( 'configure-element handler Submenu layer sync', () => {
   const ENTRY_TYPE = 'e-menu-entry';
-  const SUBMENU_CONFIG = {
-    children_dependencies: [
-      { child_type: 'e-menu-submenu-trigger' },
-      { child_type: 'e-menu-submenu' },
-    ],
-  };
 
-  const givenEntry = ( children: unknown[] ) => {
+  it( 'writes the Submenu setting through the live element without a temporary reconcile', async () => {
+    // Arrange
     jest.mocked( getWidgetsCache ).mockReturnValue( {
       [ ENTRY_TYPE ]: {
         atomic_props_schema: { submenu: { key: 'boolean', kind: 'plain', settings: {}, meta: {} } },
-        config: SUBMENU_CONFIG,
+        meta: { submenu_entitlement: { locked: false } },
       },
     } as never );
     jest.mocked( getContainer ).mockReturnValue( {
-      id: ELEMENT_ID,
-      settings: { get: ( key: string ) => ( key === 'widgetType' ? ENTRY_TYPE : undefined ) },
+      settings: { get: ( key: string ) => ( 'widgetType' === key ? ENTRY_TYPE : undefined ) },
       type: ENTRY_TYPE,
-      model: {
-        get: ( key: string ) =>
-          'meta' === key ? { submenu_entitlement: { locked: false } } : undefined,
-        get_children: () => children,
-      },
     } as never );
     jest.mocked( doUpdateElementProperty ).mockReset();
-    jest.mocked( reconcileInitialChildren ).mockReset();
-  };
-
-  it( 'reconciles the entry layers after the Submenu setting is written', async () => {
-    // Arrange
-    givenEntry( [ { elType: 'e-menu-item' } ] );
     const handler = getHandler();
 
     // Act
@@ -342,32 +322,8 @@ describe( 'configure-element handler Submenu layer sync', () => {
 
     // Assert
     expect( doUpdateElementProperty ).toHaveBeenCalledTimes( 1 );
-    expect( reconcileInitialChildren ).toHaveBeenCalledWith(
-      expect.objectContaining( {
-        elementId: ELEMENT_ID,
-        elementConfig: SUBMENU_CONFIG,
-        attributes: expect.objectContaining( {
-          elements: [ { elType: 'e-menu-item' } ],
-          settings: expect.objectContaining( { submenu: { $$type: 'boolean', value: true } } ),
-        } ),
-      } )
+    expect( doUpdateElementProperty ).toHaveBeenCalledWith(
+      expect.objectContaining( { elementId: ELEMENT_ID, propertyName: 'submenu' } )
     );
-  } );
-
-  it( 'does not reconcile layers when the write is not the Submenu setting', async () => {
-    // Arrange
-    givenEntry( [ { elType: 'e-menu-item' } ] );
-    const handler = getHandler();
-
-    // Act
-    await handler( {
-      elementId: ELEMENT_ID,
-      elementType: ENTRY_TYPE,
-      propertiesToChange: { title: { $$type: 'string', value: 'Hi' } },
-      style: {},
-    } );
-
-    // Assert
-    expect( reconcileInitialChildren ).not.toHaveBeenCalled();
   } );
 } );
