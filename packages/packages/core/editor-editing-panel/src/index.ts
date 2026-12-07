@@ -9,7 +9,7 @@ export { injectIntoCssClassConvert } from './components/css-classes/css-class-co
 export { ControlLabel } from './components/control-label';
 export { injectIntoClassSelectorActions } from './components/css-classes/css-class-selector';
 export { CustomCssIndicator } from './components/custom-css-indicator';
-export { injectIntoPanelHeaderTop } from './components/editing-panel';
+export { injectIntoPanelHeader, injectIntoPanelHeaderTop } from './components/editing-panel';
 export { EditingPanelTabs, injectIntoSettingsTab, injectIntoStyleTabContent } from './components/editing-panel-tabs';
 export { Section } from './components/section';
 export { SectionContent } from './components/section-content';
@@ -64,9 +64,7 @@ export { usePanelActions, usePanelStatus } from './panel';
 export { registerStyleProviderToColors } from './provider-colors-registry';
 export { getFieldIndicators, registerFieldIndicator, FIELD_TYPE } from './field-indicators-registry';
 export { getStylesFieldComponent, type StylesFieldComponent } from './styles-field-registry';
-export { registerEditingPanelReplacement } from './editing-panel-replacement-registry';
-export { registerEditingPanelHeaderReplacement } from './editing-panel-header-replacement-registry';
-export { registerElementPanelDefaults, type ElementPanelDefaults } from './hooks/use-default-panel-settings';
+export { registerEditingPanelReplacement } from './editing-panel-replacement-registry';export { registerElementPanelDefaults, type ElementPanelDefaults } from './hooks/use-default-panel-settings';
 
 export { doApplyClasses, doGetAppliedClasses, doUnapplyClass } from './apply-unapply-actions';
 export { setLicenseConfig } from './hooks/use-license-config';

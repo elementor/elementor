@@ -1,14 +1,14 @@
-import { registerEditingPanelHeaderReplacement } from '@elementor/editor-editing-panel';
+import { injectIntoPanelHeader } from '@elementor/editor-editing-panel';
 import { type Element, getContainer } from '@elementor/editor-elements';
 
 import { isElementLocked, isRegisteredWidgetRoot } from '../closed-structure/find-locking-widget-root';
 import { WidgetHeader } from './widget-header';
 
 export function initWidgetHeader() {
-	registerEditingPanelHeaderReplacement( {
+	injectIntoPanelHeader( {
 		id: 'composite-widget-header',
-		condition: isInsideWidgetStructure,
 		component: WidgetHeader,
+		condition: ( { element } ) => isInsideWidgetStructure( element ),
 	} );
 }
 
