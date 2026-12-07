@@ -1,0 +1,146 @@
+import { getPublishedElementsPanelTab } from '@elementor/editor-elements-panel';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
+import {
+	__privateIsRouteActive as isRouteActive,
+	__privateRunCommand as runCommand,
+} from '@elementor/editor-v1-adapters';
+
+import { captureOpenContext, endSession, selectElement, startSession } from '../design-system-session';
+
+jest.mock( '@elementor/editor-elements-panel', () => ( {
+	getPublishedElementsPanelTab: jest.fn( () => 'elements' ),
+} ) );
+jest.mock( '@elementor/editor-sidebar', () => ( { isEditorExperienceEnabled: jest.fn() } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	__privateIsRouteActive: jest.fn(),
+	__privateRunCommand: jest.fn( () => Promise.resolve() ),
+} ) );
+
+type TestWindow = Window & { elementor?: unknown };
+
+function mockSelection( elementId: string | null ) {
+	( window as TestWindow ).elementor = {
+		selection: { getElements: () => ( elementId ? [ { model: { get: () => elementId } } ] : [] ) },
+		getContainer: ( id: string ) => ( { id } ),
+	};
+}
+
+describe( 'design system session', () => {
+	beforeEach( () => {
+		jest.clearAllMocks();
+		endSession();
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+		jest.mocked( isRouteActive ).mockReturnValue( false );
+		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'elements' );
+		mockSelection( null );
+	} );
+
+	it( 'should end with null when no session is active', () => {
+		expect( endSession() ).toBeNull();
+	} );
+
+	it( 'should capture an editor context in the sidebar only when the editor route is active', () => {
+		// Arrange.
+		mockSelection( 'abc' );
+		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
+	} );
+
+	it( 'should capture the other context with the published tab when the element is selected but the editor route is not active', () => {
+		// Arrange.
+		mockSelection( 'abc' );
+		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'my-widgets' );
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'my-widgets' } );
+	} );
+
+	it( 'should keep the legacy layout behaviour: editor context whenever an element is selected', () => {
+		// Arrange.
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
+		mockSelection( 'abc' );
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
+	} );
+
+	it( 'should use the context captured before the entry redirect', () => {
+		// Arrange.
+		mockSelection( 'abc' );
+		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
+		captureOpenContext();
+		jest.mocked( isRouteActive ).mockReturnValue( false );
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
+	} );
+
+	it( 'should ignore a capture while a session is active', () => {
+		// Arrange.
+		startSession();
+		mockSelection( 'abc' );
+		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
+
+		// Act.
+		captureOpenContext();
+		const first = endSession();
+		mockSelection( null );
+		jest.mocked( isRouteActive ).mockReturnValue( false );
+		startSession();
+
+		// Assert.
+		expect( first?.context ).toEqual( { kind: 'other', elementsTab: 'elements' } );
+		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'elements' } );
+	} );
+
+	it.each( [ 'classes:updated', 'variables:updated', 'default-styles:updated' ] )(
+		'should mark globals changed on %s',
+		( eventName ) => {
+			// Arrange.
+			startSession();
+
+			// Act.
+			window.dispatchEvent( new CustomEvent( eventName ) );
+
+			// Assert.
+			expect( endSession()?.globalsChanged ).toBe( true );
+		}
+	);
+
+	it( 'should report no change by default and stop listening after the session ends', () => {
+		// Arrange.
+		startSession();
+		const ended = endSession();
+		window.dispatchEvent( new CustomEvent( 'classes:updated' ) );
+		startSession();
+
+		// Assert.
+		expect( ended?.globalsChanged ).toBe( false );
+		expect( endSession()?.globalsChanged ).toBe( false );
+	} );
+
+	it( 'should select an element through the V1 command', () => {
+		// Arrange.
+		mockSelection( 'abc' );
+
+		// Act.
+		selectElement( 'abc' );
+
+		// Assert.
+		expect( runCommand ).toHaveBeenCalledWith( 'document/elements/select', { container: { id: 'abc' } } );
+	} );
+} );
