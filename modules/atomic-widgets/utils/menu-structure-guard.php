@@ -48,9 +48,20 @@ class Menu_Structure_Guard {
 		self::ITEMS => [ self::ENTRY ],
 		self::ENTRY => [ self::ITEM, self::SUBMENU_TRIGGER, self::SUBMENU ],
 		self::TOGGLE => [ self::TOGGLE_CLOSED, self::TOGGLE_OPEN ],
-		self::TOGGLE_CLOSED => [],
-		self::TOGGLE_OPEN => [],
-		self::ITEM => [],
+	];
+
+	const CONTENT_HOLDERS = [ self::ITEM, self::TOGGLE_CLOSED, self::TOGGLE_OPEN ];
+
+	const MENU_STRUCTURE = [
+		self::MENU,
+		self::ITEMS,
+		self::ENTRY,
+		self::ITEM,
+		self::TOGGLE,
+		self::TOGGLE_CLOSED,
+		self::TOGGLE_OPEN,
+		self::SUBMENU_TRIGGER,
+		self::SUBMENU,
 	];
 
 	const LOCKED_SHELLS = [ self::ITEMS, self::TOGGLE, self::TOGGLE_CLOSED, self::TOGGLE_OPEN ];
@@ -161,6 +172,7 @@ class Menu_Structure_Guard {
 		$kept = [];
 		$menu_kept = $menu;
 		$parent_entry = self::nearest_entry( $ancestors );
+		$seen_parts = [];
 
 		foreach ( $nodes as $index => $node ) {
 			if ( ! is_array( $node ) ) {
@@ -192,11 +204,15 @@ class Menu_Structure_Guard {
 				continue;
 			}
 
-			if ( self::is_second_part_in_entry( $type, $parent_entry ) ) {
+			if ( self::is_second_part_in_entry( $type, $parent_entry ) || self::is_repeat_entry_part( $type, $seen_parts ) ) {
 				$part_path = [ $index ];
 				$entry_id = (string) ( $parent_entry['id'] ?? '' );
 				$omitted[] = self::duplicate_shell_removal( $node, $part_path, $type, 'new', $entry_id, $label );
 				continue;
+			}
+
+			if ( self::is_entry_part_allowed_once( $type ) ) {
+				$seen_parts[ $type ] = true;
 			}
 
 			$kept[] = $node;
@@ -282,6 +298,10 @@ class Menu_Structure_Guard {
 
 		$destination_type = Nesting_Guard::get_type( $destination['node'] );
 
+		if ( in_array( $destination_type, self::CONTENT_HOLDERS, true ) ) {
+			return in_array( $type, self::MENU_STRUCTURE, true );
+		}
+
 		if ( ! array_key_exists( $destination_type, self::MOVE_DESTINATION_CHILDREN ) ) {
 			return false;
 		}
@@ -299,6 +319,39 @@ class Menu_Structure_Guard {
 
 	private static function is_second_shell_in_menu( string $type, array $menu_node ): bool {
 		return self::is_shell_allowed_once( $type ) && self::count_children_of_type( $menu_node, $type ) > 0;
+	}
+
+	private static function drop_duplicate_entry_parts( array $entry, array $path, callable $label, array &$omitted ): array {
+		$kept = [];
+		$seen = [];
+
+		foreach ( self::children_of( $entry ) as $index => $child ) {
+			$type = is_array( $child ) ? Nesting_Guard::get_type( $child ) : '';
+
+			if ( ! is_array( $child ) || ! self::is_repeat_entry_part( $type, $seen ) ) {
+				if ( is_array( $child ) && in_array( $type, self::ENTRY_PARTS_ALLOWED_ONCE, true ) ) {
+					$seen[ $type ] = true;
+				}
+				$kept[] = $child;
+				continue;
+			}
+
+			$child_path = array_merge( $path, [ $index ] );
+			$entry_id = $label( $entry );
+			$omitted[] = self::duplicate_shell_removal( $child, $child_path, $type, 'extra', $entry_id, $label );
+		}
+
+		$entry['elements'] = $kept;
+
+		return $entry;
+	}
+
+	private static function is_repeat_entry_part( string $type, array $seen ): bool {
+		return self::is_entry_part_allowed_once( $type ) && isset( $seen[ $type ] );
+	}
+
+	private static function is_entry_part_allowed_once( string $type ): bool {
+		return in_array( $type, self::ENTRY_PARTS_ALLOWED_ONCE, true );
 	}
 
 	private static function is_second_part_in_entry( string $type, ?array $entry ): bool {
@@ -456,6 +509,9 @@ class Menu_Structure_Guard {
 
 			return null;
 		}
+
+		$entry = self::drop_duplicate_entry_parts( $entry, $path, $label, $omitted );
+		$children = self::children_of( $entry );
 
 		if ( self::is_submenu_on( $entry ) ) {
 			return $entry;

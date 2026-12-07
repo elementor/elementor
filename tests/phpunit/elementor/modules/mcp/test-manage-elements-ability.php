@@ -3005,6 +3005,77 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
 	}
 
+	public function test_move__allows_reordering_content_inside_a_menu_item() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$first_paragraph = $this->random_element_id();
+		$second_paragraph = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $menu['entries']['first'], 'e-menu-entry', [], [
+						$this->element( $menu['entry_items']['first'], 'e-menu-item', [], [
+							$this->element( $first_paragraph, 'e-paragraph' ),
+							$this->element( $second_paragraph, 'e-paragraph' ),
+						] ),
+					] ),
+				] ),
+				$this->element( $this->random_element_id(), 'e-menu-toggle', [], [
+					$this->element( $this->random_element_id(), 'e-menu-toggle-closed' ),
+					$this->element( $this->random_element_id(), 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $second_paragraph,
+			'new_parent_id' => $menu['entry_items']['first'],
+			'index' => 0,
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+	}
+
+	public function test_move__allows_moving_an_svg_between_toggle_states() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$svg_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $menu['entries']['first'], 'e-menu-entry', [], [
+						$this->element( $menu['entry_items']['first'], 'e-menu-item' ),
+					] ),
+				] ),
+				$this->element( $this->random_element_id(), 'e-menu-toggle', [], [
+					$this->element( $menu['closed'], 'e-menu-toggle-closed', [], [
+						$this->element( $svg_id, 'e-svg' ),
+					] ),
+					$this->element( $menu['open'], 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $svg_id,
+			'new_parent_id' => $menu['open'],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+	}
+
 	public function test_update__renaming_a_menu_entry_leaves_its_content_unchanged() {
 		// Arrange
 		$this->act_as_admin();
