@@ -15,6 +15,8 @@ jest.mock( '../use-open-design-system-toolbar', () => ( {
 describe( 'useSidebarDesignSystemProps', () => {
 	const onClick = jest.fn();
 
+	beforeEach( () => onClick.mockClear() );
+
 	const mockToolbar = ( selected: boolean ) => {
 		jest.mocked( useOpenDesignSystemToolbar ).mockReturnValue( {
 			title: 'Design System',
@@ -41,17 +43,38 @@ describe( 'useSidebarDesignSystemProps', () => {
 		expect( result.current.disabled ).toBe( expected );
 	} );
 
-	it( 'should keep selected/onClick from the toolbar hook', () => {
+	it( 'should keep selected from the toolbar hook and delegate the click when closed', () => {
 		// Arrange.
-		mockToolbar( true );
+		mockToolbar( false );
 		jest.mocked( useIsLegacyElementsPanelSelected ).mockReturnValue( false );
 
 		// Act.
 		const { result } = renderHook( () => useSidebarDesignSystemProps() );
+		result.current.onClick();
+
+		// Assert.
+		expect( result.current.selected ).toBe( false );
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'should ask Design System to close when the rail icon is clicked while it is open', () => {
+		// Arrange.
+		mockToolbar( true );
+		jest.mocked( useIsLegacyElementsPanelSelected ).mockReturnValue( false );
+		const listener = jest.fn();
+		window.addEventListener( 'elementor/toggle-design-system', listener );
+
+		// Act.
+		const { result } = renderHook( () => useSidebarDesignSystemProps() );
+		result.current.onClick();
 
 		// Assert.
 		expect( result.current.selected ).toBe( true );
-		expect( result.current.onClick ).toBe( onClick );
+		expect( onClick ).not.toHaveBeenCalled();
+		expect( listener ).toHaveBeenCalledTimes( 1 );
+		expect( ( listener.mock.calls[ 0 ][ 0 ] as CustomEvent ).detail ).toEqual( { close: true } );
+
+		window.removeEventListener( 'elementor/toggle-design-system', listener );
 	} );
 
 	it( 'should expose a stable id for the guided tour', () => {

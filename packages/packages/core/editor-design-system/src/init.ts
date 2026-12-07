@@ -1,10 +1,12 @@
 import { injectIntoLogic } from '@elementor/editor';
 import { toolsMenu } from '@elementor/editor-app-bar';
 import { registerPanel } from '@elementor/editor-panels';
-import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, registerSidebarNavigationGuard, sidebarTools } from '@elementor/editor-sidebar';
+import { __privateRegisterNavigableEditMode as registerNavigableEditMode } from '@elementor/editor-v1-adapters';
 
 import { DesignSystemEntrypoints } from './components/design-system-entrypoints';
 import { panel } from './design-system-panel';
+import { requestLeave } from './leave-requester';
 import { useOpenDesignSystemToolbar } from './use-open-design-system-toolbar';
 import { useSidebarDesignSystemProps } from './use-sidebar-design-system-props';
 
@@ -17,6 +19,10 @@ export function init() {
 	} );
 
 	if ( isEditorExperienceEnabled() ) {
+		// Rail destinations stay actionable while Design System holds its edit mode; leaving runs the section dialogs.
+		registerNavigableEditMode( 'design-system' );
+		registerSidebarNavigationGuard( ( proceed ) => requestLeave( proceed ) );
+
 		sidebarTools.registerToggleAction( {
 			id: 'open-design-system-toolbar',
 			group: 'design',

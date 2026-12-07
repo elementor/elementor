@@ -15,12 +15,15 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { usePanelActions, usePanelStatus } from '../design-system-panel';
+import { captureOpenContext } from '../design-system-session';
 import {
 	type DesignSystemTab,
 	getActiveDesignSystemView,
 	setPendingDesignSystemHome,
 	setPendingDesignSystemTab,
 } from '../initial-tab';
+import { leaveDesignSystem } from '../leave-design-system';
+import { requestLeave } from '../leave-requester';
 
 const V1_ELEMENTS_PANEL_ROUTE = 'panel/elements/categories';
 const EVENT_OPEN_DEFAULTS = 'elementor/open-default-styles';
@@ -93,13 +96,32 @@ export function DesignSystemEntrypoints() {
 		}
 	} );
 
+	const wasOpenRef = useRef( isOpen );
+
+	useEffect( () => {
+		if ( wasOpenRef.current && ! isOpen ) {
+			// The panel left the store without its own close(): another rail item, a route change or a document switch.
+			void leaveDesignSystem( { restoreContext: false } );
+		}
+
+		wasOpenRef.current = isOpen;
+	}, [ isOpen ] );
+
 	useEffect( () => {
 		const handler = ( event: Event ) => {
-			const detail = ( event as CustomEvent< { tab?: DesignSystemTab; home?: true } > ).detail;
+			const detail = ( event as CustomEvent< { tab?: DesignSystemTab; home?: true; close?: true } > ).detail;
+
+			if ( detail?.close ) {
+				if ( isOpenRef.current ) {
+					requestLeave( () => void close() );
+				}
+
+				return;
+			}
 
 			if ( detail?.home ) {
 				if ( isOpenRef.current && getActiveDesignSystemView() === null ) {
-					void close();
+					requestLeave( () => void close() );
 					return;
 				}
 
@@ -109,6 +131,7 @@ export function DesignSystemEntrypoints() {
 				}
 
 				gatedOpen( () => {
+					captureOpenContext();
 					pendingHomeRef.current = true;
 					openRoute( V1_ELEMENTS_PANEL_ROUTE );
 				} );
@@ -121,7 +144,7 @@ export function DesignSystemEntrypoints() {
 			}
 
 			if ( isOpenRef.current && getActiveDesignSystemView() === tab ) {
-				void close();
+				requestLeave( () => void close() );
 				return;
 			}
 
@@ -174,6 +197,7 @@ export function DesignSystemEntrypoints() {
 	useEffect( () => {
 		const bind = ( eventName: string, tab: DesignSystemTab ) => {
 			const handler = () => {
+				captureOpenContext();
 				pendingTabRef.current = tab;
 				openRoute( V1_ELEMENTS_PANEL_ROUTE );
 			};
@@ -241,7 +265,10 @@ export function DesignSystemEntrypoints() {
 				} else if ( targetTab ) {
 					setPendingDesignSystemTab( targetTab );
 				}
-				gatedOpen( () => void open() );
+				gatedOpen( () => {
+					captureOpenContext();
+					void open();
+				} );
 			} );
 		} );
 

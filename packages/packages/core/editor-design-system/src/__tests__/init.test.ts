@@ -1,7 +1,9 @@
 import { toolsMenu } from '@elementor/editor-app-bar';
-import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, registerSidebarNavigationGuard, sidebarTools } from '@elementor/editor-sidebar';
+import { __privateRegisterNavigableEditMode as registerNavigableEditMode } from '@elementor/editor-v1-adapters';
 
 import { init } from '../init';
+import { requestLeave } from '../leave-requester';
 import { useOpenDesignSystemToolbar } from '../use-open-design-system-toolbar';
 import { useSidebarDesignSystemProps } from '../use-sidebar-design-system-props';
 
@@ -10,8 +12,11 @@ jest.mock( '@elementor/editor-app-bar', () => ( { toolsMenu: { registerToggleAct
 jest.mock( '@elementor/editor-panels', () => ( { registerPanel: jest.fn() } ) );
 jest.mock( '@elementor/editor-sidebar', () => ( {
 	isEditorExperienceEnabled: jest.fn(),
+	registerSidebarNavigationGuard: jest.fn(),
 	sidebarTools: { registerToggleAction: jest.fn() },
 } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( { __privateRegisterNavigableEditMode: jest.fn() } ) );
+jest.mock( '../leave-requester', () => ( { requestLeave: jest.fn() } ) );
 jest.mock( '../design-system-panel', () => ( { panel: {} } ) );
 jest.mock( '../components/design-system-entrypoints', () => ( { DesignSystemEntrypoints: () => null } ) );
 jest.mock( '../use-open-design-system-toolbar', () => ( { useOpenDesignSystemToolbar: jest.fn() } ) );
@@ -42,5 +47,37 @@ describe( 'init', () => {
 			expect.objectContaining( { useProps: useOpenDesignSystemToolbar } )
 		);
 		expect( sidebarTools.registerToggleAction ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should register the navigable edit mode and the navigation guard when the sidebar is enabled', () => {
+		// Arrange.
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+
+		// Act.
+		init();
+
+		// Assert.
+		expect( registerNavigableEditMode ).toHaveBeenCalledWith( 'design-system' );
+		expect( registerSidebarNavigationGuard ).toHaveBeenCalledTimes( 1 );
+
+		// Act: the guard delegates to the leave requester.
+		const guard = jest.mocked( registerSidebarNavigationGuard ).mock.calls[ 0 ][ 0 ];
+		const proceed = jest.fn();
+		guard( proceed );
+
+		// Assert.
+		expect( requestLeave ).toHaveBeenCalledWith( proceed );
+	} );
+
+	it( 'should register neither the edit mode nor the guard when the sidebar is off', () => {
+		// Arrange.
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
+
+		// Act.
+		init();
+
+		// Assert.
+		expect( registerNavigableEditMode ).not.toHaveBeenCalled();
+		expect( registerSidebarNavigationGuard ).not.toHaveBeenCalled();
 	} );
 } );
