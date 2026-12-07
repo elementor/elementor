@@ -82,6 +82,10 @@ class Migrations_Cache {
 		] );
 	}
 
+	public static function is_state_meta_key( string $meta_key ): bool {
+		return 0 === strpos( $meta_key, self::MIGRATIONS_STATE_META_KEY . '_' );
+	}
+
 	public static function get_version_fingerprint(): string {
 		$fingerprint = ELEMENTOR_VERSION;
 
