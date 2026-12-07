@@ -36,6 +36,7 @@ const CAPABILITY_EXPORTS = {
 	cubicBezier: [ 'cubicBezier' ],
 	delay: [ 'delay' ],
 	frame: [ 'frame.update', 'cancelFrame' ],
+	render: [ 'frame.render', 'cancelFrame' ],
 	distance: [ 'distance' ],
 	interpolate: [ 'interpolate' ],
 	mapValue: [ 'mapValue' ],
@@ -133,6 +134,18 @@ export function frame( callback ) {
 	return () => motion.cancelFrame( callback );
 }
 
+export function render( callback ) {
+	if ( ! isAvailable( 'render' ) ) {
+		return null;
+	}
+
+	const motion = window.Motion;
+
+	motion.frame.render( callback );
+
+	return () => motion.cancelFrame( callback );
+}
+
 export const easings = Object.freeze(
 	Object.fromEntries( EASING_NAMES.map( ( name ) => [ name, delegate( name ) ] ) ),
 );
@@ -185,6 +198,7 @@ export const engine = Object.freeze( {
 	distance,
 	easings,
 	frame,
+	render,
 	interpolate,
 	mapValue,
 	mix,
