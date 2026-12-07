@@ -47,10 +47,6 @@ function handleGlobalsChanged() {
 }
 
 export function captureOpenContext() {
-	if ( session ) {
-		return;
-	}
-
 	pendingContext = readOpenContext();
 }
 

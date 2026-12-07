@@ -89,22 +89,37 @@ describe( 'design system session', () => {
 		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
 	} );
 
-	it( 'should ignore a capture while a session is active', () => {
+	it( 'should not leak a capture made during a session into the next session', () => {
 		// Arrange.
 		startSession();
 		mockSelection( 'abc' );
 		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
+		captureOpenContext();
+		endSession();
 
 		// Act.
-		captureOpenContext();
-		const first = endSession();
 		mockSelection( null );
 		jest.mocked( isRouteActive ).mockReturnValue( false );
+		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'my-widgets' );
 		startSession();
 
 		// Assert.
-		expect( first?.context ).toEqual( { kind: 'other', elementsTab: 'elements' } );
-		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'elements' } );
+		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'my-widgets' } );
+	} );
+
+	it( 'should consume a capture made before the start even if the live state changed since', () => {
+		// Arrange.
+		mockSelection( 'abc' );
+		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
+		captureOpenContext();
+		mockSelection( null );
+		jest.mocked( isRouteActive ).mockReturnValue( false );
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
 	} );
 
 	it.each( [ 'classes:updated', 'variables:updated', 'default-styles:updated' ] )(
