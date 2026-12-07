@@ -22,6 +22,12 @@ class Compiled_Definitions_Cache {
 	 */
 	const STYLES_CHANGED_ACTION = 'elementor/composite-widgets/definitions/styles-changed';
 
+	/**
+	 * Fired when definitions are built with nothing to compare to (the stored ones are gone), so any widget styles
+	 * left from the previous ones can't be told apart from current ones and are all rebuilt.
+	 */
+	const STYLES_RESET_ACTION = 'elementor/composite-widgets/definitions/styles-reset';
+
 	/** @var callable(): array<string, array> Definitions by id, from the live registry. */
 	private $build;
 
@@ -95,11 +101,10 @@ class Compiled_Definitions_Cache {
 			: null;
 	}
 
-	/**
-	 * Without previous definitions there is nothing to compare: the styles were cleared with them.
-	 */
 	private function report_changed_styles( ?array $previous, array $current ): void {
 		if ( null === $previous ) {
+			do_action( self::STYLES_RESET_ACTION );
+
 			return;
 		}
 

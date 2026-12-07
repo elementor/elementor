@@ -20,6 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Post_Widget_Ids {
 	const CACHE_ROOT_KEY = 'composite-widgets-post-widget-ids';
 
+	/**
+	 * Watching the data meta instead of `elementor/document/after_save` also covers writes that skip a document
+	 * save, like restoring a revision.
+	 */
+	const META_ACTIONS = [ 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ];
+
 	private Cache_Validity $cache_validity;
 
 	public function __construct() {
@@ -27,7 +33,10 @@ class Post_Widget_Ids {
 	}
 
 	public function register_hooks(): void {
-		add_action( 'elementor/document/after_save', fn ( Document $document ) => $this->invalidate( [ $document->get_main_id() ] ) );
+		foreach ( self::META_ACTIONS as $action ) {
+			add_action( $action, fn ( $meta_id, $post_id, $meta_key ) => $this->invalidate_for_meta( $post_id, $meta_key ), 10, 3 );
+		}
+
 		add_action( 'elementor/core/files/clear_cache', fn () => $this->invalidate() );
 	}
 
@@ -80,6 +89,12 @@ class Post_Widget_Ids {
 
 		foreach ( $post_ids as $post_id ) {
 			$this->cache_validity->invalidate( [ self::CACHE_ROOT_KEY, (string) $post_id ] );
+		}
+	}
+
+	private function invalidate_for_meta( $post_id, $meta_key ): void {
+		if ( Document::ELEMENTOR_DATA_META_KEY === $meta_key ) {
+			$this->invalidate( [ $post_id ] );
 		}
 	}
 

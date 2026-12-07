@@ -26,6 +26,8 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 
 	private array $definitions = [];
 
+	private int $copy_count = 0;
+
 	/** @var array<int, string[]> */
 	private array $styles_clears = [];
 
@@ -38,6 +40,7 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 		Migrations_Orchestrator::destroy();
 		remove_all_actions( 'elementor/atomic-widgets/styles/register' );
 		remove_all_actions( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION );
+		remove_all_actions( Compiled_Definitions_Cache::STYLES_RESET_ACTION );
 		remove_all_actions( Widget_Styles_Registrar::DEFINITIONS_CHANGED_ACTION );
 		remove_all_filters( Definitions_Revision::FILTER );
 		delete_option( Compiled_Definitions_Cache::OPTION_NAME );
@@ -167,6 +170,7 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 		$post_id = $this->create_post_with_widgets( [ self::ICON_BUTTON_ID, self::BADGE_ID ] );
 		$this->register_styles( [ $post_id ] );
 
+		$this->styles_clears = [];
 		$this->definitions[ self::BADGE_ID ]['style']['defaults'] = [];
 
 		// Act.
@@ -175,6 +179,17 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [ Widget_Styles_Registrar::get_styles_path( self::BADGE_ID ) ], $this->get_widget_styles_clears() );
+	}
+
+	public function test_styles_reset__clears_every_widget_file_without_clearing_the_definitions() {
+		// Arrange.
+		$this->make_registrar()->register_hooks();
+
+		// Act.
+		do_action( Compiled_Definitions_Cache::STYLES_RESET_ACTION );
+
+		// Assert.
+		$this->assertSame( [ [ Widget_Styles_Registrar::STYLES_KEY ] ], $this->styles_clears );
 	}
 
 	public function test_clear_cache__clears_every_widget() {
@@ -213,7 +228,7 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 		$document = $this->factory()->documents->create_and_get( [ 'post_status' => 'publish' ] );
 
 		$roots = array_map( fn ( string $widget_id ) => [
-			'id' => wp_generate_password( 7, false ),
+			'id' => 'copy-' . ++$this->copy_count,
 			'elType' => 'e-flexbox',
 			'widget' => [
 				'id' => $widget_id,

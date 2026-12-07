@@ -51,6 +51,7 @@ class Widget_Styles_Registrar {
 		);
 
 		add_action( self::DEFINITIONS_CHANGED_ACTION, fn() => $this->definitions_cache->mark_stale() );
+		add_action( Compiled_Definitions_Cache::STYLES_RESET_ACTION, fn() => $this->clear_widgets_styles_files() );
 		add_action( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION, fn( array $widget_ids ) => $this->clear_widgets_styles( $widget_ids ) );
 
 		foreach ( self::CLEAR_ALL_ACTIONS as $hook ) {
@@ -96,7 +97,10 @@ class Widget_Styles_Registrar {
 
 	private function clear_all(): void {
 		$this->definitions_cache->clear();
+		$this->clear_widgets_styles_files();
+	}
 
+	private function clear_widgets_styles_files(): void {
 		do_action( 'elementor/atomic-widgets/styles/clear', [ self::STYLES_KEY ] );
 	}
 }

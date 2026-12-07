@@ -18,6 +18,8 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 
 	private int $builds = 0;
 
+	private int $resets = 0;
+
 	/** @var array<int, string[]> */
 	private array $reported_changes = [];
 
@@ -26,9 +28,15 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 
 		$this->builds = 0;
 		$this->reported_changes = [];
+		$this->resets = 0;
 		remove_all_filters( Definitions_Revision::FILTER );
 		remove_all_actions( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION );
+		remove_all_actions( Compiled_Definitions_Cache::STYLES_RESET_ACTION );
 		delete_option( Compiled_Definitions_Cache::OPTION_NAME );
+
+		add_action( Compiled_Definitions_Cache::STYLES_RESET_ACTION, function () {
+			++$this->resets;
+		} );
 
 		add_action( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION, function ( array $widget_ids ) {
 			$this->reported_changes[] = $widget_ids;
@@ -37,6 +45,7 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		remove_all_actions( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION );
+		remove_all_actions( Compiled_Definitions_Cache::STYLES_RESET_ACTION );
 
 		parent::tearDown();
 	}
@@ -65,7 +74,7 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 		$this->assertSame( 2, $this->builds );
 	}
 
-	public function test_get__rebuilds_after_clear_without_reporting_changes() {
+	public function test_get__resets_the_widget_styles_when_there_are_no_previous_definitions_to_compare() {
 		// Arrange.
 		$cache = $this->make_cache();
 		$cache->get();
@@ -76,7 +85,21 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( 2, $this->builds );
+		$this->assertSame( 2, $this->resets );
 		$this->assertSame( [], $this->reported_changes );
+	}
+
+	public function test_get__does_not_reset_when_it_can_compare_with_previous_definitions() {
+		// Arrange.
+		$this->make_cache()->get();
+		$resets_after_first_build = $this->resets;
+		add_filter( Definitions_Revision::FILTER, fn ( array $parts ) => $parts + [ 'acme' => '2.0.0' ] );
+
+		// Act.
+		$this->make_cache()->get();
+
+		// Assert.
+		$this->assertSame( $resets_after_first_build, $this->resets );
 	}
 
 	public function test_get__reports_only_the_definitions_whose_style_changed_or_which_are_gone() {
