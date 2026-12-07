@@ -72,6 +72,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 			delete_option( Experiments_Manager::OPTION_PREFIX . $experiment_name );
 		}
 
+		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
 		V3_Widget_Map_Registry::reset_instance();
 		Plugin::$instance->dynamic_tags->unregister( 'mcp-v3-heading-title' );
 		Plugin::$instance->documents = $this->original_documents;
@@ -467,6 +468,123 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( [ 'menu', 'inner' ], array_column( $result['omitted'], 'element_id' ) );
 		$children = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'];
 		$this->assertSame( [ 'e-button' ], array_column( $children, 'widgetType' ) );
+	}
+
+	/**
+	 * @dataProvider submenu_licenses_that_refuse_new_submenus
+	 */
+	public function test_execute__keeps_the_submenu_off_when_the_license_locks_submenu_creation( string $license ) {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( true );
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry configuration-id="entry">' . $this->menu_item_xml() . '</e-menu-entry><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>' ),
+			'element_config' => [ 'entry' => [ 'submenu' => true ] ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertSame( 'menu_submenu_refused', $result['omitted'][0]['code'] );
+		$this->assertSame( 'setting_reset', $result['omitted'][0]['action'] );
+		$this->assertSame( 'entry', $result['omitted'][0]['element_id'] );
+		$this->assertStringContainsString( 'Submenu creation is not available on this license', $result['omitted'][0]['reason'] );
+		$entries = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'];
+		$this->assertCount( 2, $entries );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entries[0]['elements'], 'elType' ) );
+		$this->assertFalse( $entries[0]['settings']['submenu']['value'] );
+	}
+
+	public function submenu_licenses_that_refuse_new_submenus(): array {
+		return [
+			'free' => [ 'free' ],
+			'pro off' => [ 'pro-off' ],
+			'not connected' => [ 'not-connected' ],
+		];
+	}
+
+	public function test_execute__drops_submenu_elements_when_locked_and_reports_the_license() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( true );
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry configuration-id="entry">' . $this->menu_item_xml() . '<e-menu-submenu-trigger/><e-menu-submenu/></e-menu-entry>' ),
+			'element_config' => [ 'entry' => [ 'submenu' => true ] ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertStringContainsString( 'Submenu creation is not available on this license', $result['pro_features_discovery'][0]['message'] );
+		$this->assertSame( 'menu_submenu_refused', $result['omitted'][0]['code'] );
+		$entry = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'][0];
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertStringNotContainsString( 'e-menu-submenu', $result['resolved_xml'] );
+	}
+
+	/**
+	 * @dataProvider submenu_licenses_that_allow_new_submenus
+	 */
+	public function test_execute__adds_the_default_trigger_and_submenu_when_the_submenu_is_on( string $license ) {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( false );
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry configuration-id="entry">' . $this->menu_item_xml() . '</e-menu-entry>' ),
+			'element_config' => [ 'entry' => [ 'submenu' => true ] ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertArrayNotHasKey( 'omitted', $result );
+		$this->assertContains( 'menu_submenu_layers_added', array_column( $result['warning_details'], 'code' ) );
+		$entry = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'][0];
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertTrue( $entry['settings']['submenu']['value'] );
+		$this->assertMatchesRegularExpression( '/<e-menu-submenu-trigger[^>]* id="[a-z0-9]+"/', $result['resolved_xml'] );
+	}
+
+	public function submenu_licenses_that_allow_new_submenus(): array {
+		return [
+			'expired' => [ 'expired' ],
+			'active with the feature' => [ 'active' ],
+		];
+	}
+
+	public function test_execute__removes_nothing_when_the_submenu_is_off() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( false );
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>' ),
+		] );
+
+		// Assert
+		$this->assertArrayNotHasKey( 'omitted', $result );
+		$entry = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'][0];
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
+	}
+
+	private function given_submenu_lock( bool $is_locked ): void {
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', $is_locked ? '__return_true' : '__return_false' );
 	}
 
 	private $original_element_types;
