@@ -99,7 +99,7 @@ export function DesignSystemEntrypoints() {
 	const wasOpenRef = useRef( isOpen );
 
 	useEffect( () => {
-		if ( wasOpenRef.current && ! isOpen ) {
+		if ( isEditorExperienceEnabled() && wasOpenRef.current && ! isOpen ) {
 			// The panel left the store without its own close(): another rail item, a route change or a document switch.
 			void leaveDesignSystem( { restoreContext: false } );
 		}

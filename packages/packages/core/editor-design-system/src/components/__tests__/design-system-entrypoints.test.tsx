@@ -448,28 +448,48 @@ describe( 'DesignSystemEntrypoints', () => {
 	} );
 
 	describe( 'external exit', () => {
-		it( 'should leave without restoring context when the panel closes without its own close', () => {
+		describe( 'sidebar on', () => {
+			beforeEach( () => {
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+			} );
+
+			it( 'should leave without restoring context when the panel closes without its own close', () => {
+				// Arrange.
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
+				rerender( <DesignSystemEntrypoints /> );
+
+				// Assert.
+				expect( leaveDesignSystem ).toHaveBeenCalledTimes( 1 );
+				expect( leaveDesignSystem ).toHaveBeenCalledWith( { restoreContext: false } );
+			} );
+
+			it( 'should not leave while the panel stays closed or open', () => {
+				// Arrange.
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				rerender( <DesignSystemEntrypoints /> );
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				rerender( <DesignSystemEntrypoints /> );
+				rerender( <DesignSystemEntrypoints /> );
+
+				// Assert.
+				expect( leaveDesignSystem ).not.toHaveBeenCalled();
+			} );
+		} );
+
+		it( 'should not leave when the sidebar is off and the panel closes without its own close', () => {
 			// Arrange.
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
 			const { rerender } = render( <DesignSystemEntrypoints /> );
 
 			// Act.
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
-			rerender( <DesignSystemEntrypoints /> );
-
-			// Assert.
-			expect( leaveDesignSystem ).toHaveBeenCalledTimes( 1 );
-			expect( leaveDesignSystem ).toHaveBeenCalledWith( { restoreContext: false } );
-		} );
-
-		it( 'should not leave while the panel stays closed or open', () => {
-			// Arrange.
-			const { rerender } = render( <DesignSystemEntrypoints /> );
-
-			// Act.
-			rerender( <DesignSystemEntrypoints /> );
-			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
-			rerender( <DesignSystemEntrypoints /> );
 			rerender( <DesignSystemEntrypoints /> );
 
 			// Assert.
