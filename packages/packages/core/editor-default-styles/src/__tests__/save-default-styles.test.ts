@@ -113,6 +113,36 @@ describe( 'saveDefaultStyles', () => {
 		window.removeEventListener( 'default-styles:updated', listener );
 	} );
 
+	it( 'should dispatch default-styles:updated when only some of the tags were saved', async () => {
+		// Arrange.
+		const listener = jest.fn();
+		window.addEventListener( 'default-styles:updated', listener );
+		const variants = [
+			{ meta: { breakpoint: 'desktop', state: null }, props: { 'font-size': '12px' }, custom_css: null },
+		] as const;
+		dispatch( slice.actions.load( { data: {} } ) );
+		dispatch(
+			slice.actions.update( {
+				style: createMockStyleDefinitionWithVariants( { id: 'h1', variants: [ ...variants ] } ),
+			} )
+		);
+		dispatch(
+			slice.actions.update( {
+				style: createMockStyleDefinitionWithVariants( { id: 'h2', variants: [ ...variants ] } ),
+			} )
+		);
+		jest.mocked( apiClient.put ).mockImplementation( ( tag ) =>
+			tag === 'h2' ? Promise.reject( new Error( 'request failed' ) ) : ( Promise.resolve( {} ) as never )
+		);
+
+		// Act & Assert.
+		await expect( saveDefaultStyles() ).rejects.toThrow( 'request failed' );
+		expect( listener ).toHaveBeenCalledTimes( 1 );
+		expect( selectIsDirty( getState() ) ).toBe( true );
+
+		window.removeEventListener( 'default-styles:updated', listener );
+	} );
+
 	it( 'should persist edits to pre-loaded tags', async () => {
 		const style = createMockStyleDefinitionWithVariants( {
 			id: 'h2',

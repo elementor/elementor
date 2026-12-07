@@ -42,7 +42,7 @@ export async function saveDefaultStyles() {
 	const initialData = selectInitialData( state );
 	const changedTags = getChangedTags( state );
 
-	await Promise.all(
+	const results = await Promise.allSettled(
 		changedTags.map( async ( tag ) => {
 			const style = data[ tag ];
 
@@ -54,11 +54,20 @@ export async function saveDefaultStyles() {
 
 			await apiClient.put( tag, style.variants );
 		} )
-	).catch( ( error ) => {
+	);
+
+	const failure = results.find( ( result ): result is PromiseRejectedResult => result.status === 'rejected' );
+
+	if ( failure ) {
 		trackDefaultStyles( { event: 'saveFailed', tags_changed_count: changedTags.length } );
 
-		throw error;
-	} );
+		// Some tags may have been persisted before another one failed; consumers still need to know.
+		if ( results.some( ( result ) => result.status === 'fulfilled' ) ) {
+			window.dispatchEvent( new CustomEvent( 'default-styles:updated' ) );
+		}
+
+		throw failure.reason;
+	}
 
 	changedTags.forEach( ( tag ) => {
 		const isUnset = ! data[ tag ]?.variants.length;
