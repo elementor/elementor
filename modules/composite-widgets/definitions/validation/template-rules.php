@@ -7,7 +7,6 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
-use Elementor\Modules\Mcp\Abilities\Utils\Editor_Settings;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -396,7 +395,8 @@ class Template_Rules {
 	}
 
 	/**
-	 * The root takes the widget title in the editor, so it has no layer name of its own.
+	 * Only the keys are checked: the element's own save sanitizes the values. The root takes the widget
+	 * title in the editor, so it has no layer name of its own.
 	 */
 	private function validate_editor_settings( array $node, string $path ): void {
 		$editor_settings = $node[ self::EDITOR_SETTINGS_KEY ];
@@ -407,58 +407,15 @@ class Template_Rules {
 			return;
 		}
 
-		foreach ( $editor_settings as $key => $value ) {
-			if ( ! $this->is_valid_editor_setting( (string) $key, $value, $node, $path ) ) {
-				$this->errors->add( "{$editor_path}.{$key}", Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
-			}
-		}
-	}
+		$invalid_keys = array_diff( array_keys( $editor_settings ), self::TEMPLATE_EDITOR_SETTINGS_KEYS );
 
-	private function is_valid_editor_setting( string $key, $value, array $node, string $path ): bool {
-		if ( self::EDITOR_TITLE_KEY === $key ) {
-			return is_string( $value ) && self::TEMPLATE_PATH !== $path;
+		if ( self::TEMPLATE_PATH === $path && array_key_exists( self::EDITOR_TITLE_KEY, $editor_settings ) ) {
+			$invalid_keys[] = self::EDITOR_TITLE_KEY;
 		}
 
-		if ( self::EDITOR_DECORATIVE_KEY === $key ) {
-			return is_bool( $value ) && self::supports_decorative( $node );
+		foreach ( $invalid_keys as $key ) {
+			$this->errors->add( "{$editor_path}.{$key}", Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
 		}
-
-		return false;
-	}
-
-	private static function supports_decorative( array $node ): bool {
-		return in_array( $node[ self::EL_TYPE_KEY ] ?? null, Editor_Settings::DECORATIVE_ELEMENT_TYPES, true );
-	}
-
-	/**
-	 * For providers that build a template from saved elements: keeps only the editor-only fields a
-	 * template node may carry, and drops the root's layer name (the root takes the widget title).
-	 */
-	public static function sanitize_editor_settings( array $node, bool $is_root ): array {
-		$editor_settings = $node[ self::EDITOR_SETTINGS_KEY ] ?? null;
-		unset( $node[ self::EDITOR_SETTINGS_KEY ] );
-
-		if ( ! is_array( $editor_settings ) ) {
-			return $node;
-		}
-
-		$kept = [];
-		$title = $editor_settings[ self::EDITOR_TITLE_KEY ] ?? null;
-		$decorative = $editor_settings[ self::EDITOR_DECORATIVE_KEY ] ?? null;
-
-		if ( ! $is_root && is_string( $title ) && '' !== $title ) {
-			$kept[ self::EDITOR_TITLE_KEY ] = $title;
-		}
-
-		if ( is_bool( $decorative ) && self::supports_decorative( $node ) ) {
-			$kept[ self::EDITOR_DECORATIVE_KEY ] = $decorative;
-		}
-
-		if ( ! empty( $kept ) ) {
-			$node[ self::EDITOR_SETTINGS_KEY ] = $kept;
-		}
-
-		return $node;
 	}
 
 	/**

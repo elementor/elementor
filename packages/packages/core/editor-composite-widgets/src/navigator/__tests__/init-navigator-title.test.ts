@@ -40,32 +40,9 @@ describe( 'resolveNavigatorTitle', () => {
 		expect( title ).toBe( userTitle );
 	} );
 
-	it( 'should return the humanized part name for a part without a user title', () => {
-		// Arrange
-		const model = createModel( { part: 'feature_1_icon' } );
-
-		// Act
-		const title = resolveNavigatorTitle( FLEXBOX_TITLE, model );
-
-		// Assert
-		expect( title ).toBe( 'Feature 1 icon' );
-	} );
-
-	it( 'should keep the incoming title when the part has a user title', () => {
-		// Arrange
-		const userTitle = 'Plan title';
-		const model = createModel( { part: 'title', editor_settings: { title: userTitle } } );
-
-		// Act
-		const title = resolveNavigatorTitle( userTitle, model );
-
-		// Assert
-		expect( title ).toBe( userTitle );
-	} );
-
 	it.each( [
+		[ 'a widget part', { part: 'icon' } ],
 		[ 'an element without markers', {} ],
-		[ 'an empty part', { part: '' } ],
 		[ 'an unknown widget id', { widget: { id: 'elementor/unknown', version: 1 } } ],
 	] )( 'should keep the incoming title for %s', ( _, attributes ) => {
 		// Arrange

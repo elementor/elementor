@@ -91,17 +91,11 @@
 				},
 				"editor_settings": {
 					"type": "object",
-					"description": "Editor-only fields, copied onto each part on insert. Never rendered.",
+					"description": "Editor-only fields, copied onto each part on insert and sanitized by the element's own save. The root takes no title: it shows the widget title.",
 					"additionalProperties": false,
 					"properties": {
-						"title": {
-							"type": "string",
-							"description": "The part's layer name in the Structure panel. Not on the root: the root shows the widget title. Without one, a part shows its humanized part name."
-						},
-						"decorative": {
-							"type": "boolean",
-							"description": "Visual-only container that stays empty (e-flexbox, e-div-block or e-grid only): the editor skips its empty-container placeholder size."
-						}
+						"title": { "type": "string" },
+						"decorative": { "type": "boolean" }
 					}
 				},
 				"elements": {
