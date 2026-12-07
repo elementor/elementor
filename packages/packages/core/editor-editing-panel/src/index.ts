@@ -64,7 +64,8 @@ export { usePanelActions, usePanelStatus } from './panel';
 export { registerStyleProviderToColors } from './provider-colors-registry';
 export { getFieldIndicators, registerFieldIndicator, FIELD_TYPE } from './field-indicators-registry';
 export { getStylesFieldComponent, type StylesFieldComponent } from './styles-field-registry';
-export { registerEditingPanelReplacement } from './editing-panel-replacement-registry';export { registerElementPanelDefaults, type ElementPanelDefaults } from './hooks/use-default-panel-settings';
+export { registerEditingPanelReplacement } from './editing-panel-replacement-registry';
+export { registerElementPanelDefaults, type ElementPanelDefaults } from './hooks/use-default-panel-settings';
 
 export { doApplyClasses, doGetAppliedClasses, doUnapplyClass } from './apply-unapply-actions';
 export { setLicenseConfig } from './hooks/use-license-config';
