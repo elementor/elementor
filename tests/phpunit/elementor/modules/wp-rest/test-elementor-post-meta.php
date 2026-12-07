@@ -2,6 +2,9 @@
 
 namespace Elementor\Testing\Modules\WpRest;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Modules\WpRest\Classes\Elementor_Post_Meta;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -192,6 +195,137 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( $elementor_data, $sanitized );
+	}
+
+	/**
+	 * @dataProvider code_interactions_experiment_states
+	 */
+	public function test_sanitize_elementor_data__keeps_valid_and_drops_invalid_interactions_for_users_without_unfiltered_html( string $state ) {
+		// Arrange.
+		$this->set_code_interactions_state( $state );
+		$this->act_as( 'contributor' );
+		$valid_item = $this->make_interaction_item( 'a\\b' );
+		$elementor_data = $this->make_elementor_data_with_interactions( [ $valid_item, [ '$$type' => 'unknown', 'value' => [] ] ] );
+
+		// Act.
+		$sanitized = json_decode( $this->post_meta->sanitize_elementor_data( $elementor_data ), true );
+
+		// Assert.
+		$items = json_decode( $sanitized[0]['interactions'], true )['items'];
+		$this->assertCount( 1, $items );
+		$this->assertSame( 'a\\b', $items[0]['value']['animation']['value']['config']['value']['easing']['value'] );
+		$this->assertSame( 'load', $items[0]['value']['trigger']['value'] );
+	}
+
+	/**
+	 * @dataProvider code_interactions_experiment_states
+	 */
+	public function test_sanitize_elementor_data__keeps_interactions_untouched_for_users_with_unfiltered_html( string $state ) {
+		// Arrange.
+		$this->set_code_interactions_state( $state );
+		$this->act_as_admin_or_network_admin();
+		$elementor_data = $this->make_elementor_data_with_interactions( [ [ '$$type' => 'unknown', 'value' => [] ] ] );
+
+		// Act.
+		$sanitized = $this->post_meta->sanitize_elementor_data( $elementor_data );
+
+		// Assert.
+		$this->assertSame( $elementor_data, $sanitized );
+	}
+
+	public function test_rest_update__rejects_excess_interactions_and_preserves_stored_meta() {
+		// Arrange.
+		$this->act_as( 'editor' );
+		$this->revoke_unfiltered_html();
+		update_post_meta( $this->post_id, '_elementor_data', wp_slash( $this->make_elementor_data_with_interactions( [ $this->make_interaction_item( 'linear' ) ] ) ) );
+		$stored = get_post_meta( $this->post_id, '_elementor_data', true );
+		$excess = array_fill( 0, $this->get_interactions_limit() + 1, $this->make_interaction_item( 'linear' ) );
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$request->set_param( 'meta', [ '_elementor_data' => $this->make_elementor_data_with_interactions( $excess ) ] );
+
+		// Act.
+		$response = rest_get_server()->dispatch( $request );
+
+		// Assert.
+		$this->assertSame( Elementor_Post_Meta::REJECTED_STATUS, $response->get_status() );
+		$this->assertSame( 'elementor_interactions_limit_exceeded', $response->get_data()['code'] );
+		$this->assertSame( $stored, get_post_meta( $this->post_id, '_elementor_data', true ) );
+	}
+
+	public function test_rest_update__accepts_interactions_at_the_limit() {
+		// Arrange.
+		$this->act_as( 'editor' );
+		$items = array_fill( 0, $this->get_interactions_limit(), $this->make_interaction_item( 'linear' ) );
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$request->set_param( 'meta', [ '_elementor_data' => $this->make_elementor_data_with_interactions( $items ) ] );
+
+		// Act.
+		$response = rest_get_server()->dispatch( $request );
+
+		// Assert.
+		$this->assertSame( 200, $response->get_status() );
+	}
+
+	private function revoke_unfiltered_html(): void {
+		add_filter( 'map_meta_cap', fn ( $caps, $cap ) => 'unfiltered_html' === $cap ? [ 'do_not_allow' ] : $caps, 10, 2 );
+	}
+
+	private function get_interactions_limit(): int {
+		return Interactions_Validation::MAX_NUMBER_OF_INTERACTIONS;
+	}
+
+	public function code_interactions_experiment_states(): array {
+		return [
+			'experiment on' => [ Experiments_Manager::STATE_ACTIVE ],
+			'experiment off' => [ Experiments_Manager::STATE_INACTIVE ],
+		];
+	}
+
+	private function set_code_interactions_state( string $state ): void {
+		Plugin::$instance->experiments->add_feature( Interactions_Module::get_code_interactions_experiment_data() );
+		Plugin::$instance->experiments->set_feature_default_state( Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
+	}
+
+	private function make_interaction_item( string $easing ): array {
+		$string_prop = fn ( $value ) => [ '$$type' => 'string', 'value' => $value ];
+
+		return [
+			'$$type' => 'interaction-item',
+			'value' => [
+				'trigger' => $string_prop( 'load' ),
+				'animation' => [
+					'$$type' => 'animation-preset-props',
+					'value' => [
+						'effect' => $string_prop( 'fade' ),
+						'type' => $string_prop( 'in' ),
+						'direction' => $string_prop( '' ),
+						'timing_config' => [
+							'$$type' => 'timing-config',
+							'value' => [
+								'duration' => [ '$$type' => 'number', 'value' => 300 ],
+								'delay' => [ '$$type' => 'number', 'value' => 0 ],
+							],
+						],
+						'config' => [
+							'$$type' => 'animation-config',
+							'value' => [ 'easing' => $string_prop( $easing ) ],
+						],
+					],
+				],
+			],
+		];
+	}
+
+	private function make_elementor_data_with_interactions( array $items ): string {
+		return wp_json_encode( [
+			[
+				'id' => 'abc1234',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'interactions' => wp_json_encode( [ 'items' => $items, 'version' => 1 ] ),
+				'elements' => [],
+			],
+		] );
 	}
 
 	private function make_attributes( array $pairs ): array {
