@@ -104,6 +104,15 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 							$entry( 'without-submenu', [] ),
 						],
 					],
+					[
+						'id' => 'toggle',
+						'elType' => 'e-menu-toggle',
+						'settings' => [],
+						'elements' => [
+							[ 'id' => 'closed', 'elType' => 'e-menu-toggle-closed', 'settings' => [], 'elements' => [] ],
+							[ 'id' => 'open', 'elType' => 'e-menu-toggle-open', 'settings' => [], 'elements' => [] ],
+						],
+					],
 				],
 			],
 		] ] );

@@ -583,6 +583,62 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
 	}
 
+	public function test_execute__builds_a_menu_from_the_documented_structure_without_a_submenu() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$entries = '<e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>';
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu configuration-id="menu"><e-menu-items>' . $entries . '</e-menu-items>' . $this->menu_toggle_xml() . '</e-menu>',
+			'element_config' => [ 'menu' => [ 'collapse-breakpoint' => 'desktop', 'open-submenus-on' => 'hover', 'collapsed-position' => 'in-flow' ] ],
+		] );
+
+		// Assert
+		$this->assertTrue( $result['success'] );
+		$this->assertArrayNotHasKey( 'omitted', $result );
+		$this->assertArrayNotHasKey( 'warnings', $result );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertSame( [ 'e-menu-items', 'e-menu-toggle' ], array_column( $menu['elements'], 'elType' ) );
+		$this->assertSame( [ 'e-menu-entry', 'e-menu-entry' ], array_column( $menu['elements'][0]['elements'], 'elType' ) );
+		$this->assertSame( 'desktop', $menu['settings']['collapse-breakpoint']['value'] );
+		$this->assertSame( 'hover', $menu['settings']['open-submenus-on']['value'] );
+		$this->assertSame( 'in-flow', $menu['settings']['collapsed-position']['value'] );
+	}
+
+	public function test_execute__builds_a_menu_from_the_documented_structure_with_a_submenu() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$this->given_submenu_lock( false );
+		$post_id = $this->create_real_document();
+		$entries = '<e-menu-entry configuration-id="products">' . $this->menu_item_xml() . '</e-menu-entry><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry>';
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu configuration-id="menu"><e-menu-items>' . $entries . '</e-menu-items>' . $this->menu_toggle_xml() . '</e-menu>',
+			'element_config' => [
+				'menu' => [ 'collapse-breakpoint' => 'none', 'collapsed-submenus' => 'multiple' ],
+				'products' => [ 'submenu' => true ],
+			],
+		] );
+
+		// Assert
+		$this->assertTrue( $result['success'] );
+		$this->assertArrayNotHasKey( 'omitted', $result );
+		$this->assertSame( [ 'menu_submenu_layers_added' ], array_values( array_unique( array_column( $result['warning_details'], 'code' ) ) ) );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		[ $products, $plain ] = $menu['elements'][0]['elements'];
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $products['elements'], 'elType' ) );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $plain['elements'], 'elType' ) );
+		$this->assertSame( 'none', $menu['settings']['collapse-breakpoint']['value'] );
+		$this->assertSame( 'multiple', $menu['settings']['collapsed-submenus']['value'] );
+	}
+
 	public function menu_item_state_cases(): array {
 		return [
 			'current' => [ 'current', 'e--current' ],

@@ -7,6 +7,7 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu\Atomic_Menu;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Entry\Atomic_Menu_Entry;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Item\Atomic_Menu_Item;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items;
 use Elementor\Modules\AtomicWidgets\Elements\TemplateRenderer\Template_Renderer;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
@@ -1226,5 +1227,22 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 'flex', $styles['display']['value'] );
 		$this->assertSame( 'center', $styles['align-items']['value'] );
+	}
+
+	public function test_widget_descriptions__state_the_rules_an_agent_needs_to_build_a_valid_menu() {
+		// Arrange
+		$menu = Atomic_Menu::$widget_description;
+		$items = Atomic_Menu_Items::$widget_description;
+		$entry = Atomic_Menu_Entry::$widget_description;
+
+		// Act & Assert
+		$this->assertStringContainsString( 'at least one e-menu-entry', $menu );
+		$this->assertStringContainsString( 'locked', $menu );
+		$this->assertStringContainsString( 'e-menu-submenu-trigger', $menu );
+		$this->assertStringContainsString( 'collapse-breakpoint', $menu );
+		$this->assertStringContainsString( '&:current-ancestor', $menu );
+		$this->assertStringContainsString( 'needs at least one', $items );
+		$this->assertStringContainsString( 'exactly one e-menu-item', $entry );
+		$this->assertStringContainsString( 'submenu to true', $entry );
 	}
 }
