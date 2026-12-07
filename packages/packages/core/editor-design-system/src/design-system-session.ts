@@ -1,6 +1,10 @@
 import { GLOBAL_STYLES_IMPORTED_EVENT } from '@elementor/editor-canvas';
 import { getV1CurrentDocument } from '@elementor/editor-documents';
-import { type ElementsPanelTab, getPublishedElementsPanelTab } from '@elementor/editor-elements-panel';
+import {
+	clearElementsPanelRestoreTab,
+	type ElementsPanelTab,
+	getPublishedElementsPanelTab,
+} from '@elementor/editor-elements-panel';
 import { __isPanelOpen as isPanelOpen } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
@@ -14,6 +18,7 @@ type Session = {
 	context: OpenContext;
 	globalsChanged: boolean;
 	documentId: number | null;
+	skipElementsPanelRestore?: boolean;
 };
 
 type ExtendedWindow = Window & {
@@ -75,6 +80,9 @@ export function startSession() {
 		return;
 	}
 
+	// A restore tab left over from an earlier close that never reached the atomic panel must not leak into this one.
+	clearElementsPanelRestoreTab();
+
 	// A fresh capture means a new open. Replace a stale session instead of dropping the capture, but keep its
 	// globals-changed flag since the document was never reloaded for it.
 	const globalsChanged = session?.globalsChanged ?? false;
@@ -91,6 +99,13 @@ export function startSession() {
 
 function removeListeners() {
 	GLOBALS_CHANGED_EVENTS.forEach( ( eventName ) => window.removeEventListener( eventName, handleGlobalsChanged ) );
+}
+
+// For exits that go to a panel other than the atomic elements panel (e.g. the Legacy one), which would never consume it.
+export function skipElementsPanelRestore() {
+	if ( session ) {
+		session.skipElementsPanelRestore = true;
+	}
 }
 
 export function endSession() {

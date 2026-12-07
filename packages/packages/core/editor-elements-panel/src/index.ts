@@ -15,6 +15,7 @@ export {
 	type ElementsPanelSelection,
 } from './elements-panel-selection';
 export {
+	clearElementsPanelRestoreTab,
 	consumeElementsPanelRestoreTab,
 	getPublishedElementsPanelTab,
 	publishElementsPanelTab,

@@ -143,6 +143,23 @@ describe( 'leaveDesignSystem', () => {
 		);
 	} );
 
+	it( 'should not set a restore tab when the session is leaving to another panel', async () => {
+		// Arrange.
+		jest.mocked( endSession ).mockReturnValue( {
+			context: otherContext,
+			globalsChanged: false,
+			documentId: null,
+			skipElementsPanelRestore: true,
+		} );
+
+		// Act.
+		await leaveDesignSystem( { restoreContext: true } );
+
+		// Assert.
+		expect( setElementsPanelRestoreTab ).not.toHaveBeenCalled();
+		expect( changeEditMode ).toHaveBeenCalledWith( 'edit' );
+	} );
+
 	it( 'should restore nothing when the destination wins', async () => {
 		// Arrange.
 		jest.mocked( endSession ).mockReturnValue( {

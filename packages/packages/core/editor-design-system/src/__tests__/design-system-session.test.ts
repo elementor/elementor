@@ -1,5 +1,5 @@
 import { getV1CurrentDocument } from '@elementor/editor-documents';
-import { getPublishedElementsPanelTab } from '@elementor/editor-elements-panel';
+import { clearElementsPanelRestoreTab, getPublishedElementsPanelTab } from '@elementor/editor-elements-panel';
 import { __isPanelOpen as isPanelOpen } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
@@ -12,12 +12,14 @@ import {
 	endSession,
 	readCurrentDocumentId,
 	selectElement,
+	skipElementsPanelRestore,
 	startSession,
 } from '../design-system-session';
 
 jest.mock( '@elementor/editor-documents', () => ( { getV1CurrentDocument: jest.fn() } ) );
 jest.mock( '@elementor/editor-elements-panel', () => ( {
 	getPublishedElementsPanelTab: jest.fn( () => 'elements' ),
+	clearElementsPanelRestoreTab: jest.fn(),
 } ) );
 jest.mock( '@elementor/editor-canvas', () => ( {
 	GLOBAL_STYLES_IMPORTED_EVENT: 'elementor/global-styles/imported',
@@ -74,6 +76,46 @@ describe( 'design system session', () => {
 		// Assert.
 		expect( endSession()?.documentId ).toBeNull();
 		expect( readCurrentDocumentId() ).toBeNull();
+	} );
+
+	it( 'should drop a stale elements panel restore tab when a new session starts', () => {
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( clearElementsPanelRestoreTab ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'should keep the restore tab when startSession is a no-op for the active session', () => {
+		// Arrange.
+		startSession();
+		jest.mocked( clearElementsPanelRestoreTab ).mockClear();
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( clearElementsPanelRestoreTab ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should flag the active session to skip the elements panel restore', () => {
+		// Arrange.
+		startSession();
+
+		// Act.
+		skipElementsPanelRestore();
+
+		// Assert.
+		expect( endSession()?.skipElementsPanelRestore ).toBe( true );
+	} );
+
+	it( 'should not flag anything when no session is active', () => {
+		// Act.
+		skipElementsPanelRestore();
+		startSession();
+
+		// Assert.
+		expect( endSession()?.skipElementsPanelRestore ).toBeFalsy();
 	} );
 
 	it( 'should capture an editor context in the sidebar only when the editor route is active', () => {

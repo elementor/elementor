@@ -1,4 +1,5 @@
 import { getV1CurrentDocument, reloadCurrentDocument } from '@elementor/editor-documents';
+import { consumeElementsPanelRestoreTab } from '@elementor/editor-elements-panel';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
 	__privateIsRouteActive as isRouteActive,
@@ -6,7 +7,7 @@ import {
 	changeEditMode,
 } from '@elementor/editor-v1-adapters';
 
-import { endSession, startSession } from '../design-system-session';
+import { endSession, skipElementsPanelRestore, startSession } from '../design-system-session';
 import { leaveDesignSystem } from '../leave-design-system';
 
 jest.mock( '@elementor/editor-documents', () => ( {
@@ -17,10 +18,16 @@ jest.mock( '@elementor/editor-canvas', () => ( {
 	GLOBAL_STYLES_IMPORTED_EVENT: 'elementor/global-styles/imported',
 } ) );
 jest.mock( '@elementor/editor-panels', () => ( { __isPanelOpen: jest.fn( () => false ) } ) );
-jest.mock( '@elementor/editor-elements-panel', () => ( {
-	getPublishedElementsPanelTab: jest.fn( () => 'elements' ),
-	setElementsPanelRestoreTab: jest.fn(),
-} ) );
+jest.mock( '@elementor/editor-elements-panel', () => {
+	const actual = jest.requireActual( '@elementor/editor-elements-panel' );
+
+	return {
+		clearElementsPanelRestoreTab: actual.clearElementsPanelRestoreTab,
+		consumeElementsPanelRestoreTab: actual.consumeElementsPanelRestoreTab,
+		setElementsPanelRestoreTab: actual.setElementsPanelRestoreTab,
+		getPublishedElementsPanelTab: jest.fn( () => 'my-widgets' ),
+	};
+} );
 jest.mock( '@elementor/editor-sidebar', () => ( { isEditorExperienceEnabled: jest.fn() } ) );
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	changeEditMode: jest.fn(),
@@ -113,6 +120,47 @@ describe( 'leaveDesignSystem with the real session', () => {
 
 			// Assert.
 			expect( reloadCurrentDocument ).toHaveBeenCalledTimes( 1 );
+		} );
+	} );
+
+	describe( 'elements panel restore tab', () => {
+		afterEach( () => {
+			consumeElementsPanelRestoreTab();
+		} );
+
+		it( 'should not leak an unconsumed restore tab into a later session', async () => {
+			// Arrange: an own close from the other context, and the atomic panel never mounts.
+			startSession();
+			await leaveDesignSystem( { restoreContext: true } );
+
+			// Act.
+			startSession();
+
+			// Assert.
+			expect( consumeElementsPanelRestoreTab() ).toBeNull();
+		} );
+
+		it( 'should keep the restore tab for the atomic panel that mounts right after an own close', async () => {
+			// Arrange.
+			startSession();
+
+			// Act.
+			await leaveDesignSystem( { restoreContext: true } );
+
+			// Assert.
+			expect( consumeElementsPanelRestoreTab() ).toBe( 'my-widgets' );
+		} );
+
+		it( 'should not set a restore tab when leaving for the Legacy elements panel', async () => {
+			// Arrange.
+			startSession();
+			skipElementsPanelRestore();
+
+			// Act.
+			await leaveDesignSystem( { restoreContext: true } );
+
+			// Assert.
+			expect( consumeElementsPanelRestoreTab() ).toBeNull();
 		} );
 	} );
 } );

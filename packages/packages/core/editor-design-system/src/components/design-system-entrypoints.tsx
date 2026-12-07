@@ -16,7 +16,7 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { usePanelActions, usePanelStatus } from '../design-system-panel';
-import { captureOpenContext } from '../design-system-session';
+import { captureOpenContext, skipElementsPanelRestore } from '../design-system-session';
 import {
 	type DesignSystemTab,
 	getActiveDesignSystemView,
@@ -93,7 +93,11 @@ export function DesignSystemEntrypoints() {
 
 	useOnSwitchToLegacyElementsPanel( () => {
 		if ( isEditorExperienceEnabled() && isOpenRef.current ) {
-			requestLeave( () => void close() );
+			requestLeave( () => {
+				// The Legacy panel opens next, so the atomic panel would never consume a restore tab.
+				skipElementsPanelRestore();
+				void close();
+			} );
 		}
 	} );
 

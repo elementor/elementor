@@ -17,7 +17,7 @@ export async function leaveDesignSystem( { restoreContext }: { restoreContext: b
 	const isSidebar = isEditorExperienceEnabled();
 
 	// Must run synchronously: the atomic panel can mount as soon as the store closes, before the reload resolves.
-	if ( restoreContext && isSidebar && session.context.kind === 'other' ) {
+	if ( restoreContext && isSidebar && session.context.kind === 'other' && ! session.skipElementsPanelRestore ) {
 		setElementsPanelRestoreTab( session.context.elementsTab );
 	}
 

@@ -18,6 +18,10 @@ export function setElementsPanelRestoreTab( tab: ElementsPanelTab ) {
 	restoreTab = tab;
 }
 
+export function clearElementsPanelRestoreTab() {
+	restoreTab = null;
+}
+
 export function consumeElementsPanelRestoreTab(): ElementsPanelTab | null {
 	const tab = restoreTab;
 

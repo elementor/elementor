@@ -2,7 +2,7 @@ import * as React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { usePanelActions, usePanelStatus } from '../../design-system-panel';
-import { captureOpenContext } from '../../design-system-session';
+import { captureOpenContext, skipElementsPanelRestore } from '../../design-system-session';
 import { getActiveDesignSystemView, setPendingDesignSystemHome, setPendingDesignSystemTab } from '../../initial-tab';
 import { leaveDesignSystem } from '../../leave-design-system';
 import { requestLeave } from '../../leave-requester';
@@ -36,7 +36,10 @@ jest.mock( '../../design-system-panel', () => ( {
 	usePanelStatus: jest.fn(),
 } ) );
 
-jest.mock( '../../design-system-session', () => ( { captureOpenContext: jest.fn() } ) );
+jest.mock( '../../design-system-session', () => ( {
+	captureOpenContext: jest.fn(),
+	skipElementsPanelRestore: jest.fn(),
+} ) );
 jest.mock( '../../leave-design-system', () => ( { leaveDesignSystem: jest.fn( () => Promise.resolve() ) } ) );
 jest.mock( '../../leave-requester', () => ( {
 	requestLeave: jest.fn( ( after: () => void ) => after() ),
@@ -897,6 +900,34 @@ describe( 'DesignSystemEntrypoints', () => {
 				} );
 
 				expect( mockClose ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'should skip the elements panel restore tab since the Legacy panel follows', () => {
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				render( <DesignSystemEntrypoints /> );
+
+				act( () => {
+					mockSwitchToLegacyCallback?.();
+				} );
+
+				expect( skipElementsPanelRestore ).toHaveBeenCalledTimes( 1 );
+				expect( jest.mocked( skipElementsPanelRestore ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+					mockClose.mock.invocationCallOrder[ 0 ]
+				);
+			} );
+
+			it( 'should not skip the restore tab while the leave requester is still waiting for the user', () => {
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				jest.mocked( requestLeave ).mockImplementationOnce( () => {} );
+				render( <DesignSystemEntrypoints /> );
+
+				act( () => {
+					mockSwitchToLegacyCallback?.();
+				} );
+
+				expect( skipElementsPanelRestore ).not.toHaveBeenCalled();
 			} );
 
 			it( 'should not close when closed', () => {

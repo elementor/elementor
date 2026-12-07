@@ -1,4 +1,5 @@
 import {
+	clearElementsPanelRestoreTab,
 	consumeElementsPanelRestoreTab,
 	getPublishedElementsPanelTab,
 	publishElementsPanelTab,
@@ -25,6 +26,17 @@ describe( 'elements panel tab store', () => {
 
 		// Act & Assert.
 		expect( consumeElementsPanelRestoreTab() ).toBe( 'my-widgets' );
+		expect( consumeElementsPanelRestoreTab() ).toBeNull();
+	} );
+
+	it( 'should discard a pending restore tab when cleared', () => {
+		// Arrange.
+		setElementsPanelRestoreTab( 'my-widgets' );
+
+		// Act.
+		clearElementsPanelRestoreTab();
+
+		// Assert.
 		expect( consumeElementsPanelRestoreTab() ).toBeNull();
 	} );
 } );
