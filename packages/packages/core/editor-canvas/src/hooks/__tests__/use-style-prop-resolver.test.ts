@@ -1,5 +1,5 @@
 import { createMockPropType } from 'test-utils';
-import { fontFamilyPropTypeUtil } from '@elementor/editor-props';
+import { fontFamilyPropTypeUtil, stringPropTypeUtil } from '@elementor/editor-props';
 import { type BreakpointsMap } from '@elementor/editor-responsive';
 import { getStylesSchema } from '@elementor/editor-styles';
 import { enqueueFont } from '@elementor/editor-v1-adapters';
@@ -57,4 +57,33 @@ describe( 'useStylePropResolver', () => {
 		expect( enqueueFont ).toHaveBeenCalledWith( 'Open Sans' );
 		expect( enqueueFont ).toHaveBeenCalledTimes( 1 );
 	} );
+
+	it.each( [
+		{ pointerEvents: 'none', expected: { color: 'red' } },
+		{ pointerEvents: 'auto', expected: { color: 'red', 'pointer-events': 'auto' } },
+	] )(
+		'should keep the canvas interactive when pointer-events is $pointerEvents',
+		async ( { pointerEvents, expected } ) => {
+			// Arrange.
+			initStyleTransformers();
+
+			jest.mocked( getStylesSchema ).mockReturnValue( {
+				color: createMockPropType( { key: 'string', kind: 'plain' } ),
+				'pointer-events': createMockPropType( { key: 'string', kind: 'plain' } ),
+			} );
+
+			const { result } = renderHook( useStylePropResolver );
+
+			// Act.
+			const resolved = await result.current( {
+				props: {
+					color: stringPropTypeUtil.create( 'red' ),
+					'pointer-events': stringPropTypeUtil.create( pointerEvents ),
+				},
+			} );
+
+			// Assert.
+			expect( resolved ).toEqual( expected );
+		}
+	);
 } );
