@@ -8,8 +8,10 @@ import { __ } from '@wordpress/i18n';
 import { type ExtendedWindow, type ToggleActionProps } from '../../../types';
 
 export default function useActionProps(): ToggleActionProps {
+	// Not navigable from Design System mode: opening Site Settings there would drop unsaved Design System changes.
 	const { isActive, isBlocked } = useRouteStatus( 'panel/global', {
 		blockOnKitRoutes: false,
+		allowedEditModes: [ 'edit' ],
 	} );
 
 	return {

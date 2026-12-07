@@ -8,7 +8,8 @@ import { __ } from '@wordpress/i18n';
 import { type ExtendedWindow, type ToggleActionProps } from '../../../types';
 
 export default function useActionProps(): ToggleActionProps {
-	const { isActive, isBlocked } = useRouteStatus( 'panel/editor-preferences' );
+	// Not navigable from Design System mode: opening User Preferences there would drop unsaved Design System changes.
+	const { isActive, isBlocked } = useRouteStatus( 'panel/editor-preferences', { allowedEditModes: [ 'edit' ] } );
 
 	return {
 		icon: ToggleRightIcon,
