@@ -2979,6 +2979,30 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
 	}
 
+	public function test_move__blocks_moving_a_heading_into_the_menu_items() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$heading_id = $this->random_element_id();
+		$this->append_to_raw_elements( $post_id, [
+			$this->element( $heading_id, 'e-heading' ),
+		] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $heading_id,
+			'new_parent_id' => $menu['items'],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $heading_id, $result['results'][0]['omitted'][0]['element_id'] );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+	}
+
 	public function test_update__renaming_a_menu_entry_leaves_its_content_unchanged() {
 		// Arrange
 		$this->act_as_admin();

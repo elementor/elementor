@@ -43,6 +43,16 @@ class Menu_Structure_Guard {
 		self::TOGGLE => [ self::TOGGLE_CLOSED, self::TOGGLE_OPEN ],
 	];
 
+	const MOVE_DESTINATION_CHILDREN = [
+		self::MENU => [ self::ITEMS, self::TOGGLE ],
+		self::ITEMS => [ self::ENTRY ],
+		self::ENTRY => [ self::ITEM, self::SUBMENU_TRIGGER, self::SUBMENU ],
+		self::TOGGLE => [ self::TOGGLE_CLOSED, self::TOGGLE_OPEN ],
+		self::TOGGLE_CLOSED => [],
+		self::TOGGLE_OPEN => [],
+		self::ITEM => [],
+	];
+
 	const LOCKED_SHELLS = [ self::ITEMS, self::TOGGLE, self::TOGGLE_CLOSED, self::TOGGLE_OPEN ];
 
 	const SHELLS_ALLOWED_ONCE = [ self::ITEMS, self::TOGGLE ];
@@ -91,7 +101,30 @@ class Menu_Structure_Guard {
 			return self::explain_entry_needs_item();
 		}
 
+		if ( self::ITEMS === $type && 0 === self::count_children_of_type( $planned_parent, self::ENTRY ) ) {
+			return self::explain_items_needs_entry();
+		}
+
+		if ( self::TOGGLE === $type ) {
+			return self::toggle_replacement_problem( $planned_parent );
+		}
+
 		return null;
+	}
+
+	private static function toggle_replacement_problem( array $planned_toggle ): ?string {
+		foreach ( [ self::TOGGLE_CLOSED, self::TOGGLE_OPEN ] as $state ) {
+			if ( null === self::first_child_of_type( $planned_toggle, $state ) ) {
+				/* translators: %s: missing toggle state element type */
+				return sprintf( __( 'The <e-menu-toggle> of a Menu needs an <%s> child, so the replacement was left out.', 'elementor' ), $state );
+			}
+		}
+
+		return null;
+	}
+
+	private static function explain_items_needs_entry(): string {
+		return __( 'The <e-menu-items> of a Menu needs at least one entry, so the replacement was left out.', 'elementor' );
 	}
 
 	private static function explain_entry_needs_item(): string {
@@ -202,13 +235,22 @@ class Menu_Structure_Guard {
 	public static function protection_for( array $tree, string $element_id, string $operation, string $new_parent_id = '' ): ?array {
 		$found = self::find_with_parent( $tree, $element_id, null );
 
-		if ( ! $found || ! $found['parent'] ) {
+		if ( ! $found ) {
 			return null;
 		}
 
 		$node = $found['node'];
-		$parent = $found['parent'];
 		$type = Nesting_Guard::get_type( $node );
+
+		if ( self::is_move_into_disallowed_destination( $tree, $operation, $type, $new_parent_id ) ) {
+			return self::protection( $operation, $type, self::explain_disallowed_destination(), $new_parent_id );
+		}
+
+		if ( ! $found['parent'] ) {
+			return null;
+		}
+
+		$parent = $found['parent'];
 		$parent_type = Nesting_Guard::get_type( $parent );
 		$parent_id = (string) ( $parent['id'] ?? '' );
 
@@ -224,25 +266,31 @@ class Menu_Structure_Guard {
 			return self::protection( $operation, $type, self::explain_last_entry( $parent_type, $parent_id ), $parent_id );
 		}
 
-		if ( self::is_entry_moved_outside_items( $tree, $operation, $type, $new_parent_id ) ) {
-			return self::protection( $operation, $type, self::explain_entry_destination(), $new_parent_id );
-		}
-
 		return null;
 	}
 
-	private static function is_entry_moved_outside_items( array $tree, string $operation, string $type, string $new_parent_id ): bool {
-		if ( 'move' !== $operation || self::ENTRY !== $type || '' === $new_parent_id ) {
+	private static function is_move_into_disallowed_destination( array $tree, string $operation, string $type, string $new_parent_id ): bool {
+		if ( 'move' !== $operation || '' === $new_parent_id ) {
 			return false;
 		}
 
 		$destination = self::find_with_parent( $tree, $new_parent_id, null );
 
-		return null !== $destination && self::ITEMS !== Nesting_Guard::get_type( $destination['node'] );
+		if ( null === $destination ) {
+			return false;
+		}
+
+		$destination_type = Nesting_Guard::get_type( $destination['node'] );
+
+		if ( ! array_key_exists( $destination_type, self::MOVE_DESTINATION_CHILDREN ) ) {
+			return false;
+		}
+
+		return ! in_array( $type, self::MOVE_DESTINATION_CHILDREN[ $destination_type ], true );
 	}
 
-	private static function explain_entry_destination(): string {
-		return __( 'A Menu entry can only be moved into the Menu items, so the move was left out.', 'elementor' );
+	private static function explain_disallowed_destination(): string {
+		return __( 'That element cannot be placed inside this part of the Menu, so the move was left out.', 'elementor' );
 	}
 
 	private static function is_shell_allowed_once( string $type ): bool {

@@ -1822,6 +1822,52 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertCount( 1, array_filter( $menu['elements'], fn( $child ) => 'e-menu-toggle' === ( $child['elType'] ?? '' ) ) );
 	}
 
+	public function test_execute__replace_children_keeps_existing_entries_when_every_new_entry_is_dropped() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( 'existing-menu' ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => 'items',
+			'mode' => 'replace_children',
+			'xml_structure' => '<e-menu-entry></e-menu-entry>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$items = $this->find_entry_in_menu( $post_id, 'items' );
+		$this->assertCount( 1, array_filter( $items['elements'], fn( $child ) => 'e-menu-entry' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	public function test_execute__replace_children_keeps_the_toggle_states_when_its_only_child_is_invalid() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( 'existing-menu' ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => 'toggle',
+			'mode' => 'replace_children',
+			'xml_structure' => '<e-menu-toggle-closed></e-menu-toggle-closed>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$toggle = $this->find_entry_in_menu( $post_id, 'toggle' );
+		$this->assertCount( 2, $toggle['elements'] );
+	}
+
 	public function test_execute__leaves_out_a_second_item_composed_into_an_entry_that_already_has_one() {
 		// Arrange
 		$this->act_as_admin();

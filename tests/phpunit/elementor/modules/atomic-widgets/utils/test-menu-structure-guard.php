@@ -475,6 +475,79 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertNull( $problem );
 	}
 
+	public function test_replacement_problem__flags_items_replaced_with_no_entry() {
+		// Arrange
+		$items = $this->node( 'items', 'e-menu-items', [], [] );
+
+		// Act
+		$problem = Menu_Structure_Guard::replacement_problem( $items, [] );
+
+		// Assert
+		$this->assertNotNull( $problem );
+	}
+
+	public function test_replacement_problem__flags_a_toggle_replaced_with_only_its_closed_state() {
+		// Arrange
+		$toggle = $this->toggle();
+
+		// Act
+		$problem = Menu_Structure_Guard::replacement_problem( $toggle, [ $this->node( 'closed', 'e-menu-toggle-closed' ) ] );
+
+		// Assert
+		$this->assertNotNull( $problem );
+	}
+
+	public function test_replacement_problem__accepts_items_with_an_entry_and_a_complete_toggle() {
+		// Arrange
+		$items = $this->node( 'items', 'e-menu-items', [], [] );
+		$toggle = $this->toggle();
+
+		// Act
+		$items_problem = Menu_Structure_Guard::replacement_problem( $items, [ $this->entry( 'e1' ) ] );
+		$toggle_problem = Menu_Structure_Guard::replacement_problem( $toggle, [
+			$this->node( 'closed', 'e-menu-toggle-closed' ),
+			$this->node( 'open', 'e-menu-toggle-open' ),
+		] );
+
+		// Assert
+		$this->assertNull( $items_problem );
+		$this->assertNull( $toggle_problem );
+	}
+
+	public function test_protection__blocks_moving_a_heading_into_the_menu_items() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ) ] ), $this->node( 'h', 'e-heading' ) ];
+
+		// Act
+		$protection = Menu_Structure_Guard::protection_for( $tree, 'h', 'move', 'items' );
+
+		// Assert
+		$this->assertNotNull( $protection );
+		$this->assertSame( 'move_skipped', $protection['action'] ?? 'move_skipped' );
+	}
+
+	public function test_protection__blocks_moving_a_heading_into_the_menu_root() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ) ] ), $this->node( 'h', 'e-heading' ) ];
+
+		// Act
+		$protection = Menu_Structure_Guard::protection_for( $tree, 'h', 'move', 'menu1' );
+
+		// Assert
+		$this->assertNotNull( $protection );
+	}
+
+	public function test_protection__allows_moving_an_entry_into_the_menu_items() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ), $this->entry( 'e2' ) ] ) ];
+
+		// Act
+		$protection = Menu_Structure_Guard::protection_for( $tree, 'e1', 'move', 'items' );
+
+		// Assert
+		$this->assertNull( $protection );
+	}
+
 	private function menu( array $entries, string $id = 'menu1' ): array {
 		return $this->node( $id, 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], $entries ),
