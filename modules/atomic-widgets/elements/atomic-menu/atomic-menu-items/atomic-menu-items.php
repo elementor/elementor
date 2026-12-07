@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
+	public static $widget_description = 'The list of a menu. Holds e-menu-entry elements only. Fetch the schemas of e-menu, e-menu-items, e-menu-entry and e-menu-item in one elementor/get-widget-schemas call (widget_type is required).';
+
 	public static function get_type() {
 		return 'e-menu-items';
 	}

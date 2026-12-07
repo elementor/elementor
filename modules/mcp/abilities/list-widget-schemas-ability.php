@@ -41,8 +41,8 @@ class List_Widget_Schemas_Ability extends Abstract_Ability {
 				'properties' => [
 					'summary' => [
 						'type' => 'boolean',
-						'default' => false,
-						'description' => 'When true, returns an array of { type, description } for discovery instead of full schemas.',
+						'default' => true,
+						'description' => 'Defaults to true: returns an array of { type, description } for discovery. Set false only to get the full schema map, which is very large; prefer elementor/get-widget-schemas with widget_type instead.',
 					],
 				],
 			]
@@ -51,7 +51,7 @@ class List_Widget_Schemas_Ability extends Abstract_Ability {
 
 	public function execute( $input = [] ) {
 		$input = is_array( $input ) ? $input : [];
-		$summary = ! empty( $input['summary'] );
+		$summary = ! array_key_exists( 'summary', $input ) || ! empty( $input['summary'] );
 
 		$widgets = array_filter(
 			Widget_Context_Helper::get_llm_eligible_widgets(),

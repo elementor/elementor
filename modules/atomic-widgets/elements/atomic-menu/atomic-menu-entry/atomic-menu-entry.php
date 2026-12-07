@@ -20,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Atomic_Menu_Entry extends Atomic_Menu_Locked_Element {
 	const SUBMENU_PROP = 'submenu';
 
+	public static $widget_description = 'One entry of a menu. Holds one e-menu-item. Fetch the schemas of e-menu, e-menu-items, e-menu-entry and e-menu-item in one elementor/get-widget-schemas call (widget_type is required).';
+
 	public function get_meta(): array {
 		return array_merge( parent::get_meta(), [
 			'submenu_entitlement' => [

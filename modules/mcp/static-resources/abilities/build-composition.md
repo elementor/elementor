@@ -12,13 +12,13 @@ If the user asks about a header, footer, 404, single, archive, or search-results
 - `elementor/list-components` - Discover reusable widget compositions and the component capabilities available for the current license tier (see COMPONENTS)
 
 # TOOL SUPPORT
-Discover valid `widget_type` values via `elementor/list-widget-schemas?summary=true`. Any type it lists is workable through the same uniform contract (`element_config`, `style`, `classes`, `interactions`); anything it does not list must be edited manually in the Elementor editor.
+Discover valid `widget_type` values via `elementor/list-widget-schemas`. Any type it lists is workable through the same uniform contract (`element_config`, `style`, `classes`, `interactions`); anything it does not list must be edited manually in the Elementor editor.
 
 # WORKFLOW
 1. Check/create global variables via `elementor/manage-global-variable`
 2. Check/create global classes via `elementor/manage-classes`
 3. When component capabilities permit, prefer reusable components for cohesive structures that are repeated or likely to be reused
-4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout
+4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call), passing `widget_type` as an array (it is required), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout. For a menu, fetch `e-menu`, `e-menu-items`, `e-menu-entry` and `e-menu-item` together
 5. Build composition (THIS TOOL) - minimal inline styles; attach existing global classes via `classes`
 6. Use returned element IDs for subsequent configuration changes
 

@@ -39,7 +39,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 				'properties' => [
 					'widget_type' => [
 						'type' => 'array',
-						'description' => 'Registry identifiers of the widgets, e.g. ["e-heading"].',
+						'description' => 'Required. Registry identifiers of every widget you need, in one call, e.g. ["e-heading","e-button"]. Discover types with elementor/list-widget-schemas.',
 						'items' => [
 							'type' => 'string',
 						],
@@ -142,7 +142,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 	private function invalid_input_error(): \WP_Error {
 		return new \WP_Error(
 			'invalid_input',
-			__( 'widget_type is required.', 'elementor' ),
+			__( 'widget_type is required: pass an array of widget types, e.g. {"widget_type":["e-heading","e-button"]}. To discover valid types, call elementor/list-widget-schemas (it returns the short index of widget types).', 'elementor' ),
 			[ 'status' => \WP_Http::BAD_REQUEST ]
 		);
 	}

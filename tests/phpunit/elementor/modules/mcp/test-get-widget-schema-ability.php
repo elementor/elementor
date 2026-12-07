@@ -8,6 +8,10 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Get_Widget_Schema_Ability;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu\Atomic_Menu;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Entry\Atomic_Menu_Entry;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items;
+use Elementor\Modules\Mcp\Abilities\Utils\Prompt_Loader;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Site_Parts_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Woocommerce_Pro_Features_Discovery;
@@ -186,6 +190,45 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 		$this->assertSame( [], $result['schemas'] );
 		$this->assertSame( Woocommerce_Pro_Features_Discovery::for_widget()->get_error_message(), $result['errors']['woocommerce-cart']['message'] );
 		$this->assertSame( Woocommerce_Pro_Features_Discovery::for_widget()->get_error_message(), $result['errors']['woocommerce-my-account']['message'] );
+	}
+
+	public function test_execute__missing_widget_type_error_names_next_call() {
+		// Arrange.
+		$this->act_as_admin();
+
+		// Act.
+		$result = $this->ability->execute( [] );
+
+		// Assert.
+		$this->assertStringContainsString( 'widget_type is required', $result->get_error_message() );
+		$this->assertStringContainsString( 'elementor/list-widget-schemas', $result->get_error_message() );
+		$this->assertStringContainsString( '["e-heading","e-button"]', $result->get_error_message() );
+	}
+
+	public function test_description__states_widget_type_is_required_and_shows_multi_fetch() {
+		// Arrange & Act.
+		$description = Prompt_Loader::load( 'get-widget-schema' );
+
+		// Assert.
+		$this->assertStringContainsString( '`widget_type` is REQUIRED', $description );
+		$this->assertStringContainsString( '"widget_type": ["e-heading", "e-button"', $description );
+	}
+
+	public function test_menu_elements__descriptions_name_the_widget_types_to_fetch() {
+		// Arrange.
+		$descriptions = [
+			Atomic_Menu::$widget_description,
+			Atomic_Menu_Items::$widget_description,
+			Atomic_Menu_Entry::$widget_description,
+			Prompt_Loader::load( 'build-composition' ),
+		];
+
+		// Act & Assert.
+		foreach ( $descriptions as $description ) {
+			foreach ( [ 'e-menu', 'e-menu-items', 'e-menu-entry', 'e-menu-item' ] as $type ) {
+				$this->assertStringContainsString( $type, $description );
+			}
+		}
 	}
 
 	public function test_execute__missing_widget_type_returns_bad_request() {
