@@ -30,7 +30,7 @@ const LOCK_SX = {
 };
 
 const FAVORITE_CLASS = 'e-atomic-tile-favorite';
-const FAVORITE_HOVER_DELAY = '1s';
+const FAVORITE_HOVER_DELAY = '0.5s';
 
 const FAVORITE_SX = {
 	position: 'absolute',
