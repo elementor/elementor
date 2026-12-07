@@ -242,6 +242,32 @@ BAD: `<e-div-block style="height:100vh"><e-div-block style="height:100vh">overfl
 - Use rem/em exclusively for responsive scaling
 - Generous padding on CTAs: min 1rem 2.5rem
 
+# MENUS (e-menu)
+
+Build a menu as its own root, or inside a parent the user asked for. Decide from the prompt whether a header fits: a header is a row that holds a brand or logo, the menu, and optionally a CTA. Add one when the page context calls for a site header; leave it out when the prompt asks only for a menu or the menu already fits the page.
+
+When a header fits:
+- The header is the row: `position: relative; display: flex; align-items: center; gap: 1.5rem;`. `position: relative` makes the header the reference for the open list, so the list lines up with the header's left edge.
+- The menu takes the free space: `flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 1.5rem;`. With the brand first and the CTA last, the menu fills the gap between them.
+- On collapse (the toggle is shown), the menu holds only the toggle, so `justify-content: flex-end` puts it at the right edge of the row, before the CTA.
+- Do not add margins to the brand, the menu or the CTA. Use `gap` for spacing.
+- Align the header's items vertically with `align-items: center`, so the toggle, brand and CTA share one centre line.
+
+- Style the menu parts, not the parent: `menu` (root `e-menu`), `items`, `entry-*`, `item-*`, `toggle`, `toggle-closed`, `toggle-open`, `submenu-*` and `trigger-*`.
+- `menu`: `display: flex; align-items: center; justify-content: flex-end; gap: 1.5rem;`. Keep the toggle inside the menu so it sits at the end.
+- `items`: `display: flex; align-items: center; gap: 1.5rem;`.
+- Menu items (`item-*`): `font-size: 1rem; font-weight: 500; color: #1f2937; padding: 0.5rem 0; text-decoration: none; &:hover { color: #2563eb; }`. Use `&:current { color: #2563eb; }` for the active page.
+- Toggle (`toggle`, `toggle-closed`, `toggle-open`): the toggle is the only control visible at collapsed widths. Give it `color: #1f2937; font-size: 1.5rem; padding: 0.25rem; background: transparent; border: 0;` and do not add a margin to it. Each toggle state needs its own `e-svg` child with a library icon: `toggle-closed` holds `fa-solid fa-bars` and `toggle-open` holds `fa-solid fa-xmark`. Without the child the toggle renders at 0 by 0 and cannot be opened. Copy the `value` and `library` from `elementor/find-icons`.
+- Desktop list (`items`): a row, `display: flex; align-items: center; gap: 1.5rem;`.
+- Collapsed list (`items` at tablet width): it opens as a panel under the toggle. Put the panel rules in an `@media(--tablet)` block, not in the base style: `@media(--tablet) { flex-direction: column; align-items: stretch; gap: 0.25rem; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 16px 32px rgba(0,0,0,0.12); padding: 0.75rem; min-width: 220px; }`. Left-align the entries (`align-items: stretch` on the list) so the text starts at the panel's left edge.
+- Menu items at tablet width: `@media(--tablet) { padding: 0.75rem 1rem; }`, so each row is a comfortable tap target.
+- Submenu panel (`submenu-*`): `background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 16px 32px rgba(0,0,0,0.12); padding: 0.75rem; min-width: 220px;`. Its entries use the same item styling with `padding: 0.5rem 0.75rem; border-radius: 8px; &:hover { background: #f3f4f6; }`.
+- A Submenu exists only when its entry has `"submenu": true` in `element_config`. Without it, the trigger and Submenu are left out.
+- Collapse settings go in `element_config` on `menu`: `"collapse-breakpoint": "tablet"`, `"open-submenus-on": "click"`, `"collapsed-position": "overlay"`.
+- A submenu trigger keeps the item font and colour. Do not give it a background.
+- Responsive: set breakpoint changes with `@media(--tablet) { ... }` or `@media(--mobile) { ... }`, only for the values that change.
+- Only set menu styles that you need. Leave the defaults alone for anything you did not mean to change.
+
 # ICONS
 `e-svg` renders either a library icon or an uploaded SVG file. Prefer a library icon for iconography — carts, arrows, social marks, check marks — because it needs no upload and inherits `color` via `currentColor`. Use an uploaded SVG only for custom artwork such as a brand logo.
 
