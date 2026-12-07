@@ -583,6 +583,39 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
 	}
 
+	public function menu_enum_settings(): array {
+		return [
+			'collapse breakpoint' => [ 'collapse-breakpoint', 'tablet, tablet_extra, laptop, desktop, widescreen, and none' ],
+			'open submenus on' => [ 'open-submenus-on', 'click and hover' ],
+			'collapsed submenus' => [ 'collapsed-submenus', 'one-per-level and multiple' ],
+			'collapsed position' => [ 'collapsed-position', 'overlay and in-flow' ],
+		];
+	}
+
+	/**
+	 * @dataProvider menu_enum_settings
+	 */
+	public function test_execute__skips_a_menu_enum_setting_outside_its_options_and_lists_the_valid_values( string $setting, string $valid_values ) {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu configuration-id="menu"><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>' . $this->menu_toggle_xml() . '</e-menu>',
+			'element_config' => [ 'menu' => [ $setting => 'not-an-option' ] ],
+		] );
+
+		// Assert
+		$this->assertTrue( $result['success'] );
+		$this->assertCount( 1, $result['warnings'] );
+		$this->assertStringContainsString( $setting . ' is not one of', $result['warnings'][0] );
+		$this->assertStringContainsString( $valid_values, $result['warnings'][0] );
+		$this->assertArrayNotHasKey( $setting, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['settings'] ?? [] );
+	}
+
 	private function given_submenu_lock( bool $is_locked ): void {
 		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', $is_locked ? '__return_true' : '__return_false' );
 	}

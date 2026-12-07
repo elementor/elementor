@@ -3362,6 +3362,39 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		return $ids;
 	}
 
+	public function menu_enum_settings(): array {
+		return [
+			'collapse breakpoint' => [ 'collapse-breakpoint', 'tablet, tablet_extra, laptop, desktop, widescreen, and none' ],
+			'open submenus on' => [ 'open-submenus-on', 'click and hover' ],
+			'collapsed submenus' => [ 'collapsed-submenus', 'one-per-level and multiple' ],
+			'collapsed position' => [ 'collapsed-position', 'overlay and in-flow' ],
+		];
+	}
+
+	/**
+	 * @dataProvider menu_enum_settings
+	 */
+	public function test_update__skips_a_menu_enum_setting_outside_its_options_and_lists_the_valid_values( string $setting, string $valid_values ) {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$ids = $this->given_menu( $post_id, [ 'home' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $ids['menu'],
+			'settings' => [ $setting => 'not-an-option' ],
+		] );
+
+		// Assert
+		$warnings = $result['results'][0]['warnings'] ?? [];
+		$this->assertCount( 1, $warnings );
+		$this->assertStringContainsString( $setting . ' is not one of', $warnings[0] );
+		$this->assertStringContainsString( $valid_values, $warnings[0] );
+		$this->assertArrayNotHasKey( $setting, $this->find_element_in_document( $post_id, $ids['menu'] )['settings'] ?? [] );
+	}
+
 	private function given_menu( int $post_id, array $entry_names, bool $append = false ): array {
 		$ids = [
 			'menu' => $this->random_element_id(),
