@@ -93,7 +93,7 @@ export function DesignSystemEntrypoints() {
 
 	useOnSwitchToLegacyElementsPanel( () => {
 		if ( isEditorExperienceEnabled() && isOpenRef.current ) {
-			void close();
+			requestLeave( () => void close() );
 		}
 	} );
 

@@ -879,6 +879,26 @@ describe( 'DesignSystemEntrypoints', () => {
 				expect( mockClose ).toHaveBeenCalled();
 			} );
 
+			it( 'should wait for the leave requester before closing so dirty sections can prompt', () => {
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				jest.mocked( requestLeave ).mockImplementationOnce( () => {} );
+				render( <DesignSystemEntrypoints /> );
+
+				act( () => {
+					mockSwitchToLegacyCallback?.();
+				} );
+
+				expect( requestLeave ).toHaveBeenCalledTimes( 1 );
+				expect( mockClose ).not.toHaveBeenCalled();
+
+				act( () => {
+					jest.mocked( requestLeave ).mock.calls[ 0 ][ 0 ]();
+				} );
+
+				expect( mockClose ).toHaveBeenCalledTimes( 1 );
+			} );
+
 			it( 'should not close when closed', () => {
 				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 				render( <DesignSystemEntrypoints /> );
