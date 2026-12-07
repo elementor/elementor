@@ -254,7 +254,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 	}
 
 	private function drop_empty_settings( array $node ): array {
-		$node = array_filter( $node, fn ( $value, $key ) => ! ( 'settings' === $key && [] === $value ), ARRAY_FILTER_USE_BOTH );
+		$node = array_filter( $node, fn ( $value, $key ) => ! ( in_array( $key, [ 'settings', 'editor_settings' ], true ) && [] === $value ), ARRAY_FILTER_USE_BOTH );
 
 		if ( isset( $node['elements'] ) ) {
 			$node['elements'] = array_map( fn ( array $child ) => $this->drop_empty_settings( $child ), $node['elements'] );
