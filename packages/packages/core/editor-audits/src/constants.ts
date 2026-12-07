@@ -16,9 +16,12 @@ export const TRACKING_WINDOW_NAME = 'page_audit';
 export const TRACKING_TARGET_LOCATION = 'panel';
 export const TRACKING_LOCATION_L1 = 'audit_panel';
 
+<<<<<<< HEAD
 export const FIRST_OPEN_MESSAGE_KEY = 'page-audit-panel-opened';
 export const AUDIT_ID_PREFIX = 'audits/';
 
+=======
+>>>>>>> 83a2b8d59e (Internal: Remove in-editor feedback logic [ED-26767] (#38609))
 export const ALL_CATEGORIES: AuditCategory[] = [
 	'best-practices',
 	'seo',

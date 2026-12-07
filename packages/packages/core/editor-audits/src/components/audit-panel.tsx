@@ -6,8 +6,11 @@ import { __ } from '@wordpress/i18n';
 
 import { AUDIT_PANEL_ID } from '../constants';
 import { useAuditReport } from '../hooks/use-audit-report';
+<<<<<<< HEAD
 import { useTrackPanelViewed } from '../hooks/use-track-panel-viewed';
 import { trackPanelClosed } from '../utils/tracking';
+=======
+>>>>>>> 83a2b8d59e (Internal: Remove in-editor feedback logic [ED-26767] (#38609))
 import ErrorPage from './pages/error-page';
 import LoadingPage from './pages/loading-page';
 import WelcomePage from './pages/welcome-page';
