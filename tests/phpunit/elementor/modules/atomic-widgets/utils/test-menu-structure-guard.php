@@ -548,6 +548,78 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertNull( $protection );
 	}
 
+	public function test_protection__allows_moving_content_inside_an_item() {
+		// Arrange
+		$item = $this->node( 'item-e1', 'e-menu-item', [], [ $this->node( 'p', 'e-paragraph' ) ] );
+		$tree = [ $this->menu( [ $this->node( 'e1', 'e-menu-entry', [], [ $item ] ) ] ) ];
+
+		// Act
+		$protection = Menu_Structure_Guard::protection_for( $tree, 'p', 'move', 'item-e1' );
+
+		// Assert
+		$this->assertNull( $protection );
+	}
+
+	public function test_protection__allows_moving_an_svg_between_toggle_states() {
+		// Arrange
+		$tree = [ $this->menu( [ $this->entry( 'e1' ) ] ) ];
+		$tree[0]['elements'][1]['elements'][0]['elements'][] = $this->node( 'svg', 'e-svg' );
+
+		// Act
+		$protection = Menu_Structure_Guard::protection_for( $tree, 'svg', 'move', 'open' );
+
+		// Assert
+		$this->assertNull( $protection );
+	}
+
+	public function test_sanitize__drops_a_second_item_in_a_composed_entry() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', [], [
+			$this->node( 'item-a', 'e-menu-item' ),
+			$this->node( 'item-b', 'e-menu-item' ),
+		] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( [ $entry ] );
+
+		// Assert
+		$this->assertCount( 1, $result['nodes'][0]['elements'] );
+		$this->assertSame( 'item-a', $result['nodes'][0]['elements'][0]['id'] );
+		$this->assertSame( 'item-b', $result['omitted'][0]['element_id'] );
+	}
+
+	public function test_sanitize__drops_a_second_submenu_trigger_in_a_composed_entry_with_submenu_on() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [
+			$this->node( 'item-a', 'e-menu-item' ),
+			$this->node( 'trigger-a', 'e-menu-submenu-trigger' ),
+			$this->node( 'trigger-b', 'e-menu-submenu-trigger' ),
+		] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( [ $entry ] );
+
+		// Assert
+		$kept_ids = array_column( $result['nodes'][0]['elements'], 'id' );
+		$this->assertSame( [ 'item-a', 'trigger-a' ], $kept_ids );
+	}
+
+	public function test_sanitize_into__drops_a_second_item_added_into_an_entry_with_one_item_in_the_same_batch() {
+		// Arrange
+		$entry = $this->entry( 'e1' );
+		$ancestors = [ $this->menu( [ $entry ] ), $this->node( 'items', 'e-menu-items' ), $entry ];
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [
+			$this->node( 'item-b', 'e-menu-item' ),
+			$this->node( 'item-c', 'e-menu-item' ),
+		], $ancestors );
+
+		// Assert
+		$this->assertCount( 0, $result['nodes'] );
+		$this->assertCount( 2, $result['omitted'] );
+	}
+
 	private function menu( array $entries, string $id = 'menu1' ): array {
 		return $this->node( $id, 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], $entries ),

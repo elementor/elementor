@@ -1868,6 +1868,49 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertCount( 2, $toggle['elements'] );
 	}
 
+	public function test_execute__keeps_one_item_when_a_freshly_composed_entry_has_two_items() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . $this->menu_item_xml()
+				. '</e-menu-entry></e-menu-items>' . $this->menu_toggle_xml() . '</e-menu>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$entry = $menu['elements'][0]['elements'][0];
+		$this->assertCount( 1, array_filter( $entry['elements'], fn( $child ) => 'e-menu-item' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	public function test_execute__replace_children_keeps_one_item_when_the_replacement_has_two() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( 'existing-menu', 'existing-entry' ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => 'existing-entry',
+			'mode' => 'replace_children',
+			'xml_structure' => $this->menu_item_xml() . $this->menu_item_xml(),
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$entry = $this->find_entry_in_menu( $post_id, 'existing-entry' );
+		$this->assertCount( 1, array_filter( $entry['elements'], fn( $child ) => 'e-menu-item' === ( $child['elType'] ?? '' ) ) );
+	}
+
 	public function test_execute__leaves_out_a_second_item_composed_into_an_entry_that_already_has_one() {
 		// Arrange
 		$this->act_as_admin();
