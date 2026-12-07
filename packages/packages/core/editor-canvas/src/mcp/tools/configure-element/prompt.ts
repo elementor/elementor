@@ -154,7 +154,7 @@ ${ ICONS_SECTION }` );
 	);
 
 	configureElementToolPrompt.instruction(
-		'Turning a Menu entry\'s Submenu on while Submenu creation is not available on the license does not fail the call: the Submenu is left off, the other changes are applied, and the refusal is reported in the response warnings. The server tools (build-composition, manage-elements) behave the same way.'
+		"Turning a Menu entry's Submenu on while Submenu creation is not available on the license does not fail the call: the Submenu is left off, the other changes are applied, and the refusal is reported in the response warnings. The server tools (build-composition, manage-elements) behave the same way."
 	);
 
 	configureElementToolPrompt.instruction( `
