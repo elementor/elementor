@@ -1,0 +1,10 @@
+type: wordpress
+docroot: .ddev-wp
+php_version: "8.2"
+webserver_type: nginx-fpm
+database:
+  type: mysql
+  version: "8.0"
+performance_mode: none
+upload_dirs:
+  - wp-content/uploads
