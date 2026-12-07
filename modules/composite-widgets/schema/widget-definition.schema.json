@@ -269,7 +269,7 @@
 				"section": { "$ref": "#/definitions/nonEmptyString" },
 				"fields": {
 					"type": "array",
-					"description": "Presets and quick edits, in panel order. Preset ids are unique across sections.",
+					"description": "Presets and quick edits, in panel order. Preset ids are unique across sections, and a definition has at most 5 presets across sections.",
 					"items": {
 						"oneOf": [
 							{ "$ref": "#/definitions/preset" },
@@ -293,6 +293,7 @@
 				"options": {
 					"type": "array",
 					"minItems": 1,
+					"maxItems": 6,
 					"items": { "$ref": "#/definitions/presetOption" }
 				}
 			}
@@ -305,9 +306,8 @@
 				"id": { "$ref": "#/definitions/partName" },
 				"label": { "$ref": "#/definitions/nonEmptyString" },
 				"styles": {
-					"description": "Printed after the parts' defaults and applied while the option is the copy's choice. Local styles still win.",
-					"allOf": [ { "$ref": "#/definitions/partStyles" } ],
-					"minProperties": 1
+					"description": "Printed after the parts' defaults and applied while the option is the copy's choice. Local styles still win. Empty for an option that keeps the defaults, which adds no class and no CSS.",
+					"allOf": [ { "$ref": "#/definitions/partStyles" } ]
 				}
 			}
 		},
