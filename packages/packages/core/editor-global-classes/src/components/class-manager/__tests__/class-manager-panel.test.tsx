@@ -17,6 +17,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { apiClient } from '../../../api';
 import { loadExistingClasses } from '../../../load-existing-classes';
 import { slice } from '../../../store';
+import { discardGlobalClassesChanges } from '../../../sync-with-document-save';
 import { ClassManagerPanelEmbedded } from '../class-manager-panel';
 
 const PANEL_TEST_ROW_HEIGHT = 40;
@@ -52,6 +53,11 @@ jest.mock( '../start-sync-to-v3-modal', () => ( {
 		) : null,
 } ) );
 
+jest.mock( '../../../sync-with-document-save', () => {
+	const actual = jest.requireActual( '../../../sync-with-document-save' );
+
+	return { ...actual, discardGlobalClassesChanges: jest.fn( actual.discardGlobalClassesChanges ) };
+} );
 jest.mock( '../../../api' );
 jest.mock( '../../../load-existing-classes', () => ( {
 	loadExistingClasses: jest.fn().mockResolvedValue( undefined ),
@@ -521,6 +527,39 @@ describe( 'ClassManagerPanel', () => {
 		expect( slice.actions.resetToInitialState ).toHaveBeenCalledWith( { context: 'frontend' } );
 		expect( store.getState().globalClasses.data.order ).toEqual( [ 'class-2', 'class-1' ] );
 		expect( onRequestClose ).toHaveBeenCalled();
+	} );
+
+	it( 'should discard through the document-aware reset on clicking "discard"', () => {
+		// Arrange.
+		const onRequestClose = jest.fn();
+		let attemptClose: ( () => void ) | null = null;
+
+		act( () => __dispatch( slice.actions.setOrder( [ 'class-1', 'class-2' ] ) ) );
+
+		renderWithStore(
+			<ThemeProvider>
+				<QueryClientProvider client={ queryClient }>
+					<ClassManagerPanelEmbedded
+						onRequestClose={ onRequestClose }
+						onExposeCloseAttempt={ ( cb ) => {
+							attemptClose = cb;
+						} }
+					/>
+				</QueryClientProvider>
+			</ThemeProvider>,
+			store
+		);
+
+		act( () => {
+			attemptClose?.();
+		} );
+
+		// Act.
+		fireEvent.click( screen.getByText( 'Discard' ) );
+
+		// Assert.
+		expect( discardGlobalClassesChanges ).toHaveBeenCalledTimes( 1 );
+		expect( store.getState().globalClasses.isDirty ).toBe( false );
 	} );
 
 	it( 'should track classManagerSearched event when search field is focused', () => {
