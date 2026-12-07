@@ -16,10 +16,10 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	__privateRunCommand: jest.fn( () => Promise.resolve() ),
 } ) );
 
-type TestWindow = Window & { elementor?: unknown };
+type TestWindow = { elementor?: unknown };
 
 function mockSelection( elementId: string | null ) {
-	( window as TestWindow ).elementor = {
+	( window as unknown as TestWindow ).elementor = {
 		selection: { getElements: () => ( elementId ? [ { model: { get: () => elementId } } ] : [] ) },
 		getContainer: ( id: string ) => ( { id } ),
 	};
