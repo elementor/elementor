@@ -858,10 +858,10 @@ abstract class Document extends Controls_Stack {
 		}
 
 		if ( ! empty( $data['settings'] ) ) {
-			if ( isset( $data['settings']['post_status'] ) && self::STATUS_AUTOSAVE === $data['settings']['post_status'] ) {
-				if ( ! defined( 'DOING_AUTOSAVE' ) ) {
-					define( 'DOING_AUTOSAVE', true );
-				}
+			$is_autosave = isset( $data['settings']['post_status'] ) && self::STATUS_AUTOSAVE === $data['settings']['post_status'];
+
+			if ( $is_autosave && ! defined( 'DOING_AUTOSAVE' ) && $this->is_autosave_only_request() ) {
+				define( 'DOING_AUTOSAVE', true );
 			}
 
 			$this->save_settings( $data['settings'] );
@@ -903,6 +903,30 @@ abstract class Document extends Controls_Stack {
 		$this->remove_handle_revisions_changed_filter();
 
 		setlocale( LC_NUMERIC, $original_lc );
+
+		return true;
+	}
+
+	private function is_autosave_only_request() {
+		if ( ! wp_doing_ajax() || ! Plugin::$instance->common ) {
+			return false;
+		}
+
+		$ajax = Plugin::$instance->common->get_component( 'ajax' );
+		$requests = $ajax ? $ajax->get_requests() : [];
+
+		if ( empty( $requests ) ) {
+			return false;
+		}
+
+		foreach ( $requests as $request ) {
+			$is_save_action = isset( $request['action'] ) && 'save_builder' === $request['action'];
+			$is_autosave_status = isset( $request['data']['status'] ) && self::STATUS_AUTOSAVE === $request['data']['status'];
+
+			if ( ! $is_save_action || ! $is_autosave_status ) {
+				return false;
+			}
+		}
 
 		return true;
 	}
