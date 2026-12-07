@@ -72,4 +72,6 @@ export async function saveDefaultStyles() {
 	} );
 
 	dispatch( slice.actions.commit() );
+
+	window.dispatchEvent( new CustomEvent( 'default-styles:updated' ) );
 }

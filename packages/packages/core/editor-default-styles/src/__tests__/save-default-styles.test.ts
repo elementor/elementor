@@ -62,6 +62,57 @@ describe( 'saveDefaultStyles', () => {
 		expect( selectInitialData( getState() ) ).toEqual( { h2: style } );
 	} );
 
+	it( 'should dispatch default-styles:updated after a successful save', async () => {
+		// Arrange.
+		const listener = jest.fn();
+		window.addEventListener( 'default-styles:updated', listener );
+		const style = createMockStyleDefinitionWithVariants( {
+			id: 'h2',
+			variants: [
+				{ meta: { breakpoint: 'desktop', state: null }, props: { 'font-size': '12px' }, custom_css: null },
+			],
+		} );
+		dispatch( slice.actions.load( { data: {} } ) );
+		dispatch( slice.actions.update( { style } ) );
+
+		// Act.
+		await saveDefaultStyles();
+
+		// Assert.
+		expect( listener ).toHaveBeenCalledTimes( 1 );
+
+		window.removeEventListener( 'default-styles:updated', listener );
+	} );
+
+	it( 'should not dispatch default-styles:updated when the store is clean or the save fails', async () => {
+		// Arrange.
+		const listener = jest.fn();
+		window.addEventListener( 'default-styles:updated', listener );
+
+		// Act: clean store.
+		await saveDefaultStyles();
+
+		// Assert.
+		expect( listener ).not.toHaveBeenCalled();
+
+		// Arrange: failing save.
+		const style = createMockStyleDefinitionWithVariants( {
+			id: 'h2',
+			variants: [
+				{ meta: { breakpoint: 'desktop', state: null }, props: { 'font-size': '12px' }, custom_css: null },
+			],
+		} );
+		dispatch( slice.actions.load( { data: {} } ) );
+		dispatch( slice.actions.update( { style } ) );
+		jest.mocked( apiClient.put ).mockRejectedValueOnce( new Error( 'request failed' ) );
+
+		// Act & Assert.
+		await expect( saveDefaultStyles() ).rejects.toThrow( 'request failed' );
+		expect( listener ).not.toHaveBeenCalled();
+
+		window.removeEventListener( 'default-styles:updated', listener );
+	} );
+
 	it( 'should persist edits to pre-loaded tags', async () => {
 		const style = createMockStyleDefinitionWithVariants( {
 			id: 'h2',
