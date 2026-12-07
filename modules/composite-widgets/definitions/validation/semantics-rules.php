@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Semantics_Rules {
 	const PATH = Semantics::KEY;
+	const BLOCK_KEYS = [ Semantics::TYPE_KEY, Semantics::PROPERTIES_KEY ];
+	const PROPERTY_KEYS = [ Semantics::PART_KEY, Semantics::PROP_KEY, Semantics::REPEATER_KEY, Semantics::PARSE_KEY ];
 
 	/**
 	 * @param array                                             $definition
@@ -33,6 +35,8 @@ class Semantics_Rules {
 			$errors->add( self::PATH, Definition_Error_Codes::SEMANTICS_INVALID );
 			return;
 		}
+
+		Unknown_Keys::validate( $semantics, self::BLOCK_KEYS, self::PATH, $errors );
 
 		$type = $semantics[ Semantics::TYPE_KEY ] ?? null;
 
@@ -67,6 +71,8 @@ class Semantics_Rules {
 			$errors->add( $path, Definition_Error_Codes::SEMANTICS_INVALID );
 			return;
 		}
+
+		Unknown_Keys::validate( $mapping, self::PROPERTY_KEYS, $path, $errors );
 
 		$parse = $mapping[ Semantics::PARSE_KEY ] ?? null;
 

@@ -4,11 +4,11 @@ import {
 	ControlReplacementsProvider,
 	getControlReplacements,
 } from '@elementor/editor-controls';
-import { useSelectedElementSettings } from '@elementor/editor-elements';
+import { type Element, type ElementType, useSelectedElementSettings } from '@elementor/editor-elements';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { AtomIcon } from '@elementor/icons';
-import { createLocation } from '@elementor/locations';
+import { createLocation, createReplaceableLocation } from '@elementor/locations';
 import { controlActionsMenu } from '@elementor/menus';
 import { SessionStorageProvider } from '@elementor/session';
 import { ErrorBoundary } from '@elementor/ui';
@@ -19,7 +19,14 @@ import { getEditingPanelReplacement } from '../editing-panel-replacement-registr
 import { EditorPanelErrorFallback } from './editing-panel-error-fallback';
 import { EditingPanelTabs } from './editing-panel-tabs';
 
+type PanelHeaderProps = {
+	element: Element;
+	elementType: ElementType;
+};
+
 export const { Slot: PanelHeaderTopSlot, inject: injectIntoPanelHeaderTop } = createLocation();
+
+export const { Slot: PanelHeaderSlot, inject: injectIntoPanelHeader } = createReplaceableLocation< PanelHeaderProps >();
 
 const { useMenuItems } = controlActionsMenu;
 
@@ -40,8 +47,10 @@ export const EditingPanel = () => {
 	let panelContent = (
 		<>
 			<PanelHeader>
-				<PanelHeaderTitle>{ panelTitle }</PanelHeaderTitle>
-				<AtomIcon fontSize="small" sx={ { color: 'text.tertiary' } } />
+				<PanelHeaderSlot element={ element } elementType={ elementType }>
+					<PanelHeaderTitle>{ panelTitle }</PanelHeaderTitle>
+					<AtomIcon fontSize="small" sx={ { color: 'text.tertiary' } } />
+				</PanelHeaderSlot>
 			</PanelHeader>
 			<PanelBody sx={ { height: 'auto', flex: 1, minHeight: 0 } }>
 				<EditingPanelTabs />

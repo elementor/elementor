@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\Mcp\Abilities\Utils;
 
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -35,7 +37,7 @@ final class Warnings_Bag {
 	public static function get_omitted_schema(): array {
 		return [
 			'type' => 'array',
-			'description' => 'Content that was left out or changed because it would have produced an invalid page, so nothing was saved in a broken state. One entry per item: what was affected, what was done (link_removed keeps the element and drops its link, element_removed drops the element), why, and which element it conflicts with. Re-create it in a valid place with a follow-up call if it is still needed.',
+			'description' => 'Content that was left out or changed because it would have produced an invalid page, so nothing was saved in a broken state. One entry per item: what was affected, what was done (link_removed keeps the element and drops its link, element_removed drops the element, setting_reset keeps the element and turns a setting back off), why, and which element it conflicts with. Re-create it in a valid place with a follow-up call if it is still needed.',
 			'items' => [
 				'type' => 'object',
 				'properties' => [
@@ -44,7 +46,7 @@ final class Warnings_Bag {
 					'element_type' => [ 'type' => 'string' ],
 					'action' => [
 						'type' => 'string',
-						'enum' => [ 'link_removed', 'element_removed', 'move_skipped' ],
+						'enum' => [ 'link_removed', 'element_removed', 'move_skipped', 'delete_skipped', 'duplicate_skipped', Menu_Submenu_Reconciler::ACTION_SETTING_RESET ],
 					],
 					'reason' => [ 'type' => 'string' ],
 					'conflicts_with' => [ 'type' => 'string' ],

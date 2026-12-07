@@ -20,6 +20,7 @@ use Elementor\Modules\CompositeWidgets\Semantics\Semantics;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
@@ -35,8 +36,8 @@ class Module extends BaseModule {
 	const EXPERIMENT_NAME = 'e_composite_widgets';
 	const REGISTER_HOOK = 'elementor/composite-widgets/register';
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
-	const CORE_DEFINITION_FILES = [
-		'schema/examples/icon-button.json',
+	const CORE_DEFINITIONS = [
+		Widgets\Icon_Button\Icon_Button::class,
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style' ];
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
@@ -121,9 +122,11 @@ class Module extends BaseModule {
 
 		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
 		$this->definitions_cache = $definitions_cache;
+		$post_widget_ids = new Post_Widget_Ids();
 
 		( new Widget_Render_Classes( fn () => $definitions_cache->get() ) )->register_hooks();
-		( new Widget_Styles_Registrar( $definitions_cache ) )->register_hooks();
+		$post_widget_ids->register_hooks();
+		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 		( new Json_Ld_Printer( fn () => $this->get_semantics_by_widget() ) )->register_hooks();
 	}
 
@@ -223,8 +226,8 @@ class Module extends BaseModule {
 	}
 
 	private function register_core_definitions( Widgets_Definitions_Registry $registry ): void {
-		foreach ( self::CORE_DEFINITION_FILES as $file ) {
-			$registry->register_from_json( __DIR__ . '/' . $file );
+		foreach ( self::CORE_DEFINITIONS as $core_definition ) {
+			$registry->register( $core_definition::definition() );
 		}
 	}
 

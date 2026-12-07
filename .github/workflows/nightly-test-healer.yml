@@ -56,6 +56,14 @@ on:
       trigger_mode:
         description: 'Set by the healer when it retries itself. Leave empty.'
         required: false
+      candidate_kind:
+        description: 'Set when dispatching an extra auto candidate: hard or flaky. Leave empty.'
+        required: false
+        default: ''
+      candidate_retries:
+        description: 'Set when dispatching an extra flaky candidate. Leave empty.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -94,6 +102,8 @@ jobs:
       scheduled: ${{ github.event_name == 'workflow_run' && 'true' || 'false' }}
       allow_duplicate_pr: ${{ inputs.allow_duplicate_pr == true }}
       trigger_mode: ${{ inputs.trigger_mode }}
+      candidate_kind: ${{ inputs.candidate_kind }}
+      candidate_retries: ${{ inputs.candidate_retries }}
     secrets:
       CURSOR_APIKEY: ${{ secrets.CURSOR_APIKEY }}
       JIRA_API_EMAIL: ${{ secrets.JIRA_API_EMAIL }}

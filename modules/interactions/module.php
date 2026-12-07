@@ -134,6 +134,7 @@ class Module extends BaseModule {
 		return [
 			'constants' => $this->get_presets()->defaults(),
 			'breakpoints' => $this->get_active_breakpoints(),
+			'codeInteractionsEnabled' => self::is_code_interactions_active(),
 		];
 	}
 
