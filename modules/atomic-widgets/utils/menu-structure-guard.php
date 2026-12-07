@@ -668,7 +668,7 @@ class Menu_Structure_Guard {
 		return Nesting_Guard::get_type( $node ) === $type;
 	}
 
-	private static function is_submenu_on( array $entry ): bool {
+	public static function is_submenu_on( array $entry ): bool {
 		$flag = $entry['settings'][ self::SUBMENU_FLAG ] ?? null;
 		$value = is_array( $flag ) ? ( $flag['value'] ?? null ) : $flag;
 
