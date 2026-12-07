@@ -185,6 +185,23 @@ final class Composition_Compiler {
 		$into_menu = Menu_Structure_Guard::sanitize_into( $subtrees, $ancestors_after_mode, $label );
 		$subtrees = $this->apply_omissions( $into_menu, $dom, $xml_parser, $warnings, $omitted );
 
+		if ( Composition_Persister::MODE_REPLACE_CHILDREN === $mode ) {
+			$replacement_problem = $this->replacement_problem( $ancestors, $subtrees );
+			if ( null !== $replacement_problem ) {
+				$omitted[] = $this->replacement_omission( $replacement_problem, $ancestors, $label );
+				$warnings->add( Menu_Structure_Guard::CODE_ELEMENT_REMOVED, $replacement_problem, $parent_id );
+				return [
+					'elements' => [],
+					'warnings' => $warnings,
+					'omitted' => $omitted,
+					'dom' => $dom,
+					'xml_parser' => $xml_parser,
+					'pro_features_discovery' => $pro_features_discovery,
+					'replace_skipped' => true,
+				];
+			}
+		}
+
 		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
 		$subtrees = $this->apply_omissions( $nesting, $dom, $xml_parser, $warnings, $omitted );
 
@@ -210,6 +227,31 @@ final class Composition_Compiler {
 		$ancestors[ $parent_index ]['elements'] = [];
 
 		return $ancestors;
+	}
+
+	private function replacement_problem( array $ancestors, array $subtrees ): ?string {
+		if ( empty( $ancestors ) ) {
+			return null;
+		}
+
+		$parent = end( $ancestors );
+
+		return Menu_Structure_Guard::replacement_problem( $parent, $subtrees );
+	}
+
+	private function replacement_omission( string $reason, array $ancestors, callable $label ): array {
+		$parent = end( $ancestors );
+
+		return [
+			'code' => Menu_Structure_Guard::CODE_ELEMENT_REMOVED,
+			'kind' => Menu_Structure_Guard::KIND_INCOMPLETE_MENU,
+			'element_id' => $label( $parent ),
+			'element_type' => Nesting_Guard::get_type( $parent ),
+			'action' => Menu_Structure_Guard::ACTION_ELEMENT_REMOVED,
+			'reason' => $reason,
+			'conflicts_with' => '',
+			'path' => [],
+		];
 	}
 
 	private function label_of( array $node ): string {

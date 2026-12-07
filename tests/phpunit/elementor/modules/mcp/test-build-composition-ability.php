@@ -1916,6 +1916,94 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertNotEmpty( $items, 'The replaced Menu lost its e-menu-items.' );
 	}
 
+	public function test_execute__replace_children_skips_a_menu_replaced_with_items_only_so_the_toggle_survives() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$menu_id = 'existing-menu';
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( $menu_id ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => $menu_id,
+			'mode' => 'replace_children',
+			'xml_structure' => '<e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>',
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertCount( 1, array_filter( $menu['elements'], fn( $child ) => 'e-menu-toggle' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	public function test_execute__leaves_out_a_second_item_composed_into_an_entry_that_already_has_one() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$entry_id = 'existing-entry';
+		$this->given_document_with_elements( $post_id, [
+			$this->menu_with_items_and_toggle_raw( 'existing-menu', $entry_id ),
+		] );
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'parent_id' => $entry_id,
+			'xml_structure' => $this->menu_item_xml(),
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertNotEmpty( $result['omitted'] );
+		$entry = $this->find_entry_in_menu( $post_id, $entry_id );
+		$this->assertCount( 1, array_filter( $entry['elements'], fn( $child ) => 'e-menu-item' === ( $child['elType'] ?? '' ) ) );
+	}
+
+	private function menu_with_items_and_toggle_raw( string $menu_id, ?string $entry_id = null ): array {
+		$entry = [ 'elType' => 'e-menu-entry', 'widgetType' => 'e-menu-entry', 'id' => $entry_id ?? 'entry', 'settings' => [], 'elements' => [
+			[ 'elType' => 'e-menu-item', 'widgetType' => 'e-menu-item', 'id' => 'item', 'settings' => [], 'elements' => [] ],
+		] ];
+
+		return [
+			'elType' => 'e-menu',
+			'widgetType' => 'e-menu',
+			'id' => $menu_id,
+			'settings' => [],
+			'elements' => [
+				[ 'elType' => 'e-menu-items', 'widgetType' => 'e-menu-items', 'id' => 'items', 'settings' => [], 'elements' => [ $entry ] ],
+				[ 'elType' => 'e-menu-toggle', 'widgetType' => 'e-menu-toggle', 'id' => 'toggle', 'settings' => [], 'elements' => [
+					[ 'elType' => 'e-menu-toggle-closed', 'widgetType' => 'e-menu-toggle-closed', 'id' => 'closed', 'settings' => [], 'elements' => [] ],
+					[ 'elType' => 'e-menu-toggle-open', 'widgetType' => 'e-menu-toggle-open', 'id' => 'open', 'settings' => [], 'elements' => [] ],
+				] ],
+			],
+		];
+	}
+
+	private function find_entry_in_menu( int $post_id, string $entry_id ): array {
+		return $this->find_node_by_id( Plugin::$instance->documents->get( $post_id )->get_elements_data(), $entry_id );
+	}
+
+	private function find_node_by_id( array $nodes, string $id ): array {
+		foreach ( $nodes as $node ) {
+			if ( ( $node['id'] ?? null ) === $id ) {
+				return $node;
+			}
+
+			$found = $this->find_node_by_id( $node['elements'] ?? [], $id );
+
+			if ( ! empty( $found ) ) {
+				return $found;
+			}
+		}
+
+		return [];
+	}
+
 	public function test_execute__leaves_out_a_second_toggle_composed_into_an_existing_menu() {
 		// Arrange
 		$this->act_as_admin();

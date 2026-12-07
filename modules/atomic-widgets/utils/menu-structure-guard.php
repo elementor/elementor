@@ -46,6 +46,7 @@ class Menu_Structure_Guard {
 	const LOCKED_SHELLS = [ self::ITEMS, self::TOGGLE, self::TOGGLE_CLOSED, self::TOGGLE_OPEN ];
 
 	const SHELLS_ALLOWED_ONCE = [ self::ITEMS, self::TOGGLE ];
+	const ENTRY_PARTS_ALLOWED_ONCE = [ self::ITEM, self::SUBMENU_TRIGGER, self::SUBMENU ];
 	const SUBMENU_LAYERS = [ self::SUBMENU_TRIGGER, self::SUBMENU ];
 
 	/**
@@ -67,6 +68,34 @@ class Menu_Structure_Guard {
 			'nodes' => $clean,
 			'omitted' => $omitted,
 		];
+	}
+
+	/**
+	 * Checks that a Menu or entry still has its required parts after its children are replaced.
+	 *
+	 * @param array   $parent           The Menu or entry being replaced.
+	 * @param array[] $planned_children The children the parent keeps after the replacement.
+	 *
+	 * @return string|null The reason the replacement must be skipped, or null when the result is valid.
+	 */
+	public static function replacement_problem( array $parent, array $planned_children ): ?string {
+		$planned_parent = $parent;
+		$planned_parent['elements'] = $planned_children;
+		$type = Nesting_Guard::get_type( $parent );
+
+		if ( self::MENU === $type ) {
+			return self::find_menu_problem( $planned_parent );
+		}
+
+		if ( self::ENTRY === $type && 0 === self::count_children_of_type( $planned_parent, self::ITEM ) ) {
+			return self::explain_entry_needs_item();
+		}
+
+		return null;
+	}
+
+	private static function explain_entry_needs_item(): string {
+		return __( 'A Menu entry needs an <e-menu-item> that holds its content, so the replacement was left out.', 'elementor' );
 	}
 
 	/**
@@ -130,6 +159,13 @@ class Menu_Structure_Guard {
 				continue;
 			}
 
+			if ( self::is_second_part_in_entry( $type, $parent_entry ) ) {
+				$part_path = [ $index ];
+				$entry_id = (string) ( $parent_entry['id'] ?? '' );
+				$omitted[] = self::duplicate_shell_removal( $node, $part_path, $type, 'new', $entry_id, $label );
+				continue;
+			}
+
 			$kept[] = $node;
 			$menu_kept['elements'] = array_merge( self::children_of( $menu_kept ), [ $node ] );
 		}
@@ -188,7 +224,25 @@ class Menu_Structure_Guard {
 			return self::protection( $operation, $type, self::explain_last_entry( $parent_type, $parent_id ), $parent_id );
 		}
 
+		if ( self::is_entry_moved_outside_items( $tree, $operation, $type, $new_parent_id ) ) {
+			return self::protection( $operation, $type, self::explain_entry_destination(), $new_parent_id );
+		}
+
 		return null;
+	}
+
+	private static function is_entry_moved_outside_items( array $tree, string $operation, string $type, string $new_parent_id ): bool {
+		if ( 'move' !== $operation || self::ENTRY !== $type || '' === $new_parent_id ) {
+			return false;
+		}
+
+		$destination = self::find_with_parent( $tree, $new_parent_id, null );
+
+		return null !== $destination && self::ITEMS !== Nesting_Guard::get_type( $destination['node'] );
+	}
+
+	private static function explain_entry_destination(): string {
+		return __( 'A Menu entry can only be moved into the Menu items, so the move was left out.', 'elementor' );
 	}
 
 	private static function is_shell_allowed_once( string $type ): bool {
@@ -197,6 +251,12 @@ class Menu_Structure_Guard {
 
 	private static function is_second_shell_in_menu( string $type, array $menu_node ): bool {
 		return self::is_shell_allowed_once( $type ) && self::count_children_of_type( $menu_node, $type ) > 0;
+	}
+
+	private static function is_second_part_in_entry( string $type, ?array $entry ): bool {
+		return null !== $entry
+			&& in_array( $type, self::ENTRY_PARTS_ALLOWED_ONCE, true )
+			&& self::count_children_of_type( $entry, $type ) > 0;
 	}
 
 	private static function is_repeat_shell( string $type, array $seen_ids ): bool {
