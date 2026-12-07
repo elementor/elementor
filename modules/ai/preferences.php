@@ -75,6 +75,29 @@ class Preferences {
 				</td>
 			</tr>
 		<?php
+		if ( $this->should_show_ai_assistant_preference() ) {
+			$is_assistant_disabled = (bool) get_user_meta( $user->ID, Module::AI_USER_DISABLED_META_KEY, true );
+			$assistant_value = $is_assistant_disabled ? Module::AI_ASSISTANT_DISABLED : Module::AI_ASSISTANT_ENABLED;
+			?>
+			<tr>
+				<th>
+					<label for="<?php echo esc_attr( Module::AI_USER_DISABLED_META_KEY ); ?>">
+						<?php echo esc_html__( 'AI assistant', 'elementor' ); ?>
+					</label>
+				</th>
+				<td>
+					<select name="<?php echo esc_attr( Module::AI_USER_DISABLED_META_KEY ); ?>" id="<?php echo esc_attr( Module::AI_USER_DISABLED_META_KEY ); ?>">
+						<option value="<?php echo esc_attr( Module::AI_ASSISTANT_ENABLED ); ?>" <?php selected( Module::AI_ASSISTANT_ENABLED, $assistant_value ); ?>>
+							<?php echo esc_html__( 'Enable', 'elementor' ); ?>
+						</option>
+						<option value="<?php echo esc_attr( Module::AI_ASSISTANT_DISABLED ); ?>" <?php selected( Module::AI_ASSISTANT_DISABLED, $assistant_value ); ?>>
+							<?php echo esc_html__( 'Disable', 'elementor' ); ?>
+						</option>
+					</select>
+				</td>
+			</tr>
+			<?php
+		}
 	}
 
 	/**
@@ -98,6 +121,21 @@ class Preferences {
 		$ai_value = empty( $_POST[ static::ENABLE_AI ] ) ? '0' : '1';
 
 		update_user_option( $user_id, static::ENABLE_AI, sanitize_text_field( $ai_value ) );
+
+		if ( $this->should_show_ai_assistant_preference() ) {
+			$is_disabled = isset( $_POST[ Module::AI_USER_DISABLED_META_KEY ] )
+				&& Module::AI_ASSISTANT_DISABLED === sanitize_text_field( wp_unslash( $_POST[ Module::AI_USER_DISABLED_META_KEY ] ) );
+
+			if ( $is_disabled ) {
+				update_user_meta( $user_id, Module::AI_USER_DISABLED_META_KEY, true );
+			} else {
+				delete_user_meta( $user_id, Module::AI_USER_DISABLED_META_KEY );
+			}
+		}
+	}
+
+	protected function should_show_ai_assistant_preference(): bool {
+		return Module::is_ai_in_panels_active() && ! Module::is_ai_blocked_by_site();
 	}
 
 	/**

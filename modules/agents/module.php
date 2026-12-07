@@ -304,7 +304,7 @@ class Module extends BaseModule {
 	}
 
 	public function enqueue_angie_toggle(): void {
-		if ( ! $this->should_show_sdk_angie_toggle() ) {
+		if ( ! $this->should_show_sdk_ai_toggle() ) {
 			return;
 		}
 
@@ -318,7 +318,7 @@ class Module extends BaseModule {
 	}
 
 	public function add_angie_toggle_to_admin_bar( \WP_Admin_Bar $admin_bar ): void {
-		if ( ! $this->should_show_sdk_angie_toggle() ) {
+		if ( ! $this->should_show_sdk_ai_toggle() ) {
 			return;
 		}
 
@@ -330,7 +330,7 @@ class Module extends BaseModule {
 		] );
 	}
 
-	private function should_show_sdk_angie_toggle(): bool {
+	private function should_show_sdk_ai_toggle(): bool {
 		$ai_module = Plugin::$instance->modules_manager->get_modules( 'ai' );
 
 		if ( ! $ai_module || ! $ai_module->is_ai_enabled() ) {
@@ -339,7 +339,7 @@ class Module extends BaseModule {
 
 		return is_admin()
 			&& current_user_can( 'edit_posts' )
-			&& Ai_Module::is_angie_enabled()
+			&& Ai_Module::is_ai_assistant_enabled()
 			&& ! Hints::is_plugin_active( 'angie' );
 	}
 
@@ -1208,7 +1208,7 @@ class Module extends BaseModule {
 			'angiePluginSearchUrl'   => admin_url( 'plugin-install.php?s=angie&tab=search&type=term' ),
 			'angieAppUrl'            => admin_url( 'admin.php?page=angie-app' ),
 			'angieInstallHeroUrl'    => plugins_url( 'assets/images/angie-install-hero.png', __FILE__ ),
-			'isAngieEnabled'         => Ai_Module::is_angie_enabled(),
+			'isAiEnabled'            => Ai_Module::is_ai_assistant_enabled(),
 			'isAngieInstalled'       => Hints::is_plugin_installed( 'angie' ),
 			'lastReport'             => $this->scanner_store->get_last_report(),
 			'scoreTiers'             => Score_Tiers::to_array(),

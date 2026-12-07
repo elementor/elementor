@@ -14,6 +14,11 @@ import {
 } from '@elementor-external/angie-sdk';
 
 import {
+	readSidebarState,
+	SIDEBAR_STATE_OPEN,
+	writeSidebarState,
+} from 'elementor/modules/ai/assets/js/admin/ai-sidebar-state';
+import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
 	getAdminAngieSdkState,
@@ -25,30 +30,18 @@ const PROMPT_HASH_KEY = 'angie-prompt';
 const PENDING_PROMPT_STORAGE_KEY = 'elementor_agent_ready_pending_angie_prompt';
 const ANGIE_ACTIVATION_RETURN_PARAM = 'open-angie';
 const ANGIE_READY_TIMEOUT_MS = 10000;
-const SIDEBAR_STATE_STORAGE_KEY = 'elementor_admin_pages_angie_sidebar_state';
-const SIDEBAR_STATE_OPEN = 'open';
-const SIDEBAR_STATE_CLOSED = 'closed';
 const SIDEBAR_ACTIVE_CLASS = 'angie-sidebar-active';
 const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
 const getSdkState = () => getAdminAngieSdkState();
 
 const saveSidebarState = ( isOpen ) => {
-	try {
-		localStorage.setItem( SIDEBAR_STATE_STORAGE_KEY, isOpen ? SIDEBAR_STATE_OPEN : SIDEBAR_STATE_CLOSED );
-	} catch {
-	}
+	writeSidebarState( isOpen );
 };
 
-const wasSidebarLeftOpen = () => {
-	try {
-		return SIDEBAR_STATE_OPEN === localStorage.getItem( SIDEBAR_STATE_STORAGE_KEY );
-	} catch {
-		return false;
-	}
-};
+const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
 
-export const canOpenAngie = ( isAngieEnabled = false ) => Boolean( isAngieEnabled ) || isAngiePluginActive() || Boolean( getAngieIframe() );
+export const canOpenAngie = ( isAiEnabled = false ) => Boolean( isAiEnabled ) || isAngiePluginActive() || Boolean( getAngieIframe() );
 
 const sendPromptToPlugin = ( prompt ) => {
 	const iframe = getAngieIframe();

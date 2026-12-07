@@ -119,7 +119,7 @@ describe( 'deliverPendingAngiePrompt', () => {
 } );
 
 describe( 'restoreSdkSidebar', () => {
-	const SIDEBAR_STATE_STORAGE_KEY = 'elementor_admin_pages_angie_sidebar_state';
+	const SIDEBAR_STATE_STORAGE_KEY = 'elementor_ai_sidebar_state';
 
 	beforeEach( () => {
 		AngieMcpSdk.mockClear();
@@ -137,6 +137,20 @@ describe( 'restoreSdkSidebar', () => {
 
 		// Assert
 		expect( mockSdk.loadSidebarV2 ).not.toHaveBeenCalled();
+	} );
+
+	it( 'migrates legacy admin sidebar state into the shared key before restore', async () => {
+		// Arrange
+		const legacyKey = 'elementor_admin_pages_angie_sidebar_state';
+		localStorage.setItem( legacyKey, 'open' );
+		window.toggleAngieSidebar = jest.fn();
+
+		// Act
+		await restoreSdkSidebar();
+
+		// Assert
+		expect( localStorage.getItem( SIDEBAR_STATE_STORAGE_KEY ) ).toBe( 'open' );
+		expect( localStorage.getItem( legacyKey ) ).toBeNull();
 	} );
 
 	it( 'reopens the sidebar without animation and saves future toggles when it was left open', async () => {

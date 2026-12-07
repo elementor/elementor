@@ -24,6 +24,7 @@ jest.mock( '@elementor/editor-floating-panels', () => ( {
 describe( 'AngiePanel lazy boot', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		localStorage.clear();
 		mockBootAngieSdk.mockResolvedValue( {} );
 		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: false } );
 		mockCanUseAngiePluginSidebar.mockReturnValue( false );
@@ -51,6 +52,20 @@ describe( 'AngiePanel lazy boot', () => {
 		renderWithTheme( <AngiePanel /> );
 
 		expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'persists shared sidebar state when the panel opens and closes', () => {
+		// Arrange
+		const storageKey = 'elementor_ai_sidebar_state';
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+		const { rerender } = renderWithTheme( <AngiePanel /> );
+
+		// Act
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: false } );
+		rerender( <AngiePanel /> );
+
+		// Assert
+		expect( localStorage.getItem( storageKey ) ).toBe( 'closed' );
 	} );
 
 	it( 'keeps a single SDK boot across close and reopen', () => {
