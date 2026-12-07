@@ -125,6 +125,8 @@ class Menu_Submenu_Reconciler {
 			return $this->refuse( $node, $path, $label, $result );
 		}
 
+		$is_new_trigger = null === $previous && Menu_Structure_Guard::SUBMENU_TRIGGER === Nesting_Guard::get_type( $node );
+
 		foreach ( $rules as $rule ) {
 			$child_type = (string) ( $rule['child_type'] ?? '' );
 			$was_wanted = $previous[ $child_type ] ?? null;
@@ -136,7 +138,8 @@ class Menu_Submenu_Reconciler {
 				continue;
 			}
 
-			if ( ! $wanted[ $child_type ] && $position >= 0 && true === $was_wanted ) {
+			// A new trigger has no earlier state, so indicator layers its settings do not want are removed.
+			if ( ! $wanted[ $child_type ] && $position >= 0 && ( true === $was_wanted || $is_new_trigger ) ) {
 				$node = $this->remove_layer( $node, $path, $child_type, $position, $label, $result );
 			}
 		}

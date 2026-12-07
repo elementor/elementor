@@ -111,7 +111,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 	}
 
 	private function resolve_widget_schema( string $widget_type, array $parents_index ) {
-		if ( Pro_Features_Discovery_Registry::requires_pro( $widget_type ) ) {
+		if ( Pro_Features_Discovery_Registry::requires_pro_to_read( $widget_type ) ) {
 			return Pro_Features_Discovery_Registry::for_widget( $widget_type );
 		}
 

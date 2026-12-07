@@ -3028,6 +3028,47 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertSame( [ $source['entries']['only'] ], array_column( $items['elements'], 'id' ) );
 	}
 
+	public function test_duplicate__refuses_the_copy_submenu_when_the_license_locks_submenu_creation() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$this->run_operation( $post_id, [ 'action' => 'update', 'element_id' => $menu['entries']['first'], 'settings' => [ 'submenu' => true ] ] );
+		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['entries']['first'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertContains( 'menu_submenu_refused', array_column( $result['results'][0]['omitted'] ?? [], 'code' ) );
+		$copy = $this->find_element_in_document( $post_id, $result['results'][0]['new_element_id'] );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $copy['elements'], 'elType' ) );
+		$this->assertFalse( $copy['settings']['submenu']['value'] ?? true );
+		$source = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $source['elements'], 'elType' ) );
+	}
+
+	public function test_duplicate__keeps_the_copy_submenu_when_the_license_allows_submenu_creation() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$this->run_operation( $post_id, [ 'action' => 'update', 'element_id' => $menu['entries']['first'], 'settings' => [ 'submenu' => true ] ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['entries']['first'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$copy = $this->find_element_in_document( $post_id, $result['results'][0]['new_element_id'] );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $copy['elements'], 'elType' ) );
+	}
+
 	public function test_update__keeps_the_submenu_off_when_the_license_locks_submenu_creation() {
 		// Arrange
 		$this->act_as_admin();

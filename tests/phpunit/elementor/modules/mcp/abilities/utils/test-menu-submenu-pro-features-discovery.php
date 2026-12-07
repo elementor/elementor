@@ -79,6 +79,21 @@ class Test_Menu_Submenu_Pro_Features_Discovery extends Elementor_Test_Base {
 		$this->assertSame( Menu_Submenu_Pro_Features_Discovery::for_widget()->get_error_message(), $error->get_error_message() );
 	}
 
+	public function test_registry__leaves_existing_submenus_readable_when_locked_but_still_blocks_creating_them() {
+		// Arrange
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		Plugin::$instance->elements_manager->get_element_types();
+		$types = $this->get_element_types_property()->getValue( Plugin::$instance->elements_manager );
+		unset( $types['e-menu-submenu'], $types['e-menu-submenu-trigger'] );
+		$this->get_element_types_property()->setValue( Plugin::$instance->elements_manager, $types );
+
+		// Act & Assert
+		$this->assertFalse( Pro_Features_Discovery_Registry::requires_pro_to_read( 'e-menu-submenu' ) );
+		$this->assertFalse( Pro_Features_Discovery_Registry::requires_pro_to_read( 'e-menu-submenu-trigger' ) );
+		$this->assertTrue( Pro_Features_Discovery_Registry::requires_pro( 'e-menu-submenu' ) );
+		$this->assertTrue( Pro_Features_Discovery_Registry::requires_pro( 'e-menu-submenu-trigger' ) );
+	}
+
 	public function test_remover__removes_a_submenu_when_locked_and_reports_one_error() {
 		// Arrange
 		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );

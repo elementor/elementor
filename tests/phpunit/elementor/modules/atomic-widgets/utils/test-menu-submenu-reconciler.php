@@ -136,6 +136,32 @@ class Test_Menu_Submenu_Reconciler extends TestCase {
 		$this->assertSame( [], $result['nodes'][0]['elements'] );
 	}
 
+	public function test_reconcile__removes_supplied_indicator_layers_from_a_new_trigger_when_the_indicator_is_off() {
+		// Arrange
+		$layers = [ $this->node( 'c', 'e-menu-submenu-trigger-closed' ), $this->node( 'o', 'e-menu-submenu-trigger-open' ) ];
+		$tree = [ $this->node( 'tr', 'e-menu-submenu-trigger', [ 'show-indicator' => [ '$$type' => 'boolean', 'value' => false ] ], $layers ) ];
+
+		// Act
+		$result = $this->reconciler( false )->reconcile( $tree );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'][0]['elements'] );
+		$this->assertSame( [ 'menu_submenu_layers_removed', 'menu_submenu_layers_removed' ], array_column( $result['warnings'], 'code' ) );
+	}
+
+	public function test_reconcile__keeps_indicator_layers_an_existing_trigger_already_had_while_the_indicator_is_off() {
+		// Arrange
+		$layers = [ $this->node( 'c', 'e-menu-submenu-trigger-closed' ), $this->node( 'o', 'e-menu-submenu-trigger-open' ) ];
+		$before = [ $this->node( 'tr', 'e-menu-submenu-trigger', [ 'show-indicator' => [ '$$type' => 'boolean', 'value' => false ] ], $layers ) ];
+		$after = $before;
+
+		// Act
+		$result = $this->reconciler( false )->reconcile( $after, $before );
+
+		// Assert
+		$this->assertSame( [ 'e-menu-submenu-trigger-closed', 'e-menu-submenu-trigger-open' ], array_column( $result['nodes'][0]['elements'], 'elType' ) );
+	}
+
 	public function test_reconcile__only_reconciles_inside_the_requested_element() {
 		// Arrange
 		$other = $this->entry( 'other', true, [ $this->node( 'i2', 'e-menu-item' ) ] );
