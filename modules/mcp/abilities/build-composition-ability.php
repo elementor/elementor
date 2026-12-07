@@ -126,6 +126,14 @@ class Build_Composition_Ability extends Abstract_Ability {
 		$subtrees      = $compiled['elements'];
 		$warnings      = $compiled['warnings'];
 		$warning_codes = $warnings->codes();
+
+		if ( ! empty( $compiled['replace_skipped'] ) ) {
+			$response = $this->build_response( $post_id, $document, $compiled['xml_parser'], $compiled['dom'], [], $compiled['warnings'], $mode, [], $compiled['pro_features_discovery'], $dry_run );
+			$response = $this->add_omitted( $response, $compiled['omitted'] );
+			$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, null, [], $warning_codes, $document, $response, [] );
+			return $response;
+		}
+
 		$dom           = $compiled['dom'];
 		$xml_parser    = $compiled['xml_parser'];
 		$skipped_pro   = $compiled['pro_features_discovery'];

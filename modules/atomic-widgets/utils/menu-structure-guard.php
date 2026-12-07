@@ -43,9 +43,20 @@ class Menu_Structure_Guard {
 		self::TOGGLE => [ self::TOGGLE_CLOSED, self::TOGGLE_OPEN ],
 	];
 
+	const MOVE_DESTINATION_CHILDREN = [
+		self::MENU => [ self::ITEMS, self::TOGGLE ],
+		self::ITEMS => [ self::ENTRY ],
+		self::ENTRY => [ self::ITEM, self::SUBMENU_TRIGGER, self::SUBMENU ],
+		self::TOGGLE => [ self::TOGGLE_CLOSED, self::TOGGLE_OPEN ],
+		self::TOGGLE_CLOSED => [],
+		self::TOGGLE_OPEN => [],
+		self::ITEM => [],
+	];
+
 	const LOCKED_SHELLS = [ self::ITEMS, self::TOGGLE, self::TOGGLE_CLOSED, self::TOGGLE_OPEN ];
 
 	const SHELLS_ALLOWED_ONCE = [ self::ITEMS, self::TOGGLE ];
+	const ENTRY_PARTS_ALLOWED_ONCE = [ self::ITEM, self::SUBMENU_TRIGGER, self::SUBMENU ];
 	const SUBMENU_LAYERS = [ self::SUBMENU_TRIGGER, self::SUBMENU ];
 
 	/**
@@ -67,6 +78,57 @@ class Menu_Structure_Guard {
 			'nodes' => $clean,
 			'omitted' => $omitted,
 		];
+	}
+
+	/**
+	 * Checks that a Menu or entry still has its required parts after its children are replaced.
+	 *
+	 * @param array   $parent           The Menu or entry being replaced.
+	 * @param array[] $planned_children The children the parent keeps after the replacement.
+	 *
+	 * @return string|null The reason the replacement must be skipped, or null when the result is valid.
+	 */
+	public static function replacement_problem( array $parent, array $planned_children ): ?string {
+		$planned_parent = $parent;
+		$planned_parent['elements'] = $planned_children;
+		$type = Nesting_Guard::get_type( $parent );
+
+		if ( self::MENU === $type ) {
+			return self::find_menu_problem( $planned_parent );
+		}
+
+		if ( self::ENTRY === $type && 0 === self::count_children_of_type( $planned_parent, self::ITEM ) ) {
+			return self::explain_entry_needs_item();
+		}
+
+		if ( self::ITEMS === $type && 0 === self::count_children_of_type( $planned_parent, self::ENTRY ) ) {
+			return self::explain_items_needs_entry();
+		}
+
+		if ( self::TOGGLE === $type ) {
+			return self::toggle_replacement_problem( $planned_parent );
+		}
+
+		return null;
+	}
+
+	private static function toggle_replacement_problem( array $planned_toggle ): ?string {
+		foreach ( [ self::TOGGLE_CLOSED, self::TOGGLE_OPEN ] as $state ) {
+			if ( null === self::first_child_of_type( $planned_toggle, $state ) ) {
+				/* translators: %s: missing toggle state element type */
+				return sprintf( __( 'The <e-menu-toggle> of a Menu needs an <%s> child, so the replacement was left out.', 'elementor' ), $state );
+			}
+		}
+
+		return null;
+	}
+
+	private static function explain_items_needs_entry(): string {
+		return __( 'The <e-menu-items> of a Menu needs at least one entry, so the replacement was left out.', 'elementor' );
+	}
+
+	private static function explain_entry_needs_item(): string {
+		return __( 'A Menu entry needs an <e-menu-item> that holds its content, so the replacement was left out.', 'elementor' );
 	}
 
 	/**
@@ -130,6 +192,13 @@ class Menu_Structure_Guard {
 				continue;
 			}
 
+			if ( self::is_second_part_in_entry( $type, $parent_entry ) ) {
+				$part_path = [ $index ];
+				$entry_id = (string) ( $parent_entry['id'] ?? '' );
+				$omitted[] = self::duplicate_shell_removal( $node, $part_path, $type, 'new', $entry_id, $label );
+				continue;
+			}
+
 			$kept[] = $node;
 			$menu_kept['elements'] = array_merge( self::children_of( $menu_kept ), [ $node ] );
 		}
@@ -166,13 +235,22 @@ class Menu_Structure_Guard {
 	public static function protection_for( array $tree, string $element_id, string $operation, string $new_parent_id = '' ): ?array {
 		$found = self::find_with_parent( $tree, $element_id, null );
 
-		if ( ! $found || ! $found['parent'] ) {
+		if ( ! $found ) {
 			return null;
 		}
 
 		$node = $found['node'];
-		$parent = $found['parent'];
 		$type = Nesting_Guard::get_type( $node );
+
+		if ( self::is_move_into_disallowed_destination( $tree, $operation, $type, $new_parent_id ) ) {
+			return self::protection( $operation, $type, self::explain_disallowed_destination(), $new_parent_id );
+		}
+
+		if ( ! $found['parent'] ) {
+			return null;
+		}
+
+		$parent = $found['parent'];
 		$parent_type = Nesting_Guard::get_type( $parent );
 		$parent_id = (string) ( $parent['id'] ?? '' );
 
@@ -191,12 +269,42 @@ class Menu_Structure_Guard {
 		return null;
 	}
 
+	private static function is_move_into_disallowed_destination( array $tree, string $operation, string $type, string $new_parent_id ): bool {
+		if ( 'move' !== $operation || '' === $new_parent_id ) {
+			return false;
+		}
+
+		$destination = self::find_with_parent( $tree, $new_parent_id, null );
+
+		if ( null === $destination ) {
+			return false;
+		}
+
+		$destination_type = Nesting_Guard::get_type( $destination['node'] );
+
+		if ( ! array_key_exists( $destination_type, self::MOVE_DESTINATION_CHILDREN ) ) {
+			return false;
+		}
+
+		return ! in_array( $type, self::MOVE_DESTINATION_CHILDREN[ $destination_type ], true );
+	}
+
+	private static function explain_disallowed_destination(): string {
+		return __( 'That element cannot be placed inside this part of the Menu, so the move was left out.', 'elementor' );
+	}
+
 	private static function is_shell_allowed_once( string $type ): bool {
 		return in_array( $type, self::SHELLS_ALLOWED_ONCE, true );
 	}
 
 	private static function is_second_shell_in_menu( string $type, array $menu_node ): bool {
 		return self::is_shell_allowed_once( $type ) && self::count_children_of_type( $menu_node, $type ) > 0;
+	}
+
+	private static function is_second_part_in_entry( string $type, ?array $entry ): bool {
+		return null !== $entry
+			&& in_array( $type, self::ENTRY_PARTS_ALLOWED_ONCE, true )
+			&& self::count_children_of_type( $entry, $type ) > 0;
 	}
 
 	private static function is_repeat_shell( string $type, array $seen_ids ): bool {
