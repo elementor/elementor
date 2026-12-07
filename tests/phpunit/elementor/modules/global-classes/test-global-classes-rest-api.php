@@ -1556,6 +1556,68 @@ class Test_Global_Classes_Rest_Api extends Elementor_Test_Base {
 		$this->assertSame( [], $data['meta']['order'] );
 	}
 
+	/**
+	 * @dataProvider read_routes_provider
+	 */
+	public function test_read_routes__fail_for_subscriber( string $route, array $params ) {
+		// Arrange
+		$this->act_as_subscriber();
+
+		$this->seed_global_classes_posts( $this->mock_global_classes );
+
+		// Act
+		$request = new \WP_REST_Request( 'GET', $route );
+		$request->set_query_params( $params );
+		$response = rest_do_request( $request );
+
+		// Assert
+		$this->assertSame( \WP_Http::FORBIDDEN, $response->get_status() );
+	}
+
+	public function read_routes_provider(): array {
+		return [
+			'all' => [ '/elementor/v1/global-classes', [ 'context' => 'preview' ] ],
+			'styles' => [ '/elementor/v1/global-classes/styles', [ 'ids' => 'g-4-123', 'context' => 'preview' ] ],
+			'post' => [ '/elementor/v1/global-classes/post', [ 'post_id' => 1, 'context' => 'preview' ] ],
+		];
+	}
+
+	public function test_post__fails_for_author_on_another_users_draft() {
+		// Arrange
+		$owner_id = $this->factory()->user->create( [ 'role' => 'author' ] );
+		$draft_id = $this->factory()->post->create( [
+			'post_author' => $owner_id,
+			'post_status' => 'draft',
+		] );
+		$this->act_as( 'author' );
+
+		// Act
+		$request = new \WP_REST_Request( 'GET', '/elementor/v1/global-classes/post' );
+		$request->set_param( 'post_id', $draft_id );
+		$response = rest_do_request( $request );
+
+		// Assert
+		$this->assertSame( \WP_Http::FORBIDDEN, $response->get_status() );
+	}
+
+	public function test_post__succeeds_for_author_on_another_users_published_post() {
+		// Arrange
+		$owner_id = $this->factory()->user->create( [ 'role' => 'editor' ] );
+		$published_id = $this->factory()->post->create( [
+			'post_author' => $owner_id,
+			'post_status' => 'publish',
+		] );
+		$this->act_as( 'author' );
+
+		// Act
+		$request = new \WP_REST_Request( 'GET', '/elementor/v1/global-classes/post' );
+		$request->set_param( 'post_id', $published_id );
+		$response = rest_do_request( $request );
+
+		// Assert
+		$this->assertSame( \WP_Http::OK, $response->get_status() );
+	}
+
 	public function test_register_routes__endpoints_exist() {
 		global $wp_rest_server;
 		$routes = $wp_rest_server->get_routes();
