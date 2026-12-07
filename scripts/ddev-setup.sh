@@ -101,7 +101,11 @@ ensure_theme() {
 }
 
 ensure_permalink_structure() {
-	ddev wp rewrite structure '/%postname%/'
+	# Only set it when WordPress still has the default (plain) structure, so a
+	# developer who changed it for testing keeps their choice across reruns.
+	if [[ -z "$(ddev wp option get permalink_structure 2>/dev/null | tail -1)" ]]; then
+		ddev wp rewrite structure '/%postname%/'
+	fi
 }
 
 prepare_mount_points() {
