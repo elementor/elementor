@@ -6,6 +6,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
+use Elementor\Modules\CompositeWidgets\Module;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 
@@ -94,9 +95,28 @@ class Test_Widget_Definition_Schema extends TestCase {
 
 	public function example_files_provider(): array {
 		return [
-			'icon button' => [ 'icon-button.json' ],
 			'pricing card' => [ 'pricing-card.json' ],
 		];
+	}
+
+	/**
+	 * @dataProvider core_definitions_provider
+	 */
+	public function test_core_definition__matches_schema( string $core_definition ) {
+		// Arrange.
+		$built = $core_definition::definition()->build();
+		$built['template'] = $this->drop_empty_settings( $built['template'] );
+		$definition = $this->to_json_object( $built );
+
+		// Act.
+		$errors = $this->validate( $definition );
+
+		// Assert.
+		$this->assertSame( [], $errors );
+	}
+
+	public function core_definitions_provider(): array {
+		return array_map( fn ( string $core_definition ) => [ $core_definition ], Module::CORE_DEFINITIONS );
 	}
 
 	/**
@@ -267,6 +287,16 @@ class Test_Widget_Definition_Schema extends TestCase {
 
 	private function read_json_as_array( string $path ): array {
 		return json_decode( file_get_contents( $path ), true );
+	}
+
+	private function drop_empty_settings( array $node ): array {
+		$node = array_filter( $node, fn ( $value, $key ) => ! ( 'settings' === $key && [] === $value ), ARRAY_FILTER_USE_BOTH );
+
+		if ( isset( $node['elements'] ) ) {
+			$node['elements'] = array_map( fn ( array $child ) => $this->drop_empty_settings( $child ), $node['elements'] );
+		}
+
+		return $node;
 	}
 
 	private function to_json_object( array $definition ) {
