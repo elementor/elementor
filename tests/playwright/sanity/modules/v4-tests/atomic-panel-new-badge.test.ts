@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { compareVersions, getCoreVersion } from '../../../assets/version-utils';
 import { parallelTest as test } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
@@ -61,5 +61,65 @@ test.describe( 'Atomic panel New badge (ED-25847) @v4-tests', () => {
 		await expectNewBadgeOnTile( page, categorySelector, 'e-svg' );
 		await expectNewBadgeOnTile( page, categorySelector, 'e-google-maps' );
 		await expectNoNewBadgeOnTile( page, categorySelector, 'e-accordion' );
+	} );
+} );
+
+test.describe( 'Atomic elements panel New badge (ED-26487) @v4-tests', () => {
+	const NEW_WIDGET = 'e-button';
+	const REGULAR_WIDGET = 'e-heading';
+
+	let wpAdmin: WpAdminPage;
+	let page: Page;
+	let context: BrowserContext;
+
+	const tile = ( widgetType: string ) => page.locator( `[data-nav-item="tile"][data-widget-type="${ widgetType }"]` );
+
+	test.beforeAll( async ( { browser, apiRequests }, testInfo ) => {
+		context = await browser.newContext();
+		page = await context.newPage();
+		wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
+		await wpAdmin.setExperiments( {
+			e_atomic_elements: 'active',
+			e_editor_experience: 'active',
+		} );
+	} );
+
+	test.afterAll( async () => {
+		await wpAdmin.resetExperiments();
+		await context.close();
+	} );
+
+	test( 'shows the New badge only on atomic tiles that are new in the current version', async () => {
+		await test.step( 'Open the Atomic panel', async () => {
+			await wpAdmin.openNewPage();
+			await expect( tile( NEW_WIDGET ) ).toBeVisible();
+		} );
+
+		await test.step( 'No tile is marked new by default on this Core version', async () => {
+			await expect( tile( NEW_WIDGET ).locator( '.e-widget-new-badge' ) ).toHaveCount( 0 );
+		} );
+
+		await test.step( 'Mark one widget as new for the current version', async () => {
+			await page.evaluate( ( widgetType ) => {
+				const editor = ( window as unknown as {
+					elementor: {
+						config: { version: string };
+						widgetsCache: Record<string, { new_until_version?: string }>;
+						hooks: { doAction: ( name: string ) => void };
+					};
+				} ).elementor;
+
+				const [ major, minor ] = editor.config.version.split( '.' );
+
+				editor.widgetsCache[ widgetType ].new_until_version = `${ major }.${ minor }`;
+				editor.hooks.doAction( 'elementor/widgets/refreshed' );
+			}, NEW_WIDGET );
+		} );
+
+		await test.step( 'Only that tile shows the badge', async () => {
+			await expect( tile( NEW_WIDGET ).locator( '.e-widget-new-badge' ) ).toBeVisible();
+			await expect( tile( NEW_WIDGET ).locator( '.e-widget-new-badge' ) ).toHaveText( 'New' );
+			await expect( tile( REGULAR_WIDGET ).locator( '.e-widget-new-badge' ) ).toHaveCount( 0 );
+		} );
 	} );
 } );
