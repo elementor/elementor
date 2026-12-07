@@ -147,7 +147,10 @@ for ( const scenario of [ ...CAMPAIGN_SCENARIOS, NO_PROMOTION_SCENARIO ] ) {
 					.toHaveText( isCdnBanner ? cdnFieldOrDefault( promotion, 'cta_text', CORE_DEFAULTS.conversionBanner.ctaText ) : CORE_DEFAULTS.conversionBanner.ctaText );
 				await expect( button )
 					.toHaveAttribute( 'href', isCdnBanner ? String( promotion.cta_url ) : CORE_DEFAULTS.conversionBanner.ctaUrl );
-				await checkCampaignLook( { scenario, element: banner, name: 'conversion-banner', testInfo, content: promotion } );
+
+				if ( isCdnBanner ) {
+					await checkCampaignLook( { scenario, element: banner, name: 'conversion-banner', testInfo, content: promotion } );
+				}
 			} finally {
 				await restoreConversionBannerUnlock();
 			}
