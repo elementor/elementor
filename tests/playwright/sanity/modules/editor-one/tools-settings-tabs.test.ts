@@ -45,6 +45,7 @@ test.describe( 'Editor One Tools settings tabs', () => {
 	} );
 
 	test( 'keeps tab bar height stable when switching tabs', async ( { page } ) => {
+		// Arrange
 		await page.goto( TOOLS_PAGE_URL );
 		await page.waitForSelector( '#elementor-settings-form' );
 
@@ -61,11 +62,13 @@ test.describe( 'Editor One Tools settings tabs', () => {
 
 		const heightsBefore = await measureTabHeights();
 
+		// Act
 		await page.locator( SETTINGS_TAB_SELECTORS.replaceUrl ).click();
 		await page.locator( SETTINGS_TAB_SELECTORS.replaceUrl ).waitFor( { state: 'visible' } );
 
 		const heightsAfter = await measureTabHeights();
 
+		// Assert
 		for ( const before of heightsBefore ) {
 			const after = heightsAfter.find( ( tab ) => tab.id === before.id );
 
