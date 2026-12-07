@@ -22,7 +22,13 @@ export type PanelChannel = {
 	off: ( event: string, callback: () => void ) => void;
 };
 
+export type FavoritesData = {
+	create: ( command: string, query: Record< string, unknown >, data: Record< string, unknown > ) => unknown;
+	delete: ( command: string, query: Record< string, unknown > ) => unknown;
+};
+
 export type ExtendedWindow = {
+	$e?: { data?: FavoritesData };
 	elementor?: {
 		selection?: { getElements: () => SelectedContainer[] };
 		getPreviewContainer?: () => { id: string } | undefined;
