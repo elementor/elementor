@@ -2920,6 +2920,65 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertNotSame( $menu['entry_items']['first'], $copy['elements'][0]['id'] );
 	}
 
+	public function test_duplicate__copies_a_menu_entry_with_submenu_on_keeping_both_layers_with_new_ids() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$submenu_on = [ 'submenu' => [ '$$type' => 'boolean', 'value' => true ] ];
+		$trigger_id = $this->random_element_id();
+		$submenu_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $menu['entries']['first'], 'e-menu-entry', $submenu_on, [
+						$this->element( $menu['entry_items']['first'], 'e-menu-item' ),
+						$this->element( $trigger_id, 'e-menu-submenu-trigger' ),
+						$this->element( $submenu_id, 'e-menu-submenu' ),
+					] ),
+				] ),
+				$this->element( $this->random_element_id(), 'e-menu-toggle', [], [
+					$this->element( $this->random_element_id(), 'e-menu-toggle-closed' ),
+					$this->element( $this->random_element_id(), 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['entries']['first'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$copy = $this->find_element_in_document( $post_id, $result['results'][0]['new_element_id'] );
+		$copied_types = array_column( $copy['elements'], 'elType' );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], $copied_types );
+		$copied_ids = array_column( $copy['elements'], 'id' );
+		$this->assertNotContains( $trigger_id, $copied_ids );
+		$this->assertNotContains( $submenu_id, $copied_ids );
+		$this->assertSame( $submenu_on, $copy['settings'] );
+	}
+
+	public function test_move__blocks_moving_a_non_last_entry_into_a_toggle() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first', 'second' ] );
+		$toggle_open = $menu['open'];
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $menu['entries']['first'],
+			'new_parent_id' => $toggle_open,
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $menu['entries']['first'], $result['results'][0]['omitted'][0]['element_id'] );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+	}
+
 	public function test_update__renaming_a_menu_entry_leaves_its_content_unchanged() {
 		// Arrange
 		$this->act_as_admin();

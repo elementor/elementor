@@ -404,6 +404,77 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertSame( [], $result['omitted'] );
 	}
 
+	public function test_sanitize_into__drops_a_second_item_appended_to_an_entry_that_already_has_one() {
+		// Arrange
+		$entry = $this->entry( 'e1' );
+		$ancestors = [ $this->menu( [ $entry ] ), $this->node( 'items', 'e-menu-items' ), $entry ];
+		$second_item = $this->node( 'item-2', 'e-menu-item' );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $second_item ], $ancestors );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( 'e-menu-item', $result['omitted'][0]['element_type'] );
+		$this->assertSame( Menu_Structure_Guard::KIND_INCOMPLETE_MENU, $result['omitted'][0]['kind'] );
+	}
+
+	public function test_sanitize_into__drops_a_second_submenu_trigger_appended_to_an_entry_with_submenu_on() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [
+			$this->node( 'item-e1', 'e-menu-item' ),
+			$this->node( 'trigger-1', 'e-menu-submenu-trigger' ),
+		] );
+		$ancestors = [ $this->menu( [ $entry ] ), $this->node( 'items', 'e-menu-items' ), $entry ];
+		$second_trigger = $this->node( 'trigger-2', 'e-menu-submenu-trigger' );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize_into( [ $second_trigger ], $ancestors );
+
+		// Assert
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( 'e-menu-submenu-trigger', $result['omitted'][0]['element_type'] );
+		$this->assertSame( Menu_Structure_Guard::KIND_INCOMPLETE_MENU, $result['omitted'][0]['kind'] );
+	}
+
+	public function test_replacement_problem__flags_a_menu_replaced_with_items_only() {
+		// Arrange
+		$menu = $this->node( 'menu1', 'e-menu', [], [
+			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
+		] );
+
+		// Act
+		$problem = Menu_Structure_Guard::replacement_problem( $menu, [ $this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ) ] );
+
+		// Assert
+		$this->assertNotNull( $problem );
+	}
+
+	public function test_replacement_problem__flags_an_entry_replaced_with_only_a_submenu_trigger() {
+		// Arrange
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [] );
+
+		// Act
+		$problem = Menu_Structure_Guard::replacement_problem( $entry, [ $this->node( 'trigger', 'e-menu-submenu-trigger' ) ] );
+
+		// Assert
+		$this->assertNotNull( $problem );
+	}
+
+	public function test_replacement_problem__accepts_a_complete_menu_replacement() {
+		// Arrange
+		$menu = $this->node( 'menu1', 'e-menu', [], [] );
+
+		// Act
+		$problem = Menu_Structure_Guard::replacement_problem( $menu, [
+			$this->node( 'items', 'e-menu-items', [], [ $this->entry( 'e1' ) ] ),
+			$this->toggle(),
+		] );
+
+		// Assert
+		$this->assertNull( $problem );
+	}
+
 	private function menu( array $entries, string $id = 'menu1' ): array {
 		return $this->node( $id, 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], $entries ),
