@@ -35,4 +35,6 @@ class Definition_Error_Codes {
 	const QUICK_EDIT_INVALID = 'widget_quick_edit_invalid';
 	const STYLE_SECTION_INVALID = 'widget_style_section_invalid';
 	const STYLE_FIELD_INVALID = 'widget_style_field_invalid';
+	const SEMANTICS_INVALID = 'widget_semantics_invalid';
+	const SEMANTICS_REPEATED_PART = 'widget_semantics_repeated_part';
 }

@@ -15,6 +15,8 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
+use Elementor\Modules\CompositeWidgets\Semantics\Json_Ld_Printer;
+use Elementor\Modules\CompositeWidgets\Semantics\Semantics;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
@@ -48,6 +50,7 @@ class Module extends BaseModule {
 
 	private ?Widgets_Definitions_Registry $registry = null;
 	private ?Closed_Structure $closed_structure = null;
+	private ?Compiled_Definitions_Cache $definitions_cache = null;
 	/**
 	 * The site provider loads its saved widget documents while the registry is built, and each load runs
 	 * the lock sync, which needs the registry: without this flag the build would start over without end.
@@ -117,19 +120,59 @@ class Module extends BaseModule {
 		( new Legacy_Panel_Widgets() )->register_hooks();
 
 		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
+		$this->definitions_cache = $definitions_cache;
 
 		( new Widget_Render_Classes( fn () => $definitions_cache->get() ) )->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache ) )->register_hooks();
+		( new Json_Ld_Printer( fn () => $this->get_semantics_by_widget() ) )->register_hooks();
 	}
 
 	/**
-	 * The frontend renders widget classes and styles only, so the compiled cache keeps only what they read.
+	 * Null while the experiment is off.
+	 *
+	 * @return array<string, array>|null Widget id => compiled semantics, for the definitions that have any.
+	 */
+	public static function get_active_semantics_by_widget(): ?array {
+		$module = Plugin::$instance->modules_manager->get_modules( self::MODULE_NAME );
+
+		return $module instanceof self ? $module->get_semantics_by_widget() : null;
+	}
+
+	/**
+	 * Read from the compiled cache, so the frontend doesn't build the registry to print JSON-LD.
+	 *
+	 * @return array<string, array>
+	 */
+	public function get_semantics_by_widget(): array {
+		$semantics = [];
+
+		foreach ( $this->definitions_cache->get() as $id => $definition ) {
+			if ( isset( $definition[ Semantics::KEY ] ) ) {
+				$semantics[ $id ] = $definition[ Semantics::KEY ];
+			}
+		}
+
+		return $semantics;
+	}
+
+	/**
+	 * The frontend renders widget classes and styles, and prints semantics, so the compiled cache keeps only what
+	 * they read. Semantics are compiled so instances can be read without the definition's `general`.
 	 */
 	private function get_render_definitions(): array {
 		$keys = array_flip( self::RENDER_DEFINITION_KEYS );
 
 		return array_map(
-			fn ( array $definition ) => array_intersect_key( $definition, $keys ),
+			function ( array $definition ) use ( $keys ) {
+				$render_definition = array_intersect_key( $definition, $keys );
+				$semantics = Semantics::compile( $definition );
+
+				if ( null !== $semantics ) {
+					$render_definition[ Semantics::KEY ] = $semantics;
+				}
+
+				return $render_definition;
+			},
 			$this->get_registry()->all()
 		);
 	}

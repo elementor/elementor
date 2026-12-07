@@ -120,6 +120,15 @@
 			"max": 10
 		}
 	],
+	"semantics": {
+		"type": "Offer",
+		"properties": {
+			"name": { "part": "title", "prop": "title" },
+			"price": { "part": "price", "prop": "paragraph", "parse": "price" },
+			"url": { "part": "button", "prop": "link" },
+			"description": { "repeater": "features", "part": "feature_text", "prop": "paragraph" }
+		}
+	},
 	"style": {
 		"defaults": {
 			"root": {

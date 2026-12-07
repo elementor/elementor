@@ -33,6 +33,7 @@
 			}
 		},
 		"style": { "$ref": "#/definitions/style" },
+		"semantics": { "$ref": "#/definitions/semantics" },
 		"part_renames": {
 			"type": "object",
 			"description": "Per older instance version, a map of old part name to new part name, so the panel still finds atoms in copies dropped from that version.",
@@ -148,6 +149,45 @@
 			"properties": {
 				"part": { "$ref": "#/definitions/partName" },
 				"prop": { "$ref": "#/definitions/nonEmptyString" }
+			}
+		},
+		"semantics": {
+			"type": "object",
+			"description": "What the widget means, for agents and search: a schema.org type and the part prop that holds each of its properties. Every instance is published as that type (JSON-LD on the page, structured data in MCP previews).",
+			"required": [ "type", "properties" ],
+			"additionalProperties": false,
+			"properties": {
+				"type": {
+					"type": "string",
+					"pattern": "^[A-Z][A-Za-z0-9]*$",
+					"description": "A schema.org type name, for example Offer, Product, Person, Event or Question."
+				},
+				"properties": {
+					"type": "object",
+					"minProperties": 1,
+					"patternProperties": {
+						"^[a-z][A-Za-z0-9]*$": { "$ref": "#/definitions/semanticProperty" }
+					},
+					"additionalProperties": false
+				}
+			}
+		},
+		"semanticProperty": {
+			"type": "object",
+			"required": [ "part", "prop" ],
+			"additionalProperties": false,
+			"properties": {
+				"part": { "$ref": "#/definitions/partName" },
+				"prop": { "$ref": "#/definitions/nonEmptyString" },
+				"repeater": {
+					"$ref": "#/definitions/partName",
+					"description": "Set for a part inside a repeater item: the property gets one value per item."
+				},
+				"parse": {
+					"type": "string",
+					"enum": [ "price" ],
+					"description": "price: read an amount and a currency from text such as \"$29 / month\", into price and priceCurrency."
+				}
 			}
 		},
 		"partReference": {

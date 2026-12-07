@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elementor widget preview</title>
+<style>
+	:root {
+		color-scheme: light dark;
+		--ecw-bg: var(--color-background-primary, light-dark(#ffffff, #1f1f1f));
+		--ecw-bg-muted: var(--color-background-secondary, light-dark(#f4f4f5, #2a2a2a));
+		--ecw-text: var(--color-text-primary, light-dark(#18181b, #f4f4f5));
+		--ecw-text-muted: var(--color-text-secondary, light-dark(#71717a, #a1a1aa));
+		--ecw-border: var(--color-border-primary, light-dark(#e4e4e7, #3f3f46));
+		--ecw-accent: light-dark(#92003b, #f0abfc);
+		--ecw-radius: var(--border-radius-md, 8px);
+		--ecw-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+	}
+	html, body { margin: 0; padding: 0; background: transparent; }
+	.ecw { font-family: var(--ecw-font); color: var(--ecw-text); font-size: 13px; line-height: 1.4; }
+	.ecw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px; border-bottom: 1px solid var(--ecw-border); }
+	.ecw-title { font-weight: 600; margin-inline-end: auto; }
+	.ecw-title small { font-weight: 400; color: var(--ecw-text-muted); margin-inline-start: 6px; }
+	.ecw-preset { display: inline-flex; align-items: center; gap: 6px; }
+	.ecw-preset-label { color: var(--ecw-text-muted); }
+	.ecw-options { display: inline-flex; border: 1px solid var(--ecw-border); border-radius: var(--ecw-radius); overflow: hidden; }
+	.ecw-options button { font: inherit; color: inherit; background: transparent; border: 0; padding: 3px 10px; cursor: pointer; }
+	.ecw-options button + button { border-inline-start: 1px solid var(--ecw-border); }
+	.ecw-options button[aria-pressed="true"] { background: var(--ecw-bg-muted); font-weight: 600; }
+	.ecw-options button:disabled { cursor: progress; opacity: .6; }
+	.ecw-stage { padding: 24px; background: #ffffff; color: #000000; display: flex; justify-content: center; }
+	.ecw-stage > .elementor { width: 100%; max-width: 420px; }
+	.ecw-stage.is-loading { opacity: .5; transition: opacity .15s; }
+	.ecw-data { border-top: 1px solid var(--ecw-border); }
+	.ecw-data summary { cursor: pointer; padding: 10px 12px; color: var(--ecw-text-muted); }
+	.ecw-data summary strong { color: var(--ecw-text); font-weight: 600; }
+	.ecw-data pre { margin: 0; padding: 0 12px 12px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+	.ecw-empty, .ecw-error { padding: 16px 12px; color: var(--ecw-text-muted); }
+	.ecw-error { color: light-dark(#b91c1c, #fca5a5); }
+</style>
+<style id="ecw-widget-css"></style>
+</head>
+<body>
+<div class="ecw" id="ecw">
+	<div class="ecw-empty" id="ecw-status">Loading the widget preview…</div>
+</div>
+<script>
+( function () {
+	'use strict';
+
+	var PROTOCOL_VERSION = '2026-01-26';
+	var nextId = 1;
+	var pending = {};
+	var state = { renderTool: null, args: {}, data: null, busy: false };
+	var root = document.getElementById( 'ecw' );
+
+	function send( message ) {
+		window.parent.postMessage( Object.assign( { jsonrpc: '2.0' }, message ), '*' );
+	}
+
+	function request( method, params ) {
+		var id = nextId++;
+		send( { id: id, method: method, params: params || {} } );
+		return new Promise( function ( resolve, reject ) {
+			pending[ id ] = { resolve: resolve, reject: reject };
+		} );
+	}
+
+	function notify( method, params ) {
+		send( { method: method, params: params || {} } );
+	}
+
+	window.addEventListener( 'message', function ( event ) {
+		var message = event.data;
+
+		if ( event.source !== window.parent || ! message || '2.0' !== message.jsonrpc ) {
+			return;
+		}
+
+		if ( message.id !== undefined && pending[ message.id ] && ! message.method ) {
+			var entry = pending[ message.id ];
+			delete pending[ message.id ];
+			return message.error ? entry.reject( message.error ) : entry.resolve( message.result );
+		}
+
+		switch ( message.method ) {
+			case 'ui/notifications/tool-input':
+				state.args = ( message.params && message.params.arguments ) || {};
+				break;
+			case 'ui/notifications/tool-result':
+				onToolResult( message.params || {} );
+				break;
+			case 'ui/notifications/host-context-changed':
+				applyHostContext( message.params || {} );
+				break;
+			case 'ui/resource-teardown':
+				send( { id: message.id, result: {} } );
+				break;
+			case 'ping':
+				send( { id: message.id, result: {} } );
+				break;
+		}
+	} );
+
+	function applyHostContext( context ) {
+		if ( context.theme ) {
+			document.documentElement.style.colorScheme = context.theme;
+		}
+
+		var variables = context.styles && context.styles.variables;
+
+		Object.keys( variables || {} ).forEach( function ( name ) {
+			if ( variables[ name ] ) {
+				document.documentElement.style.setProperty( name, variables[ name ] );
+			}
+		} );
+	}
+
+	function structured( result ) {
+		if ( result && result.structuredContent ) {
+			return result.structuredContent;
+		}
+
+		var text = result && result.content && result.content[ 0 ] && result.content[ 0 ].text;
+
+		try {
+			return text ? JSON.parse( text ) : null;
+		} catch ( e ) {
+			return null;
+		}
+	}
+
+	function onToolResult( result ) {
+		var data = structured( result );
+
+		if ( result.isError || ! data || ! data.render ) {
+			return showError( 'The preview tool returned no widget.' );
+		}
+
+		state.renderTool = data.render.tool;
+		state.args = data.render.arguments || state.args;
+		state.data = data;
+		render();
+	}
+
+	function render() {
+		setBusy( true );
+
+		request( 'tools/call', { name: state.renderTool, arguments: state.args } )
+			.then( function ( result ) {
+				var preview = structured( result );
+
+				if ( ( result && result.isError ) || ! preview || 'string' !== typeof preview.html ) {
+					throw new Error( 'render failed' );
+				}
+
+				draw( preview );
+			} )
+			.catch( function () {
+				showError( 'Couldn’t render the widget. The site may be unreachable from this chat.' );
+			} )
+			.then( function () {
+				setBusy( false );
+			} );
+	}
+
+	function draw( preview ) {
+		document.getElementById( 'ecw-widget-css' ).textContent = preview.css || '';
+		root.textContent = '';
+
+		root.appendChild( drawBar( preview.presets || [] ) );
+
+		var stage = el( 'div', 'ecw-stage' );
+		var wrapper = el( 'div', preview.wrapper_classes || 'elementor' );
+		wrapper.innerHTML = preview.html;
+		stage.appendChild( wrapper );
+		root.appendChild( stage );
+
+		root.appendChild( drawData( preview.semantics ) );
+	}
+
+	function drawBar( presets ) {
+		var bar = el( 'div', 'ecw-bar' );
+		var widget = ( state.data && state.data.widget ) || {};
+		var title = el( 'div', 'ecw-title', widget.title || 'Widget' );
+		title.appendChild( el( 'small', '', widget.id || '' ) );
+		bar.appendChild( title );
+
+		presets.forEach( function ( preset ) {
+			var group = el( 'div', 'ecw-preset' );
+			group.appendChild( el( 'span', 'ecw-preset-label', preset.label ) );
+
+			var options = el( 'div', 'ecw-options' );
+			options.setAttribute( 'role', 'group' );
+			options.setAttribute( 'aria-label', preset.label );
+
+			preset.options.forEach( function ( option ) {
+				var button = el( 'button', '', option.label );
+				button.type = 'button';
+				button.setAttribute( 'aria-pressed', String( option.id === preset.active ) );
+				button.addEventListener( 'click', function () {
+					choosePreset( preset.id, option.id );
+				} );
+				options.appendChild( button );
+			} );
+
+			group.appendChild( options );
+			bar.appendChild( group );
+		} );
+
+		return bar;
+	}
+
+	function drawData( semantics ) {
+		var details = el( 'details', 'ecw-data' );
+		var summary = el( 'summary' );
+
+		if ( ! semantics ) {
+			summary.textContent = 'No semantics: agents see this widget as plain text.';
+			details.appendChild( summary );
+			return details;
+		}
+
+		summary.appendChild( document.createTextNode( 'What agents read: ' ) );
+		summary.appendChild( el( 'strong', '', 'schema.org/' + semantics[ '@type' ] ) );
+		details.appendChild( summary );
+		details.appendChild( el( 'pre', '', JSON.stringify( semantics, null, 2 ) ) );
+
+		return details;
+	}
+
+	function choosePreset( presetId, optionId ) {
+		if ( state.busy ) {
+			return;
+		}
+
+		var presets = Object.assign( {}, state.args.presets || {} );
+		presets[ presetId ] = optionId;
+		state.args = Object.assign( {}, state.args, { presets: presets } );
+		render();
+	}
+
+	function setBusy( busy ) {
+		state.busy = busy;
+
+		var stage = root.querySelector( '.ecw-stage' );
+
+		if ( stage ) {
+			stage.classList.toggle( 'is-loading', busy );
+		}
+
+		root.querySelectorAll( '.ecw-options button' ).forEach( function ( button ) {
+			button.disabled = busy;
+		} );
+	}
+
+	function showError( text ) {
+		root.textContent = '';
+		root.appendChild( el( 'div', 'ecw-error', text ) );
+	}
+
+	function el( tag, className, text ) {
+		var node = document.createElement( tag );
+
+		if ( className ) {
+			node.className = className;
+		}
+
+		if ( text ) {
+			node.textContent = text;
+		}
+
+		return node;
+	}
+
+	// Links in the preview open in the user's browser, through the host.
+	document.addEventListener( 'click', function ( event ) {
+		var link = event.target.closest && event.target.closest( '.ecw-stage a[href]' );
+
+		if ( ! link ) {
+			return;
+		}
+
+		event.preventDefault();
+
+		if ( /^https?:/i.test( link.href ) ) {
+			request( 'ui/open-link', { url: link.href } ).catch( function () {} );
+		}
+	} );
+
+	new ResizeObserver( function () {
+		notify( 'ui/notifications/size-changed', {
+			width: Math.ceil( document.documentElement.scrollWidth ),
+			height: Math.ceil( document.documentElement.scrollHeight ),
+		} );
+	} ).observe( document.body );
+
+	request( 'ui/initialize', {
+		protocolVersion: PROTOCOL_VERSION,
+		appInfo: { name: 'elementor-composite-widget-preview', version: '0.1.0' },
+		appCapabilities: { availableDisplayModes: [ 'inline' ] },
+	} )
+		.then( function ( result ) {
+			applyHostContext( ( result && result.hostContext ) || {} );
+		} )
+		.catch( function () {} )
+		.then( function () {
+			notify( 'ui/notifications/initialized' );
+		} );
+}() );
+</script>
+</body>
+</html>

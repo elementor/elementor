@@ -10,6 +10,9 @@ use Elementor\MCP\Composer\Admin\Page as Mcp_Admin_Page;
 use Elementor\MCP\Composer\Mcp\Registry as Shared_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Composite_Widgets_Resource_Ability;
 use Elementor\Modules\CompositeWidgets\Mcp\Manage_Widget_Pro_Features_Discovery_Ability;
+use Elementor\Modules\CompositeWidgets\Mcp\Preview\Preview_Widget_Ability;
+use Elementor\Modules\CompositeWidgets\Mcp\Preview\Render_Widget_Preview_Ability;
+use Elementor\Modules\CompositeWidgets\Mcp\Preview\Widget_Preview_App_Resource_Ability;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\EditorOne\Classes\Menu_Data_Provider;
 use Elementor\Modules\Mcp\Abilities\Ability_Hooks;
@@ -280,7 +283,12 @@ class Module extends BaseModule {
 			return [];
 		}
 
-		$abilities = [ new Composite_Widgets_Resource_Ability() ];
+		$abilities = [
+			new Composite_Widgets_Resource_Ability(),
+			new Preview_Widget_Ability(),
+			new Render_Widget_Preview_Ability(),
+			new Widget_Preview_App_Resource_Ability(),
+		];
 
 		if ( ! Utils::has_pro() ) {
 			$abilities[] = new Manage_Widget_Pro_Features_Discovery_Ability();
