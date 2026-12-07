@@ -52,8 +52,16 @@ export function createPanel< TOnOpenReturn >( {
 		},
 		usePanelStatus,
 		usePanelActions,
-		isPanelOpen: () => selectOpenId( getState() ) === id && isRouteActive( V2_PANEL ),
+		isPanelOpen: () => isPanelOpen( id ),
 	};
+}
+
+export function isPanelOpen( id: PanelDeclaration[ 'id' ] ) {
+	return selectOpenId( getState() ) === id && isRouteActive( V2_PANEL );
+}
+
+export function useOpenPanelId() {
+	return useSelector( selectOpenId );
 }
 
 export function registerPanel( {

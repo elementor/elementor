@@ -329,6 +329,28 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 				editor.getPreviewFrame().locator( `.elementor-element-${ divBlockId }.elementor-element-editable` ),
 			).toBeVisible();
 		} );
+
+		await test.step( 'The element settings are back and the Widgets panel is not', async () => {
+			// The editable class alone also passes without a re-select, so check the editing panel itself.
+			await expect( page.locator( '[id^="tabpanel-"][id$="-settings"]' ) ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+		} );
+	} );
+
+	test( 'Closing Design System opened from the Class Manager restores the element settings', async () => {
+		await test.step( 'Open Design System from the Class Manager button of a selected element', async () => {
+			const divBlockId = await editor.addElement( { elType: 'e-div-block' }, 'document' );
+			await designSystem.openFromClassManagerButton( editor, divBlockId );
+		} );
+
+		await test.step( 'Close the panel from the rail', async () => {
+			await designSystem.closeFromSidebarRail();
+		} );
+
+		await test.step( 'The element editing panel is back and the Widgets panel is not', async () => {
+			await expect( page.locator( '[id^="tab-"][id$="-settings"]' ) ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+		} );
 	} );
 
 	test( 'No Close button in the Design System panel header in the sidebar layout', async () => {
@@ -425,7 +447,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			await designSystem.getSidebarRailButton( 'Design System' ).click();
 			await designSystem.switchToVariablesFromHome();
 			await designSystem.addVariableButton.click();
-			await page.getByTestId( 'variable-manager-create-menu' ).getByRole( 'menuitem' ).first().click();
+			await page.getByTestId( 'variable-manager-create-menu' ).getByRole( 'menuitem', { name: 'Color' } ).click();
 		} );
 
 		await test.step( 'Clicking Add Element opens the dialog and does not navigate', async () => {

@@ -2,13 +2,20 @@ import * as React from 'react';
 import { renderWithTheme } from 'test-utils';
 import { type V1Element } from '@elementor/editor-elements';
 import {
+	__privateIsRouteActive as isRouteActive,
 	__privateRunCommand as runCommand,
 	__privateUseRouteStatus as useRouteStatus,
 } from '@elementor/editor-v1-adapters';
-import { __createStore, __deleteStore, __registerSlice, __StoreProvider as StoreProvider } from '@elementor/store';
+import {
+	__createStore,
+	__deleteStore,
+	__dispatch,
+	__registerSlice,
+	__StoreProvider as StoreProvider,
+} from '@elementor/store';
 import { act, fireEvent, renderHook, screen } from '@testing-library/react';
 
-import { createPanel, type PanelDeclaration, registerPanel } from '../api';
+import { createPanel, isPanelOpen, type PanelDeclaration, registerPanel } from '../api';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '../components/external';
 import Panels from '../components/internal/panels';
 import { slice } from '../store';
@@ -396,6 +403,52 @@ describe( 'panels api', () => {
 				container: MOCK_CONTAINER,
 			} );
 		} );
+	} );
+} );
+
+describe( 'isPanelOpen', () => {
+	beforeEach( () => {
+		__registerSlice( slice );
+		__createStore();
+	} );
+
+	afterEach( () => {
+		__deleteStore();
+	} );
+
+	it( 'should be true only when the panel is the open one and the V2 route is active', () => {
+		// Arrange.
+		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/v2' );
+		__dispatch( slice.actions.open( 'editing-panel' ) );
+
+		// Assert.
+		expect( isPanelOpen( 'editing-panel' ) ).toBe( true );
+	} );
+
+	it( 'should be false when a different panel is the open one', () => {
+		// Arrange.
+		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/v2' );
+		__dispatch( slice.actions.open( 'design-system' ) );
+
+		// Assert.
+		expect( isPanelOpen( 'editing-panel' ) ).toBe( false );
+	} );
+
+	it( 'should be false when the V2 route is not active', () => {
+		// Arrange.
+		jest.mocked( isRouteActive ).mockReturnValue( false );
+		__dispatch( slice.actions.open( 'editing-panel' ) );
+
+		// Assert.
+		expect( isPanelOpen( 'editing-panel' ) ).toBe( false );
+	} );
+
+	it( 'should be false when no panel is open', () => {
+		// Arrange.
+		jest.mocked( isRouteActive ).mockReturnValue( true );
+
+		// Assert.
+		expect( isPanelOpen( 'editing-panel' ) ).toBe( false );
 	} );
 } );
 

@@ -1,4 +1,6 @@
+import { GLOBAL_STYLES_IMPORTED_EVENT } from '@elementor/editor-canvas';
 import { type ElementsPanelTab, getPublishedElementsPanelTab } from '@elementor/editor-elements-panel';
+import { __isPanelOpen as isPanelOpen } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import {
 	__privateIsRouteActive as isRouteActive,
@@ -19,8 +21,16 @@ type ExtendedWindow = Window & {
 	};
 };
 
-const GLOBALS_CHANGED_EVENTS = [ 'classes:updated', 'variables:updated', 'default-styles:updated' ];
+const GLOBALS_CHANGED_EVENTS = [
+	'classes:updated',
+	'variables:updated',
+	'default-styles:updated',
+	GLOBAL_STYLES_IMPORTED_EVENT,
+];
 const EDITOR_ROUTE = 'panel/editor';
+// Id of the V2 editing panel (editor-editing-panel/src/panel.ts). Atomic widgets open it instead of the V1 editor
+// route; editor-editing-panel is not imported here to avoid a dependency on it.
+const EDITING_PANEL_ID = 'editing-panel';
 
 let pendingContext: OpenContext | null = null;
 let session: Session | null = null;
@@ -31,7 +41,9 @@ function getSelectedElementId(): string | null {
 
 function readOpenContext(): OpenContext {
 	const elementId = getSelectedElementId();
-	const cameFromEditor = isEditorExperienceEnabled() ? isRouteActive( EDITOR_ROUTE ) : true;
+	const cameFromEditor = isEditorExperienceEnabled()
+		? isRouteActive( EDITOR_ROUTE ) || isPanelOpen( EDITING_PANEL_ID )
+		: true;
 
 	if ( elementId && cameFromEditor ) {
 		return { kind: 'editor', elementId };
@@ -51,16 +63,26 @@ export function captureOpenContext() {
 }
 
 export function startSession() {
-	if ( session ) {
-		pendingContext = null;
-
+	if ( session && ! pendingContext ) {
 		return;
 	}
 
-	session = { context: pendingContext ?? readOpenContext(), globalsChanged: false };
+	// A fresh capture means a new open. Replace a stale session instead of dropping the capture, but keep its
+	// globals-changed flag since the document was never reloaded for it.
+	const globalsChanged = session?.globalsChanged ?? false;
+
+	if ( session ) {
+		removeListeners();
+	}
+
+	session = { context: pendingContext ?? readOpenContext(), globalsChanged };
 	pendingContext = null;
 
 	GLOBALS_CHANGED_EVENTS.forEach( ( eventName ) => window.addEventListener( eventName, handleGlobalsChanged ) );
+}
+
+function removeListeners() {
+	GLOBALS_CHANGED_EVENTS.forEach( ( eventName ) => window.removeEventListener( eventName, handleGlobalsChanged ) );
 }
 
 export function endSession() {
@@ -74,7 +96,7 @@ export function endSession() {
 
 	session = null;
 
-	GLOBALS_CHANGED_EVENTS.forEach( ( eventName ) => window.removeEventListener( eventName, handleGlobalsChanged ) );
+	removeListeners();
 
 	return ended;
 }

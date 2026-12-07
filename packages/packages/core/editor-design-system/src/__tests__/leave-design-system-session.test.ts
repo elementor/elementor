@@ -6,6 +6,10 @@ import { endSession, startSession } from '../design-system-session';
 import { leaveDesignSystem } from '../leave-design-system';
 
 jest.mock( '@elementor/editor-documents', () => ( { reloadCurrentDocument: jest.fn( () => Promise.resolve() ) } ) );
+jest.mock( '@elementor/editor-canvas', () => ( {
+	GLOBAL_STYLES_IMPORTED_EVENT: 'elementor/global-styles/imported',
+} ) );
+jest.mock( '@elementor/editor-panels', () => ( { __isPanelOpen: jest.fn( () => false ) } ) );
 jest.mock( '@elementor/editor-elements-panel', () => ( {
 	getPublishedElementsPanelTab: jest.fn( () => 'elements' ),
 	setElementsPanelRestoreTab: jest.fn(),
