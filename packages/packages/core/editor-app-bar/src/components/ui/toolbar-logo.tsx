@@ -86,7 +86,9 @@ export default function ToolbarLogo( { alignWithSidebar = false, ...props }: Too
 				sx={ alignWithSidebar ? { fontSize: SIDEBAR_LOGO_SIZE } : undefined }
 				titleAccess={ __( 'Elementor Logo', 'elementor' ) }
 			/>
-			<CollapseIcon open={ !! props.selected } fontSize="small" data-testid={ LOGO_CHEVRON_TEST_ID } />
+			{ alignWithSidebar && (
+				<CollapseIcon open={ !! props.selected } fontSize="small" data-testid={ LOGO_CHEVRON_TEST_ID } />
+			) }
 		</StyledToggleButton>
 	);
 }

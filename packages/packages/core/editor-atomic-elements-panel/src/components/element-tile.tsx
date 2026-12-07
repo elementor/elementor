@@ -21,8 +21,8 @@ const PREVIEW_CLASS = 'e-atomic-tile-preview';
 
 const LOCK_SX = {
 	position: 'absolute',
-	top: 4,
-	insetInlineEnd: 4,
+	top: 8,
+	insetInlineEnd: 8,
 	// `&&` doubles the generated class so (0,2,0) beats the eicons `font-size: inherit` rule regardless of order.
 	'&&': { fontSize: 14 },
 	lineHeight: 1,

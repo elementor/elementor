@@ -5,12 +5,13 @@ import {
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
-import { AtomIcon, WidgetsGridIcon } from '@elementor/icons';
+import { AtomIcon } from '@elementor/icons';
 import { ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../consts';
 import { useIsDragging } from '../hooks/use-is-dragging';
+import { LegacyElementsIcon } from './legacy-elements-icon';
 
 export type ElementsPanelSwitcherProps = {
 	value: ElementsPanelSelection;
@@ -82,7 +83,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 				data-guided-tour="legacy-elements-switch"
 				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
 			>
-				<WidgetsGridIcon sx={ { fontSize: ICON_SIZE } } />
+				<LegacyElementsIcon sx={ { fontSize: ICON_SIZE } } />
 			</ToggleButton>
 		</ToggleButtonGroup>
 	);

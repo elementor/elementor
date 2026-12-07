@@ -104,7 +104,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( screen.getByRole( 'button', { name: selectedName } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
-	it( 'should render the legacy option with the widgets grid icon that inherits the text color', () => {
+	it( 'should render the legacy option with the six squares icon that inherits the text color', () => {
 		// Arrange & Act.
 		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
 
@@ -112,7 +112,7 @@ describe( 'ElementsPanelSwitcher', () => {
 		/* eslint-disable testing-library/no-node-access */
 		const icon = screen.getByRole( 'button', { name: 'Legacy elements panel' } ).querySelector( 'svg' );
 		expect( icon ).toBeInTheDocument();
-		expect( icon ).toHaveAttribute( 'viewBox', '0 0 24 24' );
+		expect( icon ).toHaveAttribute( 'viewBox', '0 0 240 240' );
 		expect( icon?.querySelector( 'path' ) ).not.toHaveAttribute( 'fill' );
 		/* eslint-enable testing-library/no-node-access */
 	} );

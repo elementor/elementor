@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useLayoutEffect, useRef } from 'react';
-import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
+import { Panel, PanelBody, PanelHeader, PanelStickyPromotion } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -29,12 +29,6 @@ const HEADER_SX = {
 	borderColor: 'divider',
 };
 
-const TITLE_SX = {
-	flex: 1,
-	textAlign: 'start',
-	'&.MuiTypography-root': { fontSize: 15, fontWeight: 700, lineHeight: '15px' },
-};
-
 const TABS_SX = {
 	flexShrink: 0,
 	minHeight: 42,
@@ -52,6 +46,8 @@ const TABS_SX = {
 		'&.Mui-selected': { color: 'text.primary' },
 	},
 };
+
+const PANEL_BOTTOM_GAP = 16;
 
 const PANEL_BODY_SX = { position: 'relative', height: 'auto', flex: 1, minHeight: 0 };
 
@@ -107,12 +103,12 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 		<ErrorBoundary fallback={ <AtomicPanelFallback close={ close } /> }>
 			<Panel>
 				<PanelHeader sx={ HEADER_SX }>
-					<PanelHeaderTitle sx={ TITLE_SX }>{ __( 'Add', 'elementor' ) }</PanelHeaderTitle>
 					{ /* The sidebar chrome header already adds an 8px end padding; Figma wants 16px in total. */ }
 					<Box
 						sx={ {
 							display: 'flex',
 							alignItems: 'center',
+							marginInlineStart: 'auto',
 							paddingInlineStart: 1.5,
 							paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
 						} }
@@ -145,7 +141,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 					sx={ { ...PANEL_BODY_SX, overflowY: hasPerfectScrollbar() ? 'hidden' : 'auto' } }
 					onKeyDown={ onKeyDown }
 				>
-					<div ref={ contentRef }>
+					<div ref={ contentRef } style={ { paddingBlockEnd: PANEL_BOTTOM_GAP } }>
 						{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
 						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
 							<ElementsTab />

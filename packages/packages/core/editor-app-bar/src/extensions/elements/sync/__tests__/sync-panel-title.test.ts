@@ -48,7 +48,7 @@ describe( '@elementor/editor-app-bar - syncPanelTitle', () => {
 		);
 
 		// Assert.
-		expect( mockSetTitle ).toHaveBeenCalledWith( 'Add' );
+		expect( mockSetTitle ).toHaveBeenCalledWith( 'Elements' );
 	} );
 
 	it( 'should change the panel title when V1 is ready and the elements panel is open', () => {
@@ -60,7 +60,7 @@ describe( '@elementor/editor-app-bar - syncPanelTitle', () => {
 		window.dispatchEvent( new CustomEvent( 'elementor/initialized' ) );
 
 		// Assert.
-		expect( mockSetTitle ).toHaveBeenCalledWith( 'Add' );
+		expect( mockSetTitle ).toHaveBeenCalledWith( 'Elements' );
 		expect( mockIsRouteActive ).toHaveBeenCalledWith( 'panel/elements' );
 	} );
 

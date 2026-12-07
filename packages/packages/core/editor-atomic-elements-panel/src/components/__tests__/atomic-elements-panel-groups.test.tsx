@@ -106,7 +106,7 @@ describe( 'AtomicElementsPanel groups', () => {
 		expect( screen.getByRole( 'main' ) ).toHaveClass( 'e-elements-panel-enter' );
 	} );
 
-	it( 'should show the panel title as "Add"', () => {
+	it( 'should not show a panel title', () => {
 		// Arrange.
 		jest.mocked( useAtomicWidgets ).mockReturnValue( widgets as never );
 
@@ -114,7 +114,7 @@ describe( 'AtomicElementsPanel groups', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 
 		// Assert.
-		expect( screen.getByText( 'Add' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Add' ) ).not.toBeInTheDocument();
 	} );
 } );
 
