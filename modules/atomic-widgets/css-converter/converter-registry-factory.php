@@ -312,7 +312,6 @@ class Converter_Registry_Factory {
 		'cursor',
 		'border-style',
 		'outline-style',
-		'pointer-events',
 		'mix-blend-mode',
 		'display',
 		'flex-direction',

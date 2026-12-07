@@ -113,7 +113,6 @@ export const STYLE_SECTIONS: StyleSectionDefinition[] = [
 			'backdrop-filter',
 			'transform-origin',
 			'transition',
-			'pointer-events',
 		],
 	},
 ];

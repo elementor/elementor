@@ -390,24 +390,6 @@ describe( 'styles prop resolver', () => {
 			},
 		},
 		{
-			name: 'pointer-events none',
-			props: {
-				'pointer-events': stringPropTypeUtil.create( 'none' ),
-			},
-			expected: {
-				'pointer-events': 'none',
-			},
-		},
-		{
-			name: 'pointer-events auto',
-			props: {
-				'pointer-events': stringPropTypeUtil.create( 'auto' ),
-			},
-			expected: {
-				'pointer-events': 'auto',
-			},
-		},
-		{
 			name: 'cursor',
 			props: {
 				cursor: stringPropTypeUtil.create( 'grab' ),

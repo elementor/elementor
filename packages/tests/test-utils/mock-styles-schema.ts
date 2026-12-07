@@ -1042,15 +1042,6 @@ export const mockStylesSchema = {
 			],
 		},
 	},
-	'pointer-events': {
-		kind: 'plain',
-		key: 'string',
-		default: null,
-		meta: {},
-		settings: {
-			enum: [ 'auto', 'none' ],
-		},
-	},
 	cursor: {
 		kind: 'plain',
 		key: 'string',
