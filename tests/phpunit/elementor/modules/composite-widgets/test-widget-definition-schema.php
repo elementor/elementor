@@ -71,6 +71,17 @@ class Test_Widget_Definition_Schema extends TestCase {
 		$this->assertSame( Style_Preset_Rules::MAX_OPTIONS_PER_PRESET, $max_options );
 	}
 
+	public function test_presets_limit__matches_the_schema_description() {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+
+		// Act.
+		$description = $schema['definitions']['styleSection']['properties']['fields']['description'];
+
+		// Assert.
+		$this->assertStringContainsString( 'at most ' . Style_Preset_Rules::MAX_PRESETS . ' presets', $description );
+	}
+
 	public function test_preset_option_with_empty_styles__matches_schema() {
 		// Arrange.
 		$definition = $this->read_json( self::ICON_BUTTON_FIXTURE );

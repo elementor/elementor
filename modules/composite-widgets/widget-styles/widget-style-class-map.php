@@ -17,6 +17,7 @@ class Widget_Style_Class_Map {
 	const VARIANTS_KEY = 'variants';
 	const PROPS_KEY = 'props';
 	const CUSTOM_CSS_KEY = 'custom_css';
+	const RAW_KEY = 'raw';
 
 	/**
 	 * @return array{defaults: array<string, string>, presets: array<string, array<string, array<string, string>>>}
@@ -61,7 +62,7 @@ class Widget_Style_Class_Map {
 
 	private static function has_declarations( $style ): bool {
 		foreach ( $style[ self::VARIANTS_KEY ] ?? [] as $variant ) {
-			if ( ! empty( $variant[ self::PROPS_KEY ] ) || ! empty( $variant[ self::CUSTOM_CSS_KEY ] ) ) {
+			if ( ! empty( $variant[ self::PROPS_KEY ] ) || ! empty( $variant[ self::CUSTOM_CSS_KEY ][ self::RAW_KEY ] ) ) {
 				return true;
 			}
 		}
