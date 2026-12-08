@@ -7,13 +7,13 @@ Use `e-menu` for every navigation, dropdown or hamburger. Build the whole menu i
 ```
 e-menu                  root <nav>
 ├─ e-menu-items         exactly 1; 1+ entries
-│  └─ e-menu-entry      one per link; setting submenu; exactly 1 item
-│     ├─ e-menu-item    exactly 1; setting link; holds the label (e.g. e-paragraph)
+│  └─ e-menu-entry      one per top-level link; sub-links are never entries; setting submenu; exactly 1 item
+│     ├─ e-menu-item    exactly 1; setting link; holds one e-paragraph label
 │     └─ e-menu-submenu Pro, only when submenu is true; holds sub-links
 └─ e-menu-toggle       exactly 1; closed and open states, each with an e-svg
 ```
 
-The server adds `e-menu-submenu-trigger` for `submenu: true`. Never write it.
+The server adds `e-menu-submenu-trigger`. Never write it.
 
 ## Required
 
@@ -21,18 +21,17 @@ The server adds `e-menu-submenu-trigger` for `submenu: true`. Never write it.
 - `link` on every `e-menu-item`.
 - `label-open` and `label-close` on `e-menu-toggle`.
 - Both toggle states.
-- 1+ entries, each with exactly one `e-menu-item`.
 
 ## Forbidden
 
 - `e-menu-submenu` on an entry whose `submenu` is not true.
 - A second `e-menu-items`, `e-menu-toggle` or `e-menu-item` in one parent.
 - A link inside an `e-menu-item` that has a `link`.
-- Hand-written ARIA, roles or open/close behavior; values outside the Settings list.
+- Hand-written ARIA, roles or open/close behavior; values outside Settings.
 
 ## Header
 
-Add a header only if the prompt mentions a header, logo or CTA. Otherwise the menu is the flat root.
+Add a header only if the prompt names a logo, header or CTA; else the menu is the flat root.
 
 ```xml
 <e-flexbox configuration-id="header">
@@ -42,11 +41,11 @@ Add a header only if the prompt mentions a header, logo or CTA. Otherwise the me
 </e-flexbox>
 ```
 
-Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 auto; justify-content: flex-end;`.
+Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 auto; justify-content: flex-end;`. Collapsed, the menu is `position: relative` (the open list anchors left); `flex-end` keeps the toggle right.
 
 ## Skeleton
 
-Icon names are examples; use `elementor/find-icons` output.
+Icons: `elementor/find-icons` output.
 
 ```xml
 <e-menu configuration-id="menu">
@@ -78,38 +77,33 @@ Icon names are examples; use `elementor/find-icons` output.
 
 ## Styling
 
-Style only these configuration-ids (wildcards like `item-*` are not keys):
+Required style pass: the bar (`menu`), each item and label (`item-home`, `text-home`...), `toggle`, `icon-closed`, `icon-open`, each card (`submenu-services`). No wildcards.
 
-`menu`, `items`, `item-home`, `item-services`, `submenu-services`, `toggle`, `icon-closed`, `icon-open`
-
-Structural CSS only; colors and fonts use kit variables (`var(--label)`).
-
-- `items`: `display: flex; align-items: center; gap: 1.5rem;`
+Hardcode colors, fonts and sizes when the prompt gives them; use kit variables (`var(--label)`) only when the prompt or site asks. Global classes only when asked. Glow (`text-shadow`): plain CSS, kept as custom CSS when the license allows.
 
 ## Submenus
 
-- Set `submenu` to true and write the sub-links in the same call. Sub-links are `e-paragraph` with a `link`, inside the submenu; a server-added submenu holds placeholders.
+- Set `submenu` to true and write the sub-links in the same call. `e-menu-submenu` holds only `e-paragraph` children, each with a `link`, never an `e-menu-entry`. A server-added submenu holds placeholders.
 
 ## Collapsed layout
 
-Links collapse behind the toggle at `collapse-breakpoint` (default `tablet`). This recipe is for `tablet`; other keys: `@media(--<key>)`.
+Links collapse behind the toggle at `collapse-breakpoint`. Recipe is for `tablet`; other keys: `@media(--<key>)`.
 
 - `items` in `@media(--tablet)`: `flex-direction: column; width: max-content; min-width: 220px;`
 
 ## Settings
 
-- `collapse-breakpoint`: `tablet` by default, or `mobile`, `mobile_extra`, `tablet_extra`, `laptop`, `desktop`, `widescreen`, `none`. `desktop` collapses below Widescreen (every width when Widescreen is off). `desktop` and `widescreen` only if the prompt asks.
+- `collapse-breakpoint`: `tablet` by default, or `mobile`, `mobile_extra`, `tablet_extra`, `laptop`, `desktop`, `widescreen`, `none`. `desktop` collapses at every width when Widescreen is off, below Widescreen otherwise. Use `desktop` or `widescreen` only if the prompt asks; else `tablet`.
 - `open-submenus-on`: `click` (default), `hover`. `collapsed-position`: `overlay` (default), `in-flow`.
 
 ## Errors and fixes
 
-A menu left out of a save is not saved: resend the full Menu in one `build-composition` call. If an old Menu remains, delete it with `elementor/manage-elements` (id from `resolved_xml`) after the new one saves.
+Unsaved menus: resend the full Menu. Delete an old Menu with `elementor/manage-elements` (id from `resolved_xml`) after the new one saves.
 
 | Code | Reason text (starts with) | Fix |
 |------|---------------------------|-----|
-| `menu_structure_element_removed` | "A Menu needs ...", "The <e-menu-toggle> ...", "The Menu already has ..." | Resend with the part fixed |
-| `menu_structure_element_removed` | "A Menu entry needs an <e-menu-item>" | Resend with the label in an `e-menu-item` |
+| `menu_structure_element_removed` | "A Menu needs ...", "The <e-menu-toggle> ...", "The Menu already has ...", "A Menu entry needs an <e-menu-item>" | Resend with the part fixed |
 | `menu_structure_element_removed` | "The Submenu of <e-menu-entry ...> is off" | Resend with `submenu: true`, or without the Submenu |
 | `menu_submenu_refused` | "Submenu creation is not available" | Resend with flat entries |
 | `menu_structure_operation_skipped` | "It is a locked part", "It is the last entry of", "cannot be placed inside" | Edit a locked part, do not delete it; move others into an entry or item |
-| `menu_toggle_icon_added` | "The <e-menu-toggle-closed> or <e-menu-toggle-open> of a Menu had no icon" | Default icon added; replace via manage-elements |
+| `menu_toggle_icon_added` | "The <e-menu-toggle-closed> or <e-menu-toggle-open> of a Menu had no icon" | Default added; replace via manage-elements |

@@ -251,7 +251,7 @@ Use `e-menu` for every navigation, dropdown or hamburger; never plain containers
 Follow this sequence. Ask nothing: pick defaults and list them in the final line.
 
 1. Read `elementor://tools/menu-guide` once. Do not call `get-widget-schemas` or `list-widget-schemas` for menu parts.
-2. Build the whole menu with `dry_run: true` (the only dry run), then save the same input with `dry_run` false.
+2. Build the whole menu with `dry_run: true`, then save the same input with `dry_run` false.
 3. On an error or menu warning, resend the full Menu with the fix (setting fixes: `manage-elements`). At most two fix passes, then stop.
 4. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, including default icons>. Not live until published."
 
