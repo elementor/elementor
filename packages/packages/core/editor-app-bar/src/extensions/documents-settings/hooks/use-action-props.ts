@@ -24,6 +24,7 @@ export default function useActionProps() {
 		: __( 'Document Settings', 'elementor' );
 
 	return {
+		id: 'e-editor-page-settings',
 		title: ButtonTitle,
 		icon: FileSettingsIcon,
 		onClick: () => {

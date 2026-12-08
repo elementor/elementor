@@ -1,4 +1,4 @@
-import { get$e, getElementor, getElementorAiConfig, getElementorFrontend, getWp } from './utils';
+import { get$e, getElementor, getElementorFrontend, getWp } from './utils';
 
 type WaitForElementorOptions = {
 	maxRetries: number;
@@ -28,10 +28,6 @@ export function isElementorEditor(): boolean {
 		}
 	}
 	return false;
-}
-
-export function isElementorAIActive(): boolean {
-	return !! getElementorAiConfig();
 }
 
 export function hasGutenbergUI(): boolean {

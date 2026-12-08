@@ -444,6 +444,21 @@ class Test_Markdown_Endpoint extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'rel="canonical"', $headers['Link'] );
 	}
 
+	public function test_build_response_headers__disables_caching_and_keeps_vary_accept() {
+		// Arrange
+		$post_id = $this->factory()->post->create( [
+			'post_status' => 'publish',
+			'post_title'  => 'No Cache Test Page',
+		] );
+
+		// Act
+		$headers = $this->endpoint->build_response_headers( $post_id );
+
+		// Assert
+		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertSame( 'Accept', $headers['Vary'] );
+	}
+
 	public function test_on_markdown_headers__emits_canonical_and_noindex_headers() {
 		// Arrange
 		$post_id = $this->factory()->post->create( [

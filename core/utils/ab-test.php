@@ -81,6 +81,6 @@ class Ab_Test {
 	 * @return int Random variation ID
 	 */
 	private static function get_random_variation(): int {
-		return mt_rand( 1, 2 );
+		return wp_rand( 1, 2 );
 	}
 }

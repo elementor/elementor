@@ -10,7 +10,7 @@ import { type V1ElementData } from '@elementor/editor-elements';
 import { injectTab } from '@elementor/editor-elements-panel';
 import { embeddedDocumentsManager } from '@elementor/editor-embedded-documents-manager';
 import { registerPanel } from '@elementor/editor-panels';
-import { isSidebarEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
 import { registerDataHook } from '@elementor/editor-v1-adapters';
 import { __registerSlice as registerSlice } from '@elementor/store';
 import { __ } from '@wordpress/i18n';
@@ -93,7 +93,7 @@ export function init() {
 }
 
 function registerComponentsEntry() {
-	if ( isSidebarEnabled() ) {
+	if ( isEditorExperienceEnabled() ) {
 		registerPanel( panel );
 
 		injectIntoLogic( {

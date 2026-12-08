@@ -1,10 +1,10 @@
-import { isSidebarEnabled, sidebarFooter } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarFooter } from '@elementor/editor-sidebar';
 
 import { utilitiesMenu } from '../../locations';
 import useActionProps from './hooks/use-action-props';
 
 export function init() {
-	if ( isSidebarEnabled() ) {
+	if ( isEditorExperienceEnabled() ) {
 		sidebarFooter.registerAction( {
 			id: 'toggle-finder',
 			priority: 30,

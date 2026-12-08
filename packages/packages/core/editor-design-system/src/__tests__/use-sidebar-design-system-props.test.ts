@@ -53,4 +53,16 @@ describe( 'useSidebarDesignSystemProps', () => {
 		expect( result.current.selected ).toBe( true );
 		expect( result.current.onClick ).toBe( onClick );
 	} );
+
+	it( 'should expose a stable id for the guided tour', () => {
+		// Arrange.
+		mockToolbar( false );
+		jest.mocked( useIsLegacyElementsPanelSelected ).mockReturnValue( false );
+
+		// Act.
+		const { result } = renderHook( () => useSidebarDesignSystemProps() );
+
+		// Assert.
+		expect( result.current.id ).toBe( 'e-editor-design-system' );
+	} );
 } );

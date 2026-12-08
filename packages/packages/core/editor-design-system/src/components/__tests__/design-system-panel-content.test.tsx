@@ -66,7 +66,7 @@ const mockClassManagerPanelEmbedded = require( '@elementor/editor-global-classes
 	.ClassManagerPanelEmbedded as jest.Mock;
 
 jest.mock( '@elementor/editor-sidebar', () => ( {
-	isSidebarEnabled: () => false,
+	isEditorExperienceEnabled: () => false,
 } ) );
 
 jest.mock( '@elementor/icons', () => ( {

@@ -83,17 +83,23 @@ class Interactions_Frontend_Handler {
 			return;
 		}
 
-		$this->enqueue_interactions_assets();
+		$this->enqueue_interactions_assets( $elements_with_interactions );
 
 		// Output as JSON script tag
-		$json_data = wp_json_encode( $elements_with_interactions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		$json_data = wp_json_encode( $elements_with_interactions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON data is already encoded
 		echo '<script type="application/json" id="' . Module::SCRIPT_ID_INTERACTIONS_DATA . '">' . $json_data . '</script>';
 	}
 
 	private function elements_with_interactions() {
-		$all_interactions = Interactions_Collector::instance()->get_all();
+		$all_interactions = [];
+
+		foreach ( Interactions_Collector::instance()->get_all() as $element_id => $interactions ) {
+			$all_interactions[ $element_id ] = is_array( $interactions )
+				? Code_Effect_Selected_Option::keep_selected( $interactions )
+				: $interactions;
+		}
 
 		$elements_with_interactions = [];
 
@@ -112,7 +118,9 @@ class Interactions_Frontend_Handler {
 		return $this->config_provider ? call_user_func( $this->config_provider ) : [];
 	}
 
-	private function enqueue_interactions_assets() {
+	private function enqueue_interactions_assets( array $elements_with_interactions ) {
+		Motion_Build::require_build( Motion_Build::for_interactions( $elements_with_interactions ) );
+
 		wp_enqueue_script( Module::HANDLE_MOTION_JS );
 		wp_enqueue_script( Module::HANDLE_FRONTEND );
 

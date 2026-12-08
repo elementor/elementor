@@ -17,6 +17,7 @@ const TOGGLE_CHECK_MODULE_KEYS = {
 	'llms-txt': LLMS_SETTINGS_KEY,
 	'markdown-pages': MARKDOWN_SETTINGS_KEY,
 	'markdown-content': MARKDOWN_SETTINGS_KEY,
+	'code-fence-validity': MARKDOWN_SETTINGS_KEY,
 	'agent-friendly-404s': MARKDOWN_SETTINGS_KEY,
 	'agent-friendly-404': MARKDOWN_SETTINGS_KEY,
 	'webmcp-support': BROWSER_TOOLS_SETTINGS_KEY,

@@ -2,6 +2,7 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
@@ -9,6 +10,8 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Module;
+use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
+use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -25,9 +28,10 @@ class Test_Module extends Elementor_Test_Base {
 	const THIRD_PARTY_ID = 'acme/badge';
 	const LOCKING_WIDGET_ID = 'acme/card';
 	const UNREGISTERED_WIDGET_ID = 'acme/removed';
-	const SITE_WIDGET_TILE = 'composite-widget-site-promo-card';
 
-	public function test_editor_settings__expose_registered_definitions_and_temporary_tiles() {
+	private string $original_atomic_panel_default;
+
+	public function test_editor_settings__expose_registered_definitions_without_panel_presets() {
 		// Arrange.
 		new Module();
 
@@ -38,17 +42,32 @@ class Test_Module extends Elementor_Test_Base {
 		$icon_button = $settings['compositeWidgets'][ self::ICON_BUTTON_ID ];
 
 		$this->assertSame(
-			array_merge( Module::EDITOR_DEFINITION_KEYS, [ Module::EDITOR_WIDGET_STYLES_KEY ] ),
+			array_merge( Module::EDITOR_DEFINITION_KEYS, [ Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY ] ),
 			array_keys( $icon_button )
 		);
 		$this->assertSame(
-			'e-w-elementor_icon-button__label--button_style--outline',
-			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['button_style']['outline']['label']
+			'e-w-elementor_icon-button__root--icon_position--left',
+			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['icon_position']['left']['root']
 		);
-		$this->assertSame(
-			self::ICON_BUTTON_ID,
-			$settings['elementsPresets']['composite-widget-elementor-icon-button']['replacements']['custom']['compositeWidgetId']
-		);
+		$this->assertSame( Widget_Definition::SOURCE_CODE, $icon_button['source'] );
+		$this->assertTrue( $icon_button[ Module::INSERTABLE_KEY ] );
+		$this->assertSame( [], $settings['elementsPresets'] );
+	}
+
+	public function test_editor_settings__give_each_repeater_its_prototype() {
+		// Arrange.
+		$pricing_card = json_decode( file_get_contents( __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json' ), true );
+		add_action( Module::REGISTER_HOOK, fn ( Widgets_Definitions_Registry $registry ) => $registry->register( $pricing_card ) );
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$repeater = $settings['compositeWidgets'][ $pricing_card['id'] ]['general'][1];
+
+		$this->assertSame( 'features', $repeater['repeater'] );
+		$this->assertSame( $pricing_card['template']['elements'][3]['elements'][0], $repeater['prototype'] );
 	}
 
 	public function test_register_hook__adds_third_party_definitions_next_to_core_ones() {
@@ -123,37 +142,58 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( Widget_Definition::SOURCE_SITE, $definitions[ Site_Definition_Fixture::WIDGET_ID ]['source'] );
 	}
 
-	public function test_editor_settings__flag_archived_site_widgets_and_give_them_no_tile() {
+	public function test_editor_settings__flag_archived_site_widgets_as_not_insertable() {
 		// Arrange.
+		\Mock_Pro_License_API::set_license_state( true, false );
 		$this->register_site_widget( true );
 		new Module();
 
 		// Act.
-		$settings = apply_filters( 'elementor/editor/localize_settings', [ 'elementsPresets' => [] ] );
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
 
 		// Assert.
-		$this->assertTrue( $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ][ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
-		$this->assertArrayNotHasKey( self::SITE_WIDGET_TILE, $settings['elementsPresets'] );
+		$definition = $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ];
+		$this->assertTrue( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
+		$this->assertFalse( $definition[ Module::INSERTABLE_KEY ] );
 	}
 
 	/**
-	 * @dataProvider site_widget_tile_provider
+	 * @dataProvider site_widget_insertable_provider
 	 */
-	public function test_editor_settings__give_site_widgets_a_tile_only_with_an_active_license( bool $is_active, bool $is_expired, bool $has_tile ) {
+	public function test_editor_settings__flag_site_widgets_insertable_only_with_an_active_license( bool $is_active, bool $is_expired, bool $is_insertable ) {
 		// Arrange.
 		\Mock_Pro_License_API::set_license_state( $is_active, $is_expired );
 		$this->register_site_widget();
 		new Module();
 
 		// Act.
-		$settings = apply_filters( 'elementor/editor/localize_settings', [ 'elementsPresets' => [] ] );
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
 
 		// Assert.
-		$this->assertArrayHasKey( Site_Definition_Fixture::WIDGET_ID, $settings['compositeWidgets'] );
-		$this->assertSame( $has_tile, isset( $settings['elementsPresets'][ self::SITE_WIDGET_TILE ] ) );
+		$definition = $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ];
+		$this->assertSame( Widget_Definition::SOURCE_SITE, $definition['source'] );
+		$this->assertSame( $is_insertable, $definition[ Module::INSERTABLE_KEY ] );
 	}
 
-	public function site_widget_tile_provider(): array {
+	/**
+	 * @dataProvider site_widget_insertable_provider
+	 */
+	public function test_editor_settings__list_site_widgets_in_the_legacy_panel_disabled_when_not_insertable( bool $is_active, bool $is_expired, bool $is_insertable ) {
+		// Arrange.
+		\Mock_Pro_License_API::set_license_state( $is_active, $is_expired );
+		$this->register_site_widget();
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$items = $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ];
+		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID ], array_column( $items, 'name' ) );
+		$this->assertSame( ! $is_insertable, $items[0]['disabled'] );
+	}
+
+	public function site_widget_insertable_provider(): array {
 		return [
 			'active license' => [ true, false, true ],
 			'expired license' => [ false, true, false ],
@@ -253,7 +293,15 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( $this->stale_widget_instances(), $data );
 	}
 
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->original_atomic_panel_default = Plugin::$instance->experiments->get_features( Editor_Experience_Module::EXPERIMENT_NAME )['default'];
+		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
+	}
+
 	public function tearDown(): void {
+		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
 		Plugin::$instance->editor->set_edit_mode( null );
 		\Mock_Pro_License_API::reset();
 

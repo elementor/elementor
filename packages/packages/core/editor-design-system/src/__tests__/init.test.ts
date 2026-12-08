@@ -1,5 +1,5 @@
 import { toolsMenu } from '@elementor/editor-app-bar';
-import { isSidebarEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
 
 import { init } from '../init';
 import { useOpenDesignSystemToolbar } from '../use-open-design-system-toolbar';
@@ -9,7 +9,7 @@ jest.mock( '@elementor/editor', () => ( { injectIntoLogic: jest.fn() } ) );
 jest.mock( '@elementor/editor-app-bar', () => ( { toolsMenu: { registerToggleAction: jest.fn() } } ) );
 jest.mock( '@elementor/editor-panels', () => ( { registerPanel: jest.fn() } ) );
 jest.mock( '@elementor/editor-sidebar', () => ( {
-	isSidebarEnabled: jest.fn(),
+	isEditorExperienceEnabled: jest.fn(),
 	sidebarTools: { registerToggleAction: jest.fn() },
 } ) );
 jest.mock( '../design-system-panel', () => ( { panel: {} } ) );
@@ -23,7 +23,7 @@ describe( 'init', () => {
 	} );
 
 	it( 'should register the sidebar props hook when the sidebar is enabled', () => {
-		jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 
 		init();
 
@@ -34,7 +34,7 @@ describe( 'init', () => {
 	} );
 
 	it( 'should register the unchanged toolbar hook in the app bar when the sidebar is off', () => {
-		jest.mocked( isSidebarEnabled ).mockReturnValue( false );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 
 		init();
 

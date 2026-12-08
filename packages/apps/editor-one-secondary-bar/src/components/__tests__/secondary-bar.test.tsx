@@ -153,4 +153,47 @@ describe( '<SecondaryBar />', () => {
 		// Assert
 		expect( screen.queryByRole( 'button', { name: 'Finder' } ) ).not.toBeInTheDocument();
 	} );
+
+	it( 'should list the guided tours in a menu', async () => {
+		// Arrange
+		const guidedTours = {
+			ajax: { url: '/ajax', action: 'restart', nonce: 'nonce' },
+			items: [ { id: 'admin-navigation', label: 'Take a tour' } ],
+		};
+
+		render( <SecondaryBar config={ createConfig( { guided_tours: guidedTours } ) } /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Guided tours' } ) );
+
+		// Assert
+		expect( await screen.findByRole( 'menuitem', { name: 'Take a tour' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should not throw when restarting a tour fails', async () => {
+		// Arrange
+		const guidedTours = {
+			ajax: { url: '/ajax', action: 'restart', nonce: 'nonce' },
+			items: [ { id: 'admin-navigation', label: 'Take a tour' } ],
+		};
+		const fetchMock = jest.fn().mockRejectedValue( new Error( 'network' ) );
+		global.fetch = fetchMock;
+
+		render( <SecondaryBar config={ createConfig( { guided_tours: guidedTours } ) } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Guided tours' } ) );
+
+		// Act
+		fireEvent.click( await screen.findByRole( 'menuitem', { name: 'Take a tour' } ) );
+
+		// Assert
+		await waitFor( () => expect( fetchMock ).toHaveBeenCalled() );
+	} );
+
+	it( 'should hide the guided tours button when there are no tours', () => {
+		// Act
+		render( <SecondaryBar config={ createConfig( { guided_tours: [] } ) } /> );
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Guided tours' } ) ).not.toBeInTheDocument();
+	} );
 } );

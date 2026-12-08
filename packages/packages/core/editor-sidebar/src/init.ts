@@ -1,10 +1,10 @@
 import { injectIntoTop } from '@elementor/editor';
 
 import Sidebar from './components/sidebar';
-import { isSidebarEnabled } from './gate';
+import { isEditorExperienceEnabled } from './gate';
 
 export function init() {
-	if ( ! isSidebarEnabled() ) {
+	if ( ! isEditorExperienceEnabled() ) {
 		return;
 	}
 

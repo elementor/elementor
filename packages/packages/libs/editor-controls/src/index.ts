@@ -109,6 +109,7 @@ export {
 	type TimeUnit,
 } from './utils/size-control';
 export type { ToggleControlProps } from './controls/toggle-control';
+export type { ControlVariant } from './utils/types';
 export type { FontCategory } from './controls/font-family-control/font-family-control';
 export type { InlineEditorToolbarProps } from './components/inline-editor-toolbar';
 export type { V4PromotionData, V4PromotionKey } from './components/promotions/types';

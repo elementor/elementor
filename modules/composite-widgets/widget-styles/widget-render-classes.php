@@ -4,7 +4,6 @@ namespace Elementor\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,8 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * `before_render`, and each part adds its classes when it resolves its settings.
  */
 class Widget_Render_Classes {
-	/** @var callable(): Widgets_Definitions_Registry */
-	private $get_registry;
+	/** @var callable(): array<string, array> Definitions by id. */
+	private $get_definitions;
 
 	/** @var array<string, string[]> Element id => class names. */
 	private array $classes_by_element_id = [];
@@ -25,8 +24,8 @@ class Widget_Render_Classes {
 	/** @var array<string, string[]> Root element id => the element ids it indexed. */
 	private array $indexed_ids_by_root_id = [];
 
-	public function __construct( callable $get_registry ) {
-		$this->get_registry = $get_registry;
+	public function __construct( callable $get_definitions ) {
+		$this->get_definitions = $get_definitions;
 	}
 
 	public function register_hooks(): void {
@@ -38,7 +37,7 @@ class Widget_Render_Classes {
 	private function index_root( Element_Base $element ): void {
 		$data = $element->get_data();
 		$widget_marker = Widget_Markers::sanitize_widget( $data[ Widget_Markers::WIDGET_KEY ] ?? null );
-		$definition = empty( $widget_marker ) ? null : ( $this->get_registry )()->get( $widget_marker['id'] );
+		$definition = empty( $widget_marker ) ? null : ( ( $this->get_definitions )()[ $widget_marker['id'] ] ?? null );
 
 		if ( ! $definition ) {
 			return;

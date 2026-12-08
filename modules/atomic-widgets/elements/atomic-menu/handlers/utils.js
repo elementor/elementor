@@ -1,5 +1,8 @@
 export const ITEMS_ELEMENT_TYPE = 'e-menu-items';
 export const TOGGLE_ELEMENT_TYPE = 'e-menu-toggle';
+export const ELEMENT_RENDERED_EVENT = 'elementor/element/rendered';
+export const SUBMENU_ELEMENT_TYPE = 'e-menu-submenu';
+export const SUBMENU_REPLACE_EVENT = 'elementor/menu/submenu/replace';
 export const TOGGLE_CLOSED_ELEMENT_TYPE = 'e-menu-toggle-closed';
 export const TOGGLE_OPEN_ELEMENT_TYPE = 'e-menu-toggle-open';
 

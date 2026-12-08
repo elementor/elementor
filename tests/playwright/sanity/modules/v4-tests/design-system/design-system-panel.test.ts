@@ -233,7 +233,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		} );
 		editor = await wpAdmin.openNewPage();
 		await cleanupDesignSystemData( apiRequests, page );
-		await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+		await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
 	} );
 
 	test.afterAll( async ( { apiRequests } ) => {
@@ -249,7 +249,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 
 		await test.step( 'Design System panel replaces the atomic elements panel', async () => {
 			await expect( designSystem.panelHeading ).toBeVisible();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
 		} );
 	} );
 
@@ -272,7 +272,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		} );
 
 		await test.step( 'Atomic elements panel is back', async () => {
-			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
 			await expect( designSystem.getSidebarRailButton( 'Add Element' ) ).toBeEnabled();
 		} );
 	} );
@@ -280,7 +280,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 	test( 'Other sidebar rail entries still open their panels', async () => {
 		const backToAddPanel = async () => {
 			await designSystem.getSidebarRailButton( 'Add Element' ).click();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
 		};
 
 		await test.step( 'Components', async () => {

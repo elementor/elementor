@@ -41,6 +41,7 @@
   "dependencies": {
     "@elementor/ui": "1.41.4",
     "@elementor/editor": "4.5.0",
+    "@elementor/editor-sidebar": "4.5.0",
     "@elementor/editor-v1-adapters": "4.5.0",
     "@elementor/utils": "4.5.0"
   },

@@ -38,6 +38,13 @@ jest.mock( '../../../hooks/use-accessible-panel-post-types', () => ( {
 	default: jest.fn(),
 } ) );
 
+jest.mock( '../../../hooks/use-posts-baseline-total', () => ( {
+	usePostsBaselineTotal: jest.fn( () => ( {
+		data: 0,
+		isPending: false,
+	} ) ),
+} ) );
+
 const mockUseAccessiblePanelPostTypes = jest.mocked( useAccessiblePanelPostTypes );
 
 describe( 'Shell', () => {
@@ -81,7 +88,7 @@ describe( 'Shell', () => {
 		expect( screen.queryByText( 'Pages' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'opens the first accessible section by default', () => {
+	it( 'opens the site content hub by default', () => {
 		mockUseAccessiblePanelPostTypes.mockReturnValue( {
 			accessiblePostTypes: [ 'post' ],
 			isUserPending: false,
@@ -90,8 +97,8 @@ describe( 'Shell', () => {
 
 		renderWithQuery( <Shell /> );
 
-		expect( screen.getByRole( 'button', { name: 'Posts (0)' } ) ).toBeInTheDocument();
-		expect( screen.getByPlaceholderText( 'Search' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Posts' } ) ).toBeInTheDocument();
+		expect( screen.queryByPlaceholderText( 'Search' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'falls back to all sections when user capabilities fail to load but the env gate allows access', () => {
@@ -107,7 +114,7 @@ describe( 'Shell', () => {
 		expect( screen.getByText( 'Posts' ) ).toBeInTheDocument();
 	} );
 
-	it( 'shows the content types filter when more than one section is available', () => {
+	it( 'lists registered extension sections on the hub', () => {
 		registerSiteContentSection( {
 			id: 'popups',
 			label: 'Popups',
@@ -116,18 +123,7 @@ describe( 'Shell', () => {
 
 		renderWithQuery( <Shell /> );
 
-		expect( screen.getByRole( 'button', { name: 'Content types' } ) ).toBeInTheDocument();
-	} );
-
-	it( 'hides the content types filter when only one section is available', () => {
-		mockUseAccessiblePanelPostTypes.mockReturnValue( {
-			accessiblePostTypes: [ 'page' ],
-			isUserPending: false,
-			showUserLoadError: false,
-		} );
-
-		renderWithQuery( <Shell /> );
-
+		expect( screen.getByRole( 'button', { name: 'Popups' } ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Content types' } ) ).not.toBeInTheDocument();
 	} );
 

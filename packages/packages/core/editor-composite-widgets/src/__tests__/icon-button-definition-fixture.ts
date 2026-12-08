@@ -34,6 +34,7 @@ export function createIconButtonDefinition(): CompositeWidgetDefinition {
 	return {
 		id: 'elementor/icon-button',
 		version: 1,
+		source: 'code',
 		title: 'Icon button',
 		template: {
 			elType: 'e-flexbox',
@@ -55,26 +56,31 @@ export function createIconButtonDefinition(): CompositeWidgetDefinition {
 			defaults: {
 				root: { variants: [ ROOT_DEFAULT_VARIANT ] },
 			},
-			appearance: [
+			sections: [
 				{
-					id: 'button_style',
-					label: 'Button style',
-					default: 'filled',
-					options: [
+					section: 'Button',
+					fields: [
 						{
-							id: 'filled',
-							label: 'Filled',
-							styles: {
-								root: { variants: [ FILLED_ROOT_VARIANT ] },
-								label: { variants: [ FILLED_LABEL_VARIANT ] },
-							},
-						},
-						{
-							id: 'outline',
-							label: 'Outline',
-							styles: {
-								label: { variants: [ OUTLINE_LABEL_VARIANT ] },
-							},
+							id: 'button_style',
+							label: 'Button style',
+							default: 'filled',
+							options: [
+								{
+									id: 'filled',
+									label: 'Filled',
+									styles: {
+										root: { variants: [ FILLED_ROOT_VARIANT ] },
+										label: { variants: [ FILLED_LABEL_VARIANT ] },
+									},
+								},
+								{
+									id: 'outline',
+									label: 'Outline',
+									styles: {
+										label: { variants: [ OUTLINE_LABEL_VARIANT ] },
+									},
+								},
+							],
 						},
 					],
 				},

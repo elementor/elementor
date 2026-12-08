@@ -40,8 +40,8 @@ export default class DesignSystemPage {
 		return this.panel.getByRole( 'button', { name: 'Default styles', exact: true } );
 	}
 
-	get atomicElementsPanelHeading(): Locator {
-		return this.panel.getByRole( 'heading', { level: 2, name: 'Add', exact: true } );
+	get atomicElementsPanelTabs(): Locator {
+		return this.panel.getByRole( 'tablist', { name: 'Elements panel tabs' } );
 	}
 
 	getSidebarRailButton( name: string ): Locator {

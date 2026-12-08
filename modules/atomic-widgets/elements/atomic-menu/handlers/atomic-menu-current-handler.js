@@ -7,25 +7,41 @@ const ITEM_ELEMENT_TYPE = 'e-menu-item';
 const MENU_SELECTOR = '[data-element_type="e-menu"]';
 const ITEM_SELECTOR = '[data-element_type="e-menu-item"]';
 const ENTRY_SELECTOR = '[data-element_type="e-menu-entry"]';
+const SUBMENU_SELECTOR = '[data-element_type="e-menu-submenu"]';
 const CURRENT_CLASS = 'e--current';
 const CURRENT_ANCESTOR_CLASS = 'e--current-ancestor';
 const PREVIEW_STATE_ATTRIBUTE = 'data-e-preview-state';
 const CURRENT_CHANGE_EVENT = 'elementor/menu/current-change';
+// Fired by @elementor/frontend-handlers for every element; `listenToChildren` needs a fixed list of types, but a Submenu accepts any element.
+const ELEMENT_LIFECYCLE_EVENTS = [ 'elementor/element/rendered', 'elementor/element/destroyed' ];
 
 function getOwnItems( menu ) {
 	return [ ...menu.querySelectorAll( ITEM_SELECTOR ) ].filter( ( item ) => item.closest( MENU_SELECTOR ) === menu );
 }
 
-function getLinkedItems( menu ) {
-	return getOwnItems( menu ).filter( ( item ) => item.matches( 'a[href]' ) );
+function isItem( link ) {
+	return link.matches( ITEM_SELECTOR );
 }
 
-function findAnchorEntries( items ) {
-	return items.flatMap( ( item ) => {
-		const anchorId = getAnchorId( item.getAttribute( 'href' ) );
+function isOwnedBy( menu, node ) {
+	return node.closest( MENU_SELECTOR ) === menu;
+}
+
+// Links authored inside a Submenu (a paragraph, a heading, a button...) instead of on an e-menu-item.
+function getContentLinks( menu ) {
+	return [ ...menu.querySelectorAll( `${ SUBMENU_SELECTOR } a[href]` ) ].filter( ( link ) => ! isItem( link ) && isOwnedBy( menu, link ) );
+}
+
+function getLinks( menu ) {
+	return [ ...getOwnItems( menu ).filter( ( item ) => item.matches( 'a[href]' ) ), ...getContentLinks( menu ) ];
+}
+
+function findAnchorEntries( links ) {
+	return links.flatMap( ( link ) => {
+		const anchorId = getAnchorId( link.getAttribute( 'href' ) );
 		const target = anchorId ? document.getElementById( anchorId ) : null;
 
-		return target ? [ { item, target } ] : [];
+		return target ? [ { item: link, target } ] : [];
 	} );
 }
 
@@ -33,16 +49,34 @@ function getEntryItem( entry ) {
 	return [ ...entry.children ].find( ( child ) => child.matches( ITEM_SELECTOR ) ) ?? null;
 }
 
+// The entries a current link sits under, innermost first. A link on an item belongs to its own entry, which is not its ancestor;
+// a link inside a Submenu belongs to the entry that owns that Submenu, which is.
+function getAncestorEntries( link ) {
+	const ownEntry = link.closest( ENTRY_SELECTOR );
+
+	if ( ! ownEntry ) {
+		return [];
+	}
+
+	const isInOwnSubmenu = link.closest( SUBMENU_SELECTOR )?.closest( ENTRY_SELECTOR ) === ownEntry;
+	const entries = [];
+	let entry = isInOwnSubmenu ? ownEntry : ownEntry.parentElement?.closest( ENTRY_SELECTOR );
+
+	while ( entry ) {
+		entries.push( entry );
+		entry = entry.parentElement?.closest( ENTRY_SELECTOR );
+	}
+
+	return entries;
+}
+
 function setCurrentAncestors( menu ) {
 	const ancestorItems = new Set();
 
-	menu.querySelectorAll( `${ ITEM_SELECTOR }[aria-current]` ).forEach( ( item ) => {
-		let entry = item.closest( ENTRY_SELECTOR )?.parentElement?.closest( ENTRY_SELECTOR );
-
-		while ( entry && menu.contains( entry ) ) {
-			ancestorItems.add( getEntryItem( entry ) );
-			entry = entry.parentElement?.closest( ENTRY_SELECTOR );
-		}
+	menu.querySelectorAll( `${ ITEM_SELECTOR }[aria-current], ${ SUBMENU_SELECTOR } a[aria-current]` ).forEach( ( link ) => {
+		getAncestorEntries( link )
+			.filter( ( entry ) => menu.contains( entry ) )
+			.forEach( ( entry ) => ancestorItems.add( getEntryItem( entry ) ) );
 	} );
 
 	getOwnItems( menu ).forEach( ( item ) => {
@@ -50,15 +84,18 @@ function setCurrentAncestors( menu ) {
 	} );
 }
 
-function setCurrent( item, ariaCurrent ) {
-	const isPreviewed = item.hasAttribute( PREVIEW_STATE_ATTRIBUTE );
+function setCurrent( link, ariaCurrent ) {
+	// Only an item has a Current style state; any other link just reports it to assistive technology.
+	if ( isItem( link ) ) {
+		const isPreviewed = link.hasAttribute( PREVIEW_STATE_ATTRIBUTE );
 
-	item.classList.toggle( CURRENT_CLASS, !! ariaCurrent || isPreviewed );
+		link.classList.toggle( CURRENT_CLASS, !! ariaCurrent || isPreviewed );
+	}
 
 	if ( ariaCurrent ) {
-		item.setAttribute( 'aria-current', ariaCurrent );
+		link.setAttribute( 'aria-current', ariaCurrent );
 	} else {
-		item.removeAttribute( 'aria-current' );
+		link.removeAttribute( 'aria-current' );
 	}
 }
 
@@ -72,17 +109,17 @@ register( {
 			anchorLinks?.destroy();
 			anchorLinks = null;
 
-			const items = getLinkedItems( element );
-			const pageItems = new Set( items.filter( ( item ) => isCurrentPageLink( item.getAttribute( 'href' ) ) ) );
+			const links = getLinks( element );
+			const pageLinks = new Set( links.filter( ( link ) => isCurrentPageLink( link.getAttribute( 'href' ) ) ) );
 
-			const render = ( activeAnchorItems ) => {
-				items.forEach( ( item ) => {
-					if ( activeAnchorItems.has( item ) ) {
-						setCurrent( item, 'location' );
-					} else if ( ! activeAnchorItems.size && pageItems.has( item ) ) {
-						setCurrent( item, 'page' );
+			const render = ( activeAnchorLinks ) => {
+				links.forEach( ( link ) => {
+					if ( activeAnchorLinks.has( link ) ) {
+						setCurrent( link, 'location' );
+					} else if ( ! activeAnchorLinks.size && pageLinks.has( link ) ) {
+						setCurrent( link, 'page' );
 					} else {
-						setCurrent( item, null );
+						setCurrent( link, null );
 					}
 				} );
 
@@ -92,7 +129,7 @@ register( {
 
 			render( new Set() );
 
-			const anchorEntries = findAnchorEntries( items );
+			const anchorEntries = findAnchorEntries( links );
 
 			if ( ! anchorEntries.length ) {
 				return;
@@ -117,5 +154,28 @@ register( {
 				setup();
 			}
 		} );
+
+		// Anything else rendered inside a Submenu can hold a link. Several can render at once, so refresh once.
+		let isRefreshPending = false;
+
+		const refreshForContent = ( event ) => {
+			const rendered = event.detail?.element;
+
+			if ( ! rendered || rendered === element || isItem( rendered ) || ! isOwnedBy( element, rendered ) || ! rendered.closest( SUBMENU_SELECTOR ) || isRefreshPending ) {
+				return;
+			}
+
+			isRefreshPending = true;
+
+			queueMicrotask( () => {
+				isRefreshPending = false;
+
+				if ( ! signal.aborted ) {
+					setup();
+				}
+			} );
+		};
+
+		ELEMENT_LIFECYCLE_EVENTS.forEach( ( name ) => element.addEventListener( name, refreshForContent, { signal } ) );
 	},
 } );

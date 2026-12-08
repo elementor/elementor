@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import { startTileDrag } from '../../utils/drag-element';
 import { insertElement } from '../../utils/insert-element';
-import { ElementTile } from '../element-tile';
+import { ElementTile, LOCK_CLASS, NEW_BADGE_CLASS } from '../element-tile';
 
 jest.mock( '../../utils/insert-element', () => ( {
 	canInsertElements: () => true,
@@ -64,15 +64,72 @@ describe( 'ElementTile', () => {
 		document.removeEventListener( 'atomic-form-promotion:open', listener );
 	} );
 
-	it( 'should show the crown only on locked tiles', () => {
+	it( 'should show the eicon lock only on locked tiles', () => {
 		// Arrange & Act.
 		const { rerender } = render( <ElementTile tile={ tile } groupId="form" /> );
-		const withoutCrown = screen.queryByRole( 'img', { name: 'Upgrade' } );
+		const withoutLock = screen.queryByRole( 'img', { name: 'Upgrade' } );
 		rerender( <ElementTile tile={ { ...tile, promotionType: 'atomic-form' } } groupId="form" /> );
+		const lock = screen.getByRole( 'img', { name: 'Upgrade' } );
 
 		// Assert.
-		expect( withoutCrown ).not.toBeInTheDocument();
+		expect( withoutLock ).not.toBeInTheDocument();
+		expect( lock.tagName ).toBe( 'I' );
+		expect( lock ).toHaveClass( 'eicon-lock', LOCK_CLASS );
+	} );
+
+	it( 'should keep the lock badge distinct from a widget icon that is itself eicon-lock', () => {
+		// Arrange & Act.
+		render( <ElementTile tile={ { ...tile, icon: 'eicon-lock', promotionType: 'atomic-form' } } groupId="form" /> );
+
+		// Assert.
+		// eslint-disable-next-line testing-library/no-node-access
+		const badges = document.querySelectorAll( `.${ LOCK_CLASS }` );
+		// eslint-disable-next-line testing-library/no-node-access
+		const lockIcons = Array.from( document.querySelectorAll( '.eicon-lock' ) );
+		const widgetIcon = lockIcons.find( ( element ) => ! element.classList.contains( LOCK_CLASS ) );
+
+		expect( badges ).toHaveLength( 1 );
+		expect( screen.getByRole( 'img', { name: 'Upgrade' } ) ).toHaveClass( LOCK_CLASS );
+		expect( lockIcons ).toHaveLength( 2 );
+		expect( widgetIcon ).toBeDefined();
+		expect( widgetIcon ).not.toHaveAttribute( 'role', 'img' );
+	} );
+
+	it( 'should show the New badge only on tiles marked as new', () => {
+		// Arrange & Act.
+		const { rerender } = render( <ElementTile tile={ tile } groupId="form" /> );
+		const withoutFlag = screen.queryByText( 'New' );
+		rerender( <ElementTile tile={ { ...tile, isNew: false } } groupId="form" /> );
+		const notNew = screen.queryByText( 'New' );
+		rerender( <ElementTile tile={ { ...tile, isNew: true } } groupId="form" /> );
+		const badge = screen.getByText( 'New' );
+
+		// Assert.
+		expect( withoutFlag ).not.toBeInTheDocument();
+		expect( notNew ).not.toBeInTheDocument();
+		expect( badge ).toHaveClass( NEW_BADGE_CLASS );
+		expect( badge ).toHaveClass( 'e-widget-new-badge' );
+	} );
+
+	it( 'should not show the New badge on a locked tile', () => {
+		// Arrange & Act.
+		render( <ElementTile tile={ { ...tile, isNew: true, promotionType: 'atomic-form' } } groupId="form" /> );
+
+		// Assert.
+		expect( screen.queryByText( 'New' ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'img', { name: 'Upgrade' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should keep inserting the element when a tile with the New badge is clicked', () => {
+		// Arrange.
+		const newTile = { ...tile, isNew: true };
+		render( <ElementTile tile={ newTile } groupId="form" /> );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button' ) );
+
+		// Assert.
+		expect( insertElement ).toHaveBeenCalledWith( newTile );
 	} );
 
 	it( 'should insert the element when a regular tile is clicked', () => {

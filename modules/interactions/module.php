@@ -4,10 +4,13 @@ namespace Elementor\Modules\Interactions;
 
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Base\Document;
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
+use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Resolvers_Registry;
 use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
+use Elementor\Modules\Interactions\PlainResolvers\Code_Effect_Param_Plain_Resolver;
+use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 use Elementor\Plugin;
-use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -15,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Module extends BaseModule {
 	const EXPERIMENT_NAME = AtomicWidgetsModule::EXPERIMENT_NAME;
+	const CODE_INTERACTIONS_EXPERIMENT_NAME = 'e_code_interactions';
 	const MODULE_NAME = 'e-interactions';
 
 	const HANDLE_MOTION_JS            = 'motion-js';
@@ -52,12 +56,30 @@ class Module extends BaseModule {
 		return Plugin::$instance->experiments->is_feature_active( AtomicWidgetsModule::EXPERIMENT_NAME );
 	}
 
+	public static function is_code_interactions_active(): bool {
+		return Plugin::$instance->experiments->is_feature_active( AtomicWidgetsModule::EXPERIMENT_NAME )
+			&& Plugin::$instance->experiments->is_feature_active( self::CODE_INTERACTIONS_EXPERIMENT_NAME );
+	}
+
+	public static function get_code_interactions_experiment_data(): array {
+		return [
+			'name' => self::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			'title' => esc_html__( 'Code Interactions', 'elementor' ),
+			'description' => esc_html__( 'Enable code-based interactions.', 'elementor' ),
+			'hidden' => true,
+			'default' => Experiments_Manager::STATE_INACTIVE,
+			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
+		];
+	}
+
 	public function __construct() {
 		parent::__construct();
 
 		if ( ! $this->is_experiment_active() ) {
 			return;
 		}
+
+		Plugin::$instance->experiments->add_feature( self::get_code_interactions_experiment_data() );
 
 		$this->register_hooks();
 	}
@@ -68,6 +90,11 @@ class Module extends BaseModule {
 
 		add_action( 'elementor/editor/before_enqueue_scripts', fn () => $this->enqueue_editor_scripts() );
 		add_action( 'elementor/editor/after_enqueue_scripts', fn () => $this->enqueue_editor_scripts() );
+
+		add_action(
+			'elementor/atomic-widgets/settings-resolvers/register',
+			fn ( Plain_Resolvers_Registry $registry ) => $registry->register( Code_Effect_Param_Prop_Type::get_key(), new Code_Effect_Param_Plain_Resolver() )
+		);
 
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
@@ -89,7 +116,7 @@ class Module extends BaseModule {
 	 * @return array
 	 */
 	public function handle_interactions( $data, $document ) {
-		$validation = new Validation();
+		$validation = new Validation( Stored_Code_Effects::collect( $document ) );
 		$document_after_sanitization = $validation->sanitize( $data );
 
 		$validation->validate();
@@ -107,6 +134,7 @@ class Module extends BaseModule {
 		return [
 			'constants' => $this->get_presets()->defaults(),
 			'breakpoints' => $this->get_active_breakpoints(),
+			'codeInteractionsEnabled' => self::is_code_interactions_active(),
 		];
 	}
 
@@ -124,15 +152,7 @@ class Module extends BaseModule {
 	}
 
 	private function register_frontend_scripts() {
-		$suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
-
-		wp_register_script(
-			self::HANDLE_MOTION_JS,
-			ELEMENTOR_ASSETS_URL . 'lib/motion/motion' . $suffix . '.js',
-			[],
-			'14.10.1',
-			true
-		);
+		Motion_Build::register_script();
 
 		wp_register_script(
 			self::HANDLE_SHARED_UTILS,
@@ -169,6 +189,8 @@ class Module extends BaseModule {
 
 	public function enqueue_preview_scripts() {
 		wp_enqueue_script( self::HANDLE_SHARED_UTILS );
+		// The preview cannot know which interactions the user will add, so it always loads the full build
+		Motion_Build::require_build( Motion_Build::for_preview() );
 		// Ensure motion-js and editor-interactions handler are available in preview iframe
 		wp_enqueue_script( self::HANDLE_MOTION_JS );
 		wp_enqueue_script( self::HANDLE_EDITOR );

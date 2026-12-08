@@ -6,6 +6,7 @@ import { type ActionProps, type ExtendedWindow } from '../../../types';
 
 export default function useActionProps(): ActionProps {
 	return {
+		id: 'e-editor-theme-builder',
 		icon: ThemeBuilderIcon,
 		title: __( 'Theme Builder', 'elementor' ),
 		onClick: () => {

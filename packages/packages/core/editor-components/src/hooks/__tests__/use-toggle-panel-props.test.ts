@@ -37,4 +37,16 @@ describe( 'useTogglePanelProps', () => {
 		// Assert.
 		expect( result.current.disabled ).toBe( expected );
 	} );
+
+	it( 'should expose a stable id for the guided tour', () => {
+		// Arrange.
+		jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } as never );
+		jest.mocked( useIsLegacyElementsPanelSelected ).mockReturnValue( false );
+
+		// Act.
+		const { result } = renderHook( () => useTogglePanelProps() );
+
+		// Assert.
+		expect( result.current.id ).toBe( 'e-editor-components' );
+	} );
 } );

@@ -3,7 +3,7 @@ import { createMockElementType, renderWithTheme } from 'test-utils';
 import { ElementProvider } from '@elementor/editor-editing-panel';
 import { ELEMENT_STYLE_CHANGE_EVENT, getElementType } from '@elementor/editor-elements';
 import { type PropType } from '@elementor/editor-props';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import {
@@ -17,8 +17,9 @@ import {
 	type CompositeWidgetPreset,
 	type CompositeWidgetPresetOption,
 	type CompositeWidgetQuickEdit,
+	type CompositeWidgetStyleSection,
 } from '../../types';
-import { isPresetOverridden } from '../appearance/is-preset-overridden';
+import { createPartSnapshotReader, isPresetOverridden } from '../appearance/is-preset-overridden';
 import { setPresetValue } from '../appearance/set-preset-value';
 import { WidgetStyleTab } from '../widget-style-tab';
 
@@ -76,6 +77,7 @@ jest.mock( '../appearance/is-preset-overridden' );
 
 const CLASSES_PROP_TYPE = { kind: 'plain', key: 'classes' } as PropType;
 const LABEL_STYLE_ID = 'e-label-style';
+const READ_PART_SNAPSHOT = () => null;
 
 const presetOption = ( id: string, label: string ): CompositeWidgetPresetOption => ( {
 	id,
@@ -103,10 +105,17 @@ const LABEL_COLOR_PRESET: CompositeWidgetPreset = {
 const renderTab = (
 	fixture: ClosedStructureFixture,
 	quickEdit: CompositeWidgetQuickEdit[],
-	appearance: CompositeWidgetPreset[] = []
+	presets: CompositeWidgetPreset[] = []
 ) => {
+	renderTabWithSections( fixture, [
+		...( presets.length ? [ { section: 'Appearance', fields: presets } ] : [] ),
+		...( quickEdit.length ? [ { section: 'Quick edit', fields: quickEdit } ] : [] ),
+	] );
+};
+
+const renderTabWithSections = ( fixture: ClosedStructureFixture, sections: CompositeWidgetStyleSection[] ) => {
 	setCompositeWidgetDefinitions( {
-		[ WIDGET_ID ]: { ...WIDGET_DEFINITION, style: { appearance, quick_edit: quickEdit } },
+		[ WIDGET_ID ]: { ...WIDGET_DEFINITION, style: { sections } },
 	} );
 
 	const element = { id: fixture.root.id, type: 'e-flexbox' };
@@ -187,12 +196,58 @@ describe( '<WidgetStyleTab />', () => {
 		expect( screen.queryByText( /^Gap/ ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'should not render the Quick edit section when the definition has no quick edits', () => {
+	it( 'should render no style sections when the definition has none', () => {
 		// Act
 		renderTab( fixture, [] );
 
 		// Assert
-		expect( screen.queryByText( 'Quick edit' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: / section$/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should render each section in order, with its presets and quick edits in field order', () => {
+		// Arrange
+		jest.mocked( createPartSnapshotReader ).mockReturnValue( READ_PART_SNAPSHOT );
+		jest.mocked( isPresetOverridden ).mockReturnValue( false );
+
+		const sections: CompositeWidgetStyleSection[] = [
+			{ section: 'Button', fields: [ LABEL_COLOR_PRESET ] },
+			{
+				section: 'Icon',
+				fields: [
+					{ label: 'Gap', style_prop: REGISTERED_STYLE_PROP, targets: [ 'root' ] },
+					{ ...LABEL_COLOR_PRESET, id: 'icon_color', label: 'Icon color' },
+				],
+			},
+		];
+
+		// Act
+		renderTabWithSections( fixture, sections );
+
+		// Assert
+		const sectionTitles = screen
+			.getAllByRole( 'button', { name: / section$/ } )
+			.map( ( button ) => button.textContent );
+		const buttonSection = screen.getByLabelText( 'Button section content' );
+		const iconSectionText = screen.getByLabelText( 'Icon section content' ).textContent ?? '';
+
+		expect( sectionTitles ).toEqual( [ 'Button', 'Icon' ] );
+		expect( within( buttonSection ).getByLabelText( 'Label color control' ) ).toBeInTheDocument();
+		expect( iconSectionText.indexOf( `Gap -> ${ fixture.root.id }` ) ).toBe( 0 );
+		expect( iconSectionText ).toContain( 'Icon color' );
+	} );
+
+	it( 'should skip a field that is both a preset and a quick edit', () => {
+		// Arrange
+		jest.mocked( createPartSnapshotReader ).mockReturnValue( READ_PART_SNAPSHOT );
+		jest.mocked( isPresetOverridden ).mockReturnValue( false );
+
+		const field = { ...LABEL_COLOR_PRESET, style_prop: REGISTERED_STYLE_PROP, targets: [ 'root' ] };
+
+		// Act
+		renderTabWithSections( fixture, [ { section: 'Button', fields: [ field ] } ] );
+
+		// Assert
+		expect( screen.getByLabelText( 'Button section content' ) ).toHaveTextContent( /^$/ );
 	} );
 
 	it( "should show the root's own style tab only after Edit container is opened", () => {
@@ -209,6 +264,7 @@ describe( '<WidgetStyleTab />', () => {
 
 	describe( 'Appearance', () => {
 		beforeEach( () => {
+			jest.mocked( createPartSnapshotReader ).mockReturnValue( READ_PART_SNAPSHOT );
 			jest.mocked( isPresetOverridden ).mockReturnValue( false );
 		} );
 
@@ -262,11 +318,12 @@ describe( '<WidgetStyleTab />', () => {
 
 			// Assert
 			expect( screen.getByText( 'Custom' ) ).toBeInTheDocument();
+			expect( createPartSnapshotReader ).toHaveBeenCalledWith( 'tablet' );
 			expect( isPresetOverridden ).toHaveBeenCalledWith( {
 				rootId: fixture.root.id,
 				preset: LABEL_COLOR_PRESET,
 				optionId: 'light',
-				breakpoint: 'tablet',
+				readPartSnapshot: READ_PART_SNAPSHOT,
 			} );
 		} );
 
@@ -283,14 +340,6 @@ describe( '<WidgetStyleTab />', () => {
 
 			// Assert
 			expect( screen.getByRole( 'combobox', { name: 'Label color' } ) ).toHaveTextContent( 'C' );
-		} );
-
-		it( 'should not render the Appearance section when the definition has no presets', () => {
-			// Act
-			renderTab( fixture, [] );
-
-			// Assert
-			expect( screen.queryByText( 'Appearance' ) ).not.toBeInTheDocument();
 		} );
 	} );
 } );

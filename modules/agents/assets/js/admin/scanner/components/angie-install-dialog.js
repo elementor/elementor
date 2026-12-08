@@ -155,7 +155,7 @@ export const AngieInstallDialog = ( { check, heroUrl, angieAppUrl, angiePluginSe
 						>
 							<Stack alignItems="flex-start" spacing={ 0 }>
 								<span>{ __( 'Not now?', 'elementor' ) }</span>
-								<Box component="span" sx={ { textDecoration: 'underline' } }>{ __( 'Copy the prompt instead', 'elementor' ) }</Box>
+								<Box component="span" sx={ { textDecoration: 'underline' } }>{ __( 'Show the prompt instead', 'elementor' ) }</Box>
 							</Stack>
 						</Button>
 						{ installFailed ? (

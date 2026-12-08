@@ -51,7 +51,7 @@
     "@elementor/locations": "4.5.0",
     "@elementor/menus": "4.5.0",
     "@elementor/http-client": "4.5.0",
-    "@elementor/icons": "~1.78.1",
+    "@elementor/icons": "~1.79.0",
     "@elementor/events": "4.5.0",
     "@elementor/schema": "4.5.0",
     "@elementor/ui": "1.41.4",

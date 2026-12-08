@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 
 import { type Slug } from '../api/post';
 
@@ -11,6 +11,7 @@ type SectionHandlers = {
 };
 
 type ContentPanelCoordinatorValue = {
+	clearPendingCreate: () => void;
 	registerSection: ( type: ContentPanelSectionId, handlers: SectionHandlers ) => void;
 	requestCreate: ( type: ContentPanelSectionId ) => void;
 	unregisterSection: ( type: ContentPanelSectionId ) => void;
@@ -18,35 +19,88 @@ type ContentPanelCoordinatorValue = {
 
 const ContentPanelCoordinatorContext = createContext< ContentPanelCoordinatorValue | null >( null );
 
-export function ContentPanelCoordinatorProvider( { children }: { children: ReactNode } ) {
+type ContentPanelCoordinatorProviderProps = {
+	children: ReactNode;
+	clearPendingCreateRef?: React.MutableRefObject< ( () => void ) | undefined >;
+	onNavigateToSection?: ( type: ContentPanelSectionId ) => void;
+};
+
+export function ContentPanelCoordinatorProvider( {
+	children,
+	clearPendingCreateRef,
+	onNavigateToSection,
+}: ContentPanelCoordinatorProviderProps ) {
+	const pendingCreateSectionRef = useRef< ContentPanelSectionId | null >( null );
 	const sectionsRef = useRef( new Map< ContentPanelSectionId, SectionHandlers >() );
 
-	const registerSection = useCallback( ( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
-		sectionsRef.current.set( type, handlers );
+	const clearPendingCreate = useCallback( () => {
+		pendingCreateSectionRef.current = null;
 	}, [] );
 
-	const unregisterSection = useCallback( ( type: ContentPanelSectionId ) => {
-		sectionsRef.current.delete( type );
-	}, [] );
-
-	const requestCreate = useCallback( ( type: ContentPanelSectionId ) => {
-		const handlers = sectionsRef.current.get( type );
-
-		if ( ! handlers ) {
+	useEffect( () => {
+		if ( ! clearPendingCreateRef ) {
 			return;
 		}
 
+		clearPendingCreateRef.current = clearPendingCreate;
+
+		return () => {
+			clearPendingCreateRef.current = undefined;
+		};
+	}, [ clearPendingCreate, clearPendingCreateRef ] );
+
+	const runPendingCreate = useCallback( ( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
+		if ( pendingCreateSectionRef.current !== type ) {
+			return;
+		}
+
+		pendingCreateSectionRef.current = null;
 		handlers.setExpanded( true );
 		handlers.startCreate();
 	}, [] );
 
+	const registerSection = useCallback(
+		( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
+			sectionsRef.current.set( type, handlers );
+			runPendingCreate( type, handlers );
+		},
+		[ runPendingCreate ]
+	);
+
+	const unregisterSection = useCallback( ( type: ContentPanelSectionId ) => {
+		sectionsRef.current.delete( type );
+
+		if ( pendingCreateSectionRef.current === type ) {
+			pendingCreateSectionRef.current = null;
+		}
+	}, [] );
+
+	const requestCreate = useCallback(
+		( type: ContentPanelSectionId ) => {
+			onNavigateToSection?.( type );
+
+			const handlers = sectionsRef.current.get( type );
+
+			if ( handlers ) {
+				handlers.setExpanded( true );
+				handlers.startCreate();
+				pendingCreateSectionRef.current = null;
+				return;
+			}
+
+			pendingCreateSectionRef.current = type;
+		},
+		[ onNavigateToSection ]
+	);
+
 	const value = useMemo(
 		() => ( {
+			clearPendingCreate,
 			registerSection,
 			requestCreate,
 			unregisterSection,
 		} ),
-		[ registerSection, requestCreate, unregisterSection ]
+		[ clearPendingCreate, registerSection, requestCreate, unregisterSection ]
 	);
 
 	return (

@@ -51,7 +51,7 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 } ) );
 
 jest.mock( '@elementor/editor-sidebar', () => ( {
-	isSidebarEnabled: jest.fn( () => false ),
+	isEditorExperienceEnabled: jest.fn( () => false ),
 } ) );
 
 let mockSwitchToLegacyCallback: ( () => void ) | null = null;
@@ -66,7 +66,7 @@ jest.mock( '@wordpress/i18n', () => ( {
 	__: ( str: string ) => str,
 } ) );
 
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { __privateListenTo as listenTo, __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
 
 function dispatchWindowEvent( type: string, detail?: Record< string, unknown > ) {
@@ -97,7 +97,7 @@ describe( 'DesignSystemEntrypoints', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
 		mockSwitchToLegacyCallback = null;
-		jest.mocked( isSidebarEnabled ).mockReturnValue( false );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 
 		jest.mocked( usePanelActions ).mockReturnValue( {
 			open: mockOpen,
@@ -551,7 +551,7 @@ describe( 'DesignSystemEntrypoints', () => {
 		// helper for opening, so this guards against reintroducing such a gate.
 		it( 'should still open from the toggle event when the Legacy elements panel is selected', async () => {
 			// Arrange.
-			jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 			render( <DesignSystemEntrypoints /> );
 
 			// Act.
@@ -568,7 +568,7 @@ describe( 'DesignSystemEntrypoints', () => {
 
 		describe( 'switch to Legacy while open', () => {
 			it( 'should close when open and sidebar on', () => {
-				jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
 				render( <DesignSystemEntrypoints /> );
 
@@ -580,7 +580,7 @@ describe( 'DesignSystemEntrypoints', () => {
 			} );
 
 			it( 'should not close when closed', () => {
-				jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 				render( <DesignSystemEntrypoints /> );
 
 				act( () => {

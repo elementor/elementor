@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { CrownIcon, WidgetsIcon } from '@elementor/icons';
-import { ButtonBase, Stack, Typography } from '@elementor/ui';
+import { WidgetsIcon } from '@elementor/icons';
+import { Box, ButtonBase, IconButton, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { isPanelDragging } from '../drag-state';
@@ -16,13 +16,68 @@ const TITLE_SX = {
 	'&.MuiTypography-root': { fontSize: 11, letterSpacing: 0 },
 };
 
-const CROWN_SX = {
+export const LOCK_CLASS = 'e-atomic-tile-lock';
+const PREVIEW_CLASS = 'e-atomic-tile-preview';
+
+export const NEW_BADGE_CLASS = 'e-atomic-tile-new-badge';
+
+// Figma "Editor / Atomic Widget / New badge": 26x14, radius 2, 9px medium. Legacy keeps its own `.e-widget-new-badge` styles.
+const NEW_BADGE_SX = {
 	position: 'absolute',
-	top: 6,
-	insetInlineEnd: 6,
+	top: 4,
+	insetInlineEnd: 4,
+	boxSizing: 'border-box',
+	minWidth: 26,
+	maxWidth: 'calc(100% - 8px)',
+	height: 14,
+	px: 0.5,
+	display: 'inline-flex',
+	alignItems: 'center',
+	justifyContent: 'center',
+	overflow: 'hidden',
+	textOverflow: 'ellipsis',
+	whiteSpace: 'nowrap',
+	borderRadius: '2px',
+	backgroundColor: '#EAF1FF',
+	color: '#356FDD',
+	fontSize: 9,
+	fontWeight: 500,
+	lineHeight: 1,
+	letterSpacing: 0,
+	pointerEvents: 'none',
 };
 
-export function ElementTile( { tile, groupId }: { tile: ElementTileData; groupId: string } ) {
+const LOCK_SX = {
+	position: 'absolute',
+	top: 8,
+	insetInlineEnd: 8,
+	// `&&` doubles the generated class so (0,2,0) beats the eicons `font-size: inherit` rule regardless of order.
+	'&&': { fontSize: 14 },
+	lineHeight: 1,
+	color: 'text.disabled',
+};
+
+const FAVORITE_CLASS = 'e-atomic-tile-favorite';
+const FAVORITE_HOVER_DELAY = '0.5s';
+
+const FAVORITE_SX = {
+	position: 'absolute',
+	top: 8,
+	insetInlineStart: 8,
+	p: 0.25,
+	opacity: 0,
+	'&&': { fontSize: 14 },
+	'&:focus-visible, &.is-favorite': { opacity: 1 },
+};
+
+type ElementTileProps = {
+	tile: ElementTileData;
+	groupId: string;
+	isFavorite?: boolean;
+	onToggleFavorite?: ( tile: ElementTileData ) => void;
+};
+
+export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavorite }: ElementTileProps ) {
 	const isLocked = !! tile.promotionType;
 
 	const openPromotion = ( event: React.MouseEvent< HTMLElement > ) => {
@@ -47,54 +102,99 @@ export function ElementTile( { tile, groupId }: { tile: ElementTileData; groupId
 
 	const draggable = isDraggableTile( tile );
 
+	const canFavorite = ! isLocked && !! onToggleFavorite;
+	const favoriteLabel = isFavorite
+		? __( 'Remove from Favorites', 'elementor' )
+		: __( 'Add to Favorites', 'elementor' );
+
 	return (
-		<ButtonBase
-			onClick={ onClick }
-			draggable={ draggable }
-			onDragStart={ draggable ? ( event: React.DragEvent ) => startTileDrag( tile, event ) : undefined }
-			onDragEnd={ draggable ? endTileDrag : undefined }
-			data-nav-item="tile"
-			data-group-id={ groupId }
-			data-el-type={ tile.elType }
-			data-widget-type={ tile.widgetType }
+		<Box
 			sx={ {
-				flexDirection: 'column',
-				justifyContent: 'flex-start',
+				position: 'relative',
+				display: 'flex',
 				minWidth: 0,
-				gap: 0.5,
-				p: 0.5,
-				borderRadius: 1,
-				'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
+				'&:hover': {
+					[ `& .${ FAVORITE_CLASS }` ]: { opacity: 1, transition: `opacity 0s ${ FAVORITE_HOVER_DELAY }` },
+				},
 			} }
 		>
-			<Stack
-				alignItems="center"
-				justifyContent="center"
+			<ButtonBase
+				onClick={ onClick }
+				draggable={ draggable }
+				onDragStart={ draggable ? ( event: React.DragEvent ) => startTileDrag( tile, event ) : undefined }
+				onDragEnd={ draggable ? endTileDrag : undefined }
+				data-nav-item="tile"
+				data-group-id={ groupId }
+				data-el-type={ tile.elType }
+				data-widget-type={ tile.widgetType }
 				sx={ {
-					position: 'relative',
-					width: '100%',
-					height: 72,
+					flexDirection: 'column',
+					justifyContent: 'flex-start',
+					minWidth: 0,
+					flex: 1,
+					gap: 0.5,
+					p: 0.5,
 					borderRadius: 1,
-					backgroundColor: 'action.hover',
+					'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
+					'&:hover, &.Mui-focusVisible': {
+						[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
+						[ `& .${ LOCK_CLASS }` ]: { color: 'promotion.main' },
+					},
 				} }
 			>
-				{ isLocked && (
-					<CrownIcon
-						fontSize="tiny"
-						color="promotion"
-						sx={ CROWN_SX }
-						titleAccess={ __( 'Upgrade', 'elementor' ) }
-					/>
-				) }
-				{ tile.icon ? (
-					<i className={ tile.icon } aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
-				) : (
-					<WidgetsIcon sx={ { fontSize: ICON_SIZE } } />
-				) }
-			</Stack>
-			<Typography variant="caption" color="text.secondary" sx={ TITLE_SX }>
-				{ tile.title }
-			</Typography>
-		</ButtonBase>
+				<Stack
+					className={ PREVIEW_CLASS }
+					alignItems="center"
+					justifyContent="center"
+					sx={ {
+						position: 'relative',
+						width: '100%',
+						height: 72,
+						borderRadius: 1,
+						backgroundColor: 'action.hover',
+						transition: 'background-color 0.3s',
+					} }
+				>
+					{ isLocked && (
+						<Box
+							component="i"
+							className={ `eicon-lock ${ LOCK_CLASS }` }
+							role="img"
+							aria-label={ __( 'Upgrade', 'elementor' ) }
+							sx={ LOCK_SX }
+						/>
+					) }
+					{ tile.isNew && ! isLocked && (
+						<Box
+							component="span"
+							className={ `${ NEW_BADGE_CLASS } e-widget-new-badge` }
+							sx={ NEW_BADGE_SX }
+						>
+							{ __( 'New', 'elementor' ) }
+						</Box>
+					) }
+					{ tile.icon ? (
+						<i className={ tile.icon } aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
+					) : (
+						<WidgetsIcon sx={ { fontSize: ICON_SIZE } } />
+					) }
+				</Stack>
+				<Typography variant="caption" color="text.secondary" sx={ TITLE_SX }>
+					{ tile.title }
+				</Typography>
+			</ButtonBase>
+			{ canFavorite && (
+				<IconButton
+					size="tiny"
+					className={ `${ FAVORITE_CLASS } ${ isFavorite ? 'is-favorite' : '' }` }
+					aria-label={ favoriteLabel }
+					aria-pressed={ isFavorite }
+					onClick={ () => onToggleFavorite( tile ) }
+					sx={ FAVORITE_SX }
+				>
+					<i className={ isFavorite ? 'eicon-star' : 'eicon-star-o' } aria-hidden="true" />
+				</IconButton>
+			) }
+		</Box>
 	);
 }

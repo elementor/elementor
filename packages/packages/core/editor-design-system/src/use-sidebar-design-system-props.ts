@@ -8,6 +8,7 @@ export function useSidebarDesignSystemProps() {
 
 	return {
 		...toolbarProps,
+		id: 'e-editor-design-system',
 		disabled: ( toolbarProps.disabled ?? false ) || ( isLegacySelected && ! toolbarProps.selected ),
 	};
 }

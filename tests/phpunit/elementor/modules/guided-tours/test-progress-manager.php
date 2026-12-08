@@ -38,6 +38,23 @@ class Test_Progress_Manager extends Elementor_Test_Base {
 		], $manager->get_progress( 'admin-navigation', 1 ) );
 	}
 
+	public function test_restart__resets_completed_progress_to_first_step(): void {
+		// Arrange
+		$manager = new Progress_Manager();
+		$manager->update( 'admin-navigation', 1, Progress_Manager::STATUS_COMPLETED, 'account' );
+
+		// Act
+		$manager->restart( 'admin-navigation', 1, 'home' );
+
+		// Assert
+		$this->assertSame( [
+			'status' => Progress_Manager::STATUS_IN_PROGRESS,
+			'version' => 1,
+			'step_id' => 'home',
+		], $manager->get_progress( 'admin-navigation', 1 ) );
+		$this->assertFalse( $manager->should_suppress_tour( 'admin-navigation', 1 ) );
+	}
+
 	public function test_is_completed__returns_true_for_matching_version(): void {
 		// Arrange
 		$manager = new Progress_Manager();

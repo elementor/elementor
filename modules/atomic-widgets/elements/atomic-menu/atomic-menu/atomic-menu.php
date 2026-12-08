@@ -2,6 +2,7 @@
 namespace Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu;
 
 use Elementor\Modules\AtomicWidgets\Controls\Section;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Element_Types;
 use Elementor\Core\Breakpoints\Breakpoint;
 use Elementor\Core\Breakpoints\Manager as Breakpoints_Manager;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Elements\Menu_Items_Control;
@@ -38,15 +39,15 @@ class Atomic_Menu extends Atomic_Element_Base {
 	use Has_Element_Template;
 
 	const BASE_STYLE_KEY = 'base';
-	const ELEMENT_TYPE_MENU = 'e-menu';
-	const ELEMENT_TYPE_ITEMS = 'e-menu-items';
-	const ELEMENT_TYPE_ENTRY = 'e-menu-entry';
-	const ELEMENT_TYPE_ITEM = 'e-menu-item';
-	const ELEMENT_TYPE_TOGGLE = 'e-menu-toggle';
-	const ELEMENT_TYPE_TOGGLE_CLOSED = 'e-menu-toggle-closed';
-	const ELEMENT_TYPE_TOGGLE_OPEN = 'e-menu-toggle-open';
-	const ELEMENT_TYPE_SUBMENU_TRIGGER = 'e-menu-submenu-trigger';
-	const ELEMENT_TYPE_SUBMENU = 'e-menu-submenu';
+	const ELEMENT_TYPE_MENU = Menu_Element_Types::MENU;
+	const ELEMENT_TYPE_ITEMS = Menu_Element_Types::ITEMS;
+	const ELEMENT_TYPE_ENTRY = Menu_Element_Types::ENTRY;
+	const ELEMENT_TYPE_ITEM = Menu_Element_Types::ITEM;
+	const ELEMENT_TYPE_TOGGLE = Menu_Element_Types::TOGGLE;
+	const ELEMENT_TYPE_TOGGLE_CLOSED = Menu_Element_Types::TOGGLE_CLOSED;
+	const ELEMENT_TYPE_TOGGLE_OPEN = Menu_Element_Types::TOGGLE_OPEN;
+	const ELEMENT_TYPE_SUBMENU_TRIGGER = Menu_Element_Types::SUBMENU_TRIGGER;
+	const ELEMENT_TYPE_SUBMENU = Menu_Element_Types::SUBMENU;
 
 	const POSITION_OVERLAY = 'overlay';
 	const POSITION_IN_FLOW = 'in-flow';

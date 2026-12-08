@@ -9,7 +9,7 @@ export { injectIntoCssClassConvert } from './components/css-classes/css-class-co
 export { ControlLabel } from './components/control-label';
 export { injectIntoClassSelectorActions } from './components/css-classes/css-class-selector';
 export { CustomCssIndicator } from './components/custom-css-indicator';
-export { injectIntoPanelHeaderTop } from './components/editing-panel';
+export { injectIntoPanelHeader, injectIntoPanelHeaderTop } from './components/editing-panel';
 export { EditingPanelTabs, injectIntoSettingsTab, injectIntoStyleTabContent } from './components/editing-panel-tabs';
 export { Section } from './components/section';
 export { SectionContent } from './components/section-content';
@@ -47,6 +47,7 @@ export {
 } from './styles-inheritance/applied-style-ids-registry';
 export { getElementStylesInheritance } from './styles-inheritance/get-element-styles-inheritance';
 export type { StylesInheritanceAPI, StylesInheritanceSnapshot } from './styles-inheritance/types';
+export { SettingsFieldTargetsProvider } from './contexts/settings-field-targets-context';
 export { StylesFieldTargetsProvider } from './contexts/styles-field-targets-context';
 export { Control as BaseControl } from './controls-registry/control';
 export { ControlTypeContainer } from './controls-registry/control-type-container';

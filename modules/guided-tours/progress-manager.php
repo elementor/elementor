@@ -37,6 +37,26 @@ class Progress_Manager {
 		return in_array( $status, [ self::STATUS_COMPLETED, self::STATUS_DISMISSED ], true );
 	}
 
+	public function restart( string $tour_id, int $version, string $step_id ): bool {
+		$progress = get_user_meta( get_current_user_id(), self::USER_META_KEY, true );
+		$progress = is_array( $progress ) ? $progress : [];
+
+		$tour_id = sanitize_key( $tour_id );
+		$restarted_progress = [
+			'status' => self::STATUS_IN_PROGRESS,
+			'version' => $version,
+			'step_id' => sanitize_key( $step_id ),
+		];
+
+		if ( ( $progress[ $tour_id ] ?? null ) === $restarted_progress ) {
+			return true;
+		}
+
+		$progress[ $tour_id ] = $restarted_progress;
+
+		return false !== update_user_meta( get_current_user_id(), self::USER_META_KEY, $progress );
+	}
+
 	public function update( string $tour_id, int $version, string $status, string $step_id ): bool {
 		if ( ! in_array( $status, [ self::STATUS_COMPLETED, self::STATUS_DISMISSED, self::STATUS_IN_PROGRESS ], true ) ) {
 			return false;

@@ -31,7 +31,7 @@ ControlCodeEditorItemView = ControlBaseDataView.extend( {
 			minLines: 10,
 			maxLines: Infinity,
 			showGutter: true,
-			useWorker: true,
+			useWorker: 'javascript' !== self.model.attributes.language,
 			enableBasicAutocompletion: true,
 			enableLiveAutocompletion: true,
 		} );

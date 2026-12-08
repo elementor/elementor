@@ -53,6 +53,7 @@ class Secondary_Bar_Handler {
 
 		wp_localize_script( self::SCRIPT_HANDLE, 'editorOneSecondaryBarConfig', array_merge( $bar, [
 			'is_finder_available' => $this->is_finder_available(),
+			'guided_tours' => apply_filters( 'elementor/editor-one/secondary-bar/guided_tours', [] ),
 		] ) );
 		wp_set_script_translations( self::SCRIPT_HANDLE, 'elementor' );
 	}

@@ -32,6 +32,9 @@ class Test_Import extends Elementor_Test_Base {
 	public function test_run__import_all() {
 		// Arrange
 		$this->act_as_admin();
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
 		register_post_type( 'tests' );
 		register_post_type( 'sectests' );
 		register_taxonomy( 'tests_tax', [ 'tests' ], [] );
@@ -215,6 +218,9 @@ class Test_Import extends Elementor_Test_Base {
 	public function test_run__import_site_settings() {
 		// Arrange
 		$this->act_as_admin();
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
 
 		$previous_active_theme = wp_get_theme();
 

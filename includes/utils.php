@@ -404,7 +404,7 @@ class Utils {
 	 * @return string Random string.
 	 */
 	public static function generate_random_string() {
-		return dechex( rand() );
+		return dechex( wp_rand() );
 	}
 
 	/**
@@ -1071,6 +1071,24 @@ class Utils {
 			return false;
 		}
 		return file_get_contents( $file, ...$args );
+	}
+
+	public static function get_wp_filesystem(): \WP_Filesystem_Base {
+		global $wp_filesystem;
+
+		if ( $wp_filesystem instanceof \WP_Filesystem_Direct ) {
+			return $wp_filesystem;
+		}
+
+		static $direct_filesystem = null;
+
+		if ( null === $direct_filesystem ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+			require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+			$direct_filesystem = new \WP_Filesystem_Direct( null );
+		}
+
+		return $direct_filesystem;
 	}
 
 	public static function get_super_global_value( $super_global, $key ) {

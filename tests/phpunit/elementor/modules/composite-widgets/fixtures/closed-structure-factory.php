@@ -14,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Closed_Structure_Factory {
 	const WIDGET_ID = 'test/closed-widget';
+	const LIST_WIDGET_ID = 'test/closed-list';
+	const LIST_MIN_ITEMS = 1;
+	const LIST_MAX_ITEMS = 3;
 
 	public static function make(): Closed_Structure {
 		$registry = new Widgets_Definitions_Registry(
@@ -21,8 +24,10 @@ class Closed_Structure_Factory {
 			new Definition_Migrator( Migrations_Orchestrator::make() )
 		);
 
-		if ( ! $registry->register( self::definition() ) ) {
-			throw new \RuntimeException( 'The closed-structure test definition did not register.' );
+		foreach ( [ self::definition(), self::list_definition() ] as $definition ) {
+			if ( ! $registry->register( $definition ) ) {
+				throw new \RuntimeException( "The closed-structure test definition {$definition['id']} did not register." );
+			}
 		}
 
 		return new Closed_Structure( $registry );
@@ -45,6 +50,51 @@ class Closed_Structure_Factory {
 				],
 			],
 			'general' => [],
+		];
+	}
+
+	/**
+	 * A list of one to three items, each an `item` flexbox with an `item_title` heading.
+	 */
+	private static function list_definition(): array {
+		$item = [
+			'elType' => 'e-flexbox',
+			'part' => 'item',
+			'elements' => [
+				[
+					'elType' => 'widget',
+					'widgetType' => 'e-heading',
+					'part' => 'item_title',
+				],
+			],
+		];
+
+		return [
+			'id' => self::LIST_WIDGET_ID,
+			'version' => 1,
+			'title' => 'Closed list',
+			'template' => [
+				'elType' => 'e-flexbox',
+				'part' => 'root',
+				'elements' => [
+					[
+						'elType' => 'e-flexbox',
+						'part' => 'items',
+						'elements' => [ $item, $item ],
+					],
+				],
+			],
+			'general' => [
+				[
+					'repeater' => 'items',
+					'label' => 'Items',
+					'item' => 'item',
+					'container' => 'items',
+					'item_fields' => [],
+					'min' => self::LIST_MIN_ITEMS,
+					'max' => self::LIST_MAX_ITEMS,
+				],
+			],
 		];
 	}
 }

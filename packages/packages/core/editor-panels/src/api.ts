@@ -73,6 +73,10 @@ type UseStatus = () => {
 	isBlocked: boolean;
 };
 
+export function useIsPanelOpen( id: PanelDeclaration[ 'id' ] ) {
+	return createUseStatus( id )().isOpen;
+}
+
 function createUseStatus( id: PanelDeclaration[ 'id' ], options: UseRouteStatusOptions = {} ): UseStatus {
 	return () => {
 		const openPanelId = useSelector( selectOpenId );

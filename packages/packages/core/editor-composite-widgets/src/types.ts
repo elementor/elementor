@@ -37,9 +37,8 @@ export type CompositeWidgetRepeater = {
 	item: string;
 	container: string;
 	item_fields: CompositeWidgetField[];
-	item_label?: CompositeWidgetFieldTarget;
 	list_fields?: CompositeWidgetField[];
-	prototype?: CompositeWidgetTemplateNode;
+	prototype: CompositeWidgetTemplateNode;
 	min?: number;
 	max?: number;
 };
@@ -71,11 +70,19 @@ export type CompositeWidgetPreset = {
 	options: CompositeWidgetPresetOption[];
 };
 
+export type CompositeWidgetStyleField = CompositeWidgetPreset | CompositeWidgetQuickEdit;
+
+export type CompositeWidgetStyleSection = {
+	section: string;
+	fields: CompositeWidgetStyleField[];
+};
+
 export type CompositeWidgetStyle = {
 	defaults?: CompositeWidgetPartStyles;
-	appearance?: CompositeWidgetPreset[];
-	quick_edit?: CompositeWidgetQuickEdit[];
+	sections?: CompositeWidgetStyleSection[];
 };
+
+export type CompositeWidgetSource = 'code' | 'site';
 
 export type CompositeWidgetPresetValues = Record< string, string >;
 
@@ -94,6 +101,7 @@ export type CompositeWidgetStyles = {
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
+	source: CompositeWidgetSource;
 	title: string;
 	icon?: string;
 	template: CompositeWidgetTemplateNode;
@@ -101,6 +109,7 @@ export type CompositeWidgetDefinition = {
 	style?: CompositeWidgetStyle;
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
+	insertable?: boolean;
 };
 
 export type CompositeWidgetDefinitions = Record< string, CompositeWidgetDefinition >;

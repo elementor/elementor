@@ -322,6 +322,21 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 		$this->assertFalse( $content );
 	}
 
+	public function test_get_wp_filesystem__returns_direct_filesystem_when_global_uses_other_transport() {
+		// Arrange
+		global $wp_filesystem;
+		$original_filesystem = $wp_filesystem;
+		$wp_filesystem = $this->getMockBuilder( \WP_Filesystem_Base::class )->getMock();
+
+		// Act
+		$filesystem = Utils::get_wp_filesystem();
+
+		// Assert
+		$this->assertInstanceOf( \WP_Filesystem_Direct::class, $filesystem );
+
+		$wp_filesystem = $original_filesystem;
+	}
+
 	public function test_get_super_global_value__returns_value() {
 		// Arrange
 		$_REQUEST['key'] = 'value';
