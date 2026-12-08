@@ -33,6 +33,8 @@ class Definition_Error_Codes {
 	const REMOVABLE_PART_INVALID = 'widget_removable_part_invalid';
 	const PRESET_STYLE_INVALID = 'widget_preset_style_invalid';
 	const PRESET_DEFAULT_INVALID = 'widget_preset_default_invalid';
+	const PRESETS_LIMIT_EXCEEDED = 'widget_presets_limit_exceeded';
+	const PRESET_OPTIONS_LIMIT_EXCEEDED = 'widget_preset_options_limit_exceeded';
 	const QUICK_EDIT_INVALID = 'widget_quick_edit_invalid';
 	const STYLE_SECTION_INVALID = 'widget_style_section_invalid';
 	const STYLE_FIELD_INVALID = 'widget_style_field_invalid';

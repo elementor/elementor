@@ -49,6 +49,7 @@ class Atomic_Menu_Entry extends Atomic_Menu_Locked_Element {
 		return array_merge( parent::define_props_schema(), [
 			self::SUBMENU_PROP => Boolean_Prop_Type::make()
 				->default( false )
+				->meta( 'pro', true )
 				->description( 'Whether the entry has a submenu. Requires Elementor Pro; without it the submenu renders nothing. When true the entry holds an e-menu-submenu-trigger and an e-menu-submenu after its e-menu-item.' ),
 		] );
 	}

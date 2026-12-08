@@ -3,6 +3,7 @@
 namespace Elementor\Modules\Mcp\Abilities;
 
 use Elementor\Core\Common\Modules\Connect\Module as ConnectModule;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Submenu_Entitlement;
 use Elementor\Modules\Mcp\Abilities\Utils\Prompt_Loader;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -50,6 +51,10 @@ class Get_License_Status_Ability extends Abstract_Ability {
 						'type' => 'string',
 						'description' => 'Human readable plan name.',
 					],
+					'can_create_submenu' => [
+						'type' => 'boolean',
+						'description' => 'Whether new Menu Submenus can be created on this license. Existing Submenus stay editable either way.',
+					],
 				],
 			],
 			[
@@ -71,6 +76,7 @@ class Get_License_Status_Ability extends Abstract_Ability {
 			'status' => $this->resolve_status(),
 			'tier' => $tier,
 			'label' => $this->resolve_label( $tier ),
+			'can_create_submenu' => ! Submenu_Entitlement::is_locked(),
 		];
 	}
 

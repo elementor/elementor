@@ -84,6 +84,32 @@ class Test_Get_License_Status_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'Free', $result['label'] );
 	}
 
+	public function test_execute__reports_that_a_submenu_can_be_created_when_the_submenu_is_not_locked() {
+		// Arrange
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+
+		// Act
+		$result = $this->ability->execute();
+
+		// Assert
+		$this->assertTrue( $result['can_create_submenu'] );
+
+		remove_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+	}
+
+	public function test_execute__reports_that_a_submenu_cannot_be_created_when_the_submenu_is_locked() {
+		// Arrange
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+
+		// Act
+		$result = $this->ability->execute();
+
+		// Assert
+		$this->assertFalse( $result['can_create_submenu'] );
+
+		remove_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+	}
+
 	public function test_check_permission__rejects_non_admin() {
 		// Arrange
 		$this->act_as_editor();

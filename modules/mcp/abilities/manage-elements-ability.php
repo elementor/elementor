@@ -12,6 +12,7 @@ use Elementor\Modules\AtomicWidgets\CssConverter\Variable_Prop_Value_Transformer
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
 use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
 use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
@@ -489,10 +490,19 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			];
 		}
 
+		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
+			->reconcile( $nesting['tree'], null, null, (string) $duplicate_result['new_element_id'] );
+
+		$warnings = $this->build_nesting_warnings( array_merge( $nesting['omitted'], $submenu['omitted'] ) );
+
+		foreach ( $submenu['warnings'] as $warning ) {
+			$warnings->add( $warning['code'], $warning['message'], $warning['element_id'] );
+		}
+
 		return [
-			'tree' => $nesting['tree'],
-			'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
-			'omitted' => $nesting['omitted'],
+			'tree' => $submenu['nodes'],
+			'warnings' => $warnings,
+			'omitted' => array_merge( $nesting['omitted'], $submenu['omitted'] ),
 			'new_element_id' => $duplicate_result['new_element_id'],
 			'event_metadata' => [
 				'duplicated_element_types' => is_array( $source_node ) ? $this->collect_element_types( $source_node ) : [],
@@ -816,6 +826,15 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			$variable_connections = $style_result['variable_connections'][ $element_id ] ?? [];
 		}
 
+		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
+			->reconcile( $tree, $tree_before, null, $element_id );
+		$tree = $submenu['nodes'];
+		$warnings->merge( $this->build_nesting_warnings( $submenu['omitted'] ) );
+
+		foreach ( $submenu['warnings'] as $warning ) {
+			$warnings->add( $warning['code'], $warning['message'], $warning['element_id'] );
+		}
+
 		$nesting = $this->sanitize_nesting( $tree_before, $tree, [ $element_id ] );
 		$tree = $nesting['tree'];
 		$warnings->merge( $this->build_nesting_warnings( $nesting['omitted'] ) );
@@ -823,7 +842,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		return [
 			'tree'           => $tree,
 			'warnings'       => $warnings,
-			'omitted'        => $nesting['omitted'],
+			'omitted'        => array_merge( $submenu['omitted'], $nesting['omitted'] ),
 			'event_metadata' => [
 				'element_id'           => $element_id,
 				'element_type'         => (string) $element_type,
