@@ -3,9 +3,11 @@ import Grid from 'elementor-app/ui/grid/grid';
 import Card from './card';
 import FooterButtons from './layout/footer-buttons';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
+import { shouldShowWebsiteTemplates } from '../utils/flow-config';
 
 export default function GoodToGoContentA( { skipButton } ) {
 	const kitLibraryLink = elementorAppConfig.onboarding.urls.kitLibrary + '&referrer=onboarding';
+	const showWebsiteTemplates = shouldShowWebsiteTemplates();
 
 	return (
 		<>
@@ -15,9 +17,11 @@ export default function GoodToGoContentA( { skipButton } ) {
 					: __( 'That\'s a wrap! What\'s next?', 'elementor' ) }
 			</h1>
 			<div className="e-onboarding__page-content-section-text">
-				{ __( 'There are two ways to get started with Elementor:', 'elementor' ) }
+				{ showWebsiteTemplates
+					? __( 'There are two ways to get started with Elementor:', 'elementor' )
+					: __( 'Start with a blank canvas in the Elementor Editor.', 'elementor' ) }
 			</div>
-			<Grid container alignItems="center" justify="space-between" className="e-onboarding__cards-grid e-onboarding__page-content">
+			<Grid container alignItems="center" justify={ showWebsiteTemplates ? 'space-between' : 'center' } className="e-onboarding__cards-grid e-onboarding__page-content">
 				<Card
 					name="blank"
 					image={ elementorCommon.config.urls.assets + 'images/app/onboarding/Blank_Canvas.svg' }
@@ -28,19 +32,21 @@ export default function GoodToGoContentA( { skipButton } ) {
 						OnboardingEventTracking.handleSiteStarterChoice( 'blank_canvas' );
 					} }
 				/>
-				<Card
-					name="template"
-					image={ elementorCommon.config.urls.assets + 'images/app/onboarding/Library.svg' }
-					imageAlt={ __( 'Click here to go to Elementor\'s Website Templates', 'elementor' ) }
-					text={ __( 'Choose a professionally-designed template or import your own', 'elementor' ) }
-					link={ kitLibraryLink }
-					clickAction={ () => {
-						OnboardingEventTracking.handleSiteStarterChoice( 'kit_library' );
+				{ showWebsiteTemplates && (
+					<Card
+						name="template"
+						image={ elementorCommon.config.urls.assets + 'images/app/onboarding/Library.svg' }
+						imageAlt={ __( 'Click here to go to Elementor\'s Website Templates', 'elementor' ) }
+						text={ __( 'Choose a professionally-designed template or import your own', 'elementor' ) }
+						link={ kitLibraryLink }
+						clickAction={ () => {
+							OnboardingEventTracking.handleSiteStarterChoice( 'kit_library' );
 
-						location.href = kitLibraryLink;
-						location.reload();
-					} }
-				/>
+							location.href = kitLibraryLink;
+							location.reload();
+						} }
+					/>
+				) }
 			</Grid>
 			<FooterButtons skipButton={ { ...skipButton, target: '_self' } } className="e-onboarding__good-to-go-footer" />
 		</>
