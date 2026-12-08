@@ -345,13 +345,12 @@ describe( 'SelectControl', () => {
 			fireEvent.mouseDown( screen.getByRole( 'combobox' ) );
 
 			// Assert.
-			expect( screen.getByRole( 'listbox' ) ).toHaveStyle( { maxHeight: 'none', paddingTop: '0px' } );
-			expect( screen.getByText( 'Group A' ) ).toHaveStyle( {
-				position: 'sticky',
-				top: '0px',
-				zIndex: 2,
-				backgroundColor: 'rgb(255, 255, 255)',
+			expect( screen.getByRole( 'listbox' ) ).toHaveStyle( {
+				maxHeight: '160px',
+				overflowY: 'auto',
+				paddingTop: '0px',
 			} );
+			expect( screen.getByText( 'Group A' ) ).toHaveStyle( { position: 'sticky', top: '0px' } );
 		} );
 
 		it( 'should render a subheader per group with its own options', () => {

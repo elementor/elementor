@@ -96,18 +96,13 @@ const GROUPED_OPTION_INDENT = 3.5;
 
 function getStickyGroupMenuProps( menuProps: SelectProps[ 'MenuProps' ] ): SelectProps[ 'MenuProps' ] {
 	const listProps = menuProps?.MenuListProps;
-	const paperProps = menuProps?.PaperProps;
 
 	return {
 		...menuProps,
-		PaperProps: {
-			...paperProps,
-			sx: [ ...toSxArray( paperProps?.sx ), { maxHeight: MENU_LIST_MAX_HEIGHT, overflowY: 'auto' } ],
-		},
 		MenuListProps: {
 			...listProps,
-			// The paper scrolls. A max-height on the list would trap the sticky labels inside a shorter box.
-			sx: [ ...toSxArray( listProps?.sx ), { maxHeight: 'none', overflow: 'visible', paddingTop: 0 } ],
+			// Sticky labels only stick while their own list is the element that scrolls.
+			sx: [ ...toSxArray( listProps?.sx ), { overflowY: 'auto', paddingTop: 0 } ],
 		},
 	};
 }
@@ -120,14 +115,7 @@ function toSxArray( sx: SxProps< Theme > | undefined ) {
 	return Array.isArray( sx ) ? sx : [ sx ];
 }
 
-const GROUP_LABEL_SX = {
-	position: 'sticky',
-	top: 0,
-	zIndex: 2,
-	bgcolor: 'background.paper',
-	fontWeight: 400,
-	color: 'text.tertiary',
-} as const;
+const GROUP_LABEL_SX = { fontWeight: 400, color: 'text.tertiary' } as const;
 
 function renderGroup( group: SelectOptionGroup ): React.ReactNode[] {
 	return [
