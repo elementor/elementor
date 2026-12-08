@@ -354,7 +354,12 @@ final class Composition_Compiler {
 	}
 
 	/**
-	 * @param array[] $changes Added default icons, mirrored into the XML like reconciler changes.
+	 * @param array[]                 $nodes      Element nodes to seed.
+	 * @param array                   $path       Path of the parent node.
+	 * @param Menu_Submenu_Reconciler $reconciler Reconciler that owns the menu layers.
+	 * @param array[]                 $changes    Added default icons, mirrored into the XML like reconciler changes.
+	 * @param Warnings_Bag            $warnings   Warnings collected during the build.
+	 * @param callable                $label      Resolves an element id for a warning.
 	 *
 	 * @return array[]
 	 */
@@ -394,6 +399,7 @@ final class Composition_Compiler {
 			$element_id = $label( $node );
 			$warnings->add(
 				Menu_Structure_Guard::CODE_TOGGLE_ICON_ADDED,
+				/* translators: %1$s: menu toggle element tag, e.g. e-menu-toggle-closed. */
 				sprintf( __( 'The <%1$s> of a Menu had no icon, so the default icon was added.', 'elementor' ), $type ),
 				'' !== $element_id ? $element_id : null
 			);
