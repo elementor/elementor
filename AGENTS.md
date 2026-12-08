@@ -122,6 +122,7 @@ Details live in Pro [AGENTS.md](../elementor-pro/AGENTS.md).
 | QUnit | `npm run test:qunit` |
 | Playground | `npm run wp-playground` |
 | Watch + playground + Playwright UI | `npm run full-e2e-local` |
+| DDEV per-worktree site | `npm run env:ddev` (install once: `env:ddev:install:mac` / `env:ddev:install:linux`) |
 | Playwright Docker setup | `SKIP_CONFIRMATION=true npm run env:setup` |
 | Playwright run | `npm run test:playwright` |
 | PHPUnit (CI-like) | `composer run test` |
@@ -135,6 +136,24 @@ Details live in Pro [AGENTS.md](../elementor-pro/AGENTS.md).
 | **WP Playground** (`npm run wp-playground`) | No Docker; WordPress in WASM; quick editor checks | http://127.0.0.1:9400 |
 | **wp-lite-env** (`env:setup`) | Docker parity with Playwright CI (`.github/workflows/playwright.yml`) | :8888 and :8889 |
 | **wp-env** (`npm run wp-env`, [.wp-env.json](.wp-env.json)) | Alternative Docker `@wordpress/env` | after `wp-env start` |
+| **DDEV** (`npm run env:ddev`, [.ddev/](.ddev/config.yaml)) | Persistent per-worktree site with MySQL; Core + Pro mounted live; no admin rights | `http://<worktree-dir>.ddev.site:<port>` (printed) |
+
+### DDEV per-worktree site
+
+Each worktree (Orca or `git worktree`) gets its own DDEV project, named after its folder, with its own database and URL. Requires a running Docker provider (Docker Desktop, OrbStack, or Colima).
+
+```bash
+npm run env:ddev:install:mac    # once per machine: brew install ddev/ddev/ddev
+npm run env:ddev:install:linux  # once per machine (Linux / Cursor Cloud): official DDEV install script
+npm run start                   # Core must be built (or keep `npm run watch` running)
+npm run env:ddev                # start + install WordPress on first run; prints the wp-admin URL (admin / password)
+npm run env:ddev:destroy        # delete containers, database and the generated .ddev-wp/
+```
+
+- The worktree is mounted live as the `elementor` plugin; `.ddev-wp/` holds WordPress and is gitignored.
+- Pro is mounted when found, in order: `ELEMENTOR_PRO_PATH`, an Orca `elementor-pro` worktree on the same branch, any built Orca Pro worktree, then `../elementor-pro`. The script prints which one it used.
+- `WP_DEBUG`, `SCRIPT_DEBUG` and `ELEMENTOR_SHOW_HIDDEN_EXPERIMENTS` are on; errors go to `.ddev-wp/wp-content/debug.log`, not the page.
+- WP-CLI: `ddev wp <command>`. Stop without deleting: `ddev stop`.
 
 Playground uses [tests/playwright/blueprints/local.json](tests/playwright/blueprints/local.json), so PHP/WordPress versions may differ from [tests/playwright/.playwright-wp-lite-env.json](tests/playwright/.playwright-wp-lite-env.json). For CI-style mounted build output use `npm run wp-playground:ci` (expects `./build`).
 

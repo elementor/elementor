@@ -10,10 +10,21 @@ import {
 import { AngieIcon } from '@elementor/icons';
 
 import { ANGIE_PANEL_ID } from '../constants';
+import { writeSidebarState } from '../sidebar-state';
 
 export default function AngiePanel() {
 	const { isOpen } = useFloatingPanelStatus( ANGIE_PANEL_ID );
 	const hasRequestedBoot = useRef( false );
+	const skipSharedStateWrite = useRef( true );
+
+	useEffect( () => {
+		if ( skipSharedStateWrite.current ) {
+			skipSharedStateWrite.current = false;
+			return;
+		}
+
+		writeSidebarState( isOpen );
+	}, [ isOpen ] );
 
 	useEffect( () => {
 		if ( ! isOpen ) {
@@ -21,8 +32,7 @@ export default function AngiePanel() {
 		}
 
 		if ( canUseAngiePluginSidebar() ) {
-			// The plugin sidebar hosts Angie, so this panel would stay empty. This happens when `persistOpenState`
-			// restores it open on reload; closing it also writes the closed state back to storage.
+			skipSharedStateWrite.current = true;
 			closeFloatingPanel( ANGIE_PANEL_ID );
 			return;
 		}
