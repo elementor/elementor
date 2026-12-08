@@ -66,3 +66,4 @@ Unsaved: resend the full Menu. To replace a Menu, get its id with `get-page-stru
 | `menu_submenu_refused` | "Submenu creation is not available" | Resend with flat entries |
 | `menu_structure_operation_skipped` | "was skipped and nothing changed. " + "It is a locked part", "It is the last entry of", "cannot be placed inside", "A Submenu holds only links" | Edit a locked part, do not delete it; move others into an entry or item |
 | `menu_toggle_icon_added` | "The <e-menu-toggle-closed> of a Menu had no icon" (or the open state) | Default added; replace via manage-elements |
+| `menu_submenu_layers_added` | "The default <...> was added to <e-menu-entry> because its settings turn it on." (warning) | Automatic, the Menu is saved: nothing to fix; report it, do not resend |
