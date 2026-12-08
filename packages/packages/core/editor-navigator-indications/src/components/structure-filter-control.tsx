@@ -233,7 +233,12 @@ export function StructureFilterControl() {
 										setStructureFilters( { ...filters, [ kind ]: event.target.checked } );
 									} }
 									size="small"
-									sx={ { flex: 'none', padding: 0 } }
+									sx={ {
+										flex: 'none',
+										padding: 0,
+										// WordPress admin CSS shows disabled native checkboxes (opacity .7), which draws a second box.
+										'& input[type="checkbox"]:disabled': { opacity: 0 },
+									} }
 								/>
 								<Typography
 									component="label"
