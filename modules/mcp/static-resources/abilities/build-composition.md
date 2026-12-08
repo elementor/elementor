@@ -245,7 +245,7 @@ BAD: `<e-div-block style="height:100vh"><e-div-block style="height:100vh">overfl
 
 # MENUS (e-menu)
 
-Use `e-menu` for every navigation, nav links, dropdown or hamburger menu. Never build links from plain containers. Before building one, read `elementor://tools/menu-guide` (via `elementor/list-resources`, then `elementor/read-resource`). It holds the structure, the required parts, the Submenu rules, the collapsed layout and the error recovery table. Build the whole menu in one call, then fix only the warnings it names.
+Use `e-menu` for every navigation, dropdown or hamburger; never plain containers. Read `elementor://tools/menu-guide` with `elementor/read-resource` first. Build the whole menu in one call and follow its error table for any warning.
 
 # ICONS
 `e-svg` renders either a library icon or an uploaded SVG file. Prefer a library icon for iconography — carts, arrows, social marks, check marks — because it needs no upload and inherits `color` via `currentColor`. Use an uploaded SVG only for custom artwork such as a brand logo.
