@@ -19,7 +19,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 
 		delete_option( Onboarding_Flow_Assets::TRANSIENT_KEY );
 
-		$this->act_as( 'administrator' );
+		$this->act_as_role( 'administrator' );
 	}
 
 	public function tearDown(): void {
@@ -59,7 +59,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		add_filter( 'pre_http_request', $this->http_stub, 10, 3 );
 	}
 
-	private function act_as( string $role ): void {
+	private function act_as_role( string $role ): void {
 		wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
 	}
 
@@ -242,7 +242,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	public function test_mcp_unavailable_for_user_without_manage_options(): void {
-		$this->act_as( 'editor' );
+		$this->act_as_role( 'editor' );
 		$this->serve_cdn( null, 404 );
 
 		$config = Onboarding_Flow_Assets::get_editor_config();
@@ -251,7 +251,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	public function test_mcp_availability_follows_mcp_module_for_admin(): void {
-		$this->act_as( 'administrator' );
+		$this->act_as_role( 'administrator' );
 		$this->serve_cdn( null, 404 );
 
 		$config = Onboarding_Flow_Assets::get_editor_config();
