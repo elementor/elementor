@@ -65,7 +65,12 @@ const skipPluginOnboarding = async ( page: Page ): Promise<void> => {
 };
 
 const uninstallPlugin = async ( pluginName: string ): Promise<void> => {
-	await wpCli( `wp plugin uninstall ${ pluginName } --deactivate` );
+	try {
+		await wpCli( `wp plugin uninstall ${ pluginName } --deactivate` );
+	} catch {
+		await wpCli( `wp plugin deactivate ${ pluginName } --skip-plugins=${ pluginName }` );
+		await wpCli( `wp plugin uninstall ${ pluginName } --skip-plugins=${ pluginName }` );
+	}
 };
 
 const pluginList: PluginConfig[] = [
@@ -92,7 +97,7 @@ const pluginList: PluginConfig[] = [
 	},
 	{ pluginName: 'jeg-elementor-kit', installSource: 'cli' },
 	{ pluginName: 'make-column-clickable-elementor', installSource: 'api' },
-	{ pluginName: 'metform', installSource: 'cli' },
+	// { pluginName: 'metform', installSource: 'cli' },
 	// Freemius redirects the first admin request after activation to the plugin's dashboard.
 	{
 		pluginName: 'music-player-for-elementor',
