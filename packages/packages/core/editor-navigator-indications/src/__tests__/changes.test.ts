@@ -1,14 +1,9 @@
-import { getSelectedElements } from '@elementor/editor-elements';
 import { stylesRepository } from '@elementor/editor-styles-repository';
 import { __privateListenTo as listenTo } from '@elementor/editor-v1-adapters';
 
 import { subscribeToStructureChanges } from '../changes';
 import { invalidateGlobalStyles } from '../data/layer-data';
 
-jest.mock( '@elementor/editor-elements', () => ( {
-	ELEMENT_STYLE_CHANGE_EVENT: 'style-change',
-	getSelectedElements: jest.fn(),
-} ) );
 jest.mock( '@elementor/editor-styles-repository', () => ( { stylesRepository: { subscribe: jest.fn() } } ) );
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	__privateListenTo: jest.fn( () => jest.fn() ),
@@ -38,25 +33,11 @@ describe( 'subscribeToStructureChanges', () => {
 		jest.clearAllMocks();
 	} );
 
-	const [ STYLE_OR_INTERACTIONS, SETTINGS, FULL ] = [ 0, 1, 2 ];
+	const [ INTERACTIONS, SETTINGS, FULL ] = [ 0, 1, 2 ];
 
-	it( 'reports the selected elements when styles or interactions change', () => {
-		// Arrange.
-		jest.mocked( getSelectedElements ).mockReturnValue( [ { id: 'a', type: 'e-heading' } ] );
-
+	it( 'reports all elements when interactions change, since the event has no element id', () => {
 		// Act.
-		callbacks[ STYLE_OR_INTERACTIONS ]();
-
-		// Assert.
-		expect( listener ).toHaveBeenCalledWith( [ 'a' ] );
-	} );
-
-	it( 'reports all elements when nothing is selected', () => {
-		// Arrange.
-		jest.mocked( getSelectedElements ).mockReturnValue( [] );
-
-		// Act.
-		callbacks[ STYLE_OR_INTERACTIONS ]();
+		callbacks[ INTERACTIONS ]();
 
 		// Assert.
 		expect( listener ).toHaveBeenCalledWith( 'all' );

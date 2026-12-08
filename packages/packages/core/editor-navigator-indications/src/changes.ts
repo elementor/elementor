@@ -1,5 +1,4 @@
-import { type ElementID, getSelectedElements } from '@elementor/editor-elements';
-import { ELEMENT_STYLE_CHANGE_EVENT } from '@elementor/editor-elements';
+import { type ElementID } from '@elementor/editor-elements';
 import { stylesRepository } from '@elementor/editor-styles-repository';
 import {
 	__privateListenTo as listenTo,
@@ -27,20 +26,11 @@ const FULL_REFRESH_COMMANDS = [
 	'document/elements/reset-style',
 ];
 
-const getSelectedIds = (): StructureChange => {
-	const ids = getSelectedElements().map( ( element ) => element.id );
-
-	// Style and interaction edits are made on the selected elements. Anything else (e.g. AI or MCP) refreshes all rows.
-	return ids.length ? ids : 'all';
-};
-
 // Calls `listener` when the Interactions or Custom CSS of elements may have changed, with the elements to update.
 export function subscribeToStructureChanges( listener: ( change: StructureChange ) => void ) {
 	const unsubscribes = [
-		listenTo(
-			[ windowEvent( 'elementor/element/update_interactions' ), windowEvent( ELEMENT_STYLE_CHANGE_EVENT ) ],
-			() => listener( getSelectedIds() )
-		),
+		// The event doesn't say which element changed, and AI or MCP may edit an unselected one.
+		listenTo( windowEvent( 'elementor/element/update_interactions' ), () => listener( 'all' ) ),
 		listenTo( commandEndEvent( 'document/elements/settings' ), ( event ) => {
 			const { container, containers, settings } = ( event as CommandEvent< SettingsCommandArgs > ).args ?? {};
 
@@ -58,6 +48,7 @@ export function subscribeToStructureChanges( listener: ( change: StructureChange
 			FULL_REFRESH_COMMANDS.map( ( command ) => commandEndEvent( command ) ),
 			() => listener( 'all' )
 		),
+		// Covers local style edits too: the document elements styles provider notifies on every one.
 		stylesRepository.subscribe( () => {
 			invalidateGlobalStyles();
 			listener( 'all' );
