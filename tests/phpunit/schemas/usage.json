@@ -960,6 +960,15 @@
 									],
 									"title": "Generator Tag",
 									"default": ""
+								},
+								"ai_assistant": {
+									"$id": "#/usages/settings/advanced/ai_assistant",
+									"enum": [
+										"0",
+										"1"
+									],
+									"title": "AI Assistant",
+									"default": "1"
 								}
 							},
 							"additionalProperties": false

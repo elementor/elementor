@@ -168,6 +168,13 @@ class Test_Widget_Definition_Schema extends TestCase {
 					return $definition;
 				},
 			],
+			'description is not a string' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['description'] = 1;
+					return $definition;
+				},
+			],
 			'template root carries the widget marker' => [
 				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
