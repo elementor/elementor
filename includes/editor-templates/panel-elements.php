@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</div>
 	<# } #>
 	<div id="elementor-panel-elements-search-area"></div>
-	<div id="elementor-panel-elements-notice-area"></div>
+	<div id="elementor-panel-elements-notice-area" class="elementor-panel-elements-notice-area"></div>
 	<div id="elementor-panel-elements-wrapper"></div>
 	<div id="elementor-panel-elements-widget-creation-area"></div>
 </script>
