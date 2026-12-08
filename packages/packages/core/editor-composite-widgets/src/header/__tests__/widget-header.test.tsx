@@ -54,8 +54,8 @@ describe( 'WidgetHeader', () => {
 	} );
 
 	it.each( [
-		[ 'locked', true, 'Unlock to edit widget elements' ],
-		[ 'unlocked', false, 'Lock to hide widget elements' ],
+		[ 'locked', true, 'Unlock to edit child elements' ],
+		[ 'unlocked', false, 'Lock to hide child elements' ],
 	] )( 'should show the structure lock toggle of a %s widget', ( _, locked, label ) => {
 		// Arrange.
 		fixture.root.model.set( 'structure_locked', locked );
@@ -77,7 +77,7 @@ describe( 'WidgetHeader', () => {
 		renderWithTheme( <WidgetHeader /> );
 
 		// Assert.
-		expect( screen.getByRole( 'button', { name: 'Unlock to edit widget elements' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Unlock to edit child elements' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render the widget crumb and the child title when a part is selected', () => {

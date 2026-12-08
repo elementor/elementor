@@ -14,8 +14,8 @@ jest.mock( '@elementor/editor-elements', () => ( {
 jest.mock( '@elementor/events', () => ( { trackEvent: jest.fn() } ) );
 
 const ELEMENT_ID = 'widget-root';
-const UNLOCK_LABEL = 'Unlock to edit widget elements';
-const LOCK_LABEL = 'Lock to hide widget elements';
+const UNLOCK_LABEL = 'Unlock to edit child elements';
+const LOCK_LABEL = 'Lock to hide child elements';
 
 function setContainer( locked: boolean ) {
 	const container = createMockElement( { model: { id: ELEMENT_ID, structure_locked: locked } } );

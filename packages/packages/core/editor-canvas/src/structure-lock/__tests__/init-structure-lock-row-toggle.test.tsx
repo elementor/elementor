@@ -8,8 +8,8 @@ const WIDGET_ID = 'widget-root';
 const UNLOCKED_WIDGET_ID = 'unlocked-widget-root';
 const LOCKED_REGULAR_ID = 'locked-regular';
 const UNLOCKED_REGULAR_ID = 'unlocked-regular';
-const TOGGLE_LABEL = 'Unlock to edit widget elements';
-const LOCK_LABEL = 'Lock to hide widget elements';
+const TOGGLE_LABEL = 'Unlock to edit child elements';
+const LOCK_LABEL = 'Lock to hide child elements';
 const READ_ONLY_LABEL = 'Structure locked';
 
 const models = {
