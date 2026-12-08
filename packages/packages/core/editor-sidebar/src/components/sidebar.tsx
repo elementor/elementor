@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { ThemeProvider } from '@elementor/editor-ui';
-import { Box, Divider, Stack } from '@elementor/ui';
+import { Box, Divider, Stack, type Theme } from '@elementor/ui';
 
 import { APP_BAR_HEIGHT, SIDEBAR_CLASS, SIDEBAR_WIDTH_VAR } from '../constants';
 import { sidebarFooter, SidebarFooterSlot, sidebarTools, SidebarToolsSlot } from '../locations';
@@ -40,7 +40,7 @@ export default function Sidebar() {
 					alignItems: 'center',
 					px: 1.25,
 					backgroundColor: 'background.default',
-					backgroundImage: ( theme ) =>
+					backgroundImage: ( theme: Theme ) =>
 						`linear-gradient( ${ theme.palette.action.hover }, ${ theme.palette.action.hover } )`,
 				} }
 			>
