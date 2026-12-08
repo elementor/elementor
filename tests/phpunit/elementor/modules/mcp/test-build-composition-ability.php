@@ -393,7 +393,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 			'xml_structure' => $this->menu_xml( $entries ),
 			'element_config' => [
 				'default-label' => [ 'paragraph' => 'Home' ],
-				'tagged-label' => [ 'paragraph' => 'About', 'tag' => 'h3' ],
+				'tagged-label' => [ 'paragraph' => 'About', 'tag' => 'p' ],
 			],
 			'style' => [ 'default-label' => 'color: red;' ],
 		] );
@@ -404,7 +404,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$default_label = $items[0]['elements'][0]['elements'][0];
 		$tagged_label = $items[1]['elements'][0]['elements'][0];
 		$this->assertSame( 'span', $default_label['settings']['tag']['value'] );
-		$this->assertSame( 'h3', $tagged_label['settings']['tag']['value'] );
+		$this->assertSame( 'p', $tagged_label['settings']['tag']['value'] );
 		$this->assertNotEmpty( $default_label['styles'] );
 		$this->assertNotContains( 'menu_item_empty', array_column( $result['warning_details'] ?? [], 'code' ) );
 	}

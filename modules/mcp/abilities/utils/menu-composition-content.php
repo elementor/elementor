@@ -59,7 +59,7 @@ class Menu_Composition_Content {
 	public static function warn_unmatched_keys( array $config_id_index, array $maps, Warnings_Bag $warnings ): void {
 		foreach ( $maps as $map_name => $map ) {
 			foreach ( array_keys( $map ) as $key ) {
-				if ( isset( $config_id_index[ $key ] ) ) {
+				if ( isset( $config_id_index[ $key ] ) || self::is_widget_part_key( $config_id_index, (string) $key ) ) {
 					continue;
 				}
 
@@ -74,6 +74,12 @@ class Menu_Composition_Content {
 				);
 			}
 		}
+	}
+
+	private static function is_widget_part_key( array $config_id_index, string $key ): bool {
+		$separator = strpos( $key, '.' );
+
+		return false !== $separator && isset( $config_id_index[ substr( $key, 0, $separator ) ] );
 	}
 
 	private function hydrate_node( array &$node, \DOMElement $dom_node, ?string $parent_type, Warnings_Bag $warnings ): void {
