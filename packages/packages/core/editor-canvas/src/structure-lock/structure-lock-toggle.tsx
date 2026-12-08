@@ -17,8 +17,8 @@ type Props = {
 export function StructureLockToggle( { elementId, source, canToggle = true, model }: Props ) {
 	const { locked, toggle } = useStructureLock( elementId, model );
 	const label = locked
-		? __( 'Unlock to edit widget elements', 'elementor' )
-		: __( 'Lock to hide widget elements', 'elementor' );
+		? __( 'Unlock to edit child elements', 'elementor' )
+		: __( 'Lock to hide child elements', 'elementor' );
 
 	const button = (
 		<IconButton

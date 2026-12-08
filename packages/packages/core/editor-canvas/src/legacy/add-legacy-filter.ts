@@ -1,6 +1,8 @@
 import { __privateListenTo as listenTo, v1ReadyEvent } from '@elementor/editor-v1-adapters';
 
-export type LegacyFilterModel = { get: ( key: string ) => unknown };
+// Method syntax keeps `get` bivariant, so typed V1 models (with a narrower key union) stay assignable.
+// eslint-disable-next-line @typescript-eslint/method-signature-style
+export type LegacyFilterModel = { get( key: string ): unknown };
 
 export type LegacyFilter< T > = ( value: T, model: LegacyFilterModel ) => T;
 
