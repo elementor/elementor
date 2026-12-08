@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useEffect, useRef } from 'react';
 import {
 	ELEMENTS_PANEL_SELECTION,
 	type ElementsPanelSelection,
@@ -19,13 +20,47 @@ export type ElementsPanelSwitcherProps = {
 };
 
 const ICON_SIZE = 16;
+const FOCUS_HANDOFF_TTL_MS = 1000;
+
+// The switcher is rendered by two different trees (the atomic panel header and the legacy panel header), so a switch
+// unmounts the clicked button and mounts a new one. This hands keyboard focus over to the new instance.
+let pendingFocus: { value: ElementsPanelSelection; at: number } | null = null;
 
 export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanelSwitcherProps ) {
 	const isDragging = useIsDragging();
+	const groupRef = useRef< HTMLDivElement >( null );
+
+	useEffect( () => {
+		if ( ! pendingFocus ) {
+			return;
+		}
+
+		const { value: pendingValue, at } = pendingFocus;
+
+		if ( Date.now() - at > FOCUS_HANDOFF_TTL_MS ) {
+			pendingFocus = null;
+
+			return;
+		}
+
+		if ( pendingValue !== value ) {
+			return;
+		}
+
+		pendingFocus = null;
+
+		groupRef.current?.querySelector< HTMLElement >( `button[value="${ value }"]` )?.focus();
+	}, [ value ] );
 
 	const onChange = async ( _: React.MouseEvent, next: ElementsPanelSelection | null ) => {
 		if ( ! next || next === value || isDragging || isBlocked ) {
 			return;
+		}
+
+		const group = groupRef.current;
+
+		if ( group?.contains( group.ownerDocument.activeElement ) ) {
+			pendingFocus = { value: next, at: Date.now() };
 		}
 
 		setElementsPanelSelection( next );
@@ -41,6 +76,10 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 
 	return (
 		<ToggleButtonGroup
+			ref={ groupRef }
+			// Read by `PanelElementsLayoutView.focusSearch()` (assets/dev/js/editor/regions/panel/pages/elements/elements.js)
+			// so the legacy panel doesn't steal the focus from the switcher. Keep both in sync when renaming.
+			data-elements-panel-switcher
 			exclusive
 			value={ value }
 			onChange={ onChange }
