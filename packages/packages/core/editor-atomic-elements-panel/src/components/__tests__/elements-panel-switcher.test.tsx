@@ -28,6 +28,10 @@ describe( 'ElementsPanelSwitcher', () => {
 		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.ATOMIC );
 	} );
 
+	afterEach( () => {
+		jest.restoreAllMocks();
+	} );
+
 	it( 'should save legacy and open the legacy elements route when switching to legacy', () => {
 		// Arrange.
 		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
@@ -38,6 +42,80 @@ describe( 'ElementsPanelSwitcher', () => {
 		// Assert.
 		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
 		expect( openRoute ).toHaveBeenCalledWith( LEGACY_ELEMENTS_ROUTE );
+	} );
+
+	it( 'should hand the focus over to the switcher that replaces the one that was used', () => {
+		// Arrange.
+		const { unmount } = render(
+			<ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } />
+		);
+
+		const legacyButton = screen.getByLabelText( 'Legacy elements panel' );
+		legacyButton.focus();
+
+		// Act.
+		fireEvent.click( legacyButton );
+		unmount();
+
+		render(
+			<ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC } isBlocked={ false } open={ open } />
+		);
+
+		// Assert.
+		expect( screen.getByLabelText( 'Legacy elements panel' ) ).toHaveFocus();
+	} );
+
+	it( 'should not hand the focus over when the new switcher mounts after the handoff expired', () => {
+		// Arrange.
+		const now = jest.spyOn( Date, 'now' );
+		now.mockReturnValue( 1000 );
+
+		const { unmount } = render(
+			<ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } />
+		);
+
+		const legacyButton = screen.getByLabelText( 'Legacy elements panel' );
+		legacyButton.focus();
+		fireEvent.click( legacyButton );
+		unmount();
+
+		// Act.
+		now.mockReturnValue( 5000 );
+
+		render(
+			<ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC } isBlocked={ false } open={ open } />
+		);
+
+		// Assert.
+		expect( screen.getByLabelText( 'Legacy elements panel' ) ).not.toHaveFocus();
+	} );
+
+	it( 'should not hand the focus over when the switch was not made with the switcher focused', () => {
+		// Arrange.
+		const { unmount } = render(
+			<ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } />
+		);
+
+		// Act. `fireEvent.click` doesn't focus the button, so the focus is not on the switcher.
+		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
+		unmount();
+
+		render(
+			<ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.NON_ATOMIC } isBlocked={ false } open={ open } />
+		);
+
+		// Assert.
+		expect( screen.getByLabelText( 'Legacy elements panel' ) ).not.toHaveFocus();
+	} );
+
+	it( 'should expose the attribute the legacy elements panel uses to avoid stealing the focus', () => {
+		// Arrange & Act.
+		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'group', { name: 'Elements panel' } ) ).toHaveAttribute(
+			'data-elements-panel-switcher'
+		);
 	} );
 
 	it( 'should save atomic and open the atomic panel when switching to atomic', () => {
