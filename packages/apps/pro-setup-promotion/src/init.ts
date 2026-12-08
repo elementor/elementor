@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { subscribeToElementsPanelSelection } from '@elementor/editor-elements-panel';
 import {
 	ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT,
+	ensureLegacyElementsPanelNoticeAreaClass,
 	getElementsPanelNoticeContainer,
 } from '@elementor/editor-elements-panel-notice';
 import {
@@ -78,6 +79,7 @@ function stripConnectReloadQueryParam() {
 
 export function init() {
 	listenTo( v1ReadyEvent(), () => {
+		ensureLegacyElementsPanelNoticeAreaClass();
 		stripConnectReloadQueryParam();
 		showConnectSuccessNotificationAfterReloadIfPending();
 		syncNoticeWithActiveRoute();
