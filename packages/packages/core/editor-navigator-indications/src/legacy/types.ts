@@ -14,8 +14,23 @@ export type NavigatorIndicator = {
 	onClick?: ( model: LegacyModel ) => void;
 };
 
+export type LegacyCollection = {
+	models: LegacyModel[];
+};
+
+export type StructureFilter = {
+	isActive: boolean;
+	matchIds: Set< string >;
+	contextIds: Set< string >;
+};
+
+// The Structure panel layout (`regions/navigator/layout.js`).
 export type NavigatorLayout = {
 	refreshIndicators: ( elementIds?: string[] | null ) => void;
+	getRootModel: () => LegacyModel | null;
+	getHeaderActionsElement: () => HTMLElement;
+	getElementsFooterElement: () => HTMLElement;
+	applyStructureFilter: ( filter: StructureFilter ) => void;
 };
 
 export type LegacyWindow = Window & {
@@ -26,6 +41,9 @@ export type LegacyWindow = Window & {
 			isOpen?: () => boolean;
 		};
 		getPreferences?: ( key: string ) => unknown;
+		documents?: {
+			getCurrentId?: () => number | undefined;
+		};
 		settings?: {
 			editorPreferences?: {
 				getEditedView?: () => { getContainer: () => unknown };
