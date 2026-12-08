@@ -517,7 +517,7 @@ class Menu_Structure_Guard {
 				continue;
 			}
 
-			$kept[] = $child;
+			$kept[ $index ] = $child;
 		}
 
 		$submenu['elements'] = $kept;

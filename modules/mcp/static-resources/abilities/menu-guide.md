@@ -58,7 +58,7 @@ Icons: `elementor/find-icons` output. One `item-<name>` key per top-level link; 
 
 ## Errors and fixes
 
-Unsaved: resend the full Menu. To replace a Menu, get its id with `get-page-structure`. Delete the old Menu with `elementor/manage-elements` (id from `resolved_xml`) after the new one saves, and only if the user named it or this session created it; otherwise ask first.
+Unsaved: resend the full Menu. To replace a Menu, get its id with `get-page-structure`. Delete the old Menu with `elementor/manage-elements` (the id you read before saving, never the id in `resolved_xml`, which belongs to the new Menu) after the new one saves, and only if the user named it or this session created it; otherwise ask first.
 
 | Code | Reason contains | Fix |
 |-|-|-|

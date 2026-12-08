@@ -2,10 +2,12 @@
 
 namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
+use Elementor\Core\Breakpoints\Manager as Breakpoints_Manager;
 use Elementor\Core\Documents_Manager;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Elements_Manager;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu\Atomic_Menu;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\GlobalClasses\Global_Class_Post;
@@ -705,7 +707,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 
 	public function menu_enum_settings(): array {
 		return [
-			'collapse breakpoint' => [ 'collapse-breakpoint', 'tablet, tablet_extra, laptop, desktop, widescreen, and none' ],
+			'collapse breakpoint' => [ 'collapse-breakpoint', null ],
 			'open submenus on' => [ 'open-submenus-on', 'click and hover' ],
 			'collapsed submenus' => [ 'collapsed-submenus', 'one-per-level and multiple' ],
 			'collapsed position' => [ 'collapsed-position', 'overlay and in-flow' ],
@@ -715,7 +717,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	/**
 	 * @dataProvider menu_enum_settings
 	 */
-	public function test_execute__skips_a_menu_enum_setting_outside_its_options_and_lists_the_valid_values( string $setting, string $valid_values ) {
+	public function test_execute__skips_a_menu_enum_setting_outside_its_options_and_lists_the_valid_values( string $setting, ?string $valid_values ) {
 		// Arrange
 		$this->act_as_admin();
 		$this->register_menu_element_types();
@@ -732,8 +734,38 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertTrue( $result['success'] );
 		$this->assertCount( 1, $result['warnings'] );
 		$this->assertStringContainsString( $setting . ' is not one of', $result['warnings'][0] );
-		$this->assertStringContainsString( $valid_values, $result['warnings'][0] );
+		$this->assertStringContainsString( $valid_values ?? $this->expected_collapse_breakpoint_choices(), $result['warnings'][0] );
 		$this->assertArrayNotHasKey( $setting, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['settings'] ?? [] );
+	}
+
+	private function expected_collapse_breakpoint_choices(): string {
+		$active = array_keys( Atomic_Menu::get_collapsible_breakpoints() );
+		$active[] = Breakpoints_Manager::BREAKPOINT_KEY_DESKTOP;
+
+		if ( Plugin::$instance->breakpoints->get_active_breakpoints( Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN ) ) {
+			$active[] = Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN;
+		}
+
+		$scale = [
+			Breakpoints_Manager::BREAKPOINT_KEY_MOBILE,
+			Breakpoints_Manager::BREAKPOINT_KEY_MOBILE_EXTRA,
+			Breakpoints_Manager::BREAKPOINT_KEY_TABLET,
+			Breakpoints_Manager::BREAKPOINT_KEY_TABLET_EXTRA,
+			Breakpoints_Manager::BREAKPOINT_KEY_LAPTOP,
+			Breakpoints_Manager::BREAKPOINT_KEY_DESKTOP,
+			Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN,
+		];
+
+		$choices = array_values( array_filter( $scale, fn( string $key ) => in_array( $key, $active, true ) ) );
+		$choices[] = Atomic_Menu::COLLAPSE_NONE;
+
+		if ( 2 === count( $choices ) ) {
+			return implode( ' and ', $choices );
+		}
+
+		$last = array_pop( $choices );
+
+		return implode( ', ', $choices ) . ', and ' . $last;
 	}
 
 	private function given_submenu_lock( bool $is_locked ): void {
