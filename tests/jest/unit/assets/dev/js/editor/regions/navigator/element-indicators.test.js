@@ -153,6 +153,20 @@ describe( 'Navigator element indicators and structure filter', () => {
 			expect( getInlineButtons( view ) ).toHaveLength( 0 );
 		} );
 
+		it( 'handles a settings change while model based indicators are registered', () => {
+			// Arrange.
+			elementor.navigator.indicators.interactions = { title: 'x', icon: 'flash', inline: true, isActive: () => false };
+			elementor.navigator.indicators.customPosition = { title: 'y', icon: 'cursor-move', settingKeys: [ '_position' ] };
+			const view = createView();
+			view.renderIndicators = jest.fn();
+
+			// Act.
+			view.onModelSettingsChange( { changed: { _position: 'absolute' } } );
+
+			// Assert.
+			expect( view.renderIndicators ).toHaveBeenCalledTimes( 1 );
+		} );
+
 		it( 'disables inline indicators on a locked element', () => {
 			// Arrange.
 			elementor.navigator.indicators.interactions = { title: 'x', icon: 'flash', inline: true, isActive: () => true };

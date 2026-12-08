@@ -574,7 +574,7 @@ export default class extends Marionette.CompositeView {
 		}
 
 		jQuery.each( elementor.navigator.indicators, ( indicatorName, indicatorSettings ) => {
-			if ( Object.keys( settingsModel.changed ).filter( ( key ) => indicatorSettings.settingKeys.includes( key ) ).length ) {
+			if ( Object.keys( settingsModel.changed ).filter( ( key ) => ( indicatorSettings.settingKeys ?? [] ).includes( key ) ).length ) {
 				this.renderIndicators();
 
 				return false;
