@@ -185,7 +185,7 @@ export type V1ElementWidgetMarker = {
 	id: string;
 	version: number;
 	values?: Record< string, unknown >;
-	config?: Record< string, unknown >;
+	config?: V1ElementSettingsProps;
 	[ key: string ]: unknown;
 };
 

@@ -812,7 +812,6 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 				'value' => [ 'size' => 3.5, 'unit' => 's' ],
 			],
 			'is_enabled' => true,
-			'label' => null,
 			'items' => [ 'first', 'second' ],
 		];
 
@@ -852,9 +851,11 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 					'version' => 1,
 					'Bad Key!' => 'dropped',
 					'object' => new \stdClass(),
+					'null_value' => null,
 					'empty' => [],
 					'config' => [
 						'label' => '<script>alert(1)</script>Total',
+						'empty_value' => null,
 						'Bad Key!' => 'dropped',
 						'object' => new \stdClass(),
 						'level_2' => [ 'level_3' => [ 'level_4' => [ 'level_5' => [ 'level_6' => [ 'level_7' => [ 'level_8' => [ 'level_9' => [ 'too_deep' => 'dropped' ] ] ] ] ] ] ] ],
