@@ -13,6 +13,6 @@ describe( 'ensureLegacyElementsPanelNoticeAreaClass', () => {
 
 		ensureLegacyElementsPanelNoticeAreaClass();
 
-		expect( legacy.classList.contains( ELEMENTS_PANEL_NOTICE_AREA_CLASS ) ).toBe( true );
+		expect( legacy ).toHaveClass( ELEMENTS_PANEL_NOTICE_AREA_CLASS );
 	} );
 } );
