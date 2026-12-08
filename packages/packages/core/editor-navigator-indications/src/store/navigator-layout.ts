@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { addLegacyAction } from '@elementor/editor-v1-adapters';
+import { __privateListenTo as listenTo, addLegacyAction, v1ReadyEvent } from '@elementor/editor-v1-adapters';
 
 import { getNavigatorLayout } from '../legacy/navigator';
 import { type NavigatorLayout } from '../legacy/types';
@@ -18,12 +18,18 @@ export function trackNavigatorLayout() {
 		}
 	} );
 
-	// The Structure panel may already be showing when this package loads.
-	const layout = getNavigatorLayout();
+	// The Structure panel may already be showing: when this package loads, or by the time v1 is ready. The editor
+	// shows it right after `elementor/init`, before v1 is ready, so the actions above can be added too late for it.
+	const pickUpShownLayout = () => {
+		const layout = getNavigatorLayout();
 
-	if ( layout?.getRootModel?.() ) {
-		store.set( layout );
-	}
+		if ( layout?.getRootModel?.() && store.get() !== layout ) {
+			store.set( layout );
+		}
+	};
+
+	pickUpShownLayout();
+	listenTo( v1ReadyEvent(), pickUpShownLayout );
 }
 
 export function useNavigatorLayout() {

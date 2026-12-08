@@ -1,10 +1,14 @@
-import { addLegacyAction } from '@elementor/editor-v1-adapters';
+import { __privateListenTo as listenTo, addLegacyAction } from '@elementor/editor-v1-adapters';
 
 import { getNavigatorLayout } from '../../legacy/navigator';
 import { type NavigatorLayout } from '../../legacy/types';
 import { getCurrentNavigatorLayout, trackNavigatorLayout } from '../navigator-layout';
 
-jest.mock( '@elementor/editor-v1-adapters', () => ( { addLegacyAction: jest.fn() } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	addLegacyAction: jest.fn(),
+	__privateListenTo: jest.fn(),
+	v1ReadyEvent: () => ( { type: 'v1-ready' } ),
+} ) );
 jest.mock( '../../legacy/navigator', () => ( { getNavigatorLayout: jest.fn() } ) );
 
 const createLayout = ( hasRoot = true ) =>
@@ -46,6 +50,21 @@ describe( 'trackNavigatorLayout', () => {
 
 		// Act.
 		trackNavigatorLayout();
+
+		// Assert.
+		expect( getCurrentNavigatorLayout() ).toBe( layout );
+	} );
+
+	it( 'picks up a layout that showed before its actions were added', () => {
+		// Arrange.
+		const layout = createLayout();
+		jest.mocked( getNavigatorLayout ).mockReturnValue( null );
+		trackNavigatorLayout();
+		const onV1Ready = jest.mocked( listenTo ).mock.calls[ 0 ][ 1 ] as () => void;
+
+		// Act.
+		jest.mocked( getNavigatorLayout ).mockReturnValue( layout );
+		onV1Ready();
 
 		// Assert.
 		expect( getCurrentNavigatorLayout() ).toBe( layout );
