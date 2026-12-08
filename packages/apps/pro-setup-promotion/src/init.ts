@@ -14,11 +14,13 @@ import {
 } from '@elementor/editor-v1-adapters';
 
 import { ProSetupPanelPromo } from './components/pro-setup-panel-promo';
+import {
+	ATOMIC_PANEL_ROUTE,
+	ELEMENTS_PANEL_ROUTE_EVENTS_PREFIX,
+	isWidgetsPanelActive,
+} from './utils/is-widgets-panel-active';
 import { showConnectSuccessNotificationAfterReloadIfPending } from './utils/post-reload-connect-success-notification';
 import { PRO_SETUP_CONNECT_RELOAD_QUERY_PARAM } from './utils/pro-setup-query-params';
-import { ELEMENTS_PANEL_ROUTE_EVENTS_PREFIX, isWidgetsPanelActive } from './utils/is-widgets-panel-active';
-
-const ATOMIC_PANEL_ROUTE_PREFIX = 'panel/v2';
 
 let reactRoot: Root | null = null;
 let mountedContainer: HTMLElement | null = null;
@@ -84,8 +86,8 @@ export function init() {
 		[
 			routeOpenEvent( ELEMENTS_PANEL_ROUTE_EVENTS_PREFIX ),
 			routeCloseEvent( ELEMENTS_PANEL_ROUTE_EVENTS_PREFIX ),
-			routeOpenEvent( ATOMIC_PANEL_ROUTE_PREFIX ),
-			routeCloseEvent( ATOMIC_PANEL_ROUTE_PREFIX ),
+			routeOpenEvent( ATOMIC_PANEL_ROUTE ),
+			routeCloseEvent( ATOMIC_PANEL_ROUTE ),
 		],
 		syncNoticeWithActiveRoute
 	);
