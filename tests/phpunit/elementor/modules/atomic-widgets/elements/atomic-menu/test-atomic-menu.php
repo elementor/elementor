@@ -12,6 +12,7 @@ use Elementor\Modules\AtomicWidgets\Elements\TemplateRenderer\Template_Renderer;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
+use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 use ElementorEditorTesting\Traits\Breakpoints_Trait;
@@ -865,6 +866,25 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$this->assertTrue( $laptop_valid );
 		$this->assertTrue( $widescreen_valid );
+	}
+
+	public function test_published_schema__collapse_breakpoint_offers_only_active_breakpoints() {
+		// Arrange
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			// Act
+			$published = Widget_Context_Helper::build_published_property_schema(
+				'collapse-breakpoint',
+				Atomic_Menu::get_props_schema()['collapse-breakpoint'],
+				'e-menu'
+			);
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert
+		$this->assertSame( [ 'mobile', 'tablet', 'desktop', 'none' ], $published['enum'] );
 	}
 
 	public function test_get_data_for_save__keeps_a_stored_collapse_breakpoint_that_is_no_longer_active() {

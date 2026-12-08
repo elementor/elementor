@@ -306,7 +306,7 @@ class Menu_Structure_Guard {
 		}
 
 		if ( self::SUBMENU === $destination_type ) {
-			return self::ENTRY === $type;
+			return in_array( $type, self::MENU_STRUCTURE, true );
 		}
 
 		if ( ! array_key_exists( $destination_type, self::MOVE_DESTINATION_CHILDREN ) ) {

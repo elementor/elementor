@@ -104,6 +104,7 @@ class Atomic_Menu extends Atomic_Element_Base {
 				->description( 'How submenus open on a wide screen. One of: click or hover.' ),
 			'collapse-breakpoint' => String_Prop_Type::make()
 				->enum( self::get_collapse_breakpoint_keys() )
+				->meta( 'published_enum', self::get_writable_collapse_breakpoint_keys() )
 				->default( Breakpoints_Manager::BREAKPOINT_KEY_TABLET )
 				->description( 'The breakpoint at and below which the menu items collapse behind the toggle. Desktop collapses at every width when Widescreen is off, and below Widescreen when it is on; none never collapses.' ),
 			'collapsed-submenus' => String_Prop_Type::make()
@@ -192,6 +193,16 @@ class Atomic_Menu extends Atomic_Element_Base {
 
 	private static function get_collapse_breakpoint_keys(): array {
 		return array_merge( self::get_collapse_scale(), [ self::COLLAPSE_NONE ] );
+	}
+
+	/**
+	 * What agents may write and see published: only the active breakpoints. Stored values for an inactive one still save and render.
+	 */
+	private static function get_writable_collapse_breakpoint_keys(): array {
+		$available = self::get_available_collapse_keys();
+		$keys      = array_values( array_filter( self::get_collapse_scale(), fn( string $key ) => in_array( $key, $available, true ) ) );
+
+		return array_merge( $keys, [ self::COLLAPSE_NONE ] );
 	}
 
 	/**

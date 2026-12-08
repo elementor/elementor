@@ -1,10 +1,10 @@
 # menu_structure_element_removed
 
-The reason names the element and ends with one of two phrases. The phrase says whether the Menu was saved.
+The entry's `element_type` says what was dropped. `e-menu` means the Menu was left out, and the reason ends "so the Menu was left out". A replace that failed ends "so the replacement was left out".
 
-## "so the Menu was left out" or "so the replacement was left out"
+## Left out: `element_type` `e-menu`, or the reason ends "so the replacement was left out"
 
-Nothing was saved. Fix the part the reason names, then resend the full Menu once:
+Nothing was saved. Fix the part the reason names, then resend the full Menu, or the replacement, once:
 
 - "A Menu needs an <e-menu-items> child that holds its entries": add the `e-menu-items` shell with one entry.
 - "A Menu needs at least one valid entry and none was left": add an `e-menu-entry` with an `e-menu-item`.
@@ -14,7 +14,7 @@ Nothing was saved. Fix the part the reason names, then resend the full Menu once
 - "The <e-menu-toggle> of a Menu needs an <...> child, so the replacement was left out.": add the missing state, then resend the replacement.
 - "A Menu entry needs an <e-menu-item> that holds its content, so the replacement was left out.": add the item with its content, then resend the replacement.
 
-## Any other ending
+## Any other entry
 
 The Menu was saved without that part. Do not resend: a resend in append mode duplicates the Menu. Report the warning and keep the saved Menu.
 

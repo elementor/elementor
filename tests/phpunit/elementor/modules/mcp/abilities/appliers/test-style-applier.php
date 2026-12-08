@@ -180,6 +180,44 @@ namespace {
 			$this->assertSame( 'red', $node['styles'][ $style_id ]['variants'][0]['props']['color']['value'] );
 		}
 
+		public function test_apply__menu_item_state_rule_in_a_selector_list_is_left_out_of_a_non_menu_item() {
+			// Arrange.
+			$converter = $this->make_converter(
+				[ [ 'color: red;', [ 'blocks' => [ [ 'selector' => null, 'css' => 'color: red;' ] ] ] ] ],
+				[ [ 'color: red;', [ 'props' => [ 'color' => [ '$$type' => 'string', 'value' => 'red' ] ], 'customCss' => '', 'rejected' => [] ] ] ]
+			);
+			$applier = $this->make_applier( $converter );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-paragraph', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'hero-title' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero-title' => "color: red;\n&:current, &:hover { color: blue; }" ] );
+
+			// Assert.
+			$this->assertContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+			$style_id = array_key_first( $node['styles'] );
+			$this->assertSame( 'red', $node['styles'][ $style_id ]['variants'][0]['props']['color']['value'] );
+		}
+
+		public function test_apply__menu_item_state_rule_with_a_media_query_is_left_out_of_a_non_menu_item() {
+			// Arrange.
+			$converter = $this->make_converter(
+				[ [ 'color: red;', [ 'blocks' => [ [ 'selector' => null, 'css' => 'color: red;' ] ] ] ] ],
+				[ [ 'color: red;', [ 'props' => [ 'color' => [ '$$type' => 'string', 'value' => 'red' ] ], 'customCss' => '', 'rejected' => [] ] ] ]
+			);
+			$applier = $this->make_applier( $converter );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-paragraph', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'hero-title' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero-title' => "color: red;\n&:current { @media (--mobile) { color: blue; } }" ] );
+
+			// Assert.
+			$this->assertContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+			$style_id = array_key_first( $node['styles'] );
+			$this->assertSame( 'red', $node['styles'][ $style_id ]['variants'][0]['props']['color']['value'] );
+		}
+
 		public function test_apply__menu_item_state_alias_is_rejected_in_any_letter_case_on_a_non_menu_item_element() {
 			// Arrange.
 			$applier = $this->make_applier( $this->make_converter() );

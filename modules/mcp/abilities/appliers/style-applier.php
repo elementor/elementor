@@ -30,7 +30,6 @@ class Style_Applier {
 	const LOCAL_STYLE_LABEL = 'local';
 	const LOCAL_STYLE_TYPE = 'class';
 	const MENU_ITEM_STATE_ALIAS_PATTERN = '/&:(?:current-ancestor|current|expanded)\b/i';
-	const MENU_ITEM_STATE_BLOCK_PATTERN = '/&:(?:current-ancestor|current|expanded)\s*\{[^{}]*\}/i';
 
 	const UNSUPPORTED_CSS_CODE = Css_Variants_Builder::UNSUPPORTED_CSS_CODE;
 	const UNKNOWN_VARIABLE_CODE = Css_Variants_Builder::UNKNOWN_VARIABLE_CODE;
@@ -96,12 +95,7 @@ class Style_Applier {
 					__( 'The &:current, &:current-ancestor and &:expanded states only apply to a Menu item (e-menu-item), so those states were left out.', 'elementor' ),
 					(string) $config_id
 				);
-				$css_string = self::without_menu_item_state_blocks( $css_string );
-
-				if ( '' === trim( $css_string ) ) {
-					unset( $node );
-					continue;
-				}
+				$css_string = self::without_menu_item_state_rules( $css_string );
 			}
 
 			$is_empty_css = '' === trim( $css_string );
@@ -283,8 +277,57 @@ class Style_Applier {
 		return 1 === preg_match( self::MENU_ITEM_STATE_ALIAS_PATTERN, $css_string );
 	}
 
-	private static function without_menu_item_state_blocks( string $css_string ): string {
-		return trim( (string) preg_replace( self::MENU_ITEM_STATE_BLOCK_PATTERN, '', $css_string ) );
+	/**
+	 * Drops every rule whose selector list holds a menu-item state alias, including rules nested in at-rules.
+	 */
+	private static function without_menu_item_state_rules( string $css_string ): string {
+		$kept    = '';
+		$prelude = '';
+		$length  = strlen( $css_string );
+
+		for ( $index = 0; $index < $length; $index++ ) {
+			$char = $css_string[ $index ];
+
+			if ( ';' === $char ) {
+				$kept   .= $prelude . ';';
+				$prelude = '';
+
+				continue;
+			}
+
+			if ( '{' !== $char ) {
+				$prelude .= $char;
+
+				continue;
+			}
+
+			$close = self::matching_brace_offset( $css_string, $index );
+			$body  = self::without_menu_item_state_rules( (string) substr( $css_string, $index + 1, $close - $index - 1 ) );
+
+			if ( ! self::has_menu_item_state_alias( $prelude ) ) {
+				$kept .= $prelude . '{' . $body . '}';
+			}
+
+			$prelude = '';
+			$index   = $close;
+		}
+
+		return trim( $kept . $prelude );
+	}
+
+	private static function matching_brace_offset( string $css_string, int $open ): int {
+		$depth  = 0;
+		$length = strlen( $css_string );
+
+		for ( $index = $open; $index < $length; $index++ ) {
+			if ( '{' === $css_string[ $index ] ) {
+				$depth++;
+			} elseif ( '}' === $css_string[ $index ] && 0 === --$depth ) {
+				return $index;
+			}
+		}
+
+		return $length;
 	}
 
 	private static function is_menu_item( array $node ): bool {

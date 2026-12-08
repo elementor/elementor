@@ -64,8 +64,8 @@ Unsaved: resend the full Menu. To replace a Menu, get its id with `get-page-stru
 
 ## Resend rule
 
-A menu warning says what was left out. Resend the full Menu only when the Menu itself was left out: the reason ends "so the Menu was left out" or "so the replacement was left out". When the Menu was saved, a resend in append mode duplicates it, so report the warning instead.
+Check the response's `omitted` list. An entry with `element_type` `e-menu` means the Menu was left out: fix the reason it gives and resend the full Menu once. An entry whose reason ends "so the replacement was left out" means the replacement was not saved: fix it and resend the replacement. Any other entry means the Menu was saved: report the warning and do not resend, because a resend in append mode duplicates the Menu.
 
 ## Error codes
 
-For a warning with a `menu_` code, read `elementor://tools/menu-guide/errors/<code>` before acting. Codes: `menu_structure_element_removed`, `menu_structure_operation_skipped`, `menu_submenu_refused`, `menu_submenu_layers_added`, `menu_submenu_layers_removed`, `menu_toggle_icon_added`, `menu_structure_reordered`.
+For a warning with a `menu_` code, read `elementor://tools/menu-guide/errors/<code>` before acting. Codes: `menu_structure_element_removed`, `menu_structure_operation_skipped`, `menu_submenu_refused`, `menu_submenu_layers_added`, `menu_submenu_layers_removed`, `menu_toggle_icon_added`, `menu_structure_reordered`, `menu_item_state_not_supported`.

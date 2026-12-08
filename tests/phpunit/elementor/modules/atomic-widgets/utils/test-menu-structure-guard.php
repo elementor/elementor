@@ -656,10 +656,12 @@ class Test_Menu_Structure_Guard extends TestCase {
 
 		// Act
 		$entry_protection = Menu_Structure_Guard::protection_for( $tree, 'e2', 'move', 'sub1' );
+		$item_protection = Menu_Structure_Guard::protection_for( $tree, 'item-e1', 'move', 'sub1' );
 		$link_protection = Menu_Structure_Guard::protection_for( $tree, 'link-a', 'move', 'sub1' );
 
 		// Assert
 		$this->assertNotNull( $entry_protection );
+		$this->assertNotNull( $item_protection );
 		$this->assertNull( $link_protection );
 	}
 

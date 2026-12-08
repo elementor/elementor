@@ -207,7 +207,7 @@ class Widget_Context_Helper {
 			return null;
 		}
 
-		$schema = self::to_plain_llm_schema_from_json( $prop_type->to_json_schema() );
+		$schema = self::narrow_to_published_enum( self::to_plain_llm_schema_from_json( $prop_type->to_json_schema() ), $prop_type );
 		$allowed_html_tags = Escaped_Html_Prop_Type::get_allowed_html_tags_for_prop( $widget_type, $key );
 
 		return null === $allowed_html_tags ? $schema : self::describe_allowed_html_tags( $schema, $allowed_html_tags );
@@ -263,6 +263,7 @@ class Widget_Context_Helper {
 	/**
 	 * Walks a plain LLM schema alongside its PropType tree to:
 	 *   - Enrich primitive enums from `meta('enum')` when the JSON schema lacks them.
+	 *   - Narrow primitive enums to `meta('published_enum')`, leaving the saved enum unchanged.
 	 *   - Strip fields marked `meta('pro') === true` and enum values listed in `meta('pro')`
 	 *     when Pro is inactive.
 	 */
@@ -312,12 +313,26 @@ class Widget_Context_Helper {
 	}
 
 	private static function refine_primitive( array $schema, Prop_Type $prop_type, bool $is_pro_active ): array {
+		$schema = self::narrow_to_published_enum( $schema, $prop_type );
 		$enum_values = $prop_type->get_meta_item( 'enum' );
 
 		if ( is_array( $enum_values ) ) {
 			$schema['enum'] = $is_pro_active
 				? array_values( $enum_values )
 				: self::filter_pro_enum_values( $enum_values, $prop_type );
+		}
+
+		return $schema;
+	}
+
+	/**
+	 * A prop may publish fewer choices than it saves: a stored value outside the published enum still validates on save.
+	 */
+	private static function narrow_to_published_enum( array $schema, Prop_Type $prop_type ): array {
+		$published_enum = $prop_type->get_meta_item( 'published_enum' );
+
+		if ( is_array( $published_enum ) ) {
+			$schema['enum'] = array_values( $published_enum );
 		}
 
 		return $schema;

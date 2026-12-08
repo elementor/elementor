@@ -3394,7 +3394,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
 	public function menu_enum_settings(): array {
 		return [
-			'collapse breakpoint' => [ 'collapse-breakpoint', 'mobile, mobile_extra, tablet, tablet_extra, laptop, desktop, widescreen, and none' ],
+			'collapse breakpoint' => [ 'collapse-breakpoint', 'mobile, tablet, desktop, and none' ],
 			'open submenus on' => [ 'open-submenus-on', 'click and hover' ],
 			'collapsed submenus' => [ 'collapsed-submenus', 'one-per-level and multiple' ],
 			'collapsed position' => [ 'collapsed-position', 'overlay and in-flow' ],
@@ -3423,6 +3423,70 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertStringContainsString( $setting . ' is not one of', $warnings[0] );
 		$this->assertStringContainsString( $valid_values, $warnings[0] );
 		$this->assertArrayNotHasKey( $setting, $this->find_element_in_document( $post_id, $ids['menu'] )['settings'] ?? [] );
+	}
+
+	public function test_update__rejects_writing_a_breakpoint_that_is_not_active() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$ids = $this->given_menu( $post_id, [ 'home' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $ids['menu'],
+			'settings' => [ 'collapse-breakpoint' => 'laptop' ],
+		] );
+
+		// Assert
+		$warnings = $result['results'][0]['warnings'] ?? [];
+		$this->assertCount( 1, $warnings );
+		$this->assertStringContainsString( 'collapse-breakpoint is not one of mobile, tablet, desktop, and none', $warnings[0] );
+		$this->assertArrayNotHasKey( 'collapse-breakpoint', $this->find_element_in_document( $post_id, $ids['menu'] )['settings'] ?? [] );
+	}
+
+	public function test_update__keeps_a_stored_inactive_breakpoint_when_another_menu_setting_changes() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$ids = $this->given_menu( $post_id, [ 'home' ] );
+		$this->store_settings_raw( $post_id, $ids['menu'], [ 'collapse-breakpoint' => [ '$$type' => 'string', 'value' => 'laptop' ] ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $ids['menu'],
+			'settings' => [ 'open-submenus-on' => 'hover' ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( [], $result['results'][0]['warnings'] ?? [] );
+		$settings = $this->find_element_in_document( $post_id, $ids['menu'] )['settings'];
+		$this->assertSame( [ '$$type' => 'string', 'value' => 'laptop' ], $settings['collapse-breakpoint'] );
+		$this->assertSame( [ '$$type' => 'string', 'value' => 'hover' ], $settings['open-submenus-on'] );
+	}
+
+	private function store_settings_raw( int $post_id, string $id, array $settings ): void {
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+
+		$this->write_raw_elements( $post_id, $this->merge_settings_into_tree( $elements, $id, $settings ) );
+	}
+
+	private function merge_settings_into_tree( array $tree, string $id, array $settings ): array {
+		foreach ( $tree as $index => $node ) {
+			if ( ( $node['id'] ?? null ) === $id ) {
+				$tree[ $index ]['settings'] = array_merge( $node['settings'] ?? [], $settings );
+
+				return $tree;
+			}
+
+			if ( ! empty( $node['elements'] ) ) {
+				$tree[ $index ]['elements'] = $this->merge_settings_into_tree( $node['elements'], $id, $settings );
+			}
+		}
+
+		return $tree;
 	}
 
 	private function given_menu( int $post_id, array $entry_names, bool $append = false ): array {
