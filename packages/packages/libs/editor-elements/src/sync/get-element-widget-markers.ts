@@ -20,7 +20,9 @@ const widgetMarkerSchema = z.object( {
 
 const partSchema = z.string().regex( PART_PATTERN );
 
-export function getContainerWidgetMarker( container: V1Element | null ): Required< V1ElementWidgetMarker > | null {
+export function getContainerWidgetMarker(
+	container: Pick< V1Element, 'model' > | null
+): Required< V1ElementWidgetMarker > | null {
 	const result = widgetMarkerSchema.safeParse( container?.model.get( WIDGET_MARKER_KEYS.widget ) );
 
 	if ( ! result.success ) {

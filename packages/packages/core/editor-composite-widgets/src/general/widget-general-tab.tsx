@@ -63,6 +63,7 @@ function WidgetSection( { rootId, section }: WidgetSectionProps ) {
 			{ fields.map( ( field, fieldIndex ) => (
 				<WidgetGeneralField
 					key={ fieldIndex }
+					rootId={ rootId }
 					field={ field }
 					partElement={ partElements[ field.target.part ] ?? null }
 				/>

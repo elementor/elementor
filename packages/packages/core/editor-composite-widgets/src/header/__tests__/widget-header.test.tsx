@@ -48,7 +48,36 @@ describe( 'WidgetHeader', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'heading', { name: WIDGET_DEFINITION.title } ) ).toBeInTheDocument();
-		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: `Select ${ WIDGET_DEFINITION.title }` } )
+		).not.toBeInTheDocument();
+	} );
+
+	it.each( [
+		[ 'locked', true, 'Unlock to edit widget elements' ],
+		[ 'unlocked', false, 'Lock to hide widget elements' ],
+	] )( 'should show the structure lock toggle of a %s widget', ( _, locked, label ) => {
+		// Arrange.
+		fixture.root.model.set( 'structure_locked', locked );
+		mockSelection( fixture.root );
+
+		// Act.
+		renderWithTheme( <WidgetHeader /> );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: label } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should show the toggle of the widget root when a part is selected', () => {
+		// Arrange.
+		fixture.root.model.set( 'structure_locked', true );
+		mockSelection( fixture.label );
+
+		// Act.
+		renderWithTheme( <WidgetHeader /> );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Unlock to edit widget elements' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render the widget crumb and the child title when a part is selected', () => {

@@ -303,6 +303,19 @@ body {
 			font-size: 13px;
 		}
 
+		&__structure-lock {
+			position: relative;
+			display: flex;
+			align-items: center;
+			margin-inline-start: auto;
+			padding-inline-end: 36px;
+			z-index: 1;
+		}
+
+		> .elementor-navigator__item:not(:hover) .elementor-navigator__element__structure-lock [data-locked="false"] {
+			display: none;
+		}
+
 		&__indicators {
 			position: relative;
 			transition: transform .5s;

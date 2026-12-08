@@ -1,6 +1,16 @@
 import { __privateListenTo as listenTo, v1ReadyEvent } from '@elementor/editor-v1-adapters';
 
-import { type LegacyFilter, type WindowWithHooks } from './types';
+export type LegacyFilterModel = { get: ( key: string ) => unknown };
+
+export type LegacyFilter< T > = ( value: T, model: LegacyFilterModel ) => T;
+
+type WindowWithHooks = {
+	elementor?: {
+		hooks?: {
+			addFilter: < T >( name: string, callback: LegacyFilter< T > ) => void;
+		};
+	};
+};
 
 export function addLegacyFilter< T >( name: string, callback: LegacyFilter< T > ) {
 	// The Structure panel may render its rows before v1 is ready, so register as early as the hooks exist.

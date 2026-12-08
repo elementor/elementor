@@ -1,6 +1,15 @@
+import { addLegacyFilter } from '@elementor/editor-canvas';
+
 import { createIconButtonDefinition } from '../../__tests__/icon-button-definition-fixture';
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
-import { resolveNavigatorTitle } from '../init-navigator-title';
+import {
+	DRAG_HELPER_TITLE_FILTER,
+	initNavigatorTitle,
+	NAVIGATOR_TITLE_FILTER,
+	resolveNavigatorTitle,
+} from '../init-navigator-title';
+
+jest.mock( '@elementor/editor-canvas', () => ( { addLegacyFilter: jest.fn() } ) );
 
 const FLEXBOX_TITLE = 'Flexbox';
 const DEFINITION = createIconButtonDefinition();
@@ -8,6 +17,17 @@ const DEFINITION = createIconButtonDefinition();
 function createModel( attributes: Record< string, unknown > ) {
 	return { get: ( key: string ) => attributes[ key ] };
 }
+
+describe( 'initNavigatorTitle', () => {
+	it( 'should register the title resolver for the navigator and the canvas drag helper', () => {
+		// Act
+		initNavigatorTitle();
+
+		// Assert
+		expect( addLegacyFilter ).toHaveBeenCalledWith( NAVIGATOR_TITLE_FILTER, resolveNavigatorTitle );
+		expect( addLegacyFilter ).toHaveBeenCalledWith( DRAG_HELPER_TITLE_FILTER, resolveNavigatorTitle );
+	} );
+} );
 
 describe( 'resolveNavigatorTitle', () => {
 	beforeEach( () => {

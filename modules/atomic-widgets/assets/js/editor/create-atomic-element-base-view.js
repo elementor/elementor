@@ -305,7 +305,11 @@ export default function createAtomicElementBaseView( type ) {
 		},
 
 		isDroppingAllowed() {
-			return this.getContainer().isEditable();
+			return this.getContainer().isEditable() && ! this.isStructureLockBlockingInsertion();
+		},
+
+		isStructureLockBlockingInsertion() {
+			return window.elementorV2?.editorElements?.isInsertionBlockedByStructureLock?.( this.getContainer() ) ?? false;
 		},
 
 		behaviors() {

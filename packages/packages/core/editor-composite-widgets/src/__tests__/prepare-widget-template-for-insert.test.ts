@@ -79,6 +79,15 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		expect( result.widget ).toEqual( { id: 'elementor/icon-button', version: 1 } );
 	} );
 
+	it( 'locks the structure of the root only', () => {
+		// Act.
+		const result = prepareWidgetTemplateForInsert( createDefinition() );
+
+		// Assert.
+		expect( result.structure_locked ).toBe( true );
+		expect( result.elements?.some( ( child ) => 'structure_locked' in child ) ).toBe( false );
+	} );
+
 	it( 'locks every part except the root, and leaves slot content unlocked', () => {
 		// Arrange.
 		const definition = createDefinition();

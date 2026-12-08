@@ -146,6 +146,10 @@ export default class extends Marionette.CompositeView {
 
 	onDestroy() {
 		window.removeEventListener( 'elementor/navigator/refresh-children', this._onRefreshChildrenRequest );
+
+		if ( ! this.isNavigatorContainer() ) {
+			this.dispatchElementEvent( 'elementor/navigator/element/destroy' );
+		}
 	}
 
 	_onRefreshChildrenRequest( event ) {
@@ -428,6 +432,17 @@ export default class extends Marionette.CompositeView {
 		this.toggleHiddenClass();
 		this.renderIndicators();
 		this.syncNavigatorStructureState();
+		this.dispatchElementEvent( 'elementor/navigator/element/render' );
+	}
+
+	dispatchElementEvent( name ) {
+		window.dispatchEvent( new CustomEvent( name, {
+			detail: {
+				id: this.model.get( 'id' ),
+				item: this.ui.item[ 0 ],
+				model: this.model,
+			},
+		} ) );
 	}
 
 	onModelChange() {

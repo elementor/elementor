@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Instance;
 
 use Elementor\Core\Utils\Document\Document_Mutator;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Structure_Lock;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
 
@@ -36,6 +37,7 @@ class Widget_Instance_Factory {
 		);
 
 		$root[ Widget_Markers::WIDGET_KEY ] = $this->build_widget_marker( $definition );
+		$root[ Structure_Lock::KEY ] = true;
 
 		foreach ( array_keys( $root['elements'] ?? [] ) as $index ) {
 			Template_Parts::walk( $root['elements'][ $index ], function ( array &$element ) {
