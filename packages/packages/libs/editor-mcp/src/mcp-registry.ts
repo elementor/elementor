@@ -9,7 +9,6 @@ import {
 	ANGIE_MODEL_PREFERENCES,
 	ANGIE_REQUIRED_RESOURCES,
 	type AngieModelPreferences,
-	createDefaultModelPreferences,
 } from './angie-annotations';
 import { mockMcpRegistry } from './test-utils/mock-mcp-registry';
 import { getModelContext } from './utils/get-model-context';
@@ -266,7 +265,7 @@ function createToolRegistry( server: McpServer, serverName: string, serverDocsUr
 		};
 		const mergedResources = mergeRequiredResources( opts.requiredResources, serverDocsUri );
 		const angieAnnotations = {
-			[ ANGIE_MODEL_PREFERENCES ]: opts.modelPreferences ?? createDefaultModelPreferences(),
+			...( opts.modelPreferences ? { [ ANGIE_MODEL_PREFERENCES ]: opts.modelPreferences } : {} ),
 			[ ANGIE_REQUIRED_RESOURCES ]: mergedResources,
 		};
 		server.registerTool(
