@@ -30,6 +30,22 @@ class Test_List_Posts_Ability extends Elementor_Test_Base {
 		parent::tearDown();
 	}
 
+	public function test_check_permission__denies_subscriber() {
+		// Arrange
+		$this->act_as_subscriber();
+
+		// Assert
+		$this->assertFalse( $this->ability->check_permission() );
+	}
+
+	public function test_check_permission__allows_contributor() {
+		// Arrange
+		$this->act_as( 'contributor' );
+
+		// Assert
+		$this->assertTrue( $this->ability->check_permission() );
+	}
+
 	public function test_execute__subscriber_cannot_see_other_users_drafts_or_private_posts() {
 		// Arrange
 		$author_id = $this->factory()->user->create( [ 'role' => 'author' ] );
