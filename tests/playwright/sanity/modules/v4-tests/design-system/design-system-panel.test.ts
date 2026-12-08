@@ -333,8 +333,9 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		} );
 
 		await test.step( 'The element settings are back and the Widgets panel is not', async () => {
-			// The editable class alone also passes without a re-select, so check the editing panel itself.
-			await expect( page.locator( '[id^="tabpanel-"][id$="-settings"]' ) ).toBeVisible();
+			// The editable class alone also passes without a re-select, so check the editing panel itself. Its Settings
+			// tab is there whichever tab the panel opens on.
+			await expect( page.locator( '[id^="tab-"][id$="-settings"]' ) ).toBeVisible();
 			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
 		} );
 	} );
@@ -379,12 +380,12 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 	} );
 
 	test( 'Widgets to Design System and back lands on Widgets, not on the element settings', async () => {
-		const elementSettingsTabPanel = page.locator( '[id^="tabpanel-"][id$="-settings"]' );
+		const elementSettingsTab = page.locator( '[id^="tab-"][id$="-settings"]' );
 
 		await test.step( 'Select an element, then go to Widgets with the rail', async () => {
 			const divBlockId = await editor.addElement( { elType: 'e-div-block' }, 'document' );
 			await editor.selectElement( divBlockId );
-			await expect( elementSettingsTabPanel ).toBeVisible();
+			await expect( elementSettingsTab ).toBeVisible();
 			await designSystem.getSidebarRailButton( 'Add Element' ).click();
 			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
 		} );
@@ -398,7 +399,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 
 		await test.step( 'Widgets panel is back, element settings are not', async () => {
 			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
-			await expect( elementSettingsTabPanel ).toBeHidden();
+			await expect( elementSettingsTab ).toBeHidden();
 		} );
 	} );
 
@@ -407,7 +408,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			await designSystem.getSidebarRailButton( 'Design System' ).click();
 			await designSystem.switchToVariablesFromHome();
 			await designSystem.addVariableButton.click();
-			await page.getByTestId( 'variable-manager-create-menu' ).getByRole( 'menuitem', { name: 'Color' } ).click();
+			await page.getByTestId( 'variable-manager-create-menu' ).locator( 'li' ).filter( { hasText: 'Color' } ).click();
 		} );
 
 		await test.step( 'Clicking Add Element opens the dialog and does not navigate', async () => {
