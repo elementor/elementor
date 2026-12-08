@@ -49,4 +49,68 @@ describe( 'Section', () => {
 		// Assert.
 		expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
 	} );
+
+	it( 'opens and scrolls to the section when it is revealed', () => {
+		// Arrange.
+		const onRevealed = jest.fn();
+		const scrollIntoView = jest.fn();
+		window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+
+		// Act.
+		render(
+			<Section title={ SECTION_TITLE } reveal onRevealed={ onRevealed }>
+				<span>Content</span>
+			</Section>
+		);
+
+		// Assert.
+		expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
+		expect( scrollIntoView ).toHaveBeenCalled();
+		expect( onRevealed ).toHaveBeenCalled();
+	} );
+
+	it( 'reveals once per request, however often it re-renders', () => {
+		// Arrange.
+		const scrollIntoView = jest.fn();
+		window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+		const onRevealed = jest.fn();
+		const { rerender } = render(
+			<Section title={ SECTION_TITLE } reveal onRevealed={ () => onRevealed() }>
+				<span>Content</span>
+			</Section>
+		);
+
+		// Act.
+		rerender(
+			<Section title={ SECTION_TITLE } reveal onRevealed={ () => onRevealed() }>
+				<span>Content</span>
+			</Section>
+		);
+
+		// Assert.
+		expect( scrollIntoView ).toHaveBeenCalledTimes( 1 );
+		expect( onRevealed ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'scrolls to a disabled section when it is revealed, without opening it', () => {
+		// Arrange.
+		const onRevealed = jest.fn();
+		window.HTMLElement.prototype.scrollIntoView = jest.fn();
+
+		// Act.
+		render(
+			<Section
+				title={ SECTION_TITLE }
+				action={ { component: <span>Upgrade</span>, onClick: jest.fn() } }
+				reveal
+				onRevealed={ onRevealed }
+			>
+				<span>Content</span>
+			</Section>
+		);
+
+		// Assert.
+		expect( screen.queryByText( 'Content' ) ).not.toBeInTheDocument();
+		expect( onRevealed ).toHaveBeenCalled();
+	} );
 } );

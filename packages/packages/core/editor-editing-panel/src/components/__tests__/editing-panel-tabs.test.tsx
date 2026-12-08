@@ -84,7 +84,10 @@ describe( '<EditingPanelTabs />', () => {
 			},
 			defaultTab: 'settings',
 		} );
-		jest.mocked( useStateByElement ).mockReturnValue( [ 'settings', jest.fn() ] );
+		// Holds state like the real hook, so clicking a tab switches it.
+		jest.mocked( useStateByElement ).mockImplementation( ( _key, initialValue ) =>
+			jest.requireActual( 'react' ).useState( initialValue )
+		);
 	} );
 
 	it( 'should render General, Style and Interactions tabs enabled for an unrestricted user', () => {
@@ -230,7 +233,7 @@ describe( '<EditingPanelTabs />', () => {
 			condition: ( { elementType } ) => elementType.key === REPLACED_STYLE_ELEMENT_TYPE,
 			component: () => <div>{ REPLACED_STYLE_TAB_PANEL_TEXT }</div>,
 		} );
-		jest.mocked( useStateByElement ).mockReturnValue( [ 'style', jest.fn() ] );
+		jest.mocked( useStateByElement ).mockImplementation( () => jest.requireActual( 'react' ).useState( 'style' ) );
 
 		// Act
 		renderEditingPanelTabs( REPLACED_STYLE_ELEMENT_TYPE );
@@ -261,5 +264,18 @@ describe( '<EditingPanelTabs />', () => {
 		expect( screen.getByText( SETTINGS_TAB_PANEL_TEXT ) ).toBeInTheDocument();
 		expect( screen.queryByText( STYLE_TAB_PANEL_TEXT ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( INTERACTIONS_TAB_PANEL_TEXT ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should show the tab stored for the element, including one set from outside the panel', () => {
+		// Arrange
+		jest.mocked( useStateByElement ).mockReturnValue( [ 'interactions', jest.fn() ] );
+
+		// Act
+		renderEditingPanelTabs();
+
+		// Assert
+		expect( getTabByName( TAB_INTERACTIONS ) ).toHaveAttribute( 'aria-selected', 'true' );
+		expect( screen.getByText( INTERACTIONS_TAB_PANEL_TEXT ) ).toBeInTheDocument();
+		expect( screen.queryByText( SETTINGS_TAB_PANEL_TEXT ) ).not.toBeInTheDocument();
 	} );
 } );
