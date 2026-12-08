@@ -18,7 +18,7 @@ Discover valid `widget_type` values via `elementor/list-widget-schemas?summary=t
 1. Check/create global variables via `elementor/manage-global-variable`
 2. Check/create global classes via `elementor/manage-classes`
 3. When component capabilities permit, prefer reusable components for cohesive structures that are repeated or likely to be reused
-4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout. If the prompt asks for a menu, navigation, nav links, a dropdown or a hamburger, follow MENU FLOW and do not call schema tools for menu parts.
+4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout. If the prompt asks for a menu, navigation, nav links, a dropdown or a hamburger, follow MENU FLOW.
 5. Build composition (THIS TOOL) - minimal inline styles; attach existing global classes via `classes`
 6. Use returned element IDs for subsequent configuration changes
 
@@ -248,27 +248,14 @@ BAD: `<e-div-block style="height:100vh"><e-div-block style="height:100vh">overfl
 Use `e-menu` for every navigation, dropdown or hamburger; never plain containers.
 
 ## MENU FLOW
-Follow this sequence exactly. Ask no questions: when a detail is missing, pick the default and list it in the final line.
+Follow this sequence. Ask nothing: pick defaults and list them in the final line.
 
-1. Read `elementor://tools/menu-guide` once with `elementor/read-resource`. Do not call `get-widget-schemas` or `list-widget-schemas` for menu parts.
-2. Build the whole menu in one `build-composition` call with `dry_run: true`. This is the only dry run.
-3. Send the same input with `dry_run` false to save it.
-4. If the save returns an error or a menu warning, send the full Menu again with the fix. Make at most two fix passes, then stop.
-5. End with one short visible result, always: "Menu saved as a draft on page <post_id>. It contains: <links and submenus>. Defaults used: <list>. It is not live until you publish it from the editor (Publish button)."
+1. Read `elementor://tools/menu-guide` once. Do not call `get-widget-schemas` or `list-widget-schemas` for menu parts.
+2. Build the whole menu with `dry_run: true` (the only dry run), then save the same input with `dry_run` false.
+3. On an error or menu warning, resend the full Menu with the fix (setting fixes: `manage-elements`). At most two fix passes, then stop.
+4. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, including default icons>. Not live until published."
 
-Error recovery:
-
-| Code or reason | Fix |
-|----------------|-----|
-| `invalid_xml` | Fix the tag pairs and resend |
-| `elementor_missing_configuration_id` or `elementor_duplicate_configuration_id` | Give each menu element one unique `configuration-id` |
-| `menu_structure_element_removed` ("A Menu ...", "The <e-menu-toggle> ...") | Resend with the missing toggle, items or entry item |
-| `menu_structure_element_removed` ("The Submenu ... is off") | Add `submenu: true` to that entry's `element_config` |
-| `menu_submenu_refused` | Resend with flat entries and say so in the final line |
-| `menu_toggle_icon_added` (warning) | Accept the default icon and list it under defaults |
-| Any other code | Stop after two fix passes and report the code in the final line |
-
-Menu details (skeleton, styling, collapsed layout, all errors) are in `elementor://tools/menu-guide`.
+Errors: use the guide's table. Other codes: stop and report them.
 
 # ICONS
 `e-svg` renders either a library icon or an uploaded SVG file. Prefer a library icon for iconography — carts, arrows, social marks, check marks — because it needs no upload and inherits `color` via `currentColor`. Use an uploaded SVG only for custom artwork such as a brand logo.

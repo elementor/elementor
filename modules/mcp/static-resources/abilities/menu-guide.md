@@ -5,30 +5,30 @@ Use `e-menu` for every navigation, dropdown or hamburger. Build the whole menu i
 ## Structure
 
 ```
-e-menu                        root <nav>. Settings: menu-name, collapse-breakpoint, open-submenus-on, collapsed-position
-├─ e-menu-items               exactly 1. Holds 1+ e-menu-entry
-│  └─ e-menu-entry            one per link. Setting: submenu. Holds exactly 1 e-menu-item
-│     ├─ e-menu-item          exactly 1. Setting: link. Holds the label, e.g. e-paragraph
-│     └─ e-menu-submenu       Pro, only when submenu is true. Holds sub-links
-└─ e-menu-toggle              exactly 1. Holds e-menu-toggle-closed and e-menu-toggle-open, each with an e-svg
+e-menu                  root <nav>
+├─ e-menu-items         exactly 1; 1+ entries
+│  └─ e-menu-entry      one per link; setting submenu; exactly 1 item
+│     ├─ e-menu-item    exactly 1; setting link; holds the label (e.g. e-paragraph)
+│     └─ e-menu-submenu Pro, only when submenu is true; holds sub-links
+└─ e-menu-toggle       exactly 1; closed and open states, each with an e-svg
 ```
 
-The server adds `e-menu-submenu-trigger` when `submenu` is true. Do not write it.
+The server adds `e-menu-submenu-trigger` for `submenu: true`. Never write it.
 
 ## Required
 
-- `menu-name` on `e-menu`, e.g. "Main".
+- `menu-name` on `e-menu`.
 - `link` on every `e-menu-item`.
 - `label-open` and `label-close` on `e-menu-toggle`.
 - Both toggle states.
-- At least one entry, each holding exactly one `e-menu-item`.
+- 1+ entries, each with exactly one `e-menu-item`.
 
 ## Forbidden
 
 - `e-menu-submenu` on an entry whose `submenu` is not true.
 - A second `e-menu-items`, `e-menu-toggle` or `e-menu-item` in one parent.
-- A link on content inside an `e-menu-item` that has a `link`.
-- Hand-written ARIA, roles or open/close behavior; values outside the schema.
+- A link inside an `e-menu-item` that has a `link`.
+- Hand-written ARIA, roles or open/close behavior; values outside the Settings list.
 
 ## Header
 
@@ -36,9 +36,9 @@ Add a header only if the prompt mentions a header, logo or CTA. Otherwise the me
 
 ```xml
 <e-flexbox configuration-id="header">
-  <e-heading configuration-id="brand"></e-heading>
+  <e-heading configuration-id="brand"/>
   <e-menu configuration-id="menu">...</e-menu>
-  <e-button configuration-id="cta"></e-button>
+  <e-button configuration-id="cta"/>
 </e-flexbox>
 ```
 
@@ -46,7 +46,7 @@ Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 aut
 
 ## Skeleton
 
-Icon names are examples; copy `value` and `library` from `elementor/find-icons`.
+Icon names are examples; use `elementor/find-icons` output.
 
 ```xml
 <e-menu configuration-id="menu">
@@ -64,12 +64,12 @@ Icon names are examples; copy `value` and `library` from `elementor/find-icons`.
 ```json
 {
   "menu": { "menu-name": "Main", "collapse-breakpoint": "tablet" },
-  "item-home": { "link": { "destination": "/", "isTargetBlank": false, "tag": "a" } },
+  "item-home": { "link": { "destination": "/", "tag": "a" } },
   "text-home": { "paragraph": "Home" },
   "entry-services": { "submenu": true },
-  "item-services": { "link": { "destination": "/services", "isTargetBlank": false, "tag": "a" } },
+  "item-services": { "link": { "destination": "/services", "tag": "a" } },
   "text-services": { "paragraph": "Services" },
-  "sub-branding": { "paragraph": "Branding", "link": { "destination": "/services/branding", "isTargetBlank": false, "tag": "a" } },
+  "sub-branding": { "paragraph": "Branding", "link": { "destination": "/services/branding", "tag": "a" } },
   "toggle": { "label-open": "Open menu", "label-close": "Close menu" },
   "icon-closed": { "svg": { "value": "fa-solid fa-bars", "library": "fa-solid" } },
   "icon-open": { "svg": { "value": "fa-solid fa-xmark", "library": "fa-solid" } }
@@ -88,31 +88,28 @@ Structural CSS only; colors and fonts use kit variables (`var(--label)`).
 
 ## Submenus
 
-- Set `"submenu": true` and write the `e-menu-submenu` with its sub-links in the same call.
-- Sub-links: `e-paragraph` with a `link`, inside the submenu. Write real ones; a server-added submenu holds placeholders.
-- On `menu_submenu_refused`, resend with flat entries.
+- Set `submenu` to true and write the sub-links in the same call. Sub-links are `e-paragraph` with a `link`, inside the submenu; a server-added submenu holds placeholders.
 
 ## Collapsed layout
 
-Links collapse behind the toggle at `collapse-breakpoint` (`tablet` by default). This recipe is for `tablet`; for another key, use `@media(--<key>)`.
+Links collapse behind the toggle at `collapse-breakpoint` (default `tablet`). This recipe is for `tablet`; other keys: `@media(--<key>)`.
 
-- `items` in `@media(--tablet)`: `flex-direction: column; align-items: stretch; width: max-content; min-width: 220px; gap: 0.25rem;`
+- `items` in `@media(--tablet)`: `flex-direction: column; width: max-content; min-width: 220px;`
 
 ## Settings
 
-- `collapse-breakpoint`: `tablet` by default. `desktop` collapses below Widescreen (every width when Widescreen is off). Use `desktop` and `widescreen` only if the prompt asks.
+- `collapse-breakpoint`: `tablet` by default, or `mobile`, `mobile_extra`, `tablet_extra`, `laptop`, `desktop`, `widescreen`, `none`. `desktop` collapses below Widescreen (every width when Widescreen is off). `desktop` and `widescreen` only if the prompt asks.
 - `open-submenus-on`: `click` (default), `hover`. `collapsed-position`: `overlay` (default), `in-flow`.
 
 ## Errors and fixes
 
-A menu left out of a save is not saved, so resend the full Menu in one `build-composition` call. If an old Menu remains, delete it with `elementor/manage-elements` (id from the last `resolved_xml`) after the new one saves.
+A menu left out of a save is not saved: resend the full Menu in one `build-composition` call. If an old Menu remains, delete it with `elementor/manage-elements` (id from `resolved_xml`) after the new one saves.
 
 | Code | Reason text (starts with) | Fix |
 |------|---------------------------|-----|
-| `menu_structure_element_removed` | "A Menu needs ...", "The <e-menu-toggle> ...", "The Menu already has ..." | Resend with the missing or duplicate part fixed |
+| `menu_structure_element_removed` | "A Menu needs ...", "The <e-menu-toggle> ...", "The Menu already has ..." | Resend with the part fixed |
 | `menu_structure_element_removed` | "A Menu entry needs an <e-menu-item>" | Resend with the label in an `e-menu-item` |
 | `menu_structure_element_removed` | "The Submenu of <e-menu-entry ...> is off" | Resend with `submenu: true`, or without the Submenu |
 | `menu_submenu_refused` | "Submenu creation is not available" | Resend with flat entries |
-| `menu_structure_operation_skipped` | "It is a locked part", "It is the last entry of", "cannot be placed inside" | Do not delete a locked part. Edit it, or move it into an entry or item |
+| `menu_structure_operation_skipped` | "It is a locked part", "It is the last entry of", "cannot be placed inside" | Edit a locked part, do not delete it; move others into an entry or item |
 | `menu_toggle_icon_added` | "The <e-menu-toggle-closed> or <e-menu-toggle-open> of a Menu had no icon" | Default icon added; replace via manage-elements |
-| Unknown setting or disallowed value | none | Fix that field with `elementor/manage-elements` |
