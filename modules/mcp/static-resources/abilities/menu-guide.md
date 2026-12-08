@@ -1,6 +1,6 @@
 # MENU GUIDE (e-menu)
 
-Use `e-menu` for every navigation, dropdown or hamburger. Build the whole menu in one call.
+Read this guide before building anything. Use `e-menu` for every navigation, dropdown or hamburger. Build the whole menu in one call. Set `submenu: true` on every entry that has a dropdown, in the same call as its links; without it the server silently drops the dropdown. If the server returns an editor lock or any write refusal, stop and ask the user to reload the editor; do not retry.
 
 ## Structure
 
@@ -8,28 +8,28 @@ Use `e-menu` for every navigation, dropdown or hamburger. Build the whole menu i
 e-menu                   root <nav>; required: menu-name
 ├─ e-menu-items          exactly 1; 1+ entries
 │  └─ e-menu-entry       one per top-level link; exactly 1 e-menu-item; setting submenu
-│     ├─ e-menu-item     exactly 1; required: link; one label (e-paragraph unless the prompt asks for another V4 element)
-│     └─ e-menu-submenu  Pro; only when submenu is true; sub-links, each a direct-child e-paragraph with a link
+│     ├─ e-menu-item     exactly 1; required: link; one label (e-paragraph, or another V4 element if asked)
+│     └─ e-menu-submenu  Pro; only when submenu is true; sub-links: direct-child e-paragraphs with a link
 └─ e-menu-toggle        exactly 1; required: label-open, label-close, both states with an e-svg
 ```
 
-The server adds `e-menu-submenu-trigger`; never write it. Write sub-links in the same call as `submenu: true`.
+The server adds `e-menu-submenu-trigger`; never write it.
 
 ## Forbidden
 
 - `e-menu-submenu` unless `submenu` is true; `e-menu-entry` inside a submenu.
 - A second `e-menu-items`, `e-menu-toggle` or `e-menu-item` in one parent.
-- A link on a label inside `e-menu-item` (links are stripped there): use the item or the sub-link paragraph.
+- A link on a label inside `e-menu-item` (stripped): put it on the item or the sub-link paragraph.
 - Hand-written ARIA, roles or open/close behavior; values outside Settings.
 
 ## Links
 
-- `link` on each `e-menu-item`: `destination` is the prompt's URL, `#anchor`, `#`, or the prompt's placeholder. Never invent paths; list placeholders in the final line. `tag` is `a`.
+- `link` on each `e-menu-item`: `destination` is the prompt's URL, `#anchor`, `#` or placeholder; never invent paths; list placeholders in the final line. `tag` is `a`.
 - `isTargetBlank`: `true` opens a new tab (default false).
 
 ## Header
 
-Only if the prompt names a logo, header or CTA; else the menu is the flat root. Text logo: `e-heading`. Image logo: `e-image` with an asset from `elementor/list-assets`.
+Only if the prompt names a logo, header or CTA; else the menu is the root. Text logo: `e-heading`; image logo: `e-image` (asset from `elementor/list-assets`).
 
 ```xml
 <e-flexbox configuration-id="header"><e-heading configuration-id="brand"/><e-menu configuration-id="menu">...</e-menu><e-button configuration-id="cta"/></e-flexbox>
@@ -52,7 +52,7 @@ Icons: `elementor/find-icons` output. One `item-<name>` key per top-level link; 
 
 ## Settings
 
-- `collapse-breakpoint`: `tablet` (default), `mobile`, `mobile_extra`, `tablet_extra`, `laptop` (active site breakpoints only), `desktop`, `widescreen` (only when active), or `none` (never collapses). `desktop` collapses at every width when Widescreen is off, below Widescreen otherwise. Use `desktop` or `widescreen` only if the prompt asks.
+- `collapse-breakpoint`: `tablet` (default), `mobile`, `mobile_extra`, `tablet_extra`, `laptop` (active site breakpoints only), `desktop`, `widescreen` (only when active), or `none` (never collapses). `desktop` collapses at every width when Widescreen is off, below Widescreen otherwise. Use `desktop`/`widescreen` only if asked.
 - `collapsed-position`: `overlay` (default), `in-flow`. `collapsed-submenus`: `one-per-level` (default), `multiple`. `open-submenus-on`: `click` (default), `hover`.
 - `menu-name`: text (default "Menu"). Toggle `label-open` / `label-close`: text (default "Open menu" / "Close menu").
 - Pro `e-menu-submenu`: `position-relative-to` is `menu-item` (default), `menu-container` or `viewport`; `horizontal-alignment` is `start` (default), `center` or `end`.
@@ -63,8 +63,7 @@ Unsaved: resend the full Menu. Replacing a Menu: `get-page-structure` first for 
 
 | Code | Reason text (starts with) | Fix |
 |-|-|-|
-| `menu_structure_element_removed` | "A Menu needs ...", "The <e-menu-toggle> ...", "The <e-menu-items> ...", "The Menu already has ...", "A Menu entry needs an <e-menu-item>" | Resend with the part fixed |
-| `menu_structure_element_removed` | "The Submenu of <e-menu-entry ...> is off" | Resend with `submenu: true`, or without the Submenu |
+| `menu_structure_element_removed` | "A Menu needs ...", "The <e-menu-toggle> ...", "The <e-menu-items> ...", "The Menu already has ...", "A Menu entry needs an <e-menu-item>"; "The Submenu of <e-menu-entry ...> is off" | Resend with the part fixed; for an off Submenu, resend with `submenu: true` or without the Submenu |
 | `menu_submenu_refused` | "Submenu creation is not available" | Resend with flat entries |
 | `menu_structure_operation_skipped` | "It is a locked part", "It is the last entry of", "cannot be placed inside", "A Submenu holds only links" | Edit a locked part, do not delete it; move others into an entry or item |
 | `menu_toggle_icon_added` | "The <e-menu-toggle-closed> or <e-menu-toggle-open> of a Menu had no icon" | Default added; replace via manage-elements |
