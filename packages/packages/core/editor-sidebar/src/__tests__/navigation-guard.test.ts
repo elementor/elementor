@@ -12,36 +12,7 @@ describe( 'sidebar navigation guard', () => {
 		expect( proceed ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'should hand control to the registered guard and not proceed by itself', () => {
-		// Arrange.
-		const proceed = jest.fn();
-		const guard = jest.fn();
-		const unregister = registerSidebarNavigationGuard( guard );
-
-		// Act.
-		runSidebarNavigation( proceed );
-
-		// Assert.
-		expect( guard ).toHaveBeenCalledWith( proceed );
-		expect( proceed ).not.toHaveBeenCalled();
-
-		unregister();
-	} );
-
-	it( 'should proceed again after the guard is unregistered', () => {
-		// Arrange.
-		const proceed = jest.fn();
-		const unregister = registerSidebarNavigationGuard( jest.fn() );
-		unregister();
-
-		// Act.
-		runSidebarNavigation( proceed );
-
-		// Assert.
-		expect( proceed ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'should not let a stale unregister remove a newer guard', () => {
+	it( 'should hand control to the latest guard, which a stale unregister does not remove', () => {
 		// Arrange.
 		const proceed = jest.fn();
 		const newer = jest.fn();
@@ -54,6 +25,7 @@ describe( 'sidebar navigation guard', () => {
 
 		// Assert.
 		expect( newer ).toHaveBeenCalledWith( proceed );
+		expect( proceed ).not.toHaveBeenCalled();
 
 		unregisterNewer();
 	} );

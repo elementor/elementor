@@ -418,39 +418,21 @@ describe( 'isPanelOpen', () => {
 		__deleteStore();
 	} );
 
-	it( 'should be true only when the panel is the open one and the V2 route is active', () => {
+	it.each( [
+		{ name: 'is the open one on the V2 route', openId: 'editing-panel', v2Route: true, expected: true },
+		{ name: 'is not the open one', openId: 'design-system', v2Route: true, expected: false },
+		{ name: 'is open but the V2 route is not active', openId: 'editing-panel', v2Route: false, expected: false },
+		{ name: 'is not open and nothing else is', openId: null, v2Route: true, expected: false },
+	] )( 'should be $expected when the panel $name', ( { openId, v2Route, expected } ) => {
 		// Arrange.
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/v2' );
-		__dispatch( slice.actions.open( 'editing-panel' ) );
+		jest.mocked( isRouteActive ).mockImplementation( ( route ) => v2Route && route === 'panel/v2' );
+
+		if ( openId ) {
+			__dispatch( slice.actions.open( openId ) );
+		}
 
 		// Assert.
-		expect( isPanelOpen( 'editing-panel' ) ).toBe( true );
-	} );
-
-	it( 'should be false when a different panel is the open one', () => {
-		// Arrange.
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/v2' );
-		__dispatch( slice.actions.open( 'design-system' ) );
-
-		// Assert.
-		expect( isPanelOpen( 'editing-panel' ) ).toBe( false );
-	} );
-
-	it( 'should be false when the V2 route is not active', () => {
-		// Arrange.
-		jest.mocked( isRouteActive ).mockReturnValue( false );
-		__dispatch( slice.actions.open( 'editing-panel' ) );
-
-		// Assert.
-		expect( isPanelOpen( 'editing-panel' ) ).toBe( false );
-	} );
-
-	it( 'should be false when no panel is open', () => {
-		// Arrange.
-		jest.mocked( isRouteActive ).mockReturnValue( true );
-
-		// Assert.
-		expect( isPanelOpen( 'editing-panel' ) ).toBe( false );
+		expect( isPanelOpen( 'editing-panel' ) ).toBe( expected );
 	} );
 
 	it( 'should expose the open panel id from the store regardless of the route or edit mode', () => {

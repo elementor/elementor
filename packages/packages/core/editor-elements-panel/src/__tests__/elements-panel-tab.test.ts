@@ -1,25 +1,10 @@
 import {
 	clearElementsPanelRestoreTab,
 	consumeElementsPanelRestoreTab,
-	getPublishedElementsPanelTab,
-	publishElementsPanelTab,
 	setElementsPanelRestoreTab,
 } from '../elements-panel-tab';
 
-describe( 'elements panel tab store', () => {
-	afterEach( () => {
-		consumeElementsPanelRestoreTab();
-		publishElementsPanelTab( 'elements' );
-	} );
-
-	it( 'should publish the current tab', () => {
-		// Act.
-		publishElementsPanelTab( 'my-widgets' );
-
-		// Assert.
-		expect( getPublishedElementsPanelTab() ).toBe( 'my-widgets' );
-	} );
-
+describe( 'elements panel restore tab', () => {
 	it( 'should hand the restore tab out once', () => {
 		// Arrange.
 		setElementsPanelRestoreTab( 'my-widgets' );

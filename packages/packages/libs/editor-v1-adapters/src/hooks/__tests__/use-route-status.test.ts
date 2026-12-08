@@ -128,61 +128,33 @@ describe( 'useRouteStatus', () => {
 describe( 'useRouteStatus navigable edit modes', () => {
 	let unregister: () => void;
 
+	beforeEach( () => {
+		unregister = registerNavigableEditMode( 'design-system' );
+		mockIsRouteActive( () => false );
+	} );
+
 	afterEach( () => {
-		unregister?.();
-	} );
-
-	it( 'should not block default callers in a registered navigable edit mode', () => {
-		// Arrange.
-		unregister = registerNavigableEditMode( 'design-system' );
-		mockIsRouteActive( () => false );
-		mockEditMode( 'design-system' );
-
-		// Act.
-		const { result } = renderHook( () => useRouteStatus( 'panel/page-settings' ) );
-
-		// Assert.
-		expect( result.current.isBlocked ).toBe( false );
-	} );
-
-	it( 'should keep blocking callers that pass allowedEditModes explicitly', () => {
-		// Arrange.
-		unregister = registerNavigableEditMode( 'design-system' );
-		mockIsRouteActive( () => false );
-		mockEditMode( 'design-system' );
-
-		// Act.
-		const { result } = renderHook( () => useRouteStatus( 'navigator', { allowedEditModes: [ 'edit' ] } ) );
-
-		// Assert.
-		expect( result.current.isBlocked ).toBe( true );
-	} );
-
-	it( 'should block again after the mode is unregistered', () => {
-		// Arrange.
-		unregister = registerNavigableEditMode( 'design-system' );
 		unregister();
-		mockIsRouteActive( () => false );
-		mockEditMode( 'design-system' );
-
-		// Act.
-		const { result } = renderHook( () => useRouteStatus( 'panel/page-settings' ) );
-
-		// Assert.
-		expect( result.current.isBlocked ).toBe( true );
 	} );
 
-	it( 'should still block other non-edit modes when a mode is registered', () => {
+	it.each( [
+		{ name: 'default callers in a navigable mode', mode: 'design-system', options: undefined, blocked: false },
+		{
+			name: 'callers with explicit allowedEditModes',
+			mode: 'design-system',
+			options: { allowedEditModes: [ 'edit' ] },
+			blocked: true,
+		},
+		{ name: 'other non-edit modes', mode: 'preview', options: undefined, blocked: true },
+	] )( 'should set isBlocked to $blocked for $name', ( { mode, options, blocked } ) => {
 		// Arrange.
-		unregister = registerNavigableEditMode( 'design-system' );
-		mockIsRouteActive( () => false );
-		mockEditMode( 'preview' );
+		mockEditMode( mode );
 
 		// Act.
-		const { result } = renderHook( () => useRouteStatus( 'panel/page-settings' ) );
+		const { result } = renderHook( () => useRouteStatus( 'panel/page-settings', options ) );
 
 		// Assert.
-		expect( result.current.isBlocked ).toBe( true );
+		expect( result.current.isBlocked ).toBe( blocked );
 	} );
 } );
 

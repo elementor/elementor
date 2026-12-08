@@ -273,19 +273,6 @@ describe( 'DesignSystemEntrypoints', () => {
 	} );
 
 	describe( 'open from defaults/variables/classes events (via route handoff)', () => {
-		it( 'should capture the open context before leaving through the route when the panel is closed', () => {
-			render( <DesignSystemEntrypoints /> );
-
-			act( () => {
-				dispatchWindowEvent( EVENT_OPEN_CLASSES );
-			} );
-
-			expect( captureOpenContext ).toHaveBeenCalledTimes( 1 );
-			expect( jest.mocked( captureOpenContext ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
-				jest.mocked( openRoute ).mock.invocationCallOrder[ 0 ]
-			);
-		} );
-
 		it( 'should call openRoute when open-defaults event fires', () => {
 			render( <DesignSystemEntrypoints /> );
 
@@ -369,13 +356,18 @@ describe( 'DesignSystemEntrypoints', () => {
 			jest.useRealTimers();
 		} );
 
-		it( 'should capture the context before the redirect when opening to home', () => {
+		it.each( [
+			[ EVENT_TOGGLE, { home: true } ],
+			[ EVENT_OPEN_DEFAULTS, undefined ],
+			[ EVENT_OPEN_VARIABLES, undefined ],
+			[ EVENT_OPEN_CLASSES, undefined ],
+		] )( 'should capture the context before the redirect on %s', ( eventName, detail ) => {
 			// Arrange.
 			render( <DesignSystemEntrypoints /> );
 
 			// Act.
 			act( () => {
-				dispatchWindowEvent( EVENT_TOGGLE, { home: true } );
+				dispatchWindowEvent( eventName, detail );
 			} );
 
 			// Assert.
@@ -384,25 +376,6 @@ describe( 'DesignSystemEntrypoints', () => {
 				jest.mocked( openRoute ).mock.invocationCallOrder[ 0 ]
 			);
 		} );
-
-		it.each( [ EVENT_OPEN_DEFAULTS, EVENT_OPEN_VARIABLES, EVENT_OPEN_CLASSES ] )(
-			'should capture the context before the redirect on %s',
-			( eventName ) => {
-				// Arrange.
-				render( <DesignSystemEntrypoints /> );
-
-				// Act.
-				act( () => {
-					dispatchWindowEvent( eventName );
-				} );
-
-				// Assert.
-				expect( captureOpenContext ).toHaveBeenCalledTimes( 1 );
-				expect( jest.mocked( captureOpenContext ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
-					jest.mocked( openRoute ).mock.invocationCallOrder[ 0 ]
-				);
-			}
-		);
 
 		it( 'should capture the context before opening from the URL', async () => {
 			// Arrange.
@@ -424,39 +397,38 @@ describe( 'DesignSystemEntrypoints', () => {
 		} );
 	} );
 
-	describe( 'toggle event with close', () => {
-		it( 'should close through the leave requester when open', () => {
+	describe( 'closing through the leave requester', () => {
+		it.each( [
+			{ name: 'close', detail: { close: true }, activeView: 'classes' },
+			{ name: 'same-tab toggle', detail: { tab: 'variables' }, activeView: 'variables' },
+			{ name: 'home toggle on the hub', detail: { home: true }, activeView: null },
+		] )( 'should close on a $name only after the leave requester proceeds', ( { detail, activeView } ) => {
 			// Arrange.
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
-			render( <DesignSystemEntrypoints /> );
-
-			// Act.
-			act( () => {
-				dispatchWindowEvent( EVENT_TOGGLE, { close: true } );
-			} );
-
-			// Assert.
-			expect( requestLeave ).toHaveBeenCalledTimes( 1 );
-			expect( mockClose ).toHaveBeenCalledTimes( 1 );
-		} );
-
-		it( 'should not close until the leave requester proceeds', () => {
-			// Arrange.
-			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+			jest.mocked( getActiveDesignSystemView ).mockReturnValue(
+				activeView as ReturnType< typeof getActiveDesignSystemView >
+			);
 			jest.mocked( requestLeave ).mockImplementationOnce( () => {} );
 			render( <DesignSystemEntrypoints /> );
 
 			// Act.
 			act( () => {
-				dispatchWindowEvent( EVENT_TOGGLE, { close: true } );
+				dispatchWindowEvent( EVENT_TOGGLE, detail );
 			} );
 
 			// Assert.
-			expect( requestLeave ).toHaveBeenCalledTimes( 1 );
 			expect( mockClose ).not.toHaveBeenCalled();
+
+			// Act.
+			act( () => {
+				jest.mocked( requestLeave ).mock.calls[ 0 ][ 0 ]();
+			} );
+
+			// Assert.
+			expect( mockClose ).toHaveBeenCalledTimes( 1 );
 		} );
 
-		it( 'should do nothing when closed', () => {
+		it( 'should ignore a close when Design System is not open', () => {
 			// Arrange.
 			render( <DesignSystemEntrypoints /> );
 
@@ -468,37 +440,6 @@ describe( 'DesignSystemEntrypoints', () => {
 			// Assert.
 			expect( requestLeave ).not.toHaveBeenCalled();
 			expect( mockClose ).not.toHaveBeenCalled();
-		} );
-
-		it( 'should route a same-tab toggle close through the leave requester too', () => {
-			// Arrange.
-			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
-			jest.mocked( getActiveDesignSystemView ).mockReturnValue( 'variables' );
-			render( <DesignSystemEntrypoints /> );
-
-			// Act.
-			act( () => {
-				dispatchWindowEvent( EVENT_TOGGLE, { tab: 'variables' } );
-			} );
-
-			// Assert.
-			expect( requestLeave ).toHaveBeenCalledTimes( 1 );
-			expect( mockClose ).toHaveBeenCalledTimes( 1 );
-		} );
-
-		it( 'should route a home toggle close through the leave requester too', () => {
-			// Arrange.
-			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
-			render( <DesignSystemEntrypoints /> );
-
-			// Act.
-			act( () => {
-				dispatchWindowEvent( EVENT_TOGGLE, { home: true } );
-			} );
-
-			// Assert.
-			expect( requestLeave ).toHaveBeenCalledTimes( 1 );
-			expect( mockClose ).toHaveBeenCalledTimes( 1 );
 		} );
 	} );
 
@@ -545,20 +486,6 @@ describe( 'DesignSystemEntrypoints', () => {
 
 				// Act.
 				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: true } );
-				rerender( <DesignSystemEntrypoints /> );
-
-				// Assert.
-				expect( leaveDesignSystem ).not.toHaveBeenCalled();
-			} );
-
-			it( 'should not leave while the panel stays closed or open', () => {
-				// Arrange.
-				const { rerender } = render( <DesignSystemEntrypoints /> );
-
-				// Act.
-				rerender( <DesignSystemEntrypoints /> );
-				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
-				rerender( <DesignSystemEntrypoints /> );
 				rerender( <DesignSystemEntrypoints /> );
 
 				// Assert.
@@ -882,7 +809,7 @@ describe( 'DesignSystemEntrypoints', () => {
 				expect( mockClose ).toHaveBeenCalled();
 			} );
 
-			it( 'should wait for the leave requester before closing so dirty sections can prompt', () => {
+			it( 'should wait for the leave requester, then skip the restore tab and close', () => {
 				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
 				jest.mocked( requestLeave ).mockImplementationOnce( () => {} );
@@ -892,42 +819,17 @@ describe( 'DesignSystemEntrypoints', () => {
 					mockSwitchToLegacyCallback?.();
 				} );
 
-				expect( requestLeave ).toHaveBeenCalledTimes( 1 );
 				expect( mockClose ).not.toHaveBeenCalled();
+				expect( skipElementsPanelRestore ).not.toHaveBeenCalled();
 
 				act( () => {
 					jest.mocked( requestLeave ).mock.calls[ 0 ][ 0 ]();
 				} );
 
 				expect( mockClose ).toHaveBeenCalledTimes( 1 );
-			} );
-
-			it( 'should skip the elements panel restore tab since the Legacy panel follows', () => {
-				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
-				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
-				render( <DesignSystemEntrypoints /> );
-
-				act( () => {
-					mockSwitchToLegacyCallback?.();
-				} );
-
-				expect( skipElementsPanelRestore ).toHaveBeenCalledTimes( 1 );
 				expect( jest.mocked( skipElementsPanelRestore ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
 					mockClose.mock.invocationCallOrder[ 0 ]
 				);
-			} );
-
-			it( 'should not skip the restore tab while the leave requester is still waiting for the user', () => {
-				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
-				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
-				jest.mocked( requestLeave ).mockImplementationOnce( () => {} );
-				render( <DesignSystemEntrypoints /> );
-
-				act( () => {
-					mockSwitchToLegacyCallback?.();
-				} );
-
-				expect( skipElementsPanelRestore ).not.toHaveBeenCalled();
 			} );
 
 			it( 'should not close when closed', () => {

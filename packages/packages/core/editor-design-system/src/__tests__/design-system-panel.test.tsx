@@ -21,17 +21,13 @@ describe( 'design system panel declaration', () => {
 		jest.clearAllMocks();
 	} );
 
-	it( 'should allow the edit and design-system modes and not re-select the previous element itself', () => {
-		expect( config.allowedEditModes ).toEqual( [ 'edit', 'design-system' ] );
-		expect( config.isOpenPreviousElement ).toBeUndefined();
-	} );
-
-	it( 'should start a session and switch the edit mode on open', () => {
+	it( 'should allow the design-system mode and start a session before switching to it on open', () => {
 		// Act.
 		config.onOpen?.();
 
 		// Assert.
-		expect( startSession ).toHaveBeenCalledTimes( 1 );
+		expect( config.allowedEditModes ).toEqual( [ 'edit', 'design-system' ] );
+		expect( config.isOpenPreviousElement ).toBeUndefined();
 		expect( changeEditMode ).toHaveBeenCalledWith( 'design-system' );
 		expect( jest.mocked( startSession ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
 			jest.mocked( changeEditMode ).mock.invocationCallOrder[ 0 ]

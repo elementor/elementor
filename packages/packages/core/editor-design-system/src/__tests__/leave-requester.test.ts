@@ -12,34 +12,20 @@ describe( 'leave requester', () => {
 		expect( after ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'should delegate to the registered requester', () => {
+	it( 'should delegate to the latest requester, which a stale unregister does not remove', () => {
 		// Arrange.
 		const after = jest.fn();
-		const requester = jest.fn();
-		const unregister = registerLeaveRequester( requester );
-
-		// Act.
-		requestLeave( after );
-
-		// Assert.
-		expect( requester ).toHaveBeenCalledWith( after );
-		expect( after ).not.toHaveBeenCalled();
-
-		unregister();
-	} );
-
-	it( 'should not let a stale unregister remove a newer requester', () => {
-		// Arrange.
 		const newer = jest.fn();
 		const unregisterOlder = registerLeaveRequester( jest.fn() );
 		const unregisterNewer = registerLeaveRequester( newer );
 
 		// Act.
 		unregisterOlder();
-		requestLeave( jest.fn() );
+		requestLeave( after );
 
 		// Assert.
-		expect( newer ).toHaveBeenCalledTimes( 1 );
+		expect( newer ).toHaveBeenCalledWith( after );
+		expect( after ).not.toHaveBeenCalled();
 
 		unregisterNewer();
 	} );

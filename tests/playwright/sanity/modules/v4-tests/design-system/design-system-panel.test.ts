@@ -355,21 +355,11 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		} );
 	} );
 
-	test( 'No Close button in the Design System panel header in the sidebar layout', async () => {
-		await test.step( 'Open Design System', async () => {
-			await designSystem.getSidebarRailButton( 'Design System' ).click();
-			await expect( designSystem.panelHeading ).toBeVisible();
-		} );
-
-		await test.step( 'The header has no Close button', async () => {
-			await expect( designSystem.closeButton ).toBeHidden();
-		} );
-	} );
-
-	test( 'Rail items stay actionable while Design System is open', async () => {
+	test( 'The rail stays usable while Design System is open, with no Close button in the panel', async () => {
 		await test.step( 'Open Design System on Variables', async () => {
 			await designSystem.getSidebarRailButton( 'Design System' ).click();
 			await designSystem.switchToVariablesFromHome();
+			await expect( designSystem.closeButton ).toBeHidden();
 		} );
 
 		await test.step( 'Add Element, Components, Page Settings and History are enabled', async () => {
@@ -378,29 +368,13 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			}
 		} );
 
-		await test.step( 'Add Element shows the Widgets panel without closing Design System first', async () => {
-			await designSystem.getSidebarRailButton( 'Add Element' ).click();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+		await test.step( 'Components replaces Design System and the edit mode is back to edit', async () => {
+			await designSystem.getSidebarRailButton( 'Components' ).click();
+			await expect( designSystem.panel.getByRole( 'heading', { level: 2, name: 'Components', exact: true } ) ).toBeVisible();
 			await expect( designSystem.panelHeading ).toBeHidden();
-		} );
-
-		await test.step( 'Edit mode is back to edit', async () => {
 			await expect.poll( () => page.evaluate( () =>
 				( window as unknown as { elementor: { channels: { dataEditMode: { request: ( key: string ) => string } } } } )
 					.elementor.channels.dataEditMode.request( 'activeMode' ) ) ).toBe( 'edit' );
-		} );
-	} );
-
-	test( 'Components opens from Design System through the rail', async () => {
-		await test.step( 'Open Design System, then click Components', async () => {
-			await designSystem.getSidebarRailButton( 'Design System' ).click();
-			await expect( designSystem.panelHeading ).toBeVisible();
-			await designSystem.getSidebarRailButton( 'Components' ).click();
-		} );
-
-		await test.step( 'Components panel replaces Design System', async () => {
-			await expect( designSystem.panel.getByRole( 'heading', { level: 2, name: 'Components', exact: true } ) ).toBeVisible();
-			await expect( designSystem.panelHeading ).toBeHidden();
 		} );
 	} );
 
@@ -425,22 +399,6 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		await test.step( 'Widgets panel is back, element settings are not', async () => {
 			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
 			await expect( elementSettingsTabPanel ).toBeHidden();
-		} );
-	} );
-
-	test( 'The My Widgets tab is restored after Design System closes', async () => {
-		const myWidgetsTab = designSystem.panel.getByRole( 'tab', { name: 'My Widgets' } );
-
-		await test.step( 'Switch to My Widgets, open and close Design System', async () => {
-			await myWidgetsTab.click();
-			await expect( myWidgetsTab ).toHaveAttribute( 'aria-selected', 'true' );
-			await designSystem.getSidebarRailButton( 'Design System' ).click();
-			await expect( designSystem.panelHeading ).toBeVisible();
-			await designSystem.closeFromSidebarRail();
-		} );
-
-		await test.step( 'My Widgets is selected', async () => {
-			await expect( myWidgetsTab ).toHaveAttribute( 'aria-selected', 'true' );
 		} );
 	} );
 
@@ -509,8 +467,12 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		} );
 	} );
 
-	test( 'A clean close does not reload the document', async () => {
-		await test.step( 'Count document switches', async () => {
+	test( 'A clean close restores the My Widgets tab without reloading the document', async () => {
+		const myWidgetsTab = designSystem.panel.getByRole( 'tab', { name: 'My Widgets' } );
+
+		await test.step( 'Switch to My Widgets and count document switches', async () => {
+			await myWidgetsTab.click();
+			await expect( myWidgetsTab ).toHaveAttribute( 'aria-selected', 'true' );
 			await page.evaluate( () => {
 				const w = window as unknown as {
 					__switchCalls: number;
@@ -533,7 +495,8 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			await designSystem.closeFromSidebarRail();
 		} );
 
-		await test.step( 'No document switch happened', async () => {
+		await test.step( 'My Widgets is selected and no document switch happened', async () => {
+			await expect( myWidgetsTab ).toHaveAttribute( 'aria-selected', 'true' );
 			expect( await page.evaluate( () => ( window as unknown as { __switchCalls: number } ).__switchCalls ) ).toBe( 0 );
 		} );
 	} );

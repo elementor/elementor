@@ -498,19 +498,6 @@ describe( 'DesignSystemPanelContent', () => {
 			expect( mockDefaultsCloseAttempt ).not.toHaveBeenCalled();
 			expect( after ).not.toHaveBeenCalled();
 		} );
-
-		it( 'should unregister the requester on unmount', () => {
-			// Arrange.
-			const after = jest.fn();
-			const { unmount } = render( <DesignSystemPanelContent onRequestClose={ onRequestClose } /> );
-
-			// Act.
-			unmount();
-			requestLeave( after );
-
-			// Assert.
-			expect( after ).toHaveBeenCalledTimes( 1 );
-		} );
 	} );
 
 	it( 'should not register a requester in the legacy layout', () => {

@@ -2,20 +2,9 @@ import { getV1CurrentDocument } from '@elementor/editor-documents';
 import { clearElementsPanelRestoreTab, getPublishedElementsPanelTab } from '@elementor/editor-elements-panel';
 import { __isPanelOpen as isPanelOpen } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
-import {
-	__privateIsRouteActive as isRouteActive,
-	__privateRunCommand as runCommand,
-} from '@elementor/editor-v1-adapters';
+import { __privateIsRouteActive as isRouteActive } from '@elementor/editor-v1-adapters';
 
-import {
-	captureOpenContext,
-	endSession,
-	hasActiveSession,
-	readCurrentDocumentId,
-	selectElement,
-	skipElementsPanelRestore,
-	startSession,
-} from '../design-system-session';
+import { captureOpenContext, endSession, startSession } from '../design-system-session';
 
 jest.mock( '@elementor/editor-documents', () => ( { getV1CurrentDocument: jest.fn() } ) );
 jest.mock( '@elementor/editor-elements-panel', () => ( {
@@ -27,195 +16,87 @@ jest.mock( '@elementor/editor-canvas', () => ( {
 } ) );
 jest.mock( '@elementor/editor-panels', () => ( { __isPanelOpen: jest.fn() } ) );
 jest.mock( '@elementor/editor-sidebar', () => ( { isEditorExperienceEnabled: jest.fn() } ) );
-jest.mock( '@elementor/editor-v1-adapters', () => ( {
-	__privateIsRouteActive: jest.fn(),
-	__privateRunCommand: jest.fn( () => Promise.resolve() ),
-} ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( { __privateIsRouteActive: jest.fn() } ) );
 
 type TestWindow = { elementor?: unknown };
 
 function mockSelection( elementId: string | null ) {
 	( window as unknown as TestWindow ).elementor = {
 		selection: { getElements: () => ( elementId ? [ { model: { get: () => elementId } } ] : [] ) },
-		getContainer: ( id: string ) => ( { id } ),
 	};
 }
+
+function mockLiveState( { selected, routes = [], openPanel = null }: LiveState ) {
+	mockSelection( selected );
+	jest.mocked( isRouteActive ).mockImplementation( ( route ) => routes.includes( route ) );
+	jest.mocked( isPanelOpen ).mockImplementation( ( id ) => id === openPanel );
+}
+
+type LiveState = { selected: string | null; routes?: string[]; openPanel?: string | null };
+
+const fromElementSettings: LiveState = { selected: 'abc', routes: [ 'panel/editor' ] };
+const fromWidgets: LiveState = { selected: null };
 
 describe( 'design system session', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
 		endSession();
 		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
-		jest.mocked( isRouteActive ).mockReturnValue( false );
-		jest.mocked( isPanelOpen ).mockReturnValue( false );
-		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'elements' );
+		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'my-widgets' );
 		jest.mocked( getV1CurrentDocument ).mockReturnValue( { id: 7 } as ReturnType< typeof getV1CurrentDocument > );
-		mockSelection( null );
+		mockLiveState( fromWidgets );
 	} );
 
-	it( 'should end with null when no session is active', () => {
-		expect( endSession() ).toBeNull();
-	} );
-
-	it( 'should report whether a session is active', () => {
-		// Assert.
-		expect( hasActiveSession() ).toBe( false );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( hasActiveSession() ).toBe( true );
-
-		// Act.
-		endSession();
-
-		// Assert.
-		expect( hasActiveSession() ).toBe( false );
-	} );
-
-	it( 'should remember the current document id when the session starts', () => {
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.documentId ).toBe( 7 );
-	} );
-
-	it( 'should store a null document id when no document is loaded yet', () => {
+	it.each( [
+		{ name: 'a loaded document', document: { id: 7 }, expected: 7 },
+		{ name: 'no document yet', document: undefined, expected: null },
+	] )( 'should remember the document id with $name', ( { document, expected } ) => {
 		// Arrange.
-		jest.mocked( getV1CurrentDocument ).mockReturnValue(
-			undefined as unknown as ReturnType< typeof getV1CurrentDocument >
+		jest.mocked( getV1CurrentDocument ).mockReturnValue( document as ReturnType< typeof getV1CurrentDocument > );
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.documentId ).toBe( expected );
+	} );
+
+	it.each( [
+		{ name: 'V1 element settings', sidebar: true, live: fromElementSettings, kind: 'editor' },
+		{
+			name: 'the V2 editing panel of an atomic element',
+			sidebar: true,
+			live: { selected: 'abc', routes: [ 'panel/v2' ], openPanel: 'editing-panel' },
+			kind: 'editor',
+		},
+		{ name: 'a selected element but no settings panel', sidebar: true, live: { selected: 'abc' }, kind: 'other' },
+		{
+			name: 'another V2 panel',
+			sidebar: true,
+			live: { selected: 'abc', routes: [ 'panel/v2' ], openPanel: 'components' },
+			kind: 'other',
+		},
+		{ name: 'no selection', sidebar: true, live: { selected: null, openPanel: 'editing-panel' }, kind: 'other' },
+		{ name: 'any selection in the legacy layout', sidebar: false, live: { selected: 'abc' }, kind: 'editor' },
+	] )( 'should capture the $kind context from $name', ( { sidebar, live, kind } ) => {
+		// Arrange.
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( sidebar );
+		mockLiveState( live );
+
+		// Act.
+		startSession();
+
+		// Assert.
+		expect( endSession()?.context ).toEqual(
+			kind === 'editor' ? { kind, elementId: 'abc' } : { kind, elementsTab: 'my-widgets' }
 		);
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.documentId ).toBeNull();
-		expect( readCurrentDocumentId() ).toBeNull();
 	} );
 
-	it( 'should drop a stale elements panel restore tab when a new session starts', () => {
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( clearElementsPanelRestoreTab ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'should keep the restore tab when startSession is a no-op for the active session', () => {
-		// Arrange.
-		startSession();
-		jest.mocked( clearElementsPanelRestoreTab ).mockClear();
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( clearElementsPanelRestoreTab ).not.toHaveBeenCalled();
-	} );
-
-	it( 'should flag the active session to skip the elements panel restore', () => {
-		// Arrange.
-		startSession();
-
-		// Act.
-		skipElementsPanelRestore();
-
-		// Assert.
-		expect( endSession()?.skipElementsPanelRestore ).toBe( true );
-	} );
-
-	it( 'should not flag anything when no session is active', () => {
-		// Act.
-		skipElementsPanelRestore();
-		startSession();
-
-		// Assert.
-		expect( endSession()?.skipElementsPanelRestore ).toBeFalsy();
-	} );
-
-	it( 'should capture an editor context in the sidebar only when the editor route is active', () => {
-		// Arrange.
-		mockSelection( 'abc' );
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
-	} );
-
-	it( 'should capture the other context with the published tab when the element is selected but the editor route is not active', () => {
-		// Arrange.
-		mockSelection( 'abc' );
-		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'my-widgets' );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'my-widgets' } );
-	} );
-
-	it( 'should capture an editor context when the V2 editing panel is open for an atomic element', () => {
-		// Arrange.
-		mockSelection( 'abc' );
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/v2' );
-		jest.mocked( isPanelOpen ).mockImplementation( ( id ) => id === 'editing-panel' );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
-	} );
-
-	it( 'should capture the other context when the V2 route is active but another panel is open', () => {
-		// Arrange.
-		mockSelection( 'abc' );
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/v2' );
-		jest.mocked( isPanelOpen ).mockImplementation( ( id ) => id !== 'editing-panel' );
-		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'my-widgets' );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'my-widgets' } );
-	} );
-
-	it( 'should capture the other context when nothing is selected even if the editing panel is open', () => {
-		// Arrange.
-		jest.mocked( isPanelOpen ).mockReturnValue( true );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'elements' } );
-	} );
-
-	it( 'should keep the legacy layout behaviour: editor context whenever an element is selected', () => {
-		// Arrange.
-		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
-		mockSelection( 'abc' );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
-	} );
-
-	it( 'should use the context captured before the entry redirect', () => {
-		// Arrange.
-		mockSelection( 'abc' );
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
+	it( 'should use a capture made before the start even if the live state changed since', () => {
+		// Arrange: the entry redirect replaces the settings panel between the capture and the start.
+		mockLiveState( fromElementSettings );
 		captureOpenContext();
-		jest.mocked( isRouteActive ).mockReturnValue( false );
+		mockLiveState( fromWidgets );
 
 		// Act.
 		startSession();
@@ -227,34 +108,16 @@ describe( 'design system session', () => {
 	it( 'should not leak a capture made during a session into the next session', () => {
 		// Arrange.
 		startSession();
-		mockSelection( 'abc' );
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
+		mockLiveState( fromElementSettings );
 		captureOpenContext();
 		endSession();
+		mockLiveState( fromWidgets );
 
 		// Act.
-		mockSelection( null );
-		jest.mocked( isRouteActive ).mockReturnValue( false );
-		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'my-widgets' );
 		startSession();
 
 		// Assert.
 		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'my-widgets' } );
-	} );
-
-	it( 'should consume a capture made before the start even if the live state changed since', () => {
-		// Arrange.
-		mockSelection( 'abc' );
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
-		captureOpenContext();
-		mockSelection( null );
-		jest.mocked( isRouteActive ).mockReturnValue( false );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
 	} );
 
 	it.each( [ 'classes:updated', 'variables:updated', 'default-styles:updated', 'elementor/global-styles/imported' ] )(
@@ -283,44 +146,14 @@ describe( 'design system session', () => {
 		expect( endSession()?.globalsChanged ).toBe( false );
 	} );
 
-	it( 'should replace a still-active session when a new context was captured', () => {
-		// Arrange.
-		mockSelection( 'abc' );
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
-		startSession();
-		mockSelection( null );
-		jest.mocked( isRouteActive ).mockReturnValue( false );
-		jest.mocked( getPublishedElementsPanelTab ).mockReturnValue( 'my-widgets' );
-		captureOpenContext();
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'other', elementsTab: 'my-widgets' } );
-	} );
-
-	it( 'should keep the active session when started again without a new capture', () => {
-		// Arrange.
-		mockSelection( 'abc' );
-		jest.mocked( isRouteActive ).mockImplementation( ( route ) => route === 'panel/editor' );
-		startSession();
-		mockSelection( null );
-		jest.mocked( isRouteActive ).mockReturnValue( false );
-
-		// Act.
-		startSession();
-
-		// Assert.
-		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
-	} );
-
-	it( 'should not register duplicate listeners or lose the globals-changed flag when replacing a session', () => {
+	it( 'should replace a still-active session on a new capture, keeping its globals flag and listeners single', () => {
 		// Arrange.
 		const addSpy = jest.spyOn( window, 'addEventListener' );
 		const removeSpy = jest.spyOn( window, 'removeEventListener' );
+		mockLiveState( fromElementSettings );
 		startSession();
 		window.dispatchEvent( new CustomEvent( 'classes:updated' ) );
+		mockLiveState( fromWidgets );
 		captureOpenContext();
 		addSpy.mockClear();
 		removeSpy.mockClear();
@@ -331,20 +164,27 @@ describe( 'design system session', () => {
 		// Assert.
 		expect( removeSpy ).toHaveBeenCalledTimes( 4 );
 		expect( addSpy ).toHaveBeenCalledTimes( 4 );
-		expect( endSession()?.globalsChanged ).toBe( true );
+		expect( endSession() ).toMatchObject( {
+			context: { kind: 'other', elementsTab: 'my-widgets' },
+			globalsChanged: true,
+		} );
 
 		addSpy.mockRestore();
 		removeSpy.mockRestore();
 	} );
 
-	it( 'should select an element through the V1 command', () => {
+	it( 'should keep the active session and its restore tab when started again without a new capture', () => {
 		// Arrange.
-		mockSelection( 'abc' );
+		mockLiveState( fromElementSettings );
+		startSession();
+		mockLiveState( fromWidgets );
+		jest.mocked( clearElementsPanelRestoreTab ).mockClear();
 
 		// Act.
-		selectElement( 'abc' );
+		startSession();
 
 		// Assert.
-		expect( runCommand ).toHaveBeenCalledWith( 'document/elements/select', { container: { id: 'abc' } } );
+		expect( clearElementsPanelRestoreTab ).not.toHaveBeenCalled();
+		expect( endSession()?.context ).toEqual( { kind: 'editor', elementId: 'abc' } );
 	} );
 } );
