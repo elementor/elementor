@@ -6,7 +6,7 @@ import {
 	setElementsPanelSelection,
 } from '@elementor/editor-elements-panel';
 import { __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
-import { AtomIcon, WidgetsGridIcon } from '@elementor/icons';
+import { AtomIcon } from '@elementor/icons';
 import { ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -121,7 +121,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 				data-guided-tour="legacy-elements-switch"
 				aria-label={ __( 'Legacy elements panel', 'elementor' ) }
 			>
-				<WidgetsGridIcon sx={ { fontSize: ICON_SIZE } } />
+				<i className="eicon-widgets-fill" aria-hidden="true" style={ { fontSize: ICON_SIZE } } />
 			</ToggleButton>
 		</ToggleButtonGroup>
 	);

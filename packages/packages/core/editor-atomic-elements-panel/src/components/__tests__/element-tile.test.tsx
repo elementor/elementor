@@ -74,7 +74,7 @@ describe( 'ElementTile', () => {
 		// Assert.
 		expect( withoutLock ).not.toBeInTheDocument();
 		expect( lock.tagName ).toBe( 'I' );
-		expect( lock ).toHaveClass( 'eicon-lock', LOCK_CLASS );
+		expect( lock ).toHaveClass( 'eicon-lock-thin', LOCK_CLASS );
 	} );
 
 	it( 'should keep the lock badge distinct from a widget icon that is itself eicon-lock', () => {
@@ -85,13 +85,12 @@ describe( 'ElementTile', () => {
 		// eslint-disable-next-line testing-library/no-node-access
 		const badges = document.querySelectorAll( `.${ LOCK_CLASS }` );
 		// eslint-disable-next-line testing-library/no-node-access
-		const lockIcons = Array.from( document.querySelectorAll( '.eicon-lock' ) );
-		const widgetIcon = lockIcons.find( ( element ) => ! element.classList.contains( LOCK_CLASS ) );
+		const widgetIcon = document.querySelector( '.eicon-lock' );
 
 		expect( badges ).toHaveLength( 1 );
 		expect( screen.getByRole( 'img', { name: 'Upgrade' } ) ).toHaveClass( LOCK_CLASS );
-		expect( lockIcons ).toHaveLength( 2 );
-		expect( widgetIcon ).toBeDefined();
+		expect( widgetIcon ).toBeInTheDocument();
+		expect( widgetIcon ).not.toHaveClass( LOCK_CLASS );
 		expect( widgetIcon ).not.toHaveAttribute( 'role', 'img' );
 	} );
 
