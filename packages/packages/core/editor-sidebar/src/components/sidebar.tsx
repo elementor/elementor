@@ -39,7 +39,9 @@ export default function Sidebar() {
 					justifyContent: 'space-between',
 					alignItems: 'center',
 					px: 1.25,
-					backgroundColor: 'rgb( 242, 242, 242 )',
+					backgroundColor: 'background.default',
+					backgroundImage: ( theme ) =>
+						`linear-gradient( ${ theme.palette.action.hover }, ${ theme.palette.action.hover } )`,
 				} }
 			>
 				<Stack alignItems="center" width="100%">
