@@ -50,6 +50,7 @@ export { getElementTitle } from './sync/get-element-title';
 export { getElementSetting, getElementSettings } from './sync/get-element-setting';
 export { getElementStyles } from './sync/get-element-styles';
 export { getElementType } from './sync/get-element-type';
+export { isAtomicElement } from './sync/is-atomic-element';
 export {
 	getContainerPart,
 	getContainerWidgetMarker,

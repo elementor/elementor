@@ -73,6 +73,20 @@ class Test_Structure_Indications extends Elementor_Test_Base {
 		$this->assertFalse( $is_enabled );
 	}
 
+	public function test_packages__loads_the_package_for_v4_users_only() {
+		// Arrange.
+		$this->set_v4( true );
+		$v4_packages = $this->call( 'add_package', [] );
+		$this->set_v4( false );
+
+		// Act.
+		$other_packages = $this->call( 'add_package', [] );
+
+		// Assert.
+		$this->assertContains( Structure_Indications::PACKAGE, $v4_packages );
+		$this->assertNotContains( Structure_Indications::PACKAGE, $other_packages );
+	}
+
 	public function test_config__exposes_custom_css_availability_for_v4_users_only() {
 		// Arrange.
 		$this->set_v4( true );

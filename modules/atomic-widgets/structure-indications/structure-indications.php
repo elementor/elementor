@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Interactions and Custom CSS indications, and a filter for them, in the Structure panel. V4 users only.
  */
 class Structure_Indications {
+	const PACKAGE = 'editor-navigator-indications';
 	const CONFIG_KEY = 'structureIndications';
 
 	public static function is_enabled(): bool {
@@ -27,7 +28,18 @@ class Structure_Indications {
 	}
 
 	public function register_hooks() {
+		add_filter( 'elementor/editor/v2/packages', fn ( $packages ) => $this->add_package( $packages ) );
 		add_filter( 'elementor/editor/localize_settings', fn ( $settings ) => $this->add_config( $settings ) );
+	}
+
+	private function add_package( array $packages ): array {
+		if ( ! self::is_enabled() ) {
+			return $packages;
+		}
+
+		$packages[] = self::PACKAGE;
+
+		return $packages;
 	}
 
 	private function add_config( array $settings ): array {
