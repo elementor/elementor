@@ -2,9 +2,10 @@ import { expect, type Browser, type BrowserContext, type Locator, type TestInfo 
 import { parallelTest as test } from '../../../parallelTest';
 import ApiRequests from '../../../assets/api-requests';
 import Breakpoints from '../../../assets/breakpoints';
-import WpAdminPage from '../../../pages/wp-admin-page';
-import EditorPage from '../../../pages/editor-page';
 import { wpCli } from '../../../assets/wp-cli';
+import { timeouts } from '../../../config/timeouts';
+import EditorPage from '../../../pages/editor-page';
+import WpAdminPage from '../../../pages/wp-admin-page';
 
 type EditorWindow = {
 	elementor: {
@@ -106,7 +107,7 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 
 	const openEditor = async () => {
 		await editor.page.goto( `/wp-admin/post.php?post=${ postId }&action=elementor` );
-		await editor.page.waitForSelector( '#elementor-editor-wrapper' );
+		await editor.waitForPanelToLoad();
 		await editor.getPreviewFrame().locator( 'body' ).waitFor();
 	};
 
@@ -165,11 +166,28 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 		}
 	};
 
+	const waitForResetEditorPanel = async ( resetAdmin: WpAdminPage ) => {
+		await resetAdmin.waitForPanel();
+		await resetAdmin.closeAnnouncementsIfVisible();
+	};
+
 	const resetSiteBreakpoints = async ( browser: Browser, apiRequests: ApiRequests, testInfo: TestInfo ) => {
 		const resetContext = await browser.newContext();
 		const resetPage = await resetContext.newPage();
 		const resetAdmin = new WpAdminPage( resetPage, testInfo, apiRequests );
-		const resetEditor = await resetAdmin.openNewPage();
+		const resetPostId = await resetAdmin.createNewPostWithAPI();
+
+		await resetPage.waitForLoadState( 'load', { timeout: timeouts.navigation * 2 } );
+
+		try {
+			await waitForResetEditorPanel( resetAdmin );
+		} catch {
+			await resetPage.goto( `/wp-admin/post.php?post=${ resetPostId }&action=elementor` );
+			await resetPage.waitForLoadState( 'load', { timeout: timeouts.navigation * 2 } );
+			await waitForResetEditorPanel( resetAdmin );
+		}
+
+		const resetEditor = new EditorPage( resetPage, testInfo );
 
 		await new Breakpoints( resetPage ).resetBreakpoints( resetEditor );
 		await resetContext.close();
