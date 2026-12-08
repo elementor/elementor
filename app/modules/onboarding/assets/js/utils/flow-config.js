@@ -1,0 +1,40 @@
+export const FLOW_VARIANT_EXISTING = 'existing';
+export const FLOW_VARIANT_CHOICE_AFTER_THEME = 'choice_after_theme';
+export const FLOW_VARIANT_CHOICE_AFTER_CONNECT = 'choice_after_connect';
+
+const DEFAULT_FLOW_CONFIG = {
+	variant: FLOW_VARIANT_EXISTING,
+	showWebsiteTemplates: true,
+	isMcpAvailable: false,
+};
+
+export function getOnboardingFlowConfig() {
+	const flow = globalThis.elementorAppConfig?.onboarding?.flow ?? {};
+	const config = { ...DEFAULT_FLOW_CONFIG };
+
+	if ( 'string' === typeof flow.variant && '' !== flow.variant ) {
+		config.variant = flow.variant;
+	}
+
+	if ( 'boolean' === typeof flow.showWebsiteTemplates ) {
+		config.showWebsiteTemplates = flow.showWebsiteTemplates;
+	}
+
+	if ( 'boolean' === typeof flow.isMcpAvailable ) {
+		config.isMcpAvailable = flow.isMcpAvailable;
+	}
+
+	return config;
+}
+
+export function getFlowVariant() {
+	return getOnboardingFlowConfig().variant;
+}
+
+export function shouldShowWebsiteTemplates() {
+	return getOnboardingFlowConfig().showWebsiteTemplates;
+}
+
+export function isMcpAvailable() {
+	return getOnboardingFlowConfig().isMcpAvailable;
+}
