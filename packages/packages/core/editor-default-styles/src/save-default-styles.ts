@@ -57,19 +57,9 @@ export async function saveDefaultStyles() {
 	);
 
 	const failure = results.find( ( result ): result is PromiseRejectedResult => result.status === 'rejected' );
+	const savedTags = changedTags.filter( ( _, index ) => results[ index ].status === 'fulfilled' );
 
-	if ( failure ) {
-		trackDefaultStyles( { event: 'saveFailed', tags_changed_count: changedTags.length } );
-
-		// Some tags may have been persisted before another one failed; consumers still need to know.
-		if ( results.some( ( result ) => result.status === 'fulfilled' ) ) {
-			window.dispatchEvent( new CustomEvent( 'default-styles:updated' ) );
-		}
-
-		throw failure.reason;
-	}
-
-	changedTags.forEach( ( tag ) => {
+	savedTags.forEach( ( tag ) => {
 		const isUnset = ! data[ tag ]?.variants.length;
 
 		trackDefaultStyles( {
@@ -79,6 +69,18 @@ export async function saveDefaultStyles() {
 			sections_modified: isUnset ? [] : getModifiedSections( initialData[ tag ], data[ tag ] ),
 		} );
 	} );
+
+	if ( failure ) {
+		trackDefaultStyles( { event: 'saveFailed', tags_changed_count: changedTags.length } );
+
+		// Some tags may have been persisted before another one failed; keep them saved and let consumers know.
+		if ( savedTags.length > 0 ) {
+			dispatch( slice.actions.commitTags( savedTags ) );
+			window.dispatchEvent( new CustomEvent( 'default-styles:updated' ) );
+		}
+
+		throw failure.reason;
+	}
 
 	dispatch( slice.actions.commit() );
 

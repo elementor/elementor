@@ -7,7 +7,7 @@ import {
 } from '@elementor/store';
 
 import { apiClient } from '../api';
-import { saveDefaultStyles } from '../save-default-styles';
+import { getChangedTags, saveDefaultStyles } from '../save-default-styles';
 import { selectInitialData, selectIsDirty, slice } from '../store';
 import { trackDefaultStyles } from '../utils/tracking';
 
@@ -141,6 +141,48 @@ describe( 'saveDefaultStyles', () => {
 		expect( selectIsDirty( getState() ) ).toBe( true );
 
 		window.removeEventListener( 'default-styles:updated', listener );
+	} );
+
+	it( 'should commit only the saved tags when another tag fails, so a retry resends only the failed one', async () => {
+		// Arrange.
+		const variants = [
+			{ meta: { breakpoint: 'desktop', state: null }, props: { 'font-size': '12px' }, custom_css: null },
+		] as const;
+		dispatch( slice.actions.load( { data: { h1: createMockStyleDefinitionWithVariants( { id: 'h1' } ) } } ) );
+		dispatch( slice.actions.deleteTag( 'h1' ) );
+		dispatch(
+			slice.actions.update( {
+				style: createMockStyleDefinitionWithVariants( { id: 'h2', variants: [ ...variants ] } ),
+			} )
+		);
+		dispatch(
+			slice.actions.update( {
+				style: createMockStyleDefinitionWithVariants( { id: 'h3', variants: [ ...variants ] } ),
+			} )
+		);
+		jest.mocked( apiClient.put ).mockImplementation( ( tag ) =>
+			tag === 'h3' ? Promise.reject( new Error( 'request failed' ) ) : ( Promise.resolve( {} ) as never )
+		);
+
+		// Act.
+		await expect( saveDefaultStyles() ).rejects.toThrow( 'request failed' );
+
+		// Assert.
+		expect( getChangedTags( getState() ) ).toEqual( [ 'h3' ] );
+		expect( selectIsDirty( getState() ) ).toBe( true );
+		expect( trackDefaultStyles ).toHaveBeenCalledWith(
+			expect.objectContaining( { event: 'tagSaved', tag: 'h2' } )
+		);
+
+		// Act: retry.
+		jest.clearAllMocks();
+		jest.mocked( apiClient.put ).mockResolvedValue( {} as never );
+		await saveDefaultStyles();
+
+		// Assert.
+		expect( apiClient.delete ).not.toHaveBeenCalled();
+		expect( apiClient.put ).toHaveBeenCalledTimes( 1 );
+		expect( apiClient.put ).toHaveBeenCalledWith( 'h3', expect.anything() );
 	} );
 
 	it( 'should persist edits to pre-loaded tags', async () => {
