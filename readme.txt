@@ -235,6 +235,8 @@ To improve the user experience, Elementor may use the following 3rd party servic
 
 **[Activity Log](https://go.elementor.com/wp-repo-description-tab-elementor-activity-log)**: Records every change on your WordPress site, who did it, when, and where the request came from (WP Admin, REST API, WP-CLI, WP-Cron, or the WP Abilities API), for a full audit trail.
 
+**[Sticklight](https://stkl.it/elerepo)**: Your clients need more than websites. Now you can deliver more. Build client portals, dashboards and apps on top of any WordPress site with AI, using its real content and data. Nothing to migrate. Run Production Ready checks before launch and host it all in one place. Built for agencies by the team behind Elementor.
+
 = 📣 See what our users have to say =
 
 > “Elementor is hands down the best page builder out there” – ★★★★★ *[Graphicvision1](https://wordpress.org/support/topic/elementor-is-hands-down-the-best-page-builder-out-there/)*
