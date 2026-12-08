@@ -58,4 +58,10 @@ describe( 'flow-config', () => {
 		expect( shouldShowWebsiteTemplates() ).toBe( true );
 		expect( isMcpAvailable() ).toBe( false );
 	} );
+
+	it( 'falls back to existing for an unknown variant', () => {
+		global.elementorAppConfig = { onboarding: { flow: { variant: 'bogus' } } };
+
+		expect( getFlowVariant() ).toBe( 'existing' );
+	} );
 } );
