@@ -114,7 +114,7 @@ describe( 'AtomicElementsPanel groups', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 
 		// Assert.
-		expect( screen.queryByText( 'Add' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'heading', { level: 2 } ) ).not.toBeInTheDocument();
 	} );
 } );
 
