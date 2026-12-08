@@ -10,6 +10,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Item\Atomic
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items;
 use Elementor\Modules\AtomicWidgets\Elements\TemplateRenderer\Template_Renderer;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -847,6 +848,45 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		foreach ( $breakpoints as $breakpoint ) {
 			$this->assertSame( 'max', $breakpoint->get_direction() );
 		}
+	}
+
+	public function test_props_schema__collapse_breakpoint_leaves_out_inactive_laptop_and_widescreen() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			// Act.
+			$choices        = $this->collapse_breakpoint_enum();
+			$laptop_valid    = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'laptop' ] );
+			$widescreen_valid = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'widescreen' ] );
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertSame( [ 'mobile', 'tablet', 'desktop', 'none' ], $choices );
+		$this->assertFalse( $laptop_valid );
+		$this->assertFalse( $widescreen_valid );
+	}
+
+	public function test_props_schema__collapse_breakpoint_offers_widescreen_when_it_is_active() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet', 'viewport_laptop', 'viewport_widescreen' ] );
+
+		try {
+			// Act.
+			$choices = $this->collapse_breakpoint_enum();
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertContains( 'mobile', $choices );
+		$this->assertContains( 'widescreen', $choices );
+	}
+
+	private function collapse_breakpoint_enum(): array {
+		return Atomic_Menu::get_props_schema()['collapse-breakpoint']->get_prop_type( String_Prop_Type::get_key() )->get_enum();
 	}
 
 	private function activate_breakpoints( array $keys ): void {

@@ -18,7 +18,7 @@ Discover valid `widget_type` values via `elementor/list-widget-schemas?summary=t
 1. Check/create global variables via `elementor/manage-global-variable`
 2. Check/create global classes via `elementor/manage-classes`
 3. When component capabilities permit, prefer reusable components for cohesive structures that are repeated or likely to be reused
-4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout. If the prompt asks for a menu, navigation, nav links, a dropdown or a hamburger, follow MENU FLOW.
+4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call; not for menu parts), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout. If the prompt asks for a menu, navigation, nav links, a dropdown or a hamburger, follow MENU FLOW.
 5. Build composition (THIS TOOL) - minimal inline styles; attach existing global classes via `classes`
 6. Use returned element IDs for subsequent configuration changes
 
@@ -73,7 +73,7 @@ Place a component as the self-closing leaf tag `<e-component configuration-id="m
 # XML STRUCTURE
 - Use widget tags: `<e-button configuration-id="primary-button"></e-button>`
 - Containers: "e-div-block", "e-grid", "e-flexbox"
-- Navigation: links, dropdowns and hamburger menus are `e-menu` (see MENUS). Never build links as plain containers.
+- Navigation menus (links, dropdowns, hamburgers): `e-menu` (see MENUS); never plain containers.
 - Every element needs a unique `configuration-id` — see **ID RULES**
 - No other attributes, classes, element ids, or text nodes in XML
 - Multiple root elements are allowed. Every opening tag needs exactly one matching closing tag (or use a self-closing tag); a stray or missing closing tag fails the whole call with `invalid_xml`, even on `dry_run`
@@ -245,7 +245,7 @@ BAD: `<e-div-block style="height:100vh"><e-div-block style="height:100vh">overfl
 
 # MENUS (e-menu)
 
-First, read `elementor://tools/menu-guide` before building anything. Skip `get-widget-schemas` and `list-widget-schemas` for menu parts. Set `submenu: true` on every entry that has a dropdown, in the same call as its links; without it the server silently drops the dropdown. Ask nothing: pick defaults. Build with `dry_run: true`, then save the same input with `dry_run` false. On an error or menu warning, resend the full Menu with the fix (setting fixes: `manage-elements`); at most two fix passes, then stop. If the server returns an editor lock or any write refusal, stop and ask the user to reload the editor; do not retry. Errors: use the guide's table; other codes: stop and report. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, incl. default icons>. Placeholder links: <list>. Not live until published."
+First, read `elementor://tools/menu-guide` before building anything. Skip `get-widget-schemas` and `list-widget-schemas` for menu parts. Set `submenu: true` on every entry that has a dropdown, in the same call as its links; without it the server drops the dropdown (`menu_structure_element_removed` warning). Ask nothing: pick defaults. Build with `dry_run: true`, then save the same input with `dry_run` false. On an error or menu warning, resend the full Menu with the fix; at most two fix passes, then stop. On `elementor_editor_unsaved_changes` (409), stop and ask the user to save or discard their editor changes; do not retry. Errors: use the guide's table; other codes: stop and report. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, incl. default icons>. Placeholder links: <list>. Not live until published."
 
 # ICONS
 `e-svg` renders either a library icon or an uploaded SVG file. Prefer a library icon for iconography — carts, arrows, social marks, check marks — because it needs no upload and inherits `color` via `currentColor`. Use an uploaded SVG only for custom artwork such as a brand logo.
@@ -282,7 +282,6 @@ The response includes the Font Awesome version in use (`font_awesome_version`); 
 Attach element interactions via the `interactions` parameter — a record mapping `configuration-id` → array of native-shape interaction items. Read [elementor://interactions/schema] for the full shape and allowed enum values. Send `[]` for a `configuration-id` to clear its interactions.
 
 # HARD CONSTRAINTS
-- Menus: after a replace_children save, restore any wanted `removed_element_ids` with `elementor/manage-revisions` (action=restore, `undo_revision_id`).
 - Variables ONLY from [elementor://global-variables]; reference **labels** in `style` as `var(--label)` — the `e-gv-` prefix is internal only
 - Classes ONLY from [elementor://global-classes]; reference **labels** in `classes` — internal `g-` ids must not be sent in `classes`
 - Icons ONLY from `elementor/find-icons`; copy `value` and `library` verbatim into the `svg` prop. Never invent an icon name — FA renamed many icons between versions and a guess renders nothing

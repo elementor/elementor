@@ -620,6 +620,30 @@ class Test_Menu_Structure_Guard extends TestCase {
 		$this->assertCount( 2, $result['omitted'] );
 	}
 
+	public function test_sanitize__drops_an_entry_nested_in_a_submenu_and_keeps_its_links() {
+		// Arrange
+		$submenu = $this->node( 'sub1', 'e-menu-submenu', [], [
+			$this->node( 'link-a', 'e-paragraph' ),
+			$this->entry( 'nested' ),
+		] );
+		$entry = $this->node( 'e1', 'e-menu-entry', $this->submenu_flag(), [
+			$this->node( 'item1', 'e-menu-item' ),
+			$this->node( 'trigger1', 'e-menu-submenu-trigger' ),
+			$submenu,
+		] );
+
+		// Act
+		$result = Menu_Structure_Guard::sanitize( [ $this->menu( [ $entry ] ) ] );
+
+		// Assert
+		$submenu_children = $result['nodes'][0]['elements'][0]['elements'][0]['elements'][2]['elements'];
+		$this->assertSame( [ 'link-a' ], array_column( $submenu_children, 'id' ) );
+		$this->assertCount( 1, $result['omitted'] );
+		$this->assertSame( Menu_Structure_Guard::CODE_OPERATION_SKIPPED, $result['omitted'][0]['code'] );
+		$this->assertSame( Menu_Structure_Guard::KIND_ENTRY_IN_SUBMENU, $result['omitted'][0]['kind'] );
+		$this->assertSame( 'nested', $result['omitted'][0]['element_id'] );
+	}
+
 	private function menu( array $entries, string $id = 'menu1' ): array {
 		return $this->node( $id, 'e-menu', [], [
 			$this->node( 'items', 'e-menu-items', [], $entries ),

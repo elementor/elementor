@@ -145,6 +145,35 @@ namespace {
 			return $service;
 		}
 
+		public function test_apply__menu_item_state_alias_is_rejected_on_a_non_menu_item_element() {
+			// Arrange.
+			$applier = $this->make_applier( $this->make_converter() );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-paragraph', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'hero-title' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero-title' => '&:current { color: red; }' ] );
+
+			// Assert.
+			$codes = array_column( $result['warnings']->all(), 'code' );
+			$this->assertContains( 'menu_item_state_not_supported', $codes );
+			$this->assertSame( [], $node['styles'] );
+		}
+
+		public function test_apply__menu_item_state_alias_is_accepted_on_a_menu_item_element() {
+			// Arrange.
+			$applier = $this->make_applier( $this->make_converter() );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-menu-item', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'item-home' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'item-home' => '&:current { color: red; }' ] );
+
+			// Assert.
+			$this->assertNull( $result['error'] );
+			$this->assertNotContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+		}
+
 		public function test_apply__pseudo_state_css_creates_hover_variant() {
 			// Arrange.
 			$css       = '&:hover { color: blue; }';

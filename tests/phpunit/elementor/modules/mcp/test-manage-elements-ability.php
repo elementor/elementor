@@ -37,6 +37,7 @@ require_once __DIR__ . '/../composite-widgets/fixtures/closed-structure-factory.
  */
 class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
+
 	private $original_menu_experiment_state;
 
 	public function set_up() {
@@ -3364,7 +3365,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
 	public function menu_enum_settings(): array {
 		return [
-			'collapse breakpoint' => [ 'collapse-breakpoint', 'tablet, tablet_extra, laptop, desktop, widescreen, and none' ],
+			'collapse breakpoint' => [ 'collapse-breakpoint', 'mobile, tablet, desktop, and none' ],
 			'open submenus on' => [ 'open-submenus-on', 'click and hover' ],
 			'collapsed submenus' => [ 'collapsed-submenus', 'one-per-level and multiple' ],
 			'collapsed position' => [ 'collapsed-position', 'overlay and in-flow' ],

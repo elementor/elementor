@@ -88,6 +88,16 @@ class Style_Applier {
 				continue;
 			}
 
+			if ( self::has_menu_item_state_alias( $css_string ) && ! in_array( $node['widgetType'] ?? $node['elType'] ?? null, [ 'e-menu-item' ], true ) ) {
+				$warnings->add(
+					'menu_item_state_not_supported',
+					__( 'The &:current, &:current-ancestor and &:expanded states only apply to a Menu item (e-menu-item), so this style was left out.', 'elementor' ),
+					(string) $config_id
+				);
+				unset( $node );
+				continue;
+			}
+
 			$is_empty_css = '' === trim( $css_string );
 
 			if ( $is_empty_css ) {
@@ -261,6 +271,10 @@ class Style_Applier {
 
 	private static function has_border_style( $value ): bool {
 		return is_string( $value ) && '' !== $value && self::BORDER_STYLE_NONE !== $value;
+	}
+
+	private static function has_menu_item_state_alias( string $css_string ): bool {
+		return 1 === preg_match( '/&:(current|current-ancestor|expanded)\b/', $css_string );
 	}
 
 	private function get_active_breakpoints(): array {
