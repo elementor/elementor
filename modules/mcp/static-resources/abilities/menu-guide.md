@@ -35,7 +35,7 @@ Only if the prompt names a logo, header or CTA; else the menu is the root. Text 
 <e-flexbox configuration-id="header"><e-heading configuration-id="brand"/><e-menu configuration-id="menu">...</e-menu><e-button configuration-id="cta"/></e-flexbox>
 ```
 
-Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 auto; justify-content: flex-end;`. Collapsed, the menu is `position: relative` (the open list anchors left); `flex-end` keeps the toggle right.
+Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 auto; justify-content: flex-end;`. Collapsed, the menu is `position: relative` and `flex-end` keeps the toggle right; the open list anchors to the toggle's edge (see Collapsed layout).
 
 ## Skeleton
 
@@ -62,21 +62,30 @@ Hardcode colors, fonts and sizes the prompt gives. Use only the variables the pr
 |-|-|-|
 | `menu` | bar, `<nav>` | `background` only if asked. Keep the base `display: flex; padding: 0`. |
 | `entry-*` | row, `<li>` | Keep the base `display: flex; align-items: center; gap: 4px`. Add `margin: 0` to the items. |
-| `item-*` | link wrapper (span, or `a` when linked) | `padding: 0`; `text-decoration: none` when linked; `color` only if asked. `&:hover`, `&:current`, `&:current-ancestor` and `&:expanded` only if the prompt asks; accepted only on `e-menu-item`. |
-| `text-*` | label, `e-paragraph` | No `color` (it inherits from the item). `margin: 0`. Font only if asked. |
-| `submenu-*` | card, `e-menu-submenu` (Pro) | Pro defaults to a white background, a 1px #e6e6e6 border, a shadow and 20px padding. Override explicitly unless the prompt asks: `background: transparent; border-style: none; box-shadow: none; padding: 0;`. Keep the base `position`, `top`, `z-index`, `gap` and `min-width`. |
+| `item-*` | link wrapper (span, or `a` when linked) | `padding: 0`; `text-decoration: none` when linked; `color` only if asked. `&:hover` only if asked. `&:current`, `&:current-ancestor` and `&:expanded` only if asked; the server accepts them only on `e-menu-item`. |
+| `text-*` | label, `e-paragraph` | No `color` and no hover (it inherits from the item). `margin: 0`. Font only if asked. |
+| `submenu-*` | card, `e-menu-submenu` (Pro) | Pro defaults to a white background, a 1px #e6e6e6 border, a shadow and 20px padding. Override explicitly unless the prompt asks: `background: transparent; border-style: none; box-shadow: none; padding: 0;`. Keep the base `position`, `inset-block-start`, `inset-inline-start`, `z-index` and `gap`. |
 | `toggle` | button | `background: transparent; border-style: none; padding: 0; cursor: pointer;`. `color` only if asked; the icons inherit it through `currentColor`. Do not set `display`. |
 | `icon-closed`, `icon-open` | `e-svg` | `width` and `height` only if asked; otherwise the collapse variable sets 24px. Color inherits. |
+
+## Hover
+
+`&:hover` goes on `item-*` only; the label inherits it. The chevron (`e-menu-submenu-trigger`) is a sibling of the item, so it is never styled and keeps its base color.
+
+## Submenu placement
+
+Desktop Submenus open from their item's start edge. On a Menu at the end of the header, set `horizontal-alignment: end` on the Submenus of the entries nearest that end; leave the rest at `start`. A collapsed Submenu opens in flow inside the panel, so placement does not apply there.
 
 ## Collapsed layout (styling)
 
 Links collapse behind the toggle at `collapse-breakpoint`. Recipe is for `tablet`; other keys: `@media(--<key>)`. Desktop item rules apply without a media query; with `none`, add no collapse styles.
 
-- `items` in `@media(--tablet)`: `flex-direction: column; width: max-content; min-width: 220px;`. `background`, `border`, `border-radius`, `box-shadow` and `padding` only if the prompt asks. Keep the base `display` and `list-style`. Do not set `position`, `top` or `z-index`.
+- `items` in `@media(--tablet)`: `flex-direction: column; flex-basis: auto; width: 320px; min-width: 0;`. Never `max-content` or `auto`: an open Submenu would widen the panel. `flex-basis: auto` stops Core's `flex-basis: 100%` overriding the width in-flow. With the toggle at the end of the header, add `inset-inline-end: 0; inset-inline-start: auto;` (Core anchors left). `background`, `border`, `border-radius`, `box-shadow` and `padding` only if asked. Keep the base `display` and `list-style`. Do not set `position`, `top` or `z-index`.
+- Collapsed `submenu-*`: Pro sets `width: 100%`; the card reset keeps it inside the panel. Pro's 20px padding and border would make it about 42px wider than the panel.
 
 ## Unverified
 
-The Pro submenu defaults above rely on Pro's branch. The browser's own link color and underline on `a` are not overridden unless the prompt asks. No browser check was run on this styling.
+The Pro submenu defaults above rely on Pro's branch. The browser's own link color and underline on `a` are not overridden unless asked.
 
 ## Settings
 
