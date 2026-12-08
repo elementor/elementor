@@ -850,28 +850,50 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		}
 	}
 
-	public function test_props_schema__collapse_breakpoint_leaves_out_inactive_laptop_and_widescreen() {
+	public function test_props_schema__collapse_breakpoint_keeps_an_inactive_breakpoint_valid_for_stored_values() {
 		// Arrange.
 		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
 
 		try {
 			// Act.
-			$choices        = $this->collapse_breakpoint_enum();
-			$laptop_valid    = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'laptop' ] );
+			$laptop_valid = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'laptop' ] );
 			$widescreen_valid = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'widescreen' ] );
 		} finally {
 			$this->reset_breakpoints_to_default();
 		}
 
 		// Assert.
-		$this->assertSame( [ 'mobile', 'tablet', 'desktop', 'none' ], $choices );
-		$this->assertFalse( $laptop_valid );
-		$this->assertFalse( $widescreen_valid );
+		$this->assertTrue( $laptop_valid );
+		$this->assertTrue( $widescreen_valid );
 	}
 
-	public function test_props_schema__collapse_breakpoint_offers_widescreen_when_it_is_active() {
+	public function test_get_data_for_save__keeps_a_stored_collapse_breakpoint_that_is_no_longer_active() {
 		// Arrange.
-		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet', 'viewport_laptop', 'viewport_widescreen' ] );
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			$menu = new Atomic_Menu( [
+				'id' => 'menu001',
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'settings' => [ 'collapse-breakpoint' => [ '$$type' => 'string', 'value' => 'laptop' ] ],
+				'elements' => [],
+			] );
+
+			// Act.
+			$data = $menu->get_data_for_save();
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertSame( 'laptop', $data['settings']['collapse-breakpoint']['value'] );
+	}
+
+	public function test_collapse_breakpoint_enum__offers_every_breakpoint_key_whether_active_or_not() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
 
 		try {
 			// Act.
@@ -881,8 +903,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		}
 
 		// Assert.
-		$this->assertContains( 'mobile', $choices );
-		$this->assertContains( 'widescreen', $choices );
+		$this->assertSame( [ 'mobile', 'mobile_extra', 'tablet', 'tablet_extra', 'laptop', 'desktop', 'widescreen', 'none' ], $choices );
 	}
 
 	private function collapse_breakpoint_enum(): array {

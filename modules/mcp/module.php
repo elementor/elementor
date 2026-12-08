@@ -324,6 +324,7 @@ class Module extends BaseModule {
 			new Abilities\Build_Composition_Ability(),
 			new Abilities\Build_Composition_Guide_Ability(),
 			new Abilities\Menu_Guide_Ability(),
+			...Abilities\Menu_Guide_Section_Ability::all(),
 			new Abilities\Manage_Elements_Ability(),
 			new Abilities\Global_Classes_Resource_Ability(),
 			new Abilities\List_Assets_Ability(),

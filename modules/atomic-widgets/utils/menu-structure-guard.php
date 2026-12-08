@@ -155,6 +155,8 @@ class Menu_Structure_Guard {
 	 */
 	public static function sanitize_into( array $nodes, array $ancestors, ?callable $labeler = null ): array {
 		$label = $labeler ?? fn( array $node ) => (string) ( $node['id'] ?? '' );
+		$omitted = [];
+		$nodes = self::drop_entries_into_submenu( $nodes, $ancestors, $label, $omitted );
 		$menu = null;
 
 		foreach ( $ancestors as $ancestor ) {
@@ -166,11 +168,10 @@ class Menu_Structure_Guard {
 		if ( null === $menu ) {
 			return [
 				'nodes' => $nodes,
-				'omitted' => [],
+				'omitted' => $omitted,
 			];
 		}
 
-		$omitted = [];
 		$kept = [];
 		$menu_kept = $menu;
 		$parent_entry = self::nearest_entry( $ancestors );
@@ -302,6 +303,10 @@ class Menu_Structure_Guard {
 
 		if ( in_array( $destination_type, self::CONTENT_HOLDERS, true ) ) {
 			return in_array( $type, self::MENU_STRUCTURE, true );
+		}
+
+		if ( self::SUBMENU === $destination_type ) {
+			return self::ENTRY === $type;
 		}
 
 		if ( ! array_key_exists( $destination_type, self::MOVE_DESTINATION_CHILDREN ) ) {
@@ -504,16 +509,7 @@ class Menu_Structure_Guard {
 
 		foreach ( $submenu['elements'] ?? [] as $index => $child ) {
 			if ( is_array( $child ) && self::ENTRY === Nesting_Guard::get_type( $child ) ) {
-				$omitted[] = [
-					'code' => self::CODE_OPERATION_SKIPPED,
-					'kind' => self::KIND_ENTRY_IN_SUBMENU,
-					'element_id' => $label( $child ),
-					'element_type' => self::ENTRY,
-					'action' => self::ACTION_ELEMENT_REMOVED,
-					'reason' => __( 'A Submenu holds only links, so the entry was left out.', 'elementor' ),
-					'conflicts_with' => '',
-					'path' => array_merge( $path, [ $index ] ),
-				];
+				$omitted[] = self::entry_in_submenu_removal( $child, array_merge( $path, [ $index ] ), $label );
 				continue;
 			}
 
@@ -523,6 +519,38 @@ class Menu_Structure_Guard {
 		$submenu['elements'] = $kept;
 
 		return $submenu;
+	}
+
+	private static function drop_entries_into_submenu( array $nodes, array $ancestors, callable $label, array &$omitted ): array {
+		$parent = end( $ancestors );
+
+		if ( false === $parent || self::SUBMENU !== Nesting_Guard::get_type( $parent ) ) {
+			return $nodes;
+		}
+
+		$kept = [];
+
+		foreach ( $nodes as $index => $node ) {
+			if ( is_array( $node ) && self::ENTRY === Nesting_Guard::get_type( $node ) ) {
+				$omitted[] = self::entry_in_submenu_removal( $node, [ $index ], $label );
+				continue;
+			}
+
+			$kept[] = $node;
+		}
+
+		return $kept;
+	}
+
+	private static function entry_in_submenu_removal( array $entry, array $path, callable $label ): array {
+		return self::removal(
+			$entry,
+			$path,
+			self::KIND_ENTRY_IN_SUBMENU,
+			__( 'A Submenu holds only links, so the entry was left out.', 'elementor' ),
+			'',
+			$label
+		);
 	}
 
 	private static function sanitize_entry( array $entry, array $path, callable $label, array &$omitted ): ?array {

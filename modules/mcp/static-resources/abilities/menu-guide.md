@@ -7,9 +7,9 @@ Read this guide before building anything. Use `e-menu` for every navigation, dro
 ```
 e-menu                   root <nav>; required: menu-name
 ├─ e-menu-items          exactly 1; 1+ entries
-│  └─ e-menu-entry       one per top-level link; exactly 1 e-menu-item; setting submenu
-│     ├─ e-menu-item     exactly 1; set link (else a span); one label (e-paragraph unless the prompt asks for another V4 element)
-│     └─ e-menu-submenu  Pro; only when submenu is true; sub-links, each a direct-child e-paragraph with a link
+│  ├─ e-menu-entry       one per top-level link; exactly 1 e-menu-item; setting submenu
+│  │  ├─ e-menu-item     exactly 1; set link (else a span); one label (e-paragraph unless the prompt asks for another V4 element)
+│  │  └─ e-menu-submenu  Pro; only when submenu is true; sub-links, each a direct-child e-paragraph with a link
 └─ e-menu-toggle        exactly 1; required: label-open, label-close, both states with an e-svg
 ```
 
@@ -52,18 +52,20 @@ Icons: `elementor/find-icons` output. One `item-<name>` key per top-level link; 
 
 ## Settings
 
-- `collapse-breakpoint`: `tablet` (default), `mobile`, `mobile_extra`, `tablet_extra`, `laptop` (active site breakpoints only), `desktop`, `widescreen` (only when active), or `none` (never collapses). `desktop` collapses at every width when Widescreen is off, below Widescreen otherwise. Use `desktop`/`widescreen` only if asked.
-- `collapsed-position`: `overlay` (default), `in-flow`. `collapsed-submenus`: `one-per-level` (default), `multiple`. `open-submenus-on`: `click` (default), `hover`.
+- `collapse-breakpoint`: `tablet` (default), `mobile`, `mobile_extra`, `tablet_extra`, `laptop`, `desktop`, `widescreen` or `none`. Pick an active breakpoint.
+- `collapsed-position`: `overlay` (default), `in-flow`.
+- `collapsed-submenus`: `one-per-level` (default), `multiple`. `open-submenus-on`: `click` (default), `hover`.
 - `menu-name`: text (default "Menu"). Toggle `label-open` / `label-close`: text (default "Open menu" / "Close menu").
+- Setting details, for `collapse-breakpoint`, `collapsed-submenus` or `open-submenus-on`: read `elementor://tools/menu-guide/settings/<name>`.
 
-## Errors and fixes
+## Replacing a Menu
 
 Unsaved: resend the full Menu. To replace a Menu, get its id with `get-page-structure`. Delete the old Menu with `elementor/manage-elements` (the id you read before saving, never the id in `resolved_xml`, which belongs to the new Menu) after the new one saves, and only if the user named it or this session created it; otherwise ask first.
 
-| Code | Reason contains | Fix |
-|-|-|-|
-| `menu_structure_element_removed` | "A Menu needs ...", "The <e-menu-toggle> ...", "The <e-menu-items> ...", "The Menu already has ...", "A Menu entry needs an <e-menu-item>"; "The Submenu of <e-menu-entry ...> is off" | Resend with the part fixed; for an off Submenu, resend with `submenu: true` or without the Submenu |
-| `menu_submenu_refused` | "Submenu creation is not available" | Resend with flat entries |
-| `menu_structure_operation_skipped` | "was skipped and nothing changed. " + "It is a locked part", "It is the last entry of", "cannot be placed inside", "A Submenu holds only links" | Edit a locked part, do not delete it; move others into an entry or item |
-| `menu_toggle_icon_added` | "The <e-menu-toggle-closed> of a Menu had no icon" (or the open state) | Default added; replace via manage-elements |
-| `menu_submenu_layers_added` | "The default <...> was added to <e-menu-entry> because its settings turn it on." (warning) | Automatic, the Menu is saved: nothing to fix; report it, do not resend |
+## Resend rule
+
+A menu warning says what was left out. Resend the full Menu only when the Menu itself was left out: the reason ends "so the Menu was left out" or "so the replacement was left out". When the Menu was saved, a resend in append mode duplicates it, so report the warning instead.
+
+## Error codes
+
+For a warning with a `menu_` code, read `elementor://tools/menu-guide/errors/<code>` before acting. Codes: `menu_structure_element_removed`, `menu_structure_operation_skipped`, `menu_submenu_refused`, `menu_submenu_layers_added`, `menu_submenu_layers_removed`, `menu_toggle_icon_added`, `menu_structure_reordered`.

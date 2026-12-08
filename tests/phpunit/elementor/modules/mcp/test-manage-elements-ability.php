@@ -2982,6 +2982,35 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
 	}
 
+	public function test_move__blocks_moving_an_entry_into_an_existing_submenu_and_keeps_it_in_place() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first', 'second' ] );
+		$this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'settings' => [ 'submenu' => true ],
+		] );
+		$first_entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$submenu_id = array_column( $first_entry['elements'], 'id', 'elType' )['e-menu-submenu'];
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $menu['entries']['second'],
+			'new_parent_id' => $submenu_id,
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( 'menu_structure_operation_skipped', $result['results'][0]['omitted'][0]['code'] );
+		$this->assertNotNull( $this->find_element_in_document( $post_id, $menu['entries']['second'] ) );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+	}
+
 	public function test_move__blocks_moving_a_heading_into_the_menu_items() {
 		// Arrange
 		$this->act_as_admin();
@@ -3365,7 +3394,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
 	public function menu_enum_settings(): array {
 		return [
-			'collapse breakpoint' => [ 'collapse-breakpoint', 'mobile, tablet, desktop, and none' ],
+			'collapse breakpoint' => [ 'collapse-breakpoint', 'mobile, mobile_extra, tablet, tablet_extra, laptop, desktop, widescreen, and none' ],
 			'open submenus on' => [ 'open-submenus-on', 'click and hover' ],
 			'collapsed submenus' => [ 'collapsed-submenus', 'one-per-level and multiple' ],
 			'collapsed position' => [ 'collapsed-position', 'overlay and in-flow' ],

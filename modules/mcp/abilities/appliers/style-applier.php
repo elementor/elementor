@@ -29,6 +29,8 @@ class Style_Applier {
 	const DESKTOP_BREAKPOINT = 'desktop';
 	const LOCAL_STYLE_LABEL = 'local';
 	const LOCAL_STYLE_TYPE = 'class';
+	const MENU_ITEM_STATE_ALIAS_PATTERN = '/&:(?:current-ancestor|current|expanded)\b/i';
+	const MENU_ITEM_STATE_BLOCK_PATTERN = '/&:(?:current-ancestor|current|expanded)\s*\{[^{}]*\}/i';
 
 	const UNSUPPORTED_CSS_CODE = Css_Variants_Builder::UNSUPPORTED_CSS_CODE;
 	const UNKNOWN_VARIABLE_CODE = Css_Variants_Builder::UNKNOWN_VARIABLE_CODE;
@@ -88,14 +90,18 @@ class Style_Applier {
 				continue;
 			}
 
-			if ( self::has_menu_item_state_alias( $css_string ) && ! in_array( $node['widgetType'] ?? $node['elType'] ?? null, [ 'e-menu-item' ], true ) ) {
+			if ( self::has_menu_item_state_alias( $css_string ) && ! self::is_menu_item( $node ) ) {
 				$warnings->add(
 					'menu_item_state_not_supported',
-					__( 'The &:current, &:current-ancestor and &:expanded states only apply to a Menu item (e-menu-item), so this style was left out.', 'elementor' ),
+					__( 'The &:current, &:current-ancestor and &:expanded states only apply to a Menu item (e-menu-item), so those states were left out.', 'elementor' ),
 					(string) $config_id
 				);
-				unset( $node );
-				continue;
+				$css_string = self::without_menu_item_state_blocks( $css_string );
+
+				if ( '' === trim( $css_string ) ) {
+					unset( $node );
+					continue;
+				}
 			}
 
 			$is_empty_css = '' === trim( $css_string );
@@ -274,7 +280,15 @@ class Style_Applier {
 	}
 
 	private static function has_menu_item_state_alias( string $css_string ): bool {
-		return 1 === preg_match( '/&:(current|current-ancestor|expanded)\b/', $css_string );
+		return 1 === preg_match( self::MENU_ITEM_STATE_ALIAS_PATTERN, $css_string );
+	}
+
+	private static function without_menu_item_state_blocks( string $css_string ): string {
+		return trim( (string) preg_replace( self::MENU_ITEM_STATE_BLOCK_PATTERN, '', $css_string ) );
+	}
+
+	private static function is_menu_item( array $node ): bool {
+		return in_array( $node['widgetType'] ?? $node['elType'] ?? null, [ 'e-menu-item' ], true );
 	}
 
 	private function get_active_breakpoints(): array {

@@ -173,8 +173,6 @@ final class Composition_Compiler {
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
 
-		$subtrees = $this->seed_empty_toggle_states( $subtrees, $dom, $xml_parser, $warnings, $label );
-
 		$submenu = ( new Menu_Submenu_Reconciler() )->reconcile( $subtrees, null, $label );
 		$subtrees = $this->apply_omissions( $submenu, $dom, $xml_parser, $warnings, $omitted );
 		$this->sync_submenu_layers_to_dom( $submenu['changes'], $dom, $xml_parser );
@@ -210,6 +208,7 @@ final class Composition_Compiler {
 
 		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
 		$subtrees = $this->apply_omissions( $nesting, $dom, $xml_parser, $warnings, $omitted );
+		$subtrees = $this->seed_empty_toggle_states( $subtrees, $dom, $xml_parser, $warnings, $label );
 
 		return [
 			'elements' => $subtrees,
