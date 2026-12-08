@@ -39,6 +39,13 @@ class Stylesheet_Manager extends Base_File {
 
 	public function enqueue(): void {
 		if ( ! file_exists( $this->get_path() ) ) {
+			// With nothing synced there is never a file, so generate() ran on every
+			// page view — deleting the absent file and rewriting the meta option (an
+			// autoloaded-options cache flush). Same check, no writes.
+			if ( ! $this->parse_content() ) {
+				return;
+			}
+
 			$this->generate();
 		}
 
