@@ -11,6 +11,7 @@ import {
 	SCORE_TIER_LOW,
 	SCORE_TIER_MID,
 	SCANNER_MOTION,
+	STAGE_COMMERCE,
 	STAGE_REACH,
 } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-constants';
 import { getMockScanResult, getProgressScanGateDurationMs } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-mock-data';
@@ -402,6 +403,29 @@ describe( 'Agent Ready scanner', () => {
 	};
 
 	const getScanWithWebmcpCheck = () => getScanWithToggleCheck( 'webmcp-support', 'WebMCP support' );
+
+	it( 'offers the Commerce filter only when the scan has commerce findings', async () => {
+		// Arrange
+		const scan = getScanWithToggleCheck( 'pricing-info', 'Product pricing info' );
+		runSiteScan.mockResolvedValue( {
+			...scan,
+			checks: scan.checks.map( ( check ) => ( 'pricing-info' === check.id ? { ...check, stage: STAGE_COMMERCE } : check ) ),
+		} );
+
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
+	} );
+
+	it( 'hides the Commerce filter when the scan has no commerce findings', async () => {
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Commerce' } ) ).toBeNull();
+	} );
 
 	it( 'shows Undo and Rescan instead of Create for me when WebMCP support is on but the scan still reports it as failing', async () => {
 		// Arrange
