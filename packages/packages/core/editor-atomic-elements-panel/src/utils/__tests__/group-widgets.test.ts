@@ -188,6 +188,63 @@ describe( 'groupWidgets', () => {
 		expect( groups[ 0 ].tiles[ 0 ].promotionType ).toBeUndefined();
 	} );
 
+	describe( 'New badge', () => {
+		const withVersion = ( title: string, newUntilVersion?: string ) => ( {
+			...widget( title ),
+			new_until_version: newUntilVersion,
+		} );
+
+		afterEach( () => {
+			delete ( window as { elementor?: unknown } ).elementor;
+		} );
+
+		it( 'should mark tiles whose new_until_version is not older than the Core version', () => {
+			// Arrange.
+			( window as unknown as { elementor: unknown } ).elementor = { config: { version: '4.5.1' } };
+			const widgets = {
+				'e-heading': withVersion( 'Heading', '4.5' ),
+				'e-image': withVersion( 'Image', '4.4' ),
+				'e-paragraph': withVersion( 'Paragraph', '' ),
+				'e-button': widget( 'Button' ),
+			} as unknown as WidgetsCache;
+
+			// Act.
+			const [ group ] = groupWidgets( widgets );
+
+			// Assert.
+			const isNew = Object.fromEntries( group.tiles.map( ( tile ) => [ tile.widgetType, tile.isNew ] ) );
+
+			expect( isNew ).toEqual( {
+				'e-heading': true,
+				'e-paragraph': false,
+				'e-image': false,
+				'e-button': false,
+			} );
+		} );
+
+		it( 'should not mark any tile when the Core version is unknown', () => {
+			// Arrange.
+			const widgets = { 'e-heading': withVersion( 'Heading', '4.5' ) } as unknown as WidgetsCache;
+
+			// Act.
+			const [ group ] = groupWidgets( widgets );
+
+			// Assert.
+			expect( group.tiles[ 0 ].isNew ).toBe( false );
+		} );
+
+		it( 'should not mark locked promotion tiles', () => {
+			// Arrange.
+			( window as unknown as { elementor: unknown } ).elementor = { config: { version: '4.5.0' } };
+
+			// Act.
+			const groups = groupWidgets( {}, [ locked( 'e-carousel', [ 'v4-elements' ] ) ] );
+
+			// Assert.
+			expect( groups[ 0 ].tiles[ 0 ].isNew ).toBeUndefined();
+		} );
+	} );
+
 	it( 'should fall back to Atomic Elements for an unmapped atomic', () => {
 		// Arrange.
 		const widgets = {

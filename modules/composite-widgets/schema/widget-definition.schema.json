@@ -19,6 +19,7 @@
 			"description": "Which provider registered the definition."
 		},
 		"title": { "$ref": "#/definitions/nonEmptyString" },
+		"description": { "type": "string" },
 		"icon": { "$ref": "#/definitions/nonEmptyString" },
 		"category": { "$ref": "#/definitions/nonEmptyString" },
 		"detachable": { "type": "boolean" },

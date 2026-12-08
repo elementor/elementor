@@ -18,6 +18,7 @@ class Widget_Definition {
 	private string $id;
 	private int $version = self::DEFAULT_VERSION;
 	private string $title = '';
+	private ?string $description = null;
 	private ?string $icon = null;
 	private ?string $category = null;
 	private ?bool $detachable = null;
@@ -59,6 +60,11 @@ class Widget_Definition {
 
 	public function title( string $title ): self {
 		$this->title = $title;
+		return $this;
+	}
+
+	public function description( string $description ): self {
+		$this->description = $description;
 		return $this;
 	}
 
@@ -115,6 +121,7 @@ class Widget_Definition {
 			'version' => $this->version,
 			'source' => self::SOURCE_CODE,
 			'title' => $this->title,
+			'description' => $this->description,
 			'icon' => $this->icon,
 			'category' => $this->category,
 			'detachable' => $this->detachable,

@@ -41,6 +41,30 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_validate__rejects_non_string_description() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['description'] = 1;
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'description', Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__accepts_missing_description() {
+		// Arrange.
+		$definition = $this->icon_button();
+		unset( $definition['description'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
 	public function test_validate__rejects_invalid_shape_and_stops() {
 		// Arrange.
 		$definition = $this->icon_button();
