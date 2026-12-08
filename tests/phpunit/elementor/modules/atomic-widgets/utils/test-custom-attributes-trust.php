@@ -4,6 +4,9 @@ namespace Elementor\Tests\Phpunit\Elementor\Modules\AtomicWidgets\Utils;
 
 use Elementor\Core\Base\Document;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -37,6 +40,81 @@ class Test_Custom_Attributes_Trust extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( (string) $contributor->ID, get_post_meta( $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, true ) );
 		$this->assertFalse( Custom_Attributes_Trust::is_post_trusted( $post_id ) );
+	}
+
+	/**
+	 * @dataProvider experiment_state_provider
+	 */
+	public function test_with_last_editor_preserved__keeps_trusted_last_editor( $state ) {
+		// Arrange.
+		$this->set_code_interactions_state( $state );
+		$admin = $this->act_as_admin_or_network_admin();
+		$post_id = $this->factory()->post->create();
+		update_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, '[]' );
+		$this->act_as( 'contributor' );
+
+		// Act.
+		Custom_Attributes_Trust::with_last_editor_preserved( function() use ( $post_id ) {
+			update_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, '[{"id":"1"}]' );
+		} );
+
+		// Assert.
+		$this->assertSame( (string) $admin->ID, get_post_meta( $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, true ) );
+		$this->assertTrue( Custom_Attributes_Trust::is_post_trusted( $post_id ) );
+	}
+
+	/**
+	 * @dataProvider experiment_state_provider
+	 */
+	public function test_with_last_editor_preserved__regular_save_afterwards_records_user( $state ) {
+		// Arrange.
+		$this->set_code_interactions_state( $state );
+		$this->act_as_admin_or_network_admin();
+		$post_id = $this->factory()->post->create();
+		update_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, '[]' );
+		$contributor = $this->act_as( 'contributor' );
+		Custom_Attributes_Trust::with_last_editor_preserved( function() use ( $post_id ) {
+			update_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, '[{"id":"1"}]' );
+		} );
+
+		// Act.
+		update_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, '[{"id":"2"}]' );
+
+		// Assert.
+		$this->assertSame( (string) $contributor->ID, get_post_meta( $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, true ) );
+		$this->assertFalse( Custom_Attributes_Trust::is_post_trusted( $post_id ) );
+	}
+
+	public function test_with_last_editor_preserved__resets_when_callback_throws() {
+		// Arrange.
+		$this->act_as_admin_or_network_admin();
+		$post_id = $this->factory()->post->create();
+		update_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, '[]' );
+		$contributor = $this->act_as( 'contributor' );
+
+		// Act.
+		try {
+			Custom_Attributes_Trust::with_last_editor_preserved( function() {
+				throw new \RuntimeException( 'failed' );
+			} );
+		} catch ( \RuntimeException $e ) {
+			update_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, '[{"id":"1"}]' );
+		}
+
+		// Assert.
+		$this->assertSame( (string) $contributor->ID, get_post_meta( $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, true ) );
+	}
+
+	public function experiment_state_provider() {
+		return [
+			'code interactions on' => [ Experiments_Manager::STATE_ACTIVE ],
+			'code interactions off' => [ Experiments_Manager::STATE_INACTIVE ],
+		];
+	}
+
+	private function set_code_interactions_state( $state ) {
+		Plugin::$instance->experiments->add_feature( Interactions_Module::get_code_interactions_experiment_data() );
+		Plugin::$instance->experiments->set_feature_default_state( Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
 	}
 
 	public function test_record_last_editor__ignores_other_meta_keys() {

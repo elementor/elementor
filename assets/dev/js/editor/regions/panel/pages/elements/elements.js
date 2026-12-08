@@ -348,6 +348,13 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 			return;
 		}
 
+		// Don't steal focus from the atomic/legacy panel switcher right after it was used to get here.
+		// `data-elements-panel-switcher` is set by the React `ElementsPanelSwitcher` (editor-atomic-elements-panel),
+		// which has a test for it. Keep both in sync when renaming.
+		if ( this.el.ownerDocument.activeElement?.closest?.( '[data-elements-panel-switcher]' ) ) {
+			return;
+		}
+
 		this.search.currentView.ui.input.trigger( 'focus' );
 	},
 
