@@ -63,7 +63,7 @@ test.describe( 'Undo of local style values @v4-tests', () => {
 		return ( await editor.getWidget( paragraphId ) ).locator( PARAGRAPH_INNER_SELECTOR );
 	}
 
-	// Known bug from the ED-26502 QA eval run (explore-1-01): keystrokes within the 800 ms history debounce share one
+	// Known bug ED-26788, found by the ED-26502 QA eval run: keystrokes within the 800 ms history debounce share one
 	// history item that keeps the state after the first keystroke, so Undo leaves Opacity at 3% instead of removing it.
 	test.fail( 'Undo after typing a multi-digit Opacity removes the new local value', async () => {
 		// Arrange
@@ -85,7 +85,7 @@ test.describe( 'Undo of local style values @v4-tests', () => {
 		await expect( paragraph ).toHaveCSS( 'opacity', NO_OPACITY_CSS );
 	} );
 
-	// Known bug from the ED-26502 QA eval run (explore-1-03): clearing the only local style value prunes the local style,
+	// Known bug ED-26789, found by the ED-26502 QA eval run: clearing the only local style value prunes the local style,
 	// and Undo then fails with "Style not found", so the cleared Opacity never comes back.
 	test.fail( 'Undo restores a cleared Opacity that was the only local style value', async () => {
 		// Arrange

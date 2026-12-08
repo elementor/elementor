@@ -6,7 +6,7 @@ const TEMPLATE_LIBRARY_URL = '/wp-admin/edit.php?post_type=elementor_library&tab
 const TEMPLATE_FILE = path.resolve( __dirname, '../../../templates/rating-flex-wrap.json' );
 
 test.describe( 'Saved Templates import', () => {
-	// Known bug from the ED-26578 QA eval run (plan-1-03): the dashboard tracking submit handler reads `form.action`,
+	// Known bug ED-26790, found by the ED-26578 QA eval run: the dashboard tracking submit handler reads `form.action`,
 	// which is the hidden `action` input of the import form instead of its URL, and throws
 	// "targetUrl.startsWith is not a function" on every submit.
 	test.fail( 'Submitting the Import Templates form throws no JavaScript error', async ( { page } ) => {
