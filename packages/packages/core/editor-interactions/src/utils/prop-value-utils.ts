@@ -21,7 +21,7 @@ import { type PlainCustomEffect, toCustomEffectPropValue } from './custom-effect
 import { getInteractionsConfig } from './get-interactions-config';
 import { generateTempInteractionId } from './temp-id-utils';
 
-const CODE_EFFECT = 'code';
+export const CODE_EFFECT = 'code';
 
 export const createString = ( value: string ): StringPropValue => ( {
 	$$type: 'string',
@@ -264,14 +264,31 @@ const capitalize = ( str: string ): string => {
 	return str.charAt( 0 ).toUpperCase() + str.slice( 1 );
 };
 
+type CodeEffectNames = {
+	value?: {
+		selected?: NumberPropValue;
+		options?: { value?: { value?: { name?: StringPropValue } }[] };
+	};
+};
+
+export const extractCodeEffectName = ( codeEffect?: PropValue ): string | undefined => {
+	const { selected, options } = ( codeEffect as CodeEffectNames )?.value ?? {};
+	const optionList = options?.value ?? [];
+	const option = optionList[ selected?.value ?? 0 ] ?? optionList[ 0 ];
+
+	return option?.value?.name?.value;
+};
+
 export const buildDisplayLabel = ( item: InteractionItemValue ): string => {
 	const trigger = extractString( item.trigger );
 	const effect = extractString( item.animation.value.effect );
 	const type = extractString( item.animation.value.type );
 
 	const triggerLabel = TRIGGER_LABELS[ trigger ] || capitalize( trigger );
-	const effectLabel = capitalize( effect );
-	const typeLabel = 'custom' === effect ? '' : capitalize( type );
+	const codeEffectName =
+		CODE_EFFECT === effect ? extractCodeEffectName( item.animation.value.code_effect ) : undefined;
+	const effectLabel = codeEffectName ?? capitalize( effect );
+	const typeLabel = 'custom' === effect || CODE_EFFECT === effect ? '' : capitalize( type );
 
 	return `${ triggerLabel }: ${ effectLabel } ${ typeLabel }`;
 };

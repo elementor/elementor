@@ -12,6 +12,7 @@ import type {
 	StringPropValue,
 	TimingConfigPropValue,
 } from '@elementor/editor-elements';
+import { type PropValue } from '@elementor/editor-props';
 
 export type {
 	BooleanPropValue,
@@ -39,6 +40,7 @@ export type InteractionConstants = {
 
 export type InteractionsConfig = {
 	constants: InteractionConstants;
+	codeInteractionsEnabled?: boolean;
 };
 
 export type FieldProps< T = string > = {
@@ -52,6 +54,12 @@ export type FieldProps< T = string > = {
 export type ReplayFieldProps = FieldProps< boolean >;
 export type RepeatFieldProps = FieldProps< string >;
 export type TimesFieldProps = FieldProps< number >;
+export type TriggerFieldProps = FieldProps< string > & {
+	effect: string;
+};
+export type CodeEffectFieldProps = FieldProps< PropValue > & {
+	interaction: InteractionItemValue;
+};
 export type DirectionFieldProps = FieldProps< string > & {
 	interactionType: string;
 };

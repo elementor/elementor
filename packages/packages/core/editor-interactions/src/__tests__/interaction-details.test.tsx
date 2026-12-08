@@ -39,6 +39,10 @@ const getEffectCombobox = (): HTMLElement => {
 	}
 };
 
+const mockCodeEffectControl = jest.fn( ( { interaction }: { interaction: InteractionItemValue } ) => (
+	<div aria-label="Code effect slot">{ interaction.interaction_id?.value }</div>
+) );
+
 describe( 'InteractionDetails', () => {
 	const mockOnChange = jest.fn();
 
@@ -103,7 +107,68 @@ describe( 'InteractionDetails', () => {
 				};
 			}
 
+			if ( type === 'codeEffect' ) {
+				return {
+					component: mockCodeEffectControl,
+				};
+			}
+
 			return null;
+		} );
+	} );
+
+	afterEach( () => {
+		delete window.ElementorInteractionsConfig;
+	} );
+
+	describe( 'Code effect', () => {
+		const enableCodeInteractions = ( enabled: boolean ) => {
+			window.ElementorInteractionsConfig = { codeInteractionsEnabled: enabled } as never;
+		};
+
+		it( 'should render the code effect slot with the interaction and hide the timing fields', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { effect: 'code', interactionId: 'code-1' } );
+
+			// Act
+			renderInteractionDetails( interaction );
+
+			// Assert
+			expect( screen.getByLabelText( 'Code effect slot' ) ).toHaveTextContent( 'code-1' );
+			[ 'Effect', 'Type', 'Direction', 'Easing', 'Duration', 'Delay', 'Replay', 'Repeat' ].forEach( ( label ) => {
+				expect( screen.queryByLabelText( `${ label } control` ) ).not.toBeInTheDocument();
+			} );
+		} );
+
+		it( 'should not render the code effect slot when the experiment is inactive', () => {
+			// Arrange
+			enableCodeInteractions( false );
+			const interaction = createInteractionItemValue( { effect: 'code' } );
+
+			// Act
+			renderInteractionDetails( interaction );
+
+			// Assert
+			expect( screen.queryByLabelText( 'Code effect slot' ) ).not.toBeInTheDocument();
+			expect( screen.getByLabelText( 'Duration control' ) ).toBeInTheDocument();
+		} );
+
+		it( 'should keep the code effect when the trigger changes', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { effect: 'code' } );
+			const codeEffect = { $$type: 'code-effect', value: {} };
+			interaction.animation.value.code_effect = codeEffect;
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.mouseDown( within( screen.getByLabelText( 'Trigger control' ) ).getByRole( 'combobox' ) );
+			fireEvent.click( screen.getByRole( 'option', { name: /scroll into view/i, hidden: true } ) );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.code_effect ).toEqual( codeEffect );
 		} );
 	} );
 
