@@ -54,17 +54,29 @@ Icons: `elementor/find-icons` output. One `item-<name>` key per top-level link; 
 
 ## Styling
 
-Required style pass: the bar (`menu`), each item and label (`item-home`, `text-home`...), `toggle`, `icon-closed`, `icon-open`, each card (`submenu-services`). No wildcards.
+Nothing is colored by default: text is black, backgrounds are transparent. Every style defaults to unset or transparent, and a value is set only when the prompt asks for it. Required style pass (the keys, not the values): the bar (`menu`), each row, item and label (`entry-home`, `item-home`, `text-home`...), `toggle`, `icon-closed`, `icon-open`, each card (`submenu-services`). No wildcards.
 
-Hardcode colors, fonts and sizes when the prompt gives them or forbids variables. With none given, use global variables (`var(--label)`) and list them in the final line.
+Hardcode colors, fonts and sizes the prompt gives. Use only the variables the prompt names (`var(--label)`); never invent one. When a fallback is needed, use a hex value directly. Global classes only when asked. Glow (`text-shadow`) is plain CSS: ignore a `custom_css_fallback` warning on it. It is kept only when Pro is active; a dropped declaration is named in the final line.
 
-Global classes only when asked. Glow (`text-shadow`) is plain CSS: ignore a `custom_css_fallback` warning on it. It is kept only when Pro is active; a dropped declaration is named in the final line.
+| Element | Part | Rules |
+|-|-|-|
+| `menu` | bar, `<nav>` | `background` only if asked. Keep the base `display: flex; padding: 0`. |
+| `entry-*` | row, `<li>` | Keep the base `display: flex; align-items: center; gap: 4px`. Add `margin: 0` to the items. |
+| `item-*` | link wrapper (span, or `a` when linked) | `padding: 0`; `text-decoration: none` when linked; `color` only if asked. `&:hover`, `&:current`, `&:current-ancestor` and `&:expanded` only if the prompt asks; accepted only on `e-menu-item`. |
+| `text-*` | label, `e-paragraph` | No `color` (it inherits from the item). `margin: 0`. Font only if asked. |
+| `submenu-*` | card, `e-menu-submenu` (Pro) | Pro defaults to a white background, a 1px #e6e6e6 border, a shadow and 20px padding. Override explicitly unless the prompt asks: `background: transparent; border-style: none; box-shadow: none; padding: 0;`. Keep the base `position`, `top`, `z-index`, `gap` and `min-width`. |
+| `toggle` | button | `background: transparent; border-style: none; padding: 0; cursor: pointer;`. `color` only if asked; the icons inherit it through `currentColor`. Do not set `display`. |
+| `icon-closed`, `icon-open` | `e-svg` | `width` and `height` only if asked; otherwise the collapse variable sets 24px. Color inherits. |
 
 ## Collapsed layout (styling)
 
 Links collapse behind the toggle at `collapse-breakpoint`. Recipe is for `tablet`; other keys: `@media(--<key>)`. Desktop item rules apply without a media query; with `none`, add no collapse styles.
 
-- `items` in `@media(--tablet)`: `flex-direction: column; width: max-content; min-width: 220px;`. For a card, `items` also takes `background`, `border`, `border-radius`, `box-shadow` and `padding` from the prompt, or neutral values if none.
+- `items` in `@media(--tablet)`: `flex-direction: column; width: max-content; min-width: 220px;`. `background`, `border`, `border-radius`, `box-shadow` and `padding` only if the prompt asks. Keep the base `display` and `list-style`. Do not set `position`, `top` or `z-index`.
+
+## Unverified
+
+The Pro submenu defaults above rely on Pro's branch. The browser's own link color and underline on `a` are not overridden unless the prompt asks. No browser check was run on this styling.
 
 ## Settings
 
