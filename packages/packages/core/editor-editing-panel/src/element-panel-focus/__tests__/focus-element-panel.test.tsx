@@ -46,6 +46,18 @@ describe( 'focusElementPanel', () => {
 		expect( typography.current.isRequested ).toBe( false );
 	} );
 
+	it( 'drops an earlier reveal request when focused without a section', () => {
+		// Arrange.
+		focusElementPanel( { elementId: ELEMENT_ID, tab: 'style', styleSection: 'Custom CSS' } );
+
+		// Act.
+		focusElementPanel( { elementId: ELEMENT_ID, tab: 'interactions' } );
+		const { result } = renderHook( () => useSectionReveal( 'Custom CSS' ) );
+
+		// Assert.
+		expect( result.current.isRequested ).toBe( false );
+	} );
+
 	it( 'clears the request once revealed', () => {
 		// Arrange.
 		focusElementPanel( { elementId: ELEMENT_ID, tab: 'style', styleSection: 'Custom CSS' } );

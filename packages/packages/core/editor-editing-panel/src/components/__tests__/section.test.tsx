@@ -69,6 +69,29 @@ describe( 'Section', () => {
 		expect( onRevealed ).toHaveBeenCalled();
 	} );
 
+	it( 'reveals once per request, however often it re-renders', () => {
+		// Arrange.
+		const scrollIntoView = jest.fn();
+		window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+		const onRevealed = jest.fn();
+		const { rerender } = render(
+			<Section title={ SECTION_TITLE } reveal onRevealed={ () => onRevealed() }>
+				<span>Content</span>
+			</Section>
+		);
+
+		// Act.
+		rerender(
+			<Section title={ SECTION_TITLE } reveal onRevealed={ () => onRevealed() }>
+				<span>Content</span>
+			</Section>
+		);
+
+		// Assert.
+		expect( scrollIntoView ).toHaveBeenCalledTimes( 1 );
+		expect( onRevealed ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'scrolls to a disabled section when it is revealed, without opening it', () => {
 		// Arrange.
 		const onRevealed = jest.fn();

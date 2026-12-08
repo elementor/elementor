@@ -25,9 +25,10 @@ export function focusElementPanel( { elementId, tab, styleId, styleSection }: El
 		setSessionStorageItem( getKey( elementId, 'active-style-id' ), styleId );
 	}
 
-	if ( styleSection ) {
-		const request: SectionRevealRequest = { sectionName: styleSection, requestedAt: Date.now() };
+	// Always written, so an earlier request for another section can't still fire after this focus.
+	const request: SectionRevealRequest | null = styleSection
+		? { sectionName: styleSection, requestedAt: Date.now() }
+		: null;
 
-		setSessionStorageItem( getKey( elementId, SECTION_REVEAL_KEY ), request );
-	}
+	setSessionStorageItem( getKey( elementId, SECTION_REVEAL_KEY ), request );
 }

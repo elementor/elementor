@@ -33,18 +33,32 @@ export function Section( {
 	const labelRef = useRef< HTMLDivElement >( null );
 	const isDisabled = !! action;
 
+	const onRevealedRef = useRef( onRevealed );
+	const hasRevealedRef = useRef( false );
+
+	onRevealedRef.current = onRevealed;
+
+	// Runs once per reveal request, however often the section re-renders before the request is cleared.
 	useEffect( () => {
 		if ( ! reveal ) {
+			hasRevealedRef.current = false;
+
 			return;
 		}
+
+		if ( hasRevealedRef.current ) {
+			return;
+		}
+
+		hasRevealedRef.current = true;
 
 		if ( ! isDisabled && ! isOpen ) {
 			setIsOpen( true );
 		}
 
 		labelRef.current?.scrollIntoView?.( { block: 'start' } );
-		onRevealed?.();
-	}, [ reveal, isDisabled, isOpen, setIsOpen, onRevealed ] );
+		onRevealedRef.current?.();
+	}, [ reveal, isDisabled, isOpen, setIsOpen ] );
 
 	const handleClick = () => {
 		if ( isDisabled ) {
