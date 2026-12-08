@@ -154,6 +154,24 @@ describe( 'InteractionDetails', () => {
 			expect( screen.getByLabelText( 'Duration control' ) ).toBeInTheDocument();
 		} );
 
+		it( 'should keep the regular fields when no code effect control is registered', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const { getInteractionsControl } = require( '../interactions-controls-registry' );
+			const registeredControl = getInteractionsControl.getMockImplementation();
+			getInteractionsControl.mockImplementation( ( type: string ) =>
+				'codeEffect' === type ? undefined : registeredControl( type )
+			);
+			const interaction = createInteractionItemValue( { effect: 'code' } );
+
+			// Act
+			renderInteractionDetails( interaction );
+
+			// Assert
+			expect( screen.queryByLabelText( 'Code effect slot' ) ).not.toBeInTheDocument();
+			expect( screen.getByLabelText( 'Duration control' ) ).toBeInTheDocument();
+		} );
+
 		it( 'should keep the code effect when the trigger changes', () => {
 			// Arrange
 			enableCodeInteractions( true );

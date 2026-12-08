@@ -94,7 +94,9 @@ type ControlVisibilityConfig = {
 type VisibilityRule = ( values: InteractionValues ) => boolean;
 
 const isCodeEffect: VisibilityRule = ( values ) =>
-	values.effect === CODE_EFFECT && !! getInteractionsConfig().codeInteractionsEnabled;
+	values.effect === CODE_EFFECT &&
+	!! getInteractionsConfig().codeInteractionsEnabled &&
+	!! getInteractionsControl( 'codeEffect' );
 
 const hiddenForCodeEffect =
 	( isVisible: VisibilityRule = () => true ): VisibilityRule =>
