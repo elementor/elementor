@@ -260,7 +260,7 @@ class Menu_Submenu_Reconciler {
 		return $model;
 	}
 
-	private function read_default_children( array $model ): array {
+	public function read_default_children( array $model ): array {
 		$element = Plugin::$instance->elements_manager->get_element_types( (string) Nesting_Guard::get_type( $model ) );
 		$config = $element ? $element->get_config() : [];
 

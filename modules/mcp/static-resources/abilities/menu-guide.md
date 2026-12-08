@@ -20,7 +20,7 @@ The server adds `e-menu-submenu-trigger` when `submenu` is true. Do not write it
 - `menu-name` on `e-menu`, e.g. "Main".
 - `link` on every `e-menu-item`.
 - `label-open` and `label-close` on `e-menu-toggle`, in the page language.
-- Both toggle states, each with an `e-svg` icon.
+- Both toggle states.
 - At least one entry, each holding exactly one `e-menu-item`.
 
 ## Forbidden
@@ -114,5 +114,5 @@ A menu left out of a save is not saved, so resend the full Menu in one `build-co
 | `menu_structure_element_removed` | "The Submenu of <e-menu-entry ...> is off" | Resend with `submenu: true`, or without the Submenu |
 | `menu_submenu_refused` | "Submenu creation is not available" | Resend with flat entries |
 | `menu_structure_operation_skipped` | "It is a locked part", "It is the last entry of", "cannot be placed inside" | Do not delete a locked part. Edit it, or move it into an entry or item |
-| No warning; toggle state empty in `resolved_xml` | none | Resend with an `e-svg` in that state |
+| `menu_toggle_icon_added` | "The <e-menu-toggle-closed> of a Menu had no icon" | Default icon added. Replace via manage-elements if asked |
 | Unknown setting or disallowed value | none | Fix that field with `elementor/manage-elements` |
