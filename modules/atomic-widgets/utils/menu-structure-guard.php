@@ -25,6 +25,7 @@ class Menu_Structure_Guard {
 	const KIND_ENTRY_WITHOUT_ITEM = 'entry_without_item';
 	const KIND_INCOMPLETE_MENU = 'incomplete_menu';
 	const KIND_UNUSED_SUBMENU_LAYER = 'unused_submenu_layer';
+	const KIND_ENTRY_IN_SUBMENU = 'entry_in_submenu';
 
 	const MENU = Menu_Element_Types::MENU;
 	const ITEMS = Menu_Element_Types::ITEMS;
@@ -463,6 +464,10 @@ class Menu_Structure_Guard {
 
 			$node_path = array_merge( $path, [ $index ] );
 
+			if ( self::SUBMENU === Nesting_Guard::get_type( $node ) ) {
+				$node = self::drop_entries_from_submenu( $node, $node_path, $label, $omitted );
+			}
+
 			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
 				$node['elements'] = self::sanitize_nodes( $node['elements'], $node_path, $label, $omitted );
 			}
@@ -492,6 +497,32 @@ class Menu_Structure_Guard {
 		}
 
 		return array_values( $clean );
+	}
+
+	private static function drop_entries_from_submenu( array $submenu, array $path, callable $label, array &$omitted ): array {
+		$kept = [];
+
+		foreach ( $submenu['elements'] ?? [] as $index => $child ) {
+			if ( is_array( $child ) && self::ENTRY === Nesting_Guard::get_type( $child ) ) {
+				$omitted[] = [
+					'code' => self::CODE_OPERATION_SKIPPED,
+					'kind' => self::KIND_ENTRY_IN_SUBMENU,
+					'element_id' => $label( $child ),
+					'element_type' => self::ENTRY,
+					'action' => self::ACTION_ELEMENT_REMOVED,
+					'reason' => __( 'A Submenu holds only links, so the entry was left out.', 'elementor' ),
+					'conflicts_with' => '',
+					'path' => array_merge( $path, [ $index ] ),
+				];
+				continue;
+			}
+
+			$kept[] = $child;
+		}
+
+		$submenu['elements'] = $kept;
+
+		return $submenu;
 	}
 
 	private static function sanitize_entry( array $entry, array $path, callable $label, array &$omitted ): ?array {

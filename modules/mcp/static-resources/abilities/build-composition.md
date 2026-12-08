@@ -250,10 +250,10 @@ Use `e-menu` for every navigation, dropdown or hamburger; never plain containers
 ## MENU FLOW
 Follow this sequence. Ask nothing: pick defaults and list them in the final line.
 
-1. Read `elementor://tools/menu-guide` once. Do not call `get-widget-schemas` or `list-widget-schemas` for menu parts.
+1. Read `elementor://tools/menu-guide` once.  Do not call `get-widget-schemas` or `list-widget-schemas` for menu parts.
 2. Build the whole menu with `dry_run: true`, then save the same input with `dry_run` false.
 3. On an error or menu warning, resend the full Menu with the fix (setting fixes: `manage-elements`). At most two fix passes, then stop.
-4. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, including default icons>. Not live until published."
+4. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, including default icons>. Placeholder links: <list>. Not live until published."
 
 Errors: use the guide's table. Other codes: stop and report them.
 
@@ -292,6 +292,7 @@ The response includes the Font Awesome version in use (`font_awesome_version`); 
 Attach element interactions via the `interactions` parameter — a record mapping `configuration-id` → array of native-shape interaction items. Read [elementor://interactions/schema] for the full shape and allowed enum values. Send `[]` for a `configuration-id` to clear its interactions.
 
 # HARD CONSTRAINTS
+- Menus: after a replace_children save, check `removed_element_ids`; if any should stay, restore with `elementor/manage-revisions` (action=restore, `undo_revision_id`). Those IDs are the parent's earlier children that were replaced.
 - Variables ONLY from [elementor://global-variables]; reference **labels** in `style` as `var(--label)` — the `e-gv-` prefix is internal only
 - Classes ONLY from [elementor://global-classes]; reference **labels** in `classes` — internal `g-` ids must not be sent in `classes`
 - Icons ONLY from `elementor/find-icons`; copy `value` and `library` verbatim into the `svg` prop. Never invent an icon name — FA renamed many icons between versions and a guess renders nothing
