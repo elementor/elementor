@@ -1,7 +1,15 @@
 import * as React from 'react';
 import { stringPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
 import { MenuListItem } from '@elementor/editor-ui';
-import { MenuSubheader, Select, type SelectChangeEvent, type SelectProps, Typography } from '@elementor/ui';
+import {
+	MenuSubheader,
+	Select,
+	type SelectChangeEvent,
+	type SelectProps,
+	type SxProps,
+	type Theme,
+	Typography,
+} from '@elementor/ui';
 
 import { useBoundProp } from '../bound-prop-context';
 import ControlActions from '../control-actions/control-actions';
@@ -94,14 +102,22 @@ function getStickyGroupMenuProps( menuProps: SelectProps[ 'MenuProps' ] ): Selec
 		...menuProps,
 		PaperProps: {
 			...paperProps,
-			sx: [ paperProps?.sx, { maxHeight: MENU_LIST_MAX_HEIGHT, overflowY: 'auto' } ].filter( Boolean ),
+			sx: [ ...toSxArray( paperProps?.sx ), { maxHeight: MENU_LIST_MAX_HEIGHT, overflowY: 'auto' } ],
 		},
 		MenuListProps: {
 			...listProps,
 			// The paper scrolls. A max-height on the list would trap the sticky labels inside a shorter box.
-			sx: [ listProps?.sx, { maxHeight: 'none', overflow: 'visible', paddingTop: 0 } ].filter( Boolean ),
+			sx: [ ...toSxArray( listProps?.sx ), { maxHeight: 'none', overflow: 'visible', paddingTop: 0 } ],
 		},
 	};
+}
+
+function toSxArray( sx: SxProps< Theme > | undefined ) {
+	if ( ! sx ) {
+		return [];
+	}
+
+	return Array.isArray( sx ) ? sx : [ sx ];
 }
 
 const GROUP_LABEL_SX = {
