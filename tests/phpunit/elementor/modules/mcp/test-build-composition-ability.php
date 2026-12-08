@@ -451,7 +451,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$toggle = array_values( array_filter( $menu['elements'], fn( $element ) => 'e-menu-toggle' === $element['elType'] ) )[0];
 		$closed = $toggle['elements'][0];
 		$this->assertSame( 'e-menu-toggle-closed', $closed['elType'] );
-		$this->assertSame( [ 'e-svg' ], array_column( $closed['elements'], 'elType' ) );
+		$this->assertSame( [ 'e-svg' ], array_column( $closed['elements'], 'widgetType' ) );
 		$this->assertStringContainsString( 'fa-solid fa-bars', wp_json_encode( $closed['elements'][0]['settings'] ) );
 	}
 
