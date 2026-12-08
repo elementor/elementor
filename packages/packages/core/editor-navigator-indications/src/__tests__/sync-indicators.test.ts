@@ -5,7 +5,7 @@ import { isNavigatorOpen, refreshNavigatorIndicators } from '../legacy/navigator
 import { syncIndicators } from '../sync-indicators';
 
 jest.mock( '../changes', () => ( { subscribeToStructureChanges: jest.fn() } ) );
-jest.mock( '../legacy/navigator' );
+jest.mock( '../legacy/navigator', () => ( { isNavigatorOpen: jest.fn(), refreshNavigatorIndicators: jest.fn() } ) );
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	__privateListenTo: jest.fn( () => jest.fn() ),
 	routeOpenEvent: jest.fn( ( route: string ) => ( { route } ) ),
