@@ -245,17 +245,7 @@ BAD: `<e-div-block style="height:100vh"><e-div-block style="height:100vh">overfl
 
 # MENUS (e-menu)
 
-Use `e-menu` for every navigation, dropdown or hamburger; never plain containers.
-
-## MENU FLOW
-Follow this sequence. Ask nothing: pick defaults and list them in the final line.
-
-1. Read `elementor://tools/menu-guide` once.  Do not call `get-widget-schemas` or `list-widget-schemas` for menu parts.
-2. Build the whole menu with `dry_run: true`, then save the same input with `dry_run` false.
-3. On an error or menu warning, resend the full Menu with the fix (setting fixes: `manage-elements`). At most two fix passes, then stop.
-4. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, including default icons>. Placeholder links: <list>. Not live until published."
-
-Errors: use the guide's table. Other codes: stop and report them.
+Use `e-menu` for every navigation, dropdown or hamburger; never plain containers. Read `elementor://tools/menu-guide` once; do not call `get-widget-schemas` or `list-widget-schemas` for menu parts. Ask nothing: pick defaults. Build with `dry_run: true`, then save the same input with `dry_run` false. On an error or menu warning, resend the full Menu with the fix (setting fixes: `manage-elements`); at most two fix passes, then stop. Errors: use the guide's table; other codes: stop and report. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, including default icons>. Placeholder links: <list>. Not live until published."
 
 # ICONS
 `e-svg` renders either a library icon or an uploaded SVG file. Prefer a library icon for iconography — carts, arrows, social marks, check marks — because it needs no upload and inherits `color` via `currentColor`. Use an uploaded SVG only for custom artwork such as a brand logo.
@@ -292,7 +282,7 @@ The response includes the Font Awesome version in use (`font_awesome_version`); 
 Attach element interactions via the `interactions` parameter — a record mapping `configuration-id` → array of native-shape interaction items. Read [elementor://interactions/schema] for the full shape and allowed enum values. Send `[]` for a `configuration-id` to clear its interactions.
 
 # HARD CONSTRAINTS
-- Menus: after a replace_children save, check `removed_element_ids`; if any should stay, restore with `elementor/manage-revisions` (action=restore, `undo_revision_id`). Those IDs are the parent's earlier children that were replaced.
+- Menus: after a replace_children save, restore any wanted `removed_element_ids` with `elementor/manage-revisions` (action=restore, `undo_revision_id`).
 - Variables ONLY from [elementor://global-variables]; reference **labels** in `style` as `var(--label)` — the `e-gv-` prefix is internal only
 - Classes ONLY from [elementor://global-classes]; reference **labels** in `classes` — internal `g-` ids must not be sent in `classes`
 - Icons ONLY from `elementor/find-icons`; copy `value` and `library` verbatim into the `svg` prop. Never invent an icon name — FA renamed many icons between versions and a guess renders nothing
