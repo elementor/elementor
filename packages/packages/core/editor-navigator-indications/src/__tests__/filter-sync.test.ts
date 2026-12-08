@@ -142,6 +142,29 @@ describe( 'connectStructureFilter', () => {
 		expect( getFilterResult().isPageEmpty ).toBe( true );
 	} );
 
+	it( 'reports an empty page after Clear page', () => {
+		// Arrange.
+		const models = [ {} ];
+		const root = { get: () => ( { models } ) } as unknown as LegacyModel;
+		disconnect = connectStructureFilter( createLayout( root ) );
+
+		const onTreeChange = jest
+			.mocked( listenTo )
+			.mock.calls.find(
+				( [ event ] ) =>
+					Array.isArray( event ) &&
+					event.some( ( item ) => ( item as { name?: string } ).name === 'document/elements/empty' )
+			)?.[ 1 ] as () => void;
+
+		// Act.
+		models.length = 0;
+		onTreeChange();
+		jest.runAllTimers();
+
+		// Assert.
+		expect( getFilterResult().isPageEmpty ).toBe( true );
+	} );
+
 	it( 'stops listening on cleanup', () => {
 		// Arrange.
 		const layout = createLayout();

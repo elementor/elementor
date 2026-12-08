@@ -18,6 +18,8 @@ const TREE_COMMANDS = [
 	'document/elements/create',
 	'document/elements/delete',
 	'document/elements/duplicate',
+	// Clear page: resets the collection without running a delete.
+	'document/elements/empty',
 	'document/elements/import',
 	'document/elements/move',
 	'document/elements/paste',
