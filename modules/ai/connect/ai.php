@@ -41,6 +41,10 @@ class Ai extends Library {
 		);
 	}
 
+	public function get_angie_session_token( string $app_id ) {
+		return $this->ai_request( 'POST', 'session/connect-exchange', [ 'appId' => $app_id ] );
+	}
+
 	private function ai_request( $method, $endpoint, $body ) {
 		return $this->http_request(
 			$method,

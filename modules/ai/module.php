@@ -68,6 +68,8 @@ class Module extends BaseModule {
 			$connect_module->register_app( 'ai', Ai::get_class_name() );
 		} );
 
+		add_action( 'rest_api_init', fn() => ( new Angie_Session_Token() )->register_route() );
+
 		add_action( 'elementor/editor/v2/scripts/enqueue', function() {
 			Utils::print_js_config(
 				'elementor-editor',
@@ -240,6 +242,7 @@ class Module extends BaseModule {
 			'isUserDisabled' => self::is_current_user_angie_disabled(),
 			'isBlockedBySite' => self::is_angie_blocked_by_site(),
 			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
+			'isSessionAuthEnabled' => $this->is_ai_enabled() && Angie_Session_Token::is_enabled(),
 		] );
 	}
 

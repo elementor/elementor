@@ -8,6 +8,7 @@ declare global {
 			isBlockedBySite?: boolean;
 			isExperimentActive?: boolean;
 			isPluginInstalled?: boolean;
+			isSessionAuthEnabled?: boolean;
 			isUserDisabled?: boolean;
 			showEntryPoints?: boolean;
 		};
