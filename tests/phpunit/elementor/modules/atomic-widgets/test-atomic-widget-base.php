@@ -5,6 +5,7 @@ namespace Elementor\Testing\Modules\AtomicWidgets;
 use Elementor\Core\DynamicTags\Tag;
 use Elementor\Core\Utils\Collection;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Widget_Base;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Controls\Section;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Select_Control;
 use Elementor\Modules\AtomicWidgets\Controls\Types\Textarea_Control;
@@ -770,10 +771,165 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 			'not namespaced id' => [ [ 'id' => 'icon-button', 'version' => 1 ] ],
 			'uppercase id' => [ [ 'id' => 'Elementor/Icon-Button', 'version' => 1 ] ],
 			'missing id' => [ [ 'version' => 1 ] ],
-			'version zero' => [ [ 'id' => 'elementor/icon-button', 'version' => 0 ] ],
-			'string version' => [ [ 'id' => 'elementor/icon-button', 'version' => '1' ] ],
 			'not an array' => [ 'elementor/icon-button' ],
 		];
+	}
+
+	/**
+	 * @dataProvider invalid_widget_marker_version_provider
+	 */
+	public function test_get_data_for_save__defaults_an_invalid_widget_marker_version( array $widget_marker ) {
+		// Arrange.
+		$widget = $this->make_mock_widget( [
+			'element_data' => [ 'widget' => $widget_marker ],
+		] );
+
+		// Act.
+		$data_for_save = $widget->get_data_for_save();
+		$raw_data = $widget->get_raw_data();
+
+		// Assert.
+		$expected_widget = [ 'id' => 'elementor/icon-button', 'version' => 1 ];
+
+		$this->assertSame( $expected_widget, $data_for_save['widget'] );
+		$this->assertSame( $expected_widget, $raw_data['widget'] );
+	}
+
+	public function invalid_widget_marker_version_provider(): array {
+		return [
+			'missing version' => [ [ 'id' => 'elementor/icon-button' ] ],
+			'version zero' => [ [ 'id' => 'elementor/icon-button', 'version' => 0 ] ],
+			'negative version' => [ [ 'id' => 'elementor/icon-button', 'version' => -2 ] ],
+			'string version' => [ [ 'id' => 'elementor/icon-button', 'version' => '1' ] ],
+		];
+	}
+
+	public function test_get_data_for_save__keeps_unknown_widget_marker_keys() {
+		// Arrange.
+		$config = [
+			'duration' => [
+				'$$type' => 'size',
+				'value' => [ 'size' => 3.5, 'unit' => 's' ],
+			],
+			'is_enabled' => true,
+			'label' => null,
+			'items' => [ 'first', 'second' ],
+		];
+
+		$widget = $this->make_mock_widget( [
+			'element_data' => [
+				'widget' => [
+					'id' => 'elementor/count-up',
+					'version' => 3,
+					'config' => $config,
+					'future_key' => false,
+				],
+			],
+		] );
+
+		// Act.
+		$data_for_save = $widget->get_data_for_save();
+		$raw_data = $widget->get_raw_data();
+
+		// Assert.
+		$expected_widget = [
+			'id' => 'elementor/count-up',
+			'version' => 3,
+			'config' => $config,
+			'future_key' => false,
+		];
+
+		$this->assertSame( $expected_widget, $data_for_save['widget'] );
+		$this->assertSame( $expected_widget, $raw_data['widget'] );
+	}
+
+	public function test_get_data_for_save__sanitizes_unknown_widget_marker_keys() {
+		// Arrange.
+		$widget = $this->make_mock_widget( [
+			'element_data' => [
+				'widget' => [
+					'id' => 'elementor/count-up',
+					'version' => 1,
+					'Bad Key!' => 'dropped',
+					'object' => new \stdClass(),
+					'empty' => [],
+					'config' => [
+						'label' => '<script>alert(1)</script>Total',
+						'Bad Key!' => 'dropped',
+						'object' => new \stdClass(),
+						'level_2' => [ 'level_3' => [ 'level_4' => [ 'level_5' => [ 'level_6' => [ 'level_7' => [ 'level_8' => [ 'level_9' => [ 'too_deep' => 'dropped' ] ] ] ] ] ] ] ],
+					],
+				],
+			],
+		] );
+
+		// Act.
+		$data_for_save = $widget->get_data_for_save();
+
+		// Assert.
+		$this->assertSame( [
+			'id' => 'elementor/count-up',
+			'version' => 1,
+			'config' => [
+				'label' => 'Total',
+				'level_2' => [ 'level_3' => [ 'level_4' => [ 'level_5' => [ 'level_6' => [ 'level_7' => [ 'level_8' => [] ] ] ] ] ] ],
+			],
+		], $data_for_save['widget'] );
+	}
+
+	public function test_get_data_for_save__drops_unknown_widget_marker_keys_over_the_size_limit() {
+		// Arrange.
+		$widget = $this->make_mock_widget( [
+			'element_data' => [
+				'widget' => [
+					'id' => 'elementor/count-up',
+					'version' => 1,
+					'config' => [ 'blob' => str_repeat( 'a', Widget_Markers::MAX_STRUCTURE_BYTES ) ],
+					'small' => [ 'kept' => 'yes' ],
+				],
+			],
+		] );
+
+		// Act.
+		$data_for_save = $widget->get_data_for_save();
+
+		// Assert.
+		$this->assertSame( [
+			'id' => 'elementor/count-up',
+			'version' => 1,
+			'small' => [ 'kept' => 'yes' ],
+		], $data_for_save['widget'] );
+	}
+
+	public function test_get_data_for_save__removes_the_lock_from_parts() {
+		// Arrange.
+		$widget = $this->make_mock_widget( [
+			'element_data' => [
+				'part' => 'feature_icon',
+				'isLocked' => true,
+			],
+		] );
+
+		// Act.
+		$data_for_save = $widget->get_data_for_save();
+		$raw_data = $widget->get_raw_data();
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'isLocked', $data_for_save );
+		$this->assertTrue( $raw_data['isLocked'] );
+	}
+
+	public function test_get_data_for_save__keeps_the_lock_of_elements_that_are_not_parts() {
+		// Arrange.
+		$widget = $this->make_mock_widget( [
+			'element_data' => [ 'isLocked' => true ],
+		] );
+
+		// Act.
+		$data_for_save = $widget->get_data_for_save();
+
+		// Assert.
+		$this->assertTrue( $data_for_save['isLocked'] );
 	}
 
 	/**

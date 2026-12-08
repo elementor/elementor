@@ -10,10 +10,16 @@ class Widget_Markers {
 	const WIDGET_KEY = 'widget';
 	const PART_KEY = 'part';
 	const SLOT_KEY = 'slot';
+	const VALUES_KEY = 'values';
+	const CONFIG_KEY = 'config';
+	const LOCKED_KEY = 'isLocked';
 	const WIDGET_ID_PATTERN = '/^[a-z0-9-]+\/[a-z0-9-]+$/';
 	const PART_PATTERN = '/^[a-z][a-z0-9_]*$/';
+	const STRUCTURE_KEY_PATTERN = '/^(\$\$type|[A-Za-z][A-Za-z0-9_-]*)$/';
 	const MIN_VERSION = 1;
 	const MAX_VALUES_DEPTH = 3;
+	const MAX_STRUCTURE_DEPTH = 8;
+	const MAX_STRUCTURE_BYTES = 16384;
 
 	public static function sanitize_widget( $value ): array {
 		if ( ! is_array( $value ) ) {
@@ -27,22 +33,18 @@ class Widget_Markers {
 			return [];
 		}
 
-		if ( ! is_int( $version ) || $version < self::MIN_VERSION ) {
-			return [];
-		}
-
 		$marker = [
 			'id' => $id,
-			'version' => $version,
+			'version' => is_int( $version ) && $version >= self::MIN_VERSION ? $version : self::MIN_VERSION,
 		];
 
-		$values = self::sanitize_values( $value['values'] ?? [], 1 );
+		$values = self::sanitize_values( $value[ self::VALUES_KEY ] ?? [], 1 );
 
 		if ( ! empty( $values ) ) {
-			$marker['values'] = $values;
+			$marker[ self::VALUES_KEY ] = $values;
 		}
 
-		return $marker;
+		return $marker + self::sanitize_unknown_keys( $value );
 	}
 
 	public static function sanitize_part( $value ): string {
@@ -55,6 +57,73 @@ class Widget_Markers {
 
 	public static function sanitize_slot( $value ): bool {
 		return true === $value;
+	}
+
+	private static function sanitize_unknown_keys( array $marker ): array {
+		$known_keys = [ 'id', 'version', self::VALUES_KEY ];
+		$sanitized = [];
+
+		foreach ( array_diff_key( $marker, array_flip( $known_keys ) ) as $key => $value ) {
+			if ( ! is_string( $key ) || ! preg_match( self::PART_PATTERN, $key ) ) {
+				continue;
+			}
+
+			if ( ! self::is_structure_value( $value, 1 ) ) {
+				continue;
+			}
+
+			$structure = self::sanitize_structure( $value, 1 );
+
+			if ( [] === $structure || self::exceeds_structure_size( $structure ) ) {
+				continue;
+			}
+
+			$sanitized[ $key ] = $structure;
+		}
+
+		return $sanitized;
+	}
+
+	private static function sanitize_structure( $value, int $depth ) {
+		if ( is_string( $value ) ) {
+			return sanitize_text_field( $value );
+		}
+
+		if ( ! is_array( $value ) ) {
+			return $value;
+		}
+
+		$sanitized = [];
+
+		foreach ( $value as $key => $item ) {
+			if ( ! self::is_valid_structure_key( $key ) || ! self::is_structure_value( $item, $depth ) ) {
+				continue;
+			}
+
+			$sanitized[ $key ] = self::sanitize_structure( $item, $depth + 1 );
+		}
+
+		return $sanitized;
+	}
+
+	private static function is_structure_value( $value, int $depth ): bool {
+		if ( is_array( $value ) ) {
+			return $depth < self::MAX_STRUCTURE_DEPTH;
+		}
+
+		return is_string( $value ) || self::is_scalar_or_null( $value );
+	}
+
+	private static function is_scalar_or_null( $value ): bool {
+		return null === $value || is_bool( $value ) || is_int( $value ) || is_float( $value );
+	}
+
+	private static function is_valid_structure_key( $key ): bool {
+		return is_int( $key ) || 1 === preg_match( self::STRUCTURE_KEY_PATTERN, $key );
+	}
+
+	private static function exceeds_structure_size( $structure ): bool {
+		return strlen( (string) wp_json_encode( $structure ) ) > self::MAX_STRUCTURE_BYTES;
 	}
 
 	private static function sanitize_values( $values, int $depth ): array {

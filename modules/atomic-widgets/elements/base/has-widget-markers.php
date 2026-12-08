@@ -29,4 +29,10 @@ trait Has_Widget_Markers {
 			$raw_data[ Widget_Markers::SLOT_KEY ] = true;
 		}
 	}
+
+	private function remove_lock_from_part( array &$data ): void {
+		if ( '' !== Widget_Markers::sanitize_part( $data[ Widget_Markers::PART_KEY ] ?? null ) ) {
+			unset( $data[ Widget_Markers::LOCKED_KEY ] );
+		}
+	}
 }
