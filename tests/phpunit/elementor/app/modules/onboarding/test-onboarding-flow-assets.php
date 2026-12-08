@@ -1,0 +1,261 @@
+<?php
+
+namespace Elementor\Tests\Phpunit\Elementor\App\Modules\Onboarding;
+
+use Elementor\App\Modules\Onboarding\Onboarding_Flow_Assets;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
+use ElementorEditorTesting\Elementor_Test_Base;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
+
+	private $http_stub;
+
+	public function setUp(): void {
+		parent::setUp();
+
+		delete_option( Onboarding_Flow_Assets::TRANSIENT_KEY );
+
+		$this->act_as( 'administrator' );
+	}
+
+	public function tearDown(): void {
+		remove_all_filters( 'elementor/onboarding/flow_assets' );
+		remove_all_filters( 'elementor/onboarding/flow_config' );
+
+		if ( $this->http_stub ) {
+			remove_filter( 'pre_http_request', $this->http_stub );
+		}
+
+		delete_option( Onboarding_Flow_Assets::TRANSIENT_KEY );
+
+		parent::tearDown();
+	}
+
+	private function serve_cdn( ?array $flow, int $code = 200 ): void {
+		$this->http_stub = function ( $pre, $args, $url ) use ( $flow, $code ) {
+			if ( substr( (string) $url, -strlen( '/onboarding/v1/flow.json' ) ) !== '/onboarding/v1/flow.json' ) {
+				return $pre;
+			}
+
+			return [
+				'headers' => [],
+				'body' => wp_json_encode( [
+					'lastUpdated' => '2026-12-08',
+					'flow' => $flow,
+				] ),
+				'response' => [
+					'code' => $code,
+					'message' => '',
+				],
+				'cookies' => [],
+				'filename' => null,
+			];
+		};
+
+		add_filter( 'pre_http_request', $this->http_stub, 10, 3 );
+	}
+
+	private function act_as( string $role ): void {
+		wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
+	}
+
+	public function test_returns_defaults_when_cdn_unavailable(): void {
+		$this->serve_cdn( null, 404 );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'existing', $config['variant'] );
+		$this->assertTrue( $config['showWebsiteTemplates'] );
+		$this->assertSame( [ 'variant', 'showWebsiteTemplates', 'isMcpAvailable' ], array_keys( $config ) );
+		$this->assertIsBool( $config['isMcpAvailable'] );
+	}
+
+	public function test_returns_defaults_when_cdn_inactive(): void {
+		$this->serve_cdn( [
+			'is_active' => false,
+			'onboardingFlowVariant' => 'existing',
+			'showWebsiteTemplates' => false,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertTrue( $config['showWebsiteTemplates'] );
+		$this->assertSame( 'existing', $config['variant'] );
+	}
+
+	public function test_returns_defaults_when_is_active_missing(): void {
+		$this->serve_cdn( [ 'showWebsiteTemplates' => false ] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertTrue( $config['showWebsiteTemplates'] );
+	}
+
+	public function test_applies_cdn_config_served_under_flow_key(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => 'existing',
+			'showWebsiteTemplates' => false,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertFalse( $config['showWebsiteTemplates'] );
+		$this->assertSame( 'existing', $config['variant'] );
+	}
+
+	public function test_raw_assets_filter_can_stub_cdn(): void {
+		$this->serve_cdn( null, 404 );
+
+		add_filter(
+			'elementor/onboarding/flow_assets',
+			static function (): array {
+				return [
+					'is_active' => true,
+					'showWebsiteTemplates' => false,
+				];
+			}
+		);
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertFalse( $config['showWebsiteTemplates'] );
+	}
+
+	/**
+	 * @dataProvider unsupported_variant_provider
+	 */
+	public function test_ignores_unsupported_variant_until_gate_opens( string $variant ): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => $variant,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'existing', $config['variant'] );
+	}
+
+	public function unsupported_variant_provider(): array {
+		return [
+			'choice_after_theme' => [ 'choice_after_theme' ],
+			'choice_after_connect' => [ 'choice_after_connect' ],
+		];
+	}
+
+	/**
+	 * @dataProvider invalid_variant_provider
+	 */
+	public function test_falls_back_to_existing_on_invalid_variant( $variant ): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => $variant,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'existing', $config['variant'] );
+	}
+
+	public function invalid_variant_provider(): array {
+		return [
+			'unknown string' => [ 'bogus' ],
+			'empty string' => [ '' ],
+			'integer' => [ 1 ],
+			'null' => [ null ],
+			'array' => [ [ 'existing' ] ],
+			'wrong case' => [ 'EXISTING' ],
+		];
+	}
+
+	public function test_read_bool_falls_back_on_string_false(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'showWebsiteTemplates' => 'false',
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertTrue( $config['showWebsiteTemplates'] );
+	}
+
+	public function test_flow_config_filter_can_force_new_variant(): void {
+		$this->serve_cdn( null, 404 );
+
+		add_filter(
+			'elementor/onboarding/flow_config',
+			static function ( array $config ): array {
+				return array_merge( $config, [ 'variant' => 'choice_after_connect' ] );
+			}
+		);
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'choice_after_connect', $config['variant'] );
+	}
+
+	public function test_flow_config_filter_output_is_revalidated(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'showWebsiteTemplates' => false,
+		] );
+
+		add_filter(
+			'elementor/onboarding/flow_config',
+			static function (): array {
+				return [
+					'variant' => 'bogus',
+					'showWebsiteTemplates' => 'no',
+					'isMcpAvailable' => 1,
+				];
+			}
+		);
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'existing', $config['variant'] );
+		$this->assertFalse( $config['showWebsiteTemplates'] );
+		$this->assertSame( (bool) Mcp_Module::is_active() && current_user_can( 'manage_options' ), $config['isMcpAvailable'] );
+	}
+
+	public function test_flow_config_filter_non_array_return_keeps_validated_config(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'showWebsiteTemplates' => false,
+		] );
+
+		add_filter(
+			'elementor/onboarding/flow_config',
+			static function () {
+				return null;
+			}
+		);
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertFalse( $config['showWebsiteTemplates'] );
+		$this->assertSame( 'existing', $config['variant'] );
+	}
+
+	public function test_mcp_unavailable_for_user_without_manage_options(): void {
+		$this->act_as( 'editor' );
+		$this->serve_cdn( null, 404 );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertFalse( $config['isMcpAvailable'] );
+	}
+
+	public function test_mcp_availability_follows_mcp_module_for_admin(): void {
+		$this->act_as( 'administrator' );
+		$this->serve_cdn( null, 404 );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( (bool) Mcp_Module::is_active(), $config['isMcpAvailable'] );
+	}
+}
