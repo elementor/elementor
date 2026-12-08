@@ -138,7 +138,6 @@ class Modules_Manager {
 			'atomic-opt-in',
 			'components',
 			'interactions',
-			'feedback',
 			'widget-creation',
 			'editor-one',
 			'markdown-render',

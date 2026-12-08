@@ -6,7 +6,6 @@ import { __ } from '@wordpress/i18n';
 
 import { AUDIT_PANEL_ID } from '../constants';
 import { useAuditReport } from '../hooks/use-audit-report';
-import AuditFeedback from './audit-feedback';
 import ErrorPage from './pages/error-page';
 import LoadingPage from './pages/loading-page';
 import WelcomePage from './pages/welcome-page';
@@ -48,7 +47,6 @@ export default function AuditPanel() {
 				) : (
 					<Box sx={ { flex: 1 } } />
 				) }
-				{ lastScanLabel && <AuditFeedback /> }
 				<RescanButton
 					hasScanned={ Boolean( lastScanLabel ) }
 					isStale={ isStale }
