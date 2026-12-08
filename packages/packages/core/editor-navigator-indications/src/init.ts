@@ -10,7 +10,8 @@ export function init() {
 
 		// Rows rendered before the indicators were registered.
 		refreshNavigatorIndicators();
-	} );
 
-	syncIndicators();
+		// Not before v1 is ready: it subscribes to the styles repository, which needs the editor store.
+		syncIndicators();
+	} );
 }

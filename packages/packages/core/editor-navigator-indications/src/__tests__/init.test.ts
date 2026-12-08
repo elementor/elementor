@@ -19,6 +19,7 @@ describe( 'init', () => {
 	it( 'registers the indicators once v1 is ready, and refreshes rows already rendered', () => {
 		// Arrange.
 		init();
+		expect( syncIndicators ).not.toHaveBeenCalled();
 
 		// Act.
 		dispatchV1ReadyEvent();
