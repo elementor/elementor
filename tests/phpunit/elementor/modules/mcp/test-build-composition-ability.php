@@ -428,6 +428,33 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( [ 'e-menu-items', 'e-menu-toggle' ], array_column( $menu['elements'], 'elType' ) );
 	}
 
+	public function test_execute__seeds_the_default_icon_into_an_empty_toggle_state_and_warns() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$this->register_menu_element_types();
+
+		$ability = new Build_Composition_Ability();
+		$xml = '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items>'
+			. '<e-menu-toggle><e-menu-toggle-closed/><e-menu-toggle-open><e-svg/></e-menu-toggle-open></e-menu-toggle></e-menu>';
+
+		// Act
+		$result = $ability->execute( [ 'post_id' => $post_id, 'xml_structure' => $xml ] );
+
+		// Assert
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+		$this->assertContains( 'menu_toggle_icon_added', array_column( $result['warning_details'], 'code' ) );
+		$this->assertStringContainsString( '<e-menu-toggle-closed', $result['resolved_xml'] );
+		$this->assertStringContainsString( '<e-svg', $result['resolved_xml'] );
+
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$toggle = array_values( array_filter( $menu['elements'], fn( $element ) => 'e-menu-toggle' === $element['elType'] ) )[0];
+		$closed = $toggle['elements'][0];
+		$this->assertSame( 'e-menu-toggle-closed', $closed['elType'] );
+		$this->assertSame( [ 'e-svg' ], array_column( $closed['elements'], 'elType' ) );
+		$this->assertStringContainsString( 'fa-solid fa-bars', wp_json_encode( $closed['elements'][0]['settings'] ) );
+	}
+
 	public function test_execute__leaves_out_a_menu_with_no_children() {
 		// Arrange
 		$this->act_as_admin();
@@ -749,7 +776,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 	}
 
 	private function menu_toggle_xml(): string {
-		return '<e-menu-toggle><e-menu-toggle-closed/><e-menu-toggle-open/></e-menu-toggle>';
+		return '<e-menu-toggle><e-menu-toggle-closed><e-svg/></e-menu-toggle-closed><e-menu-toggle-open><e-svg/></e-menu-toggle-open></e-menu-toggle>';
 	}
 
 	private function menu_item_xml(): string {

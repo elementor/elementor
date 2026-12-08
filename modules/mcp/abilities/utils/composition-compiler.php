@@ -375,14 +375,14 @@ final class Composition_Compiler {
 				continue;
 			}
 
-			$icon_children = $reconciler->read_default_children( [ 'elType' => $type ] );
+			$icon_children = $reconciler->build_default_children( $type );
 			if ( empty( $icon_children ) ) {
 				continue;
 			}
 
 			$nodes[ $index ]['elements'] = $icon_children;
 
-			foreach ( array_values( $icon_children ) as $position => $child ) {
+			foreach ( $icon_children as $position => $child ) {
 				$changes[] = [
 					'kind' => Menu_Submenu_Reconciler::CHANGE_ADDED,
 					'parent_path' => $node_path,
