@@ -5,6 +5,7 @@ import Breakpoints from '../../../assets/breakpoints';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import EditorPage from '../../../pages/editor-page';
 import { wpCli } from '../../../assets/wp-cli';
+import { timeouts } from '../../../config/timeouts';
 
 type EditorWindow = {
 	elementor: {
@@ -106,18 +107,21 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 
 	const openEditor = async () => {
 		await editor.page.goto( `/wp-admin/post.php?post=${ postId }&action=elementor` );
-		await editor.page.waitForSelector( '#elementor-editor-wrapper' );
+		await editor.page.waitForLoadState( 'load', { timeout: timeouts.heavyAction } );
+		await editor.waitForPanelToLoad();
 		await editor.getPreviewFrame().locator( 'body' ).waitFor();
 	};
 
 	const addSiteBreakpoints = async () => {
 		await openEditor();
 		await breakpoints.addAllBreakpoints( editor, postId );
+		await editor.waitForPanelToLoad();
 	};
 
 	const removeSiteBreakpoints = async () => {
 		await openEditor();
 		await breakpoints.resetBreakpoints( editor );
+		await editor.waitForPanelToLoad();
 	};
 
 	const publishMenuPage = async () => {
