@@ -23,9 +23,14 @@ jest.mock( '../legacy/navigator', () => ( {
 	getCurrentDocumentId: () => ( window as LegacyWindow ).elementor?.documents?.getCurrentId?.() ?? null,
 } ) );
 
-const createLayout = () =>
+const createRoot = ( childCount = 1 ) =>
 	( {
-		getRootModel: () => ( { get: jest.fn() } ) as LegacyModel,
+		get: ( key: string ) => ( 'elements' === key ? { models: Array( childCount ).fill( {} ) } : undefined ),
+	} ) as LegacyModel;
+
+const createLayout = ( root = createRoot() ) =>
+	( {
+		getRootModel: () => root,
 		applyStructureFilter: jest.fn(),
 	} ) as unknown as NavigatorLayout & { applyStructureFilter: jest.Mock };
 
@@ -65,7 +70,7 @@ describe( 'connectStructureFilter', () => {
 		// Assert.
 		expect( collectStructureFilter ).not.toHaveBeenCalled();
 		expect( layout.applyStructureFilter ).not.toHaveBeenCalled();
-		expect( getFilterResult() ).toEqual( { isActive: false, matchCount: 0 } );
+		expect( getFilterResult() ).toEqual( { isActive: false, matchCount: 0, isPageEmpty: false } );
 	} );
 
 	it( 'filters the layout once per frame when a filter turns on', () => {
@@ -85,7 +90,7 @@ describe( 'connectStructureFilter', () => {
 			matchIds: new Set( [ 'a', 'b' ] ),
 			contextIds: new Set( [ 'parent' ] ),
 		} );
-		expect( getFilterResult() ).toEqual( { isActive: true, matchCount: 2 } );
+		expect( getFilterResult() ).toEqual( { isActive: true, matchCount: 2, isPageEmpty: false } );
 	} );
 
 	it( 'clears the layout once when the filters turn off', () => {
@@ -104,7 +109,7 @@ describe( 'connectStructureFilter', () => {
 			matchIds: new Set(),
 			contextIds: new Set(),
 		} );
-		expect( getFilterResult() ).toEqual( { isActive: false, matchCount: 0 } );
+		expect( getFilterResult() ).toEqual( { isActive: false, matchCount: 0, isPageEmpty: false } );
 	} );
 
 	it( 'waits for the Structure panel to open before filtering again', () => {
@@ -127,6 +132,14 @@ describe( 'connectStructureFilter', () => {
 		// Assert.
 		expect( callsWhileClosed ).toBe( 0 );
 		expect( layout.applyStructureFilter ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'reports an empty page, filter or not', () => {
+		// Act.
+		disconnect = connectStructureFilter( createLayout( createRoot( 0 ) ) );
+
+		// Assert.
+		expect( getFilterResult().isPageEmpty ).toBe( true );
 	} );
 
 	it( 'stops listening on cleanup', () => {

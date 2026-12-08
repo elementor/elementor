@@ -5,16 +5,21 @@ import { createStore } from './create-store';
 export type FilterResult = {
 	isActive: boolean;
 	matchCount: number;
+	isPageEmpty: boolean;
 };
 
-const store = createStore< FilterResult >( { isActive: false, matchCount: 0 } );
+const store = createStore< FilterResult >( { isActive: false, matchCount: 0, isPageEmpty: false } );
 
 export const getFilterResult = store.get;
 
 export function setFilterResult( result: FilterResult ) {
 	const current = store.get();
 
-	if ( current.isActive !== result.isActive || current.matchCount !== result.matchCount ) {
+	if (
+		current.isActive !== result.isActive ||
+		current.matchCount !== result.matchCount ||
+		current.isPageEmpty !== result.isPageEmpty
+	) {
 		store.set( result );
 	}
 }

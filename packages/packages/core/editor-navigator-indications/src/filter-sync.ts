@@ -4,7 +4,7 @@ import { subscribeToStructureChanges } from './changes';
 import { collectStructureFilter } from './data/filter-tree';
 import { hasCustomCss, hasInteractions } from './indicators';
 import { isNavigatorOpen } from './legacy/navigator';
-import { type LegacyModel, type NavigatorLayout } from './legacy/types';
+import { type LegacyCollection, type LegacyModel, type NavigatorLayout } from './legacy/types';
 import { setFilterResult } from './store/filter-result';
 import {
 	getStructureFilters,
@@ -23,6 +23,9 @@ const TREE_COMMANDS = [
 	'document/elements/paste',
 ];
 
+const isEmpty = ( root: LegacyModel | null ) =>
+	! ( root?.get( 'elements' ) as LegacyCollection | undefined )?.models?.length;
+
 const matches = ( model: LegacyModel, filters: StructureFilters ) =>
 	( filters.interactions && hasInteractions( model ) ) || ( filters.css && hasCustomCss( model ) );
 
@@ -36,21 +39,22 @@ export function connectStructureFilter( layout: NavigatorLayout ) {
 	const sync = () => {
 		const filters = getStructureFilters();
 		const isActive = isFiltering( filters );
+		const root = layout.getRootModel();
+		const isPageEmpty = isEmpty( root );
 
 		if ( ! isActive && ! wasActive ) {
-			setFilterResult( { isActive: false, matchCount: 0 } );
+			setFilterResult( { isActive: false, matchCount: 0, isPageEmpty } );
 
 			return;
 		}
 
-		const root = layout.getRootModel();
 		const { matchIds, contextIds } =
 			isActive && root
 				? collectStructureFilter( root, ( model ) => matches( model, filters ) )
 				: { matchIds: new Set< string >(), contextIds: new Set< string >() };
 
 		layout.applyStructureFilter( { isActive, matchIds, contextIds } );
-		setFilterResult( { isActive, matchCount: matchIds.size } );
+		setFilterResult( { isActive, matchCount: matchIds.size, isPageEmpty } );
 		wasActive = isActive;
 	};
 

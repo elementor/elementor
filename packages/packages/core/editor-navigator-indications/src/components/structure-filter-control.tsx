@@ -20,6 +20,7 @@ import { __ } from '@wordpress/i18n';
 
 import { isCustomCssAvailable } from '../config';
 import { type IndicationKind, setIndicationShown } from '../legacy/preferences';
+import { useFilterResult } from '../store/filter-result';
 import { useIndicationVisibility } from '../store/indication-visibility';
 import {
 	isFiltering as getIsFiltering,
@@ -37,14 +38,10 @@ const OPTION_LABELS: Record< IndicationKind, () => string > = {
 const getVisibleKinds = (): IndicationKind[] =>
 	isCustomCssAvailable() ? [ 'interactions', 'css' ] : [ 'interactions' ];
 
-const rowHoverSx = {
-	borderRadius: 1,
+const rowSx = {
 	minHeight: 30,
 	marginInline: 0,
 	width: '100%',
-	'&:hover': {
-		backgroundColor: 'action.hover',
-	},
 };
 
 const stopPropagation = ( event: React.MouseEvent ) => {
@@ -59,6 +56,8 @@ export function StructureFilterControl() {
 	const popupState = usePopupState( { variant: 'popover', popupId: 'elementor-structure-filter' } );
 	const filters = useStructureFilters();
 	const indicationVisibility = useIndicationVisibility();
+	// Nothing to filter on an empty page.
+	const { isPageEmpty } = useFilterResult();
 	const theme = useTheme();
 	const isRtl = 'rtl' === theme.direction;
 	const isPopoverOpen = popupState.isOpen;
@@ -200,7 +199,7 @@ export function StructureFilterControl() {
 								}
 								labelPlacement="start"
 								sx={ {
-									...rowHoverSx,
+									...rowSx,
 									gap: 1,
 									justifyContent: 'space-between',
 									margin: 0,
@@ -222,11 +221,12 @@ export function StructureFilterControl() {
 								direction="row"
 								gap={ 1 }
 								key={ `filter-${ kind }` }
-								sx={ rowHoverSx }
+								sx={ rowSx }
 								width="100%"
 							>
 								<Checkbox
 									checked={ filters[ kind ] }
+									disabled={ isPageEmpty }
 									id={ `elementor-structure-filter-${ kind }` }
 									inputProps={ { 'aria-label': text } }
 									onChange={ ( event: React.ChangeEvent< HTMLInputElement > ) => {
@@ -238,8 +238,9 @@ export function StructureFilterControl() {
 								<Typography
 									component="label"
 									fontSize={ 12 }
+									color={ isPageEmpty ? 'text.disabled' : undefined }
 									htmlFor={ `elementor-structure-filter-${ kind }` }
-									sx={ { cursor: 'pointer', flex: 1, textAlign: 'start' } }
+									sx={ { cursor: isPageEmpty ? 'default' : 'pointer', flex: 1, textAlign: 'start' } }
 									variant="body2"
 								>
 									{ text }

@@ -17,13 +17,24 @@ describe( '<StructureFilterEmpty />', () => {
 	} );
 
 	afterEach( () => {
-		act( () => setFilterResult( { isActive: false, matchCount: 0 } ) );
+		act( () => setFilterResult( { isActive: false, matchCount: 0, isPageEmpty: false } ) );
 		delete ( window as LegacyWindow ).elementor;
 	} );
 
 	it( 'renders nothing while the filter has matches', () => {
 		// Arrange.
-		setFilterResult( { isActive: true, matchCount: 2 } );
+		setFilterResult( { isActive: true, matchCount: 2, isPageEmpty: false } );
+
+		// Act.
+		renderWithTheme( <StructureFilterEmpty /> );
+
+		// Assert.
+		expect( screen.queryByText( 'No matching elements' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'leaves an empty page to the Structure panel own empty state', () => {
+		// Arrange.
+		setFilterResult( { isActive: true, matchCount: 0, isPageEmpty: true } );
 
 		// Act.
 		renderWithTheme( <StructureFilterEmpty /> );
@@ -34,7 +45,7 @@ describe( '<StructureFilterEmpty />', () => {
 
 	it( 'explains an empty result and clears the filters', () => {
 		// Arrange.
-		setFilterResult( { isActive: true, matchCount: 0 } );
+		setFilterResult( { isActive: true, matchCount: 0, isPageEmpty: false } );
 		renderWithTheme( <StructureFilterEmpty /> );
 
 		// Act.

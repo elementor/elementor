@@ -8,10 +8,11 @@ import { NO_FILTERS, setStructureFilters, useStructureFilters } from '../store/s
 import { getEmptyFilterMessage } from './empty-filter-message';
 
 export function StructureFilterEmpty() {
-	const { isActive, matchCount } = useFilterResult();
+	const { isActive, matchCount, isPageEmpty } = useFilterResult();
 	const filters = useStructureFilters();
 
-	if ( ! isActive || matchCount > 0 ) {
+	// On an empty page the Structure panel shows its own empty state.
+	if ( ! isActive || matchCount > 0 || isPageEmpty ) {
 		return null;
 	}
 

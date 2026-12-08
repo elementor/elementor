@@ -5,6 +5,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { isCustomCssAvailable } from '../../config';
 import { setIndicationShown } from '../../legacy/preferences';
 import { type LegacyWindow } from '../../legacy/types';
+import { setFilterResult } from '../../store/filter-result';
 import { getStructureFilters, setStructureFilters } from '../../store/structure-filters';
 import { StructureFilterControl } from '../structure-filter-control';
 
@@ -27,6 +28,7 @@ describe( '<StructureFilterControl />', () => {
 	} );
 
 	afterEach( () => {
+		act( () => setFilterResult( { isActive: false, matchCount: 0, isPageEmpty: false } ) );
 		delete ( window as LegacyWindow ).elementor;
 		jest.clearAllMocks();
 	} );
@@ -56,6 +58,20 @@ describe( '<StructureFilterControl />', () => {
 		expect( getStructureFilters() ).toEqual( { interactions: true, css: false } );
 		// The open popover hides the rest of the page from the accessibility tree.
 		expect( screen.getByRole( 'button', { name: 'Structure filters active', hidden: true } ) ).toBeInTheDocument();
+	} );
+
+	it( 'disables the filter on an empty page, and keeps the indication switches', () => {
+		// Arrange.
+		setFilterResult( { isActive: false, matchCount: 0, isPageEmpty: true } );
+		renderWithTheme( <StructureFilterControl /> );
+
+		// Act.
+		openPopover();
+		const [ indicationSwitch, filterCheckbox ] = screen.getAllByRole( 'checkbox', { name: 'Interactions' } );
+
+		// Assert.
+		expect( indicationSwitch ).toBeEnabled();
+		expect( filterCheckbox ).toBeDisabled();
 	} );
 
 	it( 'saves indication visibility to the user preferences', () => {
