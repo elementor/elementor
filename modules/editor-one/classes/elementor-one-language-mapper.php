@@ -24,12 +24,9 @@ class Elementor_One_Language_Mapper {
 
 	public static function get_top_bar_language_codes( string $wordpress_locale ): array {
 		$user_language = self::map_wordpress_locale_to_elementor_one_language( $wordpress_locale );
-		$language_codes = [ 'en' ];
+		$base_language = explode( '-', $user_language, 2 )[0];
+		$candidate_languages = array_unique( [ 'en', $user_language, $base_language ] );
 
-		if ( 'en' !== $user_language ) {
-			$language_codes[] = $user_language;
-		}
-
-		return $language_codes;
+		return array_values( $candidate_languages );
 	}
 }

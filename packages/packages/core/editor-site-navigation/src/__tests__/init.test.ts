@@ -21,7 +21,7 @@ jest.mock( '@elementor/editor-panels', () => ( {
 	registerPanel: jest.fn(),
 } ) );
 jest.mock( '@elementor/editor-sidebar', () => ( {
-	isSidebarEnabled: jest.fn( () => false ),
+	isEditorExperienceEnabled: jest.fn( () => false ),
 	sidebarTools: {
 		registerToggleAction: jest.fn(),
 	},

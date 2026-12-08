@@ -21,7 +21,7 @@ import {
 } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { getCannotEditPanelItemMessage, type Slug } from '../../../../api/post';
+import { getCannotEditPanelItemMessage, postTypesMap, type Slug } from '../../../../api/post';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { type Post } from '../../../../types';
 import PageTitleAndStatus from '../../../shared/page-title-and-status';
@@ -32,7 +32,11 @@ import Rename from '../../actions-menu/actions/rename';
 import Restore from '../../actions-menu/actions/restore';
 import SetHome, { RemoveHomepageDialog } from '../../actions-menu/actions/set-home';
 import View from '../../actions-menu/actions/view';
-import { contentPanelListItemButtonSx, getContentPanelListItemSx } from '../../content-panel-chrome';
+import {
+	contentPanelListItemButtonSx,
+	getContentPanelListItemRowStateSx,
+	getContentPanelListItemSx,
+} from '../../content-panel-chrome';
 import {
 	SiteContentListItemActionsSlot,
 	useSiteContentListItemActionsInjections,
@@ -88,14 +92,29 @@ export default function ListItemView( { post }: { post: Post } ) {
 	const menuTriggerProps = bindTrigger( popupState );
 	const hasListItemActions = useSiteContentListItemActionsInjections().length > 0;
 	const showListItemActions = isActive && post.user_can.edit && ! isTrashed && hasListItemActions;
+	const isHome = Boolean( post.isHome );
+	const trailingActionCount = 1 + ( showListItemActions ? 1 : 0 ) + ( isHome ? 1 : 0 );
+	const allowRowHover = ! isEditBlocked;
 
 	const listRow = (
 		<ListItem
 			disablePadding
-			sx={ getContentPanelListItemSx( showListItemActions ) }
+			sx={ getContentPanelListItemSx( trailingActionCount ) }
 			secondaryAction={
 				<Stack alignItems="center" direction="row" spacing={ 0 }>
 					{ showListItemActions && <SiteContentListItemActionsSlot post={ post } title={ title } /> }
+					{ isHome ? (
+						<IconButton
+							aria-label={ __( 'Homepage', 'elementor' ) }
+							disableRipple
+							disabled
+							size="tiny"
+							sx={ { pointerEvents: 'none' } }
+							tabIndex={ -1 }
+						>
+							<HomeIcon color="disabled" fontSize="tiny" />
+						</IconButton>
+					) : null }
 					<IconButton
 						aria-label={ __( 'More actions', 'elementor' ) }
 						size="tiny"
@@ -123,12 +142,15 @@ export default function ListItemView( { post }: { post: Post } ) {
 				} }
 				selected={ isActive }
 				shape="rounded"
-				sx={ contentPanelListItemButtonSx }
+				sx={ {
+					...contentPanelListItemButtonSx,
+					...getContentPanelListItemRowStateSx( isActive, allowRowHover ),
+					borderRadius: 1,
+				} }
 			>
 				<ListItemText disableTypography sx={ { flex: 1, minWidth: 0 } }>
 					<PageTitleAndStatus title={ title } status={ status } />
 				</ListItemText>
-				{ post.isHome && <HomeIcon titleAccess={ __( 'Homepage', 'elementor' ) } color="disabled" /> }
 			</ListItemButton>
 		</ListItem>
 	);
@@ -158,7 +180,7 @@ export default function ListItemView( { post }: { post: Post } ) {
 						<Duplicate post={ post } popupState={ popupState } />
 						<Delete post={ post } />
 						<View post={ post } />
-						{ type === 'page' && (
+						{ postTypesMap[ type ].supportsHomepage && (
 							<>
 								<Divider />
 								<SetHome

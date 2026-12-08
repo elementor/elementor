@@ -28,6 +28,16 @@ body.elementor-navigator-docked #elementor-navigator {
 	height: 48px;
 }
 
+// Keep the panel title at the start, in the same spot as the atomic elements panel.
+// The inset lives on the header (not the title), exactly like the atomic panel header.
+.elementor-panel #elementor-panel-header {
+	padding-inline-start: 16px;
+}
+
+.elementor-panel #elementor-panel-header-title {
+	justify-content: flex-start;
+}
+
 // Make the MCE full-screen work properly with the top bar.
 .elementor-control-type-wysiwyg .mce-fullscreen {
 	inset: var(--editor-v2-top-bar-height) 0 0 0;

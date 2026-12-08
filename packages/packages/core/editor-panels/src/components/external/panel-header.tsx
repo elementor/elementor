@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, type BoxProps, styled } from '@elementor/ui';
 
 const Header = styled( Box )( ( { theme } ) => ( {
@@ -11,7 +11,7 @@ const Header = styled( Box )( ( { theme } ) => ( {
 } ) );
 
 export default function PanelHeader( { children, sx, ...props }: BoxProps ) {
-	const sidebarChrome = isSidebarEnabled();
+	const sidebarChrome = isEditorExperienceEnabled();
 
 	return (
 		<>

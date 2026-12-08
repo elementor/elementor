@@ -11,6 +11,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Move_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Rotate_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Scale_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Skew_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Transform_Functions_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Transform_Prop_Type;
 
@@ -38,11 +39,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   rotateX(a)                 -> transform-rotate {x:a, y:0, z:0}
  *   rotateY(a)                 -> transform-rotate {x:0, y:a, z:0}
  *   rotateZ(a)                 -> transform-rotate {x:0, y:0, z:a}
+ *   rotateX(a) rotateY(b) rotateZ(c), in that order and next to each other
+ *                              -> one transform-rotate {x:a, y:b, z:c}, the way it renders
+ *   skew(x)                    -> transform-skew {x, y:0}
+ *   skew(x, y)                 -> transform-skew {x, y}
+ *   skewX(a)                   -> transform-skew {x:a, y:0}
+ *   skewY(a)                   -> transform-skew {x:0, y:a}
  *   rotate3d not supported     -> decline
- *   matrix / perspective / skew / etc -> decline
+ *   matrix / perspective / etc -> decline
  *
  * Move units:   %  px  em  rem  vw  custom
- * Rotate units: deg  rad  grad  turn  custom
+ * Rotate and skew units: deg  rad  grad  turn  custom
  * Scale values: unitless numbers (floats)
  *
  * Any unrecognised function declines the entire declaration to customCss.
@@ -60,6 +67,8 @@ class Transform_Property_Converter extends Property_Converter_Base {
 		'unit' => 'deg',
 	];
 	const ONE_SCALE   = 1.0;
+
+	const ROTATE_AXES_FUNCTIONS = [ 'rotatex', 'rotatey', 'rotatez' ];
 
 	protected function get_supported_properties(): array {
 		return [ 'transform' ];
@@ -93,9 +102,19 @@ class Transform_Property_Converter extends Property_Converter_Base {
 		}
 
 		$items = [];
+		$index = 0;
+		$count = count( $raw_functions );
 
-		foreach ( $raw_functions as $fn ) {
-			$item = $this->parse_function( $fn );
+		while ( $index < $count ) {
+			$rotate_axes = $this->slice_rotate_axes( $raw_functions, $index );
+
+			if ( null !== $rotate_axes ) {
+				$item = $this->parse_rotate_axes( $rotate_axes );
+				$index += count( self::ROTATE_AXES_FUNCTIONS );
+			} else {
+				$item = $this->parse_function( $raw_functions[ $index ] );
+				++$index;
+			}
 
 			if ( null === $item ) {
 				return null;
@@ -105,6 +124,43 @@ class Transform_Property_Converter extends Property_Converter_Base {
 		}
 
 		return $items;
+	}
+
+	/**
+	 * A rotate renders as `rotateX(a) rotateY(b) rotateZ(c)`, so that exact sequence is read back as one rotate.
+	 *
+	 * @return string[]|null The three functions' arguments, or null when the sequence doesn't start at `$index`.
+	 */
+	private function slice_rotate_axes( array $raw_functions, int $index ): ?array {
+		$args = [];
+
+		foreach ( self::ROTATE_AXES_FUNCTIONS as $offset => $name ) {
+			$parsed = $this->split_function( $raw_functions[ $index + $offset ] ?? '' );
+
+			if ( null === $parsed || $name !== $parsed['name'] ) {
+				return null;
+			}
+
+			$args[] = $parsed['args'];
+		}
+
+		return $args;
+	}
+
+	private function parse_rotate_axes( array $axes_args ): ?array {
+		$sizes = [];
+
+		foreach ( $axes_args as $args ) {
+			$size = 1 === count( $args ) ? $this->rotate_size( $args[0] ) : null;
+
+			if ( null === $size ) {
+				return null;
+			}
+
+			$sizes[] = Size_Prop_Type::generate( $size );
+		}
+
+		return Transform_Rotate_Prop_Type::generate( array_combine( [ 'x', 'y', 'z' ], $sizes ) );
 	}
 
 	private function split_functions( string $value ): ?array {
@@ -145,16 +201,30 @@ class Transform_Property_Converter extends Property_Converter_Base {
 		return $functions;
 	}
 
-	private function parse_function( string $callback ): ?array {
+	/**
+	 * @return array{name: string, args: string[]}|null
+	 */
+	private function split_function( string $callback ): ?array {
 		if ( ! preg_match( '/^([\w-]+)\s*\((.+)\)$/s', $callback, $m ) ) {
 			return null;
 		}
 
-		$name = strtolower( $m[1] );
-		$args_str = $m[2];
-		$args = array_map( 'trim', Css_Token_Splitter::split_by_comma( $args_str ) );
+		return [
+			'name' => strtolower( $m[1] ),
+			'args' => array_map( 'trim', Css_Token_Splitter::split_by_comma( $m[2] ) ),
+		];
+	}
 
-		switch ( $name ) {
+	private function parse_function( string $callback ): ?array {
+		$parsed = $this->split_function( $callback );
+
+		if ( null === $parsed ) {
+			return null;
+		}
+
+		$args = $parsed['args'];
+
+		switch ( $parsed['name'] ) {
 			case 'translate':
 				return $this->parse_translate( $args );
 			case 'translatex':
@@ -182,9 +252,50 @@ class Transform_Property_Converter extends Property_Converter_Base {
 				return $this->parse_rotate_axis( $args, 'x' );
 			case 'rotatey':
 				return $this->parse_rotate_axis( $args, 'y' );
+			case 'skew':
+				return $this->parse_skew( $args );
+			case 'skewx':
+				return $this->parse_skew_axis( $args, 'x' );
+			case 'skewy':
+				return $this->parse_skew_axis( $args, 'y' );
 			default:
 				return null;
 		}
+	}
+
+	private function parse_skew( array $args ): ?array {
+		if ( 1 !== count( $args ) && 2 !== count( $args ) ) {
+			return null;
+		}
+
+		$x = $this->rotate_size( $args[0] );
+		$y = isset( $args[1] ) ? $this->rotate_size( $args[1] ) : self::ZERO_ROTATE;
+
+		if ( null === $x || null === $y ) {
+			return null;
+		}
+
+		return Transform_Skew_Prop_Type::generate( [
+			'x' => Size_Prop_Type::generate( $x ),
+			'y' => Size_Prop_Type::generate( $y ),
+		] );
+	}
+
+	private function parse_skew_axis( array $args, string $axis ): ?array {
+		if ( 1 !== count( $args ) ) {
+			return null;
+		}
+
+		$val = $this->rotate_size( $args[0] );
+
+		if ( null === $val ) {
+			return null;
+		}
+
+		return Transform_Skew_Prop_Type::generate( [
+			'x' => Size_Prop_Type::generate( 'x' === $axis ? $val : self::ZERO_ROTATE ),
+			'y' => Size_Prop_Type::generate( 'y' === $axis ? $val : self::ZERO_ROTATE ),
+		] );
 	}
 
 	private function parse_translate( array $args ): ?array {

@@ -906,14 +906,14 @@ class Source_Local extends Source_Base {
 		$zip_archive->close();
 
 		foreach ( $files as $file ) {
-			unlink( $file['path'] );
+			wp_delete_file( $file['path'] );
 		}
 
 		$this->send_file_headers( $zip_archive_filename, $this->filesize( $zip_complete_path ) );
 
 		$this->serve_zip( $zip_complete_path );
 
-		unlink( $zip_complete_path );
+		wp_delete_file( $zip_complete_path );
 
 		die;
 	}

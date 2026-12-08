@@ -8,7 +8,15 @@ export const endDragElementFromPanel = () => {
 	getElementorChannels()?.panelElements?.trigger( 'element:drag:end' );
 };
 
-export const startDragElementFromPanel = ( props: Omit< V1ElementModelProps, 'id' >, event: React.DragEvent ) => {
+type PanelElementProps = Omit< V1ElementModelProps, 'id' > & {
+	custom?: Record< string, unknown >;
+};
+
+export const startDragElementFromPanel = (
+	props: PanelElementProps,
+	event: React.DragEvent,
+	custom?: Record< string, unknown >
+) => {
 	setDragGroups( event );
 
 	const channels = getElementorChannels();
@@ -16,7 +24,7 @@ export const startDragElementFromPanel = ( props: Omit< V1ElementModelProps, 'id
 	channels?.editor.reply( 'element:dragged', null );
 
 	channels?.panelElements
-		.reply( 'element:selected', getLegacyPanelElementView( props ) )
+		.reply( 'element:selected', getLegacyPanelElementView( props, custom ) )
 		.trigger( 'element:drag:start' );
 };
 
@@ -44,7 +52,10 @@ const getElementorChannels = () => {
 	return channels;
 };
 
-const getLegacyPanelElementView = ( { settings, ...rest }: Omit< V1ElementModelProps, 'id' > ) => {
+const getLegacyPanelElementView = (
+	{ settings, custom: propsCustom, ...rest }: PanelElementProps,
+	custom?: Record< string, unknown >
+) => {
 	const extendedWindow = window as unknown as CanvasExtendedWindow;
 	const LegacyElementModel = extendedWindow.elementor?.modules?.elements?.models?.Element;
 
@@ -55,8 +66,10 @@ const getLegacyPanelElementView = ( { settings, ...rest }: Omit< V1ElementModelP
 	const elementModel = new LegacyElementModel( {
 		...rest,
 		custom: {
+			...propsCustom,
 			isPreset: !! settings,
 			preset_settings: settings,
+			...custom,
 		},
 	} );
 

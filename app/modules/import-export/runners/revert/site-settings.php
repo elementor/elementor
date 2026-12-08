@@ -60,8 +60,9 @@ class Site_Settings extends Revert_Runner_Base {
 		}
 
 		if ( ! empty( $installed_theme ) ) {
-			$this->activate_previous_theme( $previous_active_theme );
-			$this->delete_theme( $installed_theme );
+			if ( $this->activate_previous_theme( $previous_active_theme ) && current_user_can( 'delete_themes' ) ) {
+				$this->delete_theme( $installed_theme );
+			}
 		}
 	}
 
@@ -75,26 +76,32 @@ class Site_Settings extends Revert_Runner_Base {
 		return delete_theme( $theme_slug );
 	}
 
-	protected function activate_previous_theme( $previous_active_theme ) {
-		if ( ! $previous_active_theme ) {
-			return;
+	protected function activate_previous_theme( $previous_active_theme ): bool {
+		if ( ! $previous_active_theme || ! current_user_can( 'switch_themes' ) ) {
+			return false;
 		}
 
 		$theme = wp_get_theme( $previous_active_theme['slug'] );
 
 		if ( $theme->exists() ) {
 			switch_theme( $theme->get_stylesheet() );
-			return;
+			return true;
+		}
+
+		if ( ! current_user_can( 'install_themes' ) ) {
+			return false;
 		}
 
 		$download_url = "https://downloads.wordpress.org/theme/{$previous_active_theme['slug']}.{$previous_active_theme['version']}.zip";
 		$install = $this->get_theme_upgrader()->install( $download_url );
 
 		if ( ! $install || is_wp_error( $install ) ) {
-			return;
+			return false;
 		}
 
 		switch_theme( $previous_active_theme['slug'] );
+
+		return true;
 	}
 
 	protected function revert_experiments( array $data ) {

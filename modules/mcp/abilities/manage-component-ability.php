@@ -11,6 +11,7 @@ use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Components\Non_Atomic_Widget_Validator;
 use Elementor\Modules\Components\Save_Components_Validator;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
@@ -328,10 +329,10 @@ class Manage_Component_Ability extends Abstract_Ability {
 		$undo_point = Document_Revision_Snapshots::capture( $component, $this->get_id() );
 
 		try {
-			$saved = $component->save( [
+			$saved = Code_Effect_Authoring::run( fn() => $component->save( [
 				'elements' => $elements,
 				'settings' => $settings,
-			] );
+			] ) );
 		} catch ( \Exception $e ) {
 			if ( str_contains( $e->getMessage(), 'components that contain each other' ) ) {
 				return new \WP_Error(
@@ -728,7 +729,7 @@ class Manage_Component_Ability extends Abstract_Ability {
 				'warnings' => [
 					'type' => 'array',
 					'items' => [ 'type' => 'string' ],
-					'description' => 'Every warning is fixable: one field was skipped or adjusted during XML compilation and the rest was saved. Errors fail the call instead.',
+					'description' => 'Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted during XML compilation and the rest was saved. Errors fail the call instead.',
 				],
 				'warning_details' => Warnings_Bag::get_details_schema(),
 				'undo_revision_id' => Document_Mutation_Links::undo_revision_id_schema_property(),

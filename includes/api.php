@@ -164,16 +164,6 @@ class Api {
 		return $data['admin_notice'];
 	}
 
-	public static function get_canary_deployment_info( $force = false ) {
-		$data = self::get_info_data( $force );
-
-		if ( empty( $data['canary_deployment'] ) ) {
-			return false;
-		}
-
-		return $data['canary_deployment'];
-	}
-
 	public static function get_promotion_widgets() {
 		$data = self::get_info_data();
 

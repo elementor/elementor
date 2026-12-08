@@ -15,7 +15,11 @@ export function useFloatingOnElement( { element, isSelected }: Options ) {
 		open: isOpen || isSelected,
 		onOpenChange: setIsOpen,
 
-		whileElementsMounted: autoUpdate,
+		// The reference lives inside the preview iframe, where Floating UI cannot observe it moving when only
+		// its layout changes (for example a Submenu re-placed by a setting, a style or an ancestor). The frame
+		// loop re-reads the reference rect each frame and only recomputes the position when it differs.
+		whileElementsMounted: ( reference, floating, update ) =>
+			autoUpdate( reference, floating, update, { animationFrame: true } ),
 
 		middleware: [
 			// Match the floating element's size to the reference element.

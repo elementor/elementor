@@ -4,6 +4,7 @@ export { useDebounceState, type UseDebounceStateOptions, type UseDebounceStateRe
 export { useDebouncedCallback } from './use-debounced-callback';
 export { debounce } from './debounce';
 export { throttle } from './throttle';
+export { throttleToFrame } from './throttle-to-frame';
 export { encodeString, decodeString } from './encoding';
 export { hash, hashString } from './hash';
 export { useSearchState, type UseSearchStateResult } from './use-search-state';

@@ -36,12 +36,33 @@ Built-in schema: `version` + `items` array typed by `Interaction_Item_Prop_Type`
 
 | Field | Prop type | Description |
 |-------|-----------|-------------|
-| `effect` | `string` (enum) | `fade`, `slide`, `scale`, `custom` |
+| `effect` | `string` (enum) | `fade`, `slide`, `scale`, `custom`, `code` |
 | `type` | `string` (enum) | `in` or `out` |
 | `direction` | `string` (enum) | Slide direction (see snapshot) |
 | `timing_config` | `timing-config` | `duration`, `delay` (`Time_Size_Prop_Type`, ms) |
 | `config` | `config-v2` | `replay`, `easing`, `relativeTo`, `repeat`, `times`, `start`, `end` |
 | `custom_effect` | `custom-effect` | `keyframes` — Pro only (`meta: pro`) |
+| `code_effect` | `code-effect` | `selected`, `options` — Pro only (`meta: pro`), see below |
+
+### Code effect (`code-effect`)
+
+Required when `effect` is `code`. `type` and `direction` stay in the shape but code effects ignore them. Code effects can only be created and their code changed through MCP. The editor can change only `selected` and the `value` of each param. A document save from the editor restores the stored `code_effect` under the same `interaction_id` and applies only those two changes to it, and drops a `code` interaction that has no stored effect. The shape is always validated, so stored code effects survive the `e_code_interactions` experiment being turned off or Pro being deactivated.
+
+| Field | Prop type | Description |
+|-------|-----------|-------------|
+| `selected` | `number` | Index into `options`, default `0`. Must be an integer from `0` to the option count minus `1` |
+| `options` | `code-effect-options` | 1 to 5 `code-effect-option` items. Every option is validated, including unselected ones |
+
+`code-effect-option` fields:
+
+| Field | Prop type | Description |
+|-------|-----------|-------------|
+| `name` | `string` | Required, one line, max 60 characters |
+| `code` | `code` | Required, non-empty, max 20000 characters (counted as characters, not bytes). Stored as is, never run through `sanitize_text_field` |
+| `fx_version` | `number` | Optional. Version of the `fx` contract the code was written against |
+| `params` | `code-effect-params` | Max 10 `code-effect-param` items with unique keys |
+
+`code-effect-param` fields: `key` (`^[a-zA-Z_][a-zA-Z0-9_]{0,31}$`), `label` (one line, max 60 characters), `control`, `value`, `default`, `min`, `max`, `step`, `options`. The type of `value` and `default` follows `control`: `number` and `slider` hold `number`, `text` and `select` hold `string`, `color` holds `color`, `switch` holds `boolean`. Numbers must be within `min` and `max`, and `min` must not exceed `max` and `step` must be above 0. A `select` value must be one of `options`, with at most 20 options. Text values and select options are limited to 200 characters.
 
 ### Breakpoints (`interaction-breakpoints`)
 
@@ -60,7 +81,7 @@ Source: `modules/interactions/presets.php`. **pro** meta = Pro-only.
 | `load`, `scrollIn` | Base |
 | `scrollOut`, `scrollOn`, `hover`, `click` | Pro |
 
-**Effects:** `fade`, `slide`, `scale` (base); `custom` (Pro).
+**Effects:** `fade`, `slide`, `scale` (base); `custom`, `code` (Pro).
 
 **Types:** `in`, `out`.
 
@@ -70,7 +91,7 @@ Source: `modules/interactions/presets.php`. **pro** meta = Pro-only.
 
 **Defaults:** duration `600` ms, delay `0`, slide distance `100`, scale start `0`, easing `easeIn`, scroll range `85%`–`15%`, `relativeTo` `viewport`.
 
-**Limit:** max 5 items per element (`Validation`).
+**Limit:** max 10 items per element (`Validation`).
 
 ## Extension
 
@@ -100,6 +121,7 @@ Prop types live under `modules/interactions/props/`. Follow existing `Object_Pro
 | `Animation_Config_Prop_Type` | `::get_key()` → `'config-v2'` | Replay, easing, scroll range | `props/animation-config-prop-type.php` |
 | `Timing_Config_Prop_Type` | `::get_key()` → `'timing-config'` | Duration + delay | `props/timing-config-prop-type.php` |
 | `Custom_Effect_Prop_Type` | `::get_key()` → `'custom-effect'` | Keyframe custom effects | `props/custom-effect-prop-type.php` |
+| `Code_Effect_Prop_Type` | `::get_key()` → `'code-effect'` | Code effect with 1 to 5 options | `props/code-effect-prop-type.php` |
 | `Interaction_Breakpoints_Prop_Type` | `::get_key()` → `'interaction-breakpoints'` | Breakpoint wrapper | `props/interaction-breakpoints-prop-type.php` |
 | `Presets` | `triggers_options()`, `effects_options()`, `easing_options()`, `defaults()` | Enum constants and defaults | `presets.php` |
 

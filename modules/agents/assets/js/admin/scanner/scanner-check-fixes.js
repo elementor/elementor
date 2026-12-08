@@ -14,38 +14,25 @@ import {
 } from './scanner-constants';
 
 const PROMPT_MARKER = 'prompt:';
-const QUOTED_TEXT = /"([^"]*)"/;
+const LEADING_QUOTED_TEXT = /^"([^"]*)"/;
 
-const ANGIE_FIX_BY = [ FIX_BY_ANGIE, FIX_BY_ANGIE_MCP, FIX_BY_ALLY ];
+const ANGIE_FIX_BY = [ FIX_BY_ANGIE, FIX_BY_ANGIE_MCP ];
 
 const normalizeFix = ( fixText ) => ( 'string' === typeof fixText ? fixText : '' );
 
 const normalizeFixBy = ( fixBy ) => ( 'string' === typeof fixBy ? fixBy.trim().toLowerCase() : '' );
 
-const stripPromptPrefix = ( text ) => {
-	const trimmed = text.trim();
-
-	if ( trimmed.toLowerCase().startsWith( PROMPT_MARKER ) ) {
-		return trimmed.slice( PROMPT_MARKER.length ).trim();
-	}
-
-	return trimmed;
-};
-
-const getQuotedOrPromptText = ( instructionText ) => {
-	const quoted = instructionText.match( QUOTED_TEXT );
-
-	if ( quoted ) {
-		return stripPromptPrefix( quoted[ 1 ] );
-	}
-
+const getMarkedPromptText = ( instructionText ) => {
 	const markerAt = instructionText.toLowerCase().indexOf( PROMPT_MARKER );
 
-	if ( markerAt >= 0 ) {
-		return instructionText.slice( markerAt + PROMPT_MARKER.length ).trim();
+	if ( markerAt < 0 ) {
+		return '';
 	}
 
-	return '';
+	const afterMarker = instructionText.slice( markerAt + PROMPT_MARKER.length ).trim();
+	const quoted = afterMarker.match( LEADING_QUOTED_TEXT );
+
+	return ( quoted ? quoted[ 1 ] : afterMarker ).trim();
 };
 
 const hasPromptMarker = ( instructionText ) => instructionText.toLowerCase().includes( PROMPT_MARKER );
@@ -68,7 +55,7 @@ const manualFix = ( howToFix ) => ( {
 } );
 
 const angieFix = ( instructionText ) => {
-	const extractedPrompt = getQuotedOrPromptText( instructionText );
+	const extractedPrompt = getMarkedPromptText( instructionText );
 	const prompt = extractedPrompt || instructionText.trim();
 
 	if ( ! prompt ) {
@@ -114,7 +101,7 @@ export const classifyCheckFix = ( check ) => {
 		return angieFix( instructionText );
 	}
 
-	if ( FIX_BY_MANUAL === fixBy || FIX_BY_BUILT_IN === fixBy ) {
+	if ( FIX_BY_MANUAL === fixBy || FIX_BY_BUILT_IN === fixBy || FIX_BY_ALLY === fixBy ) {
 		if ( hasPromptMarker( instructionText ) ) {
 			return angieFix( instructionText );
 		}

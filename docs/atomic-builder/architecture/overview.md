@@ -114,7 +114,7 @@ See [packages-map.md](packages-map.md) for registration patterns.
 
 ```php
 const LIBS = [ 'editor-responsive', 'schema', 'locations', … ];
-const EXTENSIONS = [ 'editor-mcp', 'elementor-v3-mcp', 'elementor-kit-mcp', … ];
+const EXTENSIONS = [ 'editor-mcp', … ];
 // + filtered packages from modules
 const APP_PACKAGE = 'editor';
 ```

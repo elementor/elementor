@@ -24,7 +24,14 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 		SettingsControl: ( { control }: { control: Control } ) => {
 			const { element } = actual.useElement();
 
-			return createElement( 'div', null, `${ control.value.label } -> ${ element.id }` );
+			return createElement(
+				'div',
+				{
+					'data-control-variant': control.value.props?.controlVariant,
+					'data-layout': control.value.meta?.layout,
+				},
+				`${ control.value.label } -> ${ element.id }`
+			);
 		},
 	};
 } );
@@ -45,7 +52,14 @@ const GENERAL: CompositeWidgetGeneralEntry[] = [
 			{ label: 'Panel', fields: [ { label: 'Panel link', target: { part: 'tab_content', prop: 'link' } } ] },
 		],
 	},
-	{ repeater: 'items', label: 'Items', item: 'label', container: 'root', item_fields: [] },
+	{
+		repeater: 'labels',
+		label: 'Labels',
+		item: 'label',
+		container: 'root',
+		item_fields: [],
+		prototype: { elType: 'widget', widgetType: 'e-paragraph', part: 'label' },
+	},
 ];
 
 const createControl = ( bind: string ): Control => ( {
@@ -96,6 +110,54 @@ describe( '<WidgetGeneralTab />', () => {
 		expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).toBeInTheDocument();
 	} );
 
+	it( 'should render the fields with the compact control variant', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toHaveAttribute(
+			'data-control-variant',
+			'compact'
+		);
+		expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).toHaveAttribute(
+			'data-control-variant',
+			'compact'
+		);
+	} );
+
+	it( 'should lay out svg-media fields in two columns and leave other fields as they are', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+		const svgParagraphType = createMockElementType( {
+			key: 'e-paragraph',
+			controls: [
+				{ type: 'control', value: { bind: 'paragraph', label: 'paragraph', type: 'svg-media', props: {} } },
+			],
+		} );
+
+		jest.mocked( getElementType ).mockImplementation( ( type ) =>
+			type === 'e-paragraph' ? svgParagraphType : ELEMENT_TYPES[ type ] ?? null
+		);
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toHaveAttribute( 'data-layout', 'two-columns' );
+		expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).not.toHaveAttribute( 'data-layout' );
+	} );
+
 	it( "should render the root's own settings after the fields", () => {
 		// Arrange
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
@@ -114,7 +176,26 @@ describe( '<WidgetGeneralTab />', () => {
 		expect( screen.getByText( 'tag' ) ).toBeInTheDocument();
 	} );
 
-	it( 'should hide fields whose part or control is missing, and skip repeaters', () => {
+	it( 'should render a repeater as its own section, in definition order', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		const sectionTitles = screen
+			.getAllByRole( 'button', { name: /section$/ } )
+			.map( ( { textContent } ) => textContent );
+
+		expect( sectionTitles.slice( 0, 2 ) ).toEqual( [ 'Content', 'Labels' ] );
+	} );
+
+	it( 'should hide fields whose part or control is missing', () => {
 		// Arrange
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
 
@@ -128,6 +209,5 @@ describe( '<WidgetGeneralTab />', () => {
 		// Assert
 		expect( screen.queryByText( /^Icon/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /^Unknown prop/ ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( 'Items' ) ).not.toBeInTheDocument();
 	} );
 } );

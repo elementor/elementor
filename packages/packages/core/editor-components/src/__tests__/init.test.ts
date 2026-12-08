@@ -1,6 +1,7 @@
+import { injectIntoLogic } from '@elementor/editor';
 import { injectTab } from '@elementor/editor-elements-panel';
 import { registerPanel } from '@elementor/editor-panels';
-import { isSidebarEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
 
 import { init } from '../init';
 
@@ -23,7 +24,7 @@ jest.mock( '@elementor/editor-panels', () => ( {
 	registerPanel: jest.fn(),
 } ) );
 jest.mock( '@elementor/editor-sidebar', () => ( {
-	isSidebarEnabled: jest.fn(),
+	isEditorExperienceEnabled: jest.fn(),
 	sidebarTools: { registerToggleAction: jest.fn() },
 } ) );
 jest.mock( '@elementor/editor-v1-adapters', () => ( { registerDataHook: jest.fn() } ) );
@@ -54,7 +55,7 @@ describe( 'editor-components init', () => {
 
 	it( 'should register the sidebar panel and button without the tab when the sidebar is enabled', () => {
 		// Arrange.
-		jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 
 		// Act.
 		init();
@@ -65,11 +66,12 @@ describe( 'editor-components init', () => {
 			expect.objectContaining( { id: 'open-components-panel' } )
 		);
 		expect( injectTab ).not.toHaveBeenCalled();
+		expect( injectIntoLogic ).toHaveBeenCalledWith( expect.objectContaining( { id: 'components-legacy-guard' } ) );
 	} );
 
 	it( 'should inject the elements panel tab only when the sidebar is disabled', () => {
 		// Arrange.
-		jest.mocked( isSidebarEnabled ).mockReturnValue( false );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 
 		// Act.
 		init();
@@ -78,5 +80,8 @@ describe( 'editor-components init', () => {
 		expect( injectTab ).toHaveBeenCalledWith( expect.objectContaining( { id: 'components' } ) );
 		expect( registerPanel ).not.toHaveBeenCalled();
 		expect( sidebarTools.registerToggleAction ).not.toHaveBeenCalled();
+		expect( injectIntoLogic ).not.toHaveBeenCalledWith(
+			expect.objectContaining( { id: 'components-legacy-guard' } )
+		);
 	} );
 } );

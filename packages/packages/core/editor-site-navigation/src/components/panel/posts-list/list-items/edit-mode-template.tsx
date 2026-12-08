@@ -6,9 +6,11 @@ import { __ } from '@wordpress/i18n';
 
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import {
-	contentPanelListItemButtonSx,
+	contentPanelEditRowButtonSx,
+	contentPanelEditRowInputSx,
 	contentPanelListRowPaddingSx,
 	contentPanelListRowTitleSx,
+	getContentPanelEditRowIndicatorSx,
 } from '../../content-panel-chrome';
 
 type Props = {
@@ -18,46 +20,6 @@ type Props = {
 	onDismiss?: () => void;
 };
 
-const EDIT_ROW_FOCUS_BORDER_WIDTH_PX = 2;
-const EDIT_ROW_MIN_HEIGHT_PX = 36;
-
-const editModeListItemButtonSx = {
-	...contentPanelListItemButtonSx,
-	alignItems: 'center',
-	backgroundColor: 'transparent',
-	boxSizing: 'border-box',
-	minHeight: EDIT_ROW_MIN_HEIGHT_PX,
-	py: 0,
-};
-
-const editRowIndicatorSx = ( hasError: boolean ) => ( {
-	alignItems: 'center',
-	border: `${ EDIT_ROW_FOCUS_BORDER_WIDTH_PX }px solid`,
-	borderColor: hasError ? 'error.main' : 'secondary.main',
-	borderRadius: 0.5,
-	boxSizing: 'border-box',
-	display: 'flex',
-	flex: 1,
-	minHeight: 0,
-	minWidth: 0,
-	px: 1,
-	py: 0,
-} );
-
-const editRowInputSx = {
-	...contentPanelListRowTitleSx,
-	backgroundColor: 'transparent',
-	border: 0,
-	color: 'text.secondary',
-	flex: 1,
-	fontFamily: 'inherit',
-	lineHeight: 1.25,
-	minWidth: 0,
-	outline: 0,
-	padding: 0,
-	width: '100%',
-};
-
 export default function EditModeTemplate( { postTitle, isLoading, callback, onDismiss }: Props ) {
 	const { resetEditMode } = usePostListContext();
 	const dismissEditMode = onDismiss ?? resetEditMode;
@@ -65,6 +27,7 @@ export default function EditModeTemplate( { postTitle, isLoading, callback, onDi
 	const [ touched, setTouched ] = useState( false );
 	const [ inputError, setInputError ] = useState< string | null >( null );
 	const closeButton = useRef< HTMLButtonElement >();
+	const hasSubmittedRef = useRef( false );
 
 	const onBlur = ( e: FocusEvent ) => {
 		if ( closeButton.current === e.relatedTarget ) {
@@ -89,10 +52,15 @@ export default function EditModeTemplate( { postTitle, isLoading, callback, onDi
 	};
 
 	const runCallback = () => {
+		if ( hasSubmittedRef.current || isLoading ) {
+			return;
+		}
+
 		if ( ! validateInput( title ) ) {
 			return;
 		}
 
+		hasSubmittedRef.current = true;
 		callback( title );
 	};
 
@@ -122,9 +90,9 @@ export default function EditModeTemplate( { postTitle, isLoading, callback, onDi
 				<Box
 					component="form"
 					onSubmit={ onFormSubmit }
-					sx={ { ...editModeListItemButtonSx, display: 'flex', width: '100%' } }
+					sx={ { ...contentPanelEditRowButtonSx, display: 'flex', width: '100%' } }
 				>
-					<Box sx={ editRowIndicatorSx( !! inputError ) }>
+					<Box sx={ getContentPanelEditRowIndicatorSx( !! inputError ) }>
 						<Box
 							autoFocus // eslint-disable-line jsx-a11y/no-autofocus
 							aria-invalid={ !! inputError }
@@ -133,7 +101,7 @@ export default function EditModeTemplate( { postTitle, isLoading, callback, onDi
 							disabled={ isLoading }
 							onBlur={ onBlur }
 							onChange={ onChange }
-							sx={ editRowInputSx }
+							sx={ contentPanelEditRowInputSx }
 							type="text"
 							value={ title }
 						/>

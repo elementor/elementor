@@ -6,7 +6,6 @@ import { toolsMenu } from '../../locations';
 import ToolbarMenu from '../ui/toolbar-menu';
 import ToolbarMenuMore from '../ui/toolbar-menu-more';
 import IntegrationsMenuLocation from './integrations-menu-location';
-import SendFeedbackPopupLocation from './send-feedback-popup-location';
 
 const { useMenuItems } = toolsMenu;
 
@@ -23,7 +22,6 @@ export default function ToolsMenuLocation() {
 				<MenuItem key={ id } />
 			) ) }
 			<AngieGuideLocation />
-			<SendFeedbackPopupLocation />
 			<IntegrationsMenuLocation />
 			{ popoverMenuItems.length > 0 && (
 				<ToolbarMenuMore id="elementor-editor-app-bar-tools-more">

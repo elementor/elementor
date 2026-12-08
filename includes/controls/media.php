@@ -519,6 +519,6 @@ class Control_Media extends Control_Base_Multiple {
 	}
 
 	public static function sanitise_text( $text ) {
-		return esc_attr( strip_tags( $text ) );
+		return esc_attr( wp_strip_all_tags( $text ) );
 	}
 }

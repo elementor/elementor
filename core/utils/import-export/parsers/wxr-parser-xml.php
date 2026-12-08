@@ -156,7 +156,6 @@ class WXR_Parser_XML {
 		$xml = xml_parser_create( 'UTF-8' );
 		xml_parser_set_option( $xml, XML_OPTION_SKIP_WHITE, 1 );
 		xml_parser_set_option( $xml, XML_OPTION_CASE_FOLDING, 0 );
-		xml_set_object( $xml, $this );
 
 		xml_set_character_data_handler( $xml, function ( $parser, $cdata ) {
 			$this->cdata( $cdata );

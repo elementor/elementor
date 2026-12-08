@@ -2,23 +2,16 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
-use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
-use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
-use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
-use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
-use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -62,12 +55,12 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 			$this->assertTrue( $registered, basename( $file ) );
 		}
 
-		$this->assertSame( [ self::ICON_BUTTON_ID, 'elementor/pricing-card' ], array_keys( $this->registry->all() ) );
+		$this->assertSame( [ 'elementor/pricing-card' ], array_keys( $this->registry->all() ) );
 	}
 
 	public function test_register__defaults_source_to_code() {
 		// Arrange.
-		$definition = $this->read_example( 'icon-button.json' );
+		$definition = $this->read_fixture();
 		unset( $definition['source'] );
 
 		// Act.
@@ -77,26 +70,26 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $this->registry->get( self::ICON_BUTTON_ID )['source'] );
 	}
 
-	public function test_register__template_built_with_builders_matches_icon_button_json() {
-		// Arrange.
-		$json = $this->read_example( 'icon-button.json' );
-		$definition = Widget_Definition::make( self::ICON_BUTTON_ID )
-			->title( 'Icon button' )
-			->template( $this->build_icon_button_template() )
-			->general( $json['general'] );
-
+	/**
+	 * @dataProvider core_definitions_provider
+	 */
+	public function test_register__every_core_definition_is_valid( string $core_definition ) {
 		// Act.
-		$registered = $this->registry->register( $definition );
+		$registered = $this->registry->register( $core_definition::definition() );
 
 		// Assert.
 		$this->assertTrue( $registered );
-		$this->assertEquals( $json['template'], $this->strip_builder_defaults( $this->registry->get( self::ICON_BUTTON_ID )['template'] ) );
+		$this->assertSame( Widget_Definition::SOURCE_CODE, $this->registry->all()[ $core_definition::ID ]['source'] );
+	}
+
+	public function core_definitions_provider(): array {
+		return array_map( fn ( string $core_definition ) => [ $core_definition ], Module::CORE_DEFINITIONS );
 	}
 
 	public function test_register__rejects_a_declared_site_source() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
-		$definition = $this->read_example( 'icon-button.json' );
+		$definition = $this->read_fixture();
 		$definition['source'] = Widget_Definition::SOURCE_SITE;
 
 		// Act.
@@ -110,7 +103,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	public function test_register__drops_invalid_definition_with_doing_it_wrong() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
-		$definition = $this->read_example( 'icon-button.json' );
+		$definition = $this->read_fixture();
 		$definition['template']['elements'][0]['widgetType'] = 'e-tabs';
 
 		// Act.
@@ -124,8 +117,8 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	public function test_register__rejects_duplicate_id() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
-		$this->registry->register( $this->read_example( 'icon-button.json' ) );
-		$duplicate = $this->read_example( 'icon-button.json' );
+		$this->registry->register( $this->read_fixture() );
+		$duplicate = $this->read_fixture();
 		$duplicate['title'] = 'Duplicate';
 
 		// Act.
@@ -148,9 +141,13 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertSame( [], $this->registry->all() );
 	}
 
-	public function test_register__migrates_template_and_preset_values() {
+	public function test_register__migrates_template_default_and_preset_values() {
 		// Arrange.
 		$definition = $this->read_example( 'pricing-card.json' );
+		$legacy_border_radius = [
+			'$$type' => 'border-radius',
+			'value' => [ 'top-left' => Size_Prop_Type::generate( [ 'size' => 12, 'unit' => 'px' ] ) ],
+		];
 		$definition['template']['elements'][1]['settings']['title'] = [
 			'$$type' => 'html-v3',
 			'value' => [
@@ -158,27 +155,29 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 				'children' => [],
 			],
 		];
-		$definition['style']['appearance'][0]['options'][1]['set'][0]['style']['desktop']['border-radius'] = [
-			'$$type' => 'border-radius',
-			'value' => [ 'top-left' => Size_Prop_Type::generate( [ 'size' => 12, 'unit' => 'px' ] ) ],
-		];
+		$definition['style']['defaults']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
+		$definition['style']['sections'][0]['fields'][0]['options'][1]['styles']['root']['variants'][0]['props']['border-radius'] = $legacy_border_radius;
 
 		// Act.
 		$this->registry->register( $definition );
 
 		// Assert.
 		$registered = $this->registry->get( 'elementor/pricing-card' );
-		$preset_props = $registered['style']['appearance'][0]['options'][1]['set'][0]['style']['desktop'];
+		$default_props = $registered['style']['defaults']['root']['variants'][0]['props'];
+		$preset_props = $registered['style']['sections'][0]['fields'][0]['options'][1]['styles']['root']['variants'][0]['props'];
 
 		$this->assertSame( Escaped_Html_Prop_Type::generate( 'Pro' ), $registered['template']['elements'][1]['settings']['title'] );
-		$this->assertSame( 'border-radius-v2', $preset_props['border-radius']['$$type'] );
-		$this->assertArrayHasKey( 'start-start', $preset_props['border-radius']['value'] );
+
+		foreach ( [ $default_props, $preset_props ] as $props ) {
+			$this->assertSame( 'border-radius-v2', $props['border-radius']['$$type'] );
+			$this->assertArrayHasKey( 'start-start', $props['border-radius']['value'] );
+		}
 	}
 
 	public function test_register__rejects_a_code_definition_in_the_site_namespace() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
-		$definition = $this->read_example( 'icon-button.json' );
+		$definition = $this->read_fixture();
 		$definition['id'] = Site_Definition_Fixture::WIDGET_ID;
 
 		// Act.
@@ -269,55 +268,11 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		);
 	}
 
-	private function build_icon_button_template(): array {
-		$size = fn ( int $px ) => Size_Prop_Type::generate( [ 'size' => $px, 'unit' => 'px' ] );
-
-		$root_style = Style_Definition::make()->add_variant(
-			Style_Variant::make()->set_breakpoint( 'desktop' )->add_props( [
-				'flex-direction' => String_Prop_Type::generate( 'row' ),
-				'align-items' => String_Prop_Type::generate( 'center' ),
-				'gap' => $size( 8 ),
-				'padding' => $size( 12 ),
-				'border-radius' => $size( 8 ),
-				'border-width' => $size( 1 ),
-				'border-style' => String_Prop_Type::generate( 'solid' ),
-				'border-color' => Color_Prop_Type::generate( '#111111' ),
-			] )
-		);
-
-		return Element_Builder::make( 'e-flexbox' )
-			->part( 'root' )
-			->settings( [
-				'link' => Link_Prop_Type::generate( [
-					'destination' => Url_Prop_Type::generate( '#' ),
-					'isTargetBlank' => Boolean_Prop_Type::generate( false ),
-				] ),
-			] )
-			->local_style( $root_style )
-			->children( [
-				Widget_Builder::make( 'e-svg' )->part( 'icon' )->build(),
-				Widget_Builder::make( 'e-paragraph' )
-					->part( 'label' )
-					->settings( [ 'paragraph' => Escaped_Html_Prop_Type::generate( 'Click me' ) ] )
-					->build(),
-			] )
-			->build();
-	}
-
-	private function strip_builder_defaults( array $node ): array {
-		$node = array_filter( $node, fn ( $value, $key ) => ! (
-			( 'isLocked' === $key && false === $value ) ||
-			( in_array( $key, [ 'editor_settings', 'settings' ], true ) && [] === $value )
-		), ARRAY_FILTER_USE_BOTH );
-
-		if ( isset( $node['elements'] ) ) {
-			$node['elements'] = array_map( fn ( array $child ) => $this->strip_builder_defaults( $child ), $node['elements'] );
-		}
-
-		return $node;
-	}
-
 	private function read_example( string $file ): array {
 		return json_decode( file_get_contents( self::EXAMPLES_DIR . $file ), true );
+	}
+
+	private function read_fixture(): array {
+		return json_decode( file_get_contents( __DIR__ . '/fixtures/icon-button.json' ), true );
 	}
 }

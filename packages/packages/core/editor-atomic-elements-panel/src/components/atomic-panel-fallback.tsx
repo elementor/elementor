@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
+import { ELEMENTS_PANEL_SELECTION, setElementsPanelSelection } from '@elementor/editor-elements-panel';
 
-import { setElementsPanelSelection } from '../elements-panel-selection';
+import { disableLegacyHiding } from '../legacy-hiding/legacy-hiding-state';
 
 type Props = {
 	close: () => Promise< void >;
@@ -8,7 +9,8 @@ type Props = {
 
 export function AtomicPanelFallback( { close }: Props ) {
 	useEffect( () => {
-		setElementsPanelSelection( 'non_atomic' );
+		disableLegacyHiding();
+		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.NON_ATOMIC );
 		close();
 	}, [ close ] );
 

@@ -1,13 +1,20 @@
 name: PR
 
 on:
+  merge_group:
   pull_request:
+    # labeled is kept so run-tests / full-browser-compatibility still start CI.
+    # Other labels must not rerun install/build/lint/jest/phpunit/Playwright (ED-26492).
     types: [opened, synchronize, reopened, ready_for_review, labeled]
     branches:
       - main
       - release/beta
       - release/stable
       - '[0-9].[0-9][0-9]'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'run-tests' && github.event.label.name != 'full-browser-compatibility' && '-label' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && (github.event.action != 'labeled' || github.event.label.name == 'run-tests' || github.event.label.name == 'full-browser-compatibility') }}
 
 permissions:
   contents: read
@@ -17,12 +24,16 @@ permissions:
   statuses: write
   deployments: write
 
+env:
+  CI_TRIGGER_LABELS: '["run-tests","full-browser-compatibility"]'
+
 jobs:
   set-pending-playwright-on-draft:
     name: Set Pending Playwright Status on Draft
     if: |
       github.event.pull_request.draft == true &&
-      github.event.action != 'ready_for_review'
+      github.event.action != 'ready_for_review' &&
+      (github.event.action != 'labeled' || contains(fromJSON('["run-tests","full-browser-compatibility"]'), github.event.label.name))
     runs-on: ubuntu-22.04
     permissions:
       statuses: write
@@ -43,12 +54,16 @@ jobs:
   detect-changes:
     name: Detect changes
     runs-on: ubuntu-22.04
-    if: startsWith( github.repository, 'elementor/' )
+    if: |
+      startsWith( github.repository, 'elementor/' ) &&
+      (github.event.action != 'labeled' || contains(fromJSON('["run-tests","full-browser-compatibility"]'), github.event.label.name))
     outputs:
       js: ${{ steps.filter.outputs.js }}
       php: ${{ steps.filter.outputs.php }}
       playwright: ${{ steps.filter.outputs.playwright }}
       composer: ${{ steps.filter.outputs.composer }}
+      plugin_check: ${{ steps.plugin_check_files.outputs.plugin_check }}
+      plugin_check_files: ${{ steps.plugin_check_files.outputs.plugin_check_files }}
       skip_checks: ${{ steps.filter.outputs.changelog == 'true' && steps.filter.outputs.all_count == steps.filter.outputs.changelog_count && !contains(github.event.pull_request.labels.*.name, 'run-tests') && !contains(github.event.pull_request.labels.*.name, 'full-browser-compatibility') }}
     steps:
       - name: Checkout source code
@@ -57,6 +72,7 @@ jobs:
         uses: dorny/paths-filter@v3
         id: filter
         with:
+          list-files: json
           filters: |
             js:
               - '**/*.{js,ts,jsx,tsx,json}'
@@ -75,6 +91,7 @@ jobs:
             playwright:
               - 'tests/playwright/**'
               - 'tests/elements-regression/**'
+              - 'tests/wp-env/**'
               - '.github/actions/playwright-**'
               - '.github/workflows/playwright-**'
               - '.github/**/*.yml'
@@ -95,6 +112,21 @@ jobs:
             changelog:
               - 'changelog.txt'
               - 'readme.txt'
+            plugin_check:
+              - '**/*.php'
+              - 'readme.txt'
+              - 'composer.json'
+              - 'scripts/vite/shared/plugin-files.mjs'
+              - '.github/workflows/pr.yml'
+              - '.github/plugin-check/**'
+      - name: Resolve Plugin Check files
+        id: plugin_check_files
+        env:
+          FILTERED_FILES: ${{ steps.filter.outputs.plugin_check_files }}
+        run: |
+          FILES=$(echo "${FILTERED_FILES:-[]}" | jq -c 'map(select(test("^(tests|packages|docs|examples|bin)/") | not))')
+          echo "plugin_check_files=$FILES" >> "$GITHUB_OUTPUT"
+          echo "plugin_check=$(echo "$FILES" | jq 'length > 0')" >> "$GITHUB_OUTPUT"
 
   install:
     name: Install dependencies
@@ -222,6 +254,7 @@ jobs:
     needs: [build, detect-changes]
     if: |
       always() &&
+      github.event_name == 'pull_request' &&
       needs.detect-changes.outputs.skip_checks != 'true' &&
       needs.build.result == 'success' &&
       startsWith(github.repository, 'elementor/') &&
@@ -426,6 +459,43 @@ jobs:
       php_versions: '["8.1", "8.4"]'
       multisite: both
 
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-22.04
+    needs: [detect-changes, build]
+    if: |
+      always() &&
+      github.event_name == 'pull_request' &&
+      needs.detect-changes.result == 'success' &&
+      needs.detect-changes.outputs.plugin_check == 'true' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped') &&
+      (github.event.action != 'labeled' || contains(fromJSON('["run-tests","full-browser-compatibility"]'), github.event.label.name))
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+      - name: Download built plugin
+        if: needs.build.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: ./elementor
+      - name: Copy source as plugin
+        if: needs.build.result != 'success'
+        run: |
+          mkdir elementor
+          rsync -a --exclude='/elementor' --exclude='/.git' --exclude='/tests' --exclude='/node_modules' --exclude='/packages' --exclude='/docs' ./ ./elementor/
+      - name: Run Plugin Check
+        continue-on-error: true
+        uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: './elementor'
+          repo-token: ''
+          ignore-warnings: true
+      - name: Gate on findings in changed files
+        env:
+          CHANGED_FILES: ${{ needs.detect-changes.outputs.plugin_check_files }}
+        run: node .github/plugin-check/gate.mjs "${{ runner.temp }}/plugin-check-results.txt" .github/plugin-check/allowlist.json
+
   playwright:
     name: Playwright
     permissions:
@@ -469,9 +539,10 @@ jobs:
   summarize:
     name: Summarize PR checks
     runs-on: ubuntu-22.04
-    needs: [detect-changes, install, build, lint-js, lint-php, jest, js-qunit, phpunit, playwright]
+    needs: [detect-changes, install, build, lint-js, lint-php, jest, js-qunit, phpunit, plugin-check, playwright]
     if: |
-      always() && (
+      always() &&
+      github.event_name == 'pull_request' && (
         needs.install.result == 'failure' ||
         needs.build.result == 'failure' ||
         needs.lint-js.result == 'failure' ||
@@ -479,6 +550,7 @@ jobs:
         needs.jest.result == 'failure' ||
         needs.js-qunit.result == 'failure' ||
         needs.phpunit.result == 'failure' ||
+        needs.plugin-check.result == 'failure' ||
         needs.playwright.result == 'failure'
       )
     permissions:
@@ -496,6 +568,7 @@ jobs:
           JEST_RESULT: ${{ needs.jest.result }}
           QUNIT_RESULT: ${{ needs.js-qunit.result }}
           PHPUNIT_RESULT: ${{ needs.phpunit.result }}
+          PLUGIN_CHECK_RESULT: ${{ needs.plugin-check.result }}
           PLAYWRIGHT_RESULT: ${{ needs.playwright.result }}
         with:
           script: |
@@ -520,6 +593,7 @@ jobs:
               ['Jest', process.env.JEST_RESULT, jobUrl('Jest')],
               ['QUnit', process.env.QUNIT_RESULT, jobUrl('QUnit')],
               ['PHPUnit', process.env.PHPUNIT_RESULT, jobUrl('PHPUnit')],
+              ['Plugin Check', process.env.PLUGIN_CHECK_RESULT, jobUrl('Plugin Check')],
               ['Playwright', process.env.PLAYWRIGHT_RESULT, jobUrl('Playwright')],
             ];
 
@@ -563,11 +637,97 @@ jobs:
       - jest
       - js-qunit
       - phpunit
+      - plugin-check
       - playwright
     if: always() && !cancelled()
     steps:
+      - name: Reuse latest full-run required-check result for non-CI labels
+        if: github.event.action == 'labeled' && !contains(fromJSON(env.CI_TRIGGER_LABELS), github.event.label.name)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sha = context.payload.pull_request.head.sha;
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'pr.yml',
+              head_sha: sha,
+              per_page: 30,
+            });
+
+            const isDetectChanges = (job) =>
+              job.name === 'detect-changes' || job.name === 'Detect changes';
+            const isValidate = (job) => job.name === 'Pull Request Validations';
+
+            const isFullRunFromJobs = (jobList) => {
+              if (!jobList?.length) {
+                return false;
+              }
+              const detect = jobList.find(isDetectChanges);
+              if (!detect) {
+                return false;
+              }
+              return detect.conclusion !== 'skipped' && detect.conclusion !== 'cancelled';
+            };
+
+            for (const run of data.workflow_runs) {
+              if (run.id === context.runId || run.status === 'completed') {
+                continue;
+              }
+
+              const inProgressJobs = await github.rest.actions.listJobsForWorkflowRun({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: run.id,
+                per_page: 100,
+              });
+
+              if (isFullRunFromJobs(inProgressJobs.data.jobs)) {
+                core.setFailed(
+                  `Full pr.yml run ${run.html_url} is still in progress; re-run this check when it finishes`
+                );
+                return;
+              }
+            }
+
+            let fullRun;
+            let validateConclusion;
+
+            for (const run of data.workflow_runs) {
+              if (run.id === context.runId || run.status !== 'completed') {
+                continue;
+              }
+
+              const jobs = await github.rest.actions.listJobsForWorkflowRun({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: run.id,
+                per_page: 100,
+              });
+
+              if (!isFullRunFromJobs(jobs.data.jobs)) {
+                continue;
+              }
+
+              fullRun = run;
+              const validate = jobs.data.jobs.find(isValidate);
+              validateConclusion = validate?.conclusion ?? run.conclusion;
+              break;
+            }
+
+            if (validateConclusion !== 'success') {
+              core.setFailed(
+                fullRun
+                  ? `Latest full pr.yml run ${fullRun.html_url} concluded ${validateConclusion}`
+                  : `No completed full pr.yml run for ${sha}; light labeled runs cannot pass Pull Request Validations`
+              );
+            }
+
       - name: Resolve pending Playwright commit status
-        if: github.event.pull_request.draft == false
+        if: |
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.draft == false &&
+          (github.event.action != 'labeled' || contains(fromJSON(env.CI_TRIGGER_LABELS), github.event.label.name))
         continue-on-error: true
         uses: actions/github-script@v7
         env:
@@ -602,6 +762,7 @@ jobs:
               target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             });
       - name: Validate required checks
+        if: github.event.action != 'labeled' || contains(fromJSON(env.CI_TRIGGER_LABELS), github.event.label.name)
         env:
           DETECT_CHANGES_RESULT: ${{ needs.detect-changes.result }}
           INSTALL_RESULT: ${{ needs.install.result }}
@@ -612,6 +773,8 @@ jobs:
           QUNIT_RESULT: ${{ needs.js-qunit.result }}
           PHPUNIT_RESULT: ${{ needs.phpunit.result }}
           PLAYWRIGHT_RESULT: ${{ needs.playwright.result }}
+          PLUGIN_CHECK_RESULT: ${{ needs.plugin-check.result }}
+          PLUGIN_CHECK_CHANGED: ${{ needs.detect-changes.outputs.plugin_check == 'true' }}
           JS_CHANGED: ${{ needs.detect-changes.outputs.js == 'true' }}
           PHP_CHANGED: ${{ needs.detect-changes.outputs.php == 'true' }}
           PLAYWRIGHT_ONLY_EVENT: ${{ github.event.action == 'ready_for_review' }}
@@ -649,6 +812,13 @@ jobs:
                   FAILED=1
                 fi
               done
+            fi
+          fi
+
+          if [ "$PLAYWRIGHT_ONLY_EVENT" != "true" ] && [ "$PLUGIN_CHECK_CHANGED" = "true" ] && [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            if [ "$PLUGIN_CHECK_RESULT" != "success" ]; then
+              echo "Plugin Check was required but result was: $PLUGIN_CHECK_RESULT"
+              FAILED=1
             fi
           fi
 

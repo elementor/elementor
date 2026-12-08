@@ -4,11 +4,9 @@ import { __useActiveDocument as useActiveDocument } from '@elementor/editor-docu
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { POST_PER_PAGE } from '../../../../api/post';
-import {
-	ContentPanelCoordinatorProvider,
-	useContentPanelCoordinator,
-} from '../../../../contexts/content-panel-coordinator';
+import { ContentPanelCoordinatorProvider } from '../../../../contexts/content-panel-coordinator';
 import { PostListContextProvider } from '../../../../contexts/post-list-context';
+import { SiteContentSectionToolbarProvider } from '../../../../contexts/site-content-section-toolbar';
 import { usePosts } from '../../../../hooks/use-posts';
 import useUser from '../../../../hooks/use-user';
 import PostsCollapsibleList from '../posts-collapsible-list';
@@ -100,32 +98,6 @@ jest.mock( '../../../../hooks/use-user', () => ( {
 const renderList = ( ui: React.ReactElement ) =>
 	renderWithQuery( <ContentPanelCoordinatorProvider>{ ui }</ContentPanelCoordinatorProvider> );
 
-function SearchHarness() {
-	const { setSearchQuery } = useContentPanelCoordinator();
-
-	return (
-		<>
-			<button type="button" onClick={ () => setSearchQuery( 'missing' ) }>
-				Search missing
-			</button>
-			<PostsCollapsibleList isOpenByDefault />
-		</>
-	);
-}
-
-function SortHarness() {
-	const { setSiteContentSort } = useContentPanelCoordinator();
-
-	return (
-		<>
-			<button type="button" onClick={ () => setSiteContentSort( 'newest' ) }>
-				Sort newest
-			</button>
-			<PostsCollapsibleList isOpenByDefault />
-		</>
-	);
-}
-
 const defaultUsePostsValue = {
 	isLoading: false,
 	data: {
@@ -193,6 +165,79 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		expect( postInList ).not.toBeInTheDocument();
 	} );
 
+	it( 'shows empty state when drill-in list has no pages', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="page">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'page' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Create your first page to start building your website.' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Create a page' } ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows empty state when drill-in list has no posts', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="post">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'post' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No posts yet' ) ).toBeInTheDocument();
+		expect(
+			screen.getByText( 'Create your first post to share articles, news, and updates.' )
+		).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Create a post' } ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'hides empty state while creating a page on an empty list', () => {
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			data: {
+				posts: [],
+				total: 0,
+			},
+		} );
+
+		renderList(
+			<PostListContextProvider setError={ () => {} } type="page">
+				<SiteContentSectionToolbarProvider statusFilterCountSlugs={ [ 'page' ] }>
+					<PostsCollapsibleList layout="flat" />
+				</SiteContentSectionToolbarProvider>
+			</PostListContextProvider>
+		);
+
+		expect( screen.getByText( 'No pages yet' ) ).toBeInTheDocument();
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'New Page' } ) );
+
+		expect( screen.queryByText( 'No pages yet' ) ).not.toBeInTheDocument();
+		expect( screen.getByDisplayValue( 'New Page' ) ).toBeInTheDocument();
+	} );
+
 	it( 'should render open list with home icon and page status', () => {
 		// Act.
 		renderList( <PostsCollapsibleList isOpenByDefault={ true } /> );
@@ -204,7 +249,7 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 
 		expect( items.length ).toBe( 2 );
 		expect( items[ 0 ] ).toHaveTextContent( 'Home' );
-		expect( items[ 0 ] ).toHaveTextContent( 'Homepage' );
+		expect( screen.getByRole( 'button', { name: 'Homepage' } ) ).toBeInTheDocument();
 		expect( items[ 1 ] ).toHaveTextContent( 'About' );
 		expect( items[ 1 ] ).toHaveTextContent( 'Draft' );
 	} );
@@ -221,7 +266,7 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		const addNewButton = screen.getByRole( 'button', { name: 'New Page' } );
 		fireEvent.click( addNewButton );
 
-		const input = screen.getByRole( 'textbox' );
+		const input = screen.getByDisplayValue( 'New Page' );
 
 		if ( ! input || ! ( input instanceof HTMLInputElement ) ) {
 			throw new Error( 'No input field found.' );
@@ -281,7 +326,7 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 		fireEvent.click( duplicateButton );
 
 		// Assert.
-		const input = await screen.findByRole( 'textbox' );
+		const input = await screen.findByDisplayValue( 'Home copy' );
 
 		expect( input ).toHaveValue( 'Home copy' );
 	} );
@@ -334,15 +379,104 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 
 		renderList(
 			<PostListContextProvider type={ 'page' } setError={ () => {} }>
-				<SearchHarness />
+				<PostsCollapsibleList isOpenByDefault />
 			</PostListContextProvider>
 		);
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Search missing' } ) );
+		fireEvent.change( screen.getByRole( 'textbox', { name: 'Search' } ), {
+			target: { value: 'missing' },
+		} );
 
 		await waitFor(
 			() => {
 				expect( screen.getByText( 'No results found' ) ).toBeInTheDocument();
+			},
+			{ timeout: 500 }
+		);
+	} );
+
+	it( 'marks the list as busy and hides no-results while a new search is loading', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			isPlaceholderData: true,
+		} as ReturnType< typeof usePosts > );
+
+		// Act.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		const list = screen.getByRole( 'list' );
+
+		expect( list ).toHaveAttribute( 'aria-busy', 'true' );
+		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+		expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'does not mark the list as busy once results are loaded', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			...defaultUsePostsValue,
+			isPlaceholderData: false,
+		} as ReturnType< typeof usePosts > );
+
+		// Act.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		const list = screen.getByRole( 'list' );
+
+		expect( list ).toHaveAttribute( 'aria-busy', 'false' );
+		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+	} );
+
+	it( 'announces "No results found" through a polite live region', () => {
+		// Arrange.
+		jest.mocked( usePosts ).mockReturnValue( {
+			isLoading: false,
+			data: { posts: [], total: 0 },
+		} as unknown as ReturnType< typeof usePosts > );
+
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		fireEvent.change( screen.getByRole( 'textbox', { name: 'Search' } ), { target: { value: 'missing' } } );
+
+		// Assert.
+		return waitFor(
+			() => {
+				expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'No results found' );
+			},
+			{ timeout: 500 }
+		);
+	} );
+
+	it( 'announces the result count when a search narrows the list', async () => {
+		// Arrange.
+		renderList(
+			<PostListContextProvider type={ 'page' } setError={ () => {} }>
+				<PostsCollapsibleList isOpenByDefault />
+			</PostListContextProvider>
+		);
+
+		// Act.
+		fireEvent.change( screen.getByRole( 'textbox', { name: 'Search' } ), { target: { value: 'about' } } );
+
+		// Assert.
+		await waitFor(
+			() => {
+				expect( screen.getByRole( 'status' ) ).toHaveTextContent( '2 results' );
 			},
 			{ timeout: 500 }
 		);
@@ -359,11 +493,12 @@ describe( '@elementor/editor-site-navigation - PostsCollapsibleList', () => {
 
 		renderList(
 			<PostListContextProvider type={ 'page' } setError={ () => {} }>
-				<SortHarness />
+				<PostsCollapsibleList isOpenByDefault />
 			</PostListContextProvider>
 		);
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Sort newest' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Sort' } ) );
+		fireEvent.click( screen.getByRole( 'menuitemradio', { name: /Newest/i } ) );
 
 		await waitFor( () => {
 			expect( screen.queryByText( 'No results found' ) ).not.toBeInTheDocument();

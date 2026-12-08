@@ -6,7 +6,9 @@ import { pathToFileURL } from 'node:url';
 
 import { build as viteBuild } from 'vite-plus';
 
+import { buildMotionEntries } from '../motion/build-motion.mjs';
 import { createChunkConfig, createEntryConfig, CHUNKS_OUTPUT_DIR } from './create-config.mjs';
+import { resolveModes } from './shared/build-modes.mjs';
 import { generateEiconsFile } from './shared/eicons.mjs';
 import { BASE_ENTRIES, FRONTEND_ENTRIES, QUNIT_ENTRIES } from './shared/entries.mjs';
 import { ASSETS_JS } from './shared/paths.mjs';
@@ -27,6 +29,8 @@ import {
  */
 const RUNTIME_PLACEHOLDER_NAMES = [ 'webpack.runtime.js', 'webpack.runtime.min.js' ];
 const RUNTIME_PLACEHOLDER_SOURCE = '/* Elementor bundles are self-contained; this file exists for the elementor-webpack-runtime handle. */\n';
+
+const MOTION_TARGETS = [ 'base', 'frontend' ];
 
 const TARGETS = {
 	base: { entries: BASE_ENTRIES, emitStrings: true },
@@ -165,14 +169,6 @@ async function buildTarget( targetName, { isProduction, watch } ) {
 	return watchers;
 }
 
-function resolveModes( { devOnly, prodOnly } ) {
-	if ( devOnly ) {
-		return [ false ];
-	}
-
-	return prodOnly ? [ true ] : [ false, true ];
-}
-
 export async function buildScripts( { targets, watch, devOnly, prodOnly, clean } ) {
 	if ( clean && ! watch ) {
 		cleanBundleOutput();
@@ -182,6 +178,10 @@ export async function buildScripts( { targets, watch, devOnly, prodOnly, clean }
 	// The frontend entries import the generated icon module, so it has to exist before bundling.
 	generateEiconsFile();
 	copyElementorOneLocales();
+
+	if ( targets.some( ( targetName ) => MOTION_TARGETS.includes( targetName ) ) ) {
+		await buildMotionEntries( { devOnly, prodOnly } );
+	}
 
 	const watchers = [];
 	const modes = resolveModes( { devOnly, prodOnly } );

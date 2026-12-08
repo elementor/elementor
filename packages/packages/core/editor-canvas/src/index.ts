@@ -22,6 +22,10 @@ export {
 	type NestedTemplatedElementConfig,
 } from './legacy/create-nested-templated-element-type';
 export { registerElementType, registerModelExtensions } from './legacy/init-legacy-views';
+export {
+	type ElementRenderClassesResolver,
+	registerElementRenderClassesResolver,
+} from './legacy/element-render-classes';
 export { waitForChildrenToComplete } from './legacy/twig-rendering-utils';
 export * from './legacy/types';
 export { createPropsResolver, type PropsResolver } from './renderers/create-props-resolver';

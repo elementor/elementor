@@ -46,6 +46,7 @@
     "@elementor/editor-default-styles": "4.5.0",
     "@elementor/editor-current-user": "4.5.0",
     "@elementor/editor-documents": "4.5.0",
+    "@elementor/editor-elements-panel": "4.5.0",
     "@elementor/editor-global-classes": "4.5.0",
     "@elementor/editor-notifications": "4.5.0",
     "@elementor/editor-panels": "4.5.0",
@@ -54,7 +55,7 @@
     "@elementor/editor-v1-adapters": "4.5.0",
     "@elementor/events": "4.5.0",
     "@elementor/http-client": "4.5.0",
-    "@elementor/icons": "~1.78.1",
+    "@elementor/icons": "~1.79.0",
     "@elementor/query": "4.5.0",
     "@elementor/ui": "1.41.4",
     "@wordpress/i18n": "^5.13.0"

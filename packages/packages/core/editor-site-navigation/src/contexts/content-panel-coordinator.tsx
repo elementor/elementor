@@ -1,14 +1,7 @@
 import * as React from 'react';
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 
 import { type Slug } from '../api/post';
-import { DEFAULT_SITE_CONTENT_SORT, type SiteContentSortOption } from '../site-content-sort';
-import {
-	EMPTY_SITE_CONTENT_STATUS_FILTERS,
-	type SiteContentSelectableStatus,
-	type SiteContentStatusFilters,
-	toggleSiteContentStatusFilter,
-} from '../site-content-status-filter';
 
 export type ContentPanelSectionId = Slug | ( string & {} );
 
@@ -18,98 +11,96 @@ type SectionHandlers = {
 };
 
 type ContentPanelCoordinatorValue = {
-	clearActiveToolbarFilters: () => void;
-	clearSiteContentSort: () => void;
-	clearStatusFilters: () => void;
+	clearPendingCreate: () => void;
 	registerSection: ( type: ContentPanelSectionId, handlers: SectionHandlers ) => void;
 	requestCreate: ( type: ContentPanelSectionId ) => void;
-	searchQuery: string;
-	setSearchQuery: ( query: string ) => void;
-	setSiteContentSort: ( sort: SiteContentSortOption ) => void;
-	siteContentSort: SiteContentSortOption;
-	statusFilters: SiteContentStatusFilters;
-	toggleStatusFilter: ( filter: SiteContentSelectableStatus ) => void;
 	unregisterSection: ( type: ContentPanelSectionId ) => void;
 };
 
 const ContentPanelCoordinatorContext = createContext< ContentPanelCoordinatorValue | null >( null );
 
-export function ContentPanelCoordinatorProvider( { children }: { children: ReactNode } ) {
+type ContentPanelCoordinatorProviderProps = {
+	children: ReactNode;
+	clearPendingCreateRef?: React.MutableRefObject< ( () => void ) | undefined >;
+	onNavigateToSection?: ( type: ContentPanelSectionId ) => void;
+};
+
+export function ContentPanelCoordinatorProvider( {
+	children,
+	clearPendingCreateRef,
+	onNavigateToSection,
+}: ContentPanelCoordinatorProviderProps ) {
+	const pendingCreateSectionRef = useRef< ContentPanelSectionId | null >( null );
 	const sectionsRef = useRef( new Map< ContentPanelSectionId, SectionHandlers >() );
-	const [ searchQuery, setSearchQuery ] = useState( '' );
-	const [ siteContentSort, setSiteContentSortState ] = useState< SiteContentSortOption >( DEFAULT_SITE_CONTENT_SORT );
-	const [ statusFilters, setStatusFilters ] = useState< SiteContentStatusFilters >(
-		EMPTY_SITE_CONTENT_STATUS_FILTERS
-	);
 
-	const registerSection = useCallback( ( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
-		sectionsRef.current.set( type, handlers );
+	const clearPendingCreate = useCallback( () => {
+		pendingCreateSectionRef.current = null;
 	}, [] );
 
-	const unregisterSection = useCallback( ( type: ContentPanelSectionId ) => {
-		sectionsRef.current.delete( type );
-	}, [] );
-
-	const requestCreate = useCallback( ( type: ContentPanelSectionId ) => {
-		const handlers = sectionsRef.current.get( type );
-
-		if ( ! handlers ) {
+	useEffect( () => {
+		if ( ! clearPendingCreateRef ) {
 			return;
 		}
 
+		clearPendingCreateRef.current = clearPendingCreate;
+
+		return () => {
+			clearPendingCreateRef.current = undefined;
+		};
+	}, [ clearPendingCreate, clearPendingCreateRef ] );
+
+	const runPendingCreate = useCallback( ( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
+		if ( pendingCreateSectionRef.current !== type ) {
+			return;
+		}
+
+		pendingCreateSectionRef.current = null;
 		handlers.setExpanded( true );
 		handlers.startCreate();
 	}, [] );
 
-	const clearActiveToolbarFilters = useCallback( () => {
-		setSiteContentSortState( DEFAULT_SITE_CONTENT_SORT );
-		setStatusFilters( EMPTY_SITE_CONTENT_STATUS_FILTERS );
+	const registerSection = useCallback(
+		( type: ContentPanelSectionId, handlers: SectionHandlers ) => {
+			sectionsRef.current.set( type, handlers );
+			runPendingCreate( type, handlers );
+		},
+		[ runPendingCreate ]
+	);
+
+	const unregisterSection = useCallback( ( type: ContentPanelSectionId ) => {
+		sectionsRef.current.delete( type );
+
+		if ( pendingCreateSectionRef.current === type ) {
+			pendingCreateSectionRef.current = null;
+		}
 	}, [] );
 
-	const clearSiteContentSort = useCallback( () => {
-		setSiteContentSortState( DEFAULT_SITE_CONTENT_SORT );
-	}, [] );
+	const requestCreate = useCallback(
+		( type: ContentPanelSectionId ) => {
+			onNavigateToSection?.( type );
 
-	const clearStatusFilters = useCallback( () => {
-		setStatusFilters( EMPTY_SITE_CONTENT_STATUS_FILTERS );
-	}, [] );
+			const handlers = sectionsRef.current.get( type );
 
-	const setSiteContentSort = useCallback( ( sort: SiteContentSortOption ) => {
-		setSiteContentSortState( sort );
-	}, [] );
+			if ( handlers ) {
+				handlers.setExpanded( true );
+				handlers.startCreate();
+				pendingCreateSectionRef.current = null;
+				return;
+			}
 
-	const toggleStatusFilter = useCallback( ( filter: SiteContentSelectableStatus ) => {
-		setStatusFilters( ( current ) => toggleSiteContentStatusFilter( current, filter ) );
-	}, [] );
+			pendingCreateSectionRef.current = type;
+		},
+		[ onNavigateToSection ]
+	);
 
 	const value = useMemo(
 		() => ( {
-			clearActiveToolbarFilters,
-			clearSiteContentSort,
-			clearStatusFilters,
+			clearPendingCreate,
 			registerSection,
 			requestCreate,
-			searchQuery,
-			setSearchQuery,
-			setSiteContentSort,
-			siteContentSort,
-			statusFilters,
-			toggleStatusFilter,
 			unregisterSection,
 		} ),
-		[
-			clearActiveToolbarFilters,
-			clearSiteContentSort,
-			clearStatusFilters,
-			registerSection,
-			requestCreate,
-			searchQuery,
-			siteContentSort,
-			setSiteContentSort,
-			statusFilters,
-			toggleStatusFilter,
-			unregisterSection,
-		]
+		[ clearPendingCreate, registerSection, requestCreate, unregisterSection ]
 	);
 
 	return (

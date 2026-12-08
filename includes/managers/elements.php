@@ -2,6 +2,7 @@
 namespace Elementor;
 
 use Elementor\Includes\Elements\Container;
+use Elementor\Modules\EditorExperience\Module as EditorExperienceModule;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -19,6 +20,7 @@ class Elements_Manager {
 
 	const CATEGORY_ATOMIC_ELEMENTS = 'v4-elements';
 	const CATEGORY_ATOMIC_FORM = 'atomic-form';
+	const CATEGORY_ATOMIC_WIDGETS = 'atomic-widgets';
 	const CATEGORY_FAVORITES = 'favorites';
 	const CATEGORY_ANGIE_WIDGETS = 'angie-widgets';
 	const CATEGORY_CUSTOM_WIDGETS = 'custom-widgets';
@@ -387,17 +389,20 @@ class Elements_Manager {
 		 */
 		do_action( 'elementor/elements/categories_registered', $this );
 
+		$this->promote_category_after( self::CATEGORY_ATOMIC_WIDGETS, [ self::CATEGORY_ATOMIC_FORM, self::CATEGORY_ATOMIC_ELEMENTS ] );
+
 		$after_candidates = Plugin::$instance->experiments->is_feature_active( 'e_atomic_elements' )
-			? [ self::CATEGORY_ATOMIC_FORM, self::CATEGORY_ATOMIC_ELEMENTS ]
+			? [ self::CATEGORY_ATOMIC_WIDGETS, self::CATEGORY_ATOMIC_FORM, self::CATEGORY_ATOMIC_ELEMENTS ]
 			: [ self::CATEGORY_BASIC ];
 
 		$this->promote_category_after( self::CATEGORY_ANGIE_WIDGETS, $after_candidates );
 		$this->promote_category_after( self::CATEGORY_CUSTOM_WIDGETS, $after_candidates );
 
-		if ( ! Utils::has_pro() && Plugin::$instance->experiments->is_feature_active( 'e_atomic_elements' ) ) {
+		if ( ! Utils::has_pro() && Plugin::$instance->experiments->is_feature_active( 'e_atomic_elements' ) && ! EditorExperienceModule::is_active() ) {
 			$this->promote_category_after( self::CATEGORY_PRO_ELEMENTS, [
 				self::CATEGORY_CUSTOM_WIDGETS,
 				self::CATEGORY_ANGIE_WIDGETS,
+				self::CATEGORY_ATOMIC_WIDGETS,
 				self::CATEGORY_ATOMIC_FORM,
 				self::CATEGORY_ATOMIC_ELEMENTS,
 			] );

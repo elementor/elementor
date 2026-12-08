@@ -1,11 +1,7 @@
 import { type V1ElementData } from '@elementor/editor-elements';
 
 import { prepareWidgetTemplateForInsert } from '../prepare-widget-template-for-insert';
-import {
-	createIconButtonDefinition as createDefinition,
-	GLOBAL_CLASS_ID,
-	LOCAL_ROOT_STYLE,
-} from './icon-button-definition-fixture';
+import { createIconButtonDefinition as createDefinition, GLOBAL_CLASS_ID } from './icon-button-definition-fixture';
 
 function collectIds( element: V1ElementData ): string[] {
 	return [ element.id, ...( element.elements ?? [] ).flatMap( collectIds ) ];
@@ -41,7 +37,7 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		expect( result.elements?.every( ( child ) => Array.isArray( child.elements ) ) ).toBe( true );
 	} );
 
-	it( 'remaps local style placeholders to element-scoped ids and keeps global classes', () => {
+	it( 'adds no local styles and keeps global classes', () => {
 		// Arrange.
 		const definition = createDefinition();
 
@@ -49,31 +45,38 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		const result = prepareWidgetTemplateForInsert( definition );
 
 		// Assert.
-		const styleIds = Object.keys( result.styles ?? {} );
-
-		expect( styleIds ).toHaveLength( 1 );
-		expect( styleIds[ 0 ] ).toMatch( new RegExp( `^e-${ result.id }-.+$` ) );
-		expect( result.styles?.[ styleIds[ 0 ] ].id ).toBe( styleIds[ 0 ] );
-		expect( result.styles?.[ styleIds[ 0 ] ].variants ).toEqual( LOCAL_ROOT_STYLE.variants );
-		expect( result.settings?.classes ).toEqual( {
-			$$type: 'classes',
-			value: [ styleIds[ 0 ], GLOBAL_CLASS_ID ],
-		} );
-		expect( definition.template.styles ).toEqual( { 'local-root': LOCAL_ROOT_STYLE } );
+		expect( result.styles ).toBeUndefined();
+		expect( result.elements?.some( ( child ) => child.styles ) ).toBe( false );
+		expect( result.settings?.classes ).toEqual( { $$type: 'classes', value: [ GLOBAL_CLASS_ID ] } );
 	} );
 
-	it( 'stamps the widget marker on the root only and keeps parts', () => {
+	it( 'stamps the widget marker with the preset defaults on the root only and keeps parts', () => {
 		// Arrange.
 		const definition = createDefinition();
+
+		// Act.
+		const result = prepareWidgetTemplateForInsert( definition );
+
+		// Assert.
+		expect( result.widget ).toEqual( {
+			id: 'elementor/icon-button',
+			version: 1,
+			values: { presets: { button_style: 'filled' } },
+		} );
+		expect( result.part ).toBe( 'root' );
+		expect( result.elements?.map( ( child ) => child.part ) ).toEqual( [ 'icon', 'label' ] );
+		expect( result.elements?.some( ( child ) => 'widget' in child ) ).toBe( false );
+	} );
+
+	it( 'omits values for a definition without presets', () => {
+		// Arrange.
+		const definition = { ...createDefinition(), style: undefined };
 
 		// Act.
 		const result = prepareWidgetTemplateForInsert( definition );
 
 		// Assert.
 		expect( result.widget ).toEqual( { id: 'elementor/icon-button', version: 1 } );
-		expect( result.part ).toBe( 'root' );
-		expect( result.elements?.map( ( child ) => child.part ) ).toEqual( [ 'icon', 'label' ] );
-		expect( result.elements?.some( ( child ) => 'widget' in child ) ).toBe( false );
 	} );
 
 	it( 'locks every part except the root, and leaves slot content unlocked', () => {
@@ -120,6 +123,5 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 
 		// Assert.
 		expect( collectIds( first ) ).not.toEqual( collectIds( second ) );
-		expect( Object.keys( first.styles ?? {} ) ).not.toEqual( Object.keys( second.styles ?? {} ) );
 	} );
 } );

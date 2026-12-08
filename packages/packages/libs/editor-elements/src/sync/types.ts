@@ -76,6 +76,7 @@ export type V1Element = {
 	view?: {
 		el?: HTMLElement;
 		_index?: number;
+		render?: () => void;
 		getDomElement?: () => {
 			get?: ( index: number ) => HTMLElement | undefined;
 		};
@@ -125,6 +126,7 @@ export type AnimationPresetPropValue = {
 	value: {
 		effect: StringPropValue;
 		custom_effect?: PropValue;
+		code_effect?: PropValue;
 		type: StringPropValue;
 		direction: StringPropValue;
 		timing_config: TimingConfigPropValue;

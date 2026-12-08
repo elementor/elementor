@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
 
 import { type WidgetConfig, type WidgetsCache } from './get-atomic-widgets';
+import { getCoreVersion, isWidgetNew } from './is-widget-new';
 
 export type ElementTile = {
 	elType: string;
@@ -15,6 +16,7 @@ export type ElementTile = {
 	showInPanel?: boolean;
 	hideOnSearch?: boolean;
 	atomic?: boolean;
+	isNew?: boolean;
 	promotionType?: string;
 };
 
@@ -34,21 +36,21 @@ const FORM_GROUP_ID = 'form';
 const FORM_CATEGORY = 'atomic-form';
 
 const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
-	{ id: 'layout', title: __( 'Layout', 'elementor' ), widgetTypes: [ 'e-flexbox', 'e-div-block', 'e-grid' ] },
+	{ id: 'layout', title: __( 'Layout', 'elementor' ), widgetTypes: [ 'e-div-block', 'e-flexbox', 'e-grid' ] },
 	{
 		id: 'basic',
-		title: __( 'Basic', 'elementor' ),
+		title: __( 'Content', 'elementor' ),
 		widgetTypes: [ 'e-heading', 'e-paragraph', 'e-image', 'e-svg', 'e-button', 'e-divider' ],
 	},
 	{
 		id: 'media',
 		title: __( 'Media', 'elementor' ),
-		widgetTypes: [ 'e-self-hosted-video', 'e-background-video', 'e-youtube', 'e-google-maps' ],
+		widgetTypes: [ 'e-youtube', 'e-self-hosted-video', 'e-background-video', 'e-google-maps' ],
 	},
 	{
 		id: 'interactive',
 		title: __( 'Interactive', 'elementor' ),
-		widgetTypes: [ 'e-tabs', 'e-accordion', 'e-menu', 'e-list', 'e-collection-loop', 'e-carousel' ],
+		widgetTypes: [ 'e-tabs', 'e-accordion', 'e-list', 'e-menu', 'e-collection-loop', 'e-carousel' ],
 	},
 	{ id: FORM_GROUP_ID, title: __( 'Form', 'elementor' ), widgetTypes: [ 'e-form' ] },
 	{ id: FALLBACK_GROUP_ID, title: __( 'Atomic Elements', 'elementor' ), widgetTypes: [] },
@@ -56,6 +58,7 @@ const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
 
 export function groupWidgets( widgets: WidgetsCache, lockedTiles: PromotionTile[] = [] ): ElementGroup[] {
 	const tilesByGroup = new Map< string, ElementTile[] >();
+	const coreVersion = getCoreVersion();
 
 	const placedTiles = [
 		...Object.entries( widgets ).map( ( [ widgetType, widget ] ) => ( {
@@ -73,6 +76,7 @@ export function groupWidgets( widgets: WidgetsCache, lockedTiles: PromotionTile[
 				showInPanel: widget.show_in_panel,
 				hideOnSearch: widget.hide_on_search,
 				atomic: !! widget.atomic,
+				isNew: isWidgetNew( widget.new_until_version, coreVersion ),
 			},
 		} ) ),
 		...lockedTiles.map( ( { tile, categories } ) => ( {
@@ -81,15 +85,42 @@ export function groupWidgets( widgets: WidgetsCache, lockedTiles: PromotionTile[
 		} ) ),
 	];
 
+	const seenWidgetTypes = new Set< string >();
+
 	placedTiles.forEach( ( { groupId, tile } ) => {
+		if ( seenWidgetTypes.has( tile.widgetType ) ) {
+			return;
+		}
+
+		seenWidgetTypes.add( tile.widgetType );
 		tilesByGroup.set( groupId, [ ...( tilesByGroup.get( groupId ) ?? [] ), tile ] );
 	} );
 
-	return GROUPS.filter( ( { id } ) => tilesByGroup.has( id ) ).map( ( { id, title } ) => ( {
+	return GROUPS.filter( ( { id } ) => tilesByGroup.has( id ) ).map( ( { id, title, widgetTypes } ) => ( {
 		id,
 		title,
-		tiles: tilesByGroup.get( id ) ?? [],
+		tiles: sortByInventory( tilesByGroup.get( id ) ?? [], widgetTypes ),
 	} ) );
+}
+
+function sortByInventory( tiles: ElementTile[], widgetTypes: string[] ) {
+	const position = ( { widgetType }: ElementTile ) => {
+		const index = widgetTypes.indexOf( widgetType );
+
+		return index === -1 ? Infinity : index;
+	};
+
+	// Array.prototype.sort is stable, so unlisted tiles keep their original order after the listed ones.
+	return [ ...tiles ].sort( ( a, b ) => {
+		const positionA = position( a );
+		const positionB = position( b );
+
+		if ( positionA === positionB ) {
+			return 0;
+		}
+
+		return positionA < positionB ? -1 : 1;
+	} );
 }
 
 function resolveGroupId( widgetType: string, categories: string[] = [] ) {

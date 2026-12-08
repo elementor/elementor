@@ -1,4 +1,5 @@
 import { isWidgetNew as checkIsWidgetNew } from './utils/is-widget-new';
+import { filterCollections } from './utils/filter-collections';
 
 var PanelElementsCategoriesCollection = require( './collections/categories' ),
 	PanelElementsElementsCollection = require( './collections/elements' ),
@@ -41,6 +42,15 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 		this.initElementsCollection();
 
 		this.initCategoriesCollection();
+
+		// Applies the `panel/elements/collections` filter before the region views read the collections.
+		const filtered = filterCollections( {
+			elementsCollection: this.elementsCollection,
+			categoriesCollection: this.categoriesCollection,
+		} );
+
+		this.elementsCollection = filtered.elementsCollection;
+		this.categoriesCollection = filtered.categoriesCollection;
 
 		this.initRegionViews();
 	},
@@ -120,6 +130,19 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 					promotionType: type,
 					widgetType: widget.name,
 				} );
+			} );
+		} );
+
+		( elementor.config.compositeWidgetsPanelItems || [] ).forEach( ( widget ) => {
+			elementsCollection.add( {
+				name: widget.name,
+				title: widget.title,
+				icon: widget.icon,
+				categories: widget.categories,
+				elType: widget.elType,
+				custom: widget.custom,
+				disabled: widget.disabled,
+				keywords: [],
 			} );
 		} );
 

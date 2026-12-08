@@ -4,11 +4,17 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Core\Base\Document;
 use Elementor\Core\Utils\Document\Document_Mutator;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Code effects are dropped by any document save that is not marked with `Code_Effect_Authoring::run()`.
+ * MCP abilities that write elements must save through `elements_preserving_live_status()`, or wrap their own
+ * save in `Code_Effect_Authoring::run()`, otherwise the code effects they apply are stripped.
+ */
 class Document_Mutation_Save {
 
 	/**
@@ -19,7 +25,9 @@ class Document_Mutation_Save {
 		Document $document,
 		array $elements
 	) {
-		return self::ensure_document( $mutator->save_as_draft( $document, $elements, true ) );
+		return self::ensure_document( Code_Effect_Authoring::run(
+			fn() => $mutator->save_as_draft( $document, $elements, true )
+		) );
 	}
 
 	/**

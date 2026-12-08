@@ -316,15 +316,7 @@ $remote-templates-items-space: 30px;
 
 	&[data-template-source="empty"] {
 
-		#elementor-template-library-order-toolbar-local,
-		#elementor-template-library-footer-banner {
-			display: none;
-		}
-	}
-
-	&.elementor-templates-filter-active {
-
-		#elementor-template-library-footer-banner {
+		#elementor-template-library-order-toolbar-local {
 			display: none;
 		}
 	}
@@ -2072,19 +2064,6 @@ label.elementor-template-library-order-label {
 
 	@media (max-height: 700px) {
 		display: none;
-	}
-}
-
-#elementor-template-library-footer-banner {
-	padding-block-end: 45px;
-
-	i {
-		font-size: 56px;
-		margin-block-start: 40px;
-	}
-
-	.elementor-nerd-box-icon {
-		margin-block-start: 70px;
 	}
 }
 

@@ -1,6 +1,7 @@
 'use strict';
 
 import { getActiveBreakpoint } from './interactions-breakpoints.js';
+import * as motionEngine from './motion-engine.js';
 
 export function config() {
 	return window.ElementorInteractionsConfig?.constants ?? {};
@@ -18,30 +19,27 @@ export function extractInteractionId( interaction ) {
 	return null;
 }
 
-function motionFunc( name ) {
-	if ( 'function' !== typeof window?.Motion?.[ name ] ) {
-		return undefined;
-	}
-	return window?.Motion?.[ name ];
-}
-
+/**
+ * @deprecated 4.5.0 - kept for Elementor Pro versions that read it from elementorModules.interactions.
+ */
 export function getAnimateFunction() {
-	return motionFunc( 'animate' );
+	return motionEngine.resolve( 'animate' );
 }
 
+/**
+ * @deprecated 4.5.0 - kept for Elementor Pro versions that read it from elementorModules.interactions.
+ */
 export function getInViewFunction() {
-	return motionFunc( 'inView' );
+	return motionEngine.resolve( 'inView' );
 }
 
-export function waitForAnimateFunction( callback, maxAttempts = 10 ) {
-	if ( getAnimateFunction() ) {
-		callback();
-		return;
-	}
-
-	if ( maxAttempts > 0 ) {
-		setTimeout( () => waitForAnimateFunction( callback, maxAttempts - 1 ), 100 );
-	}
+/**
+ * @deprecated 4.5.0 - kept for Elementor Pro versions that read it from elementorModules.interactions.
+ * @param {Function} callback
+ * @param {number}   maxAttempts
+ */
+export function waitForAnimateFunction( callback, maxAttempts ) {
+	motionEngine.whenReady( callback, maxAttempts );
 }
 
 export function parseInteractionsData( data ) {
@@ -302,6 +300,7 @@ export function preserveTransformKeyframes( keyframes, baseline ) {
 // Expose on elementorModules for Pro and other consumers.
 window.elementorModules = window.elementorModules || {};
 window.elementorModules.interactions = {
+	engine: motionEngine.engine,
 	config,
 	skipInteraction,
 	extractInteractionId,

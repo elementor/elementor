@@ -25,12 +25,16 @@ jest.mock( '@elementor/editor-app-bar', () => ( {
 
 const mockCanUseAngiePluginSidebar = jest.fn( () => false );
 
+const mockIsAngieEnabled = jest.fn( () => true );
+
 jest.mock( '@elementor/editor-angie', () => ( {
 	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
+	isAngieEnabled: () => mockIsAngieEnabled(),
 	registerAngiePanelOpener: jest.fn(),
 	bootAngieSdk: jest.fn(),
 	openInstalledAngieSidebar: jest.fn( () => false ),
-	isAngiePluginInstalled: jest.fn( () => false ),
+	isAngiePluginInstalled: () => mockCanUseAngiePluginSidebar(),
+	getAngieState: jest.fn( () => 'sdk' ),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
 } ) );
 
@@ -41,6 +45,7 @@ jest.mock( '@elementor/icons', () => ( {
 describe( 'editor angie panel init', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		mockIsAngieEnabled.mockReturnValue( true );
 	} );
 
 	it( 'registers a docked kept-mounted panel, the app-bar toggle, and the imperative opener', () => {

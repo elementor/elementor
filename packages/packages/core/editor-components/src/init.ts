@@ -10,7 +10,7 @@ import { type V1ElementData } from '@elementor/editor-elements';
 import { injectTab } from '@elementor/editor-elements-panel';
 import { embeddedDocumentsManager } from '@elementor/editor-embedded-documents-manager';
 import { registerPanel } from '@elementor/editor-panels';
-import { isSidebarEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
 import { registerDataHook } from '@elementor/editor-v1-adapters';
 import { __registerSlice as registerSlice } from '@elementor/store';
 import { __ } from '@wordpress/i18n';
@@ -18,6 +18,7 @@ import { __ } from '@wordpress/i18n';
 import { componentInstanceTransformer } from './component-instance-transformer';
 import { componentOverridableTransformer } from './component-overridable-transformer';
 import { componentOverrideTransformer } from './component-override-transformer';
+import { ComponentsLegacyGuard } from './components/components-panel/components-legacy-guard';
 import { panel } from './components/components-panel/panel';
 import { Components } from './components/components-tab/components';
 import { openDetachConfirmDialog } from './components/detach-instance-confirmation-dialog';
@@ -92,8 +93,13 @@ export function init() {
 }
 
 function registerComponentsEntry() {
-	if ( isSidebarEnabled() ) {
+	if ( isEditorExperienceEnabled() ) {
 		registerPanel( panel );
+
+		injectIntoLogic( {
+			id: 'components-legacy-guard',
+			component: ComponentsLegacyGuard,
+		} );
 
 		sidebarTools.registerToggleAction( {
 			id: 'open-components-panel',

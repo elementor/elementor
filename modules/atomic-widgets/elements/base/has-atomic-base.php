@@ -375,7 +375,27 @@ trait Has_Atomic_Base {
 			);
 		}
 
-		return $this->transform_link_for_render( $parsed );
+		return $this->transform_link_for_render( $this->add_render_classes( $parsed, $schema ) );
+	}
+
+	/**
+	 * Classes that come from the element's context rather than its settings: a composite widget part's
+	 * default style class and its active preset option classes. Every template prints them through
+	 * `settings.classes`, so no template knows about widgets.
+	 *
+	 * @internal The `elementor/atomic-widgets/render/classes` filter isn't a public API yet.
+	 */
+	private function add_render_classes( array $parsed, array $schema ): array {
+		if ( ! array_key_exists( 'classes', $schema ) ) {
+			return $parsed;
+		}
+
+		$classes = is_array( $parsed['classes'] ?? null ) ? $parsed['classes'] : [];
+		$filtered = apply_filters( 'elementor/atomic-widgets/render/classes', $classes, $this );
+
+		$parsed['classes'] = is_array( $filtered ) ? array_values( array_unique( $filtered ) ) : $classes;
+
+		return $parsed;
 	}
 
 	protected function transform_link_for_render( array $parsed ): array {

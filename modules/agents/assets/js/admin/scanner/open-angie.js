@@ -1,29 +1,152 @@
 import {
 	ANGIE_SIDEBAR_STATE_OPEN,
+	applyWidth,
 	clearReferrerRedirect,
 	getAngieIframe,
 	isAngiePluginActive,
+	isAngiePluginAvailable,
+	LAYOUT_SIDEBAR,
+	loadWidth,
 	saveState,
 	setReferrerRedirect,
 	toggleAngieSidebar,
 	waitForAngiePluginActive,
 } from '@elementor-external/angie-sdk';
 
+import {
+	readSidebarState,
+	SIDEBAR_STATE_OPEN,
+	writeSidebarState,
+} from 'elementor/modules/ai/assets/js/admin/ai-sidebar-state';
+import {
+	ADMIN_PAGES_ANGIE_APP_ID,
+	ensureAdminAngieSdk,
+	getAdminAngieSdkState,
+	SHARED_SDK_STATE_KEY,
+} from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
+import { enableEndSideResize, injectEndSideStyles } from './end-side-sidebar';
+
 const PROMPT_HASH_KEY = 'angie-prompt';
 const PENDING_PROMPT_STORAGE_KEY = 'elementor_agent_ready_pending_angie_prompt';
 const ANGIE_ACTIVATION_RETURN_PARAM = 'open-angie';
 const ANGIE_READY_TIMEOUT_MS = 10000;
+const SIDEBAR_ACTIVE_CLASS = 'angie-sidebar-active';
+const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
-export const canOpenAngie = ( isAngieActive ) => Boolean( isAngieActive ) || isAngiePluginActive() || Boolean( getAngieIframe() );
+const getSdkState = () => getAdminAngieSdkState();
 
-export const openAngieWithPrompt = ( prompt ) => {
+const saveSidebarState = ( isOpen ) => {
+	writeSidebarState( isOpen );
+};
+
+const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
+
+export const canOpenAngie = ( isAiEnabled = false ) => Boolean( isAiEnabled ) || isAngiePluginActive() || Boolean( getAngieIframe() );
+
+const sendPromptToPlugin = ( prompt ) => {
 	const iframe = getAngieIframe();
 
 	if ( iframe ) {
 		toggleAngieSidebar( iframe, true );
 	}
 
+	if ( document.getElementById( PLUGIN_SIDEBAR_CONTAINER_ID ) ) {
+		window.toggleAngieSidebar?.( true );
+	}
+
 	window.location.hash = `${ PROMPT_HASH_KEY }=${ encodeURIComponent( prompt ) }`;
+};
+
+const bootSdk = () => {
+	const state = getSdkState();
+
+	state.bootPromise ??= ( async () => {
+		injectEndSideStyles();
+
+		const sdk = ensureAdminAngieSdk();
+
+		await sdk.loadSidebarV2( {
+			container: {
+				layout: LAYOUT_SIDEBAR,
+				styleTheme: 'wordpress',
+				create: true,
+				persistOpenState: false,
+				resizable: false,
+			},
+			callbacks: {
+				onToggle: saveSidebarState,
+			},
+			widgetConfig: {
+				localServers: {
+					skipLoading: true,
+				},
+			},
+		} );
+
+		enableEndSideResize();
+		state.isBooted = true;
+
+		return sdk;
+	} )().catch( ( error ) => {
+		state.bootPromise = null;
+		throw error;
+	} );
+
+	return state.bootPromise;
+};
+
+const sendPromptToSdk = async ( prompt ) => {
+	await openSdkSidebar();
+
+	const sdk = await getSdkState().bootPromise;
+
+	await sdk.waitForReady();
+	await sdk.triggerAngie( { prompt, context: { source: ADMIN_PAGES_ANGIE_APP_ID } } );
+};
+
+const openSdkSidebar = async ( skipTransition = false ) => {
+	await bootSdk();
+
+	window.toggleAngieSidebar?.( true, skipTransition );
+};
+
+const reserveSidebarSpace = () => {
+	injectEndSideStyles();
+	applyWidth( loadWidth() );
+	document.body.classList.add( SIDEBAR_ACTIVE_CLASS );
+};
+
+export const resetAngieSdkForTests = () => {
+	delete window[ SHARED_SDK_STATE_KEY ];
+};
+
+export const restoreSdkSidebar = () => {
+	if ( ! wasSidebarLeftOpen() ) {
+		return Promise.resolve();
+	}
+
+	reserveSidebarSpace();
+
+	return openSdkSidebar( true );
+};
+
+export const toggleSdkSidebar = () => {
+	if ( ! getSdkState().isBooted ) {
+		return openSdkSidebar();
+	}
+
+	window.toggleAngieSidebar?.();
+
+	return Promise.resolve();
+};
+
+export const openAngieWithPrompt = ( prompt ) => {
+	if ( getAngieIframe() || isAngiePluginAvailable() ) {
+		sendPromptToPlugin( prompt );
+		return Promise.resolve();
+	}
+
+	return sendPromptToSdk( prompt );
 };
 
 export const openAngieAfterInstall = ( prompt, angieAppUrl ) => {
@@ -54,7 +177,7 @@ export const deliverPendingAngiePrompt = async () => {
 
 		sessionStorage.removeItem( PENDING_PROMPT_STORAGE_KEY );
 		clearReferrerRedirect();
-		openAngieWithPrompt( prompt );
+		sendPromptToPlugin( prompt );
 	} catch {
 	}
 };

@@ -65,6 +65,10 @@ Removes the element and descendants via `Document_Mutator::remove()`.
 
 Clones the element subtree with fresh IDs, inserted immediately after the source.
 
+### Composite widgets (`e_composite_widgets`)
+
+A widget's parts are closed: only `update` works on them. Repeater items are the exception: an item root (`repeater` in `get-page-structure`) can be deleted or duplicated within the repeater's `min` and `max`, and moved inside its own list (`new_parent_id` = the container part's element ID). The rule lives in `Closed_Structure::get_structure_edit_error()`.
+
 ### Output (success)
 
 ```json
@@ -95,6 +99,8 @@ Settings merge uses `Element_Config_Applier` + `Plain_Values_Resolver`. Class at
 - `invalid_input` — missing/invalid fields
 - `elementor_forbidden` — no edit permission
 - `elementor_not_found` — element or document not found
+- `elementor_widget_structure_closed` — a structural edit inside a composite widget, or a repeater item moved out of its list
+- `elementor_widget_repeater_limit` — deleting or duplicating a repeater item would go below `min` or above `max`
 
 ## Extension
 

@@ -159,4 +159,29 @@ describe( '@elementor/site-settings/use-post-actions', () => {
 		expect( queryClient.getQueryState( listQueryKey )?.isInvalidated ).toBe( true );
 		expect( queryClient.getQueryState( searchQueryKey )?.isInvalidated ).toBe( true );
 	} );
+
+	it.each( [
+		[
+			'created',
+			( actions: ReturnType< typeof usePostActions > ) =>
+				actions.createPost.mutateAsync( { title: 'New', status: 'publish' } ),
+		],
+		[ 'deleted', ( actions: ReturnType< typeof usePostActions > ) => actions.deletePost.mutateAsync( 1 ) ],
+	] )( 'invalidates the active search results when a post is %s', async ( _label, run ) => {
+		// Arrange.
+		const { component, queryClient } = renderHookWithQuery( () => usePostActions( 'page' ) );
+
+		const searchQueryKey = postsQueryKey( 'page', 'about' );
+		const otherTypeSearchKey = postsQueryKey( 'post', 'about' );
+
+		await queryClient.setQueryData( searchQueryKey, { posts: [] } );
+		await queryClient.setQueryData( otherTypeSearchKey, { posts: [] } );
+
+		// Act.
+		await run( component.result.current );
+
+		// Assert.
+		expect( queryClient.getQueryState( searchQueryKey )?.isInvalidated ).toBe( true );
+		expect( queryClient.getQueryState( otherTypeSearchKey )?.isInvalidated ).toBe( false );
+	} );
 } );

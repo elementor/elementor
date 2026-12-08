@@ -1,11 +1,11 @@
-import { canUseAngiePluginSidebar } from '@elementor/editor-angie';
+import { isAngiePluginInstalled } from '@elementor/editor-angie';
 import { utilitiesMenu } from '@elementor/editor-app-bar';
 
 import { ANGIE_TOGGLE_ID, ANGIE_TOGGLE_PRIORITY } from './constants';
 import { useAngieToggleProps } from './hooks/use-angie-toggle-props';
 
 export function registerAppBarAngieToggle(): void {
-	if ( canUseAngiePluginSidebar() ) {
+	if ( isAngiePluginInstalled() ) {
 		return;
 	}
 

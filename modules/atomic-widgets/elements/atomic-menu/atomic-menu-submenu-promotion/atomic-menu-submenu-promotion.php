@@ -46,10 +46,12 @@ class Atomic_Menu_Submenu_Promotion extends Atomic_Pro_Promotion_Element_Base {
 				->default( [] ),
 			'position-relative-to' => String_Prop_Type::make()
 				->enum( self::POSITIONS )
-				->default( self::POSITION_MENU_ITEM ),
+				->default( self::POSITION_MENU_ITEM )
+				->meta( 'pro', true ),
 			'horizontal-alignment' => String_Prop_Type::make()
 				->enum( self::ALIGNMENTS )
-				->default( self::ALIGNMENT_START ),
+				->default( self::ALIGNMENT_START )
+				->meta( 'pro', true ),
 			'attributes' => Attributes_Prop_Type::make()->meta( Overridable_Prop_Type::ignore() ),
 		];
 	}

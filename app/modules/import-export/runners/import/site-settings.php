@@ -135,6 +135,20 @@ class Site_Settings extends Import_Runner_Base {
 		switch_theme( $slug );
 	}
 
+	private function can_import_theme( string $theme_slug ): bool {
+		if ( ! current_user_can( 'switch_themes' ) ) {
+			return false;
+		}
+
+		$theme = wp_get_theme( $theme_slug );
+
+		if ( is_multisite() && $theme->exists() && ! $theme->is_allowed() ) {
+			return false;
+		}
+
+		return $theme->exists() || current_user_can( 'install_themes' );
+	}
+
 	public function import_theme( array $data ) {
 		if ( empty( $data['site_settings']['theme'] ) ) {
 			return null;
@@ -153,6 +167,15 @@ class Site_Settings extends Import_Runner_Base {
 			$result['succeed'][ $theme_slug ] = sprintf(
 				/* translators: %s: Theme name. */
 				__( 'Theme: %1$s is already used', 'elementor' ),
+				$theme_name
+			);
+			return $result;
+		}
+
+		if ( ! $this->can_import_theme( $theme_slug ) ) {
+			$result['failed'][ $theme_slug ] = sprintf(
+				/* translators: %1$s: Theme name. */
+				__( 'Theme: %1$s was skipped because you do not have permission to install or switch themes', 'elementor' ),
 				$theme_name
 			);
 			return $result;

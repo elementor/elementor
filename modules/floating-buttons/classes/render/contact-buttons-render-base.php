@@ -5,7 +5,6 @@ namespace Elementor\Modules\FloatingButtons\Classes\Render;
 use Elementor\Core\Base\Providers\Social_Network_Provider;
 use Elementor\Icons_Manager;
 use Elementor\Modules\FloatingButtons\Base\Widget_Contact_Button_Base;
-use Elementor\Utils;
 
 /**
  * Class Contact_Buttons_Render_Base.
@@ -212,19 +211,6 @@ abstract class Contact_Buttons_Render_Base {
 		<?php
 	}
 
-	protected function render_message_bubble_powered_by(): void {
-		if ( Utils::has_pro() ) {
-			return;
-		}
-		?>
-			<div class="e-contact-buttons__powered-container">
-				<p class="e-contact-buttons__powered-text">
-					<?php echo esc_attr__( 'Powered by Elementor', 'elementor' ); ?>
-				</p>
-			</div>
-		<?php
-	}
-
 	protected function render_message_bubble(): void {
 		$message_bubble_classnames = 'e-contact-buttons__message-bubble';
 		$show_animation = $this->settings['chat_button_show_animation'] ?? false;
@@ -364,7 +350,6 @@ abstract class Contact_Buttons_Render_Base {
 
 		?>
 		<div class="e-contact-buttons__send-button">
-			<?php $this->render_message_bubble_powered_by(); ?>
 			<div class="e-contact-buttons__send-button-container">
 				<?php if ( $send_button_text ) { ?>
 					<a <?php echo $this->widget->get_render_attribute_string( 'formatted-cta' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>

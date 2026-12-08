@@ -17,17 +17,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Module extends BaseModule {
-	const ANGIE_IN_PANELS_EXPERIMENT_NAME = 'e_angie_in_panels';
+	const AI_IN_PANELS_EXPERIMENT_NAME = 'e_angie_in_panels';
 
-	const ANGIE_PACKAGE = 'editor-angie';
+	const AI_PACKAGE = 'editor-angie';
 
-	const ANGIE_FLOATING_PANELS_PACKAGE = 'editor-floating-panels';
+	const AI_FLOATING_PANELS_PACKAGE = 'editor-floating-panels';
 
-	const ANGIE_PANEL_PACKAGE = 'editor-angie-panel';
+	const AI_PANEL_PACKAGE = 'editor-angie-panel';
 
-	const ANGIE_ENTRY_POINTS_PACKAGE = 'editor-angie-entry-points';
+	const AI_ENTRY_POINTS_PACKAGE = 'editor-angie-entry-points';
 
-	const ANGIE_CONSENT_OPTION = 'angie_external_scripts_consent';
+	const AI_SITE_CONSENT_OPTION = 'angie_external_scripts_consent';
+
+	const AI_USER_DISABLED_META_KEY = 'elementor_ai_disabled';
+
+	const AI_ASSISTANT_SITE_OPTION = 'elementor_ai_assistant';
+
+	const AI_ASSISTANT_ENABLED = '1';
+
+	const AI_ASSISTANT_DISABLED = '0';
+
+	const AI_USER_CONSENT_META_KEY = 'elementor_ai_consent';
+
+	const AI_USER_CONSENT_REVOKED_META_KEY = 'elementor_ai_consent_revoked';
+
+	const AI_USER_CONSENT_VERSION = 1;
+	const LEGACY_AI_USER_CONSENT_VERSION = 1;
+
+	const ABILITIES_READER_SCRIPT_HANDLE = 'e-abilities-reader';
 
 	public function get_name() {
 		return 'ai';
@@ -36,16 +53,15 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
-		( new SitePlannerConnect\Module() );
-
 		if ( is_admin() ) {
 			( new Preferences() )->register();
 			add_action( 'elementor/import-export/import-kit/runner/after-run', [ $this, 'handle_kit_install' ] );
+			add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_abilities_reader' ] );
 		}
 
-		$this->register_angie_in_panels_experiment();
-		add_filter( 'elementor/editor/v2/packages', fn( $packages ) => $this->add_angie_packages( $packages ) );
-		add_action( 'elementor/editor/v2/scripts/enqueue', [ $this, 'print_angie_config' ] );
+		$this->register_ai_in_panels_experiment();
+		add_filter( 'elementor/editor/v2/packages', fn( $packages ) => $this->add_ai_packages( $packages ) );
+		add_action( 'elementor/editor/v2/scripts/enqueue', [ $this, 'print_ai_config' ] );
 		add_action( 'rest_api_init', fn() => $this->register_consent_route() );
 
 		if ( ! $this->is_ai_enabled() ) {
@@ -92,6 +108,32 @@ class Module extends BaseModule {
 		add_action( 'elementor/element/container/_section_transform/after_section_end', [ $this, 'register_ai_hover_effect_control' ], 10, 1 );
 	}
 
+	public function enqueue_abilities_reader(): void {
+		if ( ! $this->should_enqueue_abilities_reader() ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			self::ABILITIES_READER_SCRIPT_HANDLE,
+			$this->get_js_assets_url( 'abilities-reader' ),
+			[ 'wp-api-fetch' ],
+			ELEMENTOR_VERSION,
+			true
+		);
+	}
+
+	private function should_enqueue_abilities_reader(): bool {
+		if ( ! $this->is_ai_enabled() || ! self::is_ai_assistant_enabled() ) {
+			return false;
+		}
+
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return false;
+		}
+
+		return ! Hints::is_plugin_active( 'angie' );
+	}
+
 	public function is_ai_enabled() {
 		if ( ! Plugin::$instance->experiments->is_feature_active( 'container' ) ) {
 			return false;
@@ -100,9 +142,9 @@ class Module extends BaseModule {
 		return Preferences::is_ai_enabled( get_current_user_id() );
 	}
 
-	public static function get_angie_in_panels_experimental_data(): array {
+	public static function get_ai_in_panels_experimental_data(): array {
 		return [
-			'name' => self::ANGIE_IN_PANELS_EXPERIMENT_NAME,
+			'name' => self::AI_IN_PANELS_EXPERIMENT_NAME,
 			'title' => esc_html__( 'Angie in editor panels', 'elementor' ),
 			'description' => esc_html__( 'Angie in the Editor: load Angie from Elementor Core in a docked panel, with Angie entry points across the Editor.', 'elementor' ),
 			'hidden' => true,
@@ -111,48 +153,165 @@ class Module extends BaseModule {
 		];
 	}
 
-	public static function is_angie_in_panels_active(): bool {
-		return Plugin::$instance->experiments->is_feature_active( self::ANGIE_IN_PANELS_EXPERIMENT_NAME );
+	public static function is_ai_in_panels_active(): bool {
+		return Plugin::$instance->experiments->is_feature_active( self::AI_IN_PANELS_EXPERIMENT_NAME );
 	}
 
-	public function print_angie_config(): void {
-		if ( ! self::is_angie_in_panels_active() ) {
+	public static function is_ai_assistant_enabled(): bool {
+		if ( ! self::is_ai_in_panels_active() || self::is_current_user_ai_disabled() || self::is_ai_blocked_by_site() ) {
+			return false;
+		}
+
+		if ( Hints::is_plugin_active( 'angie' ) ) {
+			return true;
+		}
+
+		return self::has_site_consent() && self::has_valid_user_ai_consent();
+	}
+
+	public static function has_site_consent(): bool {
+		return 'yes' === get_option( self::AI_SITE_CONSENT_OPTION );
+	}
+
+	public static function has_valid_user_ai_consent(): bool {
+		$user_id = get_current_user_id();
+
+		if ( ! $user_id ) {
+			return false;
+		}
+
+		$consent = get_user_meta( $user_id, self::AI_USER_CONSENT_META_KEY, true );
+
+		if ( is_array( $consent ) && isset( $consent['version'] ) ) {
+			return (int) $consent['version'] >= self::AI_USER_CONSENT_VERSION;
+		}
+
+		return self::has_legacy_user_ai_consent( $user_id )
+			&& self::LEGACY_AI_USER_CONSENT_VERSION >= self::AI_USER_CONSENT_VERSION;
+	}
+
+	private static function has_legacy_user_ai_consent( int $user_id ): bool {
+		if ( get_user_meta( $user_id, self::AI_USER_CONSENT_REVOKED_META_KEY, true ) ) {
+			return false;
+		}
+
+		$introduction_meta = get_user_meta( $user_id, User::INTRODUCTION_KEY, true );
+
+		return ! empty( $introduction_meta['ai_get_started'] );
+	}
+
+	private static function record_user_ai_consent( int $user_id, int $version = self::AI_USER_CONSENT_VERSION ): void {
+		update_user_meta( $user_id, self::AI_USER_CONSENT_META_KEY, [
+			'version' => $version,
+			'timestamp' => time(),
+		] );
+		delete_user_meta( $user_id, self::AI_USER_CONSENT_REVOKED_META_KEY );
+	}
+
+	private static function migrate_legacy_user_ai_consent(): void {
+		$user_id = get_current_user_id();
+
+		if ( ! $user_id || metadata_exists( 'user', $user_id, self::AI_USER_CONSENT_META_KEY ) ) {
 			return;
 		}
 
+		if ( self::has_legacy_user_ai_consent( $user_id ) ) {
+			self::record_user_ai_consent( $user_id, self::LEGACY_AI_USER_CONSENT_VERSION );
+		}
+	}
+
+	public static function is_current_user_ai_disabled(): bool {
+		$user_id = get_current_user_id();
+
+		if ( ! $user_id ) {
+			return false;
+		}
+
+		if ( ! Preferences::is_ai_enabled( $user_id ) ) {
+			return true;
+		}
+
+		return (bool) get_user_meta( $user_id, self::AI_USER_DISABLED_META_KEY, true );
+	}
+
+	public static function is_ai_blocked_by_site(): bool {
+		return self::AI_ASSISTANT_DISABLED === get_option( self::AI_ASSISTANT_SITE_OPTION, self::AI_ASSISTANT_ENABLED );
+	}
+
+	public function print_ai_config(): void {
+		if ( ! self::is_ai_in_panels_active() ) {
+			return;
+		}
+
+		self::migrate_legacy_user_ai_consent();
+
 		Utils::print_js_config( 'elementor-v2-editor-angie', 'elementorEditorAngie', [
 			'isAngiePluginActive' => Hints::is_plugin_active( 'angie' ),
+			// Intentionally coupled to Show AI (ED-26336): entry points and the abilities reader follow elementor_enable_ai.
 			'showEntryPoints' => $this->is_ai_enabled(),
+			'isExperimentActive' => true,
+			'hasConsent' => self::has_site_consent() && self::has_valid_user_ai_consent(),
+			'isUserDisabled' => self::is_current_user_ai_disabled(),
+			'isBlockedBySite' => self::is_ai_blocked_by_site(),
+			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
 		] );
 	}
 
-	private function register_angie_in_panels_experiment(): void {
-		Plugin::$instance->experiments->add_feature( self::get_angie_in_panels_experimental_data() );
+	private function register_ai_in_panels_experiment(): void {
+		Plugin::$instance->experiments->add_feature( self::get_ai_in_panels_experimental_data() );
 	}
 
-	private function add_angie_packages( array $packages ): array {
-		if ( ! self::is_angie_in_panels_active() ) {
+	private function add_ai_packages( array $packages ): array {
+		if ( ! self::is_ai_in_panels_active() ) {
 			return $packages;
 		}
 
-		$packages[] = self::ANGIE_FLOATING_PANELS_PACKAGE;
-		$packages[] = self::ANGIE_PACKAGE;
-		$packages[] = self::ANGIE_PANEL_PACKAGE;
-		$packages[] = self::ANGIE_ENTRY_POINTS_PACKAGE;
+		$packages[] = self::AI_FLOATING_PANELS_PACKAGE;
+		$packages[] = self::AI_PACKAGE;
+		$packages[] = self::AI_PANEL_PACKAGE;
+		$packages[] = self::AI_ENTRY_POINTS_PACKAGE;
 
 		return array_values( array_unique( $packages ) );
 	}
 
 	private function register_consent_route(): void {
-		register_rest_route( 'elementor/v1', '/angie/consent', [
+		register_rest_route( 'elementor/v1', '/ai/site-consent', [
 			'methods'             => 'POST',
 			'callback'            => fn() => $this->handle_save_consent(),
 			'permission_callback' => fn() => current_user_can( 'manage_options' ),
 		] );
+
+		register_rest_route( 'elementor/v1', '/ai/consent', [
+			[
+				'methods'             => 'POST',
+				'callback'            => fn() => $this->handle_save_user_ai_consent(),
+				'permission_callback' => fn() => current_user_can( 'edit_posts' ),
+			],
+			[
+				'methods'             => 'DELETE',
+				'callback'            => fn() => $this->handle_revoke_user_ai_consent(),
+				'permission_callback' => fn() => current_user_can( 'edit_posts' ),
+			],
+		] );
+	}
+
+	private function handle_save_user_ai_consent(): \WP_REST_Response {
+		self::record_user_ai_consent( get_current_user_id() );
+
+		return new \WP_REST_Response( [ 'success' => true ], 200 );
+	}
+
+	private function handle_revoke_user_ai_consent(): \WP_REST_Response {
+		$user_id = get_current_user_id();
+
+		delete_user_meta( $user_id, self::AI_USER_CONSENT_META_KEY );
+		update_user_meta( $user_id, self::AI_USER_CONSENT_REVOKED_META_KEY, true );
+
+		return new \WP_REST_Response( [ 'success' => true ], 200 );
 	}
 
 	private function handle_save_consent(): \WP_REST_Response {
-		update_option( self::ANGIE_CONSENT_OPTION, 'yes' );
+		update_option( self::AI_SITE_CONSENT_OPTION, 'yes' );
 
 		return new \WP_REST_Response( [ 'success' => true ], 200 );
 	}
