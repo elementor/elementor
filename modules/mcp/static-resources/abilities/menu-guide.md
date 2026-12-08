@@ -35,7 +35,7 @@ Only if the prompt names a logo, header or CTA; else the menu is the root. Text 
 <e-flexbox configuration-id="header"><e-heading configuration-id="brand"/><e-menu configuration-id="menu">...</e-menu><e-button configuration-id="cta"/></e-flexbox>
 ```
 
-Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 auto; justify-content: flex-end;`. Collapsed, the menu is `position: relative` and `flex-end` keeps the toggle right; the open list anchors to the toggle's edge (see Collapsed layout).
+Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 auto; justify-content: flex-end;`. Collapsed, the menu is `position: relative` and `flex-end` keeps the toggle at the inline end; the open list anchors to that edge (see Collapsed layout).
 
 ## Skeleton
 
@@ -68,19 +68,23 @@ Hardcode colors, fonts and sizes the prompt gives. Use only the variables the pr
 | `toggle` | button | `background: transparent; border-style: none; padding: 0; cursor: pointer;`. `color` only if asked; the icons inherit it through `currentColor`. Do not set `display`. |
 | `icon-closed`, `icon-open` | `e-svg` | `width` and `height` only if asked; otherwise the collapse variable sets 24px. Color inherits. |
 
+## Direction (RTL)
+
+The site may be RTL. Use logical properties only: `inset-inline-start/end`, `padding-inline-*`, `margin-inline-*`, `border-start-start-radius`, `text-align: start`. Never `left`, `right`, `margin-left`, `float`, or a sideways `translate`. Anchors and alignment already follow the flow. Never set `transform` on the chevron (Pro rotates it). Asymmetric offsets and `to left` gradients do not flip: omit them unless asked.
+
 ## Hover
 
-`&:hover` goes on `item-*` only; the label inherits it. The chevron (`e-menu-submenu-trigger`) is a sibling of the item, so it is never styled and keeps its base color.
+`&:hover` goes on `item-*` only; the label inherits it. The chevron is a sibling of the item and is never styled.
 
 ## Submenu placement
 
-Desktop Submenus open from their item's start edge. On a Menu at the end of the header, set `horizontal-alignment: end` on the Submenus of the entries nearest that end; leave the rest at `start`. A collapsed Submenu opens in flow inside the panel, so placement does not apply there.
+Desktop Submenus open from their item's start edge. On a Menu at the end of the header, set `horizontal-alignment: end` on the entries nearest that end. A collapsed Submenu opens in flow inside the panel; placement does not apply there.
 
 ## Collapsed layout (styling)
 
 Links collapse behind the toggle at `collapse-breakpoint`. Recipe is for `tablet`; other keys: `@media(--<key>)`. Desktop item rules apply without a media query; with `none`, add no collapse styles.
 
-- `items` in `@media(--tablet)`: `flex-direction: column; flex-basis: auto; width: 320px; min-width: 0;`. Never `max-content` or `auto`: an open Submenu would widen the panel. `flex-basis: auto` stops Core's `flex-basis: 100%` overriding the width in-flow. With the toggle at the end of the header, add `inset-inline-end: 0; inset-inline-start: auto;` (Core anchors left). `background`, `border`, `border-radius`, `box-shadow` and `padding` only if asked. Keep the base `display` and `list-style`. Do not set `position`, `top` or `z-index`.
+- `items` in `@media(--tablet)`: `flex-direction: column; flex-basis: auto; width: 320px; min-width: 0;`. Fixed width, never `max-content` or `auto` (an open Submenu would widen the panel); `flex-basis: auto` stops Core's `flex-basis: 100%` overriding it in-flow. With the toggle at the end of the header, add `inset-inline-end: 0; inset-inline-start: auto;`. `background`, `border`, `border-radius`, `box-shadow` and `padding` only if asked. Keep the base `display` and `list-style`. Do not set `position`, `inset-block-start` or `z-index`.
 - Collapsed `submenu-*`: Pro sets `width: 100%`; the card reset keeps it inside the panel. Pro's 20px padding and border would make it about 42px wider than the panel.
 
 ## Unverified
