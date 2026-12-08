@@ -5,11 +5,7 @@ import { type ServerNotification, type ServerRequest } from '@modelcontextprotoc
 
 import { type IMcpRegistrationAdapter, type McpResourceHandler, type McpResourceUriOrTemplate } from './adapters/types';
 import { WebMCPAdapter } from './adapters/web-mcp-adapter';
-import {
-	ANGIE_MODEL_PREFERENCES,
-	ANGIE_REQUIRED_RESOURCES,
-	type AngieModelPreferences,
-} from './angie-annotations';
+import { ANGIE_MODEL_PREFERENCES, ANGIE_REQUIRED_RESOURCES, type AngieModelPreferences } from './angie-annotations';
 import { mockMcpRegistry } from './test-utils/mock-mcp-registry';
 import { getModelContext } from './utils/get-model-context';
 import { mergeRequiredResources, type ResourceList } from './utils/merge-required-resources';
