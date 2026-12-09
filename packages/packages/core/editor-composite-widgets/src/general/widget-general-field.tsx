@@ -51,7 +51,7 @@ function toQuickAccessControl( control: Control, label: string ): Control {
 		value: {
 			...control.value,
 			label,
-			props: { ...control.value.props },
+			props: { ...control.value.props, controlVariant: QUICK_ACCESS_CONTROL_VARIANT },
 			...( layout && { meta: { ...control.value.meta, layout } } ),
 		},
 	};
