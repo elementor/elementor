@@ -164,7 +164,7 @@ final class Composition_Compiler {
 		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
 		Grid_Empty_Rows_Warnings::report( $index, $warnings );
 
-		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ) )['warnings'] );
+		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $document_tree )['warnings'] );
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
@@ -666,10 +666,11 @@ final class Composition_Compiler {
 	/**
 	 * @param array<string, array&>            $index
 	 * @param array<string, array<int, array>> $interactions
+	 * @param array                            $document_tree
 	 *
 	 * @return array{error: null, warnings: Warnings_Bag}
 	 */
-	private function apply_interactions( array &$index, array $interactions ): array {
+	private function apply_interactions( array &$index, array $interactions, array $document_tree ): array {
 		if ( empty( $interactions ) ) {
 			return [
 				'error' => null,
@@ -689,7 +690,7 @@ final class Composition_Compiler {
 
 		$applier = new Interactions_Applier( $this->get_plain_values_resolver() );
 
-		return $applier->apply( $index, $interactions );
+		return $applier->apply( $index, $interactions, $document_tree );
 	}
 
 	private function create_global_classes_repository(): Global_Classes_Repository {
