@@ -3,7 +3,12 @@ import { AngieInteractionMode, getAngieSdk } from '@elementor/editor-angie-sdk';
 import { bootAngieSdk, resetAngieSdkForTests } from '../boot-angie-sdk';
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
-import { openAngie, registerAngiePanelOpener, resetAngiePanelOpenerForTests } from '../open-angie';
+import {
+	consumePendingConsentRequest,
+	openAngie,
+	registerAngiePanelOpener,
+	resetAngiePanelOpenerForTests,
+} from '../open-angie';
 
 const mockLoadSidebarV2 = jest.fn();
 const mockTriggerAngie = jest.fn();
@@ -273,25 +278,22 @@ describe( 'editor angie host', () => {
 		} );
 	} );
 
-	it( 'opens the consent modal instead of the SDK when consent is missing', async () => {
+	it( 'opens the panel for consent and keeps the request when consent is missing', async () => {
 		// Arrange
 		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: false };
-		const createWidgetListener = jest.fn();
-		window.addEventListener( 'elementor/editor/create-widget', createWidgetListener );
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
+		const request = { prompt: 'Write a heading', mode: AngieInteractionMode.ASK };
 
 		// Act
-		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
+		await openAngie( request );
 
 		// Assert
-		expect( createWidgetListener ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				detail: { entry_point: 'editor_entry_point', prompt: 'Write a heading' },
-			} )
-		);
+		expect( openPanel ).toHaveBeenCalledTimes( 1 );
 		expect( mockLoadSidebarV2 ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
-
-		window.removeEventListener( 'elementor/editor/create-widget', createWidgetListener );
+		expect( consumePendingConsentRequest() ).toEqual( request );
+		expect( consumePendingConsentRequest() ).toBeNull();
 	} );
 
 	it( 'waits for the SDK to be ready before setting the mode and triggering the prompt', async () => {

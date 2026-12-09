@@ -5,6 +5,7 @@ export { init } from './init';
 export { type AngieState, getAngieState, isAngieEnabled } from './is-angie-enabled';
 export { canUseAngiePluginSidebar, isAngiePluginInstalled, openInstalledAngieSidebar } from './open-installed-angie';
 export {
+	consumePendingConsentRequest,
 	openAngie,
 	registerAngiePanelOpener,
 	type OpenAngieCommonProperties,
