@@ -1146,11 +1146,13 @@ abstract class Document extends Controls_Stack {
 				continue;
 			}
 
+			fwrite( STDERR, 'DIAG_DOC before=' . gettype( $element_data['interactions'] ?? null ) . ' saving=' . ( $this->is_saving ? 'y' : 'n' ) . ' cls=' . get_class( $element ) . ' unfiltered=' . ( current_user_can( 'unfiltered_html' ) ? 'y' : 'n' ) . ' multisite=' . ( is_multisite() ? 'y' : 'n' ) . "\n" );
 			if ( $this->is_saving ) {
 				$element_data = $element->get_data_for_save();
 			} else {
 				$element_data = $element->get_raw_data( $with_html_content );
 			}
+			fwrite( STDERR, 'DIAG_DOC after=' . gettype( $element_data['interactions'] ?? null ) . "\n" );
 
 			$editor_data[] = $element_data;
 		}
@@ -1411,6 +1413,7 @@ abstract class Document extends Controls_Stack {
 	 */
 	protected function save_elements( $elements ) {
 		$editor_data = $this->get_elements_raw_data( $elements );
+		fwrite( STDERR, 'DIAG_SAVE_ELEMENTS top=' . gettype( $editor_data[0]['interactions'] ?? null ) . "\n" );
 
 		// We need the `wp_slash` in order to avoid the unslashing during the `update_post_meta`
 		$json_value = wp_slash( wp_json_encode( $editor_data ) );
