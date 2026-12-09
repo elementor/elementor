@@ -6,11 +6,11 @@ type Props = {
 	imageUrl: string;
 	description: string;
 	learnMoreUrl: string;
-	onInstall?: () => void;
+	onConsent?: () => void;
 	onClose: () => void;
 };
 
-export function AngieGuideCard( { imageUrl, description, learnMoreUrl, onInstall, onClose }: Props ) {
+export function AngieGuideCard( { imageUrl, description, learnMoreUrl, onConsent, onClose }: Props ) {
 	return (
 		<ClickAwayListener onClickAway={ onClose }>
 			<Stack sx={ { width: 296 } } data-testid="e-angie-guide-card">
@@ -63,9 +63,9 @@ export function AngieGuideCard( { imageUrl, description, learnMoreUrl, onInstall
 					>
 						{ __( 'Learn More', 'elementor' ) }
 					</Button>
-					{ onInstall && (
-						<Button variant="contained" size="small" color="primary" onClick={ onInstall }>
-							{ __( 'Build with Angie', 'elementor' ) }
+					{ onConsent && (
+						<Button variant="contained" size="small" color="primary" onClick={ onConsent }>
+							{ __( 'Continue', 'elementor' ) }
 						</Button>
 					) }
 				</Stack>

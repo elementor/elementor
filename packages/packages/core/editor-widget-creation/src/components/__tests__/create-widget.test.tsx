@@ -71,7 +71,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			} );
 		} );
 
-		it( 'does NOT open the install modal and instead calls sendPromptToAngie when Angie is installed', () => {
+		it( 'does NOT open the consent modal and instead calls sendPromptToAngie when Angie is installed', () => {
 			mockIsAngieAvailable.mockReturnValue( true );
 			renderWithTheme( <CreateWidget /> );
 
@@ -84,8 +84,8 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		} );
 	} );
 
-	describe( 'install modal', () => {
-		it( 'shows the install modal when Angie is NOT installed', () => {
+	describe( 'consent modal', () => {
+		it( 'shows the consent modal when the SDK is not available yet', () => {
 			mockIsAngieAvailable.mockReturnValue( false );
 			renderWithTheme( <CreateWidget /> );
 
