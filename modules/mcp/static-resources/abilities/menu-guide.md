@@ -109,4 +109,4 @@ Check the response's `omitted` list. An entry with `element_type` `e-menu` means
 
 ## Error codes
 
-For a warning with a `menu_` code, read `elementor://tools/menu-guide/errors/<code>` before acting. Codes: `menu_structure_element_removed`, `menu_structure_operation_skipped`, `menu_submenu_refused`, `menu_submenu_layers_added`, `menu_submenu_layers_removed`, `menu_toggle_icon_added`, `menu_structure_reordered`, `menu_item_state_not_supported`.
+For a warning with a `menu_` code, read `elementor://tools/menu-guide/errors/<code>` before acting. Codes: `menu_structure_element_removed`, `menu_structure_operation_skipped`, `menu_submenu_refused`, `menu_submenu_layers_added`, `menu_submenu_layers_removed`, `menu_toggle_icon_added`, `menu_structure_reordered`, `menu_item_state_not_supported`, `menu_item_empty`.
