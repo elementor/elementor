@@ -83,8 +83,19 @@ class Feedback extends Module {
 	 * @since 1.0.0
 	 * @access public
 	 */
-	public function print_deactivate_feedback_dialog() {
-		$deactivate_reasons = [
+	/**
+	 * Deactivation reasons offered in the feedback dialog.
+	 *
+	 * The AJAX handler only sends feedback for keys from this list.
+	 *
+	 * @since 4.4.0
+	 * @access public
+	 * @static
+	 *
+	 * @return array Deactivation reasons.
+	 */
+	public static function get_deactivate_reasons() {
+		return [
 			'no_longer_needed' => [
 				'title' => esc_html__( 'I no longer need the plugin', 'elementor' ),
 				'input_placeholder' => '',
@@ -111,6 +122,18 @@ class Feedback extends Module {
 				'input_placeholder' => esc_html__( 'Please share the reason', 'elementor' ),
 			],
 		];
+	}
+
+	/**
+	 * Print deactivate feedback dialog.
+	 *
+	 * Fired by `admin_footer` filter.
+	 *
+	 * @since 1.0.0
+	 * @access public
+	 */
+	public function print_deactivate_feedback_dialog() {
+		$deactivate_reasons = static::get_deactivate_reasons();
 
 		?>
 		<div id="elementor-deactivate-feedback-dialog-wrapper">
@@ -165,6 +188,13 @@ class Feedback extends Module {
 		}
 
 		$reason_key = Utils::get_super_global_value( $_POST, 'reason_key' ) ?? '';
+
+		// Consent boundary: only send feedback for a reason the user picked in the dialog.
+		if ( ! array_key_exists( $reason_key, static::get_deactivate_reasons() ) ) {
+			wp_send_json_success();
+			return;
+		}
+
 		$reason_text = Utils::get_super_global_value( $_POST, "reason_{$reason_key}" ) ?? '';
 
 		Api::send_feedback( $reason_key, $reason_text );

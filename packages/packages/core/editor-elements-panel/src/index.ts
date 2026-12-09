@@ -6,11 +6,14 @@ export {
 	registerMyWidgetsSection,
 	useMyWidgetsSections,
 	type MyWidgetsSection,
+	type MyWidgetsSectionProps,
+	type MyWidgetsSectionStatus,
 } from './my-widgets-sections';
 export {
 	ELEMENTS_PANEL_SELECTION,
 	getElementsPanelSelection,
 	setElementsPanelSelection,
+	subscribeToElementsPanelSelection,
 	useElementsPanelSelection,
 	type ElementsPanelSelection,
 } from './elements-panel-selection';
