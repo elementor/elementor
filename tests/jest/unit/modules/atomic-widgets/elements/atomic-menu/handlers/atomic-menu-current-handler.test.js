@@ -943,6 +943,7 @@ describe( 'atomic-menu current handler', () => {
 
 		afterEach( () => {
 			delete document.documentElement.scrollHeight;
+			window.scrollY = 0;
 		} );
 
 		it( 'should mark the page link before the handler runs', () => {
@@ -1051,6 +1052,61 @@ describe( 'atomic-menu current handler', () => {
 
 			// Assert
 			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		it( 'should hand Current to the anchor in view when the page was scrolled before the handler ran', () => {
+			// Arrange
+			setScrollable( true );
+			window.scrollY = 105;
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		it( 'should hand Current to the anchor in view when the URL already has a hash', () => {
+			// Arrange
+			setScrollable( true );
+			window.history.pushState( {}, '', '/#contact' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		it( 'should mark the Submenu ancestor of the anchor in view when the page was scrolled before the handler ran', () => {
+			// Arrange
+			setScrollable( true );
+			window.scrollY = 105;
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'home', href: `${ ORIGIN }/` },
+				{ key: 'parent', content: [ { key: 'anchor', href: `${ ORIGIN }/#contact` } ] },
+			] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( true );
+			expect( isAncestor( items.home ) ).toBe( false );
+			expect( items.anchor.getAttribute( 'aria-current' ) ).toBe( 'location' );
 		} );
 
 		it( 'should not hold the page link on a page that cannot scroll', () => {

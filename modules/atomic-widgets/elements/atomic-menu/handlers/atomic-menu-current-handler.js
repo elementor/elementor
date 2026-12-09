@@ -103,12 +103,17 @@ function isScrollable() {
 	return document.documentElement.scrollHeight > window.innerHeight;
 }
 
+// The browser can scroll to a hash before this handler attaches its listeners, so that first scroll is never observed.
+function hasLeftTopOfPage() {
+	return window.scrollY > 0 || '' !== window.location.hash;
+}
+
 register( {
 	elementType: MENU_ELEMENT_TYPE,
 	id: 'e-menu-current-handler',
 	callback: ( { element, signal, listenToChildren } ) => {
 		let anchorLinks = null;
-		let hasScrolled = false;
+		let hasScrolled = hasLeftTopOfPage();
 		let renderCurrentState = () => {};
 
 		const setup = () => {
