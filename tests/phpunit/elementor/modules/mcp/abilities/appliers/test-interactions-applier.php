@@ -80,11 +80,27 @@ class Test_Interactions_Applier extends TestCase {
 		return new Plain_Values_Resolver( $registry );
 	}
 
-	private function make_applier( bool $is_code_interactions_active = true ): Interactions_Applier {
+	private function make_applier( bool $is_code_interactions_active = true, ?Closure $get_item_warnings = null ): Interactions_Applier {
 		return new Interactions_Applier(
 			$this->make_plain_values_resolver(),
-			fn() => $is_code_interactions_active
+			fn() => $is_code_interactions_active,
+			$get_item_warnings
 		);
+	}
+
+	private function emitter_interaction( string $event ): array {
+		$interaction = $this->code_effect_interaction( [ [ 'name' => 'Emit', 'code' => 'emit();' ] ] );
+		$interaction['animation']['fires_event'] = $event;
+
+		return $interaction;
+	}
+
+	private function listener_interaction( string $event ): array {
+		$interaction = $this->code_effect_interaction( [ [ 'name' => 'Listen', 'code' => 'fx.animate( element, { opacity: 1 } );' ] ] );
+		$interaction['trigger'] = 'event';
+		$interaction['animation']['event'] = $event;
+
+		return $interaction;
 	}
 
 	private function code_effect_interaction( array $options, int $selected = 0 ): array {
@@ -456,5 +472,100 @@ class Test_Interactions_Applier extends TestCase {
 		// Assert.
 		$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes() );
 		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
+
+	public function test_apply__listener_without_a_fired_event_returns_not_fired_warning() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $this->listener_interaction( 'ready' ) ] ] );
+
+		// Assert.
+		$warnings = $result['warnings']->all();
+		$this->assertCount( 1, $warnings );
+		$this->assertSame( 'interaction_event_not_fired', $warnings[0]['code'] ?? null );
+		$this->assertSame( 'hero', $warnings[0]['config_id'] ?? null );
+		$this->assertStringContainsString( '"ready"', $warnings[0]['message'] ?? '' );
+	}
+
+	public function test_apply__listener_is_quiet_when_the_event_is_fired_in_the_same_call() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ], 'card' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [
+			'hero' => [ $this->emitter_interaction( 'ready' ) ],
+			'card' => [ $this->listener_interaction( 'ready' ) ],
+		] );
+
+		// Assert.
+		$this->assertTrue( $result['warnings']->is_empty() );
+	}
+
+	public function test_apply__listener_is_quiet_when_the_event_is_fired_in_the_stored_document() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'card' => [ 'widgetType' => 'e-heading' ] ];
+		$document_tree = [ [
+			'id' => 'hero',
+			'elements' => [],
+			'interactions' => [ 'items' => [ [ 'value' => [ 'animation' => [ 'value' => [
+				'effect' => [ 'value' => 'code' ],
+				'fires_event' => [ '$$type' => 'string', 'value' => 'ready' ],
+			] ] ] ] ] ],
+		] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'card' => [ $this->listener_interaction( 'ready' ) ] ], $document_tree );
+
+		// Assert.
+		$this->assertTrue( $result['warnings']->is_empty() );
+	}
+
+	public function test_apply__stored_emitter_replaced_in_this_call_no_longer_counts() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ], 'card' => [ 'widgetType' => 'e-heading' ] ];
+		$document_tree = [ [
+			'id' => 'hero',
+			'elements' => [],
+			'interactions' => [ 'items' => [ [ 'value' => [ 'animation' => [ 'value' => [
+				'effect' => [ 'value' => 'code' ],
+				'fires_event' => [ '$$type' => 'string', 'value' => 'ready' ],
+			] ] ] ] ] ],
+		] ];
+
+		// Act.
+		$result = $applier->apply( $index, [
+			'hero' => [ $this->valid_interaction() ],
+			'card' => [ $this->listener_interaction( 'ready' ) ],
+		], $document_tree );
+
+		// Assert.
+		$codes = array_column( $result['warnings']->all(), 'code' );
+		$this->assertSame( [ 'interaction_event_not_fired' ], $codes );
+	}
+
+	public function test_apply__item_warnings_filter_results_are_added_per_resolved_item() {
+		// Arrange.
+		$received = [];
+		$applier = $this->make_applier( true, function ( array $plain_item, array $resolved, $item_index, string $config_id ) use ( &$received ) {
+			$received = compact( 'item_index', 'config_id' );
+
+			return [ [ 'code' => 'custom_warning', 'message' => 'Custom message' ] ];
+		} );
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $this->valid_interaction() ] ] );
+
+		// Assert.
+		$warnings = $result['warnings']->all();
+		$this->assertSame( [ 'item_index' => 0, 'config_id' => 'hero' ], $received );
+		$this->assertSame( 'custom_warning', $warnings[0]['code'] ?? null );
+		$this->assertSame( 'hero', $warnings[0]['config_id'] ?? null );
 	}
 }

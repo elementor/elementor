@@ -771,7 +771,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				$previous_items = $node_snapshot['interactions']['items'] ?? [];
 
 				$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
-				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ] )['warnings'] );
+				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree )['warnings'] );
 
 				$interactions_events = $this->build_interactions_events( (string) $element_type, $previous_items, $interactions );
 			}

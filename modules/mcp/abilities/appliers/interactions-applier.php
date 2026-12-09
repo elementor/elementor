@@ -5,11 +5,13 @@ namespace Elementor\Modules\Mcp\Abilities\Appliers;
 use Closure;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\Interactions\Fired_Events;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
+use Elementor\Modules\Interactions\Validators\Event_Value;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,23 +19,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Interactions_Applier {
+	const ITEM_WARNINGS_FILTER = 'elementor/mcp/interactions/item_warnings';
 
 	private Plain_Values_Resolver $plain_values_resolver;
 
 	private Closure $is_code_interactions_active;
 
-	public function __construct( ?Plain_Values_Resolver $plain_values_resolver = null, ?Closure $is_code_interactions_active = null ) {
+	private Closure $get_item_warnings;
+
+	public function __construct( ?Plain_Values_Resolver $plain_values_resolver = null, ?Closure $is_code_interactions_active = null, ?Closure $get_item_warnings = null ) {
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
+		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id );
 	}
 
 	/**
 	 * @param array<string, array&>            $index        Index of subtree refs.
 	 * @param array<string, array<int, array>> $interactions Per-config-id list of native-shape interaction items.
+	 * @param array                            $document_tree Saved elements of the target document, used to find events fired outside this call.
 	 *
 	 * @return array{error: null, warnings: Warnings_Bag}
 	 */
-	public function apply( array &$index, array $interactions ): array {
+	public function apply( array &$index, array $interactions, array $document_tree = [] ): array {
 		$warnings = Warnings_Bag::make();
 
 		if ( empty( $interactions ) ) {
@@ -42,6 +49,8 @@ class Interactions_Applier {
 				'warnings' => $warnings,
 			];
 		}
+
+		$built_by_config = [];
 
 		foreach ( $interactions as $config_id => $items ) {
 			if ( ! isset( $index[ $config_id ] ) ) {
@@ -71,11 +80,14 @@ class Interactions_Applier {
 				continue;
 			}
 
+			$built_by_config[ $config_id ] = $built_items;
 			$index[ $config_id ]['interactions'] = [
-				'items' => $built_items,
+				'items' => array_values( $built_items ),
 				'version' => Interactions_Schema::get_interactions_schema()['version'],
 			];
 		}
+
+		$this->add_unfired_listener_warnings( $built_by_config, $document_tree, array_keys( $interactions ), $warnings );
 
 		return [
 			'error' => null,
@@ -113,10 +125,50 @@ class Interactions_Applier {
 				continue;
 			}
 
-			$built[] = $resolved;
+			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $warnings );
+
+			$built[ $item_index ] = $resolved;
 		}
 
 		return $built;
+	}
+
+	private function add_item_warnings( array $plain_item, array $resolved, $item_index, string $config_id, Warnings_Bag $warnings ): void {
+		$item_warnings = ( $this->get_item_warnings )( $plain_item, $resolved, $item_index, $config_id );
+
+		foreach ( is_array( $item_warnings ) ? $item_warnings : [] as $item_warning ) {
+			if ( isset( $item_warning['code'], $item_warning['message'] ) ) {
+				$warnings->add( $item_warning['code'], $item_warning['message'], $config_id );
+			}
+		}
+	}
+
+	private function add_unfired_listener_warnings( array $built_by_config, array $document_tree, array $applied_config_ids, Warnings_Bag $warnings ): void {
+		$fired_events = Fired_Events::collect( $document_tree, $applied_config_ids );
+
+		foreach ( $built_by_config as $items ) {
+			foreach ( $items as $item ) {
+				$fired_event = Event_Value::get_fired_event( $item['value'] ?? [] );
+
+				if ( null !== $fired_event ) {
+					$fired_events[] = $fired_event;
+				}
+			}
+		}
+
+		foreach ( $built_by_config as $config_id => $items ) {
+			foreach ( $items as $item_index => $item ) {
+				$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
+
+				if ( null !== $listened_event && ! in_array( $listened_event, $fired_events, true ) ) {
+					$warnings->add(
+						'interaction_event_not_fired',
+						sprintf( 'Interaction at index %d listens to the event "%s", but no code effect in this document fires it. The listener is removed on save.', $item_index, $listened_event ),
+						(string) $config_id
+					);
+				}
+			}
+		}
 	}
 
 	private function is_code_effect_item( array $plain_item ): bool {
