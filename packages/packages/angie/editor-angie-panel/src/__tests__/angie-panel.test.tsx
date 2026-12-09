@@ -12,6 +12,7 @@ const mockGetAngieState = jest.fn();
 const mockConsumePendingConsentRequest = jest.fn();
 const mockOpenAngie = jest.fn();
 const mockSaveAngieConsent = jest.fn();
+const mockRequestAutoSignInOnBoot = jest.fn();
 
 jest.mock( '@elementor/editor-angie', () => ( {
 	bootAngieSdk: ( ...args: unknown[] ) => mockBootAngieSdk( ...args ),
@@ -20,6 +21,7 @@ jest.mock( '@elementor/editor-angie', () => ( {
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
 	getAngieState: () => mockGetAngieState(),
 	openAngie: ( ...args: unknown[] ) => mockOpenAngie( ...args ),
+	requestAutoSignInOnBoot: () => mockRequestAutoSignInOnBoot(),
 } ) );
 
 jest.mock( '@elementor/ai-consent-modal', () => ( {
@@ -157,6 +159,7 @@ describe( 'AngiePanel consent', () => {
 		// Assert
 		await waitFor( () => expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 ) );
 		expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
+		expect( mockRequestAutoSignInOnBoot ).toHaveBeenCalledTimes( 1 );
 		expect( screen.queryByText( 'Pages, layouts, widgets and more' ) ).not.toBeInTheDocument();
 	} );
 
@@ -185,5 +188,6 @@ describe( 'AngiePanel consent', () => {
 		// Assert
 		expect( await screen.findByRole( 'alert' ) ).toHaveTextContent( 'Something went wrong. Please try again.' );
 		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
+		expect( mockRequestAutoSignInOnBoot ).not.toHaveBeenCalled();
 	} );
 } );

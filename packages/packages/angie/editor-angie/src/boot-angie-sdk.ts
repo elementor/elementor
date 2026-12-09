@@ -42,6 +42,25 @@ const waitForAngieContainer = async () => {
 	);
 };
 
+let shouldAutoSignInOnBoot = false;
+
+export const requestAutoSignInOnBoot = () => {
+	shouldAutoSignInOnBoot = true;
+};
+
+type WidgetConfig = NonNullable< LoadSidebarV2Options[ 'widgetConfig' ] >;
+type SignInScreenConfig = NonNullable< WidgetConfig[ 'signInScreen' ] > & { autoSignIn?: boolean };
+
+const getSignInScreenConfig = (): Pick< WidgetConfig, 'signInScreen' > => {
+	if ( ! shouldAutoSignInOnBoot ) {
+		return {};
+	}
+
+	const signInScreen: SignInScreenConfig = { autoSignIn: true };
+
+	return { signInScreen };
+};
+
 export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 	host: {
 		appId: EDITOR_ANGIE_APP_ID,
@@ -61,6 +80,7 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 		localServers: {
 			skipLoading: true,
 		},
+		...getSignInScreenConfig(),
 	},
 } );
 
@@ -77,6 +97,7 @@ export const openAngieIframe = () => {
 export const resetAngieSdkForTests = () => {
 	sdk = null;
 	bootPromise = null;
+	shouldAutoSignInOnBoot = false;
 };
 
 export const bootAngieSdk = (): Promise< AngieMcpSdk > => {
@@ -95,6 +116,7 @@ export const bootAngieSdk = (): Promise< AngieMcpSdk > => {
 			const instance = getAngieSdk();
 
 			await instance.loadSidebarV2( getLoadSidebarOptions() );
+			shouldAutoSignInOnBoot = false;
 			openAngieIframe();
 
 			sdk = instance;
