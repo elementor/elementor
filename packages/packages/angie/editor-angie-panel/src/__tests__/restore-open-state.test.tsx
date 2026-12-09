@@ -44,7 +44,10 @@ jest.mock( '@elementor/editor-floating-panels', () => {
 jest.mock( '@elementor/editor-angie', () => ( {
 	bootAngieSdk: ( ...args: unknown[] ) => mockBootAngieSdk( ...args ),
 	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
+	consumePendingConsentRequest: () => null,
+	getAngieState: () => 'sdk',
 	isAngieEnabled: () => mockIsAngieEnabled(),
+	openAngie: jest.fn(),
 	isAngiePluginInstalled: () => false,
 	registerAngiePanelOpener: jest.fn(),
 } ) );
