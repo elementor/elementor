@@ -1450,6 +1450,36 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertEmpty( Plugin::$instance->documents->get( $post_id )->get_elements_data() );
 	}
 
+	public function test_execute__dry_run_prefers_editor_class_id_when_label_matches_saved_class() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$saved_class_id = $this->given_kit_global_class( 'hero-heading', '#111111' );
+		$ability = new Build_Composition_Ability();
+
+		// Act
+		$result = $ability->execute( [
+			'post_id' => $post_id,
+			'dry_run' => true,
+			'xml_structure' => '<e-heading configuration-id="h1"/>',
+			'classes' => [
+				'h1' => [ 'hero-heading' ],
+			],
+			'editor_global_classes' => [ 'g-editor-hero' => 'hero-heading' ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : 'unknown' );
+		$this->assertTrue( $result['success'] );
+		$this->assertEmpty( $this->find_warning_by_code( $result, 'unknown_global_class' ) );
+
+		$heading = $this->find_node_by_widget_type( $result['elements'], 'e-heading' );
+		$this->assertNotNull( $heading, 'Expected a heading element in the planned tree.' );
+		$class_values = $heading['settings']['classes']['value'] ?? [];
+		$this->assertContains( 'g-editor-hero', $class_values );
+		$this->assertNotContains( $saved_class_id, $class_values );
+	}
+
 	public function test_execute__ignores_editor_global_classes_without_dry_run() {
 		// Arrange
 		$this->act_as_admin();

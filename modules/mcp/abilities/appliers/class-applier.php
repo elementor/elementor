@@ -39,7 +39,8 @@ class Class_Applier {
 			];
 		}
 
-		$id_by_label = $this->build_label_to_id_map( $this->editor_label_by_id + $this->repository->all_labels() );
+		$id_by_label = $this->build_label_to_id_map( $this->editor_label_by_id )
+			+ $this->build_label_to_id_map( array_diff_key( $this->repository->all_labels(), $this->editor_label_by_id ) );
 
 		foreach ( $classes_input as $config_id => $labels ) {
 			if ( ! isset( $config_id_index[ $config_id ] ) ) {
