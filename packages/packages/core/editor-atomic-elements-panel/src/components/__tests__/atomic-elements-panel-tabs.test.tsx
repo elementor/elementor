@@ -35,6 +35,8 @@ describe( 'AtomicElementsPanel tabs', () => {
 	it( 'should render Elements and My Widgets tabs with Elements selected by default', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 
+		expect( screen.getByRole( 'region', { name: 'Elements panel notices' } ) ).toBeInTheDocument();
+
 		expect( screen.getAllByRole( 'tab' ).map( ( { textContent } ) => textContent ) ).toEqual( [
 			'Elements',
 			'My Widgets',
@@ -49,6 +51,7 @@ describe( 'AtomicElementsPanel tabs', () => {
 
 		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
 
+		expect( screen.queryByRole( 'region', { name: 'Elements panel notices' } ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'tab', { name: 'My Widgets' } ) ).toHaveAttribute( 'aria-selected', 'true' );
 		expect( screen.getByText( 'Turn any idea into a reusable widget' ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'searchbox' ) ).not.toBeInTheDocument();
