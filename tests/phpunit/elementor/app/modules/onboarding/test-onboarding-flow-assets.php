@@ -199,6 +199,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	public function test_flow_config_filter_output_is_revalidated(): void {
+		$this->act_as_role( 'editor' );
 		$this->serve_cdn( [
 			'is_active' => true,
 			'showWebsiteTemplates' => false,
@@ -219,7 +220,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 
 		$this->assertSame( 'existing', $config['variant'] );
 		$this->assertFalse( $config['showWebsiteTemplates'] );
-		$this->assertSame( (bool) Mcp_Module::is_active() && current_user_can( 'manage_options' ), $config['isMcpAvailable'] );
+		$this->assertFalse( $config['isMcpAvailable'] );
 	}
 
 	public function test_flow_config_filter_non_array_return_keeps_validated_config(): void {
@@ -250,12 +251,29 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$this->assertFalse( $config['isMcpAvailable'] );
 	}
 
-	public function test_mcp_availability_follows_mcp_module_for_admin(): void {
+	public function test_mcp_available_for_admin_when_mcp_is_active(): void {
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP is not active in this environment.' );
+		}
+
 		$this->act_as_role( 'administrator' );
 		$this->serve_cdn( null, 404 );
 
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
-		$this->assertSame( (bool) Mcp_Module::is_active(), $config['isMcpAvailable'] );
+		$this->assertTrue( $config['isMcpAvailable'] );
+	}
+
+	public function test_mcp_unavailable_for_admin_when_mcp_is_inactive(): void {
+		if ( Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP is active in this environment.' );
+		}
+
+		$this->act_as_role( 'administrator' );
+		$this->serve_cdn( null, 404 );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertFalse( $config['isMcpAvailable'] );
 	}
 }
