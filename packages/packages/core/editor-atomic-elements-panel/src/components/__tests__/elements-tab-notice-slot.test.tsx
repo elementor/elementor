@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react';
+import * as React from 'react';
 import { ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT } from '@elementor/editor-elements-panel-notice';
+import { render } from '@testing-library/react';
 
 import { useAtomicWidgets } from '../../hooks/use-atomic-widgets';
 import { ElementsTab } from '../elements-tab';
