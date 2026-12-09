@@ -10,6 +10,7 @@ use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
+use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Defaults;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -104,6 +105,10 @@ class Interactions_Applier {
 					$config_id
 				);
 				continue;
+			}
+
+			if ( $this->is_code_effect_item( $plain_item ) ) {
+				$plain_item = Code_Effect_Defaults::fill( $plain_item );
 			}
 
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
