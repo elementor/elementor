@@ -33,6 +33,7 @@ final class Composition_Compiler {
 
 	private const DEFAULT_PARENT_ID = 'document';
 	private const DEFAULT_MODE = 'append';
+	private const MODE_REPLACE_CHILDREN = 'replace_children';
 	private const DOCUMENT_ROOT_WRAPPER = 'e-div-block';
 	private const DOCUMENT_ROOT_V3_WRAPPER = 'container';
 
@@ -164,7 +165,7 @@ final class Composition_Compiler {
 		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
 		Grid_Empty_Rows_Warnings::report( $index, $warnings );
 
-		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $document_tree )['warnings'] );
+		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $this->get_surviving_tree( $document_tree, $parent_id, $mode ) )['warnings'] );
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
@@ -661,6 +662,33 @@ final class Composition_Compiler {
 
 	private function get_plain_values_resolver(): Plain_Values_Resolver {
 		return AtomicWidgetsModule::instance()->get_settings_plain_values_resolver();
+	}
+
+	private function get_surviving_tree( array $document_tree, string $parent_id, string $mode ): array {
+		if ( self::MODE_REPLACE_CHILDREN !== $mode ) {
+			return $document_tree;
+		}
+
+		if ( self::DEFAULT_PARENT_ID === $parent_id ) {
+			return [];
+		}
+
+		return array_map(
+			function ( $element ) use ( $parent_id ) {
+				if ( ! is_array( $element ) ) {
+					return $element;
+				}
+
+				if ( ( $element['id'] ?? null ) === $parent_id ) {
+					$element['elements'] = [];
+				} elseif ( is_array( $element['elements'] ?? null ) ) {
+					$element['elements'] = $this->get_surviving_tree( $element['elements'], $parent_id, self::MODE_REPLACE_CHILDREN );
+				}
+
+				return $element;
+			},
+			$document_tree
+		);
 	}
 
 	/**
