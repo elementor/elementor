@@ -33,7 +33,7 @@ export function ElementsTab() {
 	return (
 		<>
 			<ElementsSearch value={ query } isSearching={ isSearching } onChange={ setQuery } groups={ groups } />
-			<Box sx={ { px: 2 } }>
+			<Box sx={ { px: 2, pb: 4 } }>
 				{ groups.length === 0 ? (
 					<EmptyElements query={ query.trim() } onClear={ () => setQuery( '' ) } />
 				) : (
