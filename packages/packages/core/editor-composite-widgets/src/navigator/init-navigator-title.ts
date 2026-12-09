@@ -1,4 +1,4 @@
-import { addLegacyFilter } from '@elementor/editor-canvas';
+import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
 import { getWidgetRootTitle } from '../sync/get-element-titles';
 import { type ElementModel } from './types';

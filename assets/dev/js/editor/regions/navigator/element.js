@@ -2,6 +2,11 @@ import ElementEmpty from './element-empty';
 import RootEmpty from './root-empty';
 
 const NEW_NESTABLE_CLASS = 'elementor-navigator__element-new-nestable';
+const INLINE_INDICATOR_CLASS = 'elementor-navigator__element__inline-indicator';
+const HAS_INLINE_INDICATORS_CLASS = 'elementor-navigator__item--has-inline-indicators';
+const FILTER_HIDDEN_CLASS = 'elementor-navigator__element--structure-filter-hidden';
+const FILTER_ANCESTOR_CLASS = 'elementor-navigator__element--structure-filter-ancestor';
+const FILTER_CONTEXT_CLASS = 'elementor-navigator__item--structure-filter-context';
 
 export default class extends Marionette.CompositeView {
 	getTemplate() {
@@ -16,6 +21,8 @@ export default class extends Marionette.CompositeView {
 			toggleList: '> .elementor-navigator__item > .elementor-navigator__element__list-toggle',
 			indicators: '> .elementor-navigator__item > .elementor-navigator__element__indicators',
 			indicator: '> .elementor-navigator__item > .elementor-navigator__element__indicators > .elementor-navigator__element__indicator',
+			inlineIndicators: '> .elementor-navigator__item > .elementor-navigator__element__inline-indicators',
+			inlineIndicator: `> .elementor-navigator__item > .elementor-navigator__element__inline-indicators > .${ INLINE_INDICATOR_CLASS }`,
 			elements: '> .elementor-navigator__elements',
 			icon: '> .elementor-navigator__item .elementor-navigator__element__element-type',
 		};
@@ -29,6 +36,7 @@ export default class extends Marionette.CompositeView {
 			'click @ui.toggle': 'onToggleClick',
 			'click @ui.toggleList': 'onToggleListClick',
 			'click @ui.indicator': 'onIndicatorClick',
+			'click @ui.inlineIndicator': 'onInlineIndicatorClick',
 			'dblclick @ui.title': 'onTitleDoubleClick',
 			'keydown @ui.title': 'onTitleKeyDown',
 			'paste @ui.title': 'onTitlePaste',
@@ -365,15 +373,28 @@ export default class extends Marionette.CompositeView {
 		} );
 	}
 
+	/**
+	 * Indicators are registered in `elementor.navigator.indicators`. Each one is either:
+	 * - Settings based: `{ title, icon, settingKeys, section }`. Shown in the indicators strip; a click opens `section`.
+	 * - Model based: `{ title, icon, isActive( model ), getLabel?( model ), getCount?( model ), onClick?( model ), inline? }`.
+	 *   `inline` indicators are always visible next to the title, as buttons that select the element and call `onClick`.
+	 */
 	renderIndicators() {
 		const settings = this.model.get( 'settings' ).attributes;
+		const inlineIndicators = this.ui.inlineIndicators?.[ 0 ];
+		const isLocked = 'true' === this.ui.item.attr( 'data-locked' );
 
 		this.ui.indicators.empty();
+		inlineIndicators?.replaceChildren();
 
 		jQuery.each( elementor.navigator.indicators, ( indicatorName, indicatorSettings ) => {
-			const isShouldBeIndicated = indicatorSettings.settingKeys.some( ( key ) => settings[ key ] );
+			if ( ! this.isIndicatorActive( indicatorSettings, settings ) ) {
+				return;
+			}
 
-			if ( ! isShouldBeIndicated ) {
+			if ( indicatorSettings.inline ) {
+				inlineIndicators?.append( this.createInlineIndicator( indicatorName, indicatorSettings, isLocked ) );
+
 				return;
 			}
 
@@ -386,6 +407,99 @@ export default class extends Marionette.CompositeView {
 			// Added delay of 500ms because the indicators bar has a CSS transition attribute of .5s
 			$indicator.tipsy( { delayIn: 300, gravity: 's' } );
 		} );
+
+		this.ui.item.toggleClass( HAS_INLINE_INDICATORS_CLASS, !! inlineIndicators?.childElementCount );
+	}
+
+	isIndicatorActive( indicatorSettings, settings ) {
+		if ( indicatorSettings.isActive ) {
+			return !! indicatorSettings.isActive( this.model );
+		}
+
+		return ( indicatorSettings.settingKeys ?? [] ).some( ( key ) => settings[ key ] );
+	}
+
+	createInlineIndicator( indicatorName, indicatorSettings, isLocked ) {
+		const button = document.createElement( 'button' );
+		const count = indicatorSettings.getCount?.( this.model ) ?? 0;
+		const icon = document.createElement( 'i' );
+
+		button.type = 'button';
+		button.className = `${ INLINE_INDICATOR_CLASS } ${ INLINE_INDICATOR_CLASS }--${ indicatorName }`;
+		button.title = indicatorSettings.title;
+		button.disabled = isLocked;
+		button.dataset.indicator = indicatorName;
+		button.setAttribute( 'aria-label', indicatorSettings.getLabel?.( this.model ) ?? indicatorSettings.title );
+
+		if ( count > 1 ) {
+			const countLabel = document.createElement( 'span' );
+
+			countLabel.className = `${ INLINE_INDICATOR_CLASS }__count`;
+			countLabel.setAttribute( 'aria-hidden', 'true' );
+			countLabel.textContent = String( count );
+			button.append( countLabel );
+		}
+
+		icon.className = `eicon-${ indicatorSettings.icon }`;
+		icon.setAttribute( 'aria-hidden', 'true' );
+		button.append( icon );
+
+		return button;
+	}
+
+	/**
+	 * Render the indicators again, for this element only when it's one of `elementIds` (all elements when omitted).
+	 *
+	 * @param {string[]|null} elementIds
+	 */
+	refreshIndicators( elementIds = null ) {
+		if ( this.isNavigatorContainer() ) {
+			return;
+		}
+
+		if ( elementIds && ! elementIds.includes( this.model.get( 'id' ) ) ) {
+			return;
+		}
+
+		this.renderIndicators();
+	}
+
+	/**
+	 * Show the element only when it matches the structure filter or is an ancestor of a match.
+	 * Ancestors are expanded while filtering, and go back to how they were when the filter no longer needs them.
+	 *
+	 * @param {Object}      filter
+	 * @param {boolean}     filter.isActive   Whether a filter is applied.
+	 * @param {Set<string>} filter.matchIds   Elements that match the filter.
+	 * @param {Set<string>} filter.contextIds Ancestors of matching elements.
+	 */
+	applyStructureFilter( { isActive, matchIds, contextIds } ) {
+		if ( this.isNavigatorContainer() ) {
+			return;
+		}
+
+		const id = this.model.get( 'id' );
+		const isMatch = isActive && matchIds.has( id );
+		const isContext = isActive && contextIds.has( id );
+
+		this.$el.toggleClass( FILTER_HIDDEN_CLASS, isActive && ! isMatch && ! isContext );
+		this.$el.toggleClass( FILTER_ANCESTOR_CLASS, isContext );
+		this.ui.item.toggleClass( FILTER_CONTEXT_CLASS, isContext && ! isMatch );
+
+		if ( isContext ) {
+			if ( undefined === this.expandedBeforeStructureFilter ) {
+				this.expandedBeforeStructureFilter = this.ui.item.hasClass( 'elementor-active' );
+			}
+
+			this.toggleList( true );
+		} else if ( undefined !== this.expandedBeforeStructureFilter ) {
+			this.toggleList( this.expandedBeforeStructureFilter );
+			delete this.expandedBeforeStructureFilter;
+		}
+	}
+
+	isStructureFilterActive() {
+		return !! elementor.navigator.getLayout?.()?.isStructureFilterActive?.();
 	}
 
 	/**
@@ -432,6 +546,14 @@ export default class extends Marionette.CompositeView {
 		this.toggleHiddenClass();
 		this.renderIndicators();
 		this.syncNavigatorStructureState();
+
+		// A row rendered while filtering (re-rendered, or a new element) follows the filter too.
+		const structureFilter = elementor.navigator.getLayout?.()?.structureFilter;
+
+		if ( structureFilter ) {
+			this.applyStructureFilter( structureFilter );
+		}
+
 		this.dispatchElementEvent( 'elementor/navigator/element/render' );
 	}
 
@@ -468,7 +590,7 @@ export default class extends Marionette.CompositeView {
 		}
 
 		jQuery.each( elementor.navigator.indicators, ( indicatorName, indicatorSettings ) => {
-			if ( Object.keys( settingsModel.changed ).filter( ( key ) => indicatorSettings.settingKeys.includes( key ) ).length ) {
+			if ( Object.keys( settingsModel.changed ).filter( ( key ) => ( indicatorSettings.settingKeys ?? [] ).includes( key ) ).length ) {
 				this.renderIndicators();
 
 				return false;
@@ -541,6 +663,13 @@ export default class extends Marionette.CompositeView {
 	onToggleListClick( event ) {
 		event.stopPropagation();
 
+		// While filtering, ancestors of matches stay expanded.
+		if ( this.isStructureFilterActive() ) {
+			event.preventDefault();
+
+			return;
+		}
+
 		this.toggleList();
 	}
 
@@ -612,6 +741,18 @@ export default class extends Marionette.CompositeView {
 		elementor.navigator.getLayout().elements.currentView.recursiveChildInvoke( 'removeEditingClass' );
 
 		this.select( true );
+	}
+
+	onInlineIndicatorClick( event ) {
+		event.stopPropagation();
+
+		const indicatorSettings = elementor.navigator.indicators[ event.currentTarget.dataset.indicator ];
+
+		indicatorSettings?.onClick?.( this.model );
+
+		this.model.trigger( 'request:edit', {
+			scrollIntoView: true,
+		} );
 	}
 
 	onIndicatorClick( event ) {

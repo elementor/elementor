@@ -1,4 +1,4 @@
-import { addLegacyFilter } from '@elementor/editor-canvas';
+import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
 import { createIconButtonDefinition } from '../../__tests__/icon-button-definition-fixture';
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
@@ -9,7 +9,7 @@ import {
 	resolveNavigatorTitle,
 } from '../init-navigator-title';
 
-jest.mock( '@elementor/editor-canvas', () => ( { addLegacyFilter: jest.fn() } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( { addLegacyFilter: jest.fn() } ) );
 
 const FLEXBOX_TITLE = 'Flexbox';
 const DEFINITION = createIconButtonDefinition();

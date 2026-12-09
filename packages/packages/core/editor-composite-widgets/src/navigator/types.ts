@@ -1,1 +1,1 @@
-export type { LegacyFilterModel as ElementModel } from '@elementor/editor-canvas';
+export type ElementModel = { get: ( key: string ) => unknown };

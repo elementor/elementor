@@ -1,4 +1,4 @@
-import { addLegacyFilter } from '@elementor/editor-canvas';
+import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
 import {
 	COMPOSITE_WIDGET_ICON,
@@ -8,7 +8,7 @@ import {
 	resolveNavigatorIcon,
 } from '../init-navigator-icon';
 
-jest.mock( '@elementor/editor-canvas', () => ( { addLegacyFilter: jest.fn() } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( { addLegacyFilter: jest.fn() } ) );
 
 const FLEXBOX_ICON = 'eicon-flexbox';
 
