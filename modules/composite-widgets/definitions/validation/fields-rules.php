@@ -18,6 +18,7 @@ class Fields_Rules {
 	const FIELD_KEYS = [ 'label', 'target', 'removable' ];
 	const REPEATER_KEYS = [ 'repeater', 'label', 'item', 'container', 'item_label', 'item_fields', 'list_fields', 'prototype', 'min', 'max' ];
 	const ALLOWS_GROUPS = true;
+	const SETTING_TARGET_KEY = 'setting';
 	const MIN_ITEMS_FLOOR = 0;
 	const MAX_ITEMS_FLOOR = 1;
 
@@ -28,16 +29,26 @@ class Fields_Rules {
 	private array $parts = [];
 	private ?string $root_part = null;
 
+	/** @var string[] */
+	private array $setting_keys = [];
+
 	/** @var array<string, true> */
 	private array $repeater_ids = [];
 
 	/** @var array<string, true> */
 	private array $repeater_containers = [];
 
-	public function validate( array $definition, array $parts, Parse_Errors $errors ): void {
+	/**
+	 * @param array        $definition
+	 * @param array        $parts
+	 * @param Parse_Errors $errors
+	 * @param string[]     $setting_keys The definition's widget settings, targets of `{ setting }` section fields.
+	 */
+	public function validate( array $definition, array $parts, Parse_Errors $errors, array $setting_keys = [] ): void {
 		$this->errors = $errors;
 		$this->definition = $definition;
 		$this->parts = $parts;
+		$this->setting_keys = $setting_keys;
 		$this->root_part = $definition['template'][ Widget_Markers::PART_KEY ] ?? null;
 		$this->repeater_ids = [];
 		$this->repeater_containers = [];
@@ -71,8 +82,9 @@ class Fields_Rules {
 
 	/**
 	 * Groups exist only at section level: a group's own fields, and a repeater's fields, are plain fields.
+	 * Only section fields (grouped or not) may target a widget setting: repeater fields are read per item.
 	 */
-	private function validate_fields( $fields, string $path, bool $allows_groups ): void {
+	private function validate_fields( $fields, string $path, bool $allows_groups, bool $allows_settings = true ): void {
 		if ( ! is_array( $fields ) ) {
 			$this->errors->add( $path, Definition_Error_Codes::DEFINITION_INVALID );
 			return;
@@ -87,7 +99,7 @@ class Fields_Rules {
 			}
 
 			if ( ! isset( $field['fields'] ) ) {
-				$this->validate_field( $field, $field_path );
+				$this->validate_field( $field, $field_path, $allows_settings );
 				continue;
 			}
 
@@ -107,11 +119,25 @@ class Fields_Rules {
 		}
 	}
 
-	private function validate_field( array $field, string $path ): void {
+	private function validate_field( array $field, string $path, bool $allows_settings ): void {
 		Unknown_Keys::validate( $field, self::FIELD_KEYS, $path, $this->errors );
 
-		$is_target_valid = $this->validate_field_target( $field['target'] ?? null, "{$path}.target" );
+		$target = $field['target'] ?? null;
 		$removable = $field['removable'] ?? false;
+
+		if ( $allows_settings && self::is_setting_target( $target ) ) {
+			$this->validate_setting_target( $target, "{$path}.target" );
+
+			if ( true === $removable ) {
+				$this->errors->add( "{$path}.removable", Definition_Error_Codes::REMOVABLE_PART_INVALID );
+			} elseif ( false !== $removable ) {
+				$this->validate_removable_reference( $removable, "{$path}.removable" );
+			}
+
+			return;
+		}
+
+		$is_target_valid = $this->validate_field_target( $target, "{$path}.target" );
 
 		if ( true === $removable && $is_target_valid ) {
 			$this->validate_removable_part( $field['target']['part'], "{$path}.removable" );
@@ -143,7 +169,7 @@ class Fields_Rules {
 
 		foreach ( self::REPEATER_FIELD_LISTS as $key ) {
 			if ( isset( $repeater[ $key ] ) ) {
-				$this->validate_fields( $repeater[ $key ], "{$path}.{$key}", ! self::ALLOWS_GROUPS );
+				$this->validate_fields( $repeater[ $key ], "{$path}.{$key}", ! self::ALLOWS_GROUPS, false );
 			}
 		}
 
@@ -268,6 +294,20 @@ class Fields_Rules {
 		}
 
 		return true;
+	}
+
+	public static function is_setting_target( $target ): bool {
+		return is_array( $target ) && array_key_exists( self::SETTING_TARGET_KEY, $target );
+	}
+
+	private function validate_setting_target( array $target, string $path ): void {
+		Unknown_Keys::validate( $target, [ self::SETTING_TARGET_KEY ], $path, $this->errors );
+
+		$setting = $target[ self::SETTING_TARGET_KEY ];
+
+		if ( ! is_string( $setting ) || ! in_array( $setting, $this->setting_keys, true ) ) {
+			$this->errors->add( "{$path}." . self::SETTING_TARGET_KEY, Definition_Error_Codes::TARGET_SETTING_NOT_FOUND );
+		}
 	}
 
 	private function validate_target( $target, string $path ): bool {

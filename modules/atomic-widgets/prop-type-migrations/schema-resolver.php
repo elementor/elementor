@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\AtomicWidgets\PropTypeMigrations;
 
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Schema;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
@@ -18,7 +19,16 @@ class Schema_Resolver {
 	const INTERACTIONS_ITEMS_PATH = 'items';
 	const INTERACTIONS_PATH = 'interactions';
 
+	/**
+	 * Filters the settings schema of a composite widget copy's `widget.config`, by widget id.
+	 *
+	 * @internal Not a public API yet.
+	 */
+	const WIDGET_CONFIG_SCHEMA_FILTER = 'elementor/atomic-widgets/prop-type-migrations/widget-config-schema';
+
 	private static ?string $widget_context = null;
+
+	private static ?string $widget_marker_context = null;
 
 	public static function update_widget_context( array $data ): void {
 		if ( isset( $data['elType'] ) || isset( $data['widgetType'] ) ) {
@@ -30,7 +40,21 @@ class Schema_Resolver {
 		return self::$widget_context;
 	}
 
+	/**
+	 * The walker reaches an element's `widget` marker after its `elements`, so the element context is a
+	 * descendant's by then: the marker's own id is kept instead.
+	 */
+	public static function update_widget_marker_context( array $data, array $path ): void {
+		if ( Widget_Markers::WIDGET_KEY === end( $path ) && is_string( $data['id'] ?? null ) ) {
+			self::$widget_marker_context = $data['id'];
+		}
+	}
+
 	public static function resolve( string $key, array $path ): ?Prop_Type {
+		if ( self::is_widget_config_path( $path ) ) {
+			return self::resolve_widget_config( $key );
+		}
+
 		if ( in_array( self::WIDGET_SETTINGS_PATH, $path, true ) && self::$widget_context ) {
 			$widget_context = self::make_widget_context( self::$widget_context );
 			return $widget_context['schema'][ $key ] ?? null;
@@ -43,6 +67,28 @@ class Schema_Resolver {
 		}
 
 		return null;
+	}
+
+	/**
+	 * @param array $path Ends with the key being resolved.
+	 */
+	private static function is_widget_config_path( array $path ): bool {
+		$length = count( $path );
+
+		return $length >= 3
+			&& Widget_Markers::WIDGET_KEY === $path[ $length - 3 ]
+			&& Widget_Markers::CONFIG_KEY === $path[ $length - 2 ];
+	}
+
+	private static function resolve_widget_config( string $key ): ?Prop_Type {
+		if ( ! self::$widget_marker_context ) {
+			return null;
+		}
+
+		$schema = apply_filters( self::WIDGET_CONFIG_SCHEMA_FILTER, [], self::$widget_marker_context );
+		$prop_type = is_array( $schema ) ? ( $schema[ $key ] ?? null ) : null;
+
+		return $prop_type instanceof Prop_Type ? $prop_type : null;
 	}
 
 	private static function make_widget_context( string $element_type ): ?array {

@@ -31,6 +31,12 @@ class Definition_Error_Codes {
 	const TARGET_PART_NOT_FOUND = 'widget_target_part_not_found';
 	const TARGET_PROP_NOT_FOUND = 'widget_target_prop_not_found';
 	const TARGET_PART_IS_ROOT = 'widget_target_root';
+	const TARGET_SETTING_NOT_FOUND = 'widget_target_setting_not_found';
+	const SETTINGS_UNSUPPORTED = 'widget_settings_unsupported';
+	const SETTING_KEY_INVALID = 'widget_setting_key_invalid';
+	const SETTING_INVALID = 'widget_setting_invalid';
+	const SETTING_DEFAULT_INVALID = 'widget_setting_default_invalid';
+	const SETTING_CONTROL_INVALID = 'widget_setting_control_invalid';
 	const REMOVABLE_PART_INVALID = 'widget_removable_part_invalid';
 	const PRESET_STYLE_INVALID = 'widget_preset_style_invalid';
 	const PRESET_DEFAULT_INVALID = 'widget_preset_default_invalid';

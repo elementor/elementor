@@ -1,0 +1,71 @@
+<?php
+
+namespace Elementor\Modules\CompositeWidgets;
+
+use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Core's native widgets read from their classes, without building the registry: the frontend and the
+ * migrations walker need a widget's settings schema, and building the registry validates every definition,
+ * site widgets included. Each class has an `ID` constant and a static `definition()`; only the definition
+ * asked for is built.
+ */
+class Native_Widgets {
+	/** @var array<string, class-string> */
+	private array $classes_by_id = [];
+
+	/** @var array<string, array> */
+	private array $definitions = [];
+
+	/**
+	 * @param class-string[] $classes
+	 */
+	public static function make( array $classes = Module::CORE_DEFINITIONS ): self {
+		return new self( $classes );
+	}
+
+	/**
+	 * @param class-string[] $classes
+	 */
+	private function __construct( array $classes ) {
+		foreach ( $classes as $class ) {
+			$this->classes_by_id[ $class::ID ] = $class;
+		}
+	}
+
+	public function has( string $id ): bool {
+		return isset( $this->classes_by_id[ $id ] );
+	}
+
+	/**
+	 * @return class-string|null
+	 */
+	public function get_class( string $id ): ?string {
+		return $this->classes_by_id[ $id ] ?? null;
+	}
+
+	/**
+	 * @return array<string, \Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type> Empty when the widget has no settings.
+	 */
+	public function get_settings_schema( string $id ): array {
+		$definition = $this->get_definition( $id );
+
+		return $definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? [];
+	}
+
+	private function get_definition( string $id ): ?array {
+		if ( ! $this->has( $id ) ) {
+			return null;
+		}
+
+		if ( ! isset( $this->definitions[ $id ] ) ) {
+			$this->definitions[ $id ] = $this->classes_by_id[ $id ]::definition()->build();
+		}
+
+		return $this->definitions[ $id ];
+	}
+}

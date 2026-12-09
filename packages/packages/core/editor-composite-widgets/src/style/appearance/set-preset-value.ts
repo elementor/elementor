@@ -4,13 +4,13 @@ import {
 	getContainer,
 	getContainerWidgetMarker,
 	getElementLabel,
-	updateElementWidgetMarker,
 	type V1ElementWidgetMarker,
 } from '@elementor/editor-elements';
 import { undoable } from '@elementor/editor-v1-adapters';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { type CompositeWidgetPreset } from '../../types';
+import { writeWidgetMarker } from '../../widget-marker/write-widget-marker';
 import { withPresetValue } from '../../widget-styles/preset-values';
 
 type SetPresetValuePayload = {
@@ -25,7 +25,7 @@ export const setPresetValue = undoable(
 			const previous = getContainerWidgetMarker( getContainer( rootId ) );
 
 			if ( previous ) {
-				writeWidgetMarker( rootId, {
+				writePresetMarker( rootId, {
 					...previous,
 					values: withPresetValue( previous.values, preset.id, optionId ),
 				} );
@@ -35,7 +35,7 @@ export const setPresetValue = undoable(
 		},
 		undo: ( { rootId }: SetPresetValuePayload, previous ) => {
 			if ( previous ) {
-				writeWidgetMarker( rootId, previous );
+				writePresetMarker( rootId, previous );
 			}
 		},
 	},
@@ -47,11 +47,7 @@ export const setPresetValue = undoable(
 );
 
 // The parts' widget style classes come from the root's marker, so the root re-renders its whole structure.
-function writeWidgetMarker( rootId: ElementID, marker: V1ElementWidgetMarker ) {
-	if ( ! getContainer( rootId ) ) {
-		return;
-	}
-
-	updateElementWidgetMarker( { elementId: rootId, marker } );
+function writePresetMarker( rootId: ElementID, marker: V1ElementWidgetMarker ) {
+	writeWidgetMarker( rootId, marker );
 	window.dispatchEvent( new CustomEvent( ELEMENT_STYLE_CHANGE_EVENT ) );
 }

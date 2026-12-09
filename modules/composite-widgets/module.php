@@ -6,6 +6,7 @@ use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
+use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Schema_Resolver;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
@@ -22,6 +23,7 @@ use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Styles_Registrar;
 use Elementor\Plugin;
 
@@ -37,7 +39,7 @@ class Module extends BaseModule {
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
 	];
-	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style' ];
+	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];
 	const INSERTABLE_KEY = 'insertable';
@@ -49,6 +51,7 @@ class Module extends BaseModule {
 
 	private ?Widgets_Definitions_Registry $registry = null;
 	private ?Closed_Structure $closed_structure = null;
+	private ?Native_Widgets $native_widgets = null;
 	/**
 	 * The site provider loads its saved widget documents while the registry is built, and each load runs
 	 * the lock sync, which needs the registry: without this flag the build would start over without end.
@@ -116,6 +119,16 @@ class Module extends BaseModule {
 
 		( new Site_Widgets_Visibility() )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
+		( new Widget_Config_Parser( $this->get_native_widgets() ) )->register_hooks();
+
+		add_filter(
+			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,
+			fn ( $schema, string $widget_id ) => $this->get_native_widgets()->has( $widget_id )
+				? $this->get_native_widgets()->get_settings_schema( $widget_id )
+				: $schema,
+			10,
+			2
+		);
 
 		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
 		$post_widget_ids = new Post_Widget_Ids();
@@ -158,7 +171,7 @@ class Module extends BaseModule {
 
 			try {
 				$this->registry = new Widgets_Definitions_Registry(
-					Widget_Definition_Validator::make(),
+					Widget_Definition_Validator::make( $this->get_native_widgets() ),
 					new Definition_Migrator( Migrations_Orchestrator::make() ),
 					fn ( Site_Definitions_Registrar $registrar ) => do_action( self::REGISTER_SITE_HOOK, $registrar )
 				);
@@ -172,6 +185,14 @@ class Module extends BaseModule {
 		}
 
 		return $this->registry;
+	}
+
+	public function get_native_widgets(): Native_Widgets {
+		if ( null === $this->native_widgets ) {
+			$this->native_widgets = Native_Widgets::make();
+		}
+
+		return $this->native_widgets;
 	}
 
 	public function get_closed_structure(): Closed_Structure {
