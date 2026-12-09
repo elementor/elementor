@@ -12,9 +12,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Class_Applier {
 
 	private Global_Classes_Repository $repository;
+	private array $editor_label_by_id;
 
-	public function __construct( Global_Classes_Repository $repository ) {
+	/**
+	 * @param array<string, string> $editor_label_by_id Unsaved editor classes (id => label) that the repository can't see yet.
+	 */
+	public function __construct( Global_Classes_Repository $repository, array $editor_label_by_id = [] ) {
 		$this->repository = $repository;
+		$this->editor_label_by_id = $editor_label_by_id;
 	}
 
 	/**
@@ -33,7 +38,7 @@ class Class_Applier {
 			];
 		}
 
-		$id_by_label = $this->build_label_to_id_map( $this->repository->all_labels() );
+		$id_by_label = $this->build_label_to_id_map( $this->editor_label_by_id + $this->repository->all_labels() );
 
 		foreach ( $classes_input as $config_id => $labels ) {
 			if ( ! isset( $config_id_index[ $config_id ] ) ) {
