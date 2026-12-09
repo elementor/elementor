@@ -8,6 +8,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useInteractionsContext } from '../contexts/interactions-context';
 import { InteractionItemContextProvider } from '../contexts/interactions-item-context';
 import type { ElementInteractions, InteractionItemPropValue, InteractionItemValue } from '../types';
+import { findListenersOf, getFiredEvents, warnAboutOrphanedListeners } from '../utils/interaction-events';
 import { buildDisplayLabel, createDefaultInteractionItem, extractString } from '../utils/prop-value-utils';
 import {
 	dispatchScrollInteraction,
@@ -84,6 +85,15 @@ export function InteractionsList( props: InteractionListProps ) {
 			_: unknown,
 			meta?: SetRepeaterValuesMeta< InteractionItemPropValue >
 		) => {
+			if ( meta?.action?.type === 'remove' ) {
+				warnAboutOrphanedListeners(
+					findListenersOf(
+						getFiredEvents( interactions ),
+						[ elementId ],
+						getFiredEvents( { ...interactions, items: newItems } )
+					)
+				);
+			}
 			handleUpdateInteractions( {
 				...interactions,
 				items: newItems,
@@ -95,7 +105,7 @@ export function InteractionsList( props: InteractionListProps ) {
 				}
 			}
 		},
-		[ interactions, handleUpdateInteractions ]
+		[ interactions, elementId, handleUpdateInteractions ]
 	);
 
 	const handleInteractionChange = useCallback(

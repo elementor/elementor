@@ -59,6 +59,7 @@ export type TriggerFieldProps = FieldProps< string > & {
 };
 export type CodeEffectFieldProps = FieldProps< PropValue > & {
 	interaction: InteractionItemValue;
+	onEventChange?: ( value: string ) => void;
 };
 export type DirectionFieldProps = FieldProps< string > & {
 	interactionType: string;

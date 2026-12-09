@@ -4,6 +4,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { InteractionsList } from '../components/interactions-list';
 import { PopupStateProvider } from '../contexts/popup-state-context';
 import { type ElementInteractions } from '../types';
+import { findListenersOf, warnAboutOrphanedListeners } from '../utils/interaction-events';
+
+jest.mock( '../utils/interaction-events', () => ( {
+	...jest.requireActual( '../utils/interaction-events' ),
+	findListenersOf: jest.fn( () => [] ),
+	warnAboutOrphanedListeners: jest.fn(),
+} ) );
 
 jest.mock( '../utils/get-interactions-config', () => ( {
 	getInteractionsConfig: jest.fn( () => ( {
@@ -299,5 +306,29 @@ describe( 'InteractionsList onPlayInteraction', () => {
 		);
 
 		expect( screen.getByText( 'On page load: Fade In' ) ).toBeInTheDocument();
+	} );
+
+	it( 'warns about orphaned listeners when an interaction that fires an event is removed', () => {
+		// Arrange
+		jest.mocked( findListenersOf ).mockReturnValue( [ 'ready' ] );
+		const interactions = createInteraction( 'load', 'code', 'in', '', 300, 0 );
+		interactions.items[ 0 ].value.animation.value.fires_event = { $$type: 'string', value: 'ready' };
+
+		render(
+			<PopupStateProvider>
+				<InteractionsList
+					interactions={ interactions }
+					onSelectInteractions={ jest.fn() }
+					onPlayInteraction={ jest.fn() }
+				/>
+			</PopupStateProvider>
+		);
+
+		// Act
+		fireEvent.click( screen.getByLabelText( 'Remove' ) );
+
+		// Assert
+		expect( findListenersOf ).toHaveBeenCalledWith( [ 'ready' ], [ 'test-element-id' ], [] );
+		expect( warnAboutOrphanedListeners ).toHaveBeenCalledWith( [ 'ready' ] );
 	} );
 } );
