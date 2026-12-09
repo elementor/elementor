@@ -10,7 +10,6 @@ use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Compiler;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Get_Widget_Schema_Ability;
 use Elementor\Modules\Mcp\Abilities\List_Widget_Schemas_Ability;
-use Elementor\Modules\Mcp\Abilities\Utils\Prompt_Loader;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 use Elementor\Plugin;
 use Elementor\Widgets_Manager;
@@ -59,40 +58,6 @@ class Test_List_Widget_Schemas_Ability extends Elementor_Test_Base {
 		parent::tearDown();
 	}
 
-	public function test_execute__without_input_returns_short_index_not_schemas() {
-		// Arrange.
-		$this->act_as_admin();
-
-		// Act.
-		$result = $this->ability->execute( [] );
-
-		// Assert.
-		$this->assertArrayHasKey( 'widgets', $result );
-		$this->assertArrayNotHasKey( 'properties', $result['widgets'][0] );
-		$this->assertSame( [ 'type', 'description' ], array_keys( $result['widgets'][0] ) );
-		$this->assertSame( $this->ability->execute( [ 'summary' => true ] ), $result );
-	}
-
-	public function test_execute__summary_false_returns_full_schema_map() {
-		// Arrange.
-		$this->act_as_admin();
-
-		// Act.
-		$result = $this->ability->execute( [ 'summary' => false ] );
-
-		// Assert.
-		$this->assertArrayNotHasKey( 'widgets', $result );
-	}
-
-	public function test_definition__describes_index_as_default() {
-		// Arrange & Act.
-		$description = Prompt_Loader::load( 'list-widget-schemas' );
-
-		// Assert.
-		$this->assertStringContainsString( 'summary` omitted or true', $description );
-		$this->assertStringContainsString( 'get-widget-schemas', $description );
-	}
-
 	public function test_execute__includes_mapped_v3_and_excludes_other_v3() {
 		$this->act_as_admin();
 		$this->given_widget_manager_with_v3_widgets( [
@@ -101,7 +66,7 @@ class Test_List_Widget_Schemas_Ability extends Elementor_Test_Base {
 		] );
 		$this->given_v3_maps_compiled_against_fixtures( [ 'nav-menu' ] );
 
-		$result = $this->ability->execute( [ 'summary' => false ] );
+		$result = $this->ability->execute( [] );
 
 		$this->assertIsArray( $result );
 		$this->assertArrayHasKey( 'nav-menu', $result );
@@ -140,7 +105,7 @@ class Test_List_Widget_Schemas_Ability extends Elementor_Test_Base {
 		] );
 		$this->given_v3_maps_compiled_against_fixtures( [ 'theme-post-title' ] );
 
-		$result = $this->ability->execute( [ 'summary' => false ] );
+		$result = $this->ability->execute( [] );
 
 		$this->assertArrayHasKey( 'theme-post-title', $result );
 		$this->assertStringContainsString( 'e-heading', $result['theme-post-title']['description'] );
@@ -168,7 +133,7 @@ class Test_List_Widget_Schemas_Ability extends Elementor_Test_Base {
 		$this->act_as_admin();
 		$this->set_experiment_state( Atomic_Widgets_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
 
-		$result = $this->ability->execute( [ 'summary' => false ] );
+		$result = $this->ability->execute( [] );
 
 		$this->assertArrayNotHasKey( 'e-flexbox', $result );
 
@@ -189,7 +154,7 @@ class Test_List_Widget_Schemas_Ability extends Elementor_Test_Base {
 		$this->given_atomic_elements( [ self::PRO_CAROUSEL => true ] );
 
 		// Act
-		$result = $this->ability->execute( [ 'summary' => false ] );
+		$result = $this->ability->execute( [] );
 		$summary_types = array_column( $this->ability->execute( [ 'summary' => true ] )['widgets'], 'type' );
 
 		// Assert
@@ -206,7 +171,7 @@ class Test_List_Widget_Schemas_Ability extends Elementor_Test_Base {
 		$this->given_atomic_elements( [] );
 
 		// Act
-		$result = $this->ability->execute( [ 'summary' => false ] );
+		$result = $this->ability->execute( [] );
 
 		// Assert
 		$this->assertArrayHasKey( self::IMAGE_CAROUSEL, $result );
@@ -219,7 +184,7 @@ class Test_List_Widget_Schemas_Ability extends Elementor_Test_Base {
 		$this->given_atomic_elements( [ self::PRO_CAROUSEL => false ] );
 
 		// Act
-		$result = $this->ability->execute( [ 'summary' => false ] );
+		$result = $this->ability->execute( [] );
 
 		// Assert
 		$this->assertArrayHasKey( self::IMAGE_CAROUSEL, $result );
