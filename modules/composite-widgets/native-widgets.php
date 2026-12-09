@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -46,6 +47,16 @@ class Native_Widgets {
 	 */
 	public function get_class( string $id ): ?string {
 		return $this->classes_by_id[ $id ] ?? null;
+	}
+
+	/**
+	 * @return class-string<Has_Frontend_Handlers>[]
+	 */
+	public function get_classes_with_frontend_handlers(): array {
+		return array_values( array_filter(
+			$this->classes_by_id,
+			fn ( string $widget_class ) => is_subclass_of( $widget_class, Has_Frontend_Handlers::class )
+		) );
 	}
 
 	/**

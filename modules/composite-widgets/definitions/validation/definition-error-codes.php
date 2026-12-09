@@ -33,6 +33,7 @@ class Definition_Error_Codes {
 	const TARGET_PART_IS_ROOT = 'widget_target_root';
 	const TARGET_SETTING_NOT_FOUND = 'widget_target_setting_not_found';
 	const SETTINGS_UNSUPPORTED = 'widget_settings_unsupported';
+	const SETTINGS_ROOT_INVALID = 'widget_settings_root_invalid';
 	const SETTING_KEY_INVALID = 'widget_setting_key_invalid';
 	const SETTING_INVALID = 'widget_setting_invalid';
 	const SETTING_DEFAULT_INVALID = 'widget_setting_default_invalid';

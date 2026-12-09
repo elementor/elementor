@@ -14,6 +14,7 @@ data-id="{{ id }}" data-element_type="{{ type }}" data-e-type="{{ type }}" data-
 {%- macro render_custom_attributes(settings, editor_attributes) -%}
 {%- if settings._cssid is defined and settings._cssid is not empty %} id="{{ settings._cssid | e }}"{% endif -%}
 {%- if settings.attributes is defined and settings.attributes is not empty %} {{ settings.attributes | raw }}{% endif -%}
+{%- if settings.widget_settings is defined and settings.widget_settings is not empty %} data-e-widget="{{ settings.widget_settings.id | e('html_attr') }}" data-e-settings="{{ settings.widget_settings.values | json_encode | e('html_attr') }}"{% endif -%}
 {%- if editor_attributes is defined and editor_attributes is not empty %} {{ editor_attributes | raw }}{% endif -%}
 {%- endmacro -%}
 

@@ -21,6 +21,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Settings_Rules {
 	const SETTINGS_KEYS = [ Widget_Definition::SETTINGS_SCHEMA_KEY, Widget_Definition::SETTINGS_CONTROLS_KEY ];
 
+	/**
+	 * Roots whose template prints the values as `data-e-settings` and has no `data-e-settings` of its own.
+	 */
+	const ROOT_TYPES = [ 'e-flexbox', 'e-div-block' ];
 
 	private Native_Widgets $native_widgets;
 
@@ -44,6 +48,10 @@ class Settings_Rules {
 			return [];
 		}
 
+		if ( ! in_array( $this->get_root_type( $definition ), self::ROOT_TYPES, true ) ) {
+			$errors->add( $path, Definition_Error_Codes::SETTINGS_ROOT_INVALID );
+			return [];
+		}
 
 		$schema = is_array( $settings ) ? ( $settings[ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? null ) : null;
 		$controls = is_array( $settings ) ? ( $settings[ Widget_Definition::SETTINGS_CONTROLS_KEY ] ?? null ) : null;
@@ -66,6 +74,11 @@ class Settings_Rules {
 			&& $this->native_widgets->has( $definition['id'] );
 	}
 
+	private function get_root_type( array $definition ): ?string {
+		$root = $definition['template'];
+
+		return $root['widgetType'] ?? $root['elType'] ?? null;
+	}
 
 	/**
 	 * @return string[]

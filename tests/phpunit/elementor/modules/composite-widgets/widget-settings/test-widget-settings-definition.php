@@ -89,6 +89,18 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'settings: ' . Definition_Error_Codes::SETTINGS_UNSUPPORTED, $result->errors()->to_string() );
 	}
 
+	public function test_validate__rejects_settings_on_a_root_that_cannot_print_them() {
+		// Arrange.
+		$definition = Settings_Widget_Fixture::definition()->build();
+		$definition['template']['elType'] = 'e-tabs';
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertStringContainsString( 'settings: ' . Definition_Error_Codes::SETTINGS_ROOT_INVALID, $result->errors()->to_string() );
+	}
+
 	/**
 	 * @dataProvider invalid_settings_provider
 	 */
