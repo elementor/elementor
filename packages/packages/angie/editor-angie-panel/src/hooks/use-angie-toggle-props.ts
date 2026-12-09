@@ -20,7 +20,7 @@ export function useAngieToggleProps(): ToggleActionProps {
 		selected: isOpen,
 		visible: angieState !== 'hidden',
 		onClick: () => {
-			if ( angieState === 'promo' ) {
+			if ( getAngieState() === 'promo' ) {
 				window.dispatchEvent( new CustomEvent( ANGIE_GUIDE_TOGGLE_EVENT ) );
 				return;
 			}

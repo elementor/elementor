@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { isAngieAvailable, saveAngieConsent, sendPromptToAngie } from '@elementor/editor-mcp';
+import { isAngieAvailable, openAngieInAskMode, saveAngieConsent, sendPromptToAngie } from '@elementor/editor-mcp';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { trackEvent } from '@elementor/events';
 import { XIcon } from '@elementor/icons';
@@ -26,6 +26,7 @@ type ShowModalEventDetail = {
 
 type CreateWidgetModalProps = {
 	entryPoint: string;
+	prompt?: string;
 	onClose: () => void;
 };
 
@@ -35,7 +36,7 @@ const ANGIE_MODAL_PROMOTION_IMAGE_URL =
 const ANGIE_CTA_CLICKED_EVENT = 'ai_widget_cta_clicked' as const;
 const ANGIE_INSTALL_ABANDONED_EVENT = 'angie_install_abandoned' as const;
 
-function CreateWidgetModal( { entryPoint, onClose }: CreateWidgetModalProps ) {
+function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalProps ) {
 	const [ agreedToTerms, setAgreedToTerms ] = useState( false );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 
@@ -59,6 +60,12 @@ function CreateWidgetModal( { entryPoint, onClose }: CreateWidgetModalProps ) {
 		try {
 			await saveAngieConsent();
 			onClose();
+
+			if ( prompt ) {
+				sendPromptToAngie( prompt );
+			} else {
+				openAngieInAskMode();
+			}
 		} catch {
 		} finally {
 			setIsSubmitting( false );
@@ -191,5 +198,11 @@ export function CreateWidget() {
 		return null;
 	}
 
-	return <CreateWidgetModal entryPoint={ modalData.entry_point } onClose={ () => setModalData( null ) } />;
+	return (
+		<CreateWidgetModal
+			entryPoint={ modalData.entry_point }
+			prompt={ modalData.prompt }
+			onClose={ () => setModalData( null ) }
+		/>
+	);
 }
