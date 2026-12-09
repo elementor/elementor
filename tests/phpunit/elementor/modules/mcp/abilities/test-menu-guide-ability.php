@@ -98,6 +98,16 @@ class Test_Menu_Guide_Ability extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'Do not resend', $section );
 	}
 
+	public function test_item_empty_section__asks_for_the_label_before_saving_and_never_resends_a_saved_menu() {
+		// Arrange
+		$section = $this->section( 'errors/menu_item_empty' );
+
+		// Assert
+		$this->assertStringContainsString( 'Put the label inside it', $section );
+		$this->assertStringContainsString( 'dry run', $section );
+		$this->assertStringContainsString( 'do not resend', $section );
+	}
+
 	public function test_core_guide__stays_free_of_error_tables_and_settings_detail() {
 		// Arrange
 		$guide = $this->guide();
