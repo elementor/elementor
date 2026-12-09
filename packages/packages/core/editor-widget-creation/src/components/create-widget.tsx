@@ -1,23 +1,8 @@
-import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { isAngieAvailable, openAngieInAskMode, saveAngieConsent, sendPromptToAngie } from '@elementor/editor-mcp';
-import { ThemeProvider } from '@elementor/editor-ui';
+import { ConsentModal } from '@elementor/ai-consent-modal';
+import { isAngieAvailable, openAngieInAskMode, sendPromptToAngie } from '@elementor/editor-mcp';
 import { trackEvent } from '@elementor/events';
-import { XIcon } from '@elementor/icons';
-import {
-	Button,
-	Checkbox,
-	Dialog,
-	DialogContent,
-	FormControlLabel,
-	IconButton,
-	Image,
-	Stack,
-	Typography,
-} from '@elementor/ui';
-import { __, sprintf } from '@wordpress/i18n';
-
-import { interpolateLinks } from '../interpolate-links';
+import { __ } from '@wordpress/i18n';
 
 type ShowModalEventDetail = {
 	prompt?: string;
@@ -37,14 +22,7 @@ const ANGIE_CTA_CLICKED_EVENT = 'ai_widget_cta_clicked' as const;
 const ANGIE_INSTALL_ABANDONED_EVENT = 'angie_install_abandoned' as const;
 
 function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalProps ) {
-	const [ agreedToTerms, setAgreedToTerms ] = useState( false );
-	const [ isSubmitting, setIsSubmitting ] = useState( false );
-
 	const handleClose = () => {
-		if ( isSubmitting ) {
-			return;
-		}
-
 		trackEvent( {
 			eventName: ANGIE_INSTALL_ABANDONED_EVENT,
 			abandon_step: 'install_modal',
@@ -54,113 +32,34 @@ function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalPr
 		onClose();
 	};
 
-	const handleContinue = async () => {
-		setIsSubmitting( true );
+	const handleConsented = () => {
+		onClose();
 
-		try {
-			await saveAngieConsent();
-			onClose();
-
-			if ( prompt ) {
-				sendPromptToAngie( prompt );
-			} else {
-				openAngieInAskMode();
-			}
-		} catch {
-		} finally {
-			setIsSubmitting( false );
+		if ( prompt ) {
+			sendPromptToAngie( prompt );
+		} else {
+			openAngieInAskMode();
 		}
 	};
 
 	return (
-		<ThemeProvider>
-			<Dialog fullWidth maxWidth="md" open onClose={ handleClose }>
-				<IconButton
-					aria-label={ __( 'Close', 'elementor' ) }
-					onClick={ handleClose }
-					sx={ {
-						position: 'absolute',
-						right: 8,
-						top: 8,
-						zIndex: 1,
-					} }
-				>
-					<XIcon />
-				</IconButton>
-				<DialogContent sx={ { p: 0, overflow: 'hidden' } }>
-					<Stack direction="row" sx={ { height: 400 } }>
-						<Image
-							sx={ {
-								height: '100%',
-								aspectRatio: '1 / 1',
-								objectFit: 'cover',
-								objectPosition: 'right center',
-							} }
-							src={ ANGIE_MODAL_PROMOTION_IMAGE_URL }
-						/>
-						<Stack justifyContent="space-between" p={ 4 }>
-							<Stack gap={ 2.5 } justifyContent="center" sx={ { flex: 1, paddingInlineEnd: 2.5 } }>
-								<Typography variant="h4" fontWeight={ 600 } color="text.secondary">
-									{ __( 'Pages, layouts,', 'elementor' ) }
-									<br />
-									{ __( 'widgets and more', 'elementor' ) }
-								</Typography>
-								<Typography variant="body2" fontWeight={ 500 }>
-									{ __(
-										'Ask AI to build pages, layouts, widgets, and more directly in Elementor.',
-										'elementor'
-									) }
-								</Typography>
-								<FormControlLabel
-									control={
-										<Checkbox
-											size="small"
-											checked={ agreedToTerms }
-											onChange={ (
-												_e: React.ChangeEvent< HTMLInputElement >,
-												checked: boolean
-											) => setAgreedToTerms( checked ) }
-										/>
-									}
-									label={
-										<Typography variant="body2" color="text.secondary">
-											{ interpolateLinks(
-												sprintf(
-													// translators: %1$s is the Terms link, %2$s is the Privacy Policy link.
-													__( 'By continuing, you agree to our %1$s & %2$s.', 'elementor' ),
-													'{{terms}}',
-													'{{privacy}}'
-												),
-												{
-													terms: {
-														label: __( 'Terms', 'elementor' ),
-														href: 'https://elementor.com/terms/angie-terms-conditions/',
-													},
-													privacy: {
-														label: __( 'Privacy Policy', 'elementor' ),
-														href: 'https://elementor.com/about/privacy/',
-													},
-												}
-											) }
-										</Typography>
-									}
-								/>
-							</Stack>
-							<Stack direction="row" justifyContent="flex-end">
-								<Button
-									variant="contained"
-									color="accent"
-									onClick={ handleContinue }
-									disabled={ isSubmitting || ! agreedToTerms }
-								>
-									{ __( 'Continue', 'elementor' ) }
-								</Button>
-							</Stack>
-						</Stack>
-					</Stack>
-				</DialogContent>
-			</Dialog>
-		</ThemeProvider>
+		<ConsentModal
+			open
+			title={
+				<>
+					{ __( 'Pages, layouts,', 'elementor' ) }
+					<br />
+					{ __( 'widgets and more', 'elementor' ) }
+				</>
+			}
+			description={ __(
+				'Ask AI to build pages, layouts, widgets, and more directly in Elementor.',
+				'elementor'
+			) }
+			imageUrl={ ANGIE_MODAL_PROMOTION_IMAGE_URL }
+			onClose={ handleClose }
+			onConsented={ handleConsented }
+		/>
 	);
 }
 
