@@ -2,6 +2,10 @@ import { createHooksRegistry, createMockElement, setupHooksRegistry } from 'test
 
 import { registerFieldFocusHandler } from '../field-focus-request';
 import { initLockedSelection } from '../init-locked-selection';
+import {
+	registerStructureLockInlineEditingGuard,
+	unregisterStructureLockInlineEditingGuard,
+} from '../inline-editing-gate';
 import { createStructureLockFixture } from './structure-lock-fixture';
 
 const SELECT = 'document/elements/select';
@@ -54,6 +58,27 @@ describe( 'initLockedSelection', () => {
 		// Assert.
 		expect( args.container ).toBe( locked );
 		expect( focusHandler ).not.toHaveBeenCalled();
+	} );
+
+	it( 'requests the field focus for a text element whose inline editing the lock disallows', () => {
+		// Arrange.
+		const { locked, part } = createStructureLockFixture();
+		const heading = createMockElement( {
+			model: { id: 'heading', elType: 'widget', widgetType: 'e-heading' },
+			settings: { title: { $$type: 'string', value: 'Title' } },
+			parent: part,
+		} );
+		const denyGuard = () => false;
+		registerStructureLockInlineEditingGuard( denyGuard );
+		const args = { container: heading };
+
+		// Act.
+		runHook( args );
+		unregisterStructureLockInlineEditingGuard( denyGuard );
+
+		// Assert.
+		expect( args.container ).toBe( locked );
+		expect( focusHandler ).toHaveBeenCalledWith( { ownerId: locked.id, targetId: heading.id } );
 	} );
 
 	it( 'keeps the selection of the locked container itself', () => {

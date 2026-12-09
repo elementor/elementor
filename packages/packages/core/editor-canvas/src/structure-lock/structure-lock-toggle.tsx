@@ -7,9 +7,9 @@ import { __ } from '@wordpress/i18n';
 import { type LockToggleSource } from './track-lock-change';
 import { useStructureLock } from './use-structure-lock';
 
-const COMPACT_ICON_SIZE = 13;
+const COMPACT_ICON_SIZE = 16;
 
-const compactButtonSx = { p: 0.25, borderRadius: 0.5 };
+const compactButtonSx = { p: 0.5, borderRadius: 0.5 };
 const defaultButtonSx = { borderRadius: 1 };
 
 type Props = {
@@ -25,14 +25,15 @@ export function StructureLockToggle( { elementId, source, canToggle = true, comp
 	const label = locked
 		? __( 'Unlock to edit child elements', 'elementor' )
 		: __( 'Lock to hide child elements', 'elementor' );
+	const interactive = canToggle || locked;
 
 	const button = (
 		<IconButton
 			size="tiny"
-			aria-label={ canToggle ? label : __( 'Structure locked', 'elementor' ) }
+			aria-label={ interactive ? label : __( 'Structure locked', 'elementor' ) }
 			aria-pressed={ ! locked }
 			data-locked={ locked }
-			disabled={ ! canToggle }
+			disabled={ ! interactive }
 			sx={ {
 				...( compact ? compactButtonSx : defaultButtonSx ),
 				...( locked && { backgroundColor: 'action.selected' } ),
@@ -46,7 +47,7 @@ export function StructureLockToggle( { elementId, source, canToggle = true, comp
 		</IconButton>
 	);
 
-	if ( ! canToggle ) {
+	if ( ! interactive ) {
 		return button;
 	}
 

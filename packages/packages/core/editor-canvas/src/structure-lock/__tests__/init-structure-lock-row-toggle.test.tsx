@@ -10,8 +10,6 @@ const LOCKED_REGULAR_ID = 'locked-regular';
 const UNLOCKED_REGULAR_ID = 'unlocked-regular';
 const TOGGLE_LABEL = 'Unlock to edit child elements';
 const LOCK_LABEL = 'Lock to hide child elements';
-const READ_ONLY_LABEL = 'Structure locked';
-
 const models = {
 	[ WIDGET_ID ]: createMockElement( { model: { id: WIDGET_ID, structure_locked: true, part: 'root' } } ).model,
 	[ UNLOCKED_WIDGET_ID ]: createMockElement( { model: { id: UNLOCKED_WIDGET_ID, part: 'root' } } ).model,
@@ -91,7 +89,7 @@ describe( 'structure lock row toggle', () => {
 		await act( async () => unmountRowToggle( { id: UNLOCKED_WIDGET_ID, item } ) );
 	} );
 
-	it( 'should mount a read-only icon for a locked regular container', async () => {
+	it( 'should mount an enabled unlock button for a locked regular container', async () => {
 		// Arrange.
 		const item = createRow();
 
@@ -99,7 +97,7 @@ describe( 'structure lock row toggle', () => {
 		await act( async () => mountRowToggle( { id: LOCKED_REGULAR_ID, item, model: models[ LOCKED_REGULAR_ID ] } ) );
 
 		// Assert.
-		expect( screen.getByRole( 'button', { name: READ_ONLY_LABEL } ) ).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: TOGGLE_LABEL } ) ).toBeEnabled();
 
 		await act( async () => unmountRowToggle( { id: LOCKED_REGULAR_ID, item } ) );
 	} );

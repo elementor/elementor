@@ -6,6 +6,7 @@ import {
 	stringPropTypeUtil,
 } from '@elementor/editor-props';
 
+import { isStructureLockInlineEditingAllowed } from '../../../structure-lock/inline-editing-gate';
 import { INLINE_EDITING_PROPERTY_PER_TYPE } from './inline-editing-utils';
 
 type InlineEditingEligibilityArgs = {
@@ -59,8 +60,10 @@ export const isContainerInlineEditable = ( container: V1Element ): boolean => {
 		return false;
 	}
 
-	return isInlineEditingAllowed( {
-		rawValue: container.settings.get( settingKey ),
-		propTypeFromSchema: getElementType( type )?.propsSchema?.[ settingKey ] ?? null,
-	} );
+	return (
+		isInlineEditingAllowed( {
+			rawValue: container.settings.get( settingKey ),
+			propTypeFromSchema: getElementType( type )?.propsSchema?.[ settingKey ] ?? null,
+		} ) && isStructureLockInlineEditingAllowed( container, settingKey )
+	);
 };
