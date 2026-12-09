@@ -29,4 +29,20 @@ describe( 'useAngieToggleProps', () => {
 		// Assert.
 		expect( result.current.id ).toBe( 'e-editor-angie' );
 	} );
+
+	it( 'toggles the panel when Angie transitions from promo to sdk after render', () => {
+		// Arrange.
+		const toggle = jest.fn();
+		jest.mocked( getAngieState ).mockReturnValueOnce( 'promo' ).mockReturnValue( 'sdk' );
+		jest.mocked( angiePanel.useFloatingPanelStatus ).mockReturnValue( { isOpen: false } as never );
+		jest.mocked( angiePanel.useFloatingPanelActions ).mockReturnValue( { toggle } as never );
+
+		const { result } = renderHook( () => useAngieToggleProps() );
+
+		// Act.
+		result.current.onClick?.();
+
+		// Assert.
+		expect( toggle ).toHaveBeenCalledTimes( 1 );
+	} );
 } );

@@ -8,12 +8,14 @@ const mockIsAngieAvailable = jest.fn();
 const mockTrackEvent = jest.fn();
 const mockSaveAngieConsent = jest.fn();
 const mockSendPromptToAngie = jest.fn();
+const mockOpenAngieInAskMode = jest.fn();
 
 jest.mock( '@elementor/editor-mcp', () => {
 	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
 	return {
 		toolPrompts,
 		isAngieAvailable: () => mockIsAngieAvailable(),
+		openAngieInAskMode: ( ...args: unknown[] ) => mockOpenAngieInAskMode( ...args ),
 		saveAngieConsent: ( ...args: unknown[] ) => mockSaveAngieConsent( ...args ),
 		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
@@ -35,6 +37,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		mockTrackEvent.mockReset();
 		mockSaveAngieConsent.mockReset().mockResolvedValue( undefined );
 		mockSendPromptToAngie.mockReset();
+		mockOpenAngieInAskMode.mockReset();
 	} );
 
 	describe( 'ai_widget_cta_clicked', () => {
@@ -114,7 +117,8 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 	} );
 
 	describe( 'consent saving', () => {
-		it( 'saves consent to DB when Continue is clicked', async () => {
+		it( 'saves consent to DB and sends prompt when Continue is clicked with a prompt', async () => {
+			// Arrange
 			mockIsAngieAvailable.mockReturnValue( false );
 			renderWithTheme( <CreateWidget /> );
 
@@ -122,11 +126,34 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
 			} );
 
+			// Act
 			fireEvent.click( screen.getByRole( 'checkbox' ) );
 			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
 
+			// Assert
 			await waitFor( () => {
 				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
+				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'My prompt' );
+			} );
+		} );
+
+		it( 'saves consent to DB and opens Angie in ask mode when Continue is clicked without a prompt', async () => {
+			// Arrange
+			mockIsAngieAvailable.mockReturnValue( false );
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
+				expect( mockOpenAngieInAskMode ).toHaveBeenCalledTimes( 1 );
 			} );
 		} );
 

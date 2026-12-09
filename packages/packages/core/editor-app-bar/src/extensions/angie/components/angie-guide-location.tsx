@@ -9,6 +9,7 @@ import {
 	ANGIE_LEARN_MORE_URL,
 	ANGIE_TOP_BAR_DESCRIPTION,
 	ANGIE_TOP_BAR_PROMOTION_IMAGE_URL,
+	CREATE_WIDGET_EVENT,
 } from '../angie-consts';
 import { AngieGuideCard } from '../components/angie-guide-card';
 
@@ -37,6 +38,17 @@ export function AngieGuideLocation() {
 
 	const handleClose = () => setAnchorEl( null );
 
+	const handleInstall = () => {
+		window.dispatchEvent(
+			new CustomEvent( CREATE_WIDGET_EVENT, {
+				detail: {
+					entry_point: 'top_bar_icon',
+				},
+			} )
+		);
+		handleClose();
+	};
+
 	return (
 		<ThemeProvider>
 			<Infotip
@@ -45,6 +57,7 @@ export function AngieGuideLocation() {
 						imageUrl={ ANGIE_TOP_BAR_PROMOTION_IMAGE_URL }
 						description={ ANGIE_TOP_BAR_DESCRIPTION }
 						learnMoreUrl={ ANGIE_LEARN_MORE_URL }
+						onInstall={ handleInstall }
 						onClose={ handleClose }
 					/>
 				}
