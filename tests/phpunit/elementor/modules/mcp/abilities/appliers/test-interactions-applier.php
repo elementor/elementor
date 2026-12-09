@@ -88,6 +88,28 @@ class Test_Interactions_Applier extends TestCase {
 		);
 	}
 
+	private function stored_emitter_and_listener_tree( string $event ): array {
+		$stored_item = fn( array $animation ) => [ 'items' => [ [ 'value' => [ 'animation' => [ 'value' => $animation ] ] ] ] ];
+
+		return [
+			[
+				'id' => 'hero',
+				'elements' => [],
+				'interactions' => $stored_item( [
+					'effect' => [ 'value' => 'code' ],
+					'fires_event' => [ '$$type' => 'string', 'value' => $event ],
+				] ),
+			],
+			[
+				'id' => 'card',
+				'elements' => [],
+				'interactions' => $stored_item( [
+					'event' => [ '$$type' => 'string', 'value' => $event ],
+				] ),
+			],
+		];
+	}
+
 	private function emitter_interaction( string $event ): array {
 		$interaction = $this->code_effect_interaction( [ [ 'name' => 'Emit', 'code' => 'emit();' ] ] );
 		$interaction['animation']['fires_event'] = $event;
@@ -577,6 +599,33 @@ class Test_Interactions_Applier extends TestCase {
 		$codes = array_column( $result['warnings']->all(), 'code' );
 		$this->assertSame( [ 'interaction_event_not_fired' ], $codes );
 		$this->assertArrayNotHasKey( 'interactions', $index['card'] );
+	}
+
+	public function test_apply__dropping_a_fired_event_that_stored_listeners_use_returns_orphaned_warning() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $this->valid_interaction() ] ], $this->stored_emitter_and_listener_tree( 'ready' ) );
+
+		// Assert.
+		$warnings = $result['warnings']->all();
+		$this->assertCount( 1, $warnings );
+		$this->assertSame( 'interaction_event_orphaned', $warnings[0]['code'] ?? null );
+		$this->assertStringContainsString( '"ready"', $warnings[0]['message'] ?? '' );
+	}
+
+	public function test_apply__refiring_the_event_that_stored_listeners_use_is_quiet() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $this->emitter_interaction( 'ready' ) ] ], $this->stored_emitter_and_listener_tree( 'ready' ) );
+
+		// Assert.
+		$this->assertTrue( $result['warnings']->is_empty() );
 	}
 
 	public function test_apply__item_warnings_filter_results_are_added_per_resolved_item() {

@@ -83,7 +83,9 @@ class Interactions_Applier {
 			$built_by_config[ $config_id ] = $built_items;
 		}
 
-		$built_by_config = $this->reject_unfired_listeners( $built_by_config, $document_tree, array_keys( $interactions ), $warnings );
+		$applied_config_ids = array_keys( $interactions );
+		$built_by_config = $this->reject_unfired_listeners( $built_by_config, $document_tree, $applied_config_ids, $warnings );
+		$this->warn_about_orphaned_listeners( $built_by_config, $document_tree, $applied_config_ids, $warnings );
 
 		foreach ( $built_by_config as $config_id => $built_items ) {
 			$index[ $config_id ]['interactions'] = [
@@ -155,11 +157,31 @@ class Interactions_Applier {
 		}
 	}
 
-	private function reject_unfired_listeners( array $built_by_config, array $document_tree, array $applied_config_ids, Warnings_Bag $warnings ): array {
-		$fired_events = array_flip( array_merge(
+	private function get_surviving_fired_events( array $built_by_config, array $document_tree, array $applied_config_ids ): array {
+		return array_flip( array_merge(
 			Fired_Events::collect( $document_tree, $applied_config_ids ),
 			...array_values( array_map( [ $this, 'get_fired_events' ], $built_by_config ) )
 		) );
+	}
+
+	private function warn_about_orphaned_listeners( array $built_by_config, array $document_tree, array $applied_config_ids, Warnings_Bag $warnings ): void {
+		$surviving_events = $this->get_surviving_fired_events( $built_by_config, $document_tree, $applied_config_ids );
+		$listened_events = array_flip( Fired_Events::collect_listened( $document_tree, $applied_config_ids ) );
+
+		foreach ( array_unique( Fired_Events::collect( $document_tree ) ) as $event ) {
+			if ( isset( $surviving_events[ $event ] ) || ! isset( $listened_events[ $event ] ) ) {
+				continue;
+			}
+
+			$warnings->add(
+				'interaction_event_orphaned',
+				sprintf( 'Event "%s" is no longer fired by any interaction, but other interactions still listen to it and will not run. Fire it again or update those listeners.', $event )
+			);
+		}
+	}
+
+	private function reject_unfired_listeners( array $built_by_config, array $document_tree, array $applied_config_ids, Warnings_Bag $warnings ): array {
+		$fired_events = $this->get_surviving_fired_events( $built_by_config, $document_tree, $applied_config_ids );
 
 		foreach ( $built_by_config as $config_id => $items ) {
 			$built_by_config[ $config_id ] = array_filter(
