@@ -15,7 +15,8 @@ class Class_Applier {
 	private array $editor_label_by_id;
 
 	/**
-	 * @param array<string, string> $editor_label_by_id Unsaved editor classes (id => label) that the repository can't see yet.
+	 * @param Global_Classes_Repository $repository       The global classes repository.
+	 * @param array<string, string>    $editor_label_by_id Unsaved editor classes (id => label) that the repository can't see yet.
 	 */
 	public function __construct( Global_Classes_Repository $repository, array $editor_label_by_id = [] ) {
 		$this->repository = $repository;
