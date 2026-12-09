@@ -21,7 +21,7 @@ export default function GoodToGoContentA( { skipButton } ) {
 					? __( 'There are two ways to get started with Elementor:', 'elementor' )
 					: __( 'Start with a blank canvas in the Elementor Editor.', 'elementor' ) }
 			</div>
-			<Grid container alignItems="center" justify={ showWebsiteTemplates ? 'space-between' : 'center' } className="e-onboarding__cards-grid e-onboarding__page-content">
+			<Grid container alignItems="center" justify="space-between" className="e-onboarding__cards-grid e-onboarding__page-content">
 				<Card
 					name="blank"
 					image={ elementorCommon.config.urls.assets + 'images/app/onboarding/Blank_Canvas.svg' }

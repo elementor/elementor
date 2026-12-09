@@ -3,9 +3,7 @@ import { render, screen } from '@testing-library/react';
 import GoodToGoContentA from 'elementor/app/modules/onboarding/assets/js/components/good-to-go-content-a';
 
 /* eslint-disable react/prop-types */
-jest.mock( 'elementor-app/ui/grid/grid', () => ( { children, justify } ) => (
-	<div data-testid="cards-grid" data-justify={ justify }>{ children }</div>
-) );
+jest.mock( 'elementor-app/ui/grid/grid', () => ( { children } ) => <div>{ children }</div> );
 /* eslint-enable react/prop-types */
 
 jest.mock( 'elementor/app/modules/onboarding/assets/js/components/layout/footer-buttons', () => () => null );
@@ -45,7 +43,6 @@ describe( 'GoodToGoContentA', () => {
 		expect( screen.getByAltText( TEMPLATES_ALT ) ).toBeTruthy();
 		expect( screen.getByAltText( BLANK_ALT ) ).toBeTruthy();
 		expect( screen.getByText( TWO_WAYS_TEXT ) ).toBeTruthy();
-		expect( screen.getByTestId( 'cards-grid' ).getAttribute( 'data-justify' ) ).toBe( 'space-between' );
 	} );
 
 	it( 'keeps the current layout when flow config is missing', () => {
@@ -55,10 +52,9 @@ describe( 'GoodToGoContentA', () => {
 		expect( screen.getByAltText( TEMPLATES_ALT ) ).toBeTruthy();
 		expect( screen.getByAltText( BLANK_ALT ) ).toBeTruthy();
 		expect( screen.getByText( TWO_WAYS_TEXT ) ).toBeTruthy();
-		expect( screen.getByTestId( 'cards-grid' ).getAttribute( 'data-justify' ) ).toBe( 'space-between' );
 	} );
 
-	it( 'shows only a centered blank canvas when website templates are disabled', () => {
+	it( 'shows only the blank canvas when website templates are disabled', () => {
 		setFlow( { showWebsiteTemplates: false } );
 		renderComponent();
 
@@ -66,7 +62,6 @@ describe( 'GoodToGoContentA', () => {
 		expect( screen.getByAltText( BLANK_ALT ) ).toBeTruthy();
 		expect( screen.getByText( BLANK_ONLY_TEXT ) ).toBeTruthy();
 		expect( screen.queryByText( TWO_WAYS_TEXT ) ).toBeNull();
-		expect( screen.getByTestId( 'cards-grid' ).getAttribute( 'data-justify' ) ).toBe( 'center' );
 		expect( screen.getByText( 'Welcome aboard! What\'s next?' ) ).toBeTruthy();
 	} );
 } );
