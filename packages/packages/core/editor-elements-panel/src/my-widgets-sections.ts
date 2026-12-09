@@ -1,9 +1,17 @@
 import { type ComponentType, useSyncExternalStore } from 'react';
 
+export type MyWidgetsSectionStatus = 'listed' | 'empty' | 'promotion';
+
+export type MyWidgetsSectionProps = {
+	searchQuery?: string;
+	onClearSearch?: () => void;
+	onStatusChange?: ( status: MyWidgetsSectionStatus ) => void;
+};
+
 export type MyWidgetsSection = {
 	id: string;
 	title: string;
-	component: ComponentType;
+	component: ComponentType< MyWidgetsSectionProps >;
 	priority: number;
 };
 

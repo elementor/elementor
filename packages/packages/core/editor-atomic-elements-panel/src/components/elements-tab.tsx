@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
+import { NoSearchResults } from '@elementor/editor-ui';
 import { Box, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -10,8 +11,6 @@ import { getPromotionTiles } from '../utils/get-promotion-tiles';
 import { type ElementTile, groupWidgets } from '../utils/group-widgets';
 import { ElementGroup } from './element-group';
 import { ElementsSearch } from './elements-search';
-import { NoSearchResults } from './no-search-results';
-
 export function ElementsTab() {
 	const [ query, setQuery ] = useState( '' );
 	const widgets = useAtomicWidgets();
@@ -32,7 +31,12 @@ export function ElementsTab() {
 
 	return (
 		<>
-			<ElementsSearch value={ query } isSearching={ isSearching } onChange={ setQuery } groups={ groups } />
+			<ElementsSearch
+				value={ query }
+				isSearching={ isSearching }
+				onChange={ setQuery }
+				resultsCount={ groups.reduce( ( total, { tiles } ) => total + tiles.length, 0 ) }
+			/>
 			<Box sx={ { px: 2, pb: 4 } }>
 				{ groups.length === 0 ? (
 					<EmptyElements query={ query.trim() } onClear={ () => setQuery( '' ) } />

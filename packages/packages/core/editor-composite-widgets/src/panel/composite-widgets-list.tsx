@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { endDragElementFromPanel, startDragElementFromPanel } from '@elementor/editor-canvas';
+import { NoSearchResults } from '@elementor/editor-ui';
 import { Box } from '@elementor/ui';
 
 import { type CompositeWidgetDefinition } from '../types';
@@ -11,6 +12,8 @@ export type RenderCompositeWidgetItem = ( definition: CompositeWidgetDefinition 
 
 export type CompositeWidgetsListProps = {
 	renderItem?: RenderCompositeWidgetItem;
+	searchQuery?: string;
+	onClearSearch?: () => void;
 };
 
 const TILES_PER_ROW = 3;
@@ -29,11 +32,22 @@ const renderDefaultItem: RenderCompositeWidgetItem = ( definition ) => {
 	);
 };
 
-export function CompositeWidgetsList( { renderItem = renderDefaultItem }: CompositeWidgetsListProps ) {
+export function CompositeWidgetsList( {
+	renderItem = renderDefaultItem,
+	searchQuery = '',
+	onClearSearch,
+}: CompositeWidgetsListProps ) {
 	const definitions = useListedCompositeWidgets();
 
 	if ( ! definitions.length ) {
 		return null;
+	}
+
+	const query = searchQuery.trim().toLowerCase();
+	const matches = definitions.filter( ( { title } ) => title.toLowerCase().includes( query ) );
+
+	if ( ! matches.length ) {
+		return <NoSearchResults searchValue={ searchQuery.trim() } onClear={ onClearSearch } />;
 	}
 
 	return (
@@ -41,7 +55,7 @@ export function CompositeWidgetsList( { renderItem = renderDefaultItem }: Compos
 			role="list"
 			sx={ { display: 'grid', gridTemplateColumns: `repeat(${ TILES_PER_ROW }, minmax(0, 1fr))`, gap: 0.5 } }
 		>
-			{ definitions.map( ( definition ) => (
+			{ matches.map( ( definition ) => (
 				<Box key={ definition.id } role="listitem" sx={ { minWidth: 0 } }>
 					{ renderItem( definition ) }
 				</Box>

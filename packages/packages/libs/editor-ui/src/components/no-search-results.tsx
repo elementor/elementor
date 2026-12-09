@@ -8,7 +8,7 @@ const SUBTITLE_SX = {
 
 type Props = {
 	searchValue: string;
-	onClear: () => void;
+	onClear?: () => void;
 };
 
 export function NoSearchResults( { searchValue, onClear }: Props ) {

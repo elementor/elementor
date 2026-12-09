@@ -41,15 +41,17 @@ describe( 'CompositeWidgetsSection', () => {
 		expect( screen.queryByRole( 'link', { name: 'Upgrade now' } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'should render the empty state when Pro is installed and nothing is saved', () => {
+	it( 'should render nothing and report the empty status when Pro is installed and nothing is saved', () => {
 		// Arrange.
 		jest.mocked( hasProInstalled ).mockReturnValue( true );
 		const store = setupStore( [] );
 
 		// Act.
-		renderWithStore( <CompositeWidgetsSection />, store );
+		const onStatusChange = jest.fn();
+		const { container } = renderWithStore( <CompositeWidgetsSection onStatusChange={ onStatusChange } />, store );
 
 		// Assert.
-		expect( screen.getByText( 'No saved widgets yet.' ) ).toBeInTheDocument();
+		expect( container ).toBeEmptyDOMElement();
+		expect( onStatusChange ).toHaveBeenCalledWith( 'empty' );
 	} );
 } );
