@@ -1,20 +1,40 @@
 import * as React from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AngieConsentPanel } from '@elementor/ai-consent';
 import {
 	bootAngieSdk,
 	canUseAngiePluginSidebar,
+	consumePendingConsentRequest,
 	EDITOR_ANGIE_CONTAINER_ID,
-	openAngieIframe,
+	getAngieState,
+	openAngie,
 } from '@elementor/editor-angie';
-import { closeFloatingPanel, FloatingPanelBody, useFloatingPanelStatus } from '@elementor/editor-floating-panels';
+import {
+	closeFloatingPanel,
+	FloatingPanelBody,
+	FloatingPanelHeader,
+	useFloatingPanelStatus,
+} from '@elementor/editor-floating-panels';
+import { AngieIcon } from '@elementor/icons';
 
 import { ANGIE_PANEL_ID } from '../constants';
 import { writeSidebarState } from '../sidebar-state';
+
+type EditorAngieConfig = {
+	canSaveSiteConsent?: boolean;
+};
+
+const getCanSaveSiteConsent = (): boolean => {
+	const config = ( window as unknown as { elementorEditorAngie?: EditorAngieConfig } ).elementorEditorAngie;
+
+	return config?.canSaveSiteConsent ?? true;
+};
 
 export default function AngiePanel() {
 	const { isOpen } = useFloatingPanelStatus( ANGIE_PANEL_ID );
 	const hasRequestedBoot = useRef( false );
 	const skipSharedStateWrite = useRef( true );
+	const [ needsConsent, setNeedsConsent ] = useState( () => getAngieState() === 'promo' );
 
 	useEffect( () => {
 		if ( skipSharedStateWrite.current ) {
@@ -26,7 +46,7 @@ export default function AngiePanel() {
 	}, [ isOpen ] );
 
 	useEffect( () => {
-		if ( ! isOpen ) {
+		if ( ! isOpen || needsConsent ) {
 			return;
 		}
 
@@ -37,30 +57,38 @@ export default function AngiePanel() {
 		}
 
 		if ( hasRequestedBoot.current ) {
-			// The Angie SDK close button sets `aria-hidden="true"` on the container and `tabindex="-1"`
-			// on the iframe. `bootAngieSdk()` returns the cached SDK on reopen and skips `openAngieIframe()`,
-			// so re-show the sidebar here to keep it reachable for assistive tech and keyboard.
-			openAngieIframe();
 			return;
 		}
 
 		hasRequestedBoot.current = true;
 
-		void bootAngieSdk().catch( ( error ) => {
+		const pendingRequest = consumePendingConsentRequest();
+		const boot = pendingRequest ? openAngie( pendingRequest ) : bootAngieSdk();
+
+		void boot.catch( ( error ) => {
 			hasRequestedBoot.current = false;
 			// eslint-disable-next-line no-console
 			console.error( 'Angie SDK boot failed:', error );
 		} );
-	}, [ isOpen ] );
+	}, [ isOpen, needsConsent ] );
 
 	return (
-		<FloatingPanelBody>
-			<div
-				id={ EDITOR_ANGIE_CONTAINER_ID }
-				role="region"
-				aria-label="Angie"
-				style={ { height: '100%', width: '100%' } }
-			/>
-		</FloatingPanelBody>
+		<>
+			<FloatingPanelHeader panelId={ ANGIE_PANEL_ID } title="Angie" icon={ AngieIcon } />
+			<FloatingPanelBody>
+				{ needsConsent && (
+					<AngieConsentPanel
+						canSaveSiteConsent={ getCanSaveSiteConsent() }
+						onConsented={ () => setNeedsConsent( false ) }
+					/>
+				) }
+				<div
+					id={ EDITOR_ANGIE_CONTAINER_ID }
+					role="region"
+					aria-label="Angie"
+					style={ { height: '100%', width: '100%', display: needsConsent ? 'none' : 'block' } }
+				/>
+			</FloatingPanelBody>
+		</>
 	);
 }

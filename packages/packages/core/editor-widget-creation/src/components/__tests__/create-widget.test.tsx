@@ -1,21 +1,18 @@
 import * as React from 'react';
 import { renderWithTheme } from 'test-utils';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act } from '@testing-library/react';
 
 import { CreateWidget } from '../create-widget';
 
 const mockIsAngieAvailable = jest.fn();
 const mockTrackEvent = jest.fn();
-const mockSaveAngieConsent = jest.fn();
-const mockSendPromptToAngie = jest.fn();
+const mockOpenAngie = jest.fn();
 
 jest.mock( '@elementor/editor-mcp', () => {
 	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
 	return {
 		toolPrompts,
 		isAngieAvailable: () => mockIsAngieAvailable(),
-		saveAngieConsent: ( ...args: unknown[] ) => mockSaveAngieConsent( ...args ),
-		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
 } );
 
@@ -34,198 +31,90 @@ function dispatchCreateWidgetEvent( detail: DispatchDetail ) {
 	window.dispatchEvent( new CustomEvent( CREATE_WIDGET_EVENT, { detail } ) );
 }
 
-describe( 'CreateWidget — analytics instrumentation', () => {
+describe( 'CreateWidget', () => {
+	const originalElementorV2 = window.elementorV2;
+
 	beforeEach( () => {
 		mockIsAngieAvailable.mockReset();
 		mockTrackEvent.mockReset();
-		mockSaveAngieConsent.mockReset().mockResolvedValue( undefined );
-		mockSendPromptToAngie.mockReset();
-		delete ( window as Window & { elementorEditorAngie?: unknown } ).elementorEditorAngie;
+		mockOpenAngie.mockReset().mockResolvedValue( undefined );
+		window.elementorV2 = {
+			editorAngie: {
+				openAngie: mockOpenAngie,
+			},
+		};
 	} );
 
-	describe( 'ai_widget_cta_clicked', () => {
-		it( 'fires ai_widget_cta_clicked with correct entry_point when Angie is NOT installed', () => {
-			mockIsAngieAvailable.mockReturnValue( false );
-			renderWithTheme( <CreateWidget /> );
+	afterEach( () => {
+		window.elementorV2 = originalElementorV2;
+	} );
 
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'Build me a widget', entry_point: 'top_bar_icon' } );
-			} );
+	it( 'fires ai_widget_cta_clicked with correct entry_point when Angie is NOT installed', () => {
+		// Arrange
+		mockIsAngieAvailable.mockReturnValue( false );
+		renderWithTheme( <CreateWidget /> );
 
-			expect( mockTrackEvent ).toHaveBeenCalledWith( {
-				eventName: 'ai_widget_cta_clicked',
-				entry_point: 'top_bar_icon',
-				has_angie_installed: false,
-			} );
+		// Act
+		act( () => {
+			dispatchCreateWidgetEvent( { prompt: 'Build me a widget', entry_point: 'top_bar_icon' } );
 		} );
 
-		it( 'fires ai_widget_cta_clicked with has_angie_installed: true when Angie IS installed', () => {
-			mockIsAngieAvailable.mockReturnValue( true );
-			renderWithTheme( <CreateWidget /> );
-
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'Build me a widget', entry_point: 'top_bar_icon' } );
-			} );
-
-			expect( mockTrackEvent ).toHaveBeenCalledWith( {
-				eventName: 'ai_widget_cta_clicked',
-				entry_point: 'top_bar_icon',
-				has_angie_installed: true,
-			} );
-		} );
-
-		it( 'does NOT open the consent modal and instead calls sendPromptToAngie when Angie is installed', () => {
-			mockIsAngieAvailable.mockReturnValue( true );
-			renderWithTheme( <CreateWidget /> );
-
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
-			} );
-
-			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-			expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'My prompt' );
+		// Assert
+		expect( mockTrackEvent ).toHaveBeenCalledWith( {
+			eventName: 'ai_widget_cta_clicked',
+			entry_point: 'top_bar_icon',
+			has_angie_installed: false,
 		} );
 	} );
 
-	describe( 'consent modal', () => {
-		it( 'shows the consent modal when the SDK is not available yet', () => {
-			mockIsAngieAvailable.mockReturnValue( false );
-			renderWithTheme( <CreateWidget /> );
+	it( 'fires ai_widget_cta_clicked with has_angie_installed: true when Angie IS installed', () => {
+		// Arrange
+		mockIsAngieAvailable.mockReturnValue( true );
+		renderWithTheme( <CreateWidget /> );
 
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'Build me a widget', entry_point: 'top_bar_icon' } );
-			} );
+		// Act
+		act( () => {
+			dispatchCreateWidgetEvent( { prompt: 'Build me a widget', entry_point: 'top_bar_icon' } );
+		} );
 
-			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
+		// Assert
+		expect( mockTrackEvent ).toHaveBeenCalledWith( {
+			eventName: 'ai_widget_cta_clicked',
+			entry_point: 'top_bar_icon',
+			has_angie_installed: true,
 		} );
 	} );
 
-	describe( 'angie_install_abandoned', () => {
-		it( 'fires angie_install_abandoned with abandon_step: install_modal when closing the modal', () => {
-			mockIsAngieAvailable.mockReturnValue( false );
-			renderWithTheme( <CreateWidget /> );
+	it( 'routes create-widget events through openAngie', async () => {
+		// Arrange
+		mockIsAngieAvailable.mockReturnValue( false );
+		renderWithTheme( <CreateWidget /> );
 
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'Build me a widget', entry_point: 'top_bar_icon' } );
-			} );
+		// Act
+		act( () => {
+			dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+		} );
 
-			fireEvent.click( screen.getByLabelText( 'Close' ) );
-
-			expect( mockTrackEvent ).toHaveBeenCalledWith( {
-				eventName: 'angie_install_abandoned',
-				abandon_step: 'install_modal',
-				trigger_source: 'top_bar_icon',
-			} );
+		// Assert
+		await Promise.resolve();
+		expect( mockOpenAngie ).toHaveBeenCalledWith( {
+			prompt: 'My prompt',
 		} );
 	} );
 
-	describe( 'consent saving', () => {
-		it( 'saves consent to DB and sends prompt when Continue is clicked with a prompt', async () => {
-			// Arrange
-			mockIsAngieAvailable.mockReturnValue( false );
-			renderWithTheme( <CreateWidget /> );
+	it( 'does nothing when the Angie host is unavailable', async () => {
+		// Arrange
+		mockIsAngieAvailable.mockReturnValue( false );
+		window.elementorV2 = {};
+		renderWithTheme( <CreateWidget /> );
 
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
-			} );
-
-			// Act
-			fireEvent.click( screen.getByRole( 'checkbox' ) );
-			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
-
-			// Assert
-			await waitFor( () => {
-				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
-				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'My prompt' );
-			} );
+		// Act
+		act( () => {
+			dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
 		} );
 
-		it( 'saves consent to DB and opens Angie via sendPromptToAngie when Continue is clicked without a prompt', async () => {
-			// Arrange
-			mockIsAngieAvailable.mockReturnValue( false );
-			renderWithTheme( <CreateWidget /> );
-
-			act( () => {
-				dispatchCreateWidgetEvent( { entry_point: 'top_bar_icon' } );
-			} );
-
-			// Act
-			fireEvent.click( screen.getByRole( 'checkbox' ) );
-			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
-
-			// Assert
-			await waitFor( () => {
-				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
-				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( undefined );
-			} );
-		} );
-
-		it( 'allows closing the modal when saveAngieConsent rejects', async () => {
-			mockIsAngieAvailable.mockReturnValue( false );
-			mockSaveAngieConsent.mockRejectedValue( new Error( 'save failed' ) );
-			renderWithTheme( <CreateWidget /> );
-
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
-			} );
-
-			fireEvent.click( screen.getByRole( 'checkbox' ) );
-			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
-
-			await waitFor( () => {
-				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
-			} );
-
-			expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
-			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
-			expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeEnabled();
-
-			fireEvent.click( screen.getByLabelText( 'Close' ) );
-
-			await waitFor( () => {
-				expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-			} );
-		} );
-
-		it( 'forwards canSaveSiteConsent from the editor config to saveAngieConsent', async () => {
-			// Arrange — non-admin (e.g. Editor) cannot save site consent.
-			mockIsAngieAvailable.mockReturnValue( false );
-			( window as Window & { elementorEditorAngie?: { canSaveSiteConsent?: boolean } } ).elementorEditorAngie = {
-				canSaveSiteConsent: false,
-			};
-			renderWithTheme( <CreateWidget /> );
-
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
-			} );
-
-			// Act
-			fireEvent.click( screen.getByRole( 'checkbox' ) );
-			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
-
-			// Assert
-			await waitFor( () => {
-				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } );
-			} );
-		} );
-
-		it( 'defaults to saving site consent when the editor config is missing', async () => {
-			// Arrange — admin path does not print canSaveSiteConsent:false.
-			mockIsAngieAvailable.mockReturnValue( false );
-			renderWithTheme( <CreateWidget /> );
-
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
-			} );
-
-			// Act
-			fireEvent.click( screen.getByRole( 'checkbox' ) );
-			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
-
-			// Assert
-			await waitFor( () => {
-				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: true } );
-			} );
-		} );
+		// Assert
+		await Promise.resolve();
+		expect( mockOpenAngie ).not.toHaveBeenCalled();
 	} );
 } );

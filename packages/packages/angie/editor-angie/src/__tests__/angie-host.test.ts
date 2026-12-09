@@ -3,7 +3,12 @@ import { getAngieSdk } from '@elementor/editor-angie-sdk';
 import { bootAngieSdk, registerAngiePanelCloser, resetAngieSdkForTests } from '../boot-angie-sdk';
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
-import { openAngie, registerAngiePanelOpener, resetAngiePanelOpenerForTests } from '../open-angie';
+import {
+	consumePendingConsentRequest,
+	openAngie,
+	registerAngiePanelOpener,
+	resetAngiePanelOpenerForTests,
+} from '../open-angie';
 
 const mockLoadSidebarV2 = jest.fn();
 const mockTriggerAngie = jest.fn();
@@ -73,7 +78,7 @@ describe( 'editor angie host', () => {
 		resetAngieSdkForTests();
 		resetAngiePanelOpenerForTests();
 		resetHelpCenterAbilityForTests();
-		delete window.elementorEditorAngie;
+		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: true };
 		window.location.hash = '';
 		mockSdkState.pluginInstalled = false;
 		mockGetAngieIframe.mockReturnValue( null );
@@ -306,28 +311,37 @@ describe( 'editor angie host', () => {
 		} );
 	} );
 
-	it( 'opens the consent modal instead of the SDK when consent is missing', async () => {
+	it( 'does not open Angie when the experiment keeps Angie hidden', async () => {
 		// Arrange
-		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: false };
-		const createWidgetListener = jest.fn();
-		window.addEventListener( 'elementor/editor/create-widget', createWidgetListener );
+		window.elementorEditorAngie = { isExperimentActive: false };
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
 
 		// Act
 		await openAngie( { prompt: 'Write a heading' } );
 
 		// Assert
-		expect( createWidgetListener ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				detail: {
-					entry_point: 'editor_entry_point',
-					prompt: 'Write a heading',
-				},
-			} )
-		);
+		expect( openPanel ).not.toHaveBeenCalled();
 		expect( mockLoadSidebarV2 ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
+	} );
 
-		window.removeEventListener( 'elementor/editor/create-widget', createWidgetListener );
+	it( 'opens the panel for consent and keeps the request when consent is missing', async () => {
+		// Arrange
+		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: false };
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
+		const request = { prompt: 'Write a heading' };
+
+		// Act
+		await openAngie( request );
+
+		// Assert
+		expect( openPanel ).toHaveBeenCalledTimes( 1 );
+		expect( mockLoadSidebarV2 ).not.toHaveBeenCalled();
+		expect( mockTriggerAngie ).not.toHaveBeenCalled();
+		expect( consumePendingConsentRequest() ).toEqual( request );
+		expect( consumePendingConsentRequest() ).toBeNull();
 	} );
 
 	it( 'waits for the SDK to be ready before triggering the prompt', async () => {
@@ -356,7 +370,7 @@ describe( 'editor angie host', () => {
 	it( 'falls back to the Core SDK when the plugin is active but the sidebar is not openable yet', async () => {
 		const openPanel = jest.fn();
 		registerAngiePanelOpener( openPanel );
-		window.elementorEditorAngie = { isAngiePluginActive: true };
+		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: true, isAngiePluginActive: true };
 		mockGetAngieIframe.mockReturnValue( null );
 		mountIframe();
 
@@ -369,7 +383,7 @@ describe( 'editor angie host', () => {
 	it( 'attaches the editor MCP servers before the first prompt when the plugin is active but its sidebar is not', async () => {
 		// Arrange
 		registerAngiePanelOpener( jest.fn() );
-		window.elementorEditorAngie = { isAngiePluginActive: true };
+		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: true, isAngiePluginActive: true };
 		mockGetAngieIframe.mockReturnValue( null );
 		mountIframe();
 		const calls: string[] = [];

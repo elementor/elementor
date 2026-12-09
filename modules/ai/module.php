@@ -25,6 +25,8 @@ class Module extends BaseModule {
 
 	const AI_PANEL_PACKAGE = 'editor-angie-panel';
 
+	const AI_CONSENT_PACKAGE = 'ai-consent';
+
 	const AI_ENTRY_POINTS_PACKAGE = 'editor-angie-entry-points';
 
 	const AI_SITE_CONSENT_OPTION = 'angie_external_scripts_consent';
@@ -270,6 +272,7 @@ class Module extends BaseModule {
 
 		$packages[] = self::AI_FLOATING_PANELS_PACKAGE;
 		$packages[] = self::AI_PACKAGE;
+		$packages[] = self::AI_CONSENT_PACKAGE;
 		$packages[] = self::AI_PANEL_PACKAGE;
 		$packages[] = self::AI_ENTRY_POINTS_PACKAGE;
 
