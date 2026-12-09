@@ -1,8 +1,8 @@
+jest.mock( '@wordpress/api-fetch', () => jest.fn() );
+
 import apiFetch from '@wordpress/api-fetch';
 
 import { saveAngieConsent } from '../save-angie-consent';
-
-jest.mock( '@wordpress/api-fetch', () => jest.fn( () => Promise.resolve() ) );
 
 describe( 'saveAngieConsent', () => {
 	beforeEach( () => {

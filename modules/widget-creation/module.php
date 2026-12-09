@@ -15,6 +15,7 @@ class Module extends BaseModule {
 	const MODULE_NAME = 'widget-creation';
 
 	const PACKAGES = [
+		'ai-consent-modal',
 		'editor-widget-creation',
 	];
 

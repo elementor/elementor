@@ -1,10 +1,63 @@
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { ConsentModal } from '@elementor/ai-consent-modal';
 import { restoreSdkSidebar, toggleSdkSidebar } from './scanner/open-angie';
 
 const ADMIN_BAR_ANGIE_TOGGLE_SELECTOR = '#wp-admin-bar-elementor-angie-toggle > .ab-item';
+const MODAL_CONTAINER_ID = 'e-admin-angie-consent-modal';
 
 const logAngieError = ( error ) => {
 	// eslint-disable-next-line no-console
 	console.error( 'Toggling Angie failed:', error );
+};
+
+const unmountConsentModal = () => {
+	const container = document.getElementById( MODAL_CONTAINER_ID );
+
+	if ( ! container ) {
+		return;
+	}
+
+	container._root?.unmount();
+	container.remove();
+};
+
+const showConsentModal = ( onConsented ) => {
+	if ( document.getElementById( MODAL_CONTAINER_ID ) ) {
+		return;
+	}
+
+	const container = document.createElement( 'div' );
+	container.id = MODAL_CONTAINER_ID;
+	document.body.append( container );
+
+	const root = createRoot( container );
+	container._root = root;
+
+	root.render(
+		createElement( ConsentModal, {
+			open: true,
+			title: 'Ask AI about this site',
+			description: 'Ask AI to build pages, layouts, widgets, and more directly in Elementor.',
+			imageUrl: 'https://assets.elementor.com/packages/v1/images/angie-top-bar-promotion-modal-0926.png',
+			onClose: unmountConsentModal,
+			onConsented: () => {
+				unmountConsentModal();
+				onConsented();
+			},
+		} ),
+	);
+};
+
+const maybeShowConsentModal = ( onConsented ) => {
+	if ( window.elementorAdminAngieToggleConfig?.hasConsent ) {
+		return false;
+	}
+
+	showConsentModal( onConsented );
+
+	return true;
 };
 
 const bindAdminBarAngieToggle = () => {
@@ -17,10 +70,16 @@ const bindAdminBarAngieToggle = () => {
 	toggle.addEventListener( 'click', ( event ) => {
 		event.preventDefault();
 
+		if ( maybeShowConsentModal( () => toggleSdkSidebar().catch( logAngieError ) ) ) {
+			return;
+		}
+
 		toggleSdkSidebar().catch( logAngieError );
 	} );
 
-	restoreSdkSidebar().catch( logAngieError );
+	if ( window.elementorAdminAngieToggleConfig?.hasConsent ) {
+		restoreSdkSidebar().catch( logAngieError );
+	}
 };
 
 bindAdminBarAngieToggle();
