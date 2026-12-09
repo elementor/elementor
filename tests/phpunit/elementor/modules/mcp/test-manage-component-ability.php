@@ -296,8 +296,6 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 		// Assert
 		$this->assertIsArray( $result, 'Expected success array but got: ' . $this->error_message( $result ) );
 		$elements = ( new Components_Repository() )->get( $result['component_id'], false )->get_elements_data();
-		$widget_class = Plugin::$instance->widgets_manager->get_widget_types( 'e-heading' );
-		fwrite( STDERR, 'DIAG_MC interactions_type=' . gettype( $elements[0]['interactions'] ?? null ) . ' keys=' . implode( ',', array_keys( $elements[0] ) ) . ' widget_class=' . ( is_object( $widget_class ) ? get_class( $widget_class ) : gettype( $widget_class ) ) . ' filter=' . ( has_filter( 'elementor/document/save/data' ) ? 'y' : 'n' ) . ' atomic_active=' . ( Plugin::$instance->experiments->is_feature_active( 'e_atomic_elements' ) ? 'y' : 'n' ) . ' raw=' . substr( wp_json_encode( $elements[0]['interactions'] ?? null ), 0, 400 ) . "\n" );
 		$this->assertArrayHasKey( 'interactions', $elements[0], wp_json_encode( $elements[0] ) );
 		$this->assertCount( 1, $elements[0]['interactions']['items'] );
 		$interaction = $elements[0]['interactions']['items'][0];
