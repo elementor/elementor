@@ -31,8 +31,7 @@ const DEFINITION: CompositeWidgetDefinition = {
 };
 
 function setupCard( { locked }: { locked: boolean } ) {
-	const add = ( model: Partial< V1ElementModelProps >, parent?: V1Element ) =>
-		createMockElement( { model, parent } );
+	const add = ( model: Partial< V1ElementModelProps >, parent?: V1Element ) => createMockElement( { model, parent } );
 
 	const page = add( { id: 'page', elType: 'e-flexbox', structure_locked: ! locked } );
 	const root = add(

@@ -8,7 +8,10 @@ import {
 	resolveNavigatorIcon,
 } from '../init-navigator-icon';
 
-jest.mock( '@elementor/editor-v1-adapters', () => ( { addLegacyFilter: jest.fn() } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	...jest.requireActual( '@elementor/editor-v1-adapters' ),
+	addLegacyFilter: jest.fn(),
+} ) );
 
 const FLEXBOX_ICON = 'eicon-flexbox';
 

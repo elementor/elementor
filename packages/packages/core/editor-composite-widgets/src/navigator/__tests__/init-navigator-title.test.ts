@@ -9,7 +9,10 @@ import {
 	resolveNavigatorTitle,
 } from '../init-navigator-title';
 
-jest.mock( '@elementor/editor-v1-adapters', () => ( { addLegacyFilter: jest.fn() } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	...jest.requireActual( '@elementor/editor-v1-adapters' ),
+	addLegacyFilter: jest.fn(),
+} ) );
 
 const FLEXBOX_TITLE = 'Flexbox';
 const DEFINITION = createIconButtonDefinition();
