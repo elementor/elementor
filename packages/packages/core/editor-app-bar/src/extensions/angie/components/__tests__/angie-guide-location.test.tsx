@@ -3,7 +3,7 @@ import { renderWithTheme } from 'test-utils';
 import { act } from '@testing-library/react';
 
 import { ANGIE_GUIDE_TOGGLE_EVENT, CREATE_WIDGET_EVENT } from '../../angie-consts';
-import { getAngieGuideAnchor, AngieGuideLocation } from '../angie-guide-location';
+import { AngieGuideLocation, getAngieGuideAnchor } from '../angie-guide-location';
 
 const mockAngieGuideCardProps = jest.fn();
 

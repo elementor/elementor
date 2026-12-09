@@ -13,8 +13,7 @@ import {
 } from '../angie-consts';
 import { AngieGuideCard } from '../components/angie-guide-card';
 
-export const getAngieGuideAnchor = () =>
-	document.querySelector( `button[aria-label="${ ANGIE_BUTTON_ARIA_LABEL }"]` );
+export const getAngieGuideAnchor = () => document.querySelector( `button[aria-label="${ ANGIE_BUTTON_ARIA_LABEL }"]` );
 
 export function AngieGuideLocation() {
 	const [ anchorEl, setAnchorEl ] = useState< Element | null >( null );
