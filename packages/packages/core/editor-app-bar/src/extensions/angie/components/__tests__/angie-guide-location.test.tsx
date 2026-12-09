@@ -33,7 +33,7 @@ describe( 'AngieGuideLocation', () => {
 		anchor.remove();
 	} );
 
-	it( 'passes onInstall to AngieGuideCard and dispatches create-widget event when invoked', () => {
+	it( 'passes onConsent to AngieGuideCard and opens the consent flow when invoked', () => {
 		// Arrange
 		const createWidgetListener = jest.fn();
 		window.addEventListener( CREATE_WIDGET_EVENT, createWidgetListener );
@@ -44,11 +44,11 @@ describe( 'AngieGuideLocation', () => {
 		} );
 
 		// Act
-		const lastProps = mockAngieGuideCardProps.mock.calls.at( -1 )?.[ 0 ] as { onInstall?: () => void };
-		expect( typeof lastProps?.onInstall ).toBe( 'function' );
+		const lastProps = mockAngieGuideCardProps.mock.calls.at( -1 )?.[ 0 ] as { onConsent?: () => void };
+		expect( typeof lastProps?.onConsent ).toBe( 'function' );
 
 		act( () => {
-			lastProps.onInstall?.();
+			lastProps.onConsent?.();
 		} );
 
 		// Assert

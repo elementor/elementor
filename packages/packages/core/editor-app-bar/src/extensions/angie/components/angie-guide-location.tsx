@@ -38,7 +38,7 @@ export function AngieGuideLocation() {
 
 	const handleClose = () => setAnchorEl( null );
 
-	const handleInstall = () => {
+	const handleConsent = () => {
 		window.dispatchEvent(
 			new CustomEvent( CREATE_WIDGET_EVENT, {
 				detail: {
@@ -57,7 +57,7 @@ export function AngieGuideLocation() {
 						imageUrl={ ANGIE_TOP_BAR_PROMOTION_IMAGE_URL }
 						description={ ANGIE_TOP_BAR_DESCRIPTION }
 						learnMoreUrl={ ANGIE_LEARN_MORE_URL }
-						onInstall={ handleInstall }
+						onConsent={ handleConsent }
 						onClose={ handleClose }
 					/>
 				}
