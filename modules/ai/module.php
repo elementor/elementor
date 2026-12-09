@@ -17,21 +17,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Module extends BaseModule {
-	const ANGIE_IN_PANELS_EXPERIMENT_NAME = 'e_angie_in_panels';
+	const AI_IN_PANELS_EXPERIMENT_NAME = 'e_angie_in_panels';
 
-	const ANGIE_PACKAGE = 'editor-angie';
+	const AI_PACKAGE = 'editor-angie';
 
-	const ANGIE_FLOATING_PANELS_PACKAGE = 'editor-floating-panels';
+	const AI_FLOATING_PANELS_PACKAGE = 'editor-floating-panels';
 
-	const ANGIE_PANEL_PACKAGE = 'editor-angie-panel';
+	const AI_PANEL_PACKAGE = 'editor-angie-panel';
 
-	const ANGIE_ENTRY_POINTS_PACKAGE = 'editor-angie-entry-points';
+	const AI_ENTRY_POINTS_PACKAGE = 'editor-angie-entry-points';
 
-	const ANGIE_CONSENT_OPTION = 'angie_external_scripts_consent';
+	const AI_SITE_CONSENT_OPTION = 'angie_external_scripts_consent';
 
-	const ANGIE_USER_DISABLED_META_KEY = 'elementor_angie_disabled';
+	const AI_USER_DISABLED_META_KEY = 'elementor_ai_disabled';
 
-	const ANGIE_BLOCKED_BY_SITE_OPTION = 'elementor_angie_blocked_by_site';
+	const AI_ASSISTANT_SITE_OPTION = 'elementor_ai_assistant';
+
+	const AI_ASSISTANT_ENABLED = '1';
+
+	const AI_ASSISTANT_DISABLED = '0';
 
 	const AI_USER_CONSENT_META_KEY = 'elementor_ai_consent';
 
@@ -55,9 +59,9 @@ class Module extends BaseModule {
 			add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_abilities_reader' ] );
 		}
 
-		$this->register_angie_in_panels_experiment();
-		add_filter( 'elementor/editor/v2/packages', fn( $packages ) => $this->add_angie_packages( $packages ) );
-		add_action( 'elementor/editor/v2/scripts/enqueue', [ $this, 'print_angie_config' ] );
+		$this->register_ai_in_panels_experiment();
+		add_filter( 'elementor/editor/v2/packages', fn( $packages ) => $this->add_ai_packages( $packages ) );
+		add_action( 'elementor/editor/v2/scripts/enqueue', [ $this, 'print_ai_config' ] );
 		add_action( 'rest_api_init', fn() => $this->register_consent_route() );
 
 		if ( ! $this->is_ai_enabled() ) {
@@ -119,7 +123,7 @@ class Module extends BaseModule {
 	}
 
 	private function should_enqueue_abilities_reader(): bool {
-		if ( ! $this->is_ai_enabled() || ! self::is_angie_enabled() ) {
+		if ( ! $this->is_ai_enabled() || ! self::is_ai_assistant_enabled() ) {
 			return false;
 		}
 
@@ -138,9 +142,9 @@ class Module extends BaseModule {
 		return Preferences::is_ai_enabled( get_current_user_id() );
 	}
 
-	public static function get_angie_in_panels_experimental_data(): array {
+	public static function get_ai_in_panels_experimental_data(): array {
 		return [
-			'name' => self::ANGIE_IN_PANELS_EXPERIMENT_NAME,
+			'name' => self::AI_IN_PANELS_EXPERIMENT_NAME,
 			'title' => esc_html__( 'Angie in editor panels', 'elementor' ),
 			'description' => esc_html__( 'Angie in the Editor: load Angie from Elementor Core in a docked panel, with Angie entry points across the Editor.', 'elementor' ),
 			'hidden' => true,
@@ -149,12 +153,12 @@ class Module extends BaseModule {
 		];
 	}
 
-	public static function is_angie_in_panels_active(): bool {
-		return Plugin::$instance->experiments->is_feature_active( self::ANGIE_IN_PANELS_EXPERIMENT_NAME );
+	public static function is_ai_in_panels_active(): bool {
+		return Plugin::$instance->experiments->is_feature_active( self::AI_IN_PANELS_EXPERIMENT_NAME );
 	}
 
-	public static function is_angie_enabled(): bool {
-		if ( ! self::is_angie_in_panels_active() || self::is_current_user_angie_disabled() || self::is_angie_blocked_by_site() ) {
+	public static function is_ai_assistant_enabled(): bool {
+		if ( ! self::is_ai_in_panels_active() || self::is_current_user_ai_disabled() || self::is_ai_blocked_by_site() ) {
 			return false;
 		}
 
@@ -166,7 +170,7 @@ class Module extends BaseModule {
 	}
 
 	public static function has_site_consent(): bool {
-		return 'yes' === get_option( self::ANGIE_CONSENT_OPTION );
+		return 'yes' === get_option( self::AI_SITE_CONSENT_OPTION );
 	}
 
 	public static function has_valid_user_ai_consent(): bool {
@@ -216,16 +220,26 @@ class Module extends BaseModule {
 		}
 	}
 
-	public static function is_current_user_angie_disabled(): bool {
-		return (bool) get_user_meta( get_current_user_id(), self::ANGIE_USER_DISABLED_META_KEY, true );
+	public static function is_current_user_ai_disabled(): bool {
+		$user_id = get_current_user_id();
+
+		if ( ! $user_id ) {
+			return false;
+		}
+
+		if ( ! Preferences::is_ai_enabled( $user_id ) ) {
+			return true;
+		}
+
+		return (bool) get_user_meta( $user_id, self::AI_USER_DISABLED_META_KEY, true );
 	}
 
-	public static function is_angie_blocked_by_site(): bool {
-		return (bool) get_option( self::ANGIE_BLOCKED_BY_SITE_OPTION, false );
+	public static function is_ai_blocked_by_site(): bool {
+		return self::AI_ASSISTANT_DISABLED === get_option( self::AI_ASSISTANT_SITE_OPTION, self::AI_ASSISTANT_ENABLED );
 	}
 
-	public function print_angie_config(): void {
-		if ( ! self::is_angie_in_panels_active() ) {
+	public function print_ai_config(): void {
+		if ( ! self::is_ai_in_panels_active() ) {
 			return;
 		}
 
@@ -237,31 +251,31 @@ class Module extends BaseModule {
 			'showEntryPoints' => $this->is_ai_enabled(),
 			'isExperimentActive' => true,
 			'hasConsent' => self::has_site_consent() && self::has_valid_user_ai_consent(),
-			'isUserDisabled' => self::is_current_user_angie_disabled(),
-			'isBlockedBySite' => self::is_angie_blocked_by_site(),
+			'isUserDisabled' => self::is_current_user_ai_disabled(),
+			'isBlockedBySite' => self::is_ai_blocked_by_site(),
 			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
 		] );
 	}
 
-	private function register_angie_in_panels_experiment(): void {
-		Plugin::$instance->experiments->add_feature( self::get_angie_in_panels_experimental_data() );
+	private function register_ai_in_panels_experiment(): void {
+		Plugin::$instance->experiments->add_feature( self::get_ai_in_panels_experimental_data() );
 	}
 
-	private function add_angie_packages( array $packages ): array {
-		if ( ! self::is_angie_in_panels_active() ) {
+	private function add_ai_packages( array $packages ): array {
+		if ( ! self::is_ai_in_panels_active() ) {
 			return $packages;
 		}
 
-		$packages[] = self::ANGIE_FLOATING_PANELS_PACKAGE;
-		$packages[] = self::ANGIE_PACKAGE;
-		$packages[] = self::ANGIE_PANEL_PACKAGE;
-		$packages[] = self::ANGIE_ENTRY_POINTS_PACKAGE;
+		$packages[] = self::AI_FLOATING_PANELS_PACKAGE;
+		$packages[] = self::AI_PACKAGE;
+		$packages[] = self::AI_PANEL_PACKAGE;
+		$packages[] = self::AI_ENTRY_POINTS_PACKAGE;
 
 		return array_values( array_unique( $packages ) );
 	}
 
 	private function register_consent_route(): void {
-		register_rest_route( 'elementor/v1', '/angie/consent', [
+		register_rest_route( 'elementor/v1', '/ai/site-consent', [
 			'methods'             => 'POST',
 			'callback'            => fn() => $this->handle_save_consent(),
 			'permission_callback' => fn() => current_user_can( 'manage_options' ),
@@ -297,7 +311,7 @@ class Module extends BaseModule {
 	}
 
 	private function handle_save_consent(): \WP_REST_Response {
-		update_option( self::ANGIE_CONSENT_OPTION, 'yes' );
+		update_option( self::AI_SITE_CONSENT_OPTION, 'yes' );
 
 		return new \WP_REST_Response( [ 'success' => true ], 200 );
 	}
