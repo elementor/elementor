@@ -1,6 +1,10 @@
 import * as React from 'react';
 import { useEffect } from 'react';
-import { type MyWidgetsSectionProps, type MyWidgetsSectionStatus, useMyWidgetsSections } from '@elementor/editor-elements-panel';
+import {
+	type MyWidgetsSectionProps,
+	type MyWidgetsSectionStatus,
+	useMyWidgetsSections,
+} from '@elementor/editor-elements-panel';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { MyWidgetsTab } from '../my-widgets-tab';
@@ -19,9 +23,9 @@ const createReportingSection = ( status: MyWidgetsSectionStatus, resultsCount = 
 	};
 
 const mockSection = ( component: React.ComponentType< MyWidgetsSectionProps > ) =>
-	jest.mocked( useMyWidgetsSections ).mockReturnValue( [
-		{ id: 'my-elements', title: 'My Elements', component, priority: 10 },
-	] );
+	jest
+		.mocked( useMyWidgetsSections )
+		.mockReturnValue( [ { id: 'my-elements', title: 'My Elements', component, priority: 10 } ] );
 
 describe( 'MyWidgetsTab', () => {
 	it( 'should render the empty state when no section is registered', () => {

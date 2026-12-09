@@ -8,11 +8,7 @@ import { CompositeWidgetsPromo } from './composite-widgets-promo';
 import { filterCompositeWidgets } from './filter-composite-widgets';
 import { useListedCompositeWidgets } from './use-listed-composite-widgets';
 
-export function CompositeWidgetsSection( {
-	searchQuery = '',
-	onClearSearch,
-	onStatusChange,
-}: MyWidgetsSectionProps ) {
+export function CompositeWidgetsSection( { searchQuery = '', onClearSearch, onStatusChange }: MyWidgetsSectionProps ) {
 	const definitions = useListedCompositeWidgets();
 	const status = getStatus( hasProInstalled(), definitions.length > 0 );
 	const resultsCount = filterCompositeWidgets( definitions, searchQuery ).length;
