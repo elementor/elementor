@@ -125,14 +125,18 @@ describe( 'interaction events', () => {
 		);
 	} );
 
-	it( 'should not notify when code interactions are disabled', () => {
+	it( 'should not find listeners when code interactions are disabled', () => {
 		// Arrange.
 		jest.mocked( getInteractionsConfig ).mockReturnValue( { codeInteractionsEnabled: false } as never );
+		mockDocument( {
+			emitter: interactionsOf( { fires: 'ready' } ),
+			listener: interactionsOf( { listens: 'ready' } ),
+		} );
 
 		// Act.
-		warnAboutOrphanedListeners( [ 'ready' ] );
+		const result = findListenersOf( [ 'ready' ], [ 'emitter' as never ] );
 
 		// Assert.
-		expect( notify ).not.toHaveBeenCalled();
+		expect( result ).toEqual( [] );
 	} );
 } );

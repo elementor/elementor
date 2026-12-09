@@ -8,24 +8,30 @@ import { EVENT_TRIGGER, extractString } from './prop-value-utils';
 
 const ORPHANED_LISTENERS_NOTIFICATION_ID = 'interaction-event-listeners-orphaned';
 
-export function getFiredEvents( interactions: ElementInteractions | undefined ): string[] {
+type EventKey = 'fires_event' | 'event';
+
+function getEventNames( interactions: ElementInteractions | undefined, key: EventKey, trigger?: string ): string[] {
 	return ( interactions?.items ?? [] )
-		.map( ( item ) => extractString( item.value.animation?.value.fires_event ) )
+		.filter( ( item ) => ! trigger || extractString( item.value.trigger ) === trigger )
+		.map( ( item ) => extractString( item.value.animation?.value[ key ] ) )
 		.filter( Boolean );
 }
 
-function getListenedEvents( interactions: ElementInteractions | undefined ): string[] {
-	return ( interactions?.items ?? [] )
-		.filter( ( item ) => extractString( item.value.trigger ) === EVENT_TRIGGER )
-		.map( ( item ) => extractString( item.value.animation?.value.event ) )
-		.filter( Boolean );
-}
+export const getFiredEvents = ( interactions: ElementInteractions | undefined ) =>
+	getEventNames( interactions, 'fires_event' );
+
+const getListenedEvents = ( interactions: ElementInteractions | undefined ) =>
+	getEventNames( interactions, 'event', EVENT_TRIGGER );
 
 export function findListenersOf(
 	firedEvents: string[],
 	excludedElementIds: ElementID[],
 	remainingInteractions: ElementInteractions[] = []
 ): string[] {
+	if ( ! getInteractionsConfig().codeInteractionsEnabled ) {
+		return [];
+	}
+
 	const survivingInteractions = [
 		...getElements()
 			.filter( ( element ) => ! excludedElementIds.includes( element.id as ElementID ) )
@@ -42,7 +48,7 @@ export function findListenersOf(
 }
 
 export function warnAboutOrphanedListeners( orphanedEvents: string[] ) {
-	if ( ! orphanedEvents.length || ! getInteractionsConfig().codeInteractionsEnabled ) {
+	if ( ! orphanedEvents.length ) {
 		return;
 	}
 

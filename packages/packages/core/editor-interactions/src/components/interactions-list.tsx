@@ -8,7 +8,6 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useInteractionsContext } from '../contexts/interactions-context';
 import { InteractionItemContextProvider } from '../contexts/interactions-item-context';
 import type { ElementInteractions, InteractionItemPropValue, InteractionItemValue } from '../types';
-import { getInteractionsConfig } from '../utils/get-interactions-config';
 import { findListenersOf, getFiredEvents } from '../utils/interaction-events';
 import { buildDisplayLabel, createDefaultInteractionItem, extractString } from '../utils/prop-value-utils';
 import {
@@ -87,6 +86,8 @@ export function InteractionsList( props: InteractionListProps ) {
 			_: unknown,
 			meta?: SetRepeaterValuesMeta< InteractionItemPropValue >
 		) => {
+			const applyChange = () => handleUpdateInteractions( { ...interactions, items: newItems } );
+
 			if ( meta?.action?.type === 'remove' ) {
 				const orphanedEvents = findListenersOf(
 					getFiredEvents( interactions ),
@@ -94,17 +95,13 @@ export function InteractionsList( props: InteractionListProps ) {
 					[ { ...interactions, items: newItems } ]
 				);
 
-				if ( orphanedEvents.length && getInteractionsConfig().codeInteractionsEnabled ) {
-					openEventListenersDeleteDialog( orphanedEvents, () =>
-						handleUpdateInteractions( { ...interactions, items: newItems } )
-					);
+				if ( orphanedEvents.length ) {
+					openEventListenersDeleteDialog( orphanedEvents, applyChange );
 					return;
 				}
 			}
-			handleUpdateInteractions( {
-				...interactions,
-				items: newItems,
-			} );
+
+			applyChange();
 			if ( meta?.action?.type === 'add' ) {
 				const addedItem = meta.action.payload[ 0 ]?.item;
 				if ( addedItem ) {

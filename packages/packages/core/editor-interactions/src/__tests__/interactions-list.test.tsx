@@ -5,7 +5,6 @@ import { openEventListenersDeleteDialog } from '../components/event-listeners-de
 import { InteractionsList } from '../components/interactions-list';
 import { PopupStateProvider } from '../contexts/popup-state-context';
 import { type ElementInteractions } from '../types';
-import { getInteractionsConfig } from '../utils/get-interactions-config';
 import { findListenersOf } from '../utils/interaction-events';
 
 jest.mock( '../utils/interaction-events', () => ( {
@@ -338,10 +337,6 @@ describe( 'InteractionsList onPlayInteraction', () => {
 
 		beforeEach( () => {
 			jest.mocked( openEventListenersDeleteDialog ).mockClear();
-			jest.mocked( getInteractionsConfig ).mockReturnValue( {
-				...jest.mocked( getInteractionsConfig )(),
-				codeInteractionsEnabled: true,
-			} );
 		} );
 
 		it( 'asks for confirmation before removing when other interactions listen to the event', () => {
