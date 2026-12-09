@@ -176,19 +176,32 @@ class Validation {
 
 		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $this->get_code_effect( $stored_item ), $incoming_code_effect );
 
-		return $this->with_stored_fires_event( $item, $stored_item );
+		return $this->with_stored_event_fields( $item, $stored_item );
 	}
 
-	private function with_stored_fires_event( array $item, array $stored_item ): array {
-		unset( $item['value']['animation']['value'][ Event_Value::FIRES_EVENT_KEY ] );
+	private function with_stored_event_fields( array $item, array $stored_item ): array {
+		$animation = $item['value']['animation']['value'];
+		$stored_animation = $stored_item['value']['animation']['value'] ?? [];
 
-		$stored_fires_event = $stored_item['value']['animation']['value'][ Event_Value::FIRES_EVENT_KEY ] ?? null;
+		unset( $animation[ Event_Value::FIRES_EVENT_KEY ] );
 
-		if ( null !== $stored_fires_event ) {
-			$item['value']['animation']['value'][ Event_Value::FIRES_EVENT_KEY ] = $stored_fires_event;
+		if ( isset( $stored_animation[ Event_Value::FIRES_EVENT_KEY ] ) ) {
+			$animation[ Event_Value::FIRES_EVENT_KEY ] = $stored_animation[ Event_Value::FIRES_EVENT_KEY ];
 		}
 
+		if ( $this->is_same_interaction( $item, $stored_item ) && ! isset( $animation[ Event_Value::EVENT_KEY ] ) && isset( $stored_animation[ Event_Value::EVENT_KEY ] ) ) {
+			$animation[ Event_Value::EVENT_KEY ] = $stored_animation[ Event_Value::EVENT_KEY ];
+		}
+
+		$item['value']['animation']['value'] = $animation;
+
 		return $item;
+	}
+
+	private function is_same_interaction( array $item, array $stored_item ): bool {
+		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+
+		return is_string( $interaction_id ) && $interaction_id === ( $stored_item['value']['interaction_id']['value'] ?? null );
 	}
 
 	private function find_stored_code_effect_item( array $item, $incoming_code_effect ): ?array {
@@ -198,13 +211,19 @@ class Validation {
 			return $this->stored_code_effect_items[ $interaction_id ];
 		}
 
-		foreach ( $this->stored_code_effect_items as $stored_item ) {
-			if ( Code_Effect_Editable_Values::has_same_definition( $this->get_code_effect( $stored_item ), $incoming_code_effect ) ) {
+		$same_definition_items = array_filter( $this->stored_code_effect_items, fn( $stored_item ) => Code_Effect_Editable_Values::has_same_definition( $this->get_code_effect( $stored_item ), $incoming_code_effect ) );
+
+		return $this->prefer_same_fired_event( $same_definition_items, Event_Value::get_fired_event( $item['value'] ) );
+	}
+
+	private function prefer_same_fired_event( array $stored_items, ?string $fired_event ): ?array {
+		foreach ( $stored_items as $stored_item ) {
+			if ( null !== $fired_event && Event_Value::get_fired_event( $stored_item['value'] ?? [] ) === $fired_event ) {
 				return $stored_item;
 			}
 		}
 
-		return null;
+		return empty( $stored_items ) ? null : reset( $stored_items );
 	}
 
 	private function get_code_effect( array $item ): array {

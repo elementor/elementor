@@ -97,6 +97,9 @@ class Test_Validation_Events extends TestCase {
 			'starts with a digit' => [ '1menu' ],
 			'has a space' => [ 'menu open' ],
 			'too long' => [ 'a' . str_repeat( 'b', 40 ) ],
+			'trailing newline' => [ "menu-open\n" ],
+			'trailing hyphen' => [ 'menu-' ],
+			'doubled hyphen' => [ 'menu--open' ],
 		];
 	}
 
@@ -179,5 +182,32 @@ class Test_Validation_Events extends TestCase {
 		// Assert.
 		$saved = $this->saved_items( $result['elements'][0] );
 		$this->assertSame( 'second', $saved[2]['value']['animation']['value']['event']['value'] );
+	}
+
+	public function test_sanitize__a_copy_of_an_emitter_keeps_the_event_of_the_emitter_it_was_copied_from() {
+		// Arrange.
+		$stored = [ 'open' => $this->emitter( 'open', 'menu-open' ), 'close' => $this->emitter( 'close', 'menu-close' ) ];
+		$copy = $this->emitter( 'temp-1', 'menu-close' );
+
+		// Act.
+		$result = ( new Validation( $stored ) )->sanitize( [ 'elements' => [ $this->element( 'a', [ $copy ] ) ] ] );
+
+		// Assert.
+		$saved = $this->saved_items( $result['elements'][0] );
+		$this->assertSame( 'menu-close', $saved[0]['value']['animation']['value']['fires_event']['value'] );
+	}
+
+	public function test_sanitize__restores_the_stored_event_of_a_listener_that_arrives_without_one() {
+		// Arrange.
+		$stored = $this->listener( '1', 'menu-open' );
+		$incoming = $this->listener( '1' );
+		unset( $incoming['value']['animation']['value']['event'] );
+
+		// Act.
+		$result = ( new Validation( [ '1' => $stored ] ) )->sanitize( [ 'elements' => [ $this->element( 'a', [ $incoming ] ) ] ] );
+
+		// Assert.
+		$saved = $this->saved_items( $result['elements'][0] );
+		$this->assertSame( 'menu-open', $saved[0]['value']['animation']['value']['event']['value'] );
 	}
 }
