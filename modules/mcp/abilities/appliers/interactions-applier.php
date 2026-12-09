@@ -11,6 +11,7 @@ use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Defaults;
+use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Selected_Resolver;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,9 +24,24 @@ class Interactions_Applier {
 
 	private Closure $is_code_interactions_active;
 
-	public function __construct( ?Plain_Values_Resolver $plain_values_resolver = null, ?Closure $is_code_interactions_active = null ) {
+	/** @var array<string, array> */
+	private array $stored_code_effects;
+
+	private Closure $user_has_unfiltered_html;
+
+	/**
+	 * @param array<string, array> $stored_code_effects
+	 */
+	public function __construct(
+		?Plain_Values_Resolver $plain_values_resolver = null,
+		?Closure $is_code_interactions_active = null,
+		array $stored_code_effects = [],
+		?Closure $user_has_unfiltered_html = null
+	) {
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
+		$this->stored_code_effects = $stored_code_effects;
+		$this->user_has_unfiltered_html = $user_has_unfiltered_html ?? fn() => current_user_can( 'unfiltered_html' );
 	}
 
 	/**
@@ -109,6 +125,8 @@ class Interactions_Applier {
 
 			if ( $this->is_code_effect_item( $plain_item ) ) {
 				$plain_item = Code_Effect_Defaults::fill( $plain_item );
+				$selected_resolver = new Code_Effect_Selected_Resolver( $this->stored_code_effects, $this->user_has_unfiltered_html );
+				$plain_item = $selected_resolver->resolve( $plain_item, (int) $item_index, $config_id, $warnings );
 			}
 
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
