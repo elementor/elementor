@@ -217,6 +217,19 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		$this->assertSame( 'load', $items[0]['value']['trigger']['value'] );
 	}
 
+	public function test_sanitize_elementor_data__keeps_array_shaped_interactions_as_array_for_users_without_unfiltered_html() {
+		// Arrange.
+		$this->act_as( 'contributor' );
+		$elementor_data = $this->make_elementor_data_with_interactions( [ $this->make_interaction_item( 'linear' ) ], true );
+
+		// Act.
+		$sanitized = json_decode( $this->post_meta->sanitize_elementor_data( $elementor_data ), true );
+
+		// Assert.
+		$this->assertIsArray( $sanitized[0]['interactions'] );
+		$this->assertCount( 1, $sanitized[0]['interactions']['items'] );
+	}
+
 	/**
 	 * @dataProvider code_interactions_experiment_states
 	 */
@@ -316,13 +329,15 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		];
 	}
 
-	private function make_elementor_data_with_interactions( array $items ): string {
+	private function make_elementor_data_with_interactions( array $items, bool $as_array = false ): string {
+		$interactions = [ 'items' => $items, 'version' => 1 ];
+
 		return wp_json_encode( [
 			[
 				'id' => 'abc1234',
 				'elType' => 'e-div-block',
 				'settings' => [],
-				'interactions' => wp_json_encode( [ 'items' => $items, 'version' => 1 ] ),
+				'interactions' => $as_array ? $interactions : wp_json_encode( $interactions ),
 				'elements' => [],
 			],
 		] );
