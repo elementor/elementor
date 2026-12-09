@@ -125,6 +125,8 @@ class Interactions_Applier {
 				continue;
 			}
 
+			$stored_item = null;
+
 			if ( $this->is_code_effect_item( $plain_item ) ) {
 				$plain_item = Code_Effect_Defaults::fill( $plain_item );
 
@@ -134,6 +136,7 @@ class Interactions_Applier {
 
 				$selected_resolver = new Code_Effect_Selected_Resolver( $this->stored_code_effects, $this->user_has_unfiltered_html );
 				$plain_item = $selected_resolver->resolve( $plain_item, (int) $item_index, $config_id, $warnings );
+				$stored_item = $this->find_stored_code_effect_item( $plain_item );
 			}
 
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
@@ -141,6 +144,10 @@ class Interactions_Applier {
 			if ( null === $resolved || ! $prop_type->validate( $resolved ) ) {
 				$this->add_invalid_item_warnings( $plain_item, $item_index, $config_id, $warnings );
 				continue;
+			}
+
+			if ( $this->is_code_effect_item( $plain_item ) ) {
+				$this->add_code_effect_filter_warnings( $resolved, $stored_item, (int) $item_index, $config_id, $warnings );
 			}
 
 			$built[] = $resolved;
@@ -219,6 +226,44 @@ class Interactions_Applier {
 		$pattern = sprintf( '/\A[^\r\n]{1,%d}\z/u', Code_Effect_Option_Prop_Type::MAX_NAME_LENGTH );
 
 		return 1 === preg_match( $pattern, $name );
+	}
+
+	private function add_code_effect_filter_warnings(
+		array $resolved,
+		?array $stored_item,
+		int $item_index,
+		string $config_id,
+		Warnings_Bag $warnings
+	): void {
+		$filter_warnings = apply_filters(
+			'elementor/mcp/interactions/code_effect_warnings',
+			[],
+			$resolved,
+			$stored_item
+		);
+
+		if ( ! is_array( $filter_warnings ) ) {
+			return;
+		}
+
+		foreach ( $filter_warnings as $warning ) {
+			if ( ! is_array( $warning ) ) {
+				continue;
+			}
+
+			$code = $warning['code'] ?? null;
+			$message = $warning['message'] ?? null;
+
+			if ( ! is_string( $code ) || '' === $code || ! is_string( $message ) || '' === $message ) {
+				continue;
+			}
+
+			$warnings->add(
+				$code,
+				sprintf( 'Interaction at index %d: %s', $item_index, $message ),
+				$config_id
+			);
+		}
 	}
 
 	private function add_invalid_item_warnings( array $plain_item, $item_index, string $config_id, Warnings_Bag $warnings ): void {
