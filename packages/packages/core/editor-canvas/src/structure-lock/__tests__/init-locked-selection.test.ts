@@ -1,4 +1,4 @@
-import { createHooksRegistry, setupHooksRegistry } from 'test-utils';
+import { createHooksRegistry, createMockElement, setupHooksRegistry } from 'test-utils';
 
 import { registerFieldFocusHandler } from '../field-focus-request';
 import { initLockedSelection } from '../init-locked-selection';
@@ -36,6 +36,24 @@ describe( 'initLockedSelection', () => {
 		expect( result ).toBe( true );
 		expect( args.container ).toBe( locked );
 		expect( focusHandler ).toHaveBeenCalledWith( { ownerId: locked.id, targetId: nested.id } );
+	} );
+
+	it( 'selects the locked container without requesting the field focus for an inline-editable element', () => {
+		// Arrange.
+		const { locked, part } = createStructureLockFixture();
+		const heading = createMockElement( {
+			model: { id: 'heading', elType: 'widget', widgetType: 'e-heading' },
+			settings: { title: { $$type: 'string', value: 'Title' } },
+			parent: part,
+		} );
+		const args = { container: heading };
+
+		// Act.
+		runHook( args );
+
+		// Assert.
+		expect( args.container ).toBe( locked );
+		expect( focusHandler ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps the selection of the locked container itself', () => {

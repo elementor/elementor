@@ -1,6 +1,7 @@
 import { findStructureLockOwner, type V1Element } from '@elementor/editor-elements';
 import { registerDataHook } from '@elementor/editor-v1-adapters';
 
+import { isContainerInlineEditable } from '../legacy/replacements/inline-editing/inline-editing-eligibility';
 import { requestFieldFocus } from './field-focus-request';
 
 type SelectArgs = {
@@ -38,7 +39,10 @@ function resolveSelectable( container: V1Element ): V1Element {
 		return container;
 	}
 
-	requestFieldFocus( { ownerId: owner.id, targetId: container.id } );
+	// Inline-editable text keeps focus in the canvas; moving it to the panel field would break inline editing.
+	if ( ! isContainerInlineEditable( container ) ) {
+		requestFieldFocus( { ownerId: owner.id, targetId: container.id } );
+	}
 
 	return owner;
 }

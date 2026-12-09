@@ -1,6 +1,13 @@
+import { createMockElement, createMockElementType } from 'test-utils';
+import { getElementType } from '@elementor/editor-elements';
 import { type PropType } from '@elementor/editor-props';
 
-import { isInlineEditingAllowed } from '../inline-editing-eligibility';
+import { isContainerInlineEditable, isInlineEditingAllowed } from '../inline-editing-eligibility';
+
+jest.mock( '@elementor/editor-elements', () => ( {
+	...jest.requireActual( '@elementor/editor-elements' ),
+	getElementType: jest.fn(),
+} ) );
 
 const createPlainPropType = ( key: string ): PropType => ( { kind: 'plain', key, settings: {}, meta: {} } );
 
@@ -83,5 +90,53 @@ describe( 'isInlineEditingAllowed', () => {
 				propTypeFromSchema: createUnionPropType( [ 'dynamic', 'image' ] ),
 			} )
 		).toBe( false );
+	} );
+} );
+
+describe( 'isContainerInlineEditable', () => {
+	afterEach( () => {
+		jest.clearAllMocks();
+	} );
+
+	it( 'should allow a text element with a text value', () => {
+		// Arrange.
+		const container = createMockElement( {
+			model: { widgetType: 'e-heading' },
+			settings: { title: { $$type: 'string', value: 'Title' } },
+		} );
+
+		// Act & Assert.
+		expect( isContainerInlineEditable( container ) ).toBe( true );
+	} );
+
+	it( 'should allow a text element with an unset value when the schema is text', () => {
+		// Arrange.
+		jest.mocked( getElementType ).mockReturnValue(
+			createMockElementType( { propsSchema: { title: createPlainPropType( 'string' ) } } )
+		);
+		const container = createMockElement( { model: { widgetType: 'e-heading' } } );
+
+		// Act & Assert.
+		expect( isContainerInlineEditable( container ) ).toBe( true );
+	} );
+
+	it( 'should disallow a text element with a dynamic value', () => {
+		// Arrange.
+		const container = createMockElement( {
+			model: { widgetType: 'e-heading' },
+			settings: { title: { $$type: 'dynamic', value: {} } },
+		} );
+
+		// Act & Assert.
+		expect( isContainerInlineEditable( container ) ).toBe( false );
+	} );
+
+	it( 'should disallow an element type without inline editing', () => {
+		// Arrange.
+		const container = createMockElement( { model: { widgetType: 'e-image' } } );
+
+		// Act & Assert.
+		expect( isContainerInlineEditable( container ) ).toBe( false );
+		expect( getElementType ).not.toHaveBeenCalled();
 	} );
 } );

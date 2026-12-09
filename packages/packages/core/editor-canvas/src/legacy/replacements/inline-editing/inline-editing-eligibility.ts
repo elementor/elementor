@@ -1,9 +1,12 @@
+import { getElementType, type V1Element } from '@elementor/editor-elements';
 import {
 	escapedHtmlPropTypeUtil,
 	htmlV3PropTypeUtil,
 	type PropType,
 	stringPropTypeUtil,
 } from '@elementor/editor-props';
+
+import { INLINE_EDITING_PROPERTY_PER_TYPE } from './inline-editing-utils';
 
 type InlineEditingEligibilityArgs = {
 	rawValue: unknown;
@@ -46,4 +49,18 @@ export const isInlineEditingAllowed = ( { rawValue, propTypeFromSchema }: Inline
 		htmlV3PropTypeUtil.isValid( rawValue ) ||
 		stringPropTypeUtil.isValid( rawValue )
 	);
+};
+
+export const isContainerInlineEditable = ( container: V1Element ): boolean => {
+	const type = container.model.get( 'widgetType' ) ?? container.model.get( 'elType' );
+	const settingKey = INLINE_EDITING_PROPERTY_PER_TYPE[ type ];
+
+	if ( ! settingKey ) {
+		return false;
+	}
+
+	return isInlineEditingAllowed( {
+		rawValue: container.settings.get( settingKey ),
+		propTypeFromSchema: getElementType( type )?.propsSchema?.[ settingKey ] ?? null,
+	} );
 };

@@ -75,6 +75,7 @@ export function mountRowToggle( detail: NavigatorElementDetail ) {
 				elementId={ id }
 				model={ model }
 				source="structure"
+				compact
 				canToggle={ isStructureLockUiVisible( { model } ) }
 			/>
 		</ThemeProvider>
