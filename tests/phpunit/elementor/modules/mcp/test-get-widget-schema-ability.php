@@ -262,17 +262,7 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 		$this->assertEquals( $from_array, $result );
 	}
 
-	public function test_execute__batch_empty_array_returns_bad_request() {
-		$this->act_as_admin();
-
-		$result = $this->ability->execute( [ 'widget_type' => [] ] );
-
-		$this->assertWPError( $result );
-		$this->assertSame( 'invalid_input', $result->get_error_code() );
-		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
-	}
-
-	public function test_execute__batch_empty_array_returns_clear_message() {
+	public function test_execute__batch_empty_array_returns_clear_bad_request() {
 		// Arrange.
 		$this->act_as_admin();
 
@@ -281,11 +271,27 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertWPError( $result );
+		$this->assertSame( 'invalid_input', $result->get_error_code() );
+		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
 		$this->assertStringContainsString( 'at least one widget type', $result->get_error_message() );
 		$this->assertStringContainsString( 'Omit widget_type', $result->get_error_message() );
 	}
 
-	public function test_execute__unscoped_excludes_pro_only_schemas_without_pro() {
+	public function test_execute__invalid_widget_type_values_return_value_specific_message() {
+		// Arrange.
+		$this->act_as_admin();
+
+		foreach ( [ [ 5 ], [ '' ], null ] as $invalid_widget_type ) {
+			// Act.
+			$result = $this->ability->execute( [ 'widget_type' => $invalid_widget_type ] );
+
+			// Assert.
+			$this->assertWPError( $result );
+			$this->assertStringContainsString( 'non-empty string', $result->get_error_message() );
+		}
+	}
+
+	public function test_execute__unscoped_reports_pro_only_schemas_as_errors_without_pro() {
 		// Arrange.
 		if ( Utils::has_pro() ) {
 			$this->markTestSkipped( 'Requires Elementor Pro to be inactive.' );
@@ -300,6 +306,7 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertArrayNotHasKey( 'e-form', $result['schemas'] );
+		$this->assertStringContainsString( Forms_Pro_Features_Discovery::UPGRADE_URL, $result['errors']['e-form']['message'] );
 		$this->assertArrayHasKey( 'e-heading', $result['schemas'] );
 	}
 

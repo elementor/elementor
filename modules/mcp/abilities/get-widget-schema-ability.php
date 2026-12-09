@@ -52,10 +52,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 		$input = is_array( $input ) ? $input : [];
 
 		if ( ! array_key_exists( 'widget_type', $input ) ) {
-			return [
-				'schemas' => $this->get_all_available_schemas(),
-				'errors' => [],
-			];
+			return $this->get_all_available_schemas();
 		}
 
 		$widget_types = $input['widget_type'];
@@ -100,10 +97,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 			$schema = $this->resolve_widget_schema( $type, $parents_index );
 
 			if ( is_wp_error( $schema ) ) {
-				$errors[ $type ] = [
-					'code' => $schema->get_error_code(),
-					'message' => $schema->get_error_message(),
-				];
+				$errors[ $type ] = $this->format_error( $schema );
 				continue;
 			}
 
@@ -146,13 +140,28 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 	}
 
 	private function get_all_available_schemas(): array {
-		$schemas = ( new List_Widget_Schemas_Ability() )->execute( [ 'summary' => false ] );
+		$response = [
+			'schemas' => [],
+			'errors' => [],
+		];
 
-		return array_filter(
-			$schemas,
-			static fn( $widget_type ) => ! Pro_Features_Discovery_Registry::requires_pro_to_read( (string) $widget_type ),
-			ARRAY_FILTER_USE_KEY
-		);
+		foreach ( ( new List_Widget_Schemas_Ability() )->execute( [ 'summary' => false ] ) as $widget_type => $schema ) {
+			if ( Pro_Features_Discovery_Registry::requires_pro_to_read( (string) $widget_type ) ) {
+				$response['errors'][ $widget_type ] = $this->format_error( Pro_Features_Discovery_Registry::for_widget( (string) $widget_type ) );
+				continue;
+			}
+
+			$response['schemas'][ $widget_type ] = $schema;
+		}
+
+		return $response;
+	}
+
+	private function format_error( \WP_Error $error ): array {
+		return [
+			'code' => $error->get_error_code(),
+			'message' => $error->get_error_message(),
+		];
 	}
 
 	private function empty_widget_type_list_error(): \WP_Error {
@@ -166,7 +175,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 	private function invalid_input_error(): \WP_Error {
 		return new \WP_Error(
 			'invalid_input',
-			__( 'widget_type is required.', 'elementor' ),
+			__( 'widget_type must be a non-empty string or an array of non-empty strings.', 'elementor' ),
 			[ 'status' => \WP_Http::BAD_REQUEST ]
 		);
 	}
