@@ -1,31 +1,38 @@
 import * as React from 'react';
 import { type ControlVariant } from '@elementor/editor-controls';
 import { ElementProvider, SettingsControl, useControlsByWidgetType } from '@elementor/editor-editing-panel';
-import { type Control, type ControlLayout } from '@elementor/editor-elements';
+import { type Control, type ControlLayout, type ElementID } from '@elementor/editor-elements';
 import { SessionStorageProvider } from '@elementor/session';
+import { Box } from '@elementor/ui';
 
 import { type CompositeWidgetField } from '../types';
+import { useFieldFocus } from './field-focus';
 import { type WidgetPartElement } from './use-widget-part-elements';
 
 type Props = {
+	// Only fields that map to a single part can take focus; repeater fields repeat their part names.
+	rootId?: ElementID;
 	field: CompositeWidgetField;
 	partElement: WidgetPartElement | null;
 };
 
-export function WidgetGeneralField( { field, partElement }: Props ) {
+export function WidgetGeneralField( { rootId, field, partElement }: Props ) {
 	const controls = useControlsByWidgetType( partElement?.element.type ?? '' );
 	const control = controls[ field.target.prop ];
+	const focusRef = useFieldFocus< HTMLDivElement >( { rootId, part: field.target.part } );
 
 	if ( ! partElement || ! control ) {
 		return null;
 	}
 
 	return (
-		<ElementProvider { ...partElement }>
-			<SessionStorageProvider prefix={ partElement.element.id }>
-				<SettingsControl control={ toQuickAccessControl( control, field.label ) } />
-			</SessionStorageProvider>
-		</ElementProvider>
+		<Box ref={ focusRef }>
+			<ElementProvider { ...partElement }>
+				<SessionStorageProvider prefix={ partElement.element.id }>
+					<SettingsControl control={ toQuickAccessControl( control, field.label ) } />
+				</SessionStorageProvider>
+			</ElementProvider>
+		</Box>
 	);
 }
 

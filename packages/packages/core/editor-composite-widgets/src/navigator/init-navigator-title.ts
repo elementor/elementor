@@ -4,7 +4,6 @@ import { getWidgetRootTitle } from '../sync/get-element-titles';
 import { type ElementModel } from './types';
 
 export const NAVIGATOR_TITLE_FILTER = 'navigator/element/title';
-
 export const DRAG_HELPER_TITLE_FILTER = 'editor/element/drag-helper/title';
 
 export function initNavigatorTitle() {

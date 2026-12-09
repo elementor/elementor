@@ -179,6 +179,7 @@ export type V1ElementModelProps = {
 	widget?: V1ElementWidgetMarker;
 	part?: string;
 	slot?: boolean;
+	structure_locked?: boolean;
 };
 
 export type V1ElementWidgetMarker = {

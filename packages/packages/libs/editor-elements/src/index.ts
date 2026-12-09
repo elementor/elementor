@@ -19,6 +19,7 @@ export {
 	type UseElementChildrenOptions,
 } from './hooks/use-element-children';
 export { useElementEditorSettings } from './hooks/use-element-editor-settings';
+export { useElementStructureLocked } from './hooks/use-element-structure-locked';
 export { useParentElement } from './hooks/use-parent-element';
 export { useSelectedElement } from './hooks/use-selected-element';
 export { useSelectedElementSettings } from './hooks/use-selected-element-settings';
@@ -58,6 +59,16 @@ export {
 	WIDGET_MARKER_KEYS,
 } from './sync/get-element-widget-markers';
 export { updateElementWidgetMarker } from './sync/update-element-widget-marker';
+export {
+	findStructureLockOwner,
+	isContainerStructureLocked,
+	isInsertionBlockedByStructureLock,
+	isInsideStructureLock,
+	STRUCTURE_LOCK_CHANGE_EVENT,
+	STRUCTURE_LOCKED_KEY,
+	type StructureLockChangeDetail,
+	updateElementStructureLocked,
+} from './sync/structure-lock';
 export { regenerateLocalStyleIds } from './sync/regenerate-local-style-ids';
 export { getAllDescendants } from './sync/get-all-descendants';
 export {

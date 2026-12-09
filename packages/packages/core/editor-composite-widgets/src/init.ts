@@ -12,6 +12,7 @@ import { CompositeWidgetsSection } from './panel/composite-widgets-section';
 import { MY_ELEMENTS_SECTION_ID } from './panel/consts';
 import { loadCompositeWidgetsFromConfig } from './store/load-composite-widgets';
 import { slice } from './store/store';
+import { initWidgetStructureLock } from './structure-lock/init-widget-structure-lock';
 import { initWidgetStyle } from './style/init-widget-style';
 import { initExpandWidgetOnDrop } from './sync/expand-widget-on-drop';
 import { initWidgetStyles } from './widget-styles/init-widget-styles';
@@ -22,6 +23,7 @@ export function init() {
 
 	initExpandWidgetOnDrop();
 	initStructureGuards();
+	initWidgetStructureLock();
 	initWidgetGeneral();
 	initWidgetHeader();
 	initWidgetStyle();

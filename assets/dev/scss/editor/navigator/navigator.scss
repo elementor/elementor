@@ -6,6 +6,9 @@ body {
 	--e-editor-navigator-header-trailing-inset: 16px;
 	--e-editor-navigator-structure-trailing-inset: 8px;
 	--e-editor-navigator-inline-indicator-gap: 6px;
+	--e-editor-navigator-structure-lock-width: 24px;
+	--e-editor-navigator-inline-indicator-width: 18px;
+	--e-editor-navigator-structure-lock-trailing-reserve: calc(var(--e-editor-navigator-structure-trailing-inset) + var(--e-editor-navigator-structure-visibility-toggle-width));
 }
 
 #elementor-navigator {
@@ -213,18 +216,28 @@ body {
 			}
 
 			> .elementor-navigator__element__toggle {
+				order: 3;
 				position: static;
 				flex: 0 0 var(--e-editor-navigator-structure-visibility-toggle-width);
 				justify-content: center;
 			}
 
 			> .elementor-navigator__element__inline-indicators {
+				order: 1;
 				flex: 0 0 auto;
-				margin-inline-start: 0;
+				margin-inline: 0 var(--e-editor-navigator-inline-indicator-gap);
 				min-width: 0;
 			}
 
+			> .elementor-navigator__element__structure-lock {
+				order: 2;
+				flex: 0 0 var(--e-editor-navigator-structure-lock-width);
+				justify-content: center;
+				margin-inline: 0;
+			}
+
 			> .elementor-navigator__element__indicators {
+				order: 4;
 				flex: 0 0 auto;
 				min-width: var(--e-editor-navigator-indicator-width);
 
@@ -388,6 +401,21 @@ body {
 			font-size: 13px;
 		}
 
+		&__structure-lock {
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex: 0 0 var(--e-editor-navigator-structure-lock-width);
+			margin-inline-start: auto;
+			margin-inline-end: var(--e-editor-navigator-structure-lock-trailing-reserve);
+			z-index: 1;
+		}
+
+		> .elementor-navigator__item:not(:hover) .elementor-navigator__element__structure-lock [data-locked="false"] {
+			display: none;
+		}
+
 		&__inline-indicators {
 			display: inline-flex;
 			flex-flow: row nowrap;
@@ -407,7 +435,7 @@ body {
 			align-items: center;
 			justify-content: center;
 			gap: 1px;
-			min-width: 0;
+			min-width: var(--e-editor-navigator-inline-indicator-width);
 			height: 24px;
 			margin: 0;
 			padding: 0;

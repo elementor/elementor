@@ -1,4 +1,9 @@
-import { cloneElementTree, type V1ElementData, type V1ElementModelProps } from '@elementor/editor-elements';
+import {
+	cloneElementTree,
+	STRUCTURE_LOCKED_KEY,
+	type V1ElementData,
+	type V1ElementModelProps,
+} from '@elementor/editor-elements';
 
 import { type CompositeWidgetDefinition, type CompositeWidgetTemplateNode } from './types';
 import { getDefaultPresetValues, PRESETS_VALUES_KEY } from './widget-styles/preset-values';
@@ -12,6 +17,7 @@ export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert 
 
 	return {
 		...root,
+		[ STRUCTURE_LOCKED_KEY ]: true,
 		elements: ( root.elements ?? [] ).map( lockPartsRecursive ),
 		widget: {
 			id,

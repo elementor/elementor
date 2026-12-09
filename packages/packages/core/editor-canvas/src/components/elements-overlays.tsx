@@ -1,5 +1,10 @@
 import * as React from 'react';
-import { getElements, useSelectedElement } from '@elementor/editor-elements';
+import {
+	getElements,
+	isInsideStructureLock,
+	STRUCTURE_LOCK_CHANGE_EVENT,
+	useSelectedElement,
+} from '@elementor/editor-elements';
 import {
 	__privateUseIsRouteActive as useIsRouteActive,
 	__privateUseListenTo as useListenTo,
@@ -73,10 +78,15 @@ type ElementData = {
 
 function useElementsDom(): ElementData[] {
 	return useListenTo(
-		[ windowEvent( 'elementor/editor/element-rendered' ), windowEvent( 'elementor/editor/element-destroyed' ) ],
+		[
+			windowEvent( 'elementor/editor/element-rendered' ),
+			windowEvent( 'elementor/editor/element-destroyed' ),
+			windowEvent( STRUCTURE_LOCK_CHANGE_EVENT ),
+		],
 		(): ElementData[] => {
 			return getElements()
 				.filter( ( el ) => isV4Element( el.view?.el?.dataset ) )
+				.filter( ( el ) => ! isInsideStructureLock( el ) )
 				.map( ( element ) => ( {
 					id: element.id,
 					domElement: element.view?.getDomElement?.()?.get?.( 0 ),
