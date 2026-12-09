@@ -32,4 +32,16 @@ describe( 'saveAngieConsent', () => {
 		} );
 		expect( editorAngie.hasConsent ).toBe( true );
 	} );
+
+	it( 'only posts to user consent REST route when saveSiteConsent is false', async () => {
+		// Act
+		await saveAngieConsent( { saveSiteConsent: false } );
+
+		// Assert
+		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/elementor/v1/ai/consent',
+			method: 'POST',
+		} );
+	} );
 } );

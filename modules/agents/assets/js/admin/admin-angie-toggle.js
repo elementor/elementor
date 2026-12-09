@@ -41,8 +41,12 @@ const showConsentModal = ( onConsented ) => {
 			title: 'Ask AI about this site',
 			description: 'Ask AI to build pages, layouts, widgets, and more directly in Elementor.',
 			imageUrl: 'https://assets.elementor.com/packages/v1/images/angie-top-bar-promotion-modal-0926.png',
+			canSaveSiteConsent: Boolean( window.elementorAdminAngieToggleConfig?.canSaveSiteConsent ),
 			onClose: unmountConsentModal,
 			onConsented: () => {
+				if ( window.elementorAdminAngieToggleConfig ) {
+					window.elementorAdminAngieToggleConfig.hasConsent = true;
+				}
 				unmountConsentModal();
 				onConsented();
 			},
@@ -50,7 +54,7 @@ const showConsentModal = ( onConsented ) => {
 	);
 };
 
-const maybeShowConsentModal = ( onConsented ) => {
+export const maybeShowConsentModal = ( onConsented ) => {
 	if ( window.elementorAdminAngieToggleConfig?.hasConsent ) {
 		return false;
 	}
@@ -60,7 +64,7 @@ const maybeShowConsentModal = ( onConsented ) => {
 	return true;
 };
 
-const bindAdminBarAngieToggle = () => {
+export const bindAdminBarAngieToggle = () => {
 	const toggle = document.querySelector( ADMIN_BAR_ANGIE_TOGGLE_SELECTOR );
 
 	if ( ! toggle ) {
