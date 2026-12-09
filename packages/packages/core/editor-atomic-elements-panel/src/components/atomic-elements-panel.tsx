@@ -142,7 +142,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 					<div ref={ contentRef }>
 						{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
 						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
-							<ElementsTab />
+							<ElementsTab showPromotion={ currentTab === 'elements' } />
 						</Box>
 						<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
 							<MyWidgetsTab />

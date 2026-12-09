@@ -280,12 +280,16 @@
 				border-end-end-radius: 3px;
 				height: auto;
 
-				// Replace the edit eicon with Container eicon.
-				i.eicon-handle::before {
-					content: '\e9b4'; // eicon-inner-container.
+				// Sized by position, not by class: the edit icon can be swapped via the `editor/element/handle/icon` filter.
+				.elementor-editor-element-edit > i::before {
 					font-size: 20px;
 					display: block;
 					padding: 2px;
+				}
+
+				// Replace the edit eicon with Container eicon.
+				i.eicon-handle::before {
+					content: '\e9b4'; // eicon-inner-container.
 				}
 			}
 		}
