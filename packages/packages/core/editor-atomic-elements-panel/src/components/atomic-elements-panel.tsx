@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useLayoutEffect, useRef } from 'react';
 import { Panel, PanelBody, PanelHeader, PanelStickyPromotion } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
-import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
+import { Box, ErrorBoundary, Tab, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { TILES_PER_ROW } from '../consts';
@@ -140,13 +140,13 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 					onKeyDown={ onKeyDown }
 				>
 					<div ref={ contentRef }>
-						{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
+						{ /* Not a TabPanel: it unmounts hidden children, which resets group state and shifts the layout on re-entry. */ }
 						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
-							<ElementsTab />
+							<ElementsTab showPromotion={ currentTab === 'elements' } />
 						</Box>
-						<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
+						<Box role="tabpanel" tabIndex={ 0 } { ...getTabPanelProps( 'my-widgets' ) }>
 							<MyWidgetsTab />
-						</TabPanel>
+						</Box>
 					</div>
 				</PanelBody>
 				<PanelStickyPromotion />
