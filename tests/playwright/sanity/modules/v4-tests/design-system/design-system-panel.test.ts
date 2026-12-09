@@ -421,7 +421,8 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			// The dialog title X is an icon button without an accessible name; it is the first button in the dialog.
 			await designSystem.unsavedChangesDialog.getByRole( 'button' ).first().click();
 			await expect( designSystem.unsavedChangesDialog ).toBeHidden();
-			await expect( designSystem.panelHeading ).toBeVisible();
+			// Still inside the Variables section, where the "Design system" home heading is not rendered.
+			await expect( designSystem.addVariableButton ).toBeVisible();
 			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
 		} );
 
