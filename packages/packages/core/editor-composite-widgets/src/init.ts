@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 
 import { initStructureGuards } from './closed-structure/structure-guards';
 import { initWidgetGeneral } from './general/init-widget-general';
+import { initHandle } from './handle/init-handle';
 import { initWidgetHeader } from './header/init-widget-header';
 import { initNavigatorIcon } from './navigator/init-navigator-icon';
 import { initNavigatorTitle } from './navigator/init-navigator-title';
@@ -27,6 +28,7 @@ export function init() {
 	initWidgetStyles();
 	initNavigatorIcon();
 	initNavigatorTitle();
+	initHandle();
 
 	registerMyWidgetsSection( {
 		id: MY_ELEMENTS_SECTION_ID,
