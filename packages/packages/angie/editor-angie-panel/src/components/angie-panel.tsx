@@ -7,6 +7,7 @@ import {
 	EDITOR_ANGIE_CONTAINER_ID,
 	getAngieState,
 	openAngie,
+	requestAutoSignInOnBoot,
 } from '@elementor/editor-angie';
 import {
 	closeFloatingPanel,
@@ -66,7 +67,14 @@ export default function AngiePanel() {
 		<>
 			<FloatingPanelHeader panelId={ ANGIE_PANEL_ID } title="Angie" icon={ AngieIcon } />
 			<FloatingPanelBody>
-				{ needsConsent && <AngieConsentPanel onConsented={ () => setNeedsConsent( false ) } /> }
+				{ needsConsent && (
+					<AngieConsentPanel
+						onConsented={ () => {
+							requestAutoSignInOnBoot();
+							setNeedsConsent( false );
+						} }
+					/>
+				) }
 				<div
 					id={ EDITOR_ANGIE_CONTAINER_ID }
 					role="region"

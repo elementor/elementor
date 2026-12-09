@@ -1,6 +1,6 @@
 import { AngieInteractionMode, getAngieSdk } from '@elementor/editor-angie-sdk';
 
-import { bootAngieSdk, resetAngieSdkForTests } from '../boot-angie-sdk';
+import { bootAngieSdk, getLoadSidebarOptions, requestAutoSignInOnBoot, resetAngieSdkForTests } from '../boot-angie-sdk';
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
 import {
@@ -253,6 +253,36 @@ describe( 'editor angie host', () => {
 		await bootAngieSdk();
 
 		expect( AngieMcpSdkMock ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'asks Angie to start sign-in only on the boot requested right after consent', async () => {
+		// Arrange
+		mountIframe();
+		mockGetAngieIframe.mockReturnValue( document.querySelector( 'iframe' ) );
+		requestAutoSignInOnBoot();
+
+		// Act
+		await bootAngieSdk();
+
+		// Assert
+		expect( mockLoadSidebarV2 ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				widgetConfig: expect.objectContaining( { signInScreen: { autoSignIn: true } } ),
+			} )
+		);
+		expect( getLoadSidebarOptions().widgetConfig ).not.toHaveProperty( 'signInScreen' );
+	} );
+
+	it( 'does not ask Angie to start sign-in on a regular boot', async () => {
+		// Arrange
+		mountIframe();
+		mockGetAngieIframe.mockReturnValue( document.querySelector( 'iframe' ) );
+
+		// Act
+		await bootAngieSdk();
+
+		// Assert
+		expect( mockLoadSidebarV2.mock.calls[ 0 ][ 0 ].widgetConfig ).not.toHaveProperty( 'signInScreen' );
 	} );
 
 	it( 'opens the Core SDK in the docked panel when the plugin is inactive', async () => {
