@@ -100,6 +100,7 @@ export const FRONTEND_ENTRIES = {
 	'atomic-widgets-action-link-handler': 'modules/atomic-widgets/assets/js/frontend/action-link-handlers.js',
 	'atomic-widgets-form-handler': 'modules/atomic-widgets/assets/js/frontend/form-handlers.js',
 	'agents-webmcp-tools': 'modules/agents/assets/js/frontend/webmcp-tools.js',
+	'copy-button-handler': 'modules/composite-widgets/widgets/copy-button/copy-button-handler.js',
 };
 
 export const QUNIT_ENTRIES = {
