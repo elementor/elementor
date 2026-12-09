@@ -13,6 +13,10 @@ class Fired_Events {
 		$fired_events = [];
 
 		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+
 			if ( in_array( $element['id'] ?? null, $excluded_element_ids, true ) ) {
 				continue;
 			}
