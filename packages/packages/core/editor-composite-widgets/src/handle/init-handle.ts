@@ -1,5 +1,5 @@
-import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 import { WIDGET_MARKER_KEYS } from '@elementor/editor-elements';
+import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
 import { COMPOSITE_WIDGET_ICON_NAME } from '../navigator/init-navigator-icon';
 import { resolveNavigatorTitle } from '../navigator/init-navigator-title';

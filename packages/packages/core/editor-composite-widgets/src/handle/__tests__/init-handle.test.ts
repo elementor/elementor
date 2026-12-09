@@ -6,7 +6,10 @@ import { COMPOSITE_WIDGET_ICON_NAME } from '../../navigator/init-navigator-icon'
 import { resolveNavigatorTitle } from '../../navigator/init-navigator-title';
 import { HANDLE_ICON_FILTER, HANDLE_TITLE_FILTER, initHandle, resolveHandleIcon } from '../init-handle';
 
-jest.mock( '@elementor/editor-v1-adapters', () => ( { addLegacyFilter: jest.fn() } ) );
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	...jest.requireActual( '@elementor/editor-v1-adapters' ),
+	addLegacyFilter: jest.fn(),
+} ) );
 
 const HANDLE_ICON = 'handle';
 const DIV_BLOCK_TITLE = 'Div Block';
