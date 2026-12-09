@@ -201,7 +201,7 @@ class Validation {
 	private function is_same_interaction( array $item, array $stored_item ): bool {
 		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
 
-		return is_string( $interaction_id ) && $interaction_id === ( $stored_item['value']['interaction_id']['value'] ?? null );
+		return is_string( $interaction_id ) && ( $stored_item['value']['interaction_id']['value'] ?? null ) === $interaction_id;
 	}
 
 	private function find_stored_code_effect_item( array $item, $incoming_code_effect ): ?array {
