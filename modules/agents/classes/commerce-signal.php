@@ -33,11 +33,11 @@ class Commerce_Signal {
 	const PAGE_CHECKOUT = 'checkout';
 
 	const FEED_PLUGINS = [
-		'google-listings-and-ads' => 'google-listings-and-ads/google-listings-and-ads.php',
-		'woo-product-feed-pro' => 'woo-product-feed-pro/woocommerce-sea.php',
-		'webappick-product-feed-for-woocommerce' => 'webappick-product-feed-for-woocommerce/woo-feed.php',
-		'facebook-for-woocommerce' => 'facebook-for-woocommerce/facebook-for-woocommerce.php',
-		'pinterest-for-woocommerce' => 'pinterest-for-woocommerce/pinterest-for-woocommerce.php',
+		'google-listings-and-ads/google-listings-and-ads.php',
+		'woo-product-feed-pro/woocommerce-sea.php',
+		'webappick-product-feed-for-woocommerce/woo-feed.php',
+		'facebook-for-woocommerce/facebook-for-woocommerce.php',
+		'pinterest-for-woocommerce/pinterest-for-woocommerce.php',
 	];
 
 	public function get(): ?array {
@@ -47,7 +47,6 @@ class Commerce_Signal {
 
 		$ucp_feature = $this->is_ucp_feature_enabled();
 		$ucp_profile = $this->has_ucp_profile();
-		$product_feed_plugin = $this->get_product_feed_plugin();
 
 		return [
 			'wooActive' => $this->is_woocommerce_active(),
@@ -55,10 +54,9 @@ class Commerce_Signal {
 			'guestCheckout' => $this->is_guest_checkout_enabled(),
 			'agenticCheckout' => $this->is_agentic_checkout_enabled(),
 			'ucp' => $ucp_feature || $ucp_profile,
-			'feedPlugin' => null !== $product_feed_plugin,
+			'feedPlugin' => $this->has_product_feed_plugin(),
 			'ucpFeature' => $ucp_feature,
 			'ucpProfile' => $ucp_profile,
-			'productFeedPlugin' => $product_feed_plugin,
 			'checkoutReadiness' => [
 				'cartPage' => $this->is_page_published( self::PAGE_CART ),
 				'checkoutPage' => $this->is_page_published( self::PAGE_CHECKOUT ),
@@ -136,18 +134,12 @@ class Commerce_Signal {
 		return (string) $http_response->get_response_object()->url;
 	}
 
-	protected function get_product_feed_plugin(): ?string {
+	protected function has_product_feed_plugin(): bool {
 		if ( ! function_exists( 'is_plugin_active' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 
-		foreach ( self::FEED_PLUGINS as $slug => $basename ) {
-			if ( is_plugin_active( $basename ) ) {
-				return $slug;
-			}
-		}
-
-		return null;
+		return ! empty( array_filter( self::FEED_PLUGINS, 'is_plugin_active' ) );
 	}
 
 	protected function is_page_published( string $page ): bool {

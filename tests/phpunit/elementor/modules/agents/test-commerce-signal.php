@@ -21,7 +21,7 @@ class Test_Commerce_Signal extends Elementor_Test_Base {
 			'agentic_checkout' => false,
 			'ucp_feature' => false,
 			'ucp_profile' => false,
-			'feed_plugin' => null,
+			'feed_plugin' => false,
 			'pages' => true,
 			'add_to_cart' => true,
 		], $state );
@@ -57,7 +57,7 @@ class Test_Commerce_Signal extends Elementor_Test_Base {
 				return $this->state['ucp_profile'];
 			}
 
-			protected function get_product_feed_plugin(): ?string {
+			protected function has_product_feed_plugin(): bool {
 				return $this->state['feed_plugin'];
 			}
 
@@ -99,7 +99,7 @@ class Test_Commerce_Signal extends Elementor_Test_Base {
 			'agentic_checkout' => true,
 			'ucp_feature' => true,
 			'ucp_profile' => true,
-			'feed_plugin' => 'google-listings-and-ads',
+			'feed_plugin' => true,
 		] );
 
 		// Act
@@ -115,7 +115,6 @@ class Test_Commerce_Signal extends Elementor_Test_Base {
 			'feedPlugin' => true,
 			'ucpFeature' => true,
 			'ucpProfile' => true,
-			'productFeedPlugin' => 'google-listings-and-ads',
 			'checkoutReadiness' => [
 				'cartPage' => true,
 				'checkoutPage' => true,
@@ -155,7 +154,7 @@ class Test_Commerce_Signal extends Elementor_Test_Base {
 		$signal = $this->make_signal( [
 			'ucp_feature' => false,
 			'ucp_profile' => true,
-			'feed_plugin' => null,
+			'feed_plugin' => false,
 		] );
 
 		// Act

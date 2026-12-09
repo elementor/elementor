@@ -69,7 +69,6 @@ class Test_Scanner_Client extends Elementor_Test_Base {
 			'agenticCheckout' => false,
 			'ucpFeature' => true,
 			'ucpProfile' => false,
-			'productFeedPlugin' => null,
 			'checkoutReadiness' => [
 				'cartPage' => true,
 				'checkoutPage' => true,
