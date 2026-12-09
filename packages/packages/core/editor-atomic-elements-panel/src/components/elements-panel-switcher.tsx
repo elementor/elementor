@@ -100,7 +100,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 					borderRadius: '4px',
 					color: 'text.primary',
 					'&.Mui-selected, &.Mui-selected:hover': {
-						backgroundColor: 'common.white',
+						backgroundColor: 'background.default',
 						borderRadius: '6px',
 						boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.12)',
 					},
