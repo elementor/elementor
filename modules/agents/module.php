@@ -327,7 +327,10 @@ class Module extends BaseModule {
 		wp_localize_script(
 			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
 			self::ADMIN_ANGIE_TOGGLE_CONFIG_OBJECT_NAME,
-			[ 'hasConsent' => Ai_Module::is_ai_assistant_enabled() ]
+			[
+				'hasConsent'         => Ai_Module::is_ai_assistant_enabled(),
+				'canSaveSiteConsent' => current_user_can( 'manage_options' ),
+			]
 		);
 	}
 
@@ -377,6 +380,10 @@ class Module extends BaseModule {
 		}
 
 		if ( Ai_Module::is_current_user_ai_disabled() || Ai_Module::is_ai_blocked_by_site() ) {
+			return false;
+		}
+
+		if ( ! Ai_Module::has_site_consent() && ! current_user_can( 'manage_options' ) ) {
 			return false;
 		}
 
