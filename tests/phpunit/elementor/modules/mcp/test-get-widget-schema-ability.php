@@ -8,6 +8,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Get_Widget_Schema_Ability;
+use Elementor\Modules\Mcp\Abilities\Utils\Prompt_Loader;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Site_Parts_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Woocommerce_Pro_Features_Discovery;
@@ -188,14 +189,28 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 		$this->assertSame( Woocommerce_Pro_Features_Discovery::for_widget()->get_error_message(), $result['errors']['woocommerce-my-account']['message'] );
 	}
 
-	public function test_execute__missing_widget_type_returns_bad_request() {
+	public function test_execute__missing_widget_type_returns_all_schemas() {
+		// Arrange.
 		$this->act_as_admin();
+		$this->given_widget_manager_with_registered_heading();
 
+		// Act.
 		$result = $this->ability->execute( [] );
 
-		$this->assertWPError( $result );
-		$this->assertSame( 'invalid_input', $result->get_error_code() );
-		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
+		// Assert.
+		$this->assertIsArray( $result );
+		$this->assertArrayHasKey( 'e-heading', $result['schemas'] );
+		$this->assertSame( [], $result['errors'] );
+	}
+
+	public function test_description__states_widget_type_is_optional_and_omitting_returns_all() {
+		// Arrange & Act.
+		$description = Prompt_Loader::load( 'get-widget-schema' );
+
+		// Assert.
+		$this->assertStringContainsString( '`widget_type` is optional', $description );
+		$this->assertStringContainsString( 'omit `widget_type`, the schemas of ALL available widgets are returned', $description );
+		$this->assertStringContainsString( '"widget_type": ["e-heading", "e-button"]', $description );
 	}
 
 	public function test_execute__batch_returns_each_schema_in_single_call_shape() {
