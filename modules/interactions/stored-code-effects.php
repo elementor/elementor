@@ -65,15 +65,9 @@ class Stored_Code_Effects {
 	}
 
 	private static function collect_from_interactions( $interactions ): array {
-		$decoded = is_string( $interactions ) ? json_decode( $interactions, true ) : $interactions;
-
-		if ( ! is_array( $decoded ) || ! is_array( $decoded['items'] ?? null ) ) {
-			return [];
-		}
-
 		$items = [];
 
-		foreach ( $decoded['items'] as $item ) {
+		foreach ( Interactions_Decoder::get_items( $interactions ) as $item ) {
 			$id = $item['value']['interaction_id']['value'] ?? null;
 			$animation_value = $item['value']['animation']['value'] ?? null;
 

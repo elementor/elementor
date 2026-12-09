@@ -1,0 +1,403 @@
+<?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! function_exists( '__' ) ) {
+	function __( $text, $domain = null ) {
+		return $text;
+	}
+}
+
+if ( ! function_exists( 'sanitize_text_field' ) ) {
+	function sanitize_text_field( $value ) {
+		return is_string( $value ) ? trim( $value ) : $value;
+	}
+}
+
+use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Resolvers_Registry;
+use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\AtomicWidgets\PlainResolvers\Resolvers\Boolean_Plain_Resolver;
+use Elementor\Modules\AtomicWidgets\PlainResolvers\Resolvers\Number_Plain_Resolver;
+use Elementor\Modules\AtomicWidgets\PlainResolvers\Resolvers\Passthrough_Plain_Resolver;
+use Elementor\Modules\AtomicWidgets\PlainResolvers\Resolvers\Size_Plain_Resolver;
+use Elementor\Modules\AtomicWidgets\PlainResolvers\Resolvers\String_Plain_Resolver;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
+use Elementor\Modules\Interactions\PlainResolvers\Code_Effect_Param_Plain_Resolver;
+use Elementor\Modules\Interactions\Presets;
+use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Prop_Type;
+use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
+use PHPUnit\Framework\TestCase;
+
+class Test_Interactions_Applier_Code_Effect extends TestCase {
+
+	private function make_plain_values_resolver(): Plain_Values_Resolver {
+		$registry = new Plain_Resolvers_Registry();
+		$registry->register_fallback( new Passthrough_Plain_Resolver() );
+		$registry->register( String_Prop_Type::get_key(), new String_Plain_Resolver() );
+		$registry->register( Number_Prop_Type::get_key(), new Number_Plain_Resolver() );
+		$registry->register( Boolean_Prop_Type::get_key(), new Boolean_Plain_Resolver() );
+		$registry->register( Size_Prop_Type::get_key(), new Size_Plain_Resolver() );
+		$registry->register( Code_Effect_Param_Prop_Type::get_key(), new Code_Effect_Param_Plain_Resolver() );
+
+		return new Plain_Values_Resolver( $registry );
+	}
+
+	private function make_applier(
+		bool $is_code_interactions_active = true,
+		array $stored_code_effects = [],
+		bool $user_has_unfiltered_html = true,
+		?Closure $get_item_warnings = null
+	): Interactions_Applier {
+		return new Interactions_Applier(
+			$this->make_plain_values_resolver(),
+			fn() => $is_code_interactions_active,
+			$get_item_warnings ?? fn() => [],
+			fn() => $user_has_unfiltered_html,
+			$stored_code_effects
+		);
+	}
+
+	private function code_option( string $name ): array {
+		return [
+			'name' => $name,
+			'code' => 'fx.animate( element, { opacity: 1 } );',
+		];
+	}
+
+	private function code_effect_interaction( array $options, ?int $selected = null, ?string $interaction_id = null ): array {
+		$code_effect = [ 'options' => $options ];
+
+		if ( null !== $selected ) {
+			$code_effect['selected'] = $selected;
+		}
+
+		$item = [
+			'trigger' => 'load',
+			'animation' => [
+				'effect' => Presets::CODE_EFFECT,
+				'code_effect' => $code_effect,
+			],
+			'breakpoints' => [
+				'excluded' => [],
+			],
+		];
+
+		if ( null !== $interaction_id ) {
+			$item['interaction_id'] = $interaction_id;
+		}
+
+		return $item;
+	}
+
+	private function stored_code_effect_item( string $interaction_id, int $selected, array $option_names ): array {
+		$options = [];
+
+		foreach ( $option_names as $name ) {
+			$options[] = [
+				'$$type' => 'code-effect-option',
+				'value' => [
+					'name' => [
+						'$$type' => 'string',
+						'value' => $name,
+					],
+					'code' => [
+						'$$type' => 'code',
+						'value' => 'fx.animate( element, { opacity: 1 } );',
+					],
+					'params' => [
+						'$$type' => 'code-effect-params',
+						'value' => [],
+					],
+				],
+			];
+		}
+
+		return [
+			'$$type' => 'interaction-item',
+			'value' => [
+				'interaction_id' => [
+					'$$type' => 'string',
+					'value' => $interaction_id,
+				],
+				'trigger' => [
+					'$$type' => 'string',
+					'value' => 'load',
+				],
+				'animation' => [
+					'$$type' => 'animation-preset-props',
+					'value' => [
+						'effect' => [
+							'$$type' => 'string',
+							'value' => Presets::CODE_EFFECT,
+						],
+						'type' => [
+							'$$type' => 'string',
+							'value' => 'in',
+						],
+						'direction' => [
+							'$$type' => 'string',
+							'value' => '',
+						],
+						'timing_config' => [
+							'$$type' => 'interaction-timing-config',
+							'value' => [
+								'duration' => [
+									'$$type' => 'size',
+									'value' => [
+										'size' => Presets::DEFAULT_DURATION,
+										'unit' => Size_Constants::UNIT_MILLI_SECOND,
+									],
+								],
+								'delay' => [
+									'$$type' => 'size',
+									'value' => [
+										'size' => Presets::DEFAULT_DELAY,
+										'unit' => Size_Constants::UNIT_MILLI_SECOND,
+									],
+								],
+							],
+						],
+						'config' => [
+							'$$type' => 'animation-config',
+							'value' => [
+								'easing' => [
+									'$$type' => 'string',
+									'value' => 'easeIn',
+								],
+								'replay' => [
+									'$$type' => 'boolean',
+									'value' => false,
+								],
+							],
+						],
+						'code_effect' => [
+							'$$type' => 'code-effect',
+							'value' => [
+								'selected' => [
+									'$$type' => 'number',
+									'value' => $selected,
+								],
+								'options' => [
+									'$$type' => 'code-effect-options',
+									'value' => $options,
+								],
+							],
+						],
+					],
+				],
+			],
+		];
+	}
+
+	private function apply(
+		array $interaction,
+		array $stored_code_effects = [],
+		bool $user_has_unfiltered_html = true,
+		?Closure $get_item_warnings = null
+	): array {
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$result = $this->make_applier( true, $stored_code_effects, $user_has_unfiltered_html, $get_item_warnings )->apply(
+			$index,
+			[ 'hero' => [ $interaction ] ]
+		);
+
+		return [ $index, $result['warnings']->all(), array_column( $result['warnings']->all(), 'code' ) ];
+	}
+
+	private function selected_index( array $index ): int {
+		return $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['selected']['value'];
+	}
+
+	public function test_apply__defaults_selected_to_zero_for_new_item_without_selected() {
+		// Arrange.
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'First' ) ] );
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction );
+
+		// Assert.
+		$this->assertSame( [], $codes );
+		$this->assertSame( 0, $this->selected_index( $index ) );
+	}
+
+	public function test_apply__remaps_existing_selected_when_first_option_removed() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-1', 2, [ 'Alpha', 'Beta', 'Gamma' ] );
+		$interaction = $this->code_effect_interaction(
+			[ $this->code_option( 'Beta' ), $this->code_option( 'Gamma' ) ],
+			null,
+			'int-1'
+		);
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-1' => $stored ] );
+
+		// Assert.
+		$this->assertSame( [], $codes );
+		$this->assertSame( 1, $this->selected_index( $index ) );
+	}
+
+	public function test_apply__warns_when_existing_selected_option_removed() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-2', 1, [ 'Keep', 'Drop me' ] );
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'Keep' ) ], null, 'int-2' );
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-2' => $stored ] );
+
+		// Assert.
+		$this->assertSame( [ 'code_effect_selected_option_removed' ], $codes );
+		$this->assertSame( 0, $this->selected_index( $index ) );
+	}
+
+	public function test_apply__keeps_existing_selection_when_rewrite_omits_selected() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-3', 1, [ 'One', 'Two', 'Three' ] );
+		$interaction = $this->code_effect_interaction(
+			[
+				$this->code_option( 'One' ),
+				$this->code_option( 'Two' ),
+				$this->code_option( 'Three' ),
+			],
+			null,
+			'int-3'
+		);
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-3' => $stored ] );
+
+		// Assert.
+		$this->assertSame( [], $codes );
+		$this->assertSame( 1, $this->selected_index( $index ) );
+	}
+
+	public function test_apply__defaults_out_of_range_selected_for_new_item() {
+		// Arrange.
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'Only' ) ], 9 );
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction );
+
+		// Assert.
+		$this->assertSame( [ 'code_effect_selected_out_of_range' ], $codes );
+		$this->assertSame( 0, $this->selected_index( $index ) );
+	}
+
+	public function test_apply__rejects_empty_or_too_many_options() {
+		// Arrange.
+		$too_few = $this->code_effect_interaction( [] );
+		$too_many = $this->code_effect_interaction( array_map(
+			fn( $index ) => $this->code_option( 'Option ' . $index ),
+			range( 0, Code_Effect_Options_Prop_Type::MAX_OPTIONS )
+		) );
+
+		// Act.
+		[ $empty_index, , $empty_codes ] = $this->apply( $too_few );
+		[ $many_index, , $many_codes ] = $this->apply( $too_many );
+
+		// Assert.
+		$this->assertSame( [ 'code_effect_options_count' ], $empty_codes );
+		$this->assertArrayNotHasKey( 'interactions', $empty_index['hero'] );
+		$this->assertSame( [ 'code_effect_options_count' ], $many_codes );
+		$this->assertArrayNotHasKey( 'interactions', $many_index['hero'] );
+	}
+
+	public function test_apply__rejects_invalid_option_name() {
+		// Arrange.
+		$interaction = $this->code_effect_interaction( [ [ 'code' => 'fx.animate( element, { opacity: 1 } );' ] ] );
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction );
+
+		// Assert.
+		$this->assertSame( [ 'code_effect_option_name_invalid' ], $codes );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
+
+	public function test_apply__fills_code_effect_defaults() {
+		// Arrange.
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'Reveal' ) ] );
+		unset( $interaction['trigger'] );
+
+		// Act.
+		[ $index ] = $this->apply( $interaction );
+
+		// Assert.
+		$item_value = $index['hero']['interactions']['items'][0]['value'];
+		$animation = $item_value['animation']['value'];
+		$this->assertSame( Presets::DEFAULT_CODE_EFFECT_TRIGGER, $item_value['trigger']['value'] );
+		$this->assertSame( 'in', $animation['type']['value'] );
+		$this->assertArrayHasKey( 'timing_config', $animation );
+	}
+
+	public function test_apply__merges_filter_warnings_for_existing_code_effect() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-filter', 0, [ 'Reveal' ] );
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'Reveal' ) ], 0, 'int-filter' );
+		$received_stored_item = null;
+		$listener = function ( array $plain_item, array $resolved, $item_index, string $config_id, ?array $stored_item ) use ( &$received_stored_item ) {
+			$received_stored_item = $stored_item;
+
+			return [
+				[
+					'code' => 'code_effect_custom_warning',
+					'message' => 'Custom warning from extension.',
+				],
+				[
+					'code' => '',
+					'message' => 'ignored',
+				],
+			];
+		};
+
+		// Act.
+		[ , , $codes ] = $this->apply( $interaction, [ 'int-filter' => $stored ], true, $listener );
+
+		// Assert.
+		$this->assertSame( $stored, $received_stored_item );
+		$this->assertContains( 'code_effect_custom_warning', $codes );
+		$this->assertNotContains( '', $codes );
+	}
+
+	public function test_apply__rejects_code_effect_when_experiment_is_inactive() {
+		// Arrange.
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'Reveal' ) ] );
+
+		// Act.
+		$result = $this->make_applier( false )->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertSame( 'code_effect_experiment_inactive', $result['warnings']->all()[0]['code'] ?? null );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
+
+	public function test_apply__maps_selected_by_stored_order_without_unfiltered_html() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-guard', 2, [ 'Alpha', 'Beta', 'Gamma' ] );
+		$interaction = $this->code_effect_interaction(
+			[
+				$this->code_option( 'Alpha' ),
+				$this->code_option( 'Beta' ),
+				$this->code_option( 'Gamma' ),
+			],
+			0,
+			'int-guard'
+		);
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-guard' => $stored ], false );
+
+		// Assert.
+		$this->assertSame( [], $codes );
+		$this->assertSame( 0, $this->selected_index( $index ) );
+	}
+}
