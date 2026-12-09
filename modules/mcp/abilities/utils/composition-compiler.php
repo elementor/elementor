@@ -13,6 +13,7 @@ use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Stored_Code_Effects;
 use Elementor\Modules\Mcp\Abilities\Appliers\Class_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Element_Config_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
@@ -164,7 +165,7 @@ final class Composition_Compiler {
 		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
 		Grid_Empty_Rows_Warnings::report( $index, $warnings );
 
-		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ) )['warnings'] );
+		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $document )['warnings'] );
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
@@ -669,7 +670,7 @@ final class Composition_Compiler {
 	 *
 	 * @return array{error: null, warnings: Warnings_Bag}
 	 */
-	private function apply_interactions( array &$index, array $interactions ): array {
+	private function apply_interactions( array &$index, array $interactions, ?Document $document = null ): array {
 		if ( empty( $interactions ) ) {
 			return [
 				'error' => null,
@@ -687,7 +688,8 @@ final class Composition_Compiler {
 			];
 		}
 
-		$applier = new Interactions_Applier( $this->get_plain_values_resolver() );
+		$stored_code_effects = $document instanceof Document ? Stored_Code_Effects::collect( $document ) : [];
+		$applier = new Interactions_Applier( $this->get_plain_values_resolver(), null, $stored_code_effects );
 
 		return $applier->apply( $index, $interactions );
 	}
