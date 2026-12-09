@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { ReactNode } from 'react';
 
 import { useElement } from '../contexts/element-context';
+import { useSectionReveal } from '../element-panel-focus/section-reveal';
 import { useDefaultPanelSettings } from '../hooks/use-default-panel-settings';
 import { Section } from './section';
 import { StyleSectionHeaderSlot } from './style-section-header-location';
@@ -22,6 +23,7 @@ export const StyleTabSection = ( { section, fields = [], unmountOnExit = true }:
 	const tabDefaults = useDefaultPanelSettings();
 	const SectionComponent = component || ( () => <></> );
 	const isExpanded = tabDefaults.defaultSectionsExpanded.style?.includes( name );
+	const reveal = useSectionReveal( name );
 
 	return (
 		<Section
@@ -33,6 +35,8 @@ export const StyleTabSection = ( { section, fields = [], unmountOnExit = true }:
 			}
 			unmountOnExit={ unmountOnExit }
 			action={ action }
+			reveal={ reveal.isRequested }
+			onRevealed={ reveal.clear }
 		>
 			<SectionComponent />
 		</Section>

@@ -1,6 +1,6 @@
 import { WIDGET_MARKER_KEYS } from '@elementor/editor-elements';
+import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
-import { addLegacyFilter } from './add-legacy-filter';
 import { type ElementModel } from './types';
 
 export const NAVIGATOR_ICON_FILTER = 'navigator/element/icon';
