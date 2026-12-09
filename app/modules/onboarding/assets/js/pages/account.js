@@ -16,9 +16,9 @@ import {
 export default function Account() {
 	const { state, updateState, getStateObjectToUpdate } = useContext( OnboardingContext ),
 		[ noticeState, setNoticeState ] = useState( null ),
+		pageId = 'account',
 		nextStep = getNextStep( pageId, state ),
 		navigate = useNavigate(),
-		pageId = 'account',
 		actionButtonRef = useRef(),
 		alreadyHaveAccountLinkRef = useRef();
 
