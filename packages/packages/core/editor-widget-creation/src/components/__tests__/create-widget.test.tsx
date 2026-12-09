@@ -173,6 +173,8 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
 			} );
 
+			expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
+			expect( mockOpenAngieInAskMode ).not.toHaveBeenCalled();
 			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
 			expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeEnabled();
 
