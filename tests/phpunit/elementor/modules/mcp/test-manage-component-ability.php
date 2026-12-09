@@ -283,16 +283,6 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 		Mock_Pro_License_API::set_license_state( true );
 		$ability = new Manage_Component_Ability();
 
-		add_filter( 'update_post_metadata', function ( $check, $oid, $key, $value ) {
-			if ( '_elementor_data' === $key && is_string( $value ) ) {
-				$d = json_decode( wp_unslash( $value ), true );
-				$t = gettype( $d[0]['interactions'] ?? null );
-				$bt = array_map( fn( $f ) => ( $f['class'] ?? '' ) . '::' . ( $f['function'] ?? '' ), array_slice( debug_backtrace(), 1, 9 ) );
-				fwrite( STDERR, 'DIAG_WRITE oid=' . $oid . ' type=' . $t . ' trace=' . implode( ' <- ', $bt ) . "\n" );
-			}
-			return $check;
-		}, 10, 4 );
-
 		// Act
 		$result = $this->with_interactions_active(
 			fn() => $ability->execute( [
