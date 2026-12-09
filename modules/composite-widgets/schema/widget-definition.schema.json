@@ -90,6 +90,15 @@
 					"type": "object",
 					"additionalProperties": { "$ref": "#/definitions/propValue" }
 				},
+				"editor_settings": {
+					"type": "object",
+					"description": "Editor-only fields, copied onto each part on insert and sanitized by the element's own save. The root takes no title: it shows the widget title.",
+					"additionalProperties": false,
+					"properties": {
+						"title": { "type": "string" },
+						"decorative": { "type": "boolean" }
+					}
+				},
 				"elements": {
 					"type": "array",
 					"items": { "$ref": "#/definitions/templateNode" }
