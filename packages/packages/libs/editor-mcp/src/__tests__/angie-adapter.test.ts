@@ -16,7 +16,7 @@ const createSdk = ( registerLocalServer: jest.Mock ) => ( { registerLocalServer 
 describe( 'AngieMcpAdapter', () => {
 	it( 'registers all servers without waiting for each one to finish', () => {
 		// Arrange.
-		const registerLocalServer = jest.fn( () => new Promise< void >( () => {} ) );
+		const registerLocalServer = jest.fn( ( _config: { name: string } ) => new Promise< void >( () => {} ) );
 		const adapter = new AngieMcpAdapter( createSdk( registerLocalServer ), createServers );
 
 		// Act.
