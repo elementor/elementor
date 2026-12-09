@@ -1,0 +1,92 @@
+import { useContext, useEffect } from 'react';
+import { useNavigate } from '@reach/router';
+import Grid from 'elementor-app/ui/grid/grid';
+import Layout from '../components/layout/layout';
+import Card from '../components/card';
+import FooterButtons from '../components/layout/footer-buttons';
+import useButtonAction from '../utils/use-button-action';
+import { OnboardingContext } from '../context/context';
+import { getNextStep, isChoosePathFlow, STEP_CHOOSE_PATH } from '../utils/flow';
+import { isMcpAvailable } from '../utils/flow-config';
+
+const IMAGES_PATH = 'images/app/onboarding/';
+
+export function getMcpUrl() {
+	return elementorAppConfig.admin_url + 'admin.php?page=elementor-mcp&source=onboarding&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=connect-ai-tool';
+}
+
+export function getAgentReadinessUrl() {
+	return elementorAppConfig.admin_url + 'admin.php?page=elementor-agents-ready&source=onboarding&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=check-agent-readiness';
+}
+
+export default function ChoosePath() {
+	const pageId = STEP_CHOOSE_PATH,
+		{ state: flowState } = useContext( OnboardingContext ),
+		navigate = useNavigate(),
+		isEnabled = isChoosePathFlow(),
+		nextStep = getNextStep( pageId, flowState ),
+		{ state, handleAction } = useButtonAction( pageId, nextStep ),
+		imagesUrl = elementorCommon.config.urls.assets + IMAGES_PATH;
+
+	useEffect( () => {
+		if ( ! isEnabled ) {
+			navigate( 'onboarding/account', { replace: true } );
+		}
+	}, [ isEnabled, navigate ] );
+
+	if ( ! isEnabled ) {
+		return null;
+	}
+
+	let skipButton;
+
+	if ( 'completed' !== state.steps[ pageId ] ) {
+		skipButton = {
+			text: __( 'Skip', 'elementor' ),
+			action: () => handleAction( 'skipped' ),
+		};
+	}
+
+	return (
+		<Layout pageId={ pageId } nextStep={ nextStep }>
+			<h1 className="e-onboarding__page-content-section-title">
+				{ __( 'How would you like to continue?', 'elementor' ) }
+			</h1>
+			<div className="e-onboarding__page-content-section-text">
+				{ __( 'Choose what you want to do next with Elementor.', 'elementor' ) }
+			</div>
+			<Grid container className="e-onboarding__choose-path-cards">
+				{ isMcpAvailable() && (
+					<Card
+						image={ imagesUrl + 'Choose_Path_AI_Tool.svg' }
+						imageAlt=""
+						title={ __( 'Connect an AI tool', 'elementor' ) }
+						text={ __( 'Build and edit your site with AI tools like Codex and Claude.', 'elementor' ) }
+						link={ getMcpUrl() }
+						target="_top"
+					/>
+				) }
+				<Card
+					image={ imagesUrl + 'Choose_Path_Agent_Readiness.svg' }
+					imageAlt=""
+					title={ __( 'Check Agent Readiness', 'elementor' ) }
+					text={ __( 'See how easily AI agents can find, read, and act on your site.', 'elementor' ) }
+					link={ getAgentReadinessUrl() }
+					target="_top"
+				/>
+				<Card
+					image={ imagesUrl + 'Choose_Path_Continue_Setup.svg' }
+					imageAlt=""
+					title={ __( 'Continue setup', 'elementor' ) }
+					text={ __( 'Finish setup and start building in the Editor.', 'elementor' ) }
+					link="#"
+					clickAction={ ( event ) => {
+						event.preventDefault();
+						handleAction( 'completed' );
+					} }
+				/>
+			</Grid>
+			<FooterButtons skipButton={ skipButton } className="e-onboarding__choose-path-footer" />
+		</Layout>
+	);
+}
