@@ -32,6 +32,14 @@ class Template_Rules {
 	const WIDGET_TYPE_KEY = 'widgetType';
 	const FORBIDDEN_NODE_KEYS = [ 'id', Widget_Markers::WIDGET_KEY ];
 	const STYLES_KEY = 'styles';
+	const EDITOR_SETTINGS_KEY = 'editor_settings';
+	const EDITOR_TITLE_KEY = 'title';
+	const EDITOR_DECORATIVE_KEY = 'decorative';
+	/**
+	 * The editor-only fields a template node may carry: its layer name and the decorative flag. Insert
+	 * copies them onto each part, so a rename on one copy stays on that copy.
+	 */
+	const TEMPLATE_EDITOR_SETTINGS_KEYS = [ self::EDITOR_TITLE_KEY, self::EDITOR_DECORATIVE_KEY ];
 	/**
 	 * The keys a template node may have (`templateNode` in the schema), for providers that build a
 	 * template from saved elements.
@@ -42,6 +50,7 @@ class Template_Rules {
 		Widget_Markers::PART_KEY,
 		Widget_Markers::SLOT_KEY,
 		'settings',
+		self::EDITOR_SETTINGS_KEY,
 		'elements',
 	];
 
@@ -136,6 +145,10 @@ class Template_Rules {
 
 		if ( array_key_exists( self::STYLES_KEY, $node ) ) {
 			$this->errors->add( "{$path}." . self::STYLES_KEY, Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+		}
+
+		if ( array_key_exists( self::EDITOR_SETTINGS_KEY, $node ) ) {
+			$this->validate_editor_settings( $node, $path );
 		}
 
 		if ( $this->forbids_globals ) {
@@ -378,6 +391,30 @@ class Template_Rules {
 
 		foreach ( $result->errors()->all() as $error ) {
 			$this->errors->add( "{$path}.settings.{$error['key']}", Definition_Error_Codes::TEMPLATE_SETTINGS_INVALID );
+		}
+	}
+
+	/**
+	 * Only the keys are checked: the element's own save sanitizes the values. The root takes the widget
+	 * title in the editor, so it has no layer name of its own.
+	 */
+	private function validate_editor_settings( array $node, string $path ): void {
+		$editor_settings = $node[ self::EDITOR_SETTINGS_KEY ];
+		$editor_path = "{$path}." . self::EDITOR_SETTINGS_KEY;
+
+		if ( ! is_array( $editor_settings ) ) {
+			$this->errors->add( $editor_path, Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
+			return;
+		}
+
+		$invalid_keys = array_diff( array_keys( $editor_settings ), self::TEMPLATE_EDITOR_SETTINGS_KEYS );
+
+		if ( self::TEMPLATE_PATH === $path && array_key_exists( self::EDITOR_TITLE_KEY, $editor_settings ) ) {
+			$invalid_keys[] = self::EDITOR_TITLE_KEY;
+		}
+
+		foreach ( $invalid_keys as $key ) {
+			$this->errors->add( "{$editor_path}.{$key}", Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
 		}
 	}
 

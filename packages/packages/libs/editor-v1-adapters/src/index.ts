@@ -49,4 +49,6 @@ export { blockCommand } from './data-hooks/block-command';
 
 export { getCanvasIframeDocument } from './canvas';
 
+export { addLegacyAction, addLegacyFilter, applyLegacyFilters } from './legacy-hooks/legacy-hooks';
+
 export * from './config';

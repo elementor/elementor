@@ -5,7 +5,7 @@ import {
 	type ElementsPanelTab,
 	publishElementsPanelTab,
 } from '@elementor/editor-elements-panel';
-import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
+import { Panel, PanelBody, PanelHeader, PanelStickyPromotion } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -30,12 +30,6 @@ const HEADER_SX = {
 	flexShrink: 0,
 	borderBottom: 1,
 	borderColor: 'divider',
-};
-
-const TITLE_SX = {
-	flex: 1,
-	textAlign: 'start',
-	'&.MuiTypography-root': { fontSize: 15, fontWeight: 700, lineHeight: '15px' },
 };
 
 const TABS_SX = {
@@ -115,12 +109,12 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 		<ErrorBoundary fallback={ <AtomicPanelFallback close={ close } /> }>
 			<Panel>
 				<PanelHeader sx={ HEADER_SX }>
-					<PanelHeaderTitle sx={ TITLE_SX }>{ __( 'Add', 'elementor' ) }</PanelHeaderTitle>
 					{ /* The sidebar chrome header already adds an 8px end padding; Figma wants 16px in total. */ }
 					<Box
 						sx={ {
 							display: 'flex',
 							alignItems: 'center',
+							marginInlineStart: 'auto',
 							paddingInlineStart: 1.5,
 							paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
 						} }
@@ -156,7 +150,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 					<div ref={ contentRef }>
 						{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
 						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
-							<ElementsTab />
+							<ElementsTab showPromotion={ currentTab === 'elements' } />
 						</Box>
 						<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
 							<MyWidgetsTab />
