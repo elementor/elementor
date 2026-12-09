@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * `<e-widget configuration-id="x"/>` + `element_config.x = { widget_id, items?, presets? }` inserts a composite widget instance.
+ * `<e-widget configuration-id="x"/>` + `element_config.x = { widget_id, items?, presets?, settings? }` inserts a composite widget instance.
  * Its parts are indexed as `x.<part>`, and each repeater item's parts as `x.<repeater>.<n>.<part>`, so the
  * composition's appliers configure each part with its own schema.
  * Used by MCP's `build-composition` through `Composite_Widget_Placeholders`.
@@ -87,6 +87,7 @@ class Widget_Instance_Expander {
 
 			$instance = $this->factory->create( $definition, $this->get_item_counts( $config_id, $config, $definition, $errors ) );
 			Widget_Preset_Choice::apply( $instance, $config_id, $config, $definition, $errors, $warnings );
+			Widget_Settings_Choice::apply( $instance, $config_id, $config, $definition, $errors, $warnings );
 
 			$config_id_index[ $config_id ] = $instance;
 			$repeated_parts[ $config_id ] = $this->get_repeaters_by_part( $definition );
@@ -274,7 +275,7 @@ class Widget_Instance_Expander {
 
 	private function warn_ignored_keys( string $config_id, array $config, Warnings_Bag $warnings ): void {
 		foreach ( array_keys( $config ) as $key ) {
-			if ( in_array( $key, [ self::WIDGET_ID_KEY, self::ITEMS_KEY, Widget_Preset_Choice::PRESETS_KEY ], true ) ) {
+			if ( in_array( $key, [ self::WIDGET_ID_KEY, self::ITEMS_KEY, Widget_Preset_Choice::PRESETS_KEY, Widget_Settings_Choice::SETTINGS_KEY ], true ) ) {
 				continue;
 			}
 
@@ -282,7 +283,7 @@ class Widget_Instance_Expander {
 				self::KEY_IGNORED_WARNING,
 				sprintf(
 					/* translators: 1: ignored key, 2: example part configuration-id */
-					__( '"%1$s" was ignored: an <e-widget> entry takes only widget_id, items and presets. Configure each part under its own key, e.g. "%2$s".', 'elementor' ),
+					__( '"%1$s" was ignored: an <e-widget> entry takes only widget_id, items, presets and settings. Configure each part under its own key, e.g. "%2$s".', 'elementor' ),
 					$key,
 					self::get_part_configuration_id( $config_id, 'part_name' )
 				),

@@ -5,6 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\Mcp;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Module;
@@ -18,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The agent's view of a definition: its parts, the `general` fields with the target prop's plain JSON schema, its
- * repeaters and its presets.
+ * repeaters, its presets and its widget settings.
  */
 class Widget_Schema_Builder {
 	public static function build( array $definition ): array {
@@ -35,6 +36,7 @@ class Widget_Schema_Builder {
 			'fields' => self::build_fields( $definition['general'] ?? [], $parts ),
 			'repeaters' => self::build_repeaters( $definition, $parts ),
 			'presets' => self::build_presets( $definition ),
+			'settings' => self::build_settings( $definition ),
 		];
 
 		if ( isset( $definition['description'] ) && is_string( $definition['description'] ) ) {
@@ -63,6 +65,36 @@ class Widget_Schema_Builder {
 			],
 			Preset_Values::get_presets( $definition )
 		) );
+	}
+
+	/**
+	 * Widget-level settings, set at insertion in `element_config.x.settings`, with the plain JSON schema of each.
+	 */
+	private static function build_settings( array $definition ): array {
+		$settings = $definition[ Widget_Definition::SETTINGS_KEY ] ?? [];
+		$schema = $settings[ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? [];
+		$labels = [];
+
+		foreach ( $settings[ Widget_Definition::SETTINGS_CONTROLS_KEY ] ?? [] as $control ) {
+			$serialized = $control instanceof \JsonSerializable ? $control->jsonSerialize() : [];
+			$labels[ $serialized['value']['bind'] ?? '' ] = $serialized['value']['label'] ?? null;
+		}
+
+		$built = [];
+
+		foreach ( $schema as $key => $prop_type ) {
+			if ( ! $prop_type instanceof Prop_Type ) {
+				continue;
+			}
+
+			$built[] = [
+				'key' => $key,
+				'label' => $labels[ $key ] ?? $key,
+				'schema' => Widget_Context_Helper::build_published_property_schema( $key, $prop_type, $definition['id'] ),
+			];
+		}
+
+		return $built;
 	}
 
 	/**

@@ -1,0 +1,118 @@
+<?php
+
+namespace Elementor\Testing\Modules\CompositeWidgets\Mcp;
+
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\CompositeWidgets\Mcp\Widget_Schema_Builder;
+use Elementor\Modules\CompositeWidgets\Mcp\Widget_Settings_Choice;
+use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
+use Elementor\Modules\Mcp\Abilities\Utils\Widget_Structure_View;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
+use ElementorEditorTesting\Elementor_Test_Base;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
+
+class Test_Widget_Settings_Mcp extends Elementor_Test_Base {
+	const CONFIG_ID = 'timer';
+	const DURATION = 5;
+
+	public function test_apply__stores_resolved_settings_on_the_root_marker() {
+		// Arrange.
+		$instance = $this->instance();
+		$errors = [];
+		$warnings = Warnings_Bag::make();
+		$config = [ 'settings' => [ 'duration' => self::DURATION, 'message' => 'Done' ] ];
+
+		// Act.
+		Widget_Settings_Choice::apply( $instance, self::CONFIG_ID, $config, $this->definition(), $errors, $warnings );
+
+		// Assert.
+		$this->assertSame( [], $errors );
+		$this->assertTrue( $warnings->is_empty() );
+		$this->assertSame( [
+			'duration' => Number_Prop_Type::generate( self::DURATION ),
+			'message' => String_Prop_Type::generate( 'Done' ),
+		], $instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] );
+	}
+
+	public function test_apply__skips_unknown_and_invalid_settings_with_warnings() {
+		// Arrange.
+		$instance = $this->instance();
+		$errors = [];
+		$warnings = Warnings_Bag::make();
+		$config = [ 'settings' => [ 'speed' => 1, 'duration' => [ 'fast' ], 'message' => 'Done' ] ];
+
+		// Act.
+		Widget_Settings_Choice::apply( $instance, self::CONFIG_ID, $config, $this->definition(), $errors, $warnings );
+
+		// Assert.
+		$this->assertSame( [], $errors );
+		$this->assertSame(
+			[ Widget_Settings_Choice::SETTING_NOT_FOUND_WARNING, Widget_Settings_Choice::SETTING_INVALID_WARNING ],
+			$warnings->codes()
+		);
+		$this->assertSame(
+			[ 'message' => String_Prop_Type::generate( 'Done' ) ],
+			$instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ]
+		);
+	}
+
+	public function test_apply__rejects_settings_that_are_not_a_map() {
+		// Arrange.
+		$instance = $this->instance();
+		$errors = [];
+
+		// Act.
+		Widget_Settings_Choice::apply( $instance, self::CONFIG_ID, [ 'settings' => 'fast' ], $this->definition(), $errors, Warnings_Bag::make() );
+
+		// Assert.
+		$this->assertCount( 1, $errors );
+		$this->assertArrayNotHasKey( Widget_Markers::CONFIG_KEY, $instance[ Widget_Markers::WIDGET_KEY ] );
+	}
+
+	public function test_schema_builder__lists_the_widget_settings_with_their_labels_and_schemas() {
+		// Act.
+		$schema = Widget_Schema_Builder::build( $this->definition() );
+
+		// Assert.
+		$this->assertSame( [ 'duration', 'message' ], array_column( $schema['settings'], 'key' ) );
+		$this->assertSame( [ 'Duration', 'Message' ], array_column( $schema['settings'], 'label' ) );
+		$this->assertNotNull( $schema['settings'][0]['schema'] );
+		$this->assertSame( [ 'label' ], array_column( array_column( $schema['fields'], 'target' ), 'part' ) );
+	}
+
+	public function test_structure_view__shows_the_stored_settings_on_the_root() {
+		// Arrange.
+		$config = [ 'duration' => Number_Prop_Type::generate( self::DURATION ) ];
+		$node = $this->instance();
+		$node[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] = $config;
+
+		// Act.
+		$skeleton = Widget_Structure_View::add_markers( [], $node );
+
+		// Assert.
+		$this->assertSame( $config, $skeleton[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] );
+	}
+
+	private function definition(): array {
+		return Settings_Widget_Fixture::definition()->build();
+	}
+
+	private function instance(): array {
+		return [
+			'id' => 'root',
+			'elType' => 'e-flexbox',
+			'part' => 'root',
+			Widget_Markers::WIDGET_KEY => [
+				'id' => Settings_Widget_Fixture::ID,
+				'version' => 1,
+			],
+		];
+	}
+}
