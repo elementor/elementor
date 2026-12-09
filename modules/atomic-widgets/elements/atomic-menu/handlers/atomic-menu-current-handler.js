@@ -99,11 +99,17 @@ function setCurrent( link, ariaCurrent ) {
 	}
 }
 
+function isScrollable() {
+	return document.documentElement.scrollHeight > window.innerHeight;
+}
+
 register( {
 	elementType: MENU_ELEMENT_TYPE,
 	id: 'e-menu-current-handler',
 	callback: ( { element, signal, listenToChildren } ) => {
 		let anchorLinks = null;
+		let hasScrolled = false;
+		let renderCurrentState = () => {};
 
 		const setup = () => {
 			anchorLinks?.destroy();
@@ -111,12 +117,15 @@ register( {
 
 			const links = getLinks( element );
 			const pageLinks = new Set( links.filter( ( link ) => isCurrentPageLink( link.getAttribute( 'href' ) ) ) );
+			const holdsPageLink = () => pageLinks.size > 0 && ! hasScrolled && isScrollable();
 
 			const render = ( activeAnchorLinks ) => {
+				const effectiveAnchorLinks = holdsPageLink() ? new Set() : activeAnchorLinks;
+
 				links.forEach( ( link ) => {
-					if ( activeAnchorLinks.has( link ) ) {
+					if ( effectiveAnchorLinks.has( link ) ) {
 						setCurrent( link, 'location' );
-					} else if ( ! activeAnchorLinks.size && pageLinks.has( link ) ) {
+					} else if ( ! effectiveAnchorLinks.size && pageLinks.has( link ) ) {
 						setCurrent( link, 'page' );
 					} else {
 						setCurrent( link, null );
@@ -126,6 +135,8 @@ register( {
 				setCurrentAncestors( element );
 				element.dispatchEvent( new CustomEvent( CURRENT_CHANGE_EVENT, { bubbles: true } ) );
 			};
+
+			renderCurrentState = () => render( anchorLinks?.getActiveItems() ?? new Set() );
 
 			render( new Set() );
 
@@ -146,6 +157,18 @@ register( {
 		}, { signal } );
 
 		setup();
+
+		const releaseHold = () => {
+			if ( hasScrolled ) {
+				return;
+			}
+
+			hasScrolled = true;
+			renderCurrentState();
+		};
+
+		window.addEventListener( 'scroll', releaseHold, { once: true, passive: true, signal } );
+		window.addEventListener( 'hashchange', releaseHold, { once: true, signal } );
 
 		signal.addEventListener( 'abort', () => anchorLinks?.destroy(), { once: true } );
 
