@@ -6,6 +6,7 @@ use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
+use Elementor\Modules\Interactions\Validators\Event_Value;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -50,6 +51,8 @@ class Interactions_Schema_Resource_Ability extends Abstract_Ability {
 
 	private function without_code_effect( array $schema ): array {
 		unset( $schema['properties']['animation']['properties'][ Code_Effect_Prop_Type::ANIMATION_KEY ] );
+		unset( $schema['properties']['animation']['properties'][ Event_Value::FIRES_EVENT_KEY ] );
+		unset( $schema['properties']['animation']['properties'][ Event_Value::EVENT_KEY ] );
 
 		$effects = $schema['properties']['animation']['properties']['effect']['enum'] ?? null;
 
