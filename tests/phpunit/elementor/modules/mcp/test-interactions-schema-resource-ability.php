@@ -4,6 +4,8 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Mcp\Abilities\Interactions_Schema_Resource_Ability;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -66,5 +68,30 @@ class Test_Interactions_Schema_Resource_Ability extends TestCase {
 		// Assert.
 		$this->assertArrayHasKey( 'code_effect', $animation['properties'] );
 		$this->assertContains( 'code', $animation['properties']['effect']['enum'] );
+	}
+
+	public function test_execute__exposes_code_effect_option_bounds_and_selected_hint_when_experiment_is_active() {
+		// Arrange.
+		if ( ! Utils::has_pro() ) {
+			$this->markTestSkipped( 'The code effect is hidden from the MCP schema without Pro.' );
+		}
+
+		Plugin::$instance->experiments->set_feature_default_state(
+			Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_ACTIVE
+		);
+
+		// Act.
+		$animation = $this->animation_schema();
+		$code_effect = $animation['properties'][ Code_Effect_Prop_Type::ANIMATION_KEY ];
+		$options_schema = $code_effect['properties']['options']['properties']['value'];
+
+		// Assert.
+		$this->assertSame( Code_Effect_Options_Prop_Type::MIN_OPTIONS, $options_schema['minItems'] );
+		$this->assertSame( Code_Effect_Options_Prop_Type::MAX_OPTIONS, $options_schema['maxItems'] );
+		$this->assertStringContainsString(
+			'Index of the option that runs',
+			$code_effect['properties']['selected']['description'] ?? ''
+		);
 	}
 }
