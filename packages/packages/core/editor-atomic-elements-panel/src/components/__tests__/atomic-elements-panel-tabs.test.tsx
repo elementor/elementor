@@ -41,7 +41,7 @@ describe( 'AtomicElementsPanel tabs', () => {
 		] );
 		expect( screen.getByRole( 'tab', { name: 'Elements' } ) ).toHaveAttribute( 'aria-selected', 'true' );
 		expect( screen.getByRole( 'searchbox' ) ).toBeInTheDocument();
-		expect( screen.queryByText( 'Turn any idea into a reusable widget' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Turn any idea into a reusable widget' ) ).not.toBeVisible();
 	} );
 
 	it( 'should show only the My Widgets empty state when My Widgets is selected', () => {
