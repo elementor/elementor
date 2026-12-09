@@ -13,6 +13,7 @@ export {
 	ELEMENTS_PANEL_SELECTION,
 	getElementsPanelSelection,
 	setElementsPanelSelection,
+	subscribeToElementsPanelSelection,
 	useElementsPanelSelection,
 	type ElementsPanelSelection,
 } from './elements-panel-selection';

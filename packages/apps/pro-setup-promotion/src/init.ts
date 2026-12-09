@@ -1,25 +1,27 @@
 import * as React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { subscribeToElementsPanelSelection } from '@elementor/editor-elements-panel';
+import {
+	ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT,
+	ensureLegacyElementsPanelNoticeAreaClass,
+	getElementsPanelNoticeContainer,
+} from '@elementor/editor-elements-panel-notice';
 import {
 	__privateListenTo as listenTo,
 	routeCloseEvent,
 	routeOpenEvent,
 	v1ReadyEvent,
+	windowEvent,
 } from '@elementor/editor-v1-adapters';
 
 import { ProSetupPanelPromo } from './components/pro-setup-panel-promo';
+import {
+	ATOMIC_PANEL_ROUTE,
+	ELEMENTS_PANEL_ROUTE_EVENTS_PREFIX,
+	isWidgetsPanelActive,
+} from './utils/is-widgets-panel-active';
 import { showConnectSuccessNotificationAfterReloadIfPending } from './utils/post-reload-connect-success-notification';
 import { PRO_SETUP_CONNECT_RELOAD_QUERY_PARAM } from './utils/pro-setup-query-params';
-
-const NOTICE_AREA_ID = 'elementor-panel-elements-notice-area';
-const ELEMENTS_PANEL_ROUTE_PREFIX = 'panel/elements/';
-const WIDGETS_PANEL_ROUTE = 'panel/elements/categories';
-
-function isWidgetsPanelActive(): boolean {
-	const panelRoute = window.$e?.routes?.getCurrent?.()?.panel;
-
-	return Boolean( panelRoute?.startsWith( WIDGETS_PANEL_ROUTE ) );
-}
 
 let reactRoot: Root | null = null;
 let mountedContainer: HTMLElement | null = null;
@@ -36,9 +38,10 @@ function mountNotice() {
 		return;
 	}
 
-	const container = document.getElementById( NOTICE_AREA_ID );
+	const container = getElementsPanelNoticeContainer();
 
 	if ( ! container ) {
+		unmountNotice();
 		return;
 	}
 
@@ -76,12 +79,20 @@ function stripConnectReloadQueryParam() {
 
 export function init() {
 	listenTo( v1ReadyEvent(), () => {
+		ensureLegacyElementsPanelNoticeAreaClass();
 		stripConnectReloadQueryParam();
 		showConnectSuccessNotificationAfterReloadIfPending();
 		syncNoticeWithActiveRoute();
 	} );
 	listenTo(
-		[ routeOpenEvent( ELEMENTS_PANEL_ROUTE_PREFIX ), routeCloseEvent( ELEMENTS_PANEL_ROUTE_PREFIX ) ],
+		[
+			routeOpenEvent( ELEMENTS_PANEL_ROUTE_EVENTS_PREFIX ),
+			routeCloseEvent( ELEMENTS_PANEL_ROUTE_EVENTS_PREFIX ),
+			routeOpenEvent( ATOMIC_PANEL_ROUTE ),
+			routeCloseEvent( ATOMIC_PANEL_ROUTE ),
+		],
 		syncNoticeWithActiveRoute
 	);
+	subscribeToElementsPanelSelection( syncNoticeWithActiveRoute );
+	listenTo( windowEvent( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ), syncNoticeWithActiveRoute );
 }

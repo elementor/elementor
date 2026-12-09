@@ -142,7 +142,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 					<div ref={ contentRef }>
 						{ /* Not a TabPanel: it unmounts hidden children, which resets group state and shifts the layout on re-entry. */ }
 						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
-							<ElementsTab />
+							<ElementsTab showPromotion={ currentTab === 'elements' } />
 						</Box>
 						<Box role="tabpanel" tabIndex={ 0 } { ...getTabPanelProps( 'my-widgets' ) }>
 							<MyWidgetsTab />
