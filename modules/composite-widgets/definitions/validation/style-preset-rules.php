@@ -17,6 +17,13 @@ class Style_Preset_Rules {
 	const PRESET_DEFAULT_KEY = 'default';
 	const OPTION_STYLES_KEY = 'styles';
 
+	/**
+	 * Each option adds a class per part it styles to the widget's CSS file, which every page using the widget loads,
+	 * so the number of choices is capped.
+	 */
+	const MAX_PRESETS = 5;
+	const MAX_OPTIONS_PER_PRESET = 6;
+
 	private Variable_References $variable_references;
 	private Style_Props_Rules $style_props_rules;
 	private Widget_Style_Rules $widget_style_rules;
@@ -100,6 +107,7 @@ class Style_Preset_Rules {
 	private function validate_sections( array $sections ): void {
 		$preset_ids = [];
 		$titles = [];
+		$preset_count = 0;
 
 		foreach ( $sections as $section_index => $section ) {
 			$section_path = "style.sections.{$section_index}";
@@ -119,6 +127,7 @@ class Style_Preset_Rules {
 				$path = Style_Sections::get_field_path( $section_index, $field_index );
 
 				if ( Style_Sections::is_preset( $field ) ) {
+					++$preset_count;
 					$this->validate_preset_id( $field, $path, $preset_ids );
 					$this->validate_preset( $field, $path );
 				} elseif ( Style_Sections::is_quick_edit( $field ) ) {
@@ -128,6 +137,10 @@ class Style_Preset_Rules {
 					$this->errors->add( $path, Definition_Error_Codes::STYLE_FIELD_INVALID );
 				}
 			}
+		}
+
+		if ( $preset_count > self::MAX_PRESETS ) {
+			$this->errors->add( 'style.' . Style_Sections::SECTIONS_KEY, Definition_Error_Codes::PRESETS_LIMIT_EXCEEDED );
 		}
 	}
 
@@ -177,6 +190,10 @@ class Style_Preset_Rules {
 			return;
 		}
 
+		if ( count( $options ) > self::MAX_OPTIONS_PER_PRESET ) {
+			$this->errors->add( "{$path}.options", Definition_Error_Codes::PRESET_OPTIONS_LIMIT_EXCEEDED );
+		}
+
 		$option_ids = [];
 
 		foreach ( $options as $option_index => $option ) {
@@ -201,7 +218,7 @@ class Style_Preset_Rules {
 		$styles = is_array( $option ) ? ( $option[ self::OPTION_STYLES_KEY ] ?? null ) : null;
 		$styles_path = "{$option_path}." . self::OPTION_STYLES_KEY;
 
-		if ( ! is_array( $styles ) || empty( $styles ) ) {
+		if ( ! is_array( $styles ) ) {
 			$this->errors->add( $styles_path, Definition_Error_Codes::PRESET_STYLE_INVALID );
 			return;
 		}

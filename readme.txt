@@ -235,6 +235,8 @@ To improve the user experience, Elementor may use the following 3rd party servic
 
 **[Activity Log](https://go.elementor.com/wp-repo-description-tab-elementor-activity-log)**: Records every change on your WordPress site, who did it, when, and where the request came from (WP Admin, REST API, WP-CLI, WP-Cron, or the WP Abilities API), for a full audit trail.
 
+**[Sticklight](https://stkl.it/elerepo)**: Your clients need more than websites. Now you can deliver more. Build client portals, dashboards and apps on top of any WordPress site with AI, using its real content and data. Nothing to migrate. Run Production Ready checks before launch and host it all in one place. Built for agencies by the team behind Elementor.
+
 = 📣 See what our users have to say =
 
 > “Elementor is hands down the best page builder out there” – ★★★★★ *[Graphicvision1](https://wordpress.org/support/topic/elementor-is-hands-down-the-best-page-builder-out-there/)*
@@ -352,6 +354,14 @@ If you want to contribute, go to our [Elementor GitHub Repository](https://githu
 6. **Motion Effects** - Add entrance animations and transitions to any element in your website to captivate visitors.
 
 == Changelog ==
+
+= 4.4.3 - 2026-12-08 =
+
+* Fix: Pages marked as noindex in SEOPress may still be accessible through Agent Ready ([#38259](https://github.com/elementor/elementor/issues/38259))
+* Fix: Agent Ready bot access settings may not correctly apply crawler restrictions in robots.txt ([#38262](https://github.com/elementor/elementor/issues/38262))
+* Fix: Agent Ready Markdown content may be cached and displayed to regular website visitors ([#38284](https://github.com/elementor/elementor/issues/38284))
+* Fix: Elementor menu styles may unintentionally affect other WordPress Admin menu items
+* Fix: Elementor top bar may display English text instead of the selected language in some locales
 
 = 4.4.2 - 2026-11-24 =
 
