@@ -107,8 +107,12 @@ class Test_Commerce_Signal extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertSame( [
+			'wooActive' => true,
+			'publishedProducts' => self::PUBLISHED_PRODUCTS,
 			'guestCheckout' => true,
 			'agenticCheckout' => true,
+			'ucp' => true,
+			'feedPlugin' => true,
 			'ucpFeature' => true,
 			'ucpProfile' => true,
 			'productFeedPlugin' => 'google-listings-and-ads',
@@ -144,6 +148,22 @@ class Test_Commerce_Signal extends Elementor_Test_Base {
 		// Assert
 		$this->assertFalse( $result['agenticCheckout'] );
 		$this->assertTrue( $result['ucpFeature'] );
+	}
+
+	public function test_get__reports_the_worker_booleans_from_the_detailed_signals() {
+		// Arrange
+		$signal = $this->make_signal( [
+			'ucp_feature' => false,
+			'ucp_profile' => true,
+			'feed_plugin' => null,
+		] );
+
+		// Act
+		$result = $signal->get();
+
+		// Assert
+		$this->assertTrue( $result['ucp'] );
+		$this->assertFalse( $result['feedPlugin'] );
 	}
 
 	public function test_get__reports_failed_checkout_readiness() {

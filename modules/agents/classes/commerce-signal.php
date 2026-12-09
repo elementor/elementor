@@ -45,12 +45,20 @@ class Commerce_Signal {
 			return null;
 		}
 
+		$ucp_feature = $this->is_ucp_feature_enabled();
+		$ucp_profile = $this->has_ucp_profile();
+		$product_feed_plugin = $this->get_product_feed_plugin();
+
 		return [
+			'wooActive' => $this->is_woocommerce_active(),
+			'publishedProducts' => $this->count_published_products(),
 			'guestCheckout' => $this->is_guest_checkout_enabled(),
 			'agenticCheckout' => $this->is_agentic_checkout_enabled(),
-			'ucpFeature' => $this->is_ucp_feature_enabled(),
-			'ucpProfile' => $this->has_ucp_profile(),
-			'productFeedPlugin' => $this->get_product_feed_plugin(),
+			'ucp' => $ucp_feature || $ucp_profile,
+			'feedPlugin' => null !== $product_feed_plugin,
+			'ucpFeature' => $ucp_feature,
+			'ucpProfile' => $ucp_profile,
+			'productFeedPlugin' => $product_feed_plugin,
 			'checkoutReadiness' => [
 				'cartPage' => $this->is_page_published( self::PAGE_CART ),
 				'checkoutPage' => $this->is_page_published( self::PAGE_CHECKOUT ),
