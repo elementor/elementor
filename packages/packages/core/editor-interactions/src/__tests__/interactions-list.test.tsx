@@ -353,7 +353,11 @@ describe( 'InteractionsList onPlayInteraction', () => {
 			renderAndRemoveEmitter( onSelectInteractions );
 
 			// Assert
-			expect( findListenersOf ).toHaveBeenCalledWith( [ 'ready' ], [ 'test-element-id' ], [] );
+			expect( findListenersOf ).toHaveBeenCalledWith(
+				[ 'ready' ],
+				[ 'test-element-id' ],
+				[ expect.objectContaining( { items: [] } ) ]
+			);
 			expect( openEventListenersDeleteDialog ).toHaveBeenCalledWith( [ 'ready' ], expect.any( Function ) );
 			expect( onSelectInteractions ).not.toHaveBeenCalled();
 		} );

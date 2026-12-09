@@ -24,17 +24,17 @@ function getListenedEvents( interactions: ElementInteractions | undefined ): str
 export function findListenersOf(
 	firedEvents: string[],
 	excludedElementIds: ElementID[],
-	remainingFiredEvents: string[] = []
+	remainingInteractions: ElementInteractions[] = []
 ): string[] {
-	const otherElementsInteractions = getElements()
-		.filter( ( element ) => ! excludedElementIds.includes( element.id as ElementID ) )
-		.map( ( element ) => getElementInteractions( element.id as ElementID ) );
+	const survivingInteractions = [
+		...getElements()
+			.filter( ( element ) => ! excludedElementIds.includes( element.id as ElementID ) )
+			.map( ( element ) => getElementInteractions( element.id as ElementID ) ),
+		...remainingInteractions,
+	];
 
-	const stillFiredEvents = new Set( [
-		...remainingFiredEvents,
-		...otherElementsInteractions.flatMap( getFiredEvents ),
-	] );
-	const listenedEvents = new Set( otherElementsInteractions.flatMap( getListenedEvents ) );
+	const stillFiredEvents = new Set( survivingInteractions.flatMap( getFiredEvents ) );
+	const listenedEvents = new Set( survivingInteractions.flatMap( getListenedEvents ) );
 
 	return [ ...new Set( firedEvents ) ].filter(
 		( event ) => ! stillFiredEvents.has( event ) && listenedEvents.has( event )

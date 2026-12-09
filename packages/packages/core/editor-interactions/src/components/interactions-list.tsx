@@ -91,7 +91,7 @@ export function InteractionsList( props: InteractionListProps ) {
 				const orphanedEvents = findListenersOf(
 					getFiredEvents( interactions ),
 					[ elementId ],
-					getFiredEvents( { ...interactions, items: newItems } )
+					[ { ...interactions, items: newItems } ]
 				);
 
 				if ( orphanedEvents.length && getInteractionsConfig().codeInteractionsEnabled ) {

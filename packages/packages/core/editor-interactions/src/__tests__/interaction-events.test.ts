@@ -83,10 +83,25 @@ describe( 'interaction events', () => {
 		} );
 
 		// Act.
-		const result = findListenersOf( [ 'ready' ], [ 'emitter' as never ], [ 'ready' ] );
+		const result = findListenersOf( [ 'ready' ], [ 'emitter' as never ], [ interactionsOf( { fires: 'ready' } ) ] );
 
 		// Assert.
 		expect( result ).toEqual( [] );
+	} );
+
+	it( 'should find a listener that stays on the same element as the removed emitter', () => {
+		// Arrange.
+		mockDocument( { element: interactionsOf( { fires: 'ready' } ) } );
+
+		// Act.
+		const result = findListenersOf(
+			[ 'ready' ],
+			[ 'element' as never ],
+			[ interactionsOf( { listens: 'ready' } ) ]
+		);
+
+		// Assert.
+		expect( result ).toEqual( [ 'ready' ] );
 	} );
 
 	it( 'should ignore events nobody listens to', () => {
