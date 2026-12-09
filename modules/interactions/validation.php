@@ -53,61 +53,9 @@ class Validation {
 	private function sanitize_document_data( $data ) {
 		if ( isset( $data['elements'] ) && is_array( $data['elements'] ) ) {
 			$data['elements'] = $this->sanitize_elements_interactions( $data['elements'] );
-			$data['elements'] = $this->remove_dangling_listeners( $data['elements'] );
 		}
 
 		return $data;
-	}
-
-	private function remove_dangling_listeners( array $elements ): array {
-		do {
-			$fired_events = Fired_Events::collect( $elements );
-			$has_removed = false;
-			$elements = $this->filter_listeners( $elements, $fired_events, $has_removed );
-		} while ( $has_removed );
-
-		return $elements;
-	}
-
-	private function filter_listeners( array $elements, array $fired_events, bool &$has_removed ): array {
-		foreach ( $elements as &$element ) {
-			if ( ! is_array( $element ) ) {
-				continue;
-			}
-
-			$element = $this->without_dangling_listeners( $element, $fired_events, $has_removed );
-
-			if ( is_array( $element['elements'] ?? null ) ) {
-				$element['elements'] = $this->filter_listeners( $element['elements'], $fired_events, $has_removed );
-			}
-		}
-
-		return $elements;
-	}
-
-	private function without_dangling_listeners( array $element, array $fired_events, bool &$has_removed ): array {
-		$items = $this->decode_interactions( $element['interactions'] ?? [] );
-
-		$kept_items = array_values( array_filter( $items, function ( $item ) use ( $fired_events ) {
-			$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
-
-			return null === $listened_event || in_array( $listened_event, $fired_events, true );
-		} ) );
-
-		$removed_count = count( $items ) - count( $kept_items );
-
-		if ( 0 === $removed_count ) {
-			return $element;
-		}
-
-		$has_removed = true;
-		$this->elements_to_interactions_counter[ $element['id'] ] -= $removed_count;
-		$element['interactions'] = empty( $kept_items ) ? [] : wp_json_encode( [
-			'items' => $kept_items,
-			'version' => 1,
-		] );
-
-		return $element;
 	}
 
 	private function sanitize_elements_interactions( $elements ) {
@@ -128,7 +76,7 @@ class Validation {
 		return $elements;
 	}
 
-	public static function decode_interactions( $interactions ) {
+	private function decode_interactions( $interactions ) {
 		if ( is_array( $interactions ) ) {
 			if ( isset( $interactions['items']['$$type'] ) && 'array' === $interactions['items']['$$type'] ) {
 				return isset( $interactions['items']['value'] ) ? $interactions['items']['value'] : [];

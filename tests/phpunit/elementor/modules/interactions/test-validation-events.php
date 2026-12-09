@@ -80,18 +80,7 @@ class Test_Validation_Events extends TestCase {
 		$this->assertCount( 1, $this->saved_items( $result[0]['elements'][0] ) );
 	}
 
-	public function test_sanitize__removes_a_listener_whose_event_is_not_fired() {
-		// Arrange.
-		$elements = [ $this->element( 'a', [ $this->listener( '1', 'other-event' ) ] ) ];
-
-		// Act.
-		$result = $this->sanitize( $elements );
-
-		// Assert.
-		$this->assertSame( [], $this->saved_items( $result[0] ) );
-	}
-
-	public function test_sanitize__removes_listeners_after_the_only_emitter_is_deleted() {
+	public function test_sanitize__keeps_a_listener_whose_event_is_no_longer_fired() {
 		// Arrange.
 		$elements = [ $this->element( 'a', [] ), $this->element( 'b', [ $this->listener( '2' ) ] ) ];
 
@@ -99,33 +88,7 @@ class Test_Validation_Events extends TestCase {
 		$result = $this->sanitize( $elements );
 
 		// Assert.
-		$this->assertSame( [], $this->saved_items( $result[1] ) );
-	}
-
-	public function test_sanitize__removes_a_chain_of_dependent_listeners() {
-		// Arrange.
-		$relay = $this->listener( '2', 'first', [ 'fires_event' => $this->string_prop( 'second' ) ] );
-		$elements = [ $this->element( 'a', [ $relay ] ), $this->element( 'b', [ $this->listener( '3', 'second' ) ] ) ];
-
-		// Act.
-		$result = $this->sanitize( $elements );
-
-		// Assert.
-		$this->assertSame( [], $this->saved_items( $result[0] ) );
-		$this->assertSame( [], $this->saved_items( $result[1] ) );
-	}
-
-	public function test_sanitize__keeps_other_items_on_an_element_when_a_listener_is_removed() {
-		// Arrange.
-		$elements = [ $this->element( 'a', [ $this->emitter( '1', 'other-event' ), $this->listener( '2' ) ] ) ];
-
-		// Act.
-		$result = $this->sanitize( $elements );
-
-		// Assert.
-		$items = $this->saved_items( $result[0] );
-		$this->assertCount( 1, $items );
-		$this->assertSame( '1', $items[0]['value']['interaction_id']['value'] );
+		$this->assertCount( 1, $this->saved_items( $result[1] ) );
 	}
 
 	public function invalid_event_names(): array {
@@ -216,17 +179,5 @@ class Test_Validation_Events extends TestCase {
 		// Assert.
 		$saved = $this->saved_items( $result['elements'][0] );
 		$this->assertSame( 'second', $saved[2]['value']['animation']['value']['event']['value'] );
-	}
-
-	public function test_sanitize__tolerates_non_array_elements() {
-		// Arrange.
-		$validation = new Validation();
-		$data = [ 'elements' => [ 'unexpected', [ 'id' => 'a', 'elements' => [ 'unexpected' ] ] ] ];
-
-		// Act.
-		$result = $validation->sanitize( $data );
-
-		// Assert.
-		$this->assertCount( 2, $result['elements'] );
 	}
 }
