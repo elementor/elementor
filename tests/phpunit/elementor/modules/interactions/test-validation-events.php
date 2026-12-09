@@ -217,4 +217,16 @@ class Test_Validation_Events extends TestCase {
 		$saved = $this->saved_items( $result['elements'][0] );
 		$this->assertSame( 'second', $saved[2]['value']['animation']['value']['event']['value'] );
 	}
+
+	public function test_sanitize__tolerates_non_array_elements() {
+		// Arrange.
+		$validation = new Validation();
+		$data = [ 'elements' => [ 'unexpected', [ 'id' => 'a', 'elements' => [ 'unexpected' ] ] ] ];
+
+		// Act.
+		$result = $validation->sanitize( $data );
+
+		// Assert.
+		$this->assertCount( 2, $result['elements'] );
+	}
 }
