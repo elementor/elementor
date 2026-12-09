@@ -107,7 +107,7 @@ function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalPr
 								</Typography>
 								<Typography variant="body2" fontWeight={ 500 }>
 									{ __(
-										'Ask Angie to build pages, layouts, widgets, and more directly in Elementor.',
+										'Ask AI to build pages, layouts, widgets, and more directly in Elementor.',
 										'elementor'
 									) }
 								</Typography>
