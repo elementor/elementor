@@ -17,13 +17,7 @@ class Fired_Events {
 				continue;
 			}
 
-			foreach ( array_filter( Interactions_Decoder::get_items( $element['interactions'] ?? [] ), 'is_array' ) as $item ) {
-				$fired_event = Event_Value::get_fired_event( $item['value'] ?? [] );
-
-				if ( null !== $fired_event ) {
-					$fired_events[] = $fired_event;
-				}
-			}
+			$fired_events = array_merge( $fired_events, self::get_element_fired_events( $element ) );
 
 			if ( is_array( $element['elements'] ?? null ) ) {
 				$fired_events = array_merge( $fired_events, self::collect( $element['elements'], $excluded_element_ids ) );
@@ -31,5 +25,11 @@ class Fired_Events {
 		}
 
 		return $fired_events;
+	}
+
+	private static function get_element_fired_events( array $element ): array {
+		$items = array_filter( Interactions_Decoder::get_items( $element['interactions'] ?? [] ), 'is_array' );
+
+		return array_filter( array_map( fn( $item ) => Event_Value::get_fired_event( $item['value'] ?? [] ), $items ) );
 	}
 }
