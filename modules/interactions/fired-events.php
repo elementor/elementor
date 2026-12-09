@@ -17,7 +17,7 @@ class Fired_Events {
 				continue;
 			}
 
-			foreach ( self::get_items( $element['interactions'] ?? [] ) as $item ) {
+			foreach ( array_filter( Interactions_Decoder::get_items( $element['interactions'] ?? [] ), 'is_array' ) as $item ) {
 				$fired_event = Event_Value::get_fired_event( $item['value'] ?? [] );
 
 				if ( null !== $fired_event ) {
@@ -31,16 +31,5 @@ class Fired_Events {
 		}
 
 		return $fired_events;
-	}
-
-	private static function get_items( $interactions ): array {
-		$decoded = is_string( $interactions ) ? json_decode( $interactions, true ) : $interactions;
-		$items = is_array( $decoded ) ? ( $decoded['items'] ?? [] ) : [];
-
-		if ( isset( $items['$$type'] ) && 'array' === $items['$$type'] ) {
-			$items = $items['value'] ?? [];
-		}
-
-		return array_filter( is_array( $items ) ? $items : [], 'is_array' );
 	}
 }
