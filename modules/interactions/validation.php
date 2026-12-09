@@ -71,6 +71,10 @@ class Validation {
 
 	private function filter_listeners( array $elements, array $fired_events, bool &$has_removed ): array {
 		foreach ( $elements as &$element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+
 			$element = $this->without_dangling_listeners( $element, $fired_events, $has_removed );
 
 			if ( is_array( $element['elements'] ?? null ) ) {
