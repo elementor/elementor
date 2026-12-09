@@ -41,6 +41,7 @@ export type InteractionConstants = {
 export type InteractionsConfig = {
 	constants: InteractionConstants;
 	codeInteractionsEnabled?: boolean;
+	eventTriggerSupported?: boolean;
 };
 
 export type FieldProps< T = string > = {
