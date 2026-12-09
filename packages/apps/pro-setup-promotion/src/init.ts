@@ -62,6 +62,24 @@ function syncNoticeWithActiveRoute() {
 	}
 }
 
+let isNoticeSyncScheduled = false;
+
+// These events can fire inside another React root's commit (e.g. the atomic panel `open()` switches the route from
+// an effect, and `ElementsTab` announces its notice slot from an effect). Unmounting our root there makes React warn
+// about a synchronous unmount during render, so sync once the current call stack unwinds instead.
+function scheduleNoticeSync() {
+	if ( isNoticeSyncScheduled ) {
+		return;
+	}
+
+	isNoticeSyncScheduled = true;
+
+	queueMicrotask( () => {
+		isNoticeSyncScheduled = false;
+		syncNoticeWithActiveRoute();
+	} );
+}
+
 function stripConnectReloadQueryParam() {
 	try {
 		const url = new URL( window.location.href );
@@ -91,8 +109,8 @@ export function init() {
 			routeOpenEvent( ATOMIC_PANEL_ROUTE ),
 			routeCloseEvent( ATOMIC_PANEL_ROUTE ),
 		],
-		syncNoticeWithActiveRoute
+		scheduleNoticeSync
 	);
-	subscribeToElementsPanelSelection( syncNoticeWithActiveRoute );
-	listenTo( windowEvent( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ), syncNoticeWithActiveRoute );
+	subscribeToElementsPanelSelection( scheduleNoticeSync );
+	listenTo( windowEvent( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ), scheduleNoticeSync );
 }
