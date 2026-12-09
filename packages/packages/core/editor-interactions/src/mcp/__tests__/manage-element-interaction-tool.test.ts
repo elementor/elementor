@@ -282,6 +282,70 @@ describe( 'manage-element-interaction tool', () => {
 	} );
 
 	describe( 'update action', () => {
+		it( 'refuses to update a code effect interaction', () => {
+			const existingItem = createInteractionItem( {
+				interactionId: 'code-effect-id',
+				trigger: 'load',
+				effect: 'code',
+				type: 'in',
+				duration: 600,
+				delay: 0,
+				replay: false,
+				easing: 'easeIn',
+			} );
+
+			mockAll.mockReturnValue( [ makeElementData( 'el-code', [ existingItem ] ) ] );
+
+			const callHandler = createRegistryAndGetHandler();
+
+			expect( () =>
+				callHandler( {
+					elementId: 'el-code',
+					action: 'update',
+					interactionId: 'code-effect-id',
+					trigger: 'hover',
+					effect: 'fade',
+					effectType: 'in',
+				} )
+			).toThrow(
+				'This tool cannot change code effect interactions. Use the manage-elements MCP tool to update code effects.'
+			);
+
+			expect( mockUpdateElementInteractions ).not.toHaveBeenCalled();
+		} );
+
+		it( 'leaves a code effect interaction unchanged when update is refused', () => {
+			const existingItem = createInteractionItem( {
+				interactionId: 'code-effect-unchanged',
+				trigger: 'load',
+				effect: 'code',
+				type: 'in',
+				duration: 600,
+				delay: 0,
+				replay: false,
+				easing: 'easeIn',
+			} );
+
+			mockAll.mockReturnValue( [ makeElementData( 'el-code-unchanged', [ existingItem ] ) ] );
+
+			const callHandler = createRegistryAndGetHandler();
+
+			try {
+				callHandler( {
+					elementId: 'el-code-unchanged',
+					action: 'update',
+					interactionId: 'code-effect-unchanged',
+					trigger: 'hover',
+				} );
+			} catch {
+				// expected
+			}
+
+			expect( mockUpdateElementInteractions ).not.toHaveBeenCalled();
+			expect( existingItem.value.trigger.value ).toBe( 'load' );
+			expect( existingItem.value.animation.value.effect.value ).toBe( 'code' );
+		} );
+
 		it( 'updates trigger and duration of an existing interaction', () => {
 			const existingItem = createInteractionItem( {
 				interactionId: 'update-me',
