@@ -35,6 +35,10 @@ export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 
 	useEffect( () => {
 		window.dispatchEvent( new Event( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ) );
+
+		return () => {
+			window.dispatchEvent( new Event( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ) );
+		};
 	}, [ showPromotion ] );
 
 	const onToggleFavorite = ( tile: ElementTile ) => {
