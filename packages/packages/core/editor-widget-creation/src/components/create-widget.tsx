@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { ConsentModal } from '@elementor/ai-consent-modal';
 import { isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';

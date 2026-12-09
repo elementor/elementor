@@ -23,6 +23,7 @@ type ConsentModalProps = {
 	title: React.ReactNode;
 	description: React.ReactNode;
 	imageUrl?: string;
+	canSaveSiteConsent?: boolean;
 	colorScheme?: React.ComponentProps< typeof ThemeProvider >[ 'colorScheme' ];
 	palette?: React.ComponentProps< typeof ThemeProvider >[ 'palette' ];
 	onClose: () => void;
@@ -37,6 +38,7 @@ export function ConsentModal( {
 	title,
 	description,
 	imageUrl,
+	canSaveSiteConsent = true,
 	colorScheme = 'light',
 	palette = 'unstable',
 	onClose,
@@ -44,6 +46,7 @@ export function ConsentModal( {
 }: ConsentModalProps ) {
 	const [ agreedToTerms, setAgreedToTerms ] = useState( false );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
+	const [ hasError, setHasError ] = useState( false );
 
 	const handleClose = () => {
 		if ( isSubmitting ) {
@@ -55,12 +58,14 @@ export function ConsentModal( {
 
 	const handleContinue = async () => {
 		setIsSubmitting( true );
+		setHasError( false );
 
 		try {
-			await saveAngieConsent();
+			await saveAngieConsent( { saveSiteConsent: canSaveSiteConsent } );
 			onConsented();
 		} catch {
 			setIsSubmitting( false );
+			setHasError( true );
 		}
 	};
 
@@ -106,6 +111,11 @@ export function ConsentModal( {
 						</Typography>
 					}
 				/>
+				{ hasError && (
+					<Typography variant="body2" color="error" role="alert">
+						{ __( 'Something went wrong. Please try again.', 'elementor' ) }
+					</Typography>
+				) }
 			</Stack>
 			<Stack direction="row" justifyContent="flex-end">
 				<Button

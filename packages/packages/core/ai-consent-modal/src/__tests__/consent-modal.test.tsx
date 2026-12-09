@@ -55,7 +55,7 @@ describe( 'ConsentModal', () => {
 		} );
 	} );
 
-	it( 'keeps the modal open when saving the consent fails', async () => {
+	it( 'keeps the modal open and shows an error when saving the consent fails', async () => {
 		// Arrange
 		mockApiFetch.mockRejectedValue( new Error( 'failed' ) );
 		render( <ConsentModal { ...defaultProps } /> );
@@ -68,6 +68,26 @@ describe( 'ConsentModal', () => {
 		await waitFor( () => {
 			expect( defaultProps.onConsented ).not.toHaveBeenCalled();
 			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
+			expect( screen.getByRole( 'alert' ) ).toHaveTextContent( 'Something went wrong. Please try again.' );
+		} );
+	} );
+
+	it( 'only posts user consent when canSaveSiteConsent is false', async () => {
+		// Arrange
+		render( <ConsentModal { ...defaultProps } canSaveSiteConsent={ false } /> );
+		fireEvent.click( screen.getByRole( 'checkbox' ) );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+		// Assert
+		await waitFor( () => {
+			expect( defaultProps.onConsented ).toHaveBeenCalledTimes( 1 );
+		} );
+		expect( mockApiFetch ).toHaveBeenCalledTimes( 1 );
+		expect( mockApiFetch ).toHaveBeenCalledWith( {
+			path: '/elementor/v1/ai/consent',
+			method: 'POST',
 		} );
 	} );
 
