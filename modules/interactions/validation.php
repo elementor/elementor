@@ -76,27 +76,6 @@ class Validation {
 		return $elements;
 	}
 
-	private function decode_interactions( $interactions ) {
-		if ( is_array( $interactions ) ) {
-			if ( isset( $interactions['items']['$$type'] ) && 'array' === $interactions['items']['$$type'] ) {
-				return isset( $interactions['items']['value'] ) ? $interactions['items']['value'] : [];
-			}
-			return isset( $interactions['items'] ) ? $interactions['items'] : [];
-		}
-
-		if ( is_string( $interactions ) ) {
-			$decoded = json_decode( $interactions, true );
-			if ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) {
-				if ( isset( $decoded['items']['$$type'] ) && 'array' === $decoded['items']['$$type'] ) {
-					return isset( $decoded['items']['value'] ) ? $decoded['items']['value'] : [];
-				}
-				return isset( $decoded['items'] ) ? $decoded['items'] : [];
-			}
-		}
-
-		return [];
-	}
-
 	private function increment_interactions_counter_for( $element_id ) {
 		if ( ! array_key_exists( $element_id, $this->elements_to_interactions_counter ) ) {
 			$this->elements_to_interactions_counter[ $element_id ] = 0;
@@ -113,7 +92,7 @@ class Validation {
 			'version' => 1,
 		];
 
-		$list_of_interactions = $this->decode_interactions( $interactions );
+		$list_of_interactions = Interactions_Decoder::get_items( $interactions );
 
 		foreach ( $list_of_interactions as $interaction ) {
 			$interaction = $this->with_stored_code_effect( $interaction );
