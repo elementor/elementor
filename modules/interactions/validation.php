@@ -6,6 +6,7 @@ use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Validators\Breakpoints_Value as BreakpointsValueValidator;
 use Elementor\Modules\Interactions\Validators\Code_Effect_Value;
 use Elementor\Modules\Interactions\Validators\Custom_Effect_Value;
+use Elementor\Modules\Interactions\Validators\Event_Value;
 use Elementor\Modules\Interactions\Validators\String_Value as StringValueValidator;
 use Elementor\Modules\Interactions\Validators\Trigger_Value as TriggerValueValidator;
 
@@ -52,9 +53,57 @@ class Validation {
 	private function sanitize_document_data( $data ) {
 		if ( isset( $data['elements'] ) && is_array( $data['elements'] ) ) {
 			$data['elements'] = $this->sanitize_elements_interactions( $data['elements'] );
+			$data['elements'] = $this->remove_dangling_listeners( $data['elements'] );
 		}
 
 		return $data;
+	}
+
+	private function remove_dangling_listeners( array $elements ): array {
+		do {
+			$fired_events = Fired_Events::collect( $elements );
+			$has_removed = false;
+			$elements = $this->filter_listeners( $elements, $fired_events, $has_removed );
+		} while ( $has_removed );
+
+		return $elements;
+	}
+
+	private function filter_listeners( array $elements, array $fired_events, bool &$has_removed ): array {
+		foreach ( $elements as &$element ) {
+			$element = $this->without_dangling_listeners( $element, $fired_events, $has_removed );
+
+			if ( is_array( $element['elements'] ?? null ) ) {
+				$element['elements'] = $this->filter_listeners( $element['elements'], $fired_events, $has_removed );
+			}
+		}
+
+		return $elements;
+	}
+
+	private function without_dangling_listeners( array $element, array $fired_events, bool &$has_removed ): array {
+		$items = $this->decode_interactions( $element['interactions'] ?? [] );
+
+		$kept_items = array_values( array_filter( $items, function ( $item ) use ( $fired_events ) {
+			$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
+
+			return null === $listened_event || in_array( $listened_event, $fired_events, true );
+		} ) );
+
+		$removed_count = count( $items ) - count( $kept_items );
+
+		if ( 0 === $removed_count ) {
+			return $element;
+		}
+
+		$has_removed = true;
+		$this->elements_to_interactions_counter[ $element['id'] ] -= $removed_count;
+		$element['interactions'] = empty( $kept_items ) ? [] : wp_json_encode( [
+			'items' => $kept_items,
+			'version' => 1,
+		] );
+
+		return $element;
 	}
 
 	private function sanitize_elements_interactions( $elements ) {
@@ -75,7 +124,7 @@ class Validation {
 		return $elements;
 	}
 
-	private function decode_interactions( $interactions ) {
+	public static function decode_interactions( $interactions ) {
 		if ( is_array( $interactions ) ) {
 			if ( isset( $interactions['items']['$$type'] ) && 'array' === $interactions['items']['$$type'] ) {
 				return isset( $interactions['items']['value'] ) ? $interactions['items']['value'] : [];
@@ -167,7 +216,7 @@ class Validation {
 			return false;
 		}
 
-		return true;
+		return Event_Value::is_valid( $value );
 	}
 
 	private function with_stored_code_effect( $item ) {
@@ -188,29 +237,39 @@ class Validation {
 		}
 
 		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
-		$stored_code_effect = $this->find_stored_code_effect( $item, $incoming_code_effect );
+		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
-		if ( null === $stored_code_effect ) {
+		if ( null === $stored_item ) {
 			return null;
 		}
 
-		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $stored_code_effect, $incoming_code_effect );
+		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $this->get_code_effect( $stored_item ), $incoming_code_effect );
+
+		return $this->with_stored_fires_event( $item, $stored_item );
+	}
+
+	private function with_stored_fires_event( array $item, array $stored_item ): array {
+		unset( $item['value']['animation']['value'][ Event_Value::FIRES_EVENT_KEY ] );
+
+		$stored_fires_event = $stored_item['value']['animation']['value'][ Event_Value::FIRES_EVENT_KEY ] ?? null;
+
+		if ( null !== $stored_fires_event ) {
+			$item['value']['animation']['value'][ Event_Value::FIRES_EVENT_KEY ] = $stored_fires_event;
+		}
 
 		return $item;
 	}
 
-	private function find_stored_code_effect( array $item, $incoming_code_effect ): ?array {
+	private function find_stored_code_effect_item( array $item, $incoming_code_effect ): ?array {
 		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
 
 		if ( is_string( $interaction_id ) && isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
-			return $this->get_code_effect( $this->stored_code_effect_items[ $interaction_id ] );
+			return $this->stored_code_effect_items[ $interaction_id ];
 		}
 
 		foreach ( $this->stored_code_effect_items as $stored_item ) {
-			$stored_code_effect = $this->get_code_effect( $stored_item );
-
-			if ( Code_Effect_Editable_Values::has_same_definition( $stored_code_effect, $incoming_code_effect ) ) {
-				return $stored_code_effect;
+			if ( Code_Effect_Editable_Values::has_same_definition( $this->get_code_effect( $stored_item ), $incoming_code_effect ) ) {
+				return $stored_item;
 			}
 		}
 

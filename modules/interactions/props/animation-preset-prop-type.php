@@ -25,6 +25,8 @@ class Animation_Preset_Prop_Type extends Object_Prop_Type {
 			'config' => Animation_Config_Prop_Type::make()->description( 'The config to use for the animation' ),
 			'custom_effect' => Custom_Effect_Prop_Type::make()->meta( 'pro', true ),
 			Code_Effect_Prop_Type::ANIMATION_KEY => Code_Effect_Prop_Type::make()->meta( 'pro', true )->description( 'Required when effect is code. The type and direction of a code effect are ignored' ),
+			'fires_event' => String_Prop_Type::make()->meta( 'pro', true )->description( 'Code effects only. The event name that the code fires by calling emit. Kebab-case, max ' . Presets::EVENT_NAME_MAX_LENGTH . ' characters' ),
+			'event' => String_Prop_Type::make()->meta( 'pro', true )->description( 'Required when the trigger is event. The name of the event to listen to, fired by a code effect in the same document' ),
 		];
 	}
 }
