@@ -128,6 +128,15 @@ class Interactions_Applier {
 				continue;
 			}
 
+			if ( ! Event_Value::is_valid( $resolved['value'] ?? [] ) ) {
+				$warnings->add(
+					'interaction_invalid',
+					sprintf( 'Interaction at index %d is invalid: fires_event needs effect "code" and a kebab-case name, and trigger "event" needs a kebab-case "event" name. See elementor://interactions/schema.', $item_index ),
+					$config_id
+				);
+				continue;
+			}
+
 			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $warnings );
 
 			$built[ $item_index ] = $resolved;
@@ -147,37 +156,38 @@ class Interactions_Applier {
 	}
 
 	private function reject_unfired_listeners( array $built_by_config, array $document_tree, array $applied_config_ids, Warnings_Bag $warnings ): array {
-		$fired_events = Fired_Events::collect( $document_tree, $applied_config_ids );
-
-		foreach ( $built_by_config as $items ) {
-			foreach ( $items as $item ) {
-				$fired_event = Event_Value::get_fired_event( $item['value'] ?? [] );
-
-				if ( null !== $fired_event ) {
-					$fired_events[] = $fired_event;
-				}
-			}
-		}
+		$fired_events = array_flip( array_merge(
+			Fired_Events::collect( $document_tree, $applied_config_ids ),
+			...array_values( array_map( [ $this, 'get_fired_events' ], $built_by_config ) )
+		) );
 
 		foreach ( $built_by_config as $config_id => $items ) {
-			foreach ( $items as $item_index => $item ) {
-				$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
+			$built_by_config[ $config_id ] = array_filter(
+				$items,
+				function ( $item, $item_index ) use ( $fired_events, $config_id, $warnings ) {
+					$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
 
-				if ( null === $listened_event || in_array( $listened_event, $fired_events, true ) ) {
-					continue;
-				}
+					if ( null === $listened_event || isset( $fired_events[ $listened_event ] ) ) {
+						return true;
+					}
 
-				unset( $built_by_config[ $config_id ][ $item_index ] );
+					$warnings->add(
+						'interaction_event_not_fired',
+						sprintf( 'Interaction at index %d was not applied: it listens to the event "%s", which no interaction in this document fires. Use the fires_event of an existing interaction, or add the emitter in the same call.', $item_index, $listened_event ),
+						(string) $config_id
+					);
 
-				$warnings->add(
-					'interaction_event_not_fired',
-					sprintf( 'Interaction at index %d was not applied: it listens to the event "%s", which no interaction in this document fires. Use the fires_event of an existing interaction, or add the emitter in the same call.', $item_index, $listened_event ),
-					(string) $config_id
-				);
-			}
+					return false;
+				},
+				ARRAY_FILTER_USE_BOTH
+			);
 		}
 
 		return array_filter( $built_by_config );
+	}
+
+	private function get_fired_events( array $items ): array {
+		return array_filter( array_map( fn( $item ) => Event_Value::get_fired_event( $item['value'] ?? [] ), $items ) );
 	}
 
 	private function is_code_effect_item( array $plain_item ): bool {

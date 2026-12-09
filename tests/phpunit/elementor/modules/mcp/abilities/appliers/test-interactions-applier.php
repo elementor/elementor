@@ -491,6 +491,21 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
 	}
 
+	public function test_apply__event_trigger_without_an_event_name_is_invalid() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->listener_interaction( 'ready' );
+		unset( $interaction['animation']['event'] );
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes() );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
+
 	public function test_apply__rejected_listener_keeps_its_sibling_items() {
 		// Arrange.
 		$applier = $this->make_applier();
