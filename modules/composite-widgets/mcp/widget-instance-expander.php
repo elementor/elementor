@@ -9,7 +9,6 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
-use Elementor\Modules\Mcp\Abilities\Utils\Editor_Settings;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -88,7 +87,6 @@ class Widget_Instance_Expander {
 
 			$instance = $this->factory->create( $definition, $this->get_item_counts( $config_id, $config, $definition, $errors ) );
 			Widget_Preset_Choice::apply( $instance, $config_id, $config, $definition, $errors, $warnings );
-			Editor_Settings::apply_name( $instance, $config_id );
 
 			$config_id_index[ $config_id ] = $instance;
 			$repeated_parts[ $config_id ] = $this->get_repeaters_by_part( $definition );
