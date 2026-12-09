@@ -51,10 +51,7 @@ export function warnAboutOrphanedListeners( orphanedEvents: string[] ) {
 		id: ORPHANED_LISTENERS_NOTIFICATION_ID,
 		message: sprintf(
 			/* translators: %s: comma separated event names */
-			__(
-				'Other interactions listen to the event(s) fired here: %s. Removing this may break them.',
-				'elementor'
-			),
+			__( 'Other interactions listen to the event(s) fired here: %s. They will stop running.', 'elementor' ),
 			orphanedEvents.join( ', ' )
 		),
 	};

@@ -1,15 +1,20 @@
 import * as React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { openEventListenersDeleteDialog } from '../components/event-listeners-delete-dialog';
 import { InteractionsList } from '../components/interactions-list';
 import { PopupStateProvider } from '../contexts/popup-state-context';
 import { type ElementInteractions } from '../types';
-import { findListenersOf, warnAboutOrphanedListeners } from '../utils/interaction-events';
+import { getInteractionsConfig } from '../utils/get-interactions-config';
+import { findListenersOf } from '../utils/interaction-events';
 
 jest.mock( '../utils/interaction-events', () => ( {
 	...jest.requireActual( '../utils/interaction-events' ),
 	findListenersOf: jest.fn( () => [] ),
-	warnAboutOrphanedListeners: jest.fn(),
+} ) );
+
+jest.mock( '../components/event-listeners-delete-dialog', () => ( {
+	openEventListenersDeleteDialog: jest.fn(),
 } ) );
 
 jest.mock( '../utils/get-interactions-config', () => ( {
@@ -308,27 +313,75 @@ describe( 'InteractionsList onPlayInteraction', () => {
 		expect( screen.getByText( 'On page load: Fade In' ) ).toBeInTheDocument();
 	} );
 
-	it( 'warns about orphaned listeners when an interaction that fires an event is removed', () => {
-		// Arrange
-		jest.mocked( findListenersOf ).mockReturnValue( [ 'ready' ] );
-		const interactions = createInteraction( 'load', 'code', 'in', '', 300, 0 );
-		interactions.items[ 0 ].value.animation.value.fires_event = { $$type: 'string', value: 'ready' };
+	describe( 'removing an interaction that fires an event', () => {
+		const renderAndRemoveEmitter = ( onSelectInteractions: jest.Mock ) => {
+			const interactions = createInteraction( 'load', 'code', 'in', '', 300, 0 );
+			interactions.items[ 0 ].value.animation.value.fires_event = {
+				$$type: 'string',
+				value: 'ready',
+			};
 
-		render(
-			<PopupStateProvider>
-				<InteractionsList
-					interactions={ interactions }
-					onSelectInteractions={ jest.fn() }
-					onPlayInteraction={ jest.fn() }
-				/>
-			</PopupStateProvider>
-		);
+			render(
+				<PopupStateProvider>
+					<InteractionsList
+						interactions={ interactions }
+						onSelectInteractions={ onSelectInteractions }
+						onPlayInteraction={ jest.fn() }
+					/>
+				</PopupStateProvider>
+			);
 
-		// Act
-		fireEvent.click( screen.getByLabelText( 'Remove' ) );
+			fireEvent.click( screen.getByLabelText( 'Remove' ) );
 
-		// Assert
-		expect( findListenersOf ).toHaveBeenCalledWith( [ 'ready' ], [ 'test-element-id' ], [] );
-		expect( warnAboutOrphanedListeners ).toHaveBeenCalledWith( [ 'ready' ] );
+			return onSelectInteractions;
+		};
+
+		beforeEach( () => {
+			jest.mocked( openEventListenersDeleteDialog ).mockClear();
+			jest.mocked( getInteractionsConfig ).mockReturnValue( {
+				...jest.mocked( getInteractionsConfig )(),
+				codeInteractionsEnabled: true,
+			} );
+		} );
+
+		it( 'asks for confirmation before removing when other interactions listen to the event', () => {
+			// Arrange
+			jest.mocked( findListenersOf ).mockReturnValue( [ 'ready' ] );
+
+			// Act
+			const onSelectInteractions = jest.fn();
+			renderAndRemoveEmitter( onSelectInteractions );
+
+			// Assert
+			expect( findListenersOf ).toHaveBeenCalledWith( [ 'ready' ], [ 'test-element-id' ], [] );
+			expect( openEventListenersDeleteDialog ).toHaveBeenCalledWith( [ 'ready' ], expect.any( Function ) );
+			expect( onSelectInteractions ).not.toHaveBeenCalled();
+		} );
+
+		it( 'removes the interaction once the dialog is confirmed', () => {
+			// Arrange
+			jest.mocked( findListenersOf ).mockReturnValue( [ 'ready' ] );
+			const onSelectInteractions = jest.fn();
+			renderAndRemoveEmitter( onSelectInteractions );
+
+			// Act
+			jest.mocked( openEventListenersDeleteDialog ).mock.calls[ 0 ][ 1 ]();
+
+			// Assert
+			expect( onSelectInteractions ).toHaveBeenCalledWith( expect.objectContaining( { items: [] } ) );
+		} );
+
+		it( 'removes immediately without a dialog when nothing listens to the event', () => {
+			// Arrange
+			jest.mocked( findListenersOf ).mockReturnValue( [] );
+
+			// Act
+			const onSelectInteractions = jest.fn();
+			renderAndRemoveEmitter( onSelectInteractions );
+
+			// Assert
+			expect( openEventListenersDeleteDialog ).not.toHaveBeenCalled();
+			expect( onSelectInteractions ).toHaveBeenCalledWith( expect.objectContaining( { items: [] } ) );
+		} );
 	} );
 } );

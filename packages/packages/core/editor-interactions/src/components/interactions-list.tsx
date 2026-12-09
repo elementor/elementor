@@ -8,7 +8,8 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useInteractionsContext } from '../contexts/interactions-context';
 import { InteractionItemContextProvider } from '../contexts/interactions-item-context';
 import type { ElementInteractions, InteractionItemPropValue, InteractionItemValue } from '../types';
-import { findListenersOf, getFiredEvents, warnAboutOrphanedListeners } from '../utils/interaction-events';
+import { getInteractionsConfig } from '../utils/get-interactions-config';
+import { findListenersOf, getFiredEvents } from '../utils/interaction-events';
 import { buildDisplayLabel, createDefaultInteractionItem, extractString } from '../utils/prop-value-utils';
 import {
 	dispatchScrollInteraction,
@@ -16,6 +17,7 @@ import {
 	syncGridOverlay,
 } from '../utils/scroll-interaction-event';
 import { trackInteractionCreated } from '../utils/tracking';
+import { openEventListenersDeleteDialog } from './event-listeners-delete-dialog';
 import { DEFAULT_VALUES } from './interaction-details';
 import { InteractionsHeaderSlot } from './interactions-header-location';
 import { InteractionsListItem } from './interactions-list-item';
@@ -86,13 +88,18 @@ export function InteractionsList( props: InteractionListProps ) {
 			meta?: SetRepeaterValuesMeta< InteractionItemPropValue >
 		) => {
 			if ( meta?.action?.type === 'remove' ) {
-				warnAboutOrphanedListeners(
-					findListenersOf(
-						getFiredEvents( interactions ),
-						[ elementId ],
-						getFiredEvents( { ...interactions, items: newItems } )
-					)
+				const orphanedEvents = findListenersOf(
+					getFiredEvents( interactions ),
+					[ elementId ],
+					getFiredEvents( { ...interactions, items: newItems } )
 				);
+
+				if ( orphanedEvents.length && getInteractionsConfig().codeInteractionsEnabled ) {
+					openEventListenersDeleteDialog( orphanedEvents, () =>
+						handleUpdateInteractions( { ...interactions, items: newItems } )
+					);
+					return;
+				}
 			}
 			handleUpdateInteractions( {
 				...interactions,
