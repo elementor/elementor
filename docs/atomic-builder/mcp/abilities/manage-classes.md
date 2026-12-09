@@ -39,30 +39,34 @@ Always read `elementor://global-classes` first to avoid duplicate labels and to 
 
 | action | Required fields | Notes |
 |--------|-----------------|-------|
-| `create` | `label`, `css` | `css` is `{ property: value }` map; server generates internal `g-*` id |
-| `update` | `id`, `label`, `css` | `id` from `elementor://global-classes` key |
-| `delete` | `id` | Removes class from kit |
+| `create` | `label`, `css` | Server generates internal `g-*` id |
+| `update` | `id` or `label` | `id` from `elementor://global-classes` key. Optional `css`, `mode`; `label` is renamed when both are sent |
+| `delete` | `id` or `label` | Removes class from kit |
 
 ### css format
 
-Raw CSS declarations as a property → value object:
+Plain CSS string. Supports `&:hover` / `&:focus` / `&:active` nesting and `@media(--breakpoint)` blocks. Declarations outside a `@media` block target desktop.
 
 ```json
 {
   "action": "create",
   "label": "hero-heading",
-  "css": {
-    "font-size": "3.5rem",
-    "font-weight": "700",
-    "color": "var(--brand-primary)"
-  }
+  "css": "font-size: 3.5rem; color: var(--brand-primary); &:hover { color: #000; } @media(--mobile) { font-size: 2rem; }"
 }
 ```
 
 - Use variable **labels** in `var(--label)` — must exist in `elementor://global-variables`
-- `null` or `"null"` value resets a property
 - Invalid variable references → `invalid_css` error
 - Shorthand may produce `custom_css` fallback (base64-stored)
+
+### Update mode
+
+| mode | Behavior |
+|------|----------|
+| `patch` (default) | Merges into existing variants. `prop: null` removes a prop; `all: null` wipes the variant |
+| `replace` | Discards existing variants **only for the breakpoints present in `css`**, then stores the new ones. `null` values have no effect |
+
+Breakpoints absent from `css` are kept in both modes. To clear a breakpoint, send an empty block for it, e.g. `@media(--mobile) { }`.
 
 ### Label-based references elsewhere
 

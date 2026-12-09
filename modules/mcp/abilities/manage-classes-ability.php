@@ -78,7 +78,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 				'properties' => [
 					'operations' => [
 						'type' => 'array',
-						'description' => 'Bulk operations (1–50). Each item requires action. create needs label and css. update/delete need id or label (both unique identifiers; label is also updated if provided on update). Use mode to control merge behaviour on update (patch = upsert, replace = overwrite breakpoint).',
+						'description' => 'Bulk operations (1–50). Each item requires action. create needs label and css. update/delete need id or label (both unique identifiers; label is also updated if provided on update). Use mode to control merge behaviour on update (patch = upsert, replace = overwrite only the breakpoints present in css).',
 						'items' => [
 							'type' => 'object',
 							'required' => [ 'action' ],
@@ -97,7 +97,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 									'type' => 'string',
 									'enum' => [ 'patch', 'replace' ],
 									'default' => 'patch',
-									'description' => 'patch (default): upsert variants, preserving untouched ones; null/all:null deletions apply. replace: discard all variants for the affected breakpoints, then store new ones; null values have no effect.',
+									'description' => 'patch (default): upsert variants, preserving untouched ones; null/all:null deletions apply. replace: discard all variants for the breakpoints present in css, then store new ones; breakpoints absent from css are kept, so send an empty block (e.g. @media(--mobile) { }) to clear one; null values have no effect.',
 								],
 							],
 						],
