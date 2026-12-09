@@ -5,7 +5,7 @@ export type MyWidgetsSectionStatus = 'listed' | 'empty' | 'promotion';
 export type MyWidgetsSectionProps = {
 	searchQuery?: string;
 	onClearSearch?: () => void;
-	onStatusChange?: ( status: MyWidgetsSectionStatus ) => void;
+	onStatusChange?: ( status: MyWidgetsSectionStatus, resultsCount: number ) => void;
 };
 
 export type MyWidgetsSection = {

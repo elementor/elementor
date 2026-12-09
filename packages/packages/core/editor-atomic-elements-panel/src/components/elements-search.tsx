@@ -8,9 +8,10 @@ type Props = {
 	isSearching: boolean;
 	onChange: ( value: string ) => void;
 	resultsCount?: number;
+	id?: string;
 };
 
-const INPUT_ID = 'elementor-panel-elements-search-input';
+const DEFAULT_INPUT_ID = 'elementor-panel-elements-search-input';
 
 const VISUALLY_HIDDEN_SX = {
 	position: 'absolute',
@@ -20,10 +21,10 @@ const VISUALLY_HIDDEN_SX = {
 	clip: 'rect(0 0 0 0)',
 };
 
-export function ElementsSearch( { value, isSearching, onChange, resultsCount }: Props ) {
+export function ElementsSearch( { value, isSearching, onChange, resultsCount, id = DEFAULT_INPUT_ID }: Props ) {
 	return (
 		<div id="elementor-panel-elements-search-area" className="e-atomic-elements-search">
-			<label htmlFor={ INPUT_ID } className="screen-reader-text">
+			<label htmlFor={ id } className="screen-reader-text">
 				{ __( 'Search Widget:', 'elementor' ) }
 			</label>
 			<TextField
@@ -32,7 +33,7 @@ export function ElementsSearch( { value, isSearching, onChange, resultsCount }: 
 				type="search"
 				// The field has its own clear button, so hide the browser's built-in one.
 				sx={ { '& input::-webkit-search-cancel-button': { display: 'none' } } }
-				id={ INPUT_ID }
+				id={ id }
 				value={ value }
 				placeholder={ __( 'Search…', 'elementor' ) }
 				autoComplete="off"

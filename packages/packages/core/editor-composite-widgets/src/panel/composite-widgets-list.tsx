@@ -6,6 +6,7 @@ import { Box } from '@elementor/ui';
 import { type CompositeWidgetDefinition } from '../types';
 import { buildCompositeDropModel } from './build-composite-drop-model';
 import { CompositeWidgetItem } from './composite-widget-item';
+import { filterCompositeWidgets } from './filter-composite-widgets';
 import { useListedCompositeWidgets } from './use-listed-composite-widgets';
 
 export type RenderCompositeWidgetItem = ( definition: CompositeWidgetDefinition ) => React.ReactNode;
@@ -43,11 +44,10 @@ export function CompositeWidgetsList( {
 		return null;
 	}
 
-	const query = searchQuery.trim().toLowerCase();
-	const matches = definitions.filter( ( { title } ) => title.toLowerCase().includes( query ) );
+	const matches = filterCompositeWidgets( definitions, searchQuery );
 
 	if ( ! matches.length ) {
-		return <NoSearchResults searchValue={ searchQuery.trim() } onClear={ onClearSearch } />;
+		return onClearSearch ? <NoSearchResults searchValue={ searchQuery.trim() } onClear={ onClearSearch } /> : null;
 	}
 
 	return (

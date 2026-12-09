@@ -5,22 +5,29 @@ import { hasProInstalled } from '@elementor/utils';
 
 import { CompositeWidgetsList } from './composite-widgets-list';
 import { CompositeWidgetsPromo } from './composite-widgets-promo';
+import { filterCompositeWidgets } from './filter-composite-widgets';
 import { useListedCompositeWidgets } from './use-listed-composite-widgets';
 
-export function CompositeWidgetsSection( { searchQuery, onClearSearch, onStatusChange }: MyWidgetsSectionProps ) {
-	const hasWidgets = useListedCompositeWidgets().length > 0;
-	const hasPro = hasProInstalled();
-	const status = getStatus( hasPro, hasWidgets );
+export function CompositeWidgetsSection( {
+	searchQuery = '',
+	onClearSearch,
+	onStatusChange,
+}: MyWidgetsSectionProps ) {
+	const definitions = useListedCompositeWidgets();
+	const status = getStatus( hasProInstalled(), definitions.length > 0 );
+	const resultsCount = filterCompositeWidgets( definitions, searchQuery ).length;
 
 	useEffect( () => {
-		onStatusChange?.( status );
-	}, [ status, onStatusChange ] );
+		onStatusChange?.( status, resultsCount );
+	}, [ status, resultsCount, onStatusChange ] );
 
 	if ( status === 'promotion' ) {
 		return <CompositeWidgetsPromo />;
 	}
 
-	return status === 'listed' ? <CompositeWidgetsList searchQuery={ searchQuery } onClearSearch={ onClearSearch } /> : null;
+	return status === 'listed' ? (
+		<CompositeWidgetsList searchQuery={ searchQuery } onClearSearch={ onClearSearch } />
+	) : null;
 }
 
 function getStatus( hasPro: boolean, hasWidgets: boolean ): MyWidgetsSectionStatus {

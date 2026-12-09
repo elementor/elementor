@@ -52,6 +52,6 @@ describe( 'CompositeWidgetsSection', () => {
 
 		// Assert.
 		expect( container ).toBeEmptyDOMElement();
-		expect( onStatusChange ).toHaveBeenCalledWith( 'empty' );
+		expect( onStatusChange ).toHaveBeenCalledWith( 'empty', 0 );
 	} );
 } );
