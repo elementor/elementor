@@ -36,20 +36,6 @@ use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use PHPUnit\Framework\TestCase;
 
-$test_code_effect_apply_filters = null;
-
-if ( ! function_exists( 'apply_filters' ) ) {
-	function apply_filters( $tag, $value, ...$args ) {
-		global $test_code_effect_apply_filters;
-
-		if ( is_callable( $test_code_effect_apply_filters ) ) {
-			return call_user_func( $test_code_effect_apply_filters, $tag, $value, ...$args );
-		}
-
-		return $value;
-	}
-}
-
 class Test_Interactions_Applier_Code_Effect extends TestCase {
 
 	private function make_plain_values_resolver(): Plain_Values_Resolver {
@@ -353,10 +339,9 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		// Arrange.
 		$stored = $this->stored_code_effect_item( 'int-filter', 0, [ 'Reveal' ] );
 		$interaction = $this->code_effect_interaction( [ $this->code_option( 'Reveal' ) ], 0, 'int-filter' );
-		global $test_code_effect_apply_filters;
-		$test_code_effect_apply_filters = function ( $tag, $warnings, $resolved, $stored_item ) use ( $stored ) {
-			$this->assertSame( 'elementor/mcp/interactions/code_effect_warnings', $tag );
-			$this->assertSame( $stored, $stored_item );
+		$received_stored_item = null;
+		$listener = function ( $warnings, $resolved, $stored_item ) use ( &$received_stored_item ) {
+			$received_stored_item = $stored_item;
 
 			return [
 				[
@@ -369,13 +354,16 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 				],
 			];
 		};
+		add_filter( 'elementor/mcp/interactions/code_effect_warnings', $listener, 10, 3 );
 
 		// Act.
 		[ , , $codes ] = $this->apply( $interaction, [ 'int-filter' => $stored ] );
-		$test_code_effect_apply_filters = null;
+		remove_filter( 'elementor/mcp/interactions/code_effect_warnings', $listener, 10 );
 
 		// Assert.
+		$this->assertSame( $stored, $received_stored_item );
 		$this->assertContains( 'code_effect_custom_warning', $codes );
+		$this->assertNotContains( '', $codes );
 	}
 
 	public function test_apply__rejects_code_effect_when_experiment_is_inactive() {

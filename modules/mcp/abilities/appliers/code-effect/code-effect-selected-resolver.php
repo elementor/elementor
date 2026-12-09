@@ -172,10 +172,7 @@ class Code_Effect_Selected_Resolver {
 		return is_array( $options ) ? array_values( $options ) : [];
 	}
 
-	/**
-	 * @param array<int, array<string, mixed>> $options
-	 */
-	private function index_of_option_name( ?string $name, array $options ): int|false {
+	private function index_of_option_name( ?string $name, array $options ) {
 		if ( ! is_string( $name ) || '' === $name ) {
 			return false;
 		}

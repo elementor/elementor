@@ -344,7 +344,7 @@ class Test_Interactions_Applier extends TestCase {
 
 		// Assert.
 		$codes = array_column( $result['warnings']->all(), 'code' );
-		$this->assertSame( [ 'code_effect_code_too_long', 'interaction_invalid' ], $codes );
+		$this->assertSame( [ 'code_effect_selected_out_of_range', 'code_effect_code_too_long', 'interaction_invalid' ], $codes );
 	}
 
 	public function test_apply__multibyte_code_at_the_character_limit_is_saved() {

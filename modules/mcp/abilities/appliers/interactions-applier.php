@@ -26,14 +26,10 @@ class Interactions_Applier {
 
 	private Closure $is_code_interactions_active;
 
-	/** @var array<string, array> */
 	private array $stored_code_effects;
 
 	private Closure $user_has_unfiltered_html;
 
-	/**
-	 * @param array<string, array> $stored_code_effects
-	 */
 	public function __construct(
 		?Plain_Values_Resolver $plain_values_resolver = null,
 		?Closure $is_code_interactions_active = null,
