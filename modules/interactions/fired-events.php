@@ -17,6 +17,31 @@ class Fired_Events {
 		return self::collect_by( $elements, $excluded_element_ids, [ Event_Value::class, 'get_listened_event' ] );
 	}
 
+	public static function collect_by_interaction_id( array $elements ): array {
+		$events = [];
+
+		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+
+			foreach ( array_filter( Interactions_Decoder::get_items( $element['interactions'] ?? [] ), 'is_array' ) as $item ) {
+				$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+				$event = Event_Value::get_fired_event( $item['value'] ?? [] );
+
+				if ( is_string( $interaction_id ) && null !== $event ) {
+					$events[ $interaction_id ] = $event;
+				}
+			}
+
+			if ( is_array( $element['elements'] ?? null ) ) {
+				$events = array_merge( $events, self::collect_by_interaction_id( $element['elements'] ) );
+			}
+		}
+
+		return $events;
+	}
+
 	private static function collect_by( array $elements, array $excluded_element_ids, callable $read_event ): array {
 		$events = [];
 
