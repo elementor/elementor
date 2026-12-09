@@ -488,6 +488,20 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertSame( 'interaction_event_not_fired', $warnings[0]['code'] ?? null );
 		$this->assertSame( 'hero', $warnings[0]['config_id'] ?? null );
 		$this->assertStringContainsString( '"ready"', $warnings[0]['message'] ?? '' );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
+
+	public function test_apply__rejected_listener_keeps_its_sibling_items() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $this->valid_interaction(), $this->listener_interaction( 'ready' ) ] ] );
+
+		// Assert.
+		$this->assertSame( [ 'interaction_event_not_fired' ], $result['warnings']->codes() );
+		$this->assertCount( 1, $index['hero']['interactions']['items'] );
 	}
 
 	public function test_apply__listener_is_quiet_when_the_event_is_fired_in_the_same_call() {
@@ -547,6 +561,7 @@ class Test_Interactions_Applier extends TestCase {
 		// Assert.
 		$codes = array_column( $result['warnings']->all(), 'code' );
 		$this->assertSame( [ 'interaction_event_not_fired' ], $codes );
+		$this->assertArrayNotHasKey( 'interactions', $index['card'] );
 	}
 
 	public function test_apply__item_warnings_filter_results_are_added_per_resolved_item() {

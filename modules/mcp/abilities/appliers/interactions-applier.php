@@ -81,13 +81,16 @@ class Interactions_Applier {
 			}
 
 			$built_by_config[ $config_id ] = $built_items;
+		}
+
+		$built_by_config = $this->reject_unfired_listeners( $built_by_config, $document_tree, array_keys( $interactions ), $warnings );
+
+		foreach ( $built_by_config as $config_id => $built_items ) {
 			$index[ $config_id ]['interactions'] = [
 				'items' => array_values( $built_items ),
 				'version' => Interactions_Schema::get_interactions_schema()['version'],
 			];
 		}
-
-		$this->add_unfired_listener_warnings( $built_by_config, $document_tree, array_keys( $interactions ), $warnings );
 
 		return [
 			'error' => null,
@@ -143,7 +146,7 @@ class Interactions_Applier {
 		}
 	}
 
-	private function add_unfired_listener_warnings( array $built_by_config, array $document_tree, array $applied_config_ids, Warnings_Bag $warnings ): void {
+	private function reject_unfired_listeners( array $built_by_config, array $document_tree, array $applied_config_ids, Warnings_Bag $warnings ): array {
 		$fired_events = Fired_Events::collect( $document_tree, $applied_config_ids );
 
 		foreach ( $built_by_config as $items ) {
@@ -160,15 +163,21 @@ class Interactions_Applier {
 			foreach ( $items as $item_index => $item ) {
 				$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
 
-				if ( null !== $listened_event && ! in_array( $listened_event, $fired_events, true ) ) {
-					$warnings->add(
-						'interaction_event_not_fired',
-						sprintf( 'Interaction at index %d listens to the event "%s", but no code effect in this document fires it. The listener is removed on save.', $item_index, $listened_event ),
-						(string) $config_id
-					);
+				if ( null === $listened_event || in_array( $listened_event, $fired_events, true ) ) {
+					continue;
 				}
+
+				unset( $built_by_config[ $config_id ][ $item_index ] );
+
+				$warnings->add(
+					'interaction_event_not_fired',
+					sprintf( 'Interaction at index %d was not applied: it listens to the event "%s", which no interaction in this document fires. Use the fires_event of an existing interaction, or add the emitter in the same call.', $item_index, $listened_event ),
+					(string) $config_id
+				);
 			}
 		}
+
+		return array_filter( $built_by_config );
 	}
 
 	private function is_code_effect_item( array $plain_item ): bool {
