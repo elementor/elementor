@@ -59,7 +59,6 @@ export default [
 			'local-site/',
 			'.ddev-wp/**',
 			'tmp/',
-			'tmp/**',
 			'8888/',
 			'8889/',
 			'data/languages/',
