@@ -113,8 +113,9 @@ describe( 'ChoosePath page', () => {
 	it.each( NEXT_STEP_CASES )( 'Continue setup goes to the next step of the variant (%s, Hello active: %s)', ( variant, isHelloThemeActivated, expected ) => {
 		renderPage( { variant, isHelloThemeActivated } );
 
-		fireEvent.click( screen.getByText( CONTINUE_TITLE ) );
+		const notPrevented = fireEvent.click( screen.getByText( CONTINUE_TITLE ) );
 
+		expect( notPrevented ).toBe( false );
 		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
 		expect( mockNavigate ).toHaveBeenCalledWith( expected );
 	} );

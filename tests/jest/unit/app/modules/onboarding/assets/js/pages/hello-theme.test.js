@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import HelloTheme from 'elementor/app/modules/onboarding/assets/js/pages/hello-theme';
-import { OnboardingContext } from 'elementor/app/modules/onboarding/assets/js/context/context';
+import { OnboardingContext, ContextProvider } from 'elementor/app/modules/onboarding/assets/js/context/context';
 import { OnboardingEventTracking } from 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tracking';
 
 const mockNavigate = jest.fn();
@@ -11,8 +11,10 @@ jest.mock( '@reach/router', () => ( {
 	useNavigate: () => mockNavigate,
 } ) );
 
+let mockAjaxState = { status: 'initial' };
+
 jest.mock( 'elementor-app/hooks/use-ajax', () => () => ( {
-	ajaxState: { status: 'initial' },
+	ajaxState: mockAjaxState,
 	setAjax: jest.fn(),
 } ) );
 
@@ -66,6 +68,7 @@ describe( 'HelloTheme page routing', () => {
 		global.__ = ( text ) => text;
 		global.elementorCommon = { events: { dispatchEvent: jest.fn() } };
 		mockLayoutProps = null;
+		mockAjaxState = { status: 'initial' };
 		jest.clearAllMocks();
 	} );
 
@@ -114,5 +117,35 @@ describe( 'HelloTheme page routing', () => {
 
 		expect( mockNavigate ).not.toHaveBeenCalled();
 		expect( mockLayoutProps.nextStep ).toBe( 'chooseFeatures' );
+	} );
+
+	it.each( [
+		[ 'choice_after_theme', 'onboarding/choosePath' ],
+		[ 'choice_after_connect', 'onboarding/chooseFeatures' ],
+	] )( 'navigates once with a push after Hello install succeeds in %s', ( variant, expected ) => {
+		global.elementorAppConfig = {
+			hasPro: false,
+			onboarding: {
+				flow: { variant },
+				eventPlacement: 'onboarding',
+				helloInstalled: true,
+				helloActivated: false,
+				isLibraryConnected: true,
+				siteName: 'Site',
+				siteLogo: null,
+			},
+		};
+
+		mockAjaxState = { status: 'success', response: { helloThemeActivated: true } };
+
+		render(
+			<ContextProvider>
+				<HelloTheme />
+			</ContextProvider>,
+		);
+
+		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
+		expect( mockNavigate ).toHaveBeenCalledWith( expected );
+		expect( mockNavigate.mock.calls[ 0 ] ).toHaveLength( 1 );
 	} );
 } );
