@@ -15,9 +15,7 @@ const PLACEHOLDER_SCSS_PATH = path.resolve(
 
 const readPlaceholderFinderWidthsPx = (): { compact: number; full: number } => {
 	const scss = fs.readFileSync( PLACEHOLDER_SCSS_PATH, 'utf8' );
-	const withLeadingInsetMatch = scss.match(
-		/\.e-one-secondary-bar-placeholder__finder\s*\{\s*width:\s*(\d+)px/
-	);
+	const withLeadingInsetMatch = scss.match( /\.e-one-secondary-bar-placeholder__finder\s*\{\s*width:\s*(\d+)px/ );
 	const compactMatch = scss.match( /&--after-addons\s*\{\s*width:\s*(\d+)px/ );
 
 	if ( ! withLeadingInsetMatch?.[ 1 ] || ! compactMatch?.[ 1 ] ) {
