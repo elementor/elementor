@@ -1,5 +1,6 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import { __ } from '@wordpress/i18n';
 
 import { ConsentModal } from '@elementor/ai-consent-modal';
 import { restoreSdkSidebar, toggleSdkSidebar } from './scanner/open-angie';
@@ -38,8 +39,8 @@ const showConsentModal = ( onConsented ) => {
 	root.render(
 		createElement( ConsentModal, {
 			open: true,
-			title: 'Ask AI about this site',
-			description: 'Ask AI to build pages, layouts, widgets, and more directly in Elementor.',
+			title: __( 'Ask AI about this site', 'elementor' ),
+			description: __( 'Ask AI to build pages, layouts, widgets, and more directly in Elementor.', 'elementor' ),
 			imageUrl: 'https://assets.elementor.com/packages/v1/images/angie-top-bar-promotion-modal-0926.png',
 			canSaveSiteConsent: Boolean( window.elementorAdminAngieToggleConfig?.canSaveSiteConsent ),
 			onClose: unmountConsentModal,

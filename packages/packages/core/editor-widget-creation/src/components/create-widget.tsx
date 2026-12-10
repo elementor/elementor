@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { ConsentModal } from '@elementor/ai-consent-modal';
 import { isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';
+import { useColorScheme } from '@elementor/editor-ui';
 import { trackEvent } from '@elementor/events';
 import { __ } from '@wordpress/i18n';
 
@@ -32,7 +33,13 @@ const getCanSaveSiteConsent = (): boolean => {
 	return config?.canSaveSiteConsent ?? true;
 };
 
+<<<<<<< HEAD
 function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalProps ) {
+=======
+function CreateWidgetModal( { entryPoint, prompt, mode, onClose }: CreateWidgetModalProps ) {
+	const colorScheme = useColorScheme();
+
+>>>>>>> 7ec4941aa7 ([ED-26819] Address review: i18n, dark-mode theme, editor-mcp BC re-export)
 	const handleClose = () => {
 		trackEvent( {
 			eventName: ANGIE_INSTALL_ABANDONED_EVENT,
@@ -65,6 +72,7 @@ function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalPr
 			) }
 			imageUrl={ ANGIE_MODAL_PROMOTION_IMAGE_URL }
 			canSaveSiteConsent={ getCanSaveSiteConsent() }
+			colorScheme={ colorScheme }
 			onClose={ handleClose }
 			onConsented={ handleConsented }
 		/>
