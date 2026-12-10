@@ -20,7 +20,6 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 	const KEY_PATTERN = '/^[a-zA-Z_][a-zA-Z0-9_]{0,31}$/D';
 
 	const CONTROL_VALUE_TYPES = [
-		'number' => 'number',
 		'size' => 'size',
 		'text' => 'string',
 		'select' => 'string',
@@ -28,7 +27,7 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		'switch' => 'boolean',
 	];
 
-	const NUMERIC_CONTROLS = [ 'number', 'size' ];
+	const NUMERIC_CONTROLS = [ 'size' ];
 
 	const VALUE_FIELDS = [ 'value', 'default' ];
 
@@ -57,13 +56,13 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 			'control' => String_Prop_Type::make()
 				->enum( self::controls() )
 				->required()
-				->description( 'Field control. number holds unitless numbers, size holds a number with a unit and must be used for any value measured in a unit such as ms, s, px, % or deg, text and select hold strings, color holds a color, switch holds a boolean' ),
+				->description( 'Field control. size holds a number and is the only numeric control, set units for a value measured in ms, s, px, % or deg and leave units out for a plain count or ratio, text and select hold strings, color holds a color, switch holds a boolean' ),
 			'value' => $this->make_value_prop_type()->description( 'Current value passed to the code' ),
 			'default' => $this->make_value_prop_type()->description( 'Value restored when the user resets the field' ),
-			'min' => Number_Prop_Type::make()->float()->description( 'Minimum for number and size controls' ),
-			'max' => Number_Prop_Type::make()->float()->description( 'Maximum for number and size controls' ),
-			'step' => Number_Prop_Type::make()->float()->description( 'Step for number and size controls' ),
-			'units' => String_Array_Prop_Type::make()->description( 'Units the user can pick for size controls, for example ms, s, px or deg. Required for size controls. The first one is used when value is a plain number' ),
+			'min' => Number_Prop_Type::make()->float()->description( 'Minimum for size controls' ),
+			'max' => Number_Prop_Type::make()->float()->description( 'Maximum for size controls' ),
+			'step' => Number_Prop_Type::make()->float()->description( 'Step for size controls' ),
+			'units' => String_Array_Prop_Type::make()->description( 'Units the user can pick for size controls, for example ms, s, px or deg. Leave out for a unitless number. The first one is used when value is a plain number' ),
 			'options' => String_Array_Prop_Type::make()->description( 'Allowed values for select controls' ),
 		];
 	}
@@ -141,10 +140,6 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 			return false;
 		}
 
-		if ( 'number' === $expected_type ) {
-			return $this->is_within_range( $value, (float) $field_value['value'] );
-		}
-
 		if ( 'size' === $expected_type ) {
 			return $this->is_valid_size( $value, $field_value['value'] );
 		}
@@ -161,7 +156,11 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 
 		return is_numeric( $size['size'] ?? null )
 			&& $this->is_within_range( $value, (float) $size['size'] )
-			&& ( empty( $units ) || in_array( $size['unit'] ?? null, $units, true ) );
+			&& in_array( $size['unit'] ?? null, $this->get_allowed_units( $units ), true );
+	}
+
+	private function get_allowed_units( array $units ): array {
+		return empty( $units ) ? [ Size_Constants::UNIT_CUSTOM ] : $units;
 	}
 
 	private function get_units( array $value ): array {

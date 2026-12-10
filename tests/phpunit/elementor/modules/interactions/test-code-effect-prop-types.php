@@ -281,8 +281,10 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		return [
 			'value type does not match the control' => [ [ 'value' => $this->string_prop( 'wide' ) ] ],
 			'default type does not match the control' => [ [ 'default' => [ '$$type' => 'boolean', 'value' => true ] ] ],
-			'number above max' => [ [ 'value' => [ '$$type' => 'number', 'value' => 3 ] ] ],
-			'number below min' => [ [ 'value' => [ '$$type' => 'number', 'value' => 0.5 ] ] ],
+			'size above max' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 3, 'unit' => 'custom' ] ] ] ],
+			'size below min' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 0.5, 'unit' => 'custom' ] ] ] ],
+			'number control' => [ [ 'control' => $this->string_prop( 'number' ) ] ],
+			'size with a unit when no units are declared' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'px' ] ] ] ],
 			'unknown control' => [ [ 'control' => $this->string_prop( 'dial' ) ] ],
 			'invalid key' => [ [ 'key' => $this->string_prop( '1bad-key' ) ] ],
 			'label over the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT + 1 ) ) ] ],
@@ -342,14 +344,14 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 
 	public function valid_params(): array {
 		return [
-			'number within range' => [ [] ],
+			'unitless size within range' => [ [] ],
 			'size within range and allowed units' => [ $this->size_overrides() ],
 			'label at the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT ) ) ] ],
 			'min equal to max' => [ [
 				'min' => [ '$$type' => 'number', 'value' => 1.5 ],
 				'max' => [ '$$type' => 'number', 'value' => 1.5 ],
-				'value' => [ '$$type' => 'number', 'value' => 1.5 ],
-				'default' => [ '$$type' => 'number', 'value' => 1.5 ],
+				'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'custom' ] ],
+				'default' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'custom' ] ],
 			] ],
 			'select with options at the limit' => [ [
 				'control' => $this->string_prop( 'select' ),

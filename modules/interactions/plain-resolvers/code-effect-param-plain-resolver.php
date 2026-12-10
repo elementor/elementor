@@ -9,6 +9,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Array_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -144,8 +145,8 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 	}
 
 	private function resolve_size( $value, array $units ): ?array {
-		if ( is_numeric( $value ) && ! empty( $units ) ) {
-			return Size_Prop_Type::generate( $this->size_value( $value, $units[0] ) );
+		if ( is_numeric( $value ) ) {
+			return Size_Prop_Type::generate( $this->size_value( $value, $units[0] ?? Size_Constants::UNIT_CUSTOM ) );
 		}
 
 		if ( is_array( $value ) && is_numeric( $value['size'] ?? null ) && is_string( $value['unit'] ?? null ) ) {
@@ -159,8 +160,6 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		switch ( $value_type ) {
 			case Size_Prop_Type::get_key():
 				return $this->resolve_size( $value, $units );
-			case Number_Prop_Type::get_key():
-				return is_numeric( $value ) ? Number_Prop_Type::generate( (float) $value ) : null;
 			case Color_Prop_Type::get_key():
 				return is_string( $value ) ? Color_Prop_Type::generate( $value ) : null;
 			case Boolean_Prop_Type::get_key():

@@ -106,9 +106,9 @@ trait Interactions_Utils {
 		$value = array_merge( [
 			'key' => [ '$$type' => 'string', 'value' => 'scale' ],
 			'label' => [ '$$type' => 'string', 'value' => 'Scale' ],
-			'control' => [ '$$type' => 'string', 'value' => 'number' ],
-			'value' => [ '$$type' => 'number', 'value' => 1.2 ],
-			'default' => [ '$$type' => 'number', 'value' => 1.1 ],
+			'control' => [ '$$type' => 'string', 'value' => 'size' ],
+			'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.2, 'unit' => 'custom' ] ],
+			'default' => [ '$$type' => 'size', 'value' => [ 'size' => 1.1, 'unit' => 'custom' ] ],
 			'min' => [ '$$type' => 'number', 'value' => 1 ],
 			'max' => [ '$$type' => 'number', 'value' => 2 ],
 			'step' => [ '$$type' => 'number', 'value' => 0.05 ],
