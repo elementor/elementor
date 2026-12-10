@@ -1,13 +1,14 @@
 import { httpService } from '@elementor/http-client';
 
 import { getLoadSidebarOptions } from '../boot-angie-sdk';
-import { fetchSessionToken, isSessionAuthEnabled } from '../session-token';
+import { fetchSessionToken } from '../session-token';
 
 jest.mock( '@elementor/http-client', () => ( {
 	httpService: jest.fn(),
 } ) );
 
 jest.mock( '@elementor/editor-angie-sdk', () => ( {
+	...jest.requireActual( '../../../../libs/editor-angie-sdk/src/session-token' ),
 	EDITOR_ANGIE_APP_ID: 'elementor-editor-core',
 	LAYOUT_SIDEBAR: 'sidebar',
 } ) );
@@ -24,7 +25,6 @@ const mockedHttpService = httpService as jest.MockedFunction< typeof httpService
 
 describe( 'angie session token', () => {
 	afterEach( () => {
-		delete window.elementorEditorAngie;
 		jest.clearAllMocks();
 	} );
 
@@ -54,36 +54,11 @@ describe( 'angie session token', () => {
 		expect( token ).toBeNull();
 	} );
 
-	it( 'should be disabled when the editor config has no session auth flag', () => {
-		// Arrange.
-		window.elementorEditorAngie = { isExperimentActive: true };
-
-		// Act.
-		const isEnabled = isSessionAuthEnabled();
-
-		// Assert.
-		expect( isEnabled ).toBe( false );
-	} );
-
-	it( 'should pass getSessionToken to the sidebar when session auth is enabled', () => {
-		// Arrange.
-		window.elementorEditorAngie = { isSessionAuthEnabled: true };
-
+	it( 'should pass getSessionToken to the sidebar', () => {
 		// Act.
 		const options = getLoadSidebarOptions();
 
 		// Assert.
 		expect( options.callbacks?.getSessionToken ).toBe( fetchSessionToken );
-	} );
-
-	it( 'should not pass callbacks to the sidebar when session auth is disabled', () => {
-		// Arrange.
-		window.elementorEditorAngie = { isSessionAuthEnabled: false };
-
-		// Act.
-		const options = getLoadSidebarOptions();
-
-		// Assert.
-		expect( options.callbacks ).toBeUndefined();
 	} );
 } );

@@ -14,10 +14,6 @@ class Angie_Session_Token {
 
 	const REST_ROUTE = '/angie/session-token';
 
-	const ENABLED_FILTER = 'elementor/ai/angie/session_auth_enabled';
-
-	const ENABLED_CONSTANT = 'ELEMENTOR_ANGIE_SESSION_AUTH';
-
 	const UPSTREAM_ENDPOINT = 'session/connect-exchange';
 
 	const BAD_GATEWAY_STATUS = 502;
@@ -28,17 +24,7 @@ class Angie_Session_Token {
 
 	const APP_ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
 
-	public static function is_enabled(): bool {
-		$default = defined( self::ENABLED_CONSTANT ) && constant( self::ENABLED_CONSTANT );
-
-		return (bool) apply_filters( self::ENABLED_FILTER, $default );
-	}
-
 	public function register_route(): void {
-		if ( ! self::is_enabled() ) {
-			return;
-		}
-
 		register_rest_route( self::REST_NAMESPACE, self::REST_ROUTE, [
 			'methods'             => 'POST',
 			'callback'            => fn( \WP_REST_Request $request ) => $this->handle_request( $request ),

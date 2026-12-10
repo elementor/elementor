@@ -10,7 +10,7 @@ import {
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
-import { fetchSessionToken, isSessionAuthEnabled } from './session-token';
+import { fetchSessionToken } from './session-token';
 
 export { EDITOR_ANGIE_APP_ID };
 export const EDITOR_ANGIE_CONTAINER_ID = 'elementor-editor-angie';
@@ -59,12 +59,13 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 		},
 	},
 	widgetConfig: {
+		harnessV2: true,
 		localServers: {
 			skipLoading: true,
 		},
-	},
+	} as NonNullable< LoadSidebarV2Options[ 'widgetConfig' ] >,
 	// AI-10340: angie-sdk 1.11.0 types getSessionToken as Promise< string >; a null token already reaches the iframe as "no token". Drop the cast once the SDK accepts null.
-	...( isSessionAuthEnabled() && { callbacks: { getSessionToken: fetchSessionToken as () => Promise< string > } } ),
+	callbacks: { getSessionToken: fetchSessionToken as () => Promise< string > },
 } );
 
 export const openAngieIframe = () => {

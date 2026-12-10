@@ -49,7 +49,6 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		Plugin::$instance->common->add_component( 'connect', $this->original_connect );
-		remove_all_filters( Angie_Session_Token::ENABLED_FILTER );
 
 		parent::tearDown();
 	}
@@ -137,24 +136,5 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [ true, false, false, false ], $results );
-	}
-
-	public function test_should_be_disabled_when_no_constant_or_filter_is_set() {
-		// Act.
-		$is_enabled = Angie_Session_Token::is_enabled();
-
-		// Assert.
-		$this->assertFalse( $is_enabled );
-	}
-
-	public function test_should_be_enabled_when_filter_returns_true() {
-		// Arrange.
-		add_filter( Angie_Session_Token::ENABLED_FILTER, '__return_true' );
-
-		// Act.
-		$is_enabled = Angie_Session_Token::is_enabled();
-
-		// Assert.
-		$this->assertTrue( $is_enabled );
 	}
 }
