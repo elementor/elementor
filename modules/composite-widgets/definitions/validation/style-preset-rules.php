@@ -165,7 +165,9 @@ class Style_Preset_Rules {
 	private function is_valid_section( $section ): bool {
 		$title = is_array( $section ) ? ( $section[ Style_Sections::SECTION_TITLE_KEY ] ?? null ) : null;
 
-		return is_string( $title ) && '' !== $title && is_array( $section[ Style_Sections::FIELDS_KEY ] ?? null );
+		$fields = is_array( $section ) ? ( $section[ Style_Sections::FIELDS_KEY ] ?? null ) : null;
+
+		return is_string( $title ) && '' !== $title && is_array( $fields ) && ! empty( $fields );
 	}
 
 	/**
