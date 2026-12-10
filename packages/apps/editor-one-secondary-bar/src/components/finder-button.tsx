@@ -3,28 +3,38 @@ import { SearchIcon } from '@elementor/icons';
 import { Box, IconButton, type Theme } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-export function FinderButton() {
+import {
+	SECONDARY_BAR_ACTION_PADDING_INLINE_PX,
+	SECONDARY_BAR_DIVIDER_HEIGHT_PX,
+	SECONDARY_BAR_DIVIDER_ICON_GAP_PX,
+	SECONDARY_BAR_ICON_SIZE_PX,
+} from '../constants';
+
+type Props = {
+	withLeadingInset?: boolean;
+};
+
+export function FinderButton( { withLeadingInset = true }: Props ) {
 	return (
 		<Box
 			data-testid="editor-one-finder-slot"
 			sx={ {
-				position: 'relative',
+				display: 'flex',
+				alignItems: 'center',
+				gap: `${ SECONDARY_BAR_DIVIDER_ICON_GAP_PX }px`,
 				height: '100%',
 				flexShrink: 0,
-				display: 'flex',
-				alignItems: 'stretch',
+				paddingInlineStart: withLeadingInset ? `${ SECONDARY_BAR_ACTION_PADDING_INLINE_PX }px` : 0,
+				paddingInlineEnd: `${ SECONDARY_BAR_ACTION_PADDING_INLINE_PX }px`,
 			} }
 		>
 			<Box
 				aria-hidden="true"
 				data-testid="editor-one-finder-divider"
 				sx={ ( theme: Theme ) => ( {
-					position: 'absolute',
-					insetInlineStart: '16px',
-					insetBlockStart: '50%',
-					transform: 'translateY( -50% )',
 					width: '1px',
-					height: '20px',
+					height: `${ SECONDARY_BAR_DIVIDER_HEIGHT_PX }px`,
+					flexShrink: 0,
 					backgroundColor: theme.palette.divider,
 					pointerEvents: 'none',
 				} ) }
@@ -35,16 +45,14 @@ export function FinderButton() {
 				onClick={ () => window.$e?.route?.( 'finder' ) }
 				sx={ {
 					height: '100%',
-					paddingBlock: 0,
-					paddingInlineStart: '25px',
-					paddingInlineEnd: '14px',
+					padding: 0,
 					borderRadius: 0,
 					'&:hover': {
 						backgroundColor: 'transparent',
 					},
 				} }
 			>
-				<SearchIcon sx={ { fontSize: 18 } } />
+				<SearchIcon sx={ { fontSize: SECONDARY_BAR_ICON_SIZE_PX } } />
 			</IconButton>
 		</Box>
 	);

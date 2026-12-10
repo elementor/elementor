@@ -3,6 +3,7 @@ import { ChevronDownIcon } from '@elementor/icons';
 import { bindMenu, bindTrigger, Button, Menu, MenuItem, useMediaQuery, usePopupState, useTheme } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { SECONDARY_BAR_ACTION_PADDING_INLINE_PX, SECONDARY_BAR_ADDONS_MIN_WIDTH_PX } from '../constants';
 import { type SecondaryBarLink } from '../types';
 
 type Props = {
@@ -37,9 +38,9 @@ export function AddonsMenu( { addons }: Props ) {
 				endIcon={ <ChevronDownIcon sx={ { fontSize: 14 } } /> }
 				sx={ {
 					height: 48,
-					gap: 1,
-					minWidth: 128,
-					paddingInline: '20px 18px',
+					gap: 0.5,
+					minWidth: SECONDARY_BAR_ADDONS_MIN_WIDTH_PX,
+					paddingInline: `${ SECONDARY_BAR_ACTION_PADDING_INLINE_PX }px`,
 					borderRadius: 0,
 					fontSize: 13,
 					color: 'text.primary',

@@ -83,7 +83,9 @@ export function SecondaryBar( { config }: Props ) {
 			</Stack>
 			<Stack alignItems="stretch" direction="row" sx={ { flexShrink: 0 } }>
 				{ config.addons.length > 0 && <AddonsMenu addons={ config.addons } /> }
-				{ config.is_finder_available && <FinderButton /> }
+				{ config.is_finder_available && (
+					<FinderButton withLeadingInset={ config.addons.length === 0 } />
+				) }
 				{ hasGuidedTours( config.guided_tours ) && <GuidedToursButton guidedTours={ config.guided_tours } /> }
 			</Stack>
 		</Stack>
