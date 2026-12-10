@@ -228,7 +228,7 @@ describe( '<WidgetGeneralTab />', () => {
 
 		// Assert
 		expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toBeInTheDocument();
-		expect( screen.getByText( 'Copied message' ) ).toBeInTheDocument();
+		expect( screen.getByText( `Copied message -> ${ fixture.root.id }` ) ).toBeInTheDocument();
 	} );
 
 	it( 'should hide fields whose part or control is missing', () => {

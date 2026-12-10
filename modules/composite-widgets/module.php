@@ -53,7 +53,7 @@ class Module extends BaseModule {
 
 	private ?Widgets_Definitions_Registry $registry = null;
 	private ?Closed_Structure $closed_structure = null;
-	private ?Native_Widgets $native_widgets = null;
+	private ?Core_Widgets $core_widgets = null;
 	/**
 	 * The site provider loads its saved widget documents while the registry is built, and each load runs
 	 * the lock sync, which needs the registry: without this flag the build would start over without end.
@@ -121,14 +121,14 @@ class Module extends BaseModule {
 
 		( new Site_Widgets_Visibility() )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
-		( new Widget_Config_Parser( $this->get_native_widgets() ) )->register_hooks();
-		( new Widget_Render_Settings( $this->get_native_widgets() ) )->register_hooks();
-		( new Widget_Scripts( $this->get_native_widgets() ) )->register_hooks();
+		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
+		( new Widget_Render_Settings( $this->get_core_widgets() ) )->register_hooks();
+		( new Widget_Scripts( $this->get_core_widgets() ) )->register_hooks();
 
 		add_filter(
 			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,
-			fn ( $schema, string $widget_id ) => $this->get_native_widgets()->has( $widget_id )
-				? $this->get_native_widgets()->get_settings_schema( $widget_id )
+			fn ( $schema, string $widget_id ) => $this->get_core_widgets()->has( $widget_id )
+				? $this->get_core_widgets()->get_settings_schema( $widget_id )
 				: $schema,
 			10,
 			2
@@ -175,7 +175,7 @@ class Module extends BaseModule {
 
 			try {
 				$this->registry = new Widgets_Definitions_Registry(
-					Widget_Definition_Validator::make( $this->get_native_widgets() ),
+					Widget_Definition_Validator::make( $this->get_core_widgets() ),
 					new Definition_Migrator( Migrations_Orchestrator::make() ),
 					fn ( Site_Definitions_Registrar $registrar ) => do_action( self::REGISTER_SITE_HOOK, $registrar )
 				);
@@ -191,12 +191,12 @@ class Module extends BaseModule {
 		return $this->registry;
 	}
 
-	public function get_native_widgets(): Native_Widgets {
-		if ( null === $this->native_widgets ) {
-			$this->native_widgets = Native_Widgets::make();
+	public function get_core_widgets(): Core_Widgets {
+		if ( null === $this->core_widgets ) {
+			$this->core_widgets = Core_Widgets::make();
 		}
 
-		return $this->native_widgets;
+		return $this->core_widgets;
 	}
 
 	public function get_closed_structure(): Closed_Structure {

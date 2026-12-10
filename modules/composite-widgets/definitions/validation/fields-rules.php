@@ -18,6 +18,7 @@ class Fields_Rules {
 	const FIELD_KEYS = [ 'label', 'target', 'removable' ];
 	const REPEATER_KEYS = [ 'repeater', 'label', 'item', 'container', 'item_label', 'item_fields', 'list_fields', 'prototype', 'min', 'max' ];
 	const ALLOWS_GROUPS = true;
+	const ALLOWS_SETTINGS = true;
 	const SETTING_TARGET_KEY = 'setting';
 	const MIN_ITEMS_FLOOR = 0;
 	const MAX_ITEMS_FLOOR = 1;
@@ -84,7 +85,7 @@ class Fields_Rules {
 	 * Groups exist only at section level: a group's own fields, and a repeater's fields, are plain fields.
 	 * Only section fields (grouped or not) may target a widget setting: repeater fields are read per item.
 	 */
-	private function validate_fields( $fields, string $path, bool $allows_groups, bool $allows_settings = true ): void {
+	private function validate_fields( $fields, string $path, bool $allows_groups, bool $allows_settings = self::ALLOWS_SETTINGS ): void {
 		if ( ! is_array( $fields ) ) {
 			$this->errors->add( $path, Definition_Error_Codes::DEFINITION_INVALID );
 			return;
@@ -169,7 +170,7 @@ class Fields_Rules {
 
 		foreach ( self::REPEATER_FIELD_LISTS as $key ) {
 			if ( isset( $repeater[ $key ] ) ) {
-				$this->validate_fields( $repeater[ $key ], "{$path}.{$key}", ! self::ALLOWS_GROUPS, false );
+				$this->validate_fields( $repeater[ $key ], "{$path}.{$key}", ! self::ALLOWS_GROUPS, ! self::ALLOWS_SETTINGS );
 			}
 		}
 

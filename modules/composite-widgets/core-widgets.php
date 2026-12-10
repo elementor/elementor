@@ -10,12 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Core's native widgets read from their classes, without building the registry: the frontend and the
+ * Core's widgets read from their classes, without building the registry: the frontend and the
  * migrations walker need a widget's settings schema, and building the registry validates every definition,
  * site widgets included. Each class has an `ID` constant and a static `definition()`; only the definition
  * asked for is built.
  */
-class Native_Widgets {
+class Core_Widgets {
 	/** @var array<string, class-string> */
 	private array $classes_by_id = [];
 

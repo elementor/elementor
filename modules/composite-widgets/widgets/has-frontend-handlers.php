@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * A native widget with behavior, the counterpart of an atomic element's `register_frontend_handlers()` and
+ * A Core widget with behavior, the counterpart of an atomic element's `register_frontend_handlers()` and
  * `get_script_depends()`. Its handlers attach with `registerBySelector( '[data-e-widget="<id>"]' )` and read
  * the widget's settings from the `settings` argument.
  */

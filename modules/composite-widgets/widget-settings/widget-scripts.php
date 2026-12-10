@@ -4,7 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\WidgetSettings;
 
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\CompositeWidgets\Native_Widgets;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,15 +12,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Loads a native widget's frontend handlers the way atomic elements' are loaded: registered with the frontend
+ * Loads a Core widget's frontend handlers the way atomic elements' are loaded: registered with the frontend
  * scripts, and enqueued by each rendered copy (`print_element()` enqueues the element's script depends). The
  * editor preview loads them all, since copies dropped there render in the browser, not in PHP.
  */
 class Widget_Scripts {
-	private Native_Widgets $native_widgets;
+	private Core_Widgets $core_widgets;
 
-	public function __construct( Native_Widgets $native_widgets ) {
-		$this->native_widgets = $native_widgets;
+	public function __construct( Core_Widgets $core_widgets ) {
+		$this->core_widgets = $core_widgets;
 	}
 
 	public function register_hooks(): void {
@@ -30,7 +30,7 @@ class Widget_Scripts {
 	}
 
 	public function register_scripts(): void {
-		foreach ( $this->native_widgets->get_classes_with_frontend_handlers() as $class ) {
+		foreach ( $this->core_widgets->get_classes_with_frontend_handlers() as $class ) {
 			$class::register_frontend_handlers();
 		}
 	}
@@ -41,7 +41,7 @@ class Widget_Scripts {
 		}
 
 		$marker = $element->get_data( Widget_Markers::WIDGET_KEY );
-		$class = is_string( $marker['id'] ?? null ) ? $this->native_widgets->get_class( $marker['id'] ) : null;
+		$class = is_string( $marker['id'] ?? null ) ? $this->core_widgets->get_class( $marker['id'] ) : null;
 
 		if ( ! $class || ! is_subclass_of( $class, Has_Frontend_Handlers::class ) ) {
 			return;
@@ -53,7 +53,7 @@ class Widget_Scripts {
 	}
 
 	public function enqueue_all_scripts(): void {
-		foreach ( $this->native_widgets->get_classes_with_frontend_handlers() as $class ) {
+		foreach ( $this->core_widgets->get_classes_with_frontend_handlers() as $class ) {
 			foreach ( $class::get_script_depends() as $handle ) {
 				wp_enqueue_script( $handle );
 			}
