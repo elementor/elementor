@@ -29,3 +29,17 @@ export function changeEditMode( newMode: EditMode ) {
 
 	return extendedWindow.elementor.changeEditMode( newMode );
 }
+
+const navigableEditModes = new Set< EditMode >();
+
+export function registerNavigableEditMode( mode: EditMode ) {
+	navigableEditModes.add( mode );
+
+	return () => {
+		navigableEditModes.delete( mode );
+	};
+}
+
+export function getNavigableEditModes(): EditMode[] {
+	return Array.from( navigableEditModes );
+}

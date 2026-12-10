@@ -86,17 +86,20 @@ class Interactions_Frontend_Handler {
 		$this->enqueue_interactions_assets( $elements_with_interactions );
 
 		// Output as JSON script tag
-		$json_data = wp_json_encode( $elements_with_interactions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		$json_data = wp_json_encode( $elements_with_interactions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON data is already encoded
 		echo '<script type="application/json" id="' . Module::SCRIPT_ID_INTERACTIONS_DATA . '">' . $json_data . '</script>';
 	}
 
 	private function elements_with_interactions() {
-		$all_interactions = array_map(
-			[ Code_Effect_Selected_Option::class, 'keep_selected' ],
-			Interactions_Collector::instance()->get_all()
-		);
+		$all_interactions = [];
+
+		foreach ( Interactions_Collector::instance()->get_all() as $element_id => $interactions ) {
+			$all_interactions[ $element_id ] = is_array( $interactions )
+				? Code_Effect_Selected_Option::keep_selected( $interactions )
+				: $interactions;
+		}
 
 		$elements_with_interactions = [];
 

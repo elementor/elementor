@@ -118,6 +118,27 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'isLocked', $slot['elements'][0] );
 	}
 
+	public function test_create__copies_layer_names_and_decorative_onto_each_part() {
+		// Arrange.
+		$definition = $this->read_icon_button();
+		$definition['template']['elements'][1]['editor_settings'] = [ 'title' => 'Button label' ];
+		$definition['template']['elements'][] = [
+			'elType' => 'e-div-block',
+			'part' => 'glow',
+			'editor_settings' => [ 'decorative' => true ],
+		];
+
+		// Act.
+		$instance = $this->instance_factory->create( $definition );
+
+		// Assert.
+		[ $icon, $label, $glow ] = $instance['elements'];
+
+		$this->assertArrayNotHasKey( 'editor_settings', $icon );
+		$this->assertSame( [ 'title' => 'Button label' ], $label['editor_settings'] );
+		$this->assertSame( [ 'decorative' => true ], $glow['editor_settings'] );
+	}
+
 	public function test_create__does_not_mutate_the_definition() {
 		// Arrange.
 		$definition = $this->read_icon_button();
@@ -130,7 +151,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertSame( $original, $definition );
 	}
 
-	public function test_create__markers_and_locks_survive_a_document_save() {
+	public function test_create__markers_survive_a_document_save_and_locks_do_not() {
 		// Arrange.
 		$this->act_as_admin();
 		$definition = $this->read_icon_button();
@@ -151,7 +172,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertSame( 'root', $saved['part'] );
 		$this->assertArrayNotHasKey( 'isLocked', $saved );
 		$this->assertSame( [ 'icon', 'label' ], array_column( $saved['elements'], 'part' ) );
-		$this->assertSame( [ true, true ], array_column( $saved['elements'], 'isLocked' ) );
+		$this->assertSame( [], array_column( $saved['elements'], 'isLocked' ) );
 	}
 
 	public function test_create__resizes_a_repeater_list_with_locked_prototype_copies() {
