@@ -16,8 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * A native widget with settings and a frontend handler, for tests only: Core ships no native widget with
- * settings yet.
+ * A Core widget with settings and a frontend handler, for tests only: Core ships no widget with settings yet.
  */
 class Settings_Widget_Fixture implements Has_Frontend_Handlers {
 	const ID = 'test/timer';

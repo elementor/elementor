@@ -4,7 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\WidgetSettings;
 
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\CompositeWidgets\Native_Widgets;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -17,10 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Widget_Render_Settings {
 	const FILTER = 'elementor/atomic-widgets/render/widget-settings';
 
-	private Native_Widgets $native_widgets;
+	private Core_Widgets $core_widgets;
 
-	public function __construct( Native_Widgets $native_widgets ) {
-		$this->native_widgets = $native_widgets;
+	public function __construct( Core_Widgets $core_widgets ) {
+		$this->core_widgets = $core_widgets;
 	}
 
 	public function register_hooks(): void {
@@ -33,7 +33,7 @@ class Widget_Render_Settings {
 		}
 
 		$marker = Widget_Markers::sanitize_widget( $element->get_data( Widget_Markers::WIDGET_KEY ) );
-		$schema = empty( $marker ) ? [] : $this->native_widgets->get_settings_schema( $marker['id'] );
+		$schema = empty( $marker ) ? [] : $this->core_widgets->get_settings_schema( $marker['id'] );
 
 		if ( empty( $schema ) ) {
 			return $widget_settings;

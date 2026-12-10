@@ -23,6 +23,10 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	undoable: jest.fn( ( actions ) => ( payload: unknown ) => actions.do( payload ) ),
 } ) );
 
+jest.mock( '@elementor/editor-documents', () => ( {
+	setDocumentModifiedStatus: jest.fn(),
+} ) );
+
 jest.mock( '@elementor/editor-elements', () => ( {
 	...jest.requireActual( '@elementor/editor-elements' ),
 	getElementLabel: jest.fn( () => 'Flexbox' ),
@@ -31,20 +35,29 @@ jest.mock( '@elementor/editor-elements', () => ( {
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
 	const { createElement } = jest.requireActual( 'react' );
-	const { useBoundProp: useBound } = jest.requireActual( '@elementor/editor-controls' );
+	const { useBoundProp } = jest.requireActual( '@elementor/editor-controls' );
+
+	const ProbeControl = ( { control }: { control: Control } ) => {
+		const { element } = actual.useElement();
+		const { value, setValue, bind, propType } = useBoundProp();
+
+		return createElement(
+			'button',
+			{ onClick: () => setValue( { $$type: 'number', value: 5 } ) },
+			`${ control.value.label }: ${ control.value.type } ${ bind } (${ propType.key }) -> ${
+				element.id
+			}: ${ JSON.stringify( value ) }`
+		);
+	};
 
 	return {
 		...actual,
-		BaseControl: ( { type }: { type: string } ) => {
-			const { element } = actual.useElement();
-			const { value, setValue, bind, propType } = useBound();
-
-			return createElement(
-				'button',
-				{ onClick: () => setValue( { $$type: 'number', value: 5 } ) },
-				`${ type } ${ bind } (${ propType.key }) -> ${ element.id }: ${ JSON.stringify( value ) }`
-			);
-		},
+		SettingsControl: ( { control }: { control: Control } ) =>
+			createElement(
+				actual.SettingsField,
+				{ bind: control.value.bind, propDisplayName: control.value.label },
+				createElement( ProbeControl, { control } )
+			),
 	};
 } );
 
@@ -92,8 +105,9 @@ describe( '<WidgetSettingField />', () => {
 		renderField();
 
 		// Assert
-		expect( screen.getByText( 'Animation duration' ) ).toBeInTheDocument();
-		expect( screen.getByText( `number duration (number) -> ${ fixture.root.id }: null` ) ).toBeInTheDocument();
+		expect(
+			screen.getByText( `Animation duration: number duration (number) -> ${ fixture.root.id }: null` )
+		).toBeInTheDocument();
 	} );
 
 	it( "should write the value to the root marker's config and keep the marker's other keys", () => {

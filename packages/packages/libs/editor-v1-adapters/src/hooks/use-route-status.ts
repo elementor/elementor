@@ -1,4 +1,4 @@
-import { type EditMode, useEditMode } from '../edit-mode';
+import { type EditMode, getNavigableEditModes, useEditMode } from '../edit-mode';
 import { type RouteEventDescriptor } from '../listeners';
 import useIsRouteActive from './use-is-route-active';
 
@@ -9,13 +9,15 @@ export type UseRouteStatusOptions = {
 
 export default function useRouteStatus(
 	route: RouteEventDescriptor[ 'name' ],
-	{ blockOnKitRoutes = true, allowedEditModes = [ 'edit' ] }: UseRouteStatusOptions = {}
+	{ blockOnKitRoutes = true, allowedEditModes }: UseRouteStatusOptions = {}
 ) {
 	const isRouteActive = useIsRouteActive( route );
 	const isKitRouteActive = useIsRouteActive( 'panel/global' );
 	const currentEditMode = useEditMode();
 
-	const isBlockedByEditMode = ! allowedEditModes.includes( currentEditMode );
+	const effectiveAllowedEditModes = allowedEditModes ?? [ 'edit', ...getNavigableEditModes() ];
+
+	const isBlockedByEditMode = ! effectiveAllowedEditModes.includes( currentEditMode );
 
 	const isBlockedByKit = blockOnKitRoutes && isKitRouteActive;
 

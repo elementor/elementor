@@ -5,31 +5,11 @@ import {
 	WIDGET_ID,
 } from '../../closed-structure/__tests__/closed-structure-fixture';
 import { WIDGET_MARKER_CHANGE_EVENT } from '../../widget-marker/write-widget-marker';
-import { createUndoableWidgetConfigUpdate, readWidgetConfig, writeWidgetConfig } from '../widget-config';
-
-type UndoableWithUndo = ReturnType< typeof createUndoableWidgetConfigUpdate > & { undo: () => void };
+import { readWidgetConfig, widgetConfigStore, writeWidgetConfig } from '../widget-config';
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	...jest.requireActual( '@elementor/editor-v1-adapters' ),
 	__privateRunCommandSync: jest.fn(),
-	undoable: jest.fn( ( actions ) => {
-		const run = ( payload: unknown ) => {
-			const doReturn = actions.do( payload );
-
-			run.undo = () => actions.undo( payload, doReturn );
-
-			return doReturn;
-		};
-
-		run.undo = () => {};
-
-		return run;
-	} ),
-} ) );
-
-jest.mock( '@elementor/editor-elements', () => ( {
-	...jest.requireActual( '@elementor/editor-elements' ),
-	getElementLabel: jest.fn( () => 'Flexbox' ),
 } ) );
 
 const DURATION = { $$type: 'number', value: 3 };
@@ -89,17 +69,40 @@ describe( 'widget config', () => {
 		expect( fixture.root.model.get( 'widget' ) ).not.toHaveProperty( 'config' );
 	} );
 
-	it( 'should restore the previous config on undo', () => {
-		// Arrange
-		writeWidgetConfig( fixture.root.id, { message: MESSAGE } );
-		const update = createUndoableWidgetConfigUpdate( fixture.root.id, 'Duration' ) as UndoableWithUndo;
-
-		update( { message: MESSAGE, duration: DURATION } );
-
+	it( 'should return the same empty config while the marker has none', () => {
 		// Act
-		update.undo();
+		const first = readWidgetConfig( fixture.root.id );
+		const second = readWidgetConfig( fixture.root.id );
 
 		// Assert
+		expect( first ).toEqual( {} );
+		expect( first ).toBe( second );
+	} );
+
+	it( 'should read the asked keys from the store, unset ones as null', () => {
+		// Arrange
+		writeWidgetConfig( fixture.root.id, { message: MESSAGE } );
+
+		// Act
+		const values = widgetConfigStore.read( fixture.root.id, [ 'message', 'duration' ] );
+
+		// Assert
+		expect( values ).toEqual( { message: MESSAGE, duration: null } );
+	} );
+
+	it( 'should merge store writes into the config, so writing the read values back restores it', () => {
+		// Arrange
+		writeWidgetConfig( fixture.root.id, { message: MESSAGE } );
+		const previous = widgetConfigStore.read( fixture.root.id, [ 'duration' ] );
+
+		// Act
+		widgetConfigStore.write( fixture.root.id, { duration: DURATION } );
+		const afterWrite = readWidgetConfig( fixture.root.id );
+
+		widgetConfigStore.write( fixture.root.id, previous );
+
+		// Assert
+		expect( afterWrite ).toEqual( { message: MESSAGE, duration: DURATION } );
 		expect( readWidgetConfig( fixture.root.id ) ).toEqual( { message: MESSAGE } );
 	} );
 } );

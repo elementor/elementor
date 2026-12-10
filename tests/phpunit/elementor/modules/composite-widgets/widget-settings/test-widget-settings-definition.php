@@ -11,8 +11,8 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Union_Prop_Type;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Module;
-use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -28,7 +28,7 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->validator = Widget_Definition_Validator::make( Native_Widgets::make( [ Settings_Widget_Fixture::class ] ) );
+		$this->validator = Widget_Definition_Validator::make( Core_Widgets::make( [ Settings_Widget_Fixture::class ] ) );
 	}
 
 	public function test_build__emits_the_settings_schema_and_controls() {
@@ -59,7 +59,7 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( Widget_Definition::SETTINGS_KEY, $definition );
 	}
 
-	public function test_validate__accepts_settings_on_a_native_widget() {
+	public function test_validate__accepts_settings_on_a_core_widget() {
 		// Act.
 		$result = $this->validator->validate( Settings_Widget_Fixture::definition()->build() );
 
@@ -67,9 +67,9 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 		$this->assertSame( '', $result->errors()->to_string() );
 	}
 
-	public function test_validate__rejects_settings_on_a_widget_that_is_not_native() {
+	public function test_validate__rejects_settings_on_a_widget_that_is_not_a_core_widget() {
 		// Arrange.
-		$validator = Widget_Definition_Validator::make( Native_Widgets::make( [] ) );
+		$validator = Widget_Definition_Validator::make( Core_Widgets::make( [] ) );
 
 		// Act.
 		$result = $validator->validate( Settings_Widget_Fixture::definition()->build() );
@@ -195,6 +195,32 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 		);
 	}
 
+	public function test_validate__rejects_a_repeater_field_targeting_a_setting() {
+		// Arrange.
+		$definition = Settings_Widget_Fixture::definition()->build();
+		$definition['general'][] = [
+			'repeater' => 'labels',
+			'label' => 'Labels',
+			'item' => 'label',
+			'container' => 'root',
+			'item_fields' => [
+				[
+					'label' => 'Duration',
+					'target' => [ 'setting' => 'duration' ],
+				],
+			],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertStringContainsString(
+			'general.1.item_fields.0.target.part: ' . Definition_Error_Codes::TARGET_PART_NOT_FOUND,
+			$result->errors()->to_string()
+		);
+	}
+
 	public function test_validate__rejects_a_removable_setting_field() {
 		// Arrange.
 		$definition = Settings_Widget_Fixture::definition()->build();
@@ -210,28 +236,28 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 		);
 	}
 
-	public function test_native_widgets__returns_the_settings_schema_of_a_native_widget() {
+	public function test_core_widgets__returns_the_settings_schema_of_a_core_widget() {
 		// Arrange.
-		$native_widgets = Native_Widgets::make( [ Settings_Widget_Fixture::class ] );
+		$core_widgets = Core_Widgets::make( [ Settings_Widget_Fixture::class ] );
 
 		// Act.
-		$schema = $native_widgets->get_settings_schema( Settings_Widget_Fixture::ID );
+		$schema = $core_widgets->get_settings_schema( Settings_Widget_Fixture::ID );
 
 		// Assert.
 		$this->assertSame( [ 'duration', 'message' ], array_keys( $schema ) );
-		$this->assertSame( [], $native_widgets->get_settings_schema( 'test/unknown' ) );
+		$this->assertSame( [], $core_widgets->get_settings_schema( 'test/unknown' ) );
 	}
 
 	/**
 	 * @dataProvider core_definitions_provider
 	 */
-	public function test_native_widgets__core_definition_id_matches_its_id_constant( string $core_definition ) {
+	public function test_core_widgets__core_definition_id_matches_its_id_constant( string $core_definition ) {
 		// Act.
 		$definition = $core_definition::definition()->build();
 
 		// Assert.
 		$this->assertSame( $core_definition::ID, $definition['id'] );
-		$this->assertTrue( Native_Widgets::make()->has( $core_definition::ID ) );
+		$this->assertTrue( Core_Widgets::make()->has( $core_definition::ID ) );
 	}
 
 	public function core_definitions_provider(): array {
