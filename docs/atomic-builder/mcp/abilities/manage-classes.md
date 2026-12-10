@@ -68,6 +68,14 @@ Plain CSS string. Supports `&:hover` / `&:focus` / `&:active` nesting and `@medi
 
 Breakpoints absent from `css` are kept in both modes. To clear a breakpoint, send an empty block for it, e.g. `@media(--mobile) { }`.
 
+| `css` on update | Result |
+|-----------------|--------|
+| Omitted | Variants are kept (label-only update) |
+| `""` with `replace` | Every variant is cleared |
+| `""` with `patch` | Variants are kept |
+
+`manage-default-styles` and `manage-elements` (`style` + `style_apply_mode`) follow the same rules, except that `manage-default-styles` rejects an omitted `css`, or `""` with `patch`.
+
 ### Label-based references elsewhere
 
 In `build-composition` and `manage-elements`, reference classes by **label** only:
