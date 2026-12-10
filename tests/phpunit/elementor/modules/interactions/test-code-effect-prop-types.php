@@ -281,10 +281,10 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		return [
 			'value type does not match the control' => [ [ 'value' => $this->string_prop( 'wide' ) ] ],
 			'default type does not match the control' => [ [ 'default' => [ '$$type' => 'boolean', 'value' => true ] ] ],
-			'size above max' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 3, 'unit' => 'custom' ] ] ] ],
-			'size below min' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 0.5, 'unit' => 'custom' ] ] ] ],
+			'size above max' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 3, 'unit' => 'px' ] ] ] ],
+			'size below min' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 0.5, 'unit' => 'px' ] ] ] ],
 			'number control' => [ [ 'control' => $this->string_prop( 'number' ) ] ],
-			'size with a unit when no units are declared' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'px' ] ] ] ],
+			'size without units' => [ [ 'units' => $this->string_array_prop( [] ) ] ],
 			'unknown control' => [ [ 'control' => $this->string_prop( 'dial' ) ] ],
 			'invalid key' => [ [ 'key' => $this->string_prop( '1bad-key' ) ] ],
 			'label over the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT + 1 ) ) ] ],
@@ -346,12 +346,21 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		return [
 			'unitless size within range' => [ [] ],
 			'size within range and allowed units' => [ $this->size_overrides() ],
+			'size in degrees' => [ $this->size_overrides( [
+				'value' => [ '$$type' => 'size', 'value' => [ 'size' => 90, 'unit' => 'deg' ] ],
+				'default' => [ '$$type' => 'size', 'value' => [ 'size' => 0, 'unit' => 'deg' ] ],
+				'units' => $this->string_array_prop( [ 'deg', '%', 'auto' ] ),
+			] ) ],
+			'size set to auto' => [ $this->size_overrides( [
+				'value' => [ '$$type' => 'size', 'value' => [ 'size' => '', 'unit' => 'auto' ] ],
+				'units' => $this->string_array_prop( [ 'px', 'auto' ] ),
+			] ) ],
 			'label at the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT ) ) ] ],
 			'min equal to max' => [ [
 				'min' => [ '$$type' => 'number', 'value' => 1.5 ],
 				'max' => [ '$$type' => 'number', 'value' => 1.5 ],
-				'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'custom' ] ],
-				'default' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'custom' ] ],
+				'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'px' ] ],
+				'default' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'px' ] ],
 			] ],
 			'select with options at the limit' => [ [
 				'control' => $this->string_prop( 'select' ),

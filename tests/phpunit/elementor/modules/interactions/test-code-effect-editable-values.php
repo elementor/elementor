@@ -17,7 +17,7 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 	}
 
 	private function size( $value ): array {
-		return [ '$$type' => 'size', 'value' => [ 'size' => $value, 'unit' => 'custom' ] ];
+		return [ '$$type' => 'size', 'value' => [ 'size' => $value, 'unit' => 'px' ] ];
 	}
 
 	public function test_merge__takes_the_incoming_selected_and_param_value() {

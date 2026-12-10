@@ -21,6 +21,7 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 			'min' => 1,
 			'max' => 2,
 			'step' => 0.05,
+			'units' => [ 'px' ],
 		], $overrides );
 	}
 
@@ -37,8 +38,8 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 
 		// Assert.
 		$this->assertSame( 'code-effect-param', $result['$$type'] );
-		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 1.2, 'unit' => 'custom' ] ], $result['value']['value'] );
-		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 1.1, 'unit' => 'custom' ] ], $result['value']['default'] );
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 1.2, 'unit' => 'px' ] ], $result['value']['value'] );
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 1.1, 'unit' => 'px' ] ], $result['value']['default'] );
 		$this->assertSame( [ '$$type' => 'number', 'value' => 1.0 ], $result['value']['min'] );
 		$this->assertSame( [ '$$type' => 'number', 'value' => 0.05 ], $result['value']['step'] );
 	}

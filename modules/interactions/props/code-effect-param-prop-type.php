@@ -56,13 +56,13 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 			'control' => String_Prop_Type::make()
 				->enum( self::controls() )
 				->required()
-				->description( 'Field control. size holds a number and is the only numeric control, set units for a value measured in ms, s, px, % or deg and leave units out for a plain count or ratio, text and select hold strings, color holds a color, switch holds a boolean' ),
+				->description( 'Field control. size holds a number with a unit and is the only numeric control, units is required for it, text and select hold strings, color holds a color, switch holds a boolean' ),
 			'value' => $this->make_value_prop_type()->description( 'Current value passed to the code' ),
 			'default' => $this->make_value_prop_type()->description( 'Value restored when the user resets the field' ),
 			'min' => Number_Prop_Type::make()->float()->description( 'Minimum for size controls' ),
 			'max' => Number_Prop_Type::make()->float()->description( 'Maximum for size controls' ),
 			'step' => Number_Prop_Type::make()->float()->description( 'Step for size controls' ),
-			'units' => String_Array_Prop_Type::make()->description( 'Units the user can pick for size controls, for example ms, s, px or deg. Leave out for a unitless number. The first one is used when value is a plain number' ),
+			'units' => String_Array_Prop_Type::make()->description( 'Required for size controls. Units the user can pick, any of: ' . implode( ', ', Size_Constants::all_supported_units() ) . '. The first one is used when value is a plain number' ),
 			'options' => String_Array_Prop_Type::make()->description( 'Allowed values for select controls' ),
 		];
 	}
@@ -85,7 +85,7 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 
 		return $this->has_valid_numeric_constraints( $value, $control )
 			&& $this->has_valid_select_options( $value )
-			&& $this->has_valid_units( $value )
+			&& $this->has_valid_units( $value, $control )
 			&& $this->has_valid_field_values( $value, $control );
 	}
 
@@ -117,8 +117,14 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		return true;
 	}
 
-	private function has_valid_units( array $value ): bool {
-		return empty( array_diff( $this->get_units( $value ), Size_Constants::all_supported_units() ) );
+	private function has_valid_units( array $value, string $control ): bool {
+		$units = $this->get_units( $value );
+
+		if ( 'size' === $control && empty( $units ) ) {
+			return false;
+		}
+
+		return empty( array_diff( $units, Size_Constants::all_supported_units() ) );
 	}
 
 	private function has_valid_field_values( array $value, string $control ): bool {
@@ -152,15 +158,15 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 	}
 
 	private function is_valid_size( array $value, array $size ): bool {
-		$units = $this->get_units( $value );
+		if ( ! in_array( $size['unit'] ?? null, $this->get_units( $value ), true ) ) {
+			return false;
+		}
 
-		return is_numeric( $size['size'] ?? null )
-			&& $this->is_within_range( $value, (float) $size['size'] )
-			&& in_array( $size['unit'] ?? null, $this->get_allowed_units( $units ), true );
-	}
+		if ( Size_Constants::UNIT_AUTO === $size['unit'] ) {
+			return true;
+		}
 
-	private function get_allowed_units( array $units ): array {
-		return empty( $units ) ? [ Size_Constants::UNIT_CUSTOM ] : $units;
+		return is_numeric( $size['size'] ?? null ) && $this->is_within_range( $value, (float) $size['size'] );
 	}
 
 	private function get_units( array $value ): array {

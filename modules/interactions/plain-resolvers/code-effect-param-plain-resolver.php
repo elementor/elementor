@@ -9,7 +9,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Array_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
-use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -145,8 +144,8 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 	}
 
 	private function resolve_size( $value, array $units ): ?array {
-		if ( is_numeric( $value ) ) {
-			return Size_Prop_Type::generate( $this->size_value( $value, $units[0] ?? Size_Constants::UNIT_CUSTOM ) );
+		if ( is_numeric( $value ) && ! empty( $units ) ) {
+			return Size_Prop_Type::generate( $this->size_value( $value, $units[0] ) );
 		}
 
 		if ( is_array( $value ) && is_numeric( $value['size'] ?? null ) && is_string( $value['unit'] ?? null ) ) {
