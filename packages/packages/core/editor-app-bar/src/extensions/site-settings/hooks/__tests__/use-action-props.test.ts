@@ -48,6 +48,20 @@ describe( '@elementor/editor-app-bar - site-settings - useActionProps', () => {
 		expect( result.current.selected ).toBe( true );
 		expect( result.current.disabled ).toBe( true );
 		expect( useRouteStatus ).toHaveBeenCalledTimes( 1 );
-		expect( useRouteStatus ).toHaveBeenCalledWith( 'panel/global', { blockOnKitRoutes: false } );
+		expect( useRouteStatus ).toHaveBeenCalledWith( 'panel/global', {
+			blockOnKitRoutes: false,
+			allowedEditModes: [ 'edit' ],
+		} );
+	} );
+
+	it( 'should opt out of navigable edit modes so Site Settings stays blocked in Design System mode', () => {
+		// Act.
+		renderHook( () => useActionProps() );
+
+		// Assert.
+		expect( useRouteStatus ).toHaveBeenCalledWith(
+			'panel/global',
+			expect.objectContaining( { allowedEditModes: [ 'edit' ] } )
+		);
 	} );
 } );
