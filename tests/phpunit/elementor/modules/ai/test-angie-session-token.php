@@ -2,7 +2,10 @@
 
 namespace Elementor\Testing\Modules\Ai;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\Ai\Angie_Session_Token;
+use Elementor\Modules\Ai\Module;
+use Elementor\Modules\Ai\Preferences;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -51,7 +54,17 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 		Plugin::$instance->common->add_component( 'connect', $this->original_connect );
 		remove_all_filters( Angie_Session_Token::ENABLED_FILTER );
 
+		$this->reset_ai_gating_state();
+
 		parent::tearDown();
+	}
+
+	private function reset_ai_gating_state(): void {
+		delete_option( Module::AI_ASSISTANT_SITE_OPTION );
+		delete_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY );
+		delete_user_option( get_current_user_id(), Preferences::ENABLE_AI );
+		delete_option( Experiments_Manager::OPTION_PREFIX . 'container' );
+		Plugin::$instance->experiments->set_feature_default_state( 'container', Experiments_Manager::STATE_ACTIVE );
 	}
 
 	public function test_should_return_only_token_and_expires_at_when_upstream_succeeds() {
@@ -156,5 +169,69 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertTrue( $is_enabled );
+	}
+
+	public function test_has_permission__grants_access_when_ai_is_enabled_for_admin() {
+		// Arrange.
+		$this->act_as_admin();
+
+		// Act.
+		$result = ( new Angie_Session_Token() )->has_permission();
+
+		// Assert.
+		$this->assertTrue( $result );
+	}
+
+	public function test_has_permission__denies_when_user_lacks_edit_posts() {
+		// Arrange.
+		$this->act_as_subscriber();
+
+		// Act.
+		$result = ( new Angie_Session_Token() )->has_permission();
+
+		// Assert.
+		$this->assertFalse( $result );
+	}
+
+	public function test_has_permission__denies_with_403_when_ai_is_disabled_generally() {
+		// Arrange.
+		$this->act_as_admin();
+		update_user_option( get_current_user_id(), Preferences::ENABLE_AI, '0' );
+
+		// Act.
+		$result = ( new Angie_Session_Token() )->has_permission();
+
+		// Assert.
+		$this->assertWPError( $result );
+		$this->assertSame( 'elementor_angie_ai_disabled', $result->get_error_code() );
+		$this->assertSame( 403, $result->get_error_data()['status'] );
+	}
+
+	public function test_has_permission__denies_with_403_when_ai_is_blocked_by_site() {
+		// Arrange.
+		$this->act_as_admin();
+		update_option( Module::AI_ASSISTANT_SITE_OPTION, Module::AI_ASSISTANT_DISABLED );
+
+		// Act.
+		$result = ( new Angie_Session_Token() )->has_permission();
+
+		// Assert.
+		$this->assertWPError( $result );
+		$this->assertSame( 'elementor_angie_ai_blocked_by_site', $result->get_error_code() );
+		$this->assertSame( 403, $result->get_error_data()['status'] );
+	}
+
+	public function test_has_permission__denies_with_403_when_user_has_opted_out_of_ai() {
+		// Arrange.
+		$this->act_as_admin();
+		update_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY, true );
+
+		// Act.
+		$result = ( new Angie_Session_Token() )->has_permission();
+
+		// Assert.
+		$this->assertWPError( $result );
+		$this->assertSame( 'elementor_angie_ai_user_disabled', $result->get_error_code() );
+		$this->assertSame( 403, $result->get_error_data()['status'] );
 	}
 }
