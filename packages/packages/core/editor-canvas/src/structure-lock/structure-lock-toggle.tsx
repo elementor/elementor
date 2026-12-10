@@ -36,7 +36,7 @@ export function StructureLockToggle( { elementId, source, canToggle = true, comp
 			disabled={ ! interactive }
 			sx={ {
 				...( compact ? compactButtonSx : defaultButtonSx ),
-				...( locked && { backgroundColor: 'action.selected' } ),
+				...( ! locked && { backgroundColor: 'action.selected' } ),
 			} }
 			onClick={ ( event: React.MouseEvent ) => {
 				event.stopPropagation();

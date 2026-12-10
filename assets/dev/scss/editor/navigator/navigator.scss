@@ -223,17 +223,17 @@ body {
 			}
 
 			> .elementor-navigator__element__inline-indicators {
-				order: 1;
+				order: 2;
 				flex: 0 0 auto;
 				margin-inline: 0 var(--e-editor-navigator-inline-indicator-gap);
 				min-width: 0;
 			}
 
 			> .elementor-navigator__element__structure-lock {
-				order: 2;
+				order: 1;
 				flex: 0 0 var(--e-editor-navigator-structure-lock-width);
 				justify-content: center;
-				margin-inline: 0;
+				margin-inline: 0 var(--e-editor-navigator-inline-indicator-gap);
 			}
 
 			> .elementor-navigator__element__indicators {
@@ -412,7 +412,7 @@ body {
 			z-index: 1;
 		}
 
-		> .elementor-navigator__item:not(:hover) .elementor-navigator__element__structure-lock [data-locked="false"] {
+		> .elementor-navigator__item:not(:hover) .elementor-navigator__element__structure-lock [data-locked="true"] {
 			display: none;
 		}
 
