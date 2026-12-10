@@ -157,7 +157,11 @@ final class Composition_Compiler {
 
 		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
 
-		$class_applier = new Class_Applier( $this->create_global_classes_repository() );
+		$editor_global_classes = ! empty( $input['dry_run'] )
+			? $this->as_map( $input['editor_global_classes'] ?? [] )
+			: [];
+
+		$class_applier = new Class_Applier( $this->create_global_classes_repository(), $editor_global_classes );
 		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
 
 		$style_applier = new Style_Applier( Css_Converter_Factory::create( $variables_service ), $this->get_active_breakpoints(), $variables_service );
