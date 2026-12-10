@@ -41,6 +41,7 @@ export type InteractionConstants = {
 export type InteractionsConfig = {
 	constants: InteractionConstants;
 	codeInteractionsEnabled?: boolean;
+	eventTriggerSupported?: boolean;
 };
 
 export type FieldProps< T = string > = {
@@ -59,6 +60,7 @@ export type TriggerFieldProps = FieldProps< string > & {
 };
 export type CodeEffectFieldProps = FieldProps< PropValue > & {
 	interaction: InteractionItemValue;
+	onEventChange?: ( value: string ) => void;
 };
 export type DirectionFieldProps = FieldProps< string > & {
 	interactionType: string;

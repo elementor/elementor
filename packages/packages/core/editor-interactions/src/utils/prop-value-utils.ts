@@ -22,6 +22,7 @@ import { getInteractionsConfig } from './get-interactions-config';
 import { generateTempInteractionId } from './temp-id-utils';
 
 export const CODE_EFFECT = 'code';
+export const EVENT_TRIGGER = 'event';
 
 export const createString = ( value: string ): StringPropValue => ( {
 	$$type: 'string',
@@ -119,6 +120,8 @@ export const createAnimationPreset = ( {
 	end,
 	customEffects,
 	codeEffect,
+	firesEvent,
+	event,
 }: {
 	effect: string;
 	type: string;
@@ -134,6 +137,8 @@ export const createAnimationPreset = ( {
 	end?: SizeStringValue;
 	customEffects?: PropValue | PlainCustomEffect;
 	codeEffect?: PropValue;
+	firesEvent?: string;
+	event?: string;
 } ): AnimationPresetPropValue => {
 	const customEffectProp = toCustomEffectPropValue( customEffects );
 	return {
@@ -142,6 +147,8 @@ export const createAnimationPreset = ( {
 			effect: createString( effect ),
 			...( customEffectProp !== undefined && { custom_effect: customEffectProp } ),
 			...( effect === CODE_EFFECT && codeEffect !== undefined && { code_effect: codeEffect } ),
+			...( effect === CODE_EFFECT && !! firesEvent && { fires_event: createString( firesEvent ) } ),
+			...( !! event && { event: createString( event ) } ),
 			type: createString( type ),
 			direction: createString( direction ?? '' ),
 			timing_config: createTimingConfig( duration, delay ),
