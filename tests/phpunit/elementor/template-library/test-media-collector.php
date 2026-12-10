@@ -73,4 +73,30 @@ class Test_Media_Collector extends Elementor_Test_Base {
 
         $this->assertNull( $result );
     }
+
+	/**
+	 * @dataProvider media_url_provider
+	 */
+	public function test_collects_only_media_urls( $url, $expected ) {
+		// Arrange
+		$this->media_collector->start_collection();
+
+		// Act
+		$this->media_collector->collect_media_url( $url );
+
+		// Assert
+		$this->assertSame( $expected ? [ $url ] : [], $this->media_collector->get_collected_urls() );
+	}
+
+	public function media_url_provider() {
+		return [
+			'image' => [ 'https://example.com/image.jpg', true ],
+			'image with query string' => [ 'https://example.com/image.png?v=2', true ],
+			'video' => [ 'https://example.com/video.mp4', true ],
+			'audio' => [ 'https://example.com/audio.mp3', true ],
+			'stylesheet' => [ 'https://example.com/style.css', false ],
+			'script' => [ 'https://example.com/script.js', false ],
+			'document' => [ 'https://example.com/file.pdf', false ],
+		];
+	}
 }

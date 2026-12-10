@@ -1,4 +1,9 @@
 import * as React from 'react';
+import {
+	consumeElementsPanelRestoreTab,
+	getPublishedElementsPanelTab,
+	setElementsPanelRestoreTab,
+} from '@elementor/editor-elements-panel';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { useAtomicWidgets } from '../../hooks/use-atomic-widgets';
@@ -35,13 +40,15 @@ describe( 'AtomicElementsPanel tabs', () => {
 	it( 'should render Elements and My Widgets tabs with Elements selected by default', () => {
 		render( <AtomicElementsPanel { ...props } /> );
 
+		expect( screen.getByRole( 'region', { name: 'Elements panel notices' } ) ).toBeInTheDocument();
+
 		expect( screen.getAllByRole( 'tab' ).map( ( { textContent } ) => textContent ) ).toEqual( [
 			'Elements',
 			'My Widgets',
 		] );
 		expect( screen.getByRole( 'tab', { name: 'Elements' } ) ).toHaveAttribute( 'aria-selected', 'true' );
 		expect( screen.getByRole( 'searchbox' ) ).toBeInTheDocument();
-		expect( screen.queryByText( 'Turn any idea into a reusable widget' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Turn any idea into a reusable widget' ) ).not.toBeVisible();
 	} );
 
 	it( 'should show only the My Widgets empty state when My Widgets is selected', () => {
@@ -49,6 +56,7 @@ describe( 'AtomicElementsPanel tabs', () => {
 
 		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
 
+		expect( screen.queryByRole( 'region', { name: 'Elements panel notices' } ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'tab', { name: 'My Widgets' } ) ).toHaveAttribute( 'aria-selected', 'true' );
 		expect( screen.getByText( 'Turn any idea into a reusable widget' ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'searchbox' ) ).not.toBeInTheDocument();
@@ -113,5 +121,49 @@ describe( 'AtomicElementsPanel tabs', () => {
 		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
 
 		expect( screen.getByRole( 'tabpanel' ) ).toHaveAttribute( 'tabindex', '0' );
+	} );
+
+	it( 'should expose stable guided tour anchors on the tabs', () => {
+		// Arrange.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'tab', { name: 'Elements' } ) ).toHaveAttribute( 'data-guided-tour', 'elements-tab' );
+		expect( screen.getByRole( 'tab', { name: 'My Widgets' } ) ).toHaveAttribute(
+			'data-guided-tour',
+			'my-widgets-tab'
+		);
+	} );
+
+	it( 'should open on the restore tab when one is pending, once', () => {
+		// Arrange.
+		setElementsPanelRestoreTab( 'my-widgets' );
+
+		// Act.
+		const { unmount } = render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'tab', { name: 'My Widgets' } ) ).toHaveAttribute( 'aria-selected', 'true' );
+
+		// Act: a later mount has nothing left to restore.
+		unmount();
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Assert.
+		expect( screen.getByRole( 'tab', { name: 'Elements' } ) ).toHaveAttribute( 'aria-selected', 'true' );
+	} );
+
+	it( 'should publish the selected tab', () => {
+		// Arrange.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'tab', { name: 'My Widgets' } ) );
+
+		// Assert.
+		expect( getPublishedElementsPanelTab() ).toBe( 'my-widgets' );
+
+		// Cleanup.
+		consumeElementsPanelRestoreTab();
 	} );
 } );

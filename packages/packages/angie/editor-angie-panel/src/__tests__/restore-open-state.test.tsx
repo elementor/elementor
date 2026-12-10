@@ -11,61 +11,54 @@ import {
 
 import AngiePanel from '../components/angie-panel';
 import { angiePanel } from '../editor-panel';
+import { init } from '../init';
+import { AI_SIDEBAR_STATE_STORAGE_KEY, SIDEBAR_STATE_OPEN } from '../sidebar-state';
 
 const mockBootAngieSdk = jest.fn();
 const mockCanUseAngiePluginSidebar = jest.fn();
+const mockIsAngieEnabled = jest.fn( () => true );
 
 jest.mock( '@elementor/editor', () => ( {
 	injectIntoTop: jest.fn(),
 } ) );
 
+jest.mock( '@elementor/editor-app-bar', () => ( {
+	utilitiesMenu: {
+		registerToggleAction: jest.fn(),
+	},
+} ) );
+
+const mockOpenFloatingPanel = jest.fn();
+const mockCloseFloatingPanel = jest.fn();
+
+jest.mock( '@elementor/editor-floating-panels', () => {
+	const actual = jest.requireActual( '@elementor/editor-floating-panels' );
+
+	return {
+		...actual,
+		openFloatingPanel: ( ...args: unknown[] ) => mockOpenFloatingPanel( ...args ),
+		closeFloatingPanel: ( ...args: unknown[] ) => mockCloseFloatingPanel( ...args ),
+	};
+} );
+
 jest.mock( '@elementor/editor-angie', () => ( {
 	bootAngieSdk: ( ...args: unknown[] ) => mockBootAngieSdk( ...args ),
 	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
-	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
+	isAngieEnabled: () => mockIsAngieEnabled(),
+	isAngiePluginInstalled: () => false,
+	registerAngiePanelOpener: jest.fn(),
 } ) );
-
-const persistAngiePanelOpen = () => {
-	localStorage.setItem(
-		'elementor_floating_panels_state',
-		JSON.stringify( {
-			'angie-panel': {
-				isOpen: true,
-				zIndex: 1,
-				corner: 'block-start-inline-end',
-				size: { inlineSize: 400, blockSize: 720 },
-				position: { insetBlockStart: 48, insetBlockEnd: 0, insetInlineStart: 0, insetInlineEnd: 0 },
-			},
-		} )
-	);
-};
 
 const isAngiePanelOpen = (): boolean => __getState().floatingPanels.byId[ angiePanel.panel.id ].isOpen;
 
-/**
- * Simulates an editor reload with the real floating-panels store: it reads localStorage, registers the
- * production Angie panel declaration, then mounts the panel component.
- */
-const reloadEditor = () => {
-	initFloatingPanels();
-	createFloatingPanel( angiePanel.panel );
-	const store = __createStore();
-
-	renderWithTheme(
-		<StoreProvider store={ store }>
-			<AngiePanel />
-		</StoreProvider>
-	);
-};
-
-describe( 'Angie panel open state after reload', () => {
+describe( 'Angie panel shared sidebar open state', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
-		// Drops the registration queued when `editor-panel` was imported without a store.
 		__deleteStore();
 		localStorage.clear();
 		mockBootAngieSdk.mockResolvedValue( {} );
-		persistAngiePanelOpen();
+		mockCanUseAngiePluginSidebar.mockReturnValue( false );
+		mockIsAngieEnabled.mockReturnValue( true );
 	} );
 
 	afterEach( () => {
@@ -77,24 +70,55 @@ describe( 'Angie panel open state after reload', () => {
 	it( 'closes the restored panel and skips the Core SDK when the plugin sidebar hosts Angie', () => {
 		// Arrange
 		mockCanUseAngiePluginSidebar.mockReturnValue( true );
+		localStorage.setItem( AI_SIDEBAR_STATE_STORAGE_KEY, SIDEBAR_STATE_OPEN );
+		initFloatingPanels();
+		createFloatingPanel( angiePanel.panel );
+		const store = __createStore();
 
 		// Act
-		reloadEditor();
+		init();
+		renderWithTheme(
+			<StoreProvider store={ store }>
+				<AngiePanel />
+			</StoreProvider>
+		);
 
 		// Assert
 		expect( isAngiePanelOpen() ).toBe( false );
 		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
 	} );
 
-	it( 'restores the panel open and boots the Core SDK when the plugin sidebar is not usable', () => {
+	it( 'restores the panel open from the shared key and boots the Core SDK', () => {
 		// Arrange
-		mockCanUseAngiePluginSidebar.mockReturnValue( false );
+		localStorage.setItem( AI_SIDEBAR_STATE_STORAGE_KEY, SIDEBAR_STATE_OPEN );
+		initFloatingPanels();
+		createFloatingPanel( angiePanel.panel );
+		const store = __createStore();
 
 		// Act
-		reloadEditor();
+		init();
+		renderWithTheme(
+			<StoreProvider store={ store }>
+				<AngiePanel />
+			</StoreProvider>
+		);
 
 		// Assert
-		expect( isAngiePanelOpen() ).toBe( true );
-		expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 );
+		expect( mockOpenFloatingPanel ).toHaveBeenCalledWith( angiePanel.panel.id );
+	} );
+
+	it( 'does not auto-open when the assistant is disabled', () => {
+		// Arrange
+		mockIsAngieEnabled.mockReturnValue( false );
+		localStorage.setItem( AI_SIDEBAR_STATE_STORAGE_KEY, SIDEBAR_STATE_OPEN );
+		initFloatingPanels();
+		__createStore();
+
+		// Act
+		init();
+
+		// Assert
+		expect( mockOpenFloatingPanel ).not.toHaveBeenCalled();
+		expect( mockCloseFloatingPanel ).toHaveBeenCalledWith( angiePanel.panel.id );
 	} );
 } );

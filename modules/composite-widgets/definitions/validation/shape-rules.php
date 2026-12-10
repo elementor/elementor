@@ -4,6 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\Definitions\Validation;
 
 use Elementor\Core\Utils\Api\Parse_Errors;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,11 +17,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Shape_Rules {
 	const SOURCES = [ Widget_Definition::SOURCE_CODE, Widget_Definition::SOURCE_SITE ];
+	const DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'description', 'icon', 'category', 'detachable', 'template', 'general', 'style', 'part_renames' ];
 	const OPTIONAL_STRING_KEYS = [ 'icon', 'category' ];
+	const REPEATER_STRING_KEYS = [ Repeaters::REPEATER_KEY, Repeaters::CONTAINER_KEY, Repeaters::ITEM_KEY ];
 
 	public function validate( array $definition, Parse_Errors $errors ): void {
 		$id = $definition['id'] ?? null;
 		$version = $definition['version'] ?? null;
+
+		Unknown_Keys::validate( $definition, self::DEFINITION_KEYS, '', $errors );
 
 		if ( ! is_string( $id ) || ! preg_match( Widget_Markers::WIDGET_ID_PATTERN, $id ) ) {
 			$errors->add( 'id', Definition_Error_Codes::DEFINITION_INVALID );
@@ -38,6 +43,10 @@ class Shape_Rules {
 			$errors->add( 'source', Definition_Error_Codes::DEFINITION_INVALID );
 		}
 
+		if ( isset( $definition['description'] ) && ! is_string( $definition['description'] ) ) {
+			$errors->add( 'description', Definition_Error_Codes::DEFINITION_INVALID );
+		}
+
 		foreach ( self::OPTIONAL_STRING_KEYS as $key ) {
 			if ( isset( $definition[ $key ] ) && ! $this->is_non_empty_string( $definition[ $key ] ) ) {
 				$errors->add( $key, Definition_Error_Codes::DEFINITION_INVALID );
@@ -50,10 +59,26 @@ class Shape_Rules {
 
 		if ( ! is_array( $definition['general'] ?? null ) ) {
 			$errors->add( 'general', Definition_Error_Codes::DEFINITION_INVALID );
+		} else {
+			$this->validate_repeater_keys( $definition['general'], $errors );
 		}
 
 		if ( isset( $definition['style'] ) && ! is_array( $definition['style'] ) ) {
 			$errors->add( 'style', Definition_Error_Codes::DEFINITION_INVALID );
+		}
+	}
+
+	private function validate_repeater_keys( array $general, Parse_Errors $errors ): void {
+		foreach ( $general as $index => $entry ) {
+			if ( ! Repeaters::is_entry( $entry ) ) {
+				continue;
+			}
+
+			foreach ( self::REPEATER_STRING_KEYS as $key ) {
+				if ( ! is_string( $entry[ $key ] ?? null ) ) {
+					$errors->add( "general.{$index}.{$key}", Definition_Error_Codes::DEFINITION_INVALID );
+				}
+			}
 		}
 	}
 

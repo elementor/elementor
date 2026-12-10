@@ -4,33 +4,36 @@ import { Box, Tooltip } from '@elementor/ui';
 
 type EllipsisWithTooltipProps< T extends React.ElementType > = {
 	maxWidth?: React.CSSProperties[ 'maxWidth' ];
+	maxLines?: number;
 	title: string;
 	as?: T;
 } & React.ComponentProps< T >;
 
 export const EllipsisWithTooltip = < T extends React.ElementType >( {
 	maxWidth,
+	maxLines = 1,
 	title,
 	as,
 	...props
 }: EllipsisWithTooltipProps< T > ) => {
-	const [ setRef, isOverflowing ] = useIsOverflowing();
+	const isMultiline = maxLines > 1;
+	const [ setRef, isOverflowing ] = useIsOverflowing( isMultiline );
+
+	const content = (
+		<Content maxWidth={ maxWidth } maxLines={ maxLines } ref={ setRef } as={ as } { ...props }>
+			{ title }
+		</Content>
+	);
 
 	if ( isOverflowing ) {
 		return (
 			<Tooltip title={ title } placement="top">
-				<Content maxWidth={ maxWidth } ref={ setRef } as={ as } { ...props }>
-					{ title }
-				</Content>
+				{ content }
 			</Tooltip>
 		);
 	}
 
-	return (
-		<Content maxWidth={ maxWidth } ref={ setRef } as={ as } { ...props }>
-			{ title }
-		</Content>
-	);
+	return content;
 };
 
 type ContentProps< T extends React.ElementType > = React.PropsWithChildren<
@@ -39,7 +42,7 @@ type ContentProps< T extends React.ElementType > = React.PropsWithChildren<
 
 const Content = React.forwardRef(
 	< T extends React.ElementType >(
-		{ maxWidth, as: Component = Box, ...props }: ContentProps< T >,
+		{ maxWidth, maxLines = 1, as: Component = Box, ...props }: ContentProps< T >,
 		// forwardRef loses the typing when using generic components.
 		ref: unknown
 	) => (
@@ -47,18 +50,35 @@ const Content = React.forwardRef(
 			ref={ ref }
 			position="relative"
 			{ ...props }
-			style={ { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth } }
+			style={ { ...getTruncationStyle( maxLines ), maxWidth } }
 		/>
 	)
 );
 
-const useIsOverflowing = () => {
+function getTruncationStyle( maxLines: number ): React.CSSProperties {
+	if ( maxLines > 1 ) {
+		return {
+			overflow: 'hidden',
+			display: '-webkit-box',
+			WebkitBoxOrient: 'vertical',
+			WebkitLineClamp: maxLines,
+			whiteSpace: 'normal',
+			overflowWrap: 'anywhere',
+		};
+	}
+
+	return { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+}
+
+const useIsOverflowing = ( isMultiline: boolean ) => {
 	const [ el, setEl ] = useState< HTMLElement | null >( null );
 	const [ isOverflowing, setIsOverflown ] = useState( false );
 
 	useEffect( () => {
 		const observer = new ResizeObserver( ( [ { target } ] ) => {
-			setIsOverflown( target.scrollWidth > target.clientWidth );
+			setIsOverflown(
+				isMultiline ? target.scrollHeight > target.clientHeight : target.scrollWidth > target.clientWidth
+			);
 		} );
 
 		if ( el ) {
@@ -68,7 +88,7 @@ const useIsOverflowing = () => {
 		return () => {
 			observer.disconnect();
 		};
-	}, [ el ] );
+	}, [ el, isMultiline ] );
 
 	return [ setEl, isOverflowing ] as const;
 };

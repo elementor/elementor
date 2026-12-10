@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { useEffect } from 'react';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { getInitialDesignSystemView, notifyDesignSystemViewChange, persistDesignSystemTab } from '../../initial-tab';
+import { requestLeave } from '../../leave-requester';
 import { DesignSystemPanelContent } from '../design-system-panel-content';
 
 const EVENT_SET_TAB = 'elementor/design-system/set-tab';
@@ -66,7 +68,7 @@ const mockClassManagerPanelEmbedded = require( '@elementor/editor-global-classes
 	.ClassManagerPanelEmbedded as jest.Mock;
 
 jest.mock( '@elementor/editor-sidebar', () => ( {
-	isSidebarEnabled: () => false,
+	isEditorExperienceEnabled: jest.fn( () => false ),
 } ) );
 
 jest.mock( '@elementor/icons', () => ( {
@@ -410,5 +412,104 @@ describe( 'DesignSystemPanelContent', () => {
 
 			expect( freshOnRequestClose ).toHaveBeenCalled();
 		} );
+	} );
+
+	describe( 'sidebar chrome', () => {
+		const lastProps = ( mock: jest.Mock ) =>
+			mock.mock.calls[ mock.mock.calls.length - 1 ][ 0 ] as { onRequestClose: () => void };
+
+		const makeAttemptsClean = () => {
+			mockDefaultsCloseAttempt.mockImplementation( () =>
+				lastProps( mockDefaultStylesTabEmbedded ).onRequestClose()
+			);
+			mockVariablesCloseAttempt.mockImplementation( () =>
+				lastProps( mockVariablesManagerPanelEmbedded ).onRequestClose()
+			);
+			mockClassesCloseAttempt.mockImplementation( () =>
+				lastProps( mockClassManagerPanelEmbedded ).onRequestClose()
+			);
+		};
+
+		beforeEach( () => {
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+		} );
+
+		afterEach( () => {
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
+			// `clearAllMocks` keeps implementations, so drop the clean-exit ones set by `makeAttemptsClean`.
+			mockDefaultsCloseAttempt.mockReset();
+			mockVariablesCloseAttempt.mockReset();
+			mockClassesCloseAttempt.mockReset();
+		} );
+
+		it( 'should not render the header close button', () => {
+			render( <DesignSystemPanelContent onRequestClose={ onRequestClose } /> );
+
+			expect( screen.queryByRole( 'button', { name: 'Close' } ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'should run the continuation after a clean exit from the hub and not close the panel', () => {
+			// Arrange.
+			makeAttemptsClean();
+			const after = jest.fn();
+			render( <DesignSystemPanelContent onRequestClose={ onRequestClose } /> );
+
+			// Act.
+			act( () => requestLeave( after ) );
+
+			// Assert.
+			// The hub starts the chain at Default styles, then moves on to Variables.
+			expect( mockDefaultsCloseAttempt ).toHaveBeenCalledTimes( 1 );
+			expect( mockVariablesCloseAttempt ).toHaveBeenCalledTimes( 1 );
+			expect( mockDefaultsCloseAttempt.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+				mockVariablesCloseAttempt.mock.invocationCallOrder[ 0 ]
+			);
+			expect( after ).toHaveBeenCalledTimes( 1 );
+			expect( onRequestClose ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should start from the active section close attempt when leaving from inside a section', () => {
+			// Arrange.
+			makeAttemptsClean();
+			jest.mocked( getInitialDesignSystemView ).mockReturnValue( 'variables' );
+			const after = jest.fn();
+			render( <DesignSystemPanelContent onRequestClose={ onRequestClose } /> );
+
+			// Act.
+			act( () => requestLeave( after ) );
+
+			// Assert.
+			expect( mockVariablesCloseAttempt ).toHaveBeenCalledTimes( 1 );
+			expect( mockDefaultsCloseAttempt ).not.toHaveBeenCalled();
+			expect( after ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should keep waiting when the section dialog is open (Stay never calls the continuation)', () => {
+			// Arrange.
+			jest.mocked( getInitialDesignSystemView ).mockReturnValue( 'variables' );
+			const after = jest.fn();
+			render( <DesignSystemPanelContent onRequestClose={ onRequestClose } /> );
+
+			// Act: the mocked attempt does nothing, like a dialog that is still open.
+			act( () => requestLeave( after ) );
+
+			// Assert.
+			expect( mockVariablesCloseAttempt ).toHaveBeenCalledTimes( 1 );
+			expect( mockDefaultsCloseAttempt ).not.toHaveBeenCalled();
+			expect( after ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	it( 'should not register a requester in the legacy layout', () => {
+		// Arrange.
+		const after = jest.fn();
+		render( <DesignSystemPanelContent onRequestClose={ onRequestClose } /> );
+
+		// Act.
+		requestLeave( after );
+
+		// Assert.
+		expect( after ).toHaveBeenCalledTimes( 1 );
+		expect( mockDefaultsCloseAttempt ).not.toHaveBeenCalled();
 	} );
 } );

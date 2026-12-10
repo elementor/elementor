@@ -75,7 +75,7 @@ class Stylesheet_Manager extends Base_File {
 
 		$dir = dirname( $path );
 
-		if ( ! wp_mkdir_p( $dir ) || ! is_writable( $dir ) ) {
+		if ( ! wp_mkdir_p( $dir ) || ! wp_is_writable( $dir ) ) {
 			return;
 		}
 

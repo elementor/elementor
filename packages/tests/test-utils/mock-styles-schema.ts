@@ -1088,6 +1088,15 @@ export const mockStylesSchema = {
 			],
 		},
 	},
+	'pointer-events': {
+		kind: 'plain',
+		key: 'string',
+		default: null,
+		meta: {},
+		settings: {
+			enum: [ 'auto', 'none' ],
+		},
+	},
 	filter: {
 		kind: 'array',
 		key: 'filter',

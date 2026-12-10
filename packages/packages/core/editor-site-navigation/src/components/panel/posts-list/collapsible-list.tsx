@@ -7,12 +7,14 @@ import {
 	contentPanelListSectionListSx,
 	contentPanelSectionHeaderSx,
 	contentPanelSectionHeaderTrailingGap,
+	contentPanelStaleListSx,
 } from '../content-panel-chrome';
 
 type Props = {
 	count: number;
 	countChipLabel?: string;
 	headerRef?: Ref< HTMLDivElement >;
+	isBusy?: boolean;
 	isOpen: boolean;
 	onOpenChange: ( isOpen: boolean ) => void;
 	sectionToolbar?: ReactNode;
@@ -38,6 +40,7 @@ export default function CollapsibleList( {
 	count,
 	countChipLabel,
 	headerRef,
+	isBusy = false,
 	isOpen,
 	onOpenChange,
 	sectionToolbar,
@@ -106,7 +109,12 @@ export default function CollapsibleList( {
 			</Box>
 			{ isOpen && sectionToolbar }
 			<Collapse aria-labelledby={ labelId } id={ contentId } in={ isOpen } timeout="auto" unmountOnExit>
-				<List dense disablePadding sx={ contentPanelListSectionListSx }>
+				<List
+					aria-busy={ isBusy }
+					dense
+					disablePadding
+					sx={ { ...contentPanelListSectionListSx, ...( isBusy ? contentPanelStaleListSx : {} ) } }
+				>
 					{ children }
 				</List>
 			</Collapse>

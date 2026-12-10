@@ -120,7 +120,7 @@ export default class Widgets extends FavoriteType {
 	 * @return {[]} groups
 	 */
 	addContextMenuGroups( groups, context ) {
-		const widget = context.options.model.get( 'widgetType' ) || context.options.model.get( 'elType' );
+		const widget = this.getFavoriteKey( context.options.model );
 
 		return groups.concat( [
 			{
@@ -173,6 +173,26 @@ export default class Widgets extends FavoriteType {
 	 * @return {{}} widget cache object
 	 */
 	getWidgetCache( widget ) {
-		return elementor.widgetsCache[ widget ];
+		return elementor.widgetsCache[ widget ] || this.getCompositePanelItem( widget );
+	}
+
+	/**
+	 * Saved composite widgets share their `elType` with a base element, so the saved widget id
+	 * has to win, otherwise the base element is favorited instead.
+	 *
+	 * @param {*} model
+	 * @return {string} favorite key
+	 */
+	getFavoriteKey( model ) {
+		if ( model.get( 'custom' )?.compositeWidgetId ) {
+			return model.get( 'custom' )?.compositeWidgetId;
+		}
+
+		return model.get( 'widgetType' ) || model.get( 'elType' );
+	}
+
+	getCompositePanelItem( widget ) {
+		return ( elementor.config.compositeWidgetsPanelItems || [] )
+			.find( ( item ) => item.name === widget );
 	}
 }

@@ -343,6 +343,10 @@ class Style_Schema {
 				'zoom-in',
 				'zoom-out',
 			] )->description( 'The CSS cursor shown when pointing over the element.' ),
+			'pointer-events' => String_Prop_Type::make()->enum( [
+				'auto',
+				'none',
+			] )->description( 'Whether the element can be the target of pointer events. CSS values: auto, none' ),
 			'filter' => Filter_Prop_Type::make(),
 			'backdrop-filter' => Backdrop_Filter_Prop_Type::make(),
 			'transform' => Transform_Prop_Type::make(),

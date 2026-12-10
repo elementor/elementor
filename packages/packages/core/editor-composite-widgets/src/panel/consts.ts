@@ -1,1 +1,1 @@
-export const COMPOSITE_WIDGETS_TAB_ID = 'composite-widgets';
+export const MY_ELEMENTS_SECTION_ID = 'my-elements';

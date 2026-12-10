@@ -51,6 +51,32 @@ class Test_Template_Parts extends TestCase {
 		], $parts );
 	}
 
+	public function test_describe__marks_the_given_repeated_names_even_with_a_single_item() {
+		// Arrange.
+		$template = [
+			'elType' => 'e-flexbox',
+			'part' => 'root',
+			'elements' => [
+				[
+					'elType' => 'e-flexbox',
+					'part' => 'item',
+				],
+			],
+		];
+
+		// Act.
+		$parts = Template_Parts::describe( $template, [ 'item', 'missing' ] );
+
+		// Assert.
+		$this->assertSame( [
+			'root' => [ 'type' => 'e-flexbox' ],
+			'item' => [
+				'type' => 'e-flexbox',
+				'repeated' => true,
+			],
+		], $parts );
+	}
+
 	public function test_walk__changes_the_visited_parts_in_place() {
 		// Arrange.
 		$element = [

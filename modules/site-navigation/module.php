@@ -6,7 +6,7 @@ use Elementor\Core\Base\Module as Module_Base;
 use Elementor\Core\Experiments\Exceptions\Dependency_Exception;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\SiteNavigation\Data\Controller;
-use Elementor\Modules\SiteNavigation\Rest_Fields\Page_User_Can;
+use Elementor\Modules\SiteNavigation\Rest_Fields\Post_User_Can;
 use Elementor\Plugin;
 use Elementor\Utils;
 
@@ -77,7 +77,7 @@ class Module extends Module_Base {
 
 	private function register_rest_fields() {
 		add_action( 'rest_api_init', function() {
-			( new Page_User_Can() )->register_rest_field();
+			( new Post_User_Can() )->register_rest_field();
 		} );
 	}
 

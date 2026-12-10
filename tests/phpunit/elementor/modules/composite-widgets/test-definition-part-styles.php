@@ -17,12 +17,22 @@ class Test_Definition_Part_Styles extends Elementor_Test_Base {
 			'template' => [ 'id' => 'root' ],
 			'style' => [
 				'defaults' => [ 'root' => 'a' ],
-				'appearance' => [
+				'sections' => [
 					[
-						'id' => 'tone',
-						'options' => [
-							[ 'id' => 'light', 'styles' => [ 'root' => 'b', 'title' => 'c' ] ],
-							[ 'id' => 'dark', 'styles' => [ 'title' => 'd' ] ],
+						'section' => 'Layout',
+						'fields' => [ [ 'label' => 'Gap', 'style_prop' => 'gap', 'targets' => [ 'root' ] ] ],
+					],
+					[
+						'section' => 'Card',
+						'fields' => [
+							[ 'label' => 'Gap', 'style_prop' => 'gap', 'targets' => [ 'root' ] ],
+							[
+								'id' => 'tone',
+								'options' => [
+									[ 'id' => 'light', 'styles' => [ 'root' => 'b', 'title' => 'c' ] ],
+									[ 'id' => 'dark', 'styles' => [ 'title' => 'd' ] ],
+								],
+							],
 						],
 					],
 				],
@@ -38,15 +48,18 @@ class Test_Definition_Part_Styles extends Elementor_Test_Base {
 		} );
 
 		// Assert.
+		$preset = $mapped['style']['sections'][1]['fields'][1];
+
 		$this->assertSame( [
 			'style.defaults.root',
-			'style.appearance.0.options.0.styles.root',
-			'style.appearance.0.options.0.styles.title',
-			'style.appearance.0.options.1.styles.title',
+			'style.sections.1.fields.1.options.0.styles.root',
+			'style.sections.1.fields.1.options.0.styles.title',
+			'style.sections.1.fields.1.options.1.styles.title',
 		], $paths );
 		$this->assertSame( 'A', $mapped['style']['defaults']['root'] );
-		$this->assertSame( [ 'root' => 'B', 'title' => 'C' ], $mapped['style']['appearance'][0]['options'][0]['styles'] );
-		$this->assertSame( 'D', $mapped['style']['appearance'][0]['options'][1]['styles']['title'] );
+		$this->assertSame( [ 'root' => 'B', 'title' => 'C' ], $preset['options'][0]['styles'] );
+		$this->assertSame( 'D', $preset['options'][1]['styles']['title'] );
+		$this->assertSame( $definition['style']['sections'][0], $mapped['style']['sections'][0] );
 		$this->assertSame( $definition['template'], $mapped['template'] );
 		$this->assertSame( 'a', $definition['style']['defaults']['root'] );
 	}
@@ -56,10 +69,18 @@ class Test_Definition_Part_Styles extends Elementor_Test_Base {
 		$definition = [
 			'style' => [
 				'defaults' => 'not-a-map',
-				'appearance' => [
-					'not-a-preset',
-					[ 'id' => 'no-options' ],
-					[ 'id' => 'tone', 'options' => [ 'not-an-option', [ 'id' => 'no-styles' ], [ 'id' => 'ok', 'styles' => [ 'root' => 'x' ] ] ] ],
+				'sections' => [
+					'not-a-section',
+					[ 'section' => 'No fields' ],
+					[
+						'section' => 'Card',
+						'fields' => [
+							'not-a-preset',
+							[ 'id' => 'no-options' ],
+							[ 'id' => 'not-a-list', 'options' => 'x' ],
+							[ 'id' => 'tone', 'options' => [ 'not-an-option', [ 'id' => 'no-styles' ], [ 'id' => 'ok', 'styles' => [ 'root' => 'x' ] ] ] ],
+						],
+					],
 				],
 			],
 		];
@@ -73,7 +94,7 @@ class Test_Definition_Part_Styles extends Elementor_Test_Base {
 		} );
 
 		// Assert.
-		$this->assertSame( [ 'style.appearance.2.options.2.styles.root' ], $paths );
+		$this->assertSame( [ 'style.sections.2.fields.3.options.2.styles.root' ], $paths );
 		$this->assertSame( $definition, $mapped );
 	}
 

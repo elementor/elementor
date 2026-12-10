@@ -295,7 +295,7 @@ class V3_Json_Schema_Builder {
 		}
 
 		$description = isset( $control['description'] ) && is_string( $control['description'] )
-			? trim( strip_tags( $control['description'] ) )
+			? trim( wp_strip_all_tags( $control['description'] ) )
 			: null;
 
 		if ( V3_Dynamic_Resolver::is_dynamic_capable( $control ) ) {

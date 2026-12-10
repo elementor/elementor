@@ -70,6 +70,7 @@ class Custom_Css_Sanitizer {
 		$css = preg_replace( '/<script\b[^>]*>/i', '', $css );
 
 		if ( function_exists( 'strip_tags' ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- CSS input: only tags are stripped, text content must be kept.
 			$css = strip_tags( $css );
 		}
 

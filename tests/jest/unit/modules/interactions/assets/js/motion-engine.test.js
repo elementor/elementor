@@ -23,6 +23,7 @@ import {
 	press,
 	progress,
 	propEffect,
+	render,
 	resize,
 	resolve,
 	scroll,
@@ -202,6 +203,30 @@ describe( 'motion-engine', () => {
 		} );
 	} );
 
+	describe( 'render', () => {
+		it( 'should run the callback once on the render step and return a cancel function', () => {
+			// Arrange
+			const callback = jest.fn();
+			window.Motion = { frame: { render: jest.fn() }, cancelFrame: jest.fn() };
+
+			// Act
+			const cancel = render( callback );
+			cancel();
+
+			// Assert
+			expect( window.Motion.frame.render ).toHaveBeenCalledWith( callback );
+			expect( window.Motion.cancelFrame ).toHaveBeenCalledWith( callback );
+		} );
+
+		it( 'should return null when the library lacks frame.render', () => {
+			// Arrange
+			window.Motion = {};
+
+			// Act & Assert
+			expect( render( jest.fn() ) ).toBeNull();
+		} );
+	} );
+
 	describe( 'easings', () => {
 		it( 'should delegate each named easing to the library', () => {
 			// Arrange
@@ -341,6 +366,7 @@ describe( 'motion-engine', () => {
 				'press',
 				'progress',
 				'propEffect',
+				'render',
 				'resize',
 				'scroll',
 				'setSkipAnimations',

@@ -8,6 +8,7 @@ import {
 	extractInteractionId,
 	getAnimateFunction,
 	getInViewFunction,
+	isSupportedEffect,
 	waitForAnimateFunction,
 	parseInteractionsData,
 } from 'elementor/modules/interactions/assets/js/interactions-utils';
@@ -44,9 +45,18 @@ describe( 'interactions-utils', () => {
 			expect( result ).toBe( true );
 		} );
 
-		it( 'should skip interaction when effect is custom', () => {
-			const result = skipInteraction( { trigger: 'load', effect: 'custom' } );
+		it.each( [ 'custom', 'code', 'unknown-effect' ] )( 'should skip interaction when effect is %s', ( effect ) => {
+			const result = skipInteraction( { trigger: 'load', effect } );
 			expect( result ).toBe( true );
+		} );
+
+		it.each( [ 'fade', 'slide', 'scale' ] )( 'should not skip interaction when effect is %s', ( effect ) => {
+			window.innerWidth = 1024;
+
+			initBreakpoints();
+
+			const result = skipInteraction( { trigger: 'load', effect, breakpoints: { excluded: [ 'mobile' ] } } );
+			expect( result ).toBe( false );
 		} );
 
 		it( 'should skip interaction when breakpoint is excluded', () => {
@@ -77,6 +87,16 @@ describe( 'interactions-utils', () => {
 			} );
 
 			expect( result ).toBe( false );
+		} );
+	} );
+
+	describe( 'isSupportedEffect', () => {
+		it.each( [ 'fade', 'slide', 'scale' ] )( 'should be true for %s', ( effect ) => {
+			expect( isSupportedEffect( { effect } ) ).toBe( true );
+		} );
+
+		it.each( [ 'custom', 'code', 'unknown-effect' ] )( 'should be false for %s', ( effect ) => {
+			expect( isSupportedEffect( { effect } ) ).toBe( false );
 		} );
 	} );
 

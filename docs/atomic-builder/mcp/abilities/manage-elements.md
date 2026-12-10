@@ -46,6 +46,7 @@ Requires at least one of `settings`, `style`, or `classes`.
 |-------|-------------|
 | `settings` | Partial plain settings map — merged onto existing (same shape as `element_config` in build-composition) |
 | `style` | Raw CSS declarations; `null` resets a property |
+| `style_apply_mode` | `patch` (default) or `replace`. Same rules as [manage-classes update mode](manage-classes.md#update-mode): `replace` rewrites only the breakpoints present in `style`, and `""` with `replace` clears every local variant. V3 widgets: `replace` clears every style setting the widget exposes, on all breakpoints |
 | `classes` | Array of global class **labels** to attach (prepended to existing) |
 
 Schema source: `elementor/get-widget-schemas` for the element's widget type.
@@ -64,6 +65,10 @@ Removes the element and descendants via `Document_Mutator::remove()`.
 ### action: duplicate
 
 Clones the element subtree with fresh IDs, inserted immediately after the source.
+
+### Composite widgets (`e_composite_widgets`)
+
+A widget's parts are closed: only `update` works on them. Repeater items are the exception: an item root (`repeater` in `get-page-structure`) can be deleted or duplicated within the repeater's `min` and `max`, and moved inside its own list (`new_parent_id` = the container part's element ID). The rule lives in `Closed_Structure::get_structure_edit_error()`.
 
 ### Output (success)
 
@@ -95,6 +100,8 @@ Settings merge uses `Element_Config_Applier` + `Plain_Values_Resolver`. Class at
 - `invalid_input` — missing/invalid fields
 - `elementor_forbidden` — no edit permission
 - `elementor_not_found` — element or document not found
+- `elementor_widget_structure_closed` — a structural edit inside a composite widget, or a repeater item moved out of its list
+- `elementor_widget_repeater_limit` — deleting or duplicating a repeater item would go below `min` or above `max`
 
 ## Extension
 

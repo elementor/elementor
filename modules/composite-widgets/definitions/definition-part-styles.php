@@ -7,12 +7,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The part styles a definition holds: `style.defaults.<part>` and `style.appearance.<i>.options.<j>.styles.<part>`.
+ * The part styles a definition holds: `style.defaults.<part>` and each preset option's `styles.<part>`
+ * (`style.sections.<i>.fields.<j>.options.<k>.styles.<part>`).
  * Elementor Pro's `manage-widget` walks them through `map()` too: keep the signature, and deprecate before changing it.
  */
 class Definition_Part_Styles {
 	const STYLE_KEY = 'style';
 	const DEFAULTS_KEY = 'defaults';
+	/**
+	 * @deprecated 4.5.0 Presets live in `style.sections`; read them through `Style_Sections`. Kept for Elementor Pro's patch merger.
+	 */
 	const APPEARANCE_KEY = 'appearance';
 	const OPTIONS_KEY = 'options';
 	const OPTION_STYLES_KEY = 'styles';
@@ -35,8 +39,11 @@ class Definition_Part_Styles {
 			self::map_part_styles( $style[ self::DEFAULTS_KEY ], self::STYLE_KEY . '.' . self::DEFAULTS_KEY, $map );
 		}
 
-		if ( is_array( $style[ self::APPEARANCE_KEY ] ?? null ) ) {
-			self::map_presets( $style[ self::APPEARANCE_KEY ], $map );
+		if ( is_array( $style[ Style_Sections::SECTIONS_KEY ] ?? null ) ) {
+			Style_Sections::map_presets(
+				$style[ Style_Sections::SECTIONS_KEY ],
+				fn ( array $preset, string $preset_path ) => self::map_preset( $preset, $preset_path, $map )
+			);
 		}
 
 		$definition[ self::STYLE_KEY ] = $style;
@@ -44,26 +51,24 @@ class Definition_Part_Styles {
 		return $definition;
 	}
 
-	private static function map_presets( array &$presets, callable $map ): void {
-		foreach ( $presets as $preset_index => &$preset ) {
-			if ( ! is_array( $preset ) || ! is_array( $preset[ self::OPTIONS_KEY ] ?? null ) ) {
+	private static function map_preset( array $preset, string $preset_path, callable $map ): array {
+		if ( ! is_array( $preset[ self::OPTIONS_KEY ] ?? null ) ) {
+			return $preset;
+		}
+
+		foreach ( $preset[ self::OPTIONS_KEY ] as $option_index => &$option ) {
+			if ( ! is_array( $option ) || ! is_array( $option[ self::OPTION_STYLES_KEY ] ?? null ) ) {
 				continue;
 			}
 
-			foreach ( $preset[ self::OPTIONS_KEY ] as $option_index => &$option ) {
-				if ( ! is_array( $option ) || ! is_array( $option[ self::OPTION_STYLES_KEY ] ?? null ) ) {
-					continue;
-				}
+			$path = implode( '.', [ $preset_path, self::OPTIONS_KEY, $option_index, self::OPTION_STYLES_KEY ] );
 
-				$path = implode( '.', [ self::STYLE_KEY, self::APPEARANCE_KEY, $preset_index, self::OPTIONS_KEY, $option_index, self::OPTION_STYLES_KEY ] );
-
-				self::map_part_styles( $option[ self::OPTION_STYLES_KEY ], $path, $map );
-			}
-
-			unset( $option );
+			self::map_part_styles( $option[ self::OPTION_STYLES_KEY ], $path, $map );
 		}
 
-		unset( $preset );
+		unset( $option );
+
+		return $preset;
 	}
 
 	private static function map_part_styles( array &$part_styles, string $path, callable $map ): void {

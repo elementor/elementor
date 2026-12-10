@@ -227,13 +227,11 @@ class Media_Collector {
 			return false;
 		}
 
-		$allowed_mime_types = get_allowed_mime_types();
-		$file_extension = strtolower( pathinfo( $url, PATHINFO_EXTENSION ) );
+		$file_extension = strtolower( pathinfo( wp_parse_url( $url, PHP_URL_PATH ) ?? '', PATHINFO_EXTENSION ) );
 
-		foreach ( $allowed_mime_types as $pattern => $mime_type ) {
-			$pattern_regex = '/^(' . str_replace( '|', '|', $pattern ) . ')$/i';
-			if ( preg_match( $pattern_regex, $file_extension ) ) {
-				return true;
+		foreach ( get_allowed_mime_types() as $pattern => $mime_type ) {
+			if ( preg_match( '/^(' . $pattern . ')$/i', $file_extension ) ) {
+				return (bool) preg_match( '/^(image|video|audio)\//', $mime_type );
 			}
 		}
 

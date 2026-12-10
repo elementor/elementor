@@ -2,8 +2,12 @@
 
 namespace Elementor\Modules\Mcp\Abilities\Appliers;
 
+use Closure;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Presets;
+use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
@@ -16,8 +20,11 @@ class Interactions_Applier {
 
 	private Plain_Values_Resolver $plain_values_resolver;
 
-	public function __construct( ?Plain_Values_Resolver $plain_values_resolver = null ) {
+	private Closure $is_code_interactions_active;
+
+	public function __construct( ?Plain_Values_Resolver $plain_values_resolver = null, ?Closure $is_code_interactions_active = null ) {
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
+		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
 	}
 
 	/**
@@ -90,17 +97,19 @@ class Interactions_Applier {
 				continue;
 			}
 
+			if ( $this->is_code_effect_item( $plain_item ) && ! ( $this->is_code_interactions_active )() ) {
+				$warnings->add(
+					'code_effect_experiment_inactive',
+					sprintf( 'Interaction at index %d was not saved: code effects are not available because the code interactions experiment is not active.', $item_index ),
+					$config_id
+				);
+				continue;
+			}
+
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
 
 			if ( null === $resolved || ! $prop_type->validate( $resolved ) ) {
-				$warnings->add(
-					'interaction_invalid',
-					sprintf(
-						'Interaction at index %d could not be resolved. See elementor://interactions/schema.',
-						$item_index
-					),
-					$config_id
-				);
+				$this->add_invalid_item_warnings( $plain_item, $item_index, $config_id, $warnings );
 				continue;
 			}
 
@@ -108,5 +117,47 @@ class Interactions_Applier {
 		}
 
 		return $built;
+	}
+
+	private function is_code_effect_item( array $plain_item ): bool {
+		return Presets::CODE_EFFECT === ( $plain_item['animation']['effect'] ?? null );
+	}
+
+	private function add_invalid_item_warnings( array $plain_item, $item_index, string $config_id, Warnings_Bag $warnings ): void {
+		$too_long_options = $this->find_too_long_code_options( $plain_item );
+
+		if ( ! empty( $too_long_options ) ) {
+			$warnings->add(
+				'code_effect_code_too_long',
+				sprintf(
+					'Interaction at index %d: the code of code effect option(s) %s exceeds %d characters. Shorten the code.',
+					$item_index,
+					implode( ', ', $too_long_options ),
+					Code_Prop_Type::MAX_LENGTH
+				),
+				$config_id
+			);
+		}
+
+		$warnings->add(
+			'interaction_invalid',
+			sprintf( 'Interaction at index %d could not be resolved. See elementor://interactions/schema.', $item_index ),
+			$config_id
+		);
+	}
+
+	private function find_too_long_code_options( array $plain_item ): array {
+		$options = $plain_item['animation']['code_effect']['options'] ?? [];
+		$too_long = [];
+
+		foreach ( is_array( $options ) ? array_values( $options ) : [] as $option_index => $option ) {
+			$code = $option['code'] ?? null;
+
+			if ( is_string( $code ) && ! Code_Prop_Type::is_within_max_length( $code ) ) {
+				$too_long[] = $option_index;
+			}
+		}
+
+		return $too_long;
 	}
 }

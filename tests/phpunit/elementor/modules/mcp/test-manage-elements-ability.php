@@ -2,13 +2,16 @@
 
 namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
+use Elementor\Core\Base\Document;
 use Elementor\Core\Documents_Manager;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Elements_Manager;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Editor_Config;
+use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\GlobalClasses\Global_Class_Post;
 use Elementor\Modules\GlobalClasses\Global_Class_Post_Type;
 use Elementor\Modules\GlobalClasses\Global_Classes_Labels;
@@ -33,6 +36,21 @@ require_once __DIR__ . '/../composite-widgets/fixtures/closed-structure-factory.
  * @group Elementor\Modules\Mcp
  */
 class Test_Manage_Elements_Ability extends Elementor_Test_Base {
+
+	private $original_menu_experiment_state;
+
+	public function set_up() {
+		parent::set_up();
+
+		$this->original_menu_experiment_state = Plugin::$instance->experiments->get_features( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU )['default'];
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, Experiments_Manager::STATE_ACTIVE );
+	}
+
+	public function tear_down() {
+		Plugin::$instance->experiments->set_feature_default_state( Atomic_Widgets_Module::EXPERIMENT_NAV_MENU, $this->original_menu_experiment_state );
+
+		parent::tear_down();
+	}
 	const LICENSE_FILTER = 'elementor/atomic_widgets/editor_data/element_styles';
 
 	private Documents_Manager $original_documents;
@@ -59,6 +77,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 			$this->registered_form_element = false;
 		}
 
+		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
 		V3_Widget_Map_Registry::reset_instance();
 		Plugin::$instance->documents = $this->original_documents;
 		Plugin::$instance->widgets_manager = $this->original_widgets_manager;
@@ -1798,8 +1817,8 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 
 	private function assertOkOperation( $result, int $index ): void {
 		$this->assertIsArray( $result, 'Expected success but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
-		$this->assertSame( 'ok', $result['status'] );
-		$this->assertSame( 'ok', $result['results'][ $index ]['status'] ?? null );
+		$this->assertSame( 'ok', $result['status'], json_encode( $result ) );
+		$this->assertSame( 'ok', $result['results'][ $index ]['status'] ?? null, json_encode( $result ) );
 	}
 
 	private function update_editor_settings( int $post_id, string $element_id, array $editor_settings ) {
@@ -2296,6 +2315,100 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertNull( $this->find_element_in_document( $post_id, $widget['part'] ) );
 	}
 
+	public function test_execute__duplicates_moves_and_deletes_repeater_items_within_their_range() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$list = $this->given_list_widget_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_closed_structure()->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'duplicate', 'element_id' => $list['items'][0] ],
+				[ 'action' => 'move', 'element_id' => $list['items'][1], 'new_parent_id' => $list['container'], 'index' => 0 ],
+				[ 'action' => 'duplicate', 'element_id' => $list['items'][0] ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( 'partial_error', $result['status'] );
+		$this->assertSame( 'ok', $result['results'][0]['status'] );
+		$this->assertSame( 'ok', $result['results'][1]['status'] );
+		$this->assertSame( Closed_Structure::REPEATER_LIMIT_ERROR_CODE, $result['results'][2]['code'] );
+
+		$items = $this->find_element_in_document( $post_id, $list['container'] )['elements'];
+		$this->assertCount( Closed_Structure_Factory::LIST_MAX_ITEMS, $items );
+		$this->assertSame( $list['items'][1], $items[0]['id'] );
+	}
+
+	public function test_execute__rejects_moving_a_repeater_item_out_of_its_list() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$list = $this->given_list_widget_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_closed_structure()->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'move', 'element_id' => $list['items'][0], 'new_parent_id' => 'document' ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( Closed_Structure::ERROR_CODE, $result['results'][0]['code'] );
+	}
+
+	/**
+	 * @return array{root: string, container: string, items: string[]}
+	 */
+	private function given_list_widget_on_document( int $post_id ): array {
+		$ids = [
+			'root' => $this->random_element_id(),
+			'container' => $this->random_element_id(),
+			'items' => [ $this->random_element_id(), $this->random_element_id() ],
+		];
+
+		$items = array_map( fn ( string $item_id ) => [
+			'id' => $item_id,
+			'elType' => 'e-flexbox',
+			'settings' => [],
+			'part' => 'item',
+			'elements' => [
+				[
+					'id' => $this->random_element_id(),
+					'elType' => 'widget',
+					'widgetType' => 'e-heading',
+					'settings' => [],
+					'part' => 'item_title',
+					'elements' => [],
+				],
+			],
+		], $ids['items'] );
+
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $ids['root'],
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'part' => 'root',
+				'widget' => [ 'id' => Closed_Structure_Factory::LIST_WIDGET_ID, 'version' => 1 ],
+				'elements' => [
+					[
+						'id' => $ids['container'],
+						'elType' => 'e-flexbox',
+						'settings' => [],
+						'part' => 'items',
+						'elements' => $items,
+					],
+				],
+			],
+		] );
+
+		return $ids;
+	}
+
 	private function make_ability_with_closed_structure(): Manage_Elements_Ability {
 		return new Manage_Elements_Ability( null, Closed_Structure_Factory::make() );
 	}
@@ -2396,6 +2509,968 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 				],
 			],
 		] );
+	}
+
+	public function test_move__skips_move_that_would_nest_link_in_link_and_reports_it() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		[ $linked_container_id, $loose_button_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'move',
+					'element_id' => $loose_button_id,
+					'new_parent_id' => $linked_container_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $loose_button_id, $result['results'][0]['omitted'][0]['element_id'] );
+		$this->assertSame( $linked_container_id, $result['results'][0]['omitted'][0]['conflicts_with'] );
+		$this->assertContains( 'nesting_move_skipped', array_column( $result['results'][0]['warning_details'], 'code' ) );
+
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->assertSame( $loose_button_id, $elements[1]['id'] );
+	}
+
+	public function test_update__removes_link_set_on_element_inside_linked_container_and_reports_it() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		[ $container_id, , $inner_button_id ] = $this->given_linked_container_and_loose_linked_button( $post_id );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $inner_button_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/inner' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$omitted = $result['results'][0]['omitted'][0];
+		$this->assertSame( 'link_removed', $omitted['action'] );
+		$this->assertSame( $inner_button_id, $omitted['element_id'] );
+		$this->assertSame( $container_id, $omitted['conflicts_with'] );
+
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->assertArrayHasKey( 'link', $elements[0]['settings'] );
+		$this->assertArrayNotHasKey( 'link', $elements[0]['elements'][0]['settings'] ?? [] );
+	}
+
+	public function test_update__drops_new_outer_link_and_keeps_existing_inner_link() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => $button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => $this->link_settings(),
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $container_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$omitted = $result['results'][0]['omitted'][0];
+		$this->assertSame( $container_id, $omitted['element_id'] );
+		$this->assertSame( $button_id, $omitted['conflicts_with'] );
+
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->assertArrayNotHasKey( 'link', $elements[0]['settings'] ?? [] );
+		$this->assertArrayHasKey( 'link', $elements[0]['elements'][0]['settings'] );
+	}
+
+	public function test_duplicate__removes_link_from_copy_that_lands_inside_linked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => $this->link_settings(),
+				'elements' => [
+					[
+						'id' => $button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => $this->link_settings(),
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'duplicate',
+					'element_id' => $button_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$new_id = $result['results'][0]['new_element_id'];
+		$this->assertSame( $new_id, $result['results'][0]['omitted'][0]['element_id'] );
+
+		$children = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'];
+		$this->assertSame( $button_id, $children[0]['id'] );
+		$this->assertArrayHasKey( 'link', $children[0]['settings'] );
+		$this->assertSame( $new_id, $children[1]['id'] );
+		$this->assertArrayNotHasKey( 'link', $children[1]['settings'] ?? [] );
+	}
+
+	public function test_duplicate__allows_duplicating_link_inside_unlinked_container() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => $button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => $this->link_settings(),
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'duplicate',
+					'element_id' => $button_id,
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+	}
+
+	public function test_duplicate__drops_whole_copy_when_a_menu_copy_would_land_inside_a_link() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$menu_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $container_id, 'e-flexbox', $this->link_settings(), [
+				$this->element( $menu_id, 'e-menu' ),
+			] ),
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [ [ 'action' => 'duplicate', 'element_id' => $menu_id ] ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+		$this->assertSame( 'element_removed', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertCount( 1, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'] );
+	}
+
+	public function test_move__skips_moving_a_menu_into_a_link() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu_id = $this->random_element_id();
+		$container_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $menu_id, 'e-menu' ),
+			$this->element( $container_id, 'e-flexbox', $this->link_settings() ),
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [ [ 'action' => 'move', 'element_id' => $menu_id, 'new_parent_id' => $container_id ] ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $container_id, $result['results'][0]['omitted'][0]['conflicts_with'] );
+		$this->assertSame( $menu_id, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['id'] );
+	}
+
+	public function test_update__removes_link_set_on_content_of_a_linked_menu_item() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$item_id = $this->random_element_id();
+		$button_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $this->random_element_id(), 'e-menu-entry', [], [
+						$this->element( $item_id, 'e-menu-item', $this->link_settings(), [
+							$this->element( $button_id, 'e-button' ),
+						] ),
+					] ),
+				] ),
+			] ),
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $button_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/button' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'link_removed', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $item_id, $result['results'][0]['omitted'][0]['conflicts_with'] );
+	}
+
+	public function test_update__drops_new_outer_link_instead_of_removing_a_menu_inside_it() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$container_id = $this->random_element_id();
+		$menu_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $container_id, 'e-flexbox', [], [ $this->element( $menu_id, 'e-menu' ) ] ),
+		] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $container_id,
+					'settings' => [ 'link' => [ 'destination' => 'https://example.com/outer' ] ],
+				],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'link_removed', $result['results'][0]['omitted'][0]['action'] );
+
+		$container = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$this->assertSame( $menu_id, $container['elements'][0]['id'] );
+		$this->assertArrayNotHasKey( 'link', $container['settings'] ?? [] );
+	}
+
+	public function test_delete__skips_deleting_the_last_menu_entry_and_reports_it() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'only' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'delete', 'element_id' => $menu['entries']['only'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'delete_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( 'menu_structure_operation_skipped', $result['results'][0]['omitted'][0]['code'] );
+		$this->assertSame( $menu['items'], $result['results'][0]['omitted'][0]['conflicts_with'] );
+		$this->assertNotNull( $this->find_element_in_document( $post_id, $menu['entries']['only'] ) );
+	}
+
+	public function test_delete__removes_a_menu_entry_when_others_remain() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first', 'second' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'delete', 'element_id' => $menu['entries']['first'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$this->assertNull( $this->find_element_in_document( $post_id, $menu['entries']['first'] ) );
+		$this->assertNotNull( $this->find_element_in_document( $post_id, $menu['entries']['second'] ) );
+	}
+
+	public function test_delete__skips_deleting_a_locked_menu_shell() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first', 'second' ] );
+
+		foreach ( [ 'items', 'toggle', 'closed', 'open', 'item_first' ] as $shell ) {
+			// Act
+			$result = $this->run_operation( $post_id, [ 'action' => 'delete', 'element_id' => $menu[ $shell ] ?? $menu['entry_items']['first'] ] );
+
+			// Assert
+			$this->assertOkOperation( $result, 0 );
+			$this->assertSame( 'delete_skipped', $result['results'][0]['omitted'][0]['action'], $shell );
+		}
+
+		$this->assertNotNull( $this->find_element_in_document( $post_id, $menu['items'] ) );
+		$this->assertNotNull( $this->find_element_in_document( $post_id, $menu['toggle'] ) );
+	}
+
+	public function test_move__skips_moving_a_locked_menu_shell() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$target_id = $this->random_element_id();
+		$this->append_to_raw_elements( $post_id, [ $this->element( $target_id, 'e-flexbox' ) ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'move', 'element_id' => $menu['toggle'], 'new_parent_id' => $target_id ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( 'menu_structure_operation_skipped', $result['results'][0]['omitted'][0]['code'] );
+		$this->assertNotNull( $this->find_element_in_document( $post_id, $menu['toggle'] ) );
+	}
+
+	public function test_duplicate__skips_duplicating_a_locked_menu_shell() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['items'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'duplicate_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+		$this->assertCount( 2, Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'] );
+	}
+
+	public function test_duplicate__copies_a_menu_entry_with_its_content() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['entries']['first'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$copy = $this->find_element_in_document( $post_id, $result['results'][0]['new_element_id'] );
+		$this->assertSame( 'e-menu-entry', $copy['elType'] );
+		$this->assertSame( 'e-menu-item', $copy['elements'][0]['elType'] );
+		$this->assertNotSame( $menu['entry_items']['first'], $copy['elements'][0]['id'] );
+	}
+
+	public function test_duplicate__copies_a_menu_entry_with_submenu_on_keeping_both_layers_with_new_ids() {
+		// Arrange
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$submenu_on = [ 'submenu' => [ '$$type' => 'boolean', 'value' => true ] ];
+		$trigger_id = $this->random_element_id();
+		$submenu_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $menu['entries']['first'], 'e-menu-entry', $submenu_on, [
+						$this->element( $menu['entry_items']['first'], 'e-menu-item' ),
+						$this->element( $trigger_id, 'e-menu-submenu-trigger' ),
+						$this->element( $submenu_id, 'e-menu-submenu' ),
+					] ),
+				] ),
+				$this->element( $this->random_element_id(), 'e-menu-toggle', [], [
+					$this->element( $this->random_element_id(), 'e-menu-toggle-closed' ),
+					$this->element( $this->random_element_id(), 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['entries']['first'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$copy = $this->find_element_in_document( $post_id, $result['results'][0]['new_element_id'] );
+		$copied_types = array_column( $copy['elements'], 'elType' );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], $copied_types );
+		$copied_ids = array_column( $copy['elements'], 'id' );
+		$this->assertNotContains( $trigger_id, $copied_ids );
+		$this->assertNotContains( $submenu_id, $copied_ids );
+		$this->assertSame( $submenu_on, $copy['settings'] );
+	}
+
+	public function test_move__blocks_moving_a_non_last_entry_into_a_toggle() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first', 'second' ] );
+		$toggle_open = $menu['open'];
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $menu['entries']['first'],
+			'new_parent_id' => $toggle_open,
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $menu['entries']['first'], $result['results'][0]['omitted'][0]['element_id'] );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+	}
+
+	public function test_move__blocks_moving_a_heading_into_the_menu_items() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$heading_id = $this->random_element_id();
+		$this->append_to_raw_elements( $post_id, [
+			$this->element( $heading_id, 'e-heading' ),
+		] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $heading_id,
+			'new_parent_id' => $menu['items'],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( $heading_id, $result['results'][0]['omitted'][0]['element_id'] );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+	}
+
+	public function test_move__allows_reordering_content_inside_a_menu_item() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$first_paragraph = $this->random_element_id();
+		$second_paragraph = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $menu['entries']['first'], 'e-menu-entry', [], [
+						$this->element( $menu['entry_items']['first'], 'e-menu-item', [], [
+							$this->element( $first_paragraph, 'e-paragraph' ),
+							$this->element( $second_paragraph, 'e-paragraph' ),
+						] ),
+					] ),
+				] ),
+				$this->element( $this->random_element_id(), 'e-menu-toggle', [], [
+					$this->element( $this->random_element_id(), 'e-menu-toggle-closed' ),
+					$this->element( $this->random_element_id(), 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $second_paragraph,
+			'new_parent_id' => $menu['entry_items']['first'],
+			'index' => 0,
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+	}
+
+	public function test_move__allows_moving_an_svg_between_toggle_states() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$svg_id = $this->random_element_id();
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $menu['entries']['first'], 'e-menu-entry', [], [
+						$this->element( $menu['entry_items']['first'], 'e-menu-item' ),
+					] ),
+				] ),
+				$this->element( $this->random_element_id(), 'e-menu-toggle', [], [
+					$this->element( $menu['closed'], 'e-menu-toggle-closed', [], [
+						$this->element( $svg_id, 'e-svg' ),
+					] ),
+					$this->element( $menu['open'], 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $svg_id,
+			'new_parent_id' => $menu['open'],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+	}
+
+	public function test_update__renaming_a_menu_entry_leaves_its_content_unchanged() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$before = array_column( $this->find_element_in_document( $post_id, $menu['entries']['first'] )['elements'], 'id' );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'editor_settings' => [ 'name' => 'Renamed' ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( 'Renamed', $entry['editor_settings']['title'] );
+		$this->assertSame( $before, array_column( $entry['elements'], 'id' ) );
+	}
+
+	public function test_delete__deletes_one_entry_and_skips_the_last_one_in_the_same_call() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first', 'second' ] );
+
+		// Act
+		$result = ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[ 'action' => 'delete', 'element_id' => $menu['entries']['first'] ],
+				[ 'action' => 'delete', 'element_id' => $menu['entries']['second'] ],
+			],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertOkOperation( $result, 1 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$this->assertSame( 'delete_skipped', $result['results'][1]['omitted'][0]['action'] );
+		$this->assertNotNull( $this->find_element_in_document( $post_id, $menu['entries']['second'] ) );
+	}
+
+	public function test_delete__still_deletes_a_whole_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'delete', 'element_id' => $menu['menu'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$this->assertNull( $this->find_element_in_document( $post_id, $menu['menu'] ) );
+	}
+
+	public function test_duplicate__still_duplicates_a_whole_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['menu'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$this->assertCount( 2, Plugin::$instance->documents->get( $post_id )->get_elements_data() );
+	}
+
+	public function test_move__reorders_entries_inside_the_same_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first', 'second' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'move', 'element_id' => $menu['entries']['second'], 'new_parent_id' => $menu['items'], 'index' => 0 ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$items = $this->find_element_in_document( $post_id, $menu['items'] );
+		$this->assertSame( [ $menu['entries']['second'], $menu['entries']['first'] ], array_column( $items['elements'], 'id' ) );
+	}
+
+	public function test_move__skips_moving_the_last_entry_into_another_menu() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$source = $this->given_menu( $post_id, [ 'only' ] );
+		$target = $this->given_menu( $post_id, [ 'other' ], true );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'move', 'element_id' => $source['entries']['only'], 'new_parent_id' => $target['items'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$items = $this->find_element_in_document( $post_id, $source['items'] );
+		$this->assertSame( [ $source['entries']['only'] ], array_column( $items['elements'], 'id' ) );
+	}
+
+	public function test_duplicate__refuses_the_copy_submenu_when_the_license_locks_submenu_creation() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$this->run_operation( $post_id, [ 'action' => 'update', 'element_id' => $menu['entries']['first'], 'settings' => [ 'submenu' => true ] ] );
+		remove_all_filters( 'elementor/atomic-widgets/menu/submenu/is_locked' );
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['entries']['first'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertContains( 'menu_submenu_refused', array_column( $result['results'][0]['omitted'] ?? [], 'code' ) );
+		$copy = $this->find_element_in_document( $post_id, $result['results'][0]['new_element_id'] );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $copy['elements'], 'elType' ) );
+		$this->assertFalse( $copy['settings']['submenu']['value'] ?? true );
+		$source = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $source['elements'], 'elType' ) );
+	}
+
+	public function test_duplicate__keeps_the_copy_submenu_when_the_license_allows_submenu_creation() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+		$this->run_operation( $post_id, [ 'action' => 'update', 'element_id' => $menu['entries']['first'], 'settings' => [ 'submenu' => true ] ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [ 'action' => 'duplicate', 'element_id' => $menu['entries']['first'] ] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$copy = $this->find_element_in_document( $post_id, $result['results'][0]['new_element_id'] );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $copy['elements'], 'elType' ) );
+	}
+
+	public function test_update__keeps_the_submenu_off_when_the_license_locks_submenu_creation() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'settings' => [ 'submenu' => true ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$omitted = $result['results'][0]['omitted'][0];
+		$this->assertSame( 'menu_submenu_refused', $omitted['code'] );
+		$this->assertSame( 'setting_reset', $omitted['action'] );
+		$this->assertSame( $menu['entries']['first'], $omitted['element_id'] );
+		$entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertNotTrue( $entry['settings']['submenu']['value'] ?? false );
+	}
+
+	public function test_update__keeps_the_other_settings_when_it_refuses_the_submenu() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'settings' => [ 'submenu' => true ],
+			'editor_settings' => [ 'name' => 'Products' ],
+		] );
+
+		// Assert
+		$entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( 'Products', $entry['editor_settings']['title'] );
+	}
+
+	public function test_update__adds_the_default_trigger_and_submenu_when_the_submenu_is_turned_on() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'settings' => [ 'submenu' => true ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertCount( 3, array_unique( array_column( $entry['elements'], 'id' ) ) );
+		$this->assertArrayNotHasKey( 'hydrateDefaultChildren', $entry['elements'][1] );
+		$this->assertContains( 'menu_submenu_layers_added', array_column( $result['results'][0]['warning_details'] ?? [], 'code' ) );
+	}
+
+	public function test_update__removes_the_trigger_and_submenu_when_the_submenu_is_turned_off_even_when_locked() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu_with_submenu_entry( $post_id );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entry'],
+			'settings' => [ 'submenu' => false ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$entry = $this->find_element_in_document( $post_id, $menu['entry'] );
+		$this->assertSame( [ 'e-menu-item' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+	}
+
+	public function test_update__leaves_an_existing_submenu_alone_when_locked() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_true' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu_with_submenu_entry( $post_id );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entry'],
+			'editor_settings' => [ 'name' => 'Renamed' ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertArrayNotHasKey( 'omitted', $result['results'][0] );
+		$entry = $this->find_element_in_document( $post_id, $menu['entry'] );
+		$this->assertSame( [ 'e-menu-item', 'e-menu-submenu-trigger', 'e-menu-submenu' ], array_column( $entry['elements'], 'elType' ) );
+		$this->assertTrue( $entry['settings']['submenu']['value'] );
+	}
+
+	private function given_menu_with_submenu_entry( int $post_id ): array {
+		$ids = [
+			'entry' => $this->random_element_id(),
+			'trigger' => $this->random_element_id(),
+			'submenu' => $this->random_element_id(),
+		];
+
+		$this->write_raw_elements( $post_id, [
+			$this->element( $this->random_element_id(), 'e-menu', [], [
+				$this->element( $this->random_element_id(), 'e-menu-items', [], [
+					$this->element( $ids['entry'], 'e-menu-entry', [ 'submenu' => [ '$$type' => 'boolean', 'value' => true ] ], [
+						$this->element( $this->random_element_id(), 'e-menu-item' ),
+						$this->element( $ids['trigger'], 'e-menu-submenu-trigger' ),
+						$this->element( $ids['submenu'], 'e-menu-submenu' ),
+					] ),
+				] ),
+				$this->element( $this->random_element_id(), 'e-menu-toggle', [], [
+					$this->element( $this->random_element_id(), 'e-menu-toggle-closed' ),
+					$this->element( $this->random_element_id(), 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		] );
+
+		return $ids;
+	}
+
+	private function given_menu( int $post_id, array $entry_names, bool $append = false ): array {
+		$ids = [
+			'menu' => $this->random_element_id(),
+			'items' => $this->random_element_id(),
+			'toggle' => $this->random_element_id(),
+			'closed' => $this->random_element_id(),
+			'open' => $this->random_element_id(),
+			'entries' => [],
+			'entry_items' => [],
+		];
+		$entries = [];
+
+		foreach ( $entry_names as $name ) {
+			$ids['entries'][ $name ] = $this->random_element_id();
+			$ids['entry_items'][ $name ] = $this->random_element_id();
+			$ids[ 'item_' . $name ] = $ids['entry_items'][ $name ];
+			$entries[] = $this->element( $ids['entries'][ $name ], 'e-menu-entry', [], [
+				$this->element( $ids['entry_items'][ $name ], 'e-menu-item' ),
+			] );
+		}
+
+		$menu_node = [
+			$this->element( $ids['menu'], 'e-menu', [], [
+				$this->element( $ids['items'], 'e-menu-items', [], $entries ),
+				$this->element( $ids['toggle'], 'e-menu-toggle', [], [
+					$this->element( $ids['closed'], 'e-menu-toggle-closed' ),
+					$this->element( $ids['open'], 'e-menu-toggle-open' ),
+				] ),
+			] ),
+		];
+
+		if ( $append ) {
+			$this->append_to_raw_elements( $post_id, $menu_node );
+		} else {
+			$this->write_raw_elements( $post_id, $menu_node );
+		}
+
+		return $ids;
+	}
+
+	private function append_to_raw_elements( int $post_id, array $elements ): void {
+		$existing = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+		$this->write_raw_elements( $post_id, array_merge( $existing, $elements ) );
+	}
+
+	private function run_operation( int $post_id, array $operation ) {
+		return ( new Manage_Elements_Ability() )->execute( [
+			'post_id' => $post_id,
+			'operations' => [ $operation ],
+		] );
+	}
+
+	private function element( string $id, string $type, array $settings = [], array $children = [] ): array {
+		return [
+			'id' => $id,
+			'elType' => $type,
+			'settings' => $settings,
+			'elements' => $children,
+		];
+	}
+
+	private function write_raw_elements( int $post_id, array $elements ): void {
+		Plugin::$instance->documents->get( $post_id )->update_json_meta( Document::ELEMENTOR_DATA_META_KEY, $elements );
+	}
+
+	private function given_linked_container_and_loose_linked_button( int $post_id ): array {
+		$container_id = $this->random_element_id();
+		$inner_button_id = $this->random_element_id();
+		$loose_button_id = $this->random_element_id();
+
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $container_id,
+				'elType' => 'e-flexbox',
+				'settings' => $this->link_settings(),
+				'elements' => [
+					[
+						'id' => $inner_button_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-button',
+						'settings' => [],
+						'elements' => [],
+					],
+				],
+			],
+			[
+				'id' => $loose_button_id,
+				'elType' => 'widget',
+				'widgetType' => 'e-button',
+				'settings' => $this->link_settings(),
+				'elements' => [],
+			],
+		] );
+
+		return [ $container_id, $loose_button_id, $inner_button_id ];
+	}
+
+	private function link_settings(): array {
+		return [
+			'link' => [
+				'$$type' => 'link',
+				'value' => [
+					'destination' => [
+						'$$type' => 'url',
+						'value' => 'https://example.com',
+					],
+				],
+			],
+		];
 	}
 
 	private function given_form_with_atom_in_container( int $post_id, string $widget_type ): string {

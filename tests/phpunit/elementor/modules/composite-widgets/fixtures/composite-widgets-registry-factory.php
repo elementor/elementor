@@ -19,6 +19,11 @@ class Composite_Widgets_Registry_Factory {
 	const ARCHIVED_SITE_WIDGET_ID = 'site/old-promo';
 	const WIDGET_VERSION = 1;
 	const ROOT_PADDING_PX = 12;
+	const PRESET_ID = 'tone';
+	const DEFAULT_OPTION_ID = 'light';
+	const OTHER_OPTION_ID = 'dark';
+	const LIGHT_TITLE_COLOR = '#111111';
+	const DARK_COLOR = '#ffffff';
 
 	public static function make(): Widgets_Definitions_Registry {
 		$registry = new Widgets_Definitions_Registry(
@@ -94,7 +99,8 @@ class Composite_Widgets_Registry_Factory {
 	}
 
 	/**
-	 * A root with a default style, a heading part and an open slot.
+	 * A root with a default style, a heading part, an open slot, and a preset whose default option styles the title
+	 * and whose other option styles the root and the title.
 	 */
 	public static function definition( string $id ): array {
 		return [
@@ -103,19 +109,38 @@ class Composite_Widgets_Registry_Factory {
 			'title' => 'Card',
 			'style' => [
 				'defaults' => [
-					'root' => [
-						'variants' => [
+					'root' => self::style( [
+						'padding' => [
+							'$$type' => 'size',
+							'value' => [
+								'size' => self::ROOT_PADDING_PX,
+								'unit' => 'px',
+							],
+						],
+					] ),
+				],
+				'sections' => [
+					[
+						'section' => 'Style',
+						'fields' => [
 							[
-								'meta' => [
-									'breakpoint' => 'desktop',
-									'state' => null,
-								],
-								'props' => [
-									'padding' => [
-										'$$type' => 'size',
-										'value' => [
-											'size' => self::ROOT_PADDING_PX,
-											'unit' => 'px',
+								'id' => self::PRESET_ID,
+								'label' => 'Tone',
+								'default' => self::DEFAULT_OPTION_ID,
+								'options' => [
+									[
+										'id' => self::DEFAULT_OPTION_ID,
+										'label' => 'Light',
+										'styles' => [
+											'title' => self::color_style( self::LIGHT_TITLE_COLOR ),
+										],
+									],
+									[
+										'id' => self::OTHER_OPTION_ID,
+										'label' => 'Dark',
+										'styles' => [
+											'root' => self::color_style( self::DARK_COLOR ),
+											'title' => self::color_style( self::DARK_COLOR ),
 										],
 									],
 								],
@@ -153,6 +178,29 @@ class Composite_Widgets_Registry_Factory {
 							],
 						],
 					],
+				],
+			],
+		];
+	}
+
+	private static function color_style( string $color ): array {
+		return self::style( [
+			'color' => [
+				'$$type' => 'color',
+				'value' => $color,
+			],
+		] );
+	}
+
+	private static function style( array $props ): array {
+		return [
+			'variants' => [
+				[
+					'meta' => [
+						'breakpoint' => 'desktop',
+						'state' => null,
+					],
+					'props' => $props,
 				],
 			],
 		];

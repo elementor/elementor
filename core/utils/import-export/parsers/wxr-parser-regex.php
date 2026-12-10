@@ -354,6 +354,7 @@ class WXR_Parser_Regex {
 			return gzopen( $filename, $mode );
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Streams large WXR files line by line; WP_Filesystem has no stream API.
 		return fopen( $filename, $mode );
 	}
 
@@ -378,6 +379,7 @@ class WXR_Parser_Regex {
 			return gzclose( $fp );
 		}
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the stream handle opened for line by line WXR parsing.
 		return fclose( $fp );
 	}
 

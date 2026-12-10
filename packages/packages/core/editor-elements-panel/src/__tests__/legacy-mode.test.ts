@@ -27,13 +27,13 @@ function loadApi(): Api {
 	return api;
 }
 
-function mockExperiments( v4: boolean, atomicPanel: boolean ) {
+function mockExperiments( v4: boolean, editorExperience: boolean ) {
 	jest.mocked( isExperimentActive ).mockImplementation( ( name ) => {
 		if ( name === 'e_atomic_elements' ) {
 			return v4;
 		}
 
-		return name === 'e_editor_atomic_panel' ? atomicPanel : false;
+		return name === 'e_editor_experience' ? editorExperience : false;
 	} );
 }
 
@@ -58,9 +58,9 @@ describe( 'legacy elements panel mode', () => {
 	it.each( [
 		[ false, true ],
 		[ true, false ],
-	] )( 'should not be legacy when experiments are v4=%s atomicPanel=%s', ( v4, atomicPanel ) => {
+	] )( 'should not be legacy when experiments are v4=%s editorExperience=%s', ( v4, editorExperience ) => {
 		// Arrange.
-		mockExperiments( v4, atomicPanel );
+		mockExperiments( v4, editorExperience );
 		window.localStorage.setItem( STORAGE_KEY, 'non_atomic' );
 		const { useIsLegacyElementsPanelSelected } = loadApi();
 

@@ -1,7 +1,7 @@
 import { injectIntoLogic } from '@elementor/editor';
 import { injectTab } from '@elementor/editor-elements-panel';
 import { registerPanel } from '@elementor/editor-panels';
-import { isSidebarEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
 
 import { init } from '../init';
 
@@ -24,7 +24,7 @@ jest.mock( '@elementor/editor-panels', () => ( {
 	registerPanel: jest.fn(),
 } ) );
 jest.mock( '@elementor/editor-sidebar', () => ( {
-	isSidebarEnabled: jest.fn(),
+	isEditorExperienceEnabled: jest.fn(),
 	sidebarTools: { registerToggleAction: jest.fn() },
 } ) );
 jest.mock( '@elementor/editor-v1-adapters', () => ( { registerDataHook: jest.fn() } ) );
@@ -55,7 +55,7 @@ describe( 'editor-components init', () => {
 
 	it( 'should register the sidebar panel and button without the tab when the sidebar is enabled', () => {
 		// Arrange.
-		jest.mocked( isSidebarEnabled ).mockReturnValue( true );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 
 		// Act.
 		init();
@@ -71,7 +71,7 @@ describe( 'editor-components init', () => {
 
 	it( 'should inject the elements panel tab only when the sidebar is disabled', () => {
 		// Arrange.
-		jest.mocked( isSidebarEnabled ).mockReturnValue( false );
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 
 		// Act.
 		init();
