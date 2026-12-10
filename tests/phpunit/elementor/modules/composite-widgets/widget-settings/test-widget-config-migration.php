@@ -21,9 +21,12 @@ class Test_Widget_Config_Migration extends Elementor_Test_Base {
 	const STORED_DURATION = 2;
 	const FILTER_PRIORITY = 20;
 
+	private int $schema_filter_calls = 0;
+
 	public function setUp(): void {
 		parent::setUp();
 
+		$this->schema_filter_calls = 0;
 		Migrations_Orchestrator::destroy();
 
 		add_filter( Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER, [ $this, 'get_settings_schema' ], self::FILTER_PRIORITY, 2 );
@@ -37,7 +40,30 @@ class Test_Widget_Config_Migration extends Elementor_Test_Base {
 	}
 
 	public function get_settings_schema( $schema, string $widget_id ) {
-		return self::WIDGET_ID === $widget_id ? [ 'duration' => Size_Prop_Type::make() ] : $schema;
+		++$this->schema_filter_calls;
+
+		return self::WIDGET_ID === $widget_id ? [ 'duration' => Size_Prop_Type::make(), 'delay' => Size_Prop_Type::make() ] : $schema;
+	}
+
+	public function test_migrate_data__asks_for_the_settings_schema_once_per_widget_copy() {
+		// Arrange.
+		$data = array_merge( $this->document( self::WIDGET_ID ), $this->document( self::WIDGET_ID ) );
+
+		foreach ( array_keys( $data ) as $index ) {
+			$data[ $index ]['widget']['config']['delay'] = Number_Prop_Type::generate( self::STORED_DURATION );
+		}
+
+		// Act.
+		$has_changes = Migrations_Orchestrator::make( $this->get_migrations_path() )->migrate_data( $data );
+
+		// Assert.
+		$this->assertTrue( $has_changes );
+		$this->assertSame( 2, $this->schema_filter_calls );
+
+		foreach ( $data as $element ) {
+			$this->assertSame( Size_Prop_Type::get_key(), $element['widget']['config']['duration']['$$type'] );
+			$this->assertSame( Size_Prop_Type::get_key(), $element['widget']['config']['delay']['$$type'] );
+		}
 	}
 
 	public function test_migrate_data__migrates_a_widget_setting_to_its_current_prop_type() {

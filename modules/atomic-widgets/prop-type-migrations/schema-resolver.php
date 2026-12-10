@@ -31,6 +31,8 @@ class Schema_Resolver {
 
 	private static ?string $widget_marker_context = null;
 
+	private static ?array $widget_config_schema = null;
+
 	public static function update_widget_context( array $data ): void {
 		if ( isset( $data['elType'] ) || isset( $data['widgetType'] ) ) {
 			self::$widget_context = $data['widgetType'] ?? $data['elType'] ?? null;
@@ -48,6 +50,7 @@ class Schema_Resolver {
 	public static function update_widget_marker_context( array $data, array $path ): void {
 		if ( Widget_Markers::WIDGET_KEY === end( $path ) && is_string( $data['id'] ?? null ) ) {
 			self::$widget_marker_context = $data['id'];
+			self::$widget_config_schema = null;
 		}
 	}
 
@@ -84,15 +87,18 @@ class Schema_Resolver {
 			return null;
 		}
 
-		$schema = apply_filters( self::WIDGET_CONFIG_SCHEMA_FILTER, [], self::$widget_marker_context );
-
-		if ( ! is_array( $schema ) ) {
-			return null;
-		}
-
-		$prop_type = $schema[ $key ] ?? null;
+		$prop_type = self::get_widget_config_schema()[ $key ] ?? null;
 
 		return $prop_type instanceof Prop_Type ? $prop_type : null;
+	}
+
+	private static function get_widget_config_schema(): array {
+		if ( null === self::$widget_config_schema ) {
+			$schema = apply_filters( self::WIDGET_CONFIG_SCHEMA_FILTER, [], self::$widget_marker_context );
+			self::$widget_config_schema = is_array( $schema ) ? $schema : [];
+		}
+
+		return self::$widget_config_schema;
 	}
 
 	private static function make_widget_context( string $element_type ): ?array {
