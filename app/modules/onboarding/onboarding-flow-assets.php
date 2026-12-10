@@ -36,6 +36,7 @@ class Onboarding_Flow_Assets {
 			$config = [
 				'variant' => self::read_enum( $assets, 'onboardingFlowVariant', self::SUPPORTED_FLOW_VARIANTS, self::FLOW_VARIANT_EXISTING ),
 				'showWebsiteTemplates' => self::read_bool( $assets, 'showWebsiteTemplates', true ),
+				'showAgentReady' => self::read_bool( $assets, 'showAgentReady', false ),
 			];
 		}
 
@@ -63,6 +64,7 @@ class Onboarding_Flow_Assets {
 		return [
 			'variant' => self::FLOW_VARIANT_EXISTING,
 			'showWebsiteTemplates' => true,
+			'showAgentReady' => false,
 		];
 	}
 
@@ -98,6 +100,7 @@ class Onboarding_Flow_Assets {
 		return [
 			'variant' => self::read_enum( $filtered, 'variant', self::KNOWN_FLOW_VARIANTS, self::FLOW_VARIANT_EXISTING ),
 			'showWebsiteTemplates' => self::read_bool( $filtered, 'showWebsiteTemplates', $validated['showWebsiteTemplates'] ),
+			'showAgentReady' => self::read_bool( $filtered, 'showAgentReady', $validated['showAgentReady'] ),
 			'isMcpAvailable' => self::read_bool( $filtered, 'isMcpAvailable', $validated['isMcpAvailable'] ),
 		];
 	}
