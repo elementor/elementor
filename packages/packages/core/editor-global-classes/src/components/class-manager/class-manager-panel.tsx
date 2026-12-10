@@ -15,6 +15,7 @@ import { useFilters } from '../../hooks/use-filters';
 import { loadExistingClasses } from '../../load-existing-classes';
 import { saveGlobalClasses } from '../../save-global-classes';
 import { slice } from '../../store';
+import { discardGlobalClassesChanges } from '../../sync-with-document-save';
 import { trackGlobalClasses } from '../../utils/tracking';
 import { ClassManagerHeaderSlot } from '../class-manager-header-location';
 import { ActiveFilters } from '../search-and-filter/components/filter/active-filters';
@@ -60,7 +61,7 @@ function ClassManagerPanelContent( { onRequestClose, onExposeCloseAttempt }: Cla
 	const { mutateAsync: publish, isPending: isPublishing } = usePublish();
 
 	const resetAndClosePanel = () => {
-		dispatch( slice.actions.resetToInitialState( { context: 'frontend' } ) );
+		discardGlobalClassesChanges();
 		closeSaveChangesDialog();
 	};
 

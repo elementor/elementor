@@ -3,7 +3,9 @@ import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import DesignSystemPage from './design-system-page';
-import { cleanupDesignSystemData, DESIGN_SYSTEM_SIDEBAR_EXPERIMENTS, initDesignSystemTest } from './utils';
+import { cleanupDesignSystemData, createTestClass, DESIGN_SYSTEM_SIDEBAR_EXPERIMENTS, initDesignSystemTest } from './utils';
+import { deleteClassFromClassManager } from '../global-classes/utils';
+import { timeouts } from '../../../../config/timeouts';
 
 test.describe( 'Design System Panel @v4-tests', () => {
 	let wpAdmin: WpAdminPage;
@@ -267,8 +269,8 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			await designSystem.switchToVariablesFromHome();
 		} );
 
-		await test.step( 'Close the panel', async () => {
-			await designSystem.closePanel();
+		await test.step( 'Close the panel from the rail', async () => {
+			await designSystem.closeFromSidebarRail();
 		} );
 
 		await test.step( 'Atomic elements panel is back', async () => {
@@ -323,11 +325,181 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			await expect( designSystem.panelHeading ).toBeVisible();
 		} );
 
-		await test.step( 'Close the panel and check the selection', async () => {
-			await designSystem.closePanel();
+		await test.step( 'Close the panel from the rail and check the selection', async () => {
+			await designSystem.closeFromSidebarRail();
 			await expect(
 				editor.getPreviewFrame().locator( `.elementor-element-${ divBlockId }.elementor-element-editable` ),
 			).toBeVisible();
+		} );
+
+		await test.step( 'The element settings are back and the Widgets panel is not', async () => {
+			// The editable class alone also passes without a re-select, so check the editing panel itself. Its Settings
+			// tab is there whichever tab the panel opens on.
+			await expect( page.locator( '[id^="tab-"][id$="-settings"]' ) ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
+		} );
+	} );
+
+	test( 'Closing Design System opened from the Class Manager restores the element settings', async () => {
+		await test.step( 'Open Design System from the Class Manager button of a selected element', async () => {
+			const divBlockId = await editor.addElement( { elType: 'e-div-block' }, 'document' );
+			await designSystem.openFromClassManagerButton( editor, divBlockId );
+		} );
+
+		await test.step( 'Close the panel from the rail', async () => {
+			await designSystem.closeFromSidebarRail();
+		} );
+
+		await test.step( 'The element editing panel is back and the Widgets panel is not', async () => {
+			await expect( page.locator( '[id^="tab-"][id$="-settings"]' ) ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
+		} );
+	} );
+
+	test( 'The rail stays usable while Design System is open, with no Close button in the panel', async () => {
+		await test.step( 'Open Design System on Variables', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await designSystem.switchToVariablesFromHome();
+			await expect( designSystem.closeButton ).toBeHidden();
+		} );
+
+		await test.step( 'Add Element, Components, Page Settings and History are enabled', async () => {
+			for ( const name of [ 'Add Element', 'Components', 'Page Settings', 'History' ] ) {
+				await expect( designSystem.getSidebarRailButton( name ) ).toBeEnabled();
+			}
+		} );
+
+		await test.step( 'Components replaces Design System and the edit mode is back to edit', async () => {
+			await designSystem.getSidebarRailButton( 'Components' ).click();
+			await expect( designSystem.panel.getByRole( 'heading', { level: 2, name: 'Components', exact: true } ) ).toBeVisible();
+			await expect( designSystem.panelHeading ).toBeHidden();
+			await expect.poll( () => page.evaluate( () =>
+				( window as unknown as { elementor: { channels: { dataEditMode: { request: ( key: string ) => string } } } } )
+					.elementor.channels.dataEditMode.request( 'activeMode' ) ) ).toBe( 'edit' );
+		} );
+	} );
+
+	test( 'Widgets to Design System and back lands on Widgets, not on the element settings', async () => {
+		const elementSettingsTab = page.locator( '[id^="tab-"][id$="-settings"]' );
+
+		await test.step( 'Select an element, then go to Widgets with the rail', async () => {
+			const divBlockId = await editor.addElement( { elType: 'e-div-block' }, 'document' );
+			await editor.selectElement( divBlockId );
+			await expect( elementSettingsTab ).toBeVisible();
+			await designSystem.getSidebarRailButton( 'Add Element' ).click();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
+		} );
+
+		await test.step( 'Open and close Design System from the rail', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await designSystem.dismissUnsavedChangesDialogIfVisible();
+			await expect( designSystem.panelHeading ).toBeVisible();
+			await designSystem.closeFromSidebarRail();
+		} );
+
+		await test.step( 'Widgets panel is back, element settings are not', async () => {
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
+			await expect( elementSettingsTab ).toBeHidden();
+		} );
+	} );
+
+	test( 'Unsaved Design System changes ask before navigating away', async () => {
+		await test.step( 'Make Variables dirty', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await designSystem.switchToVariablesFromHome();
+			await designSystem.addVariableButton.click();
+			await page.getByTestId( 'variable-manager-create-menu' ).locator( 'li' ).filter( { hasText: 'Color' } ).click();
+		} );
+
+		await test.step( 'Clicking Add Element opens the dialog and does not navigate', async () => {
+			await designSystem.getSidebarRailButton( 'Add Element' ).click();
+			await expect( designSystem.unsavedChangesDialog ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
+		} );
+
+		await test.step( 'Dismissing the dialog with its X keeps Design System open', async () => {
+			// The dialog title X is an icon button without an accessible name; it is the first button in the dialog.
+			await designSystem.unsavedChangesDialog.getByRole( 'button' ).first().click();
+			await expect( designSystem.unsavedChangesDialog ).toBeHidden();
+			// Still inside the Variables section, where the "Design system" home heading is not rendered.
+			await expect( designSystem.addVariableButton ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
+		} );
+
+		await test.step( 'Discard continues to the destination', async () => {
+			await designSystem.getSidebarRailButton( 'Add Element' ).click();
+			await designSystem.unsavedChangesDialog.getByRole( 'button', { name: 'Discard', exact: true } ).click();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
+			await expect( designSystem.panelHeading ).toBeHidden();
+		} );
+	} );
+
+	test( 'The chosen rail destination opens after saved Design System changes reload the document', async ( { apiRequests } ) => {
+		const className = 'rail-destination-class';
+
+		await test.step( 'Seed a class and reload the editor so it is loaded', async () => {
+			await createTestClass( apiRequests, page.context().request, { id: 'e-gc-rail-destination', label: className } );
+			editor = await wpAdmin.openNewPage();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
+		} );
+
+		await test.step( 'Delete the class in Classes and save', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await designSystem.switchToClassesFromHome();
+			await deleteClassFromClassManager( page, className );
+
+			const [ response ] = await Promise.all( [
+				page.waitForResponse(
+					( res ) => res.url().includes( 'global-classes' ) && 'PUT' === res.request().method(),
+					{ timeout: timeouts.longAction },
+				),
+				designSystem.classesSaveButton.click(),
+			] );
+			expect( response.ok() ).toBe( true );
+		} );
+
+		await test.step( 'Click Page Settings in the rail', async () => {
+			await designSystem.getSidebarRailButton( 'Page Settings' ).click();
+		} );
+
+		await test.step( 'Page Settings is open and the Add panel is not', async () => {
+			await expect.poll( () => isV1RouteActive( 'panel/page-settings' ) ).toBe( true );
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
+			await expect( designSystem.panelHeading ).toBeHidden();
+		} );
+	} );
+
+	test( 'A clean close restores the My Widgets tab without reloading the document', async () => {
+		const myWidgetsTab = designSystem.panel.getByRole( 'tab', { name: 'My Widgets' } );
+
+		await test.step( 'Switch to My Widgets and count document switches', async () => {
+			await myWidgetsTab.click();
+			await expect( myWidgetsTab ).toHaveAttribute( 'aria-selected', 'true' );
+			await page.evaluate( () => {
+				const w = window as unknown as {
+					__switchCalls: number;
+					$e: { run: ( command: string, ...rest: unknown[] ) => unknown };
+				};
+				w.__switchCalls = 0;
+				const original = w.$e.run.bind( w.$e );
+				w.$e.run = ( command, ...rest ) => {
+					if ( 'editor/documents/switch' === command ) {
+						w.__switchCalls++;
+					}
+					return original( command, ...rest );
+				};
+			} );
+		} );
+
+		await test.step( 'Open and close Design System without changes', async () => {
+			await designSystem.getSidebarRailButton( 'Design System' ).click();
+			await expect( designSystem.panelHeading ).toBeVisible();
+			await designSystem.closeFromSidebarRail();
+		} );
+
+		await test.step( 'My Widgets is selected and no document switch happened', async () => {
+			await expect( myWidgetsTab ).toHaveAttribute( 'aria-selected', 'true' );
+			expect( await page.evaluate( () => ( window as unknown as { __switchCalls: number } ).__switchCalls ) ).toBe( 0 );
 		} );
 	} );
 } );
