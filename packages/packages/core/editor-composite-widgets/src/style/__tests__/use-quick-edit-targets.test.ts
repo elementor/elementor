@@ -47,10 +47,7 @@ describe( 'useQuickEditTargets', () => {
 		// Assert
 		const targets = result.current.get( quickEdit );
 
-		expect( targets?.elementIds ).toEqual( [
-			fixture.features.id,
-			...fixture.texts.map( ( { id } ) => id ),
-		] );
+		expect( targets?.elementIds ).toEqual( [ fixture.features.id, ...fixture.texts.map( ( { id } ) => id ) ] );
 		expect( targets?.readTarget.element.id ).toBe( fixture.features.id );
 	} );
 } );

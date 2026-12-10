@@ -25,6 +25,8 @@ import { WidgetStyleTab } from '../widget-style-tab';
 
 const REGISTERED_STYLE_PROP = 'gap';
 
+const nextFrame = () => new Promise< void >( ( resolve ) => requestAnimationFrame( () => resolve() ) );
+
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
 	const { createElement } = jest.requireActual( 'react' );
@@ -165,16 +167,17 @@ describe( '<WidgetStyleTab />', () => {
 		expect( screen.getByRole( 'region', { name: `Style ${ LABEL_STYLE_ID } @ tablet` } ) ).toBeInTheDocument();
 	} );
 
-	it( "should read the first target's local style once a quick edit creates it", () => {
+	it( "should read the first target's local style once a quick edit creates it", async () => {
 		// Arrange
 		renderTab( fixture, [ { label: 'Gap', style_prop: REGISTERED_STYLE_PROP, targets: [ 'label' ] } ] );
 
 		// Act
-		act( () => {
+		await act( async () => {
 			fixture.label.model.set( 'styles', {
 				[ LABEL_STYLE_ID ]: { id: LABEL_STYLE_ID, type: 'class', label: 'local', variants: [] },
 			} );
 			window.dispatchEvent( new CustomEvent( ELEMENT_STYLE_CHANGE_EVENT ) );
+			await nextFrame();
 		} );
 
 		// Assert
@@ -293,7 +296,7 @@ describe( '<WidgetStyleTab />', () => {
 		expect( screen.getByRole( 'button', { name: 'Edit container' } ) ).toBeInTheDocument();
 	} );
 
-	it( 'should hide a section once its quick edit target part is removed', () => {
+	it( 'should hide a section once its quick edit target part is removed', async () => {
 		// Arrange
 		renderTabWithSections( fixture, [
 			{ section: 'Label', fields: [ { label: 'Gap', style_prop: REGISTERED_STYLE_PROP, targets: [ 'label' ] } ] },
@@ -303,9 +306,10 @@ describe( '<WidgetStyleTab />', () => {
 		const { children: rootChildren = [] } = fixture.root;
 
 		// Act
-		act( () => {
+		await act( async () => {
 			rootChildren.splice( rootChildren.indexOf( fixture.label ), 1 );
 			window.dispatchEvent( new CustomEvent( ELEMENT_STYLE_CHANGE_EVENT ) );
+			await nextFrame();
 		} );
 
 		// Assert

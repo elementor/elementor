@@ -2,9 +2,9 @@ import * as React from 'react';
 import {
 	ClassesPropProvider,
 	ElementProvider,
+	getStylesFieldComponent,
 	StyleInheritanceProvider,
 	StyleProvider,
-	type StylesFieldComponent,
 	StylesFieldTargetsProvider,
 } from '@elementor/editor-editing-panel';
 import { useActiveBreakpoint } from '@elementor/editor-responsive';
@@ -15,12 +15,16 @@ import { type QuickEditTargets } from './use-quick-edit-targets';
 
 type Props = {
 	quickEdit: CompositeWidgetQuickEdit;
-	targets: QuickEditTargets;
-	Field: StylesFieldComponent;
+	targets: QuickEditTargets | null;
 };
 
-export function QuickEditField( { quickEdit, targets, Field }: Props ) {
+export function QuickEditField( { quickEdit, targets }: Props ) {
 	const breakpoint = useActiveBreakpoint();
+	const Field = getStylesFieldComponent( quickEdit.style_prop );
+
+	if ( ! targets || ! Field ) {
+		return null;
+	}
 
 	return (
 		<ElementProvider { ...targets.readTarget }>
