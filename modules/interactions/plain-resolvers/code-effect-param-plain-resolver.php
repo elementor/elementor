@@ -43,6 +43,8 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 			return null;
 		}
 
+		$units = $this->get_units( $plain_value );
+
 		$param = [
 			'key' => String_Prop_Type::generate( $plain_value['key'] ),
 			'label' => String_Prop_Type::generate( $plain_value['label'] ),
@@ -51,10 +53,10 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 
 		$param = array_merge(
 			$param,
-			$this->resolve_value_fields( $plain_value, $value_type, $this->get_units( $plain_value ) ),
+			$this->resolve_value_fields( $plain_value, $value_type, $units ),
 			$this->resolve_number_fields( $plain_value ),
 			$this->resolve_options( $plain_value ),
-			$this->resolve_units( $plain_value )
+			$this->resolve_units( $units )
 		);
 
 		return Code_Effect_Param_Prop_Type::generate( $param );
@@ -122,9 +124,7 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		return array_values( array_filter( $plain_value['units'] ?? [], 'is_string' ) );
 	}
 
-	private function resolve_units( array $plain_value ): array {
-		$units = $this->get_units( $plain_value );
-
+	private function resolve_units( array $units ): array {
 		if ( empty( $units ) ) {
 			return [];
 		}
@@ -136,20 +136,19 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		];
 	}
 
-	private function size_value( $size, string $unit ): array {
-		return [
-			'size' => (float) $size,
-			'unit' => $unit,
-		];
-	}
-
 	private function resolve_size( $value, array $units ): ?array {
 		if ( is_numeric( $value ) && ! empty( $units ) ) {
-			return Size_Prop_Type::generate( $this->size_value( $value, $units[0] ) );
+			return Size_Prop_Type::generate( [
+				'size' => (float) $value,
+				'unit' => $units[0],
+			] );
 		}
 
 		if ( is_array( $value ) && is_numeric( $value['size'] ?? null ) && is_string( $value['unit'] ?? null ) ) {
-			return Size_Prop_Type::generate( $this->size_value( $value['size'], $value['unit'] ) );
+			return Size_Prop_Type::generate( [
+				'size' => (float) $value['size'],
+				'unit' => $value['unit'],
+			] );
 		}
 
 		return null;

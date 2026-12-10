@@ -14,6 +14,11 @@ export { injectIntoInteractionsHeader, type InteractionsHeaderProps } from './co
 export { registerInteractionsControl } from './interactions-controls-registry';
 export type {
 	CodeEffectFieldProps,
+	CodeEffectOption,
+	CodeEffectParam,
+	CodeEffectParamControl,
+	CodeEffectParamValue,
+	CodeEffectProp,
 	FieldProps,
 	InteractionItemPropValue,
 	ReplayFieldProps,
@@ -44,10 +49,14 @@ export {
 	extractExcludedBreakpoints,
 	buildDisplayLabel,
 	extractCodeEffectName,
+	CODE_EFFECT,
 } from './utils/prop-value-utils';
 
 export { generateTempInteractionId, isTempId } from './utils/temp-id-utils';
+export { getSelectedIndex, getSelectedOption } from './utils/code-effect-utils';
 export { resolveDirection } from './utils/resolve-direction';
+export { isCodeEffectOnlyTrigger, resolveTrigger } from './utils/resolve-trigger';
+export { Field } from './components/field';
 export { parseSizeValue, formatSizeValue } from './utils/size-transform-utils';
 export { useElementInteractions } from './hooks/use-element-interactions';
 export {

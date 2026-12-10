@@ -5,6 +5,7 @@ import { DEFAULT_TIME_UNIT, TIME_UNITS } from '../configs/time-constants';
 import {
 	type AnimationPresetPropValue,
 	type BooleanPropValue,
+	type CodeEffectProp,
 	type ConfigPropValue,
 	type ElementInteractions,
 	type ExcludedBreakpointsPropValue,
@@ -17,6 +18,7 @@ import {
 	type TimingConfigPropValue,
 } from '../types';
 import { formatSizeValue, parseSizeValue } from '../utils/size-transform-utils';
+import { getSelectedOption } from './code-effect-utils';
 import { type PlainCustomEffect, toCustomEffectPropValue } from './custom-effect-to-prop-value';
 import { getInteractionsConfig } from './get-interactions-config';
 import { generateTempInteractionId } from './temp-id-utils';
@@ -264,19 +266,10 @@ const capitalize = ( str: string ): string => {
 	return str.charAt( 0 ).toUpperCase() + str.slice( 1 );
 };
 
-type CodeEffectNames = {
-	value?: {
-		selected?: NumberPropValue;
-		options?: { value?: { value?: { name?: StringPropValue } }[] };
-	};
-};
-
 export const extractCodeEffectName = ( codeEffect?: PropValue ): string | undefined => {
-	const { selected, options } = ( codeEffect as CodeEffectNames )?.value ?? {};
-	const optionList = options?.value ?? [];
-	const option = optionList[ selected?.value ?? 0 ] ?? optionList[ 0 ];
+	const effect = codeEffect as CodeEffectProp | undefined;
 
-	return option?.value?.name?.value;
+	return effect?.value?.options?.value?.length ? getSelectedOption( effect )?.value?.name?.value : undefined;
 };
 
 export const buildDisplayLabel = ( item: InteractionItemValue ): string => {

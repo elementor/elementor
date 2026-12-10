@@ -190,6 +190,42 @@ describe( 'InteractionDetails', () => {
 		} );
 	} );
 
+	describe( 'Code-only triggers', () => {
+		const CODE_ONLY_TRIGGER = 'drag';
+
+		beforeEach( () => {
+			window.ElementorInteractionsConfig = {
+				constants: { codeEffectOnlyTriggers: [ CODE_ONLY_TRIGGER ] },
+			} as never;
+		} );
+
+		it( 'should reset a code-only trigger when the effect changes to a non-code effect', () => {
+			// Arrange
+			const interaction = createInteractionItemValue( { trigger: CODE_ONLY_TRIGGER, effect: 'fade' } );
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.mouseDown( getEffectCombobox() );
+			fireEvent.click( screen.getByRole( 'option', { name: /slide/i, hidden: true } ) );
+
+			// Assert
+			expect( mockOnChange.mock.calls[ 0 ][ 0 ].trigger.value ).toBe( 'load' );
+		} );
+
+		it( 'should keep a code-only trigger when the effect stays code', () => {
+			// Arrange
+			const interaction = createInteractionItemValue( { trigger: CODE_ONLY_TRIGGER, effect: 'code' } );
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.mouseDown( within( screen.getByLabelText( 'Trigger control' ) ).getByRole( 'combobox' ) );
+			fireEvent.click( screen.getByRole( 'option', { name: /scroll into view/i, hidden: true } ) );
+
+			// Assert
+			expect( mockOnChange.mock.calls[ 0 ][ 0 ].trigger.value ).toBe( 'scrollIn' );
+		} );
+	} );
+
 	describe( 'Rendering', () => {
 		it( 'should render with default values', () => {
 			const interaction = createInteractionItemValue();

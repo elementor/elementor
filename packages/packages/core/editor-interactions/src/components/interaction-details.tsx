@@ -23,6 +23,7 @@ import {
 	extractString,
 } from '../utils/prop-value-utils';
 import { resolveDirection } from '../utils/resolve-direction';
+import { resolveTrigger } from '../utils/resolve-trigger';
 import { syncGridOverlay } from '../utils/scroll-interaction-event';
 import { parseSizeValue } from '../utils/size-transform-utils';
 import { TimeFrameIndicator } from './controls/time-frame-indicator';
@@ -98,7 +99,7 @@ const isCodeEffect: VisibilityRule = ( values ) =>
 	!! getInteractionsConfig().codeInteractionsEnabled &&
 	!! getInteractionsControl( 'codeEffect' );
 
-const hiddenForCodeEffect =
+const hiddenWhenEffectOwnsControls =
 	( isVisible: VisibilityRule = () => true ): VisibilityRule =>
 	( values ) =>
 		isVisible( values ) && ! isCodeEffect( values );
@@ -106,20 +107,20 @@ const hiddenForCodeEffect =
 const isScrollOn: VisibilityRule = ( values ) => values.trigger === 'scrollOn';
 
 const controlVisibilityConfig: ControlVisibilityConfig = {
-	replay: hiddenForCodeEffect( ( values ) => ! TRIGGERS_WITHOUT_REPLAY.includes( values.trigger ) ),
-	effect: hiddenForCodeEffect(),
+	replay: hiddenWhenEffectOwnsControls( ( values ) => ! TRIGGERS_WITHOUT_REPLAY.includes( values.trigger ) ),
+	effect: hiddenWhenEffectOwnsControls(),
 	custom: ( values ) => values.effect === 'custom',
 	codeEffect: isCodeEffect,
-	effectType: hiddenForCodeEffect( ( values ) => values.effect !== 'custom' ),
-	direction: hiddenForCodeEffect( ( values ) => values.effect !== 'custom' ),
-	easing: hiddenForCodeEffect(),
+	effectType: hiddenWhenEffectOwnsControls( ( values ) => values.effect !== 'custom' ),
+	direction: hiddenWhenEffectOwnsControls( ( values ) => values.effect !== 'custom' ),
+	easing: hiddenWhenEffectOwnsControls(),
 	relativeTo: isScrollOn,
 	start: isScrollOn,
 	end: isScrollOn,
-	repeat: hiddenForCodeEffect( ( values ) => ! isScrollOn( values ) ),
-	times: hiddenForCodeEffect( ( values ) => ! isScrollOn( values ) && values.repeat === 'times' ),
-	duration: hiddenForCodeEffect( ( values ) => ! isScrollOn( values ) ),
-	delay: hiddenForCodeEffect( ( values ) => ! isScrollOn( values ) ),
+	repeat: hiddenWhenEffectOwnsControls( ( values ) => ! isScrollOn( values ) ),
+	times: hiddenWhenEffectOwnsControls( ( values ) => ! isScrollOn( values ) && values.repeat === 'times' ),
+	duration: hiddenWhenEffectOwnsControls( ( values ) => ! isScrollOn( values ) ),
+	delay: hiddenWhenEffectOwnsControls( ( values ) => ! isScrollOn( values ) ),
 };
 
 function normalizeTimesValue( value: unknown, fallback: number ): number {
@@ -237,12 +238,15 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 			effect
 		);
 
+		const resolvedEffect = updates.effect ?? effect;
+		const resolvedTrigger = resolveTrigger( updates.trigger ?? trigger, resolvedEffect, DEFAULT_VALUES.trigger );
+
 		const updatedInteraction = {
 			...interaction,
 			interaction_id: interaction.interaction_id,
-			trigger: createString( updates.trigger ?? trigger ),
+			trigger: createString( resolvedTrigger ),
 			animation: createAnimationPreset( {
-				effect: updates.effect ?? effect,
+				effect: resolvedEffect,
 				type: updates.type ?? type,
 				direction: resolvedDirectionValue,
 				duration: updates.duration ?? duration,
@@ -262,7 +266,7 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 		onChange( updatedInteraction );
 
 		syncGridOverlay(
-			updates.trigger ?? trigger,
+			resolvedTrigger,
 			updates.start ?? start,
 			updates.end ?? end,
 			updates.relativeTo ?? relativeTo
