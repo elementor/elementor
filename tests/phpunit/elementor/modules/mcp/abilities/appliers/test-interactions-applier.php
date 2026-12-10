@@ -431,7 +431,7 @@ class Test_Interactions_Applier extends TestCase {
 
 		$this->assertSame( 0, $code_effect['value']['selected']['value'] );
 		$this->assertSame( 'code', $option['code']['$$type'] );
-		$this->assertSame( 1.2, $params[0]['value']['value']['value'] );
+		$this->assertSame( [ 'size' => 1.2, 'unit' => 'custom' ], $params[0]['value']['value']['value'] );
 		$this->assertSame( 'color', $params[1]['value']['value']['$$type'] );
 	}
 
