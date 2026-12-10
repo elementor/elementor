@@ -12,9 +12,10 @@ import {
 
 type Props = {
 	withLeadingInset?: boolean;
+	withTrailingInset?: boolean;
 };
 
-export function FinderButton( { withLeadingInset = true }: Props ) {
+export function FinderButton( { withLeadingInset = true, withTrailingInset = true }: Props ) {
 	return (
 		<Box
 			data-testid="editor-one-finder-slot"
@@ -25,7 +26,7 @@ export function FinderButton( { withLeadingInset = true }: Props ) {
 				height: '100%',
 				flexShrink: 0,
 				paddingInlineStart: withLeadingInset ? `${ SECONDARY_BAR_ACTION_PADDING_INLINE_PX }px` : 0,
-				paddingInlineEnd: `${ SECONDARY_BAR_ACTION_PADDING_INLINE_PX }px`,
+				paddingInlineEnd: withTrailingInset ? `${ SECONDARY_BAR_ACTION_PADDING_INLINE_PX }px` : 0,
 			} }
 		>
 			<Box

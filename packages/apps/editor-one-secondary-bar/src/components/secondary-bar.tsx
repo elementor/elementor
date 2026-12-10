@@ -3,6 +3,7 @@ import { ArrowUpRightIcon } from '@elementor/icons';
 import { Chip, Link, Stack, withDirection } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
+import { SECONDARY_BAR_DIVIDER_ICON_GAP_PX } from '../constants';
 import { type GuidedToursConfig, type SecondaryBarConfig } from '../types';
 import { AddonsMenu } from './addons-menu';
 import { FinderButton } from './finder-button';
@@ -51,6 +52,7 @@ const hasGuidedTours = ( guidedTours: SecondaryBarConfig[ 'guided_tours' ] ): gu
 export function SecondaryBar( { config }: Props ) {
 	/* translators: %s: Admin section name. */
 	const navLabel = sprintf( __( '%s section', 'elementor' ), config.label );
+	const guidedToursVisible = hasGuidedTours( config.guided_tours );
 
 	return (
 		<Stack
@@ -83,8 +85,19 @@ export function SecondaryBar( { config }: Props ) {
 			</Stack>
 			<Stack alignItems="stretch" direction="row" sx={ { flexShrink: 0 } }>
 				{ config.addons.length > 0 && <AddonsMenu addons={ config.addons } /> }
-				{ config.is_finder_available && <FinderButton withLeadingInset={ config.addons.length === 0 } /> }
-				{ hasGuidedTours( config.guided_tours ) && <GuidedToursButton guidedTours={ config.guided_tours } /> }
+				<Stack
+					alignItems="stretch"
+					direction="row"
+					sx={ { flexShrink: 0, gap: `${ SECONDARY_BAR_DIVIDER_ICON_GAP_PX }px` } }
+				>
+					{ config.is_finder_available && (
+						<FinderButton
+							withLeadingInset={ config.addons.length === 0 }
+							withTrailingInset={ ! guidedToursVisible }
+						/>
+					) }
+					{ guidedToursVisible && <GuidedToursButton guidedTours={ config.guided_tours } /> }
+				</Stack>
 			</Stack>
 		</Stack>
 	);
