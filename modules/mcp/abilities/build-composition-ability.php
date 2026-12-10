@@ -389,6 +389,11 @@ class Build_Composition_Ability extends Abstract_Ability {
 					'items' => [ 'type' => 'object' ],
 					'description' => 'Editor only, with dry_run: the current unsaved document tree to plan against instead of the saved one.',
 				],
+				'editor_global_classes' => [
+					'type' => 'object',
+					'additionalProperties' => [ 'type' => 'string' ],
+					'description' => 'Editor only, with dry_run: global class id => label for classes not saved to the kit yet.',
+				],
 				'mode' => [
 					'type' => 'string',
 					'enum' => [ self::MODE_APPEND, self::MODE_REPLACE_CHILDREN ],

@@ -36,7 +36,13 @@ export { undoable } from './undoable';
 
 export type { HistoryItem, WindowWithHistoryManager } from './undoable/get-history-manager';
 
-export { useEditMode, changeEditMode, type EditMode, getCurrentEditMode } from './edit-mode';
+export {
+	useEditMode,
+	changeEditMode,
+	type EditMode,
+	getCurrentEditMode,
+	registerNavigableEditMode as __privateRegisterNavigableEditMode,
+} from './edit-mode';
 
 export { registerDataHook, type HookOptions } from './data-hooks/register-data-hook';
 export { blockCommand } from './data-hooks/block-command';
