@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * A native widget with settings, for tests only: Core ships no native widget with settings yet.
+ * A Core widget with settings, for tests only: Core ships no widget with settings yet.
  */
 class Settings_Widget_Fixture {
 	const ID = 'test/timer';

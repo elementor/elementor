@@ -8,24 +8,24 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
-use Elementor\Modules\CompositeWidgets\Native_Widgets;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
 /**
- * Settings are accepted on Core's native widgets only: rendering and migrating a copy's values reads the
- * schema from the widget's class (`Native_Widgets`), and site and third-party definitions have no such class.
+ * Settings are accepted on Core widgets only: saving, rendering and migrating a copy's values read the
+ * schema from the widget's class (`Core_Widgets`), and site and third-party definitions have no such class.
+ * Site widgets need a JSON to `Prop_Type` factory first (ED-26749).
  */
 class Settings_Rules {
 	const SETTINGS_KEYS = [ Widget_Definition::SETTINGS_SCHEMA_KEY, Widget_Definition::SETTINGS_CONTROLS_KEY ];
 
+	private Core_Widgets $core_widgets;
 
-	private Native_Widgets $native_widgets;
-
-	public function __construct( Native_Widgets $native_widgets ) {
-		$this->native_widgets = $native_widgets;
+	public function __construct( Core_Widgets $core_widgets ) {
+		$this->core_widgets = $core_widgets;
 	}
 
 	/**
@@ -39,11 +39,10 @@ class Settings_Rules {
 		$path = Widget_Definition::SETTINGS_KEY;
 		$settings = $definition[ Widget_Definition::SETTINGS_KEY ];
 
-		if ( ! $this->is_native( $definition ) ) {
+		if ( ! $this->supports_settings( $definition ) ) {
 			$errors->add( $path, Definition_Error_Codes::SETTINGS_UNSUPPORTED );
 			return [];
 		}
-
 
 		$schema = is_array( $settings ) ? ( $settings[ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? null ) : null;
 		$controls = is_array( $settings ) ? ( $settings[ Widget_Definition::SETTINGS_CONTROLS_KEY ] ?? null ) : null;
@@ -61,11 +60,13 @@ class Settings_Rules {
 		return $keys;
 	}
 
-	private function is_native( array $definition ): bool {
+	/**
+	 * The source check keeps a site definition that reuses a Core widget id out.
+	 */
+	private function supports_settings( array $definition ): bool {
 		return Widget_Definition::SOURCE_CODE === ( $definition['source'] ?? null )
-			&& $this->native_widgets->has( $definition['id'] );
+			&& $this->core_widgets->has( $definition['id'] );
 	}
-
 
 	/**
 	 * @return string[]

@@ -22,7 +22,7 @@ export function isSettingField( field: CompositeWidgetSectionField ): field is C
 }
 
 export function isPartField( field: CompositeWidgetSectionField ): field is CompositeWidgetField {
-	return ! isSettingField( field );
+	return 'part' in field.target;
 }
 
 export function isSection( entry: CompositeWidgetGeneralEntry ): entry is CompositeWidgetGeneralSection {

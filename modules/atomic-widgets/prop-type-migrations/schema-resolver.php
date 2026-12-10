@@ -18,6 +18,7 @@ class Schema_Resolver {
 	const STYLE_PROPS_PATH = 'props';
 	const INTERACTIONS_ITEMS_PATH = 'items';
 	const INTERACTIONS_PATH = 'interactions';
+	const WIDGET_CONFIG_PATH = [ Widget_Markers::WIDGET_KEY, Widget_Markers::CONFIG_KEY ];
 
 	/**
 	 * Filters the settings schema of a composite widget copy's `widget.config`, by widget id.
@@ -73,11 +74,9 @@ class Schema_Resolver {
 	 * @param array $path Ends with the key being resolved.
 	 */
 	private static function is_widget_config_path( array $path ): bool {
-		$length = count( $path );
+		$parent_path = array_slice( $path, 0, -1 );
 
-		return $length >= 3
-			&& Widget_Markers::WIDGET_KEY === $path[ $length - 3 ]
-			&& Widget_Markers::CONFIG_KEY === $path[ $length - 2 ];
+		return array_slice( $parent_path, -count( self::WIDGET_CONFIG_PATH ) ) === self::WIDGET_CONFIG_PATH;
 	}
 
 	private static function resolve_widget_config( string $key ): ?Prop_Type {
@@ -86,7 +85,12 @@ class Schema_Resolver {
 		}
 
 		$schema = apply_filters( self::WIDGET_CONFIG_SCHEMA_FILTER, [], self::$widget_marker_context );
-		$prop_type = is_array( $schema ) ? ( $schema[ $key ] ?? null ) : null;
+
+		if ( ! is_array( $schema ) ) {
+			return null;
+		}
+
+		$prop_type = $schema[ $key ] ?? null;
 
 		return $prop_type instanceof Prop_Type ? $prop_type : null;
 	}

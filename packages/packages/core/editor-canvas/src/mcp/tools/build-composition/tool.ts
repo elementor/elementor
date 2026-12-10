@@ -8,6 +8,7 @@ import {
 	type V1Element,
 } from '@elementor/editor-elements';
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
+import { stylesRepository } from '@elementor/editor-styles-repository';
 import { undoable } from '@elementor/editor-v1-adapters';
 import { type HttpResponse, httpService } from '@elementor/http-client';
 import { z } from '@elementor/schema';
@@ -18,6 +19,7 @@ import { getMcpErrorMessage } from '../../utils/get-mcp-error-message';
 const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
 const TOOL_NAME = 'build-composition';
 const DOCUMENT_ROOT = 'document';
+const GLOBAL_CLASSES_PROVIDER_KEY = 'global-classes';
 const ELEMENTS_TO_JSON_OPTIONS = { remove: [ 'default', 'editSettings', 'defaultEditSettings' ] };
 
 export const BUILD_COMPOSITION_GUIDE_URI = 'elementor://tools/build-composition-guide';
@@ -32,6 +34,7 @@ type BuildCompositionResponse = {
 	warning_details?: unknown[];
 	pro_features_discovery?: Array< { message: string; upgrade_url: string } >;
 	elements: PlannedElement[];
+	dry_run?: boolean;
 };
 
 type ElementsCollection = { toJSON: ( options: typeof ELEMENTS_TO_JSON_OPTIONS ) => unknown[] };
@@ -140,6 +143,7 @@ export const initBuildCompositionTool = ( reg: MCPRegistryEntry ) => {
 						mode,
 						dry_run: true,
 						document_elements: serializeElements( documentContainer ),
+						editor_global_classes: getEditorGlobalClasses(),
 					},
 				} );
 
@@ -150,12 +154,18 @@ export const initBuildCompositionTool = ( reg: MCPRegistryEntry ) => {
 
 			applyPlan( parentContainer, plan );
 
-			const { elements, ...result } = plan;
+			const { elements, dry_run: _dryRun, ...result } = plan;
 
 			return result;
 		},
 	} );
 };
+
+function getEditorGlobalClasses(): Record< string, string > {
+	const classes = stylesRepository.getProviderByKey( GLOBAL_CLASSES_PROVIDER_KEY )?.actions.all() ?? [];
+
+	return Object.fromEntries( classes.map( ( { id, label } ) => [ id, label ] ) );
+}
 
 function serializeElements( container: V1Element ): unknown[] {
 	const elements = container.model.get( 'elements' ) as ElementsCollection | undefined;

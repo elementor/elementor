@@ -5,6 +5,7 @@ import {
 	__useActiveDocumentActions as useActiveDocumentActions,
 } from '@elementor/editor-documents';
 import { useOnSwitchToLegacyElementsPanel } from '@elementor/editor-elements-panel';
+import { __useOpenPanelId as useOpenPanelId } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { SaveChangesDialog, ThemeProvider, useDialog } from '@elementor/editor-ui';
 import {
@@ -15,12 +16,15 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { usePanelActions, usePanelStatus } from '../design-system-panel';
+import { captureOpenContext, skipElementsPanelRestore } from '../design-system-session';
 import {
 	type DesignSystemTab,
 	getActiveDesignSystemView,
 	setPendingDesignSystemHome,
 	setPendingDesignSystemTab,
 } from '../initial-tab';
+import { leaveDesignSystem } from '../leave-design-system';
+import { requestLeave } from '../leave-requester';
 
 const V1_ELEMENTS_PANEL_ROUTE = 'panel/elements/categories';
 const EVENT_OPEN_DEFAULTS = 'elementor/open-default-styles';
@@ -89,17 +93,42 @@ export function DesignSystemEntrypoints() {
 
 	useOnSwitchToLegacyElementsPanel( () => {
 		if ( isEditorExperienceEnabled() && isOpenRef.current ) {
-			void close();
+			requestLeave( () => {
+				// The Legacy panel opens next, so the atomic panel would never consume a restore tab.
+				skipElementsPanelRestore();
+				void close();
+			} );
 		}
 	} );
 
+	// Watch the panel store, not `isOpen`: `isOpen` also turns false when only the edit mode changes (Ctrl+P preview).
+	const isDesignSystemInStore = useOpenPanelId() === PANEL_ID;
+	const wasInStoreRef = useRef( isDesignSystemInStore );
+
+	useEffect( () => {
+		if ( isEditorExperienceEnabled() && wasInStoreRef.current && ! isDesignSystemInStore ) {
+			// The panel left the store without its own close(): another rail item, a route change or a document switch.
+			leaveDesignSystem( { restoreContext: false } ).catch( () => {} );
+		}
+
+		wasInStoreRef.current = isDesignSystemInStore;
+	}, [ isDesignSystemInStore ] );
+
 	useEffect( () => {
 		const handler = ( event: Event ) => {
-			const detail = ( event as CustomEvent< { tab?: DesignSystemTab; home?: true } > ).detail;
+			const detail = ( event as CustomEvent< { tab?: DesignSystemTab; home?: true; close?: true } > ).detail;
+
+			if ( detail?.close ) {
+				if ( isOpenRef.current ) {
+					requestLeave( () => void close() );
+				}
+
+				return;
+			}
 
 			if ( detail?.home ) {
 				if ( isOpenRef.current && getActiveDesignSystemView() === null ) {
-					void close();
+					requestLeave( () => void close() );
 					return;
 				}
 
@@ -109,6 +138,7 @@ export function DesignSystemEntrypoints() {
 				}
 
 				gatedOpen( () => {
+					captureOpenContext();
 					pendingHomeRef.current = true;
 					openRoute( V1_ELEMENTS_PANEL_ROUTE );
 				} );
@@ -121,7 +151,7 @@ export function DesignSystemEntrypoints() {
 			}
 
 			if ( isOpenRef.current && getActiveDesignSystemView() === tab ) {
-				void close();
+				requestLeave( () => void close() );
 				return;
 			}
 
@@ -174,6 +204,14 @@ export function DesignSystemEntrypoints() {
 	useEffect( () => {
 		const bind = ( eventName: string, tab: DesignSystemTab ) => {
 			const handler = () => {
+				// Already open (e.g. the duplicate-label dialog after a save): keep the captured context and don't
+				// round-trip through the route, which would end the session and re-capture it as 'other'.
+				if ( isOpenRef.current ) {
+					window.dispatchEvent( new CustomEvent( EVENT_SET_TAB, { detail: { tab } } ) );
+					return;
+				}
+
+				captureOpenContext();
 				pendingTabRef.current = tab;
 				openRoute( V1_ELEMENTS_PANEL_ROUTE );
 			};
@@ -241,7 +279,10 @@ export function DesignSystemEntrypoints() {
 				} else if ( targetTab ) {
 					setPendingDesignSystemTab( targetTab );
 				}
-				gatedOpen( () => void open() );
+				gatedOpen( () => {
+					captureOpenContext();
+					void open();
+				} );
 			} );
 		} );
 

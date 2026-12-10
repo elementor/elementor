@@ -57,6 +57,7 @@ export default [
 			'log/',
 			'vendor/',
 			'local-site/',
+			'.ddev-wp/**',
 			'tmp/',
 			'8888/',
 			'8889/',

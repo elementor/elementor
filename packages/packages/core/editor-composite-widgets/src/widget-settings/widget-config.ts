@@ -1,15 +1,15 @@
-import { HISTORY_DEBOUNCE_WAIT } from '@elementor/editor-editing-panel';
-import { type ElementID, getContainer, getContainerWidgetMarker, getElementLabel } from '@elementor/editor-elements';
+import { type SettingsFieldStore } from '@elementor/editor-editing-panel';
+import { type ElementID, getContainer, getContainerWidgetMarker } from '@elementor/editor-elements';
 import { type AnyTransformable } from '@elementor/editor-props';
-import { undoable } from '@elementor/editor-v1-adapters';
-import { __, sprintf } from '@wordpress/i18n';
 
 import { writeWidgetMarker } from '../widget-marker/write-widget-marker';
 
 export type WidgetConfig = Record< string, AnyTransformable | null >;
 
+const EMPTY_CONFIG: WidgetConfig = Object.freeze( {} );
+
 export function readWidgetConfig( rootId: ElementID ): WidgetConfig {
-	return ( getContainerWidgetMarker( getContainer( rootId ) )?.config ?? {} ) as WidgetConfig;
+	return ( getContainerWidgetMarker( getContainer( rootId ) )?.config ?? EMPTY_CONFIG ) as WidgetConfig;
 }
 
 // Only set values are stored: a cleared setting is removed, and its default applies at render.
@@ -26,25 +26,12 @@ export function writeWidgetConfig( rootId: ElementID, config: WidgetConfig ) {
 	writeWidgetMarker( rootId, Object.keys( setValues ).length ? { ...rest, config: setValues } : rest );
 }
 
-export function createUndoableWidgetConfigUpdate( rootId: ElementID, settingLabel: string ) {
-	return undoable(
-		{
-			do: ( config: WidgetConfig ) => {
-				const previous = readWidgetConfig( rootId );
+export const widgetConfigStore: SettingsFieldStore = {
+	read: ( rootId, keys ) => {
+		const config = readWidgetConfig( rootId );
 
-				writeWidgetConfig( rootId, config );
-
-				return previous;
-			},
-			undo: ( _: WidgetConfig, previous ) => {
-				writeWidgetConfig( rootId, previous );
-			},
-		},
-		{
-			title: getElementLabel( rootId ),
-			/* translators: %s: The setting's label, for example "Duration". */
-			subtitle: sprintf( __( '%s edited', 'elementor' ), settingLabel ),
-			debounce: { wait: HISTORY_DEBOUNCE_WAIT },
-		}
-	);
-}
+		return Object.fromEntries( keys.map( ( key ) => [ key, config[ key ] ?? null ] ) );
+	},
+	write: ( rootId, props ) =>
+		writeWidgetConfig( rootId, { ...readWidgetConfig( rootId ), ...( props as WidgetConfig ) } ),
+};
