@@ -10,6 +10,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Box_Shadow_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Border_Radius_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Border_Width_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Cursor_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Dimensions_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Font_Family_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Filters\Backdrop_Filter_Prop_Type;
@@ -203,10 +204,6 @@ class Style_Schema {
 				'revert',
 				'revert-layer',
 			] )->description( 'The all CSS property. CSS values: initial, inherit, unset, revert, revert-layer' ),
-			'cursor' => String_Prop_Type::make()->enum( [
-				'pointer',
-			] )
-				->description( 'The type of cursor to be displayed when pointing over the element. E.g., pointer.' ),
 		];
 	}
 
@@ -308,6 +305,44 @@ class Style_Schema {
 				->description( 'The opacity of the element, specified as a percentage between 0 (fully transparent) and 100 (fully opaque).' )
 				->units( Size_Constants::opacity() )
 				->default_unit( Size_Constants::UNIT_PERCENT ),
+			'cursor' => Cursor_Prop_Type::make()->enum( [
+				'auto',
+				'default',
+				'none',
+				'context-menu',
+				'help',
+				'pointer',
+				'progress',
+				'wait',
+				'cell',
+				'crosshair',
+				'text',
+				'vertical-text',
+				'alias',
+				'copy',
+				'move',
+				'no-drop',
+				'not-allowed',
+				'grab',
+				'grabbing',
+				'all-scroll',
+				'col-resize',
+				'row-resize',
+				'n-resize',
+				'e-resize',
+				's-resize',
+				'w-resize',
+				'ne-resize',
+				'nw-resize',
+				'se-resize',
+				'sw-resize',
+				'ew-resize',
+				'ns-resize',
+				'nesw-resize',
+				'nwse-resize',
+				'zoom-in',
+				'zoom-out',
+			] )->description( 'The CSS cursor shown when pointing over the element.' ),
 			'pointer-events' => String_Prop_Type::make()->enum( [
 				'auto',
 				'none',
