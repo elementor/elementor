@@ -332,7 +332,7 @@ class Test_Secondary_Bar extends Elementor_Test_Base {
 		// Assert
 		$this->assertStringContainsString(
 			'<div class="e-one-secondary-bar-placeholder__actions">' .
-			'<span class="e-one-secondary-bar-placeholder__addons"></span>' .
+			'<span class="e-one-secondary-bar-placeholder__addons"><span class="e-one-secondary-bar-placeholder__addons-label">Addons</span></span>' .
 			'<span class="e-one-secondary-bar-placeholder__finder e-one-secondary-bar-placeholder__finder--after-addons"></span>' .
 			'</div>',
 			$with_actions_html

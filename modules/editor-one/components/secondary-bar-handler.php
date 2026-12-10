@@ -106,7 +106,10 @@ class Secondary_Bar_Handler {
 		$actions = '';
 
 		if ( ! empty( $bar['addons'] ) ) {
-			$actions .= '<span class="e-one-secondary-bar-placeholder__addons"></span>';
+			$actions .= sprintf(
+				'<span class="e-one-secondary-bar-placeholder__addons"><span class="e-one-secondary-bar-placeholder__addons-label">%s</span></span>',
+				esc_html__( 'Addons', 'elementor' )
+			);
 		}
 
 		if ( $this->is_finder_available() ) {
