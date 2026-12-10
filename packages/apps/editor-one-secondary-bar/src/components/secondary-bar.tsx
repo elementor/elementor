@@ -53,6 +53,7 @@ export function SecondaryBar( { config }: Props ) {
 	/* translators: %s: Admin section name. */
 	const navLabel = sprintf( __( '%s section', 'elementor' ), config.label );
 	const guidedToursVisible = hasGuidedTours( config.guided_tours );
+	const iconActionsVisible = config.is_finder_available || guidedToursVisible;
 
 	return (
 		<Stack
@@ -85,19 +86,21 @@ export function SecondaryBar( { config }: Props ) {
 			</Stack>
 			<Stack alignItems="stretch" direction="row" sx={ { flexShrink: 0 } }>
 				{ config.addons.length > 0 && <AddonsMenu addons={ config.addons } /> }
-				<Stack
-					alignItems="stretch"
-					direction="row"
-					sx={ { flexShrink: 0, gap: `${ SECONDARY_BAR_ICON_ACTIONS_GAP_PX }px` } }
-				>
-					{ config.is_finder_available && (
-						<FinderButton
-							withLeadingInset={ config.addons.length === 0 }
-							withTrailingInset={ ! guidedToursVisible }
-						/>
-					) }
-					{ guidedToursVisible && <GuidedToursButton guidedTours={ config.guided_tours } /> }
-				</Stack>
+				{ iconActionsVisible && (
+					<Stack
+						alignItems="stretch"
+						direction="row"
+						sx={ { flexShrink: 0, gap: `${ SECONDARY_BAR_ICON_ACTIONS_GAP_PX }px` } }
+					>
+						{ config.is_finder_available && (
+							<FinderButton
+								withLeadingInset={ config.addons.length === 0 }
+								withTrailingInset={ ! guidedToursVisible }
+							/>
+						) }
+						{ guidedToursVisible && <GuidedToursButton guidedTours={ config.guided_tours } /> }
+					</Stack>
+				) }
 			</Stack>
 		</Stack>
 	);
