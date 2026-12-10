@@ -3,7 +3,7 @@ import { type SxProps, type Theme } from '@elementor/ui';
 export const sidebarRailIconButtonsSx: SxProps< Theme > = {
 	'& .MuiIconButton-root': {
 		borderRadius: 1,
-		color: 'grey.800',
+		color: 'text.primary',
 		'&:hover': {
 			backgroundColor: 'action.hover',
 		},

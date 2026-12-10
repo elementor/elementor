@@ -858,7 +858,6 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 						'empty_value' => null,
 						'Bad Key!' => 'dropped',
 						'object' => new \stdClass(),
-						'level_2' => [ 'level_3' => [ 'level_4' => [ 'level_5' => [ 'level_6' => [ 'level_7' => [ 'level_8' => [ 'level_9' => [ 'too_deep' => 'dropped' ] ] ] ] ] ] ] ],
 					],
 				],
 			],
@@ -871,11 +870,58 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$this->assertSame( [
 			'id' => 'elementor/count-up',
 			'version' => 1,
-			'config' => [
-				'label' => 'Total',
-				'level_2' => [ 'level_3' => [ 'level_4' => [ 'level_5' => [ 'level_6' => [ 'level_7' => [ 'level_8' => [] ] ] ] ] ] ],
-			],
+			'config' => [ 'label' => 'Total' ],
 		], $data_for_save['widget'] );
+	}
+
+	public function test_get_data_for_save__drops_unknown_widget_marker_keys_over_the_depth_limit() {
+		// Arrange.
+		$at_limit = $this->make_nested_array( Widget_Markers::MAX_STRUCTURE_DEPTH );
+
+		$widget = $this->make_mock_widget( [
+			'element_data' => [
+				'widget' => [
+					'id' => 'elementor/count-up',
+					'version' => 1,
+					'config' => [
+						'kept_branch' => 'yes',
+						'deep_branch' => $this->make_nested_array( Widget_Markers::MAX_STRUCTURE_DEPTH ),
+					],
+					'at_limit' => $at_limit,
+				],
+			],
+		] );
+
+		// Act.
+		$data_for_save = $widget->get_data_for_save();
+
+		// Assert.
+		$this->assertSame( [
+			'id' => 'elementor/count-up',
+			'version' => 1,
+			'at_limit' => $at_limit,
+		], $data_for_save['widget'] );
+	}
+
+	public function test_get_unknown_keys_over_limits__returns_only_unknown_keys_over_a_limit() {
+		// Arrange.
+		$too_deep = $this->make_nested_array( Widget_Markers::MAX_STRUCTURE_DEPTH + 1 );
+
+		$marker = [
+			'id' => 'elementor/count-up',
+			'version' => 1,
+			'values' => $too_deep,
+			'too_deep' => $too_deep,
+			'too_large' => [ 'blob' => str_repeat( 'a', Widget_Markers::MAX_STRUCTURE_BYTES ) ],
+			'valid' => [ 'kept' => 'yes' ],
+			'Bad Key!' => $too_deep,
+		];
+
+		// Act.
+		$keys = Widget_Markers::get_unknown_keys_over_limits( $marker );
+
+		// Assert.
+		$this->assertSame( [ 'too_deep', 'too_large' ], $keys );
 	}
 
 	public function test_get_data_for_save__drops_unknown_widget_marker_keys_over_the_size_limit() {
@@ -1479,6 +1525,16 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 	/**
 	 * @param array{controls: array, props_schema: array, settings: array} $options
 	 */
+	private function make_nested_array( int $levels ): array {
+		$nested = [ 'leaf' => 'value' ];
+
+		for ( $level = 1; $level < $levels; $level++ ) {
+			$nested = [ 'child' => $nested ];
+		}
+
+		return $nested;
+	}
+
 	private function make_mock_widget( array $options ) {
 		return new class( $options ) extends Atomic_Widget_Base {
 			private static array $options;
