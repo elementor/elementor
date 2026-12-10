@@ -40,7 +40,10 @@ const restartTour = async ( { ajax }: GuidedToursConfig, tourId: string ) => {
 };
 
 export function GuidedToursButton( { guidedTours }: Props ) {
-	const popupState = usePopupState( { variant: 'popover', popupId: 'editor-one-secondary-bar-guided-tours' } );
+	const popupState = usePopupState( {
+		variant: 'popover',
+		popupId: 'editor-one-secondary-bar-guided-tours',
+	} );
 
 	return (
 		<>
