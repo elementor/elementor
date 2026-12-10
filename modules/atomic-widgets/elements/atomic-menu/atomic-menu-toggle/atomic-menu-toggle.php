@@ -8,6 +8,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Classes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Cursor_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\Components\PropTypes\Overridable_Prop_Type;
 
@@ -57,7 +58,7 @@ class Atomic_Menu_Toggle extends Atomic_Menu_Locked_Element {
 				'size' => '',
 				'unit' => 'auto',
 			] ),
-			'cursor' => String_Prop_Type::generate( 'pointer' ),
+			'cursor' => Cursor_Prop_Type::generate( 'pointer' ),
 			'padding' => Size_Prop_Type::generate( [
 				'size' => 0,
 				'unit' => 'px',
