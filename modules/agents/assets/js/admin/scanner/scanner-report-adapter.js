@@ -45,16 +45,19 @@ const getCountedChecks = ( checks, stageId ) => {
 		: stageChecks.filter( ( check ) => CHECK_STATUS_NOT_APPLICABLE !== check.status && check.scorable );
 };
 
-const toStages = ( checks ) => Object.values( LAYER_STAGES ).map( ( stageId ) => {
+const toStage = ( checks, stageId ) => {
 	const countedChecks = getCountedChecks( checks, stageId );
 
 	return {
 		id: stageId,
 		earned: countedChecks.filter( ( check ) => CHECK_STATUS_PASS === check.status ).length,
 		total: countedChecks.length,
-		...( STAGE_COMMERCE === stageId && 0 === countedChecks.length ? { isComingSoon: true } : {} ),
 	};
-} );
+};
+
+const isVisibleStage = ( stage ) => STAGE_COMMERCE !== stage.id || stage.total > 0;
+
+const toStages = ( checks ) => Object.values( LAYER_STAGES ).map( ( stageId ) => toStage( checks, stageId ) ).filter( isVisibleStage );
 
 const getActiveWeight = ( layers ) => Object.values( layers )
 	.filter( ( layer ) => toNumber( layer?.possible ) > 0 )

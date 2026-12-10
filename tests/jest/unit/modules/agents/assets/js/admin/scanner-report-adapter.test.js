@@ -127,7 +127,7 @@ const getReport = () => ( {
 } );
 
 describe( 'toScanResult', () => {
-	it( 'maps layers to stages in order and marks an empty commerce stage as coming soon', () => {
+	it( 'maps layers to stages in order and leaves out an empty commerce stage', () => {
 		// Act
 		const result = toScanResult( getReport() );
 
@@ -136,7 +136,6 @@ describe( 'toScanResult', () => {
 			{ id: STAGE_REACH, earned: 0, total: 0 },
 			{ id: STAGE_IDENTIFY, earned: 1, total: 6 },
 			{ id: STAGE_ACT, earned: 0, total: 1 },
-			{ id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true },
 		] );
 	} );
 
@@ -177,7 +176,7 @@ describe( 'toScanResult', () => {
 		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 1, total: 2 } );
 	} );
 
-	it( 'keeps the commerce stage coming soon when its checks are neutral or pending', () => {
+	it( 'leaves out the commerce stage when its checks are neutral or pending', () => {
 		// Arrange
 		const report = {
 			...getReport(),
@@ -191,10 +190,10 @@ describe( 'toScanResult', () => {
 		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
 
 		// Assert
-		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true } );
+		expect( commerce ).toBeUndefined();
 	} );
 
-	it( 'keeps the commerce stage coming soon when its checks are not applicable', () => {
+	it( 'leaves out the commerce stage when its checks are not applicable', () => {
 		// Arrange
 		const report = {
 			...getReport(),
@@ -208,7 +207,7 @@ describe( 'toScanResult', () => {
 		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
 
 		// Assert
-		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true } );
+		expect( commerce ).toBeUndefined();
 	} );
 
 	it( 'counts passed over scorable checks per task, regardless of layer', () => {
@@ -268,7 +267,6 @@ describe( 'toScanResult', () => {
 			{ id: STAGE_REACH, earned: 1, total: 1 },
 			{ id: STAGE_IDENTIFY, earned: 0, total: 1 },
 			{ id: STAGE_ACT, earned: 1, total: 1 },
-			{ id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true },
 		] );
 		expect( result.checks[ 0 ].stage ).toBe( STAGE_IDENTIFY );
 	} );

@@ -1066,13 +1066,9 @@ describe( 'stage health', () => {
 		expect( getStagePassPercent( { earned: 5, total: 6 } ) ).toBe( 83 );
 	} );
 
-	it( 'has no pass percent or tier for coming soon or empty stages', () => {
-		// Arrange
-		const comingSoon = { earned: 0, total: 0, isComingSoon: true };
-
+	it( 'has no pass percent or tier for empty stages', () => {
 		// Assert
-		expect( getStagePassPercent( comingSoon ) ).toBeNull();
-		expect( getStageHealthTier( comingSoon ) ).toBeNull();
+		expect( getStagePassPercent( { earned: 0, total: 0 } ) ).toBeNull();
 		expect( getStageHealthTier( { earned: 0, total: 0 } ) ).toBeNull();
 	} );
 
