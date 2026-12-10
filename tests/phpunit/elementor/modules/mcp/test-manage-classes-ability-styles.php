@@ -1157,4 +1157,60 @@ class Test_Manage_Classes_Ability_Styles extends Test_Manage_Classes_Ability_Bas
 		$this->assertSame( 'renamed-class', $captured_item['label'] );
 		$this->assertSame( $existing_variants, $captured_item['variants'] );
 	}
+
+	public function test_update__replace_mode_with_empty_css_clears_all_variants() {
+		// Arrange.
+		$existing_variants = [
+			[ 'meta' => [ 'breakpoint' => 'desktop', 'state' => null ], 'props' => [ 'color' => 'red' ], 'custom_css' => null ],
+			[ 'meta' => [ 'breakpoint' => 'mobile', 'state' => null ], 'props' => [ 'font-size' => '12px' ], 'custom_css' => null ],
+		];
+		$repository = $this->make_repository_with_existing_class( 'g-abc1234', $existing_variants );
+
+		$captured_item = null;
+		$repository->method( 'apply_changes' )->willReturnCallback( function ( $touched ) use ( &$captured_item ) {
+			$captured_item = $touched['g-abc1234'];
+		} );
+
+		// Act.
+		$result = $this->make_ability( $repository )->execute( $this->operations_input( [
+			[
+				'action' => 'update',
+				'id'     => 'g-abc1234',
+				'css'    => '',
+				'mode'   => 'replace',
+			],
+		] ) );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertSame( [], $captured_item['variants'] );
+	}
+
+	public function test_update__replace_mode_without_css_preserves_existing_variants() {
+		// Arrange.
+		$existing_variants = [
+			[ 'meta' => [ 'breakpoint' => 'desktop', 'state' => null ], 'props' => [ 'color' => 'red' ], 'custom_css' => null ],
+		];
+		$repository = $this->make_repository_with_existing_class( 'g-abc1234', $existing_variants );
+
+		$captured_item = null;
+		$repository->method( 'apply_changes' )->willReturnCallback( function ( $touched ) use ( &$captured_item ) {
+			$captured_item = $touched['g-abc1234'];
+		} );
+
+		// Act.
+		$result = $this->make_ability( $repository )->execute( $this->operations_input( [
+			[
+				'action' => 'update',
+				'id'     => 'g-abc1234',
+				'label'  => 'renamed-class',
+				'mode'   => 'replace',
+			],
+		] ) );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertSame( 'renamed-class', $captured_item['label'] );
+		$this->assertSame( $existing_variants, $captured_item['variants'] );
+	}
 }

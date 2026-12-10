@@ -150,7 +150,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'type' => 'string',
 									'enum' => [ 'patch', 'replace' ],
 									'default' => 'patch',
-									'description' => 'patch (default): merge incoming style variants with existing. replace: discard existing variants for the affected breakpoints before writing new ones. Pass an empty string with replace to wipe all local style variants.',
+									'description' => 'patch (default): merge incoming style variants with existing. replace: discard existing variants for the breakpoints present in style, then write new ones; breakpoints absent from style are kept, so send an empty block (e.g. @media(--mobile) { }) to clear one. Pass an empty string with replace to wipe all local style variants. V3 widgets: replace clears every style setting the widget exposes, on all breakpoints, before writing style.',
 								],
 								'classes' => [
 									'type' => 'array',

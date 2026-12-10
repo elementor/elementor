@@ -47,7 +47,7 @@ export const initManageClassesTool = ( reg: MCPRegistryEntry ) => {
 				.enum( [ 'patch', 'replace' ] )
 				.optional()
 				.describe(
-					'Merge strategy for update — patch (default): merge incoming props with existing; replace: discard all existing variants for the affected breakpoints.'
+					'Merge strategy for update — patch (default): merge incoming props with existing; replace: discard all existing variants for the breakpoints present in css. Breakpoints absent from css are kept — send an empty block (e.g. @media(--mobile) { }) to clear one. An empty css string with replace clears every variant.'
 				),
 		},
 		outputSchema: {
