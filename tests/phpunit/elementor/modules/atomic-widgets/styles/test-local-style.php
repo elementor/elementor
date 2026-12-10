@@ -45,6 +45,20 @@ class Test_Local_Style extends Elementor_Test_Base {
 		$this->assertStringContainsString( '&:hover { color: #f00; }', $css );
 	}
 
+	public function test_to_css__writes_menu_item_states_by_their_short_names() {
+		$local_style = $this->make_local_style( [
+			$this->desktop_variant( [ 'color' => [ '$$type' => 'color', 'value' => '#111' ] ], 'e--current' ),
+			$this->desktop_variant( [ 'color' => [ '$$type' => 'color', 'value' => '#222' ] ], 'e--current-ancestor' ),
+			$this->desktop_variant( [ 'color' => [ '$$type' => 'color', 'value' => '#333' ] ], 'e--expanded' ),
+		] );
+
+		$css = $local_style->to_css();
+
+		$this->assertStringContainsString( '&:current { color: #111; }', $css );
+		$this->assertStringContainsString( '&:current-ancestor { color: #222; }', $css );
+		$this->assertStringContainsString( '&:expanded { color: #333; }', $css );
+	}
+
 	public function test_to_css__wraps_non_desktop_variants_in_media_blocks() {
 		$local_style = $this->make_local_style( [
 			$this->desktop_variant( [ 'color' => [ '$$type' => 'color', 'value' => '#fff' ] ] ),

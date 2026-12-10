@@ -7,9 +7,12 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu\Atomic_Menu;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Entry\Atomic_Menu_Entry;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Item\Atomic_Menu_Item;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items;
 use Elementor\Modules\AtomicWidgets\Elements\TemplateRenderer\Template_Renderer;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
+use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 use ElementorEditorTesting\Traits\Breakpoints_Trait;
@@ -923,6 +926,85 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_props_schema__collapse_breakpoint_keeps_an_inactive_breakpoint_valid_for_stored_values() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			// Act.
+			$laptop_valid = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'laptop' ] );
+			$widescreen_valid = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'widescreen' ] );
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertTrue( $laptop_valid );
+		$this->assertTrue( $widescreen_valid );
+	}
+
+	public function test_published_schema__collapse_breakpoint_offers_only_active_breakpoints() {
+		// Arrange
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			// Act
+			$published = Widget_Context_Helper::build_published_property_schema(
+				'collapse-breakpoint',
+				Atomic_Menu::get_props_schema()['collapse-breakpoint'],
+				'e-menu'
+			);
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert
+		$this->assertSame( [ 'mobile', 'tablet', 'desktop', 'none' ], $published['enum'] );
+	}
+
+	public function test_get_data_for_save__keeps_a_stored_collapse_breakpoint_that_is_no_longer_active() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			$menu = new Atomic_Menu( [
+				'id' => 'menu001',
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'settings' => [ 'collapse-breakpoint' => [ '$$type' => 'string', 'value' => 'laptop' ] ],
+				'elements' => [],
+			] );
+
+			// Act.
+			$data = $menu->get_data_for_save();
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertSame( 'laptop', $data['settings']['collapse-breakpoint']['value'] );
+	}
+
+	public function test_collapse_breakpoint_enum__offers_every_breakpoint_key_whether_active_or_not() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			// Act.
+			$choices = $this->collapse_breakpoint_enum();
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertSame( [ 'mobile', 'mobile_extra', 'tablet', 'tablet_extra', 'laptop', 'desktop', 'widescreen', 'none' ], $choices );
+	}
+
+	private function collapse_breakpoint_enum(): array {
+		return Atomic_Menu::get_props_schema()['collapse-breakpoint']->get_prop_type( String_Prop_Type::get_key() )->get_enum();
+	}
+
 	private function activate_breakpoints( array $keys ): void {
 		$this->set_admin_user();
 
@@ -1301,5 +1383,22 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 'flex', $styles['display']['value'] );
 		$this->assertSame( 'center', $styles['align-items']['value'] );
+	}
+
+	public function test_widget_descriptions__state_the_rules_an_agent_needs_to_build_a_valid_menu() {
+		// Arrange
+		$menu = Atomic_Menu::$widget_description;
+		$items = Atomic_Menu_Items::$widget_description;
+		$entry = Atomic_Menu_Entry::$widget_description;
+
+		// Act & Assert
+		$this->assertStringContainsString( 'at least one e-menu-entry', $menu );
+		$this->assertStringContainsString( 'locked', $menu );
+		$this->assertStringContainsString( 'e-menu-submenu-trigger', $menu );
+		$this->assertStringContainsString( 'collapse-breakpoint', $menu );
+		$this->assertStringContainsString( '&:current-ancestor', $menu );
+		$this->assertStringContainsString( 'needs at least one', $items );
+		$this->assertStringContainsString( 'exactly one e-menu-item', $entry );
+		$this->assertStringContainsString( 'submenu to true', $entry );
 	}
 }
