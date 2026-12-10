@@ -55,7 +55,11 @@ class Local_Style_Variant {
 			return $declarations;
 		}
 
-		if ( ! in_array( $state, self::PSEUDO_STATES, true ) ) {
+		$alias = array_search( $state, Style_States::MENU_ITEM_STATE_ALIASES, true );
+
+		if ( false !== $alias ) {
+			$state = $alias;
+		} elseif ( ! in_array( $state, self::PSEUDO_STATES, true ) ) {
 			return '';
 		}
 
