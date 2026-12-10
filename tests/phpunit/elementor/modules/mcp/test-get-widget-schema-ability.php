@@ -8,6 +8,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Get_Widget_Schema_Ability;
+use Elementor\Modules\Mcp\Abilities\List_Widget_Schemas_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Prompt_Loader;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Site_Parts_Pro_Features_Discovery;
@@ -42,6 +43,8 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 	 */
 	private array $registered_element_types = [];
 
+	private $original_form_element = null;
+
 	public function setUp(): void {
 		parent::setUp();
 		$this->ability = new Get_Widget_Schema_Ability();
@@ -54,6 +57,11 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 		}
 
 		$this->registered_element_types = [];
+
+		if ( $this->original_form_element ) {
+			Plugin::$instance->elements_manager->register_element_type( $this->original_form_element );
+			$this->original_form_element = null;
+		}
 
 		foreach ( $this->original_experiment_states as $experiment_name => $default_state ) {
 			Plugin::$instance->experiments->set_feature_default_state( $experiment_name, $default_state );
@@ -254,14 +262,52 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 		$this->assertEquals( $from_array, $result );
 	}
 
-	public function test_execute__batch_empty_array_returns_bad_request() {
+	public function test_execute__batch_empty_array_returns_clear_bad_request() {
+		// Arrange.
 		$this->act_as_admin();
 
+		// Act.
 		$result = $this->ability->execute( [ 'widget_type' => [] ] );
 
+		// Assert.
 		$this->assertWPError( $result );
 		$this->assertSame( 'invalid_input', $result->get_error_code() );
 		$this->assertSame( \WP_Http::BAD_REQUEST, $result->get_error_data()['status'] );
+		$this->assertStringContainsString( 'at least one widget type', $result->get_error_message() );
+		$this->assertStringContainsString( 'Omit widget_type', $result->get_error_message() );
+	}
+
+	public function test_execute__invalid_widget_type_values_return_value_specific_message() {
+		// Arrange.
+		$this->act_as_admin();
+
+		foreach ( [ [ 5 ], [ '' ], null ] as $invalid_widget_type ) {
+			// Act.
+			$result = $this->ability->execute( [ 'widget_type' => $invalid_widget_type ] );
+
+			// Assert.
+			$this->assertWPError( $result );
+			$this->assertStringContainsString( 'non-empty string', $result->get_error_message() );
+		}
+	}
+
+	public function test_execute__unscoped_reports_pro_only_schemas_as_errors_without_pro() {
+		// Arrange.
+		if ( Utils::has_pro() ) {
+			$this->markTestSkipped( 'Requires Elementor Pro to be inactive.' );
+		}
+
+		$this->act_as_admin();
+		$this->given_llm_eligible_form_element();
+		$this->assertArrayHasKey( 'e-form', ( new List_Widget_Schemas_Ability() )->execute( [ 'summary' => false ] ) );
+
+		// Act.
+		$result = $this->ability->execute( [] );
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'e-form', $result['schemas'] );
+		$this->assertStringContainsString( Forms_Pro_Features_Discovery::UPGRADE_URL, $result['errors']['e-form']['message'] );
+		$this->assertArrayHasKey( 'e-heading', $result['schemas'] );
 	}
 
 	public function test_execute__batch_non_string_item_returns_bad_request() {
@@ -321,6 +367,18 @@ class Test_Get_Widget_Schema_Ability extends Elementor_Test_Base {
 			}
 		);
 		Plugin::$instance->widgets_manager = $widgets_manager;
+	}
+
+	private function given_llm_eligible_form_element(): void {
+		$elements_manager = Plugin::$instance->elements_manager;
+		$this->original_form_element = $elements_manager->get_element_types( Atomic_Form_Promotion::get_type() );
+
+		$elements_manager->unregister_element_type( Atomic_Form_Promotion::get_type() );
+		$this->given_element_registered( new class() extends Atomic_Form_Promotion {
+			protected function register_pro_promotion_meta(): void {
+				$this->meta( 'is_pro_promotion', true );
+			}
+		} );
 	}
 
 	private function given_element_registered( $element ): void {
