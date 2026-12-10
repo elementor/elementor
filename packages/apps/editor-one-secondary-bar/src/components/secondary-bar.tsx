@@ -52,8 +52,8 @@ const hasGuidedTours = ( guidedTours: SecondaryBarConfig[ 'guided_tours' ] ): gu
 export function SecondaryBar( { config }: Props ) {
 	/* translators: %s: Admin section name. */
 	const navLabel = sprintf( __( '%s section', 'elementor' ), config.label );
-	const guidedToursVisible = hasGuidedTours( config.guided_tours );
-	const iconActionsVisible = config.is_finder_available || guidedToursVisible;
+	const guidedTours = hasGuidedTours( config.guided_tours ) ? config.guided_tours : null;
+	const iconActionsVisible = config.is_finder_available || guidedTours !== null;
 
 	return (
 		<Stack
@@ -95,10 +95,10 @@ export function SecondaryBar( { config }: Props ) {
 						{ config.is_finder_available && (
 							<FinderButton
 								withLeadingInset={ config.addons.length === 0 }
-								withTrailingInset={ ! guidedToursVisible }
+								withTrailingInset={ guidedTours === null }
 							/>
 						) }
-						{ guidedToursVisible && <GuidedToursButton guidedTours={ config.guided_tours } /> }
+						{ guidedTours && <GuidedToursButton guidedTours={ guidedTours } /> }
 					</Stack>
 				) }
 			</Stack>
