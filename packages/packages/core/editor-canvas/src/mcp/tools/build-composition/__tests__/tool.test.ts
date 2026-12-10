@@ -1,5 +1,6 @@
 import { getCurrentDocument } from '@elementor/editor-documents';
 import { createElement, deleteElement, getContainer, getCurrentDocumentContainer } from '@elementor/editor-elements';
+import { stylesRepository } from '@elementor/editor-styles-repository';
 import { undoable } from '@elementor/editor-v1-adapters';
 import { httpService } from '@elementor/http-client';
 
@@ -19,6 +20,10 @@ jest.mock( '@elementor/editor-elements', () => ( {
 	deleteElement: jest.fn(),
 	getContainer: jest.fn(),
 	getCurrentDocumentContainer: jest.fn(),
+} ) );
+
+jest.mock( '@elementor/editor-styles-repository', () => ( {
+	stylesRepository: { getProviderByKey: jest.fn() },
 } ) );
 
 type UndoableActions = {
@@ -81,10 +86,14 @@ describe( 'build-composition tool', () => {
 
 	it( 'plans in dry run against the live editor tree and inserts the planned elements locally', async () => {
 		// Arrange.
+		jest.mocked( stylesRepository.getProviderByKey ).mockReturnValue( {
+			actions: { all: () => [ { id: 'g-unsaved', label: 'hero-card' } ] },
+		} as never );
 		const post = givenServerPlan( {
 			root_element_ids: [ 'a1b2c3' ],
 			resolved_xml: '<e-div-block id="a1b2c3"></e-div-block>',
 			elements: [ PLANNED_ELEMENT ],
+			dry_run: true,
 		} );
 
 		// Act.
@@ -100,6 +109,7 @@ describe( 'build-composition tool', () => {
 				mode: 'append',
 				dry_run: true,
 				document_elements: CURRENT_TREE,
+				editor_global_classes: { 'g-unsaved': 'hero-card' },
 			},
 		} );
 		expect( createElement ).toHaveBeenCalledWith( {
