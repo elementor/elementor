@@ -173,7 +173,6 @@ describe( 'editor angie host', () => {
 				},
 			},
 			widgetConfig: {
-				harnessV2: true,
 				localServers: {
 					skipLoading: true,
 				},
