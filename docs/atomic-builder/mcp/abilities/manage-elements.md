@@ -46,6 +46,7 @@ Requires at least one of `settings`, `style`, or `classes`.
 |-------|-------------|
 | `settings` | Partial plain settings map — merged onto existing (same shape as `element_config` in build-composition) |
 | `style` | Raw CSS declarations; `null` resets a property |
+| `style_apply_mode` | `patch` (default) or `replace`. Same rules as [manage-classes update mode](manage-classes.md#update-mode): `replace` rewrites only the breakpoints present in `style`, and `""` with `replace` clears every local variant. V3 widgets: `replace` clears every style setting the widget exposes, on all breakpoints |
 | `classes` | Array of global class **labels** to attach (prepended to existing) |
 
 Schema source: `elementor/get-widget-schemas` for the element's widget type.
