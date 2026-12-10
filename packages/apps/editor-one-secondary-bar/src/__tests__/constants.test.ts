@@ -15,15 +15,17 @@ const PLACEHOLDER_SCSS_PATH = path.resolve(
 
 const readPlaceholderFinderWidthsPx = (): { compact: number; full: number } => {
 	const scss = fs.readFileSync( PLACEHOLDER_SCSS_PATH, 'utf8' );
-	const fullMatch = scss.match( /\.e-one-secondary-bar-placeholder__finder\s*\{[^}]*width:\s*(\d+)px/ );
-	const compactMatch = scss.match( /&--after-addons\s*\{[^}]*width:\s*(\d+)px/ );
+	const withLeadingInsetMatch = scss.match(
+		/\.e-one-secondary-bar-placeholder__finder\s*\{\s*width:\s*(\d+)px/
+	);
+	const compactMatch = scss.match( /&--after-addons\s*\{\s*width:\s*(\d+)px/ );
 
-	if ( ! fullMatch?.[ 1 ] || ! compactMatch?.[ 1 ] ) {
+	if ( ! withLeadingInsetMatch?.[ 1 ] || ! compactMatch?.[ 1 ] ) {
 		throw new Error( 'Could not parse finder placeholder widths from SCSS' );
 	}
 
 	return {
-		full: Number( fullMatch[ 1 ] ),
+		full: Number( withLeadingInsetMatch[ 1 ] ),
 		compact: Number( compactMatch[ 1 ] ),
 	};
 };
