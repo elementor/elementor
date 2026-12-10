@@ -57,13 +57,13 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 			'control' => String_Prop_Type::make()
 				->enum( self::controls() )
 				->required()
-				->description( 'Field control. number holds numbers, size holds a number with a unit, text and select hold strings, color holds a color, switch holds a boolean' ),
+				->description( 'Field control. number holds unitless numbers, size holds a number with a unit and must be used for any value measured in a unit such as ms, s, px, % or deg, text and select hold strings, color holds a color, switch holds a boolean' ),
 			'value' => $this->make_value_prop_type()->description( 'Current value passed to the code' ),
 			'default' => $this->make_value_prop_type()->description( 'Value restored when the user resets the field' ),
 			'min' => Number_Prop_Type::make()->float()->description( 'Minimum for number and size controls' ),
 			'max' => Number_Prop_Type::make()->float()->description( 'Maximum for number and size controls' ),
 			'step' => Number_Prop_Type::make()->float()->description( 'Step for number and size controls' ),
-			'units' => String_Array_Prop_Type::make()->description( 'Units the user can pick for size controls, for example ms, s, px or deg. The first one is used when value is a plain number' ),
+			'units' => String_Array_Prop_Type::make()->description( 'Units the user can pick for size controls, for example ms, s, px or deg. Required for size controls. The first one is used when value is a plain number' ),
 			'options' => String_Array_Prop_Type::make()->description( 'Allowed values for select controls' ),
 		];
 	}

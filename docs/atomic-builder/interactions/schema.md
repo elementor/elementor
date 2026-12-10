@@ -62,7 +62,7 @@ Required when `effect` is `code`. `type` and `direction` stay in the shape but c
 | `fx_version` | `number` | Optional. Version of the `fx` contract the code was written against |
 | `params` | `code-effect-params` | Max 10 `code-effect-param` items with unique keys |
 
-`code-effect-param` fields: `key` (`^[a-zA-Z_][a-zA-Z0-9_]{0,31}$`), `label` (one line, max 60 characters), `control`, `value`, `default`, `min`, `max`, `step`, `units`, `options`. The type of `value` and `default` follows `control`: `number` holds `number`, `size` holds `size` (a number with a unit, limited to `units` when given), `text` and `select` hold `string`, `color` holds `color`, `switch` holds `boolean`. Numbers must be within `min` and `max`, and `min` must not exceed `max` and `step` must be above 0. A `select` value must be one of `options`, with at most 20 options. Text values and select options are limited to 200 characters.
+`code-effect-param` fields: `key` (`^[a-zA-Z_][a-zA-Z0-9_]{0,31}$`), `label` (one line, max 60 characters), `control`, `value`, `default`, `min`, `max`, `step`, `units`, `options`. The type of `value` and `default` follows `control`: `number` holds `number`, `size` holds `size` (a number with a unit, limited to `units` when given; use it for any value measured in ms, s, px, % or deg, and `number` only for unitless values), `text` and `select` hold `string`, `color` holds `color`, `switch` holds `boolean`. Numbers must be within `min` and `max`, and `min` must not exceed `max` and `step` must be above 0. A `select` value must be one of `options`, with at most 20 options. Text values and select options are limited to 200 characters.
 
 ### Breakpoints (`interaction-breakpoints`)
 
