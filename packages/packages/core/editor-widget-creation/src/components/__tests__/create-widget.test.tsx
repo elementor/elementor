@@ -12,8 +12,12 @@ const mockOpenAngieInAskMode = jest.fn();
 
 jest.mock( '@elementor/editor-mcp', () => {
 	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
+	const { AngieInteractionMode } = jest.requireActual( '@elementor/editor-angie-sdk' ) as {
+		AngieInteractionMode: { ASK: string; AGENT: string; PLAN: string };
+	};
 	return {
 		toolPrompts,
+		AngieInteractionMode,
 		isAngieAvailable: () => mockIsAngieAvailable(),
 		openAngieInAskMode: ( ...args: unknown[] ) => mockOpenAngieInAskMode( ...args ),
 		saveAngieConsent: ( ...args: unknown[] ) => mockSaveAngieConsent( ...args ),
@@ -27,7 +31,13 @@ jest.mock( '@elementor/events', () => ( {
 
 const CREATE_WIDGET_EVENT = 'elementor/editor/create-widget';
 
-function dispatchCreateWidgetEvent( detail: { prompt?: string; entry_point: string } ) {
+type DispatchDetail = {
+	prompt?: string;
+	mode?: string;
+	entry_point: string;
+};
+
+function dispatchCreateWidgetEvent( detail: DispatchDetail ) {
 	window.dispatchEvent( new CustomEvent( CREATE_WIDGET_EVENT, { detail } ) );
 }
 
@@ -38,6 +48,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		mockSaveAngieConsent.mockReset().mockResolvedValue( undefined );
 		mockSendPromptToAngie.mockReset();
 		mockOpenAngieInAskMode.mockReset();
+		delete ( window as Window & { elementorEditorAngie?: unknown } ).elementorEditorAngie;
 	} );
 
 	describe( 'ai_widget_cta_clicked', () => {
@@ -182,6 +193,87 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 
 			await waitFor( () => {
 				expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			} );
+		} );
+
+		it( 'forwards canSaveSiteConsent from the editor config to saveAngieConsent', async () => {
+			// Arrange — non-admin (e.g. Editor) cannot save site consent.
+			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { canSaveSiteConsent?: boolean } } ).elementorEditorAngie = {
+				canSaveSiteConsent: false,
+			};
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } );
+			} );
+		} );
+
+		it( 'defaults to saving site consent when the editor config is missing', async () => {
+			// Arrange — admin path does not print canSaveSiteConsent:false.
+			mockIsAngieAvailable.mockReturnValue( false );
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: true } );
+			} );
+		} );
+
+		it( 'replays the prompt in Ask mode after consent when the request mode is ASK', async () => {
+			// Arrange
+			mockIsAngieAvailable.mockReturnValue( false );
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'Help me with ', mode: 'ask', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockOpenAngieInAskMode ).toHaveBeenCalledWith( 'Help me with ' );
+				expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
+			} );
+		} );
+
+		it( 'replays the prompt in Agent mode after consent when the request mode is AGENT', async () => {
+			// Arrange
+			mockIsAngieAvailable.mockReturnValue( false );
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'Build a heading', mode: 'agent', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'Build a heading' );
+				expect( mockOpenAngieInAskMode ).not.toHaveBeenCalled();
 			} );
 		} );
 	} );

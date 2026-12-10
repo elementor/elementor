@@ -285,7 +285,11 @@ describe( 'editor angie host', () => {
 		// Assert
 		expect( createWidgetListener ).toHaveBeenCalledWith(
 			expect.objectContaining( {
-				detail: { entry_point: 'editor_entry_point', prompt: 'Write a heading' },
+				detail: {
+					entry_point: 'editor_entry_point',
+					prompt: 'Write a heading',
+					mode: AngieInteractionMode.ASK,
+				},
 			} )
 		);
 		expect( mockLoadSidebarV2 ).not.toHaveBeenCalled();

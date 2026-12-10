@@ -72,6 +72,7 @@ export const openAngie = async ( request: OpenAngieRequest ): Promise< void > =>
 				detail: {
 					entry_point: CONSENT_MODAL_ENTRY_POINT,
 					prompt: request.prompt,
+					mode: request.mode,
 				},
 			} )
 		);

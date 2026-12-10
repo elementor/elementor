@@ -38,7 +38,7 @@ class Module extends BaseModule {
 	}
 
 	private function add_packages( array $packages ): array {
-		if ( self::can_create_widget() || current_user_can( 'manage_options' ) ) {
+		if ( self::can_create_widget() || current_user_can( 'edit_posts' ) ) {
 			$packages = array_merge( $packages, self::PACKAGES );
 		}
 
