@@ -127,6 +127,10 @@ class Widget_Structure_View {
 			$view[ Preset_Values::VALUES_KEY ] = [ Preset_Values::PRESETS_KEY => $presets ];
 		}
 
+		if ( ! empty( $widget[ Widget_Markers::CONFIG_KEY ] ) ) {
+			$view[ Widget_Markers::CONFIG_KEY ] = $widget[ Widget_Markers::CONFIG_KEY ];
+		}
+
 		return $view;
 	}
 
