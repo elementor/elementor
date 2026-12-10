@@ -7,6 +7,7 @@ import { isPanelDragging } from '../drag-state';
 import { endTileDrag, isDraggableTile, startTileDrag } from '../utils/drag-element';
 import { type ElementTile as ElementTileData } from '../utils/group-widgets';
 import { canInsertElements, insertElement } from '../utils/insert-element';
+import { setDragPreview } from '../utils/set-drag-preview';
 
 const ICON_SIZE = 28;
 
@@ -18,6 +19,7 @@ const TITLE_SX = {
 
 export const LOCK_CLASS = 'e-atomic-tile-lock';
 const PREVIEW_CLASS = 'e-atomic-tile-preview';
+export const DRAG_PREVIEW_CLASS = 'e-atomic-tile-drag-preview';
 
 export const NEW_BADGE_CLASS = 'e-atomic-tile-new-badge';
 
@@ -102,6 +104,11 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 
 	const draggable = isDraggableTile( tile );
 
+	const onDragStart = ( event: React.DragEvent< HTMLElement > ) => {
+		setDragPreview( event, DRAG_PREVIEW_CLASS );
+		startTileDrag( tile, event );
+	};
+
 	const canFavorite = ! isLocked && !! onToggleFavorite;
 	const favoriteLabel = isFavorite
 		? __( 'Remove from Favorites', 'elementor' )
@@ -121,7 +128,7 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 			<ButtonBase
 				onClick={ onClick }
 				draggable={ draggable }
-				onDragStart={ draggable ? ( event: React.DragEvent ) => startTileDrag( tile, event ) : undefined }
+				onDragStart={ draggable ? onDragStart : undefined }
 				onDragEnd={ draggable ? endTileDrag : undefined }
 				data-nav-item="tile"
 				data-group-id={ groupId }
@@ -139,6 +146,11 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 					'&:hover, &.Mui-focusVisible': {
 						[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
 						[ `& .${ LOCK_CLASS }` ]: { color: 'promotion.main' },
+					},
+					[ `&.${ DRAG_PREVIEW_CLASS }` ]: {
+						backgroundColor: 'background.paper',
+						outline: 'none',
+						[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
 					},
 				} }
 			>
