@@ -52,7 +52,14 @@ describe( 'setDragPreview', () => {
 		expect( preview ).toHaveTextContent( 'Image' );
 		expect( preview ).toHaveAttribute( 'aria-hidden', 'true' );
 		expect( preview ).not.toHaveAttribute( 'id' );
-		expect( preview ).toHaveStyle( { position: 'fixed', width: '80px', height: '100px' } );
+		expect( preview ).toHaveStyle( {
+			position: 'fixed',
+			top: '0px',
+			left: '-10080px',
+			width: '80px',
+			height: '100px',
+		} );
+		expect( preview ).not.toHaveStyle( { zIndex: '-1' } );
 		expect( preview.parentElement ).toBe( document.body );
 		expect( offsetX ).toBe( 20 );
 		expect( offsetY ).toBe( 25 );

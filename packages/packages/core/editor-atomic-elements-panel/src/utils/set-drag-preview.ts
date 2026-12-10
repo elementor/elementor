@@ -1,3 +1,5 @@
+const OFFSCREEN_OFFSET = 10000;
+
 /**
  * Sets a dedicated drag image for a panel tile, so the ghost keeps the tile's rounded corners.
  *
@@ -18,6 +20,7 @@ export function setDragPreview( event: React.DragEvent< HTMLElement >, previewCl
 		return;
 	}
 
+	// The grab offset is measured on the tile, so the ghost stays where the user grabbed it.
 	const { left, top, width, height } = source.getBoundingClientRect();
 	const preview = source.cloneNode( true ) as HTMLElement;
 
@@ -25,14 +28,15 @@ export function setDragPreview( event: React.DragEvent< HTMLElement >, previewCl
 	preview.setAttribute( 'aria-hidden', 'true' );
 	preview.removeAttribute( 'id' );
 
+	// Rendered fully opaque and on top, but off-screen: browsers that capture the painted pixels
+	// (Firefox, Safari) need it visible, and it must not flash over the panel.
 	Object.assign( preview.style, {
 		position: 'fixed',
-		top: `${ top }px`,
-		left: `${ left }px`,
+		top: '0',
+		left: `-${ OFFSCREEN_OFFSET + width }px`,
 		width: `${ width }px`,
 		height: `${ height }px`,
 		margin: '0',
-		zIndex: '-1',
 		pointerEvents: 'none',
 	} );
 
