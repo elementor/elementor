@@ -353,6 +353,7 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 			] ) ],
 			'size set to auto' => [ $this->size_overrides( [
 				'value' => [ '$$type' => 'size', 'value' => [ 'size' => '', 'unit' => 'auto' ] ],
+				'default' => [ '$$type' => 'size', 'value' => [ 'size' => 0, 'unit' => 'px' ] ],
 				'units' => $this->string_array_prop( [ 'px', 'auto' ] ),
 			] ) ],
 			'label at the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT ) ) ] ],
