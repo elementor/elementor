@@ -14,6 +14,7 @@ import { loadCompositeWidgetsFromConfig } from './store/load-composite-widgets';
 import { slice } from './store/store';
 import { initWidgetStyle } from './style/init-widget-style';
 import { initExpandWidgetOnDrop } from './sync/expand-widget-on-drop';
+import { initWidgetSettings } from './widget-settings/init-widget-settings';
 import { initWidgetStyles } from './widget-styles/init-widget-styles';
 
 export function init() {
@@ -26,6 +27,7 @@ export function init() {
 	initWidgetHeader();
 	initWidgetStyle();
 	initWidgetStyles();
+	initWidgetSettings();
 	initNavigatorIcon();
 	initNavigatorTitle();
 	initHandle();

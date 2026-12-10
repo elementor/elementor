@@ -378,7 +378,7 @@ trait Has_Atomic_Base {
 			);
 		}
 
-		return $this->transform_link_for_render( $this->add_render_classes( $parsed, $schema ) );
+		return $this->transform_link_for_render( $this->add_render_widget_settings( $this->add_render_classes( $parsed, $schema ) ) );
 	}
 
 	/**
@@ -397,6 +397,30 @@ trait Has_Atomic_Base {
 		$filtered = apply_filters( 'elementor/atomic-widgets/render/classes', $classes, $this );
 
 		$parsed['classes'] = is_array( $filtered ) ? array_values( array_unique( $filtered ) ) : $classes;
+
+		return $parsed;
+	}
+
+	/**
+	 * A composite widget root's own settings live on its widget marker, under a schema the element type doesn't
+	 * know. They resolve here, through the same resolver as the element's settings, and templates print them as
+	 * `data-e-settings` for the widget's frontend handler.
+	 *
+	 * @internal The `elementor/atomic-widgets/render/widget-settings` filter isn't a public API yet.
+	 */
+	private function add_render_widget_settings( array $parsed ): array {
+		$widget_settings = apply_filters( 'elementor/atomic-widgets/render/widget-settings', null, $this );
+
+		if ( ! is_string( $widget_settings['id'] ?? null ) || ! is_array( $widget_settings['schema'] ?? null ) ) {
+			return $parsed;
+		}
+
+		$props = is_array( $widget_settings['props'] ?? null ) ? $widget_settings['props'] : [];
+
+		$parsed[ Widget_Markers::RENDER_SETTINGS_KEY ] = [
+			'id' => $widget_settings['id'],
+			'values' => Render_Props_Resolver::for_settings()->resolve( $widget_settings['schema'], $props ),
+		];
 
 		return $parsed;
 	}

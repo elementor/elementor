@@ -22,6 +22,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Settings_Rules {
 	const SETTINGS_KEYS = [ Widget_Definition::SETTINGS_SCHEMA_KEY, Widget_Definition::SETTINGS_CONTROLS_KEY ];
 
+	/**
+	 * Roots whose template prints the values as `data-e-settings` and has no `data-e-settings` of its own.
+	 */
+	const ROOT_TYPES = [ 'e-flexbox', 'e-div-block' ];
+
 	private Core_Widgets $core_widgets;
 
 	public function __construct( Core_Widgets $core_widgets ) {
@@ -41,6 +46,11 @@ class Settings_Rules {
 
 		if ( ! $this->supports_settings( $definition ) ) {
 			$errors->add( $path, Definition_Error_Codes::SETTINGS_UNSUPPORTED );
+			return [];
+		}
+
+		if ( ! in_array( $this->get_root_type( $definition ), self::ROOT_TYPES, true ) ) {
+			$errors->add( $path, Definition_Error_Codes::SETTINGS_ROOT_INVALID );
 			return [];
 		}
 
@@ -66,6 +76,12 @@ class Settings_Rules {
 	private function supports_settings( array $definition ): bool {
 		return Widget_Definition::SOURCE_CODE === ( $definition['source'] ?? null )
 			&& $this->core_widgets->has( $definition['id'] );
+	}
+
+	private function get_root_type( array $definition ): ?string {
+		$root = $definition['template'];
+
+		return $root['widgetType'] ?? $root['elType'] ?? null;
 	}
 
 	/**

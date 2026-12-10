@@ -9,17 +9,27 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * A Core widget with settings, for tests only: Core ships no widget with settings yet.
+ * A Core widget with settings and a frontend handler, for tests only: Core ships no widget with settings yet.
  */
-class Settings_Widget_Fixture {
+class Settings_Widget_Fixture implements Has_Frontend_Handlers {
 	const ID = 'test/timer';
 	const DEFAULT_DURATION = 2;
+	const SCRIPT_HANDLE = 'elementor-test-timer-handler';
+
+	public static function register_frontend_handlers(): void {
+		wp_register_script( self::SCRIPT_HANDLE, 'http://example.org/timer-handler.js', [], ELEMENTOR_VERSION, true );
+	}
+
+	public static function get_script_depends(): array {
+		return [ self::SCRIPT_HANDLE ];
+	}
 
 	public static function definition(): Widget_Definition {
 		return Widget_Definition::make( self::ID )

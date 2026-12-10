@@ -12,6 +12,7 @@ class Widget_Markers {
 	const SLOT_KEY = 'slot';
 	const VALUES_KEY = 'values';
 	const CONFIG_KEY = 'config';
+	const RENDER_SETTINGS_KEY = 'widget_settings';
 	const LOCKED_KEY = 'isLocked';
 	const KNOWN_WIDGET_KEYS = [ 'id', 'version', self::VALUES_KEY ];
 	const WIDGET_ID_PATTERN = '/^[a-z0-9-]+\/[a-z0-9-]+$/';

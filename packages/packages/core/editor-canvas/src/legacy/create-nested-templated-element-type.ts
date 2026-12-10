@@ -6,6 +6,7 @@ import { signalizedProcess } from '../utils/signalized-process';
 import { createPendingElement } from './create-pending-element';
 import { canBeTemplated, type TemplatedElementConfig } from './create-templated-element-type';
 import { addElementRenderClasses } from './element-render-classes';
+import { addElementRenderSettings } from './element-render-settings';
 import {
 	createAfterRender,
 	createBeforeRender,
@@ -214,10 +215,11 @@ export function createNestedTemplatedElementView( {
 						renderContext: this.getResolverRenderContext?.(),
 					} );
 				} )
-				.then( async ( settings ) => {
-					const resolvedSettings = addElementRenderClasses(
-						this.afterSettingsResolve( settings ),
-						model.get( 'id' )
+				.then( async ( settings, signal ) => {
+					const resolvedSettings = await addElementRenderSettings(
+						addElementRenderClasses( this.afterSettingsResolve( settings ), model.get( 'id' ) ),
+						model.get( 'id' ),
+						signal
 					);
 					const settingsHash = JSON.stringify( resolvedSettings );
 					const settingsChanged = settingsHash !== this._lastResolvedSettingsHash;
