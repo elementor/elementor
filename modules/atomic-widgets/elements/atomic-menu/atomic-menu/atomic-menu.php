@@ -431,7 +431,9 @@ class Atomic_Menu extends Atomic_Element_Base {
 		return $source ? wp_get_inline_script_tag( $source ) : '';
 	}
 
-	// Replaces Atomic_Element_Base::after_render(), which would print a second closing tag for the nav.
+	/**
+	 * Replaces Atomic_Element_Base::after_render(), which would print a second closing tag for the nav.
+	 */
 	public function after_render() {
 		$source = self::get_current_bootstrap_source();
 
