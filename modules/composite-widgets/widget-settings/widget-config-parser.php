@@ -4,7 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\WidgetSettings;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
-use Elementor\Modules\CompositeWidgets\Native_Widgets;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,10 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * setting written by a newer version survives a save here.
  */
 class Widget_Config_Parser {
-	private Native_Widgets $native_widgets;
+	private Core_Widgets $core_widgets;
 
-	public function __construct( Native_Widgets $native_widgets ) {
-		$this->native_widgets = $native_widgets;
+	public function __construct( Core_Widgets $core_widgets ) {
+		$this->core_widgets = $core_widgets;
 	}
 
 	public function register_hooks(): void {
@@ -59,7 +59,7 @@ class Widget_Config_Parser {
 			return $element;
 		}
 
-		$schema = $this->native_widgets->get_settings_schema( $marker['id'] );
+		$schema = $this->core_widgets->get_settings_schema( $marker['id'] );
 
 		if ( empty( $schema ) ) {
 			return $element;

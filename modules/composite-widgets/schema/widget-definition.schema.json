@@ -172,7 +172,7 @@
 		},
 		"settings": {
 			"type": "object",
-			"description": "Widget-level settings, Core native widgets only: behavior configuration (a duration, a text to copy) stored per copy on the root's widget marker under config and read by the widget's frontend handler. Content stays on part props.",
+			"description": "Widget-level settings, Core widgets only: behavior configuration (a duration, a text to copy) stored per copy on the root's widget marker under config and read by the widget's frontend handler. Content stays on part props.",
 			"required": [ "schema", "controls" ],
 			"additionalProperties": false,
 			"properties": {

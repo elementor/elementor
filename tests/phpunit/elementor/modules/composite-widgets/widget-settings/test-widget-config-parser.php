@@ -4,7 +4,7 @@ namespace Elementor\Testing\Modules\CompositeWidgets\WidgetSettings;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\CompositeWidgets\Native_Widgets;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
@@ -24,7 +24,7 @@ class Test_Widget_Config_Parser extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->parser = new Widget_Config_Parser( Native_Widgets::make( [ Settings_Widget_Fixture::class, Icon_Button::class ] ) );
+		$this->parser = new Widget_Config_Parser( Core_Widgets::make( [ Settings_Widget_Fixture::class, Icon_Button::class ] ) );
 	}
 
 	public function test_parse_document__keeps_valid_declared_settings() {
@@ -93,7 +93,7 @@ class Test_Widget_Config_Parser extends Elementor_Test_Base {
 
 	public function untouched_widget_provider(): array {
 		return [
-			'native widget without settings' => [ Icon_Button::ID ],
+			'core widget without settings' => [ Icon_Button::ID ],
 			'widget that is not native' => [ 'site/promo' ],
 		];
 	}
