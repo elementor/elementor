@@ -63,8 +63,7 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			skipLoading: true,
 		},
 	},
-	// AI-10340: angie-sdk 1.11.0 types getSessionToken as Promise< string >; a null token already reaches the iframe as "no token". Drop the cast once the SDK accepts null.
-	callbacks: { getSessionToken: fetchSessionToken as () => Promise< string > },
+	callbacks: { getSessionToken: fetchSessionToken },
 } );
 
 export const openAngieIframe = () => {

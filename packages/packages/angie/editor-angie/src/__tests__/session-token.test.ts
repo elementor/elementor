@@ -41,17 +41,16 @@ describe( 'angie session token', () => {
 		expect( token ).toBe( 'session-token' );
 	} );
 
-	it( 'should return null when the session token route fails', async () => {
+	it( 'should reject when the session token route fails', async () => {
 		// Arrange.
 		const post = jest.fn().mockRejectedValue( new Error( 'Request failed' ) );
 		mockedHttpService.mockReturnValue( { post } as never );
-		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
 
 		// Act.
-		const token = await fetchSessionToken();
+		const result = fetchSessionToken();
 
 		// Assert.
-		expect( token ).toBeNull();
+		await expect( result ).rejects.toThrow( 'Request failed' );
 	} );
 
 	it( 'should pass getSessionToken to the sidebar', () => {
