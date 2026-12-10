@@ -100,6 +100,10 @@
 	}
 
 	.e-one-secondary-bar-placeholder__finder {
-		width: 63px;
+		width: 63px; // SECONDARY_BAR_FINDER_SLOT_WITH_LEADING_INSET_WIDTH_PX — keep in sync with editor-one-secondary-bar/src/constants.ts
+
+		&--after-addons {
+			width: 47px; // SECONDARY_BAR_FINDER_SLOT_COMPACT_WIDTH_PX
+		}
 	}
 }

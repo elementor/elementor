@@ -110,7 +110,13 @@ class Secondary_Bar_Handler {
 		}
 
 		if ( $this->is_finder_available() ) {
-			$actions .= '<span class="e-one-secondary-bar-placeholder__finder"></span>';
+			$finder_classes = 'e-one-secondary-bar-placeholder__finder';
+
+			if ( ! empty( $bar['addons'] ) ) {
+				$finder_classes .= ' e-one-secondary-bar-placeholder__finder--after-addons';
+			}
+
+			$actions .= '<span class="' . esc_attr( $finder_classes ) . '"></span>';
 		}
 
 		return sprintf(
