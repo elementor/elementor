@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
 import { getElementClassesProp, getElementLocalStyle } from '@elementor/editor-editing-panel';
 import { type ElementID, getContainer, styleRerenderEvents } from '@elementor/editor-elements';
 import { type StyleDefinitionID } from '@elementor/editor-styles';
-import { __privateListenTo as listenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
-import { throttleToFrame } from '@elementor/utils';
+import { commandEndEvent } from '@elementor/editor-v1-adapters';
 
 import { findWidgetPart, findWidgetPartIds } from '../general/find-widget-part';
 import { toWidgetPartElement, type WidgetPartElement } from '../general/use-widget-part-elements';
 import { type CompositeWidgetQuickEdit } from '../types';
+import { useThrottledListenTo } from './use-throttled-listen-to';
 
 export type QuickEditTargets = {
 	readTarget: WidgetPartElement;
@@ -26,28 +25,16 @@ const QUICK_EDIT_TARGETS_EVENTS = [
 	commandEndEvent( 'document/elements/duplicate' ),
 ];
 
-// A style change fires one event per re-rendered element, so the targets are resolved once per frame for all quick edits.
 export function useQuickEditTargets(
 	rootId: ElementID,
 	quickEdits: CompositeWidgetQuickEdit[]
 ): QuickEditTargetsByField {
-	const [ targets, setTargets ] = useState( () => getQuickEditTargetsByField( rootId, quickEdits ) );
-
-	useEffect( () => {
-		const update = () => setTargets( getQuickEditTargetsByField( rootId, quickEdits ) );
-		const scheduleUpdate = throttleToFrame( update );
-
-		update();
-
-		const unsubscribe = quickEdits.length ? listenTo( QUICK_EDIT_TARGETS_EVENTS, () => scheduleUpdate() ) : null;
-
-		return () => {
-			scheduleUpdate.cancel();
-			unsubscribe?.();
-		};
-	}, [ rootId, quickEdits ] );
-
-	return targets;
+	return useThrottledListenTo(
+		QUICK_EDIT_TARGETS_EVENTS,
+		() => getQuickEditTargetsByField( rootId, quickEdits ),
+		[ rootId, quickEdits ],
+		{ enabled: quickEdits.length > 0 }
+	);
 }
 
 function getQuickEditTargetsByField(

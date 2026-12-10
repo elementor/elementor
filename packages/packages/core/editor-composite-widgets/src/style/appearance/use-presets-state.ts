@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
 	type ElementID,
 	getContainer,
@@ -6,11 +5,11 @@ import {
 	styleRerenderEvents,
 } from '@elementor/editor-elements';
 import { type BreakpointId, useActiveBreakpoint } from '@elementor/editor-responsive';
-import { __privateListenTo as listenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
-import { throttleToFrame } from '@elementor/utils';
+import { commandEndEvent } from '@elementor/editor-v1-adapters';
 
 import { type CompositeWidgetPreset } from '../../types';
 import { getActivePresetOptionId } from '../../widget-styles/preset-values';
+import { useThrottledListenTo } from '../use-throttled-listen-to';
 import { createPartSnapshotReader, isPresetOverridden } from './is-preset-overridden';
 
 const DESKTOP_BREAKPOINT: BreakpointId = 'desktop';
@@ -32,27 +31,13 @@ export type PresetsState = Record< string, PresetState >;
 // per frame for all presets together.
 export function usePresetsState( rootId: ElementID, presets: CompositeWidgetPreset[] ): PresetsState {
 	const breakpoint = useActiveBreakpoint() ?? DESKTOP_BREAKPOINT;
-	const [ state, setState ] = useState( () => getPresetsState( rootId, presets, breakpoint ) );
 
-	useEffect( () => {
-		if ( ! presets.length ) {
-			return;
-		}
-
-		const update = () => setState( getPresetsState( rootId, presets, breakpoint ) );
-		const scheduleUpdate = throttleToFrame( update );
-
-		update();
-
-		const unsubscribe = listenTo( PRESETS_STATE_EVENTS, () => scheduleUpdate() );
-
-		return () => {
-			scheduleUpdate.cancel();
-			unsubscribe();
-		};
-	}, [ rootId, presets, breakpoint ] );
-
-	return state;
+	return useThrottledListenTo(
+		PRESETS_STATE_EVENTS,
+		() => getPresetsState( rootId, presets, breakpoint ),
+		[ rootId, presets, breakpoint ],
+		{ enabled: presets.length > 0 }
+	);
 }
 
 function getPresetsState(
