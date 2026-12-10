@@ -179,6 +179,70 @@ class Test_Manage_Default_Styles_Ability extends TestCase {
 		$this->assertSame( 'invalid_input', $result['results'][0]['code'] );
 	}
 
+	public function test_rejects_update_with_empty_css_in_patch_mode() {
+		// Arrange.
+		$repo = new Stub_Manage_Default_Styles_Repository( [
+			'h1' => [ 'variants' => [ [ 'props' => [ 'color' => 'red' ] ] ] ],
+		] );
+		$ability = $this->make_ability( $repo );
+
+		// Act.
+		$result = $ability->execute( [
+			'operations' => [ [ 'action' => 'update', 'tag' => 'h1', 'css' => '' ] ],
+		] );
+
+		// Assert.
+		$this->assertSame( 'error', $result['status'] );
+		$this->assertSame( 'invalid_input', $result['results'][0]['code'] );
+		$this->assertSame( [], $repo->puts );
+	}
+
+	public function test_update_with_empty_css_in_replace_mode_clears_all_variants() {
+		// Arrange.
+		$repo = new Stub_Manage_Default_Styles_Repository( [
+			'h1' => [
+				'variants' => [
+					[ 'meta' => [ 'breakpoint' => 'desktop', 'state' => null ], 'props' => [ 'color' => 'red' ] ],
+					[ 'meta' => [ 'breakpoint' => 'mobile', 'state' => null ], 'props' => [ 'font-size' => '12px' ] ],
+				],
+			],
+		] );
+		$ability = $this->make_ability( $repo );
+
+		// Act.
+		$result = $ability->execute( [
+			'operations' => [ [ 'action' => 'update', 'tag' => 'h1', 'css' => '', 'mode' => 'replace' ] ],
+		] );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertSame( [], $repo->puts[0]['data']['variants'] );
+	}
+
+	public function test_dry_run_update_with_empty_css_in_replace_mode_plans_empty_variants() {
+		// Arrange.
+		$repo = new Stub_Manage_Default_Styles_Repository( [
+			'h1' => [
+				'variants' => [
+					[ 'meta' => [ 'breakpoint' => 'desktop', 'state' => null ], 'props' => [ 'color' => 'red' ] ],
+				],
+			],
+		] );
+		$ability = $this->make_ability( $repo );
+
+		// Act.
+		$result = $ability->execute( [
+			'dry_run' => true,
+			'operations' => [ [ 'action' => 'update', 'tag' => 'h1', 'css' => '', 'mode' => 'replace' ] ],
+		] );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertSame( 'class', $result['results'][0]['type'] );
+		$this->assertSame( [], $result['results'][0]['variants'] );
+		$this->assertSame( [], $repo->puts );
+	}
+
 	public function test_delete_on_missing_tag_reports_not_found() {
 		// Arrange.
 		$repo = new Stub_Manage_Default_Styles_Repository();
