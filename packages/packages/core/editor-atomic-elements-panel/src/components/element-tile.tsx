@@ -153,6 +153,8 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 						borderColor: 'divider',
 						boxSizing: 'border-box',
 						outline: 'none',
+						// The drag starts mid-ripple from the mousedown; keep it out of the copied ghost.
+						'& .MuiTouchRipple-root': { display: 'none' },
 						[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
 					},
 				} }
