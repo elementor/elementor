@@ -9,6 +9,7 @@ import {
 	PRIORITY_RECOMMENDED,
 	PRIORITY_REQUIRED,
 	STAGE_ACT,
+	STAGE_COMMERCE,
 	STAGE_IDENTIFY,
 	STAGE_REACH,
 	TIER_RECOMMENDED,
@@ -173,6 +174,7 @@ const getStages = () => [
 	{ id: STAGE_REACH, earned: 2, total: 6 },
 	{ id: STAGE_IDENTIFY, earned: 2, total: 4 },
 	{ id: STAGE_ACT, earned: 0, total: 1 },
+	{ id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true },
 ];
 
 // TODO: Replace fixPrompt with the prompt returned by the scanner endpoint.

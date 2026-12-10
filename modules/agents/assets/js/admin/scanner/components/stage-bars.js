@@ -27,12 +27,14 @@ const StageBar = ( { stage, label, question } ) => {
 	const healthColors = healthTier ? STAGE_HEALTH_COLORS[ healthTier ] : null;
 	const healthLabel = healthTier ? getStageHealthLabels()[ healthTier ] : '';
 	const fillColor = healthColors?.fill ?? STAGE_COMING_SOON_FILL;
-	const countLabel = sprintf(
-		/* Translators: 1: Checks passed in this stage, 2: Total checks in this stage. */
-		__( '%1$d / %2$d', 'elementor' ),
-		stage.earned,
-		stage.total,
-	);
+	const countLabel = stage.isComingSoon
+		? __( 'Coming soon', 'elementor' )
+		: sprintf(
+			/* Translators: 1: Checks passed in this stage, 2: Total checks in this stage. */
+			__( '%1$d / %2$d', 'elementor' ),
+			stage.earned,
+			stage.total,
+		);
 
 	return (
 		<Stack spacing={ 1 } flex={ 1 } minWidth={ 0 } pt={ 1 } px={ 1 } pb={ 2 }>
@@ -62,6 +64,7 @@ StageBar.propTypes = {
 		id: PropTypes.string.isRequired,
 		earned: PropTypes.number.isRequired,
 		total: PropTypes.number.isRequired,
+		isComingSoon: PropTypes.bool,
 	} ).isRequired,
 	label: PropTypes.string.isRequired,
 	question: PropTypes.string,
