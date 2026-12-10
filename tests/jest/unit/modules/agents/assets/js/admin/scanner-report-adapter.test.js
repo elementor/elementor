@@ -1,5 +1,6 @@
 import {
 	FIX_WITH_ANGIE,
+	FIX_WITH_INFO,
 	FIX_WITH_MANUAL,
 	FIX_WITH_SEO,
 	FIX_WITH_TOGGLE,
@@ -370,6 +371,95 @@ describe( 'toScanResult', () => {
 			fixPrompt: '',
 			explanation: { howToFix: 'Turn on Agent browser tools in Agent Ready.' },
 		} );
+	} );
+
+	it( 'gives every commerce finding without worker guidance a fix path and never a toggle', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'pricing-info', label: 'Pricing info', layer: 'accessibility', task: 'Commerce', status: 'fail', scorable: true },
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'fail', scorable: true },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', task: 'Commerce', status: 'fail', scorable: false },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', task: 'Commerce', status: 'neutral', scorable: false },
+			],
+		};
+
+		// Act
+		const checks = toScanResult( report ).checks;
+		const byId = ( id ) => checks.find( ( check ) => check.id === id );
+
+		// Assert
+		expect( byId( 'pricing-info' ) ).toMatchObject( { fixWith: FIX_WITH_ANGIE } );
+		expect( byId( 'pricing-info' ).fixPrompt ).toContain( 'JSON-LD' );
+		[ 'guest-checkout', 'ucp-support', 'acp-support' ].forEach( ( id ) => {
+			expect( byId( id ).fixWith ).toBe( FIX_WITH_MANUAL );
+			expect( byId( id ).explanation.howToFix ).not.toBe( '' );
+		} );
+		checks.forEach( ( check ) => {
+			expect( check.fixWith ).not.toBe( FIX_WITH_TOGGLE );
+			expect( check.explanation.whatItMeans ).not.toBe( '' );
+		} );
+	} );
+
+	it( 'keeps worker fix guidance over the client fallback for scored commerce checks', () => {
+		// Arrange
+		const WORKER_GUIDANCE = 'Worker supplied guidance.';
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'fail', scorable: true, fix: WORKER_GUIDANCE, fixBy: 'Manual', description: 'Worker description.' },
+			],
+		};
+
+		// Act
+		const [ guestCheckout ] = toScanResult( report ).checks;
+
+		// Assert
+		expect( guestCheckout ).toMatchObject( {
+			fixWith: FIX_WITH_MANUAL,
+			explanation: { whatItMeans: 'Worker description.', howToFix: WORKER_GUIDANCE },
+		} );
+	} );
+
+	it( 'lists a neutral commerce check as an informational row without changing the stage counts', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'pass', scorable: true },
+				{ id: 'ap2-support', label: 'AP2', layer: 'payments', task: 'Commerce', status: 'neutral', scorable: false, fix: 'Do something.', fixBy: 'Manual' },
+			],
+		};
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.stages ).toContainEqual( { id: STAGE_COMMERCE, earned: 1, total: 1 } );
+		expect( result.checks ).toHaveLength( 1 );
+		expect( result.checks[ 0 ] ).toMatchObject( {
+			id: 'ap2-support',
+			status: 'neutral',
+			points: 0,
+			stage: STAGE_COMMERCE,
+			fixWith: FIX_WITH_INFO,
+			fixPrompt: '',
+		} );
+	} );
+
+	it( 'does not list neutral checks outside the commerce stage', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [ { id: 'sitemap', label: 'Sitemap', layer: 'accessibility', task: 'Find', status: 'neutral', scorable: false } ],
+		};
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.checks ).toEqual( [] );
 	} );
 
 	it( 'prefers the retryAt returned by the endpoint over the stored report', () => {

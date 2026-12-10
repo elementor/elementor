@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { ScannerApp } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-app';
 import {
+	FIX_WITH_INFO,
 	FIX_WITH_TOGGLE,
 	HTTP_TOO_MANY_REQUESTS,
 	PRIORITY_REQUIRED,
@@ -416,6 +417,37 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan();
 
 		// Assert
+		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
+	} );
+
+	it( 'does not count an informational commerce row as a failed check', async () => {
+		// Arrange
+		const scan = getMockScanResult();
+		runSiteScan.mockResolvedValue( {
+			...scan,
+			checks: [
+				...scan.checks,
+				{
+					id: 'ap2-support',
+					title: 'Agent Payments Protocol (AP2)',
+					points: 0,
+					priority: null,
+					status: 'neutral',
+					stage: STAGE_COMMERCE,
+					evidence: '',
+					explanation: { whatItMeans: '', howToFix: 'No action needed.' },
+					fixWith: FIX_WITH_INFO,
+					fixPrompt: '',
+					resolvedByActivation: false,
+				},
+			],
+		} );
+
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
 		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
 	} );
 
