@@ -44,6 +44,17 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		];
 	}
 
+	private function size_overrides( array $overrides = [] ): array {
+		return array_merge( [
+			'control' => $this->string_prop( 'size' ),
+			'value' => [ '$$type' => 'size', 'value' => [ 'size' => 600, 'unit' => 'ms' ] ],
+			'default' => [ '$$type' => 'size', 'value' => [ 'size' => 0, 'unit' => 'ms' ] ],
+			'min' => [ '$$type' => 'number', 'value' => 0 ],
+			'max' => [ '$$type' => 'number', 'value' => 2000 ],
+			'units' => $this->string_array_prop( [ 'ms', 's' ] ),
+		], $overrides );
+	}
+
 	private function string_prop( string $value ): array {
 		return [
 			'$$type' => 'string',
@@ -296,6 +307,10 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 				'default' => $this->string_prop( 'a' ),
 				'options' => $this->string_array_prop( [ 'a', str_repeat( 'b', self::TEXT_LENGTH_LIMIT + 1 ) ] ),
 			] ],
+			'size above max' => [ $this->size_overrides( [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 3000, 'unit' => 'ms' ] ] ] ) ],
+			'size with a unit that is not allowed' => [ $this->size_overrides( [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1, 'unit' => 'px' ] ] ] ) ],
+			'size value that is a plain number' => [ $this->size_overrides( [ 'value' => [ '$$type' => 'number', 'value' => 500 ] ] ) ],
+			'units that are not supported' => [ $this->size_overrides( [ 'units' => $this->string_array_prop( [ 'ms', 'furlong' ] ) ] ) ],
 			'select default not in options' => [ [
 				'control' => $this->string_prop( 'select' ),
 				'value' => $this->string_prop( 'a' ),
@@ -327,7 +342,8 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 
 	public function valid_params(): array {
 		return [
-			'slider within range' => [ [] ],
+			'number within range' => [ [] ],
+			'size within range and allowed units' => [ $this->size_overrides() ],
 			'label at the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT ) ) ] ],
 			'min equal to max' => [ [
 				'min' => [ '$$type' => 'number', 'value' => 1.5 ],

@@ -411,7 +411,7 @@ class Test_Interactions_Applier extends TestCase {
 					'fx_version' => 1,
 					'code' => '({ element, params, fx }) => { fx.animate( element, { scale: params.scale } ); }',
 					'params' => [
-						[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'slider', 'value' => 1.2, 'default' => 1.1, 'min' => 1, 'max' => 2, 'step' => 0.05 ],
+						[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'number', 'value' => 1.2, 'default' => 1.1, 'min' => 1, 'max' => 2, 'step' => 0.05 ],
 						[ 'key' => 'tint', 'label' => 'Tint', 'control' => 'color', 'value' => '#ff0000' ],
 					],
 				],
@@ -445,7 +445,7 @@ class Test_Interactions_Applier extends TestCase {
 				'fx_version' => 1,
 				'code' => '({ element, params, fx }) => { fx.animate( element, { scale: params.scale } ); }',
 				'params' => [
-					[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'slider', 'value' => 'abc' ],
+					[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'number', 'value' => 'abc' ],
 				],
 			],
 		] );

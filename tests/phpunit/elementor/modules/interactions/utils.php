@@ -106,7 +106,7 @@ trait Interactions_Utils {
 		$value = array_merge( [
 			'key' => [ '$$type' => 'string', 'value' => 'scale' ],
 			'label' => [ '$$type' => 'string', 'value' => 'Scale' ],
-			'control' => [ '$$type' => 'string', 'value' => 'slider' ],
+			'control' => [ '$$type' => 'string', 'value' => 'number' ],
 			'value' => [ '$$type' => 'number', 'value' => 1.2 ],
 			'default' => [ '$$type' => 'number', 'value' => 1.1 ],
 			'min' => [ '$$type' => 'number', 'value' => 1 ],
