@@ -17,6 +17,10 @@ import { getMockScanResult, getProgressScanGateDurationMs } from 'elementor/modu
 import { toFailedScanResult } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-report-adapter';
 import { getScoreTier, getStageHealthTier, getStagePassPercent } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-score';
 
+jest.mock( '@elementor/editor-angie-sdk', () => ( {
+	fetchAngieSessionToken: jest.fn(),
+} ), { virtual: true } );
+
 jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	activateAgentsReady: jest.fn(),
 	applyCheckFix: jest.fn(),

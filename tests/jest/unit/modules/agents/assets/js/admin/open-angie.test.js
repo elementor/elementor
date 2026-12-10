@@ -19,6 +19,10 @@ const mockSdk = {
 	triggerAngie: jest.fn( () => Promise.resolve() ),
 };
 
+jest.mock( '@elementor/editor-angie-sdk', () => ( {
+	fetchAngieSessionToken: jest.fn(),
+} ), { virtual: true } );
+
 jest.mock( '@elementor-external/angie-sdk', () => ( {
 	ANGIE_SIDEBAR_STATE_OPEN: 'open',
 	AngieMcpSdk: jest.fn( () => mockSdk ),
