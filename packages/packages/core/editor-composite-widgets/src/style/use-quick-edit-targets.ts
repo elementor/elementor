@@ -5,6 +5,7 @@ import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor
 
 import { findWidgetPart, findWidgetPartIds } from '../general/find-widget-part';
 import { toWidgetPartElement, type WidgetPartElement } from '../general/use-widget-part-elements';
+import { type CompositeWidgetQuickEdit } from '../types';
 
 export type QuickEditTargets = {
 	readTarget: WidgetPartElement;
@@ -13,7 +14,9 @@ export type QuickEditTargets = {
 	elementIds: ElementID[];
 };
 
-export function useQuickEditTargets( rootId: ElementID, parts: string[] ): QuickEditTargets | null {
+export type QuickEditTargetsByField = Map< CompositeWidgetQuickEdit, QuickEditTargets | null >;
+
+export function useQuickEditTargets( rootId: ElementID, quickEdits: CompositeWidgetQuickEdit[] ): QuickEditTargetsByField {
 	return useListenTo(
 		[
 			...styleRerenderEvents,
@@ -22,9 +25,13 @@ export function useQuickEditTargets( rootId: ElementID, parts: string[] ): Quick
 			commandEndEvent( 'document/elements/delete' ),
 			commandEndEvent( 'document/elements/duplicate' ),
 		],
-		() => getQuickEditTargets( rootId, parts ),
-		[ rootId, parts ]
+		() => getQuickEditTargetsByField( rootId, quickEdits ),
+		[ rootId, quickEdits ]
 	);
+}
+
+function getQuickEditTargetsByField( rootId: ElementID, quickEdits: CompositeWidgetQuickEdit[] ): QuickEditTargetsByField {
+	return new Map( quickEdits.map( ( quickEdit ) => [ quickEdit, getQuickEditTargets( rootId, quickEdit.targets ) ] ) );
 }
 
 function getQuickEditTargets( rootId: ElementID, parts: string[] ): QuickEditTargets | null {

@@ -102,6 +102,12 @@ const LABEL_COLOR_PRESET: CompositeWidgetPreset = {
 	options: [ presetOption( 'light', 'Light' ), presetOption( 'dark', 'Dark' ) ],
 };
 
+const VISIBLE_GAP_QUICK_EDIT: CompositeWidgetQuickEdit = {
+	label: 'Gap',
+	style_prop: REGISTERED_STYLE_PROP,
+	targets: [ 'root' ],
+};
+
 const renderTab = (
 	fixture: ClosedStructureFixture,
 	quickEdit: CompositeWidgetQuickEdit[],
@@ -247,18 +253,63 @@ describe( '<WidgetStyleTab />', () => {
 		renderTabWithSections( fixture, [ { section: 'Button', fields: [ field ] } ] );
 
 		// Assert
-		expect( screen.getByLabelText( 'Button section content' ) ).toHaveTextContent( /^$/ );
+		expect( screen.queryByRole( 'button', { name: 'Button section' } ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Root style tab' ) ).toBeInTheDocument();
 	} );
 
 	it( "should show the root's own style tab only after Edit container is opened", () => {
 		// Arrange
-		renderTab( fixture, [] );
+		renderTab( fixture, [ VISIBLE_GAP_QUICK_EDIT ] );
 
 		// Act & Assert
 		expect( screen.queryByText( 'Root style tab' ) ).not.toBeInTheDocument();
 
+		// Act
 		fireEvent.click( screen.getByRole( 'button', { name: 'Edit container' } ) );
 
+		// Assert
+		expect( screen.getByText( 'Root style tab' ) ).toBeInTheDocument();
+	} );
+
+	it( 'should show the root style tab directly, without Edit container, when no style section is visible', () => {
+		// Act
+		renderTab( fixture, [] );
+
+		// Assert
+		expect( screen.getByText( 'Root style tab' ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Edit container' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should drop a section with no visible field and keep the sections that have one', () => {
+		// Arrange
+		renderTabWithSections( fixture, [
+			{ section: 'Icon', fields: [ { label: 'Padding', style_prop: 'padding', targets: [ 'root' ] } ] },
+			{ section: 'Layout', fields: [ VISIBLE_GAP_QUICK_EDIT ] },
+		] );
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Icon section' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Layout section' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Edit container' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should hide a section once its quick edit target part is removed', () => {
+		// Arrange
+		renderTabWithSections( fixture, [
+			{ section: 'Label', fields: [ { label: 'Gap', style_prop: REGISTERED_STYLE_PROP, targets: [ 'label' ] } ] },
+		] );
+		expect( screen.getByRole( 'button', { name: 'Label section' } ) ).toBeInTheDocument();
+
+		const { children: rootChildren = [] } = fixture.root;
+
+		// Act
+		act( () => {
+			rootChildren.splice( rootChildren.indexOf( fixture.label ), 1 );
+			window.dispatchEvent( new CustomEvent( ELEMENT_STYLE_CHANGE_EVENT ) );
+		} );
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Label section' } ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'Root style tab' ) ).toBeInTheDocument();
 	} );
 

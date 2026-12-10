@@ -38,16 +38,19 @@ describe( 'useQuickEditTargets', () => {
 
 	it( 'should target every repeater item of a repeated part and read the first one', () => {
 		// Arrange
-		const parts = [ 'features', 'feature_text' ];
+		const quickEdit = { label: 'Gap', style_prop: 'gap', targets: [ 'features', 'feature_text' ] };
+		const quickEdits = [ quickEdit ];
 
 		// Act
-		const { result } = renderHook( () => useQuickEditTargets( fixture.root.id, parts ) );
+		const { result } = renderHook( () => useQuickEditTargets( fixture.root.id, quickEdits ) );
 
 		// Assert
-		expect( result.current?.elementIds ).toEqual( [
+		const targets = result.current.get( quickEdit );
+
+		expect( targets?.elementIds ).toEqual( [
 			fixture.features.id,
 			...fixture.texts.map( ( { id } ) => id ),
 		] );
-		expect( result.current?.readTarget.element.id ).toBe( fixture.features.id );
+		expect( targets?.readTarget.element.id ).toBe( fixture.features.id );
 	} );
 } );

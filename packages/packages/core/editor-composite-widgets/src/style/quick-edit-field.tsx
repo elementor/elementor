@@ -2,31 +2,25 @@ import * as React from 'react';
 import {
 	ClassesPropProvider,
 	ElementProvider,
-	getStylesFieldComponent,
 	StyleInheritanceProvider,
 	StyleProvider,
+	type StylesFieldComponent,
 	StylesFieldTargetsProvider,
 } from '@elementor/editor-editing-panel';
-import { type ElementID } from '@elementor/editor-elements';
 import { useActiveBreakpoint } from '@elementor/editor-responsive';
 import { SessionStorageProvider } from '@elementor/session';
 
 import { type CompositeWidgetQuickEdit } from '../types';
-import { useQuickEditTargets } from './use-quick-edit-targets';
+import { type QuickEditTargets } from './use-quick-edit-targets';
 
 type Props = {
-	rootId: ElementID;
 	quickEdit: CompositeWidgetQuickEdit;
+	targets: QuickEditTargets;
+	Field: StylesFieldComponent;
 };
 
-export function QuickEditField( { rootId, quickEdit }: Props ) {
-	const targets = useQuickEditTargets( rootId, quickEdit.targets );
+export function QuickEditField( { quickEdit, targets, Field }: Props ) {
 	const breakpoint = useActiveBreakpoint();
-	const Field = getStylesFieldComponent( quickEdit.style_prop );
-
-	if ( ! targets || ! Field ) {
-		return null;
-	}
 
 	return (
 		<ElementProvider { ...targets.readTarget }>
