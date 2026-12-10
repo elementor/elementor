@@ -40,6 +40,7 @@ class Module extends BaseModule {
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
+		Widgets\Copy_Button\Copy_Button::class,
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
