@@ -336,7 +336,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			// The editable class alone also passes without a re-select, so check the editing panel itself. Its Settings
 			// tab is there whichever tab the panel opens on.
 			await expect( page.locator( '[id^="tab-"][id$="-settings"]' ) ).toBeVisible();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
 		} );
 	} );
 
@@ -352,7 +352,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 
 		await test.step( 'The element editing panel is back and the Widgets panel is not', async () => {
 			await expect( page.locator( '[id^="tab-"][id$="-settings"]' ) ).toBeVisible();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
 		} );
 	} );
 
@@ -387,7 +387,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			await editor.selectElement( divBlockId );
 			await expect( elementSettingsTab ).toBeVisible();
 			await designSystem.getSidebarRailButton( 'Add Element' ).click();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
 		} );
 
 		await test.step( 'Open and close Design System from the rail', async () => {
@@ -398,7 +398,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		} );
 
 		await test.step( 'Widgets panel is back, element settings are not', async () => {
-			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
 			await expect( elementSettingsTab ).toBeHidden();
 		} );
 	} );
@@ -414,7 +414,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		await test.step( 'Clicking Add Element opens the dialog and does not navigate', async () => {
 			await designSystem.getSidebarRailButton( 'Add Element' ).click();
 			await expect( designSystem.unsavedChangesDialog ).toBeVisible();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
 		} );
 
 		await test.step( 'Dismissing the dialog with its X keeps Design System open', async () => {
@@ -423,13 +423,13 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 			await expect( designSystem.unsavedChangesDialog ).toBeHidden();
 			// Still inside the Variables section, where the "Design system" home heading is not rendered.
 			await expect( designSystem.addVariableButton ).toBeVisible();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
 		} );
 
 		await test.step( 'Discard continues to the destination', async () => {
 			await designSystem.getSidebarRailButton( 'Add Element' ).click();
 			await designSystem.unsavedChangesDialog.getByRole( 'button', { name: 'Discard', exact: true } ).click();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
 			await expect( designSystem.panelHeading ).toBeHidden();
 		} );
 	} );
@@ -440,7 +440,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 		await test.step( 'Seed a class and reload the editor so it is loaded', async () => {
 			await createTestClass( apiRequests, page.context().request, { id: 'e-gc-rail-destination', label: className } );
 			editor = await wpAdmin.openNewPage();
-			await expect( designSystem.atomicElementsPanelHeading ).toBeVisible();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeVisible();
 		} );
 
 		await test.step( 'Delete the class in Classes and save', async () => {
@@ -464,7 +464,7 @@ test.describe( 'Design System Panel - editor sidebar with atomic elements panel 
 
 		await test.step( 'Page Settings is open and the Add panel is not', async () => {
 			await expect.poll( () => isV1RouteActive( 'panel/page-settings' ) ).toBe( true );
-			await expect( designSystem.atomicElementsPanelHeading ).toBeHidden();
+			await expect( designSystem.atomicElementsPanelTabs ).toBeHidden();
 			await expect( designSystem.panelHeading ).toBeHidden();
 		} );
 	} );
