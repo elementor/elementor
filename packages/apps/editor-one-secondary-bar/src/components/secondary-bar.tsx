@@ -3,7 +3,7 @@ import { ArrowUpRightIcon } from '@elementor/icons';
 import { Chip, Link, Stack, withDirection } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { SECONDARY_BAR_DIVIDER_ICON_GAP_PX } from '../constants';
+import { SECONDARY_BAR_ICON_ACTIONS_GAP_PX } from '../constants';
 import { type GuidedToursConfig, type SecondaryBarConfig } from '../types';
 import { AddonsMenu } from './addons-menu';
 import { FinderButton } from './finder-button';
@@ -88,7 +88,7 @@ export function SecondaryBar( { config }: Props ) {
 				<Stack
 					alignItems="stretch"
 					direction="row"
-					sx={ { flexShrink: 0, gap: `${ SECONDARY_BAR_DIVIDER_ICON_GAP_PX }px` } }
+					sx={ { flexShrink: 0, gap: `${ SECONDARY_BAR_ICON_ACTIONS_GAP_PX }px` } }
 				>
 					{ config.is_finder_available && (
 						<FinderButton
