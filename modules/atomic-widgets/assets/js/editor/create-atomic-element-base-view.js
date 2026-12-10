@@ -456,19 +456,20 @@ export default function createAtomicElementBaseView( type ) {
 
 		getEditButtons() {
 			const elementData = elementor.getElementData( this.model ),
+				title = elementor.hooks.applyFilters( 'editor/element/handle/title', elementData.title, this.model ),
 				editTools = {};
 
 			if ( $e.components.get( 'document/elements' ).utils.allowAddingWidgets() ) {
 				editTools.add = {
 					/* Translators: %s: Element Name. */
-					title: sprintf( __( 'Add %s', 'elementor' ), elementData.title ),
+					title: sprintf( __( 'Add %s', 'elementor' ), title ),
 					icon: 'plus',
 				};
 
 				editTools.edit = {
 					/* Translators: %s: Element Name. */
-					title: sprintf( __( 'Edit %s', 'elementor' ), elementData.title ),
-					icon: 'handle',
+					title: sprintf( __( 'Edit %s', 'elementor' ), title ),
+					icon: elementor.hooks.applyFilters( 'editor/element/handle/icon', 'handle', this.model ),
 				};
 			}
 
@@ -476,14 +477,14 @@ export default function createAtomicElementBaseView( type ) {
 				if ( elementor.getPreferences( 'edit_buttons' ) && $e.components.get( 'document/elements' ).utils.allowAddingWidgets() ) {
 					editTools.duplicate = {
 						/* Translators: %s: Element Name. */
-						title: sprintf( __( 'Duplicate %s', 'elementor' ), elementData.title ),
+						title: sprintf( __( 'Duplicate %s', 'elementor' ), title ),
 						icon: 'clone',
 					};
 				}
 
 				editTools.remove = {
 					/* Translators: %s: Element Name. */
-					title: sprintf( __( 'Delete %s', 'elementor' ), elementData.title ),
+					title: sprintf( __( 'Delete %s', 'elementor' ), title ),
 					icon: 'close',
 				};
 			}

@@ -37,6 +37,22 @@ class Widget_Markers {
 		return array_merge( self::sanitize_known_keys( $id, $value ), self::sanitize_unknown_keys( $value ) );
 	}
 
+	public static function get_unknown_keys_over_limits( $value ): array {
+		if ( ! is_array( $value ) ) {
+			return [];
+		}
+
+		$keys = [];
+
+		foreach ( self::get_unknown_keys( $value ) as $key => $key_value ) {
+			if ( self::exceeds_structure_depth( $key_value ) || self::exceeds_structure_size( $key_value ) ) {
+				$keys[] = $key;
+			}
+		}
+
+		return $keys;
+	}
+
 	public static function sanitize_part( $value ): string {
 		if ( ! is_string( $value ) || ! preg_match( self::PART_PATTERN, $value ) ) {
 			return '';
@@ -68,19 +84,24 @@ class Widget_Markers {
 		return is_int( $version ) && $version >= self::MIN_VERSION ? $version : self::MIN_VERSION;
 	}
 
+	private static function get_unknown_keys( array $marker ): array {
+		return array_filter(
+			array_diff_key( $marker, array_flip( self::KNOWN_WIDGET_KEYS ) ),
+			fn ( $key ) => is_string( $key ) && preg_match( self::PART_PATTERN, $key ),
+			ARRAY_FILTER_USE_KEY
+		);
+	}
+
 	private static function sanitize_unknown_keys( array $marker ): array {
+		$keys_over_limits = array_flip( self::get_unknown_keys_over_limits( $marker ) );
 		$sanitized = [];
 
-		foreach ( array_diff_key( $marker, array_flip( self::KNOWN_WIDGET_KEYS ) ) as $key => $value ) {
-			if ( ! is_string( $key ) || ! preg_match( self::PART_PATTERN, $key ) ) {
-				continue;
-			}
-
+		foreach ( array_diff_key( self::get_unknown_keys( $marker ), $keys_over_limits ) as $key => $value ) {
 			$sanitized_value = is_array( $value )
 				? self::sanitize_tree( $value, self::STRUCTURE_KEY_PATTERN, self::MAX_STRUCTURE_DEPTH )
 				: self::sanitize_leaf( $value );
 
-			if ( null === $sanitized_value || [] === $sanitized_value || self::exceeds_structure_size( $sanitized_value ) ) {
+			if ( null === $sanitized_value || [] === $sanitized_value ) {
 				continue;
 			}
 
@@ -128,6 +149,24 @@ class Widget_Markers {
 		}
 
 		return null;
+	}
+
+	private static function exceeds_structure_depth( $value, int $depth = 1 ): bool {
+		if ( ! is_array( $value ) ) {
+			return false;
+		}
+
+		if ( $depth > self::MAX_STRUCTURE_DEPTH ) {
+			return true;
+		}
+
+		foreach ( $value as $item ) {
+			if ( self::exceeds_structure_depth( $item, $depth + 1 ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static function exceeds_structure_size( $structure ): bool {

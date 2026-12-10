@@ -3,6 +3,7 @@ import { createMenu } from '@elementor/menus';
 
 import Action from './components/actions/action';
 import Custom from './components/actions/custom';
+import ToggleAction from './components/actions/toggle-action';
 
 export const { inject: injectIntoSidebarTools, Slot: SidebarToolsSlot } = createLocation();
 
@@ -10,7 +11,7 @@ export const { inject: injectIntoSidebarFooter, Slot: SidebarFooterSlot } = crea
 
 const components = {
 	Action,
-	ToggleAction: Action,
+	ToggleAction,
 	Custom,
 };
 

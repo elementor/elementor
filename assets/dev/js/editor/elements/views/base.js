@@ -1153,16 +1153,18 @@ BaseElementView = BaseContainer.extend( {
 	 */
 	getDraggableHelper() {
 		const model = this.getEditModel();
+		const icon = elementor.hooks.applyFilters( 'editor/element/drag-helper/icon', model.getIcon(), model );
+		const title = elementor.hooks.applyFilters( 'editor/element/drag-helper/title', model.getTitle(), model );
 
 		const helper = document.createElement( 'div' );
 		helper.classList.add( 'elementor-sortable-helper', `elementor-sortable-helper-${ model.get( 'elType' ) }` );
 
 		helper.innerHTML = `
 			<div class="icon">
-				<i class="${ model.getIcon() }"></i>
+				<i class="${ icon }"></i>
 			</div>
 			<div class="title-wrapper">
-				<div class="title">${ model.getTitle() }</div>
+				<div class="title">${ title }</div>
 			</div>
 		`;
 

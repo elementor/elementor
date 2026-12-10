@@ -2,13 +2,20 @@ import * as React from 'react';
 import { renderWithTheme } from 'test-utils';
 import { type V1Element } from '@elementor/editor-elements';
 import {
+	__privateIsRouteActive as isRouteActive,
 	__privateRunCommand as runCommand,
 	__privateUseRouteStatus as useRouteStatus,
 } from '@elementor/editor-v1-adapters';
-import { __createStore, __deleteStore, __registerSlice, __StoreProvider as StoreProvider } from '@elementor/store';
+import {
+	__createStore,
+	__deleteStore,
+	__dispatch,
+	__registerSlice,
+	__StoreProvider as StoreProvider,
+} from '@elementor/store';
 import { act, fireEvent, renderHook, screen } from '@testing-library/react';
 
-import { createPanel, type PanelDeclaration, registerPanel } from '../api';
+import { createPanel, isPanelOpen, type PanelDeclaration, registerPanel, useOpenPanelId } from '../api';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '../components/external';
 import Panels from '../components/internal/panels';
 import { slice } from '../store';
@@ -396,6 +403,63 @@ describe( 'panels api', () => {
 				container: MOCK_CONTAINER,
 			} );
 		} );
+	} );
+} );
+
+describe( 'isPanelOpen', () => {
+	let store: ReturnType< typeof __createStore >;
+
+	beforeEach( () => {
+		__registerSlice( slice );
+		store = __createStore();
+	} );
+
+	afterEach( () => {
+		__deleteStore();
+	} );
+
+	it.each( [
+		{ name: 'is the open one on the V2 route', openId: 'editing-panel', v2Route: true, expected: true },
+		{ name: 'is not the open one', openId: 'design-system', v2Route: true, expected: false },
+		{ name: 'is open but the V2 route is not active', openId: 'editing-panel', v2Route: false, expected: false },
+		{ name: 'is not open and nothing else is', openId: null, v2Route: true, expected: false },
+	] )( 'should be $expected when the panel $name', ( { openId, v2Route, expected } ) => {
+		// Arrange.
+		jest.mocked( isRouteActive ).mockImplementation( ( route ) => v2Route && route === 'panel/v2' );
+
+		if ( openId ) {
+			__dispatch( slice.actions.open( openId ) );
+		}
+
+		// Assert.
+		expect( isPanelOpen( 'editing-panel' ) ).toBe( expected );
+	} );
+
+	it( 'should expose the open panel id from the store regardless of the route or edit mode', () => {
+		// Arrange.
+		jest.mocked( isRouteActive ).mockReturnValue( false );
+		const { result } = renderHook( () => useOpenPanelId(), {
+			wrapper: ( { children } ) => <StoreProvider store={ store }>{ children }</StoreProvider>,
+		} );
+
+		// Assert.
+		expect( result.current ).toBeNull();
+
+		// Act.
+		act( () => {
+			__dispatch( slice.actions.open( 'design-system' ) );
+		} );
+
+		// Assert.
+		expect( result.current ).toBe( 'design-system' );
+
+		// Act.
+		act( () => {
+			__dispatch( slice.actions.close() );
+		} );
+
+		// Assert.
+		expect( result.current ).toBeNull();
 	} );
 } );
 
