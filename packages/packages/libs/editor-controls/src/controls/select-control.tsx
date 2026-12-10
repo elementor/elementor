@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { stringPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
+import { type PropTypeUtil, stringPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
 import { MenuListItem } from '@elementor/editor-ui';
 import {
 	MenuSubheader,
@@ -33,6 +33,7 @@ type SelectControlProps = {
 	MenuProps?: SelectProps[ 'MenuProps' ];
 	ariaLabel?: string;
 	fallbackValues?: Record< string, string >;
+	propTypeUtil?: PropTypeUtil< string, string | null >;
 };
 
 const MENU_LIST_MAX_HEIGHT = '160px';
@@ -53,8 +54,9 @@ export const SelectControl = createControl(
 		MenuProps = DEFAULT_MENU_PROPS,
 		ariaLabel,
 		fallbackValues,
+		propTypeUtil = stringPropTypeUtil,
 	}: SelectControlProps ) => {
-		const { value, setValue, disabled, placeholder } = useBoundProp( stringPropTypeUtil );
+		const { value, setValue, disabled, placeholder } = useBoundProp( propTypeUtil );
 		const handleChange = ( event: SelectChangeEvent< StringPropValue[ 'value' ] > ) => {
 			const newValue = event.target.value || null;
 

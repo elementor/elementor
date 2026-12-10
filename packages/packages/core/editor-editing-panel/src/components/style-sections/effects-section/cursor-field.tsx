@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { SelectControl } from '@elementor/editor-controls';
+import { cursorPropTypeUtil } from '@elementor/editor-props';
 import { __ } from '@wordpress/i18n';
 
 import { StylesField, type StylesFieldLabelProps } from '../../../controls-registry/styles-field';
@@ -80,7 +81,7 @@ export const CursorField = ( { label = CURSOR_LABEL }: StylesFieldLabelProps ) =
 	return (
 		<StylesField bind="cursor" propDisplayName={ label }>
 			<StylesFieldLayout label={ label }>
-				<SelectControl groups={ cursorGroups } ariaLabel={ label } />
+				<SelectControl groups={ cursorGroups } ariaLabel={ label } propTypeUtil={ cursorPropTypeUtil } />
 			</StylesFieldLayout>
 		</StylesField>
 	);

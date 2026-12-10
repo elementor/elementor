@@ -17,6 +17,7 @@ import {
 	colorStopPropTypeUtil,
 	colorToneFilterPropTypeUtil,
 	cssFilterFunctionPropUtil,
+	cursorPropTypeUtil,
 	dimensionsPropTypeUtil,
 	filterPropTypeUtil,
 	gradientColorStopPropTypeUtil,
@@ -392,7 +393,7 @@ describe( 'styles prop resolver', () => {
 		{
 			name: 'cursor',
 			props: {
-				cursor: stringPropTypeUtil.create( 'grab' ),
+				cursor: cursorPropTypeUtil.create( 'grab' ),
 			},
 			expected: {
 				cursor: 'grab',

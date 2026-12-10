@@ -1044,7 +1044,7 @@ export const mockStylesSchema = {
 	},
 	cursor: {
 		kind: 'plain',
-		key: 'string',
+		key: 'cursor',
 		default: null,
 		meta: {},
 		settings: {

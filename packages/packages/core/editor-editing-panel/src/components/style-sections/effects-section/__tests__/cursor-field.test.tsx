@@ -15,7 +15,7 @@ jest.mock( '../../../../contexts/styles-inheritance-context', () => ( {
 
 const renderCursorField = () => {
 	renderField( <CursorField />, {
-		propTypes: { cursor: createMockPropType( { kind: 'plain', key: 'string' } ) },
+		propTypes: { cursor: createMockPropType( { kind: 'plain', key: 'cursor' } ) },
 	} );
 };
 
@@ -53,7 +53,7 @@ describe( '<CursorField />', () => {
 
 		// Assert.
 		expect( setValues ).toHaveBeenCalledWith(
-			{ cursor: { $$type: 'string', value: 'grab' } },
+			{ cursor: { $$type: 'cursor', value: 'grab' } },
 			{ history: { propDisplayName: 'Cursor' } }
 		);
 	} );

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createMockPropType, renderControl } from 'test-utils';
-import { stringPropTypeUtil } from '@elementor/editor-props';
+import { cursorPropTypeUtil, stringPropTypeUtil } from '@elementor/editor-props';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { SelectControl } from '../select-control';
@@ -40,6 +40,20 @@ describe( 'SelectControl', () => {
 			$$type: 'string',
 			value: 'value2',
 		} );
+	} );
+
+	it( 'should read and write values with the given prop type util', () => {
+		// Arrange.
+		const setValue = jest.fn();
+		const props = { setValue, value: cursorPropTypeUtil.create( 'value1' ), bind: 'cursor', propType };
+
+		// Act.
+		renderControl( <SelectControl options={ defaultOptions } propTypeUtil={ cursorPropTypeUtil } />, props );
+		fireEvent.mouseDown( screen.getByRole( 'combobox' ) );
+		fireEvent.click( screen.getByText( 'Option 2' ) );
+
+		// Assert.
+		expect( setValue ).toHaveBeenCalledWith( cursorPropTypeUtil.create( 'value2' ) );
 	} );
 
 	it( 'should display the fallback option when the stored value is no longer an option', () => {
