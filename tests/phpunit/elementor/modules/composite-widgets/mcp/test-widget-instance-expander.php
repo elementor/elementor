@@ -76,7 +76,7 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'id="' . $root['id'] . '"', $result['resolved_xml'] );
 
 		$this->assertSame( 'title', $title[ Widget_Markers::PART_KEY ] );
-		$this->assertTrue( $title[ Widget_Instance_Factory::LOCKED_KEY ] );
+		$this->assertArrayNotHasKey( Widget_Instance_Factory::LOCKED_KEY, $title );
 		$this->assertStringContainsString( 'Hello widget', wp_json_encode( $title['settings']['title'] ) );
 		$this->assertSame( [ 'color' ], $this->get_local_style_prop_names( $title ) );
 
