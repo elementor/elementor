@@ -70,7 +70,8 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 
 		$this->assertSame( 'existing', $config['variant'] );
 		$this->assertTrue( $config['showWebsiteTemplates'] );
-		$this->assertSame( [ 'variant', 'showWebsiteTemplates', 'isMcpAvailable' ], array_keys( $config ) );
+		$this->assertFalse( $config['showAgentReady'] );
+		$this->assertSame( [ 'variant', 'showWebsiteTemplates', 'showAgentReady', 'isMcpAvailable' ], array_keys( $config ) );
 		$this->assertIsBool( $config['isMcpAvailable'] );
 	}
 
@@ -79,20 +80,26 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 			'is_active' => false,
 			'onboardingFlowVariant' => 'existing',
 			'showWebsiteTemplates' => false,
+			'showAgentReady' => true,
 		] );
 
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
 		$this->assertTrue( $config['showWebsiteTemplates'] );
+		$this->assertFalse( $config['showAgentReady'] );
 		$this->assertSame( 'existing', $config['variant'] );
 	}
 
 	public function test_returns_defaults_when_is_active_missing(): void {
-		$this->serve_cdn( [ 'showWebsiteTemplates' => false ] );
+		$this->serve_cdn( [
+			'showWebsiteTemplates' => false,
+			'showAgentReady' => true,
+		] );
 
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
 		$this->assertTrue( $config['showWebsiteTemplates'] );
+		$this->assertFalse( $config['showAgentReady'] );
 	}
 
 	public function test_applies_cdn_config_served_under_flow_key(): void {
@@ -183,6 +190,86 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$this->assertTrue( $config['showWebsiteTemplates'] );
 	}
 
+	public function test_applies_show_agent_ready_from_cdn(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'showAgentReady' => true,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertTrue( $config['showAgentReady'] );
+	}
+
+	public function test_show_agent_ready_missing_defaults_to_false(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'showWebsiteTemplates' => false,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertFalse( $config['showAgentReady'] );
+	}
+
+	public function test_show_agent_ready_string_falls_back_to_false(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'showAgentReady' => 'true',
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertFalse( $config['showAgentReady'] );
+	}
+
+	public function test_show_agent_ready_does_not_change_other_keys(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => 'existing',
+			'showWebsiteTemplates' => false,
+			'showAgentReady' => true,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'existing', $config['variant'] );
+		$this->assertFalse( $config['showWebsiteTemplates'] );
+		$this->assertTrue( $config['showAgentReady'] );
+	}
+
+	public function test_invalid_show_agent_ready_does_not_change_other_keys(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => 'existing',
+			'showWebsiteTemplates' => false,
+			'showAgentReady' => 'yes',
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'existing', $config['variant'] );
+		$this->assertFalse( $config['showWebsiteTemplates'] );
+		$this->assertFalse( $config['showAgentReady'] );
+	}
+
+	public function test_flow_config_filter_can_force_show_agent_ready(): void {
+		$this->serve_cdn( null, 404 );
+
+		add_filter(
+			'elementor/onboarding/flow_config',
+			static function ( array $config ): array {
+				return array_merge( $config, [ 'showAgentReady' => true ] );
+			}
+		);
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertTrue( $config['showAgentReady'] );
+		$this->assertSame( 'existing', $config['variant'] );
+		$this->assertTrue( $config['showWebsiteTemplates'] );
+	}
+
 	public function test_flow_config_filter_can_force_new_variant(): void {
 		$this->serve_cdn( null, 404 );
 
@@ -203,6 +290,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$this->serve_cdn( [
 			'is_active' => true,
 			'showWebsiteTemplates' => false,
+			'showAgentReady' => true,
 		] );
 
 		add_filter(
@@ -211,6 +299,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 				return [
 					'variant' => 'bogus',
 					'showWebsiteTemplates' => 'no',
+					'showAgentReady' => 'no',
 					'isMcpAvailable' => 1,
 				];
 			}
@@ -220,6 +309,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 
 		$this->assertSame( 'existing', $config['variant'] );
 		$this->assertFalse( $config['showWebsiteTemplates'] );
+		$this->assertTrue( $config['showAgentReady'] );
 		$this->assertFalse( $config['isMcpAvailable'] );
 	}
 
@@ -227,6 +317,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$this->serve_cdn( [
 			'is_active' => true,
 			'showWebsiteTemplates' => false,
+			'showAgentReady' => true,
 		] );
 
 		add_filter(
@@ -239,6 +330,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
 		$this->assertFalse( $config['showWebsiteTemplates'] );
+		$this->assertTrue( $config['showAgentReady'] );
 		$this->assertSame( 'existing', $config['variant'] );
 	}
 

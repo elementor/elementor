@@ -11,6 +11,7 @@ const KNOWN_FLOW_VARIANTS = [
 const DEFAULT_FLOW_CONFIG = {
 	variant: FLOW_VARIANT_EXISTING,
 	showWebsiteTemplates: true,
+	showAgentReady: false,
 	isMcpAvailable: false,
 };
 
@@ -26,6 +27,10 @@ export function getOnboardingFlowConfig() {
 		config.showWebsiteTemplates = flow.showWebsiteTemplates;
 	}
 
+	if ( 'boolean' === typeof flow.showAgentReady ) {
+		config.showAgentReady = flow.showAgentReady;
+	}
+
 	if ( 'boolean' === typeof flow.isMcpAvailable ) {
 		config.isMcpAvailable = flow.isMcpAvailable;
 	}
@@ -39,6 +44,10 @@ export function getFlowVariant() {
 
 export function shouldShowWebsiteTemplates() {
 	return getOnboardingFlowConfig().showWebsiteTemplates;
+}
+
+export function shouldShowAgentReady() {
+	return getOnboardingFlowConfig().showAgentReady;
 }
 
 export function isMcpAvailable() {
