@@ -7,20 +7,18 @@ import {
 	StyleProvider,
 	StylesFieldTargetsProvider,
 } from '@elementor/editor-editing-panel';
-import { type ElementID } from '@elementor/editor-elements';
 import { useActiveBreakpoint } from '@elementor/editor-responsive';
 import { SessionStorageProvider } from '@elementor/session';
 
 import { type CompositeWidgetQuickEdit } from '../types';
-import { useQuickEditTargets } from './use-quick-edit-targets';
+import { type QuickEditTargets } from './use-quick-edit-targets';
 
 type Props = {
-	rootId: ElementID;
 	quickEdit: CompositeWidgetQuickEdit;
+	targets: QuickEditTargets | null;
 };
 
-export function QuickEditField( { rootId, quickEdit }: Props ) {
-	const targets = useQuickEditTargets( rootId, quickEdit.targets );
+export function QuickEditField( { quickEdit, targets }: Props ) {
 	const breakpoint = useActiveBreakpoint();
 	const Field = getStylesFieldComponent( quickEdit.style_prop );
 
