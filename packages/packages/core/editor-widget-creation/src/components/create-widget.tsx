@@ -1,12 +1,8 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { ConsentModal } from '@elementor/ai-consent-modal';
-import {
-	AngieInteractionMode,
-	isAngieAvailable,
-	openAngieInAskMode,
-	sendPromptToAngie,
-} from '@elementor/editor-mcp';
+import { AngieInteractionMode, isAngieAvailable, openAngieInAskMode, sendPromptToAngie } from '@elementor/editor-mcp';
+import { useColorScheme } from '@elementor/editor-ui';
 import { trackEvent } from '@elementor/events';
 import { __ } from '@wordpress/i18n';
 
@@ -40,6 +36,8 @@ const getCanSaveSiteConsent = (): boolean => {
 };
 
 function CreateWidgetModal( { entryPoint, prompt, mode, onClose }: CreateWidgetModalProps ) {
+	const colorScheme = useColorScheme();
+
 	const handleClose = () => {
 		trackEvent( {
 			eventName: ANGIE_INSTALL_ABANDONED_EVENT,
@@ -84,6 +82,7 @@ function CreateWidgetModal( { entryPoint, prompt, mode, onClose }: CreateWidgetM
 			) }
 			imageUrl={ ANGIE_MODAL_PROMOTION_IMAGE_URL }
 			canSaveSiteConsent={ getCanSaveSiteConsent() }
+			colorScheme={ colorScheme }
 			onClose={ handleClose }
 			onConsented={ handleConsented }
 		/>

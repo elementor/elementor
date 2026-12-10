@@ -10,6 +10,7 @@ use Elementor\Api;
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
 use Elementor\Core\Kits\Documents\Kit;
+use Elementor\Core\Utils\Assets_Translation_Loader;
 use Elementor\Core\Utils\Exceptions;
 use Elementor\Core\Utils\Hints;
 use Elementor\Modules\Agents\AdminMenuItems\Editor_One_Agent_Access_Menu;
@@ -331,6 +332,11 @@ class Module extends BaseModule {
 				'hasConsent'         => Ai_Module::is_ai_assistant_enabled(),
 				'canSaveSiteConsent' => current_user_can( 'manage_options' ),
 			]
+		);
+
+		Assets_Translation_Loader::for_handles(
+			[ self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE, self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE ],
+			'elementor'
 		);
 	}
 
