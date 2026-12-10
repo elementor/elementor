@@ -149,6 +149,9 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 					},
 					[ `&.${ DRAG_PREVIEW_CLASS }` ]: {
 						backgroundColor: 'background.paper',
+						border: 1,
+						borderColor: 'divider',
+						boxSizing: 'border-box',
 						outline: 'none',
 						[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
 					},
