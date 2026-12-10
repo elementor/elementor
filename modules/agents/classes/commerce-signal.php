@@ -65,7 +65,7 @@ class Commerce_Signal {
 		];
 	}
 
-	protected function is_store(): bool {
+	public function is_store(): bool {
 		return $this->is_woocommerce_active() && $this->count_published_products() > 0;
 	}
 

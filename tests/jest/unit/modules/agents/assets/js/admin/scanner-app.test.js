@@ -451,6 +451,30 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
 	} );
 
+	it( 'shows the Commerce stage only on a store', async () => {
+		// Act
+		await runFirstScan( { isStore: true } );
+
+		// Assert
+		expect( screen.getByText( 'Coming soon' ) ).toBeTruthy();
+	} );
+
+	it( 'hides the Commerce stage when the site is not a store', async () => {
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'hides the Commerce stage from the first-run preview when the site is not a store', () => {
+		// Act
+		renderScanner();
+
+		// Assert
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
 	it( 'hides the Commerce filter when the scan has no commerce findings', async () => {
 		// Act
 		await runFirstScan();
