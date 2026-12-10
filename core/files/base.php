@@ -255,7 +255,7 @@ abstract class Base {
 	 */
 	public function delete() {
 		if ( file_exists( $this->path ) ) {
-			unlink( $this->path );
+			wp_delete_file( $this->path );
 		}
 
 		$this->delete_meta();

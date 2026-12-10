@@ -1,4 +1,4 @@
-export const MAX_INTERACTIONS_PER_ELEMENT = 5;
+export const MAX_INTERACTIONS_PER_ELEMENT = 10;
 export const EDITOR_INTERACTIONS_MCP_SHORT_DESCRIPTION = `Everything related to V4 ( Atomic ) interactions.
 # Interactions
 - Create/update/delete interactions

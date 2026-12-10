@@ -1,32 +1,72 @@
 import * as React from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+	ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT,
+	ElementsPanelNoticeArea,
+} from '@elementor/editor-elements-panel-notice';
+import { NoSearchResults } from '@elementor/editor-ui';
 import { Box, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useAtomicWidgets } from '../hooks/use-atomic-widgets';
+import { buildFavoritesGroup, getFavoriteTypes, toggleFavorite } from '../utils/favorites';
 import { filterGroups } from '../utils/filter-groups';
 import { getPromotionTiles } from '../utils/get-promotion-tiles';
-import { groupWidgets } from '../utils/group-widgets';
+import { type ElementTile, groupWidgets } from '../utils/group-widgets';
 import { ElementGroup } from './element-group';
 import { ElementsSearch } from './elements-search';
-import { NoSearchResults } from './no-search-results';
 
-export function ElementsTab() {
+type ElementsTabProps = {
+	showPromotion?: boolean;
+};
+
+export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 	const [ query, setQuery ] = useState( '' );
 	const widgets = useAtomicWidgets();
 	const allGroups = useMemo( () => groupWidgets( widgets, getPromotionTiles( widgets ) ), [ widgets ] );
-	const groups = filterGroups( allGroups, query );
+	const filteredGroups = filterGroups( allGroups, query );
 	const isSearching = query.trim() !== '';
+	const [ favorites, setFavorites ] = useState( () => getFavoriteTypes( widgets ) );
+	const groups = isSearching
+		? filteredGroups
+		: [ ...buildFavoritesGroup( filteredGroups, favorites, __( 'Favorites', 'elementor' ) ), ...filteredGroups ];
+
+	useEffect( () => setFavorites( getFavoriteTypes( widgets ) ), [ widgets ] );
+
+	useEffect( () => {
+		window.dispatchEvent( new Event( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ) );
+
+		return () => {
+			window.dispatchEvent( new Event( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ) );
+		};
+	}, [ showPromotion ] );
+
+	const onToggleFavorite = ( tile: ElementTile ) => {
+		toggleFavorite( tile, widgets, favorites.has( tile.widgetType ) );
+		setFavorites( getFavoriteTypes( widgets ) );
+	};
 
 	return (
 		<>
-			<ElementsSearch value={ query } isSearching={ isSearching } onChange={ setQuery } groups={ groups } />
-			<Box sx={ { px: 2 } }>
+			<ElementsSearch
+				value={ query }
+				isSearching={ isSearching }
+				onChange={ setQuery }
+				resultsCount={ groups.reduce( ( total, { tiles } ) => total + tiles.length, 0 ) }
+			/>
+			{ showPromotion ? <ElementsPanelNoticeArea /> : null }
+			<Box sx={ { px: 2, pb: 4 } }>
 				{ groups.length === 0 ? (
 					<EmptyElements query={ query.trim() } onClear={ () => setQuery( '' ) } />
 				) : (
 					groups.map( ( group ) => (
-						<ElementGroup key={ group.id } group={ group } forceOpen={ isSearching } />
+						<ElementGroup
+							key={ group.id }
+							group={ group }
+							forceOpen={ isSearching }
+							favorites={ favorites }
+							onToggleFavorite={ onToggleFavorite }
+						/>
 					) )
 				) }
 			</Box>

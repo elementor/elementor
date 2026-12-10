@@ -4,10 +4,17 @@ import { ChevronDownIcon } from '@elementor/icons';
 import { Box, ButtonBase, Collapse, Typography } from '@elementor/ui';
 
 import { TILES_PER_ROW } from '../consts';
-import { type ElementGroup as ElementGroupData } from '../utils/group-widgets';
+import { type ElementGroup as ElementGroupData, type ElementTile as ElementTileData } from '../utils/group-widgets';
 import { ElementTile } from './element-tile';
 
-export function ElementGroup( { group, forceOpen = false }: { group: ElementGroupData; forceOpen?: boolean } ) {
+type ElementGroupProps = {
+	group: ElementGroupData;
+	forceOpen?: boolean;
+	favorites?: Set< string >;
+	onToggleFavorite?: ( tile: ElementTileData ) => void;
+};
+
+export function ElementGroup( { group, forceOpen = false, favorites, onToggleFavorite }: ElementGroupProps ) {
 	const [ isExpanded, setIsExpanded ] = useState( true );
 	const isOpen = isExpanded || forceOpen;
 	const contentId = useId();
@@ -59,7 +66,13 @@ export function ElementGroup( { group, forceOpen = false }: { group: ElementGrou
 					} }
 				>
 					{ group.tiles.map( ( tile ) => (
-						<ElementTile key={ tile.widgetType } tile={ tile } groupId={ group.id } />
+						<ElementTile
+							key={ tile.widgetType }
+							tile={ tile }
+							groupId={ group.id }
+							isFavorite={ favorites?.has( tile.widgetType ) }
+							onToggleFavorite={ onToggleFavorite }
+						/>
 					) ) }
 				</Box>
 			</Collapse>

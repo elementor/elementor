@@ -4,6 +4,7 @@ namespace Elementor\Testing\Modules\CompositeWidgets;
 
 use Elementor\Core\Utils\Api\Parse_Result;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -38,6 +39,30 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 			// Assert.
 			$this->assertSame( '', $result->errors()->to_string(), basename( $file ) );
 		}
+	}
+
+	public function test_validate__rejects_non_string_description() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['description'] = 1;
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'description', Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__accepts_missing_description() {
+		// Arrange.
+		$definition = $this->icon_button();
+		unset( $definition['description'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
 	}
 
 	public function test_validate__rejects_invalid_shape_and_stops() {
@@ -168,6 +193,61 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assert_has_error( $result, self::LABEL_PATH . '.styles', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
+	}
+
+	public function test_validate__accepts_layer_names_and_decorative_on_parts() {
+		// Arrange.
+		$definition = $this->with_glow_part( $this->icon_button(), [
+			'title' => 'Glow',
+			'decorative' => true,
+		] );
+		$definition['template']['elements'][1]['editor_settings'] = [ 'title' => 'Button label' ];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertTrue( $result->is_valid(), $result->errors()->to_string() );
+	}
+
+	/**
+	 * @dataProvider invalid_editor_settings_provider
+	 */
+	public function test_validate__rejects_invalid_editor_settings( callable $mutate, string $path ) {
+		// Arrange.
+		$definition = $mutate( $this->with_glow_part( $this->icon_button(), [] ) );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, $path, Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
+	}
+
+	public function invalid_editor_settings_provider(): array {
+		return [
+			'title on the root' => [
+				function ( array $definition ) {
+					$definition['template']['editor_settings'] = [ 'title' => 'Card' ];
+					return $definition;
+				},
+				'template.editor_settings.title',
+			],
+			'unknown editor setting' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][2]['editor_settings'] = [ 'grid_outline' => true ];
+					return $definition;
+				},
+				'template.elements.2.editor_settings.grid_outline',
+			],
+			'editor_settings that is not an object' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][1]['editor_settings'] = 'Label';
+					return $definition;
+				},
+				self::LABEL_PATH . '.editor_settings',
+			],
+		];
 	}
 
 	public function test_validate__rejects_default_style_for_a_missing_part() {
@@ -435,6 +515,87 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.1.item_fields.1', Definition_Error_Codes::DEFINITION_INVALID );
 	}
 
+	public function test_validate__rejects_top_level_keys_the_schema_does_not_define() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['repeaters'] = [ [ 'id' => 'items', 'container' => 'list', 'item' => 'item' ] ];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'repeaters', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+	}
+
+	public function test_validate__rejects_a_repeater_shaped_entry_inside_a_section() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$field = $definition['general'][0]['fields'][0];
+		$definition['general'][0]['fields'][] = [
+			'type' => 'repeater',
+			'container' => 'list',
+			'item' => 'item',
+			'fields' => [ $field ],
+		];
+		$index = array_key_last( $definition['general'][0]['fields'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$path = "general.0.fields.{$index}";
+
+		$this->assert_has_error( $result, "{$path}.type", Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, "{$path}.container", Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, "{$path}.item", Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, "{$path}.label", Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__rejects_a_group_named_with_group_instead_of_label() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$field = $definition['general'][0]['fields'][0];
+		$definition['general'][0]['fields'][] = [ 'group' => 'Primary button', 'fields' => [ $field ] ];
+		$index = array_key_last( $definition['general'][0]['fields'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, "general.0.fields.{$index}.group", Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, "general.0.fields.{$index}.label", Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__rejects_a_general_section_without_a_title() {
+		// Arrange.
+		$definition = $this->icon_button();
+		unset( $definition['general'][0]['section'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.0.section', Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__rejects_unknown_keys_on_sections_fields_and_repeaters() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][0]['hint'] = 'Content';
+		$definition['general'][0]['fields'][0]['help'] = 'Text';
+		$definition['general'][1]['fields'] = [];
+		$definition['general'][1]['item_fields'][0]['help'] = 'Text';
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.0.hint', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, 'general.0.fields.0.help', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, 'general.1.fields', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+		$this->assert_has_error( $result, 'general.1.item_fields.0.help', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
+	}
+
 	public function test_validate__rejects_removable_root_and_missing_removable_part() {
 		// Arrange.
 		$definition = $this->icon_button();
@@ -473,13 +634,86 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 	public function test_validate__rejects_preset_option_without_styles() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] = [];
+		unset( $definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] );
 
 		// Act.
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
 		$this->assert_has_error( $result, 'style.sections.0.fields.0.options.0.styles', Definition_Error_Codes::PRESET_STYLE_INVALID );
+	}
+
+	public function test_validate__accepts_a_preset_option_with_empty_styles() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['style']['sections'][0]['fields'][0]['options'][0]['styles'] = [];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertTrue( $result->is_valid(), $result->errors()->to_string() );
+	}
+
+	public function test_validate__rejects_more_presets_than_the_limit_across_sections() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$preset = $definition['style']['sections'][0]['fields'][0];
+		$definition['style']['sections'][1] = [
+			'section' => 'More',
+			'fields' => [],
+		];
+
+		for ( $index = 1; $index <= Style_Preset_Rules::MAX_PRESETS; $index++ ) {
+			$definition['style']['sections'][ $index % 2 ]['fields'][] = array_merge( $preset, [ 'id' => "style_{$index}" ] );
+		}
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'style.sections', Definition_Error_Codes::PRESETS_LIMIT_EXCEEDED );
+	}
+
+	public function test_validate__accepts_presets_and_options_at_the_limits() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$preset = $definition['style']['sections'][0]['fields'][0];
+		$option = $preset['options'][0];
+		$preset['options'] = [];
+
+		for ( $index = 1; $index <= Style_Preset_Rules::MAX_OPTIONS_PER_PRESET; $index++ ) {
+			$preset['options'][] = array_merge( $option, [ 'id' => "option_{$index}" ] );
+		}
+
+		$preset['default'] = 'option_1';
+		$definition['style']['sections'][0]['fields'] = [];
+
+		for ( $index = 1; $index <= Style_Preset_Rules::MAX_PRESETS; $index++ ) {
+			$definition['style']['sections'][0]['fields'][] = array_merge( $preset, [ 'id' => "style_{$index}" ] );
+		}
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertTrue( $result->is_valid(), $result->errors()->to_string() );
+	}
+
+	public function test_validate__rejects_a_preset_with_more_options_than_the_limit() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$option = $definition['style']['sections'][0]['fields'][0]['options'][0];
+
+		for ( $index = 1; $index <= Style_Preset_Rules::MAX_OPTIONS_PER_PRESET; $index++ ) {
+			$definition['style']['sections'][0]['fields'][0]['options'][] = array_merge( $option, [ 'id' => "option_{$index}" ] );
+		}
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'style.sections.0.fields.0.options', Definition_Error_Codes::PRESET_OPTIONS_LIMIT_EXCEEDED );
 	}
 
 	public function test_validate__rejects_missing_or_unknown_preset_default() {
@@ -893,6 +1127,21 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 			$result->errors()->all(),
 			$result->errors()->to_string()
 		);
+	}
+
+	private function with_glow_part( array $definition, array $editor_settings ): array {
+		$glow = [
+			'elType' => 'e-div-block',
+			'part' => 'glow',
+		];
+
+		if ( ! empty( $editor_settings ) ) {
+			$glow['editor_settings'] = $editor_settings;
+		}
+
+		$definition['template']['elements'][] = $glow;
+
+		return $definition;
 	}
 
 	private function icon_button(): array {

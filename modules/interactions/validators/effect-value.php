@@ -16,10 +16,12 @@ abstract class Effect_Value {
 
 	abstract protected static function get_prop_type(): Prop_Type;
 
-	public static function is_valid( array $animation_value ): bool {
-		$effect_value = $animation_value['effect']['value'] ?? null;
+	public static function is_effect( array $animation_value ): bool {
+		return static::get_effect() === ( $animation_value['effect']['value'] ?? null );
+	}
 
-		if ( static::get_effect() !== $effect_value ) {
+	public static function is_valid( array $animation_value ): bool {
+		if ( ! static::is_effect( $animation_value ) ) {
 			return true;
 		}
 

@@ -134,6 +134,24 @@ class Atomic_Widget_Styles {
 		);
 	}
 
+	/**
+	 * Whether the current site may use Custom CSS in atomic styles, by the same rule as
+	 * `get_license_based_filtered_styles()`: it is available when that filtering keeps Custom CSS.
+	 */
+	public static function is_custom_css_available(): bool {
+		$probe = [
+			'probe' => [
+				'variants' => [
+					[ 'custom_css' => [ 'raw' => 'probe' ] ],
+				],
+			],
+		];
+
+		$filtered = self::get_license_based_filtered_styles( $probe );
+
+		return isset( $filtered['probe']['variants'][0]['custom_css'] );
+	}
+
 	public static function remove_custom_css_from_styles( array $styles ) {
 		if ( empty( $styles ) ) {
 			return $styles;

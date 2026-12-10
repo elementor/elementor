@@ -17,6 +17,7 @@ class Presets {
 
 	const BASE_TRIGGERS = [ 'load', 'scrollIn' ];
 	const ADDITIONAL_TRIGGERS = [ 'scrollOut', 'scrollOn', 'hover', 'click' ];
+	const CODE_EFFECT_ONLY_TRIGGERS = [ 'doubleClick', 'longPress', 'drag', 'resize' ];
 
 	const DEFAULT_EASING = 'easeIn';
 	const BASE_EFFECTS = [ 'fade', 'slide', 'scale' ];
@@ -42,6 +43,10 @@ class Presets {
 
 	public static function triggers_options() {
 		return array_merge( self::BASE_TRIGGERS, self::ADDITIONAL_TRIGGERS );
+	}
+
+	public static function storable_triggers_options() {
+		return array_merge( self::triggers_options(), self::CODE_EFFECT_ONLY_TRIGGERS );
 	}
 
 	public function defaults() {

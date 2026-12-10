@@ -135,3 +135,61 @@ export const contentPanelListItemButtonSx = {
 	textAlign: 'start',
 	width: '100%',
 };
+
+const EDIT_ROW_FOCUS_BORDER_WIDTH_PX = 2;
+const EDIT_ROW_MIN_HEIGHT_PX = 36;
+
+export const contentPanelEditRowButtonSx = {
+	...contentPanelListItemButtonSx,
+	alignItems: 'center',
+	backgroundColor: 'transparent',
+	boxSizing: 'border-box',
+	minHeight: EDIT_ROW_MIN_HEIGHT_PX,
+	py: 0,
+};
+
+export const getContentPanelEditRowIndicatorSx = ( hasError: boolean ) => ( {
+	alignItems: 'center',
+	border: `${ EDIT_ROW_FOCUS_BORDER_WIDTH_PX }px solid`,
+	borderColor: hasError ? 'error.main' : 'secondary.main',
+	borderRadius: 0.5,
+	boxSizing: 'border-box',
+	display: 'flex',
+	flex: 1,
+	minHeight: 0,
+	minWidth: 0,
+	px: 1,
+	py: 0,
+} );
+
+export const contentPanelEditRowInputSx = {
+	...contentPanelListRowTitleSx,
+	backgroundColor: 'transparent',
+	border: 0,
+	color: 'text.secondary',
+	flex: 1,
+	fontFamily: 'inherit',
+	lineHeight: 1.25,
+	minWidth: 0,
+	outline: 0,
+	padding: 0,
+	width: '100%',
+};
+
+export const contentPanelVisuallyHiddenSx = {
+	border: 0,
+	clip: 'rect(0 0 0 0)',
+	height: '1px',
+	margin: '-1px',
+	overflow: 'hidden',
+	padding: 0,
+	position: 'absolute',
+	whiteSpace: 'nowrap',
+	width: '1px',
+} as const;
+
+export const contentPanelStaleListSx = {
+	opacity: 0.5,
+	pointerEvents: 'none',
+	transition: 'opacity 150ms',
+} as const;

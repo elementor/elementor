@@ -153,6 +153,10 @@ ${ ICONS_SECTION }` );
 		'The $$type property is MANDATORY for every value in propertiesToChange; it is not used in the style parameter (raw CSS only).'
 	);
 
+	configureElementToolPrompt.instruction(
+		"Turning a Menu entry's Submenu on while Submenu creation is not available on the license does not fail the call: the Submenu is left off, the other changes are applied, and the refusal is reported in the response warnings. The server tools (build-composition, manage-elements) behave the same way."
+	);
+
 	configureElementToolPrompt.instruction( `
 V4 only: If MCP fails, give manual steps using V4 UI.
 

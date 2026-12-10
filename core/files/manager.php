@@ -140,7 +140,7 @@ class Manager {
 				// purge) is not an error, so guard with `is_file()` instead of letting
 				// `unlink()` emit a PHP warning.
 				if ( is_file( $file_path ) ) {
-					unlink( $file_path );
+					wp_delete_file( $file_path );
 				}
 			}
 		}
@@ -174,7 +174,7 @@ class Manager {
 		$path = $upload_dir . '/*';
 
 		foreach ( glob( $path ) as $file_path ) {
-			unlink( $file_path );
+			wp_delete_file( $file_path );
 		}
 	}
 

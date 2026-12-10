@@ -35,11 +35,10 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 			},
 			[
 				'type' => 'object',
-				'required' => [ 'widget_type' ],
 				'properties' => [
 					'widget_type' => [
 						'type' => 'array',
-						'description' => 'Registry identifiers of the widgets, e.g. ["e-heading"].',
+						'description' => 'Optional. Registry identifiers of the widgets to fetch, e.g. ["e-heading","e-button"]. When omitted, schemas of all available widgets are returned (a very large response).',
 						'items' => [
 							'type' => 'string',
 						],
@@ -53,7 +52,10 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 		$input = is_array( $input ) ? $input : [];
 
 		if ( ! array_key_exists( 'widget_type', $input ) ) {
-			return $this->invalid_input_error();
+			return [
+				'schemas' => ( new List_Widget_Schemas_Ability() )->execute( [ 'summary' => false ] ),
+				'errors' => [],
+			];
 		}
 
 		$widget_types = $input['widget_type'];
@@ -111,7 +113,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 	}
 
 	private function resolve_widget_schema( string $widget_type, array $parents_index ) {
-		if ( Pro_Features_Discovery_Registry::requires_pro( $widget_type ) ) {
+		if ( Pro_Features_Discovery_Registry::requires_pro_to_read( $widget_type ) ) {
 			return Pro_Features_Discovery_Registry::for_widget( $widget_type );
 		}
 

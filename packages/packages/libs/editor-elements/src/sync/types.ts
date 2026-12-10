@@ -126,6 +126,7 @@ export type AnimationPresetPropValue = {
 	value: {
 		effect: StringPropValue;
 		custom_effect?: PropValue;
+		code_effect?: PropValue;
 		type: StringPropValue;
 		direction: StringPropValue;
 		timing_config: TimingConfigPropValue;
@@ -184,6 +185,8 @@ export type V1ElementWidgetMarker = {
 	id: string;
 	version: number;
 	values?: Record< string, unknown >;
+	config?: V1ElementSettingsProps;
+	[ key: string ]: unknown;
 };
 
 export type V1ElementData = Omit< V1ElementModelProps, 'elements' > & {

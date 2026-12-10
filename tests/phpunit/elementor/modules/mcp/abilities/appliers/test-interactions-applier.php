@@ -53,6 +53,8 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
+use Elementor\Modules\Interactions\PlainResolvers\Code_Effect_Param_Plain_Resolver;
+use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
@@ -73,6 +75,7 @@ class Test_Interactions_Applier extends TestCase {
 		$registry->register( Number_Prop_Type::get_key(), new Number_Plain_Resolver() );
 		$registry->register( Boolean_Prop_Type::get_key(), new Boolean_Plain_Resolver() );
 		$registry->register( Size_Prop_Type::get_key(), new Size_Plain_Resolver() );
+		$registry->register( Code_Effect_Param_Prop_Type::get_key(), new Code_Effect_Param_Plain_Resolver() );
 
 		return new Plain_Values_Resolver( $registry );
 	}
@@ -394,4 +397,64 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertCount( 2, $excluded );
 	}
 
+	public function test_apply__resolves_a_plain_code_effect_into_a_valid_typed_tree() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->valid_interaction();
+		$interaction['animation']['effect'] = 'code';
+		$interaction['animation']['code_effect'] = [
+			'selected' => 0,
+			'options' => [
+				[
+					'name' => 'Spring scale',
+					'fx_version' => 1,
+					'code' => '({ element, params, fx }) => { fx.animate( element, { scale: params.scale } ); }',
+					'params' => [
+						[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'slider', 'value' => 1.2, 'default' => 1.1, 'min' => 1, 'max' => 2, 'step' => 0.05 ],
+						[ 'key' => 'tint', 'label' => 'Tint', 'control' => 'color', 'value' => '#ff0000' ],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertNull( $result['error'] );
+		$this->assertTrue( $result['warnings']->is_empty() );
+
+		$code_effect = $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect'];
+		$option = $code_effect['value']['options']['value'][0]['value'];
+		$params = $option['params']['value'];
+
+		$this->assertSame( 0, $code_effect['value']['selected']['value'] );
+		$this->assertSame( 'code', $option['code']['$$type'] );
+		$this->assertSame( 1.2, $params[0]['value']['value']['value'] );
+		$this->assertSame( 'color', $params[1]['value']['value']['$$type'] );
+	}
+
+	public function test_apply__warns_when_a_code_effect_param_value_does_not_fit_its_control() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->code_effect_interaction( [
+			[
+				'name' => 'Spring scale',
+				'fx_version' => 1,
+				'code' => '({ element, params, fx }) => { fx.animate( element, { scale: params.scale } ); }',
+				'params' => [
+					[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'slider', 'value' => 'abc' ],
+				],
+			],
+		] );
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes() );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
 }

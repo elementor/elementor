@@ -52,6 +52,7 @@
     "@elementor/locations": "4.5.0",
     "@elementor/query": "4.5.0",
     "@elementor/ui": "1.41.4",
+    "@elementor/utils": "4.5.0",
     "@wordpress/api-fetch": "^6.42.0",
     "@wordpress/i18n": "^5.13.0"
   },

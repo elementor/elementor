@@ -4,6 +4,7 @@ namespace Elementor\App\Modules\ImportExport;
 use Elementor\Core\Utils\Collection;
 use Elementor\Core\Utils\Plugins_Manager;
 use Elementor\Plugin;
+use Elementor\Utils;
 use Elementor\App\Modules\KitLibrary\Connect\Kit_Library;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -57,7 +58,7 @@ class Wp_Cli extends \WP_CLI_Command {
 			$import_export_module = Plugin::$instance->app->get_component( 'import-export' );
 			$result = $import_export_module->export_kit( $export_settings );
 
-			rename( $result['file_name'], $args[0] );
+			Utils::get_wp_filesystem()->move( $result['file_name'], $args[0], true );
 		} catch ( \Error $error ) {
 			\WP_CLI::error( $error->getMessage() );
 		}
