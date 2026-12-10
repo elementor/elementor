@@ -44,22 +44,14 @@ class Module extends BaseModule {
 		add_action( 'init', [ $this, 'stop_core_fetchpriority_high_logic' ] );
 		add_filter( 'wp_lazy_loading_enabled', '__return_false' );
 
-		if ( function_exists( 'wp_start_template_enhancement_output_buffer' ) ) {
-			add_filter( 'wp_template_enhancement_output_buffer', [ $this, 'handle_buffer_content' ] );
-		} else {
-			$this->register_legacy_buffer_hooks();
-
-			// Run optimization logic on content.
-			add_filter( 'wp_content_img_tag', [ $this, 'loading_optimization_image' ] );
-		}
-	}
-
-	private function register_legacy_buffer_hooks() {
+		// Run optimization logic on header.
 		add_action( 'get_header', [ $this, 'set_buffer' ] );
 
+		// Ensure buffer is flushed (if any) before the content logic.
 		add_filter( 'the_content', [ $this, 'flush_header_buffer' ], 0 );
-		add_action( 'get_footer', [ $this, 'flush_header_buffer' ], 0 );
-		add_action( 'wp_footer', [ $this, 'flush_header_buffer' ], 0 );
+
+		// Run optimization logic on content.
+		add_filter( 'wp_content_img_tag', [ $this, 'loading_optimization_image' ] );
 	}
 
 	/**
@@ -92,10 +84,10 @@ class Module extends BaseModule {
 	 * This function ensure that buffer if any is flushed before the content is called.
 	 * This function behaves more like an action than a filter.
 	 *
-	 * @param string|null $content the content.
-	 * @return string|null We simply return the content from parameter.
+	 * @param string $content the content.
+	 * @return string We simply return the content from parameter.
 	 */
-	public function flush_header_buffer( $content = null ) {
+	public function flush_header_buffer( $content ) {
 		$buffer_status = ob_get_status();
 
 		if ( ! empty( $buffer_status ) &&
