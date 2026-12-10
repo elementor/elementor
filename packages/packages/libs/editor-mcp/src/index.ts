@@ -1,6 +1,11 @@
 import './types/open-angie-request';
 
-export { getAngieIframe, getAngieSdk, MessageEventType as AngieMessageEvenetType } from '@elementor/editor-angie-sdk';
+export {
+	getAngieIframe,
+	getAngieSdk,
+	MessageEventType as AngieMessageEvenetType,
+	AngieInteractionMode,
+} from '@elementor/editor-angie-sdk';
 
 export {
 	McpServer,

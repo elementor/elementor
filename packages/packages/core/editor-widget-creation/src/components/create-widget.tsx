@@ -1,6 +1,12 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { isAngieAvailable, openAngieInAskMode, saveAngieConsent, sendPromptToAngie } from '@elementor/editor-mcp';
+import {
+	AngieInteractionMode,
+	isAngieAvailable,
+	openAngieInAskMode,
+	saveAngieConsent,
+	sendPromptToAngie,
+} from '@elementor/editor-mcp';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { trackEvent } from '@elementor/events';
 import { XIcon } from '@elementor/icons';
@@ -19,14 +25,20 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import { interpolateLinks } from '../interpolate-links';
 
+type EditorAngieConfig = {
+	canSaveSiteConsent?: boolean;
+};
+
 type ShowModalEventDetail = {
 	prompt?: string;
+	mode?: AngieInteractionMode;
 	entry_point: string;
 };
 
 type CreateWidgetModalProps = {
 	entryPoint: string;
 	prompt?: string;
+	mode?: AngieInteractionMode;
 	onClose: () => void;
 };
 
@@ -36,7 +48,13 @@ const ANGIE_MODAL_PROMOTION_IMAGE_URL =
 const ANGIE_CTA_CLICKED_EVENT = 'ai_widget_cta_clicked' as const;
 const ANGIE_INSTALL_ABANDONED_EVENT = 'angie_install_abandoned' as const;
 
-function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalProps ) {
+const getCanSaveSiteConsent = (): boolean => {
+	const config = ( window as unknown as { elementorEditorAngie?: EditorAngieConfig } ).elementorEditorAngie;
+
+	return config?.canSaveSiteConsent ?? true;
+};
+
+function CreateWidgetModal( { entryPoint, prompt, mode, onClose }: CreateWidgetModalProps ) {
 	const [ agreedToTerms, setAgreedToTerms ] = useState( false );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 
@@ -58,14 +76,22 @@ function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalPr
 		setIsSubmitting( true );
 
 		try {
-			await saveAngieConsent();
+			await saveAngieConsent( { saveSiteConsent: getCanSaveSiteConsent() } );
 			onClose();
+
+			if ( mode === AngieInteractionMode.ASK ) {
+				openAngieInAskMode( prompt );
+
+				return;
+			}
 
 			if ( prompt ) {
 				sendPromptToAngie( prompt );
-			} else {
-				openAngieInAskMode();
+
+				return;
 			}
+
+			openAngieInAskMode();
 		} catch {
 		} finally {
 			setIsSubmitting( false );
@@ -202,6 +228,7 @@ export function CreateWidget() {
 		<CreateWidgetModal
 			entryPoint={ modalData.entry_point }
 			prompt={ modalData.prompt }
+			mode={ modalData.mode }
 			onClose={ () => setModalData( null ) }
 		/>
 	);

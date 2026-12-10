@@ -1,4 +1,4 @@
-import { getAngieSdk } from '@elementor/editor-angie-sdk';
+import { AngieInteractionMode, getAngieSdk } from '@elementor/editor-angie-sdk';
 
 import { bootAngieSdk, registerAngiePanelCloser, resetAngieSdkForTests } from '../boot-angie-sdk';
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
@@ -9,6 +9,7 @@ const mockLoadSidebarV2 = jest.fn();
 const mockTriggerAngie = jest.fn();
 const mockWaitForReady = jest.fn();
 const mockRegisterLocalServer = jest.fn();
+const mockSetAngieInteractionMode = jest.fn();
 const mockToggleAngieSidebar = jest.fn();
 const mockGetAngieIframe = jest.fn();
 const mockSdkState = {
@@ -36,6 +37,13 @@ jest.mock( '@elementor/editor-angie-sdk', () => ( {
 		registerLocalServer: ( ...args: unknown[] ) => mockRegisterLocalServer( ...args ),
 	} ) ),
 	LAYOUT_SIDEBAR: 'sidebar',
+	AngieInteractionMode: {
+		ASK: 'ask',
+		AGENT: 'agent',
+		PLAN: 'plan',
+		SUPER_ADMIN: 'super-admin',
+	},
+	setAngieInteractionMode: ( ...args: unknown[] ) => mockSetAngieInteractionMode( ...args ),
 	toggleAngieSidebar: ( ...args: unknown[] ) => mockToggleAngieSidebar( ...args ),
 	isAngiePluginAvailable: () => mockSdkState.pluginInstalled,
 	getAngieIframe: () => mockGetAngieIframe(),
@@ -313,12 +321,16 @@ describe( 'editor angie host', () => {
 		window.addEventListener( 'elementor/editor/create-widget', createWidgetListener );
 
 		// Act
-		await openAngie( { prompt: 'Write a heading' } );
+		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
 
 		// Assert
 		expect( createWidgetListener ).toHaveBeenCalledWith(
 			expect.objectContaining( {
-				detail: { entry_point: 'editor_entry_point', prompt: 'Write a heading' },
+				detail: {
+					entry_point: 'editor_entry_point',
+					prompt: 'Write a heading',
+					mode: AngieInteractionMode.ASK,
+				},
 			} )
 		);
 		expect( mockLoadSidebarV2 ).not.toHaveBeenCalled();
