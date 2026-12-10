@@ -12,15 +12,19 @@ export const WIDGET_MARKER_KEYS = {
 	slot: 'slot',
 } as const;
 
-const widgetMarkerSchema = z.object( {
-	id: z.string().regex( WIDGET_ID_PATTERN ),
-	version: z.number().int().min( MIN_VERSION ),
-	values: z.record( z.unknown() ).optional(),
-} );
+const widgetMarkerSchema = z
+	.object( {
+		id: z.string().regex( WIDGET_ID_PATTERN ),
+		version: z.number().int().min( MIN_VERSION ).catch( MIN_VERSION ),
+		values: z.record( z.unknown() ).optional(),
+	} )
+	.passthrough();
 
 const partSchema = z.string().regex( PART_PATTERN );
 
-export function getContainerWidgetMarker( container: V1Element | null ): Required< V1ElementWidgetMarker > | null {
+type ContainerWidgetMarker = V1ElementWidgetMarker & { values: Record< string, unknown > };
+
+export function getContainerWidgetMarker( container: V1Element | null ): ContainerWidgetMarker | null {
 	const result = widgetMarkerSchema.safeParse( container?.model.get( WIDGET_MARKER_KEYS.widget ) );
 
 	if ( ! result.success ) {

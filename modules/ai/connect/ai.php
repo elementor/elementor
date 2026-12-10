@@ -42,10 +42,15 @@ class Ai extends Library {
 	}
 
 	public function get_angie_session_token( string $app_id ) {
-		return $this->ai_request( 'POST', 'session/connect-exchange', [ 'appId' => $app_id ] );
+		return $this->ai_request(
+			'POST',
+			'session/connect-exchange',
+			[ 'appId' => $app_id ],
+			[ 'disconnect_on_401' => false ]
+		);
 	}
 
-	private function ai_request( $method, $endpoint, $body ) {
+	private function ai_request( $method, $endpoint, $body, array $options = [] ) {
 		return $this->http_request(
 			$method,
 			$endpoint,
@@ -57,10 +62,13 @@ class Ai extends Library {
 				],
 				'body' => wp_json_encode( $body ),
 			],
-			[
-				'return_type' => static::HTTP_RETURN_TYPE_ARRAY,
-				'with_error_data' => true,
-			]
+			array_merge(
+				[
+					'return_type' => static::HTTP_RETURN_TYPE_ARRAY,
+					'with_error_data' => true,
+				],
+				$options
+			)
 		);
 	}
 

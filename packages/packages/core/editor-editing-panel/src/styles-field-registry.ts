@@ -7,6 +7,7 @@ import { BorderStyleField } from './components/style-sections/border-section/bor
 import { BorderWidthField } from './components/style-sections/border-section/border-width-field';
 import { BlendModeField } from './components/style-sections/effects-section/blend-mode-field';
 import { OpacityControlField } from './components/style-sections/effects-section/opacity-control-field';
+import { PointerEventsField } from './components/style-sections/effects-section/pointer-events-field';
 import { AlignContentField } from './components/style-sections/layout-section/align-content-field';
 import { AlignItemsField } from './components/style-sections/layout-section/align-items-field';
 import { DisplayField } from './components/style-sections/layout-section/display-field';
@@ -72,6 +73,7 @@ const stylesFields: Record< PropKey, StylesFieldComponent > = {
 	'border-style': BorderStyleField,
 	'mix-blend-mode': BlendModeField,
 	opacity: OpacityControlField,
+	'pointer-events': PointerEventsField,
 };
 
 export function getStylesFieldComponent( propKey: PropKey ): StylesFieldComponent | null {

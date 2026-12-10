@@ -64,6 +64,7 @@ class Default_Styles_Sections {
 			'backdrop-filter',
 			'transform-origin',
 			'transition',
+			'pointer-events',
 		],
 	];
 

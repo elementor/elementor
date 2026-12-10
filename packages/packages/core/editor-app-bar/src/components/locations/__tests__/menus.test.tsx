@@ -89,6 +89,7 @@ describe( 'Menus components', () => {
 
 		it( 'should open the main menu when the chevron is clicked', () => {
 			// Arrange.
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 			mainMenu.registerAction( {
 				...createMockMenuAction(),
 				id: 'test-action',
@@ -109,6 +110,7 @@ describe( 'Menus components', () => {
 			[ 'a menu item click', () => fireEvent.click( screen.getByRole( 'menuitem' ) ) ],
 		] )( 'should flip the chevron up while open and back down after %s', async ( _, closeMenu ) => {
 			// Arrange.
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
 			mainMenu.registerAction( {
 				...createMockMenuAction(),
 				id: 'test-action',
