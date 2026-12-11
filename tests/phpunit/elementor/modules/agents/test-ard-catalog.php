@@ -39,12 +39,12 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 	}
 
 	public function tearDown(): void {
-		remove_all_filters( self::ENTRIES_FILTER );
-		remove_all_filters( self::IS_APPLICABLE_FILTER );
-		remove_all_filters( self::MCP_ACTIVE_FILTER );
-
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
+
+		if ( isset( $this->ard_catalog ) ) {
+			$this->ard_catalog->flush_cache();
+		}
 
 		Module::reset_physical_file_cache();
 
