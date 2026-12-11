@@ -3,6 +3,8 @@ import {
 	FLOW_VARIANT_CHOICE_AFTER_THEME,
 	FLOW_VARIANT_EXISTING,
 	getFlowVariant,
+	isMcpAvailable,
+	shouldShowAgentReady,
 } from './flow-config';
 
 export const STEP_CHOOSE_PATH = 'choosePath';
@@ -21,6 +23,22 @@ export function isChoosePathFlow( variant = getFlowVariant() ) {
 	return FLOW_VARIANT_CHOICE_AFTER_THEME === variant || FLOW_VARIANT_CHOICE_AFTER_CONNECT === variant;
 }
 
+export function hasChoosePathOptions() {
+	return isMcpAvailable() || shouldShowAgentReady();
+}
+
+function isStepBypassed( step, state ) {
+	if ( 'hello' === step ) {
+		return !! state.isHelloThemeActivated;
+	}
+
+	if ( STEP_CHOOSE_PATH === step ) {
+		return ! hasChoosePathOptions();
+	}
+
+	return false;
+}
+
 export function getNextStep( pageId, state, variant = getFlowVariant() ) {
 	const steps = getFlowSteps( variant ),
 		index = steps.indexOf( pageId );
@@ -29,7 +47,7 @@ export function getNextStep( pageId, state, variant = getFlowVariant() ) {
 		return null;
 	}
 
-	const remaining = steps.slice( index + 1 ).filter( ( step ) => ! ( 'hello' === step && state.isHelloThemeActivated ) );
+	const remaining = steps.slice( index + 1 ).filter( ( step ) => ! isStepBypassed( step, state ) );
 
 	return remaining[ 0 ] ?? null;
 }

@@ -47,7 +47,7 @@ describe( 'Account page routing', () => {
 	const renderPage = ( variant, isHelloThemeActivated ) => {
 		global.elementorAppConfig = {
 			onboarding: {
-				flow: { variant },
+				flow: { variant, isMcpAvailable: true },
 				experiment: true,
 				eventPlacement: 'onboarding',
 				urls: { signUp: '/sign-up', connect: '/connect' },
