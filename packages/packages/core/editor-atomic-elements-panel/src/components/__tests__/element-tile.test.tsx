@@ -4,11 +4,16 @@ import userEvent from '@testing-library/user-event';
 
 import { startTileDrag } from '../../utils/drag-element';
 import { insertElement } from '../../utils/insert-element';
-import { ElementTile, LOCK_CLASS, NEW_BADGE_CLASS } from '../element-tile';
+import { setDragPreview } from '../../utils/set-drag-preview';
+import { DRAG_PREVIEW_CLASS, ElementTile, LOCK_CLASS, NEW_BADGE_CLASS } from '../element-tile';
 
 jest.mock( '../../utils/insert-element', () => ( {
 	canInsertElements: () => true,
 	insertElement: jest.fn(),
+} ) );
+
+jest.mock( '../../utils/set-drag-preview', () => ( {
+	setDragPreview: jest.fn(),
 } ) );
 
 jest.mock( '../../utils/drag-element', () => ( {
@@ -155,5 +160,27 @@ describe( 'ElementTile', () => {
 		// Assert.
 		expect( startTileDrag ).toHaveBeenCalledTimes( 1 );
 		expect( screen.getByRole( 'button' ) ).toHaveAttribute( 'draggable', 'false' );
+	} );
+
+	it( 'should set the rounded drag preview from the tile before starting the drag', () => {
+		// Arrange.
+		const calls: string[] = [];
+		let previewSource: EventTarget | null = null;
+		jest.mocked( setDragPreview ).mockImplementationOnce( ( event, previewClass ) => {
+			previewSource = event.currentTarget;
+			calls.push( `preview:${ previewClass }` );
+		} );
+		jest.mocked( startTileDrag ).mockImplementationOnce( () => {
+			calls.push( 'drag' );
+		} );
+		render( <ElementTile tile={ tile } groupId="form" /> );
+		const button = screen.getByRole( 'button' );
+
+		// Act.
+		fireEvent.dragStart( button );
+
+		// Assert.
+		expect( previewSource ).toBe( button );
+		expect( calls ).toEqual( [ `preview:${ DRAG_PREVIEW_CLASS }`, 'drag' ] );
 	} );
 } );
