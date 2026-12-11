@@ -4,6 +4,7 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Modules\AtomicWidgets\CssConverter\Css_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Css_Media_Splitter;
+use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -108,9 +109,9 @@ class Style_Variants_Merger {
 					continue;
 				}
 
-				$state = strtolower( ltrim( $selector, ':' ) );
+				$state = self::resolve_state( $selector );
 
-				if ( ':' !== ( $selector[0] ?? '' ) || ! in_array( $state, self::PSEUDO_STATES, true ) ) {
+				if ( null === $state ) {
 					$base_custom_css_parts[] = '&' . $selector . ' { ' . trim( $css ) . ' }';
 					continue;
 				}
@@ -125,6 +126,20 @@ class Style_Variants_Merger {
 			'variants'     => $variants,
 			'fallback_css' => $fallback_css,
 		];
+	}
+
+	private static function resolve_state( string $selector ): ?string {
+		if ( ':' !== ( $selector[0] ?? '' ) ) {
+			return null;
+		}
+
+		$name = strtolower( ltrim( $selector, ':' ) );
+
+		if ( in_array( $name, self::PSEUDO_STATES, true ) ) {
+			return $name;
+		}
+
+		return Style_States::MENU_ITEM_STATE_ALIASES[ $name ] ?? null;
 	}
 
 	private static function add_variant( array &$variants, array &$fallback_css, array $built ): void {
