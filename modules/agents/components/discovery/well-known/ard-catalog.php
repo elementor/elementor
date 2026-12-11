@@ -69,6 +69,10 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		return [ 'ai-catalog.json', 'ard', 'ai-catalog' ];
 	}
 
+	public function get_transient_key(): string {
+		return parent::get_transient_key() . '_v2';
+	}
+
 	public function is_applicable(): bool {
 		if ( $this->has_physical_catalog_file() ) {
 			return false;
@@ -140,12 +144,20 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	}
 
 	/**
-	 * Build an ARD identifier — urn:air:<publisher>:<name>:<kind>
+	 * Build an ARD identifier — urn:air:<publisher>:<name>[:<kind>]
 	 *
-	 * Note: the argument order differs from the output order. The URN places
-	 * <name> before <kind>, but the method signature keeps $kind first to match
-	 * callers' existing invocations and the naming convention of grouping by kind.
+	 * Per ARD v0.91 Appendix C, <kind> is an optional single-component suffix.
+	 * Subdirectory site paths are included in <name> using '/' as the separator
+	 * per the spec recommendation: "a publisher MAY use `/` or `.` to organize names".
 	 *
+	 * Examples:
+	 * - Root site: urn:air:example.com:llms-txt:document
+	 * - Subdirectory: urn:air:example.com:team/docs/llms-txt:document
+	 *
+	 * Note: the argument order differs from the URN component order. The method signature
+	 * keeps $kind first to match callers' existing invocations.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
 	 * @param string $kind The entry kind (e.g. 'document', 'skills', 'api', 'server').
 	 * @param string $name The entry name (e.g. 'llms-txt', 'openapi', 'elementor-mcp').
 	 * @return string The ARD identifier.
@@ -153,15 +165,18 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	public static function build_identifier( string $kind, string $name ): string {
 		$publisher   = self::build_publisher();
 		$name_prefix = self::build_name_prefix();
+		$full_name   = $name_prefix . $name;
 
-		return self::URN_PREFIX . $publisher . ':' . $name_prefix . $kind . ':' . $name;
+		return self::URN_PREFIX . $publisher . ':' . $full_name . ':' . $kind;
 	}
 
 	/**
 	 * Build the publisher component of the ARD identifier.
 	 *
 	 * Per ARD v0.91, the publisher is the fully qualified domain name from the site URL.
-	 * IPv4 addresses are used as-is, IPv6 addresses are dashed, and ports are dropped.
+	 * IPv4 addresses are used as-is. IPv6 addresses (bracketed) are converted to dashed
+	 * form with brackets stripped (e.g., [2001:db8::1] becomes 2001-db8--1) so colons
+	 * don't inject extra URN components. Ports are dropped by wp_parse_url.
 	 * The publisher is lowercased per ARD recommendations.
 	 *
 	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
@@ -175,21 +190,27 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 			return 'localhost';
 		}
 
+		if ( str_starts_with( $host, '[' ) && str_ends_with( $host, ']' ) ) {
+			$ipv6 = substr( $host, 1, -1 );
+			$host = str_replace( ':', '-', $ipv6 );
+		}
+
 		return strtolower( $host );
 	}
 
 	/**
 	 * Build the name prefix for subdirectory sites.
 	 *
-	 * When the site is in a subdirectory, the path segments are included in the
-	 * identifier's name component, each as a separate colon-delimited segment.
-	 * Root sites return an empty prefix.
+	 * When the site is in a subdirectory, the path is included in the identifier's
+	 * name component using '/' as the separator per ARD v0.91 Appendix C:
+	 * "a publisher MAY use `/` or `.` to organize names, as in
+	 * urn:air:example.com:finance/trading/trader".
 	 *
-	 * Per ARD v0.91 Appendix C, the name may use "/" or "." internally but not ":".
-	 * We preserve path segments separately by converting slashes to colons.
+	 * Forward slashes are explicitly allowed in RFC 8141 NSS characters and do not
+	 * need percent-encoding. Only characters outside the allowed set are encoded.
 	 *
 	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
-	 * @return string The name prefix with trailing colon if non-empty, or empty string.
+	 * @return string The name prefix with trailing slash if non-empty, or empty string.
 	 */
 	private static function build_name_prefix(): string {
 		$home_url = home_url();
@@ -204,22 +225,34 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		$segments = explode( '/', $path );
 		$segments = array_map( [ self::class, 'sanitize_urn_segment' ], $segments );
 
-		return implode( ':', $segments ) . ':';
+		return implode( '/', $segments ) . '/';
 	}
 
 	/**
-	 * Sanitize a URN segment to conform to RFC 8141 NSS characters.
+	 * Sanitize a URN path segment to conform to RFC 8141 NSS characters.
 	 *
-	 * Per ARD v0.91, the name and kind components may use:
+	 * Per ARD v0.91 Appendix C and RFC 8141, the name and kind components may use:
 	 * [a-zA-Z0-9._~!$&'()*+,;=@/-] or percent-encoded characters.
-	 * Colons are forbidden within segments.
+	 * Colons are explicitly excluded ("neither <name> nor <kind> contains a literal colon").
+	 *
+	 * Forward slashes '/' are explicitly allowed and used for internal name structure,
+	 * so we preserve them. Only characters outside the allowed set are percent-encoded.
 	 *
 	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
+	 * @see https://github.com/ards-project/ard-spec/blob/main/conformance/bin/conformance-test#L29
 	 * @param string $segment The path segment to sanitize.
 	 * @return string The sanitized segment.
 	 */
 	private static function sanitize_urn_segment( string $segment ): string {
-		return rawurlencode( $segment );
+		static $allowed_pattern = '/[^a-zA-Z0-9._~!$&\'()*+,;=@\/-]/';
+
+		return preg_replace_callback(
+			$allowed_pattern,
+			static function ( $matches ) {
+				return rawurlencode( $matches[0] );
+			},
+			$segment
+		);
 	}
 
 	/**

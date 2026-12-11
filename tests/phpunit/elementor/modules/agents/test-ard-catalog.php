@@ -59,7 +59,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$entries = $this->index_entries_by_identifier( $this->invoke_generate_content()['entries'] );
 
 		// Assert
-		$identifier = 'urn:air:' . $this->get_host() . ':document:llms-txt';
+		$identifier = 'urn:air:' . $this->get_host() . ':llms-txt:document';
 		$this->assertArrayHasKey( $identifier, $entries );
 		$this->assertSame( $home . 'llms.txt', $entries[ $identifier ]['url'] );
 		$this->assertSame( Ard_Catalog::LLMS_TXT_MEDIA_TYPE, $entries[ $identifier ]['type'] );
@@ -96,7 +96,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$entries = $this->index_entries_by_identifier( $this->invoke_generate_content()['entries'] );
 
 		// Assert
-		$identifier = 'urn:air:' . $this->get_host() . ':skills:agent-skills';
+		$identifier = 'urn:air:' . $this->get_host() . ':agent-skills:skills';
 		$this->assertArrayHasKey( $identifier, $entries );
 		$this->assertSame( $home . '.well-known/agent-skills', $entries[ $identifier ]['url'] );
 		$this->assertSame( 'application/json', $entries[ $identifier ]['type'] );
@@ -131,7 +131,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 	public function test_generate_content__entries_filter_can_append_an_entry() {
 		// Arrange
 		$custom_entry = [
-			'identifier'  => 'urn:air:' . $this->get_host() . ':mcp:custom',
+			'identifier'  => 'urn:air:' . $this->get_host() . ':custom:mcp',
 			'displayName' => 'Custom MCP server',
 			'type'        => 'application/json',
 			'url'         => trailingslashit( home_url() ) . 'custom.json',
@@ -210,7 +210,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$identifier = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
 
 		// Assert
-		$this->assertSame( 'urn:air:' . $this->get_host() . ':document:llms-txt', $identifier );
+		$this->assertSame( 'urn:air:' . $this->get_host() . ':llms-txt:document', $identifier );
 	}
 
 	public function test_build_identifier__includes_site_path_for_subdirectory_site() {
@@ -223,10 +223,10 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 
 		// Assert
 		remove_filter( 'home_url', $filter );
-		$this->assertSame( 'urn:air:example.com:site-a:document:llms-txt', $identifier );
+		$this->assertSame( 'urn:air:example.com:site-a/llms-txt:document', $identifier );
 	}
 
-	public function test_build_identifier__preserves_path_segments_separately() {
+	public function test_build_identifier__preserves_path_segments_with_slashes() {
 		// Arrange
 		$filter = static fn() => 'https://example.com/team/docs';
 		add_filter( 'home_url', $filter );
@@ -236,7 +236,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 
 		// Assert
 		remove_filter( 'home_url', $filter );
-		$this->assertSame( 'urn:air:example.com:team:docs:document:llms-txt', $identifier );
+		$this->assertSame( 'urn:air:example.com:team/docs/llms-txt:document', $identifier );
 	}
 
 	public function test_build_identifier__distinguishes_slashed_vs_hyphenated_paths() {
@@ -251,8 +251,8 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$identifier_hyphenated = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
 		remove_filter( 'home_url', $filter_hyphenated );
 
-		$this->assertSame( 'urn:air:example.com:team:docs:document:llms-txt', $identifier_slashed );
-		$this->assertSame( 'urn:air:example.com:team-docs:document:llms-txt', $identifier_hyphenated );
+		$this->assertSame( 'urn:air:example.com:team/docs/llms-txt:document', $identifier_slashed );
+		$this->assertSame( 'urn:air:example.com:team-docs/llms-txt:document', $identifier_hyphenated );
 		$this->assertNotSame( $identifier_slashed, $identifier_hyphenated );
 	}
 
@@ -268,8 +268,8 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$identifier_hyphenated = Ard_Catalog::build_identifier( 'skills', 'agent-skills' );
 		remove_filter( 'home_url', $filter_hyphenated );
 
-		$this->assertSame( 'urn:air:example.com:team:docs:skills:agent-skills', $identifier_slashed );
-		$this->assertSame( 'urn:air:example.com:team-docs:skills:agent-skills', $identifier_hyphenated );
+		$this->assertSame( 'urn:air:example.com:team/docs/agent-skills:skills', $identifier_slashed );
+		$this->assertSame( 'urn:air:example.com:team-docs/agent-skills:skills', $identifier_hyphenated );
 		$this->assertNotSame( $identifier_slashed, $identifier_hyphenated );
 	}
 
@@ -301,7 +301,46 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 
 		// Assert
 		remove_filter( 'home_url', $filter );
-		$this->assertSame( 'urn:air:example.com:caf%C3%A9:%C3%BCber-docs:document:llms-txt', $identifier );
+		$this->assertSame( 'urn:air:example.com:caf%C3%A9/%C3%BCber-docs/llms-txt:document', $identifier );
+	}
+
+	public function test_build_identifier__handles_ipv4_address() {
+		// Arrange
+		$filter = static fn() => 'http://192.168.1.100';
+		add_filter( 'home_url', $filter );
+
+		// Act
+		$identifier = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
+
+		// Assert
+		remove_filter( 'home_url', $filter );
+		$this->assertSame( 'urn:air:192.168.1.100:llms-txt:document', $identifier );
+	}
+
+	public function test_build_identifier__handles_ipv6_address() {
+		// Arrange
+		$filter = static fn() => 'http://[2001:db8::1]';
+		add_filter( 'home_url', $filter );
+
+		// Act
+		$identifier = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
+
+		// Assert
+		remove_filter( 'home_url', $filter );
+		$this->assertSame( 'urn:air:2001-db8--1:llms-txt:document', $identifier );
+	}
+
+	public function test_build_identifier__drops_port_from_host() {
+		// Arrange
+		$filter = static fn() => 'http://example.com:8080';
+		add_filter( 'home_url', $filter );
+
+		// Act
+		$identifier = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
+
+		// Assert
+		remove_filter( 'home_url', $filter );
+		$this->assertSame( 'urn:air:example.com:llms-txt:document', $identifier );
 	}
 
 	public function test_is_applicable__returns_false_when_physical_catalog_exists_in_public_home_directory() {
@@ -356,7 +395,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 
 		// Assert
 		$entries = $this->index_entries_by_identifier( $content['entries'] );
-		$openapi_identifier = 'urn:air:' . $this->get_host() . ':api:openapi';
+		$openapi_identifier = 'urn:air:' . $this->get_host() . ':openapi:api';
 		$this->assertArrayHasKey( $openapi_identifier, $entries );
 		$this->assertSame( 'OpenAPI', $entries[ $openapi_identifier ]['displayName'] );
 		$this->assertStringContainsString( '/openapi.json', $entries[ $openapi_identifier ]['url'] );
@@ -376,7 +415,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 
 		// Assert
 		$entries = $this->index_entries_by_identifier( $content['entries'] );
-		$openapi_identifier = 'urn:air:' . $this->get_host() . ':api:openapi';
+		$openapi_identifier = 'urn:air:' . $this->get_host() . ':openapi:api';
 		$this->assertArrayNotHasKey( $openapi_identifier, $entries );
 
 		remove_all_filters( 'pre_option_permalink_structure' );
