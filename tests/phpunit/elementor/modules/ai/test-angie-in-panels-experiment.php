@@ -358,7 +358,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 	}
 
 	public function angie_plugin_active_provider(): array {
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":false';
 
 		return [
 			'angie plugin active' => [ [ 'angie/angie.php' ], '{"isAngiePluginActive":true,"showEntryPoints":true,' . $shared_flags . '}' ],
@@ -385,7 +385,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
@@ -413,7 +413,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],

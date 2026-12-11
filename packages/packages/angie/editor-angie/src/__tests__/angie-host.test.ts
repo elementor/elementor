@@ -273,6 +273,31 @@ describe( 'editor angie host', () => {
 		} );
 	} );
 
+	it( 'opens the consent modal instead of the SDK when consent is missing', async () => {
+		// Arrange
+		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: false };
+		const createWidgetListener = jest.fn();
+		window.addEventListener( 'elementor/editor/create-widget', createWidgetListener );
+
+		// Act
+		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
+
+		// Assert
+		expect( createWidgetListener ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				detail: {
+					entry_point: 'editor_entry_point',
+					prompt: 'Write a heading',
+					mode: AngieInteractionMode.ASK,
+				},
+			} )
+		);
+		expect( mockLoadSidebarV2 ).not.toHaveBeenCalled();
+		expect( mockTriggerAngie ).not.toHaveBeenCalled();
+
+		window.removeEventListener( 'elementor/editor/create-widget', createWidgetListener );
+	} );
+
 	it( 'waits for the SDK to be ready before setting the mode and triggering the prompt', async () => {
 		let resolveReady: () => void = () => {};
 		mockWaitForReady.mockReturnValueOnce(

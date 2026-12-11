@@ -254,6 +254,7 @@ class Module extends BaseModule {
 			'isUserDisabled' => self::is_current_user_ai_disabled(),
 			'isBlockedBySite' => self::is_ai_blocked_by_site(),
 			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
+			'canSaveSiteConsent' => current_user_can( 'manage_options' ),
 		] );
 	}
 
