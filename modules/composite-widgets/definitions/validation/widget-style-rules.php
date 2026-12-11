@@ -76,7 +76,7 @@ class Widget_Style_Rules {
 
 	private function get_style_parser(): Style_Parser {
 		if ( null === $this->style_parser ) {
-			$this->style_parser = Style_Parser::make( Style_Schema::get() );
+			$this->style_parser = Style_Parser::make( Style_Schema::get() )->with_strict_props();
 		}
 
 		return $this->style_parser;
