@@ -54,6 +54,10 @@
 
 	&__good-to-go-footer {
 		justify-content: end;
+
+		&:has(.e-onboarding__footer-start) {
+			justify-content: space-between;
+		}
 	}
 }
 
