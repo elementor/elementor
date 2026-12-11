@@ -10,6 +10,9 @@ type SaveAngieConsentOptions = {
 	saveSiteConsent?: boolean;
 };
 
+// Deprecated BC shim: the canonical `saveAngieConsent` moved to `@elementor/ai-consent-modal` in 4.5.0,
+// but `elementorV2.editorMcp.saveAngieConsent` has been a public global since 4.2.0. This copy is kept
+// so third-party code calling the global keeps working; prefer `@elementor/ai-consent-modal` going forward.
 export const saveAngieConsent = async ( { saveSiteConsent = true }: SaveAngieConsentOptions = {} ): Promise< void > => {
 	const requests = [
 		apiFetch( {

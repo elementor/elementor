@@ -1,8 +1,8 @@
+jest.mock( '@wordpress/api-fetch', () => jest.fn() );
+
 import apiFetch from '@wordpress/api-fetch';
 
 import { saveAngieConsent } from '../save-angie-consent';
-
-jest.mock( '@wordpress/api-fetch', () => jest.fn( () => Promise.resolve() ) );
 
 describe( 'saveAngieConsent', () => {
 	beforeEach( () => {
@@ -33,7 +33,7 @@ describe( 'saveAngieConsent', () => {
 		expect( editorAngie.hasConsent ).toBe( true );
 	} );
 
-	it( 'skips the site-consent route when saveSiteConsent is false', async () => {
+	it( 'only posts to user consent REST route when saveSiteConsent is false', async () => {
 		// Arrange
 		const editorAngie = { hasConsent: false };
 		( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = editorAngie;
@@ -42,13 +42,14 @@ describe( 'saveAngieConsent', () => {
 		await saveAngieConsent( { saveSiteConsent: false } );
 
 		// Assert
-		expect( apiFetch ).not.toHaveBeenCalledWith(
-			expect.objectContaining( { path: '/elementor/v1/ai/site-consent' } )
-		);
+		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
 		expect( apiFetch ).toHaveBeenCalledWith( {
 			path: '/elementor/v1/ai/consent',
 			method: 'POST',
 		} );
+		expect( apiFetch ).not.toHaveBeenCalledWith(
+			expect.objectContaining( { path: '/elementor/v1/ai/site-consent' } )
+		);
 		expect( editorAngie.hasConsent ).toBe( true );
 	} );
 } );

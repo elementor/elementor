@@ -10,6 +10,7 @@ use Elementor\Api;
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
 use Elementor\Core\Kits\Documents\Kit;
+use Elementor\Core\Utils\Assets_Translation_Loader;
 use Elementor\Core\Utils\Exceptions;
 use Elementor\Core\Utils\Hints;
 use Elementor\Modules\Agents\AdminMenuItems\Editor_One_Agent_Access_Menu;
@@ -91,6 +92,12 @@ class Module extends BaseModule {
 	const ADMIN_BAR_ANGIE_TOGGLE_ID = 'elementor-angie-toggle';
 
 	const ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE = 'e-admin-angie-toggle';
+
+	const ADMIN_ANGIE_TOGGLE_CONFIG_OBJECT_NAME = 'elementorAdminAngieToggleConfig';
+
+	const ADMIN_ANGIE_CONSENT_MODAL_PACKAGE = 'ai-consent-modal';
+
+	const ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE = 'elementor-v2-ai-consent-modal';
 
 	const ADMIN_BAR_ANGIE_TOGGLE_PRIORITY = 999;
 
@@ -308,10 +315,47 @@ class Module extends BaseModule {
 			return;
 		}
 
+		$this->register_admin_package( self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE );
+
 		wp_enqueue_script(
 			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
 			$this->get_js_assets_url( 'admin-angie-toggle' ),
-			[],
+			[ 'react', 'react-dom', 'elementor-v2-ui', self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE, 'wp-api-fetch' ],
+			ELEMENTOR_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
+			self::ADMIN_ANGIE_TOGGLE_CONFIG_OBJECT_NAME,
+			[
+				'hasConsent'         => Ai_Module::is_ai_assistant_enabled(),
+				'canSaveSiteConsent' => current_user_can( 'manage_options' ),
+			]
+		);
+
+		Assets_Translation_Loader::for_handles(
+			[ self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE, self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE ],
+			'elementor'
+		);
+	}
+
+	private function register_admin_package( string $package ): void {
+		if ( wp_script_is( self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE, 'registered' ) ) {
+			return;
+		}
+
+		$config = include ELEMENTOR_ASSETS_PATH . "js/packages/{$package}/{$package}.asset.php";
+		$suffix = Utils::is_script_debug() ? '' : '.min';
+
+		if ( ! is_array( $config ) ) {
+			return;
+		}
+
+		wp_register_script(
+			$config['handle'],
+			ELEMENTOR_ASSETS_URL . "js/packages/{$package}/{$package}{$suffix}.js",
+			$config['deps'],
 			ELEMENTOR_VERSION,
 			true
 		);
@@ -337,9 +381,20 @@ class Module extends BaseModule {
 			return false;
 		}
 
+		if ( ! Ai_Module::is_ai_in_panels_active() ) {
+			return false;
+		}
+
+		if ( Ai_Module::is_current_user_ai_disabled() || Ai_Module::is_ai_blocked_by_site() ) {
+			return false;
+		}
+
+		if ( ! Ai_Module::has_site_consent() && ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+
 		return is_admin()
 			&& current_user_can( 'edit_posts' )
-			&& Ai_Module::is_ai_assistant_enabled()
 			&& ! Hints::is_plugin_active( 'angie' );
 	}
 

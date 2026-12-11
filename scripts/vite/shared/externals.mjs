@@ -14,6 +14,7 @@ export const BASE_EXTERNALS = {
 	'@elementor/router': 'elementorAppPackages.router',
 	'@elementor/ui': 'elementorV2.ui',
 	'@elementor/icons': 'elementorV2.icons',
+	'@elementor/ai-consent-modal': 'elementorV2.aiConsentModal',
 	'@elementor/editor-app-bar': 'elementorV2.editorAppBar',
 	'@elementor/editor-ui': 'elementorV2.editorUi',
 	'@elementor/editor-v1-adapters': 'elementorV2.editorV1Adapters',
