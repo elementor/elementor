@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import Layout from '../components/layout/layout';
 import GoodToGoContentA from '../components/good-to-go-content-a';
+import { isChoosePathFlow } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 
 export default function GoodToGo() {
@@ -18,7 +19,7 @@ export default function GoodToGo() {
 
 	return (
 		<Layout pageId={ pageId }>
-			<GoodToGoContentA skipButton={ skipButton } />
+			<GoodToGoContentA skipButton={ skipButton } backButton={ isChoosePathFlow() } />
 		</Layout>
 	);
 }
