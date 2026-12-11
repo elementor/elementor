@@ -311,7 +311,7 @@ class Module extends BaseModule {
 		wp_enqueue_script(
 			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
 			$this->get_js_assets_url( 'admin-angie-toggle' ),
-			[],
+			[ 'wp-api-fetch' ],
 			ELEMENTOR_VERSION,
 			true
 		);

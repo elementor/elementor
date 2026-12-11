@@ -21,6 +21,7 @@ import {
 import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
+	fetchAdminSessionToken,
 	getAdminAngieSdkState,
 	SHARED_SDK_STATE_KEY,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
@@ -75,6 +76,7 @@ const bootSdk = () => {
 			},
 			callbacks: {
 				onToggle: saveSidebarState,
+				getSessionToken: fetchAdminSessionToken,
 			},
 			widgetConfig: {
 				localServers: {

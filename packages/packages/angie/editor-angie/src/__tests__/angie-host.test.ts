@@ -177,6 +177,9 @@ describe( 'editor angie host', () => {
 					skipLoading: true,
 				},
 			},
+			callbacks: {
+				getSessionToken: expect.any( Function ),
+			},
 		} );
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( iframe, true );
 		expect( mockWpSearchMcpServer ).toHaveBeenCalledWith( {

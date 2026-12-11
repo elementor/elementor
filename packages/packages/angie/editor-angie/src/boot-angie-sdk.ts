@@ -10,6 +10,7 @@ import {
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
+import { fetchSessionToken } from './session-token';
 
 export { EDITOR_ANGIE_APP_ID };
 export const EDITOR_ANGIE_CONTAINER_ID = 'elementor-editor-angie';
@@ -62,6 +63,7 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			skipLoading: true,
 		},
 	},
+	callbacks: { getSessionToken: fetchSessionToken },
 } );
 
 export const openAngieIframe = () => {
