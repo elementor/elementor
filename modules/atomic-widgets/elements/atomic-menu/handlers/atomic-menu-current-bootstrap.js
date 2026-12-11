@@ -1,0 +1,174 @@
+// Runs before the handler bundle loads, so it mirrors url-matcher.js and the current handler instead of importing them.
+// The parity tests in atomic-menu-current-handler.test.js pin both sides together.
+( function() {
+	var MENU_SELECTOR = '[data-element_type="e-menu"]';
+	var ITEM_SELECTOR = '[data-element_type="e-menu-item"]';
+	var ENTRY_SELECTOR = '[data-element_type="e-menu-entry"]';
+	var SUBMENU_SELECTOR = '[data-element_type="e-menu-submenu"]';
+	var CURRENT_SOURCE_SELECTOR = ITEM_SELECTOR + '[aria-current], ' + SUBMENU_SELECTOR + ' a[aria-current]';
+	var CURRENT_CLASS = 'e--current';
+	var ANCESTOR_CLASS = 'e--current-ancestor';
+	var SUPPORTED_PROTOCOLS = [ 'http:', 'https:' ];
+	var IGNORED_PARAM_PREFIX = 'utm_';
+	var IGNORED_PARAMS = [ 'fbclid', 'gclid', 'elementor-preview', 'ver', 'preview', 'preview_id', 'preview_nonce' ];
+	// An ampersand written as an escape, so content filters cannot rewrite it.
+	var PARAM_SEPARATOR = '\x26';
+
+	function parseUrl( href, base ) {
+		var url;
+
+		if ( ! href ) {
+			return null;
+		}
+
+		try {
+			url = new URL( href, base );
+		} catch ( error ) {
+			return null;
+		}
+
+		return -1 === SUPPORTED_PROTOCOLS.indexOf( url.protocol ) ? null : url;
+	}
+
+	function isIgnoredParam( key ) {
+		return -1 !== IGNORED_PARAMS.indexOf( key ) || 0 === key.indexOf( IGNORED_PARAM_PREFIX );
+	}
+
+	function comparableParams( params ) {
+		var pairs = [];
+
+		params.forEach( function( value, key ) {
+			if ( ! isIgnoredParam( key ) ) {
+				pairs.push( key + '=' + value );
+			}
+		} );
+
+		return pairs.sort().join( PARAM_SEPARATOR );
+	}
+
+	function normalizeHost( url ) {
+		return url.host.toLowerCase().replace( /^www\./, '' );
+	}
+
+	function normalizePath( url ) {
+		return url.pathname.replace( /^\/+|\/+$/g, '' );
+	}
+
+	function isSamePage( link, page ) {
+		if ( normalizeHost( link ) !== normalizeHost( page ) ) {
+			return false;
+		}
+
+		if ( normalizePath( link ) !== normalizePath( page ) ) {
+			return false;
+		}
+
+		return comparableParams( link.searchParams ) === comparableParams( page.searchParams );
+	}
+
+	function isCurrentPageLink( href, pageUrl ) {
+		if ( 0 === String( href ).trim().indexOf( '#' ) ) {
+			return false;
+		}
+
+		var link = parseUrl( href, pageUrl );
+		var page = parseUrl( pageUrl, pageUrl );
+
+		if ( ! link || ! page || '' !== link.hash ) {
+			return false;
+		}
+
+		return isSamePage( link, page );
+	}
+
+	function isMenuLink( link, menu ) {
+		if ( link.closest( MENU_SELECTOR ) !== menu ) {
+			return false;
+		}
+
+		if ( link.matches( ITEM_SELECTOR ) ) {
+			return true;
+		}
+
+		return null !== link.closest( SUBMENU_SELECTOR );
+	}
+
+	function parentEntry( entry ) {
+		return entry.parentElement ? entry.parentElement.closest( ENTRY_SELECTOR ) : null;
+	}
+
+	function isInOwnSubmenu( link, ownEntry ) {
+		var submenu = link.closest( SUBMENU_SELECTOR );
+
+		return submenu ? submenu.closest( ENTRY_SELECTOR ) === ownEntry : false;
+	}
+
+	function getAncestorEntries( link ) {
+		var ownEntry = link.closest( ENTRY_SELECTOR );
+		var entries = [];
+
+		if ( ! ownEntry ) {
+			return entries;
+		}
+
+		var entry = isInOwnSubmenu( link, ownEntry ) ? ownEntry : parentEntry( ownEntry );
+
+		while ( entry ) {
+			entries.push( entry );
+			entry = parentEntry( entry );
+		}
+
+		return entries;
+	}
+
+	function getEntryItem( entry ) {
+		return Array.from( entry.children ).find( function( child ) {
+			return child.matches( ITEM_SELECTOR );
+		} );
+	}
+
+	function markCurrentAncestors( menu, link ) {
+		getAncestorEntries( link ).forEach( function( entry ) {
+			var item = getEntryItem( entry );
+
+			if ( ! item || item.closest( MENU_SELECTOR ) !== menu ) {
+				return;
+			}
+
+			item.classList.add( ANCESTOR_CLASS );
+		} );
+	}
+
+	function markPageLink( link ) {
+		if ( link.matches( ITEM_SELECTOR ) ) {
+			link.classList.add( CURRENT_CLASS );
+		}
+
+		link.setAttribute( 'aria-current', 'page' );
+	}
+
+	function markPageLinks( menu, pageUrl ) {
+		Array.from( menu.querySelectorAll( 'a[href]' ) ).forEach( function( link ) {
+			if ( ! isMenuLink( link, menu ) ) {
+				return;
+			}
+
+			if ( isCurrentPageLink( link.getAttribute( 'href' ), pageUrl ) ) {
+				markPageLink( link );
+			}
+		} );
+
+		Array.from( menu.querySelectorAll( CURRENT_SOURCE_SELECTOR ) ).forEach( function( link ) {
+			markCurrentAncestors( menu, link );
+		} );
+	}
+
+	var script = document.currentScript;
+	var menu = script ? script.previousElementSibling : null;
+
+	if ( ! menu || ! menu.matches( MENU_SELECTOR ) ) {
+		return;
+	}
+
+	markPageLinks( menu, window.location.href );
+}() );

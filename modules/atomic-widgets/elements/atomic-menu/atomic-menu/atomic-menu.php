@@ -432,6 +432,37 @@ class Atomic_Menu extends Atomic_Element_Base {
 		];
 	}
 
+	/**
+	 * Marks the links to the current page before the first paint. It is printed after the menu, so it runs while the menu is parsed,
+	 * and it contains no ampersand: content filters rewrite a literal `&` in the HTML, which breaks the script.
+	 */
+	public static function get_current_bootstrap_script(): string {
+		$source = self::get_current_bootstrap_source();
+
+		return $source ? wp_get_inline_script_tag( $source ) : '';
+	}
+
+	/**
+	 * Replaces Atomic_Element_Base::after_render(), which would print a second closing tag for the nav.
+	 */
+	public function after_render() {
+		$source = self::get_current_bootstrap_source();
+
+		if ( $source ) {
+			wp_print_inline_script_tag( $source );
+		}
+	}
+
+	private static function get_current_bootstrap_source(): string {
+		static $source = null;
+
+		if ( null === $source ) {
+			$source = (string) Utils::file_get_contents( __DIR__ . '/../handlers/atomic-menu-current-bootstrap.js' );
+		}
+
+		return $source;
+	}
+
 	protected function get_template_extra_context(): array {
 		return [
 			'default_collapse_breakpoint' => self::get_default_collapse_breakpoint(),
