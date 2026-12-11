@@ -139,6 +139,77 @@ describe( 'toScanResult', () => {
 		] );
 	} );
 
+	it( 'opens the commerce stage for a Commerce task check, whatever its layer', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'pricing-info', label: 'Pricing info', layer: 'accessibility', task: 'Commerce', status: 'fail', scorable: true },
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'pass', scorable: true },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', task: 'Commerce', status: 'fail', scorable: false },
+			],
+		};
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.stages ).toContainEqual( { id: STAGE_COMMERCE, earned: 1, total: 3 } );
+		expect( result.checks.map( ( check ) => check.stage ) ).toEqual( [ STAGE_COMMERCE, STAGE_COMMERCE ] );
+	} );
+
+	it( 'counts unscorable payments checks with a result in the commerce stage', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'mpp-support', label: 'MPP', layer: 'payments', status: 'fail', scorable: false },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'pass', scorable: false },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'neutral', scorable: false },
+			],
+		};
+
+		// Act
+		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
+
+		// Assert
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 1, total: 2 } );
+	} );
+
+	it( 'keeps the commerce stage coming soon when its checks are neutral or pending', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'neutral', scorable: false },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'pending', scorable: false },
+			],
+		};
+
+		// Act
+		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
+
+		// Assert
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true } );
+	} );
+
+	it( 'keeps the commerce stage coming soon when its checks are not applicable', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'na', scorable: false },
+				{ id: 'sitemap', label: 'Sitemap', layer: 'accessibility', task: 'Find', status: 'pass', scorable: true },
+			],
+		};
+
+		// Act
+		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
+
+		// Assert
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true } );
+	} );
+
 	it( 'counts passed over scorable checks per task, regardless of layer', () => {
 		// Arrange
 		const report = {
