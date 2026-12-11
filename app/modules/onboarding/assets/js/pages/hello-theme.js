@@ -21,9 +21,10 @@ const getContinueButtonText = ( isHelloThemeActivated ) => {
 export default function HelloTheme() {
 	const { state, updateState, getStateObjectToUpdate } = useContext( OnboardingContext ),
 		{ ajaxState: activateHelloThemeAjaxState, setAjax: setActivateHelloThemeAjaxState } = useAjax(),
-		// Allow navigating back to this screen if it was completed in the onboarding.
-		[ helloInstalledInOnboarding, setHelloInstalledInOnboarding ] = useState( false ),
 		[ isInstalling, setIsInstalling ] = useState( false );
+
+	// Allow navigating back to this screen if Hello was installed during this onboarding session.
+	const helloInstalledInSession = state.helloInstalledInSession;
 
 	const noticeStateSuccess = useMemo( () => ( {
 		type: 'success',
@@ -49,7 +50,7 @@ export default function HelloTheme() {
 	 * and skipped.
 	 */
 	useEffect( () => {
-		if ( isChoosePathFlow() && ! helloInstalledInOnboarding && state.isHelloThemeActivated ) {
+		if ( isChoosePathFlow() && ! helloInstalledInSession && state.isHelloThemeActivated ) {
 			if ( ! hasAutoSkippedRef.current ) {
 				hasAutoSkippedRef.current = true;
 
@@ -61,7 +62,7 @@ export default function HelloTheme() {
 			return;
 		}
 
-		if ( ! helloInstalledInOnboarding && state.isHelloThemeActivated ) {
+		if ( ! helloInstalledInSession && state.isHelloThemeActivated ) {
 			const stateToUpdate = getStateObjectToUpdate( state, 'steps', pageId, 'completed' );
 
 			updateState( stateToUpdate );
@@ -71,7 +72,7 @@ export default function HelloTheme() {
 
 		OnboardingEventTracking.setupAllUpgradeButtons( state.currentStep );
 		OnboardingEventTracking.onStepLoad( 2 );
-	}, [ getStateObjectToUpdate, goToNextScreen, helloInstalledInOnboarding, navigate, nextStep, pageId, state, updateState ] );
+	}, [ getStateObjectToUpdate, goToNextScreen, helloInstalledInSession, navigate, nextStep, pageId, state, updateState ] );
 
 	useEffect( () => {
 		const updatedButtonText = getContinueButtonText( state.isHelloThemeActivated );
@@ -113,10 +114,9 @@ export default function HelloTheme() {
 		const stateToUpdate = getStateObjectToUpdate( state, 'steps', pageId, 'completed' );
 
 		stateToUpdate.isHelloThemeActivated = true;
+		stateToUpdate.helloInstalledInSession = true;
 
 		updateState( stateToUpdate );
-
-		setHelloInstalledInOnboarding( true );
 
 		OnboardingEventTracking.sendThemeInstalled( 'hello' );
 

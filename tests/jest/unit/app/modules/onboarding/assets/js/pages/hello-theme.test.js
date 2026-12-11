@@ -39,9 +39,10 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tr
 } ) );
 
 describe( 'HelloTheme page routing', () => {
-	const createContextValue = ( isHelloThemeActivated ) => ( {
+	const createContextValue = ( isHelloThemeActivated, helloInstalledInSession = false ) => ( {
 		state: {
 			isHelloThemeActivated,
+			helloInstalledInSession,
 			isHelloThemeInstalled: isHelloThemeActivated,
 			currentStep: 'hello',
 			steps: { hello: false },
@@ -50,7 +51,7 @@ describe( 'HelloTheme page routing', () => {
 		getStateObjectToUpdate: ( s, a, b, v ) => ( { ...s, [ a ]: { ...s[ a ], [ b ]: v } } ),
 	} );
 
-	const renderPage = ( variant, isHelloThemeActivated ) => {
+	const renderPage = ( variant, isHelloThemeActivated, helloInstalledInSession = false ) => {
 		global.elementorAppConfig = { onboarding: { flow: { variant, isMcpAvailable: true }, eventPlacement: 'onboarding' } };
 
 		const ui = ( value ) => (
@@ -59,9 +60,9 @@ describe( 'HelloTheme page routing', () => {
 			</OnboardingContext.Provider>
 		);
 
-		const view = render( ui( createContextValue( isHelloThemeActivated ) ) );
+		const view = render( ui( createContextValue( isHelloThemeActivated, helloInstalledInSession ) ) );
 
-		return { ...view, rerenderWithNewState: () => view.rerender( ui( createContextValue( isHelloThemeActivated ) ) ) };
+		return { ...view, rerenderWithNewState: () => view.rerender( ui( createContextValue( isHelloThemeActivated, helloInstalledInSession ) ) ) };
 	};
 
 	beforeEach( () => {
@@ -88,6 +89,13 @@ describe( 'HelloTheme page routing', () => {
 
 		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
 		expect( OnboardingEventTracking.onStepLoad ).not.toHaveBeenCalledWith( 2 );
+	} );
+
+	it( 'does not auto-skip when Hello was installed this session', () => {
+		renderPage( 'choice_after_theme', true, true );
+
+		expect( mockNavigate ).not.toHaveBeenCalled();
+		expect( mockLayoutProps.nextStep ).toBe( 'choosePath' );
 	} );
 
 	it( 'auto-skips to chooseFeatures with replace in choice_after_connect', () => {
