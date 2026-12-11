@@ -6,6 +6,7 @@ use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Validators\Breakpoints_Value as BreakpointsValueValidator;
 use Elementor\Modules\Interactions\Validators\Code_Effect_Value;
 use Elementor\Modules\Interactions\Validators\Custom_Effect_Value;
+use Elementor\Modules\Interactions\Validators\Event_Value;
 use Elementor\Modules\Interactions\Validators\String_Value as StringValueValidator;
 use Elementor\Modules\Interactions\Validators\Trigger_Value as TriggerValueValidator;
 
@@ -75,27 +76,6 @@ class Validation {
 		return $elements;
 	}
 
-	private function decode_interactions( $interactions ) {
-		if ( is_array( $interactions ) ) {
-			if ( isset( $interactions['items']['$$type'] ) && 'array' === $interactions['items']['$$type'] ) {
-				return isset( $interactions['items']['value'] ) ? $interactions['items']['value'] : [];
-			}
-			return isset( $interactions['items'] ) ? $interactions['items'] : [];
-		}
-
-		if ( is_string( $interactions ) ) {
-			$decoded = json_decode( $interactions, true );
-			if ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) {
-				if ( isset( $decoded['items']['$$type'] ) && 'array' === $decoded['items']['$$type'] ) {
-					return isset( $decoded['items']['value'] ) ? $decoded['items']['value'] : [];
-				}
-				return isset( $decoded['items'] ) ? $decoded['items'] : [];
-			}
-		}
-
-		return [];
-	}
-
 	private function increment_interactions_counter_for( $element_id ) {
 		if ( ! array_key_exists( $element_id, $this->elements_to_interactions_counter ) ) {
 			$this->elements_to_interactions_counter[ $element_id ] = 0;
@@ -112,7 +92,7 @@ class Validation {
 			'version' => 1,
 		];
 
-		$list_of_interactions = $this->decode_interactions( $interactions );
+		$list_of_interactions = Interactions_Decoder::get_items( $interactions );
 
 		foreach ( $list_of_interactions as $interaction ) {
 			$interaction = $this->with_stored_code_effect( $interaction );
@@ -167,7 +147,7 @@ class Validation {
 			return false;
 		}
 
-		return true;
+		return Event_Value::is_valid( $value );
 	}
 
 	private function with_stored_code_effect( $item ) {
@@ -188,33 +168,62 @@ class Validation {
 		}
 
 		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
-		$stored_code_effect = $this->find_stored_code_effect( $item, $incoming_code_effect );
+		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
-		if ( null === $stored_code_effect ) {
+		if ( null === $stored_item ) {
 			return null;
 		}
 
-		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $stored_code_effect, $incoming_code_effect );
+		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $this->get_code_effect( $stored_item ), $incoming_code_effect );
+
+		return $this->with_stored_event_fields( $item, $stored_item );
+	}
+
+	private function with_stored_event_fields( array $item, array $stored_item ): array {
+		$animation = $item['value']['animation']['value'];
+		$stored_animation = $stored_item['value']['animation']['value'] ?? [];
+
+		unset( $animation[ Event_Value::FIRES_EVENT_KEY ] );
+
+		if ( isset( $stored_animation[ Event_Value::FIRES_EVENT_KEY ] ) ) {
+			$animation[ Event_Value::FIRES_EVENT_KEY ] = $stored_animation[ Event_Value::FIRES_EVENT_KEY ];
+		}
+
+		if ( $this->is_same_interaction( $item, $stored_item ) && ! isset( $animation[ Event_Value::EVENT_KEY ] ) && isset( $stored_animation[ Event_Value::EVENT_KEY ] ) ) {
+			$animation[ Event_Value::EVENT_KEY ] = $stored_animation[ Event_Value::EVENT_KEY ];
+		}
+
+		$item['value']['animation']['value'] = $animation;
 
 		return $item;
 	}
 
-	private function find_stored_code_effect( array $item, $incoming_code_effect ): ?array {
+	private function is_same_interaction( array $item, array $stored_item ): bool {
+		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+
+		return is_string( $interaction_id ) && ( $stored_item['value']['interaction_id']['value'] ?? null ) === $interaction_id;
+	}
+
+	private function find_stored_code_effect_item( array $item, $incoming_code_effect ): ?array {
 		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
 
 		if ( is_string( $interaction_id ) && isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
-			return $this->get_code_effect( $this->stored_code_effect_items[ $interaction_id ] );
+			return $this->stored_code_effect_items[ $interaction_id ];
 		}
 
-		foreach ( $this->stored_code_effect_items as $stored_item ) {
-			$stored_code_effect = $this->get_code_effect( $stored_item );
+		$same_definition_items = array_filter( $this->stored_code_effect_items, fn( $stored_item ) => Code_Effect_Editable_Values::has_same_definition( $this->get_code_effect( $stored_item ), $incoming_code_effect ) );
 
-			if ( Code_Effect_Editable_Values::has_same_definition( $stored_code_effect, $incoming_code_effect ) ) {
-				return $stored_code_effect;
+		return $this->prefer_same_fired_event( $same_definition_items, Event_Value::get_fired_event( $item['value'] ) );
+	}
+
+	private function prefer_same_fired_event( array $stored_items, ?string $fired_event ): ?array {
+		foreach ( $stored_items as $stored_item ) {
+			if ( null !== $fired_event && Event_Value::get_fired_event( $stored_item['value'] ?? [] ) === $fired_event ) {
+				return $stored_item;
 			}
 		}
 
-		return null;
+		return empty( $stored_items ) ? null : reset( $stored_items );
 	}
 
 	private function get_code_effect( array $item ): array {

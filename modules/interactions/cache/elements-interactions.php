@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\Interactions\Cache;
 
+use Elementor\Modules\Interactions\Interactions_Decoder;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -52,7 +54,7 @@ class Elements_Interactions {
 			return null;
 		}
 
-		$interactions_value = $this->decode_interactions( $element['interactions'] );
+		$interactions_value = Interactions_Decoder::decode( $element['interactions'] );
 
 		if ( ! is_array( $interactions_value ) ) {
 			return null;
@@ -63,17 +65,5 @@ class Elements_Interactions {
 		}
 
 		return $interactions_value['items'];
-	}
-
-	private function decode_interactions( $source ) {
-		if ( is_string( $source ) ) {
-			$decoded = json_decode( $source, true );
-
-			if ( JSON_ERROR_NONE === json_last_error() && is_array( $decoded ) ) {
-				return $decoded;
-			}
-		}
-
-		return $source;
 	}
 }
