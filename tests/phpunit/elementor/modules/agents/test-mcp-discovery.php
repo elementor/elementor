@@ -195,11 +195,24 @@ class Test_Mcp_Discovery extends Elementor_Test_Base {
 		// Assert
 		$this->assertCount( 1, $entries );
 		$this->assertSame( 'urn:air:' . $host . ':server:elementor-mcp', $entries[0]['identifier'] );
-		$this->assertSame( 'application/json', $entries[0]['type'] );
+		$this->assertSame( 'application/mcp-server-card+json', $entries[0]['type'] );
 		$this->assertSame( Mcp_Discovery::get_server_card_url(), $entries[0]['url'] );
 		$this->assertNotEmpty( $entries[0]['displayName'] );
 		$this->assertNotEmpty( $entries[0]['description'] );
 		$this->assertNotEmpty( $entries[0]['representativeQueries'] );
+	}
+
+	public function test_server_card_endpoint__returns_correct_content_type() {
+		// Arrange
+		$this->activate_mcp();
+		$this->init_rest_server();
+
+		// Act
+		$response = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', self::CARD_ROUTE ) );
+
+		// Assert
+		$this->assertSame( self::HTTP_OK, $response->get_status() );
+		$this->assertSame( 'application/mcp-server-card+json', $response->get_headers()['Content-Type'] );
 	}
 
 	public function test_llms_txt__includes_mcp_server_url_when_active() {

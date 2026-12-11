@@ -1,0 +1,1013 @@
+<?php
+
+namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
+
+use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Components\Discovery\Representative_Queries_Builder;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Catalog;
+use Elementor\Modules\Agents\Content_Generator;
+use Elementor\Modules\Agents\Module;
+use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
+use Elementor\Plugin;
+use ElementorEditorTesting\Elementor_Test_Base;
+
+/**
+ * Testable subclass with WooCommerce mocking via protected seams
+ */
+class Testable_Representative_Queries_Builder extends Representative_Queries_Builder {
+	private bool $mock_woo_active = false;
+	private array $mock_product_cats = [];
+
+	public function set_woocommerce_active( bool $active ): void {
+		$this->mock_woo_active = $active;
+	}
+
+	public function set_mock_product_categories( array $cats ): void {
+		$this->mock_product_cats = $cats;
+	}
+
+	protected function is_woocommerce_active(): bool {
+		return $this->mock_woo_active;
+	}
+
+	protected function get_product_categories(): array {
+		return $this->mock_product_cats;
+	}
+}
+
+class Test_Representative_Queries extends Elementor_Test_Base {
+
+	private $original_blog_public;
+
+	private Module $module;
+
+	private Agent_Ready_Settings $settings;
+
+	private Ard_Catalog $ard_catalog;
+
+	public function setUp(): void {
+		parent::setUp();
+		$this->original_blog_public = get_option( 'blog_public' );
+
+		wp_set_current_user( $this->factory()->get_administrator_user()->ID );
+
+		Module::reset_physical_file_cache();
+
+		delete_option( Agent_Ready_Settings::OPTION );
+		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
+		delete_transient( 'elementor_agents_wk_ard_catalog' );
+
+		if ( is_multisite() ) {
+			wp_cache_flush();
+			wp_cache_delete( 'alloptions', 'options' );
+		}
+
+		$this->module = Plugin::$instance->modules_manager->get_modules( 'agents' );
+
+		if ( ! $this->module ) {
+			$this->fail( 'Agents module not loaded in test environment' );
+		}
+
+		$this->settings = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
+		$this->settings->ensure_option_exists();
+		$this->settings->activate();
+		$this->ard_catalog = new Ard_Catalog( $this->module );
+	}
+
+	public function tearDown(): void {
+		update_option( 'blog_public', $this->original_blog_public );
+		delete_transient( 'elementor_agents_wk_ard_catalog' );
+		delete_option( Agent_Ready_Settings::OPTION );
+		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
+		delete_option( 'wpseo_taxonomy_meta' );
+		delete_option( 'wpseo_titles' );
+		delete_option( 'rank-math-options-titles' );
+		delete_option( 'seopress_titles_option_name' );
+		delete_option( 'aioseo_options_dynamic' );
+		delete_option( 'aioseo_options' );
+
+		Module::reset_physical_file_cache();
+
+		parent::tearDown();
+	}
+
+	public function test_no_editing_queries_in_any_entry() {
+		if ( ! class_exists( 'Elementor\MCP\Composer\Admin\McpSettingsController' ) ) {
+			$this->markTestSkipped( 'MCP package not available' );
+		}
+
+		if ( ! class_exists( 'Elementor\Modules\Mcp\Module' ) || ! \Elementor\Modules\Mcp\Module::is_active() ) {
+			$this->markTestSkipped( 'MCP module not active' );
+		}
+
+		update_option( \Elementor\MCP\Composer\Admin\McpSettingsController::OPTION_NAME, true );
+
+		if ( ! apply_filters( 'elementor/agents/mcp_server/is_active', false ) ) {
+			$this->markTestSkipped( 'MCP server not active after enabling option' );
+		}
+
+		if ( ! $this->ard_catalog->is_applicable() ) {
+			$this->markTestSkipped( 'ARD catalog not applicable' );
+		}
+
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+		$method->setAccessible( true );
+		$content = $method->invoke( $this->ard_catalog );
+		$entries = $content['entries'] ?? [];
+
+		$identifiers = [];
+		$mcp_entry   = null;
+
+		foreach ( $entries as $entry ) {
+			$identifier = $entry['identifier'] ?? '';
+
+			$this->assertNotEmpty( $identifier, 'Every entry must have an identifier' );
+			$this->assertNotContains( $identifier, $identifiers, "Duplicate identifier found: {$identifier}" );
+
+			$identifiers[] = $identifier;
+
+			if ( 'application/mcp-server-card+json' === ( $entry['type'] ?? '' ) || 'application/json' === ( $entry['type'] ?? '' ) ) {
+				$display_name = $entry['displayName'] ?? '';
+
+				if ( false !== stripos( $display_name, 'mcp' ) || false !== stripos( $display_name, 'elementor' ) ) {
+					$mcp_entry = $entry;
+				}
+			}
+		}
+
+		$this->assertNotNull( $mcp_entry, 'MCP entry must exist in ARD catalog when MCP is active' );
+		$this->assertNotEmpty( $mcp_entry['representativeQueries'] ?? [], 'MCP entry must have representative queries' );
+
+		$mcp_description = strtolower( $mcp_entry['description'] ?? '' );
+		$this->assertStringNotContainsString( 'edit', $mcp_description, 'MCP entry description must not contain "edit"' );
+
+		$editing_patterns = [
+			'edit',
+			'update',
+			'create',
+			'global colors',
+			'global fonts',
+			'landing page',
+			'elementor editor',
+		];
+
+		foreach ( $entries as $entry ) {
+			$queries = $entry['representativeQueries'] ?? [];
+
+			foreach ( $queries as $query ) {
+				$query_lower = strtolower( $query );
+
+				foreach ( $editing_patterns as $pattern ) {
+					$this->assertStringNotContainsString(
+						$pattern,
+						$query_lower,
+						"Entry '{$entry['displayName']}' contains editing query: {$query}"
+					);
+				}
+			}
+		}
+	}
+
+	public function test_blog_site_queries() {
+		update_option( 'blogname', 'Test Blog' );
+		update_option( 'blogdescription', 'A test blog site' );
+
+		$page_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'About Us',
+			'post_status' => 'publish',
+		] );
+
+		$cat_id = $this->factory()->category->create( [
+			'name' => 'Technology',
+			'slug' => 'technology',
+		] );
+
+		$post_id = $this->factory()->post->create( [
+			'post_title'    => 'Tech Article',
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$this->assertGreaterThanOrEqual( 2, count( $queries ), 'Should have at least 2 queries' );
+		$this->assertLessThanOrEqual( 5, count( $queries ), 'Should have at most 5 queries' );
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'Test Blog', $queries_string );
+	}
+
+	public function test_woocommerce_shop_queries_with_stub() {
+		update_option( 'blogname', 'Test Shop' );
+
+		$mock_category = (object) [
+			'term_id' => 123,
+			'name'    => 'Electronics WC Test',
+			'slug'    => 'electronics-wc-test',
+		];
+
+		$builder = new Testable_Representative_Queries_Builder();
+		$builder->set_woocommerce_active( true );
+		$builder->set_mock_product_categories( [ $mock_category ] );
+
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'sell', $queries_string );
+	}
+
+	public function test_empty_site_queries() {
+		update_option( 'blogname', 'Empty Site' );
+		update_option( 'blogdescription', '' );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$this->assertGreaterThanOrEqual( 1, count( $queries ) );
+		$this->assertStringContainsString( 'Empty Site', $queries[0] );
+	}
+
+	public function test_noindex_pages_excluded() {
+		$page_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'Private Page',
+			'post_status' => 'publish',
+		] );
+
+		update_post_meta( $page_id, '_yoast_wpseo_meta-robots-noindex', '1' );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'Private Page', $queries_string );
+	}
+
+	public function test_uncategorized_excluded() {
+		$cat = get_category_by_slug( 'uncategorized' );
+
+		if ( ! $cat ) {
+			$cat_id = $this->factory()->category->create( [
+				'name' => 'Uncategorized',
+				'slug' => 'uncategorized',
+			] );
+		} else {
+			$cat_id = $cat->term_id;
+		}
+
+		$post_id = $this->factory()->post->create( [
+			'post_title'    => 'Test Post',
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'Uncategorized', $queries_string );
+	}
+
+	public function test_blog_public_zero_gives_no_queries() {
+		delete_option( 'blog_public' );
+		add_option( 'blog_public', '0' );
+
+		wp_cache_delete( 'alloptions', 'options' );
+
+		$this->assertEquals( '0', get_option( 'blog_public' ), 'blog_public should be set to 0' );
+
+		update_option( 'blogname', 'Private Site' );
+
+		$this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'About',
+			'post_status' => 'publish',
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$this->assertEmpty( $queries, 'When blog_public is 0, no representative queries should be generated. Got: ' . implode( ', ', $queries ) );
+	}
+
+	public function test_filter_adds_custom_query() {
+		$custom_query = 'Custom query added by filter';
+
+		add_filter( 'elementor/agents/ard/representative_queries', function( $queries, $entry_id, $context ) use ( $custom_query ) {
+			$queries[] = $custom_query;
+			return $queries;
+		}, 10, 3 );
+
+		update_option( 'blogname', 'Filter Test Site' );
+
+		if ( ! $this->ard_catalog->is_applicable() ) {
+			$this->markTestSkipped( 'ARD catalog not applicable' );
+		}
+
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+		$method->setAccessible( true );
+		$content = $method->invoke( $this->ard_catalog );
+		$entries = $content['entries'] ?? [];
+
+		$llms_entry = null;
+
+		foreach ( $entries as $entry ) {
+			if ( 'text/plain' === ( $entry['type'] ?? '' ) ) {
+				$llms_entry = $entry;
+				break;
+			}
+		}
+
+		$this->assertNotNull( $llms_entry, 'llms.txt entry should exist' );
+		$queries = $llms_entry['representativeQueries'] ?? [];
+
+		$this->assertContains( $custom_query, $queries, 'Custom query should be in final llms.txt entry after filter and finalization' );
+	}
+
+	public function test_filter_clamps_to_max_five() {
+		add_filter( 'elementor/agents/ard/representative_queries', function() {
+			return [
+				'Query 1',
+				'Query 2',
+				'Query 3',
+				'Query 4',
+				'Query 5',
+				'Query 6',
+				'Query 7',
+				'Query 8',
+				'Query 9',
+				'Query 10',
+			];
+		} );
+
+		update_option( 'blogname', 'Clamp Test Site' );
+
+		if ( ! $this->ard_catalog->is_applicable() ) {
+			$this->markTestSkipped( 'ARD catalog not applicable' );
+		}
+
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+		$method->setAccessible( true );
+		$content = $method->invoke( $this->ard_catalog );
+		$entries = $content['entries'] ?? [];
+
+		$llms_entry = null;
+
+		foreach ( $entries as $entry ) {
+			if ( 'text/plain' === ( $entry['type'] ?? '' ) ) {
+				$llms_entry = $entry;
+				break;
+			}
+		}
+
+		$this->assertNotNull( $llms_entry, 'llms.txt entry should exist' );
+		$queries = $llms_entry['representativeQueries'] ?? [];
+
+		$this->assertCount( 5, $queries, 'Filter should clamp to 5 queries via production flow' );
+		$this->assertEquals( 'Query 1', $queries[0] );
+		$this->assertEquals( 'Query 5', $queries[4] );
+	}
+
+	public function test_deduplication_case_insensitive() {
+		$builder = new Representative_Queries_Builder();
+
+		$queries = [
+			'What is this site?',
+			'what is this site?',
+			'WHAT IS THIS SITE?',
+			'Different query',
+		];
+
+		$final = $builder->sanitize_and_finalize( $queries );
+
+		$this->assertCount( 2, $final );
+		$this->assertEquals( 'What is this site?', $final[0] );
+		$this->assertEquals( 'Different query', $final[1] );
+	}
+
+	public function test_filter_returning_null_gives_empty_array() {
+		add_filter( 'elementor/agents/ard/representative_queries', function() {
+			return null;
+		} );
+
+		update_option( 'blogname', 'Filter Null Test' );
+
+		if ( ! $this->ard_catalog->is_applicable() ) {
+			$this->markTestSkipped( 'ARD catalog not applicable' );
+		}
+
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+		$method->setAccessible( true );
+		$content = $method->invoke( $this->ard_catalog );
+		$entries = $content['entries'] ?? [];
+
+		$llms_entry = null;
+		foreach ( $entries as $entry ) {
+			if ( 'text/plain' === ( $entry['type'] ?? '' ) ) {
+				$llms_entry = $entry;
+				break;
+			}
+		}
+
+		$this->assertNotNull( $llms_entry, 'llms.txt entry should exist' );
+		$this->assertEmpty( $llms_entry['representativeQueries'] ?? [], 'Filter returning null should result in empty queries array' );
+	}
+
+	public function test_filter_returning_string_gives_empty_array() {
+		add_filter( 'elementor/agents/ard/representative_queries', function() {
+			return 'not an array';
+		} );
+
+		update_option( 'blogname', 'Filter String Test' );
+
+		if ( ! $this->ard_catalog->is_applicable() ) {
+			$this->markTestSkipped( 'ARD catalog not applicable' );
+		}
+
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+		$method->setAccessible( true );
+		$content = $method->invoke( $this->ard_catalog );
+		$entries = $content['entries'] ?? [];
+
+		$llms_entry = null;
+		foreach ( $entries as $entry ) {
+			if ( 'text/plain' === ( $entry['type'] ?? '' ) ) {
+				$llms_entry = $entry;
+				break;
+			}
+		}
+
+		$this->assertNotNull( $llms_entry, 'llms.txt entry should exist' );
+		$this->assertEmpty( $llms_entry['representativeQueries'] ?? [], 'Filter returning string should result in empty queries array' );
+	}
+
+	public function test_filter_returning_int_gives_empty_array() {
+		add_filter( 'elementor/agents/ard/representative_queries', function() {
+			return 123;
+		} );
+
+		update_option( 'blogname', 'Filter Int Test' );
+
+		if ( ! $this->ard_catalog->is_applicable() ) {
+			$this->markTestSkipped( 'ARD catalog not applicable' );
+		}
+
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+		$method->setAccessible( true );
+		$content = $method->invoke( $this->ard_catalog );
+		$entries = $content['entries'] ?? [];
+
+		$llms_entry = null;
+		foreach ( $entries as $entry ) {
+			if ( 'text/plain' === ( $entry['type'] ?? '' ) ) {
+				$llms_entry = $entry;
+				break;
+			}
+		}
+
+		$this->assertNotNull( $llms_entry, 'llms.txt entry should exist' );
+		$this->assertEmpty( $llms_entry['representativeQueries'] ?? [], 'Filter returning int should result in empty queries array' );
+	}
+
+	public function test_cache_invalidation_on_menu_update() {
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', true );
+
+		$fresh_module = new Module();
+
+		$transient_key = $this->ard_catalog->get_transient_key();
+
+		set_transient( $transient_key, [ 'body' => 'cached' ], 3600 );
+
+		$menu_id = wp_create_nav_menu( 'Test Menu' );
+
+		do_action( 'wp_update_nav_menu', $menu_id );
+
+		$cached = get_transient( $transient_key );
+		$this->assertFalse( $cached, 'Cache should be invalidated after menu update' );
+
+		wp_delete_nav_menu( $menu_id );
+	}
+
+	public function test_cache_invalidation_on_term_create() {
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY, 'enabled', true );
+
+		$fresh_module = new Module();
+
+		$transient_key = $this->ard_catalog->get_transient_key();
+
+		set_transient( $transient_key, [ 'body' => 'cached' ], 3600 );
+
+		$term_id = wp_insert_term( 'Test Category New', 'category' );
+
+		$cached = get_transient( $transient_key );
+		$this->assertFalse( $cached, 'Cache should be invalidated after term create' );
+
+		if ( ! is_wp_error( $term_id ) ) {
+			wp_delete_term( $term_id['term_id'], 'category' );
+		}
+	}
+
+	public function test_cache_invalidation_on_blogname_change() {
+		$original_blogname = get_option( 'blogname' );
+
+		try {
+			new Module();
+
+			update_option( 'blogname', 'Original Site Name' );
+
+			$transient_key = $this->ard_catalog->get_transient_key();
+
+			set_transient( $transient_key, [ 'body' => 'cached' ], 3600 );
+
+			$cached = get_transient( $transient_key );
+			$this->assertIsArray( $cached, 'Cache should be stored before blogname change' );
+
+			update_option( 'blogname', 'Updated Site Name' );
+
+			$cached_after = get_transient( $transient_key );
+			$this->assertFalse( $cached_after, 'Cache should be invalidated after blogname change' );
+
+			$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+			$method->setAccessible( true );
+			$content = $method->invoke( $this->ard_catalog );
+
+			$entries = $content['entries'] ?? [];
+			$llms_txt_entry = null;
+
+			foreach ( $entries as $entry ) {
+				if ( 'text/plain' === ( $entry['type'] ?? '' ) ) {
+					$llms_txt_entry = $entry;
+					break;
+				}
+			}
+
+			$this->assertNotNull( $llms_txt_entry, 'llms.txt entry should exist after regeneration' );
+			$queries        = $llms_txt_entry['representativeQueries'] ?? [];
+			$current_name   = get_bloginfo( 'name' );
+			$site_query     = "What is {$current_name}?";
+
+			$this->assertContains( $site_query, $queries, 'Regenerated queries should use new blogname' );
+		} finally {
+			update_option( 'blogname', $original_blogname );
+		}
+	}
+
+	public function test_cache_invalidation_on_blogdescription_change() {
+		$original_blogdescription = get_option( 'blogdescription' );
+
+		try {
+			new Module();
+
+			$transient_key = $this->ard_catalog->get_transient_key();
+
+			set_transient( $transient_key, [ 'body' => 'cached' ], 3600 );
+
+			$cached = get_transient( $transient_key );
+			$this->assertIsArray( $cached, 'Cache should be stored before blogdescription change' );
+
+			update_option( 'blogdescription', 'New Site Description' );
+
+			$cached_after = get_transient( $transient_key );
+			$this->assertFalse( $cached_after, 'Cache should be invalidated after blogdescription change' );
+		} finally {
+			update_option( 'blogdescription', $original_blogdescription );
+		}
+	}
+
+	public function test_mcp_entry_has_public_queries() {
+		if ( ! class_exists( 'Elementor\MCP\Composer\Admin\McpSettingsController' ) ) {
+			$this->markTestSkipped( 'MCP package not available' );
+		}
+
+		if ( ! class_exists( 'Elementor\Modules\Mcp\Module' ) || ! \Elementor\Modules\Mcp\Module::is_active() ) {
+			$this->markTestSkipped( 'MCP module not active' );
+		}
+
+		update_option( \Elementor\MCP\Composer\Admin\McpSettingsController::OPTION_NAME, true );
+
+		if ( ! apply_filters( 'elementor/agents/mcp_server/is_active', false ) ) {
+			$this->markTestSkipped( 'MCP server not active after enabling option' );
+		}
+
+		if ( ! $this->ard_catalog->is_applicable() ) {
+			$this->markTestSkipped( 'ARD catalog not applicable' );
+		}
+
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'generate_content' );
+		$method->setAccessible( true );
+		$content = $method->invoke( $this->ard_catalog );
+		$entries = $content['entries'] ?? [];
+
+		$mcp_entry = null;
+
+		foreach ( $entries as $entry ) {
+			if ( 'application/mcp-server-card+json' === ( $entry['type'] ?? '' ) ) {
+				$mcp_entry = $entry;
+				break;
+			}
+		}
+
+		if ( ! $mcp_entry ) {
+			$this->markTestSkipped( 'MCP entry not found in ARD catalog' );
+		}
+
+		$queries = $mcp_entry['representativeQueries'] ?? [];
+
+		$this->assertNotEmpty( $queries, 'MCP entry should have representative queries' );
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'Read', $queries_string );
+		$this->assertStringContainsString( 'Search', $queries_string );
+	}
+
+	public function test_front_page_excluded_from_navigation_queries() {
+		update_option( 'blogname', 'Front Page Test' );
+
+		$home_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'Home',
+			'post_status' => 'publish',
+		] );
+
+		$about_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'About',
+			'post_status' => 'publish',
+		] );
+
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $home_id );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+
+		$this->assertStringNotContainsString( 'Home at', $queries_string, 'Front page should not appear in queries' );
+		$this->assertStringContainsString( 'About at', $queries_string, 'Non-front pages should appear in queries' );
+	}
+
+	public function test_product_categories_prioritized_when_woocommerce_stub_active() {
+		update_option( 'blogname', 'Shop Priority Test' );
+
+		$post_cat_id = $this->factory()->category->create( [
+			'name' => 'Blog News',
+			'slug' => 'blog-news',
+		] );
+
+		$this->factory()->post->create( [
+			'post_title'    => 'Blog Post',
+			'post_status'   => 'publish',
+			'post_category' => [ $post_cat_id ],
+		] );
+
+		$mock_product_cat1 = (object) [
+			'term_id' => 456,
+			'name'    => 'Electronics Priority',
+			'slug'    => 'electronics-priority',
+			'count'   => 5,
+		];
+
+		$mock_product_cat2 = (object) [
+			'term_id' => 457,
+			'name'    => 'Accessories Priority',
+			'slug'    => 'accessories-priority',
+			'count'   => 3,
+		];
+
+		$builder = new Testable_Representative_Queries_Builder();
+		$builder->set_woocommerce_active( true );
+		$builder->set_mock_product_categories( [ $mock_product_cat1, $mock_product_cat2 ] );
+
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+
+		$has_product_cat = strpos( $queries_string, 'Electronics Priority' ) !== false || strpos( $queries_string, 'Accessories Priority' ) !== false;
+
+		$this->assertTrue( $has_product_cat, 'When WooCommerce is active, product categories should appear in queries. Got: ' . $queries_string );
+	}
+
+	public function test_yoast_per_term_noindex() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'YoastNoindexCat' ] );
+
+		update_option( 'wpseo_taxonomy_meta', [
+			'category' => [
+				$cat_id => [
+					'wpseo_noindex' => 'noindex',
+				],
+			],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'YoastNoindexCat', $queries_string );
+	}
+
+	public function test_yoast_per_term_index_overrides_taxonomy() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'YoastIndexCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		update_option( 'wpseo_taxonomy_meta', [
+			'category' => [
+				$cat_id => [
+					'wpseo_noindex' => 'index',
+				],
+			],
+		] );
+
+		update_option( 'wpseo_titles', [
+			'noindex-tax-category' => true,
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'YoastIndexCat', $queries_string );
+	}
+
+	public function test_yoast_taxonomy_wide_noindex() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'YoastTaxCat' ] );
+
+		update_option( 'wpseo_titles', [
+			'noindex-tax-category' => true,
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'YoastTaxCat', $queries_string );
+	}
+
+	public function test_rank_math_per_term_noindex() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathNoindexCat' ] );
+
+		update_term_meta( $cat_id, 'rank_math_robots', [ 'noindex' ] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'RankMathNoindexCat', $queries_string );
+	}
+
+	public function test_rank_math_taxonomy_wide_custom_robots_on() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathTaxCat' ] );
+
+		update_option( 'rank-math-options-titles', [
+			'tax_category_custom_robots' => 'on',
+			'tax_category_robots'        => [ 'noindex' ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'RankMathTaxCat', $queries_string );
+	}
+
+	public function test_rank_math_taxonomy_wide_custom_robots_off() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathCustomOffCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		update_option( 'rank-math-options-titles', [
+			'tax_category_custom_robots' => 'off',
+			'tax_category_robots'        => [ 'noindex' ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'RankMathCustomOffCat', $queries_string );
+	}
+
+	public function test_rank_math_global_robots_noindex_does_not_exclude() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathGlobalCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		update_option( 'rank-math-options-titles', [
+			'robots_global' => [ 'noindex' ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'RankMathGlobalCat', $queries_string, 'Site-wide robots_global should NOT exclude categories' );
+	}
+
+	public function test_rank_math_noindex_empty_taxonomies_does_not_exclude() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathEmptyCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		update_option( 'rank-math-options-titles', [
+			'noindex_empty_taxonomies' => 'on',
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'RankMathEmptyCat', $queries_string, 'Site-wide noindex_empty_taxonomies should NOT exclude categories' );
+	}
+
+	public function test_seopress_per_term_yes() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressNoindexCat' ] );
+
+		update_term_meta( $cat_id, '_seopress_robots_index', 'yes' );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'SEOPressNoindexCat', $queries_string );
+	}
+
+	public function test_seopress_taxonomy_wide_string_1() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressTaxString1Cat' ] );
+
+		update_option( 'seopress_titles_option_name', [
+			'seopress_titles_tax_titles' => [
+				'category' => [
+					'noindex' => '1',
+				],
+			],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'SEOPressTaxString1Cat', $queries_string );
+	}
+
+	public function test_seopress_taxonomy_wide_bool_true() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressTaxBoolCat' ] );
+
+		update_option( 'seopress_titles_option_name', [
+			'seopress_titles_tax_titles' => [
+				'category' => [
+					'noindex' => true,
+				],
+			],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'SEOPressTaxBoolCat', $queries_string );
+	}
+
+	public function test_seopress_per_term_and_taxonomy_both_noindex() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressBothCat' ] );
+
+		update_term_meta( $cat_id, '_seopress_robots_index', 'yes' );
+
+		update_option( 'seopress_titles_option_name', [
+			'seopress_titles_tax_titles' => [
+				'category' => [
+					'noindex' => true,
+				],
+			],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'SEOPressBothCat', $queries_string );
+	}
+
+	public function test_aioseo_taxonomy_show_false() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEOShowFalseCat' ] );
+
+		update_option( 'aioseo_options_dynamic', wp_json_encode( [
+			'searchAppearance' => [
+				'taxonomies' => [
+					'category' => [
+						'show' => false,
+					],
+				],
+			],
+		] ) );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'AIOSEOShowFalseCat', $queries_string );
+	}
+
+	public function test_aioseo_taxonomy_robots_noindex() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEORobotsCat' ] );
+
+		update_option( 'aioseo_options_dynamic', wp_json_encode( [
+			'searchAppearance' => [
+				'taxonomies' => [
+					'category' => [
+						'advanced' => [
+							'robotsMeta' => [
+								'default' => false,
+								'noindex'  => true,
+							],
+						],
+					],
+				],
+			],
+		] ) );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringNotContainsString( 'AIOSEORobotsCat', $queries_string );
+	}
+
+	public function test_aioseo_taxonomy_default_true_does_not_fallthrough() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEODefaultTrueCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		update_option( 'aioseo_options_dynamic', wp_json_encode( [
+			'searchAppearance' => [
+				'taxonomies' => [
+					'category' => [
+						'advanced' => [
+							'robotsMeta' => [
+								'default' => true,
+							],
+						],
+					],
+				],
+			],
+		] ) );
+
+		update_option( 'aioseo_options', wp_json_encode( [
+			'searchAppearance' => [
+				'advanced' => [
+					'globalRobotsMeta' => [
+						'default' => false,
+						'noindex'  => true,
+					],
+				],
+			],
+		] ) );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'AIOSEODefaultTrueCat', $queries_string, 'default=true should NOT fall through to global noindex' );
+	}
+
+	public function test_aioseo_no_index_empty_cat_does_not_exclude() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEOEmptyCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		update_option( 'aioseo_options', wp_json_encode( [
+			'searchAppearance' => [
+				'advanced' => [
+					'noIndexEmptyCat' => true,
+				],
+			],
+		] ) );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'AIOSEOEmptyCat', $queries_string, 'Site-wide noIndexEmptyCat should NOT exclude categories' );
+	}
+
+}
