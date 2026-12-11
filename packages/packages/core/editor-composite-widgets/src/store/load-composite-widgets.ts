@@ -1,4 +1,4 @@
-import { __dispatch as dispatch } from '@elementor/store';
+import { __dispatch as dispatch, type AnyAction, type Dispatch } from '@elementor/store';
 
 import { apiClient } from '../api';
 import { type CompositeWidgetDefinitions } from '../types';
@@ -12,14 +12,17 @@ type WindowWithElementorConfig = Window & {
 };
 
 /**
- * Runs from the package init, before the editor starts: `elementor.config` isn't set yet, but it will be
- * this same `ElementorConfig` object. The store holds the action until the editor creates it, so the
- * definitions are there before the panel, the canvas or the Navigator first render.
+ * Runs from the package init, when the package script is evaluated. That is before WordPress prints the
+ * inline `ElementorConfig` script, so the config can't be read here. A thunk is dispatched instead: the
+ * store holds it until the editor creates the store (after `ElementorConfig` exists) and the thunk reads
+ * the config then, so the definitions are there before the panel, the canvas or the Navigator first render.
  */
 export function loadCompositeWidgetsFromConfig() {
-	const definitions = ( window as unknown as WindowWithElementorConfig ).ElementorConfig?.compositeWidgets;
+	dispatch( ( innerDispatch: Dispatch< AnyAction > ) => {
+		const definitions = ( window as unknown as WindowWithElementorConfig ).ElementorConfig?.compositeWidgets;
 
-	dispatch( slice.actions.load( toDefinitionsMap( definitions ) ) );
+		innerDispatch( slice.actions.load( toDefinitionsMap( definitions ) ) );
+	} );
 }
 
 export async function loadCompositeWidgets() {

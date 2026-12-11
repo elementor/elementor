@@ -8,8 +8,7 @@ const WIDGET_ID = 'elementor/icon-button';
 const CLASS_PREFIX = 'e-w-elementor_icon-button';
 const ROOT_TYPE = 'e-flexbox';
 
-// Skipped until the panel registry for core widgets lands (D132): the drop returns nothing because the editor store has no definitions yet.
-test.describe.skip( 'Native composite widget: Icon button @atomic-widgets', () => {
+test.describe( 'Native composite widget: Icon button @atomic-widgets', () => {
 	let editor: EditorPage;
 	let wpAdmin: WpAdminPage;
 	let context: BrowserContext;
