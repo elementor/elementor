@@ -24,6 +24,7 @@ import { __ } from '@wordpress/i18n';
 
 import { mockElement } from '../../__tests__/utils';
 import { ElementProvider } from '../../contexts/element-context';
+import { type SettingsFieldStore, SettingsFieldStoreProvider } from '../../contexts/settings-field-store-context';
 import { SettingsFieldTargetsProvider } from '../../contexts/settings-field-targets-context';
 import { SettingsField } from '../settings-field';
 
@@ -471,6 +472,51 @@ describe( '<SettingsField />', () => {
 				props: { text: { $$type: 'string', value: 'New Value' } },
 				withHistory: false,
 			} );
+		} );
+
+		it( 'should read and write through the provided store, undo included', () => {
+			// Arrange.
+			const element = mockElement( { id: '1' } );
+			const elementType = createMockElementType( {
+				propsSchema: {
+					[ bind ]: createMockPropType( { kind: 'plain' } ),
+				},
+			} );
+			const initialValue = { $$type: 'string', value: 'Initial Value' };
+			const store: SettingsFieldStore = {
+				read: jest.fn( () => ( { [ bind ]: initialValue } ) ),
+				write: jest.fn(),
+			};
+
+			renderWithTheme(
+				<ElementProvider
+					element={ element }
+					elementType={ elementType }
+					settings={ { [ bind ]: initialValue } }
+				>
+					<SettingsFieldStoreProvider store={ store }>
+						<SettingsField bind={ bind } propDisplayName={ __( 'Text', 'elementor' ) }>
+							<MockControl />
+						</SettingsField>
+					</SettingsFieldStoreProvider>
+				</ElementProvider>
+			);
+
+			// Act.
+			fireEvent.change( screen.getByRole( 'textbox', { name: bind } ), { target: { value: 'New Value' } } );
+			jest.runAllTimers();
+
+			act( () => {
+				historyMock.instance.undo();
+			} );
+
+			// Assert.
+			expect( store.read ).toHaveBeenCalledWith( '1', [ bind ] );
+			expect( store.write ).toHaveBeenNthCalledWith( 1, '1', {
+				[ bind ]: { $$type: 'string', value: 'New Value' },
+			} );
+			expect( store.write ).toHaveBeenNthCalledWith( 2, '1', { [ bind ]: initialValue } );
+			expect( jest.mocked( updateElementSettings ) ).not.toHaveBeenCalled();
 		} );
 	} );
 } );

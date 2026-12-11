@@ -4,6 +4,7 @@ namespace Elementor\Modules\CompositeWidgets\Mcp;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Module;
@@ -94,6 +95,10 @@ class Widget_Schema_Builder {
 				$group_fields = isset( $entry['target'] ) ? [ $entry ] : ( $entry['fields'] ?? [] );
 
 				foreach ( $group_fields as $field ) {
+					if ( Fields_Rules::is_setting_target( $field['target'] ?? null ) ) {
+						continue;
+					}
+
 					$fields[] = array_merge( [ 'section' => $section['section'] ], self::build_field( $field, $parts ) );
 				}
 			}

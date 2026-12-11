@@ -153,6 +153,7 @@ class Migrations_Orchestrator {
 		$has_changes = false;
 
 		Schema_Resolver::update_widget_context( $data );
+		Schema_Resolver::update_widget_marker_context( $data, $path );
 
 		if ( $this->handle_widget_key_migrations( $data, $path ) ) {
 			$has_changes = true;

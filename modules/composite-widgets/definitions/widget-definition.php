@@ -2,6 +2,9 @@
 
 namespace Elementor\Modules\CompositeWidgets\Definitions;
 
+use Elementor\Modules\AtomicWidgets\Controls\Base\Atomic_Control_Base;
+use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Prop_Types_Mapping;
+use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Builders\Style_Section;
 
@@ -14,6 +17,9 @@ class Widget_Definition {
 	const SOURCE_SITE = 'site';
 	const ID_NAMESPACE_SEPARATOR = '/';
 	const DEFAULT_VERSION = 1;
+	const SETTINGS_KEY = 'settings';
+	const SETTINGS_SCHEMA_KEY = 'schema';
+	const SETTINGS_CONTROLS_KEY = 'controls';
 
 	private string $id;
 	private int $version = self::DEFAULT_VERSION;
@@ -31,6 +37,12 @@ class Widget_Definition {
 
 	/** @var Style_Section[] */
 	private array $style_sections = [];
+
+	/** @var array<string, Prop_Type> */
+	private array $settings_schema = [];
+
+	/** @var Atomic_Control_Base[] */
+	private array $settings_controls = [];
 
 	/**
 	 * Ids are `<namespace>/<name>`; site widgets use the `site` namespace.
@@ -115,6 +127,17 @@ class Widget_Definition {
 		return $this;
 	}
 
+	/**
+	 * A widget-level setting: behavior configuration stored per copy on the root's widget marker and edited
+	 * through a General field targeting `{ setting: $key }`. The control is bound to `$key`.
+	 */
+	public function setting( string $key, Prop_Type $prop_type, Atomic_Control_Base $control ): self {
+		$this->settings_schema[ $key ] = $prop_type;
+		$this->settings_controls[] = $control;
+
+		return $this;
+	}
+
 	public function build(): array {
 		$definition = [
 			'id' => $this->id,
@@ -128,9 +151,25 @@ class Widget_Definition {
 			'template' => $this->template,
 			'general' => $this->general,
 			'style' => $this->build_style(),
+			self::SETTINGS_KEY => $this->build_settings(),
 		];
 
 		return array_filter( $definition, fn ( $value ) => null !== $value );
+	}
+
+	/**
+	 * The schema gets dynamic tags the way element schemas do, without the rest of the props-schema filter
+	 * (component overrides, promotions), which is about elements.
+	 */
+	private function build_settings(): ?array {
+		if ( empty( $this->settings_schema ) ) {
+			return null;
+		}
+
+		return [
+			self::SETTINGS_SCHEMA_KEY => Dynamic_Prop_Types_Mapping::make()->get_extended_schema( $this->settings_schema ),
+			self::SETTINGS_CONTROLS_KEY => $this->settings_controls,
+		];
 	}
 
 	private function build_style(): ?array {

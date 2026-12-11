@@ -1,4 +1,5 @@
-import { type V1ElementData } from '@elementor/editor-elements';
+import { type ControlItem, type V1ElementData } from '@elementor/editor-elements';
+import { type PropsSchema } from '@elementor/editor-props';
 import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 export type CompositeWidgetTemplateNode = Omit< V1ElementData, 'id' | 'elements' | 'widget' > & {
@@ -20,15 +21,27 @@ export type CompositeWidgetField = {
 	removable?: boolean | CompositeWidgetPartReference;
 };
 
+export type CompositeWidgetSettingTarget = {
+	setting: string;
+};
+
+export type CompositeWidgetSettingField = {
+	label: string;
+	target: CompositeWidgetSettingTarget;
+	removable?: CompositeWidgetPartReference;
+};
+
+export type CompositeWidgetSectionField = CompositeWidgetField | CompositeWidgetSettingField;
+
 export type CompositeWidgetFieldGroup = {
 	label: string;
 	removable?: CompositeWidgetPartReference;
-	fields: CompositeWidgetField[];
+	fields: CompositeWidgetSectionField[];
 };
 
 export type CompositeWidgetGeneralSection = {
 	section: string;
-	fields: Array< CompositeWidgetField | CompositeWidgetFieldGroup >;
+	fields: Array< CompositeWidgetSectionField | CompositeWidgetFieldGroup >;
 };
 
 export type CompositeWidgetRepeater = {
@@ -98,6 +111,11 @@ export type CompositeWidgetStyles = {
 	classes: CompositeWidgetStyleClassMap;
 };
 
+export type CompositeWidgetSettings = {
+	schema: PropsSchema;
+	controls: ControlItem[];
+};
+
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
@@ -107,6 +125,7 @@ export type CompositeWidgetDefinition = {
 	template: CompositeWidgetTemplateNode;
 	general?: CompositeWidgetGeneralEntry[];
 	style?: CompositeWidgetStyle;
+	settings?: CompositeWidgetSettings;
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 	insertable?: boolean;

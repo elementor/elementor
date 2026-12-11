@@ -34,6 +34,7 @@
 			}
 		},
 		"style": { "$ref": "#/definitions/style" },
+		"settings": { "$ref": "#/definitions/settings" },
 		"part_renames": {
 			"type": "object",
 			"description": "Per older instance version, a map of old part name to new part name, so the panel still finds atoms in copies dropped from that version.",
@@ -160,6 +161,42 @@
 				"prop": { "$ref": "#/definitions/nonEmptyString" }
 			}
 		},
+		"settingTarget": {
+			"type": "object",
+			"description": "A widget setting declared in settings. Section fields only: repeater fields target parts.",
+			"required": [ "setting" ],
+			"additionalProperties": false,
+			"properties": {
+				"setting": { "$ref": "#/definitions/partName" }
+			}
+		},
+		"settings": {
+			"type": "object",
+			"description": "Widget-level settings, Core widgets only: behavior configuration (a duration, a text to copy) stored per copy on the root's widget marker under config and read by the widget's frontend handler. Content stays on part props.",
+			"required": [ "schema", "controls" ],
+			"additionalProperties": false,
+			"properties": {
+				"schema": {
+					"type": "object",
+					"description": "Setting key to its serialized prop type.",
+					"patternProperties": {
+						"^[a-z][a-z0-9_]*$": {
+							"type": "object",
+							"required": [ "kind" ]
+						}
+					},
+					"additionalProperties": false
+				},
+				"controls": {
+					"type": "array",
+					"description": "One serialized atomic control per setting, bound to its key.",
+					"items": {
+						"type": "object",
+						"required": [ "type", "value" ]
+					}
+				}
+			}
+		},
 		"partReference": {
 			"type": "object",
 			"required": [ "part" ],
@@ -174,7 +211,12 @@
 			"additionalProperties": false,
 			"properties": {
 				"label": { "$ref": "#/definitions/nonEmptyString" },
-				"target": { "$ref": "#/definitions/target" },
+				"target": {
+					"oneOf": [
+						{ "$ref": "#/definitions/target" },
+						{ "$ref": "#/definitions/settingTarget" }
+					]
+				},
 				"removable": {
 					"description": "true makes the target part removable; an object names another part to remove.",
 					"oneOf": [
