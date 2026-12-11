@@ -5,6 +5,7 @@ import router from '@elementor/router';
 import { ContextProvider } from './context/context';
 import Account from './pages/account';
 import HelloTheme from './pages/hello-theme';
+import ChoosePath from './pages/choose-path';
 import SiteName from './pages/site-name';
 import SiteLogo from './pages/site-logo';
 import GoodToGo from './pages/good-to-go';
@@ -53,6 +54,7 @@ export default function App() {
 				<Router>
 					<Account default />
 					<HelloTheme path="hello" />
+					<ChoosePath path="choosePath" />
 					<ChooseFeatures path="chooseFeatures" />
 					<SiteName path="siteName" />
 					<SiteLogo path="siteLogo" />

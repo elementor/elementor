@@ -8,6 +8,7 @@ import Content from '../../../../../../assets/js/layout/content';
 import Connect from '../../utils/connect';
 import { OnboardingEventTracking } from '../../utils/onboarding-event-tracking';
 import { addExperimentTrackingToUrl } from '../../utils/utils';
+import { isChoosePathFlow } from '../../utils/flow';
 
 function getCurrentStepForTracking( pageId, currentStep ) {
 	return pageId || currentStep || 'account';
@@ -169,7 +170,9 @@ export default function Layout( props ) {
 				/>
 				<div className={ 'eps-app__main e-onboarding__page-' + props.pageId }>
 					<Content className="e-onboarding__content">
-						<ProgressBar />
+						{ isChoosePathFlow()
+							? <div className="e-onboarding__progress-bar e-onboarding__progress-bar--placeholder" aria-hidden="true" />
+							: <ProgressBar /> }
 						{ props.children }
 					</Content>
 				</div>

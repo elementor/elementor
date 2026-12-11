@@ -1,10 +1,12 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useContext, useEffect, useState, useMemo } from 'react';
 import useAjax from 'elementor-app/hooks/use-ajax';
 import Message from '../components/message';
 import { getOptions, setSelectedFeatureList, addExperimentTrackingToUrl } from '../utils/utils';
 import Layout from '../components/layout/layout';
 import PageContentLayout from '../components/layout/page-content-layout';
 import useButtonAction from '../utils/use-button-action';
+import { OnboardingContext } from '../context/context';
+import { getNextStep } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 
 export default function ChooseFeatures() {
@@ -19,7 +21,8 @@ export default function ChooseFeatures() {
 		[ selectedFeatures, setSelectedFeatures ] = useState( { one: [], essential: [], advanced: [] } ),
 		[ tierName, setTierName ] = useState( tiers.essential ),
 		pageId = 'chooseFeatures',
-		nextStep = 'goodToGo',
+		{ state: flowState } = useContext( OnboardingContext ),
+		nextStep = getNextStep( pageId, flowState ),
 		{ state, handleAction } = useButtonAction( pageId, nextStep ),
 		upgradeUrl = elementorAppConfig.onboarding.urls.upgrade,
 		pageHeading = elementorAppConfig.onboarding.pageHeading,
