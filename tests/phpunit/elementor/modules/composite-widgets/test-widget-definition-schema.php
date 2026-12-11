@@ -240,6 +240,13 @@ class Test_Widget_Definition_Schema extends TestCase {
 					return $definition;
 				},
 			],
+			'style section without fields' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['style']['sections'][0]['fields'] = [];
+					return $definition;
+				},
+			],
 			'style field that is neither a preset nor a quick edit' => [
 				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {

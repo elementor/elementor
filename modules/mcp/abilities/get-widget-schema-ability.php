@@ -52,10 +52,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 		$input = is_array( $input ) ? $input : [];
 
 		if ( ! array_key_exists( 'widget_type', $input ) ) {
-			return [
-				'schemas' => ( new List_Widget_Schemas_Ability() )->execute( [ 'summary' => false ] ),
-				'errors' => [],
-			];
+			return $this->get_all_available_schemas();
 		}
 
 		$widget_types = $input['widget_type'];
@@ -64,7 +61,11 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 			$widget_types = [ $widget_types ];
 		}
 
-		if ( ! is_array( $widget_types ) || [] === $widget_types ) {
+		if ( [] === $widget_types ) {
+			return $this->empty_widget_type_list_error();
+		}
+
+		if ( ! is_array( $widget_types ) ) {
 			return $this->invalid_input_error();
 		}
 
@@ -96,10 +97,7 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 			$schema = $this->resolve_widget_schema( $type, $parents_index );
 
 			if ( is_wp_error( $schema ) ) {
-				$errors[ $type ] = [
-					'code' => $schema->get_error_code(),
-					'message' => $schema->get_error_message(),
-				];
+				$errors[ $type ] = $this->format_error( $schema );
 				continue;
 			}
 
@@ -141,10 +139,43 @@ class Get_Widget_Schema_Ability extends Abstract_Ability {
 			?? $this->unknown_widget_error( $widget_type );
 	}
 
+	private function get_all_available_schemas(): array {
+		$response = [
+			'schemas' => [],
+			'errors' => [],
+		];
+
+		foreach ( ( new List_Widget_Schemas_Ability() )->execute( [ 'summary' => false ] ) as $widget_type => $schema ) {
+			if ( Pro_Features_Discovery_Registry::requires_pro_to_read( (string) $widget_type ) ) {
+				$response['errors'][ $widget_type ] = $this->format_error( Pro_Features_Discovery_Registry::for_widget( (string) $widget_type ) );
+				continue;
+			}
+
+			$response['schemas'][ $widget_type ] = $schema;
+		}
+
+		return $response;
+	}
+
+	private function format_error( \WP_Error $error ): array {
+		return [
+			'code' => $error->get_error_code(),
+			'message' => $error->get_error_message(),
+		];
+	}
+
+	private function empty_widget_type_list_error(): \WP_Error {
+		return new \WP_Error(
+			'invalid_input',
+			__( 'widget_type must list at least one widget type. Omit widget_type to get the schemas of all available widgets.', 'elementor' ),
+			[ 'status' => \WP_Http::BAD_REQUEST ]
+		);
+	}
+
 	private function invalid_input_error(): \WP_Error {
 		return new \WP_Error(
 			'invalid_input',
-			__( 'widget_type is required.', 'elementor' ),
+			__( 'widget_type must be a non-empty string or an array of non-empty strings.', 'elementor' ),
 			[ 'status' => \WP_Http::BAD_REQUEST ]
 		);
 	}

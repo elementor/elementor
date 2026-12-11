@@ -15,14 +15,24 @@ import {
 import { apiClient } from '../api';
 import { UPDATE_CLASS_CAPABILITY_KEY } from '../capabilities';
 import { selectFrontendInitialData, selectIsDirty, selectPreviewInitialData, slice } from '../store';
-import { syncWithDocumentSave } from '../sync-with-document-save';
+import { discardGlobalClassesChanges, syncWithDocumentSave } from '../sync-with-document-save';
 
 jest.mock( '@elementor/editor-v1-adapters' );
 jest.mock( '../api' );
 jest.mock( '@elementor/editor-current-user' );
 
+function mockDocumentModified( isChanged: boolean ) {
+	( window as unknown as { elementor: unknown } ).elementor = {
+		documents: { getCurrent: () => ( { editor: { isChanged } } ) },
+	};
+}
+
+const SET_IS_MODIFIED = 'document/save/set-is-modified';
+
 describe( 'syncWithDocumentSave', () => {
 	beforeEach( () => {
+		mockDocumentModified( false );
+
 		registerSlice( slice );
 
 		createStore();
@@ -54,6 +64,104 @@ describe( 'syncWithDocumentSave', () => {
 
 		// Cleanup.
 		unsubscribe();
+	} );
+
+	describe( 'discarding the classes changes', () => {
+		it( 'should mark the document as unmodified again when it was clean before the classes changed', () => {
+			// Arrange.
+			const unsubscribe = syncWithDocumentSave();
+
+			dispatch( slice.actions.add( createMockStyleDefinition() ) );
+			mockDocumentModified( true );
+			jest.mocked( runCommandSync ).mockClear();
+
+			// Act.
+			discardGlobalClassesChanges();
+
+			// Assert.
+			expect( selectIsDirty( getState() ) ).toBe( false );
+			expect( runCommandSync ).toHaveBeenCalledTimes( 1 );
+			expect( runCommandSync ).toHaveBeenCalledWith( SET_IS_MODIFIED, { status: false }, { internal: true } );
+
+			// Cleanup.
+			unsubscribe();
+		} );
+
+		it( 'should keep the document modified when it already had unsaved changes before the classes changed', () => {
+			// Arrange.
+			const unsubscribe = syncWithDocumentSave();
+
+			mockDocumentModified( true );
+			dispatch( slice.actions.add( createMockStyleDefinition() ) );
+			jest.mocked( runCommandSync ).mockClear();
+
+			// Act.
+			discardGlobalClassesChanges();
+
+			// Assert.
+			expect( selectIsDirty( getState() ) ).toBe( false );
+			expect( runCommandSync ).not.toHaveBeenCalled();
+
+			// Cleanup.
+			unsubscribe();
+		} );
+
+		it( 'should keep the first baseline while the classes keep changing', () => {
+			// Arrange.
+			const unsubscribe = syncWithDocumentSave();
+
+			dispatch( slice.actions.add( createMockStyleDefinition( { id: 'first' } ) ) );
+			mockDocumentModified( true );
+			dispatch( slice.actions.add( createMockStyleDefinition( { id: 'second' } ) ) );
+			jest.mocked( runCommandSync ).mockClear();
+
+			// Act.
+			discardGlobalClassesChanges();
+
+			// Assert.
+			expect( runCommandSync ).toHaveBeenCalledWith( SET_IS_MODIFIED, { status: false }, { internal: true } );
+
+			// Cleanup.
+			unsubscribe();
+		} );
+
+		it( 'should take a new baseline after the classes were saved', async () => {
+			// Arrange.
+			const triggerHook = mockRegisterDataHook();
+			const unsubscribe = syncWithDocumentSave();
+
+			mockDocumentModified( true );
+			dispatch( slice.actions.add( createMockStyleDefinition( { id: 'saved' } ) ) );
+			await triggerHook( 'dependency', 'document/save/save', { status: 'publish' } );
+
+			mockDocumentModified( false );
+			dispatch( slice.actions.add( createMockStyleDefinition( { id: 'next' } ) ) );
+			mockDocumentModified( true );
+			jest.mocked( runCommandSync ).mockClear();
+
+			// Act.
+			discardGlobalClassesChanges();
+
+			// Assert.
+			expect( runCommandSync ).toHaveBeenCalledWith( SET_IS_MODIFIED, { status: false }, { internal: true } );
+
+			// Cleanup.
+			unsubscribe();
+		} );
+
+		it( 'should not touch the document when the classes were not changed', () => {
+			// Arrange.
+			const unsubscribe = syncWithDocumentSave();
+
+			// Act.
+			discardGlobalClassesChanges();
+
+			// Assert.
+			expect( runCommandSync ).not.toHaveBeenCalled();
+
+			// Cleanup.
+			unsubscribe();
+		} );
 	} );
 
 	it.each( [ 'publish', 'draft', 'unknown' ] )(

@@ -1,27 +1,22 @@
 import * as React from 'react';
-import { useMemo } from 'react';
 import { Section, SectionContent, SectionsList } from '@elementor/editor-editing-panel';
 import { type ElementID } from '@elementor/editor-elements';
 
 import { type CompositeWidgetStyleField, type CompositeWidgetStyleSection } from '../types';
 import { isPresetField, isQuickEditField } from '../widget-styles/style-sections';
 import { PresetField } from './appearance/preset-field';
-import { type PresetsState, usePresetsState } from './appearance/use-presets-state';
+import { type PresetsState } from './appearance/use-presets-state';
 import { QuickEditField } from './quick-edit-field';
+import { type QuickEditTargetsByField } from './use-quick-edit-targets';
 
 type Props = {
 	rootId: ElementID;
 	sections: CompositeWidgetStyleSection[];
+	presetsState: PresetsState;
+	quickEditTargets: QuickEditTargetsByField;
 };
 
-export function WidgetStyleSections( { rootId, sections }: Props ) {
-	const presets = useMemo( () => sections.flatMap( ( { fields } ) => fields.filter( isPresetField ) ), [ sections ] );
-	const presetsState = usePresetsState( rootId, presets );
-
-	if ( ! sections.length ) {
-		return null;
-	}
-
+export function WidgetStyleSections( { rootId, sections, presetsState, quickEditTargets }: Props ) {
 	return (
 		<SectionsList>
 			{ sections.map( ( section, sectionIndex ) => (
@@ -33,6 +28,7 @@ export function WidgetStyleSections( { rootId, sections }: Props ) {
 								rootId={ rootId }
 								field={ field }
 								presetsState={ presetsState }
+								quickEditTargets={ quickEditTargets }
 							/>
 						) ) }
 					</SectionContent>
@@ -46,11 +42,12 @@ type WidgetStyleFieldProps = {
 	rootId: ElementID;
 	field: CompositeWidgetStyleField;
 	presetsState: PresetsState;
+	quickEditTargets: QuickEditTargetsByField;
 };
 
-function WidgetStyleField( { rootId, field, presetsState }: WidgetStyleFieldProps ) {
+function WidgetStyleField( { rootId, field, presetsState, quickEditTargets }: WidgetStyleFieldProps ) {
 	if ( isQuickEditField( field ) ) {
-		return <QuickEditField rootId={ rootId } quickEdit={ field } />;
+		return <QuickEditField quickEdit={ field } targets={ quickEditTargets.get( field ) ?? null } />;
 	}
 
 	if ( ! isPresetField( field ) ) {

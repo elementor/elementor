@@ -353,7 +353,7 @@ class Build_Composition_Ability extends Abstract_Ability {
 				'style' => [
 					'type' => 'object',
 					'default' => (object) [],
-					'description' => 'Record mapping configuration-id → plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks. Keys MUST match configuration-id attributes in xml_structure.',
+					'description' => 'Record mapping configuration-id → plain CSS string. Supports &:hover/&:focus/&:active nesting (plus &:current/&:current-ancestor/&:expanded on e-menu-item) and @media(--breakpoint) blocks. Keys MUST match configuration-id attributes in xml_structure.',
 					'additionalProperties' => [ 'type' => 'string' ],
 				],
 				'classes' => [
@@ -388,6 +388,11 @@ class Build_Composition_Ability extends Abstract_Ability {
 					'type' => 'array',
 					'items' => [ 'type' => 'object' ],
 					'description' => 'Editor only, with dry_run: the current unsaved document tree to plan against instead of the saved one.',
+				],
+				'editor_global_classes' => [
+					'type' => 'object',
+					'additionalProperties' => [ 'type' => 'string' ],
+					'description' => 'Editor only, with dry_run: global class id => label for classes not saved to the kit yet.',
 				],
 				'mode' => [
 					'type' => 'string',
