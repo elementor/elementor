@@ -35,6 +35,8 @@ Only if the prompt names a logo, header or CTA; else the menu is the root. Text 
 <e-flexbox configuration-id="header"><e-heading configuration-id="brand"/><e-menu configuration-id="menu">...</e-menu><e-button configuration-id="cta"/></e-flexbox>
 ```
 
+Header: `display: flex; align-items: center; gap: 1.5rem;`. Menu: `flex: 1 1 auto; justify-content: flex-end;`. Collapsed, the menu is `position: relative` and `flex-end` keeps the toggle at the inline end; the open list anchors to that edge (see Collapsed layout).
+
 ## Skeleton
 
 Icons: `elementor/find-icons` output. One `item-<name>` key per top-level link; one `text-<name>` key per label, sub-links included.
@@ -49,6 +51,29 @@ Icons: `elementor/find-icons` output. One `item-<name>` key per top-level link; 
 ```json
 {"menu":{"menu-name":"Main"},"item-home":{"link":{"destination":"#","tag":"a"}},"text-home":{"paragraph":"Home"},"entry-services":{"submenu":true},"item-services":{"link":{"destination":"#","tag":"a"}},"text-services":{"paragraph":"Services"},"text-branding":{"paragraph":"Branding","link":{"destination":"#","tag":"a"}},"text-web-design":{"paragraph":"Web design","link":{"destination":"#","tag":"a"}},"text-print":{"paragraph":"Print","link":{"destination":"#","tag":"a"}},"toggle":{"label-open":"Open menu","label-close":"Close menu"},"icon-closed":{"svg":{"value":"<value from find-icons>","library":"<library from find-icons>"}},"icon-open":{"svg":{"value":"<value from find-icons>","library":"<library from find-icons>"}}}
 ```
+
+## Styling
+
+Required style pass: the bar (`menu`), each item and label (`item-home`, `text-home`...), `toggle`, `icon-closed`, `icon-open`, each card (`submenu-services`). No wildcards.
+
+Hardcode colors, fonts and sizes when the prompt gives them or forbids variables. With none given, use global variables (`var(--label)`) and list them in the final line.
+
+Global classes only when asked. Glow (`text-shadow`) is plain CSS: ignore a `custom_css_fallback` warning on it. It is kept only when Pro is active; a dropped declaration is named in the final line.
+
+## Submenu placement
+
+Desktop Submenus open from their item's start edge. On a Menu at the end of the header, set `horizontal-alignment: end` on the entries nearest that end. A collapsed Submenu opens in flow inside the panel; placement does not apply there.
+
+## Collapsed layout (styling)
+
+Links collapse behind the toggle at `collapse-breakpoint`. Recipe is for `tablet`; other keys: `@media(--<key>)`. Desktop item rules apply without a media query; with `none`, add no collapse styles.
+
+- `items` in `@media(--tablet)`: `flex-direction: column; flex-basis: auto; width: 320px; min-width: 0;`. Fixed width, never `max-content` or `auto` (an open Submenu would widen the panel); `flex-basis: auto` stops Core's `flex-basis: 100%` overriding it in-flow. With the toggle at the end of the header, add `inset-inline-end: 0; inset-inline-start: auto;`. `background`, `border`, `border-radius`, `box-shadow` and `padding` only if asked. Keep the base `display` and `list-style`. Do not set `position`, `inset-block-start` or `z-index`.
+- Collapsed `submenu-*`: Pro sets `width: 100%`; the card reset keeps it inside the panel. Pro's 20px padding and border would make it about 42px wider than the panel.
+
+## Unverified
+
+The browser's own link color and underline on `a` are not overridden unless asked. No browser check was run on this styling.
 
 ## Settings
 
@@ -68,4 +93,4 @@ Check the response's `omitted` list. An entry with `element_type` `e-menu` means
 
 ## Error codes
 
-For a warning with a `menu_` code, read `elementor://tools/menu-guide/errors/<code>` before acting. Codes: `menu_structure_element_removed`, `menu_structure_operation_skipped`, `menu_submenu_refused`, `menu_submenu_layers_added`, `menu_submenu_layers_removed`, `menu_toggle_icon_added`, `menu_structure_reordered`, `menu_item_state_not_supported`.
+For a warning with a `menu_` code, read `elementor://tools/menu-guide/errors/<code>` before acting. Codes: `menu_structure_element_removed`, `menu_structure_operation_skipped`, `menu_submenu_refused`, `menu_submenu_layers_added`, `menu_submenu_layers_removed`, `menu_toggle_icon_added`, `menu_structure_reordered`, `menu_item_state_not_supported`, `menu_item_empty`.
