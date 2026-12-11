@@ -6,7 +6,7 @@ import Layout from '../components/layout/layout';
 import PageContentLayout from '../components/layout/page-content-layout';
 import useButtonAction from '../utils/use-button-action';
 import { OnboardingContext } from '../context/context';
-import { getNextStep } from '../utils/flow';
+import { getNextStep, isChoosePathFlow } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 
 export default function ChooseFeatures() {
@@ -115,6 +115,7 @@ export default function ChooseFeatures() {
 				title={ pageHeading }
 				actionButton={ actionButton }
 				skipButton={ skipButton }
+				backButton={ isChoosePathFlow() }
 			>
 				<p>
 					{ pageSubheading }
