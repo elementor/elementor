@@ -69,15 +69,18 @@ class Representative_Queries_Builder {
 	public function apply_filter_and_finalize( array $queries, string $entry_id, string $entry_type ): array {
 		$context = [
 			'entry_type'   => $entry_type,
-			'is_public'    => true,
 			'site_name'    => get_bloginfo( 'name' ),
-			'has_woo'      => class_exists( 'WooCommerce' ),
+			'has_woo'      => $this->is_woocommerce_active(),
 			'blog_public'  => get_option( 'blog_public' ),
 		];
 
-		$queries = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
+		$filtered = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
 
-		return $this->sanitize_and_finalize( $queries );
+		if ( ! is_array( $filtered ) ) {
+			$filtered = [];
+		}
+
+		return $this->sanitize_and_finalize( $filtered );
 	}
 
 	public function sanitize_and_finalize( array $queries ): array {
@@ -316,7 +319,7 @@ class Representative_Queries_Builder {
 		return $filtered;
 	}
 
-	private function get_product_categories(): array {
+	protected function get_product_categories(): array {
 		if ( ! taxonomy_exists( 'product_cat' ) ) {
 			return [];
 		}
@@ -349,6 +352,7 @@ class Representative_Queries_Builder {
 	private function find_contact_page(): ?\WP_Post {
 		$contact_patterns = [ 'contact', 'contact-us', 'get-in-touch', 'reach-us' ];
 
+		// 1. Try slug match
 		foreach ( $contact_patterns as $pattern ) {
 			$page = get_page_by_path( $pattern );
 
@@ -357,18 +361,18 @@ class Representative_Queries_Builder {
 			}
 		}
 
+		// 2. Try exact title match
+		$title_patterns = [ 'Contact', 'Contact Us', 'Get in Touch' ];
 		$pages = get_posts( [
 			'post_type'      => 'page',
 			'post_status'    => 'publish',
-			'posts_per_page' => 1,
-			's'              => 'contact',
-			'orderby'        => 'relevance',
+			'posts_per_page' => 5,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
 		] );
 
-		if ( ! empty( $pages ) ) {
-			$page = reset( $pages );
-
-			if ( ! Post_Noindex::is_noindex( $page->ID ) ) {
+		foreach ( $pages as $page ) {
+			if ( in_array( $page->post_title, $title_patterns, true ) && ! Post_Noindex::is_noindex( $page->ID ) ) {
 				return $page;
 			}
 		}
@@ -391,22 +395,219 @@ class Representative_Queries_Builder {
 	}
 
 	private function is_category_noindex( \WP_Term $term ): bool {
-		$yoast_noindex = get_term_meta( $term->term_id, '_yoast_wpseo_noindex', true );
-
-		if ( 'noindex' === $yoast_noindex ) {
+		if ( $this->is_yoast_noindex( $term ) ) {
 			return true;
 		}
 
-		$rank_math_robots = get_term_meta( $term->term_id, 'rank_math_robots', true );
+		if ( $this->is_rank_math_noindex( $term ) ) {
+			return true;
+		}
 
-		if ( is_array( $rank_math_robots ) && in_array( 'noindex', $rank_math_robots, true ) ) {
+		if ( $this->is_seopress_noindex( $term ) ) {
+			return true;
+		}
+
+		if ( $this->is_aioseo_noindex( $term ) ) {
 			return true;
 		}
 
 		return false;
 	}
 
-	private function is_woocommerce_active(): bool {
+	private function is_yoast_noindex( \WP_Term $term ): bool {
+		if ( ! class_exists( 'WPSEO_Taxonomy_Meta' ) ) {
+			$wpseo_taxonomy_meta = get_option( 'wpseo_taxonomy_meta', [] );
+			$per_term_value      = $wpseo_taxonomy_meta[ $term->taxonomy ][ $term->term_id ]['wpseo_noindex'] ?? null;
+
+			if ( 'noindex' === $per_term_value ) {
+				return true;
+			}
+
+			if ( 'index' === $per_term_value ) {
+				return false;
+			}
+		} else {
+			$per_term_value = \WPSEO_Taxonomy_Meta::get_term_meta( $term, $term->taxonomy, 'noindex' );
+
+			if ( 'noindex' === $per_term_value ) {
+				return true;
+			}
+
+			if ( 'index' === $per_term_value ) {
+				return false;
+			}
+		}
+
+		if ( class_exists( 'WPSEO_Options' ) ) {
+			$taxonomy_noindex = \WPSEO_Options::get( 'noindex-tax-' . $term->taxonomy, false );
+
+			if ( $taxonomy_noindex ) {
+				return true;
+			}
+		} else {
+			$wpseo_titles = get_option( 'wpseo_titles', [] );
+
+			if ( ! empty( $wpseo_titles[ 'noindex-tax-' . $term->taxonomy ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function is_rank_math_noindex( \WP_Term $term ): bool {
+		$per_term_robots = get_term_meta( $term->term_id, 'rank_math_robots', true );
+
+		if ( is_array( $per_term_robots ) && ! empty( $per_term_robots ) ) {
+			return in_array( 'noindex', $per_term_robots, true );
+		}
+
+		if ( class_exists( 'RankMath\\Helper' ) && method_exists( 'RankMath\\Helper', 'get_settings' ) ) {
+			$custom_robots = \RankMath\Helper::get_settings( 'titles.tax_' . $term->taxonomy . '_custom_robots' );
+
+			if ( 'on' === $custom_robots ) {
+				$taxonomy_robots = \RankMath\Helper::get_settings( 'titles.tax_' . $term->taxonomy . '_robots' );
+
+				if ( is_array( $taxonomy_robots ) && in_array( 'noindex', $taxonomy_robots, true ) ) {
+					return true;
+				}
+			}
+
+			$global_robots = \RankMath\Helper::get_settings( 'titles.robots_global' );
+
+			if ( is_array( $global_robots ) && in_array( 'noindex', $global_robots, true ) ) {
+				return true;
+			}
+
+			$noindex_empty = \RankMath\Helper::get_settings( 'titles.noindex_empty_taxonomies' );
+
+			if ( 'on' === $noindex_empty && 0 === (int) $term->count ) {
+				return true;
+			}
+		} else {
+			$rank_math_options = get_option( 'rank-math-options-titles', [] );
+
+			$custom_robots = $rank_math_options[ 'tax_' . $term->taxonomy . '_custom_robots' ] ?? null;
+
+			if ( 'on' === $custom_robots ) {
+				$taxonomy_robots = $rank_math_options[ 'tax_' . $term->taxonomy . '_robots' ] ?? [];
+
+				if ( is_array( $taxonomy_robots ) && in_array( 'noindex', $taxonomy_robots, true ) ) {
+					return true;
+				}
+			}
+
+			$global_robots = $rank_math_options['robots_global'] ?? [];
+
+			if ( is_array( $global_robots ) && in_array( 'noindex', $global_robots, true ) ) {
+				return true;
+			}
+
+			$noindex_empty = $rank_math_options['noindex_empty_taxonomies'] ?? 'on';
+
+			if ( 'on' === $noindex_empty && 0 === (int) $term->count ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function is_seopress_noindex( \WP_Term $term ): bool {
+		$per_term_noindex = get_term_meta( $term->term_id, '_seopress_robots_index', true );
+
+		if ( 'yes' === $per_term_noindex ) {
+			return true;
+		}
+
+		if ( class_exists( 'SEOPress\\Services\\Options\\TitleOption' ) ) {
+			try {
+				$title_option = new \SEOPress\Services\Options\TitleOption();
+
+				if ( method_exists( $title_option, 'getTaxonomyNoIndex' ) ) {
+					$taxonomy_noindex = $title_option->getTaxonomyNoIndex( $term->taxonomy );
+
+					if ( $taxonomy_noindex ) {
+						return true;
+					}
+				}
+			} catch ( \Exception $e ) {
+				unset( $e );
+			}
+		}
+
+		$seopress_titles = get_option( 'seopress_titles_option_name', [] );
+		$taxonomy_config = $seopress_titles['seopress_titles_tax_titles'][ $term->taxonomy ] ?? [];
+		$taxonomy_noindex = $taxonomy_config['noindex'] ?? false;
+
+		if ( $taxonomy_noindex ) {
+			return true;
+		}
+
+		return false;
+	}
+
+	private function is_aioseo_noindex( \WP_Term $term ): bool {
+		$aioseo_dynamic = null;
+		$aioseo_options = null;
+
+		if ( function_exists( 'aioseo' ) ) {
+			try {
+				$aioseo_dynamic = aioseo()->dynamicOptions ?? null;
+				$aioseo_options = aioseo()->options ?? null;
+			} catch ( \Exception $e ) {
+				unset( $e );
+			}
+		}
+
+		if ( null === $aioseo_dynamic ) {
+			$aioseo_dynamic_raw = get_option( 'aioseo_options_dynamic', '' );
+			$aioseo_dynamic     = json_decode( $aioseo_dynamic_raw, true );
+		}
+
+		if ( null === $aioseo_options ) {
+			$aioseo_options_raw = get_option( 'aioseo_options', '' );
+			$aioseo_options     = json_decode( $aioseo_options_raw, true );
+		}
+
+		if ( is_array( $aioseo_dynamic ) ) {
+			$taxonomy_config = $aioseo_dynamic['searchAppearance']['taxonomies'][ $term->taxonomy ] ?? [];
+
+			if ( isset( $taxonomy_config['show'] ) && false === $taxonomy_config['show'] ) {
+				return true;
+			}
+
+			$advanced = $taxonomy_config['advanced']['robotsMeta'] ?? [];
+
+			if ( isset( $advanced['default'] ) && false === $advanced['default'] && isset( $advanced['noindex'] ) && true === $advanced['noindex'] ) {
+				return true;
+			}
+
+			if ( isset( $advanced['default'] ) && false === $advanced['default'] ) {
+				return false;
+			}
+		}
+
+		if ( is_array( $aioseo_options ) ) {
+			$global_robots = $aioseo_options['searchAppearance']['advanced']['globalRobotsMeta'] ?? [];
+
+			if ( isset( $global_robots['default'] ) && false === $global_robots['default'] && isset( $global_robots['noindex'] ) && true === $global_robots['noindex'] ) {
+				return true;
+			}
+
+			if ( 'category' === $term->taxonomy ) {
+				$no_index_empty_cat = $aioseo_options['searchAppearance']['advanced']['noIndexEmptyCat'] ?? true;
+
+				if ( $no_index_empty_cat && 0 === (int) $term->count ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	protected function is_woocommerce_active(): bool {
 		return class_exists( 'WooCommerce' );
 	}
 

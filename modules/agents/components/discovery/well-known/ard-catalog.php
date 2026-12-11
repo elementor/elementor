@@ -35,6 +35,7 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	/**
 	 * ARD identifier pattern — urn:air:<publisher>:<name>[:<kind>]
 	 * Anchored with /D to reject trailing newlines.
+	 *
 	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/schemas/ard-entry.schema.json#L26
 	 */
 	const IDENTIFIER_PATTERN = '/^urn:air:[a-zA-Z0-9.-]+:(?:[a-zA-Z0-9._~!$&\'()*+,;=@\/-]|%[0-9a-fA-F]{2})+(?::(?:[a-zA-Z0-9._~!$&\'()*+,;=@\/-]|%[0-9a-fA-F]{2})+)?$/D';

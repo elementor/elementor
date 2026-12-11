@@ -169,7 +169,9 @@ class Mcp_Discovery extends Feature_Component {
 	}
 
 	public function get_server_card_response(): \WP_REST_Response {
-		return new \WP_REST_Response( self::build_server_card() );
+		$response = new \WP_REST_Response( self::build_server_card() );
+		$response->header( 'Content-Type', 'application/mcp-server-card+json' );
+		return $response;
 	}
 
 	private static function get_site_host(): string {
