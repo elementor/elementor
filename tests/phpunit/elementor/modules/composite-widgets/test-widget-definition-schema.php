@@ -3,6 +3,7 @@
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Semantics_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
@@ -101,6 +102,8 @@ class Test_Widget_Definition_Schema extends TestCase {
 			'field group' => [ 'fieldGroup', Fields_Rules::GROUP_KEYS ],
 			'field' => [ 'field', Fields_Rules::FIELD_KEYS ],
 			'repeater' => [ 'repeater', Fields_Rules::REPEATER_KEYS ],
+			'semantics' => [ 'semantics', Semantics_Rules::BLOCK_KEYS ],
+			'semantic property' => [ 'semanticProperty', Semantics_Rules::PROPERTY_KEYS ],
 		];
 	}
 
