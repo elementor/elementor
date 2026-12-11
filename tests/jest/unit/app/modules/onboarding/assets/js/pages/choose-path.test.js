@@ -157,4 +157,17 @@ describe( 'ChoosePath page', () => {
 		expect( screen.queryByText( HEADING ) ).toBeNull();
 		expect( container.textContent ).toBe( '' );
 	} );
+
+	it.each( [
+		[ 'choice_after_theme', 'onboarding/hello' ],
+		[ 'choice_after_connect', 'onboarding/account' ],
+	] )( 'Back goes to the previous step (%s)', ( variant, expected ) => {
+		const { container } = renderPage( { variant } );
+
+		expect( container.querySelector( '.e-onboarding__footer-start' ) ).not.toBeNull();
+
+		fireEvent.click( screen.getByText( 'Back' ) );
+
+		expect( mockNavigate ).toHaveBeenCalledWith( expected );
+	} );
 } );
