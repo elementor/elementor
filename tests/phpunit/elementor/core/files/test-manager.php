@@ -280,6 +280,28 @@ class Test_Files_Manager extends Elementor_Test_Base {
 		$this->assertNotFalse( has_action( 'update_option_elementor_element_cache_ttl', [ $this->files_manager, 'clear_cache' ] ) );
 	}
 
+	public function test_get__same_args_on_different_sites__returns_separate_instances() {
+		// Arrange - simulate `switch_to_blog()` within one process (e.g. `wp elementor flush-css --network`),
+		// where the same post ID exists on more than one site.
+		$original_blog_id = $GLOBALS['blog_id'];
+
+		try {
+			// Act.
+			$GLOBALS['blog_id'] = 1;
+			$site_1_file = $this->files_manager->get( \ArrayObject::class, [ [ 'post_id' => 3 ] ] );
+			$site_1_file_again = $this->files_manager->get( \ArrayObject::class, [ [ 'post_id' => 3 ] ] );
+
+			$GLOBALS['blog_id'] = 2;
+			$site_2_file = $this->files_manager->get( \ArrayObject::class, [ [ 'post_id' => 3 ] ] );
+		} finally {
+			$GLOBALS['blog_id'] = $original_blog_id;
+		}
+
+		// Assert.
+		$this->assertSame( $site_1_file, $site_1_file_again );
+		$this->assertNotSame( $site_1_file, $site_2_file );
+	}
+
 	/**
 	 * Registers a listener on `elementor/core/files/clear_cache` and returns an
 	 * object whose `count` property tracks how many times it fired.
