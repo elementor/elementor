@@ -44,14 +44,10 @@ class Module extends BaseModule {
 		add_action( 'init', [ $this, 'stop_core_fetchpriority_high_logic' ] );
 		add_filter( 'wp_lazy_loading_enabled', '__return_false' );
 
-		if ( function_exists( 'wp_start_template_enhancement_output_buffer' ) ) {
-			add_filter( 'wp_template_enhancement_output_buffer', [ $this, 'handle_buffer_content' ] );
-		} else {
-			$this->register_legacy_buffer_hooks();
+		$this->register_legacy_buffer_hooks();
 
-			// Run optimization logic on content.
-			add_filter( 'wp_content_img_tag', [ $this, 'loading_optimization_image' ] );
-		}
+		// Run optimization logic on content.
+		add_filter( 'wp_content_img_tag', [ $this, 'loading_optimization_image' ] );
 	}
 
 	private function register_legacy_buffer_hooks() {
