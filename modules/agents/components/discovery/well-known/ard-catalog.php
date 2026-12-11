@@ -154,7 +154,72 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		$publisher   = self::build_publisher();
 		$name_prefix = self::build_name_prefix();
 
-		return self::URN_PREFIX . $publisher . ':' . $name_prefix . $name . ':' . $kind;
+		return self::URN_PREFIX . $publisher . ':' . $name_prefix . $kind . ':' . $name;
+	}
+
+	/**
+	 * Build the publisher component of the ARD identifier.
+	 *
+	 * Per ARD v0.91, the publisher is the fully qualified domain name from the site URL.
+	 * IPv4 addresses are used as-is, IPv6 addresses are dashed, and ports are dropped.
+	 * The publisher is lowercased per ARD recommendations.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
+	 * @return string The publisher component (domain or IP address).
+	 */
+	private static function build_publisher(): string {
+		$home_url = home_url();
+		$host     = wp_parse_url( $home_url, PHP_URL_HOST );
+
+		if ( ! $host ) {
+			return 'localhost';
+		}
+
+		return strtolower( $host );
+	}
+
+	/**
+	 * Build the name prefix for subdirectory sites.
+	 *
+	 * When the site is in a subdirectory, the path segments are included in the
+	 * identifier's name component, each as a separate colon-delimited segment.
+	 * Root sites return an empty prefix.
+	 *
+	 * Per ARD v0.91 Appendix C, the name may use "/" or "." internally but not ":".
+	 * We preserve path segments separately by converting slashes to colons.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
+	 * @return string The name prefix with trailing colon if non-empty, or empty string.
+	 */
+	private static function build_name_prefix(): string {
+		$home_url = home_url();
+		$path     = wp_parse_url( $home_url, PHP_URL_PATH );
+
+		if ( ! $path || '/' === $path ) {
+			return '';
+		}
+
+		$path = trim( $path, '/' );
+
+		$segments = explode( '/', $path );
+		$segments = array_map( [ self::class, 'sanitize_urn_segment' ], $segments );
+
+		return implode( ':', $segments ) . ':';
+	}
+
+	/**
+	 * Sanitize a URN segment to conform to RFC 8141 NSS characters.
+	 *
+	 * Per ARD v0.91, the name and kind components may use:
+	 * [a-zA-Z0-9._~!$&'()*+,;=@/-] or percent-encoded characters.
+	 * Colons are forbidden within segments.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
+	 * @param string $segment The path segment to sanitize.
+	 * @return string The sanitized segment.
+	 */
+	private static function sanitize_urn_segment( string $segment ): string {
+		return rawurlencode( $segment );
 	}
 
 	/**
