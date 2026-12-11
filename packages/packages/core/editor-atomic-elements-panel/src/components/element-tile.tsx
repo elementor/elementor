@@ -175,7 +175,7 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 					{ isLocked && (
 						<Box
 							component="i"
-							className={ `eicon-lock ${ LOCK_CLASS }` }
+							className={ `eicon-lock-thin ${ LOCK_CLASS }` }
 							role="img"
 							aria-label={ __( 'Upgrade', 'elementor' ) }
 							sx={ LOCK_SX }
