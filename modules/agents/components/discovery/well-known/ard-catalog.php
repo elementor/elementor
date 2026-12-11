@@ -32,6 +32,13 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 
 	const URN_PREFIX = 'urn:air:';
 
+	/**
+	 * ARD identifier pattern — urn:air:<publisher>:<name>[:<kind>]
+	 * Anchored with /D to reject trailing newlines.
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/schemas/ard-entry.schema.json#L26
+	 */
+	const IDENTIFIER_PATTERN = '/^urn:air:[a-zA-Z0-9.-]+:(?:[a-zA-Z0-9._~!$&\'()*+,;=@\/-]|%[0-9a-fA-F]{2})+(?::(?:[a-zA-Z0-9._~!$&\'()*+,;=@\/-]|%[0-9a-fA-F]{2})+)?$/D';
+
 	const LLMS_TXT_MEDIA_TYPE = 'text/plain';
 
 
@@ -90,11 +97,22 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		 * @param array[] $entries Built-in catalog entries.
 		 * @param string  $home    The site home URL with trailing slash.
 		 */
-		$entries = array_values( (array) apply_filters( 'elementor/agents/ard_catalog/entries', $built_in_entries, $home ) );
+		$entries = (array) apply_filters( 'elementor/agents/ard_catalog/entries', $built_in_entries, $home );
+
+		foreach ( $entries as $entry ) {
+			$id = $entry['identifier'] ?? '';
+			if ( ! self::is_valid_identifier( $id ) ) {
+				_doing_it_wrong(
+					__METHOD__,
+					sprintf( 'ARD catalog entry has missing or invalid identifier: %s', esc_html( $id ) ),
+					'4.5.0'
+				);
+			}
+		}
 
 		return [
 			'specVersion' => self::SPEC_VERSION,
-			'entries'     => $entries,
+			'entries'     => array_values( $entries ),
 		];
 	}
 
@@ -120,19 +138,32 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		return $module instanceof Module ? $module : null;
 	}
 
+	/**
+	 * Build an ARD identifier — urn:air:<publisher>:<name>:<kind>
+	 *
+	 * Note: the argument order differs from the output order. The URN places
+	 * <name> before <kind>, but the method signature keeps $kind first to match
+	 * callers' existing invocations and the naming convention of grouping by kind.
+	 *
+	 * @param string $kind The entry kind (e.g. 'document', 'skills', 'api', 'server').
+	 * @param string $name The entry name (e.g. 'llms-txt', 'openapi', 'elementor-mcp').
+	 * @return string The ARD identifier.
+	 */
 	public static function build_identifier( string $kind, string $name ): string {
-		$host      = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-		$site_path = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
-		$segments  = [ self::URN_PREFIX . $host ];
+		$publisher   = self::build_publisher();
+		$name_prefix = self::build_name_prefix();
 
-		if ( '' !== $site_path ) {
-			$path_parts = array_filter( explode( '/', $site_path ), 'strlen' );
-			foreach ( $path_parts as $part ) {
-				$segments[] = rawurlencode( $part );
-			}
-		}
+		return self::URN_PREFIX . $publisher . ':' . $name_prefix . $name . ':' . $kind;
+	}
 
-		return implode( ':', array_merge( $segments, [ $kind, $name ] ) );
+	/**
+	 * Check whether an identifier conforms to the ARD urn:air grammar.
+	 *
+	 * @param string $identifier The identifier to validate.
+	 * @return bool True if valid, false otherwise.
+	 */
+	public static function is_valid_identifier( string $identifier ): bool {
+		return 1 === preg_match( self::IDENTIFIER_PATTERN, $identifier );
 	}
 
 	private function build_llms_txt_entries( string $home ): array {
