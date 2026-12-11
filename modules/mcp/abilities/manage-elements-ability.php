@@ -144,7 +144,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								],
 								'style' => [
 									'type' => 'string',
-									'description' => 'update only: plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks (e.g. @media(--mobile)). Merged with existing local style variants. Use style_apply_mode to control merge behaviour.',
+									'description' => 'update only: plain CSS string. Supports &:hover/&:focus/&:active nesting (plus &:current/&:current-ancestor/&:expanded on e-menu-item) and @media(--breakpoint) blocks (e.g. @media(--mobile)). Merged with existing local style variants. Use style_apply_mode to control merge behaviour.',
 								],
 								'style_apply_mode' => [
 									'type' => 'string',

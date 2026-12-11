@@ -16,6 +16,7 @@ class Menu_Structure_Guard {
 
 	const CODE_ELEMENT_REMOVED = 'menu_structure_element_removed';
 	const CODE_REORDERED = 'menu_structure_reordered';
+	const CODE_TOGGLE_ICON_ADDED = 'menu_toggle_icon_added';
 	const CODE_OPERATION_SKIPPED = 'menu_structure_operation_skipped';
 
 	const ACTION_ELEMENT_REMOVED = 'element_removed';
@@ -24,6 +25,7 @@ class Menu_Structure_Guard {
 	const KIND_ENTRY_WITHOUT_ITEM = 'entry_without_item';
 	const KIND_INCOMPLETE_MENU = 'incomplete_menu';
 	const KIND_UNUSED_SUBMENU_LAYER = 'unused_submenu_layer';
+	const KIND_ENTRY_IN_SUBMENU = 'entry_in_submenu';
 
 	const MENU = Menu_Element_Types::MENU;
 	const ITEMS = Menu_Element_Types::ITEMS;
@@ -153,6 +155,8 @@ class Menu_Structure_Guard {
 	 */
 	public static function sanitize_into( array $nodes, array $ancestors, ?callable $labeler = null ): array {
 		$label = $labeler ?? fn( array $node ) => (string) ( $node['id'] ?? '' );
+		$omitted = [];
+		$nodes = self::drop_entries_into_submenu( $nodes, $ancestors, $label, $omitted );
 		$menu = null;
 
 		foreach ( $ancestors as $ancestor ) {
@@ -164,11 +168,10 @@ class Menu_Structure_Guard {
 		if ( null === $menu ) {
 			return [
 				'nodes' => $nodes,
-				'omitted' => [],
+				'omitted' => $omitted,
 			];
 		}
 
-		$omitted = [];
 		$kept = [];
 		$menu_kept = $menu;
 		$parent_entry = self::nearest_entry( $ancestors );
@@ -299,6 +302,10 @@ class Menu_Structure_Guard {
 		$destination_type = Nesting_Guard::get_type( $destination['node'] );
 
 		if ( in_array( $destination_type, self::CONTENT_HOLDERS, true ) ) {
+			return in_array( $type, self::MENU_STRUCTURE, true );
+		}
+
+		if ( self::SUBMENU === $destination_type ) {
 			return in_array( $type, self::MENU_STRUCTURE, true );
 		}
 
@@ -462,6 +469,10 @@ class Menu_Structure_Guard {
 
 			$node_path = array_merge( $path, [ $index ] );
 
+			if ( self::SUBMENU === Nesting_Guard::get_type( $node ) ) {
+				$node = self::drop_entries_from_submenu( $node, $node_path, $label, $omitted );
+			}
+
 			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
 				$node['elements'] = self::sanitize_nodes( $node['elements'], $node_path, $label, $omitted );
 			}
@@ -491,6 +502,55 @@ class Menu_Structure_Guard {
 		}
 
 		return array_values( $clean );
+	}
+
+	private static function drop_entries_from_submenu( array $submenu, array $path, callable $label, array &$omitted ): array {
+		$kept = [];
+
+		foreach ( $submenu['elements'] ?? [] as $index => $child ) {
+			if ( is_array( $child ) && self::ENTRY === Nesting_Guard::get_type( $child ) ) {
+				$omitted[] = self::entry_in_submenu_removal( $child, array_merge( $path, [ $index ] ), $label );
+				continue;
+			}
+
+			$kept[ $index ] = $child;
+		}
+
+		$submenu['elements'] = $kept;
+
+		return $submenu;
+	}
+
+	private static function drop_entries_into_submenu( array $nodes, array $ancestors, callable $label, array &$omitted ): array {
+		$parent = end( $ancestors );
+
+		if ( false === $parent || self::SUBMENU !== Nesting_Guard::get_type( $parent ) ) {
+			return $nodes;
+		}
+
+		$kept = [];
+
+		foreach ( $nodes as $index => $node ) {
+			if ( is_array( $node ) && self::ENTRY === Nesting_Guard::get_type( $node ) ) {
+				$omitted[] = self::entry_in_submenu_removal( $node, [ $index ], $label );
+				continue;
+			}
+
+			$kept[] = $node;
+		}
+
+		return $kept;
+	}
+
+	private static function entry_in_submenu_removal( array $entry, array $path, callable $label ): array {
+		return self::removal(
+			$entry,
+			$path,
+			self::KIND_ENTRY_IN_SUBMENU,
+			__( 'A Submenu holds only links, so the entry was left out.', 'elementor' ),
+			'',
+			$label
+		);
 	}
 
 	private static function sanitize_entry( array $entry, array $path, callable $label, array &$omitted ): ?array {
@@ -668,7 +728,7 @@ class Menu_Structure_Guard {
 		return Nesting_Guard::get_type( $node ) === $type;
 	}
 
-	private static function is_submenu_on( array $entry ): bool {
+	public static function is_submenu_on( array $entry ): bool {
 		$flag = $entry['settings'][ self::SUBMENU_FLAG ] ?? null;
 		$value = is_array( $flag ) ? ( $flag['value'] ?? null ) : $flag;
 

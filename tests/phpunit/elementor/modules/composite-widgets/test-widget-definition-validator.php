@@ -364,7 +364,10 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 	public function test_validate__rejects_a_repeated_section_title() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$definition['style']['sections'][] = [ 'section' => 'Button', 'fields' => [] ];
+		$definition['style']['sections'][] = [
+			'section' => 'Button',
+			'fields' => [ [ 'label' => 'Gap', 'style_prop' => 'gap', 'targets' => [ 'root' ] ] ],
+		];
 
 		// Act.
 		$result = $this->validator->validate( $definition );
@@ -395,6 +398,7 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$definition['style']['sections'][] = [ 'section' => '', 'fields' => [] ];
 		$definition['style']['sections'][] = [ 'section' => 'Icon', 'fields' => 'gap' ];
 		$definition['style']['sections'][] = 'Icon';
+		$definition['style']['sections'][] = [ 'section' => 'Icon', 'fields' => [] ];
 
 		// Act.
 		$result = $this->validator->validate( $definition );
@@ -403,6 +407,7 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'style.sections.1', Definition_Error_Codes::STYLE_SECTION_INVALID );
 		$this->assert_has_error( $result, 'style.sections.2', Definition_Error_Codes::STYLE_SECTION_INVALID );
 		$this->assert_has_error( $result, 'style.sections.3', Definition_Error_Codes::STYLE_SECTION_INVALID );
+		$this->assert_has_error( $result, 'style.sections.4', Definition_Error_Codes::STYLE_SECTION_INVALID );
 	}
 
 	public function test_validate__rejects_fields_that_are_neither_a_preset_nor_a_quick_edit() {
