@@ -15,12 +15,13 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 		return array_merge( [
 			'key' => 'scale',
 			'label' => 'Scale',
-			'control' => 'slider',
+			'control' => 'size',
 			'value' => 1.2,
 			'default' => 1.1,
 			'min' => 1,
 			'max' => 2,
 			'step' => 0.05,
+			'units' => [ 'px' ],
 		], $overrides );
 	}
 
@@ -28,7 +29,7 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 		return ( new Code_Effect_Param_Plain_Resolver() )->resolve( $plain );
 	}
 
-	public function test_resolve__keeps_floats_for_number_controls() {
+	public function test_resolve__keeps_floats_for_unitless_size_controls() {
 		// Arrange.
 		$plain = $this->plain_param();
 
@@ -37,10 +38,31 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 
 		// Assert.
 		$this->assertSame( 'code-effect-param', $result['$$type'] );
-		$this->assertSame( [ '$$type' => 'number', 'value' => 1.2 ], $result['value']['value'] );
-		$this->assertSame( [ '$$type' => 'number', 'value' => 1.1 ], $result['value']['default'] );
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 1.2, 'unit' => 'px' ] ], $result['value']['value'] );
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 1.1, 'unit' => 'px' ] ], $result['value']['default'] );
 		$this->assertSame( [ '$$type' => 'number', 'value' => 1.0 ], $result['value']['min'] );
 		$this->assertSame( [ '$$type' => 'number', 'value' => 0.05 ], $result['value']['step'] );
+	}
+
+	public function test_resolve__types_a_size_control_value_as_size() {
+		// Arrange.
+		$plain = $this->plain_param( [
+			'control' => 'size',
+			'value' => [ 'size' => 1.5, 'unit' => 'ms' ],
+			'default' => 600,
+			'min' => 0,
+			'max' => 2000,
+			'units' => [ 'ms', 's' ],
+		] );
+
+		// Act.
+		$result = $this->resolve( $plain );
+
+		// Assert.
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'ms' ] ], $result['value']['value'] );
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 600.0, 'unit' => 'ms' ] ], $result['value']['default'] );
+		$this->assertSame( 'string-array', $result['value']['units']['$$type'] );
+		$this->assertTrue( Code_Effect_Param_Prop_Type::make()->validate( $result ) );
 	}
 
 	public function test_resolve__types_a_color_control_value_as_color() {
@@ -82,7 +104,7 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 
 	public function test_resolve__keeps_an_untypable_value_under_its_real_type() {
 		// Arrange.
-		$plain = $this->plain_param( [ 'control' => 'slider', 'value' => 'abc' ] );
+		$plain = $this->plain_param( [ 'control' => 'size', 'value' => 'abc' ] );
 
 		// Act.
 		$result = $this->resolve( $plain );
@@ -141,7 +163,7 @@ class Test_Code_Effect_Param_Plain_Resolver extends TestCase {
 
 	public function test_resolve__returns_null_for_a_non_string_control() {
 		// Arrange.
-		$plain = $this->plain_param( [ 'control' => [ 'slider' ] ] );
+		$plain = $this->plain_param( [ 'control' => [ 'size' ] ] );
 
 		// Act.
 		$result = $this->resolve( $plain );

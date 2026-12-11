@@ -6,8 +6,16 @@ import { Divider, Grid } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { getInteractionsControl } from '../interactions-controls-registry';
-import { type FieldProps, type InteractionItemValue, type SizeStringValue } from '../types';
 import {
+	type CodeEffectFieldProps,
+	type FieldProps,
+	type InteractionItemValue,
+	type SizeStringValue,
+	type TriggerFieldProps,
+} from '../types';
+import { getInteractionsConfig } from '../utils/get-interactions-config';
+import {
+	CODE_EFFECT,
 	createAnimationPreset,
 	createString,
 	extractBoolean,
@@ -15,6 +23,7 @@ import {
 	extractString,
 } from '../utils/prop-value-utils';
 import { resolveDirection } from '../utils/resolve-direction';
+import { resolveTrigger } from '../utils/resolve-trigger';
 import { syncGridOverlay } from '../utils/scroll-interaction-event';
 import { parseSizeValue } from '../utils/size-transform-utils';
 import { TimeFrameIndicator } from './controls/time-frame-indicator';
@@ -57,6 +66,7 @@ type InteractionsControlType =
 	| 'start'
 	| 'end'
 	| 'customEffects'
+	| 'codeEffect'
 	| 'repeat'
 	| 'times';
 
@@ -73,6 +83,7 @@ type InteractionValues = {
 	start: SizeStringValue;
 	end: SizeStringValue;
 	customEffects?: PropValue;
+	codeEffect?: PropValue;
 	repeat: string;
 	times: number;
 };
@@ -81,25 +92,35 @@ type ControlVisibilityConfig = {
 	[ key: string ]: ( values: InteractionValues ) => boolean;
 };
 
-const controlVisibilityConfig: ControlVisibilityConfig = {
-	replay: ( values ) => ! TRIGGERS_WITHOUT_REPLAY.includes( values.trigger ),
-	custom: ( values ) => values.effect === 'custom',
-	effectType: ( values ) => values.effect !== 'custom',
-	direction: ( values ) => values.effect !== 'custom',
-	relativeTo: ( values ) => values.trigger === 'scrollOn',
-	start: ( values ) => values.trigger === 'scrollOn',
-	end: ( values ) => values.trigger === 'scrollOn',
-	repeat: ( values ) => values.trigger !== 'scrollOn',
-	times: ( values ) => values.trigger !== 'scrollOn' && values.repeat === 'times',
+type VisibilityRule = ( values: InteractionValues ) => boolean;
 
-	duration: ( values ) => {
-		const isRelativeToVisible = values.trigger === 'scrollOn';
-		return ! isRelativeToVisible;
-	},
-	delay: ( values ) => {
-		const isRelativeToVisible = values.trigger === 'scrollOn';
-		return ! isRelativeToVisible;
-	},
+const isCodeEffect: VisibilityRule = ( values ) =>
+	values.effect === CODE_EFFECT &&
+	!! getInteractionsConfig().codeInteractionsEnabled &&
+	!! getInteractionsControl( 'codeEffect' );
+
+const hiddenWhenEffectOwnsControls =
+	( isVisible: VisibilityRule = () => true ): VisibilityRule =>
+	( values ) =>
+		isVisible( values ) && ! isCodeEffect( values );
+
+const isScrollOn: VisibilityRule = ( values ) => values.trigger === 'scrollOn';
+
+const controlVisibilityConfig: ControlVisibilityConfig = {
+	replay: hiddenWhenEffectOwnsControls( ( values ) => ! TRIGGERS_WITHOUT_REPLAY.includes( values.trigger ) ),
+	effect: hiddenWhenEffectOwnsControls(),
+	custom: ( values ) => values.effect === 'custom',
+	codeEffect: isCodeEffect,
+	effectType: hiddenWhenEffectOwnsControls( ( values ) => values.effect !== 'custom' ),
+	direction: hiddenWhenEffectOwnsControls( ( values ) => values.effect !== 'custom' ),
+	easing: hiddenWhenEffectOwnsControls(),
+	relativeTo: isScrollOn,
+	start: isScrollOn,
+	end: isScrollOn,
+	repeat: hiddenWhenEffectOwnsControls( ( values ) => ! isScrollOn( values ) ),
+	times: hiddenWhenEffectOwnsControls( ( values ) => ! isScrollOn( values ) && values.repeat === 'times' ),
+	duration: hiddenWhenEffectOwnsControls( ( values ) => ! isScrollOn( values ) ),
+	delay: hiddenWhenEffectOwnsControls( ( values ) => ! isScrollOn( values ) ),
 };
 
 function normalizeTimesValue( value: unknown, fallback: number ): number {
@@ -153,10 +174,11 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 		start,
 		end,
 		customEffects,
+		codeEffect,
 	};
 
-	const TriggerControl = useControlComponent( 'trigger', true );
-	const EffectControl = useControlComponent( 'effect' );
+	const TriggerControl = useControlComponent( 'trigger', true ) as ComponentType< TriggerFieldProps > | null;
+	const EffectControl = useControlComponent( 'effect', controlVisibilityConfig.effect( interactionValues ) );
 	const ReplayControl = useControlComponent( 'replay', controlVisibilityConfig.replay( interactionValues ) );
 	const RelativeToControl = useControlComponent(
 		'relativeTo',
@@ -168,6 +190,11 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 		'customEffects',
 		controlVisibilityConfig.custom( interactionValues )
 	) as ComponentType< FieldProps< PropValue > >;
+
+	const CodeEffectControl = useControlComponent(
+		'codeEffect',
+		controlVisibilityConfig.codeEffect( interactionValues )
+	) as ComponentType< CodeEffectFieldProps > | null;
 
 	const EffectTypeControl = useControlComponent(
 		'effectType',
@@ -182,7 +209,7 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 		'times',
 		controlVisibilityConfig.times( interactionValues )
 	) as ComponentType< FieldProps< number > >;
-	const EasingControl = useControlComponent( 'easing' );
+	const EasingControl = useControlComponent( 'easing', controlVisibilityConfig.easing( interactionValues ) );
 
 	const updateInteraction = (
 		updates: Partial< {
@@ -200,6 +227,7 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 			start: SizeStringValue;
 			end: SizeStringValue;
 			customEffects?: PropValue;
+			codeEffect?: PropValue;
 		} >
 	): void => {
 		const resolvedDirectionValue = resolveDirection(
@@ -210,12 +238,15 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 			effect
 		);
 
+		const resolvedEffect = updates.effect ?? effect;
+		const resolvedTrigger = resolveTrigger( updates.trigger ?? trigger, resolvedEffect, DEFAULT_VALUES.trigger );
+
 		const updatedInteraction = {
 			...interaction,
 			interaction_id: interaction.interaction_id,
-			trigger: createString( updates.trigger ?? trigger ),
+			trigger: createString( resolvedTrigger ),
 			animation: createAnimationPreset( {
-				effect: updates.effect ?? effect,
+				effect: resolvedEffect,
 				type: updates.type ?? type,
 				direction: resolvedDirectionValue,
 				duration: updates.duration ?? duration,
@@ -228,14 +259,14 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 				start: updates.start ?? start,
 				end: updates.end ?? end,
 				customEffects: updates.customEffects ?? customEffects,
-				codeEffect,
+				codeEffect: updates.codeEffect ?? codeEffect,
 			} ),
 		};
 
 		onChange( updatedInteraction );
 
 		syncGridOverlay(
-			updates.trigger ?? trigger,
+			resolvedTrigger,
 			updates.start ?? start,
 			updates.end ?? end,
 			updates.relativeTo ?? relativeTo
@@ -253,7 +284,11 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 			<Grid container spacing={ 1.5 }>
 				{ TriggerControl && (
 					<Field label={ __( 'Trigger', 'elementor' ) }>
-						<TriggerControl value={ trigger } onChange={ ( v ) => updateInteraction( { trigger: v } ) } />
+						<TriggerControl
+							value={ trigger }
+							onChange={ ( v ) => updateInteraction( { trigger: v } ) }
+							effect={ effect }
+						/>
 					</Field>
 				) }
 
@@ -284,6 +319,14 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 							onChange={ ( v: PropValue ) => updateInteraction( { customEffects: v } ) }
 						/>
 					</Field>
+				) }
+
+				{ CodeEffectControl && (
+					<CodeEffectControl
+						value={ codeEffect as PropValue }
+						onChange={ ( v: PropValue ) => updateInteraction( { codeEffect: v } ) }
+						interaction={ interaction }
+					/>
 				) }
 
 				{ EffectTypeControl && (

@@ -12,6 +12,7 @@ import type {
 	StringPropValue,
 	TimingConfigPropValue,
 } from '@elementor/editor-elements';
+import { type PropValue, type SizePropValue, type TransformablePropValue } from '@elementor/editor-props';
 
 export type {
 	BooleanPropValue,
@@ -35,10 +36,12 @@ export type InteractionConstants = {
 	relativeTo: string;
 	start: number;
 	end: number;
+	codeEffectOnlyTriggers?: string[];
 };
 
 export type InteractionsConfig = {
 	constants: InteractionConstants;
+	codeInteractionsEnabled?: boolean;
 };
 
 export type FieldProps< T = string > = {
@@ -52,6 +55,12 @@ export type FieldProps< T = string > = {
 export type ReplayFieldProps = FieldProps< boolean >;
 export type RepeatFieldProps = FieldProps< string >;
 export type TimesFieldProps = FieldProps< number >;
+export type TriggerFieldProps = FieldProps< string > & {
+	effect: string;
+};
+export type CodeEffectFieldProps = FieldProps< PropValue > & {
+	interaction: InteractionItemValue;
+};
 export type DirectionFieldProps = FieldProps< string > & {
 	interactionType: string;
 };
@@ -76,3 +85,48 @@ export type InteractionsProvider = {
 export type InteractionItemValue = InteractionItemPropValue[ 'value' ];
 
 export type SizeStringValue = `${ number }${ Unit }` | number;
+
+export type CodeEffectParamControl = 'size' | 'text' | 'select' | 'color' | 'switch';
+
+export type CodeEffectParamValue = TransformablePropValue<
+	'size' | 'string' | 'color' | 'boolean',
+	string | boolean | SizePropValue[ 'value' ]
+>;
+
+type CodeEffectNumberProp = TransformablePropValue< 'number', number >;
+
+type CodeEffectStringProp< T extends string = string > = TransformablePropValue< 'string', T >;
+
+export type CodeEffectParam = {
+	$$type: 'code-effect-param';
+	value: {
+		key: CodeEffectStringProp;
+		label: CodeEffectStringProp;
+		control: CodeEffectStringProp< CodeEffectParamControl >;
+		value?: CodeEffectParamValue;
+		default?: CodeEffectParamValue;
+		min?: CodeEffectNumberProp;
+		max?: CodeEffectNumberProp;
+		step?: CodeEffectNumberProp;
+		units?: TransformablePropValue< 'string-array', CodeEffectStringProp[] >;
+		options?: TransformablePropValue< 'string-array', CodeEffectStringProp[] >;
+	};
+};
+
+export type CodeEffectOption = {
+	$$type: 'code-effect-option';
+	value: {
+		name: CodeEffectStringProp;
+		code: TransformablePropValue< 'code', string >;
+		fx_version?: CodeEffectNumberProp;
+		params?: TransformablePropValue< 'code-effect-params', CodeEffectParam[] >;
+	};
+};
+
+export type CodeEffectProp = {
+	$$type: 'code-effect';
+	value: {
+		selected?: CodeEffectNumberProp;
+		options: TransformablePropValue< 'code-effect-options', CodeEffectOption[] >;
+	};
+};
