@@ -20,6 +20,7 @@ use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Stored_Code_Effects;
 use Elementor\Modules\Mcp\Abilities\Appliers\Class_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Component_Instance_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Element_Config_Applier;
@@ -770,7 +771,13 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			} else {
 				$previous_items = $node_snapshot['interactions']['items'] ?? [];
 
-				$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
+				$interactions_applier = new Interactions_Applier(
+					$this->get_plain_values_resolver(),
+					null,
+					null,
+					null,
+					Stored_Code_Effects::collect( $document )
+				);
 				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree )['warnings'] );
 
 				$interactions_events = $this->build_interactions_events( (string) $element_type, $previous_items, $interactions );

@@ -21,6 +21,7 @@ const EMPTY_INTERACTIONS: ElementInteractions = {
 	items: [],
 };
 
+const CODE_EFFECT = 'code';
 const EFFECTS_WITHOUT_TYPE = [ 'custom' ];
 
 const BREAKPOINTS_SCHEMA_URI = 'elementor://breakpoints/list';
@@ -138,6 +139,14 @@ export const initManageElementInteractionTool = ( reg: MCPRegistryEntry ) => {
 					if ( itemIndex === -1 ) {
 						throw new Error(
 							`Interaction with ID "${ interactionId }" not found on element "${ elementId }".`
+						);
+					}
+
+					const existingEffect = extractString( updatedItems[ itemIndex ].value.animation.value.effect );
+
+					if ( CODE_EFFECT === existingEffect ) {
+						throw new Error(
+							'This tool cannot change code effect interactions. Use the manage-elements MCP tool to update code effects.'
 						);
 					}
 
