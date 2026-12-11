@@ -34,6 +34,10 @@ class Mcp_Server_Card extends Abstract_Well_Known_Endpoint {
 		return (bool) apply_filters( 'elementor/agents/link_headers/emit_mcp_card', false );
 	}
 
+	public function get_content_type(): string {
+		return 'application/mcp-server-card+json';
+	}
+
 	protected function generate_content(): array {
 		return Mcp_Discovery::build_server_card();
 	}

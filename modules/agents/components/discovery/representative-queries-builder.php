@@ -69,15 +69,18 @@ class Representative_Queries_Builder {
 	public function apply_filter_and_finalize( array $queries, string $entry_id, string $entry_type ): array {
 		$context = [
 			'entry_type'   => $entry_type,
-			'is_public'    => true,
 			'site_name'    => get_bloginfo( 'name' ),
-			'has_woo'      => class_exists( 'WooCommerce' ),
+			'has_woo'      => $this->is_woocommerce_active(),
 			'blog_public'  => get_option( 'blog_public' ),
 		];
 
-		$queries = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
+		$filtered = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
 
-		return $this->sanitize_and_finalize( $queries );
+		if ( ! is_array( $filtered ) ) {
+			$filtered = [];
+		}
+
+		return $this->sanitize_and_finalize( $filtered );
 	}
 
 	public function sanitize_and_finalize( array $queries ): array {
@@ -316,7 +319,7 @@ class Representative_Queries_Builder {
 		return $filtered;
 	}
 
-	private function get_product_categories(): array {
+	protected function get_product_categories(): array {
 		if ( ! taxonomy_exists( 'product_cat' ) ) {
 			return [];
 		}
@@ -349,6 +352,7 @@ class Representative_Queries_Builder {
 	private function find_contact_page(): ?\WP_Post {
 		$contact_patterns = [ 'contact', 'contact-us', 'get-in-touch', 'reach-us' ];
 
+		// 1. Try slug match
 		foreach ( $contact_patterns as $pattern ) {
 			$page = get_page_by_path( $pattern );
 
@@ -357,18 +361,18 @@ class Representative_Queries_Builder {
 			}
 		}
 
+		// 2. Try exact title match
+		$title_patterns = [ 'Contact', 'Contact Us', 'Get in Touch' ];
 		$pages = get_posts( [
 			'post_type'      => 'page',
 			'post_status'    => 'publish',
-			'posts_per_page' => 1,
-			's'              => 'contact',
-			'orderby'        => 'relevance',
+			'posts_per_page' => 5,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
 		] );
 
-		if ( ! empty( $pages ) ) {
-			$page = reset( $pages );
-
-			if ( ! Post_Noindex::is_noindex( $page->ID ) ) {
+		foreach ( $pages as $page ) {
+			if ( in_array( $page->post_title, $title_patterns, true ) && ! Post_Noindex::is_noindex( $page->ID ) ) {
 				return $page;
 			}
 		}
@@ -406,7 +410,7 @@ class Representative_Queries_Builder {
 		return false;
 	}
 
-	private function is_woocommerce_active(): bool {
+	protected function is_woocommerce_active(): bool {
 		return class_exists( 'WooCommerce' );
 	}
 
