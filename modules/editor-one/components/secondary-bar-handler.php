@@ -106,11 +106,20 @@ class Secondary_Bar_Handler {
 		$actions = '';
 
 		if ( ! empty( $bar['addons'] ) ) {
-			$actions .= '<span class="e-one-secondary-bar-placeholder__addons"></span>';
+			$actions .= sprintf(
+				'<span class="e-one-secondary-bar-placeholder__addons"><span class="e-one-secondary-bar-placeholder__addons-label">%s</span></span>',
+				esc_html__( 'Addons', 'elementor' )
+			);
 		}
 
 		if ( $this->is_finder_available() ) {
-			$actions .= '<span class="e-one-secondary-bar-placeholder__finder"></span>';
+			$finder_classes = 'e-one-secondary-bar-placeholder__finder';
+
+			if ( ! empty( $bar['addons'] ) ) {
+				$finder_classes .= ' e-one-secondary-bar-placeholder__finder--after-addons';
+			}
+
+			$actions .= '<span class="' . esc_attr( $finder_classes ) . '"></span>';
 		}
 
 		return sprintf(

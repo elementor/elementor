@@ -95,11 +95,39 @@
 		flex-shrink: 0;
 	}
 
+	$secondary-bar-addons-padding-inline: 16px;
+	$secondary-bar-addons-label-gap: 4px;
+	$secondary-bar-addons-chevron-size: 14px;
+
 	.e-one-secondary-bar-placeholder__addons {
-		width: 128px;
+		display: inline-flex;
+		align-items: center;
+		flex-shrink: 0;
+		box-sizing: border-box;
+		height: 48px;
+		gap: $secondary-bar-addons-label-gap;
+		padding-inline: $secondary-bar-addons-padding-inline;
+		color: transparent;
+		font-family: $font-family;
+		font-size: 13px;
+		font-weight: 500;
+		white-space: nowrap;
+		user-select: none;
+		pointer-events: none;
+
+		&::after {
+			content: "";
+			flex-shrink: 0;
+			width: $secondary-bar-addons-chevron-size;
+			height: $secondary-bar-addons-chevron-size;
+		}
 	}
 
 	.e-one-secondary-bar-placeholder__finder {
-		width: 57px;
+		width: 63px; // SECONDARY_BAR_FINDER_SLOT_WITH_LEADING_INSET_WIDTH_PX — keep in sync with editor-one-secondary-bar/src/constants.ts
+
+		&--after-addons {
+			width: 47px; // SECONDARY_BAR_FINDER_SLOT_COMPACT_WIDTH_PX
+		}
 	}
 }

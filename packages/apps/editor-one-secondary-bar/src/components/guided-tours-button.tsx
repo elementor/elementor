@@ -3,6 +3,7 @@ import { RocketIcon } from '@elementor/icons';
 import { bindMenu, bindTrigger, IconButton, Menu, MenuItem, usePopupState } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { SECONDARY_BAR_ACTION_PADDING_INLINE_PX, SECONDARY_BAR_ICON_SIZE_PX } from '../constants';
 import { type GuidedToursConfig } from '../types';
 
 const TOUR_ORIGIN_STORAGE_KEY = 'elementorGuidedToursOrigin';
@@ -35,7 +36,10 @@ const restartTour = async ( { ajax }: GuidedToursConfig, tourId: string ) => {
 };
 
 export function GuidedToursButton( { guidedTours }: Props ) {
-	const popupState = usePopupState( { variant: 'popover', popupId: 'editor-one-secondary-bar-guided-tours' } );
+	const popupState = usePopupState( {
+		variant: 'popover',
+		popupId: 'editor-one-secondary-bar-guided-tours',
+	} );
 
 	return (
 		<>
@@ -45,13 +49,14 @@ export function GuidedToursButton( { guidedTours }: Props ) {
 				sx={ {
 					height: '100%',
 					paddingBlock: 0,
-					paddingInline: '14px',
+					paddingInlineStart: 0,
+					paddingInlineEnd: `${ SECONDARY_BAR_ACTION_PADDING_INLINE_PX }px`,
 					borderRadius: 0,
 					'&:hover': { backgroundColor: 'transparent' },
 				} }
 				{ ...bindTrigger( popupState ) }
 			>
-				<RocketIcon sx={ { fontSize: 22 } } />
+				<RocketIcon sx={ { fontSize: SECONDARY_BAR_ICON_SIZE_PX } } />
 			</IconButton>
 			<Menu { ...bindMenu( popupState ) }>
 				{ guidedTours.items.map( ( { id, label } ) => (
