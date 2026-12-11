@@ -51,7 +51,7 @@ describe( 'HelloTheme page routing', () => {
 	} );
 
 	const renderPage = ( variant, isHelloThemeActivated ) => {
-		global.elementorAppConfig = { onboarding: { flow: { variant }, eventPlacement: 'onboarding' } };
+		global.elementorAppConfig = { onboarding: { flow: { variant, isMcpAvailable: true }, eventPlacement: 'onboarding' } };
 
 		const ui = ( value ) => (
 			<OnboardingContext.Provider value={ value }>
@@ -126,7 +126,7 @@ describe( 'HelloTheme page routing', () => {
 		global.elementorAppConfig = {
 			hasPro: false,
 			onboarding: {
-				flow: { variant },
+				flow: { variant, isMcpAvailable: true },
 				eventPlacement: 'onboarding',
 				helloInstalled: true,
 				helloActivated: false,

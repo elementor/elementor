@@ -6,8 +6,8 @@ import Card from '../components/card';
 import FooterButtons from '../components/layout/footer-buttons';
 import useButtonAction from '../utils/use-button-action';
 import { OnboardingContext } from '../context/context';
-import { getNextStep, isChoosePathFlow, STEP_CHOOSE_PATH } from '../utils/flow';
-import { isMcpAvailable } from '../utils/flow-config';
+import { getNextStep, hasChoosePathOptions, isChoosePathFlow, STEP_CHOOSE_PATH } from '../utils/flow';
+import { isMcpAvailable, shouldShowAgentReady } from '../utils/flow-config';
 
 const IMAGES_PATH = 'images/app/onboarding/';
 
@@ -24,6 +24,7 @@ export default function ChoosePath() {
 		{ state: flowState } = useContext( OnboardingContext ),
 		navigate = useNavigate(),
 		isEnabled = isChoosePathFlow(),
+		hasOptions = hasChoosePathOptions(),
 		nextStep = getNextStep( pageId, flowState ),
 		{ state, handleAction } = useButtonAction( pageId, nextStep ),
 		imagesUrl = elementorCommon.config.urls.assets + IMAGES_PATH;
@@ -31,10 +32,12 @@ export default function ChoosePath() {
 	useEffect( () => {
 		if ( ! isEnabled ) {
 			navigate( 'onboarding/account', { replace: true } );
+		} else if ( ! hasOptions ) {
+			navigate( 'onboarding/' + nextStep, { replace: true } );
 		}
-	}, [ isEnabled, navigate ] );
+	}, [ isEnabled, hasOptions, nextStep, navigate ] );
 
-	if ( ! isEnabled ) {
+	if ( ! isEnabled || ! hasOptions ) {
 		return null;
 	}
 
@@ -66,14 +69,16 @@ export default function ChoosePath() {
 						target="_top"
 					/>
 				) }
-				<Card
-					image={ imagesUrl + 'Choose_Path_Agent_Readiness.svg' }
-					imageAlt=""
-					title={ __( 'Check Agent Readiness', 'elementor' ) }
-					text={ __( 'See how easily AI agents can find, read, and act on your site.', 'elementor' ) }
-					link={ getAgentReadinessUrl() }
-					target="_top"
-				/>
+				{ shouldShowAgentReady() && (
+					<Card
+						image={ imagesUrl + 'Choose_Path_Agent_Readiness.svg' }
+						imageAlt=""
+						title={ __( 'Check Agent Readiness', 'elementor' ) }
+						text={ __( 'See how easily AI agents can find, read, and act on your site.', 'elementor' ) }
+						link={ getAgentReadinessUrl() }
+						target="_top"
+					/>
+				) }
 				<Card
 					image={ imagesUrl + 'Choose_Path_Continue_Setup.svg' }
 					imageAlt=""

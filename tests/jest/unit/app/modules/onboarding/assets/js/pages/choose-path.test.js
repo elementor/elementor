@@ -40,11 +40,11 @@ const NEXT_STEP_CASES = [
 ];
 
 describe( 'ChoosePath page', () => {
-	const renderPage = ( { variant = 'choice_after_theme', isMcpAvailable = true, isHelloThemeActivated = false } = {} ) => {
+	const renderPage = ( { variant = 'choice_after_theme', isMcpAvailable = true, showAgentReady = true, isHelloThemeActivated = false } = {} ) => {
 		global.elementorAppConfig = {
 			admin_url: ADMIN_URL,
 			onboarding: {
-				flow: { variant, isMcpAvailable },
+				flow: { variant, isMcpAvailable, showAgentReady },
 				eventPlacement: 'onboarding',
 			},
 		};
@@ -96,6 +96,27 @@ describe( 'ChoosePath page', () => {
 		expect( screen.queryByText( MCP_TITLE ) ).toBeNull();
 		expect( screen.getByText( AGENT_READINESS_TITLE ) ).toBeTruthy();
 		expect( screen.getByText( CONTINUE_TITLE ) ).toBeTruthy();
+	} );
+
+	it( 'hides the Agent Readiness card unless it is turned on', () => {
+		renderPage( { isMcpAvailable: true, showAgentReady: false } );
+
+		expect( screen.getByText( MCP_TITLE ) ).toBeTruthy();
+		expect( screen.queryByText( AGENT_READINESS_TITLE ) ).toBeNull();
+		expect( screen.getByText( CONTINUE_TITLE ) ).toBeTruthy();
+		expect( document.querySelectorAll( '.e-onboarding__choose-path-cards a' ) ).toHaveLength( 2 );
+	} );
+
+	it.each( [
+		[ 'choice_after_theme', false, 'onboarding/chooseFeatures' ],
+		[ 'choice_after_connect', false, 'onboarding/hello' ],
+		[ 'choice_after_connect', true, 'onboarding/chooseFeatures' ],
+	] )( 'without MCP and Agent Readiness, goes on to the next step (%s, Hello active: %s)', ( variant, isHelloThemeActivated, expected ) => {
+		const { container } = renderPage( { variant, isMcpAvailable: false, showAgentReady: false, isHelloThemeActivated } );
+
+		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
+		expect( mockNavigate ).toHaveBeenCalledWith( expected, { replace: true } );
+		expect( container.textContent ).toBe( '' );
 	} );
 
 	it( 'MCP and Agent Readiness leave through the top window', () => {
