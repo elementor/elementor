@@ -472,18 +472,6 @@ class Representative_Queries_Builder {
 					return true;
 				}
 			}
-
-			$global_robots = \RankMath\Helper::get_settings( 'titles.robots_global' );
-
-			if ( is_array( $global_robots ) && in_array( 'noindex', $global_robots, true ) ) {
-				return true;
-			}
-
-			$noindex_empty = \RankMath\Helper::get_settings( 'titles.noindex_empty_taxonomies' );
-
-			if ( 'on' === $noindex_empty && 0 === (int) $term->count ) {
-				return true;
-			}
 		} else {
 			$rank_math_options = get_option( 'rank-math-options-titles', [] );
 
@@ -495,18 +483,6 @@ class Representative_Queries_Builder {
 				if ( is_array( $taxonomy_robots ) && in_array( 'noindex', $taxonomy_robots, true ) ) {
 					return true;
 				}
-			}
-
-			$global_robots = $rank_math_options['robots_global'] ?? [];
-
-			if ( is_array( $global_robots ) && in_array( 'noindex', $global_robots, true ) ) {
-				return true;
-			}
-
-			$noindex_empty = $rank_math_options['noindex_empty_taxonomies'] ?? 'on';
-
-			if ( 'on' === $noindex_empty && 0 === (int) $term->count ) {
-				return true;
 			}
 		}
 
@@ -549,12 +525,10 @@ class Representative_Queries_Builder {
 
 	private function is_aioseo_noindex( \WP_Term $term ): bool {
 		$aioseo_dynamic = null;
-		$aioseo_options = null;
 
 		if ( function_exists( 'aioseo' ) ) {
 			try {
 				$aioseo_dynamic = aioseo()->dynamicOptions ?? null;
-				$aioseo_options = aioseo()->options ?? null;
 			} catch ( \Exception $e ) {
 				unset( $e );
 			}
@@ -563,11 +537,6 @@ class Representative_Queries_Builder {
 		if ( null === $aioseo_dynamic ) {
 			$aioseo_dynamic_raw = get_option( 'aioseo_options_dynamic', '' );
 			$aioseo_dynamic     = json_decode( $aioseo_dynamic_raw, true );
-		}
-
-		if ( null === $aioseo_options ) {
-			$aioseo_options_raw = get_option( 'aioseo_options', '' );
-			$aioseo_options     = json_decode( $aioseo_options_raw, true );
 		}
 
 		if ( is_array( $aioseo_dynamic ) ) {
@@ -581,26 +550,6 @@ class Representative_Queries_Builder {
 
 			if ( isset( $advanced['default'] ) && false === $advanced['default'] && isset( $advanced['noindex'] ) && true === $advanced['noindex'] ) {
 				return true;
-			}
-
-			if ( isset( $advanced['default'] ) && false === $advanced['default'] ) {
-				return false;
-			}
-		}
-
-		if ( is_array( $aioseo_options ) ) {
-			$global_robots = $aioseo_options['searchAppearance']['advanced']['globalRobotsMeta'] ?? [];
-
-			if ( isset( $global_robots['default'] ) && false === $global_robots['default'] && isset( $global_robots['noindex'] ) && true === $global_robots['noindex'] ) {
-				return true;
-			}
-
-			if ( 'category' === $term->taxonomy ) {
-				$no_index_empty_cat = $aioseo_options['searchAppearance']['advanced']['noIndexEmptyCat'] ?? true;
-
-				if ( $no_index_empty_cat && 0 === (int) $term->count ) {
-					return true;
-				}
 			}
 		}
 

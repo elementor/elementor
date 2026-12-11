@@ -796,8 +796,13 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'RankMathCustomOffCat', $queries_string );
 	}
 
-	public function test_rank_math_global_robots_noindex() {
+	public function test_rank_math_global_robots_noindex_does_not_exclude() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathGlobalCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
 
 		update_option( 'rank-math-options-titles', [
 			'robots_global' => [ 'noindex' ],
@@ -807,11 +812,16 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$queries = $builder->build_queries_for_site();
 
 		$queries_string = implode( ' ', $queries );
-		$this->assertStringNotContainsString( 'RankMathGlobalCat', $queries_string );
+		$this->assertStringContainsString( 'RankMathGlobalCat', $queries_string, 'Site-wide robots_global should NOT exclude categories' );
 	}
 
-	public function test_rank_math_noindex_empty_taxonomies_on() {
+	public function test_rank_math_noindex_empty_taxonomies_does_not_exclude() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathEmptyCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
 
 		update_option( 'rank-math-options-titles', [
 			'noindex_empty_taxonomies' => 'on',
@@ -821,7 +831,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$queries = $builder->build_queries_for_site();
 
 		$queries_string = implode( ' ', $queries );
-		$this->assertStringNotContainsString( 'RankMathEmptyCat', $queries_string );
+		$this->assertStringContainsString( 'RankMathEmptyCat', $queries_string, 'Site-wide noindex_empty_taxonomies should NOT exclude categories' );
 	}
 
 	public function test_seopress_per_term_yes() {
@@ -937,8 +947,13 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'AIOSEORobotsCat', $queries_string );
 	}
 
-	public function test_aioseo_taxonomy_default_true_fallthrough_to_global() {
-		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEOFallthroughCat' ] );
+	public function test_aioseo_taxonomy_default_true_does_not_fallthrough() {
+		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEODefaultTrueCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
 
 		update_option( 'aioseo_options_dynamic', wp_json_encode( [
 			'searchAppearance' => [
@@ -969,11 +984,16 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$queries = $builder->build_queries_for_site();
 
 		$queries_string = implode( ' ', $queries );
-		$this->assertStringNotContainsString( 'AIOSEOFallthroughCat', $queries_string );
+		$this->assertStringContainsString( 'AIOSEODefaultTrueCat', $queries_string, 'default=true should NOT fall through to global noindex' );
 	}
 
-	public function test_aioseo_no_index_empty_cat_true() {
+	public function test_aioseo_no_index_empty_cat_does_not_exclude() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEOEmptyCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
 
 		update_option( 'aioseo_options', wp_json_encode( [
 			'searchAppearance' => [
@@ -987,30 +1007,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$queries = $builder->build_queries_for_site();
 
 		$queries_string = implode( ' ', $queries );
-		$this->assertStringNotContainsString( 'AIOSEOEmptyCat', $queries_string );
-	}
-
-	public function test_aioseo_no_index_empty_cat_false() {
-		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEONonEmptyCat' ] );
-
-		$this->factory()->post->create( [
-			'post_status'   => 'publish',
-			'post_category' => [ $cat_id ],
-		] );
-
-		update_option( 'aioseo_options', wp_json_encode( [
-			'searchAppearance' => [
-				'advanced' => [
-					'noIndexEmptyCat' => false,
-				],
-			],
-		] ) );
-
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
-		$this->assertStringContainsString( 'AIOSEONonEmptyCat', $queries_string );
+		$this->assertStringContainsString( 'AIOSEOEmptyCat', $queries_string, 'Site-wide noIndexEmptyCat should NOT exclude categories' );
 	}
 
 }
