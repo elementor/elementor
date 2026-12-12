@@ -8,7 +8,9 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Array_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Union_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -18,15 +20,14 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 	const KEY_PATTERN = '/^[a-zA-Z_][a-zA-Z0-9_]{0,31}$/D';
 
 	const CONTROL_VALUE_TYPES = [
-		'number' => 'number',
-		'slider' => 'number',
+		'size' => 'size',
 		'text' => 'string',
 		'select' => 'string',
 		'color' => 'color',
 		'switch' => 'boolean',
 	];
 
-	const NUMERIC_CONTROLS = [ 'number', 'slider' ];
+	const NUMERIC_CONTROLS = [ 'size' ];
 
 	const VALUE_FIELDS = [ 'value', 'default' ];
 
@@ -55,12 +56,13 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 			'control' => String_Prop_Type::make()
 				->enum( self::controls() )
 				->required()
-				->description( 'Field control. number and slider hold numbers, text and select hold strings, color holds a color, switch holds a boolean' ),
+				->description( 'Field control. size holds a number with a unit and is the only numeric control, units is required for it, text and select hold strings, color holds a color, switch holds a boolean' ),
 			'value' => $this->make_value_prop_type()->description( 'Current value passed to the code' ),
 			'default' => $this->make_value_prop_type()->description( 'Value restored when the user resets the field' ),
-			'min' => Number_Prop_Type::make()->float()->description( 'Minimum for number and slider controls' ),
-			'max' => Number_Prop_Type::make()->float()->description( 'Maximum for number and slider controls' ),
-			'step' => Number_Prop_Type::make()->float()->description( 'Step for number and slider controls' ),
+			'min' => Number_Prop_Type::make()->float()->description( 'Minimum for size controls' ),
+			'max' => Number_Prop_Type::make()->float()->description( 'Maximum for size controls' ),
+			'step' => Number_Prop_Type::make()->float()->description( 'Step for size controls' ),
+			'units' => String_Array_Prop_Type::make()->description( 'Required for size controls. Units the user can pick, any of: ' . implode( ', ', Size_Constants::all_supported_units() ) . '. The first one is used when value is a plain number' ),
 			'options' => String_Array_Prop_Type::make()->description( 'Allowed values for select controls' ),
 		];
 	}
@@ -68,6 +70,7 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 	private function make_value_prop_type(): Union_Prop_Type {
 		return Union_Prop_Type::make()
 			->add_prop_type( Number_Prop_Type::make()->float() )
+			->add_prop_type( Size_Prop_Type::make() )
 			->add_prop_type( String_Prop_Type::make() )
 			->add_prop_type( Color_Prop_Type::make() )
 			->add_prop_type( Boolean_Prop_Type::make() );
@@ -82,6 +85,7 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 
 		return $this->has_valid_numeric_constraints( $value, $control )
 			&& $this->has_valid_select_options( $value )
+			&& $this->has_valid_units( $value, $control )
 			&& $this->has_valid_field_values( $value, $control );
 	}
 
@@ -113,6 +117,16 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		return true;
 	}
 
+	private function has_valid_units( array $value, string $control ): bool {
+		$units = $this->get_units( $value );
+
+		if ( 'size' === $control && empty( $units ) ) {
+			return false;
+		}
+
+		return empty( array_diff( $units, Size_Constants::all_supported_units() ) );
+	}
+
 	private function has_valid_field_values( array $value, string $control ): bool {
 		$expected_type = self::CONTROL_VALUE_TYPES[ $control ];
 
@@ -132,8 +146,8 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 			return false;
 		}
 
-		if ( 'number' === $expected_type ) {
-			return $this->is_within_range( $value, (float) $field_value['value'] );
+		if ( 'size' === $expected_type ) {
+			return $this->is_valid_size( $value, $field_value['value'] );
 		}
 
 		if ( 'string' === $expected_type && ! $this->is_within_text_length( $field_value['value'] ) ) {
@@ -141,6 +155,25 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		}
 
 		return 'select' !== $control || $this->is_allowed_option( $value, $field_value['value'] );
+	}
+
+	private function is_valid_size( array $value, array $size ): bool {
+		if ( ! in_array( $size['unit'] ?? null, $this->get_units( $value ), true ) ) {
+			return false;
+		}
+
+		if ( Size_Constants::UNIT_AUTO === $size['unit'] ) {
+			return true;
+		}
+
+		return is_numeric( $size['size'] ?? null ) && $this->is_within_range( $value, (float) $size['size'] );
+	}
+
+	private function get_units( array $value ): array {
+		return array_map(
+			fn( $unit ) => $unit['value'] ?? null,
+			$value['units']['value'] ?? []
+		);
 	}
 
 	private function is_within_range( array $value, float $number ): bool {

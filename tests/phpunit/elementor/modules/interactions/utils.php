@@ -106,12 +106,13 @@ trait Interactions_Utils {
 		$value = array_merge( [
 			'key' => [ '$$type' => 'string', 'value' => 'scale' ],
 			'label' => [ '$$type' => 'string', 'value' => 'Scale' ],
-			'control' => [ '$$type' => 'string', 'value' => 'slider' ],
-			'value' => [ '$$type' => 'number', 'value' => 1.2 ],
-			'default' => [ '$$type' => 'number', 'value' => 1.1 ],
+			'control' => [ '$$type' => 'string', 'value' => 'size' ],
+			'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.2, 'unit' => 'px' ] ],
+			'default' => [ '$$type' => 'size', 'value' => [ 'size' => 1.1, 'unit' => 'px' ] ],
 			'min' => [ '$$type' => 'number', 'value' => 1 ],
 			'max' => [ '$$type' => 'number', 'value' => 2 ],
 			'step' => [ '$$type' => 'number', 'value' => 0.05 ],
+			'units' => [ '$$type' => 'string-array', 'value' => [ [ '$$type' => 'string', 'value' => 'px' ] ] ],
 		], $overrides );
 
 		return [

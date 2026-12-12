@@ -8,6 +8,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Array_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -42,6 +43,8 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 			return null;
 		}
 
+		$units = $this->get_units( $plain_value );
+
 		$param = [
 			'key' => String_Prop_Type::generate( $plain_value['key'] ),
 			'label' => String_Prop_Type::generate( $plain_value['label'] ),
@@ -50,9 +53,10 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 
 		$param = array_merge(
 			$param,
-			$this->resolve_value_fields( $plain_value, $value_type ),
+			$this->resolve_value_fields( $plain_value, $value_type, $units ),
 			$this->resolve_number_fields( $plain_value ),
-			$this->resolve_options( $plain_value )
+			$this->resolve_options( $plain_value ),
+			$this->resolve_units( $units )
 		);
 
 		return Code_Effect_Param_Prop_Type::generate( $param );
@@ -68,7 +72,7 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		return true;
 	}
 
-	private function resolve_value_fields( array $plain_value, string $value_type ): array {
+	private function resolve_value_fields( array $plain_value, string $value_type, array $units ): array {
 		$fields = [];
 
 		foreach ( Code_Effect_Param_Prop_Type::VALUE_FIELDS as $field ) {
@@ -76,7 +80,7 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 				continue;
 			}
 
-			$fields[ $field ] = $this->resolve_typed_value( $value_type, $plain_value[ $field ] )
+			$fields[ $field ] = $this->resolve_typed_value( $value_type, $plain_value[ $field ], $units )
 				?? $this->unsupported_value( $plain_value[ $field ] );
 		}
 
@@ -116,10 +120,44 @@ class Code_Effect_Param_Plain_Resolver extends Plain_Resolver_Base {
 		];
 	}
 
-	private function resolve_typed_value( string $value_type, $value ): ?array {
+	private function get_units( array $plain_value ): array {
+		return array_values( array_filter( $plain_value['units'] ?? [], 'is_string' ) );
+	}
+
+	private function resolve_units( array $units ): array {
+		if ( empty( $units ) ) {
+			return [];
+		}
+
+		return [
+			'units' => String_Array_Prop_Type::generate(
+				array_map( fn( $unit ) => String_Prop_Type::generate( $unit ), $units )
+			),
+		];
+	}
+
+	private function resolve_size( $value, array $units ): ?array {
+		if ( is_numeric( $value ) && ! empty( $units ) ) {
+			return Size_Prop_Type::generate( [
+				'size' => (float) $value,
+				'unit' => $units[0],
+			] );
+		}
+
+		if ( is_array( $value ) && is_numeric( $value['size'] ?? null ) && is_string( $value['unit'] ?? null ) ) {
+			return Size_Prop_Type::generate( [
+				'size' => (float) $value['size'],
+				'unit' => $value['unit'],
+			] );
+		}
+
+		return null;
+	}
+
+	private function resolve_typed_value( string $value_type, $value, array $units ): ?array {
 		switch ( $value_type ) {
-			case Number_Prop_Type::get_key():
-				return is_numeric( $value ) ? Number_Prop_Type::generate( (float) $value ) : null;
+			case Size_Prop_Type::get_key():
+				return $this->resolve_size( $value, $units );
 			case Color_Prop_Type::get_key():
 				return is_string( $value ) ? Color_Prop_Type::generate( $value ) : null;
 			case Boolean_Prop_Type::get_key():
