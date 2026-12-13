@@ -63,6 +63,7 @@ describe( '@elementor/editor-documents - useNavigateToDocument', () => {
 		expect( switchToDocument ).toHaveBeenNthCalledWith( 1, 123, {
 			setAsInitial: true,
 			shouldNavigateToDefaultRoute: false,
+			shouldKeepPanel: true,
 		} );
 	} );
 } );

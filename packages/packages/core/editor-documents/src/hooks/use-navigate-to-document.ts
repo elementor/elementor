@@ -14,7 +14,11 @@ type NavigateToDocumentOptions = {
 export default function useNavigateToDocument() {
 	return useCallback( async ( id: number, options: NavigateToDocumentOptions = {} ) => {
 		const url = getUpdateUrl( id );
-		await switchToDocument( id, { setAsInitial: true, ...options } );
+		await switchToDocument( id, {
+			setAsInitial: true,
+			...options,
+			...( false === options.shouldNavigateToDefaultRoute && { shouldKeepPanel: true } ),
+		} );
 		history.replaceState( {}, '', url );
 	}, [] );
 }
