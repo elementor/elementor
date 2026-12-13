@@ -3,8 +3,14 @@
 namespace Elementor\Testing\Modules\CompositeWidgets\Mcp;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
+use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Schema_Builder;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Settings_Choice;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
@@ -87,17 +93,50 @@ class Test_Widget_Settings_Mcp extends Elementor_Test_Base {
 		$this->assertSame( [ 'label' ], array_column( array_column( $schema['fields'], 'target' ), 'part' ) );
 	}
 
-	public function test_structure_view__shows_the_stored_settings_on_the_root() {
+	public function test_schema_builder__leaves_out_settings_agents_cannot_configure() {
 		// Arrange.
-		$config = [ 'duration' => Number_Prop_Type::generate( self::DURATION ) ];
-		$node = $this->instance();
-		$node[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] = $config;
+		$definition = $this->definition();
+		$definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_SCHEMA_KEY ]['internal'] = String_Prop_Type::make()
+			->meta( 'llm_configurable', false );
 
 		// Act.
-		$skeleton = Widget_Structure_View::add_markers( [], $node );
+		$schema = Widget_Schema_Builder::build( $definition );
 
 		// Assert.
-		$this->assertSame( $config, $skeleton[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] );
+		$this->assertSame( [ 'duration', 'message' ], array_column( $schema['settings'], 'key' ) );
+	}
+
+	public function test_structure_view__shows_plain_settings_that_can_be_written_back() {
+		// Arrange.
+		$stored = [ 'duration' => Number_Prop_Type::generate( self::DURATION ) ];
+		$node = $this->instance();
+		$node[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] = $stored;
+
+		$index = Widget_Structure_View::index_widgets( [ $node ], $this->registry(), false );
+
+		// Act.
+		$skeleton = Widget_Structure_View::add_markers( [], $node, [], [], $index[ Widget_Structure_View::SETTINGS_KEY ] );
+
+		// Assert.
+		$shown = $skeleton[ Widget_Markers::WIDGET_KEY ][ Widget_Structure_View::SETTINGS_KEY ];
+		$this->assertSame( [ 'duration' => self::DURATION ], $shown );
+
+		$instance = $this->instance();
+		$errors = [];
+		Widget_Settings_Choice::apply( $instance, self::CONFIG_ID, [ 'settings' => $shown ], $this->definition(), $errors, Warnings_Bag::make() );
+		$this->assertSame( $stored, $instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] );
+	}
+
+	private function registry(): Widgets_Definitions_Registry {
+		$registry = new Widgets_Definitions_Registry(
+			Widget_Definition_Validator::make( Core_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
+			new Definition_Migrator( Migrations_Orchestrator::make() ),
+			fn () => null
+		);
+
+		$registry->register( $this->definition() );
+
+		return $registry;
 	}
 
 	private function definition(): array {

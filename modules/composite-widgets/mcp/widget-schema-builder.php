@@ -83,14 +83,18 @@ class Widget_Schema_Builder {
 		$built = [];
 
 		foreach ( $schema as $key => $prop_type ) {
-			if ( ! $prop_type instanceof Prop_Type ) {
+			$published_schema = $prop_type instanceof Prop_Type
+				? Widget_Context_Helper::build_published_property_schema( $key, $prop_type, $definition['id'] )
+				: null;
+
+			if ( null === $published_schema ) {
 				continue;
 			}
 
 			$built[] = [
 				'key' => $key,
 				'label' => $labels[ $key ] ?? $key,
-				'schema' => Widget_Context_Helper::build_published_property_schema( $key, $prop_type, $definition['id'] ),
+				'schema' => $published_schema,
 			];
 		}
 
