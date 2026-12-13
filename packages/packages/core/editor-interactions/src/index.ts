@@ -12,7 +12,18 @@ export { ELEMENTS_INTERACTIONS_PROVIDER_KEY_PREFIX } from './providers/document-
 export { init } from './init';
 export { injectIntoInteractionsHeader, type InteractionsHeaderProps } from './components/interactions-header-location';
 export { registerInteractionsControl } from './interactions-controls-registry';
-export type { InteractionItemPropValue, FieldProps, ReplayFieldProps } from './types';
+export type {
+	CodeEffectFieldProps,
+	CodeEffectOption,
+	CodeEffectParam,
+	CodeEffectParamControl,
+	CodeEffectParamValue,
+	CodeEffectProp,
+	FieldProps,
+	InteractionItemPropValue,
+	ReplayFieldProps,
+	TriggerFieldProps,
+} from './types';
 export { TRIGGER_OPTIONS, BASE_TRIGGERS } from './components/controls/trigger';
 export { EASING_OPTIONS, BASE_EASINGS } from './components/controls/easing';
 export { REPLAY_OPTIONS, BASE_REPLAY } from './components/controls/replay';
@@ -37,10 +48,15 @@ export {
 	extractSize,
 	extractExcludedBreakpoints,
 	buildDisplayLabel,
+	extractCodeEffectName,
+	CODE_EFFECT,
 } from './utils/prop-value-utils';
 
 export { generateTempInteractionId, isTempId } from './utils/temp-id-utils';
+export { getSelectedIndex, getSelectedOption } from './utils/code-effect-utils';
 export { resolveDirection } from './utils/resolve-direction';
+export { isCodeEffectOnlyTrigger, resolveTrigger } from './utils/resolve-trigger';
+export { Field } from './components/field';
 export { parseSizeValue, formatSizeValue } from './utils/size-transform-utils';
 export { useElementInteractions } from './hooks/use-element-interactions';
 export {
