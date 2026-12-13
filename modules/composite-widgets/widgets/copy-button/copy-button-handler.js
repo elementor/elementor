@@ -27,7 +27,7 @@ const copyText = ( text ) => ( navigator.clipboard ? copyWithClipboardApi( text 
 
 registerBySelector( {
 	id: 'e-copy-button-handler',
-	selector: '[data-e-widget="elementor/copy-button"]',
+	selector: '[data-e-handler="elementor/copy-button"]',
 	callback: ( { element, signal, settings } ) => {
 		const label = element.querySelector( LABEL_SELECTOR );
 		const originalLabel = label?.textContent ?? '';
