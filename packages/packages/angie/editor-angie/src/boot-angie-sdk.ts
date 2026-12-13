@@ -5,6 +5,7 @@ import {
 	getAngieSdk,
 	LAYOUT_SIDEBAR,
 	type LoadSidebarV2Options,
+	SHARED_ANGIE_INSTANCE_ID,
 	toggleAngieSidebar,
 } from '@elementor/editor-angie-sdk';
 
@@ -18,6 +19,13 @@ const CONTAINER_POLL_INTERVAL_MS = 10;
 
 let sdk: AngieMcpSdk | null = null;
 let bootPromise: Promise< AngieMcpSdk > | null = null;
+let closePanel = () => {};
+
+export const registerAngiePanelCloser = ( closer: () => void ) => {
+	closePanel = closer;
+};
+
+const isDebugMode = () => window.elementorEditorAngie?.isDebug === true;
 
 const waitForAngieContainer = async () => {
 	for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
@@ -45,7 +53,7 @@ const waitForAngieContainer = async () => {
 export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 	host: {
 		appId: EDITOR_ANGIE_APP_ID,
-		instanceId: EDITOR_ANGIE_APP_ID,
+		instanceId: SHARED_ANGIE_INSTANCE_ID,
 	},
 	container: {
 		id: EDITOR_ANGIE_CONTAINER_ID,
@@ -57,10 +65,24 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			selector: '',
 		},
 	},
+	callbacks: {
+		onClose: () => closePanel(),
+	},
 	widgetConfig: {
 		localServers: {
 			skipLoading: true,
 		},
+		promptLibrary: {
+			enabled: false,
+		},
+		modeSwitcher: {
+			default: 'agent',
+			enabled: false,
+		},
+		userProfileMenu: {
+			enabled: isDebugMode(),
+		},
+		closeButton: 'close',
 	},
 } );
 
@@ -77,6 +99,7 @@ export const openAngieIframe = () => {
 export const resetAngieSdkForTests = () => {
 	sdk = null;
 	bootPromise = null;
+	closePanel = () => {};
 };
 
 export const bootAngieSdk = (): Promise< AngieMcpSdk > => {

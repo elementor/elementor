@@ -1,6 +1,7 @@
 import { AngieMcpSdk } from '@elementor-external/angie-sdk';
 
 export const ADMIN_PAGES_ANGIE_APP_ID = 'elementor-admin-pages';
+export const SHARED_ANGIE_INSTANCE_ID = 'elementor-ai-sidebar';
 export const SHARED_SDK_STATE_KEY = 'elementorAdminPagesAngie';
 
 export const getAdminAngieSdkState = () => {

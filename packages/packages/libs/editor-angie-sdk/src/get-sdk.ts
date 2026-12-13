@@ -1,6 +1,7 @@
 import { AngieMcpSdk } from '@elementor-external/angie-sdk';
 
 export const EDITOR_ANGIE_APP_ID = 'elementor-editor-core';
+export const SHARED_ANGIE_INSTANCE_ID = 'elementor-ai-sidebar';
 
 let sdk: AngieMcpSdk | undefined;
 
