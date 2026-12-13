@@ -140,7 +140,7 @@ describe( '@elementor/editor-site-navigation - PostListItem', () => {
 
 		// Assert.
 		expect( navigateToDocument ).toHaveBeenCalledTimes( 1 );
-		expect( navigateToDocument ).toHaveBeenCalledWith( id );
+		expect( navigateToDocument ).toHaveBeenCalledWith( id, { shouldNavigateToDefaultRoute: false } );
 	} );
 
 	it( 'should put the list item in edit mode, when "Rename" action is clicked', () => {
