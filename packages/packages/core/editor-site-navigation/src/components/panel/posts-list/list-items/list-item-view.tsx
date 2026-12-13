@@ -25,9 +25,9 @@ import { getCannotEditPanelItemMessage, postTypesMap, type Slug } from '../../..
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { type Post } from '../../../../types';
 import PageTitleAndStatus from '../../../shared/page-title-and-status';
-import Delete from '../../actions-menu/actions/delete';
+import Delete, { DeleteDialog } from '../../actions-menu/actions/delete';
 import Duplicate from '../../actions-menu/actions/duplicate';
-import ForceDelete from '../../actions-menu/actions/force-delete';
+import ForceDelete, { ForceDeleteDialog } from '../../actions-menu/actions/force-delete';
 import Rename from '../../actions-menu/actions/rename';
 import Restore from '../../actions-menu/actions/restore';
 import SetHome, { RemoveHomepageDialog } from '../../actions-menu/actions/set-home';
@@ -74,6 +74,8 @@ const DisabledPostTooltip = ( {
 export default function ListItemView( { post }: { post: Post } ) {
 	const { type } = usePostListContext();
 	const [ isRemoveHomeDialogOpen, setIsRemoveHomeDialogOpen ] = useState( false );
+	const [ isDeleteDialogOpen, setIsDeleteDialogOpen ] = useState( false );
+	const [ isForceDeleteDialogOpen, setIsForceDeleteDialogOpen ] = useState( false );
 	const activeDocument = useActiveDocument();
 	const navigateToDocument = useNavigateToDocument();
 
@@ -172,13 +174,21 @@ export default function ListItemView( { post }: { post: Post } ) {
 				{ isTrashed ? (
 					<>
 						<Restore post={ post } />
-						<ForceDelete post={ post } />
+						<ForceDelete
+							closeMenu={ () => popupState.close() }
+							onRequestForceDelete={ () => setIsForceDeleteDialogOpen( true ) }
+							post={ post }
+						/>
 					</>
 				) : (
 					<>
 						<Rename post={ post } />
 						<Duplicate post={ post } popupState={ popupState } />
-						<Delete post={ post } />
+						<Delete
+							closeMenu={ () => popupState.close() }
+							onRequestDelete={ () => setIsDeleteDialogOpen( true ) }
+							post={ post }
+						/>
 						<View post={ post } />
 						{ postTypesMap[ type ].supportsHomepage && (
 							<>
@@ -193,6 +203,10 @@ export default function ListItemView( { post }: { post: Post } ) {
 					</>
 				) }
 			</Menu>
+			{ isDeleteDialogOpen && <DeleteDialog post={ post } onClose={ () => setIsDeleteDialogOpen( false ) } /> }
+			{ isForceDeleteDialogOpen && (
+				<ForceDeleteDialog post={ post } onClose={ () => setIsForceDeleteDialogOpen( false ) } />
+			) }
 			<RemoveHomepageDialog
 				open={ isRemoveHomeDialogOpen }
 				onClose={ () => setIsRemoveHomeDialogOpen( false ) }
