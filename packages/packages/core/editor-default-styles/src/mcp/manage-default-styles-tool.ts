@@ -51,13 +51,13 @@ export const initManageDefaultStylesTool = ( reg: MCPRegistryEntry ) => {
 				.string()
 				.optional()
 				.describe(
-					'Plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks. font-family must be a single Google Font name (no fallback stacks). In patch mode: "prop: null" removes that prop; "all: null" wipes the variant. Required for update.'
+					'Plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks. font-family must be a single Google Font name (no fallback stacks). In patch mode: "prop: null" removes that prop; "all: null" wipes the variant. Required for update; an empty string is accepted only with mode replace.'
 				),
 			mode: z
 				.enum( [ 'patch', 'replace' ] )
 				.optional()
 				.describe(
-					'Merge strategy for update — patch (default): merge incoming props with existing; replace: discard all existing variants for the affected breakpoints.'
+					'Merge strategy for update — patch (default): merge incoming props with existing; replace: discard all existing variants for the breakpoints present in css. Breakpoints absent from css are kept — send an empty block (e.g. @media(--mobile) { }) to clear one. An empty css string with replace clears every variant.'
 				),
 		},
 		outputSchema: {

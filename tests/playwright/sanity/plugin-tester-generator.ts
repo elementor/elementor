@@ -77,7 +77,8 @@ const pluginList: PluginConfig[] = [
 	{ pluginName: 'essential-addons-for-elementor-lite', installSource: 'api' },
 	{ pluginName: 'jetsticky-for-elementor', installSource: 'api' },
 	{ pluginName: 'jetgridbuilder', installSource: 'api' },
-	{ pluginName: 'the-plus-addons-for-elementor-page-builder', installSource: 'api' },
+	// Temporarily skipped: closed on WordPress.org on 2026-12-10, pending review. Re-enable once reopened. [ED-26924]
+	// { pluginName: 'the-plus-addons-for-elementor-page-builder', installSource: 'api' },
 	{ pluginName: 'stratum', installSource: 'api' },
 	// { pluginName: 'bdthemes-prime-slider-lite', installSource: 'api' },
 	{ pluginName: 'addon-elements-for-elementor-page-builder', installSource: 'api' },
@@ -125,7 +126,8 @@ const pluginList: PluginConfig[] = [
 	{ pluginName: 'tutor-lms-elementor-addons', installSource: 'api' },
 	{ pluginName: 'code-block-for-elementor', installSource: 'api' },
 	{ pluginName: 'jetwidgets-for-elementor', installSource: 'api' },
-	{ pluginName: 'happy-elementor-addons', installSource: 'cli' },
+	// Temporarily skipped: closed on WordPress.org on 2026-12-10, pending review. Re-enable once reopened. [ED-26924]
+	// { pluginName: 'happy-elementor-addons', installSource: 'cli' },
 	{ pluginName: 'enqueue-media-on-front', installSource: 'zip' },
 	{ pluginName: 'akismet', installSource: 'api' },
 	{ pluginName: 'wordpress-seo', installSource: 'api', minWp: '6.9' },

@@ -163,6 +163,15 @@ export default class DesignSystemPage {
 		await this.panelHeading.waitFor( { state: 'hidden' } );
 	}
 
+	get unsavedChangesDialog(): Locator {
+		return this.page.getByRole( 'dialog', { name: 'You have unsaved changes' } );
+	}
+
+	async closeFromSidebarRail(): Promise< void > {
+		await this.getSidebarRailButton( 'Design System' ).click();
+		await this.panelHeading.waitFor( { state: 'hidden' } );
+	}
+
 	async switchToDefaultsFromHome(): Promise< void > {
 		await this.defaultStylesHomeItem.click();
 		await expect( this.defaultsTagSelector ).toBeVisible();

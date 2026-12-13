@@ -77,6 +77,58 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( Widget_Structure_View::REPEATER_KEY, $title_view );
 	}
 
+	public function test_execute__flags_each_menu_entry_with_its_submenu_state_without_include_content() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->factory()->create_and_get_custom_post( [ 'post_status' => 'draft' ] )->ID;
+		$entry = fn( string $id, array $settings ) => [
+			'id' => $id,
+			'elType' => 'e-menu-entry',
+			'settings' => $settings,
+			'elements' => [ [ 'id' => $id . '-item', 'elType' => 'e-menu-item', 'settings' => [], 'elements' => [] ] ],
+		];
+		$document = Plugin::$instance->documents->get( $post_id, false );
+		$document->set_is_built_with_elementor( true );
+		$document->save( [ 'elements' => [
+			[
+				'id' => 'menu',
+				'elType' => 'e-menu',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'items',
+						'elType' => 'e-menu-items',
+						'settings' => [],
+						'elements' => [
+							$entry( 'with-submenu', [ 'submenu' => [ '$$type' => 'boolean', 'value' => true ] ] ),
+							$entry( 'without-submenu', [] ),
+						],
+					],
+					[
+						'id' => 'toggle',
+						'elType' => 'e-menu-toggle',
+						'settings' => [],
+						'elements' => [
+							[ 'id' => 'closed', 'elType' => 'e-menu-toggle-closed', 'settings' => [], 'elements' => [] ],
+							[ 'id' => 'open', 'elType' => 'e-menu-toggle-open', 'settings' => [], 'elements' => [] ],
+						],
+					],
+				],
+			],
+		] ] );
+
+		// Act.
+		$result = $this->make_ability()->execute( [ 'post_id' => $post_id ] );
+
+		// Assert.
+		[ $with_submenu, $without_submenu ] = $result['elements'][0]['elements'][0]['elements'];
+
+		$this->assertTrue( $with_submenu[ Widget_Structure_View::SUBMENU_KEY ] );
+		$this->assertFalse( $without_submenu[ Widget_Structure_View::SUBMENU_KEY ] );
+		$this->assertArrayNotHasKey( 'settings', $with_submenu );
+		$this->assertArrayNotHasKey( Widget_Structure_View::SUBMENU_KEY, $with_submenu['elements'][0] );
+	}
+
 	public function test_execute__returns_the_active_preset_choice_on_the_root() {
 		// Arrange.
 		$this->act_as_admin();

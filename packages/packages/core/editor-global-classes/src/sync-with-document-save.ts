@@ -1,13 +1,20 @@
 import { getCurrentUser, isContentOnlyUser } from '@elementor/editor-current-user';
-import { setDocumentModifiedStatus } from '@elementor/editor-documents';
+import { getV1CurrentDocument, setDocumentModifiedStatus } from '@elementor/editor-documents';
 import { registerDataHook } from '@elementor/editor-v1-adapters';
-import { __getState as getState, __subscribeWithSelector as subscribeWithSelector } from '@elementor/store';
+import {
+	__dispatch as dispatch,
+	__getState as getState,
+	__subscribeWithSelector as subscribeWithSelector,
+} from '@elementor/store';
 
 import { UPDATE_CLASS_CAPABILITY_KEY } from './capabilities';
 import { saveGlobalClasses } from './save-global-classes';
-import { selectIsDirty } from './store';
+import { selectIsDirty, slice } from './store';
 
 let pendingSave: Promise< void > | null = null;
+
+// Whether the document had unsaved changes when the classes first became dirty; null while the classes are clean.
+let wasDocumentModifiedBeforeClasses: boolean | null = null;
 
 export function syncWithDocumentSave( panelActions?: { open: () => void } ) {
 	const unsubscribe = syncDirtyState();
@@ -19,9 +26,17 @@ export function syncWithDocumentSave( panelActions?: { open: () => void } ) {
 }
 
 function syncDirtyState() {
+	wasDocumentModifiedBeforeClasses = null;
+
 	return subscribeWithSelector( selectIsDirty, () => {
 		if ( ! isDirty() ) {
+			wasDocumentModifiedBeforeClasses = null;
+
 			return;
+		}
+
+		if ( wasDocumentModifiedBeforeClasses === null ) {
+			wasDocumentModifiedBeforeClasses = isDocumentModified();
 		}
 
 		setDocumentModifiedStatus( true );
@@ -75,4 +90,20 @@ function bindBeforeSaveTemplateAction() {
 
 function isDirty() {
 	return selectIsDirty( getState() );
+}
+
+// Drops the unsaved classes changes. The classes alone had marked the document as modified, so a document that was
+// clean before them goes back to clean; real unsaved document edits stay.
+export function discardGlobalClassesChanges() {
+	const wasModified = wasDocumentModifiedBeforeClasses;
+
+	dispatch( slice.actions.resetToInitialState( { context: 'frontend' } ) );
+
+	if ( wasModified === false ) {
+		setDocumentModifiedStatus( false );
+	}
+}
+
+function isDocumentModified() {
+	return !! getV1CurrentDocument()?.editor?.isChanged;
 }
