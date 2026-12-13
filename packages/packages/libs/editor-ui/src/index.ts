@@ -33,4 +33,3 @@ export { useEditable } from './hooks/use-editable';
 export { useTextFieldAutoSelect } from './hooks/use-text-field-auto-select';
 export { useCanvasClickHandler } from './hooks/use-canvas-click-handler';
 export { useRovingFocus } from './hooks/use-roving-focus';
-export { useColorScheme, type ColorScheme } from './hooks/use-color-scheme';

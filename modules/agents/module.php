@@ -96,9 +96,9 @@ class Module extends BaseModule {
 
 	const ADMIN_ANGIE_TOGGLE_CONFIG_OBJECT_NAME = 'elementorAdminAngieToggleConfig';
 
-	const ADMIN_ANGIE_CONSENT_MODAL_PACKAGE = 'ai-consent-modal';
+	const ADMIN_ANGIE_CONSENT_PACKAGE = 'ai-consent';
 
-	const ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE = 'elementor-v2-ai-consent-modal';
+	const ADMIN_ANGIE_CONSENT_PACKAGE_HANDLE = 'elementor-v2-ai-consent';
 
 	const ADMIN_BAR_ANGIE_TOGGLE_PRIORITY = 999;
 
@@ -316,12 +316,19 @@ class Module extends BaseModule {
 			return;
 		}
 
-		$this->register_admin_package( self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE );
+		$this->register_admin_package( self::ADMIN_ANGIE_CONSENT_PACKAGE );
 
 		wp_enqueue_script(
 			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
 			$this->get_js_assets_url( 'admin-angie-toggle' ),
-			[ 'react', 'react-dom', 'elementor-v2-ui', self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE, 'wp-api-fetch' ],
+			[
+				'react',
+				'react-dom',
+				'elementor-v2-ui',
+				'elementor-v2-icons',
+				self::ADMIN_ANGIE_CONSENT_PACKAGE_HANDLE,
+				'wp-api-fetch',
+			],
 			ELEMENTOR_VERSION,
 			true
 		);
@@ -336,13 +343,13 @@ class Module extends BaseModule {
 		);
 
 		Assets_Translation_Loader::for_handles(
-			[ self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE, self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE ],
+			[ self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE, self::ADMIN_ANGIE_CONSENT_PACKAGE_HANDLE ],
 			'elementor'
 		);
 	}
 
 	private function register_admin_package( string $package ): void {
-		if ( wp_script_is( self::ADMIN_ANGIE_CONSENT_MODAL_PACKAGE_HANDLE, 'registered' ) ) {
+		if ( wp_script_is( self::ADMIN_ANGIE_CONSENT_PACKAGE_HANDLE, 'registered' ) ) {
 			return;
 		}
 

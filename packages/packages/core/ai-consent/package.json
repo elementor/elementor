@@ -1,5 +1,5 @@
 {
-  "name": "@elementor/ai-consent-modal",
+  "name": "@elementor/ai-consent",
   "version": "4.5.0",
   "private": false,
   "author": "Elementor Team",
@@ -19,7 +19,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/elementor/elementor.git",
-    "directory": "packages/core/ai-consent-modal"
+    "directory": "packages/core/ai-consent"
   },
   "bugs": {
     "url": "https://github.com/elementor/elementor/issues"

@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { renderWithTheme } from 'test-utils';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import apiFetch from '@wordpress/api-fetch';
 
 import { CreateWidget } from '../create-widget';
 
 const mockIsAngieAvailable = jest.fn();
 const mockTrackEvent = jest.fn();
+const mockSaveAngieConsent = jest.fn();
 const mockSendPromptToAngie = jest.fn();
 
 jest.mock( '@elementor/editor-mcp', () => {
@@ -14,6 +14,7 @@ jest.mock( '@elementor/editor-mcp', () => {
 	return {
 		toolPrompts,
 		isAngieAvailable: () => mockIsAngieAvailable(),
+		saveAngieConsent: ( ...args: unknown[] ) => mockSaveAngieConsent( ...args ),
 		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
 } );
@@ -21,8 +22,6 @@ jest.mock( '@elementor/editor-mcp', () => {
 jest.mock( '@elementor/events', () => ( {
 	trackEvent: ( ...args: unknown[] ) => mockTrackEvent( ...args ),
 } ) );
-
-jest.mock( '@wordpress/api-fetch', () => jest.fn() );
 
 const CREATE_WIDGET_EVENT = 'elementor/editor/create-widget';
 
@@ -39,9 +38,9 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 	beforeEach( () => {
 		mockIsAngieAvailable.mockReset();
 		mockTrackEvent.mockReset();
+		mockSaveAngieConsent.mockReset().mockResolvedValue( undefined );
 		mockSendPromptToAngie.mockReset();
 		delete ( window as Window & { elementorEditorAngie?: unknown } ).elementorEditorAngie;
-		jest.mocked( apiFetch ).mockReset().mockResolvedValue( {} );
 	} );
 
 	describe( 'ai_widget_cta_clicked', () => {
@@ -136,15 +135,8 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 
 			// Assert
 			await waitFor( () => {
-				expect( apiFetch ).toHaveBeenCalledWith( {
-					path: '/elementor/v1/ai/site-consent',
-					method: 'POST',
-				} );
+				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
 				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'My prompt' );
-			} );
-			expect( apiFetch ).toHaveBeenCalledWith( {
-				path: '/elementor/v1/ai/consent',
-				method: 'POST',
 			} );
 		} );
 
@@ -163,14 +155,14 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 
 			// Assert
 			await waitFor( () => {
-				expect( apiFetch ).toHaveBeenCalledTimes( 2 );
+				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
 				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( undefined );
 			} );
 		} );
 
-		it( 'allows closing the modal when saving the consent rejects', async () => {
+		it( 'allows closing the modal when saveAngieConsent rejects', async () => {
 			mockIsAngieAvailable.mockReturnValue( false );
-			jest.mocked( apiFetch ).mockRejectedValue( new Error( 'save failed' ) );
+			mockSaveAngieConsent.mockRejectedValue( new Error( 'save failed' ) );
 			renderWithTheme( <CreateWidget /> );
 
 			act( () => {
@@ -181,15 +173,12 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
 
 			await waitFor( () => {
-				expect( apiFetch ).toHaveBeenCalledTimes( 2 );
+				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
 			} );
 
 			expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
 			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
-
-			await waitFor( () => {
-				expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeEnabled();
-			} );
+			expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeEnabled();
 
 			fireEvent.click( screen.getByLabelText( 'Close' ) );
 
@@ -198,7 +187,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			} );
 		} );
 
-		it( 'skips the site-consent route for non-admins when canSaveSiteConsent is false', async () => {
+		it( 'forwards canSaveSiteConsent from the editor config to saveAngieConsent', async () => {
 			// Arrange — non-admin (e.g. Editor) cannot save site consent.
 			mockIsAngieAvailable.mockReturnValue( false );
 			( window as Window & { elementorEditorAngie?: { canSaveSiteConsent?: boolean } } ).elementorEditorAngie = {
@@ -216,14 +205,27 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 
 			// Assert
 			await waitFor( () => {
-				expect( apiFetch ).toHaveBeenCalledWith( {
-					path: '/elementor/v1/ai/consent',
-					method: 'POST',
-				} );
+				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } );
 			} );
-			expect( apiFetch ).not.toHaveBeenCalledWith(
-				expect.objectContaining( { path: '/elementor/v1/ai/site-consent' } )
-			);
+		} );
+
+		it( 'defaults to saving site consent when the editor config is missing', async () => {
+			// Arrange — admin path does not print canSaveSiteConsent:false.
+			mockIsAngieAvailable.mockReturnValue( false );
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: true } );
+			} );
 		} );
 	} );
 } );
