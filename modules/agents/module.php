@@ -321,7 +321,10 @@ class Module extends BaseModule {
 		$ai_module = Plugin::$instance->modules_manager->get_modules( 'ai' );
 		$angie_connect_config = $ai_module instanceof Ai_Module
 			? $ai_module->get_angie_connect_config()
-			: [ 'isConnected' => false, 'connectUrl' => '' ];
+			: [
+				'isConnected' => false,
+				'connectUrl' => '',
+			];
 
 		wp_enqueue_script(
 			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
