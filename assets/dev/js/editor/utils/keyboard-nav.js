@@ -7,6 +7,8 @@ const EDITABLE_SELECTOR = [
 
 const MONACO_SELECTOR = '.monaco-editor';
 
+const OPEN_OVERLAY_SELECTOR = '.MuiPopover-root, .MuiDialog-root';
+
 const ESCAPE_OWNER_SELECTOR = [
 	'.dialog-widget',
 	'[role="dialog"]',
@@ -170,6 +172,20 @@ export function isInsideOverlay( element ) {
 	}
 
 	return !! element.closest( ESCAPE_OWNER_SELECTOR );
+}
+
+/**
+ * Whether a popover, menu or dialog is open and owns the Escape key, so Escape should close it instead of
+ * the global shortcut exiting the panel.
+ *
+ * @return {boolean} True when an open MUI popover/menu or dialog is on screen.
+ */
+export function hasOpenEscapeOverlay() {
+	return Array.from( document.querySelectorAll( OPEN_OVERLAY_SELECTOR ) ).some( ( element ) => {
+		const style = element.ownerDocument.defaultView.getComputedStyle( element );
+
+		return 'none' !== style.display && 'hidden' !== style.visibility;
+	} );
 }
 
 /**

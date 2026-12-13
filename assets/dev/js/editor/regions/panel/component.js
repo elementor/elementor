@@ -1,4 +1,5 @@
 import ComponentBase from 'elementor-editor/component-base';
+import { hasOpenEscapeOverlay } from 'elementor-editor-utils/keyboard-nav';
 import * as commands from './commands/';
 import * as commandsInternal from './commands/internal/';
 
@@ -43,6 +44,7 @@ export default class Component extends ComponentBase {
 				dependency: () => {
 					return (
 						! jQuery( '.dialog-widget:visible' ).length &&
+						! hasOpenEscapeOverlay() &&
 						isEditMode()
 					);
 				},

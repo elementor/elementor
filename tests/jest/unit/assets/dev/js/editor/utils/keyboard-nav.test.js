@@ -2,6 +2,7 @@ import {
 	escapeFromPanelField,
 	findNextFocusableAfter,
 	getEscapeAnchor,
+	hasOpenEscapeOverlay,
 	isEditableTarget,
 	isInsideOverlay,
 } from 'elementor-editor-utils/keyboard-nav';
@@ -270,5 +271,33 @@ describe( 'keyboard-nav - escape helpers', () => {
 		const next = findNextFocusableAfter( document.getElementById( 'first' ), document.getElementById( 'root' ) );
 
 		expect( next ).toBeNull();
+	} );
+} );
+
+describe( 'keyboard-nav - hasOpenEscapeOverlay', () => {
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	it( 'is false when no popover or dialog is open', () => {
+		document.body.innerHTML = '<div id="elementor-panel-inner"></div>';
+
+		expect( hasOpenEscapeOverlay() ).toBe( false );
+	} );
+
+	it( 'is true while a popover, menu or dialog is open', () => {
+		document.body.innerHTML = '<div class="MuiPopover-root"></div>';
+
+		expect( hasOpenEscapeOverlay() ).toBe( true );
+
+		document.body.innerHTML = '<div class="MuiDialog-root"></div>';
+
+		expect( hasOpenEscapeOverlay() ).toBe( true );
+	} );
+
+	it( 'ignores an overlay that is hidden', () => {
+		document.body.innerHTML = '<div class="MuiPopover-root" style="visibility: hidden"></div>';
+
+		expect( hasOpenEscapeOverlay() ).toBe( false );
 	} );
 } );
