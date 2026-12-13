@@ -41,8 +41,10 @@ class Test_Module extends Elementor_Test_Base {
 		// Assert.
 		$icon_button = $settings['compositeWidgets'][ self::ICON_BUTTON_ID ];
 
+		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY ] ) );
+
 		$this->assertSame(
-			array_merge( Module::EDITOR_DEFINITION_KEYS, [ Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY ] ),
+			array_merge( $keys_without_settings, [ Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY ] ),
 			array_keys( $icon_button )
 		);
 		$this->assertSame(
