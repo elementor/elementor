@@ -5,6 +5,7 @@ import { bindPopover, bindToggle, Divider, Popover, ToggleButton, Tooltip, usePo
 import { __ } from '@wordpress/i18n';
 
 import { useSiteContentSectionToolbar } from '../../contexts/site-content-section-toolbar';
+import { useCloseOnEscape } from '../../hooks/use-close-on-escape';
 import {
 	hasActiveSiteContentStatusFilters,
 	SITE_CONTENT_FILTER_POPOVER_WIDTH_PX,
@@ -18,6 +19,7 @@ export default function ContentPanelStatusFilter() {
 		variant: 'popover',
 		disableAutoFocus: true,
 	} );
+	useCloseOnEscape( popupState );
 
 	const hasActiveFilters = hasActiveSiteContentStatusFilters( statusFilters );
 

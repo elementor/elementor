@@ -23,6 +23,7 @@ import { __ } from '@wordpress/i18n';
 
 import { getCannotEditPanelItemMessage, postTypesMap, type Slug } from '../../../../api/post';
 import { usePostListContext } from '../../../../contexts/post-list-context';
+import { useCloseOnEscape } from '../../../../hooks/use-close-on-escape';
 import { type Post } from '../../../../types';
 import PageTitleAndStatus from '../../../shared/page-title-and-status';
 import Delete, { DeleteDialog } from '../../actions-menu/actions/delete';
@@ -84,6 +85,7 @@ export default function ListItemView( { post }: { post: Post } ) {
 		popupId: 'post-actions',
 		disableAutoFocus: true,
 	} );
+	useCloseOnEscape( popupState );
 
 	const isActive = activeDocument?.id === post.id;
 	const status = isActive ? activeDocument?.status.value : post.status;
