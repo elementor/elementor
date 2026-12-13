@@ -182,16 +182,14 @@ describe( 'ElementsPanelSwitcher', () => {
 		expect( screen.getByRole( 'button', { name: selectedName } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
-	it( 'should render the legacy option with the widgets grid icon that inherits the text color', () => {
+	it( 'should render the legacy option with the widgets fill eicon', () => {
 		// Arrange & Act.
 		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
 
 		// Assert.
 		/* eslint-disable testing-library/no-node-access */
-		const icon = screen.getByRole( 'button', { name: 'Legacy elements panel' } ).querySelector( 'svg' );
-		expect( icon ).toBeInTheDocument();
-		expect( icon ).toHaveAttribute( 'viewBox', '0 0 24 24' );
-		expect( icon?.querySelector( 'path' ) ).not.toHaveAttribute( 'fill' );
+		const icon = screen.getByRole( 'button', { name: 'Legacy elements panel' } ).querySelector( 'i' );
+		expect( icon ).toHaveClass( 'eicon-widgets-fill' );
 		/* eslint-enable testing-library/no-node-access */
 	} );
 

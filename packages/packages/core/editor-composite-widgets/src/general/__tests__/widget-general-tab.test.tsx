@@ -195,6 +195,42 @@ describe( '<WidgetGeneralTab />', () => {
 		expect( sectionTitles.slice( 0, 2 ) ).toEqual( [ 'Content', 'Labels' ] );
 	} );
 
+	it( 'should render a setting field next to the part fields of its section', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+		const general: CompositeWidgetGeneralEntry[] = [
+			{
+				section: 'Content',
+				fields: [
+					{ label: 'Text', target: { part: 'label', prop: 'paragraph' } },
+					{ label: 'Copied message', target: { setting: 'message' } },
+				],
+			},
+		];
+
+		setCompositeWidgetDefinitions( {
+			[ WIDGET_ID ]: {
+				...WIDGET_DEFINITION,
+				general,
+				settings: {
+					schema: { message: { kind: 'plain', key: 'string', default: null, meta: {}, settings: {} } },
+					controls: [ createControl( 'message' ) ],
+				},
+			},
+		} );
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toBeInTheDocument();
+		expect( screen.getByText( `Copied message -> ${ fixture.root.id }` ) ).toBeInTheDocument();
+	} );
+
 	it( 'should hide fields whose part or control is missing', () => {
 		// Arrange
 		const element = { id: fixture.root.id, type: 'e-flexbox' };

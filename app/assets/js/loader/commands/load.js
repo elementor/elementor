@@ -19,6 +19,12 @@ export class Load extends $e.modules.CommandBase {
 
 			// Fade in both iframe and backdrop once content loads.
 			component.iframe.addEventListener( 'load', () => {
+				component.iframe?.contentDocument?.addEventListener( 'keydown', ( event ) => {
+					if ( 'Escape' === event.key ) {
+						$e.run( 'app/close' );
+					}
+				} );
+
 				if ( component.iframe ) {
 					component.iframe.classList.add( 'elementor-app-iframe--visible' );
 				}

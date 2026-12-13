@@ -3,16 +3,20 @@
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Settings_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Module;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/fixtures/settings-widget-fixture.php';
 
 class Test_Widget_Definition_Schema extends TestCase {
 	const SCHEMA_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/';
@@ -101,7 +105,22 @@ class Test_Widget_Definition_Schema extends TestCase {
 			'field group' => [ 'fieldGroup', Fields_Rules::GROUP_KEYS ],
 			'field' => [ 'field', Fields_Rules::FIELD_KEYS ],
 			'repeater' => [ 'repeater', Fields_Rules::REPEATER_KEYS ],
+			'settings' => [ 'settings', Settings_Rules::SETTINGS_KEYS ],
+			'setting target' => [ 'settingTarget', [ Fields_Rules::SETTING_TARGET_KEY ] ],
 		];
+	}
+
+	public function test_definition_with_settings__matches_schema() {
+		// Arrange.
+		$built = Settings_Widget_Fixture::definition()->build();
+		$built['template'] = $this->drop_empty_settings( $built['template'] );
+		$definition = $this->to_json_object( $built );
+
+		// Act.
+		$errors = $this->validate( $definition );
+
+		// Assert.
+		$this->assertSame( [], $errors );
 	}
 
 	public function example_files_provider(): array {
