@@ -4,6 +4,8 @@ import { getContainer } from './get-container';
 import { WIDGET_MARKER_KEYS } from './get-element-widget-markers';
 import { type V1ElementWidgetMarker } from './types';
 
+export const ELEMENT_WIDGET_MARKER_CHANGE_EVENT = 'elementor/editor-v2/editor-elements/widget-marker';
+
 // The marker isn't a setting, so no settings command re-renders the element: its view renders its structure again.
 export const updateElementWidgetMarker = ( {
 	elementId,
@@ -22,4 +24,5 @@ export const updateElementWidgetMarker = ( {
 	element.view?.render?.();
 
 	runCommandSync( 'document/save/set-is-modified', { status: true }, { internal: true } );
+	window.dispatchEvent( new CustomEvent( ELEMENT_WIDGET_MARKER_CHANGE_EVENT, { detail: { elementId } } ) );
 };
