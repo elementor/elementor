@@ -66,6 +66,19 @@ class Test_Widget_Config_Migration extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_migrate_data__leaves_the_config_of_a_marker_without_an_id() {
+		// Arrange.
+		$data = array_merge( $this->document( self::WIDGET_ID ), $this->document( self::WIDGET_ID ) );
+		unset( $data[1]['widget']['id'] );
+
+		// Act.
+		Migrations_Orchestrator::make( $this->get_migrations_path() )->migrate_data( $data );
+
+		// Assert.
+		$this->assertSame( Size_Prop_Type::get_key(), $data[0]['widget']['config']['duration']['$$type'] );
+		$this->assertSame( Number_Prop_Type::generate( self::STORED_DURATION ), $data[1]['widget']['config']['duration'] );
+	}
+
 	public function test_migrate_data__migrates_a_widget_setting_to_its_current_prop_type() {
 		// Arrange.
 		$data = $this->document( self::WIDGET_ID );
