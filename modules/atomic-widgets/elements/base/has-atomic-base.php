@@ -35,6 +35,7 @@ trait Has_Atomic_Base {
 	use Has_Base_Styles;
 	use Has_Base_Settings;
 	use Has_Widget_Markers;
+	use Has_Structure_Lock;
 
 	public static function html_tag_follows_link(): bool {
 		return true;
@@ -347,6 +348,7 @@ trait Has_Atomic_Base {
 		$raw_data['editor_settings'] = $this->editor_settings;
 
 		$this->add_widget_markers( $raw_data );
+		$this->add_structure_lock( $raw_data );
 
 		return $raw_data;
 	}
@@ -410,6 +412,10 @@ trait Has_Atomic_Base {
 	 */
 	private function add_render_handler_settings( array $parsed ): array {
 		$handler_settings = apply_filters( 'elementor/atomic-widgets/render/handler-settings', null, $this );
+
+		if ( ! is_array( $handler_settings ) ) {
+			return $parsed;
+		}
 
 		if ( ! is_string( $handler_settings['handler'] ?? null ) || ! is_array( $handler_settings['schema'] ?? null ) ) {
 			return $parsed;
