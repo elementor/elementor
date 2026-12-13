@@ -1,5 +1,3 @@
-import { EDITOR_TOUR_READY_TIMEOUT_MS } from './constants';
-
 const ATOMIC_PANEL_ANCHOR = '#elementor-panel-inner [data-guided-tour="atomic-elements-switch"]';
 
 const isEditorTargetVisible = ( element ) => {
@@ -49,15 +47,8 @@ const isEditorPanelReadyForTour = () => {
 };
 
 export const waitForEditorTourReady = ( callback ) => {
-	const deadline = Date.now() + EDITOR_TOUR_READY_TIMEOUT_MS;
-
 	const pollUntilReady = () => {
 		if ( isEditorPanelReadyForTour() ) {
-			callback();
-			return;
-		}
-
-		if ( Date.now() > deadline ) {
 			callback();
 			return;
 		}
