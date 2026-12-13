@@ -43,7 +43,10 @@ class Parser {
 	}
 
 	private function maybe_assign_interaction_ids( $interactions_json, $element_id ) {
-		$interactions = $this->decode_interactions( $interactions_json );
+		$interactions = Interactions_Decoder::decode( $interactions_json ) ?? [
+			'items' => [],
+			'version' => 1,
+		];
 
 		if ( ! isset( $interactions['items'] ) ) {
 			return [];
@@ -79,24 +82,6 @@ class Parser {
 
 	private function is_temp_id( $id ) {
 		return is_string( $id ) && strpos( $id, 'temp-' ) === 0;
-	}
-
-	private function decode_interactions( $interactions ) {
-		if ( is_array( $interactions ) ) {
-			return $interactions;
-		}
-
-		if ( is_string( $interactions ) ) {
-			$decoded = json_decode( $interactions, true );
-			if ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) {
-				return $decoded;
-			}
-		}
-
-		return [
-			'items' => [],
-			'version' => 1,
-		];
 	}
 
 	protected function get_next_interaction_id( $prefix ) {
