@@ -101,7 +101,7 @@
 					}
 				},
 				"interactions": {
-					"description": "Default interactions copied onto the part on every insert. Either a list of plain items (the shape elementor://interactions/schema describes) or the stored { version, items } envelope. Interaction ids are dropped: each copy gets its own on save.",
+					"description": "Default interactions copied onto the part on every insert. Either a list of plain items (the shape elementor://interactions/schema describes) or the stored { version, items } envelope. Each copy gets its own interaction ids on insert.",
 					"oneOf": [
 						{
 							"type": "array",

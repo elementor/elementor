@@ -50,9 +50,9 @@ class Test_Template_Interactions extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'interactions', $plain_widget );
 	}
 
-	public function test_validate__resolves_plain_items_to_a_stored_envelope_without_ids() {
+	public function test_validate__resolves_plain_items_to_a_stored_envelope() {
 		// Arrange.
-		$definition = $this->with_label_interactions( [ $this->fade_in() + [ 'interaction_id' => 'author-id' ] ] );
+		$definition = $this->with_label_interactions( [ $this->fade_in() ] );
 
 		// Act.
 		$result = $this->validator->validate( $definition );
@@ -65,7 +65,6 @@ class Test_Template_Interactions extends Elementor_Test_Base {
 		$this->assertCount( 1, $interactions['items'] );
 		$this->assertSame( 'interaction-item', $interactions['items'][0]['$$type'] );
 		$this->assertSame( 'load', $interactions['items'][0]['value']['trigger']['value'] );
-		$this->assertArrayNotHasKey( 'interaction_id', $interactions['items'][0]['value'] );
 	}
 
 	public function test_validate__rejects_an_unresolvable_item_at_its_path() {
@@ -104,7 +103,7 @@ class Test_Template_Interactions extends Elementor_Test_Base {
 		$this->assert_has_error( $result, self::LABEL_PATH . '.interactions', Definition_Error_Codes::TEMPLATE_INTERACTIONS_TOO_MANY );
 	}
 
-	public function test_validate__accepts_a_stored_envelope_and_drops_its_ids() {
+	public function test_validate__accepts_a_stored_envelope() {
 		// Arrange.
 		$stored = $this->validator->validate( $this->with_label_interactions( [ $this->fade_in() ] ) )->unwrap();
 		$envelope = $stored['template']['elements'][ self::LABEL_INDEX ]['interactions'];
@@ -118,10 +117,8 @@ class Test_Template_Interactions extends Elementor_Test_Base {
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
-		$items = $result->unwrap()['template']['elements'][ self::LABEL_INDEX ]['interactions']['items'];
-
 		$this->assertSame( '', $result->errors()->to_string() );
-		$this->assertArrayNotHasKey( 'interaction_id', $items[0]['value'] );
+		$this->assertSame( $envelope, $result->unwrap()['template']['elements'][ self::LABEL_INDEX ]['interactions'] );
 	}
 
 	public function test_validate__rejects_an_invalid_envelope_item() {

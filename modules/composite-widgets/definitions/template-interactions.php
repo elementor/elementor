@@ -14,13 +14,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Template nodes take interactions as the plain items agents send (`elementor://interactions/schema`)
- * or as the stored `{ version, items }` envelope. Both leave here as envelopes without interaction ids,
- * so every copy gets its own ids when it's saved.
+ * or as the stored `{ version, items }` envelope. Plain items leave here as envelopes; each insert
+ * path gives every copy its own interaction ids.
  */
 class Template_Interactions {
 	const KEY = 'interactions';
 	const ITEMS_KEY = 'items';
-	const INTERACTION_ID_KEY = 'interaction_id';
 	const EXPERIMENT_INACTIVE_WARNING = 'code_effect_experiment_inactive';
 
 	private Interactions_Applier $applier;
@@ -71,7 +70,7 @@ class Template_Interactions {
 
 		$result = $this->applier->apply(
 			$index,
-			array_map( fn ( $item ) => [ $this->without_interaction_id( $item ) ], $plain_items )
+			array_map( fn ( $item ) => [ $item ], $plain_items )
 		);
 
 		$skipped = [];
@@ -106,7 +105,7 @@ class Template_Interactions {
 		$plain_items = $this->get_plain_items( $node );
 
 		if ( null === $plain_items ) {
-			return $this->without_envelope_ids( $node );
+			return $node;
 		}
 
 		$items = [];
@@ -134,24 +133,6 @@ class Template_Interactions {
 		return $node;
 	}
 
-	private function without_envelope_ids( array $node ): array {
-		$items = $node[ self::KEY ][ self::ITEMS_KEY ] ?? null;
-
-		if ( ! is_array( $items ) ) {
-			return $node;
-		}
-
-		foreach ( $items as $index => $item ) {
-			if ( is_array( $item['value'] ?? null ) ) {
-				unset( $items[ $index ]['value'][ self::INTERACTION_ID_KEY ] );
-			}
-		}
-
-		$node[ self::KEY ][ self::ITEMS_KEY ] = $items;
-
-		return $node;
-	}
-
 	/**
 	 * @return array|null The plain items, or null when the node holds an envelope (or nothing readable).
 	 */
@@ -163,14 +144,6 @@ class Template_Interactions {
 		}
 
 		return $interactions;
-	}
-
-	private function without_interaction_id( $item ) {
-		if ( is_array( $item ) ) {
-			unset( $item[ self::INTERACTION_ID_KEY ] );
-		}
-
-		return $item;
 	}
 
 	private function item_path( string $node_path, $index ): string {
