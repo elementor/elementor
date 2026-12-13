@@ -58,7 +58,6 @@ export const waitForEditorTourReady = ( callback ) => {
 		}
 
 		if ( Date.now() > deadline ) {
-			callback();
 			return;
 		}
 
