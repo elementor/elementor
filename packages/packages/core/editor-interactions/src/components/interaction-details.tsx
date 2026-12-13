@@ -18,6 +18,7 @@ import {
 	CODE_EFFECT,
 	createAnimationPreset,
 	createString,
+	EVENT_TRIGGER,
 	extractBoolean,
 	extractSize,
 	extractString,
@@ -145,6 +146,8 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 	const effect = extractString( interaction.animation.value.effect, DEFAULT_VALUES.effect );
 	const customEffects = interaction.animation.value.custom_effect;
 	const codeEffect = interaction.animation.value.code_effect;
+	const firesEvent = extractString( interaction.animation.value.fires_event );
+	const listenedEvent = extractString( interaction.animation.value.event );
 	const type = extractString( interaction.animation.value.type, DEFAULT_VALUES.type );
 	const direction = extractString( interaction.animation.value.direction, DEFAULT_VALUES.direction );
 	const duration = extractSize( interaction.animation.value.timing_config.value.duration );
@@ -228,6 +231,7 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 			end: SizeStringValue;
 			customEffects?: PropValue;
 			codeEffect?: PropValue;
+			event?: string;
 		} >
 	): void => {
 		const resolvedDirectionValue = resolveDirection(
@@ -260,6 +264,8 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 				end: updates.end ?? end,
 				customEffects: updates.customEffects ?? customEffects,
 				codeEffect: updates.codeEffect ?? codeEffect,
+				firesEvent,
+				event: resolvedTrigger === EVENT_TRIGGER ? updates.event ?? listenedEvent : undefined,
 			} ),
 		};
 
@@ -325,6 +331,7 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 					<CodeEffectControl
 						value={ codeEffect as PropValue }
 						onChange={ ( v: PropValue ) => updateInteraction( { codeEffect: v } ) }
+						onEventChange={ ( v: string ) => updateInteraction( { event: v } ) }
 						interaction={ interaction }
 					/>
 				) }
