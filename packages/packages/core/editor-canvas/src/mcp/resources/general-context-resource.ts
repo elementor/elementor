@@ -8,6 +8,7 @@ type ExtendedWindow = Window & {
 	elementor?: {
 		documents?: {
 			getCurrent?: () => {
+				id?: number;
 				config?: {
 					settings?: {
 						post_title?: string;
@@ -25,24 +26,39 @@ export const initGeneralContextResource = ( reg: MCPRegistryEntry ) => {
 
 	let lastSerializedPayload: string | null = null;
 
+	const getCurrentDocument = () => ( window as ExtendedWindow ).elementor?.documents?.getCurrent?.();
+
 	const getPageTitle = (): string | null => {
-		const extendedWindow = window as ExtendedWindow;
-		const title = extendedWindow.elementor?.documents?.getCurrent?.()?.config?.settings?.post_title;
+		const title = getCurrentDocument()?.config?.settings?.post_title;
 		if ( ! title?.trim() ) {
 			return null;
 		}
 		return title;
 	};
 
+	const getPostIdFromUrl = (): number | null => {
+		const postParam = new URLSearchParams( location.search ).get( 'post' );
+		const parsedPostId = postParam ? Number( postParam ) : null;
+		return parsedPostId !== null && Number.isFinite( parsedPostId ) ? parsedPostId : null;
+	};
+
+	// The editor rewrites `?post=` only after `editor/documents/switch` ends, so the URL is stale here.
+	const getPostId = (): number | null => getCurrentDocument()?.id ?? getPostIdFromUrl();
+
+	const getPageUrl = ( postId: number | null ): string => {
+		const urlObject = new URL( window.location.href );
+		if ( postId !== null ) {
+			urlObject.searchParams.set( 'post', postId.toString() );
+		}
+		return urlObject.pathname + urlObject.search;
+	};
+
 	const buildPayload = () => {
 		const extendedWindow = window as ExtendedWindow;
 		const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-		const postParam = new URLSearchParams( location.search ).get( 'post' );
-		const parsedPostId = postParam ? Number( postParam ) : null;
-		const postId = parsedPostId !== null && Number.isFinite( parsedPostId ) ? parsedPostId : null;
+		const postId = getPostId();
 		const pageTitle = getPageTitle();
-		const urlObject = new URL( window.location.href );
-		const pageUrl = urlObject.pathname + urlObject.search;
+		const pageUrl = getPageUrl( postId );
 		const pageName = pageTitle || 'Elementor Editor';
 		const plugins = extendedWindow.angieConfig?.plugins;
 
