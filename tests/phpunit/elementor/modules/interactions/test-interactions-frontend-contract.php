@@ -13,7 +13,7 @@ require_once __DIR__ . '/utils.php';
 class Test_Interactions_Frontend_Contract extends Elementor_Test_Base {
 	use Interactions_Utils;
 
-	protected function tearDown(): void {
+	public function tearDown(): void {
 		remove_all_actions( 'elementor/interactions/cache_processed' );
 		remove_all_actions( 'elementor/interactions/document_collected' );
 		\Elementor\Plugin::$instance->editor->set_edit_mode( false );
