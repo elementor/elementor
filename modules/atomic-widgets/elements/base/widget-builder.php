@@ -3,6 +3,7 @@
 namespace Elementor\Modules\AtomicWidgets\Elements\Base;
 
 class Widget_Builder {
+	use Has_Template_Interactions;
 	use Has_Template_Part;
 
 	protected $widget_type;
@@ -52,6 +53,6 @@ class Widget_Builder {
 			$widget_data['meta'] = $this->meta;
 		}
 
-		return $this->add_part( $widget_data );
+		return $this->add_interactions( $this->add_part( $widget_data ) );
 	}
 }

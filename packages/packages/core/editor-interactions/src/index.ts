@@ -53,6 +53,7 @@ export {
 } from './utils/prop-value-utils';
 
 export { generateTempInteractionId, isTempId } from './utils/temp-id-utils';
+export { regenerateInteractionIds } from './utils/regenerate-interaction-ids';
 export { getSelectedIndex, getSelectedOption } from './utils/code-effect-utils';
 export { resolveDirection } from './utils/resolve-direction';
 export { isCodeEffectOnlyTrigger, resolveTrigger } from './utils/resolve-trigger';
