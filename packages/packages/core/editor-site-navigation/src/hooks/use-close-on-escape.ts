@@ -1,6 +1,21 @@
 import { useEffect } from 'react';
 import { type PopupState } from '@elementor/ui';
 
+// Closing the popover re-renders and runs the effect cleanup before the key is released, so the keyup listener
+// must live outside the effect and remove itself once the Escape keyup has been consumed.
+function swallowNextEscapeKeyUp() {
+	const onKeyUp = ( event: KeyboardEvent ) => {
+		if ( event.key !== 'Escape' ) {
+			return;
+		}
+
+		event.stopImmediatePropagation();
+		window.removeEventListener( 'keyup', onKeyUp, true );
+	};
+
+	window.addEventListener( 'keyup', onKeyUp, true );
+}
+
 /**
  * These popovers open without moving focus into them, so MUI never sees the Escape key.
  * Close the popover from the window instead, and consume the key so the editor's global Esc shortcut
@@ -15,21 +30,13 @@ export function useCloseOnEscape( popupState: Pick< PopupState, 'close' | 'isOpe
 			return;
 		}
 
-		const onKeyUp = ( event: KeyboardEvent ) => {
-			if ( event.key === 'Escape' ) {
-				event.stopImmediatePropagation();
-			}
-
-			window.removeEventListener( 'keyup', onKeyUp, true );
-		};
-
 		const onKeyDown = ( event: KeyboardEvent ) => {
 			if ( event.key !== 'Escape' || event.defaultPrevented ) {
 				return;
 			}
 
 			event.stopImmediatePropagation();
-			window.addEventListener( 'keyup', onKeyUp, true );
+			swallowNextEscapeKeyUp();
 			close();
 		};
 
@@ -37,7 +44,6 @@ export function useCloseOnEscape( popupState: Pick< PopupState, 'close' | 'isOpe
 
 		return () => {
 			window.removeEventListener( 'keydown', onKeyDown, true );
-			window.removeEventListener( 'keyup', onKeyUp, true );
 		};
 	}, [ isOpen, close ] );
 }

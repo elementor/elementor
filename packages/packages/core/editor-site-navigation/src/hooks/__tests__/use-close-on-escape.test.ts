@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react';
+import { useState } from 'react';
+import { act, renderHook } from '@testing-library/react';
 
 import { useCloseOnEscape } from '../use-close-on-escape';
 
@@ -34,9 +35,18 @@ describe( 'useCloseOnEscape', () => {
 
 		document.addEventListener( 'keyup', globalKeyUp );
 
-		renderHook( () => useCloseOnEscape( { isOpen: true, close: jest.fn() } ) );
+		// Drive the hook from real state, as the component does: closing re-renders and runs the effect cleanup
+		// before the key is released.
+		renderHook( () => {
+			const [ isOpen, setIsOpen ] = useState( true );
 
-		pressKey( 'Escape' );
+			useCloseOnEscape( { isOpen, close: () => setIsOpen( false ) } );
+		} );
+
+		act( () => {
+			pressKey( 'Escape' );
+		} );
+
 		document.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Escape', bubbles: true } ) );
 
 		expect( globalKeyUp ).not.toHaveBeenCalled();
