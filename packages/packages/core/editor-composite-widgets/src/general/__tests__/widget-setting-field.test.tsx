@@ -16,11 +16,20 @@ import { writeWidgetConfig } from '../../widget-settings/widget-config';
 import { WidgetSettingField } from '../widget-setting-field';
 
 const DYNAMIC_VALUE = { $$type: 'dynamic', value: { name: 'post-title', settings: {} } };
+const STORED_DURATION = { $$type: 'number', value: 3 };
+
+const mockHistory = { undoLast: () => {} };
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	...jest.requireActual( '@elementor/editor-v1-adapters' ),
 	__privateRunCommandSync: jest.fn(),
-	undoable: jest.fn( ( actions ) => ( payload: unknown ) => actions.do( payload ) ),
+	undoable: jest.fn( ( actions ) => ( payload: unknown ) => {
+		const previous = actions.do( payload );
+
+		mockHistory.undoLast = () => actions.undo( payload, previous );
+
+		return previous;
+	} ),
 } ) );
 
 jest.mock( '@elementor/editor-documents', () => ( {
@@ -136,6 +145,20 @@ describe( '<WidgetSettingField />', () => {
 
 		// Assert
 		expect( screen.getByRole( 'button' ) ).toHaveTextContent( JSON.stringify( DYNAMIC_VALUE ) );
+	} );
+
+	it( 'should restore the previous value on undo, in the marker and in the field', () => {
+		// Arrange
+		writeWidgetConfig( fixture.root.id, { duration: STORED_DURATION } );
+		renderField();
+		fireEvent.click( screen.getByRole( 'button' ) );
+
+		// Act
+		act( () => mockHistory.undoLast() );
+
+		// Assert
+		expect( fixture.root.model.get( 'widget' ) ).toMatchObject( { config: { duration: STORED_DURATION } } );
+		expect( screen.getByRole( 'button' ) ).toHaveTextContent( JSON.stringify( STORED_DURATION ) );
 	} );
 
 	it( 'should render nothing when the setting has no control', () => {

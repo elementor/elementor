@@ -260,6 +260,18 @@ class Menu_Submenu_Reconciler {
 		return $model;
 	}
 
+	/**
+	 * The default children of an element type, built the way the reconciler builds layers.
+	 *
+	 * @return array[]
+	 */
+	public function build_default_children( string $type ): array {
+		return array_map(
+			fn( array $child ) => $this->build_model( $child, (string) Nesting_Guard::get_type( $child ) ),
+			$this->read_default_children( [ 'elType' => $type ] )
+		);
+	}
+
 	private function read_default_children( array $model ): array {
 		$element = Plugin::$instance->elements_manager->get_element_types( (string) Nesting_Guard::get_type( $model ) );
 		$config = $element ? $element->get_config() : [];

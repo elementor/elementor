@@ -15,6 +15,8 @@ import { useWidgetConfig } from '../widget-settings/use-widget-config';
 import { widgetConfigStore } from '../widget-settings/widget-config';
 import { toQuickAccessControl } from './widget-general-field';
 
+const SESSION_STORAGE_SCOPE = 'widget-settings';
+
 type WidgetSettingFieldProps = {
 	field: CompositeWidgetSettingField;
 	settings: CompositeWidgetSettings;
@@ -36,7 +38,7 @@ export function WidgetSettingField( { field, settings, title }: WidgetSettingFie
 	return (
 		<ElementProvider element={ element } elementType={ elementType } settings={ config }>
 			<SettingsFieldStoreProvider store={ widgetConfigStore }>
-				<SessionStorageProvider prefix={ element.id }>
+				<SessionStorageProvider prefix={ `${ element.id }/${ SESSION_STORAGE_SCOPE }` }>
 					<SettingsControl control={ toQuickAccessControl( control, field.label ) } />
 				</SessionStorageProvider>
 			</SettingsFieldStoreProvider>
