@@ -15,7 +15,7 @@ export function createCategoryMcpServer( args ) {
 		title: buildCategoryServerTitle( args.label ),
 	}, {
 		instructions: buildCategoryServerInstructions( args, capabilities ),
-		capabilities,
+		capabilities: capabilities.resources ? { resources: capabilities.resources } : {},
 	} );
 
 	registerAbilitiesOnServer( server, args.abilities );

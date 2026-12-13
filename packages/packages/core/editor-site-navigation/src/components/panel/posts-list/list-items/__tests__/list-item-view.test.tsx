@@ -227,6 +227,6 @@ describe( 'ListItemView', () => {
 
 		fireEvent.click( screen.getByText( 'Test Page' ) );
 
-		expect( navigateToDocument ).toHaveBeenCalledWith( pagePost.id );
+		expect( navigateToDocument ).toHaveBeenCalledWith( pagePost.id, { shouldNavigateToDefaultRoute: false } );
 	} );
 } );

@@ -1,6 +1,6 @@
 <?php
 
-use PHPUnit\Framework\TestCase;
+use ElementorEditorTesting\Elementor_Test_Base;
 
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Interactions\Presets;
@@ -16,7 +16,14 @@ require_once __DIR__ . '/utils.php';
  * @group Elementor\Modules\Interactions\Validations
  *
  */
-class Test_Validation extends TestCase {
+class Test_Validation extends Elementor_Test_Base {
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->act_as_admin();
+		$this->grant_unfiltered_html_in_multisite();
+	}
 	use Interactions_Utils;
 
 	private const SELECTED_OUT_OF_RANGE = Code_Effect_Options_Prop_Type::MAX_OPTIONS;
@@ -931,5 +938,11 @@ class Test_Validation extends TestCase {
 
 	public function additional_effects(): array {
 		return array_map( fn( $effect ) => [ $effect ], Presets::ADDITIONAL_EFFECTS );
+	}
+
+	private function grant_unfiltered_html_in_multisite(): void {
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
 	}
 }
