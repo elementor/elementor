@@ -8,6 +8,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useInteractionsContext } from '../contexts/interactions-context';
 import { InteractionItemContextProvider } from '../contexts/interactions-item-context';
 import type { ElementInteractions, InteractionItemPropValue, InteractionItemValue } from '../types';
+import { findListenersOf, getFiredEvents } from '../utils/interaction-events';
 import { buildDisplayLabel, createDefaultInteractionItem, extractString } from '../utils/prop-value-utils';
 import {
 	dispatchScrollInteraction,
@@ -15,6 +16,7 @@ import {
 	syncGridOverlay,
 } from '../utils/scroll-interaction-event';
 import { trackInteractionCreated } from '../utils/tracking';
+import { openEventListenersDeleteDialog } from './event-listeners-delete-dialog';
 import { DEFAULT_VALUES } from './interaction-details';
 import { InteractionsHeaderSlot } from './interactions-header-location';
 import { InteractionsListItem } from './interactions-list-item';
@@ -84,10 +86,22 @@ export function InteractionsList( props: InteractionListProps ) {
 			_: unknown,
 			meta?: SetRepeaterValuesMeta< InteractionItemPropValue >
 		) => {
-			handleUpdateInteractions( {
-				...interactions,
-				items: newItems,
-			} );
+			const applyChange = () => handleUpdateInteractions( { ...interactions, items: newItems } );
+
+			if ( meta?.action?.type === 'remove' ) {
+				const orphanedEvents = findListenersOf(
+					getFiredEvents( interactions ),
+					[ elementId ],
+					[ { ...interactions, items: newItems } ]
+				);
+
+				if ( orphanedEvents.length ) {
+					openEventListenersDeleteDialog( orphanedEvents, applyChange );
+					return;
+				}
+			}
+
+			applyChange();
 			if ( meta?.action?.type === 'add' ) {
 				const addedItem = meta.action.payload[ 0 ]?.item;
 				if ( addedItem ) {
@@ -95,7 +109,7 @@ export function InteractionsList( props: InteractionListProps ) {
 				}
 			}
 		},
-		[ interactions, handleUpdateInteractions ]
+		[ interactions, elementId, handleUpdateInteractions ]
 	);
 
 	const handleInteractionChange = useCallback(
