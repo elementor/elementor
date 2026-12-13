@@ -151,8 +151,8 @@ class Update_Settings_Ability extends Abstract_Ability {
 	}
 
 	private function merge_with_existing_settings( Document $document, array $settings, bool $is_staged ): array {
-		$source = $is_staged ? $document->get_autosave() : null;
-		$existing = ( $source ?: $document )->get_db_document_settings();
+		$autosave = $is_staged ? $document->get_autosave() : null;
+		$existing = ( $autosave ? $autosave : $document )->get_db_document_settings();
 
 		return array_merge( is_array( $existing ) ? $existing : [], $settings );
 	}
