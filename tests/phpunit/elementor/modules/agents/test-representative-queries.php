@@ -294,8 +294,13 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 
 	public function test_filter_adds_custom_query() {
 		$custom_query = 'Custom query added by filter';
+		$received_entry_type = null;
+		$received_identifier = null;
+		$expected_identifier = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
 
-		add_filter( 'elementor/agents/ard/representative_queries', function( $queries, $entry_id, $context ) use ( $custom_query ) {
+		add_filter( 'elementor/agents/ard/representative_queries', function( $queries, $entry_type, $context ) use ( $custom_query, &$received_entry_type, &$received_identifier ) {
+			$received_entry_type = $entry_type;
+			$received_identifier = $context['identifier'] ?? null;
 			$queries[] = $custom_query;
 			return $queries;
 		}, 10, 3 );
@@ -324,6 +329,9 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$queries = $llms_entry['representativeQueries'] ?? [];
 
 		$this->assertContains( $custom_query, $queries, 'Custom query should be in final llms.txt entry after filter and finalization' );
+		$this->assertSame( 'llms.txt', $received_entry_type, 'Filter 2nd argument should be entry_type' );
+		$this->assertSame( $expected_identifier, $received_identifier, 'context[identifier] should hold the urn:air identifier' );
+		$this->assertSame( $expected_identifier, $llms_entry['identifier'] ?? null );
 	}
 
 	public function test_filter_clamps_to_max_five() {

@@ -343,6 +343,127 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$this->assertSame( 'urn:air:example.com:llms-txt:document', $identifier );
 	}
 
+	public function test_is_valid_identifier__accepts_urn_air_with_kind() {
+		// Arrange
+		$identifier = 'urn:air:example.com:llms-txt:document';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertTrue( $valid );
+	}
+
+	public function test_is_valid_identifier__accepts_urn_air_without_kind() {
+		// Arrange
+		$identifier = 'urn:air:example.com:llms-txt';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertTrue( $valid );
+	}
+
+	public function test_is_valid_identifier__accepts_multi_segment_name_joined_with_slashes() {
+		// Arrange
+		$identifier = 'urn:air:example.com:team/docs/llms-txt:document';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertTrue( $valid );
+	}
+
+	public function test_is_valid_identifier__accepts_percent_encoded_characters() {
+		// Arrange
+		$identifier = 'urn:air:example.com:caf%C3%A9/%C3%BCber-docs/llms-txt:document';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertTrue( $valid );
+	}
+
+	public function test_is_valid_identifier__accepts_ipv6_style_dashed_publisher() {
+		// Arrange
+		$identifier = 'urn:air:2001-db8--1:llms-txt:document';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertTrue( $valid );
+	}
+
+	public function test_is_valid_identifier__rejects_wrong_prefix() {
+		// Arrange
+		$identifier = 'urn:uuid:example.com:llms-txt:document';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertFalse( $valid );
+	}
+
+	public function test_is_valid_identifier__rejects_missing_publisher() {
+		// Arrange
+		$identifier = 'urn:air::llms-txt:document';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertFalse( $valid );
+	}
+
+	public function test_is_valid_identifier__rejects_missing_name() {
+		// Arrange
+		$identifier = 'urn:air:example.com';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertFalse( $valid );
+	}
+
+	public function test_is_valid_identifier__rejects_empty_name_segment() {
+		// Arrange
+		$identifier = 'urn:air:example.com::document';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertFalse( $valid );
+	}
+
+	public function test_is_valid_identifier__rejects_disallowed_characters() {
+		// Arrange
+		$identifier = 'urn:air:example.com:has space:document';
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertFalse( $valid );
+	}
+
+	public function test_is_valid_identifier__rejects_trailing_newline() {
+		// Arrange
+		$identifier = "urn:air:example.com:llms-txt:document\n";
+
+		// Act
+		$valid = Ard_Catalog::is_valid_identifier( $identifier );
+
+		// Assert
+		$this->assertFalse( $valid );
+	}
+
 	public function test_is_applicable__returns_false_when_physical_catalog_exists_in_public_home_directory() {
 		// Arrange
 		$home_filter = static fn() => 'https://example.com';
