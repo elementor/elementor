@@ -201,10 +201,59 @@ class Elementor_Post_Meta {
 	}
 
 	private function sanitize_interactions( array $elements ): array {
+		$element_ids_with_array_interactions = $this->collect_element_ids_with_array_interactions( $elements );
+
 		$document = ( new Interactions_Validation() )->sanitize( [ 'elements' => $elements ] );
 		$document = ( new Interactions_Parser( 0 ) )->assign_interaction_ids( $document );
 
-		return $this->sanitize_interactions_extension( $document['elements'] );
+		$elements = $this->restore_array_interactions_where_needed(
+			$document['elements'],
+			$element_ids_with_array_interactions
+		);
+
+		return $this->sanitize_interactions_extension( $elements );
+	}
+
+	private function collect_element_ids_with_array_interactions( array $elements ): array {
+		$element_ids = [];
+
+		foreach ( $elements as $element ) {
+			if ( ! empty( $element['id'] ) && isset( $element['interactions'] ) && is_array( $element['interactions'] ) ) {
+				$element_ids[ $element['id'] ] = true;
+			}
+
+			if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$element_ids += $this->collect_element_ids_with_array_interactions( $element['elements'] );
+			}
+		}
+
+		return $element_ids;
+	}
+
+	private function restore_array_interactions_where_needed( array $elements, array $element_ids_with_array_interactions ): array {
+		foreach ( $elements as &$element ) {
+			if (
+				! empty( $element['id'] )
+				&& isset( $element_ids_with_array_interactions[ $element['id'] ] )
+				&& isset( $element['interactions'] )
+				&& is_string( $element['interactions'] )
+			) {
+				$decoded = json_decode( $element['interactions'], true );
+
+				if ( JSON_ERROR_NONE === json_last_error() && is_array( $decoded ) ) {
+					$element['interactions'] = $decoded;
+				}
+			}
+
+			if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$element['elements'] = $this->restore_array_interactions_where_needed(
+					$element['elements'],
+					$element_ids_with_array_interactions
+				);
+			}
+		}
+
+		return $elements;
 	}
 
 	protected function sanitize_interactions_extension( array $elements ): array {

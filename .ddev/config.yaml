@@ -8,3 +8,5 @@ database:
 performance_mode: none
 upload_dirs:
   - wp-content/uploads
+webimage_extra_packages:
+  - subversion

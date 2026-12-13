@@ -276,6 +276,9 @@ trait Has_Atomic_Base {
 			$this->transform_interactions_for_save( $data['interactions'] ?? [] )
 		);
 
+		$this->log_widget_keys_over_limits( $data );
+		$this->remove_lock_from_part( $data );
+
 		return $data;
 	}
 

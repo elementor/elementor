@@ -2,11 +2,13 @@ import { type ComponentType } from 'react';
 import { type PropValue } from '@elementor/editor-props';
 
 import {
+	type CodeEffectFieldProps,
 	type DirectionFieldProps,
 	type FieldProps,
 	type RepeatFieldProps,
 	type ReplayFieldProps,
 	type TimesFieldProps,
+	type TriggerFieldProps,
 } from './types';
 
 export type InteractionsControlType =
@@ -23,12 +25,14 @@ export type InteractionsControlType =
 	| 'relativeTo'
 	| 'start'
 	| 'end'
-	| 'customEffects';
+	| 'customEffects'
+	| 'codeEffect';
 
 type InteractionsControlPropsMap = {
-	trigger: FieldProps;
+	trigger: TriggerFieldProps;
 	effect: FieldProps;
 	customEffects: FieldProps< PropValue >;
+	codeEffect: CodeEffectFieldProps;
 	effectType: FieldProps;
 	direction: DirectionFieldProps;
 	duration: FieldProps;
@@ -51,7 +55,7 @@ type ControlOptions< T extends InteractionsControlType > = {
 type StoredControlOptions = {
 	type: InteractionsControlType;
 	component: ComponentType<
-		FieldProps | DirectionFieldProps | ReplayFieldProps | RepeatFieldProps | TimesFieldProps
+		FieldProps | TriggerFieldProps | DirectionFieldProps | ReplayFieldProps | RepeatFieldProps | TimesFieldProps
 	>;
 	options?: string[];
 };

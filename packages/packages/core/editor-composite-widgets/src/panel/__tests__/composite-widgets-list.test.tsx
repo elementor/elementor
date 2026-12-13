@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { renderWithStore } from 'test-utils';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
 import { CompositeWidgetsList } from '../composite-widgets-list';
 import { createDefinition, setupStore } from './panel-definitions-fixture';
@@ -61,6 +61,35 @@ describe( 'CompositeWidgetsList', () => {
 
 		// Assert.
 		expect( screen.getByText( 'custom Card' ) ).toBeInTheDocument();
+	} );
+
+	it( 'should filter widgets by title, case-insensitively', () => {
+		// Arrange.
+		const store = setupStore( [
+			createDefinition( 'site/card', { title: 'Card' } ),
+			createDefinition( 'site/hero', { title: 'Hero' } ),
+		] );
+
+		// Act.
+		renderWithStore( <CompositeWidgetsList searchQuery="HER" />, store );
+
+		// Assert.
+		expect( screen.queryByText( 'Card' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Hero' ) ).toBeInTheDocument();
+	} );
+
+	it( 'should show the query and a clear action when nothing matches', () => {
+		// Arrange.
+		const onClearSearch = jest.fn();
+		const store = setupStore( [ createDefinition( 'site/card', { title: 'Card' } ) ] );
+		renderWithStore( <CompositeWidgetsList searchQuery="zzz" onClearSearch={ onClearSearch } />, store );
+
+		// Act.
+		fireEvent.click( screen.getByText( 'Clear & try again' ) );
+
+		// Assert.
+		expect( screen.getByText( /zzz/ ) ).toBeInTheDocument();
+		expect( onClearSearch ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'should render nothing when there are no site widgets', () => {

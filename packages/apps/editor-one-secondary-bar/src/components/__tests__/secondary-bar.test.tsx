@@ -154,6 +154,15 @@ describe( '<SecondaryBar />', () => {
 		expect( screen.queryByRole( 'button', { name: 'Finder' } ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'should hide icon actions when Finder and guided tours are unavailable', () => {
+		// Act
+		render( <SecondaryBar config={ createConfig( { is_finder_available: false, guided_tours: [] } ) } /> );
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Finder' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Guided tours' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'should list the guided tours in a menu', async () => {
 		// Arrange
 		const guidedTours = {
