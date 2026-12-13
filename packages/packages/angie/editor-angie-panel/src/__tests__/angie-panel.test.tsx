@@ -10,14 +10,12 @@ const mockCanUseAngiePluginSidebar = jest.fn();
 const mockCloseFloatingPanel = jest.fn();
 const mockGetAngieState = jest.fn();
 const mockConsumePendingConsentRequest = jest.fn();
-const mockClearPendingConsentRequest = jest.fn();
 const mockOpenAngie = jest.fn();
 const mockSaveAngieConsent = jest.fn();
 
 jest.mock( '@elementor/editor-angie', () => ( {
 	bootAngieSdk: ( ...args: unknown[] ) => mockBootAngieSdk( ...args ),
 	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
-	clearPendingConsentRequest: () => mockClearPendingConsentRequest(),
 	consumePendingConsentRequest: () => mockConsumePendingConsentRequest(),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
 	getAngieState: () => mockGetAngieState(),
@@ -25,6 +23,14 @@ jest.mock( '@elementor/editor-angie', () => ( {
 } ) );
 
 jest.mock( '@elementor/ai-consent', () => ( {
+	AngieConnectPanel: ( { onConnected }: { onConnected: () => void } ) => (
+		<div>
+			<span>Angie connect panel</span>
+			<button type="button" onClick={ onConnected }>
+				Connect
+			</button>
+		</div>
+	),
 	AngieConsentPanel: ( {
 		onConsented,
 		canSaveSiteConsent = true,
@@ -150,6 +156,7 @@ describe( 'AngiePanel lazy boot', () => {
 describe( 'AngiePanel consent', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		window.elementorEditorAngie = { canSaveSiteConsent: true, isConnected: true };
 		mockBootAngieSdk.mockResolvedValue( {} );
 		mockOpenAngie.mockResolvedValue( undefined );
 		mockSaveAngieConsent.mockResolvedValue( undefined );
@@ -214,17 +221,31 @@ describe( 'AngiePanel consent', () => {
 		expect( screen.getByText( 'Angie consent panel' ) ).toBeInTheDocument();
 	} );
 
-	it( 'clears the pending consent request when the panel closes without consenting', () => {
+	it( 'shows the connect step after consent when Elementor is not connected', async () => {
 		// Arrange
-		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
-		const { rerender } = renderWithTheme( <AngiePanel /> );
+		window.elementorEditorAngie = { canSaveSiteConsent: true, isConnected: false };
+		renderWithTheme( <AngiePanel /> );
 
 		// Act
-		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: false } );
-		rerender( <AngiePanel /> );
+		acceptConsent();
 
 		// Assert
-		expect( mockClearPendingConsentRequest ).toHaveBeenCalledTimes( 1 );
+		expect( await screen.findByText( 'Angie connect panel' ) ).toBeInTheDocument();
+		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
+	} );
+
+	it( 'boots the SDK after the user connects', async () => {
+		// Arrange
+		window.elementorEditorAngie = { canSaveSiteConsent: true, isConnected: false };
+		mockGetAngieState.mockReturnValue( 'sdk' );
+		renderWithTheme( <AngiePanel /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Connect' } ) );
+
+		// Assert
+		await waitFor( () => expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 ) );
+		expect( window.elementorEditorAngie?.isConnected ).toBe( true );
 	} );
 
 	it( 'does not boot the SDK when a non-admin consents without site consent (hasConsent stays false)', async () => {

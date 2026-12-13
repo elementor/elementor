@@ -249,6 +249,8 @@ class Module extends BaseModule {
 
 		self::migrate_legacy_user_ai_consent();
 
+		$angie_connect_config = $this->get_angie_connect_config();
+
 		Utils::print_js_config( 'elementor-v2-editor-angie', 'elementorEditorAngie', [
 			'isAngiePluginActive' => Hints::is_plugin_active( 'angie' ),
 			// Intentionally coupled to Show AI (ED-26336): entry points and the abilities reader follow elementor_enable_ai.
@@ -261,7 +263,16 @@ class Module extends BaseModule {
 			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
 			'canSaveSiteConsent' => current_user_can( 'manage_options' ),
 			'isDebug' => Utils::is_elementor_debug(),
+			'isConnected' => $angie_connect_config['isConnected'],
+			'connectUrl' => $angie_connect_config['connectUrl'],
 		] );
+	}
+
+	public function get_angie_connect_config(): array {
+		return [
+			'isConnected' => $this->get_ai_app()->is_connected(),
+			'connectUrl' => $this->get_ai_connect_url( 'angie-panel' ),
+		];
 	}
 
 	private function register_ai_in_panels_experiment(): void {
@@ -474,11 +485,11 @@ class Module extends BaseModule {
 		return Plugin::$instance->common->get_component( 'connect' )->get_app( 'ai' );
 	}
 
-	private function get_ai_connect_url() {
+	private function get_ai_connect_url( string $utm_source = 'ai-popup' ) {
 		$app = $this->get_ai_app();
 
 		return $app->get_admin_url( 'authorize', [
-			'utm_source' => 'ai-popup',
+			'utm_source' => $utm_source,
 			'utm_campaign' => 'connect-account',
 			'utm_medium' => 'wp-dash',
 			'source' => 'generic',

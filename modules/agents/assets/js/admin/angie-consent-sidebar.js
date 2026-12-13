@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AngieConsentPanel } from '@elementor/ai-consent';
+import { AngieConnectPanel, AngieConsentPanel } from '@elementor/ai-consent';
 import { AngieIcon, XIcon } from '@elementor/icons';
 import { Box, IconButton, Stack, ThemeProvider, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -73,33 +73,13 @@ export const closeConsentSidebar = ( { releaseSpace = true } = {} ) => {
 	}
 };
 
-export const maybeShowConsentSidebar = ( onConsented ) => {
-	if ( window.elementorAdminAngieToggleConfig?.hasConsent ) {
-		return false;
-	}
+const getSetupComplete = () => {
+	const config = window.elementorAdminAngieToggleConfig;
 
-	if ( isConsentSidebarOpen() ) {
-		closeConsentSidebar( { releaseSpace: true } );
-		return true;
-	}
-
-	openConsentSidebar( {
-		onConsented: () => {
-			if ( window.elementorAdminAngieToggleConfig?.canSaveSiteConsent ) {
-				window.elementorAdminAngieToggleConfig.hasConsent = true;
-			}
-			onConsented();
-		},
-	} );
-
-	return true;
+	return Boolean( config?.hasConsent && config?.isConnected !== false );
 };
 
-window.elementorAdminAngieConsent = {
-	maybeShowConsentSidebar,
-};
-
-export const openConsentSidebar = ( { onConsented, onClose } ) => {
+export const openConsentSidebar = ( { initialStep = 'consent', onConsented, onClose } ) => {
 	if ( isConsentSidebarOpen() ) {
 		return;
 	}
@@ -114,62 +94,96 @@ export const openConsentSidebar = ( { onConsented, onClose } ) => {
 	const root = createRoot( container );
 	container._root = root;
 
+	let step = initialStep;
+
 	const handleClose = () => {
 		closeConsentSidebar( { releaseSpace: true } );
 		onClose?.();
 	};
 
-	const handleConsented = () => {
+	const handleComplete = () => {
 		closeConsentSidebar( { releaseSpace: false } );
 		onConsented();
 	};
 
-	root.render(
-		createElement(
-			ThemeProvider,
-			{ colorScheme: 'light', palette: 'unstable' },
+	const renderSidebar = () => {
+		const config = window.elementorAdminAngieToggleConfig;
+		const panel =
+			'connect' === step
+				? createElement( AngieConnectPanel, {
+					connectUrl: config?.connectUrl ?? '',
+					onConnected: () => {
+						if ( window.elementorAdminAngieToggleConfig ) {
+							window.elementorAdminAngieToggleConfig.isConnected = true;
+						}
+						handleComplete();
+					},
+				} )
+				: createElement( AngieConsentPanel, {
+					canSaveSiteConsent: Boolean( config?.canSaveSiteConsent ),
+				onConsented: () => {
+					if ( window.elementorAdminAngieToggleConfig?.canSaveSiteConsent ) {
+						window.elementorAdminAngieToggleConfig.hasConsent = true;
+					}
+
+					if ( false === window.elementorAdminAngieToggleConfig?.isConnected ) {
+							step = 'connect';
+							renderSidebar();
+							return;
+						}
+
+						handleComplete();
+					},
+				} );
+
+		root.render(
 			createElement(
-				Stack,
-				{ height: '100%', sx: { overflow: 'hidden' } },
+				ThemeProvider,
+				{ colorScheme: 'light', palette: 'unstable' },
 				createElement(
 					Stack,
-					{
-						direction: 'row',
-						alignItems: 'center',
-						justifyContent: 'space-between',
-						px: 2,
-						py: 1.5,
-						sx: { borderBottom: 1, borderColor: 'divider', flexShrink: 0 },
-					},
+					{ height: '100%', sx: { overflow: 'hidden' } },
 					createElement(
 						Stack,
-						{ direction: 'row', alignItems: 'center', gap: 1 },
-						createElement( AngieIcon, { fontSize: 'small' } ),
+						{
+							direction: 'row',
+							alignItems: 'center',
+							justifyContent: 'space-between',
+							px: 2,
+							py: 1.5,
+							sx: { borderBottom: 1, borderColor: 'divider', flexShrink: 0 },
+						},
 						createElement(
-							Typography,
-							{ variant: 'subtitle1', fontWeight: 600 },
-							__( 'Angie', 'elementor' ),
+							Stack,
+							{ direction: 'row', alignItems: 'center', gap: 1 },
+							createElement( AngieIcon, { fontSize: 'small' } ),
+							createElement(
+								Typography,
+								{ variant: 'subtitle1', fontWeight: 600 },
+								__( 'Angie', 'elementor' ),
+							),
+						),
+						createElement(
+							IconButton,
+							{
+								'aria-label': __( 'Close', 'elementor' ),
+								size: 'small',
+								onClick: handleClose,
+							},
+							createElement( XIcon ),
 						),
 					),
 					createElement(
-						IconButton,
-						{
-							'aria-label': __( 'Close', 'elementor' ),
-							size: 'small',
-							onClick: handleClose,
-						},
-						createElement( XIcon ),
+						Box,
+						{ sx: { flex: 1, minHeight: 0, overflow: 'auto' } },
+						panel,
 					),
 				),
-				createElement(
-					Box,
-					{ sx: { flex: 1, minHeight: 0, overflow: 'auto' } },
-					createElement( AngieConsentPanel, {
-						canSaveSiteConsent: Boolean( window.elementorAdminAngieToggleConfig?.canSaveSiteConsent ),
-						onConsented: handleConsented,
-					} ),
-				),
 			),
-		),
-	);
+		);
+	};
+
+	renderSidebar();
 };
+
+export const canRestoreSdkSidebarOnLoad = () => getSetupComplete();

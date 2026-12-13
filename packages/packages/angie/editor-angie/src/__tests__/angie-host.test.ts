@@ -329,6 +329,24 @@ describe( 'editor angie host', () => {
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 	} );
 
+	it( 'opens the panel for connect and keeps the request when the account is not connected', async () => {
+		// Arrange
+		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: true, isConnected: false };
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
+		const request = { prompt: 'Write a heading', mode: AngieInteractionMode.ASK };
+
+		// Act
+		await openAngie( request );
+
+		// Assert
+		expect( openPanel ).toHaveBeenCalledTimes( 1 );
+		expect( mockLoadSidebarV2 ).not.toHaveBeenCalled();
+		expect( mockTriggerAngie ).not.toHaveBeenCalled();
+		expect( consumePendingConsentRequest() ).toEqual( request );
+		expect( consumePendingConsentRequest() ).toBeNull();
+	} );
+
 	it( 'opens the panel for consent and keeps the request when consent is missing', async () => {
 		// Arrange
 		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: false };
