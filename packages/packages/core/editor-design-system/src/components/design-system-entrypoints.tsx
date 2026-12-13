@@ -4,8 +4,8 @@ import {
 	__useActiveDocument as useActiveDocument,
 	__useActiveDocumentActions as useActiveDocumentActions,
 } from '@elementor/editor-documents';
-import { useOnSwitchToLegacyElementsPanel } from '@elementor/editor-elements-panel';
-import { __useOpenPanelId as useOpenPanelId } from '@elementor/editor-panels';
+import { useIsLegacyElementsPanelSelected, useOnSwitchToLegacyElementsPanel } from '@elementor/editor-elements-panel';
+import { __useOpenPanelId as useOpenPanelId, useOnFinderOpenPanel } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { SaveChangesDialog, ThemeProvider, useDialog } from '@elementor/editor-ui';
 import {
@@ -90,6 +90,14 @@ export function DesignSystemEntrypoints() {
 
 	const isOpenRef = useRef( isOpen );
 	isOpenRef.current = isOpen;
+
+	const isLegacySelected = useIsLegacyElementsPanelSelected();
+
+	useOnFinderOpenPanel( PANEL_ID, () => {
+		if ( ! isOpenRef.current && ! isLegacySelected ) {
+			window.dispatchEvent( new CustomEvent( EVENT_TOGGLE, { detail: { home: true } } ) );
+		}
+	} );
 
 	useOnSwitchToLegacyElementsPanel( () => {
 		if ( isEditorExperienceEnabled() && isOpenRef.current ) {
