@@ -127,6 +127,8 @@ class Update_Settings_Ability extends Abstract_Ability {
 			}
 		}
 
+		$settings = $this->merge_with_existing_settings( $document, $settings, $is_staged );
+
 		$undo_point = Document_Revision_Snapshots::capture( $document, $this->get_id() );
 		$saved = $is_staged ? $this->save_staged( $document, $settings ) : $this->save_live( $document, $settings );
 
@@ -146,6 +148,13 @@ class Update_Settings_Ability extends Abstract_Ability {
 		}
 
 		return Editor_Sync_State::add_open_editor_notice( $response, $post_id );
+	}
+
+	private function merge_with_existing_settings( Document $document, array $settings, bool $is_staged ): array {
+		$autosave = $is_staged ? $document->get_autosave() : null;
+		$existing = ( $autosave ? $autosave : $document )->get_db_document_settings();
+
+		return array_merge( is_array( $existing ) ? $existing : [], $settings );
 	}
 
 	private function is_live( Document $document ): bool {

@@ -12,6 +12,7 @@ import { backgroundImageOverlayTransformer } from './transformers/background-ima
 import { boxShadowTransformer } from './transformers/box-shadow-transformer';
 import { colorTransformer } from './transformers/color-transformer';
 import { createRepeaterToItemsTransformer } from './transformers/repeater-to-items-transformer';
+import { strokeTransformer } from './transformers/stroke-transformer';
 
 export function initStylesInheritanceTransformers() {
 	const originalStyleTransformers = styleTransformersRegistry.all();
@@ -42,6 +43,7 @@ function registerCustomTransformers( originalStyleTransformers: ReturnType< type
 	);
 	stylesInheritanceTransformersRegistry.register( 'background-image-overlay', backgroundImageOverlayTransformer );
 	stylesInheritanceTransformersRegistry.register( 'shadow', boxShadowTransformer );
+	stylesInheritanceTransformersRegistry.register( 'stroke', strokeTransformer );
 
 	stylesInheritanceTransformersRegistry.register(
 		'filter',
