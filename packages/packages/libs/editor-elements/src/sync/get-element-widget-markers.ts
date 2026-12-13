@@ -24,7 +24,7 @@ const partSchema = z.string().regex( PART_PATTERN );
 
 type ContainerWidgetMarker = V1ElementWidgetMarker & { values: Record< string, unknown > };
 
-export function getContainerWidgetMarker( container: V1Element | null ): ContainerWidgetMarker | null {
+export function getContainerWidgetMarker( container: Pick< V1Element, 'model' > | null ): ContainerWidgetMarker | null {
 	const result = widgetMarkerSchema.safeParse( container?.model.get( WIDGET_MARKER_KEYS.widget ) );
 
 	if ( ! result.success ) {
