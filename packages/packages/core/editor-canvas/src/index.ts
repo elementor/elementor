@@ -23,14 +23,13 @@ export {
 } from './legacy/create-nested-templated-element-type';
 export { registerElementType, registerModelExtensions } from './legacy/init-legacy-views';
 export {
+	type ElementHandlerSettings,
 	type ElementRenderClassesResolver,
+	type ElementRenderContext,
+	type ElementRenderContextResolver,
 	registerElementRenderClassesResolver,
-} from './legacy/element-render-classes';
-export {
-	type ElementRenderSettings,
-	type ElementRenderSettingsResolver,
-	registerElementRenderSettingsResolver,
-} from './legacy/element-render-settings';
+	registerElementRenderContextResolver,
+} from './legacy/element-render-context';
 export { waitForChildrenToComplete } from './legacy/twig-rendering-utils';
 export * from './legacy/types';
 export { createPropsResolver, type PropsResolver } from './renderers/create-props-resolver';

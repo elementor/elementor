@@ -11,11 +11,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Gives a widget root its settings schema and stored values to render; the root resolves them like its own
- * settings. The schema comes from the widget's class, so a page doesn't build the definitions registry.
+ * Gives a widget root its settings schema and stored values, for the widget's frontend handler; the root resolves
+ * them like its own settings. Widgets without frontend handlers print nothing. The schema comes from the widget's
+ * class, so a page doesn't build the definitions registry.
  */
 class Widget_Render_Settings {
-	const FILTER = 'elementor/atomic-widgets/render/widget-settings';
+	const FILTER = 'elementor/atomic-widgets/render/handler-settings';
 
 	private Core_Widgets $core_widgets;
 
@@ -24,23 +25,28 @@ class Widget_Render_Settings {
 	}
 
 	public function register_hooks(): void {
-		add_filter( self::FILTER, fn ( $widget_settings, $element ) => $this->get_widget_settings( $widget_settings, $element ), 10, 2 );
+		add_filter( self::FILTER, fn ( $handler_settings, $element ) => $this->get_handler_settings( $handler_settings, $element ), 10, 2 );
 	}
 
-	public function get_widget_settings( $widget_settings, $element ) {
+	public function get_handler_settings( $handler_settings, $element ) {
 		if ( ! $element instanceof Element_Base ) {
-			return $widget_settings;
+			return $handler_settings;
 		}
 
 		$marker = Widget_Markers::sanitize_widget( $element->get_data( Widget_Markers::WIDGET_KEY ) );
-		$schema = empty( $marker ) ? [] : $this->core_widgets->get_settings_schema( $marker['id'] );
+
+		if ( empty( $marker ) || ! $this->core_widgets->has_frontend_handlers( $marker['id'] ) ) {
+			return $handler_settings;
+		}
+
+		$schema = $this->core_widgets->get_settings_schema( $marker['id'] );
 
 		if ( empty( $schema ) ) {
-			return $widget_settings;
+			return $handler_settings;
 		}
 
 		return [
-			'id' => $marker['id'],
+			'handler' => $marker['id'],
 			'schema' => $schema,
 			'props' => $marker[ Widget_Markers::CONFIG_KEY ] ?? [],
 		];

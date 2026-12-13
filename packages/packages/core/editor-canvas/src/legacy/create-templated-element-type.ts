@@ -4,8 +4,7 @@ import { computeHtmlTag } from '../renderers/compute-html-tag';
 import { type DomRenderer } from '../renderers/create-dom-renderer';
 import { signalizedProcess } from '../utils/signalized-process';
 import { createElementViewClassDeclaration } from './create-element-type';
-import { addElementRenderClasses } from './element-render-classes';
-import { addElementRenderSettings } from './element-render-settings';
+import { addElementRenderContext } from './element-render-context';
 import {
 	createAfterRender,
 	createBeforeRender,
@@ -150,11 +149,9 @@ export function createTemplatedElementView( {
 					} );
 				} )
 				.then( ( settings, signal ) => {
-					const elementId = this.model.get( 'id' );
-
-					return addElementRenderSettings(
-						addElementRenderClasses( this.afterSettingsResolve( settings ), elementId ),
-						elementId,
+					return addElementRenderContext(
+						this.afterSettingsResolve( settings ),
+						this.model.get( 'id' ),
 						signal
 					);
 				} )

@@ -2,11 +2,17 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets\WidgetSettings;
 
+use Elementor\Core\DynamicTags\Manager as Dynamic_Tags_Manager;
+use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Prop_Type;
+use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
+use Elementor\Modules\DynamicTags\Module as V1_Dynamic_Tags_Module;
+use Elementor\Plugin;
+use Elementor\Testing\Modules\AtomicWidgets\DynamicTags\Mocks\Mock_Dynamic_Tag;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -15,16 +21,53 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
+require_once __DIR__ . '/../../atomic-widgets/dynamic-tags/mocks/mock-dynamic-tag.php';
 
 class Test_Widget_Config_Parser extends Elementor_Test_Base {
 	const SAVED_DURATION = 5;
 
 	private Widget_Config_Parser $parser;
 
+	private $original_dynamic_tags;
+
 	public function setUp(): void {
 		parent::setUp();
 
+		$this->original_dynamic_tags = Plugin::$instance->dynamic_tags;
 		$this->parser = new Widget_Config_Parser( Core_Widgets::make( [ Settings_Widget_Fixture::class, Icon_Button::class ] ) );
+	}
+
+	public function tearDown(): void {
+		Plugin::$instance->dynamic_tags = $this->original_dynamic_tags;
+		Dynamic_Tags_Module::fresh();
+
+		parent::tearDown();
+	}
+
+	public function test_parse_document__keeps_a_dynamic_value_in_a_setting() {
+		// Arrange.
+		Plugin::$instance->dynamic_tags = new Dynamic_Tags_Manager();
+		remove_all_actions( 'elementor/dynamic_tags/register_tags' );
+		remove_all_actions( 'elementor/dynamic_tags/register' );
+		Plugin::$instance->dynamic_tags->register( new Mock_Dynamic_Tag() );
+		Dynamic_Tags_Module::fresh();
+
+		$config = [
+			'message' => Dynamic_Prop_Type::generate( [
+				'name' => 'mock-dynamic-tag',
+				'group' => V1_Dynamic_Tags_Module::BASE_GROUP,
+				'settings' => [],
+			] ),
+		];
+
+		// Act.
+		$data = $this->parser->parse_document( $this->document( Settings_Widget_Fixture::ID, $config ) );
+
+		// Assert.
+		$message = $this->get_root_config( $data )['message'];
+
+		$this->assertSame( Dynamic_Prop_Type::get_key(), $message['$$type'] );
+		$this->assertSame( 'mock-dynamic-tag', $message['value']['name'] );
 	}
 
 	public function test_parse_document__keeps_valid_declared_settings() {

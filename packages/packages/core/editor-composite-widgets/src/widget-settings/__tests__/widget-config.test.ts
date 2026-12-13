@@ -1,10 +1,11 @@
+import { ELEMENT_WIDGET_MARKER_CHANGE_EVENT } from '@elementor/editor-elements';
+
 import {
 	cleanupClosedStructureFixture,
 	type ClosedStructureFixture,
 	setupClosedStructureFixture,
 	WIDGET_ID,
 } from '../../closed-structure/__tests__/closed-structure-fixture';
-import { WIDGET_MARKER_CHANGE_EVENT } from '../../widget-marker/write-widget-marker';
 import { readWidgetConfig, widgetConfigStore, writeWidgetConfig } from '../widget-config';
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
@@ -36,7 +37,7 @@ describe( 'widget config', () => {
 	it( 'should write the config on the root marker and keep its other keys', () => {
 		// Arrange
 		const onChange = jest.fn();
-		window.addEventListener( WIDGET_MARKER_CHANGE_EVENT, onChange );
+		window.addEventListener( ELEMENT_WIDGET_MARKER_CHANGE_EVENT, onChange );
 
 		// Act
 		writeWidgetConfig( fixture.root.id, { duration: DURATION, message: MESSAGE } );
@@ -51,7 +52,7 @@ describe( 'widget config', () => {
 		} );
 		expect( onChange ).toHaveBeenCalledTimes( 1 );
 
-		window.removeEventListener( WIDGET_MARKER_CHANGE_EVENT, onChange );
+		window.removeEventListener( ELEMENT_WIDGET_MARKER_CHANGE_EVENT, onChange );
 	} );
 
 	it( 'should remove cleared settings, and the config once it is empty', () => {

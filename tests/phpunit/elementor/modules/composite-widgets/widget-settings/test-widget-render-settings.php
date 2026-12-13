@@ -20,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
 
 class Test_Widget_Render_Settings extends Elementor_Test_Base {
+	const HANDLER_SETTINGS_KEY = 'handler_settings';
+
 	private Core_Widgets $core_widgets;
 	private Widget_Render_Settings $render_settings;
 
@@ -47,12 +49,12 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [
-			'id' => Settings_Widget_Fixture::ID,
+			'handler' => Settings_Widget_Fixture::ID,
 			'values' => [
 				'duration' => Settings_Widget_Fixture::DEFAULT_DURATION,
 				'message' => 'Done',
 			],
-		], $settings[ Widget_Markers::RENDER_SETTINGS_KEY ] );
+		], $settings[ self::HANDLER_SETTINGS_KEY ] );
 	}
 
 	public function test_get_atomic_settings__adds_nothing_for_a_widget_without_settings() {
@@ -63,10 +65,10 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 		$settings = $root->get_atomic_settings();
 
 		// Assert.
-		$this->assertArrayNotHasKey( Widget_Markers::RENDER_SETTINGS_KEY, $settings );
+		$this->assertArrayNotHasKey( self::HANDLER_SETTINGS_KEY, $settings );
 	}
 
-	public function test_render__prints_the_widget_id_and_settings_on_the_root() {
+	public function test_render__prints_the_handler_and_its_settings_on_the_root() {
 		// Arrange.
 		$root = $this->make_root( Settings_Widget_Fixture::ID, [ 'message' => String_Prop_Type::generate( 'Say "hi"' ) ] );
 
@@ -76,7 +78,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 		$html = ob_get_clean();
 
 		// Assert.
-		$this->assertSame( Settings_Widget_Fixture::ID, $this->get_attribute( $html, 'data-e-widget' ) );
+		$this->assertSame( Settings_Widget_Fixture::ID, $this->get_attribute( $html, 'data-e-handler' ) );
 		$this->assertSame(
 			[
 				'duration' => Settings_Widget_Fixture::DEFAULT_DURATION,
@@ -110,10 +112,10 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 		$this->assertNotContains( Settings_Widget_Fixture::SCRIPT_HANDLE, $root->get_script_depends() );
 	}
 
-	public function test_enqueue_all_scripts__enqueues_every_native_widget_handler() {
+	public function test_enqueue_all_scripts__enqueues_every_core_widget_handler() {
 		// Arrange.
 		$scripts = new Widget_Scripts( $this->core_widgets );
-		$scripts->register_scripts();
+		$this->core_widgets->register_frontend_handlers();
 
 		// Act.
 		$scripts->enqueue_all_scripts();
