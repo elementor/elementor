@@ -110,7 +110,7 @@ class Validation {
 		return wp_json_encode( $sanitized );
 	}
 
-	private function is_valid_interaction_item( $item ) {
+	public function is_valid_interaction_item( $item ) {
 		if ( ! is_array( $item ) ) {
 			return false;
 		}
