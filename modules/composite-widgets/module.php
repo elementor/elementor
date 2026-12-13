@@ -15,6 +15,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Interactions\Definition_Code_Effects;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
@@ -119,6 +120,7 @@ class Module extends BaseModule {
 
 		( new Site_Widgets_Visibility() )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
+		( new Definition_Code_Effects( fn () => $this->get_registry() ) )->register_hooks();
 		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
 
 		add_filter(
