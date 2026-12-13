@@ -48,10 +48,12 @@ class Schema_Resolver {
 	 * descendant's by then: the marker's own id is kept instead.
 	 */
 	public static function update_widget_marker_context( array $data, array $path ): void {
-		if ( Widget_Markers::WIDGET_KEY === end( $path ) && is_string( $data['id'] ?? null ) ) {
-			self::$widget_marker_context = $data['id'];
-			self::$widget_config_schema = null;
+		if ( Widget_Markers::WIDGET_KEY !== end( $path ) ) {
+			return;
 		}
+
+		self::$widget_marker_context = is_string( $data['id'] ?? null ) ? $data['id'] : null;
+		self::$widget_config_schema = null;
 	}
 
 	public static function resolve( string $key, array $path ): ?Prop_Type {
