@@ -3,6 +3,7 @@
 namespace Elementor\Modules\AtomicWidgets\Elements\Base;
 
 class Element_Builder {
+	use Has_Template_Interactions;
 	use Has_Template_Part;
 
 	protected $element_type;
@@ -72,6 +73,6 @@ class Element_Builder {
 			$element_data['hydrateDefaultChildren'] = true;
 		}
 
-		return $this->add_part( $element_data );
+		return $this->add_interactions( $this->add_part( $element_data ) );
 	}
 }
