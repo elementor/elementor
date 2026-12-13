@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { openAngieInAgentMode } from '@elementor/editor-mcp';
+import { sendPromptToAngie } from '@elementor/editor-mcp';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { mockAngieEntryPointsEnabled } from '../../__tests__/mock-angie-entry-points-enabled';
@@ -8,7 +8,7 @@ import { ANGIE_PROMPTS } from '../../prompts';
 import { AngieSiteContentListItemAction } from '../angie-site-content-list-item-action';
 
 jest.mock( '@elementor/editor-mcp', () => ( {
-	openAngieInAgentMode: jest.fn(),
+	sendPromptToAngie: jest.fn(),
 } ) );
 
 const post = {
@@ -34,7 +34,7 @@ describe( 'AngieSiteContentListItemAction', () => {
 
 		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
 
-		expect( openAngieInAgentMode ).toHaveBeenCalledWith(
+		expect( sendPromptToAngie ).toHaveBeenCalledWith(
 			ANGIE_PROMPTS.siteContentActiveDocument( {
 				postId: post.id,
 				postType: post.type,
