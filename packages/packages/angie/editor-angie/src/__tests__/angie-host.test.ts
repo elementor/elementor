@@ -1,10 +1,14 @@
 import { getAngieSdk } from '@elementor/editor-angie-sdk';
 
-import { bootAngieSdk, registerAngiePanelCloser, resetAngieSdkForTests } from '../boot-angie-sdk';
+import {
+	bootAngieSdk,
+	getLoadSidebarOptions,
+	registerAngieCloseHandler,
+	resetAngieSdkForTests,
+} from '../boot-angie-sdk';
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
 import {
-	clearPendingConsentRequest,
 	consumePendingConsentRequest,
 	openAngie,
 	registerAngiePanelOpener,
@@ -35,7 +39,6 @@ jest.mock( '@elementor-external/wp-search-mcp', () => ( {
 
 jest.mock( '@elementor/editor-angie-sdk', () => ( {
 	EDITOR_ANGIE_APP_ID: 'elementor-editor-core',
-	SHARED_ANGIE_INSTANCE_ID: 'elementor-ai-sidebar',
 	getAngieSdk: jest.fn().mockImplementation( () => ( {
 		loadSidebarV2: ( ...args: unknown[] ) => mockLoadSidebarV2( ...args ),
 		triggerAngie: ( ...args: unknown[] ) => mockTriggerAngie( ...args ),
@@ -161,7 +164,7 @@ describe( 'editor angie host', () => {
 		expect( mockLoadSidebarV2 ).toHaveBeenCalledWith( {
 			host: {
 				appId: 'elementor-editor-core',
-				instanceId: 'elementor-ai-sidebar',
+				instanceId: 'elementor-editor-core',
 			},
 			container: {
 				id: 'elementor-editor-angie',
@@ -174,20 +177,13 @@ describe( 'editor angie host', () => {
 				},
 			},
 			widgetConfig: {
+				closeButton: 'close',
 				localServers: {
 					skipLoading: true,
-				},
-				promptLibrary: {
-					enabled: false,
-				},
-				modeSwitcher: {
-					default: 'agent',
-					enabled: false,
 				},
 				userProfileMenu: {
 					enabled: false,
 				},
-				closeButton: 'close',
 			},
 			callbacks: {
 				getSessionToken: expect.any( Function ),
@@ -214,34 +210,6 @@ describe( 'editor angie host', () => {
 			},
 		} );
 		expect( mockRegisterLocalServer ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'closes the registered panel when Angie requests close', async () => {
-		// Arrange
-		mountIframe();
-		const closePanel = jest.fn();
-		registerAngiePanelCloser( closePanel );
-		await bootAngieSdk();
-		const [ { callbacks } ] = mockLoadSidebarV2.mock.calls[ 0 ];
-
-		// Act
-		callbacks.onClose();
-
-		// Assert
-		expect( closePanel ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'shows the user profile menu only in debug mode', async () => {
-		// Arrange
-		mountIframe();
-		window.elementorEditorAngie = { isDebug: true };
-
-		// Act
-		await bootAngieSdk();
-
-		// Assert
-		const [ { widgetConfig } ] = mockLoadSidebarV2.mock.calls[ 0 ];
-		expect( widgetConfig.userProfileMenu ).toEqual( { enabled: true } );
 	} );
 
 	it( 'keeps the SDK booted when the help-center ability fails to register', async () => {
@@ -536,5 +504,18 @@ describe( 'editor angie host', () => {
 		init();
 
 		expect( AngieMcpSdkMock ).not.toHaveBeenCalled();
+	} );
+
+	it( 'invokes the registered close handler from loadSidebar callbacks', () => {
+		// Arrange
+		const onClose = jest.fn();
+		registerAngieCloseHandler( onClose );
+		const options = getLoadSidebarOptions();
+
+		// Act
+		options.callbacks?.onClose?.();
+
+		// Assert
+		expect( onClose ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

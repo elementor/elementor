@@ -5,32 +5,25 @@ import {
 	getAngieSdk,
 	LAYOUT_SIDEBAR,
 	type LoadSidebarV2Options,
-	SHARED_ANGIE_INSTANCE_ID,
 	toggleAngieSidebar,
 } from '@elementor/editor-angie-sdk';
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
 import { fetchSessionToken } from './session-token';
-import { getSharedAngieWidgetConfig } from './shared-widget-config';
-
-export { getSharedAngieWidgetConfig } from './shared-widget-config';
-export type { AngieSharedWidgetConfig } from './shared-widget-config';
 
 export { EDITOR_ANGIE_APP_ID };
 export const EDITOR_ANGIE_CONTAINER_ID = 'elementor-editor-angie';
 const CONTAINER_POLL_ATTEMPTS = 10;
 const CONTAINER_POLL_INTERVAL_MS = 10;
 
+let closeHandler: ( () => void ) | null = null;
 let sdk: AngieMcpSdk | null = null;
 let bootPromise: Promise< AngieMcpSdk > | null = null;
-let closePanel = () => {};
 
-export const registerAngiePanelCloser = ( closer: () => void ) => {
-	closePanel = closer;
+export const registerAngieCloseHandler = ( handler: () => void ) => {
+	closeHandler = handler;
 };
-
-const isDebugMode = () => Boolean( window.elementorEditorAngie?.isDebug );
 
 const waitForAngieContainer = async () => {
 	for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
@@ -58,7 +51,7 @@ const waitForAngieContainer = async () => {
 export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 	host: {
 		appId: EDITOR_ANGIE_APP_ID,
-		instanceId: SHARED_ANGIE_INSTANCE_ID,
+		instanceId: EDITOR_ANGIE_APP_ID,
 	},
 	container: {
 		id: EDITOR_ANGIE_CONTAINER_ID,
@@ -70,11 +63,19 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			selector: '',
 		},
 	},
-	callbacks: {
-		onClose: () => closePanel(),
-		getSessionToken: fetchSessionToken,
+	widgetConfig: {
+		closeButton: 'close',
+		localServers: {
+			skipLoading: true,
+		},
+		userProfileMenu: {
+			enabled: false,
+		},
 	},
-	widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
+	callbacks: {
+		getSessionToken: fetchSessionToken,
+		onClose: () => closeHandler?.(),
+	},
 } );
 
 export const openAngieIframe = () => {
@@ -88,9 +89,9 @@ export const openAngieIframe = () => {
 };
 
 export const resetAngieSdkForTests = () => {
+	closeHandler = null;
 	sdk = null;
 	bootPromise = null;
-	closePanel = () => {};
 };
 
 export const bootAngieSdk = (): Promise< AngieMcpSdk > => {

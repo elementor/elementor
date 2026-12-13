@@ -12,21 +12,8 @@ jest.mock( '@elementor/ai-consent', () => ( {
 	},
 } ), { virtual: true } );
 
-jest.mock( '@elementor/ui', () => {
-	const react = require( 'react' );
-	return {
-		Box: ( { children } ) => children,
-		IconButton: ( { children, onClick, ...rest } ) =>
-			react.createElement( 'button', { type: 'button', onClick, ...rest }, children ),
-		Stack: ( { children } ) => react.createElement( 'div', null, children ),
-		ThemeProvider: ( { children } ) => children,
-		Typography: ( { children } ) => react.createElement( 'span', null, children ),
-	};
-}, { virtual: true } );
-
-jest.mock( '@elementor/icons', () => ( {
-	AngieIcon: () => null,
-	XIcon: () => null,
+jest.mock( '@elementor/ui', () => ( {
+	ThemeProvider: ( { children } ) => children,
 } ), { virtual: true } );
 
 jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {

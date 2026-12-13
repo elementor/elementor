@@ -16,25 +16,25 @@ describe( 'AngieConsentPanel', () => {
 		mockApiFetch.mockResolvedValue( {} );
 	} );
 
-	it( 'disables Continue until the terms are agreed to', () => {
+	it( 'disables Start chat until the terms are agreed to', () => {
 		// Act
 		renderWithTheme( <AngieConsentPanel onConsented={ onConsented } /> );
 
 		// Assert
-		expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: /^Start chat$/i } ) ).toBeDisabled();
 
 		fireEvent.click( screen.getByRole( 'checkbox' ) );
 
-		expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeEnabled();
+		expect( screen.getByRole( 'button', { name: /^Start chat$/i } ) ).toBeEnabled();
 	} );
 
-	it( 'saves the consent and notifies the consumer when Continue is clicked', async () => {
+	it( 'saves the consent and notifies the consumer when Start chat is clicked', async () => {
 		// Arrange
 		renderWithTheme( <AngieConsentPanel onConsented={ onConsented } /> );
 		fireEvent.click( screen.getByRole( 'checkbox' ) );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: /^Start chat$/i } ) );
 
 		// Assert
 		await waitFor( () => {
@@ -50,6 +50,26 @@ describe( 'AngieConsentPanel', () => {
 		} );
 	} );
 
+	it( 'renders a Close button that calls onClose when onClose is provided', () => {
+		// Arrange
+		const onClose = jest.fn();
+		renderWithTheme( <AngieConsentPanel onConsented={ onConsented } onClose={ onClose } /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: /^Close$/i } ) );
+
+		// Assert
+		expect( onClose ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not render a Close button when onClose is omitted', () => {
+		// Arrange & Act
+		renderWithTheme( <AngieConsentPanel onConsented={ onConsented } /> );
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: /^Close$/i } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'keeps the panel open and shows an error when saving the consent fails', async () => {
 		// Arrange
 		mockApiFetch.mockRejectedValue( new Error( 'failed' ) );
@@ -57,7 +77,7 @@ describe( 'AngieConsentPanel', () => {
 		fireEvent.click( screen.getByRole( 'checkbox' ) );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: /^Start chat$/i } ) );
 
 		// Assert
 		await waitFor( () => {

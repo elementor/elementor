@@ -12,6 +12,7 @@ const mockGetAngieState = jest.fn();
 const mockConsumePendingConsentRequest = jest.fn();
 const mockClearPendingConsentRequest = jest.fn();
 const mockOpenAngie = jest.fn();
+const mockOpenAngieIframe = jest.fn();
 const mockSaveAngieConsent = jest.fn();
 
 jest.mock( '@elementor/editor-angie', () => ( {
@@ -22,6 +23,7 @@ jest.mock( '@elementor/editor-angie', () => ( {
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
 	getAngieState: () => mockGetAngieState(),
 	openAngie: ( ...args: unknown[] ) => mockOpenAngie( ...args ),
+	openAngieIframe: () => mockOpenAngieIframe(),
 } ) );
 
 jest.mock( '@elementor/ai-consent', () => ( {
@@ -34,14 +36,21 @@ jest.mock( '@elementor/ai-consent', () => ( {
 		</div>
 	),
 	AngieConsentPanel: ( {
+		onClose,
 		onConsented,
 		canSaveSiteConsent = true,
 	}: {
+		onClose?: () => void;
 		onConsented: () => void;
 		canSaveSiteConsent?: boolean;
 	} ) => (
 		<div>
 			<span>Angie consent panel</span>
+			{ onClose && (
+				<button type="button" onClick={ onClose }>
+					Close
+				</button>
+			) }
 			<button
 				type="button"
 				onClick={ () =>
@@ -64,7 +73,6 @@ jest.mock( '@elementor/ai-consent', () => ( {
 
 jest.mock( '@elementor/editor-floating-panels', () => ( {
 	closeFloatingPanel: ( ...args: unknown[] ) => mockCloseFloatingPanel( ...args ),
-	FloatingPanelHeader: () => null,
 	FloatingPanelBody: ( { children }: { children?: unknown } ) => children ?? null,
 	useFloatingPanelStatus: () => mockUseFloatingPanelStatus(),
 } ) );
@@ -130,6 +138,7 @@ describe( 'AngiePanel lazy boot', () => {
 		rerender( <AngiePanel /> );
 
 		expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 );
+		expect( mockOpenAngieIframe ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'does not boot twice while a boot is still pending', async () => {
@@ -172,6 +181,17 @@ describe( 'AngiePanel consent', () => {
 	const acceptConsent = () => {
 		fireEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 	};
+
+	it( 'closes the floating panel when the consent panel onClose runs', () => {
+		// Arrange
+		renderWithTheme( <AngiePanel /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
+
+		// Assert
+		expect( mockCloseFloatingPanel ).toHaveBeenCalledWith( 'angie-panel' );
+	} );
 
 	it( 'shows the consent inside the panel and does not boot the SDK before consent', () => {
 		// Arrange & Act
