@@ -26,7 +26,8 @@ class Module extends BaseModule {
 	const HANDLE_FRONTEND             = 'elementor-interactions';
 	const HANDLE_EDITOR               = 'elementor-editor-interactions';
 	const JS_CONFIG_OBJECT            = 'ElementorInteractionsConfig';
-	const SCRIPT_ID_INTERACTIONS_DATA = 'elementor-interactions-data';
+	const SCRIPT_ID_INTERACTIONS_DATA   = 'elementor-interactions-data';
+	const SCRIPT_ID_INTERACTIONS_CONFIG = 'elementor-interactions-config';
 	/**
 	 * Code effects returned by this filter are kept on page saves by users who can't author code, so add only code
 	 * the site already runs. A non-array return falls back to the document's stored code effects.

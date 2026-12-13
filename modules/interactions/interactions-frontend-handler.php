@@ -62,6 +62,10 @@ class Interactions_Frontend_Handler {
 			$collector->register( $element_id, Untrusted_Code_Effects::remove( $interactions, (int) $post_id ) );
 		}
 
+		if ( ! empty( $cached_rows ) ) {
+			do_action( 'elementor/interactions/document_collected', $post_id, $cached_rows );
+		}
+
 		return $elements_data;
 	}
 
@@ -83,13 +87,21 @@ class Interactions_Frontend_Handler {
 			return;
 		}
 
+		$elements_with_interactions = apply_filters( 'elementor/interactions/frontend_data', $elements_with_interactions );
+
 		$this->enqueue_interactions_assets( $elements_with_interactions );
 
-		// Output as JSON script tag
-		$json_data = wp_json_encode( $elements_with_interactions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$json_flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP;
+
+		$json_data = wp_json_encode( $elements_with_interactions, $json_flags );
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON data is already encoded
 		echo '<script type="application/json" id="' . Module::SCRIPT_ID_INTERACTIONS_DATA . '">' . $json_data . '</script>';
+
+		$config_json = wp_json_encode( $this->get_interactions_config(), $json_flags );
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON data is already encoded
+		echo '<script type="application/json" id="' . Module::SCRIPT_ID_INTERACTIONS_CONFIG . '">' . $config_json . '</script>';
 	}
 
 	private function elements_with_interactions() {
@@ -97,7 +109,7 @@ class Interactions_Frontend_Handler {
 
 		foreach ( Interactions_Collector::instance()->get_all() as $element_id => $interactions ) {
 			$all_interactions[ $element_id ] = is_array( $interactions )
-				? Code_Effect_Selected_Option::keep_selected( $interactions )
+				? Code_Effect_Selected_Option::keep_selected_for_frontend( $interactions )
 				: $interactions;
 		}
 
@@ -123,11 +135,5 @@ class Interactions_Frontend_Handler {
 
 		wp_enqueue_script( Module::HANDLE_MOTION_JS );
 		wp_enqueue_script( Module::HANDLE_FRONTEND );
-
-		wp_localize_script(
-			Module::HANDLE_FRONTEND,
-			Module::JS_CONFIG_OBJECT,
-			$this->get_interactions_config()
-		);
 	}
 }
