@@ -86,6 +86,19 @@ describe( 'app/load command', () => {
 		expect( component.backdrop.classList.contains( 'elementor-app-backdrop--visible' ) ).toBe( true );
 	} );
 
+	it( 'should close app when Escape is pressed inside the iframe', () => {
+		// Arrange
+		const cmd = new Load();
+		cmd.apply( { url: 'http://example.com/app' } );
+		component.iframe.dispatchEvent( new Event( 'load' ) );
+
+		// Act
+		component.iframe.contentDocument.dispatchEvent( new KeyboardEvent( 'keydown', { key: 'Escape' } ) );
+
+		// Assert
+		expect( $e.run ).toHaveBeenCalledWith( 'app/close' );
+	} );
+
 	it( 'should close app when backdrop is clicked', () => {
 		const cmd = new Load();
 		cmd.apply( { url: 'http://example.com/app' } );
