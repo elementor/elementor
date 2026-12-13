@@ -142,7 +142,11 @@ const TextInput = ( {
 			} }
 			InputProps={ {
 				...params.InputProps,
-				startAdornment: startAdornment || params.InputProps.startAdornment,
+				startAdornment: startAdornment ? (
+					<InputAdornment position="start">{ startAdornment }</InputAdornment>
+				) : (
+					params.InputProps.startAdornment
+				),
 				endAdornment: <ClearButton params={ params } allowClear={ allowClear } handleChange={ handleChange } />,
 			} }
 		/>
