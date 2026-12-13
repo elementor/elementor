@@ -1,7 +1,7 @@
-import { registerElementRenderSettingsResolver } from '@elementor/editor-canvas';
+import { registerElementRenderContextResolver } from '@elementor/editor-canvas';
 
-import { getWidgetRenderSettings } from './get-widget-render-settings';
+import { getWidgetRenderContext } from './get-widget-render-context';
 
 export function initWidgetSettings() {
-	registerElementRenderSettingsResolver( getWidgetRenderSettings );
+	registerElementRenderContextResolver( getWidgetRenderContext );
 }
