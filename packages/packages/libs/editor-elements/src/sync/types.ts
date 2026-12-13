@@ -127,6 +127,8 @@ export type AnimationPresetPropValue = {
 		effect: StringPropValue;
 		custom_effect?: PropValue;
 		code_effect?: PropValue;
+		fires_event?: StringPropValue;
+		event?: StringPropValue;
 		type: StringPropValue;
 		direction: StringPropValue;
 		timing_config: TimingConfigPropValue;

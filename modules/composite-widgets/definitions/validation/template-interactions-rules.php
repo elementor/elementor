@@ -32,33 +32,12 @@ class Template_Interactions_Rules {
 			$errors->add( $interactions_path, Definition_Error_Codes::TEMPLATE_INTERACTIONS_TOO_MANY );
 		}
 
-		foreach ( $this->find_invalid_indexes( $items ) as $index ) {
-			$errors->add( "{$interactions_path}." . Template_Interactions::ITEMS_KEY . ".{$index}", Definition_Error_Codes::TEMPLATE_INTERACTIONS_INVALID );
+		$validation = new Validation();
+
+		foreach ( $items as $index => $item ) {
+			if ( ! $validation->is_valid_interaction_item( $item ) ) {
+				$errors->add( "{$interactions_path}." . Template_Interactions::ITEMS_KEY . ".{$index}", Definition_Error_Codes::TEMPLATE_INTERACTIONS_INVALID );
+			}
 		}
-	}
-
-	/**
-	 * Each item is saved as its own element, so a dropped element names the invalid item. The items are also
-	 * the stored code: a definition's code effects are its own, so only their shape is checked.
-	 *
-	 * @return int[]
-	 */
-	private function find_invalid_indexes( array $items ): array {
-		$elements = array_map(
-			fn ( $item, $index ) => [
-				'id' => (string) $index,
-				Template_Interactions::KEY => [ Template_Interactions::ITEMS_KEY => [ $item ] ],
-			],
-			$items,
-			array_keys( $items )
-		);
-
-		$stored_items = array_values( array_filter( $items, 'is_array' ) );
-		$sanitized = ( new Validation( $stored_items ) )->sanitize( [ 'elements' => $elements ] );
-
-		return array_keys( array_filter(
-			$sanitized['elements'],
-			fn ( array $element ) => empty( $element[ Template_Interactions::KEY ] )
-		) );
 	}
 }
