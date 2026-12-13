@@ -36,7 +36,7 @@ const QUICK_ACCESS_LAYOUTS: Partial< Record< string, ControlLayout > > = {
 	'svg-media': 'two-columns',
 };
 
-function toQuickAccessControl( control: Control, label: string ): Control {
+export function toQuickAccessControl( control: Control, label: string ): Control {
 	const layout = QUICK_ACCESS_LAYOUTS[ control.value.type ];
 
 	return {

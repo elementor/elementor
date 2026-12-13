@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useMemo } from 'react';
 import { PropKeyProvider, PropProvider, type SetValueMeta, useBoundProp } from '@elementor/editor-controls';
 import { setDocumentModifiedStatus } from '@elementor/editor-documents';
-import { type ElementID, getElementLabel, getElementSettings, updateElementSettings } from '@elementor/editor-elements';
+import { type ElementID, getElementLabel } from '@elementor/editor-elements';
 import {
 	type CreateOptions,
 	type PropKey,
@@ -15,6 +15,7 @@ import { undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
 
 import { useElement } from '../contexts/element-context';
+import { type SettingsFieldStore, useSettingsFieldStore } from '../contexts/settings-field-store-context';
 import { useSettingsFieldTargets } from '../contexts/settings-field-targets-context';
 import { useIsHiddenByAncestor } from '../hooks/use-is-hidden-by-ancestor';
 import { isResponsivePropType } from '../utils/is-responsive-prop-type';
@@ -47,11 +48,13 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 	const propType = createTopLevelObjectType( { schema: propsSchema } );
 	const ownId = useMemo( () => [ elementId ], [ elementId ] );
 	const targetIds = useSettingsFieldTargets() ?? ownId;
+	const store = useSettingsFieldStore();
 
 	const undoableUpdateElementProp = useUndoableUpdateElementProp( {
 		elementId,
 		targetIds,
 		propDisplayName,
+		store,
 	} );
 
 	const isHiddenByAncestor = useIsHiddenByAncestor( bind );
@@ -72,7 +75,7 @@ export const SettingsField = ( { bind, children, propDisplayName }: SettingsFiel
 		if ( withHistory ) {
 			undoableUpdateElementProp( settings );
 		} else {
-			targetIds.forEach( ( id ) => updateElementSettings( { id, props: settings, withHistory: false } ) );
+			targetIds.forEach( ( id ) => store.write( id, settings ) );
 		}
 	};
 
@@ -116,31 +119,29 @@ function useUndoableUpdateElementProp( {
 	elementId,
 	targetIds,
 	propDisplayName,
+	store,
 }: {
 	elementId: ElementID;
 	targetIds: ElementID[];
 	propDisplayName: string;
+	store: SettingsFieldStore;
 } ) {
 	return useMemo( () => {
 		return undoable(
 			{
 				do: ( newSettings: Props ) => {
 					const prevPropsById = Object.fromEntries(
-						targetIds.map( ( id ) => [ id, getElementSettings( id, Object.keys( newSettings ) ) as Props ] )
+						targetIds.map( ( id ) => [ id, store.read( id, Object.keys( newSettings ) ) ] )
 					);
 
-					targetIds.forEach( ( id ) =>
-						updateElementSettings( { id, props: newSettings, withHistory: false } )
-					);
+					targetIds.forEach( ( id ) => store.write( id, newSettings ) );
 					setDocumentModifiedStatus( true );
 
 					return prevPropsById;
 				},
 
 				undo: ( {}, prevPropsById ) => {
-					Object.entries( prevPropsById ).forEach( ( [ id, prevProps ] ) =>
-						updateElementSettings( { id, props: prevProps, withHistory: false } )
-					);
+					Object.entries( prevPropsById ).forEach( ( [ id, prevProps ] ) => store.write( id, prevProps ) );
 				},
 			},
 			{
@@ -150,5 +151,5 @@ function useUndoableUpdateElementProp( {
 				debounce: { wait: HISTORY_DEBOUNCE_WAIT },
 			}
 		);
-	}, [ elementId, targetIds, propDisplayName ] );
+	}, [ elementId, targetIds, propDisplayName, store ] );
 }
