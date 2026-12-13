@@ -15,10 +15,12 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Font_Family_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
+use Elementor\Modules\Interactions\Presets;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -39,6 +41,8 @@ class Copy_Button implements Has_Frontend_Handlers {
 	const RADIUS_PX = 6;
 	const PADDING_BLOCK_EM = 0.5;
 	const PADDING_INLINE_EM = 1;
+	const PRESS_PULSE_OPTION_INDEX = 0;
+	const PRESS_PULSE_CODE = '( { element, fx } ) => fx.animate( element, { scale: [ 1, 0.92, 1 ] }, { duration: 0.3 } )';
 
 	public static function definition(): Widget_Definition {
 		return Widget_Definition::make( self::ID )
@@ -88,6 +92,7 @@ class Copy_Button implements Has_Frontend_Handlers {
 		return Element_Builder::make( 'e-flexbox' )
 			->part( 'root' )
 			->settings( [ 'tag' => String_Prop_Type::generate( 'button' ) ] )
+			->interactions( [ self::fade_in_on_load(), self::press_pulse_on_click() ] )
 			->children( [
 				Widget_Builder::make( 'e-paragraph' )
 					->part( 'label' )
@@ -98,6 +103,53 @@ class Copy_Button implements Has_Frontend_Handlers {
 					->build(),
 			] )
 			->build();
+	}
+
+	private static function fade_in_on_load(): array {
+		return [
+			'trigger' => 'load',
+			'animation' => [
+				'effect' => 'fade',
+				'type' => 'in',
+				'timing_config' => self::default_timing(),
+			],
+		];
+	}
+
+	/**
+	 * Needs the code interactions experiment and Elementor Pro's runtime; without them the item is skipped.
+	 */
+	private static function press_pulse_on_click(): array {
+		return [
+			'trigger' => 'click',
+			'animation' => [
+				'effect' => 'code',
+				'type' => 'in',
+				'timing_config' => self::default_timing(),
+				'code_effect' => [
+					'selected' => self::PRESS_PULSE_OPTION_INDEX,
+					'options' => [
+						[
+							'name' => __( 'Press pulse', 'elementor' ),
+							'code' => self::PRESS_PULSE_CODE,
+						],
+					],
+				],
+			],
+		];
+	}
+
+	private static function default_timing(): array {
+		return [
+			'duration' => [
+				'size' => Presets::DEFAULT_DURATION,
+				'unit' => Size_Constants::UNIT_MILLI_SECOND,
+			],
+			'delay' => [
+				'size' => Presets::DEFAULT_DELAY,
+				'unit' => Size_Constants::UNIT_MILLI_SECOND,
+			],
+		];
 	}
 
 	private static function general(): array {
