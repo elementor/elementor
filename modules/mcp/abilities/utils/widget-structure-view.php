@@ -4,6 +4,7 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
+use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
 use Elementor\Modules\AtomicWidgets\Utils\Menu_Element_Types;
 use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
@@ -152,11 +153,14 @@ class Widget_Structure_View {
 
 	/**
 	 * The stored settings in the plain shape `element_config.<id>.settings` accepts, so a value can be sent back as-is.
-	 * Defaults aren't filled in, and keys the widget doesn't declare are left out.
+	 * Defaults aren't filled in, and keys the widget doesn't declare or that are sensitive are left out.
 	 */
 	private static function get_plain_settings( array $definition, array $widget_marker ): array {
 		$config = $widget_marker[ Widget_Markers::CONFIG_KEY ] ?? null;
-		$schema = $definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? [];
+		$schema = array_filter(
+			$definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? [],
+			fn ( $prop_type ) => ! Prop_Sensitivity::is_sensitive( $prop_type )
+		);
 
 		if ( ! is_array( $config ) || empty( $schema ) ) {
 			return [];

@@ -2,10 +2,12 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets\Mcp;
 
+use Elementor\Modules\AtomicWidgets\Controls\Types\Text_Control;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
@@ -27,6 +29,7 @@ require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
 class Test_Widget_Settings_Mcp extends Elementor_Test_Base {
 	const CONFIG_ID = 'timer';
 	const DURATION = 5;
+	const SENSITIVE_KEY = 'api_key';
 
 	public function test_apply__stores_resolved_settings_on_the_root_marker() {
 		// Arrange.
@@ -66,6 +69,41 @@ class Test_Widget_Settings_Mcp extends Elementor_Test_Base {
 		$this->assertSame(
 			[ 'message' => String_Prop_Type::generate( 'Done' ) ],
 			$instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ]
+		);
+	}
+
+	public function test_apply__treats_a_sensitive_setting_as_unknown() {
+		// Arrange.
+		$instance = $this->instance();
+		$errors = [];
+		$warnings = Warnings_Bag::make();
+		$config = [ 'settings' => [ self::SENSITIVE_KEY => 'secret' ] ];
+
+		// Act.
+		Widget_Settings_Choice::apply( $instance, self::CONFIG_ID, $config, $this->definition_with_sensitive_setting(), $errors, $warnings );
+
+		// Assert.
+		$this->assertSame( [ Widget_Settings_Choice::SETTING_NOT_FOUND_WARNING ], $warnings->codes() );
+		$this->assertArrayNotHasKey( Widget_Markers::CONFIG_KEY, $instance[ Widget_Markers::WIDGET_KEY ] );
+	}
+
+	public function test_structure_view__hides_a_stored_sensitive_setting() {
+		// Arrange.
+		$node = $this->instance();
+		$node[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] = [
+			'duration' => Number_Prop_Type::generate( self::DURATION ),
+			self::SENSITIVE_KEY => String_Prop_Type::generate( 'secret' ),
+		];
+
+		$index = Widget_Structure_View::index_widgets( [ $node ], $this->registry( $this->definition_with_sensitive_setting() ), false );
+
+		// Act.
+		$skeleton = Widget_Structure_View::add_markers( [], $node, [], [], $index[ Widget_Structure_View::SETTINGS_KEY ] );
+
+		// Assert.
+		$this->assertSame(
+			[ 'duration' => self::DURATION ],
+			$skeleton[ Widget_Markers::WIDGET_KEY ][ Widget_Structure_View::SETTINGS_KEY ]
 		);
 	}
 
@@ -127,20 +165,29 @@ class Test_Widget_Settings_Mcp extends Elementor_Test_Base {
 		$this->assertSame( $stored, $instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] );
 	}
 
-	private function registry(): Widgets_Definitions_Registry {
+	private function registry( ?array $definition = null ): Widgets_Definitions_Registry {
 		$registry = new Widgets_Definitions_Registry(
 			Widget_Definition_Validator::make( Core_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
 			new Definition_Migrator( Migrations_Orchestrator::make() ),
 			fn () => null
 		);
 
-		$registry->register( $this->definition() );
+		$registry->register( $definition ?? $this->definition() );
 
 		return $registry;
 	}
 
 	private function definition(): array {
 		return Settings_Widget_Fixture::definition()->build();
+	}
+
+	private function definition_with_sensitive_setting(): array {
+		$definition = $this->definition();
+		$definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_SCHEMA_KEY ][ self::SENSITIVE_KEY ] = String_Prop_Type::make()
+			->meta( Prop_Sensitivity::sensitive() );
+		$definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_CONTROLS_KEY ][] = Text_Control::bind_to( self::SENSITIVE_KEY );
+
+		return $definition;
 	}
 
 	private function instance(): array {

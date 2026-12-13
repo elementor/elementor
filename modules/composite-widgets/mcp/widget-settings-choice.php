@@ -7,6 +7,7 @@ use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
@@ -46,7 +47,11 @@ class Widget_Settings_Choice {
 			return;
 		}
 
-		$schema = $definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? [];
+		// Sensitive settings (e.g. API keys) are hidden from agents, so they are treated as unknown settings.
+		$schema = array_filter(
+			$definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? [],
+			fn ( $prop_type ) => ! Prop_Sensitivity::is_sensitive( $prop_type )
+		);
 		$plain_resolver ??= Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$resolved = [];
 
