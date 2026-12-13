@@ -26,7 +26,8 @@ class Module extends BaseModule {
 	const HANDLE_FRONTEND             = 'elementor-interactions';
 	const HANDLE_EDITOR               = 'elementor-editor-interactions';
 	const JS_CONFIG_OBJECT            = 'ElementorInteractionsConfig';
-	const SCRIPT_ID_INTERACTIONS_DATA = 'elementor-interactions-data';
+	const SCRIPT_ID_INTERACTIONS_DATA   = 'elementor-interactions-data';
+	const SCRIPT_ID_INTERACTIONS_CONFIG = 'elementor-interactions-config';
 
 	public function get_name() {
 		return self::MODULE_NAME;

@@ -61,7 +61,7 @@ class Test_Json_Handling extends Elementor_Test_Base {
 		$output = ob_get_clean();
 
 		// Assert.
-		$this->assertSame( 1, substr_count( $output, '</script>' ) );
+		$this->assertSame( 2, substr_count( $output, '</script>' ) );
 		$this->assertStringContainsString( '\u003C/script\u003E', $output );
 		$this->assertStringContainsString( '\u0026', $output );
 	}
