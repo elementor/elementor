@@ -16,3 +16,4 @@ export {
 	toggleAngieSidebar,
 } from '@elementor-external/angie-sdk';
 export { EDITOR_ANGIE_APP_ID, getAngieSdk, SHARED_ANGIE_INSTANCE_ID } from './get-sdk';
+export { fetchAngieSessionToken } from './session-token';

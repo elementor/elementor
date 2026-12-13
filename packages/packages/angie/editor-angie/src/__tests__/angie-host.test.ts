@@ -191,6 +191,9 @@ describe( 'editor angie host', () => {
 				},
 				closeButton: 'close',
 			},
+			callbacks: {
+				getSessionToken: expect.any( Function ),
+			},
 		} );
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( iframe, true );
 		expect( mockWpSearchMcpServer ).toHaveBeenCalledWith( {
