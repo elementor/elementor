@@ -21,6 +21,7 @@ require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
 
 class Test_Widget_Render_Settings extends Elementor_Test_Base {
 	const HANDLER_SETTINGS_KEY = 'handler_settings';
+	const LATE_PRIORITY = 20;
 
 	private Core_Widgets $core_widgets;
 	private Widget_Render_Settings $render_settings;
@@ -98,6 +99,30 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertContains( Settings_Widget_Fixture::SCRIPT_HANDLE, $root->get_script_depends() );
+	}
+
+	public function test_get_atomic_settings__ignores_handler_settings_that_are_not_an_array() {
+		// Arrange.
+		$root = $this->make_root( Settings_Widget_Fixture::ID );
+		add_filter( Widget_Render_Settings::FILTER, fn () => 'invalid', self::LATE_PRIORITY );
+
+		// Act.
+		$settings = $root->get_atomic_settings();
+
+		// Assert.
+		$this->assertArrayNotHasKey( self::HANDLER_SETTINGS_KEY, $settings );
+	}
+
+	public function test_add_root_script_depends__ignores_an_invalid_marker() {
+		// Arrange.
+		$root = $this->make_root( 'Not A Widget Id' );
+		$scripts = new Widget_Scripts( $this->core_widgets );
+
+		// Act.
+		$scripts->add_root_script_depends( $root );
+
+		// Assert.
+		$this->assertNotContains( Settings_Widget_Fixture::SCRIPT_HANDLE, $root->get_script_depends() );
 	}
 
 	public function test_add_root_script_depends__ignores_widgets_without_handlers() {

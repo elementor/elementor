@@ -413,6 +413,10 @@ trait Has_Atomic_Base {
 	private function add_render_handler_settings( array $parsed ): array {
 		$handler_settings = apply_filters( 'elementor/atomic-widgets/render/handler-settings', null, $this );
 
+		if ( ! is_array( $handler_settings ) ) {
+			return $parsed;
+		}
+
 		if ( ! is_string( $handler_settings['handler'] ?? null ) || ! is_array( $handler_settings['schema'] ?? null ) ) {
 			return $parsed;
 		}

@@ -33,9 +33,9 @@ class Widget_Scripts {
 			return;
 		}
 
-		$marker = $element->get_data( Widget_Markers::WIDGET_KEY );
+		$marker = Widget_Markers::sanitize_widget( $element->get_data( Widget_Markers::WIDGET_KEY ) );
 
-		if ( ! is_string( $marker['id'] ?? null ) ) {
+		if ( empty( $marker ) ) {
 			return;
 		}
 
