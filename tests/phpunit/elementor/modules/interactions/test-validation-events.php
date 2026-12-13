@@ -18,6 +18,7 @@ class Test_Validation_Events extends Elementor_Test_Base {
 		parent::setUp();
 
 		$this->act_as_admin();
+		$this->grant_unfiltered_html_in_multisite();
 	}
 	use Interactions_Utils;
 
@@ -240,5 +241,11 @@ class Test_Validation_Events extends Elementor_Test_Base {
 		// Assert.
 		$saved = $this->saved_items( $result['elements'][0] );
 		$this->assertArrayNotHasKey( 'fires_event', $saved[0]['value']['animation']['value'] );
+	}
+
+	private function grant_unfiltered_html_in_multisite(): void {
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
 	}
 }

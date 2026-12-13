@@ -16,7 +16,13 @@ class Test_Untrusted_Code_Effects extends Elementor_Test_Base {
 
 	private function post_last_edited_by( string $role ): int {
 		$post_id = self::factory()->post->create();
-		update_post_meta( $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, self::factory()->user->create( [ 'role' => $role ] ) );
+		$editor_id = self::factory()->user->create( [ 'role' => $role ] );
+
+		if ( 'administrator' === $role && is_multisite() ) {
+			grant_super_admin( $editor_id );
+		}
+
+		update_post_meta( $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, $editor_id );
 
 		return $post_id;
 	}

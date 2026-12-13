@@ -13,6 +13,7 @@ class Test_Code_Effect_Authoring extends Elementor_Test_Base {
 		parent::setUp();
 
 		$this->act_as_admin();
+		$this->grant_unfiltered_html_in_multisite();
 	}
 
 	public function test_is_active__returns_false_outside_of_run() {
@@ -65,5 +66,11 @@ class Test_Code_Effect_Authoring extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertFalse( $result );
+	}
+
+	private function grant_unfiltered_html_in_multisite(): void {
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
 	}
 }

@@ -22,6 +22,7 @@ class Test_Validation extends Elementor_Test_Base {
 		parent::setUp();
 
 		$this->act_as_admin();
+		$this->grant_unfiltered_html_in_multisite();
 	}
 	use Interactions_Utils;
 
@@ -937,5 +938,11 @@ class Test_Validation extends Elementor_Test_Base {
 
 	public function additional_effects(): array {
 		return array_map( fn( $effect ) => [ $effect ], Presets::ADDITIONAL_EFFECTS );
+	}
+
+	private function grant_unfiltered_html_in_multisite(): void {
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
 	}
 }
