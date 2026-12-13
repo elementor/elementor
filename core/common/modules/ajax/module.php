@@ -208,6 +208,10 @@ class Module extends BaseModule {
 		return $this->requests[ $this->current_action_id ];
 	}
 
+	public function get_requests() {
+		return $this->requests;
+	}
+
 	/**
 	 * Create nonce.
 	 *

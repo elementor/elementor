@@ -25,6 +25,30 @@ describe( 'getContainerWidgetMarker', () => {
 		expect( result ).toEqual( { ...widget, values: {} } );
 	} );
 
+	it( 'keeps keys the editor does not know', () => {
+		// Arrange.
+		const config = { duration: { $$type: 'number', value: 3 } };
+		const widget = { id: 'elementor/icon-button', version: 1, config, future_key: true };
+
+		// Act.
+		const result = getContainerWidgetMarker( createMockElement( { model: { widget } } ) );
+
+		// Assert.
+		expect( result ).toEqual( { ...widget, values: {} } );
+	} );
+
+	it.each( [
+		[ 'a missing version', { id: 'elementor/icon-button' } ],
+		[ 'a zero version', { id: 'elementor/icon-button', version: 0 } ],
+		[ 'a string version', { id: 'elementor/icon-button', version: '1' } ],
+	] )( 'defaults %s to version 1', ( _, widget ) => {
+		// Act.
+		const result = getContainerWidgetMarker( createMockElement( { model: { widget } as never } ) );
+
+		// Assert.
+		expect( result ).toEqual( { id: 'elementor/icon-button', version: 1, values: {} } );
+	} );
+
 	it( 'returns null when the container is not a widget root', () => {
 		// Act.
 		const result = getContainerWidgetMarker( createMockElement( { model: {} } ) );
@@ -43,8 +67,6 @@ describe( 'getContainerWidgetMarker', () => {
 
 	it.each( [
 		[ 'a non-namespaced id', { id: 'icon-button', version: 1 } ],
-		[ 'a zero version', { id: 'elementor/icon-button', version: 0 } ],
-		[ 'a string version', { id: 'elementor/icon-button', version: '1' } ],
 		[ 'array values', { id: 'elementor/icon-button', version: 1, values: [] } ],
 		[ 'a non-object marker', 'elementor/icon-button' ],
 	] )( 'returns null for %s', ( _, widget ) => {

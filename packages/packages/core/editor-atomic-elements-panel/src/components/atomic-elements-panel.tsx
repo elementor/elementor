@@ -1,8 +1,13 @@
 import * as React from 'react';
-import { useLayoutEffect, useRef } from 'react';
-import { Panel, PanelBody, PanelHeader, PanelHeaderTitle, PanelStickyPromotion } from '@elementor/editor-panels';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+	consumeElementsPanelRestoreTab,
+	type ElementsPanelTab,
+	publishElementsPanelTab,
+} from '@elementor/editor-elements-panel';
+import { Panel, PanelBody, PanelHeader, PanelStickyPromotion } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
-import { Box, ErrorBoundary, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
+import { Box, ErrorBoundary, Tab, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { TILES_PER_ROW } from '../consts';
@@ -12,8 +17,6 @@ import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
 import { ElementsTab } from './elements-tab';
 import { MyWidgetsTab } from './my-widgets/my-widgets-tab';
-
-type PanelTab = 'elements' | 'my-widgets';
 
 // Defined in the editor's panel styles; fades the panel in when it opens.
 const ENTER_CLASS = 'e-elements-panel-enter';
@@ -27,12 +30,6 @@ const HEADER_SX = {
 	flexShrink: 0,
 	borderBottom: 1,
 	borderColor: 'divider',
-};
-
-const TITLE_SX = {
-	flex: 1,
-	textAlign: 'start',
-	'&.MuiTypography-root': { fontSize: 15, fontWeight: 700, lineHeight: '15px' },
 };
 
 const TABS_SX = {
@@ -60,13 +57,18 @@ type AtomicElementsPanelProps = Omit< ElementsPanelSwitcherProps, 'value' > & {
 };
 
 export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElementsPanelProps ) {
-	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< PanelTab >( 'elements' );
+	const [ initialTab ] = useState< ElementsPanelTab >( () => consumeElementsPanelRestoreTab() ?? 'elements' );
+	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< ElementsPanelTab >( initialTab );
 	const { value: currentTab, onChange: setCurrentTab } = getTabsProps();
+
+	useEffect( () => {
+		publishElementsPanelTab( currentTab );
+	}, [ currentTab ] );
 	const contentRef = usePerfectScrollbar();
 	const elementsPanelRef = useRef< HTMLDivElement >( null );
 	const elementsScrollTop = useRef( 0 );
 
-	const onTabChange = ( event: React.SyntheticEvent, tab: PanelTab ) => {
+	const onTabChange = ( event: React.SyntheticEvent, tab: ElementsPanelTab ) => {
 		if ( currentTab === 'elements' ) {
 			elementsScrollTop.current = contentRef.current?.parentElement?.scrollTop ?? 0;
 		}
@@ -107,12 +109,12 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 		<ErrorBoundary fallback={ <AtomicPanelFallback close={ close } /> }>
 			<Panel>
 				<PanelHeader sx={ HEADER_SX }>
-					<PanelHeaderTitle sx={ TITLE_SX }>{ __( 'Add', 'elementor' ) }</PanelHeaderTitle>
 					{ /* The sidebar chrome header already adds an 8px end padding; Figma wants 16px in total. */ }
 					<Box
 						sx={ {
 							display: 'flex',
 							alignItems: 'center',
+							marginInlineStart: 'auto',
 							paddingInlineStart: 1.5,
 							paddingInlineEnd: isEditorExperienceEnabled() ? 1 : 2,
 						} }
@@ -146,13 +148,13 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 					onKeyDown={ onKeyDown }
 				>
 					<div ref={ contentRef }>
-						{ /* Not a TabPanel: it unmounts hidden children, and Elements must keep its group state. */ }
+						{ /* Not a TabPanel: it unmounts hidden children, which resets group state and shifts the layout on re-entry. */ }
 						<Box ref={ elementsPanelRef } role="tabpanel" { ...getTabPanelProps( 'elements' ) }>
-							<ElementsTab />
+							<ElementsTab showPromotion={ currentTab === 'elements' } />
 						</Box>
-						<TabPanel { ...getTabPanelProps( 'my-widgets' ) } disablePadding tabIndex={ 0 }>
+						<Box role="tabpanel" tabIndex={ 0 } { ...getTabPanelProps( 'my-widgets' ) }>
 							<MyWidgetsTab />
-						</TabPanel>
+						</Box>
 					</div>
 				</PanelBody>
 				<PanelStickyPromotion />

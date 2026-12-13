@@ -70,7 +70,7 @@ class Manage_Default_Styles_Ability extends Abstract_Ability {
 				'properties' => [
 					'operations' => [
 						'type' => 'array',
-						'description' => 'Bulk operations (1–20). Each item requires action and tag. update needs css (raw CSS string, same format as manage-classes) and applies site-wide to that HTML tag. Use mode to control merge behaviour on update (patch = upsert variants, replace = overwrite variants for the affected breakpoints). delete removes the tag\'s default style entirely.',
+						'description' => 'Bulk operations (1–20). Each item requires action and tag. update needs css (raw CSS string, same format as manage-classes) and applies site-wide to that HTML tag. Use mode to control merge behaviour on update (patch = upsert variants, replace = overwrite only the breakpoints present in css; replace with an empty css string clears every variant). delete removes the tag\'s default style entirely.',
 						'items' => [
 							'type' => 'object',
 							'required' => [ 'action', 'tag' ],
@@ -91,7 +91,7 @@ class Manage_Default_Styles_Ability extends Abstract_Ability {
 									'type' => 'string',
 									'enum' => [ 'patch', 'replace' ],
 									'default' => 'patch',
-									'description' => 'patch (default): upsert variants, preserving untouched ones; null/all:null deletions apply. replace: discard all variants for the affected breakpoints, then store new ones; null values have no effect.',
+									'description' => 'patch (default): upsert variants, preserving untouched ones; null/all:null deletions apply. replace: discard all variants for the breakpoints present in css, then store new ones; breakpoints absent from css are kept, so send an empty block (e.g. @media(--mobile) { }) to clear one; an empty css string clears every variant; null values have no effect.',
 								],
 							],
 						],
@@ -274,14 +274,17 @@ class Manage_Default_Styles_Ability extends Abstract_Ability {
 	private function handle_update( int $index, string $tag, array $operation, Bulk_Operations_Result $results, bool $dry_run ): void {
 		$css_string = $operation['css'] ?? null;
 
-		if ( ! is_string( $css_string ) || '' === trim( $css_string ) ) {
-			$results->add_error( $index, 'update', 'invalid_input', __( 'update requires css.', 'elementor' ) );
-			return;
-		}
-
 		$mode = $operation['mode'] ?? 'patch';
 		if ( ! in_array( $mode, [ 'patch', 'replace' ], true ) ) {
 			$results->add_error( $index, 'update', 'invalid_input', sprintf( 'Unknown mode: %s. Valid modes: patch, replace.', $mode ) );
+			return;
+		}
+
+		$has_css = is_string( $css_string ) && '' !== trim( $css_string );
+		$clears_all_variants = 'replace' === $mode && is_string( $css_string ) && ! $has_css;
+
+		if ( ! $has_css && ! $clears_all_variants ) {
+			$results->add_error( $index, 'update', 'invalid_input', __( 'update requires css. An empty css string is accepted only with mode replace, to clear every variant.', 'elementor' ) );
 			return;
 		}
 
@@ -310,7 +313,7 @@ class Manage_Default_Styles_Ability extends Abstract_Ability {
 			)
 		);
 
-		$merged = Style_Variants_Merger::apply_mode(
+		$merged = $clears_all_variants ? [] : Style_Variants_Merger::apply_mode(
 			$existing_after_removal,
 			$new_variants,
 			$mode,

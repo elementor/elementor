@@ -76,7 +76,7 @@ export const useScannerFlow = ( {
 	initialScan = null,
 	initialRetryAt = null,
 	isActivated: initialIsActivated = false,
-	isAngieEnabled = false,
+	isAiEnabled = false,
 	llmsConfig,
 	markdownConfig,
 	botAccessConfig,
@@ -374,7 +374,7 @@ export const useScannerFlow = ( {
 	}, [] );
 
 	const fixWithAngie = useCallback( ( check ) => {
-		if ( canOpenAngie( isAngieEnabled ) ) {
+		if ( canOpenAngie( isAiEnabled ) ) {
 			openAngieWithPrompt( check.fixPrompt ).catch( ( error ) => {
 				// eslint-disable-next-line no-console
 				console.error( 'Opening Angie failed:', error );
@@ -383,7 +383,7 @@ export const useScannerFlow = ( {
 		}
 
 		setInstallCheck( check );
-	}, [ isAngieEnabled ] );
+	}, [ isAiEnabled ] );
 
 	const openHowToFix = useCallback( ( check ) => {
 		setInstallCheck( null );

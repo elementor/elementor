@@ -65,14 +65,20 @@ const skipPluginOnboarding = async ( page: Page ): Promise<void> => {
 };
 
 const uninstallPlugin = async ( pluginName: string ): Promise<void> => {
-	await wpCli( `wp plugin uninstall ${ pluginName } --deactivate` );
+	try {
+		await wpCli( `wp plugin uninstall ${ pluginName } --deactivate` );
+	} catch {
+		await wpCli( `wp plugin deactivate ${ pluginName } --skip-plugins=${ pluginName }` );
+		await wpCli( `wp plugin uninstall ${ pluginName } --skip-plugins=${ pluginName }` );
+	}
 };
 
 const pluginList: PluginConfig[] = [
 	{ pluginName: 'essential-addons-for-elementor-lite', installSource: 'api' },
 	{ pluginName: 'jetsticky-for-elementor', installSource: 'api' },
 	{ pluginName: 'jetgridbuilder', installSource: 'api' },
-	{ pluginName: 'the-plus-addons-for-elementor-page-builder', installSource: 'api' },
+	// Temporarily skipped: closed on WordPress.org on 2026-12-10, pending review. Re-enable once reopened. [ED-26924]
+	// { pluginName: 'the-plus-addons-for-elementor-page-builder', installSource: 'api' },
 	{ pluginName: 'stratum', installSource: 'api' },
 	// { pluginName: 'bdthemes-prime-slider-lite', installSource: 'api' },
 	{ pluginName: 'addon-elements-for-elementor-page-builder', installSource: 'api' },
@@ -92,7 +98,7 @@ const pluginList: PluginConfig[] = [
 	},
 	{ pluginName: 'jeg-elementor-kit', installSource: 'cli' },
 	{ pluginName: 'make-column-clickable-elementor', installSource: 'api' },
-	{ pluginName: 'metform', installSource: 'cli' },
+	// { pluginName: 'metform', installSource: 'cli' },
 	// Freemius redirects the first admin request after activation to the plugin's dashboard.
 	{
 		pluginName: 'music-player-for-elementor',
@@ -120,7 +126,8 @@ const pluginList: PluginConfig[] = [
 	{ pluginName: 'tutor-lms-elementor-addons', installSource: 'api' },
 	{ pluginName: 'code-block-for-elementor', installSource: 'api' },
 	{ pluginName: 'jetwidgets-for-elementor', installSource: 'api' },
-	{ pluginName: 'happy-elementor-addons', installSource: 'cli' },
+	// Temporarily skipped: closed on WordPress.org on 2026-12-10, pending review. Re-enable once reopened. [ED-26924]
+	// { pluginName: 'happy-elementor-addons', installSource: 'cli' },
 	{ pluginName: 'enqueue-media-on-front', installSource: 'zip' },
 	{ pluginName: 'akismet', installSource: 'api' },
 	{ pluginName: 'wordpress-seo', installSource: 'api', minWp: '6.9' },

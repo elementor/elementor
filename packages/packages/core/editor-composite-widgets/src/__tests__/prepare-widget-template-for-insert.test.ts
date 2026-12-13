@@ -101,6 +101,31 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		expect( slot.elements?.[ 0 ].isLocked ).toBeUndefined();
 	} );
 
+	it( 'copies the template layer names and decorative flag onto each copy, separately', () => {
+		// Arrange.
+		const definition = createDefinition();
+		const [ icon, label ] = definition.template.elements ?? [];
+
+		icon.editor_settings = { title: 'Plan icon', decorative: true };
+		label.editor_settings = { title: 'Plan label' };
+
+		// Act.
+		const first = prepareWidgetTemplateForInsert( definition );
+		const second = prepareWidgetTemplateForInsert( definition );
+
+		const [ firstIcon ] = first.elements ?? [];
+
+		firstIcon.editor_settings = { ...firstIcon.editor_settings, title: 'Renamed' };
+
+		// Assert.
+		expect( first.elements?.map( ( child ) => child.editor_settings ) ).toEqual( [
+			{ title: 'Renamed', decorative: true },
+			{ title: 'Plan label' },
+		] );
+		expect( second.elements?.[ 0 ].editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
+		expect( icon.editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
+	} );
+
 	it( 'does not mutate the definition template', () => {
 		// Arrange.
 		const definition = createDefinition();

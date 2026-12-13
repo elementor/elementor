@@ -3,7 +3,12 @@ import { notify } from '@elementor/editor-notifications';
 
 import { type ElementInteractions } from '../types';
 import { getInteractionsConfig } from '../utils/get-interactions-config';
-import { findListenersOf, getFiredEvents, warnAboutOrphanedListeners } from '../utils/interaction-events';
+import {
+	findListenersOf,
+	getDocumentFiredEvents,
+	getFiredEvents,
+	warnAboutOrphanedListeners,
+} from '../utils/interaction-events';
 
 jest.mock( '@elementor/editor-elements' );
 jest.mock( '@elementor/editor-notifications' );
@@ -41,6 +46,21 @@ describe( 'interaction events', () => {
 	it( 'should list the events an element fires', () => {
 		// Act.
 		const result = getFiredEvents( interactionsOf( { fires: 'ready' } ) );
+
+		// Assert.
+		expect( result ).toEqual( [ 'ready' ] );
+	} );
+
+	it( 'should list the unique events fired across the document, skipping excluded elements', () => {
+		// Arrange.
+		mockDocument( {
+			first: interactionsOf( { fires: 'ready' } ),
+			second: interactionsOf( { fires: 'ready' } ),
+			third: interactionsOf( { fires: 'done' } ),
+		} );
+
+		// Act.
+		const result = getDocumentFiredEvents( [ 'third' as never ] );
 
 		// Assert.
 		expect( result ).toEqual( [ 'ready' ] );

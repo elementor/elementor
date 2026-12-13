@@ -144,13 +144,13 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								],
 								'style' => [
 									'type' => 'string',
-									'description' => 'update only: plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks (e.g. @media(--mobile)). Merged with existing local style variants. Use style_apply_mode to control merge behaviour.',
+									'description' => 'update only: plain CSS string. Supports &:hover/&:focus/&:active nesting (plus &:current/&:current-ancestor/&:expanded on e-menu-item) and @media(--breakpoint) blocks (e.g. @media(--mobile)). Merged with existing local style variants. Use style_apply_mode to control merge behaviour.',
 								],
 								'style_apply_mode' => [
 									'type' => 'string',
 									'enum' => [ 'patch', 'replace' ],
 									'default' => 'patch',
-									'description' => 'patch (default): merge incoming style variants with existing. replace: discard existing variants for the affected breakpoints before writing new ones. Pass an empty string with replace to wipe all local style variants.',
+									'description' => 'patch (default): merge incoming style variants with existing. replace: discard existing variants for the breakpoints present in style, then write new ones; breakpoints absent from style are kept, so send an empty block (e.g. @media(--mobile) { }) to clear one. Pass an empty string with replace to wipe all local style variants. V3 widgets: replace clears every style setting the widget exposes, on all breakpoints, before writing style.',
 								],
 								'classes' => [
 									'type' => 'array',

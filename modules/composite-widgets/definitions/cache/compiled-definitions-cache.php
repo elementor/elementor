@@ -12,9 +12,21 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Compiled_Definitions_Cache {
 	const OPTION_NAME = 'elementor_composite_widgets_compiled_definitions';
-	const STYLES_REVISION_OPTION_NAME = 'elementor_composite_widgets_styles_revision';
 	const REVISION_KEY = 'revision';
 	const DEFINITIONS_KEY = 'definitions';
+	const STYLE_KEY = 'style';
+
+	/**
+	 * Fired with the ids of the definitions whose styles changed or which are gone, when a rebuild finds them, so only
+	 * their widget styles are rebuilt.
+	 */
+	const STYLES_CHANGED_ACTION = 'elementor/composite-widgets/definitions/styles-changed';
+
+	/**
+	 * Fired when definitions are built with nothing to compare to (the stored ones are gone), so any widget styles
+	 * left from the previous ones can't be told apart from current ones and are all rebuilt.
+	 */
+	const STYLES_RESET_ACTION = 'elementor/composite-widgets/definitions/styles-reset';
 
 	/** @var callable(): array<string, array> Definitions by id, from the live registry. */
 	private $build;
@@ -50,6 +62,8 @@ class Compiled_Definitions_Cache {
 			self::DEFINITIONS_KEY => $this->definitions,
 		], false );
 
+		$this->report_changed_styles( $this->get_cached_definitions( $cached ), $this->definitions );
+
 		return $this->definitions;
 	}
 
@@ -60,24 +74,50 @@ class Compiled_Definitions_Cache {
 	}
 
 	/**
-	 * Whether the revision changed since the widget styles were last built for it. The stored revision is a small
-	 * autoloaded option, so checking it on every page costs no query.
+	 * Keeps the stored definitions so the next read can tell which styles changed, unlike `clear()`.
 	 */
-	public function has_styles_revision_changed(): bool {
-		$revision = Definitions_Revision::get();
+	public function mark_stale(): void {
+		$this->definitions = null;
+		$cached = get_option( self::OPTION_NAME );
 
-		if ( get_option( self::STYLES_REVISION_OPTION_NAME ) === $revision ) {
-			return false;
+		if ( ! is_array( $cached ) ) {
+			return;
 		}
 
-		update_option( self::STYLES_REVISION_OPTION_NAME, $revision, true );
+		$cached[ self::REVISION_KEY ] = null;
 
-		return true;
+		update_option( self::OPTION_NAME, $cached, false );
 	}
 
 	private function is_current( $cached, string $revision ): bool {
 		return is_array( $cached )
 			&& ( $cached[ self::REVISION_KEY ] ?? null ) === $revision
 			&& is_array( $cached[ self::DEFINITIONS_KEY ] ?? null );
+	}
+
+	private function get_cached_definitions( $cached ): ?array {
+		return is_array( $cached ) && is_array( $cached[ self::DEFINITIONS_KEY ] ?? null )
+			? $cached[ self::DEFINITIONS_KEY ]
+			: null;
+	}
+
+	private function report_changed_styles( ?array $previous, array $current ): void {
+		if ( null === $previous ) {
+			do_action( self::STYLES_RESET_ACTION );
+
+			return;
+		}
+
+		$changed_ids = [];
+
+		foreach ( $previous as $id => $definition ) {
+			if ( ( $definition[ self::STYLE_KEY ] ?? null ) !== ( $current[ $id ][ self::STYLE_KEY ] ?? null ) ) {
+				$changed_ids[] = (string) $id;
+			}
+		}
+
+		if ( ! empty( $changed_ids ) ) {
+			do_action( self::STYLES_CHANGED_ACTION, $changed_ids );
+		}
 	}
 }

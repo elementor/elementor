@@ -10,6 +10,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Base\Array_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Base\Object_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Union_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Components\PropTypes\Component_Override_Parser;
 use Elementor\Modules\Components\PropTypes\Overridable_Prop_Type;
 use Elementor\Modules\Components\PropTypes\Override_Prop_Type;
@@ -429,10 +430,12 @@ class Migrations_Orchestrator {
 			function( $migrated_data ) use ( $document ) {
 				$document->delete_meta( Document::CACHE_META_KEY );
 
-				$document->update_json_meta(
-					Document::ELEMENTOR_DATA_META_KEY,
-					$migrated_data
-				);
+				Custom_Attributes_Trust::with_last_editor_preserved( function() use ( $document, $migrated_data ) {
+					$document->update_json_meta(
+						Document::ELEMENTOR_DATA_META_KEY,
+						$migrated_data
+					);
+				} );
 
 				do_action( 'elementor/document/after_migrate', $document, $migrated_data );
 			}

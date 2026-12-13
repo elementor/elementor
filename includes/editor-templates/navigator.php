@@ -76,6 +76,7 @@ if ( ! $has_pro ) {
 			<div class="elementor-navigator__element__title">
 				<span class="elementor-navigator__element__title__text">{{{ title }}}</span>
 			</div>
+			<div class="elementor-navigator__element__inline-indicators"></div>
 			<div class="elementor-navigator__element__toggle">
 				<i class="eicon-preview-medium" aria-hidden="true"></i>
 				<span class="elementor-screen-only"><?php echo esc_html__( 'Show/hide Element', 'elementor' ); ?></span>

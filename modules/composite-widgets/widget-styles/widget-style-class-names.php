@@ -18,7 +18,7 @@ class Widget_Style_Class_Names {
 	const MODIFIER_SEPARATOR = '--';
 
 	public static function get_part_class_name( string $widget_id, string $part ): string {
-		return self::CLASS_PREFIX . self::to_slug( $widget_id ) . self::PART_SEPARATOR . $part;
+		return self::CLASS_PREFIX . self::get_widget_slug( $widget_id ) . self::PART_SEPARATOR . $part;
 	}
 
 	public static function get_preset_option_class_name( string $widget_id, string $part, string $preset_id, string $option_id ): string {
@@ -29,7 +29,7 @@ class Widget_Style_Class_Names {
 		] );
 	}
 
-	private static function to_slug( string $widget_id ): string {
+	public static function get_widget_slug( string $widget_id ): string {
 		return str_replace( self::WIDGET_ID_SEPARATOR, self::SLUG_SEPARATOR, $widget_id );
 	}
 }

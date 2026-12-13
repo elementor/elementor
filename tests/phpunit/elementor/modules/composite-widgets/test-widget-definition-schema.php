@@ -168,6 +168,13 @@ class Test_Widget_Definition_Schema extends TestCase {
 					return $definition;
 				},
 			],
+			'description is not a string' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['description'] = 1;
+					return $definition;
+				},
+			],
 			'template root carries the widget marker' => [
 				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
@@ -230,6 +237,13 @@ class Test_Widget_Definition_Schema extends TestCase {
 				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
 					unset( $definition['style']['sections'][0]['section'] );
+					return $definition;
+				},
+			],
+			'style section without fields' => [
+				self::ICON_BUTTON_FIXTURE,
+				function ( array $definition ) {
+					$definition['style']['sections'][0]['fields'] = [];
 					return $definition;
 				},
 			],
@@ -301,7 +315,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 	}
 
 	private function drop_empty_settings( array $node ): array {
-		$node = array_filter( $node, fn ( $value, $key ) => ! ( 'settings' === $key && [] === $value ), ARRAY_FILTER_USE_BOTH );
+		$node = array_filter( $node, fn ( $value, $key ) => ! ( in_array( $key, [ 'settings', 'editor_settings' ], true ) && [] === $value ), ARRAY_FILTER_USE_BOTH );
 
 		if ( isset( $node['elements'] ) ) {
 			$node['elements'] = array_map( fn ( array $child ) => $this->drop_empty_settings( $child ), $node['elements'] );

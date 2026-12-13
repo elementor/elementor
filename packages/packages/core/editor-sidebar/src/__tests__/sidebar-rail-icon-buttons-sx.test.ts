@@ -5,7 +5,7 @@ describe( 'sidebarRailIconButtonsSx', () => {
 		expect( sidebarRailIconButtonsSx ).toMatchObject( {
 			'& .MuiIconButton-root': {
 				borderRadius: 1,
-				color: 'grey.800',
+				color: 'text.primary',
 			},
 		} );
 	} );

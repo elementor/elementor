@@ -18,6 +18,7 @@ use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
@@ -117,9 +118,11 @@ class Module extends BaseModule {
 		( new Legacy_Panel_Widgets() )->register_hooks();
 
 		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
+		$post_widget_ids = new Post_Widget_Ids();
 
 		( new Widget_Render_Classes( fn () => $definitions_cache->get() ) )->register_hooks();
-		( new Widget_Styles_Registrar( $definitions_cache ) )->register_hooks();
+		$post_widget_ids->register_hooks();
+		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 	}
 
 	/**

@@ -2,6 +2,7 @@
 namespace Elementor;
 
 use Elementor\Core\Files\Fonts\Google_Font;
+use Elementor\Modules\Ai\Module as Ai_Module;
 use Elementor\Modules\Home\Module as Home_Module;
 use Elementor\Modules\Promotions\Module as Promotions_Module;
 use Elementor\TemplateLibrary\Source_Local;
@@ -307,6 +308,18 @@ class Settings extends Settings_Page {
 										'optional' => esc_html__( 'Optional', 'elementor' ),
 									],
 									'desc' => esc_html__( 'Font-display property defines how font files are loaded and displayed by the browser.', 'elementor' ) . '<br>' . esc_html__( 'Set the way Google Fonts are being loaded by selecting the font-display property (Recommended: Swap).', 'elementor' ),
+								],
+							],
+							'ai_assistant' => [
+								'label' => esc_html__( 'AI assistant', 'elementor' ),
+								'field_args' => [
+									'type' => 'select',
+									'std' => Ai_Module::AI_ASSISTANT_ENABLED,
+									'options' => [
+										Ai_Module::AI_ASSISTANT_ENABLED => esc_html__( 'Enable', 'elementor' ),
+										Ai_Module::AI_ASSISTANT_DISABLED => esc_html__( 'Disable', 'elementor' ),
+									],
+									'desc' => esc_html__( 'Disable to turn off the AI assistant in the editor and admin pages for all users on this site.', 'elementor' ),
 								],
 							],
 						],

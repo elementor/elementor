@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
 
 import { type WidgetConfig, type WidgetsCache } from './get-atomic-widgets';
+import { getCoreVersion, isWidgetNew } from './is-widget-new';
 
 export type ElementTile = {
 	elType: string;
@@ -15,6 +16,7 @@ export type ElementTile = {
 	showInPanel?: boolean;
 	hideOnSearch?: boolean;
 	atomic?: boolean;
+	isNew?: boolean;
 	promotionType?: string;
 };
 
@@ -56,6 +58,7 @@ const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
 
 export function groupWidgets( widgets: WidgetsCache, lockedTiles: PromotionTile[] = [] ): ElementGroup[] {
 	const tilesByGroup = new Map< string, ElementTile[] >();
+	const coreVersion = getCoreVersion();
 
 	const placedTiles = [
 		...Object.entries( widgets ).map( ( [ widgetType, widget ] ) => ( {
@@ -73,6 +76,7 @@ export function groupWidgets( widgets: WidgetsCache, lockedTiles: PromotionTile[
 				showInPanel: widget.show_in_panel,
 				hideOnSearch: widget.hide_on_search,
 				atomic: !! widget.atomic,
+				isNew: isWidgetNew( widget.new_until_version, coreVersion ),
 			},
 		} ) ),
 		...lockedTiles.map( ( { tile, categories } ) => ( {

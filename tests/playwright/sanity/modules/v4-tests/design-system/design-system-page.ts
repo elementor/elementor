@@ -40,8 +40,8 @@ export default class DesignSystemPage {
 		return this.panel.getByRole( 'button', { name: 'Default styles', exact: true } );
 	}
 
-	get atomicElementsPanelHeading(): Locator {
-		return this.panel.getByRole( 'heading', { level: 2, name: 'Add', exact: true } );
+	get atomicElementsPanelTabs(): Locator {
+		return this.panel.getByRole( 'tablist', { name: 'Elements panel tabs' } );
 	}
 
 	getSidebarRailButton( name: string ): Locator {
@@ -160,6 +160,15 @@ export default class DesignSystemPage {
 
 	async closePanel(): Promise< void > {
 		await this.closeButton.click();
+		await this.panelHeading.waitFor( { state: 'hidden' } );
+	}
+
+	get unsavedChangesDialog(): Locator {
+		return this.page.getByRole( 'dialog', { name: 'You have unsaved changes' } );
+	}
+
+	async closeFromSidebarRail(): Promise< void > {
+		await this.getSidebarRailButton( 'Design System' ).click();
 		await this.panelHeading.waitFor( { state: 'hidden' } );
 	}
 

@@ -1,9 +1,9 @@
-import { Fragment } from 'react';
+import { Fragment, useId } from 'react';
 import * as React from 'react';
 import { useHasContentOnlyAccess } from '@elementor/editor-current-user';
 import { type Element, type ElementType, getWidgetsCache } from '@elementor/editor-elements';
 import { createReplaceableLocation } from '@elementor/locations';
-import { Divider, Stack, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
+import { Divider, Stack, Tab, TabPanel, Tabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useElement } from '../contexts/element-context';
@@ -57,7 +57,20 @@ const PanelTabContent = () => {
 
 	const [ storedTab, setCurrentTab ] = useStateByElement< TabValue >( 'tab', defaultComponentTab );
 	const currentTab = resolveCurrentTab( { storedTab, isPromotedElement, areDesignTabsRestricted, hasDesignTabs } );
-	const { getTabProps, getTabPanelProps, getTabsProps } = useTabs< TabValue >( currentTab );
+	const tabsId = useId();
+
+	// Controlled by the stored tab, so a tab set from outside the panel (see `focusElementPanel`) shows at once.
+	const getTabProps = ( tab: TabValue ) => ( {
+		id: `tab-${ tabsId }-${ tab }`,
+		'aria-controls': `tabpanel-${ tabsId }-${ tab }`,
+		value: tab,
+	} );
+
+	const getTabPanelProps = ( tab: TabValue ) => ( {
+		id: `tabpanel-${ tabsId }-${ tab }`,
+		'aria-labelledby': `tab-${ tabsId }-${ tab }`,
+		hidden: currentTab !== tab,
+	} );
 
 	const getDesignTabProps = ( tab: TabValue ) => ( {
 		...getTabProps( tab ),
@@ -76,13 +89,12 @@ const PanelTabContent = () => {
 						variant="fullWidth"
 						size="small"
 						sx={ { mt: 0.5 } }
-						{ ...getTabsProps() }
+						value={ currentTab }
 						onChange={ ( _: unknown, newValue: TabValue ) => {
 							if ( areDesignTabsRestricted && DESIGN_TABS.includes( newValue ) ) {
 								return;
 							}
 
-							getTabsProps().onChange( _, newValue );
 							setCurrentTab( newValue );
 						} }
 					>

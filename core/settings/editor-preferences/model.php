@@ -3,6 +3,7 @@ namespace Elementor\Core\Settings\EditorPreferences;
 
 use Elementor\Controls_Manager;
 use Elementor\Core\Settings\Base\Model as BaseModel;
+use Elementor\Modules\AtomicWidgets\StructureIndications\Structure_Indications;
 use Elementor\Modules\Checklist\Module as ChecklistModule;
 use Elementor\Plugin;
 
@@ -197,6 +198,32 @@ class Model extends BaseModel {
 				'separator' => 'before',
 			]
 		);
+
+		if ( Structure_Indications::is_enabled() ) {
+			$this->add_control(
+				'structure_indications_interactions',
+				[
+					'label' => esc_html__( 'Show Interactions in Structure', 'elementor' ),
+					'type' => Controls_Manager::SWITCHER,
+					'default' => 'yes',
+					'label_on' => esc_html__( 'Yes', 'elementor' ),
+					'label_off' => esc_html__( 'No', 'elementor' ),
+				]
+			);
+
+			if ( Structure_Indications::is_custom_css_available() ) {
+				$this->add_control(
+					'structure_indications_custom_css',
+					[
+						'label' => esc_html__( 'Show Custom CSS in Structure', 'elementor' ),
+						'type' => Controls_Manager::SWITCHER,
+						'default' => 'yes',
+						'label_on' => esc_html__( 'Yes', 'elementor' ),
+						'label_off' => esc_html__( 'No', 'elementor' ),
+					]
+				);
+			}
+		}
 
 		$this->add_control(
 			'exit_to',

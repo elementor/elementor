@@ -23,6 +23,14 @@ export const getFiredEvents = ( interactions: ElementInteractions | undefined ) 
 const getListenedEvents = ( interactions: ElementInteractions | undefined ) =>
 	getEventNames( interactions, 'event', EVENT_TRIGGER );
 
+export function getDocumentFiredEvents( excludedElementIds: ElementID[] = [] ): string[] {
+	const firedEvents = getElements()
+		.filter( ( element ) => ! excludedElementIds.includes( element.id as ElementID ) )
+		.flatMap( ( element ) => getFiredEvents( getElementInteractions( element.id as ElementID ) ) );
+
+	return [ ...new Set( firedEvents ) ];
+}
+
 export function findListenersOf(
 	firedEvents: string[],
 	excludedElementIds: ElementID[],
@@ -39,7 +47,10 @@ export function findListenersOf(
 		...remainingInteractions,
 	];
 
-	const stillFiredEvents = new Set( survivingInteractions.flatMap( getFiredEvents ) );
+	const stillFiredEvents = new Set( [
+		...getDocumentFiredEvents( excludedElementIds ),
+		...remainingInteractions.flatMap( getFiredEvents ),
+	] );
 	const listenedEvents = new Set( survivingInteractions.flatMap( getListenedEvents ) );
 
 	return [ ...new Set( firedEvents ) ].filter(

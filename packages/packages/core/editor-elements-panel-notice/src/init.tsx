@@ -4,14 +4,19 @@ import { __privateListenTo as listenTo, v1ReadyEvent } from '@elementor/editor-v
 
 import { NoticePortal } from './components/notice-portal';
 import { createNoticeView } from './utils/create-notice-view';
+import { ensureLegacyElementsPanelNoticeAreaClass } from './utils/ensure-legacy-notice-area-class';
 
-export function register( Component: React.ComponentType ) {
+const DEFAULT_NOTICE_ID = 'editor-elements-panel-notice';
+
+export function register( Component: React.ComponentType, id: string = DEFAULT_NOTICE_ID ) {
 	injectIntoTop( {
-		id: 'editor-elements-panel-notice',
+		id,
 		component: () => <NoticePortal component={ Component } />,
 	} );
 
 	listenTo( v1ReadyEvent(), () => {
+		ensureLegacyElementsPanelNoticeAreaClass();
+
 		window.elementor?.hooks?.addFilter(
 			'panel/elements/regionViews',
 			( regionViews, { notice }: Record< string, unknown > ) => {

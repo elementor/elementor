@@ -7,6 +7,7 @@ import { isPanelDragging } from '../drag-state';
 import { endTileDrag, isDraggableTile, startTileDrag } from '../utils/drag-element';
 import { type ElementTile as ElementTileData } from '../utils/group-widgets';
 import { canInsertElements, insertElement } from '../utils/insert-element';
+import { setDragPreview } from '../utils/set-drag-preview';
 
 const ICON_SIZE = 28;
 
@@ -18,11 +19,40 @@ const TITLE_SX = {
 
 export const LOCK_CLASS = 'e-atomic-tile-lock';
 const PREVIEW_CLASS = 'e-atomic-tile-preview';
+export const DRAG_PREVIEW_CLASS = 'e-atomic-tile-drag-preview';
 
-const LOCK_SX = {
+export const NEW_BADGE_CLASS = 'e-atomic-tile-new-badge';
+
+// Figma "Editor / Atomic Widget / New badge": 26x14, radius 2, 9px medium. Legacy keeps its own `.e-widget-new-badge` styles.
+const NEW_BADGE_SX = {
 	position: 'absolute',
 	top: 4,
 	insetInlineEnd: 4,
+	boxSizing: 'border-box',
+	minWidth: 26,
+	maxWidth: 'calc(100% - 8px)',
+	height: 14,
+	px: 0.5,
+	display: 'inline-flex',
+	alignItems: 'center',
+	justifyContent: 'center',
+	overflow: 'hidden',
+	textOverflow: 'ellipsis',
+	whiteSpace: 'nowrap',
+	borderRadius: '2px',
+	backgroundColor: '#EAF1FF',
+	color: '#356FDD',
+	fontSize: 9,
+	fontWeight: 500,
+	lineHeight: 1,
+	letterSpacing: 0,
+	pointerEvents: 'none',
+};
+
+const LOCK_SX = {
+	position: 'absolute',
+	top: 8,
+	insetInlineEnd: 8,
 	// `&&` doubles the generated class so (0,2,0) beats the eicons `font-size: inherit` rule regardless of order.
 	'&&': { fontSize: 14 },
 	lineHeight: 1,
@@ -74,6 +104,11 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 
 	const draggable = isDraggableTile( tile );
 
+	const onDragStart = ( event: React.DragEvent< HTMLElement > ) => {
+		setDragPreview( event, DRAG_PREVIEW_CLASS );
+		startTileDrag( tile, event );
+	};
+
 	const canFavorite = ! isLocked && !! onToggleFavorite;
 	const favoriteLabel = isFavorite
 		? __( 'Remove from Favorites', 'elementor' )
@@ -93,7 +128,7 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 			<ButtonBase
 				onClick={ onClick }
 				draggable={ draggable }
-				onDragStart={ draggable ? ( event: React.DragEvent ) => startTileDrag( tile, event ) : undefined }
+				onDragStart={ draggable ? onDragStart : undefined }
 				onDragEnd={ draggable ? endTileDrag : undefined }
 				data-nav-item="tile"
 				data-group-id={ groupId }
@@ -111,6 +146,16 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 					'&:hover, &.Mui-focusVisible': {
 						[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
 						[ `& .${ LOCK_CLASS }` ]: { color: 'promotion.main' },
+					},
+					[ `&.${ DRAG_PREVIEW_CLASS }` ]: {
+						backgroundColor: 'background.paper',
+						border: 1,
+						borderColor: 'divider',
+						boxSizing: 'border-box',
+						outline: 'none',
+						// The drag starts mid-ripple from the mousedown; keep it out of the copied ghost.
+						'& .MuiTouchRipple-root': { display: 'none' },
+						[ `& .${ PREVIEW_CLASS }` ]: { backgroundColor: 'action.selected' },
 					},
 				} }
 			>
@@ -135,6 +180,15 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 							aria-label={ __( 'Upgrade', 'elementor' ) }
 							sx={ LOCK_SX }
 						/>
+					) }
+					{ tile.isNew && ! isLocked && (
+						<Box
+							component="span"
+							className={ `${ NEW_BADGE_CLASS } e-widget-new-badge` }
+							sx={ NEW_BADGE_SX }
+						>
+							{ __( 'New', 'elementor' ) }
+						</Box>
 					) }
 					{ tile.icon ? (
 						<i className={ tile.icon } aria-hidden="true" style={ { fontSize: ICON_SIZE } } />

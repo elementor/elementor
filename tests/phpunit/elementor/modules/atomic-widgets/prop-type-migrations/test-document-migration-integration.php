@@ -2,16 +2,20 @@
 
 namespace Elementor\Tests\Phpunit\Elementor\Modules\AtomicWidgets\PropTypeMigrations;
 
+use Elementor\Core\Base\Document;
 use Elementor\Core\Documents_Manager;
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Heading\Atomic_Heading;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Image\Atomic_Image;
 use Elementor\Modules\AtomicWidgets\Elements\Div_Block\Div_Block;
 use Elementor\Modules\AtomicWidgets\Elements\Flexbox\Flexbox;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
+use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Components\Documents\Component_Overridable_Props;
 use Elementor\Modules\Components\Overridable_Schema_Extender;
 use Elementor\Modules\Components\Widgets\Component_Instance;
+use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 use Spatie\Snapshots\MatchesSnapshots;
@@ -273,6 +277,56 @@ class Test_Document_Migration_Integration extends Elementor_Test_Base {
 		$this->assertCount( 1, $document_data[0]['interactions']['items'] );
 		$this->assertEquals( 'interaction-item', $document_data[0]['interactions']['items'][0]['$$type'] );
 		$this->assertEquals( 'string', $document_data[0]['interactions']['items'][0]['value']['interaction_id']['$$type'], 'interaction_id should be migrated from old-string to string' );
+	}
+
+	/**
+	 * @dataProvider code_interactions_state_provider
+	 */
+	public function test_migration_save_preserves_last_editor_and_trust( $state ) {
+		// Arrange
+		Plugin::$instance->experiments->add_feature( Interactions_Module::get_code_interactions_experiment_data() );
+		Plugin::$instance->experiments->set_feature_default_state( Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME, $state );
+
+		$admin = $this->act_as_admin_or_network_admin();
+		$post_id = $this->factory()->post->create();
+		update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
+		update_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, wp_slash( wp_json_encode( [] ) ) );
+
+		$data = [
+			[
+				'id' => 'heading_to_migrate',
+				'elType' => 'widget',
+				'widgetType' => 'e-heading',
+				'settings' => [
+					'old-title' => [
+						'$$type' => 'html',
+						'value' => 'Title',
+					],
+				],
+			],
+		];
+
+		$document = Plugin::$instance->documents->get( $post_id, false );
+		$orchestrator = Migrations_Orchestrator::make( $this->fixtures_path );
+		$migrate_doc = new \ReflectionMethod( $orchestrator, 'migrate_doc' );
+		$migrate_doc->setAccessible( true );
+
+		$this->act_as( 'contributor' );
+
+		// Act
+		$migrate_doc->invoke( $orchestrator, $data, $document );
+
+		// Assert
+		$this->assertNotEmpty( json_decode( get_post_meta( $post_id, Document::ELEMENTOR_DATA_META_KEY, true ), true ), 'migration should have saved data' );
+		$this->assertSame( (string) $admin->ID, get_post_meta( $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, true ) );
+		$this->assertTrue( Custom_Attributes_Trust::is_post_trusted( $post_id ) );
+	}
+
+	public function code_interactions_state_provider() {
+		return [
+			'code interactions on' => [ Experiments_Manager::STATE_ACTIVE ],
+			'code interactions off' => [ Experiments_Manager::STATE_INACTIVE ],
+		];
 	}
 
 	public function test_interactions_migrations__keeps_a_code_effect_item_unchanged() {

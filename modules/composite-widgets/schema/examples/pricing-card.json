@@ -3,6 +3,7 @@
 	"version": 1,
 	"source": "code",
 	"title": "Pricing card",
+	"description": "Pricing plan card with a plan name, price, feature list and a call-to-action button.",
 	"icon": "eicon-price-table",
 	"category": "v4-elements",
 	"detachable": true,

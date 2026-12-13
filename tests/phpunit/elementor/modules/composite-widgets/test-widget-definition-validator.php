@@ -41,6 +41,30 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_validate__rejects_non_string_description() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['description'] = 1;
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'description', Definition_Error_Codes::DEFINITION_INVALID );
+	}
+
+	public function test_validate__accepts_missing_description() {
+		// Arrange.
+		$definition = $this->icon_button();
+		unset( $definition['description'] );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
 	public function test_validate__rejects_invalid_shape_and_stops() {
 		// Arrange.
 		$definition = $this->icon_button();
@@ -171,6 +195,61 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, self::LABEL_PATH . '.styles', Definition_Error_Codes::TEMPLATE_STYLE_INVALID );
 	}
 
+	public function test_validate__accepts_layer_names_and_decorative_on_parts() {
+		// Arrange.
+		$definition = $this->with_glow_part( $this->icon_button(), [
+			'title' => 'Glow',
+			'decorative' => true,
+		] );
+		$definition['template']['elements'][1]['editor_settings'] = [ 'title' => 'Button label' ];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertTrue( $result->is_valid(), $result->errors()->to_string() );
+	}
+
+	/**
+	 * @dataProvider invalid_editor_settings_provider
+	 */
+	public function test_validate__rejects_invalid_editor_settings( callable $mutate, string $path ) {
+		// Arrange.
+		$definition = $mutate( $this->with_glow_part( $this->icon_button(), [] ) );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, $path, Definition_Error_Codes::TEMPLATE_EDITOR_SETTINGS_INVALID );
+	}
+
+	public function invalid_editor_settings_provider(): array {
+		return [
+			'title on the root' => [
+				function ( array $definition ) {
+					$definition['template']['editor_settings'] = [ 'title' => 'Card' ];
+					return $definition;
+				},
+				'template.editor_settings.title',
+			],
+			'unknown editor setting' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][2]['editor_settings'] = [ 'grid_outline' => true ];
+					return $definition;
+				},
+				'template.elements.2.editor_settings.grid_outline',
+			],
+			'editor_settings that is not an object' => [
+				function ( array $definition ) {
+					$definition['template']['elements'][1]['editor_settings'] = 'Label';
+					return $definition;
+				},
+				self::LABEL_PATH . '.editor_settings',
+			],
+		];
+	}
+
 	public function test_validate__rejects_default_style_for_a_missing_part() {
 		// Arrange.
 		$definition = $this->icon_button();
@@ -285,7 +364,10 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 	public function test_validate__rejects_a_repeated_section_title() {
 		// Arrange.
 		$definition = $this->icon_button();
-		$definition['style']['sections'][] = [ 'section' => 'Button', 'fields' => [] ];
+		$definition['style']['sections'][] = [
+			'section' => 'Button',
+			'fields' => [ [ 'label' => 'Gap', 'style_prop' => 'gap', 'targets' => [ 'root' ] ] ],
+		];
 
 		// Act.
 		$result = $this->validator->validate( $definition );
@@ -316,6 +398,7 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$definition['style']['sections'][] = [ 'section' => '', 'fields' => [] ];
 		$definition['style']['sections'][] = [ 'section' => 'Icon', 'fields' => 'gap' ];
 		$definition['style']['sections'][] = 'Icon';
+		$definition['style']['sections'][] = [ 'section' => 'Icon', 'fields' => [] ];
 
 		// Act.
 		$result = $this->validator->validate( $definition );
@@ -324,6 +407,7 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'style.sections.1', Definition_Error_Codes::STYLE_SECTION_INVALID );
 		$this->assert_has_error( $result, 'style.sections.2', Definition_Error_Codes::STYLE_SECTION_INVALID );
 		$this->assert_has_error( $result, 'style.sections.3', Definition_Error_Codes::STYLE_SECTION_INVALID );
+		$this->assert_has_error( $result, 'style.sections.4', Definition_Error_Codes::STYLE_SECTION_INVALID );
 	}
 
 	public function test_validate__rejects_fields_that_are_neither_a_preset_nor_a_quick_edit() {
@@ -1048,6 +1132,21 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 			$result->errors()->all(),
 			$result->errors()->to_string()
 		);
+	}
+
+	private function with_glow_part( array $definition, array $editor_settings ): array {
+		$glow = [
+			'elType' => 'e-div-block',
+			'part' => 'glow',
+		];
+
+		if ( ! empty( $editor_settings ) ) {
+			$glow['editor_settings'] = $editor_settings;
+		}
+
+		$definition['template']['elements'][] = $glow;
+
+		return $definition;
 	}
 
 	private function icon_button(): array {

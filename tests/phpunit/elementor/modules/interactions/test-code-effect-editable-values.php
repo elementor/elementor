@@ -16,10 +16,14 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 		return [ '$$type' => 'number', 'value' => $value ];
 	}
 
+	private function size( $value ): array {
+		return [ '$$type' => 'size', 'value' => [ 'size' => $value, 'unit' => 'px' ] ];
+	}
+
 	public function test_merge__takes_the_incoming_selected_and_param_value() {
 		// Arrange.
 		$stored = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ], 0 );
-		$param = $this->create_code_effect_param( [ 'value' => $this->number( 1.8 ) ] );
+		$param = $this->create_code_effect_param( [ 'value' => $this->size( 1.8 ) ] );
 		$incoming = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $param ] ), $this->create_code_effect_option() ], 1 );
 
 		// Act.
@@ -27,7 +31,7 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 
 		// Assert.
 		$this->assertSame( $this->number( 1 ), $result['value']['selected'] );
-		$this->assertSame( $this->number( 1.8 ), $result['value']['options']['value'][0]['value']['params']['value'][0]['value']['value'] );
+		$this->assertSame( $this->size( 1.8 ), $result['value']['options']['value'][0]['value']['params']['value'][0]['value']['value'] );
 	}
 
 	public function test_merge__keeps_the_stored_code_and_param_definition() {
@@ -47,10 +51,10 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 
 	public function test_merge__matches_params_by_key_not_by_position() {
 		// Arrange.
-		$first = $this->create_code_effect_param( [ 'key' => [ '$$type' => 'string', 'value' => 'first' ], 'value' => $this->number( 1.1 ) ] );
-		$second = $this->create_code_effect_param( [ 'key' => [ '$$type' => 'string', 'value' => 'second' ], 'value' => $this->number( 1.2 ) ] );
+		$first = $this->create_code_effect_param( [ 'key' => [ '$$type' => 'string', 'value' => 'first' ], 'value' => $this->size( 1.1 ) ] );
+		$second = $this->create_code_effect_param( [ 'key' => [ '$$type' => 'string', 'value' => 'second' ], 'value' => $this->size( 1.2 ) ] );
 		$stored = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $first, $second ] ) ] );
-		$swapped_first = $this->create_code_effect_param( [ 'key' => [ '$$type' => 'string', 'value' => 'first' ], 'value' => $this->number( 1.9 ) ] );
+		$swapped_first = $this->create_code_effect_param( [ 'key' => [ '$$type' => 'string', 'value' => 'first' ], 'value' => $this->size( 1.9 ) ] );
 		$incoming = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $second, $swapped_first ] ) ] );
 
 		// Act.
@@ -58,8 +62,8 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 
 		// Assert.
 		$params = $result['value']['options']['value'][0]['value']['params']['value'];
-		$this->assertSame( $this->number( 1.9 ), $params[0]['value']['value'] );
-		$this->assertSame( $this->number( 1.2 ), $params[1]['value']['value'] );
+		$this->assertSame( $this->size( 1.9 ), $params[0]['value']['value'] );
+		$this->assertSame( $this->size( 1.2 ), $params[1]['value']['value'] );
 	}
 
 	public function test_merge__returns_the_stored_effect_for_invalid_incoming_data() {
@@ -75,7 +79,7 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 	public function test_has_same_definition__ignores_selected_param_values_and_key_order() {
 		// Arrange.
 		$stored = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ], 0 );
-		$edited_param = $this->create_code_effect_param( [ 'value' => $this->number( 1.9 ) ] );
+		$edited_param = $this->create_code_effect_param( [ 'value' => $this->size( 1.9 ) ] );
 		$incoming = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $edited_param ] ), $this->create_code_effect_option() ], 1 );
 		$incoming['value'] = array_reverse( $incoming['value'], true );
 
