@@ -22,6 +22,7 @@ import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
 	getAdminAngieSdkState,
+	getSharedAngieWidgetConfig,
 	SHARED_ANGIE_INSTANCE_ID,
 	SHARED_SDK_STATE_KEY,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
@@ -82,22 +83,7 @@ const bootSdk = () => {
 			callbacks: {
 				onToggle: saveSidebarState,
 			},
-			widgetConfig: {
-				localServers: {
-					skipLoading: true,
-				},
-				promptLibrary: {
-					enabled: false,
-				},
-				modeSwitcher: {
-					default: 'agent',
-					enabled: false,
-				},
-				userProfileMenu: {
-					enabled: isDebugMode(),
-				},
-				closeButton: 'close',
-			},
+			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 		} );
 
 		enableEndSideResize();

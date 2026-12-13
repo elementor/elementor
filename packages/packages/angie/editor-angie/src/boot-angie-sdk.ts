@@ -11,6 +11,10 @@ import {
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
+import { getSharedAngieWidgetConfig } from './shared-widget-config';
+
+export { getSharedAngieWidgetConfig } from './shared-widget-config';
+export type { AngieSharedWidgetConfig } from './shared-widget-config';
 
 export { EDITOR_ANGIE_APP_ID };
 export const EDITOR_ANGIE_CONTAINER_ID = 'elementor-editor-angie';
@@ -25,7 +29,7 @@ export const registerAngiePanelCloser = ( closer: () => void ) => {
 	closePanel = closer;
 };
 
-const isDebugMode = () => window.elementorEditorAngie?.isDebug === true;
+const isDebugMode = () => Boolean( window.elementorEditorAngie?.isDebug );
 
 const waitForAngieContainer = async () => {
 	for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
@@ -68,22 +72,7 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 	callbacks: {
 		onClose: () => closePanel(),
 	},
-	widgetConfig: {
-		localServers: {
-			skipLoading: true,
-		},
-		promptLibrary: {
-			enabled: false,
-		},
-		modeSwitcher: {
-			default: 'agent',
-			enabled: false,
-		},
-		userProfileMenu: {
-			enabled: isDebugMode(),
-		},
-		closeButton: 'close',
-	},
+	widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 } );
 
 export const openAngieIframe = () => {

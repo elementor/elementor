@@ -1,6 +1,10 @@
 import { AngieMcpSdk } from '@elementor-external/angie-sdk';
 
 export const EDITOR_ANGIE_APP_ID = 'elementor-editor-core';
+
+// Mirrored by `SHARED_ANGIE_INSTANCE_ID` in modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk.js.
+// The admin bundle cannot import this package, so the two copies are tied together by
+// `packages/packages/angie/editor-angie/src/__tests__/angie-shared-config.test.ts` instead of a shared module.
 export const SHARED_ANGIE_INSTANCE_ID = 'elementor-ai-sidebar';
 
 let sdk: AngieMcpSdk | undefined;

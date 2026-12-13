@@ -1,6 +1,11 @@
 import * as React from 'react';
 import { useEffect, useRef } from 'react';
-import { bootAngieSdk, canUseAngiePluginSidebar, EDITOR_ANGIE_CONTAINER_ID } from '@elementor/editor-angie';
+import {
+	bootAngieSdk,
+	canUseAngiePluginSidebar,
+	EDITOR_ANGIE_CONTAINER_ID,
+	openAngieIframe,
+} from '@elementor/editor-angie';
 import { closeFloatingPanel, FloatingPanelBody, useFloatingPanelStatus } from '@elementor/editor-floating-panels';
 
 import { ANGIE_PANEL_ID } from '../constants';
@@ -32,6 +37,10 @@ export default function AngiePanel() {
 		}
 
 		if ( hasRequestedBoot.current ) {
+			// The Angie SDK close button sets `aria-hidden="true"` on the container and `tabindex="-1"`
+			// on the iframe. `bootAngieSdk()` returns the cached SDK on reopen and skips `openAngieIframe()`,
+			// so re-show the sidebar here to keep it reachable for assistive tech and keyboard.
+			openAngieIframe();
 			return;
 		}
 
