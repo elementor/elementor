@@ -68,6 +68,12 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 		localServers: {
 			skipLoading: true,
 		},
+		modeSwitcher: {
+			enabled: false,
+		},
+		promptLibrary: {
+			enabled: false,
+		},
 		userProfileMenu: {
 			enabled: false,
 		},

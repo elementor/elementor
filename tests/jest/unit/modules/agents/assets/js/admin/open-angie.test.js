@@ -197,6 +197,8 @@ describe( 'openAngieWithPrompt', () => {
 			callbacks: expect.objectContaining( { onClose: expect.any( Function ) } ),
 			widgetConfig: expect.objectContaining( {
 				closeButton: 'close',
+				modeSwitcher: { enabled: false },
+				promptLibrary: { enabled: false },
 				userProfileMenu: { enabled: false },
 			} ),
 		} ) );

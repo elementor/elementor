@@ -84,6 +84,12 @@ const bootSdk = () => {
 				localServers: {
 					skipLoading: true,
 				},
+				modeSwitcher: {
+					enabled: false,
+				},
+				promptLibrary: {
+					enabled: false,
+				},
 				userProfileMenu: {
 					enabled: false,
 				},

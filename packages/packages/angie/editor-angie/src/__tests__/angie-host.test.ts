@@ -181,6 +181,12 @@ describe( 'editor angie host', () => {
 				localServers: {
 					skipLoading: true,
 				},
+				modeSwitcher: {
+					enabled: false,
+				},
+				promptLibrary: {
+					enabled: false,
+				},
 				userProfileMenu: {
 					enabled: false,
 				},
