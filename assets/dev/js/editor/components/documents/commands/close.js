@@ -31,7 +31,11 @@ export class Close extends $e.modules.CommandBase {
 				break;
 		}
 
-		$e.run( 'document/elements/deselect-all' );
+		// Deselecting with nothing selected still re-opens the default panel route, which would pull the user out of
+		// an open panel (e.g. Site content) while switching documents.
+		if ( elementor.selection.getElements().length ) {
+			$e.run( 'document/elements/deselect-all' );
+		}
 
 		await $e.internal( 'editor/documents/unload', { document } );
 
