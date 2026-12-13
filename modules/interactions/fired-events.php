@@ -42,15 +42,27 @@ class Fired_Events {
 		return $events;
 	}
 
+	public static function element_ids( array $element ): array {
+		$ids = isset( $element['id'] ) ? [ $element['id'] ] : [];
+
+		foreach ( array_filter( $element['elements'] ?? [], 'is_array' ) as $child ) {
+			$ids = array_merge( $ids, self::element_ids( $child ) );
+		}
+
+		return $ids;
+	}
+
 	private static function collect_by( array $elements, array $excluded_element_ids, callable $read_event ): array {
 		$events = [];
 
 		foreach ( $elements as $element ) {
-			if ( ! is_array( $element ) || in_array( $element['id'] ?? null, $excluded_element_ids, true ) ) {
+			if ( ! is_array( $element ) ) {
 				continue;
 			}
 
-			$events = array_merge( $events, self::get_element_events( $element, $read_event ) );
+			if ( ! in_array( $element['id'] ?? null, $excluded_element_ids, true ) ) {
+				$events = array_merge( $events, self::get_element_events( $element, $read_event ) );
+			}
 
 			if ( is_array( $element['elements'] ?? null ) ) {
 				$events = array_merge( $events, self::collect_by( $element['elements'], $excluded_element_ids, $read_event ) );

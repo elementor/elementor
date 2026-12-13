@@ -5,6 +5,7 @@ namespace Elementor\Modules\Mcp\Abilities\Appliers;
 use Closure;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Interactions\Fired_Events;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
@@ -27,18 +28,18 @@ class Interactions_Applier {
 
 	private Closure $get_item_warnings;
 
-	private Closure $user_has_unfiltered_html;
+	private Closure $can_author_code_effects;
 
 	public function __construct(
 		?Plain_Values_Resolver $plain_values_resolver = null,
 		?Closure $is_code_interactions_active = null,
 		?Closure $get_item_warnings = null,
-		?Closure $user_has_unfiltered_html = null
+		?Closure $can_author_code_effects = null
 	) {
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
 		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id );
-		$this->user_has_unfiltered_html = $user_has_unfiltered_html ?? fn() => current_user_can( 'unfiltered_html' );
+		$this->can_author_code_effects = $can_author_code_effects ?? fn() => Code_Effect_Authoring::can_author();
 	}
 
 	/**
@@ -106,6 +107,14 @@ class Interactions_Applier {
 			'error' => null,
 			'warnings' => $warnings,
 		];
+	}
+
+	public function warn_about_removed_element( array $removed_element, array $document_tree ): Warnings_Bag {
+		$warnings = Warnings_Bag::make();
+
+		$this->warn_about_orphaned_listeners( [], $document_tree, Fired_Events::element_ids( $removed_element ), $warnings );
+
+		return $warnings;
 	}
 
 	private function resolve_items( array $items, string $config_id, Warnings_Bag $warnings ): array {
@@ -217,7 +226,7 @@ class Interactions_Applier {
 	}
 
 	private function get_surviving_emitters( array $items, array $document_tree ): array {
-		if ( ( $this->user_has_unfiltered_html )() ) {
+		if ( ( $this->can_author_code_effects )() ) {
 			return $this->get_fired_events( $items );
 		}
 

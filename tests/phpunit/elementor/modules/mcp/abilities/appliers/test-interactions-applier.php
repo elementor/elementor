@@ -80,12 +80,12 @@ class Test_Interactions_Applier extends TestCase {
 		return new Plain_Values_Resolver( $registry );
 	}
 
-	private function make_applier( bool $is_code_interactions_active = true, ?Closure $get_item_warnings = null, bool $user_has_unfiltered_html = true ): Interactions_Applier {
+	private function make_applier( bool $is_code_interactions_active = true, ?Closure $get_item_warnings = null, bool $can_author_code_effects = true ): Interactions_Applier {
 		return new Interactions_Applier(
 			$this->make_plain_values_resolver(),
 			fn() => $is_code_interactions_active,
 			$get_item_warnings,
-			fn() => $user_has_unfiltered_html
+			fn() => $can_author_code_effects
 		);
 	}
 
@@ -691,5 +691,49 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertSame( [ 'item_index' => 0, 'config_id' => 'hero' ], $received );
 		$this->assertSame( 'custom_warning', $warnings[0]['code'] ?? null );
 		$this->assertSame( 'hero', $warnings[0]['config_id'] ?? null );
+	}
+
+	public function test_apply__listener_is_quiet_when_the_event_is_fired_by_a_descendant_of_the_updated_element() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'wrap' => [ 'widgetType' => 'e-div-block' ] ];
+		$document_tree = [ [
+			'id' => 'wrap',
+			'interactions' => [],
+			'elements' => $this->stored_emitter_and_listener_tree( 'ready' ),
+		] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'wrap' => [ $this->listener_interaction( 'ready' ) ] ], $document_tree );
+
+		// Assert.
+		$this->assertTrue( $result['warnings']->is_empty() );
+	}
+
+	public function test_warn_about_removed_element__returns_orphaned_warning_when_the_only_emitter_is_in_the_removed_subtree() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$tree = $this->stored_emitter_and_listener_tree( 'ready' );
+		$removed_element = [ 'id' => 'wrap', 'elements' => [ $tree[0] ] ];
+
+		// Act.
+		$warnings = $applier->warn_about_removed_element( $removed_element, $tree )->all();
+
+		// Assert.
+		$this->assertCount( 1, $warnings );
+		$this->assertSame( 'interaction_event_orphaned', $warnings[0]['code'] ?? null );
+	}
+
+	public function test_warn_about_removed_element__is_quiet_when_the_listeners_are_removed_too() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$tree = $this->stored_emitter_and_listener_tree( 'ready' );
+		$removed_element = [ 'id' => 'wrap', 'elements' => $tree ];
+
+		// Act.
+		$warnings = $applier->warn_about_removed_element( $removed_element, $tree );
+
+		// Assert.
+		$this->assertTrue( $warnings->is_empty() );
 	}
 }
