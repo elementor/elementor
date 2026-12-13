@@ -15,6 +15,35 @@ describe( 'useCloseOnEscape', () => {
 		expect( close ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'consumes Escape so the global shortcut does not exit the panel too', () => {
+		const globalShortcut = jest.fn();
+
+		document.addEventListener( 'keydown', globalShortcut );
+
+		renderHook( () => useCloseOnEscape( { isOpen: true, close: jest.fn() } ) );
+
+		pressKey( 'Escape' );
+
+		expect( globalShortcut ).not.toHaveBeenCalled();
+
+		document.removeEventListener( 'keydown', globalShortcut );
+	} );
+
+	it( 'also swallows the matching keyup', () => {
+		const globalKeyUp = jest.fn();
+
+		document.addEventListener( 'keyup', globalKeyUp );
+
+		renderHook( () => useCloseOnEscape( { isOpen: true, close: jest.fn() } ) );
+
+		pressKey( 'Escape' );
+		document.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Escape', bubbles: true } ) );
+
+		expect( globalKeyUp ).not.toHaveBeenCalled();
+
+		document.removeEventListener( 'keyup', globalKeyUp );
+	} );
+
 	it( 'ignores other keys', () => {
 		const close = jest.fn();
 

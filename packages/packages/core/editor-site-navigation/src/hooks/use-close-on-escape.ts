@@ -3,7 +3,8 @@ import { type PopupState } from '@elementor/ui';
 
 /**
  * These popovers open without moving focus into them, so MUI never sees the Escape key.
- * Close the popover from the document instead.
+ * Close the popover from the window instead, and consume the key so the editor's global Esc shortcut
+ * doesn't also exit the panel (it would otherwise run after the popover is already gone).
  * @param popupState
  */
 export function useCloseOnEscape( popupState: Pick< PopupState, 'close' | 'isOpen' > ) {
@@ -14,14 +15,29 @@ export function useCloseOnEscape( popupState: Pick< PopupState, 'close' | 'isOpe
 			return;
 		}
 
-		const onKeyDown = ( event: KeyboardEvent ) => {
-			if ( event.key === 'Escape' && ! event.defaultPrevented ) {
-				close();
+		const onKeyUp = ( event: KeyboardEvent ) => {
+			if ( event.key === 'Escape' ) {
+				event.stopImmediatePropagation();
 			}
+
+			window.removeEventListener( 'keyup', onKeyUp, true );
 		};
 
-		document.addEventListener( 'keydown', onKeyDown );
+		const onKeyDown = ( event: KeyboardEvent ) => {
+			if ( event.key !== 'Escape' || event.defaultPrevented ) {
+				return;
+			}
 
-		return () => document.removeEventListener( 'keydown', onKeyDown );
+			event.stopImmediatePropagation();
+			window.addEventListener( 'keyup', onKeyUp, true );
+			close();
+		};
+
+		window.addEventListener( 'keydown', onKeyDown, true );
+
+		return () => {
+			window.removeEventListener( 'keydown', onKeyDown, true );
+			window.removeEventListener( 'keyup', onKeyUp, true );
+		};
 	}, [ isOpen, close ] );
 }
