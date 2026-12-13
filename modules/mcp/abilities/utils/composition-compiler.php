@@ -33,6 +33,7 @@ final class Composition_Compiler {
 
 	private const DEFAULT_PARENT_ID = 'document';
 	private const DEFAULT_MODE = 'append';
+	private const MODE_REPLACE_CHILDREN = 'replace_children';
 	private const DOCUMENT_ROOT_WRAPPER = 'e-div-block';
 	private const DOCUMENT_ROOT_V3_WRAPPER = 'container';
 
@@ -168,7 +169,7 @@ final class Composition_Compiler {
 		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
 		Grid_Empty_Rows_Warnings::report( $index, $warnings );
 
-		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ) )['warnings'] );
+		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $this->get_surviving_tree( $document_tree, $parent_id, $mode ) )['warnings'] );
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
@@ -733,13 +734,41 @@ final class Composition_Compiler {
 		return AtomicWidgetsModule::instance()->get_settings_plain_values_resolver();
 	}
 
+	private function get_surviving_tree( array $document_tree, string $parent_id, string $mode ): array {
+		if ( self::MODE_REPLACE_CHILDREN !== $mode ) {
+			return $document_tree;
+		}
+
+		if ( self::DEFAULT_PARENT_ID === $parent_id ) {
+			return [];
+		}
+
+		return array_map(
+			function ( $element ) use ( $parent_id ) {
+				if ( ! is_array( $element ) ) {
+					return $element;
+				}
+
+				if ( ( $element['id'] ?? null ) === $parent_id ) {
+					$element['elements'] = [];
+				} elseif ( is_array( $element['elements'] ?? null ) ) {
+					$element['elements'] = $this->get_surviving_tree( $element['elements'], $parent_id, self::MODE_REPLACE_CHILDREN );
+				}
+
+				return $element;
+			},
+			$document_tree
+		);
+	}
+
 	/**
 	 * @param array<string, array&>            $index
 	 * @param array<string, array<int, array>> $interactions
+	 * @param array                            $document_tree
 	 *
 	 * @return array{error: null, warnings: Warnings_Bag}
 	 */
-	private function apply_interactions( array &$index, array $interactions ): array {
+	private function apply_interactions( array &$index, array $interactions, array $document_tree ): array {
 		if ( empty( $interactions ) ) {
 			return [
 				'error' => null,
@@ -759,7 +788,7 @@ final class Composition_Compiler {
 
 		$applier = new Interactions_Applier( $this->get_plain_values_resolver() );
 
-		return $applier->apply( $index, $interactions );
+		return $applier->apply( $index, $interactions, $document_tree );
 	}
 
 	private function create_global_classes_repository(): Global_Classes_Repository {
