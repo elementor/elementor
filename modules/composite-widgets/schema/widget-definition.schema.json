@@ -271,6 +271,7 @@
 				"fields": {
 					"type": "array",
 					"description": "Presets and quick edits, in panel order. Preset ids are unique across sections, and a definition has at most 5 presets across sections.",
+					"minItems": 1,
 					"items": {
 						"oneOf": [
 							{ "$ref": "#/definitions/preset" },

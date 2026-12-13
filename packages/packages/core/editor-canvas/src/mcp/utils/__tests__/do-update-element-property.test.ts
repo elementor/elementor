@@ -80,7 +80,7 @@ describe( 'doUpdateElementProperty', () => {
 		jest.mocked( Schema.validatePropValue ).mockReturnValue( {
 			jsonSchema: EXPECTED_JSON_SCHEMA_SNIPPET,
 			valid: false,
-			errorMessages: 'error',
+			errorMessages: 'Error at value: is not one of enum values: click,hover',
 			errors: [],
 		} );
 
@@ -100,6 +100,8 @@ describe( 'doUpdateElementProperty', () => {
 		// Assert
 		expect( thrown ).toBeInstanceOf( Error );
 		expect( ( thrown as Error ).message ).toMatch( /Invalid PropValue/ );
+		expect( ( thrown as Error ).message ).toContain( `"${ PROPERTY_NAME }"` );
+		expect( ( thrown as Error ).message ).toContain( 'is not one of enum values: click,hover' );
 		expect( ( thrown as Error ).message ).toContain( ELEMENT_ID );
 		expect( ( thrown as Error ).message ).toContain( PROP_SCHEMA_ENTRY.key );
 		expect( ( thrown as Error ).message ).toContain( EXPECTED_JSON_SCHEMA_SNIPPET );

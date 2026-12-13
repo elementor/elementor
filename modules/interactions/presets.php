@@ -60,6 +60,7 @@ class Presets {
 			'repeat' => self::DEFAULT_REPEAT,
 			'start' => self::DEFAULT_START,
 			'end' => self::DEFAULT_END,
+			'codeEffectOnlyTriggers' => self::CODE_EFFECT_ONLY_TRIGGERS,
 		];
 	}
 }

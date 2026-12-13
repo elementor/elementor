@@ -4,6 +4,9 @@ namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Element_Types;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
+use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Part_Classes;
@@ -17,13 +20,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The atomic widget markers in the page structure: `widget` on an instance root (with its preset choice), `part` and
- * `slot` on its atoms, `repeater` on the root of each repeater item, and each part's `widget_styles`.
+ * `slot` on its atoms, `repeater` on the root of each repeater item, `submenu` on each Menu entry, and each part's `widget_styles`.
  */
 class Widget_Structure_View {
 
 	const UNAVAILABLE_KEY = 'unavailable';
 	const UNAVAILABLE_PRO_REQUIRED = 'pro_required';
 	const REPEATER_KEY = 'repeater';
+	const SUBMENU_KEY = 'submenu';
 	const WIDGET_STYLES_KEY = 'widget_styles';
 	const PRESETS_KEY = 'presets';
 	const STYLES_KEY = 'styles';
@@ -80,6 +84,10 @@ class Widget_Structure_View {
 
 		if ( isset( $repeater_item_ids[ $node['id'] ?? '' ] ) ) {
 			$skeleton[ self::REPEATER_KEY ] = $repeater_item_ids[ $node['id'] ];
+		}
+
+		if ( Menu_Element_Types::ENTRY === Nesting_Guard::get_type( $node ) ) {
+			$skeleton[ self::SUBMENU_KEY ] = Menu_Structure_Guard::is_submenu_on( $node );
 		}
 
 		return $skeleton;

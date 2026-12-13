@@ -17,6 +17,12 @@ class Style_States {
 	const CURRENT_ANCESTOR = 'e--current-ancestor';
 	const EXPANDED = 'e--expanded';
 
+	const MENU_ITEM_STATE_ALIASES = [
+		'current' => self::CURRENT,
+		'current-ancestor' => self::CURRENT_ANCESTOR,
+		'expanded' => self::EXPANDED,
+	];
+
 	private static function get_pseudo_states(): array {
 		return [
 			self::HOVER,

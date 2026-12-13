@@ -208,6 +208,7 @@ final class Composition_Compiler {
 
 		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
 		$subtrees = $this->apply_omissions( $nesting, $dom, $xml_parser, $warnings, $omitted );
+		$subtrees = $this->seed_empty_toggle_states( $subtrees, $dom, $xml_parser, $warnings, $label );
 
 		return [
 			'elements' => $subtrees,
@@ -339,6 +340,71 @@ final class Composition_Compiler {
 				$parent->appendChild( $added );
 			}
 		}
+	}
+
+	private function seed_empty_toggle_states( array $nodes, \DOMDocument $dom, Xml_Parser $xml_parser, Warnings_Bag $warnings, callable $label ): array {
+		$reconciler = new Menu_Submenu_Reconciler();
+		$changes = [];
+
+		$nodes = $this->seed_toggle_states_in( $nodes, [], $reconciler, $changes, $warnings, $label );
+		$this->sync_submenu_layers_to_dom( $changes, $dom, $xml_parser );
+
+		return $nodes;
+	}
+
+	/**
+	 * @param array[]                 $nodes      Element nodes to seed.
+	 * @param array                   $path       Path of the parent node.
+	 * @param Menu_Submenu_Reconciler $reconciler Reconciler that owns the menu layers.
+	 * @param array[]                 $changes    Added default icons, mirrored into the XML like reconciler changes.
+	 * @param Warnings_Bag            $warnings   Warnings collected during the build.
+	 * @param callable                $label      Resolves an element id for a warning.
+	 *
+	 * @return array[]
+	 */
+	private function seed_toggle_states_in( array $nodes, array $path, Menu_Submenu_Reconciler $reconciler, array &$changes, Warnings_Bag $warnings, callable $label ): array {
+		foreach ( $nodes as $index => $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+
+			$node_path = array_merge( $path, [ $index ] );
+
+			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
+				$nodes[ $index ]['elements'] = $this->seed_toggle_states_in( $node['elements'], $node_path, $reconciler, $changes, $warnings, $label );
+			}
+
+			$type = Nesting_Guard::get_type( $node );
+			if ( ! in_array( $type, [ Menu_Structure_Guard::TOGGLE_CLOSED, Menu_Structure_Guard::TOGGLE_OPEN ], true ) || ! empty( $node['elements'] ) ) {
+				continue;
+			}
+
+			$icon_children = $reconciler->build_default_children( $type );
+			if ( empty( $icon_children ) ) {
+				continue;
+			}
+
+			$nodes[ $index ]['elements'] = $icon_children;
+
+			foreach ( $icon_children as $position => $child ) {
+				$changes[] = [
+					'kind' => Menu_Submenu_Reconciler::CHANGE_ADDED,
+					'parent_path' => $node_path,
+					'index' => $position,
+					'node' => $child,
+				];
+			}
+
+			$element_id = $label( $node );
+			$warnings->add(
+				Menu_Structure_Guard::CODE_TOGGLE_ICON_ADDED,
+				/* translators: %1$s: menu toggle element tag, e.g. e-menu-toggle-closed. */
+				sprintf( __( 'The <%1$s> of a Menu had no icon, so the default icon was added.', 'elementor' ), $type ),
+				'' !== $element_id ? $element_id : null
+			);
+		}
+
+		return $nodes;
 	}
 
 	private function create_dom_element( \DOMDocument $dom, array $node ): \DOMElement {
