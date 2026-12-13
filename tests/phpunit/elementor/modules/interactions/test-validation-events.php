@@ -218,6 +218,19 @@ class Test_Validation_Events extends Elementor_Test_Base {
 		$this->assertSame( 'menu-open', $saved[0]['value']['animation']['value']['event']['value'] );
 	}
 
+	public function test_sanitize__restores_the_stored_event_of_a_listener_that_arrives_with_an_invalid_one() {
+		// Arrange.
+		$stored = $this->listener( '1', 'menu-open' );
+		$incoming = $this->listener( '1', 'not a valid name' );
+
+		// Act.
+		$result = ( new Validation( [ '1' => $stored ] ) )->sanitize( [ 'elements' => [ $this->element( 'a', [ $incoming ] ) ] ] );
+
+		// Assert.
+		$saved = $this->saved_items( $result['elements'][0] );
+		$this->assertSame( 'menu-open', $saved[0]['value']['animation']['value']['event']['value'] );
+	}
+
 	public function test_sanitize__a_copy_that_fires_nothing_does_not_take_the_event_of_a_stored_emitter() {
 		// Arrange.
 		$stored = [ 'open' => $this->emitter( 'open', 'menu-open' ) ];

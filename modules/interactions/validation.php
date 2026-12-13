@@ -189,7 +189,7 @@ class Validation {
 			$animation[ Event_Value::FIRES_EVENT_KEY ] = $stored_animation[ Event_Value::FIRES_EVENT_KEY ];
 		}
 
-		if ( $this->is_same_interaction( $item, $stored_item ) && ! isset( $animation[ Event_Value::EVENT_KEY ] ) && isset( $stored_animation[ Event_Value::EVENT_KEY ] ) ) {
+		if ( $this->is_same_interaction( $item, $stored_item ) && null === Event_Value::get_listened_event( $item['value'] ) && isset( $stored_animation[ Event_Value::EVENT_KEY ] ) ) {
 			$animation[ Event_Value::EVENT_KEY ] = $stored_animation[ Event_Value::EVENT_KEY ];
 		}
 
