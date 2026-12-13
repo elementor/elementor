@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { renderWithTheme } from 'test-utils';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { type Post } from '../../../../../types';
 import Delete, { DeleteDialog } from '../delete';
@@ -54,8 +54,10 @@ describe( '@elementor/editor-site-navigation/pages-panel-actions - Delete', () =
 		expect( closeMenu ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'should tell the user the page moves to Trash and run the delete action', () => {
-		renderWithTheme( <DeleteDialog post={ post } onClose={ jest.fn() } /> );
+	it( 'should tell the user the page moves to Trash, run the delete action and close', async () => {
+		const onClose = jest.fn();
+
+		renderWithTheme( <DeleteDialog post={ post } onClose={ onClose } /> );
 
 		expect( screen.getByText( 'Delete "Test Page"?' ) ).toBeInTheDocument();
 		expect(
@@ -70,6 +72,8 @@ describe( '@elementor/editor-site-navigation/pages-panel-actions - Delete', () =
 
 		expect( mockMutateAsync ).toHaveBeenCalledTimes( 1 );
 		expect( mockMutateAsync ).toHaveBeenCalledWith( post.id );
+
+		await waitFor( () => expect( onClose ).toHaveBeenCalledTimes( 1 ) );
 	} );
 
 	it( 'should render Delete disabled when post is homepage', () => {

@@ -63,6 +63,7 @@ export function DeleteDialog( { post, onClose }: { post: Post; onClose: () => vo
 	const deletePage = async () => {
 		try {
 			await deletePost.mutateAsync( post.id );
+			onClose();
 		} catch {
 			setError();
 			onClose();

@@ -184,7 +184,10 @@ export function hasOpenEscapeOverlay() {
 	return Array.from( document.querySelectorAll( OPEN_OVERLAY_SELECTOR ) ).some( ( element ) => {
 		const style = element.ownerDocument.defaultView.getComputedStyle( element );
 
-		return 'none' !== style.display && 'hidden' !== style.visibility;
+		// A closed MUI portal can stay mounted (keepMounted) with aria-hidden or visibility hidden.
+		return 'true' !== element.getAttribute( 'aria-hidden' ) &&
+			'none' !== style.display &&
+			'hidden' !== style.visibility;
 	} );
 }
 

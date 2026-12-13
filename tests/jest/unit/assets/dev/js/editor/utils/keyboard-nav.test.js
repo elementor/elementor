@@ -295,6 +295,12 @@ describe( 'keyboard-nav - hasOpenEscapeOverlay', () => {
 		expect( hasOpenEscapeOverlay() ).toBe( true );
 	} );
 
+	it( 'ignores a closed overlay that stays mounted with aria-hidden', () => {
+		document.body.innerHTML = '<div class="MuiPopover-root" aria-hidden="true"></div>';
+
+		expect( hasOpenEscapeOverlay() ).toBe( false );
+	} );
+
 	it( 'ignores an overlay that is hidden', () => {
 		document.body.innerHTML = '<div class="MuiPopover-root" style="visibility: hidden"></div>';
 
