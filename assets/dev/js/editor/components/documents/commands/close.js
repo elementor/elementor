@@ -4,7 +4,7 @@ export class Close extends $e.modules.CommandBase {
 	}
 
 	async apply( args ) {
-		const { id, mode, onClose } = args,
+		const { id, mode, onClose, shouldNavigateToDefaultRoute = true } = args,
 			document = elementor.documents.get( id );
 
 		// Already closed.
@@ -32,8 +32,8 @@ export class Close extends $e.modules.CommandBase {
 		}
 
 		// Deselecting with nothing selected still re-opens the default panel route, which would pull the user out of
-		// an open panel (e.g. Site content) while switching documents.
-		if ( elementor.selection.getElements().length ) {
+		// an open panel (e.g. Site content) while switching documents. Only skip it when the caller asked to stay.
+		if ( shouldNavigateToDefaultRoute || elementor.selection.getElements().length ) {
 			$e.run( 'document/elements/deselect-all' );
 		}
 
