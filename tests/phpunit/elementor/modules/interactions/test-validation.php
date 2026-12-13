@@ -1,6 +1,6 @@
 <?php
 
-use PHPUnit\Framework\TestCase;
+use ElementorEditorTesting\Elementor_Test_Base;
 
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Interactions\Presets;
@@ -16,7 +16,13 @@ require_once __DIR__ . '/utils.php';
  * @group Elementor\Modules\Interactions\Validations
  *
  */
-class Test_Validation extends TestCase {
+class Test_Validation extends Elementor_Test_Base {
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->act_as_admin();
+	}
 	use Interactions_Utils;
 
 	private const SELECTED_OUT_OF_RANGE = Code_Effect_Options_Prop_Type::MAX_OPTIONS;

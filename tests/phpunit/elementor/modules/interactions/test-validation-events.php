@@ -3,7 +3,7 @@
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Interactions\Props\Animation_Preset_Prop_Type;
 use Elementor\Modules\Interactions\Validation;
-use PHPUnit\Framework\TestCase;
+use ElementorEditorTesting\Elementor_Test_Base;
 
 require_once __DIR__ . '/utils.php';
 
@@ -12,7 +12,13 @@ require_once __DIR__ . '/utils.php';
  * @group Elementor\Modules\Interactions
  * @group Elementor\Modules\Interactions\Validations
  */
-class Test_Validation_Events extends TestCase {
+class Test_Validation_Events extends Elementor_Test_Base {
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->act_as_admin();
+	}
 	use Interactions_Utils;
 
 	private const EVENT = 'menu-open';
@@ -209,5 +215,30 @@ class Test_Validation_Events extends TestCase {
 		// Assert.
 		$saved = $this->saved_items( $result['elements'][0] );
 		$this->assertSame( 'menu-open', $saved[0]['value']['animation']['value']['event']['value'] );
+	}
+
+	public function test_sanitize__a_copy_that_fires_nothing_does_not_take_the_event_of_a_stored_emitter() {
+		// Arrange.
+		$stored = [ 'open' => $this->emitter( 'open', 'menu-open' ) ];
+		$copy = $this->code_item( 'temp-1', 'click', [] );
+
+		// Act.
+		$result = ( new Validation( $stored ) )->sanitize( [ 'elements' => [ $this->element( 'a', [ $copy ] ) ] ] );
+
+		// Assert.
+		$this->assertSame( [], $this->saved_items( $result['elements'][0] ) );
+	}
+
+	public function test_sanitize__keeps_a_copy_of_a_non_emitter_without_an_event() {
+		// Arrange.
+		$stored = [ 'plain' => $this->code_item( 'plain', 'click', [] ), 'open' => $this->emitter( 'open', 'menu-open' ) ];
+		$copy = $this->code_item( 'temp-1', 'click', [] );
+
+		// Act.
+		$result = ( new Validation( $stored ) )->sanitize( [ 'elements' => [ $this->element( 'a', [ $copy ] ) ] ] );
+
+		// Assert.
+		$saved = $this->saved_items( $result['elements'][0] );
+		$this->assertArrayNotHasKey( 'fires_event', $saved[0]['value']['animation']['value'] );
 	}
 }

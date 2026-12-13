@@ -218,12 +218,12 @@ class Validation {
 
 	private function prefer_same_fired_event( array $stored_items, ?string $fired_event ): ?array {
 		foreach ( $stored_items as $stored_item ) {
-			if ( null !== $fired_event && Event_Value::get_fired_event( $stored_item['value'] ?? [] ) === $fired_event ) {
+			if ( Event_Value::get_fired_event( $stored_item['value'] ?? [] ) === $fired_event ) {
 				return $stored_item;
 			}
 		}
 
-		return empty( $stored_items ) ? null : reset( $stored_items );
+		return null;
 	}
 
 	private function get_code_effect( array $item ): array {

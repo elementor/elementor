@@ -1,13 +1,19 @@
 <?php
 
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
-use PHPUnit\Framework\TestCase;
+use ElementorEditorTesting\Elementor_Test_Base;
 
 /**
  * @group Elementor\Modules
  * @group Elementor\Modules\Interactions
  */
-class Test_Code_Effect_Authoring extends TestCase {
+class Test_Code_Effect_Authoring extends Elementor_Test_Base {
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->act_as_admin();
+	}
 
 	public function test_is_active__returns_false_outside_of_run() {
 		// Act & Assert.
@@ -48,5 +54,16 @@ class Test_Code_Effect_Authoring extends TestCase {
 		// Assert.
 		$this->assertTrue( $thrown );
 		$this->assertFalse( Code_Effect_Authoring::is_active() );
+	}
+
+	public function test_is_active__returns_false_inside_run_for_a_user_without_unfiltered_html() {
+		// Arrange.
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'author' ] ) );
+
+		// Act.
+		$result = Code_Effect_Authoring::run( fn() => Code_Effect_Authoring::is_active() );
+
+		// Assert.
+		$this->assertFalse( $result );
 	}
 }
