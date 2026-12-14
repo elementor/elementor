@@ -7,6 +7,7 @@ import AccountContentA from '../components/account-content-a';
 import AccountContentB from '../components/account-content-b';
 import { safeDispatchEvent } from '../utils/utils';
 import { OnboardingEventTracking, ONBOARDING_STORAGE_KEYS } from '../utils/onboarding-event-tracking';
+import { getNextStep } from '../utils/flow';
 import {
 	buildDisconnectedPageTexts,
 	getLegacyAccountScreenConfig,
@@ -15,9 +16,9 @@ import {
 export default function Account() {
 	const { state, updateState, getStateObjectToUpdate } = useContext( OnboardingContext ),
 		[ noticeState, setNoticeState ] = useState( null ),
-		nextStep = getNextStep(),
-		navigate = useNavigate(),
 		pageId = 'account',
+		nextStep = getNextStep( pageId, state ),
+		navigate = useNavigate(),
 		actionButtonRef = useRef(),
 		alreadyHaveAccountLinkRef = useRef();
 
@@ -186,14 +187,6 @@ export default function Account() {
 		OnboardingEventTracking.sendStepEndState( 1 );
 		navigate( 'onboarding/' + nextStep );
 	};
-
-	function getNextStep() {
-		if ( ! state.isHelloThemeActivated ) {
-			return 'hello';
-		}
-
-		return elementorAppConfig.onboarding.experiment ? 'chooseFeatures' : 'siteName';
-	}
 
 	const connectFailureCallback = () => {
 		elementorCommon.events.dispatchEvent( {
