@@ -106,6 +106,7 @@ class Test_Background_Position_Property_Converter extends TestCase {
 			'unknown keyword'    => [ 'middle middle' ],
 			'single var'         => [ 'var(--bg-position)' ],
 			'single env'         => [ 'env(safe-area-inset-left)' ],
+			'non-position unit'  => [ '90deg 2s' ],
 		];
 	}
 

@@ -131,6 +131,10 @@ class Test_Object_Position_Property_Converter extends TestCase {
 			'length with horizontal keyword'     => [ '50% left' ],
 			'single var'                         => [ 'var(--object-position)' ],
 			'single env'                         => [ 'env(safe-area-inset-left)' ],
+			'angle unit'                         => [ '90deg' ],
+			'time unit pair'                     => [ '2s 3ms' ],
+			'grid fr unit'                       => [ '1fr 2fr' ],
+			'unsupported viewport unit'          => [ '10vmin 20vmax' ],
 		];
 	}
 

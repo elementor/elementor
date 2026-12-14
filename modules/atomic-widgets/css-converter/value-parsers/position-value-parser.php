@@ -130,7 +130,7 @@ class Position_Value_Parser {
 	private static function parse_size( string $token ): ?array {
 		$parsed = Size_Value_Parser::parse( $token );
 
-		if ( null === $parsed || Size_Constants::UNIT_AUTO === $parsed['unit'] ) {
+		if ( null === $parsed || ! in_array( $parsed['unit'], Size_Constants::position(), true ) ) {
 			return null;
 		}
 
