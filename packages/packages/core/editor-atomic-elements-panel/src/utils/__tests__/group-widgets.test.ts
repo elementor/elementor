@@ -289,9 +289,11 @@ describe( 'groupWidgets', () => {
 			] );
 		} );
 
-		it( 'should keep the drop data and mark registered tiles as not favoritable', () => {
+		it( 'should keep the registered tile data as registered', () => {
 			// Act.
-			const groups = groupWidgets( {}, [], [ registered( 'elementor/icon-button', 'basic' ) ] );
+			const groups = groupWidgets( {}, [], [
+				{ ...registered( 'elementor/icon-button', 'basic' ), favoritable: false },
+			] );
 
 			// Assert.
 			expect( groups[ 0 ].tiles[ 0 ] ).toEqual( {

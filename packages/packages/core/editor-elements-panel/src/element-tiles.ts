@@ -8,6 +8,11 @@ export type RegisteredElementTile = {
 	keywords?: string[];
 	groupId: string;
 	custom?: Record< string, unknown >;
+	favoritable?: boolean;
+	editable?: boolean;
+	showInPanel?: boolean;
+	hideOnSearch?: boolean;
+	isNew?: boolean;
 };
 
 const registry = new Map< string, RegisteredElementTile[] >();

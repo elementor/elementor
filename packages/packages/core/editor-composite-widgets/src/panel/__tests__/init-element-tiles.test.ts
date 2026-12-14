@@ -51,6 +51,7 @@ describe( 'initElementTiles', () => {
 			icon: 'eicon-button',
 			keywords: [ 'cta' ],
 			groupId: CONTENT_GROUP_ID,
+			favoritable: false,
 			custom: { originalWidget: 'e-flexbox', compositeWidgetId: ICON_BUTTON_ID },
 		} );
 	} );

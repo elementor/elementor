@@ -51,6 +51,7 @@ export function toTile( definition: CompositeWidgetDefinition ): RegisteredEleme
 		icon: definition.icon,
 		keywords: definition.keywords,
 		groupId: CONTENT_GROUP_ID,
+		favoritable: false,
 		custom,
 	};
 }

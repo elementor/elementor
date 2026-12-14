@@ -59,8 +59,8 @@ const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
 ];
 
 /**
- * Registered tiles (e.g. built-in composite widgets) are not widget types, so they name their own group and
- * can't be favorited: favorites are stored on the widgets cache.
+ * Registered tiles are not widget types, so they name their own group and are placed as registered.
+ * Favorites are stored on the widgets cache, so registrants should pass `favoritable: false`.
  */
 export function groupWidgets(
 	widgets: WidgetsCache,
@@ -95,7 +95,7 @@ export function groupWidgets(
 		} ) ),
 		...registeredTiles.map( ( { groupId, ...tile } ) => ( {
 			groupId: resolveRegisteredGroupId( groupId ),
-			tile: { ...tile, favoritable: false },
+			tile,
 		} ) ),
 	];
 
