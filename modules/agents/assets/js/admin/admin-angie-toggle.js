@@ -72,3 +72,7 @@ export const bindAdminBarAngieToggle = () => {
 };
 
 bindAdminBarAngieToggle();
+
+window.elementorAdminAngieSetup = {
+	maybeShowSetupSidebar,
+};
