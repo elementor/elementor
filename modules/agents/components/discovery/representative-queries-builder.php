@@ -21,13 +21,27 @@ class Representative_Queries_Builder {
 			return [];
 		}
 
+		$groups = [
+			$this->get_site_overview_queries(),
+			$this->get_navigation_queries(),
+			$this->get_category_queries(),
+			$this->get_woocommerce_queries(),
+			$this->get_contact_query(),
+		];
+
 		$queries = [];
 
-		$queries = array_merge( $queries, $this->get_site_overview_queries() );
-		$queries = array_merge( $queries, $this->get_navigation_queries() );
-		$queries = array_merge( $queries, $this->get_category_queries() );
-		$queries = array_merge( $queries, $this->get_woocommerce_queries() );
-		$queries = array_merge( $queries, $this->get_contact_query() );
+		foreach ( $groups as $group ) {
+			if ( ! empty( $group ) ) {
+				$queries[] = $group[0];
+			}
+		}
+
+		foreach ( $groups as $group ) {
+			foreach ( array_slice( $group, 1 ) as $query ) {
+				$queries[] = $query;
+			}
+		}
 
 		return $queries;
 	}
@@ -74,6 +88,22 @@ class Representative_Queries_Builder {
 			'blog_public'  => get_option( 'blog_public' ),
 		];
 
+		/**
+		 * Filters the representative queries for an ARD catalog entry.
+		 *
+		 * The returned list is capped to 5 queries after this filter runs
+		 * (see Representative_Queries_Builder::MAX_QUERIES). Filters that
+		 * must survive the cap should prepend their queries.
+		 *
+		 * @param string[] $queries    Representative queries before sanitization and capping.
+		 * @param string   $entry_type Entry type string (e.g. 'llms.txt', 'openapi', 'mcp').
+		 * @param array{
+		 *     identifier: string,
+		 *     site_name: string,
+		 *     has_woo: bool,
+		 *     blog_public: mixed
+		 * } $context Context about the entry and site.
+		 */
 		$filtered = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_type, $context );
 
 		if ( ! is_array( $filtered ) ) {

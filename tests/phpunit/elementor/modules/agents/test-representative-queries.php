@@ -212,10 +212,89 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$builder->set_woocommerce_active( true );
 		$builder->set_mock_product_categories( [ $mock_category ] );
 
-		$queries = $builder->build_queries_for_site();
+		$raw_queries = $builder->build_queries_for_site();
+		$queries     = $builder->apply_filter_and_finalize( $raw_queries, 'test-id', 'llms.txt' );
 
 		$queries_string = implode( ' ', $queries );
 		$this->assertStringContainsString( 'sell', $queries_string );
+	}
+
+	public function test_store_queries_keep_sell_and_contact_after_cap() {
+		update_option( 'blogname', 'Store Cap Site' );
+		update_option( 'blogdescription', 'A shop with many query groups' );
+
+		$this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'About',
+			'post_status' => 'publish',
+		] );
+
+		$this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'Services',
+			'post_status' => 'publish',
+		] );
+
+		$this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'Contact',
+			'post_name'   => 'contact',
+			'post_status' => 'publish',
+		] );
+
+		$cat_one = $this->factory()->category->create( [
+			'name' => 'News',
+			'slug' => 'news-store-cap',
+		] );
+
+		$cat_two = $this->factory()->category->create( [
+			'name' => 'Guides',
+			'slug' => 'guides-store-cap',
+		] );
+
+		$this->factory()->post->create( [
+			'post_title'    => 'News Post',
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_one ],
+		] );
+
+		$this->factory()->post->create( [
+			'post_title'    => 'Guide Post',
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_two ],
+		] );
+
+		$mock_product_cat = (object) [
+			'term_id' => 901,
+			'name'    => 'Gadgets',
+			'slug'    => 'gadgets-store-cap',
+			'count'   => 3,
+		];
+
+		$builder = new Testable_Representative_Queries_Builder();
+		$builder->set_woocommerce_active( true );
+		$builder->set_mock_product_categories( [ $mock_product_cat ] );
+
+		$raw_queries = $builder->build_queries_for_site();
+		$queries     = $builder->apply_filter_and_finalize( $raw_queries, 'test-id', 'llms.txt' );
+
+		$this->assertCount( 5, $queries );
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'sell', $queries_string );
+		$this->assertStringContainsString( 'How to contact', $queries_string );
+	}
+
+	public function test_sparse_site_keeps_what_can_i_find_query() {
+		update_option( 'blogname', 'Sparse Site' );
+		update_option( 'blogdescription', 'A quiet corner of the web' );
+
+		$builder = new Representative_Queries_Builder();
+		$raw_queries = $builder->build_queries_for_site();
+		$queries     = $builder->apply_filter_and_finalize( $raw_queries, 'test-id', 'llms.txt' );
+
+		$queries_string = implode( ' ', $queries );
+		$this->assertStringContainsString( 'What can I find at', $queries_string );
 	}
 
 	public function test_empty_site_queries() {
