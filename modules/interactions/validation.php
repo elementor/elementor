@@ -167,6 +167,10 @@ class Validation {
 		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
 		if ( null === $stored_item ) {
+			if ( Code_Effect_Authoring::is_active() ) {
+				return $item;
+			}
+
 			return null;
 		}
 
