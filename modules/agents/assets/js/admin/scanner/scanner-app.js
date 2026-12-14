@@ -21,6 +21,7 @@ import { HowToFixDialog } from './components/how-to-fix-dialog';
 import { PassingTable } from './components/passing-table';
 import { ProgressView } from './components/progress-view';
 import { RescanSkeletonView } from './components/rescan-skeleton-view';
+import { ScoreHistoryCard } from './components/score-history-card';
 import { ScoreRow, ScoreSummaryBlock } from './components/score-summary-block';
 import { StageBars } from './components/stage-bars';
 import {
@@ -73,7 +74,7 @@ ScannerShell.propTypes = {
 	fillViewport: PropTypes.bool,
 };
 
-const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } ) => {
+const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, scoreHistoryEnabled = false } ) => {
 	const { view, scan } = flow;
 	const isActivating = SCANNER_STATE_ACTIVATING === view;
 
@@ -116,6 +117,11 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } )
 				seoPluginSearchUrl={ seoPluginSearchUrl }
 				isActivated={ flow.isActivated }
 				isLoading={ isActivating }
+			/>
+			<ScoreHistoryCard
+				enabled={ scoreHistoryEnabled }
+				onRescan={ flow.startScan }
+				isRescanDisabled={ Boolean( flow.retryAt && Date.parse( flow.retryAt ) > Date.now() ) }
 			/>
 			<PassingTable checks={ scan?.passingChecks ?? [] } />
 		</>
@@ -215,6 +221,7 @@ ScannerView.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
+	scoreHistoryEnabled: PropTypes.bool,
 };
 
 const ScannerScreen = ( {
@@ -234,6 +241,7 @@ const ScannerScreen = ( {
 	botAccessConfig,
 	agentDiscoveryConfig,
 	browserToolsConfig,
+	scoreHistoryEnabled = false,
 } ) => {
 	const initialScan = useMemo(
 		() => ( lastReport ? toScanResult( lastReport, getLaterRetryAt( lastReport.retryAt, retryAt ) ) : null ),
@@ -264,6 +272,7 @@ const ScannerScreen = ( {
 				siteDomain={ siteDomain }
 				agentAccessUrl={ agentAccessUrl }
 				seoPluginSearchUrl={ seoPluginSearchUrl }
+				scoreHistoryEnabled={ scoreHistoryEnabled }
 			/>
 			<FixDialogs
 				flow={ flow }
@@ -293,6 +302,7 @@ ScannerScreen.propTypes = {
 	botAccessConfig: PropTypes.object,
 	agentDiscoveryConfig: PropTypes.object,
 	browserToolsConfig: PropTypes.object,
+	scoreHistoryEnabled: PropTypes.bool,
 };
 
 export const ScannerApp = ( {
@@ -313,6 +323,7 @@ export const ScannerApp = ( {
 	botAccessConfig,
 	agentDiscoveryConfig,
 	browserToolsConfig,
+	scoreHistoryEnabled = false,
 } ) => (
 	<DirectionProvider rtl={ isRTL }>
 		<LocalizationProvider>
@@ -334,6 +345,7 @@ export const ScannerApp = ( {
 					botAccessConfig={ botAccessConfig }
 					agentDiscoveryConfig={ agentDiscoveryConfig }
 					browserToolsConfig={ browserToolsConfig }
+					scoreHistoryEnabled={ scoreHistoryEnabled }
 				/>
 			</ThemeProvider>
 		</LocalizationProvider>
@@ -358,4 +370,5 @@ ScannerApp.propTypes = {
 	botAccessConfig: PropTypes.object,
 	agentDiscoveryConfig: PropTypes.object,
 	browserToolsConfig: PropTypes.object,
+	scoreHistoryEnabled: PropTypes.bool,
 };

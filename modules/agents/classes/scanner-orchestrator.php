@@ -54,6 +54,14 @@ class Scanner_Orchestrator {
 
 		$this->store->start_cooldown( $retry_at );
 
+		/**
+		 * Fires after a successful Agent Ready scan report is persisted.
+		 * Score-history cache listeners clear their range keys here.
+		 *
+		 * @param array $report Trimmed scan report.
+		 */
+		do_action( 'elementor/agents/scanner/report_saved', $report );
+
 		return [
 			'report'  => $report,
 			'retryAt' => $this->format_time( $retry_at ),

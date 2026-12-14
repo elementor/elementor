@@ -150,6 +150,36 @@ export const SCANNER_COLORS = {
 	countBadge: '#fbf2fb',
 	stepBadge: '#f3f4f7',
 	promptBackground: '#f9fafa',
+	scoreHistoryLine: '#e64aee',
+	scoreHistoryDot: '#ed01ee',
+	scoreHistoryFill: '#ebb0eb',
+	scoreHistoryAverage: '#8a9199',
+	scoreHistoryGuide: 'rgba(0, 0, 0, 0.18)',
+	scoreHistoryGrid: 'rgba(0, 0, 0, 0.04)',
+	scoreHistoryChipOn: '#1f2124',
+};
+
+export const SCORE_HISTORY_RANGE_7D = '7d';
+export const SCORE_HISTORY_RANGE_30D = '30d';
+export const SCORE_HISTORY_RANGE_90D = '90d';
+export const SCORE_HISTORY_RANGE_CUSTOM = 'custom';
+
+export const SCORE_HISTORY_RANGES = [
+	SCORE_HISTORY_RANGE_7D,
+	SCORE_HISTORY_RANGE_30D,
+	SCORE_HISTORY_RANGE_90D,
+	SCORE_HISTORY_RANGE_CUSTOM,
+];
+
+export const SCORE_HISTORY_CHART = {
+	height: 207,
+	plotLeft: 36,
+	plotRightGutter: 52,
+	yTop: 23.25,
+	yBottom: 167.25,
+	dateLabelY: 192.5,
+	yTicks: [ 100, 75, 50, 25, 0 ],
+	minPointsForLine: 2,
 };
 
 export const DOT_FIELD = {

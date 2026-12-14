@@ -37,6 +37,7 @@ use Elementor\Modules\Agents\Classes\Scanner_Client;
 use Elementor\Modules\Agents\Classes\Scanner_Report_Store;
 use Elementor\Modules\Agents\Classes\Scanner_Orchestrator;
 use Elementor\Modules\Agents\Classes\Scanner_Rest_Api;
+use Elementor\Modules\Agents\Classes\Score_History_Rest_Api;
 use Elementor\Modules\Agents\Classes\Score_Tiers;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Api_Catalog;
@@ -164,6 +165,7 @@ class Module extends BaseModule {
 		$this->settings->register();
 
 		( new Scanner_Rest_Api( $this->scanner_orchestrator ) )->register_hooks();
+		( new Score_History_Rest_Api() )->register_hooks();
 
 		$this->dashboard_overview_block = new Dashboard_Overview_Block( $this->scanner_store );
 		$this->dashboard_overview_block->register();
@@ -1220,6 +1222,7 @@ class Module extends BaseModule {
 			'lastReport'             => $this->scanner_store->get_last_report(),
 			'scoreTiers'             => Score_Tiers::to_array(),
 			'retryAt'                => null === $retry_at ? null : gmdate( 'c', $retry_at ),
+			'scoreHistoryEnabled'    => Score_History_Rest_Api::is_enabled(),
 		];
 	}
 
