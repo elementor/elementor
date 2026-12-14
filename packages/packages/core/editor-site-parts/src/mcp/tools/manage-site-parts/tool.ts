@@ -2,30 +2,19 @@ import { type MCPRegistryEntry } from '@elementor/editor-mcp';
 import { AxiosError, type HttpResponse, httpService } from '@elementor/http-client';
 import { z } from '@elementor/schema';
 
+import { SITE_PART_TYPES_DESCRIPTION } from '../../instructions';
+
 const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
 const TOOL_NAME = 'manage-site-parts';
 
 const MAX_BATCH_SIZE = 50;
 const MIN_BATCH_SIZE = 1;
 
-const SITE_PART_TYPES = [
-	'header',
-	'footer',
-	'single',
-	'single-post',
-	'single-page',
-	'archive',
-	'search-results',
-	'loop-item',
-	'popup',
-	'error-404',
-	'product',
-	'product-archive',
-] as const;
+const MANAGE_SITE_PARTS_DESCRIPTION = `Manage Elementor site parts (Theme Builder documents: ${ SITE_PART_TYPES_DESCRIPTION }). Bulk operations (1-50) with three actions: "create" makes a new site part as a draft (optionally assigning display conditions in the same call), "update" mutates an existing site part (mutable fields are "conditions" and, for popups only, "display_settings"; body/settings edits go via manage-elements / build-composition / update-page-settings), and "delete" removes a site part. Conditions are slash-separated strings like "include/general" (site-wide), "include/singular/post", "exclude/singular/post/42". Popup "display_settings" holds the Triggers (what opens the popup) and Advanced Rules ("timing": who/when it may show) from the editor Publish Settings dialog; triggers only fire on the front end when the popup has display conditions AND is published. Site parts are NOT published by this tool — they stay drafts and must be published separately (matches the editor UX). For repeating-layout patterns (one single template driven by dynamic data instead of N duplicated pages, include-all + exclude-exceptions condition scoping, Post Content placement), read the elementor://wordpress/best-practices resource before creating singles.`;
 
-const SITE_PART_TYPES_LIST = SITE_PART_TYPES.join( ', ' );
-
-const MANAGE_SITE_PARTS_DESCRIPTION = `Manage Elementor site parts (Theme Builder documents: ${ SITE_PART_TYPES_LIST }). Bulk operations (1-50) with three actions: "create" makes a new site part as a draft (optionally assigning display conditions in the same call), "update" mutates an existing site part (mutable fields are "conditions" and, for popups only, "display_settings"; body/settings edits go via manage-elements / build-composition / update-page-settings), and "delete" removes a site part. Conditions are slash-separated strings like "include/general" (site-wide), "include/singular/post", "exclude/singular/post/42". Popup "display_settings" holds the Triggers (what opens the popup) and Advanced Rules ("timing": who/when it may show) from the editor Publish Settings dialog; triggers only fire on the front end when the popup has display conditions AND is published. Site parts are NOT published by this tool — they stay drafts and must be published separately (matches the editor UX). For repeating-layout patterns (one single template driven by dynamic data instead of N duplicated pages, include-all + exclude-exceptions condition scoping, Post Content placement), read the elementor://wordpress/best-practices resource before creating singles.`;
+type ManageSitePartsResponse = {
+	pro_features_discovery?: { message: string }[];
+};
 
 type ProxyErrorBody = {
 	code?: string;
@@ -58,14 +47,17 @@ const extractProxyError = ( error: unknown ): ProxyErrorBody | undefined => {
 	return data;
 };
 
-const operationSchema = {
+const operationSchema = z.object( {
 	action: z.enum( [ 'create', 'update', 'delete' ] ),
-	type: z.enum( SITE_PART_TYPES ).optional(),
+	type: z
+		.string()
+		.optional()
+		.describe( `Site part type slug (create only). Known types: ${ SITE_PART_TYPES_DESCRIPTION }.` ),
 	title: z.string().optional(),
 	post_id: z.number().optional(),
 	conditions: z.array( z.string() ).optional(),
 	display_settings: z.record( z.any() ).optional(),
-};
+} );
 
 export const initManageSitePartsTool = ( reg: MCPRegistryEntry ) => {
 	const { addTool } = reg;
@@ -87,7 +79,7 @@ export const initManageSitePartsTool = ( reg: MCPRegistryEntry ) => {
 		},
 		handler: async ( { operations } ) => {
 			try {
-				const { data } = await httpService().post< HttpResponse< unknown > >( MCP_PROXY_URL, {
+				const { data } = await httpService().post< HttpResponse< ManageSitePartsResponse > >( MCP_PROXY_URL, {
 					tool: TOOL_NAME,
 					input: { operations },
 				} );
