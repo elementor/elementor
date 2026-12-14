@@ -56,7 +56,8 @@ class Editor_Panels extends Base_Category {
 	}
 
 	private function is_site_content_panel_available(): bool {
-		return Plugin::$instance->experiments->is_feature_active( SiteNavigationModule::PAGES_PANEL_EXPERIMENT_NAME );
+		return Plugin::$instance->experiments->is_feature_active( SiteNavigationModule::PAGES_PANEL_EXPERIMENT_NAME )
+			&& SiteNavigationModule::can_access_site_content_panel();
 	}
 
 	private function get_panel_item( string $panel, string $title, string $icon, array $keywords ): array {
