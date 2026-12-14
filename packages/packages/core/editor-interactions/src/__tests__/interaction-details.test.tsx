@@ -8,7 +8,7 @@ import { Effect } from '../components/controls/effect';
 import { EffectType } from '../components/controls/effect-type';
 import { Trigger } from '../components/controls/trigger';
 import { InteractionDetails } from '../components/interaction-details';
-import type { InteractionItemValue } from '../types';
+import type { CodeEffectFieldProps, InteractionItemValue } from '../types';
 import { extractExcludedBreakpoints } from '../utils/prop-value-utils';
 import { createInteractionItemValue } from './utils';
 
@@ -187,6 +187,53 @@ describe( 'InteractionDetails', () => {
 			// Assert
 			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
 			expect( updatedInteraction.animation.value.code_effect ).toEqual( codeEffect );
+		} );
+
+		it( 'should keep fires_event unchanged when the code effect changes', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { effect: 'code' } );
+			interaction.animation.value.fires_event = { $$type: 'string', value: 'ready' };
+			renderInteractionDetails( interaction );
+
+			// Act
+			const slotProps = mockCodeEffectControl.mock.calls.at( -1 )?.[ 0 ] as never as CodeEffectFieldProps;
+			slotProps.onChange( { $$type: 'code-effect', value: {} } );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.fires_event ).toEqual( { $$type: 'string', value: 'ready' } );
+		} );
+
+		it( 'should write the listened event through onEventChange', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { trigger: 'event', effect: 'code' } );
+			renderInteractionDetails( interaction );
+
+			// Act
+			const slotProps = mockCodeEffectControl.mock.calls.at( -1 )?.[ 0 ] as never as CodeEffectFieldProps;
+			slotProps.onEventChange?.( 'done' );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.event ).toEqual( { $$type: 'string', value: 'done' } );
+		} );
+
+		it( 'should drop the listened event when the trigger stops being event', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { trigger: 'event', effect: 'code' } );
+			interaction.animation.value.event = { $$type: 'string', value: 'ready' };
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.mouseDown( within( screen.getByLabelText( 'Trigger control' ) ).getByRole( 'combobox' ) );
+			fireEvent.click( screen.getByRole( 'option', { name: /scroll into view/i, hidden: true } ) );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.event ).toBeUndefined();
 		} );
 	} );
 

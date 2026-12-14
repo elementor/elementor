@@ -1,3 +1,4 @@
+import { EDITOR_TOUR_READY_TIMEOUT_MS } from 'elementor/modules/guided-tours/assets/js/constants';
 import { waitForEditorTourReady } from 'elementor/modules/guided-tours/assets/js/editor-readiness';
 
 describe( 'waitForEditorTourReady', () => {
@@ -68,5 +69,34 @@ describe( 'waitForEditorTourReady', () => {
 
 		// Assert.
 		expect( callback ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps waiting while the loading overlay is visible', () => {
+		// Arrange.
+		const callback = jest.fn();
+		document.querySelector( '#elementor-panel-elements-wrapper' ).append( document.createElement( 'div' ) );
+		document.body.insertAdjacentHTML( 'beforeend', '<div id="elementor-loading" style="opacity: 1"></div>' );
+
+		// Act.
+		waitForEditorTourReady( callback );
+		flushFrames( 10 );
+
+		// Assert.
+		expect( callback ).not.toHaveBeenCalled();
+	} );
+
+	it( 'stops polling without starting the tour after the readiness timeout', () => {
+		// Arrange.
+		const callback = jest.fn();
+		const now = jest.spyOn( Date, 'now' ).mockReturnValue( 0 );
+
+		// Act.
+		waitForEditorTourReady( callback );
+		now.mockReturnValue( EDITOR_TOUR_READY_TIMEOUT_MS + 1 );
+		flushFrames( 1 );
+
+		// Assert.
+		expect( callback ).not.toHaveBeenCalled();
+		expect( frames ).toHaveLength( 0 );
 	} );
 } );
