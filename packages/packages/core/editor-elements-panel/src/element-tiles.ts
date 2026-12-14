@@ -23,6 +23,8 @@ let snapshot: RegisteredElementTile[] = [];
 /**
  * Lists tiles that are not registered widget types in the elements panel. Registering the same id again
  * replaces that source's tiles.
+ * @param id
+ * @param tiles
  */
 export function registerElementTiles( id: string, tiles: RegisteredElementTile[] ) {
 	registry.set( id, tiles );

@@ -61,6 +61,9 @@ const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
 /**
  * Registered tiles are not widget types, so they name their own group and are placed as registered.
  * Favorites are stored on the widgets cache, so registrants should pass `favoritable: false`.
+ * @param widgets
+ * @param lockedTiles
+ * @param registeredTiles
  */
 export function groupWidgets(
 	widgets: WidgetsCache,
