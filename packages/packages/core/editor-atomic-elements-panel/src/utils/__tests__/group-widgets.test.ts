@@ -278,14 +278,14 @@ describe( 'groupWidgets', () => {
 			// Act.
 			const groups = groupWidgets( widgets, [], [
 				registered( 'elementor/icon-button', 'basic' ),
-				registered( 'elementor/pricing-card', 'basic' ),
+				registered( 'acme/card', 'basic' ),
 			] );
 
 			// Assert.
 			expect( tileTypes( groups, 'basic' ) ).toEqual( [
 				'e-heading',
 				'elementor/icon-button',
-				'elementor/pricing-card',
+				'acme/card',
 			] );
 		} );
 
@@ -306,7 +306,7 @@ describe( 'groupWidgets', () => {
 		it( 'should find registered tiles by their keywords', () => {
 			// Arrange.
 			const groups = groupWidgets( {}, [], [
-				{ ...registered( 'elementor/pricing-card', 'basic' ), keywords: [ 'plan', 'price' ] },
+				{ ...registered( 'acme/card', 'basic' ), keywords: [ 'plan', 'price' ] },
 				registered( 'elementor/icon-button', 'basic' ),
 			] );
 
@@ -314,7 +314,7 @@ describe( 'groupWidgets', () => {
 			const results = filterGroups( groups, 'plan' );
 
 			// Assert.
-			expect( tileTypes( results, 'basic' ) ).toEqual( [ 'elementor/pricing-card' ] );
+			expect( tileTypes( results, 'basic' ) ).toEqual( [ 'acme/card' ] );
 		} );
 
 		it( 'should fall back to Atomic Elements for an unknown group', () => {

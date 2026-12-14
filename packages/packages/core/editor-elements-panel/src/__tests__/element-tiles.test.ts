@@ -7,10 +7,10 @@ const ICON_BUTTON = {
 	groupId: 'basic',
 };
 
-const PRICING_CARD = {
+const THIRD_PARTY_TILE = {
 	elType: 'e-flexbox',
-	widgetType: 'elementor/pricing-card',
-	title: 'Pricing card',
+	widgetType: 'acme/card',
+	title: 'Card',
 	groupId: 'basic',
 };
 
@@ -26,10 +26,10 @@ describe( 'element tiles', () => {
 	it( 'should list the tiles of every source in registration order', () => {
 		// Act.
 		api.registerElementTiles( 'first', [ ICON_BUTTON ] );
-		api.registerElementTiles( 'second', [ PRICING_CARD ] );
+		api.registerElementTiles( 'second', [ THIRD_PARTY_TILE ] );
 
 		// Assert.
-		expect( api.getRegisteredElementTiles() ).toEqual( [ ICON_BUTTON, PRICING_CARD ] );
+		expect( api.getRegisteredElementTiles() ).toEqual( [ ICON_BUTTON, THIRD_PARTY_TILE ] );
 	} );
 
 	it( 'should replace the tiles of a source registered again', () => {
@@ -37,10 +37,10 @@ describe( 'element tiles', () => {
 		api.registerElementTiles( 'composite-widgets', [ ICON_BUTTON ] );
 
 		// Act.
-		api.registerElementTiles( 'composite-widgets', [ PRICING_CARD ] );
+		api.registerElementTiles( 'composite-widgets', [ THIRD_PARTY_TILE ] );
 
 		// Assert.
-		expect( api.getRegisteredElementTiles() ).toEqual( [ PRICING_CARD ] );
+		expect( api.getRegisteredElementTiles() ).toEqual( [ THIRD_PARTY_TILE ] );
 	} );
 
 	it( 'should notify subscribers on registration', () => {

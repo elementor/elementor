@@ -6,7 +6,6 @@ import { wpCli } from '../../../../assets/wp-cli';
 
 const BUILT_IN_WIDGETS = [
 	{ id: 'elementor/icon-button', title: 'Icon button' },
-	{ id: 'elementor/pricing-card', title: 'Pricing card' },
 ];
 
 const CONTENT_GROUP_ID = 'basic';

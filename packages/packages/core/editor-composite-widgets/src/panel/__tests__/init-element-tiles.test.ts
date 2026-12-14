@@ -9,7 +9,7 @@ import { CONTENT_GROUP_ID, ELEMENT_TILES_SOURCE_ID, initElementTiles, toTile } f
 jest.mock( '@elementor/editor-elements-panel', () => ( { registerElementTiles: jest.fn() } ) );
 
 const ICON_BUTTON_ID = 'elementor/icon-button';
-const PRICING_CARD_ID = 'elementor/pricing-card';
+const THIRD_PARTY_ID = 'acme/card';
 const SITE_WIDGET_ID = 'site/promo-card';
 
 const createDefinition = (
@@ -71,13 +71,13 @@ describe( 'initElementTiles', () => {
 		dispatch(
 			slice.actions.load( {
 				[ ICON_BUTTON_ID ]: createDefinition( ICON_BUTTON_ID ),
-				[ PRICING_CARD_ID ]: createDefinition( PRICING_CARD_ID ),
+				[ THIRD_PARTY_ID ]: createDefinition( THIRD_PARTY_ID ),
 			} )
 		);
 
 		// Assert.
 		expect( jest.mocked( registerElementTiles ).mock.calls[ 0 ][ 0 ] ).toBe( ELEMENT_TILES_SOURCE_ID );
 		expect( registeredIds( 0 ) ).toEqual( [ ICON_BUTTON_ID ] );
-		expect( registeredIds( 1 ) ).toEqual( [ ICON_BUTTON_ID, PRICING_CARD_ID ] );
+		expect( registeredIds( 1 ) ).toEqual( [ ICON_BUTTON_ID, THIRD_PARTY_ID ] );
 	} );
 } );
