@@ -449,6 +449,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $skipped;
 		}
 
+		$removed_element = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$new_tree = $this->get_mutator()->remove( $tree, $element_id );
 		if ( is_wp_error( $new_tree ) ) {
 			return $this->to_public_error( $new_tree );
@@ -456,7 +457,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		return [
 			'tree' => $new_tree,
-			'warnings' => Warnings_Bag::make(),
+			'warnings' => ( new Interactions_Applier( $this->get_plain_values_resolver() ) )->warn_about_removed_element( $removed_element ?? [], $tree ),
 		];
 	}
 
@@ -771,7 +772,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				$previous_items = $node_snapshot['interactions']['items'] ?? [];
 
 				$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
-				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ] )['warnings'] );
+				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree )['warnings'] );
 
 				$interactions_events = $this->build_interactions_events( (string) $element_type, $previous_items, $interactions );
 			}

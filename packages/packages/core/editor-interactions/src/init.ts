@@ -8,6 +8,7 @@ import { EffectType } from './components/controls/effect-type';
 import { Repeat } from './components/controls/repeat';
 import { Replay } from './components/controls/replay';
 import { Trigger } from './components/controls/trigger';
+import { initWarnOnDeleteEventEmitters } from './hooks/on-delete';
 import { initCleanInteractionIdsOnDuplicate } from './hooks/on-duplicate';
 import { registerInteractionsControl } from './interactions-controls-registry';
 import { interactionsRepository } from './interactions-repository';
@@ -24,6 +25,7 @@ export function init() {
 
 		initCleanInteractionIdsOnDuplicate();
 		initPasteInteractionsCommand();
+		initWarnOnDeleteEventEmitters();
 
 		registerInteractionsControl( {
 			type: 'trigger',
