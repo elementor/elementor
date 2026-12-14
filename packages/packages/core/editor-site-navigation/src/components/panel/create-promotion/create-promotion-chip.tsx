@@ -6,6 +6,7 @@ import { Box } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { type SiteContentCreatePromotion } from '../../../content-types';
+import { useCloseOnEscape } from '../../../hooks/use-close-on-escape';
 
 export type CreatePromotionChipRef = {
 	toggle: () => void;
@@ -18,7 +19,11 @@ type Props = {
 export const CreatePromotionChip = forwardRef< CreatePromotionChipRef, Props >( ( { promotion }, ref ) => {
 	const [ isOpen, setIsOpen ] = useState( false );
 
-	useCanvasClickHandler( isOpen, () => setIsOpen( false ) );
+	const close = useCallback( () => setIsOpen( false ), [] );
+
+	useCanvasClickHandler( isOpen, close );
+	// Esc closes only this prompt: without it the key reaches the editor's global shortcut and exits the panel.
+	useCloseOnEscape( { isOpen, close } );
 
 	const trackingData: PromotionTrackingData = {
 		target_name: promotion.trackingTargetName,
