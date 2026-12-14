@@ -59,8 +59,8 @@ class Representative_Queries_Builder {
 		$site_name = $this->get_site_name();
 
 		return [
-			"Read pages and content from {$site_name}",
-			"Search content on {$site_name}",
+			"Connect an AI assistant to {$site_name} with MCP",
+			"Work with {$site_name} content through MCP as a signed-in user",
 		];
 	}
 

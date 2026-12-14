@@ -37,7 +37,7 @@ class Mcp_Discovery extends Feature_Component {
 
 	const SERVER_TITLE = 'Elementor MCP';
 
-	const SERVER_DESCRIPTION = 'Discover and read public pages and content from this Elementor site through MCP tools.';
+	const SERVER_DESCRIPTION = 'MCP server for this Elementor site. Requires signing in with a WordPress account; available tools depend on that account\'s permissions.';
 
 	const TRANSPORT = 'streamable-http';
 

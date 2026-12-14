@@ -759,8 +759,8 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$this->assertNotEmpty( $queries, 'MCP entry should have representative queries' );
 
 		$queries_string = implode( ' ', $queries );
-		$this->assertStringContainsString( 'Read', $queries_string );
-		$this->assertStringContainsString( 'Search', $queries_string );
+		$this->assertStringContainsString( 'Connect an AI assistant', $queries_string );
+		$this->assertStringContainsString( 'signed-in user', $queries_string );
 	}
 
 	public function test_menu_1_location_used_when_primary_missing() {

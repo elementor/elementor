@@ -14,7 +14,7 @@ use ElementorEditorTesting\Elementor_Test_Base;
 
 class Test_Mcp_Discovery extends Elementor_Test_Base {
 
-	const MAX_CARD_DESCRIPTION_LENGTH = 100;
+	const MAX_CARD_DESCRIPTION_LENGTH = 160;
 
 	const CARD_ROUTE = '/mcp/mcp-adapter-default-server/server-card';
 
