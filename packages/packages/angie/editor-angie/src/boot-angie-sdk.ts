@@ -5,12 +5,17 @@ import {
 	getAngieSdk,
 	LAYOUT_SIDEBAR,
 	type LoadSidebarV2Options,
+	SHARED_ANGIE_INSTANCE_ID,
 	toggleAngieSidebar,
 } from '@elementor/editor-angie-sdk';
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
 import { fetchSessionToken } from './session-token';
+import { getSharedAngieWidgetConfig } from './shared-widget-config';
+
+export { getSharedAngieWidgetConfig } from './shared-widget-config';
+export type { AngieSharedWidgetConfig } from './shared-widget-config';
 
 export { EDITOR_ANGIE_APP_ID };
 export const EDITOR_ANGIE_CONTAINER_ID = 'elementor-editor-angie';
@@ -24,6 +29,8 @@ let bootPromise: Promise< AngieMcpSdk > | null = null;
 export const registerAngieCloseHandler = ( handler: () => void ) => {
 	closeHandler = handler;
 };
+
+const isDebugMode = () => Boolean( window.elementorEditorAngie?.isDebug );
 
 const waitForAngieContainer = async () => {
 	for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
@@ -51,7 +58,7 @@ const waitForAngieContainer = async () => {
 export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 	host: {
 		appId: EDITOR_ANGIE_APP_ID,
-		instanceId: EDITOR_ANGIE_APP_ID,
+		instanceId: SHARED_ANGIE_INSTANCE_ID,
 	},
 	container: {
 		id: EDITOR_ANGIE_CONTAINER_ID,
@@ -63,21 +70,7 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			selector: '',
 		},
 	},
-	widgetConfig: {
-		closeButton: 'close',
-		localServers: {
-			skipLoading: true,
-		},
-		modeSwitcher: {
-			enabled: false,
-		},
-		promptLibrary: {
-			enabled: false,
-		},
-		userProfileMenu: {
-			enabled: false,
-		},
-	},
+	widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 	callbacks: {
 		getSessionToken: fetchSessionToken,
 		onClose: () => closeHandler?.(),
