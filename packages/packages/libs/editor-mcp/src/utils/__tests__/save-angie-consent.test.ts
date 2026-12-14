@@ -49,6 +49,6 @@ describe( 'saveAngieConsent', () => {
 			path: '/elementor/v1/ai/consent',
 			method: 'POST',
 		} );
-		expect( editorAngie.hasConsent ).toBe( true );
+		expect( editorAngie.hasConsent ).toBe( false );
 	} );
 } );

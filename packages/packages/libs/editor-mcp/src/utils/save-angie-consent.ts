@@ -29,6 +29,10 @@ export const saveAngieConsent = async ( { saveSiteConsent = true }: SaveAngieCon
 
 	await Promise.all( requests );
 
+	if ( ! saveSiteConsent ) {
+		return;
+	}
+
 	const editorAngie = ( window as WindowWithEditorAngie ).elementorEditorAngie;
 
 	if ( editorAngie ) {
