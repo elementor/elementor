@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Code_Effect_Post_Type {
-	const CPT = 'elementor_code_effect';
+	const CPT = 'e_code_effect';
 
 	public function register() {
 		add_action( 'init', [ $this, 'register_post_type' ] );
