@@ -5,6 +5,7 @@ import { bindPopover, bindToggle, Divider, Popover, ToggleButton, Tooltip, usePo
 import { __ } from '@wordpress/i18n';
 
 import { useSiteContentPanelSectionsFilter } from '../../contexts/site-content-panel-sections-filter';
+import { useCloseOnEscape } from '../../hooks/use-close-on-escape';
 import { SITE_CONTENT_PANEL_SECTIONS_FILTER_POPOVER_WIDTH_PX } from '../../site-content-panel-sections';
 import ContentPanelClearFiltersButton from './content-panel-clear-filters-button';
 import ContentPanelSectionsFilterList from './content-panel-sections-filter-list';
@@ -15,6 +16,7 @@ export default function ContentPanelSectionsFilter() {
 		variant: 'popover',
 		disableAutoFocus: true,
 	} );
+	useCloseOnEscape( popupState );
 
 	if ( ! shouldShowSectionsFilter ) {
 		return null;

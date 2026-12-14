@@ -13,6 +13,7 @@ use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Dimensions_Property_
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Filter_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Flex_Longhand_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Flex_Property_Converter;
+use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Gap_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transform_Origin_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transform_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transition_Property_Converter;
@@ -43,10 +44,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Converter_Registry_Factory {
 	/**
-	 * Every Style_Schema property whose value is a single Size leaf (the schema prop is a Size_Prop_Type,
-	 * or a Union with a Size member like `gap` — a size PropValue validates against the union). All are
-	 * handled uniformly by Size_Property_Converter + Size_Value_Parser; per-property unit sets are not
-	 * enforced here because Size_Prop_Type::validate accepts any all_supported_units() unit.
+	 * Every Style_Schema property whose value is a single Size leaf. All are handled uniformly by
+	 * Size_Property_Converter + Size_Value_Parser; per-property unit sets are not enforced here because
+	 * Size_Prop_Type::validate accepts any all_supported_units() unit.
 	 */
 	const SIZE_PROPERTIES = [
 		'width',
@@ -68,7 +68,6 @@ class Converter_Registry_Factory {
 		'outline-width',
 		'outline-offset',
 		'opacity',
-		'gap',
 		'grid-auto-rows',
 		'grid-auto-columns',
 	];
@@ -146,6 +145,7 @@ class Converter_Registry_Factory {
 	const OTHER_PROPERTIES = [
 		'border-radius',
 		'border-width',
+		'gap',
 		'object-position',
 		'flex',
 		'transition',
@@ -454,6 +454,7 @@ class Converter_Registry_Factory {
 
 		$converters['border-radius'] = new Border_Radius_Property_Converter( 'border-radius' );
 		$converters['border-width'] = new Dimensions_Property_Converter( 'border-width', Border_Width_Prop_Type::class );
+		$converters['gap'] = new Gap_Property_Converter();
 		$converters['object-position'] = new Object_Position_Property_Converter();
 		$converters['flex'] = new Flex_Property_Converter();
 
