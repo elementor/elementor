@@ -1,4 +1,4 @@
-import { registerElementTiles, type RegisteredElementTile } from '@elementor/editor-elements-panel';
+import { type RegisteredElementTile, registerElementTiles } from '@elementor/editor-elements-panel';
 import { __privateListenTo as listenTo, v1ReadyEvent } from '@elementor/editor-v1-adapters';
 import {
 	__createSelector as createSelector,

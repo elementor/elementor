@@ -1,6 +1,11 @@
-import { registerElementTiles } from '@elementor/editor-elements-panel';
-import { __createStore, __deleteStore, __dispatch as dispatch, __registerSlice as registerSlice } from '@elementor/store';
 import { dispatchV1ReadyEvent } from 'test-utils';
+import { registerElementTiles } from '@elementor/editor-elements-panel';
+import {
+	__createStore,
+	__deleteStore,
+	__dispatch as dispatch,
+	__registerSlice as registerSlice,
+} from '@elementor/store';
 
 import { slice } from '../../store/store';
 import { type CompositeWidgetDefinition } from '../../types';

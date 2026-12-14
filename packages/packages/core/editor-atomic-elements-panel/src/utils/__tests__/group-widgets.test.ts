@@ -4,7 +4,12 @@ import { filterGroups } from '../filter-groups';
 import { type WidgetsCache } from '../get-atomic-widgets';
 import { groupWidgets, type PromotionTile } from '../group-widgets';
 
-const widget = ( title: string, categories?: string[] ) => ( { title, atomic: true, controls: {}, categories } );
+const widget = ( title: string, categories?: string[] ) => ( {
+	title,
+	atomic: true,
+	controls: {},
+	categories,
+} );
 
 const locked = ( widgetType: string, categories: string[] ): PromotionTile => ( {
 	tile: { elType: 'widget', widgetType, title: widgetType, promotionType: 'pro' },
@@ -70,7 +75,9 @@ describe( 'groupWidgets', () => {
 
 	it( 'should place unmapped widgets once in the v4-elements group', () => {
 		// Arrange.
-		const widgets = { 'e-custom': widget( 'Custom', [ 'v4-elements' ] ) } as unknown as WidgetsCache;
+		const widgets = {
+			'e-custom': widget( 'Custom', [ 'v4-elements' ] ),
+		} as unknown as WidgetsCache;
 
 		// Act.
 		const groups = groupWidgets( widgets );
@@ -85,7 +92,10 @@ describe( 'groupWidgets', () => {
 		// Arrange.
 		const presetSettings = { tag: { $$type: 'string', value: 'h2' } };
 		const widgets = {
-			'e-heading': { ...widget( 'Heading' ), custom: { isPreset: true, preset_settings: presetSettings } },
+			'e-heading': {
+				...widget( 'Heading' ),
+				custom: { isPreset: true, preset_settings: presetSettings },
+			},
 			'e-image': widget( 'Image' ),
 		} as unknown as WidgetsCache;
 
@@ -110,7 +120,9 @@ describe( 'groupWidgets', () => {
 
 	it( 'should place form fields of the atomic-form category in the form group', () => {
 		// Arrange.
-		const widgets = { 'e-form-input': widget( 'Input', [ 'atomic-form' ] ) } as unknown as WidgetsCache;
+		const widgets = {
+			'e-form-input': widget( 'Input', [ 'atomic-form' ] ),
+		} as unknown as WidgetsCache;
 
 		// Act.
 		const groups = groupWidgets( widgets );
@@ -136,7 +148,10 @@ describe( 'groupWidgets', () => {
 
 	it( 'should put locked loop and carousel tiles in their interactive slots', () => {
 		// Arrange.
-		const widgets = { 'e-tabs': widget( 'Tabs' ), 'e-list': widget( 'List' ) } as unknown as WidgetsCache;
+		const widgets = {
+			'e-tabs': widget( 'Tabs' ),
+			'e-list': widget( 'List' ),
+		} as unknown as WidgetsCache;
 		const lockedTiles = [
 			locked( 'e-carousel', [ 'v4-elements' ] ),
 			locked( 'e-collection-loop', [ 'v4-elements' ] ),
@@ -276,24 +291,23 @@ describe( 'groupWidgets', () => {
 			const widgets = { 'e-heading': widget( 'Heading' ) } as unknown as WidgetsCache;
 
 			// Act.
-			const groups = groupWidgets( widgets, [], [
-				registered( 'elementor/icon-button', 'basic' ),
-				registered( 'acme/card', 'basic' ),
-			] );
+			const groups = groupWidgets(
+				widgets,
+				[],
+				[ registered( 'elementor/icon-button', 'basic' ), registered( 'acme/card', 'basic' ) ]
+			);
 
 			// Assert.
-			expect( tileTypes( groups, 'basic' ) ).toEqual( [
-				'e-heading',
-				'elementor/icon-button',
-				'acme/card',
-			] );
+			expect( tileTypes( groups, 'basic' ) ).toEqual( [ 'e-heading', 'elementor/icon-button', 'acme/card' ] );
 		} );
 
 		it( 'should keep the registered tile data as registered', () => {
 			// Act.
-			const groups = groupWidgets( {}, [], [
-				{ ...registered( 'elementor/icon-button', 'basic' ), favoritable: false },
-			] );
+			const groups = groupWidgets(
+				{},
+				[],
+				[ { ...registered( 'elementor/icon-button', 'basic' ), favoritable: false } ]
+			);
 
 			// Assert.
 			expect( groups[ 0 ].tiles[ 0 ] ).toEqual( {
@@ -307,10 +321,14 @@ describe( 'groupWidgets', () => {
 
 		it( 'should find registered tiles by their keywords', () => {
 			// Arrange.
-			const groups = groupWidgets( {}, [], [
-				{ ...registered( 'acme/card', 'basic' ), keywords: [ 'plan', 'price' ] },
-				registered( 'elementor/icon-button', 'basic' ),
-			] );
+			const groups = groupWidgets(
+				{},
+				[],
+				[
+					{ ...registered( 'acme/card', 'basic' ), keywords: [ 'plan', 'price' ] },
+					registered( 'elementor/icon-button', 'basic' ),
+				]
+			);
 
 			// Act.
 			const results = filterGroups( groups, 'plan' );
