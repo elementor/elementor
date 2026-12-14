@@ -57,7 +57,7 @@ export class Load extends $e.modules.CommandInternalBase {
 				if ( setAsInitial ) {
 					// There is no need to attach preview when the iframe is reloaded. It will be triggered
 					// automatically after the iframe finishes loading (see `EditorBase.onPreviewLoaded()`).
-					elementor.reloadPreview();
+					elementor.reloadPreview( { shouldNavigateToDefaultRoute } );
 
 					return Promise.resolve();
 				}
