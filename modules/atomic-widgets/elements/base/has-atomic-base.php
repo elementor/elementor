@@ -35,6 +35,7 @@ trait Has_Atomic_Base {
 	use Has_Base_Styles;
 	use Has_Base_Settings;
 	use Has_Widget_Markers;
+	use Has_Structure_Lock;
 
 	public static function html_tag_follows_link(): bool {
 		return true;
@@ -276,6 +277,9 @@ trait Has_Atomic_Base {
 			$this->transform_interactions_for_save( $data['interactions'] ?? [] )
 		);
 
+		$this->log_widget_keys_over_limits( $data );
+		$this->remove_lock_from_part( $data );
+
 		return $data;
 	}
 
@@ -344,6 +348,7 @@ trait Has_Atomic_Base {
 		$raw_data['editor_settings'] = $this->editor_settings;
 
 		$this->add_widget_markers( $raw_data );
+		$this->add_structure_lock( $raw_data );
 
 		return $raw_data;
 	}

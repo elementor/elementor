@@ -4,11 +4,16 @@ import userEvent from '@testing-library/user-event';
 
 import { startTileDrag } from '../../utils/drag-element';
 import { insertElement } from '../../utils/insert-element';
-import { ElementTile, LOCK_CLASS, NEW_BADGE_CLASS } from '../element-tile';
+import { setDragPreview } from '../../utils/set-drag-preview';
+import { DRAG_PREVIEW_CLASS, ElementTile, LOCK_CLASS, NEW_BADGE_CLASS } from '../element-tile';
 
 jest.mock( '../../utils/insert-element', () => ( {
 	canInsertElements: () => true,
 	insertElement: jest.fn(),
+} ) );
+
+jest.mock( '../../utils/set-drag-preview', () => ( {
+	setDragPreview: jest.fn(),
 } ) );
 
 jest.mock( '../../utils/drag-element', () => ( {
@@ -74,7 +79,7 @@ describe( 'ElementTile', () => {
 		// Assert.
 		expect( withoutLock ).not.toBeInTheDocument();
 		expect( lock.tagName ).toBe( 'I' );
-		expect( lock ).toHaveClass( 'eicon-lock', LOCK_CLASS );
+		expect( lock ).toHaveClass( 'eicon-lock-thin', LOCK_CLASS );
 	} );
 
 	it( 'should keep the lock badge distinct from a widget icon that is itself eicon-lock', () => {
@@ -85,13 +90,12 @@ describe( 'ElementTile', () => {
 		// eslint-disable-next-line testing-library/no-node-access
 		const badges = document.querySelectorAll( `.${ LOCK_CLASS }` );
 		// eslint-disable-next-line testing-library/no-node-access
-		const lockIcons = Array.from( document.querySelectorAll( '.eicon-lock' ) );
-		const widgetIcon = lockIcons.find( ( element ) => ! element.classList.contains( LOCK_CLASS ) );
+		const widgetIcon = document.querySelector( '.eicon-lock' );
 
 		expect( badges ).toHaveLength( 1 );
 		expect( screen.getByRole( 'img', { name: 'Upgrade' } ) ).toHaveClass( LOCK_CLASS );
-		expect( lockIcons ).toHaveLength( 2 );
-		expect( widgetIcon ).toBeDefined();
+		expect( widgetIcon ).toBeInTheDocument();
+		expect( widgetIcon ).not.toHaveClass( LOCK_CLASS );
 		expect( widgetIcon ).not.toHaveAttribute( 'role', 'img' );
 	} );
 
@@ -155,5 +159,27 @@ describe( 'ElementTile', () => {
 		// Assert.
 		expect( startTileDrag ).toHaveBeenCalledTimes( 1 );
 		expect( screen.getByRole( 'button' ) ).toHaveAttribute( 'draggable', 'false' );
+	} );
+
+	it( 'should set the rounded drag preview from the tile before starting the drag', () => {
+		// Arrange.
+		const calls: string[] = [];
+		let previewSource: EventTarget | null = null;
+		jest.mocked( setDragPreview ).mockImplementationOnce( ( event, previewClass ) => {
+			previewSource = event.currentTarget;
+			calls.push( `preview:${ previewClass }` );
+		} );
+		jest.mocked( startTileDrag ).mockImplementationOnce( () => {
+			calls.push( 'drag' );
+		} );
+		render( <ElementTile tile={ tile } groupId="form" /> );
+		const button = screen.getByRole( 'button' );
+
+		// Act.
+		fireEvent.dragStart( button );
+
+		// Assert.
+		expect( previewSource ).toBe( button );
+		expect( calls ).toEqual( [ `preview:${ DRAG_PREVIEW_CLASS }`, 'drag' ] );
 	} );
 } );

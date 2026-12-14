@@ -33,6 +33,7 @@ final class Composition_Compiler {
 
 	private const DEFAULT_PARENT_ID = 'document';
 	private const DEFAULT_MODE = 'append';
+	private const MODE_REPLACE_CHILDREN = 'replace_children';
 	private const DOCUMENT_ROOT_WRAPPER = 'e-div-block';
 	private const DOCUMENT_ROOT_V3_WRAPPER = 'container';
 
@@ -157,14 +158,18 @@ final class Composition_Compiler {
 
 		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
 
-		$class_applier = new Class_Applier( $this->create_global_classes_repository() );
+		$editor_global_classes = ! empty( $input['dry_run'] )
+			? $this->as_map( $input['editor_global_classes'] ?? [] )
+			: [];
+
+		$class_applier = new Class_Applier( $this->create_global_classes_repository(), $editor_global_classes );
 		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
 
 		$style_applier = new Style_Applier( Css_Converter_Factory::create( $variables_service ), $this->get_active_breakpoints(), $variables_service );
 		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
 		Grid_Empty_Rows_Warnings::report( $index, $warnings );
 
-		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ) )['warnings'] );
+		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $this->get_surviving_tree( $document_tree, $parent_id, $mode ) )['warnings'] );
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
@@ -204,6 +209,7 @@ final class Composition_Compiler {
 
 		$nesting = Nesting_Guard::sanitize( $subtrees, $ancestors, [], $label );
 		$subtrees = $this->apply_omissions( $nesting, $dom, $xml_parser, $warnings, $omitted );
+		$subtrees = $this->seed_empty_toggle_states( $subtrees, $dom, $xml_parser, $warnings, $label );
 
 		return [
 			'elements' => $subtrees,
@@ -335,6 +341,71 @@ final class Composition_Compiler {
 				$parent->appendChild( $added );
 			}
 		}
+	}
+
+	private function seed_empty_toggle_states( array $nodes, \DOMDocument $dom, Xml_Parser $xml_parser, Warnings_Bag $warnings, callable $label ): array {
+		$reconciler = new Menu_Submenu_Reconciler();
+		$changes = [];
+
+		$nodes = $this->seed_toggle_states_in( $nodes, [], $reconciler, $changes, $warnings, $label );
+		$this->sync_submenu_layers_to_dom( $changes, $dom, $xml_parser );
+
+		return $nodes;
+	}
+
+	/**
+	 * @param array[]                 $nodes      Element nodes to seed.
+	 * @param array                   $path       Path of the parent node.
+	 * @param Menu_Submenu_Reconciler $reconciler Reconciler that owns the menu layers.
+	 * @param array[]                 $changes    Added default icons, mirrored into the XML like reconciler changes.
+	 * @param Warnings_Bag            $warnings   Warnings collected during the build.
+	 * @param callable                $label      Resolves an element id for a warning.
+	 *
+	 * @return array[]
+	 */
+	private function seed_toggle_states_in( array $nodes, array $path, Menu_Submenu_Reconciler $reconciler, array &$changes, Warnings_Bag $warnings, callable $label ): array {
+		foreach ( $nodes as $index => $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+
+			$node_path = array_merge( $path, [ $index ] );
+
+			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
+				$nodes[ $index ]['elements'] = $this->seed_toggle_states_in( $node['elements'], $node_path, $reconciler, $changes, $warnings, $label );
+			}
+
+			$type = Nesting_Guard::get_type( $node );
+			if ( ! in_array( $type, [ Menu_Structure_Guard::TOGGLE_CLOSED, Menu_Structure_Guard::TOGGLE_OPEN ], true ) || ! empty( $node['elements'] ) ) {
+				continue;
+			}
+
+			$icon_children = $reconciler->build_default_children( $type );
+			if ( empty( $icon_children ) ) {
+				continue;
+			}
+
+			$nodes[ $index ]['elements'] = $icon_children;
+
+			foreach ( $icon_children as $position => $child ) {
+				$changes[] = [
+					'kind' => Menu_Submenu_Reconciler::CHANGE_ADDED,
+					'parent_path' => $node_path,
+					'index' => $position,
+					'node' => $child,
+				];
+			}
+
+			$element_id = $label( $node );
+			$warnings->add(
+				Menu_Structure_Guard::CODE_TOGGLE_ICON_ADDED,
+				/* translators: %1$s: menu toggle element tag, e.g. e-menu-toggle-closed. */
+				sprintf( __( 'The <%1$s> of a Menu had no icon, so the default icon was added.', 'elementor' ), $type ),
+				'' !== $element_id ? $element_id : null
+			);
+		}
+
+		return $nodes;
 	}
 
 	private function create_dom_element( \DOMDocument $dom, array $node ): \DOMElement {
@@ -663,13 +734,41 @@ final class Composition_Compiler {
 		return AtomicWidgetsModule::instance()->get_settings_plain_values_resolver();
 	}
 
+	private function get_surviving_tree( array $document_tree, string $parent_id, string $mode ): array {
+		if ( self::MODE_REPLACE_CHILDREN !== $mode ) {
+			return $document_tree;
+		}
+
+		if ( self::DEFAULT_PARENT_ID === $parent_id ) {
+			return [];
+		}
+
+		return array_map(
+			function ( $element ) use ( $parent_id ) {
+				if ( ! is_array( $element ) ) {
+					return $element;
+				}
+
+				if ( ( $element['id'] ?? null ) === $parent_id ) {
+					$element['elements'] = [];
+				} elseif ( is_array( $element['elements'] ?? null ) ) {
+					$element['elements'] = $this->get_surviving_tree( $element['elements'], $parent_id, self::MODE_REPLACE_CHILDREN );
+				}
+
+				return $element;
+			},
+			$document_tree
+		);
+	}
+
 	/**
 	 * @param array<string, array&>            $index
 	 * @param array<string, array<int, array>> $interactions
+	 * @param array                            $document_tree
 	 *
 	 * @return array{error: null, warnings: Warnings_Bag}
 	 */
-	private function apply_interactions( array &$index, array $interactions ): array {
+	private function apply_interactions( array &$index, array $interactions, array $document_tree ): array {
 		if ( empty( $interactions ) ) {
 			return [
 				'error' => null,
@@ -689,7 +788,7 @@ final class Composition_Compiler {
 
 		$applier = new Interactions_Applier( $this->get_plain_values_resolver() );
 
-		return $applier->apply( $index, $interactions );
+		return $applier->apply( $index, $interactions, $document_tree );
 	}
 
 	private function create_global_classes_repository(): Global_Classes_Repository {

@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 
-import { type EditMode, type ExtendedWindow } from '../../edit-mode';
+import { type EditMode, type ExtendedWindow, registerNavigableEditMode } from '../../edit-mode';
 import useRouteStatus from '../use-route-status';
 import { mockIsRouteActive } from './test-utils';
 
@@ -123,6 +123,39 @@ describe( 'useRouteStatus', () => {
 			expect( result.current.isBlocked ).toBe( expected );
 		}
 	);
+} );
+
+describe( 'useRouteStatus navigable edit modes', () => {
+	let unregister: () => void;
+
+	beforeEach( () => {
+		unregister = registerNavigableEditMode( 'design-system' );
+		mockIsRouteActive( () => false );
+	} );
+
+	afterEach( () => {
+		unregister();
+	} );
+
+	it.each( [
+		{ name: 'default callers in a navigable mode', mode: 'design-system', options: undefined, blocked: false },
+		{
+			name: 'callers with explicit allowedEditModes',
+			mode: 'design-system',
+			options: { allowedEditModes: [ 'edit' ] },
+			blocked: true,
+		},
+		{ name: 'other non-edit modes', mode: 'preview', options: undefined, blocked: true },
+	] )( 'should set isBlocked to $blocked for $name', ( { mode, options, blocked } ) => {
+		// Arrange.
+		mockEditMode( mode );
+
+		// Act.
+		const { result } = renderHook( () => useRouteStatus( 'panel/page-settings', options ) );
+
+		// Assert.
+		expect( result.current.isBlocked ).toBe( blocked );
+	} );
 } );
 
 function mockEditMode( editMode: EditMode ) {

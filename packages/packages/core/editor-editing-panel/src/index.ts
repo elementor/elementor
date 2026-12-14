@@ -47,6 +47,7 @@ export {
 } from './styles-inheritance/applied-style-ids-registry';
 export { getElementStylesInheritance } from './styles-inheritance/get-element-styles-inheritance';
 export type { StylesInheritanceAPI, StylesInheritanceSnapshot } from './styles-inheritance/types';
+export { type SettingsFieldStore, SettingsFieldStoreProvider } from './contexts/settings-field-store-context';
 export { SettingsFieldTargetsProvider } from './contexts/settings-field-targets-context';
 export { StylesFieldTargetsProvider } from './contexts/styles-field-targets-context';
 export { Control as BaseControl } from './controls-registry/control';
@@ -85,6 +86,7 @@ export {
 	extractOrderedDependencies,
 } from './utils/prop-dependency-utils';
 export { getElementClassesProp, getElementLocalStyle } from './utils/element-local-style';
+export { getControlsByBind } from './utils/get-controls-by-bind';
 export {
 	registerSubmenuToggle,
 	type SubmenuToggleProps,

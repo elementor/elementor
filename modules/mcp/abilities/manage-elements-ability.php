@@ -144,13 +144,13 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								],
 								'style' => [
 									'type' => 'string',
-									'description' => 'update only: plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks (e.g. @media(--mobile)). Merged with existing local style variants. Use style_apply_mode to control merge behaviour.',
+									'description' => 'update only: plain CSS string. Supports &:hover/&:focus/&:active nesting (plus &:current/&:current-ancestor/&:expanded on e-menu-item) and @media(--breakpoint) blocks (e.g. @media(--mobile)). Merged with existing local style variants. Use style_apply_mode to control merge behaviour.',
 								],
 								'style_apply_mode' => [
 									'type' => 'string',
 									'enum' => [ 'patch', 'replace' ],
 									'default' => 'patch',
-									'description' => 'patch (default): merge incoming style variants with existing. replace: discard existing variants for the affected breakpoints before writing new ones. Pass an empty string with replace to wipe all local style variants.',
+									'description' => 'patch (default): merge incoming style variants with existing. replace: discard existing variants for the breakpoints present in style, then write new ones; breakpoints absent from style are kept, so send an empty block (e.g. @media(--mobile) { }) to clear one. Pass an empty string with replace to wipe all local style variants. V3 widgets: replace clears every style setting the widget exposes, on all breakpoints, before writing style.',
 								],
 								'classes' => [
 									'type' => 'array',
@@ -449,6 +449,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $skipped;
 		}
 
+		$removed_element = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$new_tree = $this->get_mutator()->remove( $tree, $element_id );
 		if ( is_wp_error( $new_tree ) ) {
 			return $this->to_public_error( $new_tree );
@@ -456,7 +457,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		return [
 			'tree' => $new_tree,
-			'warnings' => Warnings_Bag::make(),
+			'warnings' => ( new Interactions_Applier( $this->get_plain_values_resolver() ) )->warn_about_removed_element( $removed_element ?? [], $tree ),
 		];
 	}
 
@@ -771,7 +772,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				$previous_items = $node_snapshot['interactions']['items'] ?? [];
 
 				$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
-				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ] )['warnings'] );
+				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree )['warnings'] );
 
 				$interactions_events = $this->build_interactions_events( (string) $element_type, $previous_items, $interactions );
 			}

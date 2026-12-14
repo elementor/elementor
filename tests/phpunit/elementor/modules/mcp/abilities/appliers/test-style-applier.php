@@ -145,6 +145,132 @@ namespace {
 			return $service;
 		}
 
+		public function test_apply__menu_item_state_alias_is_rejected_on_a_non_menu_item_element() {
+			// Arrange.
+			$applier = $this->make_applier( $this->make_converter() );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-paragraph', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'hero-title' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero-title' => '&:current { color: red; }' ] );
+
+			// Assert.
+			$codes = array_column( $result['warnings']->all(), 'code' );
+			$this->assertContains( 'menu_item_state_not_supported', $codes );
+			$this->assertSame( [], $node['styles'] );
+		}
+
+		public function test_apply__menu_item_state_block_is_left_out_of_a_non_menu_item_and_the_rest_is_kept() {
+			// Arrange.
+			$converter = $this->make_converter(
+				[ [ 'color: red;', [ 'blocks' => [ [ 'selector' => null, 'css' => 'color: red;' ] ] ] ] ],
+				[ [ 'color: red;', [ 'props' => [ 'color' => [ '$$type' => 'string', 'value' => 'red' ] ], 'customCss' => '', 'rejected' => [] ] ] ]
+			);
+			$applier = $this->make_applier( $converter );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-paragraph', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'hero-title' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero-title' => "color: red;\n&:current { color: blue; }" ] );
+
+			// Assert.
+			$this->assertContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+			$style_id = array_key_first( $node['styles'] );
+			$this->assertCount( 1, $node['styles'][ $style_id ]['variants'] );
+			$this->assertSame( 'red', $node['styles'][ $style_id ]['variants'][0]['props']['color']['value'] );
+		}
+
+		public function test_apply__menu_item_state_rule_in_a_selector_list_is_left_out_of_a_non_menu_item() {
+			// Arrange.
+			$converter = $this->make_converter(
+				[ [ 'color: red;', [ 'blocks' => [ [ 'selector' => null, 'css' => 'color: red;' ] ] ] ] ],
+				[ [ 'color: red;', [ 'props' => [ 'color' => [ '$$type' => 'string', 'value' => 'red' ] ], 'customCss' => '', 'rejected' => [] ] ] ]
+			);
+			$applier = $this->make_applier( $converter );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-paragraph', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'hero-title' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero-title' => "color: red;\n&:current, &:hover { color: blue; }" ] );
+
+			// Assert.
+			$this->assertContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+			$style_id = array_key_first( $node['styles'] );
+			$this->assertSame( 'red', $node['styles'][ $style_id ]['variants'][0]['props']['color']['value'] );
+		}
+
+		public function test_apply__menu_item_state_rule_with_a_media_query_is_left_out_of_a_non_menu_item() {
+			// Arrange.
+			$converter = $this->make_converter(
+				[ [ 'color: red;', [ 'blocks' => [ [ 'selector' => null, 'css' => 'color: red;' ] ] ] ] ],
+				[ [ 'color: red;', [ 'props' => [ 'color' => [ '$$type' => 'string', 'value' => 'red' ] ], 'customCss' => '', 'rejected' => [] ] ] ]
+			);
+			$applier = $this->make_applier( $converter );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-paragraph', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'hero-title' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero-title' => "color: red;\n&:current { @media (--mobile) { color: blue; } }" ] );
+
+			// Assert.
+			$this->assertContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+			$style_id = array_key_first( $node['styles'] );
+			$this->assertSame( 'red', $node['styles'][ $style_id ]['variants'][0]['props']['color']['value'] );
+		}
+
+		public function test_apply__menu_item_state_alias_is_rejected_in_any_letter_case_on_a_non_menu_item_element() {
+			// Arrange.
+			$applier = $this->make_applier( $this->make_converter() );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-paragraph', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'hero-title' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero-title' => '&:CURRENT { color: red; }' ] );
+
+			// Assert.
+			$this->assertContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+			$this->assertSame( [], $node['styles'] );
+		}
+
+		public function test_apply__menu_item_state_alias_is_accepted_in_any_letter_case_on_a_menu_item_element() {
+			// Arrange.
+			$css       = '&:CURRENT { color: red; }';
+			$converter = $this->make_converter(
+				[ [ $css, [ 'blocks' => [ [ 'selector' => null, 'css' => '' ], [ 'selector' => ':CURRENT', 'css' => 'color: red;' ] ] ] ] ],
+				[
+					[ '',              [ 'props' => [], 'customCss' => '', 'rejected' => [] ] ],
+					[ 'color: red;',   [ 'props' => [ 'color' => [ '$$type' => 'string', 'value' => 'red' ] ], 'customCss' => '', 'rejected' => [] ] ],
+				]
+			);
+			$applier = $this->make_applier( $converter );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-menu-item', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'item-home' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'item-home' => $css ] );
+
+			// Assert.
+			$this->assertNull( $result['error'] );
+			$this->assertNotContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+			$style_id = array_key_first( $node['styles'] );
+			$states   = array_column( array_column( $node['styles'][ $style_id ]['variants'], 'meta' ), 'state' );
+			$this->assertContains( 'e--current', $states );
+		}
+
+		public function test_apply__menu_item_state_alias_is_accepted_on_a_menu_item_element() {
+			// Arrange.
+			$applier = $this->make_applier( $this->make_converter() );
+			$node    = [ 'id' => 'elem-1', 'widgetType' => 'e-menu-item', 'settings' => [], 'styles' => [] ];
+			$index   = [ 'item-home' => &$node ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'item-home' => '&:current { color: red; }' ] );
+
+			// Assert.
+			$this->assertNull( $result['error'] );
+			$this->assertNotContains( 'menu_item_state_not_supported', array_column( $result['warnings']->all(), 'code' ) );
+		}
+
 		public function test_apply__pseudo_state_css_creates_hover_variant() {
 			// Arrange.
 			$css       = '&:hover { color: blue; }';

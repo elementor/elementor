@@ -1082,9 +1082,11 @@ export default class EditorBase extends Marionette.Application {
 		}
 	}
 
-	reloadPreview() {
+	reloadPreview( { shouldNavigateToDefaultRoute = true } = {} ) {
 		// TODO: Should be command?
 		jQuery( '#elementor-preview-loading' ).show();
+
+		this.shouldNavigateToDefaultRouteOnPreviewLoad = shouldNavigateToDefaultRoute;
 
 		this.$preview[ 0 ].src = this.config.initial_document.urls.preview;
 	}
@@ -1305,7 +1307,11 @@ export default class EditorBase extends Marionette.Application {
 
 		this.trigger( 'preview:loaded', ! this.loaded /* IsFirst */ );
 
-		$e.internal( 'editor/documents/attach-preview' ).then( () => jQuery( '#elementor-loading, #elementor-preview-loading' ).fadeOut( 600 ) );
+		const shouldNavigateToDefaultRoute = false !== this.shouldNavigateToDefaultRouteOnPreviewLoad;
+
+		this.shouldNavigateToDefaultRouteOnPreviewLoad = true;
+
+		$e.internal( 'editor/documents/attach-preview', { shouldNavigateToDefaultRoute } ).then( () => jQuery( '#elementor-loading, #elementor-preview-loading' ).fadeOut( 600 ) );
 
 		this.loaded = true;
 	}
