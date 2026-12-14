@@ -31,7 +31,7 @@ const AGENT_READINESS_TITLE = 'Check Agent Readiness';
 const CONTINUE_TITLE = 'Continue setup';
 const ADMIN_URL = 'https://site.test/wp-admin/';
 const MCP_URL = ADMIN_URL + 'admin.php?page=elementor-mcp&source=onboarding&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=connect-ai-tool';
-const AGENT_READINESS_URL = ADMIN_URL + 'admin.php?page=elementor-agents-ready&source=onboarding&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=check-agent-readiness';
+const getAgentReadinessUrl = ( variant ) => ADMIN_URL + 'admin.php?page=elementor-agents-ready&source=onboarding&flow_variant=' + variant + '&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=check-agent-readiness';
 
 const NEXT_STEP_CASES = [
 	[ 'choice_after_theme', false, 'onboarding/chooseFeatures' ],
@@ -119,15 +119,18 @@ describe( 'ChoosePath page', () => {
 		expect( container.textContent ).toBe( '' );
 	} );
 
-	it( 'MCP and Agent Readiness leave through the top window', () => {
-		renderPage( { isMcpAvailable: true } );
+	it.each( [
+		'choice_after_theme',
+		'choice_after_connect',
+	] )( 'MCP and Agent Readiness leave through the top window (%s)', ( variant ) => {
+		renderPage( { variant, isMcpAvailable: true } );
 
 		const mcpLink = screen.getByText( MCP_TITLE ).closest( 'a' );
 		const agentReadinessLink = screen.getByText( AGENT_READINESS_TITLE ).closest( 'a' );
 
 		expect( mcpLink.getAttribute( 'href' ) ).toBe( MCP_URL );
 		expect( mcpLink.getAttribute( 'target' ) ).toBe( '_top' );
-		expect( agentReadinessLink.getAttribute( 'href' ) ).toBe( AGENT_READINESS_URL );
+		expect( agentReadinessLink.getAttribute( 'href' ) ).toBe( getAgentReadinessUrl( variant ) );
 		expect( agentReadinessLink.getAttribute( 'target' ) ).toBe( '_top' );
 	} );
 

@@ -7,7 +7,7 @@ import FooterButtons from '../components/layout/footer-buttons';
 import useButtonAction from '../utils/use-button-action';
 import { OnboardingContext } from '../context/context';
 import { getNextStep, hasChoosePathOptions, isChoosePathFlow, STEP_CHOOSE_PATH } from '../utils/flow';
-import { isMcpAvailable, shouldShowAgentReady } from '../utils/flow-config';
+import { getFlowVariant, isMcpAvailable, shouldShowAgentReady } from '../utils/flow-config';
 
 const IMAGES_PATH = 'images/app/onboarding/';
 
@@ -16,7 +16,7 @@ export function getMcpUrl() {
 }
 
 export function getAgentReadinessUrl() {
-	return elementorAppConfig.admin_url + 'admin.php?page=elementor-agents-ready&source=onboarding&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=check-agent-readiness';
+	return elementorAppConfig.admin_url + 'admin.php?page=elementor-agents-ready&source=onboarding&flow_variant=' + getFlowVariant() + '&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=check-agent-readiness';
 }
 
 export default function ChoosePath() {
