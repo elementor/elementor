@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isAngieAvailable } from '@elementor/editor-mcp';
+import { isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';
 import { trackEvent } from '@elementor/events';
 
 type ShowWidgetEventDetail = {
@@ -27,6 +27,9 @@ export function CreateWidget() {
 			const openAngie = getOpenAngie();
 
 			if ( ! openAngie ) {
+				if ( hasAngieInstalled ) {
+					sendPromptToAngie( customEvent.detail.prompt );
+				}
 				return;
 			}
 

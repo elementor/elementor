@@ -25,6 +25,10 @@ export const clearPendingConsentRequest = (): void => {
 	pendingConsentRequest = null;
 };
 
+export const resetPendingConsentRequestForTests = (): void => {
+	pendingConsentRequest = null;
+};
+
 export const registerAngiePanelOpener = ( opener: () => void ) => {
 	openPanel = opener;
 };
@@ -75,7 +79,9 @@ export const openAngie = async ( request: OpenAngieRequest ): Promise< void > =>
 	}
 
 	if ( getAngieState() === 'promo' ) {
-		pendingConsentRequest = request;
+		if ( ! pendingConsentRequest ) {
+			pendingConsentRequest = request;
+		}
 		openPanel();
 		return;
 	}

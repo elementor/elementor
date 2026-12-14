@@ -7,12 +7,14 @@ import { CreateWidget } from '../create-widget';
 const mockIsAngieAvailable = jest.fn();
 const mockTrackEvent = jest.fn();
 const mockOpenAngie = jest.fn();
+const mockSendPromptToAngie = jest.fn();
 
 jest.mock( '@elementor/editor-mcp', () => {
 	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
 	return {
 		toolPrompts,
 		isAngieAvailable: () => mockIsAngieAvailable(),
+		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
 } );
 
@@ -38,6 +40,7 @@ describe( 'CreateWidget', () => {
 		mockIsAngieAvailable.mockReset();
 		mockTrackEvent.mockReset();
 		mockOpenAngie.mockReset().mockResolvedValue( undefined );
+		mockSendPromptToAngie.mockReset();
 		window.elementorV2 = {
 			editorAngie: {
 				openAngie: mockOpenAngie,
@@ -116,5 +119,39 @@ describe( 'CreateWidget', () => {
 		// Assert
 		await Promise.resolve();
 		expect( mockOpenAngie ).not.toHaveBeenCalled();
+		expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
+	} );
+
+	it( 'falls back to sendPromptToAngie when Angie is installed but the host is unavailable', async () => {
+		// Arrange
+		mockIsAngieAvailable.mockReturnValue( true );
+		window.elementorV2 = {};
+		renderWithTheme( <CreateWidget /> );
+
+		// Act
+		act( () => {
+			dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+		} );
+
+		// Assert
+		await Promise.resolve();
+		expect( mockOpenAngie ).not.toHaveBeenCalled();
+		expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'My prompt' );
+	} );
+
+	it( 'does not fall back to sendPromptToAngie when Angie is not installed and the host is unavailable', async () => {
+		// Arrange
+		mockIsAngieAvailable.mockReturnValue( false );
+		window.elementorV2 = {};
+		renderWithTheme( <CreateWidget /> );
+
+		// Act
+		act( () => {
+			dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+		} );
+
+		// Assert
+		await Promise.resolve();
+		expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
 	} );
 } );

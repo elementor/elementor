@@ -8,6 +8,7 @@ import {
 	openAngie,
 	registerAngiePanelOpener,
 	resetAngiePanelOpenerForTests,
+	resetPendingConsentRequestForTests,
 } from '../open-angie';
 
 const mockLoadSidebarV2 = jest.fn();
@@ -77,6 +78,7 @@ describe( 'editor angie host', () => {
 		jest.clearAllMocks();
 		resetAngieSdkForTests();
 		resetAngiePanelOpenerForTests();
+		resetPendingConsentRequestForTests();
 		resetHelpCenterAbilityForTests();
 		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: true };
 		window.location.hash = '';

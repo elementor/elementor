@@ -244,6 +244,64 @@ describe( 'AngiePanel consent', () => {
 		// Assert
 		await waitFor( () => expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } ) );
 		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
-		expect( screen.getByText( 'Angie consent panel' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Angie consent panel' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'An admin needs to enable Angie' ) ).toBeInTheDocument();
+	} );
+
+	it( 'proceeds to the SDK when a non-admin with site consent grants user consent', async () => {
+		// Arrange — non-admin, but an admin already granted site consent.
+		// After the user consents, hasConsent becomes true and the panel must boot without a reload.
+		(
+			window as Window & {
+				elementorEditorAngie?: {
+					canSaveSiteConsent?: boolean;
+					hasConsent?: boolean;
+					hasSiteConsent?: boolean;
+				};
+			}
+		 ).elementorEditorAngie = {
+			canSaveSiteConsent: false,
+			hasConsent: false,
+			hasSiteConsent: true,
+		};
+		renderWithTheme( <AngiePanel /> );
+
+		// Act
+		acceptConsent();
+
+		// Assert
+		await waitFor( () => expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 ) );
+		expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } );
+		expect( screen.queryByText( 'Angie consent panel' ) ).not.toBeInTheDocument();
+		expect(
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie?.hasConsent
+		).toBe( true );
+	} );
+
+	it( 'sends the pending prompt after a non-admin with site consent grants user consent', async () => {
+		// Arrange
+		const pendingRequest = { prompt: 'Write a heading' };
+		mockConsumePendingConsentRequest.mockReturnValue( pendingRequest );
+		(
+			window as Window & {
+				elementorEditorAngie?: {
+					canSaveSiteConsent?: boolean;
+					hasConsent?: boolean;
+					hasSiteConsent?: boolean;
+				};
+			}
+		 ).elementorEditorAngie = {
+			canSaveSiteConsent: false,
+			hasConsent: false,
+			hasSiteConsent: true,
+		};
+		renderWithTheme( <AngiePanel /> );
+
+		// Act
+		acceptConsent();
+
+		// Assert
+		await waitFor( () => expect( mockOpenAngie ).toHaveBeenCalledWith( pendingRequest ) );
+		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
 	} );
 } );

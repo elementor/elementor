@@ -253,6 +253,7 @@ class Module extends BaseModule {
 			'showEntryPoints' => $this->is_ai_enabled(),
 			'isExperimentActive' => true,
 			'hasConsent' => self::has_site_consent() && self::has_valid_user_ai_consent(),
+			'hasSiteConsent' => self::has_site_consent(),
 			'isUserDisabled' => self::is_current_user_ai_disabled(),
 			'isBlockedBySite' => self::is_ai_blocked_by_site(),
 			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
