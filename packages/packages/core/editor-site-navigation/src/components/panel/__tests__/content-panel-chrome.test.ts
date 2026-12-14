@@ -39,6 +39,14 @@ describe( 'getContentPanelListItemSx', () => {
 	} );
 } );
 
+describe( 'getContentPanelListItemSx physical padding', () => {
+	it( 'does not set a physical paddingRight that would cancel the reserved inline-end space', () => {
+		const sx = getContentPanelListItemSx( 1 );
+
+		expect( sx[ '&& > .MuiListItemButton-root' ] ).not.toHaveProperty( 'paddingRight' );
+	} );
+} );
+
 describe( 'getContentPanelListItemRowStateSx', () => {
 	it( 'applies selected background on the list row button', () => {
 		expect( getContentPanelListItemRowStateSx( true, true ) ).toEqual(

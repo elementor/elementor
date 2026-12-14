@@ -2,6 +2,7 @@ import {
 	escapeFromPanelField,
 	findNextFocusableAfter,
 	getEscapeAnchor,
+	hasOpenEscapeDialog,
 	isEditableTarget,
 	isInsideOverlay,
 } from 'elementor-editor-utils/keyboard-nav';
@@ -270,5 +271,41 @@ describe( 'keyboard-nav - escape helpers', () => {
 		const next = findNextFocusableAfter( document.getElementById( 'first' ), document.getElementById( 'root' ) );
 
 		expect( next ).toBeNull();
+	} );
+} );
+
+describe( 'keyboard-nav - hasOpenEscapeDialog', () => {
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	it( 'is false when no dialog is open', () => {
+		document.body.innerHTML = '<div id="elementor-panel-inner"></div>';
+
+		expect( hasOpenEscapeDialog() ).toBe( false );
+	} );
+
+	it( 'is true while a dialog is open', () => {
+		document.body.innerHTML = '<div class="MuiDialog-root"></div>';
+
+		expect( hasOpenEscapeDialog() ).toBe( true );
+	} );
+
+	it( 'ignores popovers and menus, which close themselves or leave Escape to the panel', () => {
+		document.body.innerHTML = '<div class="MuiPopover-root"></div>';
+
+		expect( hasOpenEscapeDialog() ).toBe( false );
+	} );
+
+	it( 'ignores a closed dialog that stays mounted with aria-hidden', () => {
+		document.body.innerHTML = '<div class="MuiDialog-root" aria-hidden="true"></div>';
+
+		expect( hasOpenEscapeDialog() ).toBe( false );
+	} );
+
+	it( 'ignores a dialog that is hidden', () => {
+		document.body.innerHTML = '<div class="MuiDialog-root" style="visibility: hidden"></div>';
+
+		expect( hasOpenEscapeDialog() ).toBe( false );
 	} );
 } );
