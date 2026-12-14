@@ -67,8 +67,8 @@ describe( 'maybeShowConsentSidebar', () => {
 	} );
 
 	it( 'opens the consent sidebar when hasConsent is false, forwards canSaveSiteConsent, and boots Angie after consent', () => {
-		// Arrange
-		window.elementorAdminAngieToggleConfig = { hasConsent: false, canSaveSiteConsent: false };
+		// Arrange — capable user (admin): canSaveSiteConsent is true, so hasConsent becomes true after consent.
+		window.elementorAdminAngieToggleConfig = { hasConsent: false, canSaveSiteConsent: true };
 		const onConsented = jest.fn();
 
 		// Act
@@ -81,7 +81,7 @@ describe( 'maybeShowConsentSidebar', () => {
 		expect( opened ).toBe( true );
 		expect( document.getElementById( 'e-admin-angie-consent-sidebar' ) ).not.toBeNull();
 		expect( reserveSidebarSpace ).toHaveBeenCalledTimes( 1 );
-		expect( capturedPanelProps.canSaveSiteConsent ).toBe( false );
+		expect( capturedPanelProps.canSaveSiteConsent ).toBe( true );
 		expect( onConsented ).not.toHaveBeenCalled();
 
 		// Act
@@ -93,6 +93,32 @@ describe( 'maybeShowConsentSidebar', () => {
 		expect( window.elementorAdminAngieToggleConfig.hasConsent ).toBe( true );
 		expect( document.getElementById( 'e-admin-angie-consent-sidebar' ) ).toBeNull();
 		expect( releaseReservedSidebarSpace ).not.toHaveBeenCalled();
+		expect( onConsented ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps hasConsent false after consent for a non-capable user (no site consent capability)', () => {
+		// Arrange — non-capable user (e.g. Editor): canSaveSiteConsent is false, so saving user consent
+		// does not grant site consent and hasConsent must stay false (YaelAvitan fix).
+		window.elementorAdminAngieToggleConfig = { hasConsent: false, canSaveSiteConsent: false };
+		const onConsented = jest.fn();
+
+		// Act
+		let opened;
+		act( () => {
+			opened = maybeShowConsentSidebar( onConsented );
+		} );
+
+		// Assert
+		expect( opened ).toBe( true );
+		expect( capturedPanelProps.canSaveSiteConsent ).toBe( false );
+
+		// Act
+		act( () => {
+			capturedPanelProps.onConsented();
+		} );
+
+		// Assert
+		expect( window.elementorAdminAngieToggleConfig.hasConsent ).toBe( false );
 		expect( onConsented ).toHaveBeenCalledTimes( 1 );
 	} );
 
