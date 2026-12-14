@@ -16,9 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * `element_config.<id>.settings` (setting key => plain value) on an `<e-widget>`: resolved against the widget's
- * settings schema like element settings, and stored on the root's `widget.config`. Unknown keys and values that
- * don't resolve are skipped with a warning, and those settings keep their defaults.
+ * `settings` (`setting key => plain value`, or `null` to reset to the setting's default) on a widget root:
+ * resolved against the widget's settings schema and merged into `widget.config`. Unspecified and undeclared
+ * keys stay as they are; unknown keys and values that don't resolve are skipped with a warning.
  */
 class Widget_Settings_Choice {
 	const SETTINGS_KEY = 'settings';
@@ -26,9 +26,9 @@ class Widget_Settings_Choice {
 	const SETTING_INVALID_WARNING = 'widget_setting_invalid';
 
 	/**
-	 * @param array                      $instance        The widget root, as `Widget_Instance_Factory::create()` returns it.
-	 * @param string                     $config_id
-	 * @param array                      $config          The widget's `element_config` entry.
+	 * @param array                      $instance        The widget root element.
+	 * @param string                     $config_id       Configuration-id (at insertion) or element id (on update).
+	 * @param array                      $config          Map holding an optional `settings` entry.
 	 * @param array                      $definition
 	 * @param string[]                   $errors
 	 * @param Warnings_Bag               $warnings
@@ -42,7 +42,7 @@ class Widget_Settings_Choice {
 		$requested = $config[ self::SETTINGS_KEY ];
 
 		if ( ! is_array( $requested ) ) {
-			/* translators: 1: configuration-id, 2: element_config key */
+			/* translators: 1: configuration-id or element id, 2: settings key */
 			$errors[] = sprintf( __( '[%1$s] "%2$s" must map a setting key to a value, e.g. { "duration": 3 }.', 'elementor' ), $config_id, self::SETTINGS_KEY );
 			return;
 		}
@@ -53,13 +53,19 @@ class Widget_Settings_Choice {
 			fn ( $prop_type ) => ! Prop_Sensitivity::is_sensitive( $prop_type )
 		);
 		$plain_resolver ??= Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
-		$resolved = [];
+		$stored = $instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] ?? [];
+		$merged = is_array( $stored ) ? $stored : [];
 
 		foreach ( $requested as $key => $value ) {
 			$prop_type = $schema[ $key ] ?? null;
 
 			if ( ! $prop_type instanceof Prop_Type ) {
 				self::warn( self::SETTING_NOT_FOUND_WARNING, (string) $key, array_keys( $schema ), $config_id, $warnings );
+				continue;
+			}
+
+			if ( null === $value ) {
+				unset( $merged[ $key ] );
 				continue;
 			}
 
@@ -70,11 +76,24 @@ class Widget_Settings_Choice {
 				continue;
 			}
 
-			$resolved[ $key ] = $resolved_value;
+			$merged[ $key ] = $resolved_value;
 		}
 
-		if ( ! empty( $resolved ) ) {
-			$instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] = $resolved;
+		if ( ! empty( $merged ) && ! empty( Widget_Markers::get_unknown_keys_over_limits( [ Widget_Markers::CONFIG_KEY => $merged ] ) ) ) {
+			$errors[] = sprintf(
+				/* translators: 1: configuration-id or element id, 2: max depth, 3: max size in bytes */
+				__( '[%1$s] Widget settings exceed the storage limits (max depth %2$d, max size %3$d bytes), so nothing was changed.', 'elementor' ),
+				$config_id,
+				Widget_Markers::MAX_STRUCTURE_DEPTH,
+				Widget_Markers::MAX_STRUCTURE_BYTES
+			);
+			return;
+		}
+
+		if ( empty( $merged ) ) {
+			unset( $instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] );
+		} else {
+			$instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] = $merged;
 		}
 	}
 
@@ -92,7 +111,7 @@ class Widget_Settings_Choice {
 			/* translators: 1: setting key, 2: list of setting keys */
 			? sprintf( __( 'Setting "%1$s" doesn\'t exist on this widget, so it was ignored. Its settings: %2$s.', 'elementor' ), $key, $keys )
 			/* translators: 1: setting key */
-			: sprintf( __( 'Setting "%1$s" has a value that doesn\'t match its schema, so it keeps its default. Read the widget\'s settings from the elementor://composite-widgets resource.', 'elementor' ), $key );
+			: sprintf( __( 'Setting "%1$s" has a value that doesn\'t match its schema, so it was skipped. Read the widget\'s settings from the elementor://composite-widgets resource.', 'elementor' ), $key );
 
 		$warnings->add( $code, $message, $config_id );
 	}
