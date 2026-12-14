@@ -41,7 +41,7 @@ describe( 'editor-atomic-elements-panel init', () => {
 
 		// Assert.
 		expect( registerPanel ).toHaveBeenCalledWith( { id: 'atomic-elements-panel' } );
-		expect( injectIntoLogic ).toHaveBeenCalledTimes( 1 );
+		expect( injectIntoLogic ).toHaveBeenCalledTimes( 2 );
 		expect( injectIntoTop ).toHaveBeenCalledTimes( 1 );
 		expect( registerLegacyHiding ).toHaveBeenCalledTimes( 1 );
 		expect( blockCommand ).toHaveBeenCalledWith( expect.objectContaining( { command: 'panel/open-default' } ) );

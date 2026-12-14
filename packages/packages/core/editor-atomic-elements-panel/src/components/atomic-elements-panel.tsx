@@ -10,7 +10,7 @@ import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, ErrorBoundary, Tab, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { TILES_PER_ROW } from '../consts';
+import { SET_TAB_EVENT, TILES_PER_ROW } from '../consts';
 import { hasPerfectScrollbar, usePerfectScrollbar } from '../hooks/use-perfect-scrollbar';
 import { getNavigationTarget } from '../utils/get-navigation-target';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
@@ -64,6 +64,20 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 	useEffect( () => {
 		publishElementsPanelTab( currentTab );
 	}, [ currentTab ] );
+
+	useEffect( () => {
+		const handler = ( event: Event ) => {
+			setCurrentTab(
+				event as unknown as React.SyntheticEvent,
+				( event as CustomEvent< ElementsPanelTab > ).detail
+			);
+		};
+
+		window.addEventListener( SET_TAB_EVENT, handler );
+
+		return () => window.removeEventListener( SET_TAB_EVENT, handler );
+	}, [ setCurrentTab ] );
+
 	const contentRef = usePerfectScrollbar();
 	const elementsPanelRef = useRef< HTMLDivElement >( null );
 	const elementsScrollTop = useRef( 0 );
