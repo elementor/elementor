@@ -30,9 +30,8 @@ class Position_Value_Parser {
 		'bottom' => 100,
 	];
 
-	const X_ONLY_KEYWORDS = [ 'left', 'right' ];
-	const Y_KEYWORDS = [ 'top', 'bottom', 'center' ];
 	const DEFAULT_VERTICAL_PERCENT = 50;
+	const UNBOUNDED_SINGLE_VALUE_PATTERN = '/^(?:var|env)\(/i';
 
 	public static function parse( string $value ): ?array {
 		$tokens = Css_Token_Splitter::split_by_whitespace( trim( $value ) );
@@ -54,6 +53,10 @@ class Position_Value_Parser {
 
 		if ( isset( self::SINGLE_KEYWORD_TO_ENUM[ $lower ] ) ) {
 			return [ 'enum' => self::SINGLE_KEYWORD_TO_ENUM[ $lower ] ];
+		}
+
+		if ( 1 === preg_match( self::UNBOUNDED_SINGLE_VALUE_PATTERN, $token ) ) {
+			return null;
 		}
 
 		$x = self::parse_size( $token );
@@ -94,15 +97,21 @@ class Position_Value_Parser {
 	private static function normalize_keyword_pair( string $first, string $second ): ?string {
 		$first_lower = strtolower( $first );
 		$second_lower = strtolower( $second );
+		$enum_values = Position_Prop_Type::get_position_enum_values();
+
 		$candidate = $first_lower . ' ' . $second_lower;
 
-		if ( in_array( $first_lower, self::X_ONLY_KEYWORDS, true ) && in_array( $second_lower, self::Y_KEYWORDS, true ) ) {
-			$candidate = $second_lower . ' ' . $first_lower;
+		if ( in_array( $candidate, $enum_values, true ) ) {
+			return $candidate;
 		}
 
-		return in_array( $candidate, Position_Prop_Type::get_position_enum_values(), true )
-			? $candidate
-			: null;
+		$swapped = $second_lower . ' ' . $first_lower;
+
+		if ( in_array( $swapped, $enum_values, true ) ) {
+			return $swapped;
+		}
+
+		return null;
 	}
 
 	private static function parse_axis_value( string $token, array $keyword_map ): ?array {

@@ -47,6 +47,8 @@ class Test_Object_Position_Property_Converter extends TestCase {
 			'right top swap'    => [ 'right top', 'top right' ],
 			'right center swap' => [ 'right center', 'center right' ],
 			'right bottom swap' => [ 'right bottom', 'bottom right' ],
+			'center top swap'   => [ 'center top', 'top center' ],
+			'center bottom swap' => [ 'center bottom', 'bottom center' ],
 			'uppercase pair'    => [ 'Left  Top', 'top left' ],
 		];
 	}
@@ -127,6 +129,8 @@ class Test_Object_Position_Property_Converter extends TestCase {
 			'conflicting vertical'   => [ 'top bottom' ],
 			'vertical keyword first with length' => [ 'top 20%' ],
 			'length with horizontal keyword'     => [ '50% left' ],
+			'single var'                         => [ 'var(--object-position)' ],
+			'single env'                         => [ 'env(safe-area-inset-left)' ],
 		];
 	}
 

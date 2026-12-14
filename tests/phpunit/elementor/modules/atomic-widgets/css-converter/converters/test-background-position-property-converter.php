@@ -47,6 +47,8 @@ class Test_Background_Position_Property_Converter extends TestCase {
 			'left center swap'     => [ 'left center', 'center left' ],
 			'right center swap'    => [ 'right center', 'center right' ],
 			'right bottom swap'    => [ 'right bottom', 'bottom right' ],
+			'center top swap'      => [ 'center top', 'top center' ],
+			'center bottom swap'   => [ 'center bottom', 'bottom center' ],
 			'center center'        => [ 'center center', 'center center' ],
 		];
 	}
@@ -102,6 +104,8 @@ class Test_Background_Position_Property_Converter extends TestCase {
 			'bottom with length' => [ 'bottom 4px' ],
 			'four tokens'        => [ 'left 10px top 20px' ],
 			'unknown keyword'    => [ 'middle middle' ],
+			'single var'         => [ 'var(--bg-position)' ],
+			'single env'         => [ 'env(safe-area-inset-left)' ],
 		];
 	}
 
