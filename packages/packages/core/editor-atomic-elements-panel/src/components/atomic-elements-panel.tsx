@@ -65,19 +65,6 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 		publishElementsPanelTab( currentTab );
 	}, [ currentTab ] );
 
-	useEffect( () => {
-		const handler = ( event: Event ) => {
-			setCurrentTab(
-				event as unknown as React.SyntheticEvent,
-				( event as CustomEvent< ElementsPanelTab > ).detail
-			);
-		};
-
-		window.addEventListener( SET_TAB_EVENT, handler );
-
-		return () => window.removeEventListener( SET_TAB_EVENT, handler );
-	}, [ setCurrentTab ] );
-
 	const contentRef = usePerfectScrollbar();
 	const elementsPanelRef = useRef< HTMLDivElement >( null );
 	const elementsScrollTop = useRef( 0 );
@@ -89,6 +76,22 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 
 		setCurrentTab( event, tab );
 	};
+
+	const onTabChangeRef = useRef( onTabChange );
+	onTabChangeRef.current = onTabChange;
+
+	useEffect( () => {
+		const handler = ( event: Event ) => {
+			onTabChangeRef.current(
+				event as unknown as React.SyntheticEvent,
+				( event as CustomEvent< ElementsPanelTab > ).detail
+			);
+		};
+
+		window.addEventListener( SET_TAB_EVENT, handler );
+
+		return () => window.removeEventListener( SET_TAB_EVENT, handler );
+	}, [] );
 
 	useLayoutEffect( () => {
 		const scrollContainer = contentRef.current?.parentElement;
