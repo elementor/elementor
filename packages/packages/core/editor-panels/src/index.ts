@@ -9,4 +9,6 @@ export {
 	useOpenPanelId as __useOpenPanelId,
 } from './api';
 
+export { useOnFinderOpenPanel } from './hooks/use-on-finder-open-panel';
+
 export * from './components/external';

@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { useState } from 'react';
 import { TrashIcon } from '@elementor/icons';
 import {
 	Button,
@@ -18,32 +17,31 @@ import { usePostActions } from '../../../../hooks/use-posts-actions';
 import { type Post } from '../../../../types';
 import ActionMenuItem from '../action-menu-item';
 
-export default function ForceDelete( { post }: { post: Post } ) {
-	const [ isDialogOpen, setIsDialogOpen ] = useState( false );
+type ForceDeleteProps = {
+	post: Post;
+	closeMenu: () => void;
+	onRequestForceDelete: () => void;
+};
 
+export default function ForceDelete( { post, closeMenu, onRequestForceDelete }: ForceDeleteProps ) {
 	return (
-		<>
-			<ActionMenuItem
-				icon={ TrashIcon }
-				MenuItemProps={ {
-					disabled: ! post.user_can.delete,
-					onClick: () => setIsDialogOpen( true ),
-					sx: { '&:hover': { color: 'error.main' } },
-				} }
-				title={ __( 'Delete permanently', 'elementor' ) }
-			/>
-			{ isDialogOpen && <ForceDeleteDialog post={ post } setIsDialogOpen={ setIsDialogOpen } /> }
-		</>
+		<ActionMenuItem
+			icon={ TrashIcon }
+			MenuItemProps={ {
+				disabled: ! post.user_can.delete,
+				onClick: () => {
+					// The dialog lives outside the menu, so closing the menu doesn't unmount it.
+					onRequestForceDelete();
+					closeMenu();
+				},
+				sx: { '&:hover': { color: 'error.main' } },
+			} }
+			title={ __( 'Delete permanently', 'elementor' ) }
+		/>
 	);
 }
 
-function ForceDeleteDialog( {
-	post,
-	setIsDialogOpen,
-}: {
-	post: Post;
-	setIsDialogOpen: React.Dispatch< React.SetStateAction< boolean > >;
-} ) {
+export function ForceDeleteDialog( { post, onClose }: { post: Post; onClose: () => void } ) {
 	const { setError, type } = usePostListContext();
 	const { forceDeletePost } = usePostActions( type );
 
@@ -54,10 +52,10 @@ function ForceDeleteDialog( {
 	const handleDelete = async () => {
 		try {
 			await forceDeletePost.mutateAsync( post.id );
-			setIsDialogOpen( false );
+			onClose();
 		} catch {
 			setError();
-			setIsDialogOpen( false );
+			onClose();
 		}
 	};
 
@@ -66,7 +64,7 @@ function ForceDeleteDialog( {
 			return;
 		}
 
-		setIsDialogOpen( false );
+		onClose();
 	};
 
 	return (
