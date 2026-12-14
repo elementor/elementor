@@ -3,7 +3,7 @@ import Button from '../button';
 import SkipButton from '../skip-button';
 import BackButton from '../back-button';
 
-export default function FooterButtons( { actionButton, skipButton, className, backButton } ) {
+export default function FooterButtons( { actionButton, skipButton, className, backButton, pageId } ) {
 	let classNames = 'e-onboarding__footer';
 
 	if ( className ) {
@@ -22,7 +22,7 @@ export default function FooterButtons( { actionButton, skipButton, className, ba
 	return (
 		<Grid container alignItems="center" justify="space-between" className={ classNames }>
 			<div className="e-onboarding__footer-start">
-				<BackButton />
+				<BackButton pageId={ pageId } />
 				{ actionButton && <Button buttonSettings={ actionButton } type="action" /> }
 			</div>
 			{ skipButton && <SkipButton button={ skipButton } /> }
@@ -35,4 +35,5 @@ FooterButtons.propTypes = {
 	skipButton: PropTypes.object,
 	className: PropTypes.string,
 	backButton: PropTypes.bool,
+	pageId: PropTypes.string,
 };

@@ -314,6 +314,7 @@ export default function HelloTheme() {
 				skipButton={ skipButton }
 				noticeState={ noticeState }
 				backButton={ isChoosePathFlow() }
+				pageId={ pageId }
 			/>
 			<div className="e-onboarding__footnote">
 				{ __( 'You can switch your theme later on', 'elementor' ) }

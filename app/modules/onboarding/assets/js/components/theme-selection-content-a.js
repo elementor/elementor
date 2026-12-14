@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types';
 import PageContentLayout from './layout/page-content-layout';
 
-export default function ThemeSelectionContentA( { actionButton, skipButton, noticeState, backButton } ) {
+export default function ThemeSelectionContentA( { actionButton, skipButton, noticeState, backButton, pageId } ) {
 	return (
 		<PageContentLayout
 			image={ elementorCommon.config.urls.assets + 'images/app/onboarding/Illustration_Hello.svg' }
@@ -10,6 +10,7 @@ export default function ThemeSelectionContentA( { actionButton, skipButton, noti
 			skipButton={ skipButton }
 			noticeState={ noticeState }
 			backButton={ backButton }
+			pageId={ pageId }
 		>
 			<p>
 				{ __( 'Hello is Elementor\'s official blank canvas theme optimized to build your website exactly the way you want.', 'elementor' ) }
@@ -31,4 +32,5 @@ ThemeSelectionContentA.propTypes = {
 	skipButton: PropTypes.object.isRequired,
 	noticeState: PropTypes.object,
 	backButton: PropTypes.bool,
+	pageId: PropTypes.string,
 };

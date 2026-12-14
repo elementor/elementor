@@ -5,7 +5,7 @@ import FooterButtons from './layout/footer-buttons';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { shouldShowWebsiteTemplates } from '../utils/flow-config';
 
-export default function GoodToGoContentA( { skipButton, backButton } ) {
+export default function GoodToGoContentA( { skipButton, backButton, pageId } ) {
 	const kitLibraryLink = elementorAppConfig.onboarding.urls.kitLibrary + '&referrer=onboarding';
 	const showWebsiteTemplates = shouldShowWebsiteTemplates();
 
@@ -48,7 +48,7 @@ export default function GoodToGoContentA( { skipButton, backButton } ) {
 					/>
 				) }
 			</Grid>
-			<FooterButtons skipButton={ { ...skipButton, target: '_self' } } backButton={ backButton } className="e-onboarding__good-to-go-footer" />
+			<FooterButtons skipButton={ { ...skipButton, target: '_self' } } backButton={ backButton } pageId={ pageId } className="e-onboarding__good-to-go-footer" />
 		</>
 	);
 }
@@ -56,4 +56,5 @@ export default function GoodToGoContentA( { skipButton, backButton } ) {
 GoodToGoContentA.propTypes = {
 	skipButton: PropTypes.object.isRequired,
 	backButton: PropTypes.bool,
+	pageId: PropTypes.string,
 };

@@ -42,7 +42,7 @@ export default function PageContentLayout( props ) {
 						: <div className="e-onboarding__notice-empty-spacer" /> }
 				</div>
 			}
-			<FooterButtons actionButton={ props.actionButton } skipButton={ props.skipButton } backButton={ props.backButton } />
+			<FooterButtons actionButton={ props.actionButton } skipButton={ props.skipButton } backButton={ props.backButton } pageId={ props.pageId } />
 		</>
 	);
 }
@@ -55,5 +55,6 @@ PageContentLayout.propTypes = {
 	actionButton: PropTypes.object,
 	skipButton: PropTypes.object,
 	backButton: PropTypes.bool,
+	pageId: PropTypes.string,
 	noticeState: PropTypes.any,
 };

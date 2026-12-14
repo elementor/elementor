@@ -116,6 +116,7 @@ export default function ChooseFeatures() {
 				actionButton={ actionButton }
 				skipButton={ skipButton }
 				backButton={ isChoosePathFlow() }
+				pageId={ pageId }
 			>
 				<p>
 					{ pageSubheading }

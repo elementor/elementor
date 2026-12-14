@@ -77,6 +77,33 @@ describe( 'FooterButtons', () => {
 		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/hello' );
 	} );
 
+	it( 'uses the pageId prop over state.currentStep so Back matches the mounted screen on first render', () => {
+		global.elementorAppConfig = { onboarding: { flow: { variant: 'choice_after_theme', isMcpAvailable: true }, eventPlacement: 'onboarding' } };
+
+		const value = {
+			// Layout updates currentStep in an effect after render, so right after
+			// navigating to chooseFeatures it still holds the previous step.
+			state: { currentStep: 'goodToGo', isHelloThemeActivated: false, steps: {} },
+			updateState: jest.fn(),
+		};
+
+		render(
+			<OnboardingContext.Provider value={ value }>
+				<FooterButtons
+					actionButton={ { text: 'Continue', onClick: jest.fn() } }
+					skipButton={ { text: 'Skip' } }
+					backButton={ true }
+					pageId="chooseFeatures"
+				/>
+			</OnboardingContext.Provider>,
+		);
+
+		fireEvent.click( screen.getByText( 'Back' ) );
+
+		// Prev of chooseFeatures is choosePath; prev of the stale goodToGo would be chooseFeatures.
+		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/choosePath' );
+	} );
+
 	it( 'activates Back with Enter and Space', () => {
 		renderFooter( { backButton: true } );
 

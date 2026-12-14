@@ -1,14 +1,19 @@
 import { useContext } from 'react';
+import PropTypes from 'prop-types';
 import { OnboardingContext } from '../context/context';
 import { useNavigate } from '@reach/router';
 
 import Button from './button';
 import { getPrevStep } from '../utils/flow';
 
-export default function BackButton() {
+export default function BackButton( { pageId } ) {
 	const { state } = useContext( OnboardingContext );
 	const navigate = useNavigate();
-	const prevStep = getPrevStep( state.currentStep, state );
+	// Prefer the mounted page's own id: Layout updates state.currentStep in an
+	// effect after this renders, so on the first paint after navigation it still
+	// holds the previous step. Fall back to it only when no pageId is supplied.
+	const currentStep = pageId || state.currentStep;
+	const prevStep = getPrevStep( currentStep, state );
 
 	if ( ! prevStep ) {
 		return null;
@@ -33,3 +38,7 @@ export default function BackButton() {
 
 	return <Button buttonSettings={ button } type="skip" />;
 }
+
+BackButton.propTypes = {
+	pageId: PropTypes.string,
+};

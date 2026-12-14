@@ -19,7 +19,7 @@ export default function GoodToGo() {
 
 	return (
 		<Layout pageId={ pageId }>
-			<GoodToGoContentA skipButton={ skipButton } backButton={ isChoosePathFlow() } />
+			<GoodToGoContentA skipButton={ skipButton } backButton={ isChoosePathFlow() } pageId={ pageId } />
 		</Layout>
 	);
 }
