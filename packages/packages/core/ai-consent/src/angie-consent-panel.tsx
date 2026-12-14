@@ -14,6 +14,7 @@ type AngieConsentPanelProps = {
 	canSaveSiteConsent?: boolean;
 };
 
+const TERMS_URL = 'https://elementor.com/terms/angie-terms-conditions/';
 const PRIVACY_URL = 'https://elementor.com/about/privacy/';
 
 export function AngieConsentPanel( { onConsented, onClose, canSaveSiteConsent = true }: AngieConsentPanelProps ) {
@@ -68,14 +69,13 @@ export function AngieConsentPanel( { onConsented, onClose, canSaveSiteConsent = 
 								<Typography variant="body2">
 									{ interpolateLinks(
 										sprintf(
-											// translators: %s is the Privacy Policy link.
-											__(
-												'I agree to the processing of my conversation as described in the %s.',
-												'elementor'
-											),
+											// translators: %1$s is the Terms link, %2$s is the Privacy Policy link.
+											__( 'By continuing, you agree to our %1$s & %2$s.', 'elementor' ),
+											'{{terms}}',
 											'{{privacy}}'
 										),
 										{
+											terms: { label: __( 'Terms', 'elementor' ), href: TERMS_URL },
 											privacy: { label: __( 'Privacy Policy', 'elementor' ), href: PRIVACY_URL },
 										}
 									) }
