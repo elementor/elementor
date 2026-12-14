@@ -38,7 +38,13 @@ jest.mock( '@elementor/ai-consent', () => ( {
 				type="button"
 				onClick={ () =>
 					void mockSaveAngieConsent( { saveSiteConsent: canSaveSiteConsent } )
-						.then( onConsented )
+						.then( () => {
+							const win = window as Window & { elementorEditorAngie?: { hasConsent?: boolean } };
+							if ( canSaveSiteConsent ) {
+								win.elementorEditorAngie = { ...win.elementorEditorAngie, hasConsent: true };
+							}
+							onConsented();
+						} )
 						.catch( () => undefined )
 				}
 			>
@@ -151,6 +157,7 @@ describe( 'AngiePanel consent', () => {
 		mockCanUseAngiePluginSidebar.mockReturnValue( false );
 		mockGetAngieState.mockReturnValue( 'promo' );
 		mockConsumePendingConsentRequest.mockReturnValue( null );
+		delete ( window as Window & { elementorEditorAngie?: unknown } ).elementorEditorAngie;
 	} );
 
 	const acceptConsent = () => {
@@ -218,5 +225,25 @@ describe( 'AngiePanel consent', () => {
 
 		// Assert
 		expect( mockClearPendingConsentRequest ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not boot the SDK when a non-admin consents without site consent (hasConsent stays false)', async () => {
+		// Arrange — non-admin: saveAngieConsent only saves user consent, so the global hasConsent stays false
+		// and the panel must not pretend consent was granted.
+		(
+			window as Window & { elementorEditorAngie?: { canSaveSiteConsent?: boolean; hasConsent?: boolean } }
+		 ).elementorEditorAngie = {
+			canSaveSiteConsent: false,
+			hasConsent: false,
+		};
+		renderWithTheme( <AngiePanel /> );
+
+		// Act
+		acceptConsent();
+
+		// Assert
+		await waitFor( () => expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } ) );
+		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
+		expect( screen.getByText( 'Angie consent panel' ) ).toBeInTheDocument();
 	} );
 } );

@@ -23,12 +23,19 @@ import { writeSidebarState } from '../sidebar-state';
 
 type EditorAngieConfig = {
 	canSaveSiteConsent?: boolean;
+	hasConsent?: boolean;
 };
 
 const getCanSaveSiteConsent = (): boolean => {
 	const config = ( window as unknown as { elementorEditorAngie?: EditorAngieConfig } ).elementorEditorAngie;
 
 	return config?.canSaveSiteConsent ?? true;
+};
+
+const getHasConsent = (): boolean => {
+	const config = ( window as unknown as { elementorEditorAngie?: EditorAngieConfig } ).elementorEditorAngie;
+
+	return config?.hasConsent ?? false;
 };
 
 export default function AngiePanel() {
@@ -86,7 +93,11 @@ export default function AngiePanel() {
 				{ needsConsent && (
 					<AngieConsentPanel
 						canSaveSiteConsent={ getCanSaveSiteConsent() }
-						onConsented={ () => setNeedsConsent( false ) }
+						onConsented={ () => {
+							if ( getHasConsent() ) {
+								setNeedsConsent( false );
+							}
+						} }
 					/>
 				) }
 				<div
