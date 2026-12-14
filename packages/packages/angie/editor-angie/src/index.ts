@@ -1,4 +1,3 @@
-export { AngieInteractionMode } from '@elementor/editor-angie-sdk';
 export {
 	bootAngieSdk,
 	EDITOR_ANGIE_CONTAINER_ID,
