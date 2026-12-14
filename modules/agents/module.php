@@ -319,6 +319,7 @@ class Module extends BaseModule {
 		}
 
 		$has_consent = Ai_Module::is_ai_assistant_enabled();
+		$is_connected = $this->is_ai_app_connected();
 
 		wp_enqueue_script(
 			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
@@ -339,7 +340,7 @@ class Module extends BaseModule {
 
 		$translation_handles = [ self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE ];
 
-		if ( ! $has_consent ) {
+		if ( ! $has_consent || ! $is_connected ) {
 			$this->register_admin_package( self::ADMIN_ANGIE_CONSENT_PACKAGE );
 
 			wp_enqueue_script(
@@ -392,6 +393,18 @@ class Module extends BaseModule {
 			self::ADMIN_ANGIE_CONFIG_OBJECT_NAME,
 			[ 'isDebug' => Utils::is_elementor_debug() ]
 		);
+	}
+
+	private function is_ai_app_connected(): bool {
+		$connect = Plugin::$instance->common->get_component( 'connect' );
+
+		if ( ! $connect ) {
+			return false;
+		}
+
+		$ai_app = $connect->get_app( 'ai' );
+
+		return $ai_app ? (bool) $ai_app->is_connected() : false;
 	}
 
 	public function add_angie_toggle_to_admin_bar( \WP_Admin_Bar $admin_bar ): void {

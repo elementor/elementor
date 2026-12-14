@@ -85,7 +85,7 @@ export const maybeShowConsentSidebar = ( onConsented ) => {
 
 	openConsentSidebar( {
 		onConsented: () => {
-			if ( window.elementorAdminAngieToggleConfig ) {
+			if ( window.elementorAdminAngieToggleConfig?.canSaveSiteConsent ) {
 				window.elementorAdminAngieToggleConfig.hasConsent = true;
 			}
 			onConsented();
