@@ -138,7 +138,8 @@ export default function ListItemView( { post }: { post: Post } ) {
 						return;
 					}
 
-					navigateToDocument( post.id );
+					// Stay in the Site content panel when moving between existing documents.
+					navigateToDocument( post.id, { shouldNavigateToDefaultRoute: false } );
 				} }
 				selected={ isActive }
 				shape="rounded"
