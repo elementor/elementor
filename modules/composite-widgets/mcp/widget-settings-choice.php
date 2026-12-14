@@ -79,13 +79,11 @@ class Widget_Settings_Choice {
 			$merged[ $key ] = $resolved_value;
 		}
 
-		if ( ! empty( $merged ) && ! empty( Widget_Markers::get_unknown_keys_over_limits( [ Widget_Markers::CONFIG_KEY => $merged ] ) ) ) {
+		if ( self::exceeds_storage_limits( $merged ) ) {
 			$errors[] = sprintf(
-				/* translators: 1: configuration-id or element id, 2: max depth, 3: max size in bytes */
-				__( '[%1$s] Widget settings exceed the storage limits (max depth %2$d, max size %3$d bytes), so nothing was changed.', 'elementor' ),
-				$config_id,
-				Widget_Markers::MAX_STRUCTURE_DEPTH,
-				Widget_Markers::MAX_STRUCTURE_BYTES
+				/* translators: %s: configuration-id or element id */
+				__( '[%s] Widget settings are too large to store, so nothing was changed.', 'elementor' ),
+				$config_id
 			);
 			return;
 		}
@@ -95,6 +93,10 @@ class Widget_Settings_Choice {
 		} else {
 			$instance[ Widget_Markers::WIDGET_KEY ][ Widget_Markers::CONFIG_KEY ] = $merged;
 		}
+	}
+
+	private static function exceeds_storage_limits( array $config ): bool {
+		return ! empty( Widget_Markers::get_unknown_keys_over_limits( [ Widget_Markers::CONFIG_KEY => $config ] ) );
 	}
 
 	/**

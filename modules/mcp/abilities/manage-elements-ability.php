@@ -823,15 +823,17 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		}
 
 		if ( $has_widget ) {
-			$widget_update = new Widget_Root_Update(
-				$this->widget_registry ?? Composite_Widgets_Module::get_active_registry(),
+			$widget_result = Widget_Root_Update::apply(
+				$index[ $element_id ],
+				$this->as_map( $operation['widget'] ),
+				$element_id,
+				$this->get_widget_registry(),
 				$this->get_plain_values_resolver()
 			);
-			$widget_result = $widget_update->apply( $index[ $element_id ], $operation['widget'], $element_id );
-			if ( is_wp_error( $widget_result ) ) {
-				return $widget_result;
+			if ( $widget_result['error'] ) {
+				return $widget_result['error'];
 			}
-			$warnings->merge( $widget_result );
+			$warnings->merge( $widget_result['warnings'] );
 		}
 
 		if ( ! empty( $editor_settings ) ) {
@@ -1037,6 +1039,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 	private function get_mutator(): Document_Mutator {
 		return $this->mutator ?? Document_Mutator::instance();
+	}
+
+	private function get_widget_registry(): ?Widgets_Definitions_Registry {
+		return $this->widget_registry ?? Composite_Widgets_Module::get_active_registry();
 	}
 
 	private function create_global_classes_repository(): Global_Classes_Repository {
