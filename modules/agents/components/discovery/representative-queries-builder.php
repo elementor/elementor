@@ -243,13 +243,13 @@ class Representative_Queries_Builder {
 	}
 
 	private function get_primary_menu_pages(): array {
-		$locations = get_nav_menu_locations();
+		$menu_id = $this->resolve_menu_location_id();
 
-		if ( empty( $locations['primary'] ) ) {
+		if ( ! $menu_id ) {
 			return [];
 		}
 
-		$menu_items = wp_get_nav_menu_items( $locations['primary'] );
+		$menu_items = wp_get_nav_menu_items( $menu_id );
 
 		if ( ! is_array( $menu_items ) ) {
 			return [];
@@ -292,6 +292,45 @@ class Representative_Queries_Builder {
 		}
 
 		return $pages;
+	}
+
+	private function resolve_menu_location_id(): int {
+		$locations = get_nav_menu_locations();
+
+		if ( empty( $locations ) || ! is_array( $locations ) ) {
+			return 0;
+		}
+
+		/**
+		 * Filters the ordered list of theme menu locations to try for
+		 * representative navigation queries.
+		 *
+		 * @param string[] $preferred_locations Location keys in priority order.
+		 */
+		$preferred_locations = apply_filters(
+			'elementor/agents/ard/menu_locations',
+			[ 'primary', 'menu-1' ]
+		);
+
+		if ( ! is_array( $preferred_locations ) ) {
+			$preferred_locations = [ 'primary', 'menu-1' ];
+		}
+
+		foreach ( $preferred_locations as $location ) {
+			if ( ! empty( $locations[ $location ] ) ) {
+				return (int) $locations[ $location ];
+			}
+		}
+
+		$registered = array_keys( get_registered_nav_menus() );
+
+		foreach ( $registered as $location ) {
+			if ( ! empty( $locations[ $location ] ) ) {
+				return (int) $locations[ $location ];
+			}
+		}
+
+		return 0;
 	}
 
 	private function get_top_level_pages(): array {

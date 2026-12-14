@@ -737,6 +737,91 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'Search', $queries_string );
 	}
 
+	public function test_menu_1_location_used_when_primary_missing() {
+		update_option( 'blogname', 'Menu One Site' );
+
+		$page_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'MenuOne Page',
+			'post_status' => 'publish',
+		] );
+
+		$menu_id = wp_create_nav_menu( 'Hello Primary Menu' );
+		wp_update_nav_menu_item( $menu_id, 0, [
+			'menu-item-title'     => 'MenuOne Page',
+			'menu-item-object'    => 'page',
+			'menu-item-object-id' => $page_id,
+			'menu-item-type'      => 'post_type',
+			'menu-item-status'    => 'publish',
+		] );
+
+		register_nav_menu( 'menu-1', 'Primary' );
+		set_theme_mod( 'nav_menu_locations', [ 'menu-1' => $menu_id ] );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+		$queries_string = implode( ' ', $queries );
+
+		$this->assertStringContainsString( 'MenuOne Page at', $queries_string );
+
+		wp_delete_nav_menu( $menu_id );
+	}
+
+	public function test_menu_locations_filter_overrides_order() {
+		update_option( 'blogname', 'Menu Filter Site' );
+
+		$primary_page_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'Primary Menu Page',
+			'post_status' => 'publish',
+		] );
+
+		$alt_page_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_title'  => 'Alt Menu Page',
+			'post_status' => 'publish',
+		] );
+
+		$primary_menu_id = wp_create_nav_menu( 'Primary Location Menu' );
+		wp_update_nav_menu_item( $primary_menu_id, 0, [
+			'menu-item-title'     => 'Primary Menu Page',
+			'menu-item-object'    => 'page',
+			'menu-item-object-id' => $primary_page_id,
+			'menu-item-type'      => 'post_type',
+			'menu-item-status'    => 'publish',
+		] );
+
+		$alt_menu_id = wp_create_nav_menu( 'Alt Location Menu' );
+		wp_update_nav_menu_item( $alt_menu_id, 0, [
+			'menu-item-title'     => 'Alt Menu Page',
+			'menu-item-object'    => 'page',
+			'menu-item-object-id' => $alt_page_id,
+			'menu-item-type'      => 'post_type',
+			'menu-item-status'    => 'publish',
+		] );
+
+		register_nav_menu( 'primary', 'Primary' );
+		register_nav_menu( 'footer', 'Footer' );
+		set_theme_mod( 'nav_menu_locations', [
+			'primary' => $primary_menu_id,
+			'footer'  => $alt_menu_id,
+		] );
+
+		add_filter( 'elementor/agents/ard/menu_locations', static function () {
+			return [ 'footer', 'primary' ];
+		} );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+		$queries_string = implode( ' ', $queries );
+
+		$this->assertStringContainsString( 'Alt Menu Page at', $queries_string );
+		$this->assertStringNotContainsString( 'Primary Menu Page at', $queries_string );
+
+		wp_delete_nav_menu( $primary_menu_id );
+		wp_delete_nav_menu( $alt_menu_id );
+	}
+
 	public function test_front_page_excluded_from_navigation_queries() {
 		update_option( 'blogname', 'Front Page Test' );
 
