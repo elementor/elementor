@@ -10,12 +10,14 @@ const mockCanUseAngiePluginSidebar = jest.fn();
 const mockCloseFloatingPanel = jest.fn();
 const mockGetAngieState = jest.fn();
 const mockConsumePendingConsentRequest = jest.fn();
+const mockClearPendingConsentRequest = jest.fn();
 const mockOpenAngie = jest.fn();
 const mockSaveAngieConsent = jest.fn();
 
 jest.mock( '@elementor/editor-angie', () => ( {
 	bootAngieSdk: ( ...args: unknown[] ) => mockBootAngieSdk( ...args ),
 	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
+	clearPendingConsentRequest: () => mockClearPendingConsentRequest(),
 	consumePendingConsentRequest: () => mockConsumePendingConsentRequest(),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
 	getAngieState: () => mockGetAngieState(),
@@ -203,5 +205,18 @@ describe( 'AngiePanel consent', () => {
 		await waitFor( () => expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 ) );
 		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
 		expect( screen.getByText( 'Angie consent panel' ) ).toBeInTheDocument();
+	} );
+
+	it( 'clears the pending consent request when the panel closes without consenting', () => {
+		// Arrange
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+		const { rerender } = renderWithTheme( <AngiePanel /> );
+
+		// Act
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: false } );
+		rerender( <AngiePanel /> );
+
+		// Assert
+		expect( mockClearPendingConsentRequest ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

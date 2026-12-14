@@ -118,6 +118,7 @@ PanelElementsCategoryView = Marionette.CompositeView.extend( {
 			new CustomEvent( 'elementor/editor/create-widget', {
 				detail: {
 					prompt: CREATE_WIDGET_PROMPT,
+					mode: 'agent',
 					entry_point: 'widgets_panel',
 				},
 			} ),

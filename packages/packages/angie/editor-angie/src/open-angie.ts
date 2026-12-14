@@ -21,6 +21,10 @@ export const consumePendingConsentRequest = (): OpenAngieRequest | null => {
 	return request;
 };
 
+export const clearPendingConsentRequest = (): void => {
+	pendingConsentRequest = null;
+};
+
 export const registerAngiePanelOpener = ( opener: () => void ) => {
 	openPanel = opener;
 };
