@@ -4,6 +4,7 @@ namespace Elementor\Testing\Modules\AtomicWidgets\CssConverter\Converters;
 
 use Elementor\Modules\AtomicWidgets\CssConverter\Conversion_Context;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Object_Position_Property_Converter;
+use Elementor\Modules\AtomicWidgets\PropTypes\Position_Prop_Type;
 use PHPUnit\Framework\TestCase;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,50 +21,89 @@ class Test_Object_Position_Property_Converter extends TestCase {
 	}
 
 	/** @dataProvider named_position_provider */
-	public function test_convert__named_position_emits_string_prop_value( string $value ) {
+	public function test_convert__named_position_emits_string_prop_value( string $input, string $expected ) {
 		// Act.
-		$result = $this->converter->convert( $this->context, $this->rule( $value ) );
+		$result = $this->converter->convert( $this->context, $this->rule( $input ) );
 
 		// Assert.
 		$this->assertTrue( $result );
-		$this->assertSame( [ '$$type' => 'string', 'value' => $value ], $this->context->get_prop( 'object-position' ) );
+		$this->assertSame( [ '$$type' => 'string', 'value' => $expected ], $this->context->get_prop( 'object-position' ) );
 	}
 
 	public static function named_position_provider(): array {
 		return [
-			'center center' => [ 'center center' ],
-			'top left'      => [ 'top left' ],
-			'bottom right'  => [ 'bottom right' ],
-			'top center'    => [ 'top center' ],
+			'center center'     => [ 'center center', 'center center' ],
+			'top left'          => [ 'top left', 'top left' ],
+			'bottom right'      => [ 'bottom right', 'bottom right' ],
+			'top center'        => [ 'top center', 'top center' ],
+			'single center'     => [ 'center', 'center center' ],
+			'single top'        => [ 'top', 'top center' ],
+			'single bottom'     => [ 'bottom', 'bottom center' ],
+			'single left'       => [ 'left', 'center left' ],
+			'single right'      => [ 'right', 'center right' ],
+			'left top swap'     => [ 'left top', 'top left' ],
+			'left center swap'  => [ 'left center', 'center left' ],
+			'left bottom swap'  => [ 'left bottom', 'bottom left' ],
+			'right top swap'    => [ 'right top', 'top right' ],
+			'right center swap' => [ 'right center', 'center right' ],
+			'right bottom swap' => [ 'right bottom', 'bottom right' ],
+			'uppercase pair'    => [ 'Left  Top', 'top left' ],
 		];
 	}
 
-	public function test_convert__percentage_pair_emits_position_prop_value() {
+	/** @dataProvider coordinate_position_provider */
+	public function test_convert__coordinate_position_emits_position_prop_value(
+		string $input,
+		$expected_x_size,
+		string $expected_x_unit,
+		$expected_y_size,
+		string $expected_y_unit
+	) {
 		// Act.
-		$result = $this->converter->convert( $this->context, $this->rule( '50% 30%' ) );
+		$result = $this->converter->convert( $this->context, $this->rule( $input ) );
 
 		// Assert.
-		$this->assertTrue( $result );
 		$prop = $this->context->get_prop( 'object-position' );
-		$this->assertSame( 'object-position', $prop['$$type'] );
-		$this->assertEquals( 50, $prop['value']['x']['value']['size'] );
-		$this->assertSame( '%', $prop['value']['x']['value']['unit'] );
-		$this->assertEquals( 30, $prop['value']['y']['value']['size'] );
-		$this->assertSame( '%', $prop['value']['y']['value']['unit'] );
+
+		$this->assertTrue( $result );
+		$this->assertSame(
+			[
+				'$$type' => 'object-position',
+				'value' => [
+					'x' => [
+						'$$type' => 'size',
+						'value' => [
+							'size' => $expected_x_size,
+							'unit' => $expected_x_unit,
+						],
+					],
+					'y' => [
+						'$$type' => 'size',
+						'value' => [
+							'size' => $expected_y_size,
+							'unit' => $expected_y_unit,
+						],
+					],
+				],
+			],
+			$prop
+		);
+		$this->assertTrue( Position_Prop_Type::make()->validate( $prop ) );
 	}
 
-	public function test_convert__pixel_pair_emits_position_prop_value() {
-		// Act.
-		$result = $this->converter->convert( $this->context, $this->rule( '10px 20px' ) );
-
-		// Assert.
-		$this->assertTrue( $result );
-		$prop = $this->context->get_prop( 'object-position' );
-		$this->assertSame( 'object-position', $prop['$$type'] );
-		$this->assertEquals( 10, $prop['value']['x']['value']['size'] );
-		$this->assertSame( 'px', $prop['value']['x']['value']['unit'] );
-		$this->assertEquals( 20, $prop['value']['y']['value']['size'] );
-		$this->assertSame( 'px', $prop['value']['y']['value']['unit'] );
+	public static function coordinate_position_provider(): array {
+		return [
+			'percentage pair'         => [ '50% 30%', 50, '%', 30, '%' ],
+			'pixel pair'              => [ '10px 20px', 10, 'px', 20, 'px' ],
+			'single percentage'       => [ '25%', 25, '%', 50, '%' ],
+			'single length'           => [ '12px', 12, 'px', 50, '%' ],
+			'center with percentage'  => [ 'center 20%', 50, '%', 20, '%' ],
+			'left with length'        => [ 'left 10px', 0, '%', 10, 'px' ],
+			'right with zero'         => [ 'right 0', 100, '%', 0, 'px' ],
+			'percentage with top'     => [ '50% top', 50, '%', 0, '%' ],
+			'length with bottom'      => [ '20px bottom', 20, 'px', 100, '%' ],
+			'length with center'      => [ '15px center', 15, 'px', 50, '%' ],
+		];
 	}
 
 	/** @dataProvider declining_provider */
@@ -78,10 +118,15 @@ class Test_Object_Position_Property_Converter extends TestCase {
 
 	public static function declining_provider(): array {
 		return [
-			'single keyword'       => [ 'center' ],
-			'three tokens'         => [ '10px 20px 30px' ],
-			'non-size second token' => [ '10px banana' ],
-			'unknown keyword pair' => [ 'left middle' ],
+			'empty'                  => [ '   ' ],
+			'auto'                   => [ 'auto' ],
+			'three tokens'           => [ '10px 20px 30px' ],
+			'non-size second token'  => [ '10px banana' ],
+			'unknown keyword pair'   => [ 'left middle' ],
+			'conflicting horizontal' => [ 'left right' ],
+			'conflicting vertical'   => [ 'top bottom' ],
+			'vertical keyword first with length' => [ 'top 20%' ],
+			'length with horizontal keyword'     => [ '50% left' ],
 		];
 	}
 
