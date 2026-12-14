@@ -26,7 +26,9 @@ export const resetAngiePanelOpenerForTests = () => {
 };
 
 const sendRequestToPlugin = ( request: OpenAngieRequest ): void => {
-	setAngieInteractionMode( request.mode );
+	if ( request.mode ) {
+		setAngieInteractionMode( request.mode );
+	}
 
 	if ( ! request.prompt ) {
 		return;
@@ -44,7 +46,9 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
 	// or the first `triggerAngie()` during startup throws "Angie is not ready".
 	await sdk.waitForReady();
 
-	setAngieInteractionMode( request.mode );
+	if ( request.mode ) {
+		setAngieInteractionMode( request.mode );
+	}
 
 	await sdk.triggerAngie( {
 		prompt: request.prompt,

@@ -4,7 +4,7 @@ export type AngieState = 'plugin' | 'sdk' | 'promo' | 'hidden';
 
 export type OpenAngieCommonProperties = {
 	prompt: string;
-	mode: AngieInteractionMode;
+	mode?: AngieInteractionMode;
 };
 
 export type OpenAngieSdkProperties = {
