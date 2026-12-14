@@ -6,6 +6,11 @@ import { useCloseOnEscape } from '../use-close-on-escape';
 const pressKey = ( key: string ) => document.dispatchEvent( new KeyboardEvent( 'keydown', { key, bubbles: true } ) );
 
 describe( 'useCloseOnEscape', () => {
+	afterEach( () => {
+		// Flush any keyup listener a test left behind, since it is registered outside the hook's lifecycle.
+		document.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Escape', bubbles: true } ) );
+	} );
+
 	it( 'closes an open popover on Escape even when focus is outside it', () => {
 		const close = jest.fn();
 
@@ -50,6 +55,42 @@ describe( 'useCloseOnEscape', () => {
 		document.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Escape', bubbles: true } ) );
 
 		expect( globalKeyUp ).not.toHaveBeenCalled();
+
+		document.removeEventListener( 'keyup', globalKeyUp );
+	} );
+
+	it( 'does not swallow a later Escape keyup once another key has been released first', () => {
+		const globalKeyUp = jest.fn();
+
+		document.addEventListener( 'keyup', globalKeyUp );
+
+		renderHook( () => useCloseOnEscape( { isOpen: true, close: jest.fn() } ) );
+
+		pressKey( 'Escape' );
+		document.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'a', bubbles: true } ) );
+		document.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Escape', bubbles: true } ) );
+
+		expect( globalKeyUp ).toHaveBeenCalledTimes( 2 );
+
+		document.removeEventListener( 'keyup', globalKeyUp );
+	} );
+
+	it( 'registers a single keyup listener when Escape auto-repeats', () => {
+		const globalKeyUp = jest.fn();
+
+		document.addEventListener( 'keyup', globalKeyUp );
+
+		renderHook( () => useCloseOnEscape( { isOpen: true, close: jest.fn() } ) );
+
+		pressKey( 'Escape' );
+		pressKey( 'Escape' );
+		pressKey( 'Escape' );
+
+		// One keyup is swallowed and removes the listener; the next Escape keyup must reach the page.
+		document.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Escape', bubbles: true } ) );
+		document.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Escape', bubbles: true } ) );
+
+		expect( globalKeyUp ).toHaveBeenCalledTimes( 1 );
 
 		document.removeEventListener( 'keyup', globalKeyUp );
 	} );

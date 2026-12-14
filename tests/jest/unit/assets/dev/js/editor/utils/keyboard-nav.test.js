@@ -2,7 +2,7 @@ import {
 	escapeFromPanelField,
 	findNextFocusableAfter,
 	getEscapeAnchor,
-	hasOpenEscapeOverlay,
+	hasOpenEscapeDialog,
 	isEditableTarget,
 	isInsideOverlay,
 } from 'elementor-editor-utils/keyboard-nav';
@@ -274,36 +274,38 @@ describe( 'keyboard-nav - escape helpers', () => {
 	} );
 } );
 
-describe( 'keyboard-nav - hasOpenEscapeOverlay', () => {
+describe( 'keyboard-nav - hasOpenEscapeDialog', () => {
 	afterEach( () => {
 		document.body.innerHTML = '';
 	} );
 
-	it( 'is false when no popover or dialog is open', () => {
+	it( 'is false when no dialog is open', () => {
 		document.body.innerHTML = '<div id="elementor-panel-inner"></div>';
 
-		expect( hasOpenEscapeOverlay() ).toBe( false );
+		expect( hasOpenEscapeDialog() ).toBe( false );
 	} );
 
-	it( 'is true while a popover, menu or dialog is open', () => {
-		document.body.innerHTML = '<div class="MuiPopover-root"></div>';
-
-		expect( hasOpenEscapeOverlay() ).toBe( true );
-
+	it( 'is true while a dialog is open', () => {
 		document.body.innerHTML = '<div class="MuiDialog-root"></div>';
 
-		expect( hasOpenEscapeOverlay() ).toBe( true );
+		expect( hasOpenEscapeDialog() ).toBe( true );
 	} );
 
-	it( 'ignores a closed overlay that stays mounted with aria-hidden', () => {
-		document.body.innerHTML = '<div class="MuiPopover-root" aria-hidden="true"></div>';
+	it( 'ignores popovers and menus, which close themselves or leave Escape to the panel', () => {
+		document.body.innerHTML = '<div class="MuiPopover-root"></div>';
 
-		expect( hasOpenEscapeOverlay() ).toBe( false );
+		expect( hasOpenEscapeDialog() ).toBe( false );
 	} );
 
-	it( 'ignores an overlay that is hidden', () => {
-		document.body.innerHTML = '<div class="MuiPopover-root" style="visibility: hidden"></div>';
+	it( 'ignores a closed dialog that stays mounted with aria-hidden', () => {
+		document.body.innerHTML = '<div class="MuiDialog-root" aria-hidden="true"></div>';
 
-		expect( hasOpenEscapeOverlay() ).toBe( false );
+		expect( hasOpenEscapeDialog() ).toBe( false );
+	} );
+
+	it( 'ignores a dialog that is hidden', () => {
+		document.body.innerHTML = '<div class="MuiDialog-root" style="visibility: hidden"></div>';
+
+		expect( hasOpenEscapeDialog() ).toBe( false );
 	} );
 } );

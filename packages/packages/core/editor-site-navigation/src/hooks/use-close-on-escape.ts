@@ -2,15 +2,25 @@ import { useEffect } from 'react';
 import { type PopupState } from '@elementor/ui';
 
 // Closing the popover re-renders and runs the effect cleanup before the key is released, so the keyup listener
-// must live outside the effect and remove itself once the Escape keyup has been consumed.
+// must live outside the effect. It removes itself on the next keyup of any key, so it can't linger when the Escape
+// keyup never reaches this window (focus in the preview iframe, window blur), and only one is ever registered, even
+// when key auto-repeat fires several keydowns.
+let isSwallowingKeyUp = false;
+
 function swallowNextEscapeKeyUp() {
+	if ( isSwallowingKeyUp ) {
+		return;
+	}
+
+	isSwallowingKeyUp = true;
+
 	const onKeyUp = ( event: KeyboardEvent ) => {
-		if ( event.key !== 'Escape' ) {
-			return;
+		if ( event.key === 'Escape' ) {
+			event.stopImmediatePropagation();
 		}
 
-		event.stopImmediatePropagation();
 		window.removeEventListener( 'keyup', onKeyUp, true );
+		isSwallowingKeyUp = false;
 	};
 
 	window.addEventListener( 'keyup', onKeyUp, true );
