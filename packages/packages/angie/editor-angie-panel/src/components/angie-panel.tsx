@@ -4,6 +4,7 @@ import { AngieConnectPanel, AngieConsentPanel } from '@elementor/ai-consent';
 import {
 	bootAngieSdk,
 	canUseAngiePluginSidebar,
+	clearPendingConsentRequest,
 	consumePendingConsentRequest,
 	EDITOR_ANGIE_CONTAINER_ID,
 	openAngie,
@@ -64,6 +65,12 @@ export default function AngiePanel() {
 
 		writeSidebarState( isOpen );
 	}, [ isOpen ] );
+
+	useEffect( () => {
+		if ( ! isOpen && isSetupStep( step ) ) {
+			clearPendingConsentRequest();
+		}
+	}, [ isOpen, step ] );
 
 	useEffect( () => {
 		if ( ! isOpen || isSetupStep( step ) ) {

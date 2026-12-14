@@ -4,6 +4,7 @@ import { bootAngieSdk, registerAngiePanelCloser, resetAngieSdkForTests } from '.
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
 import {
+	clearPendingConsentRequest,
 	consumePendingConsentRequest,
 	openAngie,
 	registerAngiePanelOpener,
@@ -334,7 +335,7 @@ describe( 'editor angie host', () => {
 		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: true, isConnected: false };
 		const openPanel = jest.fn();
 		registerAngiePanelOpener( openPanel );
-		const request = { prompt: 'Write a heading', mode: AngieInteractionMode.ASK };
+		const request = { prompt: 'Write a heading' };
 
 		// Act
 		await openAngie( request );
@@ -362,6 +363,54 @@ describe( 'editor angie host', () => {
 		expect( mockLoadSidebarV2 ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 		expect( consumePendingConsentRequest() ).toEqual( request );
+		expect( consumePendingConsentRequest() ).toBeNull();
+	} );
+
+	it( 'drops a stale pending prompt when the panel closes on a setup step, so the next prompt is sent instead', async () => {
+		// Arrange — consent missing, panel opens on the consent step.
+		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: false };
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
+		const requestA = { prompt: 'Prompt A' };
+		const requestB = { prompt: 'Prompt B' };
+
+		// Act 1 — open with prompt A: pending is stored, panel opens on the consent step.
+		await openAngie( requestA );
+		expect( openPanel ).toHaveBeenCalledTimes( 1 );
+
+		// Act 2 — the panel closes on the consent step without finishing, which clears the stale pending request.
+		clearPendingConsentRequest();
+
+		// Act 3 — trigger Angie again with prompt B: B is stored, A is dropped.
+		await openAngie( requestB );
+		expect( openPanel ).toHaveBeenCalledTimes( 2 );
+
+		// Assert — the next consume returns B, not the stale A.
+		expect( consumePendingConsentRequest() ).toEqual( requestB );
+		expect( consumePendingConsentRequest() ).toBeNull();
+	} );
+
+	it( 'drops a stale pending prompt when the panel closes on the connect step, so the next prompt is sent instead', async () => {
+		// Arrange — consent granted but account not connected, panel opens on the connect step.
+		window.elementorEditorAngie = { isExperimentActive: true, hasConsent: true, isConnected: false };
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
+		const requestA = { prompt: 'Prompt A' };
+		const requestB = { prompt: 'Prompt B' };
+
+		// Act 1 — open with prompt A: pending is stored, panel opens on the connect step.
+		await openAngie( requestA );
+		expect( openPanel ).toHaveBeenCalledTimes( 1 );
+
+		// Act 2 — the panel closes on the connect step without finishing, which clears the stale pending request.
+		clearPendingConsentRequest();
+
+		// Act 3 — trigger Angie again with prompt B: B is stored, A is dropped.
+		await openAngie( requestB );
+		expect( openPanel ).toHaveBeenCalledTimes( 2 );
+
+		// Assert — the next consume returns B, not the stale A.
+		expect( consumePendingConsentRequest() ).toEqual( requestB );
 		expect( consumePendingConsentRequest() ).toBeNull();
 	} );
 

@@ -269,8 +269,18 @@ class Module extends BaseModule {
 	}
 
 	public function get_angie_connect_config(): array {
+		$connect = Plugin::$instance->common->get_component( 'connect' );
+		$app = $connect ? $connect->get_app( 'ai' ) : null;
+
+		if ( ! $app ) {
+			return [
+				'isConnected' => false,
+				'connectUrl' => '',
+			];
+		}
+
 		return [
-			'isConnected' => $this->get_ai_app()->is_connected(),
+			'isConnected' => $app->is_connected(),
 			'connectUrl' => $this->get_ai_connect_url( 'angie-panel' ),
 		];
 	}

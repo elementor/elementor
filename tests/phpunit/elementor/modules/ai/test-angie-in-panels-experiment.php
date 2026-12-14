@@ -537,6 +537,54 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		);
 	}
 
+	public function test_get_angie_connect_config_returns_not_connected_when_ai_app_is_missing() {
+		// Arrange — the Connect module is registered but `get_app( 'ai' )` returns null,
+		// e.g. the AI app component was never booted. The panel must not fatal.
+		if ( ! $this->original_connect ) {
+			$this->original_connect = Plugin::$instance->common->get_component( 'connect' );
+		}
+
+		$connect_mock = $this->getMockBuilder( \Elementor\Core\Common\Modules\Connect\Module::class )
+			->setMethods( [ 'get_app' ] )
+			->getMock();
+		$connect_mock->method( 'get_app' )->willReturn( null );
+
+		Plugin::$instance->common->add_component( 'connect', $connect_mock );
+
+		// Act
+		$config = $this->get_ai_module()->get_angie_connect_config();
+
+		// Assert
+		$this->assertSame(
+			[
+				'isConnected' => false,
+				'connectUrl' => '',
+			],
+			$config
+		);
+	}
+
+	public function test_get_angie_connect_config_returns_not_connected_when_connect_module_is_missing() {
+		// Arrange — the Connect common module is not registered at all.
+		if ( ! $this->original_connect ) {
+			$this->original_connect = Plugin::$instance->common->get_component( 'connect' );
+		}
+
+		Plugin::$instance->common->add_component( 'connect', false );
+
+		// Act
+		$config = $this->get_ai_module()->get_angie_connect_config();
+
+		// Assert
+		$this->assertSame(
+			[
+				'isConnected' => false,
+				'connectUrl' => '',
+			],
+			$config
+		);
+	}
+
 	private function mock_ai_connect_app( bool $is_connected, string $connect_url ): void {
 		$this->ai_app_mock = $this->getMockBuilder( \Elementor\Modules\Ai\Connect\Ai::class )
 			->disableOriginalConstructor()
