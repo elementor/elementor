@@ -49,6 +49,7 @@ export function toTile( definition: CompositeWidgetDefinition ): RegisteredEleme
 		widgetType: definition.id,
 		title: definition.title,
 		icon: definition.icon,
+		keywords: definition.keywords,
 		groupId: CONTENT_GROUP_ID,
 		custom,
 	};

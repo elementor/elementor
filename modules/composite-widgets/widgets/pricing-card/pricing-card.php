@@ -29,6 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Pricing_Card {
 	const ID = 'elementor/pricing-card';
+	const KEYWORDS = [ 'pricing', 'price', 'plan', 'table', 'card', 'cta' ];
 	const DESKTOP = 'desktop';
 	const MOBILE = 'mobile';
 	const FEATURE_ICON = 'fa-solid fa-check';

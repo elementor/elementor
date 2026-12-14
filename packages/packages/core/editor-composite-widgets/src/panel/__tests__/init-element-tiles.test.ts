@@ -41,7 +41,7 @@ describe( 'initElementTiles', () => {
 
 	it( 'should build a Content tile that drops the widget template', () => {
 		// Act.
-		const tile = toTile( createDefinition( ICON_BUTTON_ID, { title: 'Icon button' } ) );
+		const tile = toTile( createDefinition( ICON_BUTTON_ID, { title: 'Icon button', keywords: [ 'cta' ] } ) );
 
 		// Assert.
 		expect( tile ).toEqual( {
@@ -49,6 +49,7 @@ describe( 'initElementTiles', () => {
 			widgetType: ICON_BUTTON_ID,
 			title: 'Icon button',
 			icon: 'eicon-button',
+			keywords: [ 'cta' ],
 			groupId: CONTENT_GROUP_ID,
 			custom: { originalWidget: 'e-flexbox', compositeWidgetId: ICON_BUTTON_ID },
 		} );

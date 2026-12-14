@@ -11,6 +11,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
+use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\CompositeWidgets\Widgets\Pricing_Card\Pricing_Card;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
@@ -45,9 +46,10 @@ class Test_Module extends Elementor_Test_Base {
 		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY ] ) );
 
 		$this->assertSame(
-			array_merge( $keys_without_settings, [ Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY ] ),
+			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY ] ),
 			array_keys( $icon_button )
 		);
+		$this->assertSame( Icon_Button::KEYWORDS, $icon_button[ Module::EDITOR_KEYWORDS_KEY ] );
 		$this->assertSame(
 			'e-w-elementor_icon-button__root--icon_position--left',
 			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['icon_position']['left']['root']
@@ -55,6 +57,23 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $icon_button['source'] );
 		$this->assertTrue( $icon_button[ Module::INSERTABLE_KEY ] );
 		$this->assertSame( [], $settings['elementsPresets'] );
+	}
+
+	public function test_editor_settings__give_keywords_to_built_in_widgets_only() {
+		// Arrange.
+		$this->register_site_widget();
+		$this->register_locking_widget();
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$definitions = $settings['compositeWidgets'];
+
+		$this->assertSame( Pricing_Card::KEYWORDS, $definitions[ Pricing_Card::ID ][ Module::EDITOR_KEYWORDS_KEY ] );
+		$this->assertArrayNotHasKey( Module::EDITOR_KEYWORDS_KEY, $definitions[ Site_Definition_Fixture::WIDGET_ID ] );
+		$this->assertArrayNotHasKey( Module::EDITOR_KEYWORDS_KEY, $definitions[ self::LOCKING_WIDGET_ID ] );
 	}
 
 	public function test_editor_settings__give_each_repeater_its_prototype() {

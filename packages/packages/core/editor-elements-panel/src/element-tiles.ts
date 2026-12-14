@@ -5,6 +5,7 @@ export type RegisteredElementTile = {
 	widgetType: string;
 	title: string;
 	icon?: string;
+	keywords?: string[];
 	groupId: string;
 	custom?: Record< string, unknown >;
 };

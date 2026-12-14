@@ -1,5 +1,6 @@
 import { type RegisteredElementTile } from '@elementor/editor-elements-panel';
 
+import { filterGroups } from '../filter-groups';
 import { type WidgetsCache } from '../get-atomic-widgets';
 import { groupWidgets, type PromotionTile } from '../group-widgets';
 
@@ -300,6 +301,20 @@ describe( 'groupWidgets', () => {
 				custom: { compositeWidgetId: 'elementor/icon-button' },
 				favoritable: false,
 			} );
+		} );
+
+		it( 'should find registered tiles by their keywords', () => {
+			// Arrange.
+			const groups = groupWidgets( {}, [], [
+				{ ...registered( 'elementor/pricing-card', 'basic' ), keywords: [ 'plan', 'price' ] },
+				registered( 'elementor/icon-button', 'basic' ),
+			] );
+
+			// Act.
+			const results = filterGroups( groups, 'plan' );
+
+			// Assert.
+			expect( tileTypes( results, 'basic' ) ).toEqual( [ 'elementor/pricing-card' ] );
 		} );
 
 		it( 'should fall back to Atomic Elements for an unknown group', () => {
