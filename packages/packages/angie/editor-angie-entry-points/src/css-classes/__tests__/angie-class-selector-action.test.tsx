@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useElement, useStyle } from '@elementor/editor-editing-panel';
-import { openAngieInAgentMode } from '@elementor/editor-mcp';
+import { sendPromptToAngie } from '@elementor/editor-mcp';
 import { useProviders } from '@elementor/editor-styles-repository';
 import { fireEvent, render, screen } from '@testing-library/react';
 
@@ -10,7 +10,7 @@ import { ANGIE_PROMPTS } from '../../prompts';
 import { AngieClassSelectorAction } from '../angie-class-selector-action';
 
 jest.mock( '@elementor/editor-mcp', () => ( {
-	openAngieInAgentMode: jest.fn(),
+	sendPromptToAngie: jest.fn(),
 } ) );
 
 jest.mock( '@elementor/editor-editing-panel', () => ( {
@@ -55,7 +55,7 @@ describe( 'AngieClassSelectorAction', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
 
 		// Assert
-		expect( openAngieInAgentMode ).toHaveBeenCalledWith( ANGIE_PROMPTS.classSelector( ELEMENT_ID, CLASS_LABEL ) );
+		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.classSelector( ELEMENT_ID, CLASS_LABEL ) );
 	} );
 
 	it( 'opens Angie with the styles prompt when no named class is selected', () => {
@@ -69,6 +69,6 @@ describe( 'AngieClassSelectorAction', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
 
 		// Assert
-		expect( openAngieInAgentMode ).toHaveBeenCalledWith( ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ) );
+		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ) );
 	} );
 } );
