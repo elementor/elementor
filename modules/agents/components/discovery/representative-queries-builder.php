@@ -43,6 +43,11 @@ class Representative_Queries_Builder {
 			}
 		}
 
+		if ( count( $queries ) < 2 ) {
+			$site_name = $this->get_site_name();
+			$queries[] = "Pages on {$site_name}";
+		}
+
 		return $queries;
 	}
 
@@ -73,8 +78,8 @@ class Representative_Queries_Builder {
 			$queries[] = "List {$first_cat->name} posts from {$site_name}";
 		}
 
-		if ( $this->is_woocommerce_active() ) {
-			$queries[] = "Search {$site_name} products via API";
+		if ( count( $queries ) < 2 ) {
+			$queries[] = "Search {$site_name} content as JSON";
 		}
 
 		return $queries;
@@ -82,10 +87,10 @@ class Representative_Queries_Builder {
 
 	public function apply_filter_and_finalize( array $queries, string $entry_id, string $entry_type ): array {
 		$context = [
-			'identifier'   => $entry_id,
-			'site_name'    => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
-			'has_woo'      => $this->is_woocommerce_active(),
-			'blog_public'  => get_option( 'blog_public' ),
+			'identifier'  => $entry_id,
+			'site_name'   => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'has_woo'     => $this->is_woocommerce_active(),
+			'blog_public' => get_option( 'blog_public' ),
 		];
 
 		/**
@@ -174,25 +179,9 @@ class Representative_Queries_Builder {
 		$queries   = [];
 
 		if ( $this->is_woocommerce_active() ) {
-			$product_categories = $this->get_product_categories();
-			$post_categories    = $this->get_non_empty_categories();
+			$post_categories = $this->get_non_empty_categories();
 
-			$product_count = min( 2, count( $product_categories ) );
-			$post_count    = min( 1, count( $post_categories ) );
-
-			$total = min( self::MAX_CATEGORIES, $product_count + $post_count );
-
-			foreach ( array_slice( $product_categories, 0, $product_count ) as $category ) {
-				if ( count( $queries ) >= $total ) {
-					break;
-				}
-				$queries[] = "{$category->name} content on {$site_name}";
-			}
-
-			foreach ( array_slice( $post_categories, 0, $post_count ) as $category ) {
-				if ( count( $queries ) >= $total ) {
-					break;
-				}
+			foreach ( array_slice( $post_categories, 0, self::MAX_CATEGORIES ) as $category ) {
 				$queries[] = "{$category->name} content on {$site_name}";
 			}
 		} else {
@@ -634,7 +623,7 @@ class Representative_Queries_Builder {
 		$unique = [];
 
 		foreach ( $items as $item ) {
-			$lower = strtolower( $item );
+			$lower = mb_strtolower( $item );
 
 			if ( in_array( $lower, $seen, true ) ) {
 				continue;

@@ -332,8 +332,30 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$builder = new Representative_Queries_Builder();
 		$queries = $builder->build_queries_for_site();
 
-		$this->assertGreaterThanOrEqual( 1, count( $queries ) );
+		$this->assertGreaterThanOrEqual( 2, count( $queries ) );
 		$this->assertStringContainsString( 'Empty Site', $queries[0] );
+		$this->assertStringContainsString( 'Pages on Empty Site', implode( ' ', $queries ) );
+	}
+
+	public function test_openapi_queries_have_at_least_two() {
+		update_option( 'blogname', 'OpenAPI Fallback Site' );
+		update_option( 'blogdescription', '' );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_openapi();
+
+		$this->assertGreaterThanOrEqual( 2, count( $queries ) );
+		$this->assertStringContainsString( 'Search OpenAPI Fallback Site content as JSON', implode( ' ', $queries ) );
+	}
+
+	public function test_site_queries_have_at_least_two() {
+		update_option( 'blogname', 'Minimum Two Site' );
+		update_option( 'blogdescription', '' );
+
+		$builder = new Representative_Queries_Builder();
+		$queries = $builder->build_queries_for_site();
+
+		$this->assertGreaterThanOrEqual( 2, count( $queries ) );
 	}
 
 	public function test_noindex_pages_excluded() {

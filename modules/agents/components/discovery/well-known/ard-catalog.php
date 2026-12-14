@@ -42,7 +42,6 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 
 	const LLMS_TXT_MEDIA_TYPE = 'text/plain';
 
-
 	const AGENT_SKILLS_SLUG = 'agent-skills';
 
 	const AGENT_SKILLS_REPRESENTATIVE_QUERIES = [
@@ -169,7 +168,7 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	 * @return string The ARD identifier.
 	 */
 	public static function build_identifier( string $kind, string $name ): string {
-		$publisher   = ( new static() )->build_publisher();
+		$publisher   = ( new self() )->build_publisher();
 		$name_prefix = self::build_name_prefix();
 		$full_name   = $name_prefix . $name;
 

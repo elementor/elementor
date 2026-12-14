@@ -832,7 +832,11 @@ class Module extends BaseModule {
 		do_action( 'elementor/agents/llms_txt/cache_invalidated', 0 );
 	}
 
-	public function on_term_change( int $term_id, int $tt_id, string $taxonomy ): void {
+	public function on_term_change( $term_id, $tt_id, $taxonomy ): void {
+		$term_id  = (int) $term_id;
+		$tt_id    = (int) $tt_id;
+		$taxonomy = (string) $taxonomy;
+
 		if ( ! $this->settings->has_any_active( [
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
