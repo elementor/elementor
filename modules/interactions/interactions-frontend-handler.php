@@ -59,7 +59,7 @@ class Interactions_Frontend_Handler {
 
 		$collector = Interactions_Collector::instance();
 		foreach ( $cached_rows as $element_id => $interactions ) {
-			$collector->register( $element_id, $interactions );
+			$collector->register( $element_id, Untrusted_Code_Effects::remove( $interactions, (int) $post_id ) );
 		}
 
 		return $elements_data;

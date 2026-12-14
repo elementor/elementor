@@ -23,8 +23,9 @@ export const contentPanelListRowPaddingSx = {
 
 const contentPanelListItemSecondaryInsetSx = ( trailingActionCount: number ) => ( {
 	'&& > .MuiListItemButton-root': {
+		// Don't add a physical `paddingRight` here: it shares a cascade slot with `paddingInlineEnd`,
+		// so a later `unset` cancels the reserved space and the title runs under the action buttons.
 		paddingInlineEnd: trailingActionCount * CONTENT_PANEL_LIST_ROW_SECONDARY_ACTION_SLOT_WIDTH,
-		paddingRight: 'unset',
 	},
 } );
 

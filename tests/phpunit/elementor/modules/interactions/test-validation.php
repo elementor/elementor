@@ -1,6 +1,6 @@
 <?php
 
-use PHPUnit\Framework\TestCase;
+use ElementorEditorTesting\Elementor_Test_Base;
 
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Interactions\Presets;
@@ -16,7 +16,14 @@ require_once __DIR__ . '/utils.php';
  * @group Elementor\Modules\Interactions\Validations
  *
  */
-class Test_Validation extends TestCase {
+class Test_Validation extends Elementor_Test_Base {
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->act_as_admin();
+		$this->grant_unfiltered_html_in_multisite();
+	}
 	use Interactions_Utils;
 
 	private const SELECTED_OUT_OF_RANGE = Code_Effect_Options_Prop_Type::MAX_OPTIONS;
@@ -641,7 +648,7 @@ class Test_Validation extends TestCase {
 		// Arrange.
 		$second_option = $this->create_code_effect_option( [ 'name' => [ '$$type' => 'string', 'value' => 'Second' ] ] );
 		$stored_effect = $this->create_code_effect( [ $this->create_code_effect_option(), $second_option ], 0 );
-		$edited_param = $this->create_code_effect_param( [ 'value' => [ '$$type' => 'number', 'value' => 1.8 ] ] );
+		$edited_param = $this->create_code_effect_param( [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.8, 'unit' => 'px' ] ] ] );
 		$edited_effect = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $edited_param ] ), $second_option ], 1 );
 		$document = $this->document_with_code_item( [ 'code_effect' => $edited_effect ] );
 		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
@@ -701,7 +708,7 @@ class Test_Validation extends TestCase {
 	public function test_sanitize__removes_a_stored_code_effect_item_with_an_invalid_param_value() {
 		// Arrange.
 		$stored_effect = $this->create_code_effect();
-		$out_of_range_param = $this->create_code_effect_param( [ 'value' => [ '$$type' => 'number', 'value' => 99 ] ] );
+		$out_of_range_param = $this->create_code_effect_param( [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 99, 'unit' => 'px' ] ] ] );
 		$edited_effect = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $out_of_range_param ] ) ] );
 		$document = $this->document_with_code_item( [ 'code_effect' => $edited_effect ] );
 		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
@@ -716,7 +723,7 @@ class Test_Validation extends TestCase {
 	public function test_sanitize__keeps_a_duplicated_code_effect_item_with_a_temp_id_and_its_edited_values() {
 		// Arrange.
 		$stored_effect = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ], 0 );
-		$edited_param = $this->create_code_effect_param( [ 'value' => [ '$$type' => 'number', 'value' => 1.8 ] ] );
+		$edited_param = $this->create_code_effect_param( [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.8, 'unit' => 'px' ] ] ] );
 		$edited_effect = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $edited_param ] ), $this->create_code_effect_option() ], 1 );
 		$document = $this->document_with_code_item( [ 'code_effect' => $edited_effect ], 'temp-abc' );
 		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
@@ -931,5 +938,11 @@ class Test_Validation extends TestCase {
 
 	public function additional_effects(): array {
 		return array_map( fn( $effect ) => [ $effect ], Presets::ADDITIONAL_EFFECTS );
+	}
+
+	private function grant_unfiltered_html_in_multisite(): void {
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
 	}
 }
