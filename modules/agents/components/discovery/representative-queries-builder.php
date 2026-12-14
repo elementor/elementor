@@ -83,7 +83,7 @@ class Representative_Queries_Builder {
 	public function apply_filter_and_finalize( array $queries, string $entry_id, string $entry_type ): array {
 		$context = [
 			'identifier'   => $entry_id,
-			'site_name'    => get_bloginfo( 'name' ),
+			'site_name'    => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 			'has_woo'      => $this->is_woocommerce_active(),
 			'blog_public'  => get_option( 'blog_public' ),
 		];
@@ -121,7 +121,7 @@ class Representative_Queries_Builder {
 				continue;
 			}
 
-			$clean = sanitize_text_field( $query );
+			$clean = sanitize_text_field( wp_specialchars_decode( $query, ENT_QUOTES ) );
 
 			if ( '' === trim( $clean ) ) {
 				continue;

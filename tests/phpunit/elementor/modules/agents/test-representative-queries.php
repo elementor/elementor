@@ -297,6 +297,34 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'What can I find at', $queries_string );
 	}
 
+	public function test_html_entities_decoded_in_representative_queries() {
+		update_option( 'blogname', "Tom & Jerry's" );
+
+		$cat_id = $this->factory()->category->create( [
+			'name' => 'Food & Drink',
+			'slug' => 'food-and-drink',
+		] );
+
+		$this->factory()->post->create( [
+			'post_title'    => 'Tasty Post',
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$raw_queries = $builder->build_queries_for_site();
+		$queries     = $builder->apply_filter_and_finalize( $raw_queries, 'test-id', 'llms.txt' );
+
+		$queries_string = implode( ' ', $queries );
+
+		$this->assertStringContainsString( '&', $queries_string );
+		$this->assertStringContainsString( "'", $queries_string );
+		$this->assertStringNotContainsString( '&amp;', $queries_string );
+		$this->assertStringNotContainsString( '&#039;', $queries_string );
+		$this->assertStringContainsString( "Tom & Jerry's", $queries_string );
+		$this->assertStringContainsString( 'Food & Drink', $queries_string );
+	}
+
 	public function test_empty_site_queries() {
 		update_option( 'blogname', 'Empty Site' );
 		update_option( 'blogdescription', '' );
