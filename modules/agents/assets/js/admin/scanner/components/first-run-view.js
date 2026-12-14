@@ -83,7 +83,7 @@ FeatureCard.propTypes = {
 	body: PropTypes.string.isRequired,
 };
 
-const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain } ) => {
+const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, isStore } ) => {
 	const scan = getMockScanResult();
 	const score = getBaseScore( scan );
 
@@ -116,7 +116,7 @@ const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain } ) =>
 						onTurnBackOn={ noop }
 					/>
 				</ScoreSummaryBlock>
-				<StageBars stages={ scan.stages } />
+				<StageBars stages={ scan.stages } isStore={ isStore } />
 				<FixesSection
 					checks={ getVisibleChecks( scan ) }
 					flow={ PREVIEW_FLOW }
@@ -134,9 +134,10 @@ ScannerPreview.propTypes = {
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
 	siteDomain: PropTypes.string.isRequired,
+	isStore: PropTypes.bool,
 };
 
-export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, onStart, retryAt = null } ) => {
+export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, onStart, retryAt = null, isStore = false } ) => {
 	const nextScanLabel = useNextScanLabel( retryAt );
 	const isCoolingDown = '' !== nextScanLabel;
 
@@ -166,7 +167,7 @@ export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, 
 					) ) }
 				</Stack>
 			</Stack>
-			<ScannerPreview agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } siteDomain={ siteDomain } />
+			<ScannerPreview agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } siteDomain={ siteDomain } isStore={ isStore } />
 			<FloatingCheckBar retryAt={ retryAt } onCheck={ onStart } />
 		</Stack>
 	);
@@ -178,4 +179,5 @@ FirstRunView.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	onStart: PropTypes.func.isRequired,
 	retryAt: PropTypes.string,
+	isStore: PropTypes.bool,
 };

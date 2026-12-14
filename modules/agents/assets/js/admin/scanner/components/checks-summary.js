@@ -6,7 +6,7 @@ import Typography from '@elementor/ui/Typography';
 import { __, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
-import { REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
+import { CHECK_STATUS_NEUTRAL, REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
 import { CheckTableHeader, TableCard } from './fix-table';
 
 export const CHECKS_KIND_FAILED = 'failed';
@@ -78,24 +78,28 @@ CollapsibleCardHeader.propTypes = {
 	onToggle: PropTypes.func.isRequired,
 };
 
-export const ChecksSummary = ( { checks, activationFixes, isExpanded, isLoading, onToggle, children } ) => (
-	<TableCard>
-		<CollapsibleCardHeader
-			count={ checks.length }
-			title={ sprintf(
-				/* Translators: 1: Number of failed checks, 2: Failed checks fixed by activating agent access settings. */
-				__( '%1$d failed checks to be fixed. Activating agent access settings fixes %2$d of them, the others require Angie or a manual fix.', 'elementor' ),
-				checks.length,
-				activationFixes,
-			) }
-			isExpanded={ isExpanded }
-			isLoading={ isLoading }
-			onToggle={ onToggle }
-		/>
-		{ isExpanded && <CheckTableHeader /> }
-		{ children }
-	</TableCard>
-);
+export const ChecksSummary = ( { checks, activationFixes, isExpanded, isLoading, onToggle, children } ) => {
+	const failedCount = checks.filter( ( check ) => CHECK_STATUS_NEUTRAL !== check.status ).length;
+
+	return (
+		<TableCard>
+			<CollapsibleCardHeader
+				count={ failedCount }
+				title={ sprintf(
+					/* Translators: 1: Number of failed checks, 2: Failed checks fixed by activating agent access settings. */
+					__( '%1$d failed checks to be fixed. Activating agent access settings fixes %2$d of them, the others require Angie or a manual fix.', 'elementor' ),
+					failedCount,
+					activationFixes,
+				) }
+				isExpanded={ isExpanded }
+				isLoading={ isLoading }
+				onToggle={ onToggle }
+			/>
+			{ isExpanded && <CheckTableHeader /> }
+			{ children }
+		</TableCard>
+	);
+};
 
 ChecksSummary.propTypes = {
 	checks: PropTypes.arrayOf( PropTypes.object ).isRequired,

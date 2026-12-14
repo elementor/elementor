@@ -36,6 +36,7 @@ const mountScanner = ( rootElement, config, isRTL ) => {
 			angieInstallHeroUrl={ scannerConfig.angieInstallHeroUrl || '' }
 			isAiEnabled={ !! scannerConfig.isAiEnabled }
 			isAngieInstalled={ !! scannerConfig.isAngieInstalled }
+			isStore={ !! scannerConfig.isStore }
 			lastReport={ scannerConfig.lastReport || null }
 			retryAt={ scannerConfig.retryAt || null }
 			llmsConfig={ config.llms }
