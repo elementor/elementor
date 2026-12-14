@@ -125,10 +125,12 @@ export type CodeEffectOption = {
 	};
 };
 
-export type CodeEffectProp = {
+export type CodeEffectRefProp = {
 	$$type: 'code-effect';
 	value: {
-		selected?: CodeEffectNumberProp;
-		options: TransformablePropValue< 'code-effect-options', CodeEffectOption[] >;
+		ref: CodeEffectStringProp;
+		params?: TransformablePropValue< 'code-effect-params', CodeEffectParam[] >;
 	};
 };
+
+export type CodeEffectProp = CodeEffectRefProp;

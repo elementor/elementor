@@ -56,7 +56,19 @@ export { getDocumentFiredEvents } from './utils/interaction-events';
 
 export { generateTempInteractionId, isTempId } from './utils/temp-id-utils';
 export { regenerateInteractionIds } from './utils/regenerate-interaction-ids';
-export { getSelectedIndex, getSelectedOption } from './utils/code-effect-utils';
+export { getCodeEffectEntityName, getCodeEffectRef } from './utils/code-effect-utils';
+export {
+	codeEffectsApiClient,
+	type CodeEffectCreatePayload,
+	type CodeEffectEntity,
+	type CodeEffectUpdatePayload,
+} from './api/code-effects-api';
+export {
+	useCodeEffects,
+	useCreateCodeEffect,
+	useDeleteCodeEffect,
+	useUpdateCodeEffect,
+} from './hooks/use-code-effects';
 export { resolveDirection } from './utils/resolve-direction';
 export { isCodeEffectOnlyTrigger, resolveTrigger } from './utils/resolve-trigger';
 export { Field } from './components/field';
