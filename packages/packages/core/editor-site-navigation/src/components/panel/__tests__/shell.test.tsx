@@ -2,8 +2,9 @@ import * as React from 'react';
 import { renderWithQuery } from 'test-utils';
 import { screen } from '@testing-library/react';
 
+import { createPopupsContentType } from '../../../__tests__/content-type-fixtures';
+import { registerSiteContentType, resetSiteContentTypes } from '../../../content-types';
 import useAccessiblePanelPostTypes from '../../../hooks/use-accessible-panel-post-types';
-import { registerSiteContentSection, resetSiteContentSections } from '../../../site-content-sections';
 import Shell from '../shell';
 
 jest.mock( '../../../hooks/use-posts', () => ( {
@@ -49,7 +50,7 @@ const mockUseAccessiblePanelPostTypes = jest.mocked( useAccessiblePanelPostTypes
 
 describe( 'Shell', () => {
 	beforeEach( () => {
-		resetSiteContentSections();
+		resetSiteContentTypes();
 		mockUseAccessiblePanelPostTypes.mockReturnValue( {
 			accessiblePostTypes: [ 'page', 'post' ],
 			isUserPending: false,
@@ -58,7 +59,7 @@ describe( 'Shell', () => {
 	} );
 
 	afterEach( () => {
-		resetSiteContentSections();
+		resetSiteContentTypes();
 	} );
 
 	it( 'shows no sections while user capabilities are pending', () => {
@@ -114,11 +115,12 @@ describe( 'Shell', () => {
 		expect( screen.getByText( 'Posts' ) ).toBeInTheDocument();
 	} );
 
-	it( 'lists registered extension sections on the hub', () => {
-		registerSiteContentSection( {
-			id: 'popups',
-			label: 'Popups',
-			render: () => null,
+	it( 'lists registered content types on the hub', () => {
+		registerSiteContentType( createPopupsContentType() );
+		mockUseAccessiblePanelPostTypes.mockReturnValue( {
+			accessiblePostTypes: [ 'page', 'post', 'popups' ],
+			isUserPending: false,
+			showUserLoadError: false,
 		} );
 
 		renderWithQuery( <Shell /> );

@@ -3,26 +3,15 @@ import { ArrowLeftIcon, PageTypeIcon } from '@elementor/icons';
 import { IconButton, Rotate, Stack, Typography, useTheme } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { postTypesMap, type Slug } from '../../api/post';
+import { getSiteContentType, isSiteContentType } from '../../content-types';
 import { type ContentPanelSectionId } from '../../contexts/content-panel-coordinator';
-import { getIconsMap } from '../../icons-map';
-import { getSiteContentSections } from '../../site-content-sections';
 
 function getSectionTitle( sectionId: ContentPanelSectionId ): string {
-	if ( sectionId in postTypesMap ) {
-		return postTypesMap[ sectionId as Slug ].labels.plural_name;
-	}
-
-	const registered = getSiteContentSections().find( ( section ) => section.id === sectionId );
-	return registered?.label ?? sectionId;
+	return isSiteContentType( sectionId ) ? getSiteContentType( sectionId ).labels.plural_name : sectionId;
 }
 
 function getSectionIcon( sectionId: ContentPanelSectionId ) {
-	if ( sectionId in postTypesMap ) {
-		return postTypesMap[ sectionId as Slug ].icon;
-	}
-
-	return getIconsMap()[ sectionId ] ?? PageTypeIcon;
+	return isSiteContentType( sectionId ) ? getSiteContentType( sectionId ).icon : PageTypeIcon;
 }
 
 export type SiteContentSectionHeaderProps = {

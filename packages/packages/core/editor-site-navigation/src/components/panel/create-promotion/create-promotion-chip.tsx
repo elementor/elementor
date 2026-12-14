@@ -5,48 +5,50 @@ import { PromotionChip, PromotionPopover, useCanvasClickHandler } from '@element
 import { Box } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { env } from '../../../env';
-import { POPUP_SITE_CONTENT_UPGRADE_URL } from '../../../popups/constants';
+import { type SiteContentCreatePromotion } from '../../../content-types';
 
-const TRACKING_DATA: PromotionTrackingData = {
-	target_name: 'popups',
-	target_location: 'widget_panel',
-};
-
-export type SiteContentPopupsPromotionChipRef = {
+export type CreatePromotionChipRef = {
 	toggle: () => void;
 };
 
-export const SiteContentPopupsPromotionChip = forwardRef< SiteContentPopupsPromotionChipRef >( ( _, ref ) => {
+type Props = {
+	promotion: SiteContentCreatePromotion;
+};
+
+export const CreatePromotionChip = forwardRef< CreatePromotionChipRef, Props >( ( { promotion }, ref ) => {
 	const [ isOpen, setIsOpen ] = useState( false );
-	const upgradeUrl = env.popups?.upgrade_url ?? POPUP_SITE_CONTENT_UPGRADE_URL;
 
 	useCanvasClickHandler( isOpen, () => setIsOpen( false ) );
+
+	const trackingData: PromotionTrackingData = {
+		target_name: promotion.trackingTargetName,
+		target_location: 'widget_panel',
+	};
 
 	const toggle = useCallback( () => {
 		setIsOpen( ( previous ) => {
 			if ( ! previous ) {
-				trackViewPromotion( TRACKING_DATA );
+				trackViewPromotion( { target_name: promotion.trackingTargetName, target_location: 'widget_panel' } );
 			}
 
 			return ! previous;
 		} );
-	}, [] );
+	}, [ promotion.trackingTargetName ] );
 
 	useImperativeHandle( ref, () => ( { toggle } ), [ toggle ] );
 
 	return (
 		<PromotionPopover
 			open={ isOpen }
-			title={ __( 'Popups', 'elementor' ) }
-			content={ __( 'Upgrade to continue creating and editing popups.', 'elementor' ) }
-			ctaText={ __( 'Upgrade now', 'elementor' ) }
-			ctaUrl={ upgradeUrl }
+			title={ promotion.title }
+			content={ promotion.content }
+			ctaText={ promotion.ctaText ?? __( 'Upgrade now', 'elementor' ) }
+			ctaUrl={ promotion.upgradeUrl }
 			onClose={ ( event: MouseEvent ) => {
 				event.stopPropagation();
 				setIsOpen( false );
 			} }
-			onCtaClick={ () => trackUpgradePromotionClick( TRACKING_DATA ) }
+			onCtaClick={ () => trackUpgradePromotionClick( trackingData ) }
 		>
 			<Box
 				onClick={ ( event: MouseEvent ) => {
