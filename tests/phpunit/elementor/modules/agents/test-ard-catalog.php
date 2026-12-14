@@ -9,6 +9,12 @@ use Elementor\Modules\Agents\Module;
 use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
 use ElementorEditorTesting\Elementor_Test_Base;
 
+class Testable_Ard_Catalog_Without_Intl extends Ard_Catalog {
+	protected function idn_to_ascii( string $host ) {
+		return false;
+	}
+}
+
 class Test_Ard_Catalog extends Elementor_Test_Base {
 
 	const ENTRIES_FILTER = 'elementor/agents/ard_catalog/entries';
@@ -462,6 +468,171 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertFalse( $valid );
+	}
+
+	public function test_build_identifier__normalizes_underscore_host_to_schema_safe_publisher() {
+		// Arrange
+		$filter = static fn() => 'https://my_site.local';
+		add_filter( 'home_url', $filter );
+
+		// Act
+		$identifier = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		remove_filter( 'home_url', $filter );
+		$this->assertSame( 'urn:air:my-site.local:llms-txt:document', $identifier );
+		$this->assertTrue( Ard_Catalog::is_valid_identifier( $identifier ) );
+		$this->assertContains( $identifier, array_column( $content['entries'], 'identifier' ) );
+	}
+
+	public function test_build_identifier__punycodes_unicode_host_via_intl() {
+		if ( ! function_exists( 'idn_to_ascii' ) ) {
+			$this->markTestSkipped( 'intl idn_to_ascii is not available.' );
+		}
+
+		// Arrange
+		$filter = static fn() => 'https://Bücher.DE';
+		add_filter( 'home_url', $filter );
+
+		// Act
+		$identifier = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
+
+		// Assert
+		remove_filter( 'home_url', $filter );
+		$this->assertSame( 'urn:air:xn--bcher-kva.de:llms-txt:document', $identifier );
+		$this->assertTrue( Ard_Catalog::is_valid_identifier( $identifier ) );
+	}
+
+	public function test_build_identifier__punycodes_unicode_host_via_idna_encoder_fallback() {
+		// Arrange
+		$filter = static fn() => 'https://Bücher.DE';
+		add_filter( 'home_url', $filter );
+
+		// Act
+		$identifier = Testable_Ard_Catalog_Without_Intl::build_identifier( 'document', 'llms-txt' );
+
+		// Assert
+		remove_filter( 'home_url', $filter );
+		$this->assertSame( 'urn:air:xn--bcher-kva.de:llms-txt:document', $identifier );
+		$this->assertTrue( Ard_Catalog::is_valid_identifier( $identifier ) );
+	}
+
+	public function test_build_identifier__long_unicode_label_does_not_fatal_and_stays_schema_valid() {
+		// Arrange
+		$long_label = str_repeat( 'ü', 58 );
+		$filter = static fn() => 'https://' . $long_label . '.de';
+		add_filter( 'home_url', $filter );
+
+		// Act
+		$identifier = Testable_Ard_Catalog_Without_Intl::build_identifier( 'document', 'llms-txt' );
+
+		// Assert
+		remove_filter( 'home_url', $filter );
+		$this->assertTrue( Ard_Catalog::is_valid_identifier( $identifier ) );
+		$this->assertMatchesRegularExpression( '/^urn:air:[a-z0-9.-]+:llms-txt:document$/', $identifier );
+	}
+
+	public function test_build_identifier__falls_back_to_localhost_when_host_unparsable() {
+		// Arrange
+		$filter = static fn() => 'http:///path';
+		add_filter( 'home_url', $filter );
+
+		// Act
+		$identifier = Ard_Catalog::build_identifier( 'document', 'llms-txt' );
+
+		// Assert
+		remove_filter( 'home_url', $filter );
+		$this->assertSame( 'urn:air:localhost:llms-txt:document', $identifier );
+		$this->assertTrue( Ard_Catalog::is_valid_identifier( $identifier ) );
+	}
+
+	public function test_generate_content__keeps_entry_when_identifier_is_array() {
+		// Arrange
+		$custom_entry = [
+			'identifier'  => [ 'not', 'a', 'string' ],
+			'displayName' => 'Broken identifier',
+			'type'        => 'application/json',
+			'url'         => trailingslashit( home_url() ) . 'broken.json',
+		];
+		add_filter( self::ENTRIES_FILTER, static function ( array $entries ) use ( $custom_entry ) {
+			$entries[] = $custom_entry;
+
+			return $entries;
+		} );
+		$this->setExpectedIncorrectUsage( Ard_Catalog::class . '::generate_content' );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertContains( $custom_entry, $content['entries'] );
+	}
+
+	public function test_generate_content__keeps_entry_when_identifier_is_int() {
+		// Arrange
+		$custom_entry = [
+			'identifier'  => 12345,
+			'displayName' => 'Int identifier',
+			'type'        => 'application/json',
+			'url'         => trailingslashit( home_url() ) . 'int.json',
+		];
+		add_filter( self::ENTRIES_FILTER, static function ( array $entries ) use ( $custom_entry ) {
+			$entries[] = $custom_entry;
+
+			return $entries;
+		} );
+		$this->setExpectedIncorrectUsage( Ard_Catalog::class . '::generate_content' );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertContains( $custom_entry, $content['entries'] );
+	}
+
+	public function test_generate_content__keeps_entry_when_identifier_is_null() {
+		// Arrange
+		$custom_entry = [
+			'identifier'  => null,
+			'displayName' => 'Null identifier',
+			'type'        => 'application/json',
+			'url'         => trailingslashit( home_url() ) . 'null.json',
+		];
+		add_filter( self::ENTRIES_FILTER, static function ( array $entries ) use ( $custom_entry ) {
+			$entries[] = $custom_entry;
+
+			return $entries;
+		} );
+		$this->setExpectedIncorrectUsage( Ard_Catalog::class . '::generate_content' );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertContains( $custom_entry, $content['entries'] );
+	}
+
+	public function test_generate_content__keeps_non_array_entry_without_fatal() {
+		// Arrange
+		$custom_entry = (object) [
+			'identifier'  => 'urn:air:example.com:custom:mcp',
+			'displayName' => 'Object entry',
+			'type'        => 'application/json',
+			'url'         => trailingslashit( home_url() ) . 'object.json',
+		];
+		add_filter( self::ENTRIES_FILTER, static function ( array $entries ) use ( $custom_entry ) {
+			$entries[] = $custom_entry;
+
+			return $entries;
+		} );
+		$this->setExpectedIncorrectUsage( Ard_Catalog::class . '::generate_content' );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertContains( $custom_entry, $content['entries'] );
 	}
 
 	public function test_is_applicable__returns_false_when_physical_catalog_exists_in_public_home_directory() {

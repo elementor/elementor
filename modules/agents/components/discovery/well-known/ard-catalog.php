@@ -105,14 +105,20 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		$entries = (array) apply_filters( 'elementor/agents/ard_catalog/entries', $built_in_entries, $home );
 
 		foreach ( $entries as $entry ) {
-			$id = $entry['identifier'] ?? '';
-			if ( ! self::is_valid_identifier( $id ) ) {
-				_doing_it_wrong(
-					__METHOD__,
-					sprintf( 'ARD catalog entry has missing or invalid identifier: %s', esc_html( $id ) ),
-					'4.5.0'
-				);
+			$id = is_array( $entry ) ? ( $entry['identifier'] ?? null ) : null;
+
+			if ( is_string( $id ) && self::is_valid_identifier( $id ) ) {
+				continue;
 			}
+
+			_doing_it_wrong(
+				__METHOD__,
+				sprintf(
+					'ARD catalog entry has missing or invalid identifier: %s',
+					esc_html( is_string( $id ) ? $id : gettype( $id ) )
+				),
+				'4.5.0'
+			);
 		}
 
 		return [
@@ -163,7 +169,7 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	 * @return string The ARD identifier.
 	 */
 	public static function build_identifier( string $kind, string $name ): string {
-		$publisher   = self::build_publisher();
+		$publisher   = ( new static() )->build_publisher();
 		$name_prefix = self::build_name_prefix();
 		$full_name   = $name_prefix . $name;
 
@@ -182,10 +188,11 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
 	 * @return string The publisher component (domain or IP address).
 	 */
-	private static function build_publisher(): string {
+	protected function build_publisher(): string {
 		$home_url = home_url();
 		$host     = wp_parse_url( $home_url, PHP_URL_HOST );
 
+		// Unparsable or empty hosts still need a schema-valid publisher.
 		if ( ! $host ) {
 			return 'localhost';
 		}
@@ -195,7 +202,53 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 			$host = str_replace( ':', '-', $ipv6 );
 		}
 
-		return strtolower( $host );
+		$host = strtolower( $host );
+
+		if ( 1 === preg_match( '/[^\x00-\x7F]/', $host ) ) {
+			$ascii = $this->idn_to_ascii( $host );
+
+			if ( false === $ascii || '' === $ascii ) {
+				try {
+					$ascii = \WpOrg\Requests\IdnaEncoder::encode( $host );
+				} catch ( \Exception $e ) {
+					$ascii = false;
+				}
+			}
+
+			if ( is_string( $ascii ) && '' !== $ascii ) {
+				$host = $ascii;
+			}
+		}
+
+		$host = strtolower( $host );
+
+		// ARD entry schema requires publisher ^[a-zA-Z0-9.-]+; replace other chars with '-'.
+		// Collision risk: my_site.local and my-site.local both become my-site.local (local/dev hosts).
+		return preg_replace( '/[^a-z0-9.-]/', '-', $host );
+	}
+
+	/**
+	 * Convert an IDN host to ASCII via intl when available.
+	 *
+	 * @param string $host Lowercased host that may contain non-ASCII characters.
+	 * @return string|false ASCII host, or false when intl is unavailable or conversion fails.
+	 */
+	protected function idn_to_ascii( string $host ) {
+		if ( ! function_exists( 'idn_to_ascii' ) ) {
+			return false;
+		}
+
+		if ( '' === $host ) {
+			return false;
+		}
+
+		$result = idn_to_ascii( $host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46 );
+
+		if ( false === $result || '' === $result ) {
+			return false;
+		}
+
+		return $result;
 	}
 
 	/**
