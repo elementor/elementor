@@ -5,6 +5,11 @@
 	flex-wrap: wrap;
 	gap: 15px 22px;
 
+	&--placeholder {
+		visibility: hidden;
+		min-block-size: 18px;
+	}
+
 	&-item {
 		display: flex;
 		align-items: center;

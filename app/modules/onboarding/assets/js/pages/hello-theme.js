@@ -1,11 +1,12 @@
 /* eslint-disable @wordpress/i18n-ellipsis */
-import { useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { useContext, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { OnboardingContext } from '../context/context';
 import { useNavigate } from '@reach/router';
 import useAjax from 'elementor-app/hooks/use-ajax';
 import Layout from '../components/layout/layout';
 import ThemeSelectionContentA from '../components/theme-selection-content-a';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
+import { getNextStep, isChoosePathFlow } from '../utils/flow';
 
 const HELLO_THEME_SLUG = 'hello-elementor';
 
@@ -35,7 +36,8 @@ export default function HelloTheme() {
 	const [ activeTimeouts, setActiveTimeouts ] = useState( [] ),
 		navigate = useNavigate(),
 		pageId = 'hello',
-		nextStep = elementorAppConfig.onboarding.experiment ? 'chooseFeatures' : 'siteName',
+		nextStep = getNextStep( pageId, state ),
+		hasAutoSkippedRef = useRef( false ),
 		goToNextScreen = useCallback( () => navigate( 'onboarding/' + nextStep ), [ navigate, nextStep ] ),
 		continueWithHelloThemeText = getContinueButtonText( state.isHelloThemeActivated ),
 		[ actionButtonText, setActionButtonText ] = useState( continueWithHelloThemeText );
@@ -47,6 +49,18 @@ export default function HelloTheme() {
 	 * and skipped.
 	 */
 	useEffect( () => {
+		if ( isChoosePathFlow() && ! helloInstalledInOnboarding && state.isHelloThemeActivated ) {
+			if ( ! hasAutoSkippedRef.current ) {
+				hasAutoSkippedRef.current = true;
+
+				updateState( getStateObjectToUpdate( state, 'steps', pageId, 'completed' ) );
+
+				navigate( 'onboarding/' + nextStep, { replace: true } );
+			}
+
+			return;
+		}
+
 		if ( ! helloInstalledInOnboarding && state.isHelloThemeActivated ) {
 			const stateToUpdate = getStateObjectToUpdate( state, 'steps', pageId, 'completed' );
 
@@ -57,7 +71,7 @@ export default function HelloTheme() {
 
 		OnboardingEventTracking.setupAllUpgradeButtons( state.currentStep );
 		OnboardingEventTracking.onStepLoad( 2 );
-	}, [ getStateObjectToUpdate, goToNextScreen, helloInstalledInOnboarding, pageId, state, updateState ] );
+	}, [ getStateObjectToUpdate, goToNextScreen, helloInstalledInOnboarding, navigate, nextStep, pageId, state, updateState ] );
 
 	useEffect( () => {
 		const updatedButtonText = getContinueButtonText( state.isHelloThemeActivated );
