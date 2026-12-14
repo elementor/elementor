@@ -163,18 +163,12 @@ class Validation {
 			return $item;
 		}
 
-		if ( Code_Effect_Authoring::is_active() ) {
-			return $item;
-		}
-
 		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
 		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
 		if ( null === $stored_item ) {
 			return null;
 		}
-
-		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $this->get_code_effect( $stored_item ), $incoming_code_effect );
 
 		return $this->with_stored_event_fields( $item, $stored_item );
 	}
@@ -211,9 +205,18 @@ class Validation {
 			return $this->stored_code_effect_items[ $interaction_id ];
 		}
 
-		$same_definition_items = array_filter( $this->stored_code_effect_items, fn( $stored_item ) => Code_Effect_Editable_Values::has_same_definition( $this->get_code_effect( $stored_item ), $incoming_code_effect ) );
+		$incoming_ref = $incoming_code_effect['value']['ref']['value'] ?? null;
 
-		return $this->prefer_same_fired_event( $same_definition_items, Event_Value::get_fired_event( $item['value'] ) );
+		if ( ! is_string( $incoming_ref ) || '' === $incoming_ref ) {
+			return null;
+		}
+
+		$same_ref_items = array_filter(
+			$this->stored_code_effect_items,
+			fn( $stored_item ) => $incoming_ref === ( $this->get_code_effect( $stored_item )['value']['ref']['value'] ?? null )
+		);
+
+		return $this->prefer_same_fired_event( $same_ref_items, Event_Value::get_fired_event( $item['value'] ) );
 	}
 
 	private function prefer_same_fired_event( array $stored_items, ?string $fired_event ): ?array {

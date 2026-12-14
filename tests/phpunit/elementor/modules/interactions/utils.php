@@ -137,20 +137,21 @@ trait Interactions_Utils {
 		];
 	}
 
-	public function create_code_effect( ?array $options = null, $selected = null ) {
-		$options = $options ?? [ $this->create_code_effect_option() ];
-
-		$value = [
-			'options' => [ '$$type' => 'code-effect-options', 'value' => $options ],
-		];
-
-		if ( null !== $selected ) {
-			$value['selected'] = [ '$$type' => 'number', 'value' => $selected ];
-		}
+	public function create_code_effect( ?string $ref = 'ce-test-1', ?array $params = null ) {
+		$params = $params ?? [ $this->create_code_effect_param() ];
 
 		return [
 			'$$type' => 'code-effect',
-			'value' => $value,
+			'value' => [
+				'ref' => [
+					'$$type' => 'string',
+					'value' => $ref,
+				],
+				'params' => [
+					'$$type' => 'code-effect-params',
+					'value' => $params,
+				],
+			],
 		];
 	}
 }

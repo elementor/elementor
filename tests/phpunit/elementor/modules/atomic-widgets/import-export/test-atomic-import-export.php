@@ -469,18 +469,12 @@ class Test_Atomic_Import_Export extends Elementor_Test_Base {
 		$this->assertEquals( 'custom-group', $imported_text['value']['group'] );
 	}
 
-	public function test_export_import__keeps_code_effect_with_every_option() {
+	public function test_export_import__keeps_code_effect_ref() {
 		// Arrange.
 		( new Atomic_Import_Export() )->register_hooks();
 
 		$animation = $this->create_animation( [ 'effect' => 'code' ] );
-		$animation['value']['code_effect'] = $this->create_code_effect(
-			[
-				$this->create_code_effect_option(),
-				$this->create_code_effect_option( [ 'name' => [ '$$type' => 'string', 'value' => 'Second option' ] ] ),
-			],
-			1
-		);
+		$animation['value']['code_effect'] = $this->create_code_effect( 'ce-export-ref' );
 
 		$item = $this->create_interaction_item( 'code-effect-item', [
 			'trigger' => $this->create_trigger( 'load' ),

@@ -47,7 +47,7 @@ class Test_Code_Effect_Value extends TestCase {
 
 	public function test_is_valid__returns_false_when_effect_is_code_and_code_effect_invalid() {
 		// Arrange.
-		$animation_value = $this->animation_value_with_effect( 'code', $this->create_code_effect( [] ) );
+		$animation_value = $this->animation_value_with_effect( 'code', $this->create_code_effect( '' ) );
 
 		// Act.
 		$result = Code_Effect_Value::is_valid( $animation_value );
@@ -69,7 +69,7 @@ class Test_Code_Effect_Value extends TestCase {
 
 	public function test_is_valid__ignores_code_effect_when_effect_is_not_code() {
 		// Arrange.
-		$animation_value = $this->animation_value_with_effect( 'fade', $this->create_code_effect( [] ) );
+		$animation_value = $this->animation_value_with_effect( 'fade', $this->create_code_effect( '' ) );
 
 		// Act.
 		$result = Code_Effect_Value::is_valid( $animation_value );

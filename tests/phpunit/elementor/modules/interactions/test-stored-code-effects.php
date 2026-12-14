@@ -1,6 +1,6 @@
 <?php
 
-use Elementor\Modules\Interactions\Stored_Code_Effects;
+use Elementor\Modules\Interactions\Stored_Code_Effect_Interactions;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/utils.php';
@@ -9,7 +9,7 @@ require_once __DIR__ . '/utils.php';
  * @group Elementor\Modules
  * @group Elementor\Modules\Interactions
  */
-class Test_Stored_Code_Effects extends TestCase {
+class Test_Stored_Code_Effect_Interactions extends TestCase {
 	use Interactions_Utils;
 
 	private function item( string $id, string $effect, array $animation_overrides = [] ): array {
@@ -36,7 +36,7 @@ class Test_Stored_Code_Effects extends TestCase {
 		$elements = [ $this->element( 'a', [ $code_item, $this->item( 'fade-1', 'fade' ) ] ) ];
 
 		// Act.
-		$result = Stored_Code_Effects::collect_from_elements( $elements );
+		$result = Stored_Code_Effect_Interactions::collect_from_elements( $elements );
 
 		// Assert.
 		$this->assertSame( [ 'code-1' ], array_keys( $result ) );
@@ -48,7 +48,7 @@ class Test_Stored_Code_Effects extends TestCase {
 		$elements = [ $this->element( 'a', [ $this->item( 'code-1', 'code' ) ], [], true ) ];
 
 		// Act.
-		$result = Stored_Code_Effects::collect_from_elements( $elements );
+		$result = Stored_Code_Effect_Interactions::collect_from_elements( $elements );
 
 		// Assert.
 		$this->assertSame( [ 'code-1' ], array_keys( $result ) );
@@ -60,7 +60,7 @@ class Test_Stored_Code_Effects extends TestCase {
 		$elements = [ $this->element( 'parent', [ $this->item( 'code-parent', 'code' ) ], [ $nested ] ) ];
 
 		// Act.
-		$result = Stored_Code_Effects::collect_from_elements( $elements );
+		$result = Stored_Code_Effect_Interactions::collect_from_elements( $elements );
 
 		// Assert.
 		$this->assertEqualsCanonicalizing( [ 'code-parent', 'code-nested' ], array_keys( $result ) );
@@ -71,7 +71,7 @@ class Test_Stored_Code_Effects extends TestCase {
 		$elements = [ [ 'id' => 'a', 'elType' => 'e-flexbox' ], 'not-an-element' ];
 
 		// Act & Assert.
-		$this->assertSame( [], Stored_Code_Effects::collect_from_elements( $elements ) );
-		$this->assertSame( [], Stored_Code_Effects::collect_from_elements( null ) );
+		$this->assertSame( [], Stored_Code_Effect_Interactions::collect_from_elements( $elements ) );
+		$this->assertSame( [], Stored_Code_Effect_Interactions::collect_from_elements( null ) );
 	}
 }

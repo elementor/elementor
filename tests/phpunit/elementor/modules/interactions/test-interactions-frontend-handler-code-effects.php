@@ -28,24 +28,14 @@ class Test_Interactions_Frontend_Handler_Code_Effects extends TestCase {
 		parent::tearDown();
 	}
 
-	private function option( string $name ): array {
-		return $this->create_code_effect_option( [ 'name' => [ '$$type' => 'string', 'value' => $name ] ] );
-	}
-
-	private function code_item( array $options, int $selected ): array {
+	private function code_item( string $ref ): array {
 		$animation = $this->create_animation( [ 'effect' => 'code' ] );
-		$animation['value']['code_effect'] = $this->create_code_effect( $options, $selected );
+		$animation['value']['code_effect'] = $this->create_code_effect( $ref );
 
 		return $this->create_interaction_item( 'code-1', [
 			'trigger' => $this->create_trigger( 'load' ),
 			'animation' => $animation,
 		] );
-	}
-
-	private function option_names( array $item ): array {
-		$options = $item['value']['animation']['value']['code_effect']['value']['options']['value'];
-
-		return array_map( fn( $option ) => $option['value']['name']['value'], $options );
 	}
 
 	private function printed_output(): string {
@@ -67,27 +57,25 @@ class Test_Interactions_Frontend_Handler_Code_Effects extends TestCase {
 		return json_decode( $matches[1], true );
 	}
 
-	public function test_print_interactions_data__prints_only_the_selected_option_and_keeps_collected_options() {
-		// Arrange
+	public function test_print_interactions_data__prints_code_effect_ref_as_is() {
 		Interactions_Collector::instance()->register(
 			self::ELEMENT_ID,
-			[ $this->code_item( [ $this->option( 'A' ), $this->option( 'B' ), $this->option( 'C' ) ], 2 ) ]
+			[ $this->code_item( 'ce-abc' ) ]
 		);
 
-		// Act
 		$printed = $this->printed_interactions();
+		$ref = $printed[0]['interactions'][0]['value']['animation']['value']['code_effect']['value']['ref']['value'];
 
-		// Assert
-		$this->assertSame( [ 'C' ], $this->option_names( $printed[0]['interactions'][0] ) );
+		$this->assertSame( 'ce-abc', $ref );
 
-		$collected = Interactions_Collector::instance()->get( self::ELEMENT_ID );
-		$this->assertSame( [ 'A', 'B', 'C' ], $this->option_names( $collected[0] ) );
+		$collected_ref = Interactions_Collector::instance()->get( self::ELEMENT_ID )[0]['value']['animation']['value']['code_effect']['value']['ref']['value'];
+		$this->assertSame( 'ce-abc', $collected_ref );
 	}
 
 	public function test_print_interactions_data__prints_config_json_script_tag() {
 		Interactions_Collector::instance()->register(
 			self::ELEMENT_ID,
-			[ $this->code_item( [ $this->option( 'A' ) ], 0 ) ]
+			[ $this->code_item( 'ce-abc' ) ]
 		);
 
 		$output = $this->printed_output();
@@ -100,7 +88,7 @@ class Test_Interactions_Frontend_Handler_Code_Effects extends TestCase {
 	}
 
 	public function test_print_interactions_data__applies_frontend_data_filter() {
-		Interactions_Collector::instance()->register( self::ELEMENT_ID, [ $this->code_item( [ $this->option( 'A' ) ], 0 ) ] );
+		Interactions_Collector::instance()->register( self::ELEMENT_ID, [ $this->code_item( 'ce-abc' ) ] );
 
 		add_filter( 'elementor/interactions/frontend_data', function( array $data ) {
 			$data[0]['filtered'] = true;

@@ -108,9 +108,7 @@ class Interactions_Frontend_Handler {
 		$all_interactions = [];
 
 		foreach ( Interactions_Collector::instance()->get_all() as $element_id => $interactions ) {
-			$all_interactions[ $element_id ] = is_array( $interactions )
-				? Code_Effect_Selected_Option::keep_selected_for_frontend( $interactions )
-				: $interactions;
+			$all_interactions[ $element_id ] = $interactions;
 		}
 
 		$elements_with_interactions = [];
