@@ -131,6 +131,9 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		it( 'saves consent to DB and sends prompt when Continue is clicked with a prompt', async () => {
 			// Arrange
 			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
+				hasConsent: true,
+			};
 			renderWithTheme( <CreateWidget /> );
 
 			act( () => {
@@ -151,6 +154,9 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		it( 'saves consent to DB and opens Angie in ask mode when Continue is clicked without a prompt', async () => {
 			// Arrange
 			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
+				hasConsent: true,
+			};
 			renderWithTheme( <CreateWidget /> );
 
 			act( () => {
@@ -221,6 +227,9 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		it( 'defaults to saving site consent when the editor config is missing', async () => {
 			// Arrange — admin path does not print canSaveSiteConsent:false.
 			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
+				hasConsent: true,
+			};
 			renderWithTheme( <CreateWidget /> );
 
 			act( () => {
@@ -240,6 +249,9 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		it( 'replays the prompt in Ask mode after consent when the request mode is ASK', async () => {
 			// Arrange
 			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
+				hasConsent: true,
+			};
 			renderWithTheme( <CreateWidget /> );
 
 			act( () => {
@@ -260,6 +272,9 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		it( 'replays the prompt in Agent mode after consent when the request mode is AGENT', async () => {
 			// Arrange
 			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
+				hasConsent: true,
+			};
 			renderWithTheme( <CreateWidget /> );
 
 			act( () => {
@@ -275,6 +290,35 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'Build a heading' );
 				expect( mockOpenAngieInAskMode ).not.toHaveBeenCalled();
 			} );
+		} );
+
+		it( 'does not open Angie or close the modal when site consent is missing for a non-admin', async () => {
+			// Arrange — non-admin without site consent: saveAngieConsent only saves user consent,
+			// so the global hasConsent stays false and Angie must not be claimed as consented.
+			mockIsAngieAvailable.mockReturnValue( false );
+			(
+				window as Window & { elementorEditorAngie?: { canSaveSiteConsent?: boolean; hasConsent?: boolean } }
+			 ).elementorEditorAngie = {
+				canSaveSiteConsent: false,
+				hasConsent: false,
+			};
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } );
+			} );
+			expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
+			expect( mockOpenAngieInAskMode ).not.toHaveBeenCalled();
+			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
 		} );
 	} );
 } );

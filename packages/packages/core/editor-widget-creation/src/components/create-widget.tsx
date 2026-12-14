@@ -27,6 +27,7 @@ import { interpolateLinks } from '../interpolate-links';
 
 type EditorAngieConfig = {
 	canSaveSiteConsent?: boolean;
+	hasConsent?: boolean;
 };
 
 type ShowModalEventDetail = {
@@ -54,6 +55,12 @@ const getCanSaveSiteConsent = (): boolean => {
 	return config?.canSaveSiteConsent ?? true;
 };
 
+const getHasConsent = (): boolean => {
+	const config = ( window as unknown as { elementorEditorAngie?: EditorAngieConfig } ).elementorEditorAngie;
+
+	return config?.hasConsent ?? false;
+};
+
 function CreateWidgetModal( { entryPoint, prompt, mode, onClose }: CreateWidgetModalProps ) {
 	const [ agreedToTerms, setAgreedToTerms ] = useState( false );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
@@ -77,6 +84,11 @@ function CreateWidgetModal( { entryPoint, prompt, mode, onClose }: CreateWidgetM
 
 		try {
 			await saveAngieConsent( { saveSiteConsent: getCanSaveSiteConsent() } );
+
+			if ( ! getHasConsent() ) {
+				return;
+			}
+
 			onClose();
 
 			if ( mode === AngieInteractionMode.ASK ) {
