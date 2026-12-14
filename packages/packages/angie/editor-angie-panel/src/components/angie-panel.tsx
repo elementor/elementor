@@ -100,10 +100,7 @@ export default function AngiePanel() {
 			<FloatingPanelHeader panelId={ ANGIE_PANEL_ID } title="Angie" icon={ AngieIcon } />
 			<FloatingPanelBody>
 				{ step === 'consent' && (
-					<AngieConsentPanel
-						canSaveSiteConsent={ getCanSaveSiteConsent() }
-						onConsented={ handleConsented }
-					/>
+					<AngieConsentPanel canSaveSiteConsent={ getCanSaveSiteConsent() } onConsented={ handleConsented } />
 				) }
 				{ step === 'connect' && (
 					<AngieConnectPanel

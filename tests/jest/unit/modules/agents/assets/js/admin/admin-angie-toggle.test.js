@@ -37,7 +37,7 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => 
 } ) );
 
 import { act } from 'react';
-import { maybeShowConsentSidebar } from 'elementor/modules/agents/assets/js/admin/angie-consent-sidebar';
+import { maybeShowConsentSidebar } from 'elementor/modules/agents/assets/js/admin/admin-angie-toggle';
 import {
 	releaseReservedSidebarSpace,
 	reserveSidebarSpace,
@@ -73,8 +73,8 @@ describe( 'maybeShowConsentSidebar', () => {
 	} );
 
 	it( 'opens the consent sidebar when hasConsent is false, forwards canSaveSiteConsent, and boots Angie after consent', () => {
-		// Arrange
-		window.elementorAdminAngieToggleConfig = { hasConsent: false, canSaveSiteConsent: false, isConnected: true };
+		// Arrange — capable user (admin): canSaveSiteConsent is true, so hasConsent becomes true after consent.
+		window.elementorAdminAngieToggleConfig = { hasConsent: false, canSaveSiteConsent: true, isConnected: true };
 		const onConsented = jest.fn();
 
 		// Act
@@ -87,7 +87,7 @@ describe( 'maybeShowConsentSidebar', () => {
 		expect( opened ).toBe( true );
 		expect( document.getElementById( 'e-admin-angie-consent-sidebar' ) ).not.toBeNull();
 		expect( reserveSidebarSpace ).toHaveBeenCalledTimes( 1 );
-		expect( capturedConsentPanelProps.canSaveSiteConsent ).toBe( false );
+		expect( capturedConsentPanelProps.canSaveSiteConsent ).toBe( true );
 		expect( onConsented ).not.toHaveBeenCalled();
 
 		// Act
@@ -99,6 +99,25 @@ describe( 'maybeShowConsentSidebar', () => {
 		expect( window.elementorAdminAngieToggleConfig.hasConsent ).toBe( true );
 		expect( document.getElementById( 'e-admin-angie-consent-sidebar' ) ).toBeNull();
 		expect( releaseReservedSidebarSpace ).not.toHaveBeenCalled();
+		expect( onConsented ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps hasConsent false after consent for a non-capable user (no site consent capability)', () => {
+		// Arrange — non-capable user (e.g. Editor): canSaveSiteConsent is false, so saving user consent
+		// does not grant site consent and hasConsent must stay false (YaelAvitan fix).
+		window.elementorAdminAngieToggleConfig = { hasConsent: false, canSaveSiteConsent: false, isConnected: true };
+		const onConsented = jest.fn();
+
+		// Act
+		act( () => {
+			maybeShowConsentSidebar( onConsented );
+		} );
+		act( () => {
+			capturedConsentPanelProps.onConsented();
+		} );
+
+		// Assert
+		expect( window.elementorAdminAngieToggleConfig.hasConsent ).toBe( false );
 		expect( onConsented ).toHaveBeenCalledTimes( 1 );
 	} );
 
