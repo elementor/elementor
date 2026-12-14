@@ -42,8 +42,9 @@ const Shell = () => {
 		setCurrentView( null );
 	}, [] );
 
-	const showHome = currentView === null;
+	// A section the user can no longer access (e.g. capabilities changed) falls back to home, header and body alike.
 	const postTypeSection = isPostTypeSectionView( currentView, accessiblePostTypes as Slug[] );
+	const activeView: SiteContentView = postTypeSection ? currentView : null;
 	const panel = (
 		<Panel>
 			<PanelHeader>
@@ -53,7 +54,7 @@ const Shell = () => {
 					spacing={ 0.5 }
 					sx={ getContentPanelShellHeaderStackSx( sidebarPanelChrome ) }
 				>
-					{ showHome ? (
+					{ activeView === null ? (
 						<>
 							<PanelHeaderTitle sx={ { flex: 1, minWidth: 0, textAlign: 'start' } }>
 								{ __( 'Site content', 'elementor' ) }
@@ -62,8 +63,8 @@ const Shell = () => {
 						</>
 					) : (
 						<>
-							<SiteContentSectionHeader sectionId={ currentView } onBack={ goHome } />
-							{ postTypeSection ? <ContentPanelSectionHeaderActions /> : null }
+							<SiteContentSectionHeader sectionId={ activeView } onBack={ goHome } />
+							<ContentPanelSectionHeaderActions />
 						</>
 					) }
 				</Stack>
@@ -81,7 +82,7 @@ const Shell = () => {
 				<Box sx={ { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' } }>
 					<ShellPanelBodyContent
 						accessiblePostTypes={ accessiblePostTypes as Slug[] }
-						currentView={ currentView }
+						currentView={ activeView }
 						isUserPending={ isUserPending }
 						onSelectSection={ openSection }
 						showUserLoadError={ showUserLoadError }

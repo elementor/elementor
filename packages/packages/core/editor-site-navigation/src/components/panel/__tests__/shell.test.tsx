@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { renderWithQuery } from 'test-utils';
-import { screen } from '@testing-library/react';
+import { QueryClientProvider } from '@elementor/query';
+import { fireEvent, screen } from '@testing-library/react';
 
 import { createPopupsContentType } from '../../../__tests__/content-type-fixtures';
 import { registerSiteContentType, resetSiteContentTypes } from '../../../content-types';
@@ -141,5 +142,29 @@ describe( 'Shell', () => {
 		expect(
 			screen.getByText( 'We couldn’t load your content permissions. Try closing and reopening this panel.' )
 		).toBeInTheDocument();
+	} );
+
+	it( 'falls back to the hub, header included, when the open section becomes inaccessible', () => {
+		// Arrange.
+		const { queryClient, rerender } = renderWithQuery( <Shell /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Posts' } ) );
+		expect( screen.getByPlaceholderText( 'Search' ) ).toBeInTheDocument();
+
+		// Act.
+		mockUseAccessiblePanelPostTypes.mockReturnValue( {
+			accessiblePostTypes: [ 'page' ],
+			isUserPending: false,
+			showUserLoadError: false,
+		} );
+		rerender(
+			<QueryClientProvider client={ queryClient }>
+				<Shell />
+			</QueryClientProvider>
+		);
+
+		// Assert.
+		expect( screen.getByText( 'Site content' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Pages' } ) ).toBeInTheDocument();
+		expect( screen.queryByPlaceholderText( 'Search' ) ).not.toBeInTheDocument();
 	} );
 } );
