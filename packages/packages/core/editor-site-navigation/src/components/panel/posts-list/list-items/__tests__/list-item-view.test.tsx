@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { renderWithQuery } from 'test-utils';
 import { __useNavigateToDocument as useNavigateToDocument } from '@elementor/editor-documents';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { PostListContextProvider } from '../../../../../contexts/post-list-context';
 import { type Post } from '../../../../../types';
@@ -112,6 +112,40 @@ describe( 'ListItemView', () => {
 		);
 
 		expect( screen.getAllByRole( 'button', { name: 'Angie marker' } ) ).toHaveLength( 1 );
+	} );
+
+	it( 'closes the actions menu when the Delete dialog opens', async () => {
+		renderWithQuery(
+			<PostListContextProvider type="page" setError={ () => {} }>
+				<ListItemView post={ pagePost } />
+			</PostListContextProvider>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'More actions' } ) );
+		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Delete' } ) );
+
+		expect( screen.getByText( 'Delete "Test Page"?' ) ).toBeInTheDocument();
+
+		await waitFor( () => {
+			expect( screen.queryByRole( 'menuitem', { name: 'Delete' } ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	it( 'closes the actions menu when the permanent delete dialog opens', async () => {
+		renderWithQuery(
+			<PostListContextProvider type="page" setError={ () => {} }>
+				<ListItemView post={ { ...pagePost, status: 'trash' } } />
+			</PostListContextProvider>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'More actions' } ) );
+		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Delete permanently' } ) );
+
+		expect( screen.getByText( 'Delete "Test Page" permanently?' ) ).toBeInTheDocument();
+
+		await waitFor( () => {
+			expect( screen.queryByRole( 'menuitem', { name: 'Restore' } ) ).not.toBeInTheDocument();
+		} );
 	} );
 
 	it( 'omits Set as homepage for post type', () => {
