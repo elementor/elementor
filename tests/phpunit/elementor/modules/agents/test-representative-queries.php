@@ -55,7 +55,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
-		delete_transient( 'elementor_agents_wk_ard_catalog' );
+		delete_transient( 'elementor_agents_wk_ard_json' );
 
 		if ( is_multisite() ) {
 			wp_cache_flush();
@@ -76,7 +76,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		update_option( 'blog_public', $this->original_blog_public );
-		delete_transient( 'elementor_agents_wk_ard_catalog' );
+		delete_transient( 'elementor_agents_wk_ard_json' );
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
 		delete_option( 'wpseo_taxonomy_meta' );
@@ -807,6 +807,21 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 
 	public function test_yoast_per_term_noindex() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'YoastNoindexCat' ] );
+		$control_cat_id = $this->factory()->category->create( [ 'name' => 'YoastControlCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $control_cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'YoastNoindexCat', $before );
 
 		update_option( 'wpseo_taxonomy_meta', [
 			'category' => [
@@ -816,11 +831,9 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 			],
 		] );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'YoastNoindexCat', $queries_string );
+		$this->assertStringContainsString( 'YoastControlCat', $queries_string );
 	}
 
 	public function test_yoast_per_term_index_overrides_taxonomy() {
@@ -853,41 +866,66 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 	public function test_yoast_taxonomy_wide_noindex() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'YoastTaxCat' ] );
 
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'YoastTaxCat', $before );
+
 		update_option( 'wpseo_titles', [
 			'noindex-tax-category' => true,
 		] );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'YoastTaxCat', $queries_string );
 	}
 
 	public function test_rank_math_per_term_noindex() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathNoindexCat' ] );
+		$control_cat_id = $this->factory()->category->create( [ 'name' => 'RankMathControlCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $control_cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'RankMathNoindexCat', $before );
 
 		update_term_meta( $cat_id, 'rank_math_robots', [ 'noindex' ] );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'RankMathNoindexCat', $queries_string );
+		$this->assertStringContainsString( 'RankMathControlCat', $queries_string );
 	}
 
 	public function test_rank_math_taxonomy_wide_custom_robots_on() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'RankMathTaxCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'RankMathTaxCat', $before );
 
 		update_option( 'rank-math-options-titles', [
 			'tax_category_custom_robots' => 'on',
 			'tax_category_robots'        => [ 'noindex' ],
 		] );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'RankMathTaxCat', $queries_string );
 	}
 
@@ -951,18 +989,40 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 
 	public function test_seopress_per_term_yes() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressNoindexCat' ] );
+		$control_cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressControlCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $control_cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'SEOPressNoindexCat', $before );
 
 		update_term_meta( $cat_id, '_seopress_robots_index', 'yes' );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'SEOPressNoindexCat', $queries_string );
+		$this->assertStringContainsString( 'SEOPressControlCat', $queries_string );
 	}
 
 	public function test_seopress_taxonomy_wide_string_1() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressTaxString1Cat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'SEOPressTaxString1Cat', $before );
 
 		update_option( 'seopress_titles_option_name', [
 			'seopress_titles_tax_titles' => [
@@ -972,15 +1032,21 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 			],
 		] );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'SEOPressTaxString1Cat', $queries_string );
 	}
 
 	public function test_seopress_taxonomy_wide_bool_true() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressTaxBoolCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'SEOPressTaxBoolCat', $before );
 
 		update_option( 'seopress_titles_option_name', [
 			'seopress_titles_tax_titles' => [
@@ -990,15 +1056,21 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 			],
 		] );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'SEOPressTaxBoolCat', $queries_string );
 	}
 
 	public function test_seopress_per_term_and_taxonomy_both_noindex() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'SEOPressBothCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'SEOPressBothCat', $before );
 
 		update_term_meta( $cat_id, '_seopress_robots_index', 'yes' );
 
@@ -1010,15 +1082,21 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 			],
 		] );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'SEOPressBothCat', $queries_string );
 	}
 
 	public function test_aioseo_taxonomy_show_false() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEOShowFalseCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'AIOSEOShowFalseCat', $before );
 
 		update_option( 'aioseo_options_dynamic', wp_json_encode( [
 			'searchAppearance' => [
@@ -1030,15 +1108,21 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 			],
 		] ) );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'AIOSEOShowFalseCat', $queries_string );
 	}
 
 	public function test_aioseo_taxonomy_robots_noindex() {
 		$cat_id = $this->factory()->category->create( [ 'name' => 'AIOSEORobotsCat' ] );
+
+		$this->factory()->post->create( [
+			'post_status'   => 'publish',
+			'post_category' => [ $cat_id ],
+		] );
+
+		$builder = new Representative_Queries_Builder();
+		$before  = implode( ' ', $builder->build_queries_for_site() );
+		$this->assertStringContainsString( 'AIOSEORobotsCat', $before );
 
 		update_option( 'aioseo_options_dynamic', wp_json_encode( [
 			'searchAppearance' => [
@@ -1055,10 +1139,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 			],
 		] ) );
 
-		$builder = new Representative_Queries_Builder();
-		$queries = $builder->build_queries_for_site();
-
-		$queries_string = implode( ' ', $queries );
+		$queries_string = implode( ' ', $builder->build_queries_for_site() );
 		$this->assertStringNotContainsString( 'AIOSEORobotsCat', $queries_string );
 	}
 

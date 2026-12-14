@@ -554,33 +554,23 @@ class Representative_Queries_Builder {
 	}
 
 	private function is_aioseo_noindex( \WP_Term $term ): bool {
-		$aioseo_dynamic = null;
+		$aioseo_dynamic_raw = get_option( 'aioseo_options_dynamic', '' );
+		$aioseo_dynamic     = json_decode( $aioseo_dynamic_raw, true );
 
-		if ( function_exists( 'aioseo' ) ) {
-			try {
-				$aioseo_dynamic = aioseo()->dynamicOptions ?? null;
-			} catch ( \Exception $e ) {
-				unset( $e );
-			}
+		if ( ! is_array( $aioseo_dynamic ) ) {
+			return false;
 		}
 
-		if ( null === $aioseo_dynamic ) {
-			$aioseo_dynamic_raw = get_option( 'aioseo_options_dynamic', '' );
-			$aioseo_dynamic     = json_decode( $aioseo_dynamic_raw, true );
+		$taxonomy_config = $aioseo_dynamic['searchAppearance']['taxonomies'][ $term->taxonomy ] ?? [];
+
+		if ( isset( $taxonomy_config['show'] ) && false === $taxonomy_config['show'] ) {
+			return true;
 		}
 
-		if ( is_array( $aioseo_dynamic ) ) {
-			$taxonomy_config = $aioseo_dynamic['searchAppearance']['taxonomies'][ $term->taxonomy ] ?? [];
+		$advanced = $taxonomy_config['advanced']['robotsMeta'] ?? [];
 
-			if ( isset( $taxonomy_config['show'] ) && false === $taxonomy_config['show'] ) {
-				return true;
-			}
-
-			$advanced = $taxonomy_config['advanced']['robotsMeta'] ?? [];
-
-			if ( isset( $advanced['default'] ) && false === $advanced['default'] && isset( $advanced['noindex'] ) && true === $advanced['noindex'] ) {
-				return true;
-			}
+		if ( isset( $advanced['default'] ) && false === $advanced['default'] && isset( $advanced['noindex'] ) && true === $advanced['noindex'] ) {
+			return true;
 		}
 
 		return false;
