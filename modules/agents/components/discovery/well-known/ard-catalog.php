@@ -32,6 +32,14 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 
 	const URN_PREFIX = 'urn:air:';
 
+	/**
+	 * ARD identifier pattern — urn:air:<publisher>:<name>[:<kind>]
+	 * Anchored with /D to reject trailing newlines.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/schemas/ard-entry.schema.json#L26
+	 */
+	const IDENTIFIER_PATTERN = '/^urn:air:[a-zA-Z0-9.-]+:(?:[a-zA-Z0-9._~!$&\'()*+,;=@\/-]|%[0-9a-fA-F]{2})+(?::(?:[a-zA-Z0-9._~!$&\'()*+,;=@\/-]|%[0-9a-fA-F]{2})+)?$/D';
+
 	const LLMS_TXT_MEDIA_TYPE = 'text/plain';
 
 
@@ -59,6 +67,10 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 
 	public function get_slug_aliases(): array {
 		return [ 'ai-catalog.json', 'ard', 'ai-catalog' ];
+	}
+
+	public function get_transient_key(): string {
+		return parent::get_transient_key() . '_v2';
 	}
 
 	public function is_applicable(): bool {
@@ -90,11 +102,28 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		 * @param array[] $entries Built-in catalog entries.
 		 * @param string  $home    The site home URL with trailing slash.
 		 */
-		$entries = array_values( (array) apply_filters( 'elementor/agents/ard_catalog/entries', $built_in_entries, $home ) );
+		$entries = (array) apply_filters( 'elementor/agents/ard_catalog/entries', $built_in_entries, $home );
+
+		foreach ( $entries as $entry ) {
+			$id = is_array( $entry ) ? ( $entry['identifier'] ?? null ) : null;
+
+			if ( is_string( $id ) && self::is_valid_identifier( $id ) ) {
+				continue;
+			}
+
+			_doing_it_wrong(
+				__METHOD__,
+				sprintf(
+					'ARD catalog entry has missing or invalid identifier: %s',
+					esc_html( is_string( $id ) ? $id : gettype( $id ) )
+				),
+				'4.5.0'
+			);
+		}
 
 		return [
 			'specVersion' => self::SPEC_VERSION,
-			'entries'     => $entries,
+			'entries'     => array_values( $entries ),
 		];
 	}
 
@@ -120,19 +149,173 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		return $module instanceof Module ? $module : null;
 	}
 
+	/**
+	 * Build an ARD identifier — urn:air:<publisher>:<name>[:<kind>]
+	 *
+	 * Per ARD v0.91 Appendix C, <kind> is an optional single-component suffix.
+	 * Subdirectory site paths are included in <name> using '/' as the separator
+	 * per the spec recommendation: "a publisher MAY use `/` or `.` to organize names".
+	 *
+	 * Examples:
+	 * - Root site: urn:air:example.com:llms-txt:document
+	 * - Subdirectory: urn:air:example.com:team/docs/llms-txt:document
+	 *
+	 * Note: the argument order differs from the URN component order. The method signature
+	 * keeps $kind first to match callers' existing invocations.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
+	 * @param string $kind The entry kind (e.g. 'document', 'skills', 'api', 'server').
+	 * @param string $name The entry name (e.g. 'llms-txt', 'openapi', 'elementor-mcp').
+	 * @return string The ARD identifier.
+	 */
 	public static function build_identifier( string $kind, string $name ): string {
-		$host      = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-		$site_path = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
-		$segments  = [ self::URN_PREFIX . $host ];
+		$publisher   = ( new static() )->build_publisher();
+		$name_prefix = self::build_name_prefix();
+		$full_name   = $name_prefix . $name;
 
-		if ( '' !== $site_path ) {
-			$path_parts = array_filter( explode( '/', $site_path ), 'strlen' );
-			foreach ( $path_parts as $part ) {
-				$segments[] = rawurlencode( $part );
+		return self::URN_PREFIX . $publisher . ':' . $full_name . ':' . $kind;
+	}
+
+	/**
+	 * Build the publisher component of the ARD identifier.
+	 *
+	 * Per ARD v0.91, the publisher is the fully qualified domain name from the site URL.
+	 * IPv4 addresses are used as-is. IPv6 addresses (bracketed) are converted to dashed
+	 * form with brackets stripped (e.g., [2001:db8::1] becomes 2001-db8--1) so colons
+	 * don't inject extra URN components. Ports are dropped by wp_parse_url.
+	 * The publisher is lowercased per ARD recommendations.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
+	 * @return string The publisher component (domain or IP address).
+	 */
+	protected function build_publisher(): string {
+		$home_url = home_url();
+		$host     = wp_parse_url( $home_url, PHP_URL_HOST );
+
+		// Unparsable or empty hosts still need a schema-valid publisher.
+		if ( ! $host ) {
+			return 'localhost';
+		}
+
+		if ( str_starts_with( $host, '[' ) && str_ends_with( $host, ']' ) ) {
+			$ipv6 = substr( $host, 1, -1 );
+			$host = str_replace( ':', '-', $ipv6 );
+		}
+
+		$host = strtolower( $host );
+
+		if ( 1 === preg_match( '/[^\x00-\x7F]/', $host ) ) {
+			$ascii = $this->idn_to_ascii( $host );
+
+			if ( false === $ascii || '' === $ascii ) {
+				try {
+					$ascii = \WpOrg\Requests\IdnaEncoder::encode( $host );
+				} catch ( \Exception $e ) {
+					$ascii = false;
+				}
+			}
+
+			if ( is_string( $ascii ) && '' !== $ascii ) {
+				$host = $ascii;
 			}
 		}
 
-		return implode( ':', array_merge( $segments, [ $kind, $name ] ) );
+		$host = strtolower( $host );
+
+		// ARD entry schema requires publisher ^[a-zA-Z0-9.-]+; replace other chars with '-'.
+		// Collision risk: my_site.local and my-site.local both become my-site.local (local/dev hosts).
+		return preg_replace( '/[^a-z0-9.-]/', '-', $host );
+	}
+
+	/**
+	 * Convert an IDN host to ASCII via intl when available.
+	 *
+	 * @param string $host Lowercased host that may contain non-ASCII characters.
+	 * @return string|false ASCII host, or false when intl is unavailable or conversion fails.
+	 */
+	protected function idn_to_ascii( string $host ) {
+		if ( ! function_exists( 'idn_to_ascii' ) ) {
+			return false;
+		}
+
+		if ( '' === $host ) {
+			return false;
+		}
+
+		$result = idn_to_ascii( $host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46 );
+
+		if ( false === $result || '' === $result ) {
+			return false;
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Build the name prefix for subdirectory sites.
+	 *
+	 * When the site is in a subdirectory, the path is included in the identifier's
+	 * name component using '/' as the separator per ARD v0.91 Appendix C:
+	 * "a publisher MAY use `/` or `.` to organize names, as in
+	 * urn:air:example.com:finance/trading/trader".
+	 *
+	 * Forward slashes are explicitly allowed in RFC 8141 NSS characters and do not
+	 * need percent-encoding. Only characters outside the allowed set are encoded.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
+	 * @return string The name prefix with trailing slash if non-empty, or empty string.
+	 */
+	private static function build_name_prefix(): string {
+		$home_url = home_url();
+		$path     = wp_parse_url( $home_url, PHP_URL_PATH );
+
+		if ( ! $path || '/' === $path ) {
+			return '';
+		}
+
+		$path = trim( $path, '/' );
+
+		$segments = explode( '/', $path );
+		$segments = array_map( [ self::class, 'sanitize_urn_segment' ], $segments );
+
+		return implode( '/', $segments ) . '/';
+	}
+
+	/**
+	 * Sanitize a URN path segment to conform to RFC 8141 NSS characters.
+	 *
+	 * Per ARD v0.91 Appendix C and RFC 8141, the name and kind components may use:
+	 * [a-zA-Z0-9._~!$&'()*+,;=@/-] or percent-encoded characters.
+	 * Colons are explicitly excluded ("neither <name> nor <kind> contains a literal colon").
+	 *
+	 * Forward slashes '/' are explicitly allowed and used for internal name structure,
+	 * so we preserve them. Only characters outside the allowed set are percent-encoded.
+	 *
+	 * @see https://github.com/ards-project/ard-spec/blob/main/spec/ard.md#appendix-c-agent-naming-urn-format
+	 * @see https://github.com/ards-project/ard-spec/blob/main/conformance/bin/conformance-test#L29
+	 * @param string $segment The path segment to sanitize.
+	 * @return string The sanitized segment.
+	 */
+	private static function sanitize_urn_segment( string $segment ): string {
+		static $allowed_pattern = '/[^a-zA-Z0-9._~!$&\'()*+,;=@\/-]/';
+
+		return preg_replace_callback(
+			$allowed_pattern,
+			static function ( $matches ) {
+				return rawurlencode( $matches[0] );
+			},
+			$segment
+		);
+	}
+
+	/**
+	 * Check whether an identifier conforms to the ARD urn:air grammar.
+	 *
+	 * @param string $identifier The identifier to validate.
+	 * @return bool True if valid, false otherwise.
+	 */
+	public static function is_valid_identifier( string $identifier ): bool {
+		return 1 === preg_match( self::IDENTIFIER_PATTERN, $identifier );
 	}
 
 	private function build_llms_txt_entries( string $home ): array {

@@ -194,7 +194,7 @@ class Test_Mcp_Discovery extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertCount( 1, $entries );
-		$this->assertSame( 'urn:air:' . $host . ':server:elementor-mcp', $entries[0]['identifier'] );
+		$this->assertSame( 'urn:air:' . $host . ':elementor-mcp:server', $entries[0]['identifier'] );
 		$this->assertSame( 'application/mcp-server-card+json', $entries[0]['type'] );
 		$this->assertSame( Mcp_Discovery::get_server_card_url(), $entries[0]['url'] );
 		$this->assertNotEmpty( $entries[0]['displayName'] );

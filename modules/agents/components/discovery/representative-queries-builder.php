@@ -68,13 +68,13 @@ class Representative_Queries_Builder {
 
 	public function apply_filter_and_finalize( array $queries, string $entry_id, string $entry_type ): array {
 		$context = [
-			'entry_type'   => $entry_type,
+			'identifier'   => $entry_id,
 			'site_name'    => get_bloginfo( 'name' ),
 			'has_woo'      => $this->is_woocommerce_active(),
 			'blog_public'  => get_option( 'blog_public' ),
 		];
 
-		$filtered = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_id, $context );
+		$filtered = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_type, $context );
 
 		if ( ! is_array( $filtered ) ) {
 			$filtered = [];
