@@ -5,7 +5,7 @@ import { type DomRenderer } from '../renderers/create-dom-renderer';
 import { signalizedProcess } from '../utils/signalized-process';
 import { createPendingElement } from './create-pending-element';
 import { canBeTemplated, type TemplatedElementConfig } from './create-templated-element-type';
-import { addElementRenderClasses } from './element-render-classes';
+import { addElementRenderContext } from './element-render-context';
 import {
 	createAfterRender,
 	createBeforeRender,
@@ -214,10 +214,11 @@ export function createNestedTemplatedElementView( {
 						renderContext: this.getResolverRenderContext?.(),
 					} );
 				} )
-				.then( async ( settings ) => {
-					const resolvedSettings = addElementRenderClasses(
+				.then( async ( settings, signal ) => {
+					const resolvedSettings = await addElementRenderContext(
 						this.afterSettingsResolve( settings ),
-						model.get( 'id' )
+						model.get( 'id' ),
+						signal
 					);
 					const settingsHash = JSON.stringify( resolvedSettings );
 					const settingsChanged = settingsHash !== this._lastResolvedSettingsHash;

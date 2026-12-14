@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
+use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -39,6 +40,44 @@ class Core_Widgets {
 
 	public function has( string $id ): bool {
 		return isset( $this->classes_by_id[ $id ] );
+	}
+
+	public function has_frontend_handlers( string $id ): bool {
+		return $this->has( $id ) && self::is_frontend_handlers_class( $this->classes_by_id[ $id ] );
+	}
+
+	public function register_frontend_handlers(): void {
+		foreach ( $this->get_classes_with_frontend_handlers() as $widget_class ) {
+			$widget_class::register_frontend_handlers();
+		}
+	}
+
+	/**
+	 * @return string[] Script handles a rendered copy of the widget needs.
+	 */
+	public function get_script_depends( string $id ): array {
+		return $this->has_frontend_handlers( $id ) ? $this->classes_by_id[ $id ]::get_script_depends() : [];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	public function get_all_script_depends(): array {
+		return array_merge(
+			[],
+			...array_map( fn ( string $widget_class ) => $widget_class::get_script_depends(), $this->get_classes_with_frontend_handlers() )
+		);
+	}
+
+	/**
+	 * @return class-string<Has_Frontend_Handlers>[]
+	 */
+	private function get_classes_with_frontend_handlers(): array {
+		return array_values( array_filter( $this->classes_by_id, [ self::class, 'is_frontend_handlers_class' ] ) );
+	}
+
+	private static function is_frontend_handlers_class( string $widget_class ): bool {
+		return is_subclass_of( $widget_class, Has_Frontend_Handlers::class );
 	}
 
 	/**

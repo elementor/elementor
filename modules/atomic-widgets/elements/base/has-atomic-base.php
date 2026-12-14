@@ -380,7 +380,7 @@ trait Has_Atomic_Base {
 			);
 		}
 
-		return $this->transform_link_for_render( $this->add_render_classes( $parsed, $schema ) );
+		return $this->transform_link_for_render( $this->add_render_handler_settings( $this->add_render_classes( $parsed, $schema ) ) );
 	}
 
 	/**
@@ -399,6 +399,34 @@ trait Has_Atomic_Base {
 		$filtered = apply_filters( 'elementor/atomic-widgets/render/classes', $classes, $this );
 
 		$parsed['classes'] = is_array( $filtered ) ? array_values( array_unique( $filtered ) ) : $classes;
+
+		return $parsed;
+	}
+
+	/**
+	 * Settings a frontend handler reads that come from the element's context rather than its settings, under a
+	 * schema the element type doesn't know. They resolve through the same resolver as the element's settings, and
+	 * templates print them as `data-e-handler` and `data-e-settings`.
+	 *
+	 * @internal The `elementor/atomic-widgets/render/handler-settings` filter isn't a public API yet.
+	 */
+	private function add_render_handler_settings( array $parsed ): array {
+		$handler_settings = apply_filters( 'elementor/atomic-widgets/render/handler-settings', null, $this );
+
+		if ( ! is_array( $handler_settings ) ) {
+			return $parsed;
+		}
+
+		if ( ! is_string( $handler_settings['handler'] ?? null ) || ! is_array( $handler_settings['schema'] ?? null ) ) {
+			return $parsed;
+		}
+
+		$props = is_array( $handler_settings['props'] ?? null ) ? $handler_settings['props'] : [];
+
+		$parsed['handler_settings'] = [
+			'handler' => $handler_settings['handler'],
+			'values' => Render_Props_Resolver::for_settings()->resolve( $handler_settings['schema'], $props ),
+		];
 
 		return $parsed;
 	}
