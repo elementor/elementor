@@ -63,6 +63,29 @@ describe( 'Finder item — app URL interception', () => {
 		} );
 	} );
 
+	it( 'should dispatch the item event and close the finder', () => {
+		const view = new ItemView();
+		const detail = { panel: 'components' };
+		view.model.get.mockImplementation( ( key ) => {
+			if ( 'event' === key ) {
+				return { name: 'elementor/finder/open-panel', detail };
+			}
+			return null;
+		} );
+		const listener = jest.fn();
+		window.addEventListener( 'elementor/finder/open-panel', listener );
+
+		const event = createClickEvent();
+		view.onClick( event );
+
+		window.removeEventListener( 'elementor/finder/open-panel', listener );
+
+		expect( event.preventDefault ).toHaveBeenCalled();
+		expect( event.stopImmediatePropagation ).toHaveBeenCalled();
+		expect( $e.run ).toHaveBeenCalledWith( 'finder/close' );
+		expect( listener.mock.calls[ 0 ][ 0 ].detail ).toEqual( detail );
+	} );
+
 	it( 'should not intercept non-app URLs', () => {
 		const view = new ItemView();
 		view.model.get.mockImplementation( ( key ) => {
