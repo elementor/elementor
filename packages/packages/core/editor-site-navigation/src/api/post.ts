@@ -30,10 +30,7 @@ export const postTypesMap = {
 		supportsHomepage: true,
 		hubSubtitle: __( 'Website pages', 'elementor' ),
 		cannotEditMessage: __( 'You cannot edit this page.', 'elementor' ),
-		deleteDialogBody: __(
-			'The page and its content will be deleted forever and we won’t be able to recover them.',
-			'elementor'
-		),
+		deleteDialogBody: __( 'The page will be moved to Trash. You can restore it from there.', 'elementor' ),
 	},
 	post: {
 		labels: {
@@ -46,10 +43,7 @@ export const postTypesMap = {
 		supportsHomepage: false,
 		hubSubtitle: __( 'Blog & articles', 'elementor' ),
 		cannotEditMessage: __( 'You cannot edit this post.', 'elementor' ),
-		deleteDialogBody: __(
-			'The post and its content will be deleted forever and we won’t be able to recover them.',
-			'elementor'
-		),
+		deleteDialogBody: __( 'The post will be moved to Trash. You can restore it from there.', 'elementor' ),
 	},
 };
 
