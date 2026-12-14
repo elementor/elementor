@@ -11,6 +11,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
+use Elementor\Modules\CompositeWidgets\Widgets\Pricing_Card\Pricing_Card;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
@@ -58,15 +59,14 @@ class Test_Module extends Elementor_Test_Base {
 
 	public function test_editor_settings__give_each_repeater_its_prototype() {
 		// Arrange.
-		$pricing_card = json_decode( file_get_contents( __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json' ), true );
-		add_action( Module::REGISTER_HOOK, fn ( Widgets_Definitions_Registry $registry ) => $registry->register( $pricing_card ) );
+		$pricing_card = Pricing_Card::definition()->build();
 		new Module();
 
 		// Act.
 		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
 
 		// Assert.
-		$repeater = $settings['compositeWidgets'][ $pricing_card['id'] ]['general'][1];
+		$repeater = $settings['compositeWidgets'][ Pricing_Card::ID ]['general'][1];
 
 		$this->assertSame( 'features', $repeater['repeater'] );
 		$this->assertSame( $pricing_card['template']['elements'][3]['elements'][0], $repeater['prototype'] );
@@ -112,7 +112,7 @@ class Test_Module extends Elementor_Test_Base {
 		$definitions = $module->get_registry()->all();
 
 		// Assert.
-		$this->assertSame( [ self::ICON_BUTTON_ID, self::THIRD_PARTY_ID ], array_keys( $definitions ) );
+		$this->assertSame( [ self::ICON_BUTTON_ID, Pricing_Card::ID, self::THIRD_PARTY_ID ], array_keys( $definitions ) );
 	}
 
 	public function test_get_registry__fires_the_register_hook_once() {
@@ -190,9 +190,10 @@ class Test_Module extends Elementor_Test_Base {
 		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
 
 		// Assert.
-		$items = $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ];
-		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID ], array_column( $items, 'name' ) );
-		$this->assertSame( ! $is_insertable, $items[0]['disabled'] );
+		$items = array_column( $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ], null, 'name' );
+		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID, self::ICON_BUTTON_ID, Pricing_Card::ID ], array_keys( $items ) );
+		$this->assertSame( ! $is_insertable, $items[ Site_Definition_Fixture::WIDGET_ID ]['disabled'] );
+		$this->assertFalse( $items[ self::ICON_BUTTON_ID ]['disabled'] );
 	}
 
 	public function site_widget_insertable_provider(): array {

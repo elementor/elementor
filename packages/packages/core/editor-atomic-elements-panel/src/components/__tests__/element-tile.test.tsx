@@ -182,4 +182,18 @@ describe( 'ElementTile', () => {
 		expect( previewSource ).toBe( button );
 		expect( calls ).toEqual( [ `preview:${ DRAG_PREVIEW_CLASS }`, 'drag' ] );
 	} );
+
+	it( 'should offer the favorite toggle only on favoritable tiles', () => {
+		// Arrange & Act.
+		const { rerender } = render( <ElementTile tile={ tile } groupId="basic" onToggleFavorite={ jest.fn() } /> );
+		const toggle = screen.queryByRole( 'button', { name: 'Add to Favorites' } );
+		rerender(
+			<ElementTile tile={ { ...tile, favoritable: false } } groupId="basic" onToggleFavorite={ jest.fn() } />
+		);
+		const withoutToggle = screen.queryByRole( 'button', { name: 'Add to Favorites' } );
+
+		// Assert.
+		expect( toggle ).toBeInTheDocument();
+		expect( withoutToggle ).not.toBeInTheDocument();
+	} );
 } );

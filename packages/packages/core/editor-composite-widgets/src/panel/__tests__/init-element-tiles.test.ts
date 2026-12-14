@@ -1,0 +1,82 @@
+import { registerElementTiles } from '@elementor/editor-elements-panel';
+import { __createStore, __deleteStore, __dispatch as dispatch, __registerSlice as registerSlice } from '@elementor/store';
+import { dispatchV1ReadyEvent } from 'test-utils';
+
+import { slice } from '../../store/store';
+import { type CompositeWidgetDefinition } from '../../types';
+import { CONTENT_GROUP_ID, ELEMENT_TILES_SOURCE_ID, initElementTiles, toTile } from '../init-element-tiles';
+
+jest.mock( '@elementor/editor-elements-panel', () => ( { registerElementTiles: jest.fn() } ) );
+
+const ICON_BUTTON_ID = 'elementor/icon-button';
+const PRICING_CARD_ID = 'elementor/pricing-card';
+const SITE_WIDGET_ID = 'site/promo-card';
+
+const createDefinition = (
+	id: string,
+	overrides: Partial< CompositeWidgetDefinition > = {}
+): CompositeWidgetDefinition => ( {
+	id,
+	version: 1,
+	source: 'code',
+	title: id,
+	icon: 'eicon-button',
+	template: { elType: 'e-flexbox' } as CompositeWidgetDefinition[ 'template' ],
+	...overrides,
+} );
+
+const registeredIds = ( call: number ) =>
+	jest.mocked( registerElementTiles ).mock.calls[ call ][ 1 ].map( ( { widgetType } ) => widgetType );
+
+describe( 'initElementTiles', () => {
+	beforeEach( () => {
+		registerSlice( slice );
+		__createStore();
+	} );
+
+	afterEach( () => {
+		__deleteStore();
+		jest.clearAllMocks();
+	} );
+
+	it( 'should build a Content tile that drops the widget template', () => {
+		// Act.
+		const tile = toTile( createDefinition( ICON_BUTTON_ID, { title: 'Icon button' } ) );
+
+		// Assert.
+		expect( tile ).toEqual( {
+			elType: 'e-flexbox',
+			widgetType: ICON_BUTTON_ID,
+			title: 'Icon button',
+			icon: 'eicon-button',
+			groupId: CONTENT_GROUP_ID,
+			custom: { originalWidget: 'e-flexbox', compositeWidgetId: ICON_BUTTON_ID },
+		} );
+	} );
+
+	it( 'should register insertable built-in widgets once the editor is ready and follow reloads', () => {
+		// Arrange.
+		dispatch(
+			slice.actions.load( {
+				[ ICON_BUTTON_ID ]: createDefinition( ICON_BUTTON_ID ),
+				[ SITE_WIDGET_ID ]: createDefinition( SITE_WIDGET_ID, { source: 'site' } ),
+				'elementor/hidden': createDefinition( 'elementor/hidden', { insertable: false } ),
+			} )
+		);
+		initElementTiles();
+
+		// Act.
+		dispatchV1ReadyEvent();
+		dispatch(
+			slice.actions.load( {
+				[ ICON_BUTTON_ID ]: createDefinition( ICON_BUTTON_ID ),
+				[ PRICING_CARD_ID ]: createDefinition( PRICING_CARD_ID ),
+			} )
+		);
+
+		// Assert.
+		expect( jest.mocked( registerElementTiles ).mock.calls[ 0 ][ 0 ] ).toBe( ELEMENT_TILES_SOURCE_ID );
+		expect( registeredIds( 0 ) ).toEqual( [ ICON_BUTTON_ID ] );
+		expect( registeredIds( 1 ) ).toEqual( [ ICON_BUTTON_ID, PRICING_CARD_ID ] );
+	} );
+} );

@@ -1,3 +1,5 @@
+import { type RegisteredElementTile } from '@elementor/editor-elements-panel';
+
 import { type WidgetsCache } from '../get-atomic-widgets';
 import { groupWidgets, type PromotionTile } from '../group-widgets';
 
@@ -257,5 +259,55 @@ describe( 'groupWidgets', () => {
 
 		// Assert.
 		expect( tileTypes( groups, 'v4-elements' ) ).toEqual( [ 'acme-atom', 'acme-other' ] );
+	} );
+
+	describe( 'registered tiles', () => {
+		const registered = ( widgetType: string, groupId: string ): RegisteredElementTile => ( {
+			elType: 'e-flexbox',
+			widgetType,
+			title: widgetType,
+			groupId,
+			custom: { compositeWidgetId: widgetType },
+		} );
+
+		it( 'should place registered tiles in their group, after the mapped widgets', () => {
+			// Arrange.
+			const widgets = { 'e-heading': widget( 'Heading' ) } as unknown as WidgetsCache;
+
+			// Act.
+			const groups = groupWidgets( widgets, [], [
+				registered( 'elementor/icon-button', 'basic' ),
+				registered( 'elementor/pricing-card', 'basic' ),
+			] );
+
+			// Assert.
+			expect( tileTypes( groups, 'basic' ) ).toEqual( [
+				'e-heading',
+				'elementor/icon-button',
+				'elementor/pricing-card',
+			] );
+		} );
+
+		it( 'should keep the drop data and mark registered tiles as not favoritable', () => {
+			// Act.
+			const groups = groupWidgets( {}, [], [ registered( 'elementor/icon-button', 'basic' ) ] );
+
+			// Assert.
+			expect( groups[ 0 ].tiles[ 0 ] ).toEqual( {
+				elType: 'e-flexbox',
+				widgetType: 'elementor/icon-button',
+				title: 'elementor/icon-button',
+				custom: { compositeWidgetId: 'elementor/icon-button' },
+				favoritable: false,
+			} );
+		} );
+
+		it( 'should fall back to Atomic Elements for an unknown group', () => {
+			// Act.
+			const groups = groupWidgets( {}, [], [ registered( 'acme/card', 'acme-group' ) ] );
+
+			// Assert.
+			expect( tileTypes( groups, 'v4-elements' ) ).toEqual( [ 'acme/card' ] );
+		} );
 	} );
 } );

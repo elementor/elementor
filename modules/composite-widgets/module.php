@@ -38,8 +38,9 @@ class Module extends BaseModule {
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
+		Widgets\Pricing_Card\Pricing_Card::class,
 	];
-	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
+	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];
 	const INSERTABLE_KEY = 'insertable';

@@ -8,13 +8,12 @@ const WIDGET_ID = 'elementor/icon-button';
 const CLASS_PREFIX = 'e-w-elementor_icon-button';
 const ROOT_TYPE = 'e-flexbox';
 
-// Skipped until the panel registry for core widgets lands (D132): the drop returns nothing because the editor store has no definitions yet.
-test.describe.skip( 'Native composite widget: Icon button @atomic-widgets', () => {
+test.describe( 'Native composite widget: Icon button @atomic-widgets', () => {
 	let editor: EditorPage;
 	let wpAdmin: WpAdminPage;
 	let context: BrowserContext;
 
-	// Native widgets have no panel tile yet, so the test drops one the way a tile does: `preview/drop` with the widget id.
+	// Drops the widget the way a panel tile does: `preview/drop` with the widget id. The tiles have their own spec.
 	const insertIconButton = async (): Promise<string> => {
 		return await editor.page.evaluate( ( { widgetId, rootType } ) => {
 			const element = $e.run( 'preview/drop', {
