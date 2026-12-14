@@ -13,6 +13,7 @@ export const MARKDOWN_SETTINGS_KEY = 'markdown_content';
 export const BOT_ACCESS_SETTINGS_KEY = 'bot_access_control';
 export const AGENT_DISCOVERY_SETTINGS_KEY = 'agent_discovery';
 export const BROWSER_TOOLS_SETTINGS_KEY = 'browser_tools';
+export const POPPY_SETTINGS_KEY = 'poppy_enabled';
 export const BUSINESS_DETAILS_SETTINGS_KEY = 'business_details';
 export const LLMS_CUSTOM_TEXT_SETTINGS_KEY = 'custom_text';
 
@@ -44,6 +45,13 @@ export const BOT_TABLE_COLUMN_WIDTHS = {
 export const LLMS_FILE_NAME = 'llms.txt';
 export const LLMS_VISIBLE_POST_TYPES_LIMIT = 4;
 export const MAX_EXCLUDED_POSTS = 5000;
+
+export const POPPY_STATE_OFF = 'off';
+export const POPPY_STATE_LIVE = 'live';
+export const POPPY_STATE_ERROR = 'error';
+export const POPPY_STATE_NOT_APPLICABLE = 'not_applicable';
+export const POPPY_STATE_UNKNOWN = 'unknown';
+export const POPPY_REASON_DISCOVERY_OFF = 'discovery_off';
 
 export const MODULE_STATUS_ENABLED = 'enabled';
 export const MODULE_STATUS_DISABLED = 'disabled';

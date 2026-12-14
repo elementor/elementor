@@ -7,8 +7,10 @@ import {
 	EVENT_FEATURE_CONFLICT_DETECTED,
 	EVENT_FEATURE_TOGGLED,
 	EVENT_FILE_OPENED,
+	EVENT_POPPY_PREVIEW_OPENED,
 	EVENT_POST_TYPE_TOGGLED,
 	EVENT_WELCOME_VIEWED,
+	FEATURE_POPPY,
 	LOCATION_L1,
 	POST_TYPE_ANALYTICS_NAMES,
 	TARGET_TYPE_BUTTON,
@@ -125,3 +127,14 @@ export const trackDashboardCtaClicked = ( state ) => dispatch( EVENT_DASHBOARD_C
 	target_location: 'overview_widget',
 	location_l2: 'dashboard',
 }, { transport: TRANSPORT_SEND_BEACON } );
+
+export const trackPoppyPreviewOpened = () => dispatch( EVENT_POPPY_PREVIEW_OPENED, {
+	window_name: WINDOW_SETTINGS,
+	interaction_type: 'click',
+	target_type: TARGET_TYPE_BUTTON,
+	target_name: 'poppy_preview_button',
+	feature_name: FEATURE_POPPY,
+	interaction_result: 'preview_opened',
+	target_location: 'main',
+	location_l2: 'agent_discovery',
+} );

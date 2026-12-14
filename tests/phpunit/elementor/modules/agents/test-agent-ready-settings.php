@@ -419,10 +419,68 @@ class Test_Agent_Ready_Settings extends Elementor_Test_Base {
 		// Assert
 		$this->assertFalse( $this->settings->is_agent_discovery_enabled() );
 		$this->assertSame(
-			[ 'enabled' => false ],
+			[
+				'enabled'       => false,
+				'poppy_enabled' => false,
+			],
 			$this->settings->get_module_settings( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY )
 		);
 		$this->assertTrue( $this->settings->is_llms_enabled() );
+	}
+
+	public function test_is_poppy_enabled__false_after_activation() {
+		// Act & Assert
+		$this->assertTrue( $this->settings->is_agent_discovery_enabled() );
+		$this->assertFalse( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_is_poppy_enabled__false_for_a_stored_option_without_the_poppy_key() {
+		// Arrange
+		update_option( Agent_Ready_Settings::OPTION, [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true ],
+		] );
+
+		// Act & Assert
+		$this->assertFalse( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_rest_update__turns_poppy_on_and_keeps_agent_discovery() {
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => true ],
+		] );
+
+		// Assert
+		$this->assertTrue( $this->settings->is_poppy_enabled() );
+		$this->assertTrue( $this->settings->is_agent_discovery_enabled() );
+	}
+
+	public function test_rest_update__keeps_poppy_when_only_the_discovery_toggle_is_saved() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => true ],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true ],
+		] );
+
+		// Assert
+		$this->assertTrue( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_is_poppy_enabled__false_while_agent_discovery_is_off() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [
+				'enabled'       => false,
+				'poppy_enabled' => true,
+			],
+		] );
+
+		// Act & Assert
+		$this->assertFalse( $this->settings->is_poppy_enabled() );
 	}
 
 	public function test_is_browser_tools_enabled__true_after_activation() {
