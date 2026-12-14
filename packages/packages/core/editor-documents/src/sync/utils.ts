@@ -126,6 +126,7 @@ export function switchToDocument(
 		setAsInitial?: boolean;
 		shouldScroll?: boolean;
 		shouldNavigateToDefaultRoute?: boolean;
+		shouldKeepPanel?: boolean;
 	}
 ) {
 	return runCommand( 'editor/documents/switch', {

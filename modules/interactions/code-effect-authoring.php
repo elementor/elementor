@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\Interactions;
 
+use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
@@ -19,7 +21,11 @@ class Code_Effect_Authoring {
 		}
 	}
 
+	public static function can_author(): bool {
+		return Custom_Attributes_Trust::can_current_user_save_unfiltered();
+	}
+
 	public static function is_active(): bool {
-		return self::$depth > 0;
+		return self::$depth > 0 && self::can_author();
 	}
 }

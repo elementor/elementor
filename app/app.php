@@ -6,6 +6,7 @@ use Elementor\Core\Admin\Menu\Admin_Menu_Manager;
 use Elementor\Core\Experiments\Manager as ExperimentsManager;
 use Elementor\Modules\WebCli\Module as WebCLIModule;
 use Elementor\Core\Base\App as BaseApp;
+use Elementor\Core\Editor\Editor;
 use Elementor\Core\Settings\Manager as SettingsManager;
 use Elementor\Plugin;
 use Elementor\TemplateLibrary\Source_Local;
@@ -84,6 +85,8 @@ class App extends BaseApp {
 
 	public function admin_init() {
 		do_action( 'elementor/app/init', $this );
+
+		Editor::send_document_isolation_policy_header();
 
 		// Add the introduction and user settings only when it is needed (when loading the app and not in the editor or admin pages)
 		$this->set_settings( 'user', [
