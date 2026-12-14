@@ -5,6 +5,7 @@ import { bindPopover, bindToggle, Divider, Popover, ToggleButton, Tooltip, usePo
 import { __ } from '@wordpress/i18n';
 
 import { useSiteContentSectionToolbar } from '../../contexts/site-content-section-toolbar';
+import { useCloseOnEscape } from '../../hooks/use-close-on-escape';
 import { hasActiveSiteContentSort, SITE_CONTENT_SORT_POPOVER_WIDTH_PX } from '../../site-content-sort';
 import ContentPanelClearFiltersButton from './content-panel-clear-filters-button';
 import ContentPanelSortList from './content-panel-sort-list';
@@ -15,6 +16,7 @@ export default function ContentPanelSort() {
 		variant: 'popover',
 		disableAutoFocus: true,
 	} );
+	useCloseOnEscape( popupState );
 
 	const hasActiveSort = hasActiveSiteContentSort( siteContentSort );
 
