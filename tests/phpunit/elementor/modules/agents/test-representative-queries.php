@@ -592,6 +592,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$fresh_module = new Module();
 
 		$transient_key = $this->ard_catalog->get_transient_key();
+		$gen_before    = get_option( Content_Generator::INLINE_CACHE_GEN_OPTION );
 
 		set_transient( $transient_key, [ 'body' => 'cached' ], 3600 );
 
@@ -601,6 +602,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 
 		$cached = get_transient( $transient_key );
 		$this->assertFalse( $cached, 'Cache should be invalidated after menu update' );
+		$this->assertSame( $gen_before, get_option( Content_Generator::INLINE_CACHE_GEN_OPTION ), 'Inline cache generation should stay unchanged' );
 
 		wp_delete_nav_menu( $menu_id );
 	}
@@ -611,6 +613,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 		$fresh_module = new Module();
 
 		$transient_key = $this->ard_catalog->get_transient_key();
+		$gen_before    = get_option( Content_Generator::INLINE_CACHE_GEN_OPTION );
 
 		set_transient( $transient_key, [ 'body' => 'cached' ], 3600 );
 
@@ -618,6 +621,7 @@ class Test_Representative_Queries extends Elementor_Test_Base {
 
 		$cached = get_transient( $transient_key );
 		$this->assertFalse( $cached, 'Cache should be invalidated after term create' );
+		$this->assertSame( $gen_before, get_option( Content_Generator::INLINE_CACHE_GEN_OPTION ), 'Inline cache generation should stay unchanged' );
 
 		if ( ! is_wp_error( $term_id ) ) {
 			wp_delete_term( $term_id['term_id'], 'category' );
