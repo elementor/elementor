@@ -71,14 +71,20 @@ export default function ChooseFeatures() {
 				OnboardingEventTracking.trackProFeaturesSelected( selectedFeatures, false );
 				OnboardingEventTracking.sendStepEndState( 3 );
 
-				setAjax( {
-					data: {
-						action: 'elementor_save_onboarding_features',
-						data: JSON.stringify( {
-							features: selectedFeatures,
-						} ),
-					},
-				} );
+				// Only save when something is selected. selectedFeatures resets to
+				// empty on remount (e.g. after navigating Back here), and an empty
+				// but shaped payload still clears the saved option server-side, so
+				// skipping with nothing selected must not overwrite an earlier save.
+				if ( isFeatureSelected( selectedFeatures ) ) {
+					setAjax( {
+						data: {
+							action: 'elementor_save_onboarding_features',
+							data: JSON.stringify( {
+								features: selectedFeatures,
+							} ),
+						},
+					} );
+				}
 
 				handleAction( 'skipped' );
 			},

@@ -4,6 +4,7 @@ import ChooseFeatures from 'elementor/app/modules/onboarding/assets/js/pages/cho
 import { OnboardingContext } from 'elementor/app/modules/onboarding/assets/js/context/context';
 
 const mockNavigate = jest.fn();
+const mockSetAjax = jest.fn();
 
 jest.mock( '@reach/router', () => ( {
 	useNavigate: () => mockNavigate,
@@ -11,7 +12,7 @@ jest.mock( '@reach/router', () => ( {
 
 jest.mock( 'elementor-app/hooks/use-ajax', () => () => ( {
 	ajaxState: { status: 'initial' },
-	setAjax: jest.fn(),
+	setAjax: mockSetAjax,
 } ) );
 
 /* eslint-disable react/prop-types */
@@ -25,6 +26,7 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tr
 		onStepLoad: jest.fn(),
 		setupAllUpgradeButtons: jest.fn(),
 		trackStepAction: jest.fn(),
+		trackProFeaturesSelected: jest.fn(),
 		sendStepEndState: jest.fn(),
 		sendEventOrStore: jest.fn(),
 		getStepNumber: jest.fn( () => null ),
@@ -95,5 +97,15 @@ describe( 'ChooseFeatures page Back button', () => {
 
 		expect( screen.queryByText( 'Back' ) ).toBeNull();
 		expect( container.querySelector( '.e-onboarding__footer-start' ) ).toBeNull();
+	} );
+
+	it( 'does not save on Skip when nothing is selected, so Back then Skip keeps an earlier selection', () => {
+		// SelectedFeatures starts empty on (re)mount; an empty but shaped payload
+		// still clears the saved option server-side, so Skip must not post it.
+		renderPage( 'choice_after_theme' );
+
+		fireEvent.click( screen.getByText( 'Skip' ) );
+
+		expect( mockSetAjax ).not.toHaveBeenCalled();
 	} );
 } );

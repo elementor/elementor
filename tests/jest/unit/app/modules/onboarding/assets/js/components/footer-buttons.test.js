@@ -104,6 +104,21 @@ describe( 'FooterButtons', () => {
 		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/choosePath' );
 	} );
 
+	it( 'does not navigate when Back is disabled and marks it disabled', () => {
+		const { container } = renderFooter( { backButton: true, backButtonDisabled: true } );
+
+		const back = screen.getByText( 'Back' );
+
+		expect( back.getAttribute( 'aria-disabled' ) ).toBe( 'true' );
+		expect( back.getAttribute( 'tabindex' ) ).toBe( '-1' );
+		expect( container.querySelector( '.e-onboarding__button-skip--disabled' ) ).not.toBeNull();
+
+		fireEvent.click( back );
+		fireEvent.keyDown( back, { key: 'Enter' } );
+
+		expect( mockNavigate ).not.toHaveBeenCalled();
+	} );
+
 	it( 'activates Back with Enter and Space', () => {
 		renderFooter( { backButton: true } );
 

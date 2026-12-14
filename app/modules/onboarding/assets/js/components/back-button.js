@@ -6,7 +6,7 @@ import { useNavigate } from '@reach/router';
 import Button from './button';
 import { getPrevStep } from '../utils/flow';
 
-export default function BackButton( { pageId } ) {
+export default function BackButton( { pageId, disabled = false } ) {
 	const { state } = useContext( OnboardingContext );
 	const navigate = useNavigate();
 	// Prefer the mounted page's own id: Layout updates state.currentStep in an
@@ -20,13 +20,27 @@ export default function BackButton( { pageId } ) {
 	}
 
 	// Push (not replace) so the browser Back button returns to the screen the user came from.
-	const onActivate = () => navigate( 'onboarding/' + prevStep );
+	const onActivate = () => {
+		// Disabled while a page-level action is in progress (e.g. Hello theme
+		// install); leaving then would unmount the page before its success
+		// callback runs, matching how Skip and Continue lock during that window.
+		if ( disabled ) {
+			return;
+		}
+
+		navigate( 'onboarding/' + prevStep );
+	};
+
+	const className = disabled
+		? 'e-onboarding__button-back e-onboarding__button-skip--disabled'
+		: 'e-onboarding__button-back';
 
 	const button = {
 		text: __( 'Back', 'elementor' ),
-		className: 'e-onboarding__button-back',
+		className,
 		role: 'button',
-		tabIndex: 0,
+		tabIndex: disabled ? -1 : 0,
+		'aria-disabled': disabled,
 		onClick: onActivate,
 		onKeyDown: ( event ) => {
 			if ( 'Enter' === event.key || ' ' === event.key ) {
@@ -41,4 +55,5 @@ export default function BackButton( { pageId } ) {
 
 BackButton.propTypes = {
 	pageId: PropTypes.string,
+	disabled: PropTypes.bool,
 };

@@ -315,6 +315,7 @@ export default function HelloTheme() {
 				noticeState={ noticeState }
 				backButton={ isChoosePathFlow() }
 				pageId={ pageId }
+				backButtonDisabled={ isInstalling }
 			/>
 			<div className="e-onboarding__footnote">
 				{ __( 'You can switch your theme later on', 'elementor' ) }
