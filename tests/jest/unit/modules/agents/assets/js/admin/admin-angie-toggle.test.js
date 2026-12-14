@@ -32,7 +32,7 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => 
 } ) );
 
 import { act } from 'react';
-import { maybeShowConsentSidebar } from 'elementor/modules/agents/assets/js/admin/admin-angie-toggle';
+import { maybeShowConsentSidebar } from 'elementor/modules/agents/assets/js/admin/angie-consent-sidebar';
 import {
 	releaseReservedSidebarSpace,
 	reserveSidebarSpace,

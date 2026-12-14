@@ -73,6 +73,32 @@ export const closeConsentSidebar = ( { releaseSpace = true } = {} ) => {
 	}
 };
 
+export const maybeShowConsentSidebar = ( onConsented ) => {
+	if ( window.elementorAdminAngieToggleConfig?.hasConsent ) {
+		return false;
+	}
+
+	if ( isConsentSidebarOpen() ) {
+		closeConsentSidebar( { releaseSpace: true } );
+		return true;
+	}
+
+	openConsentSidebar( {
+		onConsented: () => {
+			if ( window.elementorAdminAngieToggleConfig ) {
+				window.elementorAdminAngieToggleConfig.hasConsent = true;
+			}
+			onConsented();
+		},
+	} );
+
+	return true;
+};
+
+window.elementorAdminAngieConsent = {
+	maybeShowConsentSidebar,
+};
+
 export const openConsentSidebar = ( { onConsented, onClose } ) => {
 	if ( isConsentSidebarOpen() ) {
 		return;

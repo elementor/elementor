@@ -1,9 +1,4 @@
 import { restoreSdkSidebar, toggleSdkSidebar } from './scanner/open-angie';
-import {
-	closeConsentSidebar,
-	isConsentSidebarOpen,
-	openConsentSidebar,
-} from './angie-consent-sidebar';
 
 const ADMIN_BAR_ANGIE_TOGGLE_SELECTOR = '#wp-admin-bar-elementor-angie-toggle > .ab-item';
 
@@ -12,27 +7,7 @@ const logAngieError = ( error ) => {
 	console.error( 'Toggling Angie failed:', error );
 };
 
-export const maybeShowConsentSidebar = ( onConsented ) => {
-	if ( window.elementorAdminAngieToggleConfig?.hasConsent ) {
-		return false;
-	}
-
-	if ( isConsentSidebarOpen() ) {
-		closeConsentSidebar( { releaseSpace: true } );
-		return true;
-	}
-
-	openConsentSidebar( {
-		onConsented: () => {
-			if ( window.elementorAdminAngieToggleConfig ) {
-				window.elementorAdminAngieToggleConfig.hasConsent = true;
-			}
-			onConsented();
-		},
-	} );
-
-	return true;
-};
+const getMaybeShowConsentSidebar = () => window.elementorAdminAngieConsent?.maybeShowConsentSidebar;
 
 export const bindAdminBarAngieToggle = () => {
 	const toggle = document.querySelector( ADMIN_BAR_ANGIE_TOGGLE_SELECTOR );
@@ -44,7 +19,9 @@ export const bindAdminBarAngieToggle = () => {
 	toggle.addEventListener( 'click', ( event ) => {
 		event.preventDefault();
 
-		if ( maybeShowConsentSidebar( () => toggleSdkSidebar().catch( logAngieError ) ) ) {
+		const maybeShowConsentSidebar = getMaybeShowConsentSidebar();
+
+		if ( maybeShowConsentSidebar?.( () => toggleSdkSidebar().catch( logAngieError ) ) ) {
 			return;
 		}
 
