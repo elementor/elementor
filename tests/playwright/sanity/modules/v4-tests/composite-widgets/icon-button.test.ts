@@ -48,22 +48,21 @@ test.describe( 'Native composite widget: Icon button @atomic-widgets', () => {
 	test( 'Drop renders a button with the label, the icon and the default preset class', async () => {
 		// TEMP PROBE (remove after diagnosing CI)
 		const probe = await editor.page.evaluate( () => {
-			const config = ( window as any ).elementor?.config?.compositeWidgets;
-			const envConfig = ( window as any ).ElementorConfig?.compositeWidgets;
-			const packages = ( window as any ).elementor?.config?.v2Packages;
+			type Win = { elementor?: { config?: { compositeWidgets?: unknown } }; ElementorConfig?: { compositeWidgets?: unknown } };
+			const win = window as unknown as Win;
+			const keysOf = ( value: unknown ) => ( value && 'object' === typeof value ? Object.keys( value ) : String( value ) );
 
 			return {
-				configType: Array.isArray( config ) ? 'array' : typeof config,
-				configKeys: config && ! Array.isArray( config ) ? Object.keys( config ) : null,
-				envConfigKeys: envConfig && ! Array.isArray( envConfig ) ? Object.keys( envConfig ) : String( envConfig ),
-				scripts: Array.from( document.scripts ).map( ( s ) => s.src ).filter( ( s ) => s.includes( 'composite' ) ),
-				packages,
+				config: keysOf( win.elementor?.config?.compositeWidgets ),
+				envConfig: keysOf( win.ElementorConfig?.compositeWidgets ),
+				scripts: Array.from( document.scripts ).map( ( s ) => s.src ).filter( ( src ) => src.includes( 'composite' ) ),
 			};
 		} );
-		console.log( 'COMPOSITE_PROBE', JSON.stringify( probe ) );
 
 		// Act
 		const rootId = await insertIconButton();
+
+		expect( rootId, `COMPOSITE_PROBE ${ JSON.stringify( probe ) }` ).toBeTruthy();
 
 		// Assert
 		const root = getRoot( rootId );
