@@ -46,6 +46,7 @@ jest.mock( '@elementor/editor-angie', () => ( {
 	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
 	isAngieEnabled: () => mockIsAngieEnabled(),
 	isAngiePluginInstalled: () => false,
+	registerAngiePanelCloser: jest.fn(),
 	registerAngiePanelOpener: jest.fn(),
 } ) );
 
