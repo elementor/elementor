@@ -32,6 +32,14 @@ const elementPanelDefaults: Record< string, Defaults > = {
 		},
 		defaultTab: 'settings',
 	},
+	// Pinned, not left to the fallback: the Menu item keeps Submenu and Settings (which holds Link) open.
+	'e-menu-item': {
+		defaultSectionsExpanded: {
+			settings: [ 'content', 'settings' ],
+			style: [],
+		},
+		defaultTab: 'settings',
+	},
 	'e-menu-submenu': contentOnlyExpanded,
 	'e-menu-submenu-trigger': contentOnlyExpanded,
 	'e-div-block': {
