@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import HelloTheme from 'elementor/app/modules/onboarding/assets/js/pages/hello-theme';
 import { OnboardingContext, ContextProvider } from 'elementor/app/modules/onboarding/assets/js/context/context';
 import { OnboardingEventTracking } from 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tracking';
@@ -18,7 +18,20 @@ jest.mock( 'elementor-app/hooks/use-ajax', () => () => ( {
 	setAjax: jest.fn(),
 } ) );
 
-jest.mock( 'elementor/app/modules/onboarding/assets/js/components/theme-selection-content-a', () => () => null );
+let mockUseRealThemeContent = false;
+
+/* eslint-disable react/prop-types */
+jest.mock( 'elementor/app/modules/onboarding/assets/js/components/theme-selection-content-a', () => {
+	const Actual = jest.requireActual( 'elementor/app/modules/onboarding/assets/js/components/theme-selection-content-a' ).default;
+
+	return {
+		__esModule: true,
+		default: ( props ) => ( mockUseRealThemeContent ? <Actual { ...props } /> : null ),
+	};
+} );
+
+jest.mock( 'elementor-app/ui/grid/grid', () => ( { children, className } ) => <div className={ className }>{ children }</div> );
+/* eslint-enable react/prop-types */
 
 /* eslint-disable react/prop-types */
 jest.mock( 'elementor/app/modules/onboarding/assets/js/components/layout/layout', () => ( props ) => {
@@ -39,9 +52,10 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tr
 } ) );
 
 describe( 'HelloTheme page routing', () => {
-	const createContextValue = ( isHelloThemeActivated ) => ( {
+	const createContextValue = ( isHelloThemeActivated, helloInstalledInSession = false ) => ( {
 		state: {
 			isHelloThemeActivated,
+			helloInstalledInSession,
 			isHelloThemeInstalled: isHelloThemeActivated,
 			currentStep: 'hello',
 			steps: { hello: false },
@@ -50,7 +64,7 @@ describe( 'HelloTheme page routing', () => {
 		getStateObjectToUpdate: ( s, a, b, v ) => ( { ...s, [ a ]: { ...s[ a ], [ b ]: v } } ),
 	} );
 
-	const renderPage = ( variant, isHelloThemeActivated ) => {
+	const renderPage = ( variant, isHelloThemeActivated, helloInstalledInSession = false ) => {
 		global.elementorAppConfig = { onboarding: { flow: { variant, isMcpAvailable: true }, eventPlacement: 'onboarding' } };
 
 		const ui = ( value ) => (
@@ -59,15 +73,16 @@ describe( 'HelloTheme page routing', () => {
 			</OnboardingContext.Provider>
 		);
 
-		const view = render( ui( createContextValue( isHelloThemeActivated ) ) );
+		const view = render( ui( createContextValue( isHelloThemeActivated, helloInstalledInSession ) ) );
 
-		return { ...view, rerenderWithNewState: () => view.rerender( ui( createContextValue( isHelloThemeActivated ) ) ) };
+		return { ...view, rerenderWithNewState: () => view.rerender( ui( createContextValue( isHelloThemeActivated, helloInstalledInSession ) ) ) };
 	};
 
 	beforeEach( () => {
 		global.__ = ( text ) => text;
 		global.elementorCommon = { events: { dispatchEvent: jest.fn() } };
 		mockLayoutProps = null;
+		mockUseRealThemeContent = false;
 		mockAjaxState = { status: 'initial' };
 		jest.clearAllMocks();
 	} );
@@ -88,6 +103,13 @@ describe( 'HelloTheme page routing', () => {
 
 		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
 		expect( OnboardingEventTracking.onStepLoad ).not.toHaveBeenCalledWith( 2 );
+	} );
+
+	it( 'does not auto-skip when Hello was installed this session', () => {
+		renderPage( 'choice_after_theme', true, true );
+
+		expect( mockNavigate ).not.toHaveBeenCalled();
+		expect( mockLayoutProps.nextStep ).toBe( 'choosePath' );
 	} );
 
 	it( 'auto-skips to chooseFeatures with replace in choice_after_connect', () => {
@@ -147,5 +169,38 @@ describe( 'HelloTheme page routing', () => {
 		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
 		expect( mockNavigate ).toHaveBeenCalledWith( expected );
 		expect( mockNavigate.mock.calls[ 0 ] ).toHaveLength( 1 );
+	} );
+
+	describe( 'Back button', () => {
+		const renderWithRealContent = ( variant ) => {
+			mockUseRealThemeContent = true;
+			global.elementorCommon = { config: { urls: { assets: '/assets/' } }, events: { dispatchEvent: jest.fn() } };
+
+			const view = renderPage( variant, false );
+
+			global.elementorAppConfig.onboarding.urls = {};
+
+			return view;
+		};
+
+		it.each( [
+			[ 'choice_after_theme', 'onboarding/account' ],
+			[ 'choice_after_connect', 'onboarding/choosePath' ],
+		] )( 'renders Back and goes to the previous step in %s', ( variant, expected ) => {
+			const { container } = renderWithRealContent( variant );
+
+			expect( container.querySelector( '.e-onboarding__footer-start' ) ).not.toBeNull();
+
+			fireEvent.click( screen.getByText( 'Back' ) );
+
+			expect( mockNavigate ).toHaveBeenCalledWith( expected );
+		} );
+
+		it( 'does not render Back or the footer start wrapper in the existing variant', () => {
+			const { container } = renderWithRealContent( 'existing' );
+
+			expect( screen.queryByText( 'Back' ) ).toBeNull();
+			expect( container.querySelector( '.e-onboarding__footer-start' ) ).toBeNull();
+		} );
 	} );
 } );

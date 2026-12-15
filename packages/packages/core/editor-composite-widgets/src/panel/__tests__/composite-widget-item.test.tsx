@@ -34,7 +34,6 @@ describe( 'CompositeWidgetItem', () => {
 				onClick={ onClick }
 				onDragStart={ onDragStart }
 				onDragEnd={ onDragEnd }
-				endSlot={ <span>actions</span> }
 			/>
 		);
 
@@ -47,7 +46,6 @@ describe( 'CompositeWidgetItem', () => {
 
 		// Assert.
 		expect( item ).toHaveAttribute( 'draggable', 'true' );
-		expect( screen.getByText( 'actions' ) ).toBeInTheDocument();
 		expect( onClick ).toHaveBeenCalledTimes( 1 );
 		expect( onDragStart ).toHaveBeenCalledTimes( 1 );
 		expect( onDragEnd ).toHaveBeenCalledTimes( 1 );

@@ -100,6 +100,26 @@
 						"decorative": { "type": "boolean" }
 					}
 				},
+				"interactions": {
+					"description": "Default interactions copied onto the part on every insert. Either a list of plain items (the shape elementor://interactions/schema describes) or the stored { version, items } envelope. Each copy gets its own interaction ids on insert.",
+					"oneOf": [
+						{
+							"type": "array",
+							"items": { "type": "object" }
+						},
+						{
+							"type": "object",
+							"required": [ "items" ],
+							"properties": {
+								"version": { "type": "integer" },
+								"items": {
+									"type": "array",
+									"items": { "$ref": "#/definitions/propValue" }
+								}
+							}
+						}
+					]
+				},
 				"elements": {
 					"type": "array",
 					"items": { "$ref": "#/definitions/templateNode" }
