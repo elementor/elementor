@@ -167,6 +167,11 @@ class Interactions_Applier {
 			}
 
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
+			$incoming_resolved = $resolved;
+
+			if ( null !== $resolved && null !== $stored_item && ! ( $this->can_author_code_effects )() ) {
+				$resolved = $this->with_stored_options( $resolved, $stored_item );
+			}
 
 			if ( null === $resolved || ! $prop_type->validate( $resolved ) ) {
 				$this->add_invalid_item_warnings( $plain_item, $item_index, $config_id, $warnings );
@@ -182,13 +187,23 @@ class Interactions_Applier {
 				continue;
 			}
 
-			$this->warn_when_code_cannot_be_authored( $resolved, $stored_item, $item_index, $config_id, $warnings );
+			$this->warn_when_code_cannot_be_authored( $incoming_resolved, $stored_item, $item_index, $config_id, $warnings );
 			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $stored_item, $warnings );
 
 			$built[ $item_index ] = $resolved;
 		}
 
 		return $built;
+	}
+
+	private function with_stored_options( array $resolved, array $stored_item ): array {
+		$stored_options = Stored_Code_Effects::get_code_effect( $stored_item )['value']['options'] ?? null;
+
+		if ( is_array( $stored_options ) && isset( $resolved['value']['animation']['value']['code_effect']['value'] ) ) {
+			$resolved['value']['animation']['value']['code_effect']['value']['options'] = $stored_options;
+		}
+
+		return $resolved;
 	}
 
 	private function warn_when_code_cannot_be_authored( array $resolved, ?array $stored_item, $item_index, string $config_id, Warnings_Bag $warnings ): void {
