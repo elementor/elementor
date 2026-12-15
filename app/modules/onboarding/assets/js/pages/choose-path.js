@@ -91,7 +91,7 @@ export default function ChoosePath() {
 					} }
 				/>
 			</Grid>
-			<FooterButtons skipButton={ skipButton } className="e-onboarding__choose-path-footer" />
+			<FooterButtons skipButton={ skipButton } backButton={ true } pageId={ pageId } className="e-onboarding__choose-path-footer" />
 		</Layout>
 	);
 }

@@ -2,8 +2,7 @@ import { type ElementID, getAllDescendants, getContainer, type V1Element } from 
 import { registerDataHook } from '@elementor/editor-v1-adapters';
 
 import type { ElementInteractions } from '../types';
-import { createString } from '../utils/prop-value-utils';
-import { generateTempInteractionId } from '../utils/temp-id-utils';
+import { regenerateInteractionIds } from '../utils/regenerate-interaction-ids';
 
 export function initCleanInteractionIdsOnDuplicate() {
 	registerDataHook( 'after', 'document/elements/duplicate', ( _args, result: V1Element | V1Element[] | false ) => {
@@ -46,13 +45,5 @@ function cleanInteractionIds( elementId: ElementID ) {
 		return;
 	}
 
-	const updatedInteractions = structuredClone( interactions ) as ElementInteractions;
-
-	updatedInteractions?.items?.forEach( ( interaction ) => {
-		if ( interaction.$$type === 'interaction-item' && interaction.value ) {
-			interaction.value.interaction_id = createString( generateTempInteractionId() );
-		}
-	} );
-
-	container.model.set( 'interactions', updatedInteractions );
+	container.model.set( 'interactions', regenerateInteractionIds( interactions ) );
 }
