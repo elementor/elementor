@@ -3,8 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@elementor/query';
 import {
 	type CodeEffectCreatePayload,
 	type CodeEffectEntity,
-	type CodeEffectUpdatePayload,
 	codeEffectsApiClient,
+	type CodeEffectUpdatePayload,
 } from '../api/code-effects-api';
 
 const codeEffectsQueryKey = ( documentId?: number ) => [ 'code-effects', documentId ?? 'global' ];

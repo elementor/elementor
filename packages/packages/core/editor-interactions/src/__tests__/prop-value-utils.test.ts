@@ -192,37 +192,30 @@ describe( 'createAnimationPreset code effect', () => {
 } );
 
 describe( 'code effect display name', () => {
-	const createCodeEffect = ( selected: number | undefined ) => ( {
+	const createCodeEffect = ( ref: string | undefined ) => ( {
 		$$type: 'code-effect',
 		value: {
-			...( selected !== undefined && { selected: { $$type: 'number', value: selected } } ),
-			options: {
-				$$type: 'code-effect-options',
-				value: [
-					{ $$type: 'code-effect-option', value: { name: { $$type: 'string', value: 'First' } } },
-					{ $$type: 'code-effect-option', value: { name: { $$type: 'string', value: 'Second' } } },
-				],
-			},
+			...( ref !== undefined && { ref: { $$type: 'string', value: ref } } ),
 		},
 	} );
 
-	it( 'should return the name of the selected option', () => {
+	it( 'should return the ref of the code effect', () => {
 		// Act
-		const name = extractCodeEffectName( createCodeEffect( 1 ) );
+		const name = extractCodeEffectName( createCodeEffect( 'ce-1' ) );
 
 		// Assert
-		expect( name ).toBe( 'Second' );
+		expect( name ).toBe( 'ce-1' );
 	} );
 
-	it( 'should fall back to the first option when nothing valid is selected', () => {
+	it( 'should return undefined when ref is missing or empty', () => {
 		// Act
-		const names = [ createCodeEffect( undefined ), createCodeEffect( 9 ) ].map( extractCodeEffectName );
+		const names = [ createCodeEffect( undefined ), createCodeEffect( '' ) ].map( extractCodeEffectName );
 
 		// Assert
-		expect( names ).toEqual( [ 'First', 'First' ] );
+		expect( names ).toEqual( [ undefined, undefined ] );
 	} );
 
-	it( 'should label a code effect interaction with the option name', () => {
+	it( 'should label a code effect interaction with the ref', () => {
 		// Arrange
 		const item = {
 			trigger: createString( 'click' ),
@@ -232,7 +225,7 @@ describe( 'code effect display name', () => {
 				duration: 600,
 				delay: 0,
 				replay: false,
-				codeEffect: createCodeEffect( 1 ),
+				codeEffect: createCodeEffect( 'ce-1' ),
 			} ),
 		} as InteractionItemValue;
 
@@ -240,6 +233,6 @@ describe( 'code effect display name', () => {
 		const label = buildDisplayLabel( item );
 
 		// Assert
-		expect( label ).toBe( 'Click: Second ' );
+		expect( label ).toBe( 'Click: ce-1 ' );
 	} );
 } );
