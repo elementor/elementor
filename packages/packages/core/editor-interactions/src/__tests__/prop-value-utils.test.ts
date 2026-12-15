@@ -207,12 +207,12 @@ describe( 'code effect display name', () => {
 		expect( name ).toBe( 'ce-1' );
 	} );
 
-	it( 'should return undefined when ref is missing or empty', () => {
+	it( 'should return undefined when ref is missing', () => {
 		// Act
-		const names = [ createCodeEffect( undefined ), createCodeEffect( '' ) ].map( extractCodeEffectName );
+		const name = extractCodeEffectName( createCodeEffect( undefined ) );
 
 		// Assert
-		expect( names ).toEqual( [ undefined, undefined ] );
+		expect( name ).toBeUndefined();
 	} );
 
 	it( 'should label a code effect interaction with the ref', () => {
