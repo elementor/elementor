@@ -79,7 +79,7 @@ test.describe.skip( 'Widget Creation @widget-creation', () => {
 				await expect( title ).toHaveText( "Couldn't find what you're looking for?" );
 
 				const message = page.locator( WIDGET_CREATION_MESSAGE );
-				await expect( message ).toContainText( 'Build a custom widget with Angie' );
+				await expect( message ).toContainText( 'Build a custom widget with AI' );
 			} );
 
 			await test.step( 'Search with no results shows empty state with search term', async () => {

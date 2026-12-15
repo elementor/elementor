@@ -16,7 +16,7 @@ jest.mock( '../angie-guide-card', () => ( {
 
 const createAngieAnchor = () => {
 	const anchor = document.createElement( 'button' );
-	anchor.setAttribute( 'aria-label', 'Angie' );
+	anchor.setAttribute( 'aria-label', 'AI Assistant' );
 	document.body.appendChild( anchor );
 	return anchor;
 };

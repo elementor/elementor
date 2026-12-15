@@ -28,7 +28,7 @@ export function useActionProps() {
 			notify( {
 				id: ANGIE_OPEN_ERROR_NOTIFICATION_ID,
 				type: 'error',
-				message: __( 'Something went wrong while opening Angie.', 'elementor' ),
+				message: __( 'Something went wrong while opening the AI Assistant.', 'elementor' ),
 				additionalActionProps: [
 					{
 						size: 'small',
@@ -57,7 +57,7 @@ export function useActionProps() {
 	}, [ angieState, openAngieHost ] );
 
 	return {
-		title: __( 'Angie', 'elementor' ),
+		title: __( 'AI Assistant', 'elementor' ),
 		icon: AngieIcon,
 		onClick,
 		selected: false,

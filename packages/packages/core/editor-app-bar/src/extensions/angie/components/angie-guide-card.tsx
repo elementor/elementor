@@ -17,7 +17,7 @@ export function AngieGuideCard( { imageUrl, description, learnMoreUrl, onInstall
 				<Box sx={ { position: 'relative', p: 1.5 } }>
 					<Image
 						src={ imageUrl }
-						alt={ __( 'Angie', 'elementor' ) }
+						alt={ __( 'AI Assistant', 'elementor' ) }
 						sx={ {
 							width: '100%',
 							maxHeight: 200,
@@ -65,7 +65,7 @@ export function AngieGuideCard( { imageUrl, description, learnMoreUrl, onInstall
 					</Button>
 					{ onInstall && (
 						<Button variant="contained" size="small" color="primary" onClick={ onInstall }>
-							{ __( 'Build with Angie', 'elementor' ) }
+							{ __( 'Build with AI', 'elementor' ) }
 						</Button>
 					) }
 				</Stack>
