@@ -34,6 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Module extends BaseModule {
 
 	const ANALYTICS_REGISTRAR_HANDLE = 'elementor-mcp-analytics-registrar';
+	const SITE_PARTS_PACKAGE = 'editor-site-parts';
 	const REVISION_SNAPSHOTS_EXPERIMENT_NAME = 'e_mcp_revision_snapshots';
 	const PROMOTION_REGISTRAR_HANDLE = 'elementor-mcp-promotion-registrar';
 	const MCP_PROMOTION_UPGRADE_URL = 'https://go.elementor.com/go-pro-mcp-connector-page-upgrade/';
@@ -172,6 +173,8 @@ class Module extends BaseModule {
 		( new Editor_Sync_State() )->register_hooks();
 		( new Ability_Hooks() )->register_hooks();
 
+		add_filter( 'elementor/editor/v2/packages', fn( $packages ) => $this->add_site_parts_package( $packages ) );
+
 		if ( class_exists( 'WooCommerce' ) ) {
 			( new Woocommerce_Preview_Fixtures() )->register();
 		}
@@ -201,6 +204,16 @@ class Module extends BaseModule {
 
 	private function register_revision_snapshots_experiment(): void {
 		Plugin::$instance->experiments->add_feature( self::get_revision_snapshots_experimental_data() );
+	}
+
+	private function add_site_parts_package( array $packages ): array {
+		if ( Utils::has_pro() ) {
+			return $packages;
+		}
+
+		$packages[] = self::SITE_PARTS_PACKAGE;
+
+		return array_values( array_unique( $packages ) );
 	}
 
 	public function registry(): Ability_Registry {
