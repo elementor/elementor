@@ -10,9 +10,26 @@ type GeneralContextWindow = { elementor?: unknown };
 
 const PREVIOUS_POST_ID = 10;
 const CURRENT_POST_ID = 20;
+const KIT_DOCUMENT_ID = 99;
 
-const givenCurrentDocument = ( document: { id: number; config: { settings: { post_title: string } } } | null ) => {
-	( window as unknown as GeneralContextWindow ).elementor = { documents: { getCurrent: () => document } };
+type MockDocument = { id: number; config: { settings: { post_title: string } } };
+
+const givenDocuments = ( {
+	current,
+	initialId,
+	byId = {},
+}: {
+	current: MockDocument | null;
+	initialId?: number | null;
+	byId?: Record< number, MockDocument >;
+} ) => {
+	( window as unknown as GeneralContextWindow ).elementor = {
+		documents: {
+			getCurrent: () => current,
+			...( initialId !== undefined && { getInitialId: () => initialId } ),
+			get: ( id: number ) => byId[ id ] ?? null,
+		},
+	};
 };
 
 const readPayload = async () => {
@@ -36,7 +53,34 @@ describe( 'general-context-resource', () => {
 
 	it( 'uses the current document after a switch, before the editor updates the URL', async () => {
 		// Arrange.
-		givenCurrentDocument( { id: CURRENT_POST_ID, config: { settings: { post_title: 'Page B' } } } );
+		const pageB = { id: CURRENT_POST_ID, config: { settings: { post_title: 'Page B' } } };
+		givenDocuments( {
+			current: pageB,
+			initialId: CURRENT_POST_ID,
+			byId: { [ CURRENT_POST_ID ]: pageB },
+		} );
+
+		// Act.
+		const payload = await readPayload();
+
+		// Assert.
+		expect( payload.postId ).toBe( CURRENT_POST_ID );
+		expect( payload.currentPage ).toEqual( {
+			pageName: 'Page B',
+			pageTitle: 'Page B',
+			pageUrl: `/wp-admin/post.php?post=${ CURRENT_POST_ID }&action=elementor`,
+		} );
+	} );
+
+	it( 'keeps the page document when a kit is the current document', async () => {
+		// Arrange.
+		const page = { id: CURRENT_POST_ID, config: { settings: { post_title: 'Page B' } } };
+		const kit = { id: KIT_DOCUMENT_ID, config: { settings: { post_title: 'Default Kit' } } };
+		givenDocuments( {
+			current: kit,
+			initialId: CURRENT_POST_ID,
+			byId: { [ CURRENT_POST_ID ]: page, [ KIT_DOCUMENT_ID ]: kit },
+		} );
 
 		// Act.
 		const payload = await readPayload();
@@ -52,7 +96,7 @@ describe( 'general-context-resource', () => {
 
 	it( 'falls back to the URL post id when no document is loaded', async () => {
 		// Arrange.
-		givenCurrentDocument( null );
+		givenDocuments( { current: null, initialId: null } );
 
 		// Act.
 		const payload = await readPayload();
