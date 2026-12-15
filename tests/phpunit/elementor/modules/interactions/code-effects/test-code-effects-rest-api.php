@@ -34,28 +34,34 @@ class Test_Code_Effects_Rest_Api extends Elementor_Test_Base {
 	}
 
 	public function test_create_and_get__returns_entity_shape() {
-		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$user_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
+		wp_set_current_user( $user_id );
+
+		if ( is_multisite() ) {
+			grant_super_admin( $user_id );
+		}
 
 		$create_request = new \WP_REST_Request( 'POST', '/elementor/v1/code-effects' );
-		$create_request->set_body_params( [
+		$create_request->set_header( 'Content-Type', 'application/json' );
+		$create_request->set_body( wp_json_encode( [
 			'name' => 'Pulse',
 			'code' => '() => {}',
 			'fx_version' => 1,
 			'scope' => Code_Effects_Repository::SCOPE_GLOBAL,
-		] );
+		] ) );
 
 		$create_response = rest_do_request( $create_request );
 
 		$this->assertSame( 201, $create_response->get_status() );
 
-		$id = $create_response->get_data()['id'];
+		$id = $create_response->get_data()['data']['id'];
 
 		$get_request = new \WP_REST_Request( 'GET', '/elementor/v1/code-effects/' . $id );
 		$get_response = rest_do_request( $get_request );
 
 		$this->assertSame( 200, $get_response->get_status() );
-		$this->assertSame( 'Pulse', $get_response->get_data()['name'] );
-		$this->assertSame( md5( '() => {}' ), $get_response->get_data()['hash'] );
+		$this->assertSame( 'Pulse', $get_response->get_data()['data']['name'] );
+		$this->assertSame( md5( '() => {}' ), $get_response->get_data()['data']['hash'] );
 	}
 
 	private function delete_all_code_effect_posts(): void {
