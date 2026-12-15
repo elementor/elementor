@@ -6,7 +6,6 @@ import { toScanResult } from './scanner/scanner-report-adapter';
 
 const AGENT_READY_SETTINGS_PATH = '/elementor/v1/settings/elementor_agent_ready_settings';
 const SCANNER_SCAN_PATH = '/elementor/v1/agents-ready/scan';
-const SCORE_HISTORY_PATH = '/elementor/v1/agents-ready/score-history';
 const HTTP_NOT_FOUND = 404;
 const ANGIE_PLUGIN_SLUG = 'angie';
 const PLUGIN_FOLDER_EXISTS = 'folder_exists';
@@ -25,25 +24,6 @@ export const runSiteScan = async () => {
 	} catch ( reason ) {
 		throw toScanError( reason );
 	}
-};
-
-export const fetchScoreHistory = async ( { range, from, to, signal } = {} ) => {
-	const params = new URLSearchParams( { range } );
-
-	if ( from ) {
-		params.set( 'from', from );
-	}
-
-	if ( to ) {
-		params.set( 'to', to );
-	}
-
-	const response = await apiFetch( {
-		path: `${ SCORE_HISTORY_PATH }?${ params.toString() }`,
-		signal,
-	} );
-
-	return response?.data ?? null;
 };
 
 const isPluginError = ( error ) => Boolean( error && 'string' === typeof error.code && 'string' === typeof error.message );

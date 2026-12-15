@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Box from '@elementor/ui/Box';
 import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
@@ -7,15 +7,15 @@ import PropTypes from 'prop-types';
 import {
 	SCANNER_COLORS,
 	SCORE_HISTORY_CHART,
+	SCORE_RING_GRADIENTS,
 } from '../scanner-constants';
+import { getScoreTier, READINESS_SCORE_MAX } from '../scanner-score';
 import { buildAreaPath, buildMonotoneCubicPath, mapScoresToPoints } from '../score-history-path';
 
 const MONTHS = [ 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ];
-const MS_PER_DAY = 86400000;
-const BAND_LOW_MAX = 30;
-const BAND_MID_MAX = 80;
+const AXIS_TEXT_BASELINE_OFFSET = 4;
 
-const formatAxisDate = ( value ) => {
+const formatShortDate = ( value ) => {
 	const date = new Date( value );
 
 	if ( Number.isNaN( date.getTime() ) ) {
@@ -25,126 +25,227 @@ const formatAxisDate = ( value ) => {
 	return `${ MONTHS[ date.getUTCMonth() ] } ${ date.getUTCDate() }`;
 };
 
-const formatTooltipDate = ( value ) => {
-	const date = new Date( value );
+const getScoreColor = ( score ) => SCORE_RING_GRADIENTS[ getScoreTier( score ) ].from;
 
-	if ( Number.isNaN( date.getTime() ) ) {
-		return '';
-	}
+const useContainerWidth = () => {
+	const ref = useRef( null );
+	const [ width, setWidth ] = useState( 0 );
 
-	return date.toLocaleDateString( undefined, {
-		month: 'short',
-		day: 'numeric',
-		year: 'numeric',
-		timeZone: 'UTC',
-	} );
+	useLayoutEffect( () => {
+		const element = ref.current;
+
+		if ( ! element ) {
+			return undefined;
+		}
+
+		const measure = () => setWidth( element.getBoundingClientRect().width );
+
+		measure();
+
+		if ( 'undefined' === typeof ResizeObserver ) {
+			return undefined;
+		}
+
+		const observer = new ResizeObserver( measure );
+		observer.observe( element );
+
+		return () => observer.disconnect();
+	}, [] );
+
+	return [ ref, width || SCORE_HISTORY_CHART.fallbackWidth ];
 };
 
-const bandColor = ( score ) => {
-	if ( score <= BAND_LOW_MAX ) {
-		return '#d63638';
-	}
+const getXTicks = ( points, minSpacing ) => {
+	const ticks = [];
 
-	if ( score <= BAND_MID_MAX ) {
-		return '#d97706';
-	}
+	points.forEach( ( point, index ) => {
+		const previous = ticks[ ticks.length - 1 ];
+		const isLast = index === points.length - 1;
 
-	return '#00a32a';
-};
-
-const getXTicks = ( points ) => {
-	if ( points.length <= 1 ) {
-		return points;
-	}
-
-	const start = new Date( points[ 0 ].scannedAt ).getTime();
-	const end = new Date( points[ points.length - 1 ].scannedAt ).getTime();
-	const days = Math.max( 1, Math.round( ( end - start ) / MS_PER_DAY ) );
-	let step = 7;
-
-	if ( days > 100 ) {
-		step = 28;
-	} else if ( days > 50 ) {
-		step = 14;
-	}
-
-	const ticks = [ points[ 0 ] ];
-	let lastShown = start;
-
-	points.slice( 1, -1 ).forEach( ( point ) => {
-		const time = new Date( point.scannedAt ).getTime();
-
-		if ( time - lastShown >= step * MS_PER_DAY ) {
+		if ( ! previous || point.x - previous.x >= minSpacing ) {
 			ticks.push( point );
-			lastShown = time;
+			return;
+		}
+
+		if ( isLast && ticks.length > 1 ) {
+			ticks[ ticks.length - 1 ] = point;
 		}
 	} );
-
-	ticks.push( points[ points.length - 1 ] );
 
 	return ticks;
 };
 
-export const ScoreHistoryChart = ( { points, average, width = 640 } ) => {
+const getTickAnchor = ( x, width ) => {
+	const { tickLabelHalfWidth } = SCORE_HISTORY_CHART;
+
+	if ( x - tickLabelHalfWidth < 0 ) {
+		return 'start';
+	}
+
+	if ( x + tickLabelHalfWidth > width ) {
+		return 'end';
+	}
+
+	return 'middle';
+};
+
+const scoreToY = ( score ) => {
+	const { yTop, yBottom } = SCORE_HISTORY_CHART;
+
+	return yBottom - ( ( score / READINESS_SCORE_MAX ) * ( yBottom - yTop ) );
+};
+
+const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
+	const {
+		tooltipGap,
+		tooltipArrowWidth,
+		tooltipArrowHeight,
+		tooltipWidth,
+		tooltipStatusSlot,
+		tooltipStatusDot,
+	} = SCORE_HISTORY_CHART;
+	const isFlipped = point.x + tooltipGap + tooltipWidth > chartWidth;
+	const horizontalPosition = isFlipped
+		? { right: chartWidth - point.x + tooltipGap }
+		: { left: point.x + tooltipGap };
+
+	return (
+		<Box
+			position="absolute"
+			top={ point.y }
+			display="flex"
+			flexDirection={ isFlipped ? 'row-reverse' : 'row' }
+			alignItems="center"
+			minWidth={ tooltipWidth }
+			zIndex={ 2 }
+			sx={ {
+				...horizontalPosition,
+				transform: 'translateY(-50%)',
+				filter: SCANNER_COLORS.scoreHistoryTooltipShadow,
+				pointerEvents: 'none',
+			} }
+		>
+			<Box
+				component="svg"
+				width={ tooltipArrowWidth }
+				height={ tooltipArrowHeight }
+				viewBox={ `0 0 ${ tooltipArrowWidth } ${ tooltipArrowHeight }` }
+				flexShrink={ 0 }
+				sx={ { display: 'block', transform: isFlipped ? 'scaleX(-1)' : 'none' } }
+			>
+				<path d={ `M0 ${ tooltipArrowHeight / 2 }L${ tooltipArrowWidth } 0V${ tooltipArrowHeight }Z` } fill="#fff" />
+			</Box>
+			<Box
+				flex={ 1 }
+				bgcolor="background.paper"
+				borderRadius="8px"
+				pt={ 2 }
+				pr={ 2 }
+				pb={ 1.5 }
+				pl={ 1 }
+				display="flex"
+				alignItems="center"
+				gap={ 0.5 }
+			>
+				<Box
+					width={ tooltipStatusSlot }
+					height={ tooltipStatusSlot }
+					display="flex"
+					alignItems="center"
+					justifyContent="center"
+					flexShrink={ 0 }
+				>
+					<Box
+						width={ tooltipStatusDot }
+						height={ tooltipStatusDot }
+						borderRadius="50%"
+						bgcolor={ getScoreColor( point.score ) }
+					/>
+				</Box>
+				<Box>
+					<Typography variant="body2" color="text.tertiary" whiteSpace="nowrap">
+						{ formatShortDate( point.scannedAt ) }
+					</Typography>
+					<Typography variant="body2" color="text.primary" whiteSpace="nowrap">
+						{ `${ Math.round( point.score ) } / ${ READINESS_SCORE_MAX }` }
+					</Typography>
+				</Box>
+			</Box>
+		</Box>
+	);
+};
+
+ScoreHistoryTooltip.propTypes = {
+	point: PropTypes.shape( {
+		x: PropTypes.number.isRequired,
+		y: PropTypes.number.isRequired,
+		score: PropTypes.number.isRequired,
+		scannedAt: PropTypes.string.isRequired,
+	} ).isRequired,
+	chartWidth: PropTypes.number.isRequired,
+};
+
+export const ScoreHistoryChart = ( { points } ) => {
+	const [ containerRef, width ] = useContainerWidth();
 	const [ activeIndex, setActiveIndex ] = useState( -1 );
-	const { height, plotLeft, plotRightGutter, yTop, yBottom, dateLabelY, yTicks } = SCORE_HISTORY_CHART;
-	const plotRight = Math.max( plotLeft + 40, width - plotRightGutter );
-	const plotWidth = plotRight - plotLeft;
+	const {
+		height,
+		axisLabelWidth,
+		plotLeft,
+		plotRightGutter,
+		gridRightGutter,
+		yTop,
+		yBottom,
+		dateLabelY,
+		axisFontSize,
+		yTicks,
+		minTickSpacing,
+		lineWidth,
+		areaOpacity,
+		areaGradientTopOffset,
+		areaGradientBottomOffset,
+		hoverDotRadius,
+		hoverDotStroke,
+	} = SCORE_HISTORY_CHART;
+	const plotRight = Math.max( plotLeft + minTickSpacing, width - plotRightGutter );
+	const gridRight = Math.max( plotLeft, width - gridRightGutter );
 
 	const mapped = useMemo( () => {
-		const scores = points.map( ( point ) => point.score );
-		const coords = mapScoresToPoints( scores, {
+		const coords = mapScoresToPoints( points.map( ( point ) => point.score ), {
 			x0: plotLeft,
 			x1: plotRight,
 			y0: yBottom,
 			y1: yTop,
 		} );
 
-		return points.map( ( point, index ) => ( {
-			...point,
-			...coords[ index ],
-		} ) );
+		return points.map( ( point, index ) => ( { ...point, ...coords[ index ] } ) );
 	}, [ points, plotLeft, plotRight, yBottom, yTop ] );
 
-	const linePath = useMemo(
-		() => buildMonotoneCubicPath( mapped ),
-		[ mapped ],
-	);
+	const linePath = useMemo( () => buildMonotoneCubicPath( mapped ), [ mapped ] );
 	const areaPath = useMemo(
 		() => buildAreaPath( linePath, plotLeft, plotRight, yBottom ),
 		[ linePath, plotLeft, plotRight, yBottom ],
 	);
-	const xTicks = useMemo( () => getXTicks( mapped ), [ mapped ] );
-	const averageY = null === average || undefined === average
-		? null
-		: yBottom - ( ( Number( average ) / 100 ) * ( yBottom - yTop ) );
-	const active = activeIndex >= 0 ? mapped[ activeIndex ] : null;
+	const xTicks = useMemo( () => getXTicks( mapped, minTickSpacing ), [ mapped, minTickSpacing ] );
 
-	const nearestIndex = ( clientX, target ) => {
-		const rect = target.getBoundingClientRect();
-		const ratio = ( clientX - rect.left ) / ( rect.width || 1 );
-		const x = plotLeft + ( ratio * plotWidth );
-		let best = 0;
-		let bestDistance = Number.POSITIVE_INFINITY;
+	const findNearestIndex = ( clientX, target ) => {
+		const x = plotLeft + ( clientX - target.getBoundingClientRect().left );
+		let nearest = 0;
 
 		mapped.forEach( ( point, index ) => {
-			const distance = Math.abs( point.x - x );
-
-			if ( distance < bestDistance ) {
-				best = index;
-				bestDistance = distance;
+			if ( Math.abs( point.x - x ) < Math.abs( mapped[ nearest ].x - x ) ) {
+				nearest = index;
 			}
 		} );
 
-		return best;
+		return nearest;
 	};
 
-	if ( 0 === mapped.length ) {
-		return null;
-	}
+	const active = mapped[ activeIndex ] ?? null;
 
 	return (
 		<Box
+			ref={ containerRef }
 			position="relative"
 			width="100%"
 			height={ height }
@@ -152,23 +253,37 @@ export const ScoreHistoryChart = ( { points, average, width = 640 } ) => {
 			role="img"
 			aria-label={ __( 'Readiness score over time', 'elementor' ) }
 		>
-			<svg width="100%" height={ height } viewBox={ `0 0 ${ width } ${ height }` } preserveAspectRatio="none">
+			<svg width={ width } height={ height } viewBox={ `0 0 ${ width } ${ height }` } style={ { display: 'block', overflow: 'visible' } }>
 				<defs>
-					<linearGradient id="e-score-history-fill" gradientUnits="userSpaceOnUse" x1="0" y1={ yTop } x2="0" y2={ yBottom }>
+					<linearGradient
+						id="e-score-history-fill"
+						gradientUnits="userSpaceOnUse"
+						x1="0"
+						y1={ yTop - areaGradientTopOffset }
+						x2="0"
+						y2={ yBottom + areaGradientBottomOffset }
+					>
 						<stop offset="0" stopColor={ SCANNER_COLORS.scoreHistoryFill } />
-						<stop offset="1" stopColor="#ffffff" />
+						<stop offset="1" stopColor="#fff" />
 					</linearGradient>
 				</defs>
 				{ yTicks.map( ( tick ) => {
-					const y = yBottom - ( ( tick / 100 ) * ( yBottom - yTop ) );
+					const y = scoreToY( tick );
 
 					return (
 						<g key={ tick }>
-							<text x="0" y={ y + 4 } fill="#69727d" fontSize="12">{ tick }</text>
+							<text
+								x="0"
+								y={ y + AXIS_TEXT_BASELINE_OFFSET }
+								fill={ SCANNER_COLORS.scoreHistoryAxisText }
+								fontSize={ axisFontSize }
+							>
+								{ tick }
+							</text>
 							{ 0 !== tick && (
 								<line
-									x1={ plotLeft }
-									x2={ plotRight }
+									x1={ axisLabelWidth }
+									x2={ gridRight }
 									y1={ y }
 									y2={ y }
 									stroke={ SCANNER_COLORS.scoreHistoryGrid }
@@ -182,48 +297,24 @@ export const ScoreHistoryChart = ( { points, average, width = 640 } ) => {
 						key={ `${ tick.scannedAt }-${ tick.x }` }
 						x={ tick.x }
 						y={ dateLabelY }
-						textAnchor="middle"
-						fill="#69727d"
-						fontSize="12"
+						textAnchor={ getTickAnchor( tick.x, width ) }
+						fill={ SCANNER_COLORS.scoreHistoryAxisText }
+						fontSize={ axisFontSize }
 					>
-						{ formatAxisDate( tick.scannedAt ) }
+						{ formatShortDate( tick.scannedAt ) }
 					</text>
 				) ) }
 				{ linePath && (
 					<>
-						<path d={ areaPath } fill="url(#e-score-history-fill)" fillOpacity="0.85" />
+						<path d={ areaPath } fill="url(#e-score-history-fill)" fillOpacity={ areaOpacity } />
 						<path
 							d={ linePath }
 							fill="none"
 							stroke={ SCANNER_COLORS.scoreHistoryLine }
-							strokeWidth="2"
-							strokeLinejoin="round"
-							strokeLinecap="round"
+							strokeWidth={ lineWidth }
 						/>
 					</>
 				) }
-				{ null !== averageY && (
-					<line
-						x1={ plotLeft }
-						x2={ plotRight }
-						y1={ averageY }
-						y2={ averageY }
-						stroke={ SCANNER_COLORS.scoreHistoryAverage }
-						strokeWidth="1"
-						strokeDasharray="2 2"
-					/>
-				) }
-				{ mapped.map( ( point ) => (
-					<circle
-						key={ point.scannedAt }
-						cx={ point.x }
-						cy={ point.y }
-						r="2.5"
-						fill={ SCANNER_COLORS.scoreHistoryLine }
-						stroke="#fff"
-						strokeWidth="1"
-					/>
-				) ) }
 				{ active && (
 					<>
 						<line
@@ -232,51 +323,29 @@ export const ScoreHistoryChart = ( { points, average, width = 640 } ) => {
 							y1={ yTop }
 							y2={ yBottom }
 							stroke={ SCANNER_COLORS.scoreHistoryGuide }
+							strokeLinecap="round"
 						/>
 						<circle
 							cx={ active.x }
 							cy={ active.y }
-							r="3.5"
+							r={ hoverDotRadius }
 							fill={ SCANNER_COLORS.scoreHistoryDot }
 							stroke="#fff"
-							strokeWidth="1.5"
+							strokeWidth={ hoverDotStroke }
 						/>
 					</>
 				) }
 				<rect
 					x={ plotLeft }
 					y={ yTop }
-					width={ plotWidth }
+					width={ plotRight - plotLeft }
 					height={ yBottom - yTop }
 					fill="transparent"
-					onMouseMove={ ( event ) => setActiveIndex( nearestIndex( event.clientX, event.currentTarget ) ) }
+					data-testid="score-history-hover-area"
+					onMouseMove={ ( event ) => setActiveIndex( findNearestIndex( event.clientX, event.currentTarget ) ) }
 				/>
 			</svg>
-			{ active && (
-				<Box
-					position="absolute"
-					left={ Math.min( Math.max( active.x - 60, 8 ), width - 140 ) }
-					top={ Math.max( active.y - 64, 8 ) }
-					bgcolor="background.paper"
-					borderRadius={ 1 }
-					boxShadow={ 2 }
-					px={ 1.5 }
-					py={ 1 }
-					display="flex"
-					alignItems="center"
-					gap={ 1 }
-					pointerEvents="none"
-					zIndex={ 2 }
-				>
-					<Box width={ 10 } height={ 10 } borderRadius="50%" bgcolor={ bandColor( active.score ) } flexShrink={ 0 } />
-					<Box>
-						<Typography variant="body2" color="text.tertiary">{ formatTooltipDate( active.scannedAt ) }</Typography>
-						<Typography variant="body2" color="text.primary">
-							{ `${ Math.round( active.score ) } / 100` }
-						</Typography>
-					</Box>
-				</Box>
-			) }
+			{ active && <ScoreHistoryTooltip point={ active } chartWidth={ width } /> }
 		</Box>
 	);
 };
@@ -286,6 +355,4 @@ ScoreHistoryChart.propTypes = {
 		scannedAt: PropTypes.string.isRequired,
 		score: PropTypes.number.isRequired,
 	} ) ).isRequired,
-	average: PropTypes.number,
-	width: PropTypes.number,
 };

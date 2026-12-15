@@ -1,12 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Box from '@elementor/ui/Box';
 import Button from '@elementor/ui/Button';
-import CircularProgress from '@elementor/ui/CircularProgress';
-import DatePicker from '@elementor/ui/DatePicker';
-import Popover from '@elementor/ui/Popover';
+import Chip from '@elementor/ui/Chip';
 import Stack from '@elementor/ui/Stack';
-import ToggleButton from '@elementor/ui/ToggleButton';
-import ToggleButtonGroup from '@elementor/ui/ToggleButtonGroup';
 import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
@@ -15,49 +11,45 @@ import {
 	SCANNER_COLORS,
 	SCANNER_LAYOUT,
 	SCORE_HISTORY_CHART,
-	SCORE_HISTORY_RANGE_30D,
-	SCORE_HISTORY_RANGE_7D,
-	SCORE_HISTORY_RANGE_90D,
-	SCORE_HISTORY_RANGE_CUSTOM,
+	SCORE_HISTORY_RANGE_1M,
+	SCORE_HISTORY_RANGE_3M,
+	SCORE_HISTORY_RANGE_ALL,
+	SCORE_HISTORY_RANGE_MONTHS,
 	SCORE_HISTORY_RANGES,
-	sectionHeadingSx,
 } from '../scanner-constants';
-import { useScoreHistory } from '../use-score-history';
 import { AgentReadyStarIcon } from './agent-ready-star-icon';
 import { ScoreHistoryChart } from './score-history-chart';
 import { scannerButtonSx } from './scanner-button-sx';
 
 const RANGE_LABELS = {
-	[ SCORE_HISTORY_RANGE_7D ]: '7d',
-	[ SCORE_HISTORY_RANGE_30D ]: '30d',
-	[ SCORE_HISTORY_RANGE_90D ]: '90d',
-	[ SCORE_HISTORY_RANGE_CUSTOM ]: __( 'Custom', 'elementor' ),
+	[ SCORE_HISTORY_RANGE_1M ]: __( '1M', 'elementor' ),
+	[ SCORE_HISTORY_RANGE_3M ]: __( '3M', 'elementor' ),
+	[ SCORE_HISTORY_RANGE_ALL ]: __( 'All', 'elementor' ),
 };
 
-const toDateInputValue = ( date ) => {
-	if ( ! ( date instanceof Date ) || Number.isNaN( date.getTime() ) ) {
-		return '';
-	}
+const LEGEND_LINE_WIDTH = 21;
 
-	const year = date.getFullYear();
-	const month = String( date.getMonth() + 1 ).padStart( 2, '0' );
-	const day = String( date.getDate() ).padStart( 2, '0' );
+const getRangeStart = ( range, now ) => {
+	const months = SCORE_HISTORY_RANGE_MONTHS[ range ];
 
-	return `${ year }-${ month }-${ day }`;
-};
-
-const parseDateInputValue = ( value ) => {
-	if ( ! value ) {
+	if ( ! months ) {
 		return null;
 	}
 
-	const [ year, month, day ] = value.split( '-' ).map( Number );
+	const start = new Date( now );
+	start.setMonth( start.getMonth() - months );
 
-	if ( ! year || ! month || ! day ) {
-		return null;
+	return start.getTime();
+};
+
+export const filterHistoryByRange = ( history, range, now = Date.now() ) => {
+	const start = getRangeStart( range, now );
+
+	if ( null === start ) {
+		return history;
 	}
 
-	return new Date( year, month - 1, day );
+	return history.filter( ( point ) => Date.parse( point.scannedAt ) >= start );
 };
 
 const ScoreHistoryEmptyState = ( { onRescan, isRescanDisabled } ) => (
@@ -90,140 +82,45 @@ ScoreHistoryEmptyState.propTypes = {
 	isRescanDisabled: PropTypes.bool,
 };
 
-const ScoreHistoryRangeControl = ( {
-	range,
-	onRangeChange,
-	customFrom,
-	customTo,
-	onCustomApply,
-} ) => {
-	const customAnchorRef = useRef( null );
-	const [ isCustomOpen, setIsCustomOpen ] = useState( false );
-	const [ draftFrom, setDraftFrom ] = useState( customFrom );
-	const [ draftTo, setDraftTo ] = useState( customTo );
+const ScoreHistoryRangeControl = ( { range, onRangeChange } ) => (
+	<Stack direction="row" gap={ 1 } role="group" aria-label={ __( 'Time range', 'elementor' ) }>
+		{ SCORE_HISTORY_RANGES.map( ( value ) => {
+			const isSelected = value === range;
 
-	const handleRangeChange = ( _event, nextRange ) => {
-		if ( null === nextRange ) {
-			return;
-		}
-
-		if ( SCORE_HISTORY_RANGE_CUSTOM === nextRange ) {
-			setDraftFrom( customFrom );
-			setDraftTo( customTo );
-			setIsCustomOpen( true );
-			onRangeChange( nextRange );
-			return;
-		}
-
-		setIsCustomOpen( false );
-		onRangeChange( nextRange );
-	};
-
-	const handleApplyCustom = () => {
-		if ( ! draftFrom || ! draftTo || draftFrom > draftTo ) {
-			return;
-		}
-
-		onCustomApply( draftFrom, draftTo );
-		setIsCustomOpen( false );
-	};
-
-	return (
-		<>
-			<Box ref={ customAnchorRef } component="span" display="inline-flex">
-				<ToggleButtonGroup
-					exclusive
+			return (
+				<Chip
+					key={ value }
+					label={ RANGE_LABELS[ value ] }
 					size="small"
-					value={ range }
-					onChange={ handleRangeChange }
-					aria-label={ __( 'Time range', 'elementor' ) }
-					sx={ {
-						gap: 1,
-						'& .MuiToggleButtonGroup-grouped': {
-							border: 0,
-							borderRadius: '6px !important',
-							px: 1,
-							py: 0.375,
-							textTransform: 'none',
-							bgcolor: SCANNER_COLORS.secondaryChipBackground,
-							color: SCANNER_COLORS.secondaryChipText,
-							'&.Mui-selected': {
-								bgcolor: SCANNER_COLORS.scoreHistoryChipOn,
-								color: '#fff',
-								'&:hover': {
-									bgcolor: SCANNER_COLORS.scoreHistoryChipOn,
-								},
-							},
-						},
-					} }
-				>
-					{ SCORE_HISTORY_RANGES.map( ( value ) => (
-						<ToggleButton key={ value } value={ value }>
-							{ RANGE_LABELS[ value ] }
-						</ToggleButton>
-					) ) }
-				</ToggleButtonGroup>
-			</Box>
-			<Popover
-				open={ isCustomOpen }
-				anchorEl={ customAnchorRef.current }
-				onClose={ () => setIsCustomOpen( false ) }
-				anchorOrigin={ { vertical: 'bottom', horizontal: 'right' } }
-				transformOrigin={ { vertical: 'top', horizontal: 'right' } }
-				slotProps={ { paper: { sx: { p: 2, mt: 1, minWidth: 280 } } } }
-			>
-				<Stack spacing={ 2 }>
-					<Typography variant="subtitle2">{ __( 'Custom range', 'elementor' ) }</Typography>
-					<DatePicker
-						label={ __( 'From', 'elementor' ) }
-						value={ parseDateInputValue( draftFrom ) }
-						onChange={ ( value ) => setDraftFrom( toDateInputValue( value ) ) }
-						slotProps={ { textField: { size: 'small', fullWidth: true } } }
-					/>
-					<DatePicker
-						label={ __( 'To', 'elementor' ) }
-						value={ parseDateInputValue( draftTo ) }
-						onChange={ ( value ) => setDraftTo( toDateInputValue( value ) ) }
-						slotProps={ { textField: { size: 'small', fullWidth: true } } }
-					/>
-					<Button
-						variant="contained"
-						color="secondary"
-						onClick={ handleApplyCustom }
-						disabled={ ! draftFrom || ! draftTo || draftFrom > draftTo }
-						sx={ scannerButtonSx.accent }
-					>
-						{ __( 'Apply', 'elementor' ) }
-					</Button>
-				</Stack>
-			</Popover>
-		</>
-	);
-};
+					shape="rounded"
+					color={ isSelected ? 'primary' : 'secondary' }
+					variant={ isSelected ? 'filled' : 'standard' }
+					aria-pressed={ isSelected }
+					onClick={ () => onRangeChange( value ) }
+				/>
+			);
+		} ) }
+	</Stack>
+);
 
 ScoreHistoryRangeControl.propTypes = {
 	range: PropTypes.oneOf( SCORE_HISTORY_RANGES ).isRequired,
 	onRangeChange: PropTypes.func.isRequired,
-	customFrom: PropTypes.string,
-	customTo: PropTypes.string,
-	onCustomApply: PropTypes.func.isRequired,
 };
 
-export const ScoreHistoryCard = ( { enabled, onRescan, isRescanDisabled = false } ) => {
-	const [ range, setRange ] = useState( SCORE_HISTORY_RANGE_7D );
-	const [ customFrom, setCustomFrom ] = useState( '' );
-	const [ customTo, setCustomTo ] = useState( '' );
-	const { data, isLoading, isError, isReady } = useScoreHistory( {
-		enabled,
-		range,
-		customFrom: SCORE_HISTORY_RANGE_CUSTOM === range ? customFrom : null,
-		customTo: SCORE_HISTORY_RANGE_CUSTOM === range ? customTo : null,
-	} );
+const ScoreHistoryLegend = () => (
+	<Stack direction="row" justifyContent="center" alignItems="center" gap={ 3 }>
+		<Stack direction="row" alignItems="center" gap={ 1 }>
+			<Box width={ LEGEND_LINE_WIDTH } height={ `${ SCORE_HISTORY_CHART.lineWidth }px` } bgcolor={ SCANNER_COLORS.scoreHistoryLine } />
+			<Typography variant="body2" color="text.secondary">{ __( 'Score', 'elementor' ) }</Typography>
+		</Stack>
+	</Stack>
+);
 
-	const points = data?.points ?? [];
-	const average = data?.average ?? null;
-	const showEmpty = isReady && points.length < SCORE_HISTORY_CHART.minPointsForLine;
-	const chartWidth = useMemo( () => 720, [] );
+export const ScoreHistoryCard = ( { enabled, history = [], onRescan, isRescanDisabled = false } ) => {
+	const [ range, setRange ] = useState( SCORE_HISTORY_RANGE_1M );
+	const points = useMemo( () => filterHistoryByRange( history, range ), [ history, range ] );
+	const showEmpty = points.length < SCORE_HISTORY_CHART.minPointsForLine;
 
 	if ( ! enabled ) {
 		return null;
@@ -240,61 +137,23 @@ export const ScoreHistoryCard = ( { enabled, onRescan, isRescanDisabled = false 
 			data-testid="score-history-card"
 		>
 			<Stack spacing={ 1 }>
-				<Stack direction="row" alignItems="center" justifyContent="space-between" gap={ 1.5 } flexWrap="wrap">
-					<Typography component="h3" sx={ sectionHeadingSx } color="text.primary">
-						{ __( 'Progress', 'elementor' ) }
-					</Typography>
-					<ScoreHistoryRangeControl
-						range={ range }
-						onRangeChange={ setRange }
-						customFrom={ customFrom }
-						customTo={ customTo }
-						onCustomApply={ ( from, to ) => {
-							setCustomFrom( from );
-							setCustomTo( to );
-							setRange( SCORE_HISTORY_RANGE_CUSTOM );
-						} }
-					/>
-				</Stack>
-				<Typography variant="body2" color="text.secondary">
-					{ __( 'Your readiness score over time, compared with the average site.', 'elementor' ) }
-				</Typography>
-				{ isLoading && (
-					<Stack alignItems="center" justifyContent="center" minHeight={ SCORE_HISTORY_CHART.height }>
-						<CircularProgress size={ 28 } />
-					</Stack>
-				) }
-				{ isError && (
-					<Stack alignItems="center" justifyContent="center" minHeight={ SCORE_HISTORY_CHART.height } px={ 3 }>
-						<Typography variant="body2" color="error.main" textAlign="center">
-							{ __( 'We couldn\'t load your score history. Try again in a moment.', 'elementor' ) }
+				<Stack pb={ 1 }>
+					<Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" rowGap={ 1 }>
+						<Typography variant="subtitle1" component="h3" color="text.primary">
+							{ __( 'Progress', 'elementor' ) }
 						</Typography>
+						<ScoreHistoryRangeControl range={ range } onRangeChange={ setRange } />
 					</Stack>
-				) }
-				{ showEmpty && (
+					<Typography variant="body2" color="text.secondary">
+						{ __( 'Your readiness score over time.', 'elementor' ) }
+					</Typography>
+				</Stack>
+				{ showEmpty ? (
 					<ScoreHistoryEmptyState onRescan={ onRescan } isRescanDisabled={ isRescanDisabled } />
-				) }
-				{ isReady && ! showEmpty && (
+				) : (
 					<>
-						<ScoreHistoryChart points={ points } average={ average } width={ chartWidth } />
-						<Stack direction="row" justifyContent="center" alignItems="center" gap={ 3 } height={ 20 }>
-							<Stack direction="row" alignItems="center" gap={ 1 }>
-								<Box width={ 21 } height={ 2 } bgcolor={ SCANNER_COLORS.scoreHistoryLine } />
-								<Typography variant="body2" color="text.secondary">{ __( 'Score', 'elementor' ) }</Typography>
-							</Stack>
-							{ null !== average && (
-								<Stack direction="row" alignItems="center" gap={ 1 }>
-									<Box
-										width={ 21 }
-										height={ 1 }
-										sx={ {
-											backgroundImage: `repeating-linear-gradient(to right, ${ SCANNER_COLORS.scoreHistoryAverage } 0 2px, transparent 2px 4px)`,
-										} }
-									/>
-									<Typography variant="body2" color="text.secondary">{ __( 'Average', 'elementor' ) }</Typography>
-								</Stack>
-							) }
-						</Stack>
+						<ScoreHistoryChart points={ points } />
+						<ScoreHistoryLegend />
 					</>
 				) }
 			</Stack>
@@ -304,6 +163,10 @@ export const ScoreHistoryCard = ( { enabled, onRescan, isRescanDisabled = false 
 
 ScoreHistoryCard.propTypes = {
 	enabled: PropTypes.bool,
+	history: PropTypes.arrayOf( PropTypes.shape( {
+		scannedAt: PropTypes.string.isRequired,
+		score: PropTypes.number.isRequired,
+	} ) ),
 	onRescan: PropTypes.func,
 	isRescanDisabled: PropTypes.bool,
 };

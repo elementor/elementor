@@ -150,36 +150,57 @@ export const SCANNER_COLORS = {
 	countBadge: '#fbf2fb',
 	stepBadge: '#f3f4f7',
 	promptBackground: '#f9fafa',
-	scoreHistoryLine: '#e64aee',
+	scoreHistoryLine: '#eb8efb',
 	scoreHistoryDot: '#ed01ee',
 	scoreHistoryFill: '#ebb0eb',
-	scoreHistoryAverage: '#8a9199',
-	scoreHistoryGuide: 'rgba(0, 0, 0, 0.18)',
+	scoreHistoryGuide: 'rgba(0, 0, 0, 0.12)',
 	scoreHistoryGrid: 'rgba(0, 0, 0, 0.04)',
-	scoreHistoryChipOn: '#1f2124',
+	scoreHistoryAxisText: '#69727d',
+	scoreHistoryTooltipShadow: 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12))',
 };
 
-export const SCORE_HISTORY_RANGE_7D = '7d';
-export const SCORE_HISTORY_RANGE_30D = '30d';
-export const SCORE_HISTORY_RANGE_90D = '90d';
-export const SCORE_HISTORY_RANGE_CUSTOM = 'custom';
+export const SCORE_HISTORY_RANGE_1M = '1m';
+export const SCORE_HISTORY_RANGE_3M = '3m';
+export const SCORE_HISTORY_RANGE_ALL = 'all';
 
 export const SCORE_HISTORY_RANGES = [
-	SCORE_HISTORY_RANGE_7D,
-	SCORE_HISTORY_RANGE_30D,
-	SCORE_HISTORY_RANGE_90D,
-	SCORE_HISTORY_RANGE_CUSTOM,
+	SCORE_HISTORY_RANGE_1M,
+	SCORE_HISTORY_RANGE_3M,
+	SCORE_HISTORY_RANGE_ALL,
 ];
+
+export const SCORE_HISTORY_RANGE_MONTHS = {
+	[ SCORE_HISTORY_RANGE_1M ]: 1,
+	[ SCORE_HISTORY_RANGE_3M ]: 3,
+};
 
 export const SCORE_HISTORY_CHART = {
 	height: 207,
-	plotLeft: 36,
-	plotRightGutter: 52,
-	yTop: 23.25,
-	yBottom: 167.25,
+	axisLabelWidth: 25,
+	plotLeft: 25,
+	plotRightGutter: 4,
+	gridRightGutter: 58,
+	yTop: 23.75,
+	yBottom: 167.75,
 	dateLabelY: 192.5,
+	axisFontSize: 12,
 	yTicks: [ 100, 75, 50, 25, 0 ],
 	minPointsForLine: 2,
+	minTickSpacing: 72,
+	lineWidth: 1,
+	areaOpacity: 0.8,
+	areaGradientTopOffset: 35,
+	areaGradientBottomOffset: 6,
+	fallbackWidth: 720,
+	tickLabelHalfWidth: 20,
+	hoverDotRadius: 3.25,
+	hoverDotStroke: 1.5,
+	tooltipGap: 3,
+	tooltipArrowWidth: 8,
+	tooltipArrowHeight: 16,
+	tooltipWidth: 109,
+	tooltipStatusSlot: 24,
+	tooltipStatusDot: 10,
 };
 
 export const DOT_FIELD = {

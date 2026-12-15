@@ -39,6 +39,7 @@ import {
 } from './scanner-constants';
 import { deliverPendingAngiePrompt } from './open-angie';
 import { getLaterRetryAt, toScanResult } from './scanner-report-adapter';
+import { buildScoreHistoryDummyPoints } from './score-history-dummy-data';
 import { useScannerFlow } from './use-scanner-flow';
 
 const ScannerShell = ( { children, hideOverline, fillViewport } ) => (
@@ -77,6 +78,11 @@ ScannerShell.propTypes = {
 const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, scoreHistoryEnabled = false } ) => {
 	const { view, scan } = flow;
 	const isActivating = SCANNER_STATE_ACTIVATING === view;
+	const reportHistory = scan?.history;
+	const scoreHistory = useMemo(
+		() => ( reportHistory?.length ? reportHistory : buildScoreHistoryDummyPoints() ),
+		[ reportHistory ],
+	);
 
 	const renderActivateBanner = () => (
 		<ActivateBanner
@@ -120,6 +126,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, sc
 			/>
 			<ScoreHistoryCard
 				enabled={ scoreHistoryEnabled }
+				history={ scoreHistory }
 				onRescan={ flow.startScan }
 				isRescanDisabled={ Boolean( flow.retryAt && Date.parse( flow.retryAt ) > Date.now() ) }
 			/>

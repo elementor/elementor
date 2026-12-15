@@ -14,7 +14,7 @@ class Scanner_Report_Store {
 
 	const DEFAULT_COOLDOWN = 300;
 
-	const REPORT_FIELDS = [ 'score', 'scannedAt', 'retryAt', 'layers', 'checks' ];
+	const REPORT_FIELDS = [ 'score', 'scannedAt', 'retryAt', 'layers', 'checks', 'history' ];
 
 	const CHECK_FIELDS = [
 		'id',

@@ -314,6 +314,36 @@ describe( 'toScanResult', () => {
 		} );
 	} );
 
+	it( 'keeps valid score history points sorted by scan date', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			history: [
+				{ scannedAt: '2026-10-14T09:00:00Z', score: 70, extra: true },
+				{ scannedAt: 'not-a-date', score: 50 },
+				{ scannedAt: '2026-10-07T09:00:00Z', score: '60' },
+				{ scannedAt: '2026-10-01T09:00:00Z', score: 55 },
+			],
+		};
+
+		// Act
+		const { history } = toScanResult( report );
+
+		// Assert
+		expect( history ).toEqual( [
+			{ scannedAt: '2026-10-01T09:00:00Z', score: 55 },
+			{ scannedAt: '2026-10-14T09:00:00Z', score: 70 },
+		] );
+	} );
+
+	it( 'returns an empty score history when the report has none', () => {
+		// Act
+		const { history } = toScanResult( getReport() );
+
+		// Assert
+		expect( history ).toEqual( [] );
+	} );
+
 	it( 'rounds fractional readiness scores to whole numbers', () => {
 		// Act
 		const result = toScanResult( { ...getReport(), score: 64.6 } );
