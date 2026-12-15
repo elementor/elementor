@@ -3,6 +3,7 @@
 namespace Elementor\Modules\Agents\Components\Discovery;
 
 use Elementor\Modules\Agents\Classes\Post_Noindex;
+use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,6 +16,12 @@ class Representative_Queries_Builder {
 	const MAX_MENU_ITEMS = 2;
 
 	const MAX_CATEGORIES = 2;
+
+	private Prompt_Injection_Sanitizer $sanitizer;
+
+	public function __construct( ?Prompt_Injection_Sanitizer $sanitizer = null ) {
+		$this->sanitizer = $sanitizer ?? new Prompt_Injection_Sanitizer();
+	}
 
 	public function build_queries_for_site(): array {
 		if ( $this->is_site_discouraged_from_indexing() ) {
@@ -126,7 +133,8 @@ class Representative_Queries_Builder {
 				continue;
 			}
 
-			$clean = sanitize_text_field( wp_specialchars_decode( $query, ENT_QUOTES ) );
+			$decoded = wp_specialchars_decode( $query, ENT_QUOTES );
+			$clean   = sanitize_text_field( $this->sanitizer->sanitize( $decoded ) );
 
 			if ( '' === trim( $clean ) ) {
 				continue;
