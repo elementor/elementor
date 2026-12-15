@@ -169,8 +169,8 @@ export default class InlineEditingReplacement extends ReplacementBase {
 		},
 		{
 			title: () => getElementLabel( this.id ),
-			// translators: %s is the name of the property that was edited.
 			subtitle: () =>
+				// translators: %s is the name of the property that was edited.
 				__( '%s edited', 'elementor' ).replace( '%s', this.getInlineEditablePropTypeKey() ?? 'Inline editing' ),
 			debounce: { wait: HISTORY_DEBOUNCE_WAIT },
 		}
