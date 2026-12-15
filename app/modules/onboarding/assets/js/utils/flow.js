@@ -51,3 +51,34 @@ export function getNextStep( pageId, state, variant = getFlowVariant() ) {
 
 	return remaining[ 0 ] ?? null;
 }
+
+function wasStepSeen( step, state ) {
+	if ( 'hello' === step ) {
+		// Seen if it was not auto-skipped, or the user installed it during this session.
+		return ! state.isHelloThemeActivated || !! state.helloInstalledInSession;
+	}
+
+	if ( STEP_CHOOSE_PATH === step ) {
+		// A bypassed Choose Path was never shown, so it is never a Back destination.
+		return hasChoosePathOptions();
+	}
+
+	return true;
+}
+
+export function getPrevStep( pageId, state, variant = getFlowVariant() ) {
+	if ( FLOW_VARIANT_EXISTING === variant || 'account' === pageId ) {
+		return null;
+	}
+
+	const steps = getFlowSteps( variant ),
+		index = steps.indexOf( pageId );
+
+	if ( index <= 0 ) {
+		return null;
+	}
+
+	const preceding = steps.slice( 0, index ).filter( ( step ) => wasStepSeen( step, state ) );
+
+	return preceding[ preceding.length - 1 ] ?? null;
+}
