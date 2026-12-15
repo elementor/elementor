@@ -1,12 +1,12 @@
 import * as React from 'react';
-import { openAngieInAgentMode } from '@elementor/editor-mcp';
+import { sendPromptToAngie } from '@elementor/editor-mcp';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { AngieGenerateButton } from '../angie-generate-button';
 import { getGenerateWithAngieLabel } from '../labels';
 
 jest.mock( '@elementor/editor-mcp', () => ( {
-	openAngieInAgentMode: jest.fn(),
+	sendPromptToAngie: jest.fn(),
 } ) );
 
 const PROMPT = 'Test prompt';
@@ -55,6 +55,6 @@ describe( 'AngieGenerateButton', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
 
 		// Assert
-		expect( openAngieInAgentMode ).toHaveBeenCalledWith( PROMPT );
+		expect( sendPromptToAngie ).toHaveBeenCalledWith( PROMPT );
 	} );
 } );

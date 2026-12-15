@@ -1,9 +1,8 @@
 import * as React from 'react';
-import { Box, Skeleton, Stack } from '@elementor/ui';
+import { Skeleton, Stack } from '@elementor/ui';
 
 import { type Slug } from '../../api/post';
-import { getSiteContentSections } from '../../site-content-sections';
-import { type SiteContentView } from '../../site-content-view';
+import { type SiteContentView } from '../../contexts/content-panel-coordinator';
 import PostsCollapsibleList from './posts-list/posts-collapsible-list';
 import { SiteContentHome } from './site-content-home';
 import UserLoadError from './user-load-error';
@@ -40,16 +39,8 @@ export default function ShellPanelBodyContent( {
 		return <SiteContentHome accessiblePostTypes={ accessiblePostTypes } onSelect={ onSelectSection } />;
 	}
 
-	const isPostTypeSection = accessiblePostTypes.includes( currentView as Slug );
-	const extraSections = getSiteContentSections();
-	const registeredSection = extraSections.find( ( section ) => section.id === currentView );
-
-	if ( isPostTypeSection ) {
+	if ( accessiblePostTypes.includes( currentView ) ) {
 		return <PostsCollapsibleList layout="flat" />;
-	}
-
-	if ( registeredSection ) {
-		return <Box sx={ { width: '100%', flex: 1, minHeight: 0 } }>{ registeredSection.render() }</Box>;
 	}
 
 	return <SiteContentHome accessiblePostTypes={ accessiblePostTypes } onSelect={ onSelectSection } />;

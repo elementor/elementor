@@ -188,10 +188,29 @@ describe( 'openAngieWithPrompt', () => {
 		// Assert
 		expect( mockSdk.loadSidebarV2 ).toHaveBeenCalledTimes( 1 );
 		expect( mockSdk.loadSidebarV2 ).toHaveBeenCalledWith( expect.objectContaining( {
+			host: { instanceId: 'elementor-ai-sidebar' },
 			container: expect.objectContaining( { create: true, layout: 'sidebar' } ),
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledWith( expect.objectContaining( { prompt: PROMPT } ) );
+	} );
+
+	it( 'boots the sidebar with the editor widget settings and shows the profile menu only in debug mode', async () => {
+		// Arrange
+		window.elementorAdminAngieConfig = { isDebug: '1' };
+
+		// Act
+		await openAngieWithPrompt( PROMPT );
+
+		// Assert
+		expect( mockSdk.loadSidebarV2.mock.calls[ 0 ][ 0 ].widgetConfig ).toEqual( {
+			localServers: { skipLoading: true },
+			promptLibrary: { enabled: false },
+			modeSwitcher: { default: 'agent', enabled: false },
+			userProfileMenu: { enabled: true },
+			closeButton: 'close',
+		} );
+		delete window.elementorAdminAngieConfig;
 	} );
 
 	it( 'toggles the already booted SDK sidebar from the admin bar', async () => {
