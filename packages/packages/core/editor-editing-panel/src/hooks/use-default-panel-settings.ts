@@ -15,7 +15,25 @@ const fallbackEditorSettings: Defaults = {
 	defaultTab: 'settings',
 };
 
+// Menu layers keep their Settings section (ID and the like) closed, so the element's own options come first.
+const contentOnlyExpanded: Defaults = {
+	defaultSectionsExpanded: {
+		settings: [ 'content' ],
+		style: [],
+	},
+	defaultTab: 'settings',
+};
+
 const elementPanelDefaults: Record< string, Defaults > = {
+	'e-menu': {
+		defaultSectionsExpanded: {
+			settings: [ 'content', 'menu-settings' ],
+			style: [],
+		},
+		defaultTab: 'settings',
+	},
+	'e-menu-submenu': contentOnlyExpanded,
+	'e-menu-submenu-trigger': contentOnlyExpanded,
 	'e-div-block': {
 		defaultSectionsExpanded: fallbackEditorSettings.defaultSectionsExpanded,
 		defaultTab: 'style',
