@@ -50,7 +50,7 @@ class Poppy_Status {
 	/**
 	 * @return array{state: string, reason: ?string, message: string}
 	 */
-	public function resolve( bool $verify_live = false ): array {
+	public function resolve( bool $verify_live = false, ?array $document = null ): array {
 		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
 			return $this->build( self::STATE_NOT_APPLICABLE, self::REASON_DISCOVERY_OFF );
 		}
@@ -69,7 +69,7 @@ class Poppy_Status {
 			return $this->build( self::STATE_ERROR, $blocking_reason );
 		}
 
-		return $verify_live ? $this->verify_live() : $this->build( self::STATE_LIVE );
+		return $verify_live ? $this->verify_live( $document ?? $this->get_document() ) : $this->build( self::STATE_LIVE );
 	}
 
 	public function get_file_url(): string {
@@ -88,8 +88,8 @@ class Poppy_Status {
 		return $this->poppy_json->generate_content();
 	}
 
-	private function verify_live(): array {
-		$result = $this->self_check->run( $this->get_file_url(), $this->get_document() );
+	private function verify_live( array $document ): array {
+		$result = $this->self_check->run( $this->get_file_url(), $document );
 
 		if ( Poppy_Self_Check::RESULT_OK === $result ) {
 			return $this->build( self::STATE_LIVE );
@@ -116,11 +116,12 @@ class Poppy_Status {
 			Poppy_Json::REASON_OWN_FILE                 => __( 'Your site already has its own poppy.json, so we left it as is.', 'elementor' ),
 			Poppy_Json::REASON_SUBDIRECTORY_INSTALL     => __( 'Poppy needs your site at the root of its domain (like example.com, not example.com/shop).', 'elementor' ),
 			Poppy_Json::REASON_NOT_HTTPS                => __( 'Poppy requires HTTPS. Switch your site address to https to publish this file.', 'elementor' ),
-			Poppy_Json::REASON_OAUTH_CONFLICT           => __( 'We couldn’t publish your Poppy file because your site’s sign-in settings point to a sign-in server that doesn’t answer. Check other sign-in or security plugins, or contact support.', 'elementor' ),
+			Poppy_Json::REASON_OAUTH_CONFLICT           => __( 'We couldn’t publish your Poppy file because Elementor MCP publishes sign-in details that Poppy can’t use yet. Turn off Elementor MCP for now, or contact support.', 'elementor' ),
 			Poppy_Self_Check::RESULT_REDIRECTED         => __( 'The file URL redirects somewhere else. Poppy needs it to answer directly.', 'elementor' ),
 			Poppy_Self_Check::RESULT_CACHE_SERVING_HTML => __( 'A cache or security plugin is returning a web page at this URL instead of the file. Clear it or exclude /.well-known/poppy.json.', 'elementor' ),
 			Poppy_Self_Check::RESULT_STALE_CACHE        => __( 'A cache is serving an outdated version of the file. Clear your site cache.', 'elementor' ),
 			Poppy_Self_Check::RESULT_UNREACHABLE        => __( 'Elementor couldn’t reach the file from your server, so it can’t confirm it is live.', 'elementor' ),
+			Poppy_Self_Check::RESULT_UNEXPECTED_STATUS  => __( 'Your server answered the file request with an unexpected error. A firewall or security plugin may be blocking it.', 'elementor' ),
 		];
 
 		return $messages[ $reason ] ?? '';

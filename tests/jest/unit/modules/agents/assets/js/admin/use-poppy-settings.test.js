@@ -101,4 +101,31 @@ describe( 'usePoppySettings', () => {
 		expect( fetchPoppyStatus ).toHaveBeenCalledTimes( 1 );
 		expect( result.current.status ).toEqual( LIVE_STATUS );
 	} );
+
+	it( 'reports it is checking until the on-load check returns', async () => {
+		// Arrange & Act
+		const { result } = renderHook( () => usePoppySettings( { ...initialState, enabled: true }, true ) );
+
+		// Assert
+		expect( result.current.isChecking ).toBe( true );
+
+		// Act
+		await act( async () => {} );
+
+		// Assert
+		expect( result.current.isChecking ).toBe( false );
+	} );
+
+	it( 'shows an unknown status instead of a save error when the check request fails', async () => {
+		// Arrange
+		fetchPoppyStatus.mockRejectedValue( new Error( 'Network down' ) );
+
+		// Act
+		const { result } = renderHook( () => usePoppySettings( { ...initialState, enabled: true }, true ) );
+		await act( async () => {} );
+
+		// Assert
+		expect( result.current.status.state ).toBe( 'unknown' );
+		expect( result.current.saveError ).toBe( '' );
+	} );
 } );

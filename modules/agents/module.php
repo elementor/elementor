@@ -74,6 +74,10 @@ class Module extends BaseModule {
 	/** Default HTTP max-age for the served response (5 minutes). */
 	const DEFAULT_CACHE_MAX_AGE = 300;
 
+	const SITE_IDENTITY_OPTIONS = [ 'blogname', 'site_icon', 'permalink_structure' ];
+
+	const THEME_MODS_OPTION_PREFIX = 'theme_mods_';
+
 	const PAGE_ID = 'elementor-agents-ready';
 
 	const AGENT_ACCESS_PAGE_ID = 'elementor-agent-access';
@@ -191,6 +195,9 @@ class Module extends BaseModule {
 		add_action( 'update_option_rank_math_modules', [ $this, 'on_seo_plugin_option_change' ] );
 		add_action( 'add_option_aioseo_options', [ $this, 'on_seo_plugin_option_change' ] );
 		add_action( 'update_option_aioseo_options', [ $this, 'on_seo_plugin_option_change' ] );
+
+		add_action( 'added_option', [ $this, 'on_site_identity_option_change' ] );
+		add_action( 'updated_option', [ $this, 'on_site_identity_option_change' ] );
 
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_LLMS_TXT ) ) {
 			add_action( 'template_redirect', [ $this, 'maybe_serve_llms_txt' ], 1 );
@@ -882,6 +889,14 @@ class Module extends BaseModule {
 	/**
 	 * Flush well-known endpoint caches when SEO plugin options change.
 	 */
+	public function on_site_identity_option_change( string $option ): void {
+		$is_site_identity_option = in_array( $option, self::SITE_IDENTITY_OPTIONS, true ) || 0 === strpos( $option, self::THEME_MODS_OPTION_PREFIX );
+
+		if ( $is_site_identity_option && isset( $this->well_known_router ) ) {
+			$this->well_known_router->flush_all_caches();
+		}
+	}
+
 	public function on_seo_plugin_option_change(): void {
 		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
 			return;

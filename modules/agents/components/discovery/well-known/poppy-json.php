@@ -5,13 +5,14 @@ namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Components\Discovery\Openapi_Spec;
 use Elementor\Modules\Agents\Module;
+use WpOrg\Requests\IdnaEncoder;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Poppy discovery document — /.well-known/poppy.json (Personal Agent Protocol 1.0, Level 1)
+ * Poppy discovery document — /.well-known/poppy.json (Personal Agent Protocol 1.0, minimal discovery file, see poppy.ax/setup)
  *
  * Opt-in: nothing is served until the owner turns the Poppy setting on.
  *
@@ -79,7 +80,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 			return self::REASON_NOT_HTTPS;
 		}
 
-		if ( $this->has_unreachable_issuer() ) {
+		if ( $this->has_published_protected_resource() ) {
 			return self::REASON_OAUTH_CONFLICT;
 		}
 
@@ -130,14 +131,14 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		return [
 			[
 				'type'        => self::OPENAPI_API_TYPE,
-				'url'         => trailingslashit( home_url() ) . 'openapi.json',
+				'url'         => trailingslashit( home_url() ) . Openapi_Spec::ENDPOINT_SLUG,
 				'description' => self::OPENAPI_DESCRIPTION,
 			],
 		];
 	}
 
 	private function get_domain(): string {
-		$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$host = IdnaEncoder::encode( mb_strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ), 'UTF-8' ) );
 		$port = wp_parse_url( home_url(), PHP_URL_PORT );
 
 		if ( $port && self::DEFAULT_HTTPS_PORT !== (int) $port ) {
@@ -169,12 +170,9 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		return '' !== trim( $path, '/' );
 	}
 
-	private function has_unreachable_issuer(): bool {
-		$protected_resource   = $this->module->get_component( 'oauth_protected_resource' );
-		$authorization_server = $this->module->get_component( 'oauth_authorization_server' );
+	private function has_published_protected_resource(): bool {
+		$protected_resource = $this->module->get_component( 'oauth_protected_resource' );
 
-		return $protected_resource instanceof Abstract_Well_Known_Endpoint
-			&& $protected_resource->is_applicable()
-			&& ! ( $authorization_server instanceof Abstract_Well_Known_Endpoint && $authorization_server->is_applicable() );
+		return $protected_resource instanceof Abstract_Well_Known_Endpoint && $protected_resource->is_applicable();
 	}
 }

@@ -34,9 +34,11 @@ class Poppy_Rest_Api {
 	}
 
 	public function get_status(): \WP_REST_Response {
+		$document = $this->status->get_document();
+
 		return Response_Builder::make( [
-			'status'   => $this->status->resolve( true ),
-			'document' => $this->status->get_document(),
+			'status'   => $this->status->resolve( true, $document ),
+			'document' => $document,
 			'fileUrl'  => $this->status->get_file_url(),
 		] )->build();
 	}

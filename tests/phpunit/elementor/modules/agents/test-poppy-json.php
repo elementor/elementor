@@ -96,7 +96,7 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Json::REASON_OWN_FILE, $this->poppy_json->get_blocking_reason() );
 	}
 
-	public function test_get_blocking_reason__oauth_conflict_when_the_issuer_metadata_is_not_served() {
+	public function test_get_blocking_reason__oauth_conflict_when_the_protected_resource_is_published() {
 		// Arrange
 		add_filter( self::MCP_CARD_FILTER, '__return_true' );
 
@@ -104,16 +104,28 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
 	}
 
-	public function test_get_blocking_reason__null_when_the_issuer_metadata_is_served() {
+	public function test_get_blocking_reason__oauth_conflict_even_when_the_issuer_metadata_is_served() {
 		// Arrange
 		add_filter( self::MCP_CARD_FILTER, '__return_true' );
 		add_filter( self::OAUTH_SERVER_FILTER, '__return_true' );
 
 		// Act & Assert
-		$this->assertNull( $this->poppy_json->get_blocking_reason() );
+		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $this->poppy_json->get_blocking_reason() );
 	}
 
-	public function test_generate_content__builds_the_level_one_document() {
+	public function test_cached_file__is_flushed_when_the_site_name_changes() {
+		// Arrange
+		$poppy_json = new Poppy_Json( $this->settings, $this->module );
+		set_transient( $poppy_json->get_transient_key(), [ 'body' => 'cached' ], MINUTE_IN_SECONDS );
+
+		// Act
+		do_action( 'updated_option', 'blogname' );
+
+		// Assert
+		$this->assertFalse( get_transient( $poppy_json->get_transient_key() ) );
+	}
+
+	public function test_generate_content__builds_the_minimal_discovery_document() {
 		// Act
 		$document = $this->poppy_json->generate_content();
 
@@ -127,6 +139,17 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'auth', $document );
 		$this->assertArrayNotHasKey( 'tasks', $document );
 		$this->assertArrayNotHasKey( 'extensions', $document );
+	}
+
+	public function test_generate_content__encodes_a_unicode_host_as_punycode() {
+		// Arrange
+		$this->set_site_address( 'https://münchen.example' );
+
+		// Act
+		$document = $this->poppy_json->generate_content();
+
+		// Assert
+		$this->assertSame( 'xn--mnchen-3ya.example', $document['organization']['domain'] );
 	}
 
 	public function test_generate_content__keeps_a_non_default_port_in_the_domain() {

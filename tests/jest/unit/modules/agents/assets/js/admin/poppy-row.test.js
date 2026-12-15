@@ -36,6 +36,7 @@ const createPoppy = ( overrides = {} ) => ( {
 	isEnabled: false,
 	isPreviewOpen: false,
 	isSaving: false,
+	isChecking: false,
 	openPreview: jest.fn(),
 	refreshStatus: jest.fn(),
 	saveError: '',
@@ -89,6 +90,18 @@ describe( 'PoppyRow', () => {
 		expect( screen.getByText( status.message ) ).toBeTruthy();
 		expect( screen.queryByRole( 'button', { name: 'Preview' } ) ).toBeNull();
 		expect( screen.queryByRole( 'button', { name: 'Retry check' } ) ).toBeNull();
+	} );
+
+	it( 'shows a checking message instead of the live message while the check runs', () => {
+		// Arrange
+		const status = { state: 'live', reason: null, message: '' };
+
+		// Act
+		render( <PoppyRow poppy={ createPoppy( { isEnabled: true, isChecking: true, status } ) } /> );
+
+		// Assert
+		expect( screen.getByText( 'Checking…' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Live at /.well-known/poppy.json.' ) ).toBeNull();
 	} );
 
 	it( 'offers a retry that re-runs the check when the self check fails', () => {

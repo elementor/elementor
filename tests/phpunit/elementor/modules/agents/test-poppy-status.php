@@ -145,6 +145,17 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Status::STATE_UNKNOWN, $status['state'] );
 	}
 
+	public function test_resolve__unknown_when_the_file_request_is_blocked_with_an_error() {
+		// Arrange
+		$this->turn_poppy_on();
+
+		// Act
+		$status = $this->create_status( Poppy_Self_Check::RESULT_UNEXPECTED_STATUS )->resolve( true );
+
+		// Assert
+		$this->assertSame( Poppy_Status::STATE_UNKNOWN, $status['state'] );
+	}
+
 	public function provide_self_check_errors(): array {
 		return [
 			'redirect'     => [ Poppy_Self_Check::RESULT_REDIRECTED ],

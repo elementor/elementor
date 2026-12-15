@@ -6,11 +6,19 @@ import { trackFeatureToggled, trackPoppyPreviewOpened } from '../analytics/track
 import { fetchPoppyStatus, saveAgentReadySettings } from '../api';
 import {
 	AGENT_DISCOVERY_SETTINGS_KEY,
+	POPPY_REASON_CHECK_FAILED,
 	POPPY_REASON_DISCOVERY_OFF,
 	POPPY_SETTINGS_KEY,
 	POPPY_STATE_NOT_APPLICABLE,
+	POPPY_STATE_UNKNOWN,
 } from '../constants';
 import { getSaveErrorMessage } from './get-save-error-message';
+
+const getCheckFailedStatus = () => ( {
+	state: POPPY_STATE_UNKNOWN,
+	reason: POPPY_REASON_CHECK_FAILED,
+	message: __( 'Elementor couldn’t check the file right now. Try again in a moment.', 'elementor' ),
+} );
 
 const getDiscoveryOffStatus = () => ( {
 	state: POPPY_STATE_NOT_APPLICABLE,
@@ -19,7 +27,9 @@ const getDiscoveryOffStatus = () => ( {
 } );
 
 export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
+	const shouldCheckOnLoad = initialState.enabled && POPPY_STATE_NOT_APPLICABLE !== initialState.status.state;
 	const [ isEnabled, setIsEnabled ] = useState( initialState.enabled );
+	const [ isChecking, setIsChecking ] = useState( shouldCheckOnLoad );
 	const [ status, setStatus ] = useState( initialState.status );
 	const [ previewDocument, setPreviewDocument ] = useState( null );
 	const [ isPreviewOpen, setIsPreviewOpen ] = useState( false );
@@ -27,15 +37,16 @@ export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
 	const [ saveError, setSaveError ] = useState( '' );
 
 	const refreshStatus = useCallback( () => {
+		setIsChecking( true );
+
 		return fetchPoppyStatus()
 			.then( ( result ) => {
 				setStatus( result.status );
 				setPreviewDocument( result.document );
 			} )
-			.catch( ( reason ) => setSaveError( getSaveErrorMessage( reason ) ) );
+			.catch( () => setStatus( getCheckFailedStatus() ) )
+			.finally( () => setIsChecking( false ) );
 	}, [] );
-
-	const shouldCheckOnLoad = initialState.enabled && POPPY_STATE_NOT_APPLICABLE !== initialState.status.state;
 
 	useEffect( () => {
 		if ( shouldCheckOnLoad ) {
@@ -77,6 +88,7 @@ export const usePoppySettings = ( initialState, isDiscoveryEnabled ) => {
 	return {
 		closePreview,
 		fileUrl: initialState.fileUrl,
+		isChecking,
 		isEnabled,
 		isPreviewOpen,
 		isSaving,

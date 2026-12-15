@@ -18,6 +18,8 @@ class Poppy_Self_Check {
 
 	const RESULT_UNREACHABLE = 'unreachable';
 
+	const RESULT_UNEXPECTED_STATUS = 'unexpected_status';
+
 	const REQUEST_TIMEOUT = 5;
 
 	const MAX_RESPONSE_BYTES = 102400;
@@ -52,7 +54,11 @@ class Poppy_Self_Check {
 			return self::RESULT_CACHE_SERVING_HTML;
 		}
 
-		return $this->matches_document( $status, $body, $expected_document ) ? self::RESULT_OK : self::RESULT_STALE_CACHE;
+		if ( self::HTTP_OK !== $status ) {
+			return self::RESULT_UNEXPECTED_STATUS;
+		}
+
+		return $this->matches_document( $body, $expected_document ) ? self::RESULT_OK : self::RESULT_STALE_CACHE;
 	}
 
 	private function is_html( array $response, string $body ): bool {
@@ -61,11 +67,7 @@ class Poppy_Self_Check {
 		return false !== stripos( $content_type, 'text/html' ) || 0 === strpos( ltrim( $body ), '<' );
 	}
 
-	private function matches_document( int $status, string $body, array $expected_document ): bool {
-		if ( self::HTTP_OK !== $status ) {
-			return false;
-		}
-
+	private function matches_document( string $body, array $expected_document ): bool {
 		$expected = json_decode( (string) wp_json_encode( $expected_document ), true );
 
 		return json_decode( $body, true ) === $expected;

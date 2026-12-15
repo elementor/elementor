@@ -28,9 +28,9 @@ const ALERT_SEVERITY_BY_STATE = {
 const RETRYABLE_STATES = [ POPPY_STATE_ERROR, POPPY_STATE_UNKNOWN ];
 
 export const PoppyRow = ( { poppy } ) => {
-	const { fileUrl, isEnabled, isPreviewOpen, isSaving, openPreview, refreshStatus, saveError, status, toggleEnabled } = poppy;
+	const { fileUrl, isChecking, isEnabled, isPreviewOpen, isSaving, openPreview, refreshStatus, saveError, status, toggleEnabled } = poppy;
 	const isNotApplicable = POPPY_STATE_NOT_APPLICABLE === status.state;
-	const isLive = isEnabled && POPPY_STATE_LIVE === status.state;
+	const isLive = isEnabled && ! isChecking && POPPY_STATE_LIVE === status.state;
 	const severity = ALERT_SEVERITY_BY_STATE[ status.state ];
 	const canRetry = isEnabled && RETRYABLE_STATES.includes( status.state );
 	const label = __( 'Personal agent access (Poppy)', 'elementor' );
@@ -67,6 +67,11 @@ export const PoppyRow = ( { poppy } ) => {
 			{ saveError && <Alert severity="error">{ saveError }</Alert> }
 			{ ! isNotApplicable && (
 				<Stack direction="row" alignItems="center" flexWrap="wrap" gap={ 2 }>
+					{ isEnabled && isChecking && (
+						<Typography variant="body2" color="text.secondary">
+							{ __( 'Checking…', 'elementor' ) }
+						</Typography>
+					) }
 					{ isLive && (
 						<Typography variant="body2" color="success.main">
 							{ __( 'Live at /.well-known/poppy.json.', 'elementor' ) }
@@ -81,7 +86,7 @@ export const PoppyRow = ( { poppy } ) => {
 						{ __( 'Preview', 'elementor' ) }
 					</Button>
 					{ canRetry && (
-						<Button size="small" color="secondary" variant="text" onClick={ refreshStatus }>
+						<Button size="small" color="secondary" variant="text" disabled={ isChecking } onClick={ refreshStatus }>
 							{ __( 'Retry check', 'elementor' ) }
 						</Button>
 					) }
@@ -95,6 +100,7 @@ export const PoppyRow = ( { poppy } ) => {
 PoppyRow.propTypes = {
 	poppy: PropTypes.shape( {
 		fileUrl: PropTypes.string.isRequired,
+		isChecking: PropTypes.bool.isRequired,
 		isEnabled: PropTypes.bool.isRequired,
 		isPreviewOpen: PropTypes.bool.isRequired,
 		isSaving: PropTypes.bool.isRequired,

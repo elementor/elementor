@@ -51,6 +51,7 @@ export const POPPY_STATE_LIVE = 'live';
 export const POPPY_STATE_ERROR = 'error';
 export const POPPY_STATE_NOT_APPLICABLE = 'not_applicable';
 export const POPPY_STATE_UNKNOWN = 'unknown';
+export const POPPY_REASON_CHECK_FAILED = 'check_failed';
 export const POPPY_REASON_DISCOVERY_OFF = 'discovery_off';
 
 export const MODULE_STATUS_ENABLED = 'enabled';

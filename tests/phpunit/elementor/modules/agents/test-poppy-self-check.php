@@ -55,12 +55,12 @@ class Test_Poppy_Self_Check extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Self_Check::RESULT_STALE_CACHE, ( new Poppy_Self_Check() )->run( self::URL, self::DOCUMENT ) );
 	}
 
-	public function test_run__stale_cache_when_the_file_is_not_found_as_json() {
+	public function test_run__unexpected_status_when_the_file_is_blocked_with_an_error() {
 		// Arrange
-		$this->mock_response( 404, 'application/json', '{}' );
+		$this->mock_response( 403, 'application/json', '{}' );
 
 		// Act & Assert
-		$this->assertSame( Poppy_Self_Check::RESULT_STALE_CACHE, ( new Poppy_Self_Check() )->run( self::URL, self::DOCUMENT ) );
+		$this->assertSame( Poppy_Self_Check::RESULT_UNEXPECTED_STATUS, ( new Poppy_Self_Check() )->run( self::URL, self::DOCUMENT ) );
 	}
 
 	public function test_run__unreachable_when_the_request_fails() {
