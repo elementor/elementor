@@ -38,6 +38,7 @@ export function EditorExperienceOptIn() {
 	return (
 		<ThemeProvider palette={ DEFAULT_PALETTE }>
 			<Box
+				data-testid="e-editor-experience-opt-in"
 				sx={ ( theme: Theme ) => ( {
 					position: 'relative',
 					mx: 2,
