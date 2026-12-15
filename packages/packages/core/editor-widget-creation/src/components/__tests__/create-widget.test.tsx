@@ -8,18 +8,12 @@ const mockIsAngieAvailable = jest.fn();
 const mockTrackEvent = jest.fn();
 const mockSaveAngieConsent = jest.fn();
 const mockSendPromptToAngie = jest.fn();
-const mockOpenAngieInAskMode = jest.fn();
 
 jest.mock( '@elementor/editor-mcp', () => {
 	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
-	const { AngieInteractionMode } = jest.requireActual( '@elementor/editor-angie-sdk' ) as {
-		AngieInteractionMode: { ASK: string; AGENT: string; PLAN: string };
-	};
 	return {
 		toolPrompts,
-		AngieInteractionMode,
 		isAngieAvailable: () => mockIsAngieAvailable(),
-		openAngieInAskMode: ( ...args: unknown[] ) => mockOpenAngieInAskMode( ...args ),
 		saveAngieConsent: ( ...args: unknown[] ) => mockSaveAngieConsent( ...args ),
 		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
@@ -33,7 +27,6 @@ const CREATE_WIDGET_EVENT = 'elementor/editor/create-widget';
 
 type DispatchDetail = {
 	prompt?: string;
-	mode?: string;
 	entry_point: string;
 };
 
@@ -47,7 +40,6 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		mockTrackEvent.mockReset();
 		mockSaveAngieConsent.mockReset().mockResolvedValue( undefined );
 		mockSendPromptToAngie.mockReset();
-		mockOpenAngieInAskMode.mockReset();
 		delete ( window as Window & { elementorEditorAngie?: unknown } ).elementorEditorAngie;
 	} );
 
@@ -151,7 +143,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			} );
 		} );
 
-		it( 'saves consent to DB and opens Angie in ask mode when Continue is clicked without a prompt', async () => {
+		it( 'saves consent to DB and opens Angie via sendPromptToAngie when Continue is clicked without a prompt', async () => {
 			// Arrange
 			mockIsAngieAvailable.mockReturnValue( false );
 			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
@@ -170,7 +162,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			// Assert
 			await waitFor( () => {
 				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
-				expect( mockOpenAngieInAskMode ).toHaveBeenCalledTimes( 1 );
+				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( undefined );
 			} );
 		} );
 
@@ -191,7 +183,6 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			} );
 
 			expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
-			expect( mockOpenAngieInAskMode ).not.toHaveBeenCalled();
 			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
 			expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeEnabled();
 
@@ -246,52 +237,6 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			} );
 		} );
 
-		it( 'replays the prompt in Ask mode after consent when the request mode is ASK', async () => {
-			// Arrange
-			mockIsAngieAvailable.mockReturnValue( false );
-			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
-				hasConsent: true,
-			};
-			renderWithTheme( <CreateWidget /> );
-
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'Help me with ', mode: 'ask', entry_point: 'top_bar_icon' } );
-			} );
-
-			// Act
-			fireEvent.click( screen.getByRole( 'checkbox' ) );
-			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
-
-			// Assert
-			await waitFor( () => {
-				expect( mockOpenAngieInAskMode ).toHaveBeenCalledWith( 'Help me with ' );
-				expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
-			} );
-		} );
-
-		it( 'replays the prompt in Agent mode after consent when the request mode is AGENT', async () => {
-			// Arrange
-			mockIsAngieAvailable.mockReturnValue( false );
-			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
-				hasConsent: true,
-			};
-			renderWithTheme( <CreateWidget /> );
-
-			act( () => {
-				dispatchCreateWidgetEvent( { prompt: 'Build a heading', mode: 'agent', entry_point: 'top_bar_icon' } );
-			} );
-
-			// Act
-			fireEvent.click( screen.getByRole( 'checkbox' ) );
-			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
-
-			// Assert
-			await waitFor( () => {
-				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'Build a heading' );
-				expect( mockOpenAngieInAskMode ).not.toHaveBeenCalled();
-			} );
-		} );
-
 		it( 'does not open Angie or close the modal when site consent is missing for a non-admin', async () => {
 			// Arrange — non-admin without site consent: saveAngieConsent only saves user consent,
 			// so the global hasConsent stays false and Angie must not be claimed as consented.
@@ -317,7 +262,6 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } );
 			} );
 			expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
-			expect( mockOpenAngieInAskMode ).not.toHaveBeenCalled();
 			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
 		} );
 	} );

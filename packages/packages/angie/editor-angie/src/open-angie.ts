@@ -1,4 +1,3 @@
-import { setAngieInteractionMode } from '@elementor/editor-angie-sdk';
 import type {
 	OpenAngieCommonProperties,
 	OpenAngiePluginProperties,
@@ -26,10 +25,6 @@ export const resetAngiePanelOpenerForTests = () => {
 };
 
 const sendRequestToPlugin = ( request: OpenAngieRequest ): void => {
-	if ( request.mode ) {
-		setAngieInteractionMode( request.mode );
-	}
-
 	if ( ! request.prompt ) {
 		return;
 	}
@@ -46,10 +41,6 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
 	// or the first `triggerAngie()` during startup throws "Angie is not ready".
 	await sdk.waitForReady();
 
-	if ( request.mode ) {
-		setAngieInteractionMode( request.mode );
-	}
-
 	await sdk.triggerAngie( {
 		prompt: request.prompt,
 		context: request.sdk?.context ?? { source: EDITOR_ANGIE_APP_ID },
@@ -62,7 +53,7 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
  * The Angie plugin wins when it is active or its sidebar is already on the page.
  * Otherwise the Core SDK opens in the docked panel.
  *
- * @param request - Shared prompt and mode, plus host-specific `sdk` or `plugin` fields.
+ * @param request - Shared prompt, plus host-specific `sdk` or `plugin` fields.
  */
 export const openAngie = async ( request: OpenAngieRequest ): Promise< void > => {
 	if ( openInstalledAngieSidebar() ) {
@@ -76,7 +67,6 @@ export const openAngie = async ( request: OpenAngieRequest ): Promise< void > =>
 				detail: {
 					entry_point: CONSENT_MODAL_ENTRY_POINT,
 					prompt: request.prompt,
-					mode: request.mode,
 				},
 			} )
 		);

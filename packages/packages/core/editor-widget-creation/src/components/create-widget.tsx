@@ -1,12 +1,6 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import {
-	AngieInteractionMode,
-	isAngieAvailable,
-	openAngieInAskMode,
-	saveAngieConsent,
-	sendPromptToAngie,
-} from '@elementor/editor-mcp';
+import { isAngieAvailable, saveAngieConsent, sendPromptToAngie } from '@elementor/editor-mcp';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { trackEvent } from '@elementor/events';
 import { XIcon } from '@elementor/icons';
@@ -32,14 +26,12 @@ type EditorAngieConfig = {
 
 type ShowModalEventDetail = {
 	prompt?: string;
-	mode?: AngieInteractionMode;
 	entry_point: string;
 };
 
 type CreateWidgetModalProps = {
 	entryPoint: string;
 	prompt?: string;
-	mode?: AngieInteractionMode;
 	onClose: () => void;
 };
 
@@ -61,7 +53,7 @@ const getHasConsent = (): boolean => {
 	return config?.hasConsent ?? false;
 };
 
-function CreateWidgetModal( { entryPoint, prompt, mode, onClose }: CreateWidgetModalProps ) {
+function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalProps ) {
 	const [ agreedToTerms, setAgreedToTerms ] = useState( false );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 
@@ -91,19 +83,7 @@ function CreateWidgetModal( { entryPoint, prompt, mode, onClose }: CreateWidgetM
 
 			onClose();
 
-			if ( mode === AngieInteractionMode.ASK ) {
-				openAngieInAskMode( prompt );
-
-				return;
-			}
-
-			if ( prompt ) {
-				sendPromptToAngie( prompt );
-
-				return;
-			}
-
-			openAngieInAskMode();
+			sendPromptToAngie( prompt );
 		} catch {
 		} finally {
 			setIsSubmitting( false );
@@ -240,7 +220,6 @@ export function CreateWidget() {
 		<CreateWidgetModal
 			entryPoint={ modalData.entry_point }
 			prompt={ modalData.prompt }
-			mode={ modalData.mode }
 			onClose={ () => setModalData( null ) }
 		/>
 	);

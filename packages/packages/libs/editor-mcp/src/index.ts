@@ -1,11 +1,6 @@
 import './types/open-angie-request';
 
-export {
-	getAngieIframe,
-	getAngieSdk,
-	MessageEventType as AngieMessageEvenetType,
-	AngieInteractionMode,
-} from '@elementor/editor-angie-sdk';
+export { getAngieIframe, getAngieSdk, MessageEventType as AngieMessageEvenetType } from '@elementor/editor-angie-sdk';
 
 export {
 	McpServer,
@@ -24,7 +19,7 @@ export { createSampler } from './sampler';
 export { toolPrompts } from './utils/prompt-builder';
 export { ANGIE_MODEL_PREFERENCES, ANGIE_REQUIRED_RESOURCES, type AngieModelPreferences } from './angie-annotations';
 export { getActiveChatInfo, type ActiveChatInfo } from './utils/get-active-chat-info';
-export { hasLoadedEditorAngie, openAngieInAgentMode, openAngieInAskMode } from './utils/open-angie-in-ask-mode';
+export { hasLoadedEditorAngie } from './utils/open-loaded-editor-angie';
 export type {
 	AngieState,
 	EditorAngieWindowHost,
