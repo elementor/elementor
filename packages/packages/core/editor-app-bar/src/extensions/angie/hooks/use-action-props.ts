@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { AngieInteractionMode } from '@elementor/editor-angie-sdk';
 import { dismissNotification, notify } from '@elementor/editor-notifications';
 import { AngieIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
@@ -24,7 +23,6 @@ export function useActionProps() {
 
 			await openAngie( {
 				prompt: '',
-				mode: AngieInteractionMode.ASK,
 			} );
 		} catch {
 			notify( {

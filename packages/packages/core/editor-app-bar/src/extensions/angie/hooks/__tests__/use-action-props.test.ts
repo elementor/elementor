@@ -65,7 +65,6 @@ describe( 'useAngieActionProps', () => {
 			expect( openAngie ).toHaveBeenCalledWith(
 				expect.objectContaining( {
 					prompt: '',
-					mode: 'ask',
 				} )
 			);
 		}

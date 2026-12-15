@@ -22,6 +22,8 @@ import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
 	getAdminAngieSdkState,
+	getSharedAngieWidgetConfig,
+	SHARED_ANGIE_INSTANCE_ID,
 	SHARED_SDK_STATE_KEY,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
 import { enableEndSideResize, injectEndSideStyles } from './end-side-sidebar';
@@ -34,6 +36,8 @@ const SIDEBAR_ACTIVE_CLASS = 'angie-sidebar-active';
 const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
 const getSdkState = () => getAdminAngieSdkState();
+
+const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
 
 const saveSidebarState = ( isOpen ) => {
 	writeSidebarState( isOpen );
@@ -66,6 +70,9 @@ const bootSdk = () => {
 		const sdk = ensureAdminAngieSdk();
 
 		await sdk.loadSidebarV2( {
+			host: {
+				instanceId: SHARED_ANGIE_INSTANCE_ID,
+			},
 			container: {
 				layout: LAYOUT_SIDEBAR,
 				styleTheme: 'wordpress',
@@ -76,11 +83,7 @@ const bootSdk = () => {
 			callbacks: {
 				onToggle: saveSidebarState,
 			},
-			widgetConfig: {
-				localServers: {
-					skipLoading: true,
-				},
-			},
+			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 		} );
 
 		enableEndSideResize();
