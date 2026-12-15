@@ -86,7 +86,9 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 	interactions: ( { elementId }: InteractionsHeaderProps ) =>
 		withUserRequest( `Edit interactions on element ${ elementId }.` ),
 	namedImage: ( elementId: string, bind: string ) =>
-		withUserRequest( `Create or change image "${ bind }" in element ${ elementId }.` ),
+		withUserRequest(
+			`Create or change image "${ sanitizeAngiePromptQuotedLabel( bind ) }" in element ${ elementId }.`
+		),
 	siteContentActiveDocument: ( { postId, postType, title }: SiteContentActiveDocumentPromptParams ) =>
 		withUserRequest(
 			`Edit ${ postType } "${ sanitizeAngiePromptQuotedLabel( title ) }" (document ID ${ postId }).`

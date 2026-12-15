@@ -28,6 +28,14 @@ describe( 'ANGIE_PROMPTS', () => {
 		expect( prompt ).toBe( `Create or change image "logo" in element ${ ELEMENT_ID }.\n\nI want to: ` );
 	} );
 
+	it( 'sanitizes quotes and newlines in the named image bind', () => {
+		// Act
+		const prompt = ANGIE_PROMPTS.namedImage( ELEMENT_ID, 'my "logo"\nalt' );
+
+		// Assert
+		expect( prompt ).toBe( `Create or change image "my 'logo' alt" in element ${ ELEMENT_ID }.\n\nI want to: ` );
+	} );
+
 	it( 'builds the background image prompt', () => {
 		// Act
 		const prompt = ANGIE_PROMPTS.backgroundImage( ELEMENT_ID );
