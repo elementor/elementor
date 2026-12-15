@@ -17,8 +17,7 @@ import { __ } from '@wordpress/i18n';
 
 import type { ElementInteractions } from '../types';
 import { isSupportedInteractionItem } from '../utils/is-supported-interaction-item';
-import { createString } from '../utils/prop-value-utils';
-import { generateTempInteractionId } from '../utils/temp-id-utils';
+import { regenerateInteractionIds } from '../utils/regenerate-interaction-ids';
 import { getClipboardElements } from './get-clipboard-elements';
 
 function isAtomicContainer( container: V1Element ): boolean {
@@ -61,18 +60,6 @@ function normalizeClipboardInteractions( raw: V1ElementModelProps[ 'interactions
 	}
 
 	return payload;
-}
-
-function regenerateInteractionIds( interactions: ElementInteractions ): ElementInteractions {
-	const cloned = structuredClone( interactions ) as ElementInteractions;
-
-	cloned.items?.forEach( ( item ) => {
-		if ( item.$$type === 'interaction-item' && item.value ) {
-			item.value.interaction_id = createString( generateTempInteractionId() );
-		}
-	} );
-
-	return cloned;
 }
 
 export function initPasteInteractionsCommand() {
