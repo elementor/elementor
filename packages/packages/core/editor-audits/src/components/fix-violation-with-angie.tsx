@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';
+import { hasLoadedEditorAngie, isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';
 import { AngieIcon } from '@elementor/icons';
 import { Button, IconButton, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -19,7 +19,7 @@ export default function FixViolationWithAngie( { audit, prompt, panelZIndex, var
 		return null;
 	}
 
-	const label = __( 'Fix with Angie', 'elementor' );
+	const label = hasLoadedEditorAngie() ? __( 'Fix with AI', 'elementor' ) : __( 'Fix with Angie', 'elementor' );
 	const href = `#angie-prompt=${ encodeURIComponent( prompt ) }`;
 
 	const handleClick = ( event: React.MouseEvent< HTMLAnchorElement > ) => {

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { isAngieAvailable, saveAngieConsent, sendPromptToAngie } from '@elementor/editor-mcp';
+import { hasLoadedEditorAngie, isAngieAvailable, saveAngieConsent, sendPromptToAngie } from '@elementor/editor-mcp';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { trackEvent } from '@elementor/events';
 import { XIcon } from '@elementor/icons';
@@ -99,10 +99,15 @@ function CreateWidgetModal( { entryPoint, onClose }: CreateWidgetModalProps ) {
 									{ __( 'widgets and more', 'elementor' ) }
 								</Typography>
 								<Typography variant="body2" fontWeight={ 500 }>
-									{ __(
-										'Ask Angie to build pages, layouts, widgets, and more directly in Elementor.',
-										'elementor'
-									) }
+									{ hasLoadedEditorAngie()
+										? __(
+												'Ask the AI Assistant to build pages, layouts, widgets, and more directly in Elementor.',
+												'elementor'
+										  )
+										: __(
+												'Ask Angie to build pages, layouts, widgets, and more directly in Elementor.',
+												'elementor'
+										  ) }
 								</Typography>
 								<FormControlLabel
 									control={

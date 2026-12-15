@@ -5,6 +5,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { CreateWidget } from '../create-widget';
 
 const mockIsAngieAvailable = jest.fn();
+const mockHasLoadedEditorAngie = jest.fn( () => false );
 const mockTrackEvent = jest.fn();
 const mockSaveAngieConsent = jest.fn();
 const mockSendPromptToAngie = jest.fn();
@@ -14,6 +15,7 @@ jest.mock( '@elementor/editor-mcp', () => {
 	return {
 		toolPrompts,
 		isAngieAvailable: () => mockIsAngieAvailable(),
+		hasLoadedEditorAngie: () => mockHasLoadedEditorAngie(),
 		saveAngieConsent: ( ...args: unknown[] ) => mockSaveAngieConsent( ...args ),
 		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
@@ -91,6 +93,22 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			} );
 
 			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
+		} );
+
+		it.each( [
+			{ scenario: 'without the Angie SDK', sdkLoaded: false, text: 'Ask Angie to build pages' },
+			{ scenario: 'with the Angie SDK loaded', sdkLoaded: true, text: 'Ask the AI Assistant to build pages' },
+		] )( 'shows the right modal copy $scenario', ( { sdkLoaded, text } ) => {
+			mockIsAngieAvailable.mockReturnValue( false );
+			mockHasLoadedEditorAngie.mockReturnValue( sdkLoaded );
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'Build me a widget', entry_point: 'top_bar_icon' } );
+			} );
+
+			expect( screen.getByRole( 'dialog' ) ).toHaveTextContent( text );
+			mockHasLoadedEditorAngie.mockReturnValue( false );
 		} );
 	} );
 

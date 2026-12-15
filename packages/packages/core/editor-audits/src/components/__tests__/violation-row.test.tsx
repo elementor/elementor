@@ -30,6 +30,7 @@ jest.mock( '@elementor/editor-mcp', () => {
 	return {
 		toolPrompts,
 		isAngieAvailable: () => mockIsAngieAvailable(),
+		hasLoadedEditorAngie: () => false,
 		sendPromptToAngie: jest.fn(),
 	};
 } );
