@@ -151,33 +151,30 @@ export default class InlineEditingReplacement extends ReplacementBase {
 	}
 
 	setContentValue( value: string | null ) {
-		const settingKey = this.getInlineEditablePropertyName();
-		const valueToSave = this.createContentPropValue( value );
-
-		undoable(
-			{
-				do: () => {
-					const prevValue = this.getInlineEditablePropValue();
-
-					this.runCommand( settingKey, valueToSave );
-
-					return prevValue;
-				},
-				undo: ( _, prevValue ) => {
-					this.runCommand( settingKey, prevValue ?? null );
-				},
-			},
-			{
-				title: getElementLabel( this.id ),
-				// translators: %s is the name of the property that was edited.
-				subtitle: __( '%s edited', 'elementor' ).replace(
-					'%s',
-					this.getInlineEditablePropTypeKey() ?? 'Inline editing'
-				),
-				debounce: { wait: HISTORY_DEBOUNCE_WAIT },
-			}
-		)();
+		this.undoableSetContent( { valueToSave: this.createContentPropValue( value ) } );
 	}
+
+	private undoableSetContent = undoable(
+		{
+			do: ( { valueToSave }: { valueToSave: PropValue } ) => {
+				const prevValue = this.getInlineEditablePropValue();
+
+				this.runCommand( this.getInlineEditablePropertyName(), valueToSave );
+
+				return prevValue;
+			},
+			undo: ( _, prevValue ) => {
+				this.runCommand( this.getInlineEditablePropertyName(), prevValue ?? null );
+			},
+		},
+		{
+			title: () => getElementLabel( this.id ),
+			// translators: %s is the name of the property that was edited.
+			subtitle: () =>
+				__( '%s edited', 'elementor' ).replace( '%s', this.getInlineEditablePropTypeKey() ?? 'Inline editing' ),
+			debounce: { wait: HISTORY_DEBOUNCE_WAIT },
+		}
+	);
 
 	getInlineEditablePropTypeKey() {
 		const propType = this.getInlineEditablePropType();
