@@ -25,6 +25,8 @@ use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Scripts;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Styles_Registrar;
 use Elementor\Plugin;
 
@@ -122,6 +124,8 @@ class Module extends BaseModule {
 		( new Legacy_Panel_Widgets() )->register_hooks();
 		( new Definition_Code_Effects( fn () => $this->get_registry() ) )->register_hooks();
 		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
+		( new Widget_Render_Settings( $this->get_core_widgets() ) )->register_hooks();
+		( new Widget_Scripts( $this->get_core_widgets() ) )->register_hooks();
 
 		add_filter(
 			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,

@@ -16,16 +16,23 @@ use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Interactions\Validation;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
+
 class Test_Template_Interactions extends Elementor_Test_Base {
 	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const LABEL_PATH = 'template.elements.1';
 	const LABEL_INDEX = 1;
+	const STORED_INTERACTION_ID = '12-abc-1';
+	const OLD_SCHEMA_VERSION = 0;
+	const ITEM_COUNT = 4;
+	const REPEATER_ID = 'items';
 
 	private Widget_Definition_Validator $validator;
 
@@ -121,6 +128,49 @@ class Test_Template_Interactions extends Elementor_Test_Base {
 		$this->assertSame( $envelope, $result->unwrap()['template']['elements'][ self::LABEL_INDEX ]['interactions'] );
 	}
 
+	public function test_validate__gives_a_stored_envelope_the_current_schema_version() {
+		// Arrange.
+		$envelope = $this->stored_envelope( self::STORED_INTERACTION_ID );
+		$envelope['version'] = self::OLD_SCHEMA_VERSION;
+		$definition = $this->with_label_interactions( $envelope );
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+		$this->assertSame(
+			Interactions_Schema::get_interactions_schema()['version'],
+			$result->unwrap()['template']['elements'][ self::LABEL_INDEX ]['interactions']['version']
+		);
+	}
+
+	public function test_insert__gives_every_copy_and_repeater_item_its_own_interaction_ids() {
+		// Arrange.
+		$definition = Composite_Widgets_Registry_Factory::repeater_definition();
+		$items = &$definition['template']['elements'][0]['elements'];
+
+		foreach ( array_keys( $items ) as $index ) {
+			$items[ $index ]['elements'][0]['interactions'] = $this->stored_envelope( self::STORED_INTERACTION_ID );
+		}
+
+		unset( $items );
+
+		$registered = $this->validator->validate( $definition )->unwrap();
+		$factory = new Widget_Instance_Factory();
+		$item_counts = [ self::REPEATER_ID => self::ITEM_COUNT ];
+
+		// Act.
+		$copies = [ $factory->create( $registered, $item_counts ), $factory->create( $registered, $item_counts ) ];
+
+		// Assert.
+		$ids = array_merge( ...array_map( [ $this, 'collect_interaction_ids' ], $copies ) );
+
+		$this->assertCount( self::ITEM_COUNT * count( $copies ), $ids );
+		$this->assertSame( $ids, array_unique( $ids ) );
+		$this->assertNotContains( self::STORED_INTERACTION_ID, $ids );
+	}
+
 	public function test_validate__rejects_an_invalid_envelope_item() {
 		// Arrange.
 		$definition = $this->with_label_interactions( [
@@ -171,6 +221,35 @@ class Test_Template_Interactions extends Elementor_Test_Base {
 
 		$this->assertCount( 2, array_filter( $ids ) );
 		$this->assertNotSame( $ids[0], $ids[1] );
+	}
+
+	/**
+	 * A stored envelope as a site widget brings it from a page: resolved items that keep their page ids.
+	 */
+	private function stored_envelope( string $interaction_id ): array {
+		$node = [];
+		$index = [ 'node' => &$node ];
+
+		( new Interactions_Applier() )->apply( $index, [ 'node' => [ $this->fade_in() ] ] );
+
+		$node['interactions']['items'][0]['value']['interaction_id'] = [
+			'$$type' => 'string',
+			'value' => $interaction_id,
+		];
+
+		return $node['interactions'];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function collect_interaction_ids( array $element ): array {
+		$ids = array_map(
+			fn ( array $item ) => $item['value']['interaction_id']['value'] ?? null,
+			$element['interactions']['items'] ?? []
+		);
+
+		return array_merge( $ids, ...array_map( [ $this, 'collect_interaction_ids' ], $element['elements'] ?? [] ) );
 	}
 
 	private function get_label_interaction_id( array $root ): ?string {

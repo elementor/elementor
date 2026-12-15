@@ -8,7 +8,7 @@ jest.mock( '@elementor/editor-mcp', () => ( {
 	...jest.requireActual( '@elementor/editor-mcp' ),
 	hasLoadedEditorAngie: () => false,
 	isAngieAvailable: () => false,
-	openAngieInAskMode: jest.fn(),
+	sendPromptToAngie: jest.fn(),
 } ) );
 
 type GuidedToursWindow = Window & { elementorGuidedToursConfig?: unknown };
