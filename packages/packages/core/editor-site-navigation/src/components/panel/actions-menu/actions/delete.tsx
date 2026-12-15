@@ -13,7 +13,7 @@ import {
 } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { postTypesMap } from '../../../../api/post';
+import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { usePostActions } from '../../../../hooks/use-posts-actions';
 import { type Post } from '../../../../types';
@@ -58,7 +58,7 @@ export function DeleteDialog( { post, onClose }: { post: Post; onClose: () => vo
 	/* translators: %s: Post title. */
 	const dialogTitle = sprintf( __( 'Delete "%s"?', 'elementor' ), post.title.rendered );
 
-	const dialogBody = postTypesMap[ type ].deleteDialogBody;
+	const dialogBody = getSiteContentType( type ).messages.deleteDialogBody;
 
 	const deletePage = async () => {
 		try {

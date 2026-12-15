@@ -1,5 +1,6 @@
 import { cloneElementTree, type V1ElementData, type V1ElementModelProps } from '@elementor/editor-elements';
 
+import { withOwnInteractionIds } from './interactions/with-own-interaction-ids';
 import { type CompositeWidgetDefinition, type CompositeWidgetTemplateNode } from './types';
 import { getDefaultPresetValues, PRESETS_VALUES_KEY } from './widget-styles/preset-values';
 
@@ -26,7 +27,9 @@ export function prepareRepeaterItemForInsert( prototype: CompositeWidgetTemplate
 }
 
 function cloneTemplateNode( node: CompositeWidgetTemplateNode ): V1ElementData {
-	return cloneElementTree( structuredClone( node ) as Partial< V1ElementModelProps > ) as V1ElementData;
+	const clone = cloneElementTree( structuredClone( node ) as Partial< V1ElementModelProps > ) as V1ElementData;
+
+	return withOwnInteractionIds( clone );
 }
 
 function lockPartsRecursive( element: V1ElementData ): V1ElementData {

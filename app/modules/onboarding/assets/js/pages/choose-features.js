@@ -6,7 +6,7 @@ import Layout from '../components/layout/layout';
 import PageContentLayout from '../components/layout/page-content-layout';
 import useButtonAction from '../utils/use-button-action';
 import { OnboardingContext } from '../context/context';
-import { getNextStep } from '../utils/flow';
+import { getNextStep, isChoosePathFlow } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 
 export default function ChooseFeatures() {
@@ -71,14 +71,20 @@ export default function ChooseFeatures() {
 				OnboardingEventTracking.trackProFeaturesSelected( selectedFeatures, false );
 				OnboardingEventTracking.sendStepEndState( 3 );
 
-				setAjax( {
-					data: {
-						action: 'elementor_save_onboarding_features',
-						data: JSON.stringify( {
-							features: selectedFeatures,
-						} ),
-					},
-				} );
+				// Only save when something is selected. selectedFeatures resets to
+				// empty on remount (e.g. after navigating Back here), and an empty
+				// but shaped payload still clears the saved option server-side, so
+				// skipping with nothing selected must not overwrite an earlier save.
+				if ( isFeatureSelected( selectedFeatures ) ) {
+					setAjax( {
+						data: {
+							action: 'elementor_save_onboarding_features',
+							data: JSON.stringify( {
+								features: selectedFeatures,
+							} ),
+						},
+					} );
+				}
 
 				handleAction( 'skipped' );
 			},
@@ -115,6 +121,8 @@ export default function ChooseFeatures() {
 				title={ pageHeading }
 				actionButton={ actionButton }
 				skipButton={ skipButton }
+				backButton={ isChoosePathFlow() }
+				pageId={ pageId }
 			>
 				<p>
 					{ pageSubheading }
