@@ -454,4 +454,24 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		// Assert.
 		$this->assertSame( [ 'code_effect_requires_unfiltered_html' ], $codes );
 	}
+
+	public function test_apply__keeps_stored_selected_when_fewer_options_are_sent_without_unfiltered_html() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-fewer', 2, [ 'Alpha', 'Beta', 'Gamma' ] );
+		$interaction = $this->code_effect_interaction(
+			[
+				$this->code_option( 'Alpha' ),
+				$this->code_option( 'Beta' ),
+			],
+			null,
+			'int-fewer'
+		);
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-fewer' => $stored ], false );
+
+		// Assert.
+		$this->assertSame( [ 'code_effect_requires_unfiltered_html' ], $codes );
+		$this->assertSame( 2, $this->selected_index( $index ) );
+	}
 }
