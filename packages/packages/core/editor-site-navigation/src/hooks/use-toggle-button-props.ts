@@ -10,7 +10,8 @@ export function useToggleButtonProps(): ToggleActionProps {
 	const { open, close } = usePanelActions();
 
 	return {
-		title: __( 'Pages', 'elementor' ),
+		id: 'e-editor-site-content',
+		title: __( 'Site content', 'elementor' ),
 		icon: PagesIcon,
 		onClick: () => {
 			const extendedWindow = window as unknown as ExtendedWindow;

@@ -25,6 +25,16 @@ export default class extends Marionette.ItemView {
 			this.trackResultSelect();
 
 			// Open elementor-app URLs in the app overlay instead of navigating away.
+			const event = this.model.get( 'event' );
+
+			if ( event ) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				$e.run( 'finder/close' );
+				window.dispatchEvent( new CustomEvent( event.name, { detail: event.detail } ) );
+				return;
+			}
+
 			const url = this.model.get( 'url' ) || '';
 			if ( url.includes( 'page=elementor-app' ) && window.$e ) {
 				e.preventDefault();

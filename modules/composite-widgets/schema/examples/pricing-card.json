@@ -3,38 +3,13 @@
 	"version": 1,
 	"source": "code",
 	"title": "Pricing card",
+	"description": "Pricing plan card with a plan name, price, feature list and a call-to-action button.",
 	"icon": "eicon-price-table",
 	"category": "v4-elements",
 	"detachable": true,
 	"template": {
 		"elType": "e-flexbox",
 		"part": "root",
-		"settings": {
-			"classes": { "$$type": "classes", "value": [ "local-root" ] }
-		},
-		"styles": {
-			"local-root": {
-				"id": "local-root",
-				"type": "class",
-				"label": "local",
-				"variants": [
-					{
-						"meta": { "breakpoint": "desktop", "state": null },
-						"props": {
-							"flex-direction": { "$$type": "string", "value": "column" },
-							"gap": { "$$type": "size", "value": { "size": 16, "unit": "px" } },
-							"padding": { "$$type": "size", "value": { "size": 32, "unit": "px" } }
-						}
-					},
-					{
-						"meta": { "breakpoint": "mobile", "state": null },
-						"props": {
-							"padding": { "$$type": "size", "value": { "size": 20, "unit": "px" } }
-						}
-					}
-				]
-			}
-		},
 		"elements": [
 			{
 				"elType": "widget",
@@ -63,49 +38,10 @@
 			{
 				"elType": "e-flexbox",
 				"part": "features",
-				"settings": {
-					"classes": { "$$type": "classes", "value": [ "local-features" ] }
-				},
-				"styles": {
-					"local-features": {
-						"id": "local-features",
-						"type": "class",
-						"label": "local",
-						"variants": [
-							{
-								"meta": { "breakpoint": "desktop", "state": null },
-								"props": {
-									"flex-direction": { "$$type": "string", "value": "column" },
-									"gap": { "$$type": "size", "value": { "size": 8, "unit": "px" } }
-								}
-							}
-						]
-					}
-				},
 				"elements": [
 					{
 						"elType": "e-flexbox",
 						"part": "feature",
-						"settings": {
-							"classes": { "$$type": "classes", "value": [ "local-feature" ] }
-						},
-						"styles": {
-							"local-feature": {
-								"id": "local-feature",
-								"type": "class",
-								"label": "local",
-								"variants": [
-									{
-										"meta": { "breakpoint": "desktop", "state": null },
-										"props": {
-											"flex-direction": { "$$type": "string", "value": "row" },
-											"align-items": { "$$type": "string", "value": "center" },
-											"gap": { "$$type": "size", "value": { "size": 8, "unit": "px" } }
-										}
-									}
-								]
-							}
-						},
 						"elements": [
 							{ "elType": "widget", "widgetType": "e-svg", "part": "feature_icon" },
 							{
@@ -121,26 +57,6 @@
 					{
 						"elType": "e-flexbox",
 						"part": "feature",
-						"settings": {
-							"classes": { "$$type": "classes", "value": [ "local-feature" ] }
-						},
-						"styles": {
-							"local-feature": {
-								"id": "local-feature",
-								"type": "class",
-								"label": "local",
-								"variants": [
-									{
-										"meta": { "breakpoint": "desktop", "state": null },
-										"props": {
-											"flex-direction": { "$$type": "string", "value": "row" },
-											"align-items": { "$$type": "string", "value": "center" },
-											"gap": { "$$type": "size", "value": { "size": 8, "unit": "px" } }
-										}
-									}
-								]
-							}
-						},
 						"elements": [
 							{ "elType": "widget", "widgetType": "e-svg", "part": "feature_icon" },
 							{
@@ -206,47 +122,103 @@
 		}
 	],
 	"style": {
-		"appearance": [
-			{
-				"id": "card_style",
-				"label": "Card style",
-				"options": [
+		"defaults": {
+			"root": {
+				"variants": [
 					{
-						"id": "plain",
-						"label": "Plain",
-						"set": [
-							{
-								"part": "root",
-								"style": {
-									"desktop": {
-										"border-style": { "$$type": "string", "value": "none" }
-									}
-								}
-							}
-						]
+						"meta": { "breakpoint": "desktop", "state": null },
+						"props": {
+							"flex-direction": { "$$type": "string", "value": "column" },
+							"gap": { "$$type": "size", "value": { "size": 16, "unit": "px" } },
+							"padding": { "$$type": "size", "value": { "size": 32, "unit": "px" } }
+						}
 					},
 					{
-						"id": "card",
-						"label": "Card",
-						"set": [
+						"meta": { "breakpoint": "mobile", "state": null },
+						"props": {
+							"padding": { "$$type": "size", "value": { "size": 20, "unit": "px" } }
+						}
+					}
+				]
+			},
+			"features": {
+				"variants": [
+					{
+						"meta": { "breakpoint": "desktop", "state": null },
+						"props": {
+							"flex-direction": { "$$type": "string", "value": "column" },
+							"gap": { "$$type": "size", "value": { "size": 8, "unit": "px" } }
+						}
+					}
+				]
+			},
+			"feature": {
+				"variants": [
+					{
+						"meta": { "breakpoint": "desktop", "state": null },
+						"props": {
+							"flex-direction": { "$$type": "string", "value": "row" },
+							"align-items": { "$$type": "string", "value": "center" },
+							"gap": { "$$type": "size", "value": { "size": 8, "unit": "px" } }
+						}
+					}
+				]
+			}
+		},
+		"sections": [
+			{
+				"section": "Card",
+				"fields": [
+					{
+						"id": "card_style",
+						"label": "Card style",
+						"default": "plain",
+						"options": [
 							{
-								"part": "root",
-								"style": {
-									"desktop": {
-										"border-style": { "$$type": "string", "value": "solid" },
-										"border-width": { "$$type": "size", "value": { "size": 1, "unit": "px" } },
-										"border-color": { "$$type": "color", "value": "#e0e0e0" },
-										"border-radius": { "$$type": "size", "value": { "size": 12, "unit": "px" } }
+								"id": "plain",
+								"label": "Plain",
+								"styles": {
+									"root": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"border-style": { "$$type": "string", "value": "none" }
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "card",
+								"label": "Card",
+								"styles": {
+									"root": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"border-style": { "$$type": "string", "value": "solid" },
+													"border-width": { "$$type": "size", "value": { "size": 1, "unit": "px" } },
+													"border-color": { "$$type": "color", "value": "#e0e0e0" },
+													"border-radius": { "$$type": "size", "value": { "size": 12, "unit": "px" } }
+												}
+											}
+										]
 									}
 								}
 							}
 						]
 					}
 				]
+			},
+			{
+				"section": "Quick edit",
+				"fields": [
+					{ "label": "Align items", "style_prop": "align-items", "targets": [ "root", "features", "feature" ] }
+				]
 			}
-		],
-		"quick_edit": [
-			{ "label": "Align items", "style_prop": "align-items", "targets": [ "root", "features", "feature" ] }
 		]
 	}
 }

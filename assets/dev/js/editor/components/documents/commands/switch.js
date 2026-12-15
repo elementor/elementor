@@ -4,7 +4,7 @@ export class Switch extends $e.modules.CommandBase {
 	}
 
 	apply( args ) {
-		const { id, mode, onClose, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false } = args;
+		const { id, mode, onClose, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false, shouldKeepPanel = false } = args;
 
 		if ( setAsInitial ) {
 			// Will be removed by the attach-preview after the iframe has loaded.
@@ -16,6 +16,7 @@ export class Switch extends $e.modules.CommandBase {
 			mode,
 			onClose,
 			selector: args.selector,
+			shouldKeepPanel,
 		} )
 			.then( () => {
 				return $e.run( 'editor/documents/open', { id, shouldScroll, shouldNavigateToDefaultRoute, selector: args.selector, setAsInitial } );

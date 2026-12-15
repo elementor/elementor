@@ -10,6 +10,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Base\Array_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Base\Object_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Union_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Components\PropTypes\Component_Override_Parser;
 use Elementor\Modules\Components\PropTypes\Overridable_Prop_Type;
 use Elementor\Modules\Components\PropTypes\Override_Prop_Type;
@@ -124,10 +125,35 @@ class Migrations_Orchestrator {
 		}
 	}
 
+	/**
+	 * Migrates data that isn't stored as an entity (no migrations cache, no save step),
+	 * for example composite widget templates registered from code.
+	 *
+	 * Always uses the bundled manifest: without a per-entity cache, the remote rollback loader
+	 * would repeat its uncached operation requests on every call.
+	 *
+	 * @param array $data Data structure to migrate, modified by reference
+	 * @return bool Whether anything changed
+	 */
+	public function migrate_data( array &$data ): bool {
+		$this->loader = $this->get_bundled_loader();
+
+		try {
+			return $this->walk_and_migrate( $data, [] );
+		} catch ( \Exception $e ) {
+			Logger::warning( 'Migration failed', [
+				'error' => $e->getMessage(),
+			] );
+
+			return false;
+		}
+	}
+
 	private function walk_and_migrate( array &$data, array $path ): bool {
 		$has_changes = false;
 
 		Schema_Resolver::update_widget_context( $data );
+		Schema_Resolver::update_widget_marker_context( $data, $path );
 
 		if ( $this->handle_widget_key_migrations( $data, $path ) ) {
 			$has_changes = true;
@@ -361,6 +387,14 @@ class Migrations_Orchestrator {
 		return $this->get_local_loader();
 	}
 
+	private function get_bundled_loader(): Migrations_Loader {
+		if ( $this->migrations_path ) {
+			return Migrations_Loader::make( $this->migrations_path );
+		}
+
+		return $this->get_local_loader();
+	}
+
 	private function get_local_loader(): Migrations_Loader {
 		if ( null === $this->local_loader ) {
 			$this->local_loader = Migrations_Loader::make( self::get_local_migrations_path() );
@@ -397,10 +431,12 @@ class Migrations_Orchestrator {
 			function( $migrated_data ) use ( $document ) {
 				$document->delete_meta( Document::CACHE_META_KEY );
 
-				$document->update_json_meta(
-					Document::ELEMENTOR_DATA_META_KEY,
-					$migrated_data
-				);
+				Custom_Attributes_Trust::with_last_editor_preserved( function() use ( $document, $migrated_data ) {
+					$document->update_json_meta(
+						Document::ELEMENTOR_DATA_META_KEY,
+						$migrated_data
+					);
+				} );
 
 				do_action( 'elementor/document/after_migrate', $document, $migrated_data );
 			}

@@ -3,6 +3,7 @@ export * from './border-radius';
 export * from './border-width';
 export * from './classes';
 export * from './color';
+export * from './cursor';
 export * from './flex';
 export * from './font-family';
 export * from './image';

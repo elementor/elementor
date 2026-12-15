@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { type SecondaryBarConfig } from '../../types';
 import { SecondaryBar } from '../secondary-bar';
@@ -17,6 +17,10 @@ const createConfig = ( overrides: Partial< SecondaryBarConfig > = {} ): Secondar
 
 const addons = [ { id: 'dev-tools', label: 'Dev Tools', url: '/dev-tools' } ];
 
+const getFinderDivider = ( finder: HTMLElement ) =>
+	// eslint-disable-next-line testing-library/no-node-access
+	finder.parentElement?.querySelector( '[aria-hidden="true"]' ) ?? null;
+
 describe( '<SecondaryBar />', () => {
 	afterEach( () => {
 		delete window.$e;
@@ -31,6 +35,24 @@ describe( '<SecondaryBar />', () => {
 		expect( screen.getByRole( 'link', { name: 'Settings' } ) ).toHaveAttribute( 'href', '/settings' );
 		expect( screen.getByRole( 'link', { name: 'Settings' } ) ).toHaveAttribute( 'aria-current', 'page' );
 		expect( screen.getByRole( 'link', { name: 'Tools' } ) ).not.toHaveAttribute( 'aria-current' );
+	} );
+
+	it( 'should render the tag of a tab inside its link', () => {
+		// Arrange
+		const tabs = [
+			{ id: 'readiness-score', label: 'Readiness Score', url: '/readiness', is_active: true, tag: 'Beta' },
+			{ id: 'tools', label: 'Tools', url: '/tools', is_active: false },
+		];
+
+		// Act
+		render( <SecondaryBar config={ createConfig( { tabs } ) } /> );
+
+		// Assert
+		expect(
+			within( screen.getByRole( 'link', { name: /Readiness Score/ } ) ).getByText( 'Beta' )
+		).toBeInTheDocument();
+		expect( within( screen.getByRole( 'link', { name: 'Tools' } ) ).queryByText( 'Beta' ) ).not.toBeInTheDocument();
+		expect( screen.getAllByText( 'Beta' ) ).toHaveLength( 1 );
 	} );
 
 	it( 'should keep all tabs reachable with Tab when none is active', () => {
@@ -102,11 +124,85 @@ describe( '<SecondaryBar />', () => {
 		expect( () => fireEvent.click( screen.getByRole( 'button', { name: 'Finder' } ) ) ).not.toThrow();
 	} );
 
+	it( 'should render the finder divider when addons are shown', () => {
+		// Act
+		render( <SecondaryBar config={ createConfig( { addons } ) } /> );
+
+		// Assert
+		const finder = screen.getByRole( 'button', { name: 'Finder' } );
+
+		expect( finder ).toBeInTheDocument();
+		expect( getFinderDivider( finder ) ).toBeInTheDocument();
+	} );
+
+	it( 'should render the finder divider even when there are no addons', () => {
+		// Act
+		render( <SecondaryBar config={ createConfig( { addons: [] } ) } /> );
+
+		// Assert
+		const finder = screen.getByRole( 'button', { name: 'Finder' } );
+
+		expect( finder ).toBeInTheDocument();
+		expect( getFinderDivider( finder ) ).toBeInTheDocument();
+	} );
+
 	it( 'should hide Finder when it is not available', () => {
 		// Act
 		render( <SecondaryBar config={ createConfig( { is_finder_available: false } ) } /> );
 
 		// Assert
 		expect( screen.queryByRole( 'button', { name: 'Finder' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should hide icon actions when Finder and guided tours are unavailable', () => {
+		// Act
+		render( <SecondaryBar config={ createConfig( { is_finder_available: false, guided_tours: [] } ) } /> );
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Finder' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Guided tours' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should list the guided tours in a menu', async () => {
+		// Arrange
+		const guidedTours = {
+			ajax: { url: '/ajax', action: 'restart', nonce: 'nonce' },
+			items: [ { id: 'admin-navigation', label: 'Take a tour' } ],
+		};
+
+		render( <SecondaryBar config={ createConfig( { guided_tours: guidedTours } ) } /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Guided tours' } ) );
+
+		// Assert
+		expect( await screen.findByRole( 'menuitem', { name: 'Take a tour' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should not throw when restarting a tour fails', async () => {
+		// Arrange
+		const guidedTours = {
+			ajax: { url: '/ajax', action: 'restart', nonce: 'nonce' },
+			items: [ { id: 'admin-navigation', label: 'Take a tour' } ],
+		};
+		const fetchMock = jest.fn().mockRejectedValue( new Error( 'network' ) );
+		global.fetch = fetchMock;
+
+		render( <SecondaryBar config={ createConfig( { guided_tours: guidedTours } ) } /> );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Guided tours' } ) );
+
+		// Act
+		fireEvent.click( await screen.findByRole( 'menuitem', { name: 'Take a tour' } ) );
+
+		// Assert
+		await waitFor( () => expect( fetchMock ).toHaveBeenCalled() );
+	} );
+
+	it( 'should hide the guided tours button when there are no tours', () => {
+		// Act
+		render( <SecondaryBar config={ createConfig( { guided_tours: [] } ) } /> );
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Guided tours' } ) ).not.toBeInTheDocument();
 	} );
 } );

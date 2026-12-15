@@ -8,7 +8,7 @@ import { Effect } from '../components/controls/effect';
 import { EffectType } from '../components/controls/effect-type';
 import { Trigger } from '../components/controls/trigger';
 import { InteractionDetails } from '../components/interaction-details';
-import type { InteractionItemValue } from '../types';
+import type { CodeEffectFieldProps, InteractionItemValue } from '../types';
 import { extractExcludedBreakpoints } from '../utils/prop-value-utils';
 import { createInteractionItemValue } from './utils';
 
@@ -38,6 +38,10 @@ const getEffectCombobox = (): HTMLElement => {
 		return allComboboxes[ 1 ];
 	}
 };
+
+const mockCodeEffectControl = jest.fn( ( { interaction }: { interaction: InteractionItemValue } ) => (
+	<div aria-label="Code effect slot">{ interaction.interaction_id?.value }</div>
+) );
 
 describe( 'InteractionDetails', () => {
 	const mockOnChange = jest.fn();
@@ -103,7 +107,169 @@ describe( 'InteractionDetails', () => {
 				};
 			}
 
+			if ( type === 'codeEffect' ) {
+				return {
+					component: mockCodeEffectControl,
+				};
+			}
+
 			return null;
+		} );
+	} );
+
+	afterEach( () => {
+		delete window.ElementorInteractionsConfig;
+	} );
+
+	describe( 'Code effect', () => {
+		const enableCodeInteractions = ( enabled: boolean ) => {
+			window.ElementorInteractionsConfig = { codeInteractionsEnabled: enabled } as never;
+		};
+
+		it( 'should render the code effect slot with the interaction and hide the timing fields', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { effect: 'code', interactionId: 'code-1' } );
+
+			// Act
+			renderInteractionDetails( interaction );
+
+			// Assert
+			expect( screen.getByLabelText( 'Code effect slot' ) ).toHaveTextContent( 'code-1' );
+			[ 'Effect', 'Type', 'Direction', 'Easing', 'Duration', 'Delay', 'Replay', 'Repeat' ].forEach( ( label ) => {
+				expect( screen.queryByLabelText( `${ label } control` ) ).not.toBeInTheDocument();
+			} );
+		} );
+
+		it( 'should not render the code effect slot when the experiment is inactive', () => {
+			// Arrange
+			enableCodeInteractions( false );
+			const interaction = createInteractionItemValue( { effect: 'code' } );
+
+			// Act
+			renderInteractionDetails( interaction );
+
+			// Assert
+			expect( screen.queryByLabelText( 'Code effect slot' ) ).not.toBeInTheDocument();
+			expect( screen.getByLabelText( 'Duration control' ) ).toBeInTheDocument();
+		} );
+
+		it( 'should keep the regular fields when no code effect control is registered', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const { getInteractionsControl } = require( '../interactions-controls-registry' );
+			const registeredControl = getInteractionsControl.getMockImplementation();
+			getInteractionsControl.mockImplementation( ( type: string ) =>
+				'codeEffect' === type ? undefined : registeredControl( type )
+			);
+			const interaction = createInteractionItemValue( { effect: 'code' } );
+
+			// Act
+			renderInteractionDetails( interaction );
+
+			// Assert
+			expect( screen.queryByLabelText( 'Code effect slot' ) ).not.toBeInTheDocument();
+			expect( screen.getByLabelText( 'Duration control' ) ).toBeInTheDocument();
+		} );
+
+		it( 'should keep the code effect when the trigger changes', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { effect: 'code' } );
+			const codeEffect = { $$type: 'code-effect', value: {} };
+			interaction.animation.value.code_effect = codeEffect;
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.mouseDown( within( screen.getByLabelText( 'Trigger control' ) ).getByRole( 'combobox' ) );
+			fireEvent.click( screen.getByRole( 'option', { name: /scroll into view/i, hidden: true } ) );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.code_effect ).toEqual( codeEffect );
+		} );
+
+		it( 'should keep fires_event unchanged when the code effect changes', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { effect: 'code' } );
+			interaction.animation.value.fires_event = { $$type: 'string', value: 'ready' };
+			renderInteractionDetails( interaction );
+
+			// Act
+			const slotProps = mockCodeEffectControl.mock.calls.at( -1 )?.[ 0 ] as never as CodeEffectFieldProps;
+			slotProps.onChange( { $$type: 'code-effect', value: {} } );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.fires_event ).toEqual( { $$type: 'string', value: 'ready' } );
+		} );
+
+		it( 'should write the listened event through onEventChange', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { trigger: 'event', effect: 'code' } );
+			renderInteractionDetails( interaction );
+
+			// Act
+			const slotProps = mockCodeEffectControl.mock.calls.at( -1 )?.[ 0 ] as never as CodeEffectFieldProps;
+			slotProps.onEventChange?.( 'done' );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.event ).toEqual( { $$type: 'string', value: 'done' } );
+		} );
+
+		it( 'should drop the listened event when the trigger stops being event', () => {
+			// Arrange
+			enableCodeInteractions( true );
+			const interaction = createInteractionItemValue( { trigger: 'event', effect: 'code' } );
+			interaction.animation.value.event = { $$type: 'string', value: 'ready' };
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.mouseDown( within( screen.getByLabelText( 'Trigger control' ) ).getByRole( 'combobox' ) );
+			fireEvent.click( screen.getByRole( 'option', { name: /scroll into view/i, hidden: true } ) );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.event ).toBeUndefined();
+		} );
+	} );
+
+	describe( 'Code-only triggers', () => {
+		const CODE_ONLY_TRIGGER = 'drag';
+
+		beforeEach( () => {
+			window.ElementorInteractionsConfig = {
+				constants: { codeEffectOnlyTriggers: [ CODE_ONLY_TRIGGER ] },
+			} as never;
+		} );
+
+		it( 'should reset a code-only trigger when the effect changes to a non-code effect', () => {
+			// Arrange
+			const interaction = createInteractionItemValue( { trigger: CODE_ONLY_TRIGGER, effect: 'fade' } );
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.mouseDown( getEffectCombobox() );
+			fireEvent.click( screen.getByRole( 'option', { name: /slide/i, hidden: true } ) );
+
+			// Assert
+			expect( mockOnChange.mock.calls[ 0 ][ 0 ].trigger.value ).toBe( 'load' );
+		} );
+
+		it( 'should keep a code-only trigger when the effect stays code', () => {
+			// Arrange
+			const interaction = createInteractionItemValue( { trigger: CODE_ONLY_TRIGGER, effect: 'code' } );
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.mouseDown( within( screen.getByLabelText( 'Trigger control' ) ).getByRole( 'combobox' ) );
+			fireEvent.click( screen.getByRole( 'option', { name: /scroll into view/i, hidden: true } ) );
+
+			// Assert
+			expect( mockOnChange.mock.calls[ 0 ][ 0 ].trigger.value ).toBe( 'scrollIn' );
 		} );
 	} );
 
@@ -370,6 +536,25 @@ describe( 'InteractionDetails', () => {
 				size: 354,
 				unit: 'ms',
 			} );
+		} );
+
+		it( 'should keep the code effect when another field changes', () => {
+			// Arrange
+			const interaction = createInteractionItemValue( { effect: 'code', duration: 300 } );
+			const codeEffect = {
+				$$type: 'code-effect',
+				value: { options: { $$type: 'code-effect-options', value: [] } },
+			};
+			interaction.animation.value.code_effect = codeEffect;
+
+			renderInteractionDetails( interaction );
+
+			// Act
+			fireEvent.input( screen.getAllByRole( 'spinbutton' )[ 0 ], { target: { value: 354 } } );
+
+			// Assert
+			const updatedInteraction = mockOnChange.mock.calls[ 0 ][ 0 ];
+			expect( updatedInteraction.animation.value.code_effect ).toEqual( codeEffect );
 		} );
 
 		it( 'should call onChange when delay changes', () => {

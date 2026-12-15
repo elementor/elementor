@@ -1,0 +1,195 @@
+<?php
+
+namespace Elementor\Modules\CompositeWidgets\Definitions;
+
+use Elementor\Modules\AtomicWidgets\Controls\Base\Atomic_Control_Base;
+use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Prop_Types_Mapping;
+use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
+use Elementor\Modules\CompositeWidgets\Definitions\Builders\Style_Section;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+class Widget_Definition {
+	const SOURCE_CODE = 'code';
+	const SOURCE_SITE = 'site';
+	const ID_NAMESPACE_SEPARATOR = '/';
+	const DEFAULT_VERSION = 1;
+	const SETTINGS_KEY = 'settings';
+	const SETTINGS_SCHEMA_KEY = 'schema';
+	const SETTINGS_CONTROLS_KEY = 'controls';
+
+	private string $id;
+	private int $version = self::DEFAULT_VERSION;
+	private string $title = '';
+	private ?string $description = null;
+	private ?string $icon = null;
+	private ?string $category = null;
+	private ?bool $detachable = null;
+	private array $template = [];
+	private array $general = [];
+	private ?array $style = null;
+
+	/** @var array<string, array{variants: array}> */
+	private array $default_styles = [];
+
+	/** @var Style_Section[] */
+	private array $style_sections = [];
+
+	/** @var array<string, Prop_Type> */
+	private array $settings_schema = [];
+
+	/** @var Atomic_Control_Base[] */
+	private array $settings_controls = [];
+
+	/**
+	 * Ids are `<namespace>/<name>`; site widgets use the `site` namespace.
+	 */
+	public static function get_id_namespace( string $id ): string {
+		$separator_position = strpos( $id, self::ID_NAMESPACE_SEPARATOR );
+
+		return false === $separator_position ? '' : substr( $id, 0, $separator_position );
+	}
+
+	public static function is_site_namespace( string $id ): bool {
+		return self::SOURCE_SITE === self::get_id_namespace( $id );
+	}
+
+	public static function make( string $id ): self {
+		return new self( $id );
+	}
+
+	private function __construct( string $id ) {
+		$this->id = $id;
+	}
+
+	public function version( int $version ): self {
+		$this->version = $version;
+		return $this;
+	}
+
+	public function title( string $title ): self {
+		$this->title = $title;
+		return $this;
+	}
+
+	public function description( string $description ): self {
+		$this->description = $description;
+		return $this;
+	}
+
+	public function icon( string $icon ): self {
+		$this->icon = $icon;
+		return $this;
+	}
+
+	public function category( string $category ): self {
+		$this->category = $category;
+		return $this;
+	}
+
+	public function detachable( bool $detachable ): self {
+		$this->detachable = $detachable;
+		return $this;
+	}
+
+	public function template( array $template ): self {
+		$this->template = $template;
+		return $this;
+	}
+
+	public function general( array $general ): self {
+		$this->general = $general;
+		return $this;
+	}
+
+	public function style( array $style ): self {
+		$this->style = $style;
+		return $this;
+	}
+
+	public function default_style( string $part, Style_Definition $style ): self {
+		$this->default_styles[ $part ] = [
+			'variants' => $style->build( $part )['variants'],
+		];
+
+		return $this;
+	}
+
+	/**
+	 * Appends a section to the widget Style tab, after any given through `style()`.
+	 */
+	public function style_section( Style_Section $section ): self {
+		$this->style_sections[] = $section;
+
+		return $this;
+	}
+
+	/**
+	 * A widget-level setting: behavior configuration stored per copy on the root's widget marker and edited
+	 * through a General field targeting `{ setting: $key }`. The control is bound to `$key`.
+	 */
+	public function setting( string $key, Prop_Type $prop_type, Atomic_Control_Base $control ): self {
+		$this->settings_schema[ $key ] = $prop_type;
+		$this->settings_controls[] = $control;
+
+		return $this;
+	}
+
+	public function build(): array {
+		$definition = [
+			'id' => $this->id,
+			'version' => $this->version,
+			'source' => self::SOURCE_CODE,
+			'title' => $this->title,
+			'description' => $this->description,
+			'icon' => $this->icon,
+			'category' => $this->category,
+			'detachable' => $this->detachable,
+			'template' => $this->template,
+			'general' => $this->general,
+			'style' => $this->build_style(),
+			self::SETTINGS_KEY => $this->build_settings(),
+		];
+
+		return array_filter( $definition, fn ( $value ) => null !== $value );
+	}
+
+	/**
+	 * The schema gets dynamic tags the way element schemas do, without the rest of the props-schema filter
+	 * (component overrides, promotions), which is about elements.
+	 */
+	private function build_settings(): ?array {
+		if ( empty( $this->settings_schema ) ) {
+			return null;
+		}
+
+		return [
+			self::SETTINGS_SCHEMA_KEY => Dynamic_Prop_Types_Mapping::make()->get_extended_schema( $this->settings_schema ),
+			self::SETTINGS_CONTROLS_KEY => $this->settings_controls,
+		];
+	}
+
+	private function build_style(): ?array {
+		if ( empty( $this->default_styles ) && empty( $this->style_sections ) ) {
+			return $this->style;
+		}
+
+		$style = $this->style ?? [];
+
+		if ( ! empty( $this->default_styles ) ) {
+			$style['defaults'] = array_merge( $style['defaults'] ?? [], $this->default_styles );
+		}
+
+		if ( ! empty( $this->style_sections ) ) {
+			$style[ Style_Sections::SECTIONS_KEY ] = array_merge(
+				$style[ Style_Sections::SECTIONS_KEY ] ?? [],
+				array_map( fn ( Style_Section $section ) => $section->build(), $this->style_sections )
+			);
+		}
+
+		return $style;
+	}
+}

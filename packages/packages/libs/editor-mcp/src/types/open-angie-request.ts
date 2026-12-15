@@ -1,8 +1,9 @@
-import type { AngieInteractionMode, AngieTriggerRequest } from '@elementor-external/angie-sdk';
+import type { AngieTriggerRequest } from '@elementor/editor-angie-sdk';
+
+export type AngieState = 'plugin' | 'sdk' | 'promo' | 'hidden';
 
 export type OpenAngieCommonProperties = {
 	prompt: string;
-	mode: AngieInteractionMode;
 };
 
 export type OpenAngieSdkProperties = {
@@ -19,6 +20,7 @@ export type OpenAngieRequest = OpenAngieCommonProperties & {
 
 export type EditorAngieWindowHost = {
 	openAngie?: ( request: OpenAngieRequest ) => Promise< void > | void;
+	getAngieState?: () => AngieState;
 };
 
 declare global {

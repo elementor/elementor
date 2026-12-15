@@ -109,6 +109,7 @@ export {
 	type TimeUnit,
 } from './utils/size-control';
 export type { ToggleControlProps } from './controls/toggle-control';
+export type { ControlVariant } from './utils/types';
 export type { FontCategory } from './controls/font-family-control/font-family-control';
 export type { InlineEditorToolbarProps } from './components/inline-editor-toolbar';
 export type { V4PromotionData, V4PromotionKey } from './components/promotions/types';
@@ -137,7 +138,9 @@ export {
 	injectIntoRepeaterItemLabel,
 	injectIntoRepeaterItemActions,
 } from './components/control-repeater/locations';
-export { injectIntoInlineEditorToolbar } from './components/inline-editor-toolbar-locations';
+export { injectIntoControlHeader, type ControlHeaderProps } from './components/control-header-location';
+export { init } from './init';
+export { type AppPromotion } from './controls/app-promotion-trigger';
 
 // hooks
 export { useSyncExternalState } from './hooks/use-sync-external-state';

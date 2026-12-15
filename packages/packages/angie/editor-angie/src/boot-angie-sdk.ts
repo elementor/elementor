@@ -1,21 +1,35 @@
 import {
-	AngieMcpSdk,
+	type AngieMcpSdk,
+	EDITOR_ANGIE_APP_ID,
 	getAngieIframe,
+	getAngieSdk,
 	LAYOUT_SIDEBAR,
 	type LoadSidebarV2Options,
+	SHARED_ANGIE_INSTANCE_ID,
 	toggleAngieSidebar,
-} from '@elementor-external/angie-sdk';
+} from '@elementor/editor-angie-sdk';
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
+import { getSharedAngieWidgetConfig } from './shared-widget-config';
 
-export const EDITOR_ANGIE_APP_ID = 'elementor-editor-core';
+export { getSharedAngieWidgetConfig } from './shared-widget-config';
+export type { AngieSharedWidgetConfig } from './shared-widget-config';
+
+export { EDITOR_ANGIE_APP_ID };
 export const EDITOR_ANGIE_CONTAINER_ID = 'elementor-editor-angie';
 const CONTAINER_POLL_ATTEMPTS = 10;
 const CONTAINER_POLL_INTERVAL_MS = 10;
 
 let sdk: AngieMcpSdk | null = null;
 let bootPromise: Promise< AngieMcpSdk > | null = null;
+let closePanel = () => {};
+
+export const registerAngiePanelCloser = ( closer: () => void ) => {
+	closePanel = closer;
+};
+
+const isDebugMode = () => Boolean( window.elementorEditorAngie?.isDebug );
 
 const waitForAngieContainer = async () => {
 	for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
@@ -43,7 +57,7 @@ const waitForAngieContainer = async () => {
 export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 	host: {
 		appId: EDITOR_ANGIE_APP_ID,
-		instanceId: EDITOR_ANGIE_APP_ID,
+		instanceId: SHARED_ANGIE_INSTANCE_ID,
 	},
 	container: {
 		id: EDITOR_ANGIE_CONTAINER_ID,
@@ -55,6 +69,10 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			selector: '',
 		},
 	},
+	callbacks: {
+		onClose: () => closePanel(),
+	},
+	widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 } );
 
 export const openAngieIframe = () => {
@@ -70,6 +88,7 @@ export const openAngieIframe = () => {
 export const resetAngieSdkForTests = () => {
 	sdk = null;
 	bootPromise = null;
+	closePanel = () => {};
 };
 
 export const bootAngieSdk = (): Promise< AngieMcpSdk > => {
@@ -85,7 +104,7 @@ export const bootAngieSdk = (): Promise< AngieMcpSdk > => {
 		try {
 			await waitForAngieContainer();
 
-			const instance = new AngieMcpSdk();
+			const instance = getAngieSdk();
 
 			await instance.loadSidebarV2( getLoadSidebarOptions() );
 			openAngieIframe();

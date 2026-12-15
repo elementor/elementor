@@ -2,6 +2,11 @@
 
 namespace Elementor\Modules\WpRest\Classes;
 
+use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\Interactions\Parser as Interactions_Parser;
+use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Plugin;
 use Elementor\Utils;
 
@@ -10,6 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Elementor_Post_Meta {
+	const REJECTED_STATUS = 400;
+
 
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
@@ -19,6 +26,8 @@ class Elementor_Post_Meta {
 			$this->register_template_type_meta( $post_type );
 			$this->register_elementor_data_meta( $post_type );
 			$this->register_page_settings_meta( $post_type );
+
+			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'reject_excess_interactions' ], 10, 2 );
 
 			if ( Utils::has_pro() ) {
 				$this->register_conditions_meta( $post_type );
@@ -88,7 +97,7 @@ class Elementor_Post_Meta {
 		}
 
 		if ( ! is_string( $value ) ) {
-			return Utils::kses_post_deep( $value );
+			return $this->sanitize_stored_links( Utils::kses_post_deep( $value ) );
 		}
 
 		$elementor_data = json_decode( $value, true );
@@ -98,7 +107,157 @@ class Elementor_Post_Meta {
 			return wp_kses_post( $value );
 		}
 
-		return wp_json_encode( Utils::kses_post_deep( $elementor_data ) );
+		$elementor_data = Utils::kses_post_deep( $elementor_data );
+		$elementor_data = $this->sanitize_stored_links( $elementor_data );
+		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
+		$elementor_data = $this->sanitize_interactions( $elementor_data );
+
+		return wp_json_encode( $elementor_data );
+	}
+
+	private function sanitize_stored_links( $data ) {
+		if ( ! is_array( $data ) ) {
+			return $data;
+		}
+
+		if ( Link_Prop_Type::get_key() === ( $data['$$type'] ?? null ) && isset( $data['value']['destination'] ) ) {
+			$data['value']['destination'] = $this->sanitize_link_destination( $data['value']['destination'] );
+		}
+
+		foreach ( $data as $key => $item ) {
+			if ( is_array( $item ) ) {
+				$data[ $key ] = $this->sanitize_stored_links( $item );
+			}
+		}
+
+		return $data;
+	}
+
+	private function sanitize_link_destination( $destination ) {
+		if ( is_string( $destination ) && ! is_numeric( $destination ) ) {
+			return esc_url_raw( $destination );
+		}
+
+		if ( Url_Prop_Type::get_key() === ( $destination['$$type'] ?? null ) && is_string( $destination['value'] ?? null ) ) {
+			return Url_Prop_Type::make()->sanitize( $destination );
+		}
+
+		return $destination;
+	}
+
+	private function sanitize_custom_attributes( array $elements ): array {
+		$attributes_key = Attributes_Prop_Type::get_key();
+		$attributes_prop_type = Attributes_Prop_Type::make();
+
+		foreach ( $elements as $index => $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+
+			if ( isset( $element['settings'][ $attributes_key ] ) ) {
+				$attributes = $element['settings'][ $attributes_key ];
+
+				if ( $attributes_prop_type->validate( $attributes ) ) {
+					$elements[ $index ]['settings'][ $attributes_key ] = $attributes_prop_type->sanitize( $attributes );
+				} else {
+					unset( $elements[ $index ]['settings'][ $attributes_key ] );
+				}
+			}
+
+			if ( isset( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$elements[ $index ]['elements'] = $this->sanitize_custom_attributes( $element['elements'] );
+			}
+		}
+
+		return $elements;
+	}
+
+	public function reject_excess_interactions( $prepared_post, $request ) {
+		if ( is_wp_error( $prepared_post ) || current_user_can( 'unfiltered_html' ) ) {
+			return $prepared_post;
+		}
+
+		$meta = $request->get_param( 'meta' );
+		$value = is_array( $meta ) ? ( $meta['_elementor_data'] ?? null ) : null;
+		$elements = is_string( $value ) ? json_decode( $value, true ) : null;
+
+		if ( ! is_array( $elements ) ) {
+			return $prepared_post;
+		}
+
+		try {
+			$validation = new Interactions_Validation();
+			$validation->sanitize( [ 'elements' => $elements ] );
+			$validation->validate();
+		} catch ( \Exception $e ) {
+			return new \WP_Error(
+				'elementor_interactions_limit_exceeded',
+				$e->getMessage(),
+				[ 'status' => self::REJECTED_STATUS ]
+			);
+		}
+
+		return $prepared_post;
+	}
+
+	private function sanitize_interactions( array $elements ): array {
+		$element_ids_with_array_interactions = $this->collect_element_ids_with_array_interactions( $elements );
+
+		$document = ( new Interactions_Validation() )->sanitize( [ 'elements' => $elements ] );
+		$document = ( new Interactions_Parser( 0 ) )->assign_interaction_ids( $document );
+
+		$elements = $this->restore_array_interactions_where_needed(
+			$document['elements'],
+			$element_ids_with_array_interactions
+		);
+
+		return $this->sanitize_interactions_extension( $elements );
+	}
+
+	private function collect_element_ids_with_array_interactions( array $elements ): array {
+		$element_ids = [];
+
+		foreach ( $elements as $element ) {
+			if ( ! empty( $element['id'] ) && isset( $element['interactions'] ) && is_array( $element['interactions'] ) ) {
+				$element_ids[ $element['id'] ] = true;
+			}
+
+			if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$element_ids += $this->collect_element_ids_with_array_interactions( $element['elements'] );
+			}
+		}
+
+		return $element_ids;
+	}
+
+	private function restore_array_interactions_where_needed( array $elements, array $element_ids_with_array_interactions ): array {
+		foreach ( $elements as &$element ) {
+			if (
+				! empty( $element['id'] )
+				&& isset( $element_ids_with_array_interactions[ $element['id'] ] )
+				&& isset( $element['interactions'] )
+				&& is_string( $element['interactions'] )
+			) {
+				$decoded = json_decode( $element['interactions'], true );
+
+				if ( JSON_ERROR_NONE === json_last_error() && is_array( $decoded ) ) {
+					$element['interactions'] = $decoded;
+				}
+			}
+
+			if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$element['elements'] = $this->restore_array_interactions_where_needed(
+					$element['elements'],
+					$element_ids_with_array_interactions
+				);
+			}
+		}
+
+		return $elements;
+	}
+
+	protected function sanitize_interactions_extension( array $elements ): array {
+		return $elements;
 	}
 
 	private function register_page_settings_meta( string $post_type ): void {

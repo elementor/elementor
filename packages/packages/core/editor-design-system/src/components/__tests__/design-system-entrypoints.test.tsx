@@ -2,7 +2,10 @@ import * as React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { usePanelActions, usePanelStatus } from '../../design-system-panel';
-import { getActiveDesignSystemTab, setPendingDesignSystemTab } from '../../initial-tab';
+import { captureOpenContext, skipElementsPanelRestore } from '../../design-system-session';
+import { getActiveDesignSystemView, setPendingDesignSystemHome, setPendingDesignSystemTab } from '../../initial-tab';
+import { leaveDesignSystem } from '../../leave-design-system';
+import { requestLeave } from '../../leave-requester';
 import { DesignSystemEntrypoints } from '../design-system-entrypoints';
 
 const EVENT_OPEN_DEFAULTS = 'elementor/open-default-styles';
@@ -33,11 +36,23 @@ jest.mock( '../../design-system-panel', () => ( {
 	usePanelStatus: jest.fn(),
 } ) );
 
+jest.mock( '../../design-system-session', () => ( {
+	captureOpenContext: jest.fn(),
+	skipElementsPanelRestore: jest.fn(),
+} ) );
+jest.mock( '../../leave-design-system', () => ( { leaveDesignSystem: jest.fn( () => Promise.resolve() ) } ) );
+jest.mock( '../../leave-requester', () => ( {
+	requestLeave: jest.fn( ( after: () => void ) => after() ),
+} ) );
+
 jest.mock( '../../initial-tab', () => ( {
-	getActiveDesignSystemTab: jest.fn( () => 'defaults' ),
+	getActiveDesignSystemView: jest.fn( () => null ),
 	setPendingDesignSystemTab: jest.fn(),
+	setPendingDesignSystemHome: jest.fn(),
 	getInitialDesignSystemTab: jest.fn( () => 'defaults' ),
+	getInitialDesignSystemView: jest.fn( () => null ),
 	persistDesignSystemTab: jest.fn(),
+	notifyDesignSystemViewChange: jest.fn(),
 	notifyDesignSystemTabChange: jest.fn(),
 } ) );
 
@@ -47,10 +62,31 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	routeOpenEvent: jest.fn( ( route: string ) => `route:open:${ route }` ),
 } ) );
 
+jest.mock( '@elementor/editor-panels', () => ( {
+	__useOpenPanelId: jest.fn( () => null ),
+	useOnFinderOpenPanel: jest.fn(),
+} ) );
+
+jest.mock( '@elementor/editor-sidebar', () => ( {
+	isEditorExperienceEnabled: jest.fn( () => false ),
+} ) );
+
+let mockSwitchToLegacyCallback: ( () => void ) | null = null;
+
+jest.mock( '@elementor/editor-elements-panel', () => ( {
+	ELEMENTS_PANEL_SELECTION: { ATOMIC: 'atomic', NON_ATOMIC: 'non_atomic' },
+	setElementsPanelSelection: jest.fn(),
+	useOnSwitchToLegacyElementsPanel: ( cb: () => void ) => {
+		mockSwitchToLegacyCallback = cb;
+	},
+} ) );
+
 jest.mock( '@wordpress/i18n', () => ( {
 	__: ( str: string ) => str,
 } ) );
 
+import { __useOpenPanelId as useOpenPanelId } from '@elementor/editor-panels';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { __privateListenTo as listenTo, __privateOpenRoute as openRoute } from '@elementor/editor-v1-adapters';
 
 function dispatchWindowEvent( type: string, detail?: Record< string, unknown > ) {
@@ -80,6 +116,8 @@ describe( 'DesignSystemEntrypoints', () => {
 
 	beforeEach( () => {
 		jest.clearAllMocks();
+		mockSwitchToLegacyCallback = null;
+		jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
 
 		jest.mocked( usePanelActions ).mockReturnValue( {
 			open: mockOpen,
@@ -87,7 +125,8 @@ describe( 'DesignSystemEntrypoints', () => {
 		} );
 
 		jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
-		jest.mocked( getActiveDesignSystemTab ).mockReturnValue( 'defaults' );
+		jest.mocked( useOpenPanelId ).mockReturnValue( null );
+		jest.mocked( getActiveDesignSystemView ).mockReturnValue( null );
 		mockUseActiveDocument.mockReturnValue( null );
 
 		jest.mocked( useDialog ).mockReturnValue( {
@@ -166,20 +205,20 @@ describe( 'DesignSystemEntrypoints', () => {
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
 		} );
 
-		it( 'should close the panel when toggled with the same tab that is already active', () => {
-			jest.mocked( getActiveDesignSystemTab ).mockReturnValue( 'defaults' );
+		it( 'should close the panel when toggled with home while the hub is active', () => {
+			jest.mocked( getActiveDesignSystemView ).mockReturnValue( null );
 
 			render( <DesignSystemEntrypoints /> );
 
 			act( () => {
-				dispatchWindowEvent( EVENT_TOGGLE, { tab: 'defaults' } );
+				dispatchWindowEvent( EVENT_TOGGLE, { home: true } );
 			} );
 
 			expect( mockClose ).toHaveBeenCalled();
 		} );
 
 		it( 'should close variables panel when toggled with variables while variables is active', () => {
-			jest.mocked( getActiveDesignSystemTab ).mockReturnValue( 'variables' );
+			jest.mocked( getActiveDesignSystemView ).mockReturnValue( 'variables' );
 
 			render( <DesignSystemEntrypoints /> );
 
@@ -191,7 +230,7 @@ describe( 'DesignSystemEntrypoints', () => {
 		} );
 
 		it( 'should close classes panel when toggled with classes while classes is active', () => {
-			jest.mocked( getActiveDesignSystemTab ).mockReturnValue( 'classes' );
+			jest.mocked( getActiveDesignSystemView ).mockReturnValue( 'classes' );
 
 			render( <DesignSystemEntrypoints /> );
 
@@ -200,6 +239,39 @@ describe( 'DesignSystemEntrypoints', () => {
 			} );
 
 			expect( mockClose ).toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'open-* events — panel is already open', () => {
+		beforeEach( () => {
+			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+		} );
+
+		it.each( [
+			[ EVENT_OPEN_DEFAULTS, 'defaults' ],
+			[ EVENT_OPEN_VARIABLES, 'variables' ],
+			[ EVENT_OPEN_CLASSES, 'classes' ],
+		] )( 'should switch the section and keep the captured context when %s fires', ( eventName, expectedTab ) => {
+			// Arrange.
+			const dispatchSpy = jest.spyOn( window, 'dispatchEvent' );
+			render( <DesignSystemEntrypoints /> );
+
+			// Act.
+			act( () => {
+				dispatchWindowEvent( eventName );
+			} );
+
+			// Assert.
+			const setTabEvents = dispatchSpy.mock.calls
+				.map( ( [ e ]: [ Event ] ) => e as CustomEvent )
+				.filter( ( e: CustomEvent ) => e.type === EVENT_SET_TAB );
+
+			expect( setTabEvents ).toHaveLength( 1 );
+			expect( setTabEvents[ 0 ].detail ).toEqual( { tab: expectedTab } );
+			expect( captureOpenContext ).not.toHaveBeenCalled();
+			expect( openRoute ).not.toHaveBeenCalled();
+
+			dispatchSpy.mockRestore();
 		} );
 	} );
 
@@ -282,10 +354,189 @@ describe( 'DesignSystemEntrypoints', () => {
 		} );
 	} );
 
+	describe( 'open context capture', () => {
+		afterEach( () => {
+			jest.useRealTimers();
+		} );
+
+		it.each( [
+			[ EVENT_TOGGLE, { home: true } ],
+			[ EVENT_OPEN_DEFAULTS, undefined ],
+			[ EVENT_OPEN_VARIABLES, undefined ],
+			[ EVENT_OPEN_CLASSES, undefined ],
+		] )( 'should capture the context before the redirect on %s', ( eventName, detail ) => {
+			// Arrange.
+			render( <DesignSystemEntrypoints /> );
+
+			// Act.
+			act( () => {
+				dispatchWindowEvent( eventName, detail );
+			} );
+
+			// Assert.
+			expect( captureOpenContext ).toHaveBeenCalledTimes( 1 );
+			expect( jest.mocked( captureOpenContext ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+				jest.mocked( openRoute ).mock.invocationCallOrder[ 0 ]
+			);
+		} );
+
+		it( 'should capture the context before opening from the URL', async () => {
+			// Arrange.
+			jest.useFakeTimers();
+			window.history.pushState( {}, '', '/?active-panel=design-system' );
+			render( <DesignSystemEntrypoints /> );
+
+			// Act.
+			await fireRoutePanelOpen();
+			act( () => {
+				jest.runAllTimers();
+			} );
+
+			// Assert.
+			expect( captureOpenContext ).toHaveBeenCalledTimes( 1 );
+			expect( jest.mocked( captureOpenContext ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+				mockOpen.mock.invocationCallOrder[ 0 ]
+			);
+		} );
+	} );
+
+	describe( 'closing through the leave requester', () => {
+		it.each( [
+			{ name: 'close', detail: { close: true }, activeView: 'classes' },
+			{ name: 'same-tab toggle', detail: { tab: 'variables' }, activeView: 'variables' },
+			{ name: 'home toggle on the hub', detail: { home: true }, activeView: null },
+		] )( 'should close on a $name only after the leave requester proceeds', ( { detail, activeView } ) => {
+			// Arrange.
+			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+			jest.mocked( getActiveDesignSystemView ).mockReturnValue(
+				activeView as ReturnType< typeof getActiveDesignSystemView >
+			);
+			jest.mocked( requestLeave ).mockImplementationOnce( () => {} );
+			render( <DesignSystemEntrypoints /> );
+
+			// Act.
+			act( () => {
+				dispatchWindowEvent( EVENT_TOGGLE, detail );
+			} );
+
+			// Assert.
+			expect( mockClose ).not.toHaveBeenCalled();
+
+			// Act.
+			act( () => {
+				jest.mocked( requestLeave ).mock.calls[ 0 ][ 0 ]();
+			} );
+
+			// Assert.
+			expect( mockClose ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should ignore a close when Design System is not open', () => {
+			// Arrange.
+			render( <DesignSystemEntrypoints /> );
+
+			// Act.
+			act( () => {
+				dispatchWindowEvent( EVENT_TOGGLE, { close: true } );
+			} );
+
+			// Assert.
+			expect( requestLeave ).not.toHaveBeenCalled();
+			expect( mockClose ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'external exit', () => {
+		describe( 'sidebar on', () => {
+			beforeEach( () => {
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+			} );
+
+			it( 'should leave without restoring context when the panel leaves the store without its own close', () => {
+				// Arrange.
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
+				jest.mocked( useOpenPanelId ).mockReturnValue( null );
+				rerender( <DesignSystemEntrypoints /> );
+
+				// Assert.
+				expect( leaveDesignSystem ).toHaveBeenCalledTimes( 1 );
+				expect( leaveDesignSystem ).toHaveBeenCalledWith( { restoreContext: false } );
+			} );
+
+			it( 'should leave when another panel replaces Design System in the store', () => {
+				// Arrange.
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'editing-panel' );
+				rerender( <DesignSystemEntrypoints /> );
+
+				// Assert.
+				expect( leaveDesignSystem ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'should not leave when isOpen turns false but Design System is still the open panel (e.g. preview mode)', () => {
+				// Arrange.
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: true } );
+				rerender( <DesignSystemEntrypoints /> );
+
+				// Assert.
+				expect( leaveDesignSystem ).not.toHaveBeenCalled();
+			} );
+
+			it( 'should not surface a rejected leave as an unhandled rejection', async () => {
+				// Arrange.
+				jest.mocked( leaveDesignSystem ).mockRejectedValueOnce( new Error( 'reload failed' ) );
+				const onUnhandled = jest.fn();
+				process.on( 'unhandledRejection', onUnhandled );
+				jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
+				const { rerender } = render( <DesignSystemEntrypoints /> );
+
+				// Act.
+				jest.mocked( useOpenPanelId ).mockReturnValue( null );
+				rerender( <DesignSystemEntrypoints /> );
+				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+				// Assert.
+				expect( leaveDesignSystem ).toHaveBeenCalledTimes( 1 );
+				expect( onUnhandled ).not.toHaveBeenCalled();
+
+				process.off( 'unhandledRejection', onUnhandled );
+			} );
+		} );
+
+		it( 'should not leave when the sidebar is off and the panel closes without its own close', () => {
+			// Arrange.
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( false );
+			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+			jest.mocked( useOpenPanelId ).mockReturnValue( 'design-system' );
+			const { rerender } = render( <DesignSystemEntrypoints /> );
+
+			// Act.
+			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
+			jest.mocked( useOpenPanelId ).mockReturnValue( null );
+			rerender( <DesignSystemEntrypoints /> );
+
+			// Assert.
+			expect( leaveDesignSystem ).not.toHaveBeenCalled();
+		} );
+	} );
+
 	describe( 'tab persistence across close and reopen', () => {
 		it( 'should reopen with the classes tab after user switched to classes then closed', async () => {
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
-			jest.mocked( getActiveDesignSystemTab ).mockReturnValue( 'defaults' );
+			jest.mocked( getActiveDesignSystemView ).mockReturnValue( null );
 
 			const { unmount } = render( <DesignSystemEntrypoints /> );
 
@@ -309,7 +560,7 @@ describe( 'DesignSystemEntrypoints', () => {
 				close: mockClose,
 			} );
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: false, isBlocked: false } );
-			jest.mocked( getActiveDesignSystemTab ).mockReturnValue( 'classes' );
+			jest.mocked( getActiveDesignSystemView ).mockReturnValue( 'classes' );
 
 			const dispatchSpy2 = jest.spyOn( window, 'dispatchEvent' );
 
@@ -363,13 +614,13 @@ describe( 'DesignSystemEntrypoints', () => {
 			expect( mockOpen ).toHaveBeenCalled();
 		} );
 
-		it( 'should default to defaults when active-panel=design-system has no tab param', async () => {
+		it( 'should open home when active-panel=design-system has no tab param', async () => {
 			window.history.pushState( {}, '', '/?active-panel=design-system' );
 
 			render( <DesignSystemEntrypoints /> );
 			await fireRoutePanelOpenWithTimers();
 
-			expect( jest.mocked( setPendingDesignSystemTab ) ).toHaveBeenCalledWith( 'defaults' );
+			expect( jest.mocked( setPendingDesignSystemHome ) ).toHaveBeenCalled();
 			expect( mockOpen ).toHaveBeenCalled();
 		} );
 
@@ -514,7 +765,7 @@ describe( 'DesignSystemEntrypoints', () => {
 		it( 'should still allow closing the panel when document is dirty', () => {
 			mockUseActiveDocument.mockReturnValue( { isDirty: true } );
 			jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
-			jest.mocked( getActiveDesignSystemTab ).mockReturnValue( 'variables' );
+			jest.mocked( getActiveDesignSystemView ).mockReturnValue( 'variables' );
 
 			render( <DesignSystemEntrypoints /> );
 
@@ -524,6 +775,87 @@ describe( 'DesignSystemEntrypoints', () => {
 
 			expect( mockClose ).toHaveBeenCalled();
 			expect( mockOpenSaveDialog ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'Legacy elements mode', () => {
+		// Legacy intentionally does not gate non-rail entry points (product decision, ED-26553):
+		// a Legacy-tab user may still edit a v4 element. The component reads no Legacy selection
+		// helper for opening, so this guards against reintroducing such a gate.
+		it( 'should still open from the toggle event when the Legacy elements panel is selected', async () => {
+			// Arrange.
+			jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+			render( <DesignSystemEntrypoints /> );
+
+			// Act.
+			act( () => {
+				dispatchWindowEvent( EVENT_TOGGLE, { tab: 'classes' } );
+			} );
+			await fireRoutePanelOpen();
+
+			// Assert.
+			expect( openRoute ).toHaveBeenCalledWith( V1_ELEMENTS_PANEL_ROUTE );
+			expect( setPendingDesignSystemTab ).toHaveBeenCalledWith( 'classes' );
+			expect( mockOpen ).toHaveBeenCalled();
+		} );
+
+		describe( 'switch to Legacy while open', () => {
+			it( 'should close when open and sidebar on', () => {
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				render( <DesignSystemEntrypoints /> );
+
+				act( () => {
+					mockSwitchToLegacyCallback?.();
+				} );
+
+				expect( mockClose ).toHaveBeenCalled();
+			} );
+
+			it( 'should wait for the leave requester, then skip the restore tab and close', () => {
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				jest.mocked( requestLeave ).mockImplementationOnce( () => {} );
+				render( <DesignSystemEntrypoints /> );
+
+				act( () => {
+					mockSwitchToLegacyCallback?.();
+				} );
+
+				expect( mockClose ).not.toHaveBeenCalled();
+				expect( skipElementsPanelRestore ).not.toHaveBeenCalled();
+
+				act( () => {
+					jest.mocked( requestLeave ).mock.calls[ 0 ][ 0 ]();
+				} );
+
+				expect( mockClose ).toHaveBeenCalledTimes( 1 );
+				expect( jest.mocked( skipElementsPanelRestore ).mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+					mockClose.mock.invocationCallOrder[ 0 ]
+				);
+			} );
+
+			it( 'should not close when closed', () => {
+				jest.mocked( isEditorExperienceEnabled ).mockReturnValue( true );
+				render( <DesignSystemEntrypoints /> );
+
+				act( () => {
+					mockSwitchToLegacyCallback?.();
+				} );
+
+				expect( mockClose ).not.toHaveBeenCalled();
+			} );
+
+			it( 'should not close when sidebar is off', () => {
+				jest.mocked( usePanelStatus ).mockReturnValue( { isOpen: true, isBlocked: false } );
+				render( <DesignSystemEntrypoints /> );
+
+				act( () => {
+					mockSwitchToLegacyCallback?.();
+				} );
+
+				expect( mockClose ).not.toHaveBeenCalled();
+			} );
 		} );
 	} );
 } );

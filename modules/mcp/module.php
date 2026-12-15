@@ -8,7 +8,11 @@ use Elementor\Core\Utils\Promotions\Filtered_Promotions_Manager;
 use Elementor\MCP\Composer\Admin\McpSettingsController;
 use Elementor\MCP\Composer\Admin\Page as Mcp_Admin_Page;
 use Elementor\MCP\Composer\Mcp\Registry as Shared_Registry;
+use Elementor\Modules\CompositeWidgets\Mcp\Composite_Widgets_Resource_Ability;
+use Elementor\Modules\CompositeWidgets\Mcp\Manage_Widget_Pro_Features_Discovery_Ability;
+use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\EditorOne\Classes\Menu_Data_Provider;
+use Elementor\Modules\Mcp\Abilities\Ability_Hooks;
 use Elementor\Modules\Mcp\Abilities\Abstract_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Woocommerce_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\AdminMenuItems\Editor_One_Mcp_Menu;
@@ -30,6 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Module extends BaseModule {
 
 	const ANALYTICS_REGISTRAR_HANDLE = 'elementor-mcp-analytics-registrar';
+	const SITE_PARTS_PACKAGE = 'editor-site-parts';
 	const REVISION_SNAPSHOTS_EXPERIMENT_NAME = 'e_mcp_revision_snapshots';
 	const PROMOTION_REGISTRAR_HANDLE = 'elementor-mcp-promotion-registrar';
 	const MCP_PROMOTION_UPGRADE_URL = 'https://go.elementor.com/go-pro-mcp-connector-page-upgrade/';
@@ -160,9 +165,15 @@ class Module extends BaseModule {
 
 		$this->registry = self::build_core_registry();
 
+		// The composite widgets experiment is registered after this module, so its check waits until every module exists.
+		add_action( 'elementor/init', fn () => $this->register_composite_widgets_abilities() );
+
 		( new Mcp_Proxy_REST_API( $this->registry ) )->register_hooks();
 		( new Public_Preview_Handler() )->register();
 		( new Editor_Sync_State() )->register_hooks();
+		( new Ability_Hooks() )->register_hooks();
+
+		add_filter( 'elementor/editor/v2/packages', fn( $packages ) => $this->add_site_parts_package( $packages ) );
 
 		if ( class_exists( 'WooCommerce' ) ) {
 			( new Woocommerce_Preview_Fixtures() )->register();
@@ -193,6 +204,16 @@ class Module extends BaseModule {
 
 	private function register_revision_snapshots_experiment(): void {
 		Plugin::$instance->experiments->add_feature( self::get_revision_snapshots_experimental_data() );
+	}
+
+	private function add_site_parts_package( array $packages ): array {
+		if ( Utils::has_pro() ) {
+			return $packages;
+		}
+
+		$packages[] = self::SITE_PARTS_PACKAGE;
+
+		return array_values( array_unique( $packages ) );
 	}
 
 	public function registry(): Ability_Registry {
@@ -267,6 +288,27 @@ class Module extends BaseModule {
 	}
 
 	/** @return Abstract_Ability[] */
+	public static function get_composite_widgets_abilities(): array {
+		if ( ! Plugin::$instance->experiments->is_feature_active( Composite_Widgets_Module::EXPERIMENT_NAME ) ) {
+			return [];
+		}
+
+		$abilities = [ new Composite_Widgets_Resource_Ability() ];
+
+		if ( ! Utils::has_pro() ) {
+			$abilities[] = new Manage_Widget_Pro_Features_Discovery_Ability();
+		}
+
+		return $abilities;
+	}
+
+	private function register_composite_widgets_abilities(): void {
+		foreach ( self::get_composite_widgets_abilities() as $ability ) {
+			$this->registry->add( $ability );
+		}
+	}
+
+	/** @return Abstract_Ability[] */
 	public static function get_woocommerce_pro_features_discovery_abilities( bool $is_woocommerce_active ): array {
 		return $is_woocommerce_active
 			? [ new Abilities\Manage_Woocommerce_Settings_Pro_Features_Discovery_Ability() ]
@@ -291,6 +333,9 @@ class Module extends BaseModule {
 			new Abilities\List_Widget_Schemas_Ability(),
 			new Abilities\List_Dynamic_Tags_Ability(),
 			new Abilities\Build_Composition_Ability(),
+			new Abilities\Build_Composition_Guide_Ability(),
+			new Abilities\Menu_Guide_Ability(),
+			...Abilities\Menu_Guide_Section_Ability::all(),
 			new Abilities\Manage_Elements_Ability(),
 			new Abilities\Global_Classes_Resource_Ability(),
 			new Abilities\List_Assets_Ability(),

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { type PropsWithChildren, type ReactNode, useId, useRef } from 'react';
+import { type PropsWithChildren, type ReactNode, useEffect, useId, useRef } from 'react';
 import { CollapseIcon, type CollapsibleValue, getCollapsibleValue, SectionRefContext } from '@elementor/editor-ui';
 import { Collapse, Divider, ListItemButton, ListItemText, Stack } from '@elementor/ui';
 
@@ -9,14 +9,56 @@ type Props = PropsWithChildren< {
 	title: string;
 	defaultExpanded?: boolean;
 	titleEnd?: CollapsibleValue< ReactNode | string >;
+	titleActions?: ReactNode;
 	unmountOnExit?: boolean;
 	action?: { component: ReactNode; onClick: () => void };
+	// Opens the section and scrolls it into view, then calls `onRevealed`.
+	reveal?: boolean;
+	onRevealed?: () => void;
 } >;
 
-export function Section( { title, children, defaultExpanded = false, titleEnd, unmountOnExit = true, action }: Props ) {
+export function Section( {
+	title,
+	children,
+	defaultExpanded = false,
+	titleEnd,
+	titleActions,
+	unmountOnExit = true,
+	action,
+	reveal = false,
+	onRevealed,
+}: Props ) {
 	const [ isOpen, setIsOpen ] = useStateByElement( title, !! defaultExpanded );
 	const ref = useRef< HTMLElement >( null );
+	const labelRef = useRef< HTMLDivElement >( null );
 	const isDisabled = !! action;
+
+	const onRevealedRef = useRef( onRevealed );
+	const hasRevealedRef = useRef( false );
+
+	onRevealedRef.current = onRevealed;
+
+	// Runs once per reveal request, however often the section re-renders before the request is cleared.
+	useEffect( () => {
+		if ( ! reveal ) {
+			hasRevealedRef.current = false;
+
+			return;
+		}
+
+		if ( hasRevealedRef.current ) {
+			return;
+		}
+
+		hasRevealedRef.current = true;
+
+		if ( ! isDisabled && ! isOpen ) {
+			setIsOpen( true );
+		}
+
+		labelRef.current?.scrollIntoView?.( { block: 'start' } );
+		onRevealedRef.current?.();
+	}, [ reveal, isDisabled, isOpen, setIsOpen ] );
 
 	const handleClick = () => {
 		if ( isDisabled ) {
@@ -33,6 +75,7 @@ export function Section( { title, children, defaultExpanded = false, titleEnd, u
 	return (
 		<>
 			<ListItemButton
+				ref={ labelRef }
 				id={ labelId }
 				aria-controls={ contentId }
 				aria-label={ `${ title } section` }
@@ -46,6 +89,15 @@ export function Section( { title, children, defaultExpanded = false, titleEnd, u
 						sx={ { flexGrow: 0, flexShrink: 1, marginInlineEnd: 1 } }
 					/>
 					{ getCollapsibleValue( titleEnd, isOpen ) }
+					{ titleActions && (
+						<Stack
+							direction="row"
+							alignItems="center"
+							onClick={ ( event: React.MouseEvent ) => event.stopPropagation() }
+						>
+							{ titleActions }
+						</Stack>
+					) }
 				</Stack>
 				{ action?.component }
 				<CollapseIcon

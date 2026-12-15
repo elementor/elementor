@@ -808,14 +808,17 @@ abstract class Widget_Link_In_Bio_Base extends Widget_Base {
 	protected function get_icon_title_field(): string {
 		$platform_icons_js = json_encode( Social_Network_Provider::get_social_networks_icons() );
 
-		return <<<JS
-	<#
-	elementor.helpers.enqueueIconFonts( 'fa-solid' );
-	elementor.helpers.enqueueIconFonts( 'fa-brands' );
-	const mapping = {$platform_icons_js};
-	#>
-	<i class='{{{ mapping[icon_platform] }}}' ></i> {{{ icon_platform }}}
-JS;
+		return implode(
+			"\n",
+			[
+				'	<#',
+				'	elementor.helpers.enqueueIconFonts( \'fa-solid\' );',
+				'	elementor.helpers.enqueueIconFonts( \'fa-brands\' );',
+				'	const mapping = ' . $platform_icons_js . ';',
+				'	#>',
+				'	<i class=\'{{{ mapping[icon_platform] }}}\' ></i> {{{ icon_platform }}}',
+			]
+		);
 	}
 
 	protected function add_style_tab(): void {

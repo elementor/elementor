@@ -5,29 +5,70 @@ import { Box, Stack, type SxProps, type Theme } from '@elementor/ui';
 import { type Editor } from '@tiptap/react';
 
 import { useBoundProp, usePropKeyContext } from '../bound-prop-context';
+import { ControlHeaderActions, useControlHeaderInjections } from '../components/control-header-location';
 import { ControlLabel } from '../components/control-label';
 import { InlineEditor } from '../components/inline-editor';
 import { InlineEditorToolbar } from '../components/inline-editor-toolbar';
 import ControlActions from '../control-actions/control-actions';
+import { hasExternalControlHeaderInjections } from '../control-header/init';
 import { createControl } from '../create-control';
 import { extractInlineHtmlContent } from '../utils/inline-editing';
-import { type ControlProps } from '../utils/types';
-import { ImageOptimizeTrigger, type ImagePromotion } from './image-optimize-trigger';
+import { type ControlProps, type ControlVariant } from '../utils/types';
+import { type AppPromotion } from './app-promotion-trigger';
 
 type Props = ControlProps< {
 	sx?: SxProps< Theme >;
 	attributes?: Record< string, string >;
 	props?: ComponentProps< 'div' >;
 	label?: string;
-	promotion?: ImagePromotion;
+	promotion?: AppPromotion;
+	controlVariant?: ControlVariant;
 } >;
 
+// Numbers are theme spacing units, strings are CSS lengths.
+type Spacing = number | string;
+
+type VariantConfig = {
+	showToolbar: boolean;
+	padding: { block: Spacing; inline: Spacing };
+	editorStyle: React.CSSProperties;
+	toolbarSpace: number;
+};
+
+// Compact mirrors the panel's tiny text inputs, sized to two rows. These values come from the
+// @elementor/ui MuiOutlinedInput `size: tiny` style (`.MuiInputBase-input` padding `6.5px 8px` and
+// TINY_OUTLINED_INPUT_HEIGHT), which the package doesn't export. Keep them in sync if that style changes.
+const TINY_INPUT_PADDING_BLOCK = '6.5px';
+const TINY_INPUT_PADDING_INLINE = 1; // theme.spacing( 1 ) = 8px
+const TINY_INPUT_LINE_HEIGHT = '1.25em';
+const COMPACT_ROWS = 2;
+
+const VARIANTS: Record< ControlVariant, VariantConfig > = {
+	default: {
+		showToolbar: true,
+		padding: { block: 0.8, inline: 0.8 },
+		editorStyle: { minHeight: '100px' },
+		toolbarSpace: 5,
+	},
+	compact: {
+		showToolbar: false,
+		padding: { block: TINY_INPUT_PADDING_BLOCK, inline: TINY_INPUT_PADDING_INLINE },
+		editorStyle: {
+			lineHeight: TINY_INPUT_LINE_HEIGHT,
+			minHeight: `calc(${ COMPACT_ROWS } * ${ TINY_INPUT_LINE_HEIGHT })`,
+		},
+		toolbarSpace: 0,
+	},
+};
+
 export const InlineEditingControl = createControl(
-	( { sx, attributes, props, label, promotion, context: { elementId } }: Props ) => {
+	( { sx, attributes, props, label, promotion, controlVariant = 'default', context: { elementId } }: Props ) => {
+		const variant = VARIANTS[ controlVariant ];
 		const { setValue, placeholder, value } = useBoundProp( escapedHtmlPropTypeUtil );
 		const { value: rawValue } = usePropKeyContext();
 		const content = value ?? extractInlineHtmlContent( rawValue );
 		const [ editor, setEditor ] = useState< Editor | null >( null );
+		const headerInjections = useControlHeaderInjections();
 
 		const handleChange = useCallback(
 			( newValue: unknown ) => {
@@ -41,7 +82,7 @@ export const InlineEditingControl = createControl(
 		const editorField = (
 			<ControlActions>
 				<Box sx={ { position: 'relative' } }>
-					{ editor && editor.isEditable && (
+					{ variant.showToolbar && editor && editor.isEditable && (
 						<InlineEditorToolbar
 							editor={ editor }
 							elementId={ elementId }
@@ -56,7 +97,8 @@ export const InlineEditingControl = createControl(
 					) }
 					<Box
 						sx={ ( theme: Theme ) => ( {
-							p: 0.8,
+							py: variant.padding.block,
+							px: variant.padding.inline,
 							border: '1px solid',
 							borderColor: theme.palette.text.secondary,
 							borderRadius: '8px',
@@ -72,7 +114,7 @@ export const InlineEditingControl = createControl(
 								outline: 'none',
 							},
 							'& .ProseMirror': {
-								minHeight: '100px',
+								...variant.editorStyle,
 								fontSize: '12px',
 								'& a': {
 									color: 'inherit',
@@ -104,7 +146,7 @@ export const InlineEditingControl = createControl(
 							onEditorCreate={ setEditor }
 							onEditorDestroy={ () => setEditor( null ) }
 							sx={ {
-								paddingBlockStart: 5,
+								paddingBlockStart: variant.toolbarSpace,
 							} }
 						/>
 					</Box>
@@ -112,7 +154,10 @@ export const InlineEditingControl = createControl(
 			</ControlActions>
 		);
 
-		if ( ! promotion ) {
+		const hasThirdPartyHeaderActions =
+			Boolean( elementId ) && hasExternalControlHeaderInjections( headerInjections );
+
+		if ( ! label && ! promotion && ! hasThirdPartyHeaderActions ) {
 			return editorField;
 		}
 
@@ -120,7 +165,13 @@ export const InlineEditingControl = createControl(
 			<Stack gap={ 1 }>
 				<Stack direction="row" alignItems="center" justifyContent="space-between">
 					<ControlLabel>{ label }</ControlLabel>
-					<ImageOptimizeTrigger promotion={ promotion } />
+					<Stack direction="row" alignItems="center" gap={ 0.5 }>
+						<ControlHeaderActions
+							elementId={ elementId }
+							controlType="inline-editing"
+							promotion={ promotion }
+						/>
+					</Stack>
 				</Stack>
 				{ editorField }
 			</Stack>

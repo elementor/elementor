@@ -30,6 +30,7 @@ class Openapi_Spec extends Feature_Component {
 	const TRANSIENT_MODIFIED = 'elementor_agents_openapi_modified';
 	const TRANSIENT_VALIDATED = 'elementor_agents_openapi_validated';
 	const TRANSIENT_TTL = 3600;
+	const TRANSIENT_FAILURE_TTL = 5 * MINUTE_IN_SECONDS;
 
 	const ENDPOINT_SLUG = 'openapi.json';
 
@@ -145,17 +146,13 @@ class Openapi_Spec extends Feature_Component {
 		}
 
 		$result = $this->validate_anonymous_rest_access();
-		set_transient( self::TRANSIENT_VALIDATED, $result ? 1 : 0, self::TRANSIENT_TTL );
+		$ttl = $result ? self::TRANSIENT_TTL : self::TRANSIENT_FAILURE_TTL;
+		set_transient( self::TRANSIENT_VALIDATED, $result ? 1 : 0, $ttl );
 
 		return $result;
 	}
 
 	private function validate_anonymous_rest_access(): bool {
-		$auth_error = apply_filters( 'rest_authentication_errors', null );
-
-		if ( is_wp_error( $auth_error ) ) {
-			return false;
-		}
 
 		$posts_url = rest_url( 'wp/v2/posts' );
 		$args      = [
@@ -171,7 +168,7 @@ class Openapi_Spec extends Feature_Component {
 		}
 
 		$status = wp_remote_retrieve_response_code( $response );
-		return in_array( $status, [ 200, 403, 401 ], true );
+		return 200 === $status;
 	}
 
 	private function serve_openapi(): void {

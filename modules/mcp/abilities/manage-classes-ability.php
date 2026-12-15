@@ -35,6 +35,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 
 	private ?Global_Classes_Repository $repository;
 	private ?Css_Converter $css_converter;
+	private bool $is_dry_run_execution = false;
 
 	public function __construct( ?Global_Classes_Repository $repository = null, ?Css_Converter $css_converter = null ) {
 		$this->repository = $repository;
@@ -77,7 +78,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 				'properties' => [
 					'operations' => [
 						'type' => 'array',
-						'description' => 'Bulk operations (1–50). Each item requires action. create needs label and css. update/delete need id or label (both unique identifiers; label is also updated if provided on update). Use mode to control merge behaviour on update (patch = upsert, replace = overwrite breakpoint).',
+						'description' => 'Bulk operations (1–50). Each item requires action. create needs label and css. update/delete need id or label (both unique identifiers; label is also updated if provided on update). Use mode to control merge behaviour on update (patch = upsert, replace = overwrite only the breakpoints present in css; replace with an empty css string clears every variant).',
 						'items' => [
 							'type' => 'object',
 							'required' => [ 'action' ],
@@ -99,7 +100,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 									'type' => 'string',
 									'enum' => [ 'patch', 'replace' ],
 									'default' => 'patch',
-									'description' => 'patch (default): upsert variants, preserving untouched ones; null/all:null deletions apply. replace: discard all variants for the affected breakpoints, then store new ones; null values have no effect.',
+									'description' => 'patch (default): upsert variants, preserving untouched ones; null/all:null deletions apply. replace: discard all variants for the breakpoints present in css, then store new ones; breakpoints absent from css are kept, so send an empty block (e.g. @media(--mobile) { }) to clear one; an empty css string clears every variant; null values have no effect.',
 								],
 							],
 						],
@@ -112,6 +113,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 	public function execute( $input = [] ) {
 		$started_at = hrtime( true );
 		$input      = is_array( $input ) ? $input : [];
+		$this->is_dry_run_execution = self::is_dry_run( $input );
 		$operations = $input['operations'] ?? null;
 
 		if ( ! is_array( $operations ) ) {
@@ -143,12 +145,16 @@ class Manage_Classes_Ability extends Abstract_Ability {
 			return $error;
 		}
 
-		$response = $this->handle_bulk( $operations );
+		$response = $this->handle_bulk( $operations, $this->is_dry_run_execution );
 		$this->emit_mcp_manage_classes_executed( $started_at, $operations, null, $response );
 		return $response;
 	}
 
-	private function handle_bulk( array $operations ): array {
+	public function supports_dry_run(): bool {
+		return true;
+	}
+
+	private function handle_bulk( array $operations, bool $dry_run = false ): array {
 		$results = new Bulk_Operations_Result();
 		$repo = $this->get_repository();
 		$all_labels = $repo->all_labels();
@@ -176,6 +182,10 @@ class Manage_Classes_Ability extends Abstract_Ability {
 		}
 		unset( $item, $variant );
 
+		if ( $dry_run ) {
+			return $this->build_dry_run_response( $results, $touched_items, $new_order );
+		}
+
 		if ( ! empty( $added_ids ) || ! empty( $modified_ids ) || ! empty( $deleted_ids ) ) {
 			$repo->apply_changes(
 				$touched_items,
@@ -193,6 +203,27 @@ class Manage_Classes_Ability extends Abstract_Ability {
 		}
 
 		return $results->to_array() + [ 'order' => $new_order ];
+	}
+
+	private function build_dry_run_response( Bulk_Operations_Result $results, array $touched_items, array $new_order ): array {
+		$response = $results->to_array();
+
+		foreach ( $response['results'] as &$row ) {
+			$id = $row['id'] ?? null;
+
+			if ( 'ok' !== $row['status'] || 'delete' === $row['action'] || ! isset( $touched_items[ $id ] ) ) {
+				continue;
+			}
+
+			$row['type'] = $touched_items[ $id ]['type'];
+			$row['variants'] = $touched_items[ $id ]['variants'];
+		}
+		unset( $row );
+
+		return $response + [
+			'order' => $new_order,
+			'dry_run' => true,
+		];
 	}
 
 	private function translate_operations( array $operations, array $all_labels, array $current_order, Bulk_Operations_Result $results ): array {
@@ -332,10 +363,11 @@ class Manage_Classes_Ability extends Abstract_Ability {
 			];
 		} else {
 			$intents['updates'][ $index ] = [
-				'id'                => $id,
-				'label'             => $label,
-				'mode'              => $operation['mode'] ?? 'patch',
-				'existing_variants' => $existing['variants'] ?? [],
+				'id'                  => $id,
+				'label'               => $label,
+				'mode'                => $operation['mode'] ?? 'patch',
+				'existing_variants'   => $existing['variants'] ?? [],
+				'clears_all_variants' => 'replace' === $mode && is_string( $css_string ) && '' === trim( $css_string ),
 			];
 		}
 
@@ -429,12 +461,11 @@ class Manage_Classes_Ability extends Abstract_Ability {
 				continue;
 			}
 
-			// Label-only update — preserve existing variants, only apply new label.
 			$touched_items[ $intent['id'] ] = [
 				'id'       => $intent['id'],
 				'label'    => $intent['label'],
 				'type'     => self::CLASS_TYPE,
-				'variants' => $intent['existing_variants'],
+				'variants' => $intent['clears_all_variants'] ? [] : $intent['existing_variants'],
 			];
 		}
 
@@ -705,6 +736,7 @@ class Manage_Classes_Ability extends Abstract_Ability {
 			'variable_labels'            => $var_labels,
 			'warning_count'              => 0,
 			'warning_types'              => [],
+			'dry_run'                    => $this->is_dry_run_execution,
 		];
 
 		if ( null !== $mode_used ) {

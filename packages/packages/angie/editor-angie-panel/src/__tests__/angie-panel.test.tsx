@@ -7,11 +7,13 @@ const mockBootAngieSdk = jest.fn();
 const mockUseFloatingPanelStatus = jest.fn();
 const mockCanUseAngiePluginSidebar = jest.fn();
 const mockCloseFloatingPanel = jest.fn();
+const mockOpenAngieIframe = jest.fn();
 
 jest.mock( '@elementor/editor-angie', () => ( {
 	bootAngieSdk: ( ...args: unknown[] ) => mockBootAngieSdk( ...args ),
 	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
+	openAngieIframe: ( ...args: unknown[] ) => mockOpenAngieIframe( ...args ),
 } ) );
 
 jest.mock( '@elementor/editor-floating-panels', () => ( {
@@ -24,6 +26,7 @@ jest.mock( '@elementor/editor-floating-panels', () => ( {
 describe( 'AngiePanel lazy boot', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		localStorage.clear();
 		mockBootAngieSdk.mockResolvedValue( {} );
 		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: false } );
 		mockCanUseAngiePluginSidebar.mockReturnValue( false );
@@ -53,6 +56,20 @@ describe( 'AngiePanel lazy boot', () => {
 		expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'persists shared sidebar state when the panel opens and closes', () => {
+		// Arrange
+		const storageKey = 'elementor_ai_sidebar_state';
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+		const { rerender } = renderWithTheme( <AngiePanel /> );
+
+		// Act
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: false } );
+		rerender( <AngiePanel /> );
+
+		// Assert
+		expect( localStorage.getItem( storageKey ) ).toBe( 'closed' );
+	} );
+
 	it( 'keeps a single SDK boot across close and reopen', () => {
 		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
 		const { rerender } = renderWithTheme( <AngiePanel /> );
@@ -64,6 +81,22 @@ describe( 'AngiePanel lazy boot', () => {
 		rerender( <AngiePanel /> );
 
 		expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 're-opens the Angie SDK sidebar on reopen so it stays reachable after the close button hid it', () => {
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+		const { rerender } = renderWithTheme( <AngiePanel /> );
+
+		expect( mockOpenAngieIframe ).not.toHaveBeenCalled();
+
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: false } );
+		rerender( <AngiePanel /> );
+
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+		rerender( <AngiePanel /> );
+
+		expect( mockBootAngieSdk ).toHaveBeenCalledTimes( 1 );
+		expect( mockOpenAngieIframe ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'does not boot twice while a boot is still pending', async () => {

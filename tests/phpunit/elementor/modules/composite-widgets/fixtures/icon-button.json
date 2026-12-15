@@ -1,0 +1,134 @@
+{
+	"id": "elementor/icon-button",
+	"version": 1,
+	"source": "code",
+	"title": "Icon button",
+	"icon": "eicon-button",
+	"category": "v4-elements",
+	"detachable": true,
+	"template": {
+		"elType": "e-flexbox",
+		"part": "root",
+		"settings": {
+			"link": {
+				"$$type": "link",
+				"value": {
+					"destination": { "$$type": "url", "value": "#" },
+					"isTargetBlank": { "$$type": "boolean", "value": false }
+				}
+			}
+		},
+		"elements": [
+			{
+				"elType": "widget",
+				"widgetType": "e-svg",
+				"part": "icon"
+			},
+			{
+				"elType": "widget",
+				"widgetType": "e-paragraph",
+				"part": "label",
+				"settings": {
+					"paragraph": { "$$type": "escaped-html", "value": "Click me" }
+				}
+			}
+		]
+	},
+	"general": [
+		{
+			"section": "Content",
+			"fields": [
+				{ "label": "Text", "target": { "part": "label", "prop": "paragraph" } },
+				{ "label": "Icon", "target": { "part": "icon", "prop": "svg" }, "removable": true }
+			]
+		}
+	],
+	"style": {
+		"defaults": {
+			"root": {
+				"variants": [
+					{
+						"meta": { "breakpoint": "desktop", "state": null },
+						"props": {
+							"flex-direction": { "$$type": "string", "value": "row" },
+							"align-items": { "$$type": "string", "value": "center" },
+							"gap": { "$$type": "size", "value": { "size": 8, "unit": "px" } },
+							"padding": { "$$type": "size", "value": { "size": 12, "unit": "px" } },
+							"border-radius": { "$$type": "size", "value": { "size": 8, "unit": "px" } },
+							"border-width": { "$$type": "size", "value": { "size": 1, "unit": "px" } },
+							"border-style": { "$$type": "string", "value": "solid" },
+							"border-color": { "$$type": "color", "value": "#111111" }
+						}
+					}
+				]
+			}
+		},
+		"sections": [
+			{
+				"section": "Button",
+				"fields": [
+					{
+						"id": "button_style",
+						"label": "Button style",
+						"default": "filled",
+						"options": [
+							{
+								"id": "filled",
+								"label": "Filled",
+								"styles": {
+									"root": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"background": { "$$type": "background", "value": { "color": { "$$type": "color", "value": "#111111" } } }
+												}
+											}
+										]
+									},
+									"label": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"color": { "$$type": "color", "value": "#ffffff" }
+												}
+											}
+										]
+									}
+								}
+							},
+							{
+								"id": "outline",
+								"label": "Outline",
+								"styles": {
+									"root": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"background": { "$$type": "background", "value": { "color": { "$$type": "color", "value": "transparent" } } }
+												}
+											}
+										]
+									},
+									"label": {
+										"variants": [
+											{
+												"meta": { "breakpoint": "desktop", "state": null },
+												"props": {
+													"color": { "$$type": "color", "value": "#111111" }
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					},
+					{ "label": "Gap", "style_prop": "gap", "targets": [ "root" ] }
+				]
+			}
+		]
+	}
+}

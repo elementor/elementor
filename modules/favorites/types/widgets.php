@@ -10,6 +10,7 @@ use Elementor\Plugin;
 
 class Widgets extends Favorites_Type {
 	const CATEGORY_SLUG = 'favorites';
+	const AVAILABLE_FILTER = 'elementor/favorites/widgets/available';
 
 	/**
 	 * Widgets favorites type constructor.
@@ -34,7 +35,7 @@ class Widgets extends Favorites_Type {
 	 * @return string[]
 	 */
 	public function get_available() {
-		return array_merge(
+		$available = array_merge(
 			array_keys(
 				Plugin::instance()->widgets_manager->get_widget_types()
 			),
@@ -42,6 +43,8 @@ class Widgets extends Favorites_Type {
 				Plugin::instance()->elements_manager->get_element_types()
 			)
 		);
+
+		return apply_filters( self::AVAILABLE_FILTER, $available );
 	}
 
 	/**

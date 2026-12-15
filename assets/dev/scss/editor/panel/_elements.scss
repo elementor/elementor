@@ -35,6 +35,26 @@
 	}
 }
 
+// Entrance fade when switching between the Atomic and Legacy elements panels.
+@keyframes e-elements-panel-enter {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+#elementor-panel-page-elements,
+.e-elements-panel-enter {
+	animation: e-elements-panel-enter 0.2s ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
 #elementor-panel-elements-search-area {
 	background-color: var(--e-a-bg-default);
 	position: sticky;
@@ -47,6 +67,10 @@
 	display: none;
 }
 
+#elementor-panel-elements-search-area.e-atomic-elements-search {
+	padding-inline: 16px;
+}
+
 #elementor-panel-elements-notice-area:not(:empty) {
 	padding-block-end: 4px;
 }
@@ -55,7 +79,7 @@
 	position: relative;
 }
 
-#elementor-panel-elements-search-input {
+#elementor-panel-elements-search-area:not(.e-atomic-elements-search) #elementor-panel-elements-search-input {
 	font-size: 11px;
 	padding-block: 10px;
 	padding-inline: 29px 10px;
@@ -111,6 +135,15 @@
 
 			.elementor-element {
 				cursor: pointer;
+				user-select: none;
+			}
+		}
+
+		&--disabled {
+
+			.elementor-element {
+				cursor: not-allowed;
+				opacity: 0.5;
 				user-select: none;
 			}
 		}

@@ -47,6 +47,40 @@
 		}
 	}
 
+	// Single-row notice: message and link on one line
+	&--inline {
+		--e-notice-context-color: #{$e-pink-400};
+		--e-notice-context-tint: #{$e-pink-50};
+
+		clear: both;
+
+		.e-notice__aside {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 44px;
+			padding-block-start: 0;
+		}
+
+		.e-notice__icon-wrapper {
+			color: $e-pink-700;
+		}
+
+		.e-notice__content {
+			padding-block: 12px;
+			padding-inline: 12px 8px;
+
+			p {
+				line-height: pxToRem(20px);
+			}
+		}
+
+		.e-notice__dismiss {
+			inset-block-start: 50%;
+			transform: translateY(-50%);
+		}
+	}
+
 	// Notice extended style (with optional icon)
 	&--extended {
 		--e-notice-is-extended: 1;
@@ -151,5 +185,18 @@
 		+ p {
 			margin-block-start: 8px;
 		}
+	}
+}
+
+$e-notice-inline-gap-top: 16px;
+$e-notice-inline-gap-bottom: 15px;
+
+body:not(:has(#editor-one-top-bar > *)) {
+	#screen-meta-links:has(~ .e-notice--inline) {
+		margin-block-end: $e-notice-inline-gap-top;
+	}
+
+	.e-notice--inline {
+		margin-block: $e-notice-inline-gap-top $e-notice-inline-gap-bottom;
 	}
 }

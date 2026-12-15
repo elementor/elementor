@@ -139,12 +139,12 @@ class Modules_Manager {
 			'atomic-opt-in',
 			'components',
 			'interactions',
-			'feedback',
 			'widget-creation',
 			'editor-one',
+			'editor-experience',
+			'guided-tours',
 			'markdown-render',
 			'agents',
-			'elementor-capabilities-mcp',
 			'assets-manager',
 		];
 	}

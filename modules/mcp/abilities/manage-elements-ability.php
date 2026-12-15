@@ -11,7 +11,12 @@ use Elementor\Modules\AtomicWidgets\CssConverter\Metrics\Null_Failure_Reporter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Variable_Prop_Value_Transformer;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
+use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
+use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
+use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
@@ -32,6 +37,7 @@ use Elementor\Modules\Mcp\Abilities\Utils\Tool_Performance_Metrics;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 use Elementor\Modules\Mcp\Events\Mcp_Event_Dispatcher;
+use Elementor\Modules\Mcp\Utils\Editor_Sync_State;
 use Elementor\Modules\Variables\Module as Variables_Module;
 use Elementor\Modules\Variables\Services\Batch_Operations\Batch_Processor;
 use Elementor\Modules\Variables\Services\Variables_Service;
@@ -47,9 +53,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	const MAX_BATCH_SIZE = 50;
 
 	private ?Document_Mutator $mutator;
+	private ?Closed_Structure $closed_structure;
 
-	public function __construct( ?Document_Mutator $mutator = null ) {
+	public function __construct( ?Document_Mutator $mutator = null, ?Closed_Structure $closed_structure = null ) {
 		$this->mutator = $mutator;
+		$this->closed_structure = $closed_structure;
 	}
 
 	protected function get_ability_id(): string {
@@ -59,7 +67,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	protected function get_definition(): Ability_Definition {
 		return new Ability_Definition(
 			__( 'Manage Elements', 'elementor' ),
-			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, and native-shape interactions; action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy. Every warning is fixable: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
+			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, and native-shape interactions; action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
 			'elementor',
 			[
 				'type' => 'object',
@@ -84,6 +92,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'items' => [ 'type' => 'string' ],
 								],
 								'warning_details' => Warnings_Bag::get_details_schema(),
+								'omitted' => Warnings_Bag::get_omitted_schema(),
 							],
 						],
 					],
@@ -94,6 +103,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 						'description' => 'Elementor editor URL for the document. Share with the user when they need a link (they must be logged into WordPress as an editor). To self-validate the render, call elementor/create-preview-link.',
 					],
 					'version' => [ 'type' => 'string' ],
+					'staged' => Document_Mutation_Links::staged_schema_property(),
 					'undo_revision_id' => Document_Mutation_Links::undo_revision_id_schema_property(),
 					'llm_instructions' => Document_Mutation_Links::llm_instructions_schema_property(),
 				],
@@ -134,13 +144,13 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								],
 								'style' => [
 									'type' => 'string',
-									'description' => 'update only: plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks (e.g. @media(--mobile)). Merged with existing local style variants. Use style_apply_mode to control merge behaviour. Use `var(--label)` for brand colors, fonts and repeated sizes.',
+									'description' => 'update only: plain CSS string. Supports &:hover/&:focus/&:active nesting (plus &:current/&:current-ancestor/&:expanded on e-menu-item) and @media(--breakpoint) blocks (e.g. @media(--mobile)). Merged with existing local style variants. Use style_apply_mode to control merge behaviour. Use `var(--label)` for brand colors, fonts and repeated sizes.',
 								],
 								'style_apply_mode' => [
 									'type' => 'string',
 									'enum' => [ 'patch', 'replace' ],
 									'default' => 'patch',
-									'description' => 'patch (default): merge incoming style variants with existing. replace: discard existing variants for the affected breakpoints before writing new ones. Pass an empty string with replace to wipe all local style variants.',
+									'description' => 'patch (default): merge incoming style variants with existing. replace: discard existing variants for the breakpoints present in style, then write new ones; breakpoints absent from style are kept, so send an empty block (e.g. @media(--mobile) { }) to clear one. Pass an empty string with replace to wipe all local style variants. V3 widgets: replace clears every style setting the widget exposes, on all breakpoints, before writing style.',
 								],
 								'classes' => [
 									'type' => 'array',
@@ -271,7 +281,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			}
 
 			$tree = $outcome['tree'];
-			$any_change = true;
+			$any_change = $any_change || empty( $outcome['no_change'] );
 
 			$results->add_success(
 				$index,
@@ -293,6 +303,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		$post_id             = (int) $document->get_main_id();
 
 		if ( ! $any_change ) {
+			$response['staged'] = Document_Mutation_Save::is_staged( $document );
 			$response = $this->with_edit_url( $response, $document );
 			$this->emit_mcp_manage_elements_executed( $started_at, $post_id, $document, null, $operations, $response, $all_warnings->codes(), $class_attachments, $interactions_count );
 			return $response;
@@ -314,7 +325,12 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		$saved_post = $save_result->get_post();
 		$response['version'] = $saved_post ? $saved_post->post_modified_gmt : current_time( 'mysql', true );
+		$response['staged'] = Document_Mutation_Save::is_staged( $save_result );
 		$response = $this->with_edit_url( $response, $document );
+
+		if ( $response['staged'] ) {
+			$response['llm_instructions'] = Document_Mutation_Links::staged_write_instructions( $save_result );
+		}
 
 		if ( $undo_point ) {
 			$undo_point->commit();
@@ -322,7 +338,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		}
 
 		$this->emit_mcp_manage_elements_executed( $started_at, $post_id, $document, null, $operations, $response, $all_warnings->codes(), $class_attachments, $interactions_count );
-		return $response;
+		return Editor_Sync_State::add_open_editor_notice( $response, $post_id );
 	}
 
 	private function with_edit_url( array $response, Document $document ): array {
@@ -339,6 +355,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		$v3_error = $this->reject_v3_target( $tree, $element_id );
 		if ( $v3_error ) {
 			return $v3_error;
+		}
+
+		$closed_structure_error = $this->reject_closed_structure_edit( $tree, $action, $element_id, $operation );
+		if ( $closed_structure_error ) {
+			return $closed_structure_error;
 		}
 
 		switch ( $action ) {
@@ -402,7 +423,33 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		);
 	}
 
+	private function reject_closed_structure_edit( array $tree, string $action, string $element_id, array $operation ): ?\WP_Error {
+		$closed_structure = $this->closed_structure ?? Composite_Widgets_Module::get_active_closed_structure();
+
+		if ( ! $closed_structure || 'update' === $action ) {
+			return null;
+		}
+
+		$new_parent_id = $operation['new_parent_id'] ?? null;
+
+		if ( $closed_structure->is_element_locked( $tree, $element_id ) ) {
+			return $closed_structure->get_structure_edit_error( $tree, $action, $element_id, is_string( $new_parent_id ) ? $new_parent_id : null );
+		}
+
+		if ( 'move' === $action && is_string( $new_parent_id ) && $closed_structure->is_insertion_locked( $tree, $new_parent_id ) ) {
+			return $closed_structure->target_error( $new_parent_id );
+		}
+
+		return null;
+	}
+
 	private function apply_delete( array $tree, string $element_id ) {
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'delete' );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
+		$removed_element = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$new_tree = $this->get_mutator()->remove( $tree, $element_id );
 		if ( is_wp_error( $new_tree ) ) {
 			return $this->to_public_error( $new_tree );
@@ -410,11 +457,16 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		return [
 			'tree' => $new_tree,
-			'warnings' => Warnings_Bag::make(),
+			'warnings' => ( new Interactions_Applier( $this->get_plain_values_resolver() ) )->warn_about_removed_element( $removed_element ?? [], $tree ),
 		];
 	}
 
 	private function apply_duplicate( array $tree, string $element_id ) {
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'duplicate' );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
 		$source_node = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$duplicate_result = $this->get_mutator()->duplicate( $tree, $element_id );
 		if ( is_wp_error( $duplicate_result ) ) {
@@ -428,9 +480,30 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $form_structure_error;
 		}
 
+		$nesting = $this->sanitize_nesting( $tree, $new_tree );
+
+		if ( ! Nesting_Guard::contains_element( $nesting['tree'], (string) $duplicate_result['new_element_id'] ) ) {
+			return [
+				'tree' => $tree,
+				'warnings' => $this->build_nesting_warnings( $nesting['omitted'] ),
+				'omitted' => $nesting['omitted'],
+				'no_change' => true,
+			];
+		}
+
+		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
+			->reconcile( $nesting['tree'], null, null, (string) $duplicate_result['new_element_id'] );
+
+		$warnings = $this->build_nesting_warnings( array_merge( $nesting['omitted'], $submenu['omitted'] ) );
+
+		foreach ( $submenu['warnings'] as $warning ) {
+			$warnings->add( $warning['code'], $warning['message'], $warning['element_id'] );
+		}
+
 		return [
-			'tree' => $new_tree,
-			'warnings' => Warnings_Bag::make(),
+			'tree' => $submenu['nodes'],
+			'warnings' => $warnings,
+			'omitted' => array_merge( $nesting['omitted'], $submenu['omitted'] ),
 			'new_element_id' => $duplicate_result['new_element_id'],
 			'event_metadata' => [
 				'duplicated_element_types' => is_array( $source_node ) ? $this->collect_element_types( $source_node ) : [],
@@ -443,6 +516,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		if ( 'duplicate' === $action && array_key_exists( 'new_element_id', $outcome ) ) {
 			$fields['new_element_id'] = $outcome['new_element_id'];
+		}
+
+		if ( ! empty( $outcome['omitted'] ) ) {
+			$fields['omitted'] = $this->to_public_omitted( $outcome['omitted'] );
 		}
 
 		return $fields;
@@ -474,6 +551,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return new \WP_Error( 'invalid_input', __( 'new_parent_id is required for action=move.', 'elementor' ) );
 		}
 
+		$skipped = $this->skip_for_menu_structure( $tree, $element_id, 'move', $new_parent_id );
+		if ( $skipped ) {
+			return $skipped;
+		}
+
 		$index = array_key_exists( 'index', $operation ) && null !== $operation['index'] ? (int) $operation['index'] : null;
 
 		$new_tree = $this->get_mutator()->move( $tree, $element_id, $new_parent_id, $index );
@@ -486,10 +568,97 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $form_structure_error;
 		}
 
+		$nesting = $this->sanitize_nesting( $tree, $new_tree );
+
+		if ( ! empty( $nesting['omitted'] ) ) {
+			$skipped = $this->build_skipped_move_entry( $tree, $element_id, $nesting['omitted'] );
+
+			return [
+				'tree' => $tree,
+				'warnings' => $this->build_nesting_warnings( [ $skipped ] ),
+				'omitted' => [ $skipped ],
+				'no_change' => true,
+			];
+		}
+
 		return [
 			'tree' => $new_tree,
 			'warnings' => Warnings_Bag::make(),
 		];
+	}
+
+	private function sanitize_nesting( array $tree_before, array $tree_after, array $touched_ids = [] ): array {
+		$result = Nesting_Guard::sanitize( $tree_after, [], Nesting_Guard::collect_violation_keys( $tree_before ), null, $touched_ids );
+
+		return [
+			'tree' => $result['nodes'],
+			'omitted' => $result['omitted'],
+		];
+	}
+
+	private function build_nesting_warnings( array $omitted ): Warnings_Bag {
+		$warnings = Warnings_Bag::make();
+
+		foreach ( $omitted as $entry ) {
+			$warnings->add( $entry['code'], $entry['reason'], '' !== $entry['element_id'] ? $entry['element_id'] : null );
+		}
+
+		return $warnings;
+	}
+
+	private function skip_for_menu_structure( array $tree, string $element_id, string $operation, string $new_parent_id = '' ): ?array {
+		$protection = Menu_Structure_Guard::protection_for( $tree, $element_id, $operation, $new_parent_id );
+
+		if ( ! $protection ) {
+			return null;
+		}
+
+		$target = $this->get_mutator()->find_by_id( $tree, $element_id );
+		$entry = [
+			'code' => Menu_Structure_Guard::CODE_OPERATION_SKIPPED,
+			'element_id' => $element_id,
+			'element_type' => is_array( $target ) ? Nesting_Guard::get_type( $target ) : '',
+			'action' => $operation . '_skipped',
+			'reason' => $protection['reason'],
+			'conflicts_with' => $protection['conflicts_with'],
+		];
+
+		return [
+			'tree' => $tree,
+			'warnings' => $this->build_nesting_warnings( [ $entry ] ),
+			'omitted' => [ $entry ],
+			'no_change' => true,
+		];
+	}
+
+	private function build_skipped_move_entry( array $tree, string $element_id, array $omitted ): array {
+		$moved = $this->get_mutator()->find_by_id( $tree, $element_id );
+
+		$element_type = is_array( $moved ) ? (string) ( $moved['widgetType'] ?? $moved['elType'] ?? '' ) : '';
+		$intro = __( 'The move was skipped and the element stays where it was, because it would have created invalid nesting.', 'elementor' );
+		$reasons = implode( ' ', array_column( $omitted, 'reason' ) );
+		$reason = $intro . ' ' . $reasons;
+		$conflicts = implode( ', ', array_unique( array_column( $omitted, 'conflicts_with' ) ) );
+
+		return [
+			'code' => Nesting_Guard::CODE_MOVE_SKIPPED,
+			'element_id' => $element_id,
+			'element_type' => $element_type,
+			'action' => Menu_Structure_Guard::ACTION_MOVE_SKIPPED,
+			'reason' => $reason,
+			'conflicts_with' => $conflicts,
+		];
+	}
+
+	private function to_public_omitted( array $omitted ): array {
+		return array_map(
+			function ( array $entry ) {
+				unset( $entry['path'], $entry['kind'] );
+
+				return $entry;
+			},
+			$omitted
+		);
 	}
 
 	private function reject_new_single_instance_violations( array $tree_before, array $tree_after ): ?\WP_Error {
@@ -559,6 +728,8 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return new \WP_Error( 'elementor_not_found', __( 'Element not found.', 'elementor' ) );
 		}
 
+		$tree_before = $tree;
+
 		$index = $this->get_mutator()->build_ref_index( $tree, $element_id );
 		if ( empty( $index ) ) {
 			return new \WP_Error( 'elementor_not_found', __( 'Element not found.', 'elementor' ) );
@@ -601,7 +772,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				$previous_items = $node_snapshot['interactions']['items'] ?? [];
 
 				$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
-				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ] )['warnings'] );
+				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree )['warnings'] );
 
 				$interactions_events = $this->build_interactions_events( (string) $element_type, $previous_items, $interactions );
 			}
@@ -656,9 +827,23 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			$variable_connections = $style_result['variable_connections'][ $element_id ] ?? [];
 		}
 
+		$submenu = ( new Menu_Submenu_Reconciler( null, null, fn( array $element ) => $this->get_mutator()->regenerate_ids( $element ) ) )
+			->reconcile( $tree, $tree_before, null, $element_id );
+		$tree = $submenu['nodes'];
+		$warnings->merge( $this->build_nesting_warnings( $submenu['omitted'] ) );
+
+		foreach ( $submenu['warnings'] as $warning ) {
+			$warnings->add( $warning['code'], $warning['message'], $warning['element_id'] );
+		}
+
+		$nesting = $this->sanitize_nesting( $tree_before, $tree, [ $element_id ] );
+		$tree = $nesting['tree'];
+		$warnings->merge( $this->build_nesting_warnings( $nesting['omitted'] ) );
+
 		return [
 			'tree'           => $tree,
 			'warnings'       => $warnings,
+			'omitted'        => array_merge( $submenu['omitted'], $nesting['omitted'] ),
 			'event_metadata' => [
 				'element_id'           => $element_id,
 				'element_type'         => (string) $element_type,

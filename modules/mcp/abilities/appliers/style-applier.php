@@ -3,7 +3,6 @@
 namespace Elementor\Modules\Mcp\Abilities\Appliers;
 
 use Elementor\Modules\AtomicWidgets\CssConverter\Css_Converter;
-use Elementor\Modules\AtomicWidgets\Styles\Atomic_Widget_Styles;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\Kit_Settings_Host;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Custom_Css_Fallback;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Map_Fallback_Css;
@@ -13,7 +12,7 @@ use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\V3_Inactive_Condition_Warnings;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\V3_Overridden_Setting_Warnings;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\V3_Style_Mapper_Factory;
-use Elementor\Modules\Mcp\Abilities\Utils\Bulk_Operations_Result;
+use Elementor\Modules\Mcp\Abilities\Utils\Css_Variants_Builder;
 use Elementor\Modules\Mcp\Abilities\Utils\Style_Variants_Merger;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 use Elementor\Modules\Variables\Services\Variables_Service;
@@ -30,9 +29,10 @@ class Style_Applier {
 	const DESKTOP_BREAKPOINT = 'desktop';
 	const LOCAL_STYLE_LABEL = 'local';
 	const LOCAL_STYLE_TYPE = 'class';
+	const MENU_ITEM_STATE_ALIAS_PATTERN = '/&:(?:current-ancestor|current|expanded)\b/i';
 
-	const UNSUPPORTED_CSS_CODE = 'unsupported_css';
-	const UNKNOWN_VARIABLE_CODE = 'unknown_variable';
+	const UNSUPPORTED_CSS_CODE = Css_Variants_Builder::UNSUPPORTED_CSS_CODE;
+	const UNKNOWN_VARIABLE_CODE = Css_Variants_Builder::UNKNOWN_VARIABLE_CODE;
 	const BORDER_STYLE_NONE = 'none';
 	const SITE_WIDE_STYLE_CODE = 'site_wide_style';
 	const SITE_WIDE_STYLE_FORBIDDEN_CODE = 'site_wide_style_forbidden';
@@ -64,7 +64,7 @@ class Style_Applier {
 			];
 		}
 
-		$active_breakpoints    = $this->get_active_breakpoints();
+		$variants_builder      = new Css_Variants_Builder( $this->css_converter, $this->get_active_breakpoints(), $this->variables_service );
 		$variable_connections  = [];
 
 		foreach ( $styles as $config_id => $css_string ) {
@@ -89,6 +89,15 @@ class Style_Applier {
 				continue;
 			}
 
+			if ( self::has_menu_item_state_alias( $css_string ) && ! self::is_menu_item( $node ) ) {
+				$warnings->add(
+					'menu_item_state_not_supported',
+					__( 'The &:current, &:current-ancestor and &:expanded states only apply to a Menu item (e-menu-item), so those states were left out.', 'elementor' ),
+					(string) $config_id
+				);
+				$css_string = self::without_menu_item_state_rules( $css_string );
+			}
+
 			$is_empty_css = '' === trim( $css_string );
 
 			if ( $is_empty_css ) {
@@ -102,47 +111,17 @@ class Style_Applier {
 				continue;
 			}
 
-			$parse_results = new Bulk_Operations_Result();
-			$parsed        = Style_Variants_Merger::parse_css_string(
-				$css_string,
-				$active_breakpoints,
-				0,
-				'update',
-				$parse_results,
-				fn() => $this->css_converter
-			);
+			$built = $variants_builder->build( $css_string, (string) $config_id, $warnings );
 
-			if ( null === $parsed ) {
-				$result_data = $parse_results->to_array();
-				$warnings->add(
-					'css_parse_failed',
-					$result_data['results'][0]['message'] ?? 'CSS parse error.',
-					(string) $config_id
-				);
+			if ( null !== $built['error'] ) {
+				$warnings->add( 'css_parse_failed', $built['error'], (string) $config_id );
 				unset( $node );
 				continue;
 			}
 
-			$built_variants  = Style_Variants_Merger::build_variants_with_fallback_css( $parsed['breakpoint_blocks'], $this->css_converter );
-			$new_variants    = $built_variants['variants'];
-			$unsupported_css = $this->collect_unsupported_css( $new_variants, $built_variants['fallback_css'] );
-
-			if ( '' !== $unsupported_css ) {
-				$warnings->add(
-					self::UNSUPPORTED_CSS_CODE,
-					sprintf(
-						/* translators: %s: CSS declarations that were not saved */
-						__( 'These CSS properties or values are not supported and were not saved: %s', 'elementor' ),
-						self::truncate_css_snippet( $unsupported_css )
-					),
-					(string) $config_id
-				);
-			}
-
-			$this->warn_about_unknown_variables( $css_string, (string) $config_id, $warnings );
-
-			$affected_bps           = array_column( $parsed['breakpoint_blocks'], 'breakpoint' );
-			$removal_bps            = $parsed['removal_breakpoints'];
+			$new_variants           = $built['variants'];
+			$affected_bps           = $built['affected_breakpoints'];
+			$removal_bps            = $built['removal_breakpoints'];
 			$existing_style_id      = $this->find_existing_local_style_id( $node );
 			$existing_variants      = $node['styles'][ $existing_style_id ]['variants'] ?? [];
 			$existing_after_removal = array_values(
@@ -253,31 +232,6 @@ class Style_Applier {
 		( new V3_Map_Fallback_Css() )->apply( $node, $result, $widget_type, $config_id, $warnings );
 	}
 
-	private function warn_about_unknown_variables( string $css_string, string $config_id, Warnings_Bag $warnings ): void {
-		if ( null === $this->variables_service || ! preg_match_all( '/var\(\s*--([A-Za-z0-9_-]+)/', $css_string, $matches ) ) {
-			return;
-		}
-
-		$unknown = array_filter(
-			array_unique( $matches[1] ),
-			fn( string $reference ) => null === $this->variables_service->find_by_label_or_id( $reference )
-		);
-
-		if ( empty( $unknown ) ) {
-			return;
-		}
-
-		$warnings->add(
-			self::UNKNOWN_VARIABLE_CODE,
-			sprintf(
-				/* translators: %s: Comma-separated var() references */
-				__( 'No Elementor variable matches %s. The declaration was kept as plain CSS and only works if that CSS custom property is defined elsewhere on the page; otherwise the browser ignores it. Use an existing variable from elementor://global-variables or create one with elementor-manage-global-variable.', 'elementor' ),
-				implode( ', ', array_map( fn( string $reference ) => 'var(--' . $reference . ')', $unknown ) )
-			),
-			$config_id
-		);
-	}
-
 	/**
 	 * @param array<string, mixed>  $settings_patch
 	 * @param array<string, string> $border_style_defaults
@@ -319,37 +273,65 @@ class Style_Applier {
 		return is_string( $value ) && '' !== $value && self::BORDER_STYLE_NONE !== $value;
 	}
 
-	private static function truncate_css_snippet( string $css, int $max_length = 200 ): string {
-		$css = trim( preg_replace( '/\s+/', ' ', $css ) ?? $css );
-		if ( strlen( $css ) <= $max_length ) {
-			return $css;
-		}
-
-		return substr( $css, 0, $max_length - 3 ) . '...';
+	private static function has_menu_item_state_alias( string $css_string ): bool {
+		return 1 === preg_match( self::MENU_ITEM_STATE_ALIAS_PATTERN, $css_string );
 	}
 
 	/**
-	 * @param array[]            $variants
-	 * @param array<int, string> $fallback_css Per variant index, CSS the converter could not convert natively.
+	 * Drops every rule whose selector list holds a menu-item state alias, including rules nested in at-rules.
 	 */
-	private function collect_unsupported_css( array $variants, array $fallback_css ): string {
-		if ( empty( $fallback_css ) ) {
-			return '';
+	private static function without_menu_item_state_rules( string $css_string ): string {
+		$kept    = '';
+		$prelude = '';
+		$length  = strlen( $css_string );
+
+		for ( $index = 0; $index < $length; $index++ ) {
+			$char = $css_string[ $index ];
+
+			if ( ';' === $char ) {
+				$kept   .= $prelude . ';';
+				$prelude = '';
+
+				continue;
+			}
+
+			if ( '{' !== $char ) {
+				$prelude .= $char;
+
+				continue;
+			}
+
+			$close = self::matching_brace_offset( $css_string, $index );
+			$body  = self::without_menu_item_state_rules( (string) substr( $css_string, $index + 1, $close - $index - 1 ) );
+
+			if ( ! self::has_menu_item_state_alias( $prelude ) ) {
+				$kept .= $prelude . '{' . $body . '}';
+			}
+
+			$prelude = '';
+			$index   = $close;
 		}
 
-		$kept_variants = Atomic_Widget_Styles::get_license_based_filtered_styles(
-			[ self::LOCAL_STYLE_LABEL => [ 'variants' => array_intersect_key( $variants, $fallback_css ) ] ]
-		)[ self::LOCAL_STYLE_LABEL ]['variants'];
+		return trim( $kept . $prelude );
+	}
 
-		$dropped_css = [];
+	private static function matching_brace_offset( string $css_string, int $open ): int {
+		$depth  = 0;
+		$length = strlen( $css_string );
 
-		foreach ( $fallback_css as $index => $css ) {
-			if ( empty( $kept_variants[ $index ]['custom_css'] ) ) {
-				$dropped_css[] = $css;
+		for ( $index = $open; $index < $length; $index++ ) {
+			if ( '{' === $css_string[ $index ] ) {
+				$depth++;
+			} elseif ( '}' === $css_string[ $index ] && 0 === --$depth ) {
+				return $index;
 			}
 		}
 
-		return implode( ' ', $dropped_css );
+		return $length;
+	}
+
+	private static function is_menu_item( array $node ): bool {
+		return in_array( $node['widgetType'] ?? $node['elType'] ?? null, [ 'e-menu-item' ], true );
 	}
 
 	private function get_active_breakpoints(): array {

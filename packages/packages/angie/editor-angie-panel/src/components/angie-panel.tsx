@@ -1,19 +1,29 @@
 import * as React from 'react';
 import { useEffect, useRef } from 'react';
-import { bootAngieSdk, canUseAngiePluginSidebar, EDITOR_ANGIE_CONTAINER_ID } from '@elementor/editor-angie';
 import {
-	closeFloatingPanel,
-	FloatingPanelBody,
-	FloatingPanelHeader,
-	useFloatingPanelStatus,
-} from '@elementor/editor-floating-panels';
-import { AngieIcon } from '@elementor/icons';
+	bootAngieSdk,
+	canUseAngiePluginSidebar,
+	EDITOR_ANGIE_CONTAINER_ID,
+	openAngieIframe,
+} from '@elementor/editor-angie';
+import { closeFloatingPanel, FloatingPanelBody, useFloatingPanelStatus } from '@elementor/editor-floating-panels';
 
 import { ANGIE_PANEL_ID } from '../constants';
+import { writeSidebarState } from '../sidebar-state';
 
 export default function AngiePanel() {
 	const { isOpen } = useFloatingPanelStatus( ANGIE_PANEL_ID );
 	const hasRequestedBoot = useRef( false );
+	const skipSharedStateWrite = useRef( true );
+
+	useEffect( () => {
+		if ( skipSharedStateWrite.current ) {
+			skipSharedStateWrite.current = false;
+			return;
+		}
+
+		writeSidebarState( isOpen );
+	}, [ isOpen ] );
 
 	useEffect( () => {
 		if ( ! isOpen ) {
@@ -21,13 +31,16 @@ export default function AngiePanel() {
 		}
 
 		if ( canUseAngiePluginSidebar() ) {
-			// The plugin sidebar hosts Angie, so this panel would stay empty. This happens when `persistOpenState`
-			// restores it open on reload; closing it also writes the closed state back to storage.
+			skipSharedStateWrite.current = true;
 			closeFloatingPanel( ANGIE_PANEL_ID );
 			return;
 		}
 
 		if ( hasRequestedBoot.current ) {
+			// The Angie SDK close button sets `aria-hidden="true"` on the container and `tabindex="-1"`
+			// on the iframe. `bootAngieSdk()` returns the cached SDK on reopen and skips `openAngieIframe()`,
+			// so re-show the sidebar here to keep it reachable for assistive tech and keyboard.
+			openAngieIframe();
 			return;
 		}
 
@@ -41,16 +54,13 @@ export default function AngiePanel() {
 	}, [ isOpen ] );
 
 	return (
-		<>
-			<FloatingPanelHeader panelId={ ANGIE_PANEL_ID } title="Angie" icon={ AngieIcon } />
-			<FloatingPanelBody>
-				<div
-					id={ EDITOR_ANGIE_CONTAINER_ID }
-					role="region"
-					aria-label="Angie"
-					style={ { height: '100%', width: '100%' } }
-				/>
-			</FloatingPanelBody>
-		</>
+		<FloatingPanelBody>
+			<div
+				id={ EDITOR_ANGIE_CONTAINER_ID }
+				role="region"
+				aria-label="Angie"
+				style={ { height: '100%', width: '100%' } }
+			/>
+		</FloatingPanelBody>
 	);
 }

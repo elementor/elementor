@@ -234,6 +234,40 @@ class Test_Update_Settings_Ability extends Elementor_Test_Base {
 		$this->assertSame( 0, $this->find_autosave_id( $post_id ) );
 	}
 
+	public function test_execute__keeps_existing_draft_settings_when_a_single_key_changes() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_elementor_page( 'draft', $this->containers( 1 ) );
+		$this->ability->execute( [ 'post_id' => $post_id, 'settings' => [ 'hide_title' => 'yes' ] + self::BACKGROUND_SETTINGS ] );
+
+		// Act
+		$this->ability->execute( [ 'post_id' => $post_id, 'settings' => [ 'background_color' => '#445566' ] ] );
+
+		// Assert
+		$this->assertSame(
+			[ 'hide_title' => 'yes', 'background_background' => 'classic', 'background_color' => '#445566' ],
+			$this->live_page_settings( $post_id )
+		);
+	}
+
+	public function test_execute__keeps_existing_published_settings_when_a_single_key_changes() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_elementor_page( 'publish', $this->containers( 1 ) );
+		$this->ability->execute( [ 'post_id' => $post_id, 'settings' => [ 'hide_title' => 'yes' ] + self::BACKGROUND_SETTINGS ] );
+		$this->publish( $post_id );
+
+		// Act
+		$this->ability->execute( [ 'post_id' => $post_id, 'settings' => [ 'background_color' => '#445566' ] ] );
+		$this->publish( $post_id );
+
+		// Assert
+		$this->assertSame(
+			[ 'hide_title' => 'yes', 'background_background' => 'classic', 'background_color' => '#445566' ],
+			$this->live_page_settings( $post_id )
+		);
+	}
+
 	public function test_execute__stages_title_and_excerpt_until_publish() {
 		// Arrange
 		$this->act_as_admin();

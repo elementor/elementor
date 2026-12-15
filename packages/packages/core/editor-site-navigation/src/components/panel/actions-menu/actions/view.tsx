@@ -2,7 +2,7 @@ import * as React from 'react';
 import { EyeIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
-import { postTypesMap } from '../../../../api/post';
+import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { type Post } from '../../../../types';
 import ActionMenuItem from '../action-menu-item';
@@ -11,7 +11,7 @@ export default function View( { post }: { post: Post } ) {
 	const { type } = usePostListContext();
 
 	// translators: %s: Post type (e.g. Page, Post, etc.)
-	const title = __( 'View %s', 'elementor' ).replace( '%s', postTypesMap[ type ].labels.singular_name );
+	const title = __( 'View %s', 'elementor' ).replace( '%s', getSiteContentType( type ).labels.singular_name );
 
 	return (
 		<ActionMenuItem

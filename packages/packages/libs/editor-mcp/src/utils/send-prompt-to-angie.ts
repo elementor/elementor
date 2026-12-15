@@ -1,9 +1,9 @@
-import { AngieInteractionMode, getAngieIframe, toggleAngieSidebar } from '@elementor-external/angie-sdk';
+import { getAngieIframe, toggleAngieSidebar } from '@elementor/editor-angie-sdk';
 
-import { openLoadedEditorAngie } from './open-angie-in-ask-mode';
+import { openLoadedEditorAngie } from './open-loaded-editor-angie';
 
 export const sendPromptToAngie = ( prompt?: string ) => {
-	if ( openLoadedEditorAngie( prompt, AngieInteractionMode.AGENT ) ) {
+	if ( openLoadedEditorAngie( prompt ) ) {
 		return;
 	}
 

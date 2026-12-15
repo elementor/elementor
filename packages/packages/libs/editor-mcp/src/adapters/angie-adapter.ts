@@ -1,10 +1,8 @@
-import { type AngieMcpSdk } from '@elementor-external/angie-sdk';
+import { type AngieMcpSdk } from '@elementor/editor-angie-sdk';
 
 import { type getRegisteredMcpServers as _getRegisteredMcpServers } from '../mcp-registry';
 import { toMCPTitle } from '../utils/to-mcp-title';
 import { type IMcpRegistrationAdapter } from './types';
-
-const MAX_RETRIES = 3;
 
 export class AngieMcpAdapter implements IMcpRegistrationAdapter {
 	constructor(
@@ -14,42 +12,20 @@ export class AngieMcpAdapter implements IMcpRegistrationAdapter {
 
 	async activate(): Promise< void > {
 		// No waitForReady() here: registerLocalServer queues the server and the SDK flushes
-		// the queue once Angie reports ready. waitForReady() only resolves for the SDK copy
-		// that booted the sidebar, which is the host integration, never the editor bundle.
-		await this.registerEntries( this.getRegisteredMcpServers(), MAX_RETRIES );
-	}
-
-	private async registerEntries(
-		entries: ReturnType< typeof _getRegisteredMcpServers >,
-		retry: number
-	): Promise< void > {
-		if ( retry === 0 ) {
-			/* eslint-disable-next-line no-console */
-			console.error(
-				'Failed to register MCP after 3 retries. failed entries: ',
-				entries.map( ( [ key ] ) => key )
-			);
-			return;
-		}
-
-		const failed: typeof entries = [];
-		for ( const [ key, mcpServer, description ] of entries ) {
-			try {
-				await this.sdk.registerLocalServer( {
+		// the queue once Angie reports ready.
+		// Failures are not retried: every call adds a queue entry, and the SDK already re-sends
+		// the whole queue when Angie posts a refresh ping (e.g. after sign-in).
+		await Promise.allSettled(
+			this.getRegisteredMcpServers().map( ( [ key, mcpServer, description ] ) =>
+				this.sdk.registerLocalServer( {
 					title: toMCPTitle( key ),
 					name: `editor-${ key }`,
 					server: mcpServer,
 					version: '1.0.0',
 					description,
-				} );
-			} catch {
-				failed.push( [ key, mcpServer, description ] );
-			}
-		}
-
-		if ( failed.length > 0 ) {
-			return this.registerEntries( failed, retry - 1 );
-		}
+				} )
+			)
+		);
 	}
 
 	onToolRegistered(): void {

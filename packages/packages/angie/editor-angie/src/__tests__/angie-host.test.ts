@@ -1,6 +1,6 @@
-import { AngieInteractionMode, AngieMcpSdk } from '@elementor-external/angie-sdk';
+import { getAngieSdk } from '@elementor/editor-angie-sdk';
 
-import { bootAngieSdk, resetAngieSdkForTests } from '../boot-angie-sdk';
+import { bootAngieSdk, registerAngiePanelCloser, resetAngieSdkForTests } from '../boot-angie-sdk';
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
 import { openAngie, registerAngiePanelOpener, resetAngiePanelOpenerForTests } from '../open-angie';
@@ -9,7 +9,6 @@ const mockLoadSidebarV2 = jest.fn();
 const mockTriggerAngie = jest.fn();
 const mockWaitForReady = jest.fn();
 const mockRegisterLocalServer = jest.fn();
-const mockSetAngieInteractionMode = jest.fn();
 const mockToggleAngieSidebar = jest.fn();
 const mockGetAngieIframe = jest.fn();
 const mockSdkState = {
@@ -27,21 +26,16 @@ jest.mock( '@elementor-external/wp-search-mcp', () => ( {
 	},
 } ) );
 
-jest.mock( '@elementor-external/angie-sdk', () => ( {
-	AngieMcpSdk: jest.fn().mockImplementation( () => ( {
+jest.mock( '@elementor/editor-angie-sdk', () => ( {
+	EDITOR_ANGIE_APP_ID: 'elementor-editor-core',
+	SHARED_ANGIE_INSTANCE_ID: 'elementor-ai-sidebar',
+	getAngieSdk: jest.fn().mockImplementation( () => ( {
 		loadSidebarV2: ( ...args: unknown[] ) => mockLoadSidebarV2( ...args ),
 		triggerAngie: ( ...args: unknown[] ) => mockTriggerAngie( ...args ),
 		waitForReady: () => mockWaitForReady(),
 		registerLocalServer: ( ...args: unknown[] ) => mockRegisterLocalServer( ...args ),
 	} ) ),
 	LAYOUT_SIDEBAR: 'sidebar',
-	AngieInteractionMode: {
-		ASK: 'ask',
-		AGENT: 'agent',
-		PLAN: 'plan',
-		SUPER_ADMIN: 'super-admin',
-	},
-	setAngieInteractionMode: ( ...args: unknown[] ) => mockSetAngieInteractionMode( ...args ),
 	toggleAngieSidebar: ( ...args: unknown[] ) => mockToggleAngieSidebar( ...args ),
 	isAngiePluginAvailable: () => mockSdkState.pluginInstalled,
 	getAngieIframe: () => mockGetAngieIframe(),
@@ -53,11 +47,15 @@ jest.mock( '../mcp/console-mcp', () => ( {
 	initConsoleMcp: jest.fn(),
 } ) );
 
+jest.mock( '../mcp/ai-text-mcp', () => ( {
+	initAiTextMcp: jest.fn(),
+} ) );
+
 jest.mock( '../attach-editor-mcp-servers', () => ( {
 	attachEditorMcpServers: ( ...args: unknown[] ) => mockAttachAngieSdk( ...args ),
 } ) );
 
-const AngieMcpSdkMock = AngieMcpSdk as jest.Mock;
+const AngieMcpSdkMock = getAngieSdk as jest.Mock;
 
 const mountIframe = () => {
 	const container = document.createElement( 'div' );
@@ -155,7 +153,7 @@ describe( 'editor angie host', () => {
 		expect( mockLoadSidebarV2 ).toHaveBeenCalledWith( {
 			host: {
 				appId: 'elementor-editor-core',
-				instanceId: 'elementor-editor-core',
+				instanceId: 'elementor-ai-sidebar',
 			},
 			container: {
 				id: 'elementor-editor-angie',
@@ -167,6 +165,25 @@ describe( 'editor angie host', () => {
 					selector: '',
 				},
 			},
+			callbacks: {
+				onClose: expect.any( Function ),
+			},
+			widgetConfig: {
+				localServers: {
+					skipLoading: true,
+				},
+				promptLibrary: {
+					enabled: false,
+				},
+				modeSwitcher: {
+					default: 'agent',
+					enabled: false,
+				},
+				userProfileMenu: {
+					enabled: false,
+				},
+				closeButton: 'close',
+			},
 		} );
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( iframe, true );
 		expect( mockWpSearchMcpServer ).toHaveBeenCalledWith( {
@@ -175,6 +192,11 @@ describe( 'editor angie host', () => {
 				name: 'elementor-help-center',
 				title: 'Elementor Help Center',
 				version: '1.2.0',
+				tools: {
+					response: {
+						enabled: false,
+					},
+				},
 			},
 			postTypes: {
 				post: 'posts',
@@ -183,6 +205,34 @@ describe( 'editor angie host', () => {
 			},
 		} );
 		expect( mockRegisterLocalServer ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'closes the registered panel when Angie requests close', async () => {
+		// Arrange
+		mountIframe();
+		const closePanel = jest.fn();
+		registerAngiePanelCloser( closePanel );
+		await bootAngieSdk();
+		const [ { callbacks } ] = mockLoadSidebarV2.mock.calls[ 0 ];
+
+		// Act
+		callbacks.onClose();
+
+		// Assert
+		expect( closePanel ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'shows the user profile menu only in debug mode', async () => {
+		// Arrange
+		mountIframe();
+		window.elementorEditorAngie = { isDebug: true };
+
+		// Act
+		await bootAngieSdk();
+
+		// Assert
+		const [ { widgetConfig } ] = mockLoadSidebarV2.mock.calls[ 0 ];
+		expect( widgetConfig.userProfileMenu ).toEqual( { enabled: true } );
 	} );
 
 	it( 'keeps the SDK booted when the help-center ability fails to register', async () => {
@@ -243,14 +293,12 @@ describe( 'editor angie host', () => {
 
 		await openAngie( {
 			prompt: 'Write a heading',
-			mode: AngieInteractionMode.ASK,
 			sdk: {
 				options: { newChat: true },
 			},
 		} );
 
 		expect( openPanel ).toHaveBeenCalledTimes( 1 );
-		expect( mockSetAngieInteractionMode ).toHaveBeenCalledWith( 'ask' );
 		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
 			prompt: 'Write a heading',
 			context: { source: 'elementor-editor-core' },
@@ -258,7 +306,7 @@ describe( 'editor angie host', () => {
 		} );
 	} );
 
-	it( 'waits for the SDK to be ready before setting the mode and triggering the prompt', async () => {
+	it( 'waits for the SDK to be ready before triggering the prompt', async () => {
 		let resolveReady: () => void = () => {};
 		mockWaitForReady.mockReturnValueOnce(
 			new Promise< void >( ( resolve ) => {
@@ -268,18 +316,16 @@ describe( 'editor angie host', () => {
 
 		mountIframe();
 
-		const pending = openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.AGENT } );
+		const pending = openAngie( { prompt: 'Write a heading' } );
 
 		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 		expect( mockWaitForReady ).toHaveBeenCalledTimes( 1 );
-		expect( mockSetAngieInteractionMode ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 
 		resolveReady();
 		await pending;
 
-		expect( mockSetAngieInteractionMode ).toHaveBeenCalledWith( 'agent' );
 		expect( mockTriggerAngie ).toHaveBeenCalledTimes( 1 );
 	} );
 
@@ -290,7 +336,7 @@ describe( 'editor angie host', () => {
 		mockGetAngieIframe.mockReturnValue( null );
 		mountIframe();
 
-		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
+		await openAngie( { prompt: 'Write a heading' } );
 
 		expect( openPanel ).toHaveBeenCalledTimes( 1 );
 		expect( mockTriggerAngie ).toHaveBeenCalledTimes( 1 );
@@ -312,7 +358,7 @@ describe( 'editor angie host', () => {
 		} );
 
 		// Act
-		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
+		await openAngie( { prompt: 'Write a heading' } );
 
 		// Assert
 		expect( calls ).toEqual( [ 'attach', 'trigger' ] );
@@ -327,7 +373,6 @@ describe( 'editor angie host', () => {
 
 		await openAngie( {
 			prompt: 'Help me with ',
-			mode: AngieInteractionMode.PLAN,
 			sdk: {
 				context: { source: 'should-not-be-sent' },
 			},
@@ -335,14 +380,13 @@ describe( 'editor angie host', () => {
 
 		expect( mockGetAngieIframe ).toHaveBeenCalledTimes( 1 );
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( pluginIframe, true );
-		expect( mockSetAngieInteractionMode ).toHaveBeenCalledWith( 'plan' );
 		expect( window.location.hash ).toBe( '#angie-prompt=Help%20me%20with%20' );
 		expect( openPanel ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 		expect( AngieMcpSdkMock ).not.toHaveBeenCalled();
 	} );
 
-	it( 'opens the plugin sidebar with the prompt and mode when its container is already in the editor', async () => {
+	it( 'opens the plugin sidebar with the prompt when its container is already in the editor', async () => {
 		const openPanel = jest.fn();
 		const pluginToggle = jest.fn();
 		const sidebar = document.createElement( 'div' );
@@ -351,10 +395,9 @@ describe( 'editor angie host', () => {
 		registerAngiePanelOpener( openPanel );
 		window.toggleAngieSidebar = pluginToggle;
 
-		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
+		await openAngie( { prompt: 'Write a heading' } );
 
 		expect( pluginToggle ).toHaveBeenCalledWith( true );
-		expect( mockSetAngieInteractionMode ).toHaveBeenCalledWith( 'ask' );
 		expect( window.location.hash ).toBe( '#angie-prompt=Write%20a%20heading' );
 		expect( openPanel ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
@@ -373,7 +416,7 @@ describe( 'editor angie host', () => {
 		mockGetAngieIframe.mockReturnValue( iframe );
 		window.toggleAngieSidebar = pluginToggle;
 
-		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
+		await openAngie( { prompt: 'Write a heading' } );
 
 		expect( pluginToggle ).toHaveBeenCalledWith( true );
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( iframe, true );
