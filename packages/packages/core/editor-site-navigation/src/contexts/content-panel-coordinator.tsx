@@ -5,6 +5,9 @@ import { type Slug } from '../api/post';
 
 export type ContentPanelSectionId = Slug | ( string & {} );
 
+/** The section open in the panel, or `null` for the home screen. */
+export type SiteContentView = ContentPanelSectionId | null;
+
 type SectionHandlers = {
 	setExpanded: ( expanded: boolean ) => void;
 	startCreate: () => void;
