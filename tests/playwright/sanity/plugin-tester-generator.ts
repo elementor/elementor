@@ -36,6 +36,23 @@ const gotoLawFirmAboutEditor = async ( page: Page ): Promise<void> => {
 
 const isEditorUrl = ( url: string ) => url.includes( 'action=elementor' );
 
+const legacyElementsPanelButtonName = 'Legacy elements panel';
+
+const ensureLegacyElementsPanelForScreenshot = async ( page: Page, editor: EditorPage ): Promise<void> => {
+	await editor.waitForPanelToLoad();
+
+	const legacySwitcher = page.getByRole( 'button', { name: legacyElementsPanelButtonName, exact: true } );
+
+	if ( await legacySwitcher.isVisible() && 'true' !== await legacySwitcher.getAttribute( 'aria-pressed' ) ) {
+		await legacySwitcher.click();
+		await editor.waitForPanelToLoad();
+	}
+
+	if ( await legacySwitcher.isVisible() ) {
+		await expect( legacySwitcher ).toHaveAttribute( 'aria-pressed', 'true' );
+	}
+};
+
 const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, onboardingRedirect?: OnboardingRedirect ): Promise<void> => {
 	await gotoLawFirmAboutEditor( page );
 
@@ -202,6 +219,8 @@ export const generatePluginTests = ( testType: string ) => {
 				}
 
 				await editor.closeNavigatorIfOpen();
+
+				await ensureLegacyElementsPanelForScreenshot( page, editor );
 
 				await expect.soft( page ).toHaveScreenshot( 'editor.png', { fullPage: true } );
 			} catch ( error ) {
