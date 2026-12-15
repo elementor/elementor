@@ -1,7 +1,14 @@
 import * as React from 'react';
-import { type Control, type ControlItem, type Element, type ElementControl } from '@elementor/editor-elements';
+import {
+	type Control,
+	type ControlItem,
+	type ControlsSection,
+	type Element,
+	type ElementControl,
+} from '@elementor/editor-elements';
 import { type Props, type PropsSchema } from '@elementor/editor-props';
 import { SessionStorageProvider } from '@elementor/session';
+import { Divider, Stack, Typography } from '@elementor/ui';
 
 import { useElement } from '../contexts/element-context';
 import { useDefaultPanelSettings } from '../hooks/use-default-panel-settings';
@@ -71,32 +78,67 @@ function isControl( control: ControlItem ): control is Control | ElementControl 
 	return control.type === 'control' || control.type === 'element-control';
 }
 
-function renderSectionItems( {
-	items,
-	element,
-	propsSchema,
-	settings,
-}: {
+type RenderSectionItemsArgs = {
 	items?: ControlItem[];
 	element: Element;
 	propsSchema: PropsSchema;
 	settings: Props;
-} ) {
-	return (
-		items?.flatMap( ( item ) => {
-			if ( ! isControl( item ) ) {
-				// TODO: Handle 2nd level sections
-				return [];
+};
+
+function renderSectionItems( { items, element, propsSchema, settings }: RenderSectionItemsArgs ) {
+	const rendered: React.ReactElement[] = [];
+
+	items?.forEach( ( item, index ) => {
+		if ( item.type === 'section' ) {
+			const groupItems = renderControls( item.value.items, element, propsSchema, settings );
+
+			if ( ! groupItems.length ) {
+				return;
 			}
 
-			if ( item.type === 'control' && isControlHiddenByDependencies( item, propsSchema, settings, element.id ) ) {
-				return [];
+			if ( rendered.length ) {
+				rendered.push( <Divider key={ `divider.${ index }` } /> );
 			}
 
-			return [ <SettingsControl key={ getKey( item, element ) } control={ item } /> ];
-		} ) ?? []
-	);
+			rendered.push( <ControlsGroup key={ getGroupKey( item, index ) } section={ item } items={ groupItems } /> );
+
+			return;
+		}
+
+		rendered.push( ...renderControls( [ item ], element, propsSchema, settings ) );
+	} );
+
+	return rendered;
 }
+
+function renderControls( items: ControlItem[], element: Element, propsSchema: PropsSchema, settings: Props ) {
+	return items.flatMap( ( item ) => {
+		if ( ! isControl( item ) ) {
+			// Groups do not nest further.
+			return [];
+		}
+
+		if ( item.type === 'control' && isControlHiddenByDependencies( item, propsSchema, settings, element.id ) ) {
+			return [];
+		}
+
+		return [ <SettingsControl key={ getKey( item, element ) } control={ item } /> ];
+	} );
+}
+
+function getGroupKey( section: ControlsSection, index: number ) {
+	return `group.${ section.value.id ?? index }`;
+}
+
+// A section inside a section renders as a titled group that cannot be collapsed.
+const ControlsGroup = ( { section, items }: { section: ControlsSection; items: React.ReactElement[] } ) => (
+	<Stack gap={ 2.5 } role="group" aria-label={ section.value.label }>
+		<Typography variant="caption" color="text.primary" fontWeight="bold">
+			{ section.value.label }
+		</Typography>
+		{ items }
+	</Stack>
+);
 
 function isControlHiddenByDependencies(
 	control: Control,

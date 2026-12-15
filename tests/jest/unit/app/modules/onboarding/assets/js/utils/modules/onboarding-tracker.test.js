@@ -137,4 +137,14 @@ describe( 'onboarding tracker', () => {
 		);
 		expect( StorageManager.exists( ONBOARDING_STORAGE_KEYS.EXPERIMENT101_STARTED ) ).toBe( true );
 	} );
+
+	test( 'does not throw for the choosePath step', () => {
+		const tracker = require( '../../../../../../../../../../app/modules/onboarding/assets/js/utils/modules/onboarding-tracker.js' ).default;
+
+		expect( tracker.getStepNumber( 'choosePath' ) ).toBeNull();
+		expect( () => tracker.sendExitButtonEvent( 'choosePath' ) ).not.toThrow();
+		expect( () => tracker.trackStepAction( null, 'skipped' ) ).not.toThrow();
+		expect( () => tracker.sendStepEndState( null ) ).not.toThrow();
+		expect( () => tracker.sendEventOrStore( 'SKIP', { currentStep: null } ) ).not.toThrow();
+	} );
 } );
