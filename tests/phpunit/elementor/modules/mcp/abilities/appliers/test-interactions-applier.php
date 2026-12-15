@@ -55,7 +55,6 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\Interactions\PlainResolvers\Code_Effect_Param_Plain_Resolver;
 use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
-use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use PHPUnit\Framework\TestCase;
@@ -112,26 +111,26 @@ class Test_Interactions_Applier extends TestCase {
 	}
 
 	private function emitter_interaction( string $event ): array {
-		$interaction = $this->code_effect_interaction( [ [ 'name' => 'Emit', 'code' => 'emit();' ] ] );
+		$interaction = $this->code_effect_interaction();
 		$interaction['animation']['fires_event'] = $event;
 
 		return $interaction;
 	}
 
 	private function listener_interaction( string $event ): array {
-		$interaction = $this->code_effect_interaction( [ [ 'name' => 'Listen', 'code' => 'fx.animate( element, { opacity: 1 } );' ] ] );
+		$interaction = $this->code_effect_interaction();
 		$interaction['trigger'] = 'event';
 		$interaction['animation']['event'] = $event;
 
 		return $interaction;
 	}
 
-	private function code_effect_interaction( array $options, int $selected = 0 ): array {
+	private function code_effect_interaction( string $ref = 'ce-1', array $params = [] ): array {
 		$interaction = $this->valid_interaction();
 		$interaction['animation']['effect'] = 'code';
 		$interaction['animation']['code_effect'] = [
-			'selected' => $selected,
-			'options' => $options,
+			'ref' => $ref,
+			'params' => $params,
 		];
 
 		return $interaction;
@@ -308,7 +307,7 @@ class Test_Interactions_Applier extends TestCase {
 		// Arrange.
 		$applier = $this->make_applier( false );
 		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
-		$interaction = $this->code_effect_interaction( [ [ 'name' => 'Short', 'code' => 'fx.animate( element, { opacity: 1 } );' ] ] );
+		$interaction = $this->code_effect_interaction();
 
 		// Act.
 		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
@@ -325,7 +324,7 @@ class Test_Interactions_Applier extends TestCase {
 		// Arrange.
 		$applier = $this->make_applier();
 		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
-		$interaction = $this->code_effect_interaction( [ [ 'name' => 'Short', 'code' => 'fx.animate( element, { opacity: 1 } );' ] ] );
+		$interaction = $this->code_effect_interaction();
 
 		// Act.
 		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
@@ -342,60 +341,6 @@ class Test_Interactions_Applier extends TestCase {
 
 		// Act.
 		$result = $applier->apply( $index, [ 'hero' => [ $this->valid_interaction() ] ] );
-
-		// Assert.
-		$this->assertTrue( $result['warnings']->is_empty() );
-		$this->assertCount( 1, $index['hero']['interactions']['items'] );
-	}
-
-	public function test_apply__too_long_code_returns_code_too_long_warning() {
-		// Arrange.
-		$applier = $this->make_applier();
-		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
-		$interaction = $this->code_effect_interaction( [
-			[ 'name' => 'Short', 'code' => 'fx.animate( element, { opacity: 1 } );' ],
-			[ 'name' => 'Long', 'code' => str_repeat( 'a', Code_Prop_Type::MAX_LENGTH + 1 ) ],
-		], 1 );
-
-		// Act.
-		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
-
-		// Assert.
-		$warnings = $result['warnings']->all();
-		$this->assertNull( $result['error'] );
-		$this->assertSame( 'code_effect_code_too_long', $warnings[0]['code'] ?? null );
-		$this->assertSame( 'hero', $warnings[0]['config_id'] ?? null );
-		$this->assertStringContainsString( 'option(s) 1 ', $warnings[0]['message'] ?? '' );
-		$this->assertStringContainsString( (string) Code_Prop_Type::MAX_LENGTH, $warnings[0]['message'] ?? '' );
-		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
-	}
-
-	public function test_apply__too_long_code_still_reports_the_item_as_unresolved() {
-		// Arrange.
-		$applier = $this->make_applier();
-		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
-		$interaction = $this->code_effect_interaction( [
-			[ 'name' => 'Long', 'code' => str_repeat( 'a', Code_Prop_Type::MAX_LENGTH + 1 ) ],
-		], 5 );
-
-		// Act.
-		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
-
-		// Assert.
-		$codes = array_column( $result['warnings']->all(), 'code' );
-		$this->assertSame( [ 'code_effect_code_too_long', 'interaction_invalid' ], $codes );
-	}
-
-	public function test_apply__multibyte_code_at_the_character_limit_is_saved() {
-		// Arrange.
-		$applier = $this->make_applier();
-		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
-		$interaction = $this->code_effect_interaction( [
-			[ 'name' => 'Multibyte', 'code' => str_repeat( 'א', Code_Prop_Type::MAX_LENGTH ) ],
-		] );
-
-		// Act.
-		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
 
 		// Assert.
 		$this->assertTrue( $result['warnings']->is_empty() );
@@ -440,22 +385,10 @@ class Test_Interactions_Applier extends TestCase {
 		// Arrange.
 		$applier = $this->make_applier();
 		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
-		$interaction = $this->valid_interaction();
-		$interaction['animation']['effect'] = 'code';
-		$interaction['animation']['code_effect'] = [
-			'selected' => 0,
-			'options' => [
-				[
-					'name' => 'Spring scale',
-					'fx_version' => 1,
-					'code' => '({ element, params, fx }) => { fx.animate( element, { scale: params.scale } ); }',
-					'params' => [
-						[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'size', 'value' => 1.2, 'default' => 1.1, 'min' => 1, 'max' => 2, 'step' => 0.05, 'units' => [ 'px' ] ],
-						[ 'key' => 'tint', 'label' => 'Tint', 'control' => 'color', 'value' => '#ff0000' ],
-					],
-				],
-			],
-		];
+		$interaction = $this->code_effect_interaction( 'ce-1', [
+			[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'size', 'value' => 1.2, 'default' => 1.1, 'min' => 1, 'max' => 2, 'step' => 0.05, 'units' => [ 'px' ] ],
+			[ 'key' => 'tint', 'label' => 'Tint', 'control' => 'color', 'value' => '#ff0000' ],
+		] );
 
 		// Act.
 		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
@@ -465,11 +398,9 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertTrue( $result['warnings']->is_empty() );
 
 		$code_effect = $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect'];
-		$option = $code_effect['value']['options']['value'][0]['value'];
-		$params = $option['params']['value'];
+		$params = $code_effect['value']['params']['value'];
 
-		$this->assertSame( 0, $code_effect['value']['selected']['value'] );
-		$this->assertSame( 'code', $option['code']['$$type'] );
+		$this->assertSame( 'ce-1', $code_effect['value']['ref']['value'] );
 		$this->assertSame( [ 'size' => 1.2, 'unit' => 'px' ], $params[0]['value']['value']['value'] );
 		$this->assertSame( 'color', $params[1]['value']['value']['$$type'] );
 	}
@@ -478,15 +409,8 @@ class Test_Interactions_Applier extends TestCase {
 		// Arrange.
 		$applier = $this->make_applier();
 		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
-		$interaction = $this->code_effect_interaction( [
-			[
-				'name' => 'Spring scale',
-				'fx_version' => 1,
-				'code' => '({ element, params, fx }) => { fx.animate( element, { scale: params.scale } ); }',
-				'params' => [
-					[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'size', 'value' => 'abc' ],
-				],
-			],
+		$interaction = $this->code_effect_interaction( 'ce-1', [
+			[ 'key' => 'scale', 'label' => 'Scale', 'control' => 'size', 'value' => 'abc' ],
 		] );
 
 		// Act.

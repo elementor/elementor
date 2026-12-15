@@ -20,6 +20,8 @@ class Test_Code_Effects_Rest_Api extends Elementor_Test_Base {
 
 		$wp_rest_server = new \WP_REST_Server();
 
+		( new Code_Effects_REST_API() )->register_hooks();
+
 		do_action( 'rest_api_init' );
 
 		( new Code_Effect_Post_Type() )->register_post_type();
@@ -33,8 +35,6 @@ class Test_Code_Effects_Rest_Api extends Elementor_Test_Base {
 
 	public function test_create_and_get__returns_entity_shape() {
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
-
-		( new Code_Effects_REST_API() )->register_routes();
 
 		$create_request = new \WP_REST_Request( 'POST', '/elementor/v1/code-effects' );
 		$create_request->set_body_params( [

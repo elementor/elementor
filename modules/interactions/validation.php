@@ -203,21 +203,30 @@ class Validation {
 	}
 
 	private function find_stored_code_effect_item( array $item, $incoming_code_effect ): ?array {
-		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
-
-		if ( is_string( $interaction_id ) && isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
-			return $this->stored_code_effect_items[ $interaction_id ];
-		}
-
 		$incoming_ref = $incoming_code_effect['value']['ref']['value'] ?? null;
 
 		if ( ! is_string( $incoming_ref ) || '' === $incoming_ref ) {
 			return null;
 		}
 
+		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+
+		if ( is_string( $interaction_id ) && isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
+			$stored_item = $this->stored_code_effect_items[ $interaction_id ];
+			$stored_ref = $this->get_code_effect( $stored_item )['value']['ref']['value'] ?? null;
+
+			if ( $stored_ref === $incoming_ref ) {
+				return $stored_item;
+			}
+		}
+
 		$same_ref_items = array_filter(
 			$this->stored_code_effect_items,
-			fn( $stored_item ) => $incoming_ref === ( $this->get_code_effect( $stored_item )['value']['ref']['value'] ?? null )
+			function ( $stored_item ) use ( $incoming_ref ) {
+				$stored_ref = $this->get_code_effect( $stored_item )['value']['ref']['value'] ?? null;
+
+				return $stored_ref === $incoming_ref;
+			}
 		);
 
 		return $this->prefer_same_fired_event( $same_ref_items, Event_Value::get_fired_event( $item['value'] ) );
