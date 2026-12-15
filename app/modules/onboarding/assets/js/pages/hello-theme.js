@@ -1,11 +1,12 @@
 /* eslint-disable @wordpress/i18n-ellipsis */
-import { useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { useContext, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { OnboardingContext } from '../context/context';
 import { useNavigate } from '@reach/router';
 import useAjax from 'elementor-app/hooks/use-ajax';
 import Layout from '../components/layout/layout';
 import ThemeSelectionContentA from '../components/theme-selection-content-a';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
+import { getNextStep, isChoosePathFlow } from '../utils/flow';
 
 const HELLO_THEME_SLUG = 'hello-elementor';
 
@@ -20,9 +21,10 @@ const getContinueButtonText = ( isHelloThemeActivated ) => {
 export default function HelloTheme() {
 	const { state, updateState, getStateObjectToUpdate } = useContext( OnboardingContext ),
 		{ ajaxState: activateHelloThemeAjaxState, setAjax: setActivateHelloThemeAjaxState } = useAjax(),
-		// Allow navigating back to this screen if it was completed in the onboarding.
-		[ helloInstalledInOnboarding, setHelloInstalledInOnboarding ] = useState( false ),
 		[ isInstalling, setIsInstalling ] = useState( false );
+
+	// Allow navigating back to this screen if Hello was installed during this onboarding session.
+	const helloInstalledInSession = state.helloInstalledInSession;
 
 	const noticeStateSuccess = useMemo( () => ( {
 		type: 'success',
@@ -35,7 +37,8 @@ export default function HelloTheme() {
 	const [ activeTimeouts, setActiveTimeouts ] = useState( [] ),
 		navigate = useNavigate(),
 		pageId = 'hello',
-		nextStep = elementorAppConfig.onboarding.experiment ? 'chooseFeatures' : 'siteName',
+		nextStep = getNextStep( pageId, state ),
+		hasAutoSkippedRef = useRef( false ),
 		goToNextScreen = useCallback( () => navigate( 'onboarding/' + nextStep ), [ navigate, nextStep ] ),
 		continueWithHelloThemeText = getContinueButtonText( state.isHelloThemeActivated ),
 		[ actionButtonText, setActionButtonText ] = useState( continueWithHelloThemeText );
@@ -47,7 +50,19 @@ export default function HelloTheme() {
 	 * and skipped.
 	 */
 	useEffect( () => {
-		if ( ! helloInstalledInOnboarding && state.isHelloThemeActivated ) {
+		if ( isChoosePathFlow() && ! helloInstalledInSession && state.isHelloThemeActivated ) {
+			if ( ! hasAutoSkippedRef.current ) {
+				hasAutoSkippedRef.current = true;
+
+				updateState( getStateObjectToUpdate( state, 'steps', pageId, 'completed' ) );
+
+				navigate( 'onboarding/' + nextStep, { replace: true } );
+			}
+
+			return;
+		}
+
+		if ( ! helloInstalledInSession && state.isHelloThemeActivated ) {
 			const stateToUpdate = getStateObjectToUpdate( state, 'steps', pageId, 'completed' );
 
 			updateState( stateToUpdate );
@@ -57,7 +72,7 @@ export default function HelloTheme() {
 
 		OnboardingEventTracking.setupAllUpgradeButtons( state.currentStep );
 		OnboardingEventTracking.onStepLoad( 2 );
-	}, [ getStateObjectToUpdate, goToNextScreen, helloInstalledInOnboarding, pageId, state, updateState ] );
+	}, [ getStateObjectToUpdate, goToNextScreen, helloInstalledInSession, navigate, nextStep, pageId, state, updateState ] );
 
 	useEffect( () => {
 		const updatedButtonText = getContinueButtonText( state.isHelloThemeActivated );
@@ -99,10 +114,9 @@ export default function HelloTheme() {
 		const stateToUpdate = getStateObjectToUpdate( state, 'steps', pageId, 'completed' );
 
 		stateToUpdate.isHelloThemeActivated = true;
+		stateToUpdate.helloInstalledInSession = true;
 
 		updateState( stateToUpdate );
-
-		setHelloInstalledInOnboarding( true );
 
 		OnboardingEventTracking.sendThemeInstalled( 'hello' );
 
@@ -299,6 +313,9 @@ export default function HelloTheme() {
 				actionButton={ actionButton }
 				skipButton={ skipButton }
 				noticeState={ noticeState }
+				backButton={ isChoosePathFlow() }
+				pageId={ pageId }
+				backButtonDisabled={ isInstalling }
 			/>
 			<div className="e-onboarding__footnote">
 				{ __( 'You can switch your theme later on', 'elementor' ) }
