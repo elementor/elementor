@@ -301,12 +301,14 @@ describe( 'editor angie host', () => {
 
 		await openAngie( {
 			prompt: 'Write a heading',
+			mode: AngieInteractionMode.ASK,
 			sdk: {
 				options: { newChat: true },
 			},
 		} );
 
 		expect( openPanel ).toHaveBeenCalledTimes( 1 );
+		expect( mockSetAngieInteractionMode ).toHaveBeenCalledWith( 'ask' );
 		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
 			prompt: 'Write a heading',
 			context: { source: 'elementor-editor-core' },
@@ -339,7 +341,7 @@ describe( 'editor angie host', () => {
 		window.removeEventListener( 'elementor/editor/create-widget', createWidgetListener );
 	} );
 
-	it( 'waits for the SDK to be ready before triggering the prompt', async () => {
+	it( 'waits for the SDK to be ready before setting the mode and triggering the prompt', async () => {
 		let resolveReady: () => void = () => {};
 		mockWaitForReady.mockReturnValueOnce(
 			new Promise< void >( ( resolve ) => {
@@ -349,16 +351,18 @@ describe( 'editor angie host', () => {
 
 		mountIframe();
 
-		const pending = openAngie( { prompt: 'Write a heading' } );
+		const pending = openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.AGENT } );
 
 		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 		expect( mockWaitForReady ).toHaveBeenCalledTimes( 1 );
+		expect( mockSetAngieInteractionMode ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 
 		resolveReady();
 		await pending;
 
+		expect( mockSetAngieInteractionMode ).toHaveBeenCalledWith( 'agent' );
 		expect( mockTriggerAngie ).toHaveBeenCalledTimes( 1 );
 	} );
 
@@ -369,7 +373,7 @@ describe( 'editor angie host', () => {
 		mockGetAngieIframe.mockReturnValue( null );
 		mountIframe();
 
-		await openAngie( { prompt: 'Write a heading' } );
+		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
 
 		expect( openPanel ).toHaveBeenCalledTimes( 1 );
 		expect( mockTriggerAngie ).toHaveBeenCalledTimes( 1 );
@@ -391,7 +395,7 @@ describe( 'editor angie host', () => {
 		} );
 
 		// Act
-		await openAngie( { prompt: 'Write a heading' } );
+		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
 
 		// Assert
 		expect( calls ).toEqual( [ 'attach', 'trigger' ] );
@@ -406,6 +410,7 @@ describe( 'editor angie host', () => {
 
 		await openAngie( {
 			prompt: 'Help me with ',
+			mode: AngieInteractionMode.PLAN,
 			sdk: {
 				context: { source: 'should-not-be-sent' },
 			},
@@ -413,13 +418,14 @@ describe( 'editor angie host', () => {
 
 		expect( mockGetAngieIframe ).toHaveBeenCalledTimes( 1 );
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( pluginIframe, true );
+		expect( mockSetAngieInteractionMode ).toHaveBeenCalledWith( 'plan' );
 		expect( window.location.hash ).toBe( '#angie-prompt=Help%20me%20with%20' );
 		expect( openPanel ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 		expect( AngieMcpSdkMock ).not.toHaveBeenCalled();
 	} );
 
-	it( 'opens the plugin sidebar with the prompt when its container is already in the editor', async () => {
+	it( 'opens the plugin sidebar with the prompt and mode when its container is already in the editor', async () => {
 		const openPanel = jest.fn();
 		const pluginToggle = jest.fn();
 		const sidebar = document.createElement( 'div' );
@@ -428,9 +434,10 @@ describe( 'editor angie host', () => {
 		registerAngiePanelOpener( openPanel );
 		window.toggleAngieSidebar = pluginToggle;
 
-		await openAngie( { prompt: 'Write a heading' } );
+		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
 
 		expect( pluginToggle ).toHaveBeenCalledWith( true );
+		expect( mockSetAngieInteractionMode ).toHaveBeenCalledWith( 'ask' );
 		expect( window.location.hash ).toBe( '#angie-prompt=Write%20a%20heading' );
 		expect( openPanel ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
@@ -449,7 +456,7 @@ describe( 'editor angie host', () => {
 		mockGetAngieIframe.mockReturnValue( iframe );
 		window.toggleAngieSidebar = pluginToggle;
 
-		await openAngie( { prompt: 'Write a heading' } );
+		await openAngie( { prompt: 'Write a heading', mode: AngieInteractionMode.ASK } );
 
 		expect( pluginToggle ).toHaveBeenCalledWith( true );
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( iframe, true );
