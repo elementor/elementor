@@ -105,7 +105,7 @@ class Template_Interactions {
 		$plain_items = $this->get_plain_items( $node );
 
 		if ( null === $plain_items ) {
-			return $node;
+			return $this->with_schema_version( $node );
 		}
 
 		$items = [];
@@ -129,6 +129,18 @@ class Template_Interactions {
 			self::ITEMS_KEY => $items,
 			'version' => $this->get_schema_version(),
 		];
+
+		return $node;
+	}
+
+	/**
+	 * A page save writes the current schema version whatever it receives, and nothing branches on it,
+	 * so a stored envelope takes the current version instead of being rejected for an old one.
+	 */
+	private function with_schema_version( array $node ): array {
+		if ( is_array( $node[ self::KEY ] ) && array_key_exists( self::ITEMS_KEY, $node[ self::KEY ] ) ) {
+			$node[ self::KEY ]['version'] = $this->get_schema_version();
+		}
 
 		return $node;
 	}
