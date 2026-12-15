@@ -6,7 +6,7 @@ import {
 	__subscribeWithSelector as subscribeWithSelector,
 } from '@elementor/store';
 
-import { selectDefinitions } from '../store/store';
+import { selectCodeDefinitions } from '../store/store';
 import { type CompositeWidgetDefinition } from '../types';
 import { buildCompositeDropModel } from './build-composite-drop-model';
 
@@ -16,9 +16,9 @@ export const CONTENT_GROUP_ID = 'basic';
 let unsubscribe: ( () => void ) | null = null;
 
 const isBuiltInTile = ( definition: CompositeWidgetDefinition ) =>
-	definition.source === 'code' && ! definition.archived && definition.insertable !== false;
+	! definition.archived && definition.insertable !== false;
 
-export const selectBuiltInWidgets = createSelector( selectDefinitions, ( definitions ) =>
+export const selectBuiltInWidgets = createSelector( selectCodeDefinitions, ( definitions ) =>
 	Object.values( definitions ).filter( isBuiltInTile )
 );
 
