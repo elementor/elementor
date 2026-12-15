@@ -294,17 +294,24 @@ async function isStyleguidePreviewUserPreferencesEnabled( page: Page ) {
 }
 
 async function styleguideSaveChanges( page: Page ) {
-	for ( const dialog of await page.locator( '.dialog-confirm-widget-content' ).all() ) {
-		if ( ! await dialog.isVisible() ) {
-			continue;
-		}
+	const saveChangesDialog = page.locator( '.dialog-confirm-widget-content' ).filter( {
+		has: page.locator( '.dialog-header', { hasText: 'Save Changes' } ),
+	} );
 
-		const dialogHeader = dialog.locator( '.dialog-header' );
-		if ( ! await dialogHeader.count() || ! ( await dialogHeader.innerText() ).includes( 'Save Changes' ) ) {
-			continue;
-		}
+	const saveDialog = saveChangesDialog.first();
+	const hasSaveDialog = await saveDialog
+		.waitFor( { state: 'visible', timeout: timeouts.longAction } )
+		.then( () => true )
+		.catch( () => false );
 
-		const saveButton = dialog.locator( '.dialog-button:has-text("Save")' );
-		await saveButton.click();
+	if ( ! hasSaveDialog ) {
+		return;
 	}
+
+	await Promise.all( [
+		page.waitForResponse( '/wp-admin/admin-ajax.php' ),
+		saveDialog.locator( '.dialog-button:has-text("Save")' ).click(),
+	] );
+
+	await saveDialog.waitFor( { state: 'hidden', timeout: timeouts.longAction } );
 }
