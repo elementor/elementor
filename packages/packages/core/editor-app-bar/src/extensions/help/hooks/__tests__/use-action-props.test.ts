@@ -3,12 +3,12 @@ import { renderHook } from '@testing-library/react';
 import useActionProps from '../use-action-props';
 
 const mockIsAngieAvailable = jest.fn();
-const mockOpenAngieInAskMode = jest.fn();
+const mockSendPromptToAngie = jest.fn();
 const mockHasLoadedEditorAngie = jest.fn();
 
 jest.mock( '@elementor/editor-mcp', () => ( {
 	isAngieAvailable: () => mockIsAngieAvailable(),
-	openAngieInAskMode: ( ...args: unknown[] ) => mockOpenAngieInAskMode( ...args ),
+	sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	hasLoadedEditorAngie: () => mockHasLoadedEditorAngie(),
 } ) );
 
@@ -17,7 +17,7 @@ describe( 'useHelpCenterActionProps', () => {
 
 	beforeEach( () => {
 		mockIsAngieAvailable.mockReset();
-		mockOpenAngieInAskMode.mockReset();
+		mockSendPromptToAngie.mockReset();
 		mockHasLoadedEditorAngie.mockReset();
 		mockHasLoadedEditorAngie.mockReturnValue( false );
 		mockDispatchEvent = jest.fn();
@@ -58,7 +58,7 @@ describe( 'useHelpCenterActionProps', () => {
 
 		expect( preventDefault ).toHaveBeenCalled();
 		expect( mockDispatchEvent ).toHaveBeenCalled();
-		expect( mockOpenAngieInAskMode ).toHaveBeenCalledWith( 'Help me with ' );
+		expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'Help me with ' );
 		expect( result.current.href ).toBeUndefined();
 	} );
 
@@ -81,7 +81,7 @@ describe( 'useHelpCenterActionProps', () => {
 
 		expect( preventDefault ).toHaveBeenCalled();
 		expect( mockDispatchEvent ).toHaveBeenCalled();
-		expect( mockOpenAngieInAskMode ).toHaveBeenCalledWith( 'Help me with ' );
+		expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'Help me with ' );
 		expect( result.current.href ).toBeUndefined();
 		expect( result.current.target ).toBeUndefined();
 	} );
