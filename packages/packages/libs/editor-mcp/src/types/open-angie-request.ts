@@ -1,10 +1,9 @@
-import type { AngieInteractionMode, AngieTriggerRequest } from '@elementor/editor-angie-sdk';
+import type { AngieTriggerRequest } from '@elementor/editor-angie-sdk';
 
 export type AngieState = 'plugin' | 'sdk' | 'promo' | 'hidden';
 
 export type OpenAngieCommonProperties = {
 	prompt: string;
-	mode: AngieInteractionMode;
 };
 
 export type OpenAngieSdkProperties = {

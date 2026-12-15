@@ -54,4 +54,16 @@ describe( '@elementor/editor-documents - useNavigateToDocument', () => {
 			expect.objectContaining( { href: 'https://localhost/?post=123' } )
 		);
 	} );
+
+	it( 'should pass the route option through so the panel can stay open', async () => {
+		const { result } = renderHook( useNavigateToDocument );
+
+		await result.current( 123, { shouldNavigateToDefaultRoute: false } );
+
+		expect( switchToDocument ).toHaveBeenNthCalledWith( 1, 123, {
+			setAsInitial: true,
+			shouldNavigateToDefaultRoute: false,
+			shouldKeepPanel: true,
+		} );
+	} );
 } );

@@ -7,6 +7,8 @@ const EDITABLE_SELECTOR = [
 
 const MONACO_SELECTOR = '.monaco-editor';
 
+const OPEN_DIALOG_SELECTOR = '.MuiDialog-root';
+
 const ESCAPE_OWNER_SELECTOR = [
 	'.dialog-widget',
 	'[role="dialog"]',
@@ -170,6 +172,24 @@ export function isInsideOverlay( element ) {
 	}
 
 	return !! element.closest( ESCAPE_OWNER_SELECTOR );
+}
+
+/**
+ * Whether an MUI dialog is open. A dialog traps focus and always handles Escape itself, so the global shortcut must
+ * not also exit the panel. Popovers and menus are not covered: those that open without focus have no Escape handling
+ * of their own, so each one closes itself on Escape (see `useCloseOnEscape`).
+ *
+ * @return {boolean} True when an open MUI dialog is on screen.
+ */
+export function hasOpenEscapeDialog() {
+	return Array.from( document.querySelectorAll( OPEN_DIALOG_SELECTOR ) ).some( ( element ) => {
+		const style = element.ownerDocument.defaultView.getComputedStyle( element );
+
+		// A closed MUI dialog can stay mounted (keepMounted) with aria-hidden or visibility hidden.
+		return 'true' !== element.getAttribute( 'aria-hidden' ) &&
+			'none' !== style.display &&
+			'hidden' !== style.visibility;
+	} );
 }
 
 /**
