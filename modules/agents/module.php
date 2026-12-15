@@ -99,6 +99,7 @@ class Module extends BaseModule {
 	const ADMIN_BAR_ANGIE_TOGGLE_ID = 'elementor-angie-toggle';
 
 	const ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE = 'e-admin-angie-toggle';
+	const ADMIN_ANGIE_CONFIG_OBJECT_NAME = 'elementorAdminAngieConfig';
 
 	const ADMIN_BAR_ANGIE_TOGGLE_PRIORITY = 999;
 
@@ -327,6 +328,12 @@ class Module extends BaseModule {
 			[],
 			ELEMENTOR_VERSION,
 			true
+		);
+
+		wp_localize_script(
+			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
+			self::ADMIN_ANGIE_CONFIG_OBJECT_NAME,
+			[ 'isDebug' => Utils::is_elementor_debug() ]
 		);
 	}
 

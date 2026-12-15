@@ -1,4 +1,4 @@
-import { openAngieInAgentMode } from '@elementor/editor-mcp';
+import { sendPromptToAngie } from '@elementor/editor-mcp';
 
 import type { AngieBehaviorView, BuildV3AngiePromptArgs, V3AngieControlContext } from '../types';
 
@@ -13,7 +13,7 @@ export function openV3ControlFromBehavior( view: AngieBehaviorView ): void {
 			additionalOptions: view.getOption( 'additionalOptions' ) as BuildV3AngiePromptArgs[ 'additionalOptions' ],
 		} );
 
-		openAngieInAgentMode( prompt );
+		sendPromptToAngie( prompt );
 	} catch ( error ) {
 		// eslint-disable-next-line no-console
 		console.error( 'Failed to open Angie for V3 control:', error );
