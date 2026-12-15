@@ -111,6 +111,13 @@ class Test_Interactions_Applier extends TestCase {
 		];
 	}
 
+	private function nested_scope_tree( string $parent_id, string $child_id ): array {
+		return [ [
+			'id' => $parent_id,
+			'elements' => [ [ 'id' => $child_id, 'elements' => [] ] ],
+		] ];
+	}
+
 	private function emitter_interaction( string $event ): array {
 		$interaction = $this->code_effect_interaction( [ [ 'name' => 'Emit', 'code' => 'emit();' ] ] );
 		$interaction['animation']['fires_event'] = $event;
@@ -551,10 +558,62 @@ class Test_Interactions_Applier extends TestCase {
 		$result = $applier->apply( $index, [
 			'hero' => [ $this->emitter_interaction( 'ready' ) ],
 			'card' => [ $this->listener_interaction( 'ready' ) ],
-		] );
+		], [], false, $this->nested_scope_tree( 'hero', 'card' ) );
 
 		// Assert.
 		$this->assertTrue( $result['warnings']->is_empty() );
+	}
+
+	public function test_apply__ancestor_listens_to_an_event_fired_by_its_descendant() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-div-block' ], 'card' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [
+			'card' => [ $this->emitter_interaction( 'ready' ) ],
+			'hero' => [ $this->listener_interaction( 'ready' ) ],
+		], [], false, $this->nested_scope_tree( 'hero', 'card' ) );
+
+		// Assert.
+		$this->assertTrue( $result['warnings']->is_empty() );
+		$this->assertCount( 1, $index['hero']['interactions']['items'] );
+	}
+
+	public function test_apply__sibling_emitter_on_a_page_is_rejected() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ], 'card' => [ 'widgetType' => 'e-heading' ] ];
+		$scope_tree = [ [ 'id' => 'hero', 'elements' => [] ], [ 'id' => 'card', 'elements' => [] ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [
+			'hero' => [ $this->emitter_interaction( 'ready' ) ],
+			'card' => [ $this->listener_interaction( 'ready' ) ],
+		], [], false, $scope_tree );
+
+		// Assert.
+		$warnings = $result['warnings']->all();
+		$this->assertSame( [ 'interaction_event_not_fired' ], $result['warnings']->codes() );
+		$this->assertSame( 'card', $warnings[0]['config_id'] ?? null );
+		$this->assertArrayNotHasKey( 'interactions', $index['card'] );
+	}
+
+	public function test_apply__sibling_emitter_inside_a_component_is_accepted() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ], 'card' => [ 'widgetType' => 'e-heading' ] ];
+		$scope_tree = [ [ 'id' => 'hero', 'elements' => [] ], [ 'id' => 'card', 'elements' => [] ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [
+			'hero' => [ $this->emitter_interaction( 'ready' ) ],
+			'card' => [ $this->listener_interaction( 'ready' ) ],
+		], [], true, $scope_tree );
+
+		// Assert.
+		$this->assertTrue( $result['warnings']->is_empty() );
+		$this->assertCount( 1, $index['card']['interactions']['items'] );
 	}
 
 	public function test_apply__listener_is_quiet_when_the_event_is_fired_in_the_stored_document() {
@@ -563,7 +622,7 @@ class Test_Interactions_Applier extends TestCase {
 		$index = [ 'card' => [ 'widgetType' => 'e-heading' ] ];
 		$document_tree = [ [
 			'id' => 'hero',
-			'elements' => [],
+			'elements' => [ [ 'id' => 'card', 'elements' => [] ] ],
 			'interactions' => [ 'items' => [ [ 'value' => [ 'animation' => [ 'value' => [
 				'effect' => [ 'value' => 'code' ],
 				'fires_event' => [ '$$type' => 'string', 'value' => 'ready' ],
@@ -586,7 +645,7 @@ class Test_Interactions_Applier extends TestCase {
 		$result = $applier->apply( $index, [
 			'hero' => [ $this->emitter_interaction( 'ready' ) ],
 			'card' => [ $this->listener_interaction( 'ready' ) ],
-		] );
+		], [], false, $this->nested_scope_tree( 'hero', 'card' ) );
 
 		// Assert.
 		$this->assertSame( [ 'interaction_event_not_fired' ], $result['warnings']->codes() );
@@ -601,7 +660,7 @@ class Test_Interactions_Applier extends TestCase {
 		$emitter['interaction_id'] = 'stored-emitter';
 		$document_tree = [ [
 			'id' => 'hero',
-			'elements' => [],
+			'elements' => [ [ 'id' => 'card', 'elements' => [] ] ],
 			'interactions' => [ 'items' => [ [ 'value' => [
 				'interaction_id' => [ '$$type' => 'string', 'value' => 'stored-emitter' ],
 				'animation' => [ 'value' => [

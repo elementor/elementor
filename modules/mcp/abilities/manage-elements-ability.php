@@ -15,6 +15,7 @@ use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
 use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
 use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
+use Elementor\Modules\Components\Documents\Component;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
@@ -772,7 +773,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				$previous_items = $node_snapshot['interactions']['items'] ?? [];
 
 				$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
-				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree )['warnings'] );
+				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree, $document instanceof Component )['warnings'] );
 
 				$interactions_events = $this->build_interactions_events( (string) $element_type, $previous_items, $interactions );
 			}

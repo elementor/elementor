@@ -46,10 +46,12 @@ class Interactions_Applier {
 	 * @param array<string, array&>            $index        Index of subtree refs.
 	 * @param array<string, array<int, array>> $interactions Per-config-id list of native-shape interaction items.
 	 * @param array                            $document_tree Saved elements of the target document, used to find events fired outside this call.
+	 * @param bool                             $is_component_scope Inside a component every element can receive the event, so siblings count.
+	 * @param array|null                       $scope_tree    Document tree including the elements of this call, keyed by config id. Defaults to $document_tree.
 	 *
 	 * @return array{error: null, warnings: Warnings_Bag}
 	 */
-	public function apply( array &$index, array $interactions, array $document_tree = [] ): array {
+	public function apply( array &$index, array $interactions, array $document_tree = [], bool $is_component_scope = false, ?array $scope_tree = null ): array {
 		$warnings = Warnings_Bag::make();
 
 		if ( empty( $interactions ) ) {
@@ -93,7 +95,9 @@ class Interactions_Applier {
 		}
 
 		$applied_config_ids = array_keys( $interactions );
-		$built_by_config = $this->reject_unfired_listeners( $built_by_config, $document_tree, $applied_config_ids, $warnings );
+		$built_by_config = $is_component_scope
+			? $this->reject_unfired_listeners( $built_by_config, $document_tree, $applied_config_ids, $warnings )
+			: $this->reject_unreachable_listeners( $built_by_config, $document_tree, $scope_tree ?? $document_tree, $applied_config_ids, $warnings );
 		$this->warn_about_orphaned_listeners( $built_by_config, $document_tree, $applied_config_ids, $warnings );
 
 		foreach ( $built_by_config as $config_id => $built_items ) {
@@ -201,28 +205,50 @@ class Interactions_Applier {
 		$fired_events = $this->get_surviving_fired_events( $built_by_config, $document_tree, $applied_config_ids );
 
 		foreach ( $built_by_config as $config_id => $items ) {
-			$built_by_config[ $config_id ] = array_filter(
-				$items,
-				function ( $item, $item_index ) use ( $fired_events, $config_id, $warnings ) {
-					$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
-
-					if ( null === $listened_event || isset( $fired_events[ $listened_event ] ) ) {
-						return true;
-					}
-
-					$warnings->add(
-						'interaction_event_not_fired',
-						sprintf( 'Interaction at index %d was not applied: it listens to the event "%s", which no interaction in this document fires. Use the fires_event of an existing interaction, or add the emitter in the same call.', $item_index, $listened_event ),
-						(string) $config_id
-					);
-
-					return false;
-				},
-				ARRAY_FILTER_USE_BOTH
-			);
+			$built_by_config[ $config_id ] = $this->filter_listeners( $items, $fired_events, (string) $config_id, 'which no interaction in this document fires', $warnings );
 		}
 
 		return array_filter( $built_by_config );
+	}
+
+	private function reject_unreachable_listeners( array $built_by_config, array $document_tree, array $scope_tree, array $applied_config_ids, Warnings_Bag $warnings ): array {
+		$fired_by_element = Fired_Events::collect_by_element( $document_tree, $applied_config_ids );
+
+		foreach ( $built_by_config as $config_id => $items ) {
+			$fired_by_element[ (string) $config_id ] = $this->get_surviving_emitters( $items, $document_tree );
+		}
+
+		foreach ( $built_by_config as $config_id => $items ) {
+			$related_ids = Fired_Events::related_element_ids( $scope_tree, (string) $config_id );
+			$related_ids = empty( $related_ids ) ? [ (string) $config_id ] : $related_ids;
+			$reachable_events = array_flip( array_merge( [], ...array_map( fn( $id ) => $fired_by_element[ $id ] ?? [], $related_ids ) ) );
+
+			$built_by_config[ $config_id ] = $this->filter_listeners( $items, $reachable_events, (string) $config_id, 'which is not fired by this element, its ancestors or its descendants (sibling events do not reach outside a component)', $warnings );
+		}
+
+		return array_filter( $built_by_config );
+	}
+
+	private function filter_listeners( array $items, array $fired_events, string $config_id, string $reason, Warnings_Bag $warnings ): array {
+		return array_filter(
+			$items,
+			function ( $item, $item_index ) use ( $fired_events, $config_id, $reason, $warnings ) {
+				$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
+
+				if ( null === $listened_event || isset( $fired_events[ $listened_event ] ) ) {
+					return true;
+				}
+
+				$warnings->add(
+					'interaction_event_not_fired',
+					sprintf( 'Interaction at index %d was not applied: it listens to the event "%s", %s. Use the fires_event of an existing interaction, or add the emitter in the same call.', $item_index, $listened_event, $reason ),
+					$config_id
+				);
+
+				return false;
+			},
+			ARRAY_FILTER_USE_BOTH
+		);
 	}
 
 	private function get_surviving_emitters( array $items, array $document_tree ): array {

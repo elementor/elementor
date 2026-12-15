@@ -17,6 +17,56 @@ class Fired_Events {
 		return self::collect_by( $elements, $excluded_element_ids, [ Event_Value::class, 'get_listened_event' ] );
 	}
 
+	/**
+	 * @return array<string, string[]>
+	 */
+	public static function collect_by_element( array $elements, array $excluded_element_ids = [] ): array {
+		$events_by_element = [];
+
+		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+
+			$id = $element['id'] ?? null;
+
+			if ( is_string( $id ) && ! in_array( $id, $excluded_element_ids, true ) ) {
+				$events_by_element[ $id ] = array_values( self::get_element_events( $element, [ Event_Value::class, 'get_fired_event' ] ) );
+			}
+
+			if ( is_array( $element['elements'] ?? null ) ) {
+				$events_by_element = array_merge( $events_by_element, self::collect_by_element( $element['elements'], $excluded_element_ids ) );
+			}
+		}
+
+		return $events_by_element;
+	}
+
+	/**
+	 * @return string[] The target id, its ancestors and its descendants. Empty when the target is not in the tree.
+	 */
+	public static function related_element_ids( array $elements, string $target_id, array $ancestor_ids = [] ): array {
+		foreach ( array_filter( $elements, 'is_array' ) as $element ) {
+			$id = $element['id'] ?? null;
+
+			if ( $id === $target_id ) {
+				return array_merge( $ancestor_ids, self::element_ids( $element ) );
+			}
+
+			$found = self::related_element_ids(
+				is_array( $element['elements'] ?? null ) ? $element['elements'] : [],
+				$target_id,
+				is_string( $id ) ? array_merge( $ancestor_ids, [ $id ] ) : $ancestor_ids
+			);
+
+			if ( ! empty( $found ) ) {
+				return $found;
+			}
+		}
+
+		return [];
+	}
+
 	public static function collect_by_interaction_id( array $elements ): array {
 		$events = [];
 

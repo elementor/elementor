@@ -8,6 +8,7 @@ use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
 use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
 use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
 use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
+use Elementor\Modules\Components\Documents\Component;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
@@ -169,7 +170,14 @@ final class Composition_Compiler {
 		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
 		Grid_Empty_Rows_Warnings::report( $index, $warnings );
 
-		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $this->get_surviving_tree( $document_tree, $parent_id, $mode ) )['warnings'] );
+		$surviving_tree = $this->get_surviving_tree( $document_tree, $parent_id, $mode );
+		$warnings->merge( $this->apply_interactions(
+			$index,
+			$this->as_map( $input['interactions'] ?? [] ),
+			$surviving_tree,
+			self::COMPONENT_PARENT_ID === $parent_id || $document instanceof Component,
+			$this->build_scope_tree( $surviving_tree, $parent_id, $dom, $xml_parser )
+		)['warnings'] );
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
@@ -765,10 +773,12 @@ final class Composition_Compiler {
 	 * @param array<string, array&>            $index
 	 * @param array<string, array<int, array>> $interactions
 	 * @param array                            $document_tree
+	 * @param bool                             $is_component_scope
+	 * @param array                            $scope_tree
 	 *
 	 * @return array{error: null, warnings: Warnings_Bag}
 	 */
-	private function apply_interactions( array &$index, array $interactions, array $document_tree ): array {
+	private function apply_interactions( array &$index, array $interactions, array $document_tree, bool $is_component_scope, array $scope_tree ): array {
 		if ( empty( $interactions ) ) {
 			return [
 				'error' => null,
@@ -788,7 +798,49 @@ final class Composition_Compiler {
 
 		$applier = new Interactions_Applier( $this->get_plain_values_resolver() );
 
-		return $applier->apply( $index, $interactions, $document_tree );
+		return $applier->apply( $index, $interactions, $document_tree, $is_component_scope, $scope_tree );
+	}
+
+	private function build_scope_tree( array $document_tree, string $parent_id, \DOMDocument $dom, Xml_Parser $xml_parser ): array {
+		$root = $xml_parser->get_root( $dom );
+		$new_elements = $root ? $this->to_scope_nodes( $xml_parser->get_child_elements( $root ), $xml_parser ) : [];
+
+		if ( in_array( $parent_id, [ self::DEFAULT_PARENT_ID, self::COMPONENT_PARENT_ID ], true ) ) {
+			return array_merge( $document_tree, $new_elements );
+		}
+
+		return $this->append_to_parent( $document_tree, $parent_id, $new_elements );
+	}
+
+	/**
+	 * @param \DOMElement[] $nodes
+	 */
+	private function to_scope_nodes( array $nodes, Xml_Parser $xml_parser ): array {
+		return array_map(
+			fn( \DOMElement $node ) => [
+				'id' => $xml_parser->get_configuration_id( $node ),
+				'elements' => $this->to_scope_nodes( $xml_parser->get_child_elements( $node ), $xml_parser ),
+			],
+			$nodes
+		);
+	}
+
+	private function append_to_parent( array $elements, string $parent_id, array $new_elements ): array {
+		return array_map(
+			function ( $element ) use ( $parent_id, $new_elements ) {
+				if ( ! is_array( $element ) ) {
+					return $element;
+				}
+
+				$children = is_array( $element['elements'] ?? null ) ? $element['elements'] : [];
+				$element['elements'] = ( $element['id'] ?? null ) === $parent_id
+					? array_merge( $children, $new_elements )
+					: $this->append_to_parent( $children, $parent_id, $new_elements );
+
+				return $element;
+			},
+			$elements
+		);
 	}
 
 	private function create_global_classes_repository(): Global_Classes_Repository {
