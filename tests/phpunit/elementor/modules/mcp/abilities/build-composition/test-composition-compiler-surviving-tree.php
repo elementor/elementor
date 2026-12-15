@@ -59,4 +59,18 @@ class Test_Composition_Compiler_Surviving_Tree extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( [], $result );
 	}
+
+	public function test_append_to_parent__places_new_elements_under_an_existing_parent() {
+		// Arrange.
+		$method = new ReflectionMethod( Composition_Compiler::class, 'append_to_parent' );
+		$method->setAccessible( true );
+		$new_elements = [ [ 'id' => 'fresh', 'elements' => [] ] ];
+
+		// Act.
+		$result = $method->invoke( Composition_Compiler::make(), $this->tree(), 'child', $new_elements );
+
+		// Assert.
+		$this->assertSame( $new_elements, $result[0]['elements'][0]['elements'] );
+		$this->assertSame( [], $result[1]['elements'] );
+	}
 }
