@@ -22,6 +22,16 @@ const sanitizeAngiePromptQuotedLabel = ( label: string ): string =>
 		.trim()
 		.replace( /"/g, "'" );
 
+/**
+ * Atomic entry points prefill a short scope line and leave the cursor after "I want to: "
+ * so the user finishes the request in their own words. The prompt is not auto-submitted.
+ *
+ * @param scope - One sentence naming what the request is about.
+ */
+const withUserRequest = ( scope: string ): string => `${ scope }\n\nI want to: `;
+
+const hasNonEmptyString = ( value: unknown ): boolean => 'string' === typeof value && Boolean( value.trim() );
+
 type AngiePromptBuilders = {
 	backgroundImage: ( elementId: string ) => string;
 	classManager: () => string;
@@ -42,13 +52,14 @@ type AngiePromptBuilders = {
 };
 
 export const ANGIE_PROMPTS: AngiePromptBuilders = {
-	backgroundImage: ( elementId: string ) => `At element ${ elementId }, background image, I want: `,
-	classManager: () => 'In the design system global classes, I want: ',
+	backgroundImage: ( elementId: string ) =>
+		withUserRequest( `Create or change the background image in element ${ elementId }.` ),
+	classManager: () => withUserRequest( 'Edit global classes in the design system.' ),
 	classSelector: ( elementId: string, classLabel: string ) =>
-		`At element ${ elementId }, class "${ classLabel }", I want: `,
+		withUserRequest( `Edit class "${ sanitizeAngiePromptQuotedLabel( classLabel ) }" on element ${ elementId }.` ),
 	componentInstance: ( { componentId, elementId }: ComponentInstanceHeaderProps ) =>
-		`At component ${ componentId } (instance ${ elementId }) I want: `,
-	componentsTab: () => 'In components, I want: ',
+		withUserRequest( `Edit component ${ componentId }, instance ${ elementId }.` ),
+	componentsTab: () => withUserRequest( 'Work with my components.' ),
 	controlHeader: ( { elementId, controlType, bind, path }: ControlHeaderPromptParams ) => {
 		if ( 'inline-editing' === controlType ) {
 			return ANGIE_PROMPTS.text( elementId );
@@ -68,33 +79,70 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 
 		return null;
 	},
-	customCss: ( { elementId }: CustomCssHeaderProps ) => `At element ${ elementId }, custom CSS, I want: `,
-	defaultStylesManager: () => 'In the design system default styles, I want: ',
-	image: ( elementId: string ) => `At element ${ elementId }, image, I want: `,
-	interactions: ( { elementId }: InteractionsHeaderProps ) => `At element ${ elementId }, interactions, I want: `,
-	namedImage: ( elementId: string, bind: string ) => `At element ${ elementId }, image "${ bind }", I want: `,
+	customCss: ( { elementId }: CustomCssHeaderProps ) =>
+		withUserRequest( `Edit the custom CSS for element ${ elementId }.` ),
+	defaultStylesManager: () => withUserRequest( 'Edit default styles in the design system.' ),
+	image: ( elementId: string ) => withUserRequest( `Create or change the image in element ${ elementId }.` ),
+	interactions: ( { elementId }: InteractionsHeaderProps ) =>
+		withUserRequest( `Edit interactions on element ${ elementId }.` ),
+	namedImage: ( elementId: string, bind: string ) =>
+		withUserRequest( `Create or change image "${ bind }" in element ${ elementId }.` ),
 	siteContentActiveDocument: ( { postId, postType, title }: SiteContentActiveDocumentPromptParams ) =>
-		`For ${ postType } "${ sanitizeAngiePromptQuotedLabel( title ) }" (document id ${ postId }), I want: `,
-	styleTab: ( { elementId }: StyleTabHeaderProps ) => `At element ${ elementId }, styles, I want: `,
-	text: ( elementId: string ) => `At element ${ elementId } I want: `,
-	variableForm: ( { variableType, label }: VariableFormHeaderProps ) => {
-		if ( label ) {
-			return `For ${ variableType } variable "${ label }" I want: `;
+		withUserRequest(
+			`Edit ${ postType } "${ sanitizeAngiePromptQuotedLabel( title ) }" (document ID ${ postId }).`
+		),
+	styleTab: ( { elementId }: StyleTabHeaderProps ) => withUserRequest( `Edit the styles of element ${ elementId }.` ),
+	text: ( elementId: string ) => withUserRequest( `Edit the text in element ${ elementId }.` ),
+	variableForm: ( { variableType, variableId, label }: VariableFormHeaderProps ) => {
+		const safeLabel = label ? sanitizeAngiePromptQuotedLabel( label ) : '';
+
+		if ( variableId && safeLabel ) {
+			return withUserRequest( `Edit ${ variableType } variable "${ safeLabel }".` );
 		}
 
-		return `For new ${ variableType } variable I want: `;
+		if ( safeLabel ) {
+			return withUserRequest( `Create a ${ variableType } variable named "${ safeLabel }".` );
+		}
+
+		return withUserRequest( `Create a ${ variableType } variable.` );
 	},
-	variablesManager: () => 'In the design system variables, I want: ',
+	variablesManager: () => withUserRequest( 'Edit design system variables.' ),
 };
 
 export const buildAngieSiteLogoPrompt = (): string =>
 	[
-		'Update the Site Identity site logo on the active kit.',
-		'Call v3-kit-site-identity (not update-elementor-kit-settings-colors-and-fonts) with action "get" to read the current site name, description, logo, and favicon.',
-		'Use the image agent to create or pick an appropriate site logo. Do not use an MCP tool for image generation.',
-		'When you have a public HTTPS image URL, call upload-media (with consent: true after the user approves) to import it into the WordPress Media Library (admin only).',
-		'Call v3-kit-site-identity with action "set" and patch { site_logo: { id, url } } using the attachment id and URL from the upload step.',
-		'Do not invent other write paths.',
+		'Update the site logo for the active kit.',
+		[
+			'1. Read the current site identity with v3-kit-site-identity (action "get"). Do not use update-elementor-kit-settings-colors-and-fonts.',
+			'2. Create or pick the logo with the image agent. Do not use an MCP tool to generate images.',
+			'3. After the user approves, import it with upload-media (consent: true) using a public HTTPS image URL.',
+			'4. Save it with v3-kit-site-identity (action "set"), patching { site_logo: { id, url } } from the upload result.',
+		].join( '\n' ),
+		'Use no other write paths.',
+	].join( '\n\n' );
+
+export const buildAngieV3MediaPrompt = ( {
+	elementId,
+	controlName,
+}: {
+	elementId?: string;
+	controlName?: string;
+} ): string => `Create or replace the image for control "${ controlName }" on Legacy element "${ elementId }".`;
+
+export const buildAngieV3ExcerptPrompt = ( {
+	elementId,
+	controlName,
+	currentValue,
+}: {
+	elementId?: string;
+	controlName?: string;
+	currentValue?: unknown;
+} ): string =>
+	[
+		`Update the post excerpt control "${ controlName }" on Legacy element "${ elementId }".`,
+		hasNonEmptyString( currentValue )
+			? 'Improve or rewrite the current excerpt.'
+			: 'Write an excerpt based on the page content.',
 	].join( '\n\n' );
 
 export const buildAngieV3TextPrompt = ( {
@@ -107,19 +155,14 @@ export const buildAngieV3TextPrompt = ( {
 	controlName?: string;
 	controlType?: string;
 	currentValue?: unknown;
-} ): string => {
-	const hasExistingText = 'string' === typeof currentValue && Boolean( currentValue.trim() );
-	const actionHint = hasExistingText
-		? 'Write improved text, edit the current text, change its tone, or translate it.'
-		: 'Write new text for this control. The user may also ask to change tone or translate.';
-
-	return [
-		`Update the V3 ${ controlType } control "${ controlName }" on element "${ elementId }".`,
-		actionHint,
-		hasExistingText ? 'The control has existing text.' : 'The control is currently empty.',
-		'When ready, use the v3-text-control tool to read or set this control value. Do not invent other write paths.',
+} ): string =>
+	[
+		`Update the Legacy ${ controlType } control "${ controlName }" on element "${ elementId }".`,
+		hasNonEmptyString( currentValue )
+			? 'The control has existing text. Improve, edit, change its tone, or translate it.'
+			: 'The control is empty. Write new text for it.',
+		'Use only v3-text-control to read or set this control value.',
 	].join( '\n\n' );
-};
 
 export const buildAngieV3AnimationPrompt = ( {
 	elementId,
@@ -132,16 +175,12 @@ export const buildAngieV3AnimationPrompt = ( {
 	animationType?: string;
 	motionSettingsSummary?: string;
 } ): string => {
-	const isHover = 'hover' === animationType;
-	const scopeLabel = isHover ? 'hover' : 'entrance';
+	const scopeLabel = 'hover' === animationType ? 'hover' : 'entrance';
 
 	return [
-		`Update ${ scopeLabel } motion on V3 element "${ elementId }" (control "${ controlName }").`,
-		`Animation scope: ${ scopeLabel }.`,
-		motionSettingsSummary
-			? `Current motion settings:\n${ motionSettingsSummary }`
-			: 'Current motion settings are empty or unavailable.',
-		'When ready, use the v3-motion-effects tool with action "get" to inspect settings, then "set" to apply changes (one undo step). Do not invent other write paths.',
+		`Update ${ scopeLabel } motion on Legacy element "${ elementId }" (control "${ controlName }").`,
+		`Current motion settings:\n${ motionSettingsSummary || 'Unavailable.' }`,
+		'Use v3-motion-effects with action "get" to inspect settings, then action "set" to apply all changes in one undo step. Use no other write paths.',
 	].join( '\n\n' );
 };
 
@@ -157,23 +196,17 @@ export const buildAngieV3CodePrompt = ( {
 	controlType?: string;
 	language?: string;
 	currentValue?: unknown;
-} ): string => {
-	const hasExistingCode = 'string' === typeof currentValue && Boolean( currentValue.trim() );
-	const languageLabel = language || 'code';
-	const actionHint = hasExistingCode
-		? `Write improved ${ languageLabel }, edit the current ${ languageLabel }, or generate a replacement.`
-		: `Write new ${ languageLabel } for this control.`;
-
-	return [
-		`Update the V3 ${ controlType || 'code' } control "${ controlName }" on element "${ elementId }".`,
-		language ? `Language: ${ language }.` : 'Language is unspecified.',
-		actionHint,
-		hasExistingCode
-			? 'The control has existing code. Call v3-code-control with action "get" before editing, then action "set" when ready.'
-			: 'The control is currently empty.',
-		'When ready, use the v3-code-control tool to read or set this control value. Do not invent other write paths.',
+} ): string =>
+	[
+		[
+			`Update the Legacy ${ controlType || 'code' } control "${ controlName }" on element "${ elementId }".`,
+			`Language: ${ language || 'unspecified' }`,
+		].join( '\n' ),
+		hasNonEmptyString( currentValue )
+			? 'The control has existing code. Read it with v3-code-control action "get" before improving, editing, or replacing it, then save with action "set".'
+			: 'The control is empty. Write new code and save it with v3-code-control action "set".',
+		'Use only v3-code-control to read or set this control value.',
 	].join( '\n\n' );
-};
 
 export type AngieV3LayoutPromptMode = 'new-layout' | 'container-variation' | 'library-variation';
 
@@ -189,6 +222,9 @@ export type AngieV3LayoutPromptContext = {
 	libraryTemplateTitle?: string;
 };
 
+const joinLines = ( lines: Array< string | false | undefined > ): string =>
+	lines.filter( ( line ): line is string => Boolean( line ) ).join( '\n' );
+
 export const buildAngieV3LayoutPrompt = ( {
 	mode,
 	documentType,
@@ -200,37 +236,37 @@ export const buildAngieV3LayoutPrompt = ( {
 	libraryTemplateId,
 	libraryTemplateTitle,
 }: AngieV3LayoutPromptContext ): string => {
-	const positionHint =
+	const documentTypeLine = `Document type: ${ documentType || 'unknown' }`;
+	const positionLine =
 		'number' === typeof at
-			? `Canvas position index: ${ at }.`
-			: 'Use the canvas position where the button was clicked.';
-
-	const parentHint = parentContainerId ? `Parent container id: ${ parentContainerId }.` : '';
-	const replaceHint = replaceElementId
-		? `Replace element id: ${ replaceElementId } (pass this as the layout tool replace/target id).`
-		: '';
+			? `Insertion position: canvas index ${ at }`
+			: 'Insertion position: where the button was clicked';
 
 	switch ( mode ) {
 		case 'container-variation':
 			return [
-				`Help with a layout variation for container "${ targetContainerId }"${
+				`Create a layout variation for the Legacy container "${ targetContainerId }"${
 					targetElementTitle ? ` (${ targetElementTitle })` : ''
 				}.`,
-				`Document type: ${
-					documentType || 'unknown'
-				}. ${ positionHint } ${ parentHint } ${ replaceHint }`.trim(),
+				joinLines( [
+					documentTypeLine,
+					positionLine,
+					parentContainerId && `Parent container ID: ${ parentContainerId }`,
+					replaceElementId &&
+						`Replace element ID: ${ replaceElementId } (pass it to the layout tool as the replace/target ID)`,
+				] ),
 			].join( '\n\n' );
 		case 'library-variation':
 			return [
-				`Help with a variation from template library item ${ libraryTemplateId ?? 'unknown' }${
-					libraryTemplateTitle ? ` (${ libraryTemplateTitle })` : ''
-				}.`,
-				`Document type: ${ documentType || 'unknown' }. ${ positionHint }`,
+				libraryTemplateTitle
+					? `Create a variation of the Template Library block "${ libraryTemplateTitle }" (${
+							libraryTemplateId ?? 'unknown'
+					  }).`
+					: `Create a variation of Template Library block ${ libraryTemplateId ?? 'unknown' }.`,
+				joinLines( [ documentTypeLine, positionLine ] ),
 			].join( '\n\n' );
 		case 'new-layout':
 		default:
-			return [ `Help build a layout for document type "${ documentType || 'unknown' }".`, positionHint ].join(
-				'\n\n'
-			);
+			return [ 'Build a new section.', joinLines( [ documentTypeLine, positionLine ] ) ].join( '\n\n' );
 	}
 };

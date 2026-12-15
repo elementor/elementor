@@ -55,4 +55,32 @@ describe( 'initV3PlaceholderControls', () => {
 		expect( prompt ).toContain( 'el-1' );
 		expect( prompt ).toContain( 'image' );
 	} );
+
+	it.each( [
+		{
+			scenario: 'an existing excerpt',
+			value: 'Short summary',
+			expected: 'Improve or rewrite the current excerpt.',
+		},
+		{ scenario: 'an empty excerpt', value: '  ', expected: 'Write an excerpt based on the page content.' },
+	] )( 'builds the excerpt prompt for $scenario', ( { value, expected } ) => {
+		// Arrange
+		initV3PlaceholderControls();
+		const excerptControl = getV3AngieControl( 'excerpt' );
+
+		// Act
+		const prompt = excerptControl?.buildPrompt( {
+			type: 'excerpt',
+			controlType: 'excerpt',
+			getControlValue: () => value,
+			context: {
+				controlName: 'post_excerpt',
+				elementId: 'el-2',
+			},
+		} );
+
+		// Assert
+		expect( prompt ).toContain( 'Update the post excerpt control "post_excerpt" on Legacy element "el-2".' );
+		expect( prompt ).toContain( expected );
+	} );
 } );

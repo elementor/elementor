@@ -19,8 +19,9 @@ describe( 'buildAngieV3CodePrompt', () => {
 		expect( prompt ).toContain( 'action "get"' );
 		expect( prompt ).toContain( 'action "set"' );
 		expect( prompt ).toContain( 'v3-code-control' );
-		expect( prompt ).toContain( 'Language: css.' );
-		expect( prompt ).toContain( 'Write improved css' );
+		expect( prompt ).toContain( 'Language: css' );
+		expect( prompt ).toContain( 'Use only v3-code-control' );
+		expect( prompt ).not.toContain( 'V3' );
 	} );
 
 	it( 'mentions an empty control when there is no current value', () => {
@@ -33,8 +34,8 @@ describe( 'buildAngieV3CodePrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'currently empty' );
+		expect( prompt ).toContain( 'The control is empty.' );
 		expect( prompt ).toContain( 'Write new code' );
-		expect( prompt ).toContain( 'Language is unspecified.' );
+		expect( prompt ).toContain( 'Language: unspecified' );
 	} );
 } );

@@ -15,7 +15,9 @@ describe( 'buildAngieV3TextPrompt', () => {
 		expect( prompt ).toContain( 'title' );
 		expect( prompt ).not.toContain( 'Hello' );
 		expect( prompt ).toContain( 'existing text' );
-		expect( prompt ).toContain( 'v3-text-control' );
+		expect( prompt ).toContain( 'Use only v3-text-control' );
+		expect( prompt ).toContain( 'Legacy text control' );
+		expect( prompt ).not.toContain( 'V3' );
 		expect( prompt ).toContain( 'change its tone' );
 	} );
 
@@ -29,7 +31,7 @@ describe( 'buildAngieV3TextPrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'currently empty' );
+		expect( prompt ).toContain( 'The control is empty.' );
 		expect( prompt ).toContain( 'Write new text' );
 	} );
 } );

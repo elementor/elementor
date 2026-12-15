@@ -37,7 +37,7 @@ export const audit: Audit = {
 					label: __( 'Nested boxed container.', 'elementor' ),
 					angieFix: true,
 					angiePrompt: __(
-						'Find containers that have nested containers. Containers can be deep-nested. Update the nested container styling so that when a parent container already uses a boxed setting, any inner container inside it is set to Full Width. Keep the first parent container boxed, remove all boxed styling from the nested inner containers, and preserve the inner container’s content, spacing, alignment, and hierarchy.',
+						'Find boxed containers nested inside another boxed container, at any depth. Keep the outermost container boxed and set every nested container to Full Width. Preserve the nested containers’ content, spacing, alignment, and hierarchy.',
 						'elementor'
 					),
 				} );

@@ -9,7 +9,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.text( ELEMENT_ID );
 
 		// Assert
-		expect( prompt ).toBe( `At element ${ ELEMENT_ID } I want: ` );
+		expect( prompt ).toBe( `Edit the text in element ${ ELEMENT_ID }.\n\nI want to: ` );
 	} );
 
 	it( 'builds the image prompt', () => {
@@ -17,7 +17,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.image( ELEMENT_ID );
 
 		// Assert
-		expect( prompt ).toBe( `At element ${ ELEMENT_ID }, image, I want: ` );
+		expect( prompt ).toBe( `Create or change the image in element ${ ELEMENT_ID }.\n\nI want to: ` );
 	} );
 
 	it( 'builds the named image prompt', () => {
@@ -25,7 +25,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.namedImage( ELEMENT_ID, 'logo' );
 
 		// Assert
-		expect( prompt ).toBe( `At element ${ ELEMENT_ID }, image "logo", I want: ` );
+		expect( prompt ).toBe( `Create or change image "logo" in element ${ ELEMENT_ID }.\n\nI want to: ` );
 	} );
 
 	it( 'builds the background image prompt', () => {
@@ -33,7 +33,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.backgroundImage( ELEMENT_ID );
 
 		// Assert
-		expect( prompt ).toBe( `At element ${ ELEMENT_ID }, background image, I want: ` );
+		expect( prompt ).toBe( `Create or change the background image in element ${ ELEMENT_ID }.\n\nI want to: ` );
 	} );
 
 	describe( 'controlHeader', () => {
@@ -46,7 +46,7 @@ describe( 'ANGIE_PROMPTS', () => {
 					bind: 'title',
 					path: [ 'title' ],
 				},
-				prompt: `At element ${ ELEMENT_ID } I want: `,
+				prompt: `Edit the text in element ${ ELEMENT_ID }.\n\nI want to: `,
 			},
 			{
 				source: 'image',
@@ -56,7 +56,7 @@ describe( 'ANGIE_PROMPTS', () => {
 					bind: 'image',
 					path: [ 'image' ],
 				},
-				prompt: `At element ${ ELEMENT_ID }, image, I want: `,
+				prompt: `Create or change the image in element ${ ELEMENT_ID }.\n\nI want to: `,
 			},
 			{
 				source: 'named image',
@@ -66,7 +66,7 @@ describe( 'ANGIE_PROMPTS', () => {
 					bind: 'logo',
 					path: [ 'logo' ],
 				},
-				prompt: `At element ${ ELEMENT_ID }, image "logo", I want: `,
+				prompt: `Create or change image "logo" in element ${ ELEMENT_ID }.\n\nI want to: `,
 			},
 			{
 				source: 'background image',
@@ -76,7 +76,7 @@ describe( 'ANGIE_PROMPTS', () => {
 					bind: 'image',
 					path: [ 'background', 'background-overlay', '0', 'image' ],
 				},
-				prompt: `At element ${ SELECTED_ELEMENT_ID }, background image, I want: `,
+				prompt: `Create or change the background image in element ${ SELECTED_ELEMENT_ID }.\n\nI want to: `,
 			},
 		] )( 'returns the $source prompt', ( { params, prompt } ) => {
 			// Act
@@ -105,7 +105,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.customCss( { elementId: 'el-css' } );
 
 		// Assert
-		expect( prompt ).toBe( 'At element el-css, custom CSS, I want: ' );
+		expect( prompt ).toBe( 'Edit the custom CSS for element el-css.\n\nI want to: ' );
 	} );
 
 	it( 'builds the style tab prompt', () => {
@@ -113,7 +113,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.styleTab( { elementId: 'el-styles' } );
 
 		// Assert
-		expect( prompt ).toBe( 'At element el-styles, styles, I want: ' );
+		expect( prompt ).toBe( 'Edit the styles of element el-styles.\n\nI want to: ' );
 	} );
 
 	it( 'builds the class selector prompt', () => {
@@ -121,7 +121,15 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.classSelector( 'element-1', 'My Class' );
 
 		// Assert
-		expect( prompt ).toBe( 'At element element-1, class "My Class", I want: ' );
+		expect( prompt ).toBe( 'Edit class "My Class" on element element-1.\n\nI want to: ' );
+	} );
+
+	it( 'sanitizes quotes and newlines in the class label', () => {
+		// Act
+		const prompt = ANGIE_PROMPTS.classSelector( 'element-1', 'Say "hi"\nthere' );
+
+		// Assert
+		expect( prompt ).toBe( `Edit class "Say 'hi' there" on element element-1.\n\nI want to: ` );
 	} );
 
 	it( 'builds the class manager prompt', () => {
@@ -129,7 +137,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.classManager();
 
 		// Assert
-		expect( prompt ).toBe( 'In the design system global classes, I want: ' );
+		expect( prompt ).toBe( 'Edit global classes in the design system.\n\nI want to: ' );
 	} );
 
 	it( 'builds the default styles manager prompt', () => {
@@ -137,7 +145,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.defaultStylesManager();
 
 		// Assert
-		expect( prompt ).toBe( 'In the design system default styles, I want: ' );
+		expect( prompt ).toBe( 'Edit default styles in the design system.\n\nI want to: ' );
 	} );
 
 	it( 'builds the interactions prompt', () => {
@@ -145,7 +153,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.interactions( { elementId: 'element-88' } );
 
 		// Assert
-		expect( prompt ).toBe( 'At element element-88, interactions, I want: ' );
+		expect( prompt ).toBe( 'Edit interactions on element element-88.\n\nI want to: ' );
 	} );
 
 	describe( 'variableForm', () => {
@@ -153,17 +161,17 @@ describe( 'ANGIE_PROMPTS', () => {
 			{
 				scenario: 'creation without a label',
 				props: { variableType: 'color' },
-				prompt: 'For new color variable I want: ',
+				prompt: 'Create a color variable.\n\nI want to: ',
 			},
 			{
 				scenario: 'creation with a typed label',
 				props: { variableType: 'color', label: 'Brand' },
-				prompt: 'For color variable "Brand" I want: ',
+				prompt: 'Create a color variable named "Brand".\n\nI want to: ',
 			},
 			{
 				scenario: 'edit with a label',
 				props: { variableType: 'color', variableId: 'var-1', label: 'Primary' },
-				prompt: 'For color variable "Primary" I want: ',
+				prompt: 'Edit color variable "Primary".\n\nI want to: ',
 			},
 		] )( 'builds the $scenario prompt', ( { props, prompt } ) => {
 			// Act
@@ -183,7 +191,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toBe( 'For page "Menu" (document id 42), I want: ' );
+		expect( prompt ).toBe( 'Edit page "Menu" (document ID 42).\n\nI want to: ' );
 	} );
 
 	it( 'sanitizes quotes and newlines in the site content active document title', () => {
@@ -193,7 +201,7 @@ describe( 'ANGIE_PROMPTS', () => {
 			title: 'Say "hello"\nworld',
 		} );
 
-		expect( prompt ).toBe( `For page "Say 'hello' world" (document id 7), I want: ` );
+		expect( prompt ).toBe( `Edit page "Say 'hello' world" (document ID 7).\n\nI want to: ` );
 	} );
 
 	it( 'builds the variables manager prompt', () => {
@@ -201,7 +209,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.variablesManager();
 
 		// Assert
-		expect( prompt ).toBe( 'In the design system variables, I want: ' );
+		expect( prompt ).toBe( 'Edit design system variables.\n\nI want to: ' );
 	} );
 
 	it( 'builds the component instance prompt', () => {
@@ -209,7 +217,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.componentInstance( { componentId: 'comp-1', elementId: 'el-9' } );
 
 		// Assert
-		expect( prompt ).toBe( 'At component comp-1 (instance el-9) I want: ' );
+		expect( prompt ).toBe( 'Edit component comp-1, instance el-9.\n\nI want to: ' );
 	} );
 
 	it( 'builds the components tab prompt', () => {
@@ -217,6 +225,6 @@ describe( 'ANGIE_PROMPTS', () => {
 		const prompt = ANGIE_PROMPTS.componentsTab();
 
 		// Assert
-		expect( prompt ).toBe( 'In components, I want: ' );
+		expect( prompt ).toBe( 'Work with my components.\n\nI want to: ' );
 	} );
 } );
