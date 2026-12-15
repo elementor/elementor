@@ -138,7 +138,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	}
 
 	private function get_domain(): string {
-		$host = IdnaEncoder::encode( mb_strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ), 'UTF-8' ) );
+		$host = $this->encode_host( mb_strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ), 'UTF-8' ) );
 		$port = wp_parse_url( home_url(), PHP_URL_PORT );
 
 		if ( $port && self::DEFAULT_HTTPS_PORT !== (int) $port ) {
@@ -146,6 +146,14 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		}
 
 		return $host;
+	}
+
+	private function encode_host( string $host ): string {
+		try {
+			return IdnaEncoder::encode( $host );
+		} catch ( \Exception $e ) {
+			return $host;
+		}
 	}
 
 	private function get_logo_uri(): string {

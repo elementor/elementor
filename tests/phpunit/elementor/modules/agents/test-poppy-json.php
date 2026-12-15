@@ -152,6 +152,30 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertSame( 'xn--mnchen-3ya.example', $document['organization']['domain'] );
 	}
 
+	public function test_generate_content__falls_back_to_the_lowercased_host_when_punycode_encoding_fails() {
+		// Arrange
+		$host = 'ü' . str_repeat( 'a', 70 ) . '.example';
+		$this->set_site_address( 'https://' . $host );
+
+		// Act
+		$document = $this->poppy_json->generate_content();
+
+		// Assert
+		$this->assertSame( $host, $document['organization']['domain'] );
+	}
+
+	public function test_cached_file__is_flushed_when_the_home_url_changes() {
+		// Arrange
+		$poppy_json = new Poppy_Json( $this->settings, $this->module );
+		set_transient( $poppy_json->get_transient_key(), [ 'body' => 'cached' ], MINUTE_IN_SECONDS );
+
+		// Act
+		do_action( 'updated_option', 'home' );
+
+		// Assert
+		$this->assertFalse( get_transient( $poppy_json->get_transient_key() ) );
+	}
+
 	public function test_generate_content__keeps_a_non_default_port_in_the_domain() {
 		// Arrange
 		$this->set_site_address( 'https://example.org:8443' );

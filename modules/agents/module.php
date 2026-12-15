@@ -74,7 +74,7 @@ class Module extends BaseModule {
 	/** Default HTTP max-age for the served response (5 minutes). */
 	const DEFAULT_CACHE_MAX_AGE = 300;
 
-	const SITE_IDENTITY_OPTIONS = [ 'blogname', 'site_icon', 'permalink_structure' ];
+	const SITE_IDENTITY_OPTIONS = [ 'blogname', 'home', 'permalink_structure', 'site_icon', 'siteurl' ];
 
 	const THEME_MODS_OPTION_PREFIX = 'theme_mods_';
 
@@ -893,9 +893,6 @@ class Module extends BaseModule {
 		}
 	}
 
-	/**
-	 * Flush well-known endpoint caches when SEO plugin options change.
-	 */
 	public function on_site_identity_option_change( string $option ): void {
 		$is_site_identity_option = in_array( $option, self::SITE_IDENTITY_OPTIONS, true ) || 0 === strpos( $option, self::THEME_MODS_OPTION_PREFIX );
 
@@ -904,6 +901,9 @@ class Module extends BaseModule {
 		}
 	}
 
+	/**
+	 * Flush well-known endpoint caches when SEO plugin options change.
+	 */
 	public function on_seo_plugin_option_change(): void {
 		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
 			return;
