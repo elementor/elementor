@@ -23,9 +23,7 @@ describe( audit.id, () => {
 
 		if ( result.status === 'fail' ) {
 			expect( result.violations[ 0 ].angieFix ).toBe( true );
-			expect( result.violations[ 0 ].angiePrompt ).toBe(
-				"Based on this page's contents, generate a title for this page."
-			);
+			expect( result.violations[ 0 ].angiePrompt ).toBe( 'Write a title for this page based on its content.' );
 		}
 	} );
 
@@ -36,7 +34,9 @@ describe( audit.id, () => {
 		if ( result.status === 'fail' ) {
 			expect( result.violations[ 0 ].label ).toContain( 'too long' );
 			expect( result.violations[ 0 ].angieFix ).toBe( true );
-			expect( result.violations[ 0 ].angiePrompt ).toBeUndefined();
+			expect( result.violations[ 0 ].angiePrompt ).toBe(
+				'Shorten this page’s title to 60 characters or fewer. Keep its meaning and main keywords.'
+			);
 		}
 	} );
 } );

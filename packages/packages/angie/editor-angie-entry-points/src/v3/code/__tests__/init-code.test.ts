@@ -38,7 +38,7 @@ describe( 'initV3CodeControls', () => {
 		// Assert
 		expect( prompt ).toContain( 'el-1' );
 		expect( prompt ).toContain( 'custom_css' );
-		expect( prompt ).toContain( 'Language: css.' );
+		expect( prompt ).toContain( 'Language: css' );
 		expect( prompt ).not.toContain( '.foo' );
 	} );
 

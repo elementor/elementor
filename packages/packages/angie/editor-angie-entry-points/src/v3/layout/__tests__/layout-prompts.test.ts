@@ -10,8 +10,7 @@ describe( 'buildAngieV3LayoutPrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'page' );
-		expect( prompt ).toContain( '2' );
+		expect( prompt ).toBe( 'Build a new section.\n\nDocument type: page\nInsertion position: canvas index 2' );
 	} );
 
 	it( 'includes the container id for variation mode', () => {
@@ -36,6 +35,37 @@ describe( 'buildAngieV3LayoutPrompt', () => {
 		} );
 
 		expect( prompt ).toContain( 'parent-1' );
-		expect( prompt ).toContain( 'Replace element id: abc123' );
+		expect( prompt ).toContain( 'Replace element ID: abc123' );
+	} );
+
+	it( 'falls back to the clicked position when no index is given', () => {
+		const prompt = buildAngieV3LayoutPrompt( { mode: 'new-layout', documentType: 'page' } );
+
+		expect( prompt ).toContain( 'Insertion position: where the button was clicked' );
+	} );
+
+	it( 'omits empty optional lines for variation mode', () => {
+		const prompt = buildAngieV3LayoutPrompt( {
+			mode: 'container-variation',
+			targetContainerId: 'abc123',
+			documentType: 'page',
+		} );
+
+		expect( prompt ).not.toContain( 'Parent container ID' );
+		expect( prompt ).not.toContain( 'Replace element ID' );
+	} );
+
+	it( 'builds the template library variation prompt', () => {
+		const prompt = buildAngieV3LayoutPrompt( {
+			mode: 'library-variation',
+			libraryTemplateId: 77,
+			libraryTemplateTitle: 'Hero',
+			documentType: 'page',
+			at: 0,
+		} );
+
+		expect( prompt ).toBe(
+			'Create a variation of the Template Library block "Hero" (77).\n\nDocument type: page\nInsertion position: canvas index 0'
+		);
 	} );
 } );

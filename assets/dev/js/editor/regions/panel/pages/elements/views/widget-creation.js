@@ -6,6 +6,7 @@ const TEMPLATES = {
 };
 
 const CREATE_WIDGET_PROMPT = `Create a widget for me.
+
 Goal: [What should this widget help me accomplish?]
 Placement: [Where will I see it in the editor/UI?]
 How it should work: `;
