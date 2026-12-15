@@ -5,7 +5,6 @@ import { screen } from '@testing-library/react';
 import { ContentPanelCoordinatorProvider } from '../../../contexts/content-panel-coordinator';
 import { PostListContextProvider } from '../../../contexts/post-list-context';
 import { SiteContentSectionToolbarProvider } from '../../../contexts/site-content-section-toolbar';
-import { registerSiteContentSection, resetSiteContentSections } from '../../../site-content-sections';
 import ShellPanelBodyContent from '../shell-panel-body-content';
 
 jest.mock( '../../../hooks/use-posts-baseline-total', () => ( {
@@ -34,10 +33,6 @@ jest.mock( '../../../hooks/use-homepage', () => ( {
 } ) );
 
 describe( 'ShellPanelBodyContent', () => {
-	afterEach( () => {
-		resetSiteContentSections();
-	} );
-
 	it( 'renders the hub when currentView is null', () => {
 		renderWithQuery(
 			<ShellPanelBodyContent
@@ -72,22 +67,18 @@ describe( 'ShellPanelBodyContent', () => {
 		expect( screen.getByPlaceholderText( 'Search' ) ).toBeInTheDocument();
 	} );
 
-	it( 'renders a registered extension section when selected', () => {
-		registerSiteContentSection( {
-			id: 'popups',
-			render: () => <div>Popups extension body</div>,
-		} );
-
+	it( 'falls back to the hub when the selected section is not accessible', () => {
 		renderWithQuery(
 			<ShellPanelBodyContent
 				accessiblePostTypes={ [ 'page' ] }
-				currentView="popups"
+				currentView="post"
 				isUserPending={ false }
 				onSelectSection={ jest.fn() }
 				showUserLoadError={ false }
 			/>
 		);
 
-		expect( screen.getByText( 'Popups extension body' ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Pages' } ) ).toBeInTheDocument();
+		expect( screen.queryByPlaceholderText( 'Search' ) ).not.toBeInTheDocument();
 	} );
 } );
