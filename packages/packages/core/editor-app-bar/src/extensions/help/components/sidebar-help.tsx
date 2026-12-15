@@ -60,7 +60,7 @@ export default function SidebarHelp() {
 						<ListItemIcon>
 							<AngieIcon />
 						</ListItemIcon>
-						<ListItemText primary={ __( 'Ask AI', 'elementor' ) } />
+						<ListItemText primary={ __( 'Ask Angie', 'elementor' ) } />
 					</MenuItem>
 				) }
 			</Menu>

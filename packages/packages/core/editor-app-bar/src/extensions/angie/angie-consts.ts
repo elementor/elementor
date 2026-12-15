@@ -10,7 +10,7 @@ export const ANGIE_PROMOTION_IMAGE_URL = 'https://assets.elementor.com/packages/
 export const ANGIE_LEARN_MORE_URL = 'https://go.elementor.com/angie-learn-more';
 
 export const ANGIE_DESCRIPTION = __(
-	'The AI Assistant lets you generate custom widgets, sections, and code using simple instructions.',
+	'Angie lets you generate custom widgets, sections, and code using simple instructions.',
 	'elementor'
 );
 

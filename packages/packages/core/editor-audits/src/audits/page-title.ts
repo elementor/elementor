@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 
 import { type Audit } from '../types';
 
@@ -24,7 +24,10 @@ export const audit: Audit = {
 						label: __( 'Page has no title.', 'elementor' ),
 						targetHint: 'page-settings',
 						angieFix: true,
-						angiePrompt: __( 'Write a title for this page based on its content.', 'elementor' ),
+						angiePrompt: __(
+							"Based on this page's contents, generate a title for this page.",
+							'elementor'
+						),
 					},
 				],
 			};
@@ -39,14 +42,6 @@ export const audit: Audit = {
 						label: __( 'Page title is too long.', 'elementor' ),
 						targetHint: 'page-settings',
 						angieFix: true,
-						angiePrompt: sprintf(
-							/* translators: %d: maximum number of characters. */
-							__(
-								'Shorten this page’s title to %d characters or fewer. Keep its meaning and main keywords.',
-								'elementor'
-							),
-							MAX_TITLE_LENGTH
-						),
 					},
 				],
 			};

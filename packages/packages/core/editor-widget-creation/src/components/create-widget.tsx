@@ -100,7 +100,7 @@ function CreateWidgetModal( { entryPoint, onClose }: CreateWidgetModalProps ) {
 								</Typography>
 								<Typography variant="body2" fontWeight={ 500 }>
 									{ __(
-										'Ask the AI Assistant to build pages, layouts, widgets, and more directly in Elementor.',
+										'Ask Angie to build pages, layouts, widgets, and more directly in Elementor.',
 										'elementor'
 									) }
 								</Typography>

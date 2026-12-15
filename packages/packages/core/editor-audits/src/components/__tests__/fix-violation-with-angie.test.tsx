@@ -56,7 +56,7 @@ describe( 'FixViolationWithAngie', () => {
 
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		const link = screen.getByRole( 'link', { name: 'Fix with AI' } );
+		const link = screen.getByRole( 'link', { name: 'Fix with Angie' } );
 
 		expect( link ).toHaveAttribute( 'href', `#angie-prompt=${ encodeURIComponent( PROMPT ) }` );
 	} );
@@ -66,7 +66,7 @@ describe( 'FixViolationWithAngie', () => {
 
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		fireEvent.click( screen.getByRole( 'link', { name: 'Fix with AI' } ) );
+		fireEvent.click( screen.getByRole( 'link', { name: 'Fix with Angie' } ) );
 
 		expect( mockSendPromptToAngie ).toHaveBeenCalledWith( PROMPT );
 	} );
@@ -75,7 +75,7 @@ describe( 'FixViolationWithAngie', () => {
 		mockIsAngieAvailable.mockReturnValue( true );
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		fireEvent.click( screen.getByRole( 'link', { name: 'Fix with AI' } ) );
+		fireEvent.click( screen.getByRole( 'link', { name: 'Fix with Angie' } ) );
 
 		expect( trackFindingClicked ).toHaveBeenCalledWith( {
 			audit: AUDIT,
@@ -90,7 +90,7 @@ describe( 'FixViolationWithAngie', () => {
 
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		const link = screen.getByRole( 'link', { name: 'Fix with AI' } );
+		const link = screen.getByRole( 'link', { name: 'Fix with Angie' } );
 		const event = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
 		const stopPropagation = jest.spyOn( event, 'stopPropagation' );
 		const preventDefault = jest.spyOn( event, 'preventDefault' );
@@ -106,16 +106,16 @@ describe( 'FixViolationWithAngie', () => {
 
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		expect( screen.getByRole( 'link', { name: 'Fix with AI' } ) ).toHaveTextContent( '' );
+		expect( screen.getByRole( 'link', { name: 'Fix with Angie' } ) ).toHaveTextContent( '' );
 	} );
 
-	it( 'renders visible "Fix with AI" text when variant is "button"', () => {
+	it( 'renders visible "Fix with Angie" text when variant is "button"', () => {
 		mockIsAngieAvailable.mockReturnValue( true );
 
 		renderWithTheme(
 			<FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } variant="button" />
 		);
 
-		expect( screen.getByRole( 'link', { name: 'Fix with AI' } ) ).toHaveTextContent( 'Fix with AI' );
+		expect( screen.getByRole( 'link', { name: 'Fix with Angie' } ) ).toHaveTextContent( 'Fix with Angie' );
 	} );
 } );
