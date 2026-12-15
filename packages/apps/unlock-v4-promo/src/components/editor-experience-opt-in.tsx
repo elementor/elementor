@@ -55,7 +55,7 @@ export function EditorExperienceOptIn() {
 				<Typography
 					variant="subtitle1"
 					color="text.primary"
-					sx={ { '&&': { typography: 'subtitle1', fontWeight: 'bold' }, pe: 4 } }
+					sx={ { '&&': { typography: 'subtitle2', fontWeight: 'bold' }, pe: 4 } }
 				>
 					{ __( 'Try the new Editor experience', 'elementor' ) }
 				</Typography>
