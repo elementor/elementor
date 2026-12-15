@@ -16,7 +16,7 @@ describe( 'buildAngieV3TextPrompt', () => {
 		expect( prompt ).not.toContain( 'Hello' );
 		expect( prompt ).toContain( 'existing text' );
 		expect( prompt ).toContain( 'Use only v3-text-control' );
-		expect( prompt ).toContain( 'Legacy text control' );
+		expect( prompt ).toContain( 'Classic text control' );
 		expect( prompt ).not.toContain( 'V3' );
 		expect( prompt ).toContain( 'change its tone' );
 	} );

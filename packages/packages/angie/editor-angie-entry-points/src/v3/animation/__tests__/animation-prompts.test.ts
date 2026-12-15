@@ -20,7 +20,7 @@ describe( 'buildAngieV3AnimationPrompt', () => {
 			motionSettingsSummary: 'hover_animation: "grow"',
 		} );
 
-		expect( prompt ).toContain( 'Update hover motion on Legacy element "e1"' );
+		expect( prompt ).toContain( 'Update hover motion on Classic element "e1"' );
 		expect( prompt ).toContain( 'Current motion settings:\nhover_animation: "grow"' );
 		expect( prompt ).toContain( 'one undo step' );
 	} );

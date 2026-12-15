@@ -127,7 +127,7 @@ export const buildAngieV3MediaPrompt = ( {
 }: {
 	elementId?: string;
 	controlName?: string;
-} ): string => `Create or replace the image for control "${ controlName }" on Legacy element "${ elementId }".`;
+} ): string => `Create or replace the image for control "${ controlName }" on Classic element "${ elementId }".`;
 
 export const buildAngieV3ExcerptPrompt = ( {
 	elementId,
@@ -139,7 +139,7 @@ export const buildAngieV3ExcerptPrompt = ( {
 	currentValue?: unknown;
 } ): string =>
 	[
-		`Update the post excerpt control "${ controlName }" on Legacy element "${ elementId }".`,
+		`Update the post excerpt control "${ controlName }" on Classic element "${ elementId }".`,
 		hasNonEmptyString( currentValue )
 			? 'Improve or rewrite the current excerpt.'
 			: 'Write an excerpt based on the page content.',
@@ -157,7 +157,7 @@ export const buildAngieV3TextPrompt = ( {
 	currentValue?: unknown;
 } ): string =>
 	[
-		`Update the Legacy ${ controlType } control "${ controlName }" on element "${ elementId }".`,
+		`Update the Classic ${ controlType } control "${ controlName }" on element "${ elementId }".`,
 		hasNonEmptyString( currentValue )
 			? 'The control has existing text. Improve, edit, change its tone, or translate it.'
 			: 'The control is empty. Write new text for it.',
@@ -178,7 +178,7 @@ export const buildAngieV3AnimationPrompt = ( {
 	const scopeLabel = 'hover' === animationType ? 'hover' : 'entrance';
 
 	return [
-		`Update ${ scopeLabel } motion on Legacy element "${ elementId }" (control "${ controlName }").`,
+		`Update ${ scopeLabel } motion on Classic element "${ elementId }" (control "${ controlName }").`,
 		`Current motion settings:\n${ motionSettingsSummary || 'Unavailable.' }`,
 		'Use v3-motion-effects with action "get" to inspect settings, then action "set" to apply all changes in one undo step. Use no other write paths.',
 	].join( '\n\n' );
@@ -199,7 +199,7 @@ export const buildAngieV3CodePrompt = ( {
 } ): string =>
 	[
 		[
-			`Update the Legacy ${ controlType || 'code' } control "${ controlName }" on element "${ elementId }".`,
+			`Update the Classic ${ controlType || 'code' } control "${ controlName }" on element "${ elementId }".`,
 			`Language: ${ language || 'unspecified' }`,
 		].join( '\n' ),
 		hasNonEmptyString( currentValue )
@@ -245,7 +245,7 @@ export const buildAngieV3LayoutPrompt = ( {
 	switch ( mode ) {
 		case 'container-variation':
 			return [
-				`Create a layout variation for the Legacy container "${ targetContainerId }"${
+				`Create a layout variation for the Classic container "${ targetContainerId }"${
 					targetElementTitle ? ` (${ targetElementTitle })` : ''
 				}.`,
 				joinLines( [

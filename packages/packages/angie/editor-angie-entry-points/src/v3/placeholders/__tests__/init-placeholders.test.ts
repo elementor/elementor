@@ -80,7 +80,7 @@ describe( 'initV3PlaceholderControls', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'Update the post excerpt control "post_excerpt" on Legacy element "el-2".' );
+		expect( prompt ).toContain( 'Update the post excerpt control "post_excerpt" on Classic element "el-2".' );
 		expect( prompt ).toContain( expected );
 	} );
 } );
