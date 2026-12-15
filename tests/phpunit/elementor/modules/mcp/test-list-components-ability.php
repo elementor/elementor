@@ -78,18 +78,18 @@ class Test_List_Components_Ability extends Elementor_Test_Base {
 				false,
 				true,
 				[
-					'can_create' => false,
+					'can_create' => true,
 					'can_edit' => true,
-					'can_add_to_page' => false,
+					'can_add_to_page' => true,
 				],
 			],
 			'core' => [
 				false,
 				false,
 				[
-					'can_create' => false,
-					'can_edit' => false,
-					'can_add_to_page' => false,
+					'can_create' => true,
+					'can_edit' => true,
+					'can_add_to_page' => true,
 				],
 			],
 		];

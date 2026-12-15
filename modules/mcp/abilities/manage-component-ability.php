@@ -6,13 +6,11 @@ use Elementor\Core\Base\Document;
 use Elementor\Core\Utils\Collection;
 use Elementor\Core\Utils\Document\Document_Mutator;
 use Elementor\Modules\Components\Circular_Dependency_Validator;
-use Elementor\Modules\Components\Components_Access_Controller;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Components\Non_Atomic_Widget_Validator;
 use Elementor\Modules\Components\Save_Components_Validator;
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
-use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Revision_Snapshots;
@@ -91,11 +89,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_create( array $input ) {
-		$gate = $this->check_access( self::ACTION_CREATE, fn() => Components_Access_Controller::can_create() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$title = isset( $input['title'] ) ? trim( (string) $input['title'] ) : '';
 		if ( strlen( $title ) < 2 ) {
 			return $this->invalid_input( __( 'create requires a title of at least 2 characters.', 'elementor' ) );
@@ -176,11 +169,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_update( array $input ) {
-		$gate = $this->check_access( self::ACTION_UPDATE, fn() => Components_Access_Controller::can_edit() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$component_id = isset( $input['component_id'] ) ? (int) $input['component_id'] : 0;
 		if ( $component_id <= 0 ) {
 			return $this->invalid_input( __( 'update requires component_id.', 'elementor' ) );
@@ -199,11 +187,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_rename( array $input ) {
-		$gate = $this->check_access( self::ACTION_RENAME, fn() => Components_Access_Controller::can_rename() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$component_id = isset( $input['component_id'] ) ? (int) $input['component_id'] : 0;
 		$title = isset( $input['title'] ) ? trim( (string) $input['title'] ) : '';
 
@@ -223,11 +206,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_archive( array $input ) {
-		$gate = $this->check_access( self::ACTION_ARCHIVE, fn() => Components_Access_Controller::can_delete() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$component_ids = $this->normalize_ids( $input['component_ids'] ?? [] );
 		if ( empty( $component_ids ) ) {
 			return $this->invalid_input( __( 'archive requires a non-empty component_ids array of positive integers.', 'elementor' ) );
@@ -243,11 +221,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_publish( array $input ) {
-		$gate = $this->check_access( self::ACTION_PUBLISH, fn() => Components_Access_Controller::can_publish() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$component_id = isset( $input['component_id'] ) ? (int) $input['component_id'] : 0;
 		if ( $component_id <= 0 ) {
 			return $this->invalid_input( __( 'publish requires component_id.', 'elementor' ) );
@@ -647,21 +620,7 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function get_description(): string {
-		$description = Prompt_Loader::load( 'manage-component' );
-
-		if ( Components_Access_Controller::is_pro_tier() ) {
-			return $description;
-		}
-
-		return $description . ' ' . $this->get_components_pro_notice();
-	}
-
-	private function get_components_pro_notice(): string {
-		return __( 'When the user asks to create, rename, or archive a component, call `create`, `rename`, or `archive` anyway, then tell the user that this needs Elementor Pro (not licensed on this site) and share the upgrade link from the response. With Pro, a component is built once, reused on any page, and its design is edited in one place. Each copy can still have its own text and images.', 'elementor' );
-	}
-
-	private function check_access( string $action, callable $can ): ?\WP_Error {
-		return $can() ? null : Components_Pro_Features_Discovery::for_action( $action );
+		return Prompt_Loader::load( 'manage-component' );
 	}
 
 	private function invalid_input( string $message ): \WP_Error {
