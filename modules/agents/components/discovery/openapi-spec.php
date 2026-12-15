@@ -30,6 +30,7 @@ class Openapi_Spec extends Feature_Component {
 	const TRANSIENT_MODIFIED = 'elementor_agents_openapi_modified';
 	const TRANSIENT_VALIDATED = 'elementor_agents_openapi_validated';
 	const TRANSIENT_TTL = 3600;
+	const TRANSIENT_FAILURE_TTL = 5 * MINUTE_IN_SECONDS;
 
 	const ENDPOINT_SLUG = 'openapi.json';
 
@@ -145,7 +146,8 @@ class Openapi_Spec extends Feature_Component {
 		}
 
 		$result = $this->validate_anonymous_rest_access();
-		set_transient( self::TRANSIENT_VALIDATED, $result ? 1 : 0, self::TRANSIENT_TTL );
+		$ttl = $result ? self::TRANSIENT_TTL : self::TRANSIENT_FAILURE_TTL;
+		set_transient( self::TRANSIENT_VALIDATED, $result ? 1 : 0, $ttl );
 
 		return $result;
 	}

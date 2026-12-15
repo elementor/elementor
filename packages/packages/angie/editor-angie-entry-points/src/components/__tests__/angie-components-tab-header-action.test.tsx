@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { openAngieInAgentMode } from '@elementor/editor-mcp';
+import { sendPromptToAngie } from '@elementor/editor-mcp';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { mockAngieEntryPointsEnabled } from '../../__tests__/mock-angie-entry-points-enabled';
@@ -8,7 +8,7 @@ import { ANGIE_PROMPTS } from '../../prompts';
 import { AngieComponentsTabHeaderAction } from '../angie-components-tab-header-action';
 
 jest.mock( '@elementor/editor-mcp', () => ( {
-	openAngieInAgentMode: jest.fn(),
+	sendPromptToAngie: jest.fn(),
 } ) );
 
 describe( 'AngieComponentsTabHeaderAction', () => {
@@ -28,6 +28,6 @@ describe( 'AngieComponentsTabHeaderAction', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
 
 		// Assert
-		expect( openAngieInAgentMode ).toHaveBeenCalledWith( ANGIE_PROMPTS.componentsTab() );
+		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.componentsTab() );
 	} );
 } );
