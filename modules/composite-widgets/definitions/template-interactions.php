@@ -39,7 +39,7 @@ class Template_Interactions {
 	public function resolve( array $definition, Parse_Errors $errors ): array {
 		$plain_items = [];
 
-		self::map_nodes( $definition, function ( array $node, string $path ) use ( &$plain_items ) {
+		$this->map_nodes( $definition, function ( array $node, string $path ) use ( &$plain_items ) {
 			foreach ( $this->get_plain_items( $node ) ?? [] as $index => $item ) {
 				$plain_items[ $this->item_path( $path, $index ) ] = $item;
 			}
@@ -49,7 +49,7 @@ class Template_Interactions {
 
 		$resolved = $this->resolve_items( $plain_items );
 
-		return self::map_nodes( $definition, function ( array $node, string $path ) use ( $resolved, $errors ) {
+		return $this->map_nodes( $definition, function ( array $node, string $path ) use ( $resolved, $errors ) {
 			return $this->with_envelope( $node, $path, $resolved, $errors );
 		} );
 	}
@@ -169,10 +169,10 @@ class Template_Interactions {
 	/**
 	 * @return array[] Every interaction item on a registered definition's template and repeater prototypes.
 	 */
-	public static function collect_items( array $definition ): array {
+	public function collect_items( array $definition ): array {
 		$items = [];
 
-		self::map_nodes( $definition, function ( array $node ) use ( &$items ) {
+		$this->map_nodes( $definition, function ( array $node ) use ( &$items ) {
 			$node_items = $node[ self::KEY ][ self::ITEMS_KEY ] ?? [];
 			$items = array_merge( $items, is_array( $node_items ) ? $node_items : [] );
 
@@ -185,14 +185,14 @@ class Template_Interactions {
 	/**
 	 * Repeater prototypes are item templates, so their nodes are mapped like the template's.
 	 */
-	private static function map_nodes( array $definition, callable $map ): array {
+	private function map_nodes( array $definition, callable $map ): array {
 		if ( is_array( $definition['template'] ?? null ) ) {
-			$definition['template'] = self::map_node( $definition['template'], Template_Rules::TEMPLATE_PATH, $map );
+			$definition['template'] = $this->map_node( $definition['template'], Template_Rules::TEMPLATE_PATH, $map );
 		}
 
 		foreach ( Repeaters::get_entries( $definition ) as $index => $entry ) {
 			if ( is_array( $entry[ Repeaters::PROTOTYPE_KEY ] ?? null ) ) {
-				$definition['general'][ $index ][ Repeaters::PROTOTYPE_KEY ] = self::map_node(
+				$definition['general'][ $index ][ Repeaters::PROTOTYPE_KEY ] = $this->map_node(
 					$entry[ Repeaters::PROTOTYPE_KEY ],
 					"general.{$index}." . Repeaters::PROTOTYPE_KEY,
 					$map
@@ -203,7 +203,7 @@ class Template_Interactions {
 		return $definition;
 	}
 
-	private static function map_node( array $node, string $path, callable $map ): array {
+	private function map_node( array $node, string $path, callable $map ): array {
 		$node = $map( $node, $path );
 
 		if ( ! is_array( $node['elements'] ?? null ) ) {
@@ -212,7 +212,7 @@ class Template_Interactions {
 
 		foreach ( $node['elements'] as $index => $child ) {
 			if ( is_array( $child ) ) {
-				$node['elements'][ $index ] = self::map_node( $child, "{$path}.elements.{$index}", $map );
+				$node['elements'][ $index ] = $this->map_node( $child, "{$path}.elements.{$index}", $map );
 			}
 		}
 

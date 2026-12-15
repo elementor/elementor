@@ -82,7 +82,7 @@ class Definition_Code_Effects {
 
 	private function get_code_effect_items( array $definition ): array {
 		return array_values( array_filter(
-			Template_Interactions::collect_items( $definition ),
+			Template_Interactions::make()->collect_items( $definition ),
 			fn ( $item ) => is_array( $item['value']['animation']['value'] ?? null ) && Code_Effect_Value::is_effect( $item['value']['animation']['value'] )
 		) );
 	}
