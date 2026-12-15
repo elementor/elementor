@@ -1,5 +1,5 @@
 jest.mock( '@elementor/editor-mcp', () => ( {
-	openAngieInAgentMode: jest.fn(),
+	sendPromptToAngie: jest.fn(),
 } ) );
 
 jest.mock( '../../is-angie-entry-points-enabled', () => ( {
@@ -14,7 +14,7 @@ jest.mock( '../create-angie-template-library-behavior', () => ( {
 	getAngieTemplateLibraryBehaviorClass: jest.fn( () => function AngieTemplateLibraryBehavior() {} ),
 } ) );
 
-import { openAngieInAgentMode } from '@elementor/editor-mcp';
+import { sendPromptToAngie } from '@elementor/editor-mcp';
 
 import { shouldShowAngieEntryPoints } from '../../is-angie-entry-points-enabled';
 import {
@@ -97,7 +97,7 @@ describe( 'applyAngieLayoutEntryPoints', () => {
 
 		// Assert
 		expect( groups[ 0 ].actions[ 0 ].name ).toBe( 'ai' );
-		expect( openAngieInAgentMode ).toHaveBeenCalled();
+		expect( sendPromptToAngie ).toHaveBeenCalled();
 	} );
 
 	it( 'overrides container variation callback to open Angie', () => {
@@ -123,7 +123,7 @@ describe( 'applyAngieLayoutEntryPoints', () => {
 		groups[ 0 ].actions[ 0 ].callback?.();
 
 		// Assert
-		expect( openAngieInAgentMode ).toHaveBeenCalled();
+		expect( sendPromptToAngie ).toHaveBeenCalled();
 		expect( legacyCallback ).not.toHaveBeenCalled();
 	} );
 
