@@ -26,6 +26,9 @@ const HISTORY_DEBOUNCE_WAIT = 800;
 export default class InlineEditingReplacement extends ReplacementBase {
 	private handlerAttached = false;
 	private editing = false;
+	private burstPrevValue: PropValue | null = null;
+	private hasBurstPrevValue = false;
+	private burstResetTimer: ReturnType< typeof setTimeout > | undefined;
 
 	getReplacementKey() {
 		return 'inline-editing';
@@ -154,10 +157,24 @@ export default class InlineEditingReplacement extends ReplacementBase {
 		this.undoableSetContent( { valueToSave: this.createContentPropValue( value ) } );
 	}
 
+	private trackBurstPrevValue() {
+		if ( ! this.hasBurstPrevValue ) {
+			this.burstPrevValue = this.getInlineEditablePropValue();
+			this.hasBurstPrevValue = true;
+		}
+
+		clearTimeout( this.burstResetTimer );
+		this.burstResetTimer = setTimeout( () => {
+			this.hasBurstPrevValue = false;
+		}, HISTORY_DEBOUNCE_WAIT );
+
+		return this.burstPrevValue;
+	}
+
 	private undoableSetContent = undoable(
 		{
 			do: ( { valueToSave }: { valueToSave: PropValue } ) => {
-				const prevValue = this.getInlineEditablePropValue();
+				const prevValue = this.trackBurstPrevValue();
 
 				this.runCommand( this.getInlineEditablePropertyName(), valueToSave );
 
