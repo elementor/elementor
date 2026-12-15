@@ -2,14 +2,13 @@ import * as React from 'react';
 import { useCallback } from 'react';
 import { getCurrentUser } from '@elementor/editor-current-user';
 import { notify } from '@elementor/editor-notifications';
-import { ThemeProvider } from '@elementor/editor-ui';
 import { httpService } from '@elementor/http-client';
-import { alpha, Box, Button, CloseButton, Typography } from '@elementor/ui';
+import { alpha, Box, Button, CloseButton, type Theme, ThemeProvider, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useEditorExperienceSuppressedMessage } from '../hooks/use-editor-experience-suppressed-message';
 
-const BRAND_PINK = '#F3BAFD';
+const DEFAULT_PALETTE = 'default';
 const SURFACE_OPACITY = 0.1;
 
 export function EditorExperienceOptIn() {
@@ -37,23 +36,27 @@ export function EditorExperienceOptIn() {
 	}
 
 	return (
-		<ThemeProvider>
+		<ThemeProvider palette={ DEFAULT_PALETTE }>
 			<Box
-				sx={ {
+				sx={ ( theme: Theme ) => ( {
 					position: 'relative',
 					mx: 2,
 					mb: 2,
 					p: 2,
 					borderRadius: 1,
-					bgcolor: alpha( BRAND_PINK, SURFACE_OPACITY ),
-				} }
+					bgcolor: alpha( theme.palette.primary.light, SURFACE_OPACITY ),
+				} ) }
 			>
 				<CloseButton
 					slotProps={ { icon: { fontSize: 'small' } } }
 					onClick={ dismiss }
 					sx={ { position: 'absolute', top: 8, insetInlineEnd: 8 } }
 				/>
-				<Typography variant="subtitle2" color="text.primary" sx={ { fontWeight: 'bold', pe: 4 } }>
+				<Typography
+					variant="subtitle1"
+					color="text.primary"
+					sx={ { '&&': { typography: 'subtitle1', fontWeight: 'bold' }, pe: 4 } }
+				>
 					{ __( 'Try the new Editor experience', 'elementor' ) }
 				</Typography>
 				<Typography variant="body2" color="text.secondary" sx={ { mt: 1 } }>
@@ -68,7 +71,7 @@ export function EditorExperienceOptIn() {
 					variant="text"
 					size="small"
 					onClick={ activate }
-					sx={ { mt: 2, p: 0, minWidth: 0, color: 'promotion.main', fontWeight: 'bold' } }
+					sx={ { mt: 2, p: 0, minWidth: 0, color: 'primary.__unstableAccessibleMain', fontWeight: 'bold' } }
 				>
 					{ __( 'Try it out →', 'elementor' ) }
 				</Button>
