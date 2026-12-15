@@ -11,6 +11,8 @@ use ElementorEditorTesting\Elementor_Test_Base;
 
 class Test_Openapi_Spec extends Elementor_Test_Base {
 
+	private const EXPIRATION_DELTA_SECONDS = 5;
+
 	private Module $module;
 	private Agent_Ready_Settings $settings;
 	private Openapi_Spec $spec;
@@ -567,5 +569,79 @@ class Test_Openapi_Spec extends Elementor_Test_Base {
 			remove_filter( 'pre_http_request', [ $this, 'mock_successful_rest_response' ] );
 			add_filter( 'pre_http_request', [ $this, 'mock_successful_rest_response' ], 10, 3 );
 		}
+	}
+
+	public function test_is_publishable__caches_failed_validation_for_failure_ttl() {
+		// Arrange
+		$mock_forbidden = $this->mock_posts_endpoint_status( 403 );
+		remove_filter( 'pre_http_request', [ $this, 'mock_successful_rest_response' ] );
+		add_filter( 'pre_http_request', $mock_forbidden, 10, 3 );
+
+		try {
+			// Act
+			$this->spec->is_publishable();
+
+			// Assert
+			$this->assertEqualsWithDelta(
+				time() + Openapi_Spec::TRANSIENT_FAILURE_TTL,
+				$this->get_validation_expiration(),
+				self::EXPIRATION_DELTA_SECONDS
+			);
+		} finally {
+			remove_filter( 'pre_http_request', $mock_forbidden );
+			add_filter( 'pre_http_request', [ $this, 'mock_successful_rest_response' ], 10, 3 );
+		}
+	}
+
+	public function test_is_publishable__caches_successful_validation_for_default_ttl() {
+		// Act
+		$this->spec->is_publishable();
+
+		// Assert
+		$this->assertEqualsWithDelta(
+			time() + Openapi_Spec::TRANSIENT_TTL,
+			$this->get_validation_expiration(),
+			self::EXPIRATION_DELTA_SECONDS
+		);
+	}
+
+	public function test_is_publishable__recovers_after_failure_cache_is_flushed() {
+		// Arrange
+		$mock_forbidden = $this->mock_posts_endpoint_status( 403 );
+		remove_filter( 'pre_http_request', [ $this, 'mock_successful_rest_response' ] );
+		add_filter( 'pre_http_request', $mock_forbidden, 10, 3 );
+
+		try {
+			$this->assertFalse( $this->spec->is_publishable() );
+		} finally {
+			remove_filter( 'pre_http_request', $mock_forbidden );
+			add_filter( 'pre_http_request', [ $this, 'mock_successful_rest_response' ], 10, 3 );
+		}
+
+		// Act
+		$this->spec->flush_cache();
+
+		// Assert
+		$this->assertTrue( $this->spec->is_publishable() );
+	}
+
+	private function mock_posts_endpoint_status( int $status_code ): \Closure {
+		return function ( $preempt, $args, $url ) use ( $status_code ) {
+			if ( false === strpos( $url, 'wp/v2/posts' ) ) {
+				return $preempt;
+			}
+
+			return [
+				'headers'  => [],
+				'body'     => '',
+				'response' => [ 'code' => $status_code, 'message' => '' ],
+				'cookies'  => [],
+				'filename' => null,
+			];
+		};
+	}
+
+	private function get_validation_expiration(): int {
+		return (int) get_option( '_transient_timeout_' . Openapi_Spec::TRANSIENT_VALIDATED );
 	}
 }
