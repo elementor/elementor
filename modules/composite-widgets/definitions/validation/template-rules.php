@@ -6,6 +6,7 @@ use Elementor\Core\Utils\Api\Parse_Errors;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
+use Elementor\Modules\CompositeWidgets\Definitions\Template_Interactions;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Plugin;
 
@@ -51,10 +52,12 @@ class Template_Rules {
 		Widget_Markers::SLOT_KEY,
 		'settings',
 		self::EDITOR_SETTINGS_KEY,
+		Template_Interactions::KEY,
 		'elements',
 	];
 
 	private Variable_References $variable_references;
+	private Template_Interactions_Rules $interactions_rules;
 	private Parse_Errors $errors;
 
 	/** @var array<string, array{path: string, schema: array}> */
@@ -70,8 +73,9 @@ class Template_Rules {
 	private bool $is_inside_slot = false;
 	private bool $is_inside_item = false;
 
-	public function __construct( Variable_References $variable_references ) {
+	public function __construct( Variable_References $variable_references, Template_Interactions_Rules $interactions_rules ) {
 		$this->variable_references = $variable_references;
+		$this->interactions_rules = $interactions_rules;
 	}
 
 	/**
@@ -150,6 +154,8 @@ class Template_Rules {
 		if ( array_key_exists( self::EDITOR_SETTINGS_KEY, $node ) ) {
 			$this->validate_editor_settings( $node, $path );
 		}
+
+		$this->interactions_rules->validate( $node, $path, $this->errors );
 
 		if ( $this->forbids_globals ) {
 			$this->validate_no_global_references( $node, $path );
