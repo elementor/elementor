@@ -46,23 +46,10 @@ test.describe( 'Native composite widget: Icon button @atomic-widgets', () => {
 	} );
 
 	test( 'Drop renders a button with the label, the icon and the default preset class', async () => {
-		// TEMP PROBE (remove after diagnosing CI)
-		const probe = await editor.page.evaluate( () => {
-			type Win = { elementor?: { config?: { compositeWidgets?: unknown } }; ElementorConfig?: { compositeWidgets?: unknown } };
-			const win = window as unknown as Win;
-			const keysOf = ( value: unknown ) => ( value && 'object' === typeof value ? Object.keys( value ) : String( value ) );
-
-			return {
-				config: keysOf( win.elementor?.config?.compositeWidgets ),
-				envConfig: keysOf( win.ElementorConfig?.compositeWidgets ),
-				scripts: Array.from( document.scripts ).map( ( s ) => s.src ).filter( ( src ) => src.includes( 'composite' ) ),
-			};
-		} );
-
 		// Act
 		const rootId = await insertIconButton();
 
-		expect( rootId, `COMPOSITE_PROBE ${ JSON.stringify( probe ) }` ).toBeTruthy();
+		expect( rootId ).toBeTruthy();
 
 		// Assert
 		const root = getRoot( rootId );
