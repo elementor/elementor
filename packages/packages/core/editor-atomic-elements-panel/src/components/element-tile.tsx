@@ -109,7 +109,7 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 		startTileDrag( tile, event );
 	};
 
-	const canFavorite = ! isLocked && !! onToggleFavorite;
+	const canFavorite = ! isLocked && tile.favoritable !== false && !! onToggleFavorite;
 	const favoriteLabel = isFavorite
 		? __( 'Remove from Favorites', 'elementor' )
 		: __( 'Add to Favorites', 'elementor' );
