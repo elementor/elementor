@@ -24,8 +24,8 @@ describe( '<SubmenuToggle />', () => {
 		renderWithTheme( <SubmenuToggle entryId="entry-1" /> );
 
 		// Assert
-		expect( screen.getByRole( 'checkbox', { name: 'Enable Submenu' } ) ).toBeEnabled();
-		expect( screen.getByRole( 'checkbox', { name: 'Enable Submenu' } ) ).not.toBeChecked();
+		expect( screen.getByRole( 'checkbox', { name: 'Enable submenu' } ) ).toBeEnabled();
+		expect( screen.getByRole( 'checkbox', { name: 'Enable submenu' } ) ).not.toBeChecked();
 		expect( screen.getByLabelText( 'Promotion chip' ) ).toBeInTheDocument();
 	} );
 
@@ -47,11 +47,11 @@ describe( '<SubmenuToggle />', () => {
 		renderWithTheme( <SubmenuToggle entryId="entry-1" /> );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'checkbox', { name: 'Enable Submenu' } ) );
+		fireEvent.click( screen.getByRole( 'checkbox', { name: 'Enable submenu' } ) );
 
 		// Assert
 		expect( screen.getByText( 'Mega Menu' ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'checkbox', { name: 'Enable Submenu' } ) ).not.toBeChecked();
+		expect( screen.getByRole( 'checkbox', { name: 'Enable submenu' } ) ).not.toBeChecked();
 	} );
 
 	it( 'should render nothing when there is no promotion to show', () => {
