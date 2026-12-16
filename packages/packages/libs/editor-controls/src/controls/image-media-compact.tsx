@@ -7,6 +7,7 @@ import { __ } from '@wordpress/i18n';
 
 import { ConditionalTooltip } from '../components/conditional-tooltip';
 import { StyledToggleButton } from '../components/control-toggle-button-group';
+import ControlActions from '../control-actions/control-actions';
 
 const COMPACT_TOGGLE_SIZE = 'tiny';
 const COMPACT_LOADER_SIZE = 12;
@@ -95,52 +96,55 @@ type ImageSrcCompactProps = {
 	onInsertUrl: () => void;
 };
 
+// The control actions (dynamic tags) attach their hover handlers to their direct child, so it must be a DOM element.
 export const ImageSrcCompact = ( { src, isFetching, onSelect, onUpload, onInsertUrl }: ImageSrcCompactProps ) => (
-	<SrcCells>
-		<CompactSegmentCell sx={ { gridColumn: `span ${ IMAGE_CELL_SPAN }` } }>
-			<ConditionalTooltip label={ SELECT_IMAGE_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-				<StyledToggleButton
-					value="select"
-					aria-label={ SELECT_IMAGE_LABEL }
-					size={ COMPACT_TOGGLE_SIZE }
-					isPlaceholder={ false }
-					selected={ false }
-					onClick={ onSelect }
-					sx={ { overflow: 'hidden', p: 0 } }
-				>
-					<ImagePreview src={ src } isFetching={ isFetching } />
-				</StyledToggleButton>
-			</ConditionalTooltip>
-		</CompactSegmentCell>
-		<CompactSegmentCell>
-			<ConditionalTooltip label={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-				<StyledToggleButton
-					value="upload"
-					aria-label={ UPLOAD_LABEL }
-					size={ COMPACT_TOGGLE_SIZE }
-					isPlaceholder={ false }
-					selected={ false }
-					onClick={ onUpload }
-				>
-					<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-				</StyledToggleButton>
-			</ConditionalTooltip>
-		</CompactSegmentCell>
-		<CompactSegmentCell>
-			<ConditionalTooltip label={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-				<StyledToggleButton
-					value="url"
-					aria-label={ INSERT_URL_LABEL }
-					size={ COMPACT_TOGGLE_SIZE }
-					isPlaceholder={ false }
-					selected={ false }
-					onClick={ onInsertUrl }
-				>
-					<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-				</StyledToggleButton>
-			</ConditionalTooltip>
-		</CompactSegmentCell>
-	</SrcCells>
+	<ControlActions>
+		<SrcCells>
+			<CompactSegmentCell sx={ { gridColumn: `span ${ IMAGE_CELL_SPAN }` } }>
+				<ConditionalTooltip label={ SELECT_IMAGE_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
+					<StyledToggleButton
+						value="select"
+						aria-label={ SELECT_IMAGE_LABEL }
+						size={ COMPACT_TOGGLE_SIZE }
+						isPlaceholder={ false }
+						selected={ false }
+						onClick={ onSelect }
+						sx={ { overflow: 'hidden', p: 0 } }
+					>
+						<ImagePreview src={ src } isFetching={ isFetching } />
+					</StyledToggleButton>
+				</ConditionalTooltip>
+			</CompactSegmentCell>
+			<CompactSegmentCell>
+				<ConditionalTooltip label={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
+					<StyledToggleButton
+						value="upload"
+						aria-label={ UPLOAD_LABEL }
+						size={ COMPACT_TOGGLE_SIZE }
+						isPlaceholder={ false }
+						selected={ false }
+						onClick={ onUpload }
+					>
+						<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+					</StyledToggleButton>
+				</ConditionalTooltip>
+			</CompactSegmentCell>
+			<CompactSegmentCell>
+				<ConditionalTooltip label={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
+					<StyledToggleButton
+						value="url"
+						aria-label={ INSERT_URL_LABEL }
+						size={ COMPACT_TOGGLE_SIZE }
+						isPlaceholder={ false }
+						selected={ false }
+						onClick={ onInsertUrl }
+					>
+						<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+					</StyledToggleButton>
+				</ConditionalTooltip>
+			</CompactSegmentCell>
+		</SrcCells>
+	</ControlActions>
 );
 
 const ImagePreview = ( { src, isFetching }: { src: string | null; isFetching: boolean } ) => {

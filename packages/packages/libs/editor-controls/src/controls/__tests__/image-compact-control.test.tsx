@@ -4,8 +4,9 @@ import { type PropValue } from '@elementor/editor-props';
 import { httpService } from '@elementor/http-client';
 import { type UseQueryResult } from '@elementor/query';
 import { useWpMediaAttachment, useWpMediaFrame } from '@elementor/wp-media';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
+import { ControlActionsProvider } from '../../control-actions/control-actions-context';
 import { useUnfilteredFilesUpload } from '../../hooks/use-unfiltered-files-upload';
 import { ImageControl } from '../image-control';
 import { resolveImageSizeDimensions } from '../use-image-size-dimensions';
@@ -146,6 +147,18 @@ describe( 'ImageControl compact variant', () => {
 		expect( get ).toHaveBeenCalledWith( 'wp/v2/media/104', { params: { _fields: 'media_details' } } );
 	} );
 
+	it( 'should fall back to the size name when the media details request fails', async () => {
+		// Arrange.
+		get.mockRejectedValue( new Error( 'Request failed' ) );
+
+		// Act.
+		renderCompact( createImageValue( 107, 'large' ) );
+
+		// Assert.
+		await waitFor( () => expect( get ).toHaveBeenCalled() );
+		expect( screen.getByRole( 'button', { name: 'Resolution: Large - 1024*1024' } ) ).toBeInTheDocument();
+	} );
+
 	it( 'should fall back to the size name when the image has no attachment', () => {
 		// Arrange.
 		const value = {
@@ -162,6 +175,24 @@ describe( 'ImageControl compact variant', () => {
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Resolution: Thumbnail - 150*150' } ) ).toBeInTheDocument();
 		expect( get ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should show the control actions (dynamic tags) when hovering the image cells', async () => {
+		// Arrange.
+		const DynamicTagsAction = () => <button type="button">Dynamic tags</button>;
+
+		renderControl(
+			<ControlActionsProvider items={ [ { id: 'dynamic-tags', MenuItem: DynamicTagsAction } ] }>
+				<ImageControl sizes={ SIZES } label="Image" controlVariant="compact" />
+			</ControlActionsProvider>,
+			{ bind: 'image', propType, setValue: jest.fn(), value: createImageValue( 106 ) }
+		);
+
+		// Act.
+		fireEvent.mouseOver( screen.getByRole( 'button', { name: 'Select Image' } ) );
+
+		// Assert.
+		expect( await screen.findByRole( 'button', { name: 'Dynamic tags' } ) ).toBeVisible();
 	} );
 
 	it( 'should list the sizes and update the size from the Resolution menu', () => {

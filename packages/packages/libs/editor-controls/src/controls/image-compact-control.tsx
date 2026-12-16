@@ -6,7 +6,6 @@ import { __ } from '@wordpress/i18n';
 
 import { PropKeyProvider, useBoundProp } from '../bound-prop-context';
 import { ControlLabel } from '../components/control-label';
-import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
 import { ImageCompactGroup, ImageSizeCompact, type ImageSizeOption, ImageSrcCompact } from './image-media-compact';
 import { useImageMediaActions } from './use-image-media-actions';
@@ -40,15 +39,13 @@ const ImageSrcCompactControl = createControl( ( { mediaTypes }: { mediaTypes: Me
 	const { src, isFetching, onSelect, onUpload, onInsertUrl } = useImageMediaActions( { mediaTypes } );
 
 	return (
-		<ControlActions>
-			<ImageSrcCompact
-				src={ src }
-				isFetching={ isFetching }
-				onSelect={ onSelect }
-				onUpload={ onUpload }
-				onInsertUrl={ onInsertUrl }
-			/>
-		</ControlActions>
+		<ImageSrcCompact
+			src={ src }
+			isFetching={ isFetching }
+			onSelect={ onSelect }
+			onUpload={ onUpload }
+			onInsertUrl={ onInsertUrl }
+		/>
 	);
 } );
 
