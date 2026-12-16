@@ -279,12 +279,11 @@ jobs:
           if [ "$BROWSER" != "all" ] && [ "$BROWSER" != "chromium" ]; then
             PROJECT_ARG="--project=$BROWSER"
           fi
-          PATH_ARGS=""
           if [ -n "$TEST_PATHS" ]; then
-            PATH_ARGS="$TEST_PATHS"
+            # shellcheck disable=SC2086
+            npm run test:playwright -- $TEST_PATHS --pass-with-no-tests --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} $PROJECT_ARG ${{ steps.pw_last_run.outputs.extra_args }}
           fi
-          # shellcheck disable=SC2086
-          npm run test:playwright -- $PATH_ARGS --grep "@sanity" --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} $PROJECT_ARG ${{ steps.pw_last_run.outputs.extra_args }}
+          npm run test:playwright -- --grep "@sanity" --pass-with-no-tests --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} $PROJECT_ARG ${{ steps.pw_last_run.outputs.extra_args }}
       - name: Run Playwright tests
         if: ${{
           inputs.mode != 'scoped' &&
