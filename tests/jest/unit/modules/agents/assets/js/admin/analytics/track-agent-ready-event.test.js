@@ -1,11 +1,8 @@
 import {
 	trackActivationClicked,
 	trackBotPermissionChanged,
-<<<<<<< HEAD
-	trackCustomCrawlerAdded,
-=======
 	trackCheckSiteClicked,
->>>>>>> c9cffed536 (Internal: Agent Readiness Check my site event [ED-26799] (#38762))
+	trackCustomCrawlerAdded,
 	trackDashboardCtaClicked,
 	trackFeatureConflictDetected,
 	trackFeatureToggled,
