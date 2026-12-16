@@ -21,6 +21,7 @@ import {
 import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
+	fetchAdminSessionToken,
 	getAdminAngieSdkState,
 	getSharedAngieWidgetConfig,
 	SHARED_ANGIE_INSTANCE_ID,
@@ -37,11 +38,11 @@ const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
 const getSdkState = () => getAdminAngieSdkState();
 
-const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
-
 const saveSidebarState = ( isOpen ) => {
 	writeSidebarState( isOpen );
 };
+
+const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
 
 const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
 
@@ -81,6 +82,8 @@ const bootSdk = () => {
 				resizable: false,
 			},
 			callbacks: {
+				getSessionToken: fetchAdminSessionToken,
+				onClose: releaseReservedSidebarSpace,
 				onToggle: saveSidebarState,
 			},
 			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
@@ -113,10 +116,14 @@ const openSdkSidebar = async ( skipTransition = false ) => {
 	window.toggleAngieSidebar?.( true, skipTransition );
 };
 
-const reserveSidebarSpace = () => {
+export const reserveSidebarSpace = () => {
 	injectEndSideStyles();
 	applyWidth( loadWidth() );
 	document.body.classList.add( SIDEBAR_ACTIVE_CLASS );
+};
+
+export const releaseReservedSidebarSpace = () => {
+	document.body.classList.remove( SIDEBAR_ACTIVE_CLASS );
 };
 
 export const resetAngieSdkForTests = () => {

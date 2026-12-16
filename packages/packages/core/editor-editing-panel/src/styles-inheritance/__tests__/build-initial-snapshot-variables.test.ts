@@ -1,9 +1,9 @@
-import { createMockBreakpointsTree, createMockStyleDefinitionWithVariants, createMockStylesProvider } from 'test-utils';
+import { createMockBreakpointsTree, createMockStyleDefinitionWithVariants } from 'test-utils';
 import { type BreakpointId } from '@elementor/editor-responsive';
 import { type StyleDefinitionState } from '@elementor/editor-styles';
 import { hasVariable } from '@elementor/editor-variables';
 
-import { getProviderByStyleId } from '../../contexts/style-context';
+import { getProviderKeysByStyleId } from '../../contexts/style-context';
 import { createStylesInheritance } from '../create-styles-inheritance';
 
 jest.mock( '@elementor/editor-responsive' );
@@ -20,7 +20,9 @@ describe( 'buildInitialSnapshotFromStyles - Variables', () => {
 
 	beforeEach( () => {
 		jest.clearAllMocks();
-		jest.mocked( getProviderByStyleId ).mockReturnValue( createMockStylesProvider( { key: 'test' } ) );
+		jest.mocked( getProviderKeysByStyleId ).mockImplementation(
+			( ids ) => new Map( ids.map( ( id ) => [ id, 'test' ] ) )
+		);
 	} );
 
 	it( 'should filter out variable values when variable does not exist', () => {

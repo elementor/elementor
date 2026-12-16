@@ -1,8 +1,8 @@
-import { createMockBreakpointsTree, createMockStyleDefinitionWithVariants, createMockStylesProvider } from 'test-utils';
+import { createMockBreakpointsTree, createMockStyleDefinitionWithVariants } from 'test-utils';
 import { type BreakpointId } from '@elementor/editor-responsive';
 import { type StyleDefinition, type StyleDefinitionState, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
-import { getProviderByStyleId } from '../../contexts/style-context';
+import { getProviderKeysByStyleId } from '../../contexts/style-context';
 import { createStylesInheritance } from '../create-styles-inheritance';
 import { type StyleDefinitionStateWithNormal, type StylesInheritanceSnapshot } from '../types';
 import { createMockSnapshotField } from './mock-utils';
@@ -240,7 +240,9 @@ const test4 = {
 
 describe( 'Styles Inheritance', () => {
 	beforeEach( () => {
-		jest.mocked( getProviderByStyleId ).mockReturnValue( createMockStylesProvider( { key: 'test' } ) );
+		jest.mocked( getProviderKeysByStyleId ).mockImplementation(
+			( ids ) => new Map( ids.map( ( id ) => [ id, 'test' ] ) )
+		);
 	} );
 
 	it.each( [ test1, test2, test3, test4 ] )(
