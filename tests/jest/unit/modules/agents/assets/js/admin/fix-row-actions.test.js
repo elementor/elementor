@@ -35,4 +35,16 @@ describe( 'RowAction', () => {
 		expect( defaultProps.onOpen ).toHaveBeenCalledTimes( 1 );
 		expect( defaultProps.onOpen ).toHaveBeenCalledWith( 'public-api' );
 	} );
+
+	it( 'passes the fix row location to onRescan from a completed check', () => {
+		// Arrange
+		render( <RowAction { ...defaultProps } isResolved /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Rescan' } ) );
+
+		// Assert
+		expect( defaultProps.onRescan ).toHaveBeenCalledTimes( 1 );
+		expect( defaultProps.onRescan ).toHaveBeenCalledWith( { targetName: 'rescan_button', targetLocation: 'fix_row' } );
+	} );
 } );

@@ -65,7 +65,7 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 	};
 
 	const getNewTabSwitch = ( scope: Locator ): Locator => {
-		return scope.locator( '.MuiSwitch-switchBase input[type="checkbox"]:not([aria-label="Enable Submenu"])' ).first();
+		return scope.locator( '.MuiSwitch-switchBase input[type="checkbox"]:not([aria-label="Enable submenu"])' ).first();
 	};
 
 	const getEntryIds = async ( menu: Locator ): Promise<string[]> => {
@@ -111,7 +111,7 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 		await expect( menu ).toHaveJSProperty( 'tagName', 'NAV' );
 		await expect( menu ).toHaveAttribute( 'aria-label', 'Menu' );
 		await expect( getEntries( menu ) ).toHaveCount( 4 );
-		await expect( getEntries( menu ) ).toHaveText( [ 'Home', 'Products', 'About', 'Contact' ] );
+		await expect( getEntries( menu ) ).toHaveText( [ 'Home', 'Services', 'About', 'Contact' ] );
 		await expect( menu ).toHaveScreenshot( 'menu-default-canvas.png' );
 	} );
 
@@ -174,7 +174,7 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 		await firstItem.getByRole( 'button', { name: 'Duplicate' } ).click();
 
 		// Assert
-		await expect( getEntries( menu ) ).toHaveText( [ 'Home', 'Home', 'Products', 'About', 'Contact' ] );
+		await expect( getEntries( menu ) ).toHaveText( [ 'Home', 'Home', 'Services', 'About', 'Contact' ] );
 		await expect( menu ).toHaveScreenshot( 'menu-after-duplicate-canvas.png' );
 	} );
 
@@ -211,7 +211,7 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 
 		// Assert
 		await expect( menu.locator( 'a[href="https://example.com/home"]' ) ).toHaveCount( 1 );
-		await expect( getEntries( menu ) ).toHaveText( [ 'Home', 'Products', 'About', 'Contact' ] );
+		await expect( getEntries( menu ) ).toHaveText( [ 'Home', 'Services', 'About', 'Contact' ] );
 	} );
 
 	test( 'The last remaining entry cannot be removed', async () => {
@@ -378,7 +378,7 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 
 		// Assert - the repeater and canvas follow
 		await expect.poll( () => getEntryIds( menu ) ).toEqual( [ initialIds[ 3 ], initialIds[ 0 ], initialIds[ 1 ], initialIds[ 2 ] ] );
-		await expect.poll( () => getRowLabels( field ) ).toEqual( [ 'Contact', 'Home', 'Products', 'About' ] );
+		await expect.poll( () => getRowLabels( field ) ).toEqual( [ 'Contact', 'Home', 'Services', 'About' ] );
 
 		// Assert - frontend skips the emptied entry and keeps the order
 		await editor.publishAndViewPage();
@@ -409,7 +409,7 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 		await expect( titles.filter( { hasText: /^Menu item$/ } ) ).toHaveCount( 4 );
 		await expect( titles.filter( { hasText: /^Paragraph$/ } ) ).toHaveCount( 4 );
 
-		for ( const name of [ 'Home', 'Products', 'About', 'Contact' ] ) {
+		for ( const name of [ 'Home', 'Services', 'About', 'Contact' ] ) {
 			await expect( titles.filter( { hasText: new RegExp( `^${ name }$` ) } ) ).toHaveCount( 1 );
 		}
 
@@ -428,7 +428,7 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 		const nav = editor.page.locator( 'nav.e-menu' );
 
 		await expect( nav ).toHaveAttribute( 'aria-label', 'Menu' );
-		await expect( nav.locator( 'ul > li' ) ).toHaveText( [ 'Home', 'Products', 'About', 'Contact' ] );
+		await expect( nav.locator( 'ul > li' ) ).toHaveText( [ 'Home', 'Services', 'About', 'Contact' ] );
 		await expect( nav.locator( 'a' ) ).toHaveCount( 0 );
 		await expect( nav ).toHaveScreenshot( 'menu-frontend-default.png' );
 	} );

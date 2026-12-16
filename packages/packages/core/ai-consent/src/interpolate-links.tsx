@@ -19,7 +19,7 @@ export const interpolateLinks = ( text: string, links: LinksMap ) => {
 		}
 
 		return (
-			<Link key={ i } sx={ { px: 0.5 } } href={ link.href } target="_blank" rel="noopener noreferrer">
+			<Link key={ i } href={ link.href } target="_blank" rel="noopener noreferrer">
 				{ link.label }
 			</Link>
 		);

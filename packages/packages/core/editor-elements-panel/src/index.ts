@@ -1,4 +1,10 @@
 export { init } from './init';
+export {
+	getRegisteredElementTiles,
+	registerElementTiles,
+	useRegisteredElementTiles,
+	type RegisteredElementTile,
+} from './element-tiles';
 export { injectTab } from './inject-tab';
 export { getTab, registerTab } from './tabs';
 export {

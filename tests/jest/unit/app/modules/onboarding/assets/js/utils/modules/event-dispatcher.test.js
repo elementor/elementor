@@ -197,3 +197,117 @@ describe( 'onboarding event dispatcher', () => {
 		expect( mockDispatchEvent ).not.toHaveBeenCalled();
 	} );
 } );
+
+describe( 'flow_variant and transport options', () => {
+	const dispatcherPath = '../../../../../../../../../../app/modules/onboarding/assets/js/utils/modules/event-dispatcher.js';
+
+	beforeEach( () => {
+		jest.resetModules();
+		localStorage.clear();
+		window.elementorCommon.config.editor_events.can_send_events = true;
+		window.elementorAppConfig = { onboarding: { flow: { variant: 'choice_after_theme' } } };
+	} );
+
+	afterEach( () => {
+		delete window.elementorAppConfig;
+	} );
+
+	test( 'adds top-level flow_variant to core onboarding payloads and stores it', () => {
+		const { trackEvent } = require( dispatcherPath );
+		const { ONBOARDING_STORAGE_KEYS } = require( '../../../../../../../../../../app/modules/onboarding/assets/js/utils/modules/storage-manager.js' );
+
+		trackEvent( 'core_onboarding_initialized', sampleInitializedPayload );
+
+		expect( mockDispatchEvent.mock.calls[ 0 ][ 1 ] ).toMatchObject( {
+			window_name: 'core_onboarding',
+			flow_variant: 'choice_after_theme',
+		} );
+		expect( mockDispatchEvent.mock.calls[ 0 ][ 1 ].metadata ).toBeUndefined();
+		expect( localStorage.getItem( ONBOARDING_STORAGE_KEYS.FLOW_VARIANT ) ).toBe( 'choice_after_theme' );
+	} );
+
+	test( 'adds flow_variant to payloads that already carry window_name', () => {
+		const { trackEvent } = require( dispatcherPath );
+
+		trackEvent( 'core_onboarding_editor_loaded', { window_name: 'editor', target_name: 'x' } );
+
+		expect( mockDispatchEvent.mock.calls[ 0 ][ 1 ] ).toMatchObject( {
+			window_name: 'editor',
+			flow_variant: 'choice_after_theme',
+		} );
+	} );
+
+	test( 'reads the stored variant when outside the onboarding app', () => {
+		const { trackEvent } = require( dispatcherPath );
+		const { ONBOARDING_STORAGE_KEYS } = require( '../../../../../../../../../../app/modules/onboarding/assets/js/utils/modules/storage-manager.js' );
+
+		delete window.elementorAppConfig;
+		localStorage.setItem( ONBOARDING_STORAGE_KEYS.FLOW_VARIANT, 'choice_after_connect' );
+
+		trackEvent( 'core_onboarding_editor_loaded', { window_name: 'editor' } );
+
+		expect( mockDispatchEvent.mock.calls[ 0 ][ 1 ].flow_variant ).toBe( 'choice_after_connect' );
+	} );
+
+	test( 'falls back to existing when nothing is configured or stored', () => {
+		const { trackEvent } = require( dispatcherPath );
+
+		delete window.elementorAppConfig;
+
+		trackEvent( 'core_onboarding_editor_loaded', { window_name: 'editor' } );
+
+		expect( mockDispatchEvent.mock.calls[ 0 ][ 1 ].flow_variant ).toBe( 'existing' );
+	} );
+
+	test( 'keeps a flow_variant set by the caller', () => {
+		const { trackEvent } = require( dispatcherPath );
+
+		trackEvent( 'core_onboarding_initialized', { ...sampleInitializedPayload, flow_variant: 'choice_after_connect' } );
+
+		expect( mockDispatchEvent.mock.calls[ 0 ][ 1 ].flow_variant ).toBe( 'choice_after_connect' );
+	} );
+
+	test( 'queued events carry flow_variant', () => {
+		const { trackEvent } = require( dispatcherPath );
+		const { getEventQueue } = require( '../../../../../../../../../../app/modules/onboarding/assets/js/utils/modules/event-queue.js' );
+
+		window.elementorCommon.config.editor_events.can_send_events = false;
+		trackEvent( 'core_onboarding_initialized', sampleInitializedPayload );
+
+		expect( getEventQueue()[ 0 ].payload.flow_variant ).toBe( 'choice_after_theme' );
+	} );
+
+	test( 'passes options to eventsManager.dispatchEvent', () => {
+		const { trackEvent } = require( dispatcherPath );
+
+		trackEvent( 'core_onboarding_path_selected', sampleInitializedPayload, null, { send_immediately: true } );
+
+		expect( mockDispatchEvent ).toHaveBeenCalledWith(
+			'core_onboarding_path_selected',
+			expect.any( Object ),
+			{ send_immediately: true },
+		);
+	} );
+
+	test( 'defaults options to an empty object', () => {
+		const { trackEvent } = require( dispatcherPath );
+
+		trackEvent( 'core_onboarding_initialized', sampleInitializedPayload );
+
+		expect( mockDispatchEvent.mock.calls[ 0 ][ 2 ] ).toEqual( {} );
+	} );
+
+	test( 'exposes the new event names and the step-name map', () => {
+		const names = require( '../../../../../../../../../../app/modules/onboarding/assets/js/utils/modules/onboarding-event-names.js' );
+
+		expect( names.ONBOARDING_EVENTS.PATH_SELECTED ).toBe( 'core_onboarding_path_selected' );
+		expect( names.ONBOARDING_EVENTS.STEP_BYPASSED ).toBe( 'core_onboarding_step_bypassed' );
+		expect( names.getStepNameForPageId( 'account' ) ).toBe( 'connect' );
+		expect( names.getStepNameForPageId( 'connect' ) ).toBe( 'connect' );
+		expect( names.getStepNameForPageId( 'hello' ) ).toBe( 'hello_theme' );
+		expect( names.getStepNameForPageId( 'choosePath' ) ).toBe( 'choose_path' );
+		expect( names.getStepNameForPageId( 'chooseFeatures' ) ).toBe( 'pro_features' );
+		expect( names.getStepNameForPageId( 'goodToGo' ) ).toBe( 'site_starter' );
+		expect( names.getStepNameForPageId( 'unknown' ) ).toBeNull();
+	} );
+} );
