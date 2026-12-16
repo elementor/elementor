@@ -386,14 +386,18 @@ jobs:
 
           git fetch origin "$BASE_SHA" --depth=1
 
-          mapfile -t ROOT_ARRAY < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA"...HEAD -- '*.js' '*.ts' '*.jsx' '*.tsx' | while read -r f; do
-            [[ "$f" == packages/* ]] && continue
-            [ -f "$f" ] && printf '%s\n' "$f"
-          done)
-          mapfile -t PKG_ARRAY < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA"...HEAD -- '*.js' '*.ts' '*.jsx' '*.tsx' | while read -r f; do
-            [[ "$f" == packages/* ]] || continue
-            [ -f "$f" ] && printf '%s\n' "$f"
-          done)
+          CHANGED_JS=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.js' '*.ts' '*.jsx' '*.tsx')
+          ROOT_ARRAY=()
+          PKG_ARRAY=()
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            [ -f "$f" ] || continue
+            if [[ "$f" == packages/* ]]; then
+              PKG_ARRAY+=( "$f" )
+            else
+              ROOT_ARRAY+=( "$f" )
+            fi
+          done <<< "$CHANGED_JS"
 
           if [ "${#ROOT_ARRAY[@]}" -gt 0 ]; then
             npx eslint "${ROOT_ARRAY[@]}"
@@ -444,7 +448,11 @@ jobs:
             vendor/bin/phpcs -p -s -n . --standard=./ruleset.xml --extensions=php
           else
             git fetch origin "$BASE_SHA" --depth=1
-            mapfile -t PHP_ARRAY < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA"...HEAD -- '*.php' | while read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done)
+            CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.php')
+            PHP_ARRAY=()
+            while IFS= read -r f; do
+              [ -n "$f" ] && [ -f "$f" ] && PHP_ARRAY+=( "$f" )
+            done <<< "$CHANGED_PHP"
             if [ "${#PHP_ARRAY[@]}" -gt 0 ]; then
               vendor/bin/phpcs -p -s -n "${PHP_ARRAY[@]}" --standard=./ruleset.xml --extensions=php
             fi
@@ -466,14 +474,18 @@ jobs:
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
           if [ "$FULL_RUN" = "true" ]; then
-            LINT_TARGET='.'
+            php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
           else
             git fetch origin "$BASE_SHA" --depth=1
-            mapfile -t PHP_ARRAY < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA"...HEAD -- '*.php' | while read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done)
-            LINT_TARGET="${PHP_ARRAY[*]}"
+            CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.php')
+            PHP_ARRAY=()
+            while IFS= read -r f; do
+              [ -n "$f" ] && [ -f "$f" ] && PHP_ARRAY+=( "$f" )
+            done <<< "$CHANGED_PHP"
+            if [ "${#PHP_ARRAY[@]}" -gt 0 ]; then
+              php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed "${PHP_ARRAY[@]}"
+            fi
           fi
-          # shellcheck disable=SC2086
-          php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed $LINT_TARGET
       - name: Setup PHP 8.0
         uses: shivammathur/setup-php@v2
         with:
@@ -488,14 +500,18 @@ jobs:
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
           if [ "$FULL_RUN" = "true" ]; then
-            LINT_TARGET='.'
+            php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
           else
             git fetch origin "$BASE_SHA" --depth=1
-            mapfile -t PHP_ARRAY < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA"...HEAD -- '*.php' | while read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done)
-            LINT_TARGET="${PHP_ARRAY[*]}"
+            CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.php')
+            PHP_ARRAY=()
+            while IFS= read -r f; do
+              [ -n "$f" ] && [ -f "$f" ] && PHP_ARRAY+=( "$f" )
+            done <<< "$CHANGED_PHP"
+            if [ "${#PHP_ARRAY[@]}" -gt 0 ]; then
+              php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed "${PHP_ARRAY[@]}"
+            fi
           fi
-          # shellcheck disable=SC2086
-          php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed $LINT_TARGET
       - name: Setup PHP 8.1
         uses: shivammathur/setup-php@v2
         with:
@@ -510,14 +526,18 @@ jobs:
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
           if [ "$FULL_RUN" = "true" ]; then
-            LINT_TARGET='.'
+            php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
           else
             git fetch origin "$BASE_SHA" --depth=1
-            mapfile -t PHP_ARRAY < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA"...HEAD -- '*.php' | while read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done)
-            LINT_TARGET="${PHP_ARRAY[*]}"
+            CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.php')
+            PHP_ARRAY=()
+            while IFS= read -r f; do
+              [ -n "$f" ] && [ -f "$f" ] && PHP_ARRAY+=( "$f" )
+            done <<< "$CHANGED_PHP"
+            if [ "${#PHP_ARRAY[@]}" -gt 0 ]; then
+              php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed "${PHP_ARRAY[@]}"
+            fi
           fi
-          # shellcheck disable=SC2086
-          php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed $LINT_TARGET
 
   jest:
     name: Jest
@@ -550,9 +570,27 @@ jobs:
           fi
 
           git fetch origin "$BASE_SHA" --depth=1
-          npm run test:jest -- --changedSince="$BASE_SHA" --passWithNoTests
-          npm run test:packages -- --changedSince="$BASE_SHA" --passWithNoTests
-          if [ -n "$(git diff --name-only "$BASE_SHA"...HEAD -- scripts/vite/)" ]; then
+          CHANGED_FILES=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD)
+          ROOT_FILES=()
+          PKG_FILES=()
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            [ -f "$f" ] || continue
+            if [[ "$f" == packages/* ]]; then
+              PKG_FILES+=( "$f" )
+            else
+              ROOT_FILES+=( "$f" )
+            fi
+          done <<< "$CHANGED_FILES"
+
+          if [ "${#ROOT_FILES[@]}" -gt 0 ]; then
+            npm run test:jest -- --findRelatedTests --passWithNoTests "${ROOT_FILES[@]}"
+          fi
+          if [ "${#PKG_FILES[@]}" -gt 0 ]; then
+            npm run test:packages -- --findRelatedTests --passWithNoTests "${PKG_FILES[@]}"
+          fi
+          VITE_CHANGED=$(git diff --name-only "$BASE_SHA" HEAD -- scripts/vite/)
+          if [ -n "$VITE_CHANGED" ]; then
             npm run test:node
           fi
 
