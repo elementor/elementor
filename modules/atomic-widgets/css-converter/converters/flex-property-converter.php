@@ -18,7 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Converter for the `flex` shorthand: Flex_Prop_Type{flexGrow: Number, flexShrink: Number, flexBasis: Size}.
  *
  * Supported forms:
- *   flex: none          -> 0 1 auto  (CSS spec equivalent)
+ *   flex: none          -> 0 0 auto
+ *   flex: initial       -> 0 1 auto
  *   flex: auto          -> 1 1 auto
  *   flex: <grow>        -> <grow> 1 0  (unitless number only)
  *   flex: <grow> <basis>            (unitless grow + size basis)
@@ -64,6 +65,10 @@ class Flex_Property_Converter extends Property_Converter_Base {
 		$lower = strtolower( $value );
 
 		if ( 'none' === $lower ) {
+			return [ 0, 0, self::AUTO_BASIS ];
+		}
+
+		if ( 'initial' === $lower ) {
 			return [ 0, 1, self::AUTO_BASIS ];
 		}
 
@@ -86,6 +91,13 @@ class Flex_Property_Converter extends Property_Converter_Base {
 			if ( null === $grow ) {
 				return null;
 			}
+			// Two unitless numbers are grow and shrink; the basis defaults to 0.
+			$shrink = $this->parse_number( $tokens[1] );
+
+			if ( null !== $shrink ) {
+				return [ $grow, $shrink, self::ZERO_BASIS ];
+			}
+
 			$basis = Size_Value_Parser::parse( $tokens[1] );
 			if ( null === $basis ) {
 				return null;
