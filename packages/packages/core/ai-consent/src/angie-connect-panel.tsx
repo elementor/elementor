@@ -31,12 +31,7 @@ type JQueryStaticWithConnect = {
 	};
 };
 
-export function AngieConnectPanel( {
-	autoTrigger = false,
-	connectUrl,
-	onClose,
-	onConnected,
-}: AngieConnectPanelProps ) {
+export function AngieConnectPanel( { autoTrigger = false, connectUrl, onClose, onConnected }: AngieConnectPanelProps ) {
 	const connectButtonRef = useRef< HTMLAnchorElement | null >( null );
 	const hasAutoTriggeredRef = useRef( false );
 	const hasConnectedRef = useRef( false );
