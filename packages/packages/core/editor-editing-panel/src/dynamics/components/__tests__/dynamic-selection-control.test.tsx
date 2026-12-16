@@ -169,7 +169,7 @@ describe( '<DynamicSelectionControl />', () => {
 		expect( screen.queryByText( 'Author Info' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'should keep the settings popover visible while the tag is not hovered', async () => {
+	it( 'should keep the settings button and popover visible while the popover is open', async () => {
 		// Arrange.
 		const dynamicTag: DynamicTag = {
 			name: 'author-info',

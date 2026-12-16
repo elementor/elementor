@@ -1,15 +1,13 @@
 import * as React from 'react';
-import { Tooltip, type TooltipProps } from '@elementor/ui';
+import { Tooltip } from '@elementor/ui';
 
-type ConditionalTooltipProps = React.PropsWithChildren< {
-	showTooltip: boolean;
-	label: string;
-	placement?: TooltipProps[ 'placement' ];
-} >;
-
-export const ConditionalTooltip = ( { showTooltip, children, label, placement = 'top' }: ConditionalTooltipProps ) => {
+export const ConditionalTooltip = ( {
+	showTooltip,
+	children,
+	label,
+}: React.PropsWithChildren< { showTooltip: boolean; label: string } > ) => {
 	return showTooltip && label ? (
-		<Tooltip title={ label } disableFocusListener={ true } placement={ placement }>
+		<Tooltip title={ label } disableFocusListener={ true } placement="top">
 			{ children }
 		</Tooltip>
 	) : (

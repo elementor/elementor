@@ -30,12 +30,7 @@ export const ImageControl = createControl(
 		if ( controlVariant === 'compact' ) {
 			return (
 				<PropProvider { ...propContext }>
-					<ImageCompactControl
-						label={ label }
-						sizes={ sizes }
-						mediaTypes={ mediaTypes }
-						imageContext={ propContext }
-					/>
+					<ImageCompactControl label={ label } sizes={ sizes } mediaTypes={ mediaTypes } />
 				</PropProvider>
 			);
 		}

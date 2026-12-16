@@ -247,6 +247,35 @@ describe( 'ImageControl compact variant', () => {
 			value: expect.objectContaining( { size: { $$type: 'string', value: 'full' } } ),
 		} );
 	} );
+
+	it( 'should show an inherited size greyed out, and not mark it in the Resolution menu', () => {
+		// Arrange.
+		const inherited = createImageValue( 105, 'large' );
+		const value = { ...inherited, value: { ...inherited.value, size: null } };
+
+		renderControl( <ImageControl sizes={ SIZES } label="Image" controlVariant="compact" />, {
+			bind: 'image',
+			propType,
+			value,
+			placeholder: inherited,
+		} );
+
+		const resolution = screen.getByRole( 'button', { name: /^Resolution:/ } );
+		const upload = screen.getByRole( 'button', { name: 'Upload' } );
+
+		// Assert.
+		expect( getComputedStyle( resolution ).color ).not.toBe( getComputedStyle( upload ).color );
+
+		// Act.
+		fireEvent.click( resolution );
+
+		// Assert.
+		const menu = screen.getByRole( 'menu', { name: 'Resolution' } );
+
+		within( menu )
+			.getAllByRole( 'menuitem' )
+			.forEach( ( item ) => expect( item ).not.toHaveClass( 'Mui-selected' ) );
+	} );
 } );
 
 describe( 'resolveImageSizeDimensions', () => {

@@ -5,7 +5,7 @@ import { Stack } from '@elementor/ui';
 import { type MediaType } from '@elementor/wp-media';
 import { __ } from '@wordpress/i18n';
 
-import { PropKeyProvider, PropProvider, useBoundProp } from '../bound-prop-context';
+import { PropKeyProvider, useBoundProp } from '../bound-prop-context';
 import { ControlLabel } from '../components/control-label';
 import { ControlPopoverAnchorProvider } from '../control-popover-anchor';
 import { useControlReplacement } from '../control-replacements';
@@ -22,42 +22,23 @@ import { formatImageDimensions, formatSizeLabelDimensions, useImageSizeDimension
 
 export const useImagePropContext = () => useBoundProp( imagePropTypeUtil );
 
-type ImagePropContext = ReturnType< typeof useImagePropContext >;
-
 type ImageCompactControlProps = {
 	label: string;
 	sizes: ImageSizeOption[];
 	mediaTypes: MediaType[];
-	imageContext: ImagePropContext;
 };
 
 // One row: the label, then a bar with the image (opens the media library), Upload, Insert URL and Resolution.
 // `src` and `size` stay separate bound controls, like the default image control: the control actions (dynamic
 // tags) belong to `src`, and a dynamic tag replaces only the image cells while Resolution keeps working.
-export const ImageCompactControl = ( { label, sizes, mediaTypes, imageContext }: ImageCompactControlProps ) => {
+export const ImageCompactControl = ( { label, sizes, mediaTypes }: ImageCompactControlProps ) => {
 	const rowRef = useRef< HTMLDivElement >( null );
-	const srcValue = imageContext.value?.src ?? imageContext.placeholder?.src ?? null;
-
-	// The Resolution cell renders inside the `src` control (so the action bar spans the whole bar), so it gets
-	// the image's prop context again to bind `size`.
-	const sizeCell = (
-		<PropProvider { ...imageContext }>
-			<PropKeyProvider bind="size">
-				<ImageSizeCompactControl sizes={ sizes } attachmentId={ getAttachmentId( srcValue ) } />
-			</PropKeyProvider>
-		</PropProvider>
-	);
 
 	return (
 		<Stack ref={ rowRef } direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
 			<ControlLabel>{ label }</ControlLabel>
 			<PropKeyProvider bind="src">
-				<ImageSrcCompactSlot
-					label={ label }
-					mediaTypes={ mediaTypes }
-					sizeCell={ sizeCell }
-					rowRef={ rowRef }
-				/>
+				<ImageSrcCompactSlot label={ label } mediaTypes={ mediaTypes } sizes={ sizes } rowRef={ rowRef } />
 			</PropKeyProvider>
 		</Stack>
 	);
@@ -66,51 +47,64 @@ export const ImageCompactControl = ( { label, sizes, mediaTypes, imageContext }:
 type ImageSrcCompactProps = {
 	label: string;
 	mediaTypes: MediaType[];
-	sizeCell: React.ReactNode;
+	sizes: ImageSizeOption[];
 };
 
 type ImageSrcCompactSlotProps = ImageSrcCompactProps & {
 	rowRef: React.RefObject< HTMLDivElement >;
 };
 
-const ImageSrcCompactSlot = ( { label, mediaTypes, sizeCell, rowRef }: ImageSrcCompactSlotProps ) => {
+const ImageSrcCompactSlot = ( { label, mediaTypes, sizes, rowRef }: ImageSrcCompactSlotProps ) => {
 	// Only `isReplaced` is read here; `ImageSrcCompactControl` renders the replacement itself.
 	const { isReplaced } = useControlReplacement(
 		ImageSrcCompactControl as unknown as Parameters< typeof useControlReplacement >[ 0 ]
 	);
+	const { value, placeholder } = useBoundProp();
 
 	if ( ! isReplaced ) {
-		return <ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizeCell={ sizeCell } />;
+		return <ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizes={ sizes } />;
 	}
 
 	return (
 		<ImageCompactDynamicRow>
 			{ /* The dynamic tag sits left of Resolution, so its popovers anchor to the row to stay inside the panel. */ }
 			<ControlPopoverAnchorProvider anchorRef={ rowRef }>
-				<ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizeCell={ null } />
+				<ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizes={ null } />
 			</ControlPopoverAnchorProvider>
 			<ImageSizeCompactGroup role="group" aria-label={ label }>
-				{ sizeCell }
+				<ImageSizeCell sizes={ sizes } srcValue={ value ?? placeholder ?? null } />
 			</ImageSizeCompactGroup>
 		</ImageCompactDynamicRow>
 	);
 };
 
-const ImageSrcCompactControl = createControl( ( { label, mediaTypes, sizeCell }: ImageSrcCompactProps ) => {
-	const { src, isFetching, onSelect, onUpload, onInsertUrl } = useImageMediaActions( { mediaTypes } );
+// `sizes` is null while a dynamic tag replaces the image cells: Resolution then renders beside the tag instead.
+const ImageSrcCompactControl = createControl(
+	( { label, mediaTypes, sizes }: Omit< ImageSrcCompactProps, 'sizes' > & { sizes: ImageSizeOption[] | null } ) => {
+		const { src, isFetching, onSelect, onUpload, onInsertUrl } = useImageMediaActions( { mediaTypes } );
+		const { value, placeholder } = useBoundProp();
 
-	return (
-		<ImageSrcCompact
-			label={ label }
-			src={ src }
-			isFetching={ isFetching }
-			onSelect={ onSelect }
-			onUpload={ onUpload }
-			onInsertUrl={ onInsertUrl }
-			sizeCell={ sizeCell }
-		/>
-	);
-} );
+		return (
+			<ImageSrcCompact
+				label={ label }
+				src={ src }
+				isFetching={ isFetching }
+				onSelect={ onSelect }
+				onUpload={ onUpload }
+				onInsertUrl={ onInsertUrl }
+				sizeCell={ sizes && <ImageSizeCell sizes={ sizes } srcValue={ value ?? placeholder ?? null } /> }
+			/>
+		);
+	}
+);
+
+// Resolution binds the image's `size`. It renders inside the `src` control so the bar stays one group, and the
+// image's prop context is still the closest one there, so `size` binds as a sibling of `src`.
+const ImageSizeCell = ( { sizes, srcValue }: { sizes: ImageSizeOption[]; srcValue: PropValue } ) => (
+	<PropKeyProvider bind="size">
+		<ImageSizeCompactControl sizes={ sizes } attachmentId={ getAttachmentId( srcValue ) } />
+	</PropKeyProvider>
+);
 
 type ImageSizeCompactControlProps = {
 	sizes: ImageSizeOption[];
@@ -129,7 +123,8 @@ const ImageSizeCompactControl = ( { sizes, attachmentId }: ImageSizeCompactContr
 	return (
 		<ImageSizeCompact
 			options={ sizes }
-			value={ currentSize }
+			value={ value ?? null }
+			placeholder={ placeholder ?? null }
 			summary={ summary }
 			disabled={ disabled }
 			onChange={ setValue }

@@ -2,11 +2,10 @@ import * as React from 'react';
 import { useRef, useState } from 'react';
 import { MenuListItem } from '@elementor/editor-ui';
 import { ArrowsMaximizeIcon, LinkIcon, PlusIcon, UploadIcon } from '@elementor/icons';
-import { Box, CircularProgress, Menu, styled } from '@elementor/ui';
+import { Box, CircularProgress, Menu, styled, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { ConditionalTooltip } from '../components/conditional-tooltip';
-import { StyledToggleButton } from '../components/control-toggle-button-group';
+import { StyledToggleButton, StyledToggleButtonGroup } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
 
 const COMPACT_TOGGLE_SIZE = 'tiny';
@@ -31,16 +30,18 @@ const UPLOAD_LABEL = __( 'Upload', 'elementor' );
 const INSERT_URL_LABEL = __( 'Insert URL', 'elementor' );
 const RESOLUTION_LABEL = __( 'Resolution', 'elementor' );
 
-export const ImageCompactGroup = styled( 'div' )( ( { theme } ) => ( {
-	border: `1px solid ${ theme.palette.divider }`,
-	borderRadius: '8px',
-	boxSizing: 'border-box',
-	display: 'flex',
+// The shared toggle button group draws the frame, the rounded ends and the dividers between the buttons.
+export const ImageCompactGroup = styled( StyledToggleButtonGroup )( {
+	display: 'grid',
 	flexShrink: 0,
+	gridTemplateColumns: `repeat(${ SRC_CELLS + SIZE_CELLS }, minmax(0, 1fr))`,
 	height: COMPACT_GROUP_HEIGHT,
-	overflow: 'hidden',
 	width: COMPACT_GROUP_WIDTH,
-} ) );
+	'& .MuiToggleButton-root': {
+		height: '100%',
+		minWidth: 0,
+	},
+} );
 
 // While a dynamic tag replaces the image cells, Resolution stays on its own beside it.
 export const ImageCompactDynamicRow = styled( 'div' )( {
@@ -58,55 +59,9 @@ export const ImageCompactDynamicRow = styled( 'div' )( {
 
 export const ImageSizeCompactGroup = styled( ImageCompactGroup )( {
 	flex: `${ SIZE_CELLS } 1 0`,
+	gridTemplateColumns: 'minmax(0, 1fr)',
 	width: 'auto',
-	'& > *::before': { display: 'none' },
 } );
-
-// Dividers are drawn over the cell's edge, so they don't take width and every cell stays the same size.
-const dividerStyle = ( color: string ) =>
-	( {
-		backgroundColor: color,
-		content: '""',
-		insetBlock: 0,
-		insetInlineStart: 0,
-		position: 'absolute',
-		width: '1px',
-		zIndex: 1,
-	} ) as const;
-
-const CompactSegmentCell = styled( 'div' )( ( { theme } ) => ( {
-	display: 'flex',
-	minWidth: 0,
-	position: 'relative',
-	'&:not( :first-of-type )::before': dividerStyle( theme.palette.divider ),
-	// Tooltip wrappers sit between the cell and the button, so stretch them to fill the cell.
-	'& > *': {
-		display: 'flex',
-		flex: '1 1 0',
-		minWidth: 0,
-	},
-	'& .MuiToggleButton-root': {
-		border: 'none',
-		borderRadius: 0,
-		flex: '1 1 0',
-		height: '100%',
-		minWidth: 0,
-		width: '100%',
-	},
-} ) );
-
-const SrcCells = styled( 'div' )( {
-	display: 'grid',
-	flex: `${ SRC_CELLS } 1 0`,
-	gridTemplateColumns: `repeat(${ SRC_CELLS }, minmax(0, 1fr))`,
-	minWidth: 0,
-} );
-
-const SizeCell = styled( CompactSegmentCell )( ( { theme } ) => ( {
-	flex: `${ SIZE_CELLS } 1 0`,
-	// The Resolution cell sits outside the src cells (it binds `size`), so it always draws its divider.
-	'&::before': dividerStyle( theme.palette.divider ),
-} ) );
 
 type ImageSrcCompactProps = {
 	src: string | null;
@@ -132,51 +87,43 @@ export const ImageSrcCompact = ( {
 }: ImageSrcCompactProps ) => (
 	<ControlActions>
 		<ImageCompactGroup role="group" aria-label={ label }>
-			<SrcCells>
-				<CompactSegmentCell sx={ { gridColumn: `span ${ IMAGE_CELL_SPAN }` } }>
-					<ConditionalTooltip label={ SELECT_IMAGE_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-						<StyledToggleButton
-							value="select"
-							aria-label={ SELECT_IMAGE_LABEL }
-							size={ COMPACT_TOGGLE_SIZE }
-							isPlaceholder={ false }
-							selected={ false }
-							onClick={ onSelect }
-							sx={ { overflow: 'hidden', p: 0 } }
-						>
-							<ImagePreview src={ src } isFetching={ isFetching } />
-						</StyledToggleButton>
-					</ConditionalTooltip>
-				</CompactSegmentCell>
-				<CompactSegmentCell>
-					<ConditionalTooltip label={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-						<StyledToggleButton
-							value="upload"
-							aria-label={ UPLOAD_LABEL }
-							size={ COMPACT_TOGGLE_SIZE }
-							isPlaceholder={ false }
-							selected={ false }
-							onClick={ onUpload }
-						>
-							<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-						</StyledToggleButton>
-					</ConditionalTooltip>
-				</CompactSegmentCell>
-				<CompactSegmentCell>
-					<ConditionalTooltip label={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-						<StyledToggleButton
-							value="url"
-							aria-label={ INSERT_URL_LABEL }
-							size={ COMPACT_TOGGLE_SIZE }
-							isPlaceholder={ false }
-							selected={ false }
-							onClick={ onInsertUrl }
-						>
-							<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-						</StyledToggleButton>
-					</ConditionalTooltip>
-				</CompactSegmentCell>
-			</SrcCells>
+			<Tooltip title={ SELECT_IMAGE_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+				<StyledToggleButton
+					value="select"
+					aria-label={ SELECT_IMAGE_LABEL }
+					size={ COMPACT_TOGGLE_SIZE }
+					isPlaceholder={ false }
+					selected={ false }
+					onClick={ onSelect }
+					sx={ { gridColumn: `span ${ IMAGE_CELL_SPAN }`, overflow: 'hidden', p: 0, position: 'relative' } }
+				>
+					<ImagePreview src={ src } isFetching={ isFetching } />
+				</StyledToggleButton>
+			</Tooltip>
+			<Tooltip title={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+				<StyledToggleButton
+					value="upload"
+					aria-label={ UPLOAD_LABEL }
+					size={ COMPACT_TOGGLE_SIZE }
+					isPlaceholder={ false }
+					selected={ false }
+					onClick={ onUpload }
+				>
+					<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+				</StyledToggleButton>
+			</Tooltip>
+			<Tooltip title={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+				<StyledToggleButton
+					value="url"
+					aria-label={ INSERT_URL_LABEL }
+					size={ COMPACT_TOGGLE_SIZE }
+					isPlaceholder={ false }
+					selected={ false }
+					onClick={ onInsertUrl }
+				>
+					<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+				</StyledToggleButton>
+			</Tooltip>
 			{ sizeCell }
 		</ImageCompactGroup>
 	</ControlActions>
@@ -214,38 +161,50 @@ export type ImageSizeOption = { label: string; value: string };
 
 type ImageSizeCompactProps = {
 	options: ImageSizeOption[];
+	// The size set on this element, or null when it only inherits `placeholder` (e.g. a component instance).
 	value: string | null;
+	placeholder?: string | null;
 	// What the tooltip shows: the rendered pixels when known, otherwise the size name.
 	summary: string;
 	disabled?: boolean;
 	onChange: ( value: string ) => void;
 };
 
-export const ImageSizeCompact = ( { options, value, summary, disabled, onChange }: ImageSizeCompactProps ) => {
-	// The menu anchors to the cell, which stays mounted: the button remounts when its tooltip is turned off.
-	const anchorRef = useRef< HTMLDivElement >( null );
+export const ImageSizeCompact = ( {
+	options,
+	value,
+	placeholder = null,
+	summary,
+	disabled,
+	onChange,
+}: ImageSizeCompactProps ) => {
+	const anchorRef = useRef< HTMLButtonElement >( null );
 	const [ isOpen, setIsOpen ] = useState( false );
 	const ariaLabel = `${ RESOLUTION_LABEL }: ${ summary }`;
+	// Inherited sizes look like the placeholders of other controls: greyed out, and not marked in the menu.
+	const isPlaceholder = ! value && !! placeholder;
 
 	return (
-		<SizeCell ref={ anchorRef }>
-			<ConditionalTooltip label={ summary } placement={ TOOLTIP_PLACEMENT } showTooltip={ ! isOpen }>
+		<>
+			{ /* An empty title hides the tooltip while the menu is open, without remounting the button. */ }
+			<Tooltip title={ isOpen ? '' : summary } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
 				<StyledToggleButton
+					ref={ anchorRef }
 					value="resolution"
 					aria-label={ ariaLabel }
 					aria-haspopup="menu"
 					aria-expanded={ isOpen }
 					size={ COMPACT_TOGGLE_SIZE }
-					isPlaceholder={ false }
+					isPlaceholder={ isPlaceholder && ! isOpen }
 					selected={ isOpen }
 					disabled={ disabled || options.length === 0 }
 					onClick={ () => setIsOpen( true ) }
 				>
 					<ArrowsMaximizeIcon fontSize={ COMPACT_TOGGLE_SIZE } />
 				</StyledToggleButton>
-			</ConditionalTooltip>
+			</Tooltip>
 			<Menu
-				anchorEl={ () => anchorRef.current as HTMLDivElement }
+				anchorEl={ () => anchorRef.current as HTMLButtonElement }
 				open={ isOpen }
 				onClose={ () => setIsOpen( false ) }
 				anchorOrigin={ { vertical: 'bottom', horizontal: 'right' } }
@@ -265,6 +224,6 @@ export const ImageSizeCompact = ( { options, value, summary, disabled, onChange 
 					</MenuListItem>
 				) ) }
 			</Menu>
-		</SizeCell>
+		</>
 	);
 };
