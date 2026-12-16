@@ -302,17 +302,47 @@ class Manager {
 		}
 
 		if ( 'update' === ( $hook_extra['action'] ?? null ) && 'core' !== ( $hook_extra['type'] ?? null ) ) {
-			$has_queued_items = ! empty( $hook_extra['plugins'] )
-				|| ! empty( $hook_extra['themes'] )
-				|| ! empty( $hook_extra['plugin'] )
-				|| ! empty( $hook_extra['theme'] );
+			$plugins = $this->get_updated_items( $hook_extra, 'plugins', 'plugin' );
+			$themes = $this->get_updated_items( $hook_extra, 'themes', 'theme' );
 
-			if ( ! $has_queued_items ) {
+			if ( empty( $plugins ) && empty( $themes ) ) {
 				return false;
 			}
+
+			return $this->has_active_plugin( $plugins ) || $this->has_active_theme( $themes );
 		}
 
 		return true;
+	}
+
+	private function get_updated_items( array $hook_extra, $plural_key, $singular_key ) {
+		$items = ! empty( $hook_extra[ $plural_key ] ) ? (array) $hook_extra[ $plural_key ] : [];
+
+		if ( ! empty( $hook_extra[ $singular_key ] ) ) {
+			$items[] = $hook_extra[ $singular_key ];
+		}
+
+		return $items;
+	}
+
+	private function has_active_plugin( array $plugins ) {
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		foreach ( $plugins as $plugin ) {
+			if ( is_plugin_active( $plugin ) || is_plugin_active_for_network( $plugin ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function has_active_theme( array $themes ) {
+		$active_themes = [ get_stylesheet(), get_template() ];
+
+		return ! empty( array_intersect( $themes, $active_themes ) );
 	}
 
 	/**
