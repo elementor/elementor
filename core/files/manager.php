@@ -48,6 +48,8 @@ class Manager {
 	public function __construct() {
 		$this->register_actions();
 		$this->register_site_changed_hooks();
+
+		( new Page_Cache_Purger() )->register();
 	}
 
 	public function get( $class_name, $args ) {
