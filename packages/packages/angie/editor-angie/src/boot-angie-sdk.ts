@@ -11,6 +11,7 @@ import {
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
+import { fetchSessionToken } from './session-token';
 import { getSharedAngieWidgetConfig } from './shared-widget-config';
 
 export { getSharedAngieWidgetConfig } from './shared-widget-config';
@@ -21,12 +22,12 @@ export const EDITOR_ANGIE_CONTAINER_ID = 'elementor-editor-angie';
 const CONTAINER_POLL_ATTEMPTS = 10;
 const CONTAINER_POLL_INTERVAL_MS = 10;
 
+let closeHandler: ( () => void ) | null = null;
 let sdk: AngieMcpSdk | null = null;
 let bootPromise: Promise< AngieMcpSdk > | null = null;
-let closePanel = () => {};
 
-export const registerAngiePanelCloser = ( closer: () => void ) => {
-	closePanel = closer;
+export const registerAngieCloseHandler = ( handler: () => void ) => {
+	closeHandler = handler;
 };
 
 const isDebugMode = () => Boolean( window.elementorEditorAngie?.isDebug );
@@ -69,10 +70,11 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			selector: '',
 		},
 	},
-	callbacks: {
-		onClose: () => closePanel(),
-	},
 	widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
+	callbacks: {
+		getSessionToken: fetchSessionToken,
+		onClose: () => closeHandler?.(),
+	},
 } );
 
 export const openAngieIframe = () => {
@@ -86,9 +88,9 @@ export const openAngieIframe = () => {
 };
 
 export const resetAngieSdkForTests = () => {
+	closeHandler = null;
 	sdk = null;
 	bootPromise = null;
-	closePanel = () => {};
 };
 
 export const bootAngieSdk = (): Promise< AngieMcpSdk > => {

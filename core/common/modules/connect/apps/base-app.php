@@ -453,6 +453,7 @@ abstract class Base_App {
 	protected function http_request( $method, $endpoint, $args = [], $options = [] ) {
 		$options = wp_parse_args( $options, [
 			'return_type' => static::HTTP_RETURN_TYPE_OBJECT,
+			'disconnect_on_401' => true,
 		] );
 
 		$args = array_replace_recursive( [
@@ -504,7 +505,7 @@ abstract class Base_App {
 				$code = $response_code;
 			}
 
-			if ( 401 === $code ) {
+			if ( 401 === $code && ! empty( $options['disconnect_on_401'] ) ) {
 				$this->delete();
 
 				$should_retry = ! in_array( $this->auth_mode, [ 'xhr', 'cli' ], true );
