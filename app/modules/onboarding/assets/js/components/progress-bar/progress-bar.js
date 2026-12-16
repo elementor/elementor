@@ -67,7 +67,7 @@ export default function ProgressBar() {
 				const nextStepNumber = OnboardingEventTracking.getStepNumber( itemConfig.id );
 
 				if ( nextStepNumber < currentStepNumber ) {
-					OnboardingEventTracking.trackBackClicked( state.currentStep );
+					OnboardingEventTracking.trackBackClicked( state.currentStep, itemConfig.id );
 				}
 
 				if ( 4 === currentStepNumber ) {

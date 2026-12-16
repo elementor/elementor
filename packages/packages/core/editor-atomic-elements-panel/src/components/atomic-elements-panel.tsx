@@ -10,8 +10,9 @@ import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, ErrorBoundary, Tab, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { SET_TAB_EVENT, TILES_PER_ROW } from '../consts';
+import { SET_TAB_EVENT } from '../consts';
 import { hasPerfectScrollbar, usePerfectScrollbar } from '../hooks/use-perfect-scrollbar';
+import { getGridColumnCount } from '../utils/get-grid-column-count';
 import { getNavigationTarget } from '../utils/get-navigation-target';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
@@ -112,7 +113,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 			items: Array.from( event.currentTarget.querySelectorAll< HTMLElement >( '[data-nav-item]' ) ),
 			current,
 			key: event.key,
-			columns: TILES_PER_ROW,
+			columns: getGridColumnCount( current ),
 			isRtl: getComputedStyle( current ).direction === 'rtl',
 		} );
 
