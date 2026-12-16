@@ -27,7 +27,6 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 		$definitions = [
 			self::SITE_ID => $this->definition( self::SITE_ID, Widget_Definition::SOURCE_SITE ),
 			'site/old' => $this->definition( 'site/old', Widget_Definition::SOURCE_SITE, [ Widgets_Definitions_Registry::ARCHIVED_KEY => true ] ),
-			self::CODE_ID => $this->definition( self::CODE_ID, Widget_Definition::SOURCE_CODE ),
 		];
 
 		// Act.
@@ -44,6 +43,36 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 				'custom' => [
 					'originalWidget' => 'e-flexbox',
 					'compositeWidgetId' => self::SITE_ID,
+				],
+				'disabled' => false,
+			],
+		], $items );
+	}
+
+	public function test_build_items__lists_built_in_widgets_under_their_category_with_their_icon() {
+		// Arrange.
+		$definitions = [
+			self::CODE_ID => $this->definition( self::CODE_ID, Widget_Definition::SOURCE_CODE, [
+				'title' => 'Icon button',
+				'icon' => 'eicon-button',
+				'category' => Elements_Manager::CATEGORY_ATOMIC_ELEMENTS,
+			] ),
+		];
+
+		// Act.
+		$items = Legacy_Panel_Widgets::build_items( $definitions, [ self::CODE_ID ] );
+
+		// Assert.
+		$this->assertSame( [
+			[
+				'name' => self::CODE_ID,
+				'title' => 'Icon button',
+				'icon' => 'eicon-button',
+				'categories' => [ Elements_Manager::CATEGORY_ATOMIC_ELEMENTS ],
+				'elType' => 'e-flexbox',
+				'custom' => [
+					'originalWidget' => 'e-flexbox',
+					'compositeWidgetId' => self::CODE_ID,
 				],
 				'disabled' => false,
 			],

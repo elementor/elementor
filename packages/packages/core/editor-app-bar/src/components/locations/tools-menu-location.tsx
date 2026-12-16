@@ -1,7 +1,6 @@
 import * as React from 'react';
 
 import { useMaxToolbarActions } from '../../contexts/app-bar-size-context';
-import { AngieGuideLocation } from '../../extensions/angie/components/angie-guide-location';
 import { toolsMenu } from '../../locations';
 import ToolbarMenu from '../ui/toolbar-menu';
 import ToolbarMenuMore from '../ui/toolbar-menu-more';
@@ -21,7 +20,6 @@ export default function ToolsMenuLocation() {
 			{ toolbarMenuItems.map( ( { MenuItem, id } ) => (
 				<MenuItem key={ id } />
 			) ) }
-			<AngieGuideLocation />
 			<IntegrationsMenuLocation />
 			{ popoverMenuItems.length > 0 && (
 				<ToolbarMenuMore id="elementor-editor-app-bar-tools-more">

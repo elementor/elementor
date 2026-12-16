@@ -67,4 +67,22 @@ class Test_Settings extends Elementor_Test_Base {
 		$this->assertNotSame( Settings::get_url(), $url );
 	}
 
+	public function test_get_tabs__ai_assistant_tab_follows_advanced() {
+		// Act.
+		$tab_ids = array_keys( Plugin::$instance->settings->get_tabs() );
+		$advanced_index = array_search( Settings::TAB_ADVANCED, $tab_ids, true );
+
+		// Assert.
+		$this->assertSame( Settings::TAB_AI_ASSISTANT, $tab_ids[ $advanced_index + 1 ] );
+	}
+
+	public function test_get_tabs__ai_assistant_setting_moves_to_its_own_tab() {
+		// Act.
+		$tabs = Plugin::$instance->settings->get_tabs();
+
+		// Assert.
+		$this->assertArrayHasKey( 'ai_assistant', $tabs[ Settings::TAB_AI_ASSISTANT ]['sections']['ai_assistant']['fields'] );
+		$this->assertArrayNotHasKey( 'ai_assistant', $tabs[ Settings::TAB_ADVANCED ]['sections']['advanced']['fields'] );
+	}
+
 }

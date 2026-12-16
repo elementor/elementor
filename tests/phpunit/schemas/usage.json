@@ -960,9 +960,16 @@
 									],
 									"title": "Generator Tag",
 									"default": ""
-								},
+								}
+							},
+							"additionalProperties": false
+						},
+						"ai-assistant": {
+							"$id": "#/usages/settings/ai-assistant",
+							"title": "The AI assistant settings schema",
+							"properties": {
 								"ai_assistant": {
-									"$id": "#/usages/settings/advanced/ai_assistant",
+									"$id": "#/usages/settings/ai-assistant/ai_assistant",
 									"enum": [
 										"0",
 										"1"
