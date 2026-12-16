@@ -4,11 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-<<<<<<< HEAD
-    "content-hash": "e8e2e48d4d26f9456baddbf78bfc512e",
-=======
-    "content-hash": "49ecd911e50ba2372594730a032715fe",
->>>>>>> 5126ad272c (Internal: Bump wp-one-package to 1.0.76 [ED-26827] (#38694))
+    "content-hash": "6e4c54811e06dfdb90a4318f4aafcc7a",
     "packages": [
         {
             "name": "automattic/jetpack-autoloader",
@@ -149,17 +145,10 @@
         },
         {
             "name": "elementor/wp-one-package",
-<<<<<<< HEAD
-            "version": "1.0.75",
-            "dist": {
-                "type": "zip",
-                "url": "https://composer.elementor.com/download/elementor/wp-one-package/1.0.75"
-=======
             "version": "1.0.76",
             "dist": {
                 "type": "zip",
                 "url": "https://composer.elementor.com/download/elementor/wp-one-package/1.0.76"
->>>>>>> 5126ad272c (Internal: Bump wp-one-package to 1.0.76 [ED-26827] (#38694))
             },
             "require": {
                 "elementor/wp-notifications-package": "^1.2"
@@ -186,11 +175,7 @@
                     "vendor/bin/phpcbf ."
                 ]
             },
-<<<<<<< HEAD
-            "time": "2026-11-25T14:19:48+00:00"
-=======
             "time": "2026-12-10T11:25:46+00:00"
->>>>>>> 5126ad272c (Internal: Bump wp-one-package to 1.0.76 [ED-26827] (#38694))
         },
         {
             "name": "wordpress/mcp-adapter",
@@ -656,7 +641,7 @@
             ],
             "authors": [
                 {
-                    "name": "Théo Fidry",
+                    "name": "Th\u00e9o Fidry",
                     "email": "theo.fidry@gmail.com"
                 }
             ],
@@ -744,11 +729,11 @@
                     "email": "bschussek@gmail.com"
                 },
                 {
-                    "name": "Théo Fidry",
+                    "name": "Th\u00e9o Fidry",
                     "email": "theo.fidry@gmail.com"
                 },
                 {
-                    "name": "Pádraic Brady",
+                    "name": "P\u00e1draic Brady",
                     "email": "padraic.brady@gmail.com"
                 }
             ],
@@ -856,7 +841,7 @@
                     "email": "igor@wiedler.ch"
                 },
                 {
-                    "name": "Robert Schönthal",
+                    "name": "Robert Sch\u00f6nthal",
                     "email": "seroscho@googlemail.com"
                 }
             ],
@@ -4004,7 +3989,7 @@
             ],
             "authors": [
                 {
-                    "name": "Kévin Dunglas",
+                    "name": "K\u00e9vin Dunglas",
                     "email": "dunglas@gmail.com"
                 },
                 {

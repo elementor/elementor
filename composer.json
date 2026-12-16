@@ -7,13 +7,8 @@
     "require": {
         "php": ">=7.4",
         "automattic/jetpack-autoloader": "^6",
-<<<<<<< HEAD
         "elementor/elementor-mcp-composer": "^1.0.23",
-        "elementor/wp-one-package": "1.0.75"
-=======
-        "elementor/elementor-mcp-composer": "^1.0.22",
         "elementor/wp-one-package": "1.0.76"
->>>>>>> 5126ad272c (Internal: Bump wp-one-package to 1.0.76 [ED-26827] (#38694))
     },
     "repositories": [
         {
