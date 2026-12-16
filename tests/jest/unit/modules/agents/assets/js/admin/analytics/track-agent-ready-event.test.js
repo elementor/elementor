@@ -1,6 +1,7 @@
 import {
 	trackActivationClicked,
 	trackBotPermissionChanged,
+	trackCheckSiteClicked,
 	trackDashboardCtaClicked,
 	trackFeatureToggled,
 	trackPostTypeToggled,
@@ -123,5 +124,51 @@ describe( 'track-agent-ready-event', () => {
 			} ),
 			{ transport: 'sendBeacon' },
 		);
+	} );
+
+	it( 'should dispatch check site clicked with the scanner payload and no site id', () => {
+		// Act
+		trackCheckSiteClicked( {
+			targetName: 'rescan_button',
+			targetLocation: 'fix_row',
+			isRescan: true,
+			source: 'onboarding',
+			flowVariant: 'choice_after_connect',
+		} );
+
+		// Assert
+		expect( dispatchEvent ).toHaveBeenCalledTimes( 1 );
+		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_check_site_clicked', {
+			app_type: 'wpadmin',
+			location_l1: 'agent_readiness',
+			window_name: 'agent_readiness_scanner',
+			location_l2: 'readiness_score',
+			interaction_type: 'click',
+			target_type: 'button',
+			target_name: 'rescan_button',
+			interaction_result: 'scan_started',
+			target_location: 'fix_row',
+			is_rescan: true,
+			source: 'onboarding',
+			flow_variant: 'choice_after_connect',
+		} );
+	} );
+
+	it( 'should send a null flow variant as is', () => {
+		// Act
+		trackCheckSiteClicked( {
+			targetName: 'check_my_site_button',
+			targetLocation: 'hero',
+			isRescan: false,
+			source: 'direct',
+			flowVariant: null,
+		} );
+
+		// Assert
+		expect( dispatchEvent.mock.calls[ 0 ][ 1 ] ).toEqual( expect.objectContaining( {
+			is_rescan: false,
+			source: 'direct',
+			flow_variant: null,
+		} ) );
 	} );
 } );

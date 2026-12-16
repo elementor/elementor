@@ -4,7 +4,8 @@ import { OnboardingContext } from '../context/context';
 import { useNavigate } from '@reach/router';
 
 import Button from './button';
-import { getPrevStep } from '../utils/flow';
+import { getPrevStep, STEP_CHOOSE_PATH } from '../utils/flow';
+import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function BackButton( { pageId, disabled = false } ) {
@@ -28,6 +29,12 @@ export default function BackButton( { pageId, disabled = false } ) {
 		if ( disabled ) {
 			return;
 		}
+
+		if ( STEP_CHOOSE_PATH === prevStep ) {
+			OnboardingEventTracking.markChoosePathRevisit();
+		}
+
+		OnboardingEventTracking.trackBackClicked( currentStep, prevStep );
 
 		Ga4Tracker.trackClick( currentStep, {
 			type: 'ui',

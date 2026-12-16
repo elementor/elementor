@@ -69,6 +69,7 @@ export default function Account() {
 				);
 
 				updateState( getStateObjectToUpdate( state, 'steps', pageId, 'skipped' ) );
+				OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 				navigate( 'onboarding/' + nextStep );
 			},
 		};
@@ -138,6 +139,7 @@ export default function Account() {
 
 			updateState( getStateObjectToUpdate( state, 'steps', pageId, 'completed' ) );
 
+			OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 			navigate( 'onboarding/' + nextStep );
 		};
 	} else {
@@ -193,6 +195,7 @@ export default function Account() {
 		} );
 
 		OnboardingEventTracking.sendStepEndState( 1 );
+		OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 		navigate( 'onboarding/' + nextStep );
 	};
 
@@ -216,6 +219,7 @@ export default function Account() {
 			message: __( 'Oops, the connection failed. Try again.', 'elementor' ),
 		} );
 
+		OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 		navigate( 'onboarding/' + nextStep );
 	};
 

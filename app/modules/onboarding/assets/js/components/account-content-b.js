@@ -33,6 +33,7 @@ export default function AccountContentB( {
 		OnboardingEventTracking.sendEventOrStore( 'AB_101_START_AS_FREE_USER', { currentStep: 1 } );
 
 		updateState( getStateObjectToUpdate( state, 'steps', pageId, 'skipped' ) );
+		OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 		navigate( 'onboarding/' + nextStep );
 	};
 	const actionButtonRef = useRef();
