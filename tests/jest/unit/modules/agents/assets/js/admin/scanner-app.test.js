@@ -994,6 +994,175 @@ describe( 'Agent Ready scanner', () => {
 		expect( getScoreRing( LAST_REPORT_SCORE ) ).toBeTruthy();
 		expectNextScanLabelDisabled( 'Next scan: 5m' );
 	} );
+
+	describe( 'Check my site event', () => {
+		const CHECK_SITE_EVENT = 'agent_readiness_check_site_clicked';
+		const FIX_ROW_TITLE = 'Agents can\'t find a path into your site';
+		let dispatchEvent;
+		let originalElementorCommon;
+
+		const getCheckSiteEvents = () => dispatchEvent.mock.calls
+			.filter( ( [ eventName ] ) => CHECK_SITE_EVENT === eventName )
+			.map( ( [ , payload ] ) => payload );
+
+		const expectSingleCheckSiteEvent = ( fields ) => {
+			const events = getCheckSiteEvents();
+
+			expect( events ).toHaveLength( 1 );
+			expect( events[ 0 ] ).toEqual( expect.objectContaining( {
+				window_name: 'agent_readiness_scanner',
+				interaction_result: 'scan_started',
+				source: 'direct',
+				flow_variant: null,
+				...fields,
+			} ) );
+		};
+
+		const getFloatingBarButton = () => within( screen.getByText( 'See what AI says about your business.' ).parentElement )
+			.getByRole( 'button', { name: 'Check my site' } );
+
+		const resolveFixRow = async () => {
+			fireEvent.click( within( getRowByTitle( FIX_ROW_TITLE ) ).getByRole( 'button', { name: 'Create for me' } ) );
+			await flushPendingSave();
+		};
+
+		// The heading sits in the hero's copy stack, next to the hero button and away from the floating bar.
+		const getHeroButton = () => within( screen.getByRole( 'heading', { name: 'Is your site ready for agents?' } ).parentElement.parentElement )
+			.getByRole( 'button', { name: 'Check my site' } );
+
+		beforeEach( () => {
+			originalElementorCommon = window.elementorCommon;
+			dispatchEvent = jest.fn();
+			window.elementorCommon = { ...originalElementorCommon, eventsManager: { dispatchEvent } };
+		} );
+
+		afterEach( () => {
+			window.elementorCommon = originalElementorCommon;
+			window.history.pushState( {}, '', '/' );
+		} );
+
+		it( 'tracks the hero Check my site as a first check', () => {
+			// Arrange
+			renderScanner();
+
+			// Act
+			fireEvent.click( getHeroButton() );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'check_my_site_button', target_location: 'hero', is_rescan: false } );
+		} );
+
+		it( 'tracks the floating bar Check my site as a first check', () => {
+			// Arrange
+			renderScanner();
+
+			// Act
+			fireEvent.click( getFloatingBarButton() );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'check_my_site_button', target_location: 'floating_bar', is_rescan: false } );
+		} );
+
+		it( 'tracks the score row Rescan as a rescan', () => {
+			// Arrange
+			renderScanner( { lastReport: getLastReport() } );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Rescan' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'rescan_button', target_location: 'score_row', is_rescan: true } );
+		} );
+
+		it( 'tracks the error summary Rescan as a rescan', async () => {
+			// Arrange
+			runSiteScan.mockImplementation( () => Promise.resolve( getFailedScanResult() ) );
+			await runFirstScan();
+			await advanceTimers( SCANNER_MOTION.errorProgressPauseMs );
+			dispatchEvent.mockClear();
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Rescan' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'rescan_button', target_location: 'error_summary', is_rescan: true } );
+		} );
+
+		it( 'tracks the Agent Access off banner Rescan now as a rescan', () => {
+			// Arrange
+			renderScanner( { isActivated: true, lastReport: getLastReport(), ...agentAccessOffConfigs } );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Rescan now' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'rescan_button', target_location: 'agent_access_off_banner', is_rescan: true } );
+		} );
+
+		it( 'tracks the Check row Rescan as a rescan', async () => {
+			// Arrange
+			await runFirstScan( activatedProps );
+			await resolveFixRow();
+			dispatchEvent.mockClear();
+
+			// Act
+			fireEvent.click( within( getRowByTitle( FIX_ROW_TITLE ) ).getByRole( 'button', { name: 'Rescan' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'rescan_button', target_location: 'fix_row', is_rescan: true } );
+			expect( runSiteScan ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		it( 'neither tracks nor scans when the Check row Rescan is clicked during the cooldown', async () => {
+			// Arrange
+			const retryAt = new Date( Date.now() + COOLDOWN_REMAINING_MS ).toISOString();
+			runSiteScan.mockImplementation( () => Promise.resolve( { ...getMockScanResult(), retryAt } ) );
+			await runFirstScan( activatedProps );
+			await resolveFixRow();
+			dispatchEvent.mockClear();
+			const rowRescan = within( getRowByTitle( FIX_ROW_TITLE ) ).getByRole( 'button', { name: 'Rescan' } );
+
+			// Act
+			fireEvent.click( rowRescan );
+			await advanceTimers( SCANNER_MOTION.rescanMinMs );
+
+			// Assert
+			expect( rowRescan.disabled ).toBe( false );
+			expect( getCheckSiteEvents() ).toHaveLength( 0 );
+			expect( runSiteScan ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'does not track the automatic rescan after activation', async () => {
+			// Arrange
+			await runFirstScan();
+			dispatchEvent.mockClear();
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Turn settings on' } ) );
+			await advanceTimers( SCANNER_MOTION.rescanMinMs );
+
+			// Assert
+			expect( runSiteScan ).toHaveBeenCalledTimes( 2 );
+			expect( getCheckSiteEvents() ).toHaveLength( 0 );
+		} );
+
+		it( 'attributes clicks to the onboarding source and flow variant read when the scanner loads', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/wp-admin/admin.php?page=elementor-agents-ready&source=onboarding&flow_variant=choice_after_theme' );
+			renderScanner( { lastReport: getLastReport() } );
+			window.history.pushState( {}, '', '/wp-admin/admin.php?page=elementor-agents-ready' );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Rescan' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( {
+				target_location: 'score_row',
+				source: 'onboarding',
+				flow_variant: 'choice_after_theme',
+			} );
+		} );
+	} );
 } );
 
 describe( 'getScoreTier', () => {
