@@ -13,6 +13,8 @@ class Representative_Queries_Builder {
 
 	const MAX_QUERIES = 5;
 
+	const MIN_QUERIES = 2;
+
 	const MAX_MENU_ITEMS = 2;
 
 	const MAX_CATEGORIES = 2;
@@ -50,7 +52,7 @@ class Representative_Queries_Builder {
 			}
 		}
 
-		if ( count( $queries ) < 2 ) {
+		if ( count( $queries ) < self::MIN_QUERIES ) {
 			$site_name = $this->get_site_name();
 			$queries[] = "Pages on {$site_name}";
 		}
@@ -80,12 +82,16 @@ class Representative_Queries_Builder {
 		$queries    = [ "Get {$site_name} pages as JSON" ];
 		$categories = $this->get_non_empty_categories();
 
-		if ( ! empty( $categories ) ) {
-			$first_cat = reset( $categories );
-			$queries[] = "List {$first_cat->name} posts from {$site_name}";
+		foreach ( $categories as $category ) {
+			if ( ! $this->is_safe( $category->name ) ) {
+				continue;
+			}
+
+			$queries[] = "List {$category->name} posts from {$site_name}";
+			break;
 		}
 
-		if ( count( $queries ) < 2 ) {
+		if ( count( $queries ) < self::MIN_QUERIES ) {
 			$queries[] = "Search {$site_name} content as JSON";
 		}
 
@@ -95,7 +101,7 @@ class Representative_Queries_Builder {
 	public function apply_filter_and_finalize( array $queries, string $entry_id, string $entry_type ): array {
 		$context = [
 			'identifier'  => $entry_id,
-			'site_name'   => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'site_name'   => $this->get_site_name(),
 			'has_woo'     => $this->is_woocommerce_active(),
 			'blog_public' => get_option( 'blog_public' ),
 		];
@@ -103,12 +109,13 @@ class Representative_Queries_Builder {
 		/**
 		 * Filters the representative queries for an ARD catalog entry.
 		 *
-		 * The returned list is capped to 5 queries after this filter runs
-		 * (see Representative_Queries_Builder::MAX_QUERIES). Filters that
-		 * must survive the cap should prepend their queries.
+		 * The returned list is sanitized, deduped, and capped to 5 queries
+		 * after this filter runs (see Representative_Queries_Builder::MAX_QUERIES).
+		 * Queries that match prompt-injection patterns are dropped silently.
+		 * Filters that must survive the cap should prepend their queries.
 		 *
 		 * @param string[] $queries    Representative queries before sanitization and capping.
-		 * @param string   $entry_type Entry type string (e.g. 'llms.txt', 'openapi', 'mcp').
+		 * @param string   $entry_type Entry type string (e.g. 'llms.txt', 'openapi', 'mcp-server').
 		 * @param array{
 		 *     identifier: string,
 		 *     site_name: string,
@@ -119,33 +126,21 @@ class Representative_Queries_Builder {
 		$filtered = apply_filters( 'elementor/agents/ard/representative_queries', $queries, $entry_type, $context );
 
 		if ( ! is_array( $filtered ) ) {
-			$filtered = [];
+			return [];
 		}
 
-		return $this->sanitize_and_finalize( $filtered );
+		$result  = $this->finalize_queries( $filtered );
+		$queries = $result['queries'];
+
+		if ( count( $queries ) < self::MIN_QUERIES && $result['dropped_flagged'] ) {
+			$queries = $this->pad_queries_after_flagged_drop( $queries, $entry_type );
+		}
+
+		return $queries;
 	}
 
 	public function sanitize_and_finalize( array $queries ): array {
-		$sanitized = [];
-
-		foreach ( $queries as $query ) {
-			if ( ! is_string( $query ) ) {
-				continue;
-			}
-
-			$decoded = wp_specialchars_decode( $query, ENT_QUOTES );
-			$clean   = sanitize_text_field( $this->sanitizer->sanitize( $decoded ) );
-
-			if ( '' === trim( $clean ) ) {
-				continue;
-			}
-
-			$sanitized[] = $clean;
-		}
-
-		$unique = $this->case_insensitive_unique( $sanitized );
-
-		return array_slice( $unique, 0, self::MAX_QUERIES );
+		return $this->finalize_queries( $queries )['queries'];
 	}
 
 	private function is_site_discouraged_from_indexing(): bool {
@@ -173,9 +168,17 @@ class Representative_Queries_Builder {
 			$items = $this->get_top_level_pages();
 		}
 
+		$safe_items = [];
+
+		foreach ( $items as $item ) {
+			if ( $this->is_safe( $item['title'] ) ) {
+				$safe_items[] = $item;
+			}
+		}
+
 		$queries = [];
 
-		foreach ( array_slice( $items, 0, self::MAX_MENU_ITEMS ) as $item ) {
+		foreach ( array_slice( $safe_items, 0, self::MAX_MENU_ITEMS ) as $item ) {
 			$queries[] = "{$item['title']} at {$site_name}";
 		}
 
@@ -185,19 +188,17 @@ class Representative_Queries_Builder {
 	private function get_category_queries(): array {
 		$site_name = $this->get_site_name();
 		$queries   = [];
+		$categories = $this->get_non_empty_categories();
+		$safe_categories = [];
 
-		if ( $this->is_woocommerce_active() ) {
-			$post_categories = $this->get_non_empty_categories();
-
-			foreach ( array_slice( $post_categories, 0, self::MAX_CATEGORIES ) as $category ) {
-				$queries[] = "{$category->name} content on {$site_name}";
+		foreach ( $categories as $category ) {
+			if ( $this->is_safe( $category->name ) ) {
+				$safe_categories[] = $category;
 			}
-		} else {
-			$categories = $this->get_non_empty_categories();
+		}
 
-			foreach ( array_slice( $categories, 0, self::MAX_CATEGORIES ) as $category ) {
-				$queries[] = "{$category->name} content on {$site_name}";
-			}
+		foreach ( array_slice( $safe_categories, 0, self::MAX_CATEGORIES ) as $category ) {
+			$queries[] = "{$category->name} content on {$site_name}";
 		}
 
 		return $queries;
@@ -211,11 +212,13 @@ class Representative_Queries_Builder {
 		$site_name = $this->get_site_name();
 		$queries   = [ "What does {$site_name} sell?" ];
 
-		$categories = $this->get_product_categories();
+		foreach ( $this->get_product_categories() as $category ) {
+			if ( ! $this->is_safe( $category->name ) ) {
+				continue;
+			}
 
-		if ( ! empty( $categories ) ) {
-			$first_cat = reset( $categories );
-			$queries[] = "{$first_cat->name} at {$site_name}";
+			$queries[] = "{$category->name} at {$site_name}";
+			break;
 		}
 
 		return $queries;
@@ -234,9 +237,105 @@ class Representative_Queries_Builder {
 	}
 
 	private function get_site_name(): string {
-		$name = get_bloginfo( 'name' );
+		$name = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
 
-		return '' !== $name ? $name : 'this site';
+		if ( '' === $name || ! $this->is_safe( $name ) ) {
+			return 'this site';
+		}
+
+		return $name;
+	}
+
+	private function is_safe( string $text ): bool {
+		return ! $this->sanitizer->contains_injection( $text );
+	}
+
+	/**
+	 * @param string[] $queries Queries after the filter.
+	 * @return array{queries: string[], dropped_flagged: bool}
+	 */
+	private function finalize_queries( array $queries ): array {
+		$sanitized       = [];
+		$dropped_flagged = false;
+
+		foreach ( $queries as $query ) {
+			if ( ! is_string( $query ) ) {
+				continue;
+			}
+
+			$decoded = wp_specialchars_decode( $query, ENT_QUOTES );
+
+			if ( ! $this->is_safe( $decoded ) ) {
+				$dropped_flagged = true;
+				continue;
+			}
+
+			$clean = sanitize_text_field( $decoded );
+
+			if ( '' === trim( $clean ) ) {
+				continue;
+			}
+
+			if ( ! $this->is_safe( $clean ) ) {
+				$dropped_flagged = true;
+				continue;
+			}
+
+			$sanitized[] = $clean;
+		}
+
+		$unique = $this->case_insensitive_unique( $sanitized );
+
+		return [
+			'queries'         => array_slice( $unique, 0, self::MAX_QUERIES ),
+			'dropped_flagged' => $dropped_flagged,
+		];
+	}
+
+	/**
+	 * @param string[] $queries    Queries after flagged drops.
+	 * @param string   $entry_type Entry type string.
+	 * @return string[]
+	 */
+	private function pad_queries_after_flagged_drop( array $queries, string $entry_type ): array {
+		$site_name = $this->get_site_name();
+		$fallbacks = $this->get_safe_fallback_queries( $entry_type, $site_name );
+
+		foreach ( $fallbacks as $fallback ) {
+			if ( count( $queries ) >= self::MIN_QUERIES ) {
+				break;
+			}
+
+			$queries[] = $fallback;
+		}
+
+		$unique = $this->case_insensitive_unique( $queries );
+
+		return array_slice( $unique, 0, self::MAX_QUERIES );
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function get_safe_fallback_queries( string $entry_type, string $site_name ): array {
+		if ( 'openapi' === $entry_type ) {
+			return [
+				"Get {$site_name} pages as JSON",
+				"Search {$site_name} content as JSON",
+			];
+		}
+
+		if ( 'mcp-server' === $entry_type ) {
+			return [
+				"Connect an AI assistant to {$site_name} with MCP",
+				"Work with {$site_name} content through MCP as a signed-in user",
+			];
+		}
+
+		return [
+			"What is {$site_name}?",
+			"Pages on {$site_name}",
+		];
 	}
 
 	private function get_primary_menu_pages(): array {
