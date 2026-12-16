@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { ChevronDownIcon } from '@elementor/icons';
 import { Box, ButtonBase, Collapse, Typography } from '@elementor/ui';
 
-import { TILE_MIN_WIDTH } from '../consts';
+import { MIN_TILES_PER_ROW, TILE_MIN_WIDTH } from '../consts';
 import { type ElementGroup as ElementGroupData, type ElementTile as ElementTileData } from '../utils/group-widgets';
 import { ElementTile } from './element-tile';
 
@@ -13,6 +13,10 @@ type ElementGroupProps = {
 	favorites?: Set< string >;
 	onToggleFavorite?: ( tile: ElementTileData ) => void;
 };
+
+const COLUMN_GAP = 4;
+// A tile never needs more than its share of a full row, so narrow panels still fit the minimum number per row.
+const MAX_TILE_SHARE = `calc((100% - ${ ( MIN_TILES_PER_ROW - 1 ) * COLUMN_GAP }px) / ${ MIN_TILES_PER_ROW })`;
 
 export function ElementGroup( { group, forceOpen = false, favorites, onToggleFavorite }: ElementGroupProps ) {
 	const [ isExpanded, setIsExpanded ] = useState( true );
@@ -58,8 +62,8 @@ export function ElementGroup( { group, forceOpen = false, favorites, onToggleFav
 					data-tile-grid
 					sx={ {
 						display: 'grid',
-						gridTemplateColumns: `repeat(auto-fill, minmax(${ TILE_MIN_WIDTH }px, 1fr))`,
-						columnGap: 0.5,
+						gridTemplateColumns: `repeat(auto-fill, minmax(min(${ TILE_MIN_WIDTH }px, ${ MAX_TILE_SHARE }), 1fr))`,
+						columnGap: `${ COLUMN_GAP }px`,
 						rowGap: 1.25,
 						// Cancel the tile's own padding so the previews line up with the heading and search edges.
 						mx: -0.5,

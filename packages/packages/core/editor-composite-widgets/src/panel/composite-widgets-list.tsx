@@ -17,8 +17,11 @@ export type CompositeWidgetsListProps = {
 	onClearSearch?: () => void;
 };
 
-// The narrowest a tile gets, like the Elements tab: the panel fits as many per row as this allows.
-const TILE_MIN_WIDTH = 72;
+// Like the Elements tab: as many tiles per row as this width allows, but never fewer than 3.
+const TILE_MIN_WIDTH = 84;
+const MIN_TILES_PER_ROW = 3;
+const GAP = 4;
+const MAX_TILE_SHARE = `calc((100% - ${ ( MIN_TILES_PER_ROW - 1 ) * GAP }px) / ${ MIN_TILES_PER_ROW })`;
 
 const renderDefaultItem: RenderCompositeWidgetItem = ( definition ) => {
 	const disabled = definition.insertable === false;
@@ -56,8 +59,8 @@ export function CompositeWidgetsList( {
 			role="list"
 			sx={ {
 				display: 'grid',
-				gridTemplateColumns: `repeat(auto-fill, minmax(${ TILE_MIN_WIDTH }px, 1fr))`,
-				gap: 0.5,
+				gridTemplateColumns: `repeat(auto-fill, minmax(min(${ TILE_MIN_WIDTH }px, ${ MAX_TILE_SHARE }), 1fr))`,
+				gap: `${ GAP }px`,
 			} }
 		>
 			{ matches.map( ( definition ) => (
