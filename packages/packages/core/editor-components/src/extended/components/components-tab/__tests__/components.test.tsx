@@ -93,6 +93,7 @@ describe( 'ExtendedComponents tab', () => {
 		const componentItem = screen.getByRole( 'button', { name: /Button Component/ } );
 		expect( componentItem ).toBeInTheDocument();
 		expect( componentItem ).toHaveAttribute( 'draggable', 'true' );
+		expect( componentItem ).not.toHaveAttribute( 'aria-disabled', 'true' );
 	} );
 
 	it( 'should call startDragElementFromPanel with component model and event on drag start', () => {
