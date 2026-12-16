@@ -63,5 +63,9 @@
 
 	.e-onboarding__choose-path-footer {
 		justify-content: end;
+
+		&:has(.e-onboarding__footer-start) {
+			justify-content: space-between;
+		}
 	}
 }

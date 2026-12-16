@@ -1,17 +1,17 @@
 import * as React from 'react';
-import { imagePropTypeUtil } from '@elementor/editor-props';
 import { Grid, Stack } from '@elementor/ui';
 import { type MediaType } from '@elementor/wp-media';
 import { __ } from '@wordpress/i18n';
 
-import { PropKeyProvider, PropProvider, useBoundProp } from '../bound-prop-context';
+import { PropKeyProvider, PropProvider } from '../bound-prop-context';
 import { ControlFormLabel } from '../components/control-form-label';
 import { ControlHeaderActions } from '../components/control-header-location';
 import { ControlLabel } from '../components/control-label';
 import { createControl } from '../create-control';
 import { useUnfilteredFilesUpload } from '../hooks/use-unfiltered-files-upload';
-import { type ControlProps } from '../utils/types';
+import { type ControlProps, type ControlVariant } from '../utils/types';
 import { type AppPromotion } from './app-promotion-trigger';
+import { ImageCompactControl, useImagePropContext } from './image-compact-control';
 import { ImageMediaControl } from './image-media-control';
 import { SelectControl } from './select-control';
 
@@ -19,11 +19,21 @@ type ImageControlProps = Partial< ControlProps > & {
 	sizes: { label: string; value: string }[];
 	label?: string;
 	promotion?: AppPromotion;
+	controlVariant?: ControlVariant;
 };
 
 export const ImageControl = createControl(
-	( { sizes, promotion, label = __( 'Image', 'elementor' ), context }: ImageControlProps ) => {
-		const propContext = useBoundProp( imagePropTypeUtil );
+	( { sizes, promotion, label = __( 'Image', 'elementor' ), context, controlVariant }: ImageControlProps ) => {
+		const propContext = useImagePropContext();
+		const mediaTypes = useImageMediaTypes();
+
+		if ( controlVariant === 'compact' ) {
+			return (
+				<PropProvider { ...propContext }>
+					<ImageCompactControl label={ label } sizes={ sizes } mediaTypes={ mediaTypes } />
+				</PropProvider>
+			);
+		}
 
 		return (
 			<PropProvider { ...propContext }>
@@ -36,7 +46,7 @@ export const ImageControl = createControl(
 							promotion={ promotion }
 						/>
 					</Stack>
-					<ImageSrcControl label={ label } />
+					<ImageSrcControl label={ label } mediaTypes={ mediaTypes } />
 					<Grid container gap={ 1.5 } alignItems="center" flexWrap="nowrap">
 						<Grid item xs={ 6 }>
 							<ControlFormLabel>{ __( 'Resolution', 'elementor' ) }</ControlFormLabel>
@@ -51,10 +61,13 @@ export const ImageControl = createControl(
 	}
 );
 
-const ImageSrcControl = ( { label }: { label: string } ) => {
+const useImageMediaTypes = (): MediaType[] => {
 	const { data: allowSvgUpload } = useUnfilteredFilesUpload();
-	const mediaTypes: MediaType[] = allowSvgUpload ? [ 'image', 'svg' ] : [ 'image' ];
 
+	return allowSvgUpload ? [ 'image', 'svg' ] : [ 'image' ];
+};
+
+const ImageSrcControl = ( { label, mediaTypes }: { label: string; mediaTypes: MediaType[] } ) => {
 	return (
 		<PropKeyProvider bind={ 'src' }>
 			<ImageMediaControl mediaTypes={ mediaTypes } label={ label } />

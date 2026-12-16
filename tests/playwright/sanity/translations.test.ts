@@ -18,7 +18,7 @@ test.describe( 'Test site translation for different languages', () => {
 			await wpAdmin.updateTranslations();
 			await wpAdmin.openNewPage();
 			await editor.closeNavigatorIfOpen();
-			const publishButton = page.locator( 'button.MuiButton-root' ).nth( 1 );
+			const publishButton = page.locator( '.MuiButtonGroup-root button.MuiButton-root' ).first();
 
 			// Assert.
 			await expect( publishButton ).toHaveText( languageObj.buttonText );

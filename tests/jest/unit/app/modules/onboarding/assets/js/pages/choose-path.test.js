@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { OnboardingEventTracking } from 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tracking';
 import ChoosePath from 'elementor/app/modules/onboarding/assets/js/pages/choose-path';
 import { OnboardingContext } from 'elementor/app/modules/onboarding/assets/js/context/context';
 
@@ -22,6 +23,13 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tr
 		sendStepEndState: jest.fn(),
 		sendEventOrStore: jest.fn(),
 		sendThemeMarked: jest.fn(),
+		trackChoosePathViewed: jest.fn(),
+		trackChoosePathBypassed: jest.fn(),
+		trackPathSelected: jest.fn(),
+		trackChoosePathHandoff: jest.fn(),
+		clearSelectedPath: jest.fn(),
+		trackBackClicked: jest.fn(),
+		markChoosePathRevisit: jest.fn(),
 	},
 } ) );
 
@@ -120,6 +128,23 @@ describe( 'ChoosePath page', () => {
 	} );
 
 	it.each( [
+		[ 'choice_after_theme', false, 'chooseFeatures' ],
+		[ 'choice_after_connect', false, 'hello' ],
+		[ 'choice_after_connect', true, 'chooseFeatures' ],
+	] )( 'tracks the bypass with the destination before the guard redirect (%s, Hello active: %s)', ( variant, isHelloThemeActivated, destination ) => {
+		renderPage( { variant, isMcpAvailable: false, showAgentReady: false, isHelloThemeActivated } );
+
+		expect( OnboardingEventTracking.trackChoosePathBypassed ).toHaveBeenCalledTimes( 1 );
+		expect( OnboardingEventTracking.trackChoosePathBypassed ).toHaveBeenCalledWith( destination );
+	} );
+
+	it( 'does not track a bypass when options exist', () => {
+		renderPage( { isMcpAvailable: true } );
+
+		expect( OnboardingEventTracking.trackChoosePathBypassed ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [
 		'choice_after_theme',
 		'choice_after_connect',
 	] )( 'MCP and Agent Readiness leave through the top window (%s)', ( variant ) => {
@@ -159,5 +184,128 @@ describe( 'ChoosePath page', () => {
 		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/account', { replace: true } );
 		expect( screen.queryByText( HEADING ) ).toBeNull();
 		expect( container.textContent ).toBe( '' );
+	} );
+
+	it.each( [
+		[ 'choice_after_theme', 'onboarding/hello' ],
+		[ 'choice_after_connect', 'onboarding/account' ],
+	] )( 'Back goes to the previous step (%s)', ( variant, expected ) => {
+		const { container } = renderPage( { variant } );
+
+		expect( container.querySelector( '.e-onboarding__footer-start' ) ).not.toBeNull();
+
+		fireEvent.click( screen.getByText( 'Back' ) );
+
+		expect( mockNavigate ).toHaveBeenCalledWith( expected );
+	} );
+
+	describe( 'tracking', () => {
+		it( 'tracks the view once per mount, even when context state changes', () => {
+			const { rerender } = renderPage();
+
+			expect( OnboardingEventTracking.trackChoosePathViewed ).toHaveBeenCalledTimes( 1 );
+			expect( OnboardingEventTracking.trackChoosePathViewed ).toHaveBeenCalledWith( expect.objectContaining( { currentStep: 'choosePath' } ) );
+
+			rerender(
+				<OnboardingContext.Provider value={ { state: { isHelloThemeActivated: false, currentStep: 'choosePath', steps: { choosePath: false }, other: 1 }, updateState: jest.fn() } }>
+					<ChoosePath />
+				</OnboardingContext.Provider>,
+			);
+
+			expect( OnboardingEventTracking.trackChoosePathViewed ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'does not track the view when the page redirects away', () => {
+			renderPage( { variant: 'existing' } );
+			renderPage( { isMcpAvailable: false, showAgentReady: false } );
+
+			expect( OnboardingEventTracking.trackChoosePathViewed ).not.toHaveBeenCalled();
+		} );
+
+		it( 'Continue setup tracks path_selected with the next step and no summary', () => {
+			renderPage( { variant: 'choice_after_theme' } );
+
+			fireEvent.click( screen.getByText( CONTINUE_TITLE ) );
+
+			expect( OnboardingEventTracking.trackPathSelected ).toHaveBeenCalledWith( 'continue_setup', 'chooseFeatures' );
+			expect( OnboardingEventTracking.trackChoosePathHandoff ).not.toHaveBeenCalled();
+		} );
+
+		it.each( [
+			[ MCP_TITLE, 'connect_ai_tool', MCP_URL ],
+			[ AGENT_READINESS_TITLE, 'agent_ready', getAgentReadinessUrl( 'choice_after_theme' ) ],
+		] )( '%s card hands off with sendBeacon and navigates after 100ms', ( title, path, url ) => {
+			jest.useFakeTimers();
+			const topWindow = { location: 'initial' };
+			const topSpy = jest.spyOn( window, 'top', 'get' ).mockReturnValue( topWindow );
+
+			renderPage();
+
+			const notPrevented = fireEvent.click( screen.getByText( title ) );
+
+			expect( notPrevented ).toBe( false );
+			expect( OnboardingEventTracking.trackChoosePathHandoff ).toHaveBeenCalledWith( path, { transport: 'sendBeacon', send_immediately: true } );
+			expect( OnboardingEventTracking.sendEventOrStore ).not.toHaveBeenCalledWith( 'EXIT', expect.anything() );
+			expect( topWindow.location ).toBe( 'initial' );
+
+			jest.advanceTimersByTime( 100 );
+
+			expect( topWindow.location ).toBe( url );
+
+			topSpy.mockRestore();
+			jest.useRealTimers();
+		} );
+
+		it.each( [
+			[ 'metaKey', { metaKey: true } ],
+			[ 'ctrlKey', { ctrlKey: true } ],
+			[ 'shiftKey', { shiftKey: true } ],
+			[ 'altKey', { altKey: true } ],
+			[ 'middle button', { button: 1 } ],
+		] )( 'AI card leaves modified clicks to the browser: %s', ( label, eventInit ) => {
+			jest.useFakeTimers();
+			renderPage();
+
+			const notPrevented = fireEvent.click( screen.getByText( MCP_TITLE ), eventInit );
+
+			jest.advanceTimersByTime( 200 );
+
+			expect( notPrevented ).toBe( true );
+			expect( OnboardingEventTracking.trackChoosePathHandoff ).not.toHaveBeenCalled();
+
+			jest.useRealTimers();
+		} );
+
+		it( 'AI card double click hands off only once', () => {
+			jest.useFakeTimers();
+			const topWindow = { location: 'initial' };
+			const topSpy = jest.spyOn( window, 'top', 'get' ).mockReturnValue( topWindow );
+
+			renderPage();
+
+			const card = screen.getByText( MCP_TITLE );
+
+			fireEvent.click( card );
+			const notPrevented = fireEvent.click( card );
+
+			expect( notPrevented ).toBe( false );
+			expect( OnboardingEventTracking.trackChoosePathHandoff ).toHaveBeenCalledTimes( 1 );
+
+			jest.advanceTimersByTime( 100 );
+
+			expect( topWindow.location ).toBe( MCP_URL );
+
+			topSpy.mockRestore();
+			jest.useRealTimers();
+		} );
+
+		it( 'Skip clears the selected path and tracks the skip as choose_path', () => {
+			renderPage();
+
+			fireEvent.click( screen.getByText( 'Skip' ) );
+
+			expect( OnboardingEventTracking.clearSelectedPath ).toHaveBeenCalledTimes( 1 );
+			expect( OnboardingEventTracking.sendEventOrStore ).toHaveBeenCalledWith( 'SKIP', { currentStep: 'choosePath' } );
+		} );
 	} );
 } );
