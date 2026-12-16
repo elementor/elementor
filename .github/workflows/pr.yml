@@ -66,6 +66,8 @@ jobs:
       full_run: ${{ steps.full_run.outputs.full_run }}
       phpunit_targets: ${{ steps.phpunit_targets.outputs.test_paths }}
       playwright: ${{ steps.filter.outputs.playwright }}
+      playwright_mode: ${{ steps.playwright_targets.outputs.mode }}
+      playwright_test_paths: ${{ steps.playwright_targets.outputs.test_paths }}
       composer: ${{ steps.filter.outputs.composer }}
       plugin_check: ${{ steps.plugin_check_files.outputs.plugin_check }}
       plugin_check_files: ${{ steps.plugin_check_files.outputs.plugin_check_files }}
@@ -166,6 +168,12 @@ jobs:
           CHANGED_FILES: ${{ steps.filter.outputs.php_files }}
           FULL_RUN: ${{ steps.full_run.outputs.full_run }}
         run: node .github/scripts/resolve-phpunit-targets.mjs
+      - name: Resolve Playwright targets
+        id: playwright_targets
+        env:
+          CHANGED_FILES: ${{ steps.filter.outputs.playwright_files }}
+          FULL_RUN: ${{ steps.full_run.outputs.full_run }}
+        run: node .github/scripts/resolve-playwright-targets.mjs
       - name: Resolve Plugin Check files
         id: plugin_check_files
         env:
@@ -709,6 +717,8 @@ jobs:
       pull_request_number: ${{ github.event.pull_request.number }}
       build_report: false
       run_plugin_tester: false
+      mode: ${{ needs.detect-changes.outputs.playwright_mode }}
+      test_paths: ${{ needs.detect-changes.outputs.playwright_test_paths }}
 
   allure-report:
     name: Allure report

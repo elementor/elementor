@@ -5,7 +5,7 @@ import WpAdminPage from '../../../pages/wp-admin-page';
 import widgets from '../../../enums/widgets';
 import { wpCli } from '../../../assets/wp-cli';
 
-test.describe( 'Container tests #1 @container', () => {
+test.describe( 'Container tests #1 @container @sanity', () => {
 	test.beforeAll( async () => {
 		await wpCli( 'wp elementor experiments activate container' );
 	} );

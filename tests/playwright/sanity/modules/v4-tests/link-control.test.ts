@@ -49,7 +49,7 @@ const testData = [
 	},
 ];
 
-test.describe( 'Link control tests @v4-tests', () => {
+test.describe( 'Link control tests @v4-tests @sanity', () => {
 	test( 'Link sanitization tests', async ( { page, apiRequests }, testInfo ) => {
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 		const editor = await wpAdmin.openNewPage();
