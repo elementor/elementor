@@ -24,6 +24,8 @@ use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Scripts;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Styles_Registrar;
 use Elementor\Plugin;
 
@@ -39,7 +41,8 @@ class Module extends BaseModule {
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
 	];
-	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
+	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
+	const EDITOR_KEYWORDS_KEY = 'keywords';
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];
 	const INSERTABLE_KEY = 'insertable';
@@ -120,6 +123,8 @@ class Module extends BaseModule {
 		( new Site_Widgets_Visibility() )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
 		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
+		( new Widget_Render_Settings( $this->get_core_widgets() ) )->register_hooks();
+		( new Widget_Scripts( $this->get_core_widgets() ) )->register_hooks();
 
 		add_filter(
 			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,
@@ -273,6 +278,7 @@ class Module extends BaseModule {
 		return array_map(
 			fn ( array $definition ) => array_merge(
 				array_intersect_key( Repeaters::with_prototypes( $definition ), $keys ),
+				$this->build_editor_keywords( $definition ),
 				[
 					self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ),
 					self::INSERTABLE_KEY => self::can_insert( $definition ),
@@ -280,6 +286,12 @@ class Module extends BaseModule {
 			),
 			$this->get_registry()->all()
 		);
+	}
+
+	private function build_editor_keywords( array $definition ): array {
+		$keywords = $this->get_core_widgets()->get_keywords( $definition['id'] );
+
+		return empty( $keywords ) ? [] : [ self::EDITOR_KEYWORDS_KEY => $keywords ];
 	}
 
 	/**

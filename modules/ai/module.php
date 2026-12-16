@@ -25,6 +25,8 @@ class Module extends BaseModule {
 
 	const AI_PANEL_PACKAGE = 'editor-angie-panel';
 
+	const AI_CONSENT_PACKAGE = 'ai-consent';
+
 	const AI_ENTRY_POINTS_PACKAGE = 'editor-angie-entry-points';
 
 	const AI_SITE_CONSENT_OPTION = 'angie_external_scripts_consent';
@@ -71,6 +73,8 @@ class Module extends BaseModule {
 		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ) {
 			$connect_module->register_app( 'ai', Ai::get_class_name() );
 		} );
+
+		add_action( 'rest_api_init', fn() => ( new Angie_Session_Token() )->register_route() );
 
 		add_action( 'elementor/editor/v2/scripts/enqueue', function() {
 			Utils::print_js_config(
@@ -245,16 +249,40 @@ class Module extends BaseModule {
 
 		self::migrate_legacy_user_ai_consent();
 
+		$angie_connect_config = $this->get_angie_connect_config();
+
 		Utils::print_js_config( 'elementor-v2-editor-angie', 'elementorEditorAngie', [
 			'isAngiePluginActive' => Hints::is_plugin_active( 'angie' ),
 			// Intentionally coupled to Show AI (ED-26336): entry points and the abilities reader follow elementor_enable_ai.
 			'showEntryPoints' => $this->is_ai_enabled(),
 			'isExperimentActive' => true,
 			'hasConsent' => self::has_site_consent() && self::has_valid_user_ai_consent(),
+			'hasSiteConsent' => self::has_site_consent(),
 			'isUserDisabled' => self::is_current_user_ai_disabled(),
 			'isBlockedBySite' => self::is_ai_blocked_by_site(),
 			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
+			'canSaveSiteConsent' => current_user_can( 'manage_options' ),
+			'isDebug' => Utils::is_elementor_debug(),
+			'isConnected' => $angie_connect_config['isConnected'],
+			'connectUrl' => $angie_connect_config['connectUrl'],
 		] );
+	}
+
+	public function get_angie_connect_config(): array {
+		$connect = Plugin::$instance->common->get_component( 'connect' );
+		$app = $connect ? $connect->get_app( 'ai' ) : null;
+
+		if ( ! $app ) {
+			return [
+				'isConnected' => false,
+				'connectUrl' => '',
+			];
+		}
+
+		return [
+			'isConnected' => $app->is_connected(),
+			'connectUrl' => $this->get_ai_connect_url( 'angie-panel' ),
+		];
 	}
 
 	private function register_ai_in_panels_experiment(): void {
@@ -268,6 +296,7 @@ class Module extends BaseModule {
 
 		$packages[] = self::AI_FLOATING_PANELS_PACKAGE;
 		$packages[] = self::AI_PACKAGE;
+		$packages[] = self::AI_CONSENT_PACKAGE;
 		$packages[] = self::AI_PANEL_PACKAGE;
 		$packages[] = self::AI_ENTRY_POINTS_PACKAGE;
 
@@ -466,11 +495,11 @@ class Module extends BaseModule {
 		return Plugin::$instance->common->get_component( 'connect' )->get_app( 'ai' );
 	}
 
-	private function get_ai_connect_url() {
+	private function get_ai_connect_url( string $utm_source = 'ai-popup' ) {
 		$app = $this->get_ai_app();
 
 		return $app->get_admin_url( 'authorize', [
-			'utm_source' => 'ai-popup',
+			'utm_source' => $utm_source,
 			'utm_campaign' => 'connect-account',
 			'utm_medium' => 'wp-dash',
 			'source' => 'generic',

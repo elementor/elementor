@@ -213,7 +213,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		}
 	}
 
-	public function test_default_content__products_entry_enables_submenu_when_unlocked() {
+	public function test_default_content__services_entry_enables_submenu_when_unlocked() {
 		// Arrange.
 		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
 		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
@@ -408,7 +408,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$entries = $children[0]['elements'];
 		$this->assertCount( 4, $entries );
 		$this->assertSame(
-			[ 'Home', 'Products', 'About', 'Contact' ],
+			[ 'Home', 'Services', 'About', 'Contact' ],
 			array_map( fn( $entry ) => $entry['editor_settings']['title'], $entries )
 		);
 
@@ -456,7 +456,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		foreach ( $xpath->query( '//nav/ul/li/span' ) as $span ) {
 			$texts[] = trim( $span->textContent );
 		}
-		$this->assertSame( [ 'Home', 'Products', 'About', 'Contact' ], $texts );
+		$this->assertSame( [ 'Home', 'Services', 'About', 'Contact' ], $texts );
 
 	}
 
@@ -619,6 +619,94 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertSame( 'tablet', $schema['collapse-breakpoint']->get_default()['value'] );
 		$this->assertSame( 'one-per-level', $schema['collapsed-submenus']->get_default()['value'] );
 		$this->assertSame( 'overlay', $schema['collapsed-position']->get_default()['value'] );
+	}
+
+	public function test_content_section__menu_name_comes_before_menu_items() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$content = $this->get_section( 'content' );
+
+		// Assert.
+		$items = $content['value']['items'];
+
+		$this->assertSame( 'menu-name', $items[0]['value']['bind'] );
+		$this->assertSame( 'menu-items', $items[1]['value']['type'] );
+	}
+
+	public function test_menu_settings__without_pro_holds_only_the_collapsed_menu_group() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$groups = $this->get_section( 'menu-settings' )['value']['items'];
+
+		// Assert.
+		$this->assertSame( [ 'Collapsed Menu' ], array_map( fn( $group ) => $group['value']['label'], $groups ) );
+		$this->assertSame(
+			[
+				'collapse-breakpoint' => 'Collapse at',
+				'collapsed-submenus' => 'Submenu behavior',
+				'collapsed-position' => 'Menu position',
+			],
+			$this->get_group_labels( $groups[0] )
+		);
+	}
+
+	public function test_menu_settings__with_the_pro_submenu_adds_the_submenus_group_first() {
+		// Arrange.
+		add_action(
+			'elementor/elements/elements_registered',
+			fn ( $elements_manager ) => $elements_manager->register_element_type( new class() extends \Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Item\Atomic_Menu_Item {
+				public static function get_type() {
+					return 'e-menu-submenu';
+				}
+			} )
+		);
+
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$groups = $this->get_section( 'menu-settings' )['value']['items'];
+
+		// Assert.
+		$this->assertSame( [ 'Submenus', 'Collapsed Menu' ], array_map( fn( $group ) => $group['value']['label'], $groups ) );
+		$this->assertSame( [ 'open-submenus-on' => 'Open on' ], $this->get_group_labels( $groups[0] ) );
+	}
+
+	public function test_menu_item_controls__submenu_section_with_sentence_case_toggle() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$sections = json_decode( wp_json_encode( $this->get_config( 'e-menu-item' )['atomic_controls'] ), true );
+
+		// Assert.
+		$this->assertSame( [ 'Submenu', 'Settings' ], array_map( fn( $section ) => $section['value']['label'], $sections ) );
+		$this->assertSame( 'Enable submenu', $sections[0]['value']['items'][0]['value']['label'] );
+	}
+
+	private function get_section( string $id ): array {
+		$sections = json_decode( wp_json_encode( $this->get_config( 'e-menu' )['atomic_controls'] ), true );
+
+		foreach ( $sections as $section ) {
+			if ( $id === $section['value']['id'] ) {
+				return $section;
+			}
+		}
+
+		$this->fail( "Section {$id} not found." );
+	}
+
+	private function get_group_labels( array $group ): array {
+		$labels = [];
+
+		foreach ( $group['value']['items'] as $control ) {
+			$labels[ $control['value']['bind'] ] = $control['value']['label'];
+		}
+
+		return $labels;
 	}
 
 	public function test_default_collapse_breakpoint_is_tablet_or_the_lowest_active_one() {

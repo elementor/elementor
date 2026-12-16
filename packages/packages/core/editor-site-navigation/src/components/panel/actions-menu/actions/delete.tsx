@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { useState } from 'react';
 import { __useActiveDocument as useActiveDocument } from '@elementor/editor-documents';
 import { TrashIcon } from '@elementor/icons';
 import {
@@ -14,14 +13,19 @@ import {
 } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { postTypesMap } from '../../../../api/post';
+import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { usePostActions } from '../../../../hooks/use-posts-actions';
 import { type Post } from '../../../../types';
 import ActionMenuItem from '../action-menu-item';
 
-export default function Delete( { post }: { post: Post } ) {
-	const [ isDialogOpen, setIsDialogOpen ] = useState( false );
+type DeleteProps = {
+	post: Post;
+	closeMenu: () => void;
+	onRequestDelete: () => void;
+};
+
+export default function Delete( { post, closeMenu, onRequestDelete }: DeleteProps ) {
 	const activeDocument = useActiveDocument();
 
 	const isPostActive = activeDocument?.id === post.id;
@@ -30,29 +34,23 @@ export default function Delete( { post }: { post: Post } ) {
 	const isDisabled = ! userCanDelete || post.isHome || isPostActive;
 
 	return (
-		<>
-			<ActionMenuItem
-				title={ __( 'Delete', 'elementor' ) }
-				icon={ TrashIcon }
-				MenuItemProps={ {
-					disabled: isDisabled,
-					onClick: () => setIsDialogOpen( true ),
-					sx: { '&:hover': { color: 'error.main' } },
-				} }
-			/>
-
-			{ isDialogOpen && <DeleteDialog post={ post } setIsDialogOpen={ setIsDialogOpen } /> }
-		</>
+		<ActionMenuItem
+			title={ __( 'Delete', 'elementor' ) }
+			icon={ TrashIcon }
+			MenuItemProps={ {
+				disabled: isDisabled,
+				onClick: () => {
+					// The dialog lives outside the menu, so closing the menu doesn't unmount it.
+					onRequestDelete();
+					closeMenu();
+				},
+				sx: { '&:hover': { color: 'error.main' } },
+			} }
+		/>
 	);
 }
 
-function DeleteDialog( {
-	post,
-	setIsDialogOpen,
-}: {
-	post: Post;
-	setIsDialogOpen: React.Dispatch< React.SetStateAction< boolean > >;
-} ) {
+export function DeleteDialog( { post, onClose }: { post: Post; onClose: () => void } ) {
 	const { type } = usePostListContext();
 	const { deletePost } = usePostActions( type );
 	const { setError } = usePostListContext();
@@ -60,14 +58,15 @@ function DeleteDialog( {
 	/* translators: %s: Post title. */
 	const dialogTitle = sprintf( __( 'Delete "%s"?', 'elementor' ), post.title.rendered );
 
-	const dialogBody = postTypesMap[ type ].deleteDialogBody;
+	const dialogBody = getSiteContentType( type ).messages.deleteDialogBody;
 
 	const deletePage = async () => {
 		try {
 			await deletePost.mutateAsync( post.id );
+			onClose();
 		} catch {
 			setError();
-			setIsDialogOpen( false );
+			onClose();
 		}
 	};
 
@@ -76,7 +75,7 @@ function DeleteDialog( {
 			return;
 		}
 
-		setIsDialogOpen( false );
+		onClose();
 	};
 
 	return (
