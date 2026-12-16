@@ -10,8 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Code_Effect_Defaults {
-	const TYPE = 'in';
-
 	public static function fill( array $plain_item ): array {
 		$animation = $plain_item['animation'] ?? null;
 
@@ -21,7 +19,7 @@ class Code_Effect_Defaults {
 
 		$plain_item['trigger'] = $plain_item['trigger'] ?? Presets::DEFAULT_CODE_EFFECT_TRIGGER;
 		$plain_item['animation'] = $animation + [
-			'type' => self::TYPE,
+			'type' => Presets::DEFAULT_TYPE,
 			'timing_config' => [
 				'duration' => self::time_size( Presets::DEFAULT_DURATION ),
 				'delay' => self::time_size( Presets::DEFAULT_DELAY ),

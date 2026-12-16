@@ -12,6 +12,7 @@ use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Props\Code_Effect_Option_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
@@ -156,21 +157,20 @@ class Interactions_Applier {
 			$stored_item = null;
 
 			if ( $this->is_code_effect_item( $plain_item ) ) {
-				$plain_item = Code_Effect_Defaults::fill( $plain_item );
+				$prepared = $this->prepare_code_effect_item( $plain_item, (int) $item_index, $config_id, $warnings );
 
-				if ( $this->reject_invalid_code_effect_plain_item( $plain_item, (int) $item_index, $config_id, $warnings ) ) {
+				if ( null === $prepared ) {
 					continue;
 				}
 
-				$plain_item = $this->selected_resolver->resolve( $plain_item, (int) $item_index, $config_id, $warnings );
-				$stored_item = $this->find_stored_code_effect_item( $plain_item );
+				[ $plain_item, $stored_item ] = $prepared;
 			}
 
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
 			$incoming_resolved = $resolved;
 
 			if ( null !== $resolved && null !== $stored_item && ! ( $this->can_author_code_effects )() ) {
-				$resolved = $this->with_stored_options( $resolved, $stored_item );
+				$resolved = $this->with_editable_values_only( $resolved, $stored_item );
 			}
 
 			if ( null === $resolved || ! $prop_type->validate( $resolved ) ) {
@@ -196,12 +196,29 @@ class Interactions_Applier {
 		return $built;
 	}
 
-	private function with_stored_options( array $resolved, array $stored_item ): array {
-		$stored_options = Stored_Code_Effects::get_code_effect( $stored_item )['value']['options'] ?? null;
+	private function prepare_code_effect_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): ?array {
+		$plain_item = Code_Effect_Defaults::fill( $plain_item );
 
-		if ( is_array( $stored_options ) && isset( $resolved['value']['animation']['value']['code_effect']['value'] ) ) {
-			$resolved['value']['animation']['value']['code_effect']['value']['options'] = $stored_options;
+		if ( $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $warnings ) ) {
+			return null;
 		}
+
+		$plain_item = $this->selected_resolver->resolve( $plain_item, $item_index, $config_id, $warnings );
+
+		return [ $plain_item, $this->find_stored_code_effect_item( $plain_item ) ];
+	}
+
+	private function with_editable_values_only( array $resolved, array $stored_item ): array {
+		$incoming_code_effect = $resolved['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? null;
+
+		if ( ! is_array( $incoming_code_effect ) ) {
+			return $resolved;
+		}
+
+		$resolved['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge(
+			Stored_Code_Effects::get_code_effect( $stored_item ),
+			$incoming_code_effect
+		);
 
 		return $resolved;
 	}
