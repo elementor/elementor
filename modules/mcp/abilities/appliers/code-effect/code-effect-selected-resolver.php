@@ -13,16 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Code_Effect_Selected_Resolver {
 
-	/** @var array<string, array> */
-	private array $stored_code_effects;
+	private Closure $get_stored_code_effects;
 
 	private Closure $can_author_code_effects;
 
 	/**
-	 * @param array<string, array> $stored_code_effects
+	 * @param Closure(): array<string, array> $get_stored_code_effects
 	 */
-	public function __construct( array $stored_code_effects, Closure $can_author_code_effects ) {
-		$this->stored_code_effects = $stored_code_effects;
+	public function __construct( Closure $get_stored_code_effects, Closure $can_author_code_effects ) {
+		$this->get_stored_code_effects = $get_stored_code_effects;
 		$this->can_author_code_effects = $can_author_code_effects;
 	}
 
@@ -34,7 +33,7 @@ class Code_Effect_Selected_Resolver {
 		}
 
 		$interaction_id = $plain_item['interaction_id'] ?? null;
-		$stored_item = is_string( $interaction_id ) ? ( $this->stored_code_effects[ $interaction_id ] ?? null ) : null;
+		$stored_item = is_string( $interaction_id ) ? ( ( $this->get_stored_code_effects )()[ $interaction_id ] ?? null ) : null;
 
 		$plain_item['animation']['code_effect']['selected'] = is_array( $stored_item )
 			? $this->resolve_existing_selected( $code_effect, $stored_item, $item_index, $config_id, $warnings )
@@ -51,7 +50,7 @@ class Code_Effect_Selected_Resolver {
 		Warnings_Bag $warnings
 	): int {
 		if ( ! ( $this->can_author_code_effects )() ) {
-			return $this->resolve_by_stored_order( $code_effect, $stored_item );
+			return $this->resolve_by_stored_order( $code_effect, $stored_item, $item_index, $config_id, $warnings );
 		}
 
 		if ( is_int( $code_effect['selected'] ?? null ) ) {
@@ -88,7 +87,13 @@ class Code_Effect_Selected_Resolver {
 		return Code_Effect_Prop_Type::DEFAULT_SELECTED;
 	}
 
-	private function resolve_by_stored_order( array $code_effect, array $stored_item ): int {
+	private function resolve_by_stored_order(
+		array $code_effect,
+		array $stored_item,
+		int $item_index,
+		string $config_id,
+		Warnings_Bag $warnings
+	): int {
 		$stored_selected = $this->stored_selected_index( $stored_item );
 		$incoming_selected = $code_effect['selected'] ?? null;
 
@@ -99,7 +104,20 @@ class Code_Effect_Selected_Resolver {
 		$selected_name = $this->option_name_at( $this->plain_options_list( $code_effect ), $incoming_selected );
 		$stored_index = $this->index_of_option_name( $selected_name, $this->stored_options_list( $stored_item ), $incoming_selected );
 
-		return false === $stored_index ? $stored_selected : $stored_index;
+		if ( false !== $stored_index ) {
+			return $stored_index;
+		}
+
+		$warnings->add(
+			'code_effect_selected_option_unavailable',
+			sprintf(
+				'Interaction at index %d: the requested code effect option is not among the stored options, and options cannot be changed without the unfiltered_html capability; the selected option was left unchanged.',
+				$item_index
+			),
+			$config_id
+		);
+
+		return $stored_selected;
 	}
 
 	private function resolve_new_selected(

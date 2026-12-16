@@ -797,7 +797,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 					null,
 					null,
 					null,
-					Stored_Code_Effects::collect( $document )
+					fn() => Stored_Code_Effects::collect( $document )
 				);
 				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree )['warnings'] );
 

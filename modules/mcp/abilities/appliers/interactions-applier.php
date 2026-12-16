@@ -37,7 +37,8 @@ class Interactions_Applier {
 
 	private Closure $can_author_code_effects;
 
-	private array $stored_code_effects;
+	/** @var array<string, array>|Closure */
+	private $stored_code_effects;
 
 	private Code_Effect_Selected_Resolver $selected_resolver;
 
@@ -46,14 +47,14 @@ class Interactions_Applier {
 		?Closure $is_code_interactions_active = null,
 		?Closure $get_item_warnings = null,
 		?Closure $can_author_code_effects = null,
-		array $stored_code_effects = []
+		$stored_code_effects = []
 	) {
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
 		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id, ?array $stored_item ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id, $stored_item );
 		$this->stored_code_effects = $stored_code_effects;
 		$this->can_author_code_effects = $can_author_code_effects ?? fn() => Code_Effect_Authoring::can_author();
-		$this->selected_resolver = new Code_Effect_Selected_Resolver( $this->stored_code_effects, $this->can_author_code_effects );
+		$this->selected_resolver = new Code_Effect_Selected_Resolver( fn() => $this->get_stored_code_effects(), $this->can_author_code_effects );
 	}
 
 	/**
@@ -157,13 +158,17 @@ class Interactions_Applier {
 			$stored_item = null;
 
 			if ( $this->is_code_effect_item( $plain_item ) ) {
-				$prepared = $this->prepare_code_effect_item( $plain_item, (int) $item_index, $config_id, $warnings );
+				[ $prepared_item, $stored_item ] = $this->prepare_code_effect_item( $plain_item, (int) $item_index, $config_id, $warnings );
 
-				if ( null === $prepared ) {
+				if ( null === $prepared_item ) {
+					if ( null !== $stored_item ) {
+						$built[ $item_index ] = $stored_item;
+					}
+
 					continue;
 				}
 
-				[ $plain_item, $stored_item ] = $prepared;
+				$plain_item = $prepared_item;
 			}
 
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
@@ -196,16 +201,27 @@ class Interactions_Applier {
 		return $built;
 	}
 
-	private function prepare_code_effect_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): ?array {
+	private function prepare_code_effect_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): array {
 		$plain_item = Code_Effect_Defaults::fill( $plain_item );
+		$stored_item = $this->find_stored_code_effect_item( $plain_item );
 
-		if ( $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $warnings ) ) {
-			return null;
+		if ( ! $this->discards_incoming_options( $stored_item ) && $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $stored_item, $warnings ) ) {
+			return [ null, $stored_item ];
 		}
 
-		$plain_item = $this->selected_resolver->resolve( $plain_item, $item_index, $config_id, $warnings );
+		return [ $this->selected_resolver->resolve( $plain_item, $item_index, $config_id, $warnings ), $stored_item ];
+	}
 
-		return [ $plain_item, $this->find_stored_code_effect_item( $plain_item ) ];
+	private function discards_incoming_options( ?array $stored_item ): bool {
+		return null !== $stored_item && ! ( $this->can_author_code_effects )();
+	}
+
+	private function get_stored_code_effects(): array {
+		if ( $this->stored_code_effects instanceof Closure ) {
+			$this->stored_code_effects = ( $this->stored_code_effects )();
+		}
+
+		return $this->stored_code_effects;
 	}
 
 	private function with_editable_values_only( array $resolved, array $stored_item ): array {
@@ -341,7 +357,7 @@ class Interactions_Applier {
 			return null;
 		}
 
-		$stored_item = $this->stored_code_effects[ $interaction_id ] ?? null;
+		$stored_item = $this->get_stored_code_effects()[ $interaction_id ] ?? null;
 
 		return is_array( $stored_item ) ? $stored_item : null;
 	}
@@ -350,6 +366,7 @@ class Interactions_Applier {
 		array $plain_item,
 		int $item_index,
 		string $config_id,
+		?array $stored_item,
 		Warnings_Bag $warnings
 	): bool {
 		$options = $plain_item['animation']['code_effect']['options'] ?? [];
@@ -360,10 +377,11 @@ class Interactions_Applier {
 			$warnings->add(
 				'code_effect_options_count',
 				sprintf(
-					'Interaction at index %d was not saved: code_effect options must contain between %d and %d items.',
+					'Interaction at index %d was not saved: code_effect options must contain between %d and %d items. %s',
 					$item_index,
 					Code_Effect_Options_Prop_Type::MIN_OPTIONS,
-					Code_Effect_Options_Prop_Type::MAX_OPTIONS
+					Code_Effect_Options_Prop_Type::MAX_OPTIONS,
+					$this->rejection_outcome( $stored_item )
 				),
 				$config_id
 			);
@@ -378,9 +396,11 @@ class Interactions_Applier {
 				$warnings->add(
 					'code_effect_option_name_invalid',
 					sprintf(
-						'Interaction at index %d was not saved: code effect option %d has an invalid name.',
+						'Interaction at index %d was not saved: code effect option %d has an invalid name. A name must be a non-empty single-line string of at most %d characters. %s',
 						$item_index,
-						$option_index
+						$option_index,
+						Code_Effect_Option_Prop_Type::MAX_NAME_LENGTH,
+						$this->rejection_outcome( $stored_item )
 					),
 					$config_id
 				);
@@ -390,6 +410,10 @@ class Interactions_Applier {
 		}
 
 		return false;
+	}
+
+	private function rejection_outcome( ?array $stored_item ): string {
+		return null === $stored_item ? 'No interaction was created.' : 'The existing interaction was kept unchanged.';
 	}
 
 	private function is_valid_code_effect_option_name( $name ): bool {
