@@ -5,6 +5,7 @@ import { fireEvent, screen } from '@testing-library/react';
 
 import { useBoundProp } from '../../bound-prop-context';
 import { type ControlHeaderProps, injectIntoControlHeader } from '../../components/control-header-location';
+import { useControlActionsTarget } from '../../control-actions/control-actions-target';
 import { initControlHeader } from '../../control-header/init';
 import { ImageControl } from '../image-control';
 import { ImageMediaControl } from '../image-media-control';
@@ -207,6 +208,56 @@ describe( 'ImageControl', () => {
 		} );
 	} );
 } );
+
+describe( 'ImageControl floating bar target', () => {
+	afterEach( () => {
+		jest.resetAllMocks();
+	} );
+
+	it( 'should describe the whole image to the floating bar of its src', () => {
+		// Arrange.
+		jest.mocked( ImageMediaControl ).mockImplementation( MockTargetProbe );
+
+		const props = {
+			bind: 'image',
+			setValue: jest.fn(),
+			propType,
+			value: {
+				$$type: 'image',
+				value: { size: 'medium', src: { $$type: 'image-src', value: { id: 1, url: null } } },
+			},
+		};
+
+		// Act.
+		renderControl( <ImageControl sizes={ sizes } />, props );
+
+		// Assert.
+		expect( screen.getByText( 'inner bind: src' ) ).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				`target: ${ JSON.stringify( { controlType: 'image', bind: 'image', path: [ 'image' ] } ) }`
+			)
+		).toBeInTheDocument();
+	} );
+} );
+
+const MockTargetProbe = () => {
+	const { bind } = useBoundProp();
+	const target = useControlActionsTarget();
+
+	return (
+		<>
+			<span>{ `inner bind: ${ bind }` }</span>
+			<span>
+				{ `target: ${ JSON.stringify( {
+					controlType: target?.controlType,
+					bind: target?.bind,
+					path: target?.path,
+				} ) }` }
+			</span>
+		</>
+	);
+};
 
 const MockImageMediaControl = () => {
 	const { setValue, bind } = useBoundProp();

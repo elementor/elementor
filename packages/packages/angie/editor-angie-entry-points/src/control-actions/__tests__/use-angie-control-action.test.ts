@@ -105,6 +105,23 @@ describe( 'useAngieControlAction', () => {
 		expect( sendPromptToAngie ).not.toHaveBeenCalled();
 	} );
 
+	it( 'is hidden when Angie entry points are off', () => {
+		// Arrange
+		jest.mocked( useControlActionsTarget ).mockReturnValue( {
+			elementId: ELEMENT_ID,
+			controlType: 'inline-editing',
+			bind: 'title',
+			path: [ 'title' ],
+		} );
+		window.elementorEditorAngie = { showEntryPoints: false };
+
+		// Act
+		const { result } = renderHook( () => useAngieControlAction() );
+
+		// Assert
+		expect( result.current.visible ).toBe( false );
+	} );
+
 	it( 'is hidden when no element is known', () => {
 		// Arrange
 		jest.mocked( useControlActionsTarget ).mockReturnValue( {
