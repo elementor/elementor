@@ -1,11 +1,31 @@
-import { Page, TestInfo } from '@playwright/test';
+import { errors, Page, TestInfo } from '@playwright/test';
 import ApiRequests from '../../../assets/api-requests';
+import EditorPage from '../../../pages/editor-page';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import { timeouts } from '../../../config/timeouts';
 
-export const getInSettingsTab = async ( page: Page, testInfo: TestInfo, apiRequests: ApiRequests, innerPanel: string, styleguideOpen: boolean ) => {
+const openEditorPage = async ( wpAdmin: WpAdminPage, retryOnTimeout: boolean ): Promise<EditorPage> => {
+	try {
+		return await wpAdmin.openNewPage();
+	} catch ( error ) {
+		if ( ! retryOnTimeout || ! ( error instanceof errors.TimeoutError ) ) {
+			throw error;
+		}
+
+		return await wpAdmin.openNewPage();
+	}
+};
+
+export const getInSettingsTab = async (
+	page: Page,
+	testInfo: TestInfo,
+	apiRequests: ApiRequests,
+	innerPanel: string,
+	styleguideOpen: boolean,
+	retryEditorOpenOnTimeout: boolean = false,
+) => {
 	const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
-	const editor = await wpAdmin.openNewPage();
+	const editor = await openEditorPage( wpAdmin, retryEditorOpenOnTimeout );
 	page.setDefaultTimeout( timeouts.longAction );
 
 	await page.evaluate( ( isOpen ) => $e.run( 'document/elements/settings', {

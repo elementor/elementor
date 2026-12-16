@@ -22,7 +22,7 @@ test.describe( 'Styleguide Preview tests @styleguide_image_link', () => {
 
 	test( 'Change color title', async ( { page, apiRequests }, testInfo ) => {
 		// Arrange.
-		const { editor } = await getInSettingsTab( page, testInfo, apiRequests, 'global-colors', true );
+		const { editor } = await getInSettingsTab( page, testInfo, apiRequests, 'global-colors', true, true );
 
 		const input = page.locator( '.elementor-repeater-fields' ).nth( 1 );
 
