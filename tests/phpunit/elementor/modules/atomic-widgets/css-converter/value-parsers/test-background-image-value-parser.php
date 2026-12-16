@@ -99,11 +99,38 @@ class Test_Background_Image_Value_Parser extends TestCase {
 		$this->assertSame( 'center center', $overlay['value']['positions']['value'] );
 	}
 
-	public function test_parse__linear_gradient_with_direction_keyword_declines() {
+	/**
+	 * @dataProvider linear_direction_keywords
+	 */
+	public function test_parse__linear_gradient_direction_keyword_maps_to_angle( string $keyword, float $expected_angle ) {
 		// Act.
-		$result = Background_Image_Value_Parser::parse( 'linear-gradient(to right, #ffffff, #000000)' );
+		$result = Background_Image_Value_Parser::parse( "linear-gradient(to {$keyword}, #ffffff, #000000)" );
 
-		// Assert: `to right` direction keywords are not supported.
+		// Assert.
+		$this->assertCount( 1, $result );
+		$this->assertSame( $expected_angle, $result[0]['value']['angle']['value'] );
+	}
+
+	public function linear_direction_keywords(): array {
+		return [
+			'to top' => [ 'top', 0.0 ],
+			'to right' => [ 'right', 90.0 ],
+			'to bottom' => [ 'bottom', 180.0 ],
+			'to left' => [ 'left', 270.0 ],
+			'to top right' => [ 'top right', 45.0 ],
+			'to bottom right' => [ 'bottom right', 135.0 ],
+			'to bottom left' => [ 'bottom left', 225.0 ],
+			'to top left' => [ 'top left', 315.0 ],
+			'corner keywords in reverse order' => [ 'right top', 45.0 ],
+			'extra whitespace is ignored' => [ '  right   top  ', 45.0 ],
+		];
+	}
+
+	public function test_parse__linear_gradient_with_invalid_direction_declines() {
+		// Act.
+		$result = Background_Image_Value_Parser::parse( 'linear-gradient(to sideways, #ffffff, #000000)' );
+
+		// Assert.
 		$this->assertNull( $result );
 	}
 

@@ -138,8 +138,15 @@ class Background_Image_Value_Parser {
 		if ( preg_match( '/^(-?\d+(?:\.\d+)?)deg$/i', $first, $m ) ) {
 			$angle = (float) $m[1];
 			$stop_start = 1;
-		} elseif ( 0 === strpos( strtolower( $first ), 'to ' ) ) {
-			return false;
+		} elseif ( preg_match( '/^to\s+(.+)$/i', $first, $m ) ) {
+			$direction_angle = self::direction_keyword_to_angle( $m[1] );
+
+			if ( null === $direction_angle ) {
+				return false;
+			}
+
+			$angle = $direction_angle;
+			$stop_start = 1;
 		}
 
 		$stops = self::parse_color_stops( array_slice( $tokens, $stop_start ) );
@@ -160,6 +167,31 @@ class Background_Image_Value_Parser {
 		return Background_Gradient_Overlay_Prop_Type::generate( $value );
 	}
 
+	/**
+	 * Maps a CSS `to <side>` keyword pair to the equivalent gradient angle.
+	 * 0deg points to the top, 90deg to the right, 180deg to the bottom, 270deg to the left.
+	 *
+	 * @return float|null
+	 */
+	private static function direction_keyword_to_angle( string $keywords ) {
+		$keywords = preg_replace( '/\s+/', ' ', strtolower( trim( $keywords ) ) );
+		$angles = [
+			'top' => 0.0,
+			'top right' => 45.0,
+			'right top' => 45.0,
+			'right' => 90.0,
+			'bottom right' => 135.0,
+			'right bottom' => 135.0,
+			'bottom' => 180.0,
+			'bottom left' => 225.0,
+			'left bottom' => 225.0,
+			'left' => 270.0,
+			'top left' => 315.0,
+			'left top' => 315.0,
+		];
+
+		return $angles[ $keywords ] ?? null;
+	}
 	/**
 	 * @return array|false
 	 */
