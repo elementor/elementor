@@ -7,6 +7,7 @@ import { __ } from '@wordpress/i18n';
 import { AngieTopBar } from './angie-top-bar';
 
 type AngieConnectPanelProps = {
+	autoTrigger?: boolean;
 	connectUrl: string;
 	onClose?: () => void;
 	onConnected: () => void;
@@ -15,6 +16,7 @@ type AngieConnectPanelProps = {
 const ICON_BADGE_SIZE = 56;
 
 type ElementorConnectOptions = {
+	popup?: boolean | { width?: number; height?: number };
 	success: () => void;
 	error: () => void;
 };
@@ -29,24 +31,64 @@ type JQueryStaticWithConnect = {
 	};
 };
 
-export function AngieConnectPanel( { connectUrl, onClose, onConnected }: AngieConnectPanelProps ) {
+export function AngieConnectPanel( {
+	autoTrigger = false,
+	connectUrl,
+	onClose,
+	onConnected,
+}: AngieConnectPanelProps ) {
 	const connectButtonRef = useRef< HTMLAnchorElement | null >( null );
+	const hasAutoTriggeredRef = useRef( false );
+	const hasConnectedRef = useRef( false );
+	const onConnectedRef = useRef( onConnected );
 	const [ hasError, setHasError ] = useState( false );
 
+	onConnectedRef.current = onConnected;
+
 	useEffect( () => {
+		const handleConnectSuccess = () => {
+			if ( hasConnectedRef.current ) {
+				return;
+			}
+			hasConnectedRef.current = true;
+			onConnectedRef.current();
+		};
+
+		const handleMessage = ( event: MessageEvent ) => {
+			if ( event.origin !== window.location.origin ) {
+				return;
+			}
+
+			if ( event.data?.type === 'elementor/connect/success' ) {
+				handleConnectSuccess();
+			}
+		};
+
+		window.addEventListener( 'elementor/connect/success', handleConnectSuccess );
+		window.addEventListener( 'message', handleMessage );
+
 		const button = connectButtonRef.current;
 		const jquery = ( globalThis as { jQuery?: JQueryElementorConnect & JQueryStaticWithConnect } ).jQuery;
 		const elementorConnect = jquery?.fn?.elementorConnect;
 
-		if ( ! button || ! jquery || ! elementorConnect ) {
-			return;
+		if ( button && jquery && elementorConnect ) {
+			jquery( button ).elementorConnect( {
+				popup: true,
+				success: handleConnectSuccess,
+				error: () => setHasError( true ),
+			} );
+
+			if ( autoTrigger && ! hasAutoTriggeredRef.current ) {
+				hasAutoTriggeredRef.current = true;
+				button.click();
+			}
 		}
 
-		jquery( button ).elementorConnect( {
-			success: () => onConnected(),
-			error: () => setHasError( true ),
-		} );
-	}, [ onConnected ] );
+		return () => {
+			window.removeEventListener( 'elementor/connect/success', handleConnectSuccess );
+			window.removeEventListener( 'message', handleMessage );
+		};
+	}, [ autoTrigger ] );
 
 	return (
 		<Fade in timeout={ 400 }>

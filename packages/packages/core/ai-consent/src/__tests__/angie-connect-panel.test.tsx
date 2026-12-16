@@ -33,6 +33,7 @@ describe( 'AngieConnectPanel', () => {
 
 		// Assert
 		expect( elementorConnect ).toHaveBeenCalledWith( {
+			popup: true,
 			success: expect.any( Function ),
 			error: expect.any( Function ),
 		} );
