@@ -1144,7 +1144,12 @@ class OnboardingTracker {
 
 		TimingManager.trackStepStartTime( stepNumber );
 		this.trackStepViewed( stepNumber );
-		Ga4Tracker.trackPageView( stepNumber );
+
+		if ( 'choosePath' === currentStep ) {
+			Ga4Tracker.trackChoosePathView();
+		} else {
+			Ga4Tracker.trackPageView( stepNumber );
+		}
 
 		if ( 1 === stepNumber || 'account' === currentStep ) {
 			this.sendExperimentStarted( 101 );

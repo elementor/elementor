@@ -4,6 +4,7 @@ import { useNavigate } from '@reach/router';
 
 import Button from './button';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function SkipButton( props ) {
 	const { button, className } = props,
@@ -36,6 +37,14 @@ export default function SkipButton( props ) {
 		OnboardingEventTracking.trackStepAction( stepNumber, 'skipped' );
 		OnboardingEventTracking.sendStepEndState( stepNumber );
 		OnboardingEventTracking.sendEventOrStore( 'SKIP', { currentStep: stepNumber } );
+
+		Ga4Tracker.trackClick( state.currentStep, {
+			type: 'ui',
+			element_name: 'skip',
+			outcome: Ga4Tracker.skipOutcome( state.currentStep, state ),
+			english_text: button.text,
+			includeFlowVariant: true,
+		} );
 
 		if ( 4 === stepNumber ) {
 			OnboardingEventTracking.sendEventOrStore( 'EXIT', {

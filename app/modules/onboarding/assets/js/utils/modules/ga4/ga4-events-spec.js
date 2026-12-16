@@ -48,6 +48,48 @@ export const CHOOSE_PATH_PAGE = {
 };
 
 /**
+ * Step + step_name for element_click, keyed by the onboarding page id. Choose Path has no fixed
+ * step here - it is 1.5 or 2.5 depending on the flow variant (see CHOOSE_PATH_STEP_BY_VARIANT).
+ */
+export const PAGE_STEP_META = {
+	account: { step: 1, step_name: 'elementor account' },
+	hello: { step: 2, step_name: 'hello theme' },
+	chooseFeatures: { step: 3, step_name: 'choose features' },
+	goodToGo: { step: 4, step_name: 'good to go' },
+	choosePath: { step_name: 'choose path' },
+};
+
+/**
+ * Spec section label per page id - reused for the moving "skip to …" / "back to …" / "continue
+ * to …" outcomes, whose target is a page id resolved at runtime from the flow.
+ */
+export const SECTION_BY_PAGE_ID = {
+	account: SECTIONS.ACCOUNT,
+	choosePath: SECTIONS.CHOOSE_PATH,
+	hello: SECTIONS.HELLO_THEME,
+	chooseFeatures: SECTIONS.CHOOSE_FEATURES,
+	goodToGo: SECTIONS.GOOD_TO_GO,
+};
+
+/**
+ * Maps the internal flow-config variant (underscored) to the spec's flow_variant label (spaced).
+ */
+export const FLOW_VARIANT_SPEC = {
+	existing: 'existing',
+	choice_after_theme: 'choice after theme',
+	choice_after_connect: 'choice after connect',
+};
+
+/**
+ * Choose Path's step depends on where it sits in the flow: after connect it is 1.5, after the
+ * Hello Theme step it is 2.5.
+ */
+export const CHOOSE_PATH_STEP_BY_VARIANT = {
+	choice_after_connect: '1.5',
+	choice_after_theme: '2.5',
+};
+
+/**
  * Feature-checkbox (R11) level_1 values, lowercase, verbatim from the spec.
  * Keyed by the feature identifier used in the Choose Features page state.
  */
