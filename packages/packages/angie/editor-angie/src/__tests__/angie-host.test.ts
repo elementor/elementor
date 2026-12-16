@@ -172,9 +172,6 @@ describe( 'editor angie host', () => {
 					selector: '',
 				},
 			},
-			callbacks: {
-				onClose: expect.any( Function ),
-			},
 			widgetConfig: {
 				localServers: {
 					skipLoading: true,
@@ -190,6 +187,10 @@ describe( 'editor angie host', () => {
 					enabled: false,
 				},
 				closeButton: 'close',
+			},
+			callbacks: {
+				getSessionToken: expect.any( Function ),
+				onClose: expect.any( Function ),
 			},
 		} );
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( iframe, true );

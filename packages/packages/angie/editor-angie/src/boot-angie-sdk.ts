@@ -11,6 +11,7 @@ import {
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
+import { fetchSessionToken } from './session-token';
 import { getSharedAngieWidgetConfig } from './shared-widget-config';
 
 export { getSharedAngieWidgetConfig } from './shared-widget-config';
@@ -71,6 +72,7 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 	},
 	callbacks: {
 		onClose: () => closePanel(),
+		getSessionToken: fetchSessionToken,
 	},
 	widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 } );

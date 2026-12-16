@@ -21,6 +21,7 @@ import {
 import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
+	fetchAdminSessionToken,
 	getAdminAngieSdkState,
 	getSharedAngieWidgetConfig,
 	SHARED_ANGIE_INSTANCE_ID,
@@ -82,6 +83,7 @@ const bootSdk = () => {
 			},
 			callbacks: {
 				onToggle: saveSidebarState,
+				getSessionToken: fetchAdminSessionToken,
 			},
 			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 		} );
