@@ -1193,7 +1193,8 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$blocks = substr_count( $css, '@media(scripting:enabled)' );
 		$this->assertGreaterThan( 1, $blocks );
-		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-direction:column;flex-basis:100%;width:100%}' ) );
+		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:100%;width:max-content}' ) );
+		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base{flex-direction:column}' ) );
 	}
 
 	public function test_get_collapse_css__uses_logical_properties_so_rtl_flips() {
@@ -1226,9 +1227,8 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertStringNotContainsString( ':where(.e-menu-items-base)', $css );
-		$this->assertStringContainsString( '{flex-direction:column;flex-basis:100%;width:100%}', $css );
-		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-direction:column;flex-basis:100%;width:100%\}/', $css );
-		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\{[^}]*flex-direction/', $css );
+		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:100%;width:max-content\}/', $css );
+		$this->assertDoesNotMatchRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{[^}]*flex-direction/', $css );
 	}
 
 	public function test_get_collapse_css__keeps_toggle_rules_forced() {
