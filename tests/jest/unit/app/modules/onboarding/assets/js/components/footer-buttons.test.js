@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { OnboardingEventTracking } from 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tracking';
 import FooterButtons from 'elementor/app/modules/onboarding/assets/js/components/layout/footer-buttons';
 import { OnboardingContext } from 'elementor/app/modules/onboarding/assets/js/context/context';
 
@@ -20,6 +21,9 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tr
 		trackStepAction: jest.fn(),
 		sendStepEndState: jest.fn(),
 		sendEventOrStore: jest.fn(),
+		trackBackClicked: jest.fn(),
+		markChoosePathRevisit: jest.fn(),
+		trackBypassIfNeeded: jest.fn(),
 	},
 } ) );
 
@@ -47,6 +51,7 @@ describe( 'FooterButtons', () => {
 
 	beforeEach( () => {
 		mockNavigate.mockClear();
+		jest.clearAllMocks();
 	} );
 
 	afterEach( () => {
@@ -131,5 +136,54 @@ describe( 'FooterButtons', () => {
 		fireEvent.keyDown( back, { key: ' ' } );
 
 		expect( mockNavigate ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'checks the bypass with the current page and the real destination when the default Skip navigates', () => {
+		global.elementorAppConfig = { onboarding: { flow: { variant: 'choice_after_theme', isMcpAvailable: false }, eventPlacement: 'onboarding' } };
+		global.elementorCommon = { events: { dispatchEvent: jest.fn() } };
+
+		render(
+			<OnboardingContext.Provider value={ { state: { currentStep: 'hello', nextStep: 'chooseFeatures', steps: {} }, updateState: jest.fn() } }>
+				<FooterButtons actionButton={ { text: 'Continue', onClick: jest.fn() } } skipButton={ { text: 'Skip' } } pageId="hello" />
+			</OnboardingContext.Provider>,
+		);
+
+		fireEvent.click( screen.getByText( 'Skip' ) );
+
+		expect( OnboardingEventTracking.trackBypassIfNeeded ).toHaveBeenCalledWith( 'hello', 'chooseFeatures' );
+		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/chooseFeatures' );
+	} );
+
+	it( 'tracks Back with from/to steps and marks the revisit when returning to Choose Path', () => {
+		global.elementorAppConfig = { onboarding: { flow: { variant: 'choice_after_theme', isMcpAvailable: true }, eventPlacement: 'onboarding' } };
+
+		render(
+			<OnboardingContext.Provider value={ { state: { currentStep: 'chooseFeatures', isHelloThemeActivated: false, steps: {} }, updateState: jest.fn() } }>
+				<FooterButtons actionButton={ { text: 'Continue', onClick: jest.fn() } } backButton={ true } pageId="chooseFeatures" />
+			</OnboardingContext.Provider>,
+		);
+
+		fireEvent.click( screen.getByText( 'Back' ) );
+
+		expect( OnboardingEventTracking.markChoosePathRevisit ).toHaveBeenCalledTimes( 1 );
+		expect( OnboardingEventTracking.trackBackClicked ).toHaveBeenCalledWith( 'chooseFeatures', 'choosePath' );
+	} );
+
+	it( 'does not mark a Choose Path revisit when going back to another step', () => {
+		renderFooter( { backButton: true } );
+
+		fireEvent.click( screen.getByText( 'Back' ) );
+
+		expect( OnboardingEventTracking.markChoosePathRevisit ).not.toHaveBeenCalled();
+		expect( OnboardingEventTracking.trackBackClicked ).toHaveBeenCalledWith( 'choosePath', 'hello' );
+	} );
+
+	it( 'does not track anything when Back is disabled', () => {
+		renderFooter( { backButton: true, backButtonDisabled: true } );
+
+		fireEvent.click( screen.getByText( 'Back' ) );
+
+		expect( OnboardingEventTracking.trackBackClicked ).not.toHaveBeenCalled();
+		expect( OnboardingEventTracking.markChoosePathRevisit ).not.toHaveBeenCalled();
 	} );
 } );
