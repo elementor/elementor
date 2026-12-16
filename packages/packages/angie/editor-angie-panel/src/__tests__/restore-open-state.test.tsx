@@ -49,8 +49,9 @@ jest.mock( '@elementor/editor-angie', () => ( {
 	getAngieState: () => 'sdk',
 	isAngieEnabled: () => mockIsAngieEnabled(),
 	openAngie: jest.fn(),
+	openAngieIframe: jest.fn(),
 	isAngiePluginInstalled: () => false,
-	registerAngiePanelCloser: jest.fn(),
+	registerAngieCloseHandler: jest.fn(),
 	registerAngiePanelOpener: jest.fn(),
 } ) );
 

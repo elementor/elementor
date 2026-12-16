@@ -38,11 +38,11 @@ const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
 const getSdkState = () => getAdminAngieSdkState();
 
-const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
-
 const saveSidebarState = ( isOpen ) => {
 	writeSidebarState( isOpen );
 };
+
+const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
 
 const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
 
@@ -82,8 +82,9 @@ const bootSdk = () => {
 				resizable: false,
 			},
 			callbacks: {
-				onToggle: saveSidebarState,
 				getSessionToken: fetchAdminSessionToken,
+				onClose: releaseReservedSidebarSpace,
+				onToggle: saveSidebarState,
 			},
 			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 		} );

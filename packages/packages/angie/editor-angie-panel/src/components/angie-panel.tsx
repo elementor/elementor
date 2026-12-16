@@ -8,13 +8,9 @@ import {
 	consumePendingConsentRequest,
 	EDITOR_ANGIE_CONTAINER_ID,
 	openAngie,
+	openAngieIframe,
 } from '@elementor/editor-angie';
-import {
-	closeFloatingPanel,
-	FloatingPanelBody,
-	FloatingPanelHeader,
-	useFloatingPanelStatus,
-} from '@elementor/editor-floating-panels';
+import { closeFloatingPanel, FloatingPanelBody, useFloatingPanelStatus } from '@elementor/editor-floating-panels';
 import { AngieIcon } from '@elementor/icons';
 import { Box, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -84,6 +80,7 @@ export default function AngiePanel() {
 		}
 
 		if ( hasRequestedBoot.current ) {
+			openAngieIframe();
 			return;
 		}
 
@@ -101,17 +98,22 @@ export default function AngiePanel() {
 
 	const setupVisible = isSetupStep( step );
 	const connectUrl = getEditorAngieConfig().connectUrl ?? '';
+	const handleClosePanel = () => closeFloatingPanel( ANGIE_PANEL_ID );
 
 	return (
 		<>
-			<FloatingPanelHeader panelId={ ANGIE_PANEL_ID } title="Angie" icon={ AngieIcon } />
 			<FloatingPanelBody>
 				{ step === 'consent' && (
-					<AngieConsentPanel canSaveSiteConsent={ getCanSaveSiteConsent() } onConsented={ handleConsented } />
+					<AngieConsentPanel
+						canSaveSiteConsent={ getCanSaveSiteConsent() }
+						onClose={ handleClosePanel }
+						onConsented={ handleConsented }
+					/>
 				) }
 				{ step === 'connect' && (
 					<AngieConnectPanel
 						connectUrl={ connectUrl }
+						onClose={ handleClosePanel }
 						onConnected={ () => {
 							markEditorAngieConnected();
 							setStep( 'ready' );

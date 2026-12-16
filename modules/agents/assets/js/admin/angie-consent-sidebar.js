@@ -1,9 +1,7 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AngieConnectPanel, AngieConsentPanel } from '@elementor/ai-consent';
-import { AngieIcon, XIcon } from '@elementor/icons';
-import { Box, IconButton, Stack, ThemeProvider, Typography } from '@elementor/ui';
-import { __ } from '@wordpress/i18n';
+import { ThemeProvider } from '@elementor/ui';
 
 import { releaseReservedSidebarSpace, reserveSidebarSpace } from './scanner/open-angie';
 
@@ -112,27 +110,29 @@ export const openConsentSidebar = ( { initialStep = 'consent', onConsented, onCl
 			'connect' === step
 				? createElement( AngieConnectPanel, {
 					connectUrl: config?.connectUrl ?? '',
+					onClose: handleClose,
 					onConnected: () => {
 						if ( window.elementorAdminAngieToggleConfig ) {
 							window.elementorAdminAngieToggleConfig.isConnected = true;
 						}
 						handleComplete();
 					},
-				} )
-				: createElement( AngieConsentPanel, {
-					canSaveSiteConsent: Boolean( config?.canSaveSiteConsent ),
+			} )
+			: createElement( AngieConsentPanel, {
+				canSaveSiteConsent: Boolean( config?.canSaveSiteConsent ),
+				onClose: handleClose,
 				onConsented: () => {
 					if ( window.elementorAdminAngieToggleConfig?.canSaveSiteConsent ) {
 						window.elementorAdminAngieToggleConfig.hasConsent = true;
 					}
 
-					if ( false === window.elementorAdminAngieToggleConfig?.isConnected ) {
-							step = 'connect';
-							renderSidebar();
-							return;
-						}
+				if ( false === window.elementorAdminAngieToggleConfig?.isConnected ) {
+					step = 'connect';
+					renderSidebar();
+					return;
+				}
 
-						handleComplete();
+				handleComplete();
 					},
 				} );
 
@@ -140,45 +140,7 @@ export const openConsentSidebar = ( { initialStep = 'consent', onConsented, onCl
 			createElement(
 				ThemeProvider,
 				{ colorScheme: 'light', palette: 'unstable' },
-				createElement(
-					Stack,
-					{ height: '100%', sx: { overflow: 'hidden' } },
-					createElement(
-						Stack,
-						{
-							direction: 'row',
-							alignItems: 'center',
-							justifyContent: 'space-between',
-							px: 2,
-							py: 1.5,
-							sx: { borderBottom: 1, borderColor: 'divider', flexShrink: 0 },
-						},
-						createElement(
-							Stack,
-							{ direction: 'row', alignItems: 'center', gap: 1 },
-							createElement( AngieIcon, { fontSize: 'small' } ),
-							createElement(
-								Typography,
-								{ variant: 'subtitle1', fontWeight: 600 },
-								__( 'Angie', 'elementor' ),
-							),
-						),
-						createElement(
-							IconButton,
-							{
-								'aria-label': __( 'Close', 'elementor' ),
-								size: 'small',
-								onClick: handleClose,
-							},
-							createElement( XIcon ),
-						),
-					),
-					createElement(
-						Box,
-						{ sx: { flex: 1, minHeight: 0, overflow: 'auto' } },
-						panel,
-					),
-				),
+				panel,
 			),
 		);
 	};

@@ -194,7 +194,13 @@ describe( 'openAngieWithPrompt', () => {
 		expect( mockSdk.loadSidebarV2 ).toHaveBeenCalledWith( expect.objectContaining( {
 			host: { instanceId: 'elementor-ai-sidebar' },
 			container: expect.objectContaining( { create: true, layout: 'sidebar' } ),
-			widgetConfig: expect.objectContaining( { userProfileMenu: { enabled: false } } ),
+			callbacks: expect.objectContaining( { onClose: expect.any( Function ) } ),
+			widgetConfig: expect.objectContaining( {
+				closeButton: 'close',
+				modeSwitcher: { default: 'agent', enabled: false },
+				promptLibrary: { enabled: false },
+				userProfileMenu: { enabled: false },
+			} ),
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledWith( expect.objectContaining( { prompt: PROMPT } ) );

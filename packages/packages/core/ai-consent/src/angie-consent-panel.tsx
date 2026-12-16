@@ -1,27 +1,28 @@
 import * as React from 'react';
 import { useState } from 'react';
-import { AngieIcon } from '@elementor/icons';
+import { ArrowUpIcon } from '@elementor/icons';
 import { Box, Button, Checkbox, Fade, FormControlLabel, Stack, Typography } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
+import { AngieTopBar } from './angie-top-bar';
 import { interpolateLinks } from './interpolate-links';
 import { saveAngieConsent } from './save-angie-consent';
 
 type AngieConsentPanelProps = {
 	onConsented: () => void;
+	onClose?: () => void;
 	canSaveSiteConsent?: boolean;
 };
 
 const TERMS_URL = 'https://elementor.com/terms/angie-terms-conditions/';
 const PRIVACY_URL = 'https://elementor.com/about/privacy/';
-const ICON_BADGE_SIZE = 56;
 
-export function AngieConsentPanel( { onConsented, canSaveSiteConsent = true }: AngieConsentPanelProps ) {
+export function AngieConsentPanel( { onConsented, onClose, canSaveSiteConsent = true }: AngieConsentPanelProps ) {
 	const [ agreedToTerms, setAgreedToTerms ] = useState( false );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const [ hasError, setHasError ] = useState( false );
 
-	const handleContinue = async () => {
+	const handleStartChat = async () => {
 		setIsSubmitting( true );
 		setHasError( false );
 
@@ -36,62 +37,52 @@ export function AngieConsentPanel( { onConsented, canSaveSiteConsent = true }: A
 
 	return (
 		<Fade in timeout={ 400 }>
-			<Stack height="100%" justifyContent="space-between" p={ 3 } gap={ 3 }>
-				<Stack flex={ 1 } justifyContent="center" alignItems="center" textAlign="center" gap={ 2 }>
-					<Box
-						sx={ {
-							width: ICON_BADGE_SIZE,
-							height: ICON_BADGE_SIZE,
-							borderRadius: '50%',
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center',
-							bgcolor: 'accent.light',
-							color: 'accent.contrastText',
-						} }
-					>
-						<AngieIcon fontSize="large" />
-					</Box>
-					<Typography variant="h6" fontWeight={ 600 }>
-						{ __( 'Pages, layouts, widgets and more', 'elementor' ) }
-					</Typography>
-					<Typography variant="body2" color="text.secondary">
-						{ __(
-							'Ask AI to build pages, layouts, widgets, and more directly in Elementor.',
-							'elementor'
-						) }
-					</Typography>
-				</Stack>
-				<Stack gap={ 1.5 }>
-					<FormControlLabel
-						sx={ { alignItems: 'flex-start', m: 0 } }
-						control={
-							<Checkbox
-								size="small"
-								sx={ { pt: 0 } }
-								checked={ agreedToTerms }
-								onChange={ ( _e: React.ChangeEvent< HTMLInputElement >, checked: boolean ) =>
-									setAgreedToTerms( checked )
-								}
-							/>
-						}
-						label={
-							<Typography variant="caption" color="text.secondary">
-								{ interpolateLinks(
-									sprintf(
-										// translators: %1$s is the Terms link, %2$s is the Privacy Policy link.
-										__( 'By continuing, you agree to our %1$s & %2$s.', 'elementor' ),
-										'{{terms}}',
-										'{{privacy}}'
-									),
-									{
-										terms: { label: __( 'Terms', 'elementor' ), href: TERMS_URL },
-										privacy: { label: __( 'Privacy Policy', 'elementor' ), href: PRIVACY_URL },
+			<Stack height="100%" bgcolor="background.paper">
+				<AngieTopBar onClose={ onClose } />
+				<Stack flex={ 1 } px={ 2 } pt={ 3 } gap={ 2 } sx={ { overflowY: 'auto' } }>
+					<Typography variant="h4">{ __( "Hey, It's Angie", 'elementor' ) }</Typography>
+					<Stack gap={ 1 }>
+						<Typography variant="subtitle1" fontWeight={ 600 }>
+							{ __( 'Before we start', 'elementor' ) }
+						</Typography>
+						<Typography variant="body1" color="text.secondary">
+							{ __(
+								'Angie is an AI assistant. To provide and improve this service, your conversation is stored by our service providers and may be reviewed by our team.',
+								'elementor'
+							) }
+						</Typography>
+					</Stack>
+					<Box border={ 1 } borderColor="divider" borderRadius={ 1 } bgcolor="action.hover" p={ 1.5 }>
+						<FormControlLabel
+							sx={ { alignItems: 'flex-start', m: 0 } }
+							control={
+								<Checkbox
+									size="small"
+									sx={ { pt: 0 } }
+									checked={ agreedToTerms }
+									onChange={ ( _e: React.ChangeEvent< HTMLInputElement >, checked: boolean ) =>
+										setAgreedToTerms( checked )
 									}
-								) }
-							</Typography>
-						}
-					/>
+								/>
+							}
+							label={
+								<Typography variant="body2">
+									{ interpolateLinks(
+										sprintf(
+											// translators: %1$s is the Terms link, %2$s is the Privacy Policy link.
+											__( 'By continuing, you agree to our %1$s & %2$s.', 'elementor' ),
+											'{{terms}}',
+											'{{privacy}}'
+										),
+										{
+											terms: { label: __( 'Terms', 'elementor' ), href: TERMS_URL },
+											privacy: { label: __( 'Privacy Policy', 'elementor' ), href: PRIVACY_URL },
+										}
+									) }
+								</Typography>
+							}
+						/>
+					</Box>
 					{ hasError && (
 						<Typography variant="caption" color="error" role="alert">
 							{ __( 'Something went wrong. Please try again.', 'elementor' ) }
@@ -99,13 +90,35 @@ export function AngieConsentPanel( { onConsented, canSaveSiteConsent = true }: A
 					) }
 					<Button
 						fullWidth
+						size="large"
 						variant="contained"
 						color="accent"
-						onClick={ handleContinue }
+						onClick={ handleStartChat }
 						disabled={ isSubmitting || ! agreedToTerms }
 					>
-						{ __( 'Continue', 'elementor' ) }
+						{ __( 'Start chat', 'elementor' ) }
 					</Button>
+				</Stack>
+				<Stack px={ 2 } pt={ 2 } pb={ 1 } gap={ 1 }>
+					<Stack
+						direction="row"
+						alignItems="center"
+						justifyContent="space-between"
+						border={ 1 }
+						borderColor="divider"
+						borderRadius={ 1 }
+						px={ 1.5 }
+						py={ 1 }
+						aria-disabled
+					>
+						<Typography variant="body2" color="text.disabled">
+							{ __( 'Ask Angie to…', 'elementor' ) }
+						</Typography>
+						<ArrowUpIcon fontSize="small" color="disabled" />
+					</Stack>
+					<Typography variant="caption" color="text.disabled" textAlign="center">
+						{ __( 'Angie can make mistakes - verify results', 'elementor' ) }
+					</Typography>
 				</Stack>
 			</Stack>
 		</Fade>
