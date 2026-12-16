@@ -9,6 +9,7 @@ import {
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
 import {
+	clearPendingConsentRequest,
 	consumePendingConsentRequest,
 	openAngie,
 	registerAngiePanelOpener,
