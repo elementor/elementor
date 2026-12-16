@@ -7,7 +7,9 @@ const logAngieError = ( error ) => {
 	console.error( 'Toggling Angie failed:', error );
 };
 
-const bindAdminBarAngieToggle = () => {
+const getMaybeShowConsentSidebar = () => window.elementorAdminAngieConsent?.maybeShowConsentSidebar;
+
+export const bindAdminBarAngieToggle = () => {
 	const toggle = document.querySelector( ADMIN_BAR_ANGIE_TOGGLE_SELECTOR );
 
 	if ( ! toggle ) {
@@ -17,10 +19,18 @@ const bindAdminBarAngieToggle = () => {
 	toggle.addEventListener( 'click', ( event ) => {
 		event.preventDefault();
 
+		const maybeShowConsentSidebar = getMaybeShowConsentSidebar();
+
+		if ( maybeShowConsentSidebar?.( () => toggleSdkSidebar().catch( logAngieError ) ) ) {
+			return;
+		}
+
 		toggleSdkSidebar().catch( logAngieError );
 	} );
 
-	restoreSdkSidebar().catch( logAngieError );
+	if ( window.elementorAdminAngieToggleConfig?.hasConsent ) {
+		restoreSdkSidebar().catch( logAngieError );
+	}
 };
 
 bindAdminBarAngieToggle();

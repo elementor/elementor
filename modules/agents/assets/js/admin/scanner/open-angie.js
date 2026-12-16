@@ -113,10 +113,14 @@ const openSdkSidebar = async ( skipTransition = false ) => {
 	window.toggleAngieSidebar?.( true, skipTransition );
 };
 
-const reserveSidebarSpace = () => {
+export const reserveSidebarSpace = () => {
 	injectEndSideStyles();
 	applyWidth( loadWidth() );
 	document.body.classList.add( SIDEBAR_ACTIVE_CLASS );
+};
+
+export const releaseReservedSidebarSpace = () => {
+	document.body.classList.remove( SIDEBAR_ACTIVE_CLASS );
 };
 
 export const resetAngieSdkForTests = () => {
