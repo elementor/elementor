@@ -57,6 +57,11 @@ class Settings extends Settings_Page {
 	const TAB_ADVANCED = 'advanced';
 
 	/**
+	 * Settings page AI assistant tab slug.
+	 */
+	const TAB_AI_ASSISTANT = 'ai-assistant';
+
+	/**
 	 * Settings page performance tab slug.
 	 */
 	const TAB_PERFORMANCE = 'performance';
@@ -310,8 +315,24 @@ class Settings extends Settings_Page {
 									'desc' => esc_html__( 'Font-display property defines how font files are loaded and displayed by the browser.', 'elementor' ) . '<br>' . esc_html__( 'Set the way Google Fonts are being loaded by selecting the font-display property (Recommended: Swap).', 'elementor' ),
 								],
 							],
+						],
+					],
+				],
+			],
+			self::TAB_AI_ASSISTANT => [
+				'label' => esc_html__( 'AI assistant', 'elementor' ),
+				'sections' => [
+					'ai_assistant' => [
+						'label' => esc_html__( 'AI assistant', 'elementor' ),
+						'callback' => function() {
+							printf(
+								'<p>%s</p><br><hr><br>',
+								esc_html__( 'Manage the AI assistant on your website.', 'elementor' )
+							);
+						},
+						'fields' => [
 							'ai_assistant' => [
-								'label' => esc_html__( 'AI assistant', 'elementor' ),
+								'label' => esc_html__( 'Allow on this site', 'elementor' ),
 								'field_args' => [
 									'type' => 'select',
 									'std' => Ai_Module::AI_ASSISTANT_ENABLED,

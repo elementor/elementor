@@ -432,7 +432,11 @@ class Tracker {
 	 * @return array
 	 */
 	public static function get_settings_advanced_usage() {
-		return self::get_tracking_data_from_settings( 'advanced' );
+		// The AI assistant settings moved to their own tab; they stay reported here so the usage data keeps its shape.
+		return array_merge(
+			self::get_tracking_data_from_settings( 'advanced' ),
+			self::get_tracking_data_from_settings( Settings::TAB_AI_ASSISTANT )
+		);
 	}
 
 	/**
