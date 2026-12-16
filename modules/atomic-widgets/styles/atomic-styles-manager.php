@@ -56,6 +56,8 @@ class Atomic_Styles_Manager {
 		} );
 
 		add_action( 'elementor/atomic-widgets/styles/clear', fn( array $path ) => $this->clear_styles( $path ) );
+
+		add_action( 'elementor/atomic-widgets/styles/invalidate', fn( array $path ) => $this->cache_validity->invalidate( $path ) );
 	}
 
 	public function render_in_request(): void {

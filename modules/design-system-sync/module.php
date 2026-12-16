@@ -38,7 +38,7 @@ class Module extends BaseModule {
 		add_action( 'elementor/editor/after_enqueue_styles', [ $this, 'enqueue_editor_styles' ] );
 		add_action( 'elementor/global_classes/update', [ $this, 'clear_classes_cache' ] );
 		add_action( 'elementor/global_classes/update', [ $this, 'invalidate_sync_stylesheet' ] );
-		add_action( 'elementor/core/files/clear_cache', [ $this, 'invalidate_sync_stylesheet' ] );
+		add_action( 'elementor/core/files/clear_cache', [ $this, 'regenerate_sync_stylesheet' ] );
 		add_action( 'elementor/kit/after_new_kit_created', [ $this, 'invalidate_sync_stylesheet' ] );
 		add_action( 'update_option_' . Kits_Manager::OPTION_ACTIVE, [ $this, 'invalidate_sync_stylesheet' ] );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_sync_stylesheet' ] );
@@ -81,6 +81,10 @@ class Module extends BaseModule {
 		}
 
 		( new Stylesheet_Manager() )->delete();
+	}
+
+	public function regenerate_sync_stylesheet() {
+		( new Stylesheet_Manager() )->update();
 	}
 
 	public function enqueue_sync_stylesheet() {

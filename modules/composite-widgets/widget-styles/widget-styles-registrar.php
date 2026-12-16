@@ -27,7 +27,6 @@ class Widget_Styles_Registrar {
 	 * Rare events that may change every widget's CSS (the styles renderer, the breakpoints, the providers).
 	 */
 	const CLEAR_ALL_ACTIONS = [
-		'elementor/core/files/clear_cache',
 		'activated_plugin',
 		'deactivated_plugin',
 		'upgrader_process_complete',
@@ -53,6 +52,8 @@ class Widget_Styles_Registrar {
 		add_action( self::DEFINITIONS_CHANGED_ACTION, fn() => $this->definitions_cache->mark_stale() );
 		add_action( Compiled_Definitions_Cache::STYLES_RESET_ACTION, fn() => $this->clear_widgets_styles_files() );
 		add_action( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION, fn( array $widget_ids ) => $this->clear_widgets_styles( $widget_ids ) );
+
+		add_action( 'elementor/core/files/clear_cache', fn() => $this->invalidate_all() );
 
 		foreach ( self::CLEAR_ALL_ACTIONS as $hook ) {
 			add_action( $hook, fn() => $this->clear_all() );
@@ -98,6 +99,12 @@ class Widget_Styles_Registrar {
 	private function clear_all(): void {
 		$this->definitions_cache->clear();
 		$this->clear_widgets_styles_files();
+	}
+
+	private function invalidate_all(): void {
+		$this->definitions_cache->clear();
+
+		do_action( 'elementor/atomic-widgets/styles/invalidate', [ self::STYLES_KEY ] );
 	}
 
 	private function clear_widgets_styles_files(): void {

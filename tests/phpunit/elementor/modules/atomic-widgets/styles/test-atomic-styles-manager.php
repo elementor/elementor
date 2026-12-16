@@ -542,6 +542,34 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 		$this->assertFalse( $is_valid, 'Cache should be invalidated after clear' );
 	}
 
+	public function test_invalidate__invalidates_cache_without_deleting_files() {
+		// Arrange
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+
+		$get_style_defs = function () {
+			return $this->get_test_style_defs();
+		};
+
+		$this->filesystemMock->method( 'exists' )->willReturn( true );
+		$this->filesystemMock->method( 'size' )->willReturn( 100 );
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager ) use ( $get_style_defs ) {
+			$styles_manager->register( [ $this->test_style_key ], $get_style_defs );
+		}, 10, 1 );
+
+		do_action( 'elementor/post/render', 1 );
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		$this->filesystemMock->expects( $this->never() )->method( 'delete' );
+
+		// Act
+		do_action( 'elementor/atomic-widgets/styles/invalidate', [ $this->test_style_key ] );
+
+		// Assert
+		$this->assertFalse( ( new Cache_Validity() )->is_valid( [ $this->test_style_key ] ) );
+	}
+
 	public function test_clear_files__does_not_fail_when_files_do_not_exist() {
 		// Arrange
 		$styles_manager = new Atomic_Styles_Manager();
