@@ -22,6 +22,8 @@ class Commerce_Signal {
 
 	const HTTP_OK = 200;
 
+	const ADD_TO_CART_PROBE_LIMIT = 20;
+
 	const AGENTIC_CHECKOUT_FEATURE = 'agentic_checkout';
 
 	const UCP_FEATURE = 'ucp';
@@ -150,14 +152,22 @@ class Commerce_Signal {
 
 	protected function does_add_to_cart_resolve(): bool {
 		$products = wc_get_products( [
-			'limit' => 1,
+			'limit' => self::ADD_TO_CART_PROBE_LIMIT,
 			'status' => 'publish',
 			'stock_status' => 'instock',
 		] );
 
-		$product = reset( $products );
+		foreach ( $products as $product ) {
+			if ( $this->has_resolvable_add_to_cart_url( $product ) ) {
+				return true;
+			}
+		}
 
-		if ( ! $product || ! $product->is_purchasable() ) {
+		return false;
+	}
+
+	private function has_resolvable_add_to_cart_url( $product ): bool {
+		if ( ! $product->is_purchasable() ) {
 			return false;
 		}
 
