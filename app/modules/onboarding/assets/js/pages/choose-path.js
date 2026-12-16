@@ -9,6 +9,7 @@ import { OnboardingContext } from '../context/context';
 import { getNextStep, hasChoosePathOptions, isChoosePathFlow, STEP_CHOOSE_PATH } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { getFlowVariant, isMcpAvailable, shouldShowAgentReady } from '../utils/flow-config';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 const IMAGES_PATH = 'images/app/onboarding/';
 const HANDOFF_NAVIGATION_DELAY = 100;
@@ -40,6 +41,7 @@ export default function ChoosePath() {
 
 		viewTrackedRef.current = true;
 		OnboardingEventTracking.trackChoosePathViewed( flowState );
+		Ga4Tracker.trackChoosePathView();
 	}, [ isEnabled, hasOptions, flowState ] );
 
 	useEffect( () => {
@@ -69,6 +71,12 @@ export default function ChoosePath() {
 		handoffStartedRef.current = true;
 
 		OnboardingEventTracking.trackChoosePathHandoff( path, { transport: 'sendBeacon', send_immediately: true } );
+
+		const ga4Card = 'connect_ai_tool' === path
+			? { element_name: 'connect an ai tool', outcome: 'go to mcp page', english_text: __( 'Connect an AI tool', 'elementor' ) }
+			: { element_name: 'check agent readiness', outcome: 'go to agent readiness', english_text: __( 'Check Agent Readiness', 'elementor' ) };
+
+		Ga4Tracker.trackClick( pageId, { type: 'cta', ...ga4Card, includeFlowVariant: true } );
 
 		setTimeout( () => {
 			window.top.location = url;
@@ -126,7 +134,17 @@ export default function ChoosePath() {
 					link="#"
 					clickAction={ ( event ) => {
 						event.preventDefault();
+
 						OnboardingEventTracking.trackPathSelected( 'continue_setup', nextStep );
+
+						Ga4Tracker.trackClick( pageId, {
+							type: 'cta',
+							element_name: 'continue setup',
+							outcome: Ga4Tracker.continueSetupOutcome( flowState ),
+							english_text: __( 'Continue setup', 'elementor' ),
+							includeFlowVariant: true,
+						} );
+
 						handleAction( 'completed' );
 					} }
 				/>

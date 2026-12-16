@@ -37,6 +37,8 @@ on:
     secrets:
       MIXPANEL_TOKEN:
         required: false
+      GA4_API_SECRET:
+        required: false
       SVN_USERNAME:
         required: false
       SVN_PASSWORD:
