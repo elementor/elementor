@@ -1,10 +1,9 @@
 import * as React from 'react';
-import { imagePropTypeUtil } from '@elementor/editor-props';
 import { Grid, Stack } from '@elementor/ui';
 import { type MediaType } from '@elementor/wp-media';
 import { __ } from '@wordpress/i18n';
 
-import { PropKeyProvider, PropProvider, useBoundProp } from '../bound-prop-context';
+import { PropKeyProvider, PropProvider } from '../bound-prop-context';
 import { ControlFormLabel } from '../components/control-form-label';
 import { ControlHeaderActions } from '../components/control-header-location';
 import { ControlLabel } from '../components/control-label';
@@ -12,7 +11,7 @@ import { createControl } from '../create-control';
 import { useUnfilteredFilesUpload } from '../hooks/use-unfiltered-files-upload';
 import { type ControlProps, type ControlVariant } from '../utils/types';
 import { type AppPromotion } from './app-promotion-trigger';
-import { ImageCompactControl } from './image-compact-control';
+import { ImageCompactControl, useImagePropContext } from './image-compact-control';
 import { ImageMediaControl } from './image-media-control';
 import { SelectControl } from './select-control';
 
@@ -25,19 +24,17 @@ type ImageControlProps = Partial< ControlProps > & {
 
 export const ImageControl = createControl(
 	( { sizes, promotion, label = __( 'Image', 'elementor' ), context, controlVariant }: ImageControlProps ) => {
-		const propContext = useBoundProp( imagePropTypeUtil );
+		const propContext = useImagePropContext();
 		const mediaTypes = useImageMediaTypes();
 
 		if ( controlVariant === 'compact' ) {
-			const srcValue = propContext.value?.src ?? propContext.placeholder?.src ?? null;
-
 			return (
 				<PropProvider { ...propContext }>
 					<ImageCompactControl
 						label={ label }
 						sizes={ sizes }
 						mediaTypes={ mediaTypes }
-						srcValue={ srcValue }
+						imageContext={ propContext }
 					/>
 				</PropProvider>
 			);

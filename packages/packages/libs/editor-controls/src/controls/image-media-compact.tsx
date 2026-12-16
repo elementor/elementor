@@ -19,7 +19,7 @@ const SIZE_CELLS = 1;
 
 // Each cell is a quarter of the control column, like the toggle button groups (e.g. Align self).
 // The control column is half of the row minus the 16px gap, so five cells take `(100% - 16px) * 5 / 8`.
-const COMPACT_GROUP_WIDTH = `calc((100% - 16px) * ${ SRC_CELLS + SIZE_CELLS } / 8)`;
+export const COMPACT_GROUP_WIDTH = `calc((100% - 16px) * ${ SRC_CELLS + SIZE_CELLS } / 8)`;
 // The same height as the toggle button groups, borders included.
 const COMPACT_GROUP_HEIGHT = 28;
 
@@ -41,6 +41,26 @@ export const ImageCompactGroup = styled( 'div' )( ( { theme } ) => ( {
 	overflow: 'hidden',
 	width: COMPACT_GROUP_WIDTH,
 } ) );
+
+// While a dynamic tag replaces the image cells, Resolution stays on its own beside it.
+export const ImageCompactDynamicRow = styled( 'div' )( {
+	alignItems: 'center',
+	display: 'flex',
+	flexShrink: 0,
+	gap: '8px',
+	minWidth: 0,
+	width: COMPACT_GROUP_WIDTH,
+	'& > :first-of-type': {
+		flex: `${ SRC_CELLS } 1 0`,
+		minWidth: 0,
+	},
+} );
+
+export const ImageSizeCompactGroup = styled( ImageCompactGroup )( {
+	flex: `${ SIZE_CELLS } 1 0`,
+	width: 'auto',
+	'& > *::before': { display: 'none' },
+} );
 
 // Dividers are drawn over the cell's edge, so they don't take width and every cell stays the same size.
 const dividerStyle = ( color: string ) =>
@@ -94,56 +114,71 @@ type ImageSrcCompactProps = {
 	onSelect: () => void;
 	onUpload: () => void;
 	onInsertUrl: () => void;
+	label: string;
+	// The Resolution cell. It binds `size`, so the caller renders it with its own prop context.
+	sizeCell: React.ReactNode;
 };
 
-// The control actions (dynamic tags) attach their hover handlers to their direct child, so it must be a DOM element.
-export const ImageSrcCompact = ( { src, isFetching, onSelect, onUpload, onInsertUrl }: ImageSrcCompactProps ) => (
+// The control actions (dynamic tags) wrap the whole bar so they sit at its end, like on other controls.
+// They attach their hover handlers to their direct child, so that child must be a DOM element.
+export const ImageSrcCompact = ( {
+	src,
+	isFetching,
+	onSelect,
+	onUpload,
+	onInsertUrl,
+	label,
+	sizeCell,
+}: ImageSrcCompactProps ) => (
 	<ControlActions>
-		<SrcCells>
-			<CompactSegmentCell sx={ { gridColumn: `span ${ IMAGE_CELL_SPAN }` } }>
-				<ConditionalTooltip label={ SELECT_IMAGE_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-					<StyledToggleButton
-						value="select"
-						aria-label={ SELECT_IMAGE_LABEL }
-						size={ COMPACT_TOGGLE_SIZE }
-						isPlaceholder={ false }
-						selected={ false }
-						onClick={ onSelect }
-						sx={ { overflow: 'hidden', p: 0 } }
-					>
-						<ImagePreview src={ src } isFetching={ isFetching } />
-					</StyledToggleButton>
-				</ConditionalTooltip>
-			</CompactSegmentCell>
-			<CompactSegmentCell>
-				<ConditionalTooltip label={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-					<StyledToggleButton
-						value="upload"
-						aria-label={ UPLOAD_LABEL }
-						size={ COMPACT_TOGGLE_SIZE }
-						isPlaceholder={ false }
-						selected={ false }
-						onClick={ onUpload }
-					>
-						<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-					</StyledToggleButton>
-				</ConditionalTooltip>
-			</CompactSegmentCell>
-			<CompactSegmentCell>
-				<ConditionalTooltip label={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
-					<StyledToggleButton
-						value="url"
-						aria-label={ INSERT_URL_LABEL }
-						size={ COMPACT_TOGGLE_SIZE }
-						isPlaceholder={ false }
-						selected={ false }
-						onClick={ onInsertUrl }
-					>
-						<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-					</StyledToggleButton>
-				</ConditionalTooltip>
-			</CompactSegmentCell>
-		</SrcCells>
+		<ImageCompactGroup role="group" aria-label={ label }>
+			<SrcCells>
+				<CompactSegmentCell sx={ { gridColumn: `span ${ IMAGE_CELL_SPAN }` } }>
+					<ConditionalTooltip label={ SELECT_IMAGE_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
+						<StyledToggleButton
+							value="select"
+							aria-label={ SELECT_IMAGE_LABEL }
+							size={ COMPACT_TOGGLE_SIZE }
+							isPlaceholder={ false }
+							selected={ false }
+							onClick={ onSelect }
+							sx={ { overflow: 'hidden', p: 0 } }
+						>
+							<ImagePreview src={ src } isFetching={ isFetching } />
+						</StyledToggleButton>
+					</ConditionalTooltip>
+				</CompactSegmentCell>
+				<CompactSegmentCell>
+					<ConditionalTooltip label={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
+						<StyledToggleButton
+							value="upload"
+							aria-label={ UPLOAD_LABEL }
+							size={ COMPACT_TOGGLE_SIZE }
+							isPlaceholder={ false }
+							selected={ false }
+							onClick={ onUpload }
+						>
+							<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+						</StyledToggleButton>
+					</ConditionalTooltip>
+				</CompactSegmentCell>
+				<CompactSegmentCell>
+					<ConditionalTooltip label={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } showTooltip>
+						<StyledToggleButton
+							value="url"
+							aria-label={ INSERT_URL_LABEL }
+							size={ COMPACT_TOGGLE_SIZE }
+							isPlaceholder={ false }
+							selected={ false }
+							onClick={ onInsertUrl }
+						>
+							<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+						</StyledToggleButton>
+					</ConditionalTooltip>
+				</CompactSegmentCell>
+			</SrcCells>
+			{ sizeCell }
+		</ImageCompactGroup>
 	</ControlActions>
 );
 

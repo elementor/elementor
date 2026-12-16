@@ -1,50 +1,98 @@
 import * as React from 'react';
-import { imageSrcPropTypeUtil, type PropValue, stringPropTypeUtil } from '@elementor/editor-props';
+import { imagePropTypeUtil, imageSrcPropTypeUtil, type PropValue, stringPropTypeUtil } from '@elementor/editor-props';
 import { Stack } from '@elementor/ui';
 import { type MediaType } from '@elementor/wp-media';
 import { __ } from '@wordpress/i18n';
 
-import { PropKeyProvider, useBoundProp } from '../bound-prop-context';
+import { PropKeyProvider, PropProvider, useBoundProp } from '../bound-prop-context';
 import { ControlLabel } from '../components/control-label';
+import { useControlReplacement } from '../control-replacements';
 import { createControl } from '../create-control';
-import { ImageCompactGroup, ImageSizeCompact, type ImageSizeOption, ImageSrcCompact } from './image-media-compact';
+import {
+	ImageCompactDynamicRow,
+	ImageSizeCompact,
+	ImageSizeCompactGroup,
+	type ImageSizeOption,
+	ImageSrcCompact,
+} from './image-media-compact';
 import { useImageMediaActions } from './use-image-media-actions';
 import { formatImageDimensions, useImageSizeDimensions } from './use-image-size-dimensions';
+
+export const useImagePropContext = () => useBoundProp( imagePropTypeUtil );
+
+type ImagePropContext = ReturnType< typeof useImagePropContext >;
 
 type ImageCompactControlProps = {
 	label: string;
 	sizes: ImageSizeOption[];
 	mediaTypes: MediaType[];
-	srcValue: PropValue;
+	imageContext: ImagePropContext;
 };
 
 // One row: the label, then a bar with the image (opens the media library), Upload, Insert URL and Resolution.
-// `src` and `size` stay separate bound controls, like the default image control, so a dynamic tag on the
-// image replaces only the image part and Resolution keeps working.
-export const ImageCompactControl = ( { label, sizes, mediaTypes, srcValue }: ImageCompactControlProps ) => (
-	<Stack direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
-		<ControlLabel>{ label }</ControlLabel>
-		<ImageCompactGroup role="group" aria-label={ label }>
-			<PropKeyProvider bind="src">
-				<ImageSrcCompactControl mediaTypes={ mediaTypes } />
-			</PropKeyProvider>
+// `src` and `size` stay separate bound controls, like the default image control: the control actions (dynamic
+// tags) belong to `src`, and a dynamic tag replaces only the image cells while Resolution keeps working.
+export const ImageCompactControl = ( { label, sizes, mediaTypes, imageContext }: ImageCompactControlProps ) => {
+	const srcValue = imageContext.value?.src ?? imageContext.placeholder?.src ?? null;
+
+	// The Resolution cell renders inside the `src` control (so the action bar spans the whole bar), so it gets
+	// the image's prop context again to bind `size`.
+	const sizeCell = (
+		<PropProvider { ...imageContext }>
 			<PropKeyProvider bind="size">
 				<ImageSizeCompactControl sizes={ sizes } attachmentId={ getAttachmentId( srcValue ) } />
 			</PropKeyProvider>
-		</ImageCompactGroup>
-	</Stack>
-);
+		</PropProvider>
+	);
 
-const ImageSrcCompactControl = createControl( ( { mediaTypes }: { mediaTypes: MediaType[] } ) => {
+	return (
+		<Stack direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
+			<ControlLabel>{ label }</ControlLabel>
+			<PropKeyProvider bind="src">
+				<ImageSrcCompactSlot label={ label } mediaTypes={ mediaTypes } sizeCell={ sizeCell } />
+			</PropKeyProvider>
+		</Stack>
+	);
+};
+
+type ImageSrcCompactSlotProps = {
+	label: string;
+	mediaTypes: MediaType[];
+	sizeCell: React.ReactNode;
+};
+
+const ImageSrcCompactSlot = ( { label, mediaTypes, sizeCell }: ImageSrcCompactSlotProps ) => {
+	// Only `isReplaced` is read here; `ImageSrcCompactControl` renders the replacement itself.
+	const { isReplaced } = useControlReplacement(
+		ImageSrcCompactControl as unknown as Parameters< typeof useControlReplacement >[ 0 ]
+	);
+
+	if ( ! isReplaced ) {
+		return <ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizeCell={ sizeCell } />;
+	}
+
+	return (
+		<ImageCompactDynamicRow>
+			<ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizeCell={ null } />
+			<ImageSizeCompactGroup role="group" aria-label={ label }>
+				{ sizeCell }
+			</ImageSizeCompactGroup>
+		</ImageCompactDynamicRow>
+	);
+};
+
+const ImageSrcCompactControl = createControl( ( { label, mediaTypes, sizeCell }: ImageSrcCompactSlotProps ) => {
 	const { src, isFetching, onSelect, onUpload, onInsertUrl } = useImageMediaActions( { mediaTypes } );
 
 	return (
 		<ImageSrcCompact
+			label={ label }
 			src={ src }
 			isFetching={ isFetching }
 			onSelect={ onSelect }
 			onUpload={ onUpload }
 			onInsertUrl={ onInsertUrl }
+			sizeCell={ sizeCell }
 		/>
 	);
 } );

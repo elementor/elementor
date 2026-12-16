@@ -7,6 +7,7 @@ import { useWpMediaAttachment, useWpMediaFrame } from '@elementor/wp-media';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { ControlActionsProvider } from '../../control-actions/control-actions-context';
+import { ControlReplacementsProvider } from '../../control-replacements';
 import { useUnfilteredFilesUpload } from '../../hooks/use-unfiltered-files-upload';
 import { ImageControl } from '../image-control';
 import { resolveImageSizeDimensions } from '../use-image-size-dimensions';
@@ -193,6 +194,36 @@ describe( 'ImageControl compact variant', () => {
 
 		// Assert.
 		expect( await screen.findByRole( 'button', { name: 'Dynamic tags' } ) ).toBeVisible();
+	} );
+
+	it( 'should keep Resolution beside the replacement when a dynamic tag replaces the image cells', () => {
+		// Arrange.
+		const DynamicTag = () => <span>Featured image</span>;
+		const replacement = {
+			component: DynamicTag,
+			condition: ( { value }: { value: PropValue } ) =>
+				( value as { $$type?: string } | null )?.$$type === 'dynamic',
+		};
+		const value = {
+			$$type: 'image',
+			value: {
+				size: { $$type: 'string', value: 'large' },
+				src: { $$type: 'dynamic', value: { name: 'featured-image', group: 'post' } },
+			},
+		};
+
+		// Act.
+		renderControl(
+			<ControlReplacementsProvider replacements={ [ replacement ] }>
+				<ImageControl sizes={ SIZES } label="Image" controlVariant="compact" />
+			</ControlReplacementsProvider>,
+			{ bind: 'image', propType, setValue: jest.fn(), value }
+		);
+
+		// Assert.
+		expect( screen.getByText( 'Featured image' ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Select Image' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: /^Resolution:/ } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should list the sizes and update the size from the Resolution menu', () => {
