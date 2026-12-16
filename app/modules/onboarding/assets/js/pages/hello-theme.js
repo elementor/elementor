@@ -39,7 +39,10 @@ export default function HelloTheme() {
 		pageId = 'hello',
 		nextStep = getNextStep( pageId, state ),
 		hasAutoSkippedRef = useRef( false ),
-		goToNextScreen = useCallback( () => navigate( 'onboarding/' + nextStep ), [ navigate, nextStep ] ),
+		goToNextScreen = useCallback( () => {
+			OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
+			navigate( 'onboarding/' + nextStep );
+		}, [ navigate, nextStep ] ),
 		continueWithHelloThemeText = getContinueButtonText( state.isHelloThemeActivated ),
 		[ actionButtonText, setActionButtonText ] = useState( continueWithHelloThemeText );
 
@@ -56,6 +59,7 @@ export default function HelloTheme() {
 
 				updateState( getStateObjectToUpdate( state, 'steps', pageId, 'completed' ) );
 
+				OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 				navigate( 'onboarding/' + nextStep, { replace: true } );
 			}
 

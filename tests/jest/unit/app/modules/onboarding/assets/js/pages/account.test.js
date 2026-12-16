@@ -1,7 +1,8 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import Account from 'elementor/app/modules/onboarding/assets/js/pages/account';
 import { OnboardingContext } from 'elementor/app/modules/onboarding/assets/js/context/context';
+import { OnboardingEventTracking } from 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tracking';
 
 const mockNavigate = jest.fn();
 let mockLayoutProps = null;
@@ -40,14 +41,15 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tr
 		sendEventOrStore: jest.fn(),
 		sendStepEndState: jest.fn(),
 		sendConnectionFailureEvents: jest.fn(),
+		trackBypassIfNeeded: jest.fn(),
 	},
 } ) );
 
 describe( 'Account page routing', () => {
-	const renderPage = ( variant, isHelloThemeActivated ) => {
+	const renderPage = ( variant, isHelloThemeActivated, isMcpAvailable = true ) => {
 		global.elementorAppConfig = {
 			onboarding: {
-				flow: { variant, isMcpAvailable: true },
+				flow: { variant, isMcpAvailable },
 				experiment: true,
 				eventPlacement: 'onboarding',
 				urls: { signUp: '/sign-up', connect: '/connect' },
@@ -117,5 +119,26 @@ describe( 'Account page routing', () => {
 		mockContentProps.skipButton.action();
 
 		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/choosePath' );
+	} );
+
+	it.each( [
+		[ 'choice_after_connect', false, 'hello' ],
+		[ 'choice_after_connect', true, 'chooseFeatures' ],
+		[ 'choice_after_theme', true, 'chooseFeatures' ],
+	] )( 'checks the bypass with the real destination before each forward navigation in %s (Hello active: %s)', ( variant, isHelloThemeActivated, destination ) => {
+		renderPage( variant, isHelloThemeActivated, false );
+
+		act( () => {
+			mockContentProps.skipButton.action();
+			mockContentProps.connectSuccessCallback();
+			mockContentProps.connectFailureCallback();
+		} );
+
+		expect( OnboardingEventTracking.trackBypassIfNeeded ).toHaveBeenCalledTimes( 3 );
+		OnboardingEventTracking.trackBypassIfNeeded.mock.calls.forEach( ( args ) => {
+			expect( args ).toEqual( [ 'account', destination ] );
+		} );
+		expect( mockNavigate ).toHaveBeenCalledTimes( 3 );
+		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/' + destination );
 	} );
 } );

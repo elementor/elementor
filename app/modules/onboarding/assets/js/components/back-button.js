@@ -4,7 +4,8 @@ import { OnboardingContext } from '../context/context';
 import { useNavigate } from '@reach/router';
 
 import Button from './button';
-import { getPrevStep } from '../utils/flow';
+import { getPrevStep, STEP_CHOOSE_PATH } from '../utils/flow';
+import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 
 export default function BackButton( { pageId, disabled = false } ) {
 	const { state } = useContext( OnboardingContext );
@@ -27,6 +28,12 @@ export default function BackButton( { pageId, disabled = false } ) {
 		if ( disabled ) {
 			return;
 		}
+
+		if ( STEP_CHOOSE_PATH === prevStep ) {
+			OnboardingEventTracking.markChoosePathRevisit();
+		}
+
+		OnboardingEventTracking.trackBackClicked( currentStep, prevStep );
 
 		navigate( 'onboarding/' + prevStep );
 	};
