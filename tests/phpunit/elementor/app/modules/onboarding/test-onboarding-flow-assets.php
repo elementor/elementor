@@ -134,9 +134,9 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @dataProvider unsupported_variant_provider
+	 * @dataProvider supported_variant_provider
 	 */
-	public function test_ignores_unsupported_variant_until_gate_opens( string $variant ): void {
+	public function test_supported_variant_passes_through_once_gate_open( string $variant ): void {
 		$this->serve_cdn( [
 			'is_active' => true,
 			'onboardingFlowVariant' => $variant,
@@ -144,14 +144,36 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
-		$this->assertSame( 'existing', $config['variant'] );
+		$this->assertSame( $variant, $config['variant'] );
 	}
 
-	public function unsupported_variant_provider(): array {
+	public function supported_variant_provider(): array {
 		return [
+			'existing' => [ 'existing' ],
 			'choice_after_theme' => [ 'choice_after_theme' ],
 			'choice_after_connect' => [ 'choice_after_connect' ],
 		];
+	}
+
+	public function test_partial_flow_config_filter_keeps_cdn_variant(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => 'choice_after_connect',
+			'showWebsiteTemplates' => true,
+		] );
+
+		// A third-party filter that returns only some keys must not reset the CDN-selected variant.
+		add_filter(
+			'elementor/onboarding/flow_config',
+			static function (): array {
+				return [ 'showWebsiteTemplates' => false ];
+			}
+		);
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'choice_after_connect', $config['variant'] );
+		$this->assertFalse( $config['showWebsiteTemplates'] );
 	}
 
 	/**

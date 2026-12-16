@@ -25,6 +25,8 @@ class Onboarding_Flow_Assets {
 
 	const SUPPORTED_FLOW_VARIANTS = [
 		self::FLOW_VARIANT_EXISTING,
+		self::FLOW_VARIANT_CHOICE_AFTER_THEME,
+		self::FLOW_VARIANT_CHOICE_AFTER_CONNECT,
 	];
 
 	public static function get_editor_config(): array {
@@ -98,7 +100,7 @@ class Onboarding_Flow_Assets {
 		}
 
 		return [
-			'variant' => self::read_enum( $filtered, 'variant', self::KNOWN_FLOW_VARIANTS, self::FLOW_VARIANT_EXISTING ),
+			'variant' => self::read_enum( $filtered, 'variant', self::KNOWN_FLOW_VARIANTS, $validated['variant'] ),
 			'showWebsiteTemplates' => self::read_bool( $filtered, 'showWebsiteTemplates', $validated['showWebsiteTemplates'] ),
 			'showAgentReady' => self::read_bool( $filtered, 'showAgentReady', $validated['showAgentReady'] ),
 			'isMcpAvailable' => self::read_bool( $filtered, 'isMcpAvailable', $validated['isMcpAvailable'] ),
