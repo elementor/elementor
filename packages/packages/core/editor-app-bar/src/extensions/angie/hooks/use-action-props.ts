@@ -3,8 +3,6 @@ import { dismissNotification, notify } from '@elementor/editor-notifications';
 import { AngieIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
-import { ANGIE_GUIDE_TOGGLE_EVENT } from '../angie-consts';
-
 const ANGIE_OPEN_ERROR_NOTIFICATION_ID = 'angie-top-bar-open-error';
 
 const getOpenAngieHost = () => window.elementorV2?.editorAngie?.openAngie;
@@ -46,14 +44,11 @@ export function useActionProps() {
 	}, [] );
 
 	const onClick = useCallback( () => {
-		if ( angieState === 'promo' ) {
-			window.dispatchEvent( new CustomEvent( ANGIE_GUIDE_TOGGLE_EVENT ) );
+		if ( angieState === 'hidden' ) {
 			return;
 		}
 
-		if ( angieState === 'plugin' || angieState === 'sdk' ) {
-			void openAngieHost();
-		}
+		void openAngieHost();
 	}, [ angieState, openAngieHost ] );
 
 	return {
