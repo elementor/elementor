@@ -86,7 +86,9 @@ test.describe( 'Onboarding Choose Path (legacy wizard) @onboarding', () => {
 		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_connect', showAgentReady: true } ) );
 
 		await skipTo( page, 'account', 'choosePath' );
-		await expect( progressBarPlaceholder( page ) ).toBeVisible();
+		// The choice flows replace the progress bar with an empty aria-hidden spacer, so assert the real bar is gone
+		// and the placeholder is present (it has no size, so it is never "visible").
+		await expect( progressBarPlaceholder( page ) ).toBeAttached();
 		await expect( realProgressBar( page ) ).toHaveCount( 0 );
 		await expect( choosePathCard( page, CARD_CONNECT_AI ) ).toBeVisible();
 		await expect( choosePathCard( page, CARD_AGENT_READINESS ) ).toBeVisible();
@@ -107,7 +109,8 @@ test.describe( 'Onboarding Choose Path (legacy wizard) @onboarding', () => {
 	test( 'choice_after_theme: Choose Path after Hello, progress bar hidden, Continue setup goes to Choose Features', async ( { page, context, baseURL } ) => {
 		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_theme', showAgentReady: true } ) );
 
-		await expect( progressBarPlaceholder( page ) ).toBeVisible();
+		await expect( progressBarPlaceholder( page ) ).toBeAttached();
+		await expect( realProgressBar( page ) ).toHaveCount( 0 );
 		await skipTo( page, 'account', 'hello' );
 		await skipTo( page, 'hello', 'choosePath' );
 		await expect( choosePathCard( page, CARD_CONNECT_AI ) ).toBeVisible();
