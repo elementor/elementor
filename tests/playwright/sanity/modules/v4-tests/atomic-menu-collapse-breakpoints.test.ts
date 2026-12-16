@@ -79,7 +79,7 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 		await editor.waitForPanelToLoad();
 		await editor.v4Panel.openTab( 'general' );
 
-		const field = editor.page.locator( '[data-type="settings-field"]' ).filter( { hasText: 'Collapse at breakpoint' } );
+		const field = editor.page.locator( '[data-type="settings-field"]' ).filter( { hasText: 'Collapse at' } );
 
 		if ( ! await field.isVisible() ) {
 			await editor.page.getByText( 'Menu Settings', { exact: true } ).click();

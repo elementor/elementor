@@ -122,6 +122,8 @@ export type CompositeWidgetDefinition = {
 	source: CompositeWidgetSource;
 	title: string;
 	icon?: string;
+	category?: string;
+	keywords?: string[];
 	template: CompositeWidgetTemplateNode;
 	general?: CompositeWidgetGeneralEntry[];
 	style?: CompositeWidgetStyle;

@@ -17,12 +17,13 @@ describe( 'buildElementModel', () => {
 		expect( model.custom ).toEqual( tile.custom );
 	} );
 
-	it( 'should not send the promotion type or the settings', () => {
+	it( 'should not send the promotion type, the settings or the favoritable flag', () => {
 		// Act.
-		const model = buildElementModel( { ...tile, promotionType: 'atomic-form' } );
+		const model = buildElementModel( { ...tile, promotionType: 'atomic-form', favoritable: false } );
 
 		// Assert.
 		expect( model ).not.toHaveProperty( 'promotionType' );
 		expect( model ).not.toHaveProperty( 'settings' );
+		expect( model ).not.toHaveProperty( 'favoritable' );
 	} );
 } );
