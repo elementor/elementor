@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2c69d29269c6a1b33cea76e0fc7b7844",
+    "content-hash": "49ecd911e50ba2372594730a032715fe",
     "packages": [
         {
             "name": "automattic/jetpack-autoloader",
@@ -145,10 +145,10 @@
         },
         {
             "name": "elementor/wp-one-package",
-            "version": "1.0.74",
+            "version": "1.0.76",
             "dist": {
                 "type": "zip",
-                "url": "https://composer.elementor.com/download/elementor/wp-one-package/1.0.74"
+                "url": "https://composer.elementor.com/download/elementor/wp-one-package/1.0.76"
             },
             "require": {
                 "elementor/wp-notifications-package": "^1.2"
@@ -175,7 +175,7 @@
                     "vendor/bin/phpcbf ."
                 ]
             },
-            "time": "2026-11-04T09:17:51+00:00"
+            "time": "2026-12-10T11:25:46+00:00"
         },
         {
             "name": "wordpress/mcp-adapter",
