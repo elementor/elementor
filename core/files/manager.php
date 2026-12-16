@@ -129,22 +129,7 @@ class Manager {
 			$this->has_cleared_cache_this_request = true;
 		}
 
-		// Delete files.
-		$path = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR . '*';
-
-		$file_paths = glob( $path );
-
-		if ( is_array( $file_paths ) ) {
-			foreach ( $file_paths as $file_path ) {
-				// A file that vanished between `glob()` and `unlink()` (e.g. a concurrent
-				// purge) is not an error, so guard with `is_file()` instead of letting
-				// `unlink()` emit a PHP warning.
-				if ( is_file( $file_path ) ) {
-					wp_delete_file( $file_path );
-				}
-			}
-		}
-
+		// Files are intentionally kept: cached HTML may still reference them, and regeneration overwrites them in place.
 		delete_post_meta_by_key( Post_CSS::META_KEY );
 		delete_post_meta_by_key( Document_Base::CACHE_META_KEY );
 		delete_post_meta_by_key( Assets::ASSETS_META_KEY );
