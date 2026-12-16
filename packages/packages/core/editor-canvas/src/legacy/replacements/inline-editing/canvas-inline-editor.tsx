@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { InlineEditor, InlineEditorToolbar } from '@elementor/editor-controls';
+import { getContainer, isInsideStructureLock } from '@elementor/editor-elements';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { Box } from '@elementor/ui';
 import { autoUpdate, flip, FloatingPortal, useFloating } from '@floating-ui/react';
@@ -110,7 +111,11 @@ const InlineEditingOverlay = ( {
 		setOverlayElement( getInlineEditorElement( rootElement, expectedTag ) );
 	}, [ expectedTag, rootElement ] );
 
-	return overlayRefElement ? <OutlineOverlay element={ overlayRefElement } id={ id } isSelected /> : null;
+	if ( ! overlayRefElement || isInsideStructureLock( getContainer( id ) ) ) {
+		return null;
+	}
+
+	return <OutlineOverlay element={ overlayRefElement } id={ id } isSelected />;
 };
 
 const InlineEditingToolbar = ( { anchor, editor, id }: { anchor: HTMLElement; editor: Editor; id: string } ) => {

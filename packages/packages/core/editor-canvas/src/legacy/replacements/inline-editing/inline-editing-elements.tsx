@@ -10,6 +10,7 @@ import {
 import { __privateRunCommandSync as runCommandSync, getCurrentEditMode, undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
 
+import { isStructureLockInlineEditingAllowed } from '../../../structure-lock/inline-editing-gate';
 import { ReplacementBase, TRIGGER_TIMING } from '../base';
 import { CanvasInlineEditor } from './canvas-inline-editor';
 import { isInlineEditingAllowed } from './inline-editing-eligibility';
@@ -44,12 +45,18 @@ export default class InlineEditingReplacement extends ReplacementBase {
 	}
 
 	handleRenderInlineEditor = () => {
-		if ( this.isEditingModeActive() || ! this.isInlineEditingEligible() ) {
+		if ( this.isEditingModeActive() || ! this.isInlineEditingEligible() || ! this.isAllowedByStructureLock() ) {
 			return;
 		}
 
 		this.renderInlineEditor();
 	};
+
+	isAllowedByStructureLock() {
+		const container = getContainer( this.id );
+
+		return !! container && isStructureLockInlineEditingAllowed( container, this.getInlineEditablePropertyName() );
+	}
 
 	renderOnChange() {
 		if ( this.isEditingModeActive() ) {

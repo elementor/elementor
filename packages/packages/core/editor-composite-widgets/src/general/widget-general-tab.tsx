@@ -91,6 +91,7 @@ function WidgetSection( { rootId, section, definition }: WidgetSectionProps ) {
 				return (
 					<WidgetGeneralField
 						key={ fieldIndex }
+						rootId={ rootId }
 						field={ field }
 						partElement={ partElements[ field.target.part ] ?? null }
 					/>

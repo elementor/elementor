@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { StructureLockToggle } from '@elementor/editor-canvas';
 import { getContainer, selectElement, useSelectedElementSettings } from '@elementor/editor-elements';
 import { PanelHeaderTitle } from '@elementor/editor-panels';
 import { EllipsisWithTooltip } from '@elementor/editor-ui';
@@ -52,6 +53,9 @@ export function WidgetHeader() {
 			) : (
 				<EllipsisWithTooltip title={ rootTitle } as={ PanelHeaderTitle } />
 			) }
+			<Stack sx={ { marginInlineStart: 'auto', flexShrink: 0 } }>
+				<StructureLockToggle elementId={ root.id } source="header" />
+			</Stack>
 		</Stack>
 	);
 }
