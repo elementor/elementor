@@ -53,7 +53,12 @@ class Url {
 			unset( $parsed_query['p'] );
 			unset( $parsed_query['page_id'] );
 
-			$permalink = add_query_arg( $parsed_query, $permalink );
+			if ( ! empty( $parsed_query ) ) {
+				// Re-encode the parsed values so encoded characters in the original
+				// query (for example %26 or %2B) survive the migration.
+				$separator = false === strpos( $permalink, '?' ) ? '?' : '&';
+				$permalink .= $separator . http_build_query( $parsed_query, '', '&', PHP_QUERY_RFC3986 );
+			}
 		}
 
 		if ( ! empty( $parsed_url['fragment'] ) ) {
