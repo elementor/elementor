@@ -469,11 +469,6 @@ export default class WpAdminPage extends BasePage {
 			const editorSessionId = window.EDITOR_SESSION_ID;
 			window.sessionStorage.setItem( 'ai_promotion_introduction_editor_session_key', editorSessionId );
 		} );
-
-		const angieGuideCard = this.page.getByTestId( 'e-angie-guide-card' );
-		if ( await angieGuideCard.isVisible() ) {
-			await angieGuideCard.getByRole( 'button', { name: 'Close' } ).click();
-		}
 	}
 
 	/**

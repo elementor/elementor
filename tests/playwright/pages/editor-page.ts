@@ -900,6 +900,21 @@ export default class EditorPage extends BasePage {
 	async openElementsPanel(): Promise<void> {
 		await this.clickTopBarItem( TopBarSelectors.elementsPanel );
 		await this.page.locator( EditorSelectors.panels.elements.wrapper ).waitFor();
+		await this.closeEditorExperienceOptInIfVisible();
+	}
+
+	/**
+	 * Close the editor experience opt-in notice if it is visible in the elements panel.
+	 *
+	 * @return {Promise<void>}
+	 */
+	async closeEditorExperienceOptInIfVisible(): Promise<void> {
+		const optIn = this.page.getByTestId( 'e-editor-experience-opt-in' );
+
+		if ( await optIn.isVisible() ) {
+			await optIn.getByRole( 'button', { name: 'close' } ).click();
+			await optIn.waitFor( { state: 'hidden' } );
+		}
 	}
 
 	/**

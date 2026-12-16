@@ -1,4 +1,4 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { useNavigate } from '@reach/router';
 import Grid from 'elementor-app/ui/grid/grid';
 import Layout from '../components/layout/layout';
@@ -7,9 +7,11 @@ import FooterButtons from '../components/layout/footer-buttons';
 import useButtonAction from '../utils/use-button-action';
 import { OnboardingContext } from '../context/context';
 import { getNextStep, hasChoosePathOptions, isChoosePathFlow, STEP_CHOOSE_PATH } from '../utils/flow';
+import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { getFlowVariant, isMcpAvailable, shouldShowAgentReady } from '../utils/flow-config';
 
 const IMAGES_PATH = 'images/app/onboarding/';
+const HANDOFF_NAVIGATION_DELAY = 100;
 
 export function getMcpUrl() {
 	return elementorAppConfig.admin_url + 'admin.php?page=elementor-mcp&source=onboarding&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=connect-ai-tool';
@@ -27,12 +29,24 @@ export default function ChoosePath() {
 		hasOptions = hasChoosePathOptions(),
 		nextStep = getNextStep( pageId, flowState ),
 		{ state, handleAction } = useButtonAction( pageId, nextStep ),
-		imagesUrl = elementorCommon.config.urls.assets + IMAGES_PATH;
+		imagesUrl = elementorCommon.config.urls.assets + IMAGES_PATH,
+		viewTrackedRef = useRef( false ),
+		handoffStartedRef = useRef( false );
+
+	useEffect( () => {
+		if ( ! isEnabled || ! hasOptions || viewTrackedRef.current ) {
+			return;
+		}
+
+		viewTrackedRef.current = true;
+		OnboardingEventTracking.trackChoosePathViewed( flowState );
+	}, [ isEnabled, hasOptions, flowState ] );
 
 	useEffect( () => {
 		if ( ! isEnabled ) {
 			navigate( 'onboarding/account', { replace: true } );
 		} else if ( ! hasOptions ) {
+			OnboardingEventTracking.trackChoosePathBypassed( nextStep );
 			navigate( 'onboarding/' + nextStep, { replace: true } );
 		}
 	}, [ isEnabled, hasOptions, nextStep, navigate ] );
@@ -41,12 +55,35 @@ export default function ChoosePath() {
 		return null;
 	}
 
+	const handoffClick = ( path, url ) => ( event ) => {
+		if ( event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || 0 !== event.button ) {
+			return;
+		}
+
+		event.preventDefault();
+
+		if ( handoffStartedRef.current ) {
+			return;
+		}
+
+		handoffStartedRef.current = true;
+
+		OnboardingEventTracking.trackChoosePathHandoff( path, { transport: 'sendBeacon', send_immediately: true } );
+
+		setTimeout( () => {
+			window.top.location = url;
+		}, HANDOFF_NAVIGATION_DELAY );
+	};
+
 	let skipButton;
 
 	if ( 'completed' !== state.steps[ pageId ] ) {
 		skipButton = {
 			text: __( 'Skip', 'elementor' ),
-			action: () => handleAction( 'skipped' ),
+			action: () => {
+				OnboardingEventTracking.clearSelectedPath();
+				handleAction( 'skipped' );
+			},
 		};
 	}
 
@@ -66,6 +103,7 @@ export default function ChoosePath() {
 						title={ __( 'Connect an AI tool', 'elementor' ) }
 						text={ __( 'Build and edit your site with AI tools like Codex and Claude.', 'elementor' ) }
 						link={ getMcpUrl() }
+						clickAction={ handoffClick( 'connect_ai_tool', getMcpUrl() ) }
 						target="_top"
 					/>
 				) }
@@ -76,6 +114,7 @@ export default function ChoosePath() {
 						title={ __( 'Check Agent Readiness', 'elementor' ) }
 						text={ __( 'See how easily AI agents can find, read, and act on your site.', 'elementor' ) }
 						link={ getAgentReadinessUrl() }
+						clickAction={ handoffClick( 'agent_ready', getAgentReadinessUrl() ) }
 						target="_top"
 					/>
 				) }
@@ -87,6 +126,7 @@ export default function ChoosePath() {
 					link="#"
 					clickAction={ ( event ) => {
 						event.preventDefault();
+						OnboardingEventTracking.trackPathSelected( 'continue_setup', nextStep );
 						handleAction( 'completed' );
 					} }
 				/>
