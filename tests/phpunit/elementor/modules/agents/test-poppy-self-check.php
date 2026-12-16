@@ -63,6 +63,14 @@ class Test_Poppy_Self_Check extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Self_Check::RESULT_UNEXPECTED_STATUS, ( new Poppy_Self_Check() )->run( self::URL, self::DOCUMENT ) );
 	}
 
+	public function test_run__unexpected_status_when_an_html_error_page_is_returned() {
+		// Arrange
+		$this->mock_response( 403, 'text/html; charset=UTF-8', '<!doctype html><html></html>' );
+
+		// Act & Assert
+		$this->assertSame( Poppy_Self_Check::RESULT_UNEXPECTED_STATUS, ( new Poppy_Self_Check() )->run( self::URL, self::DOCUMENT ) );
+	}
+
 	public function test_run__unreachable_when_the_request_fails() {
 		// Arrange
 		add_filter( 'pre_http_request', fn() => new \WP_Error( 'http_request_failed', 'blocked' ) );

@@ -74,7 +74,7 @@ class Module extends BaseModule {
 	/** Default HTTP max-age for the served response (5 minutes). */
 	const DEFAULT_CACHE_MAX_AGE = 300;
 
-	const SITE_IDENTITY_OPTIONS = [ 'blogname', 'home', 'permalink_structure', 'site_icon', 'siteurl' ];
+	const SITE_IDENTITY_OPTIONS = [ 'blogname', 'home', 'permalink_structure', 'site_icon', 'site_logo', 'siteurl' ];
 
 	const THEME_MODS_OPTION_PREFIX = 'theme_mods_';
 

@@ -176,6 +176,18 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		$this->assertFalse( get_transient( $poppy_json->get_transient_key() ) );
 	}
 
+	public function test_cached_file__is_flushed_when_the_site_url_changes() {
+		// Arrange
+		$poppy_json = new Poppy_Json( $this->settings, $this->module );
+		set_transient( $poppy_json->get_transient_key(), [ 'body' => 'cached' ], MINUTE_IN_SECONDS );
+
+		// Act
+		do_action( 'updated_option', 'siteurl' );
+
+		// Assert
+		$this->assertFalse( get_transient( $poppy_json->get_transient_key() ) );
+	}
+
 	public function test_generate_content__keeps_a_non_default_port_in_the_domain() {
 		// Arrange
 		$this->set_site_address( 'https://example.org:8443' );

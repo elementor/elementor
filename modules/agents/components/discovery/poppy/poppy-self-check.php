@@ -48,14 +48,14 @@ class Poppy_Self_Check {
 			return self::RESULT_REDIRECTED;
 		}
 
+		if ( self::HTTP_OK !== $status ) {
+			return self::RESULT_UNEXPECTED_STATUS;
+		}
+
 		$body = wp_remote_retrieve_body( $response );
 
 		if ( $this->is_html( $response, $body ) ) {
 			return self::RESULT_CACHE_SERVING_HTML;
-		}
-
-		if ( self::HTTP_OK !== $status ) {
-			return self::RESULT_UNEXPECTED_STATUS;
 		}
 
 		return $this->matches_document( $body, $expected_document ) ? self::RESULT_OK : self::RESULT_STALE_CACHE;
