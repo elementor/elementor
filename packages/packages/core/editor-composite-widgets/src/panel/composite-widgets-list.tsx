@@ -17,7 +17,8 @@ export type CompositeWidgetsListProps = {
 	onClearSearch?: () => void;
 };
 
-const TILES_PER_ROW = 3;
+// The narrowest a tile gets, like the Elements tab: the panel fits as many per row as this allows.
+const TILE_MIN_WIDTH = 72;
 
 const renderDefaultItem: RenderCompositeWidgetItem = ( definition ) => {
 	const disabled = definition.insertable === false;
@@ -53,7 +54,11 @@ export function CompositeWidgetsList( {
 	return (
 		<Box
 			role="list"
-			sx={ { display: 'grid', gridTemplateColumns: `repeat(${ TILES_PER_ROW }, minmax(0, 1fr))`, gap: 0.5 } }
+			sx={ {
+				display: 'grid',
+				gridTemplateColumns: `repeat(auto-fill, minmax(${ TILE_MIN_WIDTH }px, 1fr))`,
+				gap: 0.5,
+			} }
 		>
 			{ matches.map( ( definition ) => (
 				<Box key={ definition.id } role="listitem" sx={ { minWidth: 0 } }>

@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { ChevronDownIcon } from '@elementor/icons';
 import { Box, ButtonBase, Collapse, Typography } from '@elementor/ui';
 
-import { TILES_PER_ROW } from '../consts';
+import { TILE_MIN_WIDTH } from '../consts';
 import { type ElementGroup as ElementGroupData, type ElementTile as ElementTileData } from '../utils/group-widgets';
 import { ElementTile } from './element-tile';
 
@@ -55,9 +55,10 @@ export function ElementGroup( { group, forceOpen = false, favorites, onToggleFav
 			</ButtonBase>
 			<Collapse in={ isOpen } id={ contentId } unmountOnExit>
 				<Box
+					data-tile-grid
 					sx={ {
 						display: 'grid',
-						gridTemplateColumns: `repeat(${ TILES_PER_ROW }, minmax(0, 1fr))`,
+						gridTemplateColumns: `repeat(auto-fill, minmax(${ TILE_MIN_WIDTH }px, 1fr))`,
 						columnGap: 0.5,
 						rowGap: 1.25,
 						// Cancel the tile's own padding so the previews line up with the heading and search edges.
