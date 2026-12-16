@@ -32,6 +32,7 @@ const gotoLawFirmAboutEditor = async ( page: Page ): Promise<void> => {
 		waitUntil: 'domcontentloaded',
 		timeout: timeouts.heavyAction,
 	} );
+	await page.waitForLoadState( 'load', { timeout: timeouts.heavyAction } );
 };
 
 const isEditorUrl = ( url: string ) => url.includes( 'action=elementor' );
@@ -184,6 +185,7 @@ export const generatePluginTests = ( testType: string ) => {
 				await expect( progressWidget ).toBeVisible();
 				await expect.soft( page ).toHaveScreenshot( 'frontPage.png', { fullPage: true } );
 
+				await page.waitForLoadState( 'load', { timeout: timeouts.heavyAction } );
 				await openLawFirmAboutInElementor( page, wpAdmin, plugin.onboardingRedirect );
 
 				await wpAdmin.closeAnnouncementsIfVisible();
