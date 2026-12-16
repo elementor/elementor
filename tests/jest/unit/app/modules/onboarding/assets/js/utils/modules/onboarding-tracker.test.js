@@ -441,7 +441,7 @@ describe( 'onboarding tracker', () => {
 			expect( step1.metadata ).toBeUndefined();
 		} );
 
-		test( 'initiateCoreOnboarding clears stale path keys but keeps the bypass-sent flag', () => {
+		test( 'initiateCoreOnboarding clears stale path keys and the bypass-sent flag', () => {
 			const tracker = loadTracker();
 			const { ONBOARDING_STORAGE_KEYS } = require( '../../../../../../../../../../app/modules/onboarding/assets/js/utils/modules/storage-manager.js' );
 
@@ -453,7 +453,7 @@ describe( 'onboarding tracker', () => {
 
 			expect( localStorage.getItem( ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_SELECTED ) ).toBeNull();
 			expect( localStorage.getItem( ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_REVISIT ) ).toBeNull();
-			expect( localStorage.getItem( ONBOARDING_STORAGE_KEYS.STEP_BYPASSED_SENT ) ).toBe( 'true' );
+			expect( localStorage.getItem( ONBOARDING_STORAGE_KEYS.STEP_BYPASSED_SENT ) ).toBeNull();
 		} );
 
 		test( 'new methods never send step_completed', () => {
