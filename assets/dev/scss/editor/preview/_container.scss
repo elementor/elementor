@@ -296,6 +296,36 @@
 	}
 }
 
+.e-atomic-element.e-con.elementor-element:is(
+	[data-element_type="e-menu-entry"],
+	[data-element_type="e-menu-item"],
+	[data-element_type="e-menu-submenu-trigger"],
+	[data-element_type="e-menu-toggle"],
+	[data-element_type="e-menu-toggle-closed"],
+	[data-element_type="e-menu-toggle-open"]
+) {
+
+	> .elementor-element-overlay > .elementor-editor-element-settings {
+		top: auto;
+		bottom: 100%;
+		border-radius: 3px 3px 0 0;
+	}
+}
+
+.e-atomic-element.e-con.elementor-element:is(
+	[data-element_type="e-menu"],
+	[data-element_type="e-menu-items"],
+	[data-element_type="e-menu-submenu-trigger-closed"],
+	[data-element_type="e-menu-submenu-trigger-open"]
+) {
+
+	> .elementor-element-overlay > .elementor-editor-element-settings {
+		top: 100%;
+		bottom: auto;
+		border-radius: 0 0 3px 3px;
+	}
+}
+
 .e-atomic-element {
 	// Scoped to a direct child: the 120px canvas placeholder must not leak onto ancestor
 	// atomic elements, where it beat the element's own `min-height` (Settings -> Size).
