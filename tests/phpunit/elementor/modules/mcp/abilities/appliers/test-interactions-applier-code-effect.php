@@ -516,6 +516,76 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		$this->assertSame( 'new', $saved_option['value']['params']['value'][0]['value']['value']['value'] );
 	}
 
+	public function test_apply__keeps_the_stored_item_when_an_author_sends_an_invalid_option_name() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-keep', 1, [ 'Alpha', 'Beta' ] );
+		$interaction = $this->code_effect_interaction( [ [ 'code' => 'fx.animate( element, { opacity: 1 } );' ] ], null, 'int-keep' );
+
+		// Act.
+		[ $index, $warnings, $codes ] = $this->apply( $interaction, [ 'int-keep' => $stored ] );
+
+		// Assert.
+		$this->assertSame( [ 'code_effect_option_name_invalid' ], $codes );
+		$this->assertStringContainsString( 'kept unchanged', $warnings[0]['message'] );
+		$this->assertSame( [ $stored ], $index['hero']['interactions']['items'] );
+	}
+
+	public function test_apply__skips_option_checks_for_an_existing_item_without_unfiltered_html() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-empty', 1, [ 'Alpha', 'Beta' ] );
+		$interaction = $this->code_effect_interaction( [], null, 'int-empty' );
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-empty' => $stored ], false );
+
+		// Assert.
+		$this->assertNotContains( 'code_effect_options_count', $codes );
+		$this->assertSame( 1, $this->selected_index( $index ) );
+		$this->assertCount( 2, $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['options']['value'] );
+	}
+
+	public function test_apply__warns_when_the_requested_option_is_not_stored_without_unfiltered_html() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-missing', 1, [ 'Alpha', 'Beta' ] );
+		$interaction = $this->code_effect_interaction(
+			[ $this->code_option( 'Alpha' ), $this->code_option( 'Gamma' ) ],
+			1,
+			'int-missing'
+		);
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-missing' => $stored ], false );
+
+		// Assert.
+		$this->assertContains( 'code_effect_selected_option_unavailable', $codes );
+		$this->assertSame( 1, $this->selected_index( $index ) );
+	}
+
+	public function test_apply__does_not_collect_stored_code_effects_without_code_effect_items() {
+		// Arrange.
+		$collected = false;
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$applier = new Interactions_Applier(
+			$this->make_plain_values_resolver(),
+			fn() => true,
+			fn() => [],
+			fn() => true,
+			function () use ( &$collected ) {
+				$collected = true;
+
+				return [];
+			}
+		);
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'Reveal' ) ] );
+		$interaction['animation']['effect'] = 'fade';
+
+		// Act.
+		$applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertFalse( $collected );
+	}
+
 	private function stored_text_params( string $value ): array {
 		return [
 			'$$type' => 'code-effect-params',

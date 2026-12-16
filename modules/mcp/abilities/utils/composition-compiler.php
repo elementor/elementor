@@ -787,7 +787,7 @@ final class Composition_Compiler {
 			];
 		}
 
-		$stored_code_effects = $document instanceof Document ? Stored_Code_Effects::collect( $document ) : [];
+		$stored_code_effects = $document instanceof Document ? fn() => Stored_Code_Effects::collect( $document ) : [];
 		$applier = new Interactions_Applier( $this->get_plain_values_resolver(), null, null, null, $stored_code_effects );
 
 		return $applier->apply( $index, $interactions, $document_tree );
