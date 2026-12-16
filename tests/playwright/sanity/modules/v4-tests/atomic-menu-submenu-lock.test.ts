@@ -44,7 +44,7 @@ test.describe( 'Atomic Menu Submenu Pro lock @atomic-widgets', () => {
 	};
 
 	const getEnableSubmenuSwitch = ( scope: Locator ): Locator => {
-		return scope.locator( 'input[aria-label="Enable Submenu"]' );
+		return scope.locator( 'input[aria-label="Enable submenu"]' );
 	};
 
 	const getSwitchRow = ( scope: Locator ): Locator => {
@@ -105,7 +105,7 @@ test.describe( 'Atomic Menu Submenu Pro lock @atomic-widgets', () => {
 		await context.close();
 	} );
 
-	test( 'Row popover of the Menu items repeater shows Enable Submenu locked with the Pro crown', async () => {
+	test( 'Row popover of the Menu items repeater shows Enable submenu locked with the Pro crown', async () => {
 		// Arrange
 		const menuId = await addMenu();
 		const field = await openMenuItemsControl();
@@ -137,7 +137,7 @@ test.describe( 'Atomic Menu Submenu Pro lock @atomic-widgets', () => {
 		expect( await getSubmenuChildCount( menuId ) ).toBe( 0 );
 	} );
 
-	test( 'Menu Item settings show Enable Submenu locked with the Pro crown', async () => {
+	test( 'Menu Item settings show Enable submenu locked with the Pro crown', async () => {
 		// Arrange
 		const menuId = await addMenu();
 
@@ -185,7 +185,7 @@ test.describe( 'Atomic Menu Submenu Pro lock @atomic-widgets', () => {
 		await expect( getEnableSubmenuSwitch( popover ) ).not.toBeChecked();
 	} );
 
-	test( 'Visual: the locked Enable Submenu row in the Menu items row popover', async () => {
+	test( 'Visual: the locked Enable submenu row in the Menu items row popover', async () => {
 		// Arrange
 		await addMenu();
 		const field = await openMenuItemsControl();
@@ -209,7 +209,7 @@ test.describe( 'Atomic Menu Submenu Pro lock @atomic-widgets', () => {
 		await expect( getPromotionPopover() ).toHaveScreenshot( 'submenu-lock-row-popover-promotion.png' );
 	} );
 
-	test( 'Visual: the locked Enable Submenu row in the Menu Item settings', async () => {
+	test( 'Visual: the locked Enable submenu row in the Menu Item settings', async () => {
 		// Arrange
 		const menuId = await addMenu();
 

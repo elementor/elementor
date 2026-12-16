@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
+import { useRegisteredElementTiles } from '@elementor/editor-elements-panel';
 import {
 	ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT,
 	ElementsPanelNoticeArea,
@@ -23,7 +24,11 @@ type ElementsTabProps = {
 export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 	const [ query, setQuery ] = useState( '' );
 	const widgets = useAtomicWidgets();
-	const allGroups = useMemo( () => groupWidgets( widgets, getPromotionTiles( widgets ) ), [ widgets ] );
+	const registeredTiles = useRegisteredElementTiles();
+	const allGroups = useMemo(
+		() => groupWidgets( widgets, getPromotionTiles( widgets ), registeredTiles ),
+		[ widgets, registeredTiles ]
+	);
 	const filteredGroups = filterGroups( allGroups, query );
 	const isSearching = query.trim() !== '';
 	const [ favorites, setFavorites ] = useState( () => getFavoriteTypes( widgets ) );

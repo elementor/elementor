@@ -10,6 +10,7 @@ import { initNavigatorIcon } from './navigator/init-navigator-icon';
 import { initNavigatorTitle } from './navigator/init-navigator-title';
 import { CompositeWidgetsSection } from './panel/composite-widgets-section';
 import { MY_ELEMENTS_SECTION_ID } from './panel/consts';
+import { initElementTiles } from './panel/init-element-tiles';
 import { loadCompositeWidgetsFromConfig } from './store/load-composite-widgets';
 import { slice } from './store/store';
 import { initWidgetStructureLock } from './structure-lock/init-widget-structure-lock';
@@ -33,6 +34,7 @@ export function init() {
 	initNavigatorIcon();
 	initNavigatorTitle();
 	initHandle();
+	initElementTiles();
 
 	registerMyWidgetsSection( {
 		id: MY_ELEMENTS_SECTION_ID,

@@ -30,6 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Icon_Button {
 	const ID = 'elementor/icon-button';
+	const KEYWORDS = [ 'button', 'icon', 'cta', 'link', 'click' ];
 	const DESKTOP = 'desktop';
 	const INHERIT = 'inherit';
 	const CURRENT_COLOR = 'currentColor';
