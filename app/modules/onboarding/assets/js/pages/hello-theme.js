@@ -7,6 +7,7 @@ import Layout from '../components/layout/layout';
 import ThemeSelectionContentA from '../components/theme-selection-content-a';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { getNextStep, isChoosePathFlow } from '../utils/flow';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 const HELLO_THEME_SLUG = 'hello-elementor';
 
@@ -205,6 +206,13 @@ export default function HelloTheme() {
 	} else {
 		actionButton.onClick = () => {
 			sendNextButtonEvent();
+
+			Ga4Tracker.trackClick( pageId, {
+				type: 'cta',
+				element_name: 'continue with hello theme',
+				outcome: 'installing hello theme',
+				english_text: __( 'Continue with Hello Theme', 'elementor' ),
+			} );
 
 			if ( state.isHelloThemeInstalled && ! state.isHelloThemeActivated ) {
 				activateHelloTheme();

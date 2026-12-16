@@ -8,6 +8,7 @@ import useButtonAction from '../utils/use-button-action';
 import { OnboardingContext } from '../context/context';
 import { getNextStep, hasChoosePathOptions, isChoosePathFlow, STEP_CHOOSE_PATH } from '../utils/flow';
 import { getFlowVariant, isMcpAvailable, shouldShowAgentReady } from '../utils/flow-config';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 const IMAGES_PATH = 'images/app/onboarding/';
 
@@ -67,6 +68,15 @@ export default function ChoosePath() {
 						text={ __( 'Build and edit your site with AI tools like Codex and Claude.', 'elementor' ) }
 						link={ getMcpUrl() }
 						target="_top"
+						clickAction={ () => {
+							Ga4Tracker.trackClick( pageId, {
+								type: 'cta',
+								element_name: 'connect an ai tool',
+								outcome: 'go to mcp page',
+								english_text: __( 'Connect an AI tool', 'elementor' ),
+								includeFlowVariant: true,
+							} );
+						} }
 					/>
 				) }
 				{ shouldShowAgentReady() && (
@@ -77,6 +87,15 @@ export default function ChoosePath() {
 						text={ __( 'See how easily AI agents can find, read, and act on your site.', 'elementor' ) }
 						link={ getAgentReadinessUrl() }
 						target="_top"
+						clickAction={ () => {
+							Ga4Tracker.trackClick( pageId, {
+								type: 'cta',
+								element_name: 'check agent readiness',
+								outcome: 'go to agent readiness',
+								english_text: __( 'Check Agent Readiness', 'elementor' ),
+								includeFlowVariant: true,
+							} );
+						} }
 					/>
 				) }
 				<Card
@@ -87,6 +106,15 @@ export default function ChoosePath() {
 					link="#"
 					clickAction={ ( event ) => {
 						event.preventDefault();
+
+						Ga4Tracker.trackClick( pageId, {
+							type: 'cta',
+							element_name: 'continue setup',
+							outcome: Ga4Tracker.continueSetupOutcome( flowState ),
+							english_text: __( 'Continue setup', 'elementor' ),
+							includeFlowVariant: true,
+						} );
+
 						handleAction( 'completed' );
 					} }
 				/>

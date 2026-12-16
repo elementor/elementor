@@ -88,18 +88,3 @@ export const CHOOSE_PATH_STEP_BY_VARIANT = {
 	choice_after_connect: '1.5',
 	choice_after_theme: '2.5',
 };
-
-/**
- * Feature-checkbox (R11) level_1 values, lowercase, verbatim from the spec.
- * Keyed by the feature identifier used in the Choose Features page state.
- */
-export const FEATURE_LEVEL_1 = {
-	theme_builder: 'templates & theme builder',
-	woocommerce: 'woocommerce builder',
-	forms: 'lead collection & form builder',
-	dynamic_content: 'dynamic content',
-	popups: 'popup builder',
-	custom_code: 'custom code & css',
-	motion_effects: 'motion effects & animations',
-	collaboration: 'notes & collaboration',
-};
