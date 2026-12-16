@@ -10,7 +10,7 @@ import { ControlActionsProvider } from '../../control-actions/control-actions-co
 import { ControlReplacementsProvider } from '../../control-replacements';
 import { useUnfilteredFilesUpload } from '../../hooks/use-unfiltered-files-upload';
 import { ImageControl } from '../image-control';
-import { resolveImageSizeDimensions } from '../use-image-size-dimensions';
+import { formatSizeLabelDimensions, resolveImageSizeDimensions } from '../use-image-size-dimensions';
 
 jest.mock( '@elementor/wp-media', () => ( {
 	useWpMediaAttachment: jest.fn(),
@@ -148,7 +148,7 @@ describe( 'ImageControl compact variant', () => {
 		expect( get ).toHaveBeenCalledWith( 'wp/v2/media/104', { params: { _fields: 'media_details' } } );
 	} );
 
-	it( 'should fall back to the size name when the media details request fails', async () => {
+	it( 'should show the size pixels when the media details request fails', async () => {
 		// Arrange.
 		get.mockRejectedValue( new Error( 'Request failed' ) );
 
@@ -157,10 +157,10 @@ describe( 'ImageControl compact variant', () => {
 
 		// Assert.
 		await waitFor( () => expect( get ).toHaveBeenCalled() );
-		expect( screen.getByRole( 'button', { name: 'Resolution: Large - 1024*1024' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Resolution: 1024 × 1024' } ) ).toBeInTheDocument();
 	} );
 
-	it( 'should fall back to the size name when the image has no attachment', () => {
+	it( 'should show the size pixels when the image has no attachment', () => {
 		// Arrange.
 		const value = {
 			$$type: 'image',
@@ -174,7 +174,7 @@ describe( 'ImageControl compact variant', () => {
 		renderCompact( value );
 
 		// Assert.
-		expect( screen.getByRole( 'button', { name: 'Resolution: Thumbnail - 150*150' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Resolution: 150 × 150' } ) ).toBeInTheDocument();
 		expect( get ).not.toHaveBeenCalled();
 	} );
 
@@ -266,5 +266,16 @@ describe( 'resolveImageSizeDimensions', () => {
 	it( 'should return null without media details', () => {
 		// Act & Assert.
 		expect( resolveImageSizeDimensions( null, 'large' ) ).toBeNull();
+	} );
+} );
+
+describe( 'formatSizeLabelDimensions', () => {
+	it.each( [
+		[ 'Large - 1024*1024', '1024 × 1024' ],
+		[ 'Medium Large - 768*0', '768 × auto' ],
+		[ 'Full', 'Full' ],
+	] )( 'should format "%s" as "%s"', ( label, expected ) => {
+		// Act & Assert.
+		expect( formatSizeLabelDimensions( label ) ).toBe( expected );
 	} );
 } );

@@ -5,6 +5,7 @@ import {
 	PropKeyProvider,
 	PropProvider,
 	useBoundProp,
+	useControlPopoverAnchor,
 } from '@elementor/editor-controls';
 import type { Control, ControlLayout, ControlsSection } from '@elementor/editor-elements';
 import { PopoverHeader, SectionPopoverBody } from '@elementor/editor-ui';
@@ -40,6 +41,9 @@ import { DynamicSelection } from './dynamic-selection';
 
 const SIZE = 'tiny';
 
+// Overrides the hidden visibility the tag's actions inherit while not hovered (`showActionsOnHover`).
+const KEEP_VISIBLE = { visibility: 'visible' } as const;
+
 const tagsWithoutTabs = [ 'popup' ];
 
 export const DynamicSelectionControl = ( { OriginalControl, ...props }: { OriginalControl?: ControlComponent } ) => {
@@ -54,6 +58,7 @@ export const DynamicSelectionControl = ( { OriginalControl, ...props }: { Origin
 
 	const [ propValueFromHistory ] = usePersistDynamicValue( bind );
 	const selectionPopoverState = usePopupState( { variant: 'popover' } );
+	const popoverAnchor = useControlPopoverAnchor();
 
 	const { name: tagName = '' } = value;
 	const dynamicTag = useDynamicTag( tagName );
@@ -106,6 +111,7 @@ export const DynamicSelectionControl = ( { OriginalControl, ...props }: { Origin
 					sx: { my: 1 },
 				} }
 				{ ...bindPopover( selectionPopoverState ) }
+				anchorEl={ popoverAnchor?.current ?? selectionPopoverState.anchorEl }
 			>
 				<SectionPopoverBody aria-label={ __( 'Dynamic tags', 'elementor' ) }>
 					<DynamicSelection close={ selectionPopoverState.close } expired={ readonly } />
@@ -123,6 +129,7 @@ export const DynamicSettingsPopover = ( {
 	disabled?: boolean;
 } ) => {
 	const popupState = usePopupState( { variant: 'popover' } );
+	const popoverAnchor = useControlPopoverAnchor();
 
 	const hasDynamicSettings = !! dynamicTag.atomic_controls.length;
 
@@ -137,6 +144,7 @@ export const DynamicSettingsPopover = ( {
 				disabled={ disabled }
 				{ ...( ! disabled && bindTrigger( popupState ) ) }
 				aria-label={ __( 'Dynamic settings', 'elementor' ) }
+				sx={ popupState.isOpen ? KEEP_VISIBLE : undefined }
 			>
 				<SettingsIcon fontSize={ SIZE } />
 			</IconButton>
@@ -149,6 +157,9 @@ export const DynamicSettingsPopover = ( {
 					sx: { my: 1 },
 				} }
 				{ ...bindPopover( popupState ) }
+				anchorEl={ popoverAnchor?.current ?? popupState.anchorEl }
+				// The tag hides its actions when it isn't hovered or focused, e.g. while a select inside opens its menu.
+				sx={ KEEP_VISIBLE }
 			>
 				<SectionPopoverBody aria-label={ __( 'Dynamic settings', 'elementor' ) }>
 					<PopoverHeader

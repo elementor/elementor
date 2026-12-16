@@ -222,15 +222,15 @@ type ImageSizeCompactProps = {
 };
 
 export const ImageSizeCompact = ( { options, value, summary, disabled, onChange }: ImageSizeCompactProps ) => {
-	const anchorRef = useRef< HTMLButtonElement >( null );
+	// The menu anchors to the cell, which stays mounted: the button remounts when its tooltip is turned off.
+	const anchorRef = useRef< HTMLDivElement >( null );
 	const [ isOpen, setIsOpen ] = useState( false );
 	const ariaLabel = `${ RESOLUTION_LABEL }: ${ summary }`;
 
 	return (
-		<SizeCell>
+		<SizeCell ref={ anchorRef }>
 			<ConditionalTooltip label={ summary } placement={ TOOLTIP_PLACEMENT } showTooltip={ ! isOpen }>
 				<StyledToggleButton
-					ref={ anchorRef }
 					value="resolution"
 					aria-label={ ariaLabel }
 					aria-haspopup="menu"
@@ -245,7 +245,7 @@ export const ImageSizeCompact = ( { options, value, summary, disabled, onChange 
 				</StyledToggleButton>
 			</ConditionalTooltip>
 			<Menu
-				anchorEl={ anchorRef.current }
+				anchorEl={ () => anchorRef.current as HTMLDivElement }
 				open={ isOpen }
 				onClose={ () => setIsOpen( false ) }
 				anchorOrigin={ { vertical: 'bottom', horizontal: 'right' } }
