@@ -4,7 +4,7 @@ import { stylesRepository, useUserStylesCapability } from '@elementor/editor-sty
 import { renderHook } from '@testing-library/react';
 
 import { StylesProviderNotFoundError } from '../../errors';
-import { StyleProvider, useStyle } from '../style-context';
+import { getProviderKeysByStyleId, StyleProvider, useStyle } from '../style-context';
 
 jest.mock( '@elementor/editor-styles-repository', () => ( {
 	...jest.requireActual( '@elementor/editor-styles-repository' ),
@@ -101,5 +101,48 @@ describe( 'StyleContext', () => {
 
 		// Assert.
 		expect( result.current.canEdit ).toBe( false );
+	} );
+} );
+
+describe( 'getProviderKeysByStyleId', () => {
+	it( 'should map each style to the first provider that has it', () => {
+		// Arrange.
+		const highPriorityProvider = createMockStylesProvider( { key: 'high' }, [
+			createMockStyleDefinition( { id: 'shared' } ),
+		] );
+		const lowPriorityProvider = createMockStylesProvider( { key: 'low' }, [
+			createMockStyleDefinition( { id: 'shared' } ),
+			createMockStyleDefinition( { id: 'low-only' } ),
+		] );
+
+		jest.mocked( stylesRepository.getProviders ).mockReturnValue( [ highPriorityProvider, lowPriorityProvider ] );
+
+		// Act.
+		const providerKeys = getProviderKeysByStyleId( [ 'shared', 'low-only', 'missing' ] );
+
+		// Assert.
+		expect( providerKeys ).toEqual(
+			new Map( [
+				[ 'shared', 'high' ],
+				[ 'low-only', 'low' ],
+			] )
+		);
+	} );
+
+	it( 'should stop reading providers once every style is found', () => {
+		// Arrange.
+		const firstProvider = createMockStylesProvider( { key: 'first' }, [
+			createMockStyleDefinition( { id: 'style-id' } ),
+		] );
+		const secondProvider = createMockStylesProvider( { key: 'second' } );
+		const readSecondProvider = jest.spyOn( secondProvider.actions, 'all' );
+
+		jest.mocked( stylesRepository.getProviders ).mockReturnValue( [ firstProvider, secondProvider ] );
+
+		// Act.
+		getProviderKeysByStyleId( [ 'style-id' ] );
+
+		// Assert.
+		expect( readSecondProvider ).not.toHaveBeenCalled();
 	} );
 } );

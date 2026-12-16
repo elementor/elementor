@@ -1,6 +1,7 @@
+import { type RegisteredElementTile } from '@elementor/editor-elements-panel';
 import { __ } from '@wordpress/i18n';
 
-import { type WidgetConfig, type WidgetsCache } from './get-atomic-widgets';
+import { type WidgetsCache } from './get-atomic-widgets';
 import { getCoreVersion, isWidgetNew } from './is-widget-new';
 
 export type ElementTile = {
@@ -11,13 +12,14 @@ export type ElementTile = {
 	keywords?: string[];
 	settings?: Record< string, unknown >;
 	categories?: string[];
-	custom?: WidgetConfig[ 'custom' ];
+	custom?: Record< string, unknown >;
 	editable?: boolean;
 	showInPanel?: boolean;
 	hideOnSearch?: boolean;
 	atomic?: boolean;
 	isNew?: boolean;
 	promotionType?: string;
+	favoritable?: boolean;
 };
 
 export type PromotionTile = {
@@ -56,7 +58,18 @@ const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
 	{ id: FALLBACK_GROUP_ID, title: __( 'Atomic Elements', 'elementor' ), widgetTypes: [] },
 ];
 
-export function groupWidgets( widgets: WidgetsCache, lockedTiles: PromotionTile[] = [] ): ElementGroup[] {
+/**
+ * Registered tiles are not widget types, so they name their own group and are placed as registered.
+ * Favorites are stored on the widgets cache, so registrants should pass `favoritable: false`.
+ * @param widgets
+ * @param lockedTiles
+ * @param registeredTiles
+ */
+export function groupWidgets(
+	widgets: WidgetsCache,
+	lockedTiles: PromotionTile[] = [],
+	registeredTiles: RegisteredElementTile[] = []
+): ElementGroup[] {
 	const tilesByGroup = new Map< string, ElementTile[] >();
 	const coreVersion = getCoreVersion();
 
@@ -81,6 +94,10 @@ export function groupWidgets( widgets: WidgetsCache, lockedTiles: PromotionTile[
 		} ) ),
 		...lockedTiles.map( ( { tile, categories } ) => ( {
 			groupId: resolveGroupId( tile.widgetType, categories ),
+			tile,
+		} ) ),
+		...registeredTiles.map( ( { groupId, ...tile } ) => ( {
+			groupId: resolveRegisteredGroupId( groupId ),
 			tile,
 		} ) ),
 	];
@@ -131,4 +148,8 @@ function resolveGroupId( widgetType: string, categories: string[] = [] ) {
 	}
 
 	return categories.includes( FORM_CATEGORY ) ? FORM_GROUP_ID : FALLBACK_GROUP_ID;
+}
+
+function resolveRegisteredGroupId( groupId: string ) {
+	return GROUPS.some( ( group ) => group.id === groupId ) ? groupId : FALLBACK_GROUP_ID;
 }

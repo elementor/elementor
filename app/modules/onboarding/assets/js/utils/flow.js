@@ -27,6 +27,24 @@ export function hasChoosePathOptions() {
 	return isMcpAvailable() || shouldShowAgentReady();
 }
 
+export function isChoosePathBypassedBetween( fromPageId, toPageId, variant = getFlowVariant() ) {
+	if ( ! isChoosePathFlow( variant ) || hasChoosePathOptions() ) {
+		return false;
+	}
+
+	const steps = getFlowSteps( variant ),
+		fromIndex = steps.indexOf( fromPageId ),
+		toIndex = null === toPageId || undefined === toPageId ? steps.length : steps.indexOf( toPageId );
+
+	if ( -1 === fromIndex || -1 === toIndex ) {
+		return false;
+	}
+
+	const choosePathIndex = steps.indexOf( STEP_CHOOSE_PATH );
+
+	return choosePathIndex > fromIndex && choosePathIndex < toIndex;
+}
+
 function isStepBypassed( step, state ) {
 	if ( 'hello' === step ) {
 		return !! state.isHelloThemeActivated;
