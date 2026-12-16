@@ -8,7 +8,7 @@ import { renderHook } from '@testing-library/react';
 
 import { ElementProvider } from '../../contexts/element-context';
 import { useClassesProp } from '../classes-prop-context';
-import { useStyle } from '../style-context';
+import { getProviderKeysByStyleId, useStyle } from '../style-context';
 import {
 	StyleInheritanceProvider,
 	useStylesInheritanceChain,
@@ -19,6 +19,8 @@ export const initStyleInheritanceMocks = ( id: string ) => {
 	jest.mocked( useClassesProp ).mockReturnValue( 'classes' );
 
 	jest.mocked( getBreakpointsTree ).mockImplementation( createMockBreakpointsTree );
+
+	jest.mocked( getProviderKeysByStyleId ).mockReturnValue( new Map() );
 
 	jest.mocked( useStyle ).mockReturnValue( {
 		id,
