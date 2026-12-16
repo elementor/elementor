@@ -2,6 +2,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Core\Files;
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Core\Files\Base;
 use Elementor\Core\Files\Manager;
 use Elementor\Core\Page_Assets\Data_Managers\Base as Page_Assets_Data_Manager;
 use Elementor\Plugin;
@@ -118,6 +119,22 @@ class Test_Files_Manager extends Elementor_Test_Base {
 		// Assert - `convertWarningsToExceptions` in phpunit.xml means a PHP warning from an
 		// unguarded `glob()`/`unlink()` would have already failed this test.
 		$this->assertSame( 1, $purge_count->count );
+	}
+
+	public function test_clear_cache__keeps_existing_css_files() {
+		// Arrange.
+		$dir = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR;
+		wp_mkdir_p( $dir );
+		$file = $dir . 'post-keep-test.css';
+		file_put_contents( $file, '.a{}' );
+
+		// Act.
+		$this->files_manager->clear_cache();
+
+		// Assert.
+		$this->assertFileExists( $file );
+
+		wp_delete_file( $file );
 	}
 
 	/**
