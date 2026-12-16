@@ -8,15 +8,18 @@ import {
 } from '@elementor/store';
 
 import { type CompositeWidgetDefinitions } from '../types';
+import { partitionBySource } from './partition-by-source';
 
 export const SLICE_NAME = 'compositeWidgets';
 
 type CompositeWidgetsState = {
-	definitions: CompositeWidgetDefinitions;
+	code: CompositeWidgetDefinitions;
+	site: CompositeWidgetDefinitions;
 };
 
 const initialState: CompositeWidgetsState = {
-	definitions: {},
+	code: {},
+	site: {},
 };
 
 export const slice = createSlice( {
@@ -24,15 +27,26 @@ export const slice = createSlice( {
 	initialState,
 	reducers: {
 		load: ( state, { payload }: PayloadAction< CompositeWidgetDefinitions > ) => {
-			state.definitions = payload;
+			const { code, site } = partitionBySource( payload );
+
+			state.code = code;
+			state.site = site;
 		},
 	},
 } );
 
 const EMPTY_DEFINITIONS: CompositeWidgetDefinitions = {};
 
-export const selectDefinitions = ( state: SliceState< typeof slice > ): CompositeWidgetDefinitions =>
-	state[ SLICE_NAME ]?.definitions ?? EMPTY_DEFINITIONS;
+export const selectCodeDefinitions = ( state: SliceState< typeof slice > ): CompositeWidgetDefinitions =>
+	state[ SLICE_NAME ]?.code ?? EMPTY_DEFINITIONS;
+
+export const selectSiteDefinitions = ( state: SliceState< typeof slice > ): CompositeWidgetDefinitions =>
+	state[ SLICE_NAME ]?.site ?? EMPTY_DEFINITIONS;
+
+export const selectDefinitions = createSelector(
+	[ selectCodeDefinitions, selectSiteDefinitions ],
+	( code, site ): CompositeWidgetDefinitions => ( { ...code, ...site } )
+);
 
 // Strongest first, like `stylesRepository.all()`: preset options before the part defaults they override.
 export const selectWidgetStyles = createSelector( [ selectDefinitions ], ( definitions ): StyleDefinition[] =>

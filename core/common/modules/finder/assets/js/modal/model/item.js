@@ -7,6 +7,7 @@ export default class extends Backbone.Model {
 			keywords: [],
 			actions: [],
 			lock: null,
+			event: null,
 		};
 	}
 }

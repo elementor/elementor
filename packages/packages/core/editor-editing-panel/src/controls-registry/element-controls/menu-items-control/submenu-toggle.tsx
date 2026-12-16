@@ -25,7 +25,7 @@ export const SubmenuToggle = ( { entryId }: { entryId: string | null } ) => {
 			data-testid="submenu-toggle-row"
 		>
 			<Stack direction="row" alignItems="center">
-				<ControlFormLabel>{ __( 'Enable Submenu', 'elementor' ) }</ControlFormLabel>
+				<ControlFormLabel>{ __( 'Enable submenu', 'elementor' ) }</ControlFormLabel>
 				<PromotionPopover
 					open={ isPromotionOpen }
 					title={ promotion.title }
@@ -52,7 +52,7 @@ export const SubmenuToggle = ( { entryId }: { entryId: string | null } ) => {
 					onChange={ () => setIsPromotionOpen( ( open ) => ! open ) }
 					sx={ { cursor: 'pointer' } }
 					inputProps={ {
-						'aria-label': __( 'Enable Submenu', 'elementor' ),
+						'aria-label': __( 'Enable submenu', 'elementor' ),
 						'aria-haspopup': 'dialog',
 						'aria-expanded': isPromotionOpen,
 						style: { cursor: 'pointer' },

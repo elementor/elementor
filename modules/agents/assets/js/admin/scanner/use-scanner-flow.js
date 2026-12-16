@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 
+import { getScannerAttribution } from '../analytics/scanner-attribution';
+import { trackCheckSiteClicked } from '../analytics/track-agent-ready-event';
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from '../api';
 import { getSaveErrorMessage } from '../hooks/get-save-error-message';
 import { canOpenAngie, openAngieWithPrompt } from './open-angie';
@@ -124,6 +126,7 @@ export const useScannerFlow = ( {
 	const [ howToFixId, setHowToFixId ] = useState( null );
 	const [ savingCheckIds, setSavingCheckIds ] = useState( {} );
 	const [ isTurningAgentAccessOn, setIsTurningAgentAccessOn ] = useState( false );
+	const [ attribution ] = useState( getScannerAttribution );
 
 	const isAgentAccessOn = hasAnyAgentModuleEnabled( moduleEnabled );
 
@@ -239,7 +242,23 @@ export const useScannerFlow = ( {
 		setView( getReportView( isActivatedRef.current ) );
 	}, [ playProgressStepsUntilScanGate, progressSteps.length, retryAt, showScanFailure, scan ] );
 
-	const startScan = useCallback( () => runScan(), [ runScan ] );
+	// Only button clicks go through here, so only they are tracked. `runScan` also runs without a click (after activation).
+	// The Check row Rescan isn't disabled during the cooldown, so the event is sent only when a scan really starts.
+	const startScan = useCallback( ( { targetName, targetLocation } ) => {
+		if ( isRetryAhead( retryAt ) ) {
+			return;
+		}
+
+		trackCheckSiteClicked( {
+			targetName,
+			targetLocation,
+			isRescan: Boolean( scan ),
+			source: attribution.source,
+			flowVariant: attribution.flowVariant,
+		} );
+
+		runScan();
+	}, [ attribution, retryAt, runScan, scan ] );
 
 	const activate = useCallback( async () => {
 		const previousView = view;
@@ -374,15 +393,23 @@ export const useScannerFlow = ( {
 	}, [] );
 
 	const fixWithAngie = useCallback( ( check ) => {
-		if ( canOpenAngie( isAiEnabled ) ) {
-			openAngieWithPrompt( check.fixPrompt ).catch( ( error ) => {
-				// eslint-disable-next-line no-console
-				console.error( 'Opening Angie failed:', error );
-			} );
+		if ( ! canOpenAngie( isAiEnabled ) ) {
+			setInstallCheck( check );
 			return;
 		}
 
-		setInstallCheck( check );
+		const openWithPrompt = () => openAngieWithPrompt( check.fixPrompt ).catch( ( error ) => {
+			// eslint-disable-next-line no-console
+			console.error( 'Opening Angie failed:', error );
+		} );
+
+		const showSetupSidebar = window.elementorAdminAngieSetup?.maybeShowSetupSidebar;
+
+		if ( showSetupSidebar?.( openWithPrompt ) ) {
+			return;
+		}
+
+		openWithPrompt();
 	}, [ isAiEnabled ] );
 
 	const openHowToFix = useCallback( ( check ) => {

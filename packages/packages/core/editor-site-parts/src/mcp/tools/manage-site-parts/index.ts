@@ -1,0 +1,1 @@
+export { initManageSitePartsTool } from './tool';
