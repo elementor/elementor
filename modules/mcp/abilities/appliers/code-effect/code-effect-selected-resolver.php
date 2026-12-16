@@ -68,8 +68,9 @@ class Code_Effect_Selected_Resolver {
 		string $config_id,
 		Warnings_Bag $warnings
 	): int {
-		$selected_name = $this->option_name_at( $this->stored_options_list( $stored_item ), $this->stored_selected_index( $stored_item ) );
-		$new_index = $this->index_of_option_name( $selected_name, $this->plain_options_list( $code_effect ) );
+		$stored_selected = $this->stored_selected_index( $stored_item );
+		$selected_name = $this->option_name_at( $this->stored_options_list( $stored_item ), $stored_selected );
+		$new_index = $this->index_of_option_name( $selected_name, $this->plain_options_list( $code_effect ), $stored_selected );
 
 		if ( false !== $new_index ) {
 			return $new_index;
@@ -96,7 +97,7 @@ class Code_Effect_Selected_Resolver {
 		}
 
 		$selected_name = $this->option_name_at( $this->plain_options_list( $code_effect ), $incoming_selected );
-		$stored_index = $this->index_of_option_name( $selected_name, $this->stored_options_list( $stored_item ) );
+		$stored_index = $this->index_of_option_name( $selected_name, $this->stored_options_list( $stored_item ), $incoming_selected );
 
 		return false === $stored_index ? $stored_selected : $stored_index;
 	}
@@ -156,9 +157,13 @@ class Code_Effect_Selected_Resolver {
 		return is_string( $name ) ? $name : null;
 	}
 
-	private function index_of_option_name( ?string $name, array $options ) {
+	private function index_of_option_name( ?string $name, array $options, int $preferred_index ) {
 		if ( ! is_string( $name ) || '' === $name ) {
 			return false;
+		}
+
+		if ( $this->option_name_at( $options, $preferred_index ) === $name ) {
+			return $preferred_index;
 		}
 
 		foreach ( array_values( $options ) as $index => $option ) {

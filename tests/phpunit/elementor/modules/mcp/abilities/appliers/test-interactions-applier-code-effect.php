@@ -474,4 +474,74 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		$this->assertSame( [ 'code_effect_requires_unfiltered_html' ], $codes );
 		$this->assertSame( 2, $this->selected_index( $index ) );
 	}
+
+	public function test_apply__keeps_the_selected_duplicate_option_when_names_repeat() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-duplicate', 2, [ 'Alpha', 'Beta', 'Alpha' ] );
+		$interaction = $this->code_effect_interaction(
+			[ $this->code_option( 'Alpha' ), $this->code_option( 'Beta' ), $this->code_option( 'Alpha' ) ],
+			null,
+			'int-duplicate'
+		);
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-duplicate' => $stored ] );
+
+		// Assert.
+		$this->assertSame( [], $codes );
+		$this->assertSame( 2, $this->selected_index( $index ) );
+	}
+
+	public function test_apply__saves_param_value_edits_without_unfiltered_html() {
+		// Arrange.
+		$stored = $this->stored_code_effect_item( 'int-params', 0, [ 'Alpha' ] );
+		$stored['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['params'] = $this->stored_text_params( 'old' );
+		$option = $this->code_option( 'Alpha' );
+		$option['params'] = [
+			[
+				'key' => 'speed',
+				'label' => 'Speed',
+				'control' => 'text',
+				'value' => 'new',
+			],
+		];
+		$interaction = $this->code_effect_interaction( [ $option ], null, 'int-params' );
+
+		// Act.
+		[ $index, , $codes ] = $this->apply( $interaction, [ 'int-params' => $stored ], false );
+
+		// Assert.
+		$saved_option = $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['options']['value'][0];
+		$this->assertSame( [], $codes );
+		$this->assertSame( 'new', $saved_option['value']['params']['value'][0]['value']['value']['value'] );
+	}
+
+	private function stored_text_params( string $value ): array {
+		return [
+			'$$type' => 'code-effect-params',
+			'value' => [
+				[
+					'$$type' => 'code-effect-param',
+					'value' => [
+						'key' => [
+							'$$type' => 'string',
+							'value' => 'speed',
+						],
+						'label' => [
+							'$$type' => 'string',
+							'value' => 'Speed',
+						],
+						'control' => [
+							'$$type' => 'string',
+							'value' => 'text',
+						],
+						'value' => [
+							'$$type' => 'string',
+							'value' => $value,
+						],
+					],
+				],
+			],
+		];
+	}
 }
