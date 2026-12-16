@@ -1,6 +1,8 @@
 import FavoriteType from '../../favorite-type';
 import PanelCategoryBehavior from './behaviors/panel-category-behavior';
 
+const SITE_WIDGET_ID_PREFIX = 'site/';
+
 export default class Widgets extends FavoriteType {
 	constructor() {
 		super();
@@ -122,6 +124,10 @@ export default class Widgets extends FavoriteType {
 	addContextMenuGroups( groups, context ) {
 		const widget = this.getFavoriteKey( context.options.model );
 
+		if ( this.isUnfavoritableCompositeWidget( context.options.model, widget ) ) {
+			return groups;
+		}
+
 		return groups.concat( [
 			{
 				name: 'favorite-toggle',
@@ -191,8 +197,22 @@ export default class Widgets extends FavoriteType {
 		return model.get( 'widgetType' ) || model.get( 'elType' );
 	}
 
+	/**
+	 * Only saved site widgets can be favorited; built-in composite widgets are listed in the panel but not favoritable.
+	 *
+	 * @param {string} widget
+	 * @return {Object|undefined} panel item
+	 */
 	getCompositePanelItem( widget ) {
+		if ( ! widget?.startsWith( SITE_WIDGET_ID_PREFIX ) ) {
+			return undefined;
+		}
+
 		return ( elementor.config.compositeWidgetsPanelItems || [] )
 			.find( ( item ) => item.name === widget );
+	}
+
+	isUnfavoritableCompositeWidget( model, widget ) {
+		return !! model.get( 'custom' )?.compositeWidgetId && undefined === this.getWidgetCache( widget );
 	}
 }
