@@ -25,7 +25,10 @@ jest.mock( '@elementor/editor-styles-repository', () => ( {
 	...jest.requireActual( '@elementor/editor-styles-repository' ),
 	isElementsStylesProvider: jest.fn(),
 } ) );
-jest.mock( '../../../contexts/style-context' );
+jest.mock( '../../../contexts/style-context', () => ( {
+	useStyle: jest.fn(),
+	getProviderKeysByStyleId: jest.fn( () => new Map() ),
+} ) );
 jest.mock( '../../../contexts/styles-inheritance-context' );
 
 const mockInheritanceSnapshot = createMockSnapshot(
