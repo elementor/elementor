@@ -8,6 +8,7 @@ import {
 import { clearEventQueue } from './event-queue.js';
 import TimingManager from './timing-manager.js';
 import PostOnboardingTracker from './post-onboarding-tracker.js';
+import Ga4Tracker from './ga4/ga4-tracker.js';
 
 class OnboardingTracker {
 	#hasAttemptedSessionRecording = false;
@@ -1143,6 +1144,7 @@ class OnboardingTracker {
 
 		TimingManager.trackStepStartTime( stepNumber );
 		this.trackStepViewed( stepNumber );
+		Ga4Tracker.trackPageView( stepNumber );
 
 		if ( 1 === stepNumber || 'account' === currentStep ) {
 			this.sendExperimentStarted( 101 );
