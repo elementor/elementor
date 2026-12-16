@@ -48,7 +48,8 @@ export function AngieConsentPanel( { onConsented, onClose, canSaveSiteConsent = 
 					control={
 						<Checkbox
 							size="small"
-							sx={ { p: 0 } }
+							disableRipple
+							sx={ { p: 0, '&:hover': { bgcolor: 'transparent' } } }
 							checked={ agreedToTerms }
 							onChange={ ( _e: React.ChangeEvent< HTMLInputElement >, checked: boolean ) =>
 								setAgreedToTerms( checked )
