@@ -32,7 +32,7 @@ describe( '<SubmenuToggleControl />', () => {
 		renderWithTheme( <SubmenuToggleControl /> );
 
 		// Assert
-		expect( screen.getByRole( 'checkbox', { name: 'Enable Submenu' } ) ).toBeEnabled();
+		expect( screen.getByRole( 'checkbox', { name: 'Enable submenu' } ) ).toBeEnabled();
 		expect( screen.getByLabelText( 'Promotion chip' ) ).toBeInTheDocument();
 	} );
 

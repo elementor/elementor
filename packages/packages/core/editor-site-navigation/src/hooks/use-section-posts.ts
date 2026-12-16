@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
-import { postTypesMap, type Slug } from '../api/post';
+import { type Slug } from '../api/post';
+import { getSiteContentType } from '../content-types';
 import { shouldPinHomepageForSiteContentSort, type SiteContentSortOption } from '../site-content-sort';
 import {
 	isSiteContentListNarrowed,
@@ -34,7 +35,7 @@ export function useSectionPosts( { type, debouncedSearch, statusFilters, siteCon
 	const baselineStatus = isTrashFilter ? 'trash' : 'any';
 	const { data: baselineTotal } = usePostsBaselineTotal( type, isNarrowed, baselineStatus );
 	const { data: homepageId } = useHomepage();
-	const supportsHomepage = postTypesMap[ type ].supportsHomepage;
+	const supportsHomepage = Boolean( getSiteContentType( type ).supportsHomepage );
 
 	const sectionPosts = useMemo( () => {
 		if ( ! posts ) {

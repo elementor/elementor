@@ -101,7 +101,7 @@ describe( '<MenuItemsControl />', () => {
 		expect( await screen.findByText( 'settings-control-element-item-1' ) ).toBeInTheDocument();
 	} );
 
-	it( 'should render the locked Enable Submenu switch for the entry in the row popover', async () => {
+	it( 'should render the locked Enable submenu switch for the entry in the row popover', async () => {
 		// Arrange
 		renderControl( 2 );
 
@@ -110,7 +110,7 @@ describe( '<MenuItemsControl />', () => {
 
 		// Assert
 		expect( await screen.findByText( 'Item name' ) ).toBeInTheDocument();
-		expect( screen.getByLabelText( 'Enable Submenu', { selector: 'input' } ) ).not.toBeChecked();
+		expect( screen.getByLabelText( 'Enable submenu', { selector: 'input' } ) ).not.toBeChecked();
 		expect( screen.getByLabelText( 'Promotion chip' ) ).toBeInTheDocument();
 	} );
 
