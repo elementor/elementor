@@ -11,6 +11,7 @@ declare global {
 			isPluginInstalled?: boolean;
 			isUserDisabled?: boolean;
 			showEntryPoints?: boolean;
+			canSaveSiteConsent?: boolean;
 		};
 	}
 }

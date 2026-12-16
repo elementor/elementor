@@ -19,6 +19,11 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import { interpolateLinks } from '../interpolate-links';
 
+type EditorAngieConfig = {
+	canSaveSiteConsent?: boolean;
+	hasConsent?: boolean;
+};
+
 type ShowModalEventDetail = {
 	prompt?: string;
 	entry_point: string;
@@ -26,6 +31,7 @@ type ShowModalEventDetail = {
 
 type CreateWidgetModalProps = {
 	entryPoint: string;
+	prompt?: string;
 	onClose: () => void;
 };
 
@@ -35,7 +41,19 @@ const ANGIE_MODAL_PROMOTION_IMAGE_URL =
 const ANGIE_CTA_CLICKED_EVENT = 'ai_widget_cta_clicked' as const;
 const ANGIE_INSTALL_ABANDONED_EVENT = 'angie_install_abandoned' as const;
 
-function CreateWidgetModal( { entryPoint, onClose }: CreateWidgetModalProps ) {
+const getCanSaveSiteConsent = (): boolean => {
+	const config = ( window as unknown as { elementorEditorAngie?: EditorAngieConfig } ).elementorEditorAngie;
+
+	return config?.canSaveSiteConsent ?? true;
+};
+
+const getHasConsent = (): boolean => {
+	const config = ( window as unknown as { elementorEditorAngie?: EditorAngieConfig } ).elementorEditorAngie;
+
+	return config?.hasConsent ?? false;
+};
+
+function CreateWidgetModal( { entryPoint, prompt, onClose }: CreateWidgetModalProps ) {
 	const [ agreedToTerms, setAgreedToTerms ] = useState( false );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 
@@ -57,8 +75,15 @@ function CreateWidgetModal( { entryPoint, onClose }: CreateWidgetModalProps ) {
 		setIsSubmitting( true );
 
 		try {
-			await saveAngieConsent();
+			await saveAngieConsent( { saveSiteConsent: getCanSaveSiteConsent() } );
+
+			if ( ! getHasConsent() ) {
+				return;
+			}
+
 			onClose();
+
+			sendPromptToAngie( prompt );
 		} catch {
 		} finally {
 			setIsSubmitting( false );
@@ -100,7 +125,7 @@ function CreateWidgetModal( { entryPoint, onClose }: CreateWidgetModalProps ) {
 								</Typography>
 								<Typography variant="body2" fontWeight={ 500 }>
 									{ __(
-										'Ask Angie to build pages, layouts, widgets, and more directly in Elementor.',
+										'Ask AI to build pages, layouts, widgets, and more directly in Elementor.',
 										'elementor'
 									) }
 								</Typography>
@@ -191,5 +216,11 @@ export function CreateWidget() {
 		return null;
 	}
 
-	return <CreateWidgetModal entryPoint={ modalData.entry_point } onClose={ () => setModalData( null ) } />;
+	return (
+		<CreateWidgetModal
+			entryPoint={ modalData.entry_point }
+			prompt={ modalData.prompt }
+			onClose={ () => setModalData( null ) }
+		/>
+	);
 }

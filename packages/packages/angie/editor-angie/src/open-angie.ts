@@ -6,9 +6,13 @@ import type {
 } from '@elementor/editor-mcp';
 
 import { bootAngieSdk, EDITOR_ANGIE_APP_ID } from './boot-angie-sdk';
+import { getAngieState } from './is-angie-enabled';
 import { openInstalledAngieSidebar } from './open-installed-angie';
 
 export type { OpenAngieCommonProperties, OpenAngiePluginProperties, OpenAngieRequest, OpenAngieSdkProperties };
+
+const CREATE_WIDGET_EVENT = 'elementor/editor/create-widget';
+const CONSENT_MODAL_ENTRY_POINT = 'editor_entry_point';
 
 let openPanel = () => {};
 
@@ -49,11 +53,23 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
  * The Angie plugin wins when it is active or its sidebar is already on the page.
  * Otherwise the Core SDK opens in the docked panel.
  *
- * @param request - Shared prompt plus host-specific `sdk` or `plugin` fields.
+ * @param request - Shared prompt, plus host-specific `sdk` or `plugin` fields.
  */
 export const openAngie = async ( request: OpenAngieRequest ): Promise< void > => {
 	if ( openInstalledAngieSidebar() ) {
 		sendRequestToPlugin( request );
+		return;
+	}
+
+	if ( getAngieState() === 'promo' ) {
+		window.dispatchEvent(
+			new CustomEvent( CREATE_WIDGET_EVENT, {
+				detail: {
+					entry_point: CONSENT_MODAL_ENTRY_POINT,
+					prompt: request.prompt,
+				},
+			} )
+		);
 		return;
 	}
 

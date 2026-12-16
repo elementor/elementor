@@ -25,7 +25,12 @@ jest.mock( '@elementor/events', () => ( {
 
 const CREATE_WIDGET_EVENT = 'elementor/editor/create-widget';
 
-function dispatchCreateWidgetEvent( detail: { prompt?: string; entry_point: string } ) {
+type DispatchDetail = {
+	prompt?: string;
+	entry_point: string;
+};
+
+function dispatchCreateWidgetEvent( detail: DispatchDetail ) {
 	window.dispatchEvent( new CustomEvent( CREATE_WIDGET_EVENT, { detail } ) );
 }
 
@@ -35,6 +40,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		mockTrackEvent.mockReset();
 		mockSaveAngieConsent.mockReset().mockResolvedValue( undefined );
 		mockSendPromptToAngie.mockReset();
+		delete ( window as Window & { elementorEditorAngie?: unknown } ).elementorEditorAngie;
 	} );
 
 	describe( 'ai_widget_cta_clicked', () => {
@@ -68,7 +74,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			} );
 		} );
 
-		it( 'does NOT open the install modal and instead calls sendPromptToAngie when Angie is installed', () => {
+		it( 'does NOT open the consent modal and instead calls sendPromptToAngie when Angie is installed', () => {
 			mockIsAngieAvailable.mockReturnValue( true );
 			renderWithTheme( <CreateWidget /> );
 
@@ -81,8 +87,8 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 		} );
 	} );
 
-	describe( 'install modal', () => {
-		it( 'shows the install modal when Angie is NOT installed', () => {
+	describe( 'consent modal', () => {
+		it( 'shows the consent modal when the SDK is not available yet', () => {
 			mockIsAngieAvailable.mockReturnValue( false );
 			renderWithTheme( <CreateWidget /> );
 
@@ -114,19 +120,49 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 	} );
 
 	describe( 'consent saving', () => {
-		it( 'saves consent to DB when Continue is clicked', async () => {
+		it( 'saves consent to DB and sends prompt when Continue is clicked with a prompt', async () => {
+			// Arrange
 			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
+				hasConsent: true,
+			};
 			renderWithTheme( <CreateWidget /> );
 
 			act( () => {
 				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
 			} );
 
+			// Act
 			fireEvent.click( screen.getByRole( 'checkbox' ) );
 			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
 
+			// Assert
 			await waitFor( () => {
 				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
+				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( 'My prompt' );
+			} );
+		} );
+
+		it( 'saves consent to DB and opens Angie via sendPromptToAngie when Continue is clicked without a prompt', async () => {
+			// Arrange
+			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
+				hasConsent: true,
+			};
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
+				expect( mockSendPromptToAngie ).toHaveBeenCalledWith( undefined );
 			} );
 		} );
 
@@ -146,6 +182,7 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 				expect( mockSaveAngieConsent ).toHaveBeenCalledTimes( 1 );
 			} );
 
+			expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
 			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
 			expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeEnabled();
 
@@ -154,6 +191,78 @@ describe( 'CreateWidget — analytics instrumentation', () => {
 			await waitFor( () => {
 				expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 			} );
+		} );
+
+		it( 'forwards canSaveSiteConsent from the editor config to saveAngieConsent', async () => {
+			// Arrange — non-admin (e.g. Editor) cannot save site consent.
+			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { canSaveSiteConsent?: boolean } } ).elementorEditorAngie = {
+				canSaveSiteConsent: false,
+			};
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } );
+			} );
+		} );
+
+		it( 'defaults to saving site consent when the editor config is missing', async () => {
+			// Arrange — admin path does not print canSaveSiteConsent:false.
+			mockIsAngieAvailable.mockReturnValue( false );
+			( window as Window & { elementorEditorAngie?: { hasConsent?: boolean } } ).elementorEditorAngie = {
+				hasConsent: true,
+			};
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: true } );
+			} );
+		} );
+
+		it( 'does not open Angie or close the modal when site consent is missing for a non-admin', async () => {
+			// Arrange — non-admin without site consent: saveAngieConsent only saves user consent,
+			// so the global hasConsent stays false and Angie must not be claimed as consented.
+			mockIsAngieAvailable.mockReturnValue( false );
+			(
+				window as Window & { elementorEditorAngie?: { canSaveSiteConsent?: boolean; hasConsent?: boolean } }
+			 ).elementorEditorAngie = {
+				canSaveSiteConsent: false,
+				hasConsent: false,
+			};
+			renderWithTheme( <CreateWidget /> );
+
+			act( () => {
+				dispatchCreateWidgetEvent( { prompt: 'My prompt', entry_point: 'top_bar_icon' } );
+			} );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'checkbox' ) );
+			fireEvent.click( screen.getByRole( 'button', { name: /^Continue$/i } ) );
+
+			// Assert
+			await waitFor( () => {
+				expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } );
+			} );
+			expect( mockSendPromptToAngie ).not.toHaveBeenCalled();
+			expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
 		} );
 	} );
 } );

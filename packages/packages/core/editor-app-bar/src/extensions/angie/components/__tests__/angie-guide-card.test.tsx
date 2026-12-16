@@ -12,26 +12,26 @@ const defaultProps = {
 };
 
 describe( 'AngieGuideCard', () => {
-	it( 'renders the Build with Angie button when onInstall is provided', () => {
+	it( 'renders the Continue button when onConsent is provided', () => {
 		// Arrange.
-		const onInstall = jest.fn();
+		const onConsent = jest.fn();
 
 		// Act.
-		renderWithTheme( <AngieGuideCard { ...defaultProps } onInstall={ onInstall } /> );
+		renderWithTheme( <AngieGuideCard { ...defaultProps } onConsent={ onConsent } /> );
 
 		// Assert.
-		expect( screen.getByRole( 'button', { name: /build with angie/i } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: /^Continue$/i } ) ).toBeInTheDocument();
 	} );
 
-	it( 'does not render the Build with Angie button when onInstall is not provided', () => {
+	it( 'does not render the Continue button when onConsent is not provided', () => {
 		// Act.
 		renderWithTheme( <AngieGuideCard { ...defaultProps } /> );
 
 		// Assert.
-		expect( screen.queryByRole( 'button', { name: /build with angie/i } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: /^Continue$/i } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'always renders the Learn More button regardless of onInstall', () => {
+	it( 'always renders the Learn More button regardless of onConsent', () => {
 		// Act.
 		renderWithTheme( <AngieGuideCard { ...defaultProps } /> );
 
