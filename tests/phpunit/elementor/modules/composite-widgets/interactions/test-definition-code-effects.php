@@ -32,7 +32,7 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->act_as_admin();
+		$this->act_as_admin_or_network_admin();
 		$this->registry = Composite_Widgets_Registry_Factory::make();
 		$this->registry->register( $this->coded_definition() );
 		$this->listener = new Definition_Code_Effects( fn () => $this->registry );
