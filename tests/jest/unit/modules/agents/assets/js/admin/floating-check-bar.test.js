@@ -15,6 +15,7 @@ describe( 'FloatingCheckBar', () => {
 
 		// Assert
 		expect( onCheck ).toHaveBeenCalledTimes( 1 );
+		expect( onCheck ).toHaveBeenCalledWith( { targetName: 'check_my_site_button', targetLocation: 'floating_bar' } );
 	} );
 
 	it( 'disables the button and shows the next scan time during the cooldown', () => {

@@ -13,9 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Saved site widgets are not registered widget types, so the legacy elements panel gets them as plain
- * items under their own category. A drop carries `compositeWidgetId`, which the editor expands into the
- * widget template.
+ * Composite widgets are not registered widget types, so the legacy elements panel gets them as plain
+ * items: saved site widgets under their own category, built-in ones under their definition's category.
+ * A drop carries `compositeWidgetId`, which the editor expands into the widget template.
  */
 class Legacy_Panel_Widgets {
 	const CATEGORY = Elements_Manager::CATEGORY_ATOMIC_WIDGETS;
@@ -75,22 +75,29 @@ class Legacy_Panel_Widgets {
 	}
 
 	private static function is_listed( array $definition ): bool {
-		return Widget_Definition::SOURCE_SITE === ( $definition['source'] ?? null )
-			&& empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
+		return empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
 	}
 
+	private static function is_site_widget( array $definition ): bool {
+		return Widget_Definition::SOURCE_SITE === ( $definition['source'] ?? null );
+	}
+
+	/**
+	 * Built-in widgets sit with the atomic elements they are made of; only saved site widgets can be favorited.
+	 */
 	private static function build_item( array $definition, array $favorite_ids ): array {
 		$el_type = $definition['template']['elType'];
-		$categories = [ self::CATEGORY ];
+		$is_site_widget = self::is_site_widget( $definition );
+		$categories = [ $is_site_widget ? self::CATEGORY : ( $definition['category'] ?? Elements_Manager::CATEGORY_ATOMIC_ELEMENTS ) ];
 
-		if ( in_array( $definition['id'], $favorite_ids, true ) ) {
+		if ( $is_site_widget && in_array( $definition['id'], $favorite_ids, true ) ) {
 			$categories[] = Elements_Manager::CATEGORY_FAVORITES;
 		}
 
 		return [
 			'name' => $definition['id'],
 			'title' => $definition['title'],
-			'icon' => self::ICON,
+			'icon' => $is_site_widget ? self::ICON : ( $definition['icon'] ?? self::ICON ),
 			'categories' => $categories,
 			'elType' => $el_type,
 			'custom' => [

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { getAccessiblePanelPostTypes, panelPostTypeSlugs } from '../api/post';
+import { getAccessiblePanelPostTypes, getPanelPostTypeSlugs } from '../api/post';
 import { env } from '../env';
 import useUser from './use-user';
 
@@ -13,7 +13,7 @@ export default function useAccessiblePanelPostTypes() {
 		}
 
 		if ( isUserError && env.can_access_site_content_panel ) {
-			return panelPostTypeSlugs;
+			return getPanelPostTypeSlugs();
 		}
 
 		return [];

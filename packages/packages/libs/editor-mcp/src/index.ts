@@ -19,7 +19,7 @@ export { createSampler } from './sampler';
 export { toolPrompts } from './utils/prompt-builder';
 export { ANGIE_MODEL_PREFERENCES, ANGIE_REQUIRED_RESOURCES, type AngieModelPreferences } from './angie-annotations';
 export { getActiveChatInfo, type ActiveChatInfo } from './utils/get-active-chat-info';
-export { hasLoadedEditorAngie, openAngieInAgentMode, openAngieInAskMode } from './utils/open-angie-in-ask-mode';
+export { hasLoadedEditorAngie } from './utils/open-loaded-editor-angie';
 export type {
 	AngieState,
 	EditorAngieWindowHost,
@@ -32,6 +32,8 @@ export { sendPromptToAngie } from './utils/send-prompt-to-angie';
 export { redirectToInstallation } from './utils/redirect-to-installation';
 export { redirectToAppAdmin } from './utils/redirect-to-app-admin';
 export { installAngiePlugin, type InstallAngieResult } from './utils/install-angie-plugin';
+// Deprecated BC re-export: `saveAngieConsent` moved to `@elementor/ai-consent` in 4.5.0,
+// but `elementorV2.editorMcp.saveAngieConsent` has been a public global since 4.2.0.
 export { saveAngieConsent } from './utils/save-angie-consent';
 export * from './init';
 export {
