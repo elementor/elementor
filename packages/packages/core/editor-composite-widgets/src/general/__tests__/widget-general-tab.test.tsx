@@ -132,31 +132,37 @@ describe( '<WidgetGeneralTab />', () => {
 		);
 	} );
 
-	it( 'should lay out svg-media fields in two columns and leave other fields as they are', () => {
-		// Arrange
-		const element = { id: fixture.root.id, type: 'e-flexbox' };
-		const svgParagraphType = createMockElementType( {
-			key: 'e-paragraph',
-			controls: [
-				{ type: 'control', value: { bind: 'paragraph', label: 'paragraph', type: 'svg-media', props: {} } },
-			],
-		} );
+	it.each( [ 'svg-media', 'video' ] )(
+		'should lay out %s fields in two columns and leave other fields as they are',
+		( controlType ) => {
+			// Arrange
+			const element = { id: fixture.root.id, type: 'e-flexbox' };
+			const paragraphType = createMockElementType( {
+				key: 'e-paragraph',
+				controls: [
+					{ type: 'control', value: { bind: 'paragraph', label: 'paragraph', type: controlType, props: {} } },
+				],
+			} );
 
-		jest.mocked( getElementType ).mockImplementation( ( type ) =>
-			type === 'e-paragraph' ? svgParagraphType : ELEMENT_TYPES[ type ] ?? null
-		);
+			jest.mocked( getElementType ).mockImplementation( ( type ) =>
+				type === 'e-paragraph' ? paragraphType : ELEMENT_TYPES[ type ] ?? null
+			);
 
-		// Act
-		renderWithTheme(
-			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
-				<WidgetGeneralTab />
-			</ElementProvider>
-		);
+			// Act
+			renderWithTheme(
+				<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+					<WidgetGeneralTab />
+				</ElementProvider>
+			);
 
-		// Assert
-		expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toHaveAttribute( 'data-layout', 'two-columns' );
-		expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).not.toHaveAttribute( 'data-layout' );
-	} );
+			// Assert
+			expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toHaveAttribute(
+				'data-layout',
+				'two-columns'
+			);
+			expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).not.toHaveAttribute( 'data-layout' );
+		}
+	);
 
 	it( "should render the root's own settings after the fields", () => {
 		// Arrange
