@@ -1,10 +1,9 @@
 import * as React from 'react';
 import { useState } from 'react';
-import { ArrowUpIcon } from '@elementor/icons';
-import { Box, Button, Checkbox, Fade, FormControlLabel, Stack, Typography } from '@elementor/ui';
+import { Button, Checkbox, FormControlLabel, Typography } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { AngieTopBar } from './angie-top-bar';
+import { AiAssistantIntro } from './ai-assistant-intro';
 import { interpolateLinks } from './interpolate-links';
 import { saveAngieConsent } from './save-angie-consent';
 
@@ -36,91 +35,62 @@ export function AngieConsentPanel( { onConsented, onClose, canSaveSiteConsent = 
 	};
 
 	return (
-		<Fade in timeout={ 400 }>
-			<Stack height="100%" bgcolor="background.paper">
-				<AngieTopBar onClose={ onClose } />
-				<Stack flex={ 1 } px={ 2 } pt={ 3 } gap={ 2 } sx={ { overflowY: 'auto' } }>
-					<Typography variant="h4">{ __( "Hey, It's Angie", 'elementor' ) }</Typography>
-					<Stack gap={ 1 }>
-						<Typography variant="subtitle1" fontWeight={ 600 }>
-							{ __( 'Before we start', 'elementor' ) }
-						</Typography>
-						<Typography variant="body1" color="text.secondary">
-							{ __(
-								'Angie is an AI assistant. To provide and improve this service, your conversation is stored by our service providers and may be reviewed by our team.',
-								'elementor'
-							) }
-						</Typography>
-					</Stack>
-					<Box border={ 1 } borderColor="divider" borderRadius={ 1 } bgcolor="action.hover" p={ 1.5 }>
-						<FormControlLabel
-							sx={ { alignItems: 'flex-start', m: 0 } }
-							control={
-								<Checkbox
-									size="small"
-									sx={ { pt: 0 } }
-									checked={ agreedToTerms }
-									onChange={ ( _e: React.ChangeEvent< HTMLInputElement >, checked: boolean ) =>
-										setAgreedToTerms( checked )
-									}
-								/>
-							}
-							label={
-								<Typography variant="body2">
-									{ interpolateLinks(
-										sprintf(
-											// translators: %1$s is the Terms link, %2$s is the Privacy Policy link.
-											__( 'By continuing, you agree to our %1$s & %2$s.', 'elementor' ),
-											'{{terms}}',
-											'{{privacy}}'
-										),
-										{
-											terms: { label: __( 'Terms', 'elementor' ), href: TERMS_URL },
-											privacy: { label: __( 'Privacy Policy', 'elementor' ), href: PRIVACY_URL },
-										}
-									) }
-								</Typography>
+		<AiAssistantIntro
+			title={ __( 'Meet your AI assistant', 'elementor' ) }
+			description={ __(
+				'Build pages, set up your design system, create custom widgets and manage your site, just by describing what you want.',
+				'elementor'
+			) }
+			onClose={ onClose }
+			agreement={
+				<FormControlLabel
+					sx={ { alignItems: 'flex-start', gap: 1, m: 0, textAlign: 'start' } }
+					control={
+						<Checkbox
+							size="small"
+							sx={ { p: 0 } }
+							checked={ agreedToTerms }
+							onChange={ ( _e: React.ChangeEvent< HTMLInputElement >, checked: boolean ) =>
+								setAgreedToTerms( checked )
 							}
 						/>
-					</Box>
-					{ hasError && (
-						<Typography variant="caption" color="error" role="alert">
-							{ __( 'Something went wrong. Please try again.', 'elementor' ) }
+					}
+					label={
+						<Typography variant="body2">
+							{ interpolateLinks(
+								sprintf(
+									// translators: %1$s is the Terms link, %2$s is the Privacy Policy link.
+									__( 'I agree to the %1$s & %2$s', 'elementor' ),
+									'{{terms}}',
+									'{{privacy}}'
+								),
+								{
+									terms: { label: __( 'Terms', 'elementor' ), href: TERMS_URL },
+									privacy: { label: __( 'Privacy Policy', 'elementor' ), href: PRIVACY_URL },
+								}
+							) }
 						</Typography>
-					) }
-					<Button
-						fullWidth
-						size="large"
-						variant="contained"
-						color="accent"
-						onClick={ handleStartChat }
-						disabled={ isSubmitting || ! agreedToTerms }
-					>
-						{ __( 'Start chat', 'elementor' ) }
-					</Button>
-				</Stack>
-				<Stack px={ 2 } pt={ 2 } pb={ 1 } gap={ 1 }>
-					<Stack
-						direction="row"
-						alignItems="center"
-						justifyContent="space-between"
-						border={ 1 }
-						borderColor="divider"
-						borderRadius={ 1 }
-						px={ 1.5 }
-						py={ 1 }
-						aria-disabled
-					>
-						<Typography variant="body2" color="text.disabled">
-							{ __( 'Ask Angie to…', 'elementor' ) }
-						</Typography>
-						<ArrowUpIcon fontSize="small" color="disabled" />
-					</Stack>
-					<Typography variant="caption" color="text.disabled" textAlign="center">
-						{ __( 'Angie can make mistakes - verify results', 'elementor' ) }
+					}
+				/>
+			}
+			action={
+				<Button
+					fullWidth
+					variant="contained"
+					color="accent"
+					onClick={ handleStartChat }
+					disabled={ isSubmitting || ! agreedToTerms }
+				>
+					{ __( 'Start chat', 'elementor' ) }
+				</Button>
+			}
+			error={
+				hasError && (
+					<Typography variant="caption" color="error" role="alert">
+						{ __( 'Something went wrong. Please try again.', 'elementor' ) }
 					</Typography>
-				</Stack>
-			</Stack>
-		</Fade>
+				)
+			}
+		/>
 	);
 }
