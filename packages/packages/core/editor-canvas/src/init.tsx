@@ -20,6 +20,7 @@ import { initCanvasMcp } from './mcp/canvas-mcp';
 import { mcpDescription } from './mcp/mcp-description';
 import { initMenuPlacementPrevention } from './menu-structure/prevent-menu-placement-commands';
 import { initLinkInLinkPrevention } from './prevent-link-in-link-commands';
+import { initStructureLock } from './structure-lock/init-structure-lock';
 import { initStyleCommands } from './style-commands/init-style-commands';
 
 export function init() {
@@ -33,6 +34,7 @@ export function init() {
 	initHiddenFieldHint();
 	initDuplicateFormAtomsPrevention();
 	initFormAtomAddedHints();
+	initStructureLock();
 
 	initViewReplacements();
 

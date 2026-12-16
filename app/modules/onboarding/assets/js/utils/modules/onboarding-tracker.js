@@ -3,8 +3,11 @@ import EventDispatcher, { ONBOARDING_STEP_NAMES } from './event-dispatcher.js';
 import {
 	ONBOARDING_EVENTS,
 	STEP_TARGET_NAMES,
+	getStepNameForPageId,
 	stepLocationL1,
 } from './onboarding-event-names.js';
+import { getPrevStep, isChoosePathBypassedBetween, STEP_CHOOSE_PATH } from '../flow.js';
+import { isMcpAvailable, shouldShowAgentReady, shouldShowWebsiteTemplates } from '../flow-config.js';
 import { clearEventQueue } from './event-queue.js';
 import TimingManager from './timing-manager.js';
 import PostOnboardingTracker from './post-onboarding-tracker.js';
@@ -180,20 +183,156 @@ class OnboardingTracker {
 			return;
 		}
 
+		const payload = {
+			interaction_type: 'step_load',
+			target_type: 'loaded',
+			target_name: STEP_TARGET_NAMES[ stepNumber ],
+			interaction_result: 'step_load',
+			target_value: stepLocationL1( stepNumber ),
+			target_location: 'onboarding',
+			location_l1: stepLocationL1( stepNumber ),
+			interaction_description: 'onboarding step loaded',
+		};
+
+		if ( 4 === stepNumber ) {
+			payload.metadata = { show_website_templates: shouldShowWebsiteTemplates() };
+		}
+
 		EventDispatcher.trackEvent(
 			ONBOARDING_EVENTS.STEP_VIEWED,
-			{
-				interaction_type: 'step_load',
-				target_type: 'loaded',
-				target_name: STEP_TARGET_NAMES[ stepNumber ],
-				interaction_result: 'step_load',
-				target_value: stepLocationL1( stepNumber ),
-				target_location: 'onboarding',
-				location_l1: stepLocationL1( stepNumber ),
-				interaction_description: 'onboarding step loaded',
-			},
+			payload,
 			`step_viewed_${ stepNumber }`,
 		);
+	}
+
+	getChoosePathOptionsMetadata() {
+		const mcpAvailable = isMcpAvailable(),
+			showAgentReady = shouldShowAgentReady(),
+			optionsDisplayed = [];
+
+		if ( mcpAvailable ) {
+			optionsDisplayed.push( 'connect_ai_tool' );
+		}
+
+		if ( showAgentReady ) {
+			optionsDisplayed.push( 'agent_ready' );
+		}
+
+		optionsDisplayed.push( 'continue_setup' );
+
+		return {
+			options_displayed: optionsDisplayed,
+			show_agent_ready: showAgentReady,
+			mcp_available: mcpAvailable,
+		};
+	}
+
+	getStepNameForTracking( pageIdOrStepNumber ) {
+		if ( this.isNumericPageId( pageIdOrStepNumber ) || this.isStringNumericPageId( pageIdOrStepNumber ) ) {
+			return STEP_TARGET_NAMES[ this.getStepNumber( pageIdOrStepNumber ) ] ?? null;
+		}
+
+		return getStepNameForPageId( pageIdOrStepNumber );
+	}
+
+	trackChoosePathViewed( state ) {
+		const isRevisit = StorageManager.exists( ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_REVISIT );
+
+		StorageManager.remove( ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_REVISIT );
+
+		EventDispatcher.trackEvent( ONBOARDING_EVENTS.STEP_VIEWED, {
+			interaction_type: 'step_load',
+			target_type: 'loaded',
+			target_name: 'choose_path',
+			interaction_result: 'step_load',
+			target_value: 'choose_path',
+			target_location: 'onboarding',
+			location_l1: 'choose_path',
+			interaction_description: 'onboarding step loaded',
+			metadata: {
+				preceding_step: this.getStepNameForTracking( getPrevStep( STEP_CHOOSE_PATH, state ?? {} ) ),
+				...this.getChoosePathOptionsMetadata(),
+				is_revisit: isRevisit,
+			},
+		} );
+	}
+
+	markChoosePathRevisit() {
+		StorageManager.setString( ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_REVISIT, 'true' );
+	}
+
+	trackPathSelected( path, nextPageId = null, options = {} ) {
+		const isHandoff = 'connect_ai_tool' === path || 'agent_ready' === path;
+		let destination = this.getStepNameForTracking( nextPageId );
+
+		if ( 'connect_ai_tool' === path ) {
+			destination = 'mcp';
+		} else if ( 'agent_ready' === path ) {
+			destination = 'agent_readiness';
+		}
+
+		StorageManager.setString( ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_SELECTED, path );
+
+		EventDispatcher.trackEvent(
+			ONBOARDING_EVENTS.PATH_SELECTED,
+			{
+				interaction_type: 'click',
+				target_type: 'card',
+				target_name: path,
+				interaction_result: 'path_selected',
+				target_value: path,
+				target_location: 'onboarding',
+				location_l1: 'choose_path',
+				metadata: {
+					selected_path: path,
+					destination,
+					is_handoff: isHandoff,
+					...this.getChoosePathOptionsMetadata(),
+				},
+			},
+			null,
+			options,
+		);
+	}
+
+	clearSelectedPath() {
+		StorageManager.remove( ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_SELECTED );
+	}
+
+	trackChoosePathHandoff( path, options = {} ) {
+		this.trackPathSelected( path, null, options );
+		this.trackOnboardingSummary( STEP_CHOOSE_PATH, options );
+	}
+
+	trackChoosePathBypassed( nextPageId ) {
+		if ( StorageManager.exists( ONBOARDING_STORAGE_KEYS.STEP_BYPASSED_SENT ) ) {
+			return;
+		}
+
+		StorageManager.setString( ONBOARDING_STORAGE_KEYS.STEP_BYPASSED_SENT, 'true' );
+		this.clearSelectedPath();
+
+		EventDispatcher.trackEvent( ONBOARDING_EVENTS.STEP_BYPASSED, {
+			interaction_type: 'auto',
+			target_type: 'step',
+			target_name: 'choose_path',
+			interaction_result: 'step_bypassed',
+			target_value: 'choose_path',
+			target_location: 'onboarding',
+			location_l1: 'choose_path',
+			metadata: {
+				reason: 'no_options',
+				mcp_available: isMcpAvailable(),
+				show_agent_ready: shouldShowAgentReady(),
+				destination: this.getStepNameForTracking( nextPageId ),
+			},
+		} );
+	}
+
+	trackBypassIfNeeded( fromPageId, toPageId ) {
+		if ( isChoosePathBypassedBetween( fromPageId, toPageId ) ) {
+			this.trackChoosePathBypassed( toPageId );
+		}
 	}
 
 	trackLoginType( currentStep, loginType, locationL2 ) {
@@ -250,37 +389,36 @@ class OnboardingTracker {
 	}
 
 	trackSkipClicked( currentStep ) {
-		const stepNumber = this.getStepNumber( currentStep );
-
 		EventDispatcher.trackEvent( ONBOARDING_EVENTS.SKIP_CLICKED, {
 			interaction_type: 'click',
 			target_type: 'button',
 			target_name: 'skip',
 			interaction_result: 'skip_step',
-			target_value: stepLocationL1( stepNumber ),
+			target_value: this.getStepLocation( currentStep ),
 			target_location: 'onboarding_navigation',
 			location_l1: 'footer',
-			location_l2: stepLocationL1( stepNumber ),
+			location_l2: this.getStepLocation( currentStep ),
 		} );
 	}
 
-	trackBackClicked( currentStep ) {
-		const stepNumber = this.getStepNumber( currentStep );
-
+	trackBackClicked( currentPageId, toPageId = null ) {
 		EventDispatcher.trackEvent( ONBOARDING_EVENTS.BACK_CLICKED, {
 			interaction_type: 'click',
 			target_type: 'button',
 			target_name: 'back',
 			interaction_result: 'redirect_back',
-			target_value: stepLocationL1( stepNumber ),
+			target_value: this.getStepLocation( currentPageId ),
 			target_location: 'onboarding_navigation',
 			location_l1: 'footer',
-			location_l2: stepLocationL1( stepNumber ),
+			location_l2: this.getStepLocation( currentPageId ),
+			metadata: {
+				from_step: this.getStepNameForTracking( currentPageId ),
+				to_step: this.getStepNameForTracking( toPageId ),
+			},
 		} );
 	}
 
 	trackUpgradeClicked( currentStep, upgradeClicked ) {
-		const stepNumber = this.getStepNumber( currentStep );
 		const locationL2 = 'on_tooltip' === upgradeClicked ? 'tooltip' : 'header';
 
 		EventDispatcher.trackEvent( ONBOARDING_EVENTS.UPGRADE_CLICKED, {
@@ -288,10 +426,10 @@ class OnboardingTracker {
 			target_type: 'button',
 			target_name: 'upgrade',
 			interaction_result: 'pricing_page_opened',
-			target_value: stepLocationL1( stepNumber ),
+			target_value: this.getStepLocation( currentStep ),
 			target_location: 'onboarding_navigation',
 			location_l1: locationL2,
-			location_l2: stepLocationL1( stepNumber ),
+			location_l2: this.getStepLocation( currentStep ),
 		} );
 	}
 
@@ -303,13 +441,13 @@ class OnboardingTracker {
 			target_type: 'button',
 			target_name: 'exit',
 			interaction_result: 'exit_onboarding',
-			target_value: stepLocationL1( stepNumber ),
+			target_value: this.getStepLocation( currentStep ),
 			target_location: 'onboarding_navigation',
 			location_l1: 'header',
-			location_l2: stepLocationL1( stepNumber ),
+			location_l2: this.getStepLocation( currentStep ),
 		} );
 
-		this.trackOnboardingSummary( stepNumber );
+		this.trackOnboardingSummary( stepNumber ?? currentStep );
 		clearEventQueue();
 	}
 
@@ -384,7 +522,7 @@ class OnboardingTracker {
 		} );
 	}
 
-	trackOnboardingSummary( lastStepNumber = 4 ) {
+	trackOnboardingSummary( lastStep = 4, options = {} ) {
 		const metadata = {
 			summary: this.buildSummaryMetadata(),
 		};
@@ -398,11 +536,12 @@ class OnboardingTracker {
 				interaction_result: 'onboarding_final_choices',
 				target_location: 'onboarding',
 				location_l1: 'summary',
-				location_l2: stepLocationL1( lastStepNumber ),
+				location_l2: this.getStepLocation( lastStep ),
 				interaction_description: 'trigger event upon onboarding completion or when flow is closed abruptly',
 				metadata,
 			},
 			'core_onboarding_summary',
+			options,
 		);
 	}
 
@@ -411,6 +550,8 @@ class OnboardingTracker {
 			.some( ( action ) => action.action && action.action.includes( 'guest' ) );
 		const isConnected = elementorCommon.config.library_connect?.is_connected || false;
 		const siteStarter = StorageManager.getObject( ONBOARDING_STORAGE_KEYS.STEP4_SITE_STARTER_CHOICE );
+		const selectedPath = StorageManager.getString( ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_SELECTED );
+		const handoffByPath = { connect_ai_tool: 'mcp', agent_ready: 'agent_readiness' };
 
 		return [
 			{ key: 'login_type', value: isGuest ? 'guest' : 'elementor_login' },
@@ -420,6 +561,8 @@ class OnboardingTracker {
 				key: 'steps_completed',
 				value: [ 1, 2, 3, 4 ].filter( ( step ) => StorageManager.exists( this.getEndStateSentKey( step ) ) ).length,
 			},
+			{ key: 'selected_path', value: selectedPath || null },
+			{ key: 'handoff', value: handoffByPath[ selectedPath ] ?? 'none' },
 		];
 	}
 
@@ -702,6 +845,14 @@ class OnboardingTracker {
 		StorageManager.remove( storageKey );
 		StorageManager.setString( endStateSentKey, 'true' );
 		TimingManager.clearStepStartTime( stepNumber );
+	}
+
+	getStepLocation( pageIdOrStepNumber ) {
+		if ( STEP_CHOOSE_PATH === pageIdOrStepNumber ) {
+			return 'choose_path';
+		}
+
+		return stepLocationL1( this.getStepNumber( pageIdOrStepNumber ) );
 	}
 
 	getStepNumber( pageId ) {

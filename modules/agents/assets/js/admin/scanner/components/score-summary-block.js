@@ -4,6 +4,7 @@ import Typography from '@elementor/ui/Typography';
 import { __, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { TARGET_LOCATION_SCORE_ROW, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
 import { ScoreStandardInfotip } from '../../components/score-standard-infotip';
 import { SCANNER_LAYOUT } from '../scanner-constants';
 import { AgentAccessOffBanner } from './agent-access-off-banner';
@@ -184,7 +185,7 @@ export const ScoreRow = ( {
 				<RescanControl
 					layout={ RESCAN_LAYOUT_SCORE_ROW }
 					retryAt={ retryAt }
-					onRescan={ onRescan }
+					onRescan={ () => onRescan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_SCORE_ROW } ) }
 					isBusy={ isBusy }
 					isActivated={ isActivated }
 				/>
