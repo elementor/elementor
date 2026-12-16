@@ -14,6 +14,7 @@ use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Filter_Property_Conv
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Flex_Longhand_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Flex_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Gap_Property_Converter;
+use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Text_Align_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transform_Origin_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transform_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transition_Property_Converter;
@@ -427,6 +428,9 @@ class Converter_Registry_Factory {
 			$converters[ $property ] = new String_Property_Converter( $property, $schema[ $property ]->get_enum(), $schema[ $property ]->get_key() );
 		}
 
+		// `text-align` also accepts the physical left/right keywords, which map to start/end per page direction.
+		$converters['text-align'] = new Text_Align_Property_Converter( $schema['text-align']->get_enum() );
+
 		foreach ( self::SIZE_PROPERTIES as $property ) {
 			$allow_unitless = in_array( $property, self::UNITLESS_SIZE_PROPERTIES, true );
 			$converters[ $property ] = new Size_Property_Converter( $property, $allow_unitless );
@@ -545,6 +549,17 @@ class Converter_Registry_Factory {
 
 		$converters['background-clip'] = new Object_Field_Merge_Converter(
 			'background-clip',
+			$background_key,
+			$background_key,
+			'clip',
+			String_Prop_Type::class,
+			Background_Prop_Type::class,
+			$schema[ $background_key ]->get_shape_field( 'clip' )->get_enum()
+		);
+
+		// Browsers still expose background-clip to non-WebKit engines only through the prefixed name.
+		$converters['-webkit-background-clip'] = new Object_Field_Merge_Converter(
+			'-webkit-background-clip',
 			$background_key,
 			$background_key,
 			'clip',
