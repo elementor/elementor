@@ -16,10 +16,18 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 
 	const ANGIE_SCRIPT_HANDLE = 'elementor-v2-editor-angie';
 
+	const MOCK_ANGIE_CONNECT_URL = 'https://example.test/angie-connect';
+
+	private $ai_app_mock;
+
+	private $original_connect;
+
 	private $original_experiment_default_state;
 
 	public function set_up() {
 		parent::set_up();
+
+		$this->mock_ai_connect_app( false, self::MOCK_ANGIE_CONNECT_URL );
 
 		$this->original_experiment_default_state = Plugin::$instance->experiments
 			->get_features( Module::AI_IN_PANELS_EXPERIMENT_NAME )['default'];
@@ -36,6 +44,10 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 	}
 
 	public function tear_down() {
+		if ( $this->original_connect ) {
+			Plugin::$instance->common->add_component( 'connect', $this->original_connect );
+		}
+
 		Plugin::$instance->experiments->set_feature_default_state(
 			Module::AI_IN_PANELS_EXPERIMENT_NAME,
 			$this->original_experiment_default_state
@@ -360,7 +372,8 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 	}
 
 	public function angie_plugin_active_provider(): array {
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":false,"isDebug":true';
+		$connect_flags = '"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":false,"isDebug":true,' . $connect_flags;
 
 		return [
 			'angie plugin active' => [ [ 'angie/angie.php' ], '{"isAngiePluginActive":true,"showEntryPoints":true,' . $shared_flags . '}' ],
@@ -387,7 +400,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
@@ -415,7 +428,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
 
 		$this->assertSame(
 			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
@@ -505,6 +518,92 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		// Act & Assert
 		$this->assertFalse( Module::is_current_user_ai_disabled() );
 		$this->assertTrue( Module::is_ai_assistant_enabled() );
+	}
+
+	public function test_get_angie_connect_config_returns_connection_state() {
+		// Arrange
+		$this->mock_ai_connect_app( true, self::MOCK_ANGIE_CONNECT_URL );
+
+		// Act
+		$config = $this->get_ai_module()->get_angie_connect_config();
+
+		// Assert
+		$this->assertSame(
+			[
+				'isConnected' => true,
+				'connectUrl' => self::MOCK_ANGIE_CONNECT_URL,
+			],
+			$config
+		);
+	}
+
+	public function test_get_angie_connect_config_returns_not_connected_when_ai_app_is_missing() {
+		// Arrange — the Connect module is registered but `get_app( 'ai' )` returns null,
+		// e.g. the AI app component was never booted. The panel must not fatal.
+		if ( ! $this->original_connect ) {
+			$this->original_connect = Plugin::$instance->common->get_component( 'connect' );
+		}
+
+		$connect_mock = $this->getMockBuilder( \Elementor\Core\Common\Modules\Connect\Module::class )
+			->setMethods( [ 'get_app' ] )
+			->getMock();
+		$connect_mock->method( 'get_app' )->willReturn( null );
+
+		Plugin::$instance->common->add_component( 'connect', $connect_mock );
+
+		// Act
+		$config = $this->get_ai_module()->get_angie_connect_config();
+
+		// Assert
+		$this->assertSame(
+			[
+				'isConnected' => false,
+				'connectUrl' => '',
+			],
+			$config
+		);
+	}
+
+	public function test_get_angie_connect_config_returns_not_connected_when_connect_module_is_missing() {
+		// Arrange — the Connect common module is not registered at all.
+		if ( ! $this->original_connect ) {
+			$this->original_connect = Plugin::$instance->common->get_component( 'connect' );
+		}
+
+		Plugin::$instance->common->add_component( 'connect', false );
+
+		// Act
+		$config = $this->get_ai_module()->get_angie_connect_config();
+
+		// Assert
+		$this->assertSame(
+			[
+				'isConnected' => false,
+				'connectUrl' => '',
+			],
+			$config
+		);
+	}
+
+	private function mock_ai_connect_app( bool $is_connected, string $connect_url ): void {
+		$this->ai_app_mock = $this->getMockBuilder( \Elementor\Modules\Ai\Connect\Ai::class )
+			->disableOriginalConstructor()
+			->setMethods( [ 'get_admin_url', 'is_connected' ] )
+			->getMock();
+
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( $is_connected );
+		$this->ai_app_mock->method( 'get_admin_url' )->willReturn( $connect_url );
+
+		if ( ! $this->original_connect ) {
+			$this->original_connect = Plugin::$instance->common->get_component( 'connect' );
+		}
+
+		$connect_mock = $this->getMockBuilder( \Elementor\Core\Common\Modules\Connect\Module::class )
+			->setMethods( [ 'get_app' ] )
+			->getMock();
+		$connect_mock->method( 'get_app' )->willReturn( $this->ai_app_mock );
+
+		Plugin::$instance->common->add_component( 'connect', $connect_mock );
 	}
 
 	private function get_ai_module(): Module {

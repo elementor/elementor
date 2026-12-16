@@ -374,15 +374,23 @@ export const useScannerFlow = ( {
 	}, [] );
 
 	const fixWithAngie = useCallback( ( check ) => {
-		if ( canOpenAngie( isAiEnabled ) ) {
-			openAngieWithPrompt( check.fixPrompt ).catch( ( error ) => {
-				// eslint-disable-next-line no-console
-				console.error( 'Opening Angie failed:', error );
-			} );
+		if ( ! canOpenAngie( isAiEnabled ) ) {
+			setInstallCheck( check );
 			return;
 		}
 
-		setInstallCheck( check );
+		const openWithPrompt = () => openAngieWithPrompt( check.fixPrompt ).catch( ( error ) => {
+			// eslint-disable-next-line no-console
+			console.error( 'Opening Angie failed:', error );
+		} );
+
+		const showSetupSidebar = window.elementorAdminAngieSetup?.maybeShowSetupSidebar;
+
+		if ( showSetupSidebar?.( openWithPrompt ) ) {
+			return;
+		}
+
+		openWithPrompt();
 	}, [ isAiEnabled ] );
 
 	const openHowToFix = useCallback( ( check ) => {

@@ -86,5 +86,11 @@ export const openAngie = async ( request: OpenAngieRequest ): Promise< void > =>
 		return;
 	}
 
+	if ( window.elementorEditorAngie?.isConnected === false ) {
+		pendingConsentRequest = request;
+		openPanel();
+		return;
+	}
+
 	await openSdkAngie( request );
 };

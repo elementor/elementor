@@ -1,13 +1,12 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { AngieConsentPanel } from '@elementor/ai-consent';
+import { AngieConnectPanel, AngieConsentPanel } from '@elementor/ai-consent';
 import {
 	bootAngieSdk,
 	canUseAngiePluginSidebar,
 	clearPendingConsentRequest,
 	consumePendingConsentRequest,
 	EDITOR_ANGIE_CONTAINER_ID,
-	getAngieState,
 	openAngie,
 } from '@elementor/editor-angie';
 import {
@@ -22,53 +21,40 @@ import { __ } from '@wordpress/i18n';
 
 import { ANGIE_PANEL_ID } from '../constants';
 import { writeSidebarState } from '../sidebar-state';
+import {
+	type AngiePanelStep,
+	getAngiePanelStepAfterConsent,
+	getEditorAngieConfig,
+	getHasSiteConsent,
+	getInitialAngiePanelStep,
+	markEditorAngieConnected,
+	setHasConsent,
+} from './angie-panel-step';
 
-type EditorAngieConfig = {
-	canSaveSiteConsent?: boolean;
-	hasConsent?: boolean;
-	hasSiteConsent?: boolean;
-};
+const getCanSaveSiteConsent = (): boolean => getEditorAngieConfig().canSaveSiteConsent ?? true;
 
-const getEditorAngieConfig = (): EditorAngieConfig | undefined => {
-	return ( window as unknown as { elementorEditorAngie?: EditorAngieConfig } ).elementorEditorAngie;
-};
-
-const getCanSaveSiteConsent = (): boolean => {
-	return getEditorAngieConfig()?.canSaveSiteConsent ?? true;
-};
-
-const getHasSiteConsent = (): boolean => {
-	return getEditorAngieConfig()?.hasSiteConsent ?? false;
-};
-
-const setHasConsent = () => {
-	const config = getEditorAngieConfig();
-
-	if ( config ) {
-		config.hasConsent = true;
-	}
-};
+const isSetupStep = ( step: AngiePanelStep ): boolean =>
+	step === 'consent' || step === 'connect' || step === 'admin-needed';
 
 export default function AngiePanel() {
 	const { isOpen } = useFloatingPanelStatus( ANGIE_PANEL_ID );
 	const hasRequestedBoot = useRef( false );
 	const skipSharedStateWrite = useRef( true );
-	const [ needsConsent, setNeedsConsent ] = useState( () => getAngieState() === 'promo' );
-	const [ needsAdminConsent, setNeedsAdminConsent ] = useState( false );
+	const [ step, setStep ] = useState< AngiePanelStep >( () => getInitialAngiePanelStep() );
 
 	const handleConsented = () => {
 		if ( getHasSiteConsent() ) {
 			setHasConsent();
-			setNeedsConsent( false );
+			setStep( getAngiePanelStepAfterConsent() );
 			return;
 		}
 
 		if ( getCanSaveSiteConsent() ) {
-			setNeedsConsent( false );
+			setStep( getAngiePanelStepAfterConsent() );
 			return;
 		}
 
-		setNeedsAdminConsent( true );
+		setStep( 'admin-needed' );
 	};
 
 	useEffect( () => {
@@ -81,13 +67,13 @@ export default function AngiePanel() {
 	}, [ isOpen ] );
 
 	useEffect( () => {
-		if ( ! isOpen && ( needsConsent || needsAdminConsent ) ) {
+		if ( ! isOpen && isSetupStep( step ) ) {
 			clearPendingConsentRequest();
 		}
-	}, [ isOpen, needsConsent, needsAdminConsent ] );
+	}, [ isOpen, step ] );
 
 	useEffect( () => {
-		if ( ! isOpen || needsConsent ) {
+		if ( ! isOpen || isSetupStep( step ) ) {
 			return;
 		}
 
@@ -111,16 +97,28 @@ export default function AngiePanel() {
 			// eslint-disable-next-line no-console
 			console.error( 'Angie SDK boot failed:', error );
 		} );
-	}, [ isOpen, needsConsent ] );
+	}, [ isOpen, step ] );
+
+	const setupVisible = isSetupStep( step );
+	const connectUrl = getEditorAngieConfig().connectUrl ?? '';
 
 	return (
 		<>
 			<FloatingPanelHeader panelId={ ANGIE_PANEL_ID } title="Angie" icon={ AngieIcon } />
 			<FloatingPanelBody>
-				{ needsConsent && ! needsAdminConsent && (
+				{ step === 'consent' && (
 					<AngieConsentPanel canSaveSiteConsent={ getCanSaveSiteConsent() } onConsented={ handleConsented } />
 				) }
-				{ needsAdminConsent && (
+				{ step === 'connect' && (
+					<AngieConnectPanel
+						connectUrl={ connectUrl }
+						onConnected={ () => {
+							markEditorAngieConnected();
+							setStep( 'ready' );
+						} }
+					/>
+				) }
+				{ step === 'admin-needed' && (
 					<Stack
 						height="100%"
 						justifyContent="center"
@@ -158,11 +156,7 @@ export default function AngiePanel() {
 					id={ EDITOR_ANGIE_CONTAINER_ID }
 					role="region"
 					aria-label="Angie"
-					style={ {
-						height: '100%',
-						width: '100%',
-						display: needsConsent || needsAdminConsent ? 'none' : 'block',
-					} }
+					style={ { height: '100%', width: '100%', display: setupVisible ? 'none' : 'block' } }
 				/>
 			</FloatingPanelBody>
 		</>
