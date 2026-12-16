@@ -42,6 +42,10 @@ export const ONBOARDING_STORAGE_KEYS = {
 	STEP3_END_STATE_SENT: 'elementor_onboarding_step3_end_state_sent',
 	STEP4_END_STATE_SENT: 'elementor_onboarding_step4_end_state_sent',
 	STEP2_THEMES_LOADED_SENT: 'elementor_onboarding_step2_themes_loaded_sent',
+	FLOW_VARIANT: 'elementor_onboarding_flow_variant',
+	CHOOSE_PATH_REVISIT: 'elementor_onboarding_choose_path_revisit',
+	CHOOSE_PATH_SELECTED: 'elementor_onboarding_choose_path_selected',
+	STEP_BYPASSED_SENT: 'elementor_onboarding_step_bypassed_sent',
 };
 
 export function getString( key ) {
@@ -151,6 +155,9 @@ export function clearAllOnboardingData() {
 		ONBOARDING_STORAGE_KEYS.STEP2_START_TIME,
 		ONBOARDING_STORAGE_KEYS.STEP3_START_TIME,
 		ONBOARDING_STORAGE_KEYS.STEP4_START_TIME,
+		ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_REVISIT,
+		ONBOARDING_STORAGE_KEYS.CHOOSE_PATH_SELECTED,
+		ONBOARDING_STORAGE_KEYS.STEP_BYPASSED_SENT,
 	];
 
 	clearMultiple( keysToRemove );
@@ -168,6 +175,7 @@ export function clearAllOnboardingData() {
 	remove( ONBOARDING_STORAGE_KEYS.STEP4_END_STATE_SENT );
 	remove( ONBOARDING_STORAGE_KEYS.CREATE_ACCOUNT_FLOW );
 	remove( ONBOARDING_STORAGE_KEYS.STEP2_THEMES_LOADED_SENT );
+	remove( ONBOARDING_STORAGE_KEYS.FLOW_VARIANT );
 }
 
 export function clearExperimentData() {

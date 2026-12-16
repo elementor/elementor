@@ -41,7 +41,8 @@ class Module extends BaseModule {
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
 	];
-	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
+	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
+	const EDITOR_KEYWORDS_KEY = 'keywords';
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];
 	const INSERTABLE_KEY = 'insertable';
@@ -277,6 +278,7 @@ class Module extends BaseModule {
 		return array_map(
 			fn ( array $definition ) => array_merge(
 				array_intersect_key( Repeaters::with_prototypes( $definition ), $keys ),
+				$this->build_editor_keywords( $definition ),
 				[
 					self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ),
 					self::INSERTABLE_KEY => self::can_insert( $definition ),
@@ -284,6 +286,12 @@ class Module extends BaseModule {
 			),
 			$this->get_registry()->all()
 		);
+	}
+
+	private function build_editor_keywords( array $definition ): array {
+		$keywords = $this->get_core_widgets()->get_keywords( $definition['id'] );
+
+		return empty( $keywords ) ? [] : [ self::EDITOR_KEYWORDS_KEY => $keywords ];
 	}
 
 	/**

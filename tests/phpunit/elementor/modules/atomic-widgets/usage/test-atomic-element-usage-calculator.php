@@ -157,6 +157,76 @@ class Test_Atomic_Element_Usage_Calculator extends Elementor_Test_Base {
 		$this->assertTrue( $found_title, 'Title prop should be tracked under General tab' );
 	}
 
+	public function test_calculate_tracks_props_of_grouped_controls_under_their_top_level_section() {
+		// Arrange.
+		$element = [
+			'id' => 'grouped1',
+			'elType' => 'widget',
+			'widgetType' => 'test-grouped-widget',
+			'settings' => [
+				'open-on' => [
+					'$$type' => 'string',
+					'value' => 'hover',
+				],
+				'collapse-at' => [
+					'$$type' => 'string',
+					'value' => 'mobile',
+				],
+			],
+		];
+
+		// Act.
+		$usage = $this->calculator->calculate( $element, $this->make_widget_with_grouped_controls(), [] );
+
+		// Assert.
+		$general_controls = $usage['test-grouped-widget']['controls']['General'];
+
+		$this->assertArrayNotHasKey( 'unknown', $general_controls );
+		$this->assertArrayHasKey( 'open-on', $general_controls['Menu Settings'] );
+		$this->assertArrayHasKey( 'collapse-at', $general_controls['Menu Settings'] );
+	}
+
+	private function make_widget_with_grouped_controls(): Atomic_Widget_Base {
+		return new class() extends Atomic_Widget_Base {
+			public function __construct() {
+				parent::__construct( [
+					'id' => 'grouped1',
+					'settings' => [],
+					'styles' => [],
+					'editor_settings' => [],
+					'elType' => 'widget',
+					'widgetType' => 'test-grouped-widget',
+				], [] );
+			}
+
+			public static function get_element_type(): string {
+				return 'test-grouped-widget';
+			}
+
+			protected function define_atomic_controls(): array {
+				return [
+					Section::make()
+						->set_label( 'Menu Settings' )
+						->set_items( [
+							Section::make()
+								->set_label( 'Submenus' )
+								->set_items( [ Select_Control::bind_to( 'open-on' ) ] ),
+							Section::make()
+								->set_label( 'Collapsed Menu' )
+								->set_items( [ Select_Control::bind_to( 'collapse-at' ) ] ),
+						] ),
+				];
+			}
+
+			protected static function define_props_schema(): array {
+				return [
+					'open-on' => String_Prop_Type::make(),
+					'collapse-at' => String_Prop_Type::make(),
+				];
+			}
+		};
+	}
+
 	public function test_calculate_tracks_classes_under_style_tab() {
 		// Arrange.
 		$element = [
