@@ -26,6 +26,9 @@ const HISTORY_DEBOUNCE_WAIT = 800;
 export default class InlineEditingReplacement extends ReplacementBase {
 	private handlerAttached = false;
 	private editing = false;
+	private burstPrevValue: PropValue | null = null;
+	private hasBurstPrevValue = false;
+	private burstResetTimer: ReturnType< typeof setTimeout > | undefined;
 
 	getReplacementKey() {
 		return 'inline-editing';
@@ -151,33 +154,44 @@ export default class InlineEditingReplacement extends ReplacementBase {
 	}
 
 	setContentValue( value: string | null ) {
-		const settingKey = this.getInlineEditablePropertyName();
-		const valueToSave = this.createContentPropValue( value );
-
-		undoable(
-			{
-				do: () => {
-					const prevValue = this.getInlineEditablePropValue();
-
-					this.runCommand( settingKey, valueToSave );
-
-					return prevValue;
-				},
-				undo: ( _, prevValue ) => {
-					this.runCommand( settingKey, prevValue ?? null );
-				},
-			},
-			{
-				title: getElementLabel( this.id ),
-				// translators: %s is the name of the property that was edited.
-				subtitle: __( '%s edited', 'elementor' ).replace(
-					'%s',
-					this.getInlineEditablePropTypeKey() ?? 'Inline editing'
-				),
-				debounce: { wait: HISTORY_DEBOUNCE_WAIT },
-			}
-		)();
+		this.undoableSetContent( { valueToSave: this.createContentPropValue( value ) } );
 	}
+
+	private trackBurstPrevValue() {
+		if ( ! this.hasBurstPrevValue ) {
+			this.burstPrevValue = this.getInlineEditablePropValue();
+			this.hasBurstPrevValue = true;
+		}
+
+		clearTimeout( this.burstResetTimer );
+		this.burstResetTimer = setTimeout( () => {
+			this.hasBurstPrevValue = false;
+		}, HISTORY_DEBOUNCE_WAIT );
+
+		return this.burstPrevValue;
+	}
+
+	private undoableSetContent = undoable(
+		{
+			do: ( { valueToSave }: { valueToSave: PropValue } ) => {
+				const prevValue = this.trackBurstPrevValue();
+
+				this.runCommand( this.getInlineEditablePropertyName(), valueToSave );
+
+				return prevValue;
+			},
+			undo: ( _, prevValue ) => {
+				this.runCommand( this.getInlineEditablePropertyName(), prevValue ?? null );
+			},
+		},
+		{
+			title: () => getElementLabel( this.id ),
+			subtitle: () =>
+				// translators: %s is the name of the property that was edited.
+				__( '%s edited', 'elementor' ).replace( '%s', this.getInlineEditablePropTypeKey() ?? 'Inline editing' ),
+			debounce: { wait: HISTORY_DEBOUNCE_WAIT },
+		}
+	);
 
 	getInlineEditablePropTypeKey() {
 		const propType = this.getInlineEditablePropType();

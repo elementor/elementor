@@ -34,6 +34,7 @@ const QUICK_ACCESS_CONTROL_VARIANT: ControlVariant = 'compact';
 // Compact controls that sit beside their label instead of under it.
 const QUICK_ACCESS_LAYOUTS: Partial< Record< string, ControlLayout > > = {
 	'svg-media': 'two-columns',
+	video: 'two-columns',
 };
 
 export function toQuickAccessControl( control: Control, label: string ): Control {

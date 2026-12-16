@@ -30,6 +30,12 @@ class Widget_Instance_Expander {
 	const PART_NOT_FOUND_WARNING = 'widget_part_not_found';
 	const PART_REPEATED_WARNING = 'widget_part_repeated';
 	const KEY_IGNORED_WARNING = 'widget_config_key_ignored';
+	const CONFIG_KEYS = [
+		self::WIDGET_ID_KEY,
+		self::ITEMS_KEY,
+		Widget_Preset_Choice::PRESETS_KEY,
+		Widget_Settings_Choice::SETTINGS_KEY,
+	];
 
 	/** @var callable(): Widgets_Definitions_Registry */
 	private $get_registry;
@@ -275,7 +281,7 @@ class Widget_Instance_Expander {
 
 	private function warn_ignored_keys( string $config_id, array $config, Warnings_Bag $warnings ): void {
 		foreach ( array_keys( $config ) as $key ) {
-			if ( in_array( $key, [ self::WIDGET_ID_KEY, self::ITEMS_KEY, Widget_Preset_Choice::PRESETS_KEY, Widget_Settings_Choice::SETTINGS_KEY ], true ) ) {
+			if ( in_array( $key, self::CONFIG_KEYS, true ) ) {
 				continue;
 			}
 
