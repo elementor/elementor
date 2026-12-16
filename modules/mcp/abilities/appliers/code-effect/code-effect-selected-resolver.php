@@ -18,7 +18,7 @@ class Code_Effect_Selected_Resolver {
 	private Closure $can_author_code_effects;
 
 	/**
-	 * @param Closure(): array<string, array> $get_stored_code_effects
+	 * @param Closure $get_stored_code_effects Returns the stored code effects keyed by interaction id.
 	 */
 	public function __construct( Closure $get_stored_code_effects, Closure $can_author_code_effects ) {
 		$this->get_stored_code_effects = $get_stored_code_effects;
