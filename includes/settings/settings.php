@@ -332,7 +332,7 @@ class Settings extends Settings_Page {
 						},
 						'fields' => [
 							'ai_assistant' => [
-								'label' => esc_html__( 'Allow on this site', 'elementor' ),
+								'label' => esc_html__( 'Show AI assistant', 'elementor' ),
 								'field_args' => [
 									'type' => 'select',
 									'std' => Ai_Module::AI_ASSISTANT_ENABLED,
@@ -340,7 +340,7 @@ class Settings extends Settings_Page {
 										Ai_Module::AI_ASSISTANT_ENABLED => esc_html__( 'Enable', 'elementor' ),
 										Ai_Module::AI_ASSISTANT_DISABLED => esc_html__( 'Disable', 'elementor' ),
 									],
-									'desc' => esc_html__( 'Disable to turn off the AI assistant in the editor and admin pages for all users on this site.', 'elementor' ),
+									'desc' => esc_html__( 'Disable to turn off the AI assistant in the editor and admin pages for all users on this site. AI tools connected through MCP are not affected.', 'elementor' ),
 								],
 							],
 						],
