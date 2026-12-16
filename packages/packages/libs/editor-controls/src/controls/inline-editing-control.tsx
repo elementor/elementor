@@ -10,6 +10,7 @@ import { ControlLabel } from '../components/control-label';
 import { InlineEditor } from '../components/inline-editor';
 import { InlineEditorToolbar } from '../components/inline-editor-toolbar';
 import ControlActions from '../control-actions/control-actions';
+import { ControlActionsTargetProvider } from '../control-actions/control-actions-target';
 import { hasExternalControlHeaderInjections } from '../control-header/init';
 import { createControl } from '../create-control';
 import { extractInlineHtmlContent } from '../utils/inline-editing';
@@ -80,78 +81,80 @@ export const InlineEditingControl = createControl(
 		);
 
 		const editorField = (
-			<ControlActions>
-				<Box sx={ { position: 'relative' } }>
-					{ variant.showToolbar && editor && editor.isEditable && (
-						<InlineEditorToolbar
-							editor={ editor }
-							elementId={ elementId }
+			<ControlActionsTargetProvider elementId={ elementId } controlType="inline-editing">
+				<ControlActions>
+					<Box sx={ { position: 'relative' } }>
+						{ variant.showToolbar && editor && editor.isEditable && (
+							<InlineEditorToolbar
+								editor={ editor }
+								elementId={ elementId }
+								sx={ ( theme: Theme ) => ( {
+									boxShadow: 'none',
+									border: '1px solid',
+									borderColor: theme.palette.text.secondary,
+									mb: 0.5,
+								} ) }
+								inControlPanel={ true }
+							/>
+						) }
+						<Box
 							sx={ ( theme: Theme ) => ( {
-								boxShadow: 'none',
+								py: variant.padding.block,
+								px: variant.padding.inline,
 								border: '1px solid',
 								borderColor: theme.palette.text.secondary,
-								mb: 0.5,
+								borderRadius: '8px',
+								transition: 'border-color .2s ease, box-shadow .2s ease',
+								'&:hover': {
+									borderColor: theme.palette.text.primary,
+								},
+								'&:focus-within': {
+									borderColor: theme.palette.text.primary,
+									boxShadow: `0 0 0 1px ${ theme.palette.text.primary }`,
+								},
+								'& .ProseMirror:focus': {
+									outline: 'none',
+								},
+								'& .ProseMirror': {
+									...variant.editorStyle,
+									fontSize: '12px',
+									'& a': {
+										color: 'inherit',
+									},
+									'& .elementor-inline-editor-reset': {
+										margin: 0,
+										padding: 0,
+									},
+									'&.is-empty::before': {
+										content: 'attr(data-placeholder)',
+										color: 'text.tertiary',
+										pointerEvents: 'none',
+										position: 'absolute',
+										opacity: 0.6,
+									},
+								},
+								'.strip-styles *': {
+									all: 'unset',
+								},
+								...sx,
 							} ) }
-							inControlPanel={ true }
-						/>
-					) }
-					<Box
-						sx={ ( theme: Theme ) => ( {
-							py: variant.padding.block,
-							px: variant.padding.inline,
-							border: '1px solid',
-							borderColor: theme.palette.text.secondary,
-							borderRadius: '8px',
-							transition: 'border-color .2s ease, box-shadow .2s ease',
-							'&:hover': {
-								borderColor: theme.palette.text.primary,
-							},
-							'&:focus-within': {
-								borderColor: theme.palette.text.primary,
-								boxShadow: `0 0 0 1px ${ theme.palette.text.primary }`,
-							},
-							'& .ProseMirror:focus': {
-								outline: 'none',
-							},
-							'& .ProseMirror': {
-								...variant.editorStyle,
-								fontSize: '12px',
-								'& a': {
-									color: 'inherit',
-								},
-								'& .elementor-inline-editor-reset': {
-									margin: 0,
-									padding: 0,
-								},
-								'&.is-empty::before': {
-									content: 'attr(data-placeholder)',
-									color: 'text.tertiary',
-									pointerEvents: 'none',
-									position: 'absolute',
-									opacity: 0.6,
-								},
-							},
-							'.strip-styles *': {
-								all: 'unset',
-							},
-							...sx,
-						} ) }
-						{ ...attributes }
-						{ ...props }
-					>
-						<InlineEditor
-							value={ content }
-							setValue={ handleChange }
-							placeholder={ placeholder ?? null }
-							onEditorCreate={ setEditor }
-							onEditorDestroy={ () => setEditor( null ) }
-							sx={ {
-								paddingBlockStart: variant.toolbarSpace,
-							} }
-						/>
+							{ ...attributes }
+							{ ...props }
+						>
+							<InlineEditor
+								value={ content }
+								setValue={ handleChange }
+								placeholder={ placeholder ?? null }
+								onEditorCreate={ setEditor }
+								onEditorDestroy={ () => setEditor( null ) }
+								sx={ {
+									paddingBlockStart: variant.toolbarSpace,
+								} }
+							/>
+						</Box>
 					</Box>
-				</Box>
-			</ControlActions>
+				</ControlActions>
+			</ControlActionsTargetProvider>
 		);
 
 		const hasThirdPartyHeaderActions =

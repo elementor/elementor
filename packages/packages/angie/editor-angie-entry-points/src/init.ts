@@ -1,15 +1,15 @@
 import { injectIntoComponentInstanceHeader, injectIntoComponentsTabHeader } from '@elementor/editor-components';
-import { injectIntoControlHeader } from '@elementor/editor-controls';
 import { injectIntoDefaultStylesHeader } from '@elementor/editor-default-styles';
 import { injectIntoClassSelectorActions, injectIntoCustomCssHeader } from '@elementor/editor-editing-panel';
 import { injectIntoClassManagerHeader } from '@elementor/editor-global-classes';
 import { injectIntoInteractionsHeader } from '@elementor/editor-interactions';
 import { injectIntoSiteContentListItemActions } from '@elementor/editor-site-navigation';
 import { injectIntoVariableFormHeader, injectIntoVariablesManagerHeader } from '@elementor/editor-variables';
+import { controlActionsMenu } from '@elementor/menus';
 
 import { AngieComponentInstanceHeaderAction } from './components/angie-component-instance-header-action';
 import { AngieComponentsTabHeaderAction } from './components/angie-components-tab-header-action';
-import { AngieControlHeaderAction } from './control-header/angie-control-header-action';
+import { useAngieControlAction } from './control-actions/use-angie-control-action';
 import { AngieClassManagerHeaderAction } from './css-classes/angie-class-manager-header-action';
 import { AngieClassSelectorAction } from './css-classes/angie-class-selector-action';
 import { AngieDefaultStylesHeaderAction } from './default-styles/angie-default-styles-header-action';
@@ -23,9 +23,11 @@ import { AngieVariablesManagerHeaderAction } from './variables/angie-variables-m
 export function init(): void {
 	initV3();
 
-	injectIntoControlHeader( {
-		id: 'angie-control-header-action',
-		component: AngieControlHeaderAction,
+	// In the floating action bar of text and image controls, before dynamic tags (priority 20).
+	controlActionsMenu.registerAction( {
+		id: 'angie-control-action',
+		priority: 10,
+		useProps: useAngieControlAction,
 	} );
 
 	injectIntoCustomCssHeader( {
