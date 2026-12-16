@@ -88,6 +88,7 @@ export function ComponentItem( { component }: ComponentItemProps ) {
 					ref={ itemRef }
 					component={ component }
 					draggable
+					disabled={ false }
 					onDragStart={ ( event: React.DragEvent ) => startDragElementFromPanel( componentModel, event ) }
 					onDragEnd={ handleDragEnd }
 					onClick={ handleClick }
