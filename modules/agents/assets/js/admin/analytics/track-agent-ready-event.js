@@ -2,7 +2,11 @@ import {
 	APP_TYPE_WP_ADMIN,
 	EVENT_ACTIVATION_CLICKED,
 	EVENT_BOT_PERMISSION_CHANGED,
+<<<<<<< HEAD
 	EVENT_CUSTOM_CRAWLER_ADDED,
+=======
+	EVENT_CHECK_SITE_CLICKED,
+>>>>>>> c9cffed536 (Internal: Agent Readiness Check my site event [ED-26799] (#38762))
 	EVENT_DASHBOARD_CTA_CLICKED,
 	EVENT_FEATURE_CONFLICT_DETECTED,
 	EVENT_FEATURE_TOGGLED,
@@ -15,6 +19,7 @@ import {
 	TRANSPORT_SEND_BEACON,
 	WINDOW_DASHBOARD,
 	WINDOW_ONBOARDING,
+	WINDOW_SCANNER,
 	WINDOW_SETTINGS,
 } from './agent-ready-events';
 
@@ -125,3 +130,16 @@ export const trackDashboardCtaClicked = ( state ) => dispatch( EVENT_DASHBOARD_C
 	target_location: 'overview_widget',
 	location_l2: 'dashboard',
 }, { transport: TRANSPORT_SEND_BEACON } );
+
+export const trackCheckSiteClicked = ( { targetName, targetLocation, isRescan, source, flowVariant } ) => dispatch( EVENT_CHECK_SITE_CLICKED, {
+	window_name: WINDOW_SCANNER,
+	interaction_type: 'click',
+	target_type: TARGET_TYPE_BUTTON,
+	target_name: targetName,
+	interaction_result: 'scan_started',
+	target_location: targetLocation,
+	location_l2: 'readiness_score',
+	is_rescan: !! isRescan,
+	source,
+	flow_variant: flowVariant,
+} );
