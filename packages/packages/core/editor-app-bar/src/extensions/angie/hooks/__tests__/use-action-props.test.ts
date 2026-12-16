@@ -36,21 +36,7 @@ describe( 'useAngieActionProps', () => {
 		expect( result.current.visible ).toBe( false );
 	} );
 
-	it( 'toggles the guide card when Angie state is promo', () => {
-		setHost( 'promo' );
-		const dispatchEvent = jest.spyOn( window, 'dispatchEvent' );
-
-		const { result } = renderHook( () => useActionProps() );
-
-		expect( result.current.visible ).toBe( true );
-		result.current.onClick();
-
-		expect( dispatchEvent ).toHaveBeenCalledWith(
-			expect.objectContaining( { type: 'elementor/editor/toggle-angie-guide' } )
-		);
-	} );
-
-	it.each( [ 'sdk', 'plugin' ] as const )(
+	it.each( [ 'sdk', 'plugin', 'promo' ] as const )(
 		'opens Angie through the editor host when state is %s',
 		async ( state ) => {
 			const openAngie = jest.fn().mockResolvedValue( undefined );
@@ -70,7 +56,7 @@ describe( 'useAngieActionProps', () => {
 		}
 	);
 
-	it.each( [ 'sdk', 'plugin' ] as const )(
+	it.each( [ 'sdk', 'plugin', 'promo' ] as const )(
 		'shows an error notification when openAngie is missing in %s state',
 		async ( state ) => {
 			setHost( state, { getAngieState: () => state } );
