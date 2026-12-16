@@ -394,7 +394,7 @@ class Module extends BaseModule {
 		$admin_bar->add_node( [
 			'id'     => self::ADMIN_BAR_ANGIE_TOGGLE_ID,
 			'parent' => 'top-secondary',
-			'title'  => self::ANGIE_ICON_SVG . '<span class="screen-reader-text">' . esc_html__( 'Toggle Angie', 'elementor' ) . '</span>',
+			'title'  => self::ANGIE_ICON_SVG . '<span class="screen-reader-text">' . esc_html__( 'Toggle AI Assistant', 'elementor' ) . '</span>',
 			'href'   => '#',
 		] );
 	}
@@ -1289,6 +1289,7 @@ class Module extends BaseModule {
 			'angieAppUrl'            => admin_url( 'admin.php?page=angie-app' ),
 			'angieInstallHeroUrl'    => plugins_url( 'assets/images/angie-install-hero.png', __FILE__ ),
 			'isAiEnabled'            => Ai_Module::is_ai_assistant_enabled(),
+			'isAiInPanelsActive'     => Ai_Module::is_ai_in_panels_active(),
 			'isAngieInstalled'       => Hints::is_plugin_installed( 'angie' ),
 			'lastReport'             => $this->scanner_store->get_last_report(),
 			'scoreTiers'             => Score_Tiers::to_array(),

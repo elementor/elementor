@@ -163,7 +163,7 @@ export default function AngiePanel() {
 				<div
 					id={ EDITOR_ANGIE_CONTAINER_ID }
 					role="region"
-					aria-label="Angie"
+					aria-label={ __( 'AI Assistant', 'elementor' ) }
 					style={ { height: '100%', width: '100%', display: setupVisible ? 'none' : 'block' } }
 				/>
 			</FloatingPanelBody>
