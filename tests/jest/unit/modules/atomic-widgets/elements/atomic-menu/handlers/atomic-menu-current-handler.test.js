@@ -1158,6 +1158,51 @@ describe( 'atomic-menu current handler', () => {
 			} );
 		} );
 
+		describe( 'anchor links without a hash before the handler loads', () => {
+			const setTargetTop = ( section, top ) => {
+				section.getBoundingClientRect = () => ( { top, bottom: top + 100 } );
+			};
+
+			it( 'should mark the anchor link when the visitor scrolls its target into view', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+				setTargetTop( section, 5000 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+				const beforeScroll = readState( items );
+
+				// Act
+				setTargetTop( section, 40 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( beforeScroll ).toEqual( [ [ false, null ] ] );
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+			} );
+
+			it( 'should hand Current from the page link to the anchor link once the page is scrolled', () => {
+				// Arrange
+				setScrollable( true );
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+				setTargetTop( section, 40 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+				const atTop = readState( items );
+
+				// Act
+				window.scrollY = 50;
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( atTop ).toEqual( [ [ true, 'page' ], [ false, null ] ] );
+				expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+			} );
+		} );
+
 		it( 'should mark a full-URL anchor link for the hash before the handler runs', () => {
 			// Arrange
 			window.history.pushState( {}, '', '/#contact' );

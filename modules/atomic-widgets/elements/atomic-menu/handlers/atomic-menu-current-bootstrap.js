@@ -195,33 +195,94 @@
 		} );
 	}
 
-	function unmarkHashLinks( menu, links ) {
-		links.forEach( function( link ) {
-			link.classList.remove( CURRENT_CLASS );
-			link.removeAttribute( 'aria-current' );
-		} );
-
-		refreshAncestors( menu );
+	function unmarkLink( link ) {
+		link.classList.remove( CURRENT_CLASS );
+		link.removeAttribute( 'aria-current' );
 	}
 
-	// Until the handler loads nothing else updates the hash link. The browser may scroll to the hash late or not at all,
-	// and the visitor may scroll away, so the link follows whether its target is in the active zone.
-	function followHashTarget( menu, links, hashId ) {
+	function hasLeftTopOfPage() {
+		return window.scrollY > 0 || '' !== window.location.hash;
+	}
+
+	function isScrollable() {
+		return document.documentElement.scrollHeight > window.innerHeight;
+	}
+
+	function holdsPageLink( pageLinks ) {
+		if ( ! pageLinks.length || hasLeftTopOfPage() ) {
+			return false;
+		}
+
+		return isScrollable();
+	}
+
+	function getAnchorGroups( links, pageUrl ) {
+		var groups = {};
+
+		links.forEach( function( link ) {
+			var anchorId = getAnchorId( link.getAttribute( 'href' ), pageUrl );
+
+			if ( anchorId ) {
+				groups[ anchorId ] = ( groups[ anchorId ] || [] ).concat( link );
+			}
+		} );
+
+		return groups;
+	}
+
+	// Until the handler loads nothing else updates the anchor links. Their targets are parsed later than the menu, the browser may
+	// scroll to a hash late or not at all, and the visitor may scroll meanwhile, so the links follow whether their targets are in the active zone.
+	function followAnchorTargets( menu, groups, pageLinks ) {
 		var isDone = false;
 
 		var sync = function() {
-			var target = document.getElementById( hashId );
+			var activeLinks = [];
+			var inactiveLinks = [];
+			var hasKnownTarget = false;
 
-			if ( isDone || ! target ) {
+			if ( isDone ) {
 				return;
 			}
 
-			if ( isInActiveZone( target ) ) {
-				links.forEach( markHashLink );
-				refreshAncestors( menu );
-			} else {
-				unmarkHashLinks( menu, links );
+			Object.keys( groups ).forEach( function( anchorId ) {
+				var target = document.getElementById( anchorId );
+
+				if ( ! target ) {
+					return;
+				}
+
+				hasKnownTarget = true;
+
+				if ( isInActiveZone( target ) ) {
+					activeLinks = activeLinks.concat( groups[ anchorId ] );
+				} else {
+					inactiveLinks = inactiveLinks.concat( groups[ anchorId ] );
+				}
+			} );
+
+			if ( ! hasKnownTarget ) {
+				return;
 			}
+
+			if ( holdsPageLink( pageLinks ) ) {
+				inactiveLinks = inactiveLinks.concat( activeLinks );
+				activeLinks = [];
+			}
+
+			activeLinks.forEach( markHashLink );
+			inactiveLinks.forEach( unmarkLink );
+			pageLinks.forEach( activeLinks.length ? unmarkLink : markPageLink );
+			refreshAncestors( menu );
+		};
+
+		var frame = function() {
+			sync();
+
+			if ( isDone || 'complete' === document.readyState ) {
+				return;
+			}
+
+			window.requestAnimationFrame( frame );
 		};
 
 		var syncAfterLoad = function() {
@@ -229,7 +290,10 @@
 		};
 
 		var onHashChange = function() {
-			unmarkHashLinks( menu, links );
+			Object.keys( groups ).forEach( function( anchorId ) {
+				groups[ anchorId ].forEach( unmarkLink );
+			} );
+			refreshAncestors( menu );
 			detach();
 		};
 
@@ -245,26 +309,16 @@
 		window.addEventListener( 'load', syncAfterLoad );
 		window.addEventListener( 'hashchange', onHashChange );
 		menu.addEventListener( CURRENT_CHANGE_EVENT, detach );
+		frame();
 	}
 
-	// The browser has already scrolled to the hash, so its target is in view and the handler's observer would pick the same links.
-	function markHashLinks( menu, links, pageUrl ) {
+	// Before the target is parsed the browser's scroll to the hash is unknown, so the link is marked as if it had scrolled there.
+	function markHashLinks( groups, pageUrl ) {
 		var page = parseUrl( pageUrl, pageUrl );
 		var hashId = page ? decodeHash( page.hash ) : '';
-
-		if ( ! hashId ) {
-			return false;
-		}
-
-		var matches = links.filter( function( link ) {
-			return hashId === getAnchorId( link.getAttribute( 'href' ), pageUrl );
-		} );
+		var matches = hashId ? groups[ hashId ] || [] : [];
 
 		matches.forEach( markHashLink );
-
-		if ( matches.length ) {
-			followHashTarget( menu, matches, hashId );
-		}
 
 		return matches.length > 0;
 	}
@@ -273,18 +327,22 @@
 		var links = Array.from( menu.querySelectorAll( 'a[href]' ) ).filter( function( link ) {
 			return isMenuLink( link, menu );
 		} );
+		var groups = getAnchorGroups( links, pageUrl );
+		var pageLinks = links.filter( function( link ) {
+			return isCurrentPageLink( link.getAttribute( 'href' ), pageUrl );
+		} );
 
-		if ( ! markHashLinks( menu, links, pageUrl ) ) {
-			links.forEach( function( link ) {
-				if ( isCurrentPageLink( link.getAttribute( 'href' ), pageUrl ) ) {
-					markPageLink( link );
-				}
-			} );
+		if ( ! markHashLinks( groups, pageUrl ) ) {
+			pageLinks.forEach( markPageLink );
 		}
 
 		Array.from( menu.querySelectorAll( CURRENT_SOURCE_SELECTOR ) ).forEach( function( link ) {
 			markCurrentAncestors( menu, link );
 		} );
+
+		if ( Object.keys( groups ).length ) {
+			followAnchorTargets( menu, groups, pageLinks );
+		}
 	}
 
 	var script = document.currentScript;
