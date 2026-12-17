@@ -106,7 +106,7 @@ class Test_Interactions_Frontend_Contract extends Elementor_Test_Base {
 		update_post_meta( $post_id, Custom_Attributes_Trust::LAST_EDITOR_META_KEY, $author_id );
 
 		$animation = $this->create_animation( [ 'effect' => 'code' ] );
-		$animation['value']['code_effect'] = $this->create_code_effect( [ $this->create_code_effect_option() ], 0 );
+		$animation['value']['code_effect'] = $this->create_code_effect();
 
 		update_post_meta( $post_id, Interactions_Postmeta::META_KEY, [
 			'element-1' => [
