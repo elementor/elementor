@@ -1048,6 +1048,81 @@ describe( 'atomic-menu current handler', () => {
 			expect( firstPaint ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
 		} );
 
+		describe( 'before the handler loads', () => {
+			const setTargetTop = ( section, top ) => {
+				section.getBoundingClientRect = () => ( { top, bottom: top + 100 } );
+			};
+
+			const setup = () => {
+				window.history.pushState( {}, '', '/#contact' );
+				const section = addSection( 'contact' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+
+				return { section, menu, items };
+			};
+
+			it( 'should keep the hash link Current while its target stays in view', () => {
+				// Arrange
+				const { section, items } = setup();
+				setTargetTop( section, 40 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+			} );
+
+			it( 'should clear the hash link when the visitor scrolls away from its target', () => {
+				// Arrange
+				const { section, items } = setup();
+				setTargetTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+			} );
+
+			it( 'should clear the hash link on hashchange', () => {
+				// Arrange
+				const { items } = setup();
+
+				// Act
+				window.dispatchEvent( new Event( 'hashchange' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+			} );
+
+			it( 'should stop tracking scroll once the handler has rendered', () => {
+				// Arrange
+				const { section, menu, items } = setup();
+				menu.dispatchEvent( new CustomEvent( 'elementor/menu/current-change', { bubbles: true } ) );
+				setTargetTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+			} );
+		} );
+
+		it( 'should mark a full-URL anchor link for the hash before the handler runs', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/#contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+		} );
+
 		it( 'should keep the page link Current over an anchor in view on load', () => {
 			// Arrange
 			setScrollable( true );

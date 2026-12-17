@@ -6,6 +6,7 @@
 	var ENTRY_SELECTOR = '[data-element_type="e-menu-entry"]';
 	var SUBMENU_SELECTOR = '[data-element_type="e-menu-submenu"]';
 	var CURRENT_SOURCE_SELECTOR = ITEM_SELECTOR + '[aria-current], ' + SUBMENU_SELECTOR + ' a[aria-current]';
+	var CURRENT_CHANGE_EVENT = 'elementor/menu/current-change';
 	var CURRENT_CLASS = 'e--current';
 	var ANCESTOR_CLASS = 'e--current-ancestor';
 	var SUPPORTED_PROTOCOLS = [ 'http:', 'https:' ];
@@ -176,8 +177,60 @@
 		link.setAttribute( 'aria-current', 'location' );
 	}
 
+	function isInActiveZone( target ) {
+		var half = window.innerHeight / 2;
+		var rect = target.getBoundingClientRect();
+		var zoneTop = target.offsetHeight > half ? half : 0;
+
+		return ! ( rect.bottom < zoneTop || rect.top > half );
+	}
+
+	function unmarkHashLinks( menu, links ) {
+		links.forEach( function( link ) {
+			link.classList.remove( CURRENT_CLASS );
+			link.removeAttribute( 'aria-current' );
+		} );
+
+		Array.from( menu.querySelectorAll( ITEM_SELECTOR + '.' + ANCESTOR_CLASS ) ).forEach( function( item ) {
+			item.classList.remove( ANCESTOR_CLASS );
+		} );
+
+		Array.from( menu.querySelectorAll( CURRENT_SOURCE_SELECTOR ) ).forEach( function( link ) {
+			markCurrentAncestors( menu, link );
+		} );
+	}
+
+	// Until the handler loads nothing else updates the hash link, so it would stay Current after the visitor scrolls away.
+	function releaseHashLinksWhenLeft( menu, links, hashId ) {
+		var release = function() {
+			var target = document.getElementById( hashId );
+
+			if ( ! target || isInActiveZone( target ) ) {
+				return;
+			}
+
+			unmarkHashLinks( menu, links );
+			detach();
+		};
+
+		var onHashChange = function() {
+			unmarkHashLinks( menu, links );
+			detach();
+		};
+
+		var detach = function() {
+			window.removeEventListener( 'scroll', release );
+			window.removeEventListener( 'hashchange', onHashChange );
+			menu.removeEventListener( CURRENT_CHANGE_EVENT, detach );
+		};
+
+		window.addEventListener( 'scroll', release, { passive: true } );
+		window.addEventListener( 'hashchange', onHashChange );
+		menu.addEventListener( CURRENT_CHANGE_EVENT, detach );
+	}
+
 	// The browser has already scrolled to the hash, so its target is in view and the handler's observer would pick the same links.
-	function markHashLinks( links, pageUrl ) {
+	function markHashLinks( menu, links, pageUrl ) {
 		var page = parseUrl( pageUrl, pageUrl );
 		var hashId = page ? decodeHash( page.hash ) : '';
 
@@ -191,6 +244,10 @@
 
 		matches.forEach( markHashLink );
 
+		if ( matches.length ) {
+			releaseHashLinksWhenLeft( menu, matches, hashId );
+		}
+
 		return matches.length > 0;
 	}
 
@@ -199,7 +256,7 @@
 			return isMenuLink( link, menu );
 		} );
 
-		if ( ! markHashLinks( links, pageUrl ) ) {
+		if ( ! markHashLinks( menu, links, pageUrl ) ) {
 			links.forEach( function( link ) {
 				if ( isCurrentPageLink( link.getAttribute( 'href' ), pageUrl ) ) {
 					markPageLink( link );
