@@ -504,4 +504,21 @@ class Test_Admin extends Elementor_Test_Base {
 		$this->assertSame( 'post', get_post_meta( $created_post_id, '_elementor_source', true ) );
 		$this->assertSame( 'kept', get_post_meta( $created_post_id, 'custom_library_field', true ) );
 	}
+
+	public function test_enqueue_scripts__registers_elementor_ai_admin_bc_shim() {
+		// Arrange
+		wp_deregister_script( 'elementor-ai-admin' );
+		$admin = new Admin();
+
+		// Act
+		$admin->enqueue_scripts();
+
+		// Assert
+		$this->assertTrue( wp_script_is( 'elementor-ai-admin', 'registered' ) );
+		$this->assertFalse( wp_script_is( 'elementor-ai-admin', 'enqueued' ) );
+
+		$inline_scripts = wp_scripts()->get_data( 'elementor-ai-admin', 'after' );
+		$this->assertIsArray( $inline_scripts );
+		$this->assertStringContainsString( '__UNSTABLE__elementorAI', implode( "\n", $inline_scripts ) );
+	}
 }
