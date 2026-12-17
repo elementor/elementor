@@ -39,6 +39,12 @@ export { endDragElementFromPanel, startDragElementFromPanel } from './sync/drag-
 export { GLOBAL_STYLES_IMPORTED_EVENT, type ImportedGlobalStylesPayload } from './sync/global-styles-imported-event';
 export { DOCUMENT_STRUCTURE_URI } from './mcp/resources/document-structure-resource';
 export { WIDGET_SCHEMA_URI, WIDGET_SCHEMA_FULL_URI } from './mcp/resources/widgets-schema-resource';
+export {
+	getV3WidgetTransformer,
+	registerV3WidgetTransformer,
+	type V3WidgetTransformer,
+	unregisterV3WidgetTransformer,
+} from './mcp/tools/configure-element/v3/transformers';
 export * from './legacy/types';
 export { SpotlightBackdrop } from './components/spotlight-backdrop';
 export { createTransformer } from './transformers/create-transformer';
