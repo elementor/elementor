@@ -154,6 +154,10 @@ class Module extends BaseModule {
 			'hidden' => true,
 			'default' => Experiments_Manager::STATE_INACTIVE,
 			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
+			'new_site' => [
+				'default_active' => true,
+				'minimum_installation_version' => '4.5.0',
+			],
 		];
 	}
 
@@ -249,7 +253,7 @@ class Module extends BaseModule {
 
 		self::migrate_legacy_user_ai_consent();
 
-		$angie_connect_config = $this->get_angie_connect_config();
+		$angie_connect_config = $this->get_angie_connect_config( 'editor' );
 
 		Utils::print_js_config( 'elementor-v2-editor-angie', 'elementorEditorAngie', [
 			'isAngiePluginActive' => Hints::is_plugin_active( 'angie' ),
@@ -268,7 +272,7 @@ class Module extends BaseModule {
 		] );
 	}
 
-	public function get_angie_connect_config(): array {
+	public function get_angie_connect_config( string $utm_medium = 'wp-dash' ): array {
 		$connect = Plugin::$instance->common->get_component( 'connect' );
 		$app = $connect ? $connect->get_app( 'ai' ) : null;
 
@@ -281,7 +285,7 @@ class Module extends BaseModule {
 
 		return [
 			'isConnected' => $app->is_connected(),
-			'connectUrl' => $this->get_ai_connect_url( 'angie-panel' ),
+			'connectUrl' => $this->get_ai_connect_url( 'angie-panel', $utm_medium ),
 		];
 	}
 
@@ -495,13 +499,13 @@ class Module extends BaseModule {
 		return Plugin::$instance->common->get_component( 'connect' )->get_app( 'ai' );
 	}
 
-	private function get_ai_connect_url( string $utm_source = 'ai-popup' ) {
+	private function get_ai_connect_url( string $utm_source = 'ai-popup', string $utm_medium = 'wp-dash' ) {
 		$app = $this->get_ai_app();
 
 		return $app->get_admin_url( 'authorize', [
 			'utm_source' => $utm_source,
 			'utm_campaign' => 'connect-account',
-			'utm_medium' => 'wp-dash',
+			'utm_medium' => $utm_medium,
 			'source' => 'generic',
 		] );
 	}
