@@ -6,7 +6,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
 
 env:
-  REVIEW_ENVIRONMENT: prd
+  REVIEW_ENVIRONMENT: stg
 
 jobs:
   check-label:
