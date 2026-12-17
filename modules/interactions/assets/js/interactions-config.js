@@ -1,15 +1,27 @@
 'use strict';
 
-const SCRIPT_ID_INTERACTIONS_CONFIG = 'elementor-interactions-config';
+const SCRIPT_ID = 'elementor-interactions-config';
+
+let cachedConfig;
 
 export function getInteractionsConfig() {
-	const configElement = document.getElementById( SCRIPT_ID_INTERACTIONS_CONFIG );
+	if ( undefined !== cachedConfig ) {
+		return cachedConfig;
+	}
 
-	if ( configElement?.textContent ) {
+	const node = document.getElementById( SCRIPT_ID );
+
+	if ( node?.textContent ) {
 		try {
-			return JSON.parse( configElement.textContent );
+			cachedConfig = JSON.parse( node.textContent );
+
+			return cachedConfig;
 		} catch {}
 	}
 
-	return window.ElementorInteractionsConfig ?? {};
+	return window.ElementorInteractionsConfig || {};
+}
+
+export function resetInteractionsConfigCache() {
+	cachedConfig = undefined;
 }
