@@ -1229,7 +1229,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'flex-direction', $props );
 		$this->assertSame( 'flex', $props['display']['value'] );
 		$this->assertSame( 'none', $props['list-style-type']['value'] );
-		$this->assertSame( 16, $props['gap']['value']['size'] );
+		$this->assertSame( 24, $props['gap']['value']['size'] );
 	}
 
 	public function test_get_collapse_css__defaults_items_layout_with_zero_specificity() {

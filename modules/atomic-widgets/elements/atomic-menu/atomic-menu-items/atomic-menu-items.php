@@ -38,7 +38,7 @@ class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
 			'display' => String_Prop_Type::generate( 'flex' ),
 			'justify-content' => String_Prop_Type::generate( 'center' ),
 			'gap' => Size_Prop_Type::generate( [
-				'size' => 16,
+				'size' => 24,
 				'unit' => 'px',
 			] ),
 			'list-style-type' => String_Prop_Type::generate( 'none' ),
