@@ -1,6 +1,8 @@
-import { type Page, type Frame, expect } from '@playwright/test';
+import { type Frame, type Locator, type Page, expect } from '@playwright/test';
 import EditorPage from '../../../pages/editor-page';
 import _path from 'path';
+
+type RepeaterClickOptions = NonNullable<Parameters<Locator[ 'click' ]>[ 0 ]>;
 
 export const locators = {
 	tabTitle: '.e-n-tabs-heading .e-n-tab-title',
@@ -87,19 +89,27 @@ export async function isTabTitleVisible( context: Page | Frame, positionIndex: n
 	return itemBox >= 0 && itemBox <= titleWrapperWidth;
 }
 
-export async function deleteItemFromRepeater( editor: EditorPage, widgetID: string ): Promise<void> {
+export async function deleteItemFromRepeater(
+	editor: EditorPage,
+	widgetID: string,
+	clickOptions: RepeaterClickOptions = {},
+): Promise<void> {
 	const nestedItemTitle = editor.getPreviewFrame().locator( `.elementor-element-${ widgetID } .e-n-tab-title` );
 	const nestedItemContent = editor.getPreviewFrame().locator( `.elementor-element-${ widgetID } .e-n-tabs-content > .e-con` );
 	const initialCount = await nestedItemTitle.count();
 
-	await editor.page.locator( locators.repeaterDeleteButton ).last().click();
+	await editor.page.locator( locators.repeaterDeleteButton ).last().click( clickOptions );
 	await editor.getPreviewFrame().locator( `.elementor-element-${ widgetID }` ).waitFor();
 
 	await expect.soft( nestedItemTitle ).toHaveCount( initialCount - 1 );
 	await expect.soft( nestedItemContent ).toHaveCount( initialCount - 1 );
 }
 
-export async function addItemFromRepeater( editor: EditorPage, widgetID: string ) {
+export async function addItemFromRepeater(
+	editor: EditorPage,
+	widgetID: string,
+	clickOptions: RepeaterClickOptions = {},
+) {
 	// Arrange
 	const addItemButton = editor.page.locator( locators.repeaterAddButton ),
 		nestedItemTitle = editor.getPreviewFrame().locator( `.elementor-element-${ widgetID } .e-n-tab-title` ),
@@ -108,7 +118,7 @@ export async function addItemFromRepeater( editor: EditorPage, widgetID: string 
 		numberOfContents = await nestedItemContent.count();
 
 	// Act
-	await addItemButton.click( { force: true } );
+	await addItemButton.click( { force: true, ...clickOptions } );
 
 	await editor.getPreviewFrame().locator( `.elementor-element-${ widgetID }` ).waitFor();
 
@@ -117,7 +127,12 @@ export async function addItemFromRepeater( editor: EditorPage, widgetID: string 
 	await expect.soft( nestedItemContent ).toHaveCount( numberOfContents + 1 );
 }
 
-export async function cloneItemFromRepeater( editor: EditorPage, widgetID: string, position: number ) {
+export async function cloneItemFromRepeater(
+	editor: EditorPage,
+	widgetID: string,
+	position: number,
+	clickOptions: RepeaterClickOptions = {},
+) {
 	// Arrange
 	const nestedItemTitle = editor.getPreviewFrame().locator( `.elementor-element-${ widgetID } .e-n-tab-title` ),
 		nestedItemContent = editor.getPreviewFrame().locator( `.elementor-element-${ widgetID } .e-n-tabs-content > .e-con` ),
@@ -125,8 +140,11 @@ export async function cloneItemFromRepeater( editor: EditorPage, widgetID: strin
 		numberOfContents = await nestedItemContent.count(),
 		cloneItemButton = editor.page.locator( locators.repeaterCloneButton ).nth( position );
 
-	await cloneItemButton.click( { force: true } );
+	await cloneItemButton.click( { force: true, ...clickOptions } );
 	await editor.getPreviewFrame().locator( `.elementor-element-${ widgetID }` ).waitFor();
+
+	await expect( nestedItemTitle ).toHaveCount( numberOfTitles + 1 );
+	await expect( nestedItemContent ).toHaveCount( numberOfContents + 1 );
 
 	const currentTitle = nestedItemTitle.nth( position ),
 		currentTitleId = await currentTitle.getAttribute( 'id' ),
@@ -141,10 +159,6 @@ export async function cloneItemFromRepeater( editor: EditorPage, widgetID: strin
 		clonedTitleText = await clonedItem.locator( '.e-n-tab-title-text' ).innerText(),
 		clonedContainerId = await nestedItemContent.nth( position + 1 ).getAttribute( 'id' ),
 		clonedContainerAriaLabeledBy = await nestedItemContent.nth( position + 1 ).getAttribute( 'aria-labelledby' );
-
-	// Assert
-	await expect( nestedItemTitle ).toHaveCount( numberOfTitles + 1 );
-	await expect( nestedItemContent ).toHaveCount( numberOfContents + 1 );
 
 	expect( currentTitleId ).not.toEqual( clonedTitleId );
 	expect( parseInt( clonedTitleIndex ) ).toEqual( parseInt( currentTitleIndex ) + 1 );
