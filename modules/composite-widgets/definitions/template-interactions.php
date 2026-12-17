@@ -167,6 +167,22 @@ class Template_Interactions {
 	}
 
 	/**
+	 * @return array[] Every interaction item on a registered definition's template and repeater prototypes.
+	 */
+	public function collect_items( array $definition ): array {
+		$items = [];
+
+		$this->map_nodes( $definition, function ( array $node ) use ( &$items ) {
+			$node_items = $node[ self::KEY ][ self::ITEMS_KEY ] ?? [];
+			$items = array_merge( $items, is_array( $node_items ) ? $node_items : [] );
+
+			return $node;
+		} );
+
+		return $items;
+	}
+
+	/**
 	 * Repeater prototypes are item templates, so their nodes are mapped like the template's.
 	 */
 	private function map_nodes( array $definition, callable $map ): array {
