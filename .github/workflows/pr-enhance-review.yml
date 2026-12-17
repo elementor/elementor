@@ -42,6 +42,7 @@ jobs:
         uses: dorny/paths-filter@v4
         id: filter
         with:
+          token: ${{ github.token }}
           predicate-quantifier: 'every'
           filters: |
             reviewable:
