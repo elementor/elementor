@@ -358,7 +358,7 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 					$parent_style_id => [
 						'id' => $parent_style_id,
 						'type' => 'class',
-						'label' => 'Parent local',
+						'label' => 'local',
 						'variants' => [],
 					],
 				],
@@ -374,7 +374,7 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 							$child_style_id => [
 								'id' => $child_style_id,
 								'type' => 'class',
-								'label' => 'Child local',
+								'label' => 'local',
 								'variants' => [],
 							],
 						],
@@ -385,6 +385,7 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 		] );
 		$source_elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
 		$source_style_ids = $this->collect_style_ids_from_tree( $source_elements );
+		$this->assertSame( [ $parent_style_id, $child_style_id ], $source_style_ids );
 
 		$ability = new Manage_Component_Ability();
 
@@ -400,6 +401,7 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 		$this->assertIsArray( $result, 'Expected success array but got: ' . $this->error_message( $result ) );
 		$component_elements = ( new Components_Repository() )->get( $result['component_id'], false )->get_elements_data();
 		$component_style_ids = $this->collect_style_ids_from_tree( $component_elements );
+		$this->assertCount( 2, $component_style_ids );
 		$this->assertEmpty(
 			array_intersect( $source_style_ids, $component_style_ids ),
 			'Component must not reuse the source document local style ids.'
