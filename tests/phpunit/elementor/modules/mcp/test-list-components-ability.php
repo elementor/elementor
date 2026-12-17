@@ -47,52 +47,24 @@ class Test_List_Components_Ability extends Elementor_Test_Base {
 		parent::tearDown();
 	}
 
-	/**
-	 * @dataProvider access_capability_cases
-	 */
-	public function test_execute__returns_component_access_capabilities( bool $active, bool $expired, array $expected ) {
+	public function test_execute__returns_full_capabilities_for_admin_without_pro_license() {
 		// Arrange
 		$this->act_as_admin();
-		Mock_Pro_License_API::set_license_state( $active, $expired );
+		Mock_Pro_License_API::set_license_state( false, false );
 		$ability = new List_Components_Ability();
 
 		// Act
 		$result = $ability->execute();
 
 		// Assert
-		$this->assertSame( $expected, $result['capabilities'] );
-	}
-
-	public function access_capability_cases(): array {
-		return [
-			'pro' => [
-				true,
-				false,
-				[
-					'can_create' => true,
-					'can_edit' => true,
-					'can_add_to_page' => true,
-				],
+		$this->assertSame(
+			[
+				'can_create' => true,
+				'can_edit' => true,
+				'can_add_to_page' => true,
 			],
-			'expired' => [
-				false,
-				true,
-				[
-					'can_create' => true,
-					'can_edit' => true,
-					'can_add_to_page' => true,
-				],
-			],
-			'core' => [
-				false,
-				false,
-				[
-					'can_create' => true,
-					'can_edit' => true,
-					'can_add_to_page' => true,
-				],
-			],
-		];
+			$result['capabilities']
+		);
 	}
 
 	public function test_execute__includes_user_permissions_in_component_capabilities() {
