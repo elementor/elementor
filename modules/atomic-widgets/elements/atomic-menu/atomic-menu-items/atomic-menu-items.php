@@ -1,10 +1,13 @@
 <?php
 namespace Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items;
 
+use Elementor\Core\Breakpoints\Manager as Breakpoints_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu\Atomic_Menu;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Base\Atomic_Menu_Locked_Element;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -31,6 +34,52 @@ class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
 
 	protected function define_allowed_child_types() {
 		return [ Atomic_Menu::ELEMENT_TYPE_ENTRY ];
+	}
+
+	protected function define_base_styles(): array {
+		$desktop_variant = Style_Variant::make()->add_props( array_merge(
+			[
+				'padding' => Size_Prop_Type::generate( [
+					'size' => 0,
+					'unit' => 'px',
+				] ),
+			],
+			$this->define_base_style_props()
+		) );
+
+		$desktop_rules = [];
+		$breakpoint_variants = [];
+
+		foreach ( Atomic_Menu::get_collapse_widths() as $key => $max_width ) {
+			$rule = ":where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}";
+
+			if ( Atomic_Menu::COLLAPSE_DESKTOP === $key || Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN === $key ) {
+				$condition = null === $max_width
+					? '@media(scripting:enabled)'
+					: "@media(scripting:enabled) and (max-width:{$max_width}px)";
+
+				$desktop_rules[] = "{$condition}{{$rule}}";
+				continue;
+			}
+
+			$breakpoint_variants[] = Style_Variant::make()
+				->set_breakpoint( $key )
+				->set_custom_css( "@media(scripting:enabled){{$rule}}" );
+		}
+
+		if ( ! empty( $desktop_rules ) ) {
+			$desktop_variant->set_custom_css( implode( '', $desktop_rules ) );
+		}
+
+		$definition = Style_Definition::make()->add_variant( $desktop_variant );
+
+		foreach ( $breakpoint_variants as $variant ) {
+			$definition->add_variant( $variant );
+		}
+
+		return [
+			static::BASE_STYLE_KEY => $definition,
+		];
 	}
 
 	protected function define_base_style_props(): array {
