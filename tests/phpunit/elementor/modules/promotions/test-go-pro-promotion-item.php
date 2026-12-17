@@ -301,6 +301,27 @@ class Test_Go_Pro_Promotion_Item extends TestCase {
 		$this->assertSame( 'Dashboard', $GLOBALS['submenu']['elementor-home'][0][0] );
 	}
 
+	public function test_override_label__skips_empty_placeholder_and_updates_labelled_upgrade_item() {
+		// Arrange — the admin navigation registers an empty placeholder before the labelled item.
+		$this->seed_side_menu_cdn_data( [
+			'is_active' => true,
+			'label'     => 'Sale Now!',
+			'url'       => 'https://go.elementor.com/test/',
+		] );
+
+		$GLOBALS['submenu']['elementor-home'] = [
+			0 => [ '', 'manage_options', 'elementor-one-upgrade', '' ],
+			1 => [ 'Upgrade', 'manage_options', 'elementor-one-upgrade', 'Upgrade' ],
+		];
+
+		// Act
+		$this->make_module()->override_one_menu_upgrade_label_during_sale( [] );
+
+		// Assert
+		$this->assertSame( '', $GLOBALS['submenu']['elementor-home'][0][0] );
+		$this->assertSame( 'Sale Now!', $GLOBALS['submenu']['elementor-home'][1][0] );
+	}
+
 	public function test_override_label__does_not_modify_when_cdn_is_active_false() {
 		// Arrange — payload present but is_active = false.
 		$this->seed_side_menu_cdn_data( [
