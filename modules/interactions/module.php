@@ -27,6 +27,10 @@ class Module extends BaseModule {
 	const HANDLE_EDITOR               = 'elementor-editor-interactions';
 	const JS_CONFIG_OBJECT            = 'ElementorInteractionsConfig';
 	const SCRIPT_ID_INTERACTIONS_DATA = 'elementor-interactions-data';
+	/**
+	 * Code effects returned by this filter are kept on page saves by users who can't author code, so add only code
+	 * the site already runs. A non-array return falls back to the document's stored code effects.
+	 */
 	const TRUSTED_CODE_EFFECTS_FILTER = 'elementor/interactions/trusted-code-effects';
 
 	public function get_name() {

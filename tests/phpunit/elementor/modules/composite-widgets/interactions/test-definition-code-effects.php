@@ -2,6 +2,7 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets\Interactions;
 
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
@@ -22,6 +23,7 @@ require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
 class Test_Definition_Code_Effects extends Elementor_Test_Base {
 	const CODED_WIDGET_ID = 'test/coded-card';
 	const CODE = '( { element, fx } ) => fx.animate( element, { opacity: [ 0, 1 ] } )';
+	const UNREGISTERED_WIDGET_ID = 'test/not-registered';
 	const OTHER_CODE = '( { element, fx } ) => fx.animate( element, { opacity: [ 1, 0 ] } )';
 	const TITLE_INDEX = 0;
 	const SELECTED_OPTION = 0;
@@ -32,7 +34,9 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->act_as_admin_or_network_admin();
+		$this->act_as_admin();
+		$this->deny_unfiltered_html();
+		$this->remove_rest_meta_sanitizers();
 		$this->registry = Composite_Widgets_Registry_Factory::make();
 		$this->registry->register( $this->coded_definition() );
 		$this->listener = new Definition_Code_Effects( fn () => $this->registry );
@@ -42,6 +46,54 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 		remove_filter( Interactions_Module::TRUSTED_CODE_EFFECTS_FILTER, [ $this->listener, 'add_to' ] );
 
 		parent::tearDown();
+	}
+
+	public function test_save__drops_a_definition_code_effect_when_the_copy_has_no_widget_marker() {
+		// Arrange.
+		$this->add_listener();
+
+		// Act.
+		$saved = $this->save_copy_with_title_code( self::CODE, function ( array $copy ) {
+			unset( $copy[ Widget_Markers::WIDGET_KEY ] );
+
+			return $copy;
+		} );
+
+		// Assert.
+		$this->assertSame( [], $this->get_title_code( $saved ) );
+	}
+
+	public function test_save__drops_a_definition_code_effect_when_the_marker_names_an_unregistered_widget() {
+		// Arrange.
+		$this->add_listener();
+
+		// Act.
+		$saved = $this->save_copy_with_title_code( self::CODE, function ( array $copy ) {
+			$copy[ Widget_Markers::WIDGET_KEY ]['id'] = self::UNREGISTERED_WIDGET_ID;
+
+			return $copy;
+		} );
+
+		// Assert.
+		$this->assertSame( [], $this->get_title_code( $saved ) );
+	}
+
+	public function test_save__keeps_the_definition_code_when_the_interaction_id_matches_a_trusted_key() {
+		// Arrange.
+		$this->add_listener();
+
+		// Act.
+		$saved = $this->save_copy_with_title_code( self::OTHER_CODE, function ( array $copy ) {
+			$copy['elements'][ self::TITLE_INDEX ]['interactions']['items'][0]['value']['interaction_id'] = [
+				'$$type' => 'string',
+				'value' => self::CODED_WIDGET_ID . '#0',
+			];
+
+			return $copy;
+		} );
+
+		// Assert.
+		$this->assertSame( [ self::CODE ], $this->get_title_code( $saved ) );
 	}
 
 	public function test_save__drops_a_copy_default_code_effect_without_the_listener() {
@@ -75,15 +127,29 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 	}
 
 	private function add_listener(): void {
-		add_filter( Interactions_Module::TRUSTED_CODE_EFFECTS_FILTER, [ $this->listener, 'add_to' ], 10, 2 );
+		$this->listener->register_hooks();
+	}
+
+	private function deny_unfiltered_html(): void {
+		add_filter( 'map_meta_cap', fn ( $caps, $cap ) => 'unfiltered_html' === $cap ? [ 'do_not_allow' ] : $caps, 10, 2 );
+	}
+
+	/**
+	 * This covers the editor save (admin-ajax), where the REST meta sanitizer never runs.
+	 */
+	private function remove_rest_meta_sanitizers(): void {
+		foreach ( get_post_types_by_support( 'elementor' ) as $post_type ) {
+			remove_all_filters( "sanitize_post_meta__elementor_data_for_{$post_type}" );
+		}
 	}
 
 	/**
 	 * A plain editor save: nothing here runs inside `Code_Effect_Authoring::run()`.
 	 */
-	private function save_copy_with_title_code( string $code ): array {
+	private function save_copy_with_title_code( string $code, ?callable $customize = null ): array {
 		$copy = ( new Widget_Instance_Factory() )->create( $this->registry->get( self::CODED_WIDGET_ID ) );
 		$copy['elements'][ self::TITLE_INDEX ]['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code']['value'] = $code;
+		$copy = $customize ? $customize( $copy ) : $copy;
 
 		$post = $this->factory()->create_and_get_custom_post( [] );
 		Plugin::$instance->documents->get( $post->ID )->save( [ 'elements' => [ $copy ] ] );

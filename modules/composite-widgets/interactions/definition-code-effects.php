@@ -27,18 +27,16 @@ class Definition_Code_Effects {
 	}
 
 	public function register_hooks(): void {
-		add_filter(
-			Interactions_Module::TRUSTED_CODE_EFFECTS_FILTER,
-			fn ( $trusted, $data ) => $this->add_to( is_array( $trusted ) ? $trusted : [], $data ),
-			10,
-			2
-		);
+		add_filter( Interactions_Module::TRUSTED_CODE_EFFECTS_FILTER, [ $this, 'add_to' ], 10, 2 );
 	}
 
 	/**
-	 * Keys are the widget id and the item's position, so they never match a page interaction id.
+	 * Keys are the widget id and the item's position. A page interaction_id is client-supplied and may equal a key,
+	 * which selects that trusted item directly. That is safe because the merge keeps the trusted code and takes only
+	 * the editable values from the page.
 	 */
-	public function add_to( array $trusted, $data ): array {
+	public function add_to( $trusted, $data ): array {
+		$trusted = is_array( $trusted ) ? $trusted : [];
 		$widget_ids = $this->collect_widget_ids( is_array( $data['elements'] ?? null ) ? $data['elements'] : [] );
 		$registry = empty( $widget_ids ) ? null : ( $this->get_registry )();
 
