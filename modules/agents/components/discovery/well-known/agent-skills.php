@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 
+use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -31,7 +33,15 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 
 	const DIGEST_PATTERN = '/^sha256:[a-f0-9]{64}$/';
 
+	const NAME_PATTERN = '/^(?!-)(?!.*--)[a-z0-9-]{1,64}(?<!-)$/';
+
 	const MAX_DESCRIPTION_LENGTH = 1024;
+
+	const LEGACY_DOCUMENT_FILTER = 'elementor/agents/agent_skills';
+
+	const LEGACY_ENTRIES_FILTER = 'elementor/agents/agent_skills/entries';
+
+	const INDEX_ENTRIES_FILTER = 'elementor/agents/agent_skills/index_entries';
 
 	public function get_id(): string {
 		return 'agent_skills';
@@ -48,6 +58,15 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 	 */
 	public function get_legacy_redirect_slugs(): array {
 		return [ self::LEGACY_SLUG ];
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	protected function get_extra_response_headers(): array {
+		return [
+			'Access-Control-Allow-Origin' => '*',
+		];
 	}
 
 	public function is_applicable(): bool {
@@ -78,14 +97,17 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 	 * @return array[]
 	 */
 	private function collect_skills(): array {
+		$this->maybe_warn_legacy_filters();
+
 		/**
 		 * Filters the Agent Skills Discovery index entries (RFC v0.2.0).
 		 *
 		 * Each entry MUST be an associative array with:
-		 * - name (string): skill identifier
+		 * - name (string): skill identifier matching RFC naming rules
 		 * - type (string): "skill-md" or "archive"
-		 * - description (string): max 1024 characters
-		 * - url (string): absolute, path-absolute, or relative artifact URL
+		 * - description (string): max 1024 UTF-8 characters; prompt-injection
+		 *   matches are dropped (no [Note] annotations)
+		 * - url (string): https absolute, path-absolute, or relative artifact URL
 		 * - digest (string): sha256:{64 lowercase hex characters}
 		 *
 		 * Invalid entries are dropped. This is the sole filter for the index;
@@ -95,20 +117,21 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 		 *
 		 * @param array[] $skills RFC-format skill entries. Empty by default.
 		 */
-		$skills = apply_filters( 'elementor/agents/agent_skills/index_entries', [] );
+		$skills = apply_filters( self::INDEX_ENTRIES_FILTER, [] );
 
 		if ( ! is_array( $skills ) ) {
 			return [];
 		}
 
 		$validated = [];
+		$sanitizer = new Prompt_Injection_Sanitizer();
 
 		foreach ( $skills as $skill ) {
 			if ( ! is_array( $skill ) ) {
 				continue;
 			}
 
-			$entry = $this->validate_skill_entry( $skill );
+			$entry = $this->validate_skill_entry( $skill, $sanitizer );
 
 			if ( null !== $entry ) {
 				$validated[] = $entry;
@@ -118,22 +141,49 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 		return array_values( $validated );
 	}
 
+	private function maybe_warn_legacy_filters(): void {
+		if ( has_filter( self::LEGACY_DOCUMENT_FILTER ) ) {
+			_deprecated_hook(
+				esc_html( self::LEGACY_DOCUMENT_FILTER ),
+				esc_html( ELEMENTOR_VERSION ),
+				esc_html( self::INDEX_ENTRIES_FILTER )
+			);
+		}
+
+		if ( has_filter( self::LEGACY_ENTRIES_FILTER ) ) {
+			_deprecated_hook(
+				esc_html( self::LEGACY_ENTRIES_FILTER ),
+				esc_html( ELEMENTOR_VERSION ),
+				esc_html( self::INDEX_ENTRIES_FILTER )
+			);
+		}
+	}
+
 	/**
-	 * @param array $skill Raw skill candidate.
+	 * @param array                      $skill     Raw skill candidate.
+	 * @param Prompt_Injection_Sanitizer $sanitizer Injection checker.
 	 * @return array|null Validated entry, or null when invalid.
 	 */
-	private function validate_skill_entry( array $skill ): ?array {
+	private function validate_skill_entry( array $skill, Prompt_Injection_Sanitizer $sanitizer ): ?array {
 		foreach ( [ 'name', 'type', 'description', 'url', 'digest' ] as $field ) {
 			if ( ! isset( $skill[ $field ] ) || ! is_string( $skill[ $field ] ) || '' === $skill[ $field ] ) {
 				return null;
 			}
 		}
 
+		if ( 1 !== preg_match( self::NAME_PATTERN, $skill['name'] ) ) {
+			return null;
+		}
+
 		if ( ! in_array( $skill['type'], self::ALLOWED_TYPES, true ) ) {
 			return null;
 		}
 
-		if ( strlen( $skill['description'] ) > self::MAX_DESCRIPTION_LENGTH ) {
+		if ( $sanitizer->contains_injection( $skill['description'] ) ) {
+			return null;
+		}
+
+		if ( mb_strlen( $skill['description'], 'UTF-8' ) > self::MAX_DESCRIPTION_LENGTH ) {
 			return null;
 		}
 
@@ -155,14 +205,18 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 	}
 
 	private function is_valid_skill_url( string $url ): bool {
-		if ( 0 === strpos( $url, '/' ) ) {
-			return false === strpos( $url, ' ' );
+		if ( 0 === strpos( $url, '//' ) ) {
+			return false;
 		}
 
 		if ( preg_match( '#^[a-z][a-z0-9+.-]*:#i', $url ) ) {
+			if ( 0 !== stripos( $url, 'https:' ) ) {
+				return false;
+			}
+
 			return false !== filter_var( $url, FILTER_VALIDATE_URL );
 		}
 
-		return '' !== $url && false === strpos( $url, ' ' );
+		return '' !== $url && 1 !== preg_match( '/\s/', $url );
 	}
 }

@@ -93,7 +93,17 @@ class Well_Known_Router {
 		}
 
 		if ( isset( $this->legacy_redirects[ $slug ] ) ) {
-			$this->redirect_legacy_slug( $slug ); // exits
+			$target_slug = $this->legacy_redirects[ $slug ];
+			$target      = $this->endpoints[ $target_slug ] ?? null;
+
+			if ( $target instanceof Abstract_Well_Known_Endpoint
+				&& $target->is_enabled()
+				&& $target->is_applicable()
+			) {
+				$this->redirect_legacy_slug( $slug ); // exits
+			}
+
+			return;
 		}
 
 		if ( ! isset( $this->endpoints[ $slug ] ) ) {
