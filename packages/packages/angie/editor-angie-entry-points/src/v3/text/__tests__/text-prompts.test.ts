@@ -1,9 +1,15 @@
+import { getElementLabel } from '@elementor/editor-elements';
+
 import { buildAngieV3TextPrompt } from '../../../prompts';
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn( () => 'Heading' ),
+} ) );
+
 describe( 'buildAngieV3TextPrompt', () => {
-	it( 'includes element, control, and the write-back tool name without embedding the current value', () => {
-		// Arrange / Act
-		const prompt = buildAngieV3TextPrompt( {
+	it( 'shows a plain request and keeps the IDs and tool name in the hidden context', () => {
+		// Act
+		const { prompt, agentContext } = buildAngieV3TextPrompt( {
 			elementId: 'el-1',
 			controlName: 'title',
 			controlType: 'text',
@@ -11,27 +17,31 @@ describe( 'buildAngieV3TextPrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'el-1' );
-		expect( prompt ).toContain( 'title' );
-		expect( prompt ).not.toContain( 'Hello' );
-		expect( prompt ).toContain( 'existing text' );
-		expect( prompt ).toContain( 'Use only v3-text-control' );
-		expect( prompt ).toContain( 'Classic text control' );
-		expect( prompt ).not.toContain( 'V3' );
-		expect( prompt ).toContain( 'change its tone' );
-	} );
-
-	it( 'mentions an empty control when there is no current value', () => {
-		// Arrange / Act
-		const prompt = buildAngieV3TextPrompt( {
+		expect( getElementLabel ).toHaveBeenCalledWith( 'el-1' );
+		expect( prompt ).toBe( 'Improve the title text in this Heading.' );
+		expect( agentContext ).toEqual( {
+			entryPoint: 'classic-text',
+			editor: 'classic',
 			elementId: 'el-1',
 			controlName: 'title',
-			controlType: 'textarea',
+			controlType: 'text',
+			instructions: expect.stringContaining( 'Use only v3-text-control' ),
+		} );
+		expect( agentContext?.instructions ).toContain( 'change its tone' );
+		expect( JSON.stringify( { prompt, agentContext } ) ).not.toContain( 'Hello' );
+	} );
+
+	it( 'asks to write new text when the control is empty', () => {
+		// Act
+		const { prompt, agentContext } = buildAngieV3TextPrompt( {
+			elementId: 'el-1',
+			controlName: 'editor',
+			controlType: 'wysiwyg',
 			currentValue: '   ',
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'The control is empty.' );
-		expect( prompt ).toContain( 'Write new text' );
+		expect( prompt ).toBe( 'Write the text for this Heading.' );
+		expect( agentContext?.instructions ).toContain( 'The control is empty.' );
 	} );
 } );

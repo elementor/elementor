@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { getElementIcon, getElementTitle } from '@elementor/editor-elements';
 import { useFloatingPanelZIndex } from '@elementor/editor-floating-panels';
+import { type AngiePrompt } from '@elementor/editor-mcp';
 import { CheckIcon, ChevronDownIcon, HelpIcon, InfoCircleIcon } from '@elementor/icons';
 import { Alert, Box, Collapse, IconButton, Tooltip, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -8,7 +9,7 @@ import { __ } from '@wordpress/i18n';
 import { AUDIT_PANEL_ID } from '../constants';
 import { focusViolation } from '../hooks/focus-violation';
 import { type AuditMeta, type AuditViolation } from '../types';
-import { buildAngiePrompt } from '../utils/build-angie-prompt';
+import { buildAngieFixRequest, buildAngiePrompt } from '../utils/build-angie-prompt';
 import { isScoredAudit } from '../utils/is-scored-audit';
 import { onKeyboardClick } from '../utils/keyboard-click';
 import { trackFindingClicked, trackFixWithApp } from '../utils/tracking';
@@ -60,7 +61,7 @@ function GuidanceAction( {
 }: {
 	audit: AuditMeta;
 	violation: AuditViolation;
-	sharedAngiePrompt?: string;
+	sharedAngiePrompt?: AngiePrompt;
 	panelZIndex: number;
 } ) {
 	const hasPrimaryCta = !! ( violation.ctaLabel && violation.externalUrl );
@@ -98,7 +99,7 @@ function GuidanceAction( {
 	);
 }
 
-function getSharedAngiePrompt( violations?: AuditViolation[] ): string | undefined {
+function getSharedAngiePrompt( violations?: AuditViolation[] ): AngiePrompt | undefined {
 	if ( ! violations || violations.length < 2 ) {
 		return undefined;
 	}
@@ -113,7 +114,10 @@ function getSharedAngiePrompt( violations?: AuditViolation[] ): string | undefin
 		( violation ) => violation.angieFix && violation.angiePrompt === first.angiePrompt
 	);
 
-	return allShareTheSameFix ? first.angiePrompt : undefined;
+	// One fix for several elements: the context names the audit, not a single element.
+	return allShareTheSameFix
+		? buildAngieFixRequest( { ...first, elementId: undefined }, first.angiePrompt )
+		: undefined;
 }
 
 export default function ViolationRow( { audit, expanded, onToggleExpand, skipReason, violations }: Props ) {
@@ -250,9 +254,10 @@ export default function ViolationRow( { audit, expanded, onToggleExpand, skipRea
 										>
 											<FixViolationWithAngie
 												audit={ audit }
-												prompt={
+												prompt={ buildAngieFixRequest(
+													violation,
 													violation.angiePrompt ?? buildAngiePrompt( angiePromptContext )
-												}
+												) }
 												panelZIndex={ panelZIndex }
 											/>
 										</Box>

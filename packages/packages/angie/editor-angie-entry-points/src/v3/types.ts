@@ -1,3 +1,5 @@
+import { type AngiePrompt } from '@elementor/editor-mcp';
+
 export type V3AngieControlContext = {
 	elementId?: string;
 	controlName?: string;
@@ -26,7 +28,7 @@ export type V3ControlViewWithGetValue = V3ControlView & { getControlValue: () =>
 
 export type V3AngieControlRegistration = {
 	types: string[];
-	buildPrompt: ( args: BuildV3AngiePromptArgs ) => string;
+	buildPrompt: ( args: BuildV3AngiePromptArgs ) => AngiePrompt;
 	getButtonLabel?: ( args: GetButtonLabelArgs ) => string;
 	getAdditionalOptions?: ( view: V3ControlView, aiType: string ) => Record< string, unknown >;
 	getGetControlValue?: ( view: V3ControlViewWithGetValue, aiType: string ) => () => unknown;

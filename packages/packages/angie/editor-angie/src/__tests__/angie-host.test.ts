@@ -292,6 +292,26 @@ describe( 'editor angie host', () => {
 		} );
 	} );
 
+	it( 'sends the hidden agent context with the prompt and keeps the editor source', async () => {
+		// Arrange
+		registerAngiePanelOpener( jest.fn() );
+		mountIframe();
+		mockGetAngieIframe.mockReturnValueOnce( null );
+
+		// Act
+		await openAngie( {
+			prompt: 'Edit the text in this Heading.',
+			sdk: { context: { entryPoint: 'atomic-text', elementId: 'abc123' } },
+		} );
+
+		// Assert
+		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
+			prompt: 'Edit the text in this Heading.',
+			context: { source: 'elementor-editor-core', entryPoint: 'atomic-text', elementId: 'abc123' },
+			options: undefined,
+		} );
+	} );
+
 	it( 'does not open Angie when the experiment keeps Angie hidden', async () => {
 		// Arrange
 		window.elementorEditorAngie = { isExperimentActive: false };
@@ -469,6 +489,25 @@ describe( 'editor angie host', () => {
 		expect( openPanel ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 		expect( AngieMcpSdkMock ).not.toHaveBeenCalled();
+	} );
+
+	it( 'sends the full plugin text when the plugin is active, since it cannot receive hidden context', async () => {
+		// Arrange
+		mockGetAngieIframe.mockReturnValue( document.createElement( 'iframe' ) );
+		window.elementorEditorAngie = { isAngiePluginActive: true };
+
+		// Act
+		await openAngie( {
+			prompt: 'Edit the text in this Heading.',
+			sdk: { context: { entryPoint: 'atomic-text' } },
+			plugin: { prompt: 'Change only the text.\n\nEdit the text in this Heading.' },
+		} );
+
+		// Assert
+		expect( window.location.hash ).toBe(
+			`#angie-prompt=${ encodeURIComponent( 'Change only the text.\n\nEdit the text in this Heading.' ) }`
+		);
+		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 	} );
 
 	it( 'opens the plugin sidebar with the prompt when its container is already in the editor', async () => {

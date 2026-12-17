@@ -1,62 +1,76 @@
 import { buildAngieV3LayoutPrompt } from '../../../prompts';
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn(),
+} ) );
+
 describe( 'buildAngieV3LayoutPrompt', () => {
-	it( 'includes document type and position for a new layout', () => {
+	it( 'puts the document type and position in the hidden context for a new layout', () => {
 		// Act
-		const prompt = buildAngieV3LayoutPrompt( {
+		const { prompt, agentContext } = buildAngieV3LayoutPrompt( {
 			mode: 'new-layout',
 			documentType: 'page',
 			at: 2,
 		} );
 
 		// Assert
-		expect( prompt ).toBe( 'Build a new section.\n\nDocument type: page\nInsertion position: canvas index 2' );
+		expect( prompt ).toBe( 'Build a new section here.' );
+		expect( agentContext ).toEqual( {
+			entryPoint: 'classic-new-layout',
+			editor: 'classic',
+			documentType: 'page',
+			insertAt: 2,
+			instructions: 'Insert it at canvas index insertAt.',
+		} );
 	} );
 
-	it( 'includes the container id for variation mode', () => {
+	it( 'falls back to the clicked position when no index is given', () => {
 		// Act
-		const prompt = buildAngieV3LayoutPrompt( {
+		const { agentContext } = buildAngieV3LayoutPrompt( { mode: 'new-layout', documentType: 'page' } );
+
+		// Assert
+		expect( agentContext?.insertAt ).toBeUndefined();
+		expect( agentContext?.instructions ).toBe( 'Insert it where the user clicked the button.' );
+	} );
+
+	it( 'names the container by its title and keeps its IDs hidden', () => {
+		// Act
+		const { prompt, agentContext } = buildAngieV3LayoutPrompt( {
+			mode: 'container-variation',
+			targetContainerId: 'abc123',
+			parentContainerId: 'parent-1',
+			replaceElementId: 'abc123',
+			targetElementTitle: 'Hero',
+			documentType: 'page',
+		} );
+
+		// Assert
+		expect( prompt ).toBe( 'Create a layout variation of the "Hero" container.' );
+		expect( prompt ).not.toContain( 'abc123' );
+		expect( agentContext ).toMatchObject( {
+			targetContainerId: 'abc123',
+			parentContainerId: 'parent-1',
+			replaceElementId: 'abc123',
+			instructions: expect.stringContaining( 'Pass replaceElementId to the layout tool' ),
+		} );
+	} );
+
+	it( 'leaves out the replace instruction when there is nothing to replace', () => {
+		// Act
+		const { prompt, agentContext } = buildAngieV3LayoutPrompt( {
 			mode: 'container-variation',
 			targetContainerId: 'abc123',
 			documentType: 'page',
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'abc123' );
-	} );
-
-	it( 'includes parent and replace ids for variation mode', () => {
-		const prompt = buildAngieV3LayoutPrompt( {
-			mode: 'container-variation',
-			targetContainerId: 'abc123',
-			parentContainerId: 'parent-1',
-			replaceElementId: 'abc123',
-			documentType: 'page',
-		} );
-
-		expect( prompt ).toContain( 'parent-1' );
-		expect( prompt ).toContain( 'Replace element ID: abc123' );
-	} );
-
-	it( 'falls back to the clicked position when no index is given', () => {
-		const prompt = buildAngieV3LayoutPrompt( { mode: 'new-layout', documentType: 'page' } );
-
-		expect( prompt ).toContain( 'Insertion position: where the button was clicked' );
-	} );
-
-	it( 'omits empty optional lines for variation mode', () => {
-		const prompt = buildAngieV3LayoutPrompt( {
-			mode: 'container-variation',
-			targetContainerId: 'abc123',
-			documentType: 'page',
-		} );
-
-		expect( prompt ).not.toContain( 'Parent container ID' );
-		expect( prompt ).not.toContain( 'Replace element ID' );
+		expect( prompt ).toBe( 'Create a layout variation of this container.' );
+		expect( agentContext?.instructions ).not.toContain( 'replaceElementId' );
 	} );
 
 	it( 'builds the template library variation prompt', () => {
-		const prompt = buildAngieV3LayoutPrompt( {
+		// Act
+		const { prompt, agentContext } = buildAngieV3LayoutPrompt( {
 			mode: 'library-variation',
 			libraryTemplateId: 77,
 			libraryTemplateTitle: 'Hero',
@@ -64,8 +78,8 @@ describe( 'buildAngieV3LayoutPrompt', () => {
 			at: 0,
 		} );
 
-		expect( prompt ).toBe(
-			'Create a variation of the Template Library block "Hero" (77).\n\nDocument type: page\nInsertion position: canvas index 0'
-		);
+		// Assert
+		expect( prompt ).toBe( 'Create a variation of the "Hero" block from the Template Library.' );
+		expect( agentContext ).toMatchObject( { libraryTemplateId: 77, insertAt: 0 } );
 	} );
 } );

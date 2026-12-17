@@ -1,6 +1,10 @@
 import { clearV3AngieControls, getV3AngieControl } from '../../registry';
 import { initV3AnimationControls } from '../init-animation';
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn( () => 'Button' ),
+} ) );
+
 describe( 'initV3AnimationControls', () => {
 	beforeEach( () => {
 		clearV3AngieControls();
@@ -32,9 +36,10 @@ describe( 'initV3AnimationControls', () => {
 			},
 		} );
 
-		expect( prompt ).toContain( 'el-anim-1' );
-		expect( prompt ).toContain( 'v3-motion-effects' );
-		expect( prompt ).toContain( '_animation' );
+		expect( prompt?.prompt ).toBe( 'Change the entrance animation of this Button.' );
+		expect( prompt?.agentContext ).toMatchObject( { elementId: 'el-anim-1' } );
+		expect( prompt?.agentContext?.instructions ).toContain( 'v3-motion-effects' );
+		expect( prompt?.agentContext?.currentMotionSettings ).toContain( '_animation' );
 	} );
 
 	it( 'getButtonLabel returns Animate with AI', () => {

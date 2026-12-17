@@ -42,4 +42,19 @@ describe( 'sendPromptToAngie', () => {
 		expect( mockToggleAngieSidebar ).toHaveBeenCalledWith( mockAngieIframe, true );
 		expect( window.location.hash ).toBe( '#angie-prompt=Create%20a%20pricing%20widget' );
 	} );
+
+	it( 'writes the agent context into the plugin prompt when editor Angie is not loaded', () => {
+		// Act.
+		sendPromptToAngie( {
+			prompt: 'Improve the title text in this Heading.',
+			agentContext: { entryPoint: 'classic-text', instructions: 'Use only v3-text-control.' },
+		} );
+
+		// Assert.
+		expect( window.location.hash ).toBe(
+			`#angie-prompt=${ encodeURIComponent(
+				'Use only v3-text-control.\n\nImprove the title text in this Heading.'
+			) }`
+		);
+	} );
 } );

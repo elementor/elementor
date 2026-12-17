@@ -11,7 +11,7 @@ import { getAngieControlBehaviorClass } from '../behavior/create-behavior-class'
 import { shouldShowAngieEntryPoints } from '../is-angie-entry-points-enabled';
 import { clearV3AngieControls, registerV3AngieControl } from '../registry';
 
-const buildPrompt = jest.fn( () => 'prompt' );
+const buildPrompt = jest.fn( () => ( { prompt: 'prompt' } ) );
 
 function createView(
 	overrides: {

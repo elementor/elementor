@@ -1,6 +1,10 @@
 import { clearV3AngieControls, getV3AngieControl } from '../../registry';
 import { initV3PlaceholderControls } from '../init-placeholders';
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn( () => 'Image' ),
+} ) );
+
 describe( 'initV3PlaceholderControls', () => {
 	afterEach( () => {
 		clearV3AngieControls();
@@ -29,9 +33,10 @@ describe( 'initV3PlaceholderControls', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'v3-kit-site-identity' );
-		expect( prompt ).toContain( 'upload-media' );
-		expect( prompt ).toContain( 'image agent' );
+		expect( prompt?.prompt ).toBe( 'Create or update my site logo.' );
+		expect( prompt?.agentContext?.instructions ).toContain( 'v3-kit-site-identity' );
+		expect( prompt?.agentContext?.instructions ).toContain( 'upload-media' );
+		expect( prompt?.agentContext?.instructions ).toContain( 'image agent' );
 	} );
 
 	it( 'does not reference v3-kit-site-identity for generic media controls', () => {
@@ -51,18 +56,18 @@ describe( 'initV3PlaceholderControls', () => {
 		} );
 
 		// Assert
-		expect( prompt ).not.toContain( 'v3-kit-site-identity' );
-		expect( prompt ).toContain( 'el-1' );
-		expect( prompt ).toContain( 'image' );
+		expect( prompt?.prompt ).toBe( 'Create or replace the image in this Image.' );
+		expect( JSON.stringify( prompt ) ).not.toContain( 'v3-kit-site-identity' );
+		expect( prompt?.agentContext ).toMatchObject( { elementId: 'el-1', controlName: 'image' } );
 	} );
 
 	it.each( [
 		{
 			scenario: 'an existing excerpt',
 			value: 'Short summary',
-			expected: 'Improve or rewrite the current excerpt.',
+			expected: 'Improve the excerpt for this page.',
 		},
-		{ scenario: 'an empty excerpt', value: '  ', expected: 'Write an excerpt based on the page content.' },
+		{ scenario: 'an empty excerpt', value: '  ', expected: 'Write an excerpt for this page based on its content.' },
 	] )( 'builds the excerpt prompt for $scenario', ( { value, expected } ) => {
 		// Arrange
 		initV3PlaceholderControls();
@@ -80,7 +85,7 @@ describe( 'initV3PlaceholderControls', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'Update the post excerpt control "post_excerpt" on Classic element "el-2".' );
-		expect( prompt ).toContain( expected );
+		expect( prompt?.prompt ).toBe( expected );
+		expect( prompt?.agentContext ).toMatchObject( { elementId: 'el-2', controlName: 'post_excerpt' } );
 	} );
 } );
