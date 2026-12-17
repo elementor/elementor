@@ -66,6 +66,21 @@ class Test_Admin_Navigation_Experiment extends Elementor_Test_Base {
 		$this->assertTrue( $manager->is_feature_active( Module::ADMIN_NAVIGATION_EXPERIMENT_NAME ) );
 	}
 
+	public function test_saved_inactive_state_overrides_the_active_default() {
+		// Arrange
+		update_option(
+			Experiments_Manager::OPTION_PREFIX . Module::ADMIN_NAVIGATION_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_INACTIVE
+		);
+
+		// Act
+		$manager = new Experiments_Manager();
+		$manager->add_feature( Module::get_admin_navigation_experimental_data() );
+
+		// Assert
+		$this->assertFalse( $manager->is_feature_active( Module::ADMIN_NAVIGATION_EXPERIMENT_NAME ) );
+	}
+
 	public function test_sidebar_navigation_handler_is_loaded_when_experiment_is_inactive() {
 		// Arrange
 		Plugin::$instance->experiments->set_feature_default_state(
