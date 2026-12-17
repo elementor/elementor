@@ -80,12 +80,39 @@ const classic = ( request: string, context: AngieAgentContext ): AngiePrompt =>
 	withContext( request, 'classic', context );
 
 /**
- * Agents may guess when a read comes back empty, e.g. text that is still the widget's default value.
+ * Agents may guess when a text read comes back empty, e.g. text that is still the widget's default value.
  *
- * @param what - What to read, e.g. "text" or "custom CSS".
+ * @param what - What to read, e.g. "text".
  */
 const readFirst = ( what: string ): string =>
 	`Read the current ${ what } first. If it comes back empty or you can't read it, ask the user what it is instead of guessing.`;
+
+/**
+ * For styles, CSS, interactions and classes an empty read is a normal starting point, so the agent goes ahead.
+ *
+ * @param what - What to read, e.g. "custom CSS".
+ */
+const readAndKeep = ( what: string ): string => `Read the current ${ what } first and keep what's there.`;
+
+/**
+ * Classic entry points that need the user's input end open, like Atomic ones.
+ *
+ * @param scope - One sentence the user sees, naming what the request is about.
+ */
+const classicOpen = ( scope: string ): string => `${ scope }\n\nI want: `;
+
+const IMAGE_APPROVAL = "Show the image and wait for the user's approval before importing it.";
+
+const decodeHtmlEntities = ( value: string ): string =>
+	value
+		.replace( /&#(\d+);/g, ( _match, code: string ) => String.fromCharCode( Number( code ) ) )
+		.replace( /&#x([0-9a-f]+);/gi, ( _match, code: string ) => String.fromCharCode( parseInt( code, 16 ) ) )
+		.replace( /&quot;/g, '"' )
+		.replace( /&#039;|&apos;/g, "'" )
+		.replace( /&lt;/g, '<' )
+		.replace( /&gt;/g, '>' )
+		.replace( /&nbsp;/g, ' ' )
+		.replace( /&amp;/g, '&' );
 
 const joinInstructions = ( ...lines: Array< string | false | undefined > ): string =>
 	lines.filter( ( line ): line is string => Boolean( line ) ).join( '\n' );
@@ -98,7 +125,7 @@ type AngiePromptBuilders = {
 	componentsTab: () => AngiePrompt;
 	controlHeader: ( params: ControlHeaderPromptParams ) => AngiePrompt | null;
 	customCss: ( params: CustomCssHeaderProps ) => AngiePrompt;
-	defaultStylesManager: () => AngiePrompt;
+	defaultStylesManager: ( tag?: string ) => AngiePrompt;
 	image: ( elementId: string ) => AngiePrompt;
 	interactions: ( params: InteractionsHeaderProps ) => AngiePrompt;
 	namedImage: ( elementId: string, bind: string ) => AngiePrompt;
@@ -114,8 +141,10 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 		atomic( `Create or change the background image of ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-background-image',
 			elementId,
-			instructions:
+			instructions: joinInstructions(
 				'Change only the background image of this element. Keep its other background settings unless the user asks otherwise.',
+				IMAGE_APPROVAL
+			),
 		} ),
 	classManager: () =>
 		atomic( 'Help me with my global classes.', {
@@ -131,7 +160,7 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 			elementId,
 			classLabel: safeLabel,
 			instructions: joinInstructions(
-				readFirst( 'class styles' ),
+				readAndKeep( 'class styles' ),
 				'This is a global class: changing it changes every element that uses it. Make the change without asking first, then tell the user how many elements it affected, and offer to apply it to this element only instead.'
 			),
 		} );
@@ -173,26 +202,36 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 		atomic( `Edit the custom CSS of ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-custom-css',
 			elementId,
-			instructions: joinInstructions( readFirst( 'custom CSS' ), 'Change only the custom CSS of this element.' ),
+			instructions: joinInstructions(
+				readAndKeep( 'custom CSS' ),
+				'Change only the custom CSS of this element.'
+			),
 		} ),
-	defaultStylesManager: () =>
-		atomic( 'Help me with my default styles.', {
+	defaultStylesManager: ( tag?: string ) => {
+		const safeTag = tag ? sanitizeAngiePromptQuotedLabel( tag ) : '';
+
+		return atomic( safeTag ? `Help me with the ${ safeTag } default style.` : 'Help me with my default styles.', {
 			entryPoint: 'atomic-default-styles',
-			instructions:
+			tag: safeTag || undefined,
+			instructions: joinInstructions(
 				'The user opened this from default styles in the design system. A default style applies to every element of that type on the site.',
-		} ),
+				safeTag && `Change the default style of the ${ safeTag } tag unless the user names another one.`,
+				readAndKeep( 'default style' )
+			),
+		} );
+	},
 	image: ( elementId: string ) =>
 		atomic( `Create or change the image in ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-image',
 			elementId,
-			instructions: 'Change only the image of this element.',
+			instructions: joinInstructions( 'Change only the image of this element.', IMAGE_APPROVAL ),
 		} ),
 	interactions: ( { elementId }: InteractionsHeaderProps ) =>
 		atomic( `Add or edit interactions on ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-interactions',
 			elementId,
 			instructions: joinInstructions(
-				readFirst( 'interactions' ),
+				readAndKeep( 'interactions' ),
 				'Change only the interactions of this element.'
 			),
 		} ),
@@ -205,7 +244,7 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 			entryPoint: 'atomic-image',
 			elementId,
 			imageProp: safeBind,
-			instructions: 'Change only this image property of the element.',
+			instructions: joinInstructions( 'Change only this image property of the element.', IMAGE_APPROVAL ),
 		} );
 	},
 	siteContentActiveDocument: ( { postId, postType, title }: SiteContentActiveDocumentPromptParams ) =>
@@ -220,7 +259,7 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 			entryPoint: 'atomic-style-tab',
 			elementId,
 			instructions: joinInstructions(
-				readFirst( 'styles' ),
+				readAndKeep( 'styles' ),
 				'Change only the local styles of this element. Do not change global classes or variables unless the user asks.'
 			),
 		} ),
@@ -261,16 +300,19 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 };
 
 export const buildAngieSiteLogoPrompt = (): AngiePrompt =>
-	classic( 'Create or update my site logo.', {
+	classic( classicOpen( 'Create my site logo.' ), {
 		entryPoint: 'classic-site-logo',
 		instructions: joinInstructions(
+			'Make it horizontal, about 350 × 100, with a transparent background. Base it on the site name and branding.',
 			'1. Read the current site identity with v3-kit-site-identity (action "get"). Do not use update-elementor-kit-settings-colors-and-fonts.',
 			'2. Create or pick the logo with the image agent. Do not use an MCP tool to generate images.',
-			'3. After the user approves, import it with upload-media (consent: true) using a public HTTPS image URL.',
+			`3. ${ IMAGE_APPROVAL } After the user approves, import it with upload-media (consent: true) using a public HTTPS image URL.`,
 			'4. Save it with v3-kit-site-identity (action "set"), patching { site_logo: { id, url } } from the upload result.',
 			'Use no other write paths.'
 		),
 	} );
+
+const FEATURED_IMAGE_CONTROL = 'post_featured_image';
 
 export const buildAngieV3MediaPrompt = ( {
 	elementId,
@@ -278,13 +320,30 @@ export const buildAngieV3MediaPrompt = ( {
 }: {
 	elementId?: string;
 	controlName?: string;
-} ): AngiePrompt =>
-	classic( `Create or replace the image in ${ describeElement( elementId ) }.`, {
+} ): AngiePrompt => {
+	if ( FEATURED_IMAGE_CONTROL === controlName ) {
+		return classic( classicOpen( 'Create a featured image for this page.' ), {
+			entryPoint: 'classic-featured-image',
+			controlName,
+			instructions: joinInstructions(
+				"This is the page's featured image in Page Settings, not an image inside an element. Base it on the page content.",
+				'Create the image with the image agent.',
+				IMAGE_APPROVAL,
+				"Then set it as the page's featured image."
+			),
+		} );
+	}
+
+	return classic( classicOpen( `Create or replace the image in ${ describeElement( elementId ) }.` ), {
 		entryPoint: 'classic-image',
 		elementId,
 		controlName,
-		instructions: 'Change only this image control. Create or pick the image with the image agent.',
+		instructions: joinInstructions(
+			'Change only this image control. Create or pick the image with the image agent.',
+			IMAGE_APPROVAL
+		),
 	} );
+};
 
 export const buildAngieV3ExcerptPrompt = ( {
 	elementId,
@@ -317,6 +376,27 @@ const describeTextField = ( controlName?: string ): string =>
 		? 'text'
 		: `${ humanizeKey( controlName ) } text`;
 
+/*
+ * Settings fields that belong to the page or the site, not to an element.
+ */
+const SETTINGS_TEXT_FIELDS: Record< string, { improve: string; write: string; hint: string } > = {
+	post_title: {
+		improve: 'Improve my page title.',
+		write: 'Write a title for this page.',
+		hint: 'This is the page title in Page Settings. Base it on the page content and keep it short.',
+	},
+	site_name: {
+		improve: 'Improve my site name.',
+		write: 'Write a name for my site.',
+		hint: "This is the site name in Site Settings. Base suggestions on the site's content and branding.",
+	},
+	site_description: {
+		improve: 'Improve my site description.',
+		write: 'Write my site description.',
+		hint: "This is the site description (tagline) in Site Settings. Base suggestions on the site's content and branding.",
+	},
+};
+
 export const buildAngieV3TextPrompt = ( {
 	elementId,
 	controlName,
@@ -329,15 +409,21 @@ export const buildAngieV3TextPrompt = ( {
 	currentValue?: unknown;
 } ): AngiePrompt => {
 	const hasValue = hasNonEmptyString( currentValue );
+	const settingsField = controlName ? SETTINGS_TEXT_FIELDS[ controlName ] : undefined;
 	const field = describeTextField( controlName );
 	const element = describeElement( elementId );
+	const elementRequest = hasValue
+		? `Improve the ${ field } in ${ element }.`
+		: `Write the ${ field } for ${ element }.`;
+	const settingsRequest = settingsField && ( hasValue ? settingsField.improve : settingsField.write );
 
-	return classic( hasValue ? `Improve the ${ field } in ${ element }.` : `Write the ${ field } for ${ element }.`, {
+	return classic( settingsRequest || elementRequest, {
 		entryPoint: 'classic-text',
 		elementId,
 		controlName,
 		controlType,
 		instructions: joinInstructions(
+			settingsField?.hint,
 			hasValue
 				? joinInstructions(
 						readFirst( 'text with v3-text-control' ),
@@ -362,7 +448,7 @@ export const buildAngieV3AnimationPrompt = ( {
 } ): AngiePrompt => {
 	const scopeLabel = 'hover' === animationType ? 'hover' : 'entrance';
 
-	return classic( `Change the ${ scopeLabel } animation of ${ describeElement( elementId ) }.`, {
+	return classic( classicOpen( `Change the ${ scopeLabel } animation of ${ describeElement( elementId ) }.` ), {
 		entryPoint: 'classic-motion',
 		elementId,
 		controlName,
@@ -430,6 +516,7 @@ export type AngieV3LayoutPromptContext = {
 const POSITION_INSTRUCTIONS = {
 	index: 'Insert it at canvas index insertAt.',
 	end: 'Add it at the end of the page, after the last element.',
+	after: 'Add it right after this container.',
 };
 
 export const buildAngieV3LayoutPrompt = ( {
@@ -451,7 +538,16 @@ export const buildAngieV3LayoutPrompt = ( {
 	const positionInstruction = hasIndex ? POSITION_INSTRUCTIONS.index : POSITION_INSTRUCTIONS.end;
 
 	switch ( mode ) {
-		case 'container-variation':
+		case 'container-variation': {
+			let variationPlacement = POSITION_INSTRUCTIONS.after;
+
+			if ( replaceElementId ) {
+				variationPlacement =
+					'Replace this container with the variation. Pass replaceElementId to the layout tool as the replace/target ID.';
+			} else if ( hasIndex ) {
+				variationPlacement = POSITION_INSTRUCTIONS.index;
+			}
+
 			return classic(
 				targetElementTitle
 					? `Create a layout variation of the "${ sanitizeAngiePromptQuotedLabel(
@@ -464,25 +560,28 @@ export const buildAngieV3LayoutPrompt = ( {
 					targetContainerId,
 					parentContainerId,
 					replaceElementId,
-					instructions: replaceElementId
-						? 'Replace this container with the variation. Pass replaceElementId to the layout tool as the replace/target ID.'
-						: joinInstructions(
-								hasIndex ? POSITION_INSTRUCTIONS.index : 'Add it right after this container.'
-						  ),
+					instructions: joinInstructions(
+						"Read the container's content first and reuse it (text, images, buttons). Change only the layout.",
+						variationPlacement
+					),
 				}
 			);
+		}
 		case 'library-variation':
 			return classic(
 				libraryTemplateTitle
 					? `Create a variation of the "${ sanitizeAngiePromptQuotedLabel(
-							libraryTemplateTitle
+							decodeHtmlEntities( libraryTemplateTitle )
 					  ) }" block from the Template Library.`
 					: 'Create a variation of this block from the Template Library.',
 				{
 					entryPoint: 'classic-library-variation',
 					...placement,
 					libraryTemplateId: libraryTemplateId ?? 'unknown',
-					instructions: positionInstruction,
+					instructions: joinInstructions(
+						"If you can't read this template, build a new section inspired by its title, and tell the user it's inspired by the block, not a copy.",
+						positionInstruction
+					),
 				}
 			);
 		case 'new-layout':

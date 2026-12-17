@@ -14,7 +14,7 @@ describe( 'buildAngieV3AnimationPrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toBe( 'Change the entrance animation of this Button.' );
+		expect( prompt ).toBe( 'Change the entrance animation of this Button.\n\nI want: ' );
 		expect( agentContext ).toMatchObject( {
 			entryPoint: 'classic-motion',
 			editor: 'classic',
@@ -34,7 +34,7 @@ describe( 'buildAngieV3AnimationPrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toBe( 'Change the hover animation of this Button.' );
+		expect( prompt ).toBe( 'Change the hover animation of this Button.\n\nI want: ' );
 		expect( agentContext?.currentMotionSettings ).toBe( 'hover_animation: "grow"' );
 		expect( agentContext?.instructions ).toContain( 'one undo step' );
 	} );

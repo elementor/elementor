@@ -36,7 +36,7 @@ describe( 'initV3AnimationControls', () => {
 			},
 		} );
 
-		expect( prompt?.prompt ).toBe( 'Change the entrance animation of this Button.' );
+		expect( prompt?.prompt ).toBe( 'Change the entrance animation of this Button.\n\nI want: ' );
 		expect( prompt?.agentContext ).toMatchObject( { elementId: 'el-anim-1' } );
 		expect( prompt?.agentContext?.instructions ).toContain( 'v3-motion-effects' );
 		expect( prompt?.agentContext?.currentMotionSettings ).toContain( '_animation' );

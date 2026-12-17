@@ -33,7 +33,7 @@ describe( 'initV3PlaceholderControls', () => {
 		} );
 
 		// Assert
-		expect( prompt?.prompt ).toBe( 'Create or update my site logo.' );
+		expect( prompt?.prompt ).toBe( 'Create my site logo.\n\nI want: ' );
 		expect( prompt?.agentContext?.instructions ).toContain( 'v3-kit-site-identity' );
 		expect( prompt?.agentContext?.instructions ).toContain( 'upload-media' );
 		expect( prompt?.agentContext?.instructions ).toContain( 'image agent' );
@@ -56,9 +56,32 @@ describe( 'initV3PlaceholderControls', () => {
 		} );
 
 		// Assert
-		expect( prompt?.prompt ).toBe( 'Create or replace the image in this Image.' );
+		expect( prompt?.prompt ).toBe( 'Create or replace the image in this Image.\n\nI want: ' );
 		expect( JSON.stringify( prompt ) ).not.toContain( 'v3-kit-site-identity' );
 		expect( prompt?.agentContext ).toMatchObject( { elementId: 'el-1', controlName: 'image' } );
+	} );
+
+	it( 'builds a featured image prompt that does not point at an element', () => {
+		// Arrange
+		initV3PlaceholderControls();
+		const mediaControl = getV3AngieControl( 'media' );
+
+		// Act
+		const prompt = mediaControl?.buildPrompt( {
+			type: 'media',
+			controlType: 'media',
+			getControlValue: () => ( {} ),
+			context: {
+				controlName: 'post_featured_image',
+				elementId: 'el-1',
+			},
+		} );
+
+		// Assert
+		expect( prompt?.prompt ).toBe( 'Create a featured image for this page.\n\nI want: ' );
+		expect( prompt?.agentContext ).toMatchObject( { entryPoint: 'classic-featured-image' } );
+		expect( prompt?.agentContext ).not.toHaveProperty( 'elementId' );
+		expect( prompt?.agentContext?.instructions ).toContain( "wait for the user's approval before importing it" );
 	} );
 
 	it.each( [

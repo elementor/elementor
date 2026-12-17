@@ -38,22 +38,57 @@ describe( 'ANGIE_PROMPTS', () => {
 		expect( agentContext?.instructions ).toContain( 'tell the user how many instances and pages it affected' );
 	} );
 
+	it( 'tells the agent to read the current text first, and to ask instead of guessing when it is empty', () => {
+		// Act
+		const { agentContext } = ANGIE_PROMPTS.text( ELEMENT_ID );
+
+		// Assert
+		expect( agentContext?.instructions ).toContain( 'Read the current text first.' );
+		expect( agentContext?.instructions ).toContain( 'ask the user what it is instead of guessing' );
+	} );
+
 	it.each( [
-		[ 'text', () => ANGIE_PROMPTS.text( ELEMENT_ID ), 'Read the current text first.' ],
-		[
-			'custom CSS',
-			() => ANGIE_PROMPTS.customCss( { elementId: ELEMENT_ID } ),
-			'Read the current custom CSS first.',
-		],
-		[ 'styles', () => ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ), 'Read the current styles first.' ],
-		[ 'class', () => ANGIE_PROMPTS.classSelector( ELEMENT_ID, 'hero' ), 'Read the current class styles first.' ],
-	] )( 'tells the agent to read the current %s before changing it, and not to guess', ( _, build, readLine ) => {
+		[ 'custom CSS', () => ANGIE_PROMPTS.customCss( { elementId: ELEMENT_ID } ) ],
+		[ 'styles', () => ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ) ],
+		[ 'class styles', () => ANGIE_PROMPTS.classSelector( ELEMENT_ID, 'hero' ) ],
+		[ 'interactions', () => ANGIE_PROMPTS.interactions( { elementId: ELEMENT_ID } ) ],
+		[ 'default style', () => ANGIE_PROMPTS.defaultStylesManager( 'h1' ) ],
+	] )( 'tells the agent to read the current %s and keep it, without stopping to ask', ( what, build ) => {
 		// Act
 		const { agentContext } = build();
 
 		// Assert
-		expect( agentContext?.instructions ).toContain( readLine );
-		expect( agentContext?.instructions ).toContain( 'ask the user what it is instead of guessing' );
+		expect( agentContext?.instructions ).toContain( `Read the current ${ what } first and keep what's there.` );
+		expect( agentContext?.instructions ).not.toContain( 'ask the user what it is' );
+	} );
+
+	it( 'names the selected tag in the default styles prompt', () => {
+		// Act
+		const { prompt, agentContext } = ANGIE_PROMPTS.defaultStylesManager( 'h1' );
+
+		// Assert
+		expect( prompt ).toBe( 'Help me with the h1 default style.\n\nI want to: ' );
+		expect( agentContext ).toMatchObject( { entryPoint: 'atomic-default-styles', tag: 'h1' } );
+	} );
+
+	it( 'falls back to all default styles when no tag is given', () => {
+		// Act
+		const { prompt } = ANGIE_PROMPTS.defaultStylesManager();
+
+		// Assert
+		expect( prompt ).toBe( 'Help me with my default styles.\n\nI want to: ' );
+	} );
+
+	it.each( [
+		[ 'image', () => ANGIE_PROMPTS.image( ELEMENT_ID ) ],
+		[ 'background image', () => ANGIE_PROMPTS.backgroundImage( ELEMENT_ID ) ],
+		[ 'named image', () => ANGIE_PROMPTS.namedImage( ELEMENT_ID, 'icon' ) ],
+	] )( 'tells the agent to wait for approval before importing the %s', ( _, build ) => {
+		// Act
+		const { agentContext } = build();
+
+		// Assert
+		expect( agentContext?.instructions ).toContain( "wait for the user's approval before importing it" );
 	} );
 
 	it( 'falls back to "this element" when the element type has no label', () => {

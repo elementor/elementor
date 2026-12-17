@@ -207,7 +207,7 @@ export function DefaultStylesTabEmbedded( { onRequestClose, onExposeCloseAttempt
 											/>
 										</FormControl>
 										<Box sx={ { display: 'flex', flexShrink: 0, alignItems: 'center', pt: 3.5 } }>
-											<DefaultStylesHeaderSlot />
+											<DefaultStylesHeaderSlot tag={ selectedTag } />
 										</Box>
 									</Stack>
 								</Stack>

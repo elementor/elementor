@@ -45,4 +45,26 @@ describe( 'buildAngieV3TextPrompt', () => {
 		expect( prompt ).toBe( 'Write the text for this Heading.' );
 		expect( agentContext?.instructions ).toContain( 'The control is empty.' );
 	} );
+
+	it.each( [
+		[ 'post_title', 'Page title', 'Improve my page title.', 'Base it on the page content' ],
+		[ 'site_name', 'My site', 'Improve my site name.', "site's content and branding" ],
+		[ 'site_description', 'Just another site', 'Improve my site description.', "site's content and branding" ],
+	] )( 'gives the %s settings field its own wording, with no element', ( controlName, value, expected, hint ) => {
+		// Act
+		const { prompt, agentContext } = buildAngieV3TextPrompt( { controlName, currentValue: value } );
+
+		// Assert
+		expect( prompt ).toBe( expected );
+		expect( prompt ).not.toContain( 'this element' );
+		expect( agentContext?.instructions ).toContain( hint );
+	} );
+
+	it( 'asks to write a site description when the field is empty', () => {
+		// Act
+		const { prompt } = buildAngieV3TextPrompt( { controlName: 'site_description', currentValue: '' } );
+
+		// Assert
+		expect( prompt ).toBe( 'Write my site description.' );
+	} );
 } );

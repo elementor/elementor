@@ -82,4 +82,36 @@ describe( 'buildAngieV3LayoutPrompt', () => {
 		expect( prompt ).toBe( 'Create a variation of the "Hero" block from the Template Library.' );
 		expect( agentContext ).toMatchObject( { libraryTemplateId: 77, insertAt: 0 } );
 	} );
+
+	it( 'decodes HTML entities in the library block title', () => {
+		// Act
+		const { prompt } = buildAngieV3LayoutPrompt( {
+			mode: 'library-variation',
+			libraryTemplateTitle: 'Live Music Venue &#8211; 404',
+		} );
+
+		// Assert
+		expect( prompt ).toBe(
+			'Create a variation of the "Live Music Venue \u2013 404" block from the Template Library.'
+		);
+	} );
+
+	it( 'tells the agent to build an inspired section when it cannot read the library block', () => {
+		// Act
+		const { agentContext } = buildAngieV3LayoutPrompt( { mode: 'library-variation', libraryTemplateId: 42 } );
+
+		// Assert
+		expect( agentContext?.instructions ).toContain(
+			"If you can't read this template, build a new section inspired by its title"
+		);
+	} );
+
+	it( 'tells the agent to reuse the container content in a variation', () => {
+		// Act
+		const { agentContext } = buildAngieV3LayoutPrompt( { mode: 'container-variation', at: 3 } );
+
+		// Assert
+		expect( agentContext?.instructions ).toContain( "Read the container's content first and reuse it" );
+		expect( agentContext?.instructions ).toContain( 'Insert it at canvas index insertAt.' );
+	} );
 } );
