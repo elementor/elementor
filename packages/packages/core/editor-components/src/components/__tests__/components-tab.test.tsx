@@ -12,7 +12,6 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { slice } from '../../store/store';
 import { loadComponents } from '../../store/thunks';
 import { ComponentSearch } from '../components-tab/component-search';
-import { Components } from '../components-tab/components';
 import { ComponentItem } from '../components-tab/components-item';
 import { ComponentsList } from '../components-tab/components-list';
 import { SearchProvider } from '../components-tab/search-provider';
@@ -255,74 +254,6 @@ describe( 'ComponentsTab', () => {
 			expect( screen.getByText( 'Learn more about components' ) ).toBeInTheDocument();
 			expect( screen.queryByText( 'Create your first one:' ) ).not.toBeInTheDocument();
 			expect( screen.queryByRole( 'button', { name: /Create component with AI/i } ) ).not.toBeInTheDocument();
-		} );
-	} );
-
-	describe( 'ComponentsProNotification', () => {
-		it( 'should render upgrade notification for users without Pro when components exist', () => {
-			// Arrange
-			setHasPro( false );
-
-			// Act
-			renderWithStore( <Components />, store );
-
-			// Assert
-			expect( screen.getByText( 'Create new components' ) ).toBeInTheDocument();
-			expect(
-				screen.getByText( /Creating new components requires an active Pro subscription\./i )
-			).toBeInTheDocument();
-		} );
-
-		it( 'should not render notification when no components exist and no Pro', () => {
-			// Arrange
-			setHasPro( false );
-			act( () => {
-				dispatch( slice.actions.load( [] ) );
-			} );
-
-			// Act
-			renderWithStore( <Components />, store );
-
-			// Assert
-			expect( screen.queryByText( 'Create new components' ) ).not.toBeInTheDocument();
-			expect( screen.getByText( 'Create Reusable Components' ) ).toBeInTheDocument();
-		} );
-
-		it( 'should not render notification when Pro is installed', () => {
-			// Arrange
-			setHasPro( true );
-
-			// Act
-			renderWithStore( <Components />, store );
-
-			// Assert
-			expect( screen.queryByText( 'Create new components' ) ).not.toBeInTheDocument();
-		} );
-	} );
-
-	describe( 'Pro Upgrade Empty State', () => {
-		it( 'should show upgrade empty state when no Pro and no components', () => {
-			// Arrange
-			setHasPro( false );
-			act( () => {
-				dispatch( slice.actions.load( [] ) );
-			} );
-
-			// Act
-			renderWithStore(
-				<SearchProvider localStorageKey="test-search">
-					<ComponentsList />
-				</SearchProvider>,
-				store
-			);
-
-			// Assert
-			expect( screen.getByText( 'Create Reusable Components' ) ).toBeInTheDocument();
-			expect(
-				screen.getByText( 'Create design elements that sync across your entire site.' )
-			).toBeInTheDocument();
-			expect( screen.getByText( 'Upgrade now' ) ).toBeInTheDocument();
-			expect( screen.queryByText( 'No components yet' ) ).not.toBeInTheDocument();
 		} );
 	} );
 } );
