@@ -154,8 +154,8 @@ class Ard_Manifest extends Abstract_Well_Known_Endpoint {
 
 		$active = $router->get_active_endpoints();
 
-		if ( isset( $active['agent-skills'] ) ) {
-			$caps['agent_skills'] = [ 'url' => $home . '.well-known/agent-skills' ];
+		if ( isset( $active[ Agent_Skills::INDEX_SLUG ] ) ) {
+			$caps['agent_skills'] = [ 'url' => $home . '.well-known/' . Agent_Skills::INDEX_SLUG ];
 		}
 
 		if ( isset( $active['webmcp.json'] ) ) {

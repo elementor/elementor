@@ -39,12 +39,14 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		'Summarize the content this site offers.',
 	];
 
-	const AGENT_SKILLS_SLUG = 'agent-skills';
+	const AGENT_SKILLS_SLUG = Agent_Skills::INDEX_SLUG;
+
+	const AGENT_SKILLS_IDENTIFIER_NAME = 'agent-skills';
 
 	const AGENT_SKILLS_REPRESENTATIVE_QUERIES = [
-		'What actions can an agent perform on this site?',
-		'Which tools does this site expose to AI agents?',
-		'What input does each site skill require?',
+		'What agent skills does this site publish?',
+		'Where is the Agent Skills discovery index for this site?',
+		'Which public skills can an agent install from this site?',
 	];
 
 	private ?Module $module;
@@ -167,18 +169,19 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		}
 
 		$active = $router->get_active_endpoints();
+		$endpoint = $active[ self::AGENT_SKILLS_SLUG ] ?? null;
 
-		if ( ! isset( $active[ self::AGENT_SKILLS_SLUG ] ) ) {
+		if ( ! $endpoint instanceof Agent_Skills || ! $endpoint->has_skills() ) {
 			return [];
 		}
 
 		return [
 			[
-				'identifier'            => self::build_identifier( 'skills', self::AGENT_SKILLS_SLUG ),
+				'identifier'            => self::build_identifier( 'skills', self::AGENT_SKILLS_IDENTIFIER_NAME ),
 				'displayName'           => 'Agent skills',
-				'type'                  => $active[ self::AGENT_SKILLS_SLUG ]->get_content_type(),
+				'type'                  => $endpoint->get_content_type(),
 				'url'                   => $home . ltrim( Well_Known_Router::WELL_KNOWN_PREFIX, '/' ) . self::AGENT_SKILLS_SLUG,
-				'description'           => 'Index of the actions (MCP tools) this site lets AI agents perform, with their input schemas.',
+				'description'           => 'Agent Skills discovery index (RFC v0.2.0) listing public skills this site publishes.',
 				'representativeQueries' => self::AGENT_SKILLS_REPRESENTATIVE_QUERIES,
 			],
 		];

@@ -88,6 +88,15 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 		return [];
 	}
 
+	/**
+	 * Legacy well-known slugs that 301 to this endpoint's canonical slug.
+	 *
+	 * @return string[]
+	 */
+	public function get_legacy_redirect_slugs(): array {
+		return [];
+	}
+
 	// ------------------------------------------------------------------
 	// Feature_Component contract
 	// ------------------------------------------------------------------
