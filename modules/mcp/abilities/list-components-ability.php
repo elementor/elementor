@@ -2,7 +2,6 @@
 
 namespace Elementor\Modules\Mcp\Abilities;
 
-use Elementor\Modules\Components\Components_Access_Controller;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\Components\Documents\Component_Overridable_Prop;
 use Elementor\Modules\Components\Utils\Parsing_Utils;
@@ -52,7 +51,7 @@ class List_Components_Ability extends Abstract_Ability {
 					],
 					'capabilities' => [
 						'type' => 'object',
-						'description' => 'Component operations available to the current user and license tier.',
+						'description' => 'Component operations available to the current user.',
 						'properties' => [
 							'can_create' => [ 'type' => 'boolean' ],
 							'can_edit' => [ 'type' => 'boolean' ],
@@ -116,9 +115,9 @@ class List_Components_Ability extends Abstract_Ability {
 		return [
 			'components' => $components,
 			'capabilities' => [
-				'can_create' => $can_manage_components && Components_Access_Controller::can_create(),
-				'can_edit' => $can_manage_components && Components_Access_Controller::can_edit(),
-				'can_add_to_page' => current_user_can( 'edit_posts' ) && Components_Access_Controller::can_add_to_page(),
+				'can_create' => $can_manage_components,
+				'can_edit' => $can_manage_components,
+				'can_add_to_page' => current_user_can( 'edit_posts' ),
 			],
 		];
 	}

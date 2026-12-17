@@ -41,6 +41,7 @@ export const REPEATER_DEFINITION: CompositeWidgetDefinition = {
 	id: REPEATER_WIDGET_ID,
 	version: 1,
 	source: 'code',
+	stage: 'published',
 	title: 'Features list',
 	template: {
 		elType: 'e-flexbox',

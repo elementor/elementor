@@ -4,10 +4,17 @@ import { parallelTest as test } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import { timeouts } from '../../../config/timeouts';
 import { wpCli } from '../../../assets/wp-cli';
+import { resetAdminNavigation, useLegacyAdminNavigation } from '../../../assets/admin-navigation';
 
 test.describe( 'Editor One Menu Visual Tests', () => {
+	// The screenshot is of the legacy sidebar navigation and Home screen.
+	test.beforeAll( async () => {
+		await useLegacyAdminNavigation();
+	} );
+
 	test.afterAll( async ( { browser, apiRequests }, testInfo ) => {
 		test.setTimeout( timeouts.singleTest );
+		await resetAdminNavigation();
 		const context = await browser.newContext();
 		const page = await context.newPage();
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );

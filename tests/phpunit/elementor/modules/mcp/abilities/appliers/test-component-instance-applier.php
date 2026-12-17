@@ -9,7 +9,6 @@ use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Mcp\Abilities\Appliers\Component_Instance_Applier;
 use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
-use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\Components\Mocks\Component_Overrides_Mocks;
@@ -291,23 +290,20 @@ class Test_Component_Instance_Applier extends Elementor_Test_Base {
 		$this->assertSame( $component_id, $ci['value']['component_id']['value'] );
 	}
 
-	/**
-	 * @dataProvider restricted_placement_tiers
-	 */
-	public function test_build_composition__skips_component_placement_without_pro_access( bool $expired, string $expected_tier ) {
+	public function test_build_composition__allows_component_placement_without_pro_access() {
 		// Arrange
 		$this->act_as_admin();
-		Mock_Pro_License_API::set_license_state( false, $expired );
-		$component_id = $this->create_component( 'Restricted Component' );
+		Mock_Pro_License_API::set_license_state( false, false );
+		$component_id = $this->create_component( 'Core Component' );
 		$post_id = $this->create_real_document();
 		$ability = new Build_Composition_Ability( Document_Mutator::instance() );
 
 		// Act
 		$result = $ability->execute( [
 			'post_id' => $post_id,
-			'xml_structure' => '<e-flexbox configuration-id="section"><e-heading configuration-id="title"/><e-component configuration-id="restricted"></e-component></e-flexbox>',
+			'xml_structure' => '<e-flexbox configuration-id="section"><e-heading configuration-id="title"/><e-component configuration-id="placed"></e-component></e-flexbox>',
 			'element_config' => [
-				'restricted' => [
+				'placed' => [
 					'component_id' => $component_id,
 				],
 			],
@@ -315,16 +311,9 @@ class Test_Component_Instance_Applier extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertIsArray( $result );
-		$this->assertStringNotContainsString( 'e-component', $result['resolved_xml'] );
-		$this->assertStringContainsString( 'configuration-id="title"', $result['resolved_xml'] );
-		$this->assertStringContainsString( '[Upgrade to Pro](' . Components_Pro_Features_Discovery::UPGRADE_URL . ')', $result['pro_features_discovery'][0]['message'] );
-	}
-
-	public function restricted_placement_tiers(): array {
-		return [
-			'core' => [ false, 'core' ],
-			'expired' => [ true, 'expired' ],
-		];
+		$this->assertTrue( $result['success'] );
+		$this->assertStringContainsString( 'e-component', $result['resolved_xml'] );
+		$this->assertArrayNotHasKey( 'pro_features_discovery', $result );
 	}
 
 	public function test_build_composition__allows_raw_widgets_without_pro_access() {
