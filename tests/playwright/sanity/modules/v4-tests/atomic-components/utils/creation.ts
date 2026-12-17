@@ -4,17 +4,14 @@ import { timeouts } from '../../../../../config/timeouts';
 import EditorPage from '../../../../../pages/editor-page';
 import { captureNextElementCreation } from '../../../../../assets/elements-utils';
 
-const V4_FLEXBOX = 'e-flexbox';
-const V4_HEADING = 'e-heading';
-
 export const uniqueName = ( baseName: string ): string => `${ baseName } ${ Date.now() }`;
 
-export const createContentForComponent = async ( editor: EditorPage ): Promise< { id: string, locator: Locator, headingId: string } > => {
-	const flexboxId = await editor.addElement( { elType: V4_FLEXBOX }, 'document' );
-	const headingId = await editor.addWidget( V4_HEADING, flexboxId );
+export const createContentForComponent = async ( editor: EditorPage ): Promise< { id: string, locator: Locator } > => {
+	const flexboxId = await editor.addElement( { elType: EditorSelectors.v4.atoms.flexbox }, 'document' );
+	await editor.addWidget( { widgetType: EditorSelectors.v4.atoms.heading, container: flexboxId } );
 
-	const locator = editor.getFrame().locator( `[data-id="${ flexboxId }"]` );
-	return { id: flexboxId, locator, headingId };
+	const locator = editor.getPreviewFrame().locator( `[data-id="${ flexboxId }"]` );
+	return { id: flexboxId, locator };
 };
 
 export const createComponent = async ( page: Page, editor: EditorPage, componentName: string ): Promise<string> => {
@@ -25,7 +22,7 @@ export const createComponent = async ( page: Page, editor: EditorPage, component
 	await nameInput.clear();
 	await nameInput.fill( componentName );
 
-	const instanceIdPromise = captureNextElementCreation( page, 'e-component' );
+	const instanceIdPromise = captureNextElementCreation( editor, 'e-component' );
 
 	const createButton = createComponentForm.getByRole( 'button', { name: 'Create' } );
 	await createButton.click();
@@ -65,10 +62,16 @@ export const waitForAutosave = async ( page: Page ): Promise< void > => {
 };
 
 const dismissOnboardingDialog = async ( page: Page ): Promise< void > => {
-	const onboardingDismiss = page.getByRole( 'button', { name: 'Got it' } );
+	const introDialog = page.getByRole( 'dialog' ).filter( { hasText: "Don't show this again" } );
+	const onboardingDismiss = introDialog.getByRole( 'button', { name: 'Got it introduction' } );
 
-	const isVisible = await onboardingDismiss.isVisible( { timeout: timeouts.longAction } ).catch( () => false );
+	const isVisible = await isOnboardingDialogDisplayed( onboardingDismiss );
 	if ( isVisible ) {
 		await onboardingDismiss.click();
 	}
 };
+
+const isOnboardingDialogDisplayed = async ( onboardingDismiss: Locator ): Promise< boolean > => {
+	return onboardingDismiss.isVisible( { timeout: timeouts.longAction } ).catch( () => false );
+};
+
