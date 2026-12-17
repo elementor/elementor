@@ -43,15 +43,27 @@ class Test_Admin_Navigation_Experiment extends Elementor_Test_Base {
 		parent::tear_down();
 	}
 
-	public function test_experiment_is_registered_as_hidden_and_default_inactive() {
+	public function test_experiment_is_registered_as_hidden_stable_and_default_active() {
 		// Arrange
 		$data = Module::get_admin_navigation_experimental_data();
 
 		// Act & Assert
 		$this->assertSame( Module::ADMIN_NAVIGATION_EXPERIMENT_NAME, $data['name'] );
 		$this->assertTrue( $data['hidden'] );
-		$this->assertSame( Experiments_Manager::STATE_INACTIVE, $data['default'] );
-		$this->assertSame( Experiments_Manager::RELEASE_STATUS_DEV, $data['release_status'] );
+		$this->assertSame( Experiments_Manager::STATE_ACTIVE, $data['default'] );
+		$this->assertSame( Experiments_Manager::RELEASE_STATUS_STABLE, $data['release_status'] );
+	}
+
+	public function test_experiment_is_active_without_a_saved_state() {
+		// Arrange
+		delete_option( Experiments_Manager::OPTION_PREFIX . Module::ADMIN_NAVIGATION_EXPERIMENT_NAME );
+
+		// Act
+		$manager = new Experiments_Manager();
+		$manager->add_feature( Module::get_admin_navigation_experimental_data() );
+
+		// Assert
+		$this->assertTrue( $manager->is_feature_active( Module::ADMIN_NAVIGATION_EXPERIMENT_NAME ) );
 	}
 
 	public function test_sidebar_navigation_handler_is_loaded_when_experiment_is_inactive() {
