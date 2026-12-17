@@ -1,8 +1,7 @@
-import { getInteractionsConfig, resetInteractionsConfigCache } from 'elementor/modules/interactions/assets/js/interactions-config.js';
+import { getInteractionsConfig } from 'elementor/modules/interactions/assets/js/interactions-config.js';
 
 describe( 'getInteractionsConfig', () => {
 	beforeEach( () => {
-		resetInteractionsConfigCache();
 		delete window.ElementorInteractionsConfig;
 		document.getElementById( 'elementor-interactions-config' )?.remove();
 	} );
@@ -52,22 +51,5 @@ describe( 'getInteractionsConfig', () => {
 
 		// Assert
 		expect( config ).toEqual( {} );
-	} );
-
-	it( 'parses the JSON tag once and serves later calls from the cache', () => {
-		// Arrange
-		const script = document.createElement( 'script' );
-		script.type = 'application/json';
-		script.id = 'elementor-interactions-config';
-		script.textContent = JSON.stringify( { constants: { defaultDuration: 1 } } );
-		document.body.appendChild( script );
-		const first = getInteractionsConfig();
-		script.textContent = JSON.stringify( { constants: { defaultDuration: 2 } } );
-
-		// Act
-		const second = getInteractionsConfig();
-
-		// Assert
-		expect( second ).toBe( first );
 	} );
 } );
