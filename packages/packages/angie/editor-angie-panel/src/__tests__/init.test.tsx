@@ -1,4 +1,4 @@
-import { registerAngiePanelCloser, registerAngiePanelOpener } from '@elementor/editor-angie';
+import { registerAngieCloseHandler, registerAngiePanelOpener } from '@elementor/editor-angie';
 import { utilitiesMenu } from '@elementor/editor-app-bar';
 import { closeFloatingPanel, openFloatingPanel, registerFloatingPanel } from '@elementor/editor-floating-panels';
 
@@ -11,9 +11,9 @@ jest.mock( '@elementor/editor-floating-panels', () => ( {
 		useFloatingPanelStatus: () => ( { isOpen: false } ),
 		useFloatingPanelActions: () => ( { toggle: jest.fn() } ),
 	} ) ),
+	closeFloatingPanel: jest.fn(),
 	registerFloatingPanel: jest.fn(),
 	openFloatingPanel: jest.fn(),
-	closeFloatingPanel: jest.fn(),
 	FloatingPanelBody: ( { children }: { children?: unknown } ) => children ?? null,
 } ) );
 
@@ -30,17 +30,13 @@ const mockIsAngieEnabled = jest.fn( () => true );
 jest.mock( '@elementor/editor-angie', () => ( {
 	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
 	isAngieEnabled: () => mockIsAngieEnabled(),
-	registerAngiePanelCloser: jest.fn(),
+	registerAngieCloseHandler: jest.fn(),
 	registerAngiePanelOpener: jest.fn(),
 	bootAngieSdk: jest.fn(),
 	openInstalledAngieSidebar: jest.fn( () => false ),
 	isAngiePluginInstalled: () => mockCanUseAngiePluginSidebar(),
 	getAngieState: jest.fn( () => 'sdk' ),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
-} ) );
-
-jest.mock( '@elementor/icons', () => ( {
-	AngieIcon: () => null,
 } ) );
 
 describe( 'editor angie panel init', () => {
@@ -72,13 +68,16 @@ describe( 'editor angie panel init', () => {
 		expect( openFloatingPanel ).toHaveBeenCalledWith( ANGIE_PANEL_ID );
 	} );
 
-	it( 'registers a closer that closes the Angie floating panel', () => {
+	it( 'registers a close handler that closes the Angie floating panel', () => {
 		// Arrange
 		init();
-		const closer = ( registerAngiePanelCloser as jest.Mock ).mock.calls[ 0 ][ 0 ] as () => void;
+
+		// Assert
+		expect( registerAngieCloseHandler ).toHaveBeenCalledTimes( 1 );
+		const closeHandler = ( registerAngieCloseHandler as jest.Mock ).mock.calls[ 0 ][ 0 ] as () => void;
 
 		// Act
-		closer();
+		closeHandler();
 
 		// Assert
 		expect( closeFloatingPanel ).toHaveBeenCalledWith( ANGIE_PANEL_ID );

@@ -5,6 +5,7 @@ import Typography from '@elementor/ui/Typography';
 import { __, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { TARGET_LOCATION_ERROR_SUMMARY, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
 import { SCAN_FAILURE_REASON_BLOCKED, SCAN_FAILURE_REASON_LOCAL, SCANNER_COLORS, SCANNER_LAYOUT } from '../scanner-constants';
 import { RESCAN_LAYOUT_ERROR_SUMMARY, RescanControl } from './rescan-control';
 
@@ -75,7 +76,7 @@ export const ErrorReportCard = ( { siteDomain, reason, retryAt, onRescan, isActi
 					<RescanControl
 						layout={ RESCAN_LAYOUT_ERROR_SUMMARY }
 						retryAt={ retryAt }
-						onRescan={ onRescan }
+						onRescan={ () => onRescan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_ERROR_SUMMARY } ) }
 						isActivated={ isActivated }
 					/>
 				</Box>
