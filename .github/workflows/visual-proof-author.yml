@@ -36,8 +36,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Author ## Visual proof if missing
-        # SHA from elementor/elementor-editor-github-actions#55; retarget to main after that PR merges.
-        uses: elementor/elementor-editor-github-actions/actions/visual-proof-author@main
+        uses: elementor/elementor-editor-github-actions/actions/visual-proof-author@f62ab2fa2da2d7649489d8c3ce1536a47553b075
         with:
           pr-number: ${{ github.event.pull_request.number }}
           pr-head-sha: ${{ github.event.pull_request.head.sha }}
@@ -45,3 +44,5 @@ jobs:
           product-name: 'Elementor'
           cursor-api-key: ${{ secrets.CURSOR_APIKEY }}
           model: ${{ vars.PR_REVIEW_MODEL }}
+          jira-api-email: ${{ secrets.JIRA_API_EMAIL }}
+          jira-api-token: ${{ secrets.JIRA_API_TOKEN }}
