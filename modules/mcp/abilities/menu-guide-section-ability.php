@@ -21,6 +21,7 @@ class Menu_Guide_Section_Ability extends Abstract_Ability {
 		'errors/menu_toggle_icon_added',
 		'errors/menu_structure_reordered',
 		'errors/menu_item_state_not_supported',
+		'errors/menu_item_empty',
 		'settings/collapse-breakpoint',
 		'settings/collapsed-submenus',
 		'settings/open-submenus-on',

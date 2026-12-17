@@ -407,34 +407,12 @@ describe( 'createComponentType', () => {
 		expect( mockNotify ).not.toHaveBeenCalled();
 	} );
 
-	it( 'should show upgrade notification on dblclick when Pro is not installed', () => {
+	it( 'should allow dblclick edit without Pro installed', () => {
 		// Arrange
 		const viewInstance = createMockViewInstance( true ) as unknown as ComponentViewInstance;
 		const mockEvent = { stopPropagation: jest.fn() } as unknown as MouseEvent;
 
 		setProState( { installed: false, active: false } );
-
-		// Act
-		viewInstance.handleDblClick( mockEvent );
-
-		// Assert
-		expect( mockEvent.stopPropagation ).toHaveBeenCalled();
-		expect( viewInstance.editComponent ).not.toHaveBeenCalled();
-		expect( mockNotify ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				id: 'component-edit-upgrade',
-				type: 'promotion',
-				autoHideDuration: 2000,
-			} )
-		);
-	} );
-
-	it( 'should allow dblclick edit when Pro is installed but expired', () => {
-		// Arrange
-		const viewInstance = createMockViewInstance( true ) as unknown as ComponentViewInstance;
-		const mockEvent = { stopPropagation: jest.fn() } as unknown as MouseEvent;
-
-		setProState( { installed: true, active: false } );
 
 		// Act
 		viewInstance.handleDblClick( mockEvent );
@@ -444,7 +422,7 @@ describe( 'createComponentType', () => {
 		expect( viewInstance.editComponent ).toHaveBeenCalled();
 	} );
 
-	it( 'should disable edit action and show promotion crown badge when Pro is not installed', () => {
+	it( 'should enable edit action without promotion badge when Pro is not installed', () => {
 		// Arrange
 		const viewInstance = createMockViewInstance( true );
 		setProState( { installed: false, active: false } );
@@ -456,61 +434,7 @@ describe( 'createComponentType', () => {
 
 		// Assert
 		expect( editAction ).toBeDefined();
-		expect( editAction?.isEnabled() ).toBe( false );
-		expect( editAction?.shortcut ).toContain( 'eicon-upgrade-crown' );
-		expect( editAction?.shortcut ).toContain( 'go-pro-components-Instance-edit-context-menu' );
-	} );
-
-	it( 'should enable edit action without badge when Pro is installed but expired', () => {
-		// Arrange
-		const viewInstance = createMockViewInstance( true );
-		setProState( { installed: true, active: false } );
-
-		// Act
-		const groups = viewInstance.getContextMenuGroups();
-		const generalGroup = groups.find( ( group ) => group.name === 'general' );
-		const editAction = ( generalGroup?.actions ?? [] ).find( ( action ) => action.name === 'edit component' );
-
-		// Assert
-		expect( editAction ).toBeDefined();
 		expect( editAction?.isEnabled() ).toBe( true );
 		expect( editAction?.shortcut ).toBeUndefined();
-	} );
-
-	it( 'should enable edit action without badge when Pro is outdated', () => {
-		// Arrange
-		const viewInstance = createMockViewInstance( true );
-		setProState( { installed: true, active: false, version: '3.35' } );
-
-		// Act
-		const groups = viewInstance.getContextMenuGroups();
-		const generalGroup = groups.find( ( group ) => group.name === 'general' );
-		const editAction = ( generalGroup?.actions ?? [] ).find( ( action ) => action.name === 'edit component' );
-
-		// Assert
-		expect( editAction ).toBeDefined();
-		expect( editAction?.isEnabled() ).toBe( true );
-		expect( editAction?.shortcut ).toBeUndefined();
-	} );
-
-	it( 'should show info notification on dblclick when Pro is outdated', () => {
-		// Arrange
-		const viewInstance = createMockViewInstance( true ) as unknown as ComponentViewInstance;
-		const mockEvent = { stopPropagation: jest.fn() } as unknown as MouseEvent;
-
-		setProState( { installed: true, active: false, version: '3.35' } );
-
-		// Act
-		viewInstance.handleDblClick( mockEvent );
-
-		// Assert
-		expect( mockEvent.stopPropagation ).toHaveBeenCalled();
-		expect( viewInstance.editComponent ).not.toHaveBeenCalled();
-		expect( mockNotify ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				id: 'component-edit-update',
-				type: 'info',
-			} )
-		);
 	} );
 } );
