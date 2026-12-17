@@ -1133,15 +1133,50 @@ describe( 'atomic-menu current handler', () => {
 				jest.useRealTimers();
 			} );
 
-			it( 'should clear the hash link on hashchange', () => {
+			it( 'should follow a hashchange to a target in view before the handler loads', () => {
 				// Arrange
-				const { items } = setup();
+				jest.useFakeTimers();
+				const { section, items } = setup();
+				setTargetTop( section, 5000 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+				const beforeClick = readState( items );
 
 				// Act
+				setTargetTop( section, 40 );
 				window.dispatchEvent( new Event( 'hashchange' ) );
+				jest.runAllTimers();
+
+				// Assert
+				expect( beforeClick ).toEqual( [ [ false, null ] ] );
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+				jest.useRealTimers();
+			} );
+
+			it( 'should not stop tracking when a nested menu reports its Current state', () => {
+				// Arrange
+				const { section, items } = setup();
+				const nested = document.createElement( 'div' );
+				items[ 0 ].append( nested );
+				nested.dispatchEvent( new CustomEvent( 'elementor/menu/current-change', { bubbles: true } ) );
+				setTargetTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
 
 				// Assert
 				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+			} );
+
+			it( 'should not throw when the hash names an Object prototype property', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/#toString' );
+				const { menu } = buildMenu( [ `${ ORIGIN }/#constructor`, `${ ORIGIN }/#toString` ] );
+
+				// Act
+				const act = () => runBootstrap( menu );
+
+				// Assert
+				expect( act ).not.toThrow();
 			} );
 
 			it( 'should stop tracking scroll once the handler has rendered', () => {
@@ -1201,6 +1236,29 @@ describe( 'atomic-menu current handler', () => {
 				expect( atTop ).toEqual( [ [ true, 'page' ], [ false, null ] ] );
 				expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
 			} );
+		} );
+
+		it( 'should mark and clear the Submenu ancestor of an anchor link inside it while following the target', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/' );
+			const section = addSection( 'contact' );
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: '#contact' } ] },
+			] );
+			runBootstrap( menu );
+			const setTop = ( top ) => {
+				section.getBoundingClientRect = () => ( { top, bottom: top + 100 } );
+				window.dispatchEvent( new Event( 'scroll' ) );
+			};
+
+			// Act
+			setTop( 40 );
+			const whileInView = [ isAncestor( items.parent ), items.link.getAttribute( 'aria-current' ) ];
+			setTop( 5000 );
+
+			// Assert
+			expect( whileInView ).toEqual( [ true, 'location' ] );
+			expect( [ isAncestor( items.parent ), items.link.getAttribute( 'aria-current' ) ] ).toEqual( [ false, null ] );
 		} );
 
 		it( 'should mark a full-URL anchor link for the hash before the handler runs', () => {
