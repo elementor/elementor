@@ -99,7 +99,7 @@ export default function ChoosePath() {
 				{ isMcpAvailable() && (
 					<Card
 						image={ imagesUrl + 'Choose_Path_AI_Tool.svg' }
-						imageAlt=""
+						imageAlt={ __( 'Connect an AI tool', 'elementor' ) }
 						title={ __( 'Connect an AI tool', 'elementor' ) }
 						text={ __( 'Build and edit your site with AI tools like Codex and Claude.', 'elementor' ) }
 						link={ getMcpUrl() }
@@ -110,7 +110,7 @@ export default function ChoosePath() {
 				{ shouldShowAgentReady() && (
 					<Card
 						image={ imagesUrl + 'Choose_Path_Agent_Readiness.svg' }
-						imageAlt=""
+						imageAlt={ __( 'Check Agent Readiness', 'elementor' ) }
 						title={ __( 'Check Agent Readiness', 'elementor' ) }
 						text={ __( 'See how easily AI agents can find, read, and act on your site.', 'elementor' ) }
 						link={ getAgentReadinessUrl() }
@@ -120,7 +120,7 @@ export default function ChoosePath() {
 				) }
 				<Card
 					image={ imagesUrl + 'Choose_Path_Continue_Setup.svg' }
-					imageAlt=""
+					imageAlt={ __( 'Continue setup', 'elementor' ) }
 					title={ __( 'Continue setup', 'elementor' ) }
 					text={ __( 'Finish setup and start building in the Editor.', 'elementor' ) }
 					link="#"
