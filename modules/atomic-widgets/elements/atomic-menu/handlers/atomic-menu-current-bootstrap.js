@@ -185,12 +185,7 @@
 		return ! ( rect.bottom < zoneTop || rect.top > half );
 	}
 
-	function unmarkHashLinks( menu, links ) {
-		links.forEach( function( link ) {
-			link.classList.remove( CURRENT_CLASS );
-			link.removeAttribute( 'aria-current' );
-		} );
-
+	function refreshAncestors( menu ) {
 		Array.from( menu.querySelectorAll( ITEM_SELECTOR + '.' + ANCESTOR_CLASS ) ).forEach( function( item ) {
 			item.classList.remove( ANCESTOR_CLASS );
 		} );
@@ -200,17 +195,37 @@
 		} );
 	}
 
-	// Until the handler loads nothing else updates the hash link, so it would stay Current after the visitor scrolls away.
-	function releaseHashLinksWhenLeft( menu, links, hashId ) {
-		var release = function() {
+	function unmarkHashLinks( menu, links ) {
+		links.forEach( function( link ) {
+			link.classList.remove( CURRENT_CLASS );
+			link.removeAttribute( 'aria-current' );
+		} );
+
+		refreshAncestors( menu );
+	}
+
+	// Until the handler loads nothing else updates the hash link. The browser may scroll to the hash late or not at all,
+	// and the visitor may scroll away, so the link follows whether its target is in the active zone.
+	function followHashTarget( menu, links, hashId ) {
+		var isDone = false;
+
+		var sync = function() {
 			var target = document.getElementById( hashId );
 
-			if ( ! target || isInActiveZone( target ) ) {
+			if ( isDone || ! target ) {
 				return;
 			}
 
-			unmarkHashLinks( menu, links );
-			detach();
+			if ( isInActiveZone( target ) ) {
+				links.forEach( markHashLink );
+				refreshAncestors( menu );
+			} else {
+				unmarkHashLinks( menu, links );
+			}
+		};
+
+		var syncAfterLoad = function() {
+			setTimeout( sync, 0 );
 		};
 
 		var onHashChange = function() {
@@ -219,12 +234,15 @@
 		};
 
 		var detach = function() {
-			window.removeEventListener( 'scroll', release );
+			isDone = true;
+			window.removeEventListener( 'load', syncAfterLoad );
+			window.removeEventListener( 'scroll', sync );
 			window.removeEventListener( 'hashchange', onHashChange );
 			menu.removeEventListener( CURRENT_CHANGE_EVENT, detach );
 		};
 
-		window.addEventListener( 'scroll', release, { passive: true } );
+		window.addEventListener( 'scroll', sync, { passive: true } );
+		window.addEventListener( 'load', syncAfterLoad );
 		window.addEventListener( 'hashchange', onHashChange );
 		menu.addEventListener( CURRENT_CHANGE_EVENT, detach );
 	}
@@ -245,7 +263,7 @@
 		matches.forEach( markHashLink );
 
 		if ( matches.length ) {
-			releaseHashLinksWhenLeft( menu, matches, hashId );
+			followHashTarget( menu, matches, hashId );
 		}
 
 		return matches.length > 0;

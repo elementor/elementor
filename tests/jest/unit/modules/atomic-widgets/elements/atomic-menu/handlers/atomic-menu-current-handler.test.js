@@ -1086,6 +1086,53 @@ describe( 'atomic-menu current handler', () => {
 				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
 			} );
 
+			it( 'should clear the hash link after load when the browser did not scroll to its target', () => {
+				// Arrange
+				jest.useFakeTimers();
+				const { section, items } = setup();
+				setTargetTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'load' ) );
+				jest.runAllTimers();
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+				jest.useRealTimers();
+			} );
+
+			it( 'should mark the hash link again when the browser scrolls to its target after load', () => {
+				// Arrange
+				jest.useFakeTimers();
+				const { section, items } = setup();
+				setTargetTop( section, 5000 );
+				window.dispatchEvent( new Event( 'load' ) );
+				jest.runAllTimers();
+
+				// Act
+				setTargetTop( section, 0 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+				jest.useRealTimers();
+			} );
+
+			it( 'should keep the hash link after load when the target is in view', () => {
+				// Arrange
+				jest.useFakeTimers();
+				const { section, items } = setup();
+				setTargetTop( section, 40 );
+
+				// Act
+				window.dispatchEvent( new Event( 'load' ) );
+				jest.runAllTimers();
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+				jest.useRealTimers();
+			} );
+
 			it( 'should clear the hash link on hashchange', () => {
 				// Arrange
 				const { items } = setup();
