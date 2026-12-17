@@ -74,7 +74,7 @@ export const closeConsentSidebar = ( { releaseSpace = true } = {} ) => {
 const getSetupComplete = () => {
 	const config = window.elementorAdminAngieToggleConfig;
 
-	return Boolean( config?.hasConsent && config?.isConnected !== false );
+	return Boolean( config?.hasConsent && config?.isConnected );
 };
 
 export const openConsentSidebar = ( { initialStep = 'consent', onConsented, onClose } ) => {
@@ -93,6 +93,7 @@ export const openConsentSidebar = ( { initialStep = 'consent', onConsented, onCl
 	container._root = root;
 
 	let step = initialStep;
+	let autoTriggerConnect = false;
 
 	const handleClose = () => {
 		closeConsentSidebar( { releaseSpace: true } );
@@ -109,6 +110,7 @@ export const openConsentSidebar = ( { initialStep = 'consent', onConsented, onCl
 		const panel =
 			'connect' === step
 				? createElement( AngieConnectPanel, {
+					autoTrigger: autoTriggerConnect,
 					connectUrl: config?.connectUrl ?? '',
 					onClose: handleClose,
 					onConnected: () => {
@@ -126,7 +128,8 @@ export const openConsentSidebar = ( { initialStep = 'consent', onConsented, onCl
 						window.elementorAdminAngieToggleConfig.hasConsent = true;
 					}
 
-				if ( false === window.elementorAdminAngieToggleConfig?.isConnected ) {
+				if ( ! window.elementorAdminAngieToggleConfig?.isConnected ) {
+					autoTriggerConnect = true;
 					step = 'connect';
 					renderSidebar();
 					return;
