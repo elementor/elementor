@@ -1,4 +1,4 @@
-import { isSidebarEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarTools } from '@elementor/editor-sidebar';
 
 import { toolsMenu } from '../../locations';
 import useActionProps from './hooks/use-action-props';
@@ -7,7 +7,7 @@ import syncPanelTitle from './sync/sync-panel-title';
 export function init() {
 	syncPanelTitle();
 
-	if ( isSidebarEnabled() ) {
+	if ( isEditorExperienceEnabled() ) {
 		sidebarTools.registerToggleAction( {
 			id: 'open-elements-panel',
 			group: 'elements',

@@ -1,27 +1,17 @@
-import { WIDGET_MARKER_KEYS } from '@elementor/editor-elements';
+import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
-import { getCompositeWidgetDefinition } from '../sync/get-composite-widget-definition';
-import { addLegacyFilter } from './add-legacy-filter';
+import { getWidgetRootTitle } from '../sync/get-element-titles';
 import { type ElementModel } from './types';
 
 export const NAVIGATOR_TITLE_FILTER = 'navigator/element/title';
 
+export const DRAG_HELPER_TITLE_FILTER = 'editor/element/drag-helper/title';
+
 export function initNavigatorTitle() {
 	addLegacyFilter( NAVIGATOR_TITLE_FILTER, resolveNavigatorTitle );
+	addLegacyFilter( DRAG_HELPER_TITLE_FILTER, resolveNavigatorTitle );
 }
 
 export function resolveNavigatorTitle( title: string, model: ElementModel ): string {
-	const widget = model.get( WIDGET_MARKER_KEYS.widget ) as { id?: string } | undefined;
-
-	if ( ! widget?.id || hasUserTitle( model ) ) {
-		return title;
-	}
-
-	return getCompositeWidgetDefinition( widget.id )?.title || title;
-}
-
-function hasUserTitle( model: ElementModel ): boolean {
-	const editorSettings = model.get( 'editor_settings' ) as { title?: string } | undefined;
-
-	return Boolean( editorSettings?.title );
+	return getWidgetRootTitle( model ) || title;
 }

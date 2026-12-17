@@ -109,6 +109,7 @@ export {
 	type TimeUnit,
 } from './utils/size-control';
 export type { ToggleControlProps } from './controls/toggle-control';
+export type { ControlVariant } from './utils/types';
 export type { FontCategory } from './controls/font-family-control/font-family-control';
 export type { InlineEditorToolbarProps } from './components/inline-editor-toolbar';
 export type { V4PromotionData, V4PromotionKey } from './components/promotions/types';
@@ -129,6 +130,7 @@ export { ControlActionsProvider, useControlActions } from './control-actions/con
 export { default as ControlActions } from './control-actions/control-actions';
 export { useBoundProp, PropProvider, PropKeyProvider } from './bound-prop-context';
 export { ControlAdornmentsProvider } from './control-adornments/control-adornments-context';
+export { ControlPopoverAnchorProvider, useControlPopoverAnchor } from './control-popover-anchor';
 export { ControlAdornments } from './control-adornments/control-adornments';
 export { createControl } from './create-control';
 

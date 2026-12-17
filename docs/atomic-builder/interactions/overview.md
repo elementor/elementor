@@ -13,7 +13,7 @@ Interactions add motion to atomic (v4) elements. Each element holds an `interact
 | PHP module | `modules/interactions/` |
 | Editor package | `packages/packages/core/editor-interactions/` |
 | Frontend scripts | `modules/interactions/assets/js/` |
-| Animation library | Motion.js (`lib/motion/motion.js`, v14.10.1) |
+| Animation library | Motion.js v14.10.1, built from the `motion` dependency into `assets/js/motion-*.js` by `scripts/motion/build-motion.mjs` and selected per page by `Motion_Build` |
 
 Data is validated on save, cached in postmeta for frontend reads, and executed client-side via Motion.js.
 
@@ -47,7 +47,7 @@ Data is validated on save, cached in postmeta for frontend reads, and executed c
 }
 ```
 
-**Save pipeline** — `elementor/document/save/data`: `Validation` sanitizes/validates (max 5 items), `Parser` assigns stable `interaction_id` values. `elementor/document/after_save`: `Interactions_Postmeta` writes per-element cache.
+**Save pipeline** — `elementor/document/save/data`: `Validation` sanitizes/validates (max 10 items), `Parser` assigns stable `interaction_id` values. `elementor/document/after_save`: `Interactions_Postmeta` writes per-element cache.
 
 **Config** — `ElementorInteractionsConfig` (`Module::JS_CONFIG_OBJECT`) exposes preset defaults and active breakpoints to JS.
 
@@ -91,3 +91,9 @@ Import/export resolves items through `Interactions_Schema::get()`.
 - [frontend.md](./frontend.md) — Motion.js runtime
 - [../atomic-widgets/overview.md](../atomic-widgets/overview.md) — atomic element model
 - [../fundamentals/prop-value.md](../fundamentals/prop-value.md) — PropValue conventions
+
+## Last-editor trust trade-off
+
+Custom attributes (and code effects, once enabled) only run for a page whose last editor (`_elementor_data_last_editor`) has the `unfiltered_html` capability. Accepted trade-off: when a user without that capability edits a page after a trusted author, the page's code effects stop running, the same as custom attributes. The guard keeps the code in the data, so it runs again after a trusted user saves the page.
+
+Prop-type migrations save through `update_json_meta` outside the editor save pipeline. They run inside `Custom_Attributes_Trust::with_last_editor_preserved()`, so merely opening a page that needs migration does not change its last editor. Editor, REST, MCP and import saves keep recording it.

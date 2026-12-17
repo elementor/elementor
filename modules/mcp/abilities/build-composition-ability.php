@@ -115,7 +115,8 @@ class Build_Composition_Ability extends Abstract_Ability {
 			$input,
 			$document,
 			$elements_data,
-			$parent_id
+			$parent_id,
+			$mode
 		);
 		if ( is_wp_error( $compiled ) ) {
 			$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, $compiled, null, [], $document );
@@ -125,6 +126,14 @@ class Build_Composition_Ability extends Abstract_Ability {
 		$subtrees      = $compiled['elements'];
 		$warnings      = $compiled['warnings'];
 		$warning_codes = $warnings->codes();
+
+		if ( ! empty( $compiled['replace_skipped'] ) ) {
+			$response = $this->build_response( $post_id, $document, $compiled['xml_parser'], $compiled['dom'], [], $compiled['warnings'], $mode, [], $compiled['pro_features_discovery'], $dry_run );
+			$response = $this->add_omitted( $response, $compiled['omitted'] );
+			$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, null, [], $warning_codes, $document, $response, [] );
+			return $response;
+		}
+
 		$dom           = $compiled['dom'];
 		$xml_parser    = $compiled['xml_parser'];
 		$skipped_pro   = $compiled['pro_features_discovery'];
@@ -141,6 +150,7 @@ class Build_Composition_Ability extends Abstract_Ability {
 			$persister->embed_ids_into_dom( $dom, $planned['tree'], $parent_id, $planned['root_ids'] );
 
 			$response = $this->build_response( $post_id, $document, $xml_parser, $dom, $planned['root_ids'], $warnings, $mode, $planned['removed_ids'], $skipped_pro, true );
+			$response = $this->add_omitted( $response, $compiled['omitted'] ?? [] );
 			$response['dry_run'] = true;
 			$response['elements'] = $persister->get_root_elements( $planned['tree'], $parent_id, $planned['root_ids'] );
 
@@ -157,6 +167,7 @@ class Build_Composition_Ability extends Abstract_Ability {
 		$persister->embed_ids_into_dom( $dom, $persisted['tree'], $parent_id, $persisted['root_ids'] );
 
 		$response = $this->build_response( $post_id, $persisted['document'], $xml_parser, $dom, $persisted['root_ids'], $warnings, $mode, $persisted['removed_ids'], $skipped_pro, false );
+		$response = $this->add_omitted( $response, $compiled['omitted'] ?? [] );
 
 		if ( $undo_point ) {
 			$undo_point->commit();
@@ -283,6 +294,7 @@ class Build_Composition_Ability extends Abstract_Ability {
 					'description' => 'Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest was saved — correct that field via manage-elements. The composition was still built. Errors fail the call instead.',
 				],
 				'warning_details' => Warnings_Bag::get_details_schema(),
+				'omitted' => Warnings_Bag::get_omitted_schema(),
 				'elements' => [
 					'type' => 'array',
 					'items' => [ 'type' => 'object' ],
@@ -341,7 +353,7 @@ class Build_Composition_Ability extends Abstract_Ability {
 				'style' => [
 					'type' => 'object',
 					'default' => (object) [],
-					'description' => 'Record mapping configuration-id → plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks. Keys MUST match configuration-id attributes in xml_structure.',
+					'description' => 'Record mapping configuration-id → plain CSS string. Supports &:hover/&:focus/&:active nesting (plus &:current/&:current-ancestor/&:expanded on e-menu-item) and @media(--breakpoint) blocks. Keys MUST match configuration-id attributes in xml_structure.',
 					'additionalProperties' => [ 'type' => 'string' ],
 				],
 				'classes' => [
@@ -376,6 +388,11 @@ class Build_Composition_Ability extends Abstract_Ability {
 					'type' => 'array',
 					'items' => [ 'type' => 'object' ],
 					'description' => 'Editor only, with dry_run: the current unsaved document tree to plan against instead of the saved one.',
+				],
+				'editor_global_classes' => [
+					'type' => 'object',
+					'additionalProperties' => [ 'type' => 'string' ],
+					'description' => 'Editor only, with dry_run: global class id => label for classes not saved to the kit yet.',
 				],
 				'mode' => [
 					'type' => 'string',
@@ -445,6 +462,14 @@ class Build_Composition_Ability extends Abstract_Ability {
 		}
 
 		return $document;
+	}
+
+	private function add_omitted( array $response, array $omitted ): array {
+		if ( ! empty( $omitted ) ) {
+			$response['omitted'] = $omitted;
+		}
+
+		return $response;
 	}
 
 	private function build_response(

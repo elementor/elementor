@@ -1,14 +1,14 @@
 import { QueryClient } from '@tanstack/react-query';
 
 export {
-	keepPreviousData,
+	useQuery,
+	useInfiniteQuery,
+	useMutation,
+	useIsMutating,
+	useQueryClient,
 	QueryClient,
 	QueryClientProvider,
-	useInfiniteQuery,
-	useIsMutating,
-	useMutation,
-	useQuery,
-	useQueryClient,
+	keepPreviousData,
 	type UseQueryResult,
 } from '@tanstack/react-query';
 

@@ -8,6 +8,7 @@ import { type CompositeWidgetPreset } from '../../types';
 import { getPresetControlType, type PresetControlType } from './get-preset-control-type';
 import { PresetProvider, usePreset } from './preset-context';
 import { PresetSelect, PresetToggle } from './preset-controls';
+import { type PresetState } from './use-presets-state';
 
 type PresetLayout = 'row' | 'column';
 
@@ -29,11 +30,12 @@ export function getPresetControl( preset: CompositeWidgetPreset ): PresetControl
 type Props = {
 	rootId: ElementID;
 	preset: CompositeWidgetPreset;
+	state: PresetState;
 };
 
-export function PresetField( { rootId, preset }: Props ) {
+export function PresetField( { rootId, preset, state }: Props ) {
 	return (
-		<PresetProvider rootId={ rootId } preset={ preset }>
+		<PresetProvider rootId={ rootId } preset={ preset } state={ state }>
 			<PresetFieldContent />
 		</PresetProvider>
 	);

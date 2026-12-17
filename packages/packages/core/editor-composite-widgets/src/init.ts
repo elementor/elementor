@@ -1,21 +1,21 @@
-import { injectTab } from '@elementor/editor-elements-panel';
-import { registerPanel } from '@elementor/editor-panels';
-import { isSidebarEnabled, sidebarTools } from '@elementor/editor-sidebar';
+import { registerMyWidgetsSection } from '@elementor/editor-elements-panel';
 import { __registerSlice as registerSlice } from '@elementor/store';
 import { __ } from '@wordpress/i18n';
 
 import { initStructureGuards } from './closed-structure/structure-guards';
 import { initWidgetGeneral } from './general/init-widget-general';
+import { initHandle } from './handle/init-handle';
+import { initWidgetHeader } from './header/init-widget-header';
 import { initNavigatorIcon } from './navigator/init-navigator-icon';
 import { initNavigatorTitle } from './navigator/init-navigator-title';
-import { CompositeWidgetsTab } from './panel/composite-widgets-tab';
-import { COMPOSITE_WIDGETS_TAB_ID } from './panel/consts';
-import { panel } from './panel/panel';
-import { useTogglePanelProps } from './panel/use-toggle-panel-props';
+import { CompositeWidgetsSection } from './panel/composite-widgets-section';
+import { MY_ELEMENTS_SECTION_ID } from './panel/consts';
+import { initElementTiles } from './panel/init-element-tiles';
 import { loadCompositeWidgetsFromConfig } from './store/load-composite-widgets';
 import { slice } from './store/store';
 import { initWidgetStyle } from './style/init-widget-style';
 import { initExpandWidgetOnDrop } from './sync/expand-widget-on-drop';
+import { initWidgetSettings } from './widget-settings/init-widget-settings';
 import { initWidgetStyles } from './widget-styles/init-widget-styles';
 
 export function init() {
@@ -25,31 +25,18 @@ export function init() {
 	initExpandWidgetOnDrop();
 	initStructureGuards();
 	initWidgetGeneral();
+	initWidgetHeader();
 	initWidgetStyle();
 	initWidgetStyles();
+	initWidgetSettings();
 	initNavigatorIcon();
 	initNavigatorTitle();
+	initHandle();
+	initElementTiles();
 
-	registerCompositeWidgetsEntry();
-}
-
-function registerCompositeWidgetsEntry() {
-	if ( isSidebarEnabled() ) {
-		registerPanel( panel );
-
-		sidebarTools.registerToggleAction( {
-			id: 'open-composite-widgets-panel',
-			group: 'design',
-			priority: 6,
-			useProps: useTogglePanelProps,
-		} );
-
-		return;
-	}
-
-	injectTab( {
-		id: COMPOSITE_WIDGETS_TAB_ID,
-		label: __( 'Saved widgets', 'elementor' ),
-		component: CompositeWidgetsTab,
+	registerMyWidgetsSection( {
+		id: MY_ELEMENTS_SECTION_ID,
+		title: __( 'My Elements', 'elementor' ),
+		component: CompositeWidgetsSection,
 	} );
 }

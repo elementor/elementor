@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, IconButton, type IconButtonProps, Tooltip as BaseTooltip, type TooltipProps } from '@elementor/ui';
 
 type ToolbarMenuItemProps = IconButtonProps & {
@@ -14,7 +14,7 @@ const LEGACY_TOOLBAR_ICON_SVG_SX = {
 } as const;
 
 export default function ToolbarMenuItem( { title, ...props }: ToolbarMenuItemProps ) {
-	const sidebarChrome = isSidebarEnabled();
+	const sidebarChrome = isEditorExperienceEnabled();
 
 	return (
 		<Tooltip title={ title }>

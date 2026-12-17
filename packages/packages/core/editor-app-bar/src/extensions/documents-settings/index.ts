@@ -1,10 +1,10 @@
-import { isSidebarEnabled, sidebarFooter } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, sidebarFooter } from '@elementor/editor-sidebar';
 
 import { toolsMenu } from '../../locations';
 import useActionProps from './hooks/use-action-props';
 
 export function init() {
-	if ( isSidebarEnabled() ) {
+	if ( isEditorExperienceEnabled() ) {
 		sidebarFooter.registerToggleAction( {
 			id: 'document-settings-button',
 			group: 'document',

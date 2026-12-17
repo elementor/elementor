@@ -11,6 +11,7 @@ export { InfoAlert } from './components/info-alert';
 export { WarningInfotip } from './components/warning-infotip';
 export { GlobalDialog, openDialog, closeDialog } from './components/global-dialog';
 export { SearchField } from './components/search-field';
+export { NoSearchResults } from './components/no-search-results';
 export { Form } from './components/form';
 export { CtaButton } from './components/cta-button';
 export { PromotionInfotip } from './components/promotions/promotion-infotip';

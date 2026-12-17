@@ -17,10 +17,16 @@ class Presets {
 
 	const BASE_TRIGGERS = [ 'load', 'scrollIn' ];
 	const ADDITIONAL_TRIGGERS = [ 'scrollOut', 'scrollOn', 'hover', 'click' ];
+	const EVENT_TRIGGER = 'event';
+	const CODE_EFFECT_ONLY_TRIGGERS = [ 'doubleClick', 'longPress', 'drag', 'resize', self::EVENT_TRIGGER ];
+
+	const EVENT_NAME_MAX_LENGTH = 40;
+	const EVENT_NAME_PATTERN = '/^(?=.{1,' . self::EVENT_NAME_MAX_LENGTH . '}\z)[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/';
 
 	const DEFAULT_EASING = 'easeIn';
 	const BASE_EFFECTS = [ 'fade', 'slide', 'scale' ];
-	const ADDITIONAL_EFFECTS = [ 'custom' ];
+	const CODE_EFFECT = 'code';
+	const ADDITIONAL_EFFECTS = [ 'custom', self::CODE_EFFECT ];
 
 	const TYPES = [ 'in', 'out' ];
 	const DIRECTIONS = [ 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right', '' ];
@@ -43,6 +49,10 @@ class Presets {
 		return array_merge( self::BASE_TRIGGERS, self::ADDITIONAL_TRIGGERS );
 	}
 
+	public static function storable_triggers_options() {
+		return array_merge( self::triggers_options(), self::CODE_EFFECT_ONLY_TRIGGERS );
+	}
+
 	public function defaults() {
 		return [
 			'defaultDuration' => self::DEFAULT_DURATION,
@@ -54,6 +64,7 @@ class Presets {
 			'repeat' => self::DEFAULT_REPEAT,
 			'start' => self::DEFAULT_START,
 			'end' => self::DEFAULT_END,
+			'codeEffectOnlyTriggers' => self::CODE_EFFECT_ONLY_TRIGGERS,
 		];
 	}
 }

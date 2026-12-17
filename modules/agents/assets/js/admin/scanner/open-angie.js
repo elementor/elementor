@@ -14,9 +14,17 @@ import {
 } from '@elementor-external/angie-sdk';
 
 import {
+	readSidebarState,
+	SIDEBAR_STATE_OPEN,
+	writeSidebarState,
+} from 'elementor/modules/ai/assets/js/admin/ai-sidebar-state';
+import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
+	fetchAdminSessionToken,
 	getAdminAngieSdkState,
+	getSharedAngieWidgetConfig,
+	SHARED_ANGIE_INSTANCE_ID,
 	SHARED_SDK_STATE_KEY,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
 import { enableEndSideResize, injectEndSideStyles } from './end-side-sidebar';
@@ -25,30 +33,20 @@ const PROMPT_HASH_KEY = 'angie-prompt';
 const PENDING_PROMPT_STORAGE_KEY = 'elementor_agent_ready_pending_angie_prompt';
 const ANGIE_ACTIVATION_RETURN_PARAM = 'open-angie';
 const ANGIE_READY_TIMEOUT_MS = 10000;
-const SIDEBAR_STATE_STORAGE_KEY = 'elementor_admin_pages_angie_sidebar_state';
-const SIDEBAR_STATE_OPEN = 'open';
-const SIDEBAR_STATE_CLOSED = 'closed';
 const SIDEBAR_ACTIVE_CLASS = 'angie-sidebar-active';
 const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
 const getSdkState = () => getAdminAngieSdkState();
 
 const saveSidebarState = ( isOpen ) => {
-	try {
-		localStorage.setItem( SIDEBAR_STATE_STORAGE_KEY, isOpen ? SIDEBAR_STATE_OPEN : SIDEBAR_STATE_CLOSED );
-	} catch {
-	}
+	writeSidebarState( isOpen );
 };
 
-const wasSidebarLeftOpen = () => {
-	try {
-		return SIDEBAR_STATE_OPEN === localStorage.getItem( SIDEBAR_STATE_STORAGE_KEY );
-	} catch {
-		return false;
-	}
-};
+const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
 
-export const canOpenAngie = ( isAngieEnabled = false ) => Boolean( isAngieEnabled ) || isAngiePluginActive() || Boolean( getAngieIframe() );
+const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
+
+export const canOpenAngie = ( isAiEnabled = false ) => Boolean( isAiEnabled ) || isAngiePluginActive() || Boolean( getAngieIframe() );
 
 const sendPromptToPlugin = ( prompt ) => {
 	const iframe = getAngieIframe();
@@ -73,6 +71,9 @@ const bootSdk = () => {
 		const sdk = ensureAdminAngieSdk();
 
 		await sdk.loadSidebarV2( {
+			host: {
+				instanceId: SHARED_ANGIE_INSTANCE_ID,
+			},
 			container: {
 				layout: LAYOUT_SIDEBAR,
 				styleTheme: 'wordpress',
@@ -81,13 +82,11 @@ const bootSdk = () => {
 				resizable: false,
 			},
 			callbacks: {
+				getSessionToken: fetchAdminSessionToken,
+				onClose: releaseReservedSidebarSpace,
 				onToggle: saveSidebarState,
 			},
-			widgetConfig: {
-				localServers: {
-					skipLoading: true,
-				},
-			},
+			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 		} );
 
 		enableEndSideResize();
@@ -117,10 +116,14 @@ const openSdkSidebar = async ( skipTransition = false ) => {
 	window.toggleAngieSidebar?.( true, skipTransition );
 };
 
-const reserveSidebarSpace = () => {
+export const reserveSidebarSpace = () => {
 	injectEndSideStyles();
 	applyWidth( loadWidth() );
 	document.body.classList.add( SIDEBAR_ACTIVE_CLASS );
+};
+
+export const releaseReservedSidebarSpace = () => {
+	document.body.classList.remove( SIDEBAR_ACTIVE_CLASS );
 };
 
 export const resetAngieSdkForTests = () => {

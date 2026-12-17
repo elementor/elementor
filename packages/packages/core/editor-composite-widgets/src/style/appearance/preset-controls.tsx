@@ -1,9 +1,12 @@
 import * as React from 'react';
 import { ToggleButtonGroupUi } from '@elementor/editor-controls';
-import { MenuListItem } from '@elementor/editor-ui';
+import { EllipsisWithTooltip, MenuListItem } from '@elementor/editor-ui';
 import { Select, type SelectChangeEvent } from '@elementor/ui';
 
 import { usePreset } from './preset-context';
+
+const MAX_LABEL_LINES = 2;
+const LABEL_SX = { minWidth: 0, textAlign: 'center' };
 
 export function PresetToggle() {
 	const { preset, activeOptionId, apply } = usePreset();
@@ -11,7 +14,7 @@ export function PresetToggle() {
 	const items = preset.options.map( ( { id, label } ) => ( {
 		value: id,
 		label,
-		renderContent: () => label,
+		renderContent: () => <EllipsisWithTooltip title={ label } maxLines={ MAX_LABEL_LINES } sx={ LABEL_SX } />,
 	} ) );
 
 	return (

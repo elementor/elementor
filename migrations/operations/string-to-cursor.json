@@ -1,0 +1,32 @@
+{
+  "up": [
+    {
+      "op": {
+        "fn": "set",
+        "path": "$$type",
+        "value": "cursor"
+      }
+    }
+  ],
+  "down": [
+    {
+      "op": {
+        "fn": "set",
+        "path": "value",
+        "value": ""
+      },
+      "condition": {
+        "fn": "not_equals",
+        "path": "value",
+        "value": "pointer"
+      }
+    },
+    {
+      "op": {
+        "fn": "set",
+        "path": "$$type",
+        "value": "string"
+      }
+    }
+  ]
+}

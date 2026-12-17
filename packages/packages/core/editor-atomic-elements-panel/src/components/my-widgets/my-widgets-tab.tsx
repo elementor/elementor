@@ -1,25 +1,58 @@
 import * as React from 'react';
-import { Stack, Typography } from '@elementor/ui';
-import { __ } from '@wordpress/i18n';
+import { useState } from 'react';
+import { type MyWidgetsSectionStatus, useMyWidgetsSections } from '@elementor/editor-elements-panel';
+import { Box } from '@elementor/ui';
 
-import { MyWidgetsEmptyIcon } from './my-widgets-empty-icon';
+import { ElementsSearch } from '../elements-search';
+import { MyWidgetsEmptyState } from './my-widgets-empty-state';
+import { MyWidgetsSectionGroup } from './my-widgets-section-group';
+
+const MY_WIDGETS_SEARCH_INPUT_ID = 'elementor-panel-my-widgets-search-input';
 
 export function MyWidgetsTab() {
+	const sections = useMyWidgetsSections();
+	const [ query, setQuery ] = useState( '' );
+	const [ statuses, setStatuses ] = useState< Record< string, MyWidgetsSectionStatus > >( {} );
+	const [ resultsCounts, setResultsCounts ] = useState< Record< string, number > >( {} );
+
+	if ( ! sections.length ) {
+		return <MyWidgetsEmptyState />;
+	}
+
+	const isEmpty = sections.every( ( { id } ) => statuses[ id ] === 'empty' );
+	const totalResults = Object.values( resultsCounts ).reduce( ( total, count ) => total + count, 0 );
+	const isSearchable = Object.values( statuses ).includes( 'listed' );
+
 	return (
-		<Stack alignItems="center" textAlign="center" sx={ { pt: 17, px: 2.5 } }>
-			<MyWidgetsEmptyIcon aria-hidden="true" sx={ { width: 62, height: 69, color: 'text.primary' } } />
-			<Typography
-				variant="subtitle1"
-				component="p"
-				fontWeight={ 700 }
-				color="text.primary"
-				sx={ { mt: 3, maxWidth: 260 } }
-			>
-				{ __( 'Turn any idea into a reusable widget', 'elementor' ) }
-			</Typography>
-			<Typography variant="body2" color="text.secondary" sx={ { mt: 3, maxWidth: 250 } }>
-				{ __( 'Widgets you create with AI will appear here, ready to use across your site.', 'elementor' ) }
-			</Typography>
-		</Stack>
+		<>
+			{ isEmpty && <MyWidgetsEmptyState /> }
+			{ isSearchable && (
+				<ElementsSearch
+					id={ MY_WIDGETS_SEARCH_INPUT_ID }
+					value={ query }
+					isSearching={ query.trim() !== '' }
+					onChange={ setQuery }
+					resultsCount={ totalResults }
+				/>
+			) }
+			<Box sx={ { px: 2, pt: 1, display: isEmpty ? 'none' : 'block' } }>
+				{ sections.map( ( { id, title, component: SectionComponent } ) => (
+					<MyWidgetsSectionGroup key={ id } id={ id } title={ title }>
+						<SectionComponent
+							searchQuery={ query }
+							onClearSearch={ () => setQuery( '' ) }
+							onStatusChange={ ( status, resultsCount ) => {
+								setStatuses( ( current ) =>
+									current[ id ] === status ? current : { ...current, [ id ]: status }
+								);
+								setResultsCounts( ( current ) =>
+									current[ id ] === resultsCount ? current : { ...current, [ id ]: resultsCount }
+								);
+							} }
+						/>
+					</MyWidgetsSectionGroup>
+				) ) }
+			</Box>
+		</>
 	);
 }

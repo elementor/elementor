@@ -149,6 +149,12 @@ $popover-shadow: 0 -6px 10px 2px rgba(0, 0, 0, 0.025), 6px 0 10px 2px rgba(0, 0,
 	display: none;
 }
 
+// The invitation is non-blocking: undo Driver's page-wide `pointer-events: none`.
+// Canvas element overlays stay click-through, otherwise they swallow the hover that shows them and flicker.
+.elementor-guided-tour-invitation-active.driver-active *:not([data-element-overlay]) {
+	pointer-events: auto;
+}
+
 .elementor-guided-tour-modal {
 	position: fixed;
 	z-index: 100000001;

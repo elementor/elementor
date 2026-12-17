@@ -15,12 +15,12 @@ test( 'Image Carousel widget sanity test lazyload', async ( { page, apiRequests 
 	await editor.setSwitcherControlValue( 'lazyload', true );
 	await editor.setSwitcherControlValue( 'autoplay', false );
 
-	const widget = await editor.getPreviewFrame().waitForSelector( '.elementor-image-carousel' );
-	const widgetImages = await widget.$$( '.swiper-slide >> img' );
+	const widgetImages = editor.getPreviewFrame().locator( '.elementor-image-carousel .swiper-slide:not(.swiper-slide-duplicate) img' );
+	await expect( widgetImages ).toHaveCount( images.length );
 
 	// The lazyload loads images from data-src into src.
 	// If the src does not exist, the data-src should exist with the image src.
-	for ( const image of widgetImages ) {
+	for ( const image of await widgetImages.all() ) {
 		const src = await image.getAttribute( 'src' );
 
 		if ( src ) {

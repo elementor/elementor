@@ -6,8 +6,7 @@ import DesignSystemPage from '../design-system/design-system-page';
 
 const SIDEBAR_RAIL_EXPERIMENTS = {
 	e_atomic_elements: 'active',
-	e_editor_sidebar: 'active',
-	e_editor_atomic_panel: 'active',
+	e_editor_experience: 'active',
 } as const;
 
 const ELEMENTS_PANEL_STORAGE_KEY = 'elementor:new-experience:elements-panel';
@@ -27,7 +26,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 		.getByRole( 'complementary', { name: 'Editor sidebar' } )
 		.getByRole( 'button', { name, exact: true } );
 
-	const atomicPanelHeading = (): Locator => designSystem.panel.getByRole( 'heading', { level: 2, name: 'Add', exact: true } );
+	const atomicPanelTabs = (): Locator => designSystem.panel.getByRole( 'tablist', { name: 'Elements panel tabs' } );
 	const componentsPanelHeading = (): Locator => designSystem.panel.getByRole( 'heading', { level: 2, name: COMPONENTS, exact: true } );
 	const atomicSwitcherButton = (): Locator => designSystem.panel.getByRole( 'button', { name: 'Atomic elements panel', exact: true } );
 	const legacySwitcherButton = (): Locator => designSystem.panel.getByRole( 'button', { name: 'Legacy elements panel', exact: true } );
@@ -57,7 +56,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 			window.localStorage.removeItem( key );
 		}, ELEMENTS_PANEL_STORAGE_KEY );
 		editor = await wpAdmin.openNewPage();
-		await expect( atomicPanelHeading() ).toBeVisible();
+		await expect( atomicPanelTabs() ).toBeVisible();
 	} );
 
 	test.afterAll( async () => {
@@ -73,7 +72,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 		await test.step( 'Switch to Legacy', async () => {
 			await legacySwitcherButton().click();
 			await expect( legacySwitcherButton() ).toHaveAttribute( 'aria-pressed', 'true' );
-			await expect( atomicPanelHeading() ).toBeHidden();
+			await expect( atomicPanelTabs() ).toBeHidden();
 		} );
 
 		await test.step( 'Design System and Components are disabled, Add Element is enabled', async () => {
@@ -91,7 +90,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 
 		await test.step( 'Switch back to Atomic and both become enabled without a reload', async () => {
 			await atomicSwitcherButton().click();
-			await expect( atomicPanelHeading() ).toBeVisible();
+			await expect( atomicPanelTabs() ).toBeVisible();
 			await expectRailEnabled( [ DESIGN_SYSTEM, COMPONENTS ] );
 		} );
 	} );
@@ -136,7 +135,7 @@ test.describe( 'Sidebar Legacy elements mode @v4-tests', () => {
 		await test.step( 'Close Components with the rail toggle', async () => {
 			await railButton( COMPONENTS ).click();
 			await expect( componentsPanelHeading() ).toBeHidden();
-			await expect( atomicPanelHeading() ).toBeVisible();
+			await expect( atomicPanelTabs() ).toBeVisible();
 		} );
 	} );
 } );

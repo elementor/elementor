@@ -1,6 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
-import { __ } from '@wordpress/i18n';
 
+import { getSiteContentType, getSiteContentTypes } from '../content-types';
 import { DEFAULT_SITE_CONTENT_SORT, getRestOrderForSiteContentSort } from '../site-content-sort';
 import { type Post } from '../types';
 
@@ -15,35 +15,23 @@ export type UpdatePost = {
 	title?: string;
 };
 
-export type Slug = keyof typeof postTypesMap;
+/** A registered site content type slug, see `registerSiteContentType`. */
+export type Slug = string;
 
-export const postTypesMap = {
-	page: {
-		labels: {
-			singular_name: __( 'Page', 'elementor' ),
-			plural_name: __( 'Pages', 'elementor' ),
-		},
-		rest_base: 'pages',
-		createCapability: 'edit_pages',
-	},
-	post: {
-		labels: {
-			singular_name: __( 'Post', 'elementor' ),
-			plural_name: __( 'Posts', 'elementor' ),
-		},
-		rest_base: 'posts',
-		createCapability: 'edit_posts',
-	},
-};
+function getRestPath( postTypeSlug: Slug ) {
+	return `/wp/v2/${ getSiteContentType( postTypeSlug ).restBase }`;
+}
 
-export const panelPostTypeSlugs = Object.keys( postTypesMap ) as Slug[];
+export function getPanelPostTypeSlugs(): Slug[] {
+	return getSiteContentTypes().map( ( { slug } ) => slug );
+}
 
 export function getPostTypeCreateCapability( postTypeSlug: Slug ): string {
-	return postTypesMap[ postTypeSlug ].createCapability;
+	return getSiteContentType( postTypeSlug ).capability;
 }
 
 export function getAccessiblePanelPostTypes( capabilities: Record< string, boolean > ): Slug[] {
-	return panelPostTypeSlugs.filter( ( slug ) => capabilities[ getPostTypeCreateCapability( slug ) ] );
+	return getPanelPostTypeSlugs().filter( ( slug ) => capabilities[ getPostTypeCreateCapability( slug ) ] );
 }
 
 export function canAccessSiteContentPanel( capabilities: Record< string, boolean > ): boolean {
@@ -51,11 +39,7 @@ export function canAccessSiteContentPanel( capabilities: Record< string, boolean
 }
 
 export function getCannotEditPanelItemMessage( postTypeSlug: Slug ): string {
-	if ( 'page' === postTypeSlug ) {
-		return __( 'You cannot edit this page.', 'elementor' );
-	}
-
-	return __( 'You cannot edit this post.', 'elementor' );
+	return getSiteContentType( postTypeSlug ).messages.cannotEdit;
 }
 
 export const POST_PER_PAGE = 10;
@@ -84,7 +68,7 @@ export const getRequest = async (
 	perPage = POST_PER_PAGE,
 	sort = DEFAULT_SITE_CONTENT_SORT
 ): Promise< PostsResponse > => {
-	const baseUri = `/wp/v2/${ postTypesMap[ postTypeSlug ].rest_base }`;
+	const baseUri = getRestPath( postTypeSlug );
 
 	const keys: Array< keyof Post > = [ 'id', 'type', 'title', 'link', 'status', 'user_can' ];
 	const { order, orderby } = getRestOrderForSiteContentSort( sort );
@@ -96,6 +80,7 @@ export const getRequest = async (
 		page: page.toString(),
 		per_page: perPage.toString(),
 		_fields: keys.join( ',' ),
+		...getSiteContentType( postTypeSlug ).restQueryParams,
 	} );
 
 	const trimmedSearch = search.trim();
@@ -121,17 +106,21 @@ export const getRequest = async (
 };
 
 export const createRequest = ( postTypeSlug: Slug, newPost: NewPost ) => {
-	const path = `/wp/v2/${ postTypesMap[ postTypeSlug ].rest_base }`;
+	const { create } = getSiteContentType( postTypeSlug );
+
+	if ( create ) {
+		return create( newPost.title );
+	}
 
 	return apiFetch< { id: number } >( {
-		path,
+		path: getRestPath( postTypeSlug ),
 		method: 'POST',
 		data: newPost,
 	} );
 };
 
 export const updateRequest = ( postTypeSlug: Slug, updatedPost: UpdatePost ) => {
-	const path = `/wp/v2/${ postTypesMap[ postTypeSlug ].rest_base }`;
+	const path = getRestPath( postTypeSlug );
 	const { id, ...data } = updatedPost;
 
 	return apiFetch( {
@@ -142,7 +131,7 @@ export const updateRequest = ( postTypeSlug: Slug, updatedPost: UpdatePost ) => 
 };
 
 export const deleteRequest = ( postTypeSlug: Slug, postId: number, force = false ) => {
-	const path = `/wp/v2/${ postTypesMap[ postTypeSlug ].rest_base }`;
+	const path = getRestPath( postTypeSlug );
 	const forceQuery = force ? '?force=true' : '';
 
 	return apiFetch( {

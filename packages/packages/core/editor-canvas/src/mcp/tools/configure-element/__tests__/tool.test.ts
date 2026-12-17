@@ -13,7 +13,9 @@ jest.mock( '@elementor/editor-mcp', () => ( {
 } ) );
 
 jest.mock( '@elementor/editor-props', () => ( {
-	Schema: { isPropKeyConfigurable: jest.requireActual( '@elementor/editor-props' ).Schema.isPropKeyConfigurable },
+	Schema: {
+		isPropKeyConfigurable: jest.requireActual( '@elementor/editor-props' ).Schema.isPropKeyConfigurable,
+	},
 } ) );
 
 jest.mock( '../prompt', () => ( {
@@ -82,7 +84,10 @@ describe( 'configure-element handler unsupported props', () => {
 		const result = await handler( {
 			elementId: ELEMENT_ID,
 			elementType: ELEMENT_TYPE,
-			propertiesToChange: { title: { $$type: 'string', value: 'Hi' }, link: { $$type: 'link', value: {} } },
+			propertiesToChange: {
+				title: { $$type: 'string', value: 'Hi' },
+				link: { $$type: 'link', value: {} },
+			},
 			style: {},
 		} );
 
@@ -193,9 +198,128 @@ describe( 'configure-element handler V3 elements', () => {
 
 		// Act & Assert
 		await expect(
-			handler( { elementId: ELEMENT_ID, elementType: 'heading', propertiesToChange: {}, style: {} } )
+			handler( {
+				elementId: ELEMENT_ID,
+				elementType: 'heading',
+				propertiesToChange: {},
+				style: {},
+			} )
 		).rejects.toThrow( 'This tool does not support V3 elements. Element type: heading' );
 
 		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'configure-element handler Submenu entitlement', () => {
+	const ENTRY_TYPE = 'e-menu-entry';
+
+	const givenEntry = ( { submenuOn, locked }: { submenuOn: boolean; locked: boolean } ) => {
+		jest.mocked( getWidgetsCache ).mockReturnValue( {
+			[ ENTRY_TYPE ]: {
+				atomic_props_schema: { submenu: { key: 'boolean', kind: 'plain', settings: {}, meta: {} } },
+				meta: { submenu_entitlement: { locked } },
+			},
+		} as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: {
+				get: ( key: string ) => {
+					if ( 'widgetType' === key ) {
+						return ENTRY_TYPE;
+					}
+
+					return 'submenu' === key ? { value: submenuOn } : undefined;
+				},
+			},
+			type: ENTRY_TYPE,
+		} as never );
+		jest.mocked( doUpdateElementProperty ).mockReset();
+	};
+
+	it( 'leaves the Submenu off when Submenu creation is locked, and reports it as a warning', async () => {
+		// Arrange
+		givenEntry( { submenuOn: false, locked: true } );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: ENTRY_TYPE,
+			propertiesToChange: { submenu: { $$type: 'boolean', value: true } },
+			style: {},
+		} );
+
+		// Assert
+		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
+		expect( result.warnings ).toMatch( /Submenu creation is not available on this license/ );
+	} );
+
+	it( 'keeps an existing Submenu editable when locked', async () => {
+		// Arrange
+		givenEntry( { submenuOn: true, locked: true } );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: ENTRY_TYPE,
+			propertiesToChange: { submenu: { $$type: 'boolean', value: false } },
+			style: {},
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( doUpdateElementProperty ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'turns the Submenu on when not locked', async () => {
+		// Arrange
+		givenEntry( { submenuOn: false, locked: false } );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: ENTRY_TYPE,
+			propertiesToChange: { submenu: { $$type: 'boolean', value: true } },
+			style: {},
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( doUpdateElementProperty ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
+
+describe( 'configure-element handler Submenu layer sync', () => {
+	const ENTRY_TYPE = 'e-menu-entry';
+
+	it( 'writes the Submenu setting through the live element without a temporary reconcile', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( {
+			[ ENTRY_TYPE ]: {
+				atomic_props_schema: { submenu: { key: 'boolean', kind: 'plain', settings: {}, meta: {} } },
+				meta: { submenu_entitlement: { locked: false } },
+			},
+		} as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: { get: ( key: string ) => ( 'widgetType' === key ? ENTRY_TYPE : undefined ) },
+			type: ENTRY_TYPE,
+		} as never );
+		jest.mocked( doUpdateElementProperty ).mockReset();
+		const handler = getHandler();
+
+		// Act
+		await handler( {
+			elementId: ELEMENT_ID,
+			elementType: ENTRY_TYPE,
+			propertiesToChange: { submenu: { $$type: 'boolean', value: true } },
+			style: {},
+		} );
+
+		// Assert
+		expect( doUpdateElementProperty ).toHaveBeenCalledTimes( 1 );
+		expect( doUpdateElementProperty ).toHaveBeenCalledWith(
+			expect.objectContaining( { elementId: ELEMENT_ID, propertyName: 'submenu' } )
+		);
 	} );
 } );

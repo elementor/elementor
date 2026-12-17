@@ -1,33 +1,20 @@
 import * as React from 'react';
-import { ChevronRightIcon, PageTypeIcon, PostTypeIcon } from '@elementor/icons';
+import { ChevronRightIcon } from '@elementor/icons';
 import { Box, Chip, Rotate, Skeleton, Stack, Typography, useTheme } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { postTypesMap, type Slug } from '../../api/post';
+import { type Slug } from '../../api/post';
+import { getSiteContentType } from '../../content-types';
 import { type ContentPanelSectionId } from '../../contexts/content-panel-coordinator';
 import { usePostsBaselineTotal } from '../../hooks/use-posts-baseline-total';
-import { getIconsMap } from '../../icons-map';
 import { getSiteContentPanelSectionDescriptors } from '../../site-content-panel-sections';
-import { getSiteContentSectionById } from '../../site-content-sections';
 import { onKeyboardClick } from '../../utils/keyboard-click';
 
-const POST_TYPE_ICONS: Record< Slug, typeof PageTypeIcon > = {
-	page: PageTypeIcon,
-	post: PostTypeIcon,
-};
-
-const POST_TYPE_SUBTITLES: Record< Slug, string > = {
-	page: __( 'Website pages', 'elementor' ),
-	post: __( 'Blog & articles', 'elementor' ),
-};
-
 type HomeItem = {
-	hubCount?: React.ReactNode;
 	id: ContentPanelSectionId;
 	title: string;
 	description?: string;
 	icon: React.ReactElement;
-	isPostType: boolean;
 };
 
 export type SiteContentHomeProps = {
@@ -38,30 +25,13 @@ export type SiteContentHomeProps = {
 export function SiteContentHome( { accessiblePostTypes, onSelect }: SiteContentHomeProps ) {
 	const isRtl = 'rtl' === useTheme().direction;
 	const items: HomeItem[] = getSiteContentPanelSectionDescriptors( accessiblePostTypes ).map( ( descriptor ) => {
-		const isPostType = descriptor.id in postTypesMap;
-
-		if ( isPostType ) {
-			const slug = descriptor.id as Slug;
-			const Icon = POST_TYPE_ICONS[ slug ];
-			return {
-				id: descriptor.id,
-				title: descriptor.label,
-				description: POST_TYPE_SUBTITLES[ slug ],
-				icon: <Icon fontSize="small" color="action" />,
-				isPostType: true,
-			};
-		}
-
-		const RegisteredIcon = getIconsMap()[ descriptor.id ] ?? PageTypeIcon;
-		const registeredSection = getSiteContentSectionById( descriptor.id );
+		const { icon: Icon, hubSubtitle } = getSiteContentType( descriptor.id );
 
 		return {
-			description: registeredSection?.description,
-			hubCount: registeredSection?.renderHubCount?.(),
 			id: descriptor.id,
 			title: descriptor.label,
-			icon: <RegisteredIcon fontSize="small" color="action" />,
-			isPostType: false,
+			description: hubSubtitle,
+			icon: <Icon fontSize="small" color="action" />,
 		};
 	} );
 
@@ -92,7 +62,7 @@ type HomeRowProps = HomeItem & {
 	onSelect: () => void;
 };
 
-function HomeRow( { hubCount, title, description, icon, id, isPostType, isRtl, onSelect }: HomeRowProps ) {
+function HomeRow( { title, description, icon, id, isRtl, onSelect }: HomeRowProps ) {
 	return (
 		<Box
 			role="button"
@@ -126,7 +96,7 @@ function HomeRow( { hubCount, title, description, icon, id, isPostType, isRtl, o
 					</Typography>
 				) : null }
 			</Stack>
-			{ isPostType ? <HubCountBadge postTypeSlug={ id as Slug } /> : hubCount }
+			<HubCountBadge postTypeSlug={ id } />
 			<Rotate in={ isRtl }>
 				<ChevronRightIcon fontSize="small" color="action" />
 			</Rotate>

@@ -1,5 +1,13 @@
 == Changelog ==
 
+= 4.4.3 - 2026-12-08 =
+
+* Fix: Pages marked as noindex in SEOPress may still be accessible through Agent Ready ([#38259](https://github.com/elementor/elementor/issues/38259))
+* Fix: Agent Ready bot access settings may not correctly apply crawler restrictions in robots.txt ([#38262](https://github.com/elementor/elementor/issues/38262))
+* Fix: Agent Ready Markdown content may be cached and displayed to regular website visitors ([#38284](https://github.com/elementor/elementor/issues/38284))
+* Fix: Elementor menu styles may unintentionally affect other WordPress Admin menu items
+* Fix: Elementor top bar may display English text instead of the selected language in some locales
+
 = 4.4.2 - 2026-11-24 =
 
 * Fix: Cached Markdown content may appear instead of the website's regular pages when Generate website markdown is activated ([#37853](https://github.com/elementor/elementor/issues/37853))

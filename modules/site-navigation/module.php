@@ -6,7 +6,7 @@ use Elementor\Core\Base\Module as Module_Base;
 use Elementor\Core\Experiments\Exceptions\Dependency_Exception;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\SiteNavigation\Data\Controller;
-use Elementor\Modules\SiteNavigation\Rest_Fields\Page_User_Can;
+use Elementor\Modules\SiteNavigation\Rest_Fields\Post_User_Can;
 use Elementor\Plugin;
 use Elementor\Utils;
 
@@ -35,7 +35,7 @@ class Module extends Module_Base {
 
 		add_filter( 'elementor/editor/v2/scripts/env', function( $env ) {
 			$env['@elementor/editor-site-navigation'] = [
-				'can_access_site_content_panel' => $this->can_access_site_content_panel(),
+				'can_access_site_content_panel' => self::can_access_site_content_panel(),
 				'is_pages_panel_active' => Plugin::$instance->experiments->is_feature_active(
 					self::PAGES_PANEL_EXPERIMENT_NAME
 				),
@@ -77,7 +77,7 @@ class Module extends Module_Base {
 
 	private function register_rest_fields() {
 		add_action( 'rest_api_init', function() {
-			( new Page_User_Can() )->register_rest_field();
+			( new Post_User_Can() )->register_rest_field();
 		} );
 	}
 
@@ -85,7 +85,7 @@ class Module extends Module_Base {
 		return array_merge( $packages, self::PACKAGES );
 	}
 
-	private function can_access_site_content_panel(): bool {
+	public static function can_access_site_content_panel(): bool {
 		return current_user_can( 'edit_pages' ) || current_user_can( 'edit_posts' );
 	}
 }

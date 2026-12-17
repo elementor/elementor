@@ -542,6 +542,7 @@ abstract class Source_Base {
 
 	protected function serve_zip( $zip_complete_path ): void {
 		@ob_end_flush();
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams the export zip to the client without loading it into memory.
 		@readfile( $zip_complete_path );
 	}
 

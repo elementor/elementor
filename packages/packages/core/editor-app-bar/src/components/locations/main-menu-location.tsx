@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { isSidebarEnabled, SIDEBAR_WIDTH_VAR } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled, SIDEBAR_WIDTH_VAR } from '@elementor/editor-sidebar';
 import { bindMenu, bindTrigger, Divider, Stack, usePopupState } from '@elementor/ui';
 
+import { SIDEBAR_LOGO_SIZE } from '../../constants';
 import { mainMenu } from '../../locations';
 import { type ExtendedWindow } from '../../types';
 import PopoverMenu from '../ui/popover-menu';
@@ -35,17 +36,19 @@ export default function MainMenuLocation() {
 		toolbarLogoProps.onClick( e );
 	};
 
-	const sidebarEnabled = isSidebarEnabled();
+	const sidebarEnabled = isEditorExperienceEnabled();
 
 	return (
 		<Stack
 			direction="row"
 			alignItems="center"
-			justifyContent={ sidebarEnabled ? 'center' : 'flex-start' }
+			justifyContent="flex-start"
 			sx={ {
 				flexShrink: 0,
-				paddingInlineStart: sidebarEnabled ? 0 : 3,
-				width: sidebarEnabled ? `var(${ SIDEBAR_WIDTH_VAR })` : undefined,
+				// With the sidebar, the logo is centered on the rail and the chevron sticks out past it.
+				paddingInlineStart: sidebarEnabled
+					? `calc((var(${ SIDEBAR_WIDTH_VAR }) - ${ SIDEBAR_LOGO_SIZE }px) / 2)`
+					: 3,
 			} }
 		>
 			<ToolbarLogo

@@ -80,6 +80,23 @@ describe( 'setPresetValue', () => {
 		window.removeEventListener( ELEMENT_STYLE_CHANGE_EVENT, onStyleChange );
 	} );
 
+	it( 'should keep the marker keys it does not know', () => {
+		// Arrange
+		const config = { duration: { $$type: 'number', value: 3 } };
+		fixture.root.model.set( 'widget', { id: WIDGET_ID, version: 1, config } );
+
+		// Act
+		setPresetValue( { rootId: fixture.root.id, preset: PRESET, optionId: 'outline' } );
+
+		// Assert
+		expect( fixture.root.model.get( 'widget' ) ).toEqual( {
+			id: WIDGET_ID,
+			version: 1,
+			config,
+			values: { presets: { button_style: 'outline' } },
+		} );
+	} );
+
 	it( 'should restore the previous marker on undo', () => {
 		// Arrange
 		setPresetValue( { rootId: fixture.root.id, preset: PRESET, optionId: 'outline' } );

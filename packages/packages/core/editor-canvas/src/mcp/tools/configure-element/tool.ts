@@ -60,9 +60,14 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 			const propertiesToUpdate = resolveCanonicalPropKeys( elementType, propertiesToChange );
 			const toUpdate = Object.entries( propertiesToUpdate );
 			const skippedProps: string[] = [];
+			const skippedLockedProps: string[] = [];
 			for ( const [ propertyName, propertyValue ] of toUpdate as [ string, PropValue ][] ) {
 				if ( ! Schema.isPropKeyConfigurable( propertyName, widgetData.atomic_props_schema[ propertyName ] ) ) {
 					throw new Error( `Not allowed to update ${ propertyName }` );
+				}
+				if ( isSubmenuTurnedOnWhileLocked( container, elementType, propertyName, propertyValue ) ) {
+					skippedLockedProps.push( propertyName );
+					continue;
 				}
 				try {
 					doUpdateElementProperty( {
@@ -87,17 +92,49 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 				}
 			}
 			await applyStyleFromCss( { elementId, elementType, style } );
-			return {
-				success: true,
-				warnings: skippedProps.length
+			const warnings = [
+				skippedProps.length
 					? `Skipped unsupported props (not in the "${ elementType }" schema; other changes were applied): ${ skippedProps.join(
 							', '
 					  ) }.`
-					: undefined,
+					: null,
+				skippedLockedProps.length ? SUBMENU_LOCKED_MESSAGE : null,
+			].filter( Boolean );
+
+			return {
+				success: true,
+				warnings: warnings.length ? warnings.join( ' ' ) : undefined,
 			};
 		},
 	} );
 };
+
+const SUBMENU_LOCKED_MESSAGE = 'Submenu creation is not available on this license.';
+const SUBMENU_PROP = 'submenu';
+const ENTRY_TYPE = 'e-menu-entry';
+
+function isSubmenuTurnedOnWhileLocked(
+	container: unknown,
+	elementType: string,
+	propertyName: string,
+	propertyValue: PropValue
+): boolean {
+	if ( ENTRY_TYPE !== elementType || SUBMENU_PROP !== propertyName ) {
+		return false;
+	}
+
+	const entry = container as {
+		settings?: { get: ( key: string ) => unknown };
+	};
+	const entitlement = getWidgetsCache()?.[ ENTRY_TYPE ]?.meta?.submenu_entitlement as
+		| { locked?: boolean }
+		| undefined;
+	const isLocked = true === entitlement?.locked;
+	const turnsOn = true === ( propertyValue as { value?: unknown } )?.value;
+	const isOn = true === ( entry.settings?.get( SUBMENU_PROP ) as { value?: unknown } | undefined )?.value;
+
+	return isLocked && turnsOn && ! isOn;
+}
 
 async function applyStyleFromCss( opts: {
 	elementId: string;

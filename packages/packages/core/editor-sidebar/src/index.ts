@@ -7,5 +7,6 @@ export {
 	sidebarTools,
 } from './locations';
 export { SIDEBAR_WIDTH_VAR } from './constants';
-export { isSidebarEnabled } from './gate';
+export { isEditorExperienceEnabled } from './gate';
 export { init } from './init';
+export { registerSidebarNavigationGuard } from './navigation-guard';

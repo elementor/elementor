@@ -1,4 +1,5 @@
 import { type CompositeWidgetDefinition, type CompositeWidgetPreset, type CompositeWidgetPresetValues } from '../types';
+import { getStylePresets } from './style-sections';
 
 export const PRESETS_VALUES_KEY = 'presets';
 
@@ -9,9 +10,7 @@ type StoredPresetValues = Record< string, unknown >;
 export function getDefaultPresetValues(
 	definition: Pick< CompositeWidgetDefinition, 'style' >
 ): CompositeWidgetPresetValues {
-	return Object.fromEntries(
-		( definition.style?.appearance ?? [] ).map( ( preset ) => [ preset.id, preset.default ] )
-	);
+	return Object.fromEntries( getStylePresets( definition ).map( ( preset ) => [ preset.id, preset.default ] ) );
 }
 
 export function getStoredPresetValues( values: WidgetValues | undefined ): StoredPresetValues {
@@ -32,10 +31,7 @@ export function getActivePresetValues(
 	values: WidgetValues | undefined
 ): CompositeWidgetPresetValues {
 	return Object.fromEntries(
-		( definition.style?.appearance ?? [] ).map( ( preset ) => [
-			preset.id,
-			getActivePresetOptionId( preset, values ),
-		] )
+		getStylePresets( definition ).map( ( preset ) => [ preset.id, getActivePresetOptionId( preset, values ) ] )
 	);
 }
 

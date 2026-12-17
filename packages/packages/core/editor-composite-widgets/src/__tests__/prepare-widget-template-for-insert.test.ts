@@ -1,4 +1,5 @@
-import { type V1ElementData } from '@elementor/editor-elements';
+import { type InteractionItemPropValue, type V1ElementData } from '@elementor/editor-elements';
+import { isTempId } from '@elementor/editor-interactions';
 
 import { prepareWidgetTemplateForInsert } from '../prepare-widget-template-for-insert';
 import { createIconButtonDefinition as createDefinition, GLOBAL_CLASS_ID } from './icon-button-definition-fixture';
@@ -101,6 +102,31 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		expect( slot.elements?.[ 0 ].isLocked ).toBeUndefined();
 	} );
 
+	it( 'copies the template layer names and decorative flag onto each copy, separately', () => {
+		// Arrange.
+		const definition = createDefinition();
+		const [ icon, label ] = definition.template.elements ?? [];
+
+		icon.editor_settings = { title: 'Plan icon', decorative: true };
+		label.editor_settings = { title: 'Plan label' };
+
+		// Act.
+		const first = prepareWidgetTemplateForInsert( definition );
+		const second = prepareWidgetTemplateForInsert( definition );
+
+		const [ firstIcon ] = first.elements ?? [];
+
+		firstIcon.editor_settings = { ...firstIcon.editor_settings, title: 'Renamed' };
+
+		// Assert.
+		expect( first.elements?.map( ( child ) => child.editor_settings ) ).toEqual( [
+			{ title: 'Renamed', decorative: true },
+			{ title: 'Plan label' },
+		] );
+		expect( second.elements?.[ 0 ].editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
+		expect( icon.editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
+	} );
+
 	it( 'does not mutate the definition template', () => {
 		// Arrange.
 		const definition = createDefinition();
@@ -124,4 +150,51 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		// Assert.
 		expect( collectIds( first ) ).not.toEqual( collectIds( second ) );
 	} );
+
+	it( 'gives every copy its own temp interaction ids', () => {
+		// Arrange.
+		const definition = createDefinition();
+		const [ icon ] = definition.template.elements ?? [];
+
+		icon.interactions = {
+			version: 1,
+			items: [ createInteractionItem(), createInteractionItem() ],
+		};
+
+		// Act.
+		const first = prepareWidgetTemplateForInsert( definition );
+		const second = prepareWidgetTemplateForInsert( definition );
+
+		// Assert.
+		const firstIds = collectInteractionIds( first );
+		const secondIds = collectInteractionIds( second );
+
+		expect( firstIds ).toHaveLength( 2 );
+		expect( [ ...firstIds, ...secondIds ].every( isTempId ) ).toBe( true );
+		expect( new Set( [ ...firstIds, ...secondIds ] ).size ).toBe( 4 );
+		expect( icon.interactions.items[ 0 ].value.interaction_id ).toBeUndefined();
+	} );
 } );
+
+function createInteractionItem(): InteractionItemPropValue {
+	return {
+		$$type: 'interaction-item',
+		value: {
+			trigger: { $$type: 'string', value: 'load' },
+			animation: {
+				$$type: 'animation-preset-props',
+				value: {
+					effect: { $$type: 'string', value: 'fade' },
+					type: { $$type: 'string', value: 'in' },
+				},
+			},
+		},
+	} as InteractionItemPropValue;
+}
+
+function collectInteractionIds( element: V1ElementData ): string[] {
+	const interactions = typeof element.interactions === 'object' ? element.interactions.items : [];
+	const ids = interactions.map( ( item ) => item.value.interaction_id?.value as string );
+
+	return [ ...ids, ...( element.elements ?? [] ).flatMap( collectInteractionIds ) ];
+}

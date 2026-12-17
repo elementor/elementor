@@ -1,7 +1,11 @@
+import { type InteractionItemValue } from '../types';
 import {
+	buildDisplayLabel,
+	createAnimationPreset,
 	createExcludedBreakpoints,
 	createInteractionBreakpoints,
 	createString,
+	extractCodeEffectName,
 	extractExcludedBreakpoints,
 } from '../utils/prop-value-utils';
 
@@ -155,5 +159,87 @@ describe( 'Breakpoints Utility Functions', () => {
 
 			expect( extracted ).toEqual( originalExcluded );
 		} );
+	} );
+} );
+
+describe( 'createAnimationPreset code effect', () => {
+	const baseProps = { effect: 'code', type: 'in', duration: 600, delay: 0, replay: false };
+	const codeEffect = { $$type: 'code-effect', value: { selected: { $$type: 'number', value: 1 } } };
+
+	it( 'should write the code effect unchanged when it is given', () => {
+		// Act
+		const result = createAnimationPreset( { ...baseProps, codeEffect } );
+
+		// Assert
+		expect( result.value.code_effect ).toBe( codeEffect );
+	} );
+
+	it( 'should drop the code effect when the effect is not code', () => {
+		// Act
+		const result = createAnimationPreset( { ...baseProps, effect: 'fade', codeEffect } );
+
+		// Assert
+		expect( result.value ).not.toHaveProperty( 'code_effect' );
+	} );
+
+	it( 'should not write a code effect key when it is not given', () => {
+		// Act
+		const result = createAnimationPreset( baseProps );
+
+		// Assert
+		expect( result.value ).not.toHaveProperty( 'code_effect' );
+	} );
+} );
+
+describe( 'code effect display name', () => {
+	const createCodeEffect = ( selected: number | undefined ) => ( {
+		$$type: 'code-effect',
+		value: {
+			...( selected !== undefined && { selected: { $$type: 'number', value: selected } } ),
+			options: {
+				$$type: 'code-effect-options',
+				value: [
+					{ $$type: 'code-effect-option', value: { name: { $$type: 'string', value: 'First' } } },
+					{ $$type: 'code-effect-option', value: { name: { $$type: 'string', value: 'Second' } } },
+				],
+			},
+		},
+	} );
+
+	it( 'should return the name of the selected option', () => {
+		// Act
+		const name = extractCodeEffectName( createCodeEffect( 1 ) );
+
+		// Assert
+		expect( name ).toBe( 'Second' );
+	} );
+
+	it( 'should fall back to the first option when nothing valid is selected', () => {
+		// Act
+		const names = [ createCodeEffect( undefined ), createCodeEffect( 9 ) ].map( extractCodeEffectName );
+
+		// Assert
+		expect( names ).toEqual( [ 'First', 'First' ] );
+	} );
+
+	it( 'should label a code effect interaction with the option name', () => {
+		// Arrange
+		const item = {
+			trigger: createString( 'click' ),
+			animation: createAnimationPreset( {
+				effect: 'code',
+				type: 'in',
+				duration: 600,
+				delay: 0,
+				replay: false,
+				codeEffect: createCodeEffect( 1 ),
+			} ),
+		} as InteractionItemValue;
+
+		// Act
+		const label = buildDisplayLabel( item );
+
+		// Assert
+		expect( label ).toBe( 'Click: Second ' );
 	} );
 } );

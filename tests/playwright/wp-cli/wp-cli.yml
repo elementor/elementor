@@ -1,0 +1,6 @@
+# WP-CLI 3.0 defaults to the admin context and no longer lifts the PHP memory limit.
+# In the admin context, plugin activation hooks registered behind is_admin() (e.g. Freemius) run from the CLI
+# and schedule redirects that hijack the next admin request, so keep the pre-3.0 CLI behavior.
+context: cli
+require:
+  - /var/www/html/elementor-playwright/wp-cli/remove-memory-limit.php

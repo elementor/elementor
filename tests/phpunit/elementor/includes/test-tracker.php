@@ -54,6 +54,19 @@ class Test_Tracker extends Elementor_Test_Base {
 		], $actual );
 	}
 
+	public function test_get_settings_ai_assistant_usage() {
+		// Arrange.
+		update_option( 'elementor_ai_assistant', '0' );
+
+		// Act.
+		$actual = Tracker::get_settings_ai_assistant_usage();
+
+		// Assert.
+		$this->assertEqualSets( [
+			'ai_assistant' => '0',
+		], $actual );
+	}
+
 	public function test_get_settings_performance_usage() {
 		// Arrange.
 		Plugin::$instance->icons_manager->register_admin_settings( Plugin::$instance->settings );

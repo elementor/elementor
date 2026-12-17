@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DefaultStylesTabEmbedded, trackDefaultStyles } from '@elementor/editor-default-styles';
 import { ClassManagerPanelEmbedded, trackGlobalClasses } from '@elementor/editor-global-classes';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
-import { isSidebarEnabled } from '@elementor/editor-sidebar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { trackVariablesManagerEvent, VariablesManagerPanelEmbedded } from '@elementor/editor-variables';
 import { Box, CloseButton, Stack } from '@elementor/ui';
@@ -17,6 +17,7 @@ import {
 	notifyDesignSystemViewChange,
 	persistDesignSystemTab,
 } from '../initial-tab';
+import { registerLeaveRequester } from '../leave-requester';
 import { getSectionCloseAttempt, type SectionCloseAttempts } from '../section-close-attempt';
 import { DesignSystemHeaderMenu } from './design-system-header-menu';
 import { DesignSystemHome } from './design-system-home';
@@ -50,7 +51,7 @@ const trackDesignSystemSectionOpened = ( tab: DesignSystemTab ) => {
 };
 
 export function DesignSystemPanelContent( { onRequestClose }: DesignSystemPanelContentProps ) {
-	const sidebarPanelChrome = isSidebarEnabled();
+	const sidebarPanelChrome = isEditorExperienceEnabled();
 	const [ currentView, setCurrentView ] = useState< DesignSystemView >( () => getInitialDesignSystemView() );
 	const [ sectionMountKeys, setSectionMountKeys ] = useState( INITIAL_SECTION_MOUNT_KEYS );
 	const defaultsCloseAttemptRef = useRef< ( () => void ) | null >( null );
@@ -215,49 +216,74 @@ export function DesignSystemPanelContent( { onRequestClose }: DesignSystemPanelC
 		};
 	}, [ attemptBackFromSection, goHome, requestOpenSection ] );
 
-	const preparePanelClose = useCallback( () => {
-		sectionLeavingRef.current = null;
-		pendingExitActionRef.current = () => {
-			void onRequestClose();
-		};
-	}, [ onRequestClose ] );
+	const preparePanelClose = useCallback(
+		( after?: () => void ) => {
+			sectionLeavingRef.current = null;
+			pendingExitActionRef.current =
+				after ??
+				( () => {
+					void onRequestClose();
+				} );
+		},
+		[ onRequestClose ]
+	);
 
-	const startPanelCloseChain = useCallback( () => {
-		preparePanelClose();
+	const startPanelCloseChain = useCallback(
+		( after?: () => void ) => {
+			preparePanelClose( after );
 
-		if ( defaultsCloseAttemptRef.current ) {
-			defaultsCloseAttemptRef.current();
+			if ( defaultsCloseAttemptRef.current ) {
+				defaultsCloseAttemptRef.current();
+				return;
+			}
+
+			if ( variablesCloseAttemptRef.current ) {
+				variablesCloseAttemptRef.current();
+				return;
+			}
+
+			if ( classesCloseAttemptRef.current ) {
+				classesCloseAttemptRef.current();
+				return;
+			}
+
+			pendingExitActionRef.current();
+		},
+		[ preparePanelClose ]
+	);
+
+	const requestPanelExit = useCallback(
+		( after?: () => void ) => {
+			const activeView = currentViewRef.current;
+
+			if ( ! activeView ) {
+				startPanelCloseChain( after );
+				return;
+			}
+
+			preparePanelClose( after );
+
+			const closeAttempt = getSectionCloseAttempt( activeView, getCloseAttempts() );
+			if ( closeAttempt ) {
+				closeAttempt();
+				return;
+			}
+
+			pendingExitActionRef.current();
+		},
+		[ preparePanelClose, startPanelCloseChain ]
+	);
+
+	useEffect( () => {
+		if ( ! sidebarPanelChrome ) {
 			return;
 		}
 
-		if ( variablesCloseAttemptRef.current ) {
-			variablesCloseAttemptRef.current();
-			return;
-		}
-
-		if ( classesCloseAttemptRef.current ) {
-			classesCloseAttemptRef.current();
-			return;
-		}
-
-		void onRequestClose();
-	}, [ onRequestClose, preparePanelClose ] );
+		return registerLeaveRequester( requestPanelExit );
+	}, [ sidebarPanelChrome, requestPanelExit ] );
 
 	const handleHeaderClose = () => {
-		if ( ! currentView ) {
-			startPanelCloseChain();
-			return;
-		}
-
-		preparePanelClose();
-
-		const closeAttempt = getSectionCloseAttempt( currentView, getCloseAttempts() );
-		if ( closeAttempt ) {
-			closeAttempt();
-			return;
-		}
-
-		void onRequestClose();
+		requestPanelExit();
 	};
 
 	const showHome = currentView === null;
@@ -281,11 +307,13 @@ export function DesignSystemPanelContent( { onRequestClose }: DesignSystemPanelC
 							<DesignSystemSectionHeader section={ currentView } onBack={ attemptBackFromSection } />
 						) }
 						<DesignSystemHeaderMenu />
-						<CloseButton
-							aria-label={ __( 'Close', 'elementor' ) }
-							sx={ { flexShrink: 0 } }
-							onClick={ () => void handleHeaderClose() }
-						/>
+						{ ! sidebarPanelChrome && (
+							<CloseButton
+								aria-label={ __( 'Close', 'elementor' ) }
+								sx={ { flexShrink: 0 } }
+								onClick={ () => void handleHeaderClose() }
+							/>
+						) }
 					</Stack>
 				</PanelHeader>
 				<PanelBody

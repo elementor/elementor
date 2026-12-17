@@ -24,6 +24,8 @@ import { __ } from '@wordpress/i18n';
 
 import { mockElement } from '../../__tests__/utils';
 import { ElementProvider } from '../../contexts/element-context';
+import { type SettingsFieldStore, SettingsFieldStoreProvider } from '../../contexts/settings-field-store-context';
+import { SettingsFieldTargetsProvider } from '../../contexts/settings-field-targets-context';
 import { SettingsField } from '../settings-field';
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -336,6 +338,74 @@ describe( '<SettingsField />', () => {
 	} );
 
 	describe( 'Settings history', () => {
+		it( 'should write every target in one history step and restore each on undo', () => {
+			// Arrange.
+			const element = mockElement( { id: '1' } );
+			const elementType = createMockElementType( {
+				propsSchema: {
+					[ bind ]: createMockPropType( { kind: 'plain' } ),
+				},
+			} );
+			const previousValues: Record< string, AnyTransformable > = {
+				'1': { $$type: 'string', value: 'First' },
+				'2': { $$type: 'string', value: 'Second' },
+			};
+			jest.mocked( getElementSettings ).mockImplementation(
+				( id ) => ( { [ bind ]: previousValues[ id ] } ) as never
+			);
+
+			renderWithTheme(
+				<ElementProvider
+					element={ element }
+					elementType={ elementType }
+					settings={ { [ bind ]: previousValues[ '1' ] } }
+				>
+					<SettingsFieldTargetsProvider elementIds={ [ '1', '2' ] }>
+						<SettingsField bind={ bind } propDisplayName={ __( 'Text', 'elementor' ) }>
+							<MockControl />
+						</SettingsField>
+					</SettingsFieldTargetsProvider>
+				</ElementProvider>
+			);
+
+			// Act.
+			fireEvent.change( screen.getByRole( 'textbox', { name: bind } ), { target: { value: 'Shared' } } );
+			jest.runAllTimers();
+
+			// Assert.
+			const shared = { [ bind ]: { $$type: 'string', value: 'Shared' } };
+
+			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
+				id: '1',
+				props: shared,
+				withHistory: false,
+			} );
+			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
+				id: '2',
+				props: shared,
+				withHistory: false,
+			} );
+			expect( historyMock.instance.get()?.title ).toBe( 'Test Element' );
+
+			// Act.
+			jest.mocked( updateElementSettings ).mockClear();
+			act( () => {
+				historyMock.instance.undo();
+			} );
+
+			// Assert.
+			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
+				id: '1',
+				props: { [ bind ]: previousValues[ '1' ] },
+				withHistory: false,
+			} );
+			expect( jest.mocked( updateElementSettings ) ).toHaveBeenCalledWith( {
+				id: '2',
+				props: { [ bind ]: previousValues[ '2' ] },
+				withHistory: false,
+			} );
+		} );
+
 		it( 'should support undo/redo for setting update', () => {
 			// Arrange.
 			const element = mockElement( { id: '1' } );
@@ -402,6 +472,51 @@ describe( '<SettingsField />', () => {
 				props: { text: { $$type: 'string', value: 'New Value' } },
 				withHistory: false,
 			} );
+		} );
+
+		it( 'should read and write through the provided store, undo included', () => {
+			// Arrange.
+			const element = mockElement( { id: '1' } );
+			const elementType = createMockElementType( {
+				propsSchema: {
+					[ bind ]: createMockPropType( { kind: 'plain' } ),
+				},
+			} );
+			const initialValue = { $$type: 'string', value: 'Initial Value' };
+			const store: SettingsFieldStore = {
+				read: jest.fn( () => ( { [ bind ]: initialValue } ) ),
+				write: jest.fn(),
+			};
+
+			renderWithTheme(
+				<ElementProvider
+					element={ element }
+					elementType={ elementType }
+					settings={ { [ bind ]: initialValue } }
+				>
+					<SettingsFieldStoreProvider store={ store }>
+						<SettingsField bind={ bind } propDisplayName={ __( 'Text', 'elementor' ) }>
+							<MockControl />
+						</SettingsField>
+					</SettingsFieldStoreProvider>
+				</ElementProvider>
+			);
+
+			// Act.
+			fireEvent.change( screen.getByRole( 'textbox', { name: bind } ), { target: { value: 'New Value' } } );
+			jest.runAllTimers();
+
+			act( () => {
+				historyMock.instance.undo();
+			} );
+
+			// Assert.
+			expect( store.read ).toHaveBeenCalledWith( '1', [ bind ] );
+			expect( store.write ).toHaveBeenNthCalledWith( 1, '1', {
+				[ bind ]: { $$type: 'string', value: 'New Value' },
+			} );
+			expect( store.write ).toHaveBeenNthCalledWith( 2, '1', { [ bind ]: initialValue } );
+			expect( jest.mocked( updateElementSettings ) ).not.toHaveBeenCalled();
 		} );
 	} );
 } );

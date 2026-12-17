@@ -138,6 +138,33 @@ describe( '<InlineEditingControl />', () => {
 		);
 	} );
 
+	it( 'should not render the toolbar in the compact control variant', () => {
+		// Arrange.
+		renderControl( <InlineEditingControl context={ { elementId: '1' } } controlVariant="compact" />, baseProps );
+
+		// Act.
+		fireEvent.click( screen.getByText( 'create-editable-editor' ) );
+
+		// Assert.
+		expect( screen.queryByRole( 'toolbar' ) ).not.toBeInTheDocument();
+		expect( InlineEditorToolbar ).not.toHaveBeenCalled();
+		expect( InlineEditor ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { sx: { paddingBlockStart: 0 } } ),
+			expect.anything()
+		);
+	} );
+
+	it( 'should reserve room for the toolbar in the default control variant', () => {
+		// Act.
+		renderControl( <InlineEditingControl context={ { elementId: '1' } } />, baseProps );
+
+		// Assert.
+		expect( InlineEditor ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { sx: { paddingBlockStart: 5 } } ),
+			expect.anything()
+		);
+	} );
+
 	it( 'should not render the toolbar when the created editor instance is not editable', () => {
 		// Arrange.
 		renderControl( <InlineEditingControl context={ { elementId: '1' } } />, baseProps );

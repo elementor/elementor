@@ -172,12 +172,15 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 	}
 	const propKey = elementPropSchema[ propertyName ].key;
 	const value = resolvePropValue( propertyValue, propKey );
-	const { valid, jsonSchema } = Schema.validatePropValue( elementPropSchema[ propertyName ], propertyValue );
+	const { valid, jsonSchema, errorMessages } = Schema.validatePropValue(
+		elementPropSchema[ propertyName ],
+		propertyValue
+	);
 	if ( ! valid ) {
 		throw new Error(
-			`Invalid PropValue for elementId: ${ elementId }. PropKey: ${ propKey }, PropValue: ${ JSON.stringify(
+			`Invalid PropValue for "${ propertyName }" on elementId: ${ elementId }. PropKey: ${ propKey }, PropValue: ${ JSON.stringify(
 				propertyValue
-			) }\nExpected Schema: ${ jsonSchema }`
+			) }\n${ errorMessages }\nExpected Schema: ${ jsonSchema }`
 		);
 	}
 	updateElementSettings( {

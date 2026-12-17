@@ -1,6 +1,8 @@
 import FavoriteType from '../../favorite-type';
 import PanelCategoryBehavior from './behaviors/panel-category-behavior';
 
+const SITE_WIDGET_ID_PREFIX = 'site/';
+
 export default class Widgets extends FavoriteType {
 	constructor() {
 		super();
@@ -120,7 +122,11 @@ export default class Widgets extends FavoriteType {
 	 * @return {[]} groups
 	 */
 	addContextMenuGroups( groups, context ) {
-		const widget = context.options.model.get( 'widgetType' ) || context.options.model.get( 'elType' );
+		const widget = this.getFavoriteKey( context.options.model );
+
+		if ( this.isUnfavoritableCompositeWidget( context.options.model, widget ) ) {
+			return groups;
+		}
 
 		return groups.concat( [
 			{
@@ -173,6 +179,40 @@ export default class Widgets extends FavoriteType {
 	 * @return {{}} widget cache object
 	 */
 	getWidgetCache( widget ) {
-		return elementor.widgetsCache[ widget ];
+		return elementor.widgetsCache[ widget ] || this.getCompositePanelItem( widget );
+	}
+
+	/**
+	 * Saved composite widgets share their `elType` with a base element, so the saved widget id
+	 * has to win, otherwise the base element is favorited instead.
+	 *
+	 * @param {*} model
+	 * @return {string} favorite key
+	 */
+	getFavoriteKey( model ) {
+		if ( model.get( 'custom' )?.compositeWidgetId ) {
+			return model.get( 'custom' )?.compositeWidgetId;
+		}
+
+		return model.get( 'widgetType' ) || model.get( 'elType' );
+	}
+
+	/**
+	 * Only saved site widgets can be favorited; built-in composite widgets are listed in the panel but not favoritable.
+	 *
+	 * @param {string} widget
+	 * @return {Object|undefined} panel item
+	 */
+	getCompositePanelItem( widget ) {
+		if ( ! widget?.startsWith( SITE_WIDGET_ID_PREFIX ) ) {
+			return undefined;
+		}
+
+		return ( elementor.config.compositeWidgetsPanelItems || [] )
+			.find( ( item ) => item.name === widget );
+	}
+
+	isUnfavoritableCompositeWidget( model, widget ) {
+		return !! model.get( 'custom' )?.compositeWidgetId && undefined === this.getWidgetCache( widget );
 	}
 }

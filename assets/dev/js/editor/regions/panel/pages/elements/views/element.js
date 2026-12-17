@@ -15,13 +15,17 @@ module.exports = Marionette.ItemView.extend( {
 			className += ' elementor-element--integration';
 		}
 
+		if ( this.isDisabled() ) {
+			className += ' elementor-element--disabled';
+		}
+
 		return className;
 	},
 
 	events() {
 		const events = {};
 
-		if ( ! this.isEditable() ) {
+		if ( ! this.isEditable() && ! this.isDisabled() ) {
 			events.mousedown = 'onMouseDown';
 		}
 
@@ -55,12 +59,16 @@ module.exports = Marionette.ItemView.extend( {
 		return !! this.model.get( 'integration' );
 	},
 
+	isDisabled() {
+		return !! this.model.get( 'disabled' );
+	},
+
 	isAtomicWidgetPromotion() {
 		return !! this.model.get( 'promotionType' );
 	},
 
 	onRender() {
-		if ( ! elementor.userCan( 'design' ) || ! this.isEditable() ) {
+		if ( ! elementor.userCan( 'design' ) || ! this.isEditable() || this.isDisabled() ) {
 			return;
 		}
 

@@ -9,7 +9,6 @@ import {
 	setupClosedStructureFixture,
 	WIDGET_ID,
 } from '../../closed-structure/__tests__/closed-structure-fixture';
-import { type CompositeWidgetDefinition } from '../../types';
 import { useWidgetPartElements } from '../use-widget-part-elements';
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -17,14 +16,7 @@ jest.mock( '@elementor/editor-elements', () => ( {
 	getElementType: jest.fn(),
 } ) );
 
-const DEFINITION: CompositeWidgetDefinition = {
-	id: WIDGET_ID,
-	version: 1,
-	source: 'code',
-	title: 'Tabs',
-	template: { elType: 'e-flexbox' },
-	general: [ { section: 'Content', fields: [ { label: 'Text', target: { part: 'label', prop: 'paragraph' } } ] } ],
-};
+const PARTS = [ 'label' ];
 
 const PARAGRAPH = { $$type: 'string', value: 'Hello' };
 const CHANGED_PARAGRAPH = { $$type: 'string', value: 'Changed' };
@@ -49,7 +41,7 @@ describe( 'useWidgetPartElements', () => {
 
 	it( "should refresh when a part's settings change", () => {
 		// Arrange
-		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, DEFINITION ) );
+		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
 		fixture.label.settings.set( 'paragraph', CHANGED_PARAGRAPH );
 
 		// Act
@@ -61,7 +53,7 @@ describe( 'useWidgetPartElements', () => {
 
 	it( 'should drop a deleted part and restore it when it is created again', () => {
 		// Arrange
-		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, DEFINITION ) );
+		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
 		const { children: rootChildren = [] } = fixture.root;
 		const labelIndex = rootChildren.indexOf( fixture.label );
 
@@ -80,7 +72,7 @@ describe( 'useWidgetPartElements', () => {
 
 	it( 'should read the re-created root after a move, not the old tree', () => {
 		// Arrange
-		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, DEFINITION ) );
+		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
 		const movedChildren: V1Element[] = [];
 		const movedRoot = createMockElement( {
 			model: { id: fixture.root.id, part: 'root', widget: { id: WIDGET_ID, version: 1 } },

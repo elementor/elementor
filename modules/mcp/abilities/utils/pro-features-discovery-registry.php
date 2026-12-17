@@ -19,10 +19,22 @@ class Pro_Features_Discovery_Registry {
 		Components_Pro_Features_Discovery::class,
 		Site_Parts_Pro_Features_Discovery::class,
 		Woocommerce_Pro_Features_Discovery::class,
+		Menu_Submenu_Pro_Features_Discovery::class,
+	];
+
+	/**
+	 * Discoveries that only block creating a widget, so an existing one can still be read and edited.
+	 */
+	const CREATION_ONLY_DISCOVERIES = [
+		Menu_Submenu_Pro_Features_Discovery::class,
 	];
 
 	public static function requires_pro( string $widget_type ): bool {
 		return null !== self::find_discovery( $widget_type ) || self::is_pro_promotion( $widget_type );
+	}
+
+	public static function requires_pro_to_read( string $widget_type ): bool {
+		return null !== self::find_discovery( $widget_type, false ) || self::is_pro_promotion( $widget_type );
 	}
 
 	public static function for_widget( string $widget_type ): \WP_Error {
@@ -31,8 +43,12 @@ class Pro_Features_Discovery_Registry {
 		return $discovery ? $discovery::for_widget() : Generic_Widget_Pro_Features_Discovery::for_widget( $widget_type );
 	}
 
-	private static function find_discovery( string $widget_type ): ?string {
+	private static function find_discovery( string $widget_type, bool $for_creation = true ): ?string {
 		foreach ( self::DISCOVERIES as $discovery ) {
+			if ( ! $for_creation && in_array( $discovery, self::CREATION_ONLY_DISCOVERIES, true ) ) {
+				continue;
+			}
+
 			if ( $discovery::supports_widget( $widget_type ) ) {
 				return $discovery;
 			}

@@ -19,6 +19,10 @@ const mockSdk = {
 	triggerAngie: jest.fn( () => Promise.resolve() ),
 };
 
+jest.mock( '@elementor/editor-angie-sdk', () => ( {
+	fetchAngieSessionToken: jest.fn(),
+} ), { virtual: true } );
+
 jest.mock( '@elementor-external/angie-sdk', () => ( {
 	ANGIE_SIDEBAR_STATE_OPEN: 'open',
 	AngieMcpSdk: jest.fn( () => mockSdk ),
@@ -119,7 +123,7 @@ describe( 'deliverPendingAngiePrompt', () => {
 } );
 
 describe( 'restoreSdkSidebar', () => {
-	const SIDEBAR_STATE_STORAGE_KEY = 'elementor_admin_pages_angie_sidebar_state';
+	const SIDEBAR_STATE_STORAGE_KEY = 'elementor_ai_sidebar_state';
 
 	beforeEach( () => {
 		AngieMcpSdk.mockClear();
@@ -137,6 +141,20 @@ describe( 'restoreSdkSidebar', () => {
 
 		// Assert
 		expect( mockSdk.loadSidebarV2 ).not.toHaveBeenCalled();
+	} );
+
+	it( 'migrates legacy admin sidebar state into the shared key before restore', async () => {
+		// Arrange
+		const legacyKey = 'elementor_admin_pages_angie_sidebar_state';
+		localStorage.setItem( legacyKey, 'open' );
+		window.toggleAngieSidebar = jest.fn();
+
+		// Act
+		await restoreSdkSidebar();
+
+		// Assert
+		expect( localStorage.getItem( SIDEBAR_STATE_STORAGE_KEY ) ).toBe( 'open' );
+		expect( localStorage.getItem( legacyKey ) ).toBeNull();
 	} );
 
 	it( 'reopens the sidebar without animation and saves future toggles when it was left open', async () => {
@@ -174,10 +192,36 @@ describe( 'openAngieWithPrompt', () => {
 		// Assert
 		expect( mockSdk.loadSidebarV2 ).toHaveBeenCalledTimes( 1 );
 		expect( mockSdk.loadSidebarV2 ).toHaveBeenCalledWith( expect.objectContaining( {
+			host: { instanceId: 'elementor-ai-sidebar' },
 			container: expect.objectContaining( { create: true, layout: 'sidebar' } ),
+			callbacks: expect.objectContaining( { onClose: expect.any( Function ) } ),
+			widgetConfig: expect.objectContaining( {
+				closeButton: 'close',
+				modeSwitcher: { default: 'agent', enabled: false },
+				promptLibrary: { enabled: false },
+				userProfileMenu: { enabled: false },
+			} ),
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledWith( expect.objectContaining( { prompt: PROMPT } ) );
+	} );
+
+	it( 'boots the sidebar with the editor widget settings and shows the profile menu only in debug mode', async () => {
+		// Arrange
+		window.elementorAdminAngieConfig = { isDebug: '1' };
+
+		// Act
+		await openAngieWithPrompt( PROMPT );
+
+		// Assert
+		expect( mockSdk.loadSidebarV2.mock.calls[ 0 ][ 0 ].widgetConfig ).toEqual( {
+			localServers: { skipLoading: true },
+			promptLibrary: { enabled: false },
+			modeSwitcher: { default: 'agent', enabled: false },
+			userProfileMenu: { enabled: true },
+			closeButton: 'close',
+		} );
+		delete window.elementorAdminAngieConfig;
 	} );
 
 	it( 'toggles the already booted SDK sidebar from the admin bar', async () => {

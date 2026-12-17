@@ -1,23 +1,26 @@
 import { isExperimentActive } from '@elementor/editor-v1-adapters';
 
-import { isSidebarEnabled } from '../gate';
+import { isEditorExperienceEnabled } from '../gate';
 
 jest.mock( '@elementor/editor-v1-adapters' );
 
-describe( 'isSidebarEnabled', () => {
-	it( 'should be enabled only when all the experiments are active', () => {
+describe( 'isEditorExperienceEnabled', () => {
+	it.each( [
+		[ true, true, true ],
+		[ true, false, false ],
+		[ false, true, false ],
+		[ false, false, false ],
+	] )( 'should be v4=%s editorExperience=%s => %s', ( v4, editorExperience, expected ) => {
 		// Arrange.
-		jest.mocked( isExperimentActive ).mockReturnValue( true );
+		jest.mocked( isExperimentActive ).mockImplementation( ( name ) => {
+			if ( name === 'e_atomic_elements' ) {
+				return v4;
+			}
 
-		// Assert.
-		expect( isSidebarEnabled() ).toBe( true );
-	} );
+			return name === 'e_editor_experience' ? editorExperience : false;
+		} );
 
-	it( 'should be disabled when one of the experiments is inactive', () => {
-		// Arrange.
-		jest.mocked( isExperimentActive ).mockImplementation( ( name ) => name !== 'e_editor_sidebar' );
-
-		// Assert.
-		expect( isSidebarEnabled() ).toBe( false );
+		// Act & Assert.
+		expect( isEditorExperienceEnabled() ).toBe( expected );
 	} );
 } );

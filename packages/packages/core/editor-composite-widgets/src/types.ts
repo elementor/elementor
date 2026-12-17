@@ -1,4 +1,5 @@
-import { type V1ElementData } from '@elementor/editor-elements';
+import { type ControlItem, type V1ElementData } from '@elementor/editor-elements';
+import { type PropsSchema } from '@elementor/editor-props';
 import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 export type CompositeWidgetTemplateNode = Omit< V1ElementData, 'id' | 'elements' | 'widget' > & {
@@ -20,15 +21,27 @@ export type CompositeWidgetField = {
 	removable?: boolean | CompositeWidgetPartReference;
 };
 
+export type CompositeWidgetSettingTarget = {
+	setting: string;
+};
+
+export type CompositeWidgetSettingField = {
+	label: string;
+	target: CompositeWidgetSettingTarget;
+	removable?: CompositeWidgetPartReference;
+};
+
+export type CompositeWidgetSectionField = CompositeWidgetField | CompositeWidgetSettingField;
+
 export type CompositeWidgetFieldGroup = {
 	label: string;
 	removable?: CompositeWidgetPartReference;
-	fields: CompositeWidgetField[];
+	fields: CompositeWidgetSectionField[];
 };
 
 export type CompositeWidgetGeneralSection = {
 	section: string;
-	fields: Array< CompositeWidgetField | CompositeWidgetFieldGroup >;
+	fields: Array< CompositeWidgetSectionField | CompositeWidgetFieldGroup >;
 };
 
 export type CompositeWidgetRepeater = {
@@ -37,9 +50,8 @@ export type CompositeWidgetRepeater = {
 	item: string;
 	container: string;
 	item_fields: CompositeWidgetField[];
-	item_label?: CompositeWidgetFieldTarget;
 	list_fields?: CompositeWidgetField[];
-	prototype?: CompositeWidgetTemplateNode;
+	prototype: CompositeWidgetTemplateNode;
 	min?: number;
 	max?: number;
 };
@@ -71,10 +83,16 @@ export type CompositeWidgetPreset = {
 	options: CompositeWidgetPresetOption[];
 };
 
+export type CompositeWidgetStyleField = CompositeWidgetPreset | CompositeWidgetQuickEdit;
+
+export type CompositeWidgetStyleSection = {
+	section: string;
+	fields: CompositeWidgetStyleField[];
+};
+
 export type CompositeWidgetStyle = {
 	defaults?: CompositeWidgetPartStyles;
-	appearance?: CompositeWidgetPreset[];
-	quick_edit?: CompositeWidgetQuickEdit[];
+	sections?: CompositeWidgetStyleSection[];
 };
 
 export type CompositeWidgetSource = 'code' | 'site';
@@ -93,15 +111,23 @@ export type CompositeWidgetStyles = {
 	classes: CompositeWidgetStyleClassMap;
 };
 
+export type CompositeWidgetSettings = {
+	schema: PropsSchema;
+	controls: ControlItem[];
+};
+
 export type CompositeWidgetDefinition = {
 	id: string;
 	version: number;
 	source: CompositeWidgetSource;
 	title: string;
 	icon?: string;
+	category?: string;
+	keywords?: string[];
 	template: CompositeWidgetTemplateNode;
 	general?: CompositeWidgetGeneralEntry[];
 	style?: CompositeWidgetStyle;
+	settings?: CompositeWidgetSettings;
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 	insertable?: boolean;

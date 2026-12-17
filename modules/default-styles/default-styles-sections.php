@@ -59,11 +59,13 @@ class Default_Styles_Sections {
 			'mix-blend-mode',
 			'box-shadow',
 			'opacity',
+			'cursor',
 			'transform',
 			'filter',
 			'backdrop-filter',
 			'transform-origin',
 			'transition',
+			'pointer-events',
 		],
 	];
 

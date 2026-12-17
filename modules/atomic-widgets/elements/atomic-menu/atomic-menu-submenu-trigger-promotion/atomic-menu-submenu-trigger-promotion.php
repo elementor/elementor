@@ -42,15 +42,20 @@ class Atomic_Menu_Submenu_Trigger_Promotion extends Atomic_Pro_Promotion_Element
 			'classes' => Classes_Prop_Type::make()
 				->default( [] ),
 			'show-indicator' => Boolean_Prop_Type::make()
-				->default( true ),
+				->default( true )
+				->meta( 'pro', true ),
 			'closed-angle' => Number_Prop_Type::make()
-				->default( 0 ),
+				->default( 0 )
+				->meta( 'pro', true ),
 			'open-angle' => Number_Prop_Type::make()
-				->default( 0 ),
+				->default( 0 )
+				->meta( 'pro', true ),
 			'label-open' => String_Prop_Type::make()
-				->default( esc_html__( 'Open submenu', 'elementor' ) ),
+				->default( esc_html__( 'Open submenu', 'elementor' ) )
+				->meta( 'pro', true ),
 			'label-close' => String_Prop_Type::make()
-				->default( esc_html__( 'Close submenu', 'elementor' ) ),
+				->default( esc_html__( 'Close submenu', 'elementor' ) )
+				->meta( 'pro', true ),
 			'attributes' => Attributes_Prop_Type::make()->meta( Overridable_Prop_Type::ignore() ),
 		];
 	}

@@ -16,7 +16,7 @@ describe( 'CompositeWidgetItem', () => {
 		const item = screen.getByRole( 'button' );
 
 		expect( screen.getByText( 'Card' ) ).toBeInTheDocument();
-		expect( item ).toHaveAttribute( 'aria-disabled', 'true' );
+		expect( item ).toBeDisabled();
 		expect( item ).not.toHaveAttribute( 'draggable', 'true' );
 	} );
 
@@ -34,20 +34,18 @@ describe( 'CompositeWidgetItem', () => {
 				onClick={ onClick }
 				onDragStart={ onDragStart }
 				onDragEnd={ onDragEnd }
-				endSlot={ <span>actions</span> }
 			/>
 		);
 
 		// Act.
 		const item = screen.getByRole( 'button' );
 
-		fireEvent.click( screen.getByText( 'Card' ) );
+		fireEvent.click( item );
 		fireEvent.dragStart( item );
 		fireEvent.dragEnd( item );
 
 		// Assert.
 		expect( item ).toHaveAttribute( 'draggable', 'true' );
-		expect( screen.getByText( 'actions' ) ).toBeInTheDocument();
 		expect( onClick ).toHaveBeenCalledTimes( 1 );
 		expect( onDragStart ).toHaveBeenCalledTimes( 1 );
 		expect( onDragEnd ).toHaveBeenCalledTimes( 1 );
