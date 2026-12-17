@@ -446,6 +446,7 @@ class Atomic_Menu extends Atomic_Element_Base {
 					Style_Variant::make()
 						->add_props( [
 							'display' => String_Prop_Type::generate( 'flex' ),
+							'justify-content' => String_Prop_Type::generate( 'center' ),
 							'padding' => Size_Prop_Type::generate( [
 								'size' => 0,
 								'unit' => 'px',
