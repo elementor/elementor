@@ -81,6 +81,27 @@
 		return isSamePage( link, page );
 	}
 
+	function decodeHash( hash ) {
+		var raw = hash.replace( /^#/, '' );
+
+		try {
+			return decodeURIComponent( raw );
+		} catch ( error ) {
+			return raw;
+		}
+	}
+
+	function getAnchorId( href, pageUrl ) {
+		var link = parseUrl( href, pageUrl );
+		var page = parseUrl( pageUrl, pageUrl );
+
+		if ( ! link || ! page || '' === link.hash || ! isSamePage( link, page ) ) {
+			return null;
+		}
+
+		return decodeHash( link.hash );
+	}
+
 	function isMenuLink( link, menu ) {
 		if ( link.closest( MENU_SELECTOR ) !== menu ) {
 			return false;
@@ -147,16 +168,44 @@
 		link.setAttribute( 'aria-current', 'page' );
 	}
 
-	function markPageLinks( menu, pageUrl ) {
-		Array.from( menu.querySelectorAll( 'a[href]' ) ).forEach( function( link ) {
-			if ( ! isMenuLink( link, menu ) ) {
-				return;
-			}
+	function markHashLink( link ) {
+		if ( link.matches( ITEM_SELECTOR ) ) {
+			link.classList.add( CURRENT_CLASS );
+		}
 
-			if ( isCurrentPageLink( link.getAttribute( 'href' ), pageUrl ) ) {
-				markPageLink( link );
-			}
+		link.setAttribute( 'aria-current', 'location' );
+	}
+
+	// The browser has already scrolled to the hash, so its target is in view and the handler's observer would pick the same links.
+	function markHashLinks( links, pageUrl ) {
+		var page = parseUrl( pageUrl, pageUrl );
+		var hashId = page ? decodeHash( page.hash ) : '';
+
+		if ( ! hashId ) {
+			return false;
+		}
+
+		var matches = links.filter( function( link ) {
+			return hashId === getAnchorId( link.getAttribute( 'href' ), pageUrl );
 		} );
+
+		matches.forEach( markHashLink );
+
+		return matches.length > 0;
+	}
+
+	function markPageLinks( menu, pageUrl ) {
+		var links = Array.from( menu.querySelectorAll( 'a[href]' ) ).filter( function( link ) {
+			return isMenuLink( link, menu );
+		} );
+
+		if ( ! markHashLinks( links, pageUrl ) ) {
+			links.forEach( function( link ) {
+				if ( isCurrentPageLink( link.getAttribute( 'href' ), pageUrl ) ) {
+					markPageLink( link );
+				}
+			} );
+		}
 
 		Array.from( menu.querySelectorAll( CURRENT_SOURCE_SELECTOR ) ).forEach( function( link ) {
 			markCurrentAncestors( menu, link );

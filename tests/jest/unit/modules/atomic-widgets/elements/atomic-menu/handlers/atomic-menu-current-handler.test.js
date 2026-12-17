@@ -1004,6 +1004,50 @@ describe( 'atomic-menu current handler', () => {
 			expect( readState( items ) ).toEqual( [ [ false, null ] ] );
 		} );
 
+		it( 'should mark the anchor link of the hash before the observer reports it', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/#contact' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact`, `${ ORIGIN }/#about` ] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ], [ false, null ] ] );
+		} );
+
+		it( 'should match the hash against a percent-encoded anchor link', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/#caf%C3%A9' );
+			const { menu, items } = buildMenu( [ '#café' ] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+		} );
+
+		it( 'should keep the first-paint state of a hash when the handler and observer report the same anchor', () => {
+			// Arrange
+			setScrollable( true );
+			window.history.pushState( {}, '', '/#contact' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			runBootstrap( menu );
+			const firstPaint = readState( items );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( readState( items ) ).toEqual( firstPaint );
+			expect( firstPaint ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
 		it( 'should keep the page link Current over an anchor in view on load', () => {
 			// Arrange
 			setScrollable( true );
