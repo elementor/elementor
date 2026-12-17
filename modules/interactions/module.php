@@ -27,6 +27,11 @@ class Module extends BaseModule {
 	const HANDLE_EDITOR               = 'elementor-editor-interactions';
 	const JS_CONFIG_OBJECT            = 'ElementorInteractionsConfig';
 	const SCRIPT_ID_INTERACTIONS_DATA = 'elementor-interactions-data';
+	/**
+	 * Code effects returned by this filter are kept on page saves by users who can't author code, so add only code
+	 * the site already runs. A non-array return falls back to the document's stored code effects.
+	 */
+	const TRUSTED_CODE_EFFECTS_FILTER = 'elementor/interactions/trusted-code-effects';
 
 	public function get_name() {
 		return self::MODULE_NAME;
@@ -116,13 +121,24 @@ class Module extends BaseModule {
 	 * @return array
 	 */
 	public function handle_interactions( $data, $document ) {
-		$validation = new Validation( Stored_Code_Effects::collect( $document ) );
+		$validation = new Validation( $this->get_trusted_code_effects( $data, $document ) );
 		$document_after_sanitization = $validation->sanitize( $data );
 
 		$validation->validate();
 
 		$parser = new Parser( $document->get_main_id() );
 		return $parser->assign_interaction_ids( $document_after_sanitization );
+	}
+
+	/**
+	 * A save that isn't authoring code keeps only code effects whose code matches one of these: the document's
+	 * stored ones, plus what a filter adds from other trusted sources (code the site already runs).
+	 */
+	private function get_trusted_code_effects( $data, $document ): array {
+		$stored = Stored_Code_Effects::collect( $document );
+		$trusted = apply_filters( self::TRUSTED_CODE_EFFECTS_FILTER, $stored, $data, $document );
+
+		return is_array( $trusted ) ? $trusted : $stored;
 	}
 
 	public function handle_interactions_cache( Document $document, $data ) {
