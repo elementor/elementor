@@ -131,6 +131,7 @@ export type CompositeWidgetDefinition = {
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 	insertable?: boolean;
+	parts_editable?: boolean;
 };
 
 export type CompositeWidgetDefinitions = Record< string, CompositeWidgetDefinition >;

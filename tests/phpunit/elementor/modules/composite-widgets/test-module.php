@@ -22,7 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/fixtures/site-definition-fixture.php';
-require_once __DIR__ . '/../components/mocks/mock-pro-license-api.php';
 
 class Test_Module extends Elementor_Test_Base {
 	const ICON_BUTTON_ID = 'elementor/icon-button';
@@ -45,7 +44,7 @@ class Test_Module extends Elementor_Test_Base {
 		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY ] ) );
 
 		$this->assertSame(
-			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY ] ),
+			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY, Module::PARTS_EDITABLE_KEY ] ),
 			array_keys( $icon_button )
 		);
 		$this->assertSame( Icon_Button::KEYWORDS, $icon_button[ Module::EDITOR_KEYWORDS_KEY ] );
@@ -55,6 +54,7 @@ class Test_Module extends Elementor_Test_Base {
 		);
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $icon_button['source'] );
 		$this->assertTrue( $icon_button[ Module::INSERTABLE_KEY ] );
+		$this->assertTrue( $icon_button[ Module::PARTS_EDITABLE_KEY ] );
 		$this->assertSame( [], $settings['elementsPresets'] );
 	}
 
@@ -165,7 +165,6 @@ class Test_Module extends Elementor_Test_Base {
 
 	public function test_editor_settings__flag_archived_site_widgets_as_not_insertable() {
 		// Arrange.
-		\Mock_Pro_License_API::set_license_state( true, false );
 		$this->register_site_widget( true );
 		new Module();
 
@@ -179,11 +178,11 @@ class Test_Module extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @dataProvider site_widget_insertable_provider
+	 * @dataProvider provider_answer_provider
 	 */
-	public function test_editor_settings__flag_site_widgets_insertable_only_with_an_active_license( bool $is_active, bool $is_expired, bool $is_insertable ) {
+	public function test_editor_settings__flag_site_widgets_insertable_unless_the_provider_refuses( ?bool $provider_answer, bool $is_insertable ) {
 		// Arrange.
-		\Mock_Pro_License_API::set_license_state( $is_active, $is_expired );
+		$this->given_filter_answer( Module::CAN_INSERT_FILTER, $provider_answer );
 		$this->register_site_widget();
 		new Module();
 
@@ -197,11 +196,68 @@ class Test_Module extends Elementor_Test_Base {
 	}
 
 	/**
+	 * @dataProvider provider_answer_provider
+	 */
+	public function test_editor_settings__flag_parts_editable_unless_the_provider_refuses( ?bool $provider_answer, bool $is_editable ) {
+		// Arrange.
+		$this->given_filter_answer( Module::CAN_EDIT_PARTS_FILTER, $provider_answer );
+		$this->register_site_widget();
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$this->assertSame( $is_editable, $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ][ Module::PARTS_EDITABLE_KEY ] );
+	}
+
+	public function provider_answer_provider(): array {
+		return [
+			'no provider answer' => [ null, true ],
+			'provider allows' => [ true, true ],
+			'provider refuses' => [ false, false ],
+		];
+	}
+
+	public function test_can_insert__passes_the_definition_to_the_provider_for_code_widgets_too() {
+		// Arrange.
+		$asked_ids = [];
+		add_filter( Module::CAN_INSERT_FILTER, function ( $allowed, array $definition ) use ( &$asked_ids ) {
+			$asked_ids[] = $definition['id'];
+
+			return self::ICON_BUTTON_ID === $definition['id'] ? false : $allowed;
+		}, 10, 2 );
+		$module = new Module();
+
+		// Act.
+		$can_insert = Module::can_insert( $module->get_registry()->get( self::ICON_BUTTON_ID ) );
+
+		// Assert.
+		$this->assertFalse( $can_insert );
+		$this->assertSame( [ self::ICON_BUTTON_ID ], $asked_ids );
+	}
+
+	public function test_can_insert__keeps_archived_definitions_out_whatever_the_provider_says() {
+		// Arrange.
+		add_filter( Module::CAN_INSERT_FILTER, '__return_true' );
+
+		// Act.
+		$can_insert = Module::can_insert( [
+			'id' => Site_Definition_Fixture::WIDGET_ID,
+			'source' => Widget_Definition::SOURCE_SITE,
+			Widgets_Definitions_Registry::ARCHIVED_KEY => true,
+		] );
+
+		// Assert.
+		$this->assertFalse( $can_insert );
+	}
+
+	/**
 	 * @dataProvider site_widget_insertable_provider
 	 */
-	public function test_editor_settings__list_site_widgets_in_the_legacy_panel_disabled_when_not_insertable( bool $is_active, bool $is_expired, bool $is_insertable ) {
+	public function test_editor_settings__list_site_widgets_in_the_legacy_panel_disabled_when_not_insertable( bool $is_insertable ) {
 		// Arrange.
-		\Mock_Pro_License_API::set_license_state( $is_active, $is_expired );
+		$this->given_filter_answer( Module::CAN_INSERT_FILTER, $is_insertable );
 		$this->register_site_widget();
 		new Module();
 
@@ -217,18 +273,22 @@ class Test_Module extends Elementor_Test_Base {
 
 	public function site_widget_insertable_provider(): array {
 		return [
-			'active license' => [ true, false, true ],
-			'expired license' => [ false, true, false ],
-			'no license' => [ false, false, false ],
+			'insertable' => [ true ],
+			'not insertable' => [ false ],
 		];
 	}
 
 	/**
 	 * @dataProvider site_widget_render_provider
 	 */
-	public function test_frontend_render__renders_site_widget_copies_only_with_access( bool $is_active, bool $is_expired, bool $is_copy_rendered ) {
+	public function test_frontend_render__renders_site_widget_copies_only_when_a_provider_registers_them( bool $is_registered, ?bool $provider_answer, bool $is_copy_rendered ) {
 		// Arrange.
-		\Mock_Pro_License_API::set_license_state( $is_active, $is_expired );
+		if ( $is_registered ) {
+			$this->register_site_widget();
+		}
+
+		$this->given_filter_answer( Module::CAN_INSERT_FILTER, $provider_answer );
+		$this->given_filter_answer( Module::CAN_EDIT_PARTS_FILTER, $provider_answer );
 		new Module();
 		$site_copy = $this->create_element( [
 			'id' => 'sitecopy',
@@ -262,9 +322,9 @@ class Test_Module extends Elementor_Test_Base {
 
 	public function site_widget_render_provider(): array {
 		return [
-			'active license' => [ true, false, true ],
-			'expired license' => [ false, true, true ],
-			'no license' => [ false, false, false ],
+			'registered, no provider answer' => [ true, null, true ],
+			'registered, provider refuses new copies and part edits' => [ true, false, true ],
+			'no provider (Pro missing or deactivated)' => [ false, null, false ],
 		];
 	}
 
@@ -325,9 +385,16 @@ class Test_Module extends Elementor_Test_Base {
 	public function tearDown(): void {
 		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
 		Plugin::$instance->editor->set_edit_mode( null );
-		\Mock_Pro_License_API::reset();
+		remove_all_filters( Module::CAN_INSERT_FILTER );
+		remove_all_filters( Module::CAN_EDIT_PARTS_FILTER );
 
 		parent::tearDown();
+	}
+
+	private function given_filter_answer( string $filter, ?bool $answer ): void {
+		if ( null !== $answer ) {
+			add_filter( $filter, fn () => $answer );
+		}
 	}
 
 	private function create_element( array $data ) {

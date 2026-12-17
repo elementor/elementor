@@ -8,7 +8,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
+use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -56,12 +56,24 @@ class Widget_Instance_Expander {
 	}
 
 	/**
-	 * A Pro features discovery error when this instance can't be added: the composition skips it and builds the rest.
+	 * A Pro features discovery error when this instance can't be added: a site widget without its provider, or a
+	 * definition its provider doesn't let be inserted. The composition skips it and builds the rest.
+	 * Unknown and archived ids are left to `expand()`, which reports them as invalid.
 	 */
 	public function get_unavailable_error( array $config ): ?\WP_Error {
 		$widget_id = $config[ self::WIDGET_ID_KEY ] ?? null;
 
-		if ( ! is_string( $widget_id ) || ! Widget_Definition::is_site_namespace( $widget_id ) || Site_Widgets_Access_Controller::can_add_to_page() ) {
+		if ( ! is_string( $widget_id ) || '' === $widget_id ) {
+			return null;
+		}
+
+		$definition = ( $this->get_registry )()->get( $widget_id );
+
+		if ( ! $definition ) {
+			return Widget_Definition::is_site_namespace( $widget_id ) ? Site_Widgets_Pro_Features_Discovery::for_add_to_page() : null;
+		}
+
+		if ( ! empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] ) || Module::can_insert( $definition ) ) {
 			return null;
 		}
 
