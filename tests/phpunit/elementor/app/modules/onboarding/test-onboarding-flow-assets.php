@@ -155,6 +155,19 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		];
 	}
 
+	public function test_supported_variants_are_all_known(): void {
+		// The CDN gate (SUPPORTED_FLOW_VARIANTS) and the sanitizing filter (KNOWN_FLOW_VARIANTS) are separate lists
+		// with separate roles. A variant may only be gated on once it is also known: otherwise the filter would
+		// revalidate it against KNOWN_FLOW_VARIANTS and fall back to Existing, silently undoing the gate.
+		foreach ( Onboarding_Flow_Assets::SUPPORTED_FLOW_VARIANTS as $variant ) {
+			$this->assertContains(
+				$variant,
+				Onboarding_Flow_Assets::KNOWN_FLOW_VARIANTS,
+				"Supported variant '{$variant}' must also be a known variant."
+			);
+		}
+	}
+
 	public function test_partial_flow_config_filter_keeps_cdn_variant(): void {
 		$this->serve_cdn( [
 			'is_active' => true,

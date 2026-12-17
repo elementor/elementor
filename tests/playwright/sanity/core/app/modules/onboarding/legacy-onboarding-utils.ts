@@ -73,8 +73,8 @@ export const realProgressBar = ( page: Page ): Locator =>
 export const progressBarPlaceholder = ( page: Page ): Locator =>
 	page.locator( '.e-onboarding__progress-bar--placeholder' );
 
-// The Website Templates card on Good to go has no title; its body text is unique to it.
-export const WEBSITE_TEMPLATES_CARD_TEXT = 'Choose a professionally-designed template or import your own';
-
+// The Website Templates card on Good to go links to the Kit Library. Match the href, not the copy: the Good to go
+// copy experiment (401) rewrites this card's text at random when enabled, but every variant keeps the kit-library
+// link, so a text match could both miss the card (false green on the negative checks) and flake on the positive one.
 export const websiteTemplatesCard = ( page: Page ): Locator =>
-	stepLocator( page, 'goodToGo' ).locator( 'a.e-onboarding__card', { hasText: WEBSITE_TEMPLATES_CARD_TEXT } );
+	stepLocator( page, 'goodToGo' ).locator( 'a.e-onboarding__card[href*="kit-library"]' );

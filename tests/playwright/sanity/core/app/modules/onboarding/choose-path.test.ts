@@ -120,16 +120,28 @@ test.describe( 'Onboarding Choose Path (legacy wizard) @onboarding', () => {
 	} );
 
 	// Case: the MCP card and the Agent Readiness card link into wp-admin (target _top); check the hrefs, not the pages.
-	test( 'Choose Path cards link to the MCP and Agent Readiness admin pages', async ( { page, context, baseURL } ) => {
-		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_connect', showAgentReady: true } ) );
+	// Both choice variants reach these exits (ED-26800), and the Agent Readiness link carries flow_variant, so cover
+	// both: choice_after_connect reaches Choose Path straight from Account, choice_after_theme reaches it through Hello.
+	for ( const variant of [ 'choice_after_connect', 'choice_after_theme' ] as const ) {
+		test( `Choose Path cards link to the MCP and Agent Readiness admin pages (${ variant })`, async ( { page, context, baseURL } ) => {
+			await openOnboarding( page, context, baseURL, flow( { variant, showAgentReady: true } ) );
 
-		await skipTo( page, 'account', 'choosePath' );
+			if ( 'choice_after_theme' === variant ) {
+				await skipTo( page, 'account', 'hello' );
+				await skipTo( page, 'hello', 'choosePath' );
+			} else {
+				await skipTo( page, 'account', 'choosePath' );
+			}
 
-		await expect( choosePathCard( page, CARD_CONNECT_AI ) ).toHaveAttribute( 'href', /page=elementor-mcp/ );
-		await expect( choosePathCard( page, CARD_CONNECT_AI ) ).toHaveAttribute( 'target', '_top' );
-		await expect( choosePathCard( page, CARD_AGENT_READINESS ) ).toHaveAttribute( 'href', /page=elementor-agents-ready.*source=onboarding.*flow_variant=choice_after_connect/ );
-		await expect( choosePathCard( page, CARD_AGENT_READINESS ) ).toHaveAttribute( 'target', '_top' );
-	} );
+			await expect( choosePathCard( page, CARD_CONNECT_AI ) ).toHaveAttribute( 'href', /page=elementor-mcp/ );
+			await expect( choosePathCard( page, CARD_CONNECT_AI ) ).toHaveAttribute( 'target', '_top' );
+			await expect( choosePathCard( page, CARD_AGENT_READINESS ) ).toHaveAttribute(
+				'href',
+				new RegExp( `page=elementor-agents-ready.*source=onboarding.*flow_variant=${ variant }` ),
+			);
+			await expect( choosePathCard( page, CARD_AGENT_READINESS ) ).toHaveAttribute( 'target', '_top' );
+		} );
+	}
 
 	// Case: Back across the whole choice_after_connect flow, all the way to Account; Account has no Back.
 	test( 'choice_after_connect: Back walks every step back to Account', async ( { page, context, baseURL } ) => {
