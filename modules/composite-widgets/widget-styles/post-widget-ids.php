@@ -98,17 +98,36 @@ class Post_Widget_Ids {
 		}
 	}
 
+	/**
+	 * For element data read from somewhere other than the post's document, like a meta value being written.
+	 *
+	 * @return string[]
+	 */
+	public static function collect_from_elements( array $elements ): array {
+		$widget_ids = [];
+
+		Plugin::$instance->db->iterate_data( $elements, function ( $element_data ) use ( &$widget_ids ) {
+			self::add_widget_id( $widget_ids, $element_data );
+		} );
+
+		return array_keys( $widget_ids );
+	}
+
 	private function collect( string $post_id ): array {
 		$widget_ids = [];
 
 		Utils::traverse_post_elements( $post_id, function ( $element_data ) use ( &$widget_ids ) {
-			$widget_marker = Widget_Markers::sanitize_widget( $element_data[ Widget_Markers::WIDGET_KEY ] ?? null );
-
-			if ( ! empty( $widget_marker ) ) {
-				$widget_ids[ $widget_marker['id'] ] = true;
-			}
+			self::add_widget_id( $widget_ids, $element_data );
 		} );
 
 		return array_keys( $widget_ids );
+	}
+
+	private static function add_widget_id( array &$widget_ids, array $element_data ): void {
+		$widget_marker = Widget_Markers::sanitize_widget( $element_data[ Widget_Markers::WIDGET_KEY ] ?? null );
+
+		if ( ! empty( $widget_marker ) ) {
+			$widget_ids[ $widget_marker['id'] ] = true;
+		}
 	}
 }
