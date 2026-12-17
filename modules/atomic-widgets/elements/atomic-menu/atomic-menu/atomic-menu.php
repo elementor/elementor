@@ -469,11 +469,8 @@ class Atomic_Menu extends Atomic_Element_Base {
 	 * Replaces the empty after_render() from Has_Element_Template. Calling the parent would print a second closing tag for the nav.
 	 */
 	public function after_render() {
-		$source = self::get_current_bootstrap_source();
-
-		if ( $source ) {
-			wp_print_inline_script_tag( $source );
-		}
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The tag is built by wp_get_inline_script_tag().
+		echo self::get_current_bootstrap_script();
 	}
 
 	private static function get_current_bootstrap_source(): string {

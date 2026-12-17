@@ -187,7 +187,9 @@
 
 	function refreshAncestors( menu ) {
 		Array.from( menu.querySelectorAll( ITEM_SELECTOR + '.' + ANCESTOR_CLASS ) ).forEach( function( item ) {
-			item.classList.remove( ANCESTOR_CLASS );
+			if ( item.closest( MENU_SELECTOR ) === menu ) {
+				item.classList.remove( ANCESTOR_CLASS );
+			}
 		} );
 
 		Array.from( menu.querySelectorAll( CURRENT_SOURCE_SELECTOR ) ).forEach( function( link ) {
@@ -217,7 +219,7 @@
 	}
 
 	function getAnchorGroups( links, pageUrl ) {
-		var groups = {};
+		var groups = Object.create( null );
 
 		links.forEach( function( link ) {
 			var anchorId = getAnchorId( link.getAttribute( 'href' ), pageUrl );
@@ -234,6 +236,8 @@
 	// scroll to a hash late or not at all, and the visitor may scroll meanwhile, so the links follow whether their targets are in the active zone.
 	function followAnchorTargets( menu, groups, pageLinks ) {
 		var isDone = false;
+
+		var lastKey = null;
 
 		var sync = function() {
 			var activeLinks = [];
@@ -269,6 +273,15 @@
 				activeLinks = [];
 			}
 
+			var key = activeLinks.map( function( link ) {
+				return Array.prototype.indexOf.call( menu.querySelectorAll( 'a[href]' ), link );
+			} ).join( ',' );
+
+			if ( key === lastKey ) {
+				return;
+			}
+
+			lastKey = key;
 			activeLinks.forEach( markHashLink );
 			inactiveLinks.forEach( unmarkLink );
 			pageLinks.forEach( activeLinks.length ? unmarkLink : markPageLink );
@@ -278,37 +291,37 @@
 		var frame = function() {
 			sync();
 
-			if ( isDone || 'complete' === document.readyState ) {
+			if ( isDone || 'loading' !== document.readyState ) {
 				return;
 			}
 
 			window.requestAnimationFrame( frame );
 		};
 
-		var syncAfterLoad = function() {
+		var syncSoon = function() {
 			setTimeout( sync, 0 );
 		};
 
-		var onHashChange = function() {
-			Object.keys( groups ).forEach( function( anchorId ) {
-				groups[ anchorId ].forEach( unmarkLink );
-			} );
-			refreshAncestors( menu );
-			detach();
+		var onCurrentChange = function( event ) {
+			if ( event.target === menu ) {
+				detach();
+			}
 		};
 
 		var detach = function() {
 			isDone = true;
-			window.removeEventListener( 'load', syncAfterLoad );
+			document.removeEventListener( 'DOMContentLoaded', syncSoon );
+			window.removeEventListener( 'load', syncSoon );
 			window.removeEventListener( 'scroll', sync );
-			window.removeEventListener( 'hashchange', onHashChange );
-			menu.removeEventListener( CURRENT_CHANGE_EVENT, detach );
+			window.removeEventListener( 'hashchange', syncSoon );
+			menu.removeEventListener( CURRENT_CHANGE_EVENT, onCurrentChange );
 		};
 
 		window.addEventListener( 'scroll', sync, { passive: true } );
-		window.addEventListener( 'load', syncAfterLoad );
-		window.addEventListener( 'hashchange', onHashChange );
-		menu.addEventListener( CURRENT_CHANGE_EVENT, detach );
+		document.addEventListener( 'DOMContentLoaded', syncSoon );
+		window.addEventListener( 'load', syncSoon );
+		window.addEventListener( 'hashchange', syncSoon );
+		menu.addEventListener( CURRENT_CHANGE_EVENT, onCurrentChange );
 		frame();
 	}
 
