@@ -79,6 +79,14 @@ const atomic = ( scope: string, context: AngieAgentContext ): AngiePrompt =>
 const classic = ( request: string, context: AngieAgentContext ): AngiePrompt =>
 	withContext( request, 'classic', context );
 
+/**
+ * Agents may guess when a read comes back empty, e.g. text that is still the widget's default value.
+ *
+ * @param what - What to read, e.g. "text" or "custom CSS".
+ */
+const readFirst = ( what: string ): string =>
+	`Read the current ${ what } first. If it comes back empty or you can't read it, ask the user what it is instead of guessing.`;
+
 const joinInstructions = ( ...lines: Array< string | false | undefined > ): string =>
 	lines.filter( ( line ): line is string => Boolean( line ) ).join( '\n' );
 
@@ -122,8 +130,10 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 			entryPoint: 'atomic-class-selector',
 			elementId,
 			classLabel: safeLabel,
-			instructions:
-				'This is a global class: changing it changes every element that uses it. If the user only wants to change this element, suggest a local style instead.',
+			instructions: joinInstructions(
+				readFirst( 'class styles' ),
+				'This is a global class: changing it changes every element that uses it. If the user only wants to change this element, suggest a local style instead.'
+			),
 		} );
 	},
 	componentInstance: ( { componentId, elementId }: ComponentInstanceHeaderProps ) =>
@@ -163,7 +173,7 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 		atomic( `Edit the custom CSS of ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-custom-css',
 			elementId,
-			instructions: 'Change only the custom CSS of this element.',
+			instructions: joinInstructions( readFirst( 'custom CSS' ), 'Change only the custom CSS of this element.' ),
 		} ),
 	defaultStylesManager: () =>
 		atomic( 'Help me with my default styles.', {
@@ -181,7 +191,10 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 		atomic( `Add or edit interactions on ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-interactions',
 			elementId,
-			instructions: 'Change only the interactions of this element.',
+			instructions: joinInstructions(
+				readFirst( 'interactions' ),
+				'Change only the interactions of this element.'
+			),
 		} ),
 	namedImage: ( elementId: string, bind: string ) => {
 		const safeBind = sanitizeAngiePromptQuotedLabel( bind );
@@ -206,15 +219,19 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 		atomic( `Edit the styles of ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-style-tab',
 			elementId,
-			instructions:
-				'Change only the local styles of this element. Do not change global classes or variables unless the user asks.',
+			instructions: joinInstructions(
+				readFirst( 'styles' ),
+				'Change only the local styles of this element. Do not change global classes or variables unless the user asks.'
+			),
 		} ),
 	text: ( elementId: string ) =>
 		atomic( `Edit the text in ${ describeElement( elementId ) }.`, {
 			entryPoint: 'atomic-text',
 			elementId,
-			instructions:
-				'Change only the text of this element. Keep its styles and structure unless the user asks otherwise.',
+			instructions: joinInstructions(
+				readFirst( 'text' ),
+				'Change only the text of this element. Keep its styles and structure unless the user asks otherwise.'
+			),
 		} ),
 	variableForm: ( { variableType, variableId, label }: VariableFormHeaderProps ) => {
 		const safeLabel = label ? sanitizeAngiePromptQuotedLabel( label ) : '';
@@ -287,7 +304,7 @@ export const buildAngieV3ExcerptPrompt = ( {
 			elementId,
 			controlName,
 			instructions: hasValue
-				? 'The excerpt control has text. Improve or rewrite it.'
+				? joinInstructions( readFirst( 'excerpt' ), 'Then improve or rewrite it.' )
 				: 'The excerpt control is empty. Write an excerpt based on the page content.',
 		}
 	);
@@ -322,7 +339,10 @@ export const buildAngieV3TextPrompt = ( {
 		controlType,
 		instructions: joinInstructions(
 			hasValue
-				? 'The control has text. Improve, edit, change its tone, or translate it, as the user asks.'
+				? joinInstructions(
+						readFirst( 'text with v3-text-control' ),
+						'Then improve, edit, change its tone, or translate it, as the user asks.'
+				  )
 				: 'The control is empty. Write new text for it.',
 			'Use only v3-text-control to read or set this control value.'
 		),

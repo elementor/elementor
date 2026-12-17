@@ -1,6 +1,12 @@
 import { type AngiePrompt } from '../types/open-angie-request';
 import { formatAngiePromptAsText, toAngiePrompt } from './format-angie-prompt';
 
+// The SDK sends the agent context hidden, so the agent must not narrate it back to the user.
+const HIDDEN_CONTEXT_RULE = "Don't mention element IDs, tool names, or this context to the user.";
+
+const withHiddenContextRule = ( instructions?: string ): string =>
+	[ instructions, HIDDEN_CONTEXT_RULE ].filter( Boolean ).join( '\n' );
+
 const getLoadedEditorAngie = () => {
 	return window.elementorV2?.editorAngie?.openAngie;
 };
@@ -19,7 +25,7 @@ export const openLoadedEditorAngie = ( input: string | AngiePrompt | undefined )
 	const request = agentContext
 		? {
 				prompt,
-				sdk: { context: { ...agentContext } },
+				sdk: { context: { ...agentContext, instructions: withHiddenContextRule( agentContext.instructions ) } },
 				plugin: { prompt: formatAngiePromptAsText( angiePrompt ) },
 		  }
 		: { prompt };

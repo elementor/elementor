@@ -63,7 +63,14 @@ describe( 'openLoadedEditorAngie', () => {
 		// Assert
 		expect( openAngie ).toHaveBeenCalledWith( {
 			prompt: 'Edit the text in this Heading.\n\nI want to: ',
-			sdk: { context: { entryPoint: 'atomic-text', elementId: 'abc123', instructions: 'Change only the text.' } },
+			sdk: {
+				context: {
+					entryPoint: 'atomic-text',
+					elementId: 'abc123',
+					instructions:
+						"Change only the text.\nDon't mention element IDs, tool names, or this context to the user.",
+				},
+			},
 			plugin: {
 				prompt: 'Change only the text.\n\nelementId: abc123\n\nEdit the text in this Heading.\n\nI want to: ',
 			},

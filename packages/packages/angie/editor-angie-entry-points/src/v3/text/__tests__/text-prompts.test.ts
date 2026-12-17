@@ -28,6 +28,7 @@ describe( 'buildAngieV3TextPrompt', () => {
 			instructions: expect.stringContaining( 'Use only v3-text-control' ),
 		} );
 		expect( agentContext?.instructions ).toContain( 'change its tone' );
+		expect( agentContext?.instructions ).toContain( 'Read the current text with v3-text-control first.' );
 		expect( JSON.stringify( { prompt, agentContext } ) ).not.toContain( 'Hello' );
 	} );
 

@@ -29,6 +29,24 @@ describe( 'ANGIE_PROMPTS', () => {
 		} );
 	} );
 
+	it.each( [
+		[ 'text', () => ANGIE_PROMPTS.text( ELEMENT_ID ), 'Read the current text first.' ],
+		[
+			'custom CSS',
+			() => ANGIE_PROMPTS.customCss( { elementId: ELEMENT_ID } ),
+			'Read the current custom CSS first.',
+		],
+		[ 'styles', () => ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ), 'Read the current styles first.' ],
+		[ 'class', () => ANGIE_PROMPTS.classSelector( ELEMENT_ID, 'hero' ), 'Read the current class styles first.' ],
+	] )( 'tells the agent to read the current %s before changing it, and not to guess', ( _, build, readLine ) => {
+		// Act
+		const { agentContext } = build();
+
+		// Assert
+		expect( agentContext?.instructions ).toContain( readLine );
+		expect( agentContext?.instructions ).toContain( 'ask the user what it is instead of guessing' );
+	} );
+
 	it( 'falls back to "this element" when the element type has no label', () => {
 		// Arrange
 		jest.mocked( getElementLabel ).mockImplementation( () => {
