@@ -667,12 +667,25 @@ abstract class Base_App {
 		?>
 		<script>
 			if ( opener && opener !== window ) {
-				opener.jQuery( 'body' ).trigger(
-					'elementor/connect/success/<?php echo esc_attr( Utils::get_super_global_value( $_REQUEST, 'callback_id' ) ); //phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verification is not required here. ?>',
-					<?php echo wp_json_encode( $data ); ?>
-				);
+				try {
+					opener.jQuery( 'body' ).trigger(
+						'elementor/connect/success/<?php echo esc_attr( Utils::get_super_global_value( $_REQUEST, 'callback_id' ) ); //phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verification is not required here. ?>',
+						<?php echo wp_json_encode( $data ); ?>
+					);
 
-				opener.dispatchEvent( new CustomEvent( 'elementor/connect/success', { detail: <?php echo wp_json_encode( $data ); ?> } ) );
+					opener.dispatchEvent( new CustomEvent( 'elementor/connect/success', { detail: <?php echo wp_json_encode( $data ); ?> } ) );
+				} catch ( e ) {
+					// Fallback to postMessage when direct opener access is blocked.
+				}
+
+				opener.postMessage(
+					{
+						type: 'elementor/connect/success',
+						callbackId: '<?php echo esc_attr( Utils::get_super_global_value( $_REQUEST, 'callback_id' ) ); //phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verification is not required here. ?>',
+						detail: <?php echo wp_json_encode( $data ); ?>,
+					},
+					window.location.origin
+				);
 
 				window.close();
 				opener.focus();
