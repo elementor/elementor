@@ -9,6 +9,7 @@ use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Components\Non_Atomic_Widget_Validator;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\AtomicWidgets\PropTypes\Classes_Prop_Type;
 use Elementor\Modules\Mcp\Abilities\Manage_Component_Ability;
@@ -341,74 +342,88 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 	}
 
 	public function test_create__from_source_regenerates_local_style_ids_without_changing_source() {
-		// Arrange
-		$this->act_as_admin();
-		Mock_Pro_License_API::set_license_state( true );
-		$post_id = $this->create_real_document();
-		$parent_style_id = 'e-source-container-id-parent-style';
-		$child_style_id = 'e-source-heading-id-child-style';
-		$this->given_document_with_elements( $post_id, [
-			[
-				'id' => 'source-container-id',
-				'elType' => 'e-flexbox',
-				'settings' => [
-					'classes' => Classes_Prop_Type::generate( [ $parent_style_id ] ),
-				],
-				'styles' => [
-					$parent_style_id => [
-						'id' => $parent_style_id,
-						'type' => 'class',
-						'label' => 'local',
-						'variants' => [],
+		$this->with_interactions_active( function () {
+			// Arrange
+			$this->act_as_admin();
+			Mock_Pro_License_API::set_license_state( true );
+			$post_id = $this->create_real_document();
+			$parent_style_id = 'e-source-container-id-parent-style';
+			$child_style_id = 'e-source-heading-id-child-style';
+			$child_interaction_id = 'e-source-heading-id-interaction';
+			$this->given_document_with_elements( $post_id, [
+				[
+					'id' => 'source-container-id',
+					'elType' => 'e-flexbox',
+					'settings' => [
+						'classes' => Classes_Prop_Type::generate( [ $parent_style_id ] ),
 					],
-				],
-				'elements' => [
-					[
-						'id' => 'source-heading-id',
-						'elType' => 'widget',
-						'widgetType' => 'e-heading',
-						'settings' => [
-							'classes' => Classes_Prop_Type::generate( [ $child_style_id ] ),
+					'styles' => [
+						$parent_style_id => [
+							'id' => $parent_style_id,
+							'type' => 'class',
+							'label' => 'local',
+							'variants' => [],
 						],
-						'styles' => [
-							$child_style_id => [
-								'id' => $child_style_id,
-								'type' => 'class',
-								'label' => 'local',
-								'variants' => [],
+					],
+					'elements' => [
+						[
+							'id' => 'source-heading-id',
+							'elType' => 'widget',
+							'widgetType' => 'e-heading',
+							'settings' => [
+								'classes' => Classes_Prop_Type::generate( [ $child_style_id ] ),
 							],
+							'styles' => [
+								$child_style_id => [
+									'id' => $child_style_id,
+									'type' => 'class',
+									'label' => 'local',
+									'variants' => [],
+								],
+							],
+							'interactions' => $this->stored_interactions_envelope( $child_interaction_id ),
+							'elements' => [],
 						],
-						'elements' => [],
 					],
 				],
-			],
-		] );
-		$source_elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
-		$source_style_ids = $this->collect_style_ids_from_tree( $source_elements );
-		$this->assertSame( [ $parent_style_id, $child_style_id ], $source_style_ids );
+			] );
+			$source_elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+			$source_style_ids = $this->collect_style_ids_from_tree( $source_elements );
+			$source_interaction_ids = $this->collect_interaction_ids_from_tree( $source_elements );
+			$this->assertSame( [ $parent_style_id, $child_style_id ], $source_style_ids );
+			$this->assertSame( [ $child_interaction_id ], $source_interaction_ids );
 
-		$ability = new Manage_Component_Ability();
+			$ability = new Manage_Component_Ability();
 
-		// Act
-		$result = $ability->execute( [
-			'action' => 'create',
-			'title' => 'Styled Hero From Source',
-			'source_post_id' => $post_id,
-			'element_id' => 'source-container-id',
-		] );
+			// Act
+			$result = $ability->execute( [
+				'action' => 'create',
+				'title' => 'Styled Hero From Source',
+				'source_post_id' => $post_id,
+				'element_id' => 'source-container-id',
+			] );
 
-		// Assert
-		$this->assertIsArray( $result, 'Expected success array but got: ' . $this->error_message( $result ) );
-		$component_elements = ( new Components_Repository() )->get( $result['component_id'], false )->get_elements_data();
-		$component_style_ids = $this->collect_style_ids_from_tree( $component_elements );
-		$this->assertCount( 2, $component_style_ids );
-		$this->assertEmpty(
-			array_intersect( $source_style_ids, $component_style_ids ),
-			'Component must not reuse the source document local style ids.'
-		);
-		$this->assert_local_style_references_match_styles( $component_elements );
-		$source_elements_after = Plugin::$instance->documents->get( $post_id )->get_elements_data();
-		$this->assertSame( $source_style_ids, $this->collect_style_ids_from_tree( $source_elements_after ) );
+			// Assert
+			$this->assertIsArray( $result, 'Expected success array but got: ' . $this->error_message( $result ) );
+			$component_elements = ( new Components_Repository() )->get( $result['component_id'], false )->get_elements_data();
+			$component_style_ids = $this->collect_style_ids_from_tree( $component_elements );
+			$component_interaction_ids = $this->collect_interaction_ids_from_tree( $component_elements );
+			$this->assertCount( 2, $component_style_ids );
+			$this->assertEmpty(
+				array_intersect( $source_style_ids, $component_style_ids ),
+				'Component must not reuse the source document local style ids.'
+			);
+			$this->assert_local_style_references_match_styles( $component_elements );
+			$this->assertCount( 1, $component_interaction_ids );
+			$this->assertNotSame(
+				$source_interaction_ids,
+				$component_interaction_ids,
+				'Component must not reuse the source document interaction ids.'
+			);
+			$source_elements_after = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+			$this->assertSame( $source_style_ids, $this->collect_style_ids_from_tree( $source_elements_after ) );
+			$this->assertSame( $source_interaction_ids, $this->collect_interaction_ids_from_tree( $source_elements_after ) );
+		} );
 	}
 
 	public function test_create__keeps_widget_at_component_root_unwrapped() {
@@ -932,6 +947,48 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 		}
 
 		return $ids;
+	}
+
+	/**
+	 * @param array[] $elements
+	 *
+	 * @return string[]
+	 */
+	private function collect_interaction_ids_from_tree( array $elements ): array {
+		$ids = [];
+		foreach ( $elements as $element ) {
+			$interactions = $element['interactions'] ?? null;
+			if ( is_string( $interactions ) ) {
+				$interactions = json_decode( $interactions, true );
+			}
+			if ( ! empty( $interactions['items'] ) && is_array( $interactions['items'] ) ) {
+				foreach ( $interactions['items'] as $item ) {
+					$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+					if ( is_string( $interaction_id ) ) {
+						$ids[] = $interaction_id;
+					}
+				}
+			}
+			if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$ids = array_merge( $ids, $this->collect_interaction_ids_from_tree( $element['elements'] ) );
+			}
+		}
+
+		return $ids;
+	}
+
+	private function stored_interactions_envelope( string $interaction_id ): array {
+		$node = [];
+		$index = [ 'node' => &$node ];
+
+		( new Interactions_Applier() )->apply( $index, [ 'node' => [ $this->valid_interaction() ] ] );
+
+		$node['interactions']['items'][0]['value']['interaction_id'] = [
+			'$$type' => 'string',
+			'value' => $interaction_id,
+		];
+
+		return $node['interactions'];
 	}
 
 	/**
