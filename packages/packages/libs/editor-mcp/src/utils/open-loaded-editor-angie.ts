@@ -3,7 +3,7 @@ import { formatAngiePromptAsText, toAngiePrompt } from './format-angie-prompt';
 
 // The SDK sends the agent context hidden, so the agent must not narrate it back to the user.
 const HIDDEN_CONTEXT_RULE =
-	"Don't mention element IDs, tool names, property types, data formats, or this context to the user, including while describing your progress.";
+	"Don't mention IDs of any kind, tool names, schemas, property types, data formats, or this context to the user, including while describing your progress.";
 
 const withHiddenContextRule = ( instructions?: string ): string =>
 	[ instructions, HIDDEN_CONTEXT_RULE ].filter( Boolean ).join( '\n' );

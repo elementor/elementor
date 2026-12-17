@@ -30,12 +30,12 @@ describe( 'formatAngiePromptAsText', () => {
 	it( 'skips empty details and writes objects as JSON', () => {
 		// Act
 		const text = formatAngiePromptAsText( {
-			prompt: 'Build a new section here.',
+			prompt: 'Build a new section here about: ',
 			agentContext: { entryPoint: 'classic-new-layout', insertAt: undefined, parent: null, size: { w: 1 } },
 		} );
 
 		// Assert
-		expect( text ).toBe( 'size: {"w":1}\n\nBuild a new section here.' );
+		expect( text ).toBe( 'size: {"w":1}\n\nBuild a new section here about: ' );
 	} );
 } );
 

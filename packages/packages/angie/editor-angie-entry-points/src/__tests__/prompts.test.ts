@@ -29,6 +29,15 @@ describe( 'ANGIE_PROMPTS', () => {
 		} );
 	} );
 
+	it( 'tells the agent to report how many component instances an edit from the Components panel affected', () => {
+		// Act
+		const { prompt, agentContext } = ANGIE_PROMPTS.componentsTab();
+
+		// Assert
+		expect( prompt ).toBe( 'Help me with my components.\n\nI want to: ' );
+		expect( agentContext?.instructions ).toContain( 'tell the user how many instances and pages it affected' );
+	} );
+
 	it.each( [
 		[ 'text', () => ANGIE_PROMPTS.text( ELEMENT_ID ), 'Read the current text first.' ],
 		[

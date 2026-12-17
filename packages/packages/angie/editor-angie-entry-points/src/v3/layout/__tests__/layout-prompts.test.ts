@@ -14,7 +14,7 @@ describe( 'buildAngieV3LayoutPrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toBe( 'Build a new section here.' );
+		expect( prompt ).toBe( 'Build a new section here about: ' );
 		expect( agentContext ).toEqual( {
 			entryPoint: 'classic-new-layout',
 			editor: 'classic',

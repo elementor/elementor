@@ -142,13 +142,13 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 			componentId,
 			instanceElementId: elementId,
 			instructions:
-				'Editing the component changes every instance of it. If the user only wants to change this instance, change its overridable properties instead.',
+				'Editing the component changes every instance of it. If the user only wants to change this instance, change its overridable properties instead. If you change the component, tell the user how many instances and pages it affected.',
 		} ),
 	componentsTab: () =>
 		atomic( 'Help me with my components.', {
 			entryPoint: 'atomic-components-tab',
 			instructions:
-				'The user opened this from the Components panel. They may want to create, find, or edit a component.',
+				'The user opened this from the Components panel. They may want to create, find, or edit a component. Editing a component changes every instance of it. Make the change without asking first, then tell the user how many instances and pages it affected, and offer to change only one instance instead.',
 		} ),
 	controlHeader: ( { elementId, controlType, bind, path }: ControlHeaderPromptParams ) => {
 		if ( 'inline-editing' === controlType ) {
@@ -486,7 +486,7 @@ export const buildAngieV3LayoutPrompt = ( {
 			);
 		case 'new-layout':
 		default:
-			return classic( 'Build a new section here.', {
+			return classic( 'Build a new section here about: ', {
 				entryPoint: 'classic-new-layout',
 				...placement,
 				instructions: positionInstruction,
