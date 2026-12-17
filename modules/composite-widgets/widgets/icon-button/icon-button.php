@@ -30,6 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Icon_Button {
 	const ID = 'elementor/icon-button';
+	const KEYWORDS = [ 'button', 'icon', 'cta', 'link', 'click' ];
 	const DESKTOP = 'desktop';
 	const INHERIT = 'inherit';
 	const CURRENT_COLOR = 'currentColor';
@@ -48,7 +49,7 @@ class Icon_Button {
 		return Widget_Definition::make( self::ID )
 			->title( __( 'Icon button', 'elementor' ) )
 			->description( __( 'Button with a text label and an icon.', 'elementor' ) )
-			->icon( 'eicon-button' )
+			->icon( 'eicon-icon-button' )
 			->category( 'v4-elements' )
 			->detachable( true )
 			->template( self::template() )

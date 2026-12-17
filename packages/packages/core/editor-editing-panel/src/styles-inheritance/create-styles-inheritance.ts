@@ -9,7 +9,7 @@ import {
 import { type BreakpointNode } from '@elementor/editor-responsive';
 import { type StyleDefinition } from '@elementor/editor-styles';
 
-import { getProviderByStyleId } from '../contexts/style-context';
+import { getProviderKeysByStyleId } from '../contexts/style-context';
 import { createSnapshotsManager } from './create-snapshots-manager';
 import { type BreakpointsStatesStyles, type StyleInheritanceMetaProps, type StylesInheritanceAPI } from './types';
 import { getBreakpointKey, getStateKey } from './utils';
@@ -50,9 +50,10 @@ export function createStylesInheritance(
 
 function buildStyleVariantsByMetaMapping( styleDefs: StyleDefinition[] ): BreakpointsStatesStyles {
 	const breakpointStateSlots: BreakpointsStatesStyles = {};
+	const providerKeys = getProviderKeysByStyleId( styleDefs.map( ( { id } ) => id ) );
 
 	styleDefs.forEach( ( styleDef ) => {
-		const provider = getProviderByStyleId( styleDef.id )?.getKey() ?? null;
+		const provider = providerKeys.get( styleDef.id ) ?? null;
 
 		// iterate over each style definition's variants and place them in the corresponding breakpoint's base or state styles
 		styleDef.variants.forEach( ( variant ) => {

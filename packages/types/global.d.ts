@@ -140,6 +140,7 @@ declare global {
 				angie?: {
 					autoShow?: boolean;
 				};
+				settings_page_link?: string;
 				widgetCreation?: {
 					canCreateWidget?: boolean;
 				};

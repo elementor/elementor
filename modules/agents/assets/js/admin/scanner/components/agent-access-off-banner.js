@@ -5,6 +5,7 @@ import CircularProgress from '@elementor/ui/CircularProgress';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { TARGET_LOCATION_AGENT_ACCESS_OFF_BANNER, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
 import { SCANNER_COLORS } from '../scanner-constants';
 import { useNextScanLabel } from './rescan-control';
 import { scannerButtonSx } from './scanner-button-sx';
@@ -41,7 +42,7 @@ export const AgentAccessOffBanner = ( {
 						variant="outlined"
 						color="secondary"
 						size="small"
-						onClick={ onRescan }
+						onClick={ () => onRescan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_AGENT_ACCESS_OFF_BANNER } ) }
 						disabled={ isRescanDisabled }
 						startIcon={ <ReloadIcon /> }
 					>

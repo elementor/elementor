@@ -5,6 +5,7 @@ import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { TARGET_LOCATION_FLOATING_BAR, TARGET_NAME_CHECK_MY_SITE } from '../../analytics/agent-ready-events';
 import { SCANNER_COLORS, SCANNER_LAYOUT } from '../scanner-constants';
 import { useNextScanLabel } from './rescan-control';
 
@@ -39,7 +40,7 @@ export const FloatingCheckBar = ( { retryAt, onCheck } ) => {
 					variant="contained"
 					color="primary"
 					size="small"
-					onClick={ onCheck }
+					onClick={ () => onCheck( { targetName: TARGET_NAME_CHECK_MY_SITE, targetLocation: TARGET_LOCATION_FLOATING_BAR } ) }
 					disabled={ isCoolingDown }
 				>
 					{ isCoolingDown ? nextScanLabel : __( 'Check my site', 'elementor' ) }

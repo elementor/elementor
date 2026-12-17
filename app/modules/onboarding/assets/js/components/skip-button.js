@@ -17,6 +17,7 @@ export default function SkipButton( props ) {
 			updateState( mutatedState );
 
 			if ( state.nextStep ) {
+				OnboardingEventTracking.trackBypassIfNeeded( state.currentStep, state.nextStep );
 				navigate( 'onboarding/' + state.nextStep );
 			}
 		},
@@ -35,7 +36,7 @@ export default function SkipButton( props ) {
 
 		OnboardingEventTracking.trackStepAction( stepNumber, 'skipped' );
 		OnboardingEventTracking.sendStepEndState( stepNumber );
-		OnboardingEventTracking.sendEventOrStore( 'SKIP', { currentStep: stepNumber } );
+		OnboardingEventTracking.sendEventOrStore( 'SKIP', { currentStep: null === stepNumber ? state.currentStep : stepNumber } );
 
 		if ( 4 === stepNumber ) {
 			OnboardingEventTracking.sendEventOrStore( 'EXIT', {
