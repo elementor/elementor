@@ -19,6 +19,10 @@ const mockSdk = {
 	triggerAngie: jest.fn( () => Promise.resolve() ),
 };
 
+jest.mock( '@elementor/editor-angie-sdk', () => ( {
+	fetchAngieSessionToken: jest.fn(),
+} ), { virtual: true } );
+
 jest.mock( '@elementor-external/angie-sdk', () => ( {
 	ANGIE_SIDEBAR_STATE_OPEN: 'open',
 	AngieMcpSdk: jest.fn( () => mockSdk ),
@@ -190,6 +194,13 @@ describe( 'openAngieWithPrompt', () => {
 		expect( mockSdk.loadSidebarV2 ).toHaveBeenCalledWith( expect.objectContaining( {
 			host: { instanceId: 'elementor-ai-sidebar' },
 			container: expect.objectContaining( { create: true, layout: 'sidebar' } ),
+			callbacks: expect.objectContaining( { onClose: expect.any( Function ) } ),
+			widgetConfig: expect.objectContaining( {
+				closeButton: 'close',
+				modeSwitcher: { default: 'agent', enabled: false },
+				promptLibrary: { enabled: false },
+				userProfileMenu: { enabled: false },
+			} ),
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledWith( expect.objectContaining( { prompt: PROMPT } ) );
