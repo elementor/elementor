@@ -1,6 +1,7 @@
 name: Enhanced PR Review
 
 on:
+  merge_group:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
@@ -11,7 +12,7 @@ jobs:
   check-label:
     name: Check Auto-Reviewed Label
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && startsWith(github.repository, 'elementor/')
     outputs:
       should_skip: ${{ steps.check.outputs.should_skip == 'true' || steps.filter.outputs.reviewable == 'false' }}
     permissions:
