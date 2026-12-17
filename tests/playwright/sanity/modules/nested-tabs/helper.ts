@@ -92,7 +92,7 @@ export async function deleteItemFromRepeater( editor: EditorPage, widgetID: stri
 	const nestedItemContent = editor.getPreviewFrame().locator( `.elementor-element-${ widgetID } .e-n-tabs-content > .e-con` );
 	const initialCount = await nestedItemTitle.count();
 
-	await editor.page.locator( locators.repeaterDeleteButton ).last().click();
+	await editor.page.locator( locators.repeaterDeleteButton ).last().click( { noWaitAfter: true } );
 	await editor.getPreviewFrame().locator( `.elementor-element-${ widgetID }` ).waitFor();
 
 	await expect.soft( nestedItemTitle ).toHaveCount( initialCount - 1 );
@@ -108,7 +108,7 @@ export async function addItemFromRepeater( editor: EditorPage, widgetID: string 
 		numberOfContents = await nestedItemContent.count();
 
 	// Act
-	await addItemButton.click( { force: true } );
+	await addItemButton.click( { force: true, noWaitAfter: true } );
 
 	await editor.getPreviewFrame().locator( `.elementor-element-${ widgetID }` ).waitFor();
 
@@ -125,7 +125,7 @@ export async function cloneItemFromRepeater( editor: EditorPage, widgetID: strin
 		numberOfContents = await nestedItemContent.count(),
 		cloneItemButton = editor.page.locator( locators.repeaterCloneButton ).nth( position );
 
-	await cloneItemButton.click( { force: true } );
+	await cloneItemButton.click( { force: true, noWaitAfter: true } );
 	await editor.getPreviewFrame().locator( `.elementor-element-${ widgetID }` ).waitFor();
 
 	const currentTitle = nestedItemTitle.nth( position ),
