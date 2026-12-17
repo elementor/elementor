@@ -60,6 +60,7 @@ test.describe( 'Styleguide Preview tests @styleguide_image_link', () => {
 		// Act 1.
 		await page.locator( '#elementor-panel-header-kit-back' ).click();
 		await styleguideSaveChanges( page );
+		await page.locator( 'input[data-setting="colors_enable_styleguide_preview"]' ).waitFor( { state: 'hidden', timeout: timeouts.longAction } );
 
 		// Assert 1.
 		await expect( styleguidePreviewDialog ).toBeHidden( { timeout: timeouts.heavyAction } );
@@ -294,17 +295,22 @@ async function isStyleguidePreviewUserPreferencesEnabled( page: Page ) {
 }
 
 async function styleguideSaveChanges( page: Page ) {
-	for ( const dialog of await page.locator( '.dialog-confirm-widget-content' ).all() ) {
-		if ( ! await dialog.isVisible() ) {
-			continue;
-		}
+	const saveChangesDialog = page.locator( '.dialog-confirm-widget-content' ).filter( {
+		has: page.locator( '.dialog-header', { hasText: 'Save Changes' } ),
+	} );
+	const saveButton = saveChangesDialog.locator( '.dialog-button:has-text("Save")' );
 
-		const dialogHeader = dialog.locator( '.dialog-header' );
-		if ( ! await dialogHeader.count() || ! ( await dialogHeader.innerText() ).includes( 'Save Changes' ) ) {
-			continue;
-		}
+	const hasSaveDialog = await saveButton.waitFor( { state: 'visible', timeout: timeouts.action } )
+		.then( () => true )
+		.catch( () => false );
 
-		const saveButton = dialog.locator( '.dialog-button:has-text("Save")' );
-		await saveButton.click();
+	if ( ! hasSaveDialog ) {
+		return;
 	}
+
+	await Promise.all( [
+		page.waitForResponse( ( response ) => response.url().includes( '/wp-admin/admin-ajax.php' ) && response.ok() ),
+		saveButton.click(),
+	] );
+	await saveChangesDialog.waitFor( { state: 'hidden', timeout: timeouts.longAction } );
 }
