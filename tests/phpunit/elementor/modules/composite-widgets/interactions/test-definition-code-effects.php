@@ -22,11 +22,10 @@ require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
 
 class Test_Definition_Code_Effects extends Elementor_Test_Base {
 	const CODED_WIDGET_ID = 'test/coded-card';
-	const CODE = '( { element, fx } ) => fx.animate( element, { opacity: [ 0, 1 ] } )';
+	const CODE_EFFECT_REF = 'effect-fade';
 	const UNREGISTERED_WIDGET_ID = 'test/not-registered';
-	const OTHER_CODE = '( { element, fx } ) => fx.animate( element, { opacity: [ 1, 0 ] } )';
+	const OTHER_CODE_EFFECT_REF = 'effect-slide';
 	const TITLE_INDEX = 0;
-	const SELECTED_OPTION = 0;
 
 	private Widgets_Definitions_Registry $registry;
 	private Definition_Code_Effects $listener;
@@ -53,14 +52,14 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 		$this->add_listener();
 
 		// Act.
-		$saved = $this->save_copy_with_title_code( self::CODE, function ( array $copy ) {
+		$saved = $this->save_copy_with_title_code_effect_ref( self::CODE_EFFECT_REF, function ( array $copy ) {
 			unset( $copy[ Widget_Markers::WIDGET_KEY ] );
 
 			return $copy;
 		} );
 
 		// Assert.
-		$this->assertSame( [], $this->get_title_code( $saved ) );
+		$this->assertSame( [], $this->get_title_code_effect_refs( $saved ) );
 	}
 
 	public function test_save__drops_a_definition_code_effect_when_the_marker_names_an_unregistered_widget() {
@@ -68,22 +67,22 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 		$this->add_listener();
 
 		// Act.
-		$saved = $this->save_copy_with_title_code( self::CODE, function ( array $copy ) {
+		$saved = $this->save_copy_with_title_code_effect_ref( self::CODE_EFFECT_REF, function ( array $copy ) {
 			$copy[ Widget_Markers::WIDGET_KEY ]['id'] = self::UNREGISTERED_WIDGET_ID;
 
 			return $copy;
 		} );
 
 		// Assert.
-		$this->assertSame( [], $this->get_title_code( $saved ) );
+		$this->assertSame( [], $this->get_title_code_effect_refs( $saved ) );
 	}
 
-	public function test_save__keeps_the_definition_code_when_the_interaction_id_matches_a_trusted_key() {
+	public function test_save__drops_a_code_effect_with_a_different_ref_when_the_interaction_id_matches_a_trusted_key() {
 		// Arrange.
 		$this->add_listener();
 
 		// Act.
-		$saved = $this->save_copy_with_title_code( self::OTHER_CODE, function ( array $copy ) {
+		$saved = $this->save_copy_with_title_code_effect_ref( self::OTHER_CODE_EFFECT_REF, function ( array $copy ) {
 			$copy['elements'][ self::TITLE_INDEX ]['interactions']['items'][0]['value']['interaction_id'] = [
 				'$$type' => 'string',
 				'value' => self::CODED_WIDGET_ID . '#0',
@@ -93,15 +92,15 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 		} );
 
 		// Assert.
-		$this->assertSame( [ self::CODE ], $this->get_title_code( $saved ) );
+		$this->assertSame( [], $this->get_title_code_effect_refs( $saved ) );
 	}
 
 	public function test_save__drops_a_copy_default_code_effect_without_the_listener() {
 		// Act.
-		$saved = $this->save_copy_with_title_code( self::CODE );
+		$saved = $this->save_copy_with_title_code_effect_ref( self::CODE_EFFECT_REF );
 
 		// Assert.
-		$this->assertSame( [], $this->get_title_code( $saved ) );
+		$this->assertSame( [], $this->get_title_code_effect_refs( $saved ) );
 	}
 
 	public function test_save__keeps_a_copy_default_code_effect_with_the_listener() {
@@ -109,21 +108,21 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 		$this->add_listener();
 
 		// Act.
-		$saved = $this->save_copy_with_title_code( self::CODE );
+		$saved = $this->save_copy_with_title_code_effect_ref( self::CODE_EFFECT_REF );
 
 		// Assert.
-		$this->assertSame( [ self::CODE ], $this->get_title_code( $saved ) );
+		$this->assertSame( [ self::CODE_EFFECT_REF ], $this->get_title_code_effect_refs( $saved ) );
 	}
 
-	public function test_save__drops_a_code_effect_whose_code_is_not_the_definition_code() {
+	public function test_save__drops_a_code_effect_whose_ref_is_not_the_definition_ref() {
 		// Arrange.
 		$this->add_listener();
 
 		// Act.
-		$saved = $this->save_copy_with_title_code( self::OTHER_CODE );
+		$saved = $this->save_copy_with_title_code_effect_ref( self::OTHER_CODE_EFFECT_REF );
 
 		// Assert.
-		$this->assertSame( [], $this->get_title_code( $saved ) );
+		$this->assertSame( [], $this->get_title_code_effect_refs( $saved ) );
 	}
 
 	private function add_listener(): void {
@@ -146,9 +145,9 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 	/**
 	 * A plain editor save: nothing here runs inside `Code_Effect_Authoring::run()`.
 	 */
-	private function save_copy_with_title_code( string $code, ?callable $customize = null ): array {
+	private function save_copy_with_title_code_effect_ref( string $ref, ?callable $customize = null ): array {
 		$copy = ( new Widget_Instance_Factory() )->create( $this->registry->get( self::CODED_WIDGET_ID ) );
-		$copy['elements'][ self::TITLE_INDEX ]['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code']['value'] = $code;
+		$copy['elements'][ self::TITLE_INDEX ]['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['ref']['value'] = $ref;
 		$copy = $customize ? $customize( $copy ) : $copy;
 
 		$post = $this->factory()->create_and_get_custom_post( [] );
@@ -157,12 +156,12 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 		return Plugin::$instance->documents->get( $post->ID, false )->get_elements_data()[0];
 	}
 
-	private function get_title_code( array $root ): array {
+	private function get_title_code_effect_refs( array $root ): array {
 		$interactions = $root['elements'][ self::TITLE_INDEX ]['interactions'] ?? [];
 		$interactions = is_string( $interactions ) ? json_decode( $interactions, true ) : $interactions;
 
 		return array_map(
-			fn ( array $item ) => $item['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code']['value'],
+			fn ( array $item ) => $item['value']['animation']['value']['code_effect']['value']['ref']['value'],
 			$interactions['items'] ?? []
 		);
 	}
@@ -202,13 +201,7 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 					'delay' => $time( Presets::DEFAULT_DELAY ),
 				],
 				'code_effect' => [
-					'selected' => self::SELECTED_OPTION,
-					'options' => [
-						[
-							'name' => 'Fade',
-							'code' => self::CODE,
-						],
-					],
+					'ref' => self::CODE_EFFECT_REF,
 				],
 			],
 		];
