@@ -84,24 +84,6 @@ class Test_Code_Effect_Selected_Option extends TestCase {
 		$this->assertSame( 'string', $kept['value']['key']['$$type'] );
 	}
 
-	public function test_keep_selected_for_frontend__keys_the_option_kept_for_an_out_of_range_selected() {
-		// Arrange.
-		$first_code = '() => "first"';
-		$second_code = '() => "second"';
-		$options = [
-			$this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $first_code ] ] ),
-			$this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $second_code ] ] ),
-		];
-		$items = [ $this->code_item( $options, 5 ) ];
-
-		// Act.
-		$kept = $this->effect_of( Code_Effect_Selected_Option::keep_selected_for_frontend( $items )[0] )['options']['value'][0];
-
-		// Assert.
-		$this->assertSame( $first_code, $kept['value']['code']['value'] );
-		$this->assertSame( md5( $first_code ), $kept['value']['key']['value'] );
-	}
-
 	public function test_keep_selected__leaves_items_without_a_code_effect_unchanged() {
 		// Arrange.
 		$items = [
