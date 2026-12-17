@@ -8,6 +8,7 @@ import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 import { useId } from 'react';
 
+import { TARGET_LOCATION_FIX_ROW, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
 import {
 	FIX_WITH_ANGIE,
 	FIX_WITH_LINK,
@@ -96,7 +97,7 @@ const CompletedActions = ( { check, isSaving = false, onUndo, onRescan } ) => (
 		<Button variant="text" color="secondary" size="small" disabled={ isSaving } onClick={ () => onUndo( check ) } sx={ completedActionSx }>
 			{ __( 'Undo', 'elementor' ) }
 		</Button>
-		<Button variant="text" color="inherit" size="small" disabled={ isSaving } onClick={ onRescan } sx={ { ...completedActionSx, color: 'text.primary' } }>
+		<Button variant="text" color="inherit" size="small" disabled={ isSaving } onClick={ () => onRescan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_FIX_ROW } ) } sx={ { ...completedActionSx, color: 'text.primary' } }>
 			{ __( 'Rescan', 'elementor' ) }
 		</Button>
 	</Stack>

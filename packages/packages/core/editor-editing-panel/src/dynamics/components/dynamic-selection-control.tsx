@@ -5,6 +5,7 @@ import {
 	PropKeyProvider,
 	PropProvider,
 	useBoundProp,
+	useControlPopoverAnchor,
 } from '@elementor/editor-controls';
 import type { Control, ControlLayout, ControlsSection } from '@elementor/editor-elements';
 import { PopoverHeader, SectionPopoverBody } from '@elementor/editor-ui';
@@ -54,6 +55,8 @@ export const DynamicSelectionControl = ( { OriginalControl, ...props }: { Origin
 
 	const [ propValueFromHistory ] = usePersistDynamicValue( bind );
 	const selectionPopoverState = usePopupState( { variant: 'popover' } );
+	const settingsPopoverState = usePopupState( { variant: 'popover' } );
+	const popoverAnchor = useControlPopoverAnchor();
 
 	const { name: tagName = '' } = value;
 	const dynamicTag = useDynamicTag( tagName );
@@ -80,13 +83,18 @@ export const DynamicSelectionControl = ( { OriginalControl, ...props }: { Origin
 		<Box>
 			<Tag
 				fullWidth
-				showActionsOnHover
+				// Keep the settings button showing while its popover is open, like the repeater's items.
+				showActionsOnHover={ ! settingsPopoverState.isOpen }
 				label={ dynamicTag.label }
 				startIcon={ <DatabaseIcon fontSize={ SIZE } /> }
 				{ ...bindTrigger( selectionPopoverState ) }
 				actions={
 					<>
-						<DynamicSettingsPopover dynamicTag={ dynamicTag } disabled={ readonly } />
+						<DynamicSettingsButton
+							dynamicTag={ dynamicTag }
+							disabled={ readonly }
+							popupState={ settingsPopoverState }
+						/>
 						<IconButton
 							size={ SIZE }
 							onClick={ removeDynamicTag }
@@ -106,15 +114,27 @@ export const DynamicSelectionControl = ( { OriginalControl, ...props }: { Origin
 					sx: { my: 1 },
 				} }
 				{ ...bindPopover( selectionPopoverState ) }
+				anchorEl={ popoverAnchor?.current ?? selectionPopoverState.anchorEl }
 			>
 				<SectionPopoverBody aria-label={ __( 'Dynamic tags', 'elementor' ) }>
 					<DynamicSelection close={ selectionPopoverState.close } expired={ readonly } />
 				</SectionPopoverBody>
 			</Popover>
+			<DynamicSettingsPopoverBody dynamicTag={ dynamicTag } popupState={ settingsPopoverState } />
 		</Box>
 	);
 };
 
+type PopupState = ReturnType< typeof usePopupState >;
+
+type DynamicSettingsProps = {
+	dynamicTag: DynamicTag;
+	popupState: PopupState;
+};
+
+const hasDynamicSettings = ( dynamicTag: DynamicTag ) => !! dynamicTag.atomic_controls.length;
+
+// The settings button and its popover, sharing one open state.
 export const DynamicSettingsPopover = ( {
 	dynamicTag,
 	disabled = false,
@@ -124,42 +144,64 @@ export const DynamicSettingsPopover = ( {
 } ) => {
 	const popupState = usePopupState( { variant: 'popover' } );
 
-	const hasDynamicSettings = !! dynamicTag.atomic_controls.length;
+	return (
+		<>
+			<DynamicSettingsButton dynamicTag={ dynamicTag } disabled={ disabled } popupState={ popupState } />
+			<DynamicSettingsPopoverBody dynamicTag={ dynamicTag } popupState={ popupState } />
+		</>
+	);
+};
 
-	if ( ! hasDynamicSettings ) {
+const DynamicSettingsButton = ( {
+	dynamicTag,
+	disabled = false,
+	popupState,
+}: DynamicSettingsProps & { disabled?: boolean } ) => {
+	if ( ! hasDynamicSettings( dynamicTag ) ) {
 		return null;
 	}
 
 	return (
-		<>
-			<IconButton
-				size={ SIZE }
-				disabled={ disabled }
-				{ ...( ! disabled && bindTrigger( popupState ) ) }
-				aria-label={ __( 'Dynamic settings', 'elementor' ) }
-			>
-				<SettingsIcon fontSize={ SIZE } />
-			</IconButton>
-			<Popover
-				disablePortal
-				disableScrollLock
-				anchorOrigin={ { vertical: 'bottom', horizontal: 'right' } }
-				transformOrigin={ { vertical: 'top', horizontal: 'right' } }
-				PaperProps={ {
-					sx: { my: 1 },
-				} }
-				{ ...bindPopover( popupState ) }
-			>
-				<SectionPopoverBody aria-label={ __( 'Dynamic settings', 'elementor' ) }>
-					<PopoverHeader
-						title={ dynamicTag.label }
-						onClose={ popupState.close }
-						icon={ <DatabaseIcon fontSize={ SIZE } /> }
-					/>
-					<DynamicSettings controls={ dynamicTag.atomic_controls } tagName={ dynamicTag.name } />
-				</SectionPopoverBody>
-			</Popover>
-		</>
+		<IconButton
+			size={ SIZE }
+			disabled={ disabled }
+			{ ...( ! disabled && bindTrigger( popupState ) ) }
+			aria-label={ __( 'Dynamic settings', 'elementor' ) }
+		>
+			<SettingsIcon fontSize={ SIZE } />
+		</IconButton>
+	);
+};
+
+// Rendered beside the tag, not inside its actions, so hiding the actions on hover out doesn't hide it.
+const DynamicSettingsPopoverBody = ( { dynamicTag, popupState }: DynamicSettingsProps ) => {
+	const popoverAnchor = useControlPopoverAnchor();
+
+	if ( ! hasDynamicSettings( dynamicTag ) ) {
+		return null;
+	}
+
+	return (
+		<Popover
+			disablePortal
+			disableScrollLock
+			anchorOrigin={ { vertical: 'bottom', horizontal: 'right' } }
+			transformOrigin={ { vertical: 'top', horizontal: 'right' } }
+			PaperProps={ {
+				sx: { my: 1 },
+			} }
+			{ ...bindPopover( popupState ) }
+			anchorEl={ popoverAnchor?.current ?? popupState.anchorEl }
+		>
+			<SectionPopoverBody aria-label={ __( 'Dynamic settings', 'elementor' ) }>
+				<PopoverHeader
+					title={ dynamicTag.label }
+					onClose={ popupState.close }
+					icon={ <DatabaseIcon fontSize={ SIZE } /> }
+				/>
+				<DynamicSettings controls={ dynamicTag.atomic_controls } tagName={ dynamicTag.name } />
+			</SectionPopoverBody>
+		</Popover>
 	);
 };
 

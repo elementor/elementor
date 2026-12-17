@@ -40,6 +40,7 @@
   },
   "dependencies": {
     "@elementor/editor-controls": "4.5.0",
+    "@elementor/editor-documents": "4.5.0",
     "@elementor/editor-elements": "4.5.0",
     "@elementor/editor-mcp": "4.5.0",
     "@elementor/editor-notifications": "4.5.0",

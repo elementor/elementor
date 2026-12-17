@@ -116,6 +116,25 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'template.elements.0.widgetType', Definition_Error_Codes::PART_TYPE_NOT_ALLOWED );
 	}
 
+	public function test_validate__accepts_self_hosted_video_part() {
+		// Arrange.
+		$definition = $this->icon_button();
+		$definition['template']['elements'][0]['widgetType'] = 'e-self-hosted-video';
+		$definition['general'][0]['fields'][1] = [
+			'label' => 'Video',
+			'target' => [
+				'part' => 'icon',
+				'prop' => 'source',
+			],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
 	public function test_validate__allow_list_is_filterable() {
 		// Arrange.
 		add_filter( Template_Rules::ALLOWED_PART_TYPES_FILTER, fn ( array $types ) => array_diff( $types, [ 'e-svg' ] ) );

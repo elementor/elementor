@@ -58,12 +58,15 @@ class Interactions_Frontend_Handler {
 		}
 
 		$collector = Interactions_Collector::instance();
+		$registered_rows = [];
+
 		foreach ( $cached_rows as $element_id => $interactions ) {
-			$collector->register( $element_id, Untrusted_Code_Effects::remove( $interactions, (int) $post_id ) );
+			$registered_rows[ $element_id ] = Untrusted_Code_Effects::remove( $interactions, (int) $post_id );
+			$collector->register( $element_id, $registered_rows[ $element_id ] );
 		}
 
-		if ( ! empty( $cached_rows ) ) {
-			do_action( 'elementor/interactions/document_collected', $post_id, $cached_rows );
+		if ( ! empty( $registered_rows ) ) {
+			do_action( 'elementor/interactions/document_collected', $post_id, $registered_rows );
 		}
 
 		return $elements_data;
@@ -125,7 +128,9 @@ class Interactions_Frontend_Handler {
 	}
 
 	private function get_interactions_config() {
-		return $this->config_provider ? call_user_func( $this->config_provider ) : [];
+		$config = $this->config_provider ? call_user_func( $this->config_provider ) : [];
+
+		return apply_filters( 'elementor/interactions/config', $config );
 	}
 
 	private function enqueue_interactions_assets( array $elements_with_interactions ) {

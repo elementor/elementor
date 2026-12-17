@@ -6,6 +6,7 @@ import { toScanResult } from './scanner/scanner-report-adapter';
 
 const AGENT_READY_SETTINGS_PATH = '/elementor/v1/settings/elementor_agent_ready_settings';
 const SCANNER_SCAN_PATH = '/elementor/v1/agents-ready/scan';
+const POPPY_STATUS_PATH = '/elementor/v1/agents-ready/poppy';
 const HTTP_NOT_FOUND = 404;
 const ANGIE_PLUGIN_SLUG = 'angie';
 const PLUGIN_FOLDER_EXISTS = 'folder_exists';
@@ -65,6 +66,12 @@ export const installAngiePlugin = async () => {
 			error: isPluginError( error ) ? error.message : '',
 		};
 	}
+};
+
+export const fetchPoppyStatus = async () => {
+	const response = await apiFetch( { path: POPPY_STATUS_PATH } );
+
+	return response?.data;
 };
 
 export const activateAgentsReady = () => {

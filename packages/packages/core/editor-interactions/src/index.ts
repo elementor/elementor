@@ -52,7 +52,7 @@ export {
 	CODE_EFFECT,
 	EVENT_TRIGGER,
 } from './utils/prop-value-utils';
-export { getDocumentFiredEvents } from './utils/interaction-events';
+export { getDocumentFiredEvents, getReachableFiredEvents } from './utils/interaction-events';
 
 export { generateTempInteractionId, isTempId } from './utils/temp-id-utils';
 export { regenerateInteractionIds } from './utils/regenerate-interaction-ids';
