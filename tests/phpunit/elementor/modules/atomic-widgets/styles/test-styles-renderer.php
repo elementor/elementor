@@ -1547,7 +1547,7 @@ class Test_Styles_Renderer extends Elementor_Test_Base {
 		$css = $styles_renderer->render( $styles );
 
 		// Assert.
-		$this->assertSame( ".test-style:hover{color:red;background: yellow;\n}", $css );
+		$this->assertSame( ".test-style:hover,.test-style:focus-visible{color:red;background: yellow;\n}", $css );
 		$this->assertStringNotContainsString( '\n', $css );
 	}
 
