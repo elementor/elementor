@@ -234,10 +234,6 @@ class Module extends BaseModule {
 			return;
 		}
 
-		if ( ! Components_Access_Controller::can_edit() ) {
-			throw new \Exception( esc_html__( 'You do not have permission to edit component source.', 'elementor' ) );
-		}
-
 		/* @var Component_Document $document */
 		$result = $document->update_overridable_props( $data['settings']['overridable_props'] );
 
@@ -254,10 +250,6 @@ class Module extends BaseModule {
 			( ! isset( $data['settings']['variants'] ) )
 		) {
 			return;
-		}
-
-		if ( ! Components_Access_Controller::can_edit() ) {
-			throw new \Exception( esc_html__( 'You do not have permission to edit component source.', 'elementor' ) );
 		}
 
 		/* @var Component_Document $document */
