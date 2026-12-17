@@ -26,6 +26,7 @@ class Template_Rules {
 		'e-image',
 		'e-svg',
 		'e-divider',
+		'e-self-hosted-video',
 	];
 	const WIDGET_EL_TYPE = 'widget';
 	const TEMPLATE_PATH = 'template';

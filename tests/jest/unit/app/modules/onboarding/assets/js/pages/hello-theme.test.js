@@ -43,11 +43,14 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/components/layout/layout'
 
 jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tracking', () => ( {
 	OnboardingEventTracking: {
+		trackBackClicked: jest.fn(),
+		markChoosePathRevisit: jest.fn(),
 		onStepLoad: jest.fn(),
 		setupAllUpgradeButtons: jest.fn(),
 		sendThemeInstalled: jest.fn(),
 		sendStepEndState: jest.fn(),
 		reportThemeInstallError: jest.fn(),
+		trackBypassIfNeeded: jest.fn(),
 	},
 } ) );
 
@@ -64,8 +67,8 @@ describe( 'HelloTheme page routing', () => {
 		getStateObjectToUpdate: ( s, a, b, v ) => ( { ...s, [ a ]: { ...s[ a ], [ b ]: v } } ),
 	} );
 
-	const renderPage = ( variant, isHelloThemeActivated, helloInstalledInSession = false ) => {
-		global.elementorAppConfig = { onboarding: { flow: { variant, isMcpAvailable: true }, eventPlacement: 'onboarding' } };
+	const renderPage = ( variant, isHelloThemeActivated, helloInstalledInSession = false, isMcpAvailable = true ) => {
+		global.elementorAppConfig = { onboarding: { flow: { variant, isMcpAvailable }, eventPlacement: 'onboarding' } };
 
 		const ui = ( value ) => (
 			<OnboardingContext.Provider value={ value }>
@@ -119,6 +122,18 @@ describe( 'HelloTheme page routing', () => {
 		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/chooseFeatures', { replace: true } );
 	} );
 
+	it.each( [
+		[ 'choice_after_theme', 'chooseFeatures' ],
+		[ 'choice_after_connect', 'chooseFeatures' ],
+	] )( 'checks the bypass once before the auto-skip in %s', ( variant, destination ) => {
+		const { rerenderWithNewState } = renderPage( variant, true, false, false );
+
+		rerenderWithNewState();
+
+		expect( OnboardingEventTracking.trackBypassIfNeeded ).toHaveBeenCalledTimes( 1 );
+		expect( OnboardingEventTracking.trackBypassIfNeeded ).toHaveBeenCalledWith( 'hello', destination );
+	} );
+
 	it( 'keeps the push-based auto-skip in the existing variant', () => {
 		renderPage( 'existing', true );
 
@@ -169,6 +184,21 @@ describe( 'HelloTheme page routing', () => {
 		expect( mockNavigate ).toHaveBeenCalledTimes( 1 );
 		expect( mockNavigate ).toHaveBeenCalledWith( expected );
 		expect( mockNavigate.mock.calls[ 0 ] ).toHaveLength( 1 );
+	} );
+
+	it( 'checks the bypass before Continue navigates', () => {
+		mockUseRealThemeContent = true;
+		global.elementorCommon = { config: { urls: { assets: '/assets/' } }, events: { dispatchEvent: jest.fn() } };
+
+		renderPage( 'choice_after_theme', true, true );
+		global.elementorAppConfig.onboarding.urls = {};
+		OnboardingEventTracking.trackBypassIfNeeded.mockClear();
+		mockNavigate.mockClear();
+
+		fireEvent.click( screen.getByText( 'Next' ) );
+
+		expect( OnboardingEventTracking.trackBypassIfNeeded ).toHaveBeenCalledWith( 'hello', 'choosePath' );
+		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/choosePath' );
 	} );
 
 	describe( 'Back button', () => {
