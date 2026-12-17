@@ -1,6 +1,7 @@
 import * as React from 'react';
+import { renderWithTheme } from 'test-utils';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 
 import PanelHeader from '../panel-header';
 
@@ -16,7 +17,7 @@ describe( 'PanelHeader', () => {
 
 		it( 'should draw a rule inside the 48px header row when divider is set', () => {
 			// Act.
-			render( <PanelHeader divider>Edit Heading</PanelHeader> );
+			renderWithTheme( <PanelHeader divider>Edit Heading</PanelHeader> );
 
 			// Assert.
 			const header = screen.getByRole( 'banner' );
@@ -30,7 +31,7 @@ describe( 'PanelHeader', () => {
 
 		it( 'should not draw a rule when divider is not set', () => {
 			// Act.
-			render( <PanelHeader>Elements</PanelHeader> );
+			renderWithTheme( <PanelHeader>Elements</PanelHeader> );
 
 			// Assert.
 			expect( getComputedStyle( screen.getByRole( 'banner' ) ).borderBottomStyle ).not.toBe( 'solid' );
@@ -44,7 +45,7 @@ describe( 'PanelHeader', () => {
 
 		it( 'should not draw a rule even when divider is set', () => {
 			// Act.
-			render( <PanelHeader divider>Edit Heading</PanelHeader> );
+			renderWithTheme( <PanelHeader divider>Edit Heading</PanelHeader> );
 
 			// Assert.
 			expect( getComputedStyle( screen.getByRole( 'banner' ) ).borderBottomStyle ).not.toBe( 'solid' );
