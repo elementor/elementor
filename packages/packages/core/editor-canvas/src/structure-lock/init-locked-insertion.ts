@@ -21,6 +21,10 @@ const bypassOrigins = new Set< string >();
 // Flows that edit a locked structure on purpose (for example a widget's own repeater) pass one of these origins.
 export function registerStructureLockBypassOrigin( origin: string ) {
 	bypassOrigins.add( origin );
+
+	return () => {
+		bypassOrigins.delete( origin );
+	};
 }
 
 export function initLockedInsertion() {
