@@ -842,7 +842,7 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			const nav = await openCollapsedFrontend();
 
 			// Act
-			await editor.page.addStyleTag( { content: 'nav.e-menu > ul { width: 200px; }' } );
+			await editor.page.addStyleTag( { content: ':root body .elementor nav.e-menu > ul.e-menu-items-base.e-menu-items-base { width: 200px; }' } );
 
 			// Assert
 			expect( Math.round( await getWidth( getItems( nav ) ) ) ).toBe( 200 );
