@@ -16,6 +16,17 @@ describe( 'AngieConsentPanel', () => {
 		mockApiFetch.mockResolvedValue( {} );
 	} );
 
+	it( 'introduces the AI assistant without the Angie name or a New chat button', () => {
+		// Act
+		renderWithTheme( <AngieConsentPanel onConsented={ onConsented } /> );
+
+		// Assert
+		expect( screen.getByRole( 'heading', { name: 'Meet your AI assistant' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'checkbox', { name: 'I agree to the Terms & Privacy Policy' } ) ).toBeInTheDocument();
+		expect( screen.queryByText( /Angie/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'New chat' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'disables Start chat until the terms are agreed to', () => {
 		// Act
 		renderWithTheme( <AngieConsentPanel onConsented={ onConsented } /> );

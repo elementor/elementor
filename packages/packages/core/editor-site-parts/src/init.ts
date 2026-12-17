@@ -10,7 +10,7 @@ export function init(): void {
 	}
 
 	initManageSitePartsTool(
-		getMCPByDomain( 'site-parts', {
+		getMCPByDomain( 'site_parts', {
 			instructions: SITE_PARTS_MCP_INSTRUCTIONS,
 		} )
 	);
