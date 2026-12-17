@@ -18,7 +18,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 
 	const MCP_ACTIVE_FILTER = 'elementor/agents/mcp_server/is_active';
 
-	const AGENT_SKILLS_FILTER = 'elementor/agents/agent_skills';
+	const AGENT_SKILLS_FILTER = 'elementor/agents/agent_skills/index_entries';
 
 	const VALID_SKILL_DIGEST = 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 

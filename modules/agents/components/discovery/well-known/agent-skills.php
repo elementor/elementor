@@ -89,11 +89,13 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 		 * - digest (string): sha256:{64 lowercase hex characters}
 		 *
 		 * Invalid entries are dropped. This is the sole filter for the index;
-		 * the previous document and unvalidated entries filters are removed.
+		 * the previous `elementor/agents/agent_skills` and
+		 * `elementor/agents/agent_skills/entries` filters are removed (breaking
+		 * change for callers of those hooks).
 		 *
 		 * @param array[] $skills RFC-format skill entries. Empty by default.
 		 */
-		$skills = apply_filters( 'elementor/agents/agent_skills', [] );
+		$skills = apply_filters( 'elementor/agents/agent_skills/index_entries', [] );
 
 		if ( ! is_array( $skills ) ) {
 			return [];

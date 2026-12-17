@@ -11,7 +11,7 @@ use ElementorEditorTesting\Elementor_Test_Base;
 
 class Test_Agent_Skills extends Elementor_Test_Base {
 
-	const SKILLS_FILTER = 'elementor/agents/agent_skills';
+	const SKILLS_FILTER = 'elementor/agents/agent_skills/index_entries';
 
 	const VALID_DIGEST = 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
