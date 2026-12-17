@@ -1,5 +1,6 @@
 import { expect, request, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import { wpCli } from '../../../assets/wp-cli';
+import { resetAdminNavigation } from '../../../assets/admin-navigation';
 import { timeouts } from '../../../config/timeouts';
 import { parallelTest as test } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
@@ -87,7 +88,7 @@ test.describe.serial( 'Admin flow E2E @admin-flow', () => {
 		}
 
 		await wpCli( `wp role delete ${ CUSTOM_ROLE }` );
-		await setAdminFlow( false );
+		await resetAdminNavigation();
 		await context.close();
 	} );
 
