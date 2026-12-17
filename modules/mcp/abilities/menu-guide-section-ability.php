@@ -41,7 +41,7 @@ class Menu_Guide_Section_Ability extends Abstract_Ability {
 	}
 
 	protected function get_ability_id(): string {
-		return 'elementor/menu-guide-' . str_replace( '/', '-', $this->section );
+		return 'elementor/menu-guide-' . str_replace( [ '/', '_' ], '-', $this->section );
 	}
 
 	protected function get_definition(): Ability_Definition {

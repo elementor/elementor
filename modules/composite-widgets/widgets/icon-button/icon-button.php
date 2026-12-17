@@ -49,7 +49,7 @@ class Icon_Button {
 		return Widget_Definition::make( self::ID )
 			->title( __( 'Icon button', 'elementor' ) )
 			->description( __( 'Button with a text label and an icon.', 'elementor' ) )
-			->icon( 'eicon-button' )
+			->icon( 'eicon-icon-button' )
 			->category( 'v4-elements' )
 			->detachable( true )
 			->template( self::template() )

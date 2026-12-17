@@ -32,6 +32,7 @@ use Elementor\Modules\Agents\Classes\Markdown_Content_Catalog;
 use Elementor\Modules\Agents\Classes\Markdown_Preview_Ajax;
 use Elementor\Modules\Agents\Classes\Markdown_Revert_Ajax;
 use Elementor\Modules\Agents\Classes\Markdown_Search_Ajax;
+use Elementor\Modules\Agents\Classes\Poppy_Rest_Api;
 use Elementor\Modules\Agents\Classes\Post_Exclusions;
 use Elementor\Modules\Agents\Classes\Request_Path;
 use Elementor\Modules\Agents\Classes\Scanner_Client;
@@ -39,6 +40,8 @@ use Elementor\Modules\Agents\Classes\Scanner_Report_Store;
 use Elementor\Modules\Agents\Classes\Scanner_Orchestrator;
 use Elementor\Modules\Agents\Classes\Scanner_Rest_Api;
 use Elementor\Modules\Agents\Classes\Score_Tiers;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Self_Check;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Status;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Api_Catalog;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Catalog;
@@ -47,6 +50,7 @@ use Elementor\Modules\Agents\Components\Discovery\Well_Known\Auth_Md;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Mcp_Server_Card;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Oauth_Authorization_Server;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Oauth_Protected_Resource;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Poppy_Json;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Webmcp_Manifest;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Well_Known_Router;
 use Elementor\Modules\Agents\Components\Discovery\Link_Headers;
@@ -70,6 +74,10 @@ class Module extends BaseModule {
 
 	/** Default HTTP max-age for the served response (5 minutes). */
 	const DEFAULT_CACHE_MAX_AGE = 300;
+
+	const SITE_IDENTITY_OPTIONS = [ 'blogname', 'home', 'permalink_structure', 'site_icon', 'site_logo', 'siteurl' ];
+
+	const THEME_MODS_OPTION_PREFIX = 'theme_mods_';
 
 	const PAGE_ID = 'elementor-agents-ready';
 
@@ -134,6 +142,7 @@ class Module extends BaseModule {
 	private Content_Generator $generator;
 	private Robots_Txt_Handler $robots_handler;
 	private Well_Known_Router $well_known_router;
+	private Poppy_Status $poppy_status;
 	private Edge_Purge_Urls $edge_purge_urls;
 	private Agent_Ready_Settings $settings;
 	private Llms_Manual_Content $manual_content;
@@ -195,6 +204,9 @@ class Module extends BaseModule {
 		add_action( 'add_option_aioseo_options', [ $this, 'on_seo_plugin_option_change' ] );
 		add_action( 'update_option_aioseo_options', [ $this, 'on_seo_plugin_option_change' ] );
 
+		add_action( 'added_option', [ $this, 'on_site_identity_option_change' ] );
+		add_action( 'updated_option', [ $this, 'on_site_identity_option_change' ] );
+
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_LLMS_TXT ) ) {
 			add_action( 'template_redirect', [ $this, 'maybe_serve_llms_txt' ], 1 );
 			add_action( 'template_redirect', [ $this, 'maybe_serve_llms_full_txt' ], 1 );
@@ -243,6 +255,7 @@ class Module extends BaseModule {
 		$this->register_well_known_endpoint( new Ard_Manifest( $this ) );
 		$this->register_well_known_endpoint( new Ard_Catalog( $this ) );
 		$this->register_well_known_endpoint( new Mcp_Server_Card() );
+		$this->register_poppy();
 
 		$this->markdown_manual_content = new Markdown_Manual_Content( $this->generator );
 		$this->markdown_endpoint       = new Markdown_Endpoint( $this->settings, $this->markdown_manual_content );
@@ -953,6 +966,14 @@ class Module extends BaseModule {
 		}
 	}
 
+	public function on_site_identity_option_change( string $option ): void {
+		$is_site_identity_option = in_array( $option, self::SITE_IDENTITY_OPTIONS, true ) || 0 === strpos( $option, self::THEME_MODS_OPTION_PREFIX );
+
+		if ( $is_site_identity_option && isset( $this->well_known_router ) ) {
+			$this->well_known_router->flush_all_caches();
+		}
+	}
+
 	/**
 	 * Flush well-known endpoint caches when SEO plugin options change.
 	 */
@@ -1322,10 +1343,33 @@ class Module extends BaseModule {
 		);
 	}
 
+	private function register_poppy(): void {
+		$poppy_json = new Poppy_Json( $this->settings, $this );
+
+		$this->register_well_known_endpoint( $poppy_json );
+
+		$this->poppy_status = new Poppy_Status( $this->settings, $poppy_json, new Poppy_Self_Check() );
+
+		( new Poppy_Rest_Api( $this->poppy_status ) )->register_hooks();
+	}
+
+	private function get_poppy_state(): array {
+		return [
+			'enabled'         => $this->settings->is_poppy_enabled(),
+			'status'          => $this->poppy_status->resolve(),
+			'fileUrl'         => $this->poppy_status->get_file_url(),
+			'siteIdentityUrl' => $this->poppy_status->get_site_identity_url(),
+		];
+	}
+
 	private function get_agent_discovery_state(): array {
 		$files = [];
 
 		foreach ( array_keys( $this->well_known_router->get_applicable_endpoints() ) as $slug ) {
+			if ( Poppy_Json::SLUG === $slug ) {
+				continue;
+			}
+
 			$files[] = [
 				'slug' => $slug,
 				'url'  => home_url( Well_Known_Router::WELL_KNOWN_PREFIX . $slug ),
@@ -1335,6 +1379,7 @@ class Module extends BaseModule {
 		return [
 			'enabled' => $this->settings->is_agent_discovery_enabled(),
 			'files'   => $files,
+			'poppy'   => $this->get_poppy_state(),
 		];
 	}
 
