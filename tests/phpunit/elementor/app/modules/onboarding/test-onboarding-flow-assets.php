@@ -403,4 +403,19 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 
 		$this->assertFalse( $config['isMcpAvailable'] );
 	}
+
+	public function test_agent_ready_hidden_from_non_admin_even_when_cdn_enables_it(): void {
+		$this->act_as_role( 'editor' );
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => 'choice_after_connect',
+			'showAgentReady' => true,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		// The Agent Readiness card links to a page gated by `manage_options`; a non-admin must never be offered it,
+		// even if the CDN feed turns it on.
+		$this->assertFalse( $config['showAgentReady'] );
+	}
 }

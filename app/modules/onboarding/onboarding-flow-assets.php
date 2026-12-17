@@ -4,6 +4,7 @@ namespace Elementor\App\Modules\Onboarding;
 
 use Elementor\Includes\EditorAssetsAPI;
 use Elementor\Modules\Mcp\Module as Mcp_Module;
+use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -43,6 +44,11 @@ class Onboarding_Flow_Assets {
 		}
 
 		$config['isMcpAvailable'] = self::is_mcp_available();
+
+		// The Agent Readiness card links into the agents-ready admin page, which requires the agents module and
+		// `manage_options`. Gate the CDN-provided flag by that here (as isMcpAvailable is), so turning it on in the
+		// feed can never surface a card that links to a page the current user cannot open.
+		$config['showAgentReady'] = $config['showAgentReady'] && self::is_agent_ready_available();
 
 		$filtered = apply_filters( 'elementor/onboarding/flow_config', $config );
 
@@ -92,6 +98,11 @@ class Onboarding_Flow_Assets {
 
 	private static function is_mcp_available(): bool {
 		return (bool) Mcp_Module::is_active() && current_user_can( 'manage_options' );
+	}
+
+	private static function is_agent_ready_available(): bool {
+		return null !== Plugin::$instance->modules_manager->get_modules( 'agents' )
+			&& current_user_can( 'manage_options' );
 	}
 
 	private static function sanitize_filtered_config( $filtered, array $validated ): array {
