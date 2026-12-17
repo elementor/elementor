@@ -210,12 +210,46 @@
 		return document.documentElement.scrollHeight > window.innerHeight;
 	}
 
-	function holdsPageLink( pageLinks ) {
-		if ( ! pageLinks.length || hasLeftTopOfPage() ) {
+	function holdsPageLink( pageLinks, hasScrolled ) {
+		if ( ! pageLinks.length || hasScrolled ) {
 			return false;
 		}
 
 		return isScrollable();
+	}
+
+	// A target hidden with display none has no box, and the handler's observer never reports it.
+	function isRendered( target ) {
+		var element = target;
+
+		while ( element ? element !== document.documentElement : false ) {
+			if ( 'none' === window.getComputedStyle( element ).display ) {
+				return false;
+			}
+
+			element = element.parentElement;
+		}
+
+		return true;
+	}
+
+	function isScrolledToBottom() {
+		return Math.ceil( window.scrollY + window.innerHeight ) >= document.documentElement.scrollHeight;
+	}
+
+	function isInViewport( target ) {
+		var rect = target.getBoundingClientRect();
+
+		return rect.bottom > 0 ? rect.top < window.innerHeight : false;
+	}
+
+	function refreshEnclosingAncestors( menu ) {
+		var outer = menu.parentElement ? menu.parentElement.closest( MENU_SELECTOR ) : null;
+
+		while ( outer ) {
+			refreshAncestors( outer );
+			outer = outer.parentElement ? outer.parentElement.closest( MENU_SELECTOR ) : null;
+		}
 	}
 
 	function getAnchorGroups( links, pageUrl ) {
@@ -238,11 +272,12 @@
 		var isDone = false;
 
 		var lastKey = null;
+		var hasScrolled = hasLeftTopOfPage();
 
 		var sync = function() {
-			var activeLinks = [];
-			var inactiveLinks = [];
-			var hasKnownTarget = false;
+			var known = [];
+			var missingLinks = [];
+			var isParsed = 'loading' !== document.readyState;
 
 			if ( isDone ) {
 				return;
@@ -251,31 +286,56 @@
 			Object.keys( groups ).forEach( function( anchorId ) {
 				var target = document.getElementById( anchorId );
 
-				if ( ! target ) {
-					return;
-				}
-
-				hasKnownTarget = true;
-
-				if ( isInActiveZone( target ) ) {
-					activeLinks = activeLinks.concat( groups[ anchorId ] );
+				if ( target ) {
+					known.push( { target, links: groups[ anchorId ] } );
 				} else {
-					inactiveLinks = inactiveLinks.concat( groups[ anchorId ] );
+					missingLinks = missingLinks.concat( groups[ anchorId ] );
 				}
 			} );
 
-			if ( ! hasKnownTarget ) {
+			if ( ! known.length ? ! isParsed : false ) {
 				return;
 			}
 
-			if ( holdsPageLink( pageLinks ) ) {
+			var activeLinks = [];
+			var inactiveLinks = isParsed ? missingLinks.slice() : [];
+			var lastEntry = null;
+
+			known.forEach( function( entry ) {
+				if ( ! isRendered( entry.target ) ) {
+					inactiveLinks = inactiveLinks.concat( entry.links );
+					return;
+				}
+
+				if ( ! lastEntry || entry.target.getBoundingClientRect().top > lastEntry.target.getBoundingClientRect().top ) {
+					lastEntry = entry;
+				}
+
+				if ( isInActiveZone( entry.target ) ) {
+					activeLinks = activeLinks.concat( entry.links );
+				} else {
+					inactiveLinks = inactiveLinks.concat( entry.links );
+				}
+			} );
+
+			if ( lastEntry ? isScrolledToBottom() : false ) {
+				if ( isInViewport( lastEntry.target ) ) {
+					activeLinks = lastEntry.links.slice();
+					inactiveLinks = inactiveLinks.filter( function( link ) {
+						return -1 === activeLinks.indexOf( link );
+					} );
+				}
+			}
+
+			if ( holdsPageLink( pageLinks, hasScrolled ) ) {
 				inactiveLinks = inactiveLinks.concat( activeLinks );
 				activeLinks = [];
 			}
 
+			var allLinks = Array.from( menu.querySelectorAll( 'a[href]' ) );
 			var key = activeLinks.map( function( link ) {
-				return Array.prototype.indexOf.call( menu.querySelectorAll( 'a[href]' ), link );
-			} ).join( ',' );
+				return allLinks.indexOf( link );
+			} ).join( ',' ) + '|' + ( isParsed ? 1 : 0 );
 
 			if ( key === lastKey ) {
 				return;
@@ -286,6 +346,17 @@
 			inactiveLinks.forEach( unmarkLink );
 			pageLinks.forEach( activeLinks.length ? unmarkLink : markPageLink );
 			refreshAncestors( menu );
+			refreshEnclosingAncestors( menu );
+		};
+
+		var onScroll = function() {
+			hasScrolled = true;
+			sync();
+		};
+
+		var onHashChange = function() {
+			hasScrolled = true;
+			setTimeout( sync, 0 );
 		};
 
 		var frame = function() {
@@ -312,15 +383,15 @@
 			isDone = true;
 			document.removeEventListener( 'DOMContentLoaded', syncSoon );
 			window.removeEventListener( 'load', syncSoon );
-			window.removeEventListener( 'scroll', sync );
-			window.removeEventListener( 'hashchange', syncSoon );
+			window.removeEventListener( 'scroll', onScroll );
+			window.removeEventListener( 'hashchange', onHashChange );
 			menu.removeEventListener( CURRENT_CHANGE_EVENT, onCurrentChange );
 		};
 
-		window.addEventListener( 'scroll', sync, { passive: true } );
+		window.addEventListener( 'scroll', onScroll, { passive: true } );
 		document.addEventListener( 'DOMContentLoaded', syncSoon );
 		window.addEventListener( 'load', syncSoon );
-		window.addEventListener( 'hashchange', syncSoon );
+		window.addEventListener( 'hashchange', onHashChange );
 		menu.addEventListener( CURRENT_CHANGE_EVENT, onCurrentChange );
 		frame();
 	}

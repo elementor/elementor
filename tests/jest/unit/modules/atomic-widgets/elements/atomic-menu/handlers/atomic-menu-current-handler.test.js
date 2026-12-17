@@ -1020,6 +1020,7 @@ describe( 'atomic-menu current handler', () => {
 		it( 'should match the hash against a percent-encoded anchor link', () => {
 			// Arrange
 			window.history.pushState( {}, '', '/#caf%C3%A9' );
+			addSection( 'café' );
 			const { menu, items } = buildMenu( [ '#café' ] );
 
 			// Act
@@ -1222,10 +1223,9 @@ describe( 'atomic-menu current handler', () => {
 				setScrollable( true );
 				window.history.pushState( {}, '', '/' );
 				const section = addSection( 'contact' );
+				setTargetTop( section, 40 );
 				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
 				runBootstrap( menu );
-				setTargetTop( section, 40 );
-				window.dispatchEvent( new Event( 'scroll' ) );
 				const atTop = readState( items );
 
 				// Act
@@ -1261,9 +1261,111 @@ describe( 'atomic-menu current handler', () => {
 			expect( [ isAncestor( items.parent ), items.link.getAttribute( 'aria-current' ) ] ).toEqual( [ false, null ] );
 		} );
 
+		describe( 'anchor tracking edge cases before the handler loads', () => {
+			const setTop = ( section, top, height = 100 ) => {
+				section.getBoundingClientRect = () => ( { top, bottom: top + height } );
+			};
+
+			it( 'should not mark a link whose target is hidden with display none', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				section.style.display = 'none';
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+				setTop( section, 0, 0 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+			} );
+
+			it( 'should keep the page link released after scrolling down and back to the top', () => {
+				// Arrange
+				setScrollable( true );
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+				setTop( section, 40 );
+				window.scrollY = 300;
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Act
+				window.scrollY = 0;
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+			} );
+
+			it( 'should fall back to the page link when the hash names a missing element', () => {
+				// Arrange
+				setScrollable( true );
+				window.history.pushState( {}, '', '/#missing' );
+				const section = addSection( 'contact' );
+				setTop( section, 5000 );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, '#missing', `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+
+				// Act
+				window.dispatchEvent( new Event( 'load' ) );
+				jest.runAllTimers?.();
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'page' ], [ false, null ], [ false, null ] ] );
+			} );
+
+			it( 'should make a short last section current when scrolled to the bottom', () => {
+				// Arrange
+				setScrollable( true );
+				window.history.pushState( {}, '', '/' );
+				const first = addSection( 'first' );
+				const last = addSection( 'last' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/#first`, `${ ORIGIN }/#last` ] );
+				runBootstrap( menu );
+				setTop( first, -400, 300 );
+				setTop( last, window.innerHeight - 80, 80 );
+				window.scrollY = window.innerHeight * 2;
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+			} );
+
+			it( 'should refresh the ancestors of an enclosing menu when a nested menu anchor changes', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				const { menu: outer, items } = buildNestedMenu( [
+					{ key: 'parent', content: [ { key: 'link', href: '#contact' } ] },
+				] );
+				const inner = outer.querySelector( '[data-element_type="e-menu"]' ) ?? outer;
+				runBootstrap( outer );
+				setTop( section, 40 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+				const whileInView = isAncestor( items.parent );
+				setTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( inner ).toBeTruthy();
+				expect( whileInView ).toBe( true );
+				expect( isAncestor( items.parent ) ).toBe( false );
+			} );
+		} );
+
 		it( 'should mark a full-URL anchor link for the hash before the handler runs', () => {
 			// Arrange
 			window.history.pushState( {}, '', '/#contact' );
+			addSection( 'contact' );
 			const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
 
 			// Act
