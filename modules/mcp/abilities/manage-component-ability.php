@@ -575,6 +575,8 @@ class Manage_Component_Ability extends Abstract_Ability {
 			$source_id_map[ $old_id ] = $element['id'];
 		}
 
+		$element = apply_filters( 'elementor/document/element/replace_id', $element );
+
 		if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
 			$element['elements'] = $this->assign_element_ids_recording_source_ids( $element['elements'], $source_id_map );
 		}

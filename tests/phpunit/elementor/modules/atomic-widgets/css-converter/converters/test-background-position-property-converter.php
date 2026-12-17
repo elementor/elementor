@@ -44,22 +44,46 @@ class Test_Background_Position_Property_Converter extends TestCase {
 			'right single'         => [ 'right', 'center right' ],
 			'top left as-is'       => [ 'top left', 'top left' ],
 			'left top swap'        => [ 'left top', 'top left' ],
+			'left center swap'     => [ 'left center', 'center left' ],
+			'right center swap'    => [ 'right center', 'center right' ],
 			'right bottom swap'    => [ 'right bottom', 'bottom right' ],
+			'center top swap'      => [ 'center top', 'top center' ],
+			'center bottom swap'   => [ 'center bottom', 'bottom center' ],
 			'center center'        => [ 'center center', 'center center' ],
 		];
 	}
 
-	public function test_convert__two_sizes_emits_offset_object() {
+	/**
+	 * @dataProvider offset_provider
+	 */
+	public function test_convert__coordinate_values_emit_offset_object(
+		string $input,
+		$expected_x_size,
+		string $expected_x_unit,
+		$expected_y_size,
+		string $expected_y_unit
+	) {
 		// Act.
-		$result = $this->converter->convert( $this->context, $this->rule( '20% 80%' ) );
+		$result = $this->converter->convert( $this->context, $this->rule( $input ) );
 
 		// Assert.
-		$this->assertTrue( $result );
+		$this->assertTrue( $result, "Expected '$input' to convert." );
 		$position = $this->position_value();
 		$this->assertSame( 'background-image-position-offset', $position['$$type'] );
-		$this->assertSame( 20, $position['value']['x']['value']['size'] );
-		$this->assertSame( '%', $position['value']['x']['value']['unit'] );
-		$this->assertSame( 80, $position['value']['y']['value']['size'] );
+		$this->assertSame( $expected_x_size, $position['value']['x']['value']['size'] );
+		$this->assertSame( $expected_x_unit, $position['value']['x']['value']['unit'] );
+		$this->assertSame( $expected_y_size, $position['value']['y']['value']['size'] );
+		$this->assertSame( $expected_y_unit, $position['value']['y']['value']['unit'] );
+	}
+
+	public static function offset_provider(): array {
+		return [
+			'two percentages'     => [ '20% 80%', 20, '%', 80, '%' ],
+			'single percentage'   => [ '25%', 25, '%', 50, '%' ],
+			'keyword + length'    => [ 'center 20%', 50, '%', 20, '%' ],
+			'length + keyword'    => [ '50% top', 50, '%', 0, '%' ],
+			'calc + keyword'      => [ 'calc(100% - 5rem) center', 'calc(100% - 5rem)', 'custom', 50, '%' ],
+		];
 	}
 
 	/**
@@ -75,14 +99,14 @@ class Test_Background_Position_Property_Converter extends TestCase {
 
 	public static function unrepresentable_provider(): array {
 		return [
-			'keyword + length'   => [ 'center 20%' ],
-			'length + keyword'   => [ '50% top' ],
 			'three tokens'       => [ 'center top 20%' ],
 			'edge offset edge'   => [ 'left 10px top' ],
 			'bottom with length' => [ 'bottom 4px' ],
-			'calc value'         => [ 'calc(100% - 5rem) center' ],
 			'four tokens'        => [ 'left 10px top 20px' ],
 			'unknown keyword'    => [ 'middle middle' ],
+			'single var'         => [ 'var(--bg-position)' ],
+			'single env'         => [ 'env(safe-area-inset-left)' ],
+			'non-position unit'  => [ '90deg 2s' ],
 		];
 	}
 
