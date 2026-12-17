@@ -37,16 +37,21 @@ export default function AngiePanel() {
 	const hasRequestedBoot = useRef( false );
 	const skipSharedStateWrite = useRef( true );
 	const [ step, setStep ] = useState< AngiePanelStep >( () => getInitialAngiePanelStep() );
+	const [ autoTriggerConnect, setAutoTriggerConnect ] = useState( false );
 
 	const handleConsented = () => {
+		const nextStep = getAngiePanelStepAfterConsent();
+
 		if ( getHasSiteConsent() ) {
 			setHasConsent();
-			setStep( getAngiePanelStepAfterConsent() );
+			setAutoTriggerConnect( nextStep === 'connect' );
+			setStep( nextStep );
 			return;
 		}
 
 		if ( getCanSaveSiteConsent() ) {
-			setStep( getAngiePanelStepAfterConsent() );
+			setAutoTriggerConnect( nextStep === 'connect' );
+			setStep( nextStep );
 			return;
 		}
 
@@ -112,6 +117,7 @@ export default function AngiePanel() {
 				) }
 				{ step === 'connect' && (
 					<AngieConnectPanel
+						autoTrigger={ autoTriggerConnect }
 						connectUrl={ connectUrl }
 						onClose={ handleClosePanel }
 						onConnected={ () => {

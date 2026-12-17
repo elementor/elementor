@@ -72,7 +72,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 		$definitions = [
 			self::CODE_ID => $this->definition( self::CODE_ID, Widget_Definition::SOURCE_CODE, [
 				'title' => 'Icon button',
-				'icon' => 'eicon-button',
+				'icon' => 'eicon-icon-button',
 				'category' => Elements_Manager::CATEGORY_ATOMIC_ELEMENTS,
 			] ),
 		];
@@ -85,7 +85,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 			[
 				'name' => self::CODE_ID,
 				'title' => 'Icon button',
-				'icon' => 'eicon-button',
+				'icon' => 'eicon-icon-button',
 				'categories' => [ Elements_Manager::CATEGORY_ATOMIC_ELEMENTS ],
 				'elType' => 'e-flexbox',
 				'custom' => [
