@@ -273,7 +273,7 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * Archived and non-insertable definitions stay registered, so existing copies keep their panel and
+	 * Archived, in-progress and non-insertable definitions stay registered, so existing copies keep their panel and
 	 * locks; the flags only hide them from new drops.
 	 */
 	private function get_editor_definitions(): array {
@@ -286,6 +286,7 @@ class Module extends BaseModule {
 				[
 					self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ),
 					self::INSERTABLE_KEY => self::can_insert( $definition ),
+					Widgets_Definitions_Registry::STAGE_KEY => Widgets_Definitions_Registry::get_stage( $definition ),
 				]
 			),
 			$this->get_registry()->all()

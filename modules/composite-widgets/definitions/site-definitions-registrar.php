@@ -11,14 +11,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Definitions registered here are marked `source: site` and must use the `site/` id namespace.
  */
 class Site_Definitions_Registrar {
-	/** @var callable( array, bool ): bool */
+	/** @var callable( array, bool, bool ): bool */
 	private $register;
 
 	public function __construct( callable $register ) {
 		$this->register = $register;
 	}
 
-	public function register( array $definition, bool $is_archived = false ): bool {
-		return ( $this->register )( $definition, $is_archived );
+	/**
+	 * The flags are a Core–Pro contract: a Pro that predates stages doesn't pass `$is_in_progress`, so its widgets register as published.
+	 */
+	public function register( array $definition, bool $is_archived = false, bool $is_in_progress = false ): bool {
+		return ( $this->register )( $definition, $is_archived, $is_in_progress );
 	}
 }

@@ -24,6 +24,7 @@ const createDefinition = (
 	id,
 	version: 1,
 	source: 'code',
+	stage: 'published',
 	title: id,
 	icon: 'eicon-button',
 	template: { elType: 'e-flexbox' } as CompositeWidgetDefinition[ 'template' ],
