@@ -131,7 +131,7 @@ export type CompositeWidgetDefinition = {
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 	insertable?: boolean;
-	stage?: 'in_progress' | 'published';
+	stage: 'in_progress' | 'published';
 };
 
 export type CompositeWidgetDefinitions = Record< string, CompositeWidgetDefinition >;
