@@ -324,7 +324,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$this->act_as_role( 'editor' );
 		$this->serve_cdn( [
 			'is_active' => true,
-			'showWebsiteTemplates' => false,
+			'showWebsiteTemplates' => true,
 			'showAgentReady' => true,
 		] );
 
@@ -343,8 +343,11 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
 		$this->assertSame( 'existing', $config['variant'] );
-		$this->assertFalse( $config['showWebsiteTemplates'] );
-		$this->assertTrue( $config['showAgentReady'] );
+		// A non-bool filter value (the string 'no') is dropped, falling back to the already-validated value.
+		$this->assertTrue( $config['showWebsiteTemplates'] );
+		// Agent Readiness is gated to admins server-side, so it is false for this editor even though the CDN enabled
+		// it; the filter cannot turn it back on (its non-bool 'no' falls back to the gated value).
+		$this->assertFalse( $config['showAgentReady'] );
 		$this->assertFalse( $config['isMcpAvailable'] );
 	}
 
