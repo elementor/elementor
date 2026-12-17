@@ -1,4 +1,5 @@
-import { getContainer, getWidgetsCache } from '@elementor/editor-elements';
+import { getContainer, getWidgetsCache, updateElementSettings } from '@elementor/editor-elements';
+import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-adapters';
 
 import { doUpdateElementProperty, UnsupportedPropertyError } from '../../../utils/do-update-element-property';
 import { initConfigureElementTool } from '../tool';
@@ -6,6 +7,11 @@ import { initConfigureElementTool } from '../tool';
 jest.mock( '@elementor/editor-elements', () => ( {
 	getContainer: jest.fn(),
 	getWidgetsCache: jest.fn(),
+	updateElementSettings: jest.fn(),
+} ) );
+
+jest.mock( '@elementor/editor-v1-adapters', () => ( {
+	__privateRunCommandSync: jest.fn(),
 } ) );
 
 jest.mock( '@elementor/editor-mcp', () => ( {
@@ -187,26 +193,88 @@ describe( 'configure-element handler sensitive props', () => {
 } );
 
 describe( 'configure-element handler V3 elements', () => {
-	it( 'rejects a widget without atomic_props_schema', async () => {
+	beforeEach( () => {
+		jest.mocked( updateElementSettings ).mockReset();
+		jest.mocked( runCommandSync ).mockReset();
+		jest.mocked( doUpdateElementProperty ).mockReset();
+	} );
+
+	it( 'configures a V3 widget via updateElementSettings', async () => {
 		// Arrange
 		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
 		jest.mocked( getContainer ).mockReturnValue( {
 			settings: { get: () => 'heading' },
+			controls: {
+				title: { type: 'text' },
+			},
 		} as never );
-		jest.mocked( doUpdateElementProperty ).mockReset();
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: { title: 'Hello' },
+			style: {},
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( updateElementSettings ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ELEMENT_ID,
+				props: { title: 'Hello' },
+				withHistory: false,
+			} )
+		);
+		expect( runCommandSync ).toHaveBeenCalledWith(
+			'document/save/set-is-modified',
+			{ status: true },
+			{ internal: true }
+		);
+		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
+	} );
+
+	it( 'configures layout elements not present in widgetsCache', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( {} as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			model: { get: ( key: string ) => ( 'elType' === key ? 'container' : undefined ) },
+			controls: {
+				width: { type: 'slider', size_units: [ 'px', '%' ] },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'container',
+			propertiesToChange: { width: { size: 100, unit: '%' } },
+			style: {},
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( updateElementSettings ).toHaveBeenCalled();
+		expect( runCommandSync ).toHaveBeenCalled();
+	} );
+
+	it( 'throws for unknown element types without widget cache entry or controls', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( {} as never );
+		jest.mocked( getContainer ).mockReturnValue( null );
 		const handler = getHandler();
 
 		// Act & Assert
 		await expect(
 			handler( {
 				elementId: ELEMENT_ID,
-				elementType: 'heading',
+				elementType: 'unknown-widget',
 				propertiesToChange: {},
 				style: {},
 			} )
-		).rejects.toThrow( 'This tool does not support V3 elements. Element type: heading' );
-
-		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
+		).rejects.toThrow( /Unknown element type/ );
 	} );
 } );
 

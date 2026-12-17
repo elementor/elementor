@@ -1,4 +1,9 @@
+import { getWidgetsCache } from '@elementor/editor-elements';
 import { httpService } from '@elementor/http-client';
+
+jest.mock( '@elementor/editor-elements', () => ( {
+	getWidgetsCache: jest.fn(),
+} ) );
 
 jest.mock( '@elementor/http-client', () => ( {
 	httpService: jest.fn(),
@@ -38,6 +43,7 @@ const captureHandlers = () => {
 describe( 'widgets-schema-resource', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		jest.mocked( getWidgetsCache ).mockReturnValue( {} as never );
 	} );
 
 	it( 'lists widget types fetched from the server via list-widget-schemas with summary=true', async () => {
@@ -117,6 +123,42 @@ describe( 'widgets-schema-resource', () => {
 		await expect( readHandler( uri, { widgetType: 'e-missing' } ) ).rejects.toThrow(
 			'Unknown widget type: e-missing.'
 		);
+	} );
+
+	it( 'falls back to the V3 controls schema when the proxy has no schema', async () => {
+		// Arrange
+		const post = jest.fn().mockResolvedValue( {
+			data: {
+				data: {
+					schemas: {},
+					errors: {
+						heading: { code: 'elementor_not_found', message: 'No V4 schema for heading.' },
+					},
+				},
+			},
+		} );
+		mockedHttpService.mockReturnValue( { post } as never );
+		jest.mocked( getWidgetsCache ).mockReturnValue( {
+			heading: {
+				controls: {
+					title: { type: 'text', label: 'Title' },
+					section_style: { type: 'section' },
+					title_tablet: { type: 'text', responsive: true },
+				},
+			},
+		} as never );
+		const { readHandler } = captureHandlers();
+		const uri = new URL( 'elementor://widgets/schema/heading' );
+
+		// Act
+		const result = await readHandler( uri, { widgetType: 'heading' } );
+
+		// Assert
+		const schema = JSON.parse( result.contents[ 0 ].text );
+		expect( schema.version ).toBe( 'v3' );
+		expect( schema.properties.title ).toMatchObject( { type: 'text', responsive: true } );
+		expect( schema.properties.section_style ).toBeUndefined();
+		expect( schema.properties.title_tablet ).toBeUndefined();
 	} );
 
 	it( 'throws when no widget type variable is provided', async () => {
