@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Site;
 
 use Elementor\Core\Base\Document;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 
@@ -11,12 +12,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Tells the site provider (Elementor Pro) which saved widgets have copies on a post that went live, so it can publish
- * the ones still in progress. Live means the `publish` status: drafts aren't live, and revisions and autosaves are `inherit`.
+ * Tells the site provider (Elementor Pro) which saved widgets have copies on a post that went live. Pro's
+ * `Live_Copies_Publisher` listens and publishes the ones still in progress.
+ * Live means the `publish` status: drafts aren't live, and revisions and autosaves are `inherit`.
  */
 class Live_Copies_Notifier {
 	const ACTION = 'elementor/composite-widgets/site-widgets/copies-went-live';
 	const LIVE_STATUS = 'publish';
+
+	/**
+	 * Most live posts hold no widget copies, so a stored JSON string without this marker skips the decode.
+	 */
+	const WIDGET_MARKER_NEEDLE = '"' . Widget_Markers::WIDGET_KEY . '":';
 
 	/**
 	 * Watching the data meta also covers writes that skip a document save, like a revision restore or MCP's
@@ -64,6 +71,10 @@ class Live_Copies_Notifier {
 	 * @param mixed $data    The stored elements: a JSON string, or an array when an importer writes one.
 	 */
 	private function notify( int $post_id, $data ): void {
+		if ( is_string( $data ) && false === strpos( $data, self::WIDGET_MARKER_NEEDLE ) ) {
+			return;
+		}
+
 		$elements = is_string( $data ) ? json_decode( $data, true ) : $data;
 
 		if ( ! is_array( $elements ) ) {
