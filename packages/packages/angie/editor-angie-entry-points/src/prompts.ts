@@ -429,7 +429,7 @@ export type AngieV3LayoutPromptContext = {
 
 const POSITION_INSTRUCTIONS = {
 	index: 'Insert it at canvas index insertAt.',
-	clicked: 'Insert it where the user clicked the button.',
+	end: 'Add it at the end of the page, after the last element.',
 };
 
 export const buildAngieV3LayoutPrompt = ( {
@@ -448,7 +448,7 @@ export const buildAngieV3LayoutPrompt = ( {
 		documentType: documentType || 'unknown',
 		insertAt: hasIndex ? at : undefined,
 	};
-	const positionInstruction = hasIndex ? POSITION_INSTRUCTIONS.index : POSITION_INSTRUCTIONS.clicked;
+	const positionInstruction = hasIndex ? POSITION_INSTRUCTIONS.index : POSITION_INSTRUCTIONS.end;
 
 	switch ( mode ) {
 		case 'container-variation':
@@ -464,10 +464,11 @@ export const buildAngieV3LayoutPrompt = ( {
 					targetContainerId,
 					parentContainerId,
 					replaceElementId,
-					instructions: joinInstructions(
-						positionInstruction,
-						replaceElementId && 'Pass replaceElementId to the layout tool as the replace/target ID.'
-					),
+					instructions: replaceElementId
+						? 'Replace this container with the variation. Pass replaceElementId to the layout tool as the replace/target ID.'
+						: joinInstructions(
+								hasIndex ? POSITION_INSTRUCTIONS.index : 'Add it right after this container.'
+						  ),
 				}
 			);
 		case 'library-variation':

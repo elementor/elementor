@@ -24,13 +24,13 @@ describe( 'buildAngieV3LayoutPrompt', () => {
 		} );
 	} );
 
-	it( 'falls back to the clicked position when no index is given', () => {
+	it( 'adds the section at the end of the page when no index is given', () => {
 		// Act
 		const { agentContext } = buildAngieV3LayoutPrompt( { mode: 'new-layout', documentType: 'page' } );
 
 		// Assert
 		expect( agentContext?.insertAt ).toBeUndefined();
-		expect( agentContext?.instructions ).toBe( 'Insert it where the user clicked the button.' );
+		expect( agentContext?.instructions ).toBe( 'Add it at the end of the page, after the last element.' );
 	} );
 
 	it( 'names the container by its title and keeps its IDs hidden', () => {
