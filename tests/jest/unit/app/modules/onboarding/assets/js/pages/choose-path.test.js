@@ -192,7 +192,7 @@ describe( 'ChoosePath page', () => {
 	] )( 'Back goes to the previous step (%s)', ( variant, expected ) => {
 		const { container } = renderPage( { variant } );
 
-		expect( container.querySelector( '.e-onboarding__footer-start' ) ).not.toBeNull();
+		expect( container.querySelector( '.e-onboarding__footer-back' ) ).not.toBeNull();
 
 		fireEvent.click( screen.getByText( 'Back' ) );
 

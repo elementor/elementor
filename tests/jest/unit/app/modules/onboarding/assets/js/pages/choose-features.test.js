@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ChooseFeatures from 'elementor/app/modules/onboarding/assets/js/pages/choose-features';
 import { OnboardingContext } from 'elementor/app/modules/onboarding/assets/js/context/context';
+import { OnboardingEventTracking } from 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tracking';
 
 const mockNavigate = jest.fn();
 const mockSetAjax = jest.fn();
@@ -48,7 +49,7 @@ describe( 'ChooseFeatures page Back button', () => {
 			},
 		};
 
-		const value = {
+		const makeValue = () => ( {
 			state: {
 				isHelloThemeActivated,
 				helloInstalledInSession,
@@ -57,13 +58,17 @@ describe( 'ChooseFeatures page Back button', () => {
 			},
 			updateState: jest.fn(),
 			getStateObjectToUpdate: ( s, a, b, v ) => ( { ...s, [ a ]: { ...s[ a ], [ b ]: v } } ),
-		};
+		} );
 
-		return render(
+		const ui = ( value ) => (
 			<OnboardingContext.Provider value={ value }>
 				<ChooseFeatures />
-			</OnboardingContext.Provider>,
+			</OnboardingContext.Provider>
 		);
+
+		const view = render( ui( makeValue() ) );
+
+		return { ...view, rerenderWithNewState: () => view.rerender( ui( makeValue() ) ) };
 	};
 
 	beforeEach( () => {
@@ -87,18 +92,30 @@ describe( 'ChooseFeatures page Back button', () => {
 	] )( 'Back goes to the previous step (%s)', ( variant, options, expected ) => {
 		const { container } = renderPage( variant, options );
 
-		expect( container.querySelector( '.e-onboarding__footer-start' ) ).not.toBeNull();
+		expect( container.querySelector( '.e-onboarding__footer-back' ) ).not.toBeNull();
 
 		fireEvent.click( screen.getByText( 'Back' ) );
 
 		expect( mockNavigate ).toHaveBeenCalledWith( expected );
 	} );
 
-	it( 'does not render Back or the footer start wrapper in the existing variant', () => {
+	it( 'does not render Back or the footer back row in the existing variant', () => {
 		const { container } = renderPage( 'existing' );
 
 		expect( screen.queryByText( 'Back' ) ).toBeNull();
-		expect( container.querySelector( '.e-onboarding__footer-start' ) ).toBeNull();
+		expect( container.querySelector( '.e-onboarding__footer-back' ) ).toBeNull();
+	} );
+
+	it( 'sends the step view once on mount, even when context state changes', () => {
+		const { rerenderWithNewState } = renderPage( 'choice_after_connect' );
+
+		expect( OnboardingEventTracking.onStepLoad ).toHaveBeenCalledTimes( 1 );
+		expect( OnboardingEventTracking.onStepLoad ).toHaveBeenCalledWith( 3 );
+
+		// The step view fires from a mount-only effect, so a later state change must not send it again.
+		rerenderWithNewState();
+
+		expect( OnboardingEventTracking.onStepLoad ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'does not save on Skip when nothing is selected, so Back then Skip keeps an earlier selection', () => {
