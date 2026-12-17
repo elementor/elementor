@@ -33,10 +33,11 @@ describe( 'AngieConnectPanel', () => {
 
 		// Assert
 		expect( elementorConnect ).toHaveBeenCalledWith( {
+			popup: true,
 			success: expect.any( Function ),
 			error: expect.any( Function ),
 		} );
-		expect( screen.getByRole( 'link', { name: /^Connect$/i } ) ).toHaveAttribute( 'href', CONNECT_URL );
+		expect( screen.getByRole( 'link', { name: /^Connect account$/i } ) ).toHaveAttribute( 'href', CONNECT_URL );
 
 		// Act
 		const { success } = elementorConnect.mock.calls[ 0 ][ 0 ];

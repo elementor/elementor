@@ -3,7 +3,7 @@
 	"version": 1,
 	"source": "code",
 	"title": "Icon button",
-	"icon": "eicon-button",
+	"icon": "eicon-icon-button",
 	"category": "v4-elements",
 	"detachable": true,
 	"template": {
