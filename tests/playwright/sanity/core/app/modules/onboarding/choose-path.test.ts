@@ -7,6 +7,7 @@ import {
 	CARD_CONNECT_AI,
 	CARD_CONTINUE_SETUP,
 	ONBOARDING_URL,
+	actionButton,
 	back,
 	backButton,
 	choosePathCard,
@@ -219,6 +220,22 @@ test.describe( 'Onboarding Choose Path (legacy wizard) @onboarding', () => {
 
 		await page.goBack();
 		await expectStep( page, 'choosePath' );
+	} );
+
+	// Case: Continue with Hello from inside a Choose Path flow. Hello is installed on the test site but inactive, so
+	// the action activates it (not a fresh wp.org install) and moves on to Choose Features; because Hello was handled
+	// this session it no longer auto-skips, so Back returns to the now-activated Hello step instead of bouncing past it.
+	test( 'choice_after_connect: Continue with Hello activates it and keeps Hello reachable on Back', async ( { page, context, baseURL } ) => {
+		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_connect', showAgentReady: true } ) );
+
+		await skipTo( page, 'account', 'choosePath' );
+		await continueSetup( page, 'hello' );
+
+		await actionButton( page, 'hello' ).click();
+		await expectStep( page, 'chooseFeatures' );
+
+		await back( page, 'hello' );
+		await expectStep( page, 'hello' );
 	} );
 
 	// Case: Choose Path without MCP (isMcpAvailable:false, showAgentReady:true) — Agent Readiness + Continue, no MCP card.

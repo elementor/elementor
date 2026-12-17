@@ -43,6 +43,10 @@ export const skipButton = ( page: Page, pageId: string ): Locator =>
 
 export const backButton = ( page: Page ): Locator => page.locator( '.e-onboarding__button-back' );
 
+// The primary (action) button of a step, e.g. Hello's "Continue with Hello Theme".
+export const actionButton = ( page: Page, pageId: string ): Locator =>
+	stepLocator( page, pageId ).locator( '.e-onboarding__button-action' );
+
 // Back is rendered on its own row (`.e-onboarding__footer-back`) below the footer, never inside the footer row.
 export const footerBackLink = ( page: Page ): Locator =>
 	page.locator( '.e-onboarding__footer-back .e-onboarding__button-back' );
