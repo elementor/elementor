@@ -1195,7 +1195,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$blocks = substr_count( $css, '@media(scripting:enabled)' );
 		$this->assertGreaterThan( 1, $blocks );
-		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:auto;width:max-content;max-width:100vw}' ) );
+		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:auto;width:auto;max-width:100vw}' ) );
 	}
 
 	public function test_get_collapse_css__uses_logical_properties_so_rtl_flips() {
@@ -1314,8 +1314,8 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertStringNotContainsString( ':where(.e-menu-items-base)', $css );
-		$this->assertStringContainsString( '{flex-basis:auto;width:max-content;max-width:100vw}', $css );
-		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:auto;width:max-content;max-width:100vw\}/', $css );
+		$this->assertStringContainsString( '{flex-basis:auto;width:auto;max-width:100vw}', $css );
+		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:auto;width:auto;max-width:100vw\}/', $css );
 		$this->assertStringNotContainsString( 'width:100%', $css );
 		$this->assertStringNotContainsString( 'flex-direction', $css );
 		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\{[^}]*(?:flex-basis|width|max-width)/', $css );
