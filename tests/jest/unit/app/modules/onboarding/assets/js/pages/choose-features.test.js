@@ -23,6 +23,8 @@ jest.mock( 'elementor-app/ui/grid/grid', () => ( { children, className } ) => <d
 
 jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tracking', () => ( {
 	OnboardingEventTracking: {
+		trackBackClicked: jest.fn(),
+		markChoosePathRevisit: jest.fn(),
 		onStepLoad: jest.fn(),
 		setupAllUpgradeButtons: jest.fn(),
 		trackStepAction: jest.fn(),
