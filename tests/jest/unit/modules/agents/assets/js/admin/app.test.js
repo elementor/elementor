@@ -121,6 +121,12 @@ const botAccessConfig = {
 const agentDiscoveryConfig = {
 	enabled: true,
 	files: [ { slug: 'agent.json', url: 'https://example.com/.well-known/agent.json' } ],
+	poppy: {
+		enabled: false,
+		status: { state: 'off', reason: null, message: '' },
+		fileUrl: 'https://example.com/.well-known/poppy.json',
+		siteIdentityUrl: 'https://example.com/wp-admin/customize.php',
+	},
 };
 
 const browserToolsConfig = {
