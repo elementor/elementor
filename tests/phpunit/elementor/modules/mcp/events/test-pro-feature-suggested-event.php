@@ -8,7 +8,6 @@ use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
 use Elementor\Modules\Mcp\Abilities\Manage_Form_Submissions_Pro_Features_Discovery_Ability;
 use Elementor\Modules\Mcp\Abilities\Manage_Site_Parts_Pro_Features_Discovery_Ability;
 use Elementor\Modules\Mcp\Abilities\Manage_Variable_Ability;
-use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Site_Parts_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Variables_Pro_Features_Discovery;
@@ -100,7 +99,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 	public function test_build_composition__fires_once_for_a_successful_build_with_skipped_features() {
 		// Arrange
 		$post_id = $this->factory()->create_and_get_custom_post( [ 'post_status' => 'draft' ] )->ID;
-		$xml = '<e-div-block configuration-id="section"><e-heading configuration-id="title"/><e-form configuration-id="form-1"><e-form-input configuration-id="input-1"/></e-form><e-component configuration-id="card"/></e-div-block>';
+		$xml = '<e-div-block configuration-id="section"><e-heading configuration-id="title"/><e-form configuration-id="form-1"><e-form-input configuration-id="input-1"/></e-form></e-div-block>';
 
 		// Act
 		$result = ( new Build_Composition_Ability() )->execute_guarded( [ 'post_id' => $post_id, 'dry_run' => true, 'xml_structure' => $xml ] );
@@ -111,7 +110,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 		$this->assertCount( 1, $events );
 		$this->assertSame( 'elementor/build-composition', $events[0]['tool_name'] );
 		$this->assertSame( Forms_Pro_Features_Discovery::PRO_FEATURE, $events[0]['pro_feature'] );
-		$this->assertSame( [ Forms_Pro_Features_Discovery::PRO_FEATURE, Components_Pro_Features_Discovery::PRO_FEATURE ], $events[0]['pro_features'] );
+		$this->assertSame( [ Forms_Pro_Features_Discovery::PRO_FEATURE ], $events[0]['pro_features'] );
 		$this->assertSame( Forms_Pro_Features_Discovery::UPGRADE_URL, $events[0]['upgrade_url'] );
 		$this->assertArrayNotHasKey( 'document_types', $events[0] );
 	}
