@@ -21,7 +21,10 @@ import {
 import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
+	fetchAdminSessionToken,
 	getAdminAngieSdkState,
+	getSharedAngieWidgetConfig,
+	SHARED_ANGIE_INSTANCE_ID,
 	SHARED_SDK_STATE_KEY,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
 import { enableEndSideResize, injectEndSideStyles } from './end-side-sidebar';
@@ -38,6 +41,8 @@ const getSdkState = () => getAdminAngieSdkState();
 const saveSidebarState = ( isOpen ) => {
 	writeSidebarState( isOpen );
 };
+
+const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
 
 const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
 
@@ -66,6 +71,9 @@ const bootSdk = () => {
 		const sdk = ensureAdminAngieSdk();
 
 		await sdk.loadSidebarV2( {
+			host: {
+				instanceId: SHARED_ANGIE_INSTANCE_ID,
+			},
 			container: {
 				layout: LAYOUT_SIDEBAR,
 				styleTheme: 'wordpress',
@@ -74,13 +82,11 @@ const bootSdk = () => {
 				resizable: false,
 			},
 			callbacks: {
+				getSessionToken: fetchAdminSessionToken,
+				onClose: releaseReservedSidebarSpace,
 				onToggle: saveSidebarState,
 			},
-			widgetConfig: {
-				localServers: {
-					skipLoading: true,
-				},
-			},
+			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
 		} );
 
 		enableEndSideResize();
@@ -110,10 +116,14 @@ const openSdkSidebar = async ( skipTransition = false ) => {
 	window.toggleAngieSidebar?.( true, skipTransition );
 };
 
-const reserveSidebarSpace = () => {
+export const reserveSidebarSpace = () => {
 	injectEndSideStyles();
 	applyWidth( loadWidth() );
 	document.body.classList.add( SIDEBAR_ACTIVE_CLASS );
+};
+
+export const releaseReservedSidebarSpace = () => {
+	document.body.classList.remove( SIDEBAR_ACTIVE_CLASS );
 };
 
 export const resetAngieSdkForTests = () => {

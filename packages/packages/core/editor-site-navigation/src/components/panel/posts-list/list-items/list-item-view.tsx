@@ -21,7 +21,8 @@ import {
 } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { getCannotEditPanelItemMessage, postTypesMap, type Slug } from '../../../../api/post';
+import { getCannotEditPanelItemMessage, type Slug } from '../../../../api/post';
+import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { useCloseOnEscape } from '../../../../hooks/use-close-on-escape';
 import { type Post } from '../../../../types';
@@ -99,6 +100,7 @@ export default function ListItemView( { post }: { post: Post } ) {
 	const isHome = Boolean( post.isHome );
 	const trailingActionCount = 1 + ( showListItemActions ? 1 : 0 ) + ( isHome ? 1 : 0 );
 	const allowRowHover = ! isEditBlocked;
+	const { supportsHomepage, supportsView = true } = getSiteContentType( type );
 
 	const listRow = (
 		<ListItem
@@ -174,37 +176,37 @@ export default function ListItemView( { post }: { post: Post } ) {
 				MenuListProps={ { dense: true } }
 				{ ...bindMenu( popupState ) }
 			>
-				{ isTrashed ? (
-					<>
-						<Restore post={ post } />
-						<ForceDelete
-							closeMenu={ () => popupState.close() }
-							onRequestForceDelete={ () => setIsForceDeleteDialogOpen( true ) }
-							post={ post }
-						/>
-					</>
-				) : (
-					<>
-						<Rename post={ post } />
-						<Duplicate post={ post } popupState={ popupState } />
-						<Delete
-							closeMenu={ () => popupState.close() }
-							onRequestDelete={ () => setIsDeleteDialogOpen( true ) }
-							post={ post }
-						/>
-						<View post={ post } />
-						{ postTypesMap[ type ].supportsHomepage && (
-							<>
-								<Divider />
+				{ /* MUI Menu needs its items as direct children (an array, not a Fragment) for keyboard navigation. */ }
+				{ isTrashed
+					? [
+							<Restore key="restore" post={ post } />,
+							<ForceDelete
+								key="force-delete"
+								closeMenu={ () => popupState.close() }
+								onRequestForceDelete={ () => setIsForceDeleteDialogOpen( true ) }
+								post={ post }
+							/>,
+					  ]
+					: [
+							<Rename key="rename" post={ post } />,
+							<Duplicate key="duplicate" post={ post } popupState={ popupState } />,
+							<Delete
+								key="delete"
+								closeMenu={ () => popupState.close() }
+								onRequestDelete={ () => setIsDeleteDialogOpen( true ) }
+								post={ post }
+							/>,
+							supportsView && <View key="view" post={ post } />,
+							supportsHomepage && <Divider key="home-divider" />,
+							supportsHomepage && (
 								<SetHome
+									key="set-home"
 									post={ post }
 									closeMenu={ () => popupState.close() }
 									onRequestRemoveHomepage={ () => setIsRemoveHomeDialogOpen( true ) }
 								/>
-							</>
-						) }
-					</>
-				) }
+							),
+					  ] }
 			</Menu>
 			{ isDeleteDialogOpen && <DeleteDialog post={ post } onClose={ () => setIsDeleteDialogOpen( false ) } /> }
 			{ isForceDeleteDialogOpen && (

@@ -1,52 +1,48 @@
 import * as React from 'react';
-import { urlPropTypeUtil, videoSrcPropTypeUtil } from '@elementor/editor-props';
 import { Card, CardMedia, CardOverlay, CircularProgress } from '@elementor/ui';
-import { useWpMediaAttachment, useWpMediaFrame } from '@elementor/wp-media';
 import { __ } from '@wordpress/i18n';
 
-import { useBoundProp } from '../bound-prop-context';
 import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
+import { type ControlVariant } from '../utils/types';
 import { MediaSelectActions } from './media-select-actions';
 import { TILES_GRADIENT_FORMULA } from './svg-media-control';
+import { useVideoMediaActions } from './use-video-media-actions';
+import { VideoMediaCompact } from './video-media-compact';
 
 const PLACEHOLDER_IMAGE = window.elementorCommon?.config?.urls?.assets + '/shapes/play-triangle.svg';
 
 type VideoMediaControlProps = {
 	label?: string;
+	controlVariant?: ControlVariant;
 };
 
-export const VideoMediaControl = createControl( ( { label = __( 'Video', 'elementor' ) }: VideoMediaControlProps ) => {
-	const { value, setValue, propType } = useBoundProp( videoSrcPropTypeUtil );
-	const { id, url } = value ?? {};
+export const VideoMediaControl = createControl(
+	( { label = __( 'Video', 'elementor' ), controlVariant }: VideoMediaControlProps ) =>
+		controlVariant === 'compact' ? (
+			<VideoMediaCompactControl label={ label } />
+		) : (
+			<VideoMediaCardControl label={ label } />
+		)
+);
 
-	const { data: attachment, isFetching } = useWpMediaAttachment( id?.value || null );
-	const videoUrl = attachment?.url ?? url?.value ?? null;
+const VideoMediaCompactControl = ( { label }: { label: string } ) => {
+	const { previewUrl, isFetching, onSelect, onUpload, onInsertUrl } = useVideoMediaActions();
 
-	const defaultUrl = videoSrcPropTypeUtil.extract( propType.default ?? null )?.url?.value;
-	const currentUrlForModal = url?.value && url.value !== defaultUrl ? url.value : undefined;
+	return (
+		<VideoMediaCompact
+			label={ label }
+			previewUrl={ previewUrl }
+			isFetching={ isFetching }
+			onSelect={ onSelect }
+			onUpload={ onUpload }
+			onInsertUrl={ onInsertUrl }
+		/>
+	);
+};
 
-	const { open } = useWpMediaFrame( {
-		mediaTypes: [ 'video' ],
-		multiple: false,
-		selected: id?.value || null,
-		allowUrlImport: true,
-		onSelect: ( selectedAttachment ) => {
-			setValue( {
-				id: {
-					$$type: 'video-attachment-id',
-					value: selectedAttachment.id,
-				},
-				url: null,
-			} );
-		},
-		onSelectUrl: ( selectedUrl ) => {
-			setValue( {
-				id: null,
-				url: urlPropTypeUtil.create( selectedUrl ),
-			} );
-		},
-	} );
+const VideoMediaCardControl = ( { label }: { label: string } ) => {
+	const { videoUrl, isFetching, onSelect, onUpload, onInsertUrl } = useVideoMediaActions();
 
 	return (
 		<ControlActions>
@@ -69,17 +65,17 @@ export const VideoMediaControl = createControl( ( { label = __( 'Video', 'elemen
 				<CardOverlay>
 					<MediaSelectActions
 						label={ label }
-						onSelect={ () => open( { mode: 'browse' } ) }
-						onUpload={ () => open( { mode: 'upload' } ) }
-						onInsertUrl={ () => open( { mode: 'url', currentUrl: currentUrlForModal } ) }
+						onSelect={ onSelect }
+						onUpload={ onUpload }
+						onInsertUrl={ onInsertUrl }
 					/>
 				</CardOverlay>
 			</Card>
 		</ControlActions>
 	);
-} );
+};
 
-const VideoPreview = ( { isFetching = false, videoUrl }: { isFetching?: boolean; videoUrl?: string } ) => {
+const VideoPreview = ( { isFetching = false, videoUrl }: { isFetching?: boolean; videoUrl?: string | null } ) => {
 	if ( isFetching ) {
 		return <CircularProgress />;
 	}

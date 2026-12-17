@@ -1,22 +1,19 @@
+import { registerSiteContentType, resetSiteContentTypes } from '../content-types';
 import {
 	getSiteContentPanelSectionDescriptors,
 	hasHiddenSiteContentPanelSections,
 } from '../site-content-panel-sections';
-import { registerSiteContentSection, resetSiteContentSections } from '../site-content-sections';
+import { createPopupsContentType } from './content-type-fixtures';
 
 describe( 'site-content-panel-sections', () => {
 	afterEach( () => {
-		resetSiteContentSections();
+		resetSiteContentTypes();
 	} );
 
-	it( 'builds descriptors from post types and registered sections', () => {
-		registerSiteContentSection( {
-			id: 'popups',
-			label: 'Popups',
-			render: () => null,
-		} );
+	it( 'builds descriptors from the accessible content types', () => {
+		registerSiteContentType( createPopupsContentType() );
 
-		const descriptors = getSiteContentPanelSectionDescriptors( [ 'page', 'post' ] );
+		const descriptors = getSiteContentPanelSectionDescriptors( [ 'page', 'post', 'popups' ] );
 
 		expect( descriptors ).toEqual( [
 			{ id: 'page', label: 'Pages' },
