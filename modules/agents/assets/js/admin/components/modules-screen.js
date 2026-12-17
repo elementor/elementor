@@ -231,6 +231,12 @@ ModulesScreen.propTypes = {
 	agentDiscoveryConfig: PropTypes.shape( {
 		enabled: PropTypes.bool.isRequired,
 		files: PropTypes.array.isRequired,
+		poppy: PropTypes.shape( {
+			enabled: PropTypes.bool.isRequired,
+			status: PropTypes.object.isRequired,
+			fileUrl: PropTypes.string.isRequired,
+			siteIdentityUrl: PropTypes.string.isRequired,
+		} ).isRequired,
 	} ).isRequired,
 	botAccessConfig: PropTypes.shape( {
 		enabled: PropTypes.bool.isRequired,
