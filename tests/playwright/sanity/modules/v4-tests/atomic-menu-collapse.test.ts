@@ -60,13 +60,22 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 		await editor.applyElementSettings( menuId, typed );
 	};
 
-	const styleItemsLayout = async ( menuId: string, flexDirection: 'row' | 'column' ) => {
+	const styleItemsLayout = async ( menuId: string, flexDirection: 'row' | 'column', breakpoint?: 'tablet' | 'mobile' ) => {
 		const itemsId = await getChildId( getMenuRoot( menuId ), 'e-menu-items' );
 
 		await editor.selectElement( itemsId );
+
+		if ( breakpoint ) {
+			await editor.changeResponsiveView( breakpoint );
+		}
+
 		await editor.v4Panel.openTab( 'style' );
 		await editor.v4Panel.style.openSection( 'Layout' );
 		await editor.v4Panel.style.setLayoutSectionValue( DisplayValue.FLEX, { flexDirection } );
+
+		if ( breakpoint ) {
+			await editor.changeResponsiveView( 'desktop' );
+		}
 	};
 
 	const viewFrontend = async () => {
@@ -579,9 +588,7 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			const menuId = await addMenu();
 
 			// Act
-			await editor.changeResponsiveView( 'tablet' );
-			await styleItemsLayout( menuId, 'row' );
-			await editor.changeResponsiveView( 'desktop' );
+			await styleItemsLayout( menuId, 'row', 'tablet' );
 			await viewFrontend();
 			await editor.page.setViewportSize( TABLET );
 			await getToggle( getNav() ).click();

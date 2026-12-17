@@ -37,39 +37,32 @@ class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
 	}
 
 	protected function define_base_styles(): array {
-		$desktop_variant = Style_Variant::make()->add_props( array_merge(
-			[
-				'padding' => Size_Prop_Type::generate( [
-					'size' => 0,
-					'unit' => 'px',
-				] ),
-			],
-			$this->define_base_style_props()
-		) );
-
+		$desktop_variant = $this->make_base_style_variant();
+		$widths = Atomic_Menu::get_collapse_widths();
 		$desktop_rules = [];
 		$breakpoint_variants = [];
 
-		foreach ( Atomic_Menu::get_collapse_widths() as $key => $max_width ) {
-			$rule = ":where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}";
+		foreach ( $widths as $key => $max_width ) {
+			$scope = Atomic_Menu::get_collapse_scope( $key );
+			$rule = ":where({$scope}) > &{flex-direction:column;}";
 
-			if ( Atomic_Menu::COLLAPSE_DESKTOP === $key || Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN === $key ) {
-				$condition = null === $max_width
-					? '@media(scripting:enabled)'
-					: "@media(scripting:enabled) and (max-width:{$max_width}px)";
-
+			if ( Atomic_Menu::COLLAPSE_DESKTOP === $key ) {
+				$condition = Atomic_Menu::get_collapse_media_condition( $max_width );
 				$desktop_rules[] = "{$condition}{{$rule}}";
 				continue;
 			}
 
+			if ( Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN === $key ) {
+				$below_widescreen = Atomic_Menu::get_collapse_media_condition( $widths[ Atomic_Menu::COLLAPSE_DESKTOP ] ?? null );
+				$desktop_rules[] = "{$below_widescreen}{{$rule}}";
+			}
+
 			$breakpoint_variants[] = Style_Variant::make()
 				->set_breakpoint( $key )
-				->set_custom_css( "@media(scripting:enabled){{$rule}}" );
+				->set_custom_css( Atomic_Menu::get_collapse_media_condition( null ) . "{{$rule}}" );
 		}
 
-		if ( ! empty( $desktop_rules ) ) {
-			$desktop_variant->set_custom_css( implode( '', $desktop_rules ) );
-		}
+		$desktop_variant->set_custom_css( implode( '', $desktop_rules ) );
 
 		$definition = Style_Definition::make()->add_variant( $desktop_variant );
 

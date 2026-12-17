@@ -1269,7 +1269,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		);
 	}
 
-	public function test_menu_items_base_styles__scopes_desktop_below_widescreen_and_attaches_widescreen_to_desktop_variant() {
+	public function test_menu_items_base_styles__scopes_desktop_and_widescreen_below_widescreen_and_adds_widescreen_variant() {
 		// Arrange.
 		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet', 'viewport_widescreen' ] );
 
@@ -1292,15 +1292,20 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 			$desktop_css
 		);
 		$this->assertStringContainsString(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
 			$desktop_css
 		);
 
-		$breakpoints = array_map(
-			fn( array $variant ) => $variant['meta']['breakpoint'] ?? null,
-			$variants
+		$by_breakpoint = [];
+		foreach ( array_slice( $variants, 1 ) as $variant ) {
+			$by_breakpoint[ $variant['meta']['breakpoint'] ] = Utils::decode_string( $variant['custom_css']['raw'] ?? '', '' );
+		}
+
+		$this->assertArrayHasKey( 'widescreen', $by_breakpoint );
+		$this->assertSame(
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			$by_breakpoint['widescreen']
 		);
-		$this->assertNotContains( 'widescreen', $breakpoints );
 	}
 
 	public function test_get_collapse_css__defaults_items_layout_with_zero_specificity() {

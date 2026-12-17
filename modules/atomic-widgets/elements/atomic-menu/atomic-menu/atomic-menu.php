@@ -294,6 +294,16 @@ class Atomic_Menu extends Atomic_Element_Base {
 		return $options;
 	}
 
+	public static function get_collapse_scope( string $key ): string {
+		return ".e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)";
+	}
+
+	public static function get_collapse_media_condition( ?int $max_width ): string {
+		return null === $max_width
+			? '@media(scripting:enabled)'
+			: "@media(scripting:enabled) and (max-width:{$max_width}px)";
+	}
+
 	/**
 	 * CSS that collapses the items behind the toggle, one block per breakpoint the site has.
 	 * Lives in a stylesheet (not in the element's atomic styles) because the breakpoint is a setting of
@@ -314,16 +324,9 @@ class Atomic_Menu extends Atomic_Element_Base {
 			".e-menu:not([data-e-open=\"true\"]) > {$toggle} .e-menu-toggle-open-base{display:none}",
 		];
 
-		$conditions = [];
-
 		foreach ( self::get_collapse_widths() as $key => $max_width ) {
-			$conditions[ $key ] = null === $max_width
-				? '@media(scripting:enabled)'
-				: "@media(scripting:enabled) and (max-width:{$max_width}px)";
-		}
-
-		foreach ( $conditions as $key => $condition ) {
-			$scope = ".e-menu[data-e-collapse=\"{$key}\"]:has(> {$toggle})";
+			$condition = self::get_collapse_media_condition( $max_width );
+			$scope = self::get_collapse_scope( $key );
 
 			$css[] = "{$condition}{"
 				. "{$scope}{flex-wrap:wrap;position:relative}"
