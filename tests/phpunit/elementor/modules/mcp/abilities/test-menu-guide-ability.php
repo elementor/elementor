@@ -89,6 +89,20 @@ class Test_Menu_Guide_Ability extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_sections__every_ability_id_is_a_valid_wordpress_ability_name() {
+		foreach ( Menu_Guide_Section_Ability::SECTIONS as $section ) {
+			// Arrange
+			$method = new \ReflectionMethod( Menu_Guide_Section_Ability::class, 'get_ability_id' );
+			$method->setAccessible( true );
+
+			// Act
+			$id = $method->invoke( new Menu_Guide_Section_Ability( $section ) );
+
+			// Assert
+			$this->assertMatchesRegularExpression( '/^[a-z0-9-]+\/[a-z0-9-]+$/', $id, $section );
+		}
+	}
+
 	public function test_element_removed_section__resends_only_when_the_menu_was_left_out() {
 		// Arrange
 		$section = $this->section( 'errors/menu_structure_element_removed' );
