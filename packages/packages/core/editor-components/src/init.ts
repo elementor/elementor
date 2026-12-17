@@ -27,6 +27,7 @@ import { openEditModeDialog } from './components/in-edit-mode';
 import { InstanceEditingPanel } from './components/instance-editing-panel/instance-editing-panel';
 import { LoadTemplateComponents } from './components/load-template-components';
 import { COMPONENT_WIDGET_TYPE, createComponentType } from './create-component-type';
+import { initComponentLocations, initEditorComponentsExtended } from './extended/initialize-editor-components-extended';
 import { useTogglePanelProps } from './hooks/use-toggle-panel-props';
 import { PopulateStore } from './populate-store';
 import { initCircularNestingPrevention } from './prevent-circular-nesting';
@@ -91,6 +92,9 @@ export function init() {
 	initCircularNestingPrevention();
 
 	initLoadComponentDataAfterInstanceAdded();
+
+	initComponentLocations();
+	initEditorComponentsExtended();
 }
 
 function registerComponentsEntry() {
