@@ -28,6 +28,8 @@ class Agent_Ready_Settings {
 
 	const ACTIVATED_KEY = 'activated';
 
+	const POPPY_ENABLED_KEY = 'poppy_enabled';
+
 	const MAX_BUSINESS_DETAILS_LENGTH = 2000;
 	const MAX_LLMS_CUSTOM_TEXT_LENGTH = 2000;
 
@@ -171,6 +173,11 @@ class Agent_Ready_Settings {
 		return (bool) $this->get_module_settings( self::MODULE_AGENT_DISCOVERY )['enabled'];
 	}
 
+	public function is_poppy_enabled(): bool {
+		return $this->is_module_active( self::MODULE_AGENT_DISCOVERY )
+			&& (bool) $this->get_module_settings( self::MODULE_AGENT_DISCOVERY )[ self::POPPY_ENABLED_KEY ];
+	}
+
 	public function is_browser_tools_enabled(): bool {
 		return (bool) $this->get_module_settings( self::MODULE_BROWSER_TOOLS )['enabled'];
 	}
@@ -265,7 +272,8 @@ class Agent_Ready_Settings {
 				'bots'    => array_fill_keys( $this->bot_catalog->get_popular_tokens(), self::DEFAULT_BOT_PERMISSIONS ),
 			],
 			self::MODULE_AGENT_DISCOVERY => [
-				'enabled' => false,
+				'enabled'               => false,
+				self::POPPY_ENABLED_KEY => false,
 			],
 			self::MODULE_BROWSER_TOOLS => [
 				'enabled'          => false,
@@ -301,7 +309,7 @@ class Agent_Ready_Settings {
 			self::MODULE_LLMS_TXT            => fn( array $settings ) => $this->sanitize_llms_module( $settings ),
 			self::MODULE_MARKDOWN_CONTENT    => fn( array $settings ) => $this->sanitize_content_module( $settings ),
 			self::MODULE_BOT_ACCESS_CONTROL  => fn( array $settings ) => $this->sanitize_bot_access_module( $settings ),
-			self::MODULE_AGENT_DISCOVERY     => fn( array $settings ) => $this->sanitize_toggle_module( $settings ),
+			self::MODULE_AGENT_DISCOVERY     => fn( array $settings ) => $this->sanitize_agent_discovery_module( $settings ),
 			self::MODULE_BROWSER_TOOLS       => fn( array $settings ) => $this->sanitize_browser_tools_module( $settings ),
 		];
 	}
@@ -334,9 +342,10 @@ class Agent_Ready_Settings {
 		return mb_substr( trim( sanitize_textarea_field( (string) $text ) ), 0, $max_length );
 	}
 
-	private function sanitize_toggle_module( array $settings ): array {
+	private function sanitize_agent_discovery_module( array $settings ): array {
 		return [
-			'enabled' => rest_sanitize_boolean( $settings['enabled'] ?? false ),
+			'enabled'               => rest_sanitize_boolean( $settings['enabled'] ?? false ),
+			self::POPPY_ENABLED_KEY => rest_sanitize_boolean( $settings[ self::POPPY_ENABLED_KEY ] ?? false ),
 		];
 	}
 
