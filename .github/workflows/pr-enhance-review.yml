@@ -50,7 +50,6 @@ jobs:
   enhanced-review:
     name: Enhanced Code Review
     runs-on: ubuntu-latest
-    environment: stg
     needs: [check-label]
     concurrency:
       group: pr-enhance-review-${{ github.repository }}-${{ github.event.pull_request.number }}
