@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import { wpCli } from '../../../../assets/wp-cli';
+import { resetAdminNavigation, useLegacyAdminNavigation } from '../../../../assets/admin-navigation';
 import { timeouts } from '../../../../config/timeouts';
 import {
 	ACTIVE_CAMPAIGN_SCENARIO,
@@ -283,14 +284,21 @@ for ( const scenario of CAMPAIGN_SCENARIOS ) {
 			assertActiveCampaignFixture( scenario, !! variant?.data.link?.includes( 'e2e-campaign' ), 'have an e2e sidebar banner for Free' );
 			test.skip( ! variant, 'The CDN has no enabled sidebar banner for Free users' );
 
-			// Act.
-			await page.goto( '/wp-admin/admin.php?page=elementor' );
+			// The sidebar banner is part of the legacy Home screen.
+			await useLegacyAdminNavigation();
 
-			// Assert.
-			const banner = page.locator( `#e-home-screen a[href="${ variant.data.link }"]` );
-			await expect( banner ).toBeVisible( { timeout: timeouts.longAction } );
-			await expect( banner.locator( 'img' ) ).toHaveAttribute( 'src', variant.data.image );
-			await checkCampaignLook( { scenario, element: banner, name: 'home-sidebar-banner', testInfo, content: variant } );
+			try {
+				// Act.
+				await page.goto( '/wp-admin/admin.php?page=elementor' );
+
+				// Assert.
+				const banner = page.locator( `#e-home-screen a[href="${ variant.data.link }"]` );
+				await expect( banner ).toBeVisible( { timeout: timeouts.longAction } );
+				await expect( banner.locator( 'img' ) ).toHaveAttribute( 'src', variant.data.image );
+				await checkCampaignLook( { scenario, element: banner, name: 'home-sidebar-banner', testInfo, content: variant } );
+			} finally {
+				await resetAdminNavigation();
+			}
 		} );
 	} );
 }
