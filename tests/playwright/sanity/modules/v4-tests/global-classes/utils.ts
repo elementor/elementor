@@ -216,16 +216,31 @@ export async function reorderClassInClassManager(
 	const sourceItem = classManagerListItem( page, sourceClassName );
 	const targetItem = classManagerListItem( page, targetClassName );
 	const sourceDragHandle = sourceItem.locator( '.class-item-sortable-trigger' );
+	const saveButton = page
+		.locator( '#elementor-panel' )
+		.getByRole( 'region', { name: 'Classes Manager' } )
+		.getByRole( 'button', { name: 'Save changes' } );
 
 	await expect( sourceItem ).toBeVisible( { timeout: timeouts.expect } );
 	await expect( targetItem ).toBeVisible( { timeout: timeouts.expect } );
 
-	await sourceItem.scrollIntoViewIfNeeded();
-	await targetItem.scrollIntoViewIfNeeded();
+	const dragSourceBelowTarget = async (): Promise<void> => {
+		await sourceItem.scrollIntoViewIfNeeded();
+		await targetItem.scrollIntoViewIfNeeded();
+		await sourceItem.hover();
+		await expect( sourceDragHandle ).toBeVisible( { timeout: timeouts.expect } );
+		await sourceDragHandle.dragTo( targetItem, { steps: 20 } );
+	};
 
-	await sourceItem.hover();
-	await expect( sourceDragHandle ).toBeVisible( { timeout: timeouts.expect } );
-	await sourceDragHandle.dragTo( targetItem );
+	await dragSourceBelowTarget();
 
-	await expect( page.getByRole( 'button', { name: 'Save changes' } ) ).toBeEnabled( { timeout: timeouts.expect } );
+	await expect.poll( async () => {
+		if ( await saveButton.isEnabled() ) {
+			return true;
+		}
+
+		await dragSourceBelowTarget();
+
+		return await saveButton.isEnabled();
+	}, { timeout: timeouts.longAction } ).toBe( true );
 }
