@@ -7,6 +7,7 @@ export const EVENT_FILE_OPENED = 'agent_readiness_file_opened';
 export const EVENT_BOT_PERMISSION_CHANGED = 'agent_readiness_bot_permission_changed';
 export const EVENT_CUSTOM_CRAWLER_ADDED = 'agent_readiness_custom_crawler_added';
 export const EVENT_DASHBOARD_CTA_CLICKED = 'agent_readiness_dashboard_cta_clicked';
+export const EVENT_POPPY_PREVIEW_OPENED = 'agent_readiness_poppy_preview_opened';
 export const EVENT_CHECK_SITE_CLICKED = 'agent_readiness_check_site_clicked';
 
 export const APP_TYPE_WP_ADMIN = 'wpadmin';
@@ -26,6 +27,7 @@ export const FEATURE_MARKDOWN = 'markdown';
 export const FEATURE_BOT_ACCESS = 'bot_access';
 export const FEATURE_WELL_KNOWN = 'well_known';
 export const FEATURE_BROWSER_TOOLS = 'browser_tools';
+export const FEATURE_POPPY = 'poppy';
 
 export const POST_TYPE_ANALYTICS_NAMES = {
 	post: 'posts',
