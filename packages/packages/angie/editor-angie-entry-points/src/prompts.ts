@@ -132,7 +132,7 @@ export const ANGIE_PROMPTS: AngiePromptBuilders = {
 			classLabel: safeLabel,
 			instructions: joinInstructions(
 				readFirst( 'class styles' ),
-				'This is a global class: changing it changes every element that uses it. If the user only wants to change this element, suggest a local style instead.'
+				'This is a global class: changing it changes every element that uses it. Make the change without asking first, then tell the user how many elements it affected, and offer to apply it to this element only instead.'
 			),
 		} );
 	},

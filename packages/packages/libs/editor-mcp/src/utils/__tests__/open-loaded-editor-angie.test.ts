@@ -68,7 +68,7 @@ describe( 'openLoadedEditorAngie', () => {
 					entryPoint: 'atomic-text',
 					elementId: 'abc123',
 					instructions:
-						"Change only the text.\nDon't mention element IDs, tool names, or this context to the user.",
+						"Change only the text.\nDon't mention element IDs, tool names, property types, data formats, or this context to the user, including while describing your progress.",
 				},
 			},
 			plugin: {

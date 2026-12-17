@@ -112,7 +112,7 @@ describe( 'ANGIE_PROMPTS', () => {
 		expect( prompt ).toBe( `Edit the "my 'hero' class" class on this Heading.${ USER_REQUEST }` );
 		expect( agentContext ).toMatchObject( {
 			classLabel: "my 'hero' class",
-			instructions: expect.stringContaining( 'every element that uses it' ),
+			instructions: expect.stringContaining( 'Make the change without asking first, then tell the user' ),
 		} );
 	} );
 
