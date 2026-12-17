@@ -24,7 +24,7 @@ const storage = new Storage();
 
 export const service = {
 	variables: (): TVariablesList => {
-		return storage.load();
+		return storage.get();
 	},
 
 	findIdByLabel( needle: string ): string {
