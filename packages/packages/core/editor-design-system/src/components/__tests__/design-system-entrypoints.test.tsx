@@ -64,6 +64,7 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 
 jest.mock( '@elementor/editor-panels', () => ( {
 	__useOpenPanelId: jest.fn( () => null ),
+	useOnFinderOpenPanel: jest.fn(),
 } ) );
 
 jest.mock( '@elementor/editor-sidebar', () => ( {
@@ -73,6 +74,8 @@ jest.mock( '@elementor/editor-sidebar', () => ( {
 let mockSwitchToLegacyCallback: ( () => void ) | null = null;
 
 jest.mock( '@elementor/editor-elements-panel', () => ( {
+	ELEMENTS_PANEL_SELECTION: { ATOMIC: 'atomic', NON_ATOMIC: 'non_atomic' },
+	setElementsPanelSelection: jest.fn(),
 	useOnSwitchToLegacyElementsPanel: ( cb: () => void ) => {
 		mockSwitchToLegacyCallback = cb;
 	},

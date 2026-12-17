@@ -21,13 +21,15 @@ import {
 } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { getCannotEditPanelItemMessage, postTypesMap, type Slug } from '../../../../api/post';
+import { getCannotEditPanelItemMessage, type Slug } from '../../../../api/post';
+import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
+import { useCloseOnEscape } from '../../../../hooks/use-close-on-escape';
 import { type Post } from '../../../../types';
 import PageTitleAndStatus from '../../../shared/page-title-and-status';
-import Delete from '../../actions-menu/actions/delete';
+import Delete, { DeleteDialog } from '../../actions-menu/actions/delete';
 import Duplicate from '../../actions-menu/actions/duplicate';
-import ForceDelete from '../../actions-menu/actions/force-delete';
+import ForceDelete, { ForceDeleteDialog } from '../../actions-menu/actions/force-delete';
 import Rename from '../../actions-menu/actions/rename';
 import Restore from '../../actions-menu/actions/restore';
 import SetHome, { RemoveHomepageDialog } from '../../actions-menu/actions/set-home';
@@ -74,6 +76,8 @@ const DisabledPostTooltip = ( {
 export default function ListItemView( { post }: { post: Post } ) {
 	const { type } = usePostListContext();
 	const [ isRemoveHomeDialogOpen, setIsRemoveHomeDialogOpen ] = useState( false );
+	const [ isDeleteDialogOpen, setIsDeleteDialogOpen ] = useState( false );
+	const [ isForceDeleteDialogOpen, setIsForceDeleteDialogOpen ] = useState( false );
 	const activeDocument = useActiveDocument();
 	const navigateToDocument = useNavigateToDocument();
 
@@ -82,6 +86,7 @@ export default function ListItemView( { post }: { post: Post } ) {
 		popupId: 'post-actions',
 		disableAutoFocus: true,
 	} );
+	useCloseOnEscape( popupState );
 
 	const isActive = activeDocument?.id === post.id;
 	const status = isActive ? activeDocument?.status.value : post.status;
@@ -95,6 +100,7 @@ export default function ListItemView( { post }: { post: Post } ) {
 	const isHome = Boolean( post.isHome );
 	const trailingActionCount = 1 + ( showListItemActions ? 1 : 0 ) + ( isHome ? 1 : 0 );
 	const allowRowHover = ! isEditBlocked;
+	const { supportsHomepage, supportsView = true } = getSiteContentType( type );
 
 	const listRow = (
 		<ListItem
@@ -138,7 +144,8 @@ export default function ListItemView( { post }: { post: Post } ) {
 						return;
 					}
 
-					navigateToDocument( post.id );
+					// Stay in the Site content panel when moving between existing documents.
+					navigateToDocument( post.id, { shouldNavigateToDefaultRoute: false } );
 				} }
 				selected={ isActive }
 				shape="rounded"
@@ -169,30 +176,42 @@ export default function ListItemView( { post }: { post: Post } ) {
 				MenuListProps={ { dense: true } }
 				{ ...bindMenu( popupState ) }
 			>
-				{ isTrashed ? (
-					<>
-						<Restore post={ post } />
-						<ForceDelete post={ post } />
-					</>
-				) : (
-					<>
-						<Rename post={ post } />
-						<Duplicate post={ post } popupState={ popupState } />
-						<Delete post={ post } />
-						<View post={ post } />
-						{ postTypesMap[ type ].supportsHomepage && (
-							<>
-								<Divider />
+				{ /* MUI Menu needs its items as direct children (an array, not a Fragment) for keyboard navigation. */ }
+				{ isTrashed
+					? [
+							<Restore key="restore" post={ post } />,
+							<ForceDelete
+								key="force-delete"
+								closeMenu={ () => popupState.close() }
+								onRequestForceDelete={ () => setIsForceDeleteDialogOpen( true ) }
+								post={ post }
+							/>,
+					  ]
+					: [
+							<Rename key="rename" post={ post } />,
+							<Duplicate key="duplicate" post={ post } popupState={ popupState } />,
+							<Delete
+								key="delete"
+								closeMenu={ () => popupState.close() }
+								onRequestDelete={ () => setIsDeleteDialogOpen( true ) }
+								post={ post }
+							/>,
+							supportsView && <View key="view" post={ post } />,
+							supportsHomepage && <Divider key="home-divider" />,
+							supportsHomepage && (
 								<SetHome
+									key="set-home"
 									post={ post }
 									closeMenu={ () => popupState.close() }
 									onRequestRemoveHomepage={ () => setIsRemoveHomeDialogOpen( true ) }
 								/>
-							</>
-						) }
-					</>
-				) }
+							),
+					  ] }
 			</Menu>
+			{ isDeleteDialogOpen && <DeleteDialog post={ post } onClose={ () => setIsDeleteDialogOpen( false ) } /> }
+			{ isForceDeleteDialogOpen && (
+				<ForceDeleteDialog post={ post } onClose={ () => setIsForceDeleteDialogOpen( false ) } />
+			) }
 			<RemoveHomepageDialog
 				open={ isRemoveHomeDialogOpen }
 				onClose={ () => setIsRemoveHomeDialogOpen( false ) }

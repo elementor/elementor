@@ -44,6 +44,17 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		];
 	}
 
+	private function size_overrides( array $overrides = [] ): array {
+		return array_merge( [
+			'control' => $this->string_prop( 'size' ),
+			'value' => [ '$$type' => 'size', 'value' => [ 'size' => 600, 'unit' => 'ms' ] ],
+			'default' => [ '$$type' => 'size', 'value' => [ 'size' => 0, 'unit' => 'ms' ] ],
+			'min' => [ '$$type' => 'number', 'value' => 0 ],
+			'max' => [ '$$type' => 'number', 'value' => 2000 ],
+			'units' => $this->string_array_prop( [ 'ms', 's' ] ),
+		], $overrides );
+	}
+
 	private function string_prop( string $value ): array {
 		return [
 			'$$type' => 'string',
@@ -270,8 +281,10 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		return [
 			'value type does not match the control' => [ [ 'value' => $this->string_prop( 'wide' ) ] ],
 			'default type does not match the control' => [ [ 'default' => [ '$$type' => 'boolean', 'value' => true ] ] ],
-			'number above max' => [ [ 'value' => [ '$$type' => 'number', 'value' => 3 ] ] ],
-			'number below min' => [ [ 'value' => [ '$$type' => 'number', 'value' => 0.5 ] ] ],
+			'size above max' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 3, 'unit' => 'px' ] ] ] ],
+			'size below min' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 0.5, 'unit' => 'px' ] ] ] ],
+			'number control' => [ [ 'control' => $this->string_prop( 'number' ) ] ],
+			'size without units' => [ [ 'units' => $this->string_array_prop( [] ) ] ],
 			'unknown control' => [ [ 'control' => $this->string_prop( 'dial' ) ] ],
 			'invalid key' => [ [ 'key' => $this->string_prop( '1bad-key' ) ] ],
 			'label over the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT + 1 ) ) ] ],
@@ -296,6 +309,10 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 				'default' => $this->string_prop( 'a' ),
 				'options' => $this->string_array_prop( [ 'a', str_repeat( 'b', self::TEXT_LENGTH_LIMIT + 1 ) ] ),
 			] ],
+			'size above max' => [ $this->size_overrides( [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 3000, 'unit' => 'ms' ] ] ] ) ],
+			'size with a unit that is not allowed' => [ $this->size_overrides( [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1, 'unit' => 'px' ] ] ] ) ],
+			'size value that is a plain number' => [ $this->size_overrides( [ 'value' => [ '$$type' => 'number', 'value' => 500 ] ] ) ],
+			'units that are not supported' => [ $this->size_overrides( [ 'units' => $this->string_array_prop( [ 'ms', 'furlong' ] ) ] ) ],
 			'select default not in options' => [ [
 				'control' => $this->string_prop( 'select' ),
 				'value' => $this->string_prop( 'a' ),
@@ -327,13 +344,24 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 
 	public function valid_params(): array {
 		return [
-			'slider within range' => [ [] ],
+			'unitless size within range' => [ [] ],
+			'size within range and allowed units' => [ $this->size_overrides() ],
+			'size in degrees' => [ $this->size_overrides( [
+				'value' => [ '$$type' => 'size', 'value' => [ 'size' => 90, 'unit' => 'deg' ] ],
+				'default' => [ '$$type' => 'size', 'value' => [ 'size' => 0, 'unit' => 'deg' ] ],
+				'units' => $this->string_array_prop( [ 'deg', '%', 'auto' ] ),
+			] ) ],
+			'size set to auto' => [ $this->size_overrides( [
+				'value' => [ '$$type' => 'size', 'value' => [ 'size' => '', 'unit' => 'auto' ] ],
+				'default' => [ '$$type' => 'size', 'value' => [ 'size' => 0, 'unit' => 'px' ] ],
+				'units' => $this->string_array_prop( [ 'px', 'auto' ] ),
+			] ) ],
 			'label at the limit' => [ [ 'label' => $this->string_prop( str_repeat( 'a', self::LABEL_LENGTH_LIMIT ) ) ] ],
 			'min equal to max' => [ [
 				'min' => [ '$$type' => 'number', 'value' => 1.5 ],
 				'max' => [ '$$type' => 'number', 'value' => 1.5 ],
-				'value' => [ '$$type' => 'number', 'value' => 1.5 ],
-				'default' => [ '$$type' => 'number', 'value' => 1.5 ],
+				'value' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'px' ] ],
+				'default' => [ '$$type' => 'size', 'value' => [ 'size' => 1.5, 'unit' => 'px' ] ],
 			] ],
 			'select with options at the limit' => [ [
 				'control' => $this->string_prop( 'select' ),

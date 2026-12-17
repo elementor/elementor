@@ -332,12 +332,30 @@ class Test_Secondary_Bar extends Elementor_Test_Base {
 		// Assert
 		$this->assertStringContainsString(
 			'<div class="e-one-secondary-bar-placeholder__actions">' .
-			'<span class="e-one-secondary-bar-placeholder__addons"></span>' .
-			'<span class="e-one-secondary-bar-placeholder__finder"></span>' .
+			'<span class="e-one-secondary-bar-placeholder__addons"><span class="e-one-secondary-bar-placeholder__addons-label">Addons</span></span>' .
+			'<span class="e-one-secondary-bar-placeholder__finder e-one-secondary-bar-placeholder__finder--after-addons"></span>' .
 			'</div>',
 			$with_actions_html
 		);
 		$this->assertStringContainsString( '<div class="e-one-secondary-bar-placeholder__actions"></div>', $without_actions_html );
+	}
+
+	public function test_render_container__uses_the_compact_finder_placeholder_without_addons() {
+		// Arrange
+		$this->act_on_an_editor_one_page();
+		$handler = $this->create_handler( $this->create_bar(), [ 'handle' => Secondary_Bar_Handler::SCRIPT_HANDLE, 'deps' => [] ], true );
+
+		// Act
+		ob_start();
+		$handler->render_container();
+		$html = ob_get_clean();
+
+		// Assert
+		$this->assertStringContainsString(
+			'<span class="e-one-secondary-bar-placeholder__finder"></span>',
+			$html
+		);
+		$this->assertStringNotContainsString( 'e-one-secondary-bar-placeholder__finder--after-addons', $html );
 	}
 
 	public function test_render_container__prints_nothing_when_the_package_is_missing() {

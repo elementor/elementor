@@ -18,6 +18,7 @@ import { __ } from '@wordpress/i18n';
 import { componentInstanceTransformer } from './component-instance-transformer';
 import { componentOverridableTransformer } from './component-overridable-transformer';
 import { componentOverrideTransformer } from './component-override-transformer';
+import { ComponentsFinderEntry } from './components/components-panel/components-finder-entry';
 import { ComponentsLegacyGuard } from './components/components-panel/components-legacy-guard';
 import { panel } from './components/components-panel/panel';
 import { Components } from './components/components-tab/components';
@@ -99,6 +100,11 @@ function registerComponentsEntry() {
 		injectIntoLogic( {
 			id: 'components-legacy-guard',
 			component: ComponentsLegacyGuard,
+		} );
+
+		injectIntoLogic( {
+			id: 'components-finder-entry',
+			component: ComponentsFinderEntry,
 		} );
 
 		sidebarTools.registerToggleAction( {

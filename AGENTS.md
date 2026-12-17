@@ -30,10 +30,14 @@ Use Node from [.nvmrc](.nvmrc). From **this repo root**:
 
 ### 1. Install dependencies
 
+Node packages, then a full Composer install so PHP dev tools are present:
+
 ```bash
-npm run install
-# = npm ci --ignore-scripts --no-audit && composer install
+npm ci --ignore-scripts --no-audit
+composer install
 ```
+
+`npm run install` is those two commands (`npm ci --ignore-scripts --no-audit && composer install`). Use it on a fresh checkout when you want both. It is not how you put PHP dev packages back after a production Composer install. Composer has no `install` script, so `composer run install` is not a setup step.
 
 ### 2. Build once (dev assets)
 
@@ -55,7 +59,17 @@ npm run build
 npm run watch
 ```
 
-Note: `start` / `watch` run `composer:no-dev` and strip PHPUnit. Before PHPUnit, restore with `composer install` or `npm run install`.
+### Composer: production tree vs tests
+
+`npm run start`, `npm run watch`, and `npm run composer:no-dev` finish with `composer install --no-dev`. That removes PHPUnit, PHPCS, and php-scoper from `vendor/` on purpose, so the Composer tree matches what ships.
+
+Anything that needs those packages needs the full install. After a clone, and again after `start`, `watch`, or `composer:no-dev`:
+
+```bash
+composer install
+```
+
+Check that `vendor/bin/phpunit` exists before PHP tests. Do not restore dev packages with `npm run install`, `npm run start`, or `npm run watch`. `start` and `watch` remove them again.
 
 ### 4. Run WordPress (pick one)
 
@@ -79,6 +93,8 @@ npm run test:qunit    # QUnit via karma
 ```
 
 ### 6. PHPUnit
+
+Requires a full `composer install` (`vendor/bin/phpunit`). If that binary is missing, run `composer install` first. See [Composer: production tree vs tests](#composer-production-tree-vs-tests).
 
 Fast, no WordPress/MySQL (only for pure PHP subjects):
 
@@ -112,7 +128,8 @@ Details live in Pro [AGENTS.md](../elementor-pro/AGENTS.md).
 
 | Goal | Script |
 |------|--------|
-| Deps | `npm run install` |
+| Deps (npm + full Composer) | `npm run install` |
+| PHP dev packages (PHPUnit, PHPCS, php-scoper) | `composer install` |
 | CI deps | `npm run install:ci` then `npm run composer:no-dev` |
 | Dev one-shot build | `npm run start` |
 | Production build (`./build`) | `npm run build` |
@@ -225,8 +242,8 @@ Same commands as local. Extra context for this VM only:
 
 | Layer | What |
 |-------|------|
-| **Snapshot** | Node (`.nvmrc` via nvm), PHP 8.3 + mysqli, Composer, svn, Docker; both repos already ran `npm run install` + `npm run start`; MySQL `wp-mysql` + Core `tmp/` from `bin/install-wp-tests.sh` |
-| **Update script (every session)** | `npm run install` in Core and Pro only. No builds, no service starts |
+| **Snapshot** | Node (`.nvmrc` via nvm), PHP 8.3 + mysqli, Composer, svn, Docker; both repos already ran `npm run install` + `npm run start`, so `vendor/` may have no dev packages; MySQL `wp-mysql` + Core `tmp/` from `bin/install-wp-tests.sh` |
+| **Update script (every session)** | `npm run install` in Core and Pro only. No builds, no service starts. Before PHPUnit or PHPCS, run `composer install` and confirm `vendor/bin/phpunit` exists |
 
 - `/exec-daemon/node` may shadow nvm — confirm `which node` matches `.nvmrc`.
 - Prefer shell cwd `/agent` (wp-playground chroots under `/tmp/node-playground-cli-site-*` break `/bin/bash`).

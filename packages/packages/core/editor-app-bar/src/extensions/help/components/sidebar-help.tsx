@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { hasLoadedEditorAngie, isAngieAvailable, openAngieInAskMode } from '@elementor/editor-mcp';
+import { hasLoadedEditorAngie, isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';
 import { AngieIcon, HelpIcon, RocketIcon } from '@elementor/icons';
 import {
 	bindMenu,
@@ -56,7 +56,7 @@ export default function SidebarHelp() {
 					<ListItemText primary={ __( 'Help Center', 'elementor' ) } />
 				</MenuItem>
 				{ hasAngieActive && (
-					<MenuItem onClick={ () => openAngieInAskMode( HELP_CENTER_ANGIE_PROMPT ) }>
+					<MenuItem onClick={ () => sendPromptToAngie( HELP_CENTER_ANGIE_PROMPT ) }>
 						<ListItemIcon>
 							<AngieIcon />
 						</ListItemIcon>

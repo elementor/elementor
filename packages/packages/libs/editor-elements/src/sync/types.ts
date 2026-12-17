@@ -76,6 +76,7 @@ export type V1Element = {
 	view?: {
 		el?: HTMLElement;
 		_index?: number;
+		isDestroyed?: boolean;
 		render?: () => void;
 		getDomElement?: () => {
 			get?: ( index: number ) => HTMLElement | undefined;
@@ -127,6 +128,8 @@ export type AnimationPresetPropValue = {
 		effect: StringPropValue;
 		custom_effect?: PropValue;
 		code_effect?: PropValue;
+		fires_event?: StringPropValue;
+		event?: StringPropValue;
 		type: StringPropValue;
 		direction: StringPropValue;
 		timing_config: TimingConfigPropValue;
@@ -179,6 +182,7 @@ export type V1ElementModelProps = {
 	widget?: V1ElementWidgetMarker;
 	part?: string;
 	slot?: boolean;
+	structure_locked?: boolean;
 };
 
 export type V1ElementWidgetMarker = {

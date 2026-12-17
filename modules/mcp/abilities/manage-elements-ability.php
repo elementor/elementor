@@ -16,6 +16,8 @@ use Elementor\Modules\AtomicWidgets\Utils\Menu_Submenu_Reconciler;
 use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
+use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Mcp\Widget_Root_Update;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
@@ -54,10 +56,12 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 	private ?Document_Mutator $mutator;
 	private ?Closed_Structure $closed_structure;
+	private ?Widgets_Definitions_Registry $widget_registry;
 
-	public function __construct( ?Document_Mutator $mutator = null, ?Closed_Structure $closed_structure = null ) {
+	public function __construct( ?Document_Mutator $mutator = null, ?Closed_Structure $closed_structure = null, ?Widgets_Definitions_Registry $widget_registry = null ) {
 		$this->mutator = $mutator;
 		$this->closed_structure = $closed_structure;
+		$this->widget_registry = $widget_registry;
 	}
 
 	protected function get_ability_id(): string {
@@ -67,7 +71,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 	protected function get_definition(): Ability_Definition {
 		return new Ability_Definition(
 			__( 'Manage Elements', 'elementor' ),
-			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, and native-shape interactions; action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
+			__( 'Bulk surgical edits on existing V4 (atomic) elements in a document (up to 50 operations applied to a single document tree, saved once). V4 elements and the V3 widgets elementor/list-widget-schemas lists can be operation targets. V3 widgets whose elementor/get-widget-schemas response has `style_targets`: settings follow that schema; style is written per target, where bare declarations style `default_style_target`, other targets use alias blocks such as `dropdown { }` or `pointer:hover { }` with only the states that target lists, and any other selector is dropped; a value the widget cannot store for a target is written to the widget\'s custom CSS when Elementor Pro is active, otherwise it is skipped with a warning. Other V3 targets return elementor_v3_not_supported per-op and must be edited directly in the Elementor editor. new_parent_id on action=move may reference either V3 or V4 containers. An update whose only change is editor_settings (for example renaming a layer) is also accepted on any V3 element. Each operation: action=update merges partial plain settings, editor-only fields via editor_settings (layer name, decorative), plain-CSS string style (with pseudo-state and breakpoint support; breakpoints use @media (--mobile) syntax — NOT pixel queries), global class labels, native-shape interactions, and on composite widget roots, widget presets and widget-level settings via widget: { presets, settings } (unspecified keys stay; null resets to default); action=delete removes the element; action=move re-parents it under new_parent_id at optional index; action=duplicate clones the element (with fresh ids and its own local styles) right after the source; element_id in the result is the source, new_element_id is the copy, so use new_element_id to edit the copy. Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest of the update was saved. Correct only that field (see warning_details config_id and code). Do not treat the skip as unsupported. An error means that operation was not saved. WARNING: This tool performs a read-modify-write on the current document. Do NOT use element IDs obtained from a prior get-page-structure read if build-composition was called in between — use only IDs from the build-composition resolved_xml response to avoid silently overwriting its changes.', 'elementor' ),
 			'elementor',
 			[
 				'type' => 'object',
@@ -161,6 +165,20 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'type' => 'array',
 									'items' => [ 'type' => 'object' ],
 									'description' => 'update only: array of interaction items in the native shape. Replaces existing interactions on the element; send [] to clear. Read elementor://interactions/schema for the full shape.',
+								],
+								'widget' => [
+									'type' => 'object',
+									'description' => 'update only, composite widget roots only: update a placed widget\'s presets and/or widget-level settings without changing its parts or local styles. Unspecified keys stay as they are; set a key to null to reset it to its default.',
+									'properties' => [
+										'presets' => [
+											'type' => 'object',
+											'description' => 'Map of preset id to option id (or null to reset to default). Read preset and option ids from elementor://composite-widgets.',
+										],
+										'settings' => [
+											'type' => 'object',
+											'description' => 'Map of widget setting key to plain value (or null to reset to default). Read setting keys and schemas from elementor://composite-widgets.',
+										],
+									],
 								],
 								'new_parent_id' => [
 									'type' => 'string',
@@ -389,7 +407,8 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			&& empty( $this->as_map( $operation['settings'] ?? [] ) )
 			&& ! isset( $operation['style'] )
 			&& ! array_key_exists( 'classes', $operation )
-			&& null === ( $operation['interactions'] ?? null );
+			&& null === ( $operation['interactions'] ?? null )
+			&& ! array_key_exists( 'widget', $operation );
 	}
 
 	private function reject_v3_target( array $tree, string $element_id ): ?\WP_Error {
@@ -449,6 +468,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 			return $skipped;
 		}
 
+		$removed_element = $this->get_mutator()->find_by_id( $tree, $element_id );
 		$new_tree = $this->get_mutator()->remove( $tree, $element_id );
 		if ( is_wp_error( $new_tree ) ) {
 			return $this->to_public_error( $new_tree );
@@ -456,7 +476,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 		return [
 			'tree' => $new_tree,
-			'warnings' => Warnings_Bag::make(),
+			'warnings' => ( new Interactions_Applier( $this->get_plain_values_resolver() ) )->warn_about_removed_element( $removed_element ?? [], $tree ),
 		];
 	}
 
@@ -712,10 +732,11 @@ class Manage_Elements_Ability extends Abstract_Ability {
 		$has_classes = array_key_exists( 'classes', $operation );
 		$classes = $has_classes ? $operation['classes'] : null;
 		$interactions = $operation['interactions'] ?? null;
+		$has_widget = array_key_exists( 'widget', $operation );
 
-		$has_change = ! empty( $settings ) || ! empty( $editor_settings ) || $has_style || $has_classes || null !== $interactions;
+		$has_change = ! empty( $settings ) || ! empty( $editor_settings ) || $has_style || $has_classes || null !== $interactions || $has_widget;
 		if ( ! $has_change ) {
-			return new \WP_Error( 'invalid_input', __( 'update requires at least one of settings, editor_settings, style, classes, or interactions.', 'elementor' ) );
+			return new \WP_Error( 'invalid_input', __( 'update requires at least one of settings, editor_settings, style, classes, interactions, or widget.', 'elementor' ) );
 		}
 
 		$style_apply_mode = $operation['style_apply_mode'] ?? 'patch';
@@ -771,7 +792,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				$previous_items = $node_snapshot['interactions']['items'] ?? [];
 
 				$interactions_applier = new Interactions_Applier( $this->get_plain_values_resolver() );
-				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ] )['warnings'] );
+				$warnings->merge( $interactions_applier->apply( $index, [ $element_id => $interactions ], $tree )['warnings'] );
 
 				$interactions_events = $this->build_interactions_events( (string) $element_type, $previous_items, $interactions );
 			}
@@ -799,6 +820,20 @@ class Manage_Elements_Ability extends Abstract_Ability {
 				}
 				$warnings->merge( $config_result['warnings'] );
 			}
+		}
+
+		if ( $has_widget ) {
+			$widget_result = Widget_Root_Update::apply(
+				$index[ $element_id ],
+				$this->as_map( $operation['widget'] ),
+				$element_id,
+				$this->get_widget_registry(),
+				$this->get_plain_values_resolver()
+			);
+			if ( $widget_result['error'] ) {
+				return $widget_result['error'];
+			}
+			$warnings->merge( $widget_result['warnings'] );
 		}
 
 		if ( ! empty( $editor_settings ) ) {
@@ -1004,6 +1039,10 @@ class Manage_Elements_Ability extends Abstract_Ability {
 
 	private function get_mutator(): Document_Mutator {
 		return $this->mutator ?? Document_Mutator::instance();
+	}
+
+	private function get_widget_registry(): ?Widgets_Definitions_Registry {
+		return $this->widget_registry ?? Composite_Widgets_Module::get_active_registry();
 	}
 
 	private function create_global_classes_repository(): Global_Classes_Repository {

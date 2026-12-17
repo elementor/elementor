@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { renderWithQuery } from 'test-utils';
 import { __useNavigateToDocument as useNavigateToDocument } from '@elementor/editor-documents';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
+import { createPopupsContentType } from '../../../../../__tests__/content-type-fixtures';
+import { registerSiteContentType, resetSiteContentTypes } from '../../../../../content-types';
 import { PostListContextProvider } from '../../../../../contexts/post-list-context';
 import { type Post } from '../../../../../types';
 import ListItemView from '../list-item-view';
@@ -114,6 +116,40 @@ describe( 'ListItemView', () => {
 		expect( screen.getAllByRole( 'button', { name: 'Angie marker' } ) ).toHaveLength( 1 );
 	} );
 
+	it( 'closes the actions menu when the Delete dialog opens', async () => {
+		renderWithQuery(
+			<PostListContextProvider type="page" setError={ () => {} }>
+				<ListItemView post={ pagePost } />
+			</PostListContextProvider>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'More actions' } ) );
+		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Delete' } ) );
+
+		expect( screen.getByText( 'Delete "Test Page"?' ) ).toBeInTheDocument();
+
+		await waitFor( () => {
+			expect( screen.queryByRole( 'menuitem', { name: 'Delete' } ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	it( 'closes the actions menu when the permanent delete dialog opens', async () => {
+		renderWithQuery(
+			<PostListContextProvider type="page" setError={ () => {} }>
+				<ListItemView post={ { ...pagePost, status: 'trash' } } />
+			</PostListContextProvider>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'More actions' } ) );
+		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Delete permanently' } ) );
+
+		expect( screen.getByText( 'Delete "Test Page" permanently?' ) ).toBeInTheDocument();
+
+		await waitFor( () => {
+			expect( screen.queryByRole( 'menuitem', { name: 'Restore' } ) ).not.toBeInTheDocument();
+		} );
+	} );
+
 	it( 'omits Set as homepage for post type', () => {
 		renderWithQuery(
 			<PostListContextProvider type="post" setError={ () => {} }>
@@ -193,6 +229,56 @@ describe( 'ListItemView', () => {
 
 		fireEvent.click( screen.getByText( 'Test Page' ) );
 
-		expect( navigateToDocument ).toHaveBeenCalledWith( pagePost.id );
+		expect( navigateToDocument ).toHaveBeenCalledWith( pagePost.id, { shouldNavigateToDefaultRoute: false } );
+	} );
+
+	it( 'closes the actions menu on Escape and keeps the panel shortcut from running', async () => {
+		// Arrange.
+		const globalShortcut = jest.fn();
+		document.addEventListener( 'keydown', globalShortcut );
+
+		renderWithQuery(
+			<PostListContextProvider type="page" setError={ () => {} }>
+				<ListItemView post={ pagePost } />
+			</PostListContextProvider>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'More actions' } ) );
+		expect( screen.getByRole( 'menuitem', { name: 'Rename' } ) ).toBeInTheDocument();
+
+		// Act.
+		fireEvent.keyDown( document.body, { key: 'Escape' } );
+
+		// Assert.
+		await waitFor( () => {
+			expect( screen.queryByRole( 'menuitem', { name: 'Rename' } ) ).not.toBeInTheDocument();
+		} );
+		expect( globalShortcut ).not.toHaveBeenCalled();
+
+		document.removeEventListener( 'keydown', globalShortcut );
+	} );
+
+	it( 'renders a registered content type row menu without console errors', () => {
+		// Arrange.
+		registerSiteContentType( createPopupsContentType() );
+		const consoleError = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const popup: Post = { ...pagePost, id: 4, type: 'popups', title: { rendered: 'Test Popup' } };
+
+		renderWithQuery(
+			<PostListContextProvider type="popups" setError={ () => {} }>
+				<ListItemView post={ popup } />
+			</PostListContextProvider>
+		);
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'More actions' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'menuitem', { name: 'Delete' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'menuitem', { name: 'View' } ) ).not.toBeInTheDocument();
+		expect( consoleError ).not.toHaveBeenCalled();
+
+		consoleError.mockRestore();
+		resetSiteContentTypes();
 	} );
 } );

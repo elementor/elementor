@@ -1,10 +1,15 @@
 import { httpService } from '@elementor/http-client';
-import { __createStore, __deleteStore, __registerSlice as registerSlice } from '@elementor/store';
+import {
+	__createStore,
+	__deleteStore,
+	__getState as getState,
+	__registerSlice as registerSlice,
+} from '@elementor/store';
 
 import { getCompositeWidgetDefinition } from '../../sync/get-composite-widget-definition';
 import { type CompositeWidgetDefinition } from '../../types';
 import { loadCompositeWidgets, loadCompositeWidgetsFromConfig } from '../load-composite-widgets';
-import { slice } from '../store';
+import { selectCodeDefinitions, selectDefinitions, selectSiteDefinitions, slice } from '../store';
 
 jest.mock( '@elementor/http-client', () => ( { httpService: jest.fn() } ) );
 
@@ -76,6 +81,23 @@ describe( 'composite widget definitions store', () => {
 
 		// Assert.
 		expect( getCompositeWidgetDefinition( CONFIG_WIDGET_ID )?.id ).toBe( CONFIG_WIDGET_ID );
+	} );
+
+	it( 'stores code and site definitions under separate keys', () => {
+		// Arrange.
+		setEditorConfig( {
+			[ CONFIG_WIDGET_ID ]: createDefinition( CONFIG_WIDGET_ID ),
+			[ SITE_WIDGET_ID ]: createDefinition( SITE_WIDGET_ID, { source: 'site' } ),
+		} );
+
+		// Act.
+		loadCompositeWidgetsFromConfig();
+
+		// Assert.
+		const state = getState();
+		expect( Object.keys( selectCodeDefinitions( state ) ) ).toEqual( [ CONFIG_WIDGET_ID ] );
+		expect( Object.keys( selectSiteDefinitions( state ) ) ).toEqual( [ SITE_WIDGET_ID ] );
+		expect( Object.keys( selectDefinitions( state ) ) ).toEqual( [ CONFIG_WIDGET_ID, SITE_WIDGET_ID ] );
 	} );
 
 	it( 'replaces the definitions with the ones loaded over REST', async () => {
