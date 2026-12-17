@@ -579,13 +579,60 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			const menuId = await addMenu();
 
 			// Act
+			await editor.changeResponsiveView( 'tablet' );
 			await styleItemsLayout( menuId, 'row' );
+			await editor.changeResponsiveView( 'desktop' );
 			await viewFrontend();
 			await editor.page.setViewportSize( TABLET );
 			await getToggle( getNav() ).click();
 
 			// Assert
 			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'row' );
+		} );
+
+		test( 'Desktop row layout on the items still stacks as a column when collapsed', async () => {
+			// Arrange
+			const menuId = await addMenu();
+
+			// Act
+			await styleItemsLayout( menuId, 'row' );
+			await viewFrontend();
+			await editor.page.setViewportSize( TABLET );
+			await getToggle( getNav() ).click();
+
+			// Assert
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'column' );
+		} );
+
+		test( 'Collapsed menu inside a flex parent shows full labels without clipping', async () => {
+			// Arrange
+			const flexboxId = await editor.v4Panel.addAtomicElementFromPanel( 'e-flexbox' );
+
+			await editor.selectElement( flexboxId );
+			const menuId = await addMenu();
+			await expect( getMenuRoot( menuId ).locator( '..' ) ).toHaveAttribute( 'data-id', flexboxId );
+
+			// Act
+			await viewFrontend();
+			await editor.page.setViewportSize( TABLET );
+
+			const nav = getNav();
+			const toggle = getToggle( nav );
+			const items = getItems( nav );
+
+			await toggle.click();
+			await expect( items ).toBeVisible();
+
+			// Assert
+			const toggleBox = ( await toggle.boundingBox() )!;
+			const itemsBox = ( await items.boundingBox() )!;
+			const { scrollWidth, clientWidth } = await items.evaluate( ( el ) => ( {
+				scrollWidth: el.scrollWidth,
+				clientWidth: el.clientWidth,
+			} ) );
+
+			expect( itemsBox.width ).toBeGreaterThan( toggleBox.width );
+			expect( scrollWidth ).toBeLessThanOrEqual( clientWidth + 1 );
 		} );
 
 		test( 'A value set at the tablet breakpoint applies only at and below it', async () => {
