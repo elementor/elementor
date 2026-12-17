@@ -466,7 +466,7 @@ class Atomic_Menu extends Atomic_Element_Base {
 	}
 
 	/**
-	 * Replaces Atomic_Element_Base::after_render(), which would print a second closing tag for the nav.
+	 * Replaces the empty after_render() from Has_Element_Template. Calling the parent would print a second closing tag for the nav.
 	 */
 	public function after_render() {
 		$source = self::get_current_bootstrap_source();
