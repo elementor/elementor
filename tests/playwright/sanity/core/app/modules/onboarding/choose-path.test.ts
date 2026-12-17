@@ -6,13 +6,18 @@ import {
 	CARD_AGENT_READINESS,
 	CARD_CONNECT_AI,
 	CARD_CONTINUE_SETUP,
+	ONBOARDING_URL,
 	back,
 	backButton,
 	choosePathCard,
 	continueSetup,
+	expectStep,
+	footerBackLink,
+	footerRowBackButton,
 	openOnboarding,
 	progressBarPlaceholder,
 	realProgressBar,
+	setFlowConfigCookie,
 	skipTo,
 	stepLocator,
 	websiteTemplatesCard,
@@ -203,6 +208,19 @@ test.describe( 'Onboarding Choose Path (legacy wizard) @onboarding', () => {
 		await back( page, 'account' );
 	} );
 
+	// Case: Hello already active, choice_after_connect — the browser Back button skips the auto-skipped Hello. Hello
+	// auto-skips with history.replace, so Back from Choose Features must land on Choose Path, not bounce off Hello.
+	test( 'choice_after_connect with Hello active: the browser Back button skips the auto-skipped Hello', async ( { page, context, baseURL, apiRequests }, testInfo ) => {
+		await new WpAdminPage( page, testInfo, apiRequests ).activateTheme( HELLO_THEME );
+		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_connect', showAgentReady: true } ) );
+
+		await skipTo( page, 'account', 'choosePath' );
+		await skipTo( page, 'choosePath', 'chooseFeatures' );
+
+		await page.goBack();
+		await expectStep( page, 'choosePath' );
+	} );
+
 	// Case: Choose Path without MCP (isMcpAvailable:false, showAgentReady:true) — Agent Readiness + Continue, no MCP card.
 	test( 'Choose Path without MCP: Agent Readiness and Continue only', async ( { page, context, baseURL } ) => {
 		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_connect', showAgentReady: true, isMcpAvailable: false } ) );
@@ -225,6 +243,52 @@ test.describe( 'Onboarding Choose Path (legacy wizard) @onboarding', () => {
 		await back( page, 'chooseFeatures' );
 		await back( page, 'hello' );
 		await back( page, 'account' );
+		await expect( stepLocator( page, 'choosePath' ) ).toHaveCount( 0 );
+	} );
+
+	// Case: Back sits on its own row below the footer, never inside the footer row (so it no longer shifts the
+	// primary action, Skip, footnote or notice).
+	test( 'Back renders on its own row below the footer, not inside it', async ( { page, context, baseURL } ) => {
+		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_connect', showAgentReady: true } ) );
+
+		await skipTo( page, 'account', 'choosePath' );
+
+		await expect( footerBackLink( page ) ).toBeVisible();
+		await expect( footerRowBackButton( page ) ).toHaveCount( 0 );
+	} );
+
+	// Case: on a narrow (mobile) viewport the Back row stays its own row below the footer and centers.
+	test( 'Back row renders on its own row and centers on a mobile viewport', async ( { page, context, baseURL } ) => {
+		await page.setViewportSize( { width: 375, height: 800 } );
+		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_connect', showAgentReady: true } ) );
+
+		await skipTo( page, 'account', 'choosePath' );
+
+		await expect( footerBackLink( page ) ).toBeVisible();
+		await expect( footerRowBackButton( page ) ).toHaveCount( 0 );
+		await expect( page.locator( '.e-onboarding__footer-back' ) ).toHaveCSS( 'justify-content', 'center' );
+	} );
+
+	// Case: Bypass in choice_after_theme (no MCP, no Agent Readiness) — Choose Path never appears after Hello.
+	test( 'Bypass (choice_after_theme): Choose Path is skipped after Hello, forward and on Back', async ( { page, context, baseURL } ) => {
+		await openOnboarding( page, context, baseURL, flow( { variant: 'choice_after_theme', showAgentReady: false, isMcpAvailable: false } ) );
+
+		await skipTo( page, 'account', 'hello' );
+		await skipTo( page, 'hello', 'chooseFeatures' );
+		await expect( stepLocator( page, 'choosePath' ) ).toHaveCount( 0 );
+
+		await back( page, 'hello' );
+		await back( page, 'account' );
+		await expect( stepLocator( page, 'choosePath' ) ).toHaveCount( 0 );
+	} );
+
+	// Case: a direct Choose Path URL in the existing flow redirects to Account (choose-path.js navigates away when the
+	// flow is not a Choose Path flow), so the step is never reachable by URL when it is not part of the flow.
+	test( 'Existing flow: a direct Choose Path URL redirects to Account', async ( { page, context, baseURL } ) => {
+		await setFlowConfigCookie( context, baseURL, flow( { variant: 'existing' } ) );
+		await page.goto( `${ ONBOARDING_URL }/choosePath` );
+
+		await expectStep( page, 'account' );
 		await expect( stepLocator( page, 'choosePath' ) ).toHaveCount( 0 );
 	} );
 

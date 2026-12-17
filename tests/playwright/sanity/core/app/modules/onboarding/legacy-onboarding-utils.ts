@@ -43,6 +43,13 @@ export const skipButton = ( page: Page, pageId: string ): Locator =>
 
 export const backButton = ( page: Page ): Locator => page.locator( '.e-onboarding__button-back' );
 
+// Back is rendered on its own row (`.e-onboarding__footer-back`) below the footer, never inside the footer row.
+export const footerBackLink = ( page: Page ): Locator =>
+	page.locator( '.e-onboarding__footer-back .e-onboarding__button-back' );
+
+export const footerRowBackButton = ( page: Page ): Locator =>
+	page.locator( '.e-onboarding__footer .e-onboarding__button-back' );
+
 // Skip the current step and assert the wizard lands on the expected next step.
 export const skipTo = async ( page: Page, fromPageId: string, toPageId: string ): Promise<void> => {
 	await skipButton( page, fromPageId ).click();
