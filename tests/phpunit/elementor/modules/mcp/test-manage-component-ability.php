@@ -13,7 +13,6 @@ use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\AtomicWidgets\PropTypes\Classes_Prop_Type;
 use Elementor\Modules\Mcp\Abilities\Manage_Component_Ability;
-use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 use Elementor\Plugin;
 use Elementor\Widgets_Manager;
@@ -150,66 +149,18 @@ class Test_Manage_Component_Ability extends Elementor_Test_Base {
 		];
 	}
 
-	// ---------------------------------------------------------------------
-	// access gating (shared across all actions)
-	// ---------------------------------------------------------------------
-
-	/**
-	 * @dataProvider access_gate_cases
-	 */
-
-	public function test_execute__blocked_by_access_tier( array $input, bool $license_active, bool $license_expired ) {
+	public function test_create__allowed_without_pro_license() {
 		// Arrange
 		$this->act_as_admin();
-		Mock_Pro_License_API::set_license_state( $license_active, $license_expired );
+		Mock_Pro_License_API::set_license_state( false, false );
 		$ability = new Manage_Component_Ability();
 
 		// Act
-		$result = $ability->execute( $input );
+		$result = $ability->execute( [ 'action' => 'create', 'title' => 'Core Hero' ] );
 
 		// Assert
-		$this->assertWPError( $result );
-		$this->assertSame( Pro_Features_Discovery::ERROR_CODE, $result->get_error_code() );
-		$this->assertSame( WP_Http::FORBIDDEN, $result->get_error_data()['status'] );
-		$this->assertSame( $input['action'], $result->get_error_data()['action'] );
-		$this->assertSame( Components_Pro_Features_Discovery::UPGRADE_URL, $result->get_error_data()['upgrade_url'] );
-		$this->assertStringContainsString( '[Upgrade to Pro](' . Components_Pro_Features_Discovery::UPGRADE_URL . ')', $result->get_error_message() );
-		$this->assertStringContainsString( 'Free path: build the block with native widgets and a global class', $result->get_error_message() );
-	}
-
-	/**
-	 * @dataProvider description_notice_cases
-	 */
-	public function test_get_description_for_llm__explains_pro_requirement_only_without_active_license( bool $license_active, bool $expects_notice ) {
-		// Arrange
-		Mock_Pro_License_API::set_license_state( $license_active, false );
-
-		// Act
-		$description = ( new Manage_Component_Ability() )->get_description_for_llm();
-
-		// Assert
-		$notice = 'call `create`, `rename`, or `archive` anyway, then tell the user that this needs Elementor Pro (not licensed on this site)';
-		$this->assertSame( $expects_notice, str_contains( $description, $notice ) );
-	}
-
-	public function description_notice_cases(): array {
-		return [
-			'without license' => [ false, true ],
-			'with active license' => [ true, false ],
-		];
-	}
-
-	public function access_gate_cases(): array {
-		return [
-			'create requires pro tier' => [ [ 'action' => 'create', 'title' => 'Hero' ], false, false ],
-			'create blocked even when expired' => [ [ 'action' => 'create', 'title' => 'Hero' ], false, true ],
-			'update requires pro or expired tier' => [ [ 'action' => 'update', 'component_id' => 1 ], false, false ],
-			'rename requires pro tier' => [ [ 'action' => 'rename', 'component_id' => 1, 'title' => 'Hero' ], false, false ],
-			'rename blocked even when expired' => [ [ 'action' => 'rename', 'component_id' => 1, 'title' => 'Hero' ], false, true ],
-			'archive requires pro tier' => [ [ 'action' => 'archive', 'component_ids' => [ 1 ] ], false, false ],
-			'archive blocked even when expired' => [ [ 'action' => 'archive', 'component_ids' => [ 1 ] ], false, true ],
-			'publish requires pro or expired tier' => [ [ 'action' => 'publish', 'component_id' => 1 ], false, false ],
-		];
+		$this->assertIsArray( $result );
+		$this->assertTrue( $result['success'] );
 	}
 
 	// ---------------------------------------------------------------------
