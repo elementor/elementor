@@ -58,8 +58,12 @@ jobs:
       startsWith( github.repository, 'elementor/' ) &&
       (github.event.action != 'labeled' || contains(fromJSON('["run-tests","full-browser-compatibility"]'), github.event.label.name))
     outputs:
+      base_sha: ${{ github.event.pull_request.base.sha }}
       js: ${{ steps.filter.outputs.js }}
       php: ${{ steps.filter.outputs.php }}
+      twig: ${{ steps.filter.outputs.twig }}
+      legacy_js: ${{ steps.filter.outputs.legacy_js }}
+      full_run: ${{ steps.full_run.outputs.full_run }}
       playwright: ${{ steps.filter.outputs.playwright }}
       composer: ${{ steps.filter.outputs.composer }}
       plugin_check: ${{ steps.plugin_check_files.outputs.plugin_check }}
@@ -119,6 +123,42 @@ jobs:
               - 'scripts/vite/shared/plugin-files.mjs'
               - '.github/workflows/pr.yml'
               - '.github/plugin-check/**'
+            twig:
+              - '**/*.twig'
+            legacy_js:
+              - 'assets/dev/js/**'
+              - 'core/**'
+              - 'modules/*/assets/**'
+              - 'tests/qunit/**'
+            ci_config:
+              - 'package.json'
+              - 'package-lock.json'
+              - 'composer.json'
+              - 'composer.lock'
+              - 'ruleset.xml'
+              - 'phpunit.xml'
+              - 'jest.config.*'
+              - 'tests/jest/jest.config.js'
+              - 'packages/jest.config.js'
+              - 'tsconfig*.json'
+              - 'packages/tsconfig.json'
+              - 'eslint.config.*'
+              - '.eslintrc*'
+              - '.github/workflows/pr.yml'
+      - name: Resolve full_run
+        id: full_run
+        env:
+          CI_CONFIG: ${{ steps.filter.outputs.ci_config }}
+        run: |
+          FULL_RUN='false'
+          if [ "${{ github.event_name }}" = "merge_group" ]; then
+            FULL_RUN='true'
+          elif [ "${{ contains(github.event.pull_request.labels.*.name, 'run-tests') }}" = "true" ] || [ "${{ contains(github.event.pull_request.labels.*.name, 'full-browser-compatibility') }}" = "true" ]; then
+            FULL_RUN='true'
+          elif [ "$CI_CONFIG" = "true" ]; then
+            FULL_RUN='true'
+          fi
+          echo "full_run=$FULL_RUN" >> "$GITHUB_OUTPUT"
       - name: Resolve Plugin Check files
         id: plugin_check_files
         env:
@@ -187,6 +227,13 @@ jobs:
         uses: ./.github/actions/restore-dependencies-cache
         with:
           install-on-miss: 'true'
+      - name: Cache Turbo
+        uses: actions/cache@v5
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
       - name: Build plugin
         uses: ./.github/workflows/build-plugin
         with:
@@ -328,7 +375,42 @@ jobs:
       - name: Build tools
         run: npm run build:tools
       - name: Run Lint
-        run: npm run lint
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.full_run }}
+          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
+        run: |
+          if [ "$FULL_RUN" = "true" ]; then
+            npm run lint
+            exit 0
+          fi
+
+          git fetch origin "$BASE_SHA" --depth=1
+
+          CHANGED_JS=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.js' '*.ts' '*.jsx' '*.tsx')
+          ROOT_ARRAY=()
+          PKG_ARRAY=()
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            [ -f "$f" ] || continue
+            if [[ "$f" == packages/* ]]; then
+              PKG_ARRAY+=( "$f" )
+            else
+              ROOT_ARRAY+=( "$f" )
+            fi
+          done <<< "$CHANGED_JS"
+
+          if [ "${#ROOT_ARRAY[@]}" -gt 0 ]; then
+            npx eslint "${ROOT_ARRAY[@]}"
+          fi
+
+          if [ "${#PKG_ARRAY[@]}" -gt 0 ]; then
+            PKG_REL=()
+            for f in "${PKG_ARRAY[@]}"; do
+              PKG_REL+=( "${f#packages/}" )
+            done
+            (cd packages && npx eslint --report-unused-disable-directives-severity error "${PKG_REL[@]}")
+            (cd packages && npx tsc --noEmit && npx tsc -p packages/tools/generate-font-awesome-7/tsconfig.json --noEmit)
+          fi
 
   lint-php:
     name: Lint PHP
@@ -358,10 +440,25 @@ jobs:
           composer install
           composer require php-parallel-lint/php-parallel-lint
       - name: Run Lint
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.full_run }}
+          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
         run: |
-          vendor/bin/phpcs -p -s -n . --standard=./ruleset.xml --extensions=php
+          if [ "$FULL_RUN" = "true" ]; then
+            vendor/bin/phpcs -p -s -n . --standard=./ruleset.xml --extensions=php
+          else
+            git fetch origin "$BASE_SHA" --depth=1
+            CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.php')
+            PHP_ARRAY=()
+            while IFS= read -r f; do
+              [ -n "$f" ] && [ -f "$f" ] && PHP_ARRAY+=( "$f" )
+            done <<< "$CHANGED_PHP"
+            if [ "${#PHP_ARRAY[@]}" -gt 0 ]; then
+              vendor/bin/phpcs -p -s -n "${PHP_ARRAY[@]}" --standard=./ruleset.xml --extensions=php
+            fi
+          fi
       - name: Twig safety check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (needs.detect-changes.outputs.full_run == 'true' || needs.detect-changes.outputs.twig == 'true') }}
         run: composer run check-twig-safety
       - name: Setup PHP 7.4
         uses: shivammathur/setup-php@v2
@@ -370,10 +467,25 @@ jobs:
       - name: Remove Composer GitHub OAuth token
         run: composer config --global --unset github-oauth.github.com || true
       - name: Run PHP Syntax Lint 7.4
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.full_run }}
+          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
-          php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+          if [ "$FULL_RUN" = "true" ]; then
+            php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+          else
+            git fetch origin "$BASE_SHA" --depth=1
+            CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.php')
+            PHP_ARRAY=()
+            while IFS= read -r f; do
+              [ -n "$f" ] && [ -f "$f" ] && PHP_ARRAY+=( "$f" )
+            done <<< "$CHANGED_PHP"
+            if [ "${#PHP_ARRAY[@]}" -gt 0 ]; then
+              php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed "${PHP_ARRAY[@]}"
+            fi
+          fi
       - name: Setup PHP 8.0
         uses: shivammathur/setup-php@v2
         with:
@@ -381,10 +493,25 @@ jobs:
       - name: Remove Composer GitHub OAuth token
         run: composer config --global --unset github-oauth.github.com || true
       - name: Run PHP Syntax Lint 8.0
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.full_run }}
+          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
-          php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+          if [ "$FULL_RUN" = "true" ]; then
+            php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+          else
+            git fetch origin "$BASE_SHA" --depth=1
+            CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.php')
+            PHP_ARRAY=()
+            while IFS= read -r f; do
+              [ -n "$f" ] && [ -f "$f" ] && PHP_ARRAY+=( "$f" )
+            done <<< "$CHANGED_PHP"
+            if [ "${#PHP_ARRAY[@]}" -gt 0 ]; then
+              php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed "${PHP_ARRAY[@]}"
+            fi
+          fi
       - name: Setup PHP 8.1
         uses: shivammathur/setup-php@v2
         with:
@@ -392,10 +519,25 @@ jobs:
       - name: Remove Composer GitHub OAuth token
         run: composer config --global --unset github-oauth.github.com || true
       - name: Run PHP Syntax Lint 8.1
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.full_run }}
+          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
-          php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+          if [ "$FULL_RUN" = "true" ]; then
+            php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed .
+          else
+            git fetch origin "$BASE_SHA" --depth=1
+            CHANGED_PHP=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.php')
+            PHP_ARRAY=()
+            while IFS= read -r f; do
+              [ -n "$f" ] && [ -f "$f" ] && PHP_ARRAY+=( "$f" )
+            done <<< "$CHANGED_PHP"
+            if [ "${#PHP_ARRAY[@]}" -gt 0 ]; then
+              php vendor/bin/parallel-lint --blame --exclude node_modules --exclude vendor --exclude vendor_prefixed "${PHP_ARRAY[@]}"
+            fi
+          fi
 
   jest:
     name: Jest
@@ -418,7 +560,39 @@ jobs:
         with:
           install-on-miss: 'true'
       - name: Run Jest
-        run: npm run test
+        env:
+          FULL_RUN: ${{ needs.detect-changes.outputs.full_run }}
+          BASE_SHA: ${{ needs.detect-changes.outputs.base_sha }}
+        run: |
+          if [ "$FULL_RUN" = "true" ]; then
+            npm run test
+            exit 0
+          fi
+
+          git fetch origin "$BASE_SHA" --depth=1
+          CHANGED_FILES=$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD)
+          ROOT_FILES=()
+          PKG_FILES=()
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            [ -f "$f" ] || continue
+            if [[ "$f" == packages/* ]]; then
+              PKG_FILES+=( "$f" )
+            else
+              ROOT_FILES+=( "$f" )
+            fi
+          done <<< "$CHANGED_FILES"
+
+          if [ "${#ROOT_FILES[@]}" -gt 0 ]; then
+            npm run test:jest -- --findRelatedTests --passWithNoTests "${ROOT_FILES[@]}"
+          fi
+          if [ "${#PKG_FILES[@]}" -gt 0 ]; then
+            npm run test:packages -- --findRelatedTests --passWithNoTests "${PKG_FILES[@]}"
+          fi
+          VITE_CHANGED=$(git diff --name-only "$BASE_SHA" HEAD -- scripts/vite/)
+          if [ -n "$VITE_CHANGED" ]; then
+            npm run test:node
+          fi
 
   js-qunit:
     name: QUnit
@@ -427,7 +601,8 @@ jobs:
     if: |
       github.event.action != 'ready_for_review' &&
       needs.detect-changes.outputs.skip_checks != 'true' &&
-      needs.detect-changes.outputs.js == 'true'
+      needs.detect-changes.outputs.js == 'true' &&
+      (needs.detect-changes.outputs.full_run == 'true' || needs.detect-changes.outputs.legacy_js == 'true')
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
@@ -777,6 +952,8 @@ jobs:
           PLUGIN_CHECK_RESULT: ${{ needs.plugin-check.result }}
           PLUGIN_CHECK_CHANGED: ${{ needs.detect-changes.outputs.plugin_check == 'true' }}
           JS_CHANGED: ${{ needs.detect-changes.outputs.js == 'true' }}
+          LEGACY_JS_CHANGED: ${{ needs.detect-changes.outputs.legacy_js == 'true' }}
+          FULL_RUN: ${{ needs.detect-changes.outputs.full_run == 'true' }}
           PHP_CHANGED: ${{ needs.detect-changes.outputs.php == 'true' }}
           PLAYWRIGHT_ONLY_EVENT: ${{ github.event.action == 'ready_for_review' }}
           PLAYWRIGHT_REQUIRED: ${{ (needs.detect-changes.outputs.playwright == 'true' || contains(github.event.pull_request.labels.*.name, 'run-tests') || contains(github.event.pull_request.labels.*.name, 'full-browser-compatibility')) && !github.event.pull_request.draft }}
@@ -798,12 +975,18 @@ jobs:
 
           if [ "$PLAYWRIGHT_ONLY_EVENT" != "true" ]; then
             if [ "$JS_CHANGED" = "true" ]; then
-              for RESULT in "$LINT_JS_RESULT" "$JEST_RESULT" "$QUNIT_RESULT"; do
+              for RESULT in "$LINT_JS_RESULT" "$JEST_RESULT"; do
                 if ! is_ok "$RESULT"; then
                   echo "Check failed with result: $RESULT"
                   FAILED=1
                 fi
               done
+              if [ "$FULL_RUN" = "true" ] || [ "$LEGACY_JS_CHANGED" = "true" ]; then
+                if ! is_ok "$QUNIT_RESULT"; then
+                  echo "Check failed with result: $QUNIT_RESULT"
+                  FAILED=1
+                fi
+              fi
             fi
 
             if [ "$PHP_CHANGED" = "true" ]; then
