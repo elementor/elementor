@@ -51,12 +51,13 @@ class Ucp_Discovery extends Feature_Component {
 	public function register(): void {
 		add_filter( 'elementor/agents/ard_catalog/entries', [ $this, 'add_ard_catalog_entry' ], 10, 2 );
 		add_action( 'elementor/agents/llms_txt/cache_invalidated', [ $this, 'flush_cache' ] );
-		add_action( 'activated_plugin', [ $this, 'flush_cache' ] );
-		add_action( 'deactivated_plugin', [ $this, 'flush_cache' ] );
-		add_action( 'update_option_woocommerce_feature_ucp_enabled', [ $this, 'flush_cache' ] );
-		add_action( 'update_option_permalink_structure', [ $this, 'flush_cache' ] );
-		add_action( 'update_option_home', [ $this, 'flush_cache' ] );
-		add_action( 'update_option_siteurl', [ $this, 'flush_cache' ] );
+		add_action( 'activated_plugin', [ $this, 'flush_discovery_caches' ] );
+		add_action( 'deactivated_plugin', [ $this, 'flush_discovery_caches' ] );
+		add_action( 'add_option_woocommerce_feature_ucp_enabled', [ $this, 'flush_discovery_caches' ] );
+		add_action( 'update_option_woocommerce_feature_ucp_enabled', [ $this, 'flush_discovery_caches' ] );
+		add_action( 'update_option_permalink_structure', [ $this, 'flush_discovery_caches' ] );
+		add_action( 'update_option_home', [ $this, 'flush_discovery_caches' ] );
+		add_action( 'update_option_siteurl', [ $this, 'flush_discovery_caches' ] );
 	}
 
 	/**
@@ -86,8 +87,27 @@ class Ucp_Discovery extends Feature_Component {
 		return $entries;
 	}
 
+	/**
+	 * Clears the UCP probe transient only.
+	 *
+	 * Hooked to elementor/agents/llms_txt/cache_invalidated, which already
+	 * flushes ARD catalog caches via Well_Known_Router — do not re-enter that
+	 * action from here.
+	 */
 	public function flush_cache(): void {
 		delete_transient( self::TRANSIENT_KEY );
+	}
+
+	/**
+	 * Clears the UCP probe transient and the ARD catalog response cache.
+	 *
+	 * Used for UCP/environment hooks that do not go through
+	 * elementor/agents/llms_txt/cache_invalidated. Deletes the ARD transient
+	 * directly so the global invalidation action is not re-fired.
+	 */
+	public function flush_discovery_caches(): void {
+		$this->flush_cache();
+		( new Ard_Catalog() )->flush_cache();
 	}
 
 	private function ucp_profile_exists(): bool {

@@ -217,13 +217,79 @@ class Test_Ucp_Discovery extends Elementor_Test_Base {
 		// Arrange
 		$this->mock_ucp_http_response( 200, self::VALID_UCP_BODY );
 		apply_filters( self::ENTRIES_FILTER, [], trailingslashit( home_url() ) );
+		$ard_key = ( new Ard_Catalog() )->get_transient_key();
+		set_transient( $ard_key, [ 'body' => 'cached' ], MINUTE_IN_SECONDS );
 		$this->assertNotFalse( get_transient( Ucp_Discovery::TRANSIENT_KEY ) );
+		$this->assertNotFalse( get_transient( $ard_key ) );
 
 		// Act
 		do_action( 'update_option_woocommerce_feature_ucp_enabled', 'no', 'yes', 'woocommerce_feature_ucp_enabled' );
 
 		// Assert
 		$this->assertFalse( get_transient( Ucp_Discovery::TRANSIENT_KEY ) );
+		$this->assertFalse( get_transient( $ard_key ) );
+	}
+
+	public function test_cache_invalidation__on_woocommerce_feature_ucp_enabled_add_option() {
+		// Arrange
+		$this->mock_ucp_http_response( 200, self::VALID_UCP_BODY );
+		apply_filters( self::ENTRIES_FILTER, [], trailingslashit( home_url() ) );
+		$ard_key = ( new Ard_Catalog() )->get_transient_key();
+		set_transient( $ard_key, [ 'body' => 'cached' ], MINUTE_IN_SECONDS );
+		$this->assertNotFalse( get_transient( Ucp_Discovery::TRANSIENT_KEY ) );
+		$this->assertNotFalse( get_transient( $ard_key ) );
+
+		// Act
+		do_action( 'add_option_woocommerce_feature_ucp_enabled', 'woocommerce_feature_ucp_enabled', 'yes' );
+
+		// Assert
+		$this->assertFalse( get_transient( Ucp_Discovery::TRANSIENT_KEY ) );
+		$this->assertFalse( get_transient( $ard_key ) );
+	}
+
+	public function test_flush_discovery_caches__does_not_reenter_llms_cache_invalidated() {
+		// Arrange
+		$ard_key = ( new Ard_Catalog() )->get_transient_key();
+		set_transient( Ucp_Discovery::TRANSIENT_KEY, 1, MINUTE_IN_SECONDS );
+		set_transient( $ard_key, [ 'body' => 'cached' ], MINUTE_IN_SECONDS );
+		$action_count = 0;
+		$counter      = static function () use ( &$action_count ) {
+			$action_count++;
+		};
+		add_action( 'elementor/agents/llms_txt/cache_invalidated', $counter );
+
+		try {
+			// Act
+			$this->discovery->flush_discovery_caches();
+
+			// Assert
+			$this->assertFalse( get_transient( Ucp_Discovery::TRANSIENT_KEY ) );
+			$this->assertFalse( get_transient( $ard_key ) );
+			$this->assertSame( 0, $action_count );
+		} finally {
+			remove_action( 'elementor/agents/llms_txt/cache_invalidated', $counter );
+		}
+	}
+
+	public function test_llms_txt_cache_invalidated__clears_ucp_transient_without_recursion() {
+		// Arrange
+		set_transient( Ucp_Discovery::TRANSIENT_KEY, 1, MINUTE_IN_SECONDS );
+		$action_count = 0;
+		$counter      = static function () use ( &$action_count ) {
+			$action_count++;
+		};
+		add_action( 'elementor/agents/llms_txt/cache_invalidated', $counter );
+
+		try {
+			// Act
+			do_action( 'elementor/agents/llms_txt/cache_invalidated', 0 );
+
+			// Assert
+			$this->assertFalse( get_transient( Ucp_Discovery::TRANSIENT_KEY ) );
+			$this->assertSame( 1, $action_count );
+		} finally {
+			remove_action( 'elementor/agents/llms_txt/cache_invalidated', $counter );
+		}
 	}
 
 	public function test_ard_catalog_entries__subdirectory_home_emits_path_prefixed_identifier_and_url() {
