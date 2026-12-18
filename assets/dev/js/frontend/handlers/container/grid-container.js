@@ -139,6 +139,7 @@ export default class GridContainer extends elementorModules.frontend.handlers.Ba
 
 		this.onDeviceModeChange = this.onDeviceModeChange.bind( this );
 		this.updateEmptyViewHeight = this.updateEmptyViewHeight.bind( this );
+		this.handleGridControls = this.handleGridControls.bind( this );
 	}
 
 	isActive() {
@@ -248,7 +249,7 @@ export default class GridContainer extends elementorModules.frontend.handlers.Ba
 		elementorFrontend.elements.$window.on( 'resize', this.onDeviceModeChange );
 		elementorFrontend.elements.$window.on( 'resize', this.updateEmptyViewHeight );
 		this.addChildLifeCycleEventListeners();
-		elementor.channels.editor.on( 'section:activated', this.handleGridControls.bind( this ) );
+		elementor.channels.editor.on( 'section:activated', this.handleGridControls );
 	}
 
 	onDestroy() {
@@ -260,7 +261,7 @@ export default class GridContainer extends elementorModules.frontend.handlers.Ba
 		elementor.channels.deviceMode.off( 'change', this.onDeviceModeChange );
 		elementorFrontend.elements.$window.off( 'resize', this.onDeviceModeChange );
 		elementorFrontend.elements.$window.off( 'resize', this.updateEmptyViewHeight );
-		elementor.channels.editor.off( 'section:activated', this.handleGridControls.bind( this ) );
+		elementor.channels.editor.off( 'section:activated', this.handleGridControls );
 	}
 
 	initLayoutOverlay() {

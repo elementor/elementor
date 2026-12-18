@@ -24,6 +24,8 @@ export class Storage {
 		variables: TVariablesList;
 	};
 
+	private loaded = false;
+
 	notifyChange() {
 		window.dispatchEvent( new Event( STORAGE_UPDATED_EVENT ) );
 	}
@@ -38,6 +40,20 @@ export class Storage {
 	load() {
 		this.state.watermark = parseInt( localStorage.getItem( STORAGE_WATERMARK_KEY ) || '-1' );
 		this.state.variables = JSON.parse( localStorage.getItem( STORAGE_KEY ) || '{}' ) as TVariablesList;
+		this.loaded = true;
+		return this.state.variables;
+	}
+
+	/**
+	 * Returns the in-memory list and reads localStorage only on first use.
+	 * `fill`, `add` and `update` keep the in-memory list in sync, so hot paths
+	 * (style transformers, control renders) do not need to parse localStorage again.
+	 */
+	get(): TVariablesList {
+		if ( ! this.loaded ) {
+			return this.load();
+		}
+
 		return this.state.variables;
 	}
 
@@ -48,6 +64,7 @@ export class Storage {
 		}
 
 		this.state.watermark = watermark;
+		this.loaded = true;
 
 		localStorage.setItem( STORAGE_WATERMARK_KEY, this.state.watermark.toString() );
 		localStorage.setItem( STORAGE_KEY, JSON.stringify( this.state.variables ) );
