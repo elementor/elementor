@@ -1,4 +1,4 @@
-import { expect, type BrowserContext, type Locator } from '@playwright/test';
+import { errors, expect, type BrowserContext, type Locator } from '@playwright/test';
 import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
@@ -7,6 +7,20 @@ import { wpCli } from '../../../../assets/wp-cli';
 const WIDGET_ID = 'elementor/icon-button';
 const CLASS_PREFIX = 'e-w-elementor_icon-button';
 const ROOT_TYPE = 'e-flexbox';
+
+const DROP_PRESET_TEST_TITLE = 'Drop renders a button with the label, the icon and the default preset class';
+
+const openEditorPage = async ( wpAdmin: WpAdminPage, retryOnTimeout: boolean ): Promise<EditorPage> => {
+	try {
+		return await wpAdmin.openNewPage();
+	} catch ( error ) {
+		if ( ! retryOnTimeout || ! ( error instanceof errors.TimeoutError ) ) {
+			throw error;
+		}
+
+		return await wpAdmin.openNewPage();
+	}
+};
 
 test.describe( 'Native composite widget: Icon button @atomic-widgets', () => {
 	let editor: EditorPage;
@@ -37,7 +51,7 @@ test.describe( 'Native composite widget: Icon button @atomic-widgets', () => {
 		const page = await context.newPage();
 
 		wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
-		editor = await wpAdmin.openNewPage();
+		editor = await openEditorPage( wpAdmin, DROP_PRESET_TEST_TITLE === testInfo.title );
 	} );
 
 	test.afterEach( async () => {
@@ -45,7 +59,7 @@ test.describe( 'Native composite widget: Icon button @atomic-widgets', () => {
 		await context.close();
 	} );
 
-	test( 'Drop renders a button with the label, the icon and the default preset class', async () => {
+	test( DROP_PRESET_TEST_TITLE, async () => {
 		// Act
 		const rootId = await insertIconButton();
 
