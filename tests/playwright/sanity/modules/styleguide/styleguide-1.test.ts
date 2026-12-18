@@ -58,8 +58,7 @@ test.describe( 'Styleguide Preview tests @styleguide_image_link', () => {
 
 		// Global Typography.
 		// Act 1.
-		await page.locator( '#elementor-panel-header-kit-back' ).click();
-		await styleguideSaveChanges( page );
+		await leaveGlobalKitPanel( page );
 
 		// Assert 1.
 		await expect( styleguidePreviewDialog ).toBeHidden( { timeout: timeouts.heavyAction } );
@@ -293,18 +292,49 @@ async function isStyleguidePreviewUserPreferencesEnabled( page: Page ) {
 	return await page.evaluate( () => elementor.getPreferences( 'enable_styleguide_preview' ) );
 }
 
+function getKitSaveChangesDialog( page: Page ) {
+	return page.locator( '.dialog-confirm-widget-content' ).filter( {
+		has: page.locator( '.dialog-header', { hasText: 'Save Changes' } ),
+	} );
+}
+
+async function leaveGlobalKitPanel( page: Page ) {
+	await page.locator( '#elementor-panel-header-kit-back' ).click();
+	await styleguideSaveChanges( page );
+	await expect( page.locator( 'body' ) ).toHaveClass( /e-route-panel-global-menu/, { timeout: timeouts.longAction } );
+
+	await page.waitForFunction( () => {
+		if ( ! document.body.classList.contains( 'e-route-panel-global-menu' ) ) {
+			return false;
+		}
+
+		const styleguideModal = $e.components.get( 'preview/styleguide' ).getModal();
+
+		if ( ! styleguideModal.isVisible() ) {
+			return true;
+		}
+
+		$e.run( 'preview/styleguide/hide' );
+
+		return ! styleguideModal.isVisible();
+	}, { timeout: timeouts.heavyAction } );
+}
+
 async function styleguideSaveChanges( page: Page ) {
-	for ( const dialog of await page.locator( '.dialog-confirm-widget-content' ).all() ) {
-		if ( ! await dialog.isVisible() ) {
-			continue;
-		}
+	const saveChangesDialog = getKitSaveChangesDialog( page );
 
-		const dialogHeader = dialog.locator( '.dialog-header' );
-		if ( ! await dialogHeader.count() || ! ( await dialogHeader.innerText() ).includes( 'Save Changes' ) ) {
-			continue;
-		}
+	const saveDialogVisible = await saveChangesDialog.waitFor( { state: 'visible', timeout: timeouts.longAction } )
+		.then( () => true )
+		.catch( () => false );
 
-		const saveButton = dialog.locator( '.dialog-button:has-text("Save")' );
-		await saveButton.click();
+	if ( ! saveDialogVisible ) {
+		return;
 	}
+
+	await Promise.all( [
+		page.waitForResponse( ( response ) => response.url().includes( 'admin-ajax.php' ) && response.ok() ),
+		saveChangesDialog.locator( '.dialog-button:has-text( "Save" )' ).click(),
+	] );
+
+	await expect( saveChangesDialog ).toBeHidden( { timeout: timeouts.longAction } );
 }
