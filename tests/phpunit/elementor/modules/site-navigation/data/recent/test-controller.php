@@ -269,14 +269,15 @@ class Test_Controller extends Elementor_Test_Base {
 		Plugin::$instance->documents = new \Elementor\Core\Documents_Manager();
 		Plugin::$instance->documents->register_document_type( 'locked-type', Locked_Document_Type_Mock::class );
 
-		// Act.
-		$response = $this->send_request( 'POST', self::ADD_NEW_POST_ENDPOINT, [ 'post_type' => 'locked-type' ] );
+		try {
+			// Act.
+			$response = $this->send_request( 'POST', self::ADD_NEW_POST_ENDPOINT, [ 'post_type' => 'locked-type' ] );
 
-		// Assert.
-		$this->assertEquals( 403, $response->get_status() );
-
-		// Cleanup.
-		Plugin::$instance->documents = $original_documents_manager;
+			// Assert.
+			$this->assertEquals( 403, $response->get_status() );
+		} finally {
+			Plugin::$instance->documents = $original_documents_manager;
+		}
 	}
 
 	/**

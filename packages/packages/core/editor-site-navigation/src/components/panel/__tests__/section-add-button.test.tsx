@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { renderWithQuery } from 'test-utils';
 import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { createPopupsContentType } from '../../../__tests__/content-type-fixtures';
 import { registerSiteContentType, resetSiteContentTypes } from '../../../content-types';
@@ -103,24 +104,31 @@ describe( 'SectionAddButton', () => {
 		expect( screen.getByText( 'Upgrade to create popups.' ) ).toBeInTheDocument();
 	} );
 
-	it( 'keeps the locked button in the Tab order, so the keyboard can open the promotion', () => {
-		// Arrange.
-		mockUserCapabilities( { edit_posts: true } );
-		registerLockedPopups();
+	it.each( [ '{Enter}', ' ' ] )(
+		'opens the promotion from the keyboard (%s) when the type is locked',
+		async ( key ) => {
+			// Arrange.
+			const user = userEvent.setup();
+			mockUserCapabilities( { edit_posts: true } );
+			registerLockedPopups();
+			const onCreate = jest.fn();
 
-		// Act.
-		renderWithQuery(
-			<PostListContextProvider type="popups" setError={ () => {} }>
-				<SectionAddButton onCreate={ jest.fn() } />
-			</PostListContextProvider>
-		);
+			renderWithQuery(
+				<PostListContextProvider type="popups" setError={ () => {} }>
+					<SectionAddButton onCreate={ onCreate } />
+				</PostListContextProvider>
+			);
 
-		// Assert.
-		const button = screen.getByRole( 'button', { name: 'New Popup' } );
+			// Act.
+			await user.tab();
+			await user.keyboard( key );
 
-		expect( button ).toBeEnabled();
-		expect( button ).not.toHaveAttribute( 'tabindex', '-1' );
-	} );
+			// Assert.
+			expect( screen.getByRole( 'button', { name: 'New Popup' } ) ).toHaveFocus();
+			expect( onCreate ).not.toHaveBeenCalled();
+			expect( screen.getByText( 'Upgrade to create popups.' ) ).toBeInTheDocument();
+		}
+	);
 } );
 
 function registerLockedPopups() {
