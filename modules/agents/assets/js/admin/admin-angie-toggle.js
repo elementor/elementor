@@ -20,7 +20,7 @@ const getSetupSidebarInitialStep = () => {
 		return 'consent';
 	}
 
-	if ( false === config.isConnected ) {
+	if ( ! config?.isConnected ) {
 		return 'connect';
 	}
 

@@ -209,22 +209,14 @@ export default function createAtomicElementBaseView( type ) {
 			const isAdministrator = elementor.config.user.is_administrator;
 
 			if ( isAdministrator ) {
-				const isProActive = window.elementorV2?.utils?.isProActive?.() ?? true;
-				const hasProInstalled = window.elementorV2?.utils?.hasProInstalled?.() ?? false;
-				const isProOutdated = hasProInstalled && ! ( window.elementorV2?.utils?.isProAtLeast?.( '4.0' ) ?? false );
-				const showPromoBadge = ! isProActive && ! isProOutdated;
-
 				const newBadge = `<span class="elementor-context-menu-list__item__shortcut__new-badge">${ __( 'New', 'elementor' ) }</span>`;
-				const badgeClass = 'elementor-context-menu-list__item__shortcut__promotion-badge';
-				const proBadge = `<a href="https://go.elementor.com/go-pro-components-Instance-create-context-menu/" target="_blank" onclick="event.stopPropagation()" class="${ badgeClass }"><i class="eicon-upgrade-crown"></i></a>`;
 
 				saveActions.unshift( {
 					name: 'save-component',
 					title: __( 'Create component', 'elementor' ),
-					shortcut: ( isProActive || isProOutdated ) ? newBadge : proBadge,
-					hasShortcutAction: showPromoBadge,
+					shortcut: newBadge,
 					callback: this.saveAsComponent.bind( this ),
-					isEnabled: () => ( isProActive || isProOutdated ) && ! this.getContainer().isLocked(),
+					isEnabled: () => ! this.getContainer().isLocked(),
 				} );
 			}
 
@@ -258,32 +250,6 @@ export default function createAtomicElementBaseView( type ) {
 		},
 
 		saveAsComponent( openContextMenuEvent, options ) {
-			const hasProInstalled = window.elementorV2?.utils?.hasProInstalled?.() ?? false;
-			const isProOutdated = hasProInstalled && ! ( window.elementorV2?.utils?.isProAtLeast?.( '4.0' ) ?? false );
-
-			if ( isProOutdated ) {
-				window.elementorV2?.editorNotifications?.notify?.( {
-					type: 'info',
-					id: 'component-create-update',
-					message: __( 'To create new components, update Elementor Pro to the latest version.', 'elementor' ),
-					additionalActionProps: [ {
-						size: 'small',
-						variant: 'contained',
-						color: 'info',
-						href: '/wp-admin/plugins.php',
-						target: '_blank',
-						children: __( 'Update Now', 'elementor' ),
-					} ],
-				} );
-				return;
-			}
-
-			const isProActive = window.elementorV2?.utils?.isProActive?.() ?? true;
-
-			if ( ! isProActive ) {
-				return;
-			}
-
 			// Calculate the absolute position where the context menu was opened.
 			const openMenuOriginalEvent = openContextMenuEvent.originalEvent;
 			const iframeRect = elementor.$preview[ 0 ].getBoundingClientRect();

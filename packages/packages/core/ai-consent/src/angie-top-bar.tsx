@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { EditIcon, XIcon } from '@elementor/icons';
+import { XIcon } from '@elementor/icons';
 import { IconButton, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -9,10 +9,7 @@ type AngieTopBarProps = {
 
 export function AngieTopBar( { onClose }: AngieTopBarProps ) {
 	return (
-		<Stack direction="row" alignItems="center" justifyContent="space-between" px={ 1.5 } pt={ 1 }>
-			<IconButton size="small" disabled aria-label={ __( 'New chat', 'elementor' ) }>
-				<EditIcon fontSize="small" />
-			</IconButton>
+		<Stack direction="row" alignItems="center" justifyContent="flex-end" minHeight={ 38 } px={ 1.5 } pt={ 1 }>
 			{ onClose && (
 				<IconButton size="small" onClick={ onClose } aria-label={ __( 'Close', 'elementor' ) }>
 					<XIcon fontSize="small" />
