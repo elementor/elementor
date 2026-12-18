@@ -1,10 +1,13 @@
 'use strict';
 
+import { getInteractionsConfig } from './interactions-config.js';
 import { getActiveBreakpoint } from './interactions-breakpoints.js';
 import * as motionEngine from './motion-engine.js';
 
+export { getInteractionsConfig } from './interactions-config.js';
+
 export function config() {
-	return window.ElementorInteractionsConfig?.constants ?? {};
+	return getInteractionsConfig()?.constants ?? {};
 }
 
 export function skipInteraction( interaction ) {
@@ -302,6 +305,7 @@ window.elementorModules = window.elementorModules || {};
 window.elementorModules.interactions = {
 	engine: motionEngine.engine,
 	config,
+	getInteractionsConfig,
 	skipInteraction,
 	extractInteractionId,
 	getAnimateFunction,

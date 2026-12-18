@@ -48,12 +48,21 @@ class Test_Interactions_Frontend_Handler_Code_Effects extends TestCase {
 		return array_map( fn( $option ) => $option['value']['name']['value'], $options );
 	}
 
-	private function printed_interactions(): array {
+	private function printed_output(): string {
 		ob_start();
 		( new Interactions_Frontend_Handler() )->print_interactions_data();
-		$output = ob_get_clean();
 
-		preg_match( '/<script[^>]*>(.*)<\/script>/s', $output, $matches );
+		return ob_get_clean();
+	}
+
+	private function printed_interactions(): array {
+		$output = $this->printed_output();
+
+		preg_match(
+			'/<script[^>]*id="' . preg_quote( Module::SCRIPT_ID_INTERACTIONS_DATA, '/' ) . '"[^>]*>(.*?)<\/script>/s',
+			$output,
+			$matches
+		);
 
 		return json_decode( $matches[1], true );
 	}
@@ -73,5 +82,36 @@ class Test_Interactions_Frontend_Handler_Code_Effects extends TestCase {
 
 		$collected = Interactions_Collector::instance()->get( self::ELEMENT_ID );
 		$this->assertSame( [ 'A', 'B', 'C' ], $this->option_names( $collected[0] ) );
+	}
+
+	public function test_print_interactions_data__prints_config_json_script_tag() {
+		Interactions_Collector::instance()->register(
+			self::ELEMENT_ID,
+			[ $this->code_item( [ $this->option( 'A' ) ], 0 ) ]
+		);
+
+		$output = $this->printed_output();
+
+		$this->assertStringContainsString(
+			'id="' . Module::SCRIPT_ID_INTERACTIONS_CONFIG . '"',
+			$output
+		);
+		$this->assertStringContainsString( 'type="application/json"', $output );
+	}
+
+	public function test_print_interactions_data__applies_frontend_data_filter() {
+		Interactions_Collector::instance()->register( self::ELEMENT_ID, [ $this->code_item( [ $this->option( 'A' ) ], 0 ) ] );
+
+		add_filter( 'elementor/interactions/frontend_data', function( array $data ) {
+			$data[0]['filtered'] = true;
+
+			return $data;
+		} );
+
+		$printed = $this->printed_interactions();
+
+		$this->assertTrue( $printed[0]['filtered'] );
+
+		remove_all_filters( 'elementor/interactions/frontend_data' );
 	}
 }

@@ -65,6 +65,25 @@ class Test_Code_Effect_Selected_Option extends TestCase {
 		$this->assertSame( 'A', $effect['options']['value'][0]['value']['name']['value'] );
 	}
 
+	public function test_key_for__returns_md5_of_code() {
+		$code = '({ element }) => {}';
+		$this->assertSame( md5( $code ), Code_Effect_Selected_Option::key_for( $code ) );
+	}
+
+	public function test_keep_selected_for_frontend__adds_key_to_the_kept_option() {
+		$code = '({ element, params, fx }) => { fx.animate( element, { scale: params.scale } ); }';
+		$option = $this->create_code_effect_option( [
+			'code' => [ '$$type' => 'code', 'value' => $code ],
+		] );
+		$items = [ $this->code_item( [ $option, $this->option( 'Other' ) ], 0 ) ];
+
+		$result = Code_Effect_Selected_Option::keep_selected_for_frontend( $items );
+		$kept = $result[0]['value']['animation']['value']['code_effect']['value']['options']['value'][0];
+
+		$this->assertSame( md5( $code ), $kept['value']['key']['value'] );
+		$this->assertSame( 'string', $kept['value']['key']['$$type'] );
+	}
+
 	public function test_keep_selected__leaves_items_without_a_code_effect_unchanged() {
 		// Arrange.
 		$items = [

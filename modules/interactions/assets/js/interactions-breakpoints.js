@@ -1,5 +1,7 @@
 'use strict';
 
+import { getInteractionsConfig } from './interactions-config.js';
+
 const RESIZE_DEBOUNCE_TIMEOUT = 100;
 
 const breakpoints = {
@@ -56,7 +58,7 @@ function attachEventListeners() {
 }
 
 function getBreakpointsList() {
-	return ElementorInteractionsConfig?.breakpoints || {};
+	return getInteractionsConfig()?.breakpoints || {};
 }
 
 export function initBreakpoints( { onChange } = {} ) {

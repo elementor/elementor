@@ -24,6 +24,8 @@ class Interactions_Postmeta {
 
 		$this->save_postmeta( $post_id, $elements_interactions );
 
+		do_action( 'elementor/interactions/cache_processed', $post_id, $elements_interactions );
+
 		return $elements_interactions;
 	}
 
