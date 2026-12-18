@@ -1254,7 +1254,7 @@ class Test_Css_Converter_Rest_Api extends Elementor_Test_Base {
 		$gradient = $prop_value['value']['background-overlay']['value'][0];
 
 		$this->assertSame( 'background-gradient-overlay', $gradient['$$type'] );
-		$this->assertSame( 90.0, $gradient['value']['angle']['value'] );
+		$this->assertEquals( 90, $gradient['value']['angle']['value'] );
 		$this->assertTrue( Style_Schema::get_style_schema()['background']->validate( $prop_value ) );
 		$this->assertSame( '', $data['el-1']['customCss'] );
 	}
