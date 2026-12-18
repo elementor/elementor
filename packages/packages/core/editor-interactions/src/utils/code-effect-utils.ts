@@ -1,13 +1,18 @@
-import { type CodeEffectOption, type CodeEffectProp } from '../types';
+import { type CodeEffectEntity } from '../api/code-effects-api';
+import { type CodeEffectProp } from '../types';
 
-const DEFAULT_SELECTED = 0;
+export const getCodeEffectRef = ( codeEffect: CodeEffectProp | undefined ): string | undefined =>
+	codeEffect?.value?.ref?.value;
 
-export const getSelectedIndex = ( codeEffect: CodeEffectProp ): number => {
-	const selected = codeEffect.value.selected?.value ?? DEFAULT_SELECTED;
-	const isInRange = Number.isInteger( selected ) && selected >= 0 && selected < codeEffect.value.options.value.length;
+export const getCodeEffectEntityName = (
+	codeEffect: CodeEffectProp | undefined,
+	entities: CodeEffectEntity[]
+): string | undefined => {
+	const ref = getCodeEffectRef( codeEffect );
 
-	return isInRange ? selected : DEFAULT_SELECTED;
+	if ( ! ref ) {
+		return undefined;
+	}
+
+	return entities.find( ( entity ) => entity.id === ref )?.name;
 };
-
-export const getSelectedOption = ( codeEffect: CodeEffectProp ): CodeEffectOption | undefined =>
-	codeEffect.value.options?.value?.[ getSelectedIndex( codeEffect ) ];

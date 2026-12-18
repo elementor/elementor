@@ -18,7 +18,7 @@ import {
 	type TimingConfigPropValue,
 } from '../types';
 import { formatSizeValue, parseSizeValue } from '../utils/size-transform-utils';
-import { getSelectedOption } from './code-effect-utils';
+import { getCodeEffectRef } from './code-effect-utils';
 import { type PlainCustomEffect, toCustomEffectPropValue } from './custom-effect-to-prop-value';
 import { getInteractionsConfig } from './get-interactions-config';
 import { generateTempInteractionId } from './temp-id-utils';
@@ -276,7 +276,7 @@ const capitalize = ( str: string ): string => {
 export const extractCodeEffectName = ( codeEffect?: PropValue ): string | undefined => {
 	const effect = codeEffect as CodeEffectProp | undefined;
 
-	return effect?.value?.options?.value?.length ? getSelectedOption( effect )?.value?.name?.value : undefined;
+	return getCodeEffectRef( effect );
 };
 
 export const buildDisplayLabel = ( item: InteractionItemValue ): string => {
