@@ -294,11 +294,23 @@ class Atomic_Menu extends Atomic_Element_Base {
 		return $options;
 	}
 
+	public static function get_collapse_scope( string $key ): string {
+		return ".e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)";
+	}
+
+	public static function get_collapse_media_condition( ?int $max_width ): string {
+		return null === $max_width
+			? '@media(scripting:enabled)'
+			: "@media(scripting:enabled) and (max-width:{$max_width}px)";
+	}
+
 	/**
 	 * CSS that collapses the items behind the toggle, one block per breakpoint the site has.
 	 * Lives in a stylesheet (not in the element's atomic styles) because the breakpoint is a setting of
 	 * the menu, not a style of it, and the widths are the site's own.
-	 * The items' layout defaults sit in `:where()` so anything the author sets on the items overrides them.
+	 * The items' flex-basis and max-width defaults sit in `:where()` so anything the author sets on the items overrides them;
+	 * the collapsed column direction lives on `Atomic_Menu_Items::define_base_styles()` per breakpoint so
+	 * it beats base-level desktop `flex-direction` while letting breakpoint-level author overrides win.
 	 */
 	public static function get_collapse_css(): string {
 		$menu = '.e-menu[data-e-collapse]';
@@ -312,22 +324,15 @@ class Atomic_Menu extends Atomic_Element_Base {
 			".e-menu:not([data-e-open=\"true\"]) > {$toggle} .e-menu-toggle-open-base{display:none}",
 		];
 
-		$conditions = [];
-
 		foreach ( self::get_collapse_widths() as $key => $max_width ) {
-			$conditions[ $key ] = null === $max_width
-				? '@media(scripting:enabled)'
-				: "@media(scripting:enabled) and (max-width:{$max_width}px)";
-		}
-
-		foreach ( $conditions as $key => $condition ) {
-			$scope = ".e-menu[data-e-collapse=\"{$key}\"]:has(> {$toggle})";
+			$condition = self::get_collapse_media_condition( $max_width );
+			$scope = self::get_collapse_scope( $key );
 
 			$css[] = "{$condition}{"
 				. "{$scope}{flex-wrap:wrap;position:relative}"
 				. "{$scope} > {$toggle}{display:flex;order:-1;flex:0 0 auto;width:auto;align-items:center;justify-content:center}"
 				. "{$scope} > {$items}{display:none}"
-				. ":where({$scope} > {$items}){flex-direction:column;flex-basis:100%;width:100%}"
+				. ":where({$scope} > {$items}){flex-basis:auto;max-width:100vw}"
 				. "{$scope}[data-e-open=\"true\"] > {$items}{display:flex}"
 				. "{$scope}[data-e-collapsed-position=\"overlay\"] > {$items}{position:absolute;top:100%;inset-inline-start:0;z-index:10}"
 				. '}';

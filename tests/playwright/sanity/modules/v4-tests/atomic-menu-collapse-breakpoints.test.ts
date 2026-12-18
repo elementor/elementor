@@ -5,6 +5,7 @@ import Breakpoints from '../../../assets/breakpoints';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import EditorPage from '../../../pages/editor-page';
 import { wpCli } from '../../../assets/wp-cli';
+import { DisplayValue } from '../../../pages/atomic-elements-panel/style-tab';
 
 type EditorWindow = {
 	elementor: {
@@ -318,6 +319,101 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 
 			// Assert - Widescreen
 			await checkFrontend( WIDESCREEN, true, 'widescreen' );
+		} );
+	} );
+
+	test.describe( 'Items layout with Widescreen active', () => {
+		const setItemsDirectionAt = async ( menuId: string, breakpoint: 'widescreen' | 'desktop', direction: 'row' | 'column' ) => {
+			const itemsId = await getMenuRoot( menuId )
+				.locator( '[data-element_type="e-menu-items"]' ).first().getAttribute( 'data-id' ) as string;
+
+			await editor.selectElement( itemsId );
+			await editor.changeResponsiveView( breakpoint );
+			await editor.v4Panel.openTab( 'style' );
+			await editor.v4Panel.style.openSection( 'Layout' );
+			await editor.v4Panel.style.setLayoutSectionValue( DisplayValue.FLEX, { flexDirection: direction } );
+			await editor.changeResponsiveView( 'desktop' );
+		};
+
+		test( 'Collapsing at Widescreen stacks the open panel at Widescreen', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
+
+			const menuId = await addMenu();
+
+			await setCollapseBreakpoint( menuId, 'widescreen' );
+			await publishMenuPage();
+
+			// Act
+			const nav = await openFrontend( WIDESCREEN );
+
+			await getToggle( nav ).click();
+
+			// Assert
+			await expect( getItems( nav ) ).toHaveCSS( 'flex-direction', 'column' );
+		} );
+
+		test( 'Collapsing at Desktop stacks below Widescreen and leaves the row layout at Widescreen', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
+
+			const menuId = await addMenu();
+
+			await setCollapseBreakpoint( menuId, 'desktop' );
+			await publishMenuPage();
+
+			// Act - below Widescreen
+			const collapsedNav = await openFrontend( DESKTOP );
+
+			await getToggle( collapsedNav ).click();
+
+			// Assert
+			await expect( getItems( collapsedNav ) ).toHaveCSS( 'flex-direction', 'column' );
+
+			// Act - at Widescreen
+			const wideNav = await openFrontend( WIDESCREEN );
+
+			// Assert
+			await expect( getToggle( wideNav ) ).toBeHidden();
+			await expect( getItems( wideNav ) ).toHaveCSS( 'flex-direction', 'row' );
+		} );
+
+		test( 'An author row at Widescreen wins over the collapsed default when collapsing at Widescreen', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
+
+			const menuId = await addMenu();
+
+			await setCollapseBreakpoint( menuId, 'widescreen' );
+			await setItemsDirectionAt( menuId, 'widescreen', 'row' );
+			await publishMenuPage();
+
+			// Act
+			const nav = await openFrontend( WIDESCREEN );
+
+			await getToggle( nav ).click();
+
+			// Assert
+			await expect( getItems( nav ) ).toHaveCSS( 'flex-direction', 'row' );
+		} );
+
+		test( 'An author row on desktop still stacks when collapsing at Desktop below Widescreen', async () => {
+			// Arrange
+			await breakpoints.addAllBreakpoints( editor );
+
+			const menuId = await addMenu();
+
+			await setCollapseBreakpoint( menuId, 'desktop' );
+			await setItemsDirectionAt( menuId, 'desktop', 'row' );
+			await publishMenuPage();
+
+			// Act
+			const nav = await openFrontend( DESKTOP );
+
+			await getToggle( nav ).click();
+
+			// Assert
+			await expect( getItems( nav ) ).toHaveCSS( 'flex-direction', 'column' );
 		} );
 	} );
 

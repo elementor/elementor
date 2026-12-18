@@ -1,10 +1,13 @@
 <?php
 namespace Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items;
 
+use Elementor\Core\Breakpoints\Manager as Breakpoints_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu\Atomic_Menu;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Base\Atomic_Menu_Locked_Element;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -33,12 +36,55 @@ class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
 		return [ Atomic_Menu::ELEMENT_TYPE_ENTRY ];
 	}
 
+	protected function define_base_styles(): array {
+		$desktop_variant = $this->make_base_style_variant();
+		$widths = Atomic_Menu::get_collapse_widths();
+		$desktop_rules = [];
+		$breakpoint_variants = [];
+
+		foreach ( $widths as $key => $max_width ) {
+			$scope = Atomic_Menu::get_collapse_scope( $key );
+			$rule = ":where({$scope}) > &{flex-direction:column;}";
+
+			if ( Atomic_Menu::COLLAPSE_DESKTOP === $key ) {
+				$condition = Atomic_Menu::get_collapse_media_condition( $max_width );
+				$desktop_rules[] = "{$condition}{{$rule}}";
+				continue;
+			}
+
+			if ( Breakpoints_Manager::BREAKPOINT_KEY_WIDESCREEN === $key ) {
+				$below_widescreen = Atomic_Menu::get_collapse_media_condition( $widths[ Atomic_Menu::COLLAPSE_DESKTOP ] ?? null );
+				$desktop_rules[] = "{$below_widescreen}{{$rule}}";
+			}
+
+			$breakpoint_variants[] = Style_Variant::make()
+				->set_breakpoint( $key )
+				->set_custom_css( Atomic_Menu::get_collapse_media_condition( null ) . "{{$rule}}" );
+		}
+
+		$desktop_variant->set_custom_css( implode( '', $desktop_rules ) );
+
+		$definition = Style_Definition::make()->add_variant( $desktop_variant );
+
+		foreach ( $breakpoint_variants as $variant ) {
+			$definition->add_variant( $variant );
+		}
+
+		return [
+			static::BASE_STYLE_KEY => $definition,
+		];
+	}
+
 	protected function define_base_style_props(): array {
 		return [
 			'display' => String_Prop_Type::generate( 'flex' ),
 			'gap' => Size_Prop_Type::generate( [
 				'size' => 16,
 				'unit' => 'px',
+			] ),
+			'width' => Size_Prop_Type::generate( [
+				'size' => '',
+				'unit' => 'auto',
 			] ),
 			'list-style-type' => String_Prop_Type::generate( 'none' ),
 		];
