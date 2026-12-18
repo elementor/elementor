@@ -64,6 +64,7 @@ jobs:
       twig: ${{ steps.filter.outputs.twig }}
       legacy_js: ${{ steps.filter.outputs.legacy_js }}
       full_run: ${{ steps.full_run.outputs.full_run }}
+      phpunit_targets: ${{ steps.phpunit_targets.outputs.test_paths }}
       playwright: ${{ steps.filter.outputs.playwright }}
       composer: ${{ steps.filter.outputs.composer }}
       plugin_check: ${{ steps.plugin_check_files.outputs.plugin_check }}
@@ -159,6 +160,12 @@ jobs:
             FULL_RUN='true'
           fi
           echo "full_run=$FULL_RUN" >> "$GITHUB_OUTPUT"
+      - name: Resolve PHPUnit targets
+        id: phpunit_targets
+        env:
+          CHANGED_FILES: ${{ steps.filter.outputs.php_files }}
+          FULL_RUN: ${{ steps.full_run.outputs.full_run }}
+        run: node .github/scripts/resolve-phpunit-targets.mjs
       - name: Resolve Plugin Check files
         id: plugin_check_files
         env:
@@ -633,6 +640,7 @@ jobs:
       wordpress_versions: '["latest"]'
       php_versions: '["8.1", "8.4"]'
       multisite: both
+      test_paths: ${{ needs.detect-changes.outputs.phpunit_targets }}
 
   plugin-check:
     name: Plugin Check
