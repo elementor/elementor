@@ -102,4 +102,37 @@ describe( 'SectionAddButton', () => {
 		expect( onCreate ).not.toHaveBeenCalled();
 		expect( screen.getByText( 'Upgrade to create popups.' ) ).toBeInTheDocument();
 	} );
+
+	it( 'keeps the locked button in the Tab order, so the keyboard can open the promotion', () => {
+		// Arrange.
+		mockUserCapabilities( { edit_posts: true } );
+		registerLockedPopups();
+
+		// Act.
+		renderWithQuery(
+			<PostListContextProvider type="popups" setError={ () => {} }>
+				<SectionAddButton onCreate={ jest.fn() } />
+			</PostListContextProvider>
+		);
+
+		// Assert.
+		const button = screen.getByRole( 'button', { name: 'New Popup' } );
+
+		expect( button ).toBeEnabled();
+		expect( button ).not.toHaveAttribute( 'tabindex', '-1' );
+	} );
 } );
+
+function registerLockedPopups() {
+	registerSiteContentType(
+		createPopupsContentType( {
+			isCreateLocked: () => true,
+			createPromotion: {
+				title: 'Popups',
+				content: 'Upgrade to create popups.',
+				trackingTargetName: 'popups',
+				upgradeUrl: 'https://example.com/upgrade',
+			},
+		} )
+	);
+}
