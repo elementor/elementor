@@ -299,6 +299,10 @@ class Atomic_Menu extends Atomic_Element_Base {
 	 * Lives in a stylesheet (not in the element's atomic styles) because the breakpoint is a setting of
 	 * the menu, not a style of it, and the widths are the site's own.
 	 * The items' layout defaults sit in `:where()` so anything the author sets on the items overrides them.
+	 * The panel defaults (an opaque background, so the page under an overlay never shows through, and room under the
+	 * toggle) need to outrank theme `ul` resets and the `.e-con` margin, which a zero-specificity default never would,
+	 * so they match `ul` plus the items' class: one step above those rules whatever the stylesheet order, and still one
+	 * step below the items' base, local and class styles, which all render as `.elementor .class`.
 	 */
 	public static function get_collapse_css(): string {
 		$menu = '.e-menu[data-e-collapse]';
@@ -328,6 +332,7 @@ class Atomic_Menu extends Atomic_Element_Base {
 				. "{$scope} > {$toggle}{display:flex;order:-1;flex:0 0 auto;width:auto;align-items:center;justify-content:center}"
 				. "{$scope} > {$items}{display:none}"
 				. ":where({$scope} > {$items}){flex-direction:column;flex-basis:100%;width:100%}"
+				. ":where({$scope}) > ul{$items}{background-color:#ffffff;margin-block-start:16px}"
 				. "{$scope}[data-e-open=\"true\"] > {$items}{display:flex}"
 				. "{$scope}[data-e-collapsed-position=\"overlay\"] > {$items}{position:absolute;top:100%;inset-inline-start:0;z-index:10}"
 				. '}';
