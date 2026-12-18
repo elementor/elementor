@@ -41,12 +41,24 @@ export class Switch extends $e.modules.CommandBase {
 			// Same request (and cache) as `editor/documents/open`, without the default error `alert()`: the toast below explains it.
 			await elementorCommon.ajax.load( { ...elementor.documents.getRequestArgs( id ), error: () => {} }, true );
 		} catch ( error ) {
-			elementor.notifications.showToast( {
-				message: __( 'This item can’t be opened. It may have been moved to Trash or deleted.', 'elementor' ),
-			} );
+			elementor.notifications.showToast( { message: this.getOpenErrorMessage( error ) } );
 
 			throw error;
 		}
+	}
+
+	getOpenErrorMessage( error ) {
+		// The server answered with its reason (e.g. "Not found." or "Access denied."): the item is gone or can't be edited.
+		if ( 'string' === typeof error ) {
+			return __( 'This item can’t be opened. It may have been moved to Trash or deleted.', 'elementor' );
+		}
+
+		// The request itself failed (connection lost, server error).
+		if ( error && undefined !== error.readyState ) {
+			return elementor.createAjaxErrorMessage( error );
+		}
+
+		return __( 'This item can’t be opened right now. Try again.', 'elementor' );
 	}
 }
 

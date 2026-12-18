@@ -23,6 +23,7 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 				getRequestArgs: ( id ) => ( { action: 'get_document_config', unique_id: `document-${ id }`, error: () => {} } ),
 			},
 			notifications: { showToast },
+			createAjaxErrorMessage: () => 'Connection Lost.',
 			getPanelView: () => ( { getPages: () => ( { view: { addExitItem } } ) } ),
 		};
 		global.elementorCommon = { ajax: { load } };
@@ -69,6 +70,16 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		expect( run ).not.toHaveBeenCalled();
 		expect( loader.show ).not.toHaveBeenCalled();
 		expect( showToast ).toHaveBeenCalledWith( expect.objectContaining( { message: expect.stringContaining( 'Trash' ) } ) );
+	} );
+
+	it( 'shows the connection error, not the Trash message, when the request itself fails', async () => {
+		// Arrange.
+		load.mockRejectedValueOnce( { readyState: 0 } );
+
+		// Act & Assert.
+		await expect( runSwitch() ).rejects.toEqual( { readyState: 0 } );
+		expect( run ).not.toHaveBeenCalled();
+		expect( showToast ).toHaveBeenCalledWith( { message: 'Connection Lost.' } );
 	} );
 
 	it( 'checks the target with the cached document request, without its default alert', async () => {
