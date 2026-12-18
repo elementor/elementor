@@ -51,7 +51,9 @@ class Manager {
 	}
 
 	public function get( $class_name, $args ) {
-		$id = $class_name . '-' . wp_json_encode( $args );
+		// Include the blog ID: on multisite, post IDs repeat across sites, and a file
+		// instance holds its site's upload path from construction.
+		$id = get_current_blog_id() . '-' . $class_name . '-' . wp_json_encode( $args );
 
 		if ( ! isset( $this->files[ $id ] ) ) {
 			// Create an instance from dynamic args length.
