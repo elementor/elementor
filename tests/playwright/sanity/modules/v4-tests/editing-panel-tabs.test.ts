@@ -5,7 +5,7 @@ import EditorPage from '../../../pages/editor-page';
 import { timeouts } from '../../../config/timeouts';
 import { FONT_FAMILIES } from './typography/typography-constants';
 
-test.describe( 'Editing panel tabs @v4-tests', () => {
+test.describe( 'Editing panel tabs @v4-tests @sanity', () => {
 	let editor: EditorPage;
 	let wpAdmin: WpAdminPage;
 	let context: BrowserContext;

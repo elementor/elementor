@@ -4,7 +4,7 @@ import { BrowserContext, Page, expect } from '@playwright/test';
 import EditorPage from '../../../pages/editor-page';
 import EditorSelectors from '../../../selectors/editor-selectors';
 
-test.describe( 'Atomic Widgets @v4-tests', () => {
+test.describe( 'Atomic Widgets @v4-tests @sanity', () => {
 	let editor: EditorPage;
 	let wpAdmin: WpAdminPage;
 	let context: BrowserContext;

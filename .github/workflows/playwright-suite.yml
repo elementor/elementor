@@ -46,6 +46,16 @@ on:
         type: boolean
         required: false
         default: true
+      mode:
+        description: 'Run mode: full uses the default shard matrix; scoped runs a small shard set with @sanity and optional test_paths.'
+        type: string
+        required: false
+        default: full
+      test_paths:
+        description: 'Space-separated Playwright paths to run in scoped mode.'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -99,9 +109,9 @@ jobs:
     strategy:
       fail-fast: ${{ github.event.inputs.fail_fast == true || github.event.inputs.fail_fast == 'true' }}
       matrix:
-        shardIndex: ${{ fromJSON(inputs.shards || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]') }}
-        shardTotal: [30]
-        include: ${{ fromJSON(inputs.run_plugin_tester && '[{"shardIndex":"elements-regression-core"},{"shardIndex":"elements-regression-atomic"},{"shardIndex":"plugin_tester_section_1"},{"shardIndex":"plugin_tester_section_2"},{"shardIndex":"plugin_tester_container_1"},{"shardIndex":"plugin_tester_container_2"},{"shardIndex":"import_export_customization"}]' || '[{"shardIndex":"elements-regression-core"},{"shardIndex":"elements-regression-atomic"},{"shardIndex":"import_export_customization"}]') }}
+        shardIndex: ${{ fromJSON(inputs.mode == 'scoped' && '[1, 2]' || inputs.shards || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]') }}
+        shardTotal: ${{ fromJSON(inputs.mode == 'scoped' && '[2]' || '[30]') }}
+        include: ${{ fromJSON(inputs.mode == 'scoped' && '[]' || inputs.run_plugin_tester && '[{"shardIndex":"elements-regression-core"},{"shardIndex":"elements-regression-atomic"},{"shardIndex":"plugin_tester_section_1"},{"shardIndex":"plugin_tester_section_2"},{"shardIndex":"plugin_tester_container_1"},{"shardIndex":"plugin_tester_container_2"},{"shardIndex":"import_export_customization"}]' || '[{"shardIndex":"elements-regression-core"},{"shardIndex":"elements-regression-atomic"},{"shardIndex":"import_export_customization"}]') }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
@@ -253,8 +263,30 @@ jobs:
           last-run-paths: |
             tests/playwright/test-results/.last-run.json
             tests/elements-regression/test-results/.last-run.json
+      - name: Run Playwright tests (scoped)
+        if: ${{
+          inputs.mode == 'scoped' &&
+          matrix.shardIndex != 'elements-regression-core' &&
+          matrix.shardIndex != 'elements-regression-atomic' &&
+          !startsWith(matrix.shardIndex, 'plugin_tester_container_') &&
+          !startsWith(matrix.shardIndex, 'plugin_tester_section_') &&
+          matrix.shardIndex != 'import_export_customization'
+          }}
+        env:
+          TEST_PATHS: ${{ inputs.test_paths }}
+        run: |
+          PROJECT_ARG=""
+          if [ "$BROWSER" != "all" ] && [ "$BROWSER" != "chromium" ]; then
+            PROJECT_ARG="--project=$BROWSER"
+          fi
+          if [ -n "$TEST_PATHS" ]; then
+            # shellcheck disable=SC2086
+            npm run test:playwright -- $TEST_PATHS --pass-with-no-tests --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} $PROJECT_ARG ${{ steps.pw_last_run.outputs.extra_args }}
+          fi
+          npm run test:playwright -- --grep "@sanity" --pass-with-no-tests --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} $PROJECT_ARG ${{ steps.pw_last_run.outputs.extra_args }}
       - name: Run Playwright tests
         if: ${{
+          inputs.mode != 'scoped' &&
           matrix.shardIndex != 'elements-regression-core' &&
           matrix.shardIndex != 'elements-regression-atomic' &&
           !startsWith(matrix.shardIndex, 'plugin_tester_container_') &&

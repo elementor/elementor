@@ -3,7 +3,7 @@ import { parallelTest as test } from '../../../../parallelTest';
 import EditorSelectors from '../../../../selectors/editor-selectors';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 
-test.describe( 'Editor tests', () => {
+test.describe( 'Editor tests @sanity', () => {
 	test( 'Check that app-bar exists', async ( { page, apiRequests }, testInfo ) => {
 		// Arrange.
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
