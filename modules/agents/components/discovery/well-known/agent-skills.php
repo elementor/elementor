@@ -31,9 +31,9 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 
 	const ALLOWED_TYPES = [ self::TYPE_SKILL_MD, self::TYPE_ARCHIVE ];
 
-	const DIGEST_PATTERN = '/^sha256:[a-f0-9]{64}$/';
+	const DIGEST_PATTERN = '/^sha256:[a-f0-9]{64}\z/';
 
-	const NAME_PATTERN = '/^(?!-)(?!.*--)[a-z0-9-]{1,64}(?<!-)$/';
+	const NAME_PATTERN = '/^(?!-)(?!.*--)[a-z0-9-]{1,64}(?<!-)\z/';
 
 	const MAX_DESCRIPTION_LENGTH = 1024;
 
@@ -217,6 +217,30 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 			return false !== filter_var( $url, FILTER_VALIDATE_URL );
 		}
 
-		return '' !== $url && 1 !== preg_match( '/\s/', $url );
+		return $this->is_valid_relative_url( $url );
+	}
+
+	/**
+	 * Validate relative or path-absolute URI-reference syntax per RFC 3986.
+	 *
+	 * Accepts path-absolute and path-noscheme references with optional query
+	 * and fragment, rejecting control bytes, invalid percent-encodings, and
+	 * colons in the first segment of a relative path.
+	 *
+	 * @param string $url Candidate relative or path-absolute URL.
+	 * @return bool
+	 */
+	private function is_valid_relative_url( string $url ): bool {
+		$pct = '%[0-9A-Fa-f]{2}';
+		$pchar_nc = '(?:[A-Za-z0-9\-._~!$&\'()*+,;=@]|' . $pct . ')';
+		$pchar = '(?:[A-Za-z0-9\-._~!$&\'()*+,;=:@]|' . $pct . ')';
+		$qchar = '(?:[A-Za-z0-9\-._~!$&\'()*+,;=:@\/?]|' . $pct . ')';
+
+		$path_absolute = '\/(?:' . $pchar . '+(?:\/' . $pchar . '*)*)?';
+		$path_noscheme = $pchar_nc . '+(?:\/' . $pchar . '*)*';
+
+		$pattern = '/^(?:' . $path_absolute . '|' . $path_noscheme . ')(?:\?' . $qchar . '*)?(?:#' . $qchar . '*)?\z/';
+
+		return 1 === preg_match( $pattern, $url );
 	}
 }

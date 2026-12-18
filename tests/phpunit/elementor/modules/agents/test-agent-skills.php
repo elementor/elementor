@@ -146,6 +146,92 @@ class Test_Agent_Skills extends Elementor_Test_Base {
 		$this->assertSame( [ $valid ], $content['skills'] );
 	}
 
+	public function test_generate_content__drops_trailing_newline_in_name_and_digest() {
+		// Arrange
+		$newline_name = $this->valid_skill( 'site-overview' );
+		$newline_name['name'] = "site-overview\n";
+
+		$newline_digest = $this->valid_skill( 'valid-name' );
+		$newline_digest['digest'] = self::VALID_DIGEST . "\n";
+
+		add_filter( self::SKILLS_FILTER, static function () use ( $newline_name, $newline_digest ) {
+			return [ $newline_name, $newline_digest ];
+		} );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertSame( [], $content['skills'] );
+		$this->assertFalse( $this->endpoint->has_skills() );
+	}
+
+	public function test_generate_content__drops_malformed_relative_urls() {
+		// Arrange
+		$malformed_urls = [
+			"skills/\0SKILL.md",
+			"skills/\nSKILL.md",
+			"skills/SKILL.md\n",
+			"/skills/\x1f/SKILL.md",
+			"/skills/\x7f/SKILL.md",
+			'bad%zz/SKILL.md',
+			'/bad%2/SKILL.md',
+			'bad%/SKILL.md',
+			'/skills/SKILL.md?bad=%zz',
+			'1:SKILL.md',
+			'foo:bar/SKILL.md',
+			':SKILL.md',
+		];
+
+		$entries = [];
+		foreach ( $malformed_urls as $index => $url ) {
+			$skill = $this->valid_skill( 'bad-url-' . $index );
+			$skill['url'] = $url;
+			$entries[] = $skill;
+		}
+
+		add_filter( self::SKILLS_FILTER, static function () use ( $entries ) {
+			return $entries;
+		} );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertSame( [], $content['skills'] );
+		$this->assertFalse( $this->endpoint->has_skills() );
+	}
+
+	public function test_generate_content__accepts_valid_rfc3986_skill_urls() {
+		// Arrange
+		$valid_urls = [
+			'skills/site-overview/SKILL.md',
+			'/.well-known/agent-skills/site-overview/SKILL.md',
+			'skills/my%20skill/SKILL.md',
+			'skills/v1:2/SKILL.md',
+			'/v1:2/SKILL.md',
+			'skills/site-overview/SKILL.md?v=1#top',
+			'https://example.com/skills/SKILL.md',
+		];
+
+		$entries = [];
+		foreach ( $valid_urls as $index => $url ) {
+			$skill = $this->valid_skill( 'valid-url-' . $index );
+			$skill['url'] = $url;
+			$entries[] = $skill;
+		}
+
+		add_filter( self::SKILLS_FILTER, static function () use ( $entries ) {
+			return $entries;
+		} );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertSame( $entries, $content['skills'] );
+	}
+
 	public function test_generate_content__drops_prompt_injection_description() {
 		// Arrange
 		$safe = $this->valid_skill( 'safe-skill' );
