@@ -196,7 +196,7 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.getByRole( 'button', { name: 'Turn settings on' } ) ).toBeTruthy();
 		expect( screen.getByRole( 'button', { name: 'Rescan' } ).textContent ).toBe( '' );
 		expect( screen.getByRole( 'link', { name: /Open agent readiness settings/ } ).getAttribute( 'href' ) ).toBe( AGENT_ACCESS_URL );
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 		expect( screen.queryByText( /\+\d+\s*pts/ ) ).toBeNull();
 	} );
 
@@ -213,7 +213,7 @@ describe( 'Agent Ready scanner', () => {
 		// Assert
 		expect( screen.getAllByText( 'Check' ) ).toHaveLength( 1 );
 		expect( screen.getAllByText( 'Actions' ) ).toHaveLength( 1 );
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 		expect( screen.getByText( 'Agents can\'t find a path into your site' ) ).toBeTruthy();
 		expect( screen.queryByText( 'Agents can\'t read clean versions of your pages' ) ).toBeNull();
 		expect( screen.getByRole( 'button', { name: 'Hide failed checks' } ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
@@ -329,33 +329,6 @@ describe( 'Agent Ready scanner', () => {
 		fireEvent.keyDown( row, { key: 'Enter' } );
 
 		expect( row.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
-	} );
-
-	it( 'opens the install dialog from Fix with Angie when Angie is not active', async () => {
-		// Arrange
-		await runFirstScan();
-		showFixChecks();
-
-		// Act
-		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with Angie' } ) );
-
-		// Assert
-		expect( applyCheckFix ).not.toHaveBeenCalled();
-		expect( screen.getByRole( 'heading', { name: 'Prepare your site for agents (with Angie)' } ) ).toBeTruthy();
-		expect( screen.getByRole( 'button', { name: 'Install Angie & fix issue' } ).hasAttribute( 'disabled' ) ).toBe( true );
-	} );
-
-	it( 'offers to activate Angie when it is installed but inactive', async () => {
-		// Arrange
-		await runFirstScan( { isAngieInstalled: true } );
-		showFixChecks();
-
-		// Act
-		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with Angie' } ) );
-
-		// Assert
-		expect( screen.getByRole( 'button', { name: 'Activate Angie & fix issue' } ) ).toBeTruthy();
-		expect( screen.queryByRole( 'button', { name: 'Install Angie & fix issue' } ) ).toBeNull();
 	} );
 
 	it( 'opens How to fix from Copy prompt and copies that prompt', async () => {
@@ -474,7 +447,7 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan( { browserToolsConfig } );
 
 		// Assert
-		expect( screen.getByText( '8 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '8 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps checks whose module is already enabled in the failing list but out of the activation fix count', async () => {
@@ -488,7 +461,7 @@ describe( 'Agent Ready scanner', () => {
 		showFixChecks();
 
 		// Assert
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 1 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 1 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps the check listed with Undo and Rescan and the scan score when Create for me is clicked', async () => {
