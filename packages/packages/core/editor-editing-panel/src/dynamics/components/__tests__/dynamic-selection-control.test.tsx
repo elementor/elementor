@@ -169,6 +169,44 @@ describe( '<DynamicSelectionControl />', () => {
 		expect( screen.queryByText( 'Author Info' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'should keep the settings button and popover visible while the popover is open', async () => {
+		// Arrange.
+		const dynamicTag: DynamicTag = {
+			name: 'author-info',
+			categories: [ 'text' ],
+			label: 'Author Info',
+			group: 'author',
+			props_schema: {},
+			atomic_controls: [
+				{
+					type: 'section',
+					value: {
+						label: 'Advanced',
+						items: [ { type: 'control', value: { type: 'text', bind: 'before', props: {} } } ],
+					},
+				},
+			],
+		};
+
+		jest.mocked( useDynamicTag ).mockReturnValue( dynamicTag );
+
+		renderWithTheme( <DynamicSelectionControl /> );
+
+		const settingsButton = screen.getByLabelText( 'Dynamic settings' );
+
+		// Act.
+		fireEvent.click( settingsButton );
+
+		// Assert.
+		// The tag's actions are hidden unless it is hovered or focused, e.g. while a select inside opens its menu.
+		await waitFor( () => expect( screen.getAllByText( 'Author Info' ) ).toHaveLength( 2 ) );
+
+		const [ , popoverTitle ] = screen.getAllByText( 'Author Info' );
+
+		expect( popoverTitle ).toHaveStyle( { visibility: 'visible' } );
+		expect( settingsButton ).toHaveStyle( { visibility: 'visible' } );
+	} );
+
 	describe( 'readonly mode', () => {
 		beforeEach( () => {
 			jest.mocked( useLicenseConfig ).mockReturnValue( { expired: true } );

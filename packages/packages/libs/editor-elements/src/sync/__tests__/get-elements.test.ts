@@ -51,6 +51,62 @@ describe( 'getElements', () => {
 			expect.objectContaining( { id: 'element' } ),
 		] );
 	} );
+
+	it( 'should read live children from their parent without looking them up', () => {
+		// Arrange.
+		const extendedWindow = window as unknown as ExtendedWindow;
+		const getContainer = jest.fn();
+
+		const element = createMockElement( { model: { id: 'element' }, view: {} } );
+		const container = createMockElement( {
+			model: { id: 'container', elements: [ element.model ] },
+			view: {},
+			children: [ element ],
+		} );
+		const document = createMockElement( {
+			model: { id: 'document', elements: [ container.model ] },
+			children: [ container ],
+		} );
+
+		extendedWindow.elementor = {
+			documents: {
+				getCurrent: () => ( { container: document } ),
+			},
+			getContainer,
+		};
+
+		// Act.
+		const elements = getElements();
+
+		// Assert.
+		expect( elements ).toEqual( [ document, container, element ] );
+		expect( getContainer ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should look up a child whose view was destroyed', () => {
+		// Arrange.
+		const extendedWindow = window as unknown as ExtendedWindow;
+
+		const staleElement = createMockElement( { model: { id: 'element' }, view: { isDestroyed: true } } );
+		const liveElement = createMockElement( { model: { id: 'element' }, view: {} } );
+		const document = createMockElement( {
+			model: { id: 'document', elements: [ liveElement.model ] },
+			children: [ staleElement ],
+		} );
+
+		extendedWindow.elementor = {
+			documents: {
+				getCurrent: () => ( { container: document } ),
+			},
+			getContainer: ( id ) => ( id === 'element' ? liveElement : undefined ),
+		};
+
+		// Act.
+		const elements = getElements();
+
+		// Assert.
+		expect( elements ).toEqual( [ document, liveElement ] );
+	} );
 } );
 
 describe( 'getHostDocumentElements', () => {

@@ -15,8 +15,10 @@ use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Interactions\Definition_Code_Effects;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
+use Elementor\Modules\CompositeWidgets\Site\Live_Copies_Notifier;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
@@ -122,6 +124,7 @@ class Module extends BaseModule {
 
 		( new Site_Widgets_Visibility() )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
+		( new Definition_Code_Effects( fn () => $this->get_registry() ) )->register_hooks();
 		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
 		( new Widget_Render_Settings( $this->get_core_widgets() ) )->register_hooks();
 		( new Widget_Scripts( $this->get_core_widgets() ) )->register_hooks();
@@ -141,6 +144,7 @@ class Module extends BaseModule {
 		( new Widget_Render_Classes( fn () => $definitions_cache->get() ) )->register_hooks();
 		$post_widget_ids->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
+		( new Live_Copies_Notifier() )->register_hooks();
 	}
 
 	/**
@@ -269,7 +273,7 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * Archived and non-insertable definitions stay registered, so existing copies keep their panel and
+	 * Archived, in-progress and non-insertable definitions stay registered, so existing copies keep their panel and
 	 * locks; the flags only hide them from new drops.
 	 */
 	private function get_editor_definitions(): array {
@@ -282,6 +286,7 @@ class Module extends BaseModule {
 				[
 					self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ),
 					self::INSERTABLE_KEY => self::can_insert( $definition ),
+					Widgets_Definitions_Registry::STAGE_KEY => Widgets_Definitions_Registry::get_stage( $definition ),
 				]
 			),
 			$this->get_registry()->all()

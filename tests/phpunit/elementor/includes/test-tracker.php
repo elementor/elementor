@@ -51,7 +51,19 @@ class Test_Tracker extends Elementor_Test_Base {
 			'font_display' => 'block',
 			'font_awesome_support' => 'yes',
 			'meta_generator_tag' => '1',
-			'ai_assistant' => '1',
+		], $actual );
+	}
+
+	public function test_get_settings_ai_assistant_usage() {
+		// Arrange.
+		update_option( 'elementor_ai_assistant', '0' );
+
+		// Act.
+		$actual = Tracker::get_settings_ai_assistant_usage();
+
+		// Assert.
+		$this->assertEqualSets( [
+			'ai_assistant' => '0',
 		], $actual );
 	}
 
