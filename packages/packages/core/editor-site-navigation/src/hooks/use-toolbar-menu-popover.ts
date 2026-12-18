@@ -3,6 +3,9 @@ import { bindPopover, bindToggle, usePopupState } from '@elementor/ui';
 
 import { useCloseOnEscape } from './use-close-on-escape';
 
+// A click from Enter or Space has no pointer press, so its detail (the click count) is 0.
+const KEYBOARD_CLICK_DETAIL = 0;
+
 /**
  * Popup state for the toolbar's Sort and Filters menus.
  *
@@ -22,8 +25,7 @@ export function useToolbarMenuPopover() {
 	const toggleProps = bindToggle( popupState );
 
 	const onToggleClick = ( event: MouseEvent ) => {
-		// A click from Enter or Space has no pointer press, so its detail is 0.
-		setIsOpenedWithKeyboard( ! popupState.isOpen && 0 === event.detail );
+		setIsOpenedWithKeyboard( ! popupState.isOpen && KEYBOARD_CLICK_DETAIL === event.detail );
 		toggleProps.onClick( event );
 	};
 
