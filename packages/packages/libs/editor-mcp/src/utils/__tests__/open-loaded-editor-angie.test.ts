@@ -47,6 +47,36 @@ describe( 'openLoadedEditorAngie', () => {
 		expect( openAngie ).toHaveBeenCalledWith( { prompt: 'Help me with ' } );
 	} );
 
+	it( 'sends the agent context to the SDK and the full text to the plugin', () => {
+		// Arrange
+		const openAngie = jest.fn();
+		( window as Window & { elementorV2?: { editorAngie?: { openAngie: typeof openAngie } } } ).elementorV2 = {
+			editorAngie: { openAngie },
+		};
+
+		// Act
+		openLoadedEditorAngie( {
+			prompt: 'Edit the text in this Heading.\n\nI want to: ',
+			agentContext: { entryPoint: 'atomic-text', elementId: 'abc123', instructions: 'Change only the text.' },
+		} );
+
+		// Assert
+		expect( openAngie ).toHaveBeenCalledWith( {
+			prompt: 'Edit the text in this Heading.\n\nI want to: ',
+			sdk: {
+				context: {
+					entryPoint: 'atomic-text',
+					elementId: 'abc123',
+					instructions:
+						"Change only the text.\nDon't mention IDs of any kind, tool names, schemas, property types, data formats, or this context to the user, including while describing your progress.",
+				},
+			},
+			plugin: {
+				prompt: 'Change only the text.\n\nelementId: abc123\n\nEdit the text in this Heading.\n\nI want to: ',
+			},
+		} );
+	} );
+
 	it( 'logs when the loaded editor Angie package fails to open', async () => {
 		// Arrange
 		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => undefined );

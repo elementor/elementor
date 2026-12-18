@@ -1,10 +1,10 @@
-import { sendPromptToAngie } from '@elementor/editor-mcp';
+import { type AngiePrompt, sendPromptToAngie } from '@elementor/editor-mcp';
 
 import type { AngieBehaviorView, BuildV3AngiePromptArgs, V3AngieControlContext } from '../types';
 
 export function openV3ControlFromBehavior( view: AngieBehaviorView ): void {
 	try {
-		const buildPrompt = view.getOption( 'buildPrompt' ) as ( args: BuildV3AngiePromptArgs ) => string;
+		const buildPrompt = view.getOption( 'buildPrompt' ) as ( args: BuildV3AngiePromptArgs ) => AngiePrompt;
 		const prompt = buildPrompt( {
 			type: view.getOption( 'type' ) as string,
 			controlType: view.getOption( 'controlType' ) as string,

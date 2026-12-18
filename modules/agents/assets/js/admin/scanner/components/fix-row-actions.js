@@ -9,6 +9,7 @@ import PropTypes from 'prop-types';
 import { useId } from 'react';
 
 import { TARGET_LOCATION_FIX_ROW, TARGET_NAME_RESCAN } from '../../analytics/agent-ready-events';
+import { shouldUseAiWording } from '../ai-wording';
 import {
 	FIX_WITH_ANGIE,
 	FIX_WITH_LINK,
@@ -176,7 +177,7 @@ export const RowAction = ( { check, isResolved, isSaving = false, isToggleDisabl
 	if ( FIX_WITH_ANGIE === check.fixWith ) {
 		return (
 			<Button variant="text" color="inherit" size="small" onClick={ () => onFixWithAngie( check ) } sx={ rowActionSx }>
-				{ __( 'Fix with Angie', 'elementor' ) }
+				{ shouldUseAiWording() ? __( 'Fix with AI', 'elementor' ) : __( 'Fix with Angie', 'elementor' ) }
 			</Button>
 		);
 	}

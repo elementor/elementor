@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 
-import { buildAngieSiteLogoPrompt } from '../../prompts';
+import { buildAngieSiteLogoPrompt, buildAngieV3ExcerptPrompt, buildAngieV3MediaPrompt } from '../../prompts';
 import { registerV3AngieControl } from '../registry';
 import type { V3ControlView } from '../types';
 
@@ -29,27 +29,19 @@ export function initV3PlaceholderControls(): void {
 				return buildAngieSiteLogoPrompt();
 			}
 
-			return [
-				`Update the media / image control "${ context.controlName }" on element "${ context.elementId }".`,
-				'Help the user create or replace this image with AI.',
-			].join( '\n\n' );
+			return buildAngieV3MediaPrompt( { elementId: context.elementId, controlName: context.controlName } );
 		},
 		getButtonLabel: () => __( 'Create with AI', 'elementor' ),
 	} );
 
 	registerV3AngieControl( {
 		types: [ 'excerpt' ],
-		buildPrompt: ( { context, getControlValue } ) => {
-			const currentValue = typeof getControlValue === 'function' ? getControlValue() : context.controlValue;
-			const hasExcerpt = 'string' === typeof currentValue && Boolean( currentValue.trim() );
-
-			return [
-				`Update the post excerpt control "${ context.controlName }" on element "${ context.elementId }".`,
-				hasExcerpt
-					? 'Help the user rewrite or improve the existing excerpt.'
-					: 'Help the user write a new excerpt from the page content.',
-			].join( '\n\n' );
-		},
+		buildPrompt: ( { context, getControlValue } ) =>
+			buildAngieV3ExcerptPrompt( {
+				elementId: context.elementId,
+				controlName: context.controlName,
+				currentValue: typeof getControlValue === 'function' ? getControlValue() : context.controlValue,
+			} ),
 		getButtonLabel: ( { getControlValue, additionalOptions } ) => {
 			const defaultValue = additionalOptions?.defaultValue;
 			const currentValue = getControlValue();

@@ -7,6 +7,7 @@ import { trackFindingClicked } from '../../utils/tracking';
 import FixViolationWithAngie from '../fix-violation-with-angie';
 
 const mockIsAngieAvailable = jest.fn();
+const mockHasLoadedEditorAngie = jest.fn();
 const mockSendPromptToAngie = jest.fn();
 
 jest.mock( '../../utils/tracking' );
@@ -22,21 +23,30 @@ const AUDIT: AuditMeta = {
 };
 
 jest.mock( '@elementor/editor-mcp', () => {
-	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
+	const { toolPrompts, formatAngiePromptAsText } = jest.requireActual( '@elementor/editor-mcp' ) as {
+		toolPrompts: unknown;
+		formatAngiePromptAsText: unknown;
+	};
 
 	return {
 		toolPrompts,
+		formatAngiePromptAsText,
 		isAngieAvailable: () => mockIsAngieAvailable(),
+		hasLoadedEditorAngie: () => mockHasLoadedEditorAngie(),
 		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
 } );
 
-const PROMPT = 'Help me fix: Page has no title.';
+const PROMPT = {
+	prompt: 'Help me fix: Page has no title.',
+	agentContext: { entryPoint: 'audit-fix', auditId: 'audits/page-title', instructions: 'Fix it.' },
+};
 const PANEL_Z_INDEX = 1000;
 
 describe( 'FixViolationWithAngie', () => {
 	beforeEach( () => {
 		mockIsAngieAvailable.mockReset();
+		mockHasLoadedEditorAngie.mockReset().mockReturnValue( false );
 		mockSendPromptToAngie.mockReset();
 		jest.mocked( trackFindingClicked ).mockClear();
 	} );
@@ -58,7 +68,12 @@ describe( 'FixViolationWithAngie', () => {
 
 		const link = screen.getByRole( 'link', { name: 'Fix with Angie' } );
 
-		expect( link ).toHaveAttribute( 'href', `#angie-prompt=${ encodeURIComponent( PROMPT ) }` );
+		expect( link ).toHaveAttribute(
+			'href',
+			`#angie-prompt=${ encodeURIComponent(
+				'Fix it.\n\nauditId: audits/page-title\n\nHelp me fix: Page has no title.'
+			) }`
+		);
 	} );
 
 	it( 'calls sendPromptToAngie when Angie is installed', () => {
@@ -117,5 +132,20 @@ describe( 'FixViolationWithAngie', () => {
 		);
 
 		expect( screen.getByRole( 'link', { name: 'Fix with Angie' } ) ).toHaveTextContent( 'Fix with Angie' );
+	} );
+
+	it( 'says "Fix with AI" when the Angie SDK is loaded in the editor', () => {
+		// Arrange.
+		mockIsAngieAvailable.mockReturnValue( true );
+		mockHasLoadedEditorAngie.mockReturnValue( true );
+
+		// Act.
+		renderWithTheme(
+			<FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } variant="button" />
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'link', { name: 'Fix with AI' } ) ).toHaveTextContent( 'Fix with AI' );
+		expect( screen.queryByText( /Angie/ ) ).not.toBeInTheDocument();
 	} );
 } );

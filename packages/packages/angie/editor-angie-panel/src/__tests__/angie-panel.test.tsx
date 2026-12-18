@@ -288,7 +288,7 @@ describe( 'AngiePanel consent', () => {
 		await waitFor( () => expect( mockSaveAngieConsent ).toHaveBeenCalledWith( { saveSiteConsent: false } ) );
 		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
 		expect( screen.queryByText( 'Angie consent panel' ) ).not.toBeInTheDocument();
-		expect( screen.getByText( 'An admin needs to enable Angie' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'An admin needs to enable the AI Assistant' ) ).toBeInTheDocument();
 	} );
 
 	it( 'proceeds to the SDK when a non-admin with site consent grants user consent', async () => {

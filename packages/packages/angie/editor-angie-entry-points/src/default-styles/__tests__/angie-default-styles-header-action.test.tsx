@@ -20,14 +20,14 @@ describe( 'AngieDefaultStylesHeaderAction', () => {
 		jest.clearAllMocks();
 	} );
 
-	it( 'opens Angie with the default styles manager prompt when clicked', () => {
+	it( 'opens Angie with the default style prompt for the selected tag when clicked', () => {
 		// Arrange
-		render( <AngieDefaultStylesHeaderAction /> );
+		render( <AngieDefaultStylesHeaderAction tag="h1" /> );
 
 		// Act
 		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
 
 		// Assert
-		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.defaultStylesManager() );
+		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.defaultStylesManager( 'h1' ) );
 	} );
 } );

@@ -3,6 +3,10 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	v1ReadyEvent: jest.fn( () => ( { type: 'v1-ready' } ) ),
 } ) );
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn(),
+} ) );
+
 import { __privateListenTo as listenTo, v1ReadyEvent } from '@elementor/editor-v1-adapters';
 
 import {

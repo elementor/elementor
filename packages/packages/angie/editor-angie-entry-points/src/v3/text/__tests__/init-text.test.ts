@@ -1,6 +1,10 @@
 import { clearV3AngieControls, getV3AngieControl } from '../../registry';
 import { initV3TextControls } from '../init-text';
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn( () => 'Heading' ),
+} ) );
+
 describe( 'initV3TextControls', () => {
 	beforeEach( () => {
 		clearV3AngieControls();
@@ -37,9 +41,9 @@ describe( 'initV3TextControls', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'el-1' );
-		expect( prompt ).toContain( 'title' );
-		expect( prompt ).not.toContain( 'Hello' );
+		expect( prompt?.prompt ).toBe( 'Improve the title text in this Heading.' );
+		expect( prompt?.agentContext ).toMatchObject( { elementId: 'el-1', controlName: 'title' } );
+		expect( JSON.stringify( prompt ) ).not.toContain( 'Hello' );
 	} );
 
 	it( 'getButtonLabel returns Write with AI when value matches default', () => {

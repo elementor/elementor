@@ -9,7 +9,7 @@ describe( 'registry', () => {
 		// Arrange
 		const registration = {
 			types: [ 'text' ],
-			buildPrompt: () => 'prompt',
+			buildPrompt: () => ( { prompt: 'prompt' } ),
 		};
 
 		// Act
@@ -23,7 +23,7 @@ describe( 'registry', () => {
 		// Arrange
 		registerV3AngieControl( {
 			types: [ 'text' ],
-			buildPrompt: () => 'prompt',
+			buildPrompt: () => ( { prompt: 'prompt' } ),
 		} );
 
 		// Act
@@ -37,11 +37,11 @@ describe( 'registry', () => {
 		// Arrange
 		const first = {
 			types: [ 'text' ],
-			buildPrompt: () => 'first',
+			buildPrompt: () => ( { prompt: 'first' } ),
 		};
 		const second = {
 			types: [ 'text' ],
-			buildPrompt: () => 'second',
+			buildPrompt: () => ( { prompt: 'second' } ),
 		};
 
 		// Act

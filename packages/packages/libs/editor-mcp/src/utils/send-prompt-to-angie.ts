@@ -1,9 +1,11 @@
 import { getAngieIframe, toggleAngieSidebar } from '@elementor/editor-angie-sdk';
 
+import { type AngiePrompt } from '../types/open-angie-request';
+import { formatAngiePromptAsText, toAngiePrompt } from './format-angie-prompt';
 import { openLoadedEditorAngie } from './open-loaded-editor-angie';
 
-export const sendPromptToAngie = ( prompt?: string ) => {
-	if ( openLoadedEditorAngie( prompt ) ) {
+export const sendPromptToAngie = ( input?: string | AngiePrompt ) => {
+	if ( openLoadedEditorAngie( input ) ) {
 		return;
 	}
 
@@ -14,6 +16,8 @@ export const sendPromptToAngie = ( prompt?: string ) => {
 	}
 
 	toggleAngieSidebar( angieSidebar, true );
+
+	const prompt = formatAngiePromptAsText( toAngiePrompt( input ) );
 
 	if ( ! prompt ) {
 		return;

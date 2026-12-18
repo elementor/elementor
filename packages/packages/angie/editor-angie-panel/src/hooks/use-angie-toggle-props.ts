@@ -13,7 +13,7 @@ export function useAngieToggleProps(): ToggleActionProps {
 
 	return {
 		id: 'e-editor-angie',
-		title: __( 'Angie', 'elementor' ),
+		title: __( 'AI Assistant', 'elementor' ),
 		icon: AngieIcon,
 		selected: isOpen,
 		visible: angieState !== 'hidden',
