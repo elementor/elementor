@@ -478,7 +478,7 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		$this->assertFileExists( $this->stylesheet_manager->get_path() );
 	}
 
-	public function test_invalidate_sync_stylesheet__deletes_file_on_clear_cache() {
+	public function test_invalidate_sync_stylesheet__keeps_file_on_clear_cache() {
 		// Arrange
 		$this->generate_with_synced_class();
 		$this->assertFileExists( $this->stylesheet_manager->get_path() );
@@ -487,7 +487,7 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		do_action( 'elementor/core/files/clear_cache' );
 
 		// Assert
-		$this->assertFileDoesNotExist( $this->stylesheet_manager->get_path() );
+		$this->assertFileExists( $this->stylesheet_manager->get_path() );
 	}
 
 	public function test_invalidate_sync_stylesheet__deletes_file_when_active_kit_changes() {
@@ -504,7 +504,7 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		$this->assertNotSame( $previous_active_kit, $new_kit_id );
 	}
 
-	public function test_invalidate_sync_stylesheet__deletes_file_after_variables_save_clears_files_cache() {
+	public function test_invalidate_sync_stylesheet__regenerates_file_after_variables_save_clears_files_cache() {
 		// Arrange
 		$this->set_kit_variables( [
 			'var-1' => [
@@ -531,7 +531,8 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		Plugin::$instance->files_manager->clear_cache();
 
 		// Assert
-		$this->assertFileDoesNotExist( $this->stylesheet_manager->get_path() );
+		$this->assertFileExists( $this->stylesheet_manager->get_path() );
+		$this->assertStringContainsString( 'var(--Secondary)', file_get_contents( $this->stylesheet_manager->get_path() ) );
 	}
 
 	public function test_enqueue__regenerates_stale_file_after_synced_classes_change() {

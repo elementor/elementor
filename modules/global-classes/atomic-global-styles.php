@@ -39,7 +39,7 @@ class Atomic_Global_Styles {
 
 		add_action(
 			'elementor/core/files/clear_cache',
-			fn() => $this->invalidate_all_cache(),
+			fn() => $this->invalidate_all_cache_without_deleting_files(),
 		);
 
 		add_filter(
@@ -379,6 +379,14 @@ class Atomic_Global_Styles {
 			do_action( 'elementor/atomic-widgets/styles/clear', [ $this->get_cache_root_key( self::RELATED_KEY ), $post_id, $context ] );
 			do_action( 'elementor/atomic-widgets/styles/clear', [ $this->get_cache_root_key( self::RELATED_REVERSE_KEY ), $post_id, $context ] );
 		}
+	}
+
+	private function invalidate_all_cache_without_deleting_files() {
+		do_action( 'elementor/atomic-widgets/styles/invalidate', [ $this->get_cache_root_key() ] );
+
+		$cache_validity = new Cache_Validity();
+		$cache_validity->invalidate( [ $this->get_cache_root_key( self::RELATED_KEY ) ] );
+		$cache_validity->invalidate( [ $this->get_cache_root_key( self::RELATED_REVERSE_KEY ) ] );
 	}
 
 	private function invalidate_all_cache( ?string $context = null ) {

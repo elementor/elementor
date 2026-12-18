@@ -19,7 +19,7 @@ class Atomic_Widget_Base_Styles {
 
 		add_action(
 			'elementor/core/files/clear_cache',
-			fn() => $this->invalidate_cache(),
+			fn() => do_action( 'elementor/atomic-widgets/styles/invalidate', [ self::STYLES_KEY ] ),
 		);
 	}
 

@@ -2,6 +2,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Core\Files;
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Core\Files\Base;
 use Elementor\Core\Files\Manager;
 use Elementor\Core\Page_Assets\Data_Managers\Base as Page_Assets_Data_Manager;
 use Elementor\Plugin;
@@ -120,6 +121,22 @@ class Test_Files_Manager extends Elementor_Test_Base {
 		$this->assertSame( 1, $purge_count->count );
 	}
 
+	public function test_clear_cache__keeps_existing_css_files() {
+		// Arrange.
+		$dir = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR;
+		wp_mkdir_p( $dir );
+		$file = $dir . 'post-keep-test.css';
+		file_put_contents( $file, '.a{}' );
+
+		// Act.
+		$this->files_manager->clear_cache();
+
+		// Assert.
+		$this->assertFileExists( $file );
+
+		wp_delete_file( $file );
+	}
+
 	/**
 	 * WordPress fires `upgrader_process_complete` with the `hook_extra` array
 	 * passed directly as the action's second argument (see
@@ -131,6 +148,7 @@ class Test_Files_Manager extends Elementor_Test_Base {
 	public function test_upgrader_process_complete__experiment_active__genuine_update_purges( array $hook_extra ) {
 		// Arrange.
 		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		$this->activate_foo_plugin_and_theme();
 		$purge_count = $this->track_purge_count();
 
 		// Act.
@@ -209,6 +227,7 @@ class Test_Files_Manager extends Elementor_Test_Base {
 	public function test_upgrader_process_complete__real_do_action__genuine_bulk_plugin_update_purges() {
 		// Arrange.
 		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		$this->activate_foo_plugin_and_theme();
 		$purge_count = $this->track_purge_count();
 
 		// Act - mirrors Plugin_Upgrader::bulk_upgrade()'s do_action() call exactly.
@@ -241,6 +260,64 @@ class Test_Files_Manager extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( 0, $purge_count->count );
+	}
+
+	/**
+	 * @dataProvider inactive_update_hook_extra_data_provider
+	 */
+	public function test_upgrader_process_complete__experiment_active__inactive_items_skip_purge( array $hook_extra ) {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		$this->activate_foo_plugin_and_theme();
+		$purge_count = $this->track_purge_count();
+
+		// Act.
+		$this->files_manager->on_upgrader_process_complete( false, $hook_extra );
+
+		// Assert.
+		$this->assertSame( 0, $purge_count->count );
+	}
+
+	public function inactive_update_hook_extra_data_provider() {
+		return [
+			'inactive plugin' => [ [ 'plugin' => 'bar/bar.php', 'type' => 'plugin', 'action' => 'update' ] ],
+			'inactive bulk plugins' => [ [ 'plugins' => [ 'bar/bar.php', 'baz/baz.php' ], 'type' => 'plugin', 'action' => 'update', 'bulk' => true ] ],
+			'inactive theme' => [ [ 'theme' => 'bar', 'type' => 'theme', 'action' => 'update' ] ],
+			'inactive bulk themes' => [ [ 'themes' => [ 'bar', 'baz' ], 'type' => 'theme', 'action' => 'update', 'bulk' => true ] ],
+		];
+	}
+
+	public function test_upgrader_process_complete__experiment_active__bulk_with_one_active_plugin_purges() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		$this->activate_foo_plugin_and_theme();
+		$purge_count = $this->track_purge_count();
+
+		// Act.
+		$this->files_manager->on_upgrader_process_complete( false, [ 'plugins' => [ 'bar/bar.php', 'foo/foo.php' ], 'type' => 'plugin', 'action' => 'update', 'bulk' => true ] );
+
+		// Assert.
+		$this->assertSame( 1, $purge_count->count );
+	}
+
+	public function test_upgrader_process_complete__experiment_active__parent_theme_update_purges() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		add_filter( 'stylesheet', fn() => 'child' );
+		add_filter( 'template', fn() => 'parent' );
+		$purge_count = $this->track_purge_count();
+
+		// Act.
+		$this->files_manager->on_upgrader_process_complete( false, [ 'theme' => 'parent', 'type' => 'theme', 'action' => 'update' ] );
+
+		// Assert.
+		$this->assertSame( 1, $purge_count->count );
+	}
+
+	private function activate_foo_plugin_and_theme() {
+		add_filter( 'pre_option_active_plugins', fn() => [ 'foo/foo.php' ] );
+		add_filter( 'stylesheet', fn() => 'foo' );
+		add_filter( 'template', fn() => 'foo' );
 	}
 
 	public function test_clear_cache__experiment_active__dedupes_within_a_single_request() {

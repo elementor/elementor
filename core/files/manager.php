@@ -48,6 +48,8 @@ class Manager {
 	public function __construct() {
 		$this->register_actions();
 		$this->register_site_changed_hooks();
+
+		( new Page_Cache_Purger() )->register();
 	}
 
 	public function get( $class_name, $args ) {
@@ -129,22 +131,7 @@ class Manager {
 			$this->has_cleared_cache_this_request = true;
 		}
 
-		// Delete files.
-		$path = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR . '*';
-
-		$file_paths = glob( $path );
-
-		if ( is_array( $file_paths ) ) {
-			foreach ( $file_paths as $file_path ) {
-				// A file that vanished between `glob()` and `unlink()` (e.g. a concurrent
-				// purge) is not an error, so guard with `is_file()` instead of letting
-				// `unlink()` emit a PHP warning.
-				if ( is_file( $file_path ) ) {
-					wp_delete_file( $file_path );
-				}
-			}
-		}
-
+		// Files are intentionally kept: cached HTML may still reference them, and regeneration overwrites them in place.
 		delete_post_meta_by_key( Post_CSS::META_KEY );
 		delete_post_meta_by_key( Document_Base::CACHE_META_KEY );
 		delete_post_meta_by_key( Assets::ASSETS_META_KEY );
@@ -315,17 +302,47 @@ class Manager {
 		}
 
 		if ( 'update' === ( $hook_extra['action'] ?? null ) && 'core' !== ( $hook_extra['type'] ?? null ) ) {
-			$has_queued_items = ! empty( $hook_extra['plugins'] )
-				|| ! empty( $hook_extra['themes'] )
-				|| ! empty( $hook_extra['plugin'] )
-				|| ! empty( $hook_extra['theme'] );
+			$plugins = $this->get_updated_items( $hook_extra, 'plugins', 'plugin' );
+			$themes = $this->get_updated_items( $hook_extra, 'themes', 'theme' );
 
-			if ( ! $has_queued_items ) {
+			if ( empty( $plugins ) && empty( $themes ) ) {
 				return false;
 			}
+
+			return $this->has_active_plugin( $plugins ) || $this->has_active_theme( $themes );
 		}
 
 		return true;
+	}
+
+	private function get_updated_items( array $hook_extra, $plural_key, $singular_key ) {
+		$items = ! empty( $hook_extra[ $plural_key ] ) ? (array) $hook_extra[ $plural_key ] : [];
+
+		if ( ! empty( $hook_extra[ $singular_key ] ) ) {
+			$items[] = $hook_extra[ $singular_key ];
+		}
+
+		return $items;
+	}
+
+	private function has_active_plugin( array $plugins ) {
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		foreach ( $plugins as $plugin ) {
+			if ( is_plugin_active( $plugin ) || is_plugin_active_for_network( $plugin ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function has_active_theme( array $themes ) {
+		$active_themes = [ get_stylesheet(), get_template() ];
+
+		return ! empty( array_intersect( $themes, $active_themes ) );
 	}
 
 	/**

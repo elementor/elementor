@@ -192,15 +192,20 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 		$this->assertSame( [ [ Widget_Styles_Registrar::STYLES_KEY ] ], $this->styles_clears );
 	}
 
-	public function test_clear_cache__clears_every_widget() {
+	public function test_clear_cache__invalidates_every_widget_without_deleting_files() {
 		// Arrange.
 		$this->make_registrar()->register_hooks();
+		$invalidated = [];
+		add_action( 'elementor/atomic-widgets/styles/invalidate', function ( array $path ) use ( &$invalidated ) {
+			$invalidated[] = $path;
+		} );
 
 		// Act.
 		do_action( 'elementor/core/files/clear_cache' );
 
 		// Assert.
-		$this->assertContains( [ Widget_Styles_Registrar::STYLES_KEY ], $this->styles_clears );
+		$this->assertContains( [ Widget_Styles_Registrar::STYLES_KEY ], $invalidated );
+		$this->assertNotContains( [ Widget_Styles_Registrar::STYLES_KEY ], $this->styles_clears );
 	}
 
 	private function make_registrar(): Widget_Styles_Registrar {
