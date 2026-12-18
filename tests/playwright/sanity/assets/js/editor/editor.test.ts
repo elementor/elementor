@@ -40,6 +40,7 @@ test.describe( 'Editor tests', () => {
 		await editor.openElementsPanel();
 
 		const panel = editor.page.locator( 'aside#elementor-panel' );
+		await editor.isUiStable( panel, 5 );
 
 		// Assert
 		expect.soft( await panel.screenshot( {
