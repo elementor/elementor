@@ -10,6 +10,9 @@ import { doUpdateElementProperty, UnsupportedPropertyError } from '../../utils/d
 import { resolveCanonicalPropKeys } from '../../utils/resolve-canonical-prop-name';
 import { CONFIGURE_ELEMENT_GUIDE_URI, generatePrompt } from './prompt';
 import { inputSchema as schema, outputSchema } from './schema';
+import { getV3ElementControls } from './v3/build-v3-controls-schema';
+import { configureV3Element } from './v3/configure-v3-element';
+import { type V3Container } from './v3/types';
 
 export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 	const { addTool, resource } = reg;
@@ -29,7 +32,8 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 
 	addTool( {
 		name: 'configure-element',
-		description: "Configure an existing V4 element's properties and styles. Read the guide resource before use.",
+		description:
+			"Configure an existing element's (V4 or V3) properties and styles. Read the guide resource before use.",
 		schema,
 		outputSchema,
 		requiredResources: [
@@ -38,24 +42,33 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 			{ description: 'Dynamic tags catalog', uri: DYNAMIC_TAGS_URI },
 		],
 		handler: async ( { elementId, propertiesToChange, elementType, style } ) => {
+			const container = getContainer( elementId );
 			const widgetData = getWidgetsCache()?.[ elementType ];
-			if ( ! widgetData ) {
+			if ( ! widgetData && ! getV3ElementControls( elementType, container as V3Container | null ) ) {
 				throw new Error(
 					`Unknown element type: ${ elementType }. Check the available-widgets resource for valid types.`
 				);
 			}
-			const container = getContainer( elementId );
 			if ( ! container ) {
 				throw new Error( `Element with id ${ elementId } not found` );
 			}
+			const containerRecord = container as V3Container & Record< string, unknown >;
 			const isElementTypeMatchingId =
-				container.settings.get( 'widgetType' ) === elementType ||
-				( container as Record< string, unknown > ).type === elementType;
+				container.settings?.get?.( 'widgetType' ) === elementType ||
+				container.model?.get?.( 'widgetType' ) === elementType ||
+				container.model?.get?.( 'elType' ) === elementType ||
+				containerRecord.type === elementType;
 			if ( ! isElementTypeMatchingId ) {
 				throw new Error( `Element with ID ${ elementId } is not of type ${ elementType }` );
 			}
-			if ( ! widgetData.atomic_props_schema ) {
-				throw new Error( `This tool does not support V3 elements. Element type: ${ elementType }` );
+			if ( ! widgetData?.atomic_props_schema ) {
+				return configureV3Element( {
+					container: container as V3Container,
+					elementId,
+					elementType,
+					propertiesToChange,
+					style,
+				} );
 			}
 			const propertiesToUpdate = resolveCanonicalPropKeys( elementType, propertiesToChange );
 			const toUpdate = Object.entries( propertiesToUpdate );

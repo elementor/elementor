@@ -1,6 +1,8 @@
 import { type MCPRegistryEntry, ResourceTemplate } from '@elementor/editor-mcp';
 import { type HttpResponse, httpService } from '@elementor/http-client';
 
+import { buildV3ControlsSchema } from '../tools/configure-element/v3/build-v3-controls-schema';
+
 export const CANVAS_SERVER_NAME = 'editor-canvas';
 
 export const WIDGET_SCHEMA_URI = 'elementor://widgets/schema/{widgetType}';
@@ -35,18 +37,31 @@ type WidgetSchemasResponse = {
 };
 
 const fetchWidgetSchema = async ( widgetType: string ): Promise< Record< string, unknown > > => {
-	const { data } = await httpService().post< HttpResponse< WidgetSchemasResponse > >( MCP_PROXY_URL, {
-		tool: 'get-widget-schemas',
-		input: { widget_type: [ widgetType ] },
-	} );
+	let proxyError: Error | null = null;
 
-	const schema = data.data?.schemas?.[ widgetType ];
+	try {
+		const { data } = await httpService().post< HttpResponse< WidgetSchemasResponse > >( MCP_PROXY_URL, {
+			tool: 'get-widget-schemas',
+			input: { widget_type: [ widgetType ] },
+		} );
 
-	if ( ! schema ) {
-		throw new Error( data.data?.errors?.[ widgetType ]?.message ?? `No schema found for ${ widgetType }.` );
+		const schema = data.data?.schemas?.[ widgetType ];
+
+		if ( schema ) {
+			return schema;
+		}
+
+		proxyError = new Error( data.data?.errors?.[ widgetType ]?.message ?? `No schema found for ${ widgetType }.` );
+	} catch ( error ) {
+		proxyError = error instanceof Error ? error : new Error( String( error ) );
 	}
 
-	return schema;
+	const v3Schema = buildV3ControlsSchema( widgetType );
+	if ( v3Schema ) {
+		return v3Schema;
+	}
+
+	throw proxyError;
 };
 
 export const initWidgetsSchemaResource = ( reg: MCPRegistryEntry ) => {
