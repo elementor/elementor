@@ -69,6 +69,18 @@ class Test_Font_Family_Transformer extends Elementor_Test_Base {
 		$this->assertSame( 'sans-serif', $result );
 	}
 
+	public function test_transform__formats_a_font_stack_family_by_family() {
+		// Arrange.
+		$context = $this->create_context();
+
+		// Assert: a stack keeps its commas and already-quoted families, and only
+		// multi-word names are quoted.
+		$this->assertSame( '"Jost", sans-serif', $this->transformer->transform( '"Jost", sans-serif', $context ) );
+		$this->assertSame( 'Inter, sans-serif', $this->transformer->transform( 'Inter, sans-serif', $context ) );
+		$this->assertSame( '"Open Sans", Arial, sans-serif', $this->transformer->transform( '"Open Sans", Arial, sans-serif', $context ) );
+		$this->assertSame( '"Open Sans", Arial', $this->transformer->transform( 'Open Sans, Arial', $context ) );
+	}
+
 	public function test_transform__preserves_already_quoted_value() {
 		// Arrange.
 		$context = $this->create_context();
