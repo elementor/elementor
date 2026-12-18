@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 jest.mock( '@elementor/frontend-handlers', () => ( {
 	register: jest.fn(),
 } ), { virtual: true } );
@@ -5,6 +8,20 @@ jest.mock( '@elementor/frontend-handlers', () => ( {
 const ORIGIN = 'http://localhost';
 const CURRENT_CLASS = 'e--current';
 const ANCESTOR_CLASS = 'e--current-ancestor';
+const BOOTSTRAP_PATH = path.resolve( __dirname, '../../../../../../../../modules/atomic-widgets/elements/atomic-menu/handlers/atomic-menu-current-bootstrap.js' );
+const BOOTSTRAP_SOURCE = fs.readFileSync( BOOTSTRAP_PATH, 'utf8' );
+
+function runBootstrap( menu ) {
+	const script = document.createElement( 'script' );
+	menu.after( script );
+	Object.defineProperty( document, 'currentScript', { configurable: true, get: () => script } );
+
+	try {
+		new Function( BOOTSTRAP_SOURCE )();
+	} finally {
+		delete document.currentScript;
+	}
+}
 
 class IntersectionObserverMock {
 	static instances = [];
@@ -129,6 +146,17 @@ function addSection( id ) {
 	document.body.append( section );
 
 	return section;
+}
+
+function buildMenuInsideSubmenu( innerNodes ) {
+	const outer = buildNestedMenu( [
+		{ key: 'outerParent', children: [ { key: 'outerChild', href: `${ ORIGIN }/contact/` } ] },
+		{ key: 'outerSibling', children: [ { key: 'outerOther', href: `${ ORIGIN }/team/` } ] },
+	] );
+	const submenu = outer.items.outerParent.parentElement.querySelector( '[data-element_type="e-menu-submenu"]' );
+	const inner = buildNestedMenu( innerNodes, submenu );
+
+	return { outer, inner };
 }
 
 describe( 'atomic-menu current handler', () => {
@@ -273,7 +301,8 @@ describe( 'atomic-menu current handler', () => {
 			expect( home.classList.contains( CURRENT_CLASS ) ).toBe( true );
 			expect( home.getAttribute( 'aria-current' ) ).toBe( 'page' );
 
-			// Act: the section comes into view.
+			// Act: the visitor scrolls, and the section comes into view.
+			window.dispatchEvent( new Event( 'scroll' ) );
 			observer.trigger( true );
 
 			// Assert
@@ -539,6 +568,7 @@ describe( 'atomic-menu current handler', () => {
 			const [ observer ] = IntersectionObserverMock.instances;
 
 			// Act
+			window.dispatchEvent( new Event( 'scroll' ) );
 			observer.trigger( true );
 
 			// Assert
@@ -550,17 +580,6 @@ describe( 'atomic-menu current handler', () => {
 			// Assert
 			expect( isAncestor( items.parent ) ).toBe( false );
 		} );
-
-		const buildMenuInsideSubmenu = ( innerNodes ) => {
-			const outer = buildNestedMenu( [
-				{ key: 'outerParent', children: [ { key: 'outerChild', href: `${ ORIGIN }/contact/` } ] },
-				{ key: 'outerSibling', children: [ { key: 'outerOther', href: `${ ORIGIN }/team/` } ] },
-			] );
-			const submenu = outer.items.outerParent.parentElement.querySelector( '[data-element_type="e-menu-submenu"]' );
-			const inner = buildNestedMenu( innerNodes, submenu );
-
-			return { outer, inner };
-		};
 
 		it( 'should mark the outer entry whose submenu holds a nested menu with the current item', () => {
 			// Arrange
@@ -908,6 +927,622 @@ describe( 'atomic-menu current handler', () => {
 			// Assert
 			expect( isAncestor( items.parent ) ).toBe( false );
 			expect( items.link.hasAttribute( 'aria-current' ) ).toBe( false );
+		} );
+	} );
+
+	describe( 'first paint', () => {
+		const isCurrent = ( item ) => item.classList.contains( CURRENT_CLASS );
+		const isAncestor = ( item ) => item.classList.contains( ANCESTOR_CLASS );
+		const readState = ( items ) => items.map( ( item ) => [ isCurrent( item ), item.getAttribute( 'aria-current' ) ] );
+		const setScrollable = ( scrollable ) => {
+			Object.defineProperty( document.documentElement, 'scrollHeight', {
+				configurable: true,
+				value: scrollable ? window.innerHeight * 3 : 0,
+			} );
+		};
+
+		afterEach( () => {
+			delete document.documentElement.scrollHeight;
+			window.scrollY = 0;
+		} );
+
+		it( 'should mark the page link before the handler runs', () => {
+			// Arrange
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/about` ] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'page' ] ] );
+		} );
+
+		it( 'should leave the first-paint state unchanged when the handler runs', () => {
+			// Arrange
+			const { menu, items } = buildMenu( [
+				`${ ORIGIN }/`,
+				`${ ORIGIN }/about/`,
+				`${ ORIGIN }/about?ref=x`,
+				`${ ORIGIN }/about?utm_source=x`,
+				'#',
+				'https://example.com/about/',
+			] );
+			runBootstrap( menu );
+			const firstPaint = readState( items );
+
+			// Act
+			run( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( firstPaint );
+			expect( firstPaint.map( ( [ current ] ) => current ) ).toEqual( [ false, true, false, true, false, false ] );
+		} );
+
+		it( 'should mark the Submenu ancestor of a page link inside it before the handler runs', () => {
+			// Arrange
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: `${ ORIGIN }/about/` } ] },
+			] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( true );
+			expect( items.link.getAttribute( 'aria-current' ) ).toBe( 'page' );
+		} );
+
+		it( 'should not mark an anchor link before the observer reports it', () => {
+			// Arrange
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+		} );
+
+		it( 'should mark the anchor link of the hash before the observer reports it', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/#contact' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact`, `${ ORIGIN }/#about` ] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ], [ false, null ] ] );
+		} );
+
+		it( 'should match the hash against a percent-encoded anchor link', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/#caf%C3%A9' );
+			addSection( 'café' );
+			const { menu, items } = buildMenu( [ '#café' ] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+		} );
+
+		it( 'should keep the first-paint state of a hash when the handler and observer report the same anchor', () => {
+			// Arrange
+			setScrollable( true );
+			window.history.pushState( {}, '', '/#contact' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			runBootstrap( menu );
+			const firstPaint = readState( items );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( readState( items ) ).toEqual( firstPaint );
+			expect( firstPaint ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		describe( 'before the handler loads', () => {
+			const setTargetTop = ( section, top ) => {
+				section.getBoundingClientRect = () => ( { top, bottom: top + 100 } );
+			};
+
+			const setup = () => {
+				window.history.pushState( {}, '', '/#contact' );
+				const section = addSection( 'contact' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+
+				return { section, menu, items };
+			};
+
+			it( 'should keep the hash link Current while its target stays in view', () => {
+				// Arrange
+				const { section, items } = setup();
+				setTargetTop( section, 40 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+			} );
+
+			it( 'should clear the hash link when the visitor scrolls away from its target', () => {
+				// Arrange
+				const { section, items } = setup();
+				setTargetTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+			} );
+
+			it( 'should clear the hash link after load when the browser did not scroll to its target', () => {
+				// Arrange
+				jest.useFakeTimers();
+				const { section, items } = setup();
+				setTargetTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'load' ) );
+				jest.runAllTimers();
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+				jest.useRealTimers();
+			} );
+
+			it( 'should mark the hash link again when the browser scrolls to its target after load', () => {
+				// Arrange
+				jest.useFakeTimers();
+				const { section, items } = setup();
+				setTargetTop( section, 5000 );
+				window.dispatchEvent( new Event( 'load' ) );
+				jest.runAllTimers();
+
+				// Act
+				setTargetTop( section, 0 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+				jest.useRealTimers();
+			} );
+
+			it( 'should keep the hash link after load when the target is in view', () => {
+				// Arrange
+				jest.useFakeTimers();
+				const { section, items } = setup();
+				setTargetTop( section, 40 );
+
+				// Act
+				window.dispatchEvent( new Event( 'load' ) );
+				jest.runAllTimers();
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+				jest.useRealTimers();
+			} );
+
+			it( 'should follow a hashchange to a target in view before the handler loads', () => {
+				// Arrange
+				jest.useFakeTimers();
+				const { section, items } = setup();
+				setTargetTop( section, 5000 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+				const beforeClick = readState( items );
+
+				// Act
+				setTargetTop( section, 40 );
+				window.dispatchEvent( new Event( 'hashchange' ) );
+				jest.runAllTimers();
+
+				// Assert
+				expect( beforeClick ).toEqual( [ [ false, null ] ] );
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+				jest.useRealTimers();
+			} );
+
+			it( 'should not stop tracking when a nested menu reports its Current state', () => {
+				// Arrange
+				const { section, items } = setup();
+				const nested = document.createElement( 'div' );
+				items[ 0 ].append( nested );
+				nested.dispatchEvent( new CustomEvent( 'elementor/menu/current-change', { bubbles: true } ) );
+				setTargetTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+			} );
+
+			it( 'should not throw when the hash names an Object prototype property', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/#toString' );
+				const { menu } = buildMenu( [ `${ ORIGIN }/#constructor`, `${ ORIGIN }/#toString` ] );
+
+				// Act
+				const act = () => runBootstrap( menu );
+
+				// Assert
+				expect( act ).not.toThrow();
+			} );
+
+			it( 'should stop tracking scroll once the handler has rendered', () => {
+				// Arrange
+				const { section, menu, items } = setup();
+				menu.dispatchEvent( new CustomEvent( 'elementor/menu/current-change', { bubbles: true } ) );
+				setTargetTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+			} );
+		} );
+
+		describe( 'anchor links without a hash before the handler loads', () => {
+			const setTargetTop = ( section, top ) => {
+				section.getBoundingClientRect = () => ( { top, bottom: top + 100 } );
+			};
+
+			it( 'should mark the anchor link when the visitor scrolls its target into view', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+				setTargetTop( section, 5000 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+				const beforeScroll = readState( items );
+
+				// Act
+				setTargetTop( section, 40 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( beforeScroll ).toEqual( [ [ false, null ] ] );
+				expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+			} );
+
+			it( 'should hand Current from the page link to the anchor link once the page is scrolled', () => {
+				// Arrange
+				setScrollable( true );
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				setTargetTop( section, 40 );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+				const atTop = readState( items );
+
+				// Act
+				window.scrollY = 50;
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( atTop ).toEqual( [ [ true, 'page' ], [ false, null ] ] );
+				expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+			} );
+		} );
+
+		it( 'should mark and clear the Submenu ancestor of an anchor link inside it while following the target', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/' );
+			const section = addSection( 'contact' );
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'parent', content: [ { key: 'link', href: '#contact' } ] },
+			] );
+			runBootstrap( menu );
+			const setTop = ( top ) => {
+				section.getBoundingClientRect = () => ( { top, bottom: top + 100 } );
+				window.dispatchEvent( new Event( 'scroll' ) );
+			};
+
+			// Act
+			setTop( 40 );
+			const whileInView = [ isAncestor( items.parent ), items.link.getAttribute( 'aria-current' ) ];
+			setTop( 5000 );
+
+			// Assert
+			expect( whileInView ).toEqual( [ true, 'location' ] );
+			expect( [ isAncestor( items.parent ), items.link.getAttribute( 'aria-current' ) ] ).toEqual( [ false, null ] );
+		} );
+
+		describe( 'anchor tracking edge cases before the handler loads', () => {
+			const setTop = ( section, top, height = 100 ) => {
+				section.getBoundingClientRect = () => ( { top, bottom: top + height } );
+			};
+
+			it( 'should not mark a link whose target is hidden with display none', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				section.style.display = 'none';
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+				setTop( section, 0, 0 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ] ] );
+			} );
+
+			it( 'should keep the page link released after scrolling down and back to the top', () => {
+				// Arrange
+				setScrollable( true );
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+				setTop( section, 40 );
+				window.scrollY = 300;
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Act
+				window.scrollY = 0;
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+			} );
+
+			it( 'should fall back to the page link when the hash names a missing element', () => {
+				// Arrange
+				setScrollable( true );
+				window.history.pushState( {}, '', '/#missing' );
+				const section = addSection( 'contact' );
+				setTop( section, 5000 );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, '#missing', `${ ORIGIN }/#contact` ] );
+				runBootstrap( menu );
+
+				// Act
+				window.dispatchEvent( new Event( 'load' ) );
+				jest.runAllTimers?.();
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ true, 'page' ], [ false, null ], [ false, null ] ] );
+			} );
+
+			it( 'should make a short last section current when scrolled to the bottom', () => {
+				// Arrange
+				setScrollable( true );
+				window.history.pushState( {}, '', '/' );
+				const first = addSection( 'first' );
+				const last = addSection( 'last' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/#first`, `${ ORIGIN }/#last` ] );
+				runBootstrap( menu );
+				setTop( first, -400, 300 );
+				setTop( last, window.innerHeight - 80, 80 );
+				window.scrollY = window.innerHeight * 2;
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+			} );
+
+			it( 'should refresh the ancestors of an enclosing menu when a nested menu anchor changes', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/' );
+				const section = addSection( 'contact' );
+				const { menu: outer, items } = buildNestedMenu( [
+					{ key: 'parent', content: [ { key: 'link', href: '#contact' } ] },
+				] );
+				const inner = outer.querySelector( '[data-element_type="e-menu"]' ) ?? outer;
+				runBootstrap( outer );
+				setTop( section, 40 );
+				window.dispatchEvent( new Event( 'scroll' ) );
+				const whileInView = isAncestor( items.parent );
+				setTop( section, 5000 );
+
+				// Act
+				window.dispatchEvent( new Event( 'scroll' ) );
+
+				// Assert
+				expect( inner ).toBeTruthy();
+				expect( whileInView ).toBe( true );
+				expect( isAncestor( items.parent ) ).toBe( false );
+			} );
+		} );
+
+		it( 'should mark a full-URL anchor link for the hash before the handler runs', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/#contact' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/#contact` ] );
+
+			// Act
+			runBootstrap( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ true, 'location' ] ] );
+		} );
+
+		it( 'should keep the page link Current over an anchor in view on load', () => {
+			// Arrange
+			setScrollable( true );
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ true, 'page' ], [ false, null ] ] );
+		} );
+
+		it( 'should hand Current to the anchor in view on the first scroll', () => {
+			// Arrange
+			setScrollable( true );
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+			observer.trigger( true );
+
+			// Act
+			window.dispatchEvent( new Event( 'scroll' ) );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		it( 'should hand Current to the anchor in view on hashchange', () => {
+			// Arrange
+			setScrollable( true );
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+			observer.trigger( true );
+
+			// Act
+			window.dispatchEvent( new Event( 'hashchange' ) );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		it( 'should hand Current to the anchor in view when the page was scrolled before the handler ran', () => {
+			// Arrange
+			setScrollable( true );
+			window.scrollY = 105;
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		it( 'should hand Current to the anchor in view when the URL already has a hash', () => {
+			// Arrange
+			setScrollable( true );
+			window.history.pushState( {}, '', '/#contact' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		it( 'should mark the Submenu ancestor of the anchor in view when the page was scrolled before the handler ran', () => {
+			// Arrange
+			setScrollable( true );
+			window.scrollY = 105;
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildNestedMenu( [
+				{ key: 'home', href: `${ ORIGIN }/` },
+				{ key: 'parent', content: [ { key: 'anchor', href: `${ ORIGIN }/#contact` } ] },
+			] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( isAncestor( items.parent ) ).toBe( true );
+			expect( isAncestor( items.home ) ).toBe( false );
+			expect( items.anchor.getAttribute( 'aria-current' ) ).toBe( 'location' );
+		} );
+
+		it( 'should not hold the page link on a page that cannot scroll', () => {
+			// Arrange
+			setScrollable( false );
+			window.history.pushState( {}, '', '/' );
+			addSection( 'contact' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#contact` ] );
+			run( menu );
+			const [ observer ] = IntersectionObserverMock.instances;
+
+			// Act
+			observer.trigger( true );
+
+			// Assert
+			expect( readState( items ) ).toEqual( [ [ false, null ], [ true, 'location' ] ] );
+		} );
+
+		it( 'should mark the outer ancestor of a nested page link before the handler runs', () => {
+			// Arrange
+			const { outer, inner } = buildMenuInsideSubmenu( [
+				{ key: 'innerParent', children: [ { key: 'innerCurrent', href: `${ ORIGIN }/about/` } ] },
+			] );
+
+			// Act
+			runBootstrap( inner.menu );
+			runBootstrap( outer.menu );
+
+			// Assert
+			expect( isAncestor( outer.items.outerParent ) ).toBe( true );
+			expect( isAncestor( outer.items.outerSibling ) ).toBe( false );
+			expect( isAncestor( inner.items.innerParent ) ).toBe( true );
+		} );
+
+		it( 'should not treat an empty href as the current page', () => {
+			// Arrange
+			const { menu, items } = buildMenu( [ '', `${ ORIGIN }/about/` ] );
+
+			// Act
+			runBootstrap( menu );
+			const firstPaint = readState( items );
+			run( menu );
+
+			// Assert
+			expect( firstPaint ).toEqual( [ [ false, null ], [ true, 'page' ] ] );
+			expect( readState( items ) ).toEqual( firstPaint );
+		} );
+
+		it( 'should agree with the handler when a query value looks like two parameters', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/about?a=1&b=2' );
+			const { menu, items } = buildMenu( [ `${ ORIGIN }/about?a=1%26b%3D2`, `${ ORIGIN }/about?a=1&b=2` ] );
+
+			// Act
+			runBootstrap( menu );
+			const firstPaint = readState( items );
+			run( menu );
+
+			// Assert
+			expect( readState( items ) ).toEqual( firstPaint );
+		} );
+
+		it( 'should ship a bootstrap without an ampersand, which content filters would rewrite', () => {
+			// Assert
+			expect( BOOTSTRAP_SOURCE ).not.toContain( '&' );
 		} );
 	} );
 } );
