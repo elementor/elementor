@@ -4,59 +4,24 @@ namespace Elementor\Tests\Phpunit\Elementor\Modules\SiteNavigation;
 
 use ElementorEditorTesting\Elementor_Test_Base;
 use Elementor\Modules\SiteNavigation\Module as SiteNavigation;
-use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Plugin;
 
 class Elementor_Test_Module extends Elementor_Test_Base {
-	private $original_experiment_default_state;
-
 	public function setUp(): void {
 		parent::setUp();
 
 		remove_all_filters( 'elementor/editor/v2/scripts/env' );
-
-		$this->original_experiment_default_state = Plugin::$instance->experiments
-			->get_features( SiteNavigation::PAGES_PANEL_EXPERIMENT_NAME )['default'];
 	}
 
-	public function tearDown(): void {
-		parent::tearDown();
-
-		Plugin::$instance->experiments->set_feature_default_state(
-			SiteNavigation::PAGES_PANEL_EXPERIMENT_NAME,
-			$this->original_experiment_default_state
-		);
-	}
-
-
-	public function test_construct_experiment_inactive() {
-		// Arrange
-		Plugin::$instance->experiments->set_feature_default_state(
-			SiteNavigation::PAGES_PANEL_EXPERIMENT_NAME,
-			Experiments_Manager::STATE_INACTIVE
-		);
-
+	public function test_construct__does_not_register_the_pages_panel_experiment() {
 		// Act.
-		$module = new SiteNavigation();
+		new SiteNavigation();
 
 		// Assert.
+		$this->assertNull( Plugin::$instance->experiments->get_features( 'pages_panel' ) );
+
 		$env = apply_filters( 'elementor/editor/v2/scripts/env', [] );
-		$this->assertFalse( $env['@elementor/editor-site-navigation']['is_pages_panel_active'] );
-	}
-
-	public function test_construct_experiment_active() {
-		// Arrange
-		Plugin::$instance->experiments->set_feature_default_state(
-			SiteNavigation::PAGES_PANEL_EXPERIMENT_NAME,
-			Experiments_Manager::STATE_ACTIVE
-		);
-
-		// Act.
-		$module = new SiteNavigation();
-
-		// Assert.
-		$env = apply_filters( 'elementor/editor/v2/scripts/env', [] );
-		$this->assertTrue( $env['@elementor/editor-site-navigation']['is_pages_panel_active'] );
+		$this->assertArrayNotHasKey( 'is_pages_panel_active', $env['@elementor/editor-site-navigation'] );
 	}
 
 	public function test_can_access_site_content_panel_admin() {
