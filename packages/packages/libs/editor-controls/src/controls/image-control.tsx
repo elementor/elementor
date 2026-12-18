@@ -7,6 +7,7 @@ import { PropKeyProvider, PropProvider } from '../bound-prop-context';
 import { ControlFormLabel } from '../components/control-form-label';
 import { ControlHeaderActions } from '../components/control-header-location';
 import { ControlLabel } from '../components/control-label';
+import { ControlActionsTargetProvider } from '../control-actions/control-actions-target';
 import { createControl } from '../create-control';
 import { useUnfilteredFilesUpload } from '../hooks/use-unfiltered-files-upload';
 import { type ControlProps, type ControlVariant } from '../utils/types';
@@ -35,28 +36,31 @@ export const ImageControl = createControl(
 			);
 		}
 
+		// Captured at the image level, so the floating bar on `src` acts on the image as a whole.
 		return (
-			<PropProvider { ...propContext }>
-				<Stack gap={ 1.5 }>
-					<Stack direction="row" alignItems="center" justifyContent="space-between">
-						<ControlLabel>{ label }</ControlLabel>
-						<ControlHeaderActions
-							elementId={ context?.elementId }
-							controlType="image"
-							promotion={ promotion }
-						/>
+			<ControlActionsTargetProvider elementId={ context?.elementId } controlType="image">
+				<PropProvider { ...propContext }>
+					<Stack gap={ 1.5 }>
+						<Stack direction="row" alignItems="center" justifyContent="space-between">
+							<ControlLabel>{ label }</ControlLabel>
+							<ControlHeaderActions
+								elementId={ context?.elementId }
+								controlType="image"
+								promotion={ promotion }
+							/>
+						</Stack>
+						<ImageSrcControl label={ label } mediaTypes={ mediaTypes } />
+						<Grid container gap={ 1.5 } alignItems="center" flexWrap="nowrap">
+							<Grid item xs={ 6 }>
+								<ControlFormLabel>{ __( 'Resolution', 'elementor' ) }</ControlFormLabel>
+							</Grid>
+							<Grid item xs={ 6 } sx={ { overflow: 'hidden' } }>
+								<ImageSizeControl sizes={ sizes } />
+							</Grid>
+						</Grid>
 					</Stack>
-					<ImageSrcControl label={ label } mediaTypes={ mediaTypes } />
-					<Grid container gap={ 1.5 } alignItems="center" flexWrap="nowrap">
-						<Grid item xs={ 6 }>
-							<ControlFormLabel>{ __( 'Resolution', 'elementor' ) }</ControlFormLabel>
-						</Grid>
-						<Grid item xs={ 6 } sx={ { overflow: 'hidden' } }>
-							<ImageSizeControl sizes={ sizes } />
-						</Grid>
-					</Grid>
-				</Stack>
-			</PropProvider>
+				</PropProvider>
+			</ControlActionsTargetProvider>
 		);
 	}
 );
