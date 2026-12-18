@@ -162,7 +162,15 @@ class Converter_Registry_Factory {
 	 */
 	const BACKGROUND_FIELD_PROPERTIES = [
 		'background-color',
+	];
+
+	/**
+	 * The `background.clip` field, also written with the `-webkit-` prefix (most CSS still uses it for
+	 * `background-clip: text`). Each name gets its own Object_Field_Merge_Converter in real_converters().
+	 */
+	const BACKGROUND_CLIP_PROPERTIES = [
 		'background-clip',
+		'-webkit-background-clip',
 	];
 
 	/**
@@ -348,6 +356,7 @@ class Converter_Registry_Factory {
 			array_keys( self::border_side_specs() ),
 			array_keys( self::flex_longhand_specs() ),
 			self::BACKGROUND_FIELD_PROPERTIES,
+			self::BACKGROUND_CLIP_PROPERTIES,
 			self::BACKGROUND_LAYER_PROPERTIES,
 			self::NOOP_PROPERTIES,
 			self::REJECTED_PROPERTIES
@@ -543,15 +552,19 @@ class Converter_Registry_Factory {
 			true
 		);
 
-		$converters['background-clip'] = new Object_Field_Merge_Converter(
-			'background-clip',
-			$background_key,
-			$background_key,
-			'clip',
-			String_Prop_Type::class,
-			Background_Prop_Type::class,
-			$schema[ $background_key ]->get_shape_field( 'clip' )->get_enum()
-		);
+		$clip_enum = $schema[ $background_key ]->get_shape_field( 'clip' )->get_enum();
+
+		foreach ( self::BACKGROUND_CLIP_PROPERTIES as $clip_property ) {
+			$converters[ $clip_property ] = new Object_Field_Merge_Converter(
+				$clip_property,
+				$background_key,
+				$background_key,
+				'clip',
+				String_Prop_Type::class,
+				Background_Prop_Type::class,
+				$clip_enum
+			);
+		}
 
 		$converters['background-image'] = new Background_Image_Converter();
 
