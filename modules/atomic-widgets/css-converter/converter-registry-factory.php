@@ -163,6 +163,7 @@ class Converter_Registry_Factory {
 	const BACKGROUND_FIELD_PROPERTIES = [
 		'background-color',
 		'background-clip',
+		'-webkit-background-clip',
 	];
 
 	/**
@@ -543,15 +544,20 @@ class Converter_Registry_Factory {
 			true
 		);
 
-		$converters['background-clip'] = new Object_Field_Merge_Converter(
-			'background-clip',
-			$background_key,
-			$background_key,
-			'clip',
-			String_Prop_Type::class,
-			Background_Prop_Type::class,
-			$schema[ $background_key ]->get_shape_field( 'clip' )->get_enum()
-		);
+		$clip_enum = $schema[ $background_key ]->get_shape_field( 'clip' )->get_enum();
+
+		// The prefixed twin is still what most CSS writes for `background-clip: text`; it fills the same field.
+		foreach ( [ 'background-clip', '-webkit-background-clip' ] as $clip_property ) {
+			$converters[ $clip_property ] = new Object_Field_Merge_Converter(
+				$clip_property,
+				$background_key,
+				$background_key,
+				'clip',
+				String_Prop_Type::class,
+				Background_Prop_Type::class,
+				$clip_enum
+			);
+		}
 
 		$converters['background-image'] = new Background_Image_Converter();
 
