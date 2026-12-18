@@ -1205,6 +1205,30 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertDoesNotMatchRegularExpression( '/[{;](left|right|margin-left|margin-right|padding-left|padding-right):/', $css );
 	}
 
+	public function test_get_config__menu_base_style_centers_the_toggle() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$config = $this->get_config( 'e-menu' );
+
+		// Assert.
+		$props = $config['base_styles']['e-menu-base']['variants'][0]['props'];
+		$this->assertSame( 'center', $props['justify-content']['value'] );
+	}
+
+	public function test_get_config__menu_items_base_style_centers_the_items() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$config = $this->get_config( 'e-menu-items' );
+
+		// Assert.
+		$props = $config['base_styles']['e-menu-items-base']['variants'][0]['props'];
+		$this->assertSame( 'center', $props['justify-content']['value'] );
+	}
+
 	public function test_get_config__menu_items_base_style_keeps_the_skeleton_without_a_flex_direction() {
 		// Arrange.
 		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
@@ -1217,7 +1241,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'flex-direction', $props );
 		$this->assertSame( 'flex', $props['display']['value'] );
 		$this->assertSame( 'none', $props['list-style-type']['value'] );
-		$this->assertSame( 16, $props['gap']['value']['size'] );
+		$this->assertSame( 24, $props['gap']['value']['size'] );
 	}
 
 	public function test_get_collapse_css__defaults_items_layout_with_zero_specificity() {
