@@ -576,6 +576,10 @@ abstract class Source_Base {
 		if ( ! empty( $snapshots['global_variables'] ) ) {
 			$data['global_variables'] = $snapshots['global_variables'];
 		}
+
+		if ( ! empty( $snapshots['code_effects'] ) ) {
+			$data['code_effects'] = $snapshots['code_effects'];
+		}
 	}
 
 	protected static function attach_global_styles_to_data_static( array &$data, array $snapshots ): void {
@@ -585,6 +589,10 @@ abstract class Source_Base {
 
 		if ( ! empty( $snapshots['global_variables'] ) ) {
 			$data['global_variables'] = $snapshots['global_variables'];
+		}
+
+		if ( ! empty( $snapshots['code_effects'] ) ) {
+			$data['code_effects'] = $snapshots['code_effects'];
 		}
 	}
 }

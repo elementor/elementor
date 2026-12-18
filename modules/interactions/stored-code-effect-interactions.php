@@ -7,12 +7,12 @@ use Elementor\Modules\Interactions\Validators\Code_Effect_Value;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly.
+	exit;
 }
 
-class Stored_Code_Effects {
+class Stored_Code_Effect_Interactions {
 	/**
-	 * @return array<string, array> Stored code effect interaction items, keyed by interaction id.
+	 * @return array<string, array> Interaction items with code effects, keyed by interaction id.
 	 */
 	public static function collect( Document $document ): array {
 		$main_document = Plugin::$instance->documents->get( $document->get_main_id() );

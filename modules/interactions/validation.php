@@ -163,18 +163,16 @@ class Validation {
 			return $item;
 		}
 
-		if ( Code_Effect_Authoring::is_active() ) {
-			return $item;
-		}
-
 		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
 		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
 		if ( null === $stored_item ) {
+			if ( Code_Effect_Authoring::is_active() ) {
+				return $item;
+			}
+
 			return null;
 		}
-
-		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $this->get_code_effect( $stored_item ), $incoming_code_effect );
 
 		return $this->with_stored_event_fields( $item, $stored_item );
 	}
@@ -205,15 +203,33 @@ class Validation {
 	}
 
 	private function find_stored_code_effect_item( array $item, $incoming_code_effect ): ?array {
+		$incoming_ref = $incoming_code_effect['value']['ref']['value'] ?? null;
+
+		if ( ! is_string( $incoming_ref ) || '' === $incoming_ref ) {
+			return null;
+		}
+
 		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
 
 		if ( is_string( $interaction_id ) && isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
-			return $this->stored_code_effect_items[ $interaction_id ];
+			$stored_item = $this->stored_code_effect_items[ $interaction_id ];
+			$stored_ref = $this->get_code_effect( $stored_item )['value']['ref']['value'] ?? null;
+
+			if ( $stored_ref === $incoming_ref ) {
+				return $stored_item;
+			}
 		}
 
-		$same_definition_items = array_filter( $this->stored_code_effect_items, fn( $stored_item ) => Code_Effect_Editable_Values::has_same_definition( $this->get_code_effect( $stored_item ), $incoming_code_effect ) );
+		$same_ref_items = array_filter(
+			$this->stored_code_effect_items,
+			function ( $stored_item ) use ( $incoming_ref ) {
+				$stored_ref = $this->get_code_effect( $stored_item )['value']['ref']['value'] ?? null;
 
-		return $this->prefer_same_fired_event( $same_definition_items, Event_Value::get_fired_event( $item['value'] ) );
+				return $stored_ref === $incoming_ref;
+			}
+		);
+
+		return $this->prefer_same_fired_event( $same_ref_items, Event_Value::get_fired_event( $item['value'] ) );
 	}
 
 	private function prefer_same_fired_event( array $stored_items, ?string $fired_event ): ?array {

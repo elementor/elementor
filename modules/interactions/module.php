@@ -8,6 +8,7 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Resolvers_Registry;
 use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
+use Elementor\Modules\Interactions\Code_Effects\Module as Code_Effects_Module;
 use Elementor\Modules\Interactions\PlainResolvers\Code_Effect_Param_Plain_Resolver;
 use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
 use Elementor\Plugin;
@@ -87,6 +88,8 @@ class Module extends BaseModule {
 
 		Plugin::$instance->experiments->add_feature( self::get_code_interactions_experiment_data() );
 
+		Code_Effects_Module::register_when_active();
+
 		$this->register_hooks();
 	}
 
@@ -136,7 +139,7 @@ class Module extends BaseModule {
 	 * stored ones, plus what a filter adds from other trusted sources (code the site already runs).
 	 */
 	private function get_trusted_code_effects( $data, $document ): array {
-		$stored = Stored_Code_Effects::collect( $document );
+		$stored = Stored_Code_Effect_Interactions::collect( $document );
 		$trusted = apply_filters( self::TRUSTED_CODE_EFFECTS_FILTER, $stored, $data, $document );
 
 		return is_array( $trusted ) ? $trusted : $stored;

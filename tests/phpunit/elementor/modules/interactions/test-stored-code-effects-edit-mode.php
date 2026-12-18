@@ -2,7 +2,7 @@
 
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Interactions;
 
-use Elementor\Modules\Interactions\Stored_Code_Effects;
+use Elementor\Modules\Interactions\Stored_Code_Effect_Interactions;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -10,7 +10,7 @@ use ElementorEditorTesting\Elementor_Test_Base;
  * @group Elementor\Modules
  * @group Elementor\Modules\Interactions
  */
-class Test_Stored_Code_Effects_Edit_Mode extends Elementor_Test_Base {
+class Test_Stored_Code_Effect_Interactions_Edit_Mode extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		Plugin::$instance->editor->set_edit_mode( false );
@@ -27,7 +27,7 @@ class Test_Stored_Code_Effects_Edit_Mode extends Elementor_Test_Base {
 		$document = Plugin::$instance->documents->get( $post->ID );
 
 		// Act.
-		$result = Stored_Code_Effects::collect( $document );
+		$result = Stored_Code_Effect_Interactions::collect( $document );
 
 		// Assert.
 		$this->assertSame( [], $result );
