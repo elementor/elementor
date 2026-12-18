@@ -4,6 +4,7 @@ namespace Elementor\Tests\Phpunit\Elementor\Modules\AtomicWidgets\Parsers;
 use Elementor\Core\Utils\Api\Parse_Result;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\AtomicWidgets\Parsers\Style_Parser;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Utils;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -406,6 +407,57 @@ class Test_Style_Parser extends Elementor_Test_Base {
 		// Assert.
 		$this->assert_parse_result_invalid($result, ['label']);
 		$this->assertEquals('class_name_starts_with_hyphen_digit', $result->errors()->all()[0]['error']);
+	}
+
+	public function test_parse__drops_invalid_props_and_keeps_the_rest_of_the_style() {
+		// Arrange.
+		$parser = Style_Parser::make( $this->get_enum_schema() );
+
+		// Act.
+		$result = $parser->parse( $this->get_style_with_unknown_enum_value() );
+		$parsed = $result->unwrap();
+
+		// Assert.
+		$this->assertTrue( $result->is_valid() );
+		$this->assertSame( [ 'text-transform' => [ '$$type' => 'string', 'value' => 'uppercase' ] ], $parsed['variants'][0]['props'] );
+	}
+
+	public function test_parse__strict_props_reports_invalid_props() {
+		// Arrange.
+		$parser = Style_Parser::make( $this->get_enum_schema() )->with_strict_props();
+
+		// Act.
+		$result = $parser->parse( $this->get_style_with_unknown_enum_value() );
+
+		// Assert.
+		$this->assert_parse_result_invalid( $result, [ 'variants[0].cursor' ] );
+	}
+
+	private function get_enum_schema(): array {
+		return [
+			'cursor' => String_Prop_Type::make()->enum( [ 'pointer' ] ),
+			'text-transform' => String_Prop_Type::make()->enum( [ 'uppercase' ] ),
+		];
+	}
+
+	private function get_style_with_unknown_enum_value(): array {
+		return [
+			'id' => 'test-style',
+			'type' => 'class',
+			'label' => 'test-style',
+			'variants' => [
+				[
+					'meta' => [
+						'state' => null,
+						'breakpoint' => 'desktop',
+					],
+					'props' => [
+						'cursor' => [ '$$type' => 'string', 'value' => 'grab' ],
+						'text-transform' => [ '$$type' => 'string', 'value' => 'uppercase' ],
+					],
+				],
+			],
+		];
 	}
 
     private function assert_parse_result_invalid( Parse_Result $result, array $errors ) {

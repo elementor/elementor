@@ -1258,7 +1258,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'styles', $data_for_save );
 	}
 
-	public function test_get_data_for_save__skips_invalid_styles_variant_validation_error() {
+	public function test_get_data_for_save__drops_invalid_variant_props_and_keeps_the_style() {
 		// Arrange.
 		$widget = $this->make_mock_widget( [
 			'props_schema' => [],
@@ -1297,7 +1297,8 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$data_for_save = $widget->get_data_for_save();
 
 		// Assert.
-		$this->assertArrayNotHasKey( 'styles', $data_for_save );
+		$this->assertArrayHasKey( 's-1234', $data_for_save['styles'] );
+		$this->assertSame( [], $data_for_save['styles']['s-1234']['variants'][1]['props'] );
 	}
 
 	public function test_get_data_for_save__skips_invalid_styles_with_element_context() {
@@ -1315,15 +1316,10 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 					'type' => 'class',
 					'variants' => [
 						[
-							'props' => [
-								'gap' => [
-									'$$type' => 'size',
-									'value' => 'invalid-gap',
-								],
-							],
+							'props' => [],
 							'meta' => [
 								'breakpoint' => 'desktop',
-								'state' => null,
+								'state' => 'invalid-state',
 							],
 						],
 					],

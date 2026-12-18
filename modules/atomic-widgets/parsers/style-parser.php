@@ -6,6 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+use Elementor\Modules\AtomicWidgets\Logger\Logger;
 use Elementor\Modules\AtomicWidgets\OptIn\Opt_In;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -21,12 +22,20 @@ class Style_Parser {
 
 	private array $schema;
 
+	private bool $strict_props = false;
+
 	public function __construct( array $schema ) {
 		$this->schema = $schema;
 	}
 
 	public static function make( array $schema ): self {
 		return new static( $schema );
+	}
+
+	public function with_strict_props(): self {
+		$this->strict_props = true;
+
+		return $this;
 	}
 
 	/**
@@ -81,7 +90,7 @@ class Style_Parser {
 			if ( $meta_result->is_valid() ) {
 				$variant_result = $props_parser->validate( $variant['props'] );
 
-				$result->errors()->merge( $variant_result->errors(), "variants[$variant_index]" );
+				$this->handle_invalid_props( $result, $variant_result, $style, $variant_index );
 
 				$validated_style['variants'][ $variant_index ]['props'] = $variant_result->unwrap();
 			} else {
@@ -90,6 +99,28 @@ class Style_Parser {
 		}
 
 		return $result->wrap( $validated_style );
+	}
+
+	/**
+	 * Invalid props are dropped instead of failing the whole style, so data saved by a newer
+	 * version (e.g. a wider enum) does not break styles after a plugin downgrade or an import.
+	 */
+	private function handle_invalid_props( Parse_Result $result, Parse_Result $variant_result, array $style, $variant_index ): void {
+		if ( $variant_result->is_valid() ) {
+			return;
+		}
+
+		if ( $this->strict_props ) {
+			$result->errors()->merge( $variant_result->errors(), "variants[$variant_index]" );
+
+			return;
+		}
+
+		$style_id = is_string( $style['id'] ?? null ) ? $style['id'] : 'unknown';
+
+		Logger::warning(
+			"Dropped invalid props from style `$style_id`, variant `$variant_index`. " . $variant_result->errors()->to_string()
+		);
 	}
 
 	private function validate_style_label( string $label ): array {
