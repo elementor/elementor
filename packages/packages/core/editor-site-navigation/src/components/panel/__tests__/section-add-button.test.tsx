@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { renderWithQuery } from 'test-utils';
 import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { createPopupsContentType } from '../../../__tests__/content-type-fixtures';
 import { registerSiteContentType, resetSiteContentTypes } from '../../../content-types';
@@ -102,4 +103,44 @@ describe( 'SectionAddButton', () => {
 		expect( onCreate ).not.toHaveBeenCalled();
 		expect( screen.getByText( 'Upgrade to create popups.' ) ).toBeInTheDocument();
 	} );
+
+	it.each( [ '{Enter}', ' ' ] )(
+		'opens the promotion from the keyboard (%s) when the type is locked',
+		async ( key ) => {
+			// Arrange.
+			const user = userEvent.setup();
+			mockUserCapabilities( { edit_posts: true } );
+			registerLockedPopups();
+			const onCreate = jest.fn();
+
+			renderWithQuery(
+				<PostListContextProvider type="popups" setError={ () => {} }>
+					<SectionAddButton onCreate={ onCreate } />
+				</PostListContextProvider>
+			);
+
+			// Act.
+			await user.tab();
+			await user.keyboard( key );
+
+			// Assert.
+			expect( screen.getByRole( 'button', { name: 'New Popup' } ) ).toHaveFocus();
+			expect( onCreate ).not.toHaveBeenCalled();
+			expect( screen.getByText( 'Upgrade to create popups.' ) ).toBeInTheDocument();
+		}
+	);
 } );
+
+function registerLockedPopups() {
+	registerSiteContentType(
+		createPopupsContentType( {
+			isCreateLocked: () => true,
+			createPromotion: {
+				title: 'Popups',
+				content: 'Upgrade to create popups.',
+				trackingTargetName: 'popups',
+				upgradeUrl: 'https://example.com/upgrade',
+			},
+		} )
+	);
+}

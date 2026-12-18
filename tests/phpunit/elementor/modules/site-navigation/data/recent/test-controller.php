@@ -3,6 +3,7 @@
 namespace Elementor\Testing\Modules\SiteNavigation\Data\Recent;
 
 use Elementor\Core\Base\Document;
+use Elementor\Core\Behaviors\Interfaces\Lock_Behavior;
 use Elementor\Core\Kits\Documents\Kit;
 use Elementor\Modules\LandingPages\Documents\Landing_Page;
 use Elementor\Modules\SiteNavigation\Module;
@@ -260,6 +261,25 @@ class Test_Controller extends Elementor_Test_Base {
 	}
 
 
+	public function test_create_items__locked_document_type() {
+		// Arrange.
+		$this->act_as_editor();
+
+		$original_documents_manager = Plugin::$instance->documents;
+		Plugin::$instance->documents = new \Elementor\Core\Documents_Manager();
+		Plugin::$instance->documents->register_document_type( 'locked-type', Locked_Document_Type_Mock::class );
+
+		try {
+			// Act.
+			$response = $this->send_request( 'POST', self::ADD_NEW_POST_ENDPOINT, [ 'post_type' => 'locked-type' ] );
+
+			// Assert.
+			$this->assertEquals( 403, $response->get_status() );
+		} finally {
+			Plugin::$instance->documents = $original_documents_manager;
+		}
+	}
+
 	/**
 	 * Test invalid post id - duplicate post
 	 */
@@ -359,4 +379,38 @@ class Test_Controller extends Elementor_Test_Base {
 		return rest_do_request( $request );
 	}
 
+}
+
+class Locked_Document_Type_Mock extends Document {
+
+	public static function get_properties() {
+		$properties = parent::get_properties();
+		$properties['cpt'] = [ 'elementor_library' ];
+
+		return $properties;
+	}
+
+	public function get_name() {
+		return 'locked-type';
+	}
+
+	public static function get_type() {
+		return 'locked-type';
+	}
+
+	public static function get_title() {
+		return 'Locked type';
+	}
+
+	public static function get_lock_behavior_v2() {
+		return new class() implements Lock_Behavior {
+			public function is_locked() {
+				return true;
+			}
+
+			public function get_config() {
+				return [ 'is_locked' => true ];
+			}
+		};
+	}
 }
