@@ -37,6 +37,27 @@ class Test_Size_Value_Parser extends TestCase {
 		];
 	}
 
+	/**
+	 * @dataProvider sizing_keywords
+	 */
+	public function test_parse__sizing_keyword_is_kept_as_custom( string $input, string $expected ) {
+		// Act.
+		$parsed = Size_Value_Parser::parse( $input );
+
+		// Assert.
+		$this->assertSame( [ 'size' => $expected, 'unit' => 'custom' ], $parsed );
+	}
+
+	public function sizing_keywords(): array {
+		return [
+			'fit-content' => [ 'fit-content', 'fit-content' ],
+			'min-content' => [ 'min-content', 'min-content' ],
+			'max-content' => [ 'max-content', 'max-content' ],
+			'none' => [ 'none', 'none' ],
+			'uppercase keyword is normalized' => [ 'FIT-CONTENT', 'fit-content' ],
+		];
+	}
+
 	public function test_parse__unitless_zero_defaults_to_pixels() {
 		// Act & Assert.
 		$this->assertSame( [ 'size' => 0, 'unit' => 'px' ], Size_Value_Parser::parse( '0' ) );

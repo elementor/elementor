@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * - "auto"                          -> { size: null, unit: 'auto' }
  * - calc()/clamp()/min()/max()/var()/env() -> { size: '<raw>', unit: 'custom' } (kept verbatim)
+ * - fit-content/min-content/max-content/none -> { size: '<keyword>', unit: 'custom' }
  * - "<number><unit>" (unit in all_supported_units) -> { size: <number>, unit: <unit> }
  * - unitless "0"                    -> { size: 0, unit: 'px' }
  * - unitless non-zero, $allow_unitless on -> { size: '<raw>', unit: 'custom' } (e.g. line-height: 1.1)
@@ -23,6 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Size_Value_Parser {
 	const NUMBER_WITH_UNIT_PATTERN = '/^(-?\d*\.?\d+)([a-z%]*)$/i';
 	const DYNAMIC_FUNCTION_PATTERN = '/(?:calc|clamp|min|max|var|env)\(/i';
+	const SIZING_KEYWORD_PATTERN = '/^(?:fit-content|min-content|max-content|none)$/i';
 
 	/**
 	 * @param string $value          The raw CSS value.
@@ -42,6 +44,13 @@ class Size_Value_Parser {
 			return [
 				'size' => null,
 				'unit' => Size_Constants::UNIT_AUTO,
+			];
+		}
+
+		if ( self::is_sizing_keyword( $value ) ) {
+			return [
+				'size' => strtolower( $value ),
+				'unit' => Size_Constants::UNIT_CUSTOM,
 			];
 		}
 
@@ -94,5 +103,9 @@ class Size_Value_Parser {
 
 	private static function is_dynamic_value( string $value ): bool {
 		return 1 === preg_match( self::DYNAMIC_FUNCTION_PATTERN, $value );
+	}
+
+	private static function is_sizing_keyword( string $value ): bool {
+		return 1 === preg_match( self::SIZING_KEYWORD_PATTERN, $value );
 	}
 }
