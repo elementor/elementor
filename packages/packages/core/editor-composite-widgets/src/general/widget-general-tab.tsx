@@ -2,18 +2,26 @@ import * as React from 'react';
 import { Section, SectionsList, SettingsTab, useElement } from '@elementor/editor-editing-panel';
 import { type ElementID } from '@elementor/editor-elements';
 
-import { type CompositeWidgetDefinition, type CompositeWidgetGeneralSection } from '../types';
+import {
+	type CompositeWidgetDefinition,
+	type CompositeWidgetFieldGroup,
+	type CompositeWidgetGeneralSection,
+	type CompositeWidgetSectionField,
+} from '../types';
 import {
 	getGeneralEntries,
+	getRemovablePart,
 	getSectionFields,
+	isGroup,
 	isPartField,
 	isRepeater,
 	isSection,
 	isSettingField,
 } from './general-fields';
 import { useWidgetDefinition } from './use-widget-definition';
-import { useWidgetPartElements } from './use-widget-part-elements';
+import { useWidgetPartElements, type WidgetPartElement } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
+import { WidgetPartToggle } from './widget-part-toggle';
 import { WidgetRepeaterSection } from './widget-repeater-section';
 import { WidgetSettingField } from './widget-setting-field';
 
@@ -67,35 +75,103 @@ type WidgetSectionProps = {
 	definition: CompositeWidgetDefinition;
 };
 
+type WidgetPartElementsMap = Record< string, WidgetPartElement | null >;
+
 function WidgetSection( { rootId, section, definition }: WidgetSectionProps ) {
-	const fields = getSectionFields( section );
 	const partElements = useWidgetPartElements(
 		rootId,
-		fields.filter( isPartField ).map( ( { target } ) => target.part )
+		getSectionFields( section )
+			.filter( isPartField )
+			.map( ( { target } ) => target.part )
 	);
 
 	return (
 		<Section title={ section.section } defaultExpanded>
-			{ fields.map( ( field, fieldIndex ) => {
-				if ( isSettingField( field ) ) {
-					return definition.settings ? (
-						<WidgetSettingField
-							key={ fieldIndex }
-							field={ field }
-							settings={ definition.settings }
-							title={ definition.title }
-						/>
-					) : null;
-				}
-
-				return (
-					<WidgetGeneralField
-						key={ fieldIndex }
-						field={ field }
-						partElement={ partElements[ field.target.part ] ?? null }
+			{ section.fields.map( ( entry, index ) =>
+				isGroup( entry ) ? (
+					<WidgetFieldGroup
+						key={ index }
+						rootId={ rootId }
+						group={ entry }
+						definition={ definition }
+						partElements={ partElements }
 					/>
-				);
-			} ) }
+				) : (
+					<WidgetSectionField
+						key={ index }
+						rootId={ rootId }
+						field={ entry }
+						definition={ definition }
+						partElements={ partElements }
+					/>
+				)
+			) }
 		</Section>
 	);
+}
+
+type WidgetFieldGroupProps = {
+	rootId: ElementID;
+	group: CompositeWidgetFieldGroup;
+	definition: CompositeWidgetDefinition;
+	partElements: WidgetPartElementsMap;
+};
+
+function WidgetFieldGroup( { rootId, group, definition, partElements }: WidgetFieldGroupProps ) {
+	const removablePart = getRemovablePart( group );
+	const content = group.fields.map( ( field, index ) => (
+		<WidgetSectionField
+			key={ index }
+			rootId={ rootId }
+			field={ field }
+			definition={ definition }
+			partElements={ partElements }
+		/>
+	) );
+
+	if ( ! removablePart ) {
+		return <>{ content }</>;
+	}
+
+	return (
+		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ group.label }>
+			{ content }
+		</WidgetPartToggle>
+	);
+}
+
+type WidgetSectionFieldProps = {
+	rootId: ElementID;
+	field: CompositeWidgetSectionField;
+	definition: CompositeWidgetDefinition;
+	partElements: WidgetPartElementsMap;
+};
+
+function WidgetSectionField( { rootId, field, definition, partElements }: WidgetSectionFieldProps ) {
+	const removablePart = getRemovablePart( field );
+	const content = renderSectionField( field, definition, partElements );
+
+	if ( ! removablePart ) {
+		return content;
+	}
+
+	return (
+		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ field.label }>
+			{ content }
+		</WidgetPartToggle>
+	);
+}
+
+function renderSectionField(
+	field: CompositeWidgetSectionField,
+	definition: CompositeWidgetDefinition,
+	partElements: WidgetPartElementsMap
+) {
+	if ( isSettingField( field ) ) {
+		return definition.settings ? (
+			<WidgetSettingField field={ field } settings={ definition.settings } title={ definition.title } />
+		) : null;
+	}
+
+	return <WidgetGeneralField field={ field } partElement={ partElements[ field.target.part ] ?? null } />;
 }

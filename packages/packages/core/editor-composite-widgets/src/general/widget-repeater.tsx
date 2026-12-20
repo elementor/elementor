@@ -7,10 +7,12 @@ import { Stack, TextField } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { type CompositeWidgetRepeater } from '../types';
+import { getRemovablePart } from './general-fields';
 import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeaterItems } from './repeater-actions';
 import { type RepeaterItemValue, useRepeaterItems } from './use-repeater-items';
 import { useWidgetPartElements } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
+import { WidgetPartToggle } from './widget-part-toggle';
 
 type Props = {
 	rootId: ElementID;
@@ -133,13 +135,22 @@ function ItemFields( { value }: { value: RepeaterItemValue } ) {
 	return (
 		<Stack p={ 2 } gap={ 1.5 }>
 			<ItemName value={ value } />
-			{ fields.map( ( field, index ) => (
-				<WidgetGeneralField
-					key={ index }
-					field={ field }
-					partElement={ partElements[ field.target.part ] ?? null }
-				/>
-			) ) }
+			{ fields.map( ( field, index ) => {
+				const removablePart = getRemovablePart( field );
+				const control = (
+					<WidgetGeneralField field={ field } partElement={ partElements[ field.target.part ] ?? null } />
+				);
+
+				if ( ! removablePart ) {
+					return <React.Fragment key={ index }>{ control }</React.Fragment>;
+				}
+
+				return (
+					<WidgetPartToggle key={ index } parentId={ value.id } part={ removablePart } label={ field.label }>
+						{ control }
+					</WidgetPartToggle>
+				);
+			} ) }
 		</Stack>
 	);
 }

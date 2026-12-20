@@ -5,8 +5,10 @@ import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor
 
 import { type CompositeWidgetField } from '../types';
 import { findWidgetPartIds } from './find-widget-part';
+import { getRemovablePart } from './general-fields';
 import { useWidgetPartElements } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
+import { WidgetPartToggle } from './widget-part-toggle';
 
 type Props = {
 	rootId: ElementID;
@@ -17,11 +19,22 @@ export function WidgetListField( { rootId, field }: Props ) {
 	const { part } = field.target;
 	const partElements = useWidgetPartElements( rootId, [ part ] );
 	const targetIds = useWidgetPartIds( rootId, part );
+	const removablePart = getRemovablePart( field );
 
-	return (
+	const content = (
 		<SettingsFieldTargetsProvider elementIds={ targetIds }>
 			<WidgetGeneralField field={ field } partElement={ partElements[ part ] ?? null } />
 		</SettingsFieldTargetsProvider>
+	);
+
+	if ( ! removablePart ) {
+		return content;
+	}
+
+	return (
+		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ field.label }>
+			{ content }
+		</WidgetPartToggle>
 	);
 }
 

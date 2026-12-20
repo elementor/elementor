@@ -1,7 +1,14 @@
 import * as React from 'react';
 import { createMockElementType, renderWithTheme } from 'test-utils';
 import { ElementProvider } from '@elementor/editor-editing-panel';
-import { type Control, type ControlItem, type ElementType, getElementType } from '@elementor/editor-elements';
+import {
+	type Control,
+	type ControlItem,
+	createElements,
+	type ElementType,
+	getElementType,
+	removeElements,
+} from '@elementor/editor-elements';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
@@ -38,8 +45,10 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 
 jest.mock( '@elementor/editor-elements', () => ( {
 	...jest.requireActual( '@elementor/editor-elements' ),
+	createElements: jest.fn(),
 	getElementLabel: jest.fn( () => 'Flexbox' ),
 	getElementType: jest.fn(),
+	removeElements: jest.fn(),
 } ) );
 
 const GENERAL: CompositeWidgetGeneralEntry[] = [
@@ -91,6 +100,7 @@ describe( '<WidgetGeneralTab />', () => {
 	afterEach( () => {
 		cleanupClosedStructureFixture();
 		sessionStorage.clear();
+		jest.clearAllMocks();
 	} );
 
 	it( "should render each field with the target atom's control in that atom's context", () => {
@@ -251,5 +261,115 @@ describe( '<WidgetGeneralTab />', () => {
 		// Assert
 		expect( screen.queryByText( /^Icon/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /^Unknown prop/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should render a switch for a removable field and hide its control when the part is missing', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+		const general: CompositeWidgetGeneralEntry[] = [
+			{
+				section: 'Content',
+				fields: [
+					{ label: 'Badge', target: { part: 'label', prop: 'paragraph' }, removable: true },
+					{ label: 'Icon', target: { part: 'icon', prop: 'svg' }, removable: { part: 'icon_box' } },
+				],
+			},
+		];
+
+		setCompositeWidgetDefinitions( {
+			[ WIDGET_ID ]: {
+				...WIDGET_DEFINITION,
+				template: {
+					elType: 'e-flexbox',
+					part: 'root',
+					elements: [
+						{ elType: 'widget', widgetType: 'e-paragraph', part: 'label' },
+						{
+							elType: 'e-flexbox',
+							part: 'icon_box',
+							elements: [ { elType: 'widget', widgetType: 'e-svg', part: 'icon' } ],
+						},
+					],
+				},
+				general,
+			},
+		} );
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		expect( screen.getByRole( 'checkbox', { name: 'Badge' } ) ).toBeChecked();
+		expect( screen.getByText( `Badge -> ${ fixture.label.id }` ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'checkbox', { name: 'Icon' } ) ).not.toBeChecked();
+		expect( screen.queryByText( /^Icon ->/ ) ).not.toBeInTheDocument();
+
+		// Act: toggle Badge off and Icon on.
+		fireEvent.click( screen.getByRole( 'checkbox', { name: 'Badge' } ) );
+		fireEvent.click( screen.getByRole( 'checkbox', { name: 'Icon' } ) );
+
+		// Assert.
+		expect( removeElements ).toHaveBeenCalledWith(
+			expect.objectContaining( { elementIds: [ fixture.label.id ] } )
+		);
+		expect( createElements ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				elements: [ expect.objectContaining( { container: fixture.root } ) ],
+			} )
+		);
+	} );
+
+	it( 'should render a switch for a removable group and hide its inner fields when the group part is absent', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+		const general: CompositeWidgetGeneralEntry[] = [
+			{
+				section: 'Content',
+				fields: [
+					{
+						label: 'Present group',
+						removable: { part: 'label' },
+						fields: [ { label: 'Group text', target: { part: 'label', prop: 'paragraph' } } ],
+					},
+					{
+						label: 'Missing group',
+						removable: { part: 'button' },
+						fields: [ { label: 'Button text', target: { part: 'button', prop: 'text' } } ],
+					},
+				],
+			},
+		];
+
+		setCompositeWidgetDefinitions( {
+			[ WIDGET_ID ]: {
+				...WIDGET_DEFINITION,
+				template: {
+					elType: 'e-flexbox',
+					part: 'root',
+					elements: [
+						{ elType: 'widget', widgetType: 'e-paragraph', part: 'label' },
+						{ elType: 'widget', widgetType: 'e-button', part: 'button' },
+					],
+				},
+				general,
+			},
+		} );
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		expect( screen.getByRole( 'checkbox', { name: 'Present group' } ) ).toBeChecked();
+		expect( screen.getByText( `Group text -> ${ fixture.label.id }` ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'checkbox', { name: 'Missing group' } ) ).not.toBeChecked();
+		expect( screen.queryByText( /^Button text ->/ ) ).not.toBeInTheDocument();
 	} );
 } );

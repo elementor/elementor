@@ -1,9 +1,16 @@
 import * as React from 'react';
 import { createMockElementType, renderWithTheme } from 'test-utils';
 import { ElementProvider } from '@elementor/editor-editing-panel';
-import { type Control, getElementType, updateElementEditorSettings } from '@elementor/editor-elements';
+import {
+	type Control,
+	createElements,
+	getElementType,
+	removeElements,
+	updateElementEditorSettings,
+} from '@elementor/editor-elements';
 import { fireEvent, screen } from '@testing-library/react';
 
+import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import { type CompositeWidgetRepeater } from '../../types';
 import { addRepeaterItem, removeRepeaterItems } from '../repeater-actions';
 import { WidgetRepeaterSection } from '../widget-repeater-section';
@@ -11,6 +18,9 @@ import {
 	cleanupRepeaterFixture,
 	FEATURES_REPEATER,
 	ITEM_TITLES,
+	removePartFromItems,
+	REPEATER_DEFINITION,
+	REPEATER_WIDGET_ID,
 	type RepeaterFixture,
 	setupRepeaterFixture,
 } from './repeater-fixture';
@@ -39,7 +49,10 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 
 jest.mock( '@elementor/editor-elements', () => ( {
 	...jest.requireActual( '@elementor/editor-elements' ),
+	createElements: jest.fn(),
+	getElementLabel: jest.fn( () => 'Features list' ),
 	getElementType: jest.fn(),
+	removeElements: jest.fn(),
 	updateElementEditorSettings: jest.fn(),
 } ) );
 
@@ -68,6 +81,7 @@ describe( '<WidgetRepeaterSection />', () => {
 
 	afterEach( () => {
 		cleanupRepeaterFixture();
+		sessionStorage.clear();
 		jest.clearAllMocks();
 	} );
 
@@ -161,6 +175,58 @@ describe( '<WidgetRepeaterSection />', () => {
 		// Assert
 		expect( removeRepeaterItems ).toHaveBeenCalledWith(
 			expect.objectContaining( { itemIds: [ fixture.items[ 0 ].id ] } )
+		);
+	} );
+
+	it( 'should render a switch for a removable list field and hide its control when all items lack the part', () => {
+		// Arrange
+		const removableRepeater: CompositeWidgetRepeater = {
+			...FEATURES_REPEATER,
+			list_fields: [ { label: 'List icon', target: { part: 'feature_icon', prop: 'svg' }, removable: true } ],
+		};
+
+		setCompositeWidgetDefinitions( {
+			[ REPEATER_WIDGET_ID ]: { ...REPEATER_DEFINITION, general: [ removableRepeater ] },
+		} );
+
+		// Act: initially present on items.
+		const { unmount } = renderSection( removableRepeater );
+
+		// Assert: switch checked and field visible.
+		expect( screen.getByRole( 'checkbox', { name: 'List icon' } ) ).toBeChecked();
+		expect( screen.getByText( new RegExp( `^List icon -> ${ fixture.icons[ 0 ].id }` ) ) ).toBeInTheDocument();
+
+		// Act: toggle list field off.
+		fireEvent.click( screen.getByRole( 'checkbox', { name: 'List icon' } ) );
+
+		// Assert: removes feature_icon across every item in one call.
+		expect( removeElements ).toHaveBeenCalledWith(
+			expect.objectContaining( { elementIds: fixture.icons.map( ( { id } ) => id ) } )
+		);
+
+		unmount();
+
+		// Arrange: remove feature_icon from every item.
+		removePartFromItems( fixture, 'feature_icon' );
+
+		// Act.
+		renderSection( removableRepeater );
+
+		// Assert: switch remains visible (unchecked) and control is hidden.
+		expect( screen.getByRole( 'checkbox', { name: 'List icon' } ) ).not.toBeChecked();
+		expect( screen.queryByText( /^List icon ->/ ) ).not.toBeInTheDocument();
+
+		// Act: toggle list field back on.
+		fireEvent.click( screen.getByRole( 'checkbox', { name: 'List icon' } ) );
+
+		// Assert: creates feature_icon across every item in one call.
+		expect( createElements ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				elements: [
+					expect.objectContaining( { container: fixture.items[ 0 ], options: { at: 0 } } ),
+					expect.objectContaining( { container: fixture.items[ 1 ], options: { at: 0 } } ),
+				],
+			} )
 		);
 	} );
 } );

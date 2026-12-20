@@ -33,6 +33,54 @@ export function isRepeater( entry: CompositeWidgetGeneralEntry ): entry is Compo
 	return 'repeater' in entry;
 }
 
-function isGroup( field: CompositeWidgetSectionField | CompositeWidgetFieldGroup ): field is CompositeWidgetFieldGroup {
+export function isGroup(
+	field: CompositeWidgetSectionField | CompositeWidgetFieldGroup
+): field is CompositeWidgetFieldGroup {
 	return 'fields' in field;
+}
+
+export function getRemovablePart( field: CompositeWidgetSectionField | CompositeWidgetFieldGroup ): string | null {
+	if ( isGroup( field ) ) {
+		return field.removable?.part ?? null;
+	}
+
+	if ( true === field.removable ) {
+		return isPartField( field ) ? field.target.part : null;
+	}
+
+	if ( field.removable && 'part' in field.removable ) {
+		return field.removable.part;
+	}
+
+	return null;
+}
+
+export function isRemovablePart( definition: CompositeWidgetDefinition, part: string ): boolean {
+	for ( const entry of getGeneralEntries( definition ) ) {
+		if ( isSection( entry ) && sectionHasRemovablePart( entry, part ) ) {
+			return true;
+		}
+
+		if ( isRepeater( entry ) && repeaterHasRemovablePart( entry, part ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+function sectionHasRemovablePart( section: CompositeWidgetGeneralSection, part: string ): boolean {
+	return section.fields.some( ( entry ) => {
+		if ( getRemovablePart( entry ) === part ) {
+			return true;
+		}
+
+		return isGroup( entry ) && entry.fields.some( ( field ) => getRemovablePart( field ) === part );
+	} );
+}
+
+function repeaterHasRemovablePart( repeater: CompositeWidgetRepeater, part: string ): boolean {
+	const fields = [ ...repeater.item_fields, ...( repeater.list_fields ?? [] ) ];
+
+	return fields.some( ( field ) => getRemovablePart( field ) === part );
 }

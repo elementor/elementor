@@ -14,8 +14,8 @@ export function findWidgetPart( root: V1Element, part: string, scope: V1Element 
 	return getAllDescendants( scope ).find( ( element ) => isWidgetPart( root, element, part ) ) ?? null;
 }
 
-export function findWidgetParts( root: V1Element, part: string ): V1Element[] {
-	return getAllDescendants( root ).filter( ( element ) => isWidgetPart( root, element, part ) );
+export function findWidgetParts( root: V1Element, part: string, scope: V1Element = root ): V1Element[] {
+	return getAllDescendants( scope ).filter( ( element ) => isWidgetPart( root, element, part ) );
 }
 
 // Read from the models: atomic children render asynchronously, so the parts of a new or duplicated item have no

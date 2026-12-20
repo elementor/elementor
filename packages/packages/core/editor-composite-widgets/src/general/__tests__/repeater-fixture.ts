@@ -122,6 +122,14 @@ export function setupRepeaterFixture(): RepeaterFixture {
 	return { root, features, heading, items, icons, texts };
 }
 
+export function removePartFromItems( fixture: RepeaterFixture, part: string ) {
+	fixture.items.forEach( ( item ) => {
+		if ( item.children ) {
+			item.children = item.children.filter( ( child ) => child.model.get( 'part' ) !== part );
+		}
+	} );
+}
+
 export function cleanupRepeaterFixture() {
 	deleteStore();
 	delete ( window as unknown as { elementor?: unknown } ).elementor;
