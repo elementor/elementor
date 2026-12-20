@@ -156,6 +156,66 @@ class Test_Atomic_Image extends Elementor_Test_Base {
 		wp_cache_delete( 'plugins', 'plugins' );
 	}
 
+	public function test__render_image_does_not_emit_attachment_id_or_disallowed_attributes(): void {
+		// Arrange.
+		$widget_instance = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'e8e55a1',
+			'elType' => 'widget',
+			'settings' => [
+				'image' => [
+					'id' => 123,
+					'src' => 'https://example.com/image.jpg',
+					'width' => 800,
+					'height' => 600,
+					'srcset' => 'https://example.com/image-300x225.jpg 300w',
+					'alt' => 'Sample alt',
+					'custom_meta' => 'should-not-render',
+				],
+			],
+			'widgetType' => Atomic_Image::get_element_type(),
+		] );
+
+		// Act.
+		ob_start();
+		$widget_instance->render_content();
+		$rendered_output = ob_get_clean();
+
+		// Assert.
+		$this->assertStringNotContainsString( ' id="', $rendered_output );
+		$this->assertStringNotContainsString( 'custom_meta', $rendered_output );
+		$this->assertStringContainsString( 'src="https://example.com/image.jpg"', $rendered_output );
+		$this->assertStringContainsString( 'width="800"', $rendered_output );
+		$this->assertStringContainsString( 'height="600"', $rendered_output );
+		$this->assertStringContainsString( 'srcset="https://example.com/image-300x225.jpg 300w"', $rendered_output );
+		$this->assertStringContainsString( 'alt="Sample alt"', $rendered_output );
+	}
+
+	public function test__render_image_with_cssid_emits_only_cssid_not_attachment_id(): void {
+		// Arrange.
+		$widget_instance = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'e8e55a1',
+			'elType' => 'widget',
+			'settings' => [
+				'_cssid' => 'hero-logo',
+				'image' => [
+					'id' => 123,
+					'src' => 'https://example.com/image.jpg',
+				],
+			],
+			'widgetType' => Atomic_Image::get_element_type(),
+		] );
+
+		// Act.
+		ob_start();
+		$widget_instance->render_content();
+		$rendered_output = ob_get_clean();
+
+		// Assert.
+		$this->assertStringContainsString( 'id="hero-logo"', $rendered_output );
+		$this->assertStringNotContainsString( 'id="123"', $rendered_output );
+		$this->assertSame( 1, substr_count( $rendered_output, ' id="' ) );
+	}
+
 	private function find_image_control( $widget_instance ) {
 		foreach ( $widget_instance->get_atomic_controls() as $control ) {
 			if ( ! ( $control instanceof Section ) || 'content' !== $control->get_id() ) {
