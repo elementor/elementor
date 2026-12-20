@@ -7,7 +7,7 @@ export class Switch extends $e.modules.CommandBase {
 		const { id, mode, onClose, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false, shouldKeepPanel = false } = args;
 
 		// Check the target can open before closing the current document, so a failure leaves the user where they were.
-		await this.requestTarget( id );
+		await this.requestTarget( id, setAsInitial );
 
 		if ( setAsInitial ) {
 			// Will be removed by the attach-preview after the iframe has loaded.
@@ -36,10 +36,13 @@ export class Switch extends $e.modules.CommandBase {
 		elementor.getPanelView().getPages( 'menu' ).view.addExitItem();
 	}
 
-	async requestTarget( id ) {
+	async requestTarget( id, setAsInitial ) {
 		try {
-			// A cached config can be stale (e.g. the item was trashed in another tab), and `open` may fetch it again, so ask the server.
-			elementor.documents.invalidateCache( id );
+			// `open` clears the cache and asks the server when `setAsInitial` is set, so check the same thing (e.g. trashed in another tab).
+			// Otherwise `open` uses the cache, and so does this check, which keeps switches like closing Site settings fast.
+			if ( setAsInitial ) {
+				elementor.documents.invalidateCache( id );
+			}
 
 			// Same request (and cache) as `editor/documents/open`, without the default error `alert()`: the toast below explains it.
 			await elementorCommon.ajax.load( { ...elementor.documents.getRequestArgs( id ), error: () => {} }, true );

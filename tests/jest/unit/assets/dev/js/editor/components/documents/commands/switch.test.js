@@ -96,7 +96,7 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		expect( immediately ).toBe( true );
 	} );
 
-	it( 'asks the server, not a cached config, before closing the current document', async () => {
+	it( 'asks the server, not a cached config, before closing the current document when opening as the initial document', async () => {
 		// Act.
 		await runSwitch();
 
@@ -104,6 +104,15 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		expect( invalidateCache ).toHaveBeenCalledWith( 2 );
 		expect( invalidateCache.mock.invocationCallOrder[ 0 ] ).toBeLessThan( load.mock.invocationCallOrder[ 0 ] );
 		expect( load.mock.invocationCallOrder[ 0 ] ).toBeLessThan( run.mock.invocationCallOrder[ 0 ] );
+	} );
+
+	it( 'uses the cached config, like open does, when the switch is not the initial document', async () => {
+		// Act.
+		await runSwitch( { setAsInitial: false } );
+
+		// Assert.
+		expect( invalidateCache ).not.toHaveBeenCalled();
+		expect( load ).toHaveBeenCalled();
 	} );
 
 	it( 'leaves the loader alone when the switch is not the initial document', async () => {
