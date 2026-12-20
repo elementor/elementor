@@ -216,4 +216,60 @@ class Test_Size_Property_Converter extends TestCase {
 
 		return new Css_Converter( $registry, new Null_Failure_Reporter() );
 	}
+
+	/**
+	 * @dataProvider sizing_keyword_provider
+	 */
+	public function test_convert__keeps_sizing_keyword_as_custom_size( string $property, string $value, string $expected ) {
+		// Arrange.
+		$converter = new Size_Property_Converter( $property );
+		$context = new Conversion_Context();
+
+		// Act.
+		$converted = $converter->convert( $context, [ 'property' => $property, 'value' => $value ] );
+
+		// Assert.
+		$prop_value = $context->get_prop( $property );
+
+		$this->assertTrue( $converted );
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => $expected, 'unit' => 'custom' ] ], $prop_value );
+		$this->assertTrue( Size_Prop_Type::make()->validate( $prop_value ) );
+	}
+
+	public function sizing_keyword_provider(): array {
+		return [
+			'width fit-content' => [ 'width', 'fit-content', 'fit-content' ],
+			'height min-content' => [ 'height', 'min-content', 'min-content' ],
+			'min-width max-content' => [ 'min-width', 'max-content', 'max-content' ],
+			'max-height fit-content' => [ 'max-height', 'fit-content', 'fit-content' ],
+			'uppercase keyword' => [ 'width', 'FIT-CONTENT', 'fit-content' ],
+			'max-width none' => [ 'max-width', 'none', 'none' ],
+			'max-height none' => [ 'max-height', 'none', 'none' ],
+		];
+	}
+
+	/**
+	 * @dataProvider declined_keyword_provider
+	 */
+	public function test_convert__declines_keyword_the_property_does_not_take( string $property, string $value ) {
+		// Arrange.
+		$converter = new Size_Property_Converter( $property );
+		$context = new Conversion_Context();
+
+		// Act.
+		$converted = $converter->convert( $context, [ 'property' => $property, 'value' => $value ] );
+
+		// Assert.
+		$this->assertFalse( $converted );
+		$this->assertNull( $context->get_prop( $property ) );
+	}
+
+	public function declined_keyword_provider(): array {
+		return [
+			'none on width' => [ 'width', 'none' ],
+			'none on min-height' => [ 'min-height', 'none' ],
+			'fit-content on font-size' => [ 'font-size', 'fit-content' ],
+			'max-content on letter-spacing' => [ 'letter-spacing', 'max-content' ],
+		];
+	}
 }

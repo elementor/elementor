@@ -30,7 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *  - anything else             -> decline the entire value.
  *
  * Gradient parsing supports:
- *  - Linear: optional leading `Ndeg` angle, then comma-separated color stops.
+ *  - Linear: optional leading `Ndeg` angle or side direction (`to right` -> 90deg), then comma-separated
+ *    color stops. Corner directions (`to top right`) decline.
  *  - Radial:  optional leading `circle at <named-position>`, then color stops.
  *  - Color stops: `<color> <N>%` pairs; offset is optional.
  *  - Unsupported syntax (direction keywords, conic, complex shapes) declines.
@@ -122,6 +123,23 @@ class Background_Image_Value_Parser {
 	}
 
 	/**
+	 * `to top` / `to right` / `to bottom` / `to left` -> 0 / 90 / 180 / 270 degrees. Corner directions
+	 * (`to top right`, ...) depend on the element's aspect ratio, so they have no fixed angle -> null.
+	 */
+	private static function side_direction_to_angle( string $direction ): ?float {
+		$normalized = strtolower( preg_replace( '/\s+/', ' ', trim( $direction ) ) );
+
+		$angles = [
+			'to top' => 0.0,
+			'to right' => 90.0,
+			'to bottom' => 180.0,
+			'to left' => 270.0,
+		];
+
+		return $angles[ $normalized ] ?? null;
+	}
+
+	/**
 	 * @return array|false
 	 */
 	private static function parse_linear_gradient( string $args ) {
@@ -139,7 +157,13 @@ class Background_Image_Value_Parser {
 			$angle = (float) $m[1];
 			$stop_start = 1;
 		} elseif ( 0 === strpos( strtolower( $first ), 'to ' ) ) {
-			return false;
+			$angle = self::side_direction_to_angle( $first );
+
+			if ( null === $angle ) {
+				return false;
+			}
+
+			$stop_start = 1;
 		}
 
 		$stops = self::parse_color_stops( array_slice( $tokens, $stop_start ) );
