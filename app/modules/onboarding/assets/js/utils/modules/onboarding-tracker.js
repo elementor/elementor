@@ -304,6 +304,23 @@ class OnboardingTracker {
 		this.trackOnboardingSummary( STEP_CHOOSE_PATH, options );
 	}
 
+	// Send the Choose Path handoff, then flush the queue so the events actually dispatch — via sendBeacon — before the
+	// caller navigates the top window away and tears this app down. `onReady` runs once the queue has flushed; when
+	// there is nothing to send (no consent), it runs right away so the caller never waits for events it cannot send.
+	sendChoosePathHandoff( path, options = {}, onReady ) {
+		this.trackChoosePathHandoff( path, options );
+
+		if ( ! EventDispatcher.canSendEvents() ) {
+			if ( onReady ) {
+				onReady();
+			}
+
+			return;
+		}
+
+		EventDispatcher.flushQueue( onReady );
+	}
+
 	trackChoosePathBypassed( nextPageId ) {
 		if ( StorageManager.exists( ONBOARDING_STORAGE_KEYS.STEP_BYPASSED_SENT ) ) {
 			return;
