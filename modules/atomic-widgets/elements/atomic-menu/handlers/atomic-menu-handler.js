@@ -17,6 +17,29 @@ register( {
 				if ( items && ! items.id ) {
 					items.id = getItemsId( menuId );
 				}
+
+				this.$watch( 'open', () => this.syncOverlayScroll() );
+			},
+
+			isScrollableOverlay() {
+				const toggle = getToggle( this.$el );
+
+				return 'overlay' === this.$el.dataset.eCollapsedPosition &&
+					!! toggle && 'none' !== getComputedStyle( toggle ).display;
+			},
+
+			syncOverlayScroll() {
+				const root = document.documentElement;
+
+				if ( ! this.open || ! this.isScrollableOverlay() ) {
+					this.$el.style.removeProperty( '--e-menu-items-top' );
+					root.style.removeProperty( 'overflow' );
+
+					return;
+				}
+
+				this.$el.style.setProperty( '--e-menu-items-top', `${ Math.max( 0, this.$el.getBoundingClientRect().bottom ) }px` );
+				root.style.setProperty( 'overflow', 'hidden' );
 			},
 
 			close( { restoreFocus = false } = {} ) {
