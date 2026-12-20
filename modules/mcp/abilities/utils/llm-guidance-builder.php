@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\Mcp\Abilities\Utils;
 
+use Elementor\Core\Breakpoints\Manager as Breakpoints_Manager;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Props_To_Css;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,13 +12,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Llm_Guidance_Builder {
 
 	const DEFAULT_STYLES_INSTRUCTION = 'These are the default styles applied to the widget. Override only when necessary.';
+	private const BASE_STYLE_KEY = 'base';
 
 	public static function build( array $config, string $widget_type, array $parents_index ): array {
 		$guidance = [
 			'can_have_children' => ! empty( $config['meta']['is_container'] ),
 		];
 
-		$default_styles = self::collect_default_styles( $config['base_styles'] ?? [] );
+		$default_styles = self::collect_default_styles( $config, $widget_type );
 
 		if ( Atomic_Container_Presentation::applies_to( $config ) ) {
 			$default_styles = array_merge( Atomic_Container_Presentation::SHELL_STYLES, $default_styles );
@@ -50,16 +52,43 @@ class Llm_Guidance_Builder {
 		return $guidance;
 	}
 
-	private static function collect_default_styles( array $base_styles ): array {
+	private static function collect_default_styles( array $config, string $widget_type ): array {
+		$base_styles = $config['base_styles'] ?? [];
+
+		if ( empty( $base_styles ) ) {
+			return [];
+		}
+
+		$root_style_id = $config['base_styles_dictionary'][ self::BASE_STYLE_KEY ] ?? ( $widget_type . '-' . self::BASE_STYLE_KEY );
+		$root_style = $base_styles[ $root_style_id ] ?? null;
+
+		if ( ! is_array( $root_style ) ) {
+			return [];
+		}
+
 		$default_styles = [];
 
-		foreach ( $base_styles as $style ) {
-			foreach ( $style['variants'] ?? [] as $variant ) {
-				$default_styles = array_merge( $default_styles, $variant['props'] ?? [] );
+		foreach ( $root_style['variants'] ?? [] as $variant ) {
+			if ( ! self::is_default_variant( $variant ) ) {
+				continue;
 			}
+
+			$default_styles = array_merge( $default_styles, $variant['props'] ?? [] );
 		}
 
 		return Style_Props_To_Css::to_map( $default_styles );
+	}
+
+	private static function is_default_variant( array $variant ): bool {
+		$state = $variant['meta']['state'] ?? null;
+
+		if ( null !== $state && '' !== $state ) {
+			return false;
+		}
+
+		$breakpoint = $variant['meta']['breakpoint'] ?? null;
+
+		return null === $breakpoint || Breakpoints_Manager::BREAKPOINT_KEY_DESKTOP === $breakpoint;
 	}
 
 	private static function build_nesting( array $config, string $widget_type, array $parents_index ): array {
