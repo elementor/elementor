@@ -15,6 +15,7 @@ import { z } from '@elementor/schema';
 import { __ } from '@wordpress/i18n';
 
 import { getMcpErrorMessage } from '../../utils/get-mcp-error-message';
+import { unwrapMcpProxyResponse } from '../../utils/unwrap-mcp-proxy-response';
 
 const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
 const TOOL_NAME = 'build-composition';
@@ -55,8 +56,10 @@ export const initBuildCompositionTool = ( reg: MCPRegistryEntry ) => {
 				params: { uri: uri.href },
 			} );
 
+			const text = unwrapMcpProxyResponse( data, 'build-composition-guide' );
+
 			return {
-				contents: [ { uri: uri.href, mimeType: 'text/markdown', text: data.data } ],
+				contents: [ { uri: uri.href, mimeType: 'text/markdown', text } ],
 			};
 		}
 	);
@@ -147,7 +150,7 @@ export const initBuildCompositionTool = ( reg: MCPRegistryEntry ) => {
 					},
 				} );
 
-				plan = data.data;
+				plan = unwrapMcpProxyResponse( data, TOOL_NAME );
 			} catch ( error ) {
 				throw new Error( getMcpErrorMessage( error, TOOL_NAME ) );
 			}

@@ -344,7 +344,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	public function test_mcp_available_for_admin_when_mcp_is_active(): void {
-		if ( ! Mcp_Module::is_active() ) {
+		if ( ! Mcp_Module::is_mcp_server_active() ) {
 			$this->markTestSkipped( 'MCP is not active in this environment.' );
 		}
 
@@ -357,7 +357,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	public function test_mcp_unavailable_for_admin_when_mcp_is_inactive(): void {
-		if ( Mcp_Module::is_active() ) {
+		if ( Mcp_Module::is_mcp_server_active() ) {
 			$this->markTestSkipped( 'MCP is active in this environment.' );
 		}
 

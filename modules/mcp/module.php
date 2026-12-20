@@ -134,6 +134,10 @@ class Module extends BaseModule {
 	}
 
 	public static function is_active() {
+		return true;
+	}
+
+	public static function is_mcp_server_active(): bool {
 		return class_exists( McpAdapter::class ) &&
 			function_exists( 'wp_register_ability' ) &&
 			class_exists( Shared_Registry::class );
@@ -179,7 +183,7 @@ class Module extends BaseModule {
 			( new Woocommerce_Preview_Fixtures() )->register();
 		}
 
-		if ( ! self::is_active() ) {
+		if ( ! self::is_mcp_server_active() ) {
 			return;
 		}
 

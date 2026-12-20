@@ -89,7 +89,7 @@ class Onboarding_Flow_Assets {
 	}
 
 	private static function is_mcp_available(): bool {
-		return (bool) Mcp_Module::is_active() && current_user_can( 'manage_options' );
+		return Mcp_Module::is_mcp_server_active() && current_user_can( 'manage_options' );
 	}
 
 	private static function sanitize_filtered_config( $filtered, array $validated ): array {

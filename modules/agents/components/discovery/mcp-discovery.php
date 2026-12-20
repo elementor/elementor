@@ -69,7 +69,7 @@ class Mcp_Discovery extends Feature_Component {
 	public static function is_active(): bool {
 		return class_exists( Server_Bootstrap::class )
 			&& class_exists( Mcp_Module::class )
-			&& Mcp_Module::is_active()
+			&& Mcp_Module::is_mcp_server_active()
 			&& Mcp_Module::is_site_mcp_exposure_enabled();
 	}
 
