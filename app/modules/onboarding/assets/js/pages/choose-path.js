@@ -11,7 +11,9 @@ import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { getFlowVariant, isMcpAvailable, shouldShowAgentReady } from '../utils/flow-config';
 
 const IMAGES_PATH = 'images/app/onboarding/';
-const HANDOFF_NAVIGATION_DELAY = 100;
+// Fallback only: normally the handoff navigates as soon as its events flush. This caps the wait so a stalled analytics
+// init never traps the user on the card.
+const HANDOFF_NAVIGATION_FALLBACK_DELAY = 1000;
 
 export function getMcpUrl() {
 	return elementorAppConfig.admin_url + 'admin.php?page=elementor-mcp&source=onboarding&utm_source=onboarding-wizard&utm_medium=wp-dash&utm_campaign=choose-path&utm_content=connect-ai-tool';
@@ -68,11 +70,21 @@ export default function ChoosePath() {
 
 		handoffStartedRef.current = true;
 
-		OnboardingEventTracking.trackChoosePathHandoff( path, { transport: 'sendBeacon', send_immediately: true } );
+		let hasLeft = false;
+		const leave = () => {
+			if ( hasLeft ) {
+				return;
+			}
 
-		setTimeout( () => {
+			hasLeft = true;
 			window.top.location = url;
-		}, HANDOFF_NAVIGATION_DELAY );
+		};
+
+		// Leave only once the handoff events have flushed, so the sendBeacon actually fires before this app is torn
+		// down; the fallback timer still leaves if a stalled analytics init never calls back.
+		OnboardingEventTracking.sendChoosePathHandoff( path, { transport: 'sendBeacon', send_immediately: true }, leave );
+
+		setTimeout( leave, HANDOFF_NAVIGATION_FALLBACK_DELAY );
 	};
 
 	let skipButton;
@@ -99,7 +111,7 @@ export default function ChoosePath() {
 				{ isMcpAvailable() && (
 					<Card
 						image={ imagesUrl + 'Choose_Path_AI_Tool.svg' }
-						imageAlt=""
+						imageAlt={ __( 'Connect an AI tool', 'elementor' ) }
 						title={ __( 'Connect an AI tool', 'elementor' ) }
 						text={ __( 'Build and edit your site with AI tools like Codex and Claude.', 'elementor' ) }
 						link={ getMcpUrl() }
@@ -110,7 +122,7 @@ export default function ChoosePath() {
 				{ shouldShowAgentReady() && (
 					<Card
 						image={ imagesUrl + 'Choose_Path_Agent_Readiness.svg' }
-						imageAlt=""
+						imageAlt={ __( 'Check Agent Readiness', 'elementor' ) }
 						title={ __( 'Check Agent Readiness', 'elementor' ) }
 						text={ __( 'See how easily AI agents can find, read, and act on your site.', 'elementor' ) }
 						link={ getAgentReadinessUrl() }
@@ -120,7 +132,7 @@ export default function ChoosePath() {
 				) }
 				<Card
 					image={ imagesUrl + 'Choose_Path_Continue_Setup.svg' }
-					imageAlt=""
+					imageAlt={ __( 'Continue setup', 'elementor' ) }
 					title={ __( 'Continue setup', 'elementor' ) }
 					text={ __( 'Finish setup and start building in the Editor.', 'elementor' ) }
 					link="#"

@@ -107,8 +107,14 @@ export default function ChooseFeatures() {
 
 	useEffect( () => {
 		OnboardingEventTracking.setupAllUpgradeButtons( state.currentStep );
-		OnboardingEventTracking.onStepLoad( 3 );
 	}, [ state.currentStep ] );
+
+	// The step is only viewed once per visit, so send the step-view once per mount (like the other steps) rather than
+	// on every state.currentStep change. A revisit remounts the page and sends it again.
+	useEffect( () => {
+		OnboardingEventTracking.onStepLoad( 3 );
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [] );
 
 	function isFeatureSelected( features ) {
 		return !! features.one.length || !! features.advanced.length || !! features.essential.length;
