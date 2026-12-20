@@ -772,17 +772,23 @@ class Test_Atomic_Global_Styles extends Elementor_Test_Base {
 		$related_writes = 0;
 		$reverse_writes = 0;
 
-		$count_related = function ( $value ) use ( &$related_writes ) {
-			$related_writes++;
-			return $value;
-		};
-		$count_reverse = function ( $value ) use ( &$reverse_writes ) {
-			$reverse_writes++;
-			return $value;
+		$count_writes = function ( $query ) use ( &$related_writes, &$reverse_writes, $related_option, $reverse_option ) {
+			if ( ! preg_match( '/^\s*(INSERT|UPDATE)\b/i', $query ) ) {
+				return $query;
+			}
+
+			if ( false !== strpos( $query, "'{$related_option}'" ) ) {
+				$related_writes++;
+			}
+
+			if ( false !== strpos( $query, "'{$reverse_option}'" ) ) {
+				$reverse_writes++;
+			}
+
+			return $query;
 		};
 
-		add_filter( "pre_update_option_{$related_option}", $count_related );
-		add_filter( "pre_update_option_{$reverse_option}", $count_reverse );
+		add_filter( 'query', $count_writes );
 
 		// Act: first render seeds the relation maps.
 		do_action( 'elementor/atomic-widgets/styles/register', $this->mock_atomic_styles_manager, [ $parent_id, $child_id ] );
@@ -793,14 +799,13 @@ class Test_Atomic_Global_Styles extends Elementor_Test_Base {
 		// Act: identical re-render must not touch the cache-validity options at all.
 		do_action( 'elementor/atomic-widgets/styles/register', $this->mock_atomic_styles_manager, [ $parent_id, $child_id ] );
 
-		remove_filter( "pre_update_option_{$related_option}", $count_related );
-		remove_filter( "pre_update_option_{$reverse_option}", $count_reverse );
+		remove_filter( 'query', $count_writes );
 
-		// Assert: first render performs the initial writes; second render does not call update_option at all.
+		// Assert: first render performs the initial writes; second render does not write the options at all.
 		$this->assertGreaterThan( 0, $related_writes_after_first_render, 'First render should seed the forward relation option.' );
 		$this->assertGreaterThan( 0, $reverse_writes_after_first_render, 'First render should seed the reverse relation option.' );
-		$this->assertSame( $related_writes_after_first_render, $related_writes, 'Identical re-render must not call update_option on the forward relation option.' );
-		$this->assertSame( $reverse_writes_after_first_render, $reverse_writes, 'Identical re-render must not call update_option on the reverse relation option.' );
+		$this->assertSame( $related_writes_after_first_render, $related_writes, 'Identical re-render must not write the forward relation option.' );
+		$this->assertSame( $reverse_writes_after_first_render, $reverse_writes, 'Identical re-render must not write the reverse relation option.' );
 	}
 
 	private function create_atomic_global_styles(): Atomic_Global_Styles {

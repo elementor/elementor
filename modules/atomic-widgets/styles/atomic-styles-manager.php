@@ -82,26 +82,28 @@ class Atomic_Styles_Manager {
 
 		$this->enqueued_post_ids = $this->post_ids;
 
-		$this->cache_validity->batch( function() {
-			do_action( 'elementor/atomic-widgets/styles/register', $this, array_values( $this->post_ids ) );
+		$this->cache_validity->defer_writes( fn() => $this->register_and_render_styles() );
+	}
 
-			$get_styles_memo = new Memo();
+	private function register_and_render_styles(): void {
+		do_action( 'elementor/atomic-widgets/styles/register', $this, array_values( $this->post_ids ) );
 
-			$styles_by_key = Collection::make( $this->registered_styles_by_key )
-				->map_with_keys( fn ( $style_params, $style_key ) => [
-					$style_key => [
-						'get_styles' => $get_styles_memo->memoize( $style_key, $style_params['get_styles'] ),
-						'path' => $style_params['path'],
-					],
-				])
-				->all();
+		$get_styles_memo = new Memo();
 
-			$this->before_render( $styles_by_key );
+		$styles_by_key = Collection::make( $this->registered_styles_by_key )
+			->map_with_keys( fn ( $style_params, $style_key ) => [
+				$style_key => [
+					'get_styles' => $get_styles_memo->memoize( $style_key, $style_params['get_styles'] ),
+					'path' => $style_params['path'],
+				],
+			])
+			->all();
 
-			$this->render( $styles_by_key );
+		$this->before_render( $styles_by_key );
 
-			$this->after_render( $styles_by_key );
-		} );
+		$this->render( $styles_by_key );
+
+		$this->after_render( $styles_by_key );
 	}
 
 	private function has_post_ids_to_enqueue(): bool {

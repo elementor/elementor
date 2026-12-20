@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Cache_Validity_Item {
 	const CACHE_KEY_PREFIX = 'elementor_atomic_cache_validity__';
 	const RUNTIME_CACHE_GROUP = 'elementor_atomic_cache_validity';
-
-	private static array $internal_write_options = [];
+	const AUTOLOAD_OFF = 'off';
+	const INVALIDATION_ATTEMPTS = 2;
 
 	private string $root;
 
@@ -24,17 +24,11 @@ class Cache_Validity_Item {
 	}
 
 	public static function forget_runtime_data( string $option ): void {
-		if ( isset( self::$internal_write_options[ $option ] ) || 0 !== strpos( $option, self::CACHE_KEY_PREFIX ) ) {
+		if ( 0 !== strpos( $option, self::CACHE_KEY_PREFIX ) ) {
 			return;
 		}
 
-		$root = substr( $option, strlen( self::CACHE_KEY_PREFIX ) );
-
-		wp_cache_delete( $root, self::RUNTIME_CACHE_GROUP );
-
-		if ( 'deleted_option' === current_action() ) {
-			Cache_Validity_Batch::clear_root( $root );
-		}
+		wp_cache_delete( substr( $option, strlen( self::CACHE_KEY_PREFIX ) ), self::RUNTIME_CACHE_GROUP );
 	}
 
 	/**
@@ -71,125 +65,82 @@ class Cache_Validity_Item {
 		} );
 	}
 
-	public function validate( array $keys, $meta = null ) {
-		return $this->wrap_exception( function() use ( $keys, $meta ) {
+	public function validate( array $keys, $meta = null, bool $should_defer_write = false ) {
+		return $this->wrap_exception( function() use ( $keys, $meta, $should_defer_write ) {
 			$entry = $this->get_stored_entry();
-			$updated = $this->apply_validation( $entry['data'], $keys, $meta );
+			$data = $this->apply_validation( $entry['data'], $keys, $meta );
 
-			if ( $entry['exists'] && $updated === $entry['data'] ) {
+			if ( $data === $entry['data'] ) {
 				return;
 			}
 
-			if ( Cache_Validity_Batch::is_active() ) {
-				Cache_Validity_Batch::record_validation(
-					$this->root,
-					$entry['data'],
-					$entry['exists'],
-					$keys,
-					$meta
-				);
+			$this->set_stored_entry( $data, $entry['base'] );
 
-				$this->set_runtime_entry( $updated, true );
-
-				return;
+			if ( ! $should_defer_write ) {
+				$this->write_pending_data();
 			}
-
-			$this->write_stored_data( $updated );
 		} );
 	}
 
 	public function invalidate( array $keys ) {
 		return $this->wrap_exception( function() use ( $keys ) {
 			if ( empty( $keys ) ) {
-				Cache_Validity_Batch::clear_root( $this->root );
 				$this->delete_stored_data();
 
 				return;
 			}
 
-			if ( Cache_Validity_Batch::has_pending( $this->root ) ) {
-				$this->invalidate_with_pending_batch( $keys );
-
-				return;
-			}
-
-			$data = $this->get_stored_data();
-			$updated = $this->apply_invalidation( $data, $keys );
-
-			if ( $updated === $data ) {
-				return;
-			}
-
-			$this->write_stored_data( $updated );
-		} );
-	}
-
-	public function flush_pending( array $dirty_entry ): void {
-		$this->wrap_exception( function() use ( $dirty_entry ) {
-			$mutations = $dirty_entry['mutations'];
-
-			if ( empty( $mutations ) ) {
-				return;
-			}
-
-			$fresh = $this->read_fresh_option_entry();
-			$baseline = $dirty_entry['baseline'];
-			$baseline_existed = $dirty_entry['baseline_existed'];
-
-			if ( $baseline_existed && ! $fresh['exists'] ) {
-				wp_cache_delete( $this->root, self::RUNTIME_CACHE_GROUP );
-
-				return;
-			}
-
-			$merged = $fresh['data'];
-			$applied = false;
-
-			foreach ( $mutations as $mutation ) {
-				if ( $this->has_concurrent_conflict( $baseline, $fresh['data'], $mutation['keys'] ) ) {
-					continue;
+			for ( $attempt = 0; $attempt < self::INVALIDATION_ATTEMPTS; $attempt++ ) {
+				if ( $this->try_invalidate( $keys ) ) {
+					return;
 				}
-
-				$merged = $this->apply_validation( $merged, $mutation['keys'], $mutation['meta'] );
-				$applied = true;
 			}
 
-			if ( ! $applied || ( $fresh['exists'] && $merged === $fresh['data'] ) ) {
-				$this->sync_runtime_entry( $fresh );
-
-				return;
-			}
-
-			$this->write_stored_data( $merged );
+			// A concurrent write keeps winning; dropping the whole root is the only way not to lose the invalidation.
+			$this->delete_stored_data();
 		} );
 	}
 
-	private function invalidate_with_pending_batch( array $keys ): void {
-		$runtime_before = $this->get_stored_data();
-		$remaining = Cache_Validity_Batch::prune_pending( $this->root, $keys );
+	/**
+	 * Writes the in-request tree only if the stored option still matches the tree it was based on,
+	 * so a concurrent invalidation is never overwritten. On conflict the in-request changes are dropped.
+	 */
+	public function write_pending_data(): bool {
+		$found = false;
+		$entry = wp_cache_get( $this->root, self::RUNTIME_CACHE_GROUP, false, $found );
 
-		$fresh = $this->read_fresh_option_entry();
-		$updated_db = $this->apply_invalidation( $fresh['data'], $keys );
-
-		if ( $fresh['exists'] && $updated_db !== $fresh['data'] ) {
-			$this->write_stored_data( $updated_db );
-			$fresh = [
-				'data' => $updated_db,
-				'exists' => true,
-			];
+		if ( ! $found || $entry['data'] === $entry['base'] ) {
+			return true;
 		}
 
-		if ( empty( $remaining ) ) {
-			Cache_Validity_Batch::clear_root( $this->root );
-			$this->sync_runtime_entry( $fresh );
+		$is_written = null === $entry['base']
+			? $this->insert_option( $entry['data'] )
+			: $this->update_option_if_unchanged( $entry['base'], $entry['data'] );
 
-			return;
+		$this->forget_option_cache();
+
+		if ( ! $is_written ) {
+			wp_cache_delete( $this->root, self::RUNTIME_CACHE_GROUP );
+
+			return false;
 		}
 
-		Cache_Validity_Batch::update_baseline( $this->root, $fresh['data'], $fresh['exists'] );
+		$this->set_stored_entry( $entry['data'], $entry['data'] );
 
-		$runtime = $this->apply_invalidation( $runtime_before, $keys );
-		$this->set_runtime_entry( $runtime, true );
+		return true;
+	}
+
+	private function try_invalidate( array $keys ): bool {
+		$entry = $this->get_stored_entry();
+		$data = $this->apply_invalidation( $entry['data'], $keys );
+
+		if ( $data === $entry['data'] ) {
+			return true;
+		}
+
+		$this->set_stored_entry( $data, $entry['base'] );
+
+		return $this->write_pending_data();
 	}
 
 	/**
@@ -250,89 +201,18 @@ class Cache_Validity_Item {
 		$parent = &$this->get_node( $data, $keys );
 
 		if ( ! is_array( $parent ) || ! isset( $parent['children'][ $last_key ] ) ) {
+			// node doesn't exist - no need to do anything
 			return $data;
 		}
 
 		if ( count( $parent['children'] ) === 1 ) {
+			// if the invalidated node is the parent's only child - normalize the data
 			return $this->get_normalized_data( $data, $keys, $last_key );
 		}
 
 		unset( $parent['children'][ $last_key ] );
 
 		return $data;
-	}
-
-	private function has_concurrent_conflict( array $baseline, array $fresh, array $keys ): bool {
-		$prefix = [];
-
-		if ( $this->has_node_conflict( $baseline, $fresh, $prefix ) ) {
-			return true;
-		}
-
-		foreach ( $keys as $key ) {
-			$prefix[] = $key;
-
-			if ( $this->has_node_conflict( $baseline, $fresh, $prefix ) ) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	private function has_node_conflict( array $baseline, array $fresh, array $path ): bool {
-		$baseline_node = $this->find_node( $baseline, $path );
-		$fresh_node = $this->find_node( $fresh, $path );
-
-		if ( null === $baseline_node && null === $fresh_node ) {
-			return false;
-		}
-
-		if ( null !== $baseline_node && null === $fresh_node ) {
-			return true;
-		}
-
-		if ( null === $baseline_node && null !== $fresh_node ) {
-			return ! $this->is_placeholder_node( $fresh_node );
-		}
-
-		return $this->get_node_own_signature( $baseline_node ) !== $this->get_node_own_signature( $fresh_node );
-	}
-
-	private function find_node( array $data, array $keys ) {
-		$current = $data;
-
-		foreach ( $keys as $key ) {
-			if ( ! is_array( $current ) || ! isset( $current['children'][ $key ] ) ) {
-				return null;
-			}
-
-			$current = $current['children'][ $key ];
-		}
-
-		return $current;
-	}
-
-	private function is_placeholder_node( $node ): bool {
-		if ( ! is_array( $node ) ) {
-			return false;
-		}
-
-		return empty( $node['state'] ) && null === ( $node['meta'] ?? null );
-	}
-
-	private function get_node_own_signature( $node ): array {
-		if ( is_bool( $node ) ) {
-			return [
-				'state' => $node,
-				'meta' => null,
-			];
-		}
-
-		return [
-			'state' => (bool) ( $node['state'] ?? false ),
-			'meta' => $node['meta'] ?? null,
-		];
 	}
 
 	/**
@@ -441,13 +321,13 @@ class Cache_Validity_Item {
 		while ( ! empty( $keys ) ) {
 			$key = array_shift( $keys );
 
-			if ( is_array( $current ) && isset( $current['children'][ $key ] ) ) {
-				$current = &$current['children'][ $key ];
-			} else {
-				$null = null;
+			if ( ! is_array( $current ) || ! isset( $current['children'][ $key ] ) ) {
+				$missing_node = null;
 
-				return $null;
+				return $missing_node;
 			}
+
+			$current = &$current['children'][ $key ];
 		}
 
 		return $current;
@@ -469,50 +349,82 @@ class Cache_Validity_Item {
 	}
 
 	/**
-	 * @return array{data: array, exists: bool}
+	 * `data` is the tree as seen by this request, `base` is the stored tree it was built on (null when no option exists).
+	 *
+	 * @return array{data: array, base: array | null}
 	 */
 	private function get_stored_entry(): array {
 		$found = false;
 		$entry = wp_cache_get( $this->root, self::RUNTIME_CACHE_GROUP, false, $found );
 
-		if ( $found && is_array( $entry ) && array_key_exists( 'data', $entry ) ) {
+		if ( $found ) {
 			return $entry;
 		}
 
-		$entry = $this->read_option_entry();
+		$stored = get_option( $this->get_option_name(), null );
+
+		$entry = [
+			'data' => $stored ?? [ 'state' => false ],
+			'base' => $stored,
+		];
 
 		wp_cache_set( $this->root, $entry, self::RUNTIME_CACHE_GROUP );
 
 		return $entry;
 	}
 
-	/**
-	 * @return array{data: array, exists: bool}
-	 */
-	private function read_option_entry(): array {
-		$raw = get_option( self::CACHE_KEY_PREFIX . $this->root, false );
-
-		if ( false === $raw ) {
-			return [
-				'data' => [ 'state' => false ],
-				'exists' => false,
-			];
-		}
-
-		return [
-			'data' => is_array( $raw ) ? $raw : [ 'state' => false ],
-			'exists' => true,
-		];
+	private function set_stored_entry( array $data, ?array $base ): void {
+		wp_cache_set(
+			$this->root,
+			[
+				'data' => $data,
+				'base' => $base,
+			],
+			self::RUNTIME_CACHE_GROUP
+		);
 	}
 
-	/**
-	 * Bypasses WordPress's options cache so the merge sees concurrent writes from other requests
-	 * and refreshes the cache before `update_option()` compares against the stored value.
-	 *
-	 * @return array{data: array, exists: bool}
-	 */
-	private function read_fresh_option_entry(): array {
-		$option = self::CACHE_KEY_PREFIX . $this->root;
+	private function insert_option( array $data ): bool {
+		global $wpdb;
+
+		// INSERT IGNORE instead of add_option(), which upserts and would overwrite a row created concurrently.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$inserted_rows = $wpdb->query( $wpdb->prepare(
+			"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, %s)",
+			$this->get_option_name(),
+			maybe_serialize( $data ),
+			self::AUTOLOAD_OFF
+		) );
+
+		return 1 === $inserted_rows;
+	}
+
+	private function update_option_if_unchanged( array $base, array $data ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$stored_value = $wpdb->get_var( $wpdb->prepare(
+			"SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
+			$this->get_option_name()
+		) );
+
+		if ( null === $stored_value || maybe_unserialize( $stored_value ) !== $base ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$updated_rows = $wpdb->query( $wpdb->prepare(
+			"UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = BINARY %s",
+			maybe_serialize( $data ),
+			$this->get_option_name(),
+			$stored_value
+		) );
+
+		return 1 === $updated_rows;
+	}
+
+	private function forget_option_cache(): void {
+		$option = $this->get_option_name();
 
 		wp_cache_delete( $option, 'options' );
 
@@ -522,64 +434,16 @@ class Cache_Validity_Item {
 			unset( $notoptions[ $option ] );
 			wp_cache_set( 'notoptions', $notoptions, 'options' );
 		}
-
-		$alloptions = wp_cache_get( 'alloptions', 'options' );
-
-		if ( is_array( $alloptions ) && isset( $alloptions[ $option ] ) ) {
-			unset( $alloptions[ $option ] );
-			wp_cache_set( 'alloptions', $alloptions, 'options' );
-		}
-
-		return $this->read_option_entry();
 	}
 
-	private function set_runtime_entry( array $data, bool $exists ): void {
-		wp_cache_set(
-			$this->root,
-			[
-				'data' => $data,
-				'exists' => $exists,
-			],
-			self::RUNTIME_CACHE_GROUP
-		);
-	}
-
-	private function sync_runtime_entry( array $entry ): void {
-		if ( $entry['exists'] ) {
-			$this->set_runtime_entry( $entry['data'], true );
-
-			return;
-		}
+	private function delete_stored_data() {
+		delete_option( $this->get_option_name() );
 
 		wp_cache_delete( $this->root, self::RUNTIME_CACHE_GROUP );
 	}
 
-	/**
-	 * @param array{state: boolean, meta: array<string, mixed> | null, children: array<string, self>} $data
-	 */
-	private function write_stored_data( array $data ): void {
-		$option = self::CACHE_KEY_PREFIX . $this->root;
-		self::$internal_write_options[ $option ] = true;
-
-		try {
-			// setting autoload with false to avoid unnecessary memory usage
-			update_option( $option, $data, false );
-			$this->set_runtime_entry( $data, true );
-		} finally {
-			unset( self::$internal_write_options[ $option ] );
-		}
-	}
-
-	private function delete_stored_data(): void {
-		$option = self::CACHE_KEY_PREFIX . $this->root;
-		self::$internal_write_options[ $option ] = true;
-
-		try {
-			delete_option( $option );
-			wp_cache_delete( $this->root, self::RUNTIME_CACHE_GROUP );
-		} finally {
-			unset( self::$internal_write_options[ $option ] );
-		}
+	private function get_option_name(): string {
+		return self::CACHE_KEY_PREFIX . $this->root;
 	}
 
 	private function wrap_exception( callable $callback ) {

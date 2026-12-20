@@ -953,16 +953,18 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 			$related_root => 0,
 		];
 
-		add_filter( 'pre_update_option_' . Cache_Validity_Item::CACHE_KEY_PREFIX . $this->test_style_key, function ( $value ) use ( &$writes ) {
-			++$writes[ $this->test_style_key ];
+		add_filter( 'query', function ( $query ) use ( &$writes ) {
+			if ( ! preg_match( '/^\s*(INSERT|UPDATE)\b/i', $query ) ) {
+				return $query;
+			}
 
-			return $value;
-		} );
+			foreach ( array_keys( $writes ) as $root ) {
+				if ( false !== strpos( $query, "'" . Cache_Validity_Item::CACHE_KEY_PREFIX . $root . "'" ) ) {
+					++$writes[ $root ];
+				}
+			}
 
-		add_filter( 'pre_update_option_' . Cache_Validity_Item::CACHE_KEY_PREFIX . $related_root, function ( $value ) use ( &$writes, $related_root ) {
-			++$writes[ $related_root ];
-
-			return $value;
+			return $query;
 		} );
 
 		add_action( 'elementor/atomic-widgets/styles/register', function ( $manager, $post_ids ) use ( $related_root ) {
@@ -982,7 +984,7 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 		// Act - cold pass.
 		do_action( 'elementor/frontend/after_enqueue_post_styles' );
 
-		// Assert - at most one option write per dirty root despite 3 posts x multiple breakpoints.
+		// Assert.
 		$this->assertSame( 1, $writes[ $this->test_style_key ] );
 		$this->assertSame( 1, $writes[ $related_root ] );
 
@@ -995,14 +997,14 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 		do_action( 'elementor/post/render', 3 );
 		do_action( 'elementor/frontend/after_enqueue_post_styles' );
 
-		// Assert - zero writes on warm pass.
+		// Assert.
 		$this->assertSame( 0, $writes[ $this->test_style_key ] );
 		$this->assertSame( 0, $writes[ $related_root ] );
 
 		delete_option( Cache_Validity_Item::CACHE_KEY_PREFIX . $related_root );
 	}
 
-	public function test_enqueue__multi_pass_sees_db_truth_after_concurrent_invalidation() {
+	public function test_enqueue__later_pass_regenerates_after_concurrent_root_invalidation() {
 		// Arrange.
 		global $wpdb;
 
@@ -1018,16 +1020,15 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 		$cache_validity->validate( [ $this->test_style_key, 99 ], 'existing' );
 
 		$get_styles_calls = [];
-		$invalidation_injected = false;
+		$is_invalidation_injected = false;
 
-		add_action( 'elementor/atomic-widgets/styles/register', function ( $manager, $post_ids ) use ( &$get_styles_calls, &$invalidation_injected, $wpdb, $option ) {
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $manager, $post_ids ) use ( &$get_styles_calls, &$is_invalidation_injected, $wpdb, $option ) {
 			foreach ( $post_ids as $post_id ) {
-				$manager->register( [ $this->test_style_key, $post_id ], function () use ( $post_id, &$get_styles_calls, &$invalidation_injected, $wpdb, $option ) {
+				$manager->register( [ $this->test_style_key, $post_id ], function () use ( $post_id, &$get_styles_calls, &$is_invalidation_injected, $wpdb, $option ) {
 					$get_styles_calls[ $post_id ] = ( $get_styles_calls[ $post_id ] ?? 0 ) + 1;
 
-					// Simulate a concurrent clear_cache landing during pass 1.
-					if ( ! $invalidation_injected ) {
-						$invalidation_injected = true;
+					if ( ! $is_invalidation_injected ) {
+						$is_invalidation_injected = true;
 						$wpdb->delete( $wpdb->options, [ 'option_name' => $option ] );
 					}
 
@@ -1036,19 +1037,20 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 			}
 		}, 10, 2 );
 
-		// Act - Pass 1 hits concurrent root invalidation; flush must not overwrite it.
+		// Act - first pass races a concurrent clear of the whole root.
 		do_action( 'elementor/post/render', 1 );
 		do_action( 'elementor/frontend/after_enqueue_post_styles' );
 
-		// Assert - DB remains invalidated after Pass 1.
+		// Assert.
 		$this->assertFalse( $cache_validity->is_valid( [ $this->test_style_key, 1 ] ) );
 
-		// Act - Pass 2 adds post 2, sees DB truth (post 1 invalid), and regenerates both cleanly.
+		// Act - second pass in the same request.
 		do_action( 'elementor/post/render', 2 );
 		do_action( 'elementor/frontend/after_enqueue_post_styles' );
 
 		// Assert.
 		$this->assertSame( [ 1 => 2, 2 => 1 ], $get_styles_calls );
+
 		wp_cache_flush();
 		$this->assertTrue( $cache_validity->is_valid( [ $this->test_style_key, 1, 'desktop' ] ) );
 		$this->assertTrue( $cache_validity->is_valid( [ $this->test_style_key, 2, 'desktop' ] ) );
