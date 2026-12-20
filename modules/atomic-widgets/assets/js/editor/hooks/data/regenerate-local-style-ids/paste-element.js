@@ -10,7 +10,7 @@ export class PasteElement extends $e.modules.hookData.After {
 	}
 
 	apply( args, result ) {
-		const containers = Array.isArray( result ) ? result : [ result ];
+		const containers = Array.isArray( result ) ? result.flat( Infinity ) : [ result ];
 
 		containers.forEach( regenerateLocalStyleIds );
 	}

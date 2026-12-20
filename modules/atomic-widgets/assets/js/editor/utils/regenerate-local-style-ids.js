@@ -1,6 +1,8 @@
 import { getElementChildren } from './get-element-children';
 import { getRandomStyleId } from './get-random-style-id';
 
+const SUB_ADD_TYPE = 'sub-add';
+
 export function regenerateLocalStyleIds( container ) {
 	if ( ! container?.model ) {
 		return;
@@ -12,7 +14,12 @@ export function regenerateLocalStyleIds( container ) {
 		return model && Object.keys( model.get( 'styles' ) ?? {} ).length > 0;
 	} );
 
+	if ( ! styledElements.length ) {
+		return;
+	}
+
 	updateElementsStyleIdsInsideOut( styledElements );
+	syncHistoryModelToRestore( container );
 }
 
 function isClassesProp( prop ) {
@@ -79,4 +86,54 @@ function updateStyleId( model ) {
 
 function updateElementsStyleIdsInsideOut( styledElements ) {
 	styledElements?.reverse().forEach( updateStyleId );
+}
+
+function syncHistoryModelToRestore( container ) {
+	const history = window.elementor?.documents?.getCurrent?.()?.history;
+
+	if ( ! history?.getActive?.() ) {
+		return;
+	}
+
+	const currentId = history.getCurrentId?.();
+
+	if ( ! currentId ) {
+		return;
+	}
+
+	const historyItem = history.getItems?.()?.findWhere?.( { id: currentId } );
+
+	if ( ! historyItem ) {
+		return;
+	}
+
+	const subItems = historyItem.get( 'items' );
+
+	subItems?.forEach?.( ( subItem ) => {
+		if ( ! isMatchingSubAddItem( subItem, container ) ) {
+			return;
+		}
+
+		subItem.set( 'data', {
+			...subItem.get( 'data' ),
+			modelToRestore: container.model.toJSON(),
+		} );
+	} );
+}
+
+function isMatchingSubAddItem( subItem, container ) {
+	if ( SUB_ADD_TYPE !== subItem.get( 'type' ) ) {
+		return false;
+	}
+
+	const data = subItem.get( 'data' );
+
+	if ( ! data?.containerToRestore ) {
+		return false;
+	}
+
+	const isSameContainer = data.containerToRestore === container || data.containerToRestore.id === container.id;
+	const isSameModel = ! data.modelToRestore?.id || data.modelToRestore.id === container.id;
+
+	return isSameContainer && isSameModel;
 }
