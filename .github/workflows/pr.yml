@@ -286,6 +286,7 @@ jobs:
     permissions:
       contents: write # Required for uploading capture assets to ci/visual-proof-assets branch
       pull-requests: write
+      actions: read
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
