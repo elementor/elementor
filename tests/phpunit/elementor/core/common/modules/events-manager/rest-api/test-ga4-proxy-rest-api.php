@@ -107,4 +107,56 @@ class Test_Ga4_Proxy_REST_API extends Elementor_Test_Base {
 		// Assert
 		$this->assertStringEndsWith( '/elementor/v1/events/ga4', Ga4_Proxy_REST_API::get_collect_url() );
 	}
+
+	private function sanitize_events( array $events ) {
+		$method = new \ReflectionMethod( Ga4_Proxy_REST_API::class, 'sanitize_events' );
+		$method->setAccessible( true );
+
+		return $method->invoke( new Ga4_Proxy_REST_API(), $events );
+	}
+
+	public function test_sanitize_rejects_a_batch_with_an_unknown_event_name() {
+		// Act
+		$result = $this->sanitize_events( [
+			[ 'name' => 'page_view', 'params' => [ 'step' => 1 ] ],
+			[ 'name' => 'arbitrary_event_name', 'params' => [] ],
+		] );
+
+		// Assert - the whole batch is rejected so one bad event cannot smuggle others through.
+		$this->assertNull( $result );
+	}
+
+	public function test_sanitize_accepts_the_allowed_event_names() {
+		// Act
+		$result = $this->sanitize_events( [
+			[ 'name' => 'page_view', 'params' => [] ],
+			[ 'name' => 'element_click', 'params' => [] ],
+		] );
+
+		// Assert
+		$this->assertCount( 2, $result );
+		$this->assertSame( 'page_view', $result[0]['name'] );
+		$this->assertSame( 'element_click', $result[1]['name'] );
+	}
+
+	public function test_sanitize_strips_params_outside_the_spec() {
+		// Act
+		$result = $this->sanitize_events( [
+			[
+				'name' => 'element_click',
+				'params' => [
+					'element_name' => 'skip',
+					'step' => 1,
+					'evil_custom_dimension' => 'injected',
+					'user_email' => 'leak@example.com',
+				],
+			],
+		] );
+
+		// Assert - only spec params survive.
+		$this->assertSame(
+			[ 'element_name' => 'skip', 'step' => 1 ],
+			$result[0]['params']
+		);
+	}
 }

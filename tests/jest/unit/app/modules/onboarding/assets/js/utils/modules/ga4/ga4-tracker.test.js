@@ -25,6 +25,9 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/flow', () => ( {
 describe( 'Onboarding GA4 tracker', () => {
 	beforeEach( () => {
 		jest.resetModules();
+		if ( 'undefined' !== typeof sessionStorage ) {
+			sessionStorage.clear();
+		}
 		mockSendEvent = jest.fn( () => true );
 		mockGetFlowVariant = jest.fn( () => 'existing' );
 		mockGetNextStep = jest.fn();
@@ -99,6 +102,29 @@ describe( 'Onboarding GA4 tracker', () => {
 			level_1: 'advanced',
 			additional_description: 'popup builder, dynamic content',
 		} );
+	} );
+
+	it( 'trackPageView builds page_location from the step route, not the live hash', () => {
+		const { trackPageView } = require( TRACKER );
+
+		expect( trackPageView( 1 ) ).toBe( true );
+
+		const params = lastParams();
+		expect( params ).toMatchObject( {
+			type: 'view',
+			step: 1,
+			step_name: 'elementor account',
+			page_url_raw: '#onboarding/account',
+		} );
+		expect( params.page_location.endsWith( '#onboarding/account' ) ).toBe( true );
+	} );
+
+	it( 'trackPageView sends only one page_view per step per session', () => {
+		const { trackPageView } = require( TRACKER );
+
+		expect( trackPageView( 2 ) ).toBe( true );
+		expect( trackPageView( 2 ) ).toBe( false );
+		expect( mockSendEvent ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'skipOutcome maps the next step to its section, or dashboard at the end', () => {

@@ -27,6 +27,34 @@ class Ga4_Proxy_REST_API {
 	const MAX_BODY_BYTES = 64 * KB_IN_BYTES;
 	const MAX_EVENTS = 25;
 
+	/**
+	 * Only the two onboarding event names the spec defines may be forwarded. Anything else is
+	 * rejected, so a logged-in caller cannot use this route to push arbitrary events into GA4.
+	 */
+	const ALLOWED_EVENTS = [ 'page_view', 'element_click' ];
+
+	/**
+	 * Only the spec's param names are forwarded; unknown keys are dropped. This keeps the route
+	 * from being used to smuggle arbitrary custom dimensions into the property.
+	 */
+	const ALLOWED_PARAMS = [
+		'session_id',
+		'engagement_time_msec',
+		'funnel',
+		'type',
+		'section',
+		'element_name',
+		'outcome',
+		'step',
+		'step_name',
+		'page_location',
+		'page_url_raw',
+		'english_text',
+		'level_1',
+		'additional_description',
+		'flow_variant',
+	];
+
 	public function register_hooks() {
 		add_action( 'rest_api_init', fn() => $this->register_routes() );
 	}
@@ -69,12 +97,50 @@ class Ga4_Proxy_REST_API {
 			return new \WP_REST_Response( null, 400 );
 		}
 
-		Ga4_Measurement_Protocol_Client::send( $client_id, $events, [
+		$sanitized = $this->sanitize_events( $events );
+
+		if ( null === $sanitized ) {
+			return new \WP_REST_Response( null, 400 );
+		}
+
+		Ga4_Measurement_Protocol_Client::send( $client_id, $sanitized, [
 			'user_id' => Module::get_connect_user_id(),
 			'ip_override' => $this->get_client_ip(),
 		] );
 
 		return new \WP_REST_Response( null, 204 );
+	}
+
+	/**
+	 * Rejects the whole batch if any event is not one of the allowed onboarding events, and strips
+	 * every param that is not in the spec. Returns null on rejection so the caller can answer 400.
+	 *
+	 * @param array $events
+	 * @return array|null
+	 */
+	private function sanitize_events( array $events ): ?array {
+		$sanitized = [];
+
+		foreach ( $events as $event ) {
+			if ( ! is_array( $event ) ) {
+				return null;
+			}
+
+			$name = isset( $event['name'] ) ? (string) $event['name'] : '';
+
+			if ( ! in_array( $name, self::ALLOWED_EVENTS, true ) ) {
+				return null;
+			}
+
+			$params = ( isset( $event['params'] ) && is_array( $event['params'] ) ) ? $event['params'] : [];
+
+			$sanitized[] = [
+				'name' => $name,
+				'params' => array_intersect_key( $params, array_flip( self::ALLOWED_PARAMS ) ),
+			];
+		}
+
+		return $sanitized;
 	}
 
 	private function get_client_ip(): string {

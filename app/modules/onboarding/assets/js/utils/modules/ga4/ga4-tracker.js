@@ -18,11 +18,50 @@ import {
 } from './ga4-events-spec.js';
 import { isGa4Enabled, sendEvent } from './ga4-client.js';
 
-function getPageLocation() {
+const PAGE_VIEW_SENT_KEY = 'elementor_onboarding_ga4_pageviews';
+
+/*
+ * Canonical page_location for a step: the stable app URL (origin + path + query, hash stripped)
+ * plus the step's own route. Built from the spec's page_url_raw rather than window.location.href,
+ * because the hash lags or leads the step being tracked when navigation is mid-flight, which would
+ * otherwise tag a view with the wrong (or next) step's URL.
+ */
+function buildPageLocation( pageUrlRaw ) {
 	try {
-		return window.location.href;
+		const { origin, pathname, search } = window.location;
+		const base = `${ origin }${ pathname }${ search }`;
+
+		return pageUrlRaw ? `${ base }${ pageUrlRaw }` : base;
 	} catch ( error ) {
-		return '';
+		return pageUrlRaw || '';
+	}
+}
+
+/*
+ * One page_view per step per onboarding session. The step pages mount inside effects that re-fire
+ * on unrelated state changes, so without this guard a single visit emits several page_views and
+ * inflates the funnel. Returns true (and records it) the first time a step key is seen.
+ */
+function markPageViewOnce( stepKey ) {
+	try {
+		const raw = sessionStorage.getItem( PAGE_VIEW_SENT_KEY );
+		const seen = raw ? JSON.parse( raw ) : [];
+
+		if ( ! Array.isArray( seen ) ) {
+			return true;
+		}
+
+		if ( seen.includes( stepKey ) ) {
+			return false;
+		}
+
+		seen.push( stepKey );
+		sessionStorage.setItem( PAGE_VIEW_SENT_KEY, JSON.stringify( seen ) );
+
+		return true;
+	} catch ( error ) {
+		// Storage unavailable: fall through and send, rather than drop a real view.
+		return true;
 	}
 }
 
@@ -57,6 +96,10 @@ export function trackPageView( step ) {
 		return false;
 	}
 
+	if ( ! markPageViewOnce( `step:${ page.step }` ) ) {
+		return false;
+	}
+
 	return sendEvent( GA4_EVENTS.PAGE_VIEW, {
 		type: EVENT_TYPES.VIEW,
 		section: page.section,
@@ -64,7 +107,7 @@ export function trackPageView( step ) {
 		outcome: page.outcome,
 		step: page.step,
 		step_name: page.step_name,
-		page_location: getPageLocation(),
+		page_location: buildPageLocation( page.page_url_raw ),
 		page_url_raw: page.page_url_raw,
 	} );
 }
@@ -85,6 +128,10 @@ export function trackChoosePathView() {
 		return false;
 	}
 
+	if ( ! markPageViewOnce( `choosePath:${ step }` ) ) {
+		return false;
+	}
+
 	return sendEvent( GA4_EVENTS.PAGE_VIEW, {
 		type: EVENT_TYPES.VIEW,
 		section: CHOOSE_PATH_PAGE.section,
@@ -93,7 +140,7 @@ export function trackChoosePathView() {
 		step,
 		step_name: CHOOSE_PATH_PAGE.step_name,
 		flow_variant: FLOW_VARIANT_SPEC[ variant ],
-		page_location: getPageLocation(),
+		page_location: buildPageLocation( CHOOSE_PATH_PAGE.page_url_raw ),
 		page_url_raw: CHOOSE_PATH_PAGE.page_url_raw,
 	} );
 }
