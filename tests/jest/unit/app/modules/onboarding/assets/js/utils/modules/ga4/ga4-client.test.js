@@ -51,12 +51,12 @@ describe( 'Onboarding GA4 client', () => {
 		expect( fetchMock ).not.toHaveBeenCalled();
 	} );
 
-	it( 'does not send when usage events are not allowed', () => {
-		setEditorEventsConfig( { can_send_events: false } );
+	it( 'still sends when Mixpanel is disabled but GA4 is enabled', () => {
+		setEditorEventsConfig( { can_send_events: false, ga4_enabled: true } );
 		const { sendEvent } = require( SOURCE );
 
-		expect( sendEvent( 'page_view', { step: 1 } ) ).toBe( false );
-		expect( fetchMock ).not.toHaveBeenCalled();
+		expect( sendEvent( 'page_view', { step: 1 } ) ).toBe( true );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'posts a single event with session_id, engagement_time and funnel injected', () => {

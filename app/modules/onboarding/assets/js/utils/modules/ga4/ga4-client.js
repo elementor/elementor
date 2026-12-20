@@ -20,7 +20,7 @@ function getEditorEventsConfig() {
 export function isGa4Enabled() {
 	const config = getEditorEventsConfig();
 
-	return !! ( config?.can_send_events && config?.ga4_enabled && config?.ga4_proxy_host );
+	return !! ( config?.ga4_enabled && config?.ga4_proxy_host );
 }
 
 function safeGetItem( storage, key ) {

@@ -127,15 +127,18 @@ class Module extends BaseModule {
 		];
 	}
 
-	public static function can_send_events(): bool {
+	private static function is_tracking_allowed(): bool {
 		if ( empty( Plugin::$instance ) || empty( Plugin::$instance->experiments ) ) {
 			return false;
 		}
 
-		return ! empty( ELEMENTOR_EDITOR_EVENTS_MIXPANEL_TOKEN ) &&
-			Tracker::is_allow_track() &&
+		return Tracker::is_allow_track() &&
 			! Tracker::has_terms_changed() &&
 			Plugin::$instance->experiments->is_feature_active( self::EXPERIMENT_NAME );
+	}
+
+	public static function can_send_events(): bool {
+		return self::is_tracking_allowed() && ! empty( ELEMENTOR_EDITOR_EVENTS_MIXPANEL_TOKEN );
 	}
 
 	/**
@@ -143,7 +146,7 @@ class Module extends BaseModule {
 	 * api_secret. The empty-secret default keeps the whole feature inert until it is activated.
 	 */
 	public static function can_send_ga4_events(): bool {
-		return self::can_send_events() && '' !== self::get_ga4_api_secret();
+		return self::is_tracking_allowed() && '' !== self::get_ga4_api_secret();
 	}
 
 	public static function get_ga4_api_secret(): string {
