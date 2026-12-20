@@ -37,7 +37,7 @@ export class Import extends $e.modules.editor.document.CommandHistoryBase {
 			result.push( $e.run( 'document/elements/create', {
 				container,
 				model,
-				options: Object.assign( options, { at } ),
+				options: Object.assign( {}, options, { at, forkLocalStyleIds: true } ),
 			} ) );
 			at++;
 		} );

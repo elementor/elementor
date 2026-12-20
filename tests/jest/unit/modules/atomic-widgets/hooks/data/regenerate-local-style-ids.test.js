@@ -1,10 +1,11 @@
 import { addChildToContainer, createContainer, setGlobalContainers } from '../../utils/container';
 
+const BEFORE_HISTORY_ACTION = 'elementor/document/elements/create/before-history';
+
 describe( 'Regenerate local style IDs', () => {
-	let duplicateHook;
-	let pasteHook;
-	let importHook;
+	let regenerateLocalStyleIds;
 	let CreateCommand;
+	let ImportCommand;
 
 	let uniqueId = 0;
 
@@ -49,32 +50,21 @@ describe( 'Regenerate local style IDs', () => {
 
 		global.$e = {
 			modules: {
-				hookData: {
-					After: class {},
-				},
 				editor: {
-					CommandContainerInternalBase: class {
-					},
+					CommandContainerInternalBase: class {},
 					document: {
-						CommandHistoryBase: class {
-						},
+						CommandHistoryBase: class {},
 					},
 				},
 			},
 		};
 
-		const { Create } = await import( 'elementor/assets/dev/js/editor/document/elements/commands/create' );
-		const { DuplicateElement } = await import( 'elementor/modules/atomic-widgets/assets/js/editor/hooks/data/regenerate-local-style-ids/duplicate-element' );
-		const { PasteElement } = await import( 'elementor/modules/atomic-widgets/assets/js/editor/hooks/data/regenerate-local-style-ids/paste-element' );
-		const { ImportElement } = await import( 'elementor/modules/atomic-widgets/assets/js/editor/hooks/data/regenerate-local-style-ids/import-element' );
-
-		CreateCommand = Create;
-		duplicateHook = new DuplicateElement();
-		pasteHook = new PasteElement();
-		importHook = new ImportElement();
+		( { regenerateLocalStyleIds } = await import( 'elementor/modules/atomic-widgets/assets/js/editor/utils/regenerate-local-style-ids' ) );
+		( { Create: CreateCommand } = await import( 'elementor/assets/dev/js/editor/document/elements/commands/create' ) );
+		( { Import: ImportCommand } = await import( 'elementor/assets/dev/js/editor/document/elements/commands/import' ) );
 	} );
 
-	afterAll( async () => {
+	afterAll( () => {
 		delete global.$e;
 		delete global.elementor;
 		delete global.elementorCommon;
@@ -82,6 +72,10 @@ describe( 'Regenerate local style IDs', () => {
 
 	beforeEach( () => {
 		global.$e.internal = jest.fn();
+		global.$e.run = jest.fn();
+		global.elementor.hooks = {
+			doAction: jest.fn(),
+		};
 		uniqueId = 0;
 	} );
 
@@ -89,7 +83,7 @@ describe( 'Regenerate local style IDs', () => {
 		jest.clearAllMocks();
 	} );
 
-	it( 'should detect all duplicated styled atomic widgets on create', async () => {
+	it( 'should regenerate local style IDs for styled atomic widgets and nested children inside-out', () => {
 		// Arrange
 		const initialContainerStyle = {
 			...createMockStyle( 'e-widget1-1' ),
@@ -165,13 +159,11 @@ describe( 'Regenerate local style IDs', () => {
 		const setSettingsCommand = jest.spyOn( global.$e, 'internal' );
 
 		// Act
-		duplicateHook.apply( {}, [ duplicatedStyledElement ] );
+		regenerateLocalStyleIds( duplicatedStyledElement );
 
 		// Assert
 		expect( container.model.get( 'styles' ) ).toEqual( initialContainerStyle );
-
 		expect( styledElement.model.get( 'styles' ) ).toEqual( initialStyle );
-
 		expect( nestedStyledElement.model.get( 'styles' ) ).toEqual( initialNestedStyle );
 
 		expect( duplicatedNestedStyledElement.model.get( 'styles' ) ).toEqual( {
@@ -199,7 +191,7 @@ describe( 'Regenerate local style IDs', () => {
 		} );
 	} );
 
-	it( 'should not do anything if no styled elements are duplicated on create', async () => {
+	it( 'should not do anything if no styled elements are present', () => {
 		// Arrange
 		const container = createContainer( {
 			widgetType: 'e-div-block',
@@ -207,10 +199,7 @@ describe( 'Regenerate local style IDs', () => {
 			id: '123',
 			styles: {},
 			settings: {
-				classes: {
-					$$type: 'classes',
-					value: [],
-				},
+				classes: createMockClassesPropValue( [] ),
 			},
 		} );
 
@@ -220,10 +209,7 @@ describe( 'Regenerate local style IDs', () => {
 			id: '456',
 			styles: {},
 			settings: {
-				classes: {
-					$$type: 'classes',
-					value: [],
-				},
+				classes: createMockClassesPropValue( [] ),
 			},
 		} );
 
@@ -233,10 +219,7 @@ describe( 'Regenerate local style IDs', () => {
 			id: '567',
 			styles: {},
 			settings: {
-				classes: {
-					$$type: 'classes',
-					value: [],
-				},
+				classes: createMockClassesPropValue( [] ),
 			},
 		} );
 
@@ -247,30 +230,48 @@ describe( 'Regenerate local style IDs', () => {
 		const setSettingsCommand = jest.spyOn( global.$e, 'internal' );
 
 		// Act
-		duplicateHook.apply( {}, [ duplicatedNonStyledElement ] );
+		regenerateLocalStyleIds( duplicatedNonStyledElement );
 
 		// Assert
 		expect( setSettingsCommand ).not.toBeCalled();
 	} );
 
-	describe( 'History modelToRestore synchronization', () => {
+	describe( 'Create command before-history regeneration', () => {
+		let loggedSubItems;
+
+		const createCommandInstance = ( { isHistoryActive = true } = {} ) => {
+			const command = new CreateCommand();
+
+			command.history = {};
+			command.isHistoryActive = () => isHistoryActive;
+
+			return command;
+		};
+
 		beforeEach( () => {
-			global.$e.run = jest.fn();
+			loggedSubItems = [];
+
 			global.$e.internal = jest.fn( ( command, args ) => {
 				if ( 'document/elements/set-settings' === command ) {
 					args.container.settings.set( args.settings );
 				}
+
+				if ( 'document/history/log-sub-item' === command ) {
+					loggedSubItems.push( createMockSubItem( args ) );
+				}
 			} );
+
+			global.elementor.hooks = {
+				doAction: jest.fn( ( hookName, createdContainer ) => {
+					if ( BEFORE_HISTORY_ACTION === hookName ) {
+						regenerateLocalStyleIds( createdContainer );
+					}
+				} ),
+			};
 		} );
 
-		it( 'should update history modelToRestore for duplicated element and nested children while preserving global classes on redo', () => {
+		it( 'should regenerate style IDs before logging history on clone and replay the same IDs on redo', () => {
 			// Arrange
-			const parentContainer = createContainer( {
-				widgetType: 'document',
-				elType: 'document',
-				id: 'doc-root',
-			} );
-
 			const duplicatedParent = createContainer( {
 				widgetType: 'e-flexbox',
 				elType: 'e-flexbox',
@@ -294,25 +295,19 @@ describe( 'Regenerate local style IDs', () => {
 			addChildToContainer( duplicatedParent, duplicatedChild );
 			setGlobalContainers( [ duplicatedParent, duplicatedChild ] );
 
-			const subAddItem = createMockSubItem( {
-				type: 'sub-add',
-				container: parentContainer,
-				options: { at: 1, clone: true },
-				data: {
-					containerToRestore: duplicatedParent,
-					modelToRestore: duplicatedParent.model.toJSON(),
-				},
-			} );
-
-			setMockDocumentHistory( createMockHistory( {
-				currentId: 101,
-				items: [
-					createMockHistoryItem( 101, [ subAddItem ] ),
-				],
-			} ) );
+			const parentContainer = createParentContainerWithAddElement( duplicatedParent );
+			const createCommand = createCommandInstance();
 
 			// Act
-			duplicateHook.apply( {}, duplicatedParent );
+			createCommand.apply( {
+				container: parentContainer,
+				model: duplicatedParent.model.toJSON(),
+				options: { at: 1, clone: true },
+			} );
+
+			expect( loggedSubItems ).toHaveLength( 1 );
+
+			const subAddItem = loggedSubItems[ 0 ];
 
 			CreateCommand.restore( subAddItem, true );
 			CreateCommand.restore( subAddItem, true );
@@ -322,6 +317,9 @@ describe( 'Regenerate local style IDs', () => {
 			const secondRedoModel = secondRedoCall[ 1 ].model;
 
 			// Assert
+			expect( global.elementor.hooks.doAction ).toHaveBeenCalledTimes( 1 );
+			expect( global.elementor.hooks.doAction ).toHaveBeenCalledWith( BEFORE_HISTORY_ACTION, duplicatedParent );
+
 			expect( firstRedoCall[ 0 ] ).toBe( 'document/elements/create' );
 			expect( firstRedoCall[ 1 ].options.clone ).toBe( false );
 
@@ -339,193 +337,7 @@ describe( 'Regenerate local style IDs', () => {
 			expect( secondRedoModel ).toEqual( firstRedoModel );
 		} );
 
-		it( 'should update each sub-add item on multi-element duplicate without mutating unrelated history items', () => {
-			// Arrange
-			const firstCopy = createContainer( {
-				widgetType: 'e-heading',
-				elType: 'widget',
-				id: 'copy-1',
-				styles: createMockStyle( 'e-src-1-a' ),
-				settings: {
-					classes: createMockClassesPropValue( [ 'e-src-1-a', 'g-shared' ] ),
-				},
-			} );
-
-			const secondCopy = createContainer( {
-				widgetType: 'e-heading',
-				elType: 'widget',
-				id: 'copy-2',
-				styles: createMockStyle( 'e-src-2-a' ),
-				settings: {
-					classes: createMockClassesPropValue( [ 'e-src-2-a' ] ),
-				},
-			} );
-
-			const unrelatedElement = createContainer( {
-				widgetType: 'e-heading',
-				elType: 'widget',
-				id: 'older-1',
-				styles: createMockStyle( 'e-older-1-a' ),
-				settings: {
-					classes: createMockClassesPropValue( [ 'e-older-1-a' ] ),
-				},
-			} );
-
-			setGlobalContainers( [ firstCopy, secondCopy, unrelatedElement ] );
-
-			const firstSubAdd = createMockSubItem( {
-				type: 'sub-add',
-				data: {
-					containerToRestore: firstCopy,
-					modelToRestore: firstCopy.model.toJSON(),
-				},
-			} );
-
-			const secondSubAdd = createMockSubItem( {
-				type: 'sub-add',
-				data: {
-					containerToRestore: secondCopy,
-					modelToRestore: secondCopy.model.toJSON(),
-				},
-			} );
-
-			const metadataSubItem = createMockSubItem( {
-				type: 'duplicate',
-				data: {
-					containerToRestore: firstCopy,
-					modelToRestore: firstCopy.model.toJSON(),
-				},
-			} );
-
-			const unrelatedSnapshot = unrelatedElement.model.toJSON();
-			const olderSubAdd = createMockSubItem( {
-				type: 'sub-add',
-				data: {
-					containerToRestore: unrelatedElement,
-					modelToRestore: unrelatedSnapshot,
-				},
-			} );
-
-			setMockDocumentHistory( createMockHistory( {
-				currentId: 202,
-				items: [
-					createMockHistoryItem( 202, [ secondSubAdd, firstSubAdd, metadataSubItem ] ),
-					createMockHistoryItem( 100, [ olderSubAdd ] ),
-				],
-			} ) );
-
-			// Act
-			duplicateHook.apply( {}, [ firstCopy, secondCopy ] );
-
-			// Assert
-			expect( firstSubAdd.get( 'data' ).modelToRestore.styles ).toEqual( createMockStyle( 'e-copy-1-1' ) );
-			expect( firstSubAdd.get( 'data' ).modelToRestore.settings.classes ).toEqual(
-				createMockClassesPropValue( [ 'e-copy-1-1', 'g-shared' ] ),
-			);
-
-			expect( secondSubAdd.get( 'data' ).modelToRestore.styles ).toEqual( createMockStyle( 'e-copy-2-2' ) );
-			expect( secondSubAdd.get( 'data' ).modelToRestore.settings.classes ).toEqual(
-				createMockClassesPropValue( [ 'e-copy-2-2' ] ),
-			);
-
-			expect( metadataSubItem.get( 'data' ).modelToRestore.styles ).toEqual( createMockStyle( 'e-src-1-a' ) );
-			expect( olderSubAdd.get( 'data' ).modelToRestore ).toEqual( unrelatedSnapshot );
-		} );
-
-		it( 'should update history modelToRestore on paste for single and nested multi-target results', () => {
-			// Arrange
-			const pastedSingle = createContainer( {
-				widgetType: 'e-flexbox',
-				elType: 'e-flexbox',
-				id: 'paste-1',
-				styles: createMockStyle( 'e-source-1' ),
-				settings: {
-					classes: createMockClassesPropValue( [ 'g-global-1', 'e-source-1' ] ),
-				},
-			} );
-
-			const pastedNestedA = createContainer( {
-				widgetType: 'e-heading',
-				elType: 'widget',
-				id: 'paste-2',
-				styles: createMockStyle( 'e-source-2' ),
-				settings: {
-					classes: createMockClassesPropValue( [ 'e-source-2' ] ),
-				},
-			} );
-
-			const pastedNestedB = createContainer( {
-				widgetType: 'e-heading',
-				elType: 'widget',
-				id: 'paste-3',
-				styles: createMockStyle( 'e-source-3' ),
-				settings: {
-					classes: createMockClassesPropValue( [ 'e-source-3', 'g-global-3' ] ),
-				},
-			} );
-
-			setGlobalContainers( [ pastedSingle, pastedNestedA, pastedNestedB ] );
-
-			const singleSubAdd = createMockSubItem( {
-				type: 'sub-add',
-				data: {
-					containerToRestore: pastedSingle,
-					modelToRestore: pastedSingle.model.toJSON(),
-				},
-			} );
-
-			setMockDocumentHistory( createMockHistory( {
-				currentId: 301,
-				items: [ createMockHistoryItem( 301, [ singleSubAdd ] ) ],
-			} ) );
-
-			// Act
-			pasteHook.apply( {}, pastedSingle );
-
-			// Assert
-			expect( singleSubAdd.get( 'data' ).modelToRestore.styles ).toEqual( createMockStyle( 'e-paste-1-1' ) );
-			expect( singleSubAdd.get( 'data' ).modelToRestore.settings.classes ).toEqual(
-				createMockClassesPropValue( [ 'g-global-1', 'e-paste-1-1' ] ),
-			);
-
-			// Arrange
-			const nestedSubAddA = createMockSubItem( {
-				type: 'sub-add',
-				data: {
-					containerToRestore: pastedNestedA,
-					modelToRestore: pastedNestedA.model.toJSON(),
-				},
-			} );
-
-			const nestedSubAddB = createMockSubItem( {
-				type: 'sub-add',
-				data: {
-					containerToRestore: pastedNestedB,
-					modelToRestore: pastedNestedB.model.toJSON(),
-				},
-			} );
-
-			setMockDocumentHistory( createMockHistory( {
-				currentId: 302,
-				items: [ createMockHistoryItem( 302, [ nestedSubAddB, nestedSubAddA ] ) ],
-			} ) );
-
-			// Act
-			pasteHook.apply( {}, [ [ pastedNestedA, pastedNestedB ] ] );
-
-			// Assert
-			expect( nestedSubAddA.get( 'data' ).modelToRestore.styles ).toEqual( createMockStyle( 'e-paste-2-2' ) );
-			expect( nestedSubAddA.get( 'data' ).modelToRestore.settings.classes ).toEqual(
-				createMockClassesPropValue( [ 'e-paste-2-2' ] ),
-			);
-
-			expect( nestedSubAddB.get( 'data' ).modelToRestore.styles ).toEqual( createMockStyle( 'e-paste-3-3' ) );
-			expect( nestedSubAddB.get( 'data' ).modelToRestore.settings.classes ).toEqual(
-				createMockClassesPropValue( [ 'e-paste-3-3', 'g-global-3' ] ),
-			);
-		} );
-
-		it( 'should update history modelToRestore on import when nested child has local styles', () => {
+		it( 'should regenerate nested child style IDs before logging history on forkLocalStyleIds and disable it on redo', () => {
 			// Arrange
 			const importedWrapper = createContainer( {
 				widgetType: 'e-div-block',
@@ -550,25 +362,25 @@ describe( 'Regenerate local style IDs', () => {
 			addChildToContainer( importedWrapper, importedStyledChild );
 			setGlobalContainers( [ importedWrapper, importedStyledChild ] );
 
-			const importSubAdd = createMockSubItem( {
-				type: 'sub-add',
-				data: {
-					containerToRestore: importedWrapper,
-					modelToRestore: importedWrapper.model.toJSON(),
-				},
-			} );
-
-			setMockDocumentHistory( createMockHistory( {
-				currentId: 401,
-				items: [ createMockHistoryItem( 401, [ importSubAdd ] ) ],
-			} ) );
+			const parentContainer = createParentContainerWithAddElement( importedWrapper );
+			const createCommand = createCommandInstance();
 
 			// Act
-			importHook.apply( {}, [ importedWrapper ] );
+			createCommand.apply( {
+				container: parentContainer,
+				model: importedWrapper.model.toJSON(),
+				options: { at: 0, forkLocalStyleIds: true },
+			} );
+
+			const subAddItem = loggedSubItems[ 0 ];
+
+			CreateCommand.restore( subAddItem, true );
+
+			const [ redoCall ] = global.$e.run.mock.calls;
+			const restoredModel = redoCall[ 1 ].model;
 
 			// Assert
-			const restoredModel = importSubAdd.get( 'data' ).modelToRestore;
-
+			expect( redoCall[ 1 ].options.forkLocalStyleIds ).toBe( false );
 			expect( restoredModel.settings.classes ).toEqual( createMockClassesPropValue( [ 'g-wrapper-class' ] ) );
 			expect( restoredModel.elements[ 0 ].styles ).toEqual( createMockStyle( 'e-import-child-1' ) );
 			expect( restoredModel.elements[ 0 ].settings.classes ).toEqual(
@@ -576,7 +388,74 @@ describe( 'Regenerate local style IDs', () => {
 			);
 		} );
 
-		it( 'should regenerate style IDs without throwing when history is inactive or has no active log', () => {
+		it( 'should not run before-history regeneration for normal create, move, or redo', () => {
+			// Arrange
+			const element = createContainer( {
+				widgetType: 'e-heading',
+				elType: 'widget',
+				id: 'moved-1',
+				styles: createMockStyle( 'e-moved-1-original' ),
+				settings: {
+					classes: createMockClassesPropValue( [ 'e-moved-1-original' ] ),
+				},
+			} );
+
+			setGlobalContainers( [ element ] );
+
+			const parentContainer = createParentContainerWithAddElement( element );
+			const createCommand = createCommandInstance();
+
+			// Act
+			createCommand.apply( {
+				container: parentContainer,
+				model: element.model.toJSON(),
+				options: { at: 0, clone: false, forkLocalStyleIds: false },
+			} );
+
+			// Assert
+			expect( global.elementor.hooks.doAction ).not.toHaveBeenCalled();
+			expect( element.model.get( 'styles' ) ).toEqual( createMockStyle( 'e-moved-1-original' ) );
+			expect( loggedSubItems[ 0 ].get( 'data' ).modelToRestore.styles ).toEqual(
+				createMockStyle( 'e-moved-1-original' ),
+			);
+		} );
+
+		it( 'should pass forkLocalStyleIds from Import command without mutating caller options', () => {
+			// Arrange
+			const importCommand = new ImportCommand();
+			const parentContainer = {
+				view: {
+					collection: {
+						length: 2,
+					},
+				},
+			};
+			const callerOptions = { edit: false };
+			const modelA = { id: 'a', elType: 'e-div-block' };
+			const modelB = { id: 'b', elType: 'e-flexbox' };
+
+			// Act
+			importCommand.apply( {
+				container: parentContainer,
+				data: { content: [ modelA, modelB ] },
+				options: callerOptions,
+			} );
+
+			// Assert
+			expect( global.$e.run ).toHaveBeenNthCalledWith( 1, 'document/elements/create', {
+				container: parentContainer,
+				model: modelA,
+				options: { edit: false, at: 2, forkLocalStyleIds: true },
+			} );
+			expect( global.$e.run ).toHaveBeenNthCalledWith( 2, 'document/elements/create', {
+				container: parentContainer,
+				model: modelB,
+				options: { edit: false, at: 3, forkLocalStyleIds: true },
+			} );
+			expect( callerOptions ).toEqual( { edit: false } );
+		} );
+
+		it( 'should regenerate style IDs when history is inactive and not throw when elementor.hooks is unavailable', () => {
 			// Arrange
 			const duplicatedElement = createContainer( {
 				widgetType: 'e-heading',
@@ -588,43 +467,31 @@ describe( 'Regenerate local style IDs', () => {
 				},
 			} );
 
-			const snapshot = duplicatedElement.model.toJSON();
-			const existingSubAdd = createMockSubItem( {
-				type: 'sub-add',
-				data: {
-					containerToRestore: duplicatedElement,
-					modelToRestore: snapshot,
-				},
-			} );
-
 			setGlobalContainers( [ duplicatedElement ] );
-			setMockDocumentHistory( createMockHistory( {
-				active: false,
-				currentId: 501,
-				items: [ createMockHistoryItem( 501, [ existingSubAdd ] ) ],
-			} ) );
+
+			const parentContainer = createParentContainerWithAddElement( duplicatedElement );
+			const createCommand = createCommandInstance( { isHistoryActive: false } );
 
 			// Act
-			duplicateHook.apply( {}, duplicatedElement );
+			createCommand.apply( {
+				container: parentContainer,
+				model: duplicatedElement.model.toJSON(),
+				options: { clone: true },
+			} );
 
 			// Assert
 			expect( duplicatedElement.model.get( 'styles' ) ).toEqual( createMockStyle( 'e-copy-no-history-1' ) );
-			expect( existingSubAdd.get( 'data' ).modelToRestore ).toEqual( snapshot );
+			expect( loggedSubItems ).toHaveLength( 0 );
 
 			// Arrange
-			setMockDocumentHistory( createMockHistory( {
-				active: true,
-				currentId: null,
-				items: [ createMockHistoryItem( 501, [ existingSubAdd ] ) ],
-			} ) );
+			delete global.elementor.hooks;
 
-			// Act
-			duplicateHook.apply( {}, duplicatedElement );
-			pasteHook.apply( {}, false );
-
-			// Assert
-			expect( duplicatedElement.model.get( 'styles' ) ).toEqual( createMockStyle( 'e-copy-no-history-2' ) );
-			expect( existingSubAdd.get( 'data' ).modelToRestore ).toEqual( snapshot );
+			// Act & Assert
+			expect( () => createCommand.apply( {
+				container: parentContainer,
+				model: duplicatedElement.model.toJSON(),
+				options: { clone: true },
+			} ) ).not.toThrow();
 		} );
 	} );
 } );
@@ -632,7 +499,7 @@ describe( 'Regenerate local style IDs', () => {
 const createMockStyle = ( id ) => ( {
 	[ id ]: {
 		id,
-		label: 'Local',
+		label: 'local',
 		type: 'class',
 		variants: [],
 	},
@@ -645,48 +512,21 @@ const createMockClassesPropValue = ( ids ) => ( {
 	value: ids,
 } );
 
-const createMockSubItem = ( attributes ) => {
-	let state = { ...attributes };
-
-	return {
-		get: ( key ) => state[ key ],
-		set: ( key, value ) => {
-			state = { ...state, [ key ]: value };
-		},
-	};
-};
-
-const createMockHistoryItem = ( id, subItems ) => ( {
-	id,
-	get: ( key ) => {
-		if ( 'id' === key ) {
-			return id;
-		}
-
-		if ( 'items' === key ) {
-			return {
-				models: subItems,
-				forEach: ( cb ) => subItems.forEach( cb ),
-			};
-		}
-
-		return undefined;
-	},
+const createMockSubItem = ( attributes ) => ( {
+	get: ( key ) => attributes[ key ],
 } );
 
-const createMockHistory = ( { active = true, currentId = null, items = [] } = {} ) => ( {
-	getActive: () => active,
-	getCurrentId: () => currentId,
-	getItems: () => ( {
-		findWhere: ( query ) => items.find( ( item ) => item.id === query.id ) ?? null,
-	} ),
-} );
-
-const setMockDocumentHistory = ( history ) => {
-	global.elementor = {
-		...global.elementor,
-		documents: {
-			getCurrent: () => ( { history } ),
+const createParentContainerWithAddElement = ( createdContainer ) => {
+	const parentContainer = {
+		id: 'doc-root',
+		lookup: () => parentContainer,
+		view: {
+			isDestroyed: false,
+			addElement: jest.fn( () => ( {
+				getContainer: () => createdContainer,
+			} ) ),
 		},
 	};
+
+	return parentContainer;
 };

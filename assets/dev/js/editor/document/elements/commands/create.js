@@ -9,6 +9,10 @@ export class Create extends $e.modules.editor.document.CommandHistoryBase {
 			options.clone = false;
 		}
 
+		if ( options.forkLocalStyleIds ) {
+			options.forkLocalStyleIds = false;
+		}
+
 		if ( isRedo ) {
 			$e.run( 'document/elements/create', {
 				container,
@@ -77,6 +81,10 @@ export class Create extends $e.modules.editor.document.CommandHistoryBase {
 			}
 
 			const createdContainer = container.view.addElement( model, options ).getContainer();
+
+			if ( options.clone || options.forkLocalStyleIds ) {
+				elementor.hooks?.doAction?.( 'elementor/document/elements/create/before-history', createdContainer );
+			}
 
 			result.push( createdContainer );
 
