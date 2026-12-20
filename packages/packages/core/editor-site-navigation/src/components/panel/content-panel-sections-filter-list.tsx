@@ -13,11 +13,15 @@ const renderSectionMenuItemContent = ( label: string, selected: boolean ) => (
 	</Stack>
 );
 
-export default function ContentPanelSectionsFilterList() {
+type Props = {
+	autoFocusItem?: boolean;
+};
+
+export default function ContentPanelSectionsFilterList( { autoFocusItem = false }: Props ) {
 	const { descriptors, isSectionVisible, setSectionVisible } = useSiteContentPanelSectionsFilter();
 
 	return (
-		<MenuList dense>
+		<MenuList autoFocusItem={ autoFocusItem } variant="menu" dense>
 			{ descriptors.map( ( descriptor ) => {
 				const selected = isSectionVisible( descriptor.id );
 
