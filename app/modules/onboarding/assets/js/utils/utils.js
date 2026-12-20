@@ -7,34 +7,42 @@ const optionsWithoutOne = [
 	{
 		plan: 'essential',
 		text: __( 'Templates & Theme Builder', 'elementor' ),
+		englishText: 'Templates & Theme Builder',
 	},
 	{
 		plan: 'advanced',
 		text: __( 'WooCommerce Builder', 'elementor' ),
+		englishText: 'WooCommerce Builder',
 	},
 	{
 		plan: 'essential',
 		text: __( 'Lead Collection & Form Builder', 'elementor' ),
+		englishText: 'Lead Collection & Form Builder',
 	},
 	{
 		plan: 'essential',
 		text: __( 'Dynamic Content', 'elementor' ),
+		englishText: 'Dynamic Content',
 	},
 	{
 		plan: 'advanced',
 		text: __( 'Popup Builder', 'elementor' ),
+		englishText: 'Popup Builder',
 	},
 	{
 		plan: 'advanced',
 		text: __( 'Custom Code & CSS', 'elementor' ),
+		englishText: 'Custom Code & CSS',
 	},
 	{
 		plan: 'essential',
 		text: __( 'Motion Effects & Animations', 'elementor' ),
+		englishText: 'Motion Effects & Animations',
 	},
 	{
 		plan: 'advanced',
 		text: __( 'Notes & Collaboration', 'elementor' ),
+		englishText: 'Notes & Collaboration',
 	},
 ];
 
@@ -50,34 +58,42 @@ const optionsWithOne = [
 	{
 		plan: 'essential',
 		text: __( 'Theme Builder', 'elementor' ),
+		englishText: 'Theme Builder',
 	},
 	{
 		plan: 'one',
 		text: __( 'AI for code, images, & layouts', 'elementor' ),
+		englishText: 'AI for code, images, & layouts',
 	},
 	{
 		plan: 'essential',
 		text: __( 'Lead Collection', 'elementor' ),
+		englishText: 'Lead Collection',
 	},
 	{
 		plan: 'one',
 		text: __( 'Image optimization', 'elementor' ),
+		englishText: 'Image optimization',
 	},
 	{
 		plan: 'advanced',
 		text: __( 'Custom Code & CSS', 'elementor' ),
+		englishText: 'Custom Code & CSS',
 	},
 	{
 		plan: 'one',
 		text: __( 'Accessibility scans and fixes', 'elementor' ),
+		englishText: 'Accessibility scans and fixes',
 	},
 	{
 		plan: 'one',
 		text: __( 'Email deliverability', 'elementor' ),
+		englishText: 'Email deliverability',
 	},
 	{
 		plan: 'advanced',
 		text: __( 'WooCommerce Builder', 'elementor' ),
+		englishText: 'WooCommerce Builder',
 	},
 ];
 

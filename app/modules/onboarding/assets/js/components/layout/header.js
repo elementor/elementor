@@ -22,6 +22,7 @@ export default function Header( props ) {
 			section: 'top bar',
 			element_name: 'close button',
 			outcome: 'exit onboarding',
+			english_text: 'Close',
 			includeFlowVariant: true,
 		} );
 	};

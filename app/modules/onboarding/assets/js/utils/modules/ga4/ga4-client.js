@@ -44,22 +44,15 @@ function generateUuid() {
 		return crypto.randomUUID();
 	}
 
-	let uuid = '';
+	const bytes = new Uint8Array( 16 );
+	crypto.getRandomValues( bytes );
 
-	for ( let i = 0; i < 36; i++ ) {
-		if ( 8 === i || 13 === i || 18 === i || 23 === i ) {
-			uuid += '-';
-		} else if ( 14 === i ) {
-			uuid += '4';
-		} else {
-			const random = Math.floor( Math.random() * 16 );
-			const value = 19 === i ? ( random % 4 ) + 8 : random;
+	bytes[ 6 ] = ( bytes[ 6 ] % 16 ) + 0x40;
+	bytes[ 8 ] = ( bytes[ 8 ] % 64 ) + 0x80;
 
-			uuid += value.toString( 16 );
-		}
-	}
+	const hex = Array.from( bytes, ( byte ) => byte.toString( 16 ).padStart( 2, '0' ) ).join( '' );
 
-	return uuid;
+	return `${ hex.slice( 0, 8 ) }-${ hex.slice( 8, 12 ) }-${ hex.slice( 12, 16 ) }-${ hex.slice( 16, 20 ) }-${ hex.slice( 20 ) }`;
 }
 
 function readMixpanelDeviceId() {

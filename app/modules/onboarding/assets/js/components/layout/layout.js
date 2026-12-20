@@ -98,7 +98,7 @@ export default function Layout( props ) {
 					section: 'top bar',
 					element_name: 'create account',
 					outcome: 'opening create account',
-					english_text: __( 'Create Account', 'elementor' ),
+					english_text: 'Create Account',
 					includeFlowVariant: true,
 				} );
 

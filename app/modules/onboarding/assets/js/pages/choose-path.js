@@ -73,8 +73,8 @@ export default function ChoosePath() {
 		OnboardingEventTracking.trackChoosePathHandoff( path, { transport: 'sendBeacon', send_immediately: true } );
 
 		const ga4Card = 'connect_ai_tool' === path
-			? { element_name: 'connect an ai tool', outcome: 'go to mcp page', english_text: __( 'Connect an AI tool', 'elementor' ) }
-			: { element_name: 'check agent readiness', outcome: 'go to agent readiness', english_text: __( 'Check Agent Readiness', 'elementor' ) };
+			? { element_name: 'connect an ai tool', outcome: 'go to mcp page', english_text: 'Connect an AI tool' }
+			: { element_name: 'check agent readiness', outcome: 'go to agent readiness', english_text: 'Check Agent Readiness' };
 
 		Ga4Tracker.trackClick( pageId, { type: 'cta', ...ga4Card, includeFlowVariant: true } );
 
@@ -141,7 +141,7 @@ export default function ChoosePath() {
 							type: 'cta',
 							element_name: 'continue setup',
 							outcome: Ga4Tracker.continueSetupOutcome( flowState ),
-							english_text: __( 'Continue setup', 'elementor' ),
+							english_text: 'Continue setup',
 							includeFlowVariant: true,
 						} );
 

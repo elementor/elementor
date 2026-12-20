@@ -53,6 +53,7 @@ export default function Account() {
 	if ( 'completed' !== state.steps[ pageId ] ) {
 		skipButton = {
 			text: accountScreen?.skipCtaLabel ?? __( 'Skip setup', 'elementor' ),
+			englishText: 'Skip setup',
 			action: () => {
 				OnboardingEventTracking.trackStepAction( 1, 'skip' );
 				OnboardingEventTracking.sendEventOrStore( 'SKIP', { currentStep: 1 } );
@@ -154,7 +155,7 @@ export default function Account() {
 				type: 'cta',
 				element_name: 'connect for free',
 				outcome: 'opening connect account',
-				english_text: actionButton.text,
+				english_text: 'Start setup',
 			} );
 
 			safeDispatchEvent(
@@ -261,7 +262,7 @@ export default function Account() {
 										type: 'ui',
 										element_name: 'sign in',
 										outcome: 'opening sign in',
-										english_text: accountScreen?.existingAccountLinkText ?? __( 'Click here to connect', 'elementor' ),
+										english_text: 'Click here to connect',
 									} );
 
 									safeDispatchEvent(

@@ -36,7 +36,7 @@ export default function GoodToGoContentA( { skipButton, backButton, pageId } ) {
 							type: 'cta',
 							element_name: 'edit blank canvas',
 							outcome: 'open elementor editor',
-							english_text: __( 'Edit a blank canvas with the Elementor Editor', 'elementor' ),
+							english_text: 'Edit a blank canvas with the Elementor Editor',
 						} );
 					} }
 				/>
@@ -54,7 +54,7 @@ export default function GoodToGoContentA( { skipButton, backButton, pageId } ) {
 								type: 'cta',
 								element_name: 'choose template',
 								outcome: 'go to template library',
-								english_text: __( 'Choose a professionally-designed template or import your own', 'elementor' ),
+								english_text: 'Choose a professionally-designed template or import your own',
 							} );
 
 							location.href = kitLibraryLink;

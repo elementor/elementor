@@ -40,7 +40,7 @@ export default function BackButton( { pageId, disabled = false } ) {
 			type: 'ui',
 			element_name: 'back',
 			outcome: Ga4Tracker.backOutcome( currentStep, state ),
-			english_text: __( 'Back', 'elementor' ),
+			english_text: 'Back',
 			includeFlowVariant: true,
 		} );
 

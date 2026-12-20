@@ -73,6 +73,8 @@ export default function HelloTheme() {
 			updateState( stateToUpdate );
 
 			goToNextScreen();
+
+			return;
 		}
 
 		OnboardingEventTracking.setupAllUpgradeButtons( state.currentStep );
@@ -215,7 +217,7 @@ export default function HelloTheme() {
 				type: 'cta',
 				element_name: 'continue with hello theme',
 				outcome: 'installing hello theme',
-				english_text: __( 'Continue with Hello Theme', 'elementor' ),
+				english_text: 'Continue with Hello Theme',
 			} );
 
 			if ( state.isHelloThemeInstalled && ! state.isHelloThemeActivated ) {

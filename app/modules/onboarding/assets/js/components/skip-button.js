@@ -22,10 +22,12 @@ export default function SkipButton( props ) {
 				navigate( 'onboarding/' + state.nextStep );
 			}
 		},
-		action = button.action || skipStep;
+		action = button.action || skipStep,
+		ga4EnglishText = button.englishText ?? 'Skip';
 
 	// Make sure the 'action' prop doesn't get printed on the button markup which causes an error.
 	delete button.action;
+	delete button.englishText;
 
 	// Handle both href and non-href skip buttons properly
 	button.onClick = ( event ) => {
@@ -43,7 +45,7 @@ export default function SkipButton( props ) {
 			type: 'ui',
 			element_name: 'skip',
 			outcome: Ga4Tracker.skipOutcome( state.currentStep, state ),
-			english_text: button.text,
+			english_text: ga4EnglishText,
 			includeFlowVariant: true,
 		} );
 

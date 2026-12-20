@@ -25,6 +25,7 @@ class Ga4_Proxy_REST_API {
 	const ROUTE = 'ga4';
 
 	const MAX_BODY_BYTES = 64 * KB_IN_BYTES;
+	const MAX_CLIENT_ID_LENGTH = 256;
 	const MAX_EVENTS = 25;
 
 	/**
@@ -72,12 +73,6 @@ class Ga4_Proxy_REST_API {
 	}
 
 	public function collect( \WP_REST_Request $request ): \WP_REST_Response {
-		// Dark gate: without a provisioned api_secret the feature is inert, so accept and drop
-		// rather than erroring - the browser should not care whether the secret exists yet.
-		if ( ! Module::can_send_ga4_events() ) {
-			return new \WP_REST_Response( null, 204 );
-		}
-
 		$body = $request->get_body();
 
 		if ( strlen( $body ) > self::MAX_BODY_BYTES ) {
@@ -93,7 +88,7 @@ class Ga4_Proxy_REST_API {
 		$client_id = isset( $payload['client_id'] ) ? (string) $payload['client_id'] : '';
 		$events = $payload['events'] ?? null;
 
-		if ( '' === $client_id || ! is_array( $events ) || empty( $events ) || count( $events ) > self::MAX_EVENTS ) {
+		if ( '' === $client_id || strlen( $client_id ) > self::MAX_CLIENT_ID_LENGTH || ! is_array( $events ) || empty( $events ) || count( $events ) > self::MAX_EVENTS ) {
 			return new \WP_REST_Response( null, 400 );
 		}
 
@@ -101,6 +96,12 @@ class Ga4_Proxy_REST_API {
 
 		if ( null === $sanitized ) {
 			return new \WP_REST_Response( null, 400 );
+		}
+
+		// Dark gate: without a provisioned api_secret the feature is inert, so accept and drop
+		// rather than erroring - the browser should not care whether the secret exists yet.
+		if ( ! Module::can_send_ga4_events() ) {
+			return new \WP_REST_Response( null, 204 );
 		}
 
 		Ga4_Measurement_Protocol_Client::send( $client_id, $sanitized, [
@@ -133,10 +134,18 @@ class Ga4_Proxy_REST_API {
 			}
 
 			$params = ( isset( $event['params'] ) && is_array( $event['params'] ) ) ? $event['params'] : [];
+			$allowed_params = array_intersect_key( $params, array_flip( self::ALLOWED_PARAMS ) );
+			$scalar_params = [];
+
+			foreach ( $allowed_params as $key => $value ) {
+				if ( is_scalar( $value ) ) {
+					$scalar_params[ $key ] = $value;
+				}
+			}
 
 			$sanitized[] = [
 				'name' => $name,
-				'params' => array_intersect_key( $params, array_flip( self::ALLOWED_PARAMS ) ),
+				'params' => $scalar_params,
 			];
 		}
 
@@ -144,14 +153,6 @@ class Ga4_Proxy_REST_API {
 	}
 
 	private function get_client_ip(): string {
-		$forwarded = Utils::get_super_global_value( $_SERVER, 'HTTP_X_FORWARDED_FOR' );
-
-		if ( $forwarded ) {
-			$parts = explode( ',', $forwarded );
-
-			return trim( $parts[0] );
-		}
-
 		return (string) Utils::get_super_global_value( $_SERVER, 'REMOTE_ADDR' );
 	}
 }

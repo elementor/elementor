@@ -110,7 +110,7 @@ export default function GoProPopover( props ) {
 				section: 'top bar',
 				element_name: 'upgrade',
 				outcome: 'go to pricing page',
-				english_text: getElProButton.text,
+				english_text: 'Upgrade Now',
 				includeFlowVariant: true,
 			} );
 

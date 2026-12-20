@@ -22,7 +22,7 @@ export default function AccountContentB( {
 			type: 'cta',
 			element_name: 'connect for free',
 			outcome: 'opening connect account',
-			english_text: __( 'Connect your account', 'elementor' ),
+			english_text: 'Connect your account',
 		} );
 	};
 

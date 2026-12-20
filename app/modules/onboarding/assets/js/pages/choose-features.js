@@ -21,6 +21,7 @@ export default function ChooseFeatures() {
 		},
 		[ selectedFeatures, setSelectedFeatures ] = useState( { one: [], essential: [], advanced: [] } ),
 		[ tierName, setTierName ] = useState( tiers.essential ),
+		[ tierKey, setTierKey ] = useState( 'essential' ),
 		pageId = 'chooseFeatures',
 		{ state: flowState } = useContext( OnboardingContext ),
 		nextStep = getNextStep( pageId, flowState ),
@@ -58,11 +59,11 @@ export default function ChooseFeatures() {
 					type: 'cta',
 					element_name: 'upgrade now',
 					outcome: 'go to pricing page',
-					english_text: actionButton.text,
-					level_1: tierName.toLowerCase(),
+					english_text: 'Upgrade Now',
+					level_1: tierKey,
 					additional_description: options
 						.filter( ( option ) => selectedTexts.includes( option.text ) )
-						.map( ( option ) => option.text.toLowerCase() )
+						.map( ( option ) => option.englishText.toLowerCase() )
 						.join( ', ' ),
 				} );
 
@@ -116,10 +117,13 @@ export default function ChooseFeatures() {
 	useEffect( () => {
 		if ( isEditorOneActive && selectedFeatures.one && selectedFeatures.one.length > 0 ) {
 			setTierName( tiers.one );
+			setTierKey( 'one' );
 		} else if ( selectedFeatures.advanced && selectedFeatures.advanced.length > 0 ) {
 			setTierName( tiers.advanced );
+			setTierKey( 'advanced' );
 		} else {
 			setTierName( tiers.essential );
+			setTierKey( 'essential' );
 		}
 	}, [ selectedFeatures, isEditorOneActive, tiers.one, tiers.advanced, tiers.essential ] );
 
@@ -169,8 +173,8 @@ export default function ChooseFeatures() {
 												type: 'ui',
 												element_name: 'feature checkbox',
 												outcome: checked ? 'select feature' : 'unselect feature',
-												english_text: option.text,
-												level_1: option.text.toLowerCase(),
+												english_text: option.englishText,
+												level_1: option.englishText.toLowerCase(),
 											} );
 										} }
 										id={ itemId }

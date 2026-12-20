@@ -139,6 +139,43 @@ class Test_Ga4_Proxy_REST_API extends Elementor_Test_Base {
 		$this->assertSame( 'element_click', $result[1]['name'] );
 	}
 
+	public function test_sanitize_strips_non_scalar_param_values() {
+		// Act
+		$result = $this->sanitize_events( [
+			[
+				'name' => 'element_click',
+				'params' => [
+					'element_name' => 'skip',
+					'step' => [ 'evil' => 'payload' ],
+					'english_text' => 'Skip',
+				],
+			],
+		] );
+
+		// Assert - non-scalar param values are dropped; scalar values remain.
+		$this->assertSame(
+			[ 'element_name' => 'skip', 'english_text' => 'Skip' ],
+			$result[0]['params']
+		);
+	}
+
+	public function test_collect_rejects_an_oversized_client_id() {
+		// Arrange
+		$this->act_as_admin();
+
+		$request = $this->valid_request();
+		$payload = json_decode( $request->get_body(), true );
+		$payload['client_id'] = str_repeat( 'a', 257 );
+		$request->set_body( wp_json_encode( $payload ) );
+
+		// Act
+		$response = $GLOBALS['wp_rest_server']->dispatch( $request );
+
+		// Assert
+		$this->assertEquals( 400, $response->get_status() );
+		$this->assertFalse( $this->request_sent );
+	}
+
 	public function test_sanitize_strips_params_outside_the_spec() {
 		// Act
 		$result = $this->sanitize_events( [
