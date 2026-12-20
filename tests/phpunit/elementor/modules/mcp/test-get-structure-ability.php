@@ -1221,6 +1221,7 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 	public function test_execute__uses_live_document_elements_when_provided() {
 		// Arrange
 		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
 		$saved_entry = [
 			'id' => 'entry1',
 			'elType' => 'e-menu-entry',
@@ -1241,15 +1242,15 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 				[ 'id' => 'sub1', 'elType' => 'e-menu-submenu', 'settings' => [], 'styles' => [], 'elements' => [] ],
 			],
 		];
-		$this->mock_document_with_elements( 123, [ $saved_entry ] );
+		$this->mock_document_with_elements( $post_id, [ $saved_entry ] );
 
 		// Act
 		$full = $this->ability->execute( [
-			'post_id' => 123,
+			'post_id' => $post_id,
 			'document_elements' => [ $live_entry ],
 		] );
 		$scoped = $this->ability->execute( [
-			'post_id' => 123,
+			'post_id' => $post_id,
 			'element_id' => 'entry1',
 			'include_content' => true,
 			'document_elements' => [ $live_entry ],
@@ -1257,6 +1258,8 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertIsArray( $full );
+		$this->assertFalse( $full['staged'] );
+		$this->assertArrayNotHasKey( 'llm_instructions', $full );
 		$this->assertTrue( $full['elements'][0]['submenu'] );
 		$this->assertSame( [ 'item1', 'trig1', 'sub1' ], array_column( $full['elements'][0]['elements'], 'id' ) );
 
@@ -1268,17 +1271,40 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 	public function test_execute__uses_empty_live_document_elements_without_falling_back_to_saved() {
 		// Arrange
 		$this->act_as_admin();
-		$this->mock_document_with_elements( 123, [ $this->make_atomic_widget( 'saved1', 'e-heading', [] ) ] );
+		$post_id = $this->factory()->post->create();
+		$this->mock_document_with_elements( $post_id, [ $this->make_atomic_widget( 'saved1', 'e-heading', [] ) ] );
 
 		// Act
 		$result = $this->ability->execute( [
-			'post_id' => 123,
+			'post_id' => $post_id,
 			'document_elements' => [],
 		] );
 
 		// Assert
 		$this->assertIsArray( $result );
 		$this->assertSame( [], $result['elements'] );
+	}
+
+	public function test_execute__reports_not_staged_when_reading_live_document_elements() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_document_with_elements( 'publish', [ $this->make_atomic_widget( 'live1', 'e-heading', [] ) ] );
+		$this->backdate_post( $post_id );
+		Plugin::$instance->documents->get( $post_id, false )
+			->get_autosave( 0, true )
+			->save( [ 'elements' => [ $this->make_atomic_widget( 'staged1', 'e-heading', [] ) ] ] );
+
+		// Act
+		$result = $this->ability->execute( [
+			'post_id' => $post_id,
+			'document_elements' => [ $this->make_atomic_widget( 'editor1', 'e-heading', [] ) ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result );
+		$this->assertSame( [ 'editor1' ], array_column( $result['elements'], 'id' ) );
+		$this->assertFalse( $result['staged'] );
+		$this->assertArrayNotHasKey( 'llm_instructions', $result );
 	}
 
 	private function create_document_with_elements( string $post_status, array $elements ): int {
