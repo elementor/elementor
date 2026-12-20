@@ -1,3 +1,5 @@
+import { type HttpResponse } from '@elementor/http-client';
+
 import { unwrapMcpProxyResponse } from '../unwrap-mcp-proxy-response';
 
 describe( 'unwrapMcpProxyResponse', () => {
@@ -14,7 +16,7 @@ describe( 'unwrapMcpProxyResponse', () => {
 
 	it( 'throws an actionable error when response is a non-JSON string', () => {
 		// Arrange
-		const response = '<!DOCTYPE html><html></html>';
+		const response = '<!DOCTYPE html><html></html>' as unknown as HttpResponse< unknown >;
 
 		// Act & Assert
 		expect( () => unwrapMcpProxyResponse( response, 'get-page-structure' ) ).toThrow(
@@ -24,7 +26,7 @@ describe( 'unwrapMcpProxyResponse', () => {
 
 	it( 'throws an actionable error when response envelope is missing data', () => {
 		// Arrange
-		const response = { meta: {} };
+		const response = { meta: {} } as unknown as HttpResponse< unknown >;
 
 		// Act & Assert
 		expect( () => unwrapMcpProxyResponse( response, 'build-composition' ) ).toThrow(

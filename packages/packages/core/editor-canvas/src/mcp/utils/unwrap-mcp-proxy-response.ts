@@ -1,11 +1,13 @@
 import { type HttpResponse } from '@elementor/http-client';
 
-export function unwrapMcpProxyResponse< T >( response: HttpResponse< T > | unknown, operation: string ): T {
-	if ( response && typeof response === 'object' && 'data' in response && response.data !== undefined ) {
-		return ( response as HttpResponse< T > ).data;
+export function unwrapMcpProxyResponse< T >( response: HttpResponse< T >, operation: string ): T {
+	const value: unknown = response;
+
+	if ( value && typeof value === 'object' && 'data' in value && value.data !== undefined ) {
+		return ( value as HttpResponse< T > ).data;
 	}
 
-	const responseType = typeof response;
+	const responseType = typeof value;
 	throw new Error(
 		`Unexpected response from mcp-proxy for ${ operation } (expected JSON envelope with data, received ${ responseType }).`
 	);
