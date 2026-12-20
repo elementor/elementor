@@ -485,4 +485,93 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 		await expect( nav.locator( 'ul > li' ) ).toHaveText( [ 'Home', 'About', 'Contact', 'Menu item' ] );
 		await expect( nav ).toHaveScreenshot( 'menu-frontend-after-edits.png' );
 	} );
+
+	test( 'Collapsed overlay menu scrolls within short viewport and locks page scroll', async () => {
+		// Arrange
+		await addMenu();
+		await editor.publishAndViewPage();
+		await editor.waitForFrontendFonts();
+		await editor.page.setViewportSize( { width: 700, height: 500 } );
+
+		await editor.page.evaluate( () => {
+			const nav = document.querySelector( 'nav.e-menu' ) as HTMLElement;
+			const header = nav.parentElement as HTMLElement;
+			const root = document.querySelector( '.elementor' ) as HTMLElement;
+
+			header.style.position = 'sticky';
+			header.style.top = '0';
+			header.style.zIndex = '100';
+
+			const tallBody = document.createElement( 'div' );
+			tallBody.style.height = '2500px';
+			root.appendChild( tallBody );
+
+			const firstEntry = nav.querySelector( ':scope > ul > li' ) as HTMLElement;
+			const tallPanel = document.createElement( 'div' );
+			tallPanel.style.height = '450px';
+			firstEntry.appendChild( tallPanel );
+		} );
+
+		const nav = editor.page.locator( 'nav.e-menu' ).first();
+		const toggle = nav.locator( ':scope > button[type="button"]' );
+		const items = nav.locator( ':scope > ul' );
+
+		// Act
+		await toggle.click();
+		await expect( items ).toBeVisible();
+
+		// Assert — panel is clamped to viewport and locks page scroll
+		const beforeWheel = await editor.page.evaluate( () => {
+			const ul = document.querySelector( 'nav.e-menu > ul' ) as HTMLElement;
+			const lastLi = ul.querySelector( ':scope > li:last-child' ) as HTMLElement;
+			const rect = ul.getBoundingClientRect();
+
+			return {
+				htmlOverflow: document.documentElement.style.overflow,
+				ulBottom: Math.round( rect.bottom ),
+				ulCenter: { x: Math.round( rect.x + ( rect.width / 2 ) ), y: Math.round( rect.y + ( rect.height / 2 ) ) },
+				lastBottom: Math.round( lastLi.getBoundingClientRect().bottom ),
+			};
+		} );
+
+		expect( beforeWheel.htmlOverflow ).toBe( 'hidden' );
+		expect( beforeWheel.ulBottom ).toBeLessThanOrEqual( 500 );
+		expect( beforeWheel.lastBottom ).toBeGreaterThan( 500 );
+
+		// Act — wheel inside the overlay panel
+		await editor.page.mouse.move( beforeWheel.ulCenter.x, beforeWheel.ulCenter.y );
+		await editor.page.mouse.wheel( 0, 800 );
+
+		// Assert — panel scrolls to reveal the last item while page stays pinned
+		await expect.poll( () => editor.page.evaluate( () => ( {
+			scrollTop: Math.round( ( document.querySelector( 'nav.e-menu > ul' ) as HTMLElement ).scrollTop ),
+			lastBottom: Math.round( ( document.querySelector( 'nav.e-menu > ul > li:last-child' ) as HTMLElement ).getBoundingClientRect().bottom ),
+			pageY: Math.round( window.scrollY ),
+		} ) ) ).toEqual( expect.objectContaining( { pageY: 0 } ) );
+
+		const afterWheel = await editor.page.evaluate( () => ( {
+			scrollTop: Math.round( ( document.querySelector( 'nav.e-menu > ul' ) as HTMLElement ).scrollTop ),
+			lastBottom: Math.round( ( document.querySelector( 'nav.e-menu > ul > li:last-child' ) as HTMLElement ).getBoundingClientRect().bottom ),
+		} ) );
+
+		expect( afterWheel.scrollTop ).toBeGreaterThan( 0 );
+		expect( afterWheel.lastBottom ).toBeLessThanOrEqual( 500 );
+
+		// Act — resize shorter while open
+		await editor.page.setViewportSize( { width: 700, height: 320 } );
+
+		// Assert — panel re-clamps to shorter viewport
+		await expect.poll( () => editor.page.evaluate( () =>
+			Math.round( ( document.querySelector( 'nav.e-menu > ul' ) as HTMLElement ).getBoundingClientRect().bottom ),
+		) ).toBeLessThanOrEqual( 320 );
+
+		// Act — resize past collapse breakpoint while open
+		await editor.page.setViewportSize( { width: 1400, height: 500 } );
+
+		// Assert — scroll lock and offset variable are released
+		await expect.poll( () => editor.page.evaluate( () => ( {
+			htmlOverflow: document.documentElement.style.overflow,
+			topVar: ( document.querySelector( 'nav.e-menu' ) as HTMLElement ).style.getPropertyValue( '--e-menu-items-top' ),
+		} ) ) ).toEqual( { htmlOverflow: '', topVar: '' } );
+	} );
 } );
