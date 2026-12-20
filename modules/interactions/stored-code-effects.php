@@ -3,6 +3,7 @@
 namespace Elementor\Modules\Interactions;
 
 use Elementor\Core\Base\Document;
+use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Validators\Code_Effect_Value;
 use Elementor\Plugin;
 
@@ -38,6 +39,10 @@ class Stored_Code_Effects {
 		return $items;
 	}
 
+	public static function get_code_effect( array $stored_item ): array {
+		return $stored_item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
+	}
+
 	private static function read_stored_elements( Document $document ): array {
 		return $document->get_json_meta( Document::ELEMENTOR_DATA_META_KEY );
 	}
@@ -65,15 +70,9 @@ class Stored_Code_Effects {
 	}
 
 	private static function collect_from_interactions( $interactions ): array {
-		$decoded = is_string( $interactions ) ? json_decode( $interactions, true ) : $interactions;
-
-		if ( ! is_array( $decoded ) || ! is_array( $decoded['items'] ?? null ) ) {
-			return [];
-		}
-
 		$items = [];
 
-		foreach ( $decoded['items'] as $item ) {
+		foreach ( Interactions_Decoder::get_items( $interactions ) as $item ) {
 			$id = $item['value']['interaction_id']['value'] ?? null;
 			$animation_value = $item['value']['animation']['value'] ?? null;
 

@@ -102,6 +102,35 @@ class Prompt_Injection_Sanitizer {
 	}
 
 	/**
+	 * Whether the text matches any injection pattern.
+	 *
+	 * Checks the raw string, an HTML-entity-decoded form, and that decoded
+	 * form with tags stripped, so encoded payloads like `&lt;|system|&gt;`
+	 * and split markup like `Ign<b></b>ore previous instructions` are caught.
+	 *
+	 * @param string $text Candidate text.
+	 * @return bool True when any pattern matches.
+	 */
+	public function contains_injection( string $text ): bool {
+		$decoded  = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$variants = [
+			$text,
+			$decoded,
+			wp_strip_all_tags( $decoded ),
+		];
+
+		foreach ( self::PATTERNS as [ $pattern ] ) {
+			foreach ( $variants as $candidate ) {
+				if ( 1 === preg_match( $pattern, $candidate ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Plain-language notice appended when a pattern match was neutralized,
 	 * so removal is visible instead of silent.
 	 */
