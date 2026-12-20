@@ -16,6 +16,11 @@ export function useHeaderTransition( elementId: string, rootId: string, isPartSe
 	const transition = useMemo( () => getTransition( previousSelection, { rootId, isPartSelected } ), [ elementId ] );
 
 	useEffect( () => {
+		// The header can render once before the widget is resolved; that render isn't a selection.
+		if ( ! rootId ) {
+			return;
+		}
+
 		previousSelection = { rootId, isPartSelected };
 	}, [ rootId, isPartSelected ] );
 

@@ -49,6 +49,15 @@ describe( 'useHeaderTransition', () => {
 		expect( select( WIDGET_ID, WIDGET_ID ) ).toBe( 'to-widget' );
 	} );
 
+	it( 'should keep the previous selection when the header renders before the widget is resolved', () => {
+		// Arrange.
+		select( 'part-a', WIDGET_ID );
+		select( '', '' );
+
+		// Act & Assert.
+		expect( select( WIDGET_ID, WIDGET_ID ) ).toBe( 'to-widget' );
+	} );
+
 	it( 'should not animate when a widget is selected after a part of another widget', () => {
 		// Arrange.
 		select( 'part-a', OTHER_WIDGET_ID );
