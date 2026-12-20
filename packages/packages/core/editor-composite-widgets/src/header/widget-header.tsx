@@ -32,21 +32,21 @@ const widgetNameDropsIn = keyframes`
 	to { opacity: 1; transform: none; }
 `;
 
-const ANIMATIONS: Record<Exclude<HeaderTransition, null>, Record<string, string>> = {
+const ANIMATIONS: Record< Exclude< HeaderTransition, null >, Record< string, string > > = {
 	'to-part': {
-		widgetName: `${widgetNameMovesUp} 300ms ${EASING}`,
-		partName: `${partNameSlidesIn} 260ms ${EASING} 120ms backwards`,
+		widgetName: `${ widgetNameMovesUp } 300ms ${ EASING }`,
+		partName: `${ partNameSlidesIn } 260ms ${ EASING } 120ms backwards`,
 	},
 	'to-widget': {
-		title: `${widgetNameDropsIn} 300ms ${EASING}`,
-		icon: `${widgetNameDropsIn} 300ms ${EASING}`,
+		title: `${ widgetNameDropsIn } 300ms ${ EASING }`,
+		icon: `${ widgetNameDropsIn } 300ms ${ EASING }`,
 	},
 };
 
-function animate(transition: HeaderTransition, part: string): SxProps<Theme> {
-	const animation = transition ? ANIMATIONS[transition][part] : undefined;
+function animate( transition: HeaderTransition, part: string ): SxProps< Theme > {
+	const animation = transition ? ANIMATIONS[ transition ][ part ] : undefined;
 
-	if (!animation) {
+	if ( ! animation ) {
 		return {};
 	}
 
@@ -60,62 +60,82 @@ function animate(transition: HeaderTransition, part: string): SxProps<Theme> {
 export function WidgetHeader() {
 	const sidebarChrome = isEditorExperienceEnabled();
 	const { element, elementType } = useSelectedElementSettings();
-	const container = element ? getContainer(element.id) : null;
-	const root = container ? findOwnerWidgetRoot(container) : null;
-	const isPartSelected = !!root && !!container && root.id !== container.id;
-	const transition = useHeaderTransition(container?.id ?? '', root?.id ?? '', isPartSelected);
+	const container = element ? getContainer( element.id ) : null;
+	const root = container ? findOwnerWidgetRoot( container ) : null;
+	const isPartSelected = !! root && !! container && root.id !== container.id;
+	const transition = useHeaderTransition( container?.id ?? '', root?.id ?? '', isPartSelected );
 
-	if (!container || !root || !elementType) {
+	if ( ! container || ! root || ! elementType ) {
 		return null;
 	}
 
-	const rootTitle = getWidgetRootTitle(root.model) ?? elementType.title;
+	const rootTitle = getWidgetRootTitle( root.model ) ?? elementType.title;
 	const sx = sidebarChrome ? undefined : { px: PANEL_HEADER_INSET_X };
 
-	if (!isPartSelected) {
+	if ( ! isPartSelected ) {
 		return (
-			<Stack key={container.id} direction="row" alignItems="center" gap={1} minWidth={0} flexGrow={1} sx={sx}>
-				<Stack sx={{ color: 'text.tertiary', flexShrink: 0, ...animate(transition, 'icon') }}>
+			<Stack
+				key={ container.id }
+				direction="row"
+				alignItems="center"
+				gap={ 1 }
+				minWidth={ 0 }
+				flexGrow={ 1 }
+				sx={ sx }
+			>
+				<Stack sx={ { color: 'text.tertiary', flexShrink: 0, ...animate( transition, 'icon' ) } }>
 					<CompositeWidgetsEicon />
 				</Stack>
-				<EllipsisWithTooltip title={rootTitle} as={PanelHeaderTitle} sx={animate(transition, 'title')} />
+				<EllipsisWithTooltip
+					title={ rootTitle }
+					as={ PanelHeaderTitle }
+					sx={ animate( transition, 'title' ) }
+				/>
 			</Stack>
 		);
 	}
 
 	/* translators: %s: Composite widget title. */
-	const selectRootLabel = __('Select %s', 'elementor').replace('%s', rootTitle);
+	const selectRootLabel = __( 'Select %s', 'elementor' ).replace( '%s', rootTitle );
 
 	return (
-		<Stack key={container.id} direction="row" alignItems="center" gap={1} minWidth={0} flexGrow={1} sx={sx}>
-			<Stack sx={{ color: 'text.tertiary', flexShrink: 0 }}>
+		<Stack
+			key={ container.id }
+			direction="row"
+			alignItems="center"
+			gap={ 1 }
+			minWidth={ 0 }
+			flexGrow={ 1 }
+			sx={ sx }
+		>
+			<Stack sx={ { color: 'text.tertiary', flexShrink: 0 } }>
 				<CompositeWidgetsEicon />
 			</Stack>
-			<Stack minWidth={0} alignItems="flex-start">
+			<Stack minWidth={ 0 } alignItems="flex-start">
 				<ButtonBase
-					onClick={() => selectElement(root.id)}
-					aria-label={selectRootLabel}
-					sx={{
+					onClick={ () => selectElement( root.id ) }
+					aria-label={ selectRootLabel }
+					sx={ {
 						minWidth: 0,
 						maxWidth: '100%',
 						color: 'text.secondary',
 						transition: 'color 150ms ease',
 						'&:hover, &:focus-visible': { color: 'text.primary' },
-						...animate(transition, 'widgetName'),
-					}}
+						...animate( transition, 'widgetName' ),
+					} }
 				>
 					<EllipsisWithTooltip
-						title={rootTitle}
-						as={Typography}
+						title={ rootTitle }
+						as={ Typography }
 						variant="caption"
 						color="inherit"
-						sx={{ lineHeight: '16px' }}
+						sx={ { lineHeight: '16px' } }
 					/>
 				</ButtonBase>
 				<EllipsisWithTooltip
-					title={getUserTitle(container.model) ?? elementType.title}
-					as={PanelHeaderTitle}
-					sx={{ maxWidth: '100%', ...animate(transition, 'partName') }}
+					title={ getUserTitle( container.model ) ?? elementType.title }
+					as={ PanelHeaderTitle }
+					sx={ { maxWidth: '100%', ...animate( transition, 'partName' ) } }
 				/>
 			</Stack>
 		</Stack>
