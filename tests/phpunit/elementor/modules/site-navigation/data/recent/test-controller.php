@@ -10,7 +10,6 @@ use Elementor\Modules\SiteNavigation\Module;
 use Elementor\Plugin;
 use Elementor\TemplateLibrary\Source_Local;
 use ElementorEditorTesting\Elementor_Test_Base;
-use Elementor\Core\Experiments\Manager as Experiments_Manager;
 
 class Test_Controller extends Elementor_Test_Base {
 
@@ -23,30 +22,10 @@ class Test_Controller extends Elementor_Test_Base {
 	const ADD_NEW_POST_ENDPOINT = '/site-navigation/add-new-post';
 	const DUPLICATE_POST_ENDPOINT = '/site-navigation/duplicate-post';
 
-	private $original_experiment_default_state;
-
 	public function setUp(): void {
 		parent::setUp();
 
 		$this->module = new Module();
-
-		$this->original_experiment_default_state = Plugin::$instance->experiments
-			->get_features( $this->module::PAGES_PANEL_EXPERIMENT_NAME )['default'];
-
-		Plugin::$instance->experiments->set_feature_default_state(
-			$this->module::PAGES_PANEL_EXPERIMENT_NAME,
-			Experiments_Manager::STATE_ACTIVE
-		);
-
-	}
-
-	public function tearDown(): void {
-		parent::tearDown();
-
-		Plugin::$instance->experiments->set_feature_default_state(
-			$this->module::PAGES_PANEL_EXPERIMENT_NAME,
-			$this->original_experiment_default_state
-		);
 	}
 
 	/**

@@ -7,7 +7,6 @@ import { init } from '../init';
 jest.mock( '../env', () => ( {
 	env: {
 		can_access_site_content_panel: true,
-		is_pages_panel_active: true,
 	},
 } ) );
 
@@ -40,13 +39,12 @@ describe( 'editor-site-navigation init', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
 		const { env } = jest.requireMock( '../env' ) as {
-			env: { can_access_site_content_panel: boolean; is_pages_panel_active: boolean };
+			env: { can_access_site_content_panel: boolean };
 		};
-		env.is_pages_panel_active = true;
 		env.can_access_site_content_panel = true;
 	} );
 
-	it( 'registers the panel and toggle when the pages panel is active and the user can access it', () => {
+	it( 'registers the panel and toggle when the user can access it', () => {
 		init();
 
 		expect( injectIntoPageIndication ).toHaveBeenCalled();
@@ -68,16 +66,5 @@ describe( 'editor-site-navigation init', () => {
 		expect( registerPanel ).not.toHaveBeenCalled();
 		expect( toolsMenu.registerToggleAction ).not.toHaveBeenCalled();
 		expect( sidebarTools.registerToggleAction ).not.toHaveBeenCalled();
-	} );
-
-	it( 'does not register the panel when the pages panel experiment is off', () => {
-		const { env } = jest.requireMock( '../env' ) as {
-			env: { is_pages_panel_active: boolean };
-		};
-		env.is_pages_panel_active = false;
-
-		init();
-
-		expect( registerPanel ).not.toHaveBeenCalled();
 	} );
 } );
