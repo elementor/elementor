@@ -1278,7 +1278,7 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 						'widgetType' => 'e-heading',
 						'settings' => [
 							'title' => [
-								'$$type' => 'string',
+								'$$type' => 'escaped-html',
 								'value' => 'Live V4 Heading',
 							],
 						],
@@ -1337,7 +1337,7 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 						'widgetType' => 'e-heading',
 						'settings' => [
 							'title' => [
-								'$$type' => 'string',
+								'$$type' => 'escaped-html',
 								'value' => 'Live Unsaved Heading',
 							],
 						],
