@@ -6,6 +6,7 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
+use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
@@ -393,6 +394,7 @@ class Test_Module extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
+		delete_option( Compiled_Definitions_Cache::OPTION_NAME );
 		$this->original_atomic_panel_default = Plugin::$instance->experiments->get_features( Editor_Experience_Module::EXPERIMENT_NAME )['default'];
 		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, Experiments_Manager::STATE_INACTIVE );
 	}
@@ -408,7 +410,7 @@ class Test_Module extends Elementor_Test_Base {
 
 	private function given_filter_answer( string $filter, ?bool $answer ): void {
 		if ( null !== $answer ) {
-			add_filter( $filter, fn () => $answer );
+			add_filter( $filter, fn ( bool $default, array $definition ) => Widget_Definition::SOURCE_SITE === $definition['source'] ? $answer : $default, 10, 2 );
 		}
 	}
 
