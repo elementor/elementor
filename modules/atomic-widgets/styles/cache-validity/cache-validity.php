@@ -77,4 +77,26 @@ class Cache_Validity {
 
 		return $cache_item->get( $keys );
 	}
+
+	public function batch( callable $callback ): void {
+		$this->begin_batch();
+
+		try {
+			$callback();
+		} finally {
+			$this->end_batch();
+		}
+	}
+
+	public function begin_batch(): void {
+		Cache_Validity_Batch::begin();
+	}
+
+	public function end_batch(): void {
+		Cache_Validity_Batch::end();
+	}
+
+	public function flush(): void {
+		Cache_Validity_Batch::flush();
+	}
 }
