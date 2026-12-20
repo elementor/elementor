@@ -337,7 +337,7 @@ describe( 'Regenerate local style IDs', () => {
 			expect( secondRedoModel ).toEqual( firstRedoModel );
 		} );
 
-		it( 'should regenerate nested child style IDs before logging history on forkLocalStyleIds and disable it on redo', () => {
+		it( 'should regenerate nested child style IDs before logging history on beforeHistory and disable it on redo', () => {
 			// Arrange
 			const importedWrapper = createContainer( {
 				widgetType: 'e-div-block',
@@ -369,7 +369,7 @@ describe( 'Regenerate local style IDs', () => {
 			createCommand.apply( {
 				container: parentContainer,
 				model: importedWrapper.model.toJSON(),
-				options: { at: 0, forkLocalStyleIds: true },
+				options: { at: 0, beforeHistory: true },
 			} );
 
 			const subAddItem = loggedSubItems[ 0 ];
@@ -380,7 +380,7 @@ describe( 'Regenerate local style IDs', () => {
 			const restoredModel = redoCall[ 1 ].model;
 
 			// Assert
-			expect( redoCall[ 1 ].options.forkLocalStyleIds ).toBe( false );
+			expect( redoCall[ 1 ].options.beforeHistory ).toBe( false );
 			expect( restoredModel.settings.classes ).toEqual( createMockClassesPropValue( [ 'g-wrapper-class' ] ) );
 			expect( restoredModel.elements[ 0 ].styles ).toEqual( createMockStyle( 'e-import-child-1' ) );
 			expect( restoredModel.elements[ 0 ].settings.classes ).toEqual(
@@ -409,7 +409,7 @@ describe( 'Regenerate local style IDs', () => {
 			createCommand.apply( {
 				container: parentContainer,
 				model: element.model.toJSON(),
-				options: { at: 0, clone: false, forkLocalStyleIds: false },
+				options: { at: 0, clone: false, beforeHistory: false },
 			} );
 
 			// Assert
@@ -420,7 +420,7 @@ describe( 'Regenerate local style IDs', () => {
 			);
 		} );
 
-		it( 'should pass forkLocalStyleIds from Import command without mutating caller options', () => {
+		it( 'should pass beforeHistory from Import command without mutating caller options', () => {
 			// Arrange
 			const importCommand = new ImportCommand();
 			const parentContainer = {
@@ -445,12 +445,12 @@ describe( 'Regenerate local style IDs', () => {
 			expect( global.$e.run ).toHaveBeenNthCalledWith( 1, 'document/elements/create', {
 				container: parentContainer,
 				model: modelA,
-				options: { edit: false, at: 2, forkLocalStyleIds: true },
+				options: { edit: false, at: 2, beforeHistory: true },
 			} );
 			expect( global.$e.run ).toHaveBeenNthCalledWith( 2, 'document/elements/create', {
 				container: parentContainer,
 				model: modelB,
-				options: { edit: false, at: 3, forkLocalStyleIds: true },
+				options: { edit: false, at: 3, beforeHistory: true },
 			} );
 			expect( callerOptions ).toEqual( { edit: false } );
 		} );
