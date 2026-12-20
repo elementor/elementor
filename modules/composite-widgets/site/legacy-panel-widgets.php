@@ -74,8 +74,12 @@ class Legacy_Panel_Widgets {
 		$elements_manager->add_category( self::CATEGORY, self::get_category() );
 	}
 
+	/**
+	 * In-progress widgets are built and changed through MCP only, so they get no tile until they're published.
+	 */
 	private static function is_listed( array $definition ): bool {
-		return empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
+		return empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] )
+			&& Widgets_Definitions_Registry::STAGE_IN_PROGRESS !== Widgets_Definitions_Registry::get_stage( $definition );
 	}
 
 	private static function is_site_widget( array $definition ): bool {

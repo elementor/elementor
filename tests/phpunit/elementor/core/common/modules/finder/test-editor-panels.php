@@ -3,7 +3,6 @@ namespace Elementor\Tests\Phpunit\Elementor\Core\Common\Modules\Finder;
 
 use Elementor\Core\Common\Modules\Finder\Categories\Editor_Panels;
 use Elementor\Modules\EditorExperience\Module as EditorExperienceModule;
-use Elementor\Modules\SiteNavigation\Module as SiteNavigationModule;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -38,7 +37,6 @@ class Test_Editor_Panels extends Elementor_Test_Base {
 	public function test_get_category_items__returns_empty_outside_edit_mode() {
 		// Arrange
 		Plugin::$instance->editor->set_edit_mode( false );
-		$this->set_experiment_state( SiteNavigationModule::PAGES_PANEL_EXPERIMENT_NAME, true );
 
 		// Act
 		$items = ( new Editor_Panels() )->get_category_items();
@@ -47,10 +45,10 @@ class Test_Editor_Panels extends Elementor_Test_Base {
 		$this->assertSame( [], $items );
 	}
 
-	public function test_get_category_items__omits_site_content_when_pages_panel_is_inactive() {
+	public function test_get_category_items__omits_site_content_when_the_user_cannot_edit_pages_or_posts() {
 		// Arrange
+		$this->act_as_subscriber();
 		Plugin::$instance->editor->set_edit_mode( true );
-		$this->set_experiment_state( SiteNavigationModule::PAGES_PANEL_EXPERIMENT_NAME, false );
 
 		// Act
 		$items = ( new Editor_Panels() )->get_category_items();
@@ -59,10 +57,9 @@ class Test_Editor_Panels extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'site-content', $items );
 	}
 
-	public function test_get_category_items__includes_site_content_when_pages_panel_is_active() {
+	public function test_get_category_items__includes_site_content() {
 		// Arrange
 		Plugin::$instance->editor->set_edit_mode( true );
-		$this->set_experiment_state( SiteNavigationModule::PAGES_PANEL_EXPERIMENT_NAME, true );
 
 		// Act
 		$items = ( new Editor_Panels() )->get_category_items();
