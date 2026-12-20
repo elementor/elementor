@@ -132,6 +132,7 @@ export type CompositeWidgetDefinition = {
 	archived?: boolean;
 	insertable?: boolean;
 	parts_editable?: boolean;
+	stage: 'in_progress' | 'published';
 };
 
 export type CompositeWidgetDefinitions = Record< string, CompositeWidgetDefinition >;

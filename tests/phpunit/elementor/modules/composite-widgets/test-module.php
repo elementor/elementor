@@ -44,9 +44,10 @@ class Test_Module extends Elementor_Test_Base {
 		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY ] ) );
 
 		$this->assertSame(
-			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY, Module::PARTS_EDITABLE_KEY ] ),
+			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY, Module::PARTS_EDITABLE_KEY, Widgets_Definitions_Registry::STAGE_KEY ] ),
 			array_keys( $icon_button )
 		);
+		$this->assertSame( Widgets_Definitions_Registry::STAGE_PUBLISHED, $icon_button[ Widgets_Definitions_Registry::STAGE_KEY ] );
 		$this->assertSame( Icon_Button::KEYWORDS, $icon_button[ Module::EDITOR_KEYWORDS_KEY ] );
 		$this->assertSame(
 			'e-w-elementor_icon-button__root--icon_position--left',
@@ -175,6 +176,20 @@ class Test_Module extends Elementor_Test_Base {
 		$definition = $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ];
 		$this->assertTrue( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
 		$this->assertFalse( $definition[ Module::INSERTABLE_KEY ] );
+	}
+
+	public function test_editor_settings__flag_in_progress_site_widgets_and_keep_them_insertable() {
+		// Arrange.
+		$this->register_site_widget( false, true );
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$definition = $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ];
+		$this->assertSame( Widgets_Definitions_Registry::STAGE_IN_PROGRESS, $definition[ Widgets_Definitions_Registry::STAGE_KEY ] );
+		$this->assertTrue( $definition[ Module::INSERTABLE_KEY ] );
 	}
 
 	/**
@@ -412,9 +427,9 @@ class Test_Module extends Elementor_Test_Base {
 		return (string) ob_get_clean();
 	}
 
-	private function register_site_widget( bool $is_archived = false ): void {
-		add_action( Module::REGISTER_SITE_HOOK, function ( Site_Definitions_Registrar $registrar ) use ( $is_archived ) {
-			$registrar->register( Site_Definition_Fixture::definition(), $is_archived );
+	private function register_site_widget( bool $is_archived = false, bool $is_in_progress = false ): void {
+		add_action( Module::REGISTER_SITE_HOOK, function ( Site_Definitions_Registrar $registrar ) use ( $is_archived, $is_in_progress ) {
+			$registrar->register( Site_Definition_Fixture::definition(), $is_archived, $is_in_progress );
 		} );
 	}
 
