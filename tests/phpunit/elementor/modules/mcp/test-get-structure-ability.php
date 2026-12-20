@@ -1254,6 +1254,133 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		return $element;
 	}
 
+	public function test_execute__uses_document_elements_over_saved_document_for_v3_and_v4_elements() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+		$saved_elements = [
+			[
+				'id' => 'saved-el',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'elements' => [],
+			],
+		];
+		$live_elements = [
+			[
+				'id' => 'unsaved-v4',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'unsaved-v4-heading',
+						'elType' => 'widget',
+						'widgetType' => 'e-heading',
+						'settings' => [
+							'title' => [
+								'$$type' => 'string',
+								'value' => 'Live V4 Heading',
+							],
+						],
+						'elements' => [],
+					],
+				],
+			],
+			[
+				'id' => 'unsaved-v3-container',
+				'elType' => 'container',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'unsaved-v3-heading',
+						'elType' => 'widget',
+						'widgetType' => 'heading',
+						'settings' => [
+							'title' => 'Live V3 Heading',
+						],
+						'elements' => [],
+					],
+				],
+			],
+		];
+		$this->mock_document_with_elements( $post_id, $saved_elements );
+
+		// Act
+		$result = $this->ability->execute( [
+			'post_id' => $post_id,
+			'document_elements' => $live_elements,
+		] );
+
+		// Assert
+		$this->assertIsArray( $result );
+		$this->assertCount( 2, $result['elements'] );
+		$this->assertSame( 'unsaved-v4', $result['elements'][0]['id'] );
+		$this->assertSame( 'unsaved-v4-heading', $result['elements'][0]['elements'][0]['id'] );
+		$this->assertSame( 'unsaved-v3-container', $result['elements'][1]['id'] );
+		$this->assertSame( 'unsaved-v3-heading', $result['elements'][1]['elements'][0]['id'] );
+	}
+
+	public function test_execute__finds_unsaved_element_by_element_id_with_include_content() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+		$this->mock_document_with_elements( $post_id, [] );
+		$live_elements = [
+			[
+				'id' => 'unsaved-v4',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'unsaved-v4-heading',
+						'elType' => 'widget',
+						'widgetType' => 'e-heading',
+						'settings' => [
+							'title' => [
+								'$$type' => 'string',
+								'value' => 'Live Unsaved Heading',
+							],
+						],
+						'elements' => [],
+					],
+				],
+			],
+		];
+
+		// Act
+		$result = $this->ability->execute( [
+			'post_id' => $post_id,
+			'element_id' => 'unsaved-v4-heading',
+			'include_content' => true,
+			'document_elements' => $live_elements,
+		] );
+
+		// Assert
+		$this->assertIsArray( $result );
+		$this->assertCount( 1, $result['elements'] );
+		$this->assertSame( 'unsaved-v4-heading', $result['elements'][0]['id'] );
+		$this->assertSame( 'Live Unsaved Heading', $result['elements'][0]['settings']['title'] );
+	}
+
+	public function test_execute__validates_document_elements_in_input_schema() {
+		// Arrange
+		$input = [
+			'post_id' => 1,
+			'document_elements' => [
+				[
+					'id' => 'unsaved-el',
+					'elType' => 'e-div-block',
+				],
+			],
+		];
+
+		// Act
+		$validation = $this->ability->validate_input_against_schema( $input );
+
+		// Assert
+		$this->assertTrue( $validation );
+	}
+
 	public function add_sensitive_props( array $schema ): array {
 		$schema['test_api_key'] = String_Prop_Type::make()->meta( Prop_Sensitivity::sensitive() );
 		$schema['test_list_id'] = String_Prop_Type::make()->meta( Prop_Sensitivity::not_exportable() );

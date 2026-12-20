@@ -100,6 +100,11 @@ class Get_Structure_Ability extends Abstract_Ability {
 						'default' => false,
 						'description' => 'If true, includes each node\'s settings (plain shape, writable as-is) and styles ({ css } — raw CSS string round-trippable to build-composition.style / manage-elements.update.style in replace mode). V4 nodes also include interactions, rendered tag, and default_styles, and composite widget parts their widget_styles; V3 widgets with `style_targets` also include default_styles. Requires element_id.',
 					],
+					'document_elements' => [
+						'type' => 'array',
+						'items' => [ 'type' => 'object' ],
+						'description' => 'Editor only: the current unsaved document tree to read instead of the saved one.',
+					],
 				],
 			]
 		);
@@ -116,7 +121,9 @@ class Get_Structure_Ability extends Abstract_Ability {
 			return $document;
 		}
 
-		$elements = $document->get_elements_data();
+		$elements = isset( $input['document_elements'] ) && is_array( $input['document_elements'] )
+			? $input['document_elements']
+			: $document->get_elements_data();
 		$elements = is_array( $elements ) ? $elements : [];
 
 		$element_id = isset( $input['element_id'] ) ? (string) $input['element_id'] : '';
