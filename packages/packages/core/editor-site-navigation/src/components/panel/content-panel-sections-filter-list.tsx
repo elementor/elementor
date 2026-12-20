@@ -21,7 +21,7 @@ export default function ContentPanelSectionsFilterList( { autoFocusItem = false 
 	const { descriptors, isSectionVisible, setSectionVisible } = useSiteContentPanelSectionsFilter();
 
 	return (
-		<MenuList autoFocusItem={ autoFocusItem } dense>
+		<MenuList autoFocusItem={ autoFocusItem } variant="menu" dense>
 			{ descriptors.map( ( descriptor ) => {
 				const selected = isSectionVisible( descriptor.id );
 

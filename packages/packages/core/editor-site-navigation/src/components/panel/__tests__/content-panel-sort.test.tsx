@@ -15,11 +15,14 @@ const renderSort = () =>
 
 describe( 'ContentPanelSort', () => {
 	it( 'closes the popover on Escape while focus stays on the toggle button', async () => {
+		const user = userEvent.setup();
 		renderSort();
+		const toggle = screen.getByRole( 'button', { name: 'Sort' } );
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Sort' } ) );
+		await user.click( toggle );
 
 		expect( screen.getByRole( 'menuitemradio', { name: /Newest/i } ) ).toBeInTheDocument();
+		expect( toggle ).toHaveFocus();
 
 		fireEvent.keyDown( document.body, { key: 'Escape' } );
 
