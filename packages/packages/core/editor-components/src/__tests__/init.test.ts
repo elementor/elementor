@@ -46,6 +46,10 @@ jest.mock( '../create-component-type', () => ( {
 } ) );
 jest.mock( '../store/actions/load-components-assets', () => ( { loadComponentsAssets: jest.fn() } ) );
 jest.mock( '../store/actions/remove-component-styles', () => ( { removeComponentStyles: jest.fn() } ) );
+jest.mock( '../extended/initialize-editor-components-extended', () => ( {
+	initComponentLocations: jest.fn(),
+	initEditorComponentsExtended: jest.fn(),
+} ) );
 
 describe( 'editor-components init', () => {
 	beforeEach( () => {

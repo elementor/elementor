@@ -20,6 +20,7 @@ const createDefinition = ( id: string, overrides: Partial< CompositeWidgetDefini
 	id,
 	version: 1,
 	source: 'code' as const,
+	stage: 'published' as const,
 	title: id,
 	template: { elType: 'e-flexbox' },
 	...overrides,

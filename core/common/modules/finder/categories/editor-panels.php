@@ -46,18 +46,13 @@ class Editor_Panels extends Base_Category {
 	}
 
 	private function get_site_content_items(): array {
-		if ( ! $this->is_site_content_panel_available() ) {
+		if ( ! SiteNavigationModule::can_access_site_content_panel() ) {
 			return [];
 		}
 
 		return [
 			'site-content' => $this->get_panel_item( 'site-content', esc_html__( 'Site Content', 'elementor' ), 'document-file', [ 'pages', 'site', 'content' ] ),
 		];
-	}
-
-	private function is_site_content_panel_available(): bool {
-		return Plugin::$instance->experiments->is_feature_active( SiteNavigationModule::PAGES_PANEL_EXPERIMENT_NAME )
-			&& SiteNavigationModule::can_access_site_content_panel();
 	}
 
 	private function get_panel_item( string $panel, string $title, string $icon, array $keywords ): array {

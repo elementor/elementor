@@ -8,6 +8,7 @@ const createDefinition = ( id: string, source: CompositeWidgetDefinition[ 'sourc
 	id,
 	version: 1,
 	source,
+	stage: 'published',
 	title: id,
 	template: { elType: 'e-flexbox' } as CompositeWidgetDefinition[ 'template' ],
 } );

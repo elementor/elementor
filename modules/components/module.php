@@ -31,6 +31,7 @@ class Module extends BaseModule {
 	const EXPERIMENT_NAME = AtomicWidgetsModule::EXPERIMENT_NAME;
 	const EXPERIMENT_VARIANTS_NAME = 'e_component_variants';
 	const PACKAGES        = [ 'editor-components' ];
+	const PRO_COMPONENTS_PACKAGE = 'editor-components-extended';
 
 	/**
 	 * Local kill switch for components import/export. Keep it enabled for local export
@@ -71,6 +72,7 @@ class Module extends BaseModule {
 		( new Import_Export_Customization() )->register_hooks();
 
 		add_filter( 'elementor/editor/v2/packages', fn ( $packages ) => $this->add_packages( $packages ) );
+		add_filter( 'elementor-pro/editor/v2/packages', fn ( $packages ) => $this->remove_pro_components_package( $packages ) );
 		add_filter( 'elementor/atomic-widgets/props-schema', fn ( $schema ) => $this->modify_props_schema( $schema ) );
 		add_action( 'elementor/documents/register', fn ( $documents_manager ) => $this->register_document_type( $documents_manager ) );
 		add_action( 'elementor/document/before_save', fn( Document $document, array $data ) => $this->validate_circular_dependencies( $document, $data ), 10, 2 );
@@ -172,6 +174,17 @@ class Module extends BaseModule {
 		return array_merge( $packages, self::PACKAGES );
 	}
 
+	private function remove_pro_components_package( $packages ) {
+		if ( ! is_array( $packages ) ) {
+			return $packages;
+		}
+
+		return array_values( array_filter(
+			$packages,
+			static fn( $package ) => self::PRO_COMPONENTS_PACKAGE !== $package
+		) );
+	}
+
 	private function modify_props_schema( array $schema ) {
 		return Overridable_Schema_Extender::make()->get_extended_schema( $schema );
 	}
@@ -221,10 +234,6 @@ class Module extends BaseModule {
 			return;
 		}
 
-		if ( ! Components_Access_Controller::can_edit() ) {
-			throw new \Exception( esc_html__( 'You do not have permission to edit component source.', 'elementor' ) );
-		}
-
 		/* @var Component_Document $document */
 		$result = $document->update_overridable_props( $data['settings']['overridable_props'] );
 
@@ -241,10 +250,6 @@ class Module extends BaseModule {
 			( ! isset( $data['settings']['variants'] ) )
 		) {
 			return;
-		}
-
-		if ( ! Components_Access_Controller::can_edit() ) {
-			throw new \Exception( esc_html__( 'You do not have permission to edit component source.', 'elementor' ) );
 		}
 
 		/* @var Component_Document $document */

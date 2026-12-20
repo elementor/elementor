@@ -6,6 +6,7 @@ import GoProPopover from '../go-pro-popover';
 import HeaderButtons from 'elementor-app/layout/header-buttons';
 import usePageTitle from 'elementor-app/hooks/use-page-title';
 import { OnboardingEventTracking } from '../../utils/onboarding-event-tracking';
+import Ga4Tracker from '../../utils/modules/ga4/ga4-tracker';
 
 export default function Header( props ) {
 	usePageTitle( { title: props.title } );
@@ -15,6 +16,15 @@ export default function Header( props ) {
 	const trackXButtonExit = () => {
 		const stepNumber = OnboardingEventTracking.getStepNumber( state.currentStep );
 		OnboardingEventTracking.sendExitButtonEvent( stepNumber || state.currentStep );
+
+		Ga4Tracker.trackClick( state.currentStep, {
+			type: 'ui',
+			section: 'top bar',
+			element_name: 'close button',
+			outcome: 'exit onboarding',
+			english_text: 'Close',
+			includeFlowVariant: true,
+		} );
 	};
 
 	const onClose = () => {
