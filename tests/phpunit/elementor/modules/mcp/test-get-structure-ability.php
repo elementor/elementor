@@ -1218,6 +1218,69 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'llm_instructions', $result );
 	}
 
+	public function test_execute__uses_live_document_elements_when_provided() {
+		// Arrange
+		$this->act_as_admin();
+		$saved_entry = [
+			'id' => 'entry1',
+			'elType' => 'e-menu-entry',
+			'settings' => [ 'submenu' => [ '$$type' => 'boolean', 'value' => false ] ],
+			'styles' => [],
+			'elements' => [
+				[ 'id' => 'item1', 'elType' => 'e-menu-item', 'settings' => [], 'styles' => [], 'elements' => [] ],
+			],
+		];
+		$live_entry = [
+			'id' => 'entry1',
+			'elType' => 'e-menu-entry',
+			'settings' => [ 'submenu' => [ '$$type' => 'boolean', 'value' => true ] ],
+			'styles' => [],
+			'elements' => [
+				[ 'id' => 'item1', 'elType' => 'e-menu-item', 'settings' => [], 'styles' => [], 'elements' => [] ],
+				[ 'id' => 'trig1', 'elType' => 'e-menu-submenu-trigger', 'settings' => [], 'styles' => [], 'elements' => [] ],
+				[ 'id' => 'sub1', 'elType' => 'e-menu-submenu', 'settings' => [], 'styles' => [], 'elements' => [] ],
+			],
+		];
+		$this->mock_document_with_elements( 123, [ $saved_entry ] );
+
+		// Act
+		$full = $this->ability->execute( [
+			'post_id' => 123,
+			'document_elements' => [ $live_entry ],
+		] );
+		$scoped = $this->ability->execute( [
+			'post_id' => 123,
+			'element_id' => 'entry1',
+			'include_content' => true,
+			'document_elements' => [ $live_entry ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $full );
+		$this->assertTrue( $full['elements'][0]['submenu'] );
+		$this->assertSame( [ 'item1', 'trig1', 'sub1' ], array_column( $full['elements'][0]['elements'], 'id' ) );
+
+		$this->assertIsArray( $scoped );
+		$this->assertTrue( $scoped['elements'][0]['submenu'] );
+		$this->assertSame( [ 'item1', 'trig1', 'sub1' ], array_column( $scoped['elements'][0]['elements'], 'id' ) );
+	}
+
+	public function test_execute__uses_empty_live_document_elements_without_falling_back_to_saved() {
+		// Arrange
+		$this->act_as_admin();
+		$this->mock_document_with_elements( 123, [ $this->make_atomic_widget( 'saved1', 'e-heading', [] ) ] );
+
+		// Act
+		$result = $this->ability->execute( [
+			'post_id' => 123,
+			'document_elements' => [],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result );
+		$this->assertSame( [], $result['elements'] );
+	}
+
 	private function create_document_with_elements( string $post_status, array $elements ): int {
 		$post_id = $this->factory()->create_and_get_custom_post( [ 'post_status' => $post_status ] )->ID;
 		$document = Plugin::$instance->documents->get( $post_id, false );
