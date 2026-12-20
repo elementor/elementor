@@ -35,3 +35,4 @@ runs:
       env:
         PACKAGE_VERSION: ${{ inputs.PACKAGE_VERSION }}
         MIXPANEL_TOKEN: ${{ env.MIXPANEL_TOKEN }}
+        GA4_API_SECRET: ${{ env.GA4_API_SECRET }}

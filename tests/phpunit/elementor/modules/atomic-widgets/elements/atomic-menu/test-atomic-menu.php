@@ -386,6 +386,81 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'aria-current', $html );
 	}
 
+	public function test_rendered_menu_prints_the_current_bootstrap_right_after_the_nav() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$html = $this->render_empty_menu();
+
+		// Assert.
+		$this->assertMatchesRegularExpression( '#</nav>\s*' . preg_quote( Atomic_Menu::get_current_bootstrap_script(), '#' ) . '#', $html );
+	}
+
+	public function test_bootstrap_is_not_part_of_the_editor_config() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$config = $this->get_config( 'e-menu' );
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'current_bootstrap', $config['template_context'] ?? [] );
+		$this->assertStringNotContainsString( 'markPageLinks', wp_json_encode( $config ) );
+	}
+
+	public function test_current_bootstrap_script_has_no_ampersand_for_content_filters_to_rewrite() {
+		// Arrange.
+		$script = Atomic_Menu::get_current_bootstrap_script();
+
+		// Assert.
+		$this->assertStringStartsWith( '<script', $script );
+		$this->assertStringNotContainsString( '&', $script );
+	}
+
+	public function test_current_bootstrap_script_takes_the_csp_nonce_from_wordpress() {
+		// Arrange.
+		add_filter( 'wp_inline_script_attributes', function ( $attributes ) {
+			$attributes['nonce'] = 'abc123';
+
+			return $attributes;
+		} );
+
+		// Act.
+		$script = Atomic_Menu::get_current_bootstrap_script();
+
+		// Assert.
+		$this->assertStringStartsWith( '<script nonce="abc123"', $script );
+	}
+
+	public function test_rendered_menu_is_the_same_on_every_page() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->go_to( home_url( '/about/' ) );
+
+		// Act.
+		$about_page_html = $this->render_empty_menu();
+		$this->go_to( home_url( '/contact/?ref=x' ) );
+		$contact_page_html = $this->render_empty_menu();
+
+		// Assert.
+		$this->assertSame( $about_page_html, $contact_page_html );
+	}
+
+	private function render_empty_menu(): string {
+		$menu = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'menu1',
+			'elType' => 'e-menu',
+			'settings' => [],
+			'elements' => [],
+		] );
+
+		ob_start();
+		$menu->print_element();
+
+		return ob_get_clean();
+	}
+
 	public function test_default_content() {
 		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
