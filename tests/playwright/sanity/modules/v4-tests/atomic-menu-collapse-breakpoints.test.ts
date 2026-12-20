@@ -397,7 +397,7 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await expect( getItems( nav ) ).toHaveCSS( 'flex-direction', 'row' );
 		} );
 
-		test( 'An author row on desktop still stacks when collapsing at Desktop below Widescreen', async () => {
+		test( 'An author row on desktop wins when Desktop is the collapse breakpoint', async () => {
 			// Arrange
 			await breakpoints.addAllBreakpoints( editor );
 
@@ -413,7 +413,7 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 			await getToggle( nav ).click();
 
 			// Assert
-			await expect( getItems( nav ) ).toHaveCSS( 'flex-direction', 'column' );
+			await expect( getItems( nav ) ).toHaveCSS( 'flex-direction', 'row' );
 		} );
 	} );
 
