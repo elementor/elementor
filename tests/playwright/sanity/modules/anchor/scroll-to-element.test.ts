@@ -61,12 +61,13 @@ test.describe( 'Scrolling tests in editor @scroll-to-element', () => {
 		await editor.selectElement( spacerID );
 		await editor.setSliderControlValue( 'space', '1500' );
 
+		await editor.waitForPreviewFrame();
+
 		const containerElem = editor.getPreviewFrame().locator( `[data-id="${ container }"]` );
 		await containerElem.click();
 
 		const scrollToElem = editor.getPreviewFrame().locator( `[data-id="${ elemWithID }"]` );
 
-		// Assert.
 		await expect( scrollToElem ).toBeInViewport( { timeout: timeouts.action } );
 	} );
 } );

@@ -180,7 +180,16 @@ export default class WpAdminPage extends BasePage {
 			};
 
 		await this.apiRequests.create( request, `pages/${ postId }`, postDataUpdated );
-		await this.page.goto( `/wp-admin/post.php?post=${ postId }&action=elementor` );
+
+		const editorUrl = `/wp-admin/post.php?post=${ postId }&action=elementor`;
+
+		await Promise.all( [
+			this.page.goto( editorUrl, { timeout: timeouts.heavyAction } ),
+			this.page.waitForResponse(
+				( response ) => this.isElementorCoreEditorScriptResponse( response ),
+				{ timeout: timeouts.heavyAction },
+			),
+		] );
 
 		return postId;
 	}
@@ -257,6 +266,20 @@ export default class WpAdminPage extends BasePage {
 		return ( isJsonRequest || isRestRequest ) && 200 === response.status();
 	}
 
+	isElementorCoreEditorScriptResponse( response: Response ): boolean {
+		return /\/elementor\/assets\/js\/editor(?:\.min)?\.js(?:\?|$)/.test( response.url() ) && response.ok();
+	}
+
+	async waitForElementorPreviewFrame(): Promise<void> {
+		await this.page.waitForSelector( '#elementor-preview-iframe', { timeout: timeouts.heavyAction } );
+
+		const previewFrame = this.page.frame( { name: 'elementor-preview-iframe' } );
+
+		if ( previewFrame ) {
+			await previewFrame.waitForLoadState( 'domcontentloaded', { timeout: timeouts.heavyAction } );
+		}
+	}
+
 	/**
 	 * Wait for the Elementor editor panel to finish loading.
 	 *
@@ -264,17 +287,16 @@ export default class WpAdminPage extends BasePage {
 	 */
 	async waitForPanel(): Promise<void> {
 		await this.page.waitForSelector( '.elementor-panel-loading', { state: 'detached', timeout: timeouts.heavyAction } );
-		await this.page.waitForSelector( '#elementor-loading', { state: 'hidden', timeout: timeouts.heavyAction } );
-		// The DOM signals above hide before the editor bootstrap assigns `window.elementor` and
-		// registers the `document` container, so a test that immediately does
-		// `elementor.getContainer( 'document' )` can get back `undefined` rather than a
-		// `ReferenceError`. Polling the container itself, not just the method, closes that race
-		// deterministically for the common case of adding elements right after the panel loads.
+		await this.waitForElementorPreviewFrame();
 		await this.page.waitForFunction(
-			() => Boolean( ( window as unknown as { elementor?: { getContainer?: ( id: string ) => unknown } } ).elementor?.getContainer?.( 'document' ) ),
+			() => {
+				const elementor = ( window as unknown as { elementor?: { loaded?: boolean; getContainer?: ( id: string ) => unknown } } ).elementor;
+				return Boolean( elementor?.loaded && elementor.getContainer?.( 'document' ) );
+			},
 			null,
 			{ timeout: timeouts.heavyAction },
 		);
+		await this.page.waitForSelector( '#elementor-loading', { state: 'hidden', timeout: timeouts.heavyAction } );
 	}
 
 	/**
