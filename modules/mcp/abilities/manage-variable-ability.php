@@ -180,7 +180,7 @@ class Manage_Variable_Ability extends Abstract_Ability {
 				$batch_result = $this->get_service()->process_batch( $batch_operations, true, $dry_run );
 				$watermark = $batch_result['watermark'] ?? null;
 
-				$this->merge_batch_results( $batch_result['results'], $index_map, $results );
+				$this->merge_batch_results( $batch_result['results'], $index_map, $results, $dry_run );
 
 				if ( ! $dry_run ) {
 					$this->emit_variable_events( $batch_result['results'] );
@@ -202,6 +202,10 @@ class Manage_Variable_Ability extends Abstract_Ability {
 
 		if ( $dry_run ) {
 			$response['dry_run'] = true;
+
+			if ( $this->has_provisional_ids( $response['results'] ) ) {
+				$response['note'] = __( 'Dry-run create ids are not final; a real create assigns a new id unless you pass the planned id back. Reference variables by label (var(--label)) in styles.', 'elementor' );
+			}
 		}
 
 		if ( null !== $watermark ) {
@@ -286,22 +290,38 @@ class Manage_Variable_Ability extends Abstract_Ability {
 		}
 	}
 
-	private function merge_batch_results( array $batch_results, array $index_map, Bulk_Operations_Result $results ): void {
+	private function merge_batch_results( array $batch_results, array $index_map, Bulk_Operations_Result $results, bool $dry_run = false ): void {
 		foreach ( $batch_results as $batch_index => $result ) {
 			$original_index = $index_map[ $batch_index ];
+			$action = $result['action'] ?? '';
 
 			if ( 'ok' === ( $result['status'] ?? '' ) ) {
 				$extra = array_diff_key( $result, array_flip( [ 'index', 'status' ] ) );
-				$results->add_success( $original_index, $result['action'] ?? '', $extra );
+
+				if ( $dry_run && 'create' === $action ) {
+					$extra['id_is_provisional'] = true;
+				}
+
+				$results->add_success( $original_index, $action, $extra );
 			} else {
 				$results->add_error(
 					$original_index,
-					$result['action'] ?? '',
+					$action,
 					$result['code'] ?? 'unknown_error',
 					$result['message'] ?? ''
 				);
 			}
 		}
+	}
+
+	private function has_provisional_ids( array $results ): bool {
+		foreach ( $results as $result ) {
+			if ( ! empty( $result['id_is_provisional'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function bad_request( string $message ): \WP_Error {
@@ -321,7 +341,7 @@ class Manage_Variable_Ability extends Abstract_Ability {
 	}
 
 	private function get_description(): string {
-		return __( 'Manage V4 global variables (color, font, size, custom-size). Bulk create, update, or delete on the active kit (up to 50 operations).', 'elementor' );
+		return __( 'Manage V4 global variables (color, font, size, custom-size). Bulk create, update, or delete on the active kit (up to 50 operations). Reference variables in styles by label (var(--label)), never by a dry-run id — dry-run create ids are not final unless passed back as id on the real create.', 'elementor' );
 	}
 
 	private function clear_cache(): void {

@@ -133,6 +133,8 @@ class Test_Manage_Variable_Ability extends TestCase {
 		$this->assertSame( 'ok', $result['status'] );
 		$this->assertSame( 'abc', $result['results'][0]['id'] );
 		$this->assertSame( 'brand', $result['results'][0]['label'] );
+		$this->assertArrayNotHasKey( 'id_is_provisional', $result['results'][0] );
+		$this->assertArrayNotHasKey( 'note', $result );
 		$this->assertArrayNotHasKey( 'variable', $result );
 		$this->assertArrayNotHasKey( 'value', $result['results'][0] );
 		$this->assertSame( 7, $result['watermark'] );
@@ -172,6 +174,70 @@ class Test_Manage_Variable_Ability extends TestCase {
 		$this->assertSame( 'ok', $result['status'] );
 		$this->assertTrue( $result['dry_run'] );
 		$this->assertSame( 'abc', $result['results'][0]['id'] );
+		$this->assertTrue( $result['results'][0]['id_is_provisional'] );
+		$this->assertArrayHasKey( 'note', $result );
+		$this->assertStringContainsString( 'var(--label)', $result['note'] );
+	}
+
+	public function test_dry_run__does_not_mark_update_or_delete_ids_as_provisional() {
+		// Arrange
+		$service = $this->createMock( Variables_Service::class );
+		$service->method( 'find_type' )->willReturn( Manage_Variable_Ability::TYPE_COLOR );
+		$service->expects( $this->once() )
+			->method( 'process_batch' )
+			->with( $this->anything(), true, true )
+			->willReturn( [
+				'success' => true,
+				'results' => [
+					[
+						'index' => 0,
+						'status' => 'ok',
+						'action' => 'update',
+						'id' => 'e-gv-existing',
+						'label' => 'brand',
+					],
+					[
+						'index' => 1,
+						'status' => 'ok',
+						'action' => 'delete',
+						'id' => 'e-gv-old',
+					],
+				],
+				'watermark' => 5,
+			] );
+
+		// Act
+		$result = $this->make_ability( $service )->execute( [
+			'operations' => [
+				[
+					'action' => 'update',
+					'id' => 'e-gv-existing',
+					'label' => 'brand',
+					'value' => '#fff',
+				],
+				[
+					'action' => 'delete',
+					'id' => 'e-gv-old',
+				],
+			],
+			'dry_run' => true,
+		] );
+
+		// Assert
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertTrue( $result['dry_run'] );
+		$this->assertArrayNotHasKey( 'id_is_provisional', $result['results'][0] );
+		$this->assertArrayNotHasKey( 'id_is_provisional', $result['results'][1] );
+		$this->assertArrayNotHasKey( 'note', $result );
+	}
+
+	public function test_get_description_for_llm__instructs_referencing_variables_by_label() {
+		// Act
+		$description = $this->make_ability()->get_description_for_llm();
+
+		// Assert
+		$this->assertStringContainsString( 'var(--label)', $description );
+		$this->assertStringContainsString( 'dry-run', $description );
 	}
 
 	public function test_create__passes_planned_id_to_service() {
