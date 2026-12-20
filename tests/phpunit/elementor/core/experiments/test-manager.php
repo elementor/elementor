@@ -525,6 +525,20 @@ class Test_Manager extends Elementor_Test_Base {
                 'minimum_installation_version' => '3.1.0',
                 'expected' => false,
             ],
+            'new_site_with_latest_build_active' => [
+                'versions_history' => [
+                    '3.1.0-latest-1797601827' => time(),
+                ],
+                'minimum_installation_version' => '3.1.0',
+                'expected' => true,
+            ],
+            'new_site_with_latest_build_inactive' => [
+                'versions_history' => [
+                    '3.0.0-latest-1797601827' => time(),
+                ],
+                'minimum_installation_version' => '3.1.0',
+                'expected' => false,
+            ],
         ];
     }
 
