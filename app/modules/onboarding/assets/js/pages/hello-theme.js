@@ -39,6 +39,7 @@ export default function HelloTheme() {
 		pageId = 'hello',
 		nextStep = getNextStep( pageId, state ),
 		hasAutoSkippedRef = useRef( false ),
+		stepViewedRef = useRef( false ),
 		goToNextScreen = useCallback( () => {
 			OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 			navigate( 'onboarding/' + nextStep );
@@ -75,7 +76,13 @@ export default function HelloTheme() {
 		}
 
 		OnboardingEventTracking.setupAllUpgradeButtons( state.currentStep );
-		OnboardingEventTracking.onStepLoad( 2 );
+
+		// This effect re-runs on every state change while Hello is mounted, but the step is only viewed once per
+		// visit; guard the step-view so it is not re-sent. A revisit remounts the page and resets the ref.
+		if ( ! stepViewedRef.current ) {
+			stepViewedRef.current = true;
+			OnboardingEventTracking.onStepLoad( 2 );
+		}
 	}, [ getStateObjectToUpdate, goToNextScreen, helloInstalledInSession, navigate, nextStep, pageId, state, updateState ] );
 
 	useEffect( () => {
