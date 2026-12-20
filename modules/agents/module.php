@@ -227,6 +227,16 @@ class Module extends BaseModule {
 			add_action( 'activated_plugin', [ $this, 'on_global_change' ] );
 			add_action( 'deactivated_plugin', [ $this, 'on_global_change' ] );
 			add_action( 'elementor/core/files/clear_cache', [ $this, 'on_global_change' ] );
+
+			add_action( 'wp_update_nav_menu', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'created_term', [ $this, 'on_term_change' ], 10, 3 );
+			add_action( 'edited_term', [ $this, 'on_term_change' ], 10, 3 );
+			add_action( 'delete_term', [ $this, 'on_term_change' ], 10, 3 );
+			add_action( 'update_option_page_on_front', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'update_option_show_on_front', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'update_option_blog_public', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'update_option_blogname', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'update_option_blogdescription', [ $this, 'on_discovery_input_change' ] );
 		}
 
 		add_action( 'elementor/ajax/register_actions', [ $this, 'register_ajax_actions' ] );
@@ -913,6 +923,45 @@ class Module extends BaseModule {
 
 		$this->cache->invalidate();
 		do_action( 'elementor/agents/llms_txt/cache_invalidated', 0 );
+	}
+
+	public function on_term_change( $term_id, $tt_id, $taxonomy ): void {
+		$term_id  = (int) $term_id;
+		$tt_id    = (int) $tt_id;
+		$taxonomy = (string) $taxonomy;
+
+		if ( ! $this->settings->has_any_active( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT,
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+		] ) ) {
+			return;
+		}
+
+		if ( 'category' !== $taxonomy && 'product_cat' !== $taxonomy ) {
+			return;
+		}
+
+		$this->on_discovery_input_change();
+	}
+
+	/**
+	 * Clears discovery/llms assembled-output caches without bumping the
+	 * per-post inline content generation counter.
+	 *
+	 * Used for inputs that only affect discovery artifacts (menus, terms,
+	 * site title, front page settings), not every post's rendered content.
+	 */
+	public function on_discovery_input_change(): void {
+		if ( ! $this->settings->has_any_active( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT,
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+		] ) ) {
+			return;
+		}
+
+		$this->invalidate_cache( 0 );
 	}
 
 	/**

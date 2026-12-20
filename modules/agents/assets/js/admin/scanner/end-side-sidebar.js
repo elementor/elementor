@@ -53,6 +53,11 @@ const STYLES = `
 		width: auto !important;
 	}
 
+	html body.angie-sidebar-active .interface-interface-skeleton__actions,
+	html body.angie-sidebar-active .editor-post-publish-panel {
+		inset-inline-end: var(--angie-sidebar-width) !important;
+	}
+
 	html body.angie-sidebar-active .woocommerce-layout__header {
 		padding-inline-end: var(--angie-sidebar-width) !important;
 	}
