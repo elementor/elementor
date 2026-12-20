@@ -61,7 +61,8 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 			fn() => $is_code_interactions_active,
 			$get_item_warnings ?? fn() => [],
 			fn() => $can_author_code_effects,
-			$stored_code_effects
+			$stored_code_effects,
+			fn( array $plain_item ) => $plain_item
 		);
 	}
 
@@ -210,6 +211,39 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 
 	private function selected_index( array $index ): int {
 		return $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['selected']['value'];
+	}
+
+	public function test_apply__plain_item_filter_runs_before_validation_and_warnings() {
+		// Arrange.
+		$converted_code = 'fx.animate( element, { opacity: 0.5 } );';
+		$seen_by_warnings = [];
+		$filter = function ( array $plain_item ) use ( $converted_code ) {
+			$plain_item['animation']['code_effect']['options'][0]['code'] = $converted_code;
+
+			return $plain_item;
+		};
+		$collect_warnings = function ( array $plain_item ) use ( &$seen_by_warnings ) {
+			$seen_by_warnings[] = $plain_item['animation']['code_effect']['options'][0]['code'];
+
+			return [];
+		};
+		$applier = new Interactions_Applier(
+			$this->make_plain_values_resolver(),
+			fn() => true,
+			$collect_warnings,
+			fn() => true,
+			[],
+			$filter
+		);
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$applier->apply( $index, [ 'hero' => [ $this->code_effect_interaction( [ $this->code_option( 'First' ) ] ) ] ] );
+
+		// Assert.
+		$saved_code = $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code']['value'];
+		$this->assertSame( $converted_code, $saved_code );
+		$this->assertSame( [ $converted_code ], $seen_by_warnings );
 	}
 
 	public function test_apply__defaults_selected_to_zero_for_new_item_without_selected() {
