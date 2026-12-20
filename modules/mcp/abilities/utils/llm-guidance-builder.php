@@ -12,7 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Llm_Guidance_Builder {
 
 	const DEFAULT_STYLES_INSTRUCTION = 'These are the default styles applied to the widget. Override only when necessary.';
-	private const BASE_STYLE_KEY = 'base';
 
 	public static function build( array $config, string $widget_type, array $parents_index ): array {
 		$guidance = [
@@ -54,7 +53,7 @@ class Llm_Guidance_Builder {
 
 	private static function collect_default_styles( array $config ): array {
 		$base_styles = $config['base_styles'] ?? [];
-		$root_style_id = $config['base_styles_dictionary'][ self::BASE_STYLE_KEY ] ?? null;
+		$root_style_id = $config['base_styles_dictionary']['base'] ?? null;
 
 		if ( empty( $base_styles ) || ! is_string( $root_style_id ) ) {
 			return [];
