@@ -17,7 +17,7 @@ class Site_Widgets_Pro_Features_Discovery {
 	public static function for_manage( string $action ): \WP_Error {
 		return Pro_Features_Discovery::error(
 			self::PRO_FEATURE,
-			__( 'Saving and managing widgets on the site is an Elementor Pro feature, so nothing was changed. What Pro gives the user: the block saved once as a widget, placed on any page with the same structure and design, with its own simple content and style controls.', 'elementor' ),
+			__( 'Saving and managing widgets on the site needs Elementor Pro, so nothing was changed. What Pro gives the user: the block saved once as a widget, placed on any page with the same structure and design, with its own simple content and style controls.', 'elementor' ),
 			__( 'Free path: build the block with native widgets and a global class so the styling stays consistent. Tell the user each copy will be edited separately.', 'elementor' ),
 			self::UPGRADE_URL,
 			[
@@ -29,7 +29,7 @@ class Site_Widgets_Pro_Features_Discovery {
 	public static function for_add_to_page(): \WP_Error {
 		return Pro_Features_Discovery::error(
 			self::PRO_FEATURE,
-			__( 'This widget is an Elementor Pro feature and can\'t be added here, so it was skipped. What Pro gives the user: the widgets saved on their site, placed on any page with the same structure and design.', 'elementor' ),
+			__( 'Adding a saved site widget needs an active Elementor Pro license, so it was skipped. What Pro gives the user: the widgets saved on their site, placed on any page with the same structure and design.', 'elementor' ),
 			__( 'Free path: build the block with native widgets and a global class so the styling stays consistent.', 'elementor' ),
 			self::UPGRADE_URL,
 			[
