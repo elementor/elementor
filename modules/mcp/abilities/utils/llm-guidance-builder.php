@@ -19,7 +19,7 @@ class Llm_Guidance_Builder {
 			'can_have_children' => ! empty( $config['meta']['is_container'] ),
 		];
 
-		$default_styles = self::collect_default_styles( $config, $widget_type );
+		$default_styles = self::collect_default_styles( $config );
 
 		if ( Atomic_Container_Presentation::applies_to( $config ) ) {
 			$default_styles = array_merge( Atomic_Container_Presentation::SHELL_STYLES, $default_styles );
@@ -52,14 +52,14 @@ class Llm_Guidance_Builder {
 		return $guidance;
 	}
 
-	private static function collect_default_styles( array $config, string $widget_type ): array {
+	private static function collect_default_styles( array $config ): array {
 		$base_styles = $config['base_styles'] ?? [];
+		$root_style_id = $config['base_styles_dictionary'][ self::BASE_STYLE_KEY ] ?? null;
 
-		if ( empty( $base_styles ) ) {
+		if ( empty( $base_styles ) || ! is_string( $root_style_id ) ) {
 			return [];
 		}
 
-		$root_style_id = $config['base_styles_dictionary'][ self::BASE_STYLE_KEY ] ?? ( $widget_type . '-' . self::BASE_STYLE_KEY );
 		$root_style = $base_styles[ $root_style_id ] ?? null;
 
 		if ( ! is_array( $root_style ) ) {

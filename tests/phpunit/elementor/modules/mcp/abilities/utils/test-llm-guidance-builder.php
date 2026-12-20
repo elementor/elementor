@@ -142,6 +142,10 @@ class Test_Llm_Guidance_Builder extends TestCase {
 			'atomic' => true,
 			'show_in_panel' => true,
 			'meta' => [ 'is_container' => false ],
+			'base_styles_dictionary' => [
+				'base' => 'e-heading-base',
+				'link-base' => 'e-heading-link-base',
+			],
 			'base_styles' => [
 				'e-heading-base' => [
 					'variants' => [
@@ -187,6 +191,9 @@ class Test_Llm_Guidance_Builder extends TestCase {
 			'atomic' => true,
 			'show_in_panel' => true,
 			'meta' => [ 'is_container' => false ],
+			'base_styles_dictionary' => [
+				'base' => 'e-form-input-base',
+			],
 			'base_styles' => [
 				'e-form-input-base' => [
 					'variants' => [
