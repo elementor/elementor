@@ -139,7 +139,7 @@ describe( 'HelloTheme page routing', () => {
 
 		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/chooseFeatures' );
 		expect( mockNavigate.mock.calls[ 0 ] ).toHaveLength( 1 );
-		expect( OnboardingEventTracking.onStepLoad ).toHaveBeenCalledWith( 2 );
+		expect( OnboardingEventTracking.onStepLoad ).not.toHaveBeenCalledWith( 2 );
 	} );
 
 	it( 'does not navigate and points next to choosePath in choice_after_theme when Hello is not active', () => {

@@ -8,6 +8,7 @@ import useButtonAction from '../utils/use-button-action';
 import { OnboardingContext } from '../context/context';
 import { getNextStep, isChoosePathFlow } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function ChooseFeatures() {
 	const isEditorOneActive = elementorAppConfig?.onboarding?.isEditorOneActive ?? false;
@@ -20,6 +21,7 @@ export default function ChooseFeatures() {
 		},
 		[ selectedFeatures, setSelectedFeatures ] = useState( { one: [], essential: [], advanced: [] } ),
 		[ tierName, setTierName ] = useState( tiers.essential ),
+		[ tierKey, setTierKey ] = useState( 'essential' ),
 		pageId = 'chooseFeatures',
 		{ state: flowState } = useContext( OnboardingContext ),
 		nextStep = getNextStep( pageId, flowState ),
@@ -47,6 +49,23 @@ export default function ChooseFeatures() {
 
 				OnboardingEventTracking.sendUpgradeNowStep3( selectedFeatures, state.currentStep );
 				OnboardingEventTracking.sendStepEndState( 3 );
+
+				const selectedTexts = [
+					...selectedFeatures.one,
+					...selectedFeatures.essential,
+					...selectedFeatures.advanced,
+				];
+				Ga4Tracker.trackClick( pageId, {
+					type: 'cta',
+					element_name: 'upgrade now',
+					outcome: 'go to pricing page',
+					english_text: 'Upgrade Now',
+					level_1: tierKey,
+					additional_description: options
+						.filter( ( option ) => selectedTexts.includes( option.text ) )
+						.map( ( option ) => option.englishText.toLowerCase() )
+						.join( ', ' ),
+				} );
 
 				setAjax( {
 					data: {
@@ -98,10 +117,13 @@ export default function ChooseFeatures() {
 	useEffect( () => {
 		if ( isEditorOneActive && selectedFeatures.one && selectedFeatures.one.length > 0 ) {
 			setTierName( tiers.one );
+			setTierKey( 'one' );
 		} else if ( selectedFeatures.advanced && selectedFeatures.advanced.length > 0 ) {
 			setTierName( tiers.advanced );
+			setTierKey( 'advanced' );
 		} else {
 			setTierName( tiers.essential );
+			setTierKey( 'essential' );
 		}
 	}, [ selectedFeatures, isEditorOneActive, tiers.one, tiers.advanced, tiers.essential ] );
 
@@ -142,7 +164,19 @@ export default function ChooseFeatures() {
 									<input
 										className="e-onboarding__choose-features-section__checkbox"
 										type="checkbox"
-										onChange={ ( event ) => setSelectedFeatureList( { checked: event.currentTarget.checked, id: event.target.value, text: option.text, selectedFeatures, setSelectedFeatures } ) }
+										onChange={ ( event ) => {
+											const checked = event.currentTarget.checked;
+
+											setSelectedFeatureList( { checked, id: event.target.value, text: option.text, selectedFeatures, setSelectedFeatures } );
+
+											Ga4Tracker.trackClick( pageId, {
+												type: 'ui',
+												element_name: 'feature checkbox',
+												outcome: checked ? 'select feature' : 'unselect feature',
+												english_text: option.englishText,
+												level_1: option.englishText.toLowerCase(),
+											} );
+										} }
 										id={ itemId }
 										value={ itemId }
 									/>
