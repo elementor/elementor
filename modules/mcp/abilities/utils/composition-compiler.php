@@ -194,6 +194,8 @@ final class Composition_Compiler {
 			$warnings->add( $warning['code'], $warning['message'], '' !== $warning['element_id'] ? $warning['element_id'] : null );
 		}
 
+		$subtrees = $this->seed_empty_toggle_shells( $subtrees, $dom, $xml_parser );
+
 		$menu_structure = Menu_Structure_Guard::sanitize( $subtrees, $label );
 		$subtrees = $this->apply_omissions( $menu_structure, $dom, $xml_parser, $warnings, $omitted );
 
@@ -353,6 +355,53 @@ final class Composition_Compiler {
 				$parent->appendChild( $added );
 			}
 		}
+	}
+
+	private function seed_empty_toggle_shells( array $nodes, \DOMDocument $dom, Xml_Parser $xml_parser ): array {
+		$changes = [];
+		$nodes = $this->seed_toggle_shells_in( $nodes, [], $changes );
+		$this->sync_submenu_layers_to_dom( $changes, $dom, $xml_parser );
+
+		return $nodes;
+	}
+
+	private function seed_toggle_shells_in( array $nodes, array $path, array &$changes ): array {
+		foreach ( $nodes as $index => $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+
+			$node_path = array_merge( $path, [ $index ] );
+
+			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
+				$nodes[ $index ]['elements'] = $this->seed_toggle_shells_in( $node['elements'], $node_path, $changes );
+			}
+
+			if ( Menu_Structure_Guard::TOGGLE !== Nesting_Guard::get_type( $node ) || ! empty( $node['elements'] ) ) {
+				continue;
+			}
+
+			$shells = [];
+
+			foreach ( [ Menu_Structure_Guard::TOGGLE_CLOSED, Menu_Structure_Guard::TOGGLE_OPEN ] as $position => $state ) {
+				$shell = [
+					'elType' => $state,
+					'settings' => [],
+					'elements' => [],
+				];
+				$shells[] = $shell;
+				$changes[] = [
+					'kind' => Menu_Submenu_Reconciler::CHANGE_ADDED,
+					'parent_path' => $node_path,
+					'index' => $position,
+					'node' => $shell,
+				];
+			}
+
+			$nodes[ $index ]['elements'] = $shells;
+		}
+
+		return $nodes;
 	}
 
 	private function seed_empty_toggle_states( array $nodes, \DOMDocument $dom, Xml_Parser $xml_parser, Warnings_Bag $warnings, callable $label ): array {
