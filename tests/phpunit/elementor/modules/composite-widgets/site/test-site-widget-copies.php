@@ -13,13 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Test_Site_Widget_Copies extends Elementor_Test_Base {
 	const WIDGET_ID = 'site/promo-card-a1b2c3';
 	const OTHER_WIDGET_ID = 'site/promo-card-a1b2c';
+	const SCHEDULED_POST_DATE = '2999-01-01 00:00:00';
 
 	/**
 	 * @dataProvider post_statuses_provider
 	 */
-	public function test_has_copies__depends_on_the_post_status( string $status, bool $expected ) {
+	public function test_has_copies__depends_on_the_post_status( array $post_args, bool $expected ) {
 		// Arrange.
-		$this->create_post_with_copy( self::WIDGET_ID, [ 'post_status' => $status ] );
+		$this->create_post_with_copy( self::WIDGET_ID, $post_args );
 
 		// Act.
 		$result = Site_Widget_Instances::has_copies( self::WIDGET_ID );
@@ -30,10 +31,12 @@ class Test_Site_Widget_Copies extends Elementor_Test_Base {
 
 	public function post_statuses_provider(): array {
 		return [
-			'a live post' => [ 'publish', true ],
-			'a draft' => [ 'draft', true ],
-			'a private post' => [ 'private', true ],
-			'a trashed post' => [ 'trash', false ],
+			'a live post' => [ [ 'post_status' => 'publish' ], true ],
+			'a draft' => [ [ 'post_status' => 'draft' ], true ],
+			'a pending post' => [ [ 'post_status' => 'pending' ], true ],
+			'a scheduled post' => [ [ 'post_status' => 'future', 'post_date' => self::SCHEDULED_POST_DATE ], true ],
+			'a private post' => [ [ 'post_status' => 'private' ], true ],
+			'a trashed post' => [ [ 'post_status' => 'trash' ], false ],
 		];
 	}
 
