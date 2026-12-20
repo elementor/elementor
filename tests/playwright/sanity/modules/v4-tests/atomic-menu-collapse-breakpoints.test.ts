@@ -384,8 +384,8 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 
 			const menuId = await addMenu();
 
-			await setCollapseBreakpoint( menuId, 'widescreen' );
 			await setItemsDirectionAt( menuId, 'widescreen', 'row' );
+			await setCollapseBreakpoint( menuId, 'widescreen' );
 			await publishMenuPage();
 
 			// Act
@@ -403,8 +403,8 @@ test.describe( 'Atomic Menu collapse breakpoint follows the site breakpoints @at
 
 			const menuId = await addMenu();
 
-			await setCollapseBreakpoint( menuId, 'desktop' );
 			await setItemsDirectionAt( menuId, 'desktop', 'row' );
+			await setCollapseBreakpoint( menuId, 'desktop' );
 			await publishMenuPage();
 
 			// Act
