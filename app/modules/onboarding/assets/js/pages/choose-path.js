@@ -9,6 +9,7 @@ import { OnboardingContext } from '../context/context';
 import { getNextStep, hasChoosePathOptions, isChoosePathFlow, STEP_CHOOSE_PATH } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { getFlowVariant, isMcpAvailable, shouldShowAgentReady } from '../utils/flow-config';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 const IMAGES_PATH = 'images/app/onboarding/';
 // Fallback only: normally the handoff navigates as soon as its events flush. This caps the wait so a stalled analytics
@@ -42,6 +43,7 @@ export default function ChoosePath() {
 
 		viewTrackedRef.current = true;
 		OnboardingEventTracking.trackChoosePathViewed( flowState );
+		Ga4Tracker.trackChoosePathView();
 	}, [ isEnabled, hasOptions, flowState ] );
 
 	useEffect( () => {
@@ -79,6 +81,12 @@ export default function ChoosePath() {
 			hasLeft = true;
 			window.top.location = url;
 		};
+
+		const ga4Card = 'connect_ai_tool' === path
+			? { element_name: 'connect an ai tool', outcome: 'go to mcp page', english_text: 'Connect an AI tool' }
+			: { element_name: 'check agent readiness', outcome: 'go to agent readiness', english_text: 'Check Agent Readiness' };
+
+		Ga4Tracker.trackClick( pageId, { type: 'cta', ...ga4Card, includeFlowVariant: true } );
 
 		// Leave only once the handoff events have flushed, so the sendBeacon actually fires before this app is torn
 		// down; the fallback timer still leaves if a stalled analytics init never calls back.
@@ -138,7 +146,17 @@ export default function ChoosePath() {
 					link="#"
 					clickAction={ ( event ) => {
 						event.preventDefault();
+
 						OnboardingEventTracking.trackPathSelected( 'continue_setup', nextStep );
+
+						Ga4Tracker.trackClick( pageId, {
+							type: 'cta',
+							element_name: 'continue setup',
+							outcome: Ga4Tracker.continueSetupOutcome( flowState ),
+							english_text: 'Continue setup',
+							includeFlowVariant: true,
+						} );
+
 						handleAction( 'completed' );
 					} }
 				/>
