@@ -1266,6 +1266,27 @@ describe( 'atomic-menu current handler', () => {
 				section.getBoundingClientRect = () => ( { top, bottom: top + height } );
 			};
 
+			it( 'should not mark the page link while a hash target is still unparsed', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/#contact' );
+				const about = addSection( 'about' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#about`, `${ ORIGIN }/#contact` ] );
+				Object.defineProperty( document, 'readyState', { configurable: true, get: () => 'loading' } );
+
+				try {
+					runBootstrap( menu );
+					setTop( about, 2000 );
+
+					// Act
+					window.dispatchEvent( new Event( 'scroll' ) );
+
+					// Assert
+					expect( readState( items ) ).toEqual( [ [ false, null ], [ false, null ], [ true, 'location' ] ] );
+				} finally {
+					delete document.readyState;
+				}
+			} );
+
 			it( 'should not mark a link whose target is hidden with display none', () => {
 				// Arrange
 				window.history.pushState( {}, '', '/' );

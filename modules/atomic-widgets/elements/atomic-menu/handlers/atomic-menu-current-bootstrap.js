@@ -344,7 +344,11 @@
 			lastKey = key;
 			activeLinks.forEach( markHashLink );
 			inactiveLinks.forEach( unmarkLink );
-			pageLinks.forEach( activeLinks.length ? unmarkLink : markPageLink );
+			var hasPendingGuess = isParsed ? false : missingLinks.some( function( link ) {
+				return 'location' === link.getAttribute( 'aria-current' );
+			} );
+
+			pageLinks.forEach( activeLinks.length || hasPendingGuess ? unmarkLink : markPageLink );
 			refreshAncestors( menu );
 			refreshEnclosingAncestors( menu );
 		};
