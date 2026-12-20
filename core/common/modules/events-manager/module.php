@@ -6,6 +6,7 @@ use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Common\Modules\Connect\Apps\Base_App;
 use Elementor\Core\Common\Modules\Connect\Apps\Common_App;
 use Elementor\Core\Common\Modules\EventsManager\RestApi\Events_Proxy_REST_API;
+use Elementor\Core\Common\Modules\EventsManager\RestApi\Ga4_Proxy_REST_API;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Includes\EditorAssetsAPI;
 use Elementor\Utils;
@@ -27,10 +28,15 @@ class Module extends BaseModule {
 	const API_UPSTREAM_HOST = 'https://api-eu.mixpanel.com';
 	const LIBS_UPSTREAM_HOST = 'https://cdn.mxpnl.com/libs';
 
+	const GA4_MP_HOST = 'https://www.google-analytics.com';
+	const GA4_MP_PATH = '/mp/collect';
+	const GA4_DEFAULT_MEASUREMENT_ID = 'G-JPL9PZFBH9';
+
 	public function __construct() {
 		parent::__construct();
 
 		( new Events_Proxy_REST_API() )->register_hooks();
+		( new Ga4_Proxy_REST_API() )->register_hooks();
 	}
 
 	public function get_name() {
@@ -73,6 +79,8 @@ class Module extends BaseModule {
 			'flags_enabled' => $is_flags_enabled,
 			'user_id' => self::get_user_id(),
 			'session_recording_percent' => $session_recording_percent,
+			'ga4_enabled' => self::can_send_ga4_events(),
+			'ga4_proxy_host' => Ga4_Proxy_REST_API::get_collect_url(),
 		];
 
 		$settings['menuEventIds'] = Menu_Data_Provider::instance()->get_event_ids_by_slug();
@@ -124,15 +132,42 @@ class Module extends BaseModule {
 		];
 	}
 
-	public static function can_send_events(): bool {
+	private static function is_tracking_allowed(): bool {
 		if ( empty( Plugin::$instance ) || empty( Plugin::$instance->experiments ) ) {
 			return false;
 		}
 
-		return ! empty( ELEMENTOR_EDITOR_EVENTS_MIXPANEL_TOKEN ) &&
-			Tracker::is_allow_track() &&
+		return Tracker::is_allow_track() &&
 			! Tracker::has_terms_changed() &&
 			Plugin::$instance->experiments->is_feature_active( self::EXPERIMENT_NAME );
+	}
+
+	public static function can_send_events(): bool {
+		return self::is_tracking_allowed() && ! empty( ELEMENTOR_EDITOR_EVENTS_MIXPANEL_TOKEN );
+	}
+
+	/**
+	 * GA4 forwarding rides on the same opt-in as Mixpanel, and additionally on a provisioned
+	 * api_secret. The empty-secret default keeps the whole feature inert until it is activated.
+	 */
+	public static function can_send_ga4_events(): bool {
+		return self::is_tracking_allowed() && '' !== self::get_ga4_api_secret();
+	}
+
+	public static function get_ga4_api_secret(): string {
+		// The build injects the secret into the constant; the filter lets a host provision it
+		// without a code change (and lets tests exercise the forwarding path).
+		return (string) apply_filters( 'elementor/events/ga4/api_secret', (string) ELEMENTOR_EDITOR_EVENTS_GA4_API_SECRET );
+	}
+
+	public static function get_ga4_measurement_id(): string {
+		$measurement_id = (string) apply_filters( 'elementor/events/ga4/measurement_id', (string) ELEMENTOR_EDITOR_EVENTS_GA4_MEASUREMENT_ID );
+
+		return '' !== $measurement_id ? $measurement_id : self::GA4_DEFAULT_MEASUREMENT_ID;
+	}
+
+	public static function get_connect_user_id() {
+		return self::get_user_id();
 	}
 
 	private static function get_subscription_id() {
