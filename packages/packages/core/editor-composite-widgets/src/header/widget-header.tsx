@@ -103,7 +103,13 @@ export function WidgetHeader() {
 						...animate( transition, 'widgetName' ),
 					} }
 				>
-					<EllipsisWithTooltip title={ rootTitle } as={ Typography } variant="caption" color="inherit" />
+					<EllipsisWithTooltip
+						title={ rootTitle }
+						as={ Typography }
+						variant="caption"
+						color="inherit"
+						sx={ { lineHeight: '16px' } }
+					/>
 				</ButtonBase>
 				<EllipsisWithTooltip
 					title={ getUserTitle( container.model ) ?? elementType.title }
