@@ -42,6 +42,11 @@ register( {
 				root.style.setProperty( 'overflow', 'hidden' );
 			},
 
+			destroy() {
+				this.open = false;
+				this.syncOverlayScroll();
+			},
+
 			close( { restoreFocus = false } = {} ) {
 				if ( ! this.open ) {
 					return;
@@ -57,6 +62,11 @@ register( {
 			root: {
 				':data-e-open'() {
 					return this.open ? 'true' : undefined;
+				},
+				'@resize.window'() {
+					if ( this.open ) {
+						this.syncOverlayScroll();
+					}
 				},
 				'@keydown.escape.window'() {
 					this.close( { restoreFocus: true } );
