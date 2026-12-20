@@ -296,7 +296,7 @@ jobs:
           path: plugin-build
       - name: Capture ddev visual proof and comment
         continue-on-error: true
-        uses: elementor/elementor-editor-github-actions/actions/visual-proof-shots@f62ab2fa2da2d7649489d8c3ce1536a47553b075
+        uses: elementor/elementor-editor-github-actions/actions/visual-proof-shots@cd77d97ad4571d4169be08ee134295a2bc771428
         with:
           pr-number: ${{ github.event.pull_request.number }}
           head-sha: ${{ github.event.pull_request.head.sha }}

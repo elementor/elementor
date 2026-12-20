@@ -36,7 +36,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Author ## Visual proof if missing
-        uses: elementor/elementor-editor-github-actions/actions/visual-proof-author@f62ab2fa2da2d7649489d8c3ce1536a47553b075
+        uses: elementor/elementor-editor-github-actions/actions/visual-proof-author@cd77d97ad4571d4169be08ee134295a2bc771428
         with:
           pr-number: ${{ github.event.pull_request.number }}
           pr-head-sha: ${{ github.event.pull_request.head.sha }}
