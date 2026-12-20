@@ -1,5 +1,5 @@
 describe( `$e.run( 'editor/documents/switch' )`, () => {
-	let Switch, loader, showToast, run, addExitItem, load;
+	let Switch, loader, showToast, run, addExitItem, load, invalidateCache;
 
 	beforeEach( async () => {
 		loader = { show: jest.fn(), hide: jest.fn() };
@@ -7,6 +7,7 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		addExitItem = jest.fn();
 		run = jest.fn().mockResolvedValue( undefined );
 		load = jest.fn().mockResolvedValue( { id: 2 } );
+		invalidateCache = jest.fn();
 
 		global.jQuery = jest.fn( () => loader );
 		global.$e = {
@@ -20,6 +21,7 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		global.elementor = {
 			documents: {
 				getCurrentId: () => 1,
+				invalidateCache,
 				getRequestArgs: ( id ) => ( { action: 'get_document_config', unique_id: `document-${ id }`, error: () => {} } ),
 			},
 			notifications: { showToast },
@@ -82,7 +84,7 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		expect( showToast ).toHaveBeenCalledWith( { message: 'Connection Lost.' } );
 	} );
 
-	it( 'checks the target with the cached document request, without its default alert', async () => {
+	it( 'checks the target with the same document request as open, without its default alert', async () => {
 		// Act.
 		await runSwitch();
 
@@ -92,6 +94,16 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		expect( request.unique_id ).toBe( 'document-2' );
 		expect( request.error() ).toBeUndefined();
 		expect( immediately ).toBe( true );
+	} );
+
+	it( 'asks the server, not a cached config, before closing the current document', async () => {
+		// Act.
+		await runSwitch();
+
+		// Assert.
+		expect( invalidateCache ).toHaveBeenCalledWith( 2 );
+		expect( invalidateCache.mock.invocationCallOrder[ 0 ] ).toBeLessThan( load.mock.invocationCallOrder[ 0 ] );
+		expect( load.mock.invocationCallOrder[ 0 ] ).toBeLessThan( run.mock.invocationCallOrder[ 0 ] );
 	} );
 
 	it( 'leaves the loader alone when the switch is not the initial document', async () => {

@@ -38,6 +38,9 @@ export class Switch extends $e.modules.CommandBase {
 
 	async requestTarget( id ) {
 		try {
+			// A cached config can be stale (e.g. the item was trashed in another tab), and `open` may fetch it again, so ask the server.
+			elementor.documents.invalidateCache( id );
+
 			// Same request (and cache) as `editor/documents/open`, without the default error `alert()`: the toast below explains it.
 			await elementorCommon.ajax.load( { ...elementor.documents.getRequestArgs( id ), error: () => {} }, true );
 		} catch ( error ) {
