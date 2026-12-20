@@ -305,6 +305,7 @@ class Test_Module extends Elementor_Test_Base {
 
 		$this->given_filter_answer( Module::CAN_INSERT_FILTER, $provider_answer );
 		$this->given_filter_answer( Module::CAN_EDIT_PARTS_FILTER, $provider_answer );
+		$this->detach_booted_module_render_hooks();
 		new Module();
 		$site_copy = $this->create_element( [
 			'id' => 'sitecopy',
@@ -412,6 +413,15 @@ class Test_Module extends Elementor_Test_Base {
 		if ( null !== $answer ) {
 			add_filter( $filter, fn ( bool $default, array $definition ) => Widget_Definition::SOURCE_SITE === $definition['source'] ? $answer : $default, 10, 2 );
 		}
+	}
+
+	/**
+	 * The module booted with the plugin keeps its compiled definitions in memory, built before this test
+	 * registered its site widget, so its visibility hooks would hide the copy.
+	 */
+	private function detach_booted_module_render_hooks(): void {
+		remove_all_actions( 'elementor/frontend/before_render' );
+		remove_all_actions( 'elementor/frontend/after_render' );
 	}
 
 	private function create_element( array $data ) {
