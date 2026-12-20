@@ -122,19 +122,23 @@ class Manager extends Base_Object {
 	private function install_compare( $version ) {
 		$installs_history = Upgrade_Manager::get_installs_history();
 
-		if ( empty( $installs_history ) ) {
-			// Fresh installation: upgrade manager hasn't written history yet on this first request.
-			// Use the current plugin version as the effective first-install version.
-			return version_compare( ELEMENTOR_VERSION, $version, '>=' );
-		}
-
-		$cleaned_version = preg_replace( '/-(beta|cloud|dev)\d*$/', '', key( $installs_history ) );
+		// Fresh installation: upgrade manager hasn't written history yet on this first request.
+		// Use the current plugin version as the effective first-install version.
+		$install_version = empty( $installs_history ) ? ELEMENTOR_VERSION : key( $installs_history );
 
 		return version_compare(
-			$cleaned_version,
+			self::clean_version( $install_version ),
 			$version,
 			'>='
 		);
+	}
+
+	/**
+	 * Strip build suffixes, so a pre-release or nightly counts as the version it builds.
+	 * `version_compare()` ranks "3.1.0-beta1" and "3.1.0-latest-1700000000" below "3.1.0".
+	 */
+	private static function clean_version( $version ) {
+		return preg_replace( '/-(?:(?:beta|cloud|dev)\d*|latest-\d+)$/', '', $version );
 	}
 
 	/**
