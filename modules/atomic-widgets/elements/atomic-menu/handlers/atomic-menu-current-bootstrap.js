@@ -327,6 +327,15 @@
 				}
 			}
 
+			var hasPendingGuess = isParsed ? false : missingLinks.some( function( link ) {
+				return 'location' === link.getAttribute( 'aria-current' );
+			} );
+
+			if ( hasPendingGuess ) {
+				inactiveLinks = inactiveLinks.concat( activeLinks );
+				activeLinks = [];
+			}
+
 			if ( holdsPageLink( pageLinks, hasScrolled ) ) {
 				inactiveLinks = inactiveLinks.concat( activeLinks );
 				activeLinks = [];
@@ -344,10 +353,6 @@
 			lastKey = key;
 			activeLinks.forEach( markHashLink );
 			inactiveLinks.forEach( unmarkLink );
-			var hasPendingGuess = isParsed ? false : missingLinks.some( function( link ) {
-				return 'location' === link.getAttribute( 'aria-current' );
-			} );
-
 			pageLinks.forEach( activeLinks.length || hasPendingGuess ? unmarkLink : markPageLink );
 			refreshAncestors( menu );
 			refreshEnclosingAncestors( menu );

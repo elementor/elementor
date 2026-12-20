@@ -1287,6 +1287,27 @@ describe( 'atomic-menu current handler', () => {
 				}
 			} );
 
+			it( 'should keep only the hash guess current while its target is unparsed even if another anchor is in the active zone', () => {
+				// Arrange
+				window.history.pushState( {}, '', '/#contact' );
+				const about = addSection( 'about' );
+				const { menu, items } = buildMenu( [ `${ ORIGIN }/`, `${ ORIGIN }/#about`, `${ ORIGIN }/#contact` ] );
+				Object.defineProperty( document, 'readyState', { configurable: true, get: () => 'loading' } );
+
+				try {
+					runBootstrap( menu );
+					setTop( about, 40 );
+
+					// Act
+					window.dispatchEvent( new Event( 'scroll' ) );
+
+					// Assert
+					expect( readState( items ) ).toEqual( [ [ false, null ], [ false, null ], [ true, 'location' ] ] );
+				} finally {
+					delete document.readyState;
+				}
+			} );
+
 			it( 'should not mark a link whose target is hidden with display none', () => {
 				// Arrange
 				window.history.pushState( {}, '', '/' );
