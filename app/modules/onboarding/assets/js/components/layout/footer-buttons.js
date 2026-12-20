@@ -10,23 +10,21 @@ export default function FooterButtons( { actionButton, skipButton, className, ba
 		classNames += ' ' + className;
 	}
 
-	if ( ! backButton ) {
-		return (
+	// The footer row stays identical whether or not Back is shown: the primary action keeps its original position and
+	// Skip stays on the right, so the footnote and success notice line up exactly as they do in the existing flow.
+	// Back renders as a secondary text link on its own row underneath, shifting nothing.
+	return (
+		<>
 			<Grid container alignItems="center" justify="space-between" className={ classNames }>
 				{ actionButton && <Button buttonSettings={ actionButton } type="action" /> }
 				{ skipButton && <SkipButton button={ skipButton } /> }
 			</Grid>
-		);
-	}
-
-	return (
-		<Grid container alignItems="center" justify="space-between" className={ classNames }>
-			<div className="e-onboarding__footer-start">
-				<BackButton pageId={ pageId } disabled={ backButtonDisabled } />
-				{ actionButton && <Button buttonSettings={ actionButton } type="action" /> }
-			</div>
-			{ skipButton && <SkipButton button={ skipButton } /> }
-		</Grid>
+			{ backButton && (
+				<div className="e-onboarding__footer-back">
+					<BackButton pageId={ pageId } disabled={ backButtonDisabled } />
+				</div>
+			) }
+		</>
 	);
 }
 
