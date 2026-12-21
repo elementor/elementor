@@ -17,7 +17,6 @@ export const ONBOARDING_EVENTS = {
 	ERROR_REPORTED: 'core_onboarding_error_reported',
 	EDITOR_LOADED: 'core_onboarding_editor_loaded',
 	POST_CLICK: 'core_onboarding_post_click',
-	SESSION_REPLAY_START: 'core_onboarding_session_replay_start',
 	PATH_SELECTED: 'core_onboarding_path_selected',
 	STEP_BYPASSED: 'core_onboarding_step_bypassed',
 };
