@@ -11,16 +11,13 @@ import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-
 import { type Utils as IUtils } from '@elementor/editor-variables';
 import { type z } from '@elementor/schema';
 
+import { LOCAL_STYLE_META, undoableLocalStyleWrite } from '../../style-commands/undoable-actions/local-style-write';
 import { mergeCustomCssText, readStoredCustomCssText } from './merge-custom-css';
 import { resolveCanonicalPropName } from './resolve-canonical-prop-name';
 import { DYNAMIC_PROP_TYPE_KEY, dynamicTagLLMResolver } from './resolve-dynamic-tag';
 
 // TODO: see https://elementor.atlassian.net/browse/ED-22513 for better cross-module access
 type XElementor = z.infer< z.ZodAny >;
-const LOCAL_STYLE_META = {
-	breakpoint: 'desktop',
-	state: null,
-} as const;
 
 export class UnsupportedPropertyError extends Error {
 	public readonly elementType: string;
@@ -132,34 +129,35 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 			}
 		} );
 		delete transformedStyleValues.custom_css;
-		if ( ! localStyle ) {
-			createElementStyle( {
-				elementId,
-				...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
-				classesProp: 'classes',
-				label: 'local',
-				meta: {
-					breakpoint: 'desktop',
-					state: null,
-				},
-				props: {
-					...transformedStyleValues,
-				},
-			} );
-		} else {
-			updateElementStyle( {
-				elementId,
-				styleId: localStyle.id,
-				meta: {
-					breakpoint: 'desktop',
-					state: null,
-				},
-				...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
-				props: {
-					...transformedStyleValues,
-				},
-			} );
-		}
+		undoableLocalStyleWrite( {
+			elementId,
+			write: () => {
+				if ( ! localStyle ) {
+					return createElementStyle( {
+						elementId,
+						...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
+						classesProp: 'classes',
+						label: 'local',
+						meta: LOCAL_STYLE_META,
+						props: {
+							...transformedStyleValues,
+						},
+					} );
+				}
+
+				updateElementStyle( {
+					elementId,
+					styleId: localStyle.id,
+					meta: LOCAL_STYLE_META,
+					...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
+					props: {
+						...transformedStyleValues,
+					},
+				} );
+
+				return undefined;
+			},
+		} );
 		return;
 	}
 

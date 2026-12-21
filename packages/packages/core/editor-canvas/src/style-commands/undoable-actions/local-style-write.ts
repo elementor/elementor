@@ -1,0 +1,63 @@
+import { deleteElementStyle, type ElementID, getElementStyles, updateElementStyle } from '@elementor/editor-elements';
+import { getVariantByMeta, type StyleDefinition, type StyleDefinitionID } from '@elementor/editor-styles';
+import { undoable } from '@elementor/editor-v1-adapters';
+import { __ } from '@wordpress/i18n';
+
+export const LOCAL_STYLE_META = {
+	breakpoint: 'desktop',
+	state: null,
+} as const;
+
+type LocalStyleWriteArgs = {
+	elementId: ElementID;
+	write: () => StyleDefinitionID | undefined;
+};
+
+type LocalStyleRevertData = {
+	elementId: ElementID;
+	previousStyle: StyleDefinition | undefined;
+	writtenStyleId: StyleDefinitionID | undefined;
+};
+
+export const undoableLocalStyleWrite = undoable(
+	{
+		do: ( { elementId, write }: LocalStyleWriteArgs ): LocalStyleRevertData => {
+			const previousStyle = findLocalStyle( elementId );
+			const writtenStyleId = write();
+
+			return { elementId, previousStyle, writtenStyleId };
+		},
+		undo: ( _: LocalStyleWriteArgs, revertData: LocalStyleRevertData ) => {
+			restoreLocalStyle( revertData );
+		},
+	},
+	{ title: __( 'Edit style', 'elementor' ) }
+);
+
+function findLocalStyle( elementId: ElementID ): StyleDefinition | undefined {
+	const styles = getElementStyles( elementId ) || {};
+	const localStyle = Object.values( styles ).find( ( style ) => style.label === 'local' );
+
+	return localStyle ? structuredClone( localStyle ) : undefined;
+}
+
+function restoreLocalStyle( { elementId, previousStyle, writtenStyleId }: LocalStyleRevertData ) {
+	if ( ! previousStyle ) {
+		if ( writtenStyleId ) {
+			deleteElementStyle( elementId, writtenStyleId );
+		}
+
+		return;
+	}
+
+	const previousVariant = getVariantByMeta( previousStyle, LOCAL_STYLE_META );
+
+	updateElementStyle( {
+		elementId,
+		styleId: previousStyle.id,
+		meta: LOCAL_STYLE_META,
+		props: previousVariant?.props ?? {},
+		custom_css: previousVariant?.custom_css ?? null,
+		mode: 'replace',
+	} );
+}
