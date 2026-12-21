@@ -105,7 +105,7 @@ export default class Heartbeat {
 		const nonces = response[ 'elementor-refresh-nonces' ];
 
 		if ( nonces ) {
-			if ( nonces.heartbeatNonce ) {
+			if ( nonces.elementorNonce ) {
 				elementorCommon.ajax.addRequestConstant( '_nonce', nonces.elementorNonce );
 			}
 

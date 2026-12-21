@@ -262,7 +262,7 @@ QUnit.module( 'File: assets/dev/js/editor/utils/heartbeat.js', ( hooks ) => {
 		} );
 	} );
 
-	QUnit.module( 'onTick() nonce', ( nonceHooks ) => {
+	QUnit.module( 'nonce updates', ( nonceHooks ) => {
 		const CURRENT_NONCE = 'current-nonce';
 		const FRESH_NONCE = 'fresh-nonce';
 		let originalNonce;
@@ -276,7 +276,7 @@ QUnit.module( 'File: assets/dev/js/editor/utils/heartbeat.js', ( hooks ) => {
 			elementorCommon.ajax.addRequestConstant( '_nonce', originalNonce );
 		} );
 
-		QUnit.test( 'keeps the current nonce when the response has no elementorNonce', ( assert ) => {
+		QUnit.test( 'onTick() keeps the current nonce when the response has no elementorNonce', ( assert ) => {
 			// Act.
 			heartbeat.onTick( null, {} );
 
@@ -284,9 +284,32 @@ QUnit.module( 'File: assets/dev/js/editor/utils/heartbeat.js', ( hooks ) => {
 			assert.equal( elementorCommon.ajax.requestConstants._nonce, CURRENT_NONCE );
 		} );
 
-		QUnit.test( 'replaces the nonce when the response has elementorNonce', ( assert ) => {
+		QUnit.test( 'onTick() replaces the nonce when the response has elementorNonce', ( assert ) => {
 			// Act.
 			heartbeat.onTick( null, { elementorNonce: FRESH_NONCE } );
+
+			// Assert.
+			assert.equal( elementorCommon.ajax.requestConstants._nonce, FRESH_NONCE );
+		} );
+
+		QUnit.test( 'onRefreshNonce() keeps the current nonce when the refresh has no elementorNonce', ( assert ) => {
+			// Arrange.
+			const originalHeartbeatSettings = window.heartbeatSettings;
+			window.heartbeatSettings = {};
+
+			// Act.
+			heartbeat.onRefreshNonce( null, { 'elementor-refresh-nonces': { heartbeatNonce: FRESH_NONCE } } );
+
+			// Assert.
+			assert.equal( elementorCommon.ajax.requestConstants._nonce, CURRENT_NONCE );
+			assert.equal( window.heartbeatSettings.nonce, FRESH_NONCE );
+
+			window.heartbeatSettings = originalHeartbeatSettings;
+		} );
+
+		QUnit.test( 'onRefreshNonce() replaces the nonce when the refresh has elementorNonce', ( assert ) => {
+			// Act.
+			heartbeat.onRefreshNonce( null, { 'elementor-refresh-nonces': { elementorNonce: FRESH_NONCE } } );
 
 			// Assert.
 			assert.equal( elementorCommon.ajax.requestConstants._nonce, FRESH_NONCE );
