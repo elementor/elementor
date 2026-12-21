@@ -1214,6 +1214,16 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertDoesNotMatchRegularExpression( '/\]:has\(> \.e-menu-toggle-base\) > \.e-menu-items-base\{[^}]*(background-color|margin-block-start)/', $css );
 	}
 
+	public function test_get_collapse_css__gives_the_collapsed_items_and_their_links_a_readable_text_color() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$blocks = substr_count( $css, '@media(scripting:enabled)' );
+		$this->assertSame( $blocks, substr_count( $css, ' > ul.e-menu-items-base :is(a,span){color:#1a1a1a}' ) );
+		$this->assertDoesNotMatchRegularExpression( '/\]:has\(> \.e-menu-toggle-base\) > \.e-menu-items-base[^{]*\{[^}]*[^-]color:/', $css );
+	}
+
 	public function test_get_collapse_css__leaves_the_expanded_items_unstyled() {
 		// Act.
 		$css = Atomic_Menu::get_collapse_css();
