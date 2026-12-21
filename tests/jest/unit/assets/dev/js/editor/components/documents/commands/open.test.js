@@ -1,8 +1,13 @@
 describe( `$e.run( 'editor/documents/open' )`, () => {
-	let Open, request;
+	let Open, request, load;
+
+	const alertError = () => 'alert';
 
 	beforeEach( async () => {
-		request = jest.fn( () => ( { then: () => ( { always: () => {} } ) } ) );
+		const pendingRequest = () => ( { then: () => ( { always: () => {} } ) } );
+
+		request = jest.fn( pendingRequest );
+		load = jest.fn( pendingRequest );
 
 		global.$e = {
 			internal: jest.fn().mockResolvedValue( undefined ),
@@ -16,15 +21,18 @@ describe( `$e.run( 'editor/documents/open' )`, () => {
 			loaded: false,
 			documents: {
 				getCurrent: () => null,
+				getRequestArgs: ( id ) => ( { unique_id: `document-${ id }`, error: alertError } ),
 				request,
 			},
 		};
+		global.elementorCommon = { ajax: { load } };
 
 		Open = ( await import( 'elementor-editor/components/documents/commands/open' ) ).Open;
 	} );
 
 	afterEach( () => {
 		delete global.elementor;
+		delete global.elementorCommon;
 	} );
 
 	it( 'requests the document with its default error handling by default', () => {
@@ -32,14 +40,20 @@ describe( `$e.run( 'editor/documents/open' )`, () => {
 		new Open().apply( { id: 2 } );
 
 		// Assert.
-		expect( request ).toHaveBeenCalledWith( 2, { showRequestError: true } );
+		expect( request ).toHaveBeenCalledWith( 2 );
+		expect( load ).not.toHaveBeenCalled();
 	} );
 
-	it( 'passes showRequestError from the command args to the documents request', () => {
+	it( 'uses the same cached request without the default alert when showRequestError is false', () => {
 		// Act.
 		new Open().apply( { id: 2, showRequestError: false } );
 
 		// Assert.
-		expect( request ).toHaveBeenCalledWith( 2, { showRequestError: false } );
+		const [ args, immediately ] = load.mock.calls[ 0 ];
+
+		expect( request ).not.toHaveBeenCalled();
+		expect( args.unique_id ).toBe( 'document-2' );
+		expect( args.error() ).toBeUndefined();
+		expect( immediately ).toBe( true );
 	} );
 } );

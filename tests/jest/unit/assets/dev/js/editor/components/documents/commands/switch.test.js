@@ -64,8 +64,19 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		expect( load ).not.toHaveBeenCalled();
 	} );
 
+	it( 'throws synchronously when closing throws, like before the recovery was added', () => {
+		// Arrange.
+		run.mockImplementationOnce( () => {
+			throw new Error( 'Sync failure' );
+		} );
+
+		// Act & Assert.
+		expect( () => runSwitch() ).toThrow( 'Sync failure' );
+	} );
+
 	it( 'hides the loader when closing is canceled ("Don\'t leave")', async () => {
 		// Arrange.
+		documents.current = { id: 1 };
 		run.mockRejectedValueOnce( 'Close document has been canceled.' );
 
 		// Act & Assert.
@@ -126,6 +137,7 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 
 	it( 'leaves the loader alone when the switch is not the initial document', async () => {
 		// Arrange.
+		documents.current = { id: 1 };
 		run.mockRejectedValueOnce( 'Close document has been canceled.' );
 
 		// Act & Assert.

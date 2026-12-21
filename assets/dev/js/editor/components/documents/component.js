@@ -157,15 +157,8 @@ export default class Component extends ComponentBase {
 		elementorCommon.ajax.addRequestConstant( 'editor_post_id', null );
 	}
 
-	request( id, { showRequestError = true } = {} ) {
-		const args = this.getRequestArgs( id );
-
-		if ( ! showRequestError ) {
-			// Same request and cache, without the default error `alert()`, for callers that tell the user themselves.
-			args.error = () => {};
-		}
-
-		return elementorCommon.ajax.load( args, true );
+	request( id ) {
+		return elementorCommon.ajax.load( this.getRequestArgs( id ), true );
 	}
 
 	invalidateCache( id = null ) {

@@ -3,63 +3,62 @@ export class Switch extends $e.modules.CommandBase {
 		this.requireArgument( 'id', args );
 	}
 
-	async apply( args ) {
-		const { id, mode, onClose, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false, shouldKeepPanel = false } = args;
-		const previousId = elementor.documents.getCurrentId();
+	apply( args ) {
+		const { id, mode, onClose, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false, shouldKeepPanel = false } = args,
+			previousId = elementor.documents.getCurrentId();
 
 		if ( setAsInitial ) {
 			// Will be removed by the attach-preview after the iframe has loaded.
 			jQuery( '#elementor-preview-loading' ).show();
 		}
 
-		try {
-			await $e.run( 'editor/documents/close', {
-				id: previousId,
-				mode,
-				onClose,
-				selector: args.selector,
-				shouldKeepPanel,
-			} );
-		} catch ( error ) {
-			// E.g. "Don't leave" in the unsaved-changes dialog: the current document stays open, so nothing else would hide it.
-			this.hideLoader( setAsInitial );
-
-			throw error;
-		}
-
-		try {
-			await $e.run( 'editor/documents/open', { id, shouldScroll, shouldNavigateToDefaultRoute, selector: args.selector, setAsInitial, showRequestError: false } );
-		} catch ( error ) {
-			await this.recover( previousId, error, { shouldScroll, shouldNavigateToDefaultRoute, selector: args.selector, setAsInitial } );
-
-			throw error;
-		}
-
-		elementor.getPanelView().getPages( 'menu' ).view.addExitItem();
+		return $e.run( 'editor/documents/close', {
+			id: previousId,
+			mode,
+			onClose,
+			selector: args.selector,
+			shouldKeepPanel,
+		} )
+			.then( () => {
+				return $e.run( 'editor/documents/open', { id, shouldScroll, shouldNavigateToDefaultRoute, selector: args.selector, setAsInitial, showRequestError: false } );
+			} )
+			.then( () => {
+				elementor.getPanelView().getPages( 'menu' ).view.addExitItem();
+			}, ( error ) => this.recover( error, previousId, { shouldScroll, shouldNavigateToDefaultRoute, selector: args.selector, setAsInitial } ) );
 	}
 
-	// The target couldn't open (e.g. it was moved to Trash in another tab), and the current document was already closed.
-	// Reopen it, the same way as switching back to it, so the user isn't left with no document under an endless loader.
-	async recover( previousId, error, { shouldScroll, shouldNavigateToDefaultRoute, selector, setAsInitial } ) {
+	/**
+	 * Closing was canceled or failed, or the target couldn't open. Always ends with the original error.
+	 *
+	 * @param {*}      error
+	 * @param {number} previousId
+	 * @param {{}}     openArgs
+	 */
+	recover( error, previousId, openArgs ) {
+		const fail = () => {
+			if ( openArgs.setAsInitial ) {
+				jQuery( '#elementor-preview-loading' ).hide();
+			}
+
+			throw error;
+		};
+
+		// A document is still open, e.g. after "Don't leave" in the unsaved-changes dialog.
+		if ( elementor.documents.getCurrent() ) {
+			return fail();
+		}
+
 		elementor.notifications.showToast( { message: this.getOpenErrorMessage( error ) } );
 
-		if ( elementor.documents.getCurrent() || ! previousId ) {
-			this.hideLoader( setAsInitial );
-
-			return;
+		if ( ! previousId ) {
+			return fail();
 		}
 
-		try {
-			await $e.run( 'editor/documents/open', { id: previousId, shouldScroll, shouldNavigateToDefaultRoute, selector, setAsInitial } );
-		} catch {
-			this.hideLoader( setAsInitial );
-		}
-	}
-
-	hideLoader( setAsInitial ) {
-		if ( setAsInitial ) {
-			jQuery( '#elementor-preview-loading' ).hide();
-		}
+		// The previous document was already closed, so reopen it. When it's the initial one, attach-preview hides the loader.
+		return $e.run( 'editor/documents/open', { id: previousId, ...openArgs } )
+			.then( () => {
+				throw error;
+			}, fail );
 	}
 
 	getOpenErrorMessage( error ) {
