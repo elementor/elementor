@@ -5,7 +5,7 @@ import { getScannerAttribution } from '../analytics/scanner-attribution';
 import { trackCheckSiteClicked } from '../analytics/track-agent-ready-event';
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from '../api';
 import { getSaveErrorMessage } from '../hooks/get-save-error-message';
-import { canOpenAngie, openAngieWithPrompt } from './open-angie';
+import { openAngieWithPrompt } from './open-angie';
 import {
 	getInitialModuleEnabled,
 	getModuleUnavailableReason,
@@ -78,7 +78,6 @@ export const useScannerFlow = ( {
 	initialScan = null,
 	initialRetryAt = null,
 	isActivated: initialIsActivated = false,
-	isAiEnabled = false,
 	llmsConfig,
 	markdownConfig,
 	botAccessConfig,
@@ -122,7 +121,6 @@ export const useScannerFlow = ( {
 	const [ preferences, setPreferences ] = useState( {} );
 	const [ areChecksExpanded, setAreChecksExpanded ] = useState( false );
 	const [ actionError, setActionError ] = useState( '' );
-	const [ installCheck, setInstallCheck ] = useState( null );
 	const [ howToFixId, setHowToFixId ] = useState( null );
 	const [ savingCheckIds, setSavingCheckIds ] = useState( {} );
 	const [ isTurningAgentAccessOn, setIsTurningAgentAccessOn ] = useState( false );
@@ -393,14 +391,9 @@ export const useScannerFlow = ( {
 	}, [] );
 
 	const fixWithAngie = useCallback( ( check ) => {
-		if ( ! canOpenAngie( isAiEnabled ) ) {
-			setInstallCheck( check );
-			return;
-		}
-
 		const openWithPrompt = () => openAngieWithPrompt( check.fixPrompt ).catch( ( error ) => {
 			// eslint-disable-next-line no-console
-			console.error( 'Opening Angie failed:', error );
+			console.error( 'Opening AI failed:', error );
 		} );
 
 		const showSetupSidebar = window.elementorAdminAngieSetup?.maybeShowSetupSidebar;
@@ -410,10 +403,9 @@ export const useScannerFlow = ( {
 		}
 
 		openWithPrompt();
-	}, [ isAiEnabled ] );
+	}, [] );
 
 	const openHowToFix = useCallback( ( check ) => {
-		setInstallCheck( null );
 		setHowToFixId( check.id );
 	}, [] );
 
@@ -423,10 +415,6 @@ export const useScannerFlow = ( {
 
 	const showHowToFix = useCallback( ( checkId ) => {
 		setHowToFixId( checkId );
-	}, [] );
-
-	const closeInstallDialog = useCallback( () => {
-		setInstallCheck( null );
 	}, [] );
 
 	const setModuleFlag = useCallback( ( moduleKey, isEnabled ) => {
@@ -559,7 +547,6 @@ export const useScannerFlow = ( {
 		preferences,
 		areChecksExpanded,
 		actionError,
-		installCheck,
 		howToFixId,
 		savingCheckIds,
 		retryAt,
@@ -571,7 +558,6 @@ export const useScannerFlow = ( {
 		openHowToFix,
 		closeHowToFix,
 		showHowToFix,
-		closeInstallDialog,
 		fixWithAngie,
 		undoFix,
 		setCheckEnabled,

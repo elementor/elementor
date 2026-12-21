@@ -563,7 +563,7 @@ describe( 'ExtendedComponents tab', () => {
 			fireEvent.click( screen.getByRole( 'button', { name: 'Create component' } ) );
 
 			// Assert
-			expect( screen.getByText( 'Meet Angie' ) ).toBeInTheDocument();
+			expect( screen.getByText( 'Meet AI' ) ).toBeInTheDocument();
 			expect( screen.getByText( 'Build components using simple instructions.' ) ).toBeInTheDocument();
 		} );
 	} );
