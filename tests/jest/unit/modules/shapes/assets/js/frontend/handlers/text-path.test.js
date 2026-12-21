@@ -122,3 +122,72 @@ describe( 'TextPathHandler', () => {
 		expect( TextPath.shouldReverseText() ).toBe( expected );
 	} );
 } );
+
+describe( 'TextPathHandler element identifier', () => {
+	const OFFSET_PERCENT = 50;
+	const identifierWithQuote = 'abc" data-extra=1 foo="';
+
+	const buildHandler = async ( widgetId ) => {
+		jest.resetModules();
+
+		global.elementorModules = {
+			frontend: {
+				handlers: {
+					Base: class {
+						getSettings() {
+							return { selectors: { pathContainer: '.e-text-path', svg: '.e-text-path > svg', textPath: 'textPath' } };
+						}
+
+						getElementSettings() {
+							return { start_point: { size: OFFSET_PERCENT }, link: {}, text_path_direction: '' };
+						}
+					},
+				},
+			},
+		};
+
+		global.elementorFrontend = { config: { is_rtl: false } };
+
+		const wrapper = document.createElement( 'div' );
+		wrapper.dataset.id = widgetId;
+		wrapper.innerHTML = '<div class="e-text-path" data-text="Hello" data-url="shape.svg"><svg><path d="M0 0"></path></svg></div>';
+
+		global.fetch = jest.fn().mockResolvedValue( {
+			text: () => Promise.resolve( '<svg><path d="M0 0"></path></svg>' ),
+		} );
+
+		const HandlerClass = ( await import( 'elementor/modules/shapes/assets/js/frontend/handlers/text-path' ) ).default;
+		const handler = new HandlerClass();
+		handler.$element = [ wrapper ];
+
+		return { handler, wrapper };
+	};
+
+	it( 'should keep the element identifier inside the id attribute', async () => {
+		// Arrange.
+		const { handler, wrapper } = await buildHandler( identifierWithQuote );
+
+		// Act.
+		handler.onInit();
+		await new Promise( ( resolve ) => setTimeout( resolve ) );
+
+		// Assert.
+		const textPath = wrapper.querySelector( 'textPath' );
+
+		expect( textPath ).not.toBeNull();
+		expect( textPath.hasAttribute( 'data-extra' ) ).toBe( false );
+		expect( textPath.hasAttribute( 'foo' ) ).toBe( false );
+	} );
+
+	it( 'should keep a regular element identifier unchanged', async () => {
+		// Arrange.
+		const { handler, wrapper } = await buildHandler( 'a1b2c3d' );
+
+		// Act.
+		handler.onInit();
+		await new Promise( ( resolve ) => setTimeout( resolve ) );
+
+		// Assert.
+		expect( wrapper.querySelector( 'textPath' ).id ).toBe( 'e-text-path-a1b2c3d' );
+	} );
+} );

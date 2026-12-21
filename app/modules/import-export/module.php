@@ -632,14 +632,16 @@ class Module extends BaseModule {
 		$source = ElementorUtils::get_super_global_value( $_POST, 'source' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
 		$is_import_from_library = ! empty( $file_url );
+		$is_remote_import = $is_import_from_library || ! empty( $source );
+
+		if (
+			$is_remote_import &&
+			! wp_verify_nonce( ElementorUtils::get_super_global_value( $_POST, 'e_kit_library_nonce' ), 'kit-library-import' )
+		) {
+			throw new \Error( 'Invalid kit library nonce.' );
+		}
 
 		if ( $is_import_from_library ) {
-			if (
-				! wp_verify_nonce( ElementorUtils::get_super_global_value( $_POST, 'e_kit_library_nonce' ), 'kit-library-import' )
-			) {
-				throw new \Error( 'Invalid kit library nonce.' );
-			}
-
 			if ( ! filter_var( $file_url, FILTER_VALIDATE_URL ) || 0 !== strpos( $file_url, 'http' ) ) {
 				throw new \Error( static::KIT_LIBRARY_ERROR_KEY ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
