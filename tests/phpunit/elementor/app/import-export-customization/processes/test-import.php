@@ -62,14 +62,7 @@ class Test_Import extends Elementor_Test_Base {
 	// Elementor content, WP content ( including CPTs - tests, sectests ).
 	public function test_run__import_all() {
 		// Arrange
-<<<<<<< HEAD
-		$this->act_as_admin();
-		if ( is_multisite() ) {
-			grant_super_admin( get_current_user_id() );
-		}
-=======
 		$this->act_as_admin_or_network_admin();
->>>>>>> 3b8e777c6b (Internal: Consolidated fixes for release/stable [ED-27033] (#38865))
 		register_post_type( 'tests' );
 		register_post_type( 'sectests' );
 		register_taxonomy( 'tests_tax', [ 'tests' ], [] );
@@ -256,14 +249,7 @@ class Test_Import extends Elementor_Test_Base {
 
 	public function test_run__import_site_settings() {
 		// Arrange
-<<<<<<< HEAD
-		$this->act_as_admin();
-		if ( is_multisite() ) {
-			grant_super_admin( get_current_user_id() );
-		}
-=======
 		$this->act_as_admin_or_network_admin();
->>>>>>> 3b8e777c6b (Internal: Consolidated fixes for release/stable [ED-27033] (#38865))
 
 		$previous_active_theme = wp_get_theme();
 

@@ -85,24 +85,17 @@ class Site_Settings extends Revert_Runner_Base {
 		$theme = wp_get_theme( $previous_active_theme['slug'] );
 
 		if ( $theme->exists() ) {
-<<<<<<< HEAD
+			if ( ! Utils::can_activate_theme( $theme->get_stylesheet() ) ) {
+				return false;
+			}
+
 			switch_theme( $theme->get_stylesheet() );
+
 			return true;
 		}
 
 		if ( ! current_user_can( 'install_themes' ) ) {
 			return false;
-=======
-			if ( Utils::can_activate_theme( $theme->get_stylesheet() ) ) {
-				switch_theme( $theme->get_stylesheet() );
-			}
-
-			return;
-		}
-
-		if ( ! current_user_can( 'install_themes' ) ) {
-			return;
->>>>>>> 3b8e777c6b (Internal: Consolidated fixes for release/stable [ED-27033] (#38865))
 		}
 
 		$download_url = "https://downloads.wordpress.org/theme/{$previous_active_theme['slug']}.{$previous_active_theme['version']}.zip";
@@ -112,15 +105,13 @@ class Site_Settings extends Revert_Runner_Base {
 			return false;
 		}
 
-<<<<<<< HEAD
+		if ( ! Utils::can_activate_theme( $previous_active_theme['slug'] ) ) {
+			return false;
+		}
+
 		switch_theme( $previous_active_theme['slug'] );
 
 		return true;
-=======
-		if ( Utils::can_activate_theme( $previous_active_theme['slug'] ) ) {
-			switch_theme( $previous_active_theme['slug'] );
-		}
->>>>>>> 3b8e777c6b (Internal: Consolidated fixes for release/stable [ED-27033] (#38865))
 	}
 
 	protected function revert_experiments( array $data ) {
