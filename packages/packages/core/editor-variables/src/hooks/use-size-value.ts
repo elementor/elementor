@@ -19,8 +19,13 @@ export const useSizeValue = (
 	const [ currentValue, setCurrentValue ] = useState< SizeValue >( initialValue );
 
 	useEffect( () => {
-		onChange( computeOutputValue( currentValue ) );
-	}, [ currentValue, onChange ] );
+		const output = computeOutputValue( currentValue );
+
+		if ( output !== value ) {
+			onChange( output );
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ currentValue ] );
 
 	useEffect( () => {
 		if ( currentValue.unit === CUSTOM_UNIT_KEY ) {

@@ -10,7 +10,6 @@ import { ColorIndicator } from './components/ui/color-indicator';
 import { colorVariablePropTypeUtil } from './prop-types/color-variable-prop-type';
 import { fontVariablePropTypeUtil } from './prop-types/font-variable-prop-type';
 import { GLOBAL_CUSTOM_SIZE_VARIABLE_KEY, sizeVariablePropTypeUtil } from './prop-types/size-variable-prop-type';
-import { isCoreAtLeast } from './utils/is-core-at-least';
 import { isPropTypeCompatible } from './utils/prop-type-compatibility';
 import { getAvailableUnits } from './utils/settings';
 import { parseSizeValue } from './utils/transform-utils';
@@ -88,11 +87,9 @@ export function registerVariableTypes() {
 		isCompatible: isPropTypeCompatible,
 	} );
 
-	if ( isCoreAtLeast( '3.35' ) ) {
-		registerVariableType( {
-			...commonSizeOptions,
-			key: GLOBAL_CUSTOM_SIZE_VARIABLE_KEY,
-			isCompatible: () => true,
-		} );
-	}
+	registerVariableType( {
+		...commonSizeOptions,
+		key: GLOBAL_CUSTOM_SIZE_VARIABLE_KEY,
+		isCompatible: () => true,
+	} );
 }

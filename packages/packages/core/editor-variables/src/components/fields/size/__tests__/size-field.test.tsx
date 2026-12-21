@@ -2,12 +2,7 @@ import * as React from 'react';
 import { createMockPropType } from 'test-utils';
 import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { isCoreAtLeast } from '../../../../utils/is-core-at-least';
 import { SizeField } from '../size-field';
-
-jest.mock( '../../../../utils/is-core-at-least', () => ( {
-	isCoreAtLeast: jest.fn(),
-} ) );
 
 const createDefaultPropType = ( settings = {} ) =>
 	createMockPropType( {
@@ -31,8 +26,6 @@ const renderSizeField = (
 
 describe( 'SizeField', () => {
 	beforeEach( () => {
-		jest.mocked( isCoreAtLeast ).mockReturnValue( true );
-
 		jest.clearAllMocks();
 	} );
 

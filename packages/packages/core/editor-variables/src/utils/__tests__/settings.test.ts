@@ -1,16 +1,9 @@
 import { createMockPropType } from 'test-utils';
 
-import { isCoreAtLeast } from '../is-core-at-least';
 import { getAvailableUnits, getDefaultUnit } from '../settings';
-
-jest.mock( '../is-core-at-least', () => ( {
-	isCoreAtLeast: jest.fn(),
-} ) );
 
 describe( 'getAvailableUnits', () => {
 	beforeEach( () => {
-		jest.mocked( isCoreAtLeast ).mockReturnValue( true );
-
 		jest.clearAllMocks();
 	} );
 
@@ -78,14 +71,6 @@ describe( 'getAvailableUnits', () => {
 		const result = getAvailableUnits( propType );
 
 		expect( result ).toEqual( [ 'px', '%', 'em', 'rem', 'ch', 'vw', 'vh', 's', 'ms', 'auto', 'custom' ] );
-	} );
-
-	it( 'should not return custom units if core version is below 3.35', () => {
-		jest.mocked( isCoreAtLeast ).mockReturnValue( false );
-
-		const result = getAvailableUnits();
-
-		expect( result ).toEqual( [ 'px', '%', 'em', 'rem', 'ch', 'vw', 'vh', 's', 'ms', 'auto' ] );
 	} );
 } );
 
