@@ -3,7 +3,7 @@ import { sendPromptToAngie } from '@elementor/editor-mcp';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { mockAngieEntryPointsEnabled } from '../../__tests__/mock-angie-entry-points-enabled';
-import { getGenerateWithAngieLabel } from '../../labels';
+import { getGenerateWithAiLabel } from '../../labels';
 import { ANGIE_PROMPTS } from '../../prompts';
 import { AngieSiteContentListItemAction } from '../angie-site-content-list-item-action';
 
@@ -32,7 +32,7 @@ describe( 'AngieSiteContentListItemAction', () => {
 	it( 'opens Angie with the site content prompt when clicked', () => {
 		render( <AngieSiteContentListItemAction post={ post } title="Renamed in editor" /> );
 
-		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
 
 		expect( sendPromptToAngie ).toHaveBeenCalledWith(
 			ANGIE_PROMPTS.siteContentActiveDocument( {
