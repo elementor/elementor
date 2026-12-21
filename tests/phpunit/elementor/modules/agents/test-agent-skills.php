@@ -311,6 +311,64 @@ class Test_Agent_Skills extends Elementor_Test_Base {
 		$this->assertTrue( $this->endpoint->has_skills() );
 	}
 
+	public function test_generate_content__warns_and_ignores_legacy_document_filter() {
+		// Arrange
+		$this->setExpectedDeprecated( Agent_Skills::LEGACY_DOCUMENT_FILTER );
+
+		$legacy_called = false;
+		add_filter(
+			Agent_Skills::LEGACY_DOCUMENT_FILTER,
+			static function () use ( &$legacy_called ) {
+				$legacy_called = true;
+
+				return [ 'should-be-ignored' ];
+			}
+		);
+
+		$warning = null;
+		$this->listen_for_legacy_filter_warning( Agent_Skills::LEGACY_DOCUMENT_FILTER, $warning );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertFalse( $legacy_called );
+		$this->assertSame( [], $content['skills'] );
+		$this->assertNotNull( $warning );
+		$this->assertSame( Agent_Skills::LEGACY_FILTERS_REMOVED_VERSION, $warning['version'] );
+		$this->assertSame( Agent_Skills::INDEX_ENTRIES_FILTER, $warning['replacement'] );
+		$this->assertSame( $this->expected_legacy_filter_removal_message(), $warning['message'] );
+	}
+
+	public function test_generate_content__warns_and_ignores_legacy_entries_filter() {
+		// Arrange
+		$this->setExpectedDeprecated( Agent_Skills::LEGACY_ENTRIES_FILTER );
+
+		$legacy_called = false;
+		add_filter(
+			Agent_Skills::LEGACY_ENTRIES_FILTER,
+			static function () use ( &$legacy_called ) {
+				$legacy_called = true;
+
+				return [ [ 'id' => 'legacy-entry' ] ];
+			}
+		);
+
+		$warning = null;
+		$this->listen_for_legacy_filter_warning( Agent_Skills::LEGACY_ENTRIES_FILTER, $warning );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertFalse( $legacy_called );
+		$this->assertSame( [], $content['skills'] );
+		$this->assertNotNull( $warning );
+		$this->assertSame( Agent_Skills::LEGACY_FILTERS_REMOVED_VERSION, $warning['version'] );
+		$this->assertSame( Agent_Skills::INDEX_ENTRIES_FILTER, $warning['replacement'] );
+		$this->assertSame( $this->expected_legacy_filter_removal_message(), $warning['message'] );
+	}
+
 	public function test_router__registers_index_slug_as_active() {
 		// Arrange
 		$router = $this->create_router_with_endpoint();
@@ -437,5 +495,35 @@ class Test_Agent_Skills extends Elementor_Test_Base {
 		$method->setAccessible( true );
 
 		return $method->invoke( $this->endpoint );
+	}
+
+	/**
+	 * @param array{hook: string, replacement: string, version: string, message: string}|null $captured
+	 */
+	private function listen_for_legacy_filter_warning( string $legacy_hook, ?array &$captured ): void {
+		add_action(
+			'deprecated_hook_run',
+			static function ( $hook, $replacement, $version, $message ) use ( $legacy_hook, &$captured ) {
+				if ( $legacy_hook !== $hook ) {
+					return;
+				}
+
+				$captured = [
+					'hook'        => $hook,
+					'replacement' => $replacement,
+					'version'     => $version,
+					'message'     => $message,
+				];
+			},
+			10,
+			4
+		);
+	}
+
+	private function expected_legacy_filter_removal_message(): string {
+		$method = new \ReflectionMethod( Agent_Skills::class, 'get_legacy_filter_removal_message' );
+		$method->setAccessible( true );
+
+		return esc_html( $method->invoke( null ) );
 	}
 }

@@ -43,6 +43,8 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 
 	const INDEX_ENTRIES_FILTER = 'elementor/agents/agent_skills/index_entries';
 
+	const LEGACY_FILTERS_REMOVED_VERSION = '4.5.0';
+
 	public function get_id(): string {
 		return 'agent_skills';
 	}
@@ -145,18 +147,27 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 		if ( has_filter( self::LEGACY_DOCUMENT_FILTER ) ) {
 			_deprecated_hook(
 				esc_html( self::LEGACY_DOCUMENT_FILTER ),
-				esc_html( ELEMENTOR_VERSION ),
-				esc_html( self::INDEX_ENTRIES_FILTER )
+				esc_html( self::LEGACY_FILTERS_REMOVED_VERSION ),
+				esc_html( self::INDEX_ENTRIES_FILTER ),
+				esc_html( self::get_legacy_filter_removal_message() )
 			);
 		}
 
 		if ( has_filter( self::LEGACY_ENTRIES_FILTER ) ) {
 			_deprecated_hook(
 				esc_html( self::LEGACY_ENTRIES_FILTER ),
-				esc_html( ELEMENTOR_VERSION ),
-				esc_html( self::INDEX_ENTRIES_FILTER )
+				esc_html( self::LEGACY_FILTERS_REMOVED_VERSION ),
+				esc_html( self::INDEX_ENTRIES_FILTER ),
+				esc_html( self::get_legacy_filter_removal_message() )
 			);
 		}
+	}
+
+	private static function get_legacy_filter_removal_message(): string {
+		return __(
+			'This filter was removed and its output is ignored. Use the elementor/agents/agent_skills/index_entries filter instead.',
+			'elementor'
+		);
 	}
 
 	/**
