@@ -42,12 +42,7 @@ export class Open extends $e.modules.CommandBase {
 	}
 
 	request( id, showRequestError ) {
-		if ( showRequestError ) {
-			return elementor.documents.request( id );
-		}
-
-		// Same request and cache, without the default error `alert()`, for callers that tell the user themselves.
-		return elementorCommon.ajax.load( { ...elementor.documents.getRequestArgs( id ), error: () => {} }, true );
+		return elementor.documents.request( id, { showRequestError } );
 	}
 }
 
