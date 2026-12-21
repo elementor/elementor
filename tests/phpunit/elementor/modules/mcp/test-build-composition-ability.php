@@ -17,6 +17,7 @@ use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 use Elementor\Modules\PageTemplates\Module as Page_Templates_Module;
 use Elementor\Modules\Variables\PropTypes\Color_Variable_Prop_Type;
@@ -166,11 +167,16 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertArrayHasKey( 'edit_url', $result );
 		$this->assertNotEmpty( $result['edit_url'] );
 		$this->assertArrayNotHasKey( 'preview_url', $result );
-		$this->assertIsInt( $result['undo_revision_id'] );
-		$this->assertSame(
-			Document_Mutation_Links::undo_instructions( $post_id, $result['undo_revision_id'] ),
-			$result['llm_instructions']
-		);
+
+		if ( Mcp_Module::is_revision_snapshots_active() ) {
+			$this->assertIsInt( $result['undo_revision_id'] );
+			$this->assertSame(
+				Document_Mutation_Links::undo_instructions( $post_id, $result['undo_revision_id'] ),
+				$result['llm_instructions']
+			);
+		} else {
+			$this->assertArrayNotHasKey( 'undo_revision_id', $result );
+		}
 
 		$rendered = $this->render_root_elements( $post_id );
 		$this->assertMatchesSnapshot( $this->normalize_snapshot( $rendered ) );

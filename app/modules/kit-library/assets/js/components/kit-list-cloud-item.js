@@ -17,6 +17,7 @@ import {
 } from '@elementor/app-ui';
 import { AppsEventTracking } from 'elementor-app/event-track/apps-event-tracking';
 import { KIT_SOURCE_MAP } from '../../../../import-export/assets/js/hooks/use-kit';
+import { useSettingsContext } from '../context/settings-context';
 import Tooltip from 'elementor-app/molecules/tooltip';
 
 import './kit-list-item.scss';
@@ -91,6 +92,7 @@ KitActionsPopover.propTypes = {
 
 const KitListCloudItem = ( props ) => {
 	const navigate = useNavigate();
+	const { settings } = useSettingsContext();
 
 	const [ isPopoverOpen, setIsPopoverOpen ] = useState( false );
 	const [ imageError, setImageError ] = useState( false );
@@ -179,8 +181,8 @@ const KitListCloudItem = ( props ) => {
 										AppsEventTracking.sendKitCloudLibraryApply( props.model.id );
 
 										const url = elementorCommon?.config?.experimentalFeatures[ 'import-export-customization' ]
-											? `import-customization?referrer=${ KIT_SOURCE_MAP.CLOUD }&id=${ props.model.id }`
-											: `import?referrer=kit-library&source=${ KIT_SOURCE_MAP.CLOUD }&kit_id=${ props.model.id }`;
+											? `import-customization?referrer=${ KIT_SOURCE_MAP.CLOUD }&id=${ props.model.id }&nonce=${ settings?.kit_import_nonce }`
+											: `import?referrer=kit-library&source=${ KIT_SOURCE_MAP.CLOUD }&kit_id=${ props.model.id }&nonce=${ settings?.kit_import_nonce }`;
 
 										navigate( url, { replace: true } );
 									} }

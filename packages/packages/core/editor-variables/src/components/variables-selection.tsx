@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import * as React from 'react';
-import { trackUpgradePromotionClick, trackViewPromotion } from '@elementor/editor-controls';
 import {
 	PopoverHeader,
 	PopoverMenuList,
@@ -8,7 +7,6 @@ import {
 	SectionPopoverBody,
 	type VirtualizedItem,
 } from '@elementor/editor-ui';
-import { PromotionAlert } from '@elementor/editor-ui';
 import { ColorFilterIcon, PlusIcon, SettingsIcon } from '@elementor/icons';
 import { Divider, IconButton, Tooltip } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
@@ -27,19 +25,15 @@ const SIZE = 'tiny';
 const CREATE_LABEL = __( 'Create variable', 'elementor' );
 const MANAGER_LABEL = __( 'Variables Manager', 'elementor' );
 
-const getProUpgradeUrl = ( variableType: string ) =>
-	`https://go.elementor.com/renew-license-panel-${ variableType }-variable`;
-
 type Props = {
 	closePopover: () => void;
 	onAdd?: () => void;
 	onEdit?: ( key: string ) => void;
 	onSettings?: () => void;
-	disabled?: boolean;
 };
 
-export const VariablesSelection = ( { closePopover, onAdd, onEdit, onSettings, disabled = false }: Props ) => {
-	const { icon: VariableIcon, startIcon, variableType, propTypeUtil, emptyState } = useVariableType();
+export const VariablesSelection = ( { closePopover, onAdd, onEdit, onSettings }: Props ) => {
+	const { icon: VariableIcon, startIcon, variableType, propTypeUtil } = useVariableType();
 
 	const { value: variable, setValue: setVariable, path } = useVariableBoundProp();
 	const [ searchValue, setSearchValue ] = useState( '' );
@@ -81,7 +75,6 @@ export const VariablesSelection = ( { closePopover, onAdd, onEdit, onSettings, d
 						size={ SIZE }
 						onClick={ onAddAndTrack }
 						aria-label={ CREATE_LABEL }
-						disabled={ disabled }
 					>
 						<PlusIcon fontSize={ SIZE } />
 					</IconButton>
@@ -134,16 +127,6 @@ export const VariablesSelection = ( { closePopover, onAdd, onEdit, onSettings, d
 		setSearchValue( '' );
 	};
 
-	useEffect( () => {
-		if ( disabled ) {
-			trackViewPromotion( {
-				target_name: 'variables_popover',
-				target_location: 'widget_panel',
-				location_l1: 'variables_list',
-			} );
-		}
-	}, [ disabled ] );
-
 	return (
 		<SectionPopoverBody>
 			<PopoverHeader
@@ -164,35 +147,17 @@ export const VariablesSelection = ( { closePopover, onAdd, onEdit, onSettings, d
 			<Divider />
 
 			{ hasVariables && hasSearchResults && (
-				<>
-					<PopoverMenuList
-						items={ items }
-						onSelect={ disabled ? () => {} : handleSetVariable }
-						onClose={ () => {} }
-						selectedValue={ variable }
-						data-testid={ `${ variableType }-variables-list` }
-						menuListTemplate={ ( props ) => <VariablesStyledMenuList { ...props } disabled={ disabled } /> }
-						menuItemContentTemplate={ ( item: VirtualizedItem< 'item', string > ) => (
-							<MenuItemContent item={ item } disabled={ disabled } />
-						) }
-					/>
-					{ disabled && (
-						<PromotionAlert
-							message={ sprintf(
-								/* translators: %s: Variable Type. */
-								__( 'Upgrade to continue creating and editing %s variables.', 'elementor' ),
-								variableType
-							) }
-							upgradeUrl={ getProUpgradeUrl( variableType ) }
-							onCtaClick={ () =>
-								trackUpgradePromotionClick( {
-									target_name: 'variables_popover',
-									location_l1: 'variables_list',
-								} )
-							}
-						/>
+				<PopoverMenuList
+					items={ items }
+					onSelect={ handleSetVariable }
+					onClose={ () => {} }
+					selectedValue={ variable }
+					data-testid={ `${ variableType }-variables-list` }
+					menuListTemplate={ ( props ) => <VariablesStyledMenuList { ...props } /> }
+					menuItemContentTemplate={ ( item: VirtualizedItem< 'item', string > ) => (
+						<MenuItemContent item={ item } />
 					) }
-				</>
+				/>
 			) }
 
 			{ ! hasSearchResults && hasVariables && (
@@ -203,25 +168,7 @@ export const VariablesSelection = ( { closePopover, onAdd, onEdit, onSettings, d
 				/>
 			) }
 
-			{ disabled && ! hasVariables && (
-				<EmptyState
-					title={ sprintf(
-						/* translators: %s: Variable Type. */
-						__( 'No %s variables yet', 'elementor' ),
-						variableType
-					) }
-					message={ sprintf(
-						/* translators: %s: Variable Type. */
-						__( 'Upgrade to create %s variables and maintain consistent element sizing.', 'elementor' ),
-						variableType
-					) }
-					icon={ <VariableIcon fontSize="large" /> }
-				>
-					{ emptyState }
-				</EmptyState>
-			) }
-
-			{ ! hasVariables && ! hasNoCompatibleVariables && ! disabled && (
+			{ ! hasVariables && ! hasNoCompatibleVariables && (
 				<EmptyState
 					title={ sprintf(
 						/* translators: %s: Variable Type. */
@@ -237,7 +184,7 @@ export const VariablesSelection = ( { closePopover, onAdd, onEdit, onSettings, d
 				/>
 			) }
 
-			{ hasNoCompatibleVariables && ! disabled && (
+			{ hasNoCompatibleVariables && (
 				<EmptyState
 					title={ __( 'No compatible variables', 'elementor' ) }
 					message={ __(

@@ -158,29 +158,18 @@ final class Composition_Compiler {
 
 		$widget_configs = $widget_placeholders->add_type_configs( $subtrees, $widget_configs, $type_resolver );
 
-		$variables_service = Css_Converter_Factory::create_variables_service();
-
-		$config_applier = new Element_Config_Applier( $type_resolver, $this->get_plain_values_resolver() );
-		$config_result = $config_applier->apply( $index, $element_config, $widget_configs, $document );
-		if ( $config_result['error'] ) {
-			return $config_result['error'];
+		$applied = $this->apply_inputs(
+			$index,
+			array_merge( $input, [ 'element_config' => $element_config ] ),
+			$widget_configs,
+			$type_resolver,
+			$document,
+			$this->get_surviving_tree( $document_tree, $parent_id, $mode )
+		);
+		if ( is_wp_error( $applied ) ) {
+			return $applied;
 		}
-		$warnings->merge( $config_result['warnings'] );
-
-		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
-
-		$editor_global_classes = ! empty( $input['dry_run'] )
-			? $this->as_map( $input['editor_global_classes'] ?? [] )
-			: [];
-
-		$class_applier = new Class_Applier( $this->create_global_classes_repository(), $editor_global_classes );
-		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
-
-		$style_applier = new Style_Applier( Css_Converter_Factory::create( $variables_service ), $this->get_active_breakpoints(), $variables_service );
-		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
-		Grid_Empty_Rows_Warnings::report( $index, $warnings );
-
-		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $this->get_surviving_tree( $document_tree, $parent_id, $mode ), $document )['warnings'] );
+		$warnings->merge( $applied );
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
@@ -234,6 +223,50 @@ final class Composition_Compiler {
 			'xml_parser' => $xml_parser,
 			'pro_features_discovery' => $pro_features_discovery,
 		];
+	}
+
+	/**
+	 * The appliers `compile()` runs on the built elements: element_config, editor_settings, classes, style (patched into
+	 * each element's local style) and interactions. Elementor Pro's `elementor/manage-widget` calls it on a saved widget's
+	 * parts (indexed with `Widget_Part_Index`) to change them in place, so it is a Core–Pro contract like `compile()`
+	 * (pinned by `Test_Composition_Compiler_Contract`).
+	 *
+	 * @param array<string, array&> $index          Key => element reference, keyed like the input maps; the elements change in place.
+	 * @param array                 $input          The `element_config`, `editor_settings`, `classes`, `style` and `interactions` maps.
+	 * @param array                 $widget_configs Element type => its type config, for every element type in `$index`.
+	 * @param Widget_Type_Resolver  $type_resolver
+	 * @param ?Document             $document       Context for resolving dynamic values.
+	 * @param array                 $document_tree  The tree the elements end up in, for the interaction checks.
+	 *
+	 * @return Warnings_Bag|\WP_Error
+	 */
+	public function apply_inputs( array &$index, array $input, array $widget_configs, Widget_Type_Resolver $type_resolver, ?Document $document = null, array $document_tree = [] ) {
+		$warnings = Warnings_Bag::make();
+		$variables_service = Css_Converter_Factory::create_variables_service();
+
+		$config_applier = new Element_Config_Applier( $type_resolver, $this->get_plain_values_resolver() );
+		$config_result = $config_applier->apply( $index, $this->as_map( $input['element_config'] ?? [] ), $widget_configs, $document );
+		if ( $config_result['error'] ) {
+			return $config_result['error'];
+		}
+		$warnings->merge( $config_result['warnings'] );
+
+		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
+
+		$editor_global_classes = ! empty( $input['dry_run'] )
+			? $this->as_map( $input['editor_global_classes'] ?? [] )
+			: [];
+
+		$class_applier = new Class_Applier( $this->create_global_classes_repository(), $editor_global_classes );
+		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
+
+		$style_applier = new Style_Applier( Css_Converter_Factory::create( $variables_service ), $this->get_active_breakpoints(), $variables_service );
+		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
+		Grid_Empty_Rows_Warnings::report( $index, $warnings );
+
+		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $document_tree, $document )['warnings'] );
+
+		return $warnings;
 	}
 
 	/**
