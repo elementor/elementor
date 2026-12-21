@@ -36,8 +36,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Author ## Visual proof if missing
-        # SHA from elementor/elementor-editor-github-actions#74; retarget to main after that PR merges.
-        uses: elementor/elementor-editor-github-actions/actions/visual-proof-author@9c763c6f4a721d94c4fc6f8b9a88af96966cf191
+        uses: elementor/elementor-editor-github-actions/actions/visual-proof-author@main
         with:
           pr-number: ${{ github.event.pull_request.number }}
           pr-head-sha: ${{ github.event.pull_request.head.sha }}
