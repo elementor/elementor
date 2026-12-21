@@ -30,6 +30,7 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 } ) );
 
 jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {
+	deliverPendingAngiePrompt: jest.fn(),
 	openAngieWithPrompt: jest.fn(),
 } ) );
 
