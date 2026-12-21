@@ -249,7 +249,17 @@ class Svg_Sanitizer {
 	 * @return false|int
 	 */
 	private function has_js_value( $value ) {
-		return preg_match( '/base64|data|(?:java)?script|alert\(|window\.|document/i', $value );
+		return preg_match( '/base64|data|(?:java)?script|alert\(|window\.|document/i', $this->strip_non_printable_characters( $value ) );
+	}
+
+	/**
+	 * Browsers drop tabs and line breaks inside URLs, so they must not split a keyword past the JS check.
+	 *
+	 * @param string $value
+	 * @return string
+	 */
+	private function strip_non_printable_characters( $value ) {
+		return preg_replace( '/[^ -~]/', '', $value );
 	}
 
 	/**
@@ -637,6 +647,71 @@ class Svg_Sanitizer {
 		}
 	}
 
+	private function is_href_attribute_name( $name ) {
+		return 1 === preg_match( '/(?:^|:)href$/i', trim( $name ) );
+	}
+
+	/**
+	 * Animations can write a value into a link, event handler or style after sanitization, so those targets lose their values.
+	 *
+	 * @param \DOMElement $element
+	 */
+	private function strip_unsafe_animation_values( \DOMElement $element ) {
+		if ( ! in_array( strtolower( $element->tagName ), [ 'animate', 'set' ], true ) ) { // phpcs:ignore -- php DomDocument
+			return;
+		}
+
+		$attributes = iterator_to_array( $element->attributes );
+
+		if ( ! $this->has_unsafe_animation_target( $this->get_animation_targets( $attributes ) ) ) {
+			return;
+		}
+
+		foreach ( $attributes as $attribute ) {
+			if ( in_array( strtolower( $attribute->nodeName ), [ 'values', 'to', 'from', 'by' ], true ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				$element->removeAttributeNode( $attribute );
+			}
+		}
+	}
+
+	private function get_animation_targets( array $attributes ) {
+		$targets = [];
+
+		foreach ( $attributes as $attribute ) {
+			if ( 'attributename' === strtolower( $attribute->nodeName ) ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				$targets[] = strtolower( trim( $attribute->value ) );
+			}
+		}
+
+		return $targets;
+	}
+
+	/**
+	 * XML keeps attribute names that differ only by case, and the browser may honor a different one than the first.
+	 *
+	 * @param string[] $targets
+	 * @return bool
+	 */
+	private function has_unsafe_animation_target( array $targets ) {
+		if ( count( $targets ) > 1 ) {
+			return true;
+		}
+
+		foreach ( $targets as $target ) {
+			if ( $this->is_unsafe_animation_target( $target ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function is_unsafe_animation_target( $attribute_name ) {
+		return $this->is_href_attribute_name( $attribute_name )
+			|| 'style' === $attribute_name
+			|| 0 === strpos( $attribute_name, 'on' );
+	}
+
 	/**
 	 * @see https://github.com/darylldoyle/svg-sanitizer/blob/2321a914e/src/Sanitizer.php#L454
 	 */
@@ -740,6 +815,8 @@ class Svg_Sanitizer {
 			$this->validate_allowed_attributes( $current_element );
 
 			$this->strip_xlinks( $current_element );
+
+			$this->strip_unsafe_animation_values( $current_element );
 
 			if ( 'use' === strtolower( $current_element->tagName ) ) { // phpcs:ignore -- php DomDocument
 				$this->validate_use_tag( $current_element );
