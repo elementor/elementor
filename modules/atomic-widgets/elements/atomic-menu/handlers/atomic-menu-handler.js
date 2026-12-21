@@ -2,6 +2,8 @@ import { register } from '@elementor/frontend-handlers';
 import { Alpine } from '@elementor/alpinejs';
 import { getItems, getToggle, getItemsId, resolveItemsId, getFirstFocusable } from './utils';
 
+const scrollLockOwners = new Set();
+
 register( {
 	elementType: 'e-menu',
 	id: 'e-menu-handler',
@@ -33,12 +35,16 @@ register( {
 
 				if ( ! this.open || ! this.isScrollableOverlay() ) {
 					this.$el.style.removeProperty( '--e-menu-items-top' );
-					root.style.removeProperty( 'overflow' );
+
+					if ( scrollLockOwners.delete( this.$el ) && 0 === scrollLockOwners.size ) {
+						root.style.removeProperty( 'overflow' );
+					}
 
 					return;
 				}
 
 				this.$el.style.setProperty( '--e-menu-items-top', `${ Math.max( 0, this.$el.getBoundingClientRect().bottom ) }px` );
+				scrollLockOwners.add( this.$el );
 				root.style.setProperty( 'overflow', 'hidden' );
 			},
 

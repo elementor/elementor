@@ -10,16 +10,29 @@ describe( 'atomic menu handler overlay scroll', () => {
 	let menu;
 	let toggle;
 
-	const createComponent = () => {
+	const createMenu = ( position = 'overlay' ) => {
+		const el = document.createElement( 'div' );
+		el.dataset.eCollapsedPosition = position;
+		el.getBoundingClientRect = () => ( { bottom: 80 } );
+
+		const btn = document.createElement( 'button' );
+		btn.dataset.element_type = 'e-menu-toggle';
+		el.appendChild( btn );
+		document.body.appendChild( el );
+
+		return { el, btn };
+	};
+
+	const createComponent = ( el = menu, id = 'abc' ) => {
 		const { callback } = register.mock.calls[ 0 ][ 0 ];
 
-		callback( { element: { dataset: { id: 'abc' } } } );
+		callback( { element: { dataset: { id } } } );
 
-		const factory = Alpine.data.mock.calls[ 0 ][ 1 ];
+		const factory = Alpine.data.mock.calls.at( -1 )[ 1 ];
 
 		return Object.assign( factory(), {
-			$el: menu,
-			$root: menu,
+			$el: el,
+			$root: el,
 			$watch: jest.fn(),
 			$nextTick: jest.fn(),
 		} );
@@ -29,19 +42,15 @@ describe( 'atomic menu handler overlay scroll', () => {
 		Alpine.data.mockClear();
 		document.documentElement.style.removeProperty( 'overflow' );
 
-		menu = document.createElement( 'div' );
-		menu.dataset.eCollapsedPosition = 'overlay';
-		menu.getBoundingClientRect = () => ( { bottom: 80 } );
-
-		toggle = document.createElement( 'button' );
-		toggle.dataset.element_type = 'e-menu-toggle';
-		menu.appendChild( toggle );
-		document.body.appendChild( menu );
+		( { el: menu, btn: toggle } = createMenu() );
 
 		component = createComponent();
 	} );
 
-	afterEach( () => menu.remove() );
+	afterEach( () => {
+		component.destroy();
+		menu.remove();
+	} );
 
 	it( 'should set the items offset and lock page scroll when opened collapsed in overlay mode', () => {
 		component.open = true;
@@ -86,6 +95,42 @@ describe( 'atomic menu handler overlay scroll', () => {
 		component.syncOverlayScroll();
 
 		component.destroy();
+
+		expect( document.documentElement.style.overflow ).toBe( '' );
+	} );
+
+	it( 'should not clear an external scroll lock when an in-flow or closed menu syncs or destroys', () => {
+		document.documentElement.style.setProperty( 'overflow', 'hidden' );
+
+		const { el: inFlowMenu } = createMenu( 'in-flow' );
+		const inFlowComponent = createComponent( inFlowMenu, 'def' );
+
+		inFlowComponent.open = true;
+		inFlowComponent.syncOverlayScroll();
+		inFlowComponent.destroy();
+		component.destroy();
+		inFlowMenu.remove();
+
+		expect( document.documentElement.style.overflow ).toBe( 'hidden' );
+	} );
+
+	it( 'should keep the scroll lock until the last open overlay menu closes', () => {
+		const { el: secondMenu } = createMenu();
+		const secondComponent = createComponent( secondMenu, 'def' );
+
+		component.open = true;
+		component.syncOverlayScroll();
+		secondComponent.open = true;
+		secondComponent.syncOverlayScroll();
+
+		secondComponent.open = false;
+		secondComponent.syncOverlayScroll();
+
+		expect( document.documentElement.style.overflow ).toBe( 'hidden' );
+
+		component.open = false;
+		component.syncOverlayScroll();
+		secondMenu.remove();
 
 		expect( document.documentElement.style.overflow ).toBe( '' );
 	} );
