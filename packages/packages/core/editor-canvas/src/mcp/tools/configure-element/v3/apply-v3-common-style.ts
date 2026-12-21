@@ -87,13 +87,7 @@ const readStyleValue = ( style: V3StyleMap, key: string ): string | undefined =>
 const applySpacingStyles = ( ctx: StyleContext ): void => {
 	for ( const prop of [ 'margin', 'padding' ] as const ) {
 		const key = `${ ctx.prefix }${ prop }`;
-		const patch = applyDimensionsSideOverrides(
-			ctx.style,
-			prop,
-			key,
-			ctx.controls,
-			ctx.existingSettings?.[ key ]
-		);
+		const patch = applyDimensionsSideOverrides( ctx.style, prop, key, ctx.controls, ctx.existingSettings?.[ key ] );
 		if ( patch.value !== undefined ) {
 			ctx.settings[ key ] = patch.value;
 		}
@@ -136,7 +130,14 @@ const applyBorderStyles = ( ctx: StyleContext ): void => {
 				ctx.settings[ borderTypeKey ] = '';
 			}
 			if ( borderWidthKey in ctx.controls ) {
-				ctx.settings[ borderWidthKey ] = { top: '', right: '', bottom: '', left: '', unit: 'px', isLinked: true };
+				ctx.settings[ borderWidthKey ] = {
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
+					unit: 'px',
+					isLinked: true,
+				};
 			}
 			if ( borderColorKey in ctx.controls ) {
 				ctx.settings[ borderColorKey ] = '';
