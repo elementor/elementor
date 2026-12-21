@@ -1,3 +1,3 @@
 import { __ } from '@wordpress/i18n';
 
-export const getGenerateWithAngieLabel = () => __( 'Generate with AI', 'elementor' );
+export const getGenerateWithAiLabel = () => __( 'Generate with AI', 'elementor' );

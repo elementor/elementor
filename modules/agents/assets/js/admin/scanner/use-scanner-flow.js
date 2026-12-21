@@ -393,7 +393,7 @@ export const useScannerFlow = ( {
 	const fixWithAngie = useCallback( ( check ) => {
 		const openWithPrompt = () => openAngieWithPrompt( check.fixPrompt ).catch( ( error ) => {
 			// eslint-disable-next-line no-console
-			console.error( 'Opening Angie failed:', error );
+			console.error( 'Opening AI failed:', error );
 		} );
 
 		const showSetupSidebar = window.elementorAdminAngieSetup?.maybeShowSetupSidebar;
