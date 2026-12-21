@@ -4,6 +4,7 @@ namespace Elementor\App\Modules\ImportExportCustomization\Runners\Revert;
 
 use Elementor\Plugin;
 use Elementor\Core\Experiments\Manager as ExperimentsManager;
+use Elementor\App\Modules\ImportExportCustomization\Utils;
 
 class Site_Settings extends Revert_Runner_Base {
 
@@ -87,7 +88,14 @@ class Site_Settings extends Revert_Runner_Base {
 		$theme = wp_get_theme( $previous_active_theme['slug'] );
 
 		if ( $theme->exists() ) {
-			switch_theme( $theme->get_stylesheet() );
+			if ( Utils::can_activate_theme( $theme->get_stylesheet() ) ) {
+				switch_theme( $theme->get_stylesheet() );
+			}
+
+			return;
+		}
+
+		if ( ! current_user_can( 'install_themes' ) ) {
 			return;
 		}
 
@@ -98,7 +106,9 @@ class Site_Settings extends Revert_Runner_Base {
 			return;
 		}
 
-		switch_theme( $previous_active_theme['slug'] );
+		if ( Utils::can_activate_theme( $previous_active_theme['slug'] ) ) {
+			switch_theme( $previous_active_theme['slug'] );
+		}
 	}
 
 	protected function revert_experiments( array $data ) {
