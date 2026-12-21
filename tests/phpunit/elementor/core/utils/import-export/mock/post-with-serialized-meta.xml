@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0"
+	xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:wp="http://wordpress.org/export/1.2/"
+>
+	<channel>
+		<title>wordpress</title>
+		<link>http://wordpress.local</link>
+		<description>Just another WordPress site</description>
+		<pubDate>Sun, 27 Feb 2022 12:03:07 +0000</pubDate>
+		<language>en-US</language>
+		<wp:wxr_version>1.2</wp:wxr_version>
+		<wp:base_site_url>http://wordpress.local</wp:base_site_url>
+		<wp:base_blog_url>http://wordpress.local</wp:base_blog_url>
+		<wp:author>
+			<wp:author_id>1</wp:author_id>
+			<wp:author_login><![CDATA[manor]]></wp:author_login>
+			<wp:author_email><![CDATA[manorh@elementor.com]]></wp:author_email>
+			<wp:author_display_name><![CDATA[manor]]></wp:author_display_name>
+			<wp:author_first_name><![CDATA[]]></wp:author_first_name>
+			<wp:author_last_name><![CDATA[]]></wp:author_last_name>
+		</wp:author>
+		<wp:term>
+			<wp:term_id>301</wp:term_id>
+			<wp:term_taxonomy>post_tag</wp:term_taxonomy>
+			<wp:term_slug><![CDATA[tag-with-meta]]></wp:term_slug>
+			<wp:term_name><![CDATA[Tag with meta]]></wp:term_name>
+			<wp:termmeta>
+				<wp:meta_key><![CDATA[_array_meta]]></wp:meta_key>
+				<wp:meta_value><![CDATA[a:1:{i:0;s:3:"foo";}]]></wp:meta_value>
+			</wp:termmeta>
+			<wp:termmeta>
+				<wp:meta_key><![CDATA[_object_meta]]></wp:meta_key>
+				<wp:meta_value><![CDATA[O:8:"stdClass":1:{s:1:"a";i:1;}]]></wp:meta_value>
+			</wp:termmeta>
+		</wp:term>
+		<item>
+			<title>Post with meta</title>
+			<link></link>
+			<pubDate></pubDate>
+			<dc:creator><![CDATA[manor]]></dc:creator>
+			<guid isPermaLink="false"><![CDATA[post-with-meta]]></guid>
+			<description></description>
+			<content:encoded><![CDATA[<p>Post with meta</p>]]></content:encoded>
+			<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+			<wp:post_id>101</wp:post_id>
+			<wp:post_date><![CDATA[2022-02-27 11:59:29]]></wp:post_date>
+			<wp:post_date_gmt><![CDATA[2022-02-27 11:59:29]]></wp:post_date_gmt>
+			<wp:comment_status><![CDATA[open]]></wp:comment_status>
+			<wp:ping_status><![CDATA[open]]></wp:ping_status>
+			<wp:post_name><![CDATA[post-with-meta]]></wp:post_name>
+			<wp:status><![CDATA[publish]]></wp:status>
+			<wp:post_parent><![CDATA[0]]></wp:post_parent>
+			<wp:menu_order>0</wp:menu_order>
+			<wp:post_type><![CDATA[post]]></wp:post_type>
+			<wp:post_password><![CDATA[]]></wp:post_password>
+			<wp:is_sticky>0</wp:is_sticky>
+			<wp:postmeta>
+				<wp:meta_key><![CDATA[_plain_meta]]></wp:meta_key>
+				<wp:meta_value><![CDATA[plain value]]></wp:meta_value>
+			</wp:postmeta>
+			<wp:postmeta>
+				<wp:meta_key><![CDATA[_array_meta]]></wp:meta_key>
+				<wp:meta_value><![CDATA[a:1:{i:0;s:3:"foo";}]]></wp:meta_value>
+			</wp:postmeta>
+			<wp:postmeta>
+				<wp:meta_key><![CDATA[_object_meta]]></wp:meta_key>
+				<wp:meta_value><![CDATA[O:8:"stdClass":1:{s:1:"a";i:1;}]]></wp:meta_value>
+			</wp:postmeta>
+			<wp:postmeta>
+				<wp:meta_key><![CDATA[_nested_object_meta]]></wp:meta_key>
+				<wp:meta_value><![CDATA[a:1:{i:0;O:8:"stdClass":0:{}}]]></wp:meta_value>
+			</wp:postmeta>
+			<wp:comment>
+				<wp:comment_id>201</wp:comment_id>
+				<wp:comment_author><![CDATA[A WordPress Commenter]]></wp:comment_author>
+				<wp:comment_author_email><![CDATA[wapuu@wordpress.example]]></wp:comment_author_email>
+				<wp:comment_author_url><![CDATA[https://wordpress.org/]]></wp:comment_author_url>
+				<wp:comment_author_IP><![CDATA[]]></wp:comment_author_IP>
+				<wp:comment_date><![CDATA[2022-02-27 11:59:29]]></wp:comment_date>
+				<wp:comment_date_gmt><![CDATA[2022-02-27 11:59:29]]></wp:comment_date_gmt>
+				<wp:comment_content><![CDATA[Comment with meta]]></wp:comment_content>
+				<wp:comment_approved><![CDATA[1]]></wp:comment_approved>
+				<wp:comment_type><![CDATA[comment]]></wp:comment_type>
+				<wp:comment_parent><![CDATA[0]]></wp:comment_parent>
+				<wp:comment_user_id>0</wp:comment_user_id>
+				<wp:commentmeta>
+					<wp:meta_key><![CDATA[_array_meta]]></wp:meta_key>
+					<wp:meta_value><![CDATA[a:1:{i:0;s:3:"foo";}]]></wp:meta_value>
+				</wp:commentmeta>
+				<wp:commentmeta>
+					<wp:meta_key><![CDATA[_object_meta]]></wp:meta_key>
+					<wp:meta_value><![CDATA[O:8:"stdClass":1:{s:1:"a";i:1;}]]></wp:meta_value>
+				</wp:commentmeta>
+			</wp:comment>
+		</item>
+	</channel>
+</rss>

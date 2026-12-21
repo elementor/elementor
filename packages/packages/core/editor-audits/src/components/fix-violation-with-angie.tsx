@@ -19,7 +19,7 @@ export default function FixViolationWithAngie( { audit, prompt, panelZIndex, var
 		return null;
 	}
 
-	const label = __( 'Fix with Angie', 'elementor' );
+	const label = __( 'Fix with AI', 'elementor' );
 	const href = `#angie-prompt=${ encodeURIComponent( prompt ) }`;
 
 	const handleClick = ( event: React.MouseEvent< HTMLAnchorElement > ) => {

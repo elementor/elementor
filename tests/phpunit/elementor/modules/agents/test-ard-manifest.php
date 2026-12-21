@@ -3,6 +3,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Manifest;
 use Elementor\Modules\Agents\Content_Generator;
 use Elementor\Modules\Agents\Module;
@@ -34,6 +35,7 @@ class Test_Ard_Manifest extends Elementor_Test_Base {
 	}
 
 	public function tearDown(): void {
+		remove_all_filters( Agent_Skills::INDEX_ENTRIES_FILTER );
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
 
@@ -150,6 +152,36 @@ class Test_Ard_Manifest extends Elementor_Test_Base {
 		$this->assertArrayHasKey( 'capabilities', $content );
 		$this->assertArrayHasKey( 'auth', $content['capabilities'] );
 		$this->assertArrayHasKey( 'documentation', $content['capabilities']['auth'] );
+	}
+
+	public function test_generate_content__omits_agent_skills_when_index_is_empty() {
+		$content = $this->invoke_generate_content();
+
+		$this->assertArrayHasKey( 'capabilities', $content );
+		$this->assertArrayNotHasKey( 'agent_skills', $content['capabilities'] );
+	}
+
+	public function test_generate_content__includes_agent_skills_when_index_has_skills() {
+		$home = trailingslashit( home_url() );
+		add_filter( Agent_Skills::INDEX_ENTRIES_FILTER, static function () {
+			return [
+				[
+					'name'        => 'site-overview',
+					'type'        => Agent_Skills::TYPE_SKILL_MD,
+					'description' => 'Summarize this site for agents.',
+					'url'         => '/.well-known/agent-skills/site-overview/SKILL.md',
+					'digest'      => 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+				],
+			];
+		} );
+
+		$content = $this->invoke_generate_content();
+
+		$this->assertArrayHasKey( 'agent_skills', $content['capabilities'] );
+		$this->assertSame(
+			$home . '.well-known/' . Agent_Skills::INDEX_SLUG,
+			$content['capabilities']['agent_skills']['url']
+		);
 	}
 
 	private function invoke_generate_content(): array {
