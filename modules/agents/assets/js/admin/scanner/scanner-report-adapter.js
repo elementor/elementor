@@ -35,11 +35,13 @@ const toLowerKey = ( value ) => ( 'string' === typeof value ? value.toLowerCase(
 
 const getCheckStage = ( check ) => TASK_STAGES[ toLowerKey( check.task ) ] ?? LAYER_STAGES[ toLowerKey( check.layer ) ];
 
+const getCheckStatus = ( check ) => toLowerKey( check.status );
+
 const getCountedChecks = ( checks, stageId ) => {
 	const stageChecks = checks.filter( ( check ) => getCheckStage( check ) === stageId );
 
 	return STAGE_COMMERCE === stageId
-		? stageChecks.filter( ( check ) => ! RESULTLESS_CHECK_STATUSES.includes( check.status ) )
+		? stageChecks.filter( ( check ) => ! RESULTLESS_CHECK_STATUSES.includes( getCheckStatus( check ) ) )
 		: stageChecks.filter( ( check ) => CHECK_STATUS_NOT_APPLICABLE !== check.status && check.scorable );
 };
 
@@ -48,7 +50,7 @@ const toStages = ( checks ) => Object.values( LAYER_STAGES ).map( ( stageId ) =>
 
 	return {
 		id: stageId,
-		earned: countedChecks.filter( ( check ) => CHECK_STATUS_PASS === check.status ).length,
+		earned: countedChecks.filter( ( check ) => CHECK_STATUS_PASS === getCheckStatus( check ) ).length,
 		total: countedChecks.length,
 		...( STAGE_COMMERCE === stageId && 0 === countedChecks.length ? { isComingSoon: true } : {} ),
 	};
