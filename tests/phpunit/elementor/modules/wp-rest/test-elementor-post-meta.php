@@ -502,7 +502,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 	public function test_rest_meta_write__keeps_stored_and_trusted_code_effects_and_drops_new_for_editor() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_admin_or_network_admin();
 		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
 		$trusted_item = $this->create_code_effect_item( 'trusted-1', 'element.style.color = "red";' );
 		$untrusted_item = $this->create_code_effect_item( 'new-1', 'alert("xss");' );
@@ -510,8 +510,11 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		update_post_meta(
 			$this->post_id,
 			'_elementor_data',
-			wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] )
+			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
 		);
+
+		$this->act_as_editor();
+		$this->revoke_unfiltered_html();
 
 		$trust_filter = function ( $trusted ) use ( $trusted_item ) {
 			$trusted['trusted-1'] = $trusted_item;
@@ -543,7 +546,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 	public function test_document_save_under_rest_api_init__keeps_stored_and_trusted_code_effects_for_editor() {
 		// Arrange.
-		$this->act_as_editor();
+		$this->act_as_admin_or_network_admin();
 		Plugin::$instance->experiments->set_feature_default_state(
 			Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
 			Experiments_Manager::STATE_INACTIVE
@@ -556,8 +559,11 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		update_post_meta(
 			$this->post_id,
 			'_elementor_data',
-			wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] )
+			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
 		);
+
+		$this->act_as_editor();
+		$this->revoke_unfiltered_html();
 
 		$trust_filter = function ( $trusted ) use ( $trusted_item ) {
 			$trusted['trusted-1'] = $trusted_item;
@@ -577,7 +583,9 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 			// Assert.
 			$saved = json_decode( get_post_meta( $this->post_id, '_elementor_data', true ), true );
-			$interactions = json_decode( $saved[0]['interactions'], true );
+			$interactions = is_string( $saved[0]['interactions'] )
+				? json_decode( $saved[0]['interactions'], true )
+				: $saved[0]['interactions'];
 			$ids = array_map( fn( $item ) => $item['value']['interaction_id']['value'], $interactions['items'] );
 			$this->assertSame( [ 'stored-1', 'trusted-1' ], $ids );
 		} finally {
@@ -619,7 +627,20 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 						'code_effect' => [
 							'$$type' => 'code-effect',
 							'value' => [
-								'code' => [ '$$type' => 'code', 'value' => $code ],
+								'options' => [
+									'$$type' => 'code-effect-options',
+									'value' => [
+										[
+											'$$type' => 'code-effect-option',
+											'value' => [
+												'name' => [ '$$type' => 'string', 'value' => 'Test effect' ],
+												'fx_version' => [ '$$type' => 'number', 'value' => 1 ],
+												'code' => [ '$$type' => 'code', 'value' => $code ],
+												'params' => [ '$$type' => 'code-effect-params', 'value' => [] ],
+											],
+										],
+									],
+								],
 							],
 						],
 					],

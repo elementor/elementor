@@ -940,8 +940,8 @@ class Test_Validation extends Elementor_Test_Base {
 	public function test_get_stripped_count__returns_exact_count_of_dropped_code_effects() {
 		// Arrange.
 		$stored = $this->code_item( [ 'id' => 'stored-1', 'code_effect' => $this->create_code_effect() ] );
-		$dropped_one = $this->code_item( [ 'id' => 'new-1', 'code_effect' => $this->create_code_effect( 'alert(1)' ) ] );
-		$dropped_two = $this->code_item( [ 'id' => 'new-2', 'code_effect' => $this->create_code_effect( 'alert(2)' ) ] );
+		$dropped_one = $this->code_item( [ 'id' => 'new-1', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(1)' ] ) ] );
+		$dropped_two = $this->code_item( [ 'id' => 'new-2', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(2)' ] ) ] );
 		$document = [
 			'elements' => [
 				[
@@ -967,7 +967,7 @@ class Test_Validation extends Elementor_Test_Base {
 		// Arrange.
 		$this->act_as_admin();
 		$this->grant_unfiltered_html_in_multisite();
-		$item = $this->code_item( [ 'id' => 'new-1', 'code_effect' => $this->create_code_effect( 'alert(1)' ) ] );
+		$item = $this->code_item( [ 'id' => 'new-1', 'code_effect' => $this->create_code_effect( [ 'code' => 'alert(1)' ] ) ] );
 		$document = [
 			'elements' => [
 				[
