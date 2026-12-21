@@ -61,21 +61,24 @@ describe( 'FooterButtons', () => {
 	it( 'keeps the current markup when backButton is not set', () => {
 		const { container } = renderFooter();
 
-		expect( container.querySelector( '.e-onboarding__footer-start' ) ).toBeNull();
+		expect( container.querySelector( '.e-onboarding__footer-back' ) ).toBeNull();
 		expect( screen.queryByText( 'Back' ) ).toBeNull();
 		expect( screen.getByText( 'Continue' ) ).toBeTruthy();
 		expect( screen.getByText( 'Skip' ) ).toBeTruthy();
 	} );
 
-	it( 'renders Back and Skip as separate elements and navigates to the previous step on click', () => {
+	it( 'renders Back on its own row below the footer and navigates to the previous step on click', () => {
 		const { container } = renderFooter( { backButton: true } );
 
 		const back = screen.getByText( 'Back' );
 		const skip = screen.getByText( 'Skip' );
 
 		expect( back ).not.toBe( skip );
-		expect( container.querySelector( '.e-onboarding__footer-start' ).contains( back ) ).toBe( true );
-		expect( container.querySelector( '.e-onboarding__footer-start' ).contains( skip ) ).toBe( false );
+		// Back sits in the dedicated row below the footer; Skip stays in the footer row, unshifted.
+		expect( container.querySelector( '.e-onboarding__footer-back' ).contains( back ) ).toBe( true );
+		expect( container.querySelector( '.e-onboarding__footer-back' ).contains( skip ) ).toBe( false );
+		expect( container.querySelector( '.e-onboarding__footer' ).contains( skip ) ).toBe( true );
+		expect( container.querySelector( '.e-onboarding__footer' ).contains( back ) ).toBe( false );
 
 		fireEvent.click( back );
 

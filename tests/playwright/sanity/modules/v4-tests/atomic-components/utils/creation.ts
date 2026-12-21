@@ -62,16 +62,16 @@ export const waitForAutosave = async ( page: Page ): Promise< void > => {
 };
 
 const dismissOnboardingDialog = async ( page: Page ): Promise< void > => {
-	const introDialog = page.getByRole( 'dialog' ).filter( { hasText: "Don't show this again" } );
-	const onboardingDismiss = introDialog.getByRole( 'button', { name: 'Got it introduction' } );
+	const onboardingDismiss = page.getByRole( 'button', { name: 'Got it', exact: true } );
 
-	const isVisible = await isOnboardingDialogDisplayed( onboardingDismiss );
+	const isVisible = await onboardingDismiss
+		.waitFor( { state: 'visible', timeout: timeouts.longAction } )
+		.then( () => true )
+		.catch( () => false );
+
 	if ( isVisible ) {
 		await onboardingDismiss.click();
+		await onboardingDismiss.waitFor( { state: 'hidden' } );
 	}
-};
-
-const isOnboardingDialogDisplayed = async ( onboardingDismiss: Locator ): Promise< boolean > => {
-	return onboardingDismiss.isVisible( { timeout: timeouts.longAction } ).catch( () => false );
 };
 

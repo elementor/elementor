@@ -4,6 +4,7 @@ namespace Elementor\App\Modules\Onboarding;
 
 use Elementor\Includes\EditorAssetsAPI;
 use Elementor\Modules\Mcp\Module as Mcp_Module;
+use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -25,6 +26,8 @@ class Onboarding_Flow_Assets {
 
 	const SUPPORTED_FLOW_VARIANTS = [
 		self::FLOW_VARIANT_EXISTING,
+		self::FLOW_VARIANT_CHOICE_AFTER_THEME,
+		self::FLOW_VARIANT_CHOICE_AFTER_CONNECT,
 	];
 
 	public static function get_editor_config(): array {
@@ -41,6 +44,11 @@ class Onboarding_Flow_Assets {
 		}
 
 		$config['isMcpAvailable'] = self::is_mcp_available();
+
+		// The Agent Readiness card links into the agents-ready admin page, which requires the agents module and
+		// `manage_options`. Gate the CDN-provided flag by that here (as isMcpAvailable is), so turning it on in the
+		// feed can never surface a card that links to a page the current user cannot open.
+		$config['showAgentReady'] = $config['showAgentReady'] && self::is_agent_ready_available();
 
 		$filtered = apply_filters( 'elementor/onboarding/flow_config', $config );
 
@@ -92,13 +100,18 @@ class Onboarding_Flow_Assets {
 		return Mcp_Module::is_mcp_server_active() && current_user_can( 'manage_options' );
 	}
 
+	private static function is_agent_ready_available(): bool {
+		return null !== Plugin::$instance->modules_manager->get_modules( 'agents' )
+			&& current_user_can( 'manage_options' );
+	}
+
 	private static function sanitize_filtered_config( $filtered, array $validated ): array {
 		if ( ! is_array( $filtered ) ) {
 			return $validated;
 		}
 
 		return [
-			'variant' => self::read_enum( $filtered, 'variant', self::KNOWN_FLOW_VARIANTS, self::FLOW_VARIANT_EXISTING ),
+			'variant' => self::read_enum( $filtered, 'variant', self::KNOWN_FLOW_VARIANTS, $validated['variant'] ),
 			'showWebsiteTemplates' => self::read_bool( $filtered, 'showWebsiteTemplates', $validated['showWebsiteTemplates'] ),
 			'showAgentReady' => self::read_bool( $filtered, 'showAgentReady', $validated['showAgentReady'] ),
 			'isMcpAvailable' => self::read_bool( $filtered, 'isMcpAvailable', $validated['isMcpAvailable'] ),

@@ -89,6 +89,7 @@ jobs:
           BUILD_SCRIPT_PATH: "./.github/scripts/build-zip.sh"
         env:
           MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
+          GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
       - name: Create GitHub release
         id: create_release
         uses: softprops/action-gh-release@v1
