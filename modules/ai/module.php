@@ -149,15 +149,11 @@ class Module extends BaseModule {
 	public static function get_ai_in_panels_experimental_data(): array {
 		return [
 			'name' => self::AI_IN_PANELS_EXPERIMENT_NAME,
-			'title' => esc_html__( 'Angie in editor panels', 'elementor' ),
-			'description' => esc_html__( 'Angie in the Editor: load Angie from Elementor Core in a docked panel, with Angie entry points across the Editor.', 'elementor' ),
+			'title' => esc_html__( 'AI in editor panels', 'elementor' ),
+			'description' => esc_html__( 'AI in the Editor: load AI from Elementor Core in a docked panel, with AI entry points across the Editor.', 'elementor' ),
 			'hidden' => true,
-			'default' => Experiments_Manager::STATE_INACTIVE,
-			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
-			'new_site' => [
-				'default_active' => true,
-				'minimum_installation_version' => '4.5.0',
-			],
+			'default' => Experiments_Manager::STATE_ACTIVE,
+			'release_status' => Experiments_Manager::RELEASE_STATUS_STABLE,
 		];
 	}
 
