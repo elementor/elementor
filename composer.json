@@ -92,7 +92,11 @@
                     "PKSA-v6ry-d7gg-9dnc": "CVE-2026-133770 (sandboxed templates can rewrite application-owned Markup objects through their constructor) - we don't enable sandbox.",
                     "PKSA-szz8-81wy-3x8z": "CVE-2026-133768 (sandbox property allow-list bypass via the join filter on non-iterable objects) - we don't enable sandbox.",
                     "PKSA-hjpc-r7p2-zyfx": "CVE-2026-133767 (sandbox allow-list and __toString() bypass via a dynamic embed parent expression) - we don't enable sandbox.",
-                    "PKSA-hs2m-ms65-2zgg": "CVE-2026-133771 (missing autoescaping for a variable named like a macro import alias of another scope) - we only render our own twig templates, and the only macro import aliases are 'm' and 'self', which are never used as context variable names."
+                    "PKSA-hs2m-ms65-2zgg": "CVE-2026-133771 (missing autoescaping for a variable named like a macro import alias of another scope) - we only render our own twig templates, and the only macro import aliases are 'm' and 'self', which are never used as context variable names.",
+                    "PKSA-f86z-x44d-xqqr": "CVE-2026-156285 (blocks of embed tags ignore the strategy of an enclosing autoescape tag) - we only render our own twig templates and do not use embed or autoescape tags.",
+                    "PKSA-hw1r-dr9r-zdcm": "CVE-2026-156288 (sandbox __toString() policy bypass via the array union and arithmetic operators) - we don't enable sandbox.",
+                    "PKSA-z3tt-2wwq-j9dq": "CVE-2026-156286 (macros, and blocks defined in macros, ignore the strategy of an enclosing autoescape tag) - we only render our own twig templates and do not use autoescape tags.",
+                    "PKSA-rgff-47cp-r7qy": "CVE-2026-156287 (sandbox bypass when renders that use the sandbox tag or a sandboxed include() run interleaved) - we don't enable sandbox."
                 }
             }
         }
