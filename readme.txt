@@ -15,7 +15,7 @@ Build WordPress sites visually or with AI. Atomic Editor, design systems, MCP fo
 
 https://www.youtube.com/watch?v=ROEC0CPRO3w
 
-= **THE #1 NO CODE DRAG & DROP WORDPRESS WEBSITE BUILDER POWERING 25M+ WEBSITES, NOW WITH AGENTIC AI.** =
+= THE #1 NO CODE DRAG & DROP WORDPRESS WEBSITE BUILDER POWERING 25M+ WEBSITES, NOW WITH AGENTIC AI. =
 
 Elementor is a visual and AI website builder for WordPress that empowers professional web creators, designers, developers, agencies and businesses to build, optimize and manage agent-ready websites designed to be discovered, understood and interacted with by AI agents.
 
@@ -244,6 +244,13 @@ Performance is a priority in every release. Atomic Elements render with a single
 6. **Motion Effects** - Add entrance animations and transitions to any element in your website to captivate visitors.
 
 == Changelog ==
+
+= 4.4.4 - 2026-12-21 =
+
+* Fix: Improved code security enforcement across permissions and data handling
+* Fix: Atomic Images may generate duplicate or invalid HTML IDs ([#38170](https://github.com/elementor/elementor/issues/38170))
+* Fix: Optimized Image Loading may not correctly apply lazy loading and image priority on WordPress 6.9 and later
+* Fix: Theme Builder may not close when clicking the X button or pressing Esc
 
 = 4.4.3 - 2026-12-08 =
 
