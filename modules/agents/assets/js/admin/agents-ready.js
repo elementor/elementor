@@ -31,11 +31,6 @@ const mountScanner = ( rootElement, config, isRTL ) => {
 			siteDomain={ scannerConfig.siteDomain || window.location.hostname }
 			agentAccessUrl={ scannerConfig.agentAccessUrl || '' }
 			seoPluginSearchUrl={ scannerConfig.seoPluginSearchUrl || '' }
-			angiePluginSearchUrl={ scannerConfig.angiePluginSearchUrl || '' }
-			angieAppUrl={ scannerConfig.angieAppUrl || '' }
-			angieInstallHeroUrl={ scannerConfig.angieInstallHeroUrl || '' }
-			isAiEnabled={ !! scannerConfig.isAiEnabled }
-			isAngieInstalled={ !! scannerConfig.isAngieInstalled }
 			isStore={ !! scannerConfig.isStore }
 			lastReport={ scannerConfig.lastReport || null }
 			retryAt={ scannerConfig.retryAt || null }

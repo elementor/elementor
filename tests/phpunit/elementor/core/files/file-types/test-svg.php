@@ -214,6 +214,143 @@ class Test_Svg extends Elementor_Test_Base {
 		];
 	}
 
+	/**
+	 * @dataProvider plain_href_data_provider
+	 */
+	public function test_sanitize__validates_plain_href( $href, $is_valid ) {
+		// Arrange.
+		/** @var Svg $svg_handler */
+		$svg_handler = Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' );
+
+		$svg_content = '<svg xmlns="http://www.w3.org/2000/svg"><a href="' . $href . '"><rect width="10" height="10"></rect></a></svg>';
+		$expected = $is_valid
+			? $svg_content
+			: '<svg xmlns="http://www.w3.org/2000/svg"><a><rect width="10" height="10"></rect></a></svg>';
+
+		// Act.
+		$sanitized = $svg_handler->sanitizer( $svg_content );
+
+		// Assert.
+		$this->assertEquals( $expected, $sanitized );
+	}
+
+	public function plain_href_data_provider() {
+		return [
+			'fragment' => [ '#fragment', true ],
+			'relative' => [ '/relative', true ],
+			'relative file' => [ 'page.html', true ],
+			'https' => [ 'https://example.com', true ],
+			'http' => [ 'http://example.com', true ],
+			'tab split scheme' => [ 'da&#9;ta:text/plain,hello', false ],
+			'line feed split scheme' => [ 'da&#10;ta:text/plain,hello', false ],
+			'carriage return split scheme' => [ 'da&#13;ta:text/plain,hello', false ],
+			'mailto scheme' => [ 'mailto:someone@example.com', true ],
+			'tel scheme' => [ 'tel:+15555550100', true ],
+		];
+	}
+
+	public function test_sanitize__removes_unsafe_href_regardless_of_attribute_case() {
+		// Arrange.
+		/** @var Svg $svg_handler */
+		$svg_handler = Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' );
+
+		$svg_content = '<svg xmlns="http://www.w3.org/2000/svg"><a HREF="da&#9;ta:text/plain,hello"><rect width="10" height="10"></rect></a></svg>';
+
+		// Act.
+		$sanitized = $svg_handler->sanitizer( $svg_content );
+
+		// Assert.
+		$this->assertEquals( '<svg xmlns="http://www.w3.org/2000/svg"><a><rect width="10" height="10"></rect></a></svg>', $sanitized );
+	}
+
+	/**
+	 * @dataProvider unsafe_animation_target_data_provider
+	 */
+	public function test_sanitize__removes_animation_values_for_unsafe_targets( $tag_name, $attribute_name, $value_attribute, $value ) {
+		// Arrange.
+		/** @var Svg $svg_handler */
+		$svg_handler = Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' );
+
+		$svg_open = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:alias="http://www.w3.org/1999/xlink">';
+		$svg_content = $svg_open . '<a><' . $tag_name . ' attributeName="' . $attribute_name . '" ' . $value_attribute . '="' . $value . '"></' . $tag_name . '><rect width="10" height="10"></rect></a></svg>';
+		$expected = $svg_open . '<a><' . $tag_name . ' attributeName="' . $attribute_name . '"></' . $tag_name . '><rect width="10" height="10"></rect></a></svg>';
+
+		// Act.
+		$sanitized = $svg_handler->sanitizer( $svg_content );
+
+		// Assert.
+		$this->assertEquals( $expected, $sanitized );
+	}
+
+	public function unsafe_animation_target_data_provider() {
+		return [
+			'set href values with tab split scheme' => [ 'set', 'href', 'values', 'da&#9;ta:text/plain,hello' ],
+			'animate xlink:href values with mixed split scheme' => [ 'animate', 'xlink:href', 'values', 'da&#9;t&#13;a:text/plain,hello' ],
+			'animate href values' => [ 'animate', 'href', 'values', '#first;#second' ],
+			'animate href by' => [ 'animate', 'href', 'by', '#other' ],
+			'uppercase href target' => [ 'animate', 'HREF', 'values', '#first;#second' ],
+			'aliased xlink prefix' => [ 'animate', 'alias:href', 'values', '#first;#second' ],
+			'event handler target' => [ 'animate', 'onclick', 'values', 'toggle()' ],
+			'style target' => [ 'animate', 'style', 'values', 'fill:red;fill:blue' ],
+		];
+	}
+
+	public function test_sanitize__removes_animation_values_regardless_of_attribute_case() {
+		// Arrange.
+		/** @var Svg $svg_handler */
+		$svg_handler = Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' );
+
+		$svg_content = '<svg xmlns="http://www.w3.org/2000/svg"><a><ANIMATE ATTRIBUTENAME="href" VALUES="#first;#second"></ANIMATE><rect width="10" height="10"></rect></a></svg>';
+
+		// Act.
+		$sanitized = $svg_handler->sanitizer( $svg_content );
+
+		// Assert.
+		$this->assertEquals( '<svg xmlns="http://www.w3.org/2000/svg"><a><ANIMATE ATTRIBUTENAME="href"></ANIMATE><rect width="10" height="10"></rect></a></svg>', $sanitized );
+	}
+
+	public function test_sanitize__removes_animation_values_when_attribute_name_is_repeated() {
+		// Arrange.
+		/** @var Svg $svg_handler */
+		$svg_handler = Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' );
+
+		$svg_open = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100">';
+		$svg_close = '</rect></svg>';
+		$svg_content = $svg_open . '<animate ATTRIBUTENAME="fill" attributeName="opacity" values="0;1" dur="1s"></animate>' . $svg_close;
+		$expected = $svg_open . '<animate ATTRIBUTENAME="fill" attributeName="opacity" dur="1s"></animate>' . $svg_close;
+
+		// Act.
+		$sanitized = $svg_handler->sanitizer( $svg_content );
+
+		// Assert.
+		$this->assertEquals( $expected, $sanitized );
+	}
+
+	/**
+	 * @dataProvider safe_animation_data_provider
+	 */
+	public function test_sanitize__keeps_animation_values_for_safe_targets( $animation ) {
+		// Arrange.
+		/** @var Svg $svg_handler */
+		$svg_handler = Plugin::$instance->uploads_manager->get_file_type_handlers( 'svg' );
+
+		$svg_content = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10">' . $animation . '</rect></svg>';
+
+		// Act.
+		$sanitized = $svg_handler->sanitizer( $svg_content );
+
+		// Assert.
+		$this->assertEquals( $svg_content, $sanitized );
+	}
+
+	public function safe_animation_data_provider() {
+		return [
+			'animate opacity values' => [ '<animate attributeName="opacity" values="0;1" dur="1s"></animate>' ],
+			'animate x by' => [ '<animate attributeName="x" by="10" dur="1s"></animate>' ],
+			'animate fill values' => [ '<animate attributeName="fill" values="red;blue" dur="1s"></animate>' ],
+		];
+	}
+
 	public function test_sanitize__removes_unknown_element() {
 		// Arrange.
 		/** @var Svg $svg_handler */

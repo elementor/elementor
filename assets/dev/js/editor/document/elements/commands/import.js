@@ -1,3 +1,5 @@
+import { CREATE_OPTION_BEFORE_HISTORY } from './create';
+
 export class Import extends $e.modules.editor.document.CommandHistoryBase {
 	validateArgs( args ) {
 		this.requireArgumentInstance( 'model', Backbone.Model, args );
@@ -37,7 +39,7 @@ export class Import extends $e.modules.editor.document.CommandHistoryBase {
 			result.push( $e.run( 'document/elements/create', {
 				container,
 				model,
-				options: Object.assign( options, { at } ),
+				options: Object.assign( {}, options, { at, [ CREATE_OPTION_BEFORE_HISTORY ]: true } ),
 			} ) );
 			at++;
 		} );
