@@ -2,14 +2,15 @@
 
 import {
 	config,
-	getKeyframes,
-	getTransformBaselineFromComputedStyle,
-	preserveTransformKeyframes,
 	extractAnimationConfig,
 	extractInteractionId,
+	getKeyframes,
+	getTransformBaselineFromComputedStyle,
 	isSupportedEffect,
 	parseInteractionsData,
+	preserveTransformKeyframes,
 	resetElementStyles,
+	unwrapInteractionValue,
 } from './interactions-utils.js';
 
 import * as motionEngine from './motion-engine.js';
@@ -74,6 +75,42 @@ function findElementByInteractionId( interactionId ) {
 	return document.querySelector( '[data-interaction-id="' + interactionId + '"]' );
 }
 
+function isCodeEffectsTrusted() {
+	return false !== window.ElementorInteractionsConfig?.codeEffectsTrusted;
+}
+
+function isUntrustedCodeInteraction( interaction ) {
+	if ( isCodeEffectsTrusted() ) {
+		return false;
+	}
+
+	const payload = ( 'interaction-item' === interaction?.$$type && interaction?.value )
+		? interaction.value
+		: interaction;
+
+	if ( ! payload || 'object' !== typeof payload ) {
+		return false;
+	}
+
+	const trigger = unwrapInteractionValue( payload.trigger ) || payload.trigger;
+
+	if ( 'event' === trigger ) {
+		return true;
+	}
+
+	const animation = unwrapInteractionValue( payload.animation );
+
+	if ( ! animation || 'object' !== typeof animation ) {
+		return false;
+	}
+
+	const effect = unwrapInteractionValue( animation.effect ) || animation.effect;
+
+	return 'code' === effect ||
+		undefined !== animation.fires_event ||
+		undefined !== animation.event;
+}
+
 function applyInteractionsToElement( element, interactionsData ) {
 	if ( ! motionEngine.isAvailable( 'animate' ) ) {
 		return;
@@ -87,6 +124,10 @@ function applyInteractionsToElement( element, interactionsData ) {
 	const interactions = Object.values( parsedData?.items || [] );
 
 	interactions.forEach( ( interaction ) => {
+		if ( isUntrustedCodeInteraction( interaction ) ) {
+			return;
+		}
+
 		const animConfig = extractAnimationConfig( interaction );
 
 		if ( animConfig && isSupportedEffect( animConfig ) ) {
