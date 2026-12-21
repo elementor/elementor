@@ -29,12 +29,12 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	undoCheckFix: jest.fn(),
 } ) );
 
-jest.mock( 'elementor/modules/agents/assets/js/admin/open-angie', () => ( {
+jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {
 	openAngieWithPrompt: jest.fn(),
 } ) );
 
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from 'elementor/modules/agents/assets/js/admin/api';
-import { openAngieWithPrompt } from 'elementor/modules/agents/assets/js/admin/open-angie';
+import { openAngieWithPrompt } from 'elementor/modules/agents/assets/js/admin/scanner/open-angie';
 
 const HTTP_UNPROCESSABLE_ENTITY = 422;
 const SITE_DOMAIN = 'example.com';
