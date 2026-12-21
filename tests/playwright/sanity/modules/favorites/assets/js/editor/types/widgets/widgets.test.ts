@@ -1,14 +1,37 @@
 import { expect } from '@playwright/test';
 import { parallelTest as test } from '../../../../../../../../parallelTest';
+import { timeouts } from '../../../../../../../../config/timeouts';
+import EditorPage from '../../../../../../../../pages/editor-page';
 import WpAdminPage from '../../../../../../../../pages/wp-admin-page';
 import FavoriteWidgetsHelper from './helpers';
 import NotificationsHelpers from '../../../../../../../assets/js/editor/utils/notifications/helpers';
+
+const editorNavigationTimeout = timeouts.longAction * 2;
+
+async function openNewPageWithEditorLoadRetry( wpAdmin: WpAdminPage ): Promise<EditorPage> {
+	await wpAdmin.createNewPostWithAPI();
+	await wpAdmin.page.waitForLoadState( 'load', { timeout: editorNavigationTimeout } );
+
+	const waitForEditorReady = async () => {
+		await wpAdmin.waitForPanel();
+		await wpAdmin.closeAnnouncementsIfVisible();
+	};
+
+	try {
+		await waitForEditorReady();
+	} catch {
+		await wpAdmin.page.reload( { waitUntil: 'load', timeout: editorNavigationTimeout } );
+		await waitForEditorReady();
+	}
+
+	return new EditorPage( wpAdmin.page, wpAdmin.testInfo );
+}
 
 test.describe( 'Favorite widgets', () => {
 	test( 'Add favorite', async ( { page, apiRequests }, testInfo ) => {
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 
-		const editor = await wpAdmin.openNewPage();
+		const editor = await openNewPageWithEditorLoadRetry( wpAdmin );
 
 		const favoriteToAdd = 'Button';
 
