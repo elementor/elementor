@@ -13,6 +13,7 @@ import {
 	FIX_WITH_MANUAL,
 	FIX_WITH_SEO,
 	FIX_WITH_TOGGLE,
+	isNeutralCheck,
 } from './scanner-constants';
 
 const PROMPT_MARKER = 'prompt:';
@@ -135,7 +136,11 @@ export const classifyCheckFix = ( check ) => {
 	const workerFix = classifyWorkerFix( check );
 	const commerceFix = getCommerceFix( check?.id );
 
-	if ( ! commerceFix || ( FIX_WITH_INFO !== commerceFix.fixWith && workerFix.howToFix ) ) {
+	if ( ! commerceFix ) {
+		return isNeutralCheck( check ) ? infoFix( workerFix.howToFix ) : workerFix;
+	}
+
+	if ( FIX_WITH_INFO !== commerceFix.fixWith && workerFix.howToFix ) {
 		return workerFix;
 	}
 

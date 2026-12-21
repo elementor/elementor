@@ -2,11 +2,11 @@ import * as checkCopy from './scanner-check-copy';
 import { classifyCheckFix } from './scanner-check-fixes';
 import { getCommerceWhatItMeans } from './scanner-commerce-fixes';
 import {
-	CHECK_STATUS_NEUTRAL,
 	CHECK_STATUS_NOT_APPLICABLE,
 	CHECK_STATUS_PASS,
 	FAILING_CHECK_STATUSES,
 	getPriorityFromTier,
+	isNeutralCheck,
 	OUTSIDE_SCAN_STATUS_FAILED,
 	OUTSIDE_SCAN_STATUS_OK,
 	RESULTLESS_CHECK_STATUSES,
@@ -73,9 +73,9 @@ const getScoreShare = ( checkPoints, layer, activeWeight ) => {
 	return Math.round( ( checkPoints / layerPossible ) * ( toNumber( layer.weight ) / activeWeight ) * READINESS_SCORE_MAX );
 };
 
-const isNeutralCommerceCheck = ( check ) => STAGE_COMMERCE === getCheckStage( check ) && CHECK_STATUS_NEUTRAL === check.status;
+const isNeutralCommerceCheck = ( check ) => STAGE_COMMERCE === getCheckStage( check ) && isNeutralCheck( check );
 
-const isListedAsFix = ( check ) => FAILING_CHECK_STATUSES.includes( check.status ) || isNeutralCommerceCheck( check );
+const isListedAsFix = ( check ) => FAILING_CHECK_STATUSES.includes( getCheckStatus( check ) ) || isNeutralCommerceCheck( check );
 
 const getMissingPoints = ( check ) => ( check.scorable ? Math.max( 0, toNumber( check.possible ) - toNumber( check.earned ) ) : 0 );
 

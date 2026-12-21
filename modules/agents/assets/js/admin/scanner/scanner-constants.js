@@ -72,6 +72,10 @@ export const RESULTLESS_CHECK_STATUSES = [ CHECK_STATUS_NOT_APPLICABLE, CHECK_ST
 
 const normalizeCheckStatus = ( status ) => ( 'string' === typeof status ? status.toLowerCase() : '' );
 
+export const normalizeCheckId = ( checkId ) => ( 'string' === typeof checkId ? checkId.trim().toLowerCase() : '' );
+
+export const isNeutralCheck = ( check ) => CHECK_STATUS_NEUTRAL === normalizeCheckStatus( check?.status );
+
 export const getCheckStatusDotColor = ( status ) => {
 	const normalized = normalizeCheckStatus( status );
 

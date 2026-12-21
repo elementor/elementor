@@ -480,6 +480,62 @@ describe( 'toScanResult', () => {
 		expect( result.checks ).toEqual( [] );
 	} );
 
+	it( 'lists an unmapped neutral commerce check as an informational row with the worker guidance', () => {
+		// Arrange
+		const WORKER_GUIDANCE = 'Worker supplied note.';
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'future-protocol', label: 'Future protocol', layer: 'payments', task: 'Commerce', status: 'neutral', scorable: false, fix: WORKER_GUIDANCE, fixBy: 'Manual' },
+			],
+		};
+
+		// Act
+		const [ futureProtocol ] = toScanResult( report ).checks;
+
+		// Assert
+		expect( futureProtocol ).toMatchObject( {
+			fixWith: FIX_WITH_INFO,
+			fixPrompt: '',
+			explanation: { howToFix: WORKER_GUIDANCE },
+		} );
+	} );
+
+	it( 'resolves the owner-friendly title and commerce fix for a padded mixed-case check id', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: ' Guest-Checkout ', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'fail', scorable: true },
+			],
+		};
+
+		// Act
+		const [ guestCheckout ] = toScanResult( report ).checks;
+
+		// Assert
+		expect( guestCheckout.title ).toBe( 'Guest checkout is turned off' );
+		expect( guestCheckout.fixWith ).toBe( FIX_WITH_MANUAL );
+	} );
+
+	it( 'treats a mixed-case status the same as its lowercase form', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'ap2-support', label: 'AP2', layer: 'payments', task: 'Commerce', status: 'Neutral', scorable: false },
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'FAIL', scorable: true },
+			],
+		};
+
+		// Act
+		const checks = toScanResult( report ).checks;
+
+		// Assert
+		expect( checks.map( ( check ) => check.id ).sort() ).toEqual( [ 'ap2-support', 'guest-checkout' ] );
+		expect( checks.find( ( check ) => 'ap2-support' === check.id ).fixWith ).toBe( FIX_WITH_INFO );
+	} );
+
 	it( 'prefers the retryAt returned by the endpoint over the stored report', () => {
 		// Act
 		const result = toScanResult( getReport(), RETRY_AT );

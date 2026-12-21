@@ -1,5 +1,7 @@
 import { __ } from '@wordpress/i18n';
 
+import { normalizeCheckId } from './scanner-constants';
+
 const getCheckCopyMap = () => ( {
 	'pricing-info': {
 		failingTitle: __( 'Agents can\'t read your product prices', 'elementor' ),
@@ -23,7 +25,7 @@ const getCheckCopyMap = () => ( {
 	},
 } );
 
-export const getCheckCopy = ( checkId ) => getCheckCopyMap()[ checkId ] ?? {};
+export const getCheckCopy = ( checkId ) => getCheckCopyMap()[ normalizeCheckId( checkId ) ] ?? {};
 
 export const getCheckTitle = ( checkId, label, isPassing ) => {
 	const copy = getCheckCopy( checkId );

@@ -6,7 +6,7 @@ import Typography from '@elementor/ui/Typography';
 import { __, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
-import { CHECK_STATUS_NEUTRAL, REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
+import { isNeutralCheck, REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
 import { CheckTableHeader, TableCard } from './fix-table';
 
 export const CHECKS_KIND_FAILED = 'failed';
@@ -79,7 +79,7 @@ CollapsibleCardHeader.propTypes = {
 };
 
 export const ChecksSummary = ( { checks, activationFixes, isExpanded, isLoading, onToggle, children } ) => {
-	const failedCount = checks.filter( ( check ) => CHECK_STATUS_NEUTRAL !== check.status ).length;
+	const failedCount = checks.filter( ( check ) => ! isNeutralCheck( check ) ).length;
 
 	return (
 		<TableCard>

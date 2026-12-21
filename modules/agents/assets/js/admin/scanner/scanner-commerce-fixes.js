@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 
-import { FIX_WITH_ANGIE, FIX_WITH_INFO, FIX_WITH_MANUAL } from './scanner-constants';
+import { FIX_WITH_ANGIE, FIX_WITH_INFO, FIX_WITH_MANUAL, normalizeCheckId } from './scanner-constants';
 
 const getCommerceFixes = () => ( {
 	'pricing-info': {
@@ -29,8 +29,6 @@ const getCommerceFixes = () => ( {
 		instruction: __( 'No action needed. Your payment provider handles AP2, and it does not affect your score.', 'elementor' ),
 	},
 } );
-
-const normalizeCheckId = ( checkId ) => ( 'string' === typeof checkId ? checkId.trim().toLowerCase() : '' );
 
 export const getCommerceFix = ( checkId ) => getCommerceFixes()[ normalizeCheckId( checkId ) ] ?? null;
 
