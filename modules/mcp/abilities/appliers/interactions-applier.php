@@ -38,7 +38,7 @@ class Interactions_Applier {
 
 	private Closure $can_author_code_effects;
 
-	private Closure $filter_code_effect_plain_item;
+	private Closure $code_effect_plain_item_filter;
 
 	/** @var array<string, array>|Closure */
 	private $stored_code_effects;
@@ -53,7 +53,7 @@ class Interactions_Applier {
 		$stored_code_effects = [],
 		?Closure $filter_code_effect_plain_item = null
 	) {
-		$this->filter_code_effect_plain_item = $filter_code_effect_plain_item ?? fn( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ) => apply_filters( self::CODE_EFFECT_PLAIN_ITEM_FILTER, $plain_item, $item_index, $config_id, $warnings );
+		$this->code_effect_plain_item_filter = $filter_code_effect_plain_item ?? fn( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ) => apply_filters( self::CODE_EFFECT_PLAIN_ITEM_FILTER, $plain_item, $item_index, $config_id, $warnings );
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
 		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id, ?array $stored_item ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id, $stored_item );
@@ -267,7 +267,7 @@ class Interactions_Applier {
 	}
 
 	private function filter_code_effect_plain_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): array {
-		$filtered = ( $this->filter_code_effect_plain_item )( $plain_item, $item_index, $config_id, $warnings );
+		$filtered = ( $this->code_effect_plain_item_filter )( $plain_item, $item_index, $config_id, $warnings );
 
 		return is_array( $filtered ) ? $filtered : $plain_item;
 	}
