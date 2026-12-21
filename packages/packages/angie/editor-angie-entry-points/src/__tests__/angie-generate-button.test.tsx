@@ -3,7 +3,7 @@ import { sendPromptToAngie } from '@elementor/editor-mcp';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { AngieGenerateButton } from '../angie-generate-button';
-import { getGenerateWithAngieLabel } from '../labels';
+import { getGenerateWithAiLabel } from '../labels';
 
 jest.mock( '@elementor/editor-mcp', () => ( {
 	sendPromptToAngie: jest.fn(),
@@ -44,7 +44,7 @@ describe( 'AngieGenerateButton', () => {
 		render( <AngieGenerateButton prompt={ PROMPT } /> );
 
 		// Assert
-		expect( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) ).toBeInTheDocument();
 	} );
 
 	it( 'opens Angie with the prompt when clicked', () => {
@@ -52,7 +52,7 @@ describe( 'AngieGenerateButton', () => {
 		render( <AngieGenerateButton prompt={ PROMPT } /> );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
 
 		// Assert
 		expect( sendPromptToAngie ).toHaveBeenCalledWith( PROMPT );
