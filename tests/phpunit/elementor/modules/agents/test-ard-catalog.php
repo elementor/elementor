@@ -3,6 +3,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Catalog;
 use Elementor\Modules\Agents\Content_Generator;
 use Elementor\Modules\Agents\Module;
@@ -22,6 +23,10 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 	const IS_APPLICABLE_FILTER = 'elementor/agents/ard_catalog/is_applicable';
 
 	const MCP_ACTIVE_FILTER = 'elementor/agents/mcp_server/is_active';
+
+	const AGENT_SKILLS_FILTER = 'elementor/agents/agent_skills/index_entries';
+
+	const VALID_SKILL_DIGEST = 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 	private Ard_Catalog $ard_catalog;
 
@@ -45,6 +50,11 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 	}
 
 	public function tearDown(): void {
+		remove_all_filters( self::ENTRIES_FILTER );
+		remove_all_filters( self::IS_APPLICABLE_FILTER );
+		remove_all_filters( self::MCP_ACTIVE_FILTER );
+		remove_all_filters( self::AGENT_SKILLS_FILTER );
+
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
 
@@ -82,7 +92,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'llms-txt', wp_json_encode( $content ) );
 	}
 
-	public function test_generate_content__omits_agent_skills_entry_when_skills_endpoint_is_inactive() {
+	public function test_generate_content__omits_agent_skills_entry_when_index_is_empty() {
 		// Act
 		$content = $this->invoke_generate_content();
 
@@ -90,12 +100,19 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'agent-skills', wp_json_encode( $content ) );
 	}
 
-	public function test_generate_content__includes_agent_skills_entry_when_skills_endpoint_is_active() {
+	public function test_generate_content__includes_agent_skills_entry_when_index_has_skills() {
 		// Arrange
-		if ( ! function_exists( 'wp_get_abilities' ) ) {
-			$this->markTestSkipped( 'Abilities API (WP 6.9+) is not available.' );
-		}
-		add_filter( self::MCP_ACTIVE_FILTER, '__return_true' );
+		add_filter( self::AGENT_SKILLS_FILTER, static function () {
+			return [
+				[
+					'name'        => 'site-overview',
+					'type'        => Agent_Skills::TYPE_SKILL_MD,
+					'description' => 'Summarize this site for agents.',
+					'url'         => '/.well-known/agent-skills/site-overview/SKILL.md',
+					'digest'      => self::VALID_SKILL_DIGEST,
+				],
+			];
+		} );
 		$home = trailingslashit( home_url() );
 
 		// Act
@@ -104,7 +121,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		// Assert
 		$identifier = 'urn:air:' . $this->get_host() . ':agent-skills:skills';
 		$this->assertArrayHasKey( $identifier, $entries );
-		$this->assertSame( $home . '.well-known/agent-skills', $entries[ $identifier ]['url'] );
+		$this->assertSame( $home . '.well-known/' . Agent_Skills::INDEX_SLUG, $entries[ $identifier ]['url'] );
 		$this->assertSame( 'application/json', $entries[ $identifier ]['type'] );
 	}
 
