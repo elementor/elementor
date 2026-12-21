@@ -76,7 +76,7 @@ function findElementByInteractionId( interactionId ) {
 }
 
 function isCodeEffectsTrusted() {
-	return false !== window.ElementorInteractionsConfig?.codeEffectsTrusted;
+	return true === window.ElementorInteractionsConfig?.codeEffectsTrusted;
 }
 
 function isUntrustedCodeInteraction( interaction ) {

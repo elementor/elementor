@@ -131,4 +131,47 @@ describe( 'Editor Interactions Preview Trust', () => {
 		// Assert.
 		expect( animate ).toHaveBeenCalledTimes( 2 );
 	} );
+
+	it( 'fails closed when codeEffectsTrusted is unset', async () => {
+		// Arrange.
+		delete window.ElementorInteractionsConfig.codeEffectsTrusted;
+
+		const animate = jest.fn( () => {
+			const promise = Promise.resolve();
+			promise.cancel = jest.fn();
+			return promise;
+		} );
+		installMotionMock( animate );
+
+		const element = document.createElement( 'div' );
+		element.id = 'el-3';
+		element.setAttribute( 'data-interaction-id', 'el-3' );
+		document.body.appendChild( element );
+
+		const script = document.createElement( 'script' );
+		script.type = 'application/json';
+		script.setAttribute( 'data-e-interactions', 'true' );
+		script.textContent = JSON.stringify( [
+			{
+				dataId: 'el-3',
+				interactions: {
+					items: [
+						createInteractionItem( 'int-event', 'event', 'fade', {
+							event: { $$type: 'string', value: 'hero-ready' },
+						} ),
+						createInteractionItem( 'int-preset', 'load', 'fade' ),
+					],
+				},
+			},
+		] );
+		document.head.appendChild( script );
+
+		// Act.
+		require( 'elementor/modules/interactions/assets/js/editor-interactions.js' );
+		await flushPromises();
+		await flushPromises();
+
+		// Assert: only the preset interaction runs when codeEffectsTrusted is undefined.
+		expect( animate ).toHaveBeenCalledTimes( 2 );
+	} );
 } );
