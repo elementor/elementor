@@ -508,7 +508,6 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 
 	public function test_invalidate_sync_stylesheet__regenerates_file_after_variables_save_clears_files_cache() {
 		// Arrange
-		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_ACTIVE );
 		$this->set_kit_variables( [
 			'var-1' => [
 				'type' => 'global-color-variable',
@@ -529,6 +528,8 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 			],
 		] );
 		Variables_Provider::clear_cache();
+
+		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_ACTIVE );
 
 		// Act — mirrors Variables REST API after persisting kit variables.
 		Plugin::$instance->files_manager->clear_cache();
