@@ -121,11 +121,12 @@ class Test_Files_Manager extends Elementor_Test_Base {
 		$this->assertSame( 1, $purge_count->count );
 	}
 
-	public function test_clear_cache__keeps_existing_css_files() {
+	public function test_clear_cache__experiment_active__keeps_existing_css_files() {
 		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
 		$dir = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR;
 		wp_mkdir_p( $dir );
-		$file = $dir . 'post-keep-test.css';
+		$file = $dir . 'global.css';
 		file_put_contents( $file, '.a{}' );
 
 		// Act.
@@ -135,6 +136,36 @@ class Test_Files_Manager extends Elementor_Test_Base {
 		$this->assertFileExists( $file );
 
 		wp_delete_file( $file );
+	}
+
+	public function test_clear_cache__experiment_active__deletes_orphaned_post_css_files() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		$dir = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR;
+		wp_mkdir_p( $dir );
+		$orphaned_file = $dir . 'post-999999999.css';
+		file_put_contents( $orphaned_file, '.orphan{}' );
+
+		// Act.
+		$this->files_manager->clear_cache();
+
+		// Assert.
+		$this->assertFileDoesNotExist( $orphaned_file );
+	}
+
+	public function test_clear_cache__experiment_inactive__deletes_existing_css_files() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_INACTIVE );
+		$dir = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR;
+		wp_mkdir_p( $dir );
+		$file = $dir . 'post-keep-test.css';
+		file_put_contents( $file, '.a{}' );
+
+		// Act.
+		$this->files_manager->clear_cache();
+
+		// Assert.
+		$this->assertFileDoesNotExist( $file );
 	}
 
 	/**

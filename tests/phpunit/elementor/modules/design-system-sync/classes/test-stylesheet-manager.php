@@ -530,8 +530,9 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		// Act — mirrors Variables REST API after persisting kit variables.
 		Plugin::$instance->files_manager->clear_cache();
 
-		// Assert
+		// Assert — file is kept on disk after clear_cache and regenerated lazily on enqueue.
 		$this->assertFileExists( $this->stylesheet_manager->get_path() );
+		( new Stylesheet_Manager() )->enqueue();
 		$this->assertStringContainsString( 'var(--Secondary)', file_get_contents( $this->stylesheet_manager->get_path() ) );
 	}
 

@@ -39,7 +39,7 @@ class Atomic_Global_Styles {
 
 		add_action(
 			'elementor/core/files/clear_cache',
-			fn() => $this->invalidate_all_cache_without_deleting_files(),
+			fn() => $this->invalidate_all_cache( null, false ),
 		);
 
 		add_filter(
@@ -381,17 +381,13 @@ class Atomic_Global_Styles {
 		}
 	}
 
-	private function invalidate_all_cache_without_deleting_files() {
-		do_action( 'elementor/atomic-widgets/styles/invalidate', [ $this->get_cache_root_key() ] );
+	private function invalidate_all_cache( ?string $context = null, bool $delete_files = true ) {
+		$action = $delete_files
+			? 'elementor/atomic-widgets/styles/clear'
+			: 'elementor/atomic-widgets/styles/invalidate';
 
-		$cache_validity = new Cache_Validity();
-		$cache_validity->invalidate( [ $this->get_cache_root_key( self::RELATED_KEY ) ] );
-		$cache_validity->invalidate( [ $this->get_cache_root_key( self::RELATED_REVERSE_KEY ) ] );
-	}
-
-	private function invalidate_all_cache( ?string $context = null ) {
 		if ( empty( $context ) || Global_Classes_Repository::CONTEXT_FRONTEND === $context ) {
-			do_action( 'elementor/atomic-widgets/styles/clear', [ $this->get_cache_root_key() ] );
+			do_action( $action, [ $this->get_cache_root_key() ] );
 
 			$cache_validity = new Cache_Validity();
 			$cache_validity->invalidate( [ $this->get_cache_root_key( self::RELATED_KEY ) ] );
@@ -400,7 +396,7 @@ class Atomic_Global_Styles {
 			return;
 		}
 
-		do_action( 'elementor/atomic-widgets/styles/clear', [ $this->get_cache_root_key(), $context ] );
+		do_action( $action, [ $this->get_cache_root_key(), $context ] );
 	}
 
 	private function transform_classes_names( $ids ) {

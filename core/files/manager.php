@@ -123,15 +123,19 @@ class Manager {
 	 * @access public
 	 */
 	public function clear_cache() {
-		if ( $this->is_optimized_css_files_active() ) {
+		$is_optimized_css_files_active = $this->is_optimized_css_files_active();
+
+		if ( $is_optimized_css_files_active ) {
 			if ( $this->has_cleared_cache_this_request ) {
 				return;
 			}
 
 			$this->has_cleared_cache_this_request = true;
+			$this->delete_orphaned_post_css_files();
+		} else {
+			$this->delete_all_css_files();
 		}
 
-		// Files are intentionally kept: cached HTML may still reference them, and regeneration overwrites them in place.
 		delete_post_meta_by_key( Post_CSS::META_KEY );
 		delete_post_meta_by_key( Document_Base::CACHE_META_KEY );
 		delete_post_meta_by_key( Assets::ASSETS_META_KEY );
@@ -148,6 +152,40 @@ class Manager {
 		 * @since 2.1.0
 		 */
 		do_action( 'elementor/core/files/clear_cache' );
+	}
+
+	private function delete_all_css_files() {
+		$path = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR . '*';
+		$file_paths = glob( $path );
+
+		if ( ! is_array( $file_paths ) ) {
+			return;
+		}
+
+		foreach ( $file_paths as $file_path ) {
+			if ( is_file( $file_path ) ) {
+				wp_delete_file( $file_path );
+			}
+		}
+	}
+
+	private function delete_orphaned_post_css_files() {
+		$path = Base::get_base_uploads_dir() . Base::DEFAULT_FILES_DIR . 'post-*.css';
+		$file_paths = glob( $path );
+
+		if ( ! is_array( $file_paths ) ) {
+			return;
+		}
+
+		foreach ( $file_paths as $file_path ) {
+			if ( ! is_file( $file_path ) ) {
+				continue;
+			}
+
+			if ( preg_match( '/^post-(\d+)(?:-preview)?\.css$/', basename( $file_path ), $matches ) && ! get_post( (int) $matches[1] ) ) {
+				wp_delete_file( $file_path );
+			}
+		}
 	}
 
 	public function clear_custom_image_sizes() {
@@ -326,12 +364,22 @@ class Manager {
 	}
 
 	private function has_active_plugin( array $plugins ) {
-		if ( ! function_exists( 'is_plugin_active' ) ) {
+		if ( ! function_exists( 'is_plugin_active' ) && file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 
+		$mu_plugins = function_exists( 'get_mu_plugins' ) ? get_mu_plugins() : [];
+
 		foreach ( $plugins as $plugin ) {
-			if ( is_plugin_active( $plugin ) || is_plugin_active_for_network( $plugin ) ) {
+			if ( ! is_string( $plugin ) || '' === $plugin ) {
+				continue;
+			}
+
+			if ( isset( $mu_plugins[ $plugin ] ) ) {
+				return true;
+			}
+
+			if ( function_exists( 'is_plugin_active' ) && ( is_plugin_active( $plugin ) || is_plugin_active_for_network( $plugin ) ) ) {
 				return true;
 			}
 		}
@@ -340,6 +388,16 @@ class Manager {
 	}
 
 	private function has_active_theme( array $themes ) {
+		$themes = array_filter( $themes, fn( $theme ) => is_string( $theme ) && '' !== $theme );
+
+		if ( empty( $themes ) ) {
+			return false;
+		}
+
+		if ( is_multisite() && is_network_admin() ) {
+			return true;
+		}
+
 		$active_themes = [ get_stylesheet(), get_template() ];
 
 		return ! empty( array_intersect( $themes, $active_themes ) );

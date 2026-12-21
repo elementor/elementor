@@ -37,8 +37,12 @@ class Stylesheet_Manager extends Base_File {
 		];
 	}
 
+	public function invalidate(): void {
+		delete_option( self::META_KEY );
+	}
+
 	public function enqueue(): void {
-		if ( ! file_exists( $this->get_path() ) ) {
+		if ( ! file_exists( $this->get_path() ) || empty( $this->get_meta( 'time' ) ) ) {
 			$this->generate();
 		}
 

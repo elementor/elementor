@@ -57,6 +57,13 @@ class Atomic_Styles_Manager {
 
 		add_action( 'elementor/atomic-widgets/styles/clear', fn( array $path ) => $this->clear_styles( $path ) );
 
+		/**
+		 * Invalidate atomic widget styles cache validity without deleting CSS files on disk.
+		 *
+		 * @since 4.5.0
+		 *
+		 * @param array $path Cache validity path segments to invalidate.
+		 */
 		add_action( 'elementor/atomic-widgets/styles/invalidate', fn( array $path ) => $this->cache_validity->invalidate( $path ) );
 	}
 
