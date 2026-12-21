@@ -16,25 +16,19 @@ use ElementorEditorTesting\Elementor_Test_Base;
  */
 class Test_Untrusted_Code_Effects extends Elementor_Test_Base {
 
-	private $original_experiment_state;
-
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->original_experiment_state = Plugin::$instance->experiments->get_feature_option(
-			Module::CODE_INTERACTIONS_EXPERIMENT_NAME
-		);
+		Plugin::$instance->experiments->add_feature( Module::get_code_interactions_experiment_data() );
 	}
 
 	public function tearDown(): void {
 		Interactions_Collector::instance()->reset();
 
-		if ( null !== $this->original_experiment_state ) {
-			Plugin::$instance->experiments->set_feature_default_state(
-				Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
-				$this->original_experiment_state
-			);
-		}
+		Plugin::$instance->experiments->set_feature_default_state(
+			Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_INACTIVE
+		);
 
 		parent::tearDown();
 	}
