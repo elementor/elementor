@@ -4,6 +4,7 @@ namespace Elementor\Modules\Variables\Services;
 
 use Elementor\Modules\Variables\Adapters\Prop_Type_Adapter;
 use Elementor\Modules\Variables\PropTypes\Color_Variable_Prop_Type;
+use Elementor\Modules\Variables\PropTypes\Size_Variable_Prop_Type;
 use Elementor\Modules\Variables\Services\Batch_Operations\Batch_Processor;
 use Elementor\Modules\Variables\Storage\Constants;
 use Elementor\Modules\Variables\Storage\Exceptions\DuplicatedLabel;
@@ -563,6 +564,26 @@ class Test_Variables_Service extends TestCase {
 
 		// Act
 		$this->service->restore( 'id-2', $overrides );
+	}
+
+	public function test_load__keeps_size_variables_in_serialized_data() {
+		$collection = Variables_Collection::hydrate( [
+			'data' => [
+				'size-id' => [
+					'type' => Size_Variable_Prop_Type::get_key(),
+					'label' => 'spacing',
+					'value' => '16px',
+				],
+			],
+			'watermark' => 3,
+			'version' => 1,
+		] );
+		$this->repository->method( 'load' )->willReturn( $collection );
+
+		$result = $this->service->load();
+
+		$this->assertArrayHasKey( 'size-id', $result['data'] );
+		$this->assertSame( Size_Variable_Prop_Type::get_key(), $result['data']['size-id']['type'] );
 	}
 
 	public function test_load__returns_serialized_collection_from_repository() {
