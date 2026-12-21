@@ -33,7 +33,14 @@ describe( 'applyV3CommonStyle', () => {
 
 		// Assert
 		expect( warnings ).toEqual( [] );
-		expect( settings._margin ).toEqual( { top: '10', right: '20', bottom: '10', left: '20', unit: 'px', isLinked: false } );
+		expect( settings._margin ).toEqual( {
+			top: '10',
+			right: '20',
+			bottom: '10',
+			left: '20',
+			unit: 'px',
+			isLinked: false,
+		} );
 		expect( settings._background_background ).toBe( 'classic' );
 		expect( settings._background_color ).toBe( '#112233' );
 		expect( settings._opacity ).toEqual( { size: 0.5, unit: 'px' } );
@@ -83,11 +90,9 @@ describe( 'applyV3CommonStyle', () => {
 		};
 
 		// Act
-		const { settings, warnings } = applyV3CommonStyle(
-			{ transform: 'rotate(5deg)' },
-			coreControls,
-			{ elementType: 'heading' }
-		);
+		const { settings, warnings } = applyV3CommonStyle( { transform: 'rotate(5deg)' }, coreControls, {
+			elementType: 'heading',
+		} );
 
 		// Assert
 		expect( settings.custom_css ).toBeUndefined();

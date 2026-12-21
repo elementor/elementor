@@ -49,7 +49,7 @@ export const configureV3Element = ( opts: {
 		} );
 		runCommandSync( 'document/save/set-is-modified', { status: true }, { internal: true } );
 		if ( Object.keys( commonStyleSettings ).length > 0 ) {
-			dispatchMcpStylesAppliedEvent( { elementId, elementType } );
+			dispatchMcpStylesAppliedEvent( { styleValue: commonStyleSettings } );
 		}
 	}
 
