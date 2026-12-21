@@ -2,6 +2,7 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets\WidgetStyles;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
@@ -11,6 +12,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Styles_Registrar;
+use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -206,6 +208,23 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 		// Assert.
 		$this->assertContains( [ Widget_Styles_Registrar::STYLES_KEY ], $invalidated );
 		$this->assertNotContains( [ Widget_Styles_Registrar::STYLES_KEY ], $this->styles_clears );
+	}
+
+	public function test_clear_cache__clears_every_widget_when_experiment_inactive() {
+		// Arrange.
+		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_INACTIVE );
+		$this->make_registrar()->register_hooks();
+		$invalidated = [];
+		add_action( 'elementor/atomic-widgets/styles/invalidate', function ( array $path ) use ( &$invalidated ) {
+			$invalidated[] = $path;
+		} );
+
+		// Act.
+		do_action( 'elementor/core/files/clear_cache' );
+
+		// Assert.
+		$this->assertContains( [ Widget_Styles_Registrar::STYLES_KEY ], $this->styles_clears );
+		$this->assertSame( [], $invalidated );
 	}
 
 	private function make_registrar(): Widget_Styles_Registrar {
