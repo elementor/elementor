@@ -6,16 +6,16 @@ import {
 	type V1ElementData,
 } from '@elementor/editor-elements';
 
+import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import { WIDGET_STRUCTURE_ORIGIN } from '../../closed-structure/widget-structure-origin';
 import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeaterItems } from '../repeater-actions';
-import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import {
 	cleanupRepeaterFixture,
 	FEATURES_REPEATER,
-	type RepeaterFixture,
+	removePartFromItems,
 	REPEATER_DEFINITION,
 	REPEATER_WIDGET_ID,
-	removePartFromItems,
+	type RepeaterFixture,
 	setupRepeaterFixture,
 } from './repeater-fixture';
 

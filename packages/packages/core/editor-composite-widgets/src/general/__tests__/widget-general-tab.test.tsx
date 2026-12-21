@@ -21,10 +21,6 @@ import {
 } from '../../closed-structure/__tests__/closed-structure-fixture';
 import { type CompositeWidgetGeneralEntry } from '../../types';
 import { WidgetGeneralTab } from '../widget-general-tab';
-import {
-	setupRemovablePartControlHeaderForTests,
-	teardownRemovablePartControlHeaderForTests,
-} from './setup-removable-part-control-header';
 
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
@@ -85,7 +81,6 @@ describe( '<WidgetGeneralTab />', () => {
 	let fixture: ClosedStructureFixture;
 
 	beforeEach( () => {
-		setupRemovablePartControlHeaderForTests();
 		fixture = setupClosedStructureFixture();
 
 		setCompositeWidgetDefinitions( { [ WIDGET_ID ]: { ...WIDGET_DEFINITION, general: GENERAL } } );
@@ -94,7 +89,6 @@ describe( '<WidgetGeneralTab />', () => {
 	} );
 
 	afterEach( () => {
-		teardownRemovablePartControlHeaderForTests();
 		cleanupClosedStructureFixture();
 		sessionStorage.clear();
 		jest.clearAllMocks();

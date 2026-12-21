@@ -19,21 +19,16 @@ export function WidgetListField( { rootId, field }: Props ) {
 	const { part } = field.target;
 	const partElements = useWidgetPartElements( rootId, [ part ] );
 	const targetIds = useWidgetPartIds( rootId, part );
-	const removablePart = getRemovablePart( field );
-
-	const content = (
-		<SettingsFieldTargetsProvider elementIds={ targetIds }>
-			<WidgetGeneralField field={ field } partElement={ partElements[ part ] ?? null } />
-		</SettingsFieldTargetsProvider>
-	);
-
-	if ( ! removablePart ) {
-		return content;
-	}
-
 	return (
-		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ field.label } placement="field">
-			{ content }
+		<WidgetPartToggle
+			parentId={ rootId }
+			part={ getRemovablePart( field ) }
+			label={ field.label }
+			placement="field"
+		>
+			<SettingsFieldTargetsProvider elementIds={ targetIds }>
+				<WidgetGeneralField field={ field } partElement={ partElements[ part ] ?? null } />
+			</SettingsFieldTargetsProvider>
 		</WidgetPartToggle>
 	);
 }

@@ -1,48 +1,38 @@
 import * as React from 'react';
-import { ControlFormLabel } from '@elementor/editor-controls';
 import { type ElementID } from '@elementor/editor-elements';
-import { Stack, Switch } from '@elementor/ui';
 
-import { setPartEnabled, usePartEnabled } from './part-toggle';
-import { RemovablePartLabeledRowSwitch } from './removable-part-labeled-row-switch';
+import { PartEnabledRow } from './part-enabled-switch';
+import { usePartEnabled } from './part-toggle';
 import { RemovablePartFieldTargetProvider } from './removable-part-field-target-context';
 
 export type WidgetPartTogglePlacement = 'field' | 'group';
 
 type Props = {
 	parentId: ElementID;
-	part: string;
+	part: string | null;
 	label: string;
 	placement?: WidgetPartTogglePlacement;
 	children?: React.ReactNode;
 };
 
-export function WidgetPartToggle( { parentId, part, label, placement = 'group', children }: Props ) {
-	const enabled = usePartEnabled( parentId, part );
-	const switchControl = (
-		<Switch
-			size="small"
-			checked={ enabled }
-			onChange={ ( { target }: React.ChangeEvent< HTMLInputElement > ) => {
-				setPartEnabled( parentId, part, target.checked );
-			} }
-			inputProps={ { 'aria-label': label } }
-		/>
+export function WidgetPartToggle( { part, children, ...props }: Props ) {
+	if ( ! part ) {
+		return <>{ children }</>;
+	}
+
+	return (
+		<RemovablePartToggle part={ part } { ...props }>
+			{ children }
+		</RemovablePartToggle>
 	);
+}
 
-	if ( placement === 'field' ) {
-		if ( ! enabled ) {
-			return (
-				<Stack direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
-					<ControlFormLabel>{ label }</ControlFormLabel>
-					{ switchControl }
-				</Stack>
-			);
-		}
+function RemovablePartToggle( { parentId, part, label, placement = 'group', children }: Props & { part: string } ) {
+	const enabled = usePartEnabled( parentId, part );
 
+	if ( placement === 'field' && enabled ) {
 		return (
-			<RemovablePartFieldTargetProvider parentId={ parentId } part={ part } label={ label }>
-				<RemovablePartLabeledRowSwitch />
+			<RemovablePartFieldTargetProvider parentId={ parentId } part={ part } label={ label } target={ null }>
 				{ children }
 			</RemovablePartFieldTargetProvider>
 		);
@@ -50,10 +40,7 @@ export function WidgetPartToggle( { parentId, part, label, placement = 'group', 
 
 	return (
 		<>
-			<Stack direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
-				<ControlFormLabel>{ label }</ControlFormLabel>
-				{ switchControl }
-			</Stack>
+			<PartEnabledRow parentId={ parentId } part={ part } label={ label } />
 			{ enabled ? children : null }
 		</>
 	);

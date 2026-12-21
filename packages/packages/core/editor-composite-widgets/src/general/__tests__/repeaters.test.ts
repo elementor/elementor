@@ -2,8 +2,8 @@ import { createMockElement } from 'test-utils';
 import { type V1Element } from '@elementor/editor-elements';
 
 import { findWidgetPart, findWidgetPartIds, findWidgetParts } from '../find-widget-part';
-import { FEATURES_REPEATER } from './repeater-fixture';
 import { getRepeaterItemElements, getRepeaterItemIds } from '../use-repeater-items';
+import { FEATURES_REPEATER } from './repeater-fixture';
 import { cleanupRepeaterFixture, type RepeaterFixture, setupRepeaterFixture } from './repeater-fixture';
 
 type V1Model = V1Element[ 'model' ];

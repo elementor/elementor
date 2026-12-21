@@ -1,13 +1,13 @@
 import { type ElementID } from '@elementor/editor-elements';
 
 import { type CompositeWidgetRepeater } from '../types';
+import { getRemovablePart } from './general-fields';
+import { isPartEnabled } from './part-toggle';
 
 type PartTreeNode = {
 	part?: string;
 	elements?: PartTreeNode[];
 };
-import { getRemovablePart } from './general-fields';
-import { isPartEnabled } from './part-toggle';
 
 export function getDisabledListLevelRemovableParts( rootId: ElementID, repeater: CompositeWidgetRepeater ): string[] {
 	const disabled: string[] = [];

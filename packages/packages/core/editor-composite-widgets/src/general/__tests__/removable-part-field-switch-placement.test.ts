@@ -1,8 +1,8 @@
-import { type Control } from '@elementor/editor-elements';
+import { type Control, type ControlLayout } from '@elementor/editor-elements';
 
 import { getRemovablePartFieldSwitchPlacement } from '../removable-part-field-switch-placement';
 
-const createControl = ( type: string, layout?: string ): Control => ( {
+const createControl = ( type: string, layout?: ControlLayout ): Control => ( {
 	type: 'control',
 	value: {
 		bind: 'test',

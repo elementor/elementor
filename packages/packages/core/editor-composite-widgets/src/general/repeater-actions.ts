@@ -33,11 +33,10 @@ export function addRepeaterItem( { rootId, repeater }: RepeaterActionArgs ) {
 		return;
 	}
 
-	const disabledListParts = getDisabledListLevelRemovableParts( rootId, repeater );
-	const model =
-		disabledListParts.length > 0
-			? omitPartsFromElementTree( prepareRepeaterItemForInsert( repeater.prototype ), new Set( disabledListParts ) )
-			: prepareRepeaterItemForInsert( repeater.prototype );
+	const model = omitPartsFromElementTree(
+		prepareRepeaterItemForInsert( repeater.prototype ),
+		new Set( getDisabledListLevelRemovableParts( rootId, repeater ) )
+	);
 
 	createElements( {
 		title: getElementLabel( rootId ),

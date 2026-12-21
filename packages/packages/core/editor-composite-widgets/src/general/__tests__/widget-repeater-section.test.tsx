@@ -25,10 +25,6 @@ import {
 	type RepeaterFixture,
 	setupRepeaterFixture,
 } from './repeater-fixture';
-import {
-	setupRemovablePartControlHeaderForTests,
-	teardownRemovablePartControlHeaderForTests,
-} from './setup-removable-part-control-header';
 
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
@@ -41,7 +37,6 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 		SettingsFieldTargetsProvider: ( { elementIds, children }: { elementIds: string[]; children: unknown } ) =>
 			createElement( TargetsContext.Provider, { value: elementIds }, children ),
 		SettingsControl: ( { control }: { control: Control } ) => {
-			const { element } = actual.useElement();
 			const targets = useContext( TargetsContext );
 
 			return createElement( MockControl, {
@@ -78,7 +73,6 @@ describe( '<WidgetRepeaterSection />', () => {
 	let fixture: RepeaterFixture;
 
 	beforeEach( () => {
-		setupRemovablePartControlHeaderForTests();
 		fixture = setupRepeaterFixture();
 
 		jest.mocked( getElementType ).mockImplementation( ( type ) =>
@@ -87,7 +81,6 @@ describe( '<WidgetRepeaterSection />', () => {
 	} );
 
 	afterEach( () => {
-		teardownRemovablePartControlHeaderForTests();
 		cleanupRepeaterFixture();
 		sessionStorage.clear();
 		jest.clearAllMocks();

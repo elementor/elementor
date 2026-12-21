@@ -13,10 +13,7 @@ describe( 'toQuickAccessControl', () => {
 		const control = createControl( 'svg-media' );
 
 		// Act
-		const quickAccessControl = toQuickAccessControl( control, 'List icon', {
-			hideLabel: true,
-			useFullWidthLayout: true,
-		} );
+		const quickAccessControl = toQuickAccessControl( control, 'List icon', { hasExternalLabel: true } );
 
 		// Assert
 		expect( quickAccessControl.value.label ).toBe( '' );

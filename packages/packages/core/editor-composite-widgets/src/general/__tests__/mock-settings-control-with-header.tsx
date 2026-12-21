@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type Control } from '@elementor/editor-elements';
-import { ControlHeaderSlot } from '../../../../../libs/editor-controls/src/components/control-header-location';
+
+import { RemovablePartControlHeaderSwitch } from '../removable-part-control-header-switch';
 
 type MockSettingsControlProps = {
 	control: Control;
@@ -23,7 +24,12 @@ export function MockSettingsControlWithHeader( {
 		<div>
 			<div data-control-header="true">
 				{ control.value.label }
-				<ControlHeaderSlot elementId={ elementId ?? element.id } controlType={ controlType } bind={ bind } path={ [ bind ] } />
+				<RemovablePartControlHeaderSwitch
+					elementId={ elementId ?? element.id }
+					controlType={ controlType }
+					bind={ bind }
+					path={ [ bind ] }
+				/>
 			</div>
 			<div
 				data-control-variant={ control.value.props?.controlVariant }

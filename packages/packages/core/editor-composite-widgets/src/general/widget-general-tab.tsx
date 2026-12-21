@@ -118,24 +118,17 @@ type WidgetFieldGroupProps = {
 };
 
 function WidgetFieldGroup( { rootId, group, definition, partElements }: WidgetFieldGroupProps ) {
-	const removablePart = getRemovablePart( group );
-	const content = group.fields.map( ( field, index ) => (
-		<WidgetSectionField
-			key={ index }
-			rootId={ rootId }
-			field={ field }
-			definition={ definition }
-			partElements={ partElements }
-		/>
-	) );
-
-	if ( ! removablePart ) {
-		return <>{ content }</>;
-	}
-
 	return (
-		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ group.label }>
-			{ content }
+		<WidgetPartToggle parentId={ rootId } part={ getRemovablePart( group ) } label={ group.label }>
+			{ group.fields.map( ( field, index ) => (
+				<WidgetSectionField
+					key={ index }
+					rootId={ rootId }
+					field={ field }
+					definition={ definition }
+					partElements={ partElements }
+				/>
+			) ) }
 		</WidgetPartToggle>
 	);
 }
@@ -148,16 +141,14 @@ type WidgetSectionFieldProps = {
 };
 
 function WidgetSectionField( { rootId, field, definition, partElements }: WidgetSectionFieldProps ) {
-	const removablePart = getRemovablePart( field );
-	const content = renderSectionField( field, definition, partElements );
-
-	if ( ! removablePart ) {
-		return content;
-	}
-
 	return (
-		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ field.label } placement="field">
-			{ content }
+		<WidgetPartToggle
+			parentId={ rootId }
+			part={ getRemovablePart( field ) }
+			label={ field.label }
+			placement="field"
+		>
+			{ renderSectionField( field, definition, partElements ) }
 		</WidgetPartToggle>
 	);
 }

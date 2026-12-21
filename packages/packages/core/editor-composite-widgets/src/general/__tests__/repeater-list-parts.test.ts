@@ -4,9 +4,9 @@ import { getDisabledListLevelRemovableParts, omitPartsFromElementTree } from '..
 import {
 	cleanupRepeaterFixture,
 	FEATURES_REPEATER,
+	removePartFromItems,
 	REPEATER_DEFINITION,
 	REPEATER_WIDGET_ID,
-	removePartFromItems,
 	setupRepeaterFixture,
 } from './repeater-fixture';
 
