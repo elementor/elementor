@@ -1,4 +1,4 @@
-import { BrowserContext, expect } from '@playwright/test';
+import { BrowserContext, errors, expect } from '@playwright/test';
 import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
@@ -60,6 +60,21 @@ const STATE_COLORS = {
 	hover: '#00ff00',
 } as const;
 
+const E_HEADING_BREAKPOINT_STYLES_TEST_TITLE =
+	'Breakpoint styles render correctly in editor and frontend for e-heading widget';
+
+const openEditorPage = async ( wpAdmin: WpAdminPage, retryOnTimeout: boolean ): Promise<EditorPage> => {
+	try {
+		return await wpAdmin.openNewPage();
+	} catch ( error ) {
+		if ( ! retryOnTimeout || ! ( error instanceof errors.TimeoutError ) ) {
+			throw error;
+		}
+
+		return await wpAdmin.openNewPage();
+	}
+};
+
 test.describe( 'Responsive Styles @v4-tests', () => {
 	let wpAdmin: WpAdminPage;
 	let editor: EditorPage;
@@ -77,12 +92,12 @@ test.describe( 'Responsive Styles @v4-tests', () => {
 		await context?.close();
 	} );
 
-	test.beforeEach( async () => {
-		editor = await wpAdmin.openNewPage();
+	test.beforeEach( async ( {}, testInfo ) => {
+		editor = await openEditorPage( wpAdmin, E_HEADING_BREAKPOINT_STYLES_TEST_TITLE === testInfo.title );
 		await editor.page.setViewportSize( viewportSize.desktop );
 	} );
 
-	test( 'Breakpoint styles render correctly in editor and frontend for e-heading widget', async () => {
+	test( E_HEADING_BREAKPOINT_STYLES_TEST_TITLE, async () => {
 		const containerId = await editor.addElement( { elType: 'container' }, 'document' );
 		await editor.addWidget( { widgetType: 'e-heading', container: containerId } );
 
