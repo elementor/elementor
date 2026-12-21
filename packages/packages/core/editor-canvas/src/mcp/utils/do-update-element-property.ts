@@ -188,7 +188,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 		props: {
 			[ propertyName ]: value,
 		},
-		withHistory: false,
+		withHistory: true,
 	} );
 	runCommandSync( 'document/save/set-is-modified', { status: true }, { internal: true } );
 };

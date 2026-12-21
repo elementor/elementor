@@ -162,7 +162,7 @@ describe( 'doUpdateElementProperty', () => {
 			props: {
 				[ PROPERTY_NAME ]: propertyValue,
 			},
-			withHistory: false,
+			withHistory: true,
 		} );
 		expect( __privateRunCommandSync ).toHaveBeenCalledWith(
 			'document/save/set-is-modified',
@@ -210,7 +210,7 @@ describe( 'doUpdateElementProperty', () => {
 			props: {
 				[ PROPERTY_NAME ]: propertyValue,
 			},
-			withHistory: false,
+			withHistory: true,
 		} );
 	} );
 
