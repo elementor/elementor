@@ -209,13 +209,14 @@ class Interactions_Applier {
 	private function prepare_code_effect_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): array {
 		$plain_item = Code_Effect_Defaults::fill( $plain_item );
 		$stored_item = $this->find_stored_code_effect_item( $plain_item );
-		$plain_item = $this->filter_code_effect_plain_item( $plain_item, $item_index, $config_id, $warnings );
 
-		if ( null === $plain_item ) {
-			return [ null, $stored_item ];
+		if ( $this->discards_incoming_options( $stored_item ) ) {
+			return [ $this->selected_resolver->resolve( $plain_item, $item_index, $config_id, $warnings ), $stored_item ];
 		}
 
-		if ( ! $this->discards_incoming_options( $stored_item ) && $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $stored_item, $warnings ) ) {
+		$plain_item = $this->filter_code_effect_plain_item( $plain_item, $item_index, $config_id, $warnings );
+
+		if ( null === $plain_item || $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $stored_item, $warnings ) ) {
 			return [ null, $stored_item ];
 		}
 

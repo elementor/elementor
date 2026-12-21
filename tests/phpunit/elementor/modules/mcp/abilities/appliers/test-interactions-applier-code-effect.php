@@ -287,6 +287,31 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		);
 	}
 
+	public function test_apply__plain_item_filter_is_skipped_when_incoming_options_are_discarded() {
+		// Arrange.
+		$filter_calls = 0;
+		$filter = function ( array $plain_item ) use ( &$filter_calls ) {
+			++$filter_calls;
+
+			return $plain_item;
+		};
+		$applier = new Interactions_Applier(
+			$this->make_plain_values_resolver(),
+			fn() => true,
+			fn() => [],
+			fn() => false,
+			[ 'int-keep' => $this->stored_code_effect_item( 'int-keep', 1, [ 'Alpha', 'Beta' ] ) ],
+			$filter
+		);
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$applier->apply( $index, [ 'hero' => [ $this->code_effect_interaction( [ $this->code_option( 'First' ) ], null, 'int-keep' ) ] ] );
+
+		// Assert.
+		$this->assertSame( 0, $filter_calls );
+	}
+
 	public function test_apply__default_plain_item_filter_runs_the_wordpress_filter() {
 		// Arrange.
 		if ( ! function_exists( 'add_filter' ) ) {
