@@ -5,7 +5,7 @@ import EditorPage from '../../../../pages/editor-page';
 import { INLINE_EDITING_SELECTORS } from './selectors/selectors';
 
 async function hideAngieControlHeaderButtons( page: Page ): Promise<void> {
-	const angieButtons = page.getByRole( 'button', { name: 'Generate with Angie' } );
+	const angieButtons = page.getByTestId( 'angie-generate-button' );
 
 	await angieButtons.first().waitFor( { state: 'attached', timeout: 5000 } ).catch( () => null );
 	await angieButtons.evaluateAll( ( buttons ) => {
