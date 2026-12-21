@@ -36,7 +36,6 @@ use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Save;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Revision_Snapshots;
 use Elementor\Modules\Mcp\Abilities\Utils\Editor_Settings;
-use Elementor\Modules\Mcp\Abilities\Utils\Interactions_Field_Description;
 use Elementor\Modules\Mcp\Abilities\Utils\Tool_Performance_Metrics;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
@@ -166,7 +165,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 								'interactions' => [
 									'type' => 'array',
 									'items' => [ 'type' => 'object' ],
-									'description' => Interactions_Field_Description::filter( 'update only: array of interaction items in the native shape. Replaces existing interactions on the element; send [] to clear. Read elementor://interactions/schema for the full shape.', $this->get_ability_id() ),
+									'description' => 'update only: array of interaction items in the native shape. Replaces existing interactions on the element; send [] to clear. Read elementor://interactions/schema for the full shape.',
 								],
 								'widget' => [
 									'type' => 'object',

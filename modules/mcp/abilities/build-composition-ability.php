@@ -13,7 +13,6 @@ use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Save;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Revision_Snapshots;
-use Elementor\Modules\Mcp\Abilities\Utils\Interactions_Field_Description;
 use Elementor\Modules\Mcp\Abilities\Utils\Prompt_Loader;
 use Elementor\Modules\Mcp\Abilities\Utils\Tool_Performance_Metrics;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
@@ -369,7 +368,7 @@ class Build_Composition_Ability extends Abstract_Ability {
 				'interactions' => [
 					'type' => 'object',
 					'default' => (object) [],
-					'description' => Interactions_Field_Description::filter( 'Record mapping configuration-id → array of interaction items in the native shape. Read elementor://interactions/schema for the full shape and allowed enum values. Send [] for a configuration-id to clear its interactions.', $this->get_ability_id() ),
+					'description' => 'Record mapping configuration-id → array of interaction items in the native shape. Read elementor://interactions/schema for the full shape and allowed enum values. Send [] for a configuration-id to clear its interactions.',
 					'additionalProperties' => [
 						'type' => 'array',
 						'items' => [ 'type' => 'object' ],
