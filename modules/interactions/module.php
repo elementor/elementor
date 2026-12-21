@@ -121,10 +121,12 @@ class Module extends BaseModule {
 	 * @return array
 	 */
 	public function handle_interactions( $data, $document ) {
-		$validation = new Validation( $this->get_trusted_code_effects( $data, $document ) );
+		$validation = new Validation( self::get_trusted_code_effects( $data, $document ) );
 		$document_after_sanitization = $validation->sanitize( $data );
 
 		$validation->validate();
+
+		Validated_Save::mark( $document->get_id() );
 
 		$parser = new Parser( $document->get_main_id() );
 		return $parser->assign_interaction_ids( $document_after_sanitization );
@@ -134,8 +136,8 @@ class Module extends BaseModule {
 	 * A save that isn't authoring code keeps only code effects whose code matches one of these: the document's
 	 * stored ones, plus what a filter adds from other trusted sources (code the site already runs).
 	 */
-	private function get_trusted_code_effects( $data, $document ): array {
-		$stored = Stored_Code_Effects::collect( $document );
+	public static function get_trusted_code_effects( array $data, ?Document $document = null ): array {
+		$stored = $document instanceof Document ? Stored_Code_Effects::collect( $document ) : [];
 		$trusted = apply_filters( self::TRUSTED_CODE_EFFECTS_FILTER, $stored, $data, $document );
 
 		return is_array( $trusted ) ? $trusted : $stored;

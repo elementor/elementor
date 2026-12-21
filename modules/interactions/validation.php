@@ -25,8 +25,14 @@ class Validation {
 
 	private array $stored_code_effect_items;
 
+	private int $stripped_count = 0;
+
 	public function __construct( array $stored_code_effect_items = [] ) {
 		$this->stored_code_effect_items = $stored_code_effect_items;
+	}
+
+	public function get_stripped_count(): int {
+		return $this->stripped_count;
 	}
 
 	public function sanitize( $document ) {
@@ -171,6 +177,8 @@ class Validation {
 		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
 		if ( null === $stored_item ) {
+			++$this->stripped_count;
+
 			return null;
 		}
 
