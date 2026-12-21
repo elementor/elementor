@@ -229,6 +229,30 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertTrue( $registry->get( Site_Definition_Fixture::WIDGET_ID )[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
 	}
 
+	public function test_construct__flags_in_progress_site_definitions() {
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ Site_Definition_Fixture::definition(), true, true ] ] );
+
+		// Assert.
+		$registered = $registry->get( Site_Definition_Fixture::WIDGET_ID );
+		$this->assertTrue( $registered[ Widgets_Definitions_Registry::ARCHIVED_KEY ] );
+		$this->assertSame( Widgets_Definitions_Registry::STAGE_IN_PROGRESS, Widgets_Definitions_Registry::get_stage( $registered ) );
+	}
+
+	public function test_construct__ignores_a_stage_given_inside_the_site_definition() {
+		// Arrange.
+		$site_definition = Site_Definition_Fixture::definition();
+		$site_definition[ Widgets_Definitions_Registry::STAGE_KEY ] = Widgets_Definitions_Registry::STAGE_IN_PROGRESS;
+
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ $site_definition, false ] ] );
+
+		// Assert.
+		$registered = $registry->get( Site_Definition_Fixture::WIDGET_ID );
+		$this->assertArrayNotHasKey( Widgets_Definitions_Registry::STAGE_KEY, $registered );
+		$this->assertSame( Widgets_Definitions_Registry::STAGE_PUBLISHED, Widgets_Definitions_Registry::get_stage( $registered ) );
+	}
+
 	public function test_construct__drops_site_definitions_outside_the_site_namespace() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
@@ -254,15 +278,15 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @param array<array{0: array, 1: bool}> $definitions Definition and archived flag pairs.
+	 * @param array<array{0: array, 1: bool, 2?: bool}> $definitions Definition, archived flag and optional in-progress flag.
 	 */
 	private function make_registry_with_site_definitions( array $definitions ): Widgets_Definitions_Registry {
 		return new Widgets_Definitions_Registry(
 			Widget_Definition_Validator::make(),
 			new Definition_Migrator( Migrations_Orchestrator::make( self::MIGRATIONS_DIR ) ),
 			function ( Site_Definitions_Registrar $registrar ) use ( $definitions ) {
-				foreach ( $definitions as [ $definition, $is_archived ] ) {
-					$registrar->register( $definition, $is_archived );
+				foreach ( $definitions as $entry ) {
+					$registrar->register( $entry[0], $entry[1], $entry[2] ?? false );
 				}
 			}
 		);

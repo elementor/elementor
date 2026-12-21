@@ -100,7 +100,7 @@ export const ProEmptyState = () => {
 
 					<Stack alignItems="center" gap={ 1 }>
 						<Typography align="center" variant="caption" color="text.tertiary">
-							{ __( 'Create a custom component with Angie', 'elementor' ) }
+							{ __( 'Create a custom component with AI', 'elementor' ) }
 						</Typography>
 
 						<Link

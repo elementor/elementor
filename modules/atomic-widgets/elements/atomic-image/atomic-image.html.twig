@@ -1,6 +1,7 @@
 {% import 'elementor/macros' as m %}
 {%- set has_link = settings.link is defined and settings.link.href is defined and settings.link.href is not empty -%}
 {%- set link_tag = settings.link.tag | default('a') -%}
+{%- set allowed_image_attrs = ['src', 'width', 'height', 'srcset', 'alt'] -%}
 {%- if has_link -%}
 	<{{ link_tag | e('html_tag') }}
 		{{- m.render_link_attributes(settings.link) }} class="{{ base_styles['link-base'] }} {{ m.default_tag_class(link_tag) }}" data-interaction-id="{{ interaction_id }}"
@@ -11,7 +12,7 @@
 	{{- m.render_custom_attributes(settings) }}
 	{%- for attr, value in settings.image -%}
 		{%- if attr == 'src' %} src="{{ value | e('full_url') }}"
-		{%- else %} {{ attr | e('html_attr') }}="{{ value }}"{% endif -%}
+		{%- elseif attr in allowed_image_attrs %} {{ attr | e('html_attr') }}="{{ value }}"{% endif -%}
 	{%- endfor %}
 />
 {%- if has_link %}
