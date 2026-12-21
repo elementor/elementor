@@ -42,7 +42,7 @@ class Stylesheet_Manager extends Base_File {
 	}
 
 	public function enqueue(): void {
-		if ( ! file_exists( $this->get_path() ) || empty( $this->get_meta( 'time' ) ) ) {
+		if ( ! file_exists( $this->get_path() ) || ( self::is_optimized_css_files_active() && empty( $this->get_meta( 'time' ) ) ) ) {
 			$this->generate();
 		}
 

@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\DefaultStyles;
 
+use Elementor\Core\Files\Base as Files_Base;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Plugin;
 
@@ -25,7 +26,9 @@ class Atomic_Default_Styles {
 
 		add_action(
 			'elementor/core/files/clear_cache',
-			fn() => do_action( 'elementor/atomic-widgets/styles/invalidate', [ self::STYLES_KEY ] ),
+			fn() => Files_Base::is_optimized_css_files_active()
+				? do_action( 'elementor/atomic-widgets/styles/invalidate', [ self::STYLES_KEY ] )
+				: $this->invalidate_cache(),
 		);
 
 		add_action(

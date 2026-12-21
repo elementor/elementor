@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\GlobalClasses;
 
+use Elementor\Core\Files\Base as Files_Base;
 use Elementor\Modules\AtomicWidgets\Styles\CacheValidity\Cache_Validity;
 use Elementor\Plugin;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
@@ -39,7 +40,7 @@ class Atomic_Global_Styles {
 
 		add_action(
 			'elementor/core/files/clear_cache',
-			fn() => $this->invalidate_all_cache( null, false ),
+			fn() => $this->invalidate_all_cache( null, ! Files_Base::is_optimized_css_files_active() ),
 		);
 
 		add_filter(

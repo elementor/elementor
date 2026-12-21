@@ -3,6 +3,7 @@ namespace Elementor\Core\Kits\Documents;
 
 use Elementor\Core\DocumentTypes\PageBase;
 use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Core\Files\Invalidation_Notifier;
 use Elementor\Core\Settings\Manager as SettingsManager;
 use Elementor\Core\Settings\Page\Manager as PageManager;
 use Elementor\Plugin;
@@ -181,9 +182,7 @@ class Kit extends PageBase {
 		}
 
 		// Remove Post CSS.
-		$post_css = Post_CSS::create( $this->post->ID );
-
-		$post_css->delete();
+		Invalidation_Notifier::invalidate_document_css( $this->post->ID, 'kit_saved' );
 
 		// Refresh Cache.
 		Plugin::$instance->documents->get( $this->post->ID, false );

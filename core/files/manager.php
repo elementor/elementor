@@ -150,6 +150,10 @@ class Manager {
 		 * @since 2.1.0
 		 */
 		do_action( 'elementor/core/files/clear_cache' );
+
+		if ( $is_optimized_css_files_active ) {
+			Invalidation_Notifier::all( 'clear_cache' );
+		}
 	}
 
 	private function delete_all_css_files() {

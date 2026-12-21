@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\CompositeWidgets\WidgetStyles;
 
+use Elementor\Core\Files\Base as Files_Base;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 
@@ -53,7 +54,10 @@ class Widget_Styles_Registrar {
 		add_action( Compiled_Definitions_Cache::STYLES_RESET_ACTION, fn() => $this->clear_widgets_styles_files() );
 		add_action( Compiled_Definitions_Cache::STYLES_CHANGED_ACTION, fn( array $widget_ids ) => $this->clear_widgets_styles( $widget_ids ) );
 
-		add_action( 'elementor/core/files/clear_cache', fn() => $this->invalidate_all() );
+		add_action(
+			'elementor/core/files/clear_cache',
+			fn() => Files_Base::is_optimized_css_files_active() ? $this->invalidate_all() : $this->clear_all()
+		);
 
 		foreach ( self::CLEAR_ALL_ACTIONS as $hook ) {
 			add_action( $hook, fn() => $this->clear_all() );
