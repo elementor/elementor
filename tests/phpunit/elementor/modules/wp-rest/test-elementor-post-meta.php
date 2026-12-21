@@ -513,7 +513,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
 		);
 
-		$this->act_as_editor();
+		$this->act_as_admin();
 		$this->revoke_unfiltered_html();
 
 		$trust_filter = function ( $trusted ) use ( $trusted_item ) {
@@ -562,7 +562,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
 		);
 
-		$this->act_as_editor();
+		$this->act_as_admin();
 		$this->revoke_unfiltered_html();
 
 		$trust_filter = function ( $trusted ) use ( $trusted_item ) {
