@@ -22,7 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Module extends BaseModule {
 
 	const EXPERIMENT_NAME = 'editor_events';
-	const DEFAULT_SESSION_RECORDING_PERCENT = 0;
 	const REMOTE_MIXPANEL_CONFIG_URL = 'https://assets.elementor.com/mixpanel/v1/mixpanel.json';
 
 	const API_UPSTREAM_HOST = 'https://api-eu.mixpanel.com';
@@ -47,7 +46,6 @@ class Module extends BaseModule {
 		$can_send_events = self::can_send_events();
 
 		$is_flags_enabled = false;
-		$session_recording_percent = self::DEFAULT_SESSION_RECORDING_PERCENT;
 		$debug = ( defined( 'ELEMENTOR_EDITOR_EVENTS_DEBUG' ) && ELEMENTOR_EDITOR_EVENTS_DEBUG ) ?? false;
 
 		if ( $can_send_events ) {
@@ -56,9 +54,6 @@ class Module extends BaseModule {
 
 			if ( $has_config ) {
 				$is_flags_enabled = (bool) ( $mixpanel_config[0]['flags'] ?? false );
-
-				$session_replays = $mixpanel_config[0]['sessionReplays'] ?? [];
-				$session_recording_percent = $session_replays['recordSessionsPercent'] ?? null;
 			}
 		}
 
@@ -78,7 +73,6 @@ class Module extends BaseModule {
 			'proxy_lib_base_path' => rest_url( Events_Proxy_REST_API::API_NAMESPACE . '/' . Events_Proxy_REST_API::API_BASE . '/libs/' ),
 			'flags_enabled' => $is_flags_enabled,
 			'user_id' => self::get_user_id(),
-			'session_recording_percent' => $session_recording_percent,
 			'ga4_enabled' => self::can_send_ga4_events(),
 			'ga4_proxy_host' => Ga4_Proxy_REST_API::get_collect_url(),
 		];

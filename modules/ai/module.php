@@ -152,12 +152,8 @@ class Module extends BaseModule {
 			'title' => esc_html__( 'Angie in editor panels', 'elementor' ),
 			'description' => esc_html__( 'Angie in the Editor: load Angie from Elementor Core in a docked panel, with Angie entry points across the Editor.', 'elementor' ),
 			'hidden' => true,
-			'default' => Experiments_Manager::STATE_INACTIVE,
-			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
-			'new_site' => [
-				'default_active' => true,
-				'minimum_installation_version' => '4.5.0',
-			],
+			'default' => Experiments_Manager::STATE_ACTIVE,
+			'release_status' => Experiments_Manager::RELEASE_STATUS_STABLE,
 		];
 	}
 
