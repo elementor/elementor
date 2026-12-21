@@ -150,7 +150,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function test_flush__reports_only_the_returned_error_when_a_pro_error_is_the_result() {
 		// Arrange
-		Site_Parts_Pro_Features_Discovery::for_document_type( 'header' );
+		Site_Parts_Pro_Features_Discovery::for_widget();
 		$returned_error = Forms_Pro_Features_Discovery::for_widget();
 
 		// Act
