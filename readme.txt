@@ -98,7 +98,7 @@ For more information: [Trust Center](https://go.elementor.com/trust-center/).
 
 Elementor offers accessibility tools and enhancements to help you provide a better experience for all users. Including HTML5 semantics, full keyboard navigation menus, ongoing improvements of features and widgets.
 
-= 🌐 Translated to 63+ languages, includes RTL support =
+= 🌐 Translated to 60+ languages, includes RTL support =
 
 Elementor supports multiple languages, typographies, and RTL, with editor translations in [over 60 languages](https://go.elementor.com/wp-repo-description-tab-wordpress-plugin-translate/).
 
@@ -110,7 +110,8 @@ To improve user experience, Elementor uses the following 3rd party services if t
 
 * Google Fonts are loaded to add additional fonts to your website. Google's [TOS](https://policies.google.com/terms) and [Privacy Policy](https://policies.google.com/privacy) apply.
 * Some Elementor features require loading assets from Elementor.com. These assets are not used for tracking unless explicitly stated, and require your manual opt-in. Learn more in our [TOS](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-terms/) and [Privacy Policy](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-privacy/).
-* Mixpanel is an analytics service used by the editor to record usage events. The editor loads the Mixpanel library through a proxy on your site, which forwards event requests to Mixpanel (api-eu.mixpanel.com) and fetches the library from Mixpanel's CDN (cdn.mxpnl.com). Data is collected when the user works in the editor, and includes event names, user identifier, hashed site URL, the Elementor and WordPress versions, site language, browser user agent, subscription details, and for a sample of sessions, session recordings of the editor. Mixpanel's [Terms of Service](https://mixpanel.com/legal/terms-of-use/) and [Privacy Policy](https://mixpanel.com/legal/privacy-policy/) apply.
+* Mixpanel is an analytics service used to record usage events when usage data sharing is enabled. Data sent includes usage events, technical environment details, and user and site identifiers. Mixpanel's [Terms of Service](https://mixpanel.com/legal/terms-of-use/) and [Privacy Policy](https://mixpanel.com/legal/privacy-policy/) apply.
+* Google Analytics 4 (GA4) is an analytics service used to record usage events when usage data sharing is enabled. Data sent includes usage events, interaction details, user and session identifiers, and the user's IP address. Google's [Terms of Service](https://marketingplatform.google.com/about/analytics/terms/us/) and [Privacy Policy](https://policies.google.com/privacy) apply.
 * Elementor Cloud Library and Cloud Kits are cloud storage services provided by Elementor, used to save, list, import, rename and delete templates and website kits in your Elementor account. They are called only when a connected user uses these features, and send the template or kit content, its title and identifiers, the site URL and the user's Elementor connection credentials. Elementor's [Terms of Service](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-terms/) and [Privacy Policy](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-privacy/) apply.
 
 = ✉️ Related products by Elementor =
@@ -121,6 +122,7 @@ To improve user experience, Elementor uses the following 3rd party services if t
 - [**Manage**](https://go.elementor.com/wp-repo-description-tab-elementor-manage): Centralized dashboard to monitor, optimize, and maintain multiple WordPress sites without switching between individual site admins.
 - [**Cookiez**](https://go.elementor.com/wp-repo-description-tab-elementor-cookiez): GDPR and CCPA compliant cookie banner with automatic cookie scanning, script blocking and consent logging.
 - [**Activity Log**](https://go.elementor.com/wp-repo-description-tab-elementor-activity-log): Records every change on your WordPress site, who did it, when, and where the request came from (WP Admin, REST API, WP-CLI, WP-Cron, or the WP Abilities API), for a full audit trail.
+- [**Sticklight**](https://stkl.it/elerepo): Build client portals, dashboards, and apps on top of any WordPress site with AI, using a two-way WordPress connector that syncs your real content, data, and permissions in both directions. Nothing to migrate. Run production-ready checks and ensure what you deliver matches your standards.
 
 = 🩷 Join a global community =
 
