@@ -96,7 +96,9 @@ export default class Heartbeat {
 			this.onExternalChangeDetected();
 		}
 
-		elementorCommon.ajax.addRequestConstant( '_nonce', response.elementorNonce );
+		if ( response.elementorNonce ) {
+			elementorCommon.ajax.addRequestConstant( '_nonce', response.elementorNonce );
+		}
 	}
 
 	onRefreshNonce( event, response ) {

@@ -262,6 +262,37 @@ QUnit.module( 'File: assets/dev/js/editor/utils/heartbeat.js', ( hooks ) => {
 		} );
 	} );
 
+	QUnit.module( 'onTick() nonce', ( nonceHooks ) => {
+		const CURRENT_NONCE = 'current-nonce';
+		const FRESH_NONCE = 'fresh-nonce';
+		let originalNonce;
+
+		nonceHooks.beforeEach( () => {
+			originalNonce = elementorCommon.ajax.requestConstants._nonce;
+			elementorCommon.ajax.addRequestConstant( '_nonce', CURRENT_NONCE );
+		} );
+
+		nonceHooks.afterEach( () => {
+			elementorCommon.ajax.addRequestConstant( '_nonce', originalNonce );
+		} );
+
+		QUnit.test( 'keeps the current nonce when the response has no elementorNonce', ( assert ) => {
+			// Act.
+			heartbeat.onTick( null, {} );
+
+			// Assert.
+			assert.equal( elementorCommon.ajax.requestConstants._nonce, CURRENT_NONCE );
+		} );
+
+		QUnit.test( 'replaces the nonce when the response has elementorNonce', ( assert ) => {
+			// Act.
+			heartbeat.onTick( null, { elementorNonce: FRESH_NONCE } );
+
+			// Assert.
+			assert.equal( elementorCommon.ajax.requestConstants._nonce, FRESH_NONCE );
+		} );
+	} );
+
 	QUnit.module( 'external changes', () => {
 		QUnit.test( 'onTick with a newer marker routes to onExternalChangeDetected()', ( assert ) => {
 			// Arrange.
