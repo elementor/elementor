@@ -208,8 +208,12 @@ class Interactions_Applier {
 
 	private function prepare_code_effect_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): array {
 		$plain_item = Code_Effect_Defaults::fill( $plain_item );
-		$plain_item = $this->filter_code_effect_plain_item( $plain_item, $item_index, $config_id, $warnings );
 		$stored_item = $this->find_stored_code_effect_item( $plain_item );
+		$plain_item = $this->filter_code_effect_plain_item( $plain_item, $item_index, $config_id, $warnings );
+
+		if ( null === $plain_item ) {
+			return [ null, $stored_item ];
+		}
 
 		if ( ! $this->discards_incoming_options( $stored_item ) && $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $stored_item, $warnings ) ) {
 			return [ null, $stored_item ];
@@ -266,8 +270,12 @@ class Interactions_Applier {
 		);
 	}
 
-	private function filter_code_effect_plain_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): array {
+	private function filter_code_effect_plain_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): ?array {
 		$filtered = ( $this->code_effect_plain_item_filter )( $plain_item, $item_index, $config_id, $warnings );
+
+		if ( null === $filtered ) {
+			return null;
+		}
 
 		return is_array( $filtered ) ? $filtered : $plain_item;
 	}
