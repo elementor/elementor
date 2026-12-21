@@ -535,6 +535,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 			// Assert.
 			$this->assertSame( 200, $response->get_status() );
+			$this->assertSame( '1', $response->get_headers()[ Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER ] ?? null );
 			$saved = json_decode( get_post_meta( $this->post_id, '_elementor_data', true ), true );
 			$interactions = json_decode( $saved[0]['interactions'], true );
 			$ids = array_map( fn( $item ) => $item['value']['interaction_id']['value'], $interactions['items'] );
@@ -542,6 +543,75 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		} finally {
 			remove_filter( Interactions_Module::TRUSTED_CODE_EFFECTS_FILTER, $trust_filter );
 		}
+	}
+
+	public function test_rest_meta_write__omits_stripped_header_when_nothing_dropped_or_user_has_unfiltered_html() {
+		// Arrange.
+		$this->act_as_editor();
+		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
+		$untrusted_item = $this->create_code_effect_item( 'new-1', 'alert("xss");' );
+
+		update_post_meta(
+			$this->post_id,
+			'_elementor_data',
+			wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] )
+		);
+
+		$drop_request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$drop_request->set_param( 'meta', [
+			'_elementor_data' => wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item, $untrusted_item ] ) ] ),
+		] );
+
+		$clean_request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$clean_request->set_param( 'meta', [
+			'_elementor_data' => wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ),
+		] );
+
+		// Act.
+		$drop_response = rest_get_server()->dispatch( $drop_request );
+		$clean_response = rest_get_server()->dispatch( $clean_request );
+
+		$this->act_as_admin();
+		$admin_response = rest_get_server()->dispatch( $drop_request );
+
+		// Assert.
+		$this->assertSame( '1', $drop_response->get_headers()[ Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER ] ?? null );
+		$this->assertArrayNotHasKey( Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER, $clean_response->get_headers() );
+		$this->assertArrayNotHasKey( Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER, $admin_response->get_headers() );
+	}
+
+	public function test_document_save_return_data__reports_stripped_code_effects_only_when_dropped() {
+		// Arrange.
+		$this->act_as_editor();
+		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
+		$untrusted_item = $this->create_code_effect_item( 'new-1', 'alert("xss");' );
+
+		update_post_meta(
+			$this->post_id,
+			'_elementor_data',
+			wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] )
+		);
+
+		$document = Plugin::$instance->documents->get( $this->post_id );
+
+		// Act.
+		$document->save( [
+			'elements' => [
+				$this->element_with_interactions( 'el-1', [ $stored_item, $untrusted_item ] ),
+			],
+		] );
+		$return_data_after_drop = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ], $document );
+
+		$document->save( [
+			'elements' => [
+				$this->element_with_interactions( 'el-1', [ $stored_item ] ),
+			],
+		] );
+		$return_data_after_clean_save = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ], $document );
+
+		// Assert.
+		$this->assertSame( 1, $return_data_after_drop['code_effects_stripped'] ?? null );
+		$this->assertArrayNotHasKey( 'code_effects_stripped', $return_data_after_clean_save );
 	}
 
 	public function test_document_save_under_rest_api_init__keeps_stored_and_trusted_code_effects_for_editor() {

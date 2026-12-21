@@ -19,13 +19,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Elementor_Post_Meta {
 	const REJECTED_STATUS = 400;
+	const STRIPPED_CODE_EFFECTS_HEADER = 'X-Elementor-Code-Effects-Stripped';
 
 	private static ?int $current_rest_post_id = null;
+
+	private int $stripped_code_effects_count = 0;
 
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
 
-		add_filter( 'rest_post_dispatch', [ $this, 'clear_rest_post_id' ] );
+		add_filter( 'rest_post_dispatch', [ $this, 'finalize_rest_response' ] );
 
 		foreach ( $post_types as $post_type ) {
 			$this->register_edit_mode_meta( $post_type );
@@ -178,13 +181,21 @@ class Elementor_Post_Meta {
 		return $elements;
 	}
 
-	public function clear_rest_post_id( $result ) {
+	public function finalize_rest_response( $result ) {
+		$stripped_count = $this->stripped_code_effects_count;
 		self::$current_rest_post_id = null;
+		$this->stripped_code_effects_count = 0;
+
+		if ( $stripped_count > 0 && $result instanceof \WP_HTTP_Response ) {
+			$result->header( self::STRIPPED_CODE_EFFECTS_HEADER, (string) $stripped_count );
+		}
 
 		return $result;
 	}
 
 	public function reject_excess_interactions( $prepared_post, $request ) {
+		$this->stripped_code_effects_count = 0;
+
 		if ( is_wp_error( $prepared_post ) || current_user_can( 'unfiltered_html' ) ) {
 			return $prepared_post;
 		}
@@ -224,8 +235,15 @@ class Elementor_Post_Meta {
 		$element_ids_with_array_interactions = $this->collect_element_ids_with_array_interactions( $elements );
 
 		$trusted = $this->get_trusted_code_effects( $elements );
+<<<<<<< HEAD
 		$document = ( new Interactions_Validation( $trusted ) )->sanitize( [ 'elements' => $elements ] );
 		$document = ( new Interactions_Parser( self::$current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
+=======
+		$validation = new Interactions_Validation( $trusted );
+		$document = $validation->sanitize( [ 'elements' => $elements ] );
+		$this->stripped_code_effects_count += $validation->get_stripped_count();
+		$document = ( new Interactions_Parser( $this->current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
+>>>>>>> 9b56b593fe (Tweak: Notify users when code interactions are dropped on save [ED-26707])
 
 		$elements = $this->restore_array_interactions_where_needed(
 			$document['elements'],
