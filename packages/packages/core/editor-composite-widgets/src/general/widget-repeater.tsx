@@ -148,7 +148,13 @@ function ItemFields( { value }: { value: RepeaterItemValue } ) {
 				}
 
 				return (
-					<WidgetPartToggle key={ index } parentId={ value.id } part={ removablePart } label={ field.label }>
+					<WidgetPartToggle
+						key={ index }
+						parentId={ value.id }
+						part={ removablePart }
+						label={ field.label }
+						placement="field"
+					>
 						{ control }
 					</WidgetPartToggle>
 				);

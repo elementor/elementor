@@ -156,7 +156,7 @@ function WidgetSectionField( { rootId, field, definition, partElements }: Widget
 	}
 
 	return (
-		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ field.label }>
+		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ field.label } placement="field">
 			{ content }
 		</WidgetPartToggle>
 	);

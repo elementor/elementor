@@ -25,11 +25,16 @@ import {
 	type RepeaterFixture,
 	setupRepeaterFixture,
 } from './repeater-fixture';
+import {
+	setupRemovablePartControlHeaderForTests,
+	teardownRemovablePartControlHeaderForTests,
+} from './setup-removable-part-control-header';
 
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
 	const { createElement, createContext, useContext } = jest.requireActual( 'react' );
 	const TargetsContext = createContext( null );
+	const { MockSettingsControlWithHeader: MockControl } = jest.requireActual( './mock-settings-control-with-header' );
 
 	return {
 		...actual,
@@ -39,11 +44,11 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 			const { element } = actual.useElement();
 			const targets = useContext( TargetsContext );
 
-			return createElement(
-				'div',
-				null,
-				`${ control.value.label } -> ${ element.id }${ targets ? ` (${ targets.join( ', ' ) })` : '' }`
-			);
+			return createElement( MockControl, {
+				control,
+				useElement: actual.useElement,
+				targetsSuffix: targets ? ` (${ targets.join( ', ' ) })` : '',
+			} );
 		},
 	};
 } );
@@ -73,6 +78,7 @@ describe( '<WidgetRepeaterSection />', () => {
 	let fixture: RepeaterFixture;
 
 	beforeEach( () => {
+		setupRemovablePartControlHeaderForTests();
 		fixture = setupRepeaterFixture();
 
 		jest.mocked( getElementType ).mockImplementation( ( type ) =>
@@ -81,6 +87,7 @@ describe( '<WidgetRepeaterSection />', () => {
 	} );
 
 	afterEach( () => {
+		teardownRemovablePartControlHeaderForTests();
 		cleanupRepeaterFixture();
 		sessionStorage.clear();
 		jest.clearAllMocks();
@@ -206,8 +213,9 @@ describe( '<WidgetRepeaterSection />', () => {
 		// Act: initially present on items.
 		const { unmount } = renderSection( removableRepeater );
 
-		// Assert: switch checked and field visible.
+		// Assert: switch checked, single field label, and control visible.
 		expect( screen.getByRole( 'checkbox', { name: 'List icon' } ) ).toBeChecked();
+		expect( screen.getAllByText( 'List icon' ) ).toHaveLength( 1 );
 		expect( screen.getByText( new RegExp( `^List icon -> ${ fixture.icons[ 0 ].id }` ) ) ).toBeInTheDocument();
 
 		// Act: toggle list field off.

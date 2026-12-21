@@ -21,25 +21,20 @@ import {
 } from '../../closed-structure/__tests__/closed-structure-fixture';
 import { type CompositeWidgetGeneralEntry } from '../../types';
 import { WidgetGeneralTab } from '../widget-general-tab';
+import {
+	setupRemovablePartControlHeaderForTests,
+	teardownRemovablePartControlHeaderForTests,
+} from './setup-removable-part-control-header';
 
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
 	const { createElement } = jest.requireActual( 'react' );
+	const { MockSettingsControlWithHeader: MockControl } = jest.requireActual( './mock-settings-control-with-header' );
 
 	return {
 		...actual,
-		SettingsControl: ( { control }: { control: Control } ) => {
-			const { element } = actual.useElement();
-
-			return createElement(
-				'div',
-				{
-					'data-control-variant': control.value.props?.controlVariant,
-					'data-layout': control.value.meta?.layout,
-				},
-				`${ control.value.label } -> ${ element.id }`
-			);
-		},
+		SettingsControl: ( { control }: { control: Control } ) =>
+			createElement( MockControl, { control, useElement: actual.useElement } ),
 	};
 } );
 
@@ -90,6 +85,7 @@ describe( '<WidgetGeneralTab />', () => {
 	let fixture: ClosedStructureFixture;
 
 	beforeEach( () => {
+		setupRemovablePartControlHeaderForTests();
 		fixture = setupClosedStructureFixture();
 
 		setCompositeWidgetDefinitions( { [ WIDGET_ID ]: { ...WIDGET_DEFINITION, general: GENERAL } } );
@@ -98,6 +94,7 @@ describe( '<WidgetGeneralTab />', () => {
 	} );
 
 	afterEach( () => {
+		teardownRemovablePartControlHeaderForTests();
 		cleanupClosedStructureFixture();
 		sessionStorage.clear();
 		jest.clearAllMocks();
@@ -304,6 +301,7 @@ describe( '<WidgetGeneralTab />', () => {
 
 		// Assert
 		expect( screen.getByRole( 'checkbox', { name: 'Badge' } ) ).toBeChecked();
+		expect( screen.getAllByText( 'Badge' ) ).toHaveLength( 1 );
 		expect( screen.getByText( `Badge -> ${ fixture.label.id }` ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'checkbox', { name: 'Icon' } ) ).not.toBeChecked();
 		expect( screen.queryByText( /^Icon ->/ ) ).not.toBeInTheDocument();

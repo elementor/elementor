@@ -32,7 +32,7 @@ export function WidgetListField( { rootId, field }: Props ) {
 	}
 
 	return (
-		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ field.label }>
+		<WidgetPartToggle parentId={ rootId } part={ removablePart } label={ field.label } placement="field">
 			{ content }
 		</WidgetPartToggle>
 	);
