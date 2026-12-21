@@ -27,8 +27,8 @@ function swallowNextEscapeKeyUp() {
 }
 
 /**
- * These popovers open without moving focus into them, so MUI never sees the Escape key.
- * Close the popover from the window instead, and consume the key so the editor's global Esc shortcut
+ * Opened with the mouse, these popovers don't move focus into them, so MUI never sees the Escape key.
+ * Close the popover from the window instead (in both cases), and consume the key so the editor's global Esc shortcut
  * doesn't also exit the panel (it would otherwise run after the popover is already gone).
  * @param popupState
  */

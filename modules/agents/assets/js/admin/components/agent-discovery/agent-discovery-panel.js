@@ -6,6 +6,7 @@ import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import { getIncludedFeatures } from './agent-discovery-features';
+import { PoppyRow } from './poppy-row';
 
 const FILES_PANE_WIDTH = 500;
 const CHIPS_GAP = 1.25;
@@ -19,7 +20,7 @@ const getChipLinkProps = ( url ) => ( {
 } );
 
 export const AgentDiscoveryPanel = ( { settings } ) => {
-	const { files, isEnabled } = settings;
+	const { files, isEnabled, poppy } = settings;
 
 	return (
 		<Stack direction="row" width="100%" maxWidth="100%" minWidth={ 0 } overflow="auto">
@@ -42,6 +43,7 @@ export const AgentDiscoveryPanel = ( { settings } ) => {
 						</Stack>
 					) ) }
 				</Stack>
+				{ poppy && <PoppyRow poppy={ poppy } /> }
 			</Stack>
 			<Stack
 				direction="row"
@@ -76,5 +78,6 @@ AgentDiscoveryPanel.propTypes = {
 			url: PropTypes.string.isRequired,
 		} ) ).isRequired,
 		isEnabled: PropTypes.bool.isRequired,
+		poppy: PropTypes.object,
 	} ).isRequired,
 };

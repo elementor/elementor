@@ -1,7 +1,16 @@
 import { parallelTest as test } from '../../../parallelTest';
 import { expect } from '@playwright/test';
+import { resetAdminNavigation, useLegacyAdminNavigation } from '../../../assets/admin-navigation';
 
 test.describe( 'Home screen tests', () => {
+	test.beforeAll( async () => {
+		await useLegacyAdminNavigation();
+	} );
+
+	test.afterAll( async () => {
+		await resetAdminNavigation();
+	} );
+
 	test( `'Create a new page' button opens the editor in a new page`, async ( { page } ) => {
 		await page.goto( 'wp-admin/admin.php?page=elementor' );
 

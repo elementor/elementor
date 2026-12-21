@@ -49,12 +49,30 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 		], $items );
 	}
 
+	public function test_build_items__skips_in_progress_site_widgets() {
+		// Arrange.
+		$definitions = [
+			'site/draft' => $this->definition( 'site/draft', Widget_Definition::SOURCE_SITE, [
+				Widgets_Definitions_Registry::STAGE_KEY => Widgets_Definitions_Registry::STAGE_IN_PROGRESS,
+			] ),
+			self::SITE_ID => $this->definition( self::SITE_ID, Widget_Definition::SOURCE_SITE, [
+				Widgets_Definitions_Registry::STAGE_KEY => Widgets_Definitions_Registry::STAGE_PUBLISHED,
+			] ),
+		];
+
+		// Act.
+		$items = Legacy_Panel_Widgets::build_items( $definitions );
+
+		// Assert.
+		$this->assertSame( [ self::SITE_ID ], array_column( $items, 'name' ) );
+	}
+
 	public function test_build_items__lists_built_in_widgets_under_their_category_with_their_icon() {
 		// Arrange.
 		$definitions = [
 			self::CODE_ID => $this->definition( self::CODE_ID, Widget_Definition::SOURCE_CODE, [
 				'title' => 'Icon button',
-				'icon' => 'eicon-button',
+				'icon' => 'eicon-icon-button',
 				'category' => Elements_Manager::CATEGORY_ATOMIC_ELEMENTS,
 			] ),
 		];
@@ -67,7 +85,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 			[
 				'name' => self::CODE_ID,
 				'title' => 'Icon button',
-				'icon' => 'eicon-button',
+				'icon' => 'eicon-icon-button',
 				'categories' => [ Elements_Manager::CATEGORY_ATOMIC_ELEMENTS ],
 				'elType' => 'e-flexbox',
 				'custom' => [

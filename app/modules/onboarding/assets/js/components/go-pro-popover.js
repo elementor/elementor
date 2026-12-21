@@ -8,6 +8,7 @@ import { useCallback, useContext, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { addExperimentTrackingToUrl } from '../utils/utils';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function GoProPopover( props ) {
 	const { state, updateState } = useContext( OnboardingContext );
@@ -103,6 +104,15 @@ export default function GoProPopover( props ) {
 			if ( stepNumber ) {
 				OnboardingEventTracking.sendTopUpgrade( stepNumber, 'on_tooltip' );
 			}
+
+			Ga4Tracker.trackClick( state.currentStep, {
+				type: 'cta',
+				section: 'top bar',
+				element_name: 'upgrade',
+				outcome: 'go to pricing page',
+				english_text: 'Upgrade Now',
+				includeFlowVariant: true,
+			} );
 
 			elementorCommon.events.dispatchEvent( {
 				event: 'get elementor pro',

@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   Link: <{permalink}.md>; rel="alternate"; type="text/markdown"
  *
  * When the MCP server card is active (gated by filter, see Mcp_Discovery):
- *   Link: </.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"
+ *   Link: </.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/mcp-server-card+json"
  *
  * Relation types that are not registered in the IANA link relation registry
  * (llms-txt, mcp-server-card) are used as-is following emerging convention;
@@ -192,7 +192,7 @@ class Link_Headers extends Feature_Component {
 		 */
 		if ( $this->settings->is_agent_discovery_enabled() && apply_filters( 'elementor/agents/link_headers/emit_mcp_card', false ) && $this->is_endpoint_active( self::MCP_SERVER_CARD_SLUG ) ) {
 			$links[] = '<' . $home . '/.well-known/mcp/server-card.json>'
-				. '; rel="mcp-server-card"; type="application/json"';
+				. '; rel="mcp-server-card"; type="application/mcp-server-card+json"';
 		}
 
 		return $links;

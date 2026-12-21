@@ -1,12 +1,15 @@
 import { expect } from '@playwright/test';
 import { parallelTest as test } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
+import { resetAdminNavigation, useLegacyAdminNavigation } from '../../../assets/admin-navigation';
 
 test.describe( 'Editor One Menu Visibility', () => {
 	let editorUser: { id: string; username: string; password: string };
 	let contributorUser: { id: string; username: string; password: string };
 
 	test.beforeAll( async ( { browser, apiRequests } ) => {
+		await useLegacyAdminNavigation();
+
 		const context = await browser.newContext();
 		const page = await context.newPage();
 
@@ -28,6 +31,8 @@ test.describe( 'Editor One Menu Visibility', () => {
 	} );
 
 	test.afterAll( async ( { browser, apiRequests } ) => {
+		await resetAdminNavigation();
+
 		const context = await browser.newContext();
 		const page = await context.newPage();
 
