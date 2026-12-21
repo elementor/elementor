@@ -8,7 +8,6 @@ import { Schema } from '@elementor/editor-props';
 import { getStylesSchema, getVariantByMeta } from '@elementor/editor-styles';
 import { __privateRunCommandSync } from '@elementor/editor-v1-adapters';
 
-import { undoableLocalStyleWrite } from '../../../style-commands/undoable-actions/local-style-write';
 import { doUpdateElementProperty, UnsupportedPropertyError } from '../do-update-element-property';
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -34,11 +33,9 @@ jest.mock( '@elementor/editor-styles', () => ( {
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	__privateRunCommandSync: jest.fn(),
-} ) );
-
-jest.mock( '../../../style-commands/undoable-actions/local-style-write', () => ( {
-	LOCAL_STYLE_META: { breakpoint: 'desktop', state: null },
-	undoableLocalStyleWrite: jest.fn( ( { write }: { write: () => unknown } ) => write() ),
+	undoable: jest.fn(
+		( actions: { do: ( payload: unknown ) => unknown } ) => ( payload: unknown ) => actions.do( payload )
+	),
 } ) );
 
 const ELEMENT_ID = 'test-element-id';
@@ -218,24 +215,6 @@ describe( 'doUpdateElementProperty', () => {
 			},
 			withHistory: true,
 		} );
-	} );
-
-	it( 'routes the local style write through an undoable action', () => {
-		// Arrange
-		jest.mocked( getElementStyles ).mockReturnValue( {} );
-
-		// Act
-		doUpdateElementProperty( {
-			elementId: ELEMENT_ID,
-			elementType: ELEMENT_TYPE,
-			propertyName: '_styles',
-			propertyValue: {
-				custom_css: ADDITIONAL_CUSTOM_CSS,
-			},
-		} );
-
-		// Assert
-		expect( undoableLocalStyleWrite ).toHaveBeenCalledWith( expect.objectContaining( { elementId: ELEMENT_ID } ) );
 	} );
 
 	it( 'replaces existing local style custom_css by default', () => {

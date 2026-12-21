@@ -34,7 +34,7 @@ export const undoableLocalStyleWrite = undoable(
 	{ title: __( 'Edit style', 'elementor' ) }
 );
 
-function findLocalStyle( elementId: ElementID ): StyleDefinition | undefined {
+export function findLocalStyle( elementId: ElementID ): StyleDefinition | undefined {
 	const styles = getElementStyles( elementId ) || {};
 	const localStyle = Object.values( styles ).find( ( style ) => style.label === 'local' );
 

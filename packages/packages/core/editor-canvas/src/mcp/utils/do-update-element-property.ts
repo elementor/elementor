@@ -1,6 +1,5 @@
 import {
 	createElementStyle,
-	getElementStyles,
 	getWidgetsCache,
 	updateElementSettings,
 	updateElementStyle,
@@ -11,7 +10,11 @@ import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-
 import { type Utils as IUtils } from '@elementor/editor-variables';
 import { type z } from '@elementor/schema';
 
-import { LOCAL_STYLE_META, undoableLocalStyleWrite } from '../../style-commands/undoable-actions/local-style-write';
+import {
+	findLocalStyle,
+	LOCAL_STYLE_META,
+	undoableLocalStyleWrite,
+} from '../../style-commands/undoable-actions/local-style-write';
 import { mergeCustomCssText, readStoredCustomCssText } from './merge-custom-css';
 import { resolveCanonicalPropName } from './resolve-canonical-prop-name';
 import { DYNAMIC_PROP_TYPE_KEY, dynamicTagLLMResolver } from './resolve-dynamic-tag';
@@ -68,7 +71,6 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 			? params.propertyName
 			: resolveCanonicalPropName( elementType, params.propertyName );
 	if ( propertyName === '_styles' ) {
-		const elementStyles = getElementStyles( elementId ) || {};
 		const propertyMapValue = propertyValue as Record< string, PropValue >;
 		const styleSchema = getStylesSchema();
 		const transformedStyleValues = Object.fromEntries(
@@ -86,7 +88,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 				return [ key, resolvePropValue( val, propKey ) ];
 			} )
 		);
-		const localStyle = Object.values( elementStyles ).find( ( style ) => style.label === 'local' );
+		const localStyle = findLocalStyle( elementId );
 		const existingCustomCssText = localStyle
 			? readStoredCustomCssText( getVariantByMeta( localStyle, LOCAL_STYLE_META )?.custom_css?.raw )
 			: '';
