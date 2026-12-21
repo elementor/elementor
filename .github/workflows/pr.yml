@@ -194,6 +194,7 @@ jobs:
           BUILD_SCRIPT_PATH: './.github/scripts/build-zip.sh'
         env:
           MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
+          GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
       - name: Set build outputs
         id: set_outputs
         run: echo "artifact_name=${PLUGIN_FOLDER_FILENAME}" >> "$GITHUB_OUTPUT"

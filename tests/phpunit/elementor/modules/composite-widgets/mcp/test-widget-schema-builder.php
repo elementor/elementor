@@ -2,6 +2,7 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets\Mcp;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Schema_Builder;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +36,28 @@ class Test_Widget_Schema_Builder extends TestCase {
 
 		// Assert.
 		$this->assertArrayNotHasKey( 'description', $schema );
+	}
+
+	public function test_build__reports_code_widgets_as_published() {
+		// Act.
+		$schema = Widget_Schema_Builder::build( $this->code_definition() );
+
+		// Assert.
+		$this->assertSame( Widgets_Definitions_Registry::STAGE_PUBLISHED, $schema['stage'] );
+	}
+
+	public function test_build__reports_in_progress_site_widgets() {
+		// Arrange.
+		$definition = Composite_Widgets_Registry_Factory::definition( Composite_Widgets_Registry_Factory::SITE_WIDGET_ID ) + [
+			'source' => 'site',
+			Widgets_Definitions_Registry::STAGE_KEY => Widgets_Definitions_Registry::STAGE_IN_PROGRESS,
+		];
+
+		// Act.
+		$schema = Widget_Schema_Builder::build( $definition );
+
+		// Assert.
+		$this->assertSame( Widgets_Definitions_Registry::STAGE_IN_PROGRESS, $schema['stage'] );
 	}
 
 	private function code_definition(): array {
