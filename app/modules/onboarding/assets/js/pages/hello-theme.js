@@ -7,6 +7,7 @@ import Layout from '../components/layout/layout';
 import ThemeSelectionContentA from '../components/theme-selection-content-a';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { getNextStep, isChoosePathFlow } from '../utils/flow';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 const HELLO_THEME_SLUG = 'hello-elementor';
 
@@ -39,6 +40,7 @@ export default function HelloTheme() {
 		pageId = 'hello',
 		nextStep = getNextStep( pageId, state ),
 		hasAutoSkippedRef = useRef( false ),
+		stepViewedRef = useRef( false ),
 		goToNextScreen = useCallback( () => {
 			OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 			navigate( 'onboarding/' + nextStep );
@@ -72,10 +74,18 @@ export default function HelloTheme() {
 			updateState( stateToUpdate );
 
 			goToNextScreen();
+
+			return;
 		}
 
 		OnboardingEventTracking.setupAllUpgradeButtons( state.currentStep );
-		OnboardingEventTracking.onStepLoad( 2 );
+
+		// This effect re-runs on every state change while Hello is mounted, but the step is only viewed once per
+		// visit; guard the step-view so it is not re-sent. A revisit remounts the page and resets the ref.
+		if ( ! stepViewedRef.current ) {
+			stepViewedRef.current = true;
+			OnboardingEventTracking.onStepLoad( 2 );
+		}
 	}, [ getStateObjectToUpdate, goToNextScreen, helloInstalledInSession, navigate, nextStep, pageId, state, updateState ] );
 
 	useEffect( () => {
@@ -209,6 +219,13 @@ export default function HelloTheme() {
 	} else {
 		actionButton.onClick = () => {
 			sendNextButtonEvent();
+
+			Ga4Tracker.trackClick( pageId, {
+				type: 'cta',
+				element_name: 'continue with hello theme',
+				outcome: 'installing hello theme',
+				english_text: 'Continue with Hello Theme',
+			} );
 
 			if ( state.isHelloThemeInstalled && ! state.isHelloThemeActivated ) {
 				activateHelloTheme();
