@@ -49,6 +49,8 @@ class Atomic_Form extends Atomic_Element_Base {
 	public const METADATA_REMOTE_IP = 'remote_ip';
 	public const METADATA_USER_AGENT = 'user_agent';
 
+	public const WEBMCP_EXPOSE = 'webmcp-expose';
+
 
 
 	public function __construct( $data = [], $args = null ) {
@@ -117,6 +119,8 @@ class Atomic_Form extends Atomic_Element_Base {
 				->default( [] ),
 			'form-name' => String_Prop_Type::make()
 				->default( __( 'Form', 'elementor' ) ),
+			self::WEBMCP_EXPOSE => Boolean_Prop_Type::make()
+				->default( true ),
 			'webmcp-autosubmit' => Boolean_Prop_Type::make()
 				->default( false ),
 			'form-state' => String_Prop_Type::make()
