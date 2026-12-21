@@ -11,6 +11,7 @@ export function createDefinition(
 		id,
 		version: 1,
 		source: 'site',
+		stage: 'published',
 		title: id,
 		insertable: true,
 		template: { elType: 'e-flexbox', part: 'root' },

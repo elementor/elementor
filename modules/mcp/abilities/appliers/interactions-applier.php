@@ -9,10 +9,10 @@ use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Interactions\Fired_Events;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
-use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Interactions\Validators\Event_Value;
+use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Defaults;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,15 +30,20 @@ class Interactions_Applier {
 
 	private Closure $can_author_code_effects;
 
+	/** @var array<string, array>|Closure */
+	private $stored_code_effects;
+
 	public function __construct(
 		?Plain_Values_Resolver $plain_values_resolver = null,
 		?Closure $is_code_interactions_active = null,
 		?Closure $get_item_warnings = null,
-		?Closure $can_author_code_effects = null
+		?Closure $can_author_code_effects = null,
+		$stored_code_effects = []
 	) {
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
-		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id );
+		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id, ?array $stored_item ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id, $stored_item );
+		$this->stored_code_effects = $stored_code_effects;
 		$this->can_author_code_effects = $can_author_code_effects ?? fn() => Code_Effect_Authoring::can_author();
 	}
 
@@ -140,10 +145,21 @@ class Interactions_Applier {
 				continue;
 			}
 
+			$stored_item = null;
+
+			if ( $this->is_code_effect_item( $plain_item ) ) {
+				$plain_item = Code_Effect_Defaults::fill( $plain_item );
+				$stored_item = $this->find_stored_code_effect_item( $plain_item );
+			}
+
 			$resolved = $this->plain_values_resolver->resolve( $plain_item, $prop_type );
 
 			if ( null === $resolved || ! $prop_type->validate( $resolved ) ) {
-				$this->add_invalid_item_warnings( $plain_item, $item_index, $config_id, $warnings );
+				$warnings->add(
+					'interaction_invalid',
+					sprintf( 'Interaction at index %d could not be resolved. See elementor://interactions/schema.', $item_index ),
+					$config_id
+				);
 				continue;
 			}
 
@@ -156,7 +172,7 @@ class Interactions_Applier {
 				continue;
 			}
 
-			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $warnings );
+			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $stored_item, $warnings );
 
 			$built[ $item_index ] = $resolved;
 		}
@@ -164,14 +180,28 @@ class Interactions_Applier {
 		return $built;
 	}
 
-	private function add_item_warnings( array $plain_item, array $resolved, $item_index, string $config_id, Warnings_Bag $warnings ): void {
-		$item_warnings = ( $this->get_item_warnings )( $plain_item, $resolved, $item_index, $config_id );
+	private function get_stored_code_effects(): array {
+		if ( $this->stored_code_effects instanceof Closure ) {
+			$this->stored_code_effects = ( $this->stored_code_effects )();
+		}
+
+		return $this->stored_code_effects;
+	}
+
+	private function add_item_warnings( array $plain_item, array $resolved, $item_index, string $config_id, ?array $stored_item, Warnings_Bag $warnings ): void {
+		$item_warnings = ( $this->get_item_warnings )( $plain_item, $resolved, $item_index, $config_id, $stored_item );
 
 		foreach ( is_array( $item_warnings ) ? $item_warnings : [] as $item_warning ) {
-			if ( isset( $item_warning['code'], $item_warning['message'] ) ) {
+			if ( $this->is_valid_item_warning( $item_warning ) ) {
 				$warnings->add( $item_warning['code'], $item_warning['message'], $config_id );
 			}
 		}
+	}
+
+	private function is_valid_item_warning( $item_warning ): bool {
+		return is_array( $item_warning )
+			&& is_string( $item_warning['code'] ?? null ) && '' !== $item_warning['code']
+			&& is_string( $item_warning['message'] ?? null ) && '' !== $item_warning['message'];
 	}
 
 	private function get_surviving_fired_events( array $built_by_config, array $document_tree, array $applied_config_ids ): array {
@@ -244,41 +274,15 @@ class Interactions_Applier {
 		return Presets::CODE_EFFECT === ( $plain_item['animation']['effect'] ?? null );
 	}
 
-	private function add_invalid_item_warnings( array $plain_item, $item_index, string $config_id, Warnings_Bag $warnings ): void {
-		$too_long_options = $this->find_too_long_code_options( $plain_item );
+	private function find_stored_code_effect_item( array $plain_item ): ?array {
+		$interaction_id = $plain_item['interaction_id'] ?? null;
 
-		if ( ! empty( $too_long_options ) ) {
-			$warnings->add(
-				'code_effect_code_too_long',
-				sprintf(
-					'Interaction at index %d: the code of code effect option(s) %s exceeds %d characters. Shorten the code.',
-					$item_index,
-					implode( ', ', $too_long_options ),
-					Code_Prop_Type::MAX_LENGTH
-				),
-				$config_id
-			);
+		if ( ! is_string( $interaction_id ) ) {
+			return null;
 		}
 
-		$warnings->add(
-			'interaction_invalid',
-			sprintf( 'Interaction at index %d could not be resolved. See elementor://interactions/schema.', $item_index ),
-			$config_id
-		);
-	}
+		$stored_item = $this->get_stored_code_effects()[ $interaction_id ] ?? null;
 
-	private function find_too_long_code_options( array $plain_item ): array {
-		$options = $plain_item['animation']['code_effect']['options'] ?? [];
-		$too_long = [];
-
-		foreach ( is_array( $options ) ? array_values( $options ) : [] as $option_index => $option ) {
-			$code = $option['code'] ?? null;
-
-			if ( is_string( $code ) && ! Code_Prop_Type::is_within_max_length( $code ) ) {
-				$too_long[] = $option_index;
-			}
-		}
-
-		return $too_long;
+		return is_array( $stored_item ) ? $stored_item : null;
 	}
 }

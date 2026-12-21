@@ -2258,7 +2258,7 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		clean_post_cache( $main_doc_id );
 	}
 
-	public function test_create_component__blocked_for_core_tier() {
+	public function test_create_component__allowed_without_pro_license() {
 		// Arrange
 		$this->act_as_admin();
 		\Mock_Pro_License_API::set_license_state( false );
@@ -2279,13 +2279,10 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		$response = rest_do_request( $request );
 
 		// Assert
-		$this->assertEquals( 403, $response->get_status() );
-		$this->assertEquals( 'insufficient_permissions', $response->get_data()['code'] );
-		$this->assertEquals( 'create', $response->get_data()['data']['meta']['action'] );
-		$this->assertEquals( 'core', $response->get_data()['data']['meta']['tier'] );
+		$this->assertEquals( 201, $response->get_status() );
 	}
 
-	public function test_create_validate__blocked_for_core_tier() {
+	public function test_create_validate__allowed_without_pro_license() {
 		// Arrange
 		$this->act_as_admin();
 		\Mock_Pro_License_API::set_license_state( false );
@@ -2305,33 +2302,13 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		$response = rest_do_request( $request );
 
 		// Assert
-		$this->assertEquals( 403, $response->get_status() );
-		$this->assertEquals( 'insufficient_permissions', $response->get_data()['code'] );
-		$this->assertEquals( 'create', $response->get_data()['data']['meta']['action'] );
+		$this->assertEquals( 200, $response->get_status() );
 	}
 
-	public function test_update_statuses__blocked_for_core_tier() {
+	public function test_update_statuses__allowed_without_pro_license() {
 		// Arrange
 		$component_id = $this->create_test_component( 'Draft Component', $this->mock_component_1_content, 'draft' );
 		\Mock_Pro_License_API::set_license_state( false );
-
-		// Act
-		$request = new \WP_REST_Request( 'PUT', '/elementor/v1/components/status' );
-		$request->set_param( 'ids', [ $component_id ] );
-		$request->set_param( 'status', 'publish' );
-
-		$response = rest_do_request( $request );
-
-		// Assert
-		$this->assertEquals( 403, $response->get_status() );
-		$this->assertEquals( 'insufficient_permissions', $response->get_data()['code'] );
-		$this->assertEquals( 'publish', $response->get_data()['data']['meta']['action'] );
-	}
-
-	public function test_update_statuses__allowed_for_expired_tier() {
-		// Arrange
-		$component_id = $this->create_test_component( 'Draft Component', $this->mock_component_1_content, 'draft' );
-		\Mock_Pro_License_API::set_license_state( false, true );
 
 		// Act
 		$request = new \WP_REST_Request( 'PUT', '/elementor/v1/components/status' );
@@ -2345,7 +2322,7 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		$this->assertEquals( [ $component_id ], $response->get_data()['data']['success'] );
 	}
 
-	public function test_archive__blocked_for_core_tier() {
+	public function test_archive__allowed_without_pro_license() {
 		// Arrange
 		$component_id = $this->create_test_component( 'Test Component', $this->mock_component_1_content );
 		\Mock_Pro_License_API::set_license_state( false );
@@ -2357,12 +2334,10 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		$response = rest_do_request( $request );
 
 		// Assert
-		$this->assertEquals( 403, $response->get_status() );
-		$this->assertEquals( 'insufficient_permissions', $response->get_data()['code'] );
-		$this->assertEquals( 'delete', $response->get_data()['data']['meta']['action'] );
+		$this->assertEquals( 200, $response->get_status() );
 	}
 
-	public function test_update_titles__blocked_for_core_tier() {
+	public function test_update_titles__allowed_without_pro_license() {
 		// Arrange
 		$component_id = $this->create_test_component( 'Original Title', $this->mock_component_1_content );
 		\Mock_Pro_License_API::set_license_state( false );
@@ -2376,12 +2351,10 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		$response = rest_do_request( $request );
 
 		// Assert
-		$this->assertEquals( 403, $response->get_status() );
-		$this->assertEquals( 'insufficient_permissions', $response->get_data()['code'] );
-		$this->assertEquals( 'rename', $response->get_data()['data']['meta']['action'] );
+		$this->assertEquals( 200, $response->get_status() );
 	}
 
-	public function test_lock__blocked_for_core_tier() {
+	public function test_lock__allowed_without_pro_license() {
 		// Arrange
 		$component_id = $this->create_test_component( 'Test Component', $this->mock_component_1_content );
 		\Mock_Pro_License_API::set_license_state( false );
@@ -2392,12 +2365,10 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		$response = rest_do_request( $request );
 
 		// Assert
-		$this->assertEquals( 403, $response->get_status() );
-		$this->assertEquals( 'insufficient_permissions', $response->get_data()['code'] );
-		$this->assertEquals( 'lock', $response->get_data()['data']['meta']['action'] );
+		$this->assertEquals( 200, $response->get_status() );
 	}
 
-	public function test_unlock__blocked_for_core_tier() {
+	public function test_unlock__allowed_without_pro_license() {
 		// Arrange
 		$component_id = $this->create_test_component( 'Test Component', $this->mock_component_1_content );
 		\Mock_Pro_License_API::set_license_state( false );
@@ -2408,12 +2379,10 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		$response = rest_do_request( $request );
 
 		// Assert
-		$this->assertEquals( 403, $response->get_status() );
-		$this->assertEquals( 'insufficient_permissions', $response->get_data()['code'] );
-		$this->assertEquals( 'unlock', $response->get_data()['data']['meta']['action'] );
+		$this->assertEquals( 200, $response->get_status() );
 	}
 
-	public function test_lock_status__blocked_for_core_tier() {
+	public function test_lock_status__allowed_without_pro_license() {
 		// Arrange
 		$component_id = $this->create_test_component( 'Test Component', $this->mock_component_1_content );
 		\Mock_Pro_License_API::set_license_state( false );
@@ -2424,9 +2393,7 @@ class Test_Components_Rest_Api extends Elementor_Test_Base {
 		$response = rest_do_request( $request );
 
 		// Assert
-		$this->assertEquals( 403, $response->get_status() );
-		$this->assertEquals( 'insufficient_permissions', $response->get_data()['code'] );
-		$this->assertEquals( 'lock_status', $response->get_data()['data']['meta']['action'] );
+		$this->assertEquals( 200, $response->get_status() );
 	}
 
 	public function test_get_components__allowed_for_core_tier() {

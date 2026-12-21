@@ -4,6 +4,7 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Mcp\Abilities\Interactions_Schema_Resource_Ability;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -66,5 +67,25 @@ class Test_Interactions_Schema_Resource_Ability extends TestCase {
 		// Assert.
 		$this->assertArrayHasKey( 'code_effect', $animation['properties'] );
 		$this->assertContains( 'code', $animation['properties']['effect']['enum'] );
+	}
+
+	public function test_execute__exposes_code_effect_ref_and_params_when_experiment_is_active() {
+		// Arrange.
+		if ( ! Utils::has_pro() ) {
+			$this->markTestSkipped( 'The code effect is hidden from the MCP schema without Pro.' );
+		}
+
+		Plugin::$instance->experiments->set_feature_default_state(
+			Interactions_Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_ACTIVE
+		);
+
+		// Act.
+		$animation = $this->animation_schema();
+		$code_effect = $animation['properties'][ Code_Effect_Prop_Type::ANIMATION_KEY ];
+
+		// Assert.
+		$this->assertArrayHasKey( 'ref', $code_effect['properties'] );
+		$this->assertArrayHasKey( 'params', $code_effect['properties'] );
 	}
 }

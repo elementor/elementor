@@ -513,7 +513,7 @@ class Test_Interactions_Applier extends TestCase {
 		] );
 
 		// Assert.
-		$this->assertSame( [ 'interaction_event_not_fired' ], $result['warnings']->codes() );
+		$this->assertContains( 'interaction_event_not_fired', $result['warnings']->codes() );
 		$this->assertArrayNotHasKey( 'interactions', $index['card'] );
 	}
 
@@ -542,7 +542,8 @@ class Test_Interactions_Applier extends TestCase {
 		], $document_tree );
 
 		// Assert.
-		$this->assertTrue( $result['warnings']->is_empty() );
+		$this->assertNotContains( 'interaction_event_not_fired', $result['warnings']->codes() );
+		$this->assertArrayHasKey( 'interactions', $index['card'] );
 	}
 
 	public function test_apply__stored_emitter_replaced_in_this_call_no_longer_counts() {

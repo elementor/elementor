@@ -11,10 +11,9 @@ import { isMcpAvailable, shouldShowAgentReady, shouldShowWebsiteTemplates } from
 import { clearEventQueue } from './event-queue.js';
 import TimingManager from './timing-manager.js';
 import PostOnboardingTracker from './post-onboarding-tracker.js';
+import Ga4Tracker from './ga4/ga4-tracker.js';
 
 class OnboardingTracker {
-	#hasAttemptedSessionRecording = false;
-
 	constructor() {
 		this.initializeEventListeners();
 	}
@@ -32,21 +31,6 @@ class OnboardingTracker {
 		}, true );
 
 		this.setupUrlChangeDetection();
-		this.setupSessionRecordingCleanup();
-	}
-
-	setupSessionRecordingCleanup() {
-		this.handleBeforeUnload = this.handleBeforeUnload.bind( this );
-		window.addEventListener( 'beforeunload', this.handleBeforeUnload );
-	}
-
-	handleBeforeUnload() {
-		this.stopSessionRecordingIfNeeded();
-	}
-
-	onDestroy() {
-		this.stopSessionRecordingIfNeeded();
-		window.removeEventListener( 'beforeunload', this.handleBeforeUnload );
 	}
 
 	setupUrlChangeDetection() {
@@ -302,6 +286,23 @@ class OnboardingTracker {
 	trackChoosePathHandoff( path, options = {} ) {
 		this.trackPathSelected( path, null, options );
 		this.trackOnboardingSummary( STEP_CHOOSE_PATH, options );
+	}
+
+	// Send the Choose Path handoff, then flush the queue so the events actually dispatch — via sendBeacon — before the
+	// caller navigates the top window away and tears this app down. `onReady` runs once the queue has flushed; when
+	// there is nothing to send (no consent), it runs right away so the caller never waits for events it cannot send.
+	sendChoosePathHandoff( path, options = {}, onReady ) {
+		this.trackChoosePathHandoff( path, options );
+
+		if ( ! EventDispatcher.canSendEvents() ) {
+			if ( onReady ) {
+				onReady();
+			}
+
+			return;
+		}
+
+		EventDispatcher.flushQueue( onReady );
 	}
 
 	trackChoosePathBypassed( nextPageId ) {
@@ -837,7 +838,6 @@ class OnboardingTracker {
 		);
 
 		if ( ONBOARDING_STEP_NAMES.SITE_STARTER === stepName ) {
-			this.stopSessionRecordingIfNeeded();
 			this.trackOnboardingSummary( stepNumber );
 			clearEventQueue();
 		}
@@ -1228,79 +1228,19 @@ class OnboardingTracker {
 		this.sendStepEndState( currentStep );
 	}
 
-	startSessionRecordingIfNeeded() {
-		if ( this.#hasAttemptedSessionRecording ) {
-			return;
-		}
-
-		if ( ! elementorCommon?.config?.editor_events?.session_replays?.coreOnboarding ) {
-			return;
-		}
-
-		const featureFlagPromise = elementorCommon?.eventsManager?.featureFlagIsActive?.( 'core-onboarding-session-replays' );
-		if ( ! featureFlagPromise ) {
-			return;
-		}
-
-		this.#hasAttemptedSessionRecording = true;
-
-		featureFlagPromise
-			.then( ( isFeatureFlagActive ) => {
-				if ( ! isFeatureFlagActive ) {
-					return;
-				}
-
-				this.startSessionRecording();
-			} )
-			.catch( () => {} );
-	}
-
-	startSessionRecording() {
-		EventDispatcher.trackEvent(
-			ONBOARDING_EVENTS.SESSION_REPLAY_START,
-			{
-				interaction_type: 'load',
-				target_type: 'loaded',
-				target_name: 'session_replay',
-				interaction_result: 'session_replay_started',
-				target_location: 'onboarding',
-				location_l1: '1',
-			},
-			'core_onboarding_session_replay_start',
-		);
-
-		if ( ! EventDispatcher.canSendEvents() ) {
-			return;
-		}
-
-		if ( elementorCommon?.eventsManager?.isSessionRecordingInProgress?.() ) {
-			return;
-		}
-
-		elementorCommon.eventsManager?.startSessionRecording();
-	}
-
-	stopSessionRecordingIfNeeded() {
-		if ( ! this.#hasAttemptedSessionRecording ) {
-			return;
-		}
-
-		elementorCommon.eventsManager?.stopSessionRecording();
-		this.#hasAttemptedSessionRecording = false;
-	}
-
 	onStepLoad( currentStep ) {
 		const stepNumber = this.getStepNumber( currentStep );
 
 		TimingManager.trackStepStartTime( stepNumber );
 		this.trackStepViewed( stepNumber );
 
+		Ga4Tracker.trackPageView( stepNumber );
+
 		if ( 1 === stepNumber || 'account' === currentStep ) {
 			this.sendExperimentStarted( 101 );
 		}
 
 		if ( 2 === stepNumber || 'hello' === currentStep || 'hello_biz' === currentStep ) {
-			this.startSessionRecordingIfNeeded();
 			this.sendExperimentStarted( 201 );
 			this.sendExperimentStarted( 202 );
 		}

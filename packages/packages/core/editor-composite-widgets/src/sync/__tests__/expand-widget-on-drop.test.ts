@@ -15,6 +15,7 @@ const DEFINITION: CompositeWidgetDefinition = {
 	id: WIDGET_ID,
 	version: 1,
 	source: 'code',
+	stage: 'published',
 	title: 'Icon button',
 	template: { elType: 'e-flexbox', part: 'root' },
 };
