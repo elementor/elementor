@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Elementor_Post_Meta {
 	const REJECTED_STATUS = 400;
 
-	private ?int $current_rest_post_id = null;
+	private static ?int $current_rest_post_id = null;
 
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
@@ -179,7 +179,7 @@ class Elementor_Post_Meta {
 	}
 
 	public function clear_rest_post_id( $result ) {
-		$this->current_rest_post_id = null;
+		self::$current_rest_post_id = null;
 
 		return $result;
 	}
@@ -190,7 +190,7 @@ class Elementor_Post_Meta {
 		}
 
 		$post_id = isset( $prepared_post->ID ) ? (int) $prepared_post->ID : (int) $request->get_param( 'id' );
-		$this->current_rest_post_id = $post_id > 0 ? $post_id : null;
+		self::$current_rest_post_id = $post_id > 0 ? $post_id : null;
 
 		$meta = $request->get_param( 'meta' );
 		$value = is_array( $meta ) ? ( $meta['_elementor_data'] ?? null ) : null;
@@ -225,7 +225,7 @@ class Elementor_Post_Meta {
 
 		$trusted = $this->get_trusted_code_effects( $elements );
 		$document = ( new Interactions_Validation( $trusted ) )->sanitize( [ 'elements' => $elements ] );
-		$document = ( new Interactions_Parser( $this->current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
+		$document = ( new Interactions_Parser( self::$current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
 
 		$elements = $this->restore_array_interactions_where_needed(
 			$document['elements'],
@@ -238,8 +238,8 @@ class Elementor_Post_Meta {
 	private function get_trusted_code_effects( array $elements ): array {
 		$document = null;
 
-		if ( $this->current_rest_post_id ) {
-			$candidate = Plugin::$instance->documents->get( $this->current_rest_post_id );
+		if ( self::$current_rest_post_id ) {
+			$candidate = Plugin::$instance->documents->get( self::$current_rest_post_id );
 
 			if ( $candidate instanceof Document ) {
 				$document = $candidate;

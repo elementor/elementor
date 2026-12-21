@@ -575,13 +575,14 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 			$document = Plugin::$instance->documents->get( $this->post_id );
 
 			// Act.
-			$document->save( [
+			$saved_result = $document->save( [
 				'elements' => [
 					$this->element_with_interactions( 'el-1', [ $stored_item, $trusted_item, $untrusted_item ] ),
 				],
 			] );
 
 			// Assert.
+			$this->assertTrue( $saved_result );
 			$saved = json_decode( get_post_meta( $this->post_id, '_elementor_data', true ), true );
 			$interactions = is_string( $saved[0]['interactions'] )
 				? json_decode( $saved[0]['interactions'], true )

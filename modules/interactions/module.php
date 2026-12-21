@@ -102,6 +102,7 @@ class Module extends BaseModule {
 		);
 
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
+		add_filter( 'elementor/document/save_elements', [ $this, 'wrap_validated_save_elements' ], 10, 2 );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
 
 		// Collect interactions from documents before they render (header, footer, post content)
@@ -130,6 +131,10 @@ class Module extends BaseModule {
 
 		$parser = new Parser( $document->get_main_id() );
 		return $parser->assign_interaction_ids( $document_after_sanitization );
+	}
+
+	public function wrap_validated_save_elements( callable $save_elements, Document $document ): callable {
+		return fn() => Validated_Save::run_if_marked( $document->get_id(), $save_elements );
 	}
 
 	/**
