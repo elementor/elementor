@@ -99,6 +99,24 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		expect( addExitItem ).not.toHaveBeenCalled();
 	} );
 
+	it( 'reopens the previous document without the selector of the target', async () => {
+		// Arrange: e.g. switching from a page to a component instance inside it.
+		const selector = '[data-id="component-instance"]';
+
+		run
+			.mockResolvedValueOnce( undefined )
+			.mockRejectedValueOnce( 'Access denied.' );
+
+		// Act & Assert.
+		await expect( runSwitch( { selector, setAsInitial: false } ) ).rejects.toBe( 'Access denied.' );
+
+		const [ [ , targetArgs ], [ , previousArgs ] ] = openCalls();
+
+		expect( targetArgs.selector ).toBe( selector );
+		expect( previousArgs.id ).toBe( 1 );
+		expect( previousArgs.selector ).toBeUndefined();
+	} );
+
 	it( 'shows the connection error, not the Trash message, when the request itself fails', async () => {
 		// Arrange.
 		run

@@ -24,7 +24,7 @@ export class Switch extends $e.modules.CommandBase {
 			} )
 			.then( () => {
 				elementor.getPanelView().getPages( 'menu' ).view.addExitItem();
-			}, ( error ) => this.recover( error, previousId, { shouldScroll, shouldNavigateToDefaultRoute, selector: args.selector, setAsInitial } ) );
+			}, ( error ) => this.recover( error, previousId, { shouldScroll, shouldNavigateToDefaultRoute, setAsInitial } ) );
 	}
 
 	/**
@@ -55,6 +55,7 @@ export class Switch extends $e.modules.CommandBase {
 		}
 
 		// The previous document was already closed, so reopen it. When it's the initial one, attach-preview hides the loader.
+		// No `selector`: the one in the switch args belongs to the target (e.g. a component instance), not to this document.
 		return $e.run( 'editor/documents/open', { id: previousId, ...openArgs } )
 			.then( () => {
 				throw error;
