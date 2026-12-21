@@ -296,8 +296,9 @@ jobs:
           name: ${{ needs.build.outputs.artifact_name }}
           path: plugin-build
       - name: Capture ddev visual proof and comment
+        # SHA from elementor/elementor-editor-github-actions#74; retarget to main after that PR merges.
         continue-on-error: true
-        uses: elementor/elementor-editor-github-actions/actions/visual-proof-shots@cd77d97ad4571d4169be08ee134295a2bc771428
+        uses: elementor/elementor-editor-github-actions/actions/visual-proof-shots@9c763c6f4a721d94c4fc6f8b9a88af96966cf191
         with:
           pr-number: ${{ github.event.pull_request.number }}
           head-sha: ${{ github.event.pull_request.head.sha }}
