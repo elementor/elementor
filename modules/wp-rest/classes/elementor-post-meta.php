@@ -37,6 +37,7 @@ class Elementor_Post_Meta {
 			$this->register_page_settings_meta( $post_type );
 
 			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'reject_excess_interactions' ], 10, 2 );
+			add_filter( "rest_prepare_{$post_type}", [ $this, 'attach_stripped_code_effects_header' ] );
 
 			if ( Utils::has_pro() ) {
 				$this->register_conditions_meta( $post_type );
@@ -181,14 +182,20 @@ class Elementor_Post_Meta {
 		return $elements;
 	}
 
-	public function finalize_rest_response( $result ) {
+	public function attach_stripped_code_effects_header( $response ) {
 		$stripped_count = $this->stripped_code_effects_count;
-		self::$current_rest_post_id = null;
 		$this->stripped_code_effects_count = 0;
 
-		if ( $stripped_count > 0 && $result instanceof \WP_HTTP_Response ) {
-			$result->header( self::STRIPPED_CODE_EFFECTS_HEADER, (string) $stripped_count );
+		if ( $stripped_count > 0 && $response instanceof \WP_HTTP_Response ) {
+			$response->header( self::STRIPPED_CODE_EFFECTS_HEADER, (string) $stripped_count );
 		}
+
+		return $response;
+	}
+
+	public function finalize_rest_response( $result ) {
+		$result = $this->attach_stripped_code_effects_header( $result );
+		self::$current_rest_post_id = null;
 
 		return $result;
 	}
@@ -235,15 +242,10 @@ class Elementor_Post_Meta {
 		$element_ids_with_array_interactions = $this->collect_element_ids_with_array_interactions( $elements );
 
 		$trusted = $this->get_trusted_code_effects( $elements );
-<<<<<<< HEAD
-		$document = ( new Interactions_Validation( $trusted ) )->sanitize( [ 'elements' => $elements ] );
-		$document = ( new Interactions_Parser( self::$current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
-=======
 		$validation = new Interactions_Validation( $trusted );
 		$document = $validation->sanitize( [ 'elements' => $elements ] );
-		$this->stripped_code_effects_count += $validation->get_stripped_count();
-		$document = ( new Interactions_Parser( $this->current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
->>>>>>> 9b56b593fe (Tweak: Notify users when code interactions are dropped on save [ED-26707])
+		$this->stripped_code_effects_count = $validation->get_stripped_count();
+		$document = ( new Interactions_Parser( self::$current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
 
 		$elements = $this->restore_array_interactions_where_needed(
 			$document['elements'],
