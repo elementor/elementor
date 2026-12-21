@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\DesignSystemSync\Classes;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Core\Files\Base as Base_File;
 use Elementor\Core\Kits\Manager as Kits_Manager;
 use Elementor\Modules\DesignSystemSync\Classes\Global_Classes_Sync_Map;
@@ -480,6 +481,7 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 
 	public function test_invalidate_sync_stylesheet__keeps_file_on_clear_cache() {
 		// Arrange
+		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_ACTIVE );
 		$this->generate_with_synced_class();
 		$this->assertFileExists( $this->stylesheet_manager->get_path() );
 
@@ -506,6 +508,7 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 
 	public function test_invalidate_sync_stylesheet__regenerates_file_after_variables_save_clears_files_cache() {
 		// Arrange
+		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_ACTIVE );
 		$this->set_kit_variables( [
 			'var-1' => [
 				'type' => 'global-color-variable',

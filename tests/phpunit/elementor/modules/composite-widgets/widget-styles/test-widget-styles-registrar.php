@@ -196,6 +196,7 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 
 	public function test_clear_cache__invalidates_every_widget_without_deleting_files() {
 		// Arrange.
+		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_ACTIVE );
 		$this->make_registrar()->register_hooks();
 		$invalidated = [];
 		add_action( 'elementor/atomic-widgets/styles/invalidate', function ( array $path ) use ( &$invalidated ) {
