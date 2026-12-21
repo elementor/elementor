@@ -9,7 +9,6 @@ use Elementor\Modules\Mcp\Abilities\Manage_Form_Submissions_Pro_Features_Discove
 use Elementor\Modules\Mcp\Abilities\Manage_Site_Parts_Pro_Features_Discovery_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Site_Parts_Pro_Features_Discovery;
-use Elementor\Modules\Mcp\Abilities\Utils\Variables_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Events\Mcp_Event_Dispatcher;
 use Elementor\Modules\Mcp\Events\Pro_Feature_Suggestion_Tracker;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
@@ -140,7 +139,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function test_flush__does_not_fire_when_the_agent_received_a_different_error() {
 		// Arrange
-		Variables_Pro_Features_Discovery::for_size_variables();
+		Forms_Pro_Features_Discovery::for_widget();
 
 		// Act
 		Pro_Feature_Suggestion_Tracker::flush( 'elementor/any-tool', new \WP_Error( 'invalid_input', 'Bad input.' ) );
@@ -151,7 +150,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function test_flush__reports_only_the_returned_error_when_a_pro_error_is_the_result() {
 		// Arrange
-		Variables_Pro_Features_Discovery::for_size_variables();
+		Site_Parts_Pro_Features_Discovery::for_document_type( 'header' );
 		$returned_error = Forms_Pro_Features_Discovery::for_widget();
 
 		// Act
@@ -181,7 +180,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function test_execute_guarded__new_call_with_its_own_pro_gate_does_not_repeat_the_suggestion_from_another_call() {
 		// Arrange
-		Variables_Pro_Features_Discovery::for_size_variables();
+		Forms_Pro_Features_Discovery::for_widget();
 		$ability = new Manage_Site_Parts_Pro_Features_Discovery_Ability();
 
 		// Act
@@ -195,7 +194,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function test_execute_guarded__new_call_without_a_pro_gate_does_not_repeat_the_suggestion_from_another_call() {
 		// Arrange
-		Variables_Pro_Features_Discovery::for_size_variables();
+		Forms_Pro_Features_Discovery::for_widget();
 		$ability = $this->make_ability_returning_a_normal_result();
 
 		// Act
