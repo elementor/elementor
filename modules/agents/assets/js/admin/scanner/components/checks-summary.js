@@ -84,7 +84,7 @@ export const ChecksSummary = ( { checks, activationFixes, isExpanded, isLoading,
 			count={ checks.length }
 			title={ sprintf(
 				/* Translators: 1: Number of failed checks, 2: Failed checks fixed by activating agent access settings. */
-				__( '%1$d failed checks to be fixed. Activating agent access settings fixes %2$d of them, the others require Angie or a manual fix.', 'elementor' ),
+				__( '%1$d failed checks to be fixed. Activating agent access settings fixes %2$d of them, the others require AI or a manual fix.', 'elementor' ),
 				checks.length,
 				activationFixes,
 			) }

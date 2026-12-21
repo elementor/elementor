@@ -30,7 +30,13 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	undoCheckFix: jest.fn(),
 } ) );
 
+jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {
+	deliverPendingAngiePrompt: jest.fn(),
+	openAngieWithPrompt: jest.fn(),
+} ) );
+
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from 'elementor/modules/agents/assets/js/admin/api';
+import { openAngieWithPrompt } from 'elementor/modules/agents/assets/js/admin/scanner/open-angie';
 
 const HTTP_UNPROCESSABLE_ENTITY = 422;
 const SITE_DOMAIN = 'example.com';
@@ -197,7 +203,7 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.getByRole( 'button', { name: 'Turn settings on' } ) ).toBeTruthy();
 		expect( screen.getByRole( 'button', { name: 'Rescan' } ).textContent ).toBe( '' );
 		expect( screen.getByRole( 'link', { name: /Open agent readiness settings/ } ).getAttribute( 'href' ) ).toBe( AGENT_ACCESS_URL );
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 		expect( screen.queryByText( /\+\d+\s*pts/ ) ).toBeNull();
 	} );
 
@@ -214,7 +220,7 @@ describe( 'Agent Ready scanner', () => {
 		// Assert
 		expect( screen.getAllByText( 'Check' ) ).toHaveLength( 1 );
 		expect( screen.getAllByText( 'Actions' ) ).toHaveLength( 1 );
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 		expect( screen.getByText( 'Agents can\'t find a path into your site' ) ).toBeTruthy();
 		expect( screen.queryByText( 'Agents can\'t read clean versions of your pages' ) ).toBeNull();
 		expect( screen.getByRole( 'button', { name: 'Hide failed checks' } ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
@@ -332,31 +338,43 @@ describe( 'Agent Ready scanner', () => {
 		expect( row.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
 	} );
 
-	it( 'opens the install dialog from Fix with Angie when Angie is not active', async () => {
+	it( 'attempts openAngieWithPrompt from Fix with AI and logs an error when AI is unavailable', async () => {
 		// Arrange
+		const openError = new Error( 'Angie unavailable' );
+		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		openAngieWithPrompt.mockRejectedValueOnce( openError );
 		await runFirstScan();
 		showFixChecks();
 
 		// Act
-		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with Angie' } ) );
+		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with AI' } ) );
+		await flushPendingSave();
 
 		// Assert
 		expect( applyCheckFix ).not.toHaveBeenCalled();
-		expect( screen.getByRole( 'heading', { name: 'Prepare your site for agents (with Angie)' } ) ).toBeTruthy();
-		expect( screen.getByRole( 'button', { name: 'Install Angie & fix issue' } ).hasAttribute( 'disabled' ) ).toBe( true );
+		expect( openAngieWithPrompt ).toHaveBeenCalledWith( 'Add your opening hours to your site\'s structured data.' );
+		expect( consoleErrorSpy ).toHaveBeenCalledWith( 'Opening AI failed:', openError );
+
+		consoleErrorSpy.mockRestore();
 	} );
 
-	it( 'offers to activate Angie when it is installed but inactive', async () => {
+	it( 'delegates Fix with AI to the setup sidebar when maybeShowSetupSidebar handles it', async () => {
 		// Arrange
-		await runFirstScan( { isAngieInstalled: true } );
+		const maybeShowSetupSidebar = jest.fn().mockReturnValue( true );
+		const originalSetup = window.elementorAdminAngieSetup;
+		window.elementorAdminAngieSetup = { maybeShowSetupSidebar };
+		openAngieWithPrompt.mockClear();
+		await runFirstScan();
 		showFixChecks();
 
 		// Act
-		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with Angie' } ) );
+		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with AI' } ) );
 
 		// Assert
-		expect( screen.getByRole( 'button', { name: 'Activate Angie & fix issue' } ) ).toBeTruthy();
-		expect( screen.queryByRole( 'button', { name: 'Install Angie & fix issue' } ) ).toBeNull();
+		expect( maybeShowSetupSidebar ).toHaveBeenCalledWith( expect.any( Function ) );
+		expect( openAngieWithPrompt ).not.toHaveBeenCalled();
+
+		window.elementorAdminAngieSetup = originalSetup;
 	} );
 
 	it( 'opens How to fix from Copy prompt and copies that prompt', async () => {
@@ -498,7 +516,7 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan( { browserToolsConfig } );
 
 		// Assert
-		expect( screen.getByText( '8 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '8 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps checks whose module is already enabled in the failing list but out of the activation fix count', async () => {
@@ -512,7 +530,7 @@ describe( 'Agent Ready scanner', () => {
 		showFixChecks();
 
 		// Assert
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 1 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 1 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps the check listed with Undo and Rescan and the scan score when Create for me is clicked', async () => {

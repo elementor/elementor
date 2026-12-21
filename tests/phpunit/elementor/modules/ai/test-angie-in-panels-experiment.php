@@ -247,7 +247,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->assertSame( Experiments_Manager::STATE_ACTIVE, $data['default'] );
 		$this->assertSame( Experiments_Manager::RELEASE_STATUS_STABLE, $data['release_status'] );
 		$this->assertSame(
-			'Angie in the Editor: load Angie from Elementor Core in a docked panel, with Angie entry points across the Editor.',
+			'AI in the Editor: load AI from Elementor Core in a docked panel, with AI entry points across the Editor.',
 			$data['description']
 		);
 	}
