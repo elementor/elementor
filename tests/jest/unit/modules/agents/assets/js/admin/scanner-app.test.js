@@ -29,7 +29,12 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	undoCheckFix: jest.fn(),
 } ) );
 
+jest.mock( 'elementor/modules/agents/assets/js/admin/open-angie', () => ( {
+	openAngieWithPrompt: jest.fn(),
+} ) );
+
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from 'elementor/modules/agents/assets/js/admin/api';
+import { openAngieWithPrompt } from 'elementor/modules/agents/assets/js/admin/open-angie';
 
 const HTTP_UNPROCESSABLE_ENTITY = 422;
 const SITE_DOMAIN = 'example.com';
@@ -329,6 +334,45 @@ describe( 'Agent Ready scanner', () => {
 		fireEvent.keyDown( row, { key: 'Enter' } );
 
 		expect( row.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+	} );
+
+	it( 'attempts openAngieWithPrompt from Fix with AI and logs an error when AI is unavailable', async () => {
+		// Arrange
+		const openError = new Error( 'Angie unavailable' );
+		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		openAngieWithPrompt.mockRejectedValueOnce( openError );
+		await runFirstScan();
+		showFixChecks();
+
+		// Act
+		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with AI' } ) );
+		await flushPendingSave();
+
+		// Assert
+		expect( applyCheckFix ).not.toHaveBeenCalled();
+		expect( openAngieWithPrompt ).toHaveBeenCalledWith( 'Add your opening hours to your site\'s structured data.' );
+		expect( consoleErrorSpy ).toHaveBeenCalledWith( 'Opening AI failed:', openError );
+
+		consoleErrorSpy.mockRestore();
+	} );
+
+	it( 'delegates Fix with AI to the setup sidebar when maybeShowSetupSidebar handles it', async () => {
+		// Arrange
+		const maybeShowSetupSidebar = jest.fn().mockReturnValue( true );
+		const originalSetup = window.elementorAdminAngieSetup;
+		window.elementorAdminAngieSetup = { maybeShowSetupSidebar };
+		openAngieWithPrompt.mockClear();
+		await runFirstScan();
+		showFixChecks();
+
+		// Act
+		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with AI' } ) );
+
+		// Assert
+		expect( maybeShowSetupSidebar ).toHaveBeenCalledWith( expect.any( Function ) );
+		expect( openAngieWithPrompt ).not.toHaveBeenCalled();
+
+		window.elementorAdminAngieSetup = originalSetup;
 	} );
 
 	it( 'opens How to fix from Copy prompt and copies that prompt', async () => {

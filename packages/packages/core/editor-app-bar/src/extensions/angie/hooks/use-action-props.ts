@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { dismissNotification, notify } from '@elementor/editor-notifications';
 import { AngieIcon } from '@elementor/icons';
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 
 const ANGIE_OPEN_ERROR_NOTIFICATION_ID = 'angie-top-bar-open-error';
 
@@ -52,7 +52,7 @@ export function useActionProps() {
 	}, [ angieState, openAngieHost ] );
 
 	return {
-		title: __( 'AI', 'elementor' ),
+		title: _x( 'AI', 'Top bar AI assistant button title', 'elementor' ),
 		icon: AngieIcon,
 		onClick,
 		selected: false,
