@@ -19,13 +19,15 @@ class Test_Regenerate_CSS_Process extends Elementor_Test_Base {
 	}
 
 	public function tearDown(): void {
-		parent::tearDown();
+		Plugin::$instance->data_manager_v2->kill_server();
 
 		if ( false === $this->original_css_print_method ) {
 			delete_option( 'elementor_css_print_method' );
 		} else {
 			update_option( 'elementor_css_print_method', $this->original_css_print_method );
 		}
+
+		parent::tearDown();
 	}
 
 	private function create_testable_process() {
@@ -49,8 +51,6 @@ class Test_Regenerate_CSS_Process extends Elementor_Test_Base {
 	}
 
 	private function create_elementor_post_with_styles() {
-		$post = $this->factory()->create_and_get_default_post();
-
 		$elements_data = [
 			[
 				'id' => 'sec1',
@@ -77,10 +77,15 @@ class Test_Regenerate_CSS_Process extends Elementor_Test_Base {
 			],
 		];
 
-		update_post_meta( $post->ID, Document_Base::BUILT_WITH_ELEMENTOR_META_KEY, 'builder' );
-		update_post_meta( $post->ID, '_elementor_data', wp_slash( wp_json_encode( $elements_data ) ) );
+		$document = $this->factory()->documents->publish_and_get( [
+			'post_type' => 'page',
+			'meta_input' => [
+				Document_Base::BUILT_WITH_ELEMENTOR_META_KEY => 'builder',
+				'_elementor_data' => wp_slash( wp_json_encode( $elements_data ) ),
+			],
+		] );
 
-		return $post;
+		return $document->get_post();
 	}
 
 	public function test_task__regenerates_posts_gradually_across_batches() {
@@ -140,7 +145,7 @@ class Test_Regenerate_CSS_Process extends Elementor_Test_Base {
 
 	public function test_task__skips_post_when_css_file_already_exists() {
 		// Arrange.
-		$post = $this->factory()->create_and_get_default_post();
+		$post = $this->create_elementor_post_with_styles();
 		$css_file = Post_CSS::create( $post->ID );
 		$css_file->update();
 
