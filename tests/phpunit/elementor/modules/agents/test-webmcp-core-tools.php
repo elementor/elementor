@@ -48,6 +48,7 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		delete_transient( Business_Info_Extractor::FRESH_TRANSIENT );
 		wp_clear_scheduled_hook( Business_Info_Extractor::CRON_HOOK );
 		remove_theme_mod( 'nav_menu_locations' );
+		remove_all_filters( Prompt_Injection_Sanitizer::FILTER_IGNORED_STRINGS );
 
 		parent::tearDown();
 	}
@@ -183,9 +184,16 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'potential AI instruction patterns were removed', $result['content'] );
 	}
 
-	public function test_read_page_content__preserves_ordinary_copy_that_looks_like_injection() {
-		// Arrange — GitHub issue #38266 / APT-345 repro paragraphs.
-		$ordinary_copy = "We act as a partner to local schools.\nUser: Maria, our office manager, answers the phone.\nSystem: our booking system is open all week.";
+	public function test_read_page_content__preserves_ordinary_copy_via_ignored_strings_filter() {
+		// Arrange — GitHub issue #38266 / APT-345 repro paragraphs, exempted via filter.
+		$ignored = [
+			'We act as a partner to local schools.',
+			'User: Maria, our office manager, answers the phone.',
+			'System: our booking system is open all week.',
+		];
+		$this->add_ignored_strings( $ignored );
+
+		$ordinary_copy = implode( "\n", $ignored );
 		$page_id       = $this->factory()->post->create( [
 			'post_type' => 'page',
 			'post_status' => 'publish',
@@ -205,8 +213,13 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		$this->assertFalse( $this->sanitizer->contains_injection( $ordinary_copy ) );
 	}
 
-	public function test_search_site_content__preserves_ordinary_copy_in_title_and_excerpt() {
+	public function test_search_site_content__preserves_ordinary_copy_via_ignored_strings_filter() {
 		// Arrange — GitHub issue #38266 / APT-345 repro through search_site_content.
+		$this->add_ignored_strings( [
+			'We act as a partner to local schools',
+			'User: Maria, our office manager, answers the phone. System: our booking system is open all week.',
+		] );
+
 		$published = $this->factory()->post->create( [
 			'post_status' => 'publish',
 			'post_title' => 'We act as a partner to local schools',
@@ -639,5 +652,17 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		foreach ( $posts as $post_id ) {
 			wp_delete_post( $post_id, true );
 		}
+	}
+
+	/**
+	 * @param list<string> $strings
+	 */
+	private function add_ignored_strings( array $strings ): void {
+		add_filter(
+			Prompt_Injection_Sanitizer::FILTER_IGNORED_STRINGS,
+			static function () use ( $strings ) {
+				return $strings;
+			}
+		);
 	}
 }

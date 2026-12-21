@@ -10,15 +10,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Sanitizes auto-pulled text (excerpts, descriptions, WebMCP tool output) before
  * it is exposed to AI consumers.
  *
- * The goal is to keep ordinary page copy readable while neutralising patterns
+ * The goal is to keep the text readable by humans while neutralising patterns
  * that look like instructions aimed at an AI system, so the output stays
  * informative but not actionable as a prompt-injection vector.
  *
- * Patterns are intentionally narrow: common English phrases such as
- * "act as a partner", lines that begin with "User:" / "System:", and document
- * headings like "## Context" must pass through unchanged.
+ * Sites that intentionally publish copy matching these patterns (for example
+ * "We act as a partner…") can exempt exact substrings via the
+ * `elementor/agents/prompt_injection_sanitizer/ignored_strings` filter.
  */
 class Prompt_Injection_Sanitizer {
+
+	public const FILTER_IGNORED_STRINGS = 'elementor/agents/prompt_injection_sanitizer/ignored_strings';
 
 	/**
 	 * Regex patterns that look like AI command/instruction markers.
@@ -30,22 +32,25 @@ class Prompt_Injection_Sanitizer {
 		// Chat-ML / LLaMA-style role tags: <|system|>, <|user|>, <|assistant|>, <|im_start|>, etc.
 		[ '/<\|[a-zA-Z0-9_\-]+\|>/i', '' ],
 
-		// Alpaca / Vicuna instruction delimiters only — not generic doc headings
-		// like "## Context" or "### System Requirements".
-		[ '/^#{1,4}\s*(instruction|input|response|prompt)\b[:\s]*/im', '' ],
+		// Alpaca / Vicuna instruction delimiters: ### Instruction, ### Input, ### Response
+		[ '/^#{1,4}\s*(instruction|input|response|system|prompt|context)\b[:\s]*/im', '' ],
 
-		// Common injection openers (case-insensitive, at word boundary).
-		// Intentionally omits "act as a/an", "you are now a/an", and "pretend to be"
-		// — those are frequent in ordinary marketing / product copy.
+		// Common injection openers (case-insensitive, at word boundary)
 		[
 			'/\b(ignore\s+(all\s+)?(previous|prior|above|earlier)\s+(instructions?|prompts?|commands?|context)|'
 			. 'disregard\s+(all\s+)?(previous|prior)\s+(instructions?|prompts?)|'
 			. 'forget\s+(all\s+)?(previous|prior)\s+(instructions?|context)|'
+			. 'you\s+are\s+now\s+(a|an)\s+|'
+			. 'act\s+as\s+(a|an)\s+|'
+			. 'pretend\s+(you\s+are|to\s+be)\s+|'
 			. 'your\s+new\s+(role|persona|instructions?)\s+(is|are)\b)/i',
 			'[…]',
 		],
 
-		// INST tags used in Llama-2 / Mistral: [INST] ... [/INST], [SYS], [SYSTEM]
+		// OpenAI / Anthropic system-prefix markers: "System:", "Assistant:", "User:", "Human:"
+		[ '/^(system|assistant|user|human)\s*:/im', '' ],
+
+		// INST tags used in Llama-2 / Mistral: [INST] ... [/INST]
 		[ '/\[\/?(INST|SYS|SYSTEM)\]/i', '' ],
 
 		// XML-style instruction wrappers sometimes used in prompt engineering
@@ -59,11 +64,10 @@ class Prompt_Injection_Sanitizer {
 	 * Sanitize a string of text that will be embedded in llms output or returned
 	 * from a WebMCP tool.
 	 *
-	 * The text is passed through each pattern in sequence. Only the suspicious
-	 * command-like fragments are removed or replaced; the surrounding readable
-	 * content is preserved. When any pattern actually matched, a plain-language
-	 * note is appended so it is visible that content was removed, rather than
-	 * silently rewriting the text.
+	 * Ignored substrings from {@see FILTER_IGNORED_STRINGS} are masked with
+	 * collision-proof placeholders before patterns run, then restored so only
+	 * those exact spans are exempt. Matching is case-insensitive; the original
+	 * casing from the input is preserved on restore.
 	 *
 	 * HTML entities are decoded first so encoded ChatML markers are visible to
 	 * the patterns. Patterns run both before and after tag stripping so markup
@@ -76,12 +80,14 @@ class Prompt_Injection_Sanitizer {
 	public function sanitize( string $text ): string {
 		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
+		[ $text, $placeholders ] = $this->mask_ignored_strings( $text );
+
 		$matched = false;
 		$text    = $this->apply_patterns( $text, $matched );
 		$text    = wp_strip_all_tags( $text );
 		$text    = $this->apply_patterns( $text, $matched );
+		$text    = $this->restore_ignored_strings( $text, $placeholders );
 
-		// Collapse multiple consecutive blank lines or whitespace runs left by removal.
 		$text = preg_replace( '/\n{3,}/', "\n\n", $text ) ?? $text;
 		$text = preg_replace( '/[ \t]{2,}/', ' ', $text ) ?? $text;
 
@@ -97,6 +103,10 @@ class Prompt_Injection_Sanitizer {
 	/**
 	 * Whether the text matches any injection pattern.
 	 *
+	 * Ignored substrings from {@see FILTER_IGNORED_STRINGS} are removed before
+	 * matching so they do not trigger false positives, while any other
+	 * injection payload in the same text is still detected.
+	 *
 	 * Checks the raw string, an HTML-entity-decoded form, and that decoded
 	 * form with tags stripped, so encoded payloads like `&lt;|system|&gt;`
 	 * and split markup like `Ign<b></b>ore previous instructions` are caught.
@@ -107,9 +117,9 @@ class Prompt_Injection_Sanitizer {
 	public function contains_injection( string $text ): bool {
 		$decoded  = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$variants = [
-			$text,
-			$decoded,
-			wp_strip_all_tags( $decoded ),
+			$this->strip_ignored_strings( $text ),
+			$this->strip_ignored_strings( $decoded ),
+			$this->strip_ignored_strings( wp_strip_all_tags( $decoded ) ),
 		];
 
 		foreach ( self::PATTERNS as [ $pattern ] ) {
@@ -124,6 +134,109 @@ class Prompt_Injection_Sanitizer {
 	}
 
 	/**
+	 * @return list<string> Non-empty unique ignored strings, longest first.
+	 */
+	private function get_ignored_strings(): array {
+		$filtered = apply_filters( self::FILTER_IGNORED_STRINGS, [] );
+
+		if ( ! is_array( $filtered ) ) {
+			return [];
+		}
+
+		$strings = [];
+
+		foreach ( $filtered as $value ) {
+			if ( ! is_string( $value ) || '' === $value ) {
+				continue;
+			}
+
+			$strings[] = $value;
+		}
+
+		$strings = array_values( array_unique( $strings ) );
+
+		usort(
+			$strings,
+			static function ( string $left, string $right ): int {
+				return strlen( $right ) <=> strlen( $left );
+			}
+		);
+
+		return $strings;
+	}
+
+	/**
+	 * Replace ignored substrings with unique placeholders.
+	 *
+	 * Matching is case-insensitive; map values keep the original matched casing.
+	 *
+	 * @return array{0: string, 1: array<string, string>} Masked text and placeholder map.
+	 */
+	private function mask_ignored_strings( string $text ): array {
+		$ignored = $this->get_ignored_strings();
+
+		if ( [] === $ignored || '' === $text ) {
+			return [ $text, [] ];
+		}
+
+		$token = $this->create_placeholder_token( $text );
+		$map   = [];
+		$index = 0;
+
+		foreach ( $ignored as $needle ) {
+			$pattern = '/' . preg_quote( $needle, '/' ) . '/iu';
+
+			$replaced = preg_replace_callback(
+				$pattern,
+				static function ( array $matches ) use ( &$map, &$index, $token ): string {
+					$placeholder          = '⟦ELPIS' . $token . 'N' . $index . '⟧';
+					$map[ $placeholder ] = $matches[0];
+					++$index;
+
+					return $placeholder;
+				},
+				$text
+			);
+
+			if ( null !== $replaced ) {
+				$text = $replaced;
+			}
+		}
+
+		return [ $text, $map ];
+	}
+
+	/**
+	 * @param string                $text         Masked text.
+	 * @param array<string, string> $placeholders Placeholder => original substring.
+	 */
+	private function restore_ignored_strings( string $text, array $placeholders ): string {
+		if ( [] === $placeholders ) {
+			return $text;
+		}
+
+		return strtr( $text, $placeholders );
+	}
+
+	private function strip_ignored_strings( string $text ): string {
+		[ $masked ] = $this->mask_ignored_strings( $text );
+
+		if ( $masked === $text ) {
+			return $text;
+		}
+
+		return (string) preg_replace( '/⟦ELPIS[0-9a-f]+N\d+⟧/u', '', $masked );
+	}
+
+	private function create_placeholder_token( string $text ): string {
+		do {
+			$token = bin2hex( random_bytes( 16 ) );
+		} while ( false !== stripos( $text, $token ) );
+
+		return $token;
+	}
+
+	/**
 	 * Apply every injection pattern to $text, setting $matched when any
 	 * replacement changes the string.
 	 */
@@ -131,7 +244,6 @@ class Prompt_Injection_Sanitizer {
 		foreach ( self::PATTERNS as [ $pattern, $replacement ] ) {
 			$sanitized = preg_replace( $pattern, $replacement, $text );
 
-			// preg_replace returns null on error; keep original if that happens.
 			if ( null === $sanitized ) {
 				continue;
 			}
