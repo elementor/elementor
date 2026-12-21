@@ -368,7 +368,7 @@ abstract class Base {
 	}
 
 	/**
-	 * Whether the "Improved CSS Loading" experiment is active.
+	 * Whether the "Optimized CSS Files" experiment is active.
 	 *
 	 * @since 4.4.0
 	 * @access private

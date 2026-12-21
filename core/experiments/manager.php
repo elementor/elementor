@@ -449,7 +449,7 @@ class Manager extends Base_Object {
 
 		$this->add_feature( [
 			'name' => 'e_optimized_css_files',
-			'title' => esc_html__( 'Improved CSS Loading', 'elementor' ),
+			'title' => esc_html__( 'Optimized CSS Files', 'elementor' ),
 			'tag' => esc_html__( 'Performance', 'elementor' ),
 			'description' => esc_html__( 'Keeps external CSS files available and consistent for sites behind page caching or a CDN.', 'elementor' ),
 			'release_status' => self::RELEASE_STATUS_ALPHA,
