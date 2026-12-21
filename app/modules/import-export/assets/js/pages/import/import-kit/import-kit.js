@@ -82,7 +82,7 @@ export default function ImportKit() {
 			},
 		} );
 
-	const { source, kit_id: kitId } = useQueryParams().getAll();
+	const { source, kit_id: kitId, nonce } = useQueryParams().getAll();
 	const isLoadingKitFromCloud = [ importContext.data.source, source ].includes( KIT_SOURCE_MAP.CLOUD );
 
 	// On load.
@@ -124,9 +124,9 @@ export default function ImportKit() {
 	// Trigger import kit from Cloud Library
 	useEffect( () => {
 		if ( KIT_SOURCE_MAP.CLOUD === source && kitId ) {
-			kitActions.upload( { source, kitId } );
+			kitActions.upload( { source, kitId, kitLibraryNonce: nonce } );
 		}
-	}, [ source, kitId ] );
+	}, [ source, kitId, nonce ] );
 
 	return (
 		<Layout type="import">
