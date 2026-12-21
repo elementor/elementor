@@ -40,9 +40,9 @@ describe( 'useUploadKit Hook', () => {
 		jest.clearAllMocks();
 	} );
 
-	function setupContext( { isUploading = false, file = mockFile } = {} ) {
+	function setupContext( { isUploading = false, file = mockFile, kitUploadParams = null } = {} ) {
 		mockUseImportContext.mockReturnValue( {
-			data: { file },
+			data: { file, kitUploadParams },
 			isUploading,
 			dispatch: mockDispatch,
 		} );
@@ -74,6 +74,37 @@ describe( 'useUploadKit Hook', () => {
 			expect( result.current.error ).toBe( null );
 			expect( mockSendKitImportUploadFile ).toHaveBeenCalledWith( 'Success' );
 		} );
+	} );
+
+	it( 'should send the kit library nonce when uploading a kit from a URL', async () => {
+		// Arrange
+		setupContext( {
+			isUploading: true,
+			file: null,
+			kitUploadParams: {
+				id: 'kit-id',
+				source: 'kit-library',
+				fileUrl: 'https://example.com/kit.zip',
+				nonce: 'kit-library-nonce',
+			},
+		} );
+		mockFetch.mockResolvedValueOnce( {
+			ok: true,
+			json: jest.fn().mockResolvedValue( { data: {} } ),
+		} );
+
+		// Act
+		renderHook( () => useUploadKit() );
+
+		// Assert
+		await waitFor( () => {
+			expect( mockFetch ).toHaveBeenCalled();
+		} );
+		const requestBody = JSON.parse( mockFetch.mock.calls[ 0 ][ 1 ].body );
+		expect( requestBody ).toEqual( expect.objectContaining( {
+			file_url: 'https://example.com/kit.zip',
+			e_kit_library_nonce: 'kit-library-nonce',
+		} ) );
 	} );
 
 	it( 'should set error state on failed upload (non-OK response)', async () => {
