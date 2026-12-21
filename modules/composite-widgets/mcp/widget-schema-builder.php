@@ -31,6 +31,7 @@ class Widget_Schema_Builder {
 			'source' => $definition['source'],
 			'version' => $definition['version'],
 			'archived' => ! empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] ),
+			'stage' => Widgets_Definitions_Registry::get_stage( $definition ),
 			'insertable' => Module::can_insert( $definition ),
 			'parts' => $parts,
 			'fields' => self::build_fields( $definition['general'] ?? [], $parts ),

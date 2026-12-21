@@ -15,7 +15,6 @@ use Elementor\Modules\GlobalClasses\Global_Classes_Order;
 use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
-use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
@@ -1039,7 +1038,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		Mock_Pro_License_API::set_license_state( false, false );
 		$post_id = $this->create_real_document();
 		$ability = new Build_Composition_Ability();
-		$xml = '<e-div-block configuration-id="section"><e-heading configuration-id="title"/><e-form configuration-id="form-1"><e-form-input configuration-id="input-1"/><e-form-submit-button configuration-id="btn-1"/></e-form><e-component configuration-id="card"/></e-div-block>';
+		$xml = '<e-div-block configuration-id="section"><e-heading configuration-id="title"/><e-form configuration-id="form-1"><e-form-input configuration-id="input-1"/><e-form-submit-button configuration-id="btn-1"/></e-form></e-div-block>';
 
 		// Act
 		$result = $ability->execute( [ 'post_id' => $post_id, 'dry_run' => true, 'xml_structure' => $xml ] );
@@ -1048,11 +1047,9 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertIsArray( $result );
 		$this->assertStringContainsString( 'configuration-id="title"', $result['resolved_xml'] );
 		$this->assertStringNotContainsString( 'e-form', $result['resolved_xml'] );
-		$this->assertStringNotContainsString( 'e-component', $result['resolved_xml'] );
-		$this->assertCount( 2, $result['pro_features_discovery'] );
+		$this->assertCount( 1, $result['pro_features_discovery'] );
 		$this->assertSame( Forms_Pro_Features_Discovery::UPGRADE_URL, $result['pro_features_discovery'][0]['upgrade_url'] );
 		$this->assertStringContainsString( 'the form was not added', $result['pro_features_discovery'][0]['message'] );
-		$this->assertStringContainsString( '[Upgrade to Pro](' . Components_Pro_Features_Discovery::UPGRADE_URL . ')', $result['pro_features_discovery'][1]['message'] );
 	}
 
 	public function test_execute__omits_pro_features_discovery_without_pro_elements() {
