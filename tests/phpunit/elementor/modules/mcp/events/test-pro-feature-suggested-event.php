@@ -11,6 +11,7 @@ use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Site_Parts_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Events\Mcp_Event_Dispatcher;
 use Elementor\Modules\Mcp\Events\Pro_Feature_Suggestion_Tracker;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 use Elementor\Utils;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -31,6 +32,10 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function setUp(): void {
 		parent::setUp();
+
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP requires the WordPress Abilities API (WordPress 6.9+).' );
+		}
 
 		if ( Utils::has_pro() ) {
 			$this->markTestSkipped( 'Requires Elementor Pro to be inactive.' );
