@@ -15,7 +15,7 @@ Build WordPress sites visually or with AI. Atomic Editor, design systems, MCP fo
 
 https://www.youtube.com/watch?v=ROEC0CPRO3w
 
-= **THE #1 NO CODE DRAG & DROP WORDPRESS WEBSITE BUILDER POWERING 25M+ WEBSITES, NOW WITH AGENTIC AI.** =
+= THE #1 NO CODE DRAG & DROP WORDPRESS WEBSITE BUILDER POWERING 25M+ WEBSITES, NOW WITH AGENTIC AI. =
 
 Elementor is a visual and AI website builder for WordPress that empowers professional web creators, designers, developers, agencies and businesses to build, optimize and manage agent-ready websites designed to be discovered, understood and interacted with by AI agents.
 

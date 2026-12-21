@@ -11,7 +11,7 @@
 		"version": {
 			"type": "integer",
 			"minimum": 1,
-			"description": "Bumped by the author when parts or fields change in a way that matters. Every instance records the version it was dropped from."
+			"description": "Informational: every instance records the version it was dropped from, and nothing branches on it. Part, slot, repeater, preset, option and setting ids are permanent, so a released definition only adds; a breaking change ships under a new widget id."
 		},
 		"source": {
 			"type": "string",
@@ -34,21 +34,7 @@
 			}
 		},
 		"style": { "$ref": "#/definitions/style" },
-		"settings": { "$ref": "#/definitions/settings" },
-		"part_renames": {
-			"type": "object",
-			"description": "Per older instance version, a map of old part name to new part name, so the panel still finds atoms in copies dropped from that version.",
-			"patternProperties": {
-				"^[1-9][0-9]*$": {
-					"type": "object",
-					"patternProperties": {
-						"^[a-z][a-z0-9_]*$": { "$ref": "#/definitions/partName" }
-					},
-					"additionalProperties": false
-				}
-			},
-			"additionalProperties": false
-		}
+		"settings": { "$ref": "#/definitions/settings" }
 	},
 	"definitions": {
 		"nonEmptyString": {
