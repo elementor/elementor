@@ -43,6 +43,11 @@ class Upload extends Base_Route {
 				$file_url = $this->format_url( $file_url );
 			}
 
+			$is_remote_import = $is_import_from_library || ! empty( $source );
+			if ( $is_remote_import && ! wp_verify_nonce( $request->get_param( 'e_kit_library_nonce' ), 'kit-library-import' ) ) {
+				return Response::error( 'invalid_kit_library_nonce', 'Invalid kit library nonce.', [], \WP_Http::FORBIDDEN );
+			}
+
 			if ( $is_import_from_library ) {
 				if ( ! filter_var( $file_url, FILTER_VALIDATE_URL ) || 0 !== strpos( $file_url, 'http' ) ) {
 					return Response::error( ImportExportCustomizationModule::KIT_LIBRARY_ERROR_KEY, 'Invalid kit library URL.' );
@@ -178,6 +183,11 @@ class Upload extends Base_Route {
 
 					return filter_var( $this->format_url( $value ), FILTER_VALIDATE_URL );
 				},
+			],
+			'e_kit_library_nonce' => [
+				'type' => 'string',
+				'description' => 'Kit library nonce, required when file_url or source is set',
+				'required' => false,
 			],
 			'kit_id' => [
 				'type' => 'string',
