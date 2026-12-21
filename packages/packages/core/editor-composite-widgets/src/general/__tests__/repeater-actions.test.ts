@@ -8,10 +8,14 @@ import {
 
 import { WIDGET_STRUCTURE_ORIGIN } from '../../closed-structure/widget-structure-origin';
 import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeaterItems } from '../repeater-actions';
+import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import {
 	cleanupRepeaterFixture,
 	FEATURES_REPEATER,
 	type RepeaterFixture,
+	REPEATER_DEFINITION,
+	REPEATER_WIDGET_ID,
+	removePartFromItems,
 	setupRepeaterFixture,
 } from './repeater-fixture';
 
@@ -36,6 +40,28 @@ describe( 'repeater actions', () => {
 	afterEach( () => {
 		cleanupRepeaterFixture();
 		jest.clearAllMocks();
+	} );
+
+	it( 'should omit disabled list-level removable parts when adding an item', () => {
+		// Arrange
+		const repeater = {
+			...FEATURES_REPEATER,
+			list_fields: [ { label: 'List icon', target: { part: 'feature_icon', prop: 'svg' }, removable: true } ],
+		};
+
+		setCompositeWidgetDefinitions( {
+			[ REPEATER_WIDGET_ID ]: { ...REPEATER_DEFINITION, general: [ repeater ] },
+		} );
+		removePartFromItems( fixture, 'feature_icon' );
+
+		// Act
+		addRepeaterItem( { rootId: fixture.root.id, repeater } );
+
+		// Assert
+		const [ { elements } ] = jest.mocked( createElements ).mock.calls[ 0 ];
+		const item = elements[ 0 ].model as V1ElementData;
+
+		expect( item.elements?.map( ( { part } ) => part ) ).toEqual( [ 'feature_text' ] );
 	} );
 
 	it( 'should add the prototype after the last item, with new ids and locked parts', () => {

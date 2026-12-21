@@ -13,6 +13,7 @@ import {
 import { WIDGET_STRUCTURE_ORIGIN } from '../closed-structure/widget-structure-origin';
 import { prepareRepeaterItemForInsert } from '../prepare-widget-template-for-insert';
 import { type CompositeWidgetRepeater } from '../types';
+import { getDisabledListLevelRemovableParts, omitPartsFromElementTree } from './repeater-list-parts';
 import { getRepeaterContainer, getRepeaterItemElements } from './use-repeater-items';
 
 type RepeaterActionArgs = {
@@ -32,13 +33,19 @@ export function addRepeaterItem( { rootId, repeater }: RepeaterActionArgs ) {
 		return;
 	}
 
+	const disabledListParts = getDisabledListLevelRemovableParts( rootId, repeater );
+	const model =
+		disabledListParts.length > 0
+			? omitPartsFromElementTree( prepareRepeaterItemForInsert( repeater.prototype ), new Set( disabledListParts ) )
+			: prepareRepeaterItemForInsert( repeater.prototype );
+
 	createElements( {
 		title: getElementLabel( rootId ),
 		origin: WIDGET_STRUCTURE_ORIGIN,
 		elements: [
 			{
 				container,
-				model: prepareRepeaterItemForInsert( repeater.prototype ) as CreateElementParams[ 'model' ],
+				model: model as CreateElementParams[ 'model' ],
 				options: { at: getIndexAfterLastItem( container, getRepeaterItemElements( root, repeater ) ) },
 			},
 		],

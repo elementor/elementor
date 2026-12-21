@@ -19,6 +19,7 @@ import {
 	FEATURES_REPEATER,
 	ITEM_TITLES,
 	removePartFromItems,
+	removeRepeaterContainer,
 	REPEATER_DEFINITION,
 	REPEATER_WIDGET_ID,
 	type RepeaterFixture,
@@ -152,6 +153,19 @@ describe( '<WidgetRepeaterSection />', () => {
 		expect( addRepeaterItem ).toHaveBeenCalledWith(
 			expect.objectContaining( { rootId: fixture.root.id, repeater: FEATURES_REPEATER } )
 		);
+	} );
+
+	it( 'should disable add, duplicate, and remove when the repeater container part is missing', () => {
+		// Arrange
+		removeRepeaterContainer( fixture );
+
+		// Act
+		renderSection();
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Add item' } ) ).toBeDisabled();
+		expect( screen.queryByLabelText( 'Duplicate' ) ).not.toBeInTheDocument();
+		expect( screen.queryByLabelText( 'Remove' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'should hide remove at the minimum and disable add and duplicate at the maximum', () => {

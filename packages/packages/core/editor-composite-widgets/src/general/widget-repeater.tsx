@@ -12,6 +12,7 @@ import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeat
 import { type RepeaterItemValue, useRepeaterItems } from './use-repeater-items';
 import { useWidgetPartElements } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
+import { usePartEnabled } from './part-toggle';
 import { WidgetPartToggle } from './widget-part-toggle';
 
 type Props = {
@@ -38,6 +39,7 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 	const min = repeater.min ?? DEFAULT_MIN_ITEMS;
 	const maxItemsMessage = getMaxItemsMessage( repeater, items.length );
 	const isAtMax = undefined !== maxItemsMessage;
+	const isContainerEnabled = usePartEnabled( rootId, repeater.container );
 	const actionArgs = { rootId, repeater };
 
 	const setValues = (
@@ -71,9 +73,9 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 				values={ items }
 				setValues={ setValues }
 				showToggle={ false }
-				showRemove={ items.length > min }
-				showDuplicate={ ! isAtMax }
-				disableAddItemButton={ isAtMax }
+				showRemove={ isContainerEnabled && items.length > min }
+				showDuplicate={ isContainerEnabled && ! isAtMax }
+				disableAddItemButton={ isAtMax || ! isContainerEnabled }
 				addButtonInfotipContent={ maxItemsMessage }
 				adornment={ () => null }
 				itemSettings={ {

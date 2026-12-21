@@ -2,6 +2,8 @@ import { createMockElement } from 'test-utils';
 import { type V1Element } from '@elementor/editor-elements';
 
 import { findWidgetPart, findWidgetPartIds, findWidgetParts } from '../find-widget-part';
+import { FEATURES_REPEATER } from './repeater-fixture';
+import { getRepeaterItemElements, getRepeaterItemIds } from '../use-repeater-items';
 import { cleanupRepeaterFixture, type RepeaterFixture, setupRepeaterFixture } from './repeater-fixture';
 
 type V1Model = V1Element[ 'model' ];
@@ -57,5 +59,21 @@ describe( 'repeated part lookups', () => {
 
 		// Assert
 		expect( text?.id ).toBe( fixture.texts[ 1 ].id );
+	} );
+
+	it( 'should list repeater item ids from the model before item views mount', () => {
+		// Arrange
+		const restoredItem = createMockElement( {
+			model: { id: 'feature-restored', elType: 'e-flexbox', part: 'feature' },
+		} );
+		( fixture.features.model.get( 'elements' ) as unknown as V1Model[] ).push( restoredItem.model );
+
+		// Act
+		const itemIds = getRepeaterItemIds( fixture.root, FEATURES_REPEATER );
+		const mountedItemIds = getRepeaterItemElements( fixture.root, FEATURES_REPEATER ).map( ( { id } ) => id );
+
+		// Assert
+		expect( itemIds ).toEqual( [ ...fixture.items.map( ( { id } ) => id ), 'feature-restored' ] );
+		expect( mountedItemIds ).toEqual( fixture.items.map( ( { id } ) => id ) );
 	} );
 } );
