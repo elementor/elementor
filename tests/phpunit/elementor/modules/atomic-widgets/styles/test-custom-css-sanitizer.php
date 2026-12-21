@@ -150,6 +150,28 @@ CSS;
 		$this->assertSame( $css, Utils::decode_string( $result ) );
 	}
 
+	public function test_sanitize_encoded__returns_null_for_unclosed_block(): void {
+		// Arrange.
+		$encoded = Utils::encode_string( '@media(--mobile) { font-size: 20px;' );
+
+		// Act.
+		$result = $this->sanitizer->sanitize_encoded( $encoded );
+
+		// Assert.
+		$this->assertNull( $result );
+	}
+
+	public function test_sanitize__keeps_braces_inside_strings(): void {
+		// Arrange.
+		$css = 'content: "{";';
+
+		// Act.
+		$result = $this->sanitizer->sanitize( $css );
+
+		// Assert.
+		$this->assertSame( $css, $result );
+	}
+
 	public function test_sanitize_encoded__returns_null_for_invalid_base64(): void {
 		// Arrange.
 		$invalid_encoded = '!!!not-base64!!!';
