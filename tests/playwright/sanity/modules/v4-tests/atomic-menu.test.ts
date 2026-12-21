@@ -544,18 +544,10 @@ test.describe( 'Atomic Menu @atomic-widgets', () => {
 
 		// Assert — panel scrolls to reveal the last item while page stays pinned
 		await expect.poll( () => editor.page.evaluate( () => ( {
-			scrollTop: Math.round( ( document.querySelector( 'nav.e-menu > ul' ) as HTMLElement ).scrollTop ),
-			lastBottom: Math.round( ( document.querySelector( 'nav.e-menu > ul > li:last-child' ) as HTMLElement ).getBoundingClientRect().bottom ),
+			scrolled: ( document.querySelector( 'nav.e-menu > ul' ) as HTMLElement ).scrollTop > 0,
+			lastVisible: Math.round( ( document.querySelector( 'nav.e-menu > ul > li:last-child' ) as HTMLElement ).getBoundingClientRect().bottom ) <= 500,
 			pageY: Math.round( window.scrollY ),
-		} ) ) ).toEqual( expect.objectContaining( { pageY: 0 } ) );
-
-		const afterWheel = await editor.page.evaluate( () => ( {
-			scrollTop: Math.round( ( document.querySelector( 'nav.e-menu > ul' ) as HTMLElement ).scrollTop ),
-			lastBottom: Math.round( ( document.querySelector( 'nav.e-menu > ul > li:last-child' ) as HTMLElement ).getBoundingClientRect().bottom ),
-		} ) );
-
-		expect( afterWheel.scrollTop ).toBeGreaterThan( 0 );
-		expect( afterWheel.lastBottom ).toBeLessThanOrEqual( 500 );
+		} ) ) ).toEqual( { scrolled: true, lastVisible: true, pageY: 0 } );
 
 		// Act — resize shorter while open
 		await editor.page.setViewportSize( { width: 700, height: 320 } );
