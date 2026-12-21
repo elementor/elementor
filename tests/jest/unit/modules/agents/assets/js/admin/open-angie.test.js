@@ -217,6 +217,7 @@ describe( 'openAngieWithPrompt', () => {
 
 		// Assert
 		expect( mockSdk.loadSidebarV2.mock.calls[ 0 ][ 0 ].widgetConfig ).toEqual( {
+			brandName: 'AI',
 			localServers: { skipLoading: true },
 			promptLibrary: { enabled: false },
 			modeSwitcher: { default: 'agent', enabled: false },

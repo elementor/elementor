@@ -180,6 +180,7 @@ describe( 'editor angie host', () => {
 				},
 			},
 			widgetConfig: {
+				brandName: 'AI',
 				localServers: {
 					skipLoading: true,
 				},
