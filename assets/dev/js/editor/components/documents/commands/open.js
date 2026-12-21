@@ -4,7 +4,7 @@ export class Open extends $e.modules.CommandBase {
 	}
 
 	apply( args ) {
-		const { id, selector, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false } = args,
+		const { id, selector, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false, showRequestError = true } = args,
 			currentDocument = elementor.documents.getCurrent();
 
 		// Already opened.
@@ -26,7 +26,7 @@ export class Open extends $e.modules.CommandBase {
 			elementor.documents.invalidateCache();
 		}
 
-		return elementor.documents.request( id )
+		return this.request( id, showRequestError )
 			.then( ( config ) => {
 				elementorCommon.elements.$body.addClass( `elementor-editor-${ config.type }` );
 
@@ -39,6 +39,15 @@ export class Open extends $e.modules.CommandBase {
 					elementor.$previewContents.find( `.elementor-${ id }` ).removeClass( 'loading' );
 				}
 			} );
+	}
+
+	request( id, showRequestError ) {
+		if ( showRequestError ) {
+			return elementor.documents.request( id );
+		}
+
+		// Same request and cache, without the default error `alert()`, for callers that tell the user themselves.
+		return elementorCommon.ajax.load( { ...elementor.documents.getRequestArgs( id ), error: () => {} }, true );
 	}
 }
 
