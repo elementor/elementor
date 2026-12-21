@@ -60,3 +60,16 @@
 		}
 	}
 }
+
+// Back sits on its own row below the footer so it never shifts the primary action, Skip, footnote or notice.
+.e-onboarding__footer-back {
+	display: flex;
+	align-items: center;
+	margin-block-start: 16px;
+}
+
+@media screen and (max-width: 768px) {
+	.e-onboarding__footer-back {
+		justify-content: center;
+	}
+}

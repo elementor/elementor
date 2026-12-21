@@ -500,6 +500,11 @@ body:has(#editor-one-top-bar > *) {
 		}
 	}
 
+	#wpcontent #wpbody-content #wpfooter {
+		position: relative;
+		margin-block-start: auto;
+	}
+
 	#editor-one-secondary-bar {
 		order: -1;
 		position: sticky;

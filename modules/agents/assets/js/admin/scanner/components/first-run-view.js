@@ -5,6 +5,7 @@ import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { TARGET_LOCATION_HERO, TARGET_NAME_CHECK_MY_SITE } from '../../analytics/agent-ready-events';
 import { SCANNER_COLORS, SCANNER_LAYOUT } from '../scanner-constants';
 import { getMockScanResult } from '../scanner-mock-data';
 import { getBaseScore, getVisibleChecks } from '../scanner-score';
@@ -156,7 +157,7 @@ export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, 
 				<Button
 					variant="contained"
 					size="large"
-					onClick={ onStart }
+					onClick={ () => onStart( { targetName: TARGET_NAME_CHECK_MY_SITE, targetLocation: TARGET_LOCATION_HERO } ) }
 					disabled={ isCoolingDown }
 				>
 					{ isCoolingDown ? nextScanLabel : __( 'Check my site', 'elementor' ) }

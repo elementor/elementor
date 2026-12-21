@@ -1,20 +1,18 @@
 import * as React from 'react';
 import { PopoverBody, PopoverHeader } from '@elementor/editor-ui';
 import { ArrowsSortIcon } from '@elementor/icons';
-import { bindPopover, bindToggle, Divider, Popover, ToggleButton, Tooltip, usePopupState } from '@elementor/ui';
+import { Divider, Popover, ToggleButton, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useSiteContentSectionToolbar } from '../../contexts/site-content-section-toolbar';
+import { useToolbarMenuPopover } from '../../hooks/use-toolbar-menu-popover';
 import { hasActiveSiteContentSort, SITE_CONTENT_SORT_POPOVER_WIDTH_PX } from '../../site-content-sort';
 import ContentPanelClearFiltersButton from './content-panel-clear-filters-button';
 import ContentPanelSortList from './content-panel-sort-list';
 
 export default function ContentPanelSort() {
 	const { clearSiteContentSort, siteContentSort } = useSiteContentSectionToolbar();
-	const popupState = usePopupState( {
-		variant: 'popover',
-		disableAutoFocus: true,
-	} );
+	const { isOpenedWithKeyboard, popoverProps, popupState, toggleProps } = useToolbarMenuPopover();
 
 	const hasActiveSort = hasActiveSiteContentSort( siteContentSort );
 
@@ -26,7 +24,7 @@ export default function ContentPanelSort() {
 					selected={ popupState.isOpen || hasActiveSort }
 					size="tiny"
 					value="sort"
-					{ ...bindToggle( popupState ) }
+					{ ...toggleProps }
 				>
 					<ArrowsSortIcon fontSize="tiny" />
 				</ToggleButton>
@@ -43,7 +41,7 @@ export default function ContentPanelSort() {
 					horizontal: -21,
 					vertical: 'top',
 				} }
-				{ ...bindPopover( popupState ) }
+				{ ...popoverProps }
 			>
 				<PopoverHeader
 					actions={
@@ -64,7 +62,7 @@ export default function ContentPanelSort() {
 				/>
 				<Divider sx={ { borderWidth: '1px 0 0 0' } } />
 				<PopoverBody height="auto" width={ SITE_CONTENT_SORT_POPOVER_WIDTH_PX }>
-					<ContentPanelSortList />
+					<ContentPanelSortList autoFocusItem={ isOpenedWithKeyboard } />
 				</PopoverBody>
 			</Popover>
 		</>

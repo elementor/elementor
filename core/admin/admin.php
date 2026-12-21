@@ -131,6 +131,20 @@ class Admin extends App {
 
 		$this->register_packages();
 
+		// BC shim for Elementor Pro < 4.5 (`custom-code-metabox` depends on `elementor-ai-admin` and reads `window.__UNSTABLE__elementorAI.App`). Remove in Core 4.7.
+		wp_register_script(
+			'elementor-ai-admin',
+			false,
+			[],
+			ELEMENTOR_VERSION,
+			true
+		);
+
+		wp_add_inline_script(
+			'elementor-ai-admin',
+			'window.__UNSTABLE__elementorAI = window.__UNSTABLE__elementorAI || { App: function() { return null; } };'
+		);
+
 		wp_register_script(
 			'elementor-admin',
 			$this->get_js_assets_url( 'admin' ),

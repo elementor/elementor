@@ -211,6 +211,24 @@ describe( 'toScanResult', () => {
 		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true } );
 	} );
 
+	it( 'ignores the casing of check statuses in the commerce stage', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'Neutral', scorable: false },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'NA', scorable: false },
+				{ id: 'mpp-support', label: 'MPP', layer: 'payments', status: 'PASS', scorable: false },
+			],
+		};
+
+		// Act
+		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
+
+		// Assert
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 1, total: 1 } );
+	} );
+
 	it( 'counts passed over scorable checks per task, regardless of layer', () => {
 		// Arrange
 		const report = {

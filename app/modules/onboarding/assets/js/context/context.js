@@ -10,6 +10,7 @@ export function ContextProvider( props ) {
 			isLibraryConnected: onboardingConfig.isLibraryConnected,
 			isHelloThemeInstalled: onboardingConfig.helloInstalled,
 			isHelloThemeActivated: onboardingConfig.helloActivated,
+			helloInstalledInSession: false,
 			siteName: onboardingConfig.siteName,
 			siteLogo: onboardingConfig.siteLogo,
 			proNotice: '',
@@ -18,6 +19,7 @@ export function ContextProvider( props ) {
 			steps: {
 				account: false,
 				hello: false,
+				choosePath: false,
 				chooseFeatures: false,
 				siteName: false,
 				siteLogo: false,

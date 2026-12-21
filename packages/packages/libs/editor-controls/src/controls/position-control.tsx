@@ -6,7 +6,7 @@ import { Grid, Select, type SelectChangeEvent } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { PropKeyProvider, PropProvider, useBoundProp } from '../bound-prop-context';
-import { ControlFormLabel } from '../components/control-form-label';
+import { ControlLabel } from '../components/control-label';
 import { getSelectRenderValue } from './select-control';
 import { SizeControl } from './size-control';
 
@@ -58,7 +58,7 @@ export const PositionControl = () => {
 			<Grid item xs={ 12 }>
 				<Grid container gap={ 2 } alignItems="center" flexWrap="nowrap">
 					<Grid item xs={ 6 }>
-						<ControlFormLabel>{ __( 'Object position', 'elementor' ) }</ControlFormLabel>
+						<ControlLabel>{ __( 'Object position', 'elementor' ) }</ControlLabel>
 					</Grid>
 					<Grid item xs={ 6 } sx={ { overflow: 'hidden' } }>
 						<Select

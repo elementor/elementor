@@ -4,6 +4,8 @@ import {
 	getEventQueue,
 	STORAGE_KEY,
 } from './event-queue.js';
+import { getFlowVariant } from '../flow-config.js';
+import { getString, ONBOARDING_STORAGE_KEYS, setString } from './storage-manager.js';
 import {
 	createCoreOnboardingPayload,
 	createEditorPayload,
@@ -12,7 +14,6 @@ import {
 
 export const ONBOARDING_EVENTS_MAP = {
 	...ONBOARDING_EVENTS,
-	SESSION_REPLAY_START: ONBOARDING_EVENTS.SESSION_REPLAY_START,
 };
 
 export const ONBOARDING_STEP_NAMES = {
@@ -112,7 +113,25 @@ function flushQueueInternal() {
 	}
 }
 
-export function dispatch( eventName, payload = {} ) {
+export function resolveFlowVariant() {
+	try {
+		if ( globalThis.elementorAppConfig?.onboarding ) {
+			const variant = getFlowVariant();
+
+			if ( variant !== getString( ONBOARDING_STORAGE_KEYS.FLOW_VARIANT ) ) {
+				setString( ONBOARDING_STORAGE_KEYS.FLOW_VARIANT, variant );
+			}
+
+			return variant;
+		}
+
+		return getString( ONBOARDING_STORAGE_KEYS.FLOW_VARIANT ) || getFlowVariant();
+	} catch ( error ) {
+		return getFlowVariant();
+	}
+}
+
+export function dispatch( eventName, payload = {}, options = {} ) {
 	if ( ! isEventsManagerAvailable() ) {
 		return false;
 	}
@@ -126,15 +145,19 @@ export function dispatch( eventName, payload = {} ) {
 	}
 
 	try {
-		elementorCommon.eventsManager.dispatchEvent( eventName, payload );
+		elementorCommon.eventsManager.dispatchEvent( eventName, payload, options );
 		return true;
 	} catch ( error ) {
 		return false;
 	}
 }
 
-export function trackEvent( eventName, payload, dedupeKey = null ) {
-	const fullPayload = payload.window_name ? payload : createCoreOnboardingPayload( payload );
+export function trackEvent( eventName, payload, dedupeKey = null, options = {} ) {
+	const basePayload = payload.window_name ? payload : createCoreOnboardingPayload( payload );
+	const fullPayload = {
+		...basePayload,
+		flow_variant: basePayload.flow_variant ?? resolveFlowVariant(),
+	};
 
 	if ( ! canSendEvents() ) {
 		enqueueEvent( eventName, fullPayload, dedupeKey );
@@ -152,7 +175,7 @@ export function trackEvent( eventName, payload, dedupeKey = null ) {
 	let dispatchResult = false;
 
 	initializeAndEnableTracking( () => {
-		dispatchResult = dispatch( eventName, fullPayload );
+		dispatchResult = dispatch( eventName, fullPayload, options );
 	} );
 
 	return dispatchResult;

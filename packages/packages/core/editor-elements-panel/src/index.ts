@@ -1,4 +1,10 @@
 export { init } from './init';
+export {
+	getRegisteredElementTiles,
+	registerElementTiles,
+	useRegisteredElementTiles,
+	type RegisteredElementTile,
+} from './element-tiles';
 export { injectTab } from './inject-tab';
 export { getTab, registerTab } from './tabs';
 export {
@@ -17,4 +23,12 @@ export {
 	useElementsPanelSelection,
 	type ElementsPanelSelection,
 } from './elements-panel-selection';
+export {
+	clearElementsPanelRestoreTab,
+	consumeElementsPanelRestoreTab,
+	getPublishedElementsPanelTab,
+	publishElementsPanelTab,
+	setElementsPanelRestoreTab,
+	type ElementsPanelTab,
+} from './elements-panel-tab';
 export { useIsLegacyElementsPanelSelected, useOnSwitchToLegacyElementsPanel } from './legacy-mode';

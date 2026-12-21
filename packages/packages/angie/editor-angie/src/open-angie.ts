@@ -1,4 +1,3 @@
-import { setAngieInteractionMode } from '@elementor/editor-angie-sdk';
 import type {
 	OpenAngieCommonProperties,
 	OpenAngiePluginProperties,
@@ -7,11 +6,28 @@ import type {
 } from '@elementor/editor-mcp';
 
 import { bootAngieSdk, EDITOR_ANGIE_APP_ID } from './boot-angie-sdk';
+import { getAngieState } from './is-angie-enabled';
 import { openInstalledAngieSidebar } from './open-installed-angie';
 
 export type { OpenAngieCommonProperties, OpenAngiePluginProperties, OpenAngieRequest, OpenAngieSdkProperties };
 
 let openPanel = () => {};
+let pendingConsentRequest: OpenAngieRequest | null = null;
+
+export const consumePendingConsentRequest = (): OpenAngieRequest | null => {
+	const request = pendingConsentRequest;
+	pendingConsentRequest = null;
+
+	return request;
+};
+
+export const clearPendingConsentRequest = (): void => {
+	pendingConsentRequest = null;
+};
+
+export const resetPendingConsentRequestForTests = (): void => {
+	pendingConsentRequest = null;
+};
 
 export const registerAngiePanelOpener = ( opener: () => void ) => {
 	openPanel = opener;
@@ -22,8 +38,6 @@ export const resetAngiePanelOpenerForTests = () => {
 };
 
 const sendRequestToPlugin = ( request: OpenAngieRequest ): void => {
-	setAngieInteractionMode( request.mode );
-
 	if ( ! request.prompt ) {
 		return;
 	}
@@ -40,8 +54,6 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
 	// or the first `triggerAngie()` during startup throws "Angie is not ready".
 	await sdk.waitForReady();
 
-	setAngieInteractionMode( request.mode );
-
 	await sdk.triggerAngie( {
 		prompt: request.prompt,
 		context: request.sdk?.context ?? { source: EDITOR_ANGIE_APP_ID },
@@ -54,11 +66,29 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
  * The Angie plugin wins when it is active or its sidebar is already on the page.
  * Otherwise the Core SDK opens in the docked panel.
  *
- * @param request - Shared prompt and mode, plus host-specific `sdk` or `plugin` fields.
+ * @param request - Shared prompt, plus host-specific `sdk` or `plugin` fields.
  */
 export const openAngie = async ( request: OpenAngieRequest ): Promise< void > => {
 	if ( openInstalledAngieSidebar() ) {
 		sendRequestToPlugin( request );
+		return;
+	}
+
+	if ( getAngieState() === 'hidden' ) {
+		return;
+	}
+
+	if ( getAngieState() === 'promo' ) {
+		if ( ! pendingConsentRequest ) {
+			pendingConsentRequest = request;
+		}
+		openPanel();
+		return;
+	}
+
+	if ( window.elementorEditorAngie?.isConnected === false ) {
+		pendingConsentRequest = request;
+		openPanel();
 		return;
 	}
 

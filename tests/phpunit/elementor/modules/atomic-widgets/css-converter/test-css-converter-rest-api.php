@@ -1181,6 +1181,84 @@ class Test_Css_Converter_Rest_Api extends Elementor_Test_Base {
 		$this->assertSame( 'background-clip: banana;', $data['el-1']['customCss'] );
 	}
 
+	public function test_post__webkit_background_clip_fills_the_background_clip_field() {
+		// Arrange.
+		$this->act_as_admin();
+
+		$request = new \WP_REST_Request( 'POST', '/elementor/v1/css-to-atomic' );
+		$request->set_param( 'blocks', [ 'el-1' => [ '-webkit-background-clip' => 'text' ] ] );
+
+		// Act.
+		$data = $this->get_data( $request );
+
+		// Assert.
+		$prop_value = $data['el-1']['props']['background'];
+
+		$this->assertEquals( [ '$$type' => 'string', 'value' => 'text' ], $prop_value['value']['clip'] );
+		$this->assertTrue( Style_Schema::get_style_schema()['background']->validate( $prop_value ) );
+		$this->assertSame( '', $data['el-1']['customCss'] );
+	}
+
+	public function test_post__keeps_sizing_keywords_and_max_width_none_as_custom_sizes() {
+		// Arrange.
+		$this->act_as_admin();
+
+		$request = new \WP_REST_Request( 'POST', '/elementor/v1/css-to-atomic' );
+		$request->set_param( 'blocks', [
+			'el-1' => [
+				'width' => 'fit-content',
+				'min-height' => 'min-content',
+				'max-width' => 'none',
+			],
+		] );
+
+		// Act.
+		$data = $this->get_data( $request );
+
+		// Assert.
+		$props = $data['el-1']['props'];
+
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 'fit-content', 'unit' => 'custom' ] ], $props['width'] );
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 'min-content', 'unit' => 'custom' ] ], $props['min-height'] );
+		$this->assertSame( [ '$$type' => 'size', 'value' => [ 'size' => 'none', 'unit' => 'custom' ] ], $props['max-width'] );
+		$this->assertSame( '', $data['el-1']['customCss'] );
+	}
+
+	public function test_post__routes_none_on_width_to_custom_css() {
+		// Arrange.
+		$this->act_as_admin();
+
+		$request = new \WP_REST_Request( 'POST', '/elementor/v1/css-to-atomic' );
+		$request->set_param( 'blocks', [ 'el-1' => [ 'width' => 'none' ] ] );
+
+		// Act.
+		$data = $this->get_data( $request );
+
+		// Assert: `none` is not a valid width, so it is not stored as a size.
+		$this->assertEmpty( $data['el-1']['props'] );
+		$this->assertSame( 'width: none;', $data['el-1']['customCss'] );
+	}
+
+	public function test_post__converts_side_direction_gradient_to_an_angle() {
+		// Arrange.
+		$this->act_as_admin();
+
+		$request = new \WP_REST_Request( 'POST', '/elementor/v1/css-to-atomic' );
+		$request->set_param( 'blocks', [ 'el-1' => [ 'background-image' => 'linear-gradient(to right, #ffffff, #000000)' ] ] );
+
+		// Act.
+		$data = $this->get_data( $request );
+
+		// Assert.
+		$prop_value = $data['el-1']['props']['background'];
+		$gradient = $prop_value['value']['background-overlay']['value'][0];
+
+		$this->assertSame( 'background-gradient-overlay', $gradient['$$type'] );
+		$this->assertEquals( 90, $gradient['value']['angle']['value'] );
+		$this->assertTrue( Style_Schema::get_style_schema()['background']->validate( $prop_value ) );
+		$this->assertSame( '', $data['el-1']['customCss'] );
+	}
+
 	public function test_post__background_shorthand_color_only_sets_background_color_field() {
 		// Arrange.
 		$this->act_as_admin();

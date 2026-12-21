@@ -1,20 +1,18 @@
 import * as React from 'react';
 import { PopoverBody, PopoverHeader } from '@elementor/editor-ui';
 import { FilterIcon } from '@elementor/icons';
-import { bindPopover, bindToggle, Divider, Popover, ToggleButton, Tooltip, usePopupState } from '@elementor/ui';
+import { Divider, Popover, ToggleButton, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useSiteContentPanelSectionsFilter } from '../../contexts/site-content-panel-sections-filter';
+import { useToolbarMenuPopover } from '../../hooks/use-toolbar-menu-popover';
 import { SITE_CONTENT_PANEL_SECTIONS_FILTER_POPOVER_WIDTH_PX } from '../../site-content-panel-sections';
 import ContentPanelClearFiltersButton from './content-panel-clear-filters-button';
 import ContentPanelSectionsFilterList from './content-panel-sections-filter-list';
 
 export default function ContentPanelSectionsFilter() {
 	const { clearHiddenSections, hasHiddenSections, shouldShowSectionsFilter } = useSiteContentPanelSectionsFilter();
-	const popupState = usePopupState( {
-		variant: 'popover',
-		disableAutoFocus: true,
-	} );
+	const { isOpenedWithKeyboard, popoverProps, popupState, toggleProps } = useToolbarMenuPopover();
 
 	if ( ! shouldShowSectionsFilter ) {
 		return null;
@@ -30,7 +28,7 @@ export default function ContentPanelSectionsFilter() {
 					selected={ popupState.isOpen || hasHiddenSections }
 					size="tiny"
 					value="content-types"
-					{ ...bindToggle( popupState ) }
+					{ ...toggleProps }
 				>
 					<FilterIcon fontSize="tiny" />
 				</ToggleButton>
@@ -47,7 +45,7 @@ export default function ContentPanelSectionsFilter() {
 					horizontal: -21,
 					vertical: 'top',
 				} }
-				{ ...bindPopover( popupState ) }
+				{ ...popoverProps }
 			>
 				<PopoverHeader
 					actions={
@@ -68,7 +66,7 @@ export default function ContentPanelSectionsFilter() {
 				/>
 				<Divider sx={ { borderWidth: '1px 0 0 0' } } />
 				<PopoverBody height="auto" width={ SITE_CONTENT_PANEL_SECTIONS_FILTER_POPOVER_WIDTH_PX }>
-					<ContentPanelSectionsFilterList />
+					<ContentPanelSectionsFilterList autoFocusItem={ isOpenedWithKeyboard } />
 				</PopoverBody>
 			</Popover>
 		</>

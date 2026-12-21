@@ -3,6 +3,7 @@ import { CopyIcon } from '@elementor/icons';
 import { type PopupState } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { isSiteContentCreateLocked } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import useCanCreate from '../../../../hooks/use-can-create';
 import { type Post } from '../../../../types';
@@ -23,7 +24,8 @@ export default function Duplicate( { post, popupState }: { post: Post; popupStat
 		} );
 	};
 
-	const isDisabled = ! canCreate;
+	// Duplicating creates a new item, so it follows the same lock as the add buttons.
+	const isDisabled = ! canCreate || isSiteContentCreateLocked( type );
 
 	return (
 		<ActionMenuItem

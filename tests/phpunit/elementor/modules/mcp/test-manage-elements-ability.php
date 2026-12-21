@@ -7,11 +7,18 @@ use Elementor\Core\Documents_Manager;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Elements_Manager;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Editor_Config;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Form\Atomic_Form_Promotion;
+use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
+use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\GlobalClasses\Global_Class_Post;
 use Elementor\Modules\GlobalClasses\Global_Class_Post_Type;
 use Elementor\Modules\GlobalClasses\Global_Classes_Labels;
@@ -23,6 +30,8 @@ use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
 use Elementor\Modules\Mcp\Abilities\Manage_Elements_Ability;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Closed_Structure_Factory;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use Elementor\Widgets_Manager;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -32,10 +41,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/fixtures/fake-v3-widget.php';
 require_once __DIR__ . '/../composite-widgets/fixtures/closed-structure-factory.php';
+require_once __DIR__ . '/../composite-widgets/fixtures/composite-widgets-registry-factory.php';
+require_once __DIR__ . '/../composite-widgets/fixtures/settings-widget-fixture.php';
 /**
  * @group Elementor\Modules\Mcp
  */
 class Test_Manage_Elements_Ability extends Elementor_Test_Base {
+
 
 	private $original_menu_experiment_state;
 
@@ -2360,6 +2372,282 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertSame( Closed_Structure::ERROR_CODE, $result['results'][0]['code'] );
 	}
 
+	public function test_execute__updates_widget_preset_and_keeps_parts_and_local_styles() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$registry = $this->make_widget_update_registry();
+		$widget = $this->given_card_widget_with_local_style_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_widget_registry( $registry )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $widget['root'],
+					'widget' => [
+						'presets' => [
+							Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID,
+						],
+					],
+				],
+			],
+		] );
+
+		// Assert.
+		$this->assertOkOperation( $result, 0 );
+		$saved_root = $this->find_element_in_document( $post_id, $widget['root'] );
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ],
+			$saved_root[ Widget_Markers::WIDGET_KEY ]['values']['presets']
+		);
+		$this->assertSame( $widget['styles'], $saved_root['styles'] );
+		$this->assertSame( $widget['title'], $saved_root['elements'][0]['id'] );
+	}
+
+	public function test_execute__round_trips_widget_presets_and_settings_through_get_page_structure() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
+		$registry = $this->make_widget_update_registry();
+		$card = $this->given_card_widget_with_local_style_on_document( $post_id );
+		$timer_root_id = $this->given_timer_widget_on_document( $post_id );
+		$ability = $this->make_ability_with_widget_registry( $registry );
+		$structure_ability = new Get_Structure_Ability( null, null, $registry );
+
+		// Act: update preset and settings, read via get-page-structure, then write the read values back.
+		$first = $ability->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $card['root'],
+					'widget' => [
+						'presets' => [
+							Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID,
+						],
+					],
+				],
+				[
+					'action' => 'update',
+					'element_id' => $timer_root_id,
+					'widget' => [
+						'settings' => [
+							'duration' => 10,
+							'message' => 'Ready',
+						],
+					],
+				],
+			],
+		] );
+
+		$structure = $structure_ability->execute( [ 'post_id' => $post_id ] );
+		$read_presets = $structure['elements'][0][ Widget_Markers::WIDGET_KEY ]['values']['presets'] ?? null;
+		$read_settings = $structure['elements'][1][ Widget_Markers::WIDGET_KEY ]['settings'] ?? null;
+
+		$second = $ability->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $card['root'],
+					'widget' => [
+						'presets' => $read_presets,
+					],
+				],
+				[
+					'action' => 'update',
+					'element_id' => $timer_root_id,
+					'widget' => [
+						'settings' => $read_settings,
+					],
+				],
+			],
+		] );
+
+		// Assert.
+		$this->assertOkOperation( $first, 0 );
+		$this->assertOkOperation( $first, 1 );
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ],
+			$read_presets
+		);
+		$this->assertSame( [ 'duration' => 10, 'message' => 'Ready' ], $read_settings );
+		$this->assertOkOperation( $second, 0 );
+		$this->assertOkOperation( $second, 1 );
+		$this->assertEmpty( $second['results'][0]['warnings'] ?? [] );
+		$this->assertEmpty( $second['results'][1]['warnings'] ?? [] );
+	}
+
+	public function test_execute__applies_editor_settings_and_widget_update_together() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$registry = $this->make_widget_update_registry();
+		$widget = $this->given_card_widget_with_local_style_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_widget_registry( $registry )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $widget['root'],
+					'editor_settings' => [ 'name' => 'Hero Card' ],
+					'widget' => [
+						'presets' => [
+							Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID,
+						],
+					],
+				],
+			],
+		] );
+
+		// Assert.
+		$this->assertOkOperation( $result, 0 );
+		$saved_root = $this->find_element_in_document( $post_id, $widget['root'] );
+		$this->assertSame( 'Hero Card', $saved_root['editor_settings']['title'] ?? null );
+		$this->assertSame(
+			[ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID ],
+			$saved_root[ Widget_Markers::WIDGET_KEY ]['values']['presets']
+		);
+	}
+
+	public function test_execute__widget_update_on_part_fails_per_op_while_sibling_op_saves() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$registry = $this->make_widget_update_registry();
+		$widget = $this->given_card_widget_with_local_style_on_document( $post_id );
+
+		// Act.
+		$result = $this->make_ability_with_widget_registry( $registry )->execute( [
+			'post_id' => $post_id,
+			'operations' => [
+				[
+					'action' => 'update',
+					'element_id' => $widget['title'],
+					'widget' => [
+						'presets' => [
+							Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::OTHER_OPTION_ID,
+						],
+					],
+				],
+				[
+					'action' => 'update',
+					'element_id' => $widget['title'],
+					'settings' => [ 'title' => 'Kept Sibling' ],
+				],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( 'partial_error', $result['status'] );
+		$this->assertSame( Widget_Instance_Expander::ERROR_CODE, $result['results'][0]['code'] );
+		$this->assertSame( 'ok', $result['results'][1]['status'] );
+		$saved_title = $this->find_element_in_document( $post_id, $widget['title'] );
+		$this->assertSame( 'Kept Sibling', $saved_title['settings']['title']['value'] ?? null );
+	}
+
+	private function make_widget_update_registry(): Widgets_Definitions_Registry {
+		$registry = new Widgets_Definitions_Registry(
+			Widget_Definition_Validator::make( Core_Widgets::make( [ Settings_Widget_Fixture::class ] ) ),
+			new Definition_Migrator( Migrations_Orchestrator::make() ),
+			fn () => null
+		);
+
+		$registry->register( Composite_Widgets_Registry_Factory::definition( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ) );
+		$registry->register( Settings_Widget_Fixture::definition()->build() );
+
+		return $registry;
+	}
+
+	private function make_ability_with_widget_registry( Widgets_Definitions_Registry $registry ): Manage_Elements_Ability {
+		return new Manage_Elements_Ability( null, new Closed_Structure( $registry ), $registry );
+	}
+
+	/**
+	 * @return array{root: string, title: string, styles: array}
+	 */
+	private function given_card_widget_with_local_style_on_document( int $post_id ): array {
+		$root_id = $this->random_element_id();
+		$title_id = $this->random_element_id();
+		$styles = [
+			'e-' . $root_id . '-local' => [
+				'id' => 'e-' . $root_id . '-local',
+				'label' => 'local',
+				'type' => 'class',
+				'variants' => [],
+			],
+		];
+
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $root_id,
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'styles' => $styles,
+				Widget_Markers::PART_KEY => 'root',
+				Widget_Markers::WIDGET_KEY => [
+					'id' => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID,
+					'version' => Composite_Widgets_Registry_Factory::WIDGET_VERSION,
+					'values' => [
+						'presets' => [
+							Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID,
+						],
+					],
+				],
+				'elements' => [
+					[
+						'id' => $title_id,
+						'elType' => 'widget',
+						'widgetType' => 'e-heading',
+						'settings' => [],
+						Widget_Markers::PART_KEY => 'title',
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		return [
+			'root' => $root_id,
+			'title' => $title_id,
+			'styles' => $styles,
+		];
+	}
+
+	private function given_timer_widget_on_document( int $post_id ): string {
+		$root_id = $this->random_element_id();
+
+		$this->append_elements_to_document( $post_id, [
+			[
+				'id' => $root_id,
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				Widget_Markers::PART_KEY => 'root',
+				Widget_Markers::WIDGET_KEY => [
+					'id' => Settings_Widget_Fixture::ID,
+					'version' => 1,
+				],
+				'elements' => [
+					[
+						'id' => $this->random_element_id(),
+						'elType' => 'widget',
+						'widgetType' => 'e-heading',
+						'settings' => [],
+						Widget_Markers::PART_KEY => 'label',
+						'elements' => [],
+					],
+				],
+			],
+		] );
+
+		return $root_id;
+	}
+
 	/**
 	 * @return array{root: string, container: string, items: string[]}
 	 */
@@ -2981,6 +3269,35 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
 	}
 
+	public function test_move__blocks_moving_an_entry_into_an_existing_submenu_and_keeps_it_in_place() {
+		// Arrange
+		$this->act_as_admin();
+		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
+		$post_id = $this->create_real_document();
+		$menu = $this->given_menu( $post_id, [ 'first', 'second' ] );
+		$this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $menu['entries']['first'],
+			'settings' => [ 'submenu' => true ],
+		] );
+		$first_entry = $this->find_element_in_document( $post_id, $menu['entries']['first'] );
+		$submenu_id = array_column( $first_entry['elements'], 'id', 'elType' )['e-menu-submenu'];
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'move',
+			'element_id' => $menu['entries']['second'],
+			'new_parent_id' => $submenu_id,
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( 'move_skipped', $result['results'][0]['omitted'][0]['action'] );
+		$this->assertSame( 'menu_structure_operation_skipped', $result['results'][0]['omitted'][0]['code'] );
+		$this->assertNotNull( $this->find_element_in_document( $post_id, $menu['entries']['second'] ) );
+		$this->assertArrayNotHasKey( 'new_element_id', $result['results'][0] );
+	}
+
 	public function test_move__blocks_moving_a_heading_into_the_menu_items() {
 		// Arrange
 		$this->act_as_admin();
@@ -3360,6 +3677,103 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 		] );
 
 		return $ids;
+	}
+
+	public function menu_enum_settings(): array {
+		return [
+			'collapse breakpoint' => [ 'collapse-breakpoint', 'mobile, tablet, desktop, and none' ],
+			'open submenus on' => [ 'open-submenus-on', 'click and hover' ],
+			'collapsed submenus' => [ 'collapsed-submenus', 'one-per-level and multiple' ],
+			'collapsed position' => [ 'collapsed-position', 'overlay and in-flow' ],
+		];
+	}
+
+	/**
+	 * @dataProvider menu_enum_settings
+	 */
+	public function test_update__skips_a_menu_enum_setting_outside_its_options_and_lists_the_valid_values( string $setting, string $valid_values ) {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$ids = $this->given_menu( $post_id, [ 'home' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $ids['menu'],
+			'settings' => [ $setting => 'not-an-option' ],
+		] );
+
+		// Assert
+		$warnings = $result['results'][0]['warnings'] ?? [];
+		$this->assertCount( 1, $warnings );
+		$this->assertStringContainsString( $setting . ' is not one of', $warnings[0] );
+		$this->assertStringContainsString( $valid_values, $warnings[0] );
+		$this->assertArrayNotHasKey( $setting, $this->find_element_in_document( $post_id, $ids['menu'] )['settings'] ?? [] );
+	}
+
+	public function test_update__rejects_writing_a_breakpoint_that_is_not_active() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$ids = $this->given_menu( $post_id, [ 'home' ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $ids['menu'],
+			'settings' => [ 'collapse-breakpoint' => 'laptop' ],
+		] );
+
+		// Assert
+		$warnings = $result['results'][0]['warnings'] ?? [];
+		$this->assertCount( 1, $warnings );
+		$this->assertStringContainsString( 'collapse-breakpoint is not one of mobile, tablet, desktop, and none', $warnings[0] );
+		$this->assertArrayNotHasKey( 'collapse-breakpoint', $this->find_element_in_document( $post_id, $ids['menu'] )['settings'] ?? [] );
+	}
+
+	public function test_update__keeps_a_stored_inactive_breakpoint_when_another_menu_setting_changes() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$ids = $this->given_menu( $post_id, [ 'home' ] );
+		$this->store_settings_raw( $post_id, $ids['menu'], [ 'collapse-breakpoint' => [ '$$type' => 'string', 'value' => 'laptop' ] ] );
+
+		// Act
+		$result = $this->run_operation( $post_id, [
+			'action' => 'update',
+			'element_id' => $ids['menu'],
+			'settings' => [ 'open-submenus-on' => 'hover' ],
+		] );
+
+		// Assert
+		$this->assertOkOperation( $result, 0 );
+		$this->assertSame( [], $result['results'][0]['warnings'] ?? [] );
+		$settings = $this->find_element_in_document( $post_id, $ids['menu'] )['settings'];
+		$this->assertSame( [ '$$type' => 'string', 'value' => 'laptop' ], $settings['collapse-breakpoint'] );
+		$this->assertSame( [ '$$type' => 'string', 'value' => 'hover' ], $settings['open-submenus-on'] );
+	}
+
+	private function store_settings_raw( int $post_id, string $id, array $settings ): void {
+		$elements = Plugin::$instance->documents->get( $post_id )->get_elements_data();
+
+		$this->write_raw_elements( $post_id, $this->merge_settings_into_tree( $elements, $id, $settings ) );
+	}
+
+	private function merge_settings_into_tree( array $tree, string $id, array $settings ): array {
+		foreach ( $tree as $index => $node ) {
+			if ( ( $node['id'] ?? null ) === $id ) {
+				$tree[ $index ]['settings'] = array_merge( $node['settings'] ?? [], $settings );
+
+				return $tree;
+			}
+
+			if ( ! empty( $node['elements'] ) ) {
+				$tree[ $index ]['elements'] = $this->merge_settings_into_tree( $node['elements'], $id, $settings );
+			}
+		}
+
+		return $tree;
 	}
 
 	private function given_menu( int $post_id, array $entry_names, bool $append = false ): array {

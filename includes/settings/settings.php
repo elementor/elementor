@@ -57,6 +57,11 @@ class Settings extends Settings_Page {
 	const TAB_ADVANCED = 'advanced';
 
 	/**
+	 * Settings page AI assistant tab slug.
+	 */
+	const TAB_AI_ASSISTANT = 'ai-assistant';
+
+	/**
 	 * Settings page performance tab slug.
 	 */
 	const TAB_PERFORMANCE = 'performance';
@@ -310,8 +315,24 @@ class Settings extends Settings_Page {
 									'desc' => esc_html__( 'Font-display property defines how font files are loaded and displayed by the browser.', 'elementor' ) . '<br>' . esc_html__( 'Set the way Google Fonts are being loaded by selecting the font-display property (Recommended: Swap).', 'elementor' ),
 								],
 							],
+						],
+					],
+				],
+			],
+			self::TAB_AI_ASSISTANT => [
+				'label' => esc_html__( 'AI assistant', 'elementor' ),
+				'sections' => [
+					'ai_assistant' => [
+						'label' => esc_html__( 'AI assistant', 'elementor' ),
+						'callback' => function() {
+							printf(
+								'<p>%s</p><br><hr><br>',
+								esc_html__( 'Manage the AI assistant on your website.', 'elementor' )
+							);
+						},
+						'fields' => [
 							'ai_assistant' => [
-								'label' => esc_html__( 'AI assistant', 'elementor' ),
+								'label' => esc_html__( 'Show AI assistant', 'elementor' ),
 								'field_args' => [
 									'type' => 'select',
 									'std' => Ai_Module::AI_ASSISTANT_ENABLED,
@@ -319,7 +340,7 @@ class Settings extends Settings_Page {
 										Ai_Module::AI_ASSISTANT_ENABLED => esc_html__( 'Enable', 'elementor' ),
 										Ai_Module::AI_ASSISTANT_DISABLED => esc_html__( 'Disable', 'elementor' ),
 									],
-									'desc' => esc_html__( 'Disable to turn off the AI assistant in the editor and admin pages for all users on this site.', 'elementor' ),
+									'desc' => esc_html__( 'Disable to turn off the AI assistant in the editor and admin pages for all users on this site.', 'elementor' ) . '<br>' . esc_html__( 'AI tools connected through MCP are not affected.', 'elementor' ),
 								],
 							],
 						],

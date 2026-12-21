@@ -1,4 +1,4 @@
-type MockHook = {
+export type MockHook = {
 	getCommand: () => string;
 	getId?: () => string;
 	apply: ( args: unknown, result?: unknown, options?: unknown ) => unknown;
@@ -16,6 +16,15 @@ export type WindowWithHooks = Window & {
 		};
 		commands?: {
 			currentTrace?: string[];
+		};
+	};
+	elementor?: {
+		documents?: {
+			getCurrent: () => {
+				history?: {
+					getCurrentId: () => number | undefined;
+				};
+			};
 		};
 	};
 };

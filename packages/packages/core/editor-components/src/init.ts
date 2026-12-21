@@ -18,6 +18,7 @@ import { __ } from '@wordpress/i18n';
 import { componentInstanceTransformer } from './component-instance-transformer';
 import { componentOverridableTransformer } from './component-overridable-transformer';
 import { componentOverrideTransformer } from './component-override-transformer';
+import { ComponentsFinderEntry } from './components/components-panel/components-finder-entry';
 import { ComponentsLegacyGuard } from './components/components-panel/components-legacy-guard';
 import { panel } from './components/components-panel/panel';
 import { Components } from './components/components-tab/components';
@@ -26,6 +27,7 @@ import { openEditModeDialog } from './components/in-edit-mode';
 import { InstanceEditingPanel } from './components/instance-editing-panel/instance-editing-panel';
 import { LoadTemplateComponents } from './components/load-template-components';
 import { COMPONENT_WIDGET_TYPE, createComponentType } from './create-component-type';
+import { initComponentLocations, initEditorComponentsExtended } from './extended/initialize-editor-components-extended';
 import { useTogglePanelProps } from './hooks/use-toggle-panel-props';
 import { PopulateStore } from './populate-store';
 import { initCircularNestingPrevention } from './prevent-circular-nesting';
@@ -90,6 +92,9 @@ export function init() {
 	initCircularNestingPrevention();
 
 	initLoadComponentDataAfterInstanceAdded();
+
+	initComponentLocations();
+	initEditorComponentsExtended();
 }
 
 function registerComponentsEntry() {
@@ -99,6 +104,11 @@ function registerComponentsEntry() {
 		injectIntoLogic( {
 			id: 'components-legacy-guard',
 			component: ComponentsLegacyGuard,
+		} );
+
+		injectIntoLogic( {
+			id: 'components-finder-entry',
+			component: ComponentsFinderEntry,
 		} );
 
 		sidebarTools.registerToggleAction( {

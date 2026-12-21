@@ -120,6 +120,17 @@ export const slice = createSlice( {
 			state.isDirty = false;
 		},
 
+		commitTags( state, { payload }: PayloadAction< StyleDefinitionID[] > ) {
+			payload.forEach( ( id ) => {
+				if ( state.data[ id ] ) {
+					state.initialData[ id ] = JSON.parse( JSON.stringify( state.data[ id ] ) ) as StyleDefinition;
+				} else {
+					// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+					delete state.initialData[ id ];
+				}
+			} );
+		},
+
 		deleteTag( state, { payload }: PayloadAction< StyleDefinitionID > ) {
 			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 			delete state.data[ payload ];

@@ -134,7 +134,7 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			}
 		} );
 
-		test( 'The four menu settings appear with their defaults', async () => {
+		test( 'The collapsed menu settings appear open with their defaults', async () => {
 			// Arrange
 			const menuId = await addMenu();
 
@@ -142,13 +142,11 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await editor.waitForPanelToLoad();
 			await editor.v4Panel.openTab( 'general' );
 
-			// Assert
-			const sectionTitle = editor.page.getByText( 'Menu Settings', { exact: true } );
+			// Assert - Menu Settings is open by default, with its Collapsed Menu group.
+			await expect( editor.page.getByText( 'Menu Settings', { exact: true } ) ).toBeVisible();
+			await expect( editor.page.getByRole( 'group', { name: 'Collapsed Menu' } ) ).toBeVisible();
 
-			await expect( sectionTitle ).toBeVisible();
-			await sectionTitle.click();
-
-			for ( const label of [ 'Open submenus on', 'Collapse at breakpoint', 'Collapsed submenus', 'Collapsed menu position' ] ) {
+			for ( const label of [ 'Collapse at', 'Submenu behavior', 'Menu position' ] ) {
 				await expect( editor.page.locator( '[data-type="settings-field"]' ).filter( { hasText: label } ) ).toBeVisible();
 			}
 
@@ -506,7 +504,7 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			// Assert
 			await expect( getNav().locator( 'button' ) ).toHaveCount( 0 );
 			await expect( getItems( getNav() ) ).toBeVisible();
-			await expect( getNav().locator( 'ul > li' ) ).toHaveText( [ 'Home', 'Products', 'About', 'Contact' ] );
+			await expect( getNav().locator( 'ul > li' ) ).toHaveText( [ 'Home', 'Services', 'About', 'Contact' ] );
 		} );
 
 		test( 'Without JavaScript the menu items stay visible and no toggle is shown', async ( { browser } ) => {

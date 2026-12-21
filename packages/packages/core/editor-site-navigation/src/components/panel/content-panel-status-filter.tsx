@@ -1,10 +1,11 @@
 import * as React from 'react';
 import { PopoverBody, PopoverHeader } from '@elementor/editor-ui';
 import { FilterIcon } from '@elementor/icons';
-import { bindPopover, bindToggle, Divider, Popover, ToggleButton, Tooltip, usePopupState } from '@elementor/ui';
+import { Divider, Popover, ToggleButton, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useSiteContentSectionToolbar } from '../../contexts/site-content-section-toolbar';
+import { useToolbarMenuPopover } from '../../hooks/use-toolbar-menu-popover';
 import {
 	hasActiveSiteContentStatusFilters,
 	SITE_CONTENT_FILTER_POPOVER_WIDTH_PX,
@@ -14,10 +15,7 @@ import ContentPanelStatusFilterList from './content-panel-status-filter-list';
 
 export default function ContentPanelStatusFilter() {
 	const { clearStatusFilters, statusFilters } = useSiteContentSectionToolbar();
-	const popupState = usePopupState( {
-		variant: 'popover',
-		disableAutoFocus: true,
-	} );
+	const { isOpenedWithKeyboard, popoverProps, popupState, toggleProps } = useToolbarMenuPopover();
 
 	const hasActiveFilters = hasActiveSiteContentStatusFilters( statusFilters );
 
@@ -29,7 +27,7 @@ export default function ContentPanelStatusFilter() {
 					selected={ popupState.isOpen || hasActiveFilters }
 					size="tiny"
 					value="filter"
-					{ ...bindToggle( popupState ) }
+					{ ...toggleProps }
 				>
 					<FilterIcon fontSize="tiny" />
 				</ToggleButton>
@@ -46,7 +44,7 @@ export default function ContentPanelStatusFilter() {
 					horizontal: -21,
 					vertical: 'top',
 				} }
-				{ ...bindPopover( popupState ) }
+				{ ...popoverProps }
 			>
 				<PopoverHeader
 					actions={
@@ -67,7 +65,10 @@ export default function ContentPanelStatusFilter() {
 				/>
 				<Divider sx={ { borderWidth: '1px 0 0 0' } } />
 				<PopoverBody height="auto" width={ SITE_CONTENT_FILTER_POPOVER_WIDTH_PX }>
-					<ContentPanelStatusFilterList loadCounts={ popupState.isOpen } />
+					<ContentPanelStatusFilterList
+						autoFocusItem={ isOpenedWithKeyboard }
+						loadCounts={ popupState.isOpen }
+					/>
 				</PopoverBody>
 			</Popover>
 		</>

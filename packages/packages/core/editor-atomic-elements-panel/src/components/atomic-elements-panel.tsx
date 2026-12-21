@@ -1,19 +1,23 @@
 import * as React from 'react';
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+	consumeElementsPanelRestoreTab,
+	type ElementsPanelTab,
+	publishElementsPanelTab,
+} from '@elementor/editor-elements-panel';
 import { Panel, PanelBody, PanelHeader, PanelStickyPromotion } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { Box, ErrorBoundary, Tab, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { TILES_PER_ROW } from '../consts';
+import { SET_TAB_EVENT } from '../consts';
 import { hasPerfectScrollbar, usePerfectScrollbar } from '../hooks/use-perfect-scrollbar';
+import { getGridColumnCount } from '../utils/get-grid-column-count';
 import { getNavigationTarget } from '../utils/get-navigation-target';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
 import { ElementsTab } from './elements-tab';
 import { MyWidgetsTab } from './my-widgets/my-widgets-tab';
-
-type PanelTab = 'elements' | 'my-widgets';
 
 // Defined in the editor's panel styles; fades the panel in when it opens.
 const ENTER_CLASS = 'e-elements-panel-enter';
@@ -54,19 +58,41 @@ type AtomicElementsPanelProps = Omit< ElementsPanelSwitcherProps, 'value' > & {
 };
 
 export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElementsPanelProps ) {
-	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< PanelTab >( 'elements' );
+	const [ initialTab ] = useState< ElementsPanelTab >( () => consumeElementsPanelRestoreTab() ?? 'elements' );
+	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< ElementsPanelTab >( initialTab );
 	const { value: currentTab, onChange: setCurrentTab } = getTabsProps();
+
+	useEffect( () => {
+		publishElementsPanelTab( currentTab );
+	}, [ currentTab ] );
+
 	const contentRef = usePerfectScrollbar();
 	const elementsPanelRef = useRef< HTMLDivElement >( null );
 	const elementsScrollTop = useRef( 0 );
 
-	const onTabChange = ( event: React.SyntheticEvent, tab: PanelTab ) => {
+	const onTabChange = ( event: React.SyntheticEvent, tab: ElementsPanelTab ) => {
 		if ( currentTab === 'elements' ) {
 			elementsScrollTop.current = contentRef.current?.parentElement?.scrollTop ?? 0;
 		}
 
 		setCurrentTab( event, tab );
 	};
+
+	const onTabChangeRef = useRef( onTabChange );
+	onTabChangeRef.current = onTabChange;
+
+	useEffect( () => {
+		const handler = ( event: Event ) => {
+			onTabChangeRef.current(
+				event as unknown as React.SyntheticEvent,
+				( event as CustomEvent< ElementsPanelTab > ).detail
+			);
+		};
+
+		window.addEventListener( SET_TAB_EVENT, handler );
+
+		return () => window.removeEventListener( SET_TAB_EVENT, handler );
+	}, [] );
 
 	useLayoutEffect( () => {
 		const scrollContainer = contentRef.current?.parentElement;
@@ -87,7 +113,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 			items: Array.from( event.currentTarget.querySelectorAll< HTMLElement >( '[data-nav-item]' ) ),
 			current,
 			key: event.key,
-			columns: TILES_PER_ROW,
+			columns: getGridColumnCount( current ),
 			isRtl: getComputedStyle( current ).direction === 'rtl',
 		} );
 

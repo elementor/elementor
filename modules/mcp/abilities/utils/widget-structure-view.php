@@ -3,7 +3,13 @@
 namespace Elementor\Modules\Mcp\Abilities\Utils;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
+use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Element_Types;
+use Elementor\Modules\AtomicWidgets\Utils\Menu_Structure_Guard;
+use Elementor\Modules\AtomicWidgets\Utils\Nesting_Guard;
+use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Part_Classes;
@@ -17,25 +23,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The atomic widget markers in the page structure: `widget` on an instance root (with its preset choice), `part` and
- * `slot` on its atoms, `repeater` on the root of each repeater item, and each part's `widget_styles`.
+ * `slot` on its atoms, `repeater` on the root of each repeater item, `submenu` on each Menu entry, and each part's `widget_styles`.
  */
 class Widget_Structure_View {
 
 	const UNAVAILABLE_KEY = 'unavailable';
 	const UNAVAILABLE_PRO_REQUIRED = 'pro_required';
 	const REPEATER_KEY = 'repeater';
+	const SUBMENU_KEY = 'submenu';
 	const WIDGET_STYLES_KEY = 'widget_styles';
 	const PRESETS_KEY = 'presets';
 	const STYLES_KEY = 'styles';
+	const SETTINGS_KEY = 'settings';
 
 	/**
-	 * The preset choice of every registered widget root, and, when asked, each part's widget styles.
+	 * The preset choice and plain widget settings of every registered widget root, and, when asked, each part's
+	 * widget styles.
 	 *
-	 * @return array{presets: array<string, array<string, string>>, styles: array<string, array>}
+	 * @return array{presets: array<string, array<string, string>>, settings: array<string, array>, styles: array<string, array>}
 	 */
 	public static function index_widgets( array $elements, Widgets_Definitions_Registry $registry, bool $with_styles ): array {
 		$index = [
 			self::PRESETS_KEY => [],
+			self::SETTINGS_KEY => [],
 			self::STYLES_KEY => [],
 		];
 
@@ -45,6 +55,7 @@ class Widget_Structure_View {
 
 			if ( $definition && is_string( $node['id'] ?? null ) ) {
 				$index[ self::PRESETS_KEY ][ $node['id'] ] = Preset_Values::get_active( $definition, $widget_marker );
+				$index[ self::SETTINGS_KEY ][ $node['id'] ] = self::get_plain_settings( $definition, $widget_marker );
 
 				if ( $with_styles ) {
 					self::index_part_styles( $index[ self::STYLES_KEY ], $node, $definition, $widget_marker );
@@ -62,12 +73,14 @@ class Widget_Structure_View {
 	 * @param array                                $node
 	 * @param array<string, string>                $repeater_item_ids         Repeater item element id => its repeater id.
 	 * @param array<string, array<string, string>> $active_presets_by_root_id Widget root element id => preset id => option id.
+	 * @param array<string, array>                 $settings_by_root_id       Widget root element id => plain widget settings.
 	 */
-	public static function add_markers( array $skeleton, array $node, array $repeater_item_ids = [], array $active_presets_by_root_id = [] ): array {
+	public static function add_markers( array $skeleton, array $node, array $repeater_item_ids = [], array $active_presets_by_root_id = [], array $settings_by_root_id = [] ): array {
 		$widget = Widget_Markers::sanitize_widget( $node[ Widget_Markers::WIDGET_KEY ] ?? null );
 
 		if ( ! empty( $widget ) ) {
-			$skeleton[ Widget_Markers::WIDGET_KEY ] = self::build_widget( $widget, $active_presets_by_root_id[ $node['id'] ?? '' ] ?? null );
+			$root_id = $node['id'] ?? '';
+			$skeleton[ Widget_Markers::WIDGET_KEY ] = self::build_widget( $widget, $active_presets_by_root_id[ $root_id ] ?? null, $settings_by_root_id[ $root_id ] ?? [] );
 		}
 
 		if ( is_string( $node[ Widget_Markers::PART_KEY ] ?? null ) ) {
@@ -80,6 +93,10 @@ class Widget_Structure_View {
 
 		if ( isset( $repeater_item_ids[ $node['id'] ?? '' ] ) ) {
 			$skeleton[ self::REPEATER_KEY ] = $repeater_item_ids[ $node['id'] ];
+		}
+
+		if ( Menu_Element_Types::ENTRY === Nesting_Guard::get_type( $node ) ) {
+			$skeleton[ self::SUBMENU_KEY ] = Menu_Structure_Guard::is_submenu_on( $node );
 		}
 
 		return $skeleton;
@@ -114,7 +131,7 @@ class Widget_Structure_View {
 	/**
 	 * Without a registered definition there is no fallback to apply, so the stored choice is shown as it is.
 	 */
-	private static function build_widget( array $widget, ?array $active_presets ): array {
+	private static function build_widget( array $widget, ?array $active_presets, array $settings ): array {
 		$view = [
 			'id' => $widget['id'],
 			'version' => $widget['version'],
@@ -127,7 +144,29 @@ class Widget_Structure_View {
 			$view[ Preset_Values::VALUES_KEY ] = [ Preset_Values::PRESETS_KEY => $presets ];
 		}
 
+		if ( ! empty( $settings ) ) {
+			$view[ self::SETTINGS_KEY ] = $settings;
+		}
+
 		return $view;
+	}
+
+	/**
+	 * The stored settings in the plain shape `element_config.<id>.settings` accepts, so a value can be sent back as-is.
+	 * Defaults aren't filled in, and keys the widget doesn't declare or that are sensitive are left out.
+	 */
+	private static function get_plain_settings( array $definition, array $widget_marker ): array {
+		$config = $widget_marker[ Widget_Markers::CONFIG_KEY ] ?? null;
+		$schema = array_filter(
+			$definition[ Widget_Definition::SETTINGS_KEY ][ Widget_Definition::SETTINGS_SCHEMA_KEY ] ?? [],
+			fn ( $prop_type ) => ! Prop_Sensitivity::is_sensitive( $prop_type )
+		);
+
+		if ( ! is_array( $config ) || empty( $schema ) ) {
+			return [];
+		}
+
+		return Render_Props_Resolver::for_plain()->resolve( array_intersect_key( $schema, $config ), $config );
 	}
 
 	/**

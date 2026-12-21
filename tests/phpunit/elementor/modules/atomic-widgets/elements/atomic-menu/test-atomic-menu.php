@@ -7,9 +7,12 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu\Atomic_Menu;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Entry\Atomic_Menu_Entry;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Item\Atomic_Menu_Item;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items;
 use Elementor\Modules\AtomicWidgets\Elements\TemplateRenderer\Template_Renderer;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
+use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 use ElementorEditorTesting\Traits\Breakpoints_Trait;
@@ -210,7 +213,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		}
 	}
 
-	public function test_default_content__products_entry_enables_submenu_when_unlocked() {
+	public function test_default_content__services_entry_enables_submenu_when_unlocked() {
 		// Arrange.
 		add_filter( 'elementor/atomic-widgets/menu/submenu/is_locked', '__return_false' );
 		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
@@ -383,6 +386,81 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'aria-current', $html );
 	}
 
+	public function test_rendered_menu_prints_the_current_bootstrap_right_after_the_nav() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$html = $this->render_empty_menu();
+
+		// Assert.
+		$this->assertMatchesRegularExpression( '#</nav>\s*' . preg_quote( Atomic_Menu::get_current_bootstrap_script(), '#' ) . '#', $html );
+	}
+
+	public function test_bootstrap_is_not_part_of_the_editor_config() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$config = $this->get_config( 'e-menu' );
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'current_bootstrap', $config['template_context'] ?? [] );
+		$this->assertStringNotContainsString( 'markPageLinks', wp_json_encode( $config ) );
+	}
+
+	public function test_current_bootstrap_script_has_no_ampersand_for_content_filters_to_rewrite() {
+		// Arrange.
+		$script = Atomic_Menu::get_current_bootstrap_script();
+
+		// Assert.
+		$this->assertStringStartsWith( '<script', $script );
+		$this->assertStringNotContainsString( '&', $script );
+	}
+
+	public function test_current_bootstrap_script_takes_the_csp_nonce_from_wordpress() {
+		// Arrange.
+		add_filter( 'wp_inline_script_attributes', function ( $attributes ) {
+			$attributes['nonce'] = 'abc123';
+
+			return $attributes;
+		} );
+
+		// Act.
+		$script = Atomic_Menu::get_current_bootstrap_script();
+
+		// Assert.
+		$this->assertStringStartsWith( '<script nonce="abc123"', $script );
+	}
+
+	public function test_rendered_menu_is_the_same_on_every_page() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->go_to( home_url( '/about/' ) );
+
+		// Act.
+		$about_page_html = $this->render_empty_menu();
+		$this->go_to( home_url( '/contact/?ref=x' ) );
+		$contact_page_html = $this->render_empty_menu();
+
+		// Assert.
+		$this->assertSame( $about_page_html, $contact_page_html );
+	}
+
+	private function render_empty_menu(): string {
+		$menu = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'menu1',
+			'elType' => 'e-menu',
+			'settings' => [],
+			'elements' => [],
+		] );
+
+		ob_start();
+		$menu->print_element();
+
+		return ob_get_clean();
+	}
+
 	public function test_default_content() {
 		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
 
@@ -405,7 +483,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$entries = $children[0]['elements'];
 		$this->assertCount( 4, $entries );
 		$this->assertSame(
-			[ 'Home', 'Products', 'About', 'Contact' ],
+			[ 'Home', 'Services', 'About', 'Contact' ],
 			array_map( fn( $entry ) => $entry['editor_settings']['title'], $entries )
 		);
 
@@ -453,7 +531,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		foreach ( $xpath->query( '//nav/ul/li/span' ) as $span ) {
 			$texts[] = trim( $span->textContent );
 		}
-		$this->assertSame( [ 'Home', 'Products', 'About', 'Contact' ], $texts );
+		$this->assertSame( [ 'Home', 'Services', 'About', 'Contact' ], $texts );
 
 	}
 
@@ -616,6 +694,94 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertSame( 'tablet', $schema['collapse-breakpoint']->get_default()['value'] );
 		$this->assertSame( 'one-per-level', $schema['collapsed-submenus']->get_default()['value'] );
 		$this->assertSame( 'overlay', $schema['collapsed-position']->get_default()['value'] );
+	}
+
+	public function test_content_section__menu_name_comes_before_menu_items() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$content = $this->get_section( 'content' );
+
+		// Assert.
+		$items = $content['value']['items'];
+
+		$this->assertSame( 'menu-name', $items[0]['value']['bind'] );
+		$this->assertSame( 'menu-items', $items[1]['value']['type'] );
+	}
+
+	public function test_menu_settings__without_pro_holds_only_the_collapsed_menu_group() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$groups = $this->get_section( 'menu-settings' )['value']['items'];
+
+		// Assert.
+		$this->assertSame( [ 'Collapsed Menu' ], array_map( fn( $group ) => $group['value']['label'], $groups ) );
+		$this->assertSame(
+			[
+				'collapse-breakpoint' => 'Collapse at',
+				'collapsed-submenus' => 'Submenu behavior',
+				'collapsed-position' => 'Menu position',
+			],
+			$this->get_group_labels( $groups[0] )
+		);
+	}
+
+	public function test_menu_settings__with_the_pro_submenu_adds_the_submenus_group_first() {
+		// Arrange.
+		add_action(
+			'elementor/elements/elements_registered',
+			fn ( $elements_manager ) => $elements_manager->register_element_type( new class() extends \Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Item\Atomic_Menu_Item {
+				public static function get_type() {
+					return 'e-menu-submenu';
+				}
+			} )
+		);
+
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$groups = $this->get_section( 'menu-settings' )['value']['items'];
+
+		// Assert.
+		$this->assertSame( [ 'Submenus', 'Collapsed Menu' ], array_map( fn( $group ) => $group['value']['label'], $groups ) );
+		$this->assertSame( [ 'open-submenus-on' => 'Open on' ], $this->get_group_labels( $groups[0] ) );
+	}
+
+	public function test_menu_item_controls__submenu_section_with_sentence_case_toggle() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+
+		// Act.
+		$sections = json_decode( wp_json_encode( $this->get_config( 'e-menu-item' )['atomic_controls'] ), true );
+
+		// Assert.
+		$this->assertSame( [ 'Submenu', 'Settings' ], array_map( fn( $section ) => $section['value']['label'], $sections ) );
+		$this->assertSame( 'Enable submenu', $sections[0]['value']['items'][0]['value']['label'] );
+	}
+
+	private function get_section( string $id ): array {
+		$sections = json_decode( wp_json_encode( $this->get_config( 'e-menu' )['atomic_controls'] ), true );
+
+		foreach ( $sections as $section ) {
+			if ( $id === $section['value']['id'] ) {
+				return $section;
+			}
+		}
+
+		$this->fail( "Section {$id} not found." );
+	}
+
+	private function get_group_labels( array $group ): array {
+		$labels = [];
+
+		foreach ( $group['value']['items'] as $control ) {
+			$labels[ $control['value']['bind'] ] = $control['value']['label'];
+		}
+
+		return $labels;
 	}
 
 	public function test_default_collapse_breakpoint_is_tablet_or_the_lowest_active_one() {
@@ -846,6 +1012,85 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		foreach ( $breakpoints as $breakpoint ) {
 			$this->assertSame( 'max', $breakpoint->get_direction() );
 		}
+	}
+
+	public function test_props_schema__collapse_breakpoint_keeps_an_inactive_breakpoint_valid_for_stored_values() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			// Act.
+			$laptop_valid = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'laptop' ] );
+			$widescreen_valid = Atomic_Menu::get_props_schema()['collapse-breakpoint']->validate( [ '$$type' => 'string', 'value' => 'widescreen' ] );
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertTrue( $laptop_valid );
+		$this->assertTrue( $widescreen_valid );
+	}
+
+	public function test_published_schema__collapse_breakpoint_offers_only_active_breakpoints() {
+		// Arrange
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			// Act
+			$published = Widget_Context_Helper::build_published_property_schema(
+				'collapse-breakpoint',
+				Atomic_Menu::get_props_schema()['collapse-breakpoint'],
+				'e-menu'
+			);
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert
+		$this->assertSame( [ 'mobile', 'tablet', 'desktop', 'none' ], $published['enum'] );
+	}
+
+	public function test_get_data_for_save__keeps_a_stored_collapse_breakpoint_that_is_no_longer_active() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			$menu = new Atomic_Menu( [
+				'id' => 'menu001',
+				'elType' => 'e-menu',
+				'widgetType' => 'e-menu',
+				'settings' => [ 'collapse-breakpoint' => [ '$$type' => 'string', 'value' => 'laptop' ] ],
+				'elements' => [],
+			] );
+
+			// Act.
+			$data = $menu->get_data_for_save();
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertSame( 'laptop', $data['settings']['collapse-breakpoint']['value'] );
+	}
+
+	public function test_collapse_breakpoint_enum__offers_every_breakpoint_key_whether_active_or_not() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet' ] );
+
+		try {
+			// Act.
+			$choices = $this->collapse_breakpoint_enum();
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$this->assertSame( [ 'mobile', 'mobile_extra', 'tablet', 'tablet_extra', 'laptop', 'desktop', 'widescreen', 'none' ], $choices );
+	}
+
+	private function collapse_breakpoint_enum(): array {
+		return Atomic_Menu::get_props_schema()['collapse-breakpoint']->get_prop_type( String_Prop_Type::get_key() )->get_enum();
 	}
 
 	private function activate_breakpoints( array $keys ): void {
@@ -1226,5 +1471,22 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 'flex', $styles['display']['value'] );
 		$this->assertSame( 'center', $styles['align-items']['value'] );
+	}
+
+	public function test_widget_descriptions__state_the_rules_an_agent_needs_to_build_a_valid_menu() {
+		// Arrange
+		$menu = Atomic_Menu::$widget_description;
+		$items = Atomic_Menu_Items::$widget_description;
+		$entry = Atomic_Menu_Entry::$widget_description;
+
+		// Act & Assert
+		$this->assertStringContainsString( 'at least one e-menu-entry', $menu );
+		$this->assertStringContainsString( 'locked', $menu );
+		$this->assertStringContainsString( 'e-menu-submenu-trigger', $menu );
+		$this->assertStringContainsString( 'collapse-breakpoint', $menu );
+		$this->assertStringContainsString( '&:current-ancestor', $menu );
+		$this->assertStringContainsString( 'needs at least one', $items );
+		$this->assertStringContainsString( 'exactly one e-menu-item', $entry );
+		$this->assertStringContainsString( 'submenu to true', $entry );
 	}
 }
