@@ -11,6 +11,9 @@ import { getFieldIndicators } from '../field-indicators-registry';
 import { ControlLabel } from './control-label';
 import { type Removable, RemovableButton } from './removable';
 
+// Inline-editing renders its own label above the field. Wrapping the remove button beside the
+// control would sit it mid-row next to the text box; those controls take the button as `headerEnd` instead.
+// Other `layout: 'custom'` controls are not listed here until they support `headerEnd`.
 const CONTROL_TYPES_WITH_HEADER: string[] = [ 'inline-editing' ];
 
 const Wrapper = styled( 'span' )`
