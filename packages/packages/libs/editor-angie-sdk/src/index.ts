@@ -10,6 +10,7 @@ export {
 	LAYOUT_SIDEBAR,
 	type LoadSidebarV2Options,
 	MessageEventType,
+	type PromptSuggestion,
 	saveState,
 	setAngieInteractionMode,
 	setReferrerRedirect,

@@ -176,7 +176,7 @@ export const RowAction = ( { check, isResolved, isSaving = false, isToggleDisabl
 	if ( FIX_WITH_ANGIE === check.fixWith ) {
 		return (
 			<Button variant="text" color="inherit" size="small" onClick={ () => onFixWithAngie( check ) } sx={ rowActionSx }>
-				{ __( 'Fix with Angie', 'elementor' ) }
+				{ __( 'Fix with AI', 'elementor' ) }
 			</Button>
 		);
 	}
