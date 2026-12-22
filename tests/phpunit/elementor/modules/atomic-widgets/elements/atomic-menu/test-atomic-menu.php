@@ -814,7 +814,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$css = Atomic_Menu::get_collapse_css();
 
 		// Assert.
-		$this->assertStringContainsString( 'max-height:calc(100dvh - var(--e-menu-items-top,0px));overflow-y:auto;overscroll-behavior:contain}', $css );
+		$this->assertStringContainsString( 'max-height:calc(100dvh - var(--e-menu-items-top,0px) - 16px);overflow-y:auto;overscroll-behavior:contain}', $css );
 	}
 
 	public function test_collapse_breakpoint_schema__accepts_desktop_and_none() {
