@@ -4,7 +4,7 @@ import WpAdminPage from '../../../pages/wp-admin-page';
 import EditorPage from '../../../pages/editor-page';
 import { wpCli } from '../../../assets/wp-cli';
 import { DisplayValue, SizeSectionLabel } from '../../../pages/atomic-elements-panel/style-tab';
-import { Unit } from './typography/typography-constants';
+import { UNITS } from './typography/typography-constants';
 
 type EditorWindow = {
 	$e: { run: ( cmd: string, args?: unknown ) => void };
@@ -866,7 +866,7 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await editor.selectElement( itemsId );
 			await editor.v4Panel.openTab( 'style' );
 			await editor.v4Panel.style.openSection( 'Size' );
-			await editor.v4Panel.style.setSizeSectionValue( SizeSectionLabel.WIDTH, 200, Unit.PX );
+			await editor.v4Panel.style.setSizeSectionValue( SizeSectionLabel.WIDTH, 200, UNITS.px );
 
 			const nav = await openCollapsedFrontend();
 
