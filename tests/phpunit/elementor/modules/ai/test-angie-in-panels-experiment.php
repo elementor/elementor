@@ -377,7 +377,7 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 
 		return [
 			'angie plugin active' => [ [ 'angie/angie.php' ], '{"isAngiePluginActive":true,"showEntryPoints":true,' . $shared_flags . '}' ],
-			'angie plugin inactive without consent' => [ [], '{"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '}' ],
+			'angie plugin inactive without consent' => [ [], '{"isAngiePluginActive":false,"showEntryPoints":true,' . $shared_flags . '}' ],
 		];
 	}
 
