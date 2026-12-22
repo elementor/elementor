@@ -4,11 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-<<<<<<< HEAD
-    "content-hash": "6e4c54811e06dfdb90a4318f4aafcc7a",
-=======
     "content-hash": "63bb1944f126b7e8bf4ee9d6df834df0",
->>>>>>> 440fab34fb (Fix: Update elementor-mcp-composer to 1.0.24 [ED-27080] (#38907))
     "packages": [
         {
             "name": "automattic/jetpack-autoloader",
@@ -76,17 +72,10 @@
         },
         {
             "name": "elementor/elementor-mcp-composer",
-<<<<<<< HEAD
-            "version": "1.0.23",
-            "dist": {
-                "type": "zip",
-                "url": "https://composer.elementor.com/download/elementor/elementor-mcp-composer/1.0.23"
-=======
             "version": "1.0.24",
             "dist": {
                 "type": "zip",
                 "url": "https://composer.elementor.com/download/elementor/elementor-mcp-composer/1.0.24"
->>>>>>> 440fab34fb (Fix: Update elementor-mcp-composer to 1.0.24 [ED-27080] (#38907))
             },
             "require": {
                 "automattic/jetpack-autoloader": "^6",
@@ -120,11 +109,7 @@
                 "proprietary"
             ],
             "description": "Reusable Composer package for Elementor MCP integrations.",
-<<<<<<< HEAD
-            "time": "2026-11-15T13:16:59+00:00"
-=======
             "time": "2026-12-22T12:36:19+00:00"
->>>>>>> 440fab34fb (Fix: Update elementor-mcp-composer to 1.0.24 [ED-27080] (#38907))
         },
         {
             "name": "elementor/wp-notifications-package",
@@ -656,7 +641,7 @@
             ],
             "authors": [
                 {
-                    "name": "Th\u00e9o Fidry",
+                    "name": "Théo Fidry",
                     "email": "theo.fidry@gmail.com"
                 }
             ],
@@ -744,11 +729,11 @@
                     "email": "bschussek@gmail.com"
                 },
                 {
-                    "name": "Th\u00e9o Fidry",
+                    "name": "Théo Fidry",
                     "email": "theo.fidry@gmail.com"
                 },
                 {
-                    "name": "P\u00e1draic Brady",
+                    "name": "Pádraic Brady",
                     "email": "padraic.brady@gmail.com"
                 }
             ],
@@ -856,7 +841,7 @@
                     "email": "igor@wiedler.ch"
                 },
                 {
-                    "name": "Robert Sch\u00f6nthal",
+                    "name": "Robert Schönthal",
                     "email": "seroscho@googlemail.com"
                 }
             ],
@@ -4004,7 +3989,7 @@
             ],
             "authors": [
                 {
-                    "name": "K\u00e9vin Dunglas",
+                    "name": "Kévin Dunglas",
                     "email": "dunglas@gmail.com"
                 },
                 {

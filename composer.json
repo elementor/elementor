@@ -7,11 +7,7 @@
     "require": {
         "php": ">=7.4",
         "automattic/jetpack-autoloader": "^6",
-<<<<<<< HEAD
-        "elementor/elementor-mcp-composer": "^1.0.23",
-=======
         "elementor/elementor-mcp-composer": "^1.0.24",
->>>>>>> 440fab34fb (Fix: Update elementor-mcp-composer to 1.0.24 [ED-27080] (#38907))
         "elementor/wp-one-package": "1.0.76"
     },
     "repositories": [
