@@ -5,17 +5,9 @@ import { bindMenu, bindTrigger, IconButton, Menu, MenuItem, type PopupState, Typ
 import { capitalize } from '@elementor/utils';
 import { __ } from '@wordpress/i18n';
 
-import { useQuotaPermissions } from '../../hooks/use-quota-permissions';
 import { type TVariablesList } from '../../storage';
 import { trackVariablesManagerEvent } from '../../utils/tracking';
 import { getVariableTypes } from '../../variables-registry/variable-type-registry';
-import { VariablePromotionChip, type VariablePromotionChipRef } from '../ui/variable-promotion-chip';
-
-const TRACKING_DATA = {
-	target_name: 'variables_manager',
-	target_location: 'variables_manager',
-	location_l1: 'create variable menu',
-} as const;
 
 export const SIZE = 'tiny';
 
@@ -116,18 +108,9 @@ const MenuOption = ( {
 	onCreate: VariableManagerCreateMenuProps[ 'onCreate' ];
 	onClose: () => void;
 } ) => {
-	const promotionRef = useRef< VariablePromotionChipRef >( null );
-	const userQuotaPermissions = useQuotaPermissions( config.propTypeKey );
-
 	const displayName = capitalize( config.variableType );
-	const isDisabled = ! userQuotaPermissions.canAdd();
 
 	const handleClick = () => {
-		if ( isDisabled ) {
-			promotionRef.current?.toggle();
-			return;
-		}
-
 		const defaultName = getDefaultName( variables, config.variableType );
 
 		onCreate( config.key, defaultName, config.defaultValue );
@@ -137,18 +120,10 @@ const MenuOption = ( {
 
 	return (
 		<MenuItem onClick={ handleClick } sx={ { gap: 1.5, cursor: 'pointer' } }>
-			{ createElement( config.icon, { fontSize: SIZE, color: isDisabled ? 'disabled' : 'action' } ) }
-			<Typography variant="caption" color={ isDisabled ? 'text.disabled' : 'text.primary' }>
+			{ createElement( config.icon, { fontSize: SIZE, color: 'action' } ) }
+			<Typography variant="caption" color="text.primary">
 				{ displayName }
 			</Typography>
-			{ isDisabled && (
-				<VariablePromotionChip
-					variableType={ config.variableType }
-					upgradeUrl={ `https://go.elementor.com/go-pro-manager-${ config.variableType }-variable/` }
-					ref={ promotionRef }
-					trackingData={ TRACKING_DATA }
-				/>
-			) }
 		</MenuItem>
 	);
 };

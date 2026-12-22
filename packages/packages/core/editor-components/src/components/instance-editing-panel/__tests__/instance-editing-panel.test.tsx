@@ -601,39 +601,6 @@ describe( '<InstanceEditingPanel />', () => {
 			} );
 		} );
 	} );
-
-	describe( 'Pro upgrade alert', () => {
-		it( 'should show upgrade alert when Pro is not installed', () => {
-			// Arrange
-			extendedWindow.elementor = {
-				...extendedWindow.elementor,
-				helpers: { hasPro: () => false },
-			};
-			setupComponent();
-
-			// Act
-			renderEditInstancePanel( store );
-
-			// Assert
-			expect( screen.getByText( 'Edit components' ) ).toBeInTheDocument();
-			expect(
-				screen.getByText( /Editing components requires an active Pro subscription\./i )
-			).toBeInTheDocument();
-		} );
-
-		it( 'should not show upgrade alert when Pro is installed', () => {
-			// Arrange
-			setupComponent();
-
-			// Act
-			renderEditInstancePanel( store );
-
-			// Assert
-			expect(
-				screen.queryByText( /Editing components requires an active Pro subscription\./i )
-			).not.toBeInTheDocument();
-		} );
-	} );
 } );
 
 type SetupComponentOptions = {

@@ -13,7 +13,7 @@ import {
 
 export const angiePanel = createFloatingPanel( {
 	id: ANGIE_PANEL_ID,
-	title: 'AI Assistant',
+	title: 'AI',
 	icon: AngieIcon,
 	component: AngiePanel,
 	isDocked: true,

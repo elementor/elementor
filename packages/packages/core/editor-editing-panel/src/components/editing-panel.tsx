@@ -46,7 +46,7 @@ export const EditingPanel = () => {
 
 	let panelContent = (
 		<>
-			<PanelHeader>
+			<PanelHeader divider>
 				<PanelHeaderSlot element={ element } elementType={ elementType }>
 					<PanelHeaderTitle>{ panelTitle }</PanelHeaderTitle>
 					<AtomIcon fontSize="small" sx={ { color: 'text.tertiary' } } />

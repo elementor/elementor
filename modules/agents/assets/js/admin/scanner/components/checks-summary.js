@@ -6,7 +6,6 @@ import Typography from '@elementor/ui/Typography';
 import { __, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
-import { shouldUseAiWording } from '../ai-wording';
 import { REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
 import { CheckTableHeader, TableCard } from './fix-table';
 
@@ -79,29 +78,16 @@ CollapsibleCardHeader.propTypes = {
 	onToggle: PropTypes.func.isRequired,
 };
 
-const getSummaryTitle = ( failedCount, activationFixes ) => {
-	if ( shouldUseAiWording() ) {
-		return sprintf(
-			/* Translators: 1: Number of failed checks, 2: Failed checks fixed by activating agent access settings. */
-			__( '%1$d failed checks to be fixed. Activating agent access settings fixes %2$d of them, the others require the AI Assistant or a manual fix.', 'elementor' ),
-			failedCount,
-			activationFixes,
-		);
-	}
-
-	return sprintf(
-		/* Translators: 1: Number of failed checks, 2: Failed checks fixed by activating agent access settings. */
-		__( '%1$d failed checks to be fixed. Activating agent access settings fixes %2$d of them, the others require Angie or a manual fix.', 'elementor' ),
-		failedCount,
-		activationFixes,
-	);
-};
-
 export const ChecksSummary = ( { checks, activationFixes, isExpanded, isLoading, onToggle, children } ) => (
 	<TableCard>
 		<CollapsibleCardHeader
 			count={ checks.length }
-			title={ getSummaryTitle( checks.length, activationFixes ) }
+			title={ sprintf(
+				/* Translators: 1: Number of failed checks, 2: Failed checks fixed by activating agent access settings. */
+				__( '%1$d failed checks to be fixed. Activating agent access settings fixes %2$d of them, the others require AI or a manual fix.', 'elementor' ),
+				checks.length,
+				activationFixes,
+			) }
 			isExpanded={ isExpanded }
 			isLoading={ isLoading }
 			onToggle={ onToggle }

@@ -4,13 +4,10 @@ import { fireEvent, screen } from '@testing-library/react';
 
 import SidebarHelp from '../sidebar-help';
 
-const mockHasLoadedEditorAngie = jest.fn( () => false );
-const mockIsAngieAvailable = jest.fn( () => false );
-
 jest.mock( '@elementor/editor-mcp', () => ( {
 	...jest.requireActual( '@elementor/editor-mcp' ),
-	hasLoadedEditorAngie: () => mockHasLoadedEditorAngie(),
-	isAngieAvailable: () => mockIsAngieAvailable(),
+	hasLoadedEditorAngie: () => false,
+	isAngieAvailable: () => false,
 	sendPromptToAngie: jest.fn(),
 } ) );
 
@@ -19,24 +16,6 @@ type GuidedToursWindow = Window & { elementorGuidedToursConfig?: unknown };
 describe( 'SidebarHelp', () => {
 	afterEach( () => {
 		delete ( window as GuidedToursWindow ).elementorGuidedToursConfig;
-		mockHasLoadedEditorAngie.mockReturnValue( false );
-		mockIsAngieAvailable.mockReturnValue( false );
-	} );
-
-	it.each( [
-		{ scenario: 'the standalone Angie plugin is available', sdkLoaded: false, label: 'Ask Angie' },
-		{ scenario: 'the Angie SDK is loaded in the editor', sdkLoaded: true, label: 'Ask AI' },
-	] )( 'labels the AI menu item "$label" when $scenario', ( { sdkLoaded, label } ) => {
-		// Arrange.
-		mockHasLoadedEditorAngie.mockReturnValue( sdkLoaded );
-		mockIsAngieAvailable.mockReturnValue( true );
-		renderWithTheme( <SidebarHelp /> );
-
-		// Act.
-		fireEvent.click( screen.getByRole( 'button', { name: 'Help' } ) );
-
-		// Assert.
-		expect( screen.getByRole( 'menuitem', { name: label } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render Take a tour as the first menu item and start the tour on click', () => {

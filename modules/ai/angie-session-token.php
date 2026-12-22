@@ -86,7 +86,7 @@ class Angie_Session_Token {
 		if ( ! $app || ! $app->is_connected() ) {
 			return new \WP_Error(
 				'elementor_angie_not_connected',
-				esc_html__( 'Connect your Elementor account to use Angie.', 'elementor' ),
+				esc_html__( 'Connect your Elementor account to use AI.', 'elementor' ),
 				[ 'status' => self::UNAUTHORIZED_STATUS ]
 			);
 		}
@@ -100,7 +100,7 @@ class Angie_Session_Token {
 		if ( ! $this->is_valid_token_response( $response ) ) {
 			return new \WP_Error(
 				'elementor_angie_session_token_failed',
-				esc_html__( 'Could not get an Angie session.', 'elementor' ),
+				esc_html__( 'Could not get an AI session.', 'elementor' ),
 				[ 'status' => self::BAD_GATEWAY_STATUS ]
 			);
 		}
@@ -117,7 +117,7 @@ class Angie_Session_Token {
 
 		return new \WP_Error(
 			'elementor_angie_session_token_failed',
-			esc_html__( 'Could not get an Angie session.', 'elementor' ),
+			esc_html__( 'Could not get an AI session.', 'elementor' ),
 			[
 				'status' => $status,
 				'reason' => sanitize_key( $error->get_error_message() ),

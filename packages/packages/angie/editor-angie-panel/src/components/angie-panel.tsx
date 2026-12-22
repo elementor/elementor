@@ -150,11 +150,11 @@ export default function AngiePanel() {
 							<AngieIcon fontSize="large" />
 						</Box>
 						<Typography variant="h6" fontWeight={ 600 }>
-							{ __( 'An admin needs to enable the AI Assistant', 'elementor' ) }
+							{ __( 'An admin needs to enable AI', 'elementor' ) }
 						</Typography>
 						<Typography variant="body2" color="text.secondary">
 							{ __(
-								'Ask a site administrator to enable the AI Assistant for this site, then reopen the panel.',
+								'Ask a site administrator to enable AI for this site, then reopen the panel.',
 								'elementor'
 							) }
 						</Typography>
@@ -163,7 +163,7 @@ export default function AngiePanel() {
 				<div
 					id={ EDITOR_ANGIE_CONTAINER_ID }
 					role="region"
-					aria-label={ __( 'AI Assistant', 'elementor' ) }
+					aria-label={ __( 'AI', 'elementor' ) }
 					style={ { height: '100%', width: '100%', display: setupVisible ? 'none' : 'block' } }
 				/>
 			</FloatingPanelBody>

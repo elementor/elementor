@@ -34,7 +34,6 @@ jest.mock( '@elementor/editor-mcp', () => {
 		toolPrompts,
 		formatAngiePromptAsText,
 		isAngieAvailable: () => mockIsAngieAvailable(),
-		hasLoadedEditorAngie: () => false,
 		sendPromptToAngie: jest.fn(),
 	};
 } );
@@ -82,7 +81,7 @@ describe( 'ViolationRow', () => {
 		expect( onToggleExpand ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'uses the violation angiePrompt as the Fix with Angie prompt when provided', () => {
+	it( 'uses the violation angiePrompt as the Fix with AI prompt when provided', () => {
 		// Arrange.
 		const angiePrompt = "Based on this page's contents, generate a title for this page.";
 
@@ -90,7 +89,7 @@ describe( 'ViolationRow', () => {
 		renderExpanded( [ { auditId: AUDIT.id, label: 'Page has no title.', angieFix: true, angiePrompt } ] );
 
 		// Assert.
-		const pluginText = getPluginText( screen.getByRole( 'link', { name: 'Fix with Angie' } ) );
+		const pluginText = getPluginText( screen.getByRole( 'link', { name: 'Fix with AI' } ) );
 		expect( pluginText.endsWith( `\n\n${ angiePrompt }` ) ).toBe( true );
 		expect( pluginText ).toContain( 'auditId: audits/page-title' );
 	} );
@@ -102,13 +101,13 @@ describe( 'ViolationRow', () => {
 		] );
 
 		// Assert.
-		const pluginText = getPluginText( screen.getByRole( 'link', { name: 'Fix with Angie' } ) );
+		const pluginText = getPluginText( screen.getByRole( 'link', { name: 'Fix with AI' } ) );
 		expect( pluginText.endsWith( '\n\nHelp me fix: Site description is missing or still uses the default.' ) ).toBe(
 			true
 		);
 	} );
 
-	it( 'reads the audit panel z-index so the Fix with Angie tooltip renders above the floating panel', () => {
+	it( 'reads the audit panel z-index so the Fix with AI tooltip renders above the floating panel', () => {
 		// Arrange & Act.
 		renderExpanded( [ { auditId: AUDIT.id, label: 'Page has no title.', angieFix: true } ] );
 
@@ -116,7 +115,7 @@ describe( 'ViolationRow', () => {
 		expect( useFloatingPanelZIndex ).toHaveBeenCalledWith( AUDIT_PANEL_ID );
 	} );
 
-	it( 'renders Fix with Angie only on the affected item row, not inside the guidance box', () => {
+	it( 'renders Fix with AI only on the affected item row, not inside the guidance box', () => {
 		// Arrange & Act.
 		renderExpanded( [
 			{ auditId: AUDIT.id, label: 'Page has no title.', angieFix: true },
@@ -124,10 +123,10 @@ describe( 'ViolationRow', () => {
 		] );
 
 		// Assert.
-		expect( screen.getAllByRole( 'link', { name: 'Fix with Angie' } ) ).toHaveLength( 2 );
+		expect( screen.getAllByRole( 'link', { name: 'Fix with AI' } ) ).toHaveLength( 2 );
 	} );
 
-	it( 'renders a single shared Fix with Angie action when every violation has the same angiePrompt', () => {
+	it( 'renders a single shared Fix with AI action when every violation has the same angiePrompt', () => {
 		// Arrange.
 		const sharedPrompt = 'Set every nested container inside a boxed container to Full Width.';
 
@@ -157,7 +156,7 @@ describe( 'ViolationRow', () => {
 		] );
 
 		// Assert.
-		const fixWithAngieLinks = screen.getAllByRole( 'link', { name: 'Fix with Angie' } );
+		const fixWithAngieLinks = screen.getAllByRole( 'link', { name: 'Fix with AI' } );
 		expect( fixWithAngieLinks ).toHaveLength( 1 );
 		const pluginText = getPluginText( fixWithAngieLinks[ 0 ] );
 		expect( pluginText.endsWith( `\n\n${ sharedPrompt }` ) ).toBe( true );

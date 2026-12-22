@@ -35,6 +35,7 @@ export function createIconButtonDefinition(): CompositeWidgetDefinition {
 		id: 'elementor/icon-button',
 		version: 1,
 		source: 'code',
+		stage: 'published',
 		title: 'Icon button',
 		template: {
 			elType: 'e-flexbox',

@@ -103,14 +103,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 <?php
 $widget_creation_cta_text = __( 'Create custom widget', 'elementor' );
-// When the AI Assistant (Angie SDK) experiment is active, the editor must not say "Angie".
-$widget_creation_message = \Elementor\Modules\Ai\Module::is_ai_in_panels_active()
-	? __( 'Build a custom widget with AI by describing what you need.', 'elementor' )
-	: __( 'Build a custom widget with Angie by describing what you need.', 'elementor' );
 ?>
 <script type="text/template" id="tmpl-elementor-panel-elements-widget-creation-empty-state">
 	<div class="elementor-panel-elements-widget-creation__title"><?php echo esc_html__( 'No widget found for', 'elementor' ); ?> "{{ searchTerm }}"</div>
-	<div class="elementor-panel-elements-widget-creation__message"><?php echo esc_html( $widget_creation_message ); ?></div>
+	<div class="elementor-panel-elements-widget-creation__message"><?php echo esc_html__( 'Build a custom widget with AI by describing what you need.', 'elementor' ); ?></div>
 	<?php if ( current_user_can( 'manage_options' ) ) : ?>
 	<button type="button" class="elementor-panel-elements-widget-creation__cta"><?php echo esc_html( $widget_creation_cta_text ); ?></button>
 	<?php endif; ?>
@@ -118,7 +114,7 @@ $widget_creation_message = \Elementor\Modules\Ai\Module::is_ai_in_panels_active(
 
 <script type="text/template" id="tmpl-elementor-panel-elements-widget-creation-search-footer">
 	<div class="elementor-panel-elements-widget-creation__title"><?php echo esc_html__( "Couldn't find what you're looking for?", 'elementor' ); ?></div>
-	<div class="elementor-panel-elements-widget-creation__message"><?php echo esc_html( $widget_creation_message ); ?></div>
+	<div class="elementor-panel-elements-widget-creation__message"><?php echo esc_html__( 'Build a custom widget with AI by describing what you need.', 'elementor' ); ?></div>
 	<?php if ( current_user_can( 'manage_options' ) ) : ?>
 	<button type="button" class="elementor-panel-elements-widget-creation__cta"><?php echo esc_html( $widget_creation_cta_text ); ?></button>
 	<?php endif; ?>

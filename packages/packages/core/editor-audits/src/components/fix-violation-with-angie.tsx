@@ -1,11 +1,5 @@
 import * as React from 'react';
-import {
-	type AngiePrompt,
-	formatAngiePromptAsText,
-	hasLoadedEditorAngie,
-	isAngieAvailable,
-	sendPromptToAngie,
-} from '@elementor/editor-mcp';
+import { type AngiePrompt, formatAngiePromptAsText, isAngieAvailable, sendPromptToAngie } from '@elementor/editor-mcp';
 import { AngieIcon } from '@elementor/icons';
 import { Button, IconButton, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -25,7 +19,7 @@ export default function FixViolationWithAngie( { audit, prompt, panelZIndex, var
 		return null;
 	}
 
-	const label = hasLoadedEditorAngie() ? __( 'Fix with AI', 'elementor' ) : __( 'Fix with Angie', 'elementor' );
+	const label = __( 'Fix with AI', 'elementor' );
 	// The link is the plugin fallback, which cannot receive hidden context, so it carries the full text.
 	const href = `#angie-prompt=${ encodeURIComponent( formatAngiePromptAsText( prompt ) ) }`;
 

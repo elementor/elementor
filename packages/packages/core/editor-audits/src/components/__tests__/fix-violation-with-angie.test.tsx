@@ -7,7 +7,6 @@ import { trackFindingClicked } from '../../utils/tracking';
 import FixViolationWithAngie from '../fix-violation-with-angie';
 
 const mockIsAngieAvailable = jest.fn();
-const mockHasLoadedEditorAngie = jest.fn();
 const mockSendPromptToAngie = jest.fn();
 
 jest.mock( '../../utils/tracking' );
@@ -32,7 +31,6 @@ jest.mock( '@elementor/editor-mcp', () => {
 		toolPrompts,
 		formatAngiePromptAsText,
 		isAngieAvailable: () => mockIsAngieAvailable(),
-		hasLoadedEditorAngie: () => mockHasLoadedEditorAngie(),
 		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
 } );
@@ -46,7 +44,6 @@ const PANEL_Z_INDEX = 1000;
 describe( 'FixViolationWithAngie', () => {
 	beforeEach( () => {
 		mockIsAngieAvailable.mockReset();
-		mockHasLoadedEditorAngie.mockReset().mockReturnValue( false );
 		mockSendPromptToAngie.mockReset();
 		jest.mocked( trackFindingClicked ).mockClear();
 	} );
@@ -66,7 +63,7 @@ describe( 'FixViolationWithAngie', () => {
 
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		const link = screen.getByRole( 'link', { name: 'Fix with Angie' } );
+		const link = screen.getByRole( 'link', { name: 'Fix with AI' } );
 
 		expect( link ).toHaveAttribute(
 			'href',
@@ -81,7 +78,7 @@ describe( 'FixViolationWithAngie', () => {
 
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		fireEvent.click( screen.getByRole( 'link', { name: 'Fix with Angie' } ) );
+		fireEvent.click( screen.getByRole( 'link', { name: 'Fix with AI' } ) );
 
 		expect( mockSendPromptToAngie ).toHaveBeenCalledWith( PROMPT );
 	} );
@@ -90,7 +87,7 @@ describe( 'FixViolationWithAngie', () => {
 		mockIsAngieAvailable.mockReturnValue( true );
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		fireEvent.click( screen.getByRole( 'link', { name: 'Fix with Angie' } ) );
+		fireEvent.click( screen.getByRole( 'link', { name: 'Fix with AI' } ) );
 
 		expect( trackFindingClicked ).toHaveBeenCalledWith( {
 			audit: AUDIT,
@@ -105,7 +102,7 @@ describe( 'FixViolationWithAngie', () => {
 
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		const link = screen.getByRole( 'link', { name: 'Fix with Angie' } );
+		const link = screen.getByRole( 'link', { name: 'Fix with AI' } );
 		const event = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
 		const stopPropagation = jest.spyOn( event, 'stopPropagation' );
 		const preventDefault = jest.spyOn( event, 'preventDefault' );
@@ -121,31 +118,16 @@ describe( 'FixViolationWithAngie', () => {
 
 		renderWithTheme( <FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } /> );
 
-		expect( screen.getByRole( 'link', { name: 'Fix with Angie' } ) ).toHaveTextContent( '' );
+		expect( screen.getByRole( 'link', { name: 'Fix with AI' } ) ).toHaveTextContent( '' );
 	} );
 
-	it( 'renders visible "Fix with Angie" text when variant is "button"', () => {
+	it( 'renders visible "Fix with AI" text when variant is "button"', () => {
 		mockIsAngieAvailable.mockReturnValue( true );
 
 		renderWithTheme(
 			<FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } variant="button" />
 		);
 
-		expect( screen.getByRole( 'link', { name: 'Fix with Angie' } ) ).toHaveTextContent( 'Fix with Angie' );
-	} );
-
-	it( 'says "Fix with AI" when the Angie SDK is loaded in the editor', () => {
-		// Arrange.
-		mockIsAngieAvailable.mockReturnValue( true );
-		mockHasLoadedEditorAngie.mockReturnValue( true );
-
-		// Act.
-		renderWithTheme(
-			<FixViolationWithAngie audit={ AUDIT } prompt={ PROMPT } panelZIndex={ PANEL_Z_INDEX } variant="button" />
-		);
-
-		// Assert.
 		expect( screen.getByRole( 'link', { name: 'Fix with AI' } ) ).toHaveTextContent( 'Fix with AI' );
-		expect( screen.queryByText( /Angie/ ) ).not.toBeInTheDocument();
 	} );
 } );

@@ -26,9 +26,11 @@ class Presets {
 	const DEFAULT_EASING = 'easeIn';
 	const BASE_EFFECTS = [ 'fade', 'slide', 'scale' ];
 	const CODE_EFFECT = 'code';
+	const DEFAULT_CODE_EFFECT_TRIGGER = 'load';
 	const ADDITIONAL_EFFECTS = [ 'custom', self::CODE_EFFECT ];
 
 	const TYPES = [ 'in', 'out' ];
+	const DEFAULT_TYPE = 'in';
 	const DIRECTIONS = [ 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right', '' ];
 
 	const BASE_EASING = [ 'easeIn' ];
