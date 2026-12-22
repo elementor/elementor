@@ -241,8 +241,8 @@ class Openapi_Spec extends Feature_Component {
 	}
 
 	private function generate_spec(): array {
-		$site_name        = $this->sanitizer->sanitize( get_bloginfo( 'name' ), Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
-		$site_description = $this->sanitizer->sanitize( get_bloginfo( 'description' ), Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
+		$site_name        = $this->sanitizer->sanitize( get_bloginfo( 'name' ) );
+		$site_description = $this->sanitizer->sanitize( get_bloginfo( 'description' ) );
 
 		$spec = [
 			'openapi'  => '3.0.3',

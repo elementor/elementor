@@ -192,10 +192,11 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 
 	/**
 	 * Channel context for prompt-injection sanitization.
-	 * Subclasses override when they belong to md or webmcp rather than llms.txt.
+	 * Empty context always runs the pattern pass. Subclasses override when they
+	 * belong to a named channel (e.g. webmcp).
 	 */
 	protected function get_sanitizer_context(): string {
-		return Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT;
+		return '';
 	}
 
 	// ------------------------------------------------------------------

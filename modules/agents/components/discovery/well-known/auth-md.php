@@ -3,7 +3,6 @@
 namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 
 use Elementor\Modules\Agents\Components\Discovery\Mcp_Discovery;
-use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -39,10 +38,6 @@ class Auth_Md extends Abstract_Well_Known_Endpoint {
 
 	public function get_content_type(): string {
 		return 'text/markdown';
-	}
-
-	protected function get_sanitizer_context(): string {
-		return Prompt_Injection_Sanitizer::CONTEXT_MD;
 	}
 
 	protected function generate_content(): string {

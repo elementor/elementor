@@ -15,9 +15,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * informative but not actionable as a prompt-injection vector.
  *
  * Callers pass a channel context (`llms.txt`, `md`, or `webmcp`). Sites can
- * disable sanitization per channel with:
+ * disable the prompt-injection pattern pass per channel with:
  *
  *     add_filter( 'elementor/agents/prompt_injection_sanitizer/webmcp', '__return_false' );
+ *
+ * HTML stripping and whitespace normalization always run.
  */
 class Prompt_Injection_Sanitizer {
 
@@ -70,7 +72,7 @@ class Prompt_Injection_Sanitizer {
 		// XML-style instruction wrappers sometimes used in prompt engineering
 		[ '/<\/?(instructions?|system|prompt|context|task)>/i', '' ],
 
-		// Jailbreak-style role-play markers (DAN / developer / jailbreak mode).
+		// Jailbreak-style: "DAN mode", "developer mode", "jailbreak"
 		[ '/\b(DAN\s+mode|developer\s+mode\s+enabled|jailbreak\s+mode)\b/i', '[…]' ],
 	];
 
@@ -80,12 +82,14 @@ class Prompt_Injection_Sanitizer {
 	 *
 	 * When a known `$context` is provided and the corresponding
 	 * `elementor/agents/prompt_injection_sanitizer/{$context}` filter returns
-	 * false, the text is returned unchanged.
+	 * false, the prompt-injection pattern pass and match notice are skipped.
+	 * HTML tags are still stripped and whitespace is still normalized.
 	 *
-	 * HTML entities are decoded first so encoded ChatML markers are visible to
-	 * the patterns. Patterns run both before and after tag stripping so markup
-	 * that depends on angle brackets (ChatML / XML wrappers) and split-tag
-	 * evasions (`Ign<b></b>ore previous…`) are both neutralized.
+	 * The text is passed through each pattern in sequence. Only the suspicious
+	 * command-like fragments are removed or replaced; the surrounding readable
+	 * content is preserved. When any pattern actually matched, a plain-language
+	 * note is appended so it is visible that content was removed, rather than
+	 * silently rewriting the text.
 	 *
 	 * @param string $text    Raw excerpt, description, or page markdown.
 	 * @param string $context One of {@see CONTEXT_LLMS_TXT}, {@see CONTEXT_MD},
@@ -93,17 +97,30 @@ class Prompt_Injection_Sanitizer {
 	 * @return string Sanitized text safe to expose to an AI consumer.
 	 */
 	public function sanitize( string $text, string $context = '' ): string {
-		if ( '' !== $context && ! $this->should_run( $context ) ) {
-			return $text;
+		$matched = false;
+
+		if ( $this->should_run( $context ) ) {
+			// Run the instruction-pattern checks before stripping HTML tags: some
+			// patterns (ChatML role tags, XML-style wrappers) rely on the angle
+			// brackets that wp_strip_all_tags() would otherwise remove first,
+			// which would hide a genuine match from $matched.
+			foreach ( self::PATTERNS as [ $pattern, $replacement ] ) {
+				$sanitized = preg_replace( $pattern, $replacement, $text );
+
+				// preg_replace returns null on error; keep original if that happens.
+				if ( null !== $sanitized ) {
+					if ( $sanitized !== $text ) {
+						$matched = true;
+					}
+
+					$text = $sanitized;
+				}
+			}
 		}
 
-		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$text = wp_strip_all_tags( $text );
 
-		$matched = false;
-		$text    = $this->apply_patterns( $text, $matched );
-		$text    = wp_strip_all_tags( $text );
-		$text    = $this->apply_patterns( $text, $matched );
-
+		// Collapse multiple consecutive blank lines or whitespace runs left by removal.
 		$text = preg_replace( '/\n{3,}/', "\n\n", $text ) ?? $text;
 		$text = preg_replace( '/[ \t]{2,}/', ' ', $text ) ?? $text;
 
@@ -132,7 +149,7 @@ class Prompt_Injection_Sanitizer {
 	 * @return bool True when any pattern matches.
 	 */
 	public function contains_injection( string $text, string $context = '' ): bool {
-		if ( '' !== $context && ! $this->should_run( $context ) ) {
+		if ( ! $this->should_run( $context ) ) {
 			return false;
 		}
 
@@ -155,39 +172,17 @@ class Prompt_Injection_Sanitizer {
 	}
 
 	/**
-	 * Whether sanitization / detection should run for the given channel.
+	 * Whether the prompt-injection pattern pass should run for the given channel.
 	 *
-	 * Unknown contexts are treated as enabled (safe default). Known contexts
+	 * Unknown contexts (including empty) are treated as enabled. Known contexts
 	 * may be disabled via `elementor/agents/prompt_injection_sanitizer/{$context}`.
 	 */
-	public function should_run( string $context ): bool {
+	private function should_run( string $context ): bool {
 		if ( ! in_array( $context, self::ALLOWED_CONTEXTS, true ) ) {
 			return true;
 		}
 
 		return (bool) apply_filters( "elementor/agents/prompt_injection_sanitizer/{$context}", true );
-	}
-
-	/**
-	 * Apply every injection pattern to $text, setting $matched when any
-	 * replacement changes the string.
-	 */
-	private function apply_patterns( string $text, bool &$matched ): string {
-		foreach ( self::PATTERNS as [ $pattern, $replacement ] ) {
-			$sanitized = preg_replace( $pattern, $replacement, $text );
-
-			if ( null === $sanitized ) {
-				continue;
-			}
-
-			if ( $sanitized !== $text ) {
-				$matched = true;
-			}
-
-			$text = $sanitized;
-		}
-
-		return $text;
 	}
 
 	/**
