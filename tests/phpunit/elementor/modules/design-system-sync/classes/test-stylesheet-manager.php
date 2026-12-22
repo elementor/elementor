@@ -4,6 +4,7 @@ namespace Elementor\Modules\DesignSystemSync\Classes;
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Core\Files\Base as Base_File;
+use Elementor\Core\Files\Manager as Files_Manager;
 use Elementor\Core\Kits\Manager as Kits_Manager;
 use Elementor\Modules\DesignSystemSync\Classes\Global_Classes_Sync_Map;
 use Elementor\Modules\GlobalClasses\Global_Class_Post_Type;
@@ -532,7 +533,7 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_ACTIVE );
 
 		// Act — mirrors Variables REST API after persisting kit variables.
-		Plugin::$instance->files_manager->clear_cache();
+		( new Files_Manager() )->clear_cache();
 
 		// Assert — file is kept on disk after clear_cache and regenerated lazily on enqueue.
 		$this->assertFileExists( $this->stylesheet_manager->get_path() );
