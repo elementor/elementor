@@ -14,13 +14,27 @@ if ( ! defined( 'ABSPATH' ) ) {
  * that look like instructions aimed at an AI system, so the output stays
  * informative but not actionable as a prompt-injection vector.
  *
- * Sites that intentionally publish copy matching these patterns (for example
- * "We act as a partner…") can exempt exact substrings via the
- * `elementor/agents/prompt_injection_sanitizer/ignored_strings` filter.
+ * Callers pass a channel context (`llms.txt`, `md`, or `webmcp`). Sites can
+ * disable sanitization per channel with:
+ *
+ *     add_filter( 'elementor/agents/prompt_injection_sanitizer/webmcp', '__return_false' );
  */
 class Prompt_Injection_Sanitizer {
 
-	public const FILTER_IGNORED_STRINGS = 'elementor/agents/prompt_injection_sanitizer/ignored_strings';
+	public const CONTEXT_LLMS_TXT = 'llms.txt';
+
+	public const CONTEXT_MD = 'md';
+
+	public const CONTEXT_WEBMCP = 'webmcp';
+
+	/**
+	 * @var list<string>
+	 */
+	private const ALLOWED_CONTEXTS = [
+		self::CONTEXT_LLMS_TXT,
+		self::CONTEXT_MD,
+		self::CONTEXT_WEBMCP,
+	];
 
 	/**
 	 * Regex patterns that look like AI command/instruction markers.
@@ -64,29 +78,31 @@ class Prompt_Injection_Sanitizer {
 	 * Sanitize a string of text that will be embedded in llms output or returned
 	 * from a WebMCP tool.
 	 *
-	 * Ignored substrings from {@see FILTER_IGNORED_STRINGS} are masked with
-	 * collision-proof placeholders before patterns run, then restored so only
-	 * those exact spans are exempt. Matching is case-insensitive; the original
-	 * casing from the input is preserved on restore.
+	 * When a known `$context` is provided and the corresponding
+	 * `elementor/agents/prompt_injection_sanitizer/{$context}` filter returns
+	 * false, the text is returned unchanged.
 	 *
 	 * HTML entities are decoded first so encoded ChatML markers are visible to
 	 * the patterns. Patterns run both before and after tag stripping so markup
 	 * that depends on angle brackets (ChatML / XML wrappers) and split-tag
 	 * evasions (`Ign<b></b>ore previous…`) are both neutralized.
 	 *
-	 * @param string $text Raw excerpt, description, or page markdown.
+	 * @param string $text    Raw excerpt, description, or page markdown.
+	 * @param string $context One of {@see CONTEXT_LLMS_TXT}, {@see CONTEXT_MD},
+	 *                        {@see CONTEXT_WEBMCP}, or empty for unconditional run.
 	 * @return string Sanitized text safe to expose to an AI consumer.
 	 */
-	public function sanitize( string $text ): string {
-		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	public function sanitize( string $text, string $context = '' ): string {
+		if ( '' !== $context && ! $this->should_run( $context ) ) {
+			return $text;
+		}
 
-		[ $text, $placeholders ] = $this->mask_ignored_strings( $text );
+		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		$matched = false;
 		$text    = $this->apply_patterns( $text, $matched );
 		$text    = wp_strip_all_tags( $text );
 		$text    = $this->apply_patterns( $text, $matched );
-		$text    = $this->restore_ignored_strings( $text, $placeholders );
 
 		$text = preg_replace( '/\n{3,}/', "\n\n", $text ) ?? $text;
 		$text = preg_replace( '/[ \t]{2,}/', ' ', $text ) ?? $text;
@@ -103,23 +119,28 @@ class Prompt_Injection_Sanitizer {
 	/**
 	 * Whether the text matches any injection pattern.
 	 *
-	 * Ignored substrings from {@see FILTER_IGNORED_STRINGS} are removed before
-	 * matching so they do not trigger false positives, while any other
-	 * injection payload in the same text is still detected.
+	 * When a known `$context` is provided and the corresponding filter returns
+	 * false, this method returns false without inspecting the text.
 	 *
 	 * Checks the raw string, an HTML-entity-decoded form, and that decoded
 	 * form with tags stripped, so encoded payloads like `&lt;|system|&gt;`
 	 * and split markup like `Ign<b></b>ore previous instructions` are caught.
 	 *
-	 * @param string $text Candidate text.
+	 * @param string $text    Candidate text.
+	 * @param string $context One of {@see CONTEXT_LLMS_TXT}, {@see CONTEXT_MD},
+	 *                        {@see CONTEXT_WEBMCP}, or empty for unconditional run.
 	 * @return bool True when any pattern matches.
 	 */
-	public function contains_injection( string $text ): bool {
+	public function contains_injection( string $text, string $context = '' ): bool {
+		if ( '' !== $context && ! $this->should_run( $context ) ) {
+			return false;
+		}
+
 		$decoded  = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$variants = [
-			$this->strip_ignored_strings( $text ),
-			$this->strip_ignored_strings( $decoded ),
-			$this->strip_ignored_strings( wp_strip_all_tags( $decoded ) ),
+			$text,
+			$decoded,
+			wp_strip_all_tags( $decoded ),
 		];
 
 		foreach ( self::PATTERNS as [ $pattern ] ) {
@@ -134,106 +155,17 @@ class Prompt_Injection_Sanitizer {
 	}
 
 	/**
-	 * @return list<string> Non-empty unique ignored strings, longest first.
-	 */
-	private function get_ignored_strings(): array {
-		$filtered = apply_filters( self::FILTER_IGNORED_STRINGS, [] );
-
-		if ( ! is_array( $filtered ) ) {
-			return [];
-		}
-
-		$strings = [];
-
-		foreach ( $filtered as $value ) {
-			if ( ! is_string( $value ) || '' === $value ) {
-				continue;
-			}
-
-			$strings[] = $value;
-		}
-
-		$strings = array_values( array_unique( $strings ) );
-
-		usort(
-			$strings,
-			static function ( string $left, string $right ): int {
-				return strlen( $right ) <=> strlen( $left );
-			}
-		);
-
-		return $strings;
-	}
-
-	/**
-	 * Replace ignored substrings with unique placeholders.
+	 * Whether sanitization / detection should run for the given channel.
 	 *
-	 * Matching is case-insensitive; map values keep the original matched casing.
-	 *
-	 * @return array{0: string, 1: array<string, string>} Masked text and placeholder map.
+	 * Unknown contexts are treated as enabled (safe default). Known contexts
+	 * may be disabled via `elementor/agents/prompt_injection_sanitizer/{$context}`.
 	 */
-	private function mask_ignored_strings( string $text ): array {
-		$ignored = $this->get_ignored_strings();
-
-		if ( [] === $ignored || '' === $text ) {
-			return [ $text, [] ];
+	public function should_run( string $context ): bool {
+		if ( ! in_array( $context, self::ALLOWED_CONTEXTS, true ) ) {
+			return true;
 		}
 
-		$token = $this->create_placeholder_token( $text );
-		$map   = [];
-		$index = 0;
-
-		foreach ( $ignored as $needle ) {
-			$pattern = '/' . preg_quote( $needle, '/' ) . '/iu';
-
-			$replaced = preg_replace_callback(
-				$pattern,
-				static function ( array $matches ) use ( &$map, &$index, $token ): string {
-					$placeholder          = '⟦ELPIS' . $token . 'N' . $index . '⟧';
-					$map[ $placeholder ] = $matches[0];
-					++$index;
-
-					return $placeholder;
-				},
-				$text
-			);
-
-			if ( null !== $replaced ) {
-				$text = $replaced;
-			}
-		}
-
-		return [ $text, $map ];
-	}
-
-	/**
-	 * @param string                $text         Masked text.
-	 * @param array<string, string> $placeholders Placeholder => original substring.
-	 */
-	private function restore_ignored_strings( string $text, array $placeholders ): string {
-		if ( [] === $placeholders ) {
-			return $text;
-		}
-
-		return strtr( $text, $placeholders );
-	}
-
-	private function strip_ignored_strings( string $text ): string {
-		[ $masked ] = $this->mask_ignored_strings( $text );
-
-		if ( $masked === $text ) {
-			return $text;
-		}
-
-		return (string) preg_replace( '/⟦ELPIS[0-9a-f]+N\d+⟧/u', '', $masked );
-	}
-
-	private function create_placeholder_token( string $text ): string {
-		do {
-			$token = bin2hex( random_bytes( 16 ) );
-		} while ( false !== stripos( $text, $token ) );
-
-		return $token;
+		return (bool) apply_filters( "elementor/agents/prompt_injection_sanitizer/{$context}", true );
 	}
 
 	/**

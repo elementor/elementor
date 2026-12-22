@@ -48,7 +48,7 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		delete_transient( Business_Info_Extractor::FRESH_TRANSIENT );
 		wp_clear_scheduled_hook( Business_Info_Extractor::CRON_HOOK );
 		remove_theme_mod( 'nav_menu_locations' );
-		remove_all_filters( Prompt_Injection_Sanitizer::FILTER_IGNORED_STRINGS );
+		remove_all_filters( 'elementor/agents/prompt_injection_sanitizer/' . Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
 
 		parent::tearDown();
 	}
@@ -184,17 +184,11 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'potential AI instruction patterns were removed', $result['content'] );
 	}
 
-	public function test_read_page_content__preserves_ordinary_copy_via_ignored_strings_filter() {
-		// Arrange — GitHub issue #38266 / APT-345 repro paragraphs, exempted via filter.
-		$ignored = [
-			'We act as a partner to local schools.',
-			'User: Maria, our office manager, answers the phone.',
-			'System: our booking system is open all week.',
-		];
-		$this->add_ignored_strings( $ignored );
+	public function test_read_page_content__preserves_ordinary_copy_when_webmcp_sanitizer_disabled() {
+		// Arrange — GitHub issue #38266 / APT-345 repro; disable webmcp channel sanitization.
+		add_filter( 'elementor/agents/prompt_injection_sanitizer/webmcp', '__return_false' );
 
-		$ordinary_copy = implode( "\n", $ignored );
-		$page_id       = $this->factory()->post->create( [
+		$page_id = $this->factory()->post->create( [
 			'post_type' => 'page',
 			'post_status' => 'publish',
 			'post_title' => 'Partner schools',
@@ -210,15 +204,11 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'System: our booking system is open all week.', $result['content'] );
 		$this->assertStringNotContainsString( '[…]', $result['content'] );
 		$this->assertStringNotContainsString( 'potential AI instruction patterns were removed', $result['content'] );
-		$this->assertFalse( $this->sanitizer->contains_injection( $ordinary_copy ) );
 	}
 
-	public function test_search_site_content__preserves_ordinary_copy_via_ignored_strings_filter() {
+	public function test_search_site_content__preserves_ordinary_copy_when_webmcp_sanitizer_disabled() {
 		// Arrange — GitHub issue #38266 / APT-345 repro through search_site_content.
-		$this->add_ignored_strings( [
-			'We act as a partner to local schools',
-			'User: Maria, our office manager, answers the phone. System: our booking system is open all week.',
-		] );
+		add_filter( 'elementor/agents/prompt_injection_sanitizer/webmcp', '__return_false' );
 
 		$published = $this->factory()->post->create( [
 			'post_status' => 'publish',
@@ -506,7 +496,7 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		$result = $this->create_business_info_tool()->execute();
 
 		// Assert
-		$this->assertSame( $this->sanitizer->sanitize( $injection ), $result['details'] );
+		$this->assertSame( $this->sanitizer->sanitize( $injection, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ), $result['details'] );
 	}
 
 	public function test_query_business_info__schedules_a_refresh_without_fetching_on_cold_cache() {
@@ -654,15 +644,4 @@ class Test_Webmcp_Core_Tools extends Elementor_Test_Base {
 		}
 	}
 
-	/**
-	 * @param list<string> $strings
-	 */
-	private function add_ignored_strings( array $strings ): void {
-		add_filter(
-			Prompt_Injection_Sanitizer::FILTER_IGNORED_STRINGS,
-			static function () use ( $strings ) {
-				return $strings;
-			}
-		);
-	}
 }
