@@ -160,12 +160,16 @@ describe( 'delete-element tool', () => {
 			const deletedIndex = container.view?._index ?? 0;
 
 			siblings.forEach( ( sibling ) => {
-				if ( sibling.id !== container.id && sibling.parent?.id === container.parent?.id && sibling.view._index > deletedIndex ) {
+				if (
+					sibling.id !== container.id &&
+					sibling.parent?.id === container.parent?.id &&
+					sibling.view._index > deletedIndex
+				) {
 					sibling.view._index -= 1;
 				}
 			} );
 
-			delete containers[ container.id ];
+			containers[ container.id ] = undefined;
 		} );
 
 		// Act.
@@ -246,10 +250,10 @@ describe( 'delete-element tool', () => {
 		};
 		jest.mocked( getContainer ).mockImplementation( ( id: string ) => ( containers[ id ] ?? null ) as never );
 		jest.mocked( deleteElement ).mockImplementation( ( { container } ) => {
-			delete containers[ container.id ];
+			containers[ container.id ] = undefined;
 
 			if ( container.id === 'ancestor-1' ) {
-				delete containers[ 'descendant-1' ];
+				containers[ 'descendant-1' ] = undefined;
 			}
 		} );
 
