@@ -4,6 +4,7 @@ import {
 	isAngiePluginAvailable,
 	waitForAngiePluginActive,
 } from '@elementor-external/angie-sdk';
+import { getAdminInitialPrompts } from 'elementor/modules/agents/assets/js/admin/scanner/initial-prompts';
 import {
 	deliverPendingAngiePrompt,
 	openAngieAfterInstall,
@@ -18,6 +19,10 @@ const mockSdk = {
 	waitForReady: jest.fn( () => Promise.resolve() ),
 	triggerAngie: jest.fn( () => Promise.resolve() ),
 };
+
+jest.mock( '@elementor/editor-angie-sdk', () => ( {
+	fetchAngieSessionToken: jest.fn(),
+} ), { virtual: true } );
 
 jest.mock( '@elementor-external/angie-sdk', () => ( {
 	ANGIE_SIDEBAR_STATE_OPEN: 'open',
@@ -190,6 +195,14 @@ describe( 'openAngieWithPrompt', () => {
 		expect( mockSdk.loadSidebarV2 ).toHaveBeenCalledWith( expect.objectContaining( {
 			host: { instanceId: 'elementor-ai-sidebar' },
 			container: expect.objectContaining( { create: true, layout: 'sidebar' } ),
+			callbacks: expect.objectContaining( { onClose: expect.any( Function ) } ),
+			widgetConfig: expect.objectContaining( {
+				closeButton: 'close',
+				modeSwitcher: { default: 'agent', enabled: false },
+				promptLibrary: { enabled: false },
+				suggestions: { items: getAdminInitialPrompts() },
+				userProfileMenu: { enabled: false },
+			} ),
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledWith( expect.objectContaining( { prompt: PROMPT } ) );
@@ -204,11 +217,13 @@ describe( 'openAngieWithPrompt', () => {
 
 		// Assert
 		expect( mockSdk.loadSidebarV2.mock.calls[ 0 ][ 0 ].widgetConfig ).toEqual( {
+			brandName: 'AI',
 			localServers: { skipLoading: true },
 			promptLibrary: { enabled: false },
 			modeSwitcher: { default: 'agent', enabled: false },
 			userProfileMenu: { enabled: true },
 			closeButton: 'close',
+			suggestions: { items: getAdminInitialPrompts() },
 		} );
 		delete window.elementorAdminAngieConfig;
 	} );

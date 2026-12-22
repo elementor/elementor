@@ -3,12 +3,15 @@
 namespace Elementor\Testing\Modules\CompositeWidgets\Mcp;
 
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Preset_Choice;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
+use Elementor\Modules\Interactions\Presets;
+use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
@@ -23,6 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
 
 class Test_Widget_Instance_Expander extends Elementor_Test_Base {
+	const ANIMATED_WIDGET_ID = 'test/animated-card';
+	const STORED_INTERACTION_ID = '12-abc-1';
 
 	private Widgets_Definitions_Registry $registry;
 
@@ -451,6 +456,69 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_execute__keeps_part_default_interactions_unless_the_call_sets_them() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+		$definition = Composite_Widgets_Registry_Factory::definition( self::ANIMATED_WIDGET_ID );
+		$definition['template']['elements'][0]['interactions'] = [ $this->interaction( 'fade' ) ];
+		$this->registry->register( $definition );
+
+		// Act.
+		$result = $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="row"><e-widget configuration-id="kept"/><e-widget configuration-id="replaced"/></e-flexbox>',
+			'element_config' => [
+				'kept' => [ 'widget_id' => self::ANIMATED_WIDGET_ID ],
+				'replaced' => [ 'widget_id' => self::ANIMATED_WIDGET_ID ],
+			],
+			'interactions' => [
+				'replaced.title' => [ $this->interaction( 'scale' ) ],
+			],
+		] );
+
+		// Assert.
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+
+		$effects = array_map(
+			fn ( array $instance ) => $this->get_title_effects( $instance ),
+			$this->get_saved_elements( $post_id )[0]['elements']
+		);
+
+		$this->assertSame( [ [ 'fade' ], [ 'scale' ] ], $effects );
+	}
+
+	public function test_execute__gives_each_copy_its_own_ids_for_a_stored_interaction() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+		$definition = Composite_Widgets_Registry_Factory::definition( self::ANIMATED_WIDGET_ID );
+		$definition['template']['elements'][0]['interactions'] = $this->stored_envelope( self::STORED_INTERACTION_ID );
+		$this->registry->register( $definition );
+
+		// Act.
+		$result = $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="row"><e-widget configuration-id="first"/><e-widget configuration-id="second"/></e-flexbox>',
+			'element_config' => [
+				'first' => [ 'widget_id' => self::ANIMATED_WIDGET_ID ],
+				'second' => [ 'widget_id' => self::ANIMATED_WIDGET_ID ],
+			],
+		] );
+
+		// Assert.
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+
+		$ids = array_merge( ...array_map(
+			fn ( array $instance ) => $this->get_title_interaction_ids( $instance ),
+			$this->get_saved_elements( $post_id )[0]['elements']
+		) );
+
+		$this->assertCount( 2, $ids );
+		$this->assertNotSame( $ids[0], $ids[1] );
+		$this->assertNotContains( self::STORED_INTERACTION_ID, $ids );
+	}
+
 	public function test_compile__treats_the_widget_tag_as_unknown_without_an_expander() {
 		// Act.
 		$result = Composition_Compiler::make()->compile( [
@@ -461,6 +529,57 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		// Assert.
 		$this->assertWPError( $result );
 		$this->assertSame( 'elementor_unknown_type', $result->get_error_code() );
+	}
+
+	private function get_title_effects( array $instance ): array {
+		return array_map( fn ( array $item ) => $item['value']['animation']['value']['effect']['value'], $this->get_title_items( $instance ) );
+	}
+
+	private function get_title_interaction_ids( array $instance ): array {
+		return array_map( fn ( array $item ) => $item['value']['interaction_id']['value'] ?? null, $this->get_title_items( $instance ) );
+	}
+
+	private function get_title_items( array $instance ): array {
+		$interactions = $instance['elements'][0]['interactions'] ?? [];
+		$interactions = is_string( $interactions ) ? json_decode( $interactions, true ) : $interactions;
+
+		return $interactions['items'] ?? [];
+	}
+
+	/**
+	 * A stored envelope as a site widget brings it from a page: resolved items that keep their page ids.
+	 */
+	private function stored_envelope( string $interaction_id ): array {
+		$node = [];
+		$index = [ 'node' => &$node ];
+
+		( new Interactions_Applier() )->apply( $index, [ 'node' => [ $this->interaction( 'fade' ) ] ] );
+
+		$node['interactions']['items'][0]['value']['interaction_id'] = [
+			'$$type' => 'string',
+			'value' => $interaction_id,
+		];
+
+		return $node['interactions'];
+	}
+
+	private function interaction( string $effect ): array {
+		$time = fn ( int $milliseconds ) => [
+			'size' => $milliseconds,
+			'unit' => Size_Constants::UNIT_MILLI_SECOND,
+		];
+
+		return [
+			'trigger' => 'load',
+			'animation' => [
+				'effect' => $effect,
+				'type' => 'in',
+				'timing_config' => [
+					'duration' => $time( Presets::DEFAULT_DURATION ),
+					'delay' => $time( Presets::DEFAULT_DELAY ),
+				],
+			],
+		];
 	}
 
 	private function make_ability(): Build_Composition_Ability {

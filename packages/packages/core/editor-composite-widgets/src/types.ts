@@ -122,6 +122,8 @@ export type CompositeWidgetDefinition = {
 	source: CompositeWidgetSource;
 	title: string;
 	icon?: string;
+	category?: string;
+	keywords?: string[];
 	template: CompositeWidgetTemplateNode;
 	general?: CompositeWidgetGeneralEntry[];
 	style?: CompositeWidgetStyle;
@@ -129,6 +131,7 @@ export type CompositeWidgetDefinition = {
 	widget_styles?: CompositeWidgetStyles;
 	archived?: boolean;
 	insertable?: boolean;
+	stage: 'in_progress' | 'published';
 };
 
 export type CompositeWidgetDefinitions = Record< string, CompositeWidgetDefinition >;

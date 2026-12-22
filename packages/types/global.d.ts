@@ -140,6 +140,7 @@ declare global {
 				angie?: {
 					autoShow?: boolean;
 				};
+				settings_page_link?: string;
 				widgetCreation?: {
 					canCreateWidget?: boolean;
 				};
@@ -231,8 +232,6 @@ declare global {
 			onboarding?: OnboardingConfig;
 		};
 		ElementorInteractionsConfig?: InteractionsConfig;
-		ElementorVariablesQuotaConfig?: Record< string, number >;
-		ElementorVariablesQuotaConfigExtended?: Record< string, number >;
 		wpApiSettings?: {
 			root: string;
 			nonce: string;

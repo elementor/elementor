@@ -21,12 +21,14 @@ import {
 import {
 	ADMIN_PAGES_ANGIE_APP_ID,
 	ensureAdminAngieSdk,
+	fetchAdminSessionToken,
 	getAdminAngieSdkState,
 	getSharedAngieWidgetConfig,
 	SHARED_ANGIE_INSTANCE_ID,
 	SHARED_SDK_STATE_KEY,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
 import { enableEndSideResize, injectEndSideStyles } from './end-side-sidebar';
+import { getAdminInitialPrompts } from './initial-prompts';
 
 const PROMPT_HASH_KEY = 'angie-prompt';
 const PENDING_PROMPT_STORAGE_KEY = 'elementor_agent_ready_pending_angie_prompt';
@@ -37,11 +39,11 @@ const PLUGIN_SIDEBAR_CONTAINER_ID = 'angie-sidebar-container';
 
 const getSdkState = () => getAdminAngieSdkState();
 
-const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
-
 const saveSidebarState = ( isOpen ) => {
 	writeSidebarState( isOpen );
 };
+
+const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
 
 const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
 
@@ -81,9 +83,16 @@ const bootSdk = () => {
 				resizable: false,
 			},
 			callbacks: {
+				getSessionToken: fetchAdminSessionToken,
+				onClose: releaseReservedSidebarSpace,
 				onToggle: saveSidebarState,
 			},
-			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
+			widgetConfig: {
+				...getSharedAngieWidgetConfig( isDebugMode() ),
+				suggestions: {
+					items: getAdminInitialPrompts(),
+				},
+			},
 		} );
 
 		enableEndSideResize();
@@ -113,10 +122,14 @@ const openSdkSidebar = async ( skipTransition = false ) => {
 	window.toggleAngieSidebar?.( true, skipTransition );
 };
 
-const reserveSidebarSpace = () => {
+export const reserveSidebarSpace = () => {
 	injectEndSideStyles();
 	applyWidth( loadWidth() );
 	document.body.classList.add( SIDEBAR_ACTIVE_CLASS );
+};
+
+export const releaseReservedSidebarSpace = () => {
+	document.body.classList.remove( SIDEBAR_ACTIVE_CLASS );
 };
 
 export const resetAngieSdkForTests = () => {

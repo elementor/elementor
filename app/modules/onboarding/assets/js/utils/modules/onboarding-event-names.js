@@ -17,7 +17,8 @@ export const ONBOARDING_EVENTS = {
 	ERROR_REPORTED: 'core_onboarding_error_reported',
 	EDITOR_LOADED: 'core_onboarding_editor_loaded',
 	POST_CLICK: 'core_onboarding_post_click',
-	SESSION_REPLAY_START: 'core_onboarding_session_replay_start',
+	PATH_SELECTED: 'core_onboarding_path_selected',
+	STEP_BYPASSED: 'core_onboarding_step_bypassed',
 };
 
 export const STEP_TARGET_NAMES = {
@@ -26,6 +27,19 @@ export const STEP_TARGET_NAMES = {
 	3: 'pro_features',
 	4: 'site_starter',
 };
+
+const PAGE_ID_STEP_NAMES = {
+	account: 'connect',
+	connect: 'connect',
+	hello: 'hello_theme',
+	choosePath: 'choose_path',
+	chooseFeatures: 'pro_features',
+	goodToGo: 'site_starter',
+};
+
+export function getStepNameForPageId( pageId ) {
+	return PAGE_ID_STEP_NAMES[ pageId ] ?? null;
+}
 
 export function stepLocationL1( stepNumber ) {
 	return String( stepNumber );

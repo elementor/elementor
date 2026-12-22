@@ -27,7 +27,7 @@ abstract class Element_Control_Base implements JsonSerializable {
 	}
 
 	public function get_label(): string {
-		return $this->label;
+		return $this->label ?? '';
 	}
 
 	public function set_meta( $meta ): self {
@@ -37,7 +37,7 @@ abstract class Element_Control_Base implements JsonSerializable {
 	}
 
 	public function get_meta(): array {
-		return $this->meta;
+		return $this->meta ?? [];
 	}
 
 	public function jsonSerialize(): array {

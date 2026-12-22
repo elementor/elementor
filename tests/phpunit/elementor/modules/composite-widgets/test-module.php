@@ -11,6 +11,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
+use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
@@ -44,9 +45,11 @@ class Test_Module extends Elementor_Test_Base {
 		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY ] ) );
 
 		$this->assertSame(
-			array_merge( $keys_without_settings, [ Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY ] ),
+			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY, Widgets_Definitions_Registry::STAGE_KEY ] ),
 			array_keys( $icon_button )
 		);
+		$this->assertSame( Widgets_Definitions_Registry::STAGE_PUBLISHED, $icon_button[ Widgets_Definitions_Registry::STAGE_KEY ] );
+		$this->assertSame( Icon_Button::KEYWORDS, $icon_button[ Module::EDITOR_KEYWORDS_KEY ] );
 		$this->assertSame(
 			'e-w-elementor_icon-button__root--icon_position--left',
 			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['icon_position']['left']['root']
@@ -54,6 +57,23 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $icon_button['source'] );
 		$this->assertTrue( $icon_button[ Module::INSERTABLE_KEY ] );
 		$this->assertSame( [], $settings['elementsPresets'] );
+	}
+
+	public function test_editor_settings__give_keywords_to_built_in_widgets_only() {
+		// Arrange.
+		$this->register_site_widget();
+		$this->register_locking_widget();
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$definitions = $settings['compositeWidgets'];
+
+		$this->assertSame( Icon_Button::KEYWORDS, $definitions[ Icon_Button::ID ][ Module::EDITOR_KEYWORDS_KEY ] );
+		$this->assertArrayNotHasKey( Module::EDITOR_KEYWORDS_KEY, $definitions[ Site_Definition_Fixture::WIDGET_ID ] );
+		$this->assertArrayNotHasKey( Module::EDITOR_KEYWORDS_KEY, $definitions[ self::LOCKING_WIDGET_ID ] );
 	}
 
 	public function test_editor_settings__give_each_repeater_its_prototype() {
@@ -159,6 +179,21 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertFalse( $definition[ Module::INSERTABLE_KEY ] );
 	}
 
+	public function test_editor_settings__flag_in_progress_site_widgets_and_keep_them_insertable() {
+		// Arrange.
+		\Mock_Pro_License_API::set_license_state( true, false );
+		$this->register_site_widget( false, true );
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$definition = $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ];
+		$this->assertSame( Widgets_Definitions_Registry::STAGE_IN_PROGRESS, $definition[ Widgets_Definitions_Registry::STAGE_KEY ] );
+		$this->assertTrue( $definition[ Module::INSERTABLE_KEY ] );
+	}
+
 	/**
 	 * @dataProvider site_widget_insertable_provider
 	 */
@@ -190,9 +225,10 @@ class Test_Module extends Elementor_Test_Base {
 		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
 
 		// Assert.
-		$items = $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ];
-		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID ], array_column( $items, 'name' ) );
-		$this->assertSame( ! $is_insertable, $items[0]['disabled'] );
+		$items = array_column( $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ], null, 'name' );
+		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID, self::ICON_BUTTON_ID ], array_keys( $items ) );
+		$this->assertSame( ! $is_insertable, $items[ Site_Definition_Fixture::WIDGET_ID ]['disabled'] );
+		$this->assertFalse( $items[ self::ICON_BUTTON_ID ]['disabled'] );
 	}
 
 	public function site_widget_insertable_provider(): array {
@@ -325,9 +361,9 @@ class Test_Module extends Elementor_Test_Base {
 		return (string) ob_get_clean();
 	}
 
-	private function register_site_widget( bool $is_archived = false ): void {
-		add_action( Module::REGISTER_SITE_HOOK, function ( Site_Definitions_Registrar $registrar ) use ( $is_archived ) {
-			$registrar->register( Site_Definition_Fixture::definition(), $is_archived );
+	private function register_site_widget( bool $is_archived = false, bool $is_in_progress = false ): void {
+		add_action( Module::REGISTER_SITE_HOOK, function ( Site_Definitions_Registrar $registrar ) use ( $is_archived, $is_in_progress ) {
+			$registrar->register( Site_Definition_Fixture::definition(), $is_archived, $is_in_progress );
 		} );
 	}
 

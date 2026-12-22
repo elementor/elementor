@@ -63,6 +63,25 @@ export function getProviderByStyleId( styleId: StyleDefinitionID ) {
 	return styleProvider ?? null;
 }
 
+export function getProviderKeysByStyleId( styleIds: StyleDefinitionID[] ): Map< StyleDefinitionID, string > {
+	const pendingIds = new Set( styleIds );
+	const providerKeys = new Map< StyleDefinitionID, string >();
+
+	for ( const provider of stylesRepository.getProviders() ) {
+		if ( pendingIds.size === 0 ) {
+			break;
+		}
+
+		provider.actions.all().forEach( ( { id } ) => {
+			if ( pendingIds.delete( id ) ) {
+				providerKeys.set( id, provider.getKey() );
+			}
+		} );
+	}
+
+	return providerKeys;
+}
+
 export function useIsStyle(): boolean {
 	return !! useContext( Context );
 }

@@ -40,7 +40,7 @@ class Pro_Features_Server_Instructions {
 	}
 
 	private function get_features_line(): string {
-		$features = __( 'forms, popups and other site parts (header, footer, archive, 404), components, size variables', 'elementor' );
+		$features = __( 'forms, popups and other site parts (header, footer, archive, 404)', 'elementor' );
 
 		if ( Woocommerce_Pro_Features_Discovery::is_active() ) {
 			$features .= __( ', WooCommerce store pages and settings', 'elementor' );

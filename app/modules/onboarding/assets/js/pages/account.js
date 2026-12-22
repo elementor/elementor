@@ -7,17 +7,19 @@ import AccountContentA from '../components/account-content-a';
 import AccountContentB from '../components/account-content-b';
 import { safeDispatchEvent } from '../utils/utils';
 import { OnboardingEventTracking, ONBOARDING_STORAGE_KEYS } from '../utils/onboarding-event-tracking';
+import { getNextStep } from '../utils/flow';
 import {
 	buildDisconnectedPageTexts,
 	getLegacyAccountScreenConfig,
 } from '../utils/account-screen-config';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function Account() {
 	const { state, updateState, getStateObjectToUpdate } = useContext( OnboardingContext ),
 		[ noticeState, setNoticeState ] = useState( null ),
-		nextStep = getNextStep(),
-		navigate = useNavigate(),
 		pageId = 'account',
+		nextStep = getNextStep( pageId, state ),
+		navigate = useNavigate(),
 		actionButtonRef = useRef(),
 		alreadyHaveAccountLinkRef = useRef();
 
@@ -51,6 +53,7 @@ export default function Account() {
 	if ( 'completed' !== state.steps[ pageId ] ) {
 		skipButton = {
 			text: accountScreen?.skipCtaLabel ?? __( 'Skip setup', 'elementor' ),
+			englishText: 'Skip setup',
 			action: () => {
 				OnboardingEventTracking.trackStepAction( 1, 'skip' );
 				OnboardingEventTracking.sendEventOrStore( 'SKIP', { currentStep: 1 } );
@@ -67,6 +70,7 @@ export default function Account() {
 				);
 
 				updateState( getStateObjectToUpdate( state, 'steps', pageId, 'skipped' ) );
+				OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 				navigate( 'onboarding/' + nextStep );
 			},
 		};
@@ -136,6 +140,7 @@ export default function Account() {
 
 			updateState( getStateObjectToUpdate( state, 'steps', pageId, 'completed' ) );
 
+			OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 			navigate( 'onboarding/' + nextStep );
 		};
 	} else {
@@ -145,6 +150,13 @@ export default function Account() {
 		actionButton.onClick = () => {
 			OnboardingEventTracking.trackStepAction( 1, 'create' );
 			OnboardingEventTracking.sendEventOrStore( 'CREATE_MY_ACCOUNT', { currentStep: 1, createAccountClicked: 'main_cta' } );
+
+			Ga4Tracker.trackClick( pageId, {
+				type: 'cta',
+				element_name: 'connect for free',
+				outcome: 'opening connect account',
+				english_text: 'Start setup',
+			} );
 
 			safeDispatchEvent(
 				'new_account_connect',
@@ -184,16 +196,9 @@ export default function Account() {
 		} );
 
 		OnboardingEventTracking.sendStepEndState( 1 );
+		OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 		navigate( 'onboarding/' + nextStep );
 	};
-
-	function getNextStep() {
-		if ( ! state.isHelloThemeActivated ) {
-			return 'hello';
-		}
-
-		return elementorAppConfig.onboarding.experiment ? 'chooseFeatures' : 'siteName';
-	}
 
 	const connectFailureCallback = () => {
 		elementorCommon.events.dispatchEvent( {
@@ -215,6 +220,7 @@ export default function Account() {
 			message: __( 'Oops, the connection failed. Try again.', 'elementor' ),
 		} );
 
+		OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 		navigate( 'onboarding/' + nextStep );
 	};
 
@@ -251,6 +257,13 @@ export default function Account() {
 								onClick={ () => {
 									OnboardingEventTracking.trackStepAction( 1, 'connect' );
 									OnboardingEventTracking.sendEventOrStore( 'STEP1_CLICKED_CONNECT', { currentStep: state.currentStep } );
+
+									Ga4Tracker.trackClick( pageId, {
+										type: 'ui',
+										element_name: 'sign in',
+										outcome: 'opening sign in',
+										english_text: 'Click here to connect',
+									} );
 
 									safeDispatchEvent(
 										'existing_account_connect',

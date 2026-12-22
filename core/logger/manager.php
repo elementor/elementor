@@ -135,12 +135,18 @@ class Manager extends BaseModule {
 		// PHPCS - See comment above.
 		$data = Utils::get_super_global_value( $_POST, 'data' ) ?? []; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
-		array_walk_recursive( $data, function( &$value ) {
-			$value = sanitize_text_field( $value );
-		} );
+		if ( ! is_array( $data ) ) {
+			wp_send_json_error();
+		}
+
+		$data = $this->sanitize_log_data( $data );
 
 		// PHPCS - See comment above.
 		foreach ( $data as $error ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			if ( ! is_array( $error ) ) {
+				continue;
+			}
+
 			$error['type'] = Logger_Interface::LEVEL_ERROR;
 
 			if ( ! empty( $error['customFields'] ) ) {
@@ -152,6 +158,22 @@ class Manager extends BaseModule {
 		}
 
 		wp_send_json_success();
+	}
+
+	private function sanitize_log_data( array $data ): array {
+		$sanitized = [];
+
+		foreach ( $data as $key => $value ) {
+			$sanitized_key = is_string( $key ) ? sanitize_text_field( $key ) : $key;
+
+			if ( is_array( $value ) ) {
+				$sanitized[ $sanitized_key ] = $this->sanitize_log_data( $value );
+			} elseif ( is_scalar( $value ) || null === $value ) {
+				$sanitized[ $sanitized_key ] = sanitize_text_field( (string) $value );
+			}
+		}
+
+		return $sanitized;
 	}
 
 	public function register_logger( $name, $class_name ) {

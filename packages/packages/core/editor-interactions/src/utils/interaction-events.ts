@@ -1,4 +1,5 @@
-import { type ElementID, getElementInteractions, getElements } from '@elementor/editor-elements';
+import { COMPONENT_DOCUMENT_TYPE, getCurrentDocument } from '@elementor/editor-documents';
+import { type ElementID, getContainer, getElementInteractions, getElements } from '@elementor/editor-elements';
 import { type NotificationData, notify } from '@elementor/editor-notifications';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -27,6 +28,32 @@ export function getDocumentFiredEvents( excludedElementIds: ElementID[] = [] ): 
 	const firedEvents = getElements()
 		.filter( ( element ) => ! excludedElementIds.includes( element.id as ElementID ) )
 		.flatMap( ( element ) => getFiredEvents( getElementInteractions( element.id as ElementID ) ) );
+
+	return [ ...new Set( firedEvents ) ];
+}
+
+const isComponentDocument = () => COMPONENT_DOCUMENT_TYPE === getCurrentDocument()?.type.value;
+
+function getAncestorIds( elementId: ElementID ): ElementID[] {
+	const ancestorIds: ElementID[] = [];
+
+	for ( let parent = getContainer( elementId )?.parent; parent; parent = parent.parent ) {
+		ancestorIds.push( parent.id as ElementID );
+	}
+
+	return ancestorIds;
+}
+
+export function getReachableFiredEvents( elementId: ElementID ): string[] {
+	if ( isComponentDocument() ) {
+		return getDocumentFiredEvents();
+	}
+
+	const relatedIds = [
+		...getAncestorIds( elementId ),
+		...getElements( elementId ).map( ( element ) => element.id as ElementID ),
+	];
+	const firedEvents = relatedIds.flatMap( ( id ) => getFiredEvents( getElementInteractions( id ) ) );
 
 	return [ ...new Set( firedEvents ) ];
 }

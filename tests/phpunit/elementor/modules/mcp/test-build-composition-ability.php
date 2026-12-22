@@ -15,9 +15,9 @@ use Elementor\Modules\GlobalClasses\Global_Classes_Order;
 use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
-use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 use Elementor\Modules\PageTemplates\Module as Page_Templates_Module;
 use Elementor\Modules\Variables\PropTypes\Color_Variable_Prop_Type;
@@ -167,11 +167,16 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertArrayHasKey( 'edit_url', $result );
 		$this->assertNotEmpty( $result['edit_url'] );
 		$this->assertArrayNotHasKey( 'preview_url', $result );
-		$this->assertIsInt( $result['undo_revision_id'] );
-		$this->assertSame(
-			Document_Mutation_Links::undo_instructions( $post_id, $result['undo_revision_id'] ),
-			$result['llm_instructions']
-		);
+
+		if ( Mcp_Module::is_revision_snapshots_active() ) {
+			$this->assertIsInt( $result['undo_revision_id'] );
+			$this->assertSame(
+				Document_Mutation_Links::undo_instructions( $post_id, $result['undo_revision_id'] ),
+				$result['llm_instructions']
+			);
+		} else {
+			$this->assertArrayNotHasKey( 'undo_revision_id', $result );
+		}
 
 		$rendered = $this->render_root_elements( $post_id );
 		$this->assertMatchesSnapshot( $this->normalize_snapshot( $rendered ) );
@@ -362,6 +367,73 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertCount( 2, $menu['elements'][0]['elements'] );
 	}
 
+	public function test_execute__empty_menu_item_warns() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( '<e-menu-entry><e-menu-item/></e-menu-entry>' ),
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$this->assertContains( 'menu_item_empty', array_column( $result['warning_details'], 'code' ) );
+	}
+
+	public function test_execute__full_menu_keeps_labels_and_styles_and_defaults_label_tag_to_span() {
+		// Arrange
+		$this->act_as_admin();
+		$this->register_menu_element_types();
+		$post_id = $this->create_real_document();
+		$entries = '<e-menu-entry><e-menu-item><e-paragraph configuration-id="default-label"/></e-menu-item></e-menu-entry>'
+			. '<e-menu-entry><e-menu-item><e-paragraph configuration-id="tagged-label"/></e-menu-item></e-menu-entry>';
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => $this->menu_xml( $entries ),
+			'element_config' => [
+				'default-label' => [ 'paragraph' => 'Home' ],
+				'tagged-label' => [ 'paragraph' => 'About', 'tag' => 'p' ],
+			],
+			'style' => [ 'default-label' => 'color: red;' ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$items = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0]['elements'][0]['elements'];
+		$default_label = $items[0]['elements'][0]['elements'][0];
+		$tagged_label = $items[1]['elements'][0]['elements'][0];
+		$this->assertSame( 'span', $default_label['settings']['tag']['value'] );
+		$this->assertSame( 'p', $tagged_label['settings']['tag']['value'] );
+		$this->assertNotEmpty( $default_label['styles'] );
+		$this->assertNotContains( 'menu_item_empty', array_column( $result['warning_details'] ?? [], 'code' ) );
+	}
+
+	public function test_execute__unmatched_configuration_id_keys_return_configuration_id_not_found() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+
+		// Act
+		$result = ( new Build_Composition_Ability() )->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="box"/>',
+			'element_config' => [ 'missing-config' => [ 'tag' => 'section' ] ],
+			'style' => [ 'missing-style' => 'color: red;' ],
+			'classes' => [ 'missing-classes' => [ 'any' ] ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result, 'Expected success array but got: ' . ( is_wp_error( $result ) ? $result->get_error_message() : 'unknown' ) );
+		$not_found = array_filter( $result['warning_details'], fn( $warning ) => 'configuration_id_not_found' === $warning['code'] );
+		$this->assertSame( [ 'missing-config', 'missing-style', 'missing-classes' ], array_values( array_column( $not_found, 'config_id' ) ) );
+	}
+
 	public function test_execute__leaves_out_an_entry_without_an_item_and_keeps_the_others() {
 		// Arrange
 		$this->act_as_admin();
@@ -453,6 +525,31 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'e-menu-toggle-closed', $closed['elType'] );
 		$this->assertSame( [ 'e-svg' ], array_column( $closed['elements'], 'widgetType' ) );
 		$this->assertStringContainsString( 'fa-solid fa-bars', wp_json_encode( $closed['elements'][0]['settings'] ) );
+	}
+
+	public function test_execute__seeds_both_states_and_default_icons_into_a_toggle_with_no_children() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$this->register_menu_element_types();
+
+		$ability = new Build_Composition_Ability();
+		$xml = '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items><e-menu-toggle/></e-menu>';
+
+		// Act
+		$result = $ability->execute( [ 'post_id' => $post_id, 'xml_structure' => $xml ] );
+
+		// Assert
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+		$codes = array_column( $result['warning_details'], 'code' );
+		$this->assertContains( 'menu_toggle_icon_added', $codes );
+		$this->assertNotContains( 'menu_structure_element_removed', $codes );
+
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$toggle = array_values( array_filter( $menu['elements'], fn( $element ) => 'e-menu-toggle' === $element['elType'] ) )[0];
+		$this->assertSame( [ 'e-menu-toggle-closed', 'e-menu-toggle-open' ], array_column( $toggle['elements'], 'elType' ) );
+		$this->assertSame( [ 'e-svg' ], array_column( $toggle['elements'][0]['elements'], 'widgetType' ) );
+		$this->assertSame( [ 'e-svg' ], array_column( $toggle['elements'][1]['elements'], 'widgetType' ) );
 	}
 
 	public function test_execute__leaves_out_a_menu_with_no_children() {
@@ -972,7 +1069,7 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		Mock_Pro_License_API::set_license_state( false, false );
 		$post_id = $this->create_real_document();
 		$ability = new Build_Composition_Ability();
-		$xml = '<e-div-block configuration-id="section"><e-heading configuration-id="title"/><e-form configuration-id="form-1"><e-form-input configuration-id="input-1"/><e-form-submit-button configuration-id="btn-1"/></e-form><e-component configuration-id="card"/></e-div-block>';
+		$xml = '<e-div-block configuration-id="section"><e-heading configuration-id="title"/><e-form configuration-id="form-1"><e-form-input configuration-id="input-1"/><e-form-submit-button configuration-id="btn-1"/></e-form></e-div-block>';
 
 		// Act
 		$result = $ability->execute( [ 'post_id' => $post_id, 'dry_run' => true, 'xml_structure' => $xml ] );
@@ -981,11 +1078,9 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertIsArray( $result );
 		$this->assertStringContainsString( 'configuration-id="title"', $result['resolved_xml'] );
 		$this->assertStringNotContainsString( 'e-form', $result['resolved_xml'] );
-		$this->assertStringNotContainsString( 'e-component', $result['resolved_xml'] );
-		$this->assertCount( 2, $result['pro_features_discovery'] );
+		$this->assertCount( 1, $result['pro_features_discovery'] );
 		$this->assertSame( Forms_Pro_Features_Discovery::UPGRADE_URL, $result['pro_features_discovery'][0]['upgrade_url'] );
 		$this->assertStringContainsString( 'the form was not added', $result['pro_features_discovery'][0]['message'] );
-		$this->assertStringContainsString( '[Upgrade to Pro](' . Components_Pro_Features_Discovery::UPGRADE_URL . ')', $result['pro_features_discovery'][1]['message'] );
 	}
 
 	public function test_execute__omits_pro_features_discovery_without_pro_elements() {

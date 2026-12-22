@@ -180,7 +180,7 @@ class Test_Link_Headers extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertContains(
-			'<' . $home . '/.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"',
+			'<' . $home . '/.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/mcp-server-card+json"',
 			$links
 		);
 

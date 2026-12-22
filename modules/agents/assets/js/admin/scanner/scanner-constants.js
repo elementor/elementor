@@ -60,8 +60,12 @@ export const getCheckPriorityLabel = ( { tier, priority } ) => {
 export const CHECK_STATUS_PASS = 'pass';
 export const CHECK_STATUS_FAIL = 'fail';
 export const CHECK_STATUS_PARTIAL = 'partial';
+export const CHECK_STATUS_NOT_APPLICABLE = 'na';
+export const CHECK_STATUS_NEUTRAL = 'neutral';
+export const CHECK_STATUS_PENDING = 'pending';
 
 export const FAILING_CHECK_STATUSES = [ CHECK_STATUS_FAIL, CHECK_STATUS_PARTIAL ];
+export const RESULTLESS_CHECK_STATUSES = [ CHECK_STATUS_NOT_APPLICABLE, CHECK_STATUS_NEUTRAL, CHECK_STATUS_PENDING ];
 
 const normalizeCheckStatus = ( status ) => ( 'string' === typeof status ? status.toLowerCase() : '' );
 

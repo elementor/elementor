@@ -13,7 +13,6 @@ import PropTypes from 'prop-types';
 
 import { BetaChip } from '../components/beta-chip';
 import { ActivateBanner } from './components/activate-banner';
-import { AngieInstallDialog } from './components/angie-install-dialog';
 import { ErrorReportCard } from './components/error-report-card';
 import { FirstRunView } from './components/first-run-view';
 import { FixesSection } from './components/fixes-section';
@@ -184,19 +183,8 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, sc
 	return null;
 };
 
-const FixDialogs = ( { flow, angieInstallHeroUrl, angieAppUrl, angiePluginSearchUrl, isAngieInstalled } ) => (
+const FixDialogs = ( { flow } ) => (
 	<>
-		{ flow.installCheck && (
-			<AngieInstallDialog
-				check={ flow.installCheck }
-				isAngieInstalled={ isAngieInstalled }
-				heroUrl={ angieInstallHeroUrl }
-				angieAppUrl={ angieAppUrl }
-				angiePluginSearchUrl={ angiePluginSearchUrl }
-				onClose={ flow.closeInstallDialog }
-				onCopyPrompt={ flow.openHowToFix }
-			/>
-		) }
 		{ flow.howToFixId && (
 			<HowToFixDialog
 				checks={ flow.visibleChecks }
@@ -210,10 +198,6 @@ const FixDialogs = ( { flow, angieInstallHeroUrl, angieAppUrl, angiePluginSearch
 
 FixDialogs.propTypes = {
 	flow: PropTypes.object.isRequired,
-	angieInstallHeroUrl: PropTypes.string.isRequired,
-	angieAppUrl: PropTypes.string.isRequired,
-	angiePluginSearchUrl: PropTypes.string.isRequired,
-	isAngieInstalled: PropTypes.bool.isRequired,
 };
 
 ScannerView.propTypes = {
@@ -228,12 +212,7 @@ const ScannerScreen = ( {
 	siteDomain,
 	agentAccessUrl,
 	seoPluginSearchUrl,
-	angieInstallHeroUrl,
-	angieAppUrl,
-	angiePluginSearchUrl,
 	isActivated,
-	isAiEnabled,
-	isAngieInstalled,
 	lastReport,
 	retryAt = null,
 	llmsConfig,
@@ -251,7 +230,6 @@ const ScannerScreen = ( {
 		initialScan,
 		initialRetryAt: lastReport ? null : retryAt,
 		isActivated,
-		isAiEnabled,
 		llmsConfig,
 		markdownConfig,
 		botAccessConfig,
@@ -274,13 +252,7 @@ const ScannerScreen = ( {
 				seoPluginSearchUrl={ seoPluginSearchUrl }
 				scoreHistoryEnabled={ scoreHistoryEnabled }
 			/>
-			<FixDialogs
-				flow={ flow }
-				angieInstallHeroUrl={ angieInstallHeroUrl }
-				angieAppUrl={ angieAppUrl }
-				angiePluginSearchUrl={ angiePluginSearchUrl }
-				isAngieInstalled={ isAngieInstalled }
-			/>
+			<FixDialogs flow={ flow } />
 		</ScannerShell>
 	);
 };
@@ -289,12 +261,7 @@ ScannerScreen.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
-	angieInstallHeroUrl: PropTypes.string.isRequired,
-	angieAppUrl: PropTypes.string.isRequired,
-	angiePluginSearchUrl: PropTypes.string.isRequired,
 	isActivated: PropTypes.bool,
-	isAiEnabled: PropTypes.bool,
-	isAngieInstalled: PropTypes.bool,
 	lastReport: PropTypes.object,
 	retryAt: PropTypes.string,
 	llmsConfig: PropTypes.object,
@@ -310,12 +277,7 @@ export const ScannerApp = ( {
 	siteDomain,
 	agentAccessUrl,
 	seoPluginSearchUrl = '',
-	angieInstallHeroUrl = '',
-	angieAppUrl = '',
-	angiePluginSearchUrl = '',
 	isActivated = false,
-	isAiEnabled = false,
-	isAngieInstalled = false,
 	lastReport,
 	retryAt = null,
 	llmsConfig,
@@ -332,12 +294,7 @@ export const ScannerApp = ( {
 					siteDomain={ siteDomain }
 					agentAccessUrl={ agentAccessUrl }
 					seoPluginSearchUrl={ seoPluginSearchUrl }
-					angieInstallHeroUrl={ angieInstallHeroUrl }
-					angieAppUrl={ angieAppUrl }
-					angiePluginSearchUrl={ angiePluginSearchUrl }
 					isActivated={ isActivated }
-					isAiEnabled={ isAiEnabled }
-					isAngieInstalled={ isAngieInstalled }
 					lastReport={ lastReport }
 					retryAt={ retryAt }
 					llmsConfig={ llmsConfig }
@@ -357,12 +314,7 @@ ScannerApp.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string,
-	angieInstallHeroUrl: PropTypes.string,
-	angieAppUrl: PropTypes.string,
-	angiePluginSearchUrl: PropTypes.string,
 	isActivated: PropTypes.bool,
-	isAiEnabled: PropTypes.bool,
-	isAngieInstalled: PropTypes.bool,
 	lastReport: PropTypes.object,
 	retryAt: PropTypes.string,
 	llmsConfig: PropTypes.object,

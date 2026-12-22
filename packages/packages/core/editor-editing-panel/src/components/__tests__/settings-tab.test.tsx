@@ -2,7 +2,7 @@ import * as React from 'react';
 import { createMockElementType, createMockPropType, renderWithTheme } from 'test-utils';
 import { type Control, type ControlsSection, type ElementControl, getElementLabel } from '@elementor/editor-elements';
 import { isExperimentActive } from '@elementor/editor-v1-adapters';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 
 import { useElement } from '../../contexts/element-context';
 import { useDefaultPanelSettings } from '../../hooks/use-default-panel-settings';
@@ -449,6 +449,107 @@ describe( '<SettingsTab />', () => {
 		// Assert.
 		expect( screen.getByText( 'Element Control Section' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Element Control' ) ).toBeInTheDocument();
+	} );
+
+	it( 'should render a nested section as a titled group with a divider between groups', () => {
+		// Arrange.
+		const elementType = createMockElementType( {
+			controls: [
+				mockSection( {
+					id: 'menu-settings',
+					label: 'Menu Settings',
+					items: [
+						mockSection( {
+							id: 'submenus',
+							label: 'Submenus',
+							items: [ mockSelectControl( { label: 'Open on' } ) ],
+						} ),
+						mockSection( {
+							id: 'collapsed-menu',
+							label: 'Collapsed Menu',
+							items: [ mockTextAreaControl( { label: 'Collapse at' } ) ],
+						} ),
+					],
+				} ),
+			],
+		} );
+
+		jest.mocked( useElement ).mockReturnValue( {
+			element: { type: 'mock-type', id: 'mock-id' },
+			elementType,
+			settings: {},
+		} );
+		jest.mocked( useDefaultPanelSettings ).mockReturnValue( {
+			defaultSectionsExpanded: {
+				settings: [ 'menu-settings' ],
+			},
+			defaultTab: 'settings',
+		} );
+
+		// Act.
+		renderWithTheme( <SettingsTab /> );
+
+		// Assert.
+		const submenus = screen.getByRole( 'group', { name: 'Submenus' } );
+		const collapsed = screen.getByRole( 'group', { name: 'Collapsed Menu' } );
+
+		expect( submenus ).toHaveTextContent( 'Open on' );
+		expect( collapsed ).toHaveTextContent( 'Collapse at' );
+		expect( screen.queryByRole( 'button', { name: 'Submenus section' } ) ).not.toBeInTheDocument();
+		expect(
+			within( screen.getByLabelText( 'Menu Settings section content' ) ).getAllByRole( 'separator' )
+		).toHaveLength( 1 );
+	} );
+
+	it( 'should skip a group whose controls are all hidden, along with its divider', () => {
+		// Arrange.
+		const hiddenPropType = createMockPropType( { kind: 'plain' } );
+
+		jest.mocked( isHiddenByAncestor ).mockImplementation( ( _, propType ) => propType === hiddenPropType );
+
+		const elementType = createMockElementType( {
+			propsSchema: { hidden: hiddenPropType },
+			controls: [
+				mockSection( {
+					id: 'menu-settings',
+					label: 'Menu Settings',
+					items: [
+						mockSection( {
+							id: 'empty',
+							label: 'Empty group',
+							items: [ mockTextAreaControl( { bind: 'hidden', label: 'Hidden' } ) ],
+						} ),
+						mockSection( {
+							id: 'collapsed-menu',
+							label: 'Collapsed Menu',
+							items: [ mockSelectControl( { label: 'Collapse at' } ) ],
+						} ),
+					],
+				} ),
+			],
+		} );
+
+		jest.mocked( useElement ).mockReturnValue( {
+			element: { type: 'mock-type', id: 'mock-id' },
+			elementType,
+			settings: {},
+		} );
+		jest.mocked( useDefaultPanelSettings ).mockReturnValue( {
+			defaultSectionsExpanded: {
+				settings: [ 'menu-settings' ],
+			},
+			defaultTab: 'settings',
+		} );
+
+		// Act.
+		renderWithTheme( <SettingsTab /> );
+
+		// Assert.
+		expect( screen.queryByText( 'Empty group' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'group', { name: 'Collapsed Menu' } ) ).toBeInTheDocument();
+		expect(
+			within( screen.getByLabelText( 'Menu Settings section content' ) ).queryByRole( 'separator' )
+		).not.toBeInTheDocument();
 	} );
 } );
 

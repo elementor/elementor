@@ -1,11 +1,13 @@
 import * as checkCopy from './scanner-check-copy';
 import { classifyCheckFix } from './scanner-check-fixes';
 import {
+	CHECK_STATUS_NOT_APPLICABLE,
 	CHECK_STATUS_PASS,
 	FAILING_CHECK_STATUSES,
 	getPriorityFromTier,
 	OUTSIDE_SCAN_STATUS_FAILED,
 	OUTSIDE_SCAN_STATUS_OK,
+	RESULTLESS_CHECK_STATUSES,
 	STAGE_ACT,
 	STAGE_COMMERCE,
 	STAGE_IDENTIFY,
@@ -26,21 +28,31 @@ const TASK_STAGES = {
 	find: STAGE_REACH,
 	read: STAGE_IDENTIFY,
 	act: STAGE_ACT,
+	commerce: STAGE_COMMERCE,
 };
 
 const toLowerKey = ( value ) => ( 'string' === typeof value ? value.toLowerCase() : '' );
 
 const getCheckStage = ( check ) => TASK_STAGES[ toLowerKey( check.task ) ] ?? LAYER_STAGES[ toLowerKey( check.layer ) ];
 
+const getCheckStatus = ( check ) => toLowerKey( check.status );
+
+const getCountedChecks = ( checks, stageId ) => {
+	const stageChecks = checks.filter( ( check ) => getCheckStage( check ) === stageId );
+
+	return STAGE_COMMERCE === stageId
+		? stageChecks.filter( ( check ) => ! RESULTLESS_CHECK_STATUSES.includes( getCheckStatus( check ) ) )
+		: stageChecks.filter( ( check ) => CHECK_STATUS_NOT_APPLICABLE !== check.status && check.scorable );
+};
+
 const toStages = ( checks ) => Object.values( LAYER_STAGES ).map( ( stageId ) => {
-	const stageChecks = checks.filter( ( check ) => check.scorable && getCheckStage( check ) === stageId );
-	const total = stageChecks.length;
+	const countedChecks = getCountedChecks( checks, stageId );
 
 	return {
 		id: stageId,
-		earned: stageChecks.filter( ( check ) => CHECK_STATUS_PASS === check.status ).length,
-		total,
-		...( STAGE_COMMERCE === stageId && 0 === total ? { isComingSoon: true } : {} ),
+		earned: countedChecks.filter( ( check ) => CHECK_STATUS_PASS === getCheckStatus( check ) ).length,
+		total: countedChecks.length,
+		...( STAGE_COMMERCE === stageId && 0 === countedChecks.length ? { isComingSoon: true } : {} ),
 	};
 } );
 

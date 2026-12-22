@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Skeleton, Typography } from '@elementor/ui';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { postTypesMap } from '../../../api/post';
+import { getSiteContentType, isSiteContentCreateLocked } from '../../../content-types';
 import { useContentPanelCoordinator } from '../../../contexts/content-panel-coordinator';
 import { usePostListContext } from '../../../contexts/post-list-context';
 import {
@@ -20,7 +20,7 @@ import {
 import { contentPanelStaleListSx, contentPanelVisuallyHiddenSx } from '../content-panel-chrome';
 import ContentPanelSectionToolbar from '../content-panel-section-toolbar';
 import { PostTypeSiteContentEmptyState } from '../post-type-site-content-empty-state';
-import SectionAddButton from '../section-add-button';
+import SectionAddButton, { type SectionAddButtonRef } from '../section-add-button';
 import CollapsibleList from './collapsible-list';
 import ErrorState from './error-state';
 import PostListItem from './post-list-item';
@@ -41,6 +41,7 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	const listTopRef = useRef< HTMLDivElement | null >( null );
 	const loadMoreButtonRef = useRef< HTMLButtonElement | null >( null );
 	const sectionHeaderRef = useRef< HTMLDivElement | null >( null );
+	const sectionAddRef = useRef< SectionAddButtonRef >( null );
 
 	const {
 		baselineTotal,
@@ -64,20 +65,27 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		}
 	}, [ isTrashFilter, resetEditMode ] );
 
+	const startCreate = useCallback( () => {
+		if ( isSiteContentCreateLocked( type ) ) {
+			sectionAddRef.current?.togglePromotion();
+			return;
+		}
+
+		if ( isSiteContentTrashFilterActive( statusFilters ) ) {
+			clearStatusFilters();
+		}
+
+		setEditMode( { mode: 'create', details: {} } );
+	}, [ clearStatusFilters, setEditMode, statusFilters, type ] );
+
 	useEffect( () => {
 		registerSection( type, {
 			setExpanded: setIsOpen,
-			startCreate: () => {
-				if ( isSiteContentTrashFilterActive( statusFilters ) ) {
-					clearStatusFilters();
-				}
-
-				setEditMode( { mode: 'create', details: {} } );
-			},
+			startCreate,
 		} );
 
 		return () => unregisterSection( type );
-	}, [ clearStatusFilters, registerSection, setEditMode, statusFilters, type, unregisterSection ] );
+	}, [ registerSection, startCreate, type, unregisterSection ] );
 
 	const pagination = usePostListPagination( {
 		fetchNextPage,
@@ -149,7 +157,7 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	}
 
 	const displayCount = total;
-	const sectionTitle = postTypesMap[ type ].labels.plural_name;
+	const sectionTitle = getSiteContentType( type ).labels.plural_name;
 	const showNoResults = isNarrowed && posts.length === 0 && ! isStale;
 	const showEmptyState = ! isNarrowed && total === 0 && ! [ 'duplicate', 'create' ].includes( editMode.mode );
 	const countChipLabel = isNarrowed && baselineTotal !== undefined ? `${ total } / ${ baselineTotal }` : undefined;
@@ -178,7 +186,7 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	);
 
 	const listBody = showEmptyState ? (
-		<PostTypeSiteContentEmptyState type={ type } />
+		<PostTypeSiteContentEmptyState onCreate={ startCreate } />
 	) : (
 		<>
 			<Box aria-hidden component="li" ref={ listTopRef } sx={ { listStyle: 'none' } } />
@@ -197,9 +205,17 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		</>
 	);
 
-	const flatSectionAddAction = isTrashFilter ? undefined : <SectionAddButton />;
+	const isCreating = 'create' === editMode.mode;
+	const flatSectionAddAction = isTrashFilter ? undefined : (
+		<SectionAddButton ref={ sectionAddRef } disabled={ isCreating } onCreate={ startCreate } />
+	);
 	const accordionSectionAddAction = isTrashFilter ? undefined : (
-		<SectionAddButton onBeforeCreate={ () => setIsOpen( true ) } />
+		<SectionAddButton
+			ref={ sectionAddRef }
+			disabled={ isCreating }
+			onBeforeCreate={ () => setIsOpen( true ) }
+			onCreate={ startCreate }
+		/>
 	);
 
 	const sectionToolbar = (

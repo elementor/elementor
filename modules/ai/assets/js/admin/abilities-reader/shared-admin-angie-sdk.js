@@ -1,4 +1,6 @@
+import { fetchAngieSessionToken } from '@elementor/editor-angie-sdk';
 import { AngieMcpSdk } from '@elementor-external/angie-sdk';
+import apiFetch from '@wordpress/api-fetch';
 
 export const ADMIN_PAGES_ANGIE_APP_ID = 'elementor-admin-pages';
 
@@ -10,6 +12,7 @@ export const SHARED_SDK_STATE_KEY = 'elementorAdminPagesAngie';
 
 // Mirrored by `getSharedAngieWidgetConfig` in packages/packages/angie/editor-angie/src/shared-widget-config.ts.
 export const getSharedAngieWidgetConfig = ( isDebug ) => ( {
+	brandName: 'AI',
 	localServers: { skipLoading: true },
 	promptLibrary: { enabled: false },
 	modeSwitcher: { default: 'agent', enabled: false },
@@ -32,3 +35,8 @@ export const ensureAdminAngieSdk = () => {
 
 	return state.sdk;
 };
+
+export const fetchAdminSessionToken = () => fetchAngieSessionToken(
+	ADMIN_PAGES_ANGIE_APP_ID,
+	( path, data ) => apiFetch( { path: `/${ path }`, method: 'POST', data } ),
+);

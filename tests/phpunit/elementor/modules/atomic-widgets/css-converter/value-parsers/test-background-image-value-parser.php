@@ -99,11 +99,34 @@ class Test_Background_Image_Value_Parser extends TestCase {
 		$this->assertSame( 'center center', $overlay['value']['positions']['value'] );
 	}
 
-	public function test_parse__linear_gradient_with_direction_keyword_declines() {
+	/**
+	 * @dataProvider side_direction_provider
+	 */
+	public function test_parse__linear_gradient_side_direction_converts_to_angle( string $direction, float $angle ) {
 		// Act.
-		$result = Background_Image_Value_Parser::parse( 'linear-gradient(to right, #ffffff, #000000)' );
+		$result = Background_Image_Value_Parser::parse( "linear-gradient({$direction}, #ffffff, #000000)" );
 
-		// Assert: `to right` direction keywords are not supported.
+		// Assert.
+		$this->assertCount( 1, $result );
+		$this->assertSame( $angle, $result[0]['value']['angle']['value'] );
+		$this->assertCount( 2, $result[0]['value']['stops']['value'] );
+	}
+
+	public function side_direction_provider(): array {
+		return [
+			'to top' => [ 'to top', 0.0 ],
+			'to right' => [ 'to right', 90.0 ],
+			'to bottom' => [ 'to bottom', 180.0 ],
+			'to left' => [ 'to left', 270.0 ],
+			'uppercase and extra spaces' => [ 'TO   Right', 90.0 ],
+		];
+	}
+
+	public function test_parse__linear_gradient_corner_direction_declines() {
+		// Act.
+		$result = Background_Image_Value_Parser::parse( 'linear-gradient(to top right, #ffffff, #000000)' );
+
+		// Assert: a corner's angle depends on the element's aspect ratio.
 		$this->assertNull( $result );
 	}
 

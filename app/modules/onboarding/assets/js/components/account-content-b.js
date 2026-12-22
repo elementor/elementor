@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import PropTypes from 'prop-types';
 import Connect from '../utils/connect';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function AccountContentB( {
 	state,
@@ -16,6 +17,13 @@ export default function AccountContentB( {
 	const handleConnectClick = () => {
 		OnboardingEventTracking.trackStepAction( 1, 'create' );
 		OnboardingEventTracking.sendEventOrStore( 'CREATE_MY_ACCOUNT', { currentStep: 1, createAccountClicked: 'main_cta' } );
+
+		Ga4Tracker.trackClick( pageId, {
+			type: 'cta',
+			element_name: 'connect for free',
+			outcome: 'opening connect account',
+			english_text: 'Connect your account',
+		} );
 	};
 
 	const handleGuestClick = () => {
@@ -25,6 +33,7 @@ export default function AccountContentB( {
 		OnboardingEventTracking.sendEventOrStore( 'AB_101_START_AS_FREE_USER', { currentStep: 1 } );
 
 		updateState( getStateObjectToUpdate( state, 'steps', pageId, 'skipped' ) );
+		OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 		navigate( 'onboarding/' + nextStep );
 	};
 	const actionButtonRef = useRef();

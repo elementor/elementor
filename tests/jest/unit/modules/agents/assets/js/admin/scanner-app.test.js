@@ -11,11 +11,16 @@ import {
 	SCORE_TIER_LOW,
 	SCORE_TIER_MID,
 	SCANNER_MOTION,
+	STAGE_COMMERCE,
 	STAGE_REACH,
 } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-constants';
 import { getMockScanResult, getProgressScanGateDurationMs } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-mock-data';
 import { toFailedScanResult } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-report-adapter';
 import { getScoreTier, getStageHealthTier, getStagePassPercent } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-score';
+
+jest.mock( '@elementor/editor-angie-sdk', () => ( {
+	fetchAngieSessionToken: jest.fn(),
+} ), { virtual: true } );
 
 jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	activateAgentsReady: jest.fn(),
@@ -25,7 +30,13 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	undoCheckFix: jest.fn(),
 } ) );
 
+jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {
+	deliverPendingAngiePrompt: jest.fn(),
+	openAngieWithPrompt: jest.fn(),
+} ) );
+
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from 'elementor/modules/agents/assets/js/admin/api';
+import { openAngieWithPrompt } from 'elementor/modules/agents/assets/js/admin/scanner/open-angie';
 
 const HTTP_UNPROCESSABLE_ENTITY = 422;
 const SITE_DOMAIN = 'example.com';
@@ -192,7 +203,7 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.getByRole( 'button', { name: 'Turn settings on' } ) ).toBeTruthy();
 		expect( screen.getByRole( 'button', { name: 'Rescan' } ).textContent ).toBe( '' );
 		expect( screen.getByRole( 'link', { name: /Open agent readiness settings/ } ).getAttribute( 'href' ) ).toBe( AGENT_ACCESS_URL );
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 		expect( screen.queryByText( /\+\d+\s*pts/ ) ).toBeNull();
 	} );
 
@@ -209,7 +220,7 @@ describe( 'Agent Ready scanner', () => {
 		// Assert
 		expect( screen.getAllByText( 'Check' ) ).toHaveLength( 1 );
 		expect( screen.getAllByText( 'Actions' ) ).toHaveLength( 1 );
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 		expect( screen.getByText( 'Agents can\'t find a path into your site' ) ).toBeTruthy();
 		expect( screen.queryByText( 'Agents can\'t read clean versions of your pages' ) ).toBeNull();
 		expect( screen.getByRole( 'button', { name: 'Hide failed checks' } ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
@@ -327,31 +338,43 @@ describe( 'Agent Ready scanner', () => {
 		expect( row.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
 	} );
 
-	it( 'opens the install dialog from Fix with Angie when Angie is not active', async () => {
+	it( 'attempts openAngieWithPrompt from Fix with AI and logs an error when AI is unavailable', async () => {
 		// Arrange
+		const openError = new Error( 'Angie unavailable' );
+		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		openAngieWithPrompt.mockRejectedValueOnce( openError );
 		await runFirstScan();
 		showFixChecks();
 
 		// Act
-		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with Angie' } ) );
+		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with AI' } ) );
+		await flushPendingSave();
 
 		// Assert
 		expect( applyCheckFix ).not.toHaveBeenCalled();
-		expect( screen.getByRole( 'heading', { name: 'Prepare your site for agents (with Angie)' } ) ).toBeTruthy();
-		expect( screen.getByRole( 'button', { name: 'Install Angie & fix issue' } ).hasAttribute( 'disabled' ) ).toBe( true );
+		expect( openAngieWithPrompt ).toHaveBeenCalledWith( 'Add your opening hours to your site\'s structured data.' );
+		expect( consoleErrorSpy ).toHaveBeenCalledWith( 'Opening AI failed:', openError );
+
+		consoleErrorSpy.mockRestore();
 	} );
 
-	it( 'offers to activate Angie when it is installed but inactive', async () => {
+	it( 'delegates Fix with AI to the setup sidebar when maybeShowSetupSidebar handles it', async () => {
 		// Arrange
-		await runFirstScan( { isAngieInstalled: true } );
+		const maybeShowSetupSidebar = jest.fn().mockReturnValue( true );
+		const originalSetup = window.elementorAdminAngieSetup;
+		window.elementorAdminAngieSetup = { maybeShowSetupSidebar };
+		openAngieWithPrompt.mockClear();
+		await runFirstScan();
 		showFixChecks();
 
 		// Act
-		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with Angie' } ) );
+		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with AI' } ) );
 
 		// Assert
-		expect( screen.getByRole( 'button', { name: 'Activate Angie & fix issue' } ) ).toBeTruthy();
-		expect( screen.queryByRole( 'button', { name: 'Install Angie & fix issue' } ) ).toBeNull();
+		expect( maybeShowSetupSidebar ).toHaveBeenCalledWith( expect.any( Function ) );
+		expect( openAngieWithPrompt ).not.toHaveBeenCalled();
+
+		window.elementorAdminAngieSetup = originalSetup;
 	} );
 
 	it( 'opens How to fix from Copy prompt and copies that prompt', async () => {
@@ -402,6 +425,29 @@ describe( 'Agent Ready scanner', () => {
 	};
 
 	const getScanWithWebmcpCheck = () => getScanWithToggleCheck( 'webmcp-support', 'WebMCP support' );
+
+	it( 'offers the Commerce filter only when the scan has commerce findings', async () => {
+		// Arrange
+		const scan = getScanWithToggleCheck( 'pricing-info', 'Product pricing info' );
+		runSiteScan.mockResolvedValue( {
+			...scan,
+			checks: scan.checks.map( ( check ) => ( 'pricing-info' === check.id ? { ...check, stage: STAGE_COMMERCE } : check ) ),
+		} );
+
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
+	} );
+
+	it( 'hides the Commerce filter when the scan has no commerce findings', async () => {
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Commerce' } ) ).toBeNull();
+	} );
 
 	it( 'shows Undo and Rescan instead of Create for me when WebMCP support is on but the scan still reports it as failing', async () => {
 		// Arrange
@@ -470,7 +516,7 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan( { browserToolsConfig } );
 
 		// Assert
-		expect( screen.getByText( '8 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '8 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps checks whose module is already enabled in the failing list but out of the activation fix count', async () => {
@@ -484,7 +530,7 @@ describe( 'Agent Ready scanner', () => {
 		showFixChecks();
 
 		// Assert
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 1 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 1 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps the check listed with Undo and Rescan and the scan score when Create for me is clicked', async () => {
@@ -989,6 +1035,175 @@ describe( 'Agent Ready scanner', () => {
 		expect( runSiteScan ).toHaveBeenCalledTimes( 1 );
 		expect( getScoreRing( LAST_REPORT_SCORE ) ).toBeTruthy();
 		expectNextScanLabelDisabled( 'Next scan: 5m' );
+	} );
+
+	describe( 'Check my site event', () => {
+		const CHECK_SITE_EVENT = 'agent_readiness_check_site_clicked';
+		const FIX_ROW_TITLE = 'Agents can\'t find a path into your site';
+		let dispatchEvent;
+		let originalElementorCommon;
+
+		const getCheckSiteEvents = () => dispatchEvent.mock.calls
+			.filter( ( [ eventName ] ) => CHECK_SITE_EVENT === eventName )
+			.map( ( [ , payload ] ) => payload );
+
+		const expectSingleCheckSiteEvent = ( fields ) => {
+			const events = getCheckSiteEvents();
+
+			expect( events ).toHaveLength( 1 );
+			expect( events[ 0 ] ).toEqual( expect.objectContaining( {
+				window_name: 'agent_readiness_scanner',
+				interaction_result: 'scan_started',
+				source: 'direct',
+				flow_variant: null,
+				...fields,
+			} ) );
+		};
+
+		const getFloatingBarButton = () => within( screen.getByText( 'See what AI says about your business.' ).parentElement )
+			.getByRole( 'button', { name: 'Check my site' } );
+
+		const resolveFixRow = async () => {
+			fireEvent.click( within( getRowByTitle( FIX_ROW_TITLE ) ).getByRole( 'button', { name: 'Create for me' } ) );
+			await flushPendingSave();
+		};
+
+		// The heading sits in the hero's copy stack, next to the hero button and away from the floating bar.
+		const getHeroButton = () => within( screen.getByRole( 'heading', { name: 'Is your site ready for agents?' } ).parentElement.parentElement )
+			.getByRole( 'button', { name: 'Check my site' } );
+
+		beforeEach( () => {
+			originalElementorCommon = window.elementorCommon;
+			dispatchEvent = jest.fn();
+			window.elementorCommon = { ...originalElementorCommon, eventsManager: { dispatchEvent } };
+		} );
+
+		afterEach( () => {
+			window.elementorCommon = originalElementorCommon;
+			window.history.pushState( {}, '', '/' );
+		} );
+
+		it( 'tracks the hero Check my site as a first check', () => {
+			// Arrange
+			renderScanner();
+
+			// Act
+			fireEvent.click( getHeroButton() );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'check_my_site_button', target_location: 'hero', is_rescan: false } );
+		} );
+
+		it( 'tracks the floating bar Check my site as a first check', () => {
+			// Arrange
+			renderScanner();
+
+			// Act
+			fireEvent.click( getFloatingBarButton() );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'check_my_site_button', target_location: 'floating_bar', is_rescan: false } );
+		} );
+
+		it( 'tracks the score row Rescan as a rescan', () => {
+			// Arrange
+			renderScanner( { lastReport: getLastReport() } );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Rescan' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'rescan_button', target_location: 'score_row', is_rescan: true } );
+		} );
+
+		it( 'tracks the error summary Rescan as a rescan', async () => {
+			// Arrange
+			runSiteScan.mockImplementation( () => Promise.resolve( getFailedScanResult() ) );
+			await runFirstScan();
+			await advanceTimers( SCANNER_MOTION.errorProgressPauseMs );
+			dispatchEvent.mockClear();
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Rescan' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'rescan_button', target_location: 'error_summary', is_rescan: true } );
+		} );
+
+		it( 'tracks the Agent Access off banner Rescan now as a rescan', () => {
+			// Arrange
+			renderScanner( { isActivated: true, lastReport: getLastReport(), ...agentAccessOffConfigs } );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Rescan now' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'rescan_button', target_location: 'agent_access_off_banner', is_rescan: true } );
+		} );
+
+		it( 'tracks the Check row Rescan as a rescan', async () => {
+			// Arrange
+			await runFirstScan( activatedProps );
+			await resolveFixRow();
+			dispatchEvent.mockClear();
+
+			// Act
+			fireEvent.click( within( getRowByTitle( FIX_ROW_TITLE ) ).getByRole( 'button', { name: 'Rescan' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( { target_name: 'rescan_button', target_location: 'fix_row', is_rescan: true } );
+			expect( runSiteScan ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		it( 'neither tracks nor scans when the Check row Rescan is clicked during the cooldown', async () => {
+			// Arrange
+			const retryAt = new Date( Date.now() + COOLDOWN_REMAINING_MS ).toISOString();
+			runSiteScan.mockImplementation( () => Promise.resolve( { ...getMockScanResult(), retryAt } ) );
+			await runFirstScan( activatedProps );
+			await resolveFixRow();
+			dispatchEvent.mockClear();
+			const rowRescan = within( getRowByTitle( FIX_ROW_TITLE ) ).getByRole( 'button', { name: 'Rescan' } );
+
+			// Act
+			fireEvent.click( rowRescan );
+			await advanceTimers( SCANNER_MOTION.rescanMinMs );
+
+			// Assert
+			expect( rowRescan.disabled ).toBe( false );
+			expect( getCheckSiteEvents() ).toHaveLength( 0 );
+			expect( runSiteScan ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'does not track the automatic rescan after activation', async () => {
+			// Arrange
+			await runFirstScan();
+			dispatchEvent.mockClear();
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Turn settings on' } ) );
+			await advanceTimers( SCANNER_MOTION.rescanMinMs );
+
+			// Assert
+			expect( runSiteScan ).toHaveBeenCalledTimes( 2 );
+			expect( getCheckSiteEvents() ).toHaveLength( 0 );
+		} );
+
+		it( 'attributes clicks to the onboarding source and flow variant read when the scanner loads', () => {
+			// Arrange
+			window.history.pushState( {}, '', '/wp-admin/admin.php?page=elementor-agents-ready&source=onboarding&flow_variant=choice_after_theme' );
+			renderScanner( { lastReport: getLastReport() } );
+			window.history.pushState( {}, '', '/wp-admin/admin.php?page=elementor-agents-ready' );
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Rescan' } ) );
+
+			// Assert
+			expectSingleCheckSiteEvent( {
+				target_location: 'score_row',
+				source: 'onboarding',
+				flow_variant: 'choice_after_theme',
+			} );
+		} );
 	} );
 } );
 
