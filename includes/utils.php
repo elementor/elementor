@@ -152,6 +152,13 @@ class Utils {
 	}
 
 	/**
+	 * Cached result of whether unminified Core JS assets exist on disk.
+	 *
+	 * @var bool|null
+	 */
+	private static $has_unminified_js_assets = null;
+
+	/**
 	 * Whether script debug is enabled or not.
 	 *
 	 * @since 1.0.0
@@ -162,6 +169,56 @@ class Utils {
 	 */
 	public static function is_script_debug() {
 		return defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG;
+	}
+
+	public static function has_unminified_js_assets() {
+		if ( null === self::$has_unminified_js_assets ) {
+			self::$has_unminified_js_assets = file_exists( ELEMENTOR_ASSETS_PATH . 'js/frontend.js' );
+		}
+
+		return self::$has_unminified_js_assets;
+	}
+
+	public static function get_js_min_suffix( $include_tests = false ) {
+		$use_unminified = self::is_script_debug() || ( $include_tests && self::is_elementor_tests() );
+
+		if ( $use_unminified && self::has_unminified_js_assets() ) {
+			return '';
+		}
+
+		return '.min';
+	}
+
+	public static function fallback_minified_js_src( $src ) {
+		if ( ! is_string( $src ) ) {
+			return $src;
+		}
+
+		$js_base_url = ELEMENTOR_ASSETS_URL . 'js/';
+
+		if ( 0 !== strpos( $src, $js_base_url ) ) {
+			return $src;
+		}
+
+		$query_pos = strpos( $src, '?' );
+		$url_without_query = false === $query_pos ? $src : substr( $src, 0, $query_pos );
+		$query = false === $query_pos ? '' : substr( $src, $query_pos );
+
+		if ( '.js' !== substr( $url_without_query, -3 )
+			|| '.min.js' === substr( $url_without_query, -7 )
+			|| '.strings.js' === substr( $url_without_query, -11 )
+		) {
+			return $src;
+		}
+
+		$relative_js_path = substr( $url_without_query, strlen( $js_base_url ) );
+		$min_relative_path = substr( $relative_js_path, 0, -3 ) . '.min.js';
+
+		if ( ! file_exists( ELEMENTOR_ASSETS_PATH . 'js/' . $min_relative_path ) ) {
+			return $src;
+		}
+
+		return $js_base_url . $min_relative_path . $query;
 	}
 
 	/**

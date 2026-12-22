@@ -390,7 +390,7 @@ class Module extends BaseModule {
 		}
 
 		$config = include ELEMENTOR_ASSETS_PATH . "js/packages/{$package}/{$package}.asset.php";
-		$suffix = Utils::is_script_debug() ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix();
 
 		if ( ! is_array( $config ) ) {
 			return;

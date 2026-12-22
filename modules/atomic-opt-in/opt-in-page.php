@@ -40,7 +40,7 @@ class OptInPage {
 	}
 
 	public function enqueue_scripts() {
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			Module::MODULE_NAME,

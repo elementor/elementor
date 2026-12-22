@@ -11,6 +11,7 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 	const BASE_LINK = 'https://elementor.com/pro/?utm_source=wp-role-manager&utm_campaign=gopro&utm_medium=wp-dash';
 
 	public function tearDown(): void {
+		$this->reset_has_unminified_js_assets_cache();
 		$this->remove_elementor_pro_plugin_stub();
 
 		parent::tearDown();
@@ -146,6 +147,65 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 
 	public function test_should_return_false_from_is_script_debug() {
 		$this->assertSame( Utils::is_script_debug(), defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
+	}
+
+	public function test_has_unminified_js_assets__returns_cached_value_when_set(): void {
+		// Arrange.
+		$this->set_has_unminified_js_assets_cache( true );
+
+		// Act.
+		$has_unminified = Utils::has_unminified_js_assets();
+
+		// Assert.
+		$this->assertTrue( $has_unminified );
+
+		// Arrange.
+		$this->set_has_unminified_js_assets_cache( false );
+
+		// Act.
+		$has_unminified = Utils::has_unminified_js_assets();
+
+		// Assert.
+		$this->assertFalse( $has_unminified );
+	}
+
+	public function test_get_js_min_suffix__returns_min_when_unminified_assets_are_absent(): void {
+		// Arrange.
+		$this->set_has_unminified_js_assets_cache( false );
+
+		// Act.
+		$suffix_without_tests = Utils::get_js_min_suffix();
+		$suffix_with_tests = Utils::get_js_min_suffix( true );
+
+		// Assert.
+		$this->assertSame( '.min', $suffix_without_tests );
+		$this->assertSame( '.min', $suffix_with_tests );
+	}
+
+	public function test_get_js_min_suffix__returns_empty_only_when_unminified_assets_exist_and_debug_or_tests(): void {
+		// Arrange.
+		$this->set_has_unminified_js_assets_cache( true );
+		$expected_with_tests = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+		$expected_without_tests = Utils::is_script_debug() ? '' : '.min';
+
+		// Act.
+		$suffix_with_tests = Utils::get_js_min_suffix( true );
+		$suffix_without_tests = Utils::get_js_min_suffix();
+
+		// Assert.
+		$this->assertSame( $expected_with_tests, $suffix_with_tests );
+		$this->assertSame( $expected_without_tests, $suffix_without_tests );
+	}
+
+	private function set_has_unminified_js_assets_cache( ?bool $value ): void {
+		$reflection = new \ReflectionClass( Utils::class );
+		$property = $reflection->getProperty( 'has_unminified_js_assets' );
+		$property->setAccessible( true );
+		$property->setValue( null, $value );
+	}
+
+	private function reset_has_unminified_js_assets_cache(): void {
+		$this->set_has_unminified_js_assets_cache( null );
 	}
 
 	public function test_should_get_preview_url() {
@@ -663,5 +723,32 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 		$this->set_pro_plugin_active( true );
 
 		$this->assertFalse( Utils::is_pro_installed_and_not_active() );
+	}
+
+	public function test_fallback_minified_js_src__rewrites_core_unminified_js_preserving_query(): void {
+		// Arrange.
+		$src = ELEMENTOR_ASSETS_URL . 'js/frontend.js?ver=4.5.0';
+
+		// Act.
+		$result = Utils::fallback_minified_js_src( $src );
+
+		// Assert.
+		$this->assertSame( ELEMENTOR_ASSETS_URL . 'js/frontend.min.js?ver=4.5.0', $result );
+	}
+
+	public function test_fallback_minified_js_src__leaves_non_core_min_and_strings_urls_unchanged(): void {
+		// Arrange.
+		$cases = [
+			'https://example.com/wp-content/plugins/elementor-pro/assets/js/frontend.js?ver=4.5.0',
+			ELEMENTOR_ASSETS_URL . 'js/frontend.min.js?ver=4.5.0',
+			ELEMENTOR_ASSETS_URL . 'js/packages/ui/ui.strings.js?ver=4.5.0',
+			ELEMENTOR_ASSETS_URL . 'lib/tipsy/tipsy.js?ver=1.0.0',
+			ELEMENTOR_ASSETS_URL . 'js/does-not-exist.js?ver=4.5.0',
+		];
+
+		// Act & Assert.
+		foreach ( $cases as $src ) {
+			$this->assertSame( $src, Utils::fallback_minified_js_src( $src ) );
+		}
 	}
 }
