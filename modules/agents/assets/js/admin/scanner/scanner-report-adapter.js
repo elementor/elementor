@@ -118,13 +118,13 @@ export const getLaterRetryAt = ( currentRetryAt, nextRetryAt ) => {
 	return currentRetryAt;
 };
 
-const isHistoryPoint = ( point ) => 'string' === typeof point?.scannedAt &&
-	! Number.isNaN( Date.parse( point.scannedAt ) ) &&
+const isHistoryPoint = ( point ) => 'string' === typeof point?.date &&
+	! Number.isNaN( Date.parse( point.date ) ) &&
 	Number.isFinite( point?.score );
 
-const toHistory = ( history ) => ( Array.isArray( history ) ? history : [] )
+const toHistory = ( scoringHistory ) => ( Array.isArray( scoringHistory ) ? scoringHistory : [] )
 	.filter( isHistoryPoint )
-	.map( ( { scannedAt, score } ) => ( { scannedAt, score } ) )
+	.map( ( { date, score } ) => ( { scannedAt: date, score } ) )
 	.sort( ( a, b ) => Date.parse( a.scannedAt ) - Date.parse( b.scannedAt ) );
 
 export const toScanResult = ( report, retryAt = null ) => {
@@ -144,7 +144,7 @@ export const toScanResult = ( report, retryAt = null ) => {
 		passingChecks: checks
 			.filter( ( check ) => CHECK_STATUS_PASS === check.status )
 			.map( ( check ) => toPassingCheck( check, layers, activeWeight ) ),
-		history: toHistory( report?.history ),
+		history: toHistory( report?.scoringHistory ),
 		outsideScan: { status: OUTSIDE_SCAN_STATUS_OK, reason: null },
 		activation: { scoreAfter: null },
 	};

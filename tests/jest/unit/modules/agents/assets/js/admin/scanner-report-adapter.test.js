@@ -318,11 +318,11 @@ describe( 'toScanResult', () => {
 		// Arrange
 		const report = {
 			...getReport(),
-			history: [
-				{ scannedAt: '2026-10-14T09:00:00Z', score: 70, extra: true },
-				{ scannedAt: 'not-a-date', score: 50 },
-				{ scannedAt: '2026-10-07T09:00:00Z', score: '60' },
-				{ scannedAt: '2026-10-01T09:00:00Z', score: 55 },
+			scoringHistory: [
+				{ date: '2026-10-14T09:00:00Z', score: 70, extra: true },
+				{ date: 'not-a-date', score: 50 },
+				{ date: '2026-10-07T09:00:00Z', score: '60' },
+				{ date: '2026-10-01T09:00:00Z', score: 55 },
 			],
 		};
 

@@ -50,14 +50,14 @@ const renderCard = ( props = {} ) => render(
 );
 
 describe( 'filterHistoryByRange', () => {
-	it( 'keeps only points inside the selected month window', () => {
+	it( 'keeps points inside the window plus the last scan before it', () => {
 		// Act
 		const oneMonth = filterHistoryByRange( HISTORY, SCORE_HISTORY_RANGE_1M, NOW );
 		const threeMonths = filterHistoryByRange( HISTORY, SCORE_HISTORY_RANGE_3M, NOW );
 
 		// Assert
-		expect( oneMonth.map( ( point ) => point.score ) ).toEqual( [ 60, 72 ] );
-		expect( threeMonths.map( ( point ) => point.score ) ).toEqual( [ 45, 60, 72 ] );
+		expect( oneMonth.map( ( point ) => point.score ) ).toEqual( [ 45, 60, 72 ] );
+		expect( threeMonths.map( ( point ) => point.score ) ).toEqual( [ 30, 45, 60, 72 ] );
 	} );
 
 	it( 'returns every point for the All range', () => {
@@ -130,6 +130,27 @@ describe( 'ScoreHistoryCard', () => {
 
 		// Assert
 		expect( screen.getByText( '60 / 100' ) ).toBeInTheDocument();
+	} );
+
+	it( 'groups same-day scans into one tooltip highlighting the last scan', () => {
+		// Arrange
+		const history = [
+			{ scannedAt: '2026-12-09T09:12:00Z', score: 64 },
+			{ scannedAt: '2026-12-09T13:40:00Z', score: 68 },
+			{ scannedAt: '2026-12-09T17:05:00Z', score: 72 },
+			{ scannedAt: '2026-12-10T10:00:00Z', score: 80 },
+		];
+		renderCard( { history } );
+
+		// Act
+		fireEvent.mouseMove( screen.getByTestId( 'score-history-hover-area' ), { clientX: 0 } );
+
+		// Assert
+		expect( screen.getByText( 'Dec 9 · 3 scans' ) ).toBeInTheDocument();
+		expect( screen.getByText( '72 / 100' ) ).toBeInTheDocument();
+		expect( screen.getByText( '09:12' ) ).toBeInTheDocument();
+		expect( screen.getByText( '13:40' ) ).toBeInTheDocument();
+		expect( screen.getByText( '17:05' ) ).toBeInTheDocument();
 	} );
 
 	it( 'shows the empty state when the range has fewer than two points', () => {

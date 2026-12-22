@@ -18,7 +18,7 @@ import {
 	SCORE_HISTORY_RANGES,
 } from '../scanner-constants';
 import { AgentReadyStarIcon } from './agent-ready-star-icon';
-import { ScoreHistoryChart } from './score-history-chart';
+import { groupScansByDay, ScoreHistoryChart } from './score-history-chart';
 import { scannerButtonSx } from './scanner-button-sx';
 
 const RANGE_LABELS = {
@@ -49,7 +49,10 @@ export const filterHistoryByRange = ( history, range, now = Date.now() ) => {
 		return history;
 	}
 
-	return history.filter( ( point ) => Date.parse( point.scannedAt ) >= start );
+	const isInRange = ( point ) => Date.parse( point.scannedAt ) >= start;
+	const lastBeforeRange = history.filter( ( point ) => ! isInRange( point ) ).pop();
+
+	return [ ...( lastBeforeRange ? [ lastBeforeRange ] : [] ), ...history.filter( isInRange ) ];
 };
 
 const ScoreHistoryEmptyState = ( { onRescan, isRescanDisabled } ) => (
@@ -120,7 +123,7 @@ const ScoreHistoryLegend = () => (
 export const ScoreHistoryCard = ( { enabled, history = [], onRescan, isRescanDisabled = false } ) => {
 	const [ range, setRange ] = useState( SCORE_HISTORY_RANGE_1M );
 	const points = useMemo( () => filterHistoryByRange( history, range ), [ history, range ] );
-	const showEmpty = points.length < SCORE_HISTORY_CHART.minPointsForLine;
+	const showEmpty = groupScansByDay( points ).length < SCORE_HISTORY_CHART.minPointsForLine;
 
 	if ( ! enabled ) {
 		return null;

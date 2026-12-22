@@ -1227,11 +1227,10 @@ class Module extends BaseModule {
 	private function is_score_history_enabled(): bool {
 		/**
 		 * Filters whether the Agent Ready score-history Progress card is enabled.
-		 * Defaults to false until the scanner report includes score history.
 		 *
 		 * @param bool $enabled Whether score history is enabled.
 		 */
-		return (bool) apply_filters( 'elementor/agents/scanner/score_history_enabled', false );
+		return (bool) apply_filters( 'elementor/agents/scanner/score_history_enabled', true );
 	}
 
 	private function get_browser_tools_state( array $unavailable_reasons ): array {

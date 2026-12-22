@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Box from '@elementor/ui/Box';
 import Typography from '@elementor/ui/Typography';
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import {
@@ -25,7 +25,27 @@ const formatShortDate = ( value ) => {
 	return `${ MONTHS[ date.getUTCMonth() ] } ${ date.getUTCDate() }`;
 };
 
+const formatTime = ( value ) => {
+	const date = new Date( value );
+
+	return `${ String( date.getUTCHours() ).padStart( 2, '0' ) }:${ String( date.getUTCMinutes() ).padStart( 2, '0' ) }`;
+};
+
 const getScoreColor = ( score ) => SCORE_RING_GRADIENTS[ getScoreTier( score ) ].from;
+
+export const groupScansByDay = ( points ) => {
+	const days = new Map();
+
+	points.forEach( ( point ) => {
+		const dayKey = new Date( point.scannedAt ).toISOString().slice( 0, 10 );
+		const scans = days.get( dayKey ) ?? [];
+
+		scans.push( point );
+		days.set( dayKey, scans );
+	} );
+
+	return [ ...days.values() ].map( ( scans ) => ( { ...scans[ scans.length - 1 ], scans } ) );
+};
 
 const useContainerWidth = () => {
 	const ref = useRef( null );
@@ -103,8 +123,11 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 		tooltipWidth,
 		tooltipStatusSlot,
 		tooltipStatusDot,
+		tooltipScansWidth,
 	} = SCORE_HISTORY_CHART;
-	const isFlipped = point.x + tooltipGap + tooltipWidth > chartWidth;
+	const hasMultipleScans = point.scans.length > 1;
+	const width = hasMultipleScans ? tooltipWidth + tooltipScansWidth : tooltipWidth;
+	const isFlipped = point.x + tooltipGap + width > chartWidth;
 	const horizontalPosition = isFlipped
 		? { right: chartWidth - point.x + tooltipGap }
 		: { left: point.x + tooltipGap };
@@ -164,11 +187,32 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 				</Box>
 				<Box>
 					<Typography variant="body2" color="text.tertiary" whiteSpace="nowrap">
-						{ formatShortDate( point.scannedAt ) }
+						{ hasMultipleScans
+							? sprintf(
+								/* Translators: 1: Short date, 2: Number of scans on that day. */
+								_n( '%1$s · %2$d scan', '%1$s · %2$d scans', point.scans.length, 'elementor' ),
+								formatShortDate( point.scannedAt ),
+								point.scans.length,
+							)
+							: formatShortDate( point.scannedAt ) }
 					</Typography>
-					<Typography variant="body2" color="text.primary" whiteSpace="nowrap">
+					<Typography variant="subtitle1" color="text.primary" whiteSpace="nowrap">
 						{ `${ Math.round( point.score ) } / ${ READINESS_SCORE_MAX }` }
 					</Typography>
+					{ hasMultipleScans && (
+						<Box mt={ 1 } pt={ 1 } borderTop={ 1 } borderColor="divider" minWidth={ tooltipScansWidth }>
+							{ [ ...point.scans ].reverse().map( ( scan ) => (
+								<Box key={ scan.scannedAt } display="flex" justifyContent="space-between" gap={ 2 }>
+									<Typography variant="caption" color="text.tertiary">
+										{ formatTime( scan.scannedAt ) }
+									</Typography>
+									<Typography variant="caption" color="text.secondary">
+										{ Math.round( scan.score ) }
+									</Typography>
+								</Box>
+							) ) }
+						</Box>
+					) }
 				</Box>
 			</Box>
 		</Box>
@@ -181,6 +225,10 @@ ScoreHistoryTooltip.propTypes = {
 		y: PropTypes.number.isRequired,
 		score: PropTypes.number.isRequired,
 		scannedAt: PropTypes.string.isRequired,
+		scans: PropTypes.arrayOf( PropTypes.shape( {
+			scannedAt: PropTypes.string.isRequired,
+			score: PropTypes.number.isRequired,
+		} ) ).isRequired,
 	} ).isRequired,
 	chartWidth: PropTypes.number.isRequired,
 };
@@ -204,6 +252,7 @@ export const ScoreHistoryChart = ( { points } ) => {
 		areaOpacity,
 		areaGradientTopOffset,
 		areaGradientBottomOffset,
+		pointDotRadius,
 		hoverDotRadius,
 		hoverDotStroke,
 	} = SCORE_HISTORY_CHART;
@@ -211,14 +260,15 @@ export const ScoreHistoryChart = ( { points } ) => {
 	const gridRight = Math.max( plotLeft, width - gridRightGutter );
 
 	const mapped = useMemo( () => {
-		const coords = mapScoresToPoints( points.map( ( point ) => point.score ), {
+		const days = groupScansByDay( points );
+		const coords = mapScoresToPoints( days.map( ( day ) => day.score ), {
 			x0: plotLeft,
 			x1: plotRight,
 			y0: yBottom,
 			y1: yTop,
 		} );
 
-		return points.map( ( point, index ) => ( { ...point, ...coords[ index ] } ) );
+		return days.map( ( day, index ) => ( { ...day, ...coords[ index ] } ) );
 	}, [ points, plotLeft, plotRight, yBottom, yTop ] );
 
 	const linePath = useMemo( () => buildMonotoneCubicPath( mapped ), [ mapped ] );
@@ -315,6 +365,15 @@ export const ScoreHistoryChart = ( { points } ) => {
 						/>
 					</>
 				) }
+				{ mapped.map( ( point ) => (
+					<circle
+						key={ point.scannedAt }
+						cx={ point.x }
+						cy={ point.y }
+						r={ pointDotRadius }
+						fill={ SCANNER_COLORS.scoreHistoryDot }
+					/>
+				) ) }
 				{ active && (
 					<>
 						<line
