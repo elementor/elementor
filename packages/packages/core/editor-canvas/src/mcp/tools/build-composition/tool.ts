@@ -15,13 +15,13 @@ import { z } from '@elementor/schema';
 import { __ } from '@wordpress/i18n';
 
 import { getMcpErrorMessage } from '../../utils/get-mcp-error-message';
+import { serializeDocumentElements } from '../../utils/serialize-document-elements';
 import { unwrapMcpProxyResponse } from '../../utils/unwrap-mcp-proxy-response';
 
 const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
 const TOOL_NAME = 'build-composition';
 const DOCUMENT_ROOT = 'document';
 const GLOBAL_CLASSES_PROVIDER_KEY = 'global-classes';
-const ELEMENTS_TO_JSON_OPTIONS = { remove: [ 'default', 'editSettings', 'defaultEditSettings' ] };
 
 export const BUILD_COMPOSITION_GUIDE_URI = 'elementor://tools/build-composition-guide';
 
@@ -37,8 +37,6 @@ type BuildCompositionResponse = {
 	elements: PlannedElement[];
 	dry_run?: boolean;
 };
-
-type ElementsCollection = { toJSON: ( options: typeof ELEMENTS_TO_JSON_OPTIONS ) => unknown[] };
 
 export const initBuildCompositionTool = ( reg: MCPRegistryEntry ) => {
 	const { addTool, resource } = reg;
@@ -145,7 +143,7 @@ export const initBuildCompositionTool = ( reg: MCPRegistryEntry ) => {
 						parent_id: parentId,
 						mode,
 						dry_run: true,
-						document_elements: serializeElements( documentContainer ),
+						document_elements: serializeDocumentElements( documentContainer ),
 						editor_global_classes: getEditorGlobalClasses(),
 					},
 				} );
@@ -168,12 +166,6 @@ function getEditorGlobalClasses(): Record< string, string > {
 	const classes = stylesRepository.getProviderByKey( GLOBAL_CLASSES_PROVIDER_KEY )?.actions.all() ?? [];
 
 	return Object.fromEntries( classes.map( ( { id, label } ) => [ id, label ] ) );
-}
-
-function serializeElements( container: V1Element ): unknown[] {
-	const elements = container.model.get( 'elements' ) as ElementsCollection | undefined;
-
-	return elements?.toJSON( ELEMENTS_TO_JSON_OPTIONS ) ?? [];
 }
 
 type RemovedElement = {

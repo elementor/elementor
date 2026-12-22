@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { httpService } from '@elementor/http-client';
-import { isProActive } from '@elementor/utils';
 
 import { service } from '../../service';
 import { initManageVariableTool } from '../manage-variable-tool';
@@ -8,11 +7,6 @@ import { getPendingAbilityOperations, resetPendingVariableChanges } from '../pen
 
 jest.mock( '@elementor/http-client', () => ( {
 	httpService: jest.fn(),
-} ) );
-
-jest.mock( '@elementor/utils', () => ( {
-	...jest.requireActual( '@elementor/utils' ),
-	isProActive: jest.fn( () => true ),
 } ) );
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
@@ -76,7 +70,6 @@ describe( 'manage-variable-tool', () => {
 			get: jest.fn().mockResolvedValue( { data: { data: 'guide text' } } ),
 		};
 		( httpService as jest.Mock ).mockReturnValue( httpMock );
-		( isProActive as jest.Mock ).mockReturnValue( true );
 		jest.mocked( service.variables ).mockReturnValue( {} );
 		jest.mocked( service.applyLocalChange ).mockClear();
 		jest.mocked( service.create ).mockClear();
@@ -224,14 +217,16 @@ describe( 'manage-variable-tool', () => {
 		expect( result.contents[ 0 ].text ).toBe( 'guide text' );
 	} );
 
-	it( 'restricts tool enum to non-Pro types when Pro is inactive', () => {
-		// Arrange.
-		( isProActive as jest.Mock ).mockReturnValueOnce( false );
-
+	it( 'allows all variable types in the tool schema', () => {
 		// Act.
 		const { registeredTool } = createMockRegistry();
 
 		// Assert.
-		expect( registeredTool.schema.type.options ).toEqual( [ 'global-color-variable', 'global-font-variable' ] );
+		expect( registeredTool.schema.type.options ).toEqual( [
+			'global-color-variable',
+			'global-font-variable',
+			'global-size-variable',
+			'global-custom-size-variable',
+		] );
 	} );
 } );
