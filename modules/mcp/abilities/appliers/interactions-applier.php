@@ -20,6 +20,7 @@ use Elementor\Modules\Interactions\Stored_Code_Effects;
 use Elementor\Modules\Interactions\Validators\Event_Value;
 use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Defaults;
 use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Selected_Resolver;
+use Elementor\Modules\Mcp\Abilities\Utils\Interaction_Reasons;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -197,6 +198,17 @@ class Interactions_Applier {
 				continue;
 			}
 
+			$invalid_config_messages = Interaction_Reasons::invalid_config_messages( $resolved, $item_index );
+
+			if ( ! empty( $invalid_config_messages ) ) {
+				foreach ( $invalid_config_messages as $message ) {
+					$warnings->add( 'interaction_invalid', $message, $config_id );
+				}
+
+				continue;
+			}
+
+			$this->warn_about_ignored_fields( $plain_item, $resolved, $item_index, $config_id, $warnings );
 			$this->warn_when_code_cannot_be_authored( $incoming_resolved, $stored_item, $item_index, $config_id, $warnings );
 			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $stored_item, $warnings );
 
@@ -204,6 +216,14 @@ class Interactions_Applier {
 		}
 
 		return $built;
+	}
+
+	private function warn_about_ignored_fields( array $plain_item, array $resolved, $item_index, string $config_id, Warnings_Bag $warnings ): void {
+		$message = Interaction_Reasons::ignored_fields_message( $plain_item, $resolved, $item_index );
+
+		if ( null !== $message ) {
+			$warnings->add( 'interaction_field_ignored', $message, $config_id );
+		}
 	}
 
 	private function prepare_code_effect_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): array {
@@ -465,7 +485,7 @@ class Interactions_Applier {
 
 		$warnings->add(
 			'interaction_invalid',
-			sprintf( 'Interaction at index %d could not be resolved. See elementor://interactions/schema.', $item_index ),
+			sprintf( 'Interaction at index %d could not be resolved. Check trigger, animation.effect, animation.type and the units of timing_config against elementor://interactions/schema.', $item_index ),
 			$config_id
 		);
 	}

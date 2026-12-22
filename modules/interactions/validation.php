@@ -313,37 +313,24 @@ class Validation {
 			return false;
 		}
 
-		$config_value = $data['config']['value'];
+		return empty( $this->find_invalid_config_fields( $data['config']['value'] ) );
+	}
 
-		if ( isset( $config_value['replay'] ) && ! $this->is_valid_boolean_prop( $config_value, 'replay' ) ) {
-			return false;
-		}
+	/**
+	 * @return string[] Names of the config fields that are present but have an invalid value.
+	 */
+	public function find_invalid_config_fields( array $config_value ): array {
+		$checks = [
+			'replay' => fn() => $this->is_valid_boolean_prop( $config_value, 'replay' ),
+			'easing' => fn() => $this->is_valid_string_prop( $config_value, 'easing' ),
+			'relativeTo' => fn() => $this->is_valid_string_prop( $config_value, 'relativeTo' ),
+			'repeat' => fn() => $this->is_valid_string_prop( $config_value, 'repeat', self::VALID_REPEAT_MODES ),
+			'times' => fn() => $this->is_valid_number_prop_in_range( $config_value, 'times', 1 ),
+			'start' => fn() => $this->is_valid_size_prop_in_range( $config_value, 'start', 0, 100 ),
+			'end' => fn() => $this->is_valid_size_prop_in_range( $config_value, 'end', 0, 100 ),
+		];
 
-		if ( isset( $config_value['easing'] ) && ! $this->is_valid_string_prop( $config_value, 'easing' ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['relativeTo'] ) && ! $this->is_valid_string_prop( $config_value, 'relativeTo' ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['repeat'] ) && ! $this->is_valid_string_prop( $config_value, 'repeat', self::VALID_REPEAT_MODES ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['times'] ) && ! $this->is_valid_number_prop_in_range( $config_value, 'times', 1 ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['start'] ) && ! $this->is_valid_size_prop_in_range( $config_value, 'start', 0, 100 ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['end'] ) && ! $this->is_valid_size_prop_in_range( $config_value, 'end', 0, 100 ) ) {
-			return false;
-		}
-
-		return true;
+		return array_keys( array_filter( $checks, fn( $check, $field ) => isset( $config_value[ $field ] ) && ! $check(), ARRAY_FILTER_USE_BOTH ) );
 	}
 
 	private function is_valid_animation_prop( $data ) {
