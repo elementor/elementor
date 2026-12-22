@@ -208,7 +208,7 @@ class Interactions_Applier {
 				continue;
 			}
 
-			$this->warn_about_ignored_fields( $plain_item, $resolved, $item_index, $config_id, $warnings );
+			$this->warn_about_ignored_fields( $plain_item, $incoming_resolved, $item_index, $config_id, $warnings );
 			$this->warn_when_code_cannot_be_authored( $incoming_resolved, $stored_item, $item_index, $config_id, $warnings );
 			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $stored_item, $warnings );
 
