@@ -1,5 +1,12 @@
 == Changelog ==
 
+= 4.4.4 - 2026-12-21 =
+
+* Fix: Improved code security enforcement across permissions and data handling
+* Fix: Atomic Images may generate duplicate or invalid HTML IDs ([#38170](https://github.com/elementor/elementor/issues/38170))
+* Fix: Optimized Image Loading may not correctly apply lazy loading and image priority on WordPress 6.9 and later
+* Fix: Theme Builder may not close when clicking the X button or pressing Esc
+
 = 4.4.3 - 2026-12-08 =
 
 * Fix: Pages marked as noindex in SEOPress may still be accessible through Agent Ready ([#38259](https://github.com/elementor/elementor/issues/38259))

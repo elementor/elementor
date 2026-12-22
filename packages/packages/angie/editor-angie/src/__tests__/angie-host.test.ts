@@ -8,6 +8,7 @@ import {
 } from '../boot-angie-sdk';
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
+import { getEditorInitialPrompts } from '../initial-prompts';
 import {
 	clearPendingConsentRequest,
 	consumePendingConsentRequest,
@@ -179,6 +180,7 @@ describe( 'editor angie host', () => {
 				},
 			},
 			widgetConfig: {
+				brandName: 'AI',
 				localServers: {
 					skipLoading: true,
 				},
@@ -193,6 +195,9 @@ describe( 'editor angie host', () => {
 					enabled: false,
 				},
 				closeButton: 'close',
+				suggestions: {
+					items: getEditorInitialPrompts(),
+				},
 			},
 			callbacks: {
 				getSessionToken: expect.any( Function ),
