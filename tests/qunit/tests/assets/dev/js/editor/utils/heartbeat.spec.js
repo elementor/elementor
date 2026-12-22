@@ -266,14 +266,17 @@ QUnit.module( 'File: assets/dev/js/editor/utils/heartbeat.js', ( hooks ) => {
 		const CURRENT_NONCE = 'current-nonce';
 		const FRESH_NONCE = 'fresh-nonce';
 		let originalNonce;
+		let originalHeartbeatSettings;
 
 		nonceHooks.beforeEach( () => {
 			originalNonce = elementorCommon.ajax.requestConstants._nonce;
+			originalHeartbeatSettings = window.heartbeatSettings;
 			elementorCommon.ajax.addRequestConstant( '_nonce', CURRENT_NONCE );
 		} );
 
 		nonceHooks.afterEach( () => {
 			elementorCommon.ajax.addRequestConstant( '_nonce', originalNonce );
+			window.heartbeatSettings = originalHeartbeatSettings;
 		} );
 
 		QUnit.test( 'onTick() keeps the current nonce when the response has no elementorNonce', ( assert ) => {
@@ -294,7 +297,6 @@ QUnit.module( 'File: assets/dev/js/editor/utils/heartbeat.js', ( hooks ) => {
 
 		QUnit.test( 'onRefreshNonce() keeps the current nonce when the refresh has no elementorNonce', ( assert ) => {
 			// Arrange.
-			const originalHeartbeatSettings = window.heartbeatSettings;
 			window.heartbeatSettings = {};
 
 			// Act.
@@ -303,8 +305,6 @@ QUnit.module( 'File: assets/dev/js/editor/utils/heartbeat.js', ( hooks ) => {
 			// Assert.
 			assert.equal( elementorCommon.ajax.requestConstants._nonce, CURRENT_NONCE );
 			assert.equal( window.heartbeatSettings.nonce, FRESH_NONCE );
-
-			window.heartbeatSettings = originalHeartbeatSettings;
 		} );
 
 		QUnit.test( 'onRefreshNonce() replaces the nonce when the refresh has elementorNonce', ( assert ) => {
