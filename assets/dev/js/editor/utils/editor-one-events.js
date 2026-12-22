@@ -260,7 +260,7 @@ export class EditorOneEventManager {
 		return this.dispatchEvent( config?.names?.editorOne?.canvasEmptyBoxAction, payload );
 	}
 
-	static sendWidgetPanelSearch( { resultsCount, userInput = null } ) {
+	static sendWidgetPanelSearch( { resultsCount, userInput = null, panel = 'classic' } ) {
 		const config = this.getConfig();
 		const hasResults = resultsCount > 0;
 		const payload = this.createBasePayload( {
@@ -272,6 +272,7 @@ export class EditorOneEventManager {
 			location_l1: this.toLowerSnake( config?.locations?.widgetPanel ),
 			location_l2: this.toLowerSnake( config?.secondaryLocations?.searchBar ),
 			interaction_description: 'Widget search input, follows debounce behavior',
+			panel,
 		} );
 
 		if ( ! hasResults && userInput ) {
@@ -386,8 +387,8 @@ export const createDebouncedFinderSearch = ( delay = 300 ) => {
 };
 
 export const createDebouncedWidgetPanelSearch = ( delay = 2000 ) => {
-	return _.debounce( ( resultsCount, userInput ) => {
-		EditorOneEventManager.sendWidgetPanelSearch( { resultsCount, userInput } );
+	return _.debounce( ( resultsCount, userInput, panel ) => {
+		EditorOneEventManager.sendWidgetPanelSearch( { resultsCount, userInput, panel } );
 	}, delay );
 };
 

@@ -12,6 +12,7 @@ import { __ } from '@wordpress/i18n';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../consts';
 import { useIsDragging } from '../hooks/use-is-dragging';
+import { trackPanelSwitched } from '../utils/tracking';
 
 export type ElementsPanelSwitcherProps = {
 	value: ElementsPanelSelection;
@@ -64,6 +65,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 		}
 
 		setElementsPanelSelection( next );
+		trackPanelSwitched( value, next );
 
 		if ( next === ELEMENTS_PANEL_SELECTION.ATOMIC ) {
 			await open();

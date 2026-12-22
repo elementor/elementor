@@ -1,5 +1,5 @@
 import ContextMenu from 'elementor-behaviors/context-menu';
-import { trackAddElement } from '../utils/track-add-element';
+import { getClassicAddContext, trackAddElement } from '../utils/track-add-element';
 
 module.exports = Marionette.ItemView.extend( {
 	template: '#tmpl-elementor-element-library-element',
@@ -197,6 +197,8 @@ module.exports = Marionette.ItemView.extend( {
 
 		const modelData = this.model.toJSON();
 
+		const addContext = getClassicAddContext( this, 'click' );
+
 		const dropResult = $e.run( 'preview/drop', {
 			container,
 			options: {
@@ -207,7 +209,7 @@ module.exports = Marionette.ItemView.extend( {
 		} );
 
 		if ( dropResult ) {
-			trackAddElement( modelData );
+			trackAddElement( modelData, addContext );
 		}
 	},
 
