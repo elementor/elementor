@@ -67,11 +67,14 @@ describe( 'applyV3CommonStyle', () => {
 		);
 	} );
 
-	it( 'rejects unsafe custom_css values that could break out of selector block', () => {
+	it( 'rejects unsafe custom_css values including style breakout, javascript:, and expression(', () => {
 		// Arrange & Act
 		const { settings, warnings } = applyV3CommonStyle(
 			{
 				transform: 'none; } body { display: none',
+				content: '</style><script>alert(1)</script>',
+				'background-image': 'url(javascript:alert(1))',
+				width: 'expression(alert(1))',
 				'box-shadow': '0 2px 4px black',
 			},
 			widgetControls,
@@ -80,7 +83,39 @@ describe( 'applyV3CommonStyle', () => {
 
 		// Assert
 		expect( settings.custom_css ).toBe( 'selector {\n  box-shadow: 0 2px 4px black;\n}' );
-		expect( warnings ).toEqual( [ 'Rejected unsafe custom CSS declarations: transform.' ] );
+		expect( warnings ).toEqual( [
+			'Rejected unsafe custom CSS declarations: transform, content, background-image, width.',
+		] );
+	} );
+
+	it( 'leaves unparseable style values unclaimed so they fall through to custom_css', () => {
+		// Arrange & Act
+		const { settings, warnings } = applyV3CommonStyle(
+			{
+				width: 'calc(100% - 20px)',
+				'max-width': 'fit-content',
+				opacity: 'inherit',
+				'z-index': 'auto',
+				'border-radius': '10px 2em',
+				border: '   ',
+			},
+			{ ...widgetControls, boxed_width: { type: 'slider' } },
+			{ elementType: 'heading' }
+		);
+
+		// Assert
+		expect( warnings ).toEqual( [] );
+		expect( settings._element_custom_width ).toBeUndefined();
+		expect( settings.boxed_width ).toBeUndefined();
+		expect( settings._opacity ).toBeUndefined();
+		expect( settings._z_index ).toBeUndefined();
+		expect( settings._border_radius ).toBeUndefined();
+		expect( settings._border_border ).toBeUndefined();
+		expect( settings.custom_css ).toContain( 'width: calc(100% - 20px);' );
+		expect( settings.custom_css ).toContain( 'max-width: fit-content;' );
+		expect( settings.custom_css ).toContain( 'opacity: inherit;' );
+		expect( settings.custom_css ).toContain( 'z-index: auto;' );
+		expect( settings.custom_css ).toContain( 'border-radius: 10px 2em;' );
 	} );
 
 	it( 'warns when custom_css control is absent (Core-only)', () => {
