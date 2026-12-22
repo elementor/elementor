@@ -41,7 +41,6 @@ class Test_Invalidation_Notifier extends Elementor_Test_Base {
 
 	private function create_css_file_for( $post_id ): string {
 		$css = Post_CSS::create( $post_id );
-		$css->update();
 		$path = $css->get_path();
 
 		if ( ! file_exists( $path ) ) {
