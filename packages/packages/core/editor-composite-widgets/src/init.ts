@@ -2,6 +2,7 @@ import { registerMyWidgetsSection } from '@elementor/editor-elements-panel';
 import { __registerSlice as registerSlice } from '@elementor/store';
 import { __ } from '@wordpress/i18n';
 
+import { initPartSelectionGuard } from './closed-structure/part-selection-guard';
 import { initStructureGuards } from './closed-structure/structure-guards';
 import { initWidgetGeneral } from './general/init-widget-general';
 import { initHandle } from './handle/init-handle';
@@ -24,6 +25,7 @@ export function init() {
 
 	initExpandWidgetOnDrop();
 	initStructureGuards();
+	initPartSelectionGuard();
 	initWidgetGeneral();
 	initWidgetHeader();
 	initWidgetStyle();
