@@ -57,7 +57,7 @@ class Oauth_Protected_Resource extends Abstract_Well_Known_Endpoint {
 	public function get_authorization_servers(): array {
 		$default = [];
 
-		if ( apply_filters( 'elementor/agents/oauth_authorization_server/is_applicable', false ) ) {
+		if ( ( new Oauth_Authorization_Server() )->is_applicable() ) {
 			$default[] = trailingslashit( home_url() );
 		}
 
