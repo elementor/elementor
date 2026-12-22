@@ -1,18 +1,23 @@
-import { createElement, type CreateElementParams, deleteElement, getContainer } from '@elementor/editor-elements';
+import { getContainer, removeElements } from '@elementor/editor-elements';
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
-import { undoable } from '@elementor/editor-v1-adapters';
 import { z } from '@elementor/schema';
 import { __ } from '@wordpress/i18n';
 
 const TOOL_NAME = 'delete-element';
 const DOCUMENT_ROOT = 'document';
 
-type ElementModel = NonNullable< CreateElementParams[ 'model' ] >;
+const hasAncestorInSet = ( id: string, idSet: Set< string > ): boolean => {
+	let current = getContainer( id )?.parent;
 
-type RemovedElement = {
-	model: ElementModel;
-	parentId: string;
-	at: number;
+	while ( current ) {
+		if ( idSet.has( current.id ) ) {
+			return true;
+		}
+
+		current = current.parent;
+	}
+
+	return false;
 };
 
 export const initDeleteElementTool = ( reg: MCPRegistryEntry ) => {
@@ -58,52 +63,19 @@ export const initDeleteElementTool = ( reg: MCPRegistryEntry ) => {
 				}
 			}
 
-			const apply = (): RemovedElement[] => {
-				const removed: RemovedElement[] = [];
+			const idSet = new Set( uniqueIds );
+			const targetIds = uniqueIds.filter( ( id ) => ! hasAncestorInSet( id, idSet ) );
 
-				uniqueIds.forEach( ( id ) => {
-					const container = getContainer( id );
-
-					if ( ! container?.parent ) {
-						return;
-					}
-
-					removed.push( {
-						model: container.model.toJSON() as ElementModel,
-						parentId: container.parent.id,
-						at: container.view?._index ?? 0,
-					} );
-
-					deleteElement( { container, options: { useHistory: false } } );
-				} );
-
-				return removed;
-			};
-
-			const removed = undoable(
-				{
-					do: apply,
-					undo: ( _: undefined, removedElements: RemovedElement[] ) => {
-						[ ...removedElements ].reverse().forEach( ( { model, parentId, at } ) => {
-							const parent = getContainer( parentId );
-
-							if ( parent ) {
-								createElement( { container: parent, model, options: { useHistory: false, at } } );
-							}
-						} );
-					},
-					redo: apply,
-				},
-				{
-					title:
-						uniqueIds.length === 1
-							? __( 'Delete element', 'elementor' )
-							: __( 'Delete elements', 'elementor' ),
-				}
-			)();
+			const { removedElements } = removeElements( {
+				elementIds: targetIds,
+				title:
+					targetIds.length === 1
+						? __( 'Delete element', 'elementor' )
+						: __( 'Delete elements', 'elementor' ),
+			} );
 
 			return {
-				deletedIds: removed.map( ( { model } ) => model.id as string ),
+				deletedIds: removedElements.map( ( { containerId } ) => containerId ),
 			};
 		},
 	} );
