@@ -6,7 +6,7 @@ import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import { wpAdminInputResetSx } from '../../components/wp-admin-sx';
-import { FIX_WITH_PREFERENCE, isPromptBasedFix, REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
+import { FIX_WITH_PREFERENCE, isInformationalCheck, isPromptBasedFix, REDUCED_MOTION_SX, SCANNER_COLORS, SCANNER_LAYOUT, SCANNER_MOTION } from '../scanner-constants';
 
 const DRAWER_RISE = '6px';
 
@@ -33,7 +33,9 @@ const ExplanationContent = ( { check } ) => (
 		</Stack>
 		{ ! isPromptBasedFix( check ) && (
 			<Stack spacing={ 0.5 }>
-				<Typography variant="body2" color="text.primary">{ __( 'How to fix it manually', 'elementor' ) }</Typography>
+				<Typography variant="body2" color="text.primary">
+					{ isInformationalCheck( check ) ? __( 'Good to know', 'elementor' ) : __( 'How to fix it manually', 'elementor' ) }
+				</Typography>
 				<Typography variant="body2" color="text.secondary">{ check.explanation.howToFix }</Typography>
 			</Stack>
 		) }

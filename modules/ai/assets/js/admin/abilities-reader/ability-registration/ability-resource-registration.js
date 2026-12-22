@@ -34,7 +34,7 @@ function serializeResourceContents( uri, result ) {
 
 export function registerAbilityResource( server, ability ) {
 	if ( ! ability.uri ) {
-		logger.warn( 'Skipping WP ability marked as resource without meta.uri', {
+		logger.warn( 'Skipping WP ability marked as resource without a URI in meta.mcp.uri or meta.uri', {
 			abilityName: ability.name,
 		} );
 		return;
