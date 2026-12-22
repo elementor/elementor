@@ -7,7 +7,6 @@ import { ThemeProvider } from '@elementor/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { type Editor } from '@tiptap/react';
 
-import { ControlHeaderEndProvider } from '../../components/control-header-end';
 import { type ControlHeaderProps, injectIntoControlHeader } from '../../components/control-header-location';
 import { InlineEditor } from '../../components/inline-editor';
 import { InlineEditorToolbar } from '../../components/inline-editor-toolbar';
@@ -272,9 +271,11 @@ describe( '<InlineEditingControl />', () => {
 
 			// Act.
 			renderControl(
-				<ControlHeaderEndProvider content={ <button>Hide text</button> }>
-					<InlineEditingControl context={ { elementId: '1' } } label="Text" />
-				</ControlHeaderEndProvider>,
+				<InlineEditingControl
+					context={ { elementId: '1' } }
+					label="Text"
+					headerEnd={ <button>Hide text</button> }
+				/>,
 				baseProps
 			);
 
@@ -288,9 +289,7 @@ describe( '<InlineEditingControl />', () => {
 		it( 'should render the header row for header end content when the control has no label', () => {
 			// Act.
 			renderControl(
-				<ControlHeaderEndProvider content={ <button>Hide text</button> }>
-					<InlineEditingControl context={ { elementId: '1' } } />
-				</ControlHeaderEndProvider>,
+				<InlineEditingControl context={ { elementId: '1' } } headerEnd={ <button>Hide text</button> } />,
 				baseProps
 			);
 

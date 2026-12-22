@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Section, SectionsList, SettingsTab, useElement } from '@elementor/editor-editing-panel';
+import { RemovableRow, Section, SectionsList, SettingsTab, useElement } from '@elementor/editor-editing-panel';
 import { type ElementID } from '@elementor/editor-elements';
 
 import {
@@ -21,11 +21,10 @@ import {
 	isSection,
 	isSettingField,
 } from './general-fields';
-import { PartToggleSection } from './part-toggle-section';
+import { useRemovablePart } from './use-removable-part';
 import { useWidgetDefinition } from './use-widget-definition';
 import { useWidgetPartElements, type WidgetPartElement } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
-import { WidgetPartToggle } from './widget-part-toggle';
 import { WidgetRepeaterSection } from './widget-repeater-section';
 import { WidgetSettingField } from './widget-setting-field';
 
@@ -100,32 +99,12 @@ function WidgetSection( { rootId, section, definition }: WidgetSectionProps ) {
 			.map( ( { target } ) => target.part )
 	);
 	const sectionToggle = getSectionToggle( section );
-
-	if ( sectionToggle ) {
-		return (
-			<PartToggleSection
-				parentId={ rootId }
-				part={ sectionToggle.part }
-				title={ section.section }
-				label={ sectionToggle.group.label }
-				hasContent={ sectionToggle.group.fields.length > 0 }
-			>
-				{ sectionToggle.group.fields.map( ( field, index ) => (
-					<WidgetSectionField
-						key={ index }
-						rootId={ rootId }
-						field={ field }
-						definition={ definition }
-						partElements={ partElements }
-					/>
-				) ) }
-			</PartToggleSection>
-		);
-	}
+	const removable = useRemovablePart( rootId, sectionToggle?.part ?? null, sectionToggle?.group.label ?? '' );
+	const entries = sectionToggle ? sectionToggle.group.fields : section.fields;
 
 	return (
-		<Section title={ section.section } defaultExpanded>
-			{ section.fields.map( ( entry, index ) =>
+		<Section title={ section.section } defaultExpanded removable={ removable }>
+			{ entries.map( ( entry, index ) =>
 				isGroup( entry ) ? (
 					<WidgetFieldGroup
 						key={ index }
@@ -158,27 +137,34 @@ type WidgetFieldGroupProps = {
 function WidgetFieldGroup( { rootId, group, definition, partElements }: WidgetFieldGroupProps ) {
 	const groupPart = getRemovablePart( group );
 	const [ onlyField ] = group.fields;
+	const isSingleField = Boolean( groupPart ) && group.fields.length === 1 && ! getRemovablePart( onlyField );
+	const removable = useRemovablePart( rootId, isSingleField ? null : groupPart, group.label );
 
-	if ( groupPart && group.fields.length === 1 && ! getRemovablePart( onlyField ) ) {
+	if ( groupPart && isSingleField ) {
 		return (
-			<WidgetPartToggle parentId={ rootId } part={ groupPart } label={ group.label } placement="field">
-				{ renderSectionField( { ...onlyField, label: group.label }, definition, partElements ) }
-			</WidgetPartToggle>
+			<WidgetSectionField
+				rootId={ rootId }
+				field={ { ...onlyField, label: group.label, removable: { part: groupPart } } }
+				definition={ definition }
+				partElements={ partElements }
+			/>
 		);
 	}
 
 	return (
-		<WidgetPartToggle parentId={ rootId } part={ groupPart } label={ group.label }>
-			{ group.fields.map( ( field, index ) => (
-				<WidgetSectionField
-					key={ index }
-					rootId={ rootId }
-					field={ field }
-					definition={ definition }
-					partElements={ partElements }
-				/>
-			) ) }
-		</WidgetPartToggle>
+		<>
+			{ removable && <RemovableRow removable={ removable } /> }
+			{ removable?.isShown !== false &&
+				group.fields.map( ( field, index ) => (
+					<WidgetSectionField
+						key={ index }
+						rootId={ rootId }
+						field={ field }
+						definition={ definition }
+						partElements={ partElements }
+					/>
+				) ) }
+		</>
 	);
 }
 
@@ -190,28 +176,28 @@ type WidgetSectionFieldProps = {
 };
 
 function WidgetSectionField( { rootId, field, definition, partElements }: WidgetSectionFieldProps ) {
-	return (
-		<WidgetPartToggle
-			parentId={ rootId }
-			part={ getRemovablePart( field ) }
-			label={ field.label }
-			placement="field"
-		>
-			{ renderSectionField( field, definition, partElements ) }
-		</WidgetPartToggle>
-	);
-}
+	const removable = useRemovablePart( rootId, getRemovablePart( field ), field.label );
 
-function renderSectionField(
-	field: CompositeWidgetSectionField,
-	definition: CompositeWidgetDefinition,
-	partElements: WidgetPartElementsMap
-) {
-	if ( isSettingField( field ) ) {
-		return definition.settings ? (
-			<WidgetSettingField field={ field } settings={ definition.settings } title={ definition.title } />
-		) : null;
+	if ( ! isSettingField( field ) ) {
+		return (
+			<WidgetGeneralField
+				field={ field }
+				partElement={ partElements[ field.target.part ] ?? null }
+				removable={ removable }
+			/>
+		);
 	}
 
-	return <WidgetGeneralField field={ field } partElement={ partElements[ field.target.part ] ?? null } />;
+	if ( ! definition.settings ) {
+		return null;
+	}
+
+	return (
+		<WidgetSettingField
+			field={ field }
+			settings={ definition.settings }
+			title={ definition.title }
+			removable={ removable }
+		/>
+	);
 }

@@ -47,6 +47,19 @@ describe( 'useRepeaterItems', () => {
 		expect( result.current ).toEqual( [ { id: firstItem.id } ] );
 	} );
 
+	it( 'should list the items of a restored container before it renders', async () => {
+		// Arrange
+		const { children: rootChildren = [] } = fixture.root;
+		rootChildren.splice( rootChildren.indexOf( fixture.features ), 1 );
+		const { result } = renderHook( () => useRepeaterItems( fixture.root.id, FEATURES_REPEATER ) );
+
+		// Act
+		await actAndFlushFrame( () => dispatchCommandAfter( 'document/elements/create' ) );
+
+		// Assert
+		expect( result.current ).toEqual( fixture.items.map( ( { id } ) => ( { id } ) ) );
+	} );
+
 	it( 'should read the items once per frame when several events fire together', async () => {
 		// Arrange
 		const { result } = renderHook( () => useRepeaterItems( fixture.root.id, FEATURES_REPEATER ) );

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createMockElementType, renderWithTheme } from 'test-utils';
-import { ElementProvider } from '@elementor/editor-editing-panel';
+import { ElementProvider, type Removable } from '@elementor/editor-editing-panel';
 import {
 	type Control,
 	createElements,
@@ -33,21 +33,26 @@ import {
 
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
-	const { createElement, createContext, useContext } = jest.requireActual( 'react' );
+	const { createElement, createContext, Fragment, useContext } = jest.requireActual( 'react' );
 	const TargetsContext = createContext( null );
 
 	return {
 		...actual,
 		SettingsFieldTargetsProvider: ( { elementIds, children }: { elementIds: string[]; children: unknown } ) =>
 			createElement( TargetsContext.Provider, { value: elementIds }, children ),
-		SettingsControl: ( { control }: { control: Control } ) => {
+		SettingsControl: ( { control, removable }: { control: Control; removable?: Removable | null } ) => {
 			const { element } = actual.useElement();
 			const targets = useContext( TargetsContext );
 
 			return createElement(
-				'div',
+				Fragment,
 				null,
-				`${ control.value.label } -> ${ element.id }${ targets ? ` (${ targets.join( ', ' ) })` : '' }`
+				createElement(
+					'div',
+					null,
+					`${ control.value.label } -> ${ element.id }${ targets ? ` (${ targets.join( ', ' ) })` : '' }`
+				),
+				removable && createElement( actual.RemovableRow, { removable } )
 			);
 		},
 	};
@@ -227,7 +232,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		const { unmount } = renderSection( FEATURES_REPEATER, FEATURES_TOGGLE );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Hide features list' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide Features list' } ) );
 
 		// Assert
 		expect( screen.getByRole( 'button', { name: 'Add item' } ) ).toBeEnabled();
@@ -241,7 +246,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		renderSection( FEATURES_REPEATER, FEATURES_TOGGLE );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Show features list' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show Features list' } ) );
 
 		// Assert
 		expect( screen.getByText( 'Features' ) ).toBeInTheDocument();
@@ -293,7 +298,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		expect( screen.getByText( new RegExp( `^List icon -> ${ fixture.icons[ 0 ].id }` ) ) ).toBeInTheDocument();
 
 		// Act: hide the list field.
-		fireEvent.click( screen.getByRole( 'button', { name: 'Hide list icon' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide List icon' } ) );
 
 		// Assert: removes feature_icon across every item in one call.
 		expect( removeElements ).toHaveBeenCalledWith(
@@ -313,7 +318,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		expect( screen.queryByText( /^List icon ->/ ) ).not.toBeInTheDocument();
 
 		// Act: show the list field again.
-		fireEvent.click( screen.getByRole( 'button', { name: 'Show list icon' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show List icon' } ) );
 
 		// Assert: creates feature_icon across every item in one call.
 		expect( createElements ).toHaveBeenCalledWith(

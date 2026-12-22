@@ -18,7 +18,7 @@ import { useThrottledListenTo } from '../hooks/use-throttled-listen-to';
 import { preparePartForInsert } from '../prepare-widget-template-for-insert';
 import { getCompositeWidgetDefinition } from '../sync/get-composite-widget-definition';
 import { type CompositeWidgetDefinition } from '../types';
-import { findWidgetParts } from './find-widget-part';
+import { findWidgetPartModels, findWidgetParts, getElementModel } from './find-widget-part';
 import { isRemovablePart } from './general-fields';
 import { PART_STRUCTURE_EVENTS } from './part-structure-events';
 import { findPartInDefinition, type PartTemplateLocation, resolvePartInsertIndex } from './part-template';
@@ -35,13 +35,9 @@ type ResolvedPartContext = {
 };
 
 export function isPartEnabled( parentId: ElementID, part: string ): boolean {
-	const context = resolvePartContext( parentId, part );
+	const scope = getElementModel( parentId );
 
-	if ( ! context ) {
-		return false;
-	}
-
-	return context.targetParents.some( ( parent ) => Boolean( findDirectChildPart( parent, part ) ) );
+	return null !== scope && findWidgetPartModels( scope, part ).length > 0;
 }
 
 export function setPartEnabled( parentId: ElementID, part: string, enabled: boolean ): void {
@@ -60,8 +56,13 @@ export function setPartEnabled( parentId: ElementID, part: string, enabled: bool
 	disablePart( context, part );
 }
 
-export function usePartEnabled( parentId: ElementID, part: string ): boolean {
-	return useThrottledListenTo( PART_STRUCTURE_EVENTS, () => isPartEnabled( parentId, part ), [ parentId, part ] );
+export function usePartEnabled( parentId: ElementID, part: string | null ): boolean {
+	return useThrottledListenTo(
+		PART_STRUCTURE_EVENTS,
+		() => null !== part && isPartEnabled( parentId, part ),
+		[ parentId, part ],
+		{ enabled: null !== part }
+	);
 }
 
 function disablePart( { root, targetParents }: ResolvedPartContext, part: string ): void {

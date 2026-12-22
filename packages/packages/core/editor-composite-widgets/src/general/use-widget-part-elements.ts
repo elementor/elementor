@@ -2,8 +2,6 @@ import {
 	type Element,
 	type ElementID,
 	type ElementType,
-	getContainer,
-	getElementSettings,
 	getElementType,
 	type V1Element,
 } from '@elementor/editor-elements';
@@ -11,7 +9,7 @@ import { type AnyTransformable } from '@elementor/editor-props';
 import { commandEndEvent } from '@elementor/editor-v1-adapters';
 
 import { useThrottledListenTo } from '../hooks/use-throttled-listen-to';
-import { findWidgetPart } from './find-widget-part';
+import { findWidgetPartModels, getElementModel, type V1Model } from './find-widget-part';
 import { PART_STRUCTURE_EVENTS } from './part-structure-events';
 
 export type WidgetPartElement = {
@@ -24,13 +22,13 @@ type WidgetPartElements = Record< string, WidgetPartElement | null >;
 
 const WIDGET_PART_ELEMENTS_EVENTS = [ ...PART_STRUCTURE_EVENTS, commandEndEvent( 'document/elements/set-settings' ) ];
 
-export function useWidgetPartElements( rootId: ElementID, parts: string[], scopeId?: ElementID ): WidgetPartElements {
+export function useWidgetPartElements( scopeId: ElementID, parts: string[] ): WidgetPartElements {
 	const partsKey = parts.join( ',' );
 
 	return useThrottledListenTo(
 		WIDGET_PART_ELEMENTS_EVENTS,
-		() => getWidgetPartElements( rootId, parts, scopeId ),
-		[ rootId, partsKey, scopeId ],
+		() => getWidgetPartElements( scopeId, parts ),
+		[ scopeId, partsKey ],
 		{ isEqual: haveSameWidgetPartElements }
 	);
 }
@@ -65,27 +63,26 @@ function haveSameValues( previous: Record< string, unknown >, next: Record< stri
 	);
 }
 
-function getWidgetPartElements( rootId: ElementID, parts: string[], scopeId?: ElementID ): WidgetPartElements {
-	const root = getContainer( rootId );
-	const scope = scopeId ? getContainer( scopeId ) : root;
+function getWidgetPartElements( scopeId: ElementID, parts: string[] ): WidgetPartElements {
+	const scope = getElementModel( scopeId );
 
-	if ( ! root || ! scope ) {
+	if ( ! scope ) {
 		return {};
 	}
 
 	return Object.fromEntries(
-		[ ...new Set( parts ) ].map( ( part ) => [ part, getWidgetPartElement( root, part, scope ) ] )
+		[ ...new Set( parts ) ].map( ( part ) => [ part, getWidgetPartElement( scope, part ) ] )
 	);
 }
 
-function getWidgetPartElement( root: V1Element, part: string, scope: V1Element ): WidgetPartElement | null {
-	const container = findWidgetPart( root, part, scope );
+function getWidgetPartElement( scope: V1Model, part: string ): WidgetPartElement | null {
+	const [ model ] = findWidgetPartModels( scope, part );
 
-	return container ? toWidgetPartElement( container ) : null;
+	return model ? toWidgetPartElement( model ) : null;
 }
 
-export function toWidgetPartElement( container: V1Element ): WidgetPartElement | null {
-	const type = container.model.get( 'widgetType' ) || container.model.get( 'elType' );
+export function toWidgetPartElement( model: V1Model ): WidgetPartElement | null {
+	const type = model.get( 'widgetType' ) || model.get( 'elType' );
 	const elementType = getElementType( type );
 
 	if ( ! elementType ) {
@@ -93,8 +90,14 @@ export function toWidgetPartElement( container: V1Element ): WidgetPartElement |
 	}
 
 	return {
-		element: { id: container.id, type },
+		element: { id: model.get( 'id' ), type },
 		elementType,
-		settings: getElementSettings< AnyTransformable >( container.id, Object.keys( elementType.propsSchema ) ),
+		settings: getModelSettings( model, Object.keys( elementType.propsSchema ) ),
 	};
+}
+
+function getModelSettings( model: V1Model, keys: string[] ): WidgetPartElement[ 'settings' ] {
+	const settings = model.get( 'settings' ) as unknown as V1Element[ 'settings' ] | undefined;
+
+	return Object.fromEntries( keys.map( ( key ) => [ key, ( settings?.get( key ) as AnyTransformable ) ?? null ] ) );
 }

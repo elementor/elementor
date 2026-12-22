@@ -54,7 +54,7 @@ function getQuickEditTargets( rootId: ElementID, parts: string[] ): QuickEditTar
 	}
 
 	const firstContainer = parts.map( ( part ) => findWidgetPart( root, part ) ).find( Boolean );
-	const readTarget = firstContainer ? toWidgetPartElement( firstContainer ) : null;
+	const readTarget = firstContainer ? toWidgetPartElement( firstContainer.model ) : null;
 	const classesProp = firstContainer ? getElementClassesProp( firstContainer.id ) : null;
 
 	if ( ! firstContainer || ! readTarget || ! classesProp ) {

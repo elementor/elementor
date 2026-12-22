@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import {
 	ElementProvider,
 	getControlsByBind,
+	type Removable,
+	RemovableRow,
 	SettingsControl,
 	SettingsFieldStoreProvider,
 	useElement,
@@ -13,7 +15,6 @@ import { SessionStorageProvider } from '@elementor/session';
 import { type CompositeWidgetSettingField, type CompositeWidgetSettings } from '../types';
 import { useWidgetConfig } from '../widget-settings/use-widget-config';
 import { widgetConfigStore } from '../widget-settings/widget-config';
-import { PartToggleField, PendingPartToggleField } from './part-toggle-field';
 import { toQuickAccessControl } from './widget-general-field';
 
 const SESSION_STORAGE_SCOPE = 'widget-settings';
@@ -22,30 +23,29 @@ type WidgetSettingFieldProps = {
 	field: CompositeWidgetSettingField;
 	settings: CompositeWidgetSettings;
 	title: string;
+	removable?: Removable | null;
 };
 
 // The widget's settings act as the root's element type, so a setting renders with the registered control
 // (dynamic tags included) while its value lives on the root's widget marker instead of its settings.
-export function WidgetSettingField( { field, settings, title }: WidgetSettingFieldProps ) {
+export function WidgetSettingField( { field, settings, title, removable }: WidgetSettingFieldProps ) {
 	const { element } = useElement();
 	const config = useWidgetConfig( element.id );
 	const elementType = useWidgetSettingsElementType( element.type, settings, title );
 	const control = getControlsByBind( settings.controls )[ field.target.setting ];
 
-	if ( ! control ) {
-		return <PendingPartToggleField />;
+	if ( ! control || removable?.isShown === false ) {
+		return removable ? <RemovableRow removable={ removable } /> : null;
 	}
 
 	return (
-		<PartToggleField controlType={ control.value.type }>
-			<ElementProvider element={ element } elementType={ elementType } settings={ config }>
-				<SettingsFieldStoreProvider store={ widgetConfigStore }>
-					<SessionStorageProvider prefix={ `${ element.id }/${ SESSION_STORAGE_SCOPE }` }>
-						<SettingsControl control={ toQuickAccessControl( control, field.label ) } />
-					</SessionStorageProvider>
-				</SettingsFieldStoreProvider>
-			</ElementProvider>
-		</PartToggleField>
+		<ElementProvider element={ element } elementType={ elementType } settings={ config }>
+			<SettingsFieldStoreProvider store={ widgetConfigStore }>
+				<SessionStorageProvider prefix={ `${ element.id }/${ SESSION_STORAGE_SCOPE }` }>
+					<SettingsControl control={ toQuickAccessControl( control, field.label ) } removable={ removable } />
+				</SessionStorageProvider>
+			</SettingsFieldStoreProvider>
+		</ElementProvider>
 	);
 }
 

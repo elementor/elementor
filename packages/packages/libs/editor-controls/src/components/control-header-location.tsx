@@ -5,7 +5,6 @@ import { createLocation } from '@elementor/locations';
 
 import { useBoundProp } from '../bound-prop-context';
 import { type AppPromotion } from '../controls/app-promotion-trigger';
-import { useControlHeaderEnd } from './control-header-end';
 
 export type ControlHeaderProps = {
 	elementId?: ElementID;
@@ -29,18 +28,14 @@ type ControlHeaderActionsProps = {
 
 export const ControlHeaderActions = ( { elementId, controlType, promotion }: ControlHeaderActionsProps ) => {
 	const { bind, path } = useBoundProp();
-	const headerEnd = useControlHeaderEnd();
 
 	return (
-		<>
-			<ControlHeaderSlot
-				elementId={ elementId }
-				controlType={ controlType }
-				bind={ bind }
-				path={ path }
-				promotion={ promotion }
-			/>
-			{ headerEnd }
-		</>
+		<ControlHeaderSlot
+			elementId={ elementId }
+			controlType={ controlType }
+			bind={ bind }
+			path={ path }
+			promotion={ promotion }
+		/>
 	);
 };

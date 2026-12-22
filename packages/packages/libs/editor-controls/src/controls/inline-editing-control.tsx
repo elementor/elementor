@@ -5,7 +5,6 @@ import { Box, Stack, type SxProps, type Theme } from '@elementor/ui';
 import { type Editor } from '@tiptap/react';
 
 import { useBoundProp, usePropKeyContext } from '../bound-prop-context';
-import { useControlHeaderEnd } from '../components/control-header-end';
 import { ControlHeaderActions, useControlHeaderInjections } from '../components/control-header-location';
 import { ControlLabel } from '../components/control-label';
 import { InlineEditor } from '../components/inline-editor';
@@ -24,6 +23,7 @@ type Props = ControlProps< {
 	label?: string;
 	promotion?: AppPromotion;
 	controlVariant?: ControlVariant;
+	headerEnd?: React.ReactNode;
 } >;
 
 // Numbers are theme spacing units, strings are CSS lengths.
@@ -63,14 +63,22 @@ const VARIANTS: Record< ControlVariant, VariantConfig > = {
 };
 
 export const InlineEditingControl = createControl(
-	( { sx, attributes, props, label, promotion, controlVariant = 'default', context: { elementId } }: Props ) => {
+	( {
+		sx,
+		attributes,
+		props,
+		label,
+		promotion,
+		controlVariant = 'default',
+		headerEnd,
+		context: { elementId },
+	}: Props ) => {
 		const variant = VARIANTS[ controlVariant ];
 		const { setValue, placeholder, value } = useBoundProp( escapedHtmlPropTypeUtil );
 		const { value: rawValue } = usePropKeyContext();
 		const content = value ?? extractInlineHtmlContent( rawValue );
 		const [ editor, setEditor ] = useState< Editor | null >( null );
 		const headerInjections = useControlHeaderInjections();
-		const headerEnd = useControlHeaderEnd();
 
 		const handleChange = useCallback(
 			( newValue: unknown ) => {
@@ -173,6 +181,7 @@ export const InlineEditingControl = createControl(
 							controlType="inline-editing"
 							promotion={ promotion }
 						/>
+						{ headerEnd }
 					</Stack>
 				</Stack>
 				{ editorField }

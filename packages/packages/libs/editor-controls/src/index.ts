@@ -139,7 +139,6 @@ export {
 	injectIntoRepeaterItemLabel,
 	injectIntoRepeaterItemActions,
 } from './components/control-repeater/locations';
-export { ControlHeaderEndProvider } from './components/control-header-end';
 export { injectIntoControlHeader, type ControlHeaderProps } from './components/control-header-location';
 export { init } from './init';
 export { type AppPromotion } from './controls/app-promotion-trigger';

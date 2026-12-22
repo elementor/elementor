@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { type PropsWithChildren, type ReactNode, useEffect, useId, useRef } from 'react';
+import { Children, type PropsWithChildren, type ReactNode, useEffect, useId, useRef } from 'react';
 import { CollapseIcon, type CollapsibleValue, getCollapsibleValue, SectionRefContext } from '@elementor/editor-ui';
 import { Collapse, Divider, ListItemButton, ListItemText, Stack } from '@elementor/ui';
 
 import { useStateByElement } from '../hooks/use-state-by-element';
+import { type Removable, RemovableButton } from './removable';
 
 type Props = PropsWithChildren< {
 	title: string;
@@ -15,9 +16,7 @@ type Props = PropsWithChildren< {
 	// Opens the section and scrolls it into view, then calls `onRevealed`.
 	reveal?: boolean;
 	onRevealed?: () => void;
-	headerAction?: ReactNode;
-	collapsible?: boolean;
-	muted?: boolean;
+	removable?: Removable | null;
 } >;
 
 export function Section( {
@@ -30,14 +29,14 @@ export function Section( {
 	action,
 	reveal = false,
 	onRevealed,
-	headerAction,
-	collapsible = true,
-	muted = false,
+	removable,
 }: Props ) {
 	const [ isOpen, setIsOpen ] = useStateByElement( title, !! defaultExpanded );
 	const ref = useRef< HTMLElement >( null );
 	const labelRef = useRef< HTMLDivElement >( null );
 	const isDisabled = !! action;
+	const isHidden = removable?.isShown === false;
+	const collapsible = ! removable || ( removable.isShown && Children.count( children ) > 0 );
 
 	const onRevealedRef = useRef( onRevealed );
 	const hasRevealedRef = useRef( false );
@@ -78,6 +77,14 @@ export function Section( {
 		}
 	};
 
+	const handleRemovableToggle = ( isKeyboard: boolean ) => {
+		if ( isHidden ) {
+			setIsOpen( true );
+		}
+
+		removable?.onToggle( isKeyboard );
+	};
+
 	const id = useId();
 	const labelId = `label-${ id }`;
 	const contentId = `content-${ id }`;
@@ -94,14 +101,14 @@ export function Section( {
 			sx={ {
 				'&:hover': { backgroundColor: 'transparent' },
 				...( ! collapsible && { cursor: 'default' } ),
-				...( headerAction && { flexGrow: 1, paddingInlineEnd: 1 } ),
+				...( removable && { flexGrow: 1, paddingInlineEnd: 1 } ),
 			} }
 		>
 			<Stack direction="row" alignItems="center" justifyItems="start" flexGrow={ 1 } gap={ 0.5 }>
 				<ListItemText
 					secondary={ title }
 					secondaryTypographyProps={ {
-						color: muted ? 'text.tertiary' : 'text.primary',
+						color: isHidden ? 'text.tertiary' : 'text.primary',
 						variant: 'caption',
 						fontWeight: 'bold',
 					} }
@@ -133,10 +140,10 @@ export function Section( {
 
 	return (
 		<>
-			{ headerAction ? (
+			{ removable ? (
 				<Stack direction="row" alignItems="center" sx={ { paddingInlineEnd: 2 } }>
 					{ header }
-					{ headerAction }
+					<RemovableButton { ...removable } onToggle={ handleRemovableToggle } />
 				</Stack>
 			) : (
 				header

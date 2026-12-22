@@ -2,7 +2,7 @@ import { type ElementID, getContainer, type V1Element } from '@elementor/editor-
 
 import { useThrottledListenTo } from '../hooks/use-throttled-listen-to';
 import { type CompositeWidgetRepeater } from '../types';
-import { findWidgetPart, findWidgetPartIds } from './find-widget-part';
+import { findWidgetPart, findWidgetPartModels } from './find-widget-part';
 import { PART_STRUCTURE_EVENTS } from './part-structure-events';
 
 export type RepeaterItemValue = {
@@ -23,13 +23,13 @@ export function getRepeaterContainer( root: V1Element, repeater: CompositeWidget
 }
 
 export function getRepeaterItemIds( root: V1Element, repeater: CompositeWidgetRepeater ): ElementID[] {
-	const container = getRepeaterContainer( root, repeater );
+	const [ container ] = findWidgetPartModels( root.model, repeater.container );
 
 	if ( ! container ) {
 		return [];
 	}
 
-	return findWidgetPartIds( container, repeater.item );
+	return findWidgetPartModels( container, repeater.item ).map( ( model ) => model.get( 'id' ) );
 }
 
 export function getRepeaterItemElements( root: V1Element, repeater: CompositeWidgetRepeater ): V1Element[] {

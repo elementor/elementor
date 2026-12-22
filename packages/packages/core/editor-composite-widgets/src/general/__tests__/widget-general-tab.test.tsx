@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createMockElement, createMockElementType, dispatchCommandAfter, renderWithTheme } from 'test-utils';
-import { ElementProvider } from '@elementor/editor-editing-panel';
+import { ElementProvider, type Removable } from '@elementor/editor-editing-panel';
 import {
 	type Control,
 	type ControlItem,
@@ -25,20 +25,25 @@ import { actAndFlushFrame } from './act-and-flush-frame';
 
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
-	const { createElement } = jest.requireActual( 'react' );
+	const { createElement, Fragment } = jest.requireActual( 'react' );
 
 	return {
 		...actual,
-		SettingsControl: ( { control }: { control: Control } ) => {
+		SettingsControl: ( { control, removable }: { control: Control; removable?: Removable | null } ) => {
 			const { element } = actual.useElement();
 
 			return createElement(
-				'div',
-				{
-					'data-control-variant': control.value.props?.controlVariant,
-					'data-layout': control.value.meta?.layout,
-				},
-				`${ control.value.label } -> ${ element.id }`
+				Fragment,
+				null,
+				createElement(
+					'div',
+					{
+						'data-control-variant': control.value.props?.controlVariant,
+						'data-layout': control.value.meta?.layout,
+					},
+					`${ control.value.label } -> ${ element.id }`
+				),
+				removable && createElement( actual.RemovableRow, { removable } )
 			);
 		},
 	};
@@ -305,13 +310,13 @@ describe( '<WidgetGeneralTab />', () => {
 
 		// Assert
 		expect( screen.getByText( `Badge -> ${ fixture.label.id }` ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Hide badge' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Hide Badge' } ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Icon' ) ).toBeInTheDocument();
 		expect( screen.queryByText( /^Icon ->/ ) ).not.toBeInTheDocument();
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Hide badge' } ) );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Show icon' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide Badge' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show Icon' } ) );
 
 		// Assert
 		expect( removeElements ).toHaveBeenCalledWith(
@@ -352,7 +357,7 @@ describe( '<WidgetGeneralTab />', () => {
 		);
 
 		const { children: rootChildren = [] } = fixture.root;
-		const hideButton = screen.getByRole( 'button', { name: 'Hide badge' } );
+		const hideButton = screen.getByRole( 'button', { name: 'Hide Badge' } );
 
 		// Act
 		act( () => hideButton.focus() );
@@ -363,10 +368,10 @@ describe( '<WidgetGeneralTab />', () => {
 		} );
 
 		// Assert
-		expect( screen.getByRole( 'button', { name: 'Show badge' } ) ).toHaveFocus();
+		expect( screen.getByRole( 'button', { name: 'Show Badge' } ) ).toHaveFocus();
 	} );
 
-	it( 'should keep the hide button while the control of a restored part has not rendered yet', () => {
+	it( 'should keep the hide button when the control of a shown part is missing', () => {
 		// Arrange
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
 		const iconBox = createMockElement( {
@@ -411,7 +416,7 @@ describe( '<WidgetGeneralTab />', () => {
 
 		// Assert
 		expect( screen.getByText( 'Icon' ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Hide icon' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Hide Icon' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render a button beside a setting field that removes a part', () => {
@@ -448,7 +453,7 @@ describe( '<WidgetGeneralTab />', () => {
 
 		// Assert
 		expect( screen.getByText( `Message -> ${ fixture.root.id }` ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Hide message' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Hide Message' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render a button for a removable group and hide its inner fields when the group part is absent', () => {
@@ -496,9 +501,9 @@ describe( '<WidgetGeneralTab />', () => {
 
 		// Assert
 		expect( screen.getByText( `Present group -> ${ fixture.label.id }` ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Hide present group' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Hide Present group' } ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Missing group' ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Show missing group' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Show Missing group' } ) ).toBeInTheDocument();
 		expect( screen.queryByText( /^Button text ->/ ) ).not.toBeInTheDocument();
 	} );
 
@@ -586,7 +591,7 @@ describe( '<WidgetGeneralTab />', () => {
 		expect( screen.queryByText( /^Button text ->/ ) ).not.toBeInTheDocument();
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Show button' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show Button' } ) );
 
 		// Assert
 		expect( createElements ).toHaveBeenCalledWith(

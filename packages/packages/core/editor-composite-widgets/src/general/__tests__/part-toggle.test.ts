@@ -8,6 +8,7 @@ import {
 } from '@elementor/editor-elements';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
+import { mirrorChildrenToModel } from '../../__tests__/mirror-children-to-model';
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import { WIDGET_STRUCTURE_ORIGIN } from '../../closed-structure/widget-structure-origin';
 import {
@@ -180,7 +181,7 @@ function setupTreeFixture(): TreeFixture {
 	const elements = new Map< string, V1Element >();
 
 	const add = ( model: Partial< V1ElementModelProps > & { id: string }, parent?: V1Element, at?: number ) => {
-		const element = createMockElement( { model, parent } );
+		const element = mirrorChildrenToModel( createMockElement( { model, parent } ) );
 
 		elements.set( model.id, element );
 
@@ -382,6 +383,24 @@ describe( 'part toggle (isPartEnabled / setPartEnabled)', () => {
 		expect( isPartEnabled( fixture.items[ 0 ].id, 'feature_icon' ) ).toBe( true );
 		expect( isPartEnabled( 'missing-id', 'badge' ) ).toBe( false );
 		expect( isPartEnabled( fixture.root.id, 'unknown_part' ) ).toBe( false );
+	} );
+
+	it( 'reports a part of an item that has a model but has not rendered yet', () => {
+		// Arrange.
+		const [ pendingItem ] = fixture.items;
+		fixture.elements.delete( pendingItem.id );
+		( window as unknown as { $e: unknown } ).$e = {
+			components: {
+				get: () => ( {
+					utils: { findModelById: ( id: string ) => ( id === pendingItem.id ? pendingItem.model : null ) },
+				} ),
+			},
+		};
+
+		// Assert.
+		expect( isPartEnabled( pendingItem.id, 'feature_icon' ) ).toBe( true );
+
+		delete ( window as unknown as { $e?: unknown } ).$e;
 	} );
 
 	it( 'removes a part with WIDGET_STRUCTURE_ORIGIN, stashes its snapshot, and restores the exact same element', () => {
