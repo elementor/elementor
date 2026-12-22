@@ -13,6 +13,7 @@ import { type z } from '@elementor/schema';
 
 import {
 	findLocalStyle,
+	LOCAL_STYLE_CLASSES_PROP,
 	LOCAL_STYLE_META,
 	undoableLocalStyleWrite,
 } from '../../style-commands/undoable-actions/local-style-write';
@@ -140,7 +141,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 						styleId,
 						elementId,
 						...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
-						classesProp: 'classes',
+						classesProp: LOCAL_STYLE_CLASSES_PROP,
 						label: ELEMENTS_STYLES_RESERVED_LABEL,
 						meta: LOCAL_STYLE_META,
 						props: {

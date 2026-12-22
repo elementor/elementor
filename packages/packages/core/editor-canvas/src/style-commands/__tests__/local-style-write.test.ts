@@ -92,7 +92,7 @@ describe( 'undoableLocalStyleWrite', () => {
 		} );
 	} );
 
-	it( 'reuses the created style id when redone so the classes prop gets no duplicate', () => {
+	it( 'reuses the created style id when redone', () => {
 		// Arrange
 		jest.mocked( getElementStyles ).mockReturnValue( {} );
 		const write = jest.fn( ( styleId?: string ) => styleId ?? CREATED_STYLE_ID );

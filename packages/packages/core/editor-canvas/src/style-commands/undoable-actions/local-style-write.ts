@@ -1,8 +1,16 @@
-import { deleteElementStyle, type ElementID, getElementStyles, updateElementStyle } from '@elementor/editor-elements';
+import {
+	createElementStyle,
+	deleteElementStyle,
+	type ElementID,
+	getElementStyles,
+	updateElementStyle,
+} from '@elementor/editor-elements';
 import { getVariantByMeta, type StyleDefinition, type StyleDefinitionID } from '@elementor/editor-styles';
 import { ELEMENTS_STYLES_RESERVED_LABEL } from '@elementor/editor-styles-repository';
 import { undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
+
+export const LOCAL_STYLE_CLASSES_PROP = 'classes';
 
 export const LOCAL_STYLE_META = {
 	breakpoint: 'desktop',
@@ -51,6 +59,12 @@ function restoreLocalStyle( { elementId, previousStyle, writtenStyleId }: LocalS
 		return;
 	}
 
+	if ( ! findLocalStyle( elementId ) ) {
+		recreateLocalStyle( elementId, previousStyle );
+
+		return;
+	}
+
 	const previousVariant = getVariantByMeta( previousStyle, LOCAL_STYLE_META );
 
 	updateElementStyle( {
@@ -60,5 +74,22 @@ function restoreLocalStyle( { elementId, previousStyle, writtenStyleId }: LocalS
 		props: previousVariant?.props ?? {},
 		custom_css: previousVariant?.custom_css ?? null,
 		mode: 'replace',
+	} );
+}
+
+function recreateLocalStyle( elementId: ElementID, { id, label, variants }: StyleDefinition ) {
+	const [ firstVariant, ...additionalVariants ] = variants;
+
+	if ( ! firstVariant ) {
+		return;
+	}
+
+	createElementStyle( {
+		elementId,
+		styleId: id,
+		classesProp: LOCAL_STYLE_CLASSES_PROP,
+		label,
+		...firstVariant,
+		additionalVariants,
 	} );
 }
