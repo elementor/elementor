@@ -28,42 +28,32 @@ class Invalidation_Notifier {
 	}
 
 	public static function document( int $post_id, string $reason ): void {
-		if ( ! self::is_active() ) {
-			return;
-		}
-
-		/**
-		 * Document CSS invalidated.
-		 *
-		 * Fires when the generated CSS of a single document (page, template, popup, kit, etc.)
-		 * is invalidated and will be regenerated on its next enqueue. Only available when the
-		 * `e_optimized_css_files` experiment is active.
-		 *
-		 * @since 4.5.0
-		 *
-		 * @param int    $post_id The ID of the document whose CSS was invalidated.
-		 * @param string $reason  Why the CSS was invalidated, e.g. `document_saved`, `local_styles`.
-		 */
-		do_action( 'elementor/core/files/css_invalidated', $post_id, $reason );
+		self::fire( $post_id, $reason );
 	}
 
 	public static function all( string $reason ): void {
+		self::fire( null, $reason );
+	}
+
+	private static function fire( ?int $post_id, string $reason ): void {
 		if ( ! self::is_active() ) {
 			return;
 		}
 
 		/**
-		 * All CSS invalidated.
+		 * Generated CSS invalidated.
 		 *
-		 * Fires when generated CSS that may affect every document is invalidated (cache clear,
-		 * global classes, variables, default or base styles, design system sync, etc.).
-		 * Fired at most once per request for the same reason. Only available when the
-		 * `e_optimized_css_files` experiment is active.
+		 * Fires whenever Elementor invalidates generated CSS, regardless of what triggered it
+		 * (a document save, the Clear Files & Data tool, WP-CLI, global classes, atomic styles, etc.).
+		 * Only available when the `e_optimized_css_files` experiment is active.
 		 *
 		 * @since 4.5.0
 		 *
-		 * @param string $reason Why the CSS was invalidated, e.g. `clear_cache`, `global_classes`.
+		 * @param int|null $post_id The ID of the document whose CSS was invalidated, or null when the
+		 *                          invalidation is not tied to a single existing document (site-wide
+		 *                          events, drafts, deleted entries).
+		 * @param string   $reason  Why the CSS was invalidated, e.g. `document_saved`, `clear_cache`.
 		 */
-		do_action( 'elementor/core/files/css_invalidated_all', $reason );
+		do_action( 'elementor/core/files/css_invalidated', $post_id, $reason );
 	}
 }
