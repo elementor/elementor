@@ -6,6 +6,7 @@ import {
 } from '@elementor/editor-elements';
 import { getPropSchemaFromCache, type PropValue, Schema, type TransformablePropValue } from '@elementor/editor-props';
 import { type CustomCss, getStylesSchema, getVariantByMeta } from '@elementor/editor-styles';
+import { ELEMENTS_STYLES_RESERVED_LABEL } from '@elementor/editor-styles-repository';
 import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-adapters';
 import { type Utils as IUtils } from '@elementor/editor-variables';
 import { type z } from '@elementor/schema';
@@ -140,7 +141,7 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 						elementId,
 						...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
 						classesProp: 'classes',
-						label: 'local',
+						label: ELEMENTS_STYLES_RESERVED_LABEL,
 						meta: LOCAL_STYLE_META,
 						props: {
 							...transformedStyleValues,

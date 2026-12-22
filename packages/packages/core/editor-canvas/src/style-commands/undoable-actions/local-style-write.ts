@@ -1,5 +1,6 @@
 import { deleteElementStyle, type ElementID, getElementStyles, updateElementStyle } from '@elementor/editor-elements';
 import { getVariantByMeta, type StyleDefinition, type StyleDefinitionID } from '@elementor/editor-styles';
+import { ELEMENTS_STYLES_RESERVED_LABEL } from '@elementor/editor-styles-repository';
 import { undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
 
@@ -36,7 +37,7 @@ export const undoableLocalStyleWrite = undoable(
 
 export function findLocalStyle( elementId: ElementID ): StyleDefinition | undefined {
 	const styles = getElementStyles( elementId ) || {};
-	const localStyle = Object.values( styles ).find( ( style ) => style.label === 'local' );
+	const localStyle = Object.values( styles ).find( ( style ) => style.label === ELEMENTS_STYLES_RESERVED_LABEL );
 
 	return localStyle ? structuredClone( localStyle ) : undefined;
 }
