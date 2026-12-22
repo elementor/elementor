@@ -336,7 +336,9 @@ export default class WpAdminPage extends BasePage {
 	 */
 	async resetExperiments(): Promise<void> {
 		await this.openElementorSettings( 'tab-experiments' );
-		await this.page.getByRole( 'button', { name: 'default' } ).click();
+		await this.page.getByRole( 'button', { name: 'Back to default' } ).click();
+		await this.page.click( '#submit' );
+		await this.confirmExperimentModalIfOpen();
 	}
 
 	/**

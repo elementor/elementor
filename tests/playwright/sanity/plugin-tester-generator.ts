@@ -36,6 +36,23 @@ const gotoLawFirmAboutEditor = async ( page: Page ): Promise<void> => {
 
 const isEditorUrl = ( url: string ) => url.includes( 'action=elementor' );
 
+const yoastEditorIntroductionGotIt = ( page: Page ) =>
+	page.locator( '#yoast-introduction-editor-v2 .dialog-buttons-ok' );
+
+const dismissYoastEditorIntroductionIfVisible = async ( page: Page ): Promise<void> => {
+	const introduction = page.locator( '#yoast-introduction-editor-v2' );
+	const gotIt = yoastEditorIntroductionGotIt( page );
+
+	if ( ! await gotIt.isVisible() ) {
+		await gotIt.waitFor( { state: 'visible', timeout: timeouts.longAction } ).catch( () => {} );
+	}
+
+	if ( await gotIt.isVisible() ) {
+		await gotIt.click();
+		await introduction.waitFor( { state: 'hidden', timeout: timeouts.heavyAction } );
+	}
+};
+
 const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, onboardingRedirect?: OnboardingRedirect ): Promise<void> => {
 	await gotoLawFirmAboutEditor( page );
 
@@ -130,7 +147,7 @@ const pluginList: PluginConfig[] = [
 	// { pluginName: 'happy-elementor-addons', installSource: 'cli' },
 	{ pluginName: 'enqueue-media-on-front', installSource: 'zip' },
 	{ pluginName: 'akismet', installSource: 'api' },
-	{ pluginName: 'wordpress-seo', installSource: 'api', minWp: '6.9' },
+	{ pluginName: 'wordpress-seo', installSource: 'cli', minWp: '6.9' },
 	{ pluginName: 'hello-plus', installSource: 'cli' },
 	{ pluginName: 'template-kit-import', installSource: 'api', minPhp: '8.3' },
 	{ pluginName: 'template-kit-export', installSource: 'api' },
@@ -155,9 +172,11 @@ export const generatePluginTests = ( testType: string ) => {
 				case 'api':
 					await apiRequests.installPlugin( page.context().request, plugin.pluginName, true );
 					break;
-				case 'cli':
-					await wpCli( `wp plugin install ${ plugin.pluginName } --activate` );
+				case 'cli': {
+					const forceInstall = 'wordpress-seo' === plugin.pluginName ? ' --force' : '';
+					await wpCli( `wp plugin install ${ plugin.pluginName } --activate${ forceInstall }` );
 					break;
+				}
 				case 'zip':
 					await wpCli( `wp plugin install elementor-playwright/plugin-tester-plugins/${ plugin.pluginName }.zip --activate` );
 					break;
@@ -194,11 +213,7 @@ export const generatePluginTests = ( testType: string ) => {
 				}
 
 				if ( 'wordpress-seo' === plugin.pluginName ) {
-					const gotItButton = editor.page.locator( '#yoast-introduction-editor-v2 .dialog-buttons-ok' );
-
-					if ( await gotItButton.isVisible() ) {
-						await gotItButton.click();
-					}
+					await dismissYoastEditorIntroductionIfVisible( page );
 				}
 
 				await editor.closeNavigatorIfOpen();
