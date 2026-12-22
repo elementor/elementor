@@ -1,0 +1,209 @@
+import * as React from 'react';
+import { createMockElement, createMockElementType, dispatchCommandAfter, renderWithTheme } from 'test-utils';
+import { ElementProvider } from '@elementor/editor-editing-panel';
+import { act, screen, within } from '@testing-library/react';
+
+import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
+import {
+	cleanupClosedStructureFixture,
+	type ClosedStructureFixture,
+	setupClosedStructureFixture,
+	WIDGET_DEFINITION,
+	WIDGET_ID,
+} from '../../closed-structure/__tests__/closed-structure-fixture';
+import {
+	cleanupRepeaterFixture,
+	ITEM_TITLES,
+	REPEATER_DEFINITION,
+	REPEATER_WIDGET_ID,
+	type RepeaterFixture,
+	setupRepeaterFixture,
+} from '../../general/__tests__/repeater-fixture';
+import { type CompositeWidgetInteractions } from '../../types';
+import { WidgetInteractionsTab } from '../widget-interactions-tab';
+
+jest.mock( '@elementor/editor-interactions', () => ( {
+	InteractionsTab: ( {
+		elementId,
+		label,
+		showEmptyState,
+	}: {
+		elementId: string;
+		label?: string;
+		showEmptyState?: boolean;
+	} ) => <div data-show-empty={ String( showEmptyState ?? true ) }>{ `${ label ?? 'Root' } -> ${ elementId }` }</div>,
+} ) );
+
+const INTERACTIONS: CompositeWidgetInteractions = {
+	sections: [
+		{
+			section: 'Content',
+			fields: [
+				{ label: 'Text', target: { part: 'label' } },
+				{ label: 'Icon', target: { part: 'icon' } },
+			],
+		},
+		{
+			section: 'Missing only',
+			fields: [ { label: 'Badge', target: { part: 'badge' } } ],
+		},
+		{
+			section: 'Panel',
+			fields: [ { label: 'Slot', target: { part: 'tab_content' } } ],
+		},
+	],
+};
+
+const renderTab = ( rootId: string ) =>
+	renderWithTheme(
+		<ElementProvider
+			element={ { id: rootId, type: 'e-flexbox' } }
+			elementType={ createMockElementType( { key: 'e-flexbox' } ) }
+			settings={ {} }
+		>
+			<WidgetInteractionsTab />
+		</ElementProvider>
+	);
+
+const getTabTexts = () => screen.getAllByText( / -> / ).map( ( node ) => node.textContent );
+
+describe( '<WidgetInteractionsTab />', () => {
+	describe( 'static parts', () => {
+		let fixture: ClosedStructureFixture;
+
+		beforeEach( () => {
+			fixture = setupClosedStructureFixture();
+
+			setCompositeWidgetDefinitions( { [ WIDGET_ID ]: { ...WIDGET_DEFINITION, interactions: INTERACTIONS } } );
+		} );
+
+		afterEach( () => {
+			cleanupClosedStructureFixture();
+		} );
+
+		it( "should render the root's interactions first, then each non-empty declared section in order", () => {
+			// Act
+			renderTab( fixture.root.id );
+
+			// Assert
+			expect( getTabTexts() ).toEqual( [
+				`Root -> ${ fixture.root.id }`,
+				`Text -> ${ fixture.label.id }`,
+				`Slot -> ${ fixture.slot.id }`,
+			] );
+			expect( screen.getByLabelText( 'Content section content' ) ).toBeInTheDocument();
+			expect( screen.getByLabelText( 'Panel section content' ) ).toBeInTheDocument();
+			expect( screen.queryByLabelText( 'Missing only section' ) ).not.toBeInTheDocument();
+			expect( screen.getByText( `Root -> ${ fixture.root.id }` ) ).toHaveAttribute( 'data-show-empty', 'true' );
+			expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toHaveAttribute( 'data-show-empty', 'false' );
+		} );
+
+		it( 'should hide a section once its last present part is deleted', () => {
+			// Arrange
+			renderTab( fixture.root.id );
+			const { children: rootChildren = [] } = fixture.root;
+
+			// Act
+			rootChildren.splice( rootChildren.indexOf( fixture.label ), 1 );
+			act( () => dispatchCommandAfter( 'document/elements/delete', { container: fixture.label } ) );
+
+			// Assert
+			expect( getTabTexts() ).toEqual( [ `Root -> ${ fixture.root.id }`, `Slot -> ${ fixture.slot.id }` ] );
+			expect( screen.queryByLabelText( 'Content section' ) ).not.toBeInTheDocument();
+		} );
+
+		it( "should render only the root's interactions for a definition without interactions", () => {
+			// Arrange
+			setCompositeWidgetDefinitions( { [ WIDGET_ID ]: WIDGET_DEFINITION } );
+
+			// Act
+			renderTab( fixture.root.id );
+
+			// Assert
+			expect( getTabTexts() ).toEqual( [ `Root -> ${ fixture.root.id }` ] );
+		} );
+	} );
+
+	describe( 'repeater parts', () => {
+		let fixture: RepeaterFixture;
+
+		beforeEach( () => {
+			fixture = setupRepeaterFixture();
+
+			setCompositeWidgetDefinitions( {
+				[ REPEATER_WIDGET_ID ]: {
+					...REPEATER_DEFINITION,
+					interactions: {
+						sections: [
+							{
+								section: 'Features',
+								fields: [ { label: 'Feature text', target: { part: 'feature_text' } } ],
+							},
+						],
+					},
+				},
+			} );
+		} );
+
+		afterEach( () => {
+			cleanupRepeaterFixture();
+		} );
+
+		it( 'should render one list per repeater item inside its section, labelled by layer name', () => {
+			// Act
+			renderTab( fixture.root.id );
+
+			// Assert
+			const featuresSection = screen.getByLabelText( 'Features section content' );
+
+			expect( getTabTexts() ).toEqual( [
+				`Root -> ${ fixture.root.id }`,
+				`${ ITEM_TITLES[ 0 ] } -> ${ fixture.texts[ 0 ].id }`,
+				`Item 2 -> ${ fixture.texts[ 1 ].id }`,
+			] );
+			expect(
+				within( featuresSection ).getByText( `${ ITEM_TITLES[ 0 ] } -> ${ fixture.texts[ 0 ].id }` )
+			).toBeInTheDocument();
+			expect( within( featuresSection ).getByText( `Item 2 -> ${ fixture.texts[ 1 ].id }` ) ).toBeInTheDocument();
+		} );
+
+		it( 'should show a newly added repeater item even before its inner atomic children render containers', () => {
+			// Arrange
+			renderTab( fixture.root.id );
+			const newTextModel = createMockElement( {
+				model: { id: 'feature-text-2', widgetType: 'e-paragraph', part: 'feature_text' },
+			} ).model;
+			const newItem = createMockElement( {
+				model: {
+					id: 'feature-2',
+					elType: 'e-flexbox',
+					part: 'feature',
+					editor_settings: { title: 'Reliable' },
+					elements: [ newTextModel ] as never,
+				},
+				parent: fixture.features,
+			} );
+			const { children: featureChildren = [] } = fixture.features;
+			const elementorWindow = window as unknown as {
+				elementor: { getContainer: ( id: string ) => unknown };
+			};
+			const originalGetContainer = elementorWindow.elementor.getContainer;
+
+			featureChildren.push( newItem );
+			elementorWindow.elementor.getContainer = jest.fn( ( id: string ) =>
+				id === newItem.id ? newItem : originalGetContainer( id )
+			);
+
+			// Act
+			act( () => dispatchCommandAfter( 'document/elements/create', { container: newItem } ) );
+
+			// Assert
+			expect( getTabTexts() ).toEqual( [
+				`Root -> ${ fixture.root.id }`,
+				`${ ITEM_TITLES[ 0 ] } -> ${ fixture.texts[ 0 ].id }`,
+				`Item 2 -> ${ fixture.texts[ 1 ].id }`,
+				`Reliable -> feature-text-2`,
+			] );
+		} );
+	} );
+} );

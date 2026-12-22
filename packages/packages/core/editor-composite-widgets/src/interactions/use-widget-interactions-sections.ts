@@ -1,0 +1,110 @@
+import { type ElementID, getContainer, type V1Element } from '@elementor/editor-elements';
+import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
+
+import { findWidgetPart, findWidgetPartIds } from '../general/find-widget-part';
+import { getGeneralEntries, isRepeater } from '../general/general-fields';
+import { getRepeaterItemElements } from '../general/use-repeater-items';
+import {
+	type CompositeWidgetDefinition,
+	type CompositeWidgetInteractionsField,
+	type CompositeWidgetInteractionsSection,
+	type CompositeWidgetRepeater,
+	type CompositeWidgetTemplateNode,
+} from '../types';
+
+export type WidgetInteractionsItem =
+	| {
+			elementId: ElementID;
+			label: string;
+	  }
+	| {
+			elementId: ElementID;
+			itemId: ElementID;
+			itemIndex: number;
+	  };
+
+export type WidgetInteractionsSection = {
+	title: string;
+	items: WidgetInteractionsItem[];
+};
+
+export function useWidgetInteractionsSections(
+	rootId: ElementID,
+	definition: CompositeWidgetDefinition
+): WidgetInteractionsSection[] {
+	return useListenTo(
+		[
+			commandEndEvent( 'document/elements/create' ),
+			commandEndEvent( 'document/elements/delete' ),
+			commandEndEvent( 'document/elements/duplicate' ),
+			commandEndEvent( 'document/elements/move' ),
+		],
+		() => getWidgetInteractionsSections( rootId, definition ),
+		[ rootId, definition ]
+	);
+}
+
+function getWidgetInteractionsSections(
+	rootId: ElementID,
+	definition: CompositeWidgetDefinition
+): WidgetInteractionsSection[] {
+	const root = getContainer( rootId );
+
+	if ( ! root ) {
+		return [];
+	}
+
+	const repeaters = getGeneralEntries( definition ).filter( isRepeater );
+
+	return ( definition.interactions?.sections ?? [] )
+		.map( ( section ) => resolveSection( root, repeaters, section ) )
+		.filter( ( section ) => section.items.length > 0 );
+}
+
+function resolveSection(
+	root: V1Element,
+	repeaters: CompositeWidgetRepeater[],
+	section: CompositeWidgetInteractionsSection
+): WidgetInteractionsSection {
+	return {
+		title: section.section,
+		items: section.fields.flatMap( ( field ) => resolveFieldItems( root, repeaters, field ) ),
+	};
+}
+
+function resolveFieldItems(
+	root: V1Element,
+	repeaters: CompositeWidgetRepeater[],
+	field: CompositeWidgetInteractionsField
+): WidgetInteractionsItem[] {
+	const { part } = field.target;
+	const repeater = repeaters.find( ( candidate ) => containsPart( candidate.prototype, part ) );
+
+	if ( repeater ) {
+		return getRepeaterItemElements( root, repeater ).flatMap( ( item, itemIndex ) => {
+			const elementId = findPartElementId( root, part, item );
+
+			return elementId ? [ { elementId, itemId: item.id, itemIndex } ] : [];
+		} );
+	}
+
+	const elementId = findPartElementId( root, part );
+
+	return elementId ? [ { elementId, label: field.label } ] : [];
+}
+
+function findPartElementId( root: V1Element, part: string, scope: V1Element = root ): ElementID | null {
+	return findWidgetPart( root, part, scope )?.id ?? findWidgetPartIds( scope, part )[ 0 ] ?? null;
+}
+
+function containsPart( node: CompositeWidgetTemplateNode, part: string ): boolean {
+	if ( node.part === part ) {
+		return true;
+	}
+
+	if ( node.slot ) {
+		return false;
+	}
+
+	return ( node.elements ?? [] ).some( ( child ) => containsPart( child, part ) );
+}
