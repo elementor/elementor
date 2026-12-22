@@ -1,5 +1,5 @@
 describe( `$e.run( 'editor/documents/switch' )`, () => {
-	let Switch, loader, showToast, run, addExitItem, load, documents;
+	let Switch, loader, showToast, run, addExitItem, load, addRequestConstant, documents;
 
 	beforeEach( async () => {
 		loader = { show: jest.fn(), hide: jest.fn() };
@@ -7,9 +7,11 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		addExitItem = jest.fn();
 		run = jest.fn().mockResolvedValue( undefined );
 		load = jest.fn().mockResolvedValue( {} );
+		addRequestConstant = jest.fn();
 		documents = {
 			current: null,
 			getCurrentId: () => 1,
+			getInitialId: () => 1,
 			getCurrent: () => documents.current,
 		};
 
@@ -28,7 +30,7 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 			createAjaxErrorMessage: () => 'Connection Lost.',
 			getPanelView: () => ( { getPages: () => ( { view: { addExitItem } } ) } ),
 		};
-		global.elementorCommon = { ajax: { load } };
+		global.elementorCommon = { ajax: { load, addRequestConstant } };
 
 		Switch = ( await import( 'elementor-editor/components/documents/commands/switch' ) ).Switch;
 	} );
@@ -97,6 +99,32 @@ describe( `$e.run( 'editor/documents/switch' )`, () => {
 		expect( showToast ).toHaveBeenCalledWith( expect.objectContaining( { message: expect.stringContaining( 'Trash' ) } ) );
 		expect( openCalls()[ 1 ] ).toEqual( [ 'editor/documents/open', expect.objectContaining( { id: 1, setAsInitial: true } ) ] );
 		expect( addExitItem ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reloads the preview when the previous document is the initial one', async () => {
+		// Arrange.
+		run
+			.mockResolvedValueOnce( undefined )
+			.mockRejectedValueOnce( 'Access denied.' );
+
+		// Act & Assert.
+		await expect( runSwitch() ).rejects.toBe( 'Access denied.' );
+		expect( addRequestConstant ).not.toHaveBeenCalled();
+		expect( loader.hide ).not.toHaveBeenCalled(); // The preview reload hides it.
+	} );
+
+	it( 'restores the initial document and re-attaches when the previous document is embedded in it', async () => {
+		// Arrange: editing a header (id 1) inside page 5, then opening a trashed page as the initial document.
+		documents.getInitialId = () => 5;
+		run
+			.mockResolvedValueOnce( undefined )
+			.mockRejectedValueOnce( 'Access denied.' );
+
+		// Act & Assert.
+		await expect( runSwitch() ).rejects.toBe( 'Access denied.' );
+		expect( addRequestConstant ).toHaveBeenCalledWith( 'initial_document_id', 5 );
+		expect( openCalls()[ 1 ] ).toEqual( [ 'editor/documents/open', expect.objectContaining( { id: 1, setAsInitial: false } ) ] );
+		expect( loader.hide ).toHaveBeenCalled();
 	} );
 
 	it( 'reopens the previous document without the selector of the target', async () => {

@@ -54,10 +54,24 @@ export class Switch extends $e.modules.CommandBase {
 			return fail();
 		}
 
-		// The previous document was already closed, so reopen it. When it's the initial one, attach-preview hides the loader.
+		const initialId = elementor.documents.getInitialId(),
+			reopenArgs = { ...openArgs };
+
+		// The previous document is embedded in the initial one (e.g. a header inside a page), and the iframe still shows that page.
+		// Undo the initial id the target's open set, and re-attach to the existing preview instead of reloading the header's own one.
+		if ( openArgs.setAsInitial && previousId !== initialId ) {
+			elementorCommon.ajax.addRequestConstant( 'initial_document_id', initialId );
+			reopenArgs.setAsInitial = false;
+		}
+
+		// The previous document was already closed, so reopen it. When it's the initial one, the preview reload hides the loader.
 		// No `selector`: the one in the switch args belongs to the target (e.g. a component instance), not to this document.
-		return $e.run( 'editor/documents/open', { id: previousId, ...openArgs } )
+		return $e.run( 'editor/documents/open', { id: previousId, ...reopenArgs } )
 			.then( () => {
+				if ( openArgs.setAsInitial && ! reopenArgs.setAsInitial ) {
+					jQuery( '#elementor-preview-loading' ).hide();
+				}
+
 				throw error;
 			}, fail );
 	}
