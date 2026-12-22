@@ -336,7 +336,12 @@ export default class WpAdminPage extends BasePage {
 	 */
 	async resetExperiments(): Promise<void> {
 		await this.openElementorSettings( 'tab-experiments' );
-		await this.page.getByRole( 'button', { name: 'default' } ).click();
+		await this.closeAnnouncementsIfVisible();
+		await this.page.locator( '.e-experiment__select' ).first().waitFor( { state: 'visible', timeout: timeouts.heavyAction } );
+		const resetButton = this.page.locator( 'button.e-experiment__button[value="default"]' );
+		await resetButton.waitFor( { state: 'visible', timeout: timeouts.heavyAction } );
+		await resetButton.click();
+		await this.page.waitForLoadState( 'load', { timeout: timeouts.heavyAction } );
 	}
 
 	/**

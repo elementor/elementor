@@ -5,19 +5,20 @@ import WpAdminPage from '../pages/wp-admin-page';
 test.describe.configure( { mode: 'parallel' } );
 
 test.describe( `Plugin tester tests: sections @plugin_tester_section`, () => {
-	test.beforeAll( async ( { browser, apiRequests }, testInfo ) => {
-		const page = await browser.newPage();
+	test.beforeAll( async ( { browser, apiRequests, workerStorageState }, testInfo ) => {
+		const context = await browser.newContext( { storageState: workerStorageState } );
+		const page = await context.newPage();
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 		await wpAdmin.setExperiments( { container: 'inactive' } );
-		await page.close();
+		await context.close();
 	} );
 
-	test.afterAll( async ( { browser, apiRequests }, testInfo ) => {
-		const context = await browser.newContext();
+	test.afterAll( async ( { browser, apiRequests, workerStorageState }, testInfo ) => {
+		const context = await browser.newContext( { storageState: workerStorageState } );
 		const page = await context.newPage();
 		const wpAdmin = new WpAdminPage( page, testInfo, apiRequests );
 		await wpAdmin.resetExperiments();
-		await page.close();
+		await context.close();
 	} );
 
 	generatePluginTests( 'sections' );
