@@ -281,6 +281,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 							'width' => 100,
 							'height' => 200,
 							'srcset' => false,
+							'sizes' => false,
 							'alt' => '',
 						],
 					],
