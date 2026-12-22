@@ -52,14 +52,24 @@ class Test_Interactions_Frontend_Handler extends Elementor_Test_Base {
 		$output = ob_get_clean();
 
 		// Assert.
-		$opening_tag = '<script type="application/json" id="' . Module::SCRIPT_ID_INTERACTIONS_DATA . '">';
+		$data_opening_tag = '<script type="application/json" id="' . Module::SCRIPT_ID_INTERACTIONS_DATA . '">';
+		$config_opening_tag = '<script type="application/json" id="' . Module::SCRIPT_ID_INTERACTIONS_CONFIG . '">';
 		$closing_tag = '</script>';
-		$this->assertStringStartsWith( $opening_tag, $output );
+		$this->assertStringStartsWith( $data_opening_tag, $output );
 		$this->assertStringEndsWith( $closing_tag, $output );
 
-		$json = substr( $output, strlen( $opening_tag ), - strlen( $closing_tag ) );
+		$data_closing_pos = strpos( $output, $closing_tag );
+		$this->assertNotFalse( $data_closing_pos );
+
+		$json = substr( $output, strlen( $data_opening_tag ), $data_closing_pos - strlen( $data_opening_tag ) );
 		$this->assertStringNotContainsString( '<', $json );
 		$this->assertStringNotContainsString( '>', $json );
 		$this->assertSame( $interactions, json_decode( $json, true )[0]['interactions'] );
+
+		$remaining = substr( $output, $data_closing_pos + strlen( $closing_tag ) );
+		$this->assertStringStartsWith( $config_opening_tag, $remaining );
+		$config_json = substr( $remaining, strlen( $config_opening_tag ), - strlen( $closing_tag ) );
+		$this->assertStringNotContainsString( '<', $config_json );
+		$this->assertStringNotContainsString( '>', $config_json );
 	}
 }
