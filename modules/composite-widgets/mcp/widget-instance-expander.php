@@ -29,6 +29,8 @@ class Widget_Instance_Expander {
 	const PART_NOT_FOUND_WARNING = 'widget_part_not_found';
 	const PART_REPEATED_WARNING = 'widget_part_repeated';
 	const KEY_IGNORED_WARNING = 'widget_config_key_ignored';
+	const NOT_INSERTABLE_WARNING = 'widget_not_insertable';
+	const NOT_INSERTABLE_ERROR_CODE = 'elementor_widget_not_insertable';
 	const CONFIG_KEYS = [
 		self::WIDGET_ID_KEY,
 		self::ITEMS_KEY,
@@ -55,14 +57,14 @@ class Widget_Instance_Expander {
 	}
 
 	/**
-	 * A Pro features discovery error when this instance can't be added: a site widget without its provider, or a
-	 * definition its provider doesn't let be inserted. The composition skips it and builds the rest.
+	 * A Pro features discovery error when this site widget instance can't be added: its provider is missing, or
+	 * doesn't let it be inserted. The composition skips it and builds the rest.
 	 * Unknown and archived ids are left to `expand()`, which reports them as invalid.
 	 */
 	public function get_unavailable_error( array $config ): ?\WP_Error {
-		$widget_id = $config[ self::WIDGET_ID_KEY ] ?? null;
+		$widget_id = $this->get_widget_id( $config );
 
-		if ( ! is_string( $widget_id ) || '' === $widget_id ) {
+		if ( null === $widget_id ) {
 			return null;
 		}
 
@@ -72,11 +74,39 @@ class Widget_Instance_Expander {
 			return Widget_Definition::is_site_namespace( $widget_id ) ? Site_Widgets_Pro_Features_Discovery::for_add_to_page() : null;
 		}
 
-		if ( ! empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] ) || Module::can_insert( $definition ) ) {
+		return $this->is_refused( $definition ) && $this->is_site_source( $definition )
+			? Site_Widgets_Pro_Features_Discovery::for_add_to_page()
+			: null;
+	}
+
+	/**
+	 * A code widget its provider doesn't let be inserted is skipped with a warning, not a Pro features discovery
+	 * error: Pro can't unlock it.
+	 */
+	public function get_skip_warning( array $config ): ?string {
+		$widget_id = $this->get_widget_id( $config );
+		$definition = null === $widget_id ? null : ( $this->get_registry )()->get( $widget_id );
+
+		if ( ! $definition || ! $this->is_refused( $definition ) || $this->is_site_source( $definition ) ) {
 			return null;
 		}
 
-		return Site_Widgets_Pro_Features_Discovery::for_add_to_page();
+		/* translators: %s: widget id */
+		return sprintf( __( 'Widget "%s" can\'t be added to pages, so it was skipped.', 'elementor' ), $widget_id );
+	}
+
+	private function get_widget_id( array $config ): ?string {
+		$widget_id = $config[ self::WIDGET_ID_KEY ] ?? null;
+
+		return is_string( $widget_id ) && '' !== $widget_id ? $widget_id : null;
+	}
+
+	private function is_refused( array $definition ): bool {
+		return empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] ) && ! Module::can_insert( $definition );
+	}
+
+	private function is_site_source( array $definition ): bool {
+		return Widget_Definition::SOURCE_SITE === ( $definition['source'] ?? null );
 	}
 
 	/**

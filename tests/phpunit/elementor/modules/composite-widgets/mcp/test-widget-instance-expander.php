@@ -175,7 +175,27 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		// Assert.
 		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
 		$this->assertCount( 1, $this->get_saved_elements( $post_id )[0]['elements'] );
-		$this->assertNotEmpty( $result['pro_features_discovery'] );
+		$this->assertEmpty( $result['pro_features_discovery'] ?? [] );
+		$this->assertSame( [ Widget_Instance_Expander::NOT_INSERTABLE_WARNING ], array_column( $result['warning_details'], 'code' ) );
+	}
+
+	public function test_execute__reports_a_refused_code_widget_alone_without_the_pro_upgrade_path() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+		add_filter( Module::CAN_INSERT_FILTER, fn ( $allowed, array $definition ) => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID === $definition['id'] ? false : $allowed, 10, 2 );
+
+		// Act.
+		$result = $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-widget configuration-id="card"/>',
+			'element_config' => [ 'card' => [ 'widget_id' => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ] ],
+		] );
+
+		// Assert.
+		$this->assertWPError( $result );
+		$this->assertSame( Widget_Instance_Expander::NOT_INSERTABLE_ERROR_CODE, $result->get_error_code() );
+		$this->assertStringContainsString( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID, $result->get_error_message() );
 	}
 
 	/**

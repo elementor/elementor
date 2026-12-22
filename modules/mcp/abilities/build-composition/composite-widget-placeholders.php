@@ -31,9 +31,9 @@ final class Composite_Widget_Placeholders {
 	}
 
 	/**
-	 * @return \WP_Error[] Pro features discovery errors of the removed placeholders.
+	 * @return \WP_Error[] Pro features discovery errors of the removed placeholders. Skipped code widgets go to `$warnings`.
 	 */
-	public function remove_unavailable( \DOMDocument $dom, array $element_config ): array {
+	public function remove_unavailable( \DOMDocument $dom, array $element_config, Warnings_Bag $warnings ): array {
 		$errors = [];
 
 		foreach ( $this->find_placeholders( $dom ) as $node ) {
@@ -44,10 +44,19 @@ final class Composite_Widget_Placeholders {
 			}
 
 			$config = $element_config[ $config_id ] ?? [];
-			$error = $this->expander->get_unavailable_error( is_array( $config ) ? $config : [] );
+			$config = is_array( $config ) ? $config : [];
+			$error = $this->expander->get_unavailable_error( $config );
+			$skip_warning = $error ? null : $this->expander->get_skip_warning( $config );
 
 			if ( $error ) {
 				$errors[] = $error;
+			}
+
+			if ( $skip_warning ) {
+				$warnings->add( Widget_Instance_Expander::NOT_INSERTABLE_WARNING, $skip_warning, $config_id );
+			}
+
+			if ( $error || $skip_warning ) {
 				$this->xml_parser->remove_element( $node );
 			}
 		}
