@@ -15,11 +15,12 @@ export const initBreakpointsResource = ( reg: MCPRegistryEntry ) => {
 		if ( ! breakpoints ) {
 			return [];
 		}
-		return Object.values( breakpoints )
-			.filter( ( bp ) => bp.is_enabled )
-			.map( ( bp ) => {
+		return Object.entries( breakpoints )
+			.filter( ( [ , bp ] ) => bp.is_enabled )
+			.map( ( [ id, bp ] ) => {
 				const { direction: constraint, label, value } = bp;
 				return {
+					id,
 					label,
 					constraint,
 					value,
