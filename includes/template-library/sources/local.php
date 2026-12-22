@@ -821,7 +821,7 @@ class Source_Local extends Source_Base {
 
 		$this->serve_file( $file_data['content'] );
 
-		die;
+		$this->halt_export();
 	}
 
 	private function validate_template_export_permissions( $template_id ) {
@@ -839,7 +839,43 @@ class Source_Local extends Source_Base {
 			return new \WP_Error( 'template_error', esc_html__( 'You do not have permission to export this template.', 'elementor' ) );
 		}
 
+		if ( post_password_required( $post_id ) && ! current_user_can( 'edit_post', $post_id ) ) {
+			return new \WP_Error( 'template_error', esc_html__( 'You do not have permission to access this template.', 'elementor' ) );
+		}
+
 		return null;
+	}
+
+	protected function halt_export(): void {
+		die;
+	}
+
+	private function get_template_ids_for_bulk_export( array $template_ids ): array {
+		if ( $this->current_user_can_export_all_templates() ) {
+			return array_values( $template_ids );
+		}
+
+		$allowed_ids = [];
+
+		foreach ( $template_ids as $template_id ) {
+			if ( is_wp_error( $this->validate_template_export_permissions( $template_id ) ) ) {
+				continue;
+			}
+
+			$allowed_ids[] = $template_id;
+		}
+
+		return $allowed_ids;
+	}
+
+	private function current_user_can_export_all_templates(): bool {
+		if ( is_super_admin() ) {
+			return true;
+		}
+
+		$user = wp_get_current_user();
+
+		return in_array( 'administrator', (array) $user->roles, true );
 	}
 
 	/**
@@ -856,6 +892,7 @@ class Source_Local extends Source_Base {
 	 */
 	public function export_multiple_templates( array $template_ids ) {
 		$files = [];
+		$template_ids = $this->get_template_ids_for_bulk_export( $template_ids );
 
 		$wp_upload_dir = wp_upload_dir();
 
@@ -915,7 +952,7 @@ class Source_Local extends Source_Base {
 
 		wp_delete_file( $zip_complete_path );
 
-		die;
+		$this->halt_export();
 	}
 
 	/**
