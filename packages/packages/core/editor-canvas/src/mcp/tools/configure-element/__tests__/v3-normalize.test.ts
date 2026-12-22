@@ -1,5 +1,34 @@
+import { parseCssDimensions, parseCssGaps } from '../v3/css-value-parsers';
 import { normalizeV3Props, resolveV3Control } from '../v3/normalize-v3-control-value';
 import { type V3ControlsMap } from '../v3/types';
+
+describe( 'parseCssDimensions and parseCssGaps mixed units', () => {
+	it( 'returns null when dimensions tokens use different units', () => {
+		// Arrange & Act & Assert
+		expect( parseCssDimensions( '10px 2em' ) ).toBeNull();
+		expect( parseCssDimensions( '10px 20px 5% 10px' ) ).toBeNull();
+	} );
+
+	it( 'allows unitless zero alongside an explicit unit in dimensions', () => {
+		// Arrange & Act
+		const result = parseCssDimensions( '0 2em' );
+
+		// Assert
+		expect( result ).toEqual( {
+			top: '0',
+			right: '2',
+			bottom: '0',
+			left: '2',
+			unit: 'em',
+			isLinked: false,
+		} );
+	} );
+
+	it( 'returns null when gap tokens use different units', () => {
+		// Arrange & Act & Assert
+		expect( parseCssGaps( '10px 2em' ) ).toBeNull();
+	} );
+} );
 
 describe( 'resolveV3Control', () => {
 	it( 'resolves responsive suffix keys to the base control', () => {
