@@ -17,6 +17,7 @@ import {
 	SCANNER_LAYOUT,
 	sectionHeadingSx,
 	STAGE_ACT,
+	STAGE_COMMERCE,
 	STAGE_IDENTIFY,
 	STAGE_REACH,
 } from '../scanner-constants';
@@ -30,12 +31,16 @@ const FILTER_STAGES = [ STAGE_REACH, STAGE_IDENTIFY, STAGE_ACT ];
 const SECTION_GAP = '20px';
 const VISIBLE_FIX_COUNT = 5;
 
-const getTypeOptions = () => {
+const getFilterStages = ( checks ) => (
+	checks.some( ( check ) => STAGE_COMMERCE === check.stage ) ? [ ...FILTER_STAGES, STAGE_COMMERCE ] : FILTER_STAGES
+);
+
+const getTypeOptions = ( stages ) => {
 	const stageLabels = getStageLabels();
 
 	return [
 		{ id: TYPE_ALL, label: __( 'All', 'elementor' ) },
-		...FILTER_STAGES.map( ( stage ) => ( { id: stage, label: stageLabels[ stage ] } ) ),
+		...stages.map( ( stage ) => ( { id: stage, label: stageLabels[ stage ] } ) ),
 	];
 };
 
@@ -53,7 +58,7 @@ const isFixedByActivation = ( check, flow ) => {
 	return ! flow.isModuleUnavailable?.( moduleKey ) && ! flow.moduleEnabled?.[ moduleKey ];
 };
 
-export const FixesFilters = ( { priority, stage, onPriorityChange, onStageChange, isDisabled } ) => (
+export const FixesFilters = ( { priority, stage, stages = FILTER_STAGES, onPriorityChange, onStageChange, isDisabled } ) => (
 	<Stack direction="row" alignItems="center" gap={ 2 } flexWrap="wrap">
 		<Stack direction="row" alignItems="center" gap={ 1 }>
 			<Typography variant="body2" color={ isDisabled ? 'text.disabled' : 'text.primary' } sx={ { fontSize: '13px' } }>
@@ -77,7 +82,7 @@ export const FixesFilters = ( { priority, stage, onPriorityChange, onStageChange
 			<Typography variant="body2" color={ isDisabled ? 'text.disabled' : 'text.primary' } sx={ { fontSize: '13px' } }>
 				{ __( 'Layer', 'elementor' ) }
 			</Typography>
-			{ getTypeOptions().map( ( option ) => (
+			{ getTypeOptions( stages ).map( ( option ) => (
 				<Chip
 					key={ option.id }
 					size="small"
@@ -96,15 +101,18 @@ export const FixesFilters = ( { priority, stage, onPriorityChange, onStageChange
 FixesFilters.propTypes = {
 	priority: PropTypes.string.isRequired,
 	stage: PropTypes.string.isRequired,
+	stages: PropTypes.arrayOf( PropTypes.string ),
 	onPriorityChange: PropTypes.func.isRequired,
 	onStageChange: PropTypes.func.isRequired,
 	isDisabled: PropTypes.bool,
 };
 
 export const FixesSection = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl, isActivated, isLoading } ) => {
-	const [ selectedType, setSelectedType ] = useState( TYPE_ALL );
+	const [ requestedType, setSelectedType ] = useState( TYPE_ALL );
 	const [ priority, setPriority ] = useState( PRIORITY_ALL );
 	const [ isShowAllFixes, setIsShowAllFixes ] = useState( false );
+	const filterStages = getFilterStages( checks );
+	const selectedType = TYPE_ALL === requestedType || filterStages.includes( requestedType ) ? requestedType : TYPE_ALL;
 	const isExpanded = flow.areChecksExpanded || isLoading;
 	const filteredChecks = checks.filter( ( check ) => {
 		const matchesPriority = PRIORITY_ALL === priority || check.priority === priority;
@@ -123,6 +131,7 @@ export const FixesSection = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl
 			<FixesFilters
 				priority={ priority }
 				stage={ selectedType }
+				stages={ filterStages }
 				onPriorityChange={ setPriority }
 				onStageChange={ setSelectedType }
 			/>

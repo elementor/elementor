@@ -29,4 +29,9 @@ describe( 'shared Angie config across wp-admin and the editor', () => {
 		expect( getAdminSharedAngieWidgetConfig( false ).userProfileMenu ).toEqual( { enabled: false } );
 		expect( getSharedAngieWidgetConfig( false ).userProfileMenu ).toEqual( { enabled: false } );
 	} );
+
+	it( 'white-labels the widget brand name to AI in both surfaces', () => {
+		expect( getAdminSharedAngieWidgetConfig( false ).brandName ).toBe( 'AI' );
+		expect( getSharedAngieWidgetConfig( false ).brandName ).toBe( 'AI' );
+	} );
 } );
