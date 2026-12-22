@@ -877,7 +877,14 @@ abstract class Document extends Controls_Stack {
 
 		// Don't check is_empty, because an empty array should be saved.
 		if ( isset( $data['elements'] ) && is_array( $data['elements'] ) ) {
-			$this->save_elements( $data['elements'] );
+			$save_elements = apply_filters(
+				'elementor/document/save_elements',
+				fn() => $this->save_elements( $data['elements'] ),
+				$this,
+				$data
+			);
+
+			$save_elements();
 		}
 
 		$this->save_template_type();

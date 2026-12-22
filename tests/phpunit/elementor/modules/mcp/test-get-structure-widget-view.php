@@ -2,7 +2,6 @@
 
 namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Structure_View;
 use Elementor\Plugin;
@@ -24,12 +23,6 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		parent::setUp();
 
 		Plugin::$instance->kits_manager->create_new_kit( 'Widget view', [], true );
-	}
-
-	public function tearDown(): void {
-		remove_all_filters( Site_Widgets_Access_Controller::ACCESS_FILTER );
-
-		parent::tearDown();
 	}
 
 	public function test_execute__returns_the_widget_markers() {
@@ -214,16 +207,16 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @dataProvider site_widget_access_provider
+	 * @dataProvider site_widget_registration_provider
 	 */
-	public function test_execute__returns_only_the_root_of_a_hidden_site_widget( string $access, bool $is_hidden ) {
+	public function test_execute__returns_only_the_root_of_a_site_widget_no_provider_registered( bool $is_registered, bool $is_hidden ) {
 		// Arrange.
 		$this->act_as_admin();
-		add_filter( Site_Widgets_Access_Controller::ACCESS_FILTER, fn () => $access );
 		$post_id = $this->given_document_with_widget( Composite_Widgets_Registry_Factory::SITE_WIDGET_ID );
+		$ability = $is_registered ? $this->make_ability_with_widget_styles() : new Get_Structure_Ability( null, null, Composite_Widgets_Registry_Factory::make_without_site_widgets() );
 
 		// Act.
-		$result = $this->make_ability()->execute( [
+		$result = $ability->execute( [
 			'post_id' => $post_id,
 			'element_id' => 'widget-root',
 			'include_content' => true,
@@ -248,11 +241,10 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		], $root );
 	}
 
-	public function site_widget_access_provider(): array {
+	public function site_widget_registration_provider(): array {
 		return [
-			'active license' => [ Site_Widgets_Access_Controller::ACCESS_ACTIVE, false ],
-			'expired license' => [ Site_Widgets_Access_Controller::ACCESS_EXPIRED, false ],
-			'no license' => [ Site_Widgets_Access_Controller::ACCESS_NONE, true ],
+			'registered by its provider' => [ true, false ],
+			'no provider (Pro missing or deactivated)' => [ false, true ],
 		];
 	}
 

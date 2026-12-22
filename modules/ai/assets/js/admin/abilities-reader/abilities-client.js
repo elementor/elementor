@@ -1,5 +1,6 @@
 import { callWpApi } from './rest-client';
 import {
+	readOptionalString,
 	resolveAbilityMcpType,
 	resolveAbilityUri,
 } from './ability-registration/ability-mcp-type';
@@ -76,10 +77,6 @@ function isPermissionError( error ) {
 	return message.includes( '403' ) ||
 		message.includes( '401' ) ||
 		PERMISSION_HINTS.some( ( hint ) => message.includes( hint ) );
-}
-
-function readOptionalString( value ) {
-	return 'string' === typeof value && value.trim().length > 0 ? value.trim() : undefined;
 }
 
 function readMetaVersion( meta ) {
