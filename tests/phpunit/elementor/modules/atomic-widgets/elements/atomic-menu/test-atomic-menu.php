@@ -1282,7 +1282,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$blocks = substr_count( $css, '@media(scripting:enabled)' );
 		$this->assertGreaterThan( 1, $blocks );
-		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:auto;width:max-content;max-width:100vw}' ) );
+		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:auto;max-width:100vw}' ) );
 		$this->assertSame( $blocks, substr_count( $css, '[data-e-collapsed-position="in-flow"]){flex-direction:column;align-items:flex-start}' ) );
 	}
 
@@ -1327,7 +1327,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
 		$this->assertStringContainsString(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;width:max-content;}}',
 			$desktop_css
 		);
 
@@ -1346,13 +1346,13 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 			$this->assertArrayHasKey( $key, $variants_by_breakpoint );
 			$variant_css = Utils::decode_string( $variants_by_breakpoint[ $key ]['custom_css']['raw'] ?? '', '' );
 			$this->assertStringContainsString(
-				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;width:max-content;}}",
 				$variant_css
 			);
 		}
 
 		$this->assertStringContainsString(
-			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;width:max-content;}}",
 			$rendered
 		);
 	}
@@ -1376,11 +1376,11 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
 		$this->assertNull( $variants[0]['meta']['breakpoint'] );
 		$this->assertStringContainsString(
-			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;width:max-content;}}",
 			$desktop_css
 		);
 		$this->assertStringContainsString(
-			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;width:max-content;}}",
 			$desktop_css
 		);
 
@@ -1391,7 +1391,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$this->assertArrayHasKey( 'widescreen', $by_breakpoint );
 		$this->assertSame(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;width:max-content;}}',
 			$by_breakpoint['widescreen']
 		);
 	}
@@ -1402,8 +1402,8 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertStringNotContainsString( ':where(.e-menu-items-base)', $css );
-		$this->assertStringContainsString( '{flex-basis:auto;width:max-content;max-width:100vw}', $css );
-		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:auto;width:max-content;max-width:100vw\}/', $css );
+		$this->assertStringContainsString( '{flex-basis:auto;max-width:100vw}', $css );
+		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:auto;max-width:100vw\}/', $css );
 		$this->assertMatchesRegularExpression( '/:where\([^{]*\[data-e-collapsed-position="in-flow"\]\)\{flex-direction:column;align-items:flex-start\}/', $css );
 		$this->assertStringNotContainsString( 'width:100%', $css );
 		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\)?\{[^}]*flex-direction/', $css );

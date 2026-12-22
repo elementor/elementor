@@ -334,7 +334,7 @@ class Atomic_Menu extends Atomic_Element_Base {
 				. ":where({$scope}[data-e-collapsed-position=\"in-flow\"]){flex-direction:column;align-items:flex-start}"
 				. "{$scope} > {$toggle}{display:flex;order:-1;flex:0 0 auto;width:auto;align-items:center;justify-content:center}"
 				. "{$scope} > {$items}{display:none}"
-				. ":where({$scope} > {$items}){flex-basis:auto;width:max-content;max-width:100vw}"
+				. ":where({$scope} > {$items}){flex-basis:auto;max-width:100vw}"
 				. "{$scope}[data-e-open=\"true\"] > {$items}{display:flex}"
 				. "{$scope}[data-e-collapsed-position=\"overlay\"] > {$items}{position:absolute;top:100%;inset-inline-start:0;z-index:10}"
 				. '}';

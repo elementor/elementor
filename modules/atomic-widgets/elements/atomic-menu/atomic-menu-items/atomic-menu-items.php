@@ -44,7 +44,7 @@ class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
 
 		foreach ( $widths as $key => $max_width ) {
 			$scope = Atomic_Menu::get_collapse_scope( $key );
-			$rule = ":where({$scope}) > &{flex-direction:column;}";
+			$rule = ":where({$scope}) > &{flex-direction:column;width:max-content;}";
 
 			if ( Atomic_Menu::COLLAPSE_DESKTOP === $key ) {
 				$condition = Atomic_Menu::get_collapse_media_condition( $max_width );
