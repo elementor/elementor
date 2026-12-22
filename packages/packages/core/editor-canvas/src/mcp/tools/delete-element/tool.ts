@@ -50,6 +50,12 @@ export const initDeleteElementTool = ( reg: MCPRegistryEntry ) => {
 				if ( ! container.parent ) {
 					throw new Error( `Cannot delete the document root element: ${ id }` );
 				}
+
+				if ( container.model.get( 'isLocked' ) ) {
+					throw new Error(
+						`Element is locked and cannot be deleted directly: ${ id }. Delete its parent widget instead.`
+					);
+				}
 			}
 
 			const apply = (): RemovedElement[] => {

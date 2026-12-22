@@ -45,17 +45,20 @@ const createMockContainer = ( {
 	widgetType,
 	parentId = 'document',
 	index = 0,
+	isLocked,
 }: {
 	id: string;
 	elType: string;
 	widgetType?: string;
 	parentId?: string | null;
 	index?: number;
+	isLocked?: boolean;
 } ) => {
 	const modelJson = {
 		id,
 		elType,
 		...( widgetType ? { widgetType } : {} ),
+		...( isLocked ? { isLocked } : {} ),
 		settings: {},
 		elements: [],
 	};
@@ -65,6 +68,7 @@ const createMockContainer = ( {
 		parent: parentId ? { id: parentId } : null,
 		view: { _index: index },
 		model: {
+			get: ( key: string ) => ( modelJson as Record< string, unknown > )[ key ],
 			toJSON: () => modelJson,
 		},
 	};
@@ -334,6 +338,29 @@ describe( 'delete-element tool', () => {
 		// Act & Assert.
 		await expect( captureTool().handler( { elementIds: [ 'root-like' ] } ) ).rejects.toThrow(
 			'Cannot delete the document root element: root-like'
+		);
+		expect( deleteElement ).not.toHaveBeenCalled();
+		expect( undoable ).not.toHaveBeenCalled();
+	} );
+
+	it( 'rejects deleting a locked element without deleting any elements', async () => {
+		// Arrange.
+		const unlocked = createMockContainer( { id: 'el-1', elType: 'e-div-block' } );
+		const locked = createMockContainer( {
+			id: 'locked-tab',
+			elType: 'e-tab',
+			parentId: 'tabs-menu',
+			isLocked: true,
+		} );
+		const containers: Record< string, unknown > = {
+			'el-1': unlocked,
+			'locked-tab': locked,
+		};
+		jest.mocked( getContainer ).mockImplementation( ( id: string ) => ( containers[ id ] ?? null ) as never );
+
+		// Act & Assert.
+		await expect( captureTool().handler( { elementIds: [ 'el-1', 'locked-tab' ] } ) ).rejects.toThrow(
+			'Element is locked and cannot be deleted directly: locked-tab. Delete its parent widget instead.'
 		);
 		expect( deleteElement ).not.toHaveBeenCalled();
 		expect( undoable ).not.toHaveBeenCalled();
