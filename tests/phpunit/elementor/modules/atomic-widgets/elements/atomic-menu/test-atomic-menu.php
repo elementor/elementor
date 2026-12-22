@@ -1406,7 +1406,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:auto;width:max-content;max-width:100vw\}/', $css );
 		$this->assertMatchesRegularExpression( '/:where\([^{]*\[data-e-collapsed-position="in-flow"\]\)\{flex-direction:column;align-items:flex-start\}/', $css );
 		$this->assertStringNotContainsString( 'width:100%', $css );
-		$this->assertStringNotContainsString( 'flex-direction', $css );
+		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\)?\{[^}]*flex-direction/', $css );
 		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\{[^}]*(?:flex-basis|width|max-width)/', $css );
 	}
 
