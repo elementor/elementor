@@ -37,12 +37,16 @@ export const parseCssDimensions = (
 	if ( parts.length < 1 || parts.length > 4 ) {
 		return null;
 	}
-	const parsed = parts.map( ( part ) => parseCssSize( part ) );
+	const parsed = parts.map( ( part ) => parseCssSize( part, '' ) );
 	if ( parsed.some( ( item ) => ! item ) ) {
 		return null;
 	}
 	const sizes = parsed as { size: number; unit: string }[];
-	const unit = sizes[ 0 ].unit || DEFAULT_UNIT;
+	const explicitUnits = new Set( sizes.map( ( item ) => item.unit ).filter( Boolean ) );
+	if ( explicitUnits.size > 1 ) {
+		return null;
+	}
+	const unit = [ ...explicitUnits ][ 0 ] ?? DEFAULT_UNIT;
 	const toSide = ( index: number ) => String( sizes[ index ].size );
 	let top: string;
 	let right: string;
@@ -78,23 +82,26 @@ export const parseCssGaps = (
 	if ( ! firstPart ) {
 		return null;
 	}
-	const first = parseCssSize( firstPart );
+	const first = parseCssSize( firstPart, '' );
 	if ( ! first ) {
 		return null;
 	}
-	const unit = first.unit || DEFAULT_UNIT;
 	if ( 1 === parts.length ) {
 		const row = String( first.size );
-		return { row, column: row, unit, isLinked: true };
+		return { row, column: row, unit: first.unit || DEFAULT_UNIT, isLinked: true };
 	}
 	const secondPart = parts[ 1 ];
 	if ( ! secondPart ) {
 		return null;
 	}
-	const second = parseCssSize( secondPart );
+	const second = parseCssSize( secondPart, '' );
 	if ( ! second ) {
 		return null;
 	}
+	if ( first.unit && second.unit && first.unit !== second.unit ) {
+		return null;
+	}
+	const unit = first.unit || second.unit || DEFAULT_UNIT;
 	return {
 		row: String( first.size ),
 		column: String( second.size ),
