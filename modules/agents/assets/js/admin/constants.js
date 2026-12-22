@@ -8,6 +8,8 @@ export const MODULE_BOT_ACCESS_CONTROL = 'bot-access-control';
 export const MODULE_AGENT_DISCOVERY = 'agent-discovery';
 export const MODULE_BROWSER_TOOLS = 'browser-tools';
 
+export const EXPAND_MODULE_QUERY_PARAM = 'expand_module';
+
 export const LLMS_SETTINGS_KEY = 'llms_txt';
 export const MARKDOWN_SETTINGS_KEY = 'markdown_content';
 export const BOT_ACCESS_SETTINGS_KEY = 'bot_access_control';

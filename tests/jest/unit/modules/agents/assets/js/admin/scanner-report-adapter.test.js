@@ -558,6 +558,67 @@ describe( 'toScanResult', () => {
 	} );
 } );
 
+describe( 'toScanResult new standards', () => {
+	const getNewStandardReport = () => {
+		const report = getReport();
+
+		return {
+			...report,
+			checks: [
+				...report.checks,
+				{ id: 'pap-discovery', label: 'Personal agent file (Poppy)', layer: 'discovery', task: 'Find', status: 'partial', scorable: true, earned: 0, possible: 2, message: 'Partial' },
+				{ id: 'pap-auth-config', label: 'PAP auth', layer: 'accessibility', task: 'Read', status: 'pass', scorable: true, earned: 2, possible: 2 },
+				{ id: 'pap-interfaces', label: 'PAP interfaces', layer: 'usability', task: 'Act', status: 'fail', scorable: true, earned: 0, possible: 2 },
+			],
+		};
+	};
+
+	it( 'keeps new standard rows out of the stages, fixes and passing checks', () => {
+		// Arrange
+		const baseline = toScanResult( getReport() );
+
+		// Act
+		const result = toScanResult( getNewStandardReport() );
+
+		// Assert
+		expect( result.stages ).toEqual( baseline.stages );
+		expect( result.checks.map( ( check ) => check.id ) ).toEqual( baseline.checks.map( ( check ) => check.id ) );
+		expect( result.passingChecks.map( ( check ) => check.id ) ).toEqual( baseline.passingChecks.map( ( check ) => check.id ) );
+	} );
+
+	it( 'returns the new standard rows with their state and an explain only prompt', () => {
+		// Act
+		const result = toScanResult( getNewStandardReport() );
+
+		// Assert
+		expect( result.newStandards.map( ( check ) => [ check.id, check.state ] ) ).toEqual( [
+			[ 'pap-discovery', 'partial' ],
+			[ 'pap-auth-config', 'pass' ],
+			[ 'pap-interfaces', 'partial' ],
+		] );
+		expect( result.newStandards[ 0 ].fixPrompt ).toContain( 'Do not generate a poppy.json file' );
+	} );
+
+	it( 'gives a not applicable row without a message a generic reason', () => {
+		// Arrange
+		const report = { ...getReport(), checks: [ { id: 'pap-interfaces', label: 'PAP interfaces', status: 'na', message: '' } ] };
+
+		// Act
+		const [ row ] = toScanResult( report ).newStandards;
+
+		// Assert
+		expect( row.evidence ).toBe( 'This check does not apply to your site.' );
+	} );
+
+	it( 'returns no new standards for a report without them', () => {
+		// Act
+		const result = toScanResult( getReport() );
+
+		// Assert
+		expect( result.newStandards ).toEqual( [] );
+	} );
+} );
+
 describe( 'toFailedScanResult', () => {
 	it( 'marks the outside scan as failed with the given reason', () => {
 		// Act

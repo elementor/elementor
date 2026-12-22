@@ -17,6 +17,7 @@ import { ErrorReportCard } from './components/error-report-card';
 import { FirstRunView } from './components/first-run-view';
 import { FixesSection } from './components/fixes-section';
 import { HowToFixDialog } from './components/how-to-fix-dialog';
+import { NewStandardsSection } from './components/new-standards-section';
 import { PassingTable } from './components/passing-table';
 import { ProgressView } from './components/progress-view';
 import { RescanSkeletonView } from './components/rescan-skeleton-view';
@@ -115,6 +116,12 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 				seoPluginSearchUrl={ seoPluginSearchUrl }
 				isActivated={ flow.isActivated }
 				isLoading={ isActivating }
+			/>
+			<NewStandardsSection
+				checks={ scan?.newStandards ?? [] }
+				flow={ flow }
+				agentAccessUrl={ agentAccessUrl }
+				seoPluginSearchUrl={ seoPluginSearchUrl }
 			/>
 			<PassingTable checks={ scan?.passingChecks ?? [] } />
 		</>

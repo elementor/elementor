@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { getScannerAttribution } from '../analytics/scanner-attribution';
 import { trackCheckSiteClicked } from '../analytics/track-agent-ready-event';
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from '../api';
+import { AGENT_DISCOVERY_SETTINGS_KEY } from '../constants';
 import { getSaveErrorMessage } from '../hooks/get-save-error-message';
 import { openAngieWithPrompt } from './open-angie';
 import {
@@ -29,8 +30,10 @@ import {
 	SCANNER_STATE_RESCANNING,
 } from './scanner-constants';
 import { getProgressStepDelaysMs, getProgressSteps } from './scanner-mock-data';
+import { POPPY_DISCOVERY_CHECK_ID } from './scanner-new-standards';
 import { getLaterRetryAt, toFailedScanResult } from './scanner-report-adapter';
 import { getBaseScore, getVisibleChecks, hasPendingFixes } from './scanner-score';
+import { usePoppyFix } from './use-poppy-fix';
 
 const MS_PER_SECOND = 1000;
 
@@ -97,6 +100,7 @@ export const useScannerFlow = ( {
 		[ moduleConfigs ],
 	);
 	const isMountedRef = useRef( true );
+	const isScanningRef = useRef( false );
 	const isActivatedRef = useRef( initialIsActivated );
 	const initialModuleEnabledRef = useRef( getInitialModuleEnabled( {
 		llmsConfig,
@@ -163,7 +167,7 @@ export const useScannerFlow = ( {
 	const retryAt = getLaterRetryAt( scan?.retryAt, cooldownRetryAt );
 
 	// `ignoreCooldown` is only for the first activation, which clears the server cooldown too.
-	const runScan = useCallback( async ( { ignoreCooldown = false } = {} ) => {
+	const performScan = useCallback( async ( { ignoreCooldown = false } = {} ) => {
 		if ( ! ignoreCooldown && isRetryAhead( retryAt ) ) {
 			return;
 		}
@@ -239,6 +243,20 @@ export const useScannerFlow = ( {
 		setRingDurationMs( SCANNER_MOTION.ringArriveMs );
 		setView( getReportView( isActivatedRef.current ) );
 	}, [ playProgressStepsUntilScanGate, progressSteps.length, retryAt, showScanFailure, scan ] );
+
+	const runScan = useCallback( async ( options ) => {
+		if ( isScanningRef.current ) {
+			return;
+		}
+
+		isScanningRef.current = true;
+
+		try {
+			await performScan( options );
+		} finally {
+			isScanningRef.current = false;
+		}
+	}, [ performScan ] );
 
 	// Only button clicks go through here, so only they are tracked. `runScan` also runs without a click (after activation).
 	// The Check row Rescan isn't disabled during the cooldown, so the event is sent only when a scan really starts.
@@ -525,6 +543,16 @@ export const useScannerFlow = ( {
 
 	const visibleChecks = getVisibleChecks( scan );
 
+	const poppyFix = usePoppyFix( {
+		initialEnabled: Boolean( agentDiscoveryConfig?.poppy?.enabled ),
+		isActivated,
+		isDiscoveryEnabled: Boolean( moduleEnabled[ AGENT_DISCOVERY_SETTINGS_KEY ] ),
+		hasPoppyRow: ( scan?.newStandards ?? [] ).some( ( check ) => POPPY_DISCOVERY_CHECK_ID === check.id ),
+		scanRanAt: scan?.ranAt,
+		canRescan: ! isRetryAhead( retryAt ),
+		rescan: runScan,
+	} );
+
 	return {
 		view,
 		progressSteps,
@@ -564,5 +592,6 @@ export const useScannerFlow = ( {
 		setPreference,
 		savePreference,
 		toggleChecksExpanded,
+		...poppyFix,
 	};
 };
