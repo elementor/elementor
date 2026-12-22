@@ -6,6 +6,7 @@ export const ENGINE_VERSION = 1;
 const MAX_READY_ATTEMPTS = 10;
 const READY_POLL_INTERVAL_MS = 100;
 const SCOPE_ACTIVE_STATE = 'active';
+const FRAME_STEPS = [ 'read', 'update', 'render' ];
 
 const EASING_NAMES = [
 	'anticipate',
@@ -37,6 +38,7 @@ const CAPABILITY_EXPORTS = {
 	delay: [ 'delay' ],
 	frame: [ 'frame.update', 'cancelFrame' ],
 	render: [ 'frame.render', 'cancelFrame' ],
+	schedule: [ 'frame.read', 'frame.update', 'frame.render', 'cancelFrame' ],
 	distance: [ 'distance' ],
 	interpolate: [ 'interpolate' ],
 	mapValue: [ 'mapValue' ],
@@ -146,6 +148,18 @@ export function render( callback ) {
 	return () => motion.cancelFrame( callback );
 }
 
+export function schedule( step, callback, keepAlive = false ) {
+	if ( ! FRAME_STEPS.includes( step ) || ! isAvailable( 'schedule' ) ) {
+		return null;
+	}
+
+	const motion = window.Motion;
+
+	motion.frame[ step ]( callback, keepAlive );
+
+	return () => motion.cancelFrame( callback );
+}
+
 export const easings = Object.freeze(
 	Object.fromEntries( EASING_NAMES.map( ( name ) => [ name, delegate( name ) ] ) ),
 );
@@ -199,6 +213,7 @@ export const engine = Object.freeze( {
 	easings,
 	frame,
 	render,
+	schedule,
 	interpolate,
 	mapValue,
 	mix,
