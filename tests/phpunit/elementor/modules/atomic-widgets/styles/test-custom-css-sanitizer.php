@@ -96,9 +96,7 @@ CSS;
 		$result = $this->sanitizer->sanitize( $css );
 
 		// Assert.
-		$this->assertStringNotContainsString( '</style>', strtolower( $result ) );
-		$this->assertStringNotContainsString( '<script', strtolower( $result ) );
-		$this->assertStringContainsString( 'color: red;', $result );
+		$this->assertSame( '', $result );
 	}
 
 	public function test_sanitize__removes_behavior_and_moz_binding(): void {
