@@ -87,9 +87,11 @@ final class Composition_Compiler {
 			return $dom;
 		}
 
+		$warnings = Warnings_Bag::make();
+
 		$pro_features_discovery = $this->unique_by_message( array_merge(
 			( new Pro_Elements_Remover( $xml_parser ) )->remove_and_collect_errors( $dom ),
-			$widget_placeholders->remove_unavailable( $dom, $element_config )
+			$widget_placeholders->remove_unavailable( $dom, $element_config, $warnings )
 		) );
 
 		[
@@ -108,8 +110,6 @@ final class Composition_Compiler {
 		if ( $validation_error ) {
 			return $validation_error;
 		}
-
-		$warnings = Warnings_Bag::make();
 
 		$wrapping_result = $this->wrap_document_root_content( $dom, $widget_configs, $parent_id, $type_resolver, $xml_parser );
 		if ( is_wp_error( $wrapping_result ) ) {
@@ -132,7 +132,7 @@ final class Composition_Compiler {
 
 		$subtrees = $subtree_builder->build( $dom, $widget_configs );
 		if ( empty( $subtrees ) ) {
-			return $pro_features_discovery[0] ?? new \WP_Error(
+			return $pro_features_discovery[0] ?? $this->get_skipped_widgets_error( $warnings ) ?? new \WP_Error(
 				'empty_composition',
 				__( 'xml_structure did not contain any elements. Pass raw XML tags (e.g. <e-div-block configuration-id="..."></e-div-block>) — do not wrap the value in <![CDATA[...]]> or other text-only content.', 'elementor' ),
 				[ 'status' => \WP_Http::BAD_REQUEST ]
@@ -798,6 +798,23 @@ final class Composition_Compiler {
 		}
 
 		return array_values( $unique );
+	}
+
+	private function get_skipped_widgets_error( Warnings_Bag $warnings ): ?\WP_Error {
+		$skipped = array_filter(
+			$warnings->all(),
+			fn ( array $warning ) => Widget_Instance_Expander::NOT_INSERTABLE_WARNING === $warning['code']
+		);
+
+		if ( empty( $skipped ) ) {
+			return null;
+		}
+
+		return new \WP_Error(
+			Widget_Instance_Expander::NOT_INSERTABLE_ERROR_CODE,
+			implode( ' ', array_column( $skipped, 'message' ) ),
+			[ 'status' => \WP_Http::BAD_REQUEST ]
+		);
 	}
 
 	/**
