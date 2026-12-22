@@ -1,4 +1,4 @@
-import { getGenerateWithAngieLabel } from '../../labels';
+import { getGenerateWithAiLabel } from '../../labels';
 import {
 	type AngieBehaviorView,
 	type GetButtonLabelArgs,
@@ -44,7 +44,7 @@ function createAngieControlBehaviorClass(): MarionetteBehaviorConstructor {
 				} );
 			}
 
-			return getGenerateWithAngieLabel();
+			return getGenerateWithAiLabel();
 		},
 
 		onRender( this: AngieBehaviorView ) {

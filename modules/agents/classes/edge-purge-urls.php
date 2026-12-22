@@ -43,10 +43,19 @@ class Edge_Purge_Urls {
 
 	private function get_well_known_paths(): array {
 		$prefix = ltrim( Well_Known_Router::WELL_KNOWN_PREFIX, '/' );
+		$slugs  = array_keys( $this->well_known_router->get_all_endpoints() );
+
+		foreach ( $this->well_known_router->get_all_endpoints() as $endpoint ) {
+			foreach ( $endpoint->get_legacy_redirect_slugs() as $legacy_slug ) {
+				$slugs[] = $legacy_slug;
+			}
+		}
+
+		$slugs = array_values( array_unique( $slugs ) );
 
 		return array_map(
-			fn( string $slug ) => $prefix . $slug,
-			array_keys( $this->well_known_router->get_all_endpoints() )
+			static fn( string $slug ) => $prefix . $slug,
+			$slugs
 		);
 	}
 }

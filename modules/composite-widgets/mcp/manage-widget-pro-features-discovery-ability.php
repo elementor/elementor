@@ -79,6 +79,10 @@ class Manage_Widget_Pro_Features_Discovery_Ability extends Abstract_Ability {
 					'type' => 'string',
 					'enum' => [ 'replace', 'patch' ],
 				],
+				'apply_to' => [
+					'type' => 'string',
+					'enum' => [ 'all' ],
+				],
 				'include_content' => [ 'type' => 'boolean' ],
 				'archived' => [ 'type' => 'boolean' ],
 			],
