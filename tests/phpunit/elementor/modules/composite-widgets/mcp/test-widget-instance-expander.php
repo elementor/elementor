@@ -9,7 +9,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Preset_Choice;
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
+use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
@@ -38,7 +38,7 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 	}
 
 	public function tearDown(): void {
-		remove_all_filters( Site_Widgets_Access_Controller::ACCESS_FILTER );
+		remove_all_filters( Module::CAN_INSERT_FILTER );
 
 		parent::tearDown();
 	}
@@ -98,8 +98,6 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		// Arrange.
 		$this->act_as_admin();
 		$post_id = $this->create_document();
-		$this->given_site_widget_access( Site_Widgets_Access_Controller::ACCESS_ACTIVE );
-
 		// Act.
 		$result = $this->make_ability()->execute( [
 			'post_id' => $post_id,
@@ -124,13 +122,13 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @dataProvider site_widget_access_provider
+	 * @dataProvider site_widget_insert_provider
 	 */
-	public function test_execute__skips_a_site_widget_without_an_active_license( string $access, bool $is_inserted ) {
+	public function test_execute__skips_a_site_widget_that_cant_be_inserted( bool $has_provider, ?bool $provider_answer, bool $is_inserted ) {
 		// Arrange.
 		$this->act_as_admin();
 		$post_id = $this->create_document();
-		$this->given_site_widget_access( $access );
+		$this->given_provider( $has_provider, $provider_answer );
 
 		// Act.
 		$result = $this->make_ability()->execute( [
@@ -152,19 +150,62 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		$this->assertSame( $is_inserted, empty( $result['pro_features_discovery'] ) );
 	}
 
-	public function site_widget_access_provider(): array {
+	public function site_widget_insert_provider(): array {
 		return [
-			'active license' => [ Site_Widgets_Access_Controller::ACCESS_ACTIVE, true ],
-			'expired license' => [ Site_Widgets_Access_Controller::ACCESS_EXPIRED, false ],
-			'no license' => [ Site_Widgets_Access_Controller::ACCESS_NONE, false ],
+			'provider, no answer' => [ true, null, true ],
+			'provider allows' => [ true, true, true ],
+			'provider refuses' => [ true, false, false ],
+			'no provider (Pro missing or deactivated)' => [ false, null, false ],
 		];
 	}
 
-	public function test_execute__reports_a_site_widget_alone_as_pro_required() {
+	public function test_execute__skips_a_code_widget_its_provider_refuses() {
 		// Arrange.
 		$this->act_as_admin();
 		$post_id = $this->create_document();
-		$this->given_site_widget_access( Site_Widgets_Access_Controller::ACCESS_NONE );
+		add_filter( Module::CAN_INSERT_FILTER, fn ( $allowed, array $definition ) => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID === $definition['id'] ? false : $allowed, 10, 2 );
+
+		// Act.
+		$result = $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-flexbox configuration-id="row"><e-widget configuration-id="card"/><e-heading configuration-id="heading"/></e-flexbox>',
+			'element_config' => [ 'card' => [ 'widget_id' => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ] ],
+		] );
+
+		// Assert.
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+		$this->assertCount( 1, $this->get_saved_elements( $post_id )[0]['elements'] );
+		$this->assertEmpty( $result['pro_features_discovery'] ?? [] );
+		$this->assertSame( [ Widget_Instance_Expander::NOT_INSERTABLE_WARNING ], array_column( $result['warning_details'], 'code' ) );
+	}
+
+	public function test_execute__reports_a_refused_code_widget_alone_without_the_pro_upgrade_path() {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+		add_filter( Module::CAN_INSERT_FILTER, fn ( $allowed, array $definition ) => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID === $definition['id'] ? false : $allowed, 10, 2 );
+
+		// Act.
+		$result = $this->make_ability()->execute( [
+			'post_id' => $post_id,
+			'xml_structure' => '<e-widget configuration-id="card"/>',
+			'element_config' => [ 'card' => [ 'widget_id' => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ] ],
+		] );
+
+		// Assert.
+		$this->assertWPError( $result );
+		$this->assertSame( Widget_Instance_Expander::NOT_INSERTABLE_ERROR_CODE, $result->get_error_code() );
+		$this->assertStringContainsString( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID, $result->get_error_message() );
+	}
+
+	/**
+	 * @dataProvider unavailable_site_widget_provider
+	 */
+	public function test_execute__reports_a_site_widget_alone_as_pro_required( bool $has_provider, ?bool $provider_answer ) {
+		// Arrange.
+		$this->act_as_admin();
+		$post_id = $this->create_document();
+		$this->given_provider( $has_provider, $provider_answer );
 
 		// Act.
 		$result = $this->make_ability()->execute( [
@@ -176,6 +217,13 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		// Assert.
 		$this->assertWPError( $result );
 		$this->assertSame( Pro_Features_Discovery::ERROR_CODE, $result->get_error_code() );
+	}
+
+	public function unavailable_site_widget_provider(): array {
+		return [
+			'provider refuses' => [ true, false ],
+			'no provider (Pro missing or deactivated)' => [ false, null ],
+		];
 	}
 
 	public function test_execute__rejects_a_configuration_id_that_is_also_a_part_key() {
@@ -611,8 +659,14 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 		return $this->get_saved_elements( $post_id )[0][ Widget_Markers::WIDGET_KEY ]['values']['presets'] ?? [];
 	}
 
-	private function given_site_widget_access( string $access ): void {
-		add_filter( Site_Widgets_Access_Controller::ACCESS_FILTER, fn () => $access );
+	private function given_provider( bool $has_provider, ?bool $answer ): void {
+		if ( ! $has_provider ) {
+			$this->registry = Composite_Widgets_Registry_Factory::make_without_site_widgets();
+		}
+
+		if ( null !== $answer ) {
+			add_filter( Module::CAN_INSERT_FILTER, fn () => $answer );
+		}
 	}
 
 	private function create_document(): int {

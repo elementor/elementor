@@ -6,7 +6,6 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Composite_Widgets_Resource_Ability;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
@@ -29,7 +28,7 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 	}
 
 	public function tearDown(): void {
-		remove_all_filters( Site_Widgets_Access_Controller::ACCESS_FILTER );
+		remove_all_filters( Composite_Widgets_Module::CAN_INSERT_FILTER );
 
 		parent::tearDown();
 	}
@@ -144,10 +143,13 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 	/**
 	 * @dataProvider insertable_provider
 	 */
-	public function test_execute__flags_site_widgets_that_cant_be_inserted( string $widget_id, string $access, bool $expected_insertable ) {
+	public function test_execute__flags_site_widgets_that_cant_be_inserted( string $widget_id, ?bool $provider_answer, bool $expected_insertable ) {
 		// Arrange.
 		$this->act_as_admin();
-		add_filter( Site_Widgets_Access_Controller::ACCESS_FILTER, fn () => $access );
+
+		if ( null !== $provider_answer ) {
+			add_filter( Composite_Widgets_Module::CAN_INSERT_FILTER, fn () => $provider_answer );
+		}
 
 		// Act.
 		$resource = $this->read_resource();
@@ -158,9 +160,9 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 
 	public function insertable_provider(): array {
 		return [
-			'active license' => [ Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, Site_Widgets_Access_Controller::ACCESS_ACTIVE, true ],
-			'expired license' => [ Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, Site_Widgets_Access_Controller::ACCESS_EXPIRED, false ],
-			'archived' => [ Composite_Widgets_Registry_Factory::ARCHIVED_SITE_WIDGET_ID, Site_Widgets_Access_Controller::ACCESS_ACTIVE, false ],
+			'no provider answer' => [ Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, null, true ],
+			'provider refuses' => [ Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, false, false ],
+			'archived' => [ Composite_Widgets_Registry_Factory::ARCHIVED_SITE_WIDGET_ID, true, false ],
 		];
 	}
 
