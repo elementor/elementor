@@ -1,7 +1,6 @@
 import { expect } from '@playwright/test';
 import { wpCli } from '../../../assets/wp-cli';
 import { timeouts } from '../../../config/timeouts';
-import EditorPage from '../../../pages/editor-page';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import { parallelTest as test } from '../../../parallelTest';
 import EditorSelectors from '../../../selectors/editor-selectors';
@@ -58,12 +57,13 @@ test.describe( 'Content-only editing panel access @v4-tests', () => {
 			roles: [ EDITOR_ROLE ],
 		} );
 
-		sharedPostId = await adminWpAdmin.createNewPostWithAPI();
-		await adminPage.waitForLoadState( 'load', { timeout: timeouts.action } );
-		await adminWpAdmin.waitForPanel();
-		await adminWpAdmin.closeAnnouncementsIfVisible();
+		// Settings saves can still be flushing when the next navigation starts; landing on the dashboard
+		// separates that work from the editor bootstrap that must hide `#elementor-loading`.
+		await adminWpAdmin.openWordPressDashboard();
+		await adminPage.waitForLoadState( 'load', { timeout: timeouts.longAction } );
 
-		const editor = new EditorPage( adminPage, testInfo );
+		const editor = await adminWpAdmin.openNewPage();
+		sharedPostId = await editor.getPageId();
 
 		const containerId = await editor.addElement( { elType: 'container' }, 'document' );
 		headingWidgetId = await editor.addWidget( { widgetType: HEADING_WIDGET, container: containerId } );
