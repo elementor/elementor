@@ -3,6 +3,7 @@
 namespace Elementor\Modules\CompositeWidgets\Mcp;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Union_Prop_Type;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
@@ -18,8 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The agent's view of a definition: its parts, the `general` fields with the target prop's plain JSON schema, its
- * repeaters, its presets and its widget settings.
+ * The agent's view of a definition: its parts, the `general` fields with the prop types each target accepts, its
+ * repeaters, its presets and its widget settings. A field's full schema is left out: it belongs to the element type and
+ * `elementor/get-widget-schemas` returns it once, where repeating it per field made up most of the resource.
  */
 class Widget_Schema_Builder {
 	public static function build( array $definition ): array {
@@ -173,21 +175,26 @@ class Widget_Schema_Builder {
 				'part' => $target['part'],
 				'prop' => $target['prop'],
 			],
-			'schema' => self::build_prop_schema( $parts[ $target['part'] ]['type'] ?? null, $target['prop'] ),
+			'prop_types' => self::get_prop_type_keys( $parts[ $target['part'] ]['type'] ?? null, $target['prop'] ),
 		];
 	}
 
-	private static function build_prop_schema( ?string $element_type, string $prop ): ?array {
+	/**
+	 * @return string[] Empty when the prop doesn't exist or can't be set by an agent.
+	 */
+	private static function get_prop_type_keys( ?string $element_type, string $prop ): array {
 		$element = $element_type ? Atomic_Elements_Utils::get_element_instance( $element_type ) : null;
 
 		if ( ! $element || ! method_exists( $element, 'get_props_schema' ) ) {
-			return null;
+			return [];
 		}
 
 		$prop_type = $element::get_props_schema()[ $prop ] ?? null;
 
-		return $prop_type instanceof Prop_Type
-			? Widget_Context_Helper::build_published_property_schema( $prop, $prop_type, $element_type )
-			: null;
+		if ( ! $prop_type instanceof Prop_Type || ! Widget_Context_Helper::is_prop_key_configurable( $prop, $prop_type ) ) {
+			return [];
+		}
+
+		return $prop_type instanceof Union_Prop_Type ? array_keys( $prop_type->get_prop_types() ) : [ $prop_type::get_key() ];
 	}
 }
