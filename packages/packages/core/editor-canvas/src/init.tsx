@@ -70,7 +70,8 @@ export function init() {
 - Get page structure and element configuration values
 `,
 			docs: mcpDescription,
-		} )
+		} ),
+		getMCPByDomain( 'interactions' )
 	);
 
 	initTabsModelExtensions();
