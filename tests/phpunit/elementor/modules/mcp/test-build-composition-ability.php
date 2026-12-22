@@ -527,6 +527,31 @@ class Test_Build_Composition_Ability extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'fa-solid fa-bars', wp_json_encode( $closed['elements'][0]['settings'] ) );
 	}
 
+	public function test_execute__seeds_both_states_and_default_icons_into_a_toggle_with_no_children() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_real_document();
+		$this->register_menu_element_types();
+
+		$ability = new Build_Composition_Ability();
+		$xml = '<e-menu><e-menu-items><e-menu-entry>' . $this->menu_item_xml() . '</e-menu-entry></e-menu-items><e-menu-toggle/></e-menu>';
+
+		// Act
+		$result = $ability->execute( [ 'post_id' => $post_id, 'xml_structure' => $xml ] );
+
+		// Assert
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+		$codes = array_column( $result['warning_details'], 'code' );
+		$this->assertContains( 'menu_toggle_icon_added', $codes );
+		$this->assertNotContains( 'menu_structure_element_removed', $codes );
+
+		$menu = Plugin::$instance->documents->get( $post_id )->get_elements_data()[0];
+		$toggle = array_values( array_filter( $menu['elements'], fn( $element ) => 'e-menu-toggle' === $element['elType'] ) )[0];
+		$this->assertSame( [ 'e-menu-toggle-closed', 'e-menu-toggle-open' ], array_column( $toggle['elements'], 'elType' ) );
+		$this->assertSame( [ 'e-svg' ], array_column( $toggle['elements'][0]['elements'], 'widgetType' ) );
+		$this->assertSame( [ 'e-svg' ], array_column( $toggle['elements'][1]['elements'], 'widgetType' ) );
+	}
+
 	public function test_execute__leaves_out_a_menu_with_no_children() {
 		// Arrange
 		$this->act_as_admin();
