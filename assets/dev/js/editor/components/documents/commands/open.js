@@ -4,7 +4,7 @@ export class Open extends $e.modules.CommandBase {
 	}
 
 	apply( args ) {
-		const { id, selector, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false } = args,
+		const { id, selector, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false, showRequestError = true } = args,
 			currentDocument = elementor.documents.getCurrent();
 
 		// Already opened.
@@ -26,7 +26,12 @@ export class Open extends $e.modules.CommandBase {
 			elementor.documents.invalidateCache();
 		}
 
-		return elementor.documents.request( id )
+		// `showRequestError: false` is the same cached request, without the default error `alert()`.
+		const request = showRequestError
+			? elementor.documents.request( id )
+			: elementorCommon.ajax.load( { ...elementor.documents.getRequestArgs( id ), error: () => {} }, true );
+
+		return request
 			.then( ( config ) => {
 				elementorCommon.elements.$body.addClass( `elementor-editor-${ config.type }` );
 
