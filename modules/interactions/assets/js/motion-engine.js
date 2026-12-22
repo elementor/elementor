@@ -6,7 +6,11 @@ export const ENGINE_VERSION = 1;
 const MAX_READY_ATTEMPTS = 10;
 const READY_POLL_INTERVAL_MS = 100;
 const SCOPE_ACTIVE_STATE = 'active';
-const FRAME_STEPS = [ 'read', 'update', 'render' ];
+const FRAME_STEP_RUNNERS = new Map( [
+	[ 'read', ( motion, callback, keepAlive ) => motion.frame.read( callback, keepAlive ) ],
+	[ 'update', ( motion, callback, keepAlive ) => motion.frame.update( callback, keepAlive ) ],
+	[ 'render', ( motion, callback, keepAlive ) => motion.frame.render( callback, keepAlive ) ],
+] );
 
 const EASING_NAMES = [
 	'anticipate',
@@ -149,13 +153,15 @@ export function render( callback ) {
 }
 
 export function schedule( step, callback, keepAlive = false ) {
-	if ( ! FRAME_STEPS.includes( step ) || ! isAvailable( 'schedule' ) ) {
+	const runStep = FRAME_STEP_RUNNERS.get( step );
+
+	if ( ! runStep || ! isAvailable( 'schedule' ) ) {
 		return null;
 	}
 
 	const motion = window.Motion;
 
-	motion.frame[ step ]( callback, keepAlive );
+	runStep( motion, callback, keepAlive );
 
 	return () => motion.cancelFrame( callback );
 }
