@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { wpCli } from '../../../assets/wp-cli';
 import { timeouts } from '../../../config/timeouts';
-import EditorPage from '../../../pages/editor-page';
+import { DriverFactory } from '../../../drivers/driver-factory';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import { parallelTest as test } from '../../../parallelTest';
 import EditorSelectors from '../../../selectors/editor-selectors';
@@ -38,32 +38,30 @@ test.describe( 'Content-only editing panel access @v4-tests', () => {
 	let headingWidgetId: string;
 
 	test.beforeAll( async ( { browser, apiRequests }, testInfo ) => {
-		// Keep the worker's admin storage state: the shared apiRequests nonce is bound to that
-		// session, so a freshly logged-in context would be rejected with an invalid nonce.
-		const adminContext = await browser.newContext();
-		const adminPage = await adminContext.newPage();
-		const adminWpAdmin = new WpAdminPage( adminPage, testInfo, apiRequests );
-
-		await adminWpAdmin.setExperiments( {
+		await DriverFactory.setExperiments( browser, {
 			e_atomic_elements: 'active',
 			e_opt_in_v4: 'active',
-		} );
+		}, testInfo, apiRequests );
+
 		// The wpCli helper runs through docker compose without a shell, so the JSON must not be shell-quoted.
 		await wpCli( `wp option update ${ ROLE_MANAGER_OPTION } ${ JSON.stringify( CONTENT_ONLY_ROLE_RESTRICTIONS ) } --format=json` );
 
-		contentOnlyUser = await apiRequests.createNewUser( adminPage.context().request, {
+		const userSetupContext = await browser.newContext();
+		const userSetupPage = await userSetupContext.newPage();
+		contentOnlyUser = await apiRequests.createNewUser( userSetupPage.context().request, {
 			username: 'contentOnlyEditor',
 			password: 'password',
 			email: 'content-only-editor@test.com',
 			roles: [ EDITOR_ROLE ],
 		} );
+		await userSetupContext.close();
 
-		sharedPostId = await adminWpAdmin.createNewPostWithAPI();
-		await adminPage.waitForLoadState( 'load', { timeout: timeouts.action } );
-		await adminWpAdmin.waitForPanel();
-		await adminWpAdmin.closeAnnouncementsIfVisible();
+		const adminContext = await browser.newContext();
+		const adminPage = await adminContext.newPage();
+		const adminWpAdmin = new WpAdminPage( adminPage, testInfo, apiRequests );
 
-		const editor = new EditorPage( adminPage, testInfo );
+		const editor = await adminWpAdmin.openNewPage();
+		sharedPostId = await editor.getPageId();
 
 		const containerId = await editor.addElement( { elType: 'container' }, 'document' );
 		headingWidgetId = await editor.addWidget( { widgetType: HEADING_WIDGET, container: containerId } );
