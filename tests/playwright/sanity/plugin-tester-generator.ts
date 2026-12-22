@@ -36,7 +36,35 @@ const gotoLawFirmAboutEditor = async ( page: Page ): Promise<void> => {
 
 const isEditorUrl = ( url: string ) => url.includes( 'action=elementor' );
 
-const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, onboardingRedirect?: OnboardingRedirect ): Promise<void> => {
+const yoastEditorIntroductionGotIt = ( page: Page ) =>
+	page.locator( '#yoast-introduction-editor-v2 .dialog-buttons-ok' );
+
+const waitForElementorPanelWithYoastIntroduction = async ( page: Page, wpAdmin: WpAdminPage ): Promise<void> => {
+	const gotIt = yoastEditorIntroductionGotIt( page );
+
+	await Promise.all( [
+		wpAdmin.waitForPanel(),
+		( async () => {
+			const pollUntil = Date.now() + timeouts.heavyAction;
+
+			while ( Date.now() < pollUntil ) {
+				if ( await gotIt.isVisible() ) {
+					await gotIt.click();
+					return;
+				}
+
+				await page.waitForTimeout( timeouts.short );
+			}
+		} )(),
+	] );
+};
+
+const openLawFirmAboutInElementor = async (
+	page: Page,
+	wpAdmin: WpAdminPage,
+	onboardingRedirect?: OnboardingRedirect,
+	waitForPanel: ( editorPage: Page, admin: WpAdminPage ) => Promise<void> = ( editorPage, admin ) => admin.waitForPanel(),
+): Promise<void> => {
 	await gotoLawFirmAboutEditor( page );
 
 	// The redirect to a plugin's setup wizard is server-side, so the final URL is known right after `goto`.
@@ -50,7 +78,7 @@ const openLawFirmAboutInElementor = async ( page: Page, wpAdmin: WpAdminPage, on
 		throw new Error( `Expected the Elementor editor, but the page was redirected to ${ page.url() }` );
 	}
 
-	await wpAdmin.waitForPanel();
+	await waitForPanel( page, wpAdmin );
 };
 
 // Plugins commonly flag a one-time activation redirect with a short-lived transient (e.g. Royal Addons, 60s),
@@ -184,21 +212,17 @@ export const generatePluginTests = ( testType: string ) => {
 				await expect( progressWidget ).toBeVisible();
 				await expect.soft( page ).toHaveScreenshot( 'frontPage.png', { fullPage: true } );
 
-				await openLawFirmAboutInElementor( page, wpAdmin, plugin.onboardingRedirect );
+				if ( 'wordpress-seo' === plugin.pluginName ) {
+					await openLawFirmAboutInElementor( page, wpAdmin, plugin.onboardingRedirect, waitForElementorPanelWithYoastIntroduction );
+				} else {
+					await openLawFirmAboutInElementor( page, wpAdmin, plugin.onboardingRedirect );
+				}
 
 				await wpAdmin.closeAnnouncementsIfVisible();
 
 				if ( 'the-plus-addons-for-elementor-page-builder' === plugin.pluginName ) {
 					const plusAddonTemplateModal = new ImportTemplatesModal( page );
 					await plusAddonTemplateModal.skipTemplatesImportIfVisible();
-				}
-
-				if ( 'wordpress-seo' === plugin.pluginName ) {
-					const gotItButton = editor.page.locator( '#yoast-introduction-editor-v2 .dialog-buttons-ok' );
-
-					if ( await gotItButton.isVisible() ) {
-						await gotItButton.click();
-					}
 				}
 
 				await editor.closeNavigatorIfOpen();
