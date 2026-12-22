@@ -1,10 +1,12 @@
 import * as checkCopy from './scanner-check-copy';
 import { classifyCheckFix } from './scanner-check-fixes';
+import { getCommerceWhatItMeans } from './scanner-commerce-fixes';
 import {
 	CHECK_STATUS_NOT_APPLICABLE,
 	CHECK_STATUS_PASS,
 	FAILING_CHECK_STATUSES,
 	getPriorityFromTier,
+	isNeutralCheck,
 	OUTSIDE_SCAN_STATUS_FAILED,
 	OUTSIDE_SCAN_STATUS_OK,
 	RESULTLESS_CHECK_STATUSES,
@@ -71,6 +73,10 @@ const getScoreShare = ( checkPoints, layer, activeWeight ) => {
 	return Math.round( ( checkPoints / layerPossible ) * ( toNumber( layer.weight ) / activeWeight ) * READINESS_SCORE_MAX );
 };
 
+const isNeutralCommerceCheck = ( check ) => STAGE_COMMERCE === getCheckStage( check ) && isNeutralCheck( check );
+
+const isListedAsFix = ( check ) => FAILING_CHECK_STATUSES.includes( getCheckStatus( check ) ) || isNeutralCommerceCheck( check );
+
 const getMissingPoints = ( check ) => ( check.scorable ? Math.max( 0, toNumber( check.possible ) - toNumber( check.earned ) ) : 0 );
 
 const toFailingCheck = ( check, layers, activeWeight ) => {
@@ -87,7 +93,7 @@ const toFailingCheck = ( check, layers, activeWeight ) => {
 		stage: getCheckStage( check ),
 		evidence: check.message ?? '',
 		explanation: {
-			whatItMeans: check.description ?? '',
+			whatItMeans: check.description || getCommerceWhatItMeans( check.id ),
 			howToFix: classified.howToFix,
 		},
 		fixPrompt: classified.fixPrompt,
@@ -141,7 +147,7 @@ export const toScanResult = ( report, retryAt = null ) => {
 		retryAt: retryAt ?? report?.retryAt ?? null,
 		stages: toStages( checks ),
 		checks: checks
-			.filter( ( check ) => FAILING_CHECK_STATUSES.includes( check.status ) )
+			.filter( isListedAsFix )
 			.map( ( check ) => toFailingCheck( check, layers, activeWeight ) )
 			.sort( byPointsDescending ),
 		passingChecks: checks

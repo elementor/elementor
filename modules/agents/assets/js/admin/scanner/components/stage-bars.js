@@ -12,6 +12,7 @@ import {
 	SCANNER_LAYOUT,
 	SCANNER_MOTION,
 	STAGE_COMING_SOON_FILL,
+	STAGE_COMMERCE,
 	STAGE_HEALTH_COLORS,
 } from '../scanner-constants';
 import { getStageHealthTier } from '../scanner-score';
@@ -70,13 +71,15 @@ StageBar.propTypes = {
 	question: PropTypes.string,
 };
 
-export const StageBars = ( { stages } ) => {
+const getVisibleStages = ( stages, isStore ) => ( isStore ? stages : stages.filter( ( stage ) => STAGE_COMMERCE !== stage.id ) );
+
+export const StageBars = ( { stages, isStore = false } ) => {
 	const labels = getStageLabels();
 	const questions = getStageQuestions();
 
 	return (
 		<Box display="flex" flexWrap="wrap">
-			{ stages.map( ( stage ) => (
+			{ getVisibleStages( stages, isStore ).map( ( stage ) => (
 				<StageBar key={ stage.id } stage={ stage } label={ labels[ stage.id ] } question={ questions[ stage.id ] } />
 			) ) }
 		</Box>
@@ -85,4 +88,5 @@ export const StageBars = ( { stages } ) => {
 
 StageBars.propTypes = {
 	stages: PropTypes.arrayOf( PropTypes.object ).isRequired,
+	isStore: PropTypes.bool,
 };

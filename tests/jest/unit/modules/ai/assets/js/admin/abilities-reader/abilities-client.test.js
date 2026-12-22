@@ -2,6 +2,7 @@ import { callWpApi } from 'elementor/modules/ai/assets/js/admin/abilities-reader
 import {
 	buildAbilityRunInputQuery,
 	executeAbility,
+	listAbilities,
 	WpAbilityNotFoundError,
 	WpAbilityPermissionError,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/abilities-client';
@@ -93,5 +94,74 @@ describe( 'executeAbility', () => {
 			input: {},
 			annotations: {},
 		} ) ).rejects.toBeInstanceOf( WpAbilityPermissionError );
+	} );
+} );
+
+describe( 'listAbilities', () => {
+	it( 'keeps the resource URI and type declared under meta.mcp', async () => {
+		// Arrange
+		callWpApi.mockResolvedValue( {
+			data: [ {
+				name: 'elementor/wordpress-best-practices',
+				label: 'WordPress best practices',
+				description: 'Guidance for building WordPress sites',
+				category: 'elementor',
+				input_schema: { type: 'object' },
+				meta: { mcp: { type: 'resource', uri: 'elementor://wordpress/best-practices', public: true } },
+			} ],
+			totalItems: 1,
+			totalPages: 1,
+		} );
+
+		// Act
+		const { abilities } = await listAbilities();
+
+		// Assert
+		expect( abilities[ 0 ].uri ).toBe( 'elementor://wordpress/best-practices' );
+		expect( abilities[ 0 ].mcpType ).toBe( 'resource' );
+	} );
+
+	it( 'falls back to a top-level meta.uri when meta.mcp.uri is absent', async () => {
+		// Arrange
+		callWpApi.mockResolvedValue( {
+			data: [ {
+				name: 'elementor/wordpress-best-practices',
+				label: 'WordPress best practices',
+				description: 'Guidance for building WordPress sites',
+				category: 'elementor',
+				input_schema: { type: 'object' },
+				meta: { uri: 'elementor://legacy/top-level' },
+			} ],
+			totalItems: 1,
+			totalPages: 1,
+		} );
+
+		// Act
+		const { abilities } = await listAbilities();
+
+		// Assert
+		expect( abilities[ 0 ].uri ).toBe( 'elementor://legacy/top-level' );
+	} );
+
+	it( 'falls back to a top-level meta.uri when meta.mcp.uri is blank', async () => {
+		// Arrange
+		callWpApi.mockResolvedValue( {
+			data: [ {
+				name: 'elementor/wordpress-best-practices',
+				label: 'WordPress best practices',
+				description: 'Guidance for building WordPress sites',
+				category: 'elementor',
+				input_schema: { type: 'object' },
+				meta: { mcp: { type: 'resource', uri: '   ' }, uri: 'elementor://legacy/top-level' },
+			} ],
+			totalItems: 1,
+			totalPages: 1,
+		} );
+
+		// Act
+		const { abilities } = await listAbilities();
+
+		// Assert
+		expect( abilities[ 0 ].uri ).toBe( 'elementor://legacy/top-level' );
 	} );
 } );
