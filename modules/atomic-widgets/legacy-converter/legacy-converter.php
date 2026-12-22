@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\AtomicWidgets\LegacyConverter;
 
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Accordion_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Button_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Container_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Divider_Mapper;
@@ -9,8 +10,14 @@ use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Dynamic_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Element_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Google_Maps_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Heading_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Icon_Box_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Icon_List_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Icon_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Social_Icons_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Image_Box_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Image_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Nav_Menu_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Testimonial_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Text_Editor_Mapper;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -48,7 +55,15 @@ class Legacy_Converter {
 			new Button_Mapper(),
 			new Divider_Mapper(),
 			new Google_Maps_Mapper(),
+			new Icon_Box_Mapper(),
+			new Image_Box_Mapper(),
 			new Icon_Mapper(),
+			new Icon_List_Mapper(),
+			new Social_Icons_Mapper(),
+			new Accordion_Mapper( 'accordion' ),
+			new Accordion_Mapper( 'toggle' ),
+			new Nav_Menu_Mapper(),
+			new Testimonial_Mapper(),
 			Dynamic_Mapper::text( 'theme-post-title', 'post-title' ),
 			Dynamic_Mapper::text( 'theme-page-title', 'page-title' ),
 			Dynamic_Mapper::text( 'theme-site-title', 'site-title' ),
