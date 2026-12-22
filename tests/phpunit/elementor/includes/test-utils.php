@@ -727,13 +727,33 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 
 	public function test_fallback_minified_js_src__rewrites_core_unminified_js_preserving_query(): void {
 		// Arrange.
-		$src = ELEMENTOR_ASSETS_URL . 'js/frontend.js?ver=4.5.0';
+		$js_dir = ELEMENTOR_ASSETS_PATH . 'js';
+		$created_dir = ! is_dir( $js_dir );
 
-		// Act.
-		$result = Utils::fallback_minified_js_src( $src );
+		if ( $created_dir ) {
+			mkdir( $js_dir, 0777, true );
+		}
 
-		// Assert.
-		$this->assertSame( ELEMENTOR_ASSETS_URL . 'js/frontend.min.js?ver=4.5.0', $result );
+		$stub_min_file = $js_dir . '/test-fallback-stub.min.js';
+		file_put_contents( $stub_min_file, '' );
+
+		try {
+			$src = ELEMENTOR_ASSETS_URL . 'js/test-fallback-stub.js?ver=4.5.0';
+
+			// Act.
+			$result = Utils::fallback_minified_js_src( $src );
+
+			// Assert.
+			$this->assertSame( ELEMENTOR_ASSETS_URL . 'js/test-fallback-stub.min.js?ver=4.5.0', $result );
+		} finally {
+			if ( file_exists( $stub_min_file ) ) {
+				unlink( $stub_min_file );
+			}
+
+			if ( $created_dir && is_dir( $js_dir ) ) {
+				rmdir( $js_dir );
+			}
+		}
 	}
 
 	public function test_fallback_minified_js_src__leaves_non_core_min_and_strings_urls_unchanged(): void {
