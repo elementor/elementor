@@ -6,6 +6,7 @@ use Elementor\Modules\AtomicWidgets\LegacyConverter\Conversion_Context;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Conversion_Report;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Legacy_Converter;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Element_Mapper;
+use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -235,6 +236,12 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 			] ),
 		];
 
+		foreach ( [ 'image-carousel', 'form', 'price-list', 'price-table' ] as $pro_widget ) {
+			if ( Plugin::$instance->widgets_manager->get_widget_types( $pro_widget ) ) {
+				$elements[] = $this->widget( $pro_widget, $pro_widget, self::PRO_REPEATER_SETTINGS[ $pro_widget ] );
+			}
+		}
+
 		// Act.
 		$result = Legacy_Converter::make()->convert( $elements );
 
@@ -291,6 +298,50 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 		'e-form-error-message',
 	];
 
+	const PRO_REPEATER_SETTINGS = [
+		'image-carousel' => [
+			'carousel' => [
+				[ 'url' => 'https://example.com/a.jpg' ],
+				[ 'url' => 'https://example.com/b.jpg' ],
+			],
+			'navigation' => 'both',
+		],
+		'form' => [
+			'form_fields' => [
+				[
+					'_id' => 'n',
+					'custom_id' => 'name',
+					'field_type' => 'text',
+					'field_label' => 'Name',
+				],
+				[
+					'_id' => 'e',
+					'custom_id' => 'email',
+					'field_type' => 'email',
+					'field_label' => '',
+				],
+			],
+		],
+		'price-list' => [
+			'price_list' => [
+				[
+					'_id' => 'a',
+					'title' => 'Coffee',
+					'price' => '$3',
+				],
+			],
+		],
+		'price-table' => [
+			'heading' => 'Plan',
+			'features_list' => [
+				[
+					'_id' => 'a',
+					'item_text' => 'Benefit',
+				],
+			],
+		],
+	];
+
 	public function test_convert__names_accordion_items_for_the_panel() {
 		// Act.
 		$result = Legacy_Converter::make()->convert( [
@@ -312,8 +363,32 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 		$this->assertSame( 'How much do your services cost?', $item['editor_settings']['title'] );
 	}
 
+	public function test_convert__draws_price_table_lines_with_dividers() {
+		$this->require_pro_widget( 'price-table' );
+
+		// Act.
+		$result = Legacy_Converter::make()->convert( [
+			$this->widget( 'p1', 'price-table', [
+				'heading' => 'Membership',
+				'features_list' => [
+					[
+						'_id' => 'f1',
+						'item_text' => 'Benefit 01',
+					],
+					[
+						'_id' => 'f2',
+						'item_text' => 'Benefit 02',
+					],
+				],
+			] ),
+		] );
+
+		// Assert.
+		$this->assertContains( 'e-divider', $this->types( $result['elements'] ) );
+	}
+
 	public function test_convert__builds_no_empty_layout_elements() {
-		// Arrange. Every mapper that builds containers.
+		// Arrange. Every mapper that builds containers, with the Pro ones where the suite has them.
 		$elements = [
 			$this->widget( 'i1', 'icon-box', [
 				'title_text' => 'Fast',
@@ -380,6 +455,46 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 			$this->widget( 's1', 'spacer', [] ),
 		];
 
+		foreach ( [ 'price-table', 'price-list' ] as $pro_widget ) {
+			if ( ! Plugin::$instance->widgets_manager->get_widget_types( $pro_widget ) ) {
+				continue;
+			}
+
+			$elements[] = $this->widget( 'p1', 'price-table', [
+				'heading' => 'Membership',
+				'features_list' => [
+					[
+						'_id' => 'f1',
+						'item_text' => 'Benefit 01',
+					],
+					[
+						'_id' => 'f2',
+						'item_text' => 'Benefit 02',
+					],
+				],
+			] );
+			$elements[] = $this->widget( 'p2', 'price-table', [
+				'heading' => 'No dividers',
+				'list_divider' => '',
+				'features_list' => [
+					[
+						'_id' => 'f1',
+						'item_text' => 'Benefit 01',
+					],
+				],
+			] );
+			$elements[] = $this->widget( 'l1', 'price-list', [
+				'price_list' => [
+					[
+						'_id' => 'i1',
+						'title' => 'Coffee',
+						'price' => '$3',
+					],
+				],
+			] );
+			break;
+		}
+
 		// Act.
 		$result = Legacy_Converter::make()->convert( $elements );
 
@@ -399,6 +514,12 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 		$this->assertSame( [], $empty );
 		// Atomic has no spacer, and an empty block in its place is a drop zone in the editor.
 		$this->assertContains( 'spacer', $this->types( $result['elements'] ) );
+	}
+
+	private function require_pro_widget( string $type ): void {
+		if ( ! Plugin::$instance->widgets_manager->get_widget_types( $type ) ) {
+			$this->markTestSkipped( sprintf( 'The %s widget needs Elementor Pro', $type ) );
+		}
 	}
 
 	private function types( array $nodes ): array {

@@ -92,6 +92,20 @@ class Divider_Mapper extends Widget_Mapper_Base {
 		];
 	}
 
+	/**
+	 * Lets an e-divider draw a line with its border, as the legacy widgets' separators do: its base style is a 1px
+	 * black bar, 100% wide (which side margins would push past its container), with a transparent border.
+	 */
+	public static function as_border_line( Style_Router $router, string $target ): void {
+		$router->set( $target, 'background-color', 'transparent' );
+		$router->set( $target, 'width', 'auto' );
+		// The divider's base style makes the border transparent; a legacy border is the text color by default.
+		$router->add_default( $target, 'border-color', 'currentColor' );
+		// Instead of the <hr>'s own margins.
+		$router->add_default( $target, 'margin-block-start', '0px' );
+		$router->add_default( $target, 'margin-block-end', '0px' );
+	}
+
 	private function has_own_width( Style_Router $router, string $target ): bool {
 		foreach ( [ 'desktop', 'tablet', 'mobile' ] as $breakpoint ) {
 			if ( $router->has( $target, 'width', $breakpoint ) ) {
