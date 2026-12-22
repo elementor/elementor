@@ -4,6 +4,20 @@ import { getItems, getToggle, getItemsId, resolveItemsId, getFirstFocusable } fr
 
 const scrollLockOwners = new Set();
 
+const isPinned = ( element ) => {
+	for ( let current = element; current && current !== document.documentElement; current = current.parentElement ) {
+		const { position } = getComputedStyle( current );
+
+		if ( 'fixed' === position || 'sticky' === position ) {
+			return true;
+		}
+	}
+
+	return false;
+};
+
+const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
+
 register( {
 	elementType: 'e-menu',
 	id: 'e-menu-handler',
@@ -33,7 +47,7 @@ register( {
 			syncOverlayScroll() {
 				const root = document.documentElement;
 
-				if ( ! this.open || ! this.isScrollableOverlay() ) {
+				if ( ! this.open || ! this.isScrollableOverlay() || ! isPinned( this.$el ) ) {
 					this.$el.style.removeProperty( '--e-menu-items-top' );
 
 					if ( scrollLockOwners.delete( this.$el ) && 0 === scrollLockOwners.size ) {
@@ -44,8 +58,11 @@ register( {
 				}
 
 				this.$el.style.setProperty( '--e-menu-items-top', `${ Math.max( 0, this.$el.getBoundingClientRect().bottom ) }px` );
-				scrollLockOwners.add( this.$el );
-				root.style.setProperty( 'overflow', 'hidden' );
+
+				if ( ! isEditMode() ) {
+					scrollLockOwners.add( this.$el );
+					root.style.setProperty( 'overflow', 'hidden' );
+				}
 			},
 
 			destroy() {

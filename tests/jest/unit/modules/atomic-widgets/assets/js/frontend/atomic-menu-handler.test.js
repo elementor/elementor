@@ -10,10 +10,14 @@ describe( 'atomic menu handler overlay scroll', () => {
 	let menu;
 	let toggle;
 
-	const createMenu = ( position = 'overlay' ) => {
+	const createMenu = ( position = 'overlay', pinned = true ) => {
 		const el = document.createElement( 'div' );
 		el.dataset.eCollapsedPosition = position;
 		el.getBoundingClientRect = () => ( { bottom: 80 } );
+
+		if ( pinned ) {
+			el.style.position = 'sticky';
+		}
 
 		const btn = document.createElement( 'button' );
 		btn.dataset.element_type = 'e-menu-toggle';
@@ -50,6 +54,7 @@ describe( 'atomic menu handler overlay scroll', () => {
 	afterEach( () => {
 		component.destroy();
 		menu.remove();
+		delete window.elementorFrontend;
 	} );
 
 	it( 'should set the items offset and lock page scroll when opened collapsed in overlay mode', () => {
@@ -132,6 +137,49 @@ describe( 'atomic menu handler overlay scroll', () => {
 		component.syncOverlayScroll();
 		secondMenu.remove();
 
+		expect( document.documentElement.style.overflow ).toBe( '' );
+	} );
+
+	it( 'should not clamp or lock page scroll when the menu is not in a sticky or fixed context', () => {
+		const { el: staticMenu } = createMenu( 'overlay', false );
+		const staticComponent = createComponent( staticMenu, 'ghi' );
+
+		staticComponent.open = true;
+		staticComponent.syncOverlayScroll();
+
+		expect( staticMenu.style.getPropertyValue( '--e-menu-items-top' ) ).toBe( '' );
+		expect( document.documentElement.style.overflow ).toBe( '' );
+
+		staticComponent.destroy();
+		staticMenu.remove();
+	} );
+
+	it( 'should clamp when a sticky or fixed ancestor wraps the menu', () => {
+		const header = document.createElement( 'header' );
+		header.style.position = 'fixed';
+		document.body.appendChild( header );
+
+		const { el: childMenu } = createMenu( 'overlay', false );
+		header.appendChild( childMenu );
+		const childComponent = createComponent( childMenu, 'jkl' );
+
+		childComponent.open = true;
+		childComponent.syncOverlayScroll();
+
+		expect( childMenu.style.getPropertyValue( '--e-menu-items-top' ) ).toBe( '80px' );
+		expect( document.documentElement.style.overflow ).toBe( 'hidden' );
+
+		childComponent.destroy();
+		header.remove();
+	} );
+
+	it( 'should skip locking page scroll in edit mode', () => {
+		window.elementorFrontend = { isEditMode: () => true };
+
+		component.open = true;
+		component.syncOverlayScroll();
+
+		expect( menu.style.getPropertyValue( '--e-menu-items-top' ) ).toBe( '80px' );
 		expect( document.documentElement.style.overflow ).toBe( '' );
 	} );
 } );
