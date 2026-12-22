@@ -220,7 +220,7 @@ If you want to contribute, go to our [Elementor GitHub Repository](https://githu
 
 = Where can I find Elementor's unminified JavaScript source code? =
 
-Elementor ships minified JavaScript assets in release packages to reduce plugin size. [Read more here](https://developers.elementor.com/docs/scripts-styles/minified-js-assets).
+Elementor ships minified JavaScript assets in release packages to reduce plugin size. The complete human-readable source code is publicly available on [GitHub](https://github.com/elementor/elementor). [Read more here](https://developers.elementor.com/docs/scripts-styles/minified-js-assets).
 
 = What is Elementor MCP, and which AI tools work with it? =
 

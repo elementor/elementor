@@ -214,11 +214,19 @@ class Utils {
 		$relative_js_path = substr( $url_without_query, strlen( $js_base_url ) );
 		$min_relative_path = substr( $relative_js_path, 0, -3 ) . '.min.js';
 
-		if ( ! file_exists( ELEMENTOR_ASSETS_PATH . 'js/' . $min_relative_path ) ) {
+		static $resolved_urls = [];
+
+		if ( ! array_key_exists( $url_without_query, $resolved_urls ) ) {
+			$resolved_urls[ $url_without_query ] = file_exists( ELEMENTOR_ASSETS_PATH . 'js/' . $min_relative_path )
+				? $js_base_url . $min_relative_path
+				: null;
+		}
+
+		if ( null === $resolved_urls[ $url_without_query ] ) {
 			return $src;
 		}
 
-		return $js_base_url . $min_relative_path . $query;
+		return $resolved_urls[ $url_without_query ] . $query;
 	}
 
 	/**
