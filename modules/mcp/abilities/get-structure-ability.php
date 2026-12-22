@@ -99,6 +99,11 @@ class Get_Structure_Ability extends Abstract_Ability {
 						'default' => false,
 						'description' => 'If true, includes each node\'s settings (plain shape, writable as-is) and styles ({ css } — raw CSS string round-trippable to build-composition.style / manage-elements.update.style in replace mode). V4 nodes also include interactions, rendered tag, and default_styles, and composite widget parts their widget_styles; V3 widgets with `style_targets` also include default_styles. Requires element_id.',
 					],
+					'document_elements' => [
+						'type' => 'array',
+						'items' => [ 'type' => 'object' ],
+						'description' => 'Editor only: the current unsaved document tree to read instead of the saved one.',
+					],
 				],
 			]
 		);
@@ -115,7 +120,10 @@ class Get_Structure_Ability extends Abstract_Ability {
 			return $document;
 		}
 
-		$elements = $document->get_elements_data();
+		$has_live_tree = isset( $input['document_elements'] ) && is_array( $input['document_elements'] );
+		$elements = $has_live_tree
+			? $input['document_elements']
+			: $document->get_elements_data();
 		$elements = is_array( $elements ) ? $elements : [];
 
 		$element_id = isset( $input['element_id'] ) ? (string) $input['element_id'] : '';
@@ -150,7 +158,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 			$elements = [ $subtree ];
 		}
 
-		$is_staged = Document_Mutation_Save::is_staged( $document );
+		$is_staged = ! $has_live_tree && Document_Mutation_Save::is_staged( $document );
 
 		$response = [
 			'elements' => $this->prune_elements( $elements, $include_content, $document_root_ids, $repeater_item_ids, $active_presets_by_root_id, $widget_styles_by_element_id, $settings_by_root_id ),

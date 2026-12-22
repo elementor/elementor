@@ -11,6 +11,7 @@ import {
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
+import { getEditorInitialPrompts } from './initial-prompts';
 import { fetchSessionToken } from './session-token';
 import { getSharedAngieWidgetConfig } from './shared-widget-config';
 
@@ -70,7 +71,12 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			selector: '',
 		},
 	},
-	widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
+	widgetConfig: {
+		...getSharedAngieWidgetConfig( isDebugMode() ),
+		suggestions: {
+			items: getEditorInitialPrompts(),
+		},
+	},
 	callbacks: {
 		getSessionToken: fetchSessionToken,
 		onClose: () => closeHandler?.(),

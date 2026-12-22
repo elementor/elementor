@@ -4,6 +4,7 @@ import {
 	isAngiePluginAvailable,
 	waitForAngiePluginActive,
 } from '@elementor-external/angie-sdk';
+import { getAdminInitialPrompts } from 'elementor/modules/agents/assets/js/admin/scanner/initial-prompts';
 import {
 	deliverPendingAngiePrompt,
 	openAngieAfterInstall,
@@ -199,6 +200,7 @@ describe( 'openAngieWithPrompt', () => {
 				closeButton: 'close',
 				modeSwitcher: { default: 'agent', enabled: false },
 				promptLibrary: { enabled: false },
+				suggestions: { items: getAdminInitialPrompts() },
 				userProfileMenu: { enabled: false },
 			} ),
 		} ) );
@@ -221,6 +223,7 @@ describe( 'openAngieWithPrompt', () => {
 			modeSwitcher: { default: 'agent', enabled: false },
 			userProfileMenu: { enabled: true },
 			closeButton: 'close',
+			suggestions: { items: getAdminInitialPrompts() },
 		} );
 		delete window.elementorAdminAngieConfig;
 	} );
