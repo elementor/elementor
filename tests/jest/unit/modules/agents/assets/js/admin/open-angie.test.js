@@ -201,7 +201,7 @@ describe( 'openAngieWithPrompt', () => {
 				modeSwitcher: { default: 'agent', enabled: false },
 				promptLibrary: { enabled: false },
 				suggestions: { items: getAdminInitialPrompts() },
-				userProfileMenu: { enabled: false },
+				userProfileMenu: { enabled: true },
 			} ),
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );

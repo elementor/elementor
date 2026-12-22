@@ -84,6 +84,44 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 		$this->assertSame( [ 'token' => self::TOKEN, 'expiresAt' => self::EXPIRES_AT ], $response->get_data() );
 	}
 
+	public function test_should_return_user_and_credits_when_upstream_includes_them() {
+		// Arrange.
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
+			'token' => self::TOKEN,
+			'expiresAt' => self::EXPIRES_AT,
+			'user' => [
+				'id' => '42',
+				'email' => 'user@example.com',
+				'secret' => 'ignored',
+			],
+			'credits' => [
+				'used' => 10,
+				'quota' => 100,
+				'plan' => 'one',
+				'secret' => 'ignored',
+			],
+		] );
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertSame( [
+			'token' => self::TOKEN,
+			'expiresAt' => self::EXPIRES_AT,
+			'user' => [
+				'id' => '42',
+				'email' => 'user@example.com',
+			],
+			'credits' => [
+				'used' => 10,
+				'quota' => 100,
+				'plan' => 'one',
+			],
+		], $response->get_data() );
+	}
+
 	public function test_should_return_401_when_user_is_not_connected() {
 		// Arrange.
 		$this->ai_app_mock->method( 'is_connected' )->willReturn( false );

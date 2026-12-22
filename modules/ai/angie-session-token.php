@@ -24,6 +24,10 @@ class Angie_Session_Token {
 
 	const PASSTHROUGH_STATUSES = [ 400, 401, 403, 429, 503 ];
 
+	const USER_FIELDS = [ 'id', 'email' ];
+
+	const CREDITS_FIELDS = [ 'used', 'quota', 'plan' ];
+
 	const APP_ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
 
 	public function register_route(): void {
@@ -105,10 +109,35 @@ class Angie_Session_Token {
 			);
 		}
 
-		return new \WP_REST_Response( [
+		return new \WP_REST_Response( $this->build_session_response( $response ), 200 );
+	}
+
+	private function build_session_response( array $response ): array {
+		$session = [
 			'token' => $response['token'],
 			'expiresAt' => $response['expiresAt'],
-		], 200 );
+		];
+
+		$user = $this->pick_fields( $response['user'] ?? null, self::USER_FIELDS );
+		$credits = $this->pick_fields( $response['credits'] ?? null, self::CREDITS_FIELDS );
+
+		if ( $user ) {
+			$session['user'] = $user;
+		}
+
+		if ( $credits ) {
+			$session['credits'] = $credits;
+		}
+
+		return $session;
+	}
+
+	private function pick_fields( $data, array $allowed_fields ): array {
+		if ( ! is_array( $data ) ) {
+			return [];
+		}
+
+		return array_intersect_key( $data, array_flip( $allowed_fields ) );
 	}
 
 	private function to_rest_error( \WP_Error $error ): \WP_Error {

@@ -29,6 +29,10 @@ const mockSdkState = {
 };
 const mockWpSearchMcpServer = jest.fn();
 
+jest.mock( '../profile-menu/profile-menu-ability', () => ( {
+	ensureProfileMenuAbility: jest.fn().mockResolvedValue( undefined ),
+} ) );
+
 jest.mock( '@elementor-external/wp-search-mcp', () => ( {
 	WpSearchMcpServer: class {
 		server = { name: 'elementor-help-center' };
@@ -192,7 +196,7 @@ describe( 'editor angie host', () => {
 					enabled: false,
 				},
 				userProfileMenu: {
-					enabled: false,
+					enabled: true,
 				},
 				closeButton: 'close',
 				suggestions: {

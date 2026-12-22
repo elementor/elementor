@@ -12,6 +12,7 @@ import {
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
 import { getEditorInitialPrompts } from './initial-prompts';
+import { ensureProfileMenuAbility } from './profile-menu/profile-menu-ability';
 import { fetchSessionToken } from './session-token';
 import { getSharedAngieWidgetConfig } from './shared-widget-config';
 
@@ -30,8 +31,6 @@ let bootPromise: Promise< AngieMcpSdk > | null = null;
 export const registerAngieCloseHandler = ( handler: () => void ) => {
 	closeHandler = handler;
 };
-
-const isDebugMode = () => Boolean( window.elementorEditorAngie?.isDebug );
 
 const waitForAngieContainer = async () => {
 	for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
@@ -72,7 +71,7 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 		},
 	},
 	widgetConfig: {
-		...getSharedAngieWidgetConfig( isDebugMode() ),
+		...getSharedAngieWidgetConfig(),
 		suggestions: {
 			items: getEditorInitialPrompts(),
 		},
@@ -129,6 +128,11 @@ export const bootAngieSdk = (): Promise< AngieMcpSdk > => {
 			await ensureHelpCenterAbility( instance ).catch( ( error ) => {
 				// eslint-disable-next-line no-console
 				console.error( 'Angie help-center ability registration failed:', error );
+			} );
+
+			await ensureProfileMenuAbility( instance ).catch( ( error ) => {
+				// eslint-disable-next-line no-console
+				console.error( 'Angie profile menu registration failed:', error );
 			} );
 
 			return instance;

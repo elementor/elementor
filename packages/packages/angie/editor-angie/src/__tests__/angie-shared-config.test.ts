@@ -19,19 +19,16 @@ describe( 'shared Angie config across wp-admin and the editor', () => {
 	} );
 
 	it( 'boots the same widget chrome from both surfaces so the shared session looks identical', () => {
-		expect( getAdminSharedAngieWidgetConfig( false ) ).toEqual( getSharedAngieWidgetConfig( false ) );
-		expect( getAdminSharedAngieWidgetConfig( true ) ).toEqual( getSharedAngieWidgetConfig( true ) );
+		expect( getAdminSharedAngieWidgetConfig() ).toEqual( getSharedAngieWidgetConfig() );
 	} );
 
-	it( 'gates the user profile menu on debug mode in both surfaces', () => {
-		expect( getAdminSharedAngieWidgetConfig( true ).userProfileMenu ).toEqual( { enabled: true } );
-		expect( getSharedAngieWidgetConfig( true ).userProfileMenu ).toEqual( { enabled: true } );
-		expect( getAdminSharedAngieWidgetConfig( false ).userProfileMenu ).toEqual( { enabled: false } );
-		expect( getSharedAngieWidgetConfig( false ).userProfileMenu ).toEqual( { enabled: false } );
+	it( 'enables the user profile menu in both surfaces', () => {
+		expect( getAdminSharedAngieWidgetConfig().userProfileMenu ).toEqual( { enabled: true } );
+		expect( getSharedAngieWidgetConfig().userProfileMenu ).toEqual( { enabled: true } );
 	} );
 
 	it( 'white-labels the widget brand name to AI in both surfaces', () => {
-		expect( getAdminSharedAngieWidgetConfig( false ).brandName ).toBe( 'AI' );
-		expect( getSharedAngieWidgetConfig( false ).brandName ).toBe( 'AI' );
+		expect( getAdminSharedAngieWidgetConfig().brandName ).toBe( 'AI' );
+		expect( getSharedAngieWidgetConfig().brandName ).toBe( 'AI' );
 	} );
 } );
