@@ -15,7 +15,7 @@ import { buildAreaPath, buildMonotoneCubicPath, mapScoresToPoints } from '../sco
 const MONTHS = [ 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ];
 const AXIS_TEXT_BASELINE_OFFSET = 4;
 
-const formatShortDate = ( value ) => {
+export const formatShortDate = ( value ) => {
 	const date = new Date( value );
 
 	if ( Number.isNaN( date.getTime() ) ) {
@@ -25,8 +25,12 @@ const formatShortDate = ( value ) => {
 	return `${ MONTHS[ date.getUTCMonth() ] } ${ date.getUTCDate() }`;
 };
 
-const formatTime = ( value ) => {
+export const formatTime = ( value ) => {
 	const date = new Date( value );
+
+	if ( Number.isNaN( date.getTime() ) ) {
+		return '';
+	}
 
 	return `${ String( date.getUTCHours() ).padStart( 2, '0' ) }:${ String( date.getUTCMinutes() ).padStart( 2, '0' ) }`;
 };
@@ -75,7 +79,7 @@ const useContainerWidth = () => {
 	return [ ref, width || SCORE_HISTORY_CHART.fallbackWidth ];
 };
 
-const getXTicks = ( points, minSpacing ) => {
+export const getXTicks = ( points, minSpacing ) => {
 	const ticks = [];
 
 	points.forEach( ( point, index ) => {
@@ -95,7 +99,7 @@ const getXTicks = ( points, minSpacing ) => {
 	return ticks;
 };
 
-const getTickAnchor = ( x, width ) => {
+export const getTickAnchor = ( x, width ) => {
 	const { tickLabelHalfWidth } = SCORE_HISTORY_CHART;
 
 	if ( x - tickLabelHalfWidth < 0 ) {

@@ -7,6 +7,10 @@ import {
 } from '@elementor/ui';
 
 import {
+	TARGET_LOCATION_SCORE_HISTORY,
+	TARGET_NAME_RESCAN,
+} from 'elementor/modules/agents/assets/js/admin/analytics/agent-ready-events';
+import {
 	filterHistoryByRange,
 	ScoreHistoryCard,
 } from 'elementor/modules/agents/assets/js/admin/scanner/components/score-history-card';
@@ -66,6 +70,22 @@ describe( 'filterHistoryByRange', () => {
 
 		// Assert
 		expect( all ).toEqual( HISTORY );
+	} );
+
+	it( 'sorts unsorted history before picking lastBeforeRange', () => {
+		// Arrange
+		const unsorted = [
+			{ scannedAt: '2026-12-10T00:00:00Z', score: 72 },
+			{ scannedAt: '2026-06-01T00:00:00Z', score: 30 },
+			{ scannedAt: '2026-11-20T00:00:00Z', score: 60 },
+			{ scannedAt: '2026-10-01T00:00:00Z', score: 45 },
+		];
+
+		// Act
+		const oneMonth = filterHistoryByRange( unsorted, SCORE_HISTORY_RANGE_1M, NOW );
+
+		// Assert
+		expect( oneMonth.map( ( point ) => point.score ) ).toEqual( [ 45, 60, 72 ] );
 	} );
 } );
 
@@ -160,5 +180,20 @@ describe( 'ScoreHistoryCard', () => {
 		// Assert
 		expect( screen.getByText( 'Your starting point is set' ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Rescan site' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'passes score-history analytics params when Rescan is clicked', () => {
+		// Arrange
+		const onRescan = jest.fn();
+		renderCard( { history: HISTORY.slice( 0, 1 ), onRescan } );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Rescan site' } ) );
+
+		// Assert
+		expect( onRescan ).toHaveBeenCalledWith( {
+			targetName: TARGET_NAME_RESCAN,
+			targetLocation: TARGET_LOCATION_SCORE_HISTORY,
+		} );
 	} );
 } );

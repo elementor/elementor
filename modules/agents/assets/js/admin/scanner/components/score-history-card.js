@@ -8,6 +8,10 @@ import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import {
+	TARGET_LOCATION_SCORE_HISTORY,
+	TARGET_NAME_RESCAN,
+} from '../../analytics/agent-ready-events';
+import {
 	SCANNER_COLORS,
 	SCANNER_LAYOUT,
 	SCORE_HISTORY_CHART,
@@ -37,7 +41,7 @@ const getRangeStart = ( range, now ) => {
 	}
 
 	const start = new Date( now );
-	start.setMonth( start.getMonth() - months );
+	start.setUTCMonth( start.getUTCMonth() - months );
 
 	return start.getTime();
 };
@@ -49,10 +53,13 @@ export const filterHistoryByRange = ( history, range, now = Date.now() ) => {
 		return history;
 	}
 
+	const sorted = [ ...history ].sort(
+		( left, right ) => Date.parse( left.scannedAt ) - Date.parse( right.scannedAt ),
+	);
 	const isInRange = ( point ) => Date.parse( point.scannedAt ) >= start;
-	const lastBeforeRange = history.filter( ( point ) => ! isInRange( point ) ).pop();
+	const lastBeforeRange = sorted.filter( ( point ) => ! isInRange( point ) ).pop();
 
-	return [ ...( lastBeforeRange ? [ lastBeforeRange ] : [] ), ...history.filter( isInRange ) ];
+	return [ ...( lastBeforeRange ? [ lastBeforeRange ] : [] ), ...sorted.filter( isInRange ) ];
 };
 
 const ScoreHistoryEmptyState = ( { onRescan, isRescanDisabled } ) => (
@@ -70,7 +77,7 @@ const ScoreHistoryEmptyState = ( { onRescan, isRescanDisabled } ) => (
 			<Button
 				variant="contained"
 				color="secondary"
-				onClick={ onRescan }
+				onClick={ () => onRescan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_SCORE_HISTORY } ) }
 				disabled={ isRescanDisabled }
 				sx={ scannerButtonSx.accent }
 			>
