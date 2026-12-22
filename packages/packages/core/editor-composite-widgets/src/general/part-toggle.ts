@@ -11,15 +11,16 @@ import {
 	type V1Element,
 	type V1ElementData,
 } from '@elementor/editor-elements';
-import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 
 import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
 import { WIDGET_STRUCTURE_ORIGIN } from '../closed-structure/widget-structure-origin';
+import { useThrottledListenTo } from '../hooks/use-throttled-listen-to';
 import { preparePartForInsert } from '../prepare-widget-template-for-insert';
 import { getCompositeWidgetDefinition } from '../sync/get-composite-widget-definition';
 import { type CompositeWidgetDefinition } from '../types';
 import { findWidgetParts } from './find-widget-part';
 import { isRemovablePart } from './general-fields';
+import { PART_STRUCTURE_EVENTS } from './part-structure-events';
 import { findPartInDefinition, type PartTemplateLocation, resolvePartInsertIndex } from './part-template';
 
 const WIDGET_PARTS_STASH_SEGMENT = 'widget-parts';
@@ -60,18 +61,7 @@ export function setPartEnabled( parentId: ElementID, part: string, enabled: bool
 }
 
 export function usePartEnabled( parentId: ElementID, part: string ): boolean {
-	return useListenTo(
-		[
-			commandEndEvent( 'document/elements/create' ),
-			commandEndEvent( 'document/elements/delete' ),
-			commandEndEvent( 'document/elements/duplicate' ),
-			commandEndEvent( 'document/elements/move' ),
-			commandEndEvent( 'document/history/undo' ),
-			commandEndEvent( 'document/history/redo' ),
-		],
-		() => isPartEnabled( parentId, part ),
-		[ parentId, part ]
-	);
+	return useThrottledListenTo( PART_STRUCTURE_EVENTS, () => isPartEnabled( parentId, part ), [ parentId, part ] );
 }
 
 function disablePart( { root, targetParents }: ResolvedPartContext, part: string ): void {

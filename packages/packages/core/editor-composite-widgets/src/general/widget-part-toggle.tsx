@@ -1,11 +1,22 @@
 import * as React from 'react';
+import { createContext, useContext, useState } from 'react';
 import { type ElementID } from '@elementor/editor-elements';
 
-import { PartEnabledRow } from './part-enabled-switch';
-import { usePartEnabled } from './part-toggle';
-import { RemovablePartFieldTargetProvider } from './removable-part-field-target-context';
+import { setPartEnabled, usePartEnabled } from './part-toggle';
+import { PartToggleButton, PartToggleRow } from './part-toggle-button';
 
 export type WidgetPartTogglePlacement = 'field' | 'group';
+
+type FieldPartToggle = {
+	label: string;
+	button: React.ReactNode;
+};
+
+const FieldPartToggleContext = createContext< FieldPartToggle | null >( null );
+
+export function useFieldPartToggle(): FieldPartToggle | null {
+	return useContext( FieldPartToggleContext );
+}
 
 type Props = {
 	parentId: ElementID;
@@ -29,18 +40,32 @@ export function WidgetPartToggle( { part, children, ...props }: Props ) {
 
 function RemovablePartToggle( { parentId, part, label, placement = 'group', children }: Props & { part: string } ) {
 	const enabled = usePartEnabled( parentId, part );
+	const [ refocusWhenEnabled, setRefocusWhenEnabled ] = useState< boolean | null >( null );
+
+	const togglePart = ( isKeyboardActivation: boolean ) => {
+		setRefocusWhenEnabled( placement === 'field' && isKeyboardActivation ? ! enabled : null );
+		setPartEnabled( parentId, part, ! enabled );
+	};
+
+	const button = (
+		<PartToggleButton
+			enabled={ enabled }
+			label={ label }
+			onToggle={ togglePart }
+			shouldTakeFocus={ refocusWhenEnabled === enabled }
+			onFocus={ () => setRefocusWhenEnabled( null ) }
+		/>
+	);
 
 	if ( placement === 'field' && enabled ) {
 		return (
-			<RemovablePartFieldTargetProvider parentId={ parentId } part={ part } label={ label } target={ null }>
-				{ children }
-			</RemovablePartFieldTargetProvider>
+			<FieldPartToggleContext.Provider value={ { label, button } }>{ children }</FieldPartToggleContext.Provider>
 		);
 	}
 
 	return (
 		<>
-			<PartEnabledRow parentId={ parentId } part={ part } label={ label } />
+			<PartToggleRow enabled={ enabled } label={ label } button={ button } />
 			{ enabled ? children : null }
 		</>
 	);

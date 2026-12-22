@@ -9,10 +9,23 @@ export type PartTemplateLocation = {
 	partIndex: number;
 };
 
+const locationsByDefinition = new WeakMap< CompositeWidgetDefinition, Map< string, PartTemplateLocation | null > >();
+
 export function findPartInDefinition(
 	definition: CompositeWidgetDefinition,
 	part: string
 ): PartTemplateLocation | null {
+	const locations = locationsByDefinition.get( definition ) ?? new Map< string, PartTemplateLocation | null >();
+
+	if ( ! locations.has( part ) ) {
+		locations.set( part, locatePartInDefinition( definition, part ) );
+		locationsByDefinition.set( definition, locations );
+	}
+
+	return locations.get( part ) ?? null;
+}
+
+function locatePartInDefinition( definition: CompositeWidgetDefinition, part: string ): PartTemplateLocation | null {
 	for ( const entry of getGeneralEntries( definition ) ) {
 		if ( ! isRepeater( entry ) || ! entry.prototype ) {
 			continue;

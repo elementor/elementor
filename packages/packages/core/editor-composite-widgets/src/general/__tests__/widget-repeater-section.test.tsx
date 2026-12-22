@@ -11,7 +11,12 @@ import {
 import { fireEvent, screen } from '@testing-library/react';
 
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
-import { type CompositeWidgetRepeater } from '../../types';
+import {
+	type CompositeWidgetFieldGroup,
+	type CompositeWidgetGeneralSection,
+	type CompositeWidgetRepeater,
+} from '../../types';
+import { type SectionToggle } from '../general-fields';
 import { addRepeaterItem, removeRepeaterItems } from '../repeater-actions';
 import { WidgetRepeaterSection } from '../widget-repeater-section';
 import {
@@ -30,20 +35,20 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
 	const { createElement, createContext, useContext } = jest.requireActual( 'react' );
 	const TargetsContext = createContext( null );
-	const { MockSettingsControlWithHeader: MockControl } = jest.requireActual( './mock-settings-control-with-header' );
 
 	return {
 		...actual,
 		SettingsFieldTargetsProvider: ( { elementIds, children }: { elementIds: string[]; children: unknown } ) =>
 			createElement( TargetsContext.Provider, { value: elementIds }, children ),
 		SettingsControl: ( { control }: { control: Control } ) => {
+			const { element } = actual.useElement();
 			const targets = useContext( TargetsContext );
 
-			return createElement( MockControl, {
-				control,
-				useElement: actual.useElement,
-				targetsSuffix: targets ? ` (${ targets.join( ', ' ) })` : '',
-			} );
+			return createElement(
+				'div',
+				null,
+				`${ control.value.label } -> ${ element.id }${ targets ? ` (${ targets.join( ', ' ) })` : '' }`
+			);
 		},
 	};
 } );
@@ -63,6 +68,19 @@ jest.mock( '../repeater-actions', () => ( {
 	removeRepeaterItems: jest.fn(),
 	moveRepeaterItem: jest.fn(),
 } ) );
+
+const FEATURES_TOGGLE_GROUP: CompositeWidgetFieldGroup = {
+	label: 'Features list',
+	removable: { part: 'features' },
+	fields: [],
+};
+
+const FEATURES_TOGGLE_SECTION: CompositeWidgetGeneralSection = {
+	section: 'Features list',
+	fields: [ FEATURES_TOGGLE_GROUP ],
+};
+
+const FEATURES_TOGGLE: SectionToggle = { group: FEATURES_TOGGLE_GROUP, part: 'features' };
 
 const createControl = ( bind: string ): Control => ( {
 	type: 'control',
@@ -86,14 +104,17 @@ describe( '<WidgetRepeaterSection />', () => {
 		jest.clearAllMocks();
 	} );
 
-	const renderSection = ( repeater: CompositeWidgetRepeater = FEATURES_REPEATER ) =>
+	const renderSection = (
+		repeater: CompositeWidgetRepeater = FEATURES_REPEATER,
+		toggle: SectionToggle | null = null
+	) =>
 		renderWithTheme(
 			<ElementProvider
 				element={ { id: fixture.root.id, type: 'e-flexbox' } }
 				elementType={ createMockElementType( { key: 'e-flexbox' } ) }
 				settings={ {} }
 			>
-				<WidgetRepeaterSection rootId={ fixture.root.id } repeater={ repeater } />
+				<WidgetRepeaterSection rootId={ fixture.root.id } repeater={ repeater } toggle={ toggle } />
 			</ElementProvider>
 		);
 
@@ -155,8 +176,24 @@ describe( '<WidgetRepeaterSection />', () => {
 		);
 	} );
 
-	it( 'should disable add, duplicate, and remove when the repeater container part is missing', () => {
+	it( 'should keep the item actions when the container is the root part', () => {
+		// Act
+		renderSection( { ...FEATURES_REPEATER, container: 'root' } );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Add item' } ) ).toBeEnabled();
+		expect( screen.getAllByLabelText( 'Duplicate' ) ).toHaveLength( fixture.items.length );
+		expect( screen.getAllByLabelText( 'Remove' ) ).toHaveLength( fixture.items.length );
+	} );
+
+	it( 'should disable add, duplicate, and remove when the removable repeater container is hidden', () => {
 		// Arrange
+		setCompositeWidgetDefinitions( {
+			[ REPEATER_WIDGET_ID ]: {
+				...REPEATER_DEFINITION,
+				general: [ FEATURES_TOGGLE_SECTION, FEATURES_REPEATER ],
+			},
+		} );
 		removeRepeaterContainer( fixture );
 
 		// Act
@@ -166,6 +203,52 @@ describe( '<WidgetRepeaterSection />', () => {
 		expect( screen.getByRole( 'button', { name: 'Add item' } ) ).toBeDisabled();
 		expect( screen.queryByLabelText( 'Duplicate' ) ).not.toBeInTheDocument();
 		expect( screen.queryByLabelText( 'Remove' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should keep add enabled when a missing repeater container is not removable', () => {
+		// Arrange
+		removeRepeaterContainer( fixture );
+
+		// Act
+		renderSection();
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Add item' } ) ).toBeEnabled();
+	} );
+
+	it( 'should put the list toggle in the section header and hide the list while its container is hidden', () => {
+		// Arrange
+		setCompositeWidgetDefinitions( {
+			[ REPEATER_WIDGET_ID ]: {
+				...REPEATER_DEFINITION,
+				general: [ FEATURES_TOGGLE_SECTION, FEATURES_REPEATER ],
+			},
+		} );
+		const { unmount } = renderSection( FEATURES_REPEATER, FEATURES_TOGGLE );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide features list' } ) );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Add item' } ) ).toBeEnabled();
+		expect( removeElements ).toHaveBeenCalledWith(
+			expect.objectContaining( { elementIds: [ fixture.features.id ] } )
+		);
+
+		// Arrange
+		unmount();
+		removeRepeaterContainer( fixture );
+		renderSection( FEATURES_REPEATER, FEATURES_TOGGLE );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show features list' } ) );
+
+		// Assert
+		expect( screen.getByText( 'Features' ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Add item' } ) ).not.toBeInTheDocument();
+		expect( createElements ).toHaveBeenCalledWith(
+			expect.objectContaining( { elements: [ expect.objectContaining( { container: fixture.root } ) ] } )
+		);
 	} );
 
 	it( 'should hide remove at the minimum and disable add and duplicate at the maximum', () => {
@@ -192,7 +275,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		);
 	} );
 
-	it( 'should render a switch for a removable list field and hide its control when all items lack the part', () => {
+	it( 'should render a button for a removable list field and hide its control when all items lack the part', () => {
 		// Arrange
 		const removableRepeater: CompositeWidgetRepeater = {
 			...FEATURES_REPEATER,
@@ -206,13 +289,11 @@ describe( '<WidgetRepeaterSection />', () => {
 		// Act: initially present on items.
 		const { unmount } = renderSection( removableRepeater );
 
-		// Assert: switch checked, single field label, and control visible.
-		expect( screen.getByRole( 'checkbox', { name: 'List icon' } ) ).toBeChecked();
-		expect( screen.getAllByText( 'List icon' ) ).toHaveLength( 1 );
+		// Assert: the control keeps its label, with the hide button beside it.
 		expect( screen.getByText( new RegExp( `^List icon -> ${ fixture.icons[ 0 ].id }` ) ) ).toBeInTheDocument();
 
-		// Act: toggle list field off.
-		fireEvent.click( screen.getByRole( 'checkbox', { name: 'List icon' } ) );
+		// Act: hide the list field.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide list icon' } ) );
 
 		// Assert: removes feature_icon across every item in one call.
 		expect( removeElements ).toHaveBeenCalledWith(
@@ -227,12 +308,12 @@ describe( '<WidgetRepeaterSection />', () => {
 		// Act.
 		renderSection( removableRepeater );
 
-		// Assert: switch remains visible (unchecked) and control is hidden.
-		expect( screen.getByRole( 'checkbox', { name: 'List icon' } ) ).not.toBeChecked();
+		// Assert: the label row and show button remain, and the control is hidden.
+		expect( screen.getByText( 'List icon' ) ).toBeInTheDocument();
 		expect( screen.queryByText( /^List icon ->/ ) ).not.toBeInTheDocument();
 
-		// Act: toggle list field back on.
-		fireEvent.click( screen.getByRole( 'checkbox', { name: 'List icon' } ) );
+		// Act: show the list field again.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show list icon' } ) );
 
 		// Assert: creates feature_icon across every item in one call.
 		expect( createElements ).toHaveBeenCalledWith(

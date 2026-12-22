@@ -1,7 +1,7 @@
 import { createMockElement, createMockElementType, dispatchCommandAfter } from 'test-utils';
 import { getElementType, type V1Element } from '@elementor/editor-elements';
 import { type PropsSchema } from '@elementor/editor-props';
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 
 import {
 	cleanupClosedStructureFixture,
@@ -10,6 +10,7 @@ import {
 	WIDGET_ID,
 } from '../../closed-structure/__tests__/closed-structure-fixture';
 import { useWidgetPartElements } from '../use-widget-part-elements';
+import { actAndFlushFrame } from './act-and-flush-frame';
 
 jest.mock( '@elementor/editor-elements', () => ( {
 	...jest.requireActual( '@elementor/editor-elements' ),
@@ -39,19 +40,33 @@ describe( 'useWidgetPartElements', () => {
 		cleanupClosedStructureFixture();
 	} );
 
-	it( "should refresh when a part's settings change", () => {
+	it( 'should keep the same value when an event did not change any part', async () => {
+		// Arrange
+		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
+		const initialValue = result.current;
+
+		// Act
+		await actAndFlushFrame( () => dispatchCommandAfter( 'document/history/undo' ) );
+
+		// Assert
+		expect( result.current ).toBe( initialValue );
+	} );
+
+	it( "should refresh when a part's settings change", async () => {
 		// Arrange
 		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
 		fixture.label.settings.set( 'paragraph', CHANGED_PARAGRAPH );
 
 		// Act
-		act( () => dispatchCommandAfter( 'document/elements/set-settings', { container: fixture.label } ) );
+		await actAndFlushFrame( () =>
+			dispatchCommandAfter( 'document/elements/set-settings', { container: fixture.label } )
+		);
 
 		// Assert
 		expect( result.current.label?.settings.paragraph ).toBe( CHANGED_PARAGRAPH );
 	} );
 
-	it( 'should drop a deleted part and restore it when it is created again', () => {
+	it( 'should drop a deleted part and restore it when it is created again', async () => {
 		// Arrange
 		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
 		const { children: rootChildren = [] } = fixture.root;
@@ -59,18 +74,52 @@ describe( 'useWidgetPartElements', () => {
 
 		// Act
 		rootChildren.splice( labelIndex, 1 );
-		act( () => dispatchCommandAfter( 'document/elements/delete', { container: fixture.label } ) );
+		await actAndFlushFrame( () =>
+			dispatchCommandAfter( 'document/elements/delete', { container: fixture.label } )
+		);
 		const afterDelete = result.current.label;
 
 		rootChildren.splice( labelIndex, 0, fixture.label );
-		act( () => dispatchCommandAfter( 'document/elements/create', { container: fixture.root } ) );
+		await actAndFlushFrame( () => dispatchCommandAfter( 'document/elements/create', { container: fixture.root } ) );
 
 		// Assert
 		expect( afterDelete ).toBeNull();
 		expect( result.current.label?.element.id ).toBe( fixture.label.id );
 	} );
 
-	it( 'should read the re-created root after a move, not the old tree', () => {
+	it.each( [ 'document/history/undo', 'document/history/redo' ] )( 'should refresh after %s', async ( command ) => {
+		// Arrange
+		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
+		const { children: rootChildren = [] } = fixture.root;
+		rootChildren.splice( rootChildren.indexOf( fixture.label ), 1 );
+
+		// Act
+		await actAndFlushFrame( () => dispatchCommandAfter( command ) );
+
+		// Assert
+		expect( result.current.label ).toBeNull();
+	} );
+
+	it( 'should pick up a part that renders after its create command ended', async () => {
+		// Arrange
+		const { children: rootChildren = [] } = fixture.root;
+		const labelIndex = rootChildren.indexOf( fixture.label );
+		rootChildren.splice( labelIndex, 1 );
+
+		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
+		await actAndFlushFrame( () => dispatchCommandAfter( 'document/elements/create', { container: fixture.root } ) );
+		const beforeRender = result.current.label;
+
+		// Act
+		rootChildren.splice( labelIndex, 0, fixture.label );
+		await actAndFlushFrame( () => window.dispatchEvent( new CustomEvent( 'elementor/editor/element-rendered' ) ) );
+
+		// Assert
+		expect( beforeRender ).toBeNull();
+		expect( result.current.label?.element.id ).toBe( fixture.label.id );
+	} );
+
+	it( 'should read the re-created root after a move, not the old tree', async () => {
 		// Arrange
 		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
 		const movedChildren: V1Element[] = [];
@@ -91,7 +140,9 @@ describe( 'useWidgetPartElements', () => {
 			( { [ movedRoot.id ]: movedRoot, [ movedLabel.id ]: movedLabel } )[ id ] ?? getContainer( id );
 
 		// Act
-		act( () => dispatchCommandAfter( 'document/elements/set-settings', { container: movedLabel } ) );
+		await actAndFlushFrame( () =>
+			dispatchCommandAfter( 'document/elements/set-settings', { container: movedLabel } )
+		);
 
 		// Assert
 		expect( result.current.label?.settings.paragraph ).toBe( CHANGED_PARAGRAPH );

@@ -1,5 +1,4 @@
 export { WIDGET_STRUCTURE_ORIGIN } from './closed-structure/widget-structure-origin';
-export { isPartEnabled, setPartEnabled } from './general/part-toggle';
 export { init } from './init';
 export { buildCompositeDropModel } from './panel/build-composite-drop-model';
 export { CompositeWidgetItem } from './panel/composite-widget-item';

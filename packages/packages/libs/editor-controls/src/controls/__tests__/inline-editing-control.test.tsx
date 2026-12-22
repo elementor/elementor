@@ -7,6 +7,7 @@ import { ThemeProvider } from '@elementor/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { type Editor } from '@tiptap/react';
 
+import { ControlHeaderEndProvider } from '../../components/control-header-end';
 import { type ControlHeaderProps, injectIntoControlHeader } from '../../components/control-header-location';
 import { InlineEditor } from '../../components/inline-editor';
 import { InlineEditorToolbar } from '../../components/inline-editor-toolbar';
@@ -263,6 +264,38 @@ describe( '<InlineEditingControl />', () => {
 			// Assert.
 			expect( screen.getAllByText( 'Text' ) ).toHaveLength( 1 );
 			expect( screen.queryByText( /Header action/ ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'should render the header end content after the injected header actions', () => {
+			// Arrange.
+			injectIntoControlHeader( { id: 'test-header-action', component: HeaderAction } );
+
+			// Act.
+			renderControl(
+				<ControlHeaderEndProvider content={ <button>Hide text</button> }>
+					<InlineEditingControl context={ { elementId: '1' } } label="Text" />
+				</ControlHeaderEndProvider>,
+				baseProps
+			);
+
+			// Assert.
+			const [ injectedAction, headerEnd ] = screen.getAllByRole( 'button', { name: /Header action|Hide text/ } );
+
+			expect( injectedAction ).toHaveTextContent( 'Header action for 1 inline-editing' );
+			expect( headerEnd ).toHaveTextContent( 'Hide text' );
+		} );
+
+		it( 'should render the header row for header end content when the control has no label', () => {
+			// Act.
+			renderControl(
+				<ControlHeaderEndProvider content={ <button>Hide text</button> }>
+					<InlineEditingControl context={ { elementId: '1' } } />
+				</ControlHeaderEndProvider>,
+				baseProps
+			);
+
+			// Assert.
+			expect( screen.getByRole( 'button', { name: 'Hide text' } ) ).toBeInTheDocument();
 		} );
 	} );
 

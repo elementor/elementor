@@ -1,25 +1,20 @@
 import { type ElementID, getContainer, type V1Element } from '@elementor/editor-elements';
-import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 
+import { useThrottledListenTo } from '../hooks/use-throttled-listen-to';
 import { type CompositeWidgetRepeater } from '../types';
 import { findWidgetPart, findWidgetPartIds } from './find-widget-part';
+import { PART_STRUCTURE_EVENTS } from './part-structure-events';
 
 export type RepeaterItemValue = {
 	id: ElementID;
 };
 
 export function useRepeaterItems( rootId: ElementID, repeater: CompositeWidgetRepeater ): RepeaterItemValue[] {
-	return useListenTo(
-		[
-			commandEndEvent( 'document/elements/create' ),
-			commandEndEvent( 'document/elements/delete' ),
-			commandEndEvent( 'document/elements/move' ),
-			commandEndEvent( 'document/elements/duplicate' ),
-			commandEndEvent( 'document/history/undo' ),
-			commandEndEvent( 'document/history/redo' ),
-		],
+	return useThrottledListenTo(
+		PART_STRUCTURE_EVENTS,
 		() => getRepeaterItemValues( rootId, repeater ),
-		[ rootId, repeater ]
+		[ rootId, repeater ],
+		{ isEqual: haveSameIds }
 	);
 }
 
@@ -51,4 +46,8 @@ function getRepeaterItemValues( rootId: ElementID, repeater: CompositeWidgetRepe
 	}
 
 	return getRepeaterItemIds( root, repeater ).map( ( id ) => ( { id } ) );
+}
+
+function haveSameIds( previous: RepeaterItemValue[], next: RepeaterItemValue[] ): boolean {
+	return previous.length === next.length && previous.every( ( item, index ) => item.id === next[ index ].id );
 }

@@ -5,6 +5,7 @@ import { Box, Stack, type SxProps, type Theme } from '@elementor/ui';
 import { type Editor } from '@tiptap/react';
 
 import { useBoundProp, usePropKeyContext } from '../bound-prop-context';
+import { useControlHeaderEnd } from '../components/control-header-end';
 import { ControlHeaderActions, useControlHeaderInjections } from '../components/control-header-location';
 import { ControlLabel } from '../components/control-label';
 import { InlineEditor } from '../components/inline-editor';
@@ -69,6 +70,7 @@ export const InlineEditingControl = createControl(
 		const content = value ?? extractInlineHtmlContent( rawValue );
 		const [ editor, setEditor ] = useState< Editor | null >( null );
 		const headerInjections = useControlHeaderInjections();
+		const headerEnd = useControlHeaderEnd();
 
 		const handleChange = useCallback(
 			( newValue: unknown ) => {
@@ -157,7 +159,7 @@ export const InlineEditingControl = createControl(
 		const hasThirdPartyHeaderActions =
 			Boolean( elementId ) && hasExternalControlHeaderInjections( headerInjections );
 
-		if ( ! label && ! promotion && ! hasThirdPartyHeaderActions ) {
+		if ( ! label && ! promotion && ! hasThirdPartyHeaderActions && ! headerEnd ) {
 			return editorField;
 		}
 

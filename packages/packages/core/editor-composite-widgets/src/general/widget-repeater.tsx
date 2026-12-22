@@ -7,10 +7,11 @@ import { Stack, TextField } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { type CompositeWidgetRepeater } from '../types';
-import { getRemovablePart } from './general-fields';
+import { getRemovablePart, isRemovablePart } from './general-fields';
 import { usePartEnabled } from './part-toggle';
 import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeaterItems } from './repeater-actions';
 import { type RepeaterItemValue, useRepeaterItems } from './use-repeater-items';
+import { useWidgetDefinition } from './use-widget-definition';
 import { useWidgetPartElements } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
 import { WidgetPartToggle } from './widget-part-toggle';
@@ -39,7 +40,10 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 	const min = repeater.min ?? DEFAULT_MIN_ITEMS;
 	const maxItemsMessage = getMaxItemsMessage( repeater, items.length );
 	const isAtMax = undefined !== maxItemsMessage;
-	const isContainerEnabled = usePartEnabled( rootId, repeater.container );
+	const definition = useWidgetDefinition( rootId );
+	const isContainerPresent = usePartEnabled( rootId, repeater.container );
+	const isContainerEnabled =
+		isContainerPresent || ! definition || ! isRemovablePart( definition, repeater.container );
 	const actionArgs = { rootId, repeater };
 
 	const setValues = (

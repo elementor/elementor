@@ -9,15 +9,19 @@ import {
 	type CompositeWidgetSectionField,
 } from '../types';
 import {
+	findListToggle,
 	getGeneralEntries,
 	getRemovablePart,
 	getSectionFields,
+	getSectionToggle,
 	isGroup,
+	isListToggleSection,
 	isPartField,
 	isRepeater,
 	isSection,
 	isSettingField,
 } from './general-fields';
+import { PartToggleSection } from './part-toggle-section';
 import { useWidgetDefinition } from './use-widget-definition';
 import { useWidgetPartElements, type WidgetPartElement } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
@@ -47,6 +51,10 @@ function WidgetGeneral( { rootId, definition }: WidgetGeneralProps ) {
 			<SectionsList>
 				{ getGeneralEntries( definition ).map( ( entry, index ) => {
 					if ( isSection( entry ) ) {
+						if ( isListToggleSection( definition, entry ) ) {
+							return null;
+						}
+
 						return (
 							<WidgetSection
 								key={ index }
@@ -58,7 +66,14 @@ function WidgetGeneral( { rootId, definition }: WidgetGeneralProps ) {
 					}
 
 					if ( isRepeater( entry ) ) {
-						return <WidgetRepeaterSection key={ index } rootId={ rootId } repeater={ entry } />;
+						return (
+							<WidgetRepeaterSection
+								key={ index }
+								rootId={ rootId }
+								repeater={ entry }
+								toggle={ findListToggle( definition, entry ) }
+							/>
+						);
 					}
 
 					return null;
@@ -84,6 +99,29 @@ function WidgetSection( { rootId, section, definition }: WidgetSectionProps ) {
 			.filter( isPartField )
 			.map( ( { target } ) => target.part )
 	);
+	const sectionToggle = getSectionToggle( section );
+
+	if ( sectionToggle ) {
+		return (
+			<PartToggleSection
+				parentId={ rootId }
+				part={ sectionToggle.part }
+				title={ section.section }
+				label={ sectionToggle.group.label }
+				hasContent={ sectionToggle.group.fields.length > 0 }
+			>
+				{ sectionToggle.group.fields.map( ( field, index ) => (
+					<WidgetSectionField
+						key={ index }
+						rootId={ rootId }
+						field={ field }
+						definition={ definition }
+						partElements={ partElements }
+					/>
+				) ) }
+			</PartToggleSection>
+		);
+	}
 
 	return (
 		<Section title={ section.section } defaultExpanded>
@@ -118,8 +156,19 @@ type WidgetFieldGroupProps = {
 };
 
 function WidgetFieldGroup( { rootId, group, definition, partElements }: WidgetFieldGroupProps ) {
+	const groupPart = getRemovablePart( group );
+	const [ onlyField ] = group.fields;
+
+	if ( groupPart && group.fields.length === 1 && ! getRemovablePart( onlyField ) ) {
+		return (
+			<WidgetPartToggle parentId={ rootId } part={ groupPart } label={ group.label } placement="field">
+				{ renderSectionField( { ...onlyField, label: group.label }, definition, partElements ) }
+			</WidgetPartToggle>
+		);
+	}
+
 	return (
-		<WidgetPartToggle parentId={ rootId } part={ getRemovablePart( group ) } label={ group.label }>
+		<WidgetPartToggle parentId={ rootId } part={ groupPart } label={ group.label }>
 			{ group.fields.map( ( field, index ) => (
 				<WidgetSectionField
 					key={ index }

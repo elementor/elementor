@@ -47,8 +47,12 @@ test.describe( 'Composite widget removable parts @atomic-widgets', () => {
 		await editor.v4Panel.openTab( 'general' );
 	};
 
-	const getIconSwitch = (): Locator => {
-		return editor.page.getByRole( 'checkbox', { name: 'Icon' } );
+	const getHideIconButton = (): Locator => {
+		return editor.page.getByRole( 'button', { name: 'Hide icon' } );
+	};
+
+	const getShowIconButton = (): Locator => {
+		return editor.page.getByRole( 'button', { name: 'Show icon' } );
 	};
 
 	const runUndo = async (): Promise<void> => {
@@ -78,7 +82,7 @@ test.describe( 'Composite widget removable parts @atomic-widgets', () => {
 		await context.close();
 	} );
 
-	test( 'Switching a part off removes it and switching it back on restores the same id and position', async () => {
+	test( 'Hiding a part removes it and showing it again restores the same id and position', async () => {
 		// Arrange
 		const rootId = await insertIconButton();
 		const initialParts = await getChildParts( rootId );
@@ -88,23 +92,19 @@ test.describe( 'Composite widget removable parts @atomic-widgets', () => {
 
 		await openGeneralTab( rootId );
 
-		const iconSwitch = getIconSwitch();
-
-		await expect( iconSwitch ).toBeChecked();
-
-		// Act: switch off
-		await iconSwitch.click();
+		// Act: hide
+		await getHideIconButton().click();
 
 		// Assert: removed from canvas and model
-		await expect( iconSwitch ).not.toBeChecked();
+		await expect( getShowIconButton() ).toBeVisible();
 		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 0 );
 		expect( ( await getChildParts( rootId ) ).map( ( { part } ) => part ) ).toEqual( [ LABEL_PART ] );
 
-		// Act: switch back on
-		await iconSwitch.click();
+		// Act: show again
+		await getShowIconButton().click();
 
 		// Assert: same id restored in template order
-		await expect( iconSwitch ).toBeChecked();
+		await expect( getHideIconButton() ).toBeVisible();
 		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 1 );
 
 		const restoredParts = await getChildParts( rootId );
@@ -120,14 +120,14 @@ test.describe( 'Composite widget removable parts @atomic-widgets', () => {
 
 		await openGeneralTab( rootId );
 
-		// Act: toggle off, then undo, then redo
-		await getIconSwitch().click();
+		// Act: hide, then undo, then redo
+		await getHideIconButton().click();
 		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 0 );
 
 		await runUndo();
 
 		// Assert: undo restores the original element
-		await expect( getIconSwitch() ).toBeChecked();
+		await expect( getHideIconButton() ).toBeVisible();
 		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 1 );
 		expect( ( await getChildParts( rootId ) ).find( ( { part } ) => part === REMOVABLE_PART )?.id ).toBe( originalIconBoxId );
 
@@ -135,17 +135,17 @@ test.describe( 'Composite widget removable parts @atomic-widgets', () => {
 		await runRedo();
 
 		// Assert
-		await expect( getIconSwitch() ).not.toBeChecked();
+		await expect( getShowIconButton() ).toBeVisible();
 		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 0 );
 	} );
 
-	test( 'A switched-off part survives moving the widget, deleting and undoing it, and reloading the tab', async () => {
+	test( 'A hidden part survives moving the widget, deleting and undoing it, and reloading the tab', async () => {
 		// Arrange
 		const rootId = await insertIconButton();
 		const originalIconBoxId = ( await getChildParts( rootId ) ).find( ( { part } ) => part === REMOVABLE_PART )?.id;
 
 		await openGeneralTab( rootId );
-		await getIconSwitch().click();
+		await getHideIconButton().click();
 		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 0 );
 
 		// Act: move widget into a new flexbox container
@@ -178,12 +178,33 @@ test.describe( 'Composite widget removable parts @atomic-widgets', () => {
 
 		await openGeneralTab( rootId );
 
-		await expect( getIconSwitch() ).not.toBeChecked();
-		await getIconSwitch().click();
+		await getShowIconButton().click();
 
 		// Assert: stashed part restored with its original id
-		await expect( getIconSwitch() ).toBeChecked();
+		await expect( getHideIconButton() ).toBeVisible();
 		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 1 );
 		expect( ( await getChildParts( rootId ) ).find( ( { part } ) => part === REMOVABLE_PART )?.id ).toBe( originalIconBoxId );
+	} );
+
+	test( 'The part button works from the keyboard', async () => {
+		// Arrange
+		const rootId = await insertIconButton();
+
+		await openGeneralTab( rootId );
+		await getHideIconButton().focus();
+
+		// Act
+		await editor.page.keyboard.press( 'Enter' );
+
+		// Assert
+		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 0 );
+		await expect( getShowIconButton() ).toBeFocused();
+
+		// Act
+		await editor.page.keyboard.press( 'Space' );
+
+		// Assert
+		await expect( getRoot( rootId ).locator( 'svg' ) ).toHaveCount( 1 );
+		await expect( getHideIconButton() ).toBeVisible();
 	} );
 } );

@@ -113,4 +113,49 @@ describe( 'Section', () => {
 		expect( screen.queryByText( 'Content' ) ).not.toBeInTheDocument();
 		expect( onRevealed ).toHaveBeenCalled();
 	} );
+
+	it( 'renders the header action beside the header, so clicking it does not toggle the section', () => {
+		// Arrange.
+		const onActionClick = jest.fn();
+		render(
+			<Section
+				title={ SECTION_TITLE }
+				headerAction={
+					<button type="button" onClick={ onActionClick }>
+						Hide
+					</button>
+				}
+			>
+				<span>Content</span>
+			</Section>
+		);
+		const header = screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } );
+		const action = screen.getByRole( 'button', { name: 'Hide' } );
+
+		// Act.
+		fireEvent.click( action );
+
+		// Assert.
+		expect( header ).not.toContainElement( action );
+		expect( onActionClick ).toHaveBeenCalledTimes( 1 );
+		expect( screen.queryByText( 'Content' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'keeps a section that is not collapsible closed and out of the tab order', () => {
+		// Arrange.
+		render(
+			<Section title={ SECTION_TITLE } defaultExpanded collapsible={ false }>
+				<span>Content</span>
+			</Section>
+		);
+		const header = screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } );
+
+		// Act.
+		fireEvent.click( header );
+
+		// Assert.
+		expect( header ).toHaveAttribute( 'tabindex', '-1' );
+		expect( header ).not.toHaveAttribute( 'aria-controls' );
+		expect( screen.queryByText( 'Content' ) ).not.toBeInTheDocument();
+	} );
 } );

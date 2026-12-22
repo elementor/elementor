@@ -15,6 +15,9 @@ type Props = PropsWithChildren< {
 	// Opens the section and scrolls it into view, then calls `onRevealed`.
 	reveal?: boolean;
 	onRevealed?: () => void;
+	headerAction?: ReactNode;
+	collapsible?: boolean;
+	muted?: boolean;
 } >;
 
 export function Section( {
@@ -27,6 +30,9 @@ export function Section( {
 	action,
 	reveal = false,
 	onRevealed,
+	headerAction,
+	collapsible = true,
+	muted = false,
 }: Props ) {
 	const [ isOpen, setIsOpen ] = useStateByElement( title, !! defaultExpanded );
 	const ref = useRef< HTMLElement >( null );
@@ -61,6 +67,10 @@ export function Section( {
 	}, [ reveal, isDisabled, isOpen, setIsOpen ] );
 
 	const handleClick = () => {
+		if ( ! collapsible ) {
+			return;
+		}
+
 		if ( isDisabled ) {
 			action?.onClick();
 		} else {
@@ -72,34 +82,44 @@ export function Section( {
 	const labelId = `label-${ id }`;
 	const contentId = `content-${ id }`;
 
-	return (
-		<>
-			<ListItemButton
-				ref={ labelRef }
-				id={ labelId }
-				aria-controls={ contentId }
-				aria-label={ `${ title } section` }
-				onClick={ handleClick }
-				sx={ { '&:hover': { backgroundColor: 'transparent' } } }
-			>
-				<Stack direction="row" alignItems="center" justifyItems="start" flexGrow={ 1 } gap={ 0.5 }>
-					<ListItemText
-						secondary={ title }
-						secondaryTypographyProps={ { color: 'text.primary', variant: 'caption', fontWeight: 'bold' } }
-						sx={ { flexGrow: 0, flexShrink: 1, marginInlineEnd: 1 } }
-					/>
-					{ getCollapsibleValue( titleEnd, isOpen ) }
-					{ titleActions && (
-						<Stack
-							direction="row"
-							alignItems="center"
-							onClick={ ( event: React.MouseEvent ) => event.stopPropagation() }
-						>
-							{ titleActions }
-						</Stack>
-					) }
-				</Stack>
-				{ action?.component }
+	const header = (
+		<ListItemButton
+			ref={ labelRef }
+			id={ labelId }
+			aria-controls={ collapsible ? contentId : undefined }
+			aria-label={ `${ title } section` }
+			onClick={ handleClick }
+			tabIndex={ collapsible ? undefined : -1 }
+			disableRipple={ ! collapsible }
+			sx={ {
+				'&:hover': { backgroundColor: 'transparent' },
+				...( ! collapsible && { cursor: 'default' } ),
+				...( headerAction && { flexGrow: 1, paddingInlineEnd: 1 } ),
+			} }
+		>
+			<Stack direction="row" alignItems="center" justifyItems="start" flexGrow={ 1 } gap={ 0.5 }>
+				<ListItemText
+					secondary={ title }
+					secondaryTypographyProps={ {
+						color: muted ? 'text.tertiary' : 'text.primary',
+						variant: 'caption',
+						fontWeight: 'bold',
+					} }
+					sx={ { flexGrow: 0, flexShrink: 1, marginInlineEnd: 1 } }
+				/>
+				{ getCollapsibleValue( titleEnd, isOpen ) }
+				{ titleActions && (
+					<Stack
+						direction="row"
+						alignItems="center"
+						onClick={ ( event: React.MouseEvent ) => event.stopPropagation() }
+					>
+						{ titleActions }
+					</Stack>
+				) }
+			</Stack>
+			{ action?.component }
+			{ collapsible && (
 				<CollapseIcon
 					open={ isOpen }
 					color="secondary"
@@ -107,11 +127,24 @@ export function Section( {
 					disabled={ isDisabled }
 					sx={ { ml: 1 } }
 				/>
-			</ListItemButton>
+			) }
+		</ListItemButton>
+	);
+
+	return (
+		<>
+			{ headerAction ? (
+				<Stack direction="row" alignItems="center" sx={ { paddingInlineEnd: 2 } }>
+					{ header }
+					{ headerAction }
+				</Stack>
+			) : (
+				header
+			) }
 			<Collapse
 				id={ contentId }
 				aria-labelledby={ labelId }
-				in={ isOpen }
+				in={ collapsible && isOpen }
 				timeout="auto"
 				unmountOnExit={ unmountOnExit }
 			>
