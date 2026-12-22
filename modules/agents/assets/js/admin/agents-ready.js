@@ -31,6 +31,7 @@ const mountScanner = ( rootElement, config, isRTL ) => {
 			siteDomain={ scannerConfig.siteDomain || window.location.hostname }
 			agentAccessUrl={ scannerConfig.agentAccessUrl || '' }
 			seoPluginSearchUrl={ scannerConfig.seoPluginSearchUrl || '' }
+			isStore={ !! scannerConfig.isStore }
 			lastReport={ scannerConfig.lastReport || null }
 			retryAt={ scannerConfig.retryAt || null }
 			llmsConfig={ config.llms }

@@ -15,6 +15,9 @@ export const FIX_WITH_PREFERENCE = 'preference';
 export const FIX_WITH_LINK = 'link';
 export const FIX_WITH_SEO = 'seo';
 export const FIX_WITH_MANUAL = 'manual';
+export const FIX_WITH_INFO = 'info';
+
+export const isInformationalCheck = ( check ) => FIX_WITH_INFO === check?.fixWith;
 
 export const isPromptBasedFix = ( check ) => FIX_WITH_ANGIE === check?.fixWith && Boolean( check?.fixPrompt );
 
@@ -69,6 +72,10 @@ export const RESULTLESS_CHECK_STATUSES = [ CHECK_STATUS_NOT_APPLICABLE, CHECK_ST
 
 const normalizeCheckStatus = ( status ) => ( 'string' === typeof status ? status.toLowerCase() : '' );
 
+export const normalizeCheckId = ( checkId ) => ( 'string' === typeof checkId ? checkId.trim().toLowerCase() : '' );
+
+export const isNeutralCheck = ( check ) => CHECK_STATUS_NEUTRAL === normalizeCheckStatus( check?.status );
+
 export const getCheckStatusDotColor = ( status ) => {
 	const normalized = normalizeCheckStatus( status );
 
@@ -78,6 +85,10 @@ export const getCheckStatusDotColor = ( status ) => {
 
 	if ( CHECK_STATUS_PASS === normalized ) {
 		return 'success.light';
+	}
+
+	if ( CHECK_STATUS_NEUTRAL === normalized ) {
+		return 'text.disabled';
 	}
 
 	return 'error.light';
@@ -96,6 +107,10 @@ export const getCheckStatusLabel = ( status ) => {
 
 	if ( CHECK_STATUS_FAIL === normalized ) {
 		return __( 'Fail', 'elementor' );
+	}
+
+	if ( CHECK_STATUS_NEUTRAL === normalized ) {
+		return __( 'Info', 'elementor' );
 	}
 
 	return '';
