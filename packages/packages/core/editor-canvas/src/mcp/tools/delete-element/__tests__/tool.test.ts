@@ -28,6 +28,7 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 
 type ToolConfig = {
 	name: string;
+	isDestructive?: boolean;
 	handler: ( input: { elementIds: string[] } ) => Promise< { deletedIds: string[] } >;
 };
 
@@ -74,6 +75,11 @@ describe( 'delete-element tool', () => {
 		jest.clearAllMocks();
 		jest.mocked( deleteElement ).mockReset();
 		lastUndoable = null;
+	} );
+
+	it( 'registers the tool with isDestructive set to true', () => {
+		// Act & Assert.
+		expect( captureTool().isDestructive ).toBe( true );
 	} );
 
 	it( 'deletes a single V4 element and restores it on undo', async () => {

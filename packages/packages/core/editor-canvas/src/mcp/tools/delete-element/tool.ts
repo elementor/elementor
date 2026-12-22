@@ -23,6 +23,7 @@ export const initDeleteElementTool = ( reg: MCPRegistryEntry ) => {
 		description:
 			'Delete one or more existing elements (V3 or V4) from the currently open Elementor document. ' +
 			'All deletions are grouped into a single undoable editor history entry.',
+		isDestructive: true,
 		schema: {
 			elementIds: z
 				.array( z.string().min( 1 ) )
