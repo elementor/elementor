@@ -308,11 +308,10 @@ class Carousel_Builder {
 	}
 
 	/**
-	 * The CSS builder writes hover, focus and active; the current dot is the atomic `selected` state, so its
-	 * variant is built as a plain desktop one and moved to that state.
-	 */
-	/**
 	 * Adds `$declarations` as the node's `selected` state (the current dot, the open tab).
+	 *
+	 * The CSS builder writes hover, focus and active; `selected` is not one of them, so the variant is built as a
+	 * plain desktop one and moved to that state.
 	 */
 	public static function add_selected_variant( Conversion_Context $context, array &$dot, string $declarations ): void {
 		$probe = $context->make_node( 'e-carousel-dot', [], $declarations );
