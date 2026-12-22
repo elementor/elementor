@@ -41,6 +41,7 @@ use Elementor\Modules\Agents\Classes\Scanner_Report_Store;
 use Elementor\Modules\Agents\Classes\Scanner_Orchestrator;
 use Elementor\Modules\Agents\Classes\Scanner_Rest_Api;
 use Elementor\Modules\Agents\Classes\Score_Tiers;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Self_Check;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Status;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
@@ -208,6 +209,11 @@ class Module extends BaseModule {
 
 		add_action( 'added_option', [ $this, 'on_site_identity_option_change' ] );
 		add_action( 'updated_option', [ $this, 'on_site_identity_option_change' ] );
+
+		foreach ( Poppy_Json::ORGANIZATION_NAME_OPTIONS as $option ) {
+			add_action( "add_option_{$option}", [ $this, 'on_poppy_organization_option_change' ] );
+			add_action( "update_option_{$option}", [ $this, 'on_poppy_organization_option_change' ] );
+		}
 
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_LLMS_TXT ) ) {
 			add_action( 'template_redirect', [ $this, 'maybe_serve_llms_txt' ], 1 );
@@ -1026,6 +1032,12 @@ class Module extends BaseModule {
 		}
 	}
 
+	public function on_poppy_organization_option_change(): void {
+		if ( isset( $this->well_known_router ) ) {
+			$this->well_known_router->flush_all_caches();
+		}
+	}
+
 	/**
 	 * Flush well-known endpoint caches when SEO plugin options change.
 	 */
@@ -1392,7 +1404,8 @@ class Module extends BaseModule {
 	}
 
 	private function register_poppy(): void {
-		$poppy_json = new Poppy_Json( $this->settings, $this );
+		$issuer_guard = new Poppy_Issuer_Guard();
+		$poppy_json   = new Poppy_Json( $this->settings, $this, $issuer_guard );
 
 		$this->register_well_known_endpoint( $poppy_json );
 

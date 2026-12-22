@@ -3,6 +3,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Self_Check;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Status;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Poppy_Json;
@@ -25,17 +26,33 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 		Module::reset_physical_file_cache();
 
 		delete_option( Agent_Ready_Settings::OPTION );
+		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
 
 		$this->set_site_address( self::HTTPS_HOME );
 
 		$this->settings = new Agent_Ready_Settings( new Content_Generator( new Prompt_Injection_Sanitizer() ) );
 		$this->settings->ensure_option_exists();
 		$this->settings->activate();
-		$this->poppy_json = new Poppy_Json( $this->settings, new Module() );
+
+		$issuer_guard = new Poppy_Issuer_Guard( static function () {
+			return [
+				'headers'  => [],
+				'body'     => '',
+				'response' => [
+					'code'    => 404,
+					'message' => 'Not Found',
+				],
+				'cookies'  => [],
+				'filename' => null,
+			];
+		} );
+
+		$this->poppy_json = new Poppy_Json( $this->settings, new Module(), $issuer_guard );
 	}
 
 	public function tearDown(): void {
 		delete_option( Agent_Ready_Settings::OPTION );
+		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
 
 		parent::tearDown();
 	}
@@ -154,6 +171,36 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertSame( Poppy_Status::STATE_UNKNOWN, $status['state'] );
+	}
+
+	public function test_resolve__oauth_conflict_message_mentions_sign_in_settings() {
+		// Arrange
+		$issuer_guard = new Poppy_Issuer_Guard( static function () {
+			return [
+				'headers'  => [],
+				'body'     => wp_json_encode( [
+					'resource'              => 'https://example.org/wp-json/mcp',
+					'authorization_servers' => [ 'https://example.org' ],
+				] ),
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'cookies'  => [],
+				'filename' => null,
+			];
+		} );
+		$this->poppy_json = new Poppy_Json( $this->settings, new Module(), $issuer_guard );
+		$this->turn_poppy_on();
+
+		// Act
+		$status = $this->create_status( Poppy_Self_Check::RESULT_OK )->resolve();
+
+		// Assert
+		$this->assertSame( Poppy_Status::STATE_ERROR, $status['state'] );
+		$this->assertSame( Poppy_Json::REASON_OAUTH_CONFLICT, $status['reason'] );
+		$this->assertStringContainsString( 'sign-in settings', $status['message'] );
+		$this->assertStringContainsString( 'doesn’t answer', $status['message'] );
 	}
 
 	public function provide_self_check_errors(): array {

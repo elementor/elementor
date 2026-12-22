@@ -4,6 +4,7 @@ namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Components\Discovery\Openapi_Spec;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard;
 use Elementor\Modules\Agents\Module;
 use WpOrg\Requests\IdnaEncoder;
 
@@ -38,17 +39,43 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 
 	const OPENAPI_API_TYPE = 'openapi';
 
-	const OPENAPI_DESCRIPTION = 'Read-only public content: pages, posts and site search';
+	const SITE_ICON_SIZE = 512;
 
 	const MAX_ORGANIZATION_NAME_LENGTH = 100;
+
+	const MAX_DOCUMENT_BYTES = 102400;
+
+	const CACHE_TTL_SECONDS = 300;
+
+	const YOAST_TITLES_OPTION = 'wpseo_titles';
+
+	const RANK_MATH_TITLES_OPTION = 'rank-math-options-titles';
+
+	const SURERANK_SETTINGS_OPTION = 'surerank_settings';
+
+	const SURERANK_ONBOARDING_OPTION = 'surerank_settings_onboarding';
+
+	/**
+	 * WP options that feed organization.name from SEO plugins.
+	 * Changes must flush the poppy.json cache.
+	 */
+	const ORGANIZATION_NAME_OPTIONS = [
+		self::YOAST_TITLES_OPTION,
+		self::RANK_MATH_TITLES_OPTION,
+		self::SURERANK_SETTINGS_OPTION,
+		self::SURERANK_ONBOARDING_OPTION,
+	];
 
 	private Agent_Ready_Settings $settings;
 
 	private Module $module;
 
-	public function __construct( Agent_Ready_Settings $settings, Module $module ) {
-		$this->settings = $settings;
-		$this->module   = $module;
+	private Poppy_Issuer_Guard $issuer_guard;
+
+	public function __construct( Agent_Ready_Settings $settings, Module $module, ?Poppy_Issuer_Guard $issuer_guard = null ) {
+		$this->settings     = $settings;
+		$this->module       = $module;
+		$this->issuer_guard = $issuer_guard ?? new Poppy_Issuer_Guard();
 	}
 
 	public function get_id(): string {
@@ -59,12 +86,28 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		return self::SLUG;
 	}
 
+	protected function get_cache_ttl(): int {
+		return self::CACHE_TTL_SECONDS;
+	}
+
+	public function flush_cache(): void {
+		parent::flush_cache();
+		$this->issuer_guard->flush_cache();
+	}
+
 	public function is_enabled(): bool {
 		return $this->settings->is_poppy_enabled();
 	}
 
 	public function is_applicable(): bool {
-		return null === $this->get_blocking_reason();
+		$applicable = null === $this->get_blocking_reason();
+
+		/**
+		 * Filter whether poppy.json is applicable for this site.
+		 *
+		 * @param bool $applicable Whether poppy.json can be published.
+		 */
+		return (bool) apply_filters( 'elementor/agents/poppy/is_applicable', $applicable );
 	}
 
 	public function get_blocking_reason(): ?string {
@@ -80,7 +123,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 			return self::REASON_NOT_HTTPS;
 		}
 
-		if ( $this->has_published_protected_resource() ) {
+		if ( Poppy_Issuer_Guard::RESULT_CONFLICT === $this->issuer_guard->evaluate( $this->get_domain() ) ) {
 			return self::REASON_OAUTH_CONFLICT;
 		}
 
@@ -94,21 +137,95 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 			'web'              => new \stdClass(),
 		];
 
+		/**
+		 * Filter the organization object in poppy.json.
+		 *
+		 * @param array $organization Organization fields.
+		 */
+		$document['organization'] = (array) apply_filters( 'elementor/agents/poppy/organization', $document['organization'] );
+
+		/**
+		 * Filter the web object in poppy.json.
+		 *
+		 * @param object $web Web discovery object.
+		 */
+		$document['web'] = apply_filters( 'elementor/agents/poppy/web', $document['web'] );
+
 		$apis = $this->build_apis();
+
+		/**
+		 * Filter the apis array in poppy.json. Empty arrays are omitted.
+		 *
+		 * @param array $apis API descriptors.
+		 */
+		$apis = (array) apply_filters( 'elementor/agents/poppy/apis', $apis );
 
 		if ( ! empty( $apis ) ) {
 			$document['apis'] = $apis;
 		}
 
-		return $document;
+		/**
+		 * Filter the agent object in poppy.json. Empty values are omitted.
+		 *
+		 * @param array|null $agent Agent descriptor.
+		 */
+		$agent = apply_filters( 'elementor/agents/poppy/agent', null );
+
+		if ( ! empty( $agent ) ) {
+			$document['agent'] = $agent;
+		}
+
+		$auth = $this->build_auth();
+
+		/**
+		 * Filter the auth object in poppy.json. Empty values are omitted.
+		 *
+		 * @param array|null $auth Auth descriptor.
+		 */
+		$auth = apply_filters( 'elementor/agents/poppy/auth', $auth );
+
+		if ( ! empty( $auth ) ) {
+			$document['auth'] = $auth;
+		}
+
+		/**
+		 * Filter the tasks object in poppy.json. Empty values are omitted.
+		 *
+		 * @param array|null $tasks Tasks descriptor.
+		 */
+		$tasks = apply_filters( 'elementor/agents/poppy/tasks', null );
+
+		if ( ! empty( $tasks ) ) {
+			$document['tasks'] = $tasks;
+		}
+
+		/**
+		 * Filter the extensions object in poppy.json. Empty values are omitted.
+		 *
+		 * @param array|null $extensions Extensions descriptor.
+		 */
+		$extensions = apply_filters( 'elementor/agents/poppy/extensions', null );
+
+		if ( ! empty( $extensions ) ) {
+			$document['extensions'] = $extensions;
+		}
+
+		/**
+		 * Filter the full poppy.json document before size enforcement.
+		 *
+		 * @param array $document The discovery document.
+		 */
+		$document = (array) apply_filters( 'elementor/agents/poppy/document', $document );
+
+		return $this->enforce_size_limit( $document );
 	}
 
 	private function build_organization(): array {
 		$domain = $this->get_domain();
-		$name   = mb_substr( trim( $this->sanitize( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ) ), 0, self::MAX_ORGANIZATION_NAME_LENGTH );
+		$name   = $this->resolve_organization_name( $domain );
 
 		$organization = [
-			'name'   => '' !== $name ? $name : $domain,
+			'name'   => $name,
 			'domain' => $domain,
 		];
 
@@ -121,6 +238,126 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		return $organization;
 	}
 
+	private function resolve_organization_name( string $domain ): string {
+		$seo_name = $this->get_seo_organization_name();
+
+		if ( '' !== $seo_name ) {
+			return $seo_name;
+		}
+
+		$blog_name = mb_substr( trim( $this->sanitize( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ) ), 0, self::MAX_ORGANIZATION_NAME_LENGTH );
+
+		return '' !== $blog_name ? $blog_name : $domain;
+	}
+
+	private function get_seo_organization_name(): string {
+		$yoast = $this->get_yoast_organization_name();
+
+		if ( '' !== $yoast ) {
+			return $yoast;
+		}
+
+		$rank_math = $this->get_rank_math_organization_name();
+
+		if ( '' !== $rank_math ) {
+			return $rank_math;
+		}
+
+		return $this->get_surerank_organization_name();
+	}
+
+	private function get_yoast_organization_name(): string {
+		$titles = get_option( self::YOAST_TITLES_OPTION, [] );
+
+		if ( ! is_array( $titles ) ) {
+			return '';
+		}
+
+		if ( 'company' !== ( $titles['company_or_person'] ?? '' ) ) {
+			return '';
+		}
+
+		return $this->normalize_organization_name( (string) ( $titles['company_name'] ?? '' ) );
+	}
+
+	private function get_rank_math_organization_name(): string {
+		$titles = get_option( self::RANK_MATH_TITLES_OPTION, [] );
+
+		if ( ! is_array( $titles ) ) {
+			return '';
+		}
+
+		if ( 'company' !== ( $titles['knowledgegraph_type'] ?? '' ) ) {
+			return '';
+		}
+
+		return $this->normalize_organization_name( (string) ( $titles['knowledgegraph_name'] ?? '' ) );
+	}
+
+	private function get_surerank_organization_name(): string {
+		if ( ! $this->surerank_represents_organization() ) {
+			return '';
+		}
+
+		$settings = get_option( self::SURERANK_SETTINGS_OPTION, [] );
+
+		if ( is_array( $settings ) && isset( $settings['schemas'] ) && is_array( $settings['schemas'] ) ) {
+			foreach ( $settings['schemas'] as $schema ) {
+				if ( ! is_array( $schema ) || 'Organization' !== ( $schema['type'] ?? '' ) ) {
+					continue;
+				}
+
+				$fields = $schema['fields'] ?? [];
+
+				if ( ! is_array( $fields ) ) {
+					continue;
+				}
+
+				$name = $this->normalize_organization_name( (string) ( $fields['name'] ?? '' ) );
+
+				if ( '' !== $name && ! $this->is_surerank_placeholder_name( $name ) ) {
+					return $name;
+				}
+			}
+		}
+
+		$onboarding = get_option( self::SURERANK_ONBOARDING_OPTION, [] );
+
+		if ( ! is_array( $onboarding ) ) {
+			return '';
+		}
+
+		return $this->normalize_organization_name( (string) ( $onboarding['website_name'] ?? '' ) );
+	}
+
+	private function surerank_represents_organization(): bool {
+		$onboarding = get_option( self::SURERANK_ONBOARDING_OPTION, [] );
+
+		if ( ! is_array( $onboarding ) || [] === $onboarding ) {
+			$settings = get_option( self::SURERANK_SETTINGS_OPTION, [] );
+
+			return is_array( $settings ) && isset( $settings['schemas'] ) && is_array( $settings['schemas'] );
+		}
+
+		if ( isset( $onboarding['person_or_organization'] ) ) {
+			return 'organization' === $onboarding['person_or_organization'];
+		}
+
+		if ( isset( $onboarding['website_type'] ) ) {
+			return ! in_array( $onboarding['website_type'], [ 'blog', 'personal' ], true );
+		}
+
+		return true;
+	}
+
+	private function is_surerank_placeholder_name( string $name ): bool {
+		return false !== strpos( $name, '%' );
+	}
+
+	private function normalize_organization_name( string $name ): string {
+		return mb_substr( trim( $this->sanitize( wp_specialchars_decode( $name, ENT_QUOTES ) ) ), 0, self::MAX_ORGANIZATION_NAME_LENGTH );
+	}
+
 	private function build_apis(): array {
 		$openapi = $this->module->get_component( 'openapi_spec' );
 
@@ -128,13 +365,30 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 			return [];
 		}
 
+		$description = $openapi->get_poppy_description();
+
+		if ( '' === $description ) {
+			return [];
+		}
+
 		return [
 			[
 				'type'        => self::OPENAPI_API_TYPE,
 				'url'         => trailingslashit( home_url() ) . Openapi_Spec::ENDPOINT_SLUG,
-				'description' => self::OPENAPI_DESCRIPTION,
+				'description' => $description,
 			],
 		];
+	}
+
+	/**
+	 * @return array{disabled: true}|null
+	 */
+	private function build_auth(): ?array {
+		if ( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED !== $this->issuer_guard->evaluate( $this->get_domain() ) ) {
+			return null;
+		}
+
+		return [ 'disabled' => true ];
 	}
 
 	private function get_domain(): string {
@@ -157,7 +411,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	}
 
 	private function get_logo_uri(): string {
-		$logo_uri = get_site_icon_url();
+		$logo_uri = get_site_icon_url( self::SITE_ICON_SIZE );
 
 		if ( '' === $logo_uri ) {
 			$logo_uri = (string) wp_get_attachment_image_url( (int) get_theme_mod( 'custom_logo' ), 'full' );
@@ -178,9 +432,33 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		return '' !== trim( $path, '/' );
 	}
 
-	private function has_published_protected_resource(): bool {
-		$protected_resource = $this->module->get_component( 'oauth_protected_resource' );
+	private function enforce_size_limit( array $document ): array {
+		if ( ! $this->exceeds_size_limit( $document ) ) {
+			return $document;
+		}
 
-		return $protected_resource instanceof Abstract_Well_Known_Endpoint && $protected_resource->is_applicable();
+		foreach ( [ 'extensions', 'tasks', 'agent', 'auth', 'apis' ] as $optional_key ) {
+			if ( ! isset( $document[ $optional_key ] ) ) {
+				continue;
+			}
+
+			unset( $document[ $optional_key ] );
+
+			if ( ! $this->exceeds_size_limit( $document ) ) {
+				return $document;
+			}
+		}
+
+		if ( isset( $document['organization']['logo_uri'] ) ) {
+			unset( $document['organization']['logo_uri'] );
+		}
+
+		return $document;
+	}
+
+	private function exceeds_size_limit( array $document ): bool {
+		$encoded = wp_json_encode( $document );
+
+		return false === $encoded || strlen( $encoded ) > self::MAX_DOCUMENT_BYTES;
 	}
 }

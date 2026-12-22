@@ -116,7 +116,7 @@ class Poppy_Status {
 			Poppy_Json::REASON_OWN_FILE                 => __( 'Your site already has its own poppy.json, so we left it as is.', 'elementor' ),
 			Poppy_Json::REASON_SUBDIRECTORY_INSTALL     => __( 'Poppy needs your site at the root of its domain (like example.com, not example.com/shop).', 'elementor' ),
 			Poppy_Json::REASON_NOT_HTTPS                => __( 'Poppy requires HTTPS. Switch your site address to https to publish this file.', 'elementor' ),
-			Poppy_Json::REASON_OAUTH_CONFLICT           => __( 'We couldn’t publish your Poppy file because Elementor MCP publishes sign-in details that Poppy can’t use yet. Turn off Elementor MCP for now, or contact support.', 'elementor' ),
+			Poppy_Json::REASON_OAUTH_CONFLICT           => __( 'We couldn’t publish your Poppy file because your site’s sign-in settings point to a sign-in server that doesn’t answer. Check other sign-in or security plugins, or contact support.', 'elementor' ),
 			Poppy_Self_Check::RESULT_REDIRECTED         => __( 'The file URL redirects somewhere else. Poppy needs it to answer directly.', 'elementor' ),
 			Poppy_Self_Check::RESULT_CACHE_SERVING_HTML => __( 'A cache or security plugin is returning a web page at this URL instead of the file. Clear it or exclude /.well-known/poppy.json.', 'elementor' ),
 			Poppy_Self_Check::RESULT_STALE_CACHE        => __( 'A cache is serving an outdated version of the file. Clear your site cache.', 'elementor' ),
