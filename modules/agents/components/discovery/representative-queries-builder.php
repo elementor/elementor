@@ -247,7 +247,7 @@ class Representative_Queries_Builder {
 	}
 
 	private function is_safe( string $text ): bool {
-		return ! $this->sanitizer->contains_injection( $text, Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
+		return ! $this->sanitizer->contains_injection( $text );
 	}
 
 	/**

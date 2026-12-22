@@ -190,7 +190,7 @@ class Agent_Skills extends Abstract_Well_Known_Endpoint {
 			return null;
 		}
 
-		if ( $sanitizer->contains_injection( $skill['description'], Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT ) ) {
+		if ( $sanitizer->contains_injection( $skill['description'] ) ) {
 			return null;
 		}
 

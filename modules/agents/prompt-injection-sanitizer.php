@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * that look like instructions aimed at an AI system, so the output stays
  * informative but not actionable as a prompt-injection vector.
  *
- * Callers pass a channel context (`llms.txt`, `md`, or `webmcp`). Sites can
+ * Callers pass a channel context (`llms.txt` or `webmcp`). Sites can
  * disable the prompt-injection pattern pass per channel with:
  *
  *     add_filter( 'elementor/agents/prompt_injection_sanitizer/webmcp', '__return_false' );
@@ -25,8 +25,6 @@ class Prompt_Injection_Sanitizer {
 
 	public const CONTEXT_LLMS_TXT = 'llms.txt';
 
-	public const CONTEXT_MD = 'md';
-
 	public const CONTEXT_WEBMCP = 'webmcp';
 
 	/**
@@ -34,7 +32,6 @@ class Prompt_Injection_Sanitizer {
 	 */
 	private const ALLOWED_CONTEXTS = [
 		self::CONTEXT_LLMS_TXT,
-		self::CONTEXT_MD,
 		self::CONTEXT_WEBMCP,
 	];
 
@@ -92,8 +89,8 @@ class Prompt_Injection_Sanitizer {
 	 * silently rewriting the text.
 	 *
 	 * @param string $text    Raw excerpt, description, or page markdown.
-	 * @param string $context One of {@see CONTEXT_LLMS_TXT}, {@see CONTEXT_MD},
-	 *                        {@see CONTEXT_WEBMCP}, or empty for unconditional run.
+	 * @param string $context One of {@see CONTEXT_LLMS_TXT}, {@see CONTEXT_WEBMCP},
+	 *                        or empty for unconditional run.
 	 * @return string Sanitized text safe to expose to an AI consumer.
 	 */
 	public function sanitize( string $text, string $context = '' ): string {
@@ -144,8 +141,8 @@ class Prompt_Injection_Sanitizer {
 	 * and split markup like `Ign<b></b>ore previous instructions` are caught.
 	 *
 	 * @param string $text    Candidate text.
-	 * @param string $context One of {@see CONTEXT_LLMS_TXT}, {@see CONTEXT_MD},
-	 *                        {@see CONTEXT_WEBMCP}, or empty for unconditional run.
+	 * @param string $context One of {@see CONTEXT_LLMS_TXT}, {@see CONTEXT_WEBMCP},
+	 *                        or empty for unconditional run.
 	 * @return bool True when any pattern matches.
 	 */
 	public function contains_injection( string $text, string $context = '' ): bool {

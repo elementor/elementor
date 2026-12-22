@@ -16,7 +16,6 @@ class Test_Prompt_Injection_Sanitizer extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		remove_all_filters( 'elementor/agents/prompt_injection_sanitizer/' . Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
-		remove_all_filters( 'elementor/agents/prompt_injection_sanitizer/' . Prompt_Injection_Sanitizer::CONTEXT_MD );
 		remove_all_filters( 'elementor/agents/prompt_injection_sanitizer/' . Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
 		parent::tearDown();
 	}
@@ -155,7 +154,6 @@ class Test_Prompt_Injection_Sanitizer extends Elementor_Test_Base {
 		$other_contexts = array_values( array_diff(
 			[
 				Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT,
-				Prompt_Injection_Sanitizer::CONTEXT_MD,
 				Prompt_Injection_Sanitizer::CONTEXT_WEBMCP,
 			],
 			[ $context ]
@@ -193,7 +191,6 @@ class Test_Prompt_Injection_Sanitizer extends Elementor_Test_Base {
 	public function provider_contexts(): array {
 		return [
 			'llms.txt' => [ Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT ],
-			'md' => [ Prompt_Injection_Sanitizer::CONTEXT_MD ],
 			'webmcp' => [ Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ],
 		];
 	}
