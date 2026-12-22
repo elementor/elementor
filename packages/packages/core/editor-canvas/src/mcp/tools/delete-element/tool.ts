@@ -69,9 +69,7 @@ export const initDeleteElementTool = ( reg: MCPRegistryEntry ) => {
 			const { removedElements } = removeElements( {
 				elementIds: targetIds,
 				title:
-					targetIds.length === 1
-						? __( 'Delete element', 'elementor' )
-						: __( 'Delete elements', 'elementor' ),
+					targetIds.length === 1 ? __( 'Delete element', 'elementor' ) : __( 'Delete elements', 'elementor' ),
 			} );
 
 			return {
