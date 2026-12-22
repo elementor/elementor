@@ -48,14 +48,14 @@ export const initGetPageStructureTool = ( reg: MCPRegistryEntry ) => {
 				),
 		},
 		handler: async ( { postId, elementId, includeContent } ) => {
-			const currentDocumentId = getCurrentDocument()?.id;
-			const resolvedPostId = postId ?? currentDocumentId;
+			const currentPostId = getCurrentDocument()?.id;
+			const resolvedPostId = postId ?? currentPostId;
 
 			if ( ! resolvedPostId ) {
 				throw new Error( 'No post ID provided and no active document found.' );
 			}
 
-			const documentContainer = resolvedPostId === currentDocumentId ? getCurrentDocumentContainer() : null;
+			const documentContainer = resolvedPostId === currentPostId ? getCurrentDocumentContainer() : null;
 
 			try {
 				const { data } = await httpService().post< HttpResponse< GetPageStructureResponse > >( MCP_PROXY_URL, {

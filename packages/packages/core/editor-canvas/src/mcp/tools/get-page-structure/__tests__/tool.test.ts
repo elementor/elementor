@@ -21,43 +21,27 @@ type ToolConfig = {
 	handler: ( input: Record< string, unknown > ) => Promise< Record< string, unknown > >;
 };
 
-const CURRENT_POST_ID = 42;
+const CURRENT_POST_ID = 12;
 const OTHER_POST_ID = 99;
-const LIVE_ELEMENTS = [
+const LIVE_TREE = [
 	{
-		id: 'unsaved-v4',
-		elType: 'e-div-block',
-		settings: {},
+		id: 'entry1',
+		elType: 'e-menu-entry',
+		settings: { submenu: { $$type: 'boolean', value: true } },
 		elements: [
-			{
-				id: 'unsaved-heading',
-				elType: 'widget',
-				widgetType: 'e-heading',
-				settings: {},
-				elements: [],
-			},
-		],
-	},
-	{
-		id: 'unsaved-v3',
-		elType: 'container',
-		settings: {},
-		elements: [
-			{
-				id: 'unsaved-v3-widget',
-				elType: 'widget',
-				widgetType: 'heading',
-				settings: { title: 'Unsaved V3 Heading' },
-				elements: [],
-			},
+			{ id: 'item1', elType: 'e-menu-item', elements: [] },
+			{ id: 'trig1', elType: 'e-menu-submenu-trigger', elements: [] },
+			{ id: 'sub1', elType: 'e-menu-submenu', elements: [] },
 		],
 	},
 ];
 
+const toJsonMock = jest.fn( () => LIVE_TREE );
+
 const documentContainer = {
 	id: 'document',
 	model: {
-		get: () => ( { toJSON: () => LIVE_ELEMENTS } ),
+		get: () => ( { toJSON: toJsonMock } ),
 	},
 };
 
@@ -68,7 +52,7 @@ const captureTool = (): ToolConfig => {
 	return addTool.mock.calls[ 0 ][ 0 ] as ToolConfig;
 };
 
-const givenServerResponse = ( elements: Array< Record< string, unknown > > ) => {
+const givenServerResponse = ( elements: unknown[] ) => {
 	const post = jest.fn().mockResolvedValue( { data: { data: { elements } } } );
 	jest.mocked( httpService ).mockReturnValue( { post } as never );
 
@@ -82,73 +66,84 @@ describe( 'get-page-structure tool', () => {
 		jest.mocked( getCurrentDocumentContainer ).mockReturnValue( documentContainer as never );
 	} );
 
-	it( 'sends live serialized document elements when postId is omitted', async () => {
-		// Arrange
-		const serverElements = [ { id: 'unsaved-v4', elType: 'e-div-block' } ];
-		const post = givenServerResponse( serverElements );
+	it( 'sends live document_elements when reading the currently open document', async () => {
+		// Arrange.
+		const post = givenServerResponse( LIVE_TREE );
 
-		// Act
-		const result = await captureTool().handler( {} );
+		// Act.
+		const result = await captureTool().handler( { elementId: 'entry1', includeContent: true } );
 
-		// Assert
+		// Assert.
+		expect( toJsonMock ).toHaveBeenCalledWith( {
+			remove: [ 'default', 'editSettings', 'defaultEditSettings' ],
+		} );
 		expect( post ).toHaveBeenCalledWith( 'elementor/v1/mcp-proxy', {
 			tool: 'get-page-structure',
 			input: {
 				post_id: CURRENT_POST_ID,
-				document_elements: LIVE_ELEMENTS,
-			},
-		} );
-		expect( result ).toEqual( { elements: serverElements } );
-	} );
-
-	it( 'sends live serialized document elements when postId matches the currently open document', async () => {
-		// Arrange
-		const serverElements = [ { id: 'unsaved-heading', elType: 'widget', widgetType: 'e-heading' } ];
-		const post = givenServerResponse( serverElements );
-
-		// Act
-		const result = await captureTool().handler( {
-			postId: CURRENT_POST_ID,
-			elementId: 'unsaved-heading',
-			includeContent: true,
-		} );
-
-		// Assert
-		expect( post ).toHaveBeenCalledWith( 'elementor/v1/mcp-proxy', {
-			tool: 'get-page-structure',
-			input: {
-				post_id: CURRENT_POST_ID,
-				element_id: 'unsaved-heading',
+				element_id: 'entry1',
 				include_content: true,
-				document_elements: LIVE_ELEMENTS,
+				document_elements: LIVE_TREE,
 			},
 		} );
-		expect( result ).toEqual( { elements: serverElements } );
+		expect( result ).toEqual( { elements: LIVE_TREE } );
 	} );
 
-	it( 'does not send document_elements when querying a different postId', async () => {
-		// Arrange
-		const serverElements = [ { id: 'other-el', elType: 'container' } ];
-		const post = givenServerResponse( serverElements );
+	it( 'sends live document_elements when postId matches the currently open document', async () => {
+		// Arrange.
+		const post = givenServerResponse( LIVE_TREE );
 
-		// Act
-		const result = await captureTool().handler( { postId: OTHER_POST_ID } );
+		// Act.
+		await captureTool().handler( { postId: CURRENT_POST_ID } );
 
-		// Assert
+		// Assert.
+		expect( post ).toHaveBeenCalledWith( 'elementor/v1/mcp-proxy', {
+			tool: 'get-page-structure',
+			input: {
+				post_id: CURRENT_POST_ID,
+				document_elements: LIVE_TREE,
+			},
+		} );
+	} );
+
+	it( 'omits document_elements when postId targets a different document', async () => {
+		// Arrange.
+		const post = givenServerResponse( [] );
+
+		// Act.
+		await captureTool().handler( { postId: OTHER_POST_ID } );
+
+		// Assert.
 		expect( post ).toHaveBeenCalledWith( 'elementor/v1/mcp-proxy', {
 			tool: 'get-page-structure',
 			input: {
 				post_id: OTHER_POST_ID,
 			},
 		} );
-		expect( result ).toEqual( { elements: serverElements } );
+	} );
+
+	it( 'omits document_elements when the document container is unavailable', async () => {
+		// Arrange.
+		jest.mocked( getCurrentDocumentContainer ).mockReturnValue( null as never );
+		const post = givenServerResponse( [] );
+
+		// Act.
+		await captureTool().handler( {} );
+
+		// Assert.
+		expect( post ).toHaveBeenCalledWith( 'elementor/v1/mcp-proxy', {
+			tool: 'get-page-structure',
+			input: {
+				post_id: CURRENT_POST_ID,
+			},
+		} );
 	} );
 
 	it( 'throws when no postId is provided and no active document exists', async () => {
-		// Arrange
+		// Arrange.
 		jest.mocked( getCurrentDocument ).mockReturnValue( null as never );
 
-		// Act & Assert
+		// Act & Assert.
 		await expect( captureTool().handler( {} ) ).rejects.toThrow(
 			'No post ID provided and no active document found.'
 		);
