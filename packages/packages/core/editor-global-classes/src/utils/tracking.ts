@@ -41,6 +41,8 @@ type EventMap = {
 	};
 	classManagerOpened: {
 		source: 'style-panel' | 'system-panel';
+		hub?: string;
+		opened_from?: string;
 	};
 	classManagerSearched: Record< string, never >;
 	classManagerFiltersOpened: Record< string, never >;

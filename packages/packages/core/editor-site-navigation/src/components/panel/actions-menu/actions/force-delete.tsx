@@ -15,6 +15,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { usePostActions } from '../../../../hooks/use-posts-actions';
 import { type Post } from '../../../../types';
+import { trackSiteContentItemAction } from '../../../../utils/tracking';
 import ActionMenuItem from '../action-menu-item';
 
 type ForceDeleteProps = {
@@ -52,6 +53,7 @@ export function ForceDeleteDialog( { post, onClose }: { post: Post; onClose: () 
 	const handleDelete = async () => {
 		try {
 			await forceDeletePost.mutateAsync( post.id );
+			trackSiteContentItemAction( 'delete_permanently', type, post.status );
 			onClose();
 		} catch {
 			setError();
@@ -64,6 +66,7 @@ export function ForceDeleteDialog( { post, onClose }: { post: Post; onClose: () 
 			return;
 		}
 
+		trackSiteContentItemAction( 'delete_permanently', type, post.status, 'cancelled' );
 		onClose();
 	};
 

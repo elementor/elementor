@@ -19,6 +19,7 @@ import { renameComponent } from '../../store/actions/rename-component';
 import { validateComponentName } from '../../utils/component-name-validation';
 import { createComponentModel } from '../../utils/create-component-model';
 import { getContainerForNewElement } from '../../utils/get-container-for-new-element';
+import { markComponentAddMethod } from '../../utils/track-instance-added';
 import { DeleteConfirmationDialog } from './delete-confirmation-dialog';
 
 export function ComponentItem( { component }: ComponentItemProps ) {
@@ -48,6 +49,7 @@ export function ComponentItem( { component }: ComponentItemProps ) {
 	} );
 
 	const handleClick = () => {
+		markComponentAddMethod( 'click' );
 		addComponentToPage( componentModel );
 	};
 
@@ -89,7 +91,10 @@ export function ComponentItem( { component }: ComponentItemProps ) {
 					component={ component }
 					draggable
 					disabled={ false }
-					onDragStart={ ( event: React.DragEvent ) => startDragElementFromPanel( componentModel, event ) }
+					onDragStart={ ( event: React.DragEvent ) => {
+						markComponentAddMethod( 'drag' );
+						startDragElementFromPanel( componentModel, event );
+					} }
 					onDragEnd={ handleDragEnd }
 					onClick={ handleClick }
 					isEditing={ isEditing }

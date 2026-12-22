@@ -1,4 +1,5 @@
 import { type ToggleActionProps } from '@elementor/editor-app-bar';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { PagesIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
@@ -19,10 +20,11 @@ export function useToggleButtonProps(): ToggleActionProps {
 
 			if ( config ) {
 				extendedWindow.elementorCommon.eventsManager.dispatchEvent( 'top_bar_pages', {
-					location: config.locations.topBar,
-					secondaryLocation: config.secondaryLocations.elementorLogo,
+					location: isEditorExperienceEnabled() ? config.locations.sidebar : config.locations.topBar,
+					secondaryLocation: config.secondaryLocations.siteContent,
 					trigger: config.triggers.click,
 					element: config.elements.buttonIcon,
+					state: selectedState ? 'closed' : 'opened',
 				} );
 			}
 

@@ -5,7 +5,7 @@ export type PromotionTrackingData = {
 	target_name: string;
 	target_location?: 'widget_panel' | 'variables_manager';
 	location_l1?: string;
-	location_l2?: 'style' | 'general' | 'interactions';
+	location_l2?: string;
 };
 
 type PromotionEventOptions = {

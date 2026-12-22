@@ -5,10 +5,11 @@ import { __, sprintf } from '@wordpress/i18n';
 import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { usePostActions } from '../../../../hooks/use-posts-actions';
+import { trackSiteContent } from '../../../../utils/tracking';
 import EditModeTemplate from './edit-mode-template';
 
 export default function ListItemCreate() {
-	const { type, resetEditMode } = usePostListContext();
+	const { type, editMode, resetEditMode } = usePostListContext();
 	const { createPost } = usePostActions( type );
 	const navigateToDocument = useNavigateToDocument();
 	const { setError } = usePostListContext();
@@ -20,6 +21,10 @@ export default function ListItemCreate() {
 				status: 'draft',
 			} );
 
+			trackSiteContent( 'addNew', {
+				content_type: type,
+				source: 'create' === editMode.mode ? editMode.details.source : undefined,
+			} );
 			resetEditMode();
 			navigateToDocument( id );
 		} catch {

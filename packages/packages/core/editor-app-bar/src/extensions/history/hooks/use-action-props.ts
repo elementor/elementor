@@ -6,6 +6,7 @@ import { HistoryIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
 import { type ExtendedWindow } from '../../../types';
+import { getRailLocation } from '../../../utils/get-rail-location';
 
 export default function useActionProps() {
 	const { isActive, isBlocked } = useRouteStatus( 'panel/history' );
@@ -20,7 +21,7 @@ export default function useActionProps() {
 
 			if ( config ) {
 				extendedWindow.elementorCommon.eventsManager.dispatchEvent( config.names.topBar.history, {
-					location: config.locations.topBar,
+					location: getRailLocation( config.locations ),
 					secondaryLocation: config.secondaryLocations.elementorLogo,
 					trigger: config.triggers.click,
 					element: config.elements.link,

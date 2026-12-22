@@ -15,6 +15,7 @@ import {
 } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { trackHelpMenuItemClicked, trackHelpMenuOpened } from '../../../utils/track-sidebar';
 import { dispatchHelpClickEvent, HELP_CENTER_ANGIE_PROMPT, HELP_CENTER_URL } from '../hooks/use-action-props';
 import { useGuidedTours } from '../hooks/use-guided-tours';
 
@@ -23,12 +24,17 @@ export default function SidebarHelp() {
 	const hasAngieActive = hasLoadedEditorAngie() || isAngieAvailable();
 	const { tours, startTour } = useGuidedTours();
 	const title = __( 'Help', 'elementor' );
+	const triggerProps = bindTrigger( popupState );
 
 	return (
 		<>
 			<Tooltip title={ title } placement="right">
 				<IconButton
-					{ ...bindTrigger( popupState ) }
+					{ ...triggerProps }
+					onClick={ ( event: React.MouseEvent ) => {
+						trackHelpMenuOpened();
+						triggerProps.onClick( event );
+					} }
 					aria-label={ title }
 					size={ 'unstableTiny' as IconButtonProps[ 'size' ] }
 				>
@@ -42,7 +48,13 @@ export default function SidebarHelp() {
 				onClick={ popupState.close }
 			>
 				{ tours.map( ( { id, label } ) => (
-					<MenuItem key={ id } onClick={ () => startTour( id ) }>
+					<MenuItem
+						key={ id }
+						onClick={ () => {
+							trackHelpMenuItemClicked( 'take_a_tour', { tour_id: id } );
+							startTour( id );
+						} }
+					>
 						<ListItemIcon>
 							<RocketIcon />
 						</ListItemIcon>
@@ -56,7 +68,12 @@ export default function SidebarHelp() {
 					<ListItemText primary={ __( 'Help Center', 'elementor' ) } />
 				</MenuItem>
 				{ hasAngieActive && (
-					<MenuItem onClick={ () => sendPromptToAngie( HELP_CENTER_ANGIE_PROMPT ) }>
+					<MenuItem
+						onClick={ () => {
+							trackHelpMenuItemClicked( 'ask_ai' );
+							sendPromptToAngie( HELP_CENTER_ANGIE_PROMPT );
+						} }
+					>
 						<ListItemIcon>
 							<AngieIcon />
 						</ListItemIcon>
