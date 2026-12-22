@@ -45,6 +45,13 @@ const isAtomicWidgetType = ( widgetType: string ): boolean => {
 };
 
 const fetchWidgetSchema = async ( widgetType: string ): Promise< Record< string, unknown > > => {
+	if ( ! isAtomicWidgetType( widgetType ) ) {
+		const v3Schema = buildV3ControlsSchema( widgetType );
+		if ( v3Schema ) {
+			return v3Schema;
+		}
+	}
+
 	const { data } = await httpService().post< HttpResponse< WidgetSchemasResponse > >( MCP_PROXY_URL, {
 		tool: 'get-widget-schemas',
 		input: { widget_type: [ widgetType ] },
@@ -55,13 +62,6 @@ const fetchWidgetSchema = async ( widgetType: string ): Promise< Record< string,
 
 	if ( schema ) {
 		return schema;
-	}
-
-	if ( ! isAtomicWidgetType( widgetType ) ) {
-		const v3Schema = buildV3ControlsSchema( widgetType );
-		if ( v3Schema ) {
-			return v3Schema;
-		}
 	}
 
 	const errorMessage = payload.errors?.[ widgetType ]?.message ?? `No schema found for ${ widgetType }.`;
