@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "49ecd911e50ba2372594730a032715fe",
+    "content-hash": "63bb1944f126b7e8bf4ee9d6df834df0",
     "packages": [
         {
             "name": "automattic/jetpack-autoloader",
@@ -72,10 +72,10 @@
         },
         {
             "name": "elementor/elementor-mcp-composer",
-            "version": "1.0.22",
+            "version": "1.0.24",
             "dist": {
                 "type": "zip",
-                "url": "https://composer.elementor.com/download/elementor/elementor-mcp-composer/1.0.22"
+                "url": "https://composer.elementor.com/download/elementor/elementor-mcp-composer/1.0.24"
             },
             "require": {
                 "automattic/jetpack-autoloader": "^6",
@@ -109,7 +109,7 @@
                 "proprietary"
             ],
             "description": "Reusable Composer package for Elementor MCP integrations.",
-            "time": "2026-11-12T07:27:45+00:00"
+            "time": "2026-12-22T12:36:19+00:00"
         },
         {
             "name": "elementor/wp-notifications-package",
