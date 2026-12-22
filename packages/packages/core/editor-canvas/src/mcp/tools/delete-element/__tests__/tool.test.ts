@@ -72,6 +72,7 @@ const createMockContainer = ( {
 describe( 'delete-element tool', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		jest.mocked( deleteElement ).mockReset();
 		lastUndoable = null;
 	} );
 
@@ -132,7 +133,7 @@ describe( 'delete-element tool', () => {
 		expect( deleteElement ).toHaveBeenCalledWith( { container: v3Container, options: { useHistory: false } } );
 	} );
 
-	it( 'deletes multiple elements in a single undoable step and restores them in reverse order', async () => {
+	it( 'deletes multiple elements in a single undoable step and restores them in reverse order with shifted indices', async () => {
 		// Arrange.
 		const parentContainer = { id: 'parent-1' };
 		const first = createMockContainer( {
@@ -148,12 +149,24 @@ describe( 'delete-element tool', () => {
 			parentId: 'parent-1',
 			index: 2,
 		} );
+		const siblings = [ first, second ];
 		const containers: Record< string, unknown > = {
 			'parent-1': parentContainer,
 			'el-1': first,
 			'el-2': second,
 		};
 		jest.mocked( getContainer ).mockImplementation( ( id: string ) => ( containers[ id ] ?? null ) as never );
+		jest.mocked( deleteElement ).mockImplementation( ( { container } ) => {
+			const deletedIndex = container.view?._index ?? 0;
+
+			siblings.forEach( ( sibling ) => {
+				if ( sibling.id !== container.id && sibling.parent?.id === container.parent?.id && sibling.view._index > deletedIndex ) {
+					sibling.view._index -= 1;
+				}
+			} );
+
+			delete containers[ container.id ];
+		} );
 
 		// Act.
 		const result = await captureTool().handler( { elementIds: [ 'el-1', 'el-2', 'el-1' ] } );
@@ -169,18 +182,110 @@ describe( 'delete-element tool', () => {
 		// Act - Undo.
 		lastUndoable?.actions.undo( undefined, lastUndoable.result );
 
-		// Assert - Undo recreates in reverse order.
+		// Assert - Undo recreates in reverse order using post-shift indices.
 		expect( createElement ).toHaveBeenCalledTimes( 2 );
 		expect( createElement ).toHaveBeenNthCalledWith( 1, {
 			container: parentContainer,
 			model: second.model.toJSON(),
-			options: { useHistory: false, at: 2 },
+			options: { useHistory: false, at: 1 },
 		} );
 		expect( createElement ).toHaveBeenNthCalledWith( 2, {
 			container: parentContainer,
 			model: first.model.toJSON(),
 			options: { useHistory: false, at: 0 },
 		} );
+	} );
+
+	it( 're-deletes elements on redo', async () => {
+		// Arrange.
+		const parentContainer = { id: 'document' };
+		const el = createMockContainer( {
+			id: 'el-redo',
+			elType: 'e-div-block',
+			parentId: 'document',
+			index: 0,
+		} );
+		const containers: Record< string, unknown > = {
+			document: parentContainer,
+			'el-redo': el,
+		};
+		jest.mocked( getContainer ).mockImplementation( ( id: string ) => ( containers[ id ] ?? null ) as never );
+
+		await captureTool().handler( { elementIds: [ 'el-redo' ] } );
+		lastUndoable?.actions.undo( undefined, lastUndoable.result );
+		jest.mocked( deleteElement ).mockClear();
+
+		// Act.
+		lastUndoable?.actions.redo();
+
+		// Assert.
+		expect( deleteElement ).toHaveBeenCalledTimes( 1 );
+		expect( deleteElement ).toHaveBeenCalledWith( { container: el, options: { useHistory: false } } );
+	} );
+
+	it( 'returns only actually deleted IDs when an ancestor and its descendant are in the same batch', async () => {
+		// Arrange.
+		const documentContainer = { id: 'document' };
+		const ancestor = createMockContainer( {
+			id: 'ancestor-1',
+			elType: 'e-div-block',
+			parentId: 'document',
+			index: 0,
+		} );
+		const descendant = createMockContainer( {
+			id: 'descendant-1',
+			elType: 'widget',
+			widgetType: 'e-heading',
+			parentId: 'ancestor-1',
+			index: 0,
+		} );
+		const containers: Record< string, unknown > = {
+			document: documentContainer,
+			'ancestor-1': ancestor,
+			'descendant-1': descendant,
+		};
+		jest.mocked( getContainer ).mockImplementation( ( id: string ) => ( containers[ id ] ?? null ) as never );
+		jest.mocked( deleteElement ).mockImplementation( ( { container } ) => {
+			delete containers[ container.id ];
+
+			if ( container.id === 'ancestor-1' ) {
+				delete containers[ 'descendant-1' ];
+			}
+		} );
+
+		// Act.
+		const result = await captureTool().handler( { elementIds: [ 'ancestor-1', 'descendant-1' ] } );
+
+		// Assert.
+		expect( result ).toEqual( { deletedIds: [ 'ancestor-1' ] } );
+		expect( deleteElement ).toHaveBeenCalledTimes( 1 );
+		expect( deleteElement ).toHaveBeenCalledWith( { container: ancestor, options: { useHistory: false } } );
+	} );
+
+	it( 'skips restoring an element on undo when its parent no longer exists', async () => {
+		// Arrange.
+		const parentContainer = { id: 'parent-gone' };
+		const el = createMockContainer( {
+			id: 'el-orphan',
+			elType: 'widget',
+			widgetType: 'e-heading',
+			parentId: 'parent-gone',
+			index: 0,
+		} );
+		const containers: Record< string, unknown > = {
+			'parent-gone': parentContainer,
+			'el-orphan': el,
+		};
+		jest.mocked( getContainer ).mockImplementation( ( id: string ) => ( containers[ id ] ?? null ) as never );
+
+		await captureTool().handler( { elementIds: [ 'el-orphan' ] } );
+		delete containers[ 'parent-gone' ];
+
+		// Act.
+		lastUndoable?.actions.undo( undefined, lastUndoable.result );
+
+		// Assert.
+		expect( createElement ).not.toHaveBeenCalled();
 	} );
 
 	it( 'throws an error on missing element ID without deleting any elements', async () => {

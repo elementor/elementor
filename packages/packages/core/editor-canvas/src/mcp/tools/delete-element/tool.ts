@@ -73,11 +73,11 @@ export const initDeleteElementTool = ( reg: MCPRegistryEntry ) => {
 				return removed;
 			};
 
-			undoable(
+			const removed = undoable(
 				{
 					do: apply,
-					undo: ( _: undefined, removed: RemovedElement[] ) => {
-						[ ...removed ].reverse().forEach( ( { model, parentId, at } ) => {
+					undo: ( _: undefined, removedElements: RemovedElement[] ) => {
+						[ ...removedElements ].reverse().forEach( ( { model, parentId, at } ) => {
 							const parent = getContainer( parentId );
 
 							if ( parent ) {
@@ -96,7 +96,7 @@ export const initDeleteElementTool = ( reg: MCPRegistryEntry ) => {
 			)();
 
 			return {
-				deletedIds: uniqueIds,
+				deletedIds: removed.map( ( { model } ) => model.id as string ),
 			};
 		},
 	} );
