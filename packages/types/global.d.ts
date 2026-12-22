@@ -232,8 +232,6 @@ declare global {
 			onboarding?: OnboardingConfig;
 		};
 		ElementorInteractionsConfig?: InteractionsConfig;
-		ElementorVariablesQuotaConfig?: Record< string, number >;
-		ElementorVariablesQuotaConfigExtended?: Record< string, number >;
 		wpApiSettings?: {
 			root: string;
 			nonce: string;
