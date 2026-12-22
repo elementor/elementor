@@ -114,17 +114,6 @@ To improve user experience, Elementor uses the following 3rd party services if t
 * Google Analytics 4 (GA4) is an analytics service used to record usage events when usage data sharing is enabled. Data sent includes usage events, interaction details, user and session identifiers, and the user's IP address. Google's [Terms of Service](https://marketingplatform.google.com/about/analytics/terms/us/) and [Privacy Policy](https://policies.google.com/privacy) apply.
 * Elementor Cloud Library and Cloud Kits are cloud storage services provided by Elementor, used to save, list, import, rename and delete templates and website kits in your Elementor account. They are called only when a connected user uses these features, and send the template or kit content, its title and identifiers, the site URL and the user's Elementor connection credentials. Elementor's [Terms of Service](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-terms/) and [Privacy Policy](https://go.elementor.com/wp-repo-description-tab-elementor-plugin-privacy/) apply.
 
-= 💻 Source Code =
-
-Elementor ships minified JavaScript assets in release packages to reduce plugin size. The complete, human-readable source code for every release (including matching version tags) is publicly available on GitHub at [https://github.com/elementor/elementor](https://github.com/elementor/elementor).
-
-To build the assets from source:
-
-1. Clone the repository and check out the desired release tag.
-2. Ensure you are using the Node.js version specified in `.nvmrc` along with [Composer](https://getcomposer.org/).
-3. Install dependencies: `npm run install`
-4. Build the plugin assets: `npm run build`
-
 = ✉️ Related products by Elementor =
 
 - [**Image Optimizer**](https://go.elementor.com/wp-repo-description-tab-elementor-io/): Image compression for faster, high-quality website performance.
@@ -141,6 +130,10 @@ Join a global community that helps each other achieve their goals.
 
 - [Facebook Community](https://go.elementor.com/wp-repo-description-tab-facebook-group/): Over 150K+ members, offering support, advice, feedback, and tutorials.
 - Learn valuable insights and techniques from our [YouTube Channel](https://go.elementor.com/wp-repo-description-tab-youtube-channel/).
+
+= Contributors & Developers =
+
+Elementor ships minified JavaScript assets in release packages to reduce plugin size. [Read more here](https://developers.elementor.com/docs/scripts-styles/minified-js-assets).
 
 == Installation ==
 
