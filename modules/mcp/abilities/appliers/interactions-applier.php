@@ -28,6 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Interactions_Applier {
 	const ITEM_WARNINGS_FILTER = 'elementor/mcp/interactions/item_warnings';
+	const CODE_EFFECT_PLAIN_ITEM_FILTER = 'elementor/mcp/interactions/code_effect_plain_item';
 
 	private Plain_Values_Resolver $plain_values_resolver;
 
@@ -36,6 +37,8 @@ class Interactions_Applier {
 	private Closure $get_item_warnings;
 
 	private Closure $can_author_code_effects;
+
+	private Closure $code_effect_plain_item_filter;
 
 	/** @var array<string, array>|Closure */
 	private $stored_code_effects;
@@ -47,8 +50,10 @@ class Interactions_Applier {
 		?Closure $is_code_interactions_active = null,
 		?Closure $get_item_warnings = null,
 		?Closure $can_author_code_effects = null,
-		$stored_code_effects = []
+		$stored_code_effects = [],
+		?Closure $filter_code_effect_plain_item = null
 	) {
+		$this->code_effect_plain_item_filter = $filter_code_effect_plain_item ?? fn( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ) => apply_filters( self::CODE_EFFECT_PLAIN_ITEM_FILTER, $plain_item, $item_index, $config_id, $warnings );
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
 		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id, ?array $stored_item ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id, $stored_item );
@@ -205,7 +210,13 @@ class Interactions_Applier {
 		$plain_item = Code_Effect_Defaults::fill( $plain_item );
 		$stored_item = $this->find_stored_code_effect_item( $plain_item );
 
-		if ( ! $this->discards_incoming_options( $stored_item ) && $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $stored_item, $warnings ) ) {
+		if ( $this->discards_incoming_options( $stored_item ) ) {
+			return [ $this->selected_resolver->resolve( $plain_item, $item_index, $config_id, $warnings ), $stored_item ];
+		}
+
+		$plain_item = $this->filter_code_effect_plain_item( $plain_item, $item_index, $config_id, $warnings );
+
+		if ( null === $plain_item || $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $stored_item, $warnings ) ) {
 			return [ null, $stored_item ];
 		}
 
@@ -258,6 +269,16 @@ class Interactions_Applier {
 			),
 			$config_id
 		);
+	}
+
+	private function filter_code_effect_plain_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): ?array {
+		$filtered = ( $this->code_effect_plain_item_filter )( $plain_item, $item_index, $config_id, $warnings );
+
+		if ( null === $filtered ) {
+			return null;
+		}
+
+		return is_array( $filtered ) ? $filtered : $plain_item;
 	}
 
 	private function is_code_effect_item_resolved( array $resolved ): bool {
