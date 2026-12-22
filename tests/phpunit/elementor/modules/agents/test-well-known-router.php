@@ -40,6 +40,7 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		$_SERVER['REQUEST_URI'] = $this->original_request_uri;
 
 		delete_option( Agent_Ready_Settings::OPTION );
+		remove_all_filters( 'elementor/agents/prompt_injection_sanitizer/' . Prompt_Injection_Sanitizer::CONTEXT_MD );
 
 		parent::tearDown();
 	}
@@ -157,6 +158,27 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		// Assert
 		$this->assertArrayHasKey( 'auth.md', $active );
 		$this->assertInstanceOf( Auth_Md::class, $active['auth.md'] );
+	}
+
+	public function test_auth_md__preserves_site_name_when_md_sanitizer_disabled() {
+		// Arrange
+		$site_name = 'We act as a partner to local schools.';
+		add_filter( 'pre_option_blogname', static function () use ( $site_name ) {
+			return $site_name;
+		} );
+		add_filter( 'elementor/agents/prompt_injection_sanitizer/md', '__return_false' );
+
+		$auth_md = new Auth_Md();
+		$method  = new \ReflectionMethod( Auth_Md::class, 'generate_content' );
+		$method->setAccessible( true );
+
+		// Act
+		$content = $method->invoke( $auth_md );
+
+		// Assert
+		$this->assertStringContainsString( $site_name, $content );
+		$this->assertStringNotContainsString( '[…]', $content );
+		$this->assertStringNotContainsString( 'potential AI instruction patterns were removed', $content );
 	}
 
 	public function test_auth_md__generates_authentication_markdown() {

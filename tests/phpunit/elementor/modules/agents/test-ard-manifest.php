@@ -36,6 +36,7 @@ class Test_Ard_Manifest extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		remove_all_filters( Agent_Skills::INDEX_ENTRIES_FILTER );
+		remove_all_filters( 'elementor/agents/prompt_injection_sanitizer/' . Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
 
@@ -182,6 +183,23 @@ class Test_Ard_Manifest extends Elementor_Test_Base {
 			$home . '.well-known/' . Agent_Skills::INDEX_SLUG,
 			$content['capabilities']['agent_skills']['url']
 		);
+	}
+
+	public function test_generate_content__preserves_site_name_when_llms_txt_sanitizer_disabled() {
+		// Arrange.
+		$site_name = 'We act as a partner to local schools.';
+		add_filter( 'pre_option_blogname', static function () use ( $site_name ) {
+			return $site_name;
+		} );
+		add_filter( 'elementor/agents/prompt_injection_sanitizer/llms.txt', '__return_false' );
+
+		// Act.
+		$content = $this->invoke_generate_content();
+
+		// Assert.
+		$this->assertSame( $site_name, $content['name'] );
+		$this->assertStringNotContainsString( '[…]', $content['name'] );
+		$this->assertStringNotContainsString( 'potential AI instruction patterns were removed', $content['name'] );
 	}
 
 	private function invoke_generate_content(): array {

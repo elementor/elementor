@@ -45,6 +45,7 @@ class Test_Openapi_Spec extends Elementor_Test_Base {
 		$this->spec->flush_cache();
 
 		remove_filter( 'pre_http_request', [ $this, 'mock_successful_rest_response' ] );
+		remove_all_filters( 'elementor/agents/prompt_injection_sanitizer/' . Prompt_Injection_Sanitizer::CONTEXT_LLMS_TXT );
 
 		parent::tearDown();
 	}
@@ -444,6 +445,24 @@ class Test_Openapi_Spec extends Elementor_Test_Base {
 		}
 
 		return $max_depth;
+	}
+
+	public function test_generate_spec__preserves_site_name_when_llms_txt_sanitizer_disabled() {
+		// Arrange.
+		$site_name = 'We act as a partner to local schools.';
+		add_filter( 'pre_option_blogname', static function () use ( $site_name ) {
+			return $site_name;
+		} );
+		add_filter( 'elementor/agents/prompt_injection_sanitizer/llms.txt', '__return_false' );
+		$this->spec->flush_cache();
+
+		// Act.
+		$spec = $this->invoke_generate_spec();
+
+		// Assert.
+		$this->assertSame( $site_name, $spec['info']['title'] );
+		$this->assertStringNotContainsString( '[…]', $spec['info']['title'] );
+		$this->assertStringNotContainsString( 'potential AI instruction patterns were removed', $spec['info']['title'] );
 	}
 
 	private function invoke_generate_spec(): array {
