@@ -10,7 +10,7 @@ export const LOCAL_STYLE_META = {
 
 type LocalStyleWriteArgs = {
 	elementId: ElementID;
-	write: () => StyleDefinitionID | undefined;
+	write: ( styleId?: StyleDefinitionID ) => StyleDefinitionID | undefined;
 };
 
 type LocalStyleRevertData = {
@@ -21,9 +21,9 @@ type LocalStyleRevertData = {
 
 export const undoableLocalStyleWrite = undoable(
 	{
-		do: ( { elementId, write }: LocalStyleWriteArgs ): LocalStyleRevertData => {
+		do: ( { elementId, write }: LocalStyleWriteArgs, redoArgs?: LocalStyleRevertData ): LocalStyleRevertData => {
 			const previousStyle = findLocalStyle( elementId );
-			const writtenStyleId = write();
+			const writtenStyleId = write( redoArgs?.writtenStyleId );
 
 			return { elementId, previousStyle, writtenStyleId };
 		},

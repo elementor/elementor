@@ -133,9 +133,10 @@ export const doUpdateElementProperty = ( params: OwnParams ) => {
 		delete transformedStyleValues.custom_css;
 		undoableLocalStyleWrite( {
 			elementId,
-			write: () => {
+			write: ( styleId ) => {
 				if ( ! localStyle ) {
 					return createElementStyle( {
+						styleId,
 						elementId,
 						...( typeof customCss !== 'undefined' ? { custom_css: customCss } : {} ),
 						classesProp: 'classes',
