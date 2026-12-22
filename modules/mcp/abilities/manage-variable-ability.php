@@ -47,8 +47,36 @@ class Manage_Variable_Ability extends Abstract_Ability {
 				'required' => [ 'status', 'results' ],
 				'properties' => [
 					'status' => [ 'type' => 'string' ],
-					'results' => [ 'type' => 'array' ],
+					'results' => [
+						'type' => 'array',
+						'items' => [
+							'type' => 'object',
+							'required' => [ 'index', 'action', 'status' ],
+							'properties' => [
+								'index' => [ 'type' => 'integer' ],
+								'action' => [ 'type' => 'string' ],
+								'status' => [
+									'type' => 'string',
+									'enum' => [ 'ok', 'error' ],
+								],
+								'id' => [ 'type' => 'string' ],
+								'label' => [ 'type' => 'string' ],
+								'type' => [ 'type' => 'string' ],
+								'id_is_provisional' => [
+									'type' => 'boolean',
+									'description' => 'dry_run create only: true when the returned id is provisional and not final unless passed back as id on the real create.',
+								],
+								'code' => [ 'type' => 'string' ],
+								'message' => [ 'type' => 'string' ],
+							],
+						],
+					],
 					'watermark' => [ 'type' => 'integer' ],
+					'dry_run' => [ 'type' => 'boolean' ],
+					'note' => [
+						'type' => 'string',
+						'description' => 'dry_run only: present when any create result has a provisional id.',
+					],
 				],
 			],
 			[

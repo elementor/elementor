@@ -240,6 +240,34 @@ class Test_Manage_Variable_Ability extends TestCase {
 		$this->assertStringContainsString( 'dry-run', $description );
 	}
 
+	public function test_output_schema__documents_dry_run_note_and_id_is_provisional() {
+		// Arrange
+		$ability = $this->make_ability();
+		$get_definition = new \ReflectionMethod( $ability, 'get_definition' );
+		$get_definition->setAccessible( true );
+
+		// Act
+		$output_schema = $get_definition->invoke( $ability )->output_schema;
+		$item_schema = $output_schema['properties']['results']['items'] ?? [];
+		$item_properties = $item_schema['properties'] ?? [];
+
+		// Assert
+		$this->assertSame( 'boolean', $output_schema['properties']['dry_run']['type'] ?? null );
+		$this->assertSame( 'string', $output_schema['properties']['note']['type'] ?? null );
+		$this->assertNotContains( 'dry_run', $output_schema['required'] );
+		$this->assertNotContains( 'note', $output_schema['required'] );
+		$this->assertSame( [ 'index', 'action', 'status' ], $item_schema['required'] ?? null );
+		$this->assertSame( 'integer', $item_properties['index']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['action']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['status']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['id']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['label']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['type']['type'] ?? null );
+		$this->assertSame( 'boolean', $item_properties['id_is_provisional']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['code']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['message']['type'] ?? null );
+	}
+
 	public function test_create__passes_planned_id_to_service() {
 		$service = $this->createMock( Variables_Service::class );
 		$service->expects( $this->once() )
