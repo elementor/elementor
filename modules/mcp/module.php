@@ -138,9 +138,12 @@ class Module extends BaseModule {
 	}
 
 	public static function is_mcp_server_active(): bool {
-		return class_exists( McpAdapter::class ) &&
-			function_exists( 'wp_register_ability' ) &&
-			class_exists( Shared_Registry::class );
+		return (bool) apply_filters(
+			'elementor/mcp/is_server_active',
+			class_exists( McpAdapter::class ) &&
+				function_exists( 'wp_register_ability' ) &&
+				class_exists( Shared_Registry::class )
+		);
 	}
 
 	public static function is_site_mcp_exposure_enabled(): bool {

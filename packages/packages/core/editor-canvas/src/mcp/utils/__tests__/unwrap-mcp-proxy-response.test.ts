@@ -33,4 +33,14 @@ describe( 'unwrapMcpProxyResponse', () => {
 			'Unexpected response from mcp-proxy for build-composition (expected JSON envelope with data, received object).'
 		);
 	} );
+
+	it( 'throws an actionable error when response envelope has null data', () => {
+		// Arrange
+		const response = { data: null, meta: {} } as unknown as HttpResponse< unknown >;
+
+		// Act & Assert
+		expect( () => unwrapMcpProxyResponse( response, 'get-page-structure' ) ).toThrow(
+			'Unexpected response from mcp-proxy for get-page-structure (expected JSON envelope with data, received object).'
+		);
+	} );
 } );
