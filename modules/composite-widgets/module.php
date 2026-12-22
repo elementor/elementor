@@ -41,6 +41,7 @@ class Module extends BaseModule {
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
+		Widgets\Card\Card::class,
 	];
 	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
 	const EDITOR_KEYWORDS_KEY = 'keywords';

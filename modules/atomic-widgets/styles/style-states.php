@@ -17,6 +17,12 @@ class Style_States {
 	const CURRENT_ANCESTOR = 'e--current-ancestor';
 	const EXPANDED = 'e--expanded';
 
+	/**
+	 * Set by a handler on an element that reacts to another element being hovered (a card's image, for example).
+	 * Not in `get_class_states_map()`: no element offers it in the Style tab.
+	 */
+	const HOVERED = 'e--hovered';
+
 	const MENU_ITEM_STATE_ALIASES = [
 		'current' => self::CURRENT,
 		'current-ancestor' => self::CURRENT_ANCESTOR,
@@ -42,6 +48,7 @@ class Style_States {
 			self::CURRENT,
 			self::CURRENT_ANCESTOR,
 			self::EXPANDED,
+			self::HOVERED,
 		];
 	}
 

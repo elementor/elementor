@@ -10,5 +10,33 @@
 			"icon_position": [ "left", "right" ]
 		},
 		"settings": {}
+	},
+	"elementor/card": {
+		"parts": {
+			"root": { "type": "e-flexbox" },
+			"media": { "type": "e-div-block" },
+			"image": { "type": "e-image" },
+			"shade": { "type": "e-div-block" },
+			"body": { "type": "e-flexbox" },
+			"label": { "type": "e-paragraph" },
+			"title": { "type": "e-heading" },
+			"text": { "type": "e-paragraph" },
+			"extra": { "type": "e-flexbox", "slot": true },
+			"actions": { "type": "e-flexbox" },
+			"button": { "type": "e-button" },
+			"extra_actions": { "type": "e-flexbox", "slot": true }
+		},
+		"presets": {
+			"layout": [ "top", "bottom", "start", "end", "cover" ],
+			"ratio": [ "landscape", "wide", "square", "portrait", "original" ],
+			"align": [ "start", "center", "end" ],
+			"spacing": [ "compact", "regular", "roomy" ],
+			"look": [ "outlined", "plain", "raised", "filled" ]
+		},
+		"settings": {
+			"hover": "string",
+			"speed": "size",
+			"entrance": "string"
+		}
 	}
 }

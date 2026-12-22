@@ -29,6 +29,10 @@ export type ClassState =
 	| {
 			name: 'expanded';
 			value: 'e--expanded';
+	  }
+	| {
+			name: 'hovered';
+			value: 'e--hovered';
 	  };
 
 export type StyleDefinitionAdditionalPseudoState = 'focus-visible';

@@ -7,16 +7,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Keys read only by composite widget templates (`part` names an atom, `interactions` holds plain items
- * resolved by the composite definitions registry). Default children of regular atomic elements don't pass
- * through that registry, so they must not call these.
+ * Keys read only by composite widget templates (`part` names an atom, `slot` marks a container users can fill,
+ * `interactions` holds plain items resolved by the composite definitions registry). Default children of
+ * regular atomic elements don't pass through that registry, so they must not call these.
  */
 trait Has_Template_Keys {
 	protected string $part = '';
+	protected bool $is_slot = false;
 	protected array $interactions = [];
 
 	public function part( string $part ) {
 		$this->part = $part;
+		return $this;
+	}
+
+	/**
+	 * Lets users add any element inside. Only for containers that are a named part, below the root.
+	 */
+	public function slot() {
+		$this->is_slot = true;
 		return $this;
 	}
 
@@ -31,6 +40,10 @@ trait Has_Template_Keys {
 	private function add_template_keys( array $element_data ): array {
 		if ( '' !== $this->part ) {
 			$element_data[ Widget_Markers::PART_KEY ] = $this->part;
+		}
+
+		if ( $this->is_slot ) {
+			$element_data[ Widget_Markers::SLOT_KEY ] = true;
 		}
 
 		if ( ! empty( $this->interactions ) ) {

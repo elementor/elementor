@@ -133,7 +133,7 @@ class Test_Module extends Elementor_Test_Base {
 		$definitions = $module->get_registry()->all();
 
 		// Assert.
-		$this->assertSame( [ self::ICON_BUTTON_ID, self::THIRD_PARTY_ID ], array_keys( $definitions ) );
+		$this->assertSame( [ ...self::get_core_ids(), self::THIRD_PARTY_ID ], array_keys( $definitions ) );
 	}
 
 	public function test_get_registry__fires_the_register_hook_once() {
@@ -282,7 +282,7 @@ class Test_Module extends Elementor_Test_Base {
 
 		// Assert.
 		$items = array_column( $settings[ Legacy_Panel_Widgets::SETTINGS_KEY ], null, 'name' );
-		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID, self::ICON_BUTTON_ID ], array_keys( $items ) );
+		$this->assertSame( [ Site_Definition_Fixture::WIDGET_ID, ...self::get_core_ids() ], array_keys( $items ) );
 		$this->assertSame( ! $is_insertable, $items[ Site_Definition_Fixture::WIDGET_ID ]['disabled'] );
 		$this->assertFalse( $items[ self::ICON_BUTTON_ID ]['disabled'] );
 	}
@@ -505,5 +505,12 @@ class Test_Module extends Elementor_Test_Base {
 				],
 			],
 		];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private static function get_core_ids(): array {
+		return array_map( fn ( string $core_definition ) => $core_definition::ID, Module::CORE_DEFINITIONS );
 	}
 }

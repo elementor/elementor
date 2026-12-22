@@ -136,7 +136,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 		// Arrange.
 		$built = $core_definition::definition()->build();
 		$built['template'] = $this->drop_empty_settings( $built['template'] );
-		$definition = $this->to_json_object( $built );
+		$definition = $this->with_object_option_styles( $this->to_json_object( $built ) );
 
 		// Act.
 		$errors = $this->validate( $definition );
@@ -341,6 +341,21 @@ class Test_Widget_Definition_Schema extends TestCase {
 		}
 
 		return $node;
+	}
+
+	/**
+	 * An option that keeps the defaults has no styles, and PHP encodes an empty map as a list.
+	 */
+	private function with_object_option_styles( \stdClass $definition ): \stdClass {
+		foreach ( $definition->style->sections ?? [] as $section ) {
+			foreach ( $section->fields as $field ) {
+				foreach ( $field->options ?? [] as $option ) {
+					$option->styles = (object) $option->styles;
+				}
+			}
+		}
+
+		return $definition;
 	}
 
 	private function to_json_object( array $definition ) {
