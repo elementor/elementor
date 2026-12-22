@@ -19,7 +19,6 @@ use Elementor\Modules\CompositeWidgets\Interactions\Definition_Code_Effects;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Site\Live_Copies_Notifier;
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
@@ -48,6 +47,9 @@ class Module extends BaseModule {
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];
 	const INSERTABLE_KEY = 'insertable';
+	const CAN_INSERT_FILTER = 'elementor/composite-widgets/can-insert';
+	const PARTS_EDITABLE_KEY = 'parts_editable';
+	const CAN_EDIT_PARTS_FILTER = 'elementor/composite-widgets/can-edit-parts';
 	const SYNC_LOCKS_PRIORITY = 20;
 
 	const PACKAGES = [
@@ -122,7 +124,9 @@ class Module extends BaseModule {
 		add_filter( 'elementor/editor/localize_settings', fn ( $settings ) => $this->add_editor_settings( $settings ) );
 		add_filter( 'elementor/document/load/data', fn ( $data, $document ) => $this->sync_widget_locks( $data, $document ), self::SYNC_LOCKS_PRIORITY, 2 );
 
-		( new Site_Widgets_Visibility() )->register_hooks();
+		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
+
+		( new Site_Widgets_Visibility( fn () => $definitions_cache->get() ) )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
 		( new Definition_Code_Effects( fn () => $this->get_registry() ) )->register_hooks();
 		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
@@ -138,7 +142,6 @@ class Module extends BaseModule {
 			2
 		);
 
-		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
 		$post_widget_ids = new Post_Widget_Ids();
 
 		( new Widget_Render_Classes( fn () => $definitions_cache->get() ) )->register_hooks();
@@ -160,14 +163,24 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * Code definitions are always insertable. Site definitions need an active license and not be archived.
+	 * Archived definitions aren't insertable. Otherwise every definition is, unless its provider says no
+	 * through the filter.
 	 */
 	public static function can_insert( array $definition ): bool {
-		if ( Widget_Definition::SOURCE_SITE !== $definition['source'] ) {
-			return true;
+		if ( ! empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] ) ) {
+			return false;
 		}
 
-		return empty( $definition[ Widgets_Definitions_Registry::ARCHIVED_KEY ] ) && Site_Widgets_Access_Controller::can_add_to_page();
+		return (bool) apply_filters( self::CAN_INSERT_FILTER, true, $definition );
+	}
+
+	/**
+	 * Whether a copy's parts can be selected and edited one by one in the editor. When they can't, only the
+	 * widget's own fields (general and quick edit, on the root) change the copy. Every definition can, unless
+	 * its provider says no through the filter.
+	 */
+	public static function can_edit_parts( array $definition ): bool {
+		return (bool) apply_filters( self::CAN_EDIT_PARTS_FILTER, true, $definition );
 	}
 
 	/**
@@ -286,6 +299,7 @@ class Module extends BaseModule {
 				[
 					self::EDITOR_WIDGET_STYLES_KEY => $this->build_editor_widget_styles( $definition ),
 					self::INSERTABLE_KEY => self::can_insert( $definition ),
+					self::PARTS_EDITABLE_KEY => self::can_edit_parts( $definition ),
 					Widgets_Definitions_Registry::STAGE_KEY => Widgets_Definitions_Registry::get_stage( $definition ),
 				]
 			),

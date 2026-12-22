@@ -61,7 +61,8 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 			fn() => $is_code_interactions_active,
 			$get_item_warnings ?? fn() => [],
 			fn() => $can_author_code_effects,
-			$stored_code_effects
+			$stored_code_effects,
+			fn( array $plain_item ) => $plain_item
 		);
 	}
 
@@ -210,6 +211,125 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 
 	private function selected_index( array $index ): int {
 		return $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['selected']['value'];
+	}
+
+	public function test_apply__plain_item_filter_runs_before_validation_and_warnings() {
+		// Arrange.
+		$converted_code = 'fx.animate( element, { opacity: 0.5 } );';
+		$seen_by_warnings = [];
+		$filter = function ( array $plain_item ) use ( $converted_code ) {
+			$plain_item['animation']['code_effect']['options'][0]['code'] = $converted_code;
+
+			return $plain_item;
+		};
+		$collect_warnings = function ( array $plain_item ) use ( &$seen_by_warnings ) {
+			$seen_by_warnings[] = $plain_item['animation']['code_effect']['options'][0]['code'];
+
+			return [];
+		};
+		$applier = new Interactions_Applier(
+			$this->make_plain_values_resolver(),
+			fn() => true,
+			$collect_warnings,
+			fn() => true,
+			[],
+			$filter
+		);
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$applier->apply( $index, [ 'hero' => [ $this->code_effect_interaction( [ $this->code_option( 'First' ) ] ) ] ] );
+
+		// Assert.
+		$saved_code = $index['hero']['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code']['value'];
+		$this->assertSame( $converted_code, $saved_code );
+		$this->assertSame( [ $converted_code ], $seen_by_warnings );
+	}
+
+	private function make_applier_with_filter( ?Closure $filter ): Interactions_Applier {
+		return new Interactions_Applier(
+			$this->make_plain_values_resolver(),
+			fn() => true,
+			fn() => [],
+			fn() => true,
+			[ 'int-keep' => $this->stored_code_effect_item( 'int-keep', 1, [ 'Alpha', 'Beta' ] ) ],
+			$filter
+		);
+	}
+
+	public function test_apply__plain_item_filter_returning_null_rejects_the_item_without_a_count_warning() {
+		// Arrange.
+		$applier = $this->make_applier_with_filter( fn() => null );
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $this->code_effect_interaction( [ $this->code_option( 'First' ) ] ) ] ] );
+
+		// Assert.
+		$this->assertSame( [], $result['warnings']->all() );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
+	}
+
+	public function test_apply__plain_item_filter_returning_null_keeps_the_stored_item() {
+		// Arrange.
+		$applier = $this->make_applier_with_filter( fn() => null );
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'First' ) ], null, 'int-keep' );
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertNotContains( 'code_effect_options_count', array_column( $result['warnings']->all(), 'code' ) );
+		$this->assertSame(
+			[ $this->stored_code_effect_item( 'int-keep', 1, [ 'Alpha', 'Beta' ] ) ],
+			$index['hero']['interactions']['items']
+		);
+	}
+
+	public function test_apply__plain_item_filter_is_skipped_when_incoming_options_are_discarded() {
+		// Arrange.
+		$filter_calls = 0;
+		$filter = function ( array $plain_item ) use ( &$filter_calls ) {
+			++$filter_calls;
+
+			return $plain_item;
+		};
+		$applier = new Interactions_Applier(
+			$this->make_plain_values_resolver(),
+			fn() => true,
+			fn() => [],
+			fn() => false,
+			[ 'int-keep' => $this->stored_code_effect_item( 'int-keep', 1, [ 'Alpha', 'Beta' ] ) ],
+			$filter
+		);
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$applier->apply( $index, [ 'hero' => [ $this->code_effect_interaction( [ $this->code_option( 'First' ) ], null, 'int-keep' ) ] ] );
+
+		// Assert.
+		$this->assertSame( 0, $filter_calls );
+	}
+
+	public function test_apply__default_plain_item_filter_runs_the_wordpress_filter() {
+		// Arrange.
+		if ( ! function_exists( 'add_filter' ) ) {
+			$this->markTestSkipped( 'Requires the WordPress filter API.' );
+		}
+
+		$rejecting_callback = fn() => null;
+		add_filter( Interactions_Applier::CODE_EFFECT_PLAIN_ITEM_FILTER, $rejecting_callback );
+		$applier = $this->make_applier_with_filter( null );
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $this->code_effect_interaction( [ $this->code_option( 'First' ) ] ) ] ] );
+		remove_filter( Interactions_Applier::CODE_EFFECT_PLAIN_ITEM_FILTER, $rejecting_callback );
+
+		// Assert.
+		$this->assertSame( [], $result['warnings']->all() );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
 	}
 
 	public function test_apply__defaults_selected_to_zero_for_new_item_without_selected() {
