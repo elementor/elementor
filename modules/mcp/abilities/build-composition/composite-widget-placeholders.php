@@ -33,7 +33,7 @@ final class Composite_Widget_Placeholders {
 	/**
 	 * @return \WP_Error[] Pro features discovery errors of the removed placeholders. Skipped code widgets go to `$warnings`.
 	 */
-	public function remove_unavailable( \DOMDocument $dom, array $element_config, Warnings_Bag $warnings ): array {
+	public function remove_unavailable( \DOMDocument $dom, array &$element_config, Warnings_Bag $warnings ): array {
 		$errors = [];
 
 		foreach ( $this->find_placeholders( $dom ) as $node ) {
@@ -58,6 +58,7 @@ final class Composite_Widget_Placeholders {
 
 			if ( $error || $skip_warning ) {
 				$this->xml_parser->remove_element( $node );
+				unset( $element_config[ $config_id ] );
 			}
 		}
 
