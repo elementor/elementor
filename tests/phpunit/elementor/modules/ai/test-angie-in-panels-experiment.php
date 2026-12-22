@@ -438,6 +438,62 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		);
 	}
 
+	public function test_print_ai_config_hides_entry_points_when_ai_is_disabled_for_user() {
+		// Arrange.
+		$this->act_as_admin();
+		Plugin::$instance->experiments->set_feature_default_state(
+			Module::AI_IN_PANELS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_ACTIVE
+		);
+		Plugin::$instance->experiments->set_feature_default_state(
+			'container',
+			Experiments_Manager::STATE_ACTIVE
+		);
+		update_option( Module::AI_SITE_CONSENT_OPTION, 'yes' );
+		update_user_meta( get_current_user_id(), Module::AI_USER_CONSENT_META_KEY, [ 'version' => Module::AI_USER_CONSENT_VERSION ] );
+		update_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY, '1' );
+		add_filter( 'pre_option_active_plugins', static fn() => [] );
+		$this->register_angie_script();
+
+		// Act.
+		$this->get_ai_module()->print_ai_config();
+
+		// Assert.
+		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+
+		$this->assertSame(
+			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
+			array_values( array_filter( wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) )
+		);
+	}
+
+	public function test_print_ai_config_hides_entry_points_when_angie_plugin_is_active_and_blocked_by_site() {
+		// Arrange.
+		$this->act_as_admin();
+		Plugin::$instance->experiments->set_feature_default_state(
+			Module::AI_IN_PANELS_EXPERIMENT_NAME,
+			Experiments_Manager::STATE_ACTIVE
+		);
+		Plugin::$instance->experiments->set_feature_default_state(
+			'container',
+			Experiments_Manager::STATE_ACTIVE
+		);
+		update_option( Module::AI_ASSISTANT_SITE_OPTION, Module::AI_ASSISTANT_DISABLED );
+		add_filter( 'pre_option_active_plugins', static fn() => [ 'angie/angie.php' ] );
+		$this->register_angie_script();
+
+		// Act.
+		$this->get_ai_module()->print_ai_config();
+
+		// Assert.
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":true,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+
+		$this->assertSame(
+			[ 'var elementorEditorAngie = {"isAngiePluginActive":true,"showEntryPoints":false,' . $shared_flags . '};' ],
+			array_values( array_filter( wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) )
+		);
+	}
+
 	public function test_print_ai_config_hides_entry_points_when_show_ai_is_disabled() {
 		// Arrange.
 		$this->act_as_admin();
