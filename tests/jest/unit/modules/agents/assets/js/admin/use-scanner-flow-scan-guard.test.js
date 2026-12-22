@@ -17,6 +17,11 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	undoCheckFix: jest.fn(),
 } ) );
 
+jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {
+	deliverPendingAngiePrompt: jest.fn(),
+	openAngieWithPrompt: jest.fn(),
+} ) );
+
 const initialScan = {
 	score: 50,
 	ranAt: '2026-12-22T10:00:00Z',
