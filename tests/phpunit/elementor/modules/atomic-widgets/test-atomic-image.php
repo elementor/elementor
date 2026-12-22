@@ -168,6 +168,7 @@ class Test_Atomic_Image extends Elementor_Test_Base {
 					'width' => 800,
 					'height' => 600,
 					'srcset' => 'https://example.com/image-300x225.jpg 300w',
+					'sizes' => '(max-width: 800px) 100vw, 800px',
 					'alt' => 'Sample alt',
 					'custom_meta' => 'should-not-render',
 				],
@@ -187,6 +188,7 @@ class Test_Atomic_Image extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'width="800"', $rendered_output );
 		$this->assertStringContainsString( 'height="600"', $rendered_output );
 		$this->assertStringContainsString( 'srcset="https://example.com/image-300x225.jpg 300w"', $rendered_output );
+		$this->assertStringContainsString( 'sizes="(max-width: 800px) 100vw, 800px"', $rendered_output );
 		$this->assertStringContainsString( 'alt="Sample alt"', $rendered_output );
 	}
 
