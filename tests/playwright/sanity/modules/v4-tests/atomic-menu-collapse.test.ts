@@ -3,7 +3,8 @@ import { parallelTest as test } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import EditorPage from '../../../pages/editor-page';
 import { wpCli } from '../../../assets/wp-cli';
-import { DisplayValue } from '../../../pages/atomic-elements-panel/style-tab';
+import { DisplayValue, SizeSectionLabel } from '../../../pages/atomic-elements-panel/style-tab';
+import { Unit } from './typography/typography-constants';
 
 type EditorWindow = {
 	$e: { run: ( cmd: string, args?: unknown ) => void };
@@ -835,30 +836,58 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			expect( await isClipped( items ) ).toBe( false );
 		} );
 
-		test( 'A width set on the items overrides the collapsed default', async () => {
+		test( 'Multi-word label stays on one line inside a row flex parent', async () => {
 			// Arrange
 			await addMenuInFlexParent();
 
 			const nav = await openCollapsedFrontend();
+			const items = getItems( nav );
+			const firstEntry = items.locator( ':scope > li' ).first();
+			const secondEntry = items.locator( ':scope > li' ).nth( 1 );
 
 			// Act
-			await editor.page.addStyleTag( { content: ':root body .elementor nav.e-menu > ul.e-menu-items-base.e-menu-items-base { width: 200px; }' } );
+			await setParentStyle( nav, { display: 'flex', flexDirection: 'row', alignItems: 'flex-start' } );
+			await setFirstLabel( items, 'About Our Team' );
+
+			// Assert
+			const firstBox = ( await firstEntry.boundingBox() )!;
+			const secondBox = ( await secondEntry.boundingBox() )!;
+
+			expect( firstBox.height ).toBeLessThanOrEqual( secondBox.height + 2 );
+			expect( await getWidth( items ) ).toBeGreaterThan( await getWidth( getToggle( nav ) ) );
+		} );
+
+		test( 'A width set on the items overrides the collapsed default', async () => {
+			// Arrange
+			const menuId = await addMenuInFlexParent();
+			const itemsId = await getChildId( getMenuRoot( menuId ), 'e-menu-items' );
+
+			// Act
+			await editor.selectElement( itemsId );
+			await editor.v4Panel.openTab( 'style' );
+			await editor.v4Panel.style.openSection( 'Size' );
+			await editor.v4Panel.style.setSizeSectionValue( SizeSectionLabel.WIDTH, 200, Unit.PX );
+
+			const nav = await openCollapsedFrontend();
 
 			// Assert
 			expect( Math.round( await getWidth( getItems( nav ) ) ) ).toBe( 200 );
 		} );
 
-		test( 'In Flow panel also hugs its content', async () => {
+		test( 'In Flow panel renders below the toggle and hugs its content', async () => {
 			// Arrange
 			const menuId = await addMenuInFlexParent();
 
 			await setMenuSettings( menuId, { 'collapsed-position': 'in-flow' } );
 
 			const nav = await openCollapsedFrontend();
+			const toggleBox = ( await getToggle( nav ).boundingBox() )!;
+			const itemsBox = ( await getItems( nav ).boundingBox() )!;
 
 			// Assert
 			await expect( getItems( nav ) ).not.toHaveCSS( 'position', 'absolute' );
-			expect( await getWidth( getItems( nav ) ) ).toBeLessThan( ( await getWidth( nav ) ) / 2 );
+			expect( itemsBox.y ).toBeGreaterThanOrEqual( toggleBox.y + toggleBox.height - 1 );
+			expect( itemsBox.width ).toBeLessThan( ( await getWidth( nav ) ) / 2 );
 		} );
 
 		test( 'RTL panel hugs its content and stays anchored to the inline start', async () => {

@@ -82,10 +82,6 @@ class Atomic_Menu_Items extends Atomic_Menu_Locked_Element {
 				'size' => 16,
 				'unit' => 'px',
 			] ),
-			'width' => Size_Prop_Type::generate( [
-				'size' => '',
-				'unit' => 'auto',
-			] ),
 			'list-style-type' => String_Prop_Type::generate( 'none' ),
 		];
 	}

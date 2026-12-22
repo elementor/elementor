@@ -308,7 +308,8 @@ class Atomic_Menu extends Atomic_Element_Base {
 	 * CSS that collapses the items behind the toggle, one block per breakpoint the site has.
 	 * Lives in a stylesheet (not in the element's atomic styles) because the breakpoint is a setting of
 	 * the menu, not a style of it, and the widths are the site's own.
-	 * The items' flex-basis and max-width defaults sit in `:where()` so anything the author sets on the items overrides them;
+	 * The items' width, flex-basis and max-width defaults (and the in-flow stack direction on the menu)
+	 * sit in `:where()` so anything the author sets overrides them;
 	 * the collapsed column direction lives on `Atomic_Menu_Items::define_base_styles()` per breakpoint so
 	 * it beats base-level desktop `flex-direction` while letting breakpoint-level author overrides win.
 	 */
@@ -330,9 +331,10 @@ class Atomic_Menu extends Atomic_Element_Base {
 
 			$css[] = "{$condition}{"
 				. "{$scope}{flex-wrap:wrap;position:relative}"
+				. ":where({$scope}[data-e-collapsed-position=\"in-flow\"]){flex-direction:column;align-items:flex-start}"
 				. "{$scope} > {$toggle}{display:flex;order:-1;flex:0 0 auto;width:auto;align-items:center;justify-content:center}"
 				. "{$scope} > {$items}{display:none}"
-				. ":where({$scope} > {$items}){flex-basis:auto;max-width:100vw}"
+				. ":where({$scope} > {$items}){flex-basis:auto;width:max-content;max-width:100vw}"
 				. "{$scope}[data-e-open=\"true\"] > {$items}{display:flex}"
 				. "{$scope}[data-e-collapsed-position=\"overlay\"] > {$items}{position:absolute;top:100%;inset-inline-start:0;z-index:10}"
 				. '}';

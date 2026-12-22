@@ -245,7 +245,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertSame( 'auto', $props['width']['value']['unit'] );
 	}
 
-	public function test_menu_items_default_width_is_auto() {
+	public function test_menu_items_base_styles__omits_width_so_collapse_default_applies() {
 		// Arrange
 		$items = new \Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items();
 
@@ -254,7 +254,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$props = reset( $styles )['variants'][0]['props'];
 
 		// Assert
-		$this->assertSame( 'auto', $props['width']['value']['unit'] );
+		$this->assertArrayNotHasKey( 'width', $props );
 	}
 
 	public function test_get_config__menu_item_exposes_its_style_states() {
@@ -1282,7 +1282,8 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$blocks = substr_count( $css, '@media(scripting:enabled)' );
 		$this->assertGreaterThan( 1, $blocks );
-		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:auto;max-width:100vw}' ) );
+		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:auto;width:max-content;max-width:100vw}' ) );
+		$this->assertSame( $blocks, substr_count( $css, '[data-e-collapsed-position="in-flow"]){flex-direction:column;align-items:flex-start}' ) );
 	}
 
 	public function test_get_collapse_css__uses_logical_properties_so_rtl_flips() {
@@ -1401,8 +1402,9 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertStringNotContainsString( ':where(.e-menu-items-base)', $css );
-		$this->assertStringContainsString( '{flex-basis:auto;max-width:100vw}', $css );
-		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:auto;max-width:100vw\}/', $css );
+		$this->assertStringContainsString( '{flex-basis:auto;width:max-content;max-width:100vw}', $css );
+		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:auto;width:max-content;max-width:100vw\}/', $css );
+		$this->assertMatchesRegularExpression( '/:where\([^{]*\[data-e-collapsed-position="in-flow"\]\)\{flex-direction:column;align-items:flex-start\}/', $css );
 		$this->assertStringNotContainsString( 'width:100%', $css );
 		$this->assertStringNotContainsString( 'flex-direction', $css );
 		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\{[^}]*(?:flex-basis|width|max-width)/', $css );
