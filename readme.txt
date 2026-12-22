@@ -131,10 +131,6 @@ Join a global community that helps each other achieve their goals.
 - [Facebook Community](https://go.elementor.com/wp-repo-description-tab-facebook-group/): Over 150K+ members, offering support, advice, feedback, and tutorials.
 - Learn valuable insights and techniques from our [YouTube Channel](https://go.elementor.com/wp-repo-description-tab-youtube-channel/).
 
-= Contributors & Developers =
-
-Elementor ships minified JavaScript assets in release packages to reduce plugin size. [Read more here](https://developers.elementor.com/docs/scripts-styles/minified-js-assets).
-
 == Installation ==
 
 = Minimum Requirements =
@@ -221,6 +217,10 @@ Elementor's Free version gives you our drag & drop live editor, basic widgets an
 = How can I become a Contributor? =
 
 If you want to contribute, go to our [Elementor GitHub Repository](https://github.com/elementor/elementor) and see where you can help. You can also add a new language via [translate.wordpress.org](https://go.elementor.com/wp-repo-description-tab-wordpress-plugin-translate/). We've built a short guide explaining [how to translate and localize the plugin](https://go.elementor.com/wp-repo-description-tab-wordpress-plugin-translate-faq/).
+
+= Where can I find Elementor's unminified JavaScript source code? =
+
+Elementor ships minified JavaScript assets in release packages to reduce plugin size. [Read more here](https://developers.elementor.com/docs/scripts-styles/minified-js-assets).
 
 = What is Elementor MCP, and which AI tools work with it? =
 
