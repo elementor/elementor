@@ -38,9 +38,7 @@ export const configureV3Element = ( opts: {
 
 	const overlappingKeys = Object.keys( commonStyleSettings ).filter( ( key ) => key in normalizedPropSettings );
 	if ( overlappingKeys.length > 0 ) {
-		warnings.push(
-			`Style overrides propertiesToChange for control(s): ${ overlappingKeys.join( ', ' ) }.`
-		);
+		warnings.push( `Style overrides propertiesToChange for control(s): ${ overlappingKeys.join( ', ' ) }.` );
 	}
 
 	const mergedSettings = {
