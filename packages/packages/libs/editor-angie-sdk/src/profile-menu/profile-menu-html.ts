@@ -60,7 +60,7 @@ const reportSize = () => {
 	}
 };
 window.addEventListener( 'message', ( event ) => {
-	if ( event.data?.id !== 1 ) {
+	if ( event.source !== parent || event.data?.id !== 1 ) {
 		return;
 	}
 	send( { method: 'ui/notifications/initialized' } );

@@ -22,6 +22,7 @@ const mockLoadSidebarV2 = jest.fn();
 const mockTriggerAngie = jest.fn();
 const mockWaitForReady = jest.fn();
 const mockRegisterLocalServer = jest.fn();
+const mockRegisterProfileMenuAbility = jest.fn().mockResolvedValue( undefined );
 const mockToggleAngieSidebar = jest.fn();
 const mockGetAngieIframe = jest.fn();
 const mockSdkState = {
@@ -52,7 +53,7 @@ jest.mock( '@elementor/editor-angie-sdk', () => ( {
 	toggleAngieSidebar: ( ...args: unknown[] ) => mockToggleAngieSidebar( ...args ),
 	isAngiePluginAvailable: () => mockSdkState.pluginInstalled,
 	getAngieIframe: () => mockGetAngieIframe(),
-	registerProfileMenuAbility: jest.fn().mockResolvedValue( undefined ),
+	registerProfileMenuAbility: ( ...args: unknown[] ) => mockRegisterProfileMenuAbility( ...args ),
 } ) );
 
 const mockAttachAngieSdk = jest.fn();
@@ -228,6 +229,26 @@ describe( 'editor angie host', () => {
 			},
 		} );
 		expect( mockRegisterLocalServer ).toHaveBeenCalledTimes( 1 );
+		expect( mockRegisterProfileMenuAbility ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps the SDK booted when the profile menu ability fails to register', async () => {
+		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		mockRegisterProfileMenuAbility.mockRejectedValueOnce( new Error( 'fail' ) );
+		mountIframe();
+		mockGetAngieIframe.mockReturnValue( document.querySelector( 'iframe' ) );
+
+		const first = await bootAngieSdk();
+		const second = await bootAngieSdk();
+
+		expect( second ).toBe( first );
+		expect( AngieMcpSdkMock ).toHaveBeenCalledTimes( 1 );
+		expect( consoleErrorSpy ).toHaveBeenCalledWith(
+			'Angie profile menu registration failed:',
+			expect.any( Error )
+		);
+
+		consoleErrorSpy.mockRestore();
 	} );
 
 	it( 'keeps the SDK booted when the help-center ability fails to register', async () => {
