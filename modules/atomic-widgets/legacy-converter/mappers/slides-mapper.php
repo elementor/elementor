@@ -114,9 +114,12 @@ class Slides_Mapper extends Widget_Mapper_Base {
 
 		foreach ( $slides as $index => $slide ) {
 			$id = (string) ( $slide['_id'] ?? '' );
+			// The routed targets carry the item's own legacy styles by its `_id`; the output targets are keyed by
+			// position, so two items with the same (or no) `_id` don't inherit each other's styles.
 			$own = fn( string $part ) => $part . '-' . $id;
+			$out = fn( string $part ) => $part . '-' . $index;
 
-			$slide_target = $own( 'slide' );
+			$slide_target = $out( 'slide' );
 			$router->copy_target( Carousel_Builder::SLIDE, $slide_target );
 			$router->merge_target( $own( 'inner' ), $slide_target );
 			$router->merge_target( $own( 'bg' ), $slide_target );
@@ -140,13 +143,18 @@ class Slides_Mapper extends Widget_Mapper_Base {
 
 			foreach ( $parts as $part => $text ) {
 				$target = $own( $part );
-				$css_target = $own( 'own-' . $part );
+				$css_target = $out( 'own-' . $part );
 				$router->copy_target( [
 					'heading' => self::HEADING,
 					'description' => self::DESCRIPTION,
 					'button' => self::BUTTON,
 				][ $part ], $css_target );
 				$router->merge_target( $target, $css_target );
+
+				// The hover fallback is filled per slide, after the slide's own button colors are in.
+				if ( 'button' === $part ) {
+					self::fill_button_hover( $router, $css_target );
+				}
 
 				if ( $last !== $part && 'button' !== $part ) {
 					$router->copy_target( 'heading' === $part ? self::HEADING_GAP : self::DESCRIPTION_GAP, $css_target );
@@ -179,12 +187,13 @@ class Slides_Mapper extends Widget_Mapper_Base {
 				}
 			}
 
-			$contents_target = $own( 'own-contents' );
+			$contents_target = $out( 'own-contents' );
 			$router->copy_target( self::CONTENTS, $contents_target );
 			$router->merge_target( $own( 'contents' ), $contents_target );
 
+			// A slide-level link goes on the content box; a slide with no content has nowhere to carry it.
 			if ( $link && ! $link_on_button ) {
-				$context->note( 'The slide link covers the slide content' );
+				$context->note( $contents ? 'The slide link covers the slide content' : 'The slide link was left out: the slide has no content' );
 			}
 
 			$slide_nodes[] = $contents ? [
@@ -280,15 +289,20 @@ class Slides_Mapper extends Widget_Mapper_Base {
 		$router->add_default( self::BUTTON, 'color', '#ffffff' );
 		$router->add_default( self::BUTTON, 'background-color', 'transparent' );
 		$router->rewrite( self::BUTTON, 'transition-duration', fn() => [] );
+	}
 
-		// Legacy's hover keeps the button's own colors; the atomic button has hover colors of its own.
-		$hover = $router->get_target( self::BUTTON )[ Legacy_Css_Collector::DESKTOP ][ Style_Router::STATE_HOVER ] ?? [];
+	/**
+	 * Legacy's hover keeps the button's own colors; the atomic button has hover colors of its own. Filled per slide,
+	 * once the slide's own colors (custom_style) are merged in, so a hover doesn't flip them back to the widget's.
+	 */
+	private static function fill_button_hover( Style_Router $router, string $target ): void {
+		$hover = $router->get_target( $target )[ Legacy_Css_Collector::DESKTOP ][ Style_Router::STATE_HOVER ] ?? [];
 
 		foreach ( [ 'color', 'background-color', 'border-color' ] as $property ) {
-			$value = $router->get( self::BUTTON, $property );
+			$value = $router->get( $target, $property );
 
 			if ( empty( $hover[ $property ] ) && null !== $value ) {
-				$router->set( self::BUTTON, $property, $value, Legacy_Css_Collector::DESKTOP, Style_Router::STATE_HOVER );
+				$router->set( $target, $property, $value, Legacy_Css_Collector::DESKTOP, Style_Router::STATE_HOVER );
 			}
 		}
 	}

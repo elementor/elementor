@@ -80,7 +80,9 @@ class Testimonial_Carousel_Mapper extends Widget_Mapper_Base {
 		$slides = array_values( array_filter( (array) ( $settings['slides'] ?? [] ), fn( $slide ) => is_array( $slide ) && (
 			'' !== trim( (string) ( $slide['content'] ?? '' ) )
 			|| '' !== trim( (string) ( $slide['name'] ?? '' ) )
+			|| '' !== trim( (string) ( $slide['title'] ?? '' ) )
 			|| ! empty( $slide['image']['url'] )
+			|| ! empty( $slide['image']['id'] )
 		) ) );
 
 		if ( ! $slides ) {
@@ -216,6 +218,25 @@ class Testimonial_Carousel_Mapper extends Widget_Mapper_Base {
 	 * aligns the text and the footer. The legacy gaps are margins and paddings on the footer and the cite; here they
 	 * become flex gaps on the boxes that hold them.
 	 */
+	/**
+	 * The first of the properties legacy sets to a real gap: a gap control writes one side and zeroes the other
+	 * (`margin-left: gap; margin-right: 0` and the RTL mirror), so a zero is not the gap.
+	 *
+	 * @param array<string, string> $declarations property → value, one breakpoint of a target.
+	 * @param string[]              $properties   The sides to look at, in order.
+	 */
+	private static function first_gap( array $declarations, array $properties ): ?string {
+		foreach ( $properties as $property ) {
+			$value = $declarations[ $property ] ?? null;
+
+			if ( null !== $value && ! preg_match( '/^0(?:px|%|em|rem|vw|vh)?$/', trim( $value ) ) ) {
+				return $value;
+			}
+		}
+
+		return null;
+	}
+
 	private function add_legacy_defaults( Style_Router $router, array $settings, string $layout, bool $bubble, bool $has_image ): void {
 		$slide = Carousel_Builder::SLIDE;
 		$side = in_array( $layout, [ 'image_left', 'image_right' ], true );
@@ -242,10 +263,10 @@ class Testimonial_Carousel_Mapper extends Widget_Mapper_Base {
 
 		foreach ( Carousel_Builder::BREAKPOINTS as $breakpoint ) {
 			$footer = $router->get_target( self::FOOTER )[ $breakpoint ][''] ?? [];
-			$content_gap[ $breakpoint ] = $footer['margin-top'] ?? $footer['margin-bottom'] ?? $footer['padding-right'] ?? $footer['padding-left'] ?? null;
+			$content_gap[ $breakpoint ] = self::first_gap( $footer, [ 'margin-top', 'margin-bottom', 'padding-right', 'padding-left' ] );
 
 			$cite = $router->get_target( self::CITE )[ $breakpoint ][''] ?? [];
-			$image_gap[ $breakpoint ] = $cite['margin-left'] ?? $cite['margin-right'] ?? $cite['margin-top'] ?? null;
+			$image_gap[ $breakpoint ] = self::first_gap( $cite, [ 'margin-top', 'margin-left', 'margin-right' ] );
 		}
 
 		foreach ( [ 'margin-top', 'margin-bottom', 'margin', 'padding', 'padding-top', 'padding-right', 'padding-left', 'flex-direction', 'justify-content' ] as $property ) {
@@ -274,10 +295,12 @@ class Testimonial_Carousel_Mapper extends Widget_Mapper_Base {
 		// The quote box: the bubble skin's background and padding go on the text; when the cite follows the quote,
 		// the two share a column with the legacy 25px between them.
 		foreach ( [ 'background-color', 'padding', 'border-radius', 'border-style', 'border-color', 'border-width' ] as $property ) {
-			$value = $router->get( self::CONTENT, $property );
+			foreach ( Carousel_Builder::BREAKPOINTS as $breakpoint ) {
+				$value = $router->get( self::CONTENT, $property, $breakpoint );
 
-			if ( null !== $value ) {
-				$router->set( self::TEXT, $property, $value );
+				if ( null !== $value ) {
+					$router->set( self::TEXT, $property, $value, $breakpoint );
+				}
 			}
 
 			$router->rewrite( self::CONTENT, $property, fn() => [] );

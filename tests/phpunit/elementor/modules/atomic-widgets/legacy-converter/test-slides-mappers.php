@@ -100,6 +100,70 @@ class Test_Slides_Mappers extends Elementor_Test_Base {
 		$this->assertContains( 'e-carousel-pagination', $types );
 	}
 
+	public function test_map__slides_keep_a_slides_own_button_colors_on_hover_and_report_a_link_with_no_content() {
+		$this->require_pro_widget( 'slides' );
+
+		// Act.
+		[ $node, $entry ] = $this->convert( 'slides', [
+			'slides' => [
+				[
+					'_id' => 'c',
+					'heading' => 'Custom',
+					'button_text' => 'Go',
+					'custom_style' => 'yes',
+					'content_color' => '#123456',
+				],
+				[
+					'_id' => 'd',
+					'heading' => '',
+					'description' => '',
+					'button_text' => '',
+					'link' => [ 'url' => 'https://example.com/nowhere' ],
+					'link_click' => 'slide',
+				],
+			],
+		] );
+
+		// Assert.
+		$slides = $this->viewport_slides( $node );
+		$this->assertCount( 2, $slides );
+
+		$button = $this->first_widget( $slides[0], 'e-button' );
+		$this->assertNotNull( $button );
+		$this->assertSame( '#123456', $this->desktop_props( $button )['color']['value'] ?? null );
+		$this->assertSame( '#123456', $this->hover_props( $button )['color']['value'] ?? null, 'The hover keeps the slide\'s own color, not the widget default' );
+
+		$this->assertSame( [], $slides[1]['elements'], 'No empty content box for the link' );
+		$this->assertContains( 'The slide link was left out: the slide has no content', $entry['notes'] );
+		$this->assertNotContains( 'The slide link covers the slide content', $entry['notes'] );
+	}
+
+	public function test_map__testimonial_carousel_keeps_a_slide_with_only_a_title() {
+		$this->require_pro_widget( 'testimonial-carousel' );
+
+		// Act.
+		[ $node ] = $this->convert( 'testimonial-carousel', [
+			'slides' => [
+				[
+					'_id' => 'a',
+					'content' => '',
+					'name' => '',
+					'title' => 'Anonymous reviewer',
+				],
+				[
+					'_id' => 'b',
+					'content' => '',
+					'name' => '',
+					'title' => '',
+					'image' => [ 'id' => 123 ],
+				],
+			],
+		] );
+
+		// Assert.
+		$this->assertCount( 2, $this->viewport_slides( $node ), 'A title alone, or a picture by its id alone, is a testimonial' );
+	}
+
 	public function test_map__testimonial_carousel_becomes_a_carousel_of_testimonials() {
 		$this->require_pro_widget( 'testimonial-carousel' );
 
@@ -186,6 +250,34 @@ class Test_Slides_Mappers extends Elementor_Test_Base {
 		] );
 
 		return [ $result['elements'][0], $result['report']['entries'][0] ];
+	}
+
+	private function hover_props( array $node ): array {
+		foreach ( $node['styles'] ?? [] as $style ) {
+			foreach ( $style['variants'] as $variant ) {
+				if ( 'desktop' === $variant['meta']['breakpoint'] && 'hover' === $variant['meta']['state'] ) {
+					return $variant['props'];
+				}
+			}
+		}
+
+		return [];
+	}
+
+	private function first_widget( array $node, string $widget_type ): ?array {
+		if ( $widget_type === ( $node['widgetType'] ?? '' ) ) {
+			return $node;
+		}
+
+		foreach ( $node['elements'] ?? [] as $child ) {
+			$found = $this->first_widget( $child, $widget_type );
+
+			if ( $found ) {
+				return $found;
+			}
+		}
+
+		return null;
 	}
 
 	private function desktop_props( array $node ): array {
