@@ -69,10 +69,10 @@ class Test_Form_Mapper extends Elementor_Test_Base {
 		$this->assertGreaterThanOrEqual( 4, count( $fields ), 'Three fields and the submit row' );
 
 		$inputs = $this->collect( $node, 'widgetType' );
-		$this->assertSame( 2, count( array_keys( $inputs, 'e-form-input', true ) ) );
+		$this->assertCount( 2, array_keys( $inputs, 'e-form-input', true ) );
 		$this->assertContains( 'e-form-textarea', $inputs );
 		$this->assertContains( 'e-form-submit-button', $inputs );
-		$this->assertSame( 3, count( array_keys( $inputs, 'e-form-label', true ) ) );
+		$this->assertCount( 3, array_keys( $inputs, 'e-form-label', true ) );
 
 		$this->assertStringContainsString( '"Name"', wp_json_encode( $this->first( $node, 'e-form-label' )['settings'] ) );
 		$this->assertStringContainsString( '50', $this->column_width( $fields[0] ), 'The first field keeps its legacy half width' );
