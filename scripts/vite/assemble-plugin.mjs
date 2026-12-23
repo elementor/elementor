@@ -27,6 +27,12 @@ export const MARKDOWN_PRUNE_PATTERNS = [
 	'!modules/mcp/static-resources/**/*.md',
 ];
 
+export const MINIFIED_ONLY_PRUNE_PATTERNS = [
+	'assets/js/**/*.js',
+	'!assets/js/**/*.min.js',
+	'!assets/js/**/*.strings.js',
+];
+
 /**
  * Directories that are excluded with no later re-inclusion, pruned up front so the scan does not
  * walk them at all. `vendor` and `core/**\/assets` are deliberately absent: both are excluded
@@ -103,7 +109,7 @@ function selectPluginFiles( candidates ) {
 	return [ ...selected ];
 }
 
-export function assemblePlugin() {
+export function assemblePlugin( { minifiedOnly = false } = {} ) {
 	const startedAt = Date.now();
 
 	rmSync( BUILD_DIR, { recursive: true, force: true } );
@@ -115,7 +121,17 @@ export function assemblePlugin() {
 		dot: false,
 		ignore: PRUNED,
 		posix: true,
-	} ).filter( ( candidate ) => ! matchesOrderedPatterns( candidate, MARKDOWN_PRUNE_PATTERNS ) );
+	} ).filter( ( candidate ) => {
+		if ( matchesOrderedPatterns( candidate, MARKDOWN_PRUNE_PATTERNS ) ) {
+			return false;
+		}
+
+		if ( minifiedOnly && matchesOrderedPatterns( candidate, MINIFIED_ONLY_PRUNE_PATTERNS ) ) {
+			return false;
+		}
+
+		return true;
+	} );
 
 	const files = selectPluginFiles( candidates );
 
@@ -130,5 +146,7 @@ export function assemblePlugin() {
 }
 
 if ( import.meta.url === pathToFileURL( process.argv[ 1 ] ).href ) {
-	assemblePlugin();
+	const minifiedOnly = process.argv.includes( '--minified-only' ) || 'true' === process.env.ELEMENTOR_MINIFIED_ONLY;
+
+	assemblePlugin( { minifiedOnly } );
 }

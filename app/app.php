@@ -171,7 +171,7 @@ class App extends BaseApp {
 
 		Collection::make( [ 'ui', 'icons', 'store', 'query', 'utils', 'events', 'onboarding', 'schema' ] )
 			->each( function( $package ) use ( $assets_config_provider ) {
-				$suffix = Utils::is_script_debug() ? '' : '.min';
+				$suffix = Utils::get_js_min_suffix();
 				$config = $assets_config_provider->load( $package )->get( $package );
 
 				if ( ! $config ) {
