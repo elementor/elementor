@@ -22,27 +22,12 @@ permissions:
 
 jobs:
   author:
-    name: Author Visual proof section
-    if: |
-      startsWith(github.repository, 'elementor/') &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-22.04
-    timeout-minutes: 8
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Author ## Visual proof if missing
-        uses: elementor/elementor-editor-github-actions/actions/visual-proof-author@main
-        with:
-          pr-number: ${{ github.event.pull_request.number }}
-          pr-head-sha: ${{ github.event.pull_request.head.sha }}
-          pr-base-sha: ${{ github.event.pull_request.base.sha }}
-          product-name: 'Elementor'
-          cursor-api-key: ${{ secrets.CURSOR_APIKEY }}
-          model: ${{ vars.PR_REVIEW_MODEL }}
-          jira-api-email: ${{ secrets.JIRA_API_EMAIL }}
-          jira-api-token: ${{ secrets.JIRA_API_TOKEN }}
+    # SHA from elementor/elementor-editor-github-actions#75; retarget to main after that PR merges.
+    uses: elementor/elementor-editor-github-actions/.github/workflows/visual-proof-author.yml@52f467e6e2d4591276288bf7676ff703b2e848aa
+    with:
+      product-name: 'Elementor'
+      model: ${{ vars.PR_REVIEW_MODEL }}
+    secrets:
+      CURSOR_APIKEY: ${{ secrets.CURSOR_APIKEY }}
+      JIRA_API_EMAIL: ${{ secrets.JIRA_API_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}

@@ -282,31 +282,18 @@ jobs:
       startsWith(github.repository, 'elementor/') &&
       github.event.action != 'labeled' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
     permissions:
       contents: write # Required for uploading capture assets to ci/visual-proof-assets branch
       pull-requests: write
       actions: read
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v6
-      - name: Download plugin artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ needs.build.outputs.artifact_name }}
-          path: plugin-build
-      - name: Capture ddev visual proof and comment
-        continue-on-error: true
-        uses: elementor/elementor-editor-github-actions/actions/visual-proof-shots@main
-        with:
-          pr-number: ${{ github.event.pull_request.number }}
-          head-sha: ${{ github.event.pull_request.head.sha }}
-          product-name: 'Elementor'
-          plugin-dir: 'plugin-build'
-          cursor-api-key: ${{ secrets.CURSOR_APIKEY }}
-          model: ${{ vars.PR_REVIEW_MODEL }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+    # SHA from elementor/elementor-editor-github-actions#75; retarget to main after that PR merges.
+    uses: elementor/elementor-editor-github-actions/.github/workflows/visual-proof-shots.yml@52f467e6e2d4591276288bf7676ff703b2e848aa
+    with:
+      product-name: 'Elementor'
+      artifact-name: ${{ needs.build.outputs.artifact_name }}
+      model: ${{ vars.PR_REVIEW_MODEL }}
+    secrets:
+      CURSOR_APIKEY: ${{ secrets.CURSOR_APIKEY }}
 
   lint-js:
     name: Lint JS
