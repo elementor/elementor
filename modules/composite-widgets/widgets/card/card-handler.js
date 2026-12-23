@@ -10,9 +10,6 @@ const MS_IN_SECOND = 1000;
 const DEFAULT_SPEED_MS = 400; // The duration of the transition in the card's default styles.
 const MAX_TILT_DEG = 8;
 const TILT_PERSPECTIVE_PX = 900;
-const ENTRANCE_DURATION_MS = 700;
-const ENTRANCE_THRESHOLD = 0.1;
-const ENTRANCE_OFFSETS = { fade: '0 0', slide_up: '0 40px' };
 
 const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
 const matches = ( query ) => window.matchMedia( query ).matches;
@@ -118,11 +115,31 @@ const onHover = ( card, signal, { enter, leave } ) => {
 	card.addEventListener( 'pointerleave', leave, { signal } );
 };
 
-const applyTransition = ( element, speedMs ) => setInlineStyles( element, {
+const getTransitionStyles = ( speedMs ) => ( {
 	transitionTimingFunction: EASING,
 	// The default speed is left to the styles, so a transition set in the Style tab still applies.
 	...( DEFAULT_SPEED_MS === speedMs ? {} : { transitionDuration: `${ speedMs }ms` } ),
 } );
+
+const applyTransition = ( element, speedMs ) => setInlineStyles( element, getTransitionStyles( speedMs ) );
+
+// Interactions turn the element's transition off until their animation ends.
+const isInteractionRunning = ( element ) => 'none' === element.style.transitionProperty;
+
+/**
+ * An interaction that ended on the element leaves `transform: none` behind, which wins over the hovered state's
+ * transform, and drops the inline transition.
+ *
+ * @param {HTMLElement} element
+ * @param {number}      speedMs
+ */
+const recoverFromInteraction = ( element, speedMs ) => {
+	if ( 'none' === element.style.transform ) {
+		element.style.transform = '';
+	}
+
+	Object.assign( element.style, getTransitionStyles( speedMs ) );
+};
 
 /**
  * The look of the hovered part is in the card's styles, as the `e--root-hovered` state. The part is looked up on every
@@ -137,11 +154,24 @@ const toggleHoveredState = ( card, getMovedPart, speedMs, signal ) => {
 	const setHovered = ( isHovered ) => getMovedPart()?.classList.toggle( ROOT_HOVERED_CLASS, isHovered );
 	const movedPart = getMovedPart();
 	const restoreTransition = movedPart ? applyTransition( movedPart, speedMs ) : () => {};
+	const recover = () => {
+		const part = getMovedPart();
+
+		if ( part && ! isInteractionRunning( part ) ) {
+			recoverFromInteraction( part, speedMs );
+		}
+	};
 
 	onHover( card, signal, {
-		enter: () => setHovered( true ),
+		enter: () => {
+			recover();
+			setHovered( true );
+		},
 		leave: () => setHovered( false ),
 	} );
+
+	// The card can slide in under a resting pointer, and then its interaction ends while it is already hovered.
+	card.addEventListener( 'pointermove', recover, { signal } );
 
 	return () => {
 		setHovered( false );
@@ -159,9 +189,15 @@ const tilt = ( card, speedMs, signal ) => {
 	const restoreTransform = setInlineStyles( card, { transform: getTransform( 0, 0 ) } );
 	let box = null;
 
-	const lean = ( { clientX, clientY } ) => {
-		if ( ! box ) {
+	const lean = ( { pointerType, clientX, clientY } ) => {
+		if ( 'touch' === pointerType || isInteractionRunning( card ) ) {
 			return;
+		}
+
+		if ( ! box ) {
+			// Measured once: the box of a leaning card would feed back into the angle.
+			box = card.getBoundingClientRect();
+			recoverFromInteraction( card, speedMs );
 		}
 
 		const x = ( ( clientX - box.left ) / box.width ) - 0.5;
@@ -171,11 +207,7 @@ const tilt = ( card, speedMs, signal ) => {
 	};
 
 	onHover( card, signal, {
-		enter: ( event ) => {
-			// Measured once: the box of a leaning card would feed back into the angle.
-			box = card.getBoundingClientRect();
-			lean( event );
-		},
+		enter: lean,
 		leave: () => {
 			box = null;
 			card.style.transform = getTransform( 0, 0 );
@@ -306,47 +338,11 @@ const applyHoverEffect = ( card, effect, speedMs, signal ) => {
 	}
 };
 
-/**
- * A paused animation holds the first frame, so without this script the card is simply visible. It moves with
- * `translate`, which leaves the card's own transform alone.
- *
- * @param {HTMLElement} card
- * @param {string}      entrance
- */
-const enterOnScroll = ( card, entrance ) => {
-	const offset = ENTRANCE_OFFSETS[ entrance ];
-
-	if ( ! offset ) {
-		return () => {};
-	}
-
-	const animation = card.animate(
-		[ { opacity: 0, translate: offset }, { translate: '0 0' } ],
-		{ duration: ENTRANCE_DURATION_MS, easing: EASING },
-	);
-
-	animation.pause();
-
-	const observer = new IntersectionObserver( ( entries ) => {
-		if ( entries.some( ( { isIntersecting } ) => isIntersecting ) ) {
-			observer.disconnect();
-			animation.play();
-		}
-	}, { threshold: ENTRANCE_THRESHOLD } );
-
-	observer.observe( card );
-
-	return () => {
-		observer.disconnect();
-		animation.cancel();
-	};
-};
-
 registerBySelector( {
 	id: 'e-card-handler',
 	selector: CARD_SELECTOR,
 	callback: ( { element: card, signal, settings } ) => {
-		const { hover, speed, entrance } = settings;
+		const { hover, speed } = settings;
 		const isEditor = isEditMode();
 		const cleanups = [];
 
@@ -357,14 +353,8 @@ registerBySelector( {
 		// In the editor only the effects that hide nothing and stay still under the pointer run.
 		const hasEditorPreview = [ 'lift', 'zoom' ].includes( hover );
 
-		if ( ! matches( '(prefers-reduced-motion: reduce)' ) ) {
-			if ( ! isEditor || hasEditorPreview ) {
-				cleanups.push( applyHoverEffect( card, hover, getSpeedMs( speed ), signal ) );
-			}
-
-			if ( ! isEditor ) {
-				cleanups.push( enterOnScroll( card, entrance ) );
-			}
+		if ( ! matches( '(prefers-reduced-motion: reduce)' ) && ( ! isEditor || hasEditorPreview ) ) {
+			cleanups.push( applyHoverEffect( card, hover, getSpeedMs( speed ), signal ) );
 		}
 
 		return () => cleanups.reverse().forEach( ( cleanup ) => cleanup() );

@@ -35,8 +35,7 @@
 		},
 		"settings": {
 			"hover": "string",
-			"speed": "size",
-			"entrance": "string"
+			"speed": "size"
 		}
 	}
 }

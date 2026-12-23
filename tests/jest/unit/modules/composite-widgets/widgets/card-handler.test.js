@@ -204,7 +204,7 @@ describe( 'card handler', () => {
 		window.elementorFrontend = { isEditMode: () => true };
 		const card = buildCard( { hasLink: true } );
 		const onLinkClick = listenToLink( card );
-		mount( card, { hover: 'zoom', entrance: 'fade' } );
+		mount( card, { hover: 'zoom' } );
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
@@ -213,6 +213,36 @@ describe( 'card handler', () => {
 		// Assert.
 		expect( getHoveredParts() ).toEqual( [ 'image' ] );
 		expect( onLinkClick ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [ 'pointerenter', 'pointermove' ] )( 'should lift again on %s after an interaction moved the card', ( eventName ) => {
+		// Arrange.
+		const card = buildCard();
+		mount( card, { hover: 'lift', speed: { size: 1, unit: 's' } } );
+		card.style.cssText = 'transform: none;';
+
+		// Act.
+		card.dispatchEvent( new MouseEvent( eventName ) );
+
+		// Assert.
+		expect( card.style.transform ).toBe( '' );
+		expect( card.style.transitionDuration ).toBe( '1000ms' );
+	} );
+
+	it( 'should leave the card alone while an interaction moves it', () => {
+		// Arrange.
+		const card = buildCard();
+		mount( card, { hover: 'lift' } );
+		card.style.cssText = '';
+		card.style.transitionProperty = 'none';
+		card.style.transform = 'none';
+
+		// Act.
+		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
+
+		// Assert.
+		expect( card.style.transform ).toBe( 'none' );
+		expect( card.style.transitionTimingFunction ).toBeFalsy();
 	} );
 
 	it( 'should leave no trace after the cleanup', () => {
@@ -237,7 +267,7 @@ describe( 'card handler', () => {
 		return callback( {
 			element: card,
 			signal: abortController.signal,
-			settings: { hover: 'none', entrance: 'none', ...settings },
+			settings: { hover: 'none', ...settings },
 		} );
 	}
 

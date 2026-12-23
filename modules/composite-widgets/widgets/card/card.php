@@ -15,6 +15,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
+use Elementor\Modules\Interactions\Presets;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -39,14 +40,10 @@ class Card implements Has_Frontend_Handlers {
 	const HOVER_TILT = 'tilt';
 	const HOVER_REVEAL = 'reveal';
 
-	const ENTRANCE_NONE = 'none';
-	const ENTRANCE_FADE = 'fade';
-	const ENTRANCE_SLIDE_UP = 'slide_up';
-
 	public static function definition(): Widget_Definition {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Card', 'elementor' ) )
-			->description( __( 'A card with an image, small label, title, text and button, where the whole card is one link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating, list or second button goes in its two slots. With no setup the image zooms on hover; hover effect, speed and entrance are widget settings.', 'elementor' ) )
+			->description( __( 'A card with an image, small label, title, text and button, where the whole card is one link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating, list or second button goes in its two slots. With no setup the image zooms on hover and the card slides in when it scrolls into view. Hover effect and speed are widget settings; the slide is an interaction on the root, which can be changed or removed.', 'elementor' ) )
 			->icon( 'eicon-image-box' )
 			->category( 'v4-elements' )
 			->detachable( true )
@@ -78,6 +75,7 @@ class Card implements Has_Frontend_Handlers {
 	private static function template(): array {
 		return Element_Builder::make( 'e-flexbox' )
 			->part( 'root' )
+			->interactions( [ self::entrance() ] )
 			->children( [
 				self::container( 'e-div-block', 'media', __( 'Media', 'elementor' ) )
 					->children( [
@@ -131,6 +129,31 @@ class Card implements Has_Frontend_Handlers {
 			->build();
 	}
 
+	/**
+	 * The card slides up into place the first time it scrolls into view.
+	 */
+	private static function entrance(): array {
+		return [
+			'trigger' => 'scrollIn',
+			'animation' => [
+				'effect' => 'slide',
+				'type' => Presets::DEFAULT_TYPE,
+				'direction' => 'bottom',
+				'timing_config' => [
+					'duration' => [
+						'size' => Presets::DEFAULT_DURATION,
+						'unit' => Size_Constants::UNIT_MILLI_SECOND,
+					],
+					'delay' => [
+						'size' => Presets::DEFAULT_DELAY,
+						'unit' => Size_Constants::UNIT_MILLI_SECOND,
+					],
+				],
+				'config' => [ 'easing' => Presets::DEFAULT_EASING ],
+			],
+		];
+	}
+
 	private static function container( string $type, string $part, string $title ): Element_Builder {
 		return Element_Builder::make( $type )->part( $part )->editor_settings( [ 'title' => $title ] );
 	}
@@ -166,7 +189,6 @@ class Card implements Has_Frontend_Handlers {
 				'fields' => [
 					self::setting_field( __( 'Hover effect', 'elementor' ), 'hover' ),
 					self::setting_field( __( 'Speed', 'elementor' ), 'speed' ),
-					self::setting_field( __( 'Entrance on scroll', 'elementor' ), 'entrance' ),
 				],
 			],
 		];
@@ -207,12 +229,6 @@ class Card implements Has_Frontend_Handlers {
 			self::HOVER_REVEAL => __( 'Reveal text (cover layout)', 'elementor' ),
 		];
 
-		$entrance_labels = [
-			self::ENTRANCE_NONE => __( 'None', 'elementor' ),
-			self::ENTRANCE_FADE => __( 'Fade', 'elementor' ),
-			self::ENTRANCE_SLIDE_UP => __( 'Slide up', 'elementor' ),
-		];
-
 		$definition
 			->setting(
 				'hover',
@@ -234,11 +250,6 @@ class Card implements Has_Frontend_Handlers {
 					->set_units( Size_Constants::time() )
 					->set_default_unit( Size_Constants::UNIT_SECOND )
 					->set_disable_custom( true )
-			)
-			->setting(
-				'entrance',
-				String_Prop_Type::make()->enum( array_keys( $entrance_labels ) )->default( self::ENTRANCE_NONE ),
-				self::select( 'entrance', __( 'Entrance on scroll', 'elementor' ), $entrance_labels )
 			);
 	}
 

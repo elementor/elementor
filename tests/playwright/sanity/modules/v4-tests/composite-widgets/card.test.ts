@@ -9,6 +9,7 @@ const CLASS_PREFIX = 'e-w-elementor_card';
 const ROOT_TYPE = 'e-flexbox';
 const LINK = '#card-target';
 const ZOOMED = 'matrix(1.06, 0, 0, 1.06, 0, 0)';
+const LIFTED = 'matrix(1, 0, 0, 1, 0, -8)';
 
 test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 	let editor: EditorPage;
@@ -78,7 +79,7 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await editor.v4Panel.openTab( 'general' );
 
 		// Assert
-		for ( const label of [ 'Image', 'Label', 'Title', 'Text', 'Button', 'Link', 'Hover effect', 'Speed', 'Entrance on scroll' ] ) {
+		for ( const label of [ 'Image', 'Label', 'Title', 'Text', 'Button', 'Link', 'Hover effect', 'Speed' ] ) {
 			await expect( getField( label ) ).toBeVisible();
 		}
 
@@ -138,6 +139,32 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 
 		// Assert
 		await expect( editor.page ).toHaveURL( new RegExp( `${ LINK }$` ) );
+	} );
+
+	test( 'A new card slides in with a native interaction and still lifts on hover', async () => {
+		// Arrange
+		await insertCard();
+		await selectHoverEffect( 'Lift' );
+
+		// Act
+		await editor.page.getByRole( 'tab', { name: 'Interactions' } ).click();
+
+		// Assert
+		await expect( editor.page.getByText( 'Scroll into view: Slide In' ) ).toBeVisible();
+
+		// Act
+		await editor.publishAndViewPage();
+
+		// Assert: an interaction that ended leaves an inline transform behind.
+		const root = getLivePart( 'root' );
+
+		await expect( root ).toHaveAttribute( 'style', /transform: none/ );
+
+		// Act
+		await root.hover();
+
+		// Assert
+		await expect( root ).toHaveCSS( 'transform', LIFTED );
 	} );
 
 	test( 'On the live page the hidden text of a cover card opens with the keyboard', async () => {
