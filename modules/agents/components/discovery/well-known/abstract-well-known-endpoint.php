@@ -187,7 +187,16 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 	 * Strips HTML and neutralises prompt-injection patterns.
 	 */
 	protected function sanitize( string $text ): string {
-		return ( new Prompt_Injection_Sanitizer() )->sanitize( $text );
+		return ( new Prompt_Injection_Sanitizer() )->sanitize( $text, $this->get_sanitizer_context() );
+	}
+
+	/**
+	 * Channel context for prompt-injection sanitization.
+	 * Empty context always runs the pattern pass. Subclasses override when they
+	 * belong to a named channel (e.g. webmcp).
+	 */
+	protected function get_sanitizer_context(): string {
+		return '';
 	}
 
 	// ------------------------------------------------------------------
