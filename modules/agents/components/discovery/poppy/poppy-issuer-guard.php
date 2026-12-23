@@ -222,18 +222,8 @@ class Poppy_Issuer_Guard {
 			return false;
 		}
 
-		$issuer_host = strtolower( $parts['host'] );
-		$issuer_port = isset( $parts['port'] ) ? (int) $parts['port'] : self::DEFAULT_HTTPS_PORT;
-
-		$home = wp_parse_url( home_url() );
-
-		if ( is_array( $home ) && ! empty( $home['host'] ) && is_string( $home['host'] ) ) {
-			$home_host = strtolower( $home['host'] );
-			$home_port = isset( $home['port'] ) ? (int) $home['port'] : self::DEFAULT_HTTPS_PORT;
-
-			if ( $issuer_host === $home_host && $issuer_port === $home_port ) {
-				return true;
-			}
+		if ( $this->is_same_host_url( $issuer ) ) {
+			return true;
 		}
 
 		return (bool) wp_http_validate_url( $issuer );
@@ -301,7 +291,14 @@ class Poppy_Issuer_Guard {
 			return false;
 		}
 
-		return 0 === strcasecmp( (string) $parts['host'], (string) $home['host'] );
+		if ( 0 !== strcasecmp( (string) $parts['host'], (string) $home['host'] ) ) {
+			return false;
+		}
+
+		$url_port  = isset( $parts['port'] ) ? (int) $parts['port'] : self::DEFAULT_HTTPS_PORT;
+		$home_port = isset( $home['port'] ) ? (int) $home['port'] : self::DEFAULT_HTTPS_PORT;
+
+		return $url_port === $home_port;
 	}
 
 	/**

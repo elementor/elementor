@@ -57,11 +57,11 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 
 	const SURERANK_ONBOARDING_OPTION = 'surerank_settings_onboarding';
 
-	const YOAST_PLUGIN = 'wordpress-seo';
+	const YOAST_PLUGIN = 'wordpress-seo/wp-seo.php';
 
-	const RANK_MATH_PLUGIN = 'seo-by-rank-math';
+	const RANK_MATH_PLUGIN = 'seo-by-rank-math/rank-math.php';
 
-	const SURERANK_PLUGIN = 'surerank';
+	const SURERANK_PLUGIN = 'surerank/surerank.php';
 
 	/**
 	 * WP options that feed organization.name from SEO plugins.

@@ -294,6 +294,30 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		$this->assertFalse( $this->request_flags[ self::ISSUER_METADATA_URL . ':sslverify' ] );
 	}
 
+	public function test_evaluate__uses_external_transport_when_issuer_port_differs_from_home() {
+		// Arrange
+		$issuer       = 'https://example.org:8080';
+		$metadata_url = 'https://example.org:8080/.well-known/oauth-authorization-server';
+		$this->stub_prm( [
+			'resource'              => self::RESOURCE,
+			'authorization_servers' => [ $issuer ],
+		] );
+		$this->http_map[ $metadata_url ] = $this->http_response( 200, wp_json_encode( [
+			'issuer'              => $issuer,
+			'protected_resources' => [ self::RESOURCE ],
+		] ) );
+		$guard = $this->create_guard();
+
+		// Act
+		$result = $guard->evaluate( self::DOMAIN );
+
+		// Assert
+		$this->assertArrayHasKey( $metadata_url, $this->request_flags );
+		$this->assertFalse( $this->request_flags[ $metadata_url ] );
+		$this->assertTrue( $this->request_flags[ $metadata_url . ':sslverify' ] );
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED, $result );
+	}
+
 	public function test_evaluate__conflict_when_issuer_metadata_request_fails() {
 		// Arrange
 		$this->stub_prm( [
