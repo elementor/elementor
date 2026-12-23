@@ -86,6 +86,7 @@ class Test_Editor_Loader extends Elementor_Test_Base {
 		$config = new Collection( [
 			'assets_url' => ELEMENTOR_ASSETS_URL,
 			'min_suffix' => '',
+			'js_min_suffix' => '',
 			'direction_suffix' => '',
 		] );
 
