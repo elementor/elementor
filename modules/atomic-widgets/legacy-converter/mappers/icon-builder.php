@@ -92,12 +92,10 @@ class Icon_Builder {
 	 */
 	public static function glyph_css( ?array $svg ): string {
 		$ratio = self::aspect_ratio( $svg );
+		$height = $ratio && $ratio > 1 ? rtrim( rtrim( number_format( 1 / $ratio, 3, '.', '' ), '0' ), '.' ) . 'em' : '1em';
 
-		if ( $ratio && $ratio > 1 ) {
-			return sprintf( 'width: 1em; height: %sem;', rtrim( rtrim( number_format( 1 / $ratio, 3, '.', '' ), '0' ), '.' ) );
-		}
-
-		return 'width: 1em; height: 1em;';
+		// A flex box: an inline SVG would sit on the text baseline of the inline-block e-svg, below the box's center.
+		return sprintf( 'display: flex; align-items: center; justify-content: center; width: 1em; height: %s;', $height );
 	}
 
 	/**
