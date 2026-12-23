@@ -47,6 +47,7 @@ class Elementor_One_Menu_Manager {
 		add_action( 'admin_menu', [ $this, 'register_flyout_items_as_hidden_submenus' ], 10004 );
 		add_action( 'admin_menu', [ $this, 'remove_all_submenus_for_edit_posts_users' ], 10005 );
 		add_action( 'admin_menu', [ $this, 'override_elementor_page_for_edit_posts_users' ], 1006 );
+		add_filter( 'menu_order', [ $this, 'place_elementor_above_woocommerce' ], 20 );
 		add_filter( 'add_menu_classes', [ $this, 'fix_theme_builder_submenu_url' ] );
 		add_action( 'admin_head', [ $this, 'hide_flyout_items_from_wp_menu' ] );
 		add_action( 'admin_head', [ $this, 'hide_legacy_templates_menu' ] );
@@ -143,6 +144,20 @@ class Elementor_One_Menu_Manager {
 				remove_submenu_page( Menu_Config::ELEMENTOR_MENU_SLUG, $submenu_slug );
 			}
 		}
+	}
+
+	public function place_elementor_above_woocommerce( array $menu_order ): array {
+		if ( ! in_array( 'woocommerce', $menu_order, true ) || ! in_array( Menu_Config::ELEMENTOR_HOME_MENU_SLUG, $menu_order, true ) ) {
+			return $menu_order;
+		}
+
+		$menu_order = array_values( array_diff( $menu_order, [ Menu_Config::ELEMENTOR_HOME_MENU_SLUG ] ) );
+		$separator_index = array_search( 'separator-woocommerce', $menu_order, true );
+		$woocommerce_index = false === $separator_index ? array_search( 'woocommerce', $menu_order, true ) : $separator_index;
+
+		array_splice( $menu_order, $woocommerce_index, 0, Menu_Config::ELEMENTOR_HOME_MENU_SLUG );
+
+		return $menu_order;
 	}
 
 	public function render_editor_page(): void {
