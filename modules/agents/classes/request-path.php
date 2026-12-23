@@ -12,6 +12,11 @@ class Request_Path {
 	 * Extract the relative path from REQUEST_URI, stripping the home URL
 	 * prefix for subdirectory installs and decoding percent-encoded characters.
 	 *
+	 * Accepts both the filtered home_url() path (e.g. WPML language directory
+	 * `/de`) and the unfiltered `home` option path so domain-root endpoints
+	 * still resolve on multilingual directory setups while real subdirectory
+	 * installs remain scoped to their subdirectory.
+	 *
 	 * @return string Relative path with leading slash, or empty string on failure.
 	 */
 	public static function get_relative_path(): string {
@@ -25,19 +30,33 @@ class Request_Path {
 
 		$path = rawurldecode( $path );
 
-		$home_path = wp_parse_url( home_url(), PHP_URL_PATH );
+		$filtered_home_path = self::extract_home_path( home_url() );
 
-		if ( ! is_string( $home_path ) || '' === $home_path || '/' === $home_path ) {
+		if ( '' !== $filtered_home_path && 0 === strpos( $path, $filtered_home_path . '/' ) ) {
+			return substr( $path, strlen( $filtered_home_path ) );
+		}
+
+		$unfiltered_home_path = self::extract_home_path( (string) get_option( 'home' ) );
+
+		if ( '' === $unfiltered_home_path ) {
 			return $path;
 		}
 
-		$home_path = rawurldecode( untrailingslashit( $home_path ) );
-
-		if ( 0 === strpos( $path, $home_path . '/' ) ) {
-			return substr( $path, strlen( $home_path ) );
+		if ( 0 === strpos( $path, $unfiltered_home_path . '/' ) ) {
+			return substr( $path, strlen( $unfiltered_home_path ) );
 		}
 
 		return '';
+	}
+
+	private static function extract_home_path( string $url ): string {
+		$home_path = wp_parse_url( $url, PHP_URL_PATH );
+
+		if ( ! is_string( $home_path ) || '' === $home_path || '/' === $home_path ) {
+			return '';
+		}
+
+		return rawurldecode( untrailingslashit( $home_path ) );
 	}
 
 	/**

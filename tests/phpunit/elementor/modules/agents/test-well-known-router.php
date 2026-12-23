@@ -132,19 +132,20 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 
 	public function test_get_normalized_path__rejects_blogpost_on_blog_install() {
 		// Arrange
-		add_filter( 'home_url', static function () {
-			return 'http://example.com/blog';
-		} );
+		$original_home = get_option( 'home' );
+		update_option( 'home', 'http://example.com/blog' );
 		$_SERVER['REQUEST_URI'] = '/blogpost/.well-known/auth.md';
 
 		$method = new \ReflectionMethod( Well_Known_Router::class, 'get_normalized_path' );
 		$method->setAccessible( true );
 
-		// Act
-		$path = $method->invoke( $this->router );
-
-		// Cleanup
-		remove_all_filters( 'home_url' );
+		try {
+			// Act
+			$path = $method->invoke( $this->router );
+		} finally {
+			// Cleanup
+			update_option( 'home', $original_home );
+		}
 
 		// Assert
 		$this->assertSame( '', $path );

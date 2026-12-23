@@ -625,6 +625,38 @@ class Test_Openapi_Spec extends Elementor_Test_Base {
 		$this->assertTrue( $this->spec->is_publishable() );
 	}
 
+	public function test_is_request_for_openapi__handles_filtered_language_directory_and_subdirectory_install() {
+		$method = new \ReflectionMethod( Openapi_Spec::class, 'is_request_for_openapi' );
+		$method->setAccessible( true );
+
+		$original_request_uri = $_SERVER['REQUEST_URI'] ?? '/';
+		$original_home        = (string) get_option( 'home' );
+		$language_filter      = static fn() => 'http://example.com/de';
+
+		try {
+			add_filter( 'home_url', $language_filter );
+
+			$_SERVER['REQUEST_URI'] = '/openapi.json';
+			$this->assertTrue( $method->invoke( $this->spec ) );
+
+			$_SERVER['REQUEST_URI'] = '/de/openapi.json';
+			$this->assertTrue( $method->invoke( $this->spec ) );
+
+			remove_filter( 'home_url', $language_filter );
+			update_option( 'home', 'http://example.com/blog' );
+
+			$_SERVER['REQUEST_URI'] = '/blog/openapi.json';
+			$this->assertTrue( $method->invoke( $this->spec ) );
+
+			$_SERVER['REQUEST_URI'] = '/openapi.json';
+			$this->assertFalse( $method->invoke( $this->spec ) );
+		} finally {
+			$_SERVER['REQUEST_URI'] = $original_request_uri;
+			remove_filter( 'home_url', $language_filter );
+			update_option( 'home', $original_home );
+		}
+	}
+
 	private function mock_posts_endpoint_status( int $status_code ): \Closure {
 		return function ( $preempt, $args, $url ) use ( $status_code ) {
 			if ( false === strpos( $url, 'wp/v2/posts' ) ) {
