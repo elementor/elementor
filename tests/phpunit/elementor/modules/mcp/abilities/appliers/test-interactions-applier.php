@@ -4,6 +4,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! function_exists( 'wp_is_numeric_array' ) ) {
+	function wp_is_numeric_array( $data ) {
+		return is_array( $data ) && array_keys( $data ) === array_filter( array_keys( $data ), 'is_int' );
+	}
+}
+
 if ( ! function_exists( '__' ) ) {
 	function __( $text, $domain = null ) {
 		return $text;
@@ -236,7 +242,7 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertSame( 'hover', $index['hero']['interactions']['items'][1]['value']['trigger']['value'] );
 	}
 
-	public function test_apply__resolves_minimal_required_fields_only() {
+	public function test_apply__rejects_an_item_without_timing_config() {
 		$applier = $this->make_applier();
 		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
 
@@ -253,7 +259,8 @@ class Test_Interactions_Applier extends TestCase {
 		] );
 
 		$this->assertNull( $result['error'] );
-		$this->assertArrayHasKey( 'interactions', $index['hero'] );
+		$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes() );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
 	}
 
 	public function test_apply__non_array_items_returns_warning() {
@@ -736,5 +743,96 @@ class Test_Interactions_Applier extends TestCase {
 
 		// Assert.
 		$this->assertTrue( $warnings->is_empty() );
+	}
+
+	public function test_apply__names_the_config_field_that_is_out_of_range() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$cases = [ 'start' => -10, 'end' => 120 ];
+
+		foreach ( $cases as $field => $size ) {
+			$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+			$interaction = $this->valid_interaction();
+			$interaction['trigger'] = 'scrollOn';
+			$interaction['animation']['config'][ $field ] = [ 'size' => $size, 'unit' => '%' ];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+			$warnings = $result['warnings']->all();
+
+			// Assert.
+			$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes(), $field );
+			$this->assertStringContainsString( 'animation.config.' . $field, $warnings[0]['message'], $field );
+			$this->assertStringContainsString( 'between 0 and 100', $warnings[0]['message'], $field );
+			$this->assertArrayNotHasKey( 'interactions', $index['hero'], $field );
+		}
+	}
+
+	public function test_apply__accepts_config_start_and_end_inside_the_range() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->valid_interaction();
+		$interaction['animation']['config']['start'] = [ 'size' => 0, 'unit' => '%' ];
+		$interaction['animation']['config']['end'] = [ 'size' => 100, 'unit' => '%' ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertTrue( $result['warnings']->is_empty() );
+		$this->assertCount( 1, $index['hero']['interactions']['items'] );
+	}
+
+	public function test_apply__warns_when_the_save_rules_would_drop_the_item() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$cases = [
+			'trigger' => [ 'trigger' => 'nope' ],
+			'direction' => [ 'direction' => 'sideways' ],
+		];
+
+		foreach ( $cases as $case => $override ) {
+			$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+			$interaction = $this->valid_interaction();
+			$interaction['trigger'] = $override['trigger'] ?? $interaction['trigger'];
+			$interaction['animation']['direction'] = $override['direction'] ?? $interaction['animation']['direction'];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+			// Assert.
+			$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes(), $case );
+			$this->assertArrayNotHasKey( 'interactions', $index['hero'], $case );
+		}
+	}
+
+	public function test_apply__warns_about_ignored_fields_and_still_saves_the_item() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->valid_interaction();
+		$interaction['animation']['start'] = [ 'size' => 50, 'unit' => '%' ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+		$warnings = $result['warnings']->all();
+
+		// Assert.
+		$this->assertSame( [ 'interaction_field_ignored' ], $result['warnings']->codes() );
+		$this->assertStringContainsString( 'animation.start', $warnings[0]['message'] );
+		$this->assertCount( 1, $index['hero']['interactions']['items'] );
+	}
+
+	public function test_apply__valid_interaction_reports_no_ignored_fields() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+
+		// Act.
+		$result = $applier->apply( $index, [ 'hero' => [ $this->valid_interaction() ] ] );
+
+		// Assert.
+		$this->assertTrue( $result['warnings']->is_empty() );
 	}
 }

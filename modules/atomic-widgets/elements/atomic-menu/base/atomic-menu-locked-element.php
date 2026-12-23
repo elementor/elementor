@@ -63,19 +63,21 @@ abstract class Atomic_Menu_Locked_Element extends Atomic_Element_Base {
 	protected function define_base_styles(): array {
 		return [
 			static::BASE_STYLE_KEY => Style_Definition::make()
-				->add_variant(
-					Style_Variant::make()
-						->add_props( array_merge(
-							[
-								'padding' => Size_Prop_Type::generate( [
-									'size' => 0,
-									'unit' => 'px',
-								] ),
-							],
-							$this->define_base_style_props()
-						) )
-				),
+				->add_variant( $this->make_base_style_variant() ),
 		];
+	}
+
+	protected function make_base_style_variant(): Style_Variant {
+		return Style_Variant::make()
+			->add_props( array_merge(
+				[
+					'padding' => Size_Prop_Type::generate( [
+						'size' => 0,
+						'unit' => 'px',
+					] ),
+				],
+				$this->define_base_style_props()
+			) );
 	}
 
 	protected function define_base_style_props(): array {
