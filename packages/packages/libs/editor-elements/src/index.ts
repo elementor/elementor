@@ -7,6 +7,8 @@ export {
 	bindSettingsReconcile,
 	type ChildDependenciesConfig,
 	type ChildDependencyRule,
+	type ChildrenStash,
+	createChildrenStash,
 	evaluateWhen,
 	reconcileInitialChildren,
 } from './children-dependencies';
