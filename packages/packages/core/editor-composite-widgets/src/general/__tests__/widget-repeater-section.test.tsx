@@ -168,6 +168,37 @@ describe( '<WidgetRepeaterSection />', () => {
 		expect( screen.getByText( `Text -> ${ fixture.texts[ 1 ].id }` ) ).toBeInTheDocument();
 	} );
 
+	it( 'should toggle the canvas preview of an item when the item part has an initial state', () => {
+		// Arrange.
+		const render = jest.fn();
+		fixture.root.view = { render } as unknown as typeof fixture.root.view;
+		setCompositeWidgetDefinitions( {
+			[ REPEATER_WIDGET_ID ]: {
+				...REPEATER_DEFINITION,
+				initial_states: [ { part: 'feature', state: 'e--selected', setting: 'initial_feature' } ],
+			},
+		} );
+		renderSection();
+
+		// Act.
+		fireEvent.click( screen.getAllByLabelText( 'Preview item' )[ 1 ] );
+
+		// Assert.
+		expect( updateElementEditorSettings ).toHaveBeenCalledWith( {
+			elementId: fixture.root.id,
+			settings: { preview_item_id: fixture.items[ 1 ].id },
+		} );
+		expect( render ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'should not offer a preview for items without an initial state', () => {
+		// Act.
+		renderSection();
+
+		// Assert.
+		expect( screen.queryByLabelText( 'Preview item' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'should add an item through the repeater actions', () => {
 		// Arrange
 		renderSection();

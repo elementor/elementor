@@ -3,9 +3,11 @@
 namespace Elementor\Testing\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Modules\AtomicWidgets\PropTypeMigrations\Migrations_Orchestrator;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\WidgetStyles\Initial_States;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -33,7 +35,7 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		);
 		$this->registry->register( $this->icon_button_fixture() );
 
-		( new Widget_Render_Classes( fn () => $this->registry->all() ) )->register_hooks();
+		( new Widget_Render_Classes( fn () => $this->registry->all(), new Initial_States( Core_Widgets::make( [] ) ) ) )->register_hooks();
 	}
 
 	public function tearDown(): void {

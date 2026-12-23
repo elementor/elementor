@@ -20,6 +20,10 @@ class Widget_Definition {
 	const SETTINGS_KEY = 'settings';
 	const SETTINGS_SCHEMA_KEY = 'schema';
 	const SETTINGS_CONTROLS_KEY = 'controls';
+	const INITIAL_STATES_KEY = 'initial_states';
+	const INITIAL_STATE_PART_KEY = 'part';
+	const INITIAL_STATE_STATE_KEY = 'state';
+	const INITIAL_STATE_SETTING_KEY = 'setting';
 
 	private string $id;
 	private int $version = self::DEFAULT_VERSION;
@@ -43,6 +47,9 @@ class Widget_Definition {
 
 	/** @var Atomic_Control_Base[] */
 	private array $settings_controls = [];
+
+	/** @var array<int, array{part: string, state: string, setting: string}> */
+	private array $initial_states = [];
 
 	/**
 	 * Ids are `<namespace>/<name>`; site widgets use the `site` namespace.
@@ -138,6 +145,20 @@ class Widget_Definition {
 		return $this;
 	}
 
+	/**
+	 * The repeated part that starts in a class state (`Style_States`): the item whose position, from 1, matches the
+	 * number setting. It's part of the first paint, so it doesn't wait for the widget's handler.
+	 */
+	public function initial_state( string $part, string $state, string $setting ): self {
+		$this->initial_states[] = [
+			self::INITIAL_STATE_PART_KEY => $part,
+			self::INITIAL_STATE_STATE_KEY => $state,
+			self::INITIAL_STATE_SETTING_KEY => $setting,
+		];
+
+		return $this;
+	}
+
 	public function build(): array {
 		$definition = [
 			'id' => $this->id,
@@ -152,6 +173,7 @@ class Widget_Definition {
 			'general' => $this->general,
 			'style' => $this->build_style(),
 			self::SETTINGS_KEY => $this->build_settings(),
+			self::INITIAL_STATES_KEY => empty( $this->initial_states ) ? null : $this->initial_states,
 		];
 
 		return array_filter( $definition, fn ( $value ) => null !== $value );

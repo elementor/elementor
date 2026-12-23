@@ -18,14 +18,17 @@ class Widget_Render_Classes {
 	/** @var callable(): array<string, array> Definitions by id. */
 	private $get_definitions;
 
+	private Initial_States $initial_states;
+
 	/** @var array<string, string[]> Element id => class names. */
 	private array $classes_by_element_id = [];
 
 	/** @var array<string, string[]> Root element id => the element ids it indexed. */
 	private array $indexed_ids_by_root_id = [];
 
-	public function __construct( callable $get_definitions ) {
+	public function __construct( callable $get_definitions, Initial_States $initial_states ) {
 		$this->get_definitions = $get_definitions;
+		$this->initial_states = $initial_states;
 	}
 
 	public function register_hooks(): void {
@@ -44,20 +47,39 @@ class Widget_Render_Classes {
 		}
 
 		$part_classes = Part_Classes::get( $definition, $widget_marker );
+		$element_ids_by_part = $this->get_element_ids_by_part( $data );
+		$state_classes = $this->initial_states->get_classes( $definition, $widget_marker, $element_ids_by_part );
 		$indexed_ids = [];
 
-		Template_Parts::walk( $data, function ( array &$part_element, string $part ) use ( $part_classes, &$indexed_ids ) {
-			$element_id = $part_element['id'] ?? null;
+		foreach ( $element_ids_by_part as $part => $element_ids ) {
+			foreach ( $element_ids as $element_id ) {
+				$classes = array_merge( $part_classes[ $part ] ?? [], $state_classes[ $element_id ] ?? [] );
 
-			if ( ! is_string( $element_id ) || empty( $part_classes[ $part ] ) ) {
-				return;
+				if ( empty( $classes ) ) {
+					continue;
+				}
+
+				$this->classes_by_element_id[ $element_id ] = $classes;
+				$indexed_ids[] = $element_id;
 			}
-
-			$this->classes_by_element_id[ $element_id ] = $part_classes[ $part ];
-			$indexed_ids[] = $element_id;
-		} );
+		}
 
 		$this->indexed_ids_by_root_id[ $element->get_id() ] = $indexed_ids;
+	}
+
+	/**
+	 * @return array<string, string[]>
+	 */
+	private function get_element_ids_by_part( array $root ): array {
+		$element_ids_by_part = [];
+
+		Template_Parts::walk( $root, function ( array &$part_element, string $part ) use ( &$element_ids_by_part ) {
+			if ( is_string( $part_element['id'] ?? null ) ) {
+				$element_ids_by_part[ $part ][] = $part_element['id'];
+			}
+		} );
+
+		return $element_ids_by_part;
 	}
 
 	private function release_root( Element_Base $element ): void {

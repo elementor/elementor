@@ -6,6 +6,7 @@ import { type CreateOptions } from '@elementor/editor-props';
 import { Stack, TextField } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
+import { ItemPreviewToggle } from '../initial-state/item-preview-toggle';
 import { type CompositeWidgetField, type CompositeWidgetRepeater } from '../types';
 import { getRemovablePart, isRemovablePart } from './general-fields';
 import { usePartEnabled } from './part-toggle';
@@ -44,6 +45,7 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 	const isContainerPresent = usePartEnabled( rootId, repeater.container );
 	const isContainerEnabled =
 		isContainerPresent || ! definition || ! isRemovablePart( definition, repeater.container );
+	const hasInitialState = definition?.initial_states?.some( ( { part } ) => part === repeater.item );
 	const actionArgs = { rootId, repeater };
 
 	const setValues = (
@@ -88,6 +90,7 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 					Label: ItemLabel,
 					Content: ItemFields,
 					Icon: () => null,
+					actions: ( { id } ) => hasInitialState && <ItemPreviewToggle rootId={ rootId } itemId={ id } />,
 				} }
 			/>
 		</RepeaterContext.Provider>
