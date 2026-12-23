@@ -4,15 +4,12 @@ namespace Elementor\Modules\Mcp\Abilities;
 
 use Elementor\Modules\Mcp\Abilities\Utils\Bulk_Operations_Result;
 use Elementor\Modules\Mcp\Abilities\Utils\Tool_Performance_Metrics;
-use Elementor\Modules\Mcp\Abilities\Utils\Variables_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Events\Mcp_Event_Dispatcher;
-use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 use Elementor\Modules\Variables\Services\Batch_Operations\Batch_Processor;
 use Elementor\Modules\Variables\Services\Variables_Service;
 use Elementor\Modules\Variables\Storage\Exceptions\FatalError;
 use Elementor\Modules\Variables\Storage\Variables_Repository;
 use Elementor\Plugin;
-use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -47,8 +44,36 @@ class Manage_Variable_Ability extends Abstract_Ability {
 				'required' => [ 'status', 'results' ],
 				'properties' => [
 					'status' => [ 'type' => 'string' ],
-					'results' => [ 'type' => 'array' ],
+					'results' => [
+						'type' => 'array',
+						'items' => [
+							'type' => 'object',
+							'required' => [ 'index', 'action', 'status' ],
+							'properties' => [
+								'index' => [ 'type' => 'integer' ],
+								'action' => [ 'type' => 'string' ],
+								'status' => [
+									'type' => 'string',
+									'enum' => [ 'ok', 'error' ],
+								],
+								'id' => [ 'type' => 'string' ],
+								'label' => [ 'type' => 'string' ],
+								'type' => [ 'type' => 'string' ],
+								'id_is_provisional' => [
+									'type' => 'boolean',
+									'description' => 'dry_run create only: true when the returned id is provisional and not final unless passed back as id on the real create.',
+								],
+								'code' => [ 'type' => 'string' ],
+								'message' => [ 'type' => 'string' ],
+							],
+						],
+					],
 					'watermark' => [ 'type' => 'integer' ],
+					'dry_run' => [ 'type' => 'boolean' ],
+					'note' => [
+						'type' => 'string',
+						'description' => 'dry_run only: present when any create result has a provisional id.',
+					],
 				],
 			],
 			[
@@ -142,7 +167,6 @@ class Manage_Variable_Ability extends Abstract_Ability {
 		$results = new Bulk_Operations_Result();
 		$batch_operations = [];
 		$index_map = [];
-		$pro_message_reported = false;
 
 		foreach ( $operations as $index => $operation ) {
 			if ( ! is_array( $operation ) ) {
@@ -153,18 +177,11 @@ class Manage_Variable_Ability extends Abstract_Ability {
 			$translated = $this->translate_operation( $operation );
 
 			if ( is_wp_error( $translated ) ) {
-				$message = $translated->get_error_message();
-
-				if ( Pro_Features_Discovery::ERROR_CODE === $translated->get_error_code() ) {
-					$message = $pro_message_reported ? Variables_Pro_Features_Discovery::get_repeated_message() : $message;
-					$pro_message_reported = true;
-				}
-
 				$results->add_error(
 					$index,
 					$operation['action'] ?? '',
 					$translated->get_error_code(),
-					$message
+					$translated->get_error_message()
 				);
 				continue;
 			}
@@ -180,7 +197,7 @@ class Manage_Variable_Ability extends Abstract_Ability {
 				$batch_result = $this->get_service()->process_batch( $batch_operations, true, $dry_run );
 				$watermark = $batch_result['watermark'] ?? null;
 
-				$this->merge_batch_results( $batch_result['results'], $index_map, $results );
+				$this->merge_batch_results( $batch_result['results'], $index_map, $results, $dry_run );
 
 				if ( ! $dry_run ) {
 					$this->emit_variable_events( $batch_result['results'] );
@@ -202,6 +219,10 @@ class Manage_Variable_Ability extends Abstract_Ability {
 
 		if ( $dry_run ) {
 			$response['dry_run'] = true;
+
+			if ( $this->has_provisional_ids( $response['results'] ) ) {
+				$response['note'] = __( 'Dry-run create ids are not final; a real create assigns a new id unless you pass the planned id back. Reference variables by label (var(--label)) in styles.', 'elementor' );
+			}
 		}
 
 		if ( null !== $watermark ) {
@@ -222,10 +243,6 @@ class Manage_Variable_Ability extends Abstract_Ability {
 
 				if ( '' === $type || '' === $label || '' === $value ) {
 					return $this->bad_request( __( 'Create requires type, label, and value.', 'elementor' ) );
-				}
-
-				if ( $this->is_size_type( $type ) && ! $this->can_manage_size_variables() ) {
-					return Variables_Pro_Features_Discovery::for_size_variables();
 				}
 
 				$variable = [
@@ -250,10 +267,6 @@ class Manage_Variable_Ability extends Abstract_Ability {
 
 				if ( '' === $id || '' === $label || '' === $value ) {
 					return $this->bad_request( __( 'Update requires id, label, and value.', 'elementor' ) );
-				}
-
-				if ( ! $this->can_manage_size_variables() && $this->is_size_variable( $id ) ) {
-					return Variables_Pro_Features_Discovery::for_size_variables();
 				}
 
 				return [
@@ -286,17 +299,23 @@ class Manage_Variable_Ability extends Abstract_Ability {
 		}
 	}
 
-	private function merge_batch_results( array $batch_results, array $index_map, Bulk_Operations_Result $results ): void {
+	private function merge_batch_results( array $batch_results, array $index_map, Bulk_Operations_Result $results, bool $dry_run = false ): void {
 		foreach ( $batch_results as $batch_index => $result ) {
 			$original_index = $index_map[ $batch_index ];
+			$action = $result['action'] ?? '';
 
 			if ( 'ok' === ( $result['status'] ?? '' ) ) {
 				$extra = array_diff_key( $result, array_flip( [ 'index', 'status' ] ) );
-				$results->add_success( $original_index, $result['action'] ?? '', $extra );
+
+				if ( $dry_run && 'create' === $action ) {
+					$extra['id_is_provisional'] = true;
+				}
+
+				$results->add_success( $original_index, $action, $extra );
 			} else {
 				$results->add_error(
 					$original_index,
-					$result['action'] ?? '',
+					$action,
 					$result['code'] ?? 'unknown_error',
 					$result['message'] ?? ''
 				);
@@ -304,24 +323,22 @@ class Manage_Variable_Ability extends Abstract_Ability {
 		}
 	}
 
+	private function has_provisional_ids( array $results ): bool {
+		foreach ( $results as $result ) {
+			if ( ! empty( $result['id_is_provisional'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private function bad_request( string $message ): \WP_Error {
 		return new \WP_Error( 'invalid_input', $message, [ 'status' => \WP_Http::BAD_REQUEST ] );
 	}
 
-	private function is_size_type( $type ): bool {
-		return in_array( $type, [ self::TYPE_SIZE, self::TYPE_CUSTOM_SIZE ], true );
-	}
-
-	private function is_size_variable( $id ): bool {
-		return is_string( $id ) && $this->is_size_type( $this->get_service()->find_type( $id ) );
-	}
-
-	private function can_manage_size_variables(): bool {
-		return Utils::is_license_active();
-	}
-
 	private function get_description(): string {
-		return __( 'Manage V4 global variables (color, font, size, custom-size). Bulk create, update, or delete on the active kit (up to 50 operations).', 'elementor' );
+		return __( 'Manage V4 global variables (color, font, size, custom-size). Bulk create, update, or delete on the active kit (up to 50 operations). Reference variables in styles by label (var(--label)), never by a dry-run id — dry-run create ids are not final unless passed back as id on the real create.', 'elementor' );
 	}
 
 	private function clear_cache(): void {

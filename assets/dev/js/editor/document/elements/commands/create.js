@@ -1,13 +1,26 @@
+export const CREATE_OPTION_BEFORE_HISTORY = 'beforeHistory';
+
+export function shouldRunCreateBeforeHistory( options = {} ) {
+	return options.clone || options[ CREATE_OPTION_BEFORE_HISTORY ];
+}
+
+export function resetCreateHistoryOptions( options = {} ) {
+	if ( options.clone ) {
+		options.clone = false;
+	}
+
+	if ( options[ CREATE_OPTION_BEFORE_HISTORY ] ) {
+		options[ CREATE_OPTION_BEFORE_HISTORY ] = false;
+	}
+}
+
 export class Create extends $e.modules.editor.document.CommandHistoryBase {
 	static restore( historyItem, isRedo ) {
 		const data = historyItem.get( 'data' ),
 			container = historyItem.get( 'container' ),
 			options = historyItem.get( 'options' ) || {};
 
-		// No clone when restoring. e.g: duplicate will generate unique ids while restoring.
-		if ( options.clone ) {
-			options.clone = false;
-		}
+		resetCreateHistoryOptions( options );
 
 		if ( isRedo ) {
 			$e.run( 'document/elements/create', {
@@ -77,6 +90,10 @@ export class Create extends $e.modules.editor.document.CommandHistoryBase {
 			}
 
 			const createdContainer = container.view.addElement( model, options ).getContainer();
+
+			if ( shouldRunCreateBeforeHistory( options ) ) {
+				elementor.hooks?.doAction?.( 'elementor/document/elements/create/before-history', createdContainer );
+			}
 
 			result.push( createdContainer );
 

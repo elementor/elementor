@@ -4,7 +4,6 @@ namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\MCP\Composer\Admin\McpSettingsController;
 use Elementor\Modules\Agents\Components\Discovery\Mcp_Discovery;
-use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Mcp_Server_Card;
 use Elementor\Modules\Agents\Content_Generator;
 use Elementor\Modules\Agents\Llms_Cache;
@@ -230,11 +229,6 @@ class Test_Mcp_Discovery extends Elementor_Test_Base {
 		$this->assertStringContainsString( '## ' . Content_Generator::MCP_SECTION_TITLE, $llms_full );
 	}
 
-	public function test_agent_skills__queries_the_category_registered_by_mcp_module() {
-		// Assert
-		$this->assertSame( 'elementor', Agent_Skills::ABILITY_CATEGORY );
-	}
-
 	public function test_mcp_option_update__flushes_llms_and_well_known_caches() {
 		// Arrange
 		add_option( McpSettingsController::OPTION_NAME, false );
@@ -251,7 +245,7 @@ class Test_Mcp_Discovery extends Elementor_Test_Base {
 	}
 
 	private function activate_mcp(): void {
-		if ( ! Mcp_Module::is_active() ) {
+		if ( ! Mcp_Module::is_mcp_server_active() ) {
 			$this->markTestSkipped( 'MCP adapter or Abilities API is not available.' );
 		}
 

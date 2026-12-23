@@ -3,54 +3,77 @@ export class Switch extends $e.modules.CommandBase {
 		this.requireArgument( 'id', args );
 	}
 
-	async apply( args ) {
-		const { id, mode, onClose, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false, shouldKeepPanel = false } = args;
-
-		// Check the target can open before closing the current document, so a failure leaves the user where they were.
-		await this.requestTarget( id, setAsInitial );
+	apply( args ) {
+		const { id, mode, onClose, shouldScroll = true, shouldNavigateToDefaultRoute = true, setAsInitial = false, shouldKeepPanel = false } = args,
+			previousId = elementor.documents.getCurrentId();
 
 		if ( setAsInitial ) {
 			// Will be removed by the attach-preview after the iframe has loaded.
 			jQuery( '#elementor-preview-loading' ).show();
 		}
 
-		try {
-			await $e.run( 'editor/documents/close', {
-				id: elementor.documents.getCurrentId(),
-				mode,
-				onClose,
-				selector: args.selector,
-				shouldKeepPanel,
-			} );
+		return $e.run( 'editor/documents/close', {
+			id: previousId,
+			mode,
+			onClose,
+			selector: args.selector,
+			shouldKeepPanel,
+		} )
+			.then( () => {
+				return $e.run( 'editor/documents/open', { id, shouldScroll, shouldNavigateToDefaultRoute, selector: args.selector, setAsInitial, showRequestError: false } );
+			} )
+			.then( () => {
+				elementor.getPanelView().getPages( 'menu' ).view.addExitItem();
+			}, ( error ) => this.recover( error, previousId, { shouldScroll, shouldNavigateToDefaultRoute, setAsInitial } ) );
+	}
 
-			await $e.run( 'editor/documents/open', { id, shouldScroll, shouldNavigateToDefaultRoute, selector: args.selector, setAsInitial } );
-		} catch ( error ) {
-			// E.g. "Don't leave" in the unsaved-changes dialog: nothing will load, so nothing else would hide it.
-			if ( setAsInitial ) {
+	/**
+	 * Closing was canceled or failed, or the target couldn't open. Always ends with the original error.
+	 *
+	 * @param {*}      error
+	 * @param {number} previousId
+	 * @param {{}}     openArgs
+	 */
+	recover( error, previousId, openArgs ) {
+		const fail = () => {
+			if ( openArgs.setAsInitial ) {
 				jQuery( '#elementor-preview-loading' ).hide();
 			}
 
 			throw error;
+		};
+
+		// A document is still open, e.g. after "Don't leave" in the unsaved-changes dialog.
+		if ( elementor.documents.getCurrent() ) {
+			return fail();
 		}
 
-		elementor.getPanelView().getPages( 'menu' ).view.addExitItem();
-	}
+		elementor.notifications.showToast( { message: this.getOpenErrorMessage( error ) } );
 
-	async requestTarget( id, setAsInitial ) {
-		try {
-			// `open` clears the cache and asks the server when `setAsInitial` is set, so check the same thing (e.g. trashed in another tab).
-			// Otherwise `open` uses the cache, and so does this check, which keeps switches like closing Site settings fast.
-			if ( setAsInitial ) {
-				elementor.documents.invalidateCache( id );
-			}
-
-			// Same request (and cache) as `editor/documents/open`, without the default error `alert()`: the toast below explains it.
-			await elementorCommon.ajax.load( { ...elementor.documents.getRequestArgs( id ), error: () => {} }, true );
-		} catch ( error ) {
-			elementor.notifications.showToast( { message: this.getOpenErrorMessage( error ) } );
-
-			throw error;
+		if ( ! previousId ) {
+			return fail();
 		}
+
+		const initialId = elementor.documents.getInitialId(),
+			reopenArgs = { ...openArgs };
+
+		// The previous document is embedded in the initial one (e.g. a header inside a page), and the iframe still shows that page.
+		// Undo the initial id the target's open set, and re-attach to the existing preview instead of reloading the header's own one.
+		if ( openArgs.setAsInitial && previousId !== initialId ) {
+			elementorCommon.ajax.addRequestConstant( 'initial_document_id', initialId );
+			reopenArgs.setAsInitial = false;
+		}
+
+		// The previous document was already closed, so reopen it. When it's the initial one, the preview reload hides the loader.
+		// No `selector`: the one in the switch args belongs to the target (e.g. a component instance), not to this document.
+		return $e.run( 'editor/documents/open', { id: previousId, ...reopenArgs } )
+			.then( () => {
+				if ( openArgs.setAsInitial && ! reopenArgs.setAsInitial ) {
+					jQuery( '#elementor-preview-loading' ).hide();
+				}
+
+				throw error;
+			}, fail );
 	}
 
 	getOpenErrorMessage( error ) {
