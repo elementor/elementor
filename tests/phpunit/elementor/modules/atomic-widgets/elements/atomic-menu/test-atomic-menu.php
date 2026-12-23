@@ -12,8 +12,10 @@ use Elementor\Modules\AtomicWidgets\Elements\TemplateRenderer\Template_Renderer;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
+use Elementor\Modules\AtomicWidgets\Styles\Styles_Renderer;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 use Elementor\Plugin;
+use Elementor\Utils;
 use ElementorEditorTesting\Elementor_Test_Base;
 use ElementorEditorTesting\Traits\Breakpoints_Trait;
 
@@ -241,6 +243,18 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertSame( 'auto', $props['width']['value']['unit'] );
+	}
+
+	public function test_menu_items_base_styles__omits_width_so_collapse_default_applies() {
+		// Arrange
+		$items = new \Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Atomic_Menu_Items\Atomic_Menu_Items();
+
+		// Act
+		$styles = $items->get_base_styles();
+		$props = reset( $styles )['variants'][0]['props'];
+
+		// Assert
+		$this->assertArrayNotHasKey( 'width', $props );
 	}
 
 	public function test_get_config__menu_item_exposes_its_style_states() {
@@ -809,6 +823,14 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertStringContainsString( '[data-e-collapsed-position="overlay"] > .e-menu-items-base{position:absolute', $css );
 	}
 
+	public function test_collapse_css__overlay_items_scroll_within_the_space_below_the_menu() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$this->assertStringContainsString( 'max-height:calc(100dvh - var(--e-menu-items-top,0px));overflow-y:auto;overscroll-behavior:contain}', $css );
+	}
+
 	public function test_collapse_breakpoint_schema__accepts_desktop_and_none() {
 		// Arrange.
 		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
@@ -1268,7 +1290,8 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		// Assert.
 		$blocks = substr_count( $css, '@media(scripting:enabled)' );
 		$this->assertGreaterThan( 1, $blocks );
-		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-direction:column;flex-basis:100%;width:100%}' ) );
+		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:auto;max-width:100vw}' ) );
+		$this->assertSame( $blocks, substr_count( $css, '[data-e-collapsed-position="in-flow"]){flex-direction:column;align-items:flex-start}' ) );
 	}
 
 	public function test_get_collapse_css__uses_logical_properties_so_rtl_flips() {
@@ -1295,15 +1318,106 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertSame( 16, $props['gap']['value']['size'] );
 	}
 
+	public function test_menu_items_base_styles__emits_breakpoint_scoped_collapsed_column_direction() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$collapsible = array_keys( Atomic_Menu::get_collapsible_breakpoints() );
+		$tablet = (int) Plugin::$instance->breakpoints->get_active_breakpoints( 'tablet' )->get_value();
+
+		// Act.
+		$base_style = $this->get_config( 'e-menu-items' )['base_styles']['e-menu-items-base'];
+		$rendered = Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( [ $base_style ] );
+
+		// Assert.
+		$variants = $base_style['variants'];
+		$this->assertNull( $variants[0]['meta']['breakpoint'] );
+		$this->assertArrayNotHasKey( 'flex-direction', $variants[0]['props'] );
+
+		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
+		$this->assertStringContainsString(
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			$desktop_css
+		);
+
+		$variants_by_breakpoint = [];
+		foreach ( $variants as $variant ) {
+			$variant_css = Utils::decode_string( $variant['custom_css']['raw'] ?? '', '' );
+			$this->assertStringNotContainsString( 'data-e-collapse="none"', $variant_css );
+
+			$bp = $variant['meta']['breakpoint'] ?? null;
+			if ( null !== $bp ) {
+				$variants_by_breakpoint[ $bp ] = $variant;
+			}
+		}
+
+		foreach ( $collapsible as $key ) {
+			$this->assertArrayHasKey( $key, $variants_by_breakpoint );
+			$variant_css = Utils::decode_string( $variants_by_breakpoint[ $key ]['custom_css']['raw'] ?? '', '' );
+			$this->assertStringContainsString(
+				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+				$variant_css
+			);
+			$this->assertStringNotContainsString( 'width:max-content', $variant_css );
+			$this->assertStringContainsString( ":where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{width:max-content;}", $desktop_css );
+		}
+
+		$this->assertStringContainsString(
+			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			$rendered
+		);
+	}
+
+	public function test_menu_items_base_styles__scopes_desktop_and_widescreen_below_widescreen_and_adds_widescreen_variant() {
+		// Arrange.
+		$this->activate_breakpoints( [ 'viewport_mobile', 'viewport_tablet', 'viewport_widescreen' ] );
+
+		try {
+			$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+			$desktop_max = (int) Plugin::$instance->breakpoints->get_active_breakpoints( 'widescreen' )->get_value() - 1;
+
+			// Act.
+			$base_style = $this->get_config( 'e-menu-items' )['base_styles']['e-menu-items-base'];
+		} finally {
+			$this->reset_breakpoints_to_default();
+		}
+
+		// Assert.
+		$variants = $base_style['variants'];
+		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
+		$this->assertNull( $variants[0]['meta']['breakpoint'] );
+		$this->assertStringContainsString(
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			$desktop_css
+		);
+		$this->assertStringContainsString(
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			$desktop_css
+		);
+
+		$by_breakpoint = [];
+		foreach ( array_slice( $variants, 1 ) as $variant ) {
+			$by_breakpoint[ $variant['meta']['breakpoint'] ] = Utils::decode_string( $variant['custom_css']['raw'] ?? '', '' );
+		}
+
+		$this->assertArrayHasKey( 'widescreen', $by_breakpoint );
+		$this->assertSame(
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			$by_breakpoint['widescreen']
+		);
+	}
+
 	public function test_get_collapse_css__defaults_items_layout_with_zero_specificity() {
 		// Act.
 		$css = Atomic_Menu::get_collapse_css();
 
 		// Assert.
 		$this->assertStringNotContainsString( ':where(.e-menu-items-base)', $css );
-		$this->assertStringContainsString( '{flex-direction:column;flex-basis:100%;width:100%}', $css );
-		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-direction:column;flex-basis:100%;width:100%\}/', $css );
-		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\{[^}]*flex-direction/', $css );
+		$this->assertStringContainsString( '{flex-basis:auto;max-width:100vw}', $css );
+		$this->assertMatchesRegularExpression( '/:where\([^{]*> \.e-menu-items-base\)\{flex-basis:auto;max-width:100vw\}/', $css );
+		$this->assertMatchesRegularExpression( '/:where\([^{]*\[data-e-collapsed-position="in-flow"\]\)\{flex-direction:column;align-items:flex-start\}/', $css );
+		$this->assertStringNotContainsString( 'width:100%', $css );
+		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\)?\{[^}]*flex-direction/', $css );
+		$this->assertDoesNotMatchRegularExpression( '/> \.e-menu-items-base\{[^}]*(?:flex-basis|width|max-width)/', $css );
 	}
 
 	public function test_get_collapse_css__keeps_toggle_rules_forced() {
