@@ -42,6 +42,10 @@ class Request_Path {
 			return $path;
 		}
 
+		if ( $unfiltered_home_path === $filtered_home_path ) {
+			return '';
+		}
+
 		if ( 0 === strpos( $path, $unfiltered_home_path . '/' ) ) {
 			return substr( $path, strlen( $unfiltered_home_path ) );
 		}

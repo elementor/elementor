@@ -124,10 +124,10 @@ class Test_Request_Path extends Elementor_Test_Base {
 	/**
 	 * @dataProvider filtered_language_directory_provider
 	 */
-	public function test_matches__filtered_language_directory_allows_root_and_prefixed( string $request_uri, string $filename, bool $expected ) {
+	public function test_matches__filtered_language_directory_allows_root_and_prefixed( string $request_uri, string $filename, bool $expected, string $filtered_home_url = 'http://example.com/de' ) {
 		// Arrange
-		add_filter( 'home_url', static function () {
-			return 'http://example.com/de';
+		add_filter( 'home_url', static function () use ( $filtered_home_url ) {
+			return $filtered_home_url;
 		} );
 
 		$_SERVER['REQUEST_URI'] = $request_uri;
@@ -141,13 +141,14 @@ class Test_Request_Path extends Elementor_Test_Base {
 
 	public function filtered_language_directory_provider(): array {
 		return [
-			'root llms.txt resolves'             => [ '/llms.txt', 'llms.txt', true ],
-			'prefixed llms.txt resolves'         => [ '/de/llms.txt', 'llms.txt', true ],
-			'root openapi.json resolves'         => [ '/openapi.json', 'openapi.json', true ],
-			'prefixed openapi.json resolves'     => [ '/de/openapi.json', 'openapi.json', true ],
-			'root ard.json resolves'             => [ '/.well-known/ard.json', '.well-known/ard.json', true ],
-			'prefixed ard.json resolves'         => [ '/de/.well-known/ard.json', '.well-known/ard.json', true ],
-			'unrelated path does not match'      => [ '/other/llms.txt', 'llms.txt', false ],
+			'root llms.txt resolves'                     => [ '/llms.txt', 'llms.txt', true ],
+			'prefixed llms.txt resolves'                 => [ '/de/llms.txt', 'llms.txt', true ],
+			'prefixed llms.txt with trailing slash home' => [ '/de/llms.txt', 'llms.txt', true, 'http://example.com/de/' ],
+			'root openapi.json resolves'                 => [ '/openapi.json', 'openapi.json', true ],
+			'prefixed openapi.json resolves'             => [ '/de/openapi.json', 'openapi.json', true ],
+			'root ard.json resolves'                     => [ '/.well-known/ard.json', '.well-known/ard.json', true ],
+			'prefixed ard.json resolves'                 => [ '/de/.well-known/ard.json', '.well-known/ard.json', true ],
+			'unrelated path does not match'              => [ '/other/llms.txt', 'llms.txt', false ],
 		];
 	}
 
@@ -166,6 +167,9 @@ class Test_Request_Path extends Elementor_Test_Base {
 		$this->assertTrue( Request_Path::matches( 'llms.txt' ) );
 
 		$_SERVER['REQUEST_URI'] = '/llms.txt';
+		$this->assertFalse( Request_Path::matches( 'llms.txt' ) );
+
+		$_SERVER['REQUEST_URI'] = '/de/llms.txt';
 		$this->assertFalse( Request_Path::matches( 'llms.txt' ) );
 	}
 }
