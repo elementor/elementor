@@ -229,7 +229,8 @@ class Testimonial_Carousel_Mapper extends Widget_Mapper_Base {
 		foreach ( $properties as $property ) {
 			$value = $declarations[ $property ] ?? null;
 
-			if ( null !== $value && ! preg_match( '/^0(?:px|%|em|rem|vw|vh)?$/', trim( $value ) ) ) {
+			// A bare 0 is the mirror rule zeroing the other side; an explicit 0px gap is kept.
+			if ( null !== $value && '0' !== trim( $value ) ) {
 				return $value;
 			}
 		}
