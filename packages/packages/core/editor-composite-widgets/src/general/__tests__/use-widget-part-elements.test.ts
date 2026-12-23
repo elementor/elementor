@@ -1,7 +1,7 @@
 import { createMockElement, createMockElementType, dispatchCommandAfter } from 'test-utils';
 import { getElementType, type V1Element } from '@elementor/editor-elements';
 import { type PropsSchema } from '@elementor/editor-props';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 
 import { mirrorChildrenToModel } from '../../__tests__/mirror-children-to-model';
 import {
@@ -58,15 +58,13 @@ describe( 'useWidgetPartElements', () => {
 		expect( result.current ).toBe( initialValue );
 	} );
 
-	it( "should refresh when a part's settings change", async () => {
+	it( "should refresh in the same frame when a part's settings change", () => {
 		// Arrange
 		const { result } = renderHook( () => useWidgetPartElements( fixture.root.id, PARTS ) );
 		fixture.label.settings.set( 'paragraph', CHANGED_PARAGRAPH );
 
 		// Act
-		await actAndFlushFrame( () =>
-			dispatchCommandAfter( 'document/elements/set-settings', { container: fixture.label } )
-		);
+		act( () => dispatchCommandAfter( 'document/elements/set-settings', { container: fixture.label } ) );
 
 		// Assert
 		expect( result.current.label?.settings.paragraph ).toBe( CHANGED_PARAGRAPH );
