@@ -90,7 +90,7 @@ class Testimonial_Mapper extends Widget_Mapper_Base {
 				$details[] = $context->make_node( 'e-paragraph', [
 					'paragraph' => $text,
 					'tag' => 'p',
-					'link' => self::NAME === $target ? $link : null,
+					'link' => $link,
 				], $router->css( $target ) );
 			}
 		}
@@ -101,6 +101,11 @@ class Testimonial_Mapper extends Widget_Mapper_Base {
 
 		if ( ! empty( $meta ) ) {
 			$nodes[] = $context->make_node( 'e-flexbox', [], $router->css( self::META ), $meta );
+		}
+
+		// Nothing to show: no empty layout box.
+		if ( empty( $nodes ) ) {
+			return null;
 		}
 
 		return [

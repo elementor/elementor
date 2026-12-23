@@ -88,6 +88,7 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 	public function test_map__toggle_becomes_an_accordion_with_its_items_open() {
 		// Act.
 		[ $node, $entry ] = $this->convert( 'toggle', [
+			'tab_active_color' => '#ff0000',
 			'tabs' => [
 				[
 					'_id' => 'a',
@@ -105,7 +106,7 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 'e-accordion', $node['elType'] );
 		$this->assertSame( Conversion_Report::PARTIAL, $entry['status'] );
-		$this->assertSame( [ 'The icon moved to the end of the title' ], $entry['notes'] );
+		$this->assertSame( [ 'The icon moved to the end of the title', 'Active-title colors were left out' ], $entry['notes'] );
 		$this->assertCount( 2, $node['elements'] );
 
 		$items = $node['elements'];
@@ -114,6 +115,13 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 
 		$content = end( $items[1]['elements'] );
 		$this->assertSame( [ 'e-heading', 'e-paragraph' ], array_column( $content['elements'], 'widgetType' ) );
+
+		// Every item has the open icon with the active color, not only the first.
+		foreach ( $items as $item ) {
+			$open_icon = $this->find( $item, 'e-accordion-item-icon-open' );
+			$this->assertNotNull( $open_icon );
+			$this->assertSame( '#ff0000', $this->desktop_props( $open_icon )['color']['value'] ?? null );
+		}
 	}
 
 	public function test_map__nav_menu_becomes_a_menu_with_the_top_level_items() {
@@ -127,6 +135,7 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		$parent = wp_update_nav_menu_item( $menu_id, 0, [
 			'menu-item-title' => 'Home',
 			'menu-item-url' => 'https://example.com/',
+			'menu-item-target' => '_blank',
 			'menu-item-status' => 'publish',
 		] );
 		wp_update_nav_menu_item( $menu_id, 0, [
@@ -151,6 +160,55 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		$this->assertCount( 1, $items['elements'], 'Only the top-level item' );
 		$this->assertStringContainsString( '"Home"', wp_json_encode( $items['elements'][0] ) );
 		$this->assertStringNotContainsString( '"Child"', wp_json_encode( $items['elements'][0] ) );
+
+		$link = $this->find( $items['elements'][0], 'e-menu-item' )['settings']['link']['value'];
+		$this->assertSame( 'https://example.com/', $link['destination']['value'] );
+		$this->assertTrue( $link['isTargetBlank']['value'], 'The menu item opens in a new tab' );
+	}
+
+	public function test_map__icon_box_with_a_p_title_is_body_text_and_an_empty_one_stays_legacy() {
+		// Act.
+		[ $node ] = $this->convert( 'icon-box', [
+			'selected_icon' => [
+				'value' => 'fas fa-star',
+				'library' => 'fa-solid',
+			],
+			'title_text' => 'Plain',
+			'title_size' => 'p',
+			'description_text' => '',
+		] );
+		[ $empty, $entry ] = $this->convert( 'icon-box', [
+			'selected_icon' => [
+				'value' => '',
+				'library' => '',
+			],
+			'title_text' => '',
+			'description_text' => '',
+		] );
+
+		// Assert.
+		$title = $this->find_widget( $node, 'e-paragraph' );
+		$this->assertNotNull( $title, 'A p title is a paragraph, not an h3' );
+		$this->assertSame( 'Plain', $title['settings']['paragraph']['value'] );
+		$this->assertNull( $this->find_widget( $node, 'e-heading' ) );
+
+		$this->assertSame( 'icon-box', $empty['widgetType'] );
+		$this->assertSame( Conversion_Report::KEPT_LEGACY, $entry['status'] );
+	}
+
+	public function test_map__testimonial_links_the_name_and_the_job() {
+		// Act.
+		[ $node ] = $this->convert( 'testimonial', [
+			'testimonial_content' => 'Great',
+			'testimonial_name' => 'Dana',
+			'testimonial_job' => 'CEO',
+			'link' => [ 'url' => 'https://example.com/dana' ],
+		] );
+
+		// Assert.
+		$paragraphs = array_filter( $this->widgets( $node ), fn( $widget ) => 'e-paragraph' === $widget['widgetType'] );
+		$linked = array_map( fn( $widget ) => $widget['settings']['link']['value']['destination']['value'] ?? null, array_values( $paragraphs ) );
+		$this->assertSame( [ null, 'https://example.com/dana', 'https://example.com/dana' ], $linked, 'The quote has no link; the name and the job do' );
 	}
 
 	private function convert( string $type, array $settings ): array {
@@ -165,6 +223,41 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		] );
 
 		return [ $result['elements'][0], $result['report']['entries'][0] ];
+	}
+
+	private function find_widget( array $node, string $widget_type ): ?array {
+		foreach ( $this->widgets( $node ) as $widget ) {
+			if ( $widget_type === $widget['widgetType'] ) {
+				return $widget;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @return array<int, array> every widget under the node, in document order.
+	 */
+	private function widgets( array $node ): array {
+		$widgets = 'widget' === ( $node['elType'] ?? '' ) ? [ $node ] : [];
+
+		foreach ( $node['elements'] ?? [] as $child ) {
+			$widgets = array_merge( $widgets, $this->widgets( $child ) );
+		}
+
+		return $widgets;
+	}
+
+	private function desktop_props( array $node ): array {
+		foreach ( $node['styles'] ?? [] as $style ) {
+			foreach ( $style['variants'] as $variant ) {
+				if ( 'desktop' === $variant['meta']['breakpoint'] && null === $variant['meta']['state'] ) {
+					return $variant['props'];
+				}
+			}
+		}
+
+		return [];
 	}
 
 	private function find( array $node, string $el_type ): ?array {

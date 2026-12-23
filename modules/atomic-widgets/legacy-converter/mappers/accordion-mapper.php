@@ -24,6 +24,7 @@ class Accordion_Mapper extends Widget_Mapper_Base {
 	const TITLE = 'title';
 	const ICON = 'icon';
 	const ICON_ACTIVE = 'icon-active';
+	const ICON_OPEN = 'icon-open';
 	const CONTENT = 'content';
 
 	const DEFAULT_BORDER = '#d5d8dc';
@@ -123,6 +124,17 @@ class Accordion_Mapper extends Widget_Mapper_Base {
 		$router->set( self::ICON, 'width', 'auto' );
 		$router->set( self::ICON, 'height', 'auto' );
 
+		// The open icon's styles: the icon's, with the active ones on top (built once: merging moves the source).
+		if ( $different_open_icon ) {
+			$router->copy_target( self::ICON, self::ICON_OPEN );
+			$router->merge_target( self::ICON_ACTIVE, self::ICON_OPEN );
+		}
+
+		$icon_css = $router->css( self::ICON );
+		$open_icon_css = $router->css( self::ICON_OPEN );
+		$glyph_css = Icon_Builder::glyph_css( $icon );
+		$open_glyph_css = Icon_Builder::glyph_css( $open_icon );
+
 		$tag = (string) ( $settings['title_html_tag'] ?? 'div' );
 		$items = [];
 
@@ -142,16 +154,13 @@ class Accordion_Mapper extends Widget_Mapper_Base {
 			];
 
 			if ( $has_icon ) {
-				$header_children[] = Conversion_Context::named( $context->make_node( 'e-accordion-item-icon', [], $router->css( self::ICON ), [
-					$context->make_node( 'e-svg', [ 'svg' => $icon ], 'width: 1em; height: 1em;' ),
+				$header_children[] = Conversion_Context::named( $context->make_node( 'e-accordion-item-icon', [], $icon_css, [
+					$context->make_node( 'e-svg', [ 'svg' => $icon ], $glyph_css ),
 				] ), 'Icon' );
 
 				if ( $different_open_icon ) {
-					$router->copy_target( self::ICON, 'icon-open' );
-					$router->merge_target( self::ICON_ACTIVE, 'icon-open' );
-
-					$header_children[] = Conversion_Context::named( $context->make_node( 'e-accordion-item-icon-open', [], $router->css( 'icon-open' ), [
-						$context->make_node( 'e-svg', [ 'svg' => $open_icon ], 'width: 1em; height: 1em;' ),
+					$header_children[] = Conversion_Context::named( $context->make_node( 'e-accordion-item-icon-open', [], $open_icon_css, [
+						$context->make_node( 'e-svg', [ 'svg' => $open_icon ], $open_glyph_css ),
 					] ), 'Open icon' );
 				}
 			}

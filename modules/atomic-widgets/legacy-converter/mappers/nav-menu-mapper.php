@@ -92,13 +92,16 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 
 		$entries = [];
 
-		foreach ( $this->menu_items( $settings, $context ) as [ $title, $url ] ) {
+		foreach ( $this->menu_items( $settings, $context ) as [ $title, $url, $new_tab ] ) {
 			$text = $context->make_node( 'e-paragraph', [
 				'paragraph' => $title,
 				'tag' => 'span',
 			] );
 			$item = $context->make_node( 'e-menu-item', [
-				'link' => self::link( [ 'url' => $url ] ),
+				'link' => self::link( [
+					'url' => $url,
+					'is_external' => $new_tab,
+				] ),
 			], $router->css( self::ITEM ), [ $text ] );
 
 			$entries[] = Conversion_Context::named( $context->make_node( 'e-menu-entry', [], '', [ $item ] ), $title, sprintf( 'Item %d', count( $entries ) + 1 ) );
@@ -143,7 +146,7 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 	}
 
 	/**
-	 * @return array<int, array{0: string, 1: string}> title, url.
+	 * @return array<int, array{0: string, 1: string, 2: bool}> title, url, opens in a new tab.
 	 */
 	private function menu_items( array $settings, Conversion_Context $context ): array {
 		$menu = ! empty( $settings['menu'] ) ? wp_get_nav_menu_object( $settings['menu'] ) : null;
@@ -156,7 +159,7 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 		if ( ! $menu ) {
 			$context->note( 'This site has no WordPress menu, so the menu got sample items to edit' );
 
-			return array_map( fn( $title ) => [ $title, '#' ], self::SAMPLE_ITEMS );
+			return array_map( fn( $title ) => [ $title, '#', false ], self::SAMPLE_ITEMS );
 		}
 
 		$items = [];
@@ -170,7 +173,8 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 				continue;
 			}
 
-			$items[] = [ (string) $item->title, (string) $item->url ];
+			$new_tab = '_blank' === (string) ( $item->target ?? '' );
+			$items[] = [ (string) $item->title, (string) $item->url, $new_tab ];
 		}
 
 		if ( $has_children ) {

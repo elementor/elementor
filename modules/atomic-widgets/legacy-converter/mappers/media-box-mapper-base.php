@@ -78,11 +78,18 @@ abstract class Media_Box_Mapper_Base extends Widget_Mapper_Base {
 		if ( '' !== trim( $title ) ) {
 			$tag = (string) ( $settings['title_size'] ?? 'h3' );
 
-			$content[] = $context->make_node( 'e-heading', [
-				'title' => $title,
-				'tag' => in_array( $tag, Heading_Mapper::TAGS, true ) ? $tag : 'h3',
-				'link' => $link,
-			], $router->css( self::TITLE ) );
+			// A p / div title is body text (as the heading mapper treats it); e-heading only takes heading tags.
+			$content[] = in_array( $tag, Heading_Mapper::PARAGRAPH_TAGS, true )
+				? $context->make_node( 'e-paragraph', [
+					'paragraph' => $title,
+					'tag' => 'p',
+					'link' => $link,
+				], $router->css( self::TITLE ) )
+				: $context->make_node( 'e-heading', [
+					'title' => $title,
+					'tag' => in_array( $tag, Heading_Mapper::TAGS, true ) ? $tag : 'h3',
+					'link' => $link,
+				], $router->css( self::TITLE ) );
 		}
 
 		if ( '' !== trim( $description ) ) {
@@ -100,6 +107,11 @@ abstract class Media_Box_Mapper_Base extends Widget_Mapper_Base {
 
 		if ( ! empty( $content ) ) {
 			$nodes[] = $context->make_node( 'e-div-block', [], $router->css( self::CONTENT ), $content );
+		}
+
+		// Nothing to show: no empty layout box.
+		if ( empty( $nodes ) ) {
+			return null;
 		}
 
 		return [

@@ -44,18 +44,22 @@ class Social_Icons_Mapper extends Widget_Mapper_Base {
 
 		$icons = [];
 
-		foreach ( $items as $item ) {
+		foreach ( array_values( $items ) as $index => $item ) {
 			$svg = Icon_Builder::svg_setting( $item['social_icon'] ?? null );
 
 			if ( null === $svg ) {
 				continue;
 			}
 
+			// The output target is keyed by position: two items with the same (or no) `_id` must not share one.
 			$id = (string) ( $item['_id'] ?? '' );
-			$target = 'item-' . $id;
+			$target = 'item-' . $index;
 
 			$router->copy_target( self::ICON, $target );
-			$router->merge_target( 'own-' . $id, $target );
+
+			if ( '' !== $id ) {
+				$router->merge_target( 'own-' . $id, $target );
+			}
 
 			if ( 'custom' === ( $item['item_icon_color'] ?? 'default' ) ) {
 				if ( ! empty( $item['item_icon_primary_color'] ) ) {
@@ -177,7 +181,13 @@ class Social_Icons_Mapper extends Widget_Mapper_Base {
 	 * "fab fa-x-twitter" → "X Twitter": the panel's name for the icon.
 	 */
 	private static function network_name( $icon ): string {
-		$value = is_array( $icon ) ? (string) ( $icon['value'] ?? '' ) : (string) $icon;
+		$value = is_array( $icon ) ? $icon['value'] ?? '' : $icon;
+
+		// An uploaded SVG's value is an array (id, url): it has no network name.
+		if ( ! is_string( $value ) || '' === trim( $value ) ) {
+			return 'Icon';
+		}
+
 		$slug = preg_replace( '/^.*fa-/', '', trim( $value ) );
 
 		return ucwords( str_replace( [ '-', '_' ], ' ', (string) $slug ) );
