@@ -479,6 +479,27 @@ describe( 'editor angie host', () => {
 		expect( calls ).toEqual( [ 'attach', 'trigger' ] );
 	} );
 
+	it( 'does not open the installed Angie plugin sidebar when AI is blocked by site or disabled by user', async () => {
+		// Arrange
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
+		const pluginIframe = document.createElement( 'iframe' );
+		mockGetAngieIframe.mockReturnValue( pluginIframe );
+		window.elementorEditorAngie = {
+			isExperimentActive: true,
+			isAngiePluginActive: true,
+			isBlockedBySite: true,
+		};
+
+		// Act
+		await openAngie( { prompt: 'Write a heading' } );
+
+		// Assert
+		expect( mockToggleAngieSidebar ).not.toHaveBeenCalled();
+		expect( openPanel ).not.toHaveBeenCalled();
+		expect( mockTriggerAngie ).not.toHaveBeenCalled();
+	} );
+
 	it( 'opens the Angie plugin and leaves the Core SDK closed when the plugin is active', async () => {
 		const openPanel = jest.fn();
 		registerAngiePanelOpener( openPanel );
