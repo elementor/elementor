@@ -1,0 +1,98 @@
+<?php
+namespace Elementor\Modules\Ai;
+
+use Elementor\Modules\EditorOne\Classes\Menu_Config;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Angie_Plugin_Compatibility {
+
+	const ANGIE_PLUGIN_FILE = 'angie/angie.php';
+
+	const ANGIE_ADMIN_PAGES = [
+		'angie-app',
+		'angie-consent',
+		'angie-mcp',
+	];
+
+	const EARLY_PRIORITY = 1;
+
+	public function register(): void {
+		add_action( 'activate_plugin', [ $this, 'prevent_angie_activation_hook' ], self::EARLY_PRIORITY, 1 );
+		add_action( 'activated_plugin', [ $this, 'deactivate_angie_after_activation' ], self::EARLY_PRIORITY, 2 );
+		add_action( 'admin_init', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
+		add_action( 'admin_menu', [ $this, 'redirect_angie_routes' ], self::EARLY_PRIORITY );
+		add_filter( 'plugin_action_links_' . self::ANGIE_PLUGIN_FILE, [ $this, 'remove_activate_action_link' ] );
+		add_filter( 'network_admin_plugin_action_links_' . self::ANGIE_PLUGIN_FILE, [ $this, 'remove_activate_action_link' ] );
+	}
+
+	public function prevent_angie_activation_hook( string $plugin ): void {
+		if ( self::ANGIE_PLUGIN_FILE !== $plugin ) {
+			return;
+		}
+
+		remove_all_actions( 'activate_' . self::ANGIE_PLUGIN_FILE );
+	}
+
+	public function deactivate_angie_after_activation( string $plugin, bool $network_wide = false ): void {
+		if ( self::ANGIE_PLUGIN_FILE !== $plugin ) {
+			return;
+		}
+
+		$this->deactivate_angie( $network_wide );
+	}
+
+	public function deactivate_angie_if_active(): void {
+		$this->ensure_plugin_functions_loaded();
+
+		if ( ! is_plugin_active( self::ANGIE_PLUGIN_FILE ) ) {
+			return;
+		}
+
+		$this->deactivate_angie( is_plugin_active_for_network( self::ANGIE_PLUGIN_FILE ) );
+	}
+
+	public function redirect_angie_routes(): void {
+		if ( ! is_admin() || wp_doing_ajax() || ( defined( 'WP_CLI' ) && WP_CLI ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! isset( $_GET['page'] ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$page = sanitize_key( wp_unslash( $_GET['page'] ) );
+
+		if ( ! in_array( $page, self::ANGIE_ADMIN_PAGES, true ) ) {
+			return;
+		}
+
+		$this->redirect_to_elementor_home();
+	}
+
+	public function remove_activate_action_link( array $actions ): array {
+		unset( $actions['activate'] );
+
+		return $actions;
+	}
+
+	protected function redirect_to_elementor_home(): void {
+		wp_safe_redirect( Menu_Config::get_elementor_home_url() );
+		exit;
+	}
+
+	private function deactivate_angie( bool $network_wide = false ): void {
+		$this->ensure_plugin_functions_loaded();
+		deactivate_plugins( self::ANGIE_PLUGIN_FILE, true, $network_wide );
+	}
+
+	private function ensure_plugin_functions_loaded(): void {
+		if ( ! function_exists( 'deactivate_plugins' ) || ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+	}
+}
