@@ -3,55 +3,53 @@ import { type AngieSessionCredits, type AngieSessionInfo } from '../session-info
 const FREE_PLAN = 'free';
 
 const ESCAPED_CHARACTERS: Record< string, string > = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
+	'&': '&amp;',
+	'<': '&lt;',
+	'>': '&gt;',
+	'"': '&quot;',
+	"'": '&#39;',
 };
 
-const escapeHtml = ( value: string ) =>
-  value.replace( /[&<>"']/g, ( character ) => ESCAPED_CHARACTERS[ character ] );
+const escapeHtml = ( value: string ) => value.replace( /[&<>"']/g, ( character ) => ESCAPED_CHARACTERS[ character ] );
 
-const isSafeHttpUrl = ( url?: string ): url is string =>
-  typeof url === 'string' && /^https:\/\//i.test( url );
+const isSafeHttpUrl = ( url?: string ): url is string => typeof url === 'string' && /^https:\/\//i.test( url );
 
 const hasQuotaUsage = (
-  credits?: AngieSessionCredits
+	credits?: AngieSessionCredits
 ): credits is AngieSessionCredits & { used: number; quota: number } =>
-  Boolean(
-    credits &&
-      credits.plan.toLowerCase() !== FREE_PLAN &&
-      typeof credits.used === 'number' &&
-      typeof credits.quota === 'number'
-  );
+	Boolean(
+		credits &&
+			credits.plan.toLowerCase() !== FREE_PLAN &&
+			typeof credits.used === 'number' &&
+			typeof credits.quota === 'number'
+	);
 
 const isQuotaExhausted = ( used: number, quota: number ) => quota > 0 && used >= quota;
 
 export const getUsagePercent = ( used: number, quota: number ) => {
-  if ( quota <= 0 ) {
-    return 0;
-  }
+	if ( quota <= 0 ) {
+		return 0;
+	}
 
-  return Math.min( 100, ( used / quota ) * 100 );
+	return Math.min( 100, ( used / quota ) * 100 );
 };
 
 const formatPlan = ( plan: string ) => plan.charAt( 0 ).toUpperCase() + plan.slice( 1 );
 
 const formatUsageLabel = ( used: number, quota: number ) => {
-  const percent = getUsagePercent( used, quota );
+	const percent = getUsagePercent( used, quota );
 
-  if ( percent > 0 && percent < 1 ) {
-    return `${ used.toLocaleString( 'en-US' ) } / ${ quota.toLocaleString( 'en-US' ) }`;
-  }
+	if ( percent > 0 && percent < 1 ) {
+		return `${ used.toLocaleString( 'en-US' ) } / ${ quota.toLocaleString( 'en-US' ) }`;
+	}
 
-  return `${ Math.round( percent ) }%`;
+	return `${ Math.round( percent ) }%`;
 };
 
 const renderCtaLink = ( href: string, label: string, variant: 'upgrade' | 'topup' ) =>
-  `<a class="cta cta--${ variant }" href="${ escapeHtml(
-    href
-  ) }" target="_blank" rel="noopener noreferrer">${ label }</a>`;
+	`<a class="cta cta--${ variant }" href="${ escapeHtml(
+		href
+	) }" target="_blank" rel="noopener noreferrer">${ label }</a>`;
 
 const APP_SCRIPT = `
 const send = ( message ) => parent.postMessage( { jsonrpc: '2.0', ...message }, '*' );
@@ -104,40 +102,32 @@ body { margin: 0; font-family: Roboto, Helvetica, Arial, sans-serif; color: rgba
 const EMPTY_STATE_MESSAGE = "Account details aren't available yet. Reload the page and try again.";
 
 export const buildProfileMenuHtml = ( { user, credits }: AngieSessionInfo ) => {
-  const showUsage = hasQuotaUsage( credits );
-  const percent = showUsage ? getUsagePercent( credits.used, credits.quota ) : 0;
-  const email = user?.email ? `<span class="email">${ escapeHtml( user.email ) }</span>` : '';
-  const plan = credits?.plan
-    ? `<span class="chip">${ escapeHtml( formatPlan( credits.plan ) ) }</span>`
-    : '';
-  const identity = email || plan ? `<div class="identity">${ email }${ plan }</div>` : '';
-  const usage = showUsage
-    ? `<div class="title">Credits usage</div>
+	const showUsage = hasQuotaUsage( credits );
+	const percent = showUsage ? getUsagePercent( credits.used, credits.quota ) : 0;
+	const email = user?.email ? `<span class="email">${ escapeHtml( user.email ) }</span>` : '';
+	const plan = credits?.plan ? `<span class="chip">${ escapeHtml( formatPlan( credits.plan ) ) }</span>` : '';
+	const identity = email || plan ? `<div class="identity">${ email }${ plan }</div>` : '';
+	const usage = showUsage
+		? `<div class="title">Credits usage</div>
 <div class="usage"><div class="bar"><i style="width:${ Math.max(
-        percent,
-        percent > 0 ? 1 : 0
-      ) }%"></i></div><span class="percent">${ formatUsageLabel(
-        credits.used,
-        credits.quota
-      ) }</span></div>`
-    : '';
-  const upgradeCta =
-    showUsage &&
-    isQuotaExhausted( credits.used, credits.quota ) &&
-    isSafeHttpUrl( credits.upgradeUrl )
-      ? renderCtaLink( credits.upgradeUrl, 'Upgrade', 'upgrade' )
-      : '';
-  const topupCta = isSafeHttpUrl( credits?.topupUrl )
-    ? renderCtaLink( credits.topupUrl, 'Buy credits', 'topup' )
-    : '';
-  const actions =
-    upgradeCta || topupCta ? `<div class="actions">${ upgradeCta }${ topupCta }</div>` : '';
-  const content =
-    identity || usage || actions
-      ? `${ identity }${ usage }${ actions }`
-      : `<div class="empty">${ EMPTY_STATE_MESSAGE }</div>`;
+				percent,
+				percent > 0 ? 1 : 0
+		  ) }%"></i></div><span class="percent">${ formatUsageLabel( credits.used, credits.quota ) }</span></div>`
+		: '';
+	const upgradeCta =
+		showUsage && isQuotaExhausted( credits.used, credits.quota ) && isSafeHttpUrl( credits.upgradeUrl )
+			? renderCtaLink( credits.upgradeUrl, 'Upgrade', 'upgrade' )
+			: '';
+	const topupCta = isSafeHttpUrl( credits?.topupUrl )
+		? renderCtaLink( credits.topupUrl, 'Buy credits', 'topup' )
+		: '';
+	const actions = upgradeCta || topupCta ? `<div class="actions">${ upgradeCta }${ topupCta }</div>` : '';
+	const content =
+		identity || usage || actions
+			? `${ identity }${ usage }${ actions }`
+			: `<div class="empty">${ EMPTY_STATE_MESSAGE }</div>`;
 
-  return `<!DOCTYPE html>
+	return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>${ STYLES }</style></head>
 <body><div class="box">${ content }</div><script>${ APP_SCRIPT }</script></body></html>`;
 };
