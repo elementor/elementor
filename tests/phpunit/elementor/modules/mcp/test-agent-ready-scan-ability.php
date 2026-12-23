@@ -160,4 +160,19 @@ class Test_Agent_Ready_Scan_Ability extends Elementor_Test_Base {
 		$this->assertTrue( $read );
 		$this->assertTrue( $run );
 	}
+
+	public function test_definition__links_mcp_app_resource_uri() {
+		// Act
+		$meta = $this->ability->get_meta();
+
+		// Assert
+		$this->assertSame(
+			'ui://elementor/agent-ready-scan',
+			$meta['mcp']['_meta']['ui']['resourceUri'] ?? null
+		);
+		$this->assertSame(
+			'ui://elementor/agent-ready-scan',
+			$meta['mcp']['_meta']['ui/resourceUri'] ?? null
+		);
+	}
 }
