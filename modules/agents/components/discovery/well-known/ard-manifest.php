@@ -3,6 +3,7 @@
 namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 
 use Elementor\Modules\Agents\Components\Discovery\Mcp_Discovery;
+use Elementor\Modules\Agents\Components\Discovery\Organization_Identity;
 use Elementor\Modules\Agents\Module;
 use Elementor\Plugin;
 
@@ -48,7 +49,7 @@ class Ard_Manifest extends Abstract_Well_Known_Endpoint {
 
 		$manifest = [
 			'schema_version' => '1.0',
-			'name'           => $this->sanitize( get_bloginfo( 'name' ) ),
+			'name'           => ( new Organization_Identity() )->resolve_name(),
 			'description'    => $this->sanitize( get_bloginfo( 'description' ) ),
 			'url'            => $home,
 			'language'       => get_bloginfo( 'language' ),
