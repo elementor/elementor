@@ -195,7 +195,7 @@ class Test_Image extends Elementor_Test_Base {
 		// Assert
 		$new_metadata = wp_get_attachment_metadata( $attachment_id );
 
-		$this->assertTrue( is_array( $new_metadata['sizes'] ) );
+		$this->assertIsArray( $new_metadata['sizes'] );
 
 		$this->assertSame( [
 			'file' => 'test-image.png',
@@ -275,8 +275,8 @@ class Test_Image extends Elementor_Test_Base {
 		do_action( 'delete_attachment', $attachment_id );
 
 		// Assert.
-		$this->assertTrue( file_exists( $base_full_path ) );
-		$this->assertFalse( file_exists( $custom_full_path ) );
+		$this->assertFileExists( $base_full_path );
+		$this->assertFileDoesNotExist( $custom_full_path );
 
 		// Cleanup
 		unlink( $base_full_path );

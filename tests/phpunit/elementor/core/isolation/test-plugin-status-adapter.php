@@ -36,7 +36,7 @@ class Test_Plugin_Status_Adapter extends PHPUnit_TestCase {
 		$expected_core_url = 'wp-admin/update.php?action=install-plugin&amp;plugin=elementor&amp;_wpnonce=';
 
 		// Assert
-		$this->assertTrue( str_contains( $elementor_install_url, $expected_core_url ) );
+		$this->assertStringContainsString( $expected_core_url, $elementor_install_url );
 	}
 
 	public function test_get_activate_plugin_url() {
@@ -48,7 +48,7 @@ class Test_Plugin_Status_Adapter extends PHPUnit_TestCase {
 		$expected_core_url = 'plugins.php?action=activate&amp;plugin=elementor%2Felementor.php&amp;plugin_status=all&amp;paged=1&amp;s&amp;_wpnonce=';
 
 		// Assert
-		$this->assertTrue( str_contains( $elementor_activate_url, $expected_core_url ) );
+		$this->assertStringContainsString( $expected_core_url, $elementor_activate_url );
 	}
 
 	public function setUp(): void {

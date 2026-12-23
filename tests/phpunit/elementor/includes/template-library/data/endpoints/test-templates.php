@@ -60,7 +60,7 @@ class Test_Templates extends Elementor_Test_Base {
 
 		$this->assertEquals( 'rest_missing_callback_param', $response['code'] );
 		$this->assertEquals( 400, $response['data']['status'] );
-		$this->assertTrue( in_array( 'type', $response['data']['params'], true ) );
+		$this->assertContains( 'type', $response['data']['params'] );
 	}
 
 	public function test_create_new_template__document_type_must_be_valid() {
@@ -73,6 +73,6 @@ class Test_Templates extends Elementor_Test_Base {
 
 		$this->assertEquals( 'rest_invalid_param', $response['code'] );
 		$this->assertEquals( 400, $response['data']['status'] );
-		$this->assertTrue( array_key_exists( 'type', $response['data']['params'] ) );
+		$this->assertArrayHasKey( 'type', $response['data']['params'] );
 	}
 }
