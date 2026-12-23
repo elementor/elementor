@@ -1,34 +1,57 @@
-import { type AngieSessionInfo } from '../session-info';
+import { type AngieSessionCredits, type AngieSessionInfo } from '../session-info';
+
+const FREE_PLAN = 'free';
 
 const ESCAPED_CHARACTERS: Record< string, string > = {
-	'&': '&amp;',
-	'<': '&lt;',
-	'>': '&gt;',
-	'"': '&quot;',
-	"'": '&#39;',
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
 };
 
-const escapeHtml = ( value: string ) => value.replace( /[&<>"']/g, ( character ) => ESCAPED_CHARACTERS[ character ] );
+const escapeHtml = ( value: string ) =>
+  value.replace( /[&<>"']/g, ( character ) => ESCAPED_CHARACTERS[ character ] );
+
+const isSafeHttpUrl = ( url?: string ): url is string =>
+  typeof url === 'string' && /^https:\/\//i.test( url );
+
+const hasQuotaUsage = (
+  credits?: AngieSessionCredits
+): credits is AngieSessionCredits & { used: number; quota: number } =>
+  Boolean(
+    credits &&
+      credits.plan.toLowerCase() !== FREE_PLAN &&
+      typeof credits.used === 'number' &&
+      typeof credits.quota === 'number'
+  );
+
+const isQuotaExhausted = ( used: number, quota: number ) => quota > 0 && used >= quota;
 
 export const getUsagePercent = ( used: number, quota: number ) => {
-	if ( quota <= 0 ) {
-		return 0;
-	}
+  if ( quota <= 0 ) {
+    return 0;
+  }
 
-	return Math.min( 100, ( used / quota ) * 100 );
+  return Math.min( 100, ( used / quota ) * 100 );
 };
 
 const formatPlan = ( plan: string ) => plan.charAt( 0 ).toUpperCase() + plan.slice( 1 );
 
-const formatUsageLabel = ( { used, quota }: NonNullable< AngieSessionInfo[ 'credits' ] > ) => {
-	const percent = getUsagePercent( used, quota );
+const formatUsageLabel = ( used: number, quota: number ) => {
+  const percent = getUsagePercent( used, quota );
 
-	if ( percent > 0 && percent < 1 ) {
-		return `${ used.toLocaleString( 'en-US' ) } / ${ quota.toLocaleString( 'en-US' ) }`;
-	}
+  if ( percent > 0 && percent < 1 ) {
+    return `${ used.toLocaleString( 'en-US' ) } / ${ quota.toLocaleString( 'en-US' ) }`;
+  }
 
-	return `${ Math.round( percent ) }%`;
+  return `${ Math.round( percent ) }%`;
 };
+
+const renderCtaLink = ( href: string, label: string, variant: 'upgrade' | 'topup' ) =>
+  `<a class="cta cta--${ variant }" href="${ escapeHtml(
+    href
+  ) }" target="_blank" rel="noopener noreferrer">${ label }</a>`;
 
 const APP_SCRIPT = `
 const send = ( message ) => parent.postMessage( { jsonrpc: '2.0', ...message }, '*' );
@@ -46,6 +69,15 @@ window.addEventListener( 'message', ( event ) => {
 	new ResizeObserver( reportSize ).observe( document.documentElement );
 	reportSize();
 } );
+let nextId = 2;
+document.addEventListener( 'click', ( event ) => {
+	const link = event.target.closest( 'a.cta' );
+	if ( ! link ) {
+		return;
+	}
+	event.preventDefault();
+	send( { id: nextId++, method: 'ui/open-link', params: { url: link.href } } );
+} );
 send( { id: 1, method: 'ui/initialize', params: { appInfo: { name: 'editor-profile-menu', version: '1.0.0' }, appCapabilities: {}, protocolVersion: '2026-01-26' } } );
 `;
 
@@ -60,26 +92,52 @@ body { margin: 0; font-family: Roboto, Helvetica, Arial, sans-serif; color: rgba
 .bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }
 .bar > i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #0c0d0e 0%, #6a296b 45%, #c945c9 100%); }
 .percent { white-space: nowrap; text-align: right; font-size: 12px; line-height: 20px; letter-spacing: 0.5px; color: rgba(0, 0, 0, 0.6); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.cta { display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 500; line-height: 22px; letter-spacing: 0.46px; text-decoration: none; white-space: nowrap; }
+.cta--upgrade { background: #c00bb9; color: #ffffff; }
+.cta--upgrade:hover { background: #a809a0; }
+.cta--topup { border: 1px solid rgba(0, 0, 0, 0.23); background: transparent; color: rgba(0, 0, 0, 0.87); }
+.cta--topup:hover { background: rgba(0, 0, 0, 0.04); }
 .empty { padding: 0; font-size: 13px; line-height: 20px; color: #69727d; }
 `;
 
 const EMPTY_STATE_MESSAGE = "Account details aren't available yet. Reload the page and try again.";
 
 export const buildProfileMenuHtml = ( { user, credits }: AngieSessionInfo ) => {
-	const percent = credits ? getUsagePercent( credits.used, credits.quota ) : 0;
-	const email = user?.email ? `<span class="email">${ escapeHtml( user.email ) }</span>` : '';
-	const plan = credits?.plan ? `<span class="chip">${ escapeHtml( formatPlan( credits.plan ) ) }</span>` : '';
-	const identity = email || plan ? `<div class="identity">${ email }${ plan }</div>` : '';
-	const usage = credits
-		? `<div class="title">Credits usage</div>
+  const showUsage = hasQuotaUsage( credits );
+  const percent = showUsage ? getUsagePercent( credits.used, credits.quota ) : 0;
+  const email = user?.email ? `<span class="email">${ escapeHtml( user.email ) }</span>` : '';
+  const plan = credits?.plan
+    ? `<span class="chip">${ escapeHtml( formatPlan( credits.plan ) ) }</span>`
+    : '';
+  const identity = email || plan ? `<div class="identity">${ email }${ plan }</div>` : '';
+  const usage = showUsage
+    ? `<div class="title">Credits usage</div>
 <div class="usage"><div class="bar"><i style="width:${ Math.max(
-				percent,
-				percent > 0 ? 1 : 0
-		  ) }%"></i></div><span class="percent">${ formatUsageLabel( credits ) }</span></div>`
-		: '';
-	const content = identity || usage ? `${ identity }${ usage }` : `<div class="empty">${ EMPTY_STATE_MESSAGE }</div>`;
+        percent,
+        percent > 0 ? 1 : 0
+      ) }%"></i></div><span class="percent">${ formatUsageLabel(
+        credits.used,
+        credits.quota
+      ) }</span></div>`
+    : '';
+  const upgradeCta =
+    showUsage &&
+    isQuotaExhausted( credits.used, credits.quota ) &&
+    isSafeHttpUrl( credits.upgradeUrl )
+      ? renderCtaLink( credits.upgradeUrl, 'Upgrade', 'upgrade' )
+      : '';
+  const topupCta = isSafeHttpUrl( credits?.topupUrl )
+    ? renderCtaLink( credits.topupUrl, 'Buy credits', 'topup' )
+    : '';
+  const actions =
+    upgradeCta || topupCta ? `<div class="actions">${ upgradeCta }${ topupCta }</div>` : '';
+  const content =
+    identity || usage || actions
+      ? `${ identity }${ usage }${ actions }`
+      : `<div class="empty">${ EMPTY_STATE_MESSAGE }</div>`;
 
-	return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>${ STYLES }</style></head>
 <body><div class="box">${ content }</div><script>${ APP_SCRIPT }</script></body></html>`;
 };

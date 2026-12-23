@@ -4,6 +4,7 @@ export type AngieSharedWidgetConfig = {
 	promptLibrary: { enabled: boolean };
 	modeSwitcher: { default: 'agent'; enabled: boolean };
 	userProfileMenu: { enabled: boolean };
+	feedback: { enabled: boolean };
 	closeButton: 'close';
 };
 
@@ -16,5 +17,6 @@ export const getSharedAngieWidgetConfig = (): AngieSharedWidgetConfig => ( {
 	promptLibrary: { enabled: false },
 	modeSwitcher: { default: 'agent', enabled: false },
 	userProfileMenu: { enabled: true },
+	feedback: { enabled: false },
 	closeButton: 'close',
 } );

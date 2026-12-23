@@ -198,6 +198,9 @@ describe( 'editor angie host', () => {
 				userProfileMenu: {
 					enabled: true,
 				},
+				feedback: {
+					enabled: false,
+				},
 				closeButton: 'close',
 				suggestions: {
 					items: getEditorInitialPrompts(),

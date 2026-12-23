@@ -1,6 +1,7 @@
 import { type AngieMcpSdk, registerProfileMenuAbility } from '@elementor/editor-angie-sdk';
 
 import { isAngiePluginActive } from '../is-angie-plugin-active';
+import { fetchSessionToken } from '../session-token';
 
 /**
  * Registers the profile-menu slot app on the Core SDK.
@@ -9,9 +10,9 @@ import { isAngiePluginActive } from '../is-angie-plugin-active';
  * @param sdk - Core Angie SDK instance that hosts the ability.
  */
 export const ensureProfileMenuAbility = async ( sdk: AngieMcpSdk ): Promise< void > => {
-	if ( isAngiePluginActive() ) {
-		return;
-	}
+  if ( isAngiePluginActive() ) {
+    return;
+  }
 
-	await registerProfileMenuAbility( sdk );
+  await registerProfileMenuAbility( sdk, { refreshSessionInfo: fetchSessionToken } );
 };

@@ -4,9 +4,11 @@ export type AngieSessionUser = {
 };
 
 export type AngieSessionCredits = {
-	used: number;
-	quota: number;
+	used?: number;
+	quota?: number;
 	plan: string;
+	upgradeUrl?: string;
+	topupUrl?: string;
 };
 
 export type AngieSessionInfo = {

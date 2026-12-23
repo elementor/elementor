@@ -26,7 +26,7 @@ class Angie_Session_Token {
 
 	const USER_FIELDS = [ 'id', 'email' ];
 
-	const CREDITS_FIELDS = [ 'used', 'quota', 'plan' ];
+	const CREDITS_FIELDS = [ 'used', 'quota', 'plan', 'upgradeUrl', 'topupUrl' ];
 
 	const APP_ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
 

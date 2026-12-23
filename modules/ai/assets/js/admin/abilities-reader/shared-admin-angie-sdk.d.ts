@@ -8,5 +8,6 @@ export declare function getSharedAngieWidgetConfig(): {
 	promptLibrary: { enabled: boolean };
 	modeSwitcher: { default: string; enabled: boolean };
 	userProfileMenu: { enabled: boolean };
+	feedback: { enabled: boolean };
 	closeButton: string;
 };

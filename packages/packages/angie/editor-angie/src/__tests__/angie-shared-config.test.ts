@@ -27,6 +27,11 @@ describe( 'shared Angie config across wp-admin and the editor', () => {
 		expect( getSharedAngieWidgetConfig().userProfileMenu ).toEqual( { enabled: true } );
 	} );
 
+	it( 'disables the feedback feature in both surfaces', () => {
+		expect( getAdminSharedAngieWidgetConfig().feedback ).toEqual( { enabled: false } );
+		expect( getSharedAngieWidgetConfig().feedback ).toEqual( { enabled: false } );
+	} );
+
 	it( 'white-labels the widget brand name to AI in both surfaces', () => {
 		expect( getAdminSharedAngieWidgetConfig().brandName ).toBe( 'AI' );
 		expect( getSharedAngieWidgetConfig().brandName ).toBe( 'AI' );

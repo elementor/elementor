@@ -202,6 +202,7 @@ describe( 'openAngieWithPrompt', () => {
 				promptLibrary: { enabled: false },
 				suggestions: { items: getAdminInitialPrompts() },
 				userProfileMenu: { enabled: true },
+			feedback: { enabled: false },
 			} ),
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );
@@ -222,6 +223,7 @@ describe( 'openAngieWithPrompt', () => {
 			promptLibrary: { enabled: false },
 			modeSwitcher: { default: 'agent', enabled: false },
 			userProfileMenu: { enabled: true },
+			feedback: { enabled: false },
 			closeButton: 'close',
 			suggestions: { items: getAdminInitialPrompts() },
 		} );
