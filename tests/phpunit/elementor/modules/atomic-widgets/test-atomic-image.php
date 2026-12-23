@@ -218,6 +218,79 @@ class Test_Atomic_Image extends Elementor_Test_Base {
 		$this->assertSame( 1, substr_count( $rendered_output, ' id="' ) );
 	}
 
+	public function test__render_image_with_an_attachment_emits_srcset_and_sizes(): void {
+		// Arrange.
+		$attachment_id = $this->factory()->attachment->create_upload_object( __DIR__ . '/../../../resources/mock-image.png' );
+
+		$widget_instance = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'e8e55a1',
+			'elType' => 'widget',
+			'settings' => [
+				'image' => [
+					'$$type' => 'image',
+					'value' => [
+						'src' => [
+							'$$type' => 'image-src',
+							'value' => [
+								'id' => $attachment_id,
+								'url' => null,
+							],
+						],
+						'size' => [
+							'$$type' => 'string',
+							'value' => 'full',
+						],
+					],
+				],
+			],
+			'widgetType' => Atomic_Image::get_element_type(),
+		] );
+
+		// Act.
+		ob_start();
+		$widget_instance->render_content();
+		$rendered_output = ob_get_clean();
+
+		// Assert.
+		$srcset = wp_get_attachment_image_srcset( $attachment_id, 'full' );
+		$this->assertNotEmpty( $srcset, 'The test image needs more than one size for a srcset.' );
+		$this->assertStringContainsString( ' srcset="' . esc_attr( $srcset ) . '"', $rendered_output );
+		$this->assertStringContainsString( ' sizes="' . esc_attr( wp_get_attachment_image_sizes( $attachment_id, 'full' ) ) . '"', $rendered_output );
+
+		// Cleanup.
+		wp_delete_attachment( $attachment_id, true );
+	}
+
+	public function test__render_image_without_a_srcset_emits_no_srcset_or_sizes_attributes(): void {
+		// Arrange.
+		$widget_instance = Plugin::$instance->elements_manager->create_element_instance( [
+			'id' => 'e8e55a1',
+			'elType' => 'widget',
+			'settings' => [
+				'image' => [
+					'id' => 123,
+					'src' => 'https://example.com/image.jpg',
+					'width' => 800,
+					'height' => 600,
+					'srcset' => false,
+					'sizes' => false,
+					'alt' => '',
+				],
+			],
+			'widgetType' => Atomic_Image::get_element_type(),
+		] );
+
+		// Act.
+		ob_start();
+		$widget_instance->render_content();
+		$rendered_output = ob_get_clean();
+
+		// Assert.
+		$this->assertStringContainsString( 'width="800"', $rendered_output );
+		$this->assertStringNotContainsString( 'srcset=', $rendered_output );
+		$this->assertStringNotContainsString( 'sizes=', $rendered_output );
+	}
+
 	private function find_image_control( $widget_instance ) {
 		foreach ( $widget_instance->get_atomic_controls() as $control ) {
 			if ( ! ( $control instanceof Section ) || 'content' !== $control->get_id() ) {
