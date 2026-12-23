@@ -107,7 +107,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 
 		foreach ( self::$file_types as $file_type ) {
 			$this->assertArrayHasKey( $file_type, $registered_file_type_handlers );
-			$this->assertTrue( $registered_file_type_handlers[ $file_type ] instanceof File_Type_Base );
+			$this->assertInstanceOf( File_Type_Base::class, $registered_file_type_handlers[ $file_type ] );
 		}
 	}
 
@@ -133,7 +133,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 		// Test fetching a specific file type handler
 		$json_handler = Plugin::$instance->uploads_manager->get_file_type_handlers( 'json' );
 
-		$this->assertTrue( $json_handler instanceof Json );
+		$this->assertInstanceOf( Json::class, $json_handler );
 	}
 
 	public function test_extract_and_validate_zip() {

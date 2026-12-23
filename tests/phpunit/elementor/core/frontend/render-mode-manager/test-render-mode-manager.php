@@ -22,7 +22,7 @@ class Test_Render_Mode_Manager extends Elementor_Test_Base {
 
 		do_action('wp_enqueue_scripts');
 
-		$this->assertTrue( $render_mode_manager->get_current() instanceof Render_Mode_Mock );
+		$this->assertInstanceOf( Render_Mode_Mock::class, $render_mode_manager->get_current() );
 		$this->assertTrue( wp_script_is( 'fake-script' ) );
 		$this->assertTrue( wp_style_is( 'fake-style' ) );
 	}
@@ -69,7 +69,7 @@ class Test_Render_Mode_Manager extends Elementor_Test_Base {
 
 		$render_mode_manager = new Render_Mode_Manager();
 
-		$this->assertTrue( $render_mode_manager->get_current() instanceof Render_Mode_Normal );
+		$this->assertInstanceOf( Render_Mode_Normal::class, $render_mode_manager->get_current() );
 	}
 
 	/**

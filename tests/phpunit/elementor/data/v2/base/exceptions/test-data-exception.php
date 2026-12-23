@@ -35,7 +35,7 @@ class Test_Data_Exception extends Data_Test_Base {
 		] );
 
 		// Assert.
-		$this->assertTrue( $result->get_error_data() instanceof \mysqli_sql_exception );
+		$this->assertInstanceOf( \mysqli_sql_exception::class, $result->get_error_data() );
 	}
 }
 
