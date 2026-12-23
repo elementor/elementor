@@ -152,10 +152,7 @@ class Elementor_One_Menu_Manager {
 		}
 
 		$menu_order = array_values( array_diff( $menu_order, [ Menu_Config::ELEMENTOR_HOME_MENU_SLUG ] ) );
-		$separator_index = array_search( 'separator-woocommerce', $menu_order, true );
-		$woocommerce_index = false === $separator_index ? array_search( 'woocommerce', $menu_order, true ) : $separator_index;
-
-		array_splice( $menu_order, $woocommerce_index, 0, Menu_Config::ELEMENTOR_HOME_MENU_SLUG );
+		array_splice( $menu_order, array_search( 'woocommerce', $menu_order, true ), 0, Menu_Config::ELEMENTOR_HOME_MENU_SLUG );
 
 		return $menu_order;
 	}

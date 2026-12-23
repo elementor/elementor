@@ -16,9 +16,9 @@ class Test_Elementor_One_Menu_Manager_Order extends Elementor_Test_Base {
 		$home = Menu_Config::ELEMENTOR_HOME_MENU_SLUG;
 
 		return [
-			'above the woocommerce block' => [
+			'between the woocommerce separator and woocommerce' => [
 				[ 'index.php', 'separator-woocommerce', 'woocommerce', 'edit.php?post_type=product', $home ],
-				[ 'index.php', $home, 'separator-woocommerce', 'woocommerce', 'edit.php?post_type=product' ],
+				[ 'index.php', 'separator-woocommerce', $home, 'woocommerce', 'edit.php?post_type=product' ],
 			],
 			'above woocommerce without its separator' => [
 				[ 'index.php', 'woocommerce', $home ],
