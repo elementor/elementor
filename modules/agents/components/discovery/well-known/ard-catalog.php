@@ -3,6 +3,8 @@
 namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 
 use Elementor\Modules\Agents\Components\Discovery\Openapi_Spec;
+use Elementor\Modules\Agents\Components\Discovery\Organization_Identity;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard;
 use Elementor\Modules\Agents\Components\Discovery\Representative_Queries_Builder;
 use Elementor\Modules\Agents\Module;
 use Elementor\Plugin;
@@ -12,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * ARD catalog — /.well-known/ard.json (Agentic Resource Discovery v0.91)
+ * ARD catalog — /.well-known/ard.json (Agentic Resource Discovery v1.0)
  *
  * Lists the agent-facing artifacts this site serves as ARD entries, each with
  * a domain-anchored URN identifier and the media type its URL actually returns.
@@ -52,6 +54,20 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		'Which public skills can an agent install from this site?',
 	];
 
+	const POPPY_REPRESENTATIVE_QUERIES = [
+		'What is this organization\'s Personal Agent Protocol profile?',
+		'Where is the poppy.json discovery document for this site?',
+		'Which agent-facing APIs does this site advertise via Poppy?',
+	];
+
+	/**
+	 * Short TTL while the Poppy issuer guard is mid-probe, so a Poppy-less
+	 * catalog is not retained for the default 15-minute well-known window.
+	 */
+	const POPPY_ISSUER_IN_PROGRESS_CACHE_TTL_SECONDS = 15;
+
+	private const POPPY_ISSUER_GUARD_IN_PROGRESS = 'in_progress';
+
 	private ?Module $module;
 
 	public function __construct( ?Module $module = null ) {
@@ -74,6 +90,20 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		return parent::get_transient_key() . '_v2';
 	}
 
+	protected function get_cache_ttl(): int {
+		$endpoint = $this->get_poppy_endpoint();
+
+		if ( ! $endpoint instanceof Poppy_Json || ! $endpoint->is_enabled() ) {
+			return parent::get_cache_ttl();
+		}
+
+		if ( $this->is_poppy_issuer_guard_in_progress() ) {
+			return self::POPPY_ISSUER_IN_PROGRESS_CACHE_TTL_SECONDS;
+		}
+
+		return Poppy_Json::CACHE_TTL_SECONDS;
+	}
+
 	public function is_applicable(): bool {
 		if ( $this->has_physical_catalog_file() ) {
 			return false;
@@ -88,12 +118,24 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	}
 
 	protected function generate_content(): array {
-		$home = trailingslashit( home_url() );
+		$home     = trailingslashit( home_url() );
+		$identity = new Organization_Identity();
+		$domain   = $identity->get_domain();
+		$did_web  = $identity->get_did_web();
+
+		$host = [
+			'displayName' => $identity->resolve_name( $domain ),
+		];
+
+		if ( '' !== $did_web ) {
+			$host['identifier'] = $did_web;
+		}
 
 		$built_in_entries = array_merge(
 			$this->build_llms_txt_entries( $home ),
 			$this->build_agent_skills_entries( $home ),
-			$this->build_openapi_entries( $home )
+			$this->build_openapi_entries( $home ),
+			$this->build_poppy_entries( $home )
 		);
 
 		/**
@@ -124,6 +166,7 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 
 		return [
 			'specVersion' => self::SPEC_VERSION,
+			'host'        => $host,
 			'entries'     => array_values( $entries ),
 		];
 	}
@@ -153,7 +196,7 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	/**
 	 * Build an ARD identifier — urn:air:<publisher>:<name>[:<kind>]
 	 *
-	 * Per ARD v0.91 Appendix C, <kind> is an optional single-component suffix.
+	 * Per ARD v1.0 Appendix C, <kind> is an optional single-component suffix.
 	 * Subdirectory site paths are included in <name> using '/' as the separator
 	 * per the spec recommendation: "a publisher MAY use `/` or `.` to organize names".
 	 *
@@ -180,7 +223,7 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 	/**
 	 * Build the publisher component of the ARD identifier.
 	 *
-	 * Per ARD v0.91, the publisher is the fully qualified domain name from the site URL.
+	 * Per ARD v1.0, the publisher is the fully qualified domain name from the site URL.
 	 * IPv4 addresses are used as-is. IPv6 addresses (bracketed) are converted to dashed
 	 * form with brackets stripped (e.g., [2001:db8::1] becomes 2001-db8--1) so colons
 	 * don't inject extra URN components. Ports are dropped by wp_parse_url.
@@ -398,6 +441,46 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		}
 
 		return [ $entry ];
+	}
+
+	private function build_poppy_entries( string $home ): array {
+		$endpoint = $this->get_poppy_endpoint();
+
+		if ( ! $endpoint instanceof Poppy_Json || ! $endpoint->is_enabled() || ! $endpoint->is_applicable() ) {
+			return [];
+		}
+
+		return [
+			[
+				'identifier'            => self::build_identifier( 'profile', 'poppy' ),
+				'displayName'           => 'Poppy (Personal Agent Protocol)',
+				'type'                  => $endpoint->get_content_type(),
+				'url'                   => $home . ltrim( Well_Known_Router::WELL_KNOWN_PREFIX, '/' ) . Poppy_Json::SLUG,
+				'description'           => 'Personal Agent Protocol (PAP 1.0) discovery document describing organization identity, web access, and agent-facing APIs.',
+				'representativeQueries' => self::POPPY_REPRESENTATIVE_QUERIES,
+			],
+		];
+	}
+
+	private function get_poppy_endpoint(): ?Poppy_Json {
+		$module = $this->get_module();
+		$router = $module ? $module->get_component( 'well_known_router' ) : null;
+
+		if ( ! $router instanceof Well_Known_Router ) {
+			return null;
+		}
+
+		$endpoint = $router->get_all_endpoints()[ Poppy_Json::SLUG ] ?? null;
+
+		return $endpoint instanceof Poppy_Json ? $endpoint : null;
+	}
+
+	private function is_poppy_issuer_guard_in_progress(): bool {
+		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+
+		return is_array( $cached )
+			&& isset( $cached['result'] )
+			&& self::POPPY_ISSUER_GUARD_IN_PROGRESS === $cached['result'];
 	}
 
 	private function build_representative_queries( string $entry_id, string $entry_type ): array {

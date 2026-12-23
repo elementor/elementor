@@ -3,6 +3,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Components\Discovery\Organization_Identity;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Manifest;
 use Elementor\Modules\Agents\Content_Generator;
@@ -36,8 +37,11 @@ class Test_Ard_Manifest extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		remove_all_filters( Agent_Skills::INDEX_ENTRIES_FILTER );
+		remove_all_filters( 'pre_option_active_plugins' );
+
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
+		delete_option( Organization_Identity::YOAST_TITLES_OPTION );
 
 		Module::reset_physical_file_cache();
 
@@ -182,6 +186,24 @@ class Test_Ard_Manifest extends Elementor_Test_Base {
 			$home . '.well-known/' . Agent_Skills::INDEX_SLUG,
 			$content['capabilities']['agent_skills']['url']
 		);
+	}
+
+	public function test_generate_content__name_uses_seo_organization_identity() {
+		add_filter( 'pre_option_active_plugins', static fn() => [ Organization_Identity::YOAST_PLUGIN ] );
+		update_option( Organization_Identity::YOAST_TITLES_OPTION, [
+			'company_or_person' => 'company',
+			'company_name'      => 'Manifest Org',
+		] );
+
+		$content = $this->invoke_generate_content();
+
+		$this->assertSame( 'Manifest Org', $content['name'] );
+	}
+
+	public function test_generate_content__name_falls_back_to_blogname() {
+		$content = $this->invoke_generate_content();
+
+		$this->assertSame( get_bloginfo( 'name' ), $content['name'] );
 	}
 
 	private function invoke_generate_content(): array {

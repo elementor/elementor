@@ -3,8 +3,13 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Components\Discovery\Organization_Identity;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Abstract_Well_Known_Endpoint;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Catalog;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Poppy_Json;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Well_Known_Router;
 use Elementor\Modules\Agents\Content_Generator;
 use Elementor\Modules\Agents\Module;
 use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
@@ -54,9 +59,14 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		remove_all_filters( self::IS_APPLICABLE_FILTER );
 		remove_all_filters( self::MCP_ACTIVE_FILTER );
 		remove_all_filters( self::AGENT_SKILLS_FILTER );
+		remove_all_filters( 'pre_option_active_plugins' );
+		remove_all_filters( 'elementor/agents/poppy/is_applicable' );
+		remove_all_filters( 'pre_http_request' );
 
 		delete_option( Agent_Ready_Settings::OPTION );
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
+		delete_option( Organization_Identity::YOAST_TITLES_OPTION );
+		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
 
 		if ( isset( $this->ard_catalog ) ) {
 			$this->ard_catalog->flush_cache();
@@ -730,6 +740,229 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		remove_all_filters( 'pre_option_permalink_structure' );
 	}
 
+	public function test_generate_content__omits_poppy_entry_when_poppy_is_disabled_without_http() {
+		// Arrange
+		$poppy_http_requests = 0;
+		add_filter( 'pre_http_request', static function ( $preempt, $args, $url ) use ( &$poppy_http_requests ) {
+			if ( false !== strpos( $url, '/.well-known/oauth-protected-resource' )
+				|| false !== strpos( $url, '/.well-known/oauth-authorization-server' ) ) {
+				$poppy_http_requests++;
+			}
+
+			return $preempt;
+		}, 10, 3 );
+
+		// Act
+		$entries = $this->index_entries_by_identifier( $this->invoke_generate_content()['entries'] );
+
+		// Assert
+		$this->assertArrayNotHasKey( $this->poppy_identifier(), $entries );
+		$this->assertSame( 0, $poppy_http_requests );
+	}
+
+	public function test_generate_content__includes_poppy_entry_when_enabled_and_applicable() {
+		// Arrange
+		$this->enable_poppy_for_https_root();
+		$home = trailingslashit( home_url() );
+
+		// Act
+		$entries = $this->index_entries_by_identifier( $this->invoke_generate_content()['entries'] );
+
+		// Assert
+		$identifier = $this->poppy_identifier();
+		$this->assertArrayHasKey( $identifier, $entries );
+		$this->assertSame( 'Poppy (Personal Agent Protocol)', $entries[ $identifier ]['displayName'] );
+		$this->assertSame( 'application/json', $entries[ $identifier ]['type'] );
+		$this->assertSame(
+			$home . ltrim( Well_Known_Router::WELL_KNOWN_PREFIX, '/' ) . Poppy_Json::SLUG,
+			$entries[ $identifier ]['url']
+		);
+		$this->assertSame(
+			'Personal Agent Protocol (PAP 1.0) discovery document describing organization identity, web access, and agent-facing APIs.',
+			$entries[ $identifier ]['description']
+		);
+		$this->assertSame( Ard_Catalog::POPPY_REPRESENTATIVE_QUERIES, $entries[ $identifier ]['representativeQueries'] );
+	}
+
+	public function test_generate_content__omits_poppy_entry_when_enabled_but_not_https() {
+		// Arrange
+		update_option( 'home', 'http://example.org' );
+		update_option( 'siteurl', 'http://example.org' );
+		$this->settings->set_server_value(
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::POPPY_ENABLED_KEY,
+			true
+		);
+
+		// Act
+		$entries = $this->index_entries_by_identifier( $this->invoke_generate_content()['entries'] );
+
+		// Assert
+		$this->assertArrayNotHasKey( $this->poppy_identifier(), $entries );
+	}
+
+	public function test_generate_content__omits_poppy_entry_when_enabled_on_subdirectory() {
+		// Arrange
+		update_option( 'home', 'https://example.org/blog' );
+		update_option( 'siteurl', 'https://example.org/blog' );
+		$this->settings->set_server_value(
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::POPPY_ENABLED_KEY,
+			true
+		);
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertStringNotContainsString( 'poppy:profile', wp_json_encode( $content ) );
+	}
+
+	public function test_generate_content__omits_poppy_entry_when_is_applicable_filter_is_false() {
+		// Arrange
+		$this->enable_poppy_for_https_root();
+		add_filter( 'elementor/agents/poppy/is_applicable', '__return_false' );
+
+		// Act
+		$entries = $this->index_entries_by_identifier( $this->invoke_generate_content()['entries'] );
+
+		// Assert
+		$this->assertArrayNotHasKey( $this->poppy_identifier(), $entries );
+	}
+
+	public function test_generate_content__omits_poppy_entry_on_oauth_conflict() {
+		// Arrange
+		$this->enable_poppy_for_https_root();
+		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+
+		// Act
+		$entries = $this->index_entries_by_identifier( $this->invoke_generate_content()['entries'] );
+
+		// Assert
+		$this->assertArrayNotHasKey( $this->poppy_identifier(), $entries );
+
+		remove_all_filters( 'elementor/agents/link_headers/emit_mcp_card' );
+	}
+
+	public function test_generate_content__host_display_name_matches_seo_organization_name() {
+		// Arrange
+		add_filter( 'pre_option_active_plugins', static fn() => [ Organization_Identity::YOAST_PLUGIN ] );
+		update_option( Organization_Identity::YOAST_TITLES_OPTION, [
+			'company_or_person' => 'company',
+			'company_name'      => 'Catalog Org',
+		] );
+		$poppy = new Poppy_Json( $this->settings, $this->module );
+
+		// Act
+		$content = $this->invoke_generate_content();
+		$poppy_document = $poppy->generate_content();
+
+		// Assert
+		$this->assertSame( 'Catalog Org', $content['host']['displayName'] );
+		$this->assertSame( $poppy_document['organization']['name'], $content['host']['displayName'] );
+	}
+
+	public function test_generate_content__host_display_name_falls_back_to_blogname() {
+		// Act
+		$content = $this->invoke_generate_content();
+		$poppy = new Poppy_Json( $this->settings, $this->module );
+		$poppy_document = $poppy->generate_content();
+
+		// Assert
+		$this->assertSame( get_bloginfo( 'name' ), $content['host']['displayName'] );
+		$this->assertSame( $poppy_document['organization']['name'], $content['host']['displayName'] );
+	}
+
+	public function test_generate_content__host_identifier_is_did_web_for_hostname() {
+		// Arrange
+		update_option( 'home', 'https://example.org' );
+		update_option( 'siteurl', 'https://example.org' );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertSame( 'did:web:example.org', $content['host']['identifier'] );
+	}
+
+	public function test_generate_content__host_identifier_omitted_for_ip_host() {
+		// Arrange
+		update_option( 'home', 'https://192.168.1.50' );
+		update_option( 'siteurl', 'https://192.168.1.50' );
+
+		// Act
+		$content = $this->invoke_generate_content();
+
+		// Assert
+		$this->assertArrayHasKey( 'displayName', $content['host'] );
+		$this->assertArrayNotHasKey( 'identifier', $content['host'] );
+	}
+
+	public function test_get_cache_ttl__uses_default_when_poppy_is_disabled() {
+		// Act
+		$ttl = $this->invoke_get_cache_ttl();
+
+		// Assert
+		$this->assertSame( Abstract_Well_Known_Endpoint::CACHE_TTL, $ttl );
+	}
+
+	public function test_get_cache_ttl__matches_poppy_when_poppy_is_enabled() {
+		// Arrange
+		$this->enable_poppy_for_https_root();
+
+		// Act
+		$ttl = $this->invoke_get_cache_ttl();
+
+		// Assert
+		$this->assertSame( Poppy_Json::CACHE_TTL_SECONDS, $ttl );
+	}
+
+	public function test_get_cache_ttl__shortens_when_poppy_issuer_guard_is_in_progress() {
+		// Arrange
+		$this->enable_poppy_for_https_root();
+		set_transient(
+			Poppy_Issuer_Guard::TRANSIENT_KEY,
+			[
+				'result' => 'in_progress',
+				'domain' => 'example.org',
+			],
+			MINUTE_IN_SECONDS
+		);
+
+		// Act
+		$ttl = $this->invoke_get_cache_ttl();
+
+		// Assert
+		$this->assertSame( Ard_Catalog::POPPY_ISSUER_IN_PROGRESS_CACHE_TTL_SECONDS, $ttl );
+	}
+
+	private function enable_poppy_for_https_root(): void {
+		update_option( 'home', 'https://example.org' );
+		update_option( 'siteurl', 'https://example.org' );
+		$this->settings->set_server_value(
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::POPPY_ENABLED_KEY,
+			true
+		);
+		add_filter( 'pre_http_request', static function () {
+			return [
+				'headers'  => [],
+				'body'     => '',
+				'response' => [
+					'code'    => 404,
+					'message' => 'Not Found',
+				],
+				'cookies'  => [],
+				'filename' => null,
+			];
+		}, 10, 3 );
+		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+	}
+
+	private function poppy_identifier(): string {
+		return 'urn:air:' . $this->get_host() . ':poppy:profile';
+	}
+
 	private function get_host(): string {
 		return (string) wp_parse_url( home_url(), PHP_URL_HOST );
 	}
@@ -743,5 +976,12 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$method->setAccessible( true );
 
 		return $method->invoke( $this->ard_catalog );
+	}
+
+	private function invoke_get_cache_ttl(): int {
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'get_cache_ttl' );
+		$method->setAccessible( true );
+
+		return (int) $method->invoke( $this->ard_catalog );
 	}
 }
