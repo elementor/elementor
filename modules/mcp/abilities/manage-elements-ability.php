@@ -173,7 +173,7 @@ class Manage_Elements_Ability extends Abstract_Ability {
 									'properties' => [
 										'presets' => [
 											'type' => 'object',
-											'description' => 'Map of preset id to option id (or null to reset to default). Read preset and option ids from elementor://composite-widgets.',
+											'description' => 'Map of preset id to option id (or null to reset to default). Read preset and option ids from elementor://composite-widgets, or with elementor/list-widgets and widget_id for a copy of an archived widget.',
 										],
 										'settings' => [
 											'type' => 'object',

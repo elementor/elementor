@@ -177,6 +177,7 @@ class Test_Composite_Widgets_Resource_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( Composite_Widgets_Registry_Factory::ARCHIVED_SITE_WIDGET_ID, $resource['widgets'] );
 		$this->assertArrayHasKey( Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, $resource['widgets'] );
 		$this->assertArrayHasKey( Composite_Widgets_Registry_Factory::ARCHIVED_SITE_WIDGET_ID, $this->registry->all() );
+		$this->assertStringContainsString( 'elementor/list-widgets', implode( ' ', $resource['usage'] ) );
 	}
 
 	/**
