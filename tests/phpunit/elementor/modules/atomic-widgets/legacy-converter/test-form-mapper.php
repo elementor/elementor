@@ -182,8 +182,9 @@ class Test_Form_Mapper extends Elementor_Test_Base {
 			$this->assertNotEquals( '', trim( (string) ( $paragraph['settings']['paragraph']['value'] ?? '' ) ), 'An empty HTML field is left out; the messages keep their text' );
 		}
 
-		$this->assertSame( [], $node['settings']['actions-after-submit']['value'], 'An empty legacy action list stays empty' );
+		$this->assertArrayNotHasKey( 'actions-after-submit', $node['settings'], 'An empty action list is dropped, as a save would drop it' );
 		$this->assertNotContains( 'Check the email action settings (recipient, subject) on the new form', $entry['notes'] );
+		$this->assertContains( 'The form had no action after submit; the new form falls back to the email action', $entry['notes'] );
 	}
 
 	public function test_map__uses_the_legacy_email_action_when_the_setting_is_missing() {

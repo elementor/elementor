@@ -585,8 +585,8 @@ class Form_Mapper extends Widget_Mapper_Base {
 	}
 
 	/**
-	 * Legacy's default (the key missing) is the email action; an explicitly empty or fully unsupported list stays
-	 * empty, so the atomic form doesn't fall back to its own email default.
+	 * Legacy's default (the key missing) is the email action. An explicitly empty or fully unsupported list can't be
+	 * kept: a save drops an empty list and the atomic form then falls back to its own email default, so that is noted.
 	 */
 	private function actions( array $settings, Conversion_Context $context ): array {
 		$legacy = array_key_exists( 'submit_actions', $settings )
@@ -604,6 +604,8 @@ class Form_Mapper extends Widget_Mapper_Base {
 
 		if ( in_array( 'email', $actions, true ) ) {
 			$context->note( 'Check the email action settings (recipient, subject) on the new form' );
+		} elseif ( empty( $actions ) ) {
+			$context->note( 'The form had no action after submit; the new form falls back to the email action' );
 		}
 
 		return [
