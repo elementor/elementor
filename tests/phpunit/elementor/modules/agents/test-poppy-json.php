@@ -587,7 +587,77 @@ class Test_Poppy_Json extends Elementor_Test_Base {
 		// Assert
 		$this->assertArrayNotHasKey( 'extensions', $document );
 		$encoded = wp_json_encode( $document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
-		$this->assertLessThanOrEqual( Poppy_Json::MAX_DOCUMENT_BYTES, strlen( (string) $encoded ) );
+		$this->assertLessThan( Poppy_Json::MAX_DOCUMENT_BYTES, strlen( (string) $encoded ) );
+	}
+
+	public function test_generate_content__hard_caps_oversized_organization_and_web_payloads() {
+		// Arrange
+		$this->turn_poppy_on();
+		$issuer = self::HTTPS_HOME . '/auth';
+		$this->http_map[ self::HTTPS_HOME . '/.well-known/oauth-protected-resource' ] = $this->http_response( 200, wp_json_encode( [
+			'resource'              => self::HTTPS_HOME,
+			'authorization_servers' => [ $issuer ],
+		] ) );
+		$this->http_map[ self::HTTPS_HOME . '/.well-known/oauth-authorization-server/auth' ] = $this->http_response( 200, wp_json_encode( [
+			'issuer'              => $issuer,
+			'protected_resources' => [ self::HTTPS_HOME ],
+		] ) );
+		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+
+		add_filter( 'elementor/agents/poppy/organization', static function ( array $organization ) {
+			$organization['name']    = str_repeat( 'N', Poppy_Json::MAX_DOCUMENT_BYTES );
+			$organization['blob']    = str_repeat( 'O', Poppy_Json::MAX_DOCUMENT_BYTES );
+			$organization['logo_uri'] = 'https://example.org/' . str_repeat( 'L', 2048 );
+
+			return $organization;
+		} );
+		add_filter( 'elementor/agents/poppy/web', static function () {
+			return [
+				'url'    => 'https://example.org/' . str_repeat( 'w', Poppy_Json::MAX_DOCUMENT_BYTES ),
+				'access' => str_repeat( 'a', Poppy_Json::MAX_DOCUMENT_BYTES ),
+				'extra'  => str_repeat( 'e', Poppy_Json::MAX_DOCUMENT_BYTES ),
+			];
+		} );
+
+		// Act
+		$document = $this->poppy_json->generate_content();
+		$encoded  = wp_json_encode( $document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+
+		// Assert
+		$this->assertIsString( $encoded );
+		$this->assertLessThan( Poppy_Json::MAX_DOCUMENT_BYTES, strlen( $encoded ) );
+		$this->assertSame( Poppy_Json::PROTOCOL_VERSION, $document['protocol_version'] );
+		$this->assertArrayHasKey( 'name', $document['organization'] );
+		$this->assertArrayHasKey( 'domain', $document['organization'] );
+		$this->assertSame( 'example.org', $document['organization']['domain'] );
+		$this->assertLessThanOrEqual( Poppy_Json::MAX_ORGANIZATION_NAME_LENGTH, mb_strlen( $document['organization']['name'] ) );
+		$this->assertEquals( new \stdClass(), $document['web'] );
+		$this->assertSame( [ 'disabled' => true ], $document['auth'] );
+		$this->assertArrayNotHasKey( 'blob', $document['organization'] );
+	}
+
+	public function test_generate_content__hard_caps_oversized_custom_top_level_document_keys() {
+		// Arrange
+		add_filter( 'elementor/agents/poppy/document', static function ( array $document ) {
+			$document['custom_payload'] = str_repeat( 'x', Poppy_Json::MAX_DOCUMENT_BYTES );
+			$document['organization']['extra'] = str_repeat( 'y', Poppy_Json::MAX_DOCUMENT_BYTES );
+
+			return $document;
+		} );
+
+		// Act
+		$document = $this->poppy_json->generate_content();
+		$encoded  = wp_json_encode( $document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+
+		// Assert
+		$this->assertIsString( $encoded );
+		$this->assertLessThan( Poppy_Json::MAX_DOCUMENT_BYTES, strlen( $encoded ) );
+		$this->assertSame( Poppy_Json::PROTOCOL_VERSION, $document['protocol_version'] );
+		$this->assertArrayHasKey( 'name', $document['organization'] );
+		$this->assertArrayHasKey( 'domain', $document['organization'] );
+		$this->assertEquals( new \stdClass(), $document['web'] );
+		$this->assertArrayNotHasKey( 'custom_payload', $document );
+		$this->assertArrayNotHasKey( 'extra', $document['organization'] );
 	}
 
 	public function test_generate_content__drops_apis_before_auth_and_keeps_auth_disabled() {

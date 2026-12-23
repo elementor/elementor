@@ -512,14 +512,72 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 
 		if ( isset( $document['organization']['logo_uri'] ) ) {
 			unset( $document['organization']['logo_uri'] );
+
+			if ( ! $this->exceeds_size_limit( $document ) ) {
+				return $document;
+			}
 		}
 
-		return $document;
+		$document['web'] = $this->minimal_web();
+
+		if ( ! $this->exceeds_size_limit( $document ) ) {
+			return $document;
+		}
+
+		$document['organization'] = $this->minimal_organization( $document['organization'] ?? null );
+
+		if ( ! $this->exceeds_size_limit( $document ) ) {
+			return $document;
+		}
+
+		return $this->core_document_only( $document );
+	}
+
+	/**
+	 * @param mixed $organization
+	 * @return array{name: string, domain: string}
+	 */
+	private function minimal_organization( $organization ): array {
+		$domain = $this->get_domain();
+		$name   = '';
+
+		if ( is_array( $organization ) && isset( $organization['name'] ) && is_string( $organization['name'] ) ) {
+			$name = $this->normalize_organization_name( $organization['name'] );
+		}
+
+		return [
+			'name'   => '' !== $name ? $name : $domain,
+			'domain' => $domain,
+		];
+	}
+
+	private function minimal_web(): \stdClass {
+		return new \stdClass();
+	}
+
+	/**
+	 * Strip unknown top-level keys and keep only the Level 1 core document shape.
+	 *
+	 * @param array $document Filtered document that still exceeds the size limit.
+	 * @return array{protocol_version: string, organization: array{name: string, domain: string}, web: \stdClass, auth?: array{disabled: true}}
+	 */
+	private function core_document_only( array $document ): array {
+		$core = [
+			'protocol_version' => self::PROTOCOL_VERSION,
+			'organization'     => $this->minimal_organization( $document['organization'] ?? null ),
+			'web'              => $this->minimal_web(),
+		];
+
+		if ( isset( $document['auth'] ) && is_array( $document['auth'] ) && ! empty( $document['auth']['disabled'] ) ) {
+			$core['auth'] = [ 'disabled' => true ];
+		}
+
+		return $core;
 	}
 
 	private function exceeds_size_limit( array $document ): bool {
 		$encoded = wp_json_encode( $document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 
-		return false === $encoded || strlen( $encoded ) > self::MAX_DOCUMENT_BYTES;
+		return false === $encoded || strlen( $encoded ) >= self::MAX_DOCUMENT_BYTES;
 	}
 }

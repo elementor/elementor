@@ -428,6 +428,34 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		$this->assertNotEmpty( $this->requested_urls );
 	}
 
+	public function test_evaluate__nested_reentrancy_returns_conflict_without_extra_http() {
+		// Arrange
+		$nested_result = null;
+		$request_count = 0;
+		$guard         = null;
+		$http_response = $this->http_response( 404, '' );
+
+		$guard = new Poppy_Issuer_Guard( function () use ( &$guard, &$nested_result, &$request_count, $http_response ) {
+			$request_count++;
+			$nested_result = $guard->evaluate( self::DOMAIN );
+
+			return $http_response;
+		} );
+
+		// Act
+		$result = $guard->evaluate( self::DOMAIN );
+
+		// Assert
+		$this->assertSame( 1, $request_count );
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $nested_result );
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $result );
+
+		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		$this->assertIsArray( $cached );
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $cached['result'] );
+		$this->assertSame( self::DOMAIN, $cached['domain'] );
+	}
+
 	private function create_guard(): Poppy_Issuer_Guard {
 		return new Poppy_Issuer_Guard( function ( string $url, array $args, bool $is_local ) {
 			$this->requested_urls[] = $url;

@@ -21,9 +21,13 @@ class Poppy_Issuer_Guard {
 
 	const RESULT_AUTH_DISABLED = 'auth_disabled';
 
+	private const RESULT_IN_PROGRESS = 'in_progress';
+
 	const CACHE_TTL = 300;
 
 	const FAIL_OPEN_TTL = 60;
+
+	private const IN_PROGRESS_TTL = 15;
 
 	const TRANSIENT_KEY = 'elementor_agents_poppy_issuer_guard';
 
@@ -38,6 +42,13 @@ class Poppy_Issuer_Guard {
 	const HTTPS_SCHEME = 'https';
 
 	const DEFAULT_HTTPS_PORT = 443;
+
+	/**
+	 * In-process re-entrancy guard keyed by domain.
+	 *
+	 * @var array<string, true>
+	 */
+	private static $evaluating = [];
 
 	/**
 	 * @var callable|null
@@ -64,21 +75,48 @@ class Poppy_Issuer_Guard {
 			&& is_string( $cached['result'] )
 			&& $cached['domain'] === $domain
 		) {
+			if ( self::RESULT_IN_PROGRESS === $cached['result'] ) {
+				return self::RESULT_CONFLICT;
+			}
+
 			return $cached['result'];
 		}
 
-		$evaluation = $this->probe( $domain );
+		if ( isset( self::$evaluating[ $domain ] ) ) {
+			return self::RESULT_CONFLICT;
+		}
+
+		self::$evaluating[ $domain ] = true;
 
 		set_transient(
 			self::TRANSIENT_KEY,
 			[
-				'result' => $evaluation['result'],
+				'result' => self::RESULT_IN_PROGRESS,
 				'domain' => $domain,
 			],
-			$evaluation['ttl']
+			self::IN_PROGRESS_TTL
 		);
 
-		return $evaluation['result'];
+		try {
+			$evaluation = $this->probe( $domain );
+
+			set_transient(
+				self::TRANSIENT_KEY,
+				[
+					'result' => $evaluation['result'],
+					'domain' => $domain,
+				],
+				$evaluation['ttl']
+			);
+
+			return $evaluation['result'];
+		} catch ( \Throwable $e ) {
+			delete_transient( self::TRANSIENT_KEY );
+
+			return self::RESULT_CONFLICT;
+		} finally {
+			unset( self::$evaluating[ $domain ] );
+		}
 	}
 
 	public function flush_cache(): void {
