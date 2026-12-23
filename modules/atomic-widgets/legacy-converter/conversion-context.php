@@ -160,15 +160,15 @@ class Conversion_Context {
 			$settings[ $key ] = $resolved;
 		}
 
-		// The same check the document runs on save; failing here keeps this one element legacy instead of
-		// failing the whole save.
+		// The same validation and sanitizing the document runs on save; failing here keeps this one element
+		// legacy instead of failing the whole save, and the sanitized settings are what a save would keep.
 		$result = Props_Parser::make( $schema )->parse( $settings );
 
 		if ( ! $result->is_valid() ) {
 			throw new \UnexpectedValueException( esc_html( sprintf( 'Invalid %s settings: %s', $type, $result->errors()->to_string() ) ) );
 		}
 
-		return $settings;
+		return $result->unwrap();
 	}
 
 	private function attach_local_style( array &$node, string $css ): void {
