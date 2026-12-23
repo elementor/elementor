@@ -8,7 +8,10 @@ export function resolveAbilityMcpType( meta ) {
 	return 'tool';
 }
 
+export function readOptionalString( value ) {
+	return 'string' === typeof value && value.trim().length > 0 ? value.trim() : undefined;
+}
+
 export function resolveAbilityUri( meta ) {
-	const uri = meta?.uri;
-	return 'string' === typeof uri && uri.trim().length > 0 ? uri.trim() : undefined;
+	return readOptionalString( meta?.mcp?.uri ) ?? readOptionalString( meta?.uri );
 }
