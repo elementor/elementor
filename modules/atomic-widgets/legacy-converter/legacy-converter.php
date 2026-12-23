@@ -8,6 +8,7 @@ use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Container_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Divider_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Dynamic_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Element_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Form_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Google_Maps_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Heading_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Icon_Box_Mapper;
@@ -17,6 +18,8 @@ use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Social_Icons_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Image_Box_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Image_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Nav_Menu_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Price_List_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Price_Table_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Testimonial_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Text_Editor_Mapper;
 
@@ -60,10 +63,13 @@ class Legacy_Converter {
 			new Icon_Mapper(),
 			new Icon_List_Mapper(),
 			new Social_Icons_Mapper(),
+			new Form_Mapper(),
 			new Accordion_Mapper( 'accordion' ),
 			new Accordion_Mapper( 'toggle' ),
 			new Nav_Menu_Mapper(),
 			new Testimonial_Mapper(),
+			new Price_List_Mapper(),
+			new Price_Table_Mapper(),
 			Dynamic_Mapper::text( 'theme-post-title', 'post-title' ),
 			Dynamic_Mapper::text( 'theme-page-title', 'page-title' ),
 			Dynamic_Mapper::text( 'theme-site-title', 'site-title' ),
