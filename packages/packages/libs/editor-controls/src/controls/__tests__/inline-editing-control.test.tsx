@@ -264,6 +264,38 @@ describe( '<InlineEditingControl />', () => {
 			expect( screen.getAllByText( 'Text' ) ).toHaveLength( 1 );
 			expect( screen.queryByText( /Header action/ ) ).not.toBeInTheDocument();
 		} );
+
+		it( 'should render the header end content after the injected header actions', () => {
+			// Arrange.
+			injectIntoControlHeader( { id: 'test-header-action', component: HeaderAction } );
+
+			// Act.
+			renderControl(
+				<InlineEditingControl
+					context={ { elementId: '1' } }
+					label="Text"
+					headerEnd={ <button>Hide text</button> }
+				/>,
+				baseProps
+			);
+
+			// Assert.
+			const [ injectedAction, headerEnd ] = screen.getAllByRole( 'button', { name: /Header action|Hide text/ } );
+
+			expect( injectedAction ).toHaveTextContent( 'Header action for 1 inline-editing' );
+			expect( headerEnd ).toHaveTextContent( 'Hide text' );
+		} );
+
+		it( 'should render the header row for header end content when the control has no label', () => {
+			// Act.
+			renderControl(
+				<InlineEditingControl context={ { elementId: '1' } } headerEnd={ <button>Hide text</button> } />,
+				baseProps
+			);
+
+			// Assert.
+			expect( screen.getByRole( 'button', { name: 'Hide text' } ) ).toBeInTheDocument();
+		} );
 	} );
 
 	it( 'should pass onEditorDestroy to the inline editor', () => {

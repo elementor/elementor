@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { type Removable } from '../removable';
 import { Section } from '../section';
 
 jest.mock( '../../hooks/use-state-by-element', () => ( {
@@ -112,5 +113,78 @@ describe( 'Section', () => {
 		// Assert.
 		expect( screen.queryByText( 'Content' ) ).not.toBeInTheDocument();
 		expect( onRevealed ).toHaveBeenCalled();
+	} );
+
+	describe( 'removable', () => {
+		const createRemovable = ( isShown: boolean ): Removable => ( { label: 'CTA', isShown, onToggle: jest.fn() } );
+
+		it( 'keeps the section open when its hide button is clicked', () => {
+			// Arrange.
+			const removable = createRemovable( true );
+			render(
+				<Section title={ SECTION_TITLE } defaultExpanded removable={ removable }>
+					<span>Content</span>
+				</Section>
+			);
+			const header = screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } );
+			const hideButton = screen.getByRole( 'button', { name: 'Hide CTA' } );
+
+			// Act.
+			fireEvent.click( hideButton );
+
+			// Assert.
+			expect( header ).not.toContainElement( hideButton );
+			expect( removable.onToggle ).toHaveBeenCalledTimes( 1 );
+			expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
+		} );
+
+		it( 'keeps a hidden section closed and out of the tab order', () => {
+			// Arrange.
+			render(
+				<Section title={ SECTION_TITLE } defaultExpanded removable={ createRemovable( false ) }>
+					<span>Content</span>
+				</Section>
+			);
+			const header = screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } );
+
+			// Act.
+			fireEvent.click( header );
+
+			// Assert.
+			expect( header ).toHaveAttribute( 'tabindex', '-1' );
+			expect( header ).not.toHaveAttribute( 'aria-controls' );
+			expect( screen.queryByText( 'Content' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'opens a collapsed section when it is shown', () => {
+			// Arrange.
+			const { rerender } = render(
+				<Section title={ SECTION_TITLE } removable={ createRemovable( false ) }>
+					<span>Content</span>
+				</Section>
+			);
+
+			// Act.
+			fireEvent.click( screen.getByRole( 'button', { name: 'Show CTA' } ) );
+			rerender(
+				<Section title={ SECTION_TITLE } removable={ createRemovable( true ) }>
+					<span>Content</span>
+				</Section>
+			);
+
+			// Assert.
+			expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
+		} );
+
+		it( 'does not collapse a shown section that has no content', () => {
+			// Act.
+			render( <Section title={ SECTION_TITLE } defaultExpanded removable={ createRemovable( true ) } /> );
+
+			// Assert.
+			expect( screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } ) ).toHaveAttribute(
+				'tabindex',
+				'-1'
+			);
+		} );
 	} );
 } );

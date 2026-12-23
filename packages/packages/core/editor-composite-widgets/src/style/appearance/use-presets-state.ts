@@ -7,9 +7,9 @@ import {
 import { type BreakpointId, useActiveBreakpoint } from '@elementor/editor-responsive';
 import { commandEndEvent } from '@elementor/editor-v1-adapters';
 
+import { useThrottledListenTo } from '../../hooks/use-throttled-listen-to';
 import { type CompositeWidgetPreset } from '../../types';
 import { getActivePresetOptionId } from '../../widget-styles/preset-values';
-import { useThrottledListenTo } from '../use-throttled-listen-to';
 import { createPartSnapshotReader, isPresetOverridden } from './is-preset-overridden';
 
 const DESKTOP_BREAKPOINT: BreakpointId = 'desktop';
