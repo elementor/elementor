@@ -13,7 +13,6 @@ import PropTypes from 'prop-types';
 
 import { BetaChip } from '../components/beta-chip';
 import { ActivateBanner } from './components/activate-banner';
-import { AngieInstallDialog } from './components/angie-install-dialog';
 import { ErrorReportCard } from './components/error-report-card';
 import { FirstRunView } from './components/first-run-view';
 import { FixesSection } from './components/fixes-section';
@@ -73,7 +72,7 @@ ScannerShell.propTypes = {
 	fillViewport: PropTypes.bool,
 };
 
-const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } ) => {
+const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, isStore } ) => {
 	const { view, scan } = flow;
 	const isActivating = SCANNER_STATE_ACTIVATING === view;
 
@@ -107,7 +106,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } )
 	const renderReport = ( { withBanner } ) => (
 		<>
 			<ScoreSummaryBlock banner={ withBanner ? renderActivateBanner() : null }>{ renderScoreRow() }</ScoreSummaryBlock>
-			{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } /> }
+			{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } isStore={ isStore } /> }
 			{ flow.actionError && <Alert severity="error">{ flow.actionError }</Alert> }
 			<FixesSection
 				checks={ flow.visibleChecks }
@@ -129,6 +128,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } )
 				siteDomain={ siteDomain }
 				onStart={ flow.startScan }
 				retryAt={ flow.retryAt }
+				isStore={ isStore }
 			/>
 		);
 	}
@@ -178,19 +178,8 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } )
 	return null;
 };
 
-const FixDialogs = ( { flow, angieInstallHeroUrl, angieAppUrl, angiePluginSearchUrl, isAngieInstalled } ) => (
+const FixDialogs = ( { flow } ) => (
 	<>
-		{ flow.installCheck && (
-			<AngieInstallDialog
-				check={ flow.installCheck }
-				isAngieInstalled={ isAngieInstalled }
-				heroUrl={ angieInstallHeroUrl }
-				angieAppUrl={ angieAppUrl }
-				angiePluginSearchUrl={ angiePluginSearchUrl }
-				onClose={ flow.closeInstallDialog }
-				onCopyPrompt={ flow.openHowToFix }
-			/>
-		) }
 		{ flow.howToFixId && (
 			<HowToFixDialog
 				checks={ flow.visibleChecks }
@@ -204,10 +193,6 @@ const FixDialogs = ( { flow, angieInstallHeroUrl, angieAppUrl, angiePluginSearch
 
 FixDialogs.propTypes = {
 	flow: PropTypes.object.isRequired,
-	angieInstallHeroUrl: PropTypes.string.isRequired,
-	angieAppUrl: PropTypes.string.isRequired,
-	angiePluginSearchUrl: PropTypes.string.isRequired,
-	isAngieInstalled: PropTypes.bool.isRequired,
 };
 
 ScannerView.propTypes = {
@@ -215,18 +200,15 @@ ScannerView.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
+	isStore: PropTypes.bool,
 };
 
 const ScannerScreen = ( {
 	siteDomain,
 	agentAccessUrl,
 	seoPluginSearchUrl,
-	angieInstallHeroUrl,
-	angieAppUrl,
-	angiePluginSearchUrl,
 	isActivated,
-	isAiEnabled,
-	isAngieInstalled,
+	isStore,
 	lastReport,
 	retryAt = null,
 	llmsConfig,
@@ -243,7 +225,6 @@ const ScannerScreen = ( {
 		initialScan,
 		initialRetryAt: lastReport ? null : retryAt,
 		isActivated,
-		isAiEnabled,
 		llmsConfig,
 		markdownConfig,
 		botAccessConfig,
@@ -264,14 +245,9 @@ const ScannerScreen = ( {
 				siteDomain={ siteDomain }
 				agentAccessUrl={ agentAccessUrl }
 				seoPluginSearchUrl={ seoPluginSearchUrl }
+				isStore={ isStore }
 			/>
-			<FixDialogs
-				flow={ flow }
-				angieInstallHeroUrl={ angieInstallHeroUrl }
-				angieAppUrl={ angieAppUrl }
-				angiePluginSearchUrl={ angiePluginSearchUrl }
-				isAngieInstalled={ isAngieInstalled }
-			/>
+			<FixDialogs flow={ flow } />
 		</ScannerShell>
 	);
 };
@@ -280,12 +256,8 @@ ScannerScreen.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
-	angieInstallHeroUrl: PropTypes.string.isRequired,
-	angieAppUrl: PropTypes.string.isRequired,
-	angiePluginSearchUrl: PropTypes.string.isRequired,
 	isActivated: PropTypes.bool,
-	isAiEnabled: PropTypes.bool,
-	isAngieInstalled: PropTypes.bool,
+	isStore: PropTypes.bool,
 	lastReport: PropTypes.object,
 	retryAt: PropTypes.string,
 	llmsConfig: PropTypes.object,
@@ -300,12 +272,8 @@ export const ScannerApp = ( {
 	siteDomain,
 	agentAccessUrl,
 	seoPluginSearchUrl = '',
-	angieInstallHeroUrl = '',
-	angieAppUrl = '',
-	angiePluginSearchUrl = '',
 	isActivated = false,
-	isAiEnabled = false,
-	isAngieInstalled = false,
+	isStore = false,
 	lastReport,
 	retryAt = null,
 	llmsConfig,
@@ -321,12 +289,8 @@ export const ScannerApp = ( {
 					siteDomain={ siteDomain }
 					agentAccessUrl={ agentAccessUrl }
 					seoPluginSearchUrl={ seoPluginSearchUrl }
-					angieInstallHeroUrl={ angieInstallHeroUrl }
-					angieAppUrl={ angieAppUrl }
-					angiePluginSearchUrl={ angiePluginSearchUrl }
 					isActivated={ isActivated }
-					isAiEnabled={ isAiEnabled }
-					isAngieInstalled={ isAngieInstalled }
+					isStore={ isStore }
 					lastReport={ lastReport }
 					retryAt={ retryAt }
 					llmsConfig={ llmsConfig }
@@ -345,12 +309,8 @@ ScannerApp.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string,
-	angieInstallHeroUrl: PropTypes.string,
-	angieAppUrl: PropTypes.string,
-	angiePluginSearchUrl: PropTypes.string,
 	isActivated: PropTypes.bool,
-	isAiEnabled: PropTypes.bool,
-	isAngieInstalled: PropTypes.bool,
+	isStore: PropTypes.bool,
 	lastReport: PropTypes.object,
 	retryAt: PropTypes.string,
 	llmsConfig: PropTypes.object,

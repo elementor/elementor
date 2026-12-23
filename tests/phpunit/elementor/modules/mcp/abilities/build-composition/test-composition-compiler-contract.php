@@ -2,7 +2,9 @@
 
 namespace Elementor\Testing\Modules\Mcp\Abilities\Build_Composition;
 
+use Elementor\Modules\CompositeWidgets\Instance\Widget_Part_Index;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Subtree_Builder;
+use Elementor\Modules\Mcp\Abilities\Build_Composition\Widget_Type_Resolver;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Xml_Parser;
 use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
@@ -14,8 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Pins what Elementor Pro's `elementor/manage-widget` uses from the composition compiler: a compile with
- * `COMPONENT_PARENT_ID`, the keys it reads from the result, and part markers written through the
- * configuration-id index. A failure here means Pro breaks too.
+ * `COMPONENT_PARENT_ID`, the keys it reads from the result, part markers written through the
+ * configuration-id index, and `apply_inputs()` on a part index. A failure here means Pro breaks too.
  *
  * @group Elementor\Modules\Mcp
  */
@@ -61,6 +63,48 @@ class Test_Composition_Compiler_Contract extends Elementor_Test_Base {
 		$this->assertSame( 'e-paragraph', $elements[0]['elements'][1]['widgetType'] );
 		$this->assertSame( 'body', $elements[0]['elements'][1][ self::PART_KEY ] );
 		$this->assertArrayNotHasKey( self::PART_KEY, $elements[0]['elements'][0] );
+	}
+
+	public function test_apply_inputs__patches_indexed_parts_in_place() {
+		// Arrange.
+		$compiled = Composition_Compiler::make()->compile(
+			[
+				'xml_structure' => self::XML,
+				'style' => [ 'root' => 'padding: 8px;' ],
+			],
+			null,
+			[],
+			Composition_Compiler::COMPONENT_PARENT_ID
+		);
+		$elements = $compiled['elements'];
+		$elements[0][ self::PART_KEY ] = 'root';
+		$elements[0]['elements'][0][ self::PART_KEY ] = 'title';
+		$index = [];
+		Widget_Part_Index::add( $index, $elements[0], [], '' );
+		$type_resolver = new Widget_Type_Resolver( new Xml_Parser() );
+		$widget_configs = [
+			'e-flexbox' => $type_resolver->resolve_type_config( 'e-flexbox' ),
+			'e-heading' => $type_resolver->resolve_type_config( 'e-heading' ),
+		];
+
+		// Act.
+		$warnings = Composition_Compiler::make()->apply_inputs(
+			$index,
+			[
+				'element_config' => [ 'title' => [ 'title' => 'Patched title' ] ],
+				'style' => [ 'root' => 'gap: 4px;' ],
+			],
+			$widget_configs,
+			$type_resolver
+		);
+
+		// Assert.
+		$this->assertInstanceOf( Warnings_Bag::class, $warnings );
+		$this->assertStringContainsString( 'Patched title', wp_json_encode( $elements[0]['elements'][0]['settings'] ) );
+		$root_styles = wp_json_encode( $elements[0]['styles'] );
+		$this->assertCount( 1, $elements[0]['styles'] );
+		$this->assertStringContainsString( '"padding"', $root_styles );
+		$this->assertStringContainsString( '"gap"', $root_styles );
 	}
 
 	private function compile( string $xml ) {

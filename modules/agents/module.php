@@ -17,6 +17,7 @@ use Elementor\Modules\Agents\AdminMenuItems\Editor_One_Agent_Access_Menu;
 use Elementor\Modules\Agents\AdminMenuItems\Editor_One_Agents_Ready_Menu;
 use Elementor\Modules\Agents\AdminNotices\Agent_Ready_Notice;
 use Elementor\Modules\Agents\Classes\Agents_Sidebar_Config;
+use Elementor\Modules\Agents\Classes\Commerce_Signal;
 use Elementor\Modules\Agents\Classes\Content_Items_Ajax;
 use Elementor\Modules\Agents\Classes\Dashboard_Overview_Block;
 use Elementor\Modules\Agents\Classes\Edge_Purge_Urls;
@@ -419,7 +420,7 @@ class Module extends BaseModule {
 		$admin_bar->add_node( [
 			'id'     => self::ADMIN_BAR_ANGIE_TOGGLE_ID,
 			'parent' => 'top-secondary',
-			'title'  => self::ANGIE_ICON_SVG . '<span class="screen-reader-text">' . esc_html__( 'Toggle Angie', 'elementor' ) . '</span>',
+			'title'  => self::ANGIE_ICON_SVG . '<span class="screen-reader-text">' . esc_html__( 'Toggle AI', 'elementor' ) . '</span>',
 			'href'   => '#',
 		] );
 	}
@@ -1357,11 +1358,7 @@ class Module extends BaseModule {
 			'siteDomain'           => wp_parse_url( home_url(), PHP_URL_HOST ),
 			'agentAccessUrl'         => admin_url( 'admin.php?page=' . self::AGENT_ACCESS_PAGE_ID ),
 			'seoPluginSearchUrl'     => admin_url( 'plugin-install.php?s=SEO&tab=search&type=term' ),
-			'angiePluginSearchUrl'   => admin_url( 'plugin-install.php?s=angie&tab=search&type=term' ),
-			'angieAppUrl'            => admin_url( 'admin.php?page=angie-app' ),
-			'angieInstallHeroUrl'    => plugins_url( 'assets/images/angie-install-hero.png', __FILE__ ),
-			'isAiEnabled'            => Ai_Module::is_ai_assistant_enabled(),
-			'isAngieInstalled'       => Hints::is_plugin_installed( 'angie' ),
+			'isStore'                => ( new Commerce_Signal() )->is_store(),
 			'lastReport'             => $this->scanner_store->get_last_report(),
 			'scoreTiers'             => Score_Tiers::to_array(),
 			'retryAt'                => null === $retry_at ? null : gmdate( 'c', $retry_at ),
