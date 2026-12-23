@@ -37,25 +37,33 @@ class Poppy_Issuer_Guard {
 
 	const HTTPS_SCHEME = 'https';
 
+	const DEFAULT_HTTPS_PORT = 443;
+
 	/**
 	 * @var callable|null
 	 */
 	private $http_get;
 
 	/**
-	 * @param callable|null $http_get Optional wp_remote_get replacement for tests.
+	 * @param callable|null $http_get Optional HTTP client for tests.
+	 *                                Signature: function( string $url, array $args, bool $is_local )
 	 */
 	public function __construct( ?callable $http_get = null ) {
 		$this->http_get = $http_get;
 	}
 
 	/**
-	 * @return self::RESULT_*
+	 * @return string One of the RESULT_* constants.
 	 */
 	public function evaluate( string $domain ): string {
 		$cached = get_transient( self::TRANSIENT_KEY );
 
-		if ( is_array( $cached ) && isset( $cached['result'] ) && is_string( $cached['result'] ) ) {
+		if (
+			is_array( $cached )
+			&& isset( $cached['result'], $cached['domain'] )
+			&& is_string( $cached['result'] )
+			&& $cached['domain'] === $domain
+		) {
 			return $cached['result'];
 		}
 
@@ -65,6 +73,7 @@ class Poppy_Issuer_Guard {
 			self::TRANSIENT_KEY,
 			[
 				'result' => $evaluation['result'],
+				'domain' => $domain,
 			],
 			$evaluation['ttl']
 		);
@@ -80,10 +89,10 @@ class Poppy_Issuer_Guard {
 	 * @return array{result: string, ttl: int}
 	 */
 	private function probe( string $domain ): array {
-		$resource = self::HTTPS_SCHEME . '://' . $domain;
-		$prm_url  = $resource . '/.well-known/oauth-protected-resource';
+		$expected_resource = self::HTTPS_SCHEME . '://' . $domain;
+		$prm_url           = $expected_resource . '/.well-known/oauth-protected-resource';
 
-		$response = $this->request( $prm_url );
+		$response = $this->request( $prm_url, true );
 
 		if ( is_wp_error( $response ) ) {
 			return [
@@ -108,9 +117,11 @@ class Poppy_Issuer_Guard {
 			return $this->ok( self::RESULT_CONFLICT );
 		}
 
-		$prm_resource = isset( $prm['resource'] ) ? (string) $prm['resource'] : '';
+		if ( ! isset( $prm['resource'] ) || ! is_string( $prm['resource'] ) ) {
+			return $this->ok( self::RESULT_CONFLICT );
+		}
 
-		if ( $resource !== $prm_resource ) {
+		if ( $expected_resource !== $prm['resource'] ) {
 			return $this->ok( self::RESULT_CONFLICT );
 		}
 
@@ -128,13 +139,17 @@ class Poppy_Issuer_Guard {
 			return $this->ok( self::RESULT_CONFLICT );
 		}
 
-		$issuer = isset( $servers[0] ) ? (string) $servers[0] : '';
+		if ( ! isset( $servers[0] ) || ! is_string( $servers[0] ) ) {
+			return $this->ok( self::RESULT_CONFLICT );
+		}
+
+		$issuer = $servers[0];
 
 		if ( ! $this->is_safe_https_issuer( $issuer ) ) {
 			return $this->ok( self::RESULT_CONFLICT );
 		}
 
-		return $this->ok( $this->verify_issuer_metadata( $issuer, $resource ) );
+		return $this->ok( $this->verify_issuer_metadata( $issuer, $expected_resource ) );
 	}
 
 	/**
@@ -142,7 +157,8 @@ class Poppy_Issuer_Guard {
 	 */
 	private function verify_issuer_metadata( string $issuer, string $expected_resource ): string {
 		$metadata_url = $this->build_authorization_server_metadata_url( $issuer );
-		$response     = $this->request( $metadata_url );
+		$is_local     = $this->is_same_host_url( $metadata_url );
+		$response     = $this->request( $metadata_url, $is_local );
 
 		if ( is_wp_error( $response ) ) {
 			return self::RESULT_CONFLICT;
@@ -158,13 +174,13 @@ class Poppy_Issuer_Guard {
 			return self::RESULT_CONFLICT;
 		}
 
-		if ( ! isset( $meta['issuer'] ) || $issuer !== (string) $meta['issuer'] ) {
+		if ( ! isset( $meta['issuer'] ) || ! is_string( $meta['issuer'] ) || $issuer !== $meta['issuer'] ) {
 			return self::RESULT_CONFLICT;
 		}
 
 		$protected_resources = $meta['protected_resources'] ?? null;
 
-		if ( ! is_array( $protected_resources ) || ! in_array( $expected_resource, $protected_resources, true ) ) {
+		if ( ! is_array( $protected_resources ) || ! $this->protected_resources_include( $protected_resources, $expected_resource ) ) {
 			return self::RESULT_CONFLICT;
 		}
 
@@ -188,36 +204,124 @@ class Poppy_Issuer_Guard {
 	}
 
 	private function is_safe_https_issuer( string $issuer ): bool {
-		if ( '' === $issuer || 0 !== strpos( $issuer, self::HTTPS_SCHEME . '://' ) ) {
+		$parts = wp_parse_url( $issuer );
+
+		if ( ! is_array( $parts ) ) {
 			return false;
 		}
 
-		$issuer_host = wp_parse_url( $issuer, PHP_URL_HOST );
-		$site_host   = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( self::HTTPS_SCHEME !== ( $parts['scheme'] ?? '' ) ) {
+			return false;
+		}
 
-		if ( is_string( $issuer_host ) && is_string( $site_host ) && 0 === strcasecmp( $issuer_host, $site_host ) ) {
-			return true;
+		if ( empty( $parts['host'] ) || ! is_string( $parts['host'] ) ) {
+			return false;
+		}
+
+		if ( isset( $parts['query'] ) || isset( $parts['fragment'] ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+			return false;
+		}
+
+		$issuer_host = strtolower( $parts['host'] );
+		$issuer_port = isset( $parts['port'] ) ? (int) $parts['port'] : self::DEFAULT_HTTPS_PORT;
+
+		$home = wp_parse_url( home_url() );
+
+		if ( is_array( $home ) && ! empty( $home['host'] ) && is_string( $home['host'] ) ) {
+			$home_host = strtolower( $home['host'] );
+			$home_port = isset( $home['port'] ) ? (int) $home['port'] : self::DEFAULT_HTTPS_PORT;
+
+			if ( $issuer_host === $home_host && $issuer_port === $home_port ) {
+				return true;
+			}
 		}
 
 		return (bool) wp_http_validate_url( $issuer );
 	}
 
 	/**
+	 * @param array<int, mixed> $protected_resources
+	 */
+	private function protected_resources_include( array $protected_resources, string $expected_resource ): bool {
+		$normalized_expected = $this->normalize_resource_uri( $expected_resource );
+
+		if ( null === $normalized_expected ) {
+			return false;
+		}
+
+		foreach ( $protected_resources as $entry ) {
+			if ( ! is_string( $entry ) ) {
+				continue;
+			}
+
+			$normalized_entry = $this->normalize_resource_uri( $entry );
+
+			if ( null !== $normalized_entry && $normalized_expected === $normalized_entry ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function normalize_resource_uri( string $uri ): ?string {
+		$parts = wp_parse_url( $uri );
+
+		if ( ! is_array( $parts ) ) {
+			return null;
+		}
+
+		$scheme = strtolower( (string) ( $parts['scheme'] ?? '' ) );
+		$host   = strtolower( (string) ( $parts['host'] ?? '' ) );
+
+		if ( self::HTTPS_SCHEME !== $scheme || '' === $host ) {
+			return null;
+		}
+
+		if ( isset( $parts['query'] ) || isset( $parts['fragment'] ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+			return null;
+		}
+
+		$path = $parts['path'] ?? '';
+
+		if ( '' !== $path ) {
+			return null;
+		}
+
+		$port = isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '';
+
+		return $scheme . '://' . $host . $port;
+	}
+
+	private function is_same_host_url( string $url ): bool {
+		$parts = wp_parse_url( $url );
+		$home  = wp_parse_url( home_url() );
+
+		if ( ! is_array( $parts ) || ! is_array( $home ) || empty( $parts['host'] ) || empty( $home['host'] ) ) {
+			return false;
+		}
+
+		return 0 === strcasecmp( (string) $parts['host'], (string) $home['host'] );
+	}
+
+	/**
 	 * @return array|\WP_Error
 	 */
-	private function request( string $url ) {
+	private function request( string $url, bool $is_local ) {
 		$args = [
 			'timeout'             => self::REQUEST_TIMEOUT,
 			'redirection'         => 0,
 			'limit_response_size' => self::MAX_RESPONSE_BYTES,
-			'sslverify'           => apply_filters( 'https_local_ssl_verify', false ),
+			'sslverify'           => $is_local
+				? apply_filters( 'https_local_ssl_verify', false )
+				: apply_filters( 'https_ssl_verify', true ),
 		];
 
 		if ( null !== $this->http_get ) {
-			return ( $this->http_get )( $url, $args );
+			return ( $this->http_get )( $url, $args, $is_local );
 		}
 
-		return wp_remote_get( $url, $args );
+		return $is_local ? wp_remote_get( $url, $args ) : wp_safe_remote_get( $url, $args );
 	}
 
 	/**

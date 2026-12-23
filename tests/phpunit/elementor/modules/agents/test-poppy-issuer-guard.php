@@ -25,11 +25,14 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 
 	private array $requested_urls = [];
 
+	private array $request_flags = [];
+
 	public function setUp(): void {
 		parent::setUp();
 
 		$this->http_map       = [];
 		$this->requested_urls = [];
+		$this->request_flags  = [];
 
 		update_option( 'home', self::RESOURCE );
 		update_option( 'siteurl', self::RESOURCE );
@@ -41,6 +44,7 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
 		$this->http_map       = [];
 		$this->requested_urls = [];
+		$this->request_flags  = [];
 
 		parent::tearDown();
 	}
@@ -58,6 +62,7 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 
 		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
 		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $cached['result'] );
+		$this->assertSame( self::DOMAIN, $cached['domain'] );
 
 		$timeout = $this->get_transient_timeout( Poppy_Issuer_Guard::TRANSIENT_KEY );
 		$this->assertLessThanOrEqual( Poppy_Issuer_Guard::FAIL_OPEN_TTL + 1, $timeout );
@@ -85,6 +90,18 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 	public function test_evaluate__conflict_on_invalid_prm_json() {
 		// Arrange
 		$this->http_map[ self::PRM_URL ] = $this->http_response( 200, 'not-json' );
+		$guard = $this->create_guard();
+
+		// Act & Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $guard->evaluate( self::DOMAIN ) );
+	}
+
+	public function test_evaluate__conflict_when_resource_is_not_a_string() {
+		// Arrange
+		$this->stub_prm( [
+			'resource'              => [ self::RESOURCE ],
+			'authorization_servers' => [ self::ISSUER ],
+		] );
 		$guard = $this->create_guard();
 
 		// Act & Assert
@@ -140,7 +157,31 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		// Arrange
 		$this->stub_prm( [
 			'resource'              => self::RESOURCE,
-			'authorization_servers' => [ 'http://auth.example.org' ],
+			'authorization_servers' => [ 'http://example.org/auth' ],
+		] );
+		$guard = $this->create_guard();
+
+		// Act & Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $guard->evaluate( self::DOMAIN ) );
+	}
+
+	public function test_evaluate__conflict_when_issuer_has_query_or_fragment() {
+		// Arrange
+		$this->stub_prm( [
+			'resource'              => self::RESOURCE,
+			'authorization_servers' => [ 'https://example.org/auth?x=1' ],
+		] );
+		$guard = $this->create_guard();
+
+		// Act & Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $guard->evaluate( self::DOMAIN ) );
+	}
+
+	public function test_evaluate__conflict_when_issuer_port_does_not_match_home() {
+		// Arrange
+		$this->stub_prm( [
+			'resource'              => self::RESOURCE,
+			'authorization_servers' => [ 'https://example.org:8443/auth' ],
 		] );
 		$guard = $this->create_guard();
 
@@ -186,6 +227,38 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED, $guard->evaluate( self::DOMAIN ) );
 	}
 
+	public function test_evaluate__accepts_protected_resources_with_mixed_case_host() {
+		// Arrange
+		$this->stub_prm( [
+			'resource'              => self::RESOURCE,
+			'authorization_servers' => [ self::ISSUER ],
+		] );
+		$this->http_map[ self::ISSUER_METADATA_URL ] = $this->http_response( 200, wp_json_encode( [
+			'issuer'              => self::ISSUER,
+			'protected_resources' => [ 'https://Example.ORG' ],
+		] ) );
+		$guard = $this->create_guard();
+
+		// Act & Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED, $guard->evaluate( self::DOMAIN ) );
+	}
+
+	public function test_evaluate__rejects_protected_resources_with_a_path_or_trailing_slash() {
+		// Arrange
+		$this->stub_prm( [
+			'resource'              => self::RESOURCE,
+			'authorization_servers' => [ self::ISSUER ],
+		] );
+		$this->http_map[ self::ISSUER_METADATA_URL ] = $this->http_response( 200, wp_json_encode( [
+			'issuer'              => self::ISSUER,
+			'protected_resources' => [ self::RESOURCE . '/' ],
+		] ) );
+		$guard = $this->create_guard();
+
+		// Act & Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_CONFLICT, $guard->evaluate( self::DOMAIN ) );
+	}
+
 	public function test_evaluate__inserts_well_known_before_path_bearing_issuer() {
 		// Arrange
 		$this->stub_prm( [
@@ -204,6 +277,21 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		// Assert
 		$this->assertSame( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED, $result );
 		$this->assertContains( self::PATH_ISSUER_METADATA_URL, $this->requested_urls );
+	}
+
+	public function test_evaluate__uses_local_transport_for_prm_and_same_host_metadata() {
+		// Arrange
+		$this->stub_valid_issuer_chain();
+		$guard = $this->create_guard();
+
+		// Act
+		$guard->evaluate( self::DOMAIN );
+
+		// Assert
+		$this->assertTrue( $this->request_flags[ self::PRM_URL ] );
+		$this->assertTrue( $this->request_flags[ self::ISSUER_METADATA_URL ] );
+		$this->assertFalse( $this->request_flags[ self::PRM_URL . ':sslverify' ] );
+		$this->assertFalse( $this->request_flags[ self::ISSUER_METADATA_URL . ':sslverify' ] );
 	}
 
 	public function test_evaluate__conflict_when_issuer_metadata_request_fails() {
@@ -279,6 +367,25 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 		$this->assertSame( $requests_after_first, count( $this->requested_urls ) );
 	}
 
+	public function test_evaluate__ignores_cache_when_the_domain_differs() {
+		// Arrange
+		$this->stub_valid_issuer_chain();
+		$guard = $this->create_guard();
+		$guard->evaluate( self::DOMAIN );
+
+		$this->http_map = [
+			'https://other.example/.well-known/oauth-protected-resource' => $this->http_response( 404, '' ),
+		];
+		$this->requested_urls = [];
+
+		// Act
+		$result = $guard->evaluate( 'other.example' );
+
+		// Assert
+		$this->assertSame( Poppy_Issuer_Guard::RESULT_NONE, $result );
+		$this->assertNotEmpty( $this->requested_urls );
+	}
+
 	public function test_flush_cache__clears_the_transient_so_the_next_evaluate_probes_again() {
 		// Arrange
 		$this->stub_valid_issuer_chain();
@@ -298,8 +405,10 @@ class Test_Poppy_Issuer_Guard extends Elementor_Test_Base {
 	}
 
 	private function create_guard(): Poppy_Issuer_Guard {
-		return new Poppy_Issuer_Guard( function ( string $url, array $args ) {
+		return new Poppy_Issuer_Guard( function ( string $url, array $args, bool $is_local ) {
 			$this->requested_urls[] = $url;
+			$this->request_flags[ $url ] = $is_local;
+			$this->request_flags[ $url . ':sslverify' ] = (bool) $args['sslverify'];
 
 			$this->assertSame( Poppy_Issuer_Guard::REQUEST_TIMEOUT, $args['timeout'] );
 			$this->assertSame( 0, $args['redirection'] );

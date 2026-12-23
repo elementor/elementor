@@ -2,10 +2,12 @@
 
 namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 
+use Elementor\Core\Utils\Hints;
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Components\Discovery\Openapi_Spec;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard;
 use Elementor\Modules\Agents\Module;
+use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
 use WpOrg\Requests\IdnaEncoder;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -54,6 +56,12 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	const SURERANK_SETTINGS_OPTION = 'surerank_settings';
 
 	const SURERANK_ONBOARDING_OPTION = 'surerank_settings_onboarding';
+
+	const YOAST_PLUGIN = 'wordpress-seo';
+
+	const RANK_MATH_PLUGIN = 'seo-by-rank-math';
+
+	const SURERANK_PLUGIN = 'surerank';
 
 	/**
 	 * WP options that feed organization.name from SEO plugins.
@@ -119,8 +127,16 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 			return self::REASON_SUBDIRECTORY_INSTALL;
 		}
 
+		if ( ! $this->settings->is_poppy_enabled() ) {
+			return null;
+		}
+
 		if ( self::HTTPS_SCHEME !== wp_parse_url( home_url(), PHP_URL_SCHEME ) ) {
 			return self::REASON_NOT_HTTPS;
+		}
+
+		if ( $this->has_published_protected_resource() ) {
+			return self::REASON_OAUTH_CONFLICT;
 		}
 
 		if ( Poppy_Issuer_Guard::RESULT_CONFLICT === $this->issuer_guard->evaluate( $this->get_domain() ) ) {
@@ -149,7 +165,8 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		 *
 		 * @param object $web Web discovery object.
 		 */
-		$document['web'] = apply_filters( 'elementor/agents/poppy/web', $document['web'] );
+		$web = apply_filters( 'elementor/agents/poppy/web', $document['web'] );
+		$document['web'] = ( is_array( $web ) && [] === $web ) ? new \stdClass() : $web;
 
 		$apis = $this->build_apis();
 
@@ -245,7 +262,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 			return $seo_name;
 		}
 
-		$blog_name = mb_substr( trim( $this->sanitize( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ) ), 0, self::MAX_ORGANIZATION_NAME_LENGTH );
+		$blog_name = $this->normalize_organization_name( get_bloginfo( 'name' ) );
 
 		return '' !== $blog_name ? $blog_name : $domain;
 	}
@@ -267,6 +284,10 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	}
 
 	private function get_yoast_organization_name(): string {
+		if ( ! $this->is_yoast_active() ) {
+			return '';
+		}
+
 		$titles = get_option( self::YOAST_TITLES_OPTION, [] );
 
 		if ( ! is_array( $titles ) ) {
@@ -281,6 +302,10 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	}
 
 	private function get_rank_math_organization_name(): string {
+		if ( ! $this->is_rank_math_active() ) {
+			return '';
+		}
+
 		$titles = get_option( self::RANK_MATH_TITLES_OPTION, [] );
 
 		if ( ! is_array( $titles ) ) {
@@ -295,7 +320,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	}
 
 	private function get_surerank_organization_name(): string {
-		if ( ! $this->surerank_represents_organization() ) {
+		if ( ! $this->is_surerank_active() || ! $this->surerank_represents_organization() ) {
 			return '';
 		}
 
@@ -315,7 +340,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 
 				$name = $this->normalize_organization_name( (string) ( $fields['name'] ?? '' ) );
 
-				if ( '' !== $name && ! $this->is_surerank_placeholder_name( $name ) ) {
+				if ( '' !== $name ) {
 					return $name;
 				}
 			}
@@ -328,6 +353,18 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		}
 
 		return $this->normalize_organization_name( (string) ( $onboarding['website_name'] ?? '' ) );
+	}
+
+	private function is_yoast_active(): bool {
+		return defined( 'WPSEO_VERSION' ) || Hints::is_plugin_active( self::YOAST_PLUGIN );
+	}
+
+	private function is_rank_math_active(): bool {
+		return defined( 'RANK_MATH_VERSION' ) || Hints::is_plugin_active( self::RANK_MATH_PLUGIN );
+	}
+
+	private function is_surerank_active(): bool {
+		return defined( 'SURERANK_VERSION' ) || Hints::is_plugin_active( self::SURERANK_PLUGIN );
 	}
 
 	private function surerank_represents_organization(): bool {
@@ -350,12 +387,22 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		return true;
 	}
 
-	private function is_surerank_placeholder_name( string $name ): bool {
-		return false !== strpos( $name, '%' );
+	private function normalize_organization_name( string $name ): string {
+		$decoded = wp_specialchars_decode( $name, ENT_QUOTES );
+
+		if ( $this->is_seo_placeholder_name( $decoded ) ) {
+			return '';
+		}
+
+		if ( ( new Prompt_Injection_Sanitizer() )->contains_injection( $decoded ) ) {
+			return '';
+		}
+
+		return mb_substr( trim( $this->sanitize( $decoded ) ), 0, self::MAX_ORGANIZATION_NAME_LENGTH );
 	}
 
-	private function normalize_organization_name( string $name ): string {
-		return mb_substr( trim( $this->sanitize( wp_specialchars_decode( $name, ENT_QUOTES ) ) ), 0, self::MAX_ORGANIZATION_NAME_LENGTH );
+	private function is_seo_placeholder_name( string $name ): bool {
+		return (bool) preg_match( '/%[a-zA-Z0-9._-]+%/', $name );
 	}
 
 	private function build_apis(): array {
@@ -384,6 +431,10 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	 * @return array{disabled: true}|null
 	 */
 	private function build_auth(): ?array {
+		if ( ! $this->settings->is_poppy_enabled() ) {
+			return null;
+		}
+
 		if ( Poppy_Issuer_Guard::RESULT_AUTH_DISABLED !== $this->issuer_guard->evaluate( $this->get_domain() ) ) {
 			return null;
 		}
@@ -432,13 +483,23 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		return '' !== trim( $path, '/' );
 	}
 
+	private function has_published_protected_resource(): bool {
+		$protected_resource = $this->module->get_component( 'oauth_protected_resource' );
+
+		return $protected_resource instanceof Abstract_Well_Known_Endpoint && $protected_resource->is_applicable();
+	}
+
 	private function enforce_size_limit( array $document ): array {
 		if ( ! $this->exceeds_size_limit( $document ) ) {
 			return $document;
 		}
 
-		foreach ( [ 'extensions', 'tasks', 'agent', 'auth', 'apis' ] as $optional_key ) {
+		foreach ( [ 'extensions', 'tasks', 'agent', 'apis', 'auth' ] as $optional_key ) {
 			if ( ! isset( $document[ $optional_key ] ) ) {
+				continue;
+			}
+
+			if ( 'auth' === $optional_key && ! empty( $document['auth']['disabled'] ) ) {
 				continue;
 			}
 
@@ -457,7 +518,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 	}
 
 	private function exceeds_size_limit( array $document ): bool {
-		$encoded = wp_json_encode( $document );
+		$encoded = wp_json_encode( $document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 
 		return false === $encoded || strlen( $encoded ) > self::MAX_DOCUMENT_BYTES;
 	}

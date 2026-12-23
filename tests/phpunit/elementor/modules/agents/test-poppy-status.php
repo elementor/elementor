@@ -114,6 +114,24 @@ class Test_Poppy_Status extends Elementor_Test_Base {
 		$this->assertSame( Poppy_Status::STATE_OFF, $status['state'] );
 	}
 
+	public function test_resolve__does_not_probe_oauth_while_poppy_is_off() {
+		// Arrange
+		$probed = false;
+		$issuer_guard = new Poppy_Issuer_Guard( static function () use ( &$probed ) {
+			$probed = true;
+
+			return new \WP_Error( 'http_request_failed', 'should not run' );
+		} );
+		$this->poppy_json = new Poppy_Json( $this->settings, new Module(), $issuer_guard );
+
+		// Act
+		$status = $this->create_status( Poppy_Self_Check::RESULT_OK )->resolve();
+
+		// Assert
+		$this->assertSame( Poppy_Status::STATE_OFF, $status['state'] );
+		$this->assertFalse( $probed );
+	}
+
 	public function test_resolve__live_without_verification_when_poppy_is_on() {
 		// Arrange
 		$this->turn_poppy_on();

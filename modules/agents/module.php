@@ -213,6 +213,7 @@ class Module extends BaseModule {
 		foreach ( Poppy_Json::ORGANIZATION_NAME_OPTIONS as $option ) {
 			add_action( "add_option_{$option}", [ $this, 'on_poppy_organization_option_change' ] );
 			add_action( "update_option_{$option}", [ $this, 'on_poppy_organization_option_change' ] );
+			add_action( "delete_option_{$option}", [ $this, 'on_poppy_organization_option_change' ] );
 		}
 
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_LLMS_TXT ) ) {
@@ -1033,8 +1034,16 @@ class Module extends BaseModule {
 	}
 
 	public function on_poppy_organization_option_change(): void {
+		if ( ! $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
+			return;
+		}
+
 		if ( isset( $this->well_known_router ) ) {
 			$this->well_known_router->flush_all_caches();
+		}
+
+		if ( $this->should_notify_edge() ) {
+			$this->purge_edge_urls();
 		}
 	}
 
