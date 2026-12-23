@@ -59,7 +59,7 @@ class Elementor_Test_Revisions_Manager extends Elementor_Test_Base {
 		$child_post_id = $parent_and_child_posts['child_id'];
 
 		$ret = Revisions_Manager::get_revisions( $parent_post_id, [], false );
-		self::assertEquals( 2, count( $ret ) );
+		self::assertCount( 2, $ret );
 		self::assertEquals( $ret[0], $parent_post_id );
 		self::assertEquals( $ret[1], $child_post_id );
 
@@ -83,7 +83,7 @@ class Elementor_Test_Revisions_Manager extends Elementor_Test_Base {
 		$child_post_id = $parent_and_child_posts['child_id'];
 
 		$ret = Revisions_Manager::get_revisions( $parent_post_id );
-		self::assertEquals( 2, count( $ret ) );
+		self::assertCount( 2, $ret );
 		$this->assert_array_have_keys( [
 			'id',
 			'author',
@@ -102,7 +102,7 @@ class Elementor_Test_Revisions_Manager extends Elementor_Test_Base {
 		], $ret[1] );
 
 		$ret = Revisions_Manager::get_revisions( $child_post_id );
-		self::assertEquals( 1, count( $ret ) );
+		self::assertCount( 1, $ret );
 		$this->assert_array_have_keys( [
 			'id',
 			'author',
