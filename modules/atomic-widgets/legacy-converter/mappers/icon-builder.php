@@ -5,6 +5,7 @@ namespace Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Conversion_Context;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Legacy_Css_Collector;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Style_Router;
+use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -80,6 +81,60 @@ class Icon_Builder {
 				],
 			],
 		];
+	}
+
+	/**
+	 * The e-svg's size for a glyph legacy drew in a 1em square. The atomic accordion sizes its icons by height and
+	 * lets the width follow the SVG's own ratio, so a wide uploaded SVG (a 43×6 minus) gets the height that makes
+	 * it 1em wide; anything else is the 1em square.
+	 *
+	 * @param array|null $svg The `svg` setting from `svg_setting()`.
+	 */
+	public static function glyph_css( ?array $svg ): string {
+		$ratio = self::aspect_ratio( $svg );
+		$height = $ratio && $ratio > 1 ? rtrim( rtrim( number_format( 1 / $ratio, 3, '.', '' ), '0' ), '.' ) . 'em' : '1em';
+
+		// A flex box: an inline SVG would sit on the text baseline of the inline-block e-svg, below the box's center.
+		return sprintf( 'display: flex; align-items: center; justify-content: center; width: 1em; height: %s;', $height );
+	}
+
+	/**
+	 * Width over height of an uploaded SVG, from its viewBox or its width and height attributes; null for an icon
+	 * font glyph or a file that can't be read.
+	 */
+	private static function aspect_ratio( ?array $svg ): ?float {
+		if ( 'svg-src' !== ( $svg['$$type'] ?? '' ) ) {
+			return null;
+		}
+
+		$id = (int) ( $svg['value']['id']['value'] ?? 0 );
+		$url = (string) ( $svg['value']['url']['value'] ?? '' );
+
+		if ( ! $id && '' !== $url ) {
+			$id = (int) attachment_url_to_postid( $url );
+		}
+
+		$path = $id ? get_attached_file( $id ) : null;
+
+		if ( ! $path || ! file_exists( $path ) ) {
+			return null;
+		}
+
+		$content = (string) Utils::file_get_contents( $path );
+
+		if ( ! preg_match( '/<svg\b[^>]*>/i', $content, $tag ) ) {
+			return null;
+		}
+
+		if ( preg_match( '/\bviewBox\s*=\s*["\']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i', $tag[0], $box ) ) {
+			[ $width, $height ] = [ (float) $box[1], (float) $box[2] ];
+		} elseif ( preg_match( '/\bwidth\s*=\s*["\']([\d.]+)(?:px)?["\']/i', $tag[0], $w ) && preg_match( '/\bheight\s*=\s*["\']([\d.]+)(?:px)?["\']/i', $tag[0], $h ) ) {
+			[ $width, $height ] = [ (float) $w[1], (float) $h[1] ];
+		} else {
+			return null;
+		}
+
+		return $width > 0 && $height > 0 ? $width / $height : null;
 	}
 
 	/**

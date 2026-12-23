@@ -189,4 +189,226 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'link', $plain['settings'] );
 	}
 
+	/**
+	 * The editor lists these children in the panel by `editor_settings.title`; an unnamed one shows as an empty row.
+	 */
+	public function test_convert__names_every_repeater_child_for_the_panel() {
+		// Arrange.
+		$elements = [
+			$this->widget( 'il1', 'icon-list', [
+				'icon_list' => [
+					[
+						'_id' => 'a',
+						'text' => 'First <b>point</b>',
+					],
+					[
+						'_id' => 'b',
+						'text' => '',
+					],
+				],
+			] ),
+			$this->widget( 'ac1', 'accordion', [
+				'tabs' => [
+					[
+						'_id' => 'a',
+						'tab_title' => 'Question',
+						'tab_content' => '<p>Answer</p>',
+					],
+					[
+						'_id' => 'b',
+						'tab_title' => '&nbsp;',
+						'tab_content' => '<p>Answer</p>',
+					],
+				],
+			] ),
+			$this->widget( 'so1', 'social-icons', [
+				'social_icon_list' => [
+					[
+						'_id' => 'a',
+						'social_icon' => [
+							'value' => 'fab fa-x-twitter',
+							'library' => 'fa-brands',
+						],
+						'link' => [ 'url' => 'https://x.com/' ],
+					],
+				],
+			] ),
+		];
+
+		// Act.
+		$result = Legacy_Converter::make()->convert( $elements );
+
+		// Assert.
+		$named = [];
+		$unnamed = [];
+		$walk = function ( array $nodes ) use ( &$walk, &$named, &$unnamed ) {
+			foreach ( $nodes as $node ) {
+				$type = $node['elType'] ?? '';
+
+				if ( in_array( $type, self::REPEATER_CHILD_TYPES, true ) || ( 'e-flexbox' === $type && ! empty( $node['editor_settings']['title'] ) ) ) {
+					$title = $node['editor_settings']['title'] ?? '';
+					if ( '' === trim( $title ) ) {
+						$unnamed[] = $type;
+					} else {
+						$named[] = $title;
+					}
+				}
+
+				$walk( $node['elements'] ?? [] );
+			}
+		};
+		$walk( $result['elements'] );
+
+		$this->assertSame( [], $unnamed );
+		$this->assertContains( 'First point', $named );
+		$this->assertContains( 'List item 2', $named );
+		$this->assertContains( 'Question', $named );
+		$this->assertContains( 'Accordion Item 2', $named );
+		$this->assertContains( 'Header', $named );
+		$this->assertContains( 'Content', $named );
+
+		$x = $this->find( $result['elements'], 'so1' )['elements'][0];
+		$this->assertSame( 'X Twitter', $x['editor_settings']['title'] );
+	}
+
+	const REPEATER_CHILD_TYPES = [
+		'e-list-item',
+		'e-list-item-marker',
+		'e-list-item-content',
+		'e-accordion-item',
+		'e-accordion-item-header',
+		'e-accordion-item-content',
+		'e-accordion-item-icon',
+		'e-accordion-item-icon-open',
+		'e-carousel-slide',
+		'e-carousel-viewport',
+		'e-carousel-container',
+		'e-carousel-arrow-prev',
+		'e-carousel-arrow-next',
+		'e-carousel-pagination',
+		'e-menu-entry',
+		'e-form-success-message',
+		'e-form-error-message',
+	];
+
+	public function test_convert__names_accordion_items_for_the_panel() {
+		// Act.
+		$result = Legacy_Converter::make()->convert( [
+			$this->widget( 'a1', 'accordion', [
+				'tabs' => [
+					[
+						'_id' => 't1',
+						'tab_title' => 'How much do your <b>services</b> cost?',
+						'tab_content' => '<p>Answer</p>',
+					],
+				],
+			] ),
+		] );
+
+		// Assert.
+		$item = $result['elements'][0]['elements'][0];
+
+		$this->assertSame( 'e-accordion-item', $item['elType'] );
+		$this->assertSame( 'How much do your services cost?', $item['editor_settings']['title'] );
+	}
+
+	public function test_convert__builds_no_empty_layout_elements() {
+		// Arrange. Every mapper that builds containers.
+		$elements = [
+			$this->widget( 'i1', 'icon-box', [
+				'title_text' => 'Fast',
+				'description_text' => 'Very fast',
+				'selected_icon' => [
+					'value' => 'fas fa-star',
+					'library' => 'fa-solid',
+				],
+			] ),
+			$this->widget( 'i2', 'image-box', [
+				'title_text' => 'Boxed',
+				'image' => [ 'url' => 'https://example.com/a.jpg' ],
+			] ),
+			$this->widget( 't1', 'testimonial', [
+				'testimonial_content' => 'Great',
+				'testimonial_name' => 'Dana',
+				'testimonial_job' => 'CEO',
+			] ),
+			$this->widget( 'd1', 'divider', [
+				'width' => [
+					'size' => 200,
+					'unit' => 'px',
+				],
+				'_element_width' => 'initial',
+				'_element_custom_width' => [
+					'size' => 50,
+					'unit' => '%',
+				],
+			] ),
+			$this->widget( 'e1', 'text-editor', [ 'editor' => '<p>One</p><p>Two</p>' ] ),
+			$this->widget( 'il1', 'icon-list', [
+				'icon_list' => [
+					[
+						'_id' => 'a',
+						'text' => 'First',
+						'selected_icon' => [
+							'value' => 'fas fa-check',
+							'library' => 'fa-solid',
+						],
+					],
+				],
+			] ),
+			$this->widget( 'so1', 'social-icons', [
+				'social_icon_list' => [
+					[
+						'_id' => 'a',
+						'social_icon' => [
+							'value' => 'fab fa-facebook',
+							'library' => 'fa-brands',
+						],
+						'link' => [ 'url' => 'https://facebook.com/' ],
+					],
+				],
+			] ),
+			$this->widget( 'ac1', 'accordion', [
+				'tabs' => [
+					[
+						'_id' => 'a',
+						'tab_title' => 'Question',
+						'tab_content' => '<p>Answer</p>',
+					],
+				],
+			] ),
+			$this->widget( 's1', 'spacer', [] ),
+		];
+
+		// Act.
+		$result = Legacy_Converter::make()->convert( $elements );
+
+		// Assert.
+		$empty = [];
+		$walk = function ( array $nodes ) use ( &$walk, &$empty ) {
+			foreach ( $nodes as $node ) {
+				if ( in_array( $node['elType'], [ 'e-div-block', 'e-flexbox' ], true ) && empty( $node['elements'] ) ) {
+					$empty[] = $node['id'];
+				}
+
+				$walk( $node['elements'] ?? [] );
+			}
+		};
+		$walk( $result['elements'] );
+
+		$this->assertSame( [], $empty );
+		// Atomic has no spacer, and an empty block in its place is a drop zone in the editor.
+		$this->assertContains( 'spacer', $this->types( $result['elements'] ) );
+	}
+
+	private function types( array $nodes ): array {
+		$types = [];
+
+		foreach ( $nodes as $node ) {
+			$types[] = $node['widgetType'] ?? $node['elType'];
+			$types = array_merge( $types, $this->types( $node['elements'] ?? [] ) );
+		}
+
+		return $types;
+	}
 }
