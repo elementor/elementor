@@ -122,6 +122,24 @@ export function setupRepeaterFixture(): RepeaterFixture {
 	return { root, features, heading, items, icons, texts };
 }
 
+export function removePartFromItems( fixture: RepeaterFixture, part: string ) {
+	fixture.items.forEach( ( item ) => {
+		if ( item.children ) {
+			item.children = item.children.filter( ( child ) => child.model.get( 'part' ) !== part );
+			item.model.set( 'elements', ( item.children ?? [] ).map( ( { model } ) => model ) as never );
+		}
+	} );
+}
+
+export function removeRepeaterContainer( fixture: RepeaterFixture ) {
+	if ( ! fixture.root.children ) {
+		return;
+	}
+
+	fixture.root.children = fixture.root.children.filter( ( child ) => child.id !== fixture.features.id );
+	fixture.root.model.set( 'elements', ( fixture.root.children ?? [] ).map( ( { model } ) => model ) as never );
+}
+
 export function cleanupRepeaterFixture() {
 	deleteStore();
 	delete ( window as unknown as { elementor?: unknown } ).elementor;
