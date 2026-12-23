@@ -1,6 +1,8 @@
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
 import { type HttpResponse, httpService } from '@elementor/http-client';
 
+import { unwrapMcpProxyResponse } from '../utils/unwrap-mcp-proxy-response';
+
 const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
 
 export const AVAILABLE_WIDGETS_URI = 'elementor://context/available-widgets';
@@ -21,7 +23,9 @@ const fetchWidgets = async (): Promise< WidgetSummary[] > => {
 		input: { summary: true },
 	} );
 
-	return data.data?.widgets ?? [];
+	const payload = unwrapMcpProxyResponse( data, 'list-widget-schemas' );
+
+	return payload.widgets ?? [];
 };
 
 const buildContents = async ( uri: string ) => {
