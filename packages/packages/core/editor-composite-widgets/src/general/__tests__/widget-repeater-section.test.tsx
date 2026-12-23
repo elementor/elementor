@@ -232,7 +232,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		const { unmount } = renderSection( FEATURES_REPEATER, FEATURES_TOGGLE );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Hide Features list' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide features list' } ) );
 
 		// Assert
 		expect( screen.getByRole( 'button', { name: 'Add item' } ) ).toBeEnabled();
@@ -246,7 +246,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		renderSection( FEATURES_REPEATER, FEATURES_TOGGLE );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: 'Show Features list' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show features list' } ) );
 
 		// Assert
 		expect( screen.getByText( 'Features' ) ).toBeInTheDocument();
@@ -298,7 +298,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		expect( screen.getByText( new RegExp( `^List icon -> ${ fixture.icons[ 0 ].id }` ) ) ).toBeInTheDocument();
 
 		// Act: hide the list field.
-		fireEvent.click( screen.getByRole( 'button', { name: 'Hide List icon' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide list icon' } ) );
 
 		// Assert: removes feature_icon across every item in one call.
 		expect( removeElements ).toHaveBeenCalledWith(
@@ -318,7 +318,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		expect( screen.queryByText( /^List icon ->/ ) ).not.toBeInTheDocument();
 
 		// Act: show the list field again.
-		fireEvent.click( screen.getByRole( 'button', { name: 'Show List icon' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show list icon' } ) );
 
 		// Assert: creates feature_icon across every item in one call.
 		expect( createElements ).toHaveBeenCalledWith(

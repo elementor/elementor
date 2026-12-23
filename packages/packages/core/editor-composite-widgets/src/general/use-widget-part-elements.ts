@@ -20,16 +20,16 @@ export type WidgetPartElement = {
 
 type WidgetPartElements = Record< string, WidgetPartElement | null >;
 
-const WIDGET_PART_ELEMENTS_EVENTS = [ ...PART_STRUCTURE_EVENTS, commandEndEvent( 'document/elements/set-settings' ) ];
+const SETTINGS_CHANGE_EVENT = commandEndEvent( 'document/elements/set-settings' );
 
 export function useWidgetPartElements( scopeId: ElementID, parts: string[] ): WidgetPartElements {
 	const partsKey = parts.join( ',' );
 
 	return useThrottledListenTo(
-		WIDGET_PART_ELEMENTS_EVENTS,
+		PART_STRUCTURE_EVENTS,
 		() => getWidgetPartElements( scopeId, parts ),
 		[ scopeId, partsKey ],
-		{ isEqual: haveSameWidgetPartElements }
+		{ isEqual: haveSameWidgetPartElements, immediateEvents: SETTINGS_CHANGE_EVENT }
 	);
 }
 

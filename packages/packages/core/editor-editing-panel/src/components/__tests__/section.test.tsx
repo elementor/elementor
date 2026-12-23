@@ -127,7 +127,7 @@ describe( 'Section', () => {
 				</Section>
 			);
 			const header = screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } );
-			const hideButton = screen.getByRole( 'button', { name: 'Hide CTA' } );
+			const hideButton = screen.getByRole( 'button', { name: 'Hide cta' } );
 
 			// Act.
 			fireEvent.click( hideButton );
@@ -165,7 +165,7 @@ describe( 'Section', () => {
 			);
 
 			// Act.
-			fireEvent.click( screen.getByRole( 'button', { name: 'Show CTA' } ) );
+			fireEvent.click( screen.getByRole( 'button', { name: 'Show cta' } ) );
 			rerender(
 				<Section title={ SECTION_TITLE } removable={ createRemovable( true ) }>
 					<span>Content</span>

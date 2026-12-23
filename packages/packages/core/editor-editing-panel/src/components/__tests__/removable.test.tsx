@@ -9,9 +9,9 @@ const KEYBOARD_CLICK_DETAIL = 0;
 
 describe( 'removable', () => {
 	it.each( [
-		{ isShown: true, label: 'Icon', name: 'Hide Icon' },
-		{ isShown: false, label: 'CTA', name: 'Show CTA' },
-	] )( 'names the button "$name", keeping the label as written', ( { isShown, label, name } ) => {
+		{ isShown: true, label: 'Icon', name: 'Hide icon' },
+		{ isShown: false, label: 'CTA', name: 'Show cta' },
+	] )( 'names the button "$name", lowercasing the label', ( { isShown, label, name } ) => {
 		// Act.
 		renderWithTheme( <RemovableButton label={ label } isShown={ isShown } onToggle={ jest.fn() } /> );
 
@@ -60,6 +60,6 @@ describe( 'removable', () => {
 
 		// Assert.
 		expect( screen.getByText( 'Icon' ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'button', { name: 'Show Icon' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Show icon' } ) ).toBeInTheDocument();
 	} );
 } );

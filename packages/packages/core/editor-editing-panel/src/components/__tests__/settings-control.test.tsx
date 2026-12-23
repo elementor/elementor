@@ -34,7 +34,7 @@ describe( '<SettingsControl />', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'group', { name: 'inline-editing' } ) ).toContainElement(
-			screen.getByRole( 'button', { name: 'Hide Text' } )
+			screen.getByRole( 'button', { name: 'Hide text' } )
 		);
 		expect( control.value.props ).toEqual( {} );
 	} );
@@ -50,7 +50,7 @@ describe( '<SettingsControl />', () => {
 				removable={ { label: 'Text', isShown: true, onToggle } }
 			/>
 		);
-		fireEvent.click( screen.getByRole( 'button', { name: 'Hide Text' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide text' } ) );
 
 		// Assert.
 		expect( screen.getByRole( 'group', { name: 'text' } ) ).toBeInTheDocument();
