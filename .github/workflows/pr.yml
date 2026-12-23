@@ -287,7 +287,7 @@ jobs:
       pull-requests: write
       actions: read
     # SHA from elementor/elementor-editor-github-actions#75; retarget to main after that PR merges.
-    uses: elementor/elementor-editor-github-actions/.github/workflows/visual-proof-shots.yml@52f467e6e2d4591276288bf7676ff703b2e848aa
+    uses: elementor/elementor-editor-github-actions/.github/workflows/visual-proof-shots.yml@817d152fa960d0de3d503caaff8e2fb4c28b24db
     with:
       product-name: 'Elementor'
       artifact-name: ${{ needs.build.outputs.artifact_name }}
