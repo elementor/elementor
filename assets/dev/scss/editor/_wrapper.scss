@@ -102,7 +102,7 @@ body {
 
 #elementor-editor-wrapper {
 	display: flex;
-	width: 100%;
+	width: calc(100% - var(--e-editor-sidebar-width, 0px));
 	height: 100vh;
 	position: relative;
 	inset-inline-start: var(--e-editor-sidebar-width, 0px);
