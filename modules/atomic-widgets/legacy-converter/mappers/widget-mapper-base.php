@@ -30,7 +30,7 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 	/**
 	 * Legacy widgets whose stylesheets size them by `--container-widget-width` (100% in a column).
 	 */
-	const CONTAINER_WIDTH_WIDGETS = [ 'divider', 'google_maps', 'accordion', 'toggle', 'video', 'image-carousel', 'media-carousel', 'testimonial-carousel', 'slides' ];
+	const CONTAINER_WIDTH_WIDGETS = [ 'divider', 'google_maps', 'accordion', 'toggle', 'video', 'image-carousel', 'media-carousel', 'testimonial-carousel', 'slides', 'tabs' ];
 
 	protected function route_styles( array $node, Conversion_Context $context ): ?Style_Router {
 		$instance = $context->create_legacy_instance( $node );

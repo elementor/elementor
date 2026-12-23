@@ -23,6 +23,9 @@ use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Price_Table_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Video_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Image_Carousel_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Media_Carousel_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Slides_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Tabs_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Testimonial_Carousel_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Testimonial_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Text_Editor_Mapper;
 
@@ -69,6 +72,7 @@ class Legacy_Converter {
 			new Form_Mapper(),
 			new Accordion_Mapper( 'accordion' ),
 			new Accordion_Mapper( 'toggle' ),
+			new Tabs_Mapper(),
 			new Nav_Menu_Mapper(),
 			new Testimonial_Mapper(),
 			new Price_List_Mapper(),
@@ -76,6 +80,8 @@ class Legacy_Converter {
 			new Video_Mapper(),
 			new Image_Carousel_Mapper(),
 			new Media_Carousel_Mapper(),
+			new Slides_Mapper(),
+			new Testimonial_Carousel_Mapper(),
 			Dynamic_Mapper::text( 'theme-post-title', 'post-title' ),
 			Dynamic_Mapper::text( 'theme-page-title', 'page-title' ),
 			Dynamic_Mapper::text( 'theme-site-title', 'site-title' ),

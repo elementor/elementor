@@ -294,6 +294,10 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 		'e-carousel-arrow-next',
 		'e-carousel-pagination',
 		'e-menu-entry',
+		'e-tabs-menu',
+		'e-tab',
+		'e-tabs-content-area',
+		'e-tab-content',
 		'e-form-success-message',
 		'e-form-error-message',
 	];

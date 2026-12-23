@@ -65,7 +65,8 @@ class Carousel_Builder {
 	 * @param Style_Router $router The widget's routed legacy styles.
 	 * @param string       $root   The widget's root target.
 	 * @param array        $args   gaps (breakpoint → px), arrows_outside, dots_inside, dot_gap (a legacy size
-	 *                             control), arrow_size (the default arrow size).
+	 *                             control), arrow_size (the default arrow size). build() also takes `slide` as an
+	 *                             array of one CSS string per slide, and `slide_names` in its options.
 	 * @return array CSS per part, for build().
 	 */
 	public static function swiper_css( Style_Router $router, string $root, array $args ): array {
@@ -209,9 +210,12 @@ class Carousel_Builder {
 		$slide_nodes = [];
 
 		foreach ( array_values( $slides ) as $index => $children ) {
+			// One style for every slide, or one per slide (the Slides widget paints each slide's own background).
+			$slide_css = is_array( $css['slide'] ?? null ) ? ( $css['slide'][ $index ] ?? '' ) : ( $css['slide'] ?? '' );
+
 			$slide_nodes[] = Conversion_Context::named(
-				$context->make_node( 'e-carousel-slide', [], $css['slide'] ?? '', $children ),
-				sprintf( 'Slide %d', $index + 1 )
+				$context->make_node( 'e-carousel-slide', [], $slide_css, $children ),
+				$options['slide_names'][ $index ] ?? sprintf( 'Slide %d', $index + 1 )
 			);
 		}
 
@@ -304,10 +308,12 @@ class Carousel_Builder {
 	}
 
 	/**
-	 * The CSS builder writes hover, focus and active; the current dot is the atomic `selected` state, so its
-	 * variant is built as a plain desktop one and moved to that state.
+	 * Adds `$declarations` as the node's `selected` state (the current dot, the open tab).
+	 *
+	 * The CSS builder writes hover, focus and active; `selected` is not one of them, so the variant is built as a
+	 * plain desktop one and moved to that state.
 	 */
-	private static function add_selected_variant( Conversion_Context $context, array &$dot, string $declarations ): void {
+	public static function add_selected_variant( Conversion_Context $context, array &$dot, string $declarations ): void {
 		$probe = $context->make_node( 'e-carousel-dot', [], $declarations );
 		$probe_style = reset( $probe['styles'] );
 		$variant = $probe_style ? reset( $probe_style['variants'] ) : null;
