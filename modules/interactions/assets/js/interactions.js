@@ -100,7 +100,11 @@ function initInteractions() {
 		// New method: Read centralized interactions data from script tag
 		const dataScript = document.querySelector( 'script#elementor-interactions-data' );
 		if ( dataScript ) {
-			const elementsData = JSON.parse( dataScript.textContent );
+			const elementsData = parseInteractionsData( dataScript.textContent );
+
+			if ( ! Array.isArray( elementsData ) ) {
+				return;
+			}
 
 			elementsData.forEach( ( elementData ) => {
 				const { elementId, interactions } = elementData;
