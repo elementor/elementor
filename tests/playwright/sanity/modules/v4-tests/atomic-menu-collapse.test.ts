@@ -3,7 +3,8 @@ import { parallelTest as test } from '../../../parallelTest';
 import WpAdminPage from '../../../pages/wp-admin-page';
 import EditorPage from '../../../pages/editor-page';
 import { wpCli } from '../../../assets/wp-cli';
-import { DisplayValue } from '../../../pages/atomic-elements-panel/style-tab';
+import { DisplayValue, SizeSectionLabel } from '../../../pages/atomic-elements-panel/style-tab';
+import { UNITS } from './typography/typography-constants';
 
 type EditorWindow = {
 	$e: { run: ( cmd: string, args?: unknown ) => void };
@@ -60,13 +61,22 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 		await editor.applyElementSettings( menuId, typed );
 	};
 
-	const styleItemsLayout = async ( menuId: string, flexDirection: 'row' | 'column' ) => {
+	const styleItemsLayout = async ( menuId: string, flexDirection: 'row' | 'column', breakpoint?: 'tablet' | 'mobile' ) => {
 		const itemsId = await getChildId( getMenuRoot( menuId ), 'e-menu-items' );
 
 		await editor.selectElement( itemsId );
+
+		if ( breakpoint ) {
+			await editor.changeResponsiveView( breakpoint );
+		}
+
 		await editor.v4Panel.openTab( 'style' );
 		await editor.v4Panel.style.openSection( 'Layout' );
 		await editor.v4Panel.style.setLayoutSectionValue( DisplayValue.FLEX, { flexDirection } );
+
+		if ( breakpoint ) {
+			await editor.changeResponsiveView( 'desktop' );
+		}
 	};
 
 	const viewFrontend = async () => {
@@ -579,13 +589,58 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			const menuId = await addMenu();
 
 			// Act
-			await styleItemsLayout( menuId, 'row' );
+			await styleItemsLayout( menuId, 'row', 'tablet' );
 			await viewFrontend();
 			await editor.page.setViewportSize( TABLET );
 			await getToggle( getNav() ).click();
 
 			// Assert
 			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'row' );
+		} );
+
+		test( 'Desktop row layout on the items still stacks as a column when collapsed', async () => {
+			// Arrange
+			const menuId = await addMenu();
+
+			// Act
+			await styleItemsLayout( menuId, 'row' );
+			await viewFrontend();
+			await editor.page.setViewportSize( TABLET );
+			await getToggle( getNav() ).click();
+
+			// Assert
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'column' );
+		} );
+
+		test( 'Collapsed menu inside a flex parent shows full labels without clipping', async () => {
+			// Arrange
+			const flexboxId = await editor.v4Panel.addAtomicElementFromPanel( 'e-flexbox' );
+
+			await editor.selectElement( flexboxId );
+			const menuId = await addMenu();
+			await expect( getMenuRoot( menuId ).locator( '..' ) ).toHaveAttribute( 'data-id', flexboxId );
+
+			// Act
+			await viewFrontend();
+			await editor.page.setViewportSize( TABLET );
+
+			const nav = getNav();
+			const toggle = getToggle( nav );
+			const items = getItems( nav );
+
+			await toggle.click();
+			await expect( items ).toBeVisible();
+
+			// Assert
+			const toggleBox = ( await toggle.boundingBox() )!;
+			const itemsBox = ( await items.boundingBox() )!;
+			const { scrollWidth, clientWidth } = await items.evaluate( ( el ) => ( {
+				scrollWidth: el.scrollWidth,
+				clientWidth: el.clientWidth,
+			} ) );
+
+			expect( itemsBox.width ).toBeGreaterThan( toggleBox.width );
+			expect( scrollWidth ).toBeLessThanOrEqual( clientWidth + 1 );
 		} );
 
 		test( 'A value set at the tablet breakpoint applies only at and below it', async () => {
@@ -663,6 +718,351 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await item.evaluate( ( element ) => element.classList.remove( 'e--current' ) );
 
 			await expect( item ).not.toHaveCSS( 'color', currentColor );
+		} );
+	} );
+
+	test.describe( 'Collapsed panel sizing', () => {
+		const LONG_LABEL = 'A very long menu label that keeps going and going and going and going and going and going and going and going and going';
+
+		const addMenuInFlexParent = async (): Promise<string> => {
+			const flexboxId = await editor.v4Panel.addAtomicElementFromPanel( 'e-flexbox' );
+
+			await editor.selectElement( flexboxId );
+
+			const menuId = await addMenu();
+
+			await expect( getMenuRoot( menuId ).locator( '..' ) ).toHaveAttribute( 'data-id', flexboxId );
+
+			return menuId;
+		};
+
+		const openCollapsedFrontend = async (): Promise<Locator> => {
+			await viewFrontend();
+			await editor.page.setViewportSize( TABLET );
+
+			const nav = getNav();
+
+			await getToggle( nav ).click();
+			await expect( getItems( nav ) ).toBeVisible();
+
+			return nav;
+		};
+
+		const setParentStyle = async ( nav: Locator, styles: Record<string, string> ) => {
+			await nav.locator( '..' ).evaluate( ( parent, values ) => {
+				Object.assign( ( parent as HTMLElement ).style, values );
+			}, styles );
+		};
+
+		const setFirstLabel = async ( items: Locator, text: string ) => {
+			await items.evaluate( ( list, value ) => {
+				const walker = document.createTreeWalker( list, NodeFilter.SHOW_TEXT );
+				let node = walker.nextNode();
+
+				while ( node ) {
+					if ( node.textContent?.trim() ) {
+						node.textContent = value;
+						return;
+					}
+
+					node = walker.nextNode();
+				}
+			}, text );
+		};
+
+		const getWidth = async ( locator: Locator ): Promise<number> => ( await locator.boundingBox() )!.width;
+
+		const isClipped = async ( items: Locator ): Promise<boolean> => {
+			return await items.evaluate( ( el ) => el.scrollWidth > el.clientWidth + 1 );
+		};
+
+		test( 'Panel in a thin parent keeps its labels unclipped and wider than the toggle', async () => {
+			// Arrange
+			await addMenuInFlexParent();
+
+			const nav = await openCollapsedFrontend();
+			const items = getItems( nav );
+
+			// Act
+			await setParentStyle( nav, { width: '120px' } );
+
+			// Assert
+			expect( await getWidth( items ) ).toBeGreaterThan( await getWidth( getToggle( nav ) ) );
+			expect( await isClipped( items ) ).toBe( false );
+		} );
+
+		test( 'Panel in a wide parent hugs its content instead of stretching to the parent', async () => {
+			// Arrange
+			await addMenuInFlexParent();
+
+			const nav = await openCollapsedFrontend();
+
+			// Act
+			await setParentStyle( nav, { width: '100%', justifyContent: 'space-between' } );
+
+			// Assert
+			const parentWidth = await getWidth( nav.locator( '..' ) );
+
+			expect( await getWidth( getItems( nav ) ) ).toBeLessThan( parentWidth / 2 );
+		} );
+
+		test( 'Panel width grows with the widest label', async () => {
+			// Arrange
+			await addMenuInFlexParent();
+
+			const nav = await openCollapsedFrontend();
+			const items = getItems( nav );
+			const widthBefore = await getWidth( items );
+
+			// Act
+			await setFirstLabel( items, 'A noticeably wider label than the defaults' );
+
+			// Assert
+			expect( await getWidth( items ) ).toBeGreaterThan( widthBefore );
+		} );
+
+		test( 'A very long label stays within the viewport and is not clipped', async () => {
+			// Arrange
+			await addMenuInFlexParent();
+
+			const nav = await openCollapsedFrontend();
+			const items = getItems( nav );
+
+			// Act
+			await setFirstLabel( items, LONG_LABEL );
+
+			// Assert
+			expect( await getWidth( items ) ).toBeLessThanOrEqual( TABLET.width + 1 );
+			expect( await isClipped( items ) ).toBe( false );
+		} );
+
+		test( 'Multi-word label stays on one line inside a row flex parent', async () => {
+			// Arrange
+			await addMenuInFlexParent();
+
+			const nav = await openCollapsedFrontend();
+			const items = getItems( nav );
+			const firstEntry = items.locator( ':scope > li' ).first();
+			const secondEntry = items.locator( ':scope > li' ).nth( 1 );
+
+			// Act
+			await setParentStyle( nav, { display: 'flex', flexDirection: 'row', alignItems: 'flex-start' } );
+			await setFirstLabel( items, 'About Our Team' );
+
+			// Assert
+			const firstBox = ( await firstEntry.boundingBox() )!;
+			const secondBox = ( await secondEntry.boundingBox() )!;
+
+			expect( firstBox.height ).toBeLessThanOrEqual( secondBox.height + 2 );
+			expect( await getWidth( items ) ).toBeGreaterThan( await getWidth( getToggle( nav ) ) );
+		} );
+
+		test( 'A width set on the items overrides the collapsed default', async () => {
+			// Arrange
+			const menuId = await addMenuInFlexParent();
+			const itemsId = await getChildId( getMenuRoot( menuId ), 'e-menu-items' );
+
+			// Act
+			await editor.selectElement( itemsId );
+			await editor.v4Panel.openTab( 'style' );
+			await editor.v4Panel.style.openSection( 'Size' );
+			await editor.v4Panel.style.setSizeSectionValue( SizeSectionLabel.WIDTH, 200, UNITS.px );
+
+			const nav = await openCollapsedFrontend();
+
+			// Assert
+			expect( Math.round( await getWidth( getItems( nav ) ) ) ).toBe( 200 );
+		} );
+
+		test( 'In Flow panel renders below the toggle and hugs its content', async () => {
+			// Arrange
+			const menuId = await addMenuInFlexParent();
+
+			await setMenuSettings( menuId, { 'collapsed-position': 'in-flow' } );
+
+			const nav = await openCollapsedFrontend();
+			const toggleBox = ( await getToggle( nav ).boundingBox() )!;
+			const itemsBox = ( await getItems( nav ).boundingBox() )!;
+
+			// Assert
+			await expect( getItems( nav ) ).not.toHaveCSS( 'position', 'absolute' );
+			expect( itemsBox.y ).toBeGreaterThanOrEqual( toggleBox.y + toggleBox.height - 1 );
+			expect( itemsBox.width ).toBeLessThan( ( await getWidth( nav ) ) / 2 );
+		} );
+
+		test( 'RTL panel hugs its content and stays anchored to the inline start', async () => {
+			// Arrange
+			await addMenu();
+			await viewFrontend();
+			await editor.page.setViewportSize( TABLET );
+			await editor.page.evaluate( () => {
+				document.documentElement.dir = 'rtl';
+			} );
+
+			const nav = getNav();
+
+			// Act
+			await getToggle( nav ).click();
+
+			// Assert
+			const navBox = ( await nav.boundingBox() )!;
+			const itemsBox = ( await getItems( nav ).boundingBox() )!;
+
+			expect( itemsBox.width ).toBeLessThan( navBox.width / 2 );
+			expect( Math.abs( ( itemsBox.x + itemsBox.width ) - ( navBox.x + navBox.width ) ) ).toBeLessThan( 2 );
+		} );
+
+		test( 'Panel keeps the column default and the author row at mobile when collapsing at mobile', async () => {
+			// Arrange
+			const menuId = await addMenu();
+
+			await setMenuSettings( menuId, { 'collapse-breakpoint': 'mobile' } );
+			await viewFrontend();
+
+			// Assert - above mobile the menu is not collapsed
+			await editor.page.setViewportSize( TABLET );
+			await expect( getToggle( getNav() ) ).toBeHidden();
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'row' );
+
+			// Assert - at mobile it stacks
+			await editor.page.setViewportSize( MOBILE );
+			await getToggle( getNav() ).click();
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'column' );
+		} );
+
+		test( 'Author row at mobile wins over the collapsed column default at mobile', async () => {
+			// Arrange
+			const menuId = await addMenu();
+
+			await setMenuSettings( menuId, { 'collapse-breakpoint': 'mobile' } );
+			await styleItemsLayout( menuId, 'row', 'mobile' );
+			await viewFrontend();
+
+			// Act
+			await editor.page.setViewportSize( MOBILE );
+			await getToggle( getNav() ).click();
+
+			// Assert
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'row' );
+		} );
+
+		test( 'With no collapse the items keep their row layout and no toggle shows at mobile', async () => {
+			// Arrange
+			const menuId = await addMenu();
+
+			await setMenuSettings( menuId, { 'collapse-breakpoint': 'none' } );
+			await viewFrontend();
+
+			// Act
+			await editor.page.setViewportSize( MOBILE );
+
+			// Assert
+			await expect( getToggle( getNav() ) ).toBeHidden();
+			await expect( getItems( getNav() ) ).toBeVisible();
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'row' );
+		} );
+
+		test( 'An author column on desktop and an author row at tablet resolve per breakpoint', async () => {
+			// Arrange
+			const menuId = await addMenu();
+
+			await styleItemsLayout( menuId, 'column' );
+			await styleItemsLayout( menuId, 'row', 'tablet' );
+			await viewFrontend();
+
+			// Assert - desktop
+			await editor.page.setViewportSize( DESKTOP );
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'column' );
+
+			// Assert - collapsed tablet
+			await editor.page.setViewportSize( TABLET );
+			await getToggle( getNav() ).click();
+			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'row' );
+		} );
+	} );
+
+	test.describe( 'Collapsed panel in the editor canvas', () => {
+		const previewOpenState = async ( menuId: string ) => {
+			const menu = getMenuRoot( menuId );
+			const openContentId = await getChildId( menu, 'e-menu-toggle-open' );
+
+			await editor.openStructurePanel();
+			await editor.expandStructureNode( menuId );
+			await editor.expandAllStructureNodes();
+			await editor.selectElementInStructurePanel( openContentId );
+
+			await expect( menu ).toHaveAttribute( 'data-e-open', 'true' );
+			await expect( getItems( menu ) ).toBeVisible();
+		};
+
+		test( 'At tablet the open panel hugs its content and stacks by default', async () => {
+			// Arrange
+			const menuId = await addMenu();
+			const menu = getMenuRoot( menuId );
+
+			// Act
+			await editor.changeResponsiveView( 'tablet' );
+			await previewOpenState( menuId );
+
+			// Assert
+			const menuBox = ( await menu.boundingBox() )!;
+			const itemsBox = ( await getItems( menu ).boundingBox() )!;
+
+			expect( itemsBox.width ).toBeLessThan( menuBox.width / 2 );
+			await expect( getItems( menu ) ).toHaveCSS( 'flex-direction', 'column' );
+		} );
+
+		test( 'A desktop row on the items still stacks at tablet while collapsed', async () => {
+			// Arrange
+			const menuId = await addMenu();
+			const menu = getMenuRoot( menuId );
+
+			await styleItemsLayout( menuId, 'row' );
+
+			// Act
+			await editor.changeResponsiveView( 'tablet' );
+			await previewOpenState( menuId );
+
+			// Assert
+			await expect( getItems( menu ) ).toHaveCSS( 'flex-direction', 'column' );
+		} );
+
+		test( 'A tablet row set by the author wins over the collapsed default', async () => {
+			// Arrange
+			const menuId = await addMenu();
+			const menu = getMenuRoot( menuId );
+
+			await styleItemsLayout( menuId, 'row', 'tablet' );
+
+			// Act
+			await editor.changeResponsiveView( 'tablet' );
+			await previewOpenState( menuId );
+
+			// Assert
+			await expect( getItems( menu ) ).toHaveCSS( 'flex-direction', 'row' );
+		} );
+
+		test( 'Switching between desktop and tablet views updates the layout without a reload', async () => {
+			// Arrange
+			const menuId = await addMenu();
+			const menu = getMenuRoot( menuId );
+
+			// Assert - desktop
+			await expect( getItems( menu ) ).toHaveCSS( 'flex-direction', 'row' );
+
+			// Act
+			await editor.changeResponsiveView( 'tablet' );
+			await previewOpenState( menuId );
+
+			// Assert - tablet
+			await expect( getItems( menu ) ).toHaveCSS( 'flex-direction', 'column' );
+
+			// Act
+			await editor.changeResponsiveView( 'desktop' );
+
+			// Assert - desktop again
+			await expect( getItems( menu ) ).toBeVisible();
+			await expect( getItems( menu ) ).toHaveCSS( 'flex-direction', 'row' );
 		} );
 	} );
 } );
