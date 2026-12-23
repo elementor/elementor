@@ -95,7 +95,7 @@ class Test_Template_Interactions extends Elementor_Test_Base {
 		$result = $this->validator->validate( $definition );
 
 		// Assert.
-		$this->assert_has_error( $result, self::LABEL_PATH . '.interactions.items.0', Definition_Error_Codes::TEMPLATE_INTERACTIONS_INVALID );
+		$this->assert_has_error( $result, self::LABEL_PATH . '.interactions.0', Definition_Error_Codes::TEMPLATE_INTERACTIONS_INVALID );
 	}
 
 	public function test_validate__rejects_more_items_than_a_page_save_allows() {
