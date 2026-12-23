@@ -55,7 +55,7 @@ class Feedback extends Module {
 	public function enqueue_feedback_dialog_scripts() {
 		add_action( 'admin_footer', [ $this, 'print_deactivate_feedback_dialog' ] );
 
-		$suffix = Utils::is_script_debug() ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix();
 
 		wp_register_script(
 			'elementor-admin-feedback',
