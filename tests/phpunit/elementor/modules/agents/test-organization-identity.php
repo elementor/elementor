@@ -234,6 +234,62 @@ class Test_Organization_Identity extends Elementor_Test_Base {
 		$this->assertSame( '', $did_web );
 	}
 
+	public function test_get_did_web__punycodes_idn_host() {
+		// Arrange
+		$this->set_site_address( 'https://münchen.example' );
+
+		// Act
+		$did_web = $this->identity->get_did_web();
+
+		// Assert
+		$this->assertSame( 'did:web:xn--mnchen-3ya.example', $did_web );
+	}
+
+	public function test_get_did_web__lowercases_uppercase_host() {
+		// Arrange
+		$this->set_site_address( 'https://EXAMPLE.ORG' );
+
+		// Act
+		$did_web = $this->identity->get_did_web();
+
+		// Assert
+		$this->assertSame( 'did:web:example.org', $did_web );
+	}
+
+	public function test_get_did_web__strips_trailing_dot() {
+		// Arrange
+		$this->set_site_address( 'https://example.org.' );
+
+		// Act
+		$did_web = $this->identity->get_did_web();
+
+		// Assert
+		$this->assertSame( 'did:web:example.org', $did_web );
+	}
+
+	public function test_get_did_web__returns_empty_for_invalid_hostname() {
+		// Arrange
+		$this->set_site_address( 'https://my_site.local' );
+
+		// Act
+		$did_web = $this->identity->get_did_web();
+
+		// Assert
+		$this->assertSame( '', $did_web );
+	}
+
+	public function test_get_did_web__returns_empty_when_idna_fallback_is_non_ascii() {
+		// Arrange
+		$host = 'ü' . str_repeat( 'a', 70 ) . '.example';
+		$this->set_site_address( 'https://' . $host );
+
+		// Act
+		$did_web = $this->identity->get_did_web();
+
+		// Assert
+		$this->assertSame( '', $did_web );
+	}
+
 	private function activate_plugins( array $plugins ): void {
 		remove_all_filters( 'pre_option_active_plugins' );
 		add_filter( 'pre_option_active_plugins', static fn() => $plugins );

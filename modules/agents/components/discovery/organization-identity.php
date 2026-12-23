@@ -98,6 +98,10 @@ class Organization_Identity {
 
 		$encoded_host = $this->encode_host( mb_strtolower( $host, 'UTF-8' ) );
 
+		if ( ! $this->is_valid_ascii_hostname( $encoded_host ) ) {
+			return '';
+		}
+
 		if ( $port && self::DEFAULT_HTTPS_PORT !== (int) $port ) {
 			return 'did:web:' . $encoded_host . '%3A' . (int) $port;
 		}
@@ -112,11 +116,13 @@ class Organization_Identity {
 			return '';
 		}
 
-		if ( ( new Prompt_Injection_Sanitizer() )->contains_injection( $decoded ) ) {
+		$sanitizer = new Prompt_Injection_Sanitizer();
+
+		if ( $sanitizer->contains_injection( $decoded ) ) {
 			return '';
 		}
 
-		$sanitized = ( new Prompt_Injection_Sanitizer() )->sanitize( $decoded );
+		$sanitized = $sanitizer->sanitize( $decoded );
 
 		return mb_substr( trim( $sanitized ), 0, self::MAX_ORGANIZATION_NAME_LENGTH );
 	}
@@ -246,10 +252,19 @@ class Organization_Identity {
 	}
 
 	private function encode_host( string $host ): string {
+		$host = rtrim( $host, '.' );
+
 		try {
 			return IdnaEncoder::encode( $host );
 		} catch ( \Exception $e ) {
 			return $host;
 		}
+	}
+
+	private function is_valid_ascii_hostname( string $host ): bool {
+		return 1 === preg_match(
+			'/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/',
+			$host
+		);
 	}
 }

@@ -5,6 +5,7 @@ namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Components\Discovery\Organization_Identity;
 use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Issuer_Guard;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Abstract_Well_Known_Endpoint;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Catalog;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Poppy_Json;
@@ -897,6 +898,44 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'identifier', $content['host'] );
 	}
 
+	public function test_get_cache_ttl__uses_default_when_poppy_is_disabled() {
+		// Act
+		$ttl = $this->invoke_get_cache_ttl();
+
+		// Assert
+		$this->assertSame( Abstract_Well_Known_Endpoint::CACHE_TTL, $ttl );
+	}
+
+	public function test_get_cache_ttl__matches_poppy_when_poppy_is_enabled() {
+		// Arrange
+		$this->enable_poppy_for_https_root();
+
+		// Act
+		$ttl = $this->invoke_get_cache_ttl();
+
+		// Assert
+		$this->assertSame( Poppy_Json::CACHE_TTL_SECONDS, $ttl );
+	}
+
+	public function test_get_cache_ttl__shortens_when_poppy_issuer_guard_is_in_progress() {
+		// Arrange
+		$this->enable_poppy_for_https_root();
+		set_transient(
+			Poppy_Issuer_Guard::TRANSIENT_KEY,
+			[
+				'result' => 'in_progress',
+				'domain' => 'example.org',
+			],
+			MINUTE_IN_SECONDS
+		);
+
+		// Act
+		$ttl = $this->invoke_get_cache_ttl();
+
+		// Assert
+		$this->assertSame( Ard_Catalog::POPPY_ISSUER_IN_PROGRESS_CACHE_TTL_SECONDS, $ttl );
+	}
+
 	private function enable_poppy_for_https_root(): void {
 		update_option( 'home', 'https://example.org' );
 		update_option( 'siteurl', 'https://example.org' );
@@ -937,5 +976,12 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$method->setAccessible( true );
 
 		return $method->invoke( $this->ard_catalog );
+	}
+
+	private function invoke_get_cache_ttl(): int {
+		$method = new \ReflectionMethod( Ard_Catalog::class, 'get_cache_ttl' );
+		$method->setAccessible( true );
+
+		return (int) $method->invoke( $this->ard_catalog );
 	}
 }
