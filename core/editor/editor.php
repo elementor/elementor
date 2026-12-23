@@ -729,6 +729,7 @@ class Editor {
 				new Collection( [
 					'assets_url' => ELEMENTOR_ASSETS_URL,
 					'min_suffix' => ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min',
+					'js_min_suffix' => Utils::get_js_min_suffix( true ),
 					'direction_suffix' => is_rtl() ? '-rtl' : '',
 				] ),
 				( new Assets_Config_Provider() )->set_path_resolver(
