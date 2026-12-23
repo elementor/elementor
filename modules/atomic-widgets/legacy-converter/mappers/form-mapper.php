@@ -301,7 +301,7 @@ class Form_Mapper extends Widget_Mapper_Base {
 
 	private function make_field( array $field, bool $show_labels, Style_Router $router, Conversion_Context $context ): ?array {
 		$type = (string) ( $field['field_type'] ?? 'text' );
-		$id = 'form-field-' . ( $field['custom_id'] ?? $field['_id'] ?? Conversion_Context::generate_id() );
+		$id = 'form-field-' . self::field_id( $field );
 		$label_text = (string) ( $field['field_label'] ?? '' );
 		$required = ! empty( $field['required'] );
 		$nodes = [];
@@ -318,6 +318,10 @@ class Form_Mapper extends Widget_Mapper_Base {
 
 		switch ( $type ) {
 			case 'textarea':
+				if ( ! self::field_element( 'e-form-textarea', $type, $context ) ) {
+					return null;
+				}
+
 				$nodes[] = $context->make_node( 'e-form-textarea', [
 					'placeholder' => $placeholder,
 					'rows' => (int) ( $field['rows'] ?? 4 ),
@@ -327,6 +331,10 @@ class Form_Mapper extends Widget_Mapper_Base {
 				break;
 
 			case 'select':
+				if ( ! self::field_element( 'e-form-select', $type, $context ) ) {
+					return null;
+				}
+
 				$nodes[] = $context->make_node( 'e-form-select', [
 					'name' => $id,
 					'options' => self::options( (string) ( $field['field_options'] ?? '' ) ),
@@ -338,12 +346,24 @@ class Form_Mapper extends Widget_Mapper_Base {
 
 			case 'checkbox':
 			case 'radio':
+				$element = self::field_element( 'checkbox' === $type ? 'e-form-checkbox' : 'e-form-radio-button', $type, $context );
+
+				if ( ! $element ) {
+					return null;
+				}
+
+				// A required legacy checkbox group needs one box ticked; per-box `required` would need every box.
+				if ( $required && 'checkbox' === $type ) {
+					$context->note( 'A required checkbox group became optional' );
+				}
+
 				foreach ( self::option_rows( (string) ( $field['field_options'] ?? '' ) ) as $index => [ $text, $value ] ) {
 					$option_id = $id . '-' . $index;
 					$nodes[] = $context->make_node( 'e-flexbox', [], 'display: flex; flex-direction: row; align-items: center; gap: 6px;', [
-						$context->make_node( 'checkbox' === $type ? 'e-form-checkbox' : 'e-form-radio-button', [
+						$context->make_node( $element, [
 							'name' => $id,
 							'value' => $value,
+							'required' => $required && 'radio' === $type,
 							'_cssid' => $option_id,
 						] ),
 						$context->make_node( 'e-form-label', [
@@ -355,11 +375,16 @@ class Form_Mapper extends Widget_Mapper_Base {
 				break;
 
 			case 'acceptance':
+				if ( ! self::field_element( 'e-form-checkbox', $type, $context ) ) {
+					return null;
+				}
+
 				$nodes[] = $context->make_node( 'e-flexbox', [], 'display: flex; flex-direction: row; align-items: center; gap: 6px;', [
 					$context->make_node( 'e-form-checkbox', [
 						'name' => $id,
 						'required' => $required,
 						'checked' => ! empty( $field['checked_by_default'] ),
+						'has-default-value' => ! empty( $field['checked_by_default'] ),
 						'_cssid' => $id,
 					] ),
 					$context->make_node( 'e-form-label', [
@@ -390,14 +415,32 @@ class Form_Mapper extends Widget_Mapper_Base {
 				break;
 
 			case 'upload':
+				if ( ! self::field_element( 'e-form-file-upload', $type, $context ) ) {
+					return null;
+				}
+
+				$multiple = ! empty( $field['allow_multiple_upload'] );
+				$max_size = (float) ( $field['file_sizes'] ?? 0 );
+				$max_files = (int) ( $field['max_files'] ?? 0 );
+				$attachment_type = (string) ( $field['attachment_type'] ?? '' );
+
+				// The legacy restrictions carry over; an unset one keeps the atomic default.
 				$nodes[] = $context->make_node( 'e-form-file-upload', [
 					'required' => $required,
-					'multiple' => ! empty( $field['allow_multiple_upload'] ),
+					'multiple' => $multiple,
+					'file-types' => trim( (string) ( $field['file_types'] ?? '' ) ),
+					'max-file-size' => $max_size > 0 ? $max_size : null,
+					'max-files' => $multiple && $max_files > 0 ? $max_files : null,
+					'attachment-type' => in_array( $attachment_type, [ 'link', 'attach', 'both' ], true ) ? $attachment_type : null,
 					'_cssid' => $id,
 				] );
 				break;
 
 			case 'hidden':
+				if ( ! self::field_element( 'e-form-hidden', $type, $context ) ) {
+					return null;
+				}
+
 				return [
 					$context->make_node( 'e-form-hidden', [
 						'label' => $label_text,
@@ -407,9 +450,14 @@ class Form_Mapper extends Widget_Mapper_Base {
 				];
 
 			case 'html':
+				// An empty paragraph would show its placeholder text.
+				if ( '' === trim( (string) ( $field['field_html'] ?? '' ) ) ) {
+					return null;
+				}
+
 				return [
 					$context->make_node( 'e-paragraph', [
-						'paragraph' => (string) ( $field['field_html'] ?? '' ),
+						'paragraph' => (string) $field['field_html'],
 						'tag' => 'p',
 					], $router->css( self::HTML ) ),
 				];
@@ -440,6 +488,36 @@ class Form_Mapper extends Widget_Mapper_Base {
 		}
 
 		return $nodes;
+	}
+
+	/**
+	 * The id a field's inputs and labels share: the custom id, else the repeater id. Legacy stores a blank custom
+	 * id for most fields, which must not make every field "form-field-".
+	 */
+	private static function field_id( array $field ): string {
+		foreach ( [ 'custom_id', '_id' ] as $key ) {
+			$value = trim( (string) ( $field[ $key ] ?? '' ) );
+
+			if ( '' !== $value ) {
+				return $value;
+			}
+		}
+
+		return Conversion_Context::generate_id();
+	}
+
+	/**
+	 * The atomic element a field type needs, or null (with a note) when the Pro version on the site lacks it:
+	 * only the baseline input, label and button are required for the form as a whole.
+	 */
+	private static function field_element( string $element, string $type, Conversion_Context $context ): ?string {
+		if ( Conversion_Context::has_type( $element ) ) {
+			return $element;
+		}
+
+		$context->note( sprintf( 'The "%s" form field was left out: %s is not available', $type, $element ) );
+
+		return null;
 	}
 
 	private function make_button( array $settings, Style_Router $router, array $gaps, Conversion_Context $context ): array {
@@ -506,8 +584,14 @@ class Form_Mapper extends Widget_Mapper_Base {
 		return $messages;
 	}
 
-	private function actions( array $settings, Conversion_Context $context ): ?array {
-		$legacy = is_array( $settings['submit_actions'] ?? null ) ? $settings['submit_actions'] : [];
+	/**
+	 * Legacy's default (the key missing) is the email action; an explicitly empty or fully unsupported list stays
+	 * empty, so the atomic form doesn't fall back to its own email default.
+	 */
+	private function actions( array $settings, Conversion_Context $context ): array {
+		$legacy = array_key_exists( 'submit_actions', $settings )
+			? ( is_array( $settings['submit_actions'] ) ? $settings['submit_actions'] : [] )
+			: [ 'email' ];
 		$actions = [];
 
 		foreach ( $legacy as $action ) {
@@ -522,7 +606,7 @@ class Form_Mapper extends Widget_Mapper_Base {
 			$context->note( 'Check the email action settings (recipient, subject) on the new form' );
 		}
 
-		return empty( $actions ) ? null : [
+		return [
 			'$$type' => 'string-array',
 			'value' => array_map( fn( $action ) => [
 				'$$type' => 'string',

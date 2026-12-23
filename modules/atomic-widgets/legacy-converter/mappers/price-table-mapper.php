@@ -176,7 +176,10 @@ class Price_Table_Mapper extends Widget_Mapper_Base {
 			$nodes[] = $currency;
 		}
 
-		$nodes[] = self::text( $price[0], 'span', $router->css( self::INTEGER ), $context );
+		// An empty atomic paragraph shows its placeholder text, so an empty integer part (".99") is left out.
+		if ( '' !== $price[0] ) {
+			$nodes[] = self::text( $price[0], 'span', $router->css( self::INTEGER ), $context );
+		}
 
 		$fraction = $price[1] ?? '';
 

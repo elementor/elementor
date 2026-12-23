@@ -105,6 +105,105 @@ class Test_Form_Mapper extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'popup', $notes );
 	}
 
+	public function test_map__keeps_field_ids_requirements_and_upload_restrictions() {
+		// Act.
+		[ $node, $entry ] = $this->convert( [
+			'form_fields' => [
+				[
+					'_id' => 'a1b2c3d',
+					'custom_id' => '',
+					'field_type' => 'text',
+					'field_label' => 'First',
+				],
+				[
+					'_id' => 'e4f5g6h',
+					'custom_id' => '',
+					'field_type' => 'text',
+					'field_label' => 'Second',
+				],
+				[
+					'_id' => 'up',
+					'custom_id' => 'cv',
+					'field_type' => 'upload',
+					'field_label' => 'CV',
+					'file_types' => 'pdf, doc',
+					'file_sizes' => '2',
+					'allow_multiple_upload' => 'yes',
+					'max_files' => '3',
+					'attachment_type' => 'attach',
+				],
+				[
+					'_id' => 'ch',
+					'custom_id' => 'choice',
+					'field_type' => 'radio',
+					'field_label' => 'Choice',
+					'field_options' => "Yes\nNo",
+					'required' => 'true',
+				],
+				[
+					'_id' => 'ok',
+					'custom_id' => 'terms',
+					'field_type' => 'acceptance',
+					'acceptance_text' => 'I agree',
+					'checked_by_default' => 'true',
+				],
+				[
+					'_id' => 'empty',
+					'custom_id' => 'note',
+					'field_type' => 'html',
+					'field_html' => '  ',
+				],
+			],
+			'submit_actions' => [],
+		] );
+
+		// Assert.
+		$this->assertSame( 'e-form', $node['elType'] );
+
+		$ids = array_map( fn( $input ) => $input['settings']['_cssid']['value'] ?? null, $this->all( $node, 'e-form-input' ) );
+		$this->assertSame( [ 'form-field-a1b2c3d', 'form-field-e4f5g6h' ], $ids, 'A blank custom id falls back to the repeater id' );
+
+		$upload = $this->first( $node, 'e-form-file-upload' )['settings'];
+		$this->assertSame( 'pdf, doc', $upload['file-types']['value'] );
+		$this->assertSame( 2.0, (float) $upload['max-file-size']['value'] );
+		$this->assertSame( 3, (int) $upload['max-files']['value'] );
+		$this->assertTrue( $upload['multiple']['value'] );
+		$this->assertSame( 'attach', $upload['attachment-type']['value'] );
+
+		$radios = $this->all( $node, 'e-form-radio-button' );
+		$this->assertCount( 2, $radios );
+		$this->assertTrue( $radios[0]['settings']['required']['value'], 'A required radio group stays required' );
+
+		$acceptance = $this->first( $node, 'e-form-checkbox' )['settings'];
+		$this->assertTrue( $acceptance['checked']['value'] );
+		$this->assertTrue( $acceptance['has-default-value']['value'] );
+
+		foreach ( $this->all( $node, 'e-paragraph' ) as $paragraph ) {
+			$this->assertNotEquals( '', trim( (string) ( $paragraph['settings']['paragraph']['value'] ?? '' ) ), 'An empty HTML field is left out; the messages keep their text' );
+		}
+
+		$this->assertSame( [], $node['settings']['actions-after-submit']['value'], 'An empty legacy action list stays empty' );
+		$this->assertNotContains( 'Check the email action settings (recipient, subject) on the new form', $entry['notes'] );
+	}
+
+	public function test_map__uses_the_legacy_email_action_when_the_setting_is_missing() {
+		// Act.
+		[ $node, $entry ] = $this->convert( [
+			'form_fields' => [
+				[
+					'_id' => 'a',
+					'custom_id' => 'a',
+					'field_type' => 'text',
+					'field_label' => 'A',
+				],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( [ 'email' ], array_column( $node['settings']['actions-after-submit']['value'], 'value' ) );
+		$this->assertContains( 'Check the email action settings (recipient, subject) on the new form', $entry['notes'] );
+	}
+
 	public function test_map__keeps_a_form_without_fields_legacy_with_a_note() {
 		// Act.
 		[ $node, $entry ] = $this->convert( [ 'form_fields' => [] ] );
@@ -137,6 +236,19 @@ class Test_Form_Mapper extends Elementor_Test_Base {
 		}
 
 		return $values;
+	}
+
+	/**
+	 * @return array<int, array> every node of the type, in document order.
+	 */
+	private function all( array $node, string $type ): array {
+		$found = $type === ( $node['widgetType'] ?? $node['elType'] ?? '' ) ? [ $node ] : [];
+
+		foreach ( $node['elements'] ?? [] as $child ) {
+			$found = array_merge( $found, $this->all( $child, $type ) );
+		}
+
+		return $found;
 	}
 
 	private function first( array $node, string $type ): ?array {
