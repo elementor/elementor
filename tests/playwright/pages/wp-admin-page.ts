@@ -137,7 +137,7 @@ export default class WpAdminPage extends BasePage {
 			await this.createNewPostFromDashboard( setPageName );
 		}
 
-		await this.page.waitForLoadState( 'load', { timeout: 20000 } );
+		await this.page.waitForLoadState( 'load', { timeout: timeouts.heavyAction } );
 		await this.waitForPanel();
 		await this.closeAnnouncementsIfVisible();
 
@@ -154,9 +154,12 @@ export default class WpAdminPage extends BasePage {
 	 * @return {Promise<EditorPage>}
 	 */
 	async editExistingPostWithElementor( postId: string, { page, testInfo }: { page: Page; testInfo: TestInfo; } ): Promise<EditorPage> {
-		await page.goto( `/wp-admin/post.php?post=${ postId }&action=elementor` );
+		await page.goto( `/wp-admin/post.php?post=${ postId }&action=elementor`, {
+			waitUntil: 'domcontentloaded',
+			timeout: timeouts.heavyAction,
+		} );
 
-		await page.waitForLoadState( 'load', { timeout: 20000 } );
+		await page.waitForLoadState( 'load', { timeout: timeouts.heavyAction } );
 		await this.waitForPanel();
 		await this.closeAnnouncementsIfVisible();
 
@@ -180,7 +183,10 @@ export default class WpAdminPage extends BasePage {
 			};
 
 		await this.apiRequests.create( request, `pages/${ postId }`, postDataUpdated );
-		await this.page.goto( `/wp-admin/post.php?post=${ postId }&action=elementor` );
+		await this.page.goto( `/wp-admin/post.php?post=${ postId }&action=elementor`, {
+			waitUntil: 'domcontentloaded',
+			timeout: timeouts.heavyAction,
+		} );
 
 		return postId;
 	}
