@@ -12,7 +12,6 @@ import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeat
 import {
 	cleanupRepeaterFixture,
 	FEATURES_REPEATER,
-	removePartFromItems,
 	REPEATER_DEFINITION,
 	REPEATER_WIDGET_ID,
 	type RepeaterFixture,
@@ -42,7 +41,7 @@ describe( 'repeater actions', () => {
 		jest.clearAllMocks();
 	} );
 
-	it( 'should omit disabled list-level removable parts when adding an item', () => {
+	it( 'should keep removable list parts when adding an item to an empty list', () => {
 		// Arrange
 		const repeater = {
 			...FEATURES_REPEATER,
@@ -52,7 +51,8 @@ describe( 'repeater actions', () => {
 		setCompositeWidgetDefinitions( {
 			[ REPEATER_WIDGET_ID ]: { ...REPEATER_DEFINITION, general: [ repeater ] },
 		} );
-		removePartFromItems( fixture, 'feature_icon' );
+		fixture.features.children?.splice( 0 );
+		fixture.features.model.set( 'elements', [] );
 
 		// Act
 		addRepeaterItem( { rootId: fixture.root.id, repeater } );
@@ -61,7 +61,7 @@ describe( 'repeater actions', () => {
 		const [ { elements } ] = jest.mocked( createElements ).mock.calls[ 0 ];
 		const item = elements[ 0 ].model as V1ElementData;
 
-		expect( item.elements?.map( ( { part } ) => part ) ).toEqual( [ 'feature_text' ] );
+		expect( item.elements?.map( ( { part } ) => part ) ).toEqual( [ 'feature_icon', 'feature_text' ] );
 	} );
 
 	it( 'should add the prototype after the last item, with new ids and locked parts', () => {
