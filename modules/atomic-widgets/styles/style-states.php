@@ -18,10 +18,10 @@ class Style_States {
 	const EXPANDED = 'e--expanded';
 
 	/**
-	 * Set by a handler on an element that reacts to another element being hovered (a card's image, for example).
+	 * Set by a widget's handler on the parts that react to the widget's root being hovered (a card's image, for example).
 	 * Not in `get_class_states_map()`: no element offers it in the Style tab.
 	 */
-	const HOVERED = 'e--hovered';
+	const ROOT_HOVERED = 'e--root-hovered';
 
 	const MENU_ITEM_STATE_ALIASES = [
 		'current' => self::CURRENT,
@@ -48,7 +48,7 @@ class Style_States {
 			self::CURRENT,
 			self::CURRENT_ANCESTOR,
 			self::EXPANDED,
-			self::HOVERED,
+			self::ROOT_HOVERED,
 		];
 	}
 

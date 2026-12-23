@@ -112,7 +112,8 @@ class Card implements Has_Frontend_Handlers {
 	}
 
 	/**
-	 * Darkens the image under the cover layout's text. A decorative layer has no "add element" placeholder in the editor.
+	 * Darkens the image under the cover layout's text. It covers the whole card, whatever the padding, size or background
+	 * of `body`. A decorative layer has no "add element" placeholder in the editor.
 	 */
 	private static function shade(): array {
 		return Element_Builder::make( 'e-div-block' )

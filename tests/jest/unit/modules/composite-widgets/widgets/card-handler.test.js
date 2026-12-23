@@ -4,7 +4,7 @@ jest.mock( '@elementor/frontend-handlers', () => ( {
 
 const HANDLER_ID = 'e-card-handler';
 const CARD_SELECTOR = '[data-e-handler="elementor/card"]';
-const HOVERED_CLASS = 'e--hovered';
+const ROOT_HOVERED_CLASS = 'e--root-hovered';
 const PART = 'e-w-elementor_card__';
 
 describe( 'card handler', () => {
@@ -56,31 +56,37 @@ describe( 'card handler', () => {
 		expect( getHoveredParts() ).toEqual( [] );
 	} );
 
-	it( 'should keep the transform of a rotated card while it is lifted', () => {
+	it( 'should find an image that the editor rendered again', () => {
 		// Arrange.
 		const card = buildCard();
-		const style = document.createElement( 'style' );
-		style.textContent = `.${ PART }root { transform: rotate(5deg); } .${ PART }root.${ HOVERED_CLASS } { transform: translateY(-8px); }`;
-		document.body.append( style );
-		// This case needs the real computed styles.
-		window.getComputedStyle.mockRestore();
-		mount( card, { hover: 'lift' } );
-
-		// Assert.
-		expect( card.style.transform ).toBe( '' );
-		expect( getHoveredParts() ).toEqual( [] );
+		mount( card, { hover: 'zoom' } );
+		card.querySelector( `.${ PART }media` ).innerHTML = `<img class="${ PART }image">`;
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
 
 		// Assert.
-		expect( card.style.transform ).toBe( 'translateY(-8px) rotate(5deg)' );
+		expect( getHoveredParts() ).toEqual( [ 'image' ] );
+	} );
+
+	it( 'should leave the parts of a card inside a slot alone', () => {
+		// Arrange.
+		const nestedCard = `<div data-e-handler="elementor/card">
+			<img class="${ PART }image">
+			<h3 class="${ PART }title"><a href="#nested">Nested</a></h3>
+		</div>`;
+		const card = buildCard( { extra: nestedCard } );
+		card.querySelector( `.${ PART }media` ).remove();
+		const onNestedLinkClick = listenToLink( card );
+		mount( card, { hover: 'zoom' } );
 
 		// Act.
-		card.dispatchEvent( new MouseEvent( 'pointerleave' ) );
+		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
+		card.querySelector( `.${ PART }text` ).click();
 
 		// Assert.
-		expect( card.style.transform ).toBe( '' );
+		expect( getHoveredParts() ).toEqual( [] );
+		expect( onNestedLinkClick ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should ignore touch', () => {
@@ -193,48 +199,6 @@ describe( 'card handler', () => {
 		expect( onLinkClick ).not.toHaveBeenCalled();
 	} );
 
-	it.each( [
-		{ name: 'only the empty slots', card: {}, hidden: [ 'extra', 'extra_actions' ] },
-		{ name: 'the actions row too without a button', card: { hasButton: false }, hidden: [ 'extra', 'actions', 'extra_actions' ] },
-		{ name: 'only the other slot when one has content', card: { extra: '<p></p>' }, hidden: [ 'extra_actions' ] },
-	] )( 'should hide $name', ( { card: options, hidden } ) => {
-		// Arrange.
-		const card = buildCard( options );
-
-		// Act.
-		const cleanup = mount( card );
-
-		// Assert.
-		expect( getHiddenParts() ).toEqual( hidden );
-
-		// Act.
-		cleanup();
-
-		// Assert.
-		expect( getHiddenParts() ).toEqual( [] );
-	} );
-
-	it( 'should widen the empty slot next to the button in the editor, until it gets an element', async () => {
-		// Arrange.
-		window.elementorFrontend = { isEditMode: () => true };
-		const card = buildCard();
-		const slot = card.querySelector( `.${ PART }extra_actions` );
-		slot.innerHTML = '<div class="elementor-empty-view"></div>';
-
-		// Act.
-		mount( card );
-
-		// Assert.
-		expect( slot.style.minWidth ).toBe( '80px' );
-
-		// Act.
-		slot.innerHTML = '<a>Second button</a>';
-		await Promise.resolve();
-
-		// Assert.
-		expect( slot.style.minWidth ).toBe( '' );
-	} );
-
 	it( 'should only preview the hover effect in the editor', () => {
 		// Arrange.
 		window.elementorFrontend = { isEditMode: () => true };
@@ -248,7 +212,6 @@ describe( 'card handler', () => {
 
 		// Assert.
 		expect( getHoveredParts() ).toEqual( [ 'image' ] );
-		expect( getHiddenParts() ).toEqual( [] );
 		expect( onLinkClick ).not.toHaveBeenCalled();
 	} );
 
@@ -278,7 +241,7 @@ describe( 'card handler', () => {
 		} );
 	}
 
-	function buildCard( { hasLink = false, hasButton = true, extra = '' } = {} ) {
+	function buildCard( { hasLink = false, extra = '' } = {} ) {
 		document.body.innerHTML = `
 			<div class="${ PART }root" data-e-handler="elementor/card">
 				<div class="${ PART }media"><img class="${ PART }image"></div>
@@ -287,7 +250,7 @@ describe( 'card handler', () => {
 					<p class="${ PART }text">Text</p>
 					<div class="${ PART }extra">${ extra }</div>
 					<div class="${ PART }actions">
-						${ hasButton ? `<span class="${ PART }button">Button</span>` : '' }
+						<span class="${ PART }button">Button</span>
 						<div class="${ PART }extra_actions"></div>
 					</div>
 				</div>
@@ -315,10 +278,6 @@ describe( 'card handler', () => {
 	}
 
 	function getHoveredParts() {
-		return getPartNames( ( { classList } ) => classList.contains( HOVERED_CLASS ) );
-	}
-
-	function getHiddenParts() {
-		return getPartNames( ( { style } ) => 'none' === style.display );
+		return getPartNames( ( { classList } ) => classList.contains( ROOT_HOVERED_CLASS ) );
 	}
 } );

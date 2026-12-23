@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\CompositeWidgets\Widgets\Card;
 
+use Elementor\Modules\AtomicWidgets\PropTypes\Background_Color_Overlay_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Gradient_Overlay_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Overlay_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Prop_Type;
@@ -38,8 +39,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The card's default styles, presets and quick edits.
  *
- * The hover looks are variants of the `e--hovered` state: the card's handler sets it on the part the chosen effect
- * moves (the image, or the card itself) while the card is hovered.
+ * The hover looks are variants of the `e--root-hovered` state: the card's handler sets it on the part the chosen
+ * effect moves (the image, or the card itself) while the card is hovered.
  */
 class Card_Styles {
 	const DESKTOP = 'desktop';
@@ -56,6 +57,7 @@ class Card_Styles {
 
 	const DARK = '#111827';
 	const WHITE = '#ffffff';
+	const INHERIT = 'inherit';
 
 	public static function add_to( Widget_Definition $definition ): void {
 		foreach ( self::get_defaults() as $part => $style ) {
@@ -114,7 +116,10 @@ class Card_Styles {
 				'gap' => self::px( 12 ),
 				'flex' => Flex_Prop_Type::generate( [ 'flexGrow' => Number_Prop_Type::generate( 1 ) ] ),
 			] ),
+			// These inherit from `body`, which the cover layout and the "Text color" quick edit set, over the site's own heading
+			// and paragraph colors.
 			'label' => self::style( [
+				'color' => Color_Prop_Type::generate( self::INHERIT ),
 				'font-weight' => self::string( '600' ),
 				'font-size' => self::px( 12 ),
 				'letter-spacing' => self::size( 0.08, 'em' ),
@@ -123,11 +128,13 @@ class Card_Styles {
 				'opacity' => self::percent( 70 ),
 			] ),
 			'title' => self::style( [
+				'color' => Color_Prop_Type::generate( self::INHERIT ),
 				'font-weight' => self::string( '700' ),
 				'font-size' => self::px( 22 ),
 				'line-height' => self::custom_size( '1.3' ),
 			] ),
 			'text' => self::style( [
+				'color' => Color_Prop_Type::generate( self::INHERIT ),
 				'font-size' => self::px( 16 ),
 				'line-height' => self::custom_size( '1.6' ),
 				'opacity' => self::percent( 80 ),
@@ -258,8 +265,7 @@ class Card_Styles {
 				'min-height' => self::px( self::COVER_HEIGHT_PX ),
 				'border-width' => self::px( 0 ),
 				'justify-content' => self::string( 'flex-end' ),
-				// Keeps the white text readable when the image is removed.
-				'background' => self::background( self::DARK ),
+				'background' => self::cover_backdrop(),
 			] ) )
 			->style( 'media', self::style( array_merge( self::fill_parent_props(), [
 				'height' => self::percent( 100 ),
@@ -353,7 +359,7 @@ class Card_Styles {
 				Preset_Option::make( 'plain' )
 					->label( __( 'Plain', 'elementor' ) )
 					->style( 'root', self::borderless( [ 'background' => self::background( 'transparent' ) ] ) )
-					->style( 'media', self::style( [ 'border-radius' => self::custom_size( 'inherit' ) ] ) ),
+					->style( 'media', self::style( [ 'border-radius' => self::custom_size( self::INHERIT ) ] ) ),
 				Preset_Option::make( 'raised' )
 					->label( __( 'Raised', 'elementor' ) )
 					->style( 'root', self::borderless( [ 'box-shadow' => self::raised_shadow() ] ) ),
@@ -375,6 +381,19 @@ class Card_Styles {
 				'blur' => self::px( 32 ),
 				'spread' => self::px( 0 ),
 				'color' => Color_Prop_Type::generate( 'rgba(15,23,42,0.14)' ),
+			] ),
+		] );
+	}
+
+	/**
+	 * Keeps the white text readable when the image is removed. The color is an overlay too, because the Look options
+	 * replace the root's background color and leave its overlays.
+	 */
+	private static function cover_backdrop(): array {
+		return Background_Prop_Type::generate( [
+			'color' => Color_Prop_Type::generate( self::DARK ),
+			'background-overlay' => Background_Overlay_Prop_Type::generate( [
+				Background_Color_Overlay_Prop_Type::generate( [ 'color' => Color_Prop_Type::generate( self::DARK ) ] ),
 			] ),
 		] );
 	}
@@ -417,7 +436,7 @@ class Card_Styles {
 	private static function hovered_variant( array $transform_function ): Style_Variant {
 		return Style_Variant::make()
 			->set_breakpoint( self::DESKTOP )
-			->set_state( Style_States::HOVERED )
+			->set_state( Style_States::ROOT_HOVERED )
 			->add_prop( 'transform', Transform_Prop_Type::generate( [
 				'transform-functions' => Transform_Functions_Prop_Type::generate( [ $transform_function ] ),
 			] ) );

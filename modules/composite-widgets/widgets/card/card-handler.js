@@ -2,7 +2,7 @@ import { registerBySelector } from '@elementor/frontend-handlers';
 
 const CARD_SELECTOR = '[data-e-handler="elementor/card"]';
 const PART_CLASS_PREFIX = 'e-w-elementor_card__';
-const HOVERED_CLASS = 'e--hovered';
+const ROOT_HOVERED_CLASS = 'e--root-hovered';
 const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, summary, iframe, video, audio, [role="button"], [tabindex], [contenteditable]';
 
 const EASING = 'cubic-bezier(.2, .7, .3, 1)';
@@ -22,7 +22,10 @@ const FOCUS_STYLES = { outline: '2px solid #375efb', outlineOffset: '3px' };
 
 const hasSelectedText = ( { ownerDocument } ) => Boolean( ownerDocument.defaultView.getSelection()?.toString() );
 
-const getPart = ( card, part ) => card.querySelector( `.${ PART_CLASS_PREFIX }${ part }` );
+// A slot can hold another card, whose parts have the same classes.
+const getOwnPart = ( card, part ) =>
+	[ ...card.querySelectorAll( `.${ PART_CLASS_PREFIX }${ part }` ) ]
+		.find( ( element ) => element.closest( CARD_SELECTOR ) === card );
 
 const getSpeedMs = ( speed ) => {
 	const { size, unit } = speed ?? {};
@@ -50,65 +53,13 @@ const setInlineStyles = ( element, styles ) => {
 };
 
 /**
- * An empty container still takes the gap around it.
- *
- * @param {HTMLElement} card
- */
-const hideEmptyContainers = ( card ) => {
-	const isEmpty = ( container ) => [ ...container.children ].every( ( child ) => 'none' === child.style.display );
-
-	const restores = [];
-
-	// `actions` comes last: it is empty once the slot inside it is hidden and the button is gone.
-	[ 'extra', 'extra_actions', 'actions' ].forEach( ( part ) => {
-		const container = getPart( card, part );
-
-		if ( container && isEmpty( container ) ) {
-			restores.push( setInlineStyles( container, { display: 'none' } ) );
-		}
-	} );
-
-	return () => restores.forEach( ( restore ) => restore() );
-};
-
-/**
- * In the editor, an empty slot next to the button has no width, so there is nowhere to drop an element. It fills the
- * rest of the row until it gets one.
- *
- * @param {HTMLElement} card
- */
-const widenEmptySlot = ( card ) => {
-	let restore = () => {};
-
-	const update = () => {
-		restore();
-
-		const placeholder = getPart( card, 'extra_actions' )?.querySelector( ':scope > .elementor-empty-view' );
-
-		restore = placeholder
-			? setInlineStyles( placeholder.parentElement, { flexGrow: '1', minWidth: '80px' } )
-			: () => {};
-	};
-
-	const observer = new MutationObserver( update );
-
-	observer.observe( card, { childList: true, subtree: true } );
-	update();
-
-	return () => {
-		observer.disconnect();
-		restore();
-	};
-};
-
-/**
  * The title holds the card's link: a click anywhere else on the card is passed on to it.
  *
  * @param {HTMLElement} card
  * @param {AbortSignal} signal
  */
 const followTitleLink = ( card, signal ) => {
-	const link = getPart( card, 'title' )?.querySelector( 'a, button' );
+	const link = getOwnPart( card, 'title' )?.querySelector( 'a, button' );
 
 	if ( ! link ) {
 		return () => {};
@@ -174,68 +125,26 @@ const applyTransition = ( element, speedMs ) => setInlineStyles( element, {
 } );
 
 /**
- * The hovered look replaces a transform the user gave the part. This returns both combined, or null when the part has
- * no transform of its own.
+ * The look of the hovered part is in the card's styles, as the `e--root-hovered` state. The part is looked up on every
+ * toggle, because the editor can render it again while the card stays.
  *
- * @param {HTMLElement} part
+ * @param {HTMLElement} card
+ * @param {Function}    getMovedPart
+ * @param {number}      speedMs
+ * @param {AbortSignal} signal
  */
-const getCombinedTransform = ( part ) => {
-	const ownTransform = window.getComputedStyle( part ).transform;
-
-	if ( ! ownTransform || 'none' === ownTransform ) {
-		return null;
-	}
-
-	const restoreTransition = setInlineStyles( part, { transition: 'none' } );
-
-	part.classList.add( HOVERED_CLASS );
-
-	const hoveredTransform = window.getComputedStyle( part ).transform;
-
-	part.classList.remove( HOVERED_CLASS );
-
-	// Reading a style applies the change above while there is still no transition.
-	window.getComputedStyle( part ).transform; // eslint-disable-line no-unused-expressions
-	restoreTransition();
-
-	return `${ hoveredTransform } ${ ownTransform }`;
-};
-
-/**
- * The look of the hovered part is in the card's styles, as the `e--hovered` state.
- *
- * @param {HTMLElement}      card
- * @param {HTMLElement|null} movedPart
- * @param {number}           speedMs
- * @param {AbortSignal}      signal
- */
-const toggleHoveredState = ( card, movedPart, speedMs, signal ) => {
-	if ( ! movedPart ) {
-		return () => {};
-	}
-
-	const combinedTransform = getCombinedTransform( movedPart );
-	const restoreTransition = applyTransition( movedPart, speedMs );
-	let restoreTransform = () => {};
-
-	const leave = () => {
-		movedPart.classList.remove( HOVERED_CLASS );
-		restoreTransform();
-	};
+const toggleHoveredState = ( card, getMovedPart, speedMs, signal ) => {
+	const setHovered = ( isHovered ) => getMovedPart()?.classList.toggle( ROOT_HOVERED_CLASS, isHovered );
+	const movedPart = getMovedPart();
+	const restoreTransition = movedPart ? applyTransition( movedPart, speedMs ) : () => {};
 
 	onHover( card, signal, {
-		enter: () => {
-			movedPart.classList.add( HOVERED_CLASS );
-
-			if ( combinedTransform ) {
-				restoreTransform = setInlineStyles( movedPart, { transform: combinedTransform } );
-			}
-		},
-		leave,
+		enter: () => setHovered( true ),
+		leave: () => setHovered( false ),
 	} );
 
 	return () => {
-		leave();
+		setHovered( false );
 		restoreTransition();
 	};
 };
@@ -290,8 +199,8 @@ const tilt = ( card, speedMs, signal ) => {
  * @param {AbortSignal} signal
  */
 const revealText = ( card, speedMs, signal ) => {
-	const body = getPart( card, 'body' );
-	const media = getPart( card, 'media' );
+	const body = getOwnPart( card, 'body' );
+	const media = getOwnPart( card, 'media' );
 	const isCover = media && 'absolute' === window.getComputedStyle( media ).position;
 
 	if ( ! body || ! isCover || ! matches( '(hover: hover)' ) ) {
@@ -299,7 +208,7 @@ const revealText = ( card, speedMs, signal ) => {
 	}
 
 	const parts = [ 'text', 'extra', 'actions' ]
-		.map( ( part ) => getPart( card, part ) )
+		.map( ( part ) => getOwnPart( card, part ) )
 		.filter( ( part ) => part?.offsetHeight );
 	const gap = parseFloat( window.getComputedStyle( body ).rowGap ) || 0;
 	const closedStyles = { height: '0px', marginTop: `${ -gap }px`, opacity: '0', overflow: 'hidden' };
@@ -381,10 +290,10 @@ const revealText = ( card, speedMs, signal ) => {
 const applyHoverEffect = ( card, effect, speedMs, signal ) => {
 	switch ( effect ) {
 		case 'lift':
-			return toggleHoveredState( card, card, speedMs, signal );
+			return toggleHoveredState( card, () => card, speedMs, signal );
 
 		case 'zoom':
-			return toggleHoveredState( card, getPart( card, 'image' ), speedMs, signal );
+			return toggleHoveredState( card, () => getOwnPart( card, 'image' ), speedMs, signal );
 
 		case 'tilt':
 			return tilt( card, speedMs, signal );
@@ -441,10 +350,8 @@ registerBySelector( {
 		const isEditor = isEditMode();
 		const cleanups = [];
 
-		if ( isEditor ) {
-			cleanups.push( widenEmptySlot( card ) );
-		} else {
-			cleanups.push( hideEmptyContainers( card ), followTitleLink( card, signal ) );
+		if ( ! isEditor ) {
+			cleanups.push( followTitleLink( card, signal ) );
 		}
 
 		// In the editor only the effects that hide nothing and stay still under the pointer run.

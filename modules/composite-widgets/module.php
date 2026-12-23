@@ -133,6 +133,7 @@ class Module extends BaseModule {
 		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
 		( new Widget_Render_Settings( $this->get_core_widgets() ) )->register_hooks();
 		( new Widget_Scripts( $this->get_core_widgets() ) )->register_hooks();
+		( new Empty_Slots() )->register_hooks();
 
 		add_filter(
 			Schema_Resolver::WIDGET_CONFIG_SCHEMA_FILTER,

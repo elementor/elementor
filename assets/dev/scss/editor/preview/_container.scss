@@ -343,6 +343,12 @@
 		min-height: 0;
 		min-width: 0;
 	}
+
+	// Next to the card's button an empty slot has no width, so there is nowhere to drop an element.
+	&.e-w-elementor_card__extra_actions:has( > .elementor-empty-view ) {
+		flex-grow: 1;
+		min-width: 80px;
+	}
 }
 
 .e-grid-base {

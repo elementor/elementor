@@ -31,8 +31,8 @@ export type ClassState =
 			value: 'e--expanded';
 	  }
 	| {
-			name: 'hovered';
-			value: 'e--hovered';
+			name: 'root-hovered';
+			value: 'e--root-hovered';
 	  };
 
 export type StyleDefinitionAdditionalPseudoState = 'focus-visible';

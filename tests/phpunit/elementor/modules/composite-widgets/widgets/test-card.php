@@ -92,6 +92,32 @@ class Test_Card extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_styles__the_cover_backdrop_stays_dark_with_every_look() {
+		// Arrange.
+		$fields = array_merge( ...array_column( $this->get_registered_definition()['style']['sections'], 'fields' ) );
+		$options = array_column( array_column( $fields, 'options', 'id' )['look'], 'styles', 'id' );
+		$cover = array_column( array_column( $fields, 'options', 'id' )['layout'], 'styles', 'id' )['cover'];
+
+		// Act.
+		$cover_css = $this->render_style( 'root', $cover['root'] );
+		$look_css = implode( '', array_map( fn ( $styles ) => isset( $styles['root'] ) ? $this->render_style( 'root', $styles['root'] ) : '', $options ) );
+
+		// Assert: the looks replace the background color, so the dark image is what stays.
+		$this->assertStringContainsString( 'background-image:linear-gradient(#111827, #111827)', $cover_css );
+		$this->assertStringContainsString( 'background-color:', $look_css );
+		$this->assertStringNotContainsString( 'background-image', $look_css );
+	}
+
+	public function test_styles__the_text_parts_follow_the_body_color() {
+		// Arrange.
+		$defaults = $this->get_registered_definition()['style']['defaults'];
+
+		// Act & Assert.
+		foreach ( [ 'label', 'title', 'text' ] as $part ) {
+			$this->assertStringContainsString( 'color:inherit', $this->render_style( $part, $defaults[ $part ] ) );
+		}
+	}
+
 	/**
 	 * @dataProvider hovered_part_provider
 	 */
@@ -100,17 +126,11 @@ class Test_Card extends Elementor_Test_Base {
 		$style = $this->get_registered_definition()['style']['defaults'][ $part ];
 
 		// Act.
-		$css = Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( [
-			[
-				'id' => $part,
-				'type' => 'class',
-				'variants' => $style['variants'],
-			],
-		] );
+		$css = $this->render_style( $part, $style );
 
 		// Assert.
 		$this->assertStringContainsString( 'transition:all 400ms;', $css );
-		$this->assertStringContainsString( ".{$part}." . Style_States::HOVERED . "{transform:{$expected_transform}", $css );
+		$this->assertStringContainsString( ".{$part}." . Style_States::ROOT_HOVERED . "{transform:{$expected_transform}", $css );
 	}
 
 	public function hovered_part_provider(): array {
@@ -132,6 +152,16 @@ class Test_Card extends Elementor_Test_Base {
 		preg_match( '/data-e-settings="([^"]*)"/', $html, $matches );
 
 		return json_decode( html_entity_decode( $matches[1] ?? '' ), true ) ?? [];
+	}
+
+	private function render_style( string $part, array $style ): string {
+		return Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( [
+			[
+				'id' => $part,
+				'type' => 'class',
+				'variants' => $style['variants'],
+			],
+		] );
 	}
 
 	private function render( array $element_data ): string {

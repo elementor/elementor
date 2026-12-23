@@ -97,6 +97,23 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await expect( root.locator( `.${ CLASS_PREFIX }__media` ) ).toHaveCSS( 'position', 'absolute' );
 	} );
 
+	test( 'An empty slot is a drop area in the editor and is left out of the live page', async () => {
+		// Arrange
+		const rootId = await insertCard();
+		const slot = editor.getPreviewFrame().locator( editor.getWidgetSelector( rootId ) ).locator( `.${ CLASS_PREFIX }__extra_actions` );
+
+		// Assert
+		await expect( slot ).toHaveCSS( 'min-width', '80px' );
+
+		// Act
+		await editor.publishAndViewPage();
+
+		// Assert
+		await expect( getLivePart( 'button' ) ).toBeVisible();
+		await expect( getLivePart( 'extra' ) ).toHaveCount( 0 );
+		await expect( getLivePart( 'extra_actions' ) ).toHaveCount( 0 );
+	} );
+
 	test( 'On the live page the image zooms on hover and a click on the card follows its link', async () => {
 		// Arrange
 		await insertCard();

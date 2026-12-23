@@ -15,7 +15,7 @@ describe( 'state-utils', () => {
 		expect( selector ).toBe( '.menu-item.e--current' );
 	} );
 
-	it.each( [ 'e--current-ancestor', 'e--expanded', 'e--hovered' ] as const )(
+	it.each( [ 'e--current-ancestor', 'e--expanded', 'e--root-hovered' ] as const )(
 		'should treat %s as a class state',
 		( state ) => {
 			// Act & Assert
