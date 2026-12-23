@@ -18,18 +18,20 @@ import { BUILD_DIR } from './shared/paths.mjs';
  * `WordPress.WP.I18n` sniff that `ruleset.xml` already configures with the same text domain, and the
  * test environment setup script had been skipping it for years to avoid its warnings.
  */
-export async function buildAll() {
+export async function buildAll( { minifiedOnly = false } = {} ) {
 	await buildStyles( {} );
-	await buildScripts( { targets: [ 'base', 'frontend' ], watch: false, devOnly: false, clean: true } );
-	await buildPackages( {} );
+	await buildScripts( { targets: [ 'base', 'frontend' ], watch: false, devOnly: false, prodOnly: minifiedOnly, clean: true } );
+	await buildPackages( { prodOnly: minifiedOnly } );
 
 	ensureFontAwesome7Catalog();
-	assemblePlugin();
+	assemblePlugin( { minifiedOnly } );
 	verifyFontAwesome7Catalog( BUILD_DIR );
 }
 
 if ( import.meta.url === pathToFileURL( process.argv[ 1 ] ).href ) {
-	buildAll().catch( ( error ) => {
+	const minifiedOnly = process.argv.includes( '--minified-only' ) || 'true' === process.env.ELEMENTOR_MINIFIED_ONLY;
+
+	buildAll( { minifiedOnly } ).catch( ( error ) => {
 		console.error( error );
 		process.exit( 1 );
 	} );
