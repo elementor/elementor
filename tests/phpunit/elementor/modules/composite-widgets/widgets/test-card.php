@@ -24,7 +24,7 @@ class Test_Card extends Elementor_Test_Base {
 		$definition = $this->get_registered_definition();
 
 		// Assert.
-		$this->assertSame( [ 'Content', 'Link', 'Motion' ], array_column( $definition['general'], 'section' ) );
+		$this->assertSame( [ 'Content', 'Card link', 'Motion' ], array_column( $definition['general'], 'section' ) );
 		$this->assertSame( [ 'Layout', 'Look' ], array_column( $definition['style']['sections'], 'section' ) );
 		$this->assertSame(
 			[ 'layout', 'ratio', 'align', 'spacing', 'look' ],
@@ -51,6 +51,7 @@ class Test_Card extends Elementor_Test_Base {
 		$this->assertStringContainsString( self::CLASS_PREFIX . '__root', $html );
 		$this->assertStringContainsString( 'Add a short title here', $html );
 		$this->assertStringContainsString( 'Learn more', $html );
+		$this->assertStringContainsString( 'href="' . Card::DEFAULT_LINK . '"', $html );
 		$this->assertStringNotContainsString( '--layout--', $html );
 		$this->assertStringContainsString( 'data-e-handler="' . Card::ID . '"', html_entity_decode( $html ) );
 		$this->assertEquals(

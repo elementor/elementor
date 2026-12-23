@@ -49,11 +49,10 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await editor.page.getByRole( 'option', { name: option } ).click();
 	};
 
-	const setCardLink = async ( url: string ): Promise<void> => {
-		const field = getField( 'Card link' );
+	const getLinkInput = (): Locator => editor.page.getByPlaceholder( 'Type or paste your URL' );
 
-		await field.getByRole( 'button' ).first().click();
-		await field.getByPlaceholder( 'Type or paste your URL' ).fill( url );
+	const setCardLink = async ( url: string ): Promise<void> => {
+		await getLinkInput().fill( url );
 	};
 
 	const getLivePart = ( part: string ): Locator => editor.page.locator( `.${ CLASS_PREFIX }__${ part }` );
@@ -79,9 +78,12 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await editor.v4Panel.openTab( 'general' );
 
 		// Assert
-		for ( const label of [ 'Image', 'Label', 'Title', 'Text', 'Button', 'Card link', 'Hover effect', 'Speed', 'Entrance on scroll' ] ) {
+		for ( const label of [ 'Image', 'Label', 'Title', 'Text', 'Button', 'Link', 'Hover effect', 'Speed', 'Entrance on scroll' ] ) {
 			await expect( getField( label ) ).toBeVisible();
 		}
+
+		await expect( editor.page.getByRole( 'button', { name: 'Card link section' } ) ).toBeVisible();
+		await expect( getLinkInput() ).toHaveValue( '#' );
 	} );
 
 	test( 'The cover layout puts the text over the image', async () => {

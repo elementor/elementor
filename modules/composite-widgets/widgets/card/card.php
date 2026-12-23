@@ -8,8 +8,10 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Loader\Frontend_Assets_Loader;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
@@ -28,6 +30,7 @@ class Card implements Has_Frontend_Handlers {
 	const KEYWORDS = [ 'card', 'box', 'image', 'teaser', 'blog', 'product', 'service', 'feature', 'team', 'link' ];
 	const SCRIPT_HANDLE = 'elementor-card-handler';
 
+	const DEFAULT_LINK = '#';
 	const DEFAULT_SPEED_SECONDS = 0.4;
 
 	const HOVER_NONE = 'none';
@@ -90,6 +93,9 @@ class Card implements Has_Frontend_Handlers {
 						self::widget( 'e-heading', 'title', __( 'Title', 'elementor' ), [
 							'tag' => String_Prop_Type::generate( 'h3' ),
 							'title' => Escaped_Html_Prop_Type::generate( __( 'Add a short title here', 'elementor' ) ),
+							'link' => Link_Prop_Type::generate( [
+								'destination' => Url_Prop_Type::generate( self::DEFAULT_LINK ),
+							] ),
 						] ),
 						self::widget( 'e-paragraph', 'text', __( 'Text', 'elementor' ), [
 							'paragraph' => Escaped_Html_Prop_Type::generate( __( 'Use this space to say what this is about and why it is worth a click.', 'elementor' ) ),
@@ -150,9 +156,9 @@ class Card implements Has_Frontend_Handlers {
 				],
 			],
 			[
-				'section' => __( 'Link', 'elementor' ),
+				'section' => __( 'Card link', 'elementor' ),
 				'fields' => [
-					self::part_field( __( 'Card link', 'elementor' ), 'title', 'link' ),
+					self::part_field( __( 'Link', 'elementor' ), 'title', 'link' ),
 				],
 			],
 			[
