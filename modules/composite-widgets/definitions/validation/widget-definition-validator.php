@@ -16,6 +16,7 @@ class Widget_Definition_Validator {
 	private Fields_Rules $fields_rules;
 	private Style_Preset_Rules $style_preset_rules;
 	private Settings_Rules $settings_rules;
+	private Initial_States_Rules $initial_states_rules;
 	private Template_Interactions $template_interactions;
 
 	public static function make( ?Core_Widgets $core_widgets = null ): self {
@@ -28,6 +29,7 @@ class Widget_Definition_Validator {
 			new Fields_Rules(),
 			new Style_Preset_Rules( $variable_references, $style_props_rules, new Widget_Style_Rules( $style_props_rules ) ),
 			new Settings_Rules( $core_widgets ?? Core_Widgets::make() ),
+			new Initial_States_Rules(),
 			Template_Interactions::make()
 		);
 	}
@@ -38,6 +40,7 @@ class Widget_Definition_Validator {
 		Fields_Rules $fields_rules,
 		Style_Preset_Rules $style_preset_rules,
 		Settings_Rules $settings_rules,
+		Initial_States_Rules $initial_states_rules,
 		Template_Interactions $template_interactions
 	) {
 		$this->shape_rules = $shape_rules;
@@ -45,6 +48,7 @@ class Widget_Definition_Validator {
 		$this->fields_rules = $fields_rules;
 		$this->style_preset_rules = $style_preset_rules;
 		$this->settings_rules = $settings_rules;
+		$this->initial_states_rules = $initial_states_rules;
 		$this->template_interactions = $template_interactions;
 	}
 
@@ -67,6 +71,7 @@ class Widget_Definition_Validator {
 		$parts = $this->template_rules->validate( $definition, $errors );
 		$setting_keys = $this->settings_rules->validate( $definition, $errors );
 
+		$this->initial_states_rules->validate( $definition, $setting_keys, $errors );
 		$this->fields_rules->validate( $definition, $parts, $errors, $setting_keys );
 		$this->style_preset_rules->validate( $definition, $parts, $errors );
 
