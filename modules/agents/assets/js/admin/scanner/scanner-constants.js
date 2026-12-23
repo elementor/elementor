@@ -175,7 +175,7 @@ export const SCANNER_COLORS = {
 	scoreHistoryGuide: 'rgba(0, 0, 0, 0.12)',
 	scoreHistoryGrid: 'rgba(0, 0, 0, 0.04)',
 	scoreHistoryAxisText: '#69727d',
-	scoreHistoryTooltipShadow: 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12))',
+	scoreHistoryTooltipShadow: 'drop-shadow(0px 4px 12px rgba(0, 0, 0, 0.14))',
 };
 
 export const SCORE_HISTORY_RANGE_1M = '1m';
@@ -215,13 +215,22 @@ export const SCORE_HISTORY_CHART = {
 	pointDotRadius: 2,
 	hoverDotRadius: 3.25,
 	hoverDotStroke: 1.5,
-	tooltipGap: 3,
+	tooltipGap: 4,
 	tooltipArrowWidth: 8,
 	tooltipArrowHeight: 16,
-	tooltipWidth: 109,
+	tooltipArrowMarginTop: 20,
+	tooltipMinWidth: 148,
 	tooltipScansWidth: 112,
 	tooltipStatusSlot: 24,
 	tooltipStatusDot: 10,
+	tooltipStatusSwatchOffsetTop: 6,
+	tooltipStatusDotGap: 4,
+	tooltipScansCollapsedVisibleCount: 4,
+	tooltipScansToggleMinCount: 5,
+	tooltipScansRowGap: 3,
+	tooltipScansRowHeight: 20,
+	tooltipScansExpandedScrollMaxHeight: 200,
+	tooltipScansScrollFadeHeight: 26,
 };
 
 export const DOT_FIELD = {
@@ -271,6 +280,8 @@ export const STAGE_COMING_SOON_FILL = 'action.disabled';
 
 export const SCANNER_LAYOUT = {
 	pageGap: 32,
+	mainSectionGap: 48,
+	fixesShowAllGap: 8,
 	summaryBlockBottomSpace: 48,
 	progressCardWidth: 450,
 	progressTrackWash: 0.6,

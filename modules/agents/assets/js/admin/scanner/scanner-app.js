@@ -11,7 +11,7 @@ import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
-import { BetaChip } from '../components/beta-chip';
+import { AgentReadyPageContainer } from '../components/agent-ready-page-container';
 import { ActivateBanner } from './components/activate-banner';
 import { ErrorReportCard } from './components/error-report-card';
 import { FirstRunView } from './components/first-run-view';
@@ -57,10 +57,7 @@ const ScannerShell = ( { children, hideOverline, fillViewport } ) => (
 	>
 		<Stack gap={ hideOverline ? 0 : `${ SCANNER_LAYOUT.pageGap }px` } width="100%" flex={ fillViewport ? 1 : undefined } minHeight={ fillViewport ? '100%' : undefined }>
 			{ ! hideOverline && (
-				<Box>
-					<Typography component="h2" m={ 0 } sx={ VISUALLY_HIDDEN_SX }>{ __( 'Agent Ready', 'elementor' ) }</Typography>
-					<BetaChip />
-				</Box>
+				<Typography component="h2" m={ 0 } sx={ VISUALLY_HIDDEN_SX }>{ __( 'Agent Ready', 'elementor' ) }</Typography>
 			) }
 			{ children }
 		</Stack>
@@ -104,10 +101,12 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 	);
 
 	const renderReport = ( { withBanner } ) => (
-		<>
-			<ScoreSummaryBlock banner={ withBanner ? renderActivateBanner() : null }>{ renderScoreRow() }</ScoreSummaryBlock>
-			{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } isStore={ isStore } /> }
-			{ flow.actionError && <Alert severity="error">{ flow.actionError }</Alert> }
+		<Stack gap={ `${ SCANNER_LAYOUT.mainSectionGap }px` }>
+			<Stack gap={ `${ SCANNER_LAYOUT.pageGap }px` }>
+				<ScoreSummaryBlock banner={ withBanner ? renderActivateBanner() : null }>{ renderScoreRow() }</ScoreSummaryBlock>
+				{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } isStore={ isStore } /> }
+				{ flow.actionError && <Alert severity="error">{ flow.actionError }</Alert> }
+			</Stack>
 			<FixesSection
 				checks={ flow.visibleChecks }
 				flow={ flow }
@@ -123,7 +122,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 				isRescanDisabled={ Boolean( flow.retryAt && Date.parse( flow.retryAt ) > Date.now() ) }
 			/>
 			<PassingTable checks={ scan?.passingChecks ?? [] } />
-		</>
+		</Stack>
 	);
 
 	if ( SCANNER_STATE_FIRST_RUN === view ) {
@@ -246,8 +245,8 @@ const ScannerScreen = ( {
 	const isFirstRun = SCANNER_STATE_FIRST_RUN === flow.view;
 	const isScanProgress = SCANNER_STATE_PROGRESS === flow.view || SCANNER_STATE_ERROR_PROGRESS === flow.view;
 
-	return (
-		<ScannerShell hideOverline={ isFirstRun || isScanProgress } fillViewport={ isScanProgress }>
+	const pageContent = (
+		<>
 			<ScannerView
 				flow={ flow }
 				siteDomain={ siteDomain }
@@ -257,6 +256,12 @@ const ScannerScreen = ( {
 				scoreHistoryEnabled={ scoreHistoryEnabled }
 			/>
 			<FixDialogs flow={ flow } />
+		</>
+	);
+
+	return (
+		<ScannerShell hideOverline={ isFirstRun || isScanProgress } fillViewport={ isScanProgress }>
+			{ isScanProgress ? pageContent : <AgentReadyPageContainer>{ pageContent }</AgentReadyPageContainer> }
 		</ScannerShell>
 	);
 };

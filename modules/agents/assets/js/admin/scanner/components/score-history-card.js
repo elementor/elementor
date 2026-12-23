@@ -21,9 +21,8 @@ import {
 	SCORE_HISTORY_RANGE_MONTHS,
 	SCORE_HISTORY_RANGES,
 } from '../scanner-constants';
-import { AgentReadyStarIcon } from './agent-ready-star-icon';
+import { ScoreHistoryEmptyIllustration } from './score-history-empty-illustration';
 import { groupScansByDay, ScoreHistoryChart } from './score-history-chart';
-import { scannerButtonSx } from './scanner-button-sx';
 
 const RANGE_LABELS = {
 	[ SCORE_HISTORY_RANGE_1M ]: __( '1M', 'elementor' ),
@@ -64,7 +63,7 @@ export const filterHistoryByRange = ( history, range, now = Date.now() ) => {
 
 const ScoreHistoryEmptyState = ( { onRescan, isRescanDisabled } ) => (
 	<Stack alignItems="center" justifyContent="center" spacing={ 2 } py={ 6 } px={ 3 } textAlign="center">
-		<AgentReadyStarIcon sx={ { color: SCANNER_COLORS.accent, fontSize: 40, width: 40, height: 40 } } />
+		<ScoreHistoryEmptyIllustration />
 		<Stack spacing={ 0.5 } maxWidth={ 420 }>
 			<Typography variant="h6" component="h3" color="text.primary">
 				{ __( 'Your starting point is set', 'elementor' ) }
@@ -76,10 +75,9 @@ const ScoreHistoryEmptyState = ( { onRescan, isRescanDisabled } ) => (
 		{ onRescan && (
 			<Button
 				variant="contained"
-				color="secondary"
+				color="primary"
 				onClick={ () => onRescan( { targetName: TARGET_NAME_RESCAN, targetLocation: TARGET_LOCATION_SCORE_HISTORY } ) }
 				disabled={ isRescanDisabled }
-				sx={ scannerButtonSx.accent }
 			>
 				{ __( 'Rescan site', 'elementor' ) }
 			</Button>

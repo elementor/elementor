@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Box from '@elementor/ui/Box';
+import Button from '@elementor/ui/Button';
 import Typography from '@elementor/ui/Typography';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
@@ -119,22 +120,83 @@ const scoreToY = ( score ) => {
 	return yBottom - ( ( score / READINESS_SCORE_MAX ) * ( yBottom - yTop ) );
 };
 
+const TOOLTIP_LIST_BORDER = 'rgba(0, 0, 0, 0.08)';
+const TOOLTIP_SCROLL_THUMB = 'rgba(0, 0, 0, 0.18)';
+const TOOLTIP_SCROLL_THUMB_HOVER = 'rgba(0, 0, 0, 0.32)';
+
+const getScansNewestFirst = ( scans ) => [ ...scans ].sort(
+	( left, right ) => Date.parse( right.scannedAt ) - Date.parse( left.scannedAt ),
+);
+
+const useScrollListFade = ( isExpanded, visibleScanCount ) => {
+	const listRef = useRef( null );
+	const [ showFade, setShowFade ] = useState( false );
+
+	const updateScrollFade = useCallback( () => {
+		const list = listRef.current;
+
+		if ( ! list || ! isExpanded ) {
+			setShowFade( false );
+			return;
+		}
+
+		const overflows = list.scrollHeight > list.clientHeight + 2;
+		const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+
+		setShowFade( overflows && ! atBottom );
+	}, [ isExpanded ] );
+
+	useLayoutEffect( () => {
+		updateScrollFade();
+	}, [ isExpanded, visibleScanCount, updateScrollFade ] );
+
+	return { listRef, showFade, updateScrollFade };
+};
+
 const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
+	const [ showAllScans, setShowAllScans ] = useState( false );
 	const {
 		tooltipGap,
 		tooltipArrowWidth,
 		tooltipArrowHeight,
-		tooltipWidth,
+		tooltipArrowMarginTop,
+		tooltipMinWidth,
 		tooltipStatusSlot,
 		tooltipStatusDot,
+		tooltipStatusSwatchOffsetTop,
+		tooltipStatusDotGap,
 		tooltipScansWidth,
+		tooltipScansCollapsedVisibleCount,
+		tooltipScansToggleMinCount,
+		tooltipScansRowGap,
+		tooltipScansExpandedScrollMaxHeight,
+		tooltipScansScrollFadeHeight,
 	} = SCORE_HISTORY_CHART;
 	const hasMultipleScans = point.scans.length > 1;
-	const width = hasMultipleScans ? tooltipWidth + tooltipScansWidth : tooltipWidth;
-	const isFlipped = point.x + tooltipGap + width > chartWidth;
+	const scansNewestFirst = getScansNewestFirst( point.scans );
+	const hasManyScans = point.scans.length >= tooltipScansToggleMinCount;
+	const isExpanded = hasManyScans && showAllScans;
+	const visibleScans = isExpanded || ! hasManyScans
+		? scansNewestFirst
+		: scansNewestFirst.slice( 0, tooltipScansCollapsedVisibleCount );
+	const { listRef, showFade, updateScrollFade } = useScrollListFade( isExpanded, visibleScans.length );
+	const estimatedTooltipWidth = hasMultipleScans ? tooltipMinWidth + tooltipScansWidth : tooltipMinWidth;
+	const isFlipped = point.x + tooltipGap + estimatedTooltipWidth > chartWidth;
 	const horizontalPosition = isFlipped
 		? { right: chartWidth - point.x + tooltipGap }
 		: { left: point.x + tooltipGap };
+	const singleScan = ! hasMultipleScans && point.scans[ 0 ];
+
+	useLayoutEffect( () => {
+		setShowAllScans( false );
+	}, [ point.scannedAt ] );
+
+	useLayoutEffect( () => {
+		if ( listRef.current ) {
+			listRef.current.scrollTop = 0;
+		}
+		updateScrollFade();
+	}, [ isExpanded, point.scannedAt, visibleScans.length, updateScrollFade ] );
 
 	return (
 		<Box
@@ -142,8 +204,8 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 			top={ point.y }
 			display="flex"
 			flexDirection={ isFlipped ? 'row-reverse' : 'row' }
-			alignItems="center"
-			minWidth={ tooltipWidth }
+			alignItems="flex-start"
+			minWidth={ tooltipMinWidth }
 			zIndex={ 2 }
 			sx={ {
 				...horizontalPosition,
@@ -158,65 +220,165 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 				height={ tooltipArrowHeight }
 				viewBox={ `0 0 ${ tooltipArrowWidth } ${ tooltipArrowHeight }` }
 				flexShrink={ 0 }
-				sx={ { display: 'block', transform: isFlipped ? 'scaleX(-1)' : 'none' } }
+				sx={ {
+					display: 'block',
+					mt: `${ tooltipArrowMarginTop }px`,
+					transform: isFlipped ? 'scaleX(-1)' : 'none',
+				} }
 			>
 				<path d={ `M0 ${ tooltipArrowHeight / 2 }L${ tooltipArrowWidth } 0V${ tooltipArrowHeight }Z` } fill="#fff" />
 			</Box>
 			<Box
-				flex={ 1 }
 				bgcolor="background.paper"
 				borderRadius="8px"
-				pt={ 2 }
-				pr={ 2 }
-				pb={ 1.5 }
+				pt={ 1.5 }
+				pr={ 1.75 }
+				pb={ 1.25 }
 				pl={ 1 }
-				display="flex"
-				alignItems="center"
-				gap={ 0.5 }
+				minWidth={ tooltipMinWidth }
+				sx={ { pointerEvents: 'auto' } }
 			>
-				<Box
-					width={ tooltipStatusSlot }
-					height={ tooltipStatusSlot }
-					display="flex"
-					alignItems="center"
-					justifyContent="center"
-					flexShrink={ 0 }
-				>
+				<Box display="flex" alignItems="flex-start" sx={ { gap: `${ tooltipStatusDotGap }px` } }>
 					<Box
-						width={ tooltipStatusDot }
-						height={ tooltipStatusDot }
-						borderRadius="50%"
-						bgcolor={ getScoreColor( point.score ) }
-					/>
-				</Box>
-				<Box>
-					<Typography variant="body2" color="text.tertiary" whiteSpace="nowrap">
-						{ hasMultipleScans
-							? sprintf(
-								/* Translators: 1: Short date, 2: Number of scans on that day. */
-								_n( '%1$s · %2$d scan', '%1$s · %2$d scans', point.scans.length, 'elementor' ),
-								formatShortDate( point.scannedAt ),
-								point.scans.length,
-							)
-							: formatShortDate( point.scannedAt ) }
-					</Typography>
-					<Typography variant="subtitle1" color="text.primary" whiteSpace="nowrap">
-						{ `${ Math.round( point.score ) } / ${ READINESS_SCORE_MAX }` }
-					</Typography>
-					{ hasMultipleScans && (
-						<Box mt={ 1 } pt={ 1 } borderTop={ 1 } borderColor="divider" minWidth={ tooltipScansWidth }>
-							{ [ ...point.scans ].reverse().map( ( scan ) => (
-								<Box key={ scan.scannedAt } display="flex" justifyContent="space-between" gap={ 2 }>
-									<Typography variant="caption" color="text.tertiary">
-										{ formatTime( scan.scannedAt ) }
-									</Typography>
-									<Typography variant="caption" color="text.secondary">
-										{ Math.round( scan.score ) }
-									</Typography>
+						width={ tooltipStatusSlot }
+						height={ tooltipStatusSlot }
+						display="flex"
+						alignItems="center"
+						justifyContent="center"
+						flexShrink={ 0 }
+						sx={ { mt: `${ tooltipStatusSwatchOffsetTop }px` } }
+					>
+						<Box
+							width={ tooltipStatusDot }
+							height={ tooltipStatusDot }
+							borderRadius="50%"
+							bgcolor={ getScoreColor( point.score ) }
+						/>
+					</Box>
+					<Box flex={ 1 } minWidth={ 0 }>
+						<Typography variant="body2" color="text.tertiary" whiteSpace="nowrap">
+							{ hasMultipleScans
+								? sprintf(
+									/* Translators: 1: Short date, 2: Number of scans on that day. */
+									_n( '%1$s · %2$d scan', '%1$s · %2$d scans', point.scans.length, 'elementor' ),
+									formatShortDate( point.scannedAt ),
+									point.scans.length,
+								)
+								: singleScan
+									? sprintf(
+										/* Translators: 1: Short date, 2: Scan time (HH:MM). */
+										__( '%1$s · Scan · %2$s', 'elementor' ),
+										formatShortDate( point.scannedAt ),
+										formatTime( singleScan.scannedAt ),
+									)
+									: formatShortDate( point.scannedAt ) }
+						</Typography>
+						<Typography
+							variant={ hasMultipleScans ? 'subtitle1' : 'body2' }
+							color="text.primary"
+							whiteSpace="nowrap"
+							sx={ hasMultipleScans
+								? { fontSize: 20, fontWeight: 600, lineHeight: '26px', letterSpacing: '0.15px', mt: 0.25 }
+								: undefined }
+						>
+							{ `${ Math.round( point.score ) } / ${ READINESS_SCORE_MAX }` }
+						</Typography>
+						{ hasMultipleScans && (
+							<Box mt={ 0.75 } pt={ 0.75 } minWidth={ tooltipScansWidth } sx={ { borderTop: `1px solid ${ TOOLTIP_LIST_BORDER }` } }>
+								<Box position="relative">
+									<Box
+										ref={ listRef }
+										tabIndex={ isExpanded ? 0 : undefined }
+										aria-label={ __( 'Scans for this day', 'elementor' ) }
+										display="flex"
+										flexDirection="column"
+										onScroll={ updateScrollFade }
+										sx={ {
+											gap: `${ tooltipScansRowGap }px`,
+											...( isExpanded && {
+												maxHeight: `${ tooltipScansExpandedScrollMaxHeight }px`,
+												overflowY: 'auto',
+												overscrollBehavior: 'contain',
+												pr: 1.25,
+												scrollbarWidth: 'thin',
+												scrollbarColor: `${ TOOLTIP_SCROLL_THUMB } transparent`,
+												'&::-webkit-scrollbar': { width: '5px' },
+												'&::-webkit-scrollbar-track': { background: 'transparent' },
+												'&::-webkit-scrollbar-thumb': {
+													background: TOOLTIP_SCROLL_THUMB,
+													borderRadius: '3px',
+												},
+												'&:hover::-webkit-scrollbar-thumb': { background: TOOLTIP_SCROLL_THUMB_HOVER },
+											} ),
+										} }
+									>
+										{ visibleScans.map( ( scan ) => (
+											<Box
+												key={ scan.scannedAt }
+												display="flex"
+												justifyContent="space-between"
+												gap={ 2.25 }
+												flexShrink={ 0 }
+												sx={ { fontVariantNumeric: 'tabular-nums' } }
+											>
+												<Typography variant="caption" color="text.tertiary" lineHeight="20px">
+													{ formatTime( scan.scannedAt ) }
+												</Typography>
+												<Typography variant="caption" color="text.secondary" lineHeight="20px">
+													{ Math.round( scan.score ) }
+												</Typography>
+											</Box>
+										) ) }
+									</Box>
+									{ isExpanded && showFade && (
+										<Box
+											position="absolute"
+											left={ 0 }
+											right={ 0.75 }
+											bottom={ 0 }
+											height={ tooltipScansScrollFadeHeight }
+											aria-hidden
+											sx={ {
+												background: 'linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.96))',
+												pointerEvents: 'none',
+											} }
+										/>
+									) }
 								</Box>
-							) ) }
-						</Box>
-					) }
+								{ hasManyScans && (
+									<Box mt={ 0.75 } pt={ 0.75 } sx={ { borderTop: `1px solid ${ TOOLTIP_LIST_BORDER }` } }>
+										<Button
+											variant="text"
+											color="inherit"
+											size="small"
+											aria-expanded={ isExpanded }
+											onClick={ () => setShowAllScans( ( current ) => ! current ) }
+											sx={ {
+												p: '2px 0',
+												minWidth: 0,
+												fontSize: 12,
+												fontWeight: 600,
+												lineHeight: '16px',
+												letterSpacing: '0.15px',
+												color: 'text.primary',
+												textDecoration: 'none',
+												justifyContent: 'flex-start',
+												'&:hover': { textDecoration: 'underline', background: 'transparent' },
+											} }
+										>
+											{ isExpanded
+												? __( 'Show less', 'elementor' )
+												: sprintf(
+													/* Translators: %d: Total number of scans on that day. */
+													__( 'Show all %d scans', 'elementor' ),
+													point.scans.length,
+												) }
+										</Button>
+									</Box>
+								) }
+							</Box>
+						) }
+					</Box>
 				</Box>
 			</Box>
 		</Box>
