@@ -96,9 +96,7 @@ CSS;
 		$result = $this->sanitizer->sanitize( $css );
 
 		// Assert.
-		$this->assertStringNotContainsString( '</style>', strtolower( $result ) );
-		$this->assertStringNotContainsString( '<script', strtolower( $result ) );
-		$this->assertStringContainsString( 'color: red;', $result );
+		$this->assertSame( '', $result );
 	}
 
 	public function test_sanitize__removes_behavior_and_moz_binding(): void {
@@ -148,6 +146,28 @@ CSS;
 		// Assert.
 		$this->assertSame( $encoded, $result );
 		$this->assertSame( $css, Utils::decode_string( $result ) );
+	}
+
+	public function test_sanitize_encoded__returns_null_for_unclosed_block(): void {
+		// Arrange.
+		$encoded = Utils::encode_string( '@media(--mobile) { font-size: 20px;' );
+
+		// Act.
+		$result = $this->sanitizer->sanitize_encoded( $encoded );
+
+		// Assert.
+		$this->assertNull( $result );
+	}
+
+	public function test_sanitize__keeps_braces_inside_strings(): void {
+		// Arrange.
+		$css = 'content: "{";';
+
+		// Act.
+		$result = $this->sanitizer->sanitize( $css );
+
+		// Assert.
+		$this->assertSame( $css, $result );
 	}
 
 	public function test_sanitize_encoded__returns_null_for_invalid_base64(): void {
