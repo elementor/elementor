@@ -848,8 +848,8 @@ class Test_Import extends Elementor_Test_Base {
 					$imported_term_slug = $imported_term['new_slug'];
 
 					$term = get_term( $imported_term_id );
-					$this->assertTrue( $term->taxonomy === $taxonomy_key );
-					$this->assertTrue( $term->slug === $imported_term_slug );
+					$this->assertSame( $taxonomy_key, $term->taxonomy );
+					$this->assertSame( $imported_term_slug, $term->slug );
 				}
 			}
 		}
