@@ -5,6 +5,7 @@ import { __privateRunCommandSync as runCommandSync } from '@elementor/editor-v1-
 import { applyV3CommonStyle } from './apply-v3-common-style';
 import { getV3ElementControls } from './build-v3-controls-schema';
 import { normalizeV3Props } from './normalize-v3-control-value';
+import { getV3WidgetTransformer } from './transformers/registry';
 import { RESPONSIVE_SUFFIXES, type V3Container, type V3ControlsMap, type V3StyleMap } from './types';
 
 const VALID_RESPONSIVE_SUFFIXES = new Set< string >( RESPONSIVE_SUFFIXES );
@@ -88,20 +89,41 @@ export const configureV3Element = ( opts: {
 		throw new Error( `No controls found for V3 element type: ${ elementType }` );
 	}
 
+	const transformer = getV3WidgetTransformer( elementType );
 	const warnings: string[] = [];
 
+	const transformPropsResult = transformer?.transformProps?.( propertiesToChange, controls ) ?? {
+		settings: {},
+		remainingProps: propertiesToChange,
+	};
+	if ( transformPropsResult.warnings?.length ) {
+		warnings.push( ...transformPropsResult.warnings );
+	}
+
+	const transformStyleResult = transformer?.transformStyle?.( style, controls ) ?? {
+		settings: {},
+		remainingStyle: style,
+	};
+	if ( transformStyleResult.warnings?.length ) {
+		warnings.push( ...transformStyleResult.warnings );
+	}
+
 	const { settings: normalizedPropSettings, warnings: propWarnings } = normalizeV3Props(
-		propertiesToChange,
+		transformPropsResult.remainingProps,
 		controls
 	);
 	warnings.push( ...propWarnings );
 
 	const baseExistingSettings = container.settings?.toJSON?.();
 	const existingSettings = resolveExistingSettingsForBreakpoint( baseExistingSettings, resolvedBreakpoint );
-	const { settings: rawCommonStyleSettings, warnings: styleWarnings } = applyV3CommonStyle( style, controls, {
-		elementType,
-		existingSettings,
-	} );
+	const { settings: rawCommonStyleSettings, warnings: styleWarnings } = applyV3CommonStyle(
+		transformStyleResult.remainingStyle,
+		controls,
+		{
+			elementType,
+			existingSettings,
+		}
+	);
 	warnings.push( ...styleWarnings );
 
 	const { settings: commonStyleSettings, warnings: breakpointWarnings } = scopeStyleSettingsToBreakpoint(
@@ -120,7 +142,12 @@ export const configureV3Element = ( opts: {
 	const mergedSettings = {
 		...normalizedPropSettings,
 		...commonStyleSettings,
+		...transformPropsResult.settings,
+		...transformStyleResult.settings,
 	};
+
+	const hasStyleUpdates =
+		Object.keys( commonStyleSettings ).length > 0 || Object.keys( transformStyleResult.settings ).length > 0;
 
 	if ( Object.keys( mergedSettings ).length > 0 ) {
 		updateElementSettings( {
@@ -129,8 +156,10 @@ export const configureV3Element = ( opts: {
 			withHistory: true,
 		} );
 		runCommandSync( 'document/save/set-is-modified', { status: true }, { internal: true } );
-		if ( Object.keys( commonStyleSettings ).length > 0 ) {
-			dispatchMcpStylesAppliedEvent( { styleValue: commonStyleSettings } );
+		if ( hasStyleUpdates ) {
+			dispatchMcpStylesAppliedEvent( {
+				styleValue: { ...commonStyleSettings, ...transformStyleResult.settings },
+			} );
 		}
 	}
 
