@@ -22,8 +22,12 @@ export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert 
 	};
 }
 
+export function preparePartForInsert( node: CompositeWidgetTemplateNode ): V1ElementData {
+	return lockPartsRecursive( cloneTemplateNode( node ) );
+}
+
 export function prepareRepeaterItemForInsert( prototype: CompositeWidgetTemplateNode ): V1ElementData {
-	return lockPartsRecursive( cloneTemplateNode( prototype ) );
+	return preparePartForInsert( prototype );
 }
 
 function cloneTemplateNode( node: CompositeWidgetTemplateNode ): V1ElementData {
