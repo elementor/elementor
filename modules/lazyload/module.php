@@ -25,7 +25,7 @@ class Module extends BaseModule {
 			return;
 		}
 
-		add_action( 'wp_head', function() {
+		add_action( 'wp_head', function(): void {
 			if ( ! $this->should_lazy_load_background_images() ) {
 				return;
 			}
@@ -51,7 +51,7 @@ class Module extends BaseModule {
 			<?php
 		} );
 
-		add_action( 'wp_footer', function() {
+		add_action( 'wp_footer', function(): void {
 			if ( ! $this->should_lazy_load_background_images() ) {
 				return;
 			}

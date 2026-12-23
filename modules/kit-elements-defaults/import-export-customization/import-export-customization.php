@@ -16,11 +16,11 @@ class Import_Export_Customization {
 	public function register() {
 		// Revert kit is working by default, using the site-settings runner.
 
-		add_action( 'elementor/import-export-customization/export-kit', function ( Export $export ) {
+		add_action( 'elementor/import-export-customization/export-kit', function ( Export $export ): void {
 			$export->register( new Export_Runner() );
 		} );
 
-		add_action( 'elementor/import-export-customization/import-kit', function ( Import $import ) {
+		add_action( 'elementor/import-export-customization/import-kit', function ( Import $import ): void {
 			$import->register( new Import_Runner() );
 		} );
 	}

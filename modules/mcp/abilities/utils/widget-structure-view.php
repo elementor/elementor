@@ -179,7 +179,7 @@ class Widget_Structure_View {
 		$entries = Part_Classes::get_entries( $definition, $widget_marker );
 		$variants_by_class = array_column( Widget_Style_Definitions::build( $definition ), Part_Classes::VARIANTS_KEY, 'id' );
 
-		Template_Parts::walk( $root, function ( array &$part_element, string $part ) use ( $entries, $variants_by_class, &$styles ) {
+		Template_Parts::walk( $root, function ( array &$part_element, string $part ) use ( $entries, $variants_by_class, &$styles ): void {
 			$element_id = $part_element['id'] ?? null;
 
 			if ( ! is_string( $element_id ) || empty( $entries[ $part ] ) ) {

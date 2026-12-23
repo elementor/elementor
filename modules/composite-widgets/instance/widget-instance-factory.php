@@ -38,7 +38,7 @@ class Widget_Instance_Factory {
 		$root[ Widget_Markers::WIDGET_KEY ] = $this->build_widget_marker( $definition );
 
 		foreach ( array_keys( $root['elements'] ?? [] ) as $index ) {
-			Template_Parts::walk( $root['elements'][ $index ], function ( array &$element ) {
+			Template_Parts::walk( $root['elements'][ $index ], function ( array &$element ): void {
 				$element[ self::LOCKED_KEY ] = true;
 			} );
 		}

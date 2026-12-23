@@ -363,7 +363,7 @@ class Global_Classes_Repository {
 
 		$this->each_class_id_batch(
 			array_values( $to_delete ),
-			function ( string $class_id ) use ( $is_preview, $relations, $post_ids ) {
+			function ( string $class_id ) use ( $is_preview, $relations, $post_ids ): void {
 				$post = isset( $post_ids[ $class_id ] )
 					? Global_Class_Post::from_post_id( $post_ids[ $class_id ], false )
 					: null;
@@ -383,7 +383,7 @@ class Global_Classes_Repository {
 			}
 		);
 
-		$this->each_class_id_batch( $to_create, function ( string $class_id ) use ( $items_by_id, $is_preview, $post_ids, $post_ids_map ) {
+		$this->each_class_id_batch( $to_create, function ( string $class_id ) use ( $items_by_id, $is_preview, $post_ids, $post_ids_map ): void {
 			if ( ! isset( $items_by_id[ $class_id ] ) ) {
 				return;
 			}
@@ -416,7 +416,7 @@ class Global_Classes_Repository {
 
 		$this->each_class_id_batch(
 			$to_update,
-			function ( string $class_id ) use ( $items_by_id, $is_preview, $post_ids ) {
+			function ( string $class_id ) use ( $items_by_id, $is_preview, $post_ids ): void {
 				if ( ! isset( $items_by_id[ $class_id ] ) || ! isset( $post_ids[ $class_id ] ) ) {
 					return;
 				}
@@ -443,7 +443,7 @@ class Global_Classes_Repository {
 	public function delete_all(): void {
 		$order = $this->get_order();
 
-		$this->each_class_id_batch( $order, function ( string $class_id ) {
+		$this->each_class_id_batch( $order, function ( string $class_id ): void {
 			$post = Global_Class_Post::find_by_class_id( $class_id, false, $this->get_kit() );
 
 			if ( $post ) {

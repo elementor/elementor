@@ -479,23 +479,23 @@ class Manager {
 		add_action( 'elementor/preview/enqueue_styles', [ $this, 'preview_enqueue_styles' ], 0 );
 		add_action( 'elementor/controls/register', [ $this, 'register_controls' ] );
 
-		add_action( 'wp_trash_post', function ( $post_id ) {
+		add_action( 'wp_trash_post', function ( $post_id ): void {
 			$this->before_delete_kit( $post_id );
 		} );
 
-		add_action( 'before_delete_post', function ( $post_id ) {
+		add_action( 'before_delete_post', function ( $post_id ): void {
 			$this->before_delete_kit( $post_id, true );
 		} );
 
-		add_action( 'update_option_blogname', function ( $old_value, $value ) {
+		add_action( 'update_option_blogname', function ( $old_value, $value ): void {
 			$this->update_kit_settings_based_on_option( 'site_name', $value );
 		}, 10, 2 );
 
-		add_action( 'update_option_blogdescription', function ( $old_value, $value ) {
+		add_action( 'update_option_blogdescription', function ( $old_value, $value ): void {
 			$this->update_kit_settings_based_on_option( 'site_description', $value );
 		}, 10, 2 );
 
-		add_action( 'wp_head', function() {
+		add_action( 'wp_head', function(): void {
 			$this->add_body_class();
 		} );
 

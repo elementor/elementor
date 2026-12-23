@@ -23,7 +23,7 @@ class Module extends \Elementor\Core\Base\Module {
 
 		add_action( 'elementor/frontend/after_register_styles', [ $this, 'register_styles' ] );
 
-		add_action( 'elementor/editor/before_enqueue_scripts', function () {
+		add_action( 'elementor/editor/before_enqueue_scripts', function (): void {
 			wp_enqueue_script( $this->get_name(), $this->get_js_assets_url( $this->get_name() ), [
 				'nested-elements',
 			], ELEMENTOR_VERSION, true );

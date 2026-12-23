@@ -182,7 +182,7 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 	}
 
 	public function enqueue_editor_scripts(): void {
-		add_action( 'elementor/editor/before_enqueue_scripts', function () {
+		add_action( 'elementor/editor/before_enqueue_scripts', function (): void {
 			$min_suffix = Utils::get_js_min_suffix();
 
 			wp_enqueue_script(
@@ -252,7 +252,7 @@ class Module extends BaseModule implements Checklist_Module_Interface {
 			return;
 		}
 
-		add_action( 'elementor/editor/init', function () {
+		add_action( 'elementor/editor/init', function (): void {
 			$this->wordpress_adapter->set_user_preferences( self::VISIBILITY_SWITCH_ID, '' );
 		}, 11 );
 	}

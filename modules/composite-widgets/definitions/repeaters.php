@@ -104,7 +104,7 @@ class Repeaters {
 		$prototype = self::get_prototype( $definition, $entry );
 
 		if ( null !== $prototype ) {
-			Template_Parts::walk( $prototype, function ( array &$element, string $part ) use ( &$names ) {
+			Template_Parts::walk( $prototype, function ( array &$element, string $part ) use ( &$names ): void {
 				$names[] = $part;
 			} );
 		}
@@ -128,7 +128,7 @@ class Repeaters {
 	private static function find_part( array $root, string $part ): ?array {
 		$found = null;
 
-		Template_Parts::walk( $root, function ( array &$element, string $element_part ) use ( $part, &$found ) {
+		Template_Parts::walk( $root, function ( array &$element, string $element_part ) use ( $part, &$found ): void {
 			if ( null === $found && $element_part === $part ) {
 				$found = $element;
 			}

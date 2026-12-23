@@ -116,7 +116,7 @@ class Post_Widget_Ids {
 	private function collect( string $post_id ): array {
 		$widget_ids = [];
 
-		Utils::traverse_post_elements( $post_id, function ( $element_data ) use ( &$widget_ids ) {
+		Utils::traverse_post_elements( $post_id, function ( $element_data ) use ( &$widget_ids ): void {
 			self::add_widget_id( $widget_ids, $element_data );
 		} );
 

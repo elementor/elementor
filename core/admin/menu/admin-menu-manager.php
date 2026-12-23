@@ -38,11 +38,11 @@ class Admin_Menu_Manager {
 	}
 
 	public function register_actions() {
-		add_action( 'admin_menu', function () {
+		add_action( 'admin_menu', function (): void {
 			$this->register_wp_menus();
 		}, 20 );
 
-		add_action( 'admin_head', function () {
+		add_action( 'admin_head', function (): void {
 			$this->hide_invisible_menus();
 		} );
 	}

@@ -18,7 +18,7 @@ abstract class Base extends Base_Object {
 	public function __construct() {
 		$this->init_args();
 
-		add_action( 'admin_menu', function() {
+		add_action( 'admin_menu', function(): void {
 			$this->register();
 		} );
 	}

@@ -80,7 +80,7 @@ class OptInPage {
 	private function add_settings_tab() {
 		$page_id = Settings::PAGE_ID;
 
-		add_action( "elementor/admin/after_create_settings/{$page_id}", function( Settings $settings ) {
+		add_action( "elementor/admin/after_create_settings/{$page_id}", function( Settings $settings ): void {
 			$this->add_new_tab_to( $settings );
 		}, 11 );
 	}
@@ -90,7 +90,7 @@ class OptInPage {
 			'label' => esc_html__( 'Atomic Editor', 'elementor' ),
 			'sections' => [
 				'opt-in' => [
-					'callback' => function() {
+					'callback' => function(): void {
 						echo '<div id="page-editor-v4-opt-in"></div>';
 					},
 					'fields' => [],

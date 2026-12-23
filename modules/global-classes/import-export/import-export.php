@@ -9,11 +9,11 @@ class Import_Export {
 	const FILE_NAME = 'global-classes';
 
 	public function register_hooks() {
-		add_action( 'elementor/import-export/export-kit', function ( Export $export ) {
+		add_action( 'elementor/import-export/export-kit', function ( Export $export ): void {
 			$export->register( new Export_Runner() );
 		} );
 
-		add_action( 'elementor/import-export/import-kit', function ( Import $import ) {
+		add_action( 'elementor/import-export/import-kit', function ( Import $import ): void {
 			$import->register( new Import_Runner() );
 		} );
 	}

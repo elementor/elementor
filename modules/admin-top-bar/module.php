@@ -124,18 +124,18 @@ class Module extends BaseApp {
 	public function __construct() {
 		parent::__construct();
 
-		add_action( 'current_screen', function () {
+		add_action( 'current_screen', function (): void {
 			if ( ! $this->is_top_bar_active() ) {
 				return;
 			}
 
 			$this->add_frontend_settings();
 
-			add_action( 'in_admin_header', function () {
+			add_action( 'in_admin_header', function (): void {
 				$this->render_admin_top_bar();
 			} );
 
-			add_action( 'admin_enqueue_scripts', function () {
+			add_action( 'admin_enqueue_scripts', function (): void {
 				$this->enqueue_scripts();
 			} );
 		} );

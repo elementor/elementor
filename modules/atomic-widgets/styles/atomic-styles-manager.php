@@ -51,7 +51,7 @@ class Atomic_Styles_Manager {
 	public function register_hooks() {
 		add_action( 'elementor/frontend/after_enqueue_post_styles', fn() => $this->enqueue_styles() );
 
-		add_action( 'elementor/post/render', function( $post_id ) {
+		add_action( 'elementor/post/render', function( $post_id ): void {
 			$this->post_ids[ $post_id ] = $post_id;
 		} );
 
@@ -204,7 +204,7 @@ class Atomic_Styles_Manager {
 
 	private function get_font_collector( string $style_key ): callable {
 		if ( ! $this->is_persistent ) {
-			return function( $font ) {
+			return function( $font ): void {
 				$this->fonts = array_values( array_unique( array_merge( $this->fonts, [ $font ] ) ) );
 			};
 		}

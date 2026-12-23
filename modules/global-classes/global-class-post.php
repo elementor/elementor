@@ -107,7 +107,7 @@ class Global_Class_Post {
 			$data,
 			$post_id,
 			$meta_key,
-			function ( $migrated ) use ( $post_id, $meta_key ) {
+			function ( $migrated ) use ( $post_id, $meta_key ): void {
 				update_post_meta( $post_id, $meta_key, $migrated );
 				clean_post_cache( $post_id );
 			}

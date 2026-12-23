@@ -127,7 +127,7 @@ class Module extends BaseModule {
 			'sections' => [
 				'intro' => [
 					'label' => $label,
-					'callback' => function() {
+					'callback' => function(): void {
 						$this->render_import_export_tab_content();
 					},
 					'fields' => [],
@@ -466,7 +466,7 @@ class Module extends BaseModule {
 	 * Register appropriate actions.
 	 */
 	private function register_actions() {
-		add_action( 'admin_init', function() {
+		add_action( 'admin_init', function(): void {
 			if ( wp_doing_ajax() &&
 				isset( $_POST['action'] ) &&
 				wp_verify_nonce( ElementorUtils::get_super_global_value( $_POST, '_nonce' ), Ajax::NONCE_KEY ) &&

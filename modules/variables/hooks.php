@@ -44,7 +44,7 @@ class Hooks {
 	}
 
 	private function register_variable_types() {
-		add_action( 'elementor/variables/register', function ( Variable_Types_Registry $registry ) {
+		add_action( 'elementor/variables/register', function ( Variable_Types_Registry $registry ): void {
 			$registry->register( Color_Variable_Prop_Type::get_key(), new Color_Variable_Prop_Type() );
 			$registry->register( Font_Variable_Prop_Type::get_key(), new Font_Variable_Prop_Type() );
 			$registry->register( Prop_Type_Adapter::GLOBAL_CUSTOM_SIZE_VARIABLE_KEY, new Size_Variable_Prop_Type() );
@@ -63,7 +63,7 @@ class Hooks {
 	}
 
 	private function register_styles_transformers() {
-		add_action( 'elementor/atomic-widgets/styles/transformers/register', function ( $registry ) {
+		add_action( 'elementor/atomic-widgets/styles/transformers/register', function ( $registry ): void {
 			Variables::init( $this->variables_service() );
 			( new Style_Transformers() )->append_to( $registry );
 		} );
@@ -88,7 +88,7 @@ class Hooks {
 	}
 
 	private function register_css_renderer() {
-		add_action( 'elementor/css-file/post/parse', function ( Post_CSS $post_css ) {
+		add_action( 'elementor/css-file/post/parse', function ( Post_CSS $post_css ): void {
 			if ( ! Plugin::$instance->kits_manager->is_kit( $post_css->get_post_id() ) ) {
 				return;
 			}
@@ -106,7 +106,7 @@ class Hooks {
 	}
 
 	private function register_fonts() {
-		add_action( 'elementor/css-file/post/parse', function ( $post_css ) {
+		add_action( 'elementor/css-file/post/parse', function ( $post_css ): void {
 			$this->fonts()->append_to( $post_css );
 		} );
 
@@ -118,7 +118,7 @@ class Hooks {
 	}
 
 	private function register_api_endpoints() {
-		add_action( 'rest_api_init', function () {
+		add_action( 'rest_api_init', function (): void {
 			$this->rest_api()->register_routes();
 		} );
 

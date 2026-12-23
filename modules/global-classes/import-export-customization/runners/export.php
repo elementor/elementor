@@ -58,7 +58,7 @@ class Export extends Export_Runner_Base {
 
 		$skip_migration = true;
 		$repository->each_item(
-			static function ( array $class_data ) use ( &$files, &$labels_by_id ) {
+			static function ( array $class_data ) use ( &$files, &$labels_by_id ): void {
 				if ( empty( $class_data['id'] ) || ! is_string( $class_data['id'] ) ) {
 					return;
 				}

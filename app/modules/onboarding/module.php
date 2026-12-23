@@ -530,7 +530,7 @@ class Module extends BaseModule {
 	public function __construct() {
 		$this->add_component( 'features_usage', new Features_Usage() );
 
-		add_action( 'elementor/init', function() {
+		add_action( 'elementor/init', function(): void {
 			// Only load when viewing the onboarding app.
 			if ( Plugin::$instance->app->is_current() ) {
 				$this->set_onboarding_settings();
@@ -543,15 +543,15 @@ class Module extends BaseModule {
 
 		// Needed for uploading Logo from WP Media Library. The 'admin_menu' hook is used because it runs before
 		// 'admin_init', and the App triggers printing footer scripts on 'admin_init' at priority 0.
-		add_action( 'admin_menu', function () {
-			add_action( 'wp_print_footer_scripts', function () {
+		add_action( 'admin_menu', function (): void {
+			add_action( 'wp_print_footer_scripts', function (): void {
 				if ( function_exists( 'wp_print_media_templates' ) ) {
 					wp_print_media_templates();
 				}
 			} );
 		} );
 
-		add_action( 'admin_init', function() {
+		add_action( 'admin_init', function(): void {
 			if ( wp_doing_ajax() &&
 				isset( $_POST['action'] ) &&
 				isset( $_POST['_nonce'] ) &&

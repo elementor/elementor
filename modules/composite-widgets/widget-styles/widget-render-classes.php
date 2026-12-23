@@ -46,7 +46,7 @@ class Widget_Render_Classes {
 		$part_classes = Part_Classes::get( $definition, $widget_marker );
 		$indexed_ids = [];
 
-		Template_Parts::walk( $data, function ( array &$part_element, string $part ) use ( $part_classes, &$indexed_ids ) {
+		Template_Parts::walk( $data, function ( array &$part_element, string $part ) use ( $part_classes, &$indexed_ids ): void {
 			$element_id = $part_element['id'] ?? null;
 
 			if ( ! is_string( $element_id ) || empty( $part_classes[ $part ] ) ) {

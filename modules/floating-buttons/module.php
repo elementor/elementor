@@ -79,14 +79,14 @@ class Module extends BaseModule {
 
 		$this->register_contact_pages_cpt();
 
-		add_action( 'elementor/documents/register', function ( Documents_Manager $documents_manager ) {
+		add_action( 'elementor/documents/register', function ( Documents_Manager $documents_manager ): void {
 			$documents_manager->register_document_type(
 				static::FLOATING_BUTTONS_DOCUMENT_TYPE,
 				Floating_Buttons::get_class_full_name()
 			);
 		} );
 
-		add_action( 'current_screen', function() {
+		add_action( 'current_screen', function(): void {
 			$screen = get_current_screen();
 			if ( $screen && 'edit-e-floating-buttons' === $screen->id ) {
 				$this->flush_permalinks_on_elementor_version_change();
@@ -106,7 +106,7 @@ class Module extends BaseModule {
 
 		add_action( 'elementor/frontend/after_register_styles', [ $this, 'register_styles' ] );
 
-		add_action( 'elementor/controls/register', function ( Controls_Manager $controls_manager ) {
+		add_action( 'elementor/controls/register', function ( Controls_Manager $controls_manager ): void {
 			$controls_manager->register( new Hover_Animation_Floating_Buttons() );
 		});
 
@@ -139,7 +139,7 @@ class Module extends BaseModule {
 		);
 
 		if ( ! ElementorUtils::has_pro() ) {
-			add_action( 'wp_footer', function () {
+			add_action( 'wp_footer', function (): void {
 				$this->render_floating_buttons();
 			} );
 		}
@@ -153,7 +153,7 @@ class Module extends BaseModule {
 			return $is_top_bar_active;
 		}, 10, 2 );
 
-		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ) {
+		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ): void {
 			$this->register_editor_one_menu( $menu_data_provider );
 		} );
 
@@ -171,7 +171,7 @@ class Module extends BaseModule {
 			return $cpts;
 		} );
 
-		add_action( 'admin_init', function () {
+		add_action( 'admin_init', function (): void {
 			$action = sanitize_text_field( filter_input( INPUT_GET, 'action' ) );
 
 			if ( $action ) {
@@ -201,7 +201,7 @@ class Module extends BaseModule {
 			2
 		);
 
-		add_action( 'admin_bar_menu', function ( $admin_bar ) {
+		add_action( 'admin_bar_menu', function ( $admin_bar ): void {
 
 			$this->override_admin_bar_add_contact( $admin_bar );
 		}, 100 );

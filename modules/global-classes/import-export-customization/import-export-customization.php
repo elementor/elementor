@@ -12,11 +12,11 @@ class Import_Export_Customization {
 	const DIRECTORY_NAME = 'global-classes';
 
 	public function register_hooks() {
-		add_action( 'elementor/import-export-customization/export-kit', function ( Export $export ) {
+		add_action( 'elementor/import-export-customization/export-kit', function ( Export $export ): void {
 			$export->register( new Export_Runner() );
 		} );
 
-		add_action( 'elementor/import-export-customization/import-kit', function ( Import $import ) {
+		add_action( 'elementor/import-export-customization/import-kit', function ( Import $import ): void {
 			$import->register( new Import_Runner(), Import::PRIORITY_GLOBAL_CLASSES );
 		} );
 	}

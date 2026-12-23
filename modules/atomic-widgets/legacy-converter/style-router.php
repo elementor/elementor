@@ -224,7 +224,7 @@ class Style_Router {
 	 */
 	public static function transform_value( array $parts ): string {
 		$functions = [];
-		$add = function ( string $name, ?string $value, string $identity ) use ( &$functions ) {
+		$add = function ( string $name, ?string $value, string $identity ) use ( &$functions ): void {
 			if ( null !== $value && '' !== trim( $value ) && trim( $value ) !== $identity ) {
 				$functions[] = $name . '(' . trim( $value ) . ')';
 			}

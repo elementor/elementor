@@ -213,7 +213,7 @@ class Images_Manager {
 		add_action( 'wp_ajax_elementor_get_images_details', [ $this, 'get_images_details' ] );
 
 		// Delete elementor thumbnail files on deleting its main image.
-		add_action( 'delete_attachment', function ( $post_id ) {
+		add_action( 'delete_attachment', function ( $post_id ): void {
 			$this->delete_custom_images( $post_id );
 		} );
 	}

@@ -139,11 +139,11 @@ class Module extends BaseApp {
 			return;
 		}
 
-		add_action( 'elementor/editor/footer', function () {
+		add_action( 'elementor/editor/footer', function (): void {
 			$this->render_app_wrapper();
 		} );
 
-		add_action( 'elementor/editor/after_enqueue_scripts', function () {
+		add_action( 'elementor/editor/after_enqueue_scripts', function (): void {
 			$this->enqueue_scripts();
 			$this->enqueue_styles();
 		} );
