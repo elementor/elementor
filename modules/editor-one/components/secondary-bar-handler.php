@@ -40,7 +40,7 @@ class Secondary_Bar_Handler {
 		}
 
 		$config = $this->get_package_config();
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 		$package = self::PACKAGE_NAME;
 
 		wp_enqueue_script(

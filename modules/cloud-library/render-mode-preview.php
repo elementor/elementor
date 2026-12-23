@@ -51,7 +51,7 @@ class Render_Mode_Preview extends Render_Mode_Base {
 	}
 
 	public function enqueue_scripts() {
-		$suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix( true );
 
 		wp_enqueue_script(
 			'cloud-library-screenshot',

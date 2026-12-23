@@ -625,6 +625,10 @@ class Plugin {
 
 		$this->init_components();
 
+		if ( Utils::is_script_debug() && ! Utils::has_unminified_js_assets() ) {
+			add_filter( 'script_loader_src', [ Utils::class, 'fallback_minified_js_src' ] );
+		}
+
 		/**
 		 * Elementor init.
 		 *
