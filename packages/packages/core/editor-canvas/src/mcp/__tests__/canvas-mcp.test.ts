@@ -1,5 +1,6 @@
 import { initCanvasMcp } from '../canvas-mcp';
 import { initBreakpointsResource } from '../resources/breakpoints-resource';
+import { initDeleteElementTool } from '../tools/delete-element/tool';
 import { initFindIconsTool } from '../tools/find-icons/tool';
 
 jest.mock( '@elementor/editor-props', () => ( {
@@ -17,6 +18,7 @@ jest.mock( '../resources/selected-element-resource', () => ( { initSelectedEleme
 jest.mock( '../resources/widgets-schema-resource', () => ( { initWidgetsSchemaResource: jest.fn() } ) );
 jest.mock( '../tools/build-composition/tool', () => ( { initBuildCompositionTool: jest.fn() } ) );
 jest.mock( '../tools/configure-element/tool', () => ( { initConfigureElementTool: jest.fn() } ) );
+jest.mock( '../tools/delete-element/tool', () => ( { initDeleteElementTool: jest.fn() } ) );
 jest.mock( '../tools/find-icons/tool', () => ( { initFindIconsTool: jest.fn() } ) );
 jest.mock( '../tools/get-page-structure/tool', () => ( { initGetPageStructureTool: jest.fn() } ) );
 jest.mock( '../utils/resolve-dynamic-tag', () => ( { getDynamicTagNamesByCategories: jest.fn() } ) );
@@ -31,6 +33,7 @@ describe( 'initCanvasMcp', () => {
 
 		// Assert.
 		expect( initFindIconsTool ).toHaveBeenCalledWith( reg );
+		expect( initDeleteElementTool ).toHaveBeenCalledWith( reg );
 	} );
 
 	it( 'should register the breakpoints resource on the canvas and interactions servers', () => {

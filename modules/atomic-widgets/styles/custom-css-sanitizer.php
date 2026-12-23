@@ -47,7 +47,37 @@ class Custom_Css_Sanitizer {
 		$css = $this->remove_html_injection_vectors( $css );
 		$css = $this->remove_blocked_declarations( $css );
 
-		return trim( $this->remove_execution_vectors( $css ) );
+		$css = trim( $this->remove_execution_vectors( $css ) );
+
+		return $this->has_balanced_braces( $css ) ? $css : '';
+	}
+
+	private function has_balanced_braces( string $css ): bool {
+		$depth = 0;
+		$length = strlen( $css );
+		$string_char = '';
+
+		for ( $i = 0; $i < $length; $i++ ) {
+			$char = $css[ $i ];
+
+			if ( '' !== $string_char ) {
+				if ( $string_char === $char && ! $this->is_escaped( $css, $i ) ) {
+					$string_char = '';
+				}
+
+				continue;
+			}
+
+			if ( "'" === $char || '"' === $char ) {
+				$string_char = $char;
+			} elseif ( '{' === $char ) {
+				$depth++;
+			} elseif ( '}' === $char && --$depth < 0 ) {
+				return false;
+			}
+		}
+
+		return 0 === $depth;
 	}
 
 	private function prepare( string $css ): string {
