@@ -1,6 +1,8 @@
 import { type MCPRegistryEntry, ResourceTemplate } from '@elementor/editor-mcp';
 import { type HttpResponse, httpService } from '@elementor/http-client';
 
+import { unwrapMcpProxyResponse } from '../utils/unwrap-mcp-proxy-response';
+
 export const CANVAS_SERVER_NAME = 'editor-canvas';
 
 export const WIDGET_SCHEMA_URI = 'elementor://widgets/schema/{widgetType}';
@@ -26,7 +28,9 @@ const listWidgetTypes = async (): Promise< string[] > => {
 		input: { summary: true },
 	} );
 
-	return ( data.data?.widgets ?? [] ).map( ( widget ) => widget.type );
+	const payload = unwrapMcpProxyResponse( data, 'list-widget-schemas' );
+
+	return ( payload.widgets ?? [] ).map( ( widget ) => widget.type );
 };
 
 type WidgetSchemasResponse = {
@@ -40,10 +44,11 @@ const fetchWidgetSchema = async ( widgetType: string ): Promise< Record< string,
 		input: { widget_type: [ widgetType ] },
 	} );
 
-	const schema = data.data?.schemas?.[ widgetType ];
+	const payload = unwrapMcpProxyResponse( data, 'get-widget-schemas' );
+	const schema = payload.schemas?.[ widgetType ];
 
 	if ( ! schema ) {
-		throw new Error( data.data?.errors?.[ widgetType ]?.message ?? `No schema found for ${ widgetType }.` );
+		throw new Error( payload.errors?.[ widgetType ]?.message ?? `No schema found for ${ widgetType }.` );
 	}
 
 	return schema;
