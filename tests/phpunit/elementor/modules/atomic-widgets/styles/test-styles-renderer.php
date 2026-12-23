@@ -8,6 +8,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Testing\Modules\AtomicWidgets\Props_Factory;
 use Elementor\Utils;
 use Spatie\Snapshots\MatchesSnapshots;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\AtomicWidgets\Styles\Styles_Renderer;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -1520,6 +1521,52 @@ class Test_Styles_Renderer extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'font-size:16px;', $css );
 		$this->assertStringContainsString( 'background: yellow;', $css );
 		$this->assertStringContainsString( 'color: red;', $css );
+	}
+
+	public function test_render__style_variant_custom_css_emits_real_newline() {
+		// Arrange.
+		$styles = [
+			[
+				'id' => 'test-style',
+				'type' => 'class',
+				'variants' => [
+					[
+						'props' => [
+							'color' => 'red',
+						],
+						'meta' => [ 'state' => 'hover' ],
+						'custom_css' => [ 'raw' => Utils::encode_string( 'background: yellow;' ) ],
+					],
+				],
+			],
+		];
+
+		$styles_renderer = Styles_Renderer::make( [], '' );
+
+		// Act.
+		$css = $styles_renderer->render( $styles );
+
+		// Assert.
+		$this->assertSame( ".test-style:hover,.test-style:focus-visible{color:red;background: yellow;\n}", $css );
+		$this->assertStringNotContainsString( '\n', $css );
+	}
+
+	public function test_style_variant__set_custom_css_encodes_raw_and_omits_when_unset() {
+		// Arrange.
+		$custom_css = 'background: yellow;';
+
+		// Act.
+		$variant_with_custom_css = Style_Variant::make()
+			->set_custom_css( $custom_css )
+			->build();
+		$variant_without_custom_css = Style_Variant::make()->build();
+
+		// Assert.
+		$this->assertSame(
+			[ 'raw' => Utils::encode_string( $custom_css ) ],
+			$variant_with_custom_css['custom_css'] ?? null
+		);
+		$this->assertArrayNotHasKey( 'custom_css', $variant_without_custom_css );
 	}
 
 	public function test_render__style_with_zero_number_values() {
