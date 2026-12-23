@@ -25,10 +25,12 @@ class Media_Carousel_Mapper extends Widget_Mapper_Base {
 		return array_merge( [
 			' .elementor-main-swiper .swiper-slide' => self::base( Carousel_Builder::SLIDE ),
 			' .elementor-main-swiper' => self::base( self::MAIN ),
+			// The height and the image fit controls: exact keys, since the thumbnails pattern below would drop them.
+			' .elementor-main-swiper:not(.elementor-thumbnails-swiper)' => self::base( self::MAIN ),
+			' .elementor-main-swiper:not(.elementor-thumbnails-swiper) .elementor-carousel-image' => self::base( self::IMAGE ),
 			'~elementor-carousel-image-overlay' => false,
 			// Styles of the other skins and of the lightbox, which this skin doesn't render.
 			'~elementor-skin-(slideshow|coverflow)|elementor-thumbnails-swiper|elementor-lightbox' => false,
-			'~elementor-main-swiper:not\(.elementor-thumbnails-swiper\) .elementor-carousel-image' => self::base( self::IMAGE ),
 		], Carousel_Builder::swiper_routes() );
 	}
 

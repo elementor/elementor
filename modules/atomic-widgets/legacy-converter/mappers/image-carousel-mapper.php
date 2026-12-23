@@ -156,10 +156,10 @@ class Image_Carousel_Mapper extends Widget_Mapper_Base {
 			return '';
 		}
 
-		return trim( (string) [
+		return trim( (string) ( [
 			'title' => $post->post_title,
 			'caption' => $post->post_excerpt,
 			'description' => $post->post_content,
-		][ $type ] ?? '' );
+		][ $type ] ?? '' ) );
 	}
 }

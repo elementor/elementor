@@ -61,6 +61,24 @@ class Test_Video_Mapper extends Elementor_Test_Base {
 		$this->assertSame( 3, $node['settings']['start_time']['value'] );
 	}
 
+	public function test_map__converts_a_media_library_video_by_its_attachment_id() {
+		// Act.
+		[ $node, $entry ] = $this->convert( [
+			'video_type' => 'hosted',
+			'hosted_url' => [
+				'id' => 123,
+				'url' => 'https://example.com/uploads/video.mp4',
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( Conversion_Report::CONVERTED, $entry['status'] );
+		$this->assertSame( 'e-self-hosted-video', $node['widgetType'] );
+		$source = $node['settings']['source']['value'];
+		$this->assertSame( 123, $source['id']['value'] );
+		$this->assertEmpty( $source['url'] ?? null, 'The source takes one of id / url; the URL is resolved from the id' );
+	}
+
 	public function test_map__keeps_a_video_with_an_image_overlay() {
 		// Act.
 		[ $node, $entry ] = $this->convert( [

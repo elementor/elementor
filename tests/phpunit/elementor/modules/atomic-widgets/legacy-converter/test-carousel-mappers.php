@@ -137,6 +137,44 @@ class Test_Carousel_Mappers extends Elementor_Test_Base {
 		$this->assertCount( 3, $this->viewport_slides( $node ) );
 	}
 
+	public function test_map__media_carousel_keeps_its_height_and_image_fit() {
+		$this->require_carousel();
+
+		// Act.
+		[ $node ] = $this->convert( 'media-carousel', [
+			'slides' => self::SLIDES,
+			'skin' => 'carousel',
+			'height' => [
+				'size' => 300,
+				'unit' => 'px',
+			],
+			'image_fit' => 'contain',
+		] );
+
+		// Assert.
+		$image = $this->first_widget( $this->viewport_slides( $node )[0], 'e-image' );
+		$this->assertNotNull( $image );
+		$styles = wp_json_encode( $image['styles'] );
+		$this->assertStringContainsString( 'contain', $styles, 'The image fit reaches object-fit' );
+		$this->assertStringContainsString( '300px', $styles, 'The main swiper height sizes the image' );
+	}
+
+	private function first_widget( array $node, string $widget_type ): ?array {
+		if ( $widget_type === ( $node['widgetType'] ?? '' ) ) {
+			return $node;
+		}
+
+		foreach ( $node['elements'] ?? [] as $child ) {
+			$found = $this->first_widget( $child, $widget_type );
+
+			if ( $found ) {
+				return $found;
+			}
+		}
+
+		return null;
+	}
+
 	private function require_carousel(): void {
 		if ( ! Carousel_Builder::is_available() ) {
 			$this->markTestSkipped( 'The atomic carousel needs Elementor Pro' );

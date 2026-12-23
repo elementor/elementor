@@ -91,8 +91,9 @@ class Video_Mapper extends Widget_Mapper_Base {
 		$url = $is_on( 'insert_url' )
 			? (string) ( $settings['external_url']['url'] ?? '' )
 			: (string) ( $settings['hosted_url']['url'] ?? '' );
+		$attachment_id = $is_on( 'insert_url' ) ? 0 : (int) ( $settings['hosted_url']['id'] ?? 0 );
 
-		if ( '' === $url ) {
+		if ( ! $attachment_id && '' === $url ) {
 			$context->note( 'The video has no source' );
 
 			return null;
@@ -106,16 +107,15 @@ class Video_Mapper extends Widget_Mapper_Base {
 
 		$poster = $settings['poster'] ?? [];
 		$props = [
+			// The source takes one of the two: a media-library video goes by its id (the URL is resolved from it).
 			'source' => [
 				'$$type' => 'video-src',
 				'value' => [
-					'id' => $is_on( 'insert_url' ) || empty( $settings['hosted_url']['id'] )
-						? null
-						: [
-							'$$type' => 'video-attachment-id',
-							'value' => (int) $settings['hosted_url']['id'],
-						],
-					'url' => [
+					'id' => $attachment_id ? [
+						'$$type' => 'video-attachment-id',
+						'value' => $attachment_id,
+					] : null,
+					'url' => $attachment_id ? null : [
 						'$$type' => 'url',
 						'value' => $url,
 					],
