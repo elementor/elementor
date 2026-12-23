@@ -9,6 +9,7 @@ import {
 	getDocumentFiredEvents,
 	getFiredEvents,
 	getReachableFiredEvents,
+	registerDeclaredEventsProvider,
 	warnAboutOrphanedListeners,
 } from '../utils/interaction-events';
 
@@ -138,6 +139,21 @@ describe( 'interaction events', () => {
 			expect( result ).toEqual( [ 'section-ready', 'target-ready', 'child-ready', 'sibling-ready' ] );
 		} );
 
+		it( 'should list the events declared for the element', () => {
+			// Arrange.
+			mockTree( PAGE_TREE );
+			const unregister = registerDeclaredEventsProvider( ( id ) => ( id === 'target' ? [ 'item-enter' ] : [] ) );
+
+			// Act.
+			const result = getReachableFiredEvents( 'target' as never );
+			const siblingResult = getReachableFiredEvents( 'sibling' as never );
+			unregister();
+
+			// Assert.
+			expect( result ).toEqual( [ 'section-ready', 'target-ready', 'child-ready', 'item-enter' ] );
+			expect( siblingResult ).not.toContain( 'item-enter' );
+		} );
+
 		it( 'should list nothing for an element that is not in the document', () => {
 			// Arrange.
 			mockTree( PAGE_TREE );
@@ -162,6 +178,22 @@ describe( 'interaction events', () => {
 
 		// Assert.
 		expect( result ).toEqual( [ 'ready' ] );
+	} );
+
+	it( 'should ignore listeners to an event that is declared for them', () => {
+		// Arrange.
+		mockDocument( {
+			emitter: interactionsOf( { fires: 'ready' } ),
+			listener: interactionsOf( { listens: 'ready' } ),
+		} );
+		const unregister = registerDeclaredEventsProvider( () => [ 'ready' ] );
+
+		// Act.
+		const result = findListenersOf( [ 'ready' ], [ 'emitter' as never ] );
+		unregister();
+
+		// Assert.
+		expect( result ).toEqual( [] );
 	} );
 
 	it( 'should ignore events that another element still fires', () => {

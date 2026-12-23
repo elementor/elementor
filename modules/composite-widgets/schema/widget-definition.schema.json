@@ -38,6 +38,10 @@
 		"initial_states": {
 			"type": "array",
 			"items": { "$ref": "#/definitions/initialState" }
+		},
+		"events": {
+			"type": "array",
+			"items": { "$ref": "#/definitions/event" }
 		}
 	},
 	"definitions": {
@@ -169,6 +173,21 @@
 			"properties": {
 				"part": { "$ref": "#/definitions/partName" },
 				"prop": { "$ref": "#/definitions/nonEmptyString" }
+			}
+		},
+		"event": {
+			"type": "object",
+			"description": "An event the widget's frontend handler fires from a part, native widgets only. Interactions on that part, its ancestors and its descendants inside the widget can listen to it. Names are permanent, like part ids.",
+			"required": [ "name", "part", "label" ],
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"type": "string",
+					"maxLength": 40,
+					"pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+				},
+				"part": { "$ref": "#/definitions/partName" },
+				"label": { "$ref": "#/definitions/nonEmptyString" }
 			}
 		},
 		"initialState": {

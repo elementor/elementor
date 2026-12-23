@@ -76,6 +76,17 @@ class Test_Code_Effect_Editable_Values extends TestCase {
 		$this->assertSame( $stored, Code_Effect_Editable_Values::merge( $stored, [ 'value' => [ 'options' => [ 'value' => 'invalid' ] ] ] ) );
 	}
 
+	public function test_has_same_definition__ignores_floats_the_editor_sends_back_as_integers() {
+		// Arrange.
+		$stored = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $this->create_code_effect_param( [ 'max' => $this->number( 72.0 ) ] ) ] ) ] );
+		$sent_back = json_decode( wp_json_encode( $stored ), true );
+		$other_max = $this->create_code_effect( [ $this->create_code_effect_option( [], [ $this->create_code_effect_param( [ 'max' => $this->number( 73 ) ] ) ] ) ] );
+
+		// Act & Assert.
+		$this->assertTrue( Code_Effect_Editable_Values::has_same_definition( $stored, $sent_back ) );
+		$this->assertFalse( Code_Effect_Editable_Values::has_same_definition( $stored, $other_max ) );
+	}
+
 	public function test_has_same_definition__ignores_selected_param_values_and_key_order() {
 		// Arrange.
 		$stored = $this->create_code_effect( [ $this->create_code_effect_option(), $this->create_code_effect_option() ], 0 );
