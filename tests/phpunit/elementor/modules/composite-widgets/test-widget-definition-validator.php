@@ -620,6 +620,22 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.1.item_fields.0.help', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
 	}
 
+	public function test_validate__rejects_a_removable_repeater_item_part() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][1]['list_fields'][] = [
+			'label' => 'All items',
+			'target' => [ 'part' => 'feature_text', 'prop' => 'paragraph' ],
+			'removable' => [ 'part' => 'feature' ],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.1.list_fields.1.removable', Definition_Error_Codes::REMOVABLE_PART_INVALID );
+	}
+
 	public function test_validate__rejects_removable_root_and_missing_removable_part() {
 		// Arrange.
 		$definition = $this->icon_button();
