@@ -48,11 +48,11 @@ test.describe( 'Composite widget removable parts @atomic-widgets', () => {
 	};
 
 	const getHideIconButton = (): Locator => {
-		return editor.page.getByRole( 'button', { name: 'Hide Icon' } );
+		return editor.page.getByRole( 'button', { name: 'Hide icon' } );
 	};
 
 	const getShowIconButton = (): Locator => {
-		return editor.page.getByRole( 'button', { name: 'Show Icon' } );
+		return editor.page.getByRole( 'button', { name: 'Show icon' } );
 	};
 
 	const runUndo = async (): Promise<void> => {

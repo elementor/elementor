@@ -21,7 +21,7 @@ export type Removable = {
 export function RemovableButton( { label, isShown, onToggle, shouldTakeFocus = false, onFocusTaken }: Removable ) {
 	const buttonRef = useRef< HTMLButtonElement >( null );
 	const onFocusTakenRef = useRef( onFocusTaken );
-	const actionLabel = getActionLabel( isShown, label );
+	const actionLabel = getActionLabel( isShown, label.toLowerCase() );
 	const Icon = isShown ? MinusIcon : PlusIcon;
 
 	onFocusTakenRef.current = onFocusTaken;
@@ -65,10 +65,10 @@ export function RemovableRow( { removable }: { removable: Removable } ) {
 
 function getActionLabel( isShown: boolean, label: string ): string {
 	if ( isShown ) {
-		/* translators: %s: Name of the widget part, e.g. "Icon". */
+		/* translators: %s: Name of the widget part, e.g. "icon". */
 		return sprintf( __( 'Hide %s', 'elementor' ), label );
 	}
 
-	/* translators: %s: Name of the widget part, e.g. "Icon". */
+	/* translators: %s: Name of the widget part, e.g. "icon". */
 	return sprintf( __( 'Show %s', 'elementor' ), label );
 }
