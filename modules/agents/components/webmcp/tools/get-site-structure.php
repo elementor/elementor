@@ -60,8 +60,8 @@ class Get_Site_Structure extends Abstract_Webmcp_Tool {
 	public function execute( $input = null ) {
 		$structure = [
 			'site' => [
-				'name' => $this->sanitizer->sanitize( get_bloginfo( 'name' ) ),
-				'tagline' => $this->sanitizer->sanitize( get_bloginfo( 'description' ) ),
+				'name' => $this->sanitizer->sanitize( get_bloginfo( 'name' ), Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
+				'tagline' => $this->sanitizer->sanitize( get_bloginfo( 'description' ), Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
 				'url' => home_url( '/' ),
 				'language' => get_bloginfo( 'language' ),
 			],
@@ -87,7 +87,7 @@ class Get_Site_Structure extends Abstract_Webmcp_Tool {
 
 			if ( ! empty( $items ) ) {
 				$menus[] = [
-					'name' => $this->sanitizer->sanitize( $menu->name ),
+					'name' => $this->sanitizer->sanitize( $menu->name, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
 					'items' => $items,
 				];
 			}
@@ -131,7 +131,7 @@ class Get_Site_Structure extends Abstract_Webmcp_Tool {
 			}
 
 			$entry = [
-				'title' => $this->sanitizer->sanitize( Post_Title::to_plain_text( $menu_item->title ) ),
+				'title' => $this->sanitizer->sanitize( Post_Title::to_plain_text( $menu_item->title ), Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
 				'url' => $url,
 			];
 
@@ -164,7 +164,7 @@ class Get_Site_Structure extends Abstract_Webmcp_Tool {
 
 		return array_values( array_map(
 			fn( \WP_Post $page ) => [
-				'title' => $this->sanitizer->sanitize( Post_Title::to_plain_text( get_the_title( $page ) ) ),
+				'title' => $this->sanitizer->sanitize( Post_Title::to_plain_text( get_the_title( $page ) ), Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
 				'url' => (string) get_permalink( $page ),
 			],
 			array_filter( (array) $pages, [ $this, 'is_public_post' ] )
@@ -193,7 +193,7 @@ class Get_Site_Structure extends Abstract_Webmcp_Tool {
 
 			if ( $page ) {
 				$pages[ $key ] = [
-					'title' => $this->sanitizer->sanitize( Post_Title::to_plain_text( get_the_title( $page ) ) ),
+					'title' => $this->sanitizer->sanitize( Post_Title::to_plain_text( get_the_title( $page ) ), Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
 					'url' => (string) get_permalink( $page ),
 				];
 			}
