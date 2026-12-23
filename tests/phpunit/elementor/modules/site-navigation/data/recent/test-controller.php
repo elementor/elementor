@@ -300,7 +300,7 @@ class Test_Controller extends Elementor_Test_Base {
 
 		$duplicated_post_id = $response->get_data()['post_id'];
 
-		$this->assertTrue( $duplicated_post_id > $post );
+		$this->assertGreaterThan( $post, $duplicated_post_id );
 	}
 
 	public function test_create_items_duplicate_post__invalid_post_id() {
