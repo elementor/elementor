@@ -123,6 +123,8 @@ const eventsConfig = {
 		elementorLogo: 'Elementor Logo',
 		siteContent: 'Site Content',
 		componentsPanel: 'Components Panel',
+		history: 'History',
+		themeBuilder: 'Theme Builder',
 		eLogoMenu: 'E-logo Menu',
 		notes: 'Notes',
 		siteSettings: 'Site Settings',
