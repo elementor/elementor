@@ -69,7 +69,7 @@ class Read_Page_Content extends Abstract_Webmcp_Tool {
 			'id' => $post->ID,
 			'url' => (string) get_permalink( $post ),
 			'format' => 'markdown',
-			'content' => $this->sanitizer->sanitize( $this->build_markdown_in_post_context( $post ) ),
+			'content' => $this->sanitizer->sanitize( $this->build_markdown_in_post_context( $post ), Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
 		];
 	}
 
