@@ -12,6 +12,9 @@ jest.mock( '@elementor/editor-elements', () => ( {
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	__privateRunCommandSync: jest.fn(),
+	undoable: jest.fn(
+		( actions: { do: ( payload: unknown ) => unknown } ) => ( payload: unknown ) => actions.do( payload )
+	),
 } ) );
 
 jest.mock( '@elementor/editor-mcp', () => ( {
