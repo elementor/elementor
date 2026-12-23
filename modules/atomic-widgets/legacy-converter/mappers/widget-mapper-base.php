@@ -102,7 +102,8 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 
 	/**
 	 * Legacy horizontal alignment written as `text-align` on the wrapper; for an element that is its own box
-	 * (image, button) that becomes auto margins.
+	 * (image, button) that becomes auto margins. Both sides are always written, so a narrower breakpoint's
+	 * alignment replaces the wider one's instead of inheriting its auto margin.
 	 */
 	protected static function text_align_to_margins( Style_Router $router, string $target = self::ROOT ): void {
 		$router->rewrite( $target, 'text-align', function ( string $value ) {
@@ -114,9 +115,15 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 					];
 				case 'right':
 				case 'end':
-					return [ 'margin-left' => 'auto' ];
+					return [
+						'margin-left' => 'auto',
+						'margin-right' => '0px',
+					];
 				default:
-					return [];
+					return [
+						'margin-left' => '0px',
+						'margin-right' => 'auto',
+					];
 			}
 		} );
 	}

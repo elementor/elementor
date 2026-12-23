@@ -39,7 +39,7 @@ class Legacy_Converter_Integration {
 			'title' => esc_html__( 'Atomic Template Conversion', 'elementor' ),
 			'description' => esc_html__( 'Convert library templates to atomic elements when they are inserted in the editor.', 'elementor' ),
 			'hidden' => true,
-			'default' => Experiments_Manager::STATE_INACTIVE,
+			'default' => Experiments_Manager::STATE_ACTIVE,
 			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
 		] );
 	}

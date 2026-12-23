@@ -354,7 +354,14 @@ class Style_Router {
 		$order = [ Legacy_Css_Collector::DESKTOP, 'tablet', 'mobile' ];
 
 		foreach ( $this->wider_only[ $target ] ?? [] as $property => $from ) {
-			$below = $order[ array_search( $from, $order, true ) + 1 ] ?? null;
+			$index = array_search( $from, $order, true );
+
+			// An extra breakpoint (widescreen, laptop, tablet_extra, mobile_extra) has no place in the atomic cascade.
+			if ( false === $index ) {
+				continue;
+			}
+
+			$below = $order[ $index + 1 ] ?? null;
 
 			if ( $below && isset( $defaults[ $property ] ) ) {
 				$this->add_default( $target, $property, $defaults[ $property ], $below );

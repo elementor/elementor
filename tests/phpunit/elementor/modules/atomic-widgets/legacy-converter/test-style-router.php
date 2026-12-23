@@ -149,6 +149,20 @@ class Test_Style_Router extends TestCase {
 		$this->assertSame( '100%', $router->get( 'root', 'width', 'mobile' ) );
 	}
 
+	public function test_reset_below_wider_only__ignores_an_extra_breakpoint() {
+		// Arrange.
+		$router = $this->router()->route( [
+			$this->rule( '', [ 'width' => '425px' ], 'widescreen', true ),
+		] );
+
+		// Act.
+		$router->reset_below_wider_only( 'root', [ 'width' => '100%' ] );
+
+		// Assert.
+		$this->assertNull( $router->get( 'root', 'width', 'tablet' ), 'Widescreen has no place in the atomic cascade, so tablet keeps its own value.' );
+		$this->assertNull( $router->get( 'root', 'width', 'desktop' ) );
+	}
+
 	public function test_merge_target_and_rewrite() {
 		// Arrange.
 		$router = $this->router();
