@@ -31,6 +31,7 @@ import { TimeFrameIndicator } from './controls/time-frame-indicator';
 import { Field } from './field';
 
 type InteractionDetailsProps = {
+	elementId?: string;
 	interaction: InteractionItemValue;
 	onChange: ( interaction: InteractionItemValue ) => void;
 	onPlayInteraction: ( interactionId: string ) => void;
@@ -141,7 +142,12 @@ function useControlComponent( controlName: InteractionsControlType, isVisible: b
 	}, [ controlName, isVisible ] );
 }
 
-export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }: InteractionDetailsProps ) => {
+export const InteractionDetails = ( {
+	elementId,
+	interaction,
+	onChange,
+	onPlayInteraction,
+}: InteractionDetailsProps ) => {
 	const trigger = extractString( interaction.trigger, DEFAULT_VALUES.trigger );
 	const effect = extractString( interaction.animation.value.effect, DEFAULT_VALUES.effect );
 	const customEffects = interaction.animation.value.custom_effect;
@@ -333,6 +339,7 @@ export const InteractionDetails = ( { interaction, onChange, onPlayInteraction }
 						onChange={ ( v: PropValue ) => updateInteraction( { codeEffect: v } ) }
 						onEventChange={ ( v: string ) => updateInteraction( { event: v } ) }
 						interaction={ interaction }
+						elementId={ elementId }
 					/>
 				) }
 

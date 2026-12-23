@@ -2,6 +2,7 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Events_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Initial_States_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Settings_Rules;
@@ -9,6 +10,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Module;
+use Elementor\Modules\Interactions\Presets;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
@@ -99,6 +101,17 @@ class Test_Widget_Definition_Schema extends TestCase {
 		$this->assertSame( [], $errors );
 	}
 
+	public function test_event_name__matches_the_interactions_pattern() {
+		// Arrange.
+		$schema = $this->read_json_as_array( self::SCHEMA_FILE );
+
+		// Act.
+		$max_length = $schema['definitions']['event']['properties']['name']['maxLength'];
+
+		// Assert.
+		$this->assertSame( Presets::EVENT_NAME_MAX_LENGTH, $max_length );
+	}
+
 	public function validated_key_lists_provider(): array {
 		return [
 			'definition' => [ null, Shape_Rules::DEFINITION_KEYS ],
@@ -107,6 +120,7 @@ class Test_Widget_Definition_Schema extends TestCase {
 			'field' => [ 'field', Fields_Rules::FIELD_KEYS ],
 			'repeater' => [ 'repeater', Fields_Rules::REPEATER_KEYS ],
 			'settings' => [ 'settings', Settings_Rules::SETTINGS_KEYS ],
+			'event' => [ 'event', Events_Rules::EVENT_KEYS ],
 			'initial state' => [ 'initialState', Initial_States_Rules::INITIAL_STATE_KEYS ],
 			'setting target' => [ 'settingTarget', [ Fields_Rules::SETTING_TARGET_KEY ] ],
 		];

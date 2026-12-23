@@ -12,10 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * A native widget with a frontend handler and no settings.
+ * A native widget with a frontend handler, an event and no settings.
  */
 class Handler_Widget_Fixture implements Has_Frontend_Handlers {
 	const ID = 'test/handler';
+	const LABEL_EVENT = 'label-change';
 
 	public static function register_frontend_handlers(): void {}
 
@@ -31,8 +32,10 @@ class Handler_Widget_Fixture implements Has_Frontend_Handlers {
 					->part( 'root' )
 					->children( [
 						Widget_Builder::make( 'e-heading' )->part( 'label' )->build(),
+						array_merge( Element_Builder::make( 'e-flexbox' )->part( 'content' )->build(), [ 'slot' => true ] ),
 					] )
 					->build()
-			);
+			)
+			->event( self::LABEL_EVENT, 'label', 'Label changed' );
 	}
 }

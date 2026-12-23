@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { Divider, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
+import { useInteractionsContext } from '../contexts/interactions-context';
 import { useInteractionItemContext } from '../contexts/interactions-item-context';
 import type { InteractionItemPropValue, InteractionItemValue } from '../types';
 import { extractString } from '../utils/prop-value-utils';
@@ -20,6 +21,7 @@ export const InteractionsListItem = ( {
 } ) => {
 	const { getTabsProps, getTabProps, getTabPanelProps } = useTabs< InteractionTabValue >( 'details' );
 
+	const { elementId } = useInteractionsContext();
 	const context = useInteractionItemContext();
 
 	const handleChange = useCallback(
@@ -55,6 +57,7 @@ export const InteractionsListItem = ( {
 			<TabPanel sx={ { p: 0 } } { ...getTabPanelProps( 'details' ) }>
 				<InteractionDetails
 					key={ interactionId }
+					elementId={ elementId }
 					interaction={ interaction.value }
 					onChange={ handleChange }
 					onPlayInteraction={ handlePlayInteraction }

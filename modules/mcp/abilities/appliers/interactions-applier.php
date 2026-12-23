@@ -32,7 +32,17 @@ class Interactions_Applier {
 	const ITEM_WARNINGS_FILTER = 'elementor/mcp/interactions/item_warnings';
 	const CODE_EFFECT_PLAIN_ITEM_FILTER = 'elementor/mcp/interactions/code_effect_plain_item';
 
+	/**
+	 * Events an element can receive that no interaction fires.
+	 *
+	 * @internal Not a public API yet.
+	 */
+	const DECLARED_EVENTS_FILTER = 'elementor/mcp/interactions/declared_events';
+
 	private Plain_Values_Resolver $plain_values_resolver;
+
+	/** @var array<string, string[]> */
+	private array $declared_events = [];
 
 	private Closure $is_code_interactions_active;
 
@@ -62,6 +72,16 @@ class Interactions_Applier {
 		$this->stored_code_effects = $stored_code_effects;
 		$this->can_author_code_effects = $can_author_code_effects ?? fn() => Code_Effect_Authoring::can_author();
 		$this->selected_resolver = new Code_Effect_Selected_Resolver( fn() => $this->get_stored_code_effects(), $this->can_author_code_effects );
+	}
+
+	/**
+	 * @param array<string, string[]> $declared_events Config id => events it can receive that no interaction fires.
+	 */
+	public function with_declared_events( array $declared_events ): self {
+		$applier = clone $this;
+		$applier->declared_events = $declared_events;
+
+		return $applier;
 	}
 
 	/**
@@ -354,12 +374,13 @@ class Interactions_Applier {
 		$fired_events = $this->get_surviving_fired_events( $built_by_config, $document_tree, $applied_config_ids );
 
 		foreach ( $built_by_config as $config_id => $items ) {
+			$declared_events = $this->get_declared_events( (string) $config_id, $document_tree );
 			$built_by_config[ $config_id ] = array_filter(
 				$items,
-				function ( $item, $item_index ) use ( $fired_events, $config_id, $warnings ) {
+				function ( $item, $item_index ) use ( $fired_events, $declared_events, $config_id, $warnings ) {
 					$listened_event = Event_Value::get_listened_event( $item['value'] ?? [] );
 
-					if ( null === $listened_event || isset( $fired_events[ $listened_event ] ) ) {
+					if ( null === $listened_event || isset( $fired_events[ $listened_event ] ) || in_array( $listened_event, $declared_events, true ) ) {
 						return true;
 					}
 
@@ -376,6 +397,12 @@ class Interactions_Applier {
 		}
 
 		return array_filter( $built_by_config );
+	}
+
+	private function get_declared_events( string $config_id, array $document_tree ): array {
+		$declared_events = apply_filters( self::DECLARED_EVENTS_FILTER, $this->declared_events[ $config_id ] ?? [], $config_id, $document_tree );
+
+		return is_array( $declared_events ) ? $declared_events : [];
 	}
 
 	private function get_surviving_emitters( array $items, array $document_tree ): array {

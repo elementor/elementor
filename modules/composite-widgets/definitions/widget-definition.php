@@ -20,6 +20,10 @@ class Widget_Definition {
 	const SETTINGS_KEY = 'settings';
 	const SETTINGS_SCHEMA_KEY = 'schema';
 	const SETTINGS_CONTROLS_KEY = 'controls';
+	const EVENTS_KEY = 'events';
+	const EVENT_NAME_KEY = 'name';
+	const EVENT_PART_KEY = 'part';
+	const EVENT_LABEL_KEY = 'label';
 	const INITIAL_STATES_KEY = 'initial_states';
 	const INITIAL_STATE_PART_KEY = 'part';
 	const INITIAL_STATE_STATE_KEY = 'state';
@@ -47,6 +51,9 @@ class Widget_Definition {
 
 	/** @var Atomic_Control_Base[] */
 	private array $settings_controls = [];
+
+	/** @var array<int, array{name: string, part: string, label: string}> */
+	private array $events = [];
 
 	/** @var array<int, array{part: string, state: string, setting: string}> */
 	private array $initial_states = [];
@@ -146,6 +153,20 @@ class Widget_Definition {
 	}
 
 	/**
+	 * An event the widget's frontend handler fires from the part, which interactions on that part, its ancestors and
+	 * its descendants inside the widget can listen to.
+	 */
+	public function event( string $name, string $part, string $label ): self {
+		$this->events[] = [
+			self::EVENT_NAME_KEY => $name,
+			self::EVENT_PART_KEY => $part,
+			self::EVENT_LABEL_KEY => $label,
+		];
+
+		return $this;
+	}
+
+	/**
 	 * The repeated part that starts in a class state (`Style_States`): the item whose position, from 1, matches the
 	 * number setting. It's part of the first paint, so it doesn't wait for the widget's handler.
 	 */
@@ -173,6 +194,7 @@ class Widget_Definition {
 			'general' => $this->general,
 			'style' => $this->build_style(),
 			self::SETTINGS_KEY => $this->build_settings(),
+			self::EVENTS_KEY => empty( $this->events ) ? null : $this->events,
 			self::INITIAL_STATES_KEY => empty( $this->initial_states ) ? null : $this->initial_states,
 		];
 

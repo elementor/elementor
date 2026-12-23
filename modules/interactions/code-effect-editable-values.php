@@ -68,10 +68,15 @@ class Code_Effect_Editable_Values {
 		return $option;
 	}
 
+	/**
+	 * The editor sends `24.0` back as `24`, so numbers are compared as floats.
+	 */
 	private static function sort_recursively( array $value ): array {
 		foreach ( $value as $key => $item ) {
 			if ( is_array( $item ) ) {
 				$value[ $key ] = self::sort_recursively( $item );
+			} elseif ( is_int( $item ) ) {
+				$value[ $key ] = (float) $item;
 			}
 		}
 
