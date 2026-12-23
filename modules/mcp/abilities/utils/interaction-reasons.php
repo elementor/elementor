@@ -54,7 +54,7 @@ class Interaction_Reasons {
 		}
 
 		return sprintf(
-			'Interaction at index %d: these fields are not part of the interaction schema and were ignored: %s. See %s.',
+			'Interaction at index %d: these fields were ignored because they are unknown or their value format is invalid: %s. See %s.',
 			$item_index,
 			implode( ', ', $ignored ),
 			self::SCHEMA_URI

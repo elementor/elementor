@@ -313,7 +313,9 @@ class Validation {
 			return false;
 		}
 
-		return empty( $this->find_invalid_config_fields( $data['config']['value'] ) );
+		$config_value = $data['config']['value'] ?? null;
+
+		return ! is_array( $config_value ) || empty( $this->find_invalid_config_fields( $config_value ) );
 	}
 
 	/**

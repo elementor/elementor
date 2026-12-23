@@ -242,7 +242,7 @@ class Test_Interactions_Applier extends TestCase {
 		$this->assertSame( 'hover', $index['hero']['interactions']['items'][1]['value']['trigger']['value'] );
 	}
 
-	public function test_apply__resolves_minimal_required_fields_only() {
+	public function test_apply__rejects_an_item_without_timing_config() {
 		$applier = $this->make_applier();
 		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
 
@@ -259,7 +259,8 @@ class Test_Interactions_Applier extends TestCase {
 		] );
 
 		$this->assertNull( $result['error'] );
-		$this->assertArrayHasKey( 'interactions', $index['hero'] );
+		$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes() );
+		$this->assertArrayNotHasKey( 'interactions', $index['hero'] );
 	}
 
 	public function test_apply__non_array_items_returns_warning() {
@@ -781,6 +782,29 @@ class Test_Interactions_Applier extends TestCase {
 		// Assert.
 		$this->assertTrue( $result['warnings']->is_empty() );
 		$this->assertCount( 1, $index['hero']['interactions']['items'] );
+	}
+
+	public function test_apply__warns_when_the_save_rules_would_drop_the_item() {
+		// Arrange.
+		$applier = $this->make_applier();
+		$cases = [
+			'trigger' => [ 'trigger' => 'nope' ],
+			'direction' => [ 'direction' => 'sideways' ],
+		];
+
+		foreach ( $cases as $case => $override ) {
+			$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+			$interaction = $this->valid_interaction();
+			$interaction['trigger'] = $override['trigger'] ?? $interaction['trigger'];
+			$interaction['animation']['direction'] = $override['direction'] ?? $interaction['animation']['direction'];
+
+			// Act.
+			$result = $applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+			// Assert.
+			$this->assertSame( [ 'interaction_invalid' ], $result['warnings']->codes(), $case );
+			$this->assertArrayNotHasKey( 'interactions', $index['hero'], $case );
+		}
 	}
 
 	public function test_apply__warns_about_ignored_fields_and_still_saves_the_item() {

@@ -263,6 +263,24 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		);
 	}
 
+	public function test_apply__plain_item_filter_receives_the_stored_item() {
+		// Arrange.
+		$received = [];
+		$applier = $this->make_applier_with_filter( function ( array $plain_item, int $item_index, string $config_id, $warnings, ?array $stored_item ) use ( &$received ) {
+			$received[] = $stored_item;
+
+			return $plain_item;
+		} );
+		$index = [ 'hero' => [ 'widgetType' => 'e-heading' ] ];
+		$interaction = $this->code_effect_interaction( [ $this->code_option( 'First' ) ], 0, 'int-keep' );
+
+		// Act.
+		$applier->apply( $index, [ 'hero' => [ $interaction ] ] );
+
+		// Assert.
+		$this->assertSame( [ $this->stored_code_effect_item( 'int-keep', 1, [ 'Alpha', 'Beta' ] ) ], $received );
+	}
+
 	public function test_apply__plain_item_filter_returning_null_rejects_the_item_without_a_count_warning() {
 		// Arrange.
 		$applier = $this->make_applier_with_filter( fn() => null );
