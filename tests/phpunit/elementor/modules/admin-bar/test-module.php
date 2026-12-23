@@ -65,7 +65,7 @@ class Elementor_Test_Module extends Elementor_Test_Base {
 
 		$config = $this->module->get_settings();
 
-		$this->assertTrue( isset( $config['elementor_edit_page'] ) );
+		$this->assertArrayHasKey( 'elementor_edit_page', $config );
 
 		$editButtonConfig = $config['elementor_edit_page'];
 

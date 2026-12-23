@@ -325,7 +325,7 @@ class Test_Export extends Elementor_Test_Base {
 				$this->assertEquals( $expected_document->get_name(), $post_settings['doc_type'] );
 				$this->assertEquals( get_the_post_thumbnail_url($expected_post), $post_settings['thumbnail'] );
 				$this->assertEquals( get_permalink($expected_post), $post_settings['url'] );
-				$this->assertTrue( isset($post_settings['terms']) );
+				$this->assertArrayHasKey( 'terms', $post_settings );
 
 				// Unsetting the IDs since the export function change them.
 				$post_file = ImportExportCustomizationUtils::read_json_file( $extracted_zip_path . 'content/' . $post_type_key . '/' . $post_id );
