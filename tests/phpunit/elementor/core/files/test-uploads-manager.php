@@ -264,7 +264,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 
 		$validation_result = Plugin::$instance->uploads_manager->handle_elementor_wp_media_upload( $file );
 
-		$this->assertTrue( ! isset( $validation_result['error'] ) );
+		$this->assertFalse( isset( $validation_result['error'] ) );
 	}
 
 	public function test_handle_elementor_wp_media_upload_is_hooked_on_sideload() {

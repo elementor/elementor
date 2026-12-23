@@ -565,7 +565,7 @@ class Test_Atomic_Accordion extends Elementor_Test_Base {
 			$config = $this->get_config( $type );
 
 			$this->assertFalse( $config['show_in_panel'], "{$type} should not show in the panel." );
-			$this->assertTrue( ! empty( $config['meta']['permanently_locked'] ), "{$type} should be permanently locked." );
+			$this->assertFalse( empty( $config['meta']['permanently_locked'] ), "{$type} should be permanently locked." );
 		}
 	}
 
