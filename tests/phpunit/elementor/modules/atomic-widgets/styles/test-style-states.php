@@ -46,4 +46,14 @@ class Test_Style_States extends TestCase {
 		// Assert.
 		$this->assertSame( '.menu-item.e--current', $selector );
 	}
+
+	public function test_leaving_is_a_valid_class_state() {
+		// Arrange + Act.
+		$selector = Style_States::get_selector_with_state( '.card', Style_States::LEAVING );
+
+		// Assert.
+		$this->assertTrue( Style_States::is_valid_state( Style_States::LEAVING ) );
+		$this->assertTrue( Style_States::is_class_state( Style_States::LEAVING ) );
+		$this->assertSame( '.card.e--leaving', $selector );
+	}
 }

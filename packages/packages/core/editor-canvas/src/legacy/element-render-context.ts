@@ -4,6 +4,7 @@ import { createPropsResolver } from '../renderers/create-props-resolver';
 import { settingsTransformersRegistry } from '../settings-transformers-registry';
 
 export const HANDLER_SETTINGS_RENDER_KEY = 'handler_settings';
+export const HANDLER_PART_RENDER_KEY = 'handler_part';
 
 export type ElementHandlerSettings = {
 	handler: string;
@@ -14,6 +15,7 @@ export type ElementHandlerSettings = {
 export type ElementRenderContext = {
 	classes?: string[];
 	handlerSettings?: ElementHandlerSettings | null;
+	handlerPart?: string | null;
 };
 
 export type ElementRenderContextResolver = ( elementId: string ) => ElementRenderContext | null;
@@ -35,7 +37,8 @@ export function registerElementRenderClassesResolver( resolver: ElementRenderCla
 }
 
 // What an element renders from its context rather than its settings, the canvas twin of the
-// `elementor/atomic-widgets/render/classes` and `elementor/atomic-widgets/render/handler-settings` PHP filters.
+// `elementor/atomic-widgets/render/classes`, `elementor/atomic-widgets/render/handler-settings` and
+// `elementor/atomic-widgets/render/handler-part` PHP filters.
 // It joins the resolved settings, so a change re-renders the element.
 export async function addElementRenderContext(
 	settings: ResolvedSettings,
@@ -47,10 +50,12 @@ export async function addElementRenderContext(
 		settings,
 		contexts.flatMap( ( context ) => context?.classes ?? [] )
 	);
+	const handlerPart = contexts.map( ( context ) => context?.handlerPart ).find( Boolean );
+	const withPart = handlerPart ? { ...withClasses, [ HANDLER_PART_RENDER_KEY ]: handlerPart } : withClasses;
 	const handlerSettings = contexts.map( ( context ) => context?.handlerSettings ).find( Boolean );
 
 	if ( ! handlerSettings ) {
-		return withClasses;
+		return withPart;
 	}
 
 	const resolveProps = createPropsResolver( {
@@ -60,7 +65,7 @@ export async function addElementRenderContext(
 
 	const values = await resolveProps( { props: handlerSettings.props, signal } );
 
-	return { ...withClasses, [ HANDLER_SETTINGS_RENDER_KEY ]: { handler: handlerSettings.handler, values } };
+	return { ...withPart, [ HANDLER_SETTINGS_RENDER_KEY ]: { handler: handlerSettings.handler, values } };
 }
 
 function addClasses( settings: ResolvedSettings, extraClasses: string[] ): ResolvedSettings {
