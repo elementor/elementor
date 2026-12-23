@@ -29,7 +29,7 @@ class Repeater_Item_Count {
 				continue;
 			}
 
-			Template_Parts::walk( $root, function ( array &$element, string $part ) use ( $entry, $prototype, $count, $create_item ) {
+			Template_Parts::walk( $root, function ( array &$element, string $part ) use ( $entry, $prototype, $count, $create_item ): void {
 				if ( $part !== $entry[ Repeaters::CONTAINER_KEY ] ) {
 					return;
 				}

@@ -159,11 +159,11 @@ class Module extends \Elementor\Core\Base\Module {
 		add_action( 'elementor/editor/after_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
 		add_action( 'elementor/editor/after_enqueue_styles', [ $this, 'enqueue_styles' ] );
 
-		add_action( 'elementor/element/section/section_layout/after_section_end', function ( Controls_Stack $controls_stack ) {
+		add_action( 'elementor/element/section/section_layout/after_section_end', function ( Controls_Stack $controls_stack ): void {
 			$this->add_section_convert_button( $controls_stack );
 		} );
 
-		add_action( 'elementor/documents/register_controls', function ( Controls_Stack $controls_stack ) {
+		add_action( 'elementor/documents/register_controls', function ( Controls_Stack $controls_stack ): void {
 			$this->add_page_convert_button( $controls_stack );
 		} );
 	}

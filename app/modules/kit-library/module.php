@@ -99,7 +99,7 @@ class Module extends BaseModule {
 		// Assigning this action here since the repository is being loaded by demand.
 		add_action( 'elementor/experiments/feature-state-change/container', [ Repository::class, 'clear_cache' ], 10, 0 );
 
-		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ) {
+		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ): void {
 			$this->register_editor_one_menu( $menu_data_provider );
 		} );
 
@@ -108,11 +108,11 @@ class Module extends BaseModule {
 			return $protected_slugs;
 		} );
 
-		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ) {
+		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ): void {
 			$connect_module->register_app( 'kit-library', Kit_Library::get_class_name() );
 		} );
 
-		add_action( 'elementor/init', function () {
+		add_action( 'elementor/init', function (): void {
 			$this->set_kit_library_settings();
 		}, 12 /** After the initiation of the connect kit library */ );
 

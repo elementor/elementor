@@ -81,7 +81,7 @@ class Preview extends App {
 		}
 
 		if ( isset( $_GET['preview-debug'] ) ) {
-			register_shutdown_function( function () {
+			register_shutdown_function( function (): void {
 				$e = error_get_last();
 				if ( $e ) {
 					echo '<div id="elementor-preview-debug-error"><pre>';
@@ -111,7 +111,7 @@ class Preview extends App {
 		// Disable the WP admin bar in preview mode.
 		add_filter( 'show_admin_bar', '__return_false' );
 
-		add_action( 'wp_enqueue_scripts', function() {
+		add_action( 'wp_enqueue_scripts', function(): void {
 			$this->enqueue_styles();
 			$this->enqueue_scripts();
 		}, self::ENQUEUED_STYLES_PRIORITY );

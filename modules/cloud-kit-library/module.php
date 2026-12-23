@@ -23,7 +23,7 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
-		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ) {
+		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ): void {
 			$connect_module->register_app( 'cloud-kits', Cloud_Kits::get_class_name() );
 		} );
 
@@ -31,7 +31,7 @@ class Module extends BaseModule {
 		add_filter( 'elementor/import/kit/result/cloud', [ $this, 'handle_import_kit_from_cloud' ], 10, 1 );
 		add_filter( 'elementor/import/kit_thumbnail', [ $this, 'handle_import_kit_thumbnail' ], 10, 3 );
 
-		add_action( 'elementor/kit_library/registered', function () {
+		add_action( 'elementor/kit_library/registered', function (): void {
 			Plugin::$instance->data_manager_v2->register_controller( new Cloud_Kits_Controller() );
 		} );
 	}

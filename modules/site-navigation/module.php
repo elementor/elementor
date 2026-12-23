@@ -48,7 +48,7 @@ class Module extends Module_Base {
 	}
 
 	private function register_rest_fields() {
-		add_action( 'rest_api_init', function() {
+		add_action( 'rest_api_init', function(): void {
 			( new Post_User_Can() )->register_rest_field();
 		} );
 	}

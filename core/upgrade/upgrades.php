@@ -654,7 +654,7 @@ class Upgrades {
 	 * @return bool
 	 */
 	public static function _v_3_0_0_move_general_settings_to_kit( $updater ) {
-		$callback = function( $kit_id ) {
+		$callback = function( $kit_id ): void {
 			$kit = Plugin::$instance->documents->get( $kit_id );
 
 			if ( ! $kit ) {
@@ -711,7 +711,7 @@ class Upgrades {
 	}
 
 	public static function _v_3_2_0_migrate_breakpoints_to_new_system( $updater, $include_revisions = true ) {
-		$callback = function( $kit_id ) {
+		$callback = function( $kit_id ): void {
 			$kit = Plugin::$instance->documents->get( $kit_id );
 
 			$kit_settings = $kit->get_meta( SettingsPageManager::META_KEY );

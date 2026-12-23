@@ -41,7 +41,7 @@ class Widget_Instance_Factory {
 		$root[ Structure_Lock::KEY ] = true;
 
 		foreach ( array_keys( $root['elements'] ?? [] ) as $index ) {
-			Template_Parts::walk( $root['elements'][ $index ], function ( array &$element ) {
+			Template_Parts::walk( $root['elements'][ $index ], function ( array &$element ): void {
 				$element[ self::LOCKED_KEY ] = true;
 
 				if ( ! empty( $element[ Widget_Markers::SLOT_KEY ] ) ) {

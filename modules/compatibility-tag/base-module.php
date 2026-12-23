@@ -125,11 +125,11 @@ abstract class Base_Module extends BaseModule {
 			return $this->enable_elementor_headers( $headers, $this->get_plugin_header() );
 		} );
 
-		add_action( 'in_plugin_update_message-' . $this->get_plugin_name(), function ( array $args ) {
+		add_action( 'in_plugin_update_message-' . $this->get_plugin_name(), function ( array $args ): void {
 			$this->on_plugin_update_message( $args );
 		}, 11 /* After the warning message for backup */ );
 
-		add_action( 'elementor/system_info/get_allowed_reports', function () {
+		add_action( 'elementor/system_info/get_allowed_reports', function (): void {
 			$plugin_short_name = basename( $this->get_plugin_name(), '.php' );
 
 			System_Info::add_report(

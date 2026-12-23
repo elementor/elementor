@@ -26,11 +26,11 @@ class Module extends BaseModule {
 		$ajax = new Ajax();
 		$ajax->register_endpoints();
 
-		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ) {
+		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ): void {
 			$this->register_editor_one_menu( $menu_data_provider );
 		} );
 
-		add_action( 'elementor/editor-one/menu/after_register_hidden_submenus', function ( array $hooks ) {
+		add_action( 'elementor/editor-one/menu/after_register_hidden_submenus', function ( array $hooks ): void {
 			$this->enqueue_assets_for_editor_one_menu( $hooks );
 		} );
 

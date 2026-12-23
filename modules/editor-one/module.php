@@ -88,14 +88,14 @@ class Module extends BaseModule {
 			$this->add_component( 'top-bar-handler', new Top_Bar_Handler() );
 		}
 
-		add_action( 'current_screen', function () {
+		add_action( 'current_screen', function (): void {
 			$menu_data_provider = Menu_Data_Provider::instance();
 
 			if ( ! $menu_data_provider->is_editor_one_admin_page() ) {
 				return;
 			}
 
-			add_action( 'admin_enqueue_scripts', function () {
+			add_action( 'admin_enqueue_scripts', function (): void {
 				$this->enqueue_styles();
 			} );
 		} );

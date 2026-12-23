@@ -72,13 +72,13 @@ class Module extends BaseModule {
 			return;
 		}
 
-		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ) {
+		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ): void {
 			$connect_module->register_app( 'ai', Ai::get_class_name() );
 		} );
 
 		add_action( 'rest_api_init', fn() => ( new Angie_Session_Token() )->register_route() );
 
-		add_action( 'elementor/editor/v2/scripts/enqueue', function() {
+		add_action( 'elementor/editor/v2/scripts/enqueue', function(): void {
 			Utils::print_js_config(
 				'elementor-editor',
 				'ElementorAiConfig',
@@ -89,7 +89,7 @@ class Module extends BaseModule {
 		add_filter( 'elementor/document/save/data', [ $this, 'remove_temporary_containers' ] );
 
 		// Styles for Angie V3 entry-point buttons (`.e-ai-button`, `.e-ai-layout-button`).
-		add_action( 'elementor/editor/after_enqueue_styles', function() {
+		add_action( 'elementor/editor/after_enqueue_styles', function(): void {
 			wp_enqueue_style(
 				'elementor-ai-editor',
 				$this->get_css_assets_url( 'modules/ai/editor' ),
@@ -98,7 +98,7 @@ class Module extends BaseModule {
 			);
 		} );
 
-		add_action( 'elementor/preview/enqueue_styles', function() {
+		add_action( 'elementor/preview/enqueue_styles', function(): void {
 			wp_enqueue_style(
 				'elementor-ai-layout-preview',
 				$this->get_css_assets_url( 'modules/ai/layout-preview' ),

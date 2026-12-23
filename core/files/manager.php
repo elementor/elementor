@@ -249,11 +249,11 @@ class Manager {
 
 		add_filter( 'wxr_export_skip_postmeta', [ $this, 'on_export_post_meta' ], 10, 2 );
 
-		add_action( 'update_option_home', function () {
+		add_action( 'update_option_home', function (): void {
 			$this->reset_assets_data();
 		} );
 
-		add_action( 'update_option_siteurl', function () {
+		add_action( 'update_option_siteurl', function (): void {
 			$this->reset_assets_data();
 		} );
 

@@ -101,7 +101,7 @@ class Maintenance {
 		register_activation_hook( ELEMENTOR_PLUGIN_BASE, [ __CLASS__, 'activation' ] );
 		register_uninstall_hook( ELEMENTOR_PLUGIN_BASE, [ __CLASS__, 'uninstall' ] );
 
-		add_action( 'wpmu_new_blog', function ( $site_id ) {
+		add_action( 'wpmu_new_blog', function ( $site_id ): void {
 			if ( ! is_plugin_active_for_network( ELEMENTOR_PLUGIN_BASE ) ) {
 				return;
 			}

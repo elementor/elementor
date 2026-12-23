@@ -88,7 +88,7 @@ class Migrate_To_Posts extends Base_Migration {
 		$relations = new Global_Classes_Relations();
 
 		Plugin::$instance->db->iterate_elementor_documents(
-			function ( $document ) use ( $relations, $valid_class_ids ) {
+			function ( $document ) use ( $relations, $valid_class_ids ): void {
 				$post_id = $document->get_main_id();
 				$used_class_ids = $relations->collect_class_ids_from_post( $post_id, $valid_class_ids );
 

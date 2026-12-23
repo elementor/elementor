@@ -102,7 +102,7 @@ class Applied_Global_Classes_Usage {
 		$class_id_set = array_fill_keys( $class_ids, true );
 
 		Plugin::$instance->db->iterate_elementor_documents(
-			function ( $document ) use ( $class_id_set ) {
+			function ( $document ) use ( $class_id_set ): void {
 				$usage = new Document_Usage( $document, $class_id_set );
 				$usage->analyze();
 

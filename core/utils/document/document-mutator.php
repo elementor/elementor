@@ -287,13 +287,13 @@ class Document_Mutator {
 
 		$is_inserting_autosave = false;
 
-		$on_autosave_insert_start = function ( $post_id ) use ( $autosave_id, &$is_inserting_autosave ) {
+		$on_autosave_insert_start = function ( $post_id ) use ( $autosave_id, &$is_inserting_autosave ): void {
 			if ( (int) $post_id === $autosave_id ) {
 				$is_inserting_autosave = true;
 			}
 		};
 
-		$on_autosave_insert_end = function ( $new_status, $old_status, $post ) use ( $autosave_id, &$is_inserting_autosave ) {
+		$on_autosave_insert_end = function ( $new_status, $old_status, $post ) use ( $autosave_id, &$is_inserting_autosave ): void {
 			if ( (int) $post->ID === $autosave_id ) {
 				$is_inserting_autosave = false;
 			}

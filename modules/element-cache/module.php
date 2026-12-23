@@ -81,7 +81,7 @@ class Module extends BaseModule {
 		foreach ( $hooks as $hook => $injection_position ) {
 			add_action(
 				$hook,
-				function( $element, $args ) use ( $injection_position ) {
+				function( $element, $args ) use ( $injection_position ): void {
 					$this->add_control_to_advanced_tab( $element, $args, $injection_position );
 				},
 				10,

@@ -30,7 +30,7 @@ class Module extends BaseModule {
 
 		$this->register_app();
 
-		add_action( 'elementor/init', function () {
+		add_action( 'elementor/init', function (): void {
 			$this->set_cloud_library_settings();
 		}, 12 /** After the initiation of the connect cloud library */ );
 
@@ -64,13 +64,13 @@ class Module extends BaseModule {
 	}
 
 	private function register_app() {
-		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ) {
+		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ): void {
 			$connect_module->register_app( 'cloud-library', Cloud_Library::get_class_name() );
 		} );
 
 		add_action( 'elementor/frontend/render_mode/register', [ $this, 'register_render_mode' ] );
 
-		add_action( 'elementor/documents/register', function ( Documents_Manager $documents_manager ) {
+		add_action( 'elementor/documents/register', function ( Documents_Manager $documents_manager ): void {
 			$documents_manager->register_document_type(
 				Documents\Cloud_Template_Preview::TYPE,
 				Documents\Cloud_Template_Preview::get_class_full_name()
