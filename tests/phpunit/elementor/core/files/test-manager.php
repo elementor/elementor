@@ -280,6 +280,56 @@ class Test_Files_Manager extends Elementor_Test_Base {
 		$this->assertNotFalse( has_action( 'update_option_elementor_element_cache_ttl', [ $this->files_manager, 'clear_cache' ] ) );
 	}
 
+	public function test_clear_cache__experiment_active__schedules_css_regeneration() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		update_option( 'elementor_css_print_method', 'external' );
+		$process = $this->files_manager->get_regenerate_css_process();
+		$process->cancel_process();
+
+		// Act.
+		$this->files_manager->clear_cache();
+
+		// Assert.
+		$this->assertNotFalse( wp_next_scheduled( 'elementor_regenerate_css_cron' ) );
+
+		// Cleanup.
+		$process->cancel_process();
+	}
+
+	public function test_clear_cache__experiment_inactive__does_not_schedule_css_regeneration() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_INACTIVE );
+		update_option( 'elementor_css_print_method', 'external' );
+		$process = $this->files_manager->get_regenerate_css_process();
+		$process->cancel_process();
+		wp_clear_scheduled_hook( 'elementor_regenerate_css_cron' );
+
+		// Act.
+		$this->files_manager->clear_cache();
+
+		// Assert.
+		$this->assertFalse( wp_next_scheduled( 'elementor_regenerate_css_cron' ) );
+	}
+
+	public function test_clear_cache__internal_css_print_method__does_not_schedule_css_regeneration() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		update_option( 'elementor_css_print_method', 'internal' );
+		$process = $this->files_manager->get_regenerate_css_process();
+		$process->cancel_process();
+		wp_clear_scheduled_hook( 'elementor_regenerate_css_cron' );
+
+		// Act.
+		$this->files_manager->clear_cache();
+
+		// Assert.
+		$this->assertFalse( wp_next_scheduled( 'elementor_regenerate_css_cron' ) );
+
+		// Cleanup.
+		delete_option( 'elementor_css_print_method' );
+	}
+
 	/**
 	 * Registers a listener on `elementor/core/files/clear_cache` and returns an
 	 * object whose `count` property tracks how many times it fired.
