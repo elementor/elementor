@@ -13,6 +13,7 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 } ) );
 
 const LIVE_STATUS = { state: 'live', reason: null, message: '' };
+const CHECK_FAILED_MESSAGE = 'Elementor couldn’t check the file right now. Try again in a moment.';
 const BLOCKED_STATUS = { state: 'not_applicable', reason: 'oauth_conflict', message: 'OAuth conflict' };
 
 const getProps = ( overrides = {} ) => ( {
@@ -271,5 +272,90 @@ describe( 'usePoppyFix', () => {
 		// Assert
 		expect( result.current.isPoppyEnabled ).toBe( false );
 		expect( fetchPoppyStatus ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shows the check failed message on mount without blocking, and clears it on a later successful check', async () => {
+		// Arrange
+		fetchPoppyStatus.mockRejectedValueOnce( new Error( 'Offline' ) );
+		const initialProps = getProps( { initialEnabled: true, hasPoppyRow: true } );
+		const { result, rerender } = renderHook( ( props ) => usePoppyFix( props ), { initialProps } );
+		await act( async () => {
+			await Promise.resolve();
+		} );
+
+		// Assert
+		expect( result.current.poppyFixMessage ).toBe( CHECK_FAILED_MESSAGE );
+		expect( result.current.isPoppyBlocked ).toBe( false );
+
+		// Act
+		rerender( { ...initialProps, scanRanAt: '2026-12-22T12:00:00Z' } );
+		await act( async () => {
+			await Promise.resolve();
+		} );
+
+		// Assert
+		expect( result.current.poppyFixMessage ).toBe( '' );
+	} );
+
+	it( 'shows the check failed message after Fix it but still rescans, and clears it on undo', async () => {
+		// Arrange
+		fetchPoppyStatus.mockRejectedValue( new Error( 'Offline' ) );
+		const props = getProps();
+		const { result } = renderHook( () => usePoppyFix( props ) );
+
+		// Act
+		await act( () => result.current.applyPoppyFix() );
+
+		// Assert
+		expect( result.current.poppyFixMessage ).toBe( CHECK_FAILED_MESSAGE );
+		expect( result.current.isPoppyBlocked ).toBe( false );
+		expect( result.current.isPoppyAwaitingRescan ).toBe( false );
+		expect( props.rescan ).toHaveBeenCalledTimes( 1 );
+
+		// Act
+		await act( () => result.current.undoPoppyFix() );
+
+		// Assert
+		expect( result.current.poppyFixMessage ).toBe( '' );
+	} );
+
+	it( 'is awaiting a rescan after Fix it only while the check is not blocked', async () => {
+		// Arrange
+		const props = getProps( { canRescan: false } );
+		const { result } = renderHook( () => usePoppyFix( props ) );
+
+		// Act
+		await act( () => result.current.applyPoppyFix() );
+
+		// Assert
+		expect( result.current.isPoppyAwaitingRescan ).toBe( true );
+	} );
+
+	it( 'is not awaiting a rescan when the status is blocked', async () => {
+		// Arrange
+		fetchPoppyStatus.mockResolvedValue( { status: BLOCKED_STATUS, document: null } );
+		const { result } = renderHook( () => usePoppyFix( getProps() ) );
+
+		// Act
+		await act( () => result.current.applyPoppyFix() );
+
+		// Assert
+		expect( result.current.isPoppyAwaitingRescan ).toBe( false );
+	} );
+
+	it( 'hides the check failed message when Agent discovery is turned off', async () => {
+		// Arrange
+		fetchPoppyStatus.mockRejectedValue( new Error( 'Offline' ) );
+		const initialProps = getProps( { initialEnabled: true, hasPoppyRow: true } );
+		const { result, rerender } = renderHook( ( props ) => usePoppyFix( props ), { initialProps } );
+		await act( async () => {
+			await Promise.resolve();
+		} );
+
+		// Act
+		rerender( { ...initialProps, isDiscoveryEnabled: false } );
+
+		// Assert
+		expect( result.current.poppyFixMessage ).toBe( '' );
 	} );
 } );

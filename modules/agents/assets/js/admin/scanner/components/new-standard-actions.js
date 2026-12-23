@@ -31,15 +31,16 @@ const getPoppySettingUrl = ( agentAccessUrl ) => {
 	return url.toString();
 };
 
-export const NewStandardBadge = ( { state } ) => (
+export const NewStandardBadge = ( { state, isAwaitingRescan = false } ) => (
 	<Stack direction="row" alignItems="center" gap={ 0.5 }>
 		<Chip size="tiny" shape="rounded" variant="standard" color="info" label={ __( 'New standard', 'elementor' ) } />
-		<Chip size="tiny" shape="rounded" variant="outlined" label={ getNewStandardStateLabel( state ) } />
+		<Chip size="tiny" shape="rounded" variant="outlined" label={ isAwaitingRescan ? __( 'Turned on, waiting for rescan', 'elementor' ) : getNewStandardStateLabel( state ) } />
 	</Stack>
 );
 
 NewStandardBadge.propTypes = {
 	state: PropTypes.string.isRequired,
+	isAwaitingRescan: PropTypes.bool,
 };
 
 const ExplainButton = ( { check, onExplain } ) => (

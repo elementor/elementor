@@ -10,6 +10,7 @@ import {
 	POPPY_STATE_ERROR,
 	POPPY_STATE_NOT_APPLICABLE,
 } from '../constants';
+import { getCheckFailedStatus } from '../hooks/get-check-failed-status';
 import { getSaveErrorMessage } from '../hooks/get-save-error-message';
 
 const NOT_ACTIVATED_REASON = __( 'Activate Agent Ready to turn this on.', 'elementor' );
@@ -19,6 +20,10 @@ const DISCOVERY_OFF_REASON = __( 'Turn on Agent discovery to publish this file.'
 const BLOCKING_POPPY_STATES = [ POPPY_STATE_ERROR, POPPY_STATE_NOT_APPLICABLE ];
 
 const isBlockingStatus = ( status ) => BLOCKING_POPPY_STATES.includes( status?.state );
+
+const loadPoppyStatus = () => fetchPoppyStatus()
+	.then( ( result ) => ( { status: result?.status ?? null, hasCheckFailed: false } ) )
+	.catch( () => ( { status: null, hasCheckFailed: true } ) );
 
 const savePoppyEnabled = ( isEnabled ) => saveAgentReadySettings( {
 	[ AGENT_DISCOVERY_SETTINGS_KEY ]: { [ POPPY_SETTINGS_KEY ]: isEnabled },
@@ -38,6 +43,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ saveError, setSaveError ] = useState( '' );
 	const [ status, setStatus ] = useState( null );
+	const [ hasCheckFailed, setHasCheckFailed ] = useState( false );
 	const isMountedRef = useRef( true );
 	const latestRef = useRef( { canRescan, rescan } );
 	const isEnabled = isStoredEnabled && isDiscoveryEnabled;
@@ -63,9 +69,12 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 			return;
 		}
 
-		fetchPoppyStatus()
-			.then( ( result ) => isMountedRef.current && setStatus( result?.status ?? null ) )
-			.catch( () => null );
+		loadPoppyStatus().then( ( result ) => {
+			if ( isMountedRef.current ) {
+				setStatus( result.status );
+				setHasCheckFailed( result.hasCheckFailed );
+			}
+		} );
 	}, [ shouldCheckStatus, scanRanAt ] );
 
 	const applyFix = async () => {
@@ -85,7 +94,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 
 		trackFeatureToggled( { featureName: FEATURE_POPPY, isEnabled: true, hasConflict: false } );
 
-		const nextStatus = await fetchPoppyStatus().then( ( result ) => result?.status ?? null ).catch( () => null );
+		const { status: nextStatus, hasCheckFailed: nextHasCheckFailed } = await loadPoppyStatus();
 
 		if ( ! isMountedRef.current ) {
 			return;
@@ -94,6 +103,7 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 		setIsStoredEnabled( true );
 		setIsTurnedOnSinceScan( true );
 		setStatus( nextStatus );
+		setHasCheckFailed( nextHasCheckFailed );
 		setIsSaving( false );
 
 		if ( ! isBlockingStatus( nextStatus ) && latestRef.current.canRescan ) {
@@ -121,18 +131,31 @@ export const usePoppyFix = ( { initialEnabled, isActivated, isDiscoveryEnabled, 
 			setIsStoredEnabled( false );
 			setIsTurnedOnSinceScan( false );
 			setStatus( null );
+			setHasCheckFailed( false );
 			setIsSaving( false );
 		}
+	};
+
+	const isBlocked = isEnabled && isBlockingStatus( status );
+	const isCheckFailed = isEnabled && ! isBlocked && hasCheckFailed;
+
+	const getFixMessage = () => {
+		if ( isBlocked ) {
+			return status.message;
+		}
+
+		return isCheckFailed ? getCheckFailedStatus().message : '';
 	};
 
 	return {
 		isPoppyEnabled: isEnabled,
 		isPoppyFixSaving: isSaving,
 		isPoppyTurnedOnSinceScan: isTurnedOnSinceScan,
-		isPoppyBlocked: isEnabled && isBlockingStatus( status ),
+		isPoppyBlocked: isBlocked,
+		isPoppyAwaitingRescan: isTurnedOnSinceScan && isEnabled && ! isBlocked && ! isCheckFailed,
 		poppyFixDisabledReason: getDisabledReason( isActivated, isDiscoveryEnabled ),
 		poppyFixError: saveError,
-		poppyFixMessage: isEnabled && isBlockingStatus( status ) ? status.message : '',
+		poppyFixMessage: getFixMessage(),
 		applyPoppyFix: applyFix,
 		undoPoppyFix: undoFix,
 	};

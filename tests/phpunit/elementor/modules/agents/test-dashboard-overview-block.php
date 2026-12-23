@@ -100,6 +100,23 @@ class Test_Dashboard_Overview_Block extends Elementor_Test_Base {
 		$this->assertSame( 1, $count );
 	}
 
+	public function test_get_fixes_count__ignores_new_standard_checks_with_different_case_and_padding() {
+		// Arrange
+		$report = [
+			'score' => 50,
+			'checks' => [
+				[ 'id' => 'a', 'status' => 'fail' ],
+				[ 'id' => ' PAP-Discovery ', 'status' => 'partial' ],
+			],
+		];
+
+		// Act
+		$count = $this->block->get_fixes_count( $report );
+
+		// Assert
+		$this->assertSame( 1, $count );
+	}
+
 	public function test_get_cta_url__targets_scanner_page() {
 		// Act
 		$url = $this->block->get_cta_url();

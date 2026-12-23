@@ -8,7 +8,7 @@ import PropTypes from 'prop-types';
 import { useId, useState } from 'react';
 
 import { sectionHeadingSx } from '../scanner-constants';
-import { NEW_STANDARD_STATE_NOT_APPLICABLE } from '../scanner-new-standards';
+import { NEW_STANDARD_STATE_NOT_APPLICABLE, POPPY_DISCOVERY_CHECK_ID } from '../scanner-new-standards';
 import { FixRow } from './fix-row';
 import { TableCard } from './fix-table';
 import { NewStandardActions, NewStandardBadge } from './new-standard-actions';
@@ -23,7 +23,7 @@ const NewStandardRows = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl } )
 				check={ check }
 				isOpen={ !! flow.openIds[ check.id ] }
 				isLast={ index === checks.length - 1 }
-				badge={ <NewStandardBadge state={ check.state } /> }
+				badge={ <NewStandardBadge state={ check.state } isAwaitingRescan={ POPPY_DISCOVERY_CHECK_ID === check.id && !! flow.isPoppyAwaitingRescan } /> }
 				actions={ <NewStandardActions check={ check } flow={ flow } agentAccessUrl={ agentAccessUrl } /> }
 				preferenceValue=""
 				agentAccessUrl={ agentAccessUrl }

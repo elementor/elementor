@@ -30,6 +30,7 @@ const getFlow = ( overrides = {} ) => ( {
 	poppyFixError: '',
 	isPoppyFixSaving: false,
 	isPoppyTurnedOnSinceScan: false,
+	isPoppyAwaitingRescan: false,
 	poppyFixDisabledReason: null,
 	poppyFixMessage: '',
 	applyPoppyFix: jest.fn(),
@@ -184,5 +185,23 @@ describe( 'NewStandardsSection', () => {
 
 		// Assert
 		expect( screen.getByText( 'OAuth conflict' ) ).toBeTruthy();
+	} );
+
+	it( 'shows a waiting for rescan chip instead of Not set up while awaiting the rescan', () => {
+		// Act
+		renderSection( [ getCheck() ], getFlow( { isPoppyEnabled: true, isPoppyTurnedOnSinceScan: true, isPoppyAwaitingRescan: true } ) );
+
+		// Assert
+		expect( screen.getByText( 'Turned on, waiting for rescan' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Not set up' ) ).toBeNull();
+	} );
+
+	it( 'keeps the Not set up chip when not awaiting the rescan', () => {
+		// Act
+		renderSection( [ getCheck() ], getFlow( { isPoppyEnabled: true, isPoppyTurnedOnSinceScan: true, isPoppyAwaitingRescan: false } ) );
+
+		// Assert
+		expect( screen.getByText( 'Not set up' ) ).toBeTruthy();
+		expect( screen.queryByText( 'Turned on, waiting for rescan' ) ).toBeNull();
 	} );
 } );
