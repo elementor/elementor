@@ -138,4 +138,14 @@ describe( 'get-page-structure tool', () => {
 			},
 		} );
 	} );
+
+	it( 'throws when no postId is provided and no active document exists', async () => {
+		// Arrange.
+		jest.mocked( getCurrentDocument ).mockReturnValue( null as never );
+
+		// Act & Assert.
+		await expect( captureTool().handler( {} ) ).rejects.toThrow(
+			'No post ID provided and no active document found.'
+		);
+	} );
 } );
