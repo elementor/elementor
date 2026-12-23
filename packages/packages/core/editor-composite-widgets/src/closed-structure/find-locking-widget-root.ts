@@ -31,7 +31,7 @@ export function findLockingWidgetRoot( start: V1Element | undefined ): V1Element
 	return boundary && ! isContainerSlot( boundary ) ? boundary : null;
 }
 
-export function isRegisteredWidgetRoot( element: V1Element ): boolean {
+export function isRegisteredWidgetRoot( element: Pick< V1Element, 'model' > ): boolean {
 	const marker = getContainerWidgetMarker( element );
 
 	return null !== marker && null !== getCompositeWidgetDefinition( marker.id );
