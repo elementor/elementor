@@ -18,7 +18,8 @@ const STRUCTURE_LOCKED_NOTIFICATION: NotificationData = {
 
 const bypassOrigins = new Set< string >();
 
-// Flows that edit a locked structure on purpose (for example a widget's own repeater) pass one of these origins.
+// The lock guards against unintended structure changes.
+// Code that owns a locked structure and must change it registers its command origin to be let through.
 export function registerStructureLockBypassOrigin( origin: string ) {
 	bypassOrigins.add( origin );
 
