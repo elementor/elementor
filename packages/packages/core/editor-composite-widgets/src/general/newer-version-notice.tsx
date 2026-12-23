@@ -22,7 +22,7 @@ export function NewerVersionNotice( { widgetId }: Props ) {
 			<InfoAlert>
 				{ sprintf(
 					/* translators: %s: The title of the newer widget. */
-					__( 'A newer version of this widget is available: %s', 'elementor' ),
+					__( 'A newer widget based on this one is available: %s', 'elementor' ),
 					newerWidget.title
 				) }
 			</InfoAlert>

@@ -16,7 +16,7 @@ import { NewerVersionNotice } from '../newer-version-notice';
 
 const OLD_WIDGET_ID = 'site/promo';
 const NEW_WIDGET_ID = 'site/promo-v2';
-const NOTICE = 'A newer version of this widget is available: Promo v2';
+const NOTICE = 'A newer widget based on this one is available: Promo v2';
 
 const OLD_WIDGET: CompositeWidgetDefinition = {
 	...WIDGET_DEFINITION,
