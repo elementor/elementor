@@ -1401,7 +1401,7 @@ class Test_Media_Upload_Security extends Elementor_Test_Base {
 		// Assert
 		$this->assertWPError( $result );
 		$this->assertSame( 'svg_not_allowed', $result->get_error_code() );
-		$this->assertFalse( file_exists( $tmp ) );
+		$this->assertFileDoesNotExist( $tmp );
 	}
 
 	public function test_upload_token__issued_for_user_without_upload_capability_is_not_redeemable() {

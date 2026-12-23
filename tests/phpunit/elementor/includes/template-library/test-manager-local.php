@@ -187,7 +187,7 @@ class Elementor_Test_Manager_Local extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertArrayHasKey( 'content', $result );
-		$this->assertTrue( is_array( $result['content'] ) );
+		$this->assertIsArray( $result['content'] );
 		$this->assertEmpty( $result['content'] );
 
 		Plugin::$instance->editor->set_edit_mode( $is_edit_mode );

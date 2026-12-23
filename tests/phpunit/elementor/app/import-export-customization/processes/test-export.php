@@ -176,7 +176,7 @@ class Test_Export extends Elementor_Test_Base {
 
 		$extracted_zip_path = Plugin::$instance->uploads_manager->extract_and_validate_zip( $result['file_name'], [ 'json', 'xml' ] )['extraction_directory'];
 
-		$this->assertFalse( is_dir( $extracted_zip_path . 'templates' ) );
+		$this->assertDirectoryDoesNotExist( $extracted_zip_path . 'templates' );
 
 		// Cleanups
 		Plugin::$instance->uploads_manager->remove_file_or_dir( $extracted_zip_path );

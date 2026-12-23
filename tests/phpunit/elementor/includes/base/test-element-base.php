@@ -176,7 +176,7 @@ class Elementor_Test_Element_Base extends Elementor_Test_Base {
 		$element->print_element();
 		ob_end_clean();
 
-		$this->assertTrue( in_array( 'elementor-invisible', $element->get_render_attributes( '_wrapper', 'class' ) ) );
+		$this->assertContainsEquals( 'elementor-invisible', $element->get_render_attributes( '_wrapper', 'class' ) );
 	}
 
 	public function test_repeated_widget_keeps_template_style_class_and_unique_instance_id() {
