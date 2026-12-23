@@ -80,4 +80,20 @@ class Test_Code_Effect_Selected_Option extends TestCase {
 		// Assert.
 		$this->assertSame( $items, $result );
 	}
+
+	public function test_keep_selected__leaves_a_ref_item_unchanged() {
+		// Arrange.
+		$animation = $this->create_animation( [ 'effect' => 'code' ] );
+		$animation['value']['code_effect'] = $this->create_code_effect_ref();
+		$item = $this->create_interaction_item( 'code-1', [
+			'trigger' => $this->create_trigger( 'load' ),
+			'animation' => $animation,
+		] );
+
+		// Act.
+		$result = Code_Effect_Selected_Option::keep_selected( [ $item ] );
+
+		// Assert.
+		$this->assertSame( [ $item ], $result );
+	}
 }
