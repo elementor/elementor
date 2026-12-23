@@ -93,7 +93,7 @@ class Admin extends App {
 
 		Collection::make( [ 'ui', 'icons', 'query' ] )
 			->each( function( $package ) use ( $assets_config_provider ) {
-				$suffix = Utils::is_script_debug() ? '' : '.min';
+				$suffix = Utils::get_js_min_suffix();
 				$config = $assets_config_provider->load( $package )->get( $package );
 
 				if ( ! $config ) {
@@ -888,7 +888,7 @@ class Admin extends App {
 	}
 
 	public function enqueue_new_floating_elements_scripts() {
-		$suffix = Utils::is_script_debug() ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'elementor-floating-elements-modal',
@@ -905,7 +905,7 @@ class Admin extends App {
 	 * @access public
 	 */
 	public function enqueue_new_template_scripts() {
-		$suffix = Utils::is_script_debug() ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'elementor-new-template',
@@ -930,7 +930,7 @@ class Admin extends App {
 	 * @access public
 	 */
 	public function enqueue_beta_tester_scripts() {
-		$suffix = Utils::is_script_debug() ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'elementor-beta-tester',

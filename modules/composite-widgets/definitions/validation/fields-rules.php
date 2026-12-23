@@ -350,6 +350,21 @@ class Fields_Rules {
 	private function validate_removable_part( string $part, string $path ): void {
 		if ( ! isset( $this->parts[ $part ] ) || $this->root_part === $part ) {
 			$this->errors->add( $path, Definition_Error_Codes::REMOVABLE_PART_INVALID );
+			return;
 		}
+
+		if ( $this->is_repeater_item_part( $part ) ) {
+			$this->errors->add( $path, Definition_Error_Codes::REMOVABLE_PART_INVALID );
+		}
+	}
+
+	private function is_repeater_item_part( string $part ): bool {
+		foreach ( Repeaters::get_entries( $this->definition ) as $entry ) {
+			if ( ( $entry[ Repeaters::ITEM_KEY ] ?? null ) === $part ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

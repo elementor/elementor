@@ -262,6 +262,60 @@ QUnit.module( 'File: assets/dev/js/editor/utils/heartbeat.js', ( hooks ) => {
 		} );
 	} );
 
+	QUnit.module( 'nonce updates', ( nonceHooks ) => {
+		const CURRENT_NONCE = 'current-nonce';
+		const FRESH_NONCE = 'fresh-nonce';
+		let originalNonce;
+		let originalHeartbeatSettings;
+
+		nonceHooks.beforeEach( () => {
+			originalNonce = elementorCommon.ajax.requestConstants._nonce;
+			originalHeartbeatSettings = window.heartbeatSettings;
+			elementorCommon.ajax.addRequestConstant( '_nonce', CURRENT_NONCE );
+		} );
+
+		nonceHooks.afterEach( () => {
+			elementorCommon.ajax.addRequestConstant( '_nonce', originalNonce );
+			window.heartbeatSettings = originalHeartbeatSettings;
+		} );
+
+		QUnit.test( 'onTick() keeps the current nonce when the response has no elementorNonce', ( assert ) => {
+			// Act.
+			heartbeat.onTick( null, {} );
+
+			// Assert.
+			assert.equal( elementorCommon.ajax.requestConstants._nonce, CURRENT_NONCE );
+		} );
+
+		QUnit.test( 'onTick() replaces the nonce when the response has elementorNonce', ( assert ) => {
+			// Act.
+			heartbeat.onTick( null, { elementorNonce: FRESH_NONCE } );
+
+			// Assert.
+			assert.equal( elementorCommon.ajax.requestConstants._nonce, FRESH_NONCE );
+		} );
+
+		QUnit.test( 'onRefreshNonce() keeps the current nonce when the refresh has no elementorNonce', ( assert ) => {
+			// Arrange.
+			window.heartbeatSettings = {};
+
+			// Act.
+			heartbeat.onRefreshNonce( null, { 'elementor-refresh-nonces': { heartbeatNonce: FRESH_NONCE } } );
+
+			// Assert.
+			assert.equal( elementorCommon.ajax.requestConstants._nonce, CURRENT_NONCE );
+			assert.equal( window.heartbeatSettings.nonce, FRESH_NONCE );
+		} );
+
+		QUnit.test( 'onRefreshNonce() replaces the nonce when the refresh has elementorNonce', ( assert ) => {
+			// Act.
+			heartbeat.onRefreshNonce( null, { 'elementor-refresh-nonces': { elementorNonce: FRESH_NONCE } } );
+
+			// Assert.
+			assert.equal( elementorCommon.ajax.requestConstants._nonce, FRESH_NONCE );
+		} );
+	} );
+
 	QUnit.module( 'external changes', () => {
 		QUnit.test( 'onTick with a newer marker routes to onExternalChangeDetected()', ( assert ) => {
 			// Arrange.
