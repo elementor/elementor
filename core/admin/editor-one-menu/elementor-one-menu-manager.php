@@ -339,11 +339,12 @@ class Elementor_One_Menu_Manager {
 
 	public function enqueue_admin_menu_assets(): void {
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$css_min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$js_min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_style(
 			'elementor-admin-menu',
-			ELEMENTOR_ASSETS_URL . 'css/modules/editor-one/admin-menu' . $min_suffix . '.css',
+			ELEMENTOR_ASSETS_URL . 'css/modules/editor-one/admin-menu' . $css_min_suffix . '.css',
 			[],
 			ELEMENTOR_VERSION
 		);
@@ -360,7 +361,7 @@ class Elementor_One_Menu_Manager {
 
 		wp_enqueue_script(
 			'editor-one-menu',
-			ELEMENTOR_ASSETS_URL . 'js/editor-one-menu' . $min_suffix . '.js',
+			ELEMENTOR_ASSETS_URL . 'js/editor-one-menu' . $js_min_suffix . '.js',
 			[],
 			ELEMENTOR_VERSION,
 			true
