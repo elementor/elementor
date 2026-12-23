@@ -29,10 +29,6 @@ const mockSdkState = {
 };
 const mockWpSearchMcpServer = jest.fn();
 
-jest.mock( '../profile-menu/profile-menu-ability', () => ( {
-	ensureProfileMenuAbility: jest.fn().mockResolvedValue( undefined ),
-} ) );
-
 jest.mock( '@elementor-external/wp-search-mcp', () => ( {
 	WpSearchMcpServer: class {
 		server = { name: 'elementor-help-center' };
@@ -56,6 +52,7 @@ jest.mock( '@elementor/editor-angie-sdk', () => ( {
 	toggleAngieSidebar: ( ...args: unknown[] ) => mockToggleAngieSidebar( ...args ),
 	isAngiePluginAvailable: () => mockSdkState.pluginInstalled,
 	getAngieIframe: () => mockGetAngieIframe(),
+	registerProfileMenuAbility: jest.fn().mockResolvedValue( undefined ),
 } ) );
 
 const mockAttachAngieSdk = jest.fn();

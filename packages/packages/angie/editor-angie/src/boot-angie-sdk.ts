@@ -1,18 +1,18 @@
 import {
-	type AngieMcpSdk,
-	EDITOR_ANGIE_APP_ID,
-	getAngieIframe,
-	getAngieSdk,
-	LAYOUT_SIDEBAR,
-	type LoadSidebarV2Options,
-	SHARED_ANGIE_INSTANCE_ID,
-	toggleAngieSidebar,
+  type AngieMcpSdk,
+  EDITOR_ANGIE_APP_ID,
+  getAngieIframe,
+  getAngieSdk,
+  LAYOUT_SIDEBAR,
+  type LoadSidebarV2Options,
+  registerProfileMenuAbility,
+  SHARED_ANGIE_INSTANCE_ID,
+  toggleAngieSidebar,
 } from '@elementor/editor-angie-sdk';
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
 import { getEditorInitialPrompts } from './initial-prompts';
-import { ensureProfileMenuAbility } from './profile-menu/profile-menu-ability';
 import { fetchSessionToken } from './session-token';
 import { getSharedAngieWidgetConfig } from './shared-widget-config';
 
@@ -29,119 +29,121 @@ let sdk: AngieMcpSdk | null = null;
 let bootPromise: Promise< AngieMcpSdk > | null = null;
 
 export const registerAngieCloseHandler = ( handler: () => void ) => {
-	closeHandler = handler;
+  closeHandler = handler;
 };
 
 const waitForAngieContainer = async () => {
-	for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
-		const container = document.getElementById( EDITOR_ANGIE_CONTAINER_ID );
+  for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
+    const container = document.getElementById( EDITOR_ANGIE_CONTAINER_ID );
 
-		if ( container ) {
-			container.style.display = 'flex';
-			container.style.flexDirection = 'column';
-			container.style.height = '100%';
-			container.style.width = '100%';
+    if ( container ) {
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.height = '100%';
+      container.style.width = '100%';
 
-			return;
-		}
+      return;
+    }
 
-		await new Promise( ( resolve ) => {
-			setTimeout( resolve, CONTAINER_POLL_INTERVAL_MS );
-		} );
-	}
+    await new Promise( ( resolve ) => {
+      setTimeout( resolve, CONTAINER_POLL_INTERVAL_MS );
+    } );
+  }
 
-	throw new Error(
-		`Angie container #${ EDITOR_ANGIE_CONTAINER_ID } not found after ${ CONTAINER_POLL_ATTEMPTS } attempts`
-	);
+  throw new Error(
+    `Angie container #${ EDITOR_ANGIE_CONTAINER_ID } not found after ${ CONTAINER_POLL_ATTEMPTS } attempts`
+  );
 };
 
 export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
-	host: {
-		appId: EDITOR_ANGIE_APP_ID,
-		instanceId: SHARED_ANGIE_INSTANCE_ID,
-	},
-	container: {
-		id: EDITOR_ANGIE_CONTAINER_ID,
-		layout: LAYOUT_SIDEBAR,
-		skipDefaultCss: true,
-		persistOpenState: false,
-		chatToggleButton: {
-			enabled: false,
-			selector: '',
-		},
-	},
-	widgetConfig: {
-		...getSharedAngieWidgetConfig(),
-		suggestions: {
-			items: getEditorInitialPrompts(),
-		},
-	},
-	callbacks: {
-		getSessionToken: fetchSessionToken,
-		onClose: () => closeHandler?.(),
-	},
+  host: {
+    appId: EDITOR_ANGIE_APP_ID,
+    instanceId: SHARED_ANGIE_INSTANCE_ID,
+  },
+  container: {
+    id: EDITOR_ANGIE_CONTAINER_ID,
+    layout: LAYOUT_SIDEBAR,
+    skipDefaultCss: true,
+    persistOpenState: false,
+    chatToggleButton: {
+      enabled: false,
+      selector: '',
+    },
+  },
+  widgetConfig: {
+    ...getSharedAngieWidgetConfig(),
+    suggestions: {
+      items: getEditorInitialPrompts(),
+    },
+  },
+  callbacks: {
+    getSessionToken: fetchSessionToken,
+    onClose: () => closeHandler?.(),
+  },
 } );
 
 export const openAngieIframe = () => {
-	const iframe = getAngieIframe();
+  const iframe = getAngieIframe();
 
-	if ( ! iframe ) {
-		return;
-	}
+  if ( ! iframe ) {
+    return;
+  }
 
-	toggleAngieSidebar( iframe, true );
+  toggleAngieSidebar( iframe, true );
 };
 
 export const resetAngieSdkForTests = () => {
-	closeHandler = null;
-	sdk = null;
-	bootPromise = null;
+  closeHandler = null;
+  sdk = null;
+  bootPromise = null;
 };
 
 export const bootAngieSdk = (): Promise< AngieMcpSdk > => {
-	if ( sdk ) {
-		return Promise.resolve( sdk );
-	}
+  if ( sdk ) {
+    return Promise.resolve( sdk );
+  }
 
-	if ( bootPromise ) {
-		return bootPromise;
-	}
+  if ( bootPromise ) {
+    return bootPromise;
+  }
 
-	bootPromise = ( async () => {
-		try {
-			await waitForAngieContainer();
+  bootPromise = ( async () => {
+    try {
+      await waitForAngieContainer();
 
-			const instance = getAngieSdk();
+      const instance = getAngieSdk();
 
-			await instance.loadSidebarV2( getLoadSidebarOptions() );
-			openAngieIframe();
+      await instance.loadSidebarV2( getLoadSidebarOptions() );
+      openAngieIframe();
 
-			sdk = instance;
+      sdk = instance;
 
-			// Awaited so `openAngie()` cannot send the first prompt before the editor tools are registered.
-			// The catch keeps the boot alive when registration fails, like the help-center ability below.
-			await attachEditorMcpServers( instance ).catch( ( error ) => {
-				// eslint-disable-next-line no-console
-				console.error( 'Angie editor MCP servers registration failed:', error );
-			} );
+      // Awaited so `openAngie()` cannot send the first prompt before the editor tools are registered.
+      // The catch keeps the boot alive when registration fails, like the help-center ability below.
+      await attachEditorMcpServers( instance ).catch( ( error ) => {
+        // eslint-disable-next-line no-console
+        console.error( 'Angie editor MCP servers registration failed:', error );
+      } );
 
-			await ensureHelpCenterAbility( instance ).catch( ( error ) => {
-				// eslint-disable-next-line no-console
-				console.error( 'Angie help-center ability registration failed:', error );
-			} );
+      await ensureHelpCenterAbility( instance ).catch( ( error ) => {
+        // eslint-disable-next-line no-console
+        console.error( 'Angie help-center ability registration failed:', error );
+      } );
 
-			await ensureProfileMenuAbility( instance ).catch( ( error ) => {
-				// eslint-disable-next-line no-console
-				console.error( 'Angie profile menu registration failed:', error );
-			} );
+      await registerProfileMenuAbility( instance, { refreshSessionInfo: fetchSessionToken } ).catch(
+        ( error ) => {
+          // eslint-disable-next-line no-console
+          console.error( 'Angie profile menu registration failed:', error );
+        }
+      );
 
-			return instance;
-		} catch ( error ) {
-			bootPromise = null;
-			sdk = null;
-			throw error;
-		}
-	} )();
+      return instance;
+    } catch ( error ) {
+      bootPromise = null;
+      sdk = null;
+      throw error;
+    }
+  } )();
 
-	return bootPromise;
+  return bootPromise;
 };

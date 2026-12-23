@@ -21,10 +21,6 @@ jest.mock( '../help-center-ability', () => ( {
 	ensureHelpCenterAbility: jest.fn(),
 } ) );
 
-jest.mock( '../profile-menu/profile-menu-ability', () => ( {
-	ensureProfileMenuAbility: jest.fn().mockResolvedValue( undefined ),
-} ) );
-
 const mockedHttpService = httpService as jest.MockedFunction< typeof httpService >;
 
 describe( 'angie session token', () => {
