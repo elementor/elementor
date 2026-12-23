@@ -3,6 +3,24 @@
 import { getActiveBreakpoint } from './interactions-breakpoints.js';
 import * as motionEngine from './motion-engine.js';
 
+const CONFIG_SCRIPT_SELECTOR = 'script#elementor-interactions-config';
+
+function readConfigFromJsonTag() {
+	const scriptTag = document.querySelector( CONFIG_SCRIPT_SELECTOR );
+
+	if ( ! scriptTag ) {
+		return undefined;
+	}
+
+	try {
+		return JSON.parse( scriptTag.textContent );
+	} catch {
+		return undefined;
+	}
+}
+
+window.ElementorInteractionsConfig ??= readConfigFromJsonTag();
+
 export function config() {
 	return window.ElementorInteractionsConfig?.constants ?? {};
 }

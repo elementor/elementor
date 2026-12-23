@@ -98,7 +98,7 @@ function initInteractions() {
 		}
 
 		// New method: Read centralized interactions data from script tag
-		const dataScript = document.getElementById( 'elementor-interactions-data' );
+		const dataScript = document.querySelector( 'script#elementor-interactions-data' );
 		if ( dataScript ) {
 			const elementsData = JSON.parse( dataScript.textContent );
 
