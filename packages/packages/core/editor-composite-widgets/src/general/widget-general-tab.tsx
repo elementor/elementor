@@ -11,6 +11,7 @@ import {
 	isSection,
 	isSettingField,
 } from './general-fields';
+import { NewerVersionNotice } from './newer-version-notice';
 import { useWidgetDefinition } from './use-widget-definition';
 import { useWidgetPartElements } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
@@ -36,6 +37,7 @@ type WidgetGeneralProps = {
 function WidgetGeneral( { rootId, definition }: WidgetGeneralProps ) {
 	return (
 		<>
+			<NewerVersionNotice widgetId={ definition.id } />
 			<SectionsList>
 				{ getGeneralEntries( definition ).map( ( entry, index ) => {
 					if ( isSection( entry ) ) {

@@ -49,6 +49,23 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$this->assertSame( 'slot-child', $slot['elements'][0]['id'] );
 	}
 
+	public function test_execute__names_the_newer_widget_on_the_root_of_a_superseded_copy_only() {
+		// Arrange.
+		$this->act_as_admin();
+		$superseded_post_id = $this->given_document_with_widget( Composite_Widgets_Registry_Factory::SUPERSEDED_SITE_WIDGET_ID );
+		$newest_post_id = $this->given_document_with_widget( Composite_Widgets_Registry_Factory::SITE_WIDGET_ID );
+		$ability = $this->make_ability_with_widget_styles();
+
+		// Act.
+		$superseded_root = $ability->execute( [ 'post_id' => $superseded_post_id ] )['elements'][0];
+		$newest_root = $ability->execute( [ 'post_id' => $newest_post_id ] )['elements'][0];
+
+		// Assert.
+		$this->assertSame( Composite_Widgets_Registry_Factory::SITE_WIDGET_ID, $superseded_root['widget'][ Widget_Structure_View::SUPERSEDED_BY_KEY ] );
+		$this->assertArrayNotHasKey( 'widget', $superseded_root['elements'][0] );
+		$this->assertArrayNotHasKey( Widget_Structure_View::SUPERSEDED_BY_KEY, $newest_root['widget'] );
+	}
+
 	public function test_add_markers__flags_a_repeater_item_root_with_its_repeater() {
 		// Arrange.
 		$item = [

@@ -14,6 +14,7 @@ class Widgets_Definitions_Registry {
 	const UNKNOWN_DEFINITION_ID = '(unknown)';
 	const ARCHIVED_KEY = 'archived';
 	const STAGE_KEY = 'stage';
+	const SUPERSEDED_BY_KEY = 'superseded_by';
 	const STAGE_IN_PROGRESS = 'in_progress';
 	const STAGE_PUBLISHED = 'published';
 
@@ -43,7 +44,7 @@ class Widgets_Definitions_Registry {
 		if ( null !== $register_site_definitions ) {
 			$register_site_definitions(
 				new Site_Definitions_Registrar(
-					fn ( array $definition, bool $is_archived, bool $is_in_progress ) => $this->add_site_definition( $definition, $is_archived, $is_in_progress )
+					fn ( array $definition, bool $is_archived, bool $is_in_progress, string $superseded_by ) => $this->add_site_definition( $definition, $is_archived, $is_in_progress, $superseded_by )
 				)
 			);
 		}
@@ -111,12 +112,12 @@ class Widgets_Definitions_Registry {
 	}
 
 	/**
-	 * `archived` and `stage` are storage state, not part of the definition: they're set after validation.
+	 * `archived`, `stage` and `superseded_by` are storage state, not part of the definition: they're set after validation.
 	 */
-	private function add_site_definition( array $definition, bool $is_archived, bool $is_in_progress ): bool {
+	private function add_site_definition( array $definition, bool $is_archived, bool $is_in_progress, string $superseded_by ): bool {
 		$id = $this->get_id( $definition );
 
-		unset( $definition[ self::ARCHIVED_KEY ], $definition[ self::STAGE_KEY ] );
+		unset( $definition[ self::ARCHIVED_KEY ], $definition[ self::STAGE_KEY ], $definition[ self::SUPERSEDED_BY_KEY ] );
 
 		if ( ! Widget_Definition::is_site_namespace( $id ) ) {
 			$this->report_invalid( $id, 'id: ' . Definition_Error_Codes::DEFINITION_INVALID );
@@ -135,6 +136,10 @@ class Widgets_Definitions_Registry {
 
 		if ( $is_in_progress ) {
 			$this->definitions[ $id ][ self::STAGE_KEY ] = self::STAGE_IN_PROGRESS;
+		}
+
+		if ( '' !== $superseded_by ) {
+			$this->definitions[ $id ][ self::SUPERSEDED_BY_KEY ] = $superseded_by;
 		}
 
 		return true;

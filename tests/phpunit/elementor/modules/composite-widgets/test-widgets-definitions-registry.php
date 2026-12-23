@@ -25,6 +25,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	const EXAMPLES_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/';
 	const MIGRATIONS_DIR = __DIR__ . '/../../../../../migrations/';
 	const ICON_BUTTON_ID = 'elementor/icon-button';
+	const NEWER_WIDGET_ID = 'site/promo-v2';
 	const INCORRECT_USAGE = Widgets_Definitions_Registry::class . '::register';
 
 	private Widgets_Definitions_Registry $registry;
@@ -253,6 +254,29 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertSame( Widgets_Definitions_Registry::STAGE_PUBLISHED, Widgets_Definitions_Registry::get_stage( $registered ) );
 	}
 
+	public function test_construct__flags_superseded_site_definitions() {
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ Site_Definition_Fixture::definition(), false, false, self::NEWER_WIDGET_ID ] ] );
+
+		// Assert.
+		$registered = $registry->get( Site_Definition_Fixture::WIDGET_ID );
+		$this->assertSame( self::NEWER_WIDGET_ID, $registered[ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ] );
+	}
+
+	public function test_construct__ignores_a_superseded_by_given_inside_the_site_definition() {
+		// Arrange.
+		$site_definition = Site_Definition_Fixture::definition();
+		$site_definition[ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ] = self::NEWER_WIDGET_ID;
+
+		// Act.
+		$registry = $this->make_registry_with_site_definitions( [ [ $site_definition, false ] ] );
+
+		// Assert.
+		$registered = $registry->get( Site_Definition_Fixture::WIDGET_ID );
+		$this->assertNotNull( $registered );
+		$this->assertArrayNotHasKey( Widgets_Definitions_Registry::SUPERSEDED_BY_KEY, $registered );
+	}
+
 	public function test_construct__drops_site_definitions_outside_the_site_namespace() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
@@ -278,7 +302,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @param array<array{0: array, 1: bool, 2?: bool}> $definitions Definition, archived flag and optional in-progress flag.
+	 * @param array<array{0: array, 1: bool, 2?: bool, 3?: string}> $definitions Definition, archived flag, and optional in-progress flag and newer widget id.
 	 */
 	private function make_registry_with_site_definitions( array $definitions ): Widgets_Definitions_Registry {
 		return new Widgets_Definitions_Registry(
@@ -286,7 +310,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 			new Definition_Migrator( Migrations_Orchestrator::make( self::MIGRATIONS_DIR ) ),
 			function ( Site_Definitions_Registrar $registrar ) use ( $definitions ) {
 				foreach ( $definitions as $entry ) {
-					$registrar->register( $entry[0], $entry[1], $entry[2] ?? false );
+					$registrar->register( $entry[0], $entry[1], $entry[2] ?? false, $entry[3] ?? '' );
 				}
 			}
 		);

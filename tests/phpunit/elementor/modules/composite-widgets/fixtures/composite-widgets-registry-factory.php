@@ -17,6 +17,7 @@ class Composite_Widgets_Registry_Factory {
 	const REPEATER_WIDGET_ID = 'test/list';
 	const SITE_WIDGET_ID = 'site/promo';
 	const ARCHIVED_SITE_WIDGET_ID = 'site/old-promo';
+	const SUPERSEDED_SITE_WIDGET_ID = 'site/first-promo';
 	const WIDGET_VERSION = 1;
 	const ROOT_PADDING_PX = 12;
 	const PRESET_ID = 'tone';
@@ -29,6 +30,7 @@ class Composite_Widgets_Registry_Factory {
 		return self::build( function ( Site_Definitions_Registrar $registrar ) {
 			$registrar->register( self::definition( self::SITE_WIDGET_ID ) );
 			$registrar->register( self::definition( self::ARCHIVED_SITE_WIDGET_ID ), true );
+			$registrar->register( self::definition( self::SUPERSEDED_SITE_WIDGET_ID ), false, false, self::SITE_WIDGET_ID );
 		} );
 	}
 
@@ -50,7 +52,7 @@ class Composite_Widgets_Registry_Factory {
 		$registry->register( self::repeater_definition() );
 
 		$expected_ids = $register_site_definitions
-			? [ self::CODE_WIDGET_ID, self::REPEATER_WIDGET_ID, self::SITE_WIDGET_ID, self::ARCHIVED_SITE_WIDGET_ID ]
+			? [ self::CODE_WIDGET_ID, self::REPEATER_WIDGET_ID, self::SITE_WIDGET_ID, self::ARCHIVED_SITE_WIDGET_ID, self::SUPERSEDED_SITE_WIDGET_ID ]
 			: [ self::CODE_WIDGET_ID, self::REPEATER_WIDGET_ID ];
 
 		foreach ( $expected_ids as $id ) {

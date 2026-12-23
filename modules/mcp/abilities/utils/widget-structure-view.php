@@ -35,18 +35,20 @@ class Widget_Structure_View {
 	const PRESETS_KEY = 'presets';
 	const STYLES_KEY = 'styles';
 	const SETTINGS_KEY = 'settings';
+	const SUPERSEDED_BY_KEY = 'superseded_by';
 
 	/**
-	 * The preset choice and plain widget settings of every registered widget root, and, when asked, each part's
+	 * The preset choice, plain widget settings and newer widget (if any) of every registered widget root, and, when asked, each part's
 	 * widget styles.
 	 *
-	 * @return array{presets: array<string, array<string, string>>, settings: array<string, array>, styles: array<string, array>}
+	 * @return array{presets: array<string, array<string, string>>, settings: array<string, array>, styles: array<string, array>, superseded_by: array<string, string>}
 	 */
 	public static function index_widgets( array $elements, Widgets_Definitions_Registry $registry, bool $with_styles ): array {
 		$index = [
 			self::PRESETS_KEY => [],
 			self::SETTINGS_KEY => [],
 			self::STYLES_KEY => [],
+			self::SUPERSEDED_BY_KEY => [],
 		];
 
 		Plugin::$instance->db->iterate_data( $elements, function ( array $node ) use ( $registry, $with_styles, &$index ) {
@@ -56,6 +58,10 @@ class Widget_Structure_View {
 			if ( $definition && is_string( $node['id'] ?? null ) ) {
 				$index[ self::PRESETS_KEY ][ $node['id'] ] = Preset_Values::get_active( $definition, $widget_marker );
 				$index[ self::SETTINGS_KEY ][ $node['id'] ] = self::get_plain_settings( $definition, $widget_marker );
+
+				if ( isset( $definition[ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ] ) ) {
+					$index[ self::SUPERSEDED_BY_KEY ][ $node['id'] ] = $definition[ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ];
+				}
 
 				if ( $with_styles ) {
 					self::index_part_styles( $index[ self::STYLES_KEY ], $node, $definition, $widget_marker );
@@ -74,13 +80,14 @@ class Widget_Structure_View {
 	 * @param array<string, string>                $repeater_item_ids         Repeater item element id => its repeater id.
 	 * @param array<string, array<string, string>> $active_presets_by_root_id Widget root element id => preset id => option id.
 	 * @param array<string, array>                 $settings_by_root_id       Widget root element id => plain widget settings.
+	 * @param array<string, string>                $superseded_by_root_id     Widget root element id => id of the newer widget.
 	 */
-	public static function add_markers( array $skeleton, array $node, array $repeater_item_ids = [], array $active_presets_by_root_id = [], array $settings_by_root_id = [] ): array {
+	public static function add_markers( array $skeleton, array $node, array $repeater_item_ids = [], array $active_presets_by_root_id = [], array $settings_by_root_id = [], array $superseded_by_root_id = [] ): array {
 		$widget = Widget_Markers::sanitize_widget( $node[ Widget_Markers::WIDGET_KEY ] ?? null );
 
 		if ( ! empty( $widget ) ) {
 			$root_id = $node['id'] ?? '';
-			$skeleton[ Widget_Markers::WIDGET_KEY ] = self::build_widget( $widget, $active_presets_by_root_id[ $root_id ] ?? null, $settings_by_root_id[ $root_id ] ?? [] );
+			$skeleton[ Widget_Markers::WIDGET_KEY ] = self::build_widget( $widget, $active_presets_by_root_id[ $root_id ] ?? null, $settings_by_root_id[ $root_id ] ?? [], $superseded_by_root_id[ $root_id ] ?? null );
 		}
 
 		if ( is_string( $node[ Widget_Markers::PART_KEY ] ?? null ) ) {
@@ -131,11 +138,15 @@ class Widget_Structure_View {
 	/**
 	 * Without a registered definition there is no fallback to apply, so the stored choice is shown as it is.
 	 */
-	private static function build_widget( array $widget, ?array $active_presets, array $settings ): array {
+	private static function build_widget( array $widget, ?array $active_presets, array $settings, ?string $superseded_by ): array {
 		$view = [
 			'id' => $widget['id'],
 			'version' => $widget['version'],
 		];
+
+		if ( null !== $superseded_by ) {
+			$view[ self::SUPERSEDED_BY_KEY ] = $superseded_by;
+		}
 
 		$stored_presets = $widget[ Preset_Values::VALUES_KEY ][ Preset_Values::PRESETS_KEY ] ?? null;
 		$presets = $active_presets ?? ( is_array( $stored_presets ) ? $stored_presets : [] );

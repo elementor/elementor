@@ -193,6 +193,20 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertTrue( $definition[ Module::INSERTABLE_KEY ] );
 	}
 
+	public function test_editor_settings__name_the_newer_widget_of_a_superseded_site_widget() {
+		// Arrange.
+		$newer_widget_id = 'site/promo-v2';
+		$this->register_site_widget( false, false, $newer_widget_id );
+		new Module();
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$this->assertSame( $newer_widget_id, $settings['compositeWidgets'][ Site_Definition_Fixture::WIDGET_ID ][ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ] );
+		$this->assertArrayNotHasKey( Widgets_Definitions_Registry::SUPERSEDED_BY_KEY, $settings['compositeWidgets'][ self::ICON_BUTTON_ID ] );
+	}
+
 	/**
 	 * @dataProvider provider_answer_provider
 	 */
@@ -439,9 +453,9 @@ class Test_Module extends Elementor_Test_Base {
 		return (string) ob_get_clean();
 	}
 
-	private function register_site_widget( bool $is_archived = false, bool $is_in_progress = false ): void {
-		add_action( Module::REGISTER_SITE_HOOK, function ( Site_Definitions_Registrar $registrar ) use ( $is_archived, $is_in_progress ) {
-			$registrar->register( Site_Definition_Fixture::definition(), $is_archived, $is_in_progress );
+	private function register_site_widget( bool $is_archived = false, bool $is_in_progress = false, string $superseded_by = '' ): void {
+		add_action( Module::REGISTER_SITE_HOOK, function ( Site_Definitions_Registrar $registrar ) use ( $is_archived, $is_in_progress, $superseded_by ) {
+			$registrar->register( Site_Definition_Fixture::definition(), $is_archived, $is_in_progress, $superseded_by );
 		} );
 	}
 
