@@ -17,18 +17,22 @@ type VideoMediaControlProps = {
 	controlVariant?: ControlVariant;
 	// Compact variant only: an optional last cell of the bar, e.g. a "None" choice.
 	endCell?: React.ReactNode;
+	// Compact variant only: the element doesn't show the video right now (e.g. its part is hidden).
+	isPreviewMuted?: boolean;
 };
 
 export const VideoMediaControl = createControl(
-	( { label = __( 'Video', 'elementor' ), controlVariant, endCell }: VideoMediaControlProps ) =>
+	( { label = __( 'Video', 'elementor' ), controlVariant, endCell, isPreviewMuted }: VideoMediaControlProps ) =>
 		controlVariant === 'compact' ? (
-			<VideoMediaCompactControl label={ label } endCell={ endCell } />
+			<VideoMediaCompactControl label={ label } endCell={ endCell } isPreviewMuted={ isPreviewMuted } />
 		) : (
 			<VideoMediaCardControl label={ label } />
 		)
 );
 
-const VideoMediaCompactControl = ( { label, endCell }: { label: string; endCell?: React.ReactNode } ) => {
+type VideoMediaCompactControlProps = { label: string; endCell?: React.ReactNode; isPreviewMuted?: boolean };
+
+const VideoMediaCompactControl = ( { label, endCell, isPreviewMuted }: VideoMediaCompactControlProps ) => {
 	const { previewUrl, isFetching, onSelect, onUpload, onInsertUrl } = useVideoMediaActions();
 
 	return (
@@ -40,6 +44,7 @@ const VideoMediaCompactControl = ( { label, endCell }: { label: string; endCell?
 			onUpload={ onUpload }
 			onInsertUrl={ onInsertUrl }
 			endCell={ endCell }
+			isPreviewMuted={ isPreviewMuted }
 		/>
 	);
 };

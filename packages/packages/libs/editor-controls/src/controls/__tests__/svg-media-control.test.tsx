@@ -780,6 +780,23 @@ describe( 'SvgMediaControl', () => {
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
+	it( 'should keep the preview but draw it faint and unpressed in the compact variant when it is muted', () => {
+		// Arrange.
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType: createDefaultSvgUnionPropType() };
+
+		// Act.
+		renderControl( <SvgMediaControl controlVariant="compact" isPreviewMuted />, props );
+
+		// Assert.
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', DEFAULT_UNION_SVG_URL );
+		const libraryButton = screen.getByRole( 'button', { name: 'Icon Library' } );
+
+		expect( within( libraryButton ).getByRole( 'presentation' ) ).toHaveStyle( { opacity: '0.4' } );
+		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+	} );
+
 	it( 'should preview the inherited placeholder in the compact variant when the union value is unset', () => {
 		// Arrange.
 		const inheritedSvgUrl = 'https://localhost/inherited.svg';

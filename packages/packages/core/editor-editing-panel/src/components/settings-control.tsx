@@ -14,7 +14,8 @@ import { hasNoneCell, type Removable, RemovableButton, RemovableCell } from './r
 // Inline-editing renders its own label above the field. Wrapping the remove button beside the
 // control would sit it mid-row next to the text box; those controls take the button as `headerEnd` instead.
 // Other `layout: 'custom'` controls are not listed here until they support `headerEnd`.
-// Compact media controls (see `hasNoneCell`) take a "None" cell as `endCell` of their bar instead.
+// Compact media controls (see `hasNoneCell`) take a "None" cell as `endCell` of their bar instead, and draw
+// their preview faint while the part is hidden, so the pressed "None" cell is the only strong state.
 const CONTROL_TYPES_WITH_HEADER: string[] = [ 'inline-editing' ];
 
 const Wrapper = styled( 'span' )`
@@ -32,7 +33,13 @@ export const SettingsControl = ( { control, removable }: SettingsControlProps ) 
 	}
 
 	if ( hasNoneCell( control ) ) {
-		return <SettingsControlContent control={ control } endCell={ <RemovableCell { ...removable } /> } />;
+		return (
+			<SettingsControlContent
+				control={ control }
+				endCell={ <RemovableCell { ...removable } /> }
+				isPreviewMuted={ ! removable.isShown }
+			/>
+		);
 	}
 
 	const button = <RemovableButton { ...removable } />;
@@ -55,9 +62,15 @@ type SettingsControlContentProps = {
 	control: Control | ElementControl;
 	headerEnd?: React.ReactNode;
 	endCell?: React.ReactNode;
+	isPreviewMuted?: boolean;
 };
 
-const SettingsControlContent = ( { control: { value, type }, headerEnd, endCell }: SettingsControlContentProps ) => {
+const SettingsControlContent = ( {
+	control: { value, type },
+	headerEnd,
+	endCell,
+	isPreviewMuted,
+}: SettingsControlContentProps ) => {
 	if ( ! controlsRegistry.get( value.type as ControlType ) ) {
 		return null;
 	}
@@ -67,6 +80,7 @@ const SettingsControlContent = ( { control: { value, type }, headerEnd, endCell 
 		...value.props,
 		...( headerEnd && { headerEnd } ),
 		...( endCell && { endCell } ),
+		...( isPreviewMuted && { isPreviewMuted } ),
 	} );
 
 	if ( layout === 'custom' || value.type === 'video' || value.type === 'svg-media' ) {

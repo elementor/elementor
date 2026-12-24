@@ -7,7 +7,7 @@ import { __ } from '@wordpress/i18n';
 
 import { StyledToggleButton } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
-import { CompactMediaBar, getCompactMediaBarWidth } from './compact-media-bar';
+import { CompactMediaBar, getCompactMediaBarWidth, MUTED_PREVIEW_OPACITY } from './compact-media-bar';
 
 const COMPACT_TOGGLE_SIZE = 'tiny';
 const COMPACT_LOADER_SIZE = 12;
@@ -61,6 +61,8 @@ type ImageSrcCompactProps = {
 	sizeCell: React.ReactNode;
 	// An optional last cell, e.g. a "None" choice that removes the image from the element.
 	endCell?: React.ReactNode;
+	// The element doesn't show this image right now (e.g. its part is hidden): the preview draws faint.
+	isPreviewMuted?: boolean;
 };
 
 // The control actions (dynamic tags) wrap the whole bar so they sit at its end, like on other controls.
@@ -74,6 +76,7 @@ export const ImageSrcCompact = ( {
 	label,
 	sizeCell,
 	endCell,
+	isPreviewMuted = false,
 }: ImageSrcCompactProps ) => (
 	<ControlActions>
 		<CompactMediaBar role="group" aria-label={ label } cells={ getImageBarCells( Boolean( endCell ) ) }>
@@ -87,7 +90,7 @@ export const ImageSrcCompact = ( {
 					onClick={ onSelect }
 					sx={ { gridColumn: `span ${ IMAGE_CELL_SPAN }`, overflow: 'hidden', p: 0, position: 'relative' } }
 				>
-					<ImagePreview src={ src } isFetching={ isFetching } />
+					<ImagePreview src={ src } isFetching={ isFetching } isMuted={ isPreviewMuted } />
 				</StyledToggleButton>
 			</Tooltip>
 			<Tooltip title={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
@@ -120,7 +123,9 @@ export const ImageSrcCompact = ( {
 	</ControlActions>
 );
 
-const ImagePreview = ( { src, isFetching }: { src: string | null; isFetching: boolean } ) => {
+type ImagePreviewProps = { src: string | null; isFetching: boolean; isMuted: boolean };
+
+const ImagePreview = ( { src, isFetching, isMuted }: ImagePreviewProps ) => {
 	if ( isFetching ) {
 		return <CircularProgress size={ COMPACT_LOADER_SIZE } color="inherit" />;
 	}
@@ -141,6 +146,7 @@ const ImagePreview = ( { src, isFetching }: { src: string | null; isFetching: bo
 				height: '100%',
 				objectFit: 'cover',
 				objectPosition: 'center',
+				opacity: isMuted ? MUTED_PREVIEW_OPACITY : undefined,
 				position: 'absolute',
 				width: '100%',
 			} }

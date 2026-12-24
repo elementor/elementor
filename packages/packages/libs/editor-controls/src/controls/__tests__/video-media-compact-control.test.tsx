@@ -91,6 +91,19 @@ describe( 'VideoMediaControl compact variant', () => {
 		expect( buttons[ 3 ] ).toHaveAccessibleName( 'None' );
 	} );
 
+	it( 'should draw the preview faint when it is muted', () => {
+		// Act.
+		renderControl( <VideoMediaControl label="Video" controlVariant="compact" isPreviewMuted />, {
+			bind: 'source',
+			propType,
+			setValue: jest.fn(),
+			value: createVideoValue( 102 ),
+		} );
+
+		// Assert.
+		expect( screen.getByLabelText( 'Video preview' ) ).toHaveStyle( { opacity: '0.4' } );
+	} );
+
 	it( 'should preview the first frame of the selected video', () => {
 		// Act.
 		renderCompact( createVideoValue( 102 ) );

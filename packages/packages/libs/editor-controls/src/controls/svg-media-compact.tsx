@@ -8,6 +8,7 @@ import { ConditionalControlInfotip } from '../components/conditional-control-inf
 import { ConditionalTooltip } from '../components/conditional-tooltip';
 import { StyledToggleButton } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
+import { MUTED_PREVIEW_OPACITY } from './compact-media-bar';
 import { SvgMediaPreview } from './svg-media-preview';
 
 export const SVG_MEDIA_COMPACT_GROUP_TEST_ID = 'svg-media-compact-group';
@@ -81,6 +82,8 @@ type SvgMediaCompactProps = {
 	src: string | null;
 	// An optional last segment, e.g. a "None" choice that removes the icon from the element.
 	endCell?: React.ReactNode;
+	// The element doesn't show this icon right now (e.g. its part is hidden): the preview draws faint and unpressed.
+	isPreviewMuted?: boolean;
 };
 
 export const SvgMediaCompact = ( {
@@ -96,7 +99,9 @@ export const SvgMediaCompact = ( {
 	previewButtonRef,
 	src,
 	endCell,
+	isPreviewMuted = false,
 }: SvgMediaCompactProps ) => {
+	const isPreviewSelected = hasPreview && ! isPreviewMuted;
 	const uploadToggle = (
 		<StyledToggleButton
 			value="upload"
@@ -145,13 +150,14 @@ export const SvgMediaCompact = ( {
 							ref={ previewButtonRef }
 							value="library"
 							aria-label={ ICON_LIBRARY_TOOLTIP }
-							aria-pressed={ hasPreview }
+							aria-pressed={ isPreviewSelected }
 							size={ COMPACT_TOGGLE_SIZE }
 							isPlaceholder={ false }
-							selected={ hasPreview }
+							selected={ isPreviewSelected }
 							onClick={ onOpenIconLibrary }
 						>
 							<Box
+								role="presentation"
 								sx={ {
 									alignItems: 'center',
 									display: 'flex',
@@ -159,6 +165,7 @@ export const SvgMediaCompact = ( {
 									justifyContent: 'center',
 									// Icon previews render inline; without this they sit on the text baseline, off-center.
 									lineHeight: 0,
+									opacity: hasPreview && isPreviewMuted ? MUTED_PREVIEW_OPACITY : undefined,
 									width: COMPACT_PREVIEW_SIZE,
 									'& > *': {
 										alignItems: 'center',

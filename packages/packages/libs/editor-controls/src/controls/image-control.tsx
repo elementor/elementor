@@ -22,6 +22,8 @@ type ImageControlProps = Partial< ControlProps > & {
 	controlVariant?: ControlVariant;
 	// Compact variant only: an optional last cell of the bar, e.g. a "None" choice.
 	endCell?: React.ReactNode;
+	// Compact variant only: the element doesn't show the image right now (e.g. its part is hidden).
+	isPreviewMuted?: boolean;
 };
 
 export const ImageControl = createControl(
@@ -32,6 +34,7 @@ export const ImageControl = createControl(
 		context,
 		controlVariant,
 		endCell,
+		isPreviewMuted,
 	}: ImageControlProps ) => {
 		const propContext = useImagePropContext();
 		const mediaTypes = useImageMediaTypes();
@@ -44,6 +47,7 @@ export const ImageControl = createControl(
 						sizes={ sizes }
 						mediaTypes={ mediaTypes }
 						endCell={ endCell }
+						isPreviewMuted={ isPreviewMuted }
 					/>
 				</PropProvider>
 			);

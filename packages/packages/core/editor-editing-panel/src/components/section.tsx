@@ -101,7 +101,8 @@ export function Section( {
 			aria-label={ `${ title } section` }
 			onClick={ handleClick }
 			tabIndex={ collapsible ? undefined : -1 }
-			disableRipple={ ! collapsible }
+			// The header reads as a heading, not a button: no ripple on press and no hover background.
+			disableRipple
 			sx={ {
 				'&:hover': { backgroundColor: 'transparent' },
 				...( ! collapsible && { cursor: 'default' } ),

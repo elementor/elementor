@@ -29,13 +29,21 @@ type ImageCompactControlProps = {
 	sizes: ImageSizeOption[];
 	mediaTypes: MediaType[];
 	endCell?: React.ReactNode;
+	// The element doesn't show the image right now (e.g. its part is hidden): the preview draws faint.
+	isPreviewMuted?: boolean;
 };
 
 // One row: the label, then a bar with the image (opens the media library), Upload, Insert URL and Resolution,
 // and an optional end cell. `src` and `size` stay separate bound controls, like the default image control: the
 // control actions (dynamic tags) belong to `src`, and a dynamic tag replaces only the image cells while
 // Resolution keeps working.
-export const ImageCompactControl = ( { label, sizes, mediaTypes, endCell }: ImageCompactControlProps ) => {
+export const ImageCompactControl = ( {
+	label,
+	sizes,
+	mediaTypes,
+	endCell,
+	isPreviewMuted,
+}: ImageCompactControlProps ) => {
 	const rowRef = useRef< HTMLDivElement >( null );
 
 	return (
@@ -47,6 +55,7 @@ export const ImageCompactControl = ( { label, sizes, mediaTypes, endCell }: Imag
 					mediaTypes={ mediaTypes }
 					sizes={ sizes }
 					endCell={ endCell }
+					isPreviewMuted={ isPreviewMuted }
 					rowRef={ rowRef }
 				/>
 			</PropKeyProvider>
@@ -59,13 +68,21 @@ type ImageSrcCompactProps = {
 	mediaTypes: MediaType[];
 	sizes: ImageSizeOption[];
 	endCell?: React.ReactNode;
+	isPreviewMuted?: boolean;
 };
 
 type ImageSrcCompactSlotProps = ImageSrcCompactProps & {
 	rowRef: React.RefObject< HTMLDivElement >;
 };
 
-const ImageSrcCompactSlot = ( { label, mediaTypes, sizes, endCell, rowRef }: ImageSrcCompactSlotProps ) => {
+const ImageSrcCompactSlot = ( {
+	label,
+	mediaTypes,
+	sizes,
+	endCell,
+	isPreviewMuted,
+	rowRef,
+}: ImageSrcCompactSlotProps ) => {
 	// Only `isReplaced` is read here; `ImageSrcCompactControl` renders the replacement itself.
 	const { isReplaced } = useControlReplacement(
 		ImageSrcCompactControl as unknown as Parameters< typeof useControlReplacement >[ 0 ]
@@ -73,7 +90,15 @@ const ImageSrcCompactSlot = ( { label, mediaTypes, sizes, endCell, rowRef }: Ima
 	const { value, placeholder } = useBoundProp();
 
 	if ( ! isReplaced ) {
-		return <ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizes={ sizes } endCell={ endCell } />;
+		return (
+			<ImageSrcCompactControl
+				label={ label }
+				mediaTypes={ mediaTypes }
+				sizes={ sizes }
+				endCell={ endCell }
+				isPreviewMuted={ isPreviewMuted }
+			/>
+		);
 	}
 
 	const sideCells = getImageBarCells( Boolean( endCell ) ) - SRC_CELLS;
@@ -82,7 +107,12 @@ const ImageSrcCompactSlot = ( { label, mediaTypes, sizes, endCell, rowRef }: Ima
 		<ImageCompactDynamicRow cells={ getImageBarCells( Boolean( endCell ) ) }>
 			{ /* The dynamic tag sits left of Resolution, so its popovers anchor to the row to stay inside the panel. */ }
 			<ControlPopoverAnchorProvider anchorRef={ rowRef }>
-				<ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizes={ null } />
+				<ImageSrcCompactControl
+					label={ label }
+					mediaTypes={ mediaTypes }
+					sizes={ null }
+					isPreviewMuted={ isPreviewMuted }
+				/>
 			</ControlPopoverAnchorProvider>
 			<ImageSizeCompactGroup role="group" aria-label={ label } cells={ sideCells }>
 				<ImageSizeCell sizes={ sizes } srcValue={ value ?? placeholder ?? null } />
@@ -100,6 +130,7 @@ const ImageSrcCompactControl = createControl(
 		mediaTypes,
 		sizes,
 		endCell,
+		isPreviewMuted,
 	}: Omit< ImageSrcCompactProps, 'sizes' > & { sizes: ImageSizeOption[] | null } ) => {
 		const { src, isFetching, onSelect, onUpload, onInsertUrl } = useImageMediaActions( { mediaTypes } );
 		const { value, placeholder } = useBoundProp();
@@ -114,6 +145,7 @@ const ImageSrcCompactControl = createControl(
 				onInsertUrl={ onInsertUrl }
 				sizeCell={ sizes && <ImageSizeCell sizes={ sizes } srcValue={ value ?? placeholder ?? null } /> }
 				endCell={ sizes && endCell }
+				isPreviewMuted={ isPreviewMuted }
 			/>
 		);
 	}

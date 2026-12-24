@@ -6,7 +6,7 @@ import { __ } from '@wordpress/i18n';
 import { ControlLabel } from '../components/control-label';
 import { StyledToggleButton } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
-import { CompactMediaBar } from './compact-media-bar';
+import { CompactMediaBar, MUTED_PREVIEW_OPACITY } from './compact-media-bar';
 
 const COMPACT_TOGGLE_SIZE = 'tiny';
 const COMPACT_LOADER_SIZE = 12;
@@ -32,6 +32,8 @@ type VideoMediaCompactProps = {
 	onInsertUrl: () => void;
 	// An optional last cell, e.g. a "None" choice that removes the video from the element.
 	endCell?: React.ReactNode;
+	// The element doesn't show this video right now (e.g. its part is hidden): the preview draws faint.
+	isPreviewMuted?: boolean;
 };
 
 // One row, like the compact image control: the label, then the bar. The two bars share their cell width, so
@@ -46,6 +48,7 @@ export const VideoMediaCompact = ( {
 	onUpload,
 	onInsertUrl,
 	endCell,
+	isPreviewMuted = false,
 }: VideoMediaCompactProps ) => (
 	<Stack direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
 		<ControlLabel>{ label }</ControlLabel>
@@ -66,7 +69,7 @@ export const VideoMediaCompact = ( {
 							position: 'relative',
 						} }
 					>
-						<VideoPreview previewUrl={ previewUrl } isFetching={ isFetching } />
+						<VideoPreview previewUrl={ previewUrl } isFetching={ isFetching } isMuted={ isPreviewMuted } />
 					</StyledToggleButton>
 				</Tooltip>
 				<Tooltip title={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
@@ -99,7 +102,9 @@ export const VideoMediaCompact = ( {
 	</Stack>
 );
 
-const VideoPreview = ( { previewUrl, isFetching }: { previewUrl: string | null; isFetching: boolean } ) => {
+type VideoPreviewProps = { previewUrl: string | null; isFetching: boolean; isMuted: boolean };
+
+const VideoPreview = ( { previewUrl, isFetching, isMuted }: VideoPreviewProps ) => {
 	if ( isFetching ) {
 		return <CircularProgress size={ COMPACT_LOADER_SIZE } color="inherit" />;
 	}
@@ -123,6 +128,7 @@ const VideoPreview = ( { previewUrl, isFetching }: { previewUrl: string | null; 
 					inset: 0,
 					height: '100%',
 					objectFit: 'cover',
+					opacity: isMuted ? MUTED_PREVIEW_OPACITY : undefined,
 					pointerEvents: 'none',
 					position: 'absolute',
 					width: '100%',
@@ -139,6 +145,7 @@ const VideoPreview = ( { previewUrl, isFetching }: { previewUrl: string | null; 
 					display: 'flex',
 					height: PLAY_MARK_SIZE,
 					justifyContent: 'center',
+					opacity: isMuted ? MUTED_PREVIEW_OPACITY : undefined,
 					position: 'relative',
 					width: PLAY_MARK_SIZE,
 				} }

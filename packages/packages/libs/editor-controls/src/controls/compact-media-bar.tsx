@@ -10,6 +10,10 @@ const CELLS_PER_ROW = 8;
 // The same height as the toggle button groups, borders included.
 export const COMPACT_MEDIA_BAR_HEIGHT = 28;
 
+// How faint a muted preview draws: the media the element would come back with while its part is hidden, so
+// the pressed "None" cell stays the only strong state in the bar.
+export const MUTED_PREVIEW_OPACITY = 0.4;
+
 export function getCompactMediaBarWidth( cells: number ): string {
 	return `calc((100% - ${ ROW_GAP }px) * ${ cells } / ${ CELLS_PER_ROW })`;
 }

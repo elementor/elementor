@@ -53,14 +53,17 @@ type SvgMediaControlProps = {
 	label?: string;
 	// Compact variant only: an optional last segment of the bar, e.g. a "None" choice.
 	endCell?: React.ReactNode;
+	// Compact variant only: the element doesn't show the icon right now (e.g. its part is hidden).
+	isPreviewMuted?: boolean;
 };
 
-export const SvgMediaControl = createControl( ( { controlVariant, label, endCell }: SvgMediaControlProps ) =>
-	controlVariant === 'compact' ? (
-		<SvgMediaCompactControl endCell={ endCell } />
-	) : (
-		<SvgMediaCardControl label={ label } />
-	)
+export const SvgMediaControl = createControl(
+	( { controlVariant, label, endCell, isPreviewMuted }: SvgMediaControlProps ) =>
+		controlVariant === 'compact' ? (
+			<SvgMediaCompactControl endCell={ endCell } isPreviewMuted={ isPreviewMuted } />
+		) : (
+			<SvgMediaCardControl label={ label } />
+		)
 );
 
 const SvgMediaCardControl = ( { label }: { label?: string } ) => {

@@ -246,6 +246,21 @@ describe( 'ImageControl compact variant', () => {
 		expect( buttons[ 4 ] ).toHaveAccessibleName( 'None' );
 	} );
 
+	it( 'should draw the image faint when the preview is muted', () => {
+		// Act.
+		renderControl( <ImageControl sizes={ SIZES } label="Image" controlVariant="compact" isPreviewMuted />, {
+			bind: 'image',
+			propType,
+			setValue: jest.fn(),
+			value: createImageValue( 101 ),
+		} );
+
+		// Assert.
+		const image = within( screen.getByRole( 'button', { name: 'Select Image' } ) ).getByRole( 'presentation' );
+
+		expect( image ).toHaveStyle( { opacity: '0.4' } );
+	} );
+
 	it( 'should keep the end cell beside Resolution when a dynamic tag replaces the image cells', () => {
 		// Arrange.
 		const replacement = {

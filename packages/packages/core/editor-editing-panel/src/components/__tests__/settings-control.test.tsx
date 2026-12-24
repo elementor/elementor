@@ -16,9 +16,9 @@ jest.mock( '../../controls-registry/control', () => ( {
 		props,
 	}: {
 		type: string;
-		props: { headerEnd?: React.ReactNode; endCell?: React.ReactNode };
+		props: { headerEnd?: React.ReactNode; endCell?: React.ReactNode; isPreviewMuted?: boolean };
 	} ) => (
-		<div role="group" aria-label={ type }>
+		<div role="group" aria-label={ type } data-muted={ props.isPreviewMuted ? 'true' : undefined }>
 			{ props.headerEnd }
 			{ props.endCell && <span role="cell">{ props.endCell }</span> }
 		</div>
@@ -80,7 +80,22 @@ describe( '<SettingsControl />', () => {
 		expect( screen.getByRole( 'cell' ) ).toContainElement( screen.getByRole( 'button', { name: 'Hide image' } ) );
 		expect( screen.getAllByRole( 'button' ) ).toHaveLength( 1 );
 		expect( onToggle ).toHaveBeenCalledTimes( 1 );
+		expect( screen.getByRole( 'group' ) ).not.toHaveAttribute( 'data-muted' );
 		expect( control.value.props ).toEqual( { controlVariant: 'compact' } );
+	} );
+
+	it( 'mutes the preview of a compact media control while its part is hidden', () => {
+		// Arrange.
+		const control = createControl( 'svg-media', { controlVariant: 'compact' } );
+
+		// Act.
+		renderWithTheme(
+			<SettingsControl control={ control } removable={ { label: 'Icon', isShown: false, onToggle: jest.fn() } } />
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'group' ) ).toHaveAttribute( 'data-muted', 'true' );
+		expect( screen.getByRole( 'button', { name: 'Show icon' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
 	it( 'places the button beside a media card', () => {

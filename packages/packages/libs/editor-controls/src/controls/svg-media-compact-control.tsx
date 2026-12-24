@@ -15,10 +15,12 @@ import {
 type SvgMediaCompactControlProps = {
 	// An optional last segment of the bar, e.g. a "None" choice.
 	endCell?: React.ReactNode;
+	// The element doesn't show the icon right now (e.g. its part is hidden): the preview draws faint.
+	isPreviewMuted?: boolean;
 };
 
 // The icon segment previews the user's pick, otherwise the inherited placeholder (the default), otherwise a plus icon.
-export const SvgMediaCompactControl = ( { endCell }: SvgMediaCompactControlProps ) => {
+export const SvgMediaCompactControl = ( { endCell, isPreviewMuted }: SvgMediaCompactControlProps ) => {
 	const { value: svgValue, placeholder: svgPlaceholder } = useBoundProp( svgSrcPropTypeUtil );
 	const { value: iconValue, placeholder: iconPlaceholder } = useBoundProp( iconPropTypeUtil );
 	const previewButtonRef = useRef< HTMLButtonElement >( null );
@@ -57,6 +59,7 @@ export const SvgMediaCompactControl = ( { endCell }: SvgMediaCompactControlProps
 				infotipTitle={ UNFILTERED_UPLOAD_INFOTIP_TITLE }
 				infotipDescription={ <UnfilteredUploadInfotipDescription /> }
 				endCell={ endCell }
+				isPreviewMuted={ isPreviewMuted }
 			/>
 		</SvgMediaControlShell>
 	);
