@@ -4,6 +4,7 @@ namespace Elementor\Modules\Agents\Components\Discovery;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
 use Elementor\Modules\Agents\Classes\Feature_Component;
+use Elementor\Modules\Agents\Classes\Request_Path;
 use Elementor\Modules\Agents\Module;
 use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
 use Elementor\Utils;
@@ -116,21 +117,7 @@ class Openapi_Spec extends Feature_Component {
 	}
 
 	private function is_request_for_openapi(): bool {
-		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-		$path        = wp_parse_url( $request_uri, PHP_URL_PATH );
-
-		if ( ! $path ) {
-			return false;
-		}
-
-		$home_path = wp_parse_url( home_url(), PHP_URL_PATH );
-		$home_path = $home_path ? trailingslashit( $home_path ) : '/';
-
-		if ( 0 === strpos( $path, $home_path ) ) {
-			$path = substr( $path, strlen( $home_path ) );
-		}
-
-		return self::ENDPOINT_SLUG === ltrim( $path, '/' );
+		return Request_Path::matches( self::ENDPOINT_SLUG );
 	}
 
 	private function has_physical_openapi_file(): bool {
