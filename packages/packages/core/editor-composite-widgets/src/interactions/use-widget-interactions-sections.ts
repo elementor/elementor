@@ -1,9 +1,10 @@
 import { type ElementID, getContainer, type V1Element } from '@elementor/editor-elements';
-import { __privateUseListenTo as useListenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 
 import { findWidgetPart, findWidgetPartIds } from '../general/find-widget-part';
 import { getGeneralEntries, isRepeater } from '../general/general-fields';
+import { PART_STRUCTURE_EVENTS } from '../general/part-structure-events';
 import { getRepeaterItemElements } from '../general/use-repeater-items';
+import { useThrottledListenTo } from '../hooks/use-throttled-listen-to';
 import {
 	type CompositeWidgetDefinition,
 	type CompositeWidgetInteractionsField,
@@ -32,16 +33,16 @@ export function useWidgetInteractionsSections(
 	rootId: ElementID,
 	definition: CompositeWidgetDefinition
 ): WidgetInteractionsSection[] {
-	return useListenTo(
-		[
-			commandEndEvent( 'document/elements/create' ),
-			commandEndEvent( 'document/elements/delete' ),
-			commandEndEvent( 'document/elements/duplicate' ),
-			commandEndEvent( 'document/elements/move' ),
-		],
+	return useThrottledListenTo(
+		PART_STRUCTURE_EVENTS,
 		() => getWidgetInteractionsSections( rootId, definition ),
-		[ rootId, definition ]
+		[ rootId, definition ],
+		{ isEqual: haveSameSections }
 	);
+}
+
+function haveSameSections( previous: WidgetInteractionsSection[], next: WidgetInteractionsSection[] ): boolean {
+	return JSON.stringify( previous ) === JSON.stringify( next );
 }
 
 function getWidgetInteractionsSections(

@@ -37,7 +37,7 @@ function WidgetPartsInteractions( { rootId, definition }: WidgetPartsInteraction
 		<>
 			<Divider />
 			{ sections.map( ( section ) => (
-				<Section key={ section.title } title={ section.title } defaultExpanded>
+				<Section key={ section.title } title={ section.title }>
 					{ section.items.map( ( item ) =>
 						'itemId' in item ? (
 							<RepeaterPartInteractions
