@@ -221,10 +221,12 @@ describe( '<SecondaryBar />', () => {
 
 		// Act
 		fireEvent.click( screen.getByRole( 'link', { name: 'Settings' } ) );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Addons' } ) );
+		const addonsButton = screen.getByRole( 'button', { name: 'Addons' } );
+		fireEvent.click( addonsButton );
 		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Dev Tools' } ) );
 
 		// Assert
+		expect( addonsButton ).toHaveAttribute( 'data-id', 'addons_dropdown_open' );
 		expect( onNavClick.mock.calls.map( ( [ event ] ) => event.detail ) ).toEqual( [
 			{ itemId: 'settings', area: 'contextual_nav' },
 			{ itemId: 'dev_tools', area: 'addons_dropdown' },
