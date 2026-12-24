@@ -441,7 +441,7 @@ class Atomic_Accordion extends Atomic_Element_Base {
 
 	public function register_frontend_handlers() {
 		$assets_url = ELEMENTOR_ASSETS_URL;
-		$min_suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix( true );
 
 		wp_register_script(
 			'elementor-accordion-selected-state-handler',
