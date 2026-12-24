@@ -17,8 +17,10 @@ describe( 'CompositeWidgetsSection', () => {
 		jest.mocked( hasProInstalled ).mockReturnValue( false );
 		const store = setupStore( [ createDefinition( buildCompositeWidgetId( 'card', 'site' ), { title: 'Card' } ) ] );
 
+		const onStatusChange = jest.fn();
+
 		// Act.
-		renderWithStore( <CompositeWidgetsSection />, store );
+		renderWithStore( <CompositeWidgetsSection onStatusChange={ onStatusChange } />, store );
 
 		// Assert.
 		expect( screen.getByRole( 'link', { name: 'Upgrade now' } ) ).toHaveAttribute(
@@ -26,28 +28,16 @@ describe( 'CompositeWidgetsSection', () => {
 			'https://go.elementor.com/go-pro-saved-widgets/'
 		);
 		expect( screen.queryByText( 'Card' ) ).not.toBeInTheDocument();
+		expect( onStatusChange ).toHaveBeenCalledWith( 'promotion', 0 );
 	} );
 
-	it( 'should render the saved widgets when Pro is installed', () => {
+	it( 'should render nothing and report the empty status when Pro is installed, leaving the list to Pro', () => {
 		// Arrange.
 		jest.mocked( hasProInstalled ).mockReturnValue( true );
 		const store = setupStore( [ createDefinition( buildCompositeWidgetId( 'card', 'site' ), { title: 'Card' } ) ] );
-
-		// Act.
-		renderWithStore( <CompositeWidgetsSection />, store );
-
-		// Assert.
-		expect( screen.getByText( 'Card' ) ).toBeInTheDocument();
-		expect( screen.queryByRole( 'link', { name: 'Upgrade now' } ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'should render nothing and report the empty status when Pro is installed and nothing is saved', () => {
-		// Arrange.
-		jest.mocked( hasProInstalled ).mockReturnValue( true );
-		const store = setupStore( [] );
-
-		// Act.
 		const onStatusChange = jest.fn();
+
+		// Act.
 		const { container } = renderWithStore( <CompositeWidgetsSection onStatusChange={ onStatusChange } />, store );
 
 		// Assert.

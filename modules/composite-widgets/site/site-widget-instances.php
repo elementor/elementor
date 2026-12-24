@@ -25,19 +25,6 @@ class Site_Widget_Instances {
 	}
 
 	/**
-	 * Site widgets belong to a provider (Elementor Pro). Without one, nothing registers their definition, and
-	 * copies are unavailable: not rendered and not returned with their content.
-	 *
-	 * @param array                $element_data
-	 * @param array<string, mixed> $definitions_by_id
-	 */
-	public static function is_unavailable( array $element_data, array $definitions_by_id ): bool {
-		$widget_id = self::get_site_widget_id( $element_data );
-
-		return null !== $widget_id && ! isset( $definitions_by_id[ $widget_id ] );
-	}
-
-	/**
 	 * Whether any post, live or draft, holds a copy of the widget. One `LIKE` scan of the stored element data, so
 	 * it's meant for rare admin actions (updating a saved widget), not for rendering. Revisions and autosaves
 	 * (`inherit`) aren't copies anyone sees or edits.

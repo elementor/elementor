@@ -8,6 +8,7 @@ import { __ } from '@wordpress/i18n';
 
 import { useElement } from '../contexts/element-context';
 import { ScrollProvider } from '../contexts/scroll-context';
+import { resolveGeneralTabHidden } from '../general-tab-hidden-resolver';
 import { useDefaultPanelSettings } from '../hooks/use-default-panel-settings';
 import { useStateByElement } from '../hooks/use-state-by-element';
 import { ContentOnlyInfotip } from './content-only-infotip';
@@ -55,8 +56,11 @@ const PanelTabContent = () => {
 	// A promoted element has no General tab, and its Style tab only renders an upsell, so restricting it would leave the panel empty.
 	const areDesignTabsRestricted = hasContentOnlyAccess && ! isPromotedElement;
 
+	// Content-only users keep General, since it's the only tab they can open.
+	const isGeneralTabHidden = isPromotedElement || ( ! hasContentOnlyAccess && resolveGeneralTabHidden( element ) );
+
 	const [ storedTab, setCurrentTab ] = useStateByElement< TabValue >( 'tab', defaultComponentTab );
-	const currentTab = resolveCurrentTab( { storedTab, isPromotedElement, areDesignTabsRestricted, hasDesignTabs } );
+	const currentTab = resolveCurrentTab( { storedTab, isGeneralTabHidden, areDesignTabsRestricted, hasDesignTabs } );
 	const tabsId = useId();
 
 	// Controlled by the stored tab, so a tab set from outside the panel (see `focusElementPanel`) shows at once.
@@ -98,7 +102,7 @@ const PanelTabContent = () => {
 							setCurrentTab( newValue );
 						} }
 					>
-						{ ! isPromotedElement && (
+						{ ! isGeneralTabHidden && (
 							<Tab label={ __( 'General', 'elementor' ) } { ...getTabProps( 'settings' ) } />
 						) }
 						{ hasDesignTabs && (
@@ -116,7 +120,7 @@ const PanelTabContent = () => {
 					</Tabs>
 					<Divider />
 				</Stack>
-				{ ! isPromotedElement && (
+				{ ! isGeneralTabHidden && (
 					<TabPanel { ...getTabPanelProps( 'settings' ) } disablePadding>
 						<SettingsTabSlot element={ element } elementType={ elementType }>
 							<SettingsTab />
@@ -142,12 +146,12 @@ const PanelTabContent = () => {
 
 const resolveCurrentTab = ( {
 	storedTab,
-	isPromotedElement,
+	isGeneralTabHidden,
 	areDesignTabsRestricted,
 	hasDesignTabs,
 }: {
 	storedTab: TabValue;
-	isPromotedElement: boolean;
+	isGeneralTabHidden: boolean;
 	areDesignTabsRestricted: boolean;
 	hasDesignTabs: boolean;
 } ): TabValue => {
@@ -155,7 +159,7 @@ const resolveCurrentTab = ( {
 		return CONTENT_ONLY_TAB;
 	}
 
-	if ( isPromotedElement && storedTab === 'settings' ) {
+	if ( isGeneralTabHidden && storedTab === 'settings' ) {
 		return 'style';
 	}
 

@@ -1,9 +1,11 @@
+import { bindProPromotionActions, unbindProPromotionActions } from './bind-pro-promotion-actions';
 import {
 	canBeNestedTemplated,
 	createNestedTemplatedElementType,
 	type NestedTemplatedElementConfig,
 } from './create-nested-templated-element-type';
 import { type CreateTemplatedElementTypeOptions } from './create-templated-element-type';
+import { withoutPlaceholderBehaviors } from './element-placeholder';
 import { type ElementType, type ElementView } from './types';
 
 export function createProPromotionNestedType( {
@@ -40,36 +42,13 @@ function createPromotionView( BaseView: typeof ElementView ): typeof ElementView
 		_afterRender() {
 			super._afterRender();
 
-			const removeBtnSelector = '.e-pro-promotion-placeholder__remove-btn';
-			const unlockBtnSelector = '.e-pro-promotion-placeholder__unlock-btn';
-
-			this.$el.off( 'click', removeBtnSelector );
-			this.$el.on( 'click', removeBtnSelector, ( e: Event ) => {
-				e.preventDefault();
-				e.stopPropagation();
-
-				( window as unknown as { $e: { run: ( command: string, args: object ) => void } } ).$e.run(
-					'document/elements/delete',
-					{ container: this.container }
-				);
-			} );
-
-			this.$el.off( 'click', unlockBtnSelector );
-			this.$el.on( 'click', unlockBtnSelector, ( e: Event ) => {
-				e.stopPropagation();
-			} );
+			bindProPromotionActions( this );
 		}
 
 		async _renderChildren() {}
 
 		behaviors() {
-			const disabledBehaviors = [ 'InlineEditing', 'Draggable', 'Resizable' ];
-
-			const behaviorsAsEntries = Object.entries( super.behaviors() ).filter(
-				( [ key ] ) => ! disabledBehaviors.includes( key )
-			);
-
-			return Object.fromEntries( behaviorsAsEntries );
+			return withoutPlaceholderBehaviors( super.behaviors() );
 		}
 
 		getContextMenuGroups() {
@@ -78,8 +57,7 @@ function createPromotionView( BaseView: typeof ElementView ): typeof ElementView
 
 		onDestroy( ...args: unknown[] ) {
 			super.onDestroy( ...args );
-			this.$el.off( 'click', '.e-pro-promotion-placeholder__remove-btn' );
-			this.$el.off( 'click', '.e-pro-promotion-placeholder__unlock-btn' );
+			unbindProPromotionActions( this );
 		}
 	} as unknown as typeof ElementView;
 }

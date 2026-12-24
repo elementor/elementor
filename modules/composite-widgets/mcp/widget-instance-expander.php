@@ -5,6 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\Mcp;
 use Elementor\Modules\CompositeWidgets\Definitions\Repeaters;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Handlers\Widget_Handlers;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Part_Index;
 use Elementor\Modules\CompositeWidgets\Module;
@@ -43,13 +44,18 @@ class Widget_Instance_Expander {
 
 	private Widget_Instance_Factory $factory;
 
+	/** @var callable(): Widget_Handlers */
+	private $get_handlers;
+
 	/**
 	 * @param callable(): Widgets_Definitions_Registry $get_registry Called only when a composition has a widget tag.
 	 * @param Widget_Instance_Factory|null             $factory
+	 * @param (callable(): Widget_Handlers)|null       $get_handlers Defaults to handlers reading the registry.
 	 */
-	public function __construct( callable $get_registry, ?Widget_Instance_Factory $factory = null ) {
+	public function __construct( callable $get_registry, ?Widget_Instance_Factory $factory = null, ?callable $get_handlers = null ) {
 		$this->get_registry = $get_registry;
 		$this->factory = $factory ?? new Widget_Instance_Factory();
+		$this->get_handlers = $get_handlers ?? fn () => Module::make_widget_handlers( fn () => ( $this->get_registry )()->all() );
 	}
 
 	public static function get_part_configuration_id( string $configuration_id, string $part ): string {
@@ -57,8 +63,8 @@ class Widget_Instance_Expander {
 	}
 
 	/**
-	 * A Pro features discovery error when this site widget instance can't be added: its provider is missing, or
-	 * doesn't let it be inserted. The composition skips it and builds the rest.
+	 * A Pro features discovery error when this site widget instance can't be added: its provider is missing (its
+	 * group's handler explains why), or doesn't let it be inserted. The composition skips it and builds the rest.
 	 * Unknown and archived ids are left to `expand()`, which reports them as invalid.
 	 */
 	public function get_unavailable_error( array $config ): ?\WP_Error {
@@ -71,7 +77,7 @@ class Widget_Instance_Expander {
 		$definition = ( $this->get_registry )()->get( $widget_id );
 
 		if ( ! $definition ) {
-			return Widget_Definition::is_site_group( $widget_id ) ? Site_Widgets_Pro_Features_Discovery::for_add_to_page() : null;
+			return ( $this->get_handlers )()->for_id( $widget_id )->get_missing_error( $widget_id );
 		}
 
 		return $this->is_refused( $definition ) && $this->is_site_source( $definition )

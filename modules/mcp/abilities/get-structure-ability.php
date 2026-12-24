@@ -2,13 +2,14 @@
 
 namespace Elementor\Modules\Mcp\Abilities;
 
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Render_Props_Resolver;
 use Elementor\Modules\AtomicWidgets\Styles\Local_Style_Serializer;
 use Elementor\Modules\AtomicWidgets\Utils\Element_Structure_Title;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Handlers\Widget_Handlers;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
-use Elementor\Modules\CompositeWidgets\Site\Site_Widget_Instances;
 use Elementor\Modules\DefaultStyles\Default_Styles_Repository;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
@@ -40,6 +41,8 @@ class Get_Structure_Ability extends Abstract_Ability {
 	private ?V3_Map_Default_Styles $v3_default_styles;
 
 	private ?Widgets_Definitions_Registry $composite_widgets_registry;
+
+	private ?Widget_Handlers $widget_handlers = null;
 
 	public function __construct(
 		?Default_Styles_Repository $default_styles_repository = null,
@@ -183,8 +186,10 @@ class Get_Structure_Ability extends Abstract_Ability {
 				$skeleton['widgetType'] = $node['widgetType'];
 			}
 
-			if ( $this->is_unavailable_site_widget( $node ) ) {
-				return Widget_Structure_View::build_unavailable_site_widget( $skeleton, $node );
+			$unavailable_reason = $this->get_unavailable_widget_reason( $node );
+
+			if ( null !== $unavailable_reason ) {
+				return Widget_Structure_View::build_unavailable_widget( $skeleton, $node, $unavailable_reason );
 			}
 
 			$title = Element_Structure_Title::resolve( $node );
@@ -227,17 +232,37 @@ class Get_Structure_Ability extends Abstract_Ability {
 	}
 
 	/**
-	 * Site widget copies whose definition no provider registered are hidden on the page, so their content isn't
-	 * returned either. The registry is read only for a site widget root.
+	 * Widget copies their group's handler doesn't render are hidden on the page, so their content isn't returned
+	 * either. A handler that can explain a missing widget (Pro isn't there) reports it as needing Pro.
+	 * The handlers are read only for a widget root.
 	 */
-	private function is_unavailable_site_widget( array $node ): bool {
-		if ( ! Site_Widget_Instances::is_site_widget_root( $node ) ) {
-			return false;
+	private function get_unavailable_widget_reason( array $node ): ?string {
+		$marker = Widget_Markers::sanitize_widget( $node[ Widget_Markers::WIDGET_KEY ] ?? null );
+
+		if ( empty( $marker ) ) {
+			return null;
 		}
 
-		$registry = $this->composite_widgets_registry ?? Composite_Widgets_Module::get_active_registry();
+		$handlers = $this->get_widget_handlers();
+		$handler = $handlers ? $handlers->for_id( $marker['id'] ) : null;
 
-		return $registry && Site_Widget_Instances::is_unavailable( $node, $registry->all() );
+		if ( ! $handler || $handler->should_render( $node ) ) {
+			return null;
+		}
+
+		return null !== $handler->get_missing_error( $marker['id'] )
+			? Widget_Structure_View::UNAVAILABLE_PRO_REQUIRED
+			: Widget_Structure_View::UNAVAILABLE_NOT_REGISTERED;
+	}
+
+	private function get_widget_handlers(): ?Widget_Handlers {
+		if ( null === $this->widget_handlers ) {
+			$this->widget_handlers = $this->composite_widgets_registry
+				? Composite_Widgets_Module::make_widget_handlers( fn () => $this->composite_widgets_registry->all() )
+				: Composite_Widgets_Module::get_active_widget_handlers();
+		}
+
+		return $this->widget_handlers;
 	}
 
 	private function populate_content( array &$skeleton, array $node, bool $is_document_root ): void {
