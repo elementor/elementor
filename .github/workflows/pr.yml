@@ -286,8 +286,7 @@ jobs:
       contents: write # Required for uploading capture assets to ci/visual-proof-assets branch
       pull-requests: write
       actions: read
-    # SHA from elementor/elementor-editor-github-actions#75; retarget to main after that PR merges.
-    uses: elementor/elementor-editor-github-actions/.github/workflows/visual-proof-shots.yml@817d152fa960d0de3d503caaff8e2fb4c28b24db
+    uses: elementor/elementor-editor-github-actions/.github/workflows/visual-proof-shots.yml@main
     with:
       product-name: 'Elementor'
       artifact-name: ${{ needs.build.outputs.artifact_name }}

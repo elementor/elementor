@@ -22,8 +22,10 @@ permissions:
 
 jobs:
   author:
-    # SHA from elementor/elementor-editor-github-actions#75; retarget to main after that PR merges.
-    uses: elementor/elementor-editor-github-actions/.github/workflows/visual-proof-author.yml@817d152fa960d0de3d503caaff8e2fb4c28b24db
+    if: |
+      startsWith(github.repository, 'elementor/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    uses: elementor/elementor-editor-github-actions/.github/workflows/visual-proof-author.yml@main
     with:
       product-name: 'Elementor'
       model: ${{ vars.PR_REVIEW_MODEL }}
