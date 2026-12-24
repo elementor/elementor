@@ -1,3 +1,4 @@
+import { classifyConvertibility } from '../convertibility';
 import {
 	collectComputedStyles,
 	collectMatchedCss,
@@ -261,5 +262,86 @@ describe( 'collectMatchedCss', () => {
 		expect( rules ).not.toContain( 'unrelated-spin' );
 		expect( rules ).not.toContain( 'elementor-editor-active' );
 		expect( truncated ).toEqual( [] );
+	} );
+} );
+
+describe( 'classifyConvertibility', () => {
+	it( 'converts a static widget', () => {
+		expect(
+			classifyConvertibility( { widgetType: 'icon-box', settings: [], html: '<div><h3>Hi</h3></div>' } )
+		).toEqual( { status: 'convertible', reasons: [] } );
+	} );
+
+	it( 'refuses server-side, query and embed widgets by type', () => {
+		[
+			'form',
+			'posts',
+			'loop-grid',
+			'nav-menu',
+			'shortcode',
+			'google_maps',
+			'woocommerce-products',
+			'theme-post-title',
+		].forEach( ( widgetType ) => {
+			const result = classifyConvertibility( { widgetType, settings: [], html: '' } );
+
+			expect( result.status ).toBe( 'not_convertible' );
+			expect( result.reasons ).toHaveLength( 1 );
+		} );
+	} );
+
+	it( 'refuses an embedded video but converts a self-hosted one', () => {
+		expect( classifyConvertibility( { widgetType: 'video', settings: [], html: '' } ).reasons[ 0 ] ).toContain(
+			'youtube'
+		);
+		expect(
+			classifyConvertibility( {
+				widgetType: 'video',
+				settings: [ { name: 'video_type', value: 'hosted' } ],
+				html: '<video src="a.mp4"></video>',
+			} ).status
+		).toBe( 'convertible' );
+	} );
+
+	it( 'refuses dynamic tags, shortcodes and embed markup in otherwise static widgets', () => {
+		expect(
+			classifyConvertibility( {
+				widgetType: 'heading',
+				settings: [],
+				html: '',
+				dynamic: { title: '[elementor-tag]' },
+			} ).reasons[ 0 ]
+		).toContain( 'dynamic tags' );
+		expect(
+			classifyConvertibility( {
+				widgetType: 'text-editor',
+				settings: [ { name: 'editor', value: '<p>[contact-form-7 id="1"]</p>' } ],
+				html: '',
+			} ).reasons[ 0 ]
+		).toContain( 'shortcode' );
+		expect(
+			classifyConvertibility( {
+				widgetType: 'alert',
+				settings: [],
+				html: '<div><iframe src="x"></iframe></div>',
+			} ).reasons[ 0 ]
+		).toContain( '<iframe>' );
+	} );
+
+	it( 'hands the agent refusal instructions instead of the workflow', () => {
+		setElementor(
+			makeContainer( {
+				model: {
+					get: ( key: string ) => ( { elType: 'widget', widgetType: 'form' } )[ key ],
+					getTitle: () => 'Form',
+				},
+			} )
+		);
+
+		const result = getWidgetSnapshot( { elementId: 'abc123' } );
+
+		expect( result.convertibility.status ).toBe( 'not_convertible' );
+		expect( result.instructions ).toContain( 'cannot be converted' );
+		expect( result.instructions ).not.toContain( 'elementor/manage-widget' );
 	} );
 } );

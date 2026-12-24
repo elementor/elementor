@@ -1,4 +1,5 @@
 import { CONVERT_WIDGET_WORKFLOW } from './convert-workflow';
+import { classifyConvertibility, type Convertibility, notConvertibleInstructions } from './convertibility';
 
 const TOOL_NAME = 'v3-widget-snapshot';
 
@@ -164,7 +165,9 @@ export type WidgetSnapshotResult = {
 	rules: string;
 	computed: WidgetSnapshotComputedNode[];
 	truncated: string[];
-	/** The conversion workflow for the agent; the prompt the user sees stays one line. */
+	/** Whether a saved atomic widget can stand in for this widget, decided before anything is built. */
+	convertibility: Convertibility;
+	/** The conversion workflow for the agent, or what to tell the user when it cannot convert. */
 	instructions: string;
 };
 
@@ -487,18 +490,30 @@ export const getWidgetSnapshot = ( { elementId }: WidgetSnapshotToolParams ): Wi
 		'css'
 	);
 
+	const settings = collectSettings( container );
+	const convertibility = classifyConvertibility( {
+		widgetType,
+		settings,
+		html,
+		dynamic: container.settings?.get?.( '__dynamic__' ),
+	} );
+
 	return {
 		elementId,
 		documentId: elementor.documents?.getCurrent?.()?.id ?? null,
 		widgetType,
 		widgetTitle: String( widgetTitle ),
-		settings: collectSettings( container ),
+		settings,
 		html,
 		css,
 		rules,
 		computed,
 		truncated,
-		instructions: CONVERT_WIDGET_WORKFLOW,
+		convertibility,
+		instructions:
+			'convertible' === convertibility.status
+				? CONVERT_WIDGET_WORKFLOW
+				: notConvertibleInstructions( String( widgetTitle ), convertibility.reasons ),
 	};
 };
 
