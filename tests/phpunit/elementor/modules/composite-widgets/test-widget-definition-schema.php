@@ -3,6 +3,7 @@
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Fields_Rules;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Interactions_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Settings_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Shape_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules;
@@ -105,6 +106,10 @@ class Test_Widget_Definition_Schema extends TestCase {
 			'field group' => [ 'fieldGroup', Fields_Rules::GROUP_KEYS ],
 			'field' => [ 'field', Fields_Rules::FIELD_KEYS ],
 			'repeater' => [ 'repeater', Fields_Rules::REPEATER_KEYS ],
+			'interactions' => [ 'interactions', Interactions_Rules::INTERACTIONS_KEYS ],
+			'interactions section' => [ 'interactionsSection', Interactions_Rules::SECTION_KEYS ],
+			'interactions field' => [ 'interactionsField', Interactions_Rules::FIELD_KEYS ],
+			'interactions target' => [ 'interactionsTarget', Interactions_Rules::TARGET_KEYS ],
 			'settings' => [ 'settings', Settings_Rules::SETTINGS_KEYS ],
 			'setting target' => [ 'settingTarget', [ Fields_Rules::SETTING_TARGET_KEY ] ],
 		];

@@ -31,6 +31,7 @@ class Widget_Definition {
 	private ?bool $detachable = null;
 	private array $template = [];
 	private array $general = [];
+	private ?array $interactions = null;
 	private ?array $style = null;
 
 	/** @var array<string, array{variants: array}> */
@@ -105,6 +106,14 @@ class Widget_Definition {
 		return $this;
 	}
 
+	/**
+	 * @param array{sections?: array<int, array{section: string, fields: array<int, array{label: string, target: array{part: string}}>}>} $interactions
+	 */
+	public function interactions( array $interactions ): self {
+		$this->interactions = $interactions;
+		return $this;
+	}
+
 	public function style( array $style ): self {
 		$this->style = $style;
 		return $this;
@@ -150,6 +159,7 @@ class Widget_Definition {
 			'detachable' => $this->detachable,
 			'template' => $this->template,
 			'general' => $this->general,
+			'interactions' => $this->interactions,
 			'style' => $this->build_style(),
 			self::SETTINGS_KEY => $this->build_settings(),
 		];

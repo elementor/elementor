@@ -10,24 +10,34 @@ import type { ElementInteractions } from '../types';
 import { EmptyState } from './empty-state';
 import { InteractionsList } from './interactions-list';
 
-export const InteractionsTab = ( { elementId }: { elementId: string } ) => {
+type InteractionsTabProps = {
+	elementId: string;
+	label?: string;
+	showEmptyState?: boolean;
+};
+
+export const InteractionsTab = ( props: InteractionsTabProps ) => {
 	return (
 		<PopupStateProvider>
-			<InteractionsTabContent elementId={ elementId } />
+			<InteractionsTabContent { ...props } />
 		</PopupStateProvider>
 	);
 };
 
-function InteractionsTabContent( { elementId }: { elementId: string } ) {
+function InteractionsTabContent( { elementId, label, showEmptyState = true }: InteractionsTabProps ) {
 	const existingInteractions = useElementInteractions( elementId ) as unknown as ElementInteractions | undefined;
 	const firstInteractionState = useState< boolean >( false );
 	const hasInteractions = existingInteractions?.items?.length || firstInteractionState[ 0 ];
 
 	return (
 		<SessionStorageProvider prefix={ elementId }>
-			{ hasInteractions ? (
+			{ hasInteractions || ! showEmptyState ? (
 				<InteractionsProvider elementId={ elementId }>
-					<InteractionsContent firstInteractionState={ firstInteractionState } />
+					<InteractionsContent
+						firstInteractionState={ firstInteractionState }
+						label={ label }
+						showEmptyState={ showEmptyState }
+					/>
 				</InteractionsProvider>
 			) : (
 				<EmptyState
@@ -43,8 +53,12 @@ function InteractionsTabContent( { elementId }: { elementId: string } ) {
 
 function InteractionsContent( {
 	firstInteractionState,
+	label,
+	showEmptyState,
 }: {
 	firstInteractionState: [ boolean, ( value: boolean ) => void ];
+	label?: string;
+	showEmptyState: boolean;
 } ) {
 	const { interactions, setInteractions, playInteractions } = useInteractionsContext();
 
@@ -62,8 +76,9 @@ function InteractionsContent( {
 	);
 
 	return (
-		<Stack sx={ { m: 1, p: 1.5 } } gap={ 2 }>
+		<Stack sx={ showEmptyState ? { m: 1, p: 1.5 } : undefined } gap={ 2 }>
 			<InteractionsList
+				label={ label }
 				triggerCreateOnShowEmpty={ firstInteractionState[ 0 ] }
 				interactions={ interactions }
 				onSelectInteractions={ applyInteraction }

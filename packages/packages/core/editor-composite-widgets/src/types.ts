@@ -58,6 +58,22 @@ export type CompositeWidgetRepeater = {
 
 export type CompositeWidgetGeneralEntry = CompositeWidgetGeneralSection | CompositeWidgetRepeater;
 
+export type CompositeWidgetInteractionsTarget = CompositeWidgetPartReference;
+
+export type CompositeWidgetInteractionsField = {
+	label: string;
+	target: CompositeWidgetInteractionsTarget;
+};
+
+export type CompositeWidgetInteractionsSection = {
+	section: string;
+	fields: CompositeWidgetInteractionsField[];
+};
+
+export type CompositeWidgetInteractions = {
+	sections?: CompositeWidgetInteractionsSection[];
+};
+
 export type CompositeWidgetQuickEdit = {
 	label: string;
 	style_prop: string;
@@ -126,6 +142,7 @@ export type CompositeWidgetDefinition = {
 	keywords?: string[];
 	template: CompositeWidgetTemplateNode;
 	general?: CompositeWidgetGeneralEntry[];
+	interactions?: CompositeWidgetInteractions;
 	style?: CompositeWidgetStyle;
 	settings?: CompositeWidgetSettings;
 	widget_styles?: CompositeWidgetStyles;

@@ -17,8 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Shape_Rules {
 	const SOURCES = [ Widget_Definition::SOURCE_CODE, Widget_Definition::SOURCE_SITE ];
-	const DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'description', 'icon', 'category', 'detachable', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
+	const DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'description', 'icon', 'category', 'detachable', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY ];
 	const OPTIONAL_STRING_KEYS = [ 'icon', 'category' ];
+	const OPTIONAL_ARRAY_KEYS = [ 'interactions', 'style' ];
 	const REPEATER_STRING_KEYS = [ Repeaters::REPEATER_KEY, Repeaters::CONTAINER_KEY, Repeaters::ITEM_KEY ];
 
 	public function validate( array $definition, Parse_Errors $errors ): void {
@@ -63,8 +64,10 @@ class Shape_Rules {
 			$this->validate_repeater_keys( $definition['general'], $errors );
 		}
 
-		if ( isset( $definition['style'] ) && ! is_array( $definition['style'] ) ) {
-			$errors->add( 'style', Definition_Error_Codes::DEFINITION_INVALID );
+		foreach ( self::OPTIONAL_ARRAY_KEYS as $key ) {
+			if ( isset( $definition[ $key ] ) && ! is_array( $definition[ $key ] ) ) {
+				$errors->add( $key, Definition_Error_Codes::DEFINITION_INVALID );
+			}
 		}
 	}
 
