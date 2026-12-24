@@ -101,6 +101,7 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 				'plan' => 'one',
 				'upgradeUrl' => 'https://my.elementor.com/upgrade-angie/',
 				'topupUrl' => 'https://my.elementor.com/buy-credits/',
+				'ctaText' => 'Top up credits',
 				'secret' => 'ignored',
 			],
 		] );
@@ -122,6 +123,7 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 				'plan' => 'one',
 				'upgradeUrl' => 'https://my.elementor.com/upgrade-angie/',
 				'topupUrl' => 'https://my.elementor.com/buy-credits/',
+				'ctaText' => 'Top up credits',
 			],
 		], $response->get_data() );
 	}
