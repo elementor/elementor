@@ -8,11 +8,14 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widget_Definition_Interactions extends Elementor_Test_Base {
 	const EXAMPLES_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/';
@@ -252,8 +255,8 @@ class Test_Widget_Definition_Interactions extends Elementor_Test_Base {
 		];
 
 		// Act.
-		$with_interactions = Widget_Definition::make( 'test/button' )->interactions( $interactions )->build();
-		$without_interactions = Widget_Definition::make( 'test/button' )->build();
+		$with_interactions = Widget_Definition::make( Composite_Widget_Id::TEST_PREFIX . 'button' )->interactions( $interactions )->build();
+		$without_interactions = Widget_Definition::make( Composite_Widget_Id::TEST_PREFIX . 'button' )->build();
 
 		// Assert.
 		$this->assertSame( $interactions, $with_interactions['interactions'] );
@@ -269,7 +272,7 @@ class Test_Widget_Definition_Interactions extends Elementor_Test_Base {
 
 	private function tabs_like_with_slot(): array {
 		return [
-			'id' => 'test/tabs-like',
+			'id' => Composite_Widget_Id::build( 'tabs-like', 'widgets', 'test' ),
 			'version' => 1,
 			'source' => 'code',
 			'title' => 'Tabs like',
