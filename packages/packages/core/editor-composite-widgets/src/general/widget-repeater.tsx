@@ -162,5 +162,13 @@ function ItemField( { itemId, field, partElement }: ItemFieldProps ) {
 	const { rootId } = useRepeaterContext();
 	const removable = useRemovablePart( itemId, getRemovablePart( field ), field.label );
 
-	return <WidgetGeneralField rootId={ rootId } field={ field } partElement={ partElement } removable={ removable } />;
+	return (
+		<WidgetGeneralField
+			rootId={ rootId }
+			scopeId={ itemId }
+			field={ field }
+			partElement={ partElement }
+			removable={ removable }
+		/>
+	);
 }

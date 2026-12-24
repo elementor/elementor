@@ -365,11 +365,15 @@ describe( '<WidgetGeneralTab />', () => {
 			</ElementProvider>
 		);
 		const noneCell = screen.getByRole( 'button', { name: 'Show icon' } );
+
+		// Assert: the hidden row keeps the whole control, bound under the widget root, with "None" pressed.
+		expect( screen.getByText( `Icon -> ${ fixture.root.id }` ) ).toBeInTheDocument();
+		expect( noneCell ).toHaveAttribute( 'aria-pressed', 'true' );
+
+		// Act
 		fireEvent.click( noneCell );
 
 		// Assert
-		expect( screen.getByRole( 'group', { name: 'Icon' } ) ).toContainElement( noneCell );
-		expect( noneCell ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( createElements ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				elements: [ expect.objectContaining( { container: fixture.root } ) ],
