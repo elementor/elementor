@@ -12,9 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/composite-widget-id.php';
+
 class Closed_Structure_Factory {
-	const WIDGET_ID = 'test/closed-widget';
-	const LIST_WIDGET_ID = 'test/closed-list';
+	const WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'closed-widget';
+	const LIST_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'closed-list';
 	const LIST_MIN_ITEMS = 1;
 	const LIST_MAX_ITEMS = 3;
 

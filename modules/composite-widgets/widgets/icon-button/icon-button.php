@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the page until the user styles it.
  */
 class Icon_Button {
-	const ID = 'elementor/icon-button';
+	const ID = 'elementor/core/icon-button';
 	const KEYWORDS = [ 'button', 'icon', 'cta', 'link', 'click' ];
 	const DESKTOP = 'desktop';
 	const INHERIT = 'inherit';

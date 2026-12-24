@@ -14,7 +14,7 @@ class Widget_Markers {
 	const CONFIG_KEY = 'config';
 	const LOCKED_KEY = 'isLocked';
 	const KNOWN_WIDGET_KEYS = [ 'id', 'version', self::VALUES_KEY ];
-	const WIDGET_ID_PATTERN = '/^[a-z0-9-]+\/[a-z0-9-]+$/';
+	const WIDGET_ID_PATTERN = '/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/';
 	const PART_PATTERN = '/^[a-z][a-z0-9_]*$/';
 	const STRUCTURE_KEY_PATTERN = '/^(\$\$type|[A-Za-z][A-Za-z0-9_-]*)$/';
 	const MIN_VERSION = 1;
