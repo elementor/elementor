@@ -18,12 +18,22 @@ type Config = {
 	label: string;
 	component: ComponentType;
 	position?: number;
+	panel?: 'atomic' | 'legacy';
 };
 
-export function injectTab( { id, label, component, position }: Config ) {
+export function injectTab( { id, label, component, position, panel }: Config ) {
 	registerTab( { id, label, component } );
-	addInjectedTab( { id, label, component } );
 
+	if ( panel !== 'legacy' ) {
+		addInjectedTab( { id, label, component } );
+	}
+
+	if ( panel !== 'atomic' ) {
+		injectLegacyTab( { id, label, position } );
+	}
+}
+
+function injectLegacyTab( { id, label, position }: Pick< Config, 'id' | 'label' | 'position' > ) {
 	listenTo( v1ReadyEvent(), () => {
 		window.elementor?.hooks?.addFilter( 'panel/elements/regionViews', ( regions, { elements } ) => {
 			// Creating a empty legacy view that will be replaced by react component.

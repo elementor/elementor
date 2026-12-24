@@ -41,4 +41,19 @@ describe( 'AtomicElementsPanel injected tabs', () => {
 		// Assert.
 		expect( screen.getByText( 'SEO content' ) ).toBeInTheDocument();
 	} );
+
+	it( 'should not show a tab injected only into the legacy panel', () => {
+		// Arrange.
+		render( <AtomicElementsPanel { ...props } /> );
+
+		// Act.
+		act( () => {
+			injectTab( { id: 'old-only', label: 'Old only', component: () => null, panel: 'legacy' } );
+			injectTab( { id: 'new-only', label: 'New only', component: () => null, panel: 'atomic' } );
+		} );
+
+		// Assert.
+		expect( screen.queryByRole( 'tab', { name: 'Old only' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'tab', { name: 'New only' } ) ).toBeInTheDocument();
+	} );
 } );
