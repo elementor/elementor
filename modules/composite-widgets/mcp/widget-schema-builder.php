@@ -10,7 +10,6 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
-use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Context_Helper;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,8 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The agent's view of a definition: its parts, the `general` fields with the target prop's plain JSON schema, its
- * repeaters, its presets and its widget settings.
+ * The agent's view of a definition: its parts, the `general` fields with the part prop each one targets, its
+ * repeaters, its presets and its widget settings. A field's schema is left out: it belongs to the element type and
+ * `elementor/get-widget-schemas` returns it once, where repeating it per field made up most of the resource.
  */
 class Widget_Schema_Builder {
 	public static function build( array $definition ): array {
@@ -34,8 +34,8 @@ class Widget_Schema_Builder {
 			'stage' => Widgets_Definitions_Registry::get_stage( $definition ),
 			'insertable' => Module::can_insert( $definition ),
 			'parts' => $parts,
-			'fields' => self::build_fields( $definition['general'] ?? [], $parts ),
-			'repeaters' => self::build_repeaters( $definition, $parts ),
+			'fields' => self::build_fields( $definition['general'] ?? [] ),
+			'repeaters' => self::build_repeaters( $definition ),
 			'presets' => self::build_presets( $definition ),
 			'settings' => self::build_settings( $definition ),
 		];
@@ -120,7 +120,7 @@ class Widget_Schema_Builder {
 		return $parts;
 	}
 
-	private static function build_fields( array $general, array $parts ): array {
+	private static function build_fields( array $general ): array {
 		$fields = [];
 
 		foreach ( $general as $section ) {
@@ -136,7 +136,7 @@ class Widget_Schema_Builder {
 						continue;
 					}
 
-					$fields[] = array_merge( [ 'section' => $section['section'] ], self::build_field( $field, $parts ) );
+					$fields[] = array_merge( [ 'section' => $section['section'] ], self::build_field( $field ) );
 				}
 			}
 		}
@@ -144,7 +144,7 @@ class Widget_Schema_Builder {
 		return $fields;
 	}
 
-	private static function build_repeaters( array $definition, array $parts ): array {
+	private static function build_repeaters( array $definition ): array {
 		return array_values( array_map(
 			fn ( array $entry ) => [
 				'id' => $entry[ Repeaters::REPEATER_KEY ],
@@ -153,18 +153,18 @@ class Widget_Schema_Builder {
 				'container' => $entry[ Repeaters::CONTAINER_KEY ],
 				'min' => $entry[ Repeaters::MIN_KEY ] ?? 0,
 				'max' => $entry[ Repeaters::MAX_KEY ] ?? null,
-				'item_fields' => self::build_repeater_fields( $entry['item_fields'] ?? [], $parts ),
-				'list_fields' => self::build_repeater_fields( $entry['list_fields'] ?? [], $parts ),
+				'item_fields' => self::build_repeater_fields( $entry['item_fields'] ?? [] ),
+				'list_fields' => self::build_repeater_fields( $entry['list_fields'] ?? [] ),
 			],
 			Repeaters::get_entries( $definition )
 		) );
 	}
 
-	private static function build_repeater_fields( array $fields, array $parts ): array {
-		return array_map( fn ( array $field ) => self::build_field( $field, $parts ), $fields );
+	private static function build_repeater_fields( array $fields ): array {
+		return array_map( fn ( array $field ) => self::build_field( $field ), $fields );
 	}
 
-	private static function build_field( array $field, array $parts ): array {
+	private static function build_field( array $field ): array {
 		$target = $field['target'];
 
 		return [
@@ -173,21 +173,6 @@ class Widget_Schema_Builder {
 				'part' => $target['part'],
 				'prop' => $target['prop'],
 			],
-			'schema' => self::build_prop_schema( $parts[ $target['part'] ]['type'] ?? null, $target['prop'] ),
 		];
-	}
-
-	private static function build_prop_schema( ?string $element_type, string $prop ): ?array {
-		$element = $element_type ? Atomic_Elements_Utils::get_element_instance( $element_type ) : null;
-
-		if ( ! $element || ! method_exists( $element, 'get_props_schema' ) ) {
-			return null;
-		}
-
-		$prop_type = $element::get_props_schema()[ $prop ] ?? null;
-
-		return $prop_type instanceof Prop_Type
-			? Widget_Context_Helper::build_published_property_schema( $prop, $prop_type, $element_type )
-			: null;
 	}
 }

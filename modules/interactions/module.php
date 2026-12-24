@@ -27,6 +27,7 @@ class Module extends BaseModule {
 	const HANDLE_EDITOR               = 'elementor-editor-interactions';
 	const JS_CONFIG_OBJECT            = 'ElementorInteractionsConfig';
 	const SCRIPT_ID_INTERACTIONS_DATA = 'elementor-interactions-data';
+	const SCRIPT_ID_INTERACTIONS_CONFIG = 'elementor-interactions-config';
 	/**
 	 * Code effects returned by this filter are kept on page saves by users who can't author code, so add only code
 	 * the site already runs. A non-array return falls back to the document's stored code effects.
@@ -103,6 +104,9 @@ class Module extends BaseModule {
 			fn ( Plain_Resolvers_Registry $registry ) => $registry->register( Code_Effect_Param_Prop_Type::get_key(), new Code_Effect_Param_Plain_Resolver() )
 		);
 
+		add_action( 'init', [ Code_Effect_Source_Store::class, 'register_post_type' ] );
+		( new Code_Effect_Source_Rest_API() )->register_hooks();
+
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
 		add_filter( 'elementor/document/save_elements', [ $this, 'wrap_validated_save_elements' ], 10, 2 );
 		add_filter( 'elementor/documents/ajax_save/return_data', [ $this, 'append_stripped_code_effects_to_save_response' ], 10, 2 );
@@ -135,7 +139,13 @@ class Module extends BaseModule {
 		Validated_Save::mark( $document->get_id() );
 
 		$parser = new Parser( $document->get_main_id() );
-		return $parser->assign_interaction_ids( $document_after_sanitization );
+		$data_with_ids = $parser->assign_interaction_ids( $document_after_sanitization );
+
+		if ( isset( $data_with_ids['elements'] ) ) {
+			$data_with_ids['elements'] = Code_Effect_Code_Refs::store_in_elements( $data_with_ids['elements'] );
+		}
+
+		return $data_with_ids;
 	}
 
 	public function wrap_validated_save_elements( callable $save_elements, Document $document ): callable {

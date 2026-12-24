@@ -9,9 +9,9 @@ use Elementor\Modules\AtomicWidgets\Utils\Element_Structure_Title;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widget_Instances;
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\DefaultStyles\Default_Styles_Repository;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3_Node_Bridge;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\V3_Control_Visibility;
@@ -100,6 +100,11 @@ class Get_Structure_Ability extends Abstract_Ability {
 						'default' => false,
 						'description' => 'If true, includes each node\'s settings (plain shape, writable as-is) and styles ({ css } — raw CSS string round-trippable to build-composition.style / manage-elements.update.style in replace mode). V4 nodes also include interactions, rendered tag, and default_styles, and composite widget parts their widget_styles; V3 widgets with `style_targets` also include default_styles. Requires element_id.',
 					],
+					'document_elements' => [
+						'type' => 'array',
+						'items' => [ 'type' => 'object' ],
+						'description' => 'Editor only: the current unsaved document tree to read instead of the saved one.',
+					],
 				],
 			]
 		);
@@ -116,7 +121,10 @@ class Get_Structure_Ability extends Abstract_Ability {
 			return $document;
 		}
 
-		$elements = $document->get_elements_data();
+		$has_live_tree = isset( $input['document_elements'] ) && is_array( $input['document_elements'] );
+		$elements = $has_live_tree
+			? $input['document_elements']
+			: $document->get_elements_data();
 		$elements = is_array( $elements ) ? $elements : [];
 
 		$element_id = isset( $input['element_id'] ) ? (string) $input['element_id'] : '';
@@ -151,7 +159,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 			$elements = [ $subtree ];
 		}
 
-		$is_staged = Document_Mutation_Save::is_staged( $document );
+		$is_staged = ! $has_live_tree && Document_Mutation_Save::is_staged( $document );
 
 		$response = [
 			'elements' => $this->prune_elements( $elements, $include_content, $document_root_ids, $repeater_item_ids, $active_presets_by_root_id, $widget_styles_by_element_id, $settings_by_root_id ),
@@ -166,9 +174,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 	}
 
 	private function prune_elements( array $elements, bool $include_content = false, array $document_root_ids = [], array $repeater_item_ids = [], array $active_presets_by_root_id = [], array $widget_styles_by_element_id = [], array $settings_by_root_id = [] ): array {
-		$hides_site_widgets = $this->hides_site_widgets();
-
-		return Plugin::$instance->db->iterate_data( $elements, function ( $node ) use ( $include_content, $document_root_ids, $hides_site_widgets, $repeater_item_ids, $active_presets_by_root_id, $widget_styles_by_element_id, $settings_by_root_id ) {
+		return Plugin::$instance->db->iterate_data( $elements, function ( $node ) use ( $include_content, $document_root_ids, $repeater_item_ids, $active_presets_by_root_id, $widget_styles_by_element_id, $settings_by_root_id ) {
 			$skeleton = [
 				'id' => $node['id'] ?? null,
 				'elType' => $node['elType'] ?? null,
@@ -178,7 +184,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 				$skeleton['widgetType'] = $node['widgetType'];
 			}
 
-			if ( $hides_site_widgets && Site_Widget_Instances::is_site_widget_root( $node ) ) {
+			if ( $this->is_unavailable_site_widget( $node ) ) {
 				return Widget_Structure_View::build_unavailable_site_widget( $skeleton, $node );
 			}
 
@@ -222,11 +228,17 @@ class Get_Structure_Ability extends Abstract_Ability {
 	}
 
 	/**
-	 * Site widget copies are hidden on the page without access, so their content isn't returned either.
+	 * Site widget copies whose definition no provider registered are hidden on the page, so their content isn't
+	 * returned either. The registry is read only for a site widget root.
 	 */
-	private function hides_site_widgets(): bool {
-		return Plugin::$instance->experiments->is_feature_active( Composite_Widgets_Module::EXPERIMENT_NAME )
-			&& ! Site_Widgets_Access_Controller::can_display();
+	private function is_unavailable_site_widget( array $node ): bool {
+		if ( ! Site_Widget_Instances::is_site_widget_root( $node ) ) {
+			return false;
+		}
+
+		$registry = $this->composite_widgets_registry ?? Composite_Widgets_Module::get_active_registry();
+
+		return $registry && Site_Widget_Instances::is_unavailable( $node, $registry->all() );
 	}
 
 	private function populate_content( array &$skeleton, array $node, bool $is_document_root ): void {
@@ -397,7 +409,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 		$prop_type = Interaction_Item_Prop_Type::make();
 		$plain = [];
 
-		foreach ( $interactions['items'] as $item ) {
+		foreach ( Code_Effect_Code_Refs::inline_in_items( $interactions['items'] ) as $item ) {
 			$serialized = $resolver->resolve_value( $item, $prop_type );
 
 			if ( is_array( $serialized ) && ! empty( $serialized ) ) {

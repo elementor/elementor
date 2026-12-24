@@ -72,7 +72,7 @@ ScannerShell.propTypes = {
 	fillViewport: PropTypes.bool,
 };
 
-const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } ) => {
+const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, isStore } ) => {
 	const { view, scan } = flow;
 	const isActivating = SCANNER_STATE_ACTIVATING === view;
 
@@ -106,7 +106,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } )
 	const renderReport = ( { withBanner } ) => (
 		<>
 			<ScoreSummaryBlock banner={ withBanner ? renderActivateBanner() : null }>{ renderScoreRow() }</ScoreSummaryBlock>
-			{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } /> }
+			{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } isStore={ isStore } /> }
 			{ flow.actionError && <Alert severity="error">{ flow.actionError }</Alert> }
 			<FixesSection
 				checks={ flow.visibleChecks }
@@ -128,6 +128,7 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl } )
 				siteDomain={ siteDomain }
 				onStart={ flow.startScan }
 				retryAt={ flow.retryAt }
+				isStore={ isStore }
 			/>
 		);
 	}
@@ -199,6 +200,7 @@ ScannerView.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
+	isStore: PropTypes.bool,
 };
 
 const ScannerScreen = ( {
@@ -206,6 +208,7 @@ const ScannerScreen = ( {
 	agentAccessUrl,
 	seoPluginSearchUrl,
 	isActivated,
+	isStore,
 	lastReport,
 	retryAt = null,
 	llmsConfig,
@@ -242,6 +245,7 @@ const ScannerScreen = ( {
 				siteDomain={ siteDomain }
 				agentAccessUrl={ agentAccessUrl }
 				seoPluginSearchUrl={ seoPluginSearchUrl }
+				isStore={ isStore }
 			/>
 			<FixDialogs flow={ flow } />
 		</ScannerShell>
@@ -253,6 +257,7 @@ ScannerScreen.propTypes = {
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
 	isActivated: PropTypes.bool,
+	isStore: PropTypes.bool,
 	lastReport: PropTypes.object,
 	retryAt: PropTypes.string,
 	llmsConfig: PropTypes.object,
@@ -268,6 +273,7 @@ export const ScannerApp = ( {
 	agentAccessUrl,
 	seoPluginSearchUrl = '',
 	isActivated = false,
+	isStore = false,
 	lastReport,
 	retryAt = null,
 	llmsConfig,
@@ -284,6 +290,7 @@ export const ScannerApp = ( {
 					agentAccessUrl={ agentAccessUrl }
 					seoPluginSearchUrl={ seoPluginSearchUrl }
 					isActivated={ isActivated }
+					isStore={ isStore }
 					lastReport={ lastReport }
 					retryAt={ retryAt }
 					llmsConfig={ llmsConfig }
@@ -303,6 +310,7 @@ ScannerApp.propTypes = {
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string,
 	isActivated: PropTypes.bool,
+	isStore: PropTypes.bool,
 	lastReport: PropTypes.object,
 	retryAt: PropTypes.string,
 	llmsConfig: PropTypes.object,

@@ -87,9 +87,11 @@ final class Composition_Compiler {
 			return $dom;
 		}
 
+		$warnings = Warnings_Bag::make();
+
 		$pro_features_discovery = $this->unique_by_message( array_merge(
 			( new Pro_Elements_Remover( $xml_parser ) )->remove_and_collect_errors( $dom ),
-			$widget_placeholders->remove_unavailable( $dom, $element_config )
+			$widget_placeholders->remove_unavailable( $dom, $element_config, $warnings )
 		) );
 
 		[
@@ -108,8 +110,6 @@ final class Composition_Compiler {
 		if ( $validation_error ) {
 			return $validation_error;
 		}
-
-		$warnings = Warnings_Bag::make();
 
 		$wrapping_result = $this->wrap_document_root_content( $dom, $widget_configs, $parent_id, $type_resolver, $xml_parser );
 		if ( is_wp_error( $wrapping_result ) ) {
@@ -132,7 +132,7 @@ final class Composition_Compiler {
 
 		$subtrees = $subtree_builder->build( $dom, $widget_configs );
 		if ( empty( $subtrees ) ) {
-			return $pro_features_discovery[0] ?? new \WP_Error(
+			return $pro_features_discovery[0] ?? $this->get_skipped_widgets_error( $warnings ) ?? new \WP_Error(
 				'empty_composition',
 				__( 'xml_structure did not contain any elements. Pass raw XML tags (e.g. <e-div-block configuration-id="..."></e-div-block>) — do not wrap the value in <![CDATA[...]]> or other text-only content.', 'elementor' ),
 				[ 'status' => \WP_Http::BAD_REQUEST ]
@@ -183,6 +183,8 @@ final class Composition_Compiler {
 		foreach ( $submenu['warnings'] as $warning ) {
 			$warnings->add( $warning['code'], $warning['message'], '' !== $warning['element_id'] ? $warning['element_id'] : null );
 		}
+
+		$subtrees = $this->seed_empty_toggle_shells( $subtrees, $dom, $xml_parser );
 
 		$menu_structure = Menu_Structure_Guard::sanitize( $subtrees, $label );
 		$subtrees = $this->apply_omissions( $menu_structure, $dom, $xml_parser, $warnings, $omitted );
@@ -387,6 +389,53 @@ final class Composition_Compiler {
 				$parent->appendChild( $added );
 			}
 		}
+	}
+
+	private function seed_empty_toggle_shells( array $nodes, \DOMDocument $dom, Xml_Parser $xml_parser ): array {
+		$changes = [];
+		$nodes = $this->seed_toggle_shells_in( $nodes, [], $changes );
+		$this->sync_submenu_layers_to_dom( $changes, $dom, $xml_parser );
+
+		return $nodes;
+	}
+
+	private function seed_toggle_shells_in( array $nodes, array $path, array &$changes ): array {
+		foreach ( $nodes as $index => $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+
+			$node_path = array_merge( $path, [ $index ] );
+
+			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
+				$nodes[ $index ]['elements'] = $this->seed_toggle_shells_in( $node['elements'], $node_path, $changes );
+			}
+
+			if ( Menu_Structure_Guard::TOGGLE !== Nesting_Guard::get_type( $node ) || ! empty( $node['elements'] ) ) {
+				continue;
+			}
+
+			$shells = [];
+
+			foreach ( [ Menu_Structure_Guard::TOGGLE_CLOSED, Menu_Structure_Guard::TOGGLE_OPEN ] as $position => $state ) {
+				$shell = [
+					'elType' => $state,
+					'settings' => [],
+					'elements' => [],
+				];
+				$shells[] = $shell;
+				$changes[] = [
+					'kind' => Menu_Submenu_Reconciler::CHANGE_ADDED,
+					'parent_path' => $node_path,
+					'index' => $position,
+					'node' => $shell,
+				];
+			}
+
+			$nodes[ $index ]['elements'] = $shells;
+		}
+
+		return $nodes;
 	}
 
 	private function seed_empty_toggle_states( array $nodes, \DOMDocument $dom, Xml_Parser $xml_parser, Warnings_Bag $warnings, callable $label ): array {
@@ -749,6 +798,23 @@ final class Composition_Compiler {
 		}
 
 		return array_values( $unique );
+	}
+
+	private function get_skipped_widgets_error( Warnings_Bag $warnings ): ?\WP_Error {
+		$skipped = array_filter(
+			$warnings->all(),
+			fn ( array $warning ) => Widget_Instance_Expander::NOT_INSERTABLE_WARNING === $warning['code']
+		);
+
+		if ( empty( $skipped ) ) {
+			return null;
+		}
+
+		return new \WP_Error(
+			Widget_Instance_Expander::NOT_INSERTABLE_ERROR_CODE,
+			implode( ' ', array_column( $skipped, 'message' ) ),
+			[ 'status' => \WP_Http::BAD_REQUEST ]
+		);
 	}
 
 	/**

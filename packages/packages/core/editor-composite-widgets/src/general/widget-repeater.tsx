@@ -6,10 +6,14 @@ import { type CreateOptions } from '@elementor/editor-props';
 import { Stack, TextField } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { type CompositeWidgetRepeater } from '../types';
+import { type CompositeWidgetField, type CompositeWidgetRepeater } from '../types';
+import { getRemovablePart, isRemovablePart } from './general-fields';
+import { usePartEnabled } from './part-toggle';
 import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeaterItems } from './repeater-actions';
+import { useRemovablePart } from './use-removable-part';
 import { type RepeaterItemValue, useRepeaterItems } from './use-repeater-items';
-import { useWidgetPartElements } from './use-widget-part-elements';
+import { useWidgetDefinition } from './use-widget-definition';
+import { useWidgetPartElements, type WidgetPartElement } from './use-widget-part-elements';
 import { WidgetGeneralField } from './widget-general-field';
 
 type Props = {
@@ -36,6 +40,10 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 	const min = repeater.min ?? DEFAULT_MIN_ITEMS;
 	const maxItemsMessage = getMaxItemsMessage( repeater, items.length );
 	const isAtMax = undefined !== maxItemsMessage;
+	const definition = useWidgetDefinition( rootId );
+	const isContainerPresent = usePartEnabled( rootId, repeater.container );
+	const isContainerEnabled =
+		isContainerPresent || ! definition || ! isRemovablePart( definition, repeater.container );
 	const actionArgs = { rootId, repeater };
 
 	const setValues = (
@@ -69,9 +77,9 @@ export function WidgetRepeater( { rootId, repeater }: Props ) {
 				values={ items }
 				setValues={ setValues }
 				showToggle={ false }
-				showRemove={ items.length > min }
-				showDuplicate={ ! isAtMax }
-				disableAddItemButton={ isAtMax }
+				showRemove={ isContainerEnabled && items.length > min }
+				showDuplicate={ isContainerEnabled && ! isAtMax }
+				disableAddItemButton={ isAtMax || ! isContainerEnabled }
 				addButtonInfotipContent={ maxItemsMessage }
 				adornment={ () => null }
 				itemSettings={ {
@@ -122,24 +130,36 @@ function ItemName( { value }: { value: RepeaterItemValue } ) {
 }
 
 function ItemFields( { value }: { value: RepeaterItemValue } ) {
-	const { rootId, repeater } = useRepeaterContext();
+	const { repeater } = useRepeaterContext();
 	const fields = repeater.item_fields;
 	const partElements = useWidgetPartElements(
-		rootId,
-		fields.map( ( { target } ) => target.part ),
-		value.id
+		value.id,
+		fields.map( ( { target } ) => target.part )
 	);
 
 	return (
 		<Stack p={ 2 } gap={ 1.5 }>
 			<ItemName value={ value } />
 			{ fields.map( ( field, index ) => (
-				<WidgetGeneralField
+				<ItemField
 					key={ index }
+					itemId={ value.id }
 					field={ field }
 					partElement={ partElements[ field.target.part ] ?? null }
 				/>
 			) ) }
 		</Stack>
 	);
+}
+
+type ItemFieldProps = {
+	itemId: ElementID;
+	field: CompositeWidgetField;
+	partElement: WidgetPartElement | null;
+};
+
+function ItemField( { itemId, field, partElement }: ItemFieldProps ) {
+	const removable = useRemovablePart( itemId, getRemovablePart( field ), field.label );
+
+	return <WidgetGeneralField field={ field } partElement={ partElement } removable={ removable } />;
 }

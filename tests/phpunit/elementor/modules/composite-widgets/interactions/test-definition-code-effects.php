@@ -7,6 +7,7 @@ use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Interactions\Definition_Code_Effects;
+use Elementor\Modules\Interactions\Code_Effect_Source_Store;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
@@ -162,7 +163,7 @@ class Test_Definition_Code_Effects extends Elementor_Test_Base {
 		$interactions = is_string( $interactions ) ? json_decode( $interactions, true ) : $interactions;
 
 		return array_map(
-			fn ( array $item ) => $item['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code']['value'],
+			fn ( array $item ) => Code_Effect_Source_Store::get( $item['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code']['value'] ),
 			$interactions['items'] ?? []
 		);
 	}
