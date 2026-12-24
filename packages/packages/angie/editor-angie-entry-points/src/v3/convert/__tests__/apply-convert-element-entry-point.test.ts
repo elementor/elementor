@@ -133,7 +133,7 @@ describe( 'convertWidgetInPlace', () => {
 	} );
 
 	it( 'posts the widget to the converter and replaces it with the result at the same place', async () => {
-		// The converter keeps the legacy id; the editor must mint new ones or the new element goes with the old.
+		// The converter keeps the legacy ids; every element of the result gets a fresh one, children included.
 		const converted = [
 			{
 				id: 'abc123',
@@ -143,14 +143,6 @@ describe( 'convertWidgetInPlace', () => {
 			},
 			{ id: 'n2', elType: 'e-paragraph', settings: {} },
 		];
-		const minted = [
-			{
-				elType: 'e-form',
-				settings: {},
-				elements: [ { elType: 'widget', widgetType: 'e-form-input', settings: {} } ],
-			},
-			{ elType: 'e-paragraph', settings: {} },
-		];
 		const { post } = setHttp( {
 			convert: { elements: converted, report: { counts: { converted: 1, partial: 0, kept_legacy: 0 } } },
 		} );
@@ -158,16 +150,23 @@ describe( 'convertWidgetInPlace', () => {
 		const count = await convertWidgetInPlace( 'abc123' );
 
 		expect( post ).toHaveBeenCalledWith( 'elementor/v1/legacy-converter/convert', { elements: [ legacyModel ] } );
-		expect( createElement ).toHaveBeenNthCalledWith( 1, {
-			container: parent,
-			model: minted[ 0 ],
-			options: { at: 2 },
-		} );
-		expect( createElement ).toHaveBeenNthCalledWith( 2, {
-			container: parent,
-			model: minted[ 1 ],
-			options: { at: 3 },
-		} );
+
+		const [ first, second ] = jest.mocked( createElement ).mock.calls.map( ( [ params ] ) => params );
+		const idPattern = /^[0-9a-f]{7}$/;
+
+		expect( first ).toMatchObject( { container: parent, options: { at: 2 } } );
+		expect( first.model ).toMatchObject( { elType: 'e-form', settings: {} } );
+		expect( first.model?.id ).toMatch( idPattern );
+		expect( first.model?.id ).not.toBe( 'abc123' );
+
+		const child = ( first.model as { elements?: Array< { id?: string; widgetType?: string } > } ).elements?.[ 0 ];
+
+		expect( child ).toMatchObject( { widgetType: 'e-form-input' } );
+		expect( child?.id ).toMatch( idPattern );
+		expect( child?.id ).not.toBe( 'k1' );
+
+		expect( second ).toMatchObject( { container: parent, options: { at: 3 } } );
+		expect( second.model?.id ).not.toBe( 'n2' );
 		expect( deleteElement ).toHaveBeenCalledWith( { container: expect.objectContaining( { id: 'abc123' } ) } );
 		expect( count ).toBe( 2 );
 	} );

@@ -70,21 +70,22 @@ export const resetConvertibleTypes = (): void => {
 	convertibleTypes = null;
 };
 
+const newElementId = (): string => Math.random().toString( 16 ).slice( 2, 9 ).padEnd( 7, '0' );
+
 /**
  * The converter keeps the legacy ids, which template insert can afford because the legacy elements are not
- * on the page. Here they are, so the editor must mint new ids, or the new element shares the id of the one
- * being removed and goes with it.
+ * on the page. Here they are, so every element of the result gets a fresh id: the same id would make the new
+ * element go when the old one is removed, and a missing id on a child resolves to the document and loops.
  *
  * @param model
  */
-export const withoutIds = ( model: V1ElementModelProps ): V1ElementModelProps => {
-	const { id, elements, ...rest } = model as V1ElementModelProps & { elements?: V1ElementModelProps[] };
-
-	void id;
+export const withNewIds = ( model: V1ElementModelProps ): V1ElementModelProps => {
+	const { elements, ...rest } = model as V1ElementModelProps & { elements?: V1ElementModelProps[] };
 
 	return {
 		...rest,
-		...( elements ? { elements: elements.map( withoutIds ) } : {} ),
+		id: newElementId(),
+		...( elements ? { elements: elements.map( withNewIds ) } : {} ),
 	} as V1ElementModelProps;
 };
 
@@ -135,7 +136,7 @@ export const convertWidgetInPlace = async ( elementId: string ): Promise< number
 	const index = container.view?._index ?? 0;
 
 	elements.forEach( ( model, offset ) => {
-		createElement( { container: parent, model: withoutIds( model ), options: { at: index + offset } } );
+		createElement( { container: parent, model: withNewIds( model ), options: { at: index + offset } } );
 	} );
 
 	deleteElement( { container } );
