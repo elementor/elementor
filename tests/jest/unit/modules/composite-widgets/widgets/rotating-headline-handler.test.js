@@ -316,6 +316,47 @@ describe( 'rotating headline handler', () => {
 		expect( Element.prototype.animate ).not.toHaveBeenCalled();
 	} );
 
+	it( 'should keep the text before or after on the canvas while it is edited in place', async () => {
+		// Arrange.
+		window.elementorFrontend = { isEditMode: () => true };
+		mount( buildHeadline( { after: '', isTextWrapped: true } ) );
+		const before = getPart( 'before' );
+		const after = getPart( 'after' );
+
+		// Assert.
+		expect( after.style.display ).toBe( 'none' );
+
+		// Act: selecting the text starts the inline editor, which empties it for a moment, then puts its own in.
+		before.parentElement.classList.add( EDITABLE_CLASS );
+		before.innerHTML = '';
+		await Promise.resolve();
+
+		// Assert.
+		expect( before.style.display ).toBe( '' );
+
+		// Act.
+		before.innerHTML = '<div contenteditable="true">We design</div>';
+		before.parentElement.classList.remove( EDITABLE_CLASS );
+		await Promise.resolve();
+
+		// Assert.
+		expect( before.style.display ).toBe( '' );
+
+		// Act: an empty text shows while it is selected, so it can be typed into.
+		after.parentElement.classList.add( EDITABLE_CLASS );
+		await Promise.resolve();
+
+		// Assert.
+		expect( after.style.display ).toBe( '' );
+
+		// Act.
+		after.parentElement.classList.remove( EDITABLE_CLASS );
+		await Promise.resolve();
+
+		// Assert.
+		expect( after.style.display ).toBe( 'none' );
+	} );
+
 	it( 'should leave no trace after the cleanup', () => {
 		// Arrange.
 		const headline = buildHeadline();
@@ -348,17 +389,19 @@ describe( 'rotating headline handler', () => {
 		} );
 	}
 
-	// In the editor every part sits in an `.elementor-element` wrapper, so the words are wrapped here too.
-	function buildHeadline( { before = 'We design', words = [ 'websites', 'brands', 'shops' ], after = 'that people remember', isLongest = false } = {} ) {
+	// In the editor every part sits in an `.elementor-element` wrapper, so the words are wrapped here too, and the
+	// texts before and after with `isTextWrapped`.
+	function buildHeadline( { before = 'We design', words = [ 'websites', 'brands', 'shops' ], after = 'that people remember', isLongest = false, isTextWrapped = false } = {} ) {
 		const wordsClass = `${ PART }words${ isLongest ? ` ${ PART }words--space--longest` : '' }`;
+		const wrap = ( html ) => ( isTextWrapped ? `<div class="elementor-element">${ html }</div>` : html );
 
 		document.body.innerHTML = `
 			<div class="${ PART }root" data-e-handler="elementor/rotating-headline">
-				<span class="${ PART }before">${ before }</span>
+				${ wrap( `<span class="${ PART }before">${ before }</span>` ) }
 				<div class="${ wordsClass }">
 					${ words.map( ( word ) => `<div class="elementor-element"><span class="${ PART }word">${ word }</span></div>` ).join( '' ) }
 				</div>
-				<span class="${ PART }after">${ after }</span>
+				${ wrap( `<span class="${ PART }after">${ after }</span>` ) }
 			</div>`;
 
 		return document.querySelector( HEADLINE_SELECTOR );

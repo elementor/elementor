@@ -174,6 +174,36 @@ const hideEmptyTexts = ( texts, restorer ) => texts.forEach( ( text ) => {
 } );
 
 /**
+ * Whether the part, or the editor's wrapper around it, is the one selected, and not something it sits in.
+ *
+ * @param {HTMLElement} part
+ * @param {HTMLElement} container The element the part sits in.
+ */
+const isBeingEdited = ( part, container ) => (
+	part.classList.contains( EDITABLE_CLASS ) || part.closest( `.${ EDITABLE_CLASS }` ) !== container.closest( `.${ EDITABLE_CLASS }` )
+);
+
+/**
+ * Hides an empty text before or after, and shows it again once it has text or is selected. Editing a text in place
+ * empties it for a moment, so it is checked again on every change instead of once.
+ *
+ * @param {HTMLElement[]} texts
+ * @param {HTMLElement}   headline
+ * @param {Object}        restorer
+ */
+const toggleEmptyTexts = ( texts, headline, restorer ) => texts.forEach( ( text ) => {
+	if ( ! text ) {
+		return;
+	}
+
+	const isShown = getText( text ) || isBeingEdited( text, headline );
+
+	if ( ! isShown || 'none' === text.style.display ) {
+		restorer.style( text, { display: isShown ? '' : 'none' } );
+	}
+} );
+
+/**
  * In the editor nothing moves: the word being edited shows, or else the first one with text.
  *
  * @param {HTMLElement} headline
@@ -189,10 +219,10 @@ const previewInEditor = ( headline, signal ) => {
 			return;
 		}
 
-		const edited = words.findIndex( ( word ) => word.classList.contains( EDITABLE_CLASS ) || word.closest( `.${ EDITABLE_CLASS }` ) !== box.closest( `.${ EDITABLE_CLASS }` ) );
+		const edited = words.findIndex( ( word ) => isBeingEdited( word, box ) );
 		const first = words.findIndex( ( word ) => getText( word ) );
 
-		hideEmptyTexts( [ before, after ], restorer );
+		toggleEmptyTexts( [ before, after ], headline, restorer );
 		showWord( words, edited >= 0 ? edited : Math.max( first, 0 ), fitsEachWord( box ), restorer );
 	};
 
