@@ -39,15 +39,9 @@ class Widget_Render_Settings {
 			return $handler_settings;
 		}
 
-		$schema = $this->core_widgets->get_settings_schema( $marker['id'] );
-
-		if ( empty( $schema ) ) {
-			return $handler_settings;
-		}
-
 		return [
 			'handler' => $marker['id'],
-			'schema' => $schema,
+			'schema' => $this->core_widgets->get_settings_schema( $marker['id'] ),
 			'props' => $marker[ Widget_Markers::CONFIG_KEY ] ?? [],
 		];
 	}

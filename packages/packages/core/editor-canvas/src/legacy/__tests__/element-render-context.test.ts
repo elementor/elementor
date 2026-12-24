@@ -90,6 +90,17 @@ describe( 'addElementRenderContext', () => {
 		} );
 	} );
 
+	it( "should add the element's part name when it belongs to a widget with a handler", async () => {
+		// Arrange.
+		unregisters.push( registerElementRenderContextResolver( () => ( { handlerPart: 'card' } ) ) );
+
+		// Act.
+		const settings = await withContext( { tag: 'div' }, 'card' );
+
+		// Assert.
+		expect( settings ).toEqual( { tag: 'div', handler_part: 'card' } );
+	} );
+
 	it( 'should return the same settings when nothing resolves', async () => {
 		// Arrange.
 		const original = { classes: [ 'own-class' ] };

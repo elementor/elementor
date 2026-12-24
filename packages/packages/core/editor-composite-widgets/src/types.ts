@@ -132,6 +132,7 @@ export type CompositeWidgetDefinition = {
 	archived?: boolean;
 	insertable?: boolean;
 	parts_editable?: boolean;
+	has_frontend_handlers?: boolean;
 	stage: 'in_progress' | 'published';
 };
 

@@ -380,7 +380,7 @@ trait Has_Atomic_Base {
 			);
 		}
 
-		return $this->transform_link_for_render( $this->add_render_handler_settings( $this->add_render_classes( $parsed, $schema ) ) );
+		return $this->transform_link_for_render( $this->add_render_handler_part( $this->add_render_handler_settings( $this->add_render_classes( $parsed, $schema ) ) ) );
 	}
 
 	/**
@@ -427,6 +427,21 @@ trait Has_Atomic_Base {
 			'handler' => $handler_settings['handler'],
 			'values' => Render_Props_Resolver::for_settings()->resolve( $handler_settings['schema'], $props ),
 		];
+
+		return $parsed;
+	}
+
+	/**
+	 * The element's name inside a widget whose frontend handler looks for it. Templates print it as `data-e-part`.
+	 *
+	 * @internal The `elementor/atomic-widgets/render/handler-part` filter isn't a public API yet.
+	 */
+	private function add_render_handler_part( array $parsed ): array {
+		$part = apply_filters( 'elementor/atomic-widgets/render/handler-part', '', $this );
+
+		if ( is_string( $part ) && '' !== $part ) {
+			$parsed['handler_part'] = $part;
+		}
 
 		return $parsed;
 	}

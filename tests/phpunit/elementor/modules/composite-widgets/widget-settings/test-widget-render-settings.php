@@ -6,10 +6,12 @@ use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Scripts;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Handler_Widget_Fixture;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -17,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/../fixtures/handler-widget-fixture.php';
 require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
 
 class Test_Widget_Render_Settings extends Elementor_Test_Base {
@@ -29,13 +32,14 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->core_widgets = Core_Widgets::make( [ Settings_Widget_Fixture::class, Icon_Button::class ] );
+		$this->core_widgets = Core_Widgets::make( [ Settings_Widget_Fixture::class, Handler_Widget_Fixture::class, Icon_Button::class ] );
 		$this->render_settings = new Widget_Render_Settings( $this->core_widgets );
 		$this->render_settings->register_hooks();
 	}
 
 	public function tearDown(): void {
 		remove_all_filters( Widget_Render_Settings::FILTER );
+		remove_all_filters( Widget_Render_Parts::FILTER );
 		wp_deregister_script( Settings_Widget_Fixture::SCRIPT_HANDLE );
 
 		parent::tearDown();
@@ -58,7 +62,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 		], $settings[ self::HANDLER_SETTINGS_KEY ] );
 	}
 
-	public function test_get_atomic_settings__adds_nothing_for_a_widget_without_settings() {
+	public function test_get_atomic_settings__adds_nothing_for_a_widget_without_handlers() {
 		// Arrange.
 		$root = $this->make_root( Icon_Button::ID );
 
@@ -74,9 +78,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 		$root = $this->make_root( Settings_Widget_Fixture::ID, [ 'message' => String_Prop_Type::generate( 'Say "hi"' ) ] );
 
 		// Act.
-		ob_start();
-		$root->print_element();
-		$html = ob_get_clean();
+		$html = $this->render( $root );
 
 		// Assert.
 		$this->assertSame( Settings_Widget_Fixture::ID, $this->get_attribute( $html, 'data-e-handler' ) );
@@ -87,6 +89,65 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 			],
 			json_decode( $this->get_attribute( $html, 'data-e-settings' ), true )
 		);
+	}
+
+	public function test_render__prints_the_handler_of_a_widget_without_settings() {
+		// Arrange.
+		$root = $this->make_root( Handler_Widget_Fixture::ID );
+
+		// Act.
+		$html = $this->render( $root );
+
+		// Assert.
+		$this->assertSame( Handler_Widget_Fixture::ID, $this->get_attribute( $html, 'data-e-handler' ) );
+		$this->assertSame( '{}', $this->get_attribute( $html, 'data-e-settings' ) );
+	}
+
+	/**
+	 * @dataProvider printed_parts_provider
+	 */
+	public function test_render__names_the_parts_of_widgets_with_handlers_only( string $widget_id, array $expected_parts ) {
+		// Arrange.
+		( new Widget_Render_Parts( $this->core_widgets ) )->register_hooks();
+		$root = $this->make_root( $widget_id, [], [
+			[
+				'id' => 'label',
+				'elType' => 'widget',
+				'widgetType' => 'e-heading',
+				'part' => 'label',
+				'settings' => [],
+			],
+			[
+				'id' => 'slot',
+				'elType' => 'e-flexbox',
+				'part' => 'content',
+				'slot' => true,
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'slotchild',
+						'elType' => 'widget',
+						'widgetType' => 'e-heading',
+						'part' => 'stray',
+						'settings' => [],
+					],
+				],
+			],
+		] );
+
+		// Act.
+		$html = $this->render( $root );
+
+		// Assert.
+		preg_match_all( '/data-e-part="([^"]*)"/', $html, $matches );
+		$this->assertSame( $expected_parts, $matches[1] );
+	}
+
+	public function printed_parts_provider(): array {
+		return [
+			'with handlers' => [ Handler_Widget_Fixture::ID, [ 'root', 'label', 'content' ] ],
+			'without handlers' => [ Icon_Button::ID, [] ],
+		];
 	}
 
 	public function test_add_root_script_depends__adds_the_widget_scripts_to_a_rendered_copy() {
@@ -155,7 +216,14 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 			: null;
 	}
 
-	private function make_root( string $widget_id, array $config = [] ): Element_Base {
+	private function render( Element_Base $element ): string {
+		ob_start();
+		$element->print_element();
+
+		return (string) ob_get_clean();
+	}
+
+	private function make_root( string $widget_id, array $config = [], array $elements = [] ): Element_Base {
 		$marker = [
 			'id' => $widget_id,
 			'version' => 1,
@@ -171,7 +239,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 			'part' => 'root',
 			'widget' => $marker,
 			'settings' => [],
-			'elements' => [],
+			'elements' => $elements,
 		] );
 	}
 }

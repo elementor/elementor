@@ -6,7 +6,9 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
+use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
+use Elementor\Modules\CompositeWidgets\Definitions\Cache\Definitions_Revision;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
@@ -15,6 +17,7 @@ use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -22,6 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/fixtures/settings-widget-fixture.php';
 require_once __DIR__ . '/fixtures/site-definition-fixture.php';
 
 class Test_Module extends Elementor_Test_Base {
@@ -45,7 +49,7 @@ class Test_Module extends Elementor_Test_Base {
 		$keys_without_settings = array_values( array_diff( Module::EDITOR_DEFINITION_KEYS, [ Widget_Definition::SETTINGS_KEY ] ) );
 
 		$this->assertSame(
-			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY, Module::PARTS_EDITABLE_KEY, Widgets_Definitions_Registry::STAGE_KEY ] ),
+			array_merge( $keys_without_settings, [ Module::EDITOR_KEYWORDS_KEY, Module::EDITOR_WIDGET_STYLES_KEY, Module::INSERTABLE_KEY, Module::PARTS_EDITABLE_KEY, Module::HAS_FRONTEND_HANDLERS_KEY, Widgets_Definitions_Registry::STAGE_KEY ] ),
 			array_keys( $icon_button )
 		);
 		$this->assertSame( Widgets_Definitions_Registry::STAGE_PUBLISHED, $icon_button[ Widgets_Definitions_Registry::STAGE_KEY ] );
@@ -58,6 +62,53 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertTrue( $icon_button[ Module::INSERTABLE_KEY ] );
 		$this->assertTrue( $icon_button[ Module::PARTS_EDITABLE_KEY ] );
 		$this->assertSame( [], $settings['elementsPresets'] );
+	}
+
+	public function test_native_widgets_filter__registers_a_widget_hooked_after_the_module_is_constructed() {
+		// Arrange.
+		$module = new Module();
+		add_filter( Core_Widgets::NATIVE_WIDGETS_FILTER, fn ( array $classes ) => array_merge( $classes, [ Settings_Widget_Fixture::class, 'Missing_Class' ] ) );
+
+		// Act.
+		$settings = apply_filters( 'elementor/editor/localize_settings', [] );
+
+		// Assert.
+		$definition = $settings['compositeWidgets'][ Settings_Widget_Fixture::ID ];
+
+		$this->assertNotNull( $module->get_registry()->get( Settings_Widget_Fixture::ID ) );
+		$this->assertArrayHasKey( Widget_Definition::SETTINGS_KEY, $definition );
+		$this->assertTrue( $definition[ Module::HAS_FRONTEND_HANDLERS_KEY ] );
+		$this->assertFalse( $settings['compositeWidgets'][ self::ICON_BUTTON_ID ][ Module::HAS_FRONTEND_HANDLERS_KEY ] );
+	}
+
+	public function test_native_widgets_filter__changes_the_definitions_revision() {
+		// Arrange.
+		new Module();
+		$revision_without_widget = Definitions_Revision::get();
+		add_filter( Core_Widgets::NATIVE_WIDGETS_FILTER, fn () => [ Settings_Widget_Fixture::class ] );
+		new Module();
+
+		// Act.
+		$revision = Definitions_Revision::get();
+
+		// Assert.
+		$this->assertNotSame( $revision_without_widget, $revision );
+	}
+
+	public function test_native_widgets_filter__cannot_replace_a_core_widget() {
+		// Arrange.
+		$replacement = new class() {
+			const ID = Test_Module::ICON_BUTTON_ID;
+
+			public static function definition() {}
+		};
+		add_filter( Core_Widgets::NATIVE_WIDGETS_FILTER, fn () => [ get_class( $replacement ) ] );
+
+		// Act.
+		$classes = Core_Widgets::make()->get_classes();
+
+		// Assert.
+		$this->assertSame( Icon_Button::class, $classes[ self::ICON_BUTTON_ID ] );
 	}
 
 	public function test_editor_settings__give_keywords_to_built_in_widgets_only() {
@@ -403,6 +454,7 @@ class Test_Module extends Elementor_Test_Base {
 	public function tearDown(): void {
 		Plugin::$instance->experiments->set_feature_default_state( Editor_Experience_Module::EXPERIMENT_NAME, $this->original_atomic_panel_default );
 		Plugin::$instance->editor->set_edit_mode( null );
+		remove_all_filters( Core_Widgets::NATIVE_WIDGETS_FILTER );
 		remove_all_filters( Module::CAN_INSERT_FILTER );
 		remove_all_filters( Module::CAN_EDIT_PARTS_FILTER );
 
