@@ -1,3 +1,4 @@
+export * from './composite-widget-id';
 export * from './create-dom-element';
 export * from './create-mock-http-response';
 export * from './create-mock-document-data';

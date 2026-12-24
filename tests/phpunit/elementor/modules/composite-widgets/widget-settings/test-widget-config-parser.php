@@ -13,6 +13,7 @@ use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\DynamicTags\Module as V1_Dynamic_Tags_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\AtomicWidgets\DynamicTags\Mocks\Mock_Dynamic_Tag;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -22,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
 require_once __DIR__ . '/../../atomic-widgets/dynamic-tags/mocks/mock-dynamic-tag.php';
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
 
 class Test_Widget_Config_Parser extends Elementor_Test_Base {
 	const SAVED_DURATION = 5;
@@ -137,7 +139,7 @@ class Test_Widget_Config_Parser extends Elementor_Test_Base {
 	public function untouched_widget_provider(): array {
 		return [
 			'core widget without settings' => [ Icon_Button::ID ],
-			'widget that is not native' => [ 'site/promo' ],
+			'widget that is not native' => [ Composite_Widget_Id::build( 'promo', 'site' ) ],
 		];
 	}
 

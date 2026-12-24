@@ -83,7 +83,7 @@ class Live_Copies_Notifier {
 
 		$site_widget_ids = array_values( array_filter(
 			Post_Widget_Ids::collect_from_elements( $elements ),
-			fn ( string $widget_id ) => Widget_Definition::is_site_namespace( $widget_id )
+			fn ( string $widget_id ) => Widget_Definition::is_site_group( $widget_id )
 		) );
 
 		if ( ! empty( $site_widget_ids ) ) {
