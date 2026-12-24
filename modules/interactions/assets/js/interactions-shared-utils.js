@@ -19,7 +19,8 @@ function readConfigFromJsonTag() {
 	}
 }
 
-window.ElementorInteractionsConfig ??= readConfigFromJsonTag();
+// WHY - Assign over the global, because an element with id="ElementorInteractionsConfig" would otherwise already occupy it.
+window.ElementorInteractionsConfig = readConfigFromJsonTag() ?? window.ElementorInteractionsConfig;
 
 export function config() {
 	return window.ElementorInteractionsConfig?.constants ?? {};

@@ -30,11 +30,22 @@ describe( 'interactions config and data tags', () => {
 		expect( window.ElementorInteractionsConfig ).toEqual( TAG_CONFIG );
 	} );
 
-	it( 'should keep a config that is already set', () => {
+	it( 'should replace an element that occupies the global name', () => {
+		// Arrange.
+		window.ElementorInteractionsConfig = document.createElement( 'div' );
+		appendElement( 'script', CONFIG_ID, JSON.stringify( TAG_CONFIG ) );
+
+		// Act.
+		require( SHARED_UTILS_PATH );
+
+		// Assert.
+		expect( window.ElementorInteractionsConfig ).toEqual( TAG_CONFIG );
+	} );
+
+	it( 'should keep a config that is already set when there is no tag', () => {
 		// Arrange.
 		const existingConfig = { constants: {}, breakpoints: {} };
 		window.ElementorInteractionsConfig = existingConfig;
-		appendElement( 'script', CONFIG_ID, JSON.stringify( TAG_CONFIG ) );
 
 		// Act.
 		require( SHARED_UTILS_PATH );
