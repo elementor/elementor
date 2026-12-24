@@ -7,21 +7,24 @@ use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Names;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use PHPUnit\Framework\TestCase;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Part_Classes extends TestCase {
 	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
-	const ROOT_CLASS = 'e-w-elementor_icon-button__root';
-	const LABEL_OUTLINE_CLASS = 'e-w-elementor_icon-button__label--button_style--outline';
+	const ROOT_CLASS = Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root';
+	const LABEL_OUTLINE_CLASS = Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__label--button_style--outline';
 
 	public function test_class_names__join_the_widget_part_preset_and_option() {
 		// Act.
-		$part_class = Widget_Style_Class_Names::get_part_class_name( 'elementor/icon-button', 'root' );
-		$option_class = Widget_Style_Class_Names::get_preset_option_class_name( 'elementor/icon-button', 'label', 'button_style', 'outline' );
+		$part_class = Widget_Style_Class_Names::get_part_class_name( Composite_Widget_Id::build( 'icon-button' ), 'root' );
+		$option_class = Widget_Style_Class_Names::get_preset_option_class_name( Composite_Widget_Id::build( 'icon-button' ), 'label', 'button_style', 'outline' );
 
 		// Assert.
 		$this->assertSame( self::ROOT_CLASS, $part_class );
@@ -37,7 +40,7 @@ class Test_Part_Classes extends TestCase {
 
 		// Assert.
 		$this->assertSame( [
-			'root' => [ self::ROOT_CLASS, 'e-w-elementor_icon-button__root--button_style--outline' ],
+			'root' => [ self::ROOT_CLASS, Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root--button_style--outline' ],
 			'label' => [ self::LABEL_OUTLINE_CLASS ],
 		], $classes );
 	}
@@ -56,7 +59,7 @@ class Test_Part_Classes extends TestCase {
 				'source' => 'default',
 			],
 			[
-				'class' => 'e-w-elementor_icon-button__root--button_style--outline',
+				'class' => Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root--button_style--outline',
 				'source' => 'preset',
 				'preset' => 'button_style',
 				'option' => 'outline',
@@ -77,11 +80,11 @@ class Test_Part_Classes extends TestCase {
 		$definition = $this->icon_button();
 
 		// Act.
-		$without_values = Part_Classes::get( $definition, [ 'id' => 'elementor/icon-button', 'version' => 1 ] );
+		$without_values = Part_Classes::get( $definition, [ 'id' => Composite_Widget_Id::build( 'icon-button' ), 'version' => 1 ] );
 		$with_unknown_option = Part_Classes::get( $definition, $this->marker_with_presets( [ 'button_style' => 'removed' ] ) );
 
 		// Assert.
-		$this->assertSame( [ 'e-w-elementor_icon-button__label--button_style--filled' ], $without_values['label'] );
+		$this->assertSame( [ Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__label--button_style--filled' ], $without_values['label'] );
 		$this->assertSame( $without_values, $with_unknown_option );
 	}
 
@@ -119,7 +122,7 @@ class Test_Part_Classes extends TestCase {
 
 		// Assert.
 		$this->assertSame( [ 'root' => [ self::ROOT_CLASS ] ], $classes );
-		$this->assertNotContains( 'e-w-elementor_icon-button__root--button_style--filled', array_column( $styles, 'id' ) );
+		$this->assertNotContains( Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root--button_style--filled', array_column( $styles, 'id' ) );
 	}
 
 	public function test_get__adds_no_class_for_an_option_part_with_empty_custom_css() {
@@ -135,8 +138,8 @@ class Test_Part_Classes extends TestCase {
 		$style_ids = array_column( Widget_Style_Definitions::build( $definition ), 'id' );
 
 		// Assert.
-		$this->assertSame( [ 'root' => [ self::ROOT_CLASS ], 'label' => [ 'e-w-elementor_icon-button__label--button_style--filled' ] ], $classes );
-		$this->assertNotContains( 'e-w-elementor_icon-button__root--button_style--filled', $style_ids );
+		$this->assertSame( [ 'root' => [ self::ROOT_CLASS ], 'label' => [ Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__label--button_style--filled' ] ], $classes );
+		$this->assertNotContains( Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root--button_style--filled', $style_ids );
 	}
 
 	public function test_get__keeps_the_class_of_an_option_part_that_only_has_custom_css() {
@@ -150,7 +153,7 @@ class Test_Part_Classes extends TestCase {
 		$classes = Part_Classes::get( $definition, $this->marker_with_presets( [ 'button_style' => 'filled' ] ) );
 
 		// Assert.
-		$this->assertSame( [ self::ROOT_CLASS, 'e-w-elementor_icon-button__root--button_style--filled' ], $classes['root'] );
+		$this->assertSame( [ self::ROOT_CLASS, Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root--button_style--filled' ], $classes['root'] );
 	}
 
 	public function test_get__adds_no_class_for_an_empty_default_part_and_keeps_the_others() {
@@ -164,7 +167,7 @@ class Test_Part_Classes extends TestCase {
 
 		// Assert.
 		$this->assertSame( [ 'root' => self::ROOT_CLASS ], $map['defaults'] );
-		$this->assertNotContains( 'e-w-elementor_icon-button__label', $style_ids );
+		$this->assertNotContains( Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__label', $style_ids );
 		$this->assertContains( self::ROOT_CLASS, $style_ids );
 	}
 
@@ -207,7 +210,7 @@ class Test_Part_Classes extends TestCase {
 
 	private function marker_with_presets( array $presets ): array {
 		return [
-			'id' => 'elementor/icon-button',
+			'id' => Composite_Widget_Id::build( 'icon-button' ),
 			'version' => 1,
 			'values' => [ 'presets' => $presets ],
 		];
