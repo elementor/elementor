@@ -98,10 +98,10 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 			'credits' => [
 				'used' => 10,
 				'quota' => 100,
+				'percentage' => 10,
 				'plan' => 'one',
 				'upgradeUrl' => 'https://my.elementor.com/upgrade-angie/',
-				'topupUrl' => 'https://my.elementor.com/buy-credits/',
-				'ctaText' => 'Top up credits',
+				'ctaText' => 'Upgrade your plan',
 				'secret' => 'ignored',
 			],
 		] );
@@ -120,10 +120,10 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 			'credits' => [
 				'used' => 10,
 				'quota' => 100,
+				'percentage' => 10,
 				'plan' => 'one',
 				'upgradeUrl' => 'https://my.elementor.com/upgrade-angie/',
-				'topupUrl' => 'https://my.elementor.com/buy-credits/',
-				'ctaText' => 'Top up credits',
+				'ctaText' => 'Upgrade your plan',
 			],
 		], $response->get_data() );
 	}
@@ -142,7 +142,8 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 				'used' => 100,
 				'quota' => 100,
 				'plan' => 'one',
-				'topupUrl' => 'https://my.elementor.com/topup-one/',
+				'upgradeUrl' => 'https://my.elementor.com/upgrade-one/',
+				'ctaText' => 'Upgrade your plan',
 			],
 		] );
 
@@ -163,7 +164,8 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 				'used' => 100,
 				'quota' => 100,
 				'plan' => 'one',
-				'topupUrl' => 'https://my.elementor.com/topup-one/',
+				'upgradeUrl' => 'https://my.elementor.com/upgrade-one/',
+				'ctaText' => 'Upgrade your plan',
 			],
 		], $response->get_data() );
 	}
