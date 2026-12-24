@@ -7,6 +7,7 @@ import {
 } from '@elementor/editor-v1-adapters';
 
 import { LEGACY_ELEMENTS_PANEL_ROUTE_PREFIX } from './consts';
+import { addInjectedTab } from './injected-tabs';
 import { registerTab } from './tabs';
 import { createLegacyView } from './utils/create-legacy-view';
 import { createTabNavItem } from './utils/create-tab-nav-item';
@@ -21,6 +22,7 @@ type Config = {
 
 export function injectTab( { id, label, component, position }: Config ) {
 	registerTab( { id, label, component } );
+	addInjectedTab( { id, label, component } );
 
 	listenTo( v1ReadyEvent(), () => {
 		window.elementor?.hooks?.addFilter( 'panel/elements/regionViews', ( regions, { elements } ) => {

@@ -4,10 +4,11 @@ import {
 	consumeElementsPanelRestoreTab,
 	type ElementsPanelTab,
 	publishElementsPanelTab,
+	useInjectedTabs,
 } from '@elementor/editor-elements-panel';
 import { Panel, PanelBody, PanelHeader, PanelStickyPromotion } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
-import { Box, ErrorBoundary, Tab, Tabs, useTabs } from '@elementor/ui';
+import { Box, ErrorBoundary, Tab, Tabs, Typography, useTabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { SET_TAB_EVENT } from '../consts';
@@ -66,6 +67,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 		publishElementsPanelTab( currentTab );
 	}, [ currentTab ] );
 
+	const injectedTabs = useInjectedTabs();
 	const contentRef = usePerfectScrollbar();
 	const elementsPanelRef = useRef< HTMLDivElement >( null );
 	const elementsScrollTop = useRef( 0 );
@@ -158,6 +160,9 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 						data-guided-tour="my-widgets-tab"
 						{ ...getTabProps( 'my-widgets' ) }
 					/>
+					{ injectedTabs.map( ( { id, label } ) => (
+						<Tab key={ id } label={ label } { ...getTabProps( id ) } />
+					) ) }
 				</Tabs>
 				<PanelBody
 					className={ ENTER_CLASS }
@@ -173,10 +178,27 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 						<Box role="tabpanel" tabIndex={ 0 } { ...getTabPanelProps( 'my-widgets' ) }>
 							<MyWidgetsTab />
 						</Box>
+						{ injectedTabs.map( ( { id, component: TabComponent } ) => (
+							<Box key={ id } role="tabpanel" { ...getTabPanelProps( id ) }>
+								{ currentTab === id && (
+									<ErrorBoundary fallback={ <InjectedTabError /> }>
+										<TabComponent />
+									</ErrorBoundary>
+								) }
+							</Box>
+						) ) }
 					</div>
 				</PanelBody>
 				<PanelStickyPromotion />
 			</Panel>
 		</ErrorBoundary>
+	);
+}
+
+function InjectedTabError() {
+	return (
+		<Typography variant="body2" color="text.secondary" sx={ { p: 2, textAlign: 'center' } }>
+			{ __( 'This tab could not be loaded.', 'elementor' ) }
+		</Typography>
 	);
 }

@@ -27,6 +27,13 @@ export type FavoritesData = {
 	delete: ( command: string, query: Record< string, unknown > ) => unknown;
 };
 
+export type CategoryConfig = {
+	title: string;
+	active?: boolean;
+	hideIfEmpty?: boolean;
+	isAddedCategory?: boolean;
+};
+
 export type ExtendedWindow = {
 	$e?: { data?: FavoritesData };
 	elementor?: {
@@ -39,7 +46,11 @@ export type ExtendedWindow = {
 			addAction: ( name: string, callback: () => void ) => void;
 			removeAction: ( name: string, callback: () => void ) => void;
 		};
-		config?: { atomicWidgetPromotions?: AtomicWidgetPromotion[]; version?: string };
+		config?: {
+			atomicWidgetPromotions?: AtomicWidgetPromotion[];
+			document?: { panel?: { elements_categories?: Record< string, CategoryConfig > } };
+			version?: string;
+		};
 	};
 	elementorCommon?: {
 		eventsManager?: { dispatchEvent?: ( name: string, data: Record< string, unknown > ) => void };

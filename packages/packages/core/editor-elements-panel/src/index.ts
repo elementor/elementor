@@ -6,6 +6,7 @@ export {
 	type RegisteredElementTile,
 } from './element-tiles';
 export { injectTab } from './inject-tab';
+export { getInjectedTabs, useInjectedTabs, type InjectedTab } from './injected-tabs';
 export { getTab, registerTab } from './tabs';
 export {
 	getMyWidgetsSections,

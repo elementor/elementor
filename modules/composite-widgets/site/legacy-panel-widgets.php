@@ -71,7 +71,7 @@ class Legacy_Panel_Widgets {
 			return;
 		}
 
-		$elements_manager->add_category( self::CATEGORY, self::get_category() );
+		$elements_manager->add_category( self::CATEGORY, array_merge( self::get_category(), [ 'isAddedCategory' => false ] ) );
 	}
 
 	/**

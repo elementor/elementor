@@ -2,6 +2,7 @@ import { type RegisteredElementTile } from '@elementor/editor-elements-panel';
 import { __ } from '@wordpress/i18n';
 
 import { type WidgetsCache } from './get-atomic-widgets';
+import { type CustomCategory } from './get-custom-categories';
 import { getCoreVersion, isWidgetNew } from './is-widget-new';
 
 export type ElementTile = {
@@ -31,13 +32,22 @@ export type ElementGroup = {
 	id: string;
 	title: string;
 	tiles: ElementTile[];
+	isOpenByDefault?: boolean;
 };
 
 const FALLBACK_GROUP_ID = 'v4-elements';
 const FORM_GROUP_ID = 'form';
 const FORM_CATEGORY = 'atomic-form';
 
-const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
+type GroupDefinition = {
+	id: string;
+	title: string;
+	widgetTypes: string[];
+	isOpenByDefault?: boolean;
+	isShownWhenEmpty?: boolean;
+};
+
+const GROUPS: GroupDefinition[] = [
 	{ id: 'layout', title: __( 'Layout', 'elementor' ), widgetTypes: [ 'e-div-block', 'e-flexbox', 'e-grid' ] },
 	{
 		id: 'basic',
@@ -64,18 +74,26 @@ const GROUPS: { id: string; title: string; widgetTypes: string[] }[] = [
  * @param widgets
  * @param lockedTiles
  * @param registeredTiles
+ * @param customCategories
  */
 export function groupWidgets(
 	widgets: WidgetsCache,
 	lockedTiles: PromotionTile[] = [],
-	registeredTiles: RegisteredElementTile[] = []
+	registeredTiles: RegisteredElementTile[] = [],
+	customCategories: CustomCategory[] = []
 ): ElementGroup[] {
+	const groups: GroupDefinition[] = [
+		...GROUPS,
+		...customCategories
+			.filter( ( { id } ) => ! GROUPS.some( ( group ) => group.id === id ) )
+			.map( ( category ) => ( { ...category, widgetTypes: [] } ) ),
+	];
 	const tilesByGroup = new Map< string, ElementTile[] >();
 	const coreVersion = getCoreVersion();
 
 	const placedTiles = [
 		...Object.entries( widgets ).map( ( [ widgetType, widget ] ) => ( {
-			groupId: resolveGroupId( widgetType, widget.categories ),
+			groupId: resolveGroupId( widgetType, widget.categories, customCategories ),
 			tile: {
 				elType: widget.elType ?? 'widget',
 				widgetType,
@@ -93,11 +111,11 @@ export function groupWidgets(
 			},
 		} ) ),
 		...lockedTiles.map( ( { tile, categories } ) => ( {
-			groupId: resolveGroupId( tile.widgetType, categories ),
+			groupId: resolveGroupId( tile.widgetType, categories, customCategories ),
 			tile,
 		} ) ),
 		...registeredTiles.map( ( { groupId, ...tile } ) => ( {
-			groupId: resolveRegisteredGroupId( groupId ),
+			groupId: resolveRegisteredGroupId( groupId, groups ),
 			tile,
 		} ) ),
 	];
@@ -113,11 +131,14 @@ export function groupWidgets(
 		tilesByGroup.set( groupId, [ ...( tilesByGroup.get( groupId ) ?? [] ), tile ] );
 	} );
 
-	return GROUPS.filter( ( { id } ) => tilesByGroup.has( id ) ).map( ( { id, title, widgetTypes } ) => ( {
-		id,
-		title,
-		tiles: sortByInventory( tilesByGroup.get( id ) ?? [], widgetTypes ),
-	} ) );
+	return groups
+		.filter( ( { id, isShownWhenEmpty } ) => tilesByGroup.has( id ) || isShownWhenEmpty )
+		.map( ( { id, title, widgetTypes, isOpenByDefault } ) => ( {
+			id,
+			title,
+			tiles: sortByInventory( tilesByGroup.get( id ) ?? [], widgetTypes ),
+			isOpenByDefault,
+		} ) );
 }
 
 function sortByInventory( tiles: ElementTile[], widgetTypes: string[] ) {
@@ -140,16 +161,22 @@ function sortByInventory( tiles: ElementTile[], widgetTypes: string[] ) {
 	} );
 }
 
-function resolveGroupId( widgetType: string, categories: string[] = [] ) {
+function resolveGroupId( widgetType: string, categories: string[] = [], customCategories: CustomCategory[] = [] ) {
 	const mappedGroup = GROUPS.find( ( group ) => group.widgetTypes.includes( widgetType ) );
 
 	if ( mappedGroup ) {
 		return mappedGroup.id;
 	}
 
+	const customCategory = customCategories.find( ( { id } ) => categories.includes( id ) );
+
+	if ( customCategory ) {
+		return customCategory.id;
+	}
+
 	return categories.includes( FORM_CATEGORY ) ? FORM_GROUP_ID : FALLBACK_GROUP_ID;
 }
 
-function resolveRegisteredGroupId( groupId: string ) {
-	return GROUPS.some( ( group ) => group.id === groupId ) ? groupId : FALLBACK_GROUP_ID;
+function resolveRegisteredGroupId( groupId: string, groups: { id: string }[] ) {
+	return groups.some( ( group ) => group.id === groupId ) ? groupId : FALLBACK_GROUP_ID;
 }
