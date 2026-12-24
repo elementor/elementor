@@ -4,6 +4,7 @@ const TOOL_NAME = 'v3-widget-snapshot';
 
 const MAX_HTML_LENGTH = 20000;
 const MAX_CSS_LENGTH = 20000;
+const MAX_RULES_LENGTH = 20000;
 const MAX_COMPUTED_NODES = 40;
 const MAX_TEXT_LENGTH = 400;
 
@@ -159,6 +160,8 @@ export type WidgetSnapshotResult = {
 	settings: WidgetSnapshotSetting[];
 	html: string;
 	css: string;
+	/** Stylesheet rules that apply to the widget's nodes, with the @keyframes they use: the widget's own frontend CSS. */
+	rules: string;
 	computed: WidgetSnapshotComputedNode[];
 	truncated: string[];
 	/** The conversion workflow for the agent; the prompt the user sees stays one line. */
@@ -392,6 +395,74 @@ export const collectComputedStyles = ( root: HTMLElement, truncated: string[] ):
 	} );
 };
 
+const STYLE_RULE = 1;
+const MEDIA_RULE = 4;
+const KEYFRAMES_RULE = 7;
+const SUPPORTS_RULE = 12;
+const PSEUDO_SELECTOR = /::?[a-zA-Z-]+(\([^)]*\))?/g;
+const EDITOR_ONLY_SELECTOR = /elementor-editor|edit-mode|elementor-element-overlay|elementor-empty/;
+
+const selectorHits = ( root: HTMLElement, selectorText: string ): boolean =>
+	selectorText.split( ',' ).some( ( selector ) => {
+		if ( EDITOR_ONLY_SELECTOR.test( selector ) ) {
+			return false;
+		}
+
+		const plain = selector.replace( PSEUDO_SELECTOR, '' ).trim();
+
+		if ( ! plain ) {
+			return false;
+		}
+
+		try {
+			return root.matches( plain ) || Boolean( root.querySelector( plain ) );
+		} catch {
+			return false;
+		}
+	} );
+
+/**
+ * The CSS rules of the loaded stylesheets that apply to the widget's nodes, with the @keyframes those
+ * rules use. This is the widget's own frontend CSS (animations included), which the settings CSS and the
+ * computed styles do not show.
+ *
+ * @param root
+ * @param truncated
+ */
+export const collectMatchedCss = ( root: HTMLElement, truncated: string[] ): string => {
+	const rules: string[] = [];
+	const keyframes = new Map< string, string >();
+
+	const visit = ( list: CSSRuleList ) => {
+		Array.from( list ).forEach( ( rule ) => {
+			if ( KEYFRAMES_RULE === rule.type ) {
+				keyframes.set( ( rule as CSSKeyframesRule ).name, rule.cssText );
+			} else if ( MEDIA_RULE === rule.type || SUPPORTS_RULE === rule.type ) {
+				visit( ( rule as CSSGroupingRule ).cssRules );
+			} else if ( STYLE_RULE === rule.type && selectorHits( root, ( rule as CSSStyleRule ).selectorText ) ) {
+				rules.push( rule.cssText );
+			}
+		} );
+	};
+
+	Array.from( root.ownerDocument.styleSheets ).forEach( ( sheet ) => {
+		try {
+			visit( sheet.cssRules );
+		} catch {
+			// A cross-origin stylesheet hides its rules.
+		}
+	} );
+
+	const rulesText = rules.join( '\n' );
+	const usedKeyframes = Array.from( keyframes.entries() )
+		.filter( ( [ name ] ) =>
+			new RegExp( `(^|[\\s,:])${ name.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) }([\\s,;]|$)` ).test( rulesText )
+		)
+		.map( ( [ , text ] ) => text );
+
+	return truncate( [ ...rules, ...usedKeyframes ].join( '\n' ), MAX_RULES_LENGTH, truncated, 'rules' );
+};
+
 export const getWidgetSnapshot = ( { elementId }: WidgetSnapshotToolParams ): WidgetSnapshotResult => {
 	const { elementor, container } = resolveV3Widget( elementId );
 	const widgetType = String( container.model.get( 'widgetType' ) ?? '' );
@@ -400,10 +471,12 @@ export const getWidgetSnapshot = ( { elementId }: WidgetSnapshotToolParams ): Wi
 	const root = container.view?.$el?.[ 0 ];
 
 	let html = '';
+	let rules = '';
 	let computed: WidgetSnapshotComputedNode[] = [];
 
 	if ( root ) {
 		html = truncate( stripEditorMarkup( root ).outerHTML, MAX_HTML_LENGTH, truncated, 'html' );
+		rules = collectMatchedCss( root, truncated );
 		computed = collectComputedStyles( root, truncated );
 	}
 
@@ -422,6 +495,7 @@ export const getWidgetSnapshot = ( { elementId }: WidgetSnapshotToolParams ): Wi
 		settings: collectSettings( container ),
 		html,
 		css,
+		rules,
 		computed,
 		truncated,
 		instructions: CONVERT_WIDGET_WORKFLOW,

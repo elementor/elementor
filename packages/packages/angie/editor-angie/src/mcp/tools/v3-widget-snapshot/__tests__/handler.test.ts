@@ -1,4 +1,10 @@
-import { collectComputedStyles, collectSettings, getWidgetSnapshot, handleWidgetSnapshotTool } from '../handler';
+import {
+	collectComputedStyles,
+	collectMatchedCss,
+	collectSettings,
+	getWidgetSnapshot,
+	handleWidgetSnapshotTool,
+} from '../handler';
 
 type MockContainer = {
 	id: string;
@@ -217,5 +223,43 @@ describe( 'v3-widget-snapshot handler', () => {
 		// Assert
 		expect( computed ).toHaveLength( 40 );
 		expect( truncated[ 0 ] ).toContain( '51 nodes' );
+	} );
+} );
+
+describe( 'collectMatchedCss', () => {
+	afterEach( () => {
+		document.head.innerHTML = '';
+		document.body.innerHTML = '';
+	} );
+
+	it( 'returns the stylesheet rules that apply to the widget nodes with the keyframes they use', () => {
+		// Arrange
+		const style = document.createElement( 'style' );
+		style.textContent = `
+			.elementor-headline-dynamic-wrapper svg path { stroke-dasharray: 1500; animation: elementor-headline-dash 10s infinite; }
+			.elementor-headline-dynamic-wrapper::before { content: ''; }
+			.elementor-editor-active .elementor-headline-dynamic-wrapper { outline: 1px solid red; }
+			.some-other-widget { color: red; animation: unrelated-spin 1s; }
+			@keyframes elementor-headline-dash { from { stroke-dashoffset: 1500; } to { stroke-dashoffset: 0; } }
+			@keyframes unrelated-spin { to { transform: rotate(360deg); } }
+		`;
+		document.head.appendChild( style );
+
+		const root = document.createElement( 'div' );
+		root.innerHTML = '<span class="elementor-headline-dynamic-wrapper"><svg><path d="M0 0"></path></svg></span>';
+		document.body.appendChild( root );
+		const truncated: string[] = [];
+
+		// Act
+		const rules = collectMatchedCss( root, truncated );
+
+		// Assert
+		expect( rules ).toContain( 'stroke-dasharray: 1500' );
+		expect( rules ).toContain( '.elementor-headline-dynamic-wrapper::before' );
+		expect( rules ).toContain( '@keyframes elementor-headline-dash' );
+		expect( rules ).not.toContain( 'some-other-widget' );
+		expect( rules ).not.toContain( 'unrelated-spin' );
+		expect( rules ).not.toContain( 'elementor-editor-active' );
+		expect( truncated ).toEqual( [] );
 	} );
 } );
