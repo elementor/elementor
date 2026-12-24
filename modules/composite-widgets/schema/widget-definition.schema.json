@@ -33,6 +33,7 @@
 				]
 			}
 		},
+		"interactions": { "$ref": "#/definitions/interactions" },
 		"style": { "$ref": "#/definitions/style" },
 		"settings": { "$ref": "#/definitions/settings" }
 	},
@@ -43,8 +44,8 @@
 		},
 		"widgetId": {
 			"type": "string",
-			"pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
-			"description": "Namespaced widget ID, for example elementor/pricing-card or site/promo-button."
+			"pattern": "^[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$",
+			"description": "Widget ID as vendor/group/name, for example elementor/core/pricing-card or elementor/site/promo-button."
 		},
 		"partName": {
 			"type": "string",
@@ -87,7 +88,7 @@
 					}
 				},
 				"interactions": {
-					"description": "Default interactions copied onto the part on every insert. Either a list of plain items (the shape elementor://interactions/schema describes) or the stored { version, items } envelope. Each copy gets its own interaction ids on insert.",
+					"description": "Template-node default interactions copied onto the part on every insert (distinct from the top-level interactions key, which configures panel sections). Either a list of plain items (the shape elementor://interactions/schema describes) or the stored { version, items } envelope. Each copy gets its own interaction ids on insert.",
 					"oneOf": [
 						{
 							"type": "array",
@@ -285,6 +286,49 @@
 				"prototype": { "$ref": "#/definitions/templateNode" },
 				"min": { "type": "integer", "minimum": 0 },
 				"max": { "type": "integer", "minimum": 1 }
+			}
+		},
+		"interactions": {
+			"type": "object",
+			"description": "Panel sections for the widget's Interactions tab, shown after the root's own interactions (distinct from templateNode.interactions, which holds default interaction items copied onto a part on insert).",
+			"additionalProperties": false,
+			"properties": {
+				"sections": {
+					"type": "array",
+					"description": "Collapsible sections in panel order, each grouping inner parts whose interactions can be edited from the widget root.",
+					"items": { "$ref": "#/definitions/interactionsSection" }
+				}
+			}
+		},
+		"interactionsSection": {
+			"type": "object",
+			"required": [ "section", "fields" ],
+			"additionalProperties": false,
+			"properties": {
+				"section": { "$ref": "#/definitions/nonEmptyString" },
+				"fields": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/definitions/interactionsField" }
+				}
+			}
+		},
+		"interactionsField": {
+			"type": "object",
+			"required": [ "label", "target" ],
+			"additionalProperties": false,
+			"properties": {
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"target": { "$ref": "#/definitions/interactionsTarget" }
+			}
+		},
+		"interactionsTarget": {
+			"type": "object",
+			"description": "An inner part targeted by an Interactions tab field. Not the root, and not a part inside a slot.",
+			"required": [ "part" ],
+			"additionalProperties": false,
+			"properties": {
+				"part": { "$ref": "#/definitions/partName" }
 			}
 		},
 		"partStyles": {
