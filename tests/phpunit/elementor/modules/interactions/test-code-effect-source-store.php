@@ -61,6 +61,42 @@ class Test_Code_Effect_Source_Store extends Elementor_Test_Base {
 		$this->assertNull( Code_Effect_Source_Store::get( $hash ) );
 	}
 
+	public function test_put__repairs_a_record_whose_stored_code_does_not_match() {
+		// Arrange.
+		$hash = Code_Effect_Source_Store::put( self::CODE );
+		$post_id = get_posts( [ 'post_type' => Code_Effect_Source_Store::POST_TYPE, 'name' => $hash, 'fields' => 'ids', 'post_status' => 'any' ] )[0];
+		delete_post_meta( $post_id, Code_Effect_Source_Store::CODE_META_KEY );
+		$before = $this->count_records();
+
+		// Act.
+		$result = Code_Effect_Source_Store::put( self::CODE );
+
+		// Assert.
+		$this->assertSame( $hash, $result );
+		$this->assertSame( self::CODE, Code_Effect_Source_Store::get( $hash ) );
+		$this->assertSame( $before, $this->count_records() );
+	}
+
+	public function test_put__returns_null_when_the_code_cannot_be_stored() {
+		// Arrange.
+		$code = '() => "unstorable"';
+		add_filter( 'update_post_metadata', fn ( $check, $id, $key ) => Code_Effect_Source_Store::CODE_META_KEY === $key ? false : $check, 10, 3 );
+
+		// Act.
+		$result = Code_Effect_Source_Store::put( $code );
+
+		// Assert.
+		$this->assertNull( $result );
+	}
+
+	public function test_register_post_type__includes_the_records_in_wordpress_exports() {
+		// Act.
+		$exportable = get_post_types( [ 'can_export' => true ] );
+
+		// Assert.
+		$this->assertContains( Code_Effect_Source_Store::POST_TYPE, $exportable );
+	}
+
 	public function test_put__rejects_empty_and_too_long_code() {
 		// Act & Assert.
 		$this->assertNull( Code_Effect_Source_Store::put( '' ) );

@@ -21,7 +21,7 @@ class Code_Effect_Source_Store {
 			'rewrite' => false,
 			'query_var' => false,
 			'supports' => [],
-			'can_export' => false,
+			'can_export' => true,
 			'delete_with_user' => false,
 		] );
 	}
@@ -37,10 +37,22 @@ class Code_Effect_Source_Store {
 
 		$hash = self::hash_for( $code );
 
-		if ( null !== self::find_id( $hash ) ) {
+		if ( self::get( $hash ) === $code ) {
 			return $hash;
 		}
 
+		$id = self::find_id( $hash ) ?? self::insert_record( $hash );
+
+		if ( null === $id ) {
+			return null;
+		}
+
+		update_post_meta( $id, self::CODE_META_KEY, wp_slash( $code ) );
+
+		return self::get( $hash ) === $code ? $hash : null;
+	}
+
+	private static function insert_record( string $hash ): ?int {
 		$id = wp_insert_post( [
 			'post_type' => self::POST_TYPE,
 			'post_status' => 'publish',
@@ -52,11 +64,9 @@ class Code_Effect_Source_Store {
 			return null;
 		}
 
-		update_post_meta( $id, self::CODE_META_KEY, wp_slash( $code ) );
-
 		self::$known_ids[ $hash ] = (int) $id;
 
-		return $hash;
+		return self::$known_ids[ $hash ];
 	}
 
 	public static function has( string $hash ): bool {
