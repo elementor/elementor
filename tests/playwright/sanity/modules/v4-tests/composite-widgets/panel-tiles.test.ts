@@ -6,6 +6,7 @@ import { wpCli } from '../../../../assets/wp-cli';
 
 const BUILT_IN_WIDGETS = [
 	{ id: 'elementor/icon-button', title: 'Icon button' },
+	{ id: 'elementor/rotating-headline', title: 'Rotating headline' },
 ];
 
 const CONTENT_GROUP_ID = 'basic';
