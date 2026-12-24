@@ -287,9 +287,6 @@ class Card_Styles {
 				Preset_Option::make( 'raised' )
 					->label( __( 'Raised', 'elementor' ) )
 					->style( 'root', self::borderless( [ 'box-shadow' => self::raised_shadow() ] ) ),
-				Preset_Option::make( 'filled' )
-					->label( __( 'Filled', 'elementor' ) )
-					->style( 'root', self::borderless( [ 'background' => self::background( '#f3f4f6' ) ] ) ),
 			] );
 	}
 

@@ -27,7 +27,7 @@
 			"layout": [ "top", "bottom", "start", "end" ],
 			"ratio": [ "landscape", "wide", "square", "portrait", "original" ],
 			"align": [ "start", "center", "end" ],
-			"look": [ "outlined", "plain", "raised", "filled" ]
+			"look": [ "outlined", "plain", "raised" ]
 		},
 		"settings": {
 			"hover": "string",
