@@ -15,6 +15,14 @@ import {
 	STAGE_IDENTIFY,
 	STAGE_REACH,
 } from './scanner-constants';
+import {
+	getExplainPrompt,
+	getNotApplicableReason,
+	getNewStandardDotStatus,
+	getNewStandardState,
+	isNewStandardCheck,
+	NEW_STANDARD_STATE_NOT_APPLICABLE,
+} from './scanner-new-standards';
 import { normalizeReadinessScore, READINESS_SCORE_MAX } from './scanner-score';
 
 const LAYER_STAGES = {
@@ -112,6 +120,24 @@ const toPassingCheck = ( check, layers, activeWeight ) => ( {
 	points: getScoreShare( toNumber( check.earned ), layers[ check.layer ], activeWeight ),
 } );
 
+const toNewStandardCheck = ( check ) => {
+	const state = getNewStandardState( check );
+	const title = check.label || check.id;
+	const evidence = check.message || ( NEW_STANDARD_STATE_NOT_APPLICABLE === state ? getNotApplicableReason() : '' );
+	const whatItMeans = check.description ?? '';
+
+	return {
+		id: check.id,
+		title,
+		technicalName: check.label,
+		status: getNewStandardDotStatus( state ),
+		state,
+		evidence,
+		explanation: { whatItMeans, howToFix: classifyCheckFix( check ).howToFix },
+		fixPrompt: getExplainPrompt( { title, evidence, whatItMeans } ),
+	};
+};
+
 const byPointsDescending = ( first, second ) => second.points - first.points;
 
 const toRetryTimestamp = ( retryAt ) => {
@@ -138,7 +164,8 @@ export const getLaterRetryAt = ( currentRetryAt, nextRetryAt ) => {
 
 export const toScanResult = ( report, retryAt = null ) => {
 	const layers = report?.layers ?? {};
-	const checks = report?.checks ?? [];
+	const reportChecks = report?.checks ?? [];
+	const checks = reportChecks.filter( ( check ) => ! isNewStandardCheck( check ) );
 	const activeWeight = getActiveWeight( layers );
 
 	return {
@@ -153,6 +180,7 @@ export const toScanResult = ( report, retryAt = null ) => {
 		passingChecks: checks
 			.filter( ( check ) => CHECK_STATUS_PASS === check.status )
 			.map( ( check ) => toPassingCheck( check, layers, activeWeight ) ),
+		newStandards: reportChecks.filter( isNewStandardCheck ).map( toNewStandardCheck ),
 		outsideScan: { status: OUTSIDE_SCAN_STATUS_OK, reason: null },
 		activation: { scoreAfter: null },
 	};
@@ -165,6 +193,7 @@ export const toFailedScanResult = ( reason = null ) => ( {
 	stages: [],
 	checks: [],
 	passingChecks: [],
+	newStandards: [],
 	outsideScan: { status: OUTSIDE_SCAN_STATUS_FAILED, reason },
 	activation: { scoreAfter: null },
 } );

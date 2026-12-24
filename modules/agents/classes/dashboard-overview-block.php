@@ -25,6 +25,15 @@ class Dashboard_Overview_Block {
 
 	const FAILING_CHECK_STATUSES = [ 'fail', 'partial' ];
 
+	const NEW_STANDARD_CHECK_IDS = [
+		'pap-discovery',
+		'pap-issuer-binding',
+		'pap-auth-config',
+		'pap-interfaces',
+		'pap-endpoint-enforcement',
+		'pap-cross-protocol',
+	];
+
 	private Scanner_Report_Store $scanner_store;
 
 	public function __construct( Scanner_Report_Store $scanner_store ) {
@@ -64,7 +73,9 @@ class Dashboard_Overview_Block {
 
 		$failing_checks = array_filter(
 			$checks,
-			fn( $check ) => is_array( $check ) && in_array( $check['status'] ?? null, self::FAILING_CHECK_STATUSES, true )
+			fn( $check ) => is_array( $check )
+				&& in_array( $check['status'] ?? null, self::FAILING_CHECK_STATUSES, true )
+				&& ! in_array( strtolower( trim( (string) ( $check['id'] ?? '' ) ) ), self::NEW_STANDARD_CHECK_IDS, true )
 		);
 
 		return count( $failing_checks );

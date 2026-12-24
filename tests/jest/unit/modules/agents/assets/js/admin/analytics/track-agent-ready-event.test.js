@@ -7,6 +7,7 @@ import {
 	trackFeatureConflictDetected,
 	trackFeatureToggled,
 	trackFileOpened,
+	trackPoppyFixClicked,
 	trackPostTypeToggled,
 	trackWelcomeViewed,
 } from 'elementor/modules/agents/assets/js/admin/analytics/track-agent-ready-event';
@@ -247,6 +248,19 @@ describe( 'track-agent-ready-event', () => {
 			is_rescan: false,
 			source: 'direct',
 			flow_variant: null,
+		} ) );
+	} );
+
+	it( 'should dispatch the poppy fix click from the scanner', () => {
+		// Act
+		trackPoppyFixClicked();
+
+		// Assert
+		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_poppy_fix_clicked', expect.objectContaining( {
+			window_name: 'agent_readiness_scanner',
+			target_name: 'poppy_fix_it_button',
+			feature_name: 'poppy',
+			interaction_result: 'fix_started',
 		} ) );
 	} );
 } );

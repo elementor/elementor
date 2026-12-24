@@ -74,6 +74,8 @@ export const FixRow = ( {
 	isSaving = false,
 	isToggleDisabled = false,
 	toggleDisabledReason = null,
+	badge,
+	actions,
 	isLast,
 	preferenceValue = '',
 	agentAccessUrl,
@@ -127,28 +129,30 @@ export const FixRow = ( {
 				<Stack direction="row" alignItems="center" gap={ 0.5 } flex={ 1 } minWidth={ 0 }>
 					<StatusIndicator check={ check } />
 					<Typography className="scanner-fix-title" variant="body2">{ check.title }</Typography>
-					<PriorityChip priority={ check.priority } />
+					{ undefined === badge ? <PriorityChip priority={ check.priority } /> : badge }
 				</Stack>
 				<Stack direction="row" alignItems="center" justifyContent="flex-end" gap={ 1 } minWidth={ SCANNER_LAYOUT.actionAreaWidth } flexShrink={ 0 }>
 					{ /* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Keeps the row's own toggle from firing when an action is used. */ }
 					<Box onClick={ stopPropagation } onKeyDown={ stopPropagation }>
-						<Stack direction="row" alignItems="center" gap={ 1 }>
-							{ showCopyPrompt && <CopyPromptButton onCopy={ () => onCopyPrompt( check ) } /> }
-							<RowAction
-								check={ check }
-								isResolved={ isResolved }
-								isSaving={ isSaving }
-								isToggleDisabled={ isToggleDisabled }
-								toggleDisabledReason={ toggleDisabledReason }
-								agentAccessUrl={ agentAccessUrl }
-								seoPluginSearchUrl={ seoPluginSearchUrl }
-								onOpen={ onOpen }
-								onFixWithAngie={ onFixWithAngie }
-								onSetEnabled={ onSetEnabled }
-								onUndo={ onUndo }
-								onRescan={ onRescan }
-							/>
-						</Stack>
+						{ undefined === actions ? (
+							<Stack direction="row" alignItems="center" gap={ 1 }>
+								{ showCopyPrompt && <CopyPromptButton onCopy={ () => onCopyPrompt( check ) } /> }
+								<RowAction
+									check={ check }
+									isResolved={ isResolved }
+									isSaving={ isSaving }
+									isToggleDisabled={ isToggleDisabled }
+									toggleDisabledReason={ toggleDisabledReason }
+									agentAccessUrl={ agentAccessUrl }
+									seoPluginSearchUrl={ seoPluginSearchUrl }
+									onOpen={ onOpen }
+									onFixWithAngie={ onFixWithAngie }
+									onSetEnabled={ onSetEnabled }
+									onUndo={ onUndo }
+									onRescan={ onRescan }
+								/>
+							</Stack>
+						) : actions }
 					</Box>
 					<ChevronDownIcon
 						sx={ {
@@ -188,6 +192,8 @@ FixRow.propTypes = {
 	isSaving: PropTypes.bool,
 	isToggleDisabled: PropTypes.bool,
 	toggleDisabledReason: PropTypes.string,
+	badge: PropTypes.node,
+	actions: PropTypes.node,
 	isLast: PropTypes.bool,
 	preferenceValue: PropTypes.string,
 	agentAccessUrl: PropTypes.string.isRequired,

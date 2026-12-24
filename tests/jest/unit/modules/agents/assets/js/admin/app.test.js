@@ -182,6 +182,10 @@ describe( 'Agents Ready App', () => {
 		activateAgentsReady.mockReset();
 	} );
 
+	afterEach( () => {
+		window.history.pushState( {}, '', '/' );
+	} );
+
 	it( 'renders the welcome activate action and no module toggles before activation', () => {
 		// Arrange & Act
 		render( <App isActivated={ false } /> );
@@ -557,6 +561,18 @@ describe( 'Agents Ready App', () => {
 		expect( screen.queryByText( 'Help agents find your content' ) ).toBeNull();
 		expect( screen.getByText( 'Help agents get clearer content' ) ).toBeTruthy();
 		expect( screen.getByText( 'Decide how AI agents can use your content' ) ).toBeTruthy();
+	} );
+
+	it( 'opens the discovery module when the expand_module query parameter asks for it', () => {
+		// Arrange
+		window.history.pushState( {}, '', '/?expand_module=agent-discovery' );
+
+		// Act
+		renderActiveApp();
+
+		// Assert
+		expect( screen.queryByText( 'Help agents find what your site offers' ) ).toBeNull();
+		expect( screen.getByText( 'Help AI agents understand and recommend your site' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps the welcome screen when activation fails', async () => {
