@@ -33,6 +33,8 @@ export const NAV_AREAS = {
 	HOVER_MENU: 'hover_menu',
 	TOP_BAR: 'top_bar',
 	SIDEBAR_MENU: 'sidebar',
+	CONTEXTUAL_NAV: 'contextual_nav',
+	ADDONS_DROPDOWN: 'addons_dropdown',
 };
 
 export const SCREEN_TYPES = {

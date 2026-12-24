@@ -15,6 +15,15 @@ const EXCLUDED_SELECTORS = {
 	FLYOUT_MENU: '.elementor-submenu-flyout',
 };
 
+const NAVIGATION_CONTAINERS = [
+	'.wp-submenu',
+	'#adminmenu',
+	'.e-admin-top-bar',
+	'#wpadminbar',
+	'#editor-one-secondary-bar',
+	'#editor-one-secondary-bar-addons',
+].join( ', ' );
+
 class ActionControlTracking extends BaseTracking {
 	static init() {
 		if ( ! DashboardUtils.isElementorPage() ) {
@@ -206,7 +215,7 @@ class ActionControlTracking extends BaseTracking {
 			return true;
 		}
 
-		const isInNavigation = link.closest( '.wp-submenu, #adminmenu, .e-admin-top-bar, #wpadminbar' );
+		const isInNavigation = link.closest( NAVIGATION_CONTAINERS );
 
 		return !! isInNavigation;
 	}
