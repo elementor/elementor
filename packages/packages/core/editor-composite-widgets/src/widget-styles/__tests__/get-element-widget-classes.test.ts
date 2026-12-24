@@ -1,4 +1,4 @@
-import { createMockElement } from 'test-utils';
+import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 import { type V1Element, type V1ElementModelProps } from '@elementor/editor-elements';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
@@ -10,7 +10,11 @@ import {
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import { getElementWidgetClasses } from '../get-element-widget-classes';
 
-const WIDGET_MARKER = { id: 'elementor/icon-button', version: 1, values: { presets: { button_style: 'outline' } } };
+const WIDGET_MARKER = {
+	id: buildCompositeWidgetId( 'icon-button' ),
+	version: 1,
+	values: { presets: { button_style: 'outline' } },
+};
 
 describe( 'getElementWidgetClasses', () => {
 	beforeEach( () => {
@@ -31,7 +35,7 @@ describe( 'getElementWidgetClasses', () => {
 		add( { id: 'slot-child', widgetType: 'e-paragraph' }, slot );
 		add( { id: 'plain', widgetType: 'e-paragraph', part: 'label' } );
 
-		setCompositeWidgetDefinitions( { 'elementor/icon-button': createIconButtonDefinition() } );
+		setCompositeWidgetDefinitions( { [ buildCompositeWidgetId( 'icon-button' ) ]: createIconButtonDefinition() } );
 
 		( window as unknown as { elementor: unknown } ).elementor = {
 			getContainer: jest.fn( ( id: string ) => elements.get( id ) ),
