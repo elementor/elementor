@@ -19,7 +19,7 @@ import { renameComponent } from '../../store/actions/rename-component';
 import { validateComponentName } from '../../utils/component-name-validation';
 import { createComponentModel } from '../../utils/create-component-model';
 import { getContainerForNewElement } from '../../utils/get-container-for-new-element';
-import { markComponentAddMethod } from '../../utils/track-instance-added';
+import { clearComponentAddMethod, markComponentAddMethod } from '../../utils/track-instance-added';
 import { DeleteConfirmationDialog } from './delete-confirmation-dialog';
 
 export function ComponentItem( { component }: ComponentItemProps ) {
@@ -50,13 +50,19 @@ export function ComponentItem( { component }: ComponentItemProps ) {
 
 	const handleClick = () => {
 		markComponentAddMethod( 'click' );
-		addComponentToPage( componentModel );
+		try {
+			addComponentToPage( componentModel );
+		} finally {
+			clearComponentAddMethod();
+		}
 	};
 
 	const handleDragEnd = () => {
 		loadComponentsAssets( [ componentModel as V1ElementData ] );
 
 		endDragElementFromPanel();
+
+		clearComponentAddMethod();
 	};
 
 	const handleDeleteClick = () => {

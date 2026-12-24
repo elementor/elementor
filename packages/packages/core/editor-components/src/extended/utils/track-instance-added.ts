@@ -17,6 +17,10 @@ export function markComponentAddMethod( addMethod: AddMethod ) {
 	pendingAddMethod = addMethod;
 }
 
+export function clearComponentAddMethod() {
+	pendingAddMethod = undefined;
+}
+
 export function TrackInstanceAdded() {
 	useEffect( () => {
 		window.addEventListener( ELEMENT_ADDED_EVENT, onElementAddedEvent );
@@ -78,7 +82,7 @@ function onElementAdded( element: V1ElementData, executedBy: ExecutedBy ) {
 			...componentPanelLocation,
 			add_method: pendingAddMethod,
 		};
-		pendingAddMethod = undefined;
+		clearComponentAddMethod();
 	}
 
 	trackComponentEvent( {

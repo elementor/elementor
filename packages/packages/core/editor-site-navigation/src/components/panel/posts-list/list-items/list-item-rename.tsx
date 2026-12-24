@@ -22,11 +22,15 @@ export default function ListItemRename( { post }: Props ) {
 	const isActive = activeDocument?.id === post.id;
 	const title = isActive ? activeDocument?.title : post.title.rendered;
 
-	const renamePostCallback = async ( inputValue: string ) => {
-		const isUnchanged = inputValue === title;
+	const handleDismiss = () => {
+		trackSiteContentItemAction( 'rename', type, post.status, 'cancelled' );
+		resetEditMode();
+	};
 
-		if ( isUnchanged ) {
-			resetEditMode();
+	const renamePostCallback = async ( inputValue: string ) => {
+		if ( inputValue === title ) {
+			handleDismiss();
+			return;
 		}
 
 		try {
@@ -39,17 +43,12 @@ export default function ListItemRename( { post }: Props ) {
 				} );
 			}
 
-			trackSiteContentItemAction( 'rename', type, post.status, isUnchanged ? 'cancelled' : 'completed' );
+			trackSiteContentItemAction( 'rename', type, post.status, 'completed' );
 		} catch {
 			setError();
 		} finally {
 			resetEditMode();
 		}
-	};
-
-	const handleDismiss = () => {
-		trackSiteContentItemAction( 'rename', type, post.status, 'cancelled' );
-		resetEditMode();
 	};
 
 	return (
