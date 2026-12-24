@@ -11,6 +11,7 @@ import { createControl } from '../create-control';
 import { useUnfilteredFilesUpload } from '../hooks/use-unfiltered-files-upload';
 import { type ControlProps, type ControlVariant } from '../utils/types';
 import { type AppPromotion } from './app-promotion-trigger';
+import { type MutedPreview } from './compact-media-bar';
 import { ImageCompactControl, useImagePropContext } from './image-compact-control';
 import { ImageMediaControl } from './image-media-control';
 import { SelectControl } from './select-control';
@@ -23,7 +24,7 @@ type ImageControlProps = Partial< ControlProps > & {
 	// Compact variant only: an optional last cell of the bar, e.g. a "None" choice.
 	endCell?: React.ReactNode;
 	// Compact variant only: the element doesn't show the image right now (e.g. its part is hidden).
-	isPreviewMuted?: boolean;
+	mutedPreview?: MutedPreview | null;
 };
 
 export const ImageControl = createControl(
@@ -34,7 +35,7 @@ export const ImageControl = createControl(
 		context,
 		controlVariant,
 		endCell,
-		isPreviewMuted,
+		mutedPreview,
 	}: ImageControlProps ) => {
 		const propContext = useImagePropContext();
 		const mediaTypes = useImageMediaTypes();
@@ -47,7 +48,7 @@ export const ImageControl = createControl(
 						sizes={ sizes }
 						mediaTypes={ mediaTypes }
 						endCell={ endCell }
-						isPreviewMuted={ isPreviewMuted }
+						mutedPreview={ mutedPreview }
 					/>
 				</PropProvider>
 			);

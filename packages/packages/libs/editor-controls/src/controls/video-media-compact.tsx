@@ -6,7 +6,7 @@ import { __ } from '@wordpress/i18n';
 import { ControlLabel } from '../components/control-label';
 import { StyledToggleButton } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
-import { CompactMediaBar, MUTED_PREVIEW_OPACITY } from './compact-media-bar';
+import { CompactMediaBar, KEYBOARD_CLICK_DETAIL, MUTED_PREVIEW_OPACITY, type MutedPreview } from './compact-media-bar';
 
 const COMPACT_TOGGLE_SIZE = 'tiny';
 const COMPACT_LOADER_SIZE = 12;
@@ -32,8 +32,8 @@ type VideoMediaCompactProps = {
 	onInsertUrl: () => void;
 	// An optional last cell, e.g. a "None" choice that removes the video from the element.
 	endCell?: React.ReactNode;
-	// The element doesn't show this video right now (e.g. its part is hidden): the preview draws faint.
-	isPreviewMuted?: boolean;
+	// The element doesn't show this video right now (e.g. its part is hidden): see `MutedPreview`.
+	mutedPreview?: MutedPreview | null;
 };
 
 // One row, like the compact image control: the label, then the bar. The two bars share their cell width, so
@@ -48,59 +48,74 @@ export const VideoMediaCompact = ( {
 	onUpload,
 	onInsertUrl,
 	endCell,
-	isPreviewMuted = false,
-}: VideoMediaCompactProps ) => (
-	<Stack direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
-		<ControlLabel>{ label }</ControlLabel>
-		<ControlActions>
-			<CompactMediaBar role="group" aria-label={ label } cells={ VIDEO_CELLS + ( endCell ? 1 : 0 ) }>
-				<Tooltip title={ SELECT_VIDEO_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
-					<StyledToggleButton
-						value="select"
-						aria-label={ SELECT_VIDEO_LABEL }
-						size={ COMPACT_TOGGLE_SIZE }
-						isPlaceholder={ false }
-						selected={ false }
-						onClick={ onSelect }
-						sx={ {
-							gridColumn: `span ${ VIDEO_CELL_SPAN }`,
-							overflow: 'hidden',
-							p: 0,
-							position: 'relative',
-						} }
-					>
-						<VideoPreview previewUrl={ previewUrl } isFetching={ isFetching } isMuted={ isPreviewMuted } />
-					</StyledToggleButton>
-				</Tooltip>
-				<Tooltip title={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
-					<StyledToggleButton
-						value="upload"
-						aria-label={ UPLOAD_LABEL }
-						size={ COMPACT_TOGGLE_SIZE }
-						isPlaceholder={ false }
-						selected={ false }
-						onClick={ onUpload }
-					>
-						<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-					</StyledToggleButton>
-				</Tooltip>
-				<Tooltip title={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
-					<StyledToggleButton
-						value="url"
-						aria-label={ INSERT_URL_LABEL }
-						size={ COMPACT_TOGGLE_SIZE }
-						isPlaceholder={ false }
-						selected={ false }
-						onClick={ onInsertUrl }
-					>
-						<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-					</StyledToggleButton>
-				</Tooltip>
-				{ endCell }
-			</CompactMediaBar>
-		</ControlActions>
-	</Stack>
-);
+	mutedPreview = null,
+}: VideoMediaCompactProps ) => {
+	// A muted preview of a video restores that video; with nothing to restore the cell still opens the library.
+	const restore = previewUrl ? mutedPreview : null;
+	const selectLabel = restore?.label ?? SELECT_VIDEO_LABEL;
+
+	return (
+		<Stack direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
+			<ControlLabel>{ label }</ControlLabel>
+			<ControlActions>
+				<CompactMediaBar role="group" aria-label={ label } cells={ VIDEO_CELLS + ( endCell ? 1 : 0 ) }>
+					<Tooltip title={ selectLabel } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+						<StyledToggleButton
+							value="select"
+							aria-label={ selectLabel }
+							size={ COMPACT_TOGGLE_SIZE }
+							isPlaceholder={ false }
+							selected={ false }
+							onClick={
+								restore
+									? ( event: React.MouseEvent ) =>
+											restore.onRestore( event.detail === KEYBOARD_CLICK_DETAIL )
+									: onSelect
+							}
+							sx={ {
+								gridColumn: `span ${ VIDEO_CELL_SPAN }`,
+								overflow: 'hidden',
+								p: 0,
+								position: 'relative',
+							} }
+						>
+							<VideoPreview
+								previewUrl={ previewUrl }
+								isFetching={ isFetching }
+								isMuted={ Boolean( restore ) }
+							/>
+						</StyledToggleButton>
+					</Tooltip>
+					<Tooltip title={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+						<StyledToggleButton
+							value="upload"
+							aria-label={ UPLOAD_LABEL }
+							size={ COMPACT_TOGGLE_SIZE }
+							isPlaceholder={ false }
+							selected={ false }
+							onClick={ onUpload }
+						>
+							<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+						</StyledToggleButton>
+					</Tooltip>
+					<Tooltip title={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+						<StyledToggleButton
+							value="url"
+							aria-label={ INSERT_URL_LABEL }
+							size={ COMPACT_TOGGLE_SIZE }
+							isPlaceholder={ false }
+							selected={ false }
+							onClick={ onInsertUrl }
+						>
+							<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+						</StyledToggleButton>
+					</Tooltip>
+					{ endCell }
+				</CompactMediaBar>
+			</ControlActions>
+		</Stack>
+	);
+};
 
 type VideoPreviewProps = { previewUrl: string | null; isFetching: boolean; isMuted: boolean };
 

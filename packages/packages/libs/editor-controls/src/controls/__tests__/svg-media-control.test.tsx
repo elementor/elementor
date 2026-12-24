@@ -780,21 +780,51 @@ describe( 'SvgMediaControl', () => {
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 	} );
 
-	it( 'should keep the preview but draw it faint and unpressed in the compact variant when it is muted', () => {
+	it( 'should draw a muted preview faint and unpressed, and restore it on click instead of opening the library', () => {
 		// Arrange.
 		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
 		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const onRestore = jest.fn();
 		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType: createDefaultSvgUnionPropType() };
 
 		// Act.
-		renderControl( <SvgMediaControl controlVariant="compact" isPreviewMuted />, props );
+		renderControl(
+			<SvgMediaControl controlVariant="compact" mutedPreview={ { label: 'Show icon', onRestore } } />,
+			props
+		);
 
 		// Assert.
-		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', DEFAULT_UNION_SVG_URL );
-		const libraryButton = screen.getByRole( 'button', { name: 'Icon Library' } );
+		const restoreButton = screen.getByRole( 'button', { name: 'Show icon' } );
 
-		expect( within( libraryButton ).getByRole( 'presentation' ) ).toHaveStyle( { opacity: '0.4' } );
-		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', DEFAULT_UNION_SVG_URL );
+		expect( within( restoreButton ).getByRole( 'presentation' ) ).toHaveStyle( { opacity: '0.4' } );
+		expect( restoreButton ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.queryByRole( 'button', { name: 'Icon Library' } ) ).not.toBeInTheDocument();
+
+		// Act.
+		fireEvent.click( restoreButton );
+
+		// Assert.
+		expect( onRestore ).toHaveBeenCalledWith( true );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should still open the library from a muted cell when there is no icon to restore', () => {
+		// Arrange.
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const onRestore = jest.fn();
+		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType };
+
+		// Act.
+		renderControl(
+			<SvgMediaControl controlVariant="compact" mutedPreview={ { label: 'Show icon', onRestore } } />,
+			props
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Show icon' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'should preview the inherited placeholder in the compact variant when the union value is unset', () => {

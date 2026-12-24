@@ -9,6 +9,7 @@ import { useBoundProp } from '../bound-prop-context';
 import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
 import { type ControlVariant } from '../utils/types';
+import { type MutedPreview } from './compact-media-bar';
 import { SvgMediaCompactControl } from './svg-media-compact-control';
 import { SvgMediaOverlay } from './svg-media-overlay';
 import { SvgMediaPreview } from './svg-media-preview';
@@ -54,13 +55,13 @@ type SvgMediaControlProps = {
 	// Compact variant only: an optional last segment of the bar, e.g. a "None" choice.
 	endCell?: React.ReactNode;
 	// Compact variant only: the element doesn't show the icon right now (e.g. its part is hidden).
-	isPreviewMuted?: boolean;
+	mutedPreview?: MutedPreview | null;
 };
 
 export const SvgMediaControl = createControl(
-	( { controlVariant, label, endCell, isPreviewMuted }: SvgMediaControlProps ) =>
+	( { controlVariant, label, endCell, mutedPreview }: SvgMediaControlProps ) =>
 		controlVariant === 'compact' ? (
-			<SvgMediaCompactControl endCell={ endCell } isPreviewMuted={ isPreviewMuted } />
+			<SvgMediaCompactControl endCell={ endCell } mutedPreview={ mutedPreview } />
 		) : (
 			<SvgMediaCardControl label={ label } />
 		)

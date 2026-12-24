@@ -7,7 +7,13 @@ import { __ } from '@wordpress/i18n';
 
 import { StyledToggleButton } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
-import { CompactMediaBar, getCompactMediaBarWidth, MUTED_PREVIEW_OPACITY } from './compact-media-bar';
+import {
+	CompactMediaBar,
+	getCompactMediaBarWidth,
+	KEYBOARD_CLICK_DETAIL,
+	MUTED_PREVIEW_OPACITY,
+	type MutedPreview,
+} from './compact-media-bar';
 
 const COMPACT_TOGGLE_SIZE = 'tiny';
 const COMPACT_LOADER_SIZE = 12;
@@ -61,8 +67,8 @@ type ImageSrcCompactProps = {
 	sizeCell: React.ReactNode;
 	// An optional last cell, e.g. a "None" choice that removes the image from the element.
 	endCell?: React.ReactNode;
-	// The element doesn't show this image right now (e.g. its part is hidden): the preview draws faint.
-	isPreviewMuted?: boolean;
+	// The element doesn't show this image right now (e.g. its part is hidden): see `MutedPreview`.
+	mutedPreview?: MutedPreview | null;
 };
 
 // The control actions (dynamic tags) wrap the whole bar so they sit at its end, like on other controls.
@@ -76,52 +82,68 @@ export const ImageSrcCompact = ( {
 	label,
 	sizeCell,
 	endCell,
-	isPreviewMuted = false,
-}: ImageSrcCompactProps ) => (
-	<ControlActions>
-		<CompactMediaBar role="group" aria-label={ label } cells={ getImageBarCells( Boolean( endCell ) ) }>
-			<Tooltip title={ SELECT_IMAGE_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
-				<StyledToggleButton
-					value="select"
-					aria-label={ SELECT_IMAGE_LABEL }
-					size={ COMPACT_TOGGLE_SIZE }
-					isPlaceholder={ false }
-					selected={ false }
-					onClick={ onSelect }
-					sx={ { gridColumn: `span ${ IMAGE_CELL_SPAN }`, overflow: 'hidden', p: 0, position: 'relative' } }
-				>
-					<ImagePreview src={ src } isFetching={ isFetching } isMuted={ isPreviewMuted } />
-				</StyledToggleButton>
-			</Tooltip>
-			<Tooltip title={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
-				<StyledToggleButton
-					value="upload"
-					aria-label={ UPLOAD_LABEL }
-					size={ COMPACT_TOGGLE_SIZE }
-					isPlaceholder={ false }
-					selected={ false }
-					onClick={ onUpload }
-				>
-					<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-				</StyledToggleButton>
-			</Tooltip>
-			<Tooltip title={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
-				<StyledToggleButton
-					value="url"
-					aria-label={ INSERT_URL_LABEL }
-					size={ COMPACT_TOGGLE_SIZE }
-					isPlaceholder={ false }
-					selected={ false }
-					onClick={ onInsertUrl }
-				>
-					<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
-				</StyledToggleButton>
-			</Tooltip>
-			{ sizeCell }
-			{ endCell }
-		</CompactMediaBar>
-	</ControlActions>
-);
+	mutedPreview = null,
+}: ImageSrcCompactProps ) => {
+	// A muted preview of an image restores that image; with nothing to restore the cell still opens the library.
+	const restore = src ? mutedPreview : null;
+	const selectLabel = restore?.label ?? SELECT_IMAGE_LABEL;
+
+	return (
+		<ControlActions>
+			<CompactMediaBar role="group" aria-label={ label } cells={ getImageBarCells( Boolean( endCell ) ) }>
+				<Tooltip title={ selectLabel } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+					<StyledToggleButton
+						value="select"
+						aria-label={ selectLabel }
+						size={ COMPACT_TOGGLE_SIZE }
+						isPlaceholder={ false }
+						selected={ false }
+						onClick={
+							restore
+								? ( event: React.MouseEvent ) =>
+										restore.onRestore( event.detail === KEYBOARD_CLICK_DETAIL )
+								: onSelect
+						}
+						sx={ {
+							gridColumn: `span ${ IMAGE_CELL_SPAN }`,
+							overflow: 'hidden',
+							p: 0,
+							position: 'relative',
+						} }
+					>
+						<ImagePreview src={ src } isFetching={ isFetching } isMuted={ Boolean( restore ) } />
+					</StyledToggleButton>
+				</Tooltip>
+				<Tooltip title={ UPLOAD_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+					<StyledToggleButton
+						value="upload"
+						aria-label={ UPLOAD_LABEL }
+						size={ COMPACT_TOGGLE_SIZE }
+						isPlaceholder={ false }
+						selected={ false }
+						onClick={ onUpload }
+					>
+						<UploadIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+					</StyledToggleButton>
+				</Tooltip>
+				<Tooltip title={ INSERT_URL_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
+					<StyledToggleButton
+						value="url"
+						aria-label={ INSERT_URL_LABEL }
+						size={ COMPACT_TOGGLE_SIZE }
+						isPlaceholder={ false }
+						selected={ false }
+						onClick={ onInsertUrl }
+					>
+						<LinkIcon fontSize={ COMPACT_TOGGLE_SIZE } />
+					</StyledToggleButton>
+				</Tooltip>
+				{ sizeCell }
+				{ endCell }
+			</CompactMediaBar>
+		</ControlActions>
+	);
+};
 
 type ImagePreviewProps = { src: string | null; isFetching: boolean; isMuted: boolean };
 

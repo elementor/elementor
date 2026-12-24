@@ -16,9 +16,18 @@ jest.mock( '../../controls-registry/control', () => ( {
 		props,
 	}: {
 		type: string;
-		props: { headerEnd?: React.ReactNode; endCell?: React.ReactNode; isPreviewMuted?: boolean };
+		props: {
+			headerEnd?: React.ReactNode;
+			endCell?: React.ReactNode;
+			mutedPreview?: { label: string; onRestore: ( isKeyboard: boolean ) => void } | null;
+		};
 	} ) => (
-		<div role="group" aria-label={ type } data-muted={ props.isPreviewMuted ? 'true' : undefined }>
+		<div role="group" aria-label={ type }>
+			{ props.mutedPreview && (
+				<button type="button" onClick={ () => props.mutedPreview?.onRestore( false ) }>
+					{ props.mutedPreview.label }
+				</button>
+			) }
 			{ props.headerEnd }
 			{ props.endCell && <span role="cell">{ props.endCell }</span> }
 		</div>
@@ -80,22 +89,25 @@ describe( '<SettingsControl />', () => {
 		expect( screen.getByRole( 'cell' ) ).toContainElement( screen.getByRole( 'button', { name: 'Hide image' } ) );
 		expect( screen.getAllByRole( 'button' ) ).toHaveLength( 1 );
 		expect( onToggle ).toHaveBeenCalledTimes( 1 );
-		expect( screen.getByRole( 'group' ) ).not.toHaveAttribute( 'data-muted' );
+		expect( screen.queryByRole( 'button', { name: 'Show image' } ) ).not.toBeInTheDocument();
 		expect( control.value.props ).toEqual( { controlVariant: 'compact' } );
 	} );
 
-	it( 'mutes the preview of a compact media control while its part is hidden', () => {
+	it( 'mutes the preview of a compact media control while its part is hidden, and lets it show the part', () => {
 		// Arrange.
+		const onToggle = jest.fn();
 		const control = createControl( 'svg-media', { controlVariant: 'compact' } );
 
 		// Act.
 		renderWithTheme(
-			<SettingsControl control={ control } removable={ { label: 'Icon', isShown: false, onToggle: jest.fn() } } />
+			<SettingsControl control={ control } removable={ { label: 'Icon', isShown: false, onToggle } } />
 		);
+		const [ previewButton, noneCell ] = screen.getAllByRole( 'button', { name: 'Show icon' } );
+		fireEvent.click( previewButton );
 
 		// Assert.
-		expect( screen.getByRole( 'group' ) ).toHaveAttribute( 'data-muted', 'true' );
-		expect( screen.getByRole( 'button', { name: 'Show icon' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( noneCell ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( onToggle ).toHaveBeenCalledWith( false );
 	} );
 
 	it( 'places the button beside a media card', () => {

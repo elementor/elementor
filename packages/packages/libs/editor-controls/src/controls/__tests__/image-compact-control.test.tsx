@@ -246,19 +246,28 @@ describe( 'ImageControl compact variant', () => {
 		expect( buttons[ 4 ] ).toHaveAccessibleName( 'None' );
 	} );
 
-	it( 'should draw the image faint when the preview is muted', () => {
+	it( 'should draw a muted image faint and restore it on click instead of opening the library', () => {
+		// Arrange.
+		const onRestore = jest.fn();
+
 		// Act.
-		renderControl( <ImageControl sizes={ SIZES } label="Image" controlVariant="compact" isPreviewMuted />, {
-			bind: 'image',
-			propType,
-			setValue: jest.fn(),
-			value: createImageValue( 101 ),
-		} );
+		renderControl(
+			<ImageControl
+				sizes={ SIZES }
+				label="Image"
+				controlVariant="compact"
+				mutedPreview={ { label: 'Show image', onRestore } }
+			/>,
+			{ bind: 'image', propType, setValue: jest.fn(), value: createImageValue( 101 ) }
+		);
+		const restoreButton = screen.getByRole( 'button', { name: 'Show image' } );
+		fireEvent.click( restoreButton );
 
 		// Assert.
-		const image = within( screen.getByRole( 'button', { name: 'Select Image' } ) ).getByRole( 'presentation' );
-
-		expect( image ).toHaveStyle( { opacity: '0.4' } );
+		expect( within( restoreButton ).getByRole( 'presentation' ) ).toHaveStyle( { opacity: '0.4' } );
+		expect( screen.queryByRole( 'button', { name: 'Select Image' } ) ).not.toBeInTheDocument();
+		expect( onRestore ).toHaveBeenCalledWith( true );
+		expect( open ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should keep the end cell beside Resolution when a dynamic tag replaces the image cells', () => {

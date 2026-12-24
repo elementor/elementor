@@ -8,7 +8,7 @@ import { ConditionalControlInfotip } from '../components/conditional-control-inf
 import { ConditionalTooltip } from '../components/conditional-tooltip';
 import { StyledToggleButton } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
-import { MUTED_PREVIEW_OPACITY } from './compact-media-bar';
+import { KEYBOARD_CLICK_DETAIL, MUTED_PREVIEW_OPACITY, type MutedPreview } from './compact-media-bar';
 import { SvgMediaPreview } from './svg-media-preview';
 
 export const SVG_MEDIA_COMPACT_GROUP_TEST_ID = 'svg-media-compact-group';
@@ -82,8 +82,8 @@ type SvgMediaCompactProps = {
 	src: string | null;
 	// An optional last segment, e.g. a "None" choice that removes the icon from the element.
 	endCell?: React.ReactNode;
-	// The element doesn't show this icon right now (e.g. its part is hidden): the preview draws faint and unpressed.
-	isPreviewMuted?: boolean;
+	// The element doesn't show this icon right now (e.g. its part is hidden): see `MutedPreview`.
+	mutedPreview?: MutedPreview | null;
 };
 
 export const SvgMediaCompact = ( {
@@ -99,9 +99,12 @@ export const SvgMediaCompact = ( {
 	previewButtonRef,
 	src,
 	endCell,
-	isPreviewMuted = false,
+	mutedPreview = null,
 }: SvgMediaCompactProps ) => {
-	const isPreviewSelected = hasPreview && ! isPreviewMuted;
+	const isPreviewSelected = hasPreview && ! mutedPreview;
+	// A muted preview of an icon restores that icon; with nothing to restore the cell still opens the library.
+	const restore = hasPreview ? mutedPreview : null;
+	const libraryLabel = restore?.label ?? ICON_LIBRARY_TOOLTIP;
 	const uploadToggle = (
 		<StyledToggleButton
 			value="upload"
@@ -145,16 +148,21 @@ export const SvgMediaCompact = ( {
 					</ConditionalTooltip>
 				</CompactSegmentCell>
 				<CompactSegmentCell>
-					<ConditionalTooltip label={ ICON_LIBRARY_TOOLTIP } showTooltip>
+					<ConditionalTooltip label={ libraryLabel } showTooltip>
 						<StyledToggleButton
 							ref={ previewButtonRef }
 							value="library"
-							aria-label={ ICON_LIBRARY_TOOLTIP }
+							aria-label={ libraryLabel }
 							aria-pressed={ isPreviewSelected }
 							size={ COMPACT_TOGGLE_SIZE }
 							isPlaceholder={ false }
 							selected={ isPreviewSelected }
-							onClick={ onOpenIconLibrary }
+							onClick={
+								restore
+									? ( event: React.MouseEvent ) =>
+											restore.onRestore( event.detail === KEYBOARD_CLICK_DETAIL )
+									: onOpenIconLibrary
+							}
 						>
 							<Box
 								role="presentation"
@@ -165,7 +173,7 @@ export const SvgMediaCompact = ( {
 									justifyContent: 'center',
 									// Icon previews render inline; without this they sit on the text baseline, off-center.
 									lineHeight: 0,
-									opacity: hasPreview && isPreviewMuted ? MUTED_PREVIEW_OPACITY : undefined,
+									opacity: restore ? MUTED_PREVIEW_OPACITY : undefined,
 									width: COMPACT_PREVIEW_SIZE,
 									'& > *': {
 										alignItems: 'center',

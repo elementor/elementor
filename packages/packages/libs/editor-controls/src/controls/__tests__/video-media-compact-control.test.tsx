@@ -91,17 +91,26 @@ describe( 'VideoMediaControl compact variant', () => {
 		expect( buttons[ 3 ] ).toHaveAccessibleName( 'None' );
 	} );
 
-	it( 'should draw the preview faint when it is muted', () => {
+	it( 'should draw a muted preview faint and restore it on click instead of opening the library', () => {
+		// Arrange.
+		const onRestore = jest.fn();
+
 		// Act.
-		renderControl( <VideoMediaControl label="Video" controlVariant="compact" isPreviewMuted />, {
-			bind: 'source',
-			propType,
-			setValue: jest.fn(),
-			value: createVideoValue( 102 ),
-		} );
+		renderControl(
+			<VideoMediaControl
+				label="Video"
+				controlVariant="compact"
+				mutedPreview={ { label: 'Show video', onRestore } }
+			/>,
+			{ bind: 'source', propType, setValue: jest.fn(), value: createVideoValue( 102 ) }
+		);
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show video' } ) );
 
 		// Assert.
 		expect( screen.getByLabelText( 'Video preview' ) ).toHaveStyle( { opacity: '0.4' } );
+		expect( screen.queryByRole( 'button', { name: 'Select video' } ) ).not.toBeInTheDocument();
+		expect( onRestore ).toHaveBeenCalledWith( true );
+		expect( open ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should preview the first frame of the selected video', () => {

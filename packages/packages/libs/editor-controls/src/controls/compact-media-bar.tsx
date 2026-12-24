@@ -14,6 +14,18 @@ export const COMPACT_MEDIA_BAR_HEIGHT = 28;
 // the pressed "None" cell stays the only strong state in the bar.
 export const MUTED_PREVIEW_OPACITY = 0.4;
 
+// Set while the element doesn't show its media (e.g. the widget part is hidden). The preview then draws faint and
+// unpressed, and clicking it calls `onRestore` to bring the media back instead of opening the picker; the picker
+// is one more click away, once the media shows again.
+export type MutedPreview = {
+	// The accessible name of the preview cell while muted, e.g. "Show icon".
+	label: string;
+	onRestore: ( isKeyboard: boolean ) => void;
+};
+
+// A click from the keyboard (Enter / Space) has no pointer detail.
+export const KEYBOARD_CLICK_DETAIL = 0;
+
 export function getCompactMediaBarWidth( cells: number ): string {
 	return `calc((100% - ${ ROW_GAP }px) * ${ cells } / ${ CELLS_PER_ROW })`;
 }

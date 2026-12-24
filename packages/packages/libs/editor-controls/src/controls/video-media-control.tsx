@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
 import { type ControlVariant } from '../utils/types';
+import { type MutedPreview } from './compact-media-bar';
 import { MediaSelectActions } from './media-select-actions';
 import { TILES_GRADIENT_FORMULA } from './svg-media-control';
 import { useVideoMediaActions } from './use-video-media-actions';
@@ -18,21 +19,21 @@ type VideoMediaControlProps = {
 	// Compact variant only: an optional last cell of the bar, e.g. a "None" choice.
 	endCell?: React.ReactNode;
 	// Compact variant only: the element doesn't show the video right now (e.g. its part is hidden).
-	isPreviewMuted?: boolean;
+	mutedPreview?: MutedPreview | null;
 };
 
 export const VideoMediaControl = createControl(
-	( { label = __( 'Video', 'elementor' ), controlVariant, endCell, isPreviewMuted }: VideoMediaControlProps ) =>
+	( { label = __( 'Video', 'elementor' ), controlVariant, endCell, mutedPreview }: VideoMediaControlProps ) =>
 		controlVariant === 'compact' ? (
-			<VideoMediaCompactControl label={ label } endCell={ endCell } isPreviewMuted={ isPreviewMuted } />
+			<VideoMediaCompactControl label={ label } endCell={ endCell } mutedPreview={ mutedPreview } />
 		) : (
 			<VideoMediaCardControl label={ label } />
 		)
 );
 
-type VideoMediaCompactControlProps = { label: string; endCell?: React.ReactNode; isPreviewMuted?: boolean };
+type VideoMediaCompactControlProps = { label: string; endCell?: React.ReactNode; mutedPreview?: MutedPreview | null };
 
-const VideoMediaCompactControl = ( { label, endCell, isPreviewMuted }: VideoMediaCompactControlProps ) => {
+const VideoMediaCompactControl = ( { label, endCell, mutedPreview }: VideoMediaCompactControlProps ) => {
 	const { previewUrl, isFetching, onSelect, onUpload, onInsertUrl } = useVideoMediaActions();
 
 	return (
@@ -44,7 +45,7 @@ const VideoMediaCompactControl = ( { label, endCell, isPreviewMuted }: VideoMedi
 			onUpload={ onUpload }
 			onInsertUrl={ onInsertUrl }
 			endCell={ endCell }
-			isPreviewMuted={ isPreviewMuted }
+			mutedPreview={ mutedPreview }
 		/>
 	);
 };

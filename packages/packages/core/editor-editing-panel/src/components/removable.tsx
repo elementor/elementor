@@ -35,7 +35,7 @@ export function hasNoneCell( control: Control | ElementControl ): boolean {
 
 export function RemovableButton( { label, isShown, onToggle, shouldTakeFocus = false, onFocusTaken }: Removable ) {
 	const buttonRef = useTakeFocus< HTMLButtonElement >( shouldTakeFocus, onFocusTaken );
-	const actionLabel = getActionLabel( isShown, label.toLowerCase() );
+	const actionLabel = getRemovableActionLabel( isShown, label.toLowerCase() );
 	const Icon = isShown ? MinusIcon : PlusIcon;
 
 	return (
@@ -60,7 +60,7 @@ export function RemovableButton( { label, isShown, onToggle, shouldTakeFocus = f
 // The "None" choice of a compact media bar: pressed while the part is hidden, and toggles the part either way.
 export function RemovableCell( { label, isShown, onToggle, shouldTakeFocus = false, onFocusTaken }: Removable ) {
 	const buttonRef = useTakeFocus< HTMLButtonElement >( shouldTakeFocus, onFocusTaken );
-	const actionLabel = getActionLabel( isShown, label.toLowerCase() );
+	const actionLabel = getRemovableActionLabel( isShown, label.toLowerCase() );
 
 	return (
 		<Tooltip title={ actionLabel } placement={ CELL_TOOLTIP_PLACEMENT } disableFocusListener>
@@ -119,7 +119,7 @@ function useTakeFocus< T extends HTMLElement >( shouldTakeFocus: boolean, onFocu
 	return ref;
 }
 
-function getActionLabel( isShown: boolean, label: string ): string {
+export function getRemovableActionLabel( isShown: boolean, label: string ): string {
 	if ( isShown ) {
 		/* translators: %s: Name of the widget part, e.g. "icon". */
 		return sprintf( __( 'Hide %s', 'elementor' ), label );

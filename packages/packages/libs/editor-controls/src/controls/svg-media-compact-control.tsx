@@ -4,6 +4,7 @@ import { iconPropTypeUtil, svgSrcPropTypeUtil } from '@elementor/editor-props';
 import { useWpMediaAttachment } from '@elementor/wp-media';
 
 import { useBoundProp } from '../bound-prop-context';
+import { type MutedPreview } from './compact-media-bar';
 import { SvgMediaCompact } from './svg-media-compact';
 import {
 	SvgMediaControlShell,
@@ -15,12 +16,12 @@ import {
 type SvgMediaCompactControlProps = {
 	// An optional last segment of the bar, e.g. a "None" choice.
 	endCell?: React.ReactNode;
-	// The element doesn't show the icon right now (e.g. its part is hidden): the preview draws faint.
-	isPreviewMuted?: boolean;
+	// The element doesn't show the icon right now (e.g. its part is hidden): see `MutedPreview`.
+	mutedPreview?: MutedPreview | null;
 };
 
 // The icon segment previews the user's pick, otherwise the inherited placeholder (the default), otherwise a plus icon.
-export const SvgMediaCompactControl = ( { endCell, isPreviewMuted }: SvgMediaCompactControlProps ) => {
+export const SvgMediaCompactControl = ( { endCell, mutedPreview }: SvgMediaCompactControlProps ) => {
 	const { value: svgValue, placeholder: svgPlaceholder } = useBoundProp( svgSrcPropTypeUtil );
 	const { value: iconValue, placeholder: iconPlaceholder } = useBoundProp( iconPropTypeUtil );
 	const previewButtonRef = useRef< HTMLButtonElement >( null );
@@ -59,7 +60,7 @@ export const SvgMediaCompactControl = ( { endCell, isPreviewMuted }: SvgMediaCom
 				infotipTitle={ UNFILTERED_UPLOAD_INFOTIP_TITLE }
 				infotipDescription={ <UnfilteredUploadInfotipDescription /> }
 				endCell={ endCell }
-				isPreviewMuted={ isPreviewMuted }
+				mutedPreview={ mutedPreview }
 			/>
 		</SvgMediaControlShell>
 	);

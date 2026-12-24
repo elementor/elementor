@@ -10,6 +10,7 @@ import { ControlLabel } from '../components/control-label';
 import { ControlPopoverAnchorProvider } from '../control-popover-anchor';
 import { useControlReplacement } from '../control-replacements';
 import { createControl } from '../create-control';
+import { type MutedPreview } from './compact-media-bar';
 import {
 	getImageBarCells,
 	ImageCompactDynamicRow,
@@ -29,8 +30,8 @@ type ImageCompactControlProps = {
 	sizes: ImageSizeOption[];
 	mediaTypes: MediaType[];
 	endCell?: React.ReactNode;
-	// The element doesn't show the image right now (e.g. its part is hidden): the preview draws faint.
-	isPreviewMuted?: boolean;
+	// The element doesn't show the image right now (e.g. its part is hidden): see `MutedPreview`.
+	mutedPreview?: MutedPreview | null;
 };
 
 // One row: the label, then a bar with the image (opens the media library), Upload, Insert URL and Resolution,
@@ -42,7 +43,7 @@ export const ImageCompactControl = ( {
 	sizes,
 	mediaTypes,
 	endCell,
-	isPreviewMuted,
+	mutedPreview,
 }: ImageCompactControlProps ) => {
 	const rowRef = useRef< HTMLDivElement >( null );
 
@@ -55,7 +56,7 @@ export const ImageCompactControl = ( {
 					mediaTypes={ mediaTypes }
 					sizes={ sizes }
 					endCell={ endCell }
-					isPreviewMuted={ isPreviewMuted }
+					mutedPreview={ mutedPreview }
 					rowRef={ rowRef }
 				/>
 			</PropKeyProvider>
@@ -68,7 +69,7 @@ type ImageSrcCompactProps = {
 	mediaTypes: MediaType[];
 	sizes: ImageSizeOption[];
 	endCell?: React.ReactNode;
-	isPreviewMuted?: boolean;
+	mutedPreview?: MutedPreview | null;
 };
 
 type ImageSrcCompactSlotProps = ImageSrcCompactProps & {
@@ -80,7 +81,7 @@ const ImageSrcCompactSlot = ( {
 	mediaTypes,
 	sizes,
 	endCell,
-	isPreviewMuted,
+	mutedPreview,
 	rowRef,
 }: ImageSrcCompactSlotProps ) => {
 	// Only `isReplaced` is read here; `ImageSrcCompactControl` renders the replacement itself.
@@ -96,7 +97,7 @@ const ImageSrcCompactSlot = ( {
 				mediaTypes={ mediaTypes }
 				sizes={ sizes }
 				endCell={ endCell }
-				isPreviewMuted={ isPreviewMuted }
+				mutedPreview={ mutedPreview }
 			/>
 		);
 	}
@@ -111,7 +112,7 @@ const ImageSrcCompactSlot = ( {
 					label={ label }
 					mediaTypes={ mediaTypes }
 					sizes={ null }
-					isPreviewMuted={ isPreviewMuted }
+					mutedPreview={ mutedPreview }
 				/>
 			</ControlPopoverAnchorProvider>
 			<ImageSizeCompactGroup role="group" aria-label={ label } cells={ sideCells }>
@@ -130,7 +131,7 @@ const ImageSrcCompactControl = createControl(
 		mediaTypes,
 		sizes,
 		endCell,
-		isPreviewMuted,
+		mutedPreview,
 	}: Omit< ImageSrcCompactProps, 'sizes' > & { sizes: ImageSizeOption[] | null } ) => {
 		const { src, isFetching, onSelect, onUpload, onInsertUrl } = useImageMediaActions( { mediaTypes } );
 		const { value, placeholder } = useBoundProp();
@@ -145,7 +146,7 @@ const ImageSrcCompactControl = createControl(
 				onInsertUrl={ onInsertUrl }
 				sizeCell={ sizes && <ImageSizeCell sizes={ sizes } srcValue={ value ?? placeholder ?? null } /> }
 				endCell={ sizes && endCell }
-				isPreviewMuted={ isPreviewMuted }
+				mutedPreview={ mutedPreview }
 			/>
 		);
 	}
