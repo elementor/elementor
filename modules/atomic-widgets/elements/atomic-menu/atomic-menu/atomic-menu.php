@@ -294,11 +294,29 @@ class Atomic_Menu extends Atomic_Element_Base {
 		return $options;
 	}
 
+	public static function get_collapse_scope( string $key ): string {
+		return ".e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)";
+	}
+
+	public static function get_collapse_media_condition( ?int $max_width ): string {
+		return null === $max_width
+			? '@media(scripting:enabled)'
+			: "@media(scripting:enabled) and (max-width:{$max_width}px)";
+	}
+
 	/**
 	 * CSS that collapses the items behind the toggle, one block per breakpoint the site has.
 	 * Lives in a stylesheet (not in the element's atomic styles) because the breakpoint is a setting of
 	 * the menu, not a style of it, and the widths are the site's own.
-	 * The items' layout defaults sit in `:where()` so anything the author sets on the items overrides them.
+	 * The items' width, flex-basis and max-width defaults (and the in-flow stack direction on the menu)
+	 * sit in `:where()` so anything the author sets overrides them;
+	 * the collapsed column direction lives on `Atomic_Menu_Items::define_base_styles()` per breakpoint so
+	 * it beats base-level desktop `flex-direction` while letting breakpoint-level author overrides win.
+	 * The panel defaults (an opaque background, so the page under an overlay never shows through, a dark text color, so
+	 * the items stay readable on it whatever the theme's link color is, and room under the toggle) need to outrank theme
+	 * `ul` and `a` rules and the `.e-con` margin, which a zero-specificity default never would, so they match `ul` plus the
+	 * items' class: one step above those rules whatever the stylesheet order, and still one step below the items' base,
+	 * local and class styles, which all render as `.elementor .class`.
 	 */
 	public static function get_collapse_css(): string {
 		$menu = '.e-menu[data-e-collapse]';
@@ -312,24 +330,20 @@ class Atomic_Menu extends Atomic_Element_Base {
 			".e-menu:not([data-e-open=\"true\"]) > {$toggle} .e-menu-toggle-open-base{display:none}",
 		];
 
-		$conditions = [];
-
 		foreach ( self::get_collapse_widths() as $key => $max_width ) {
-			$conditions[ $key ] = null === $max_width
-				? '@media(scripting:enabled)'
-				: "@media(scripting:enabled) and (max-width:{$max_width}px)";
-		}
-
-		foreach ( $conditions as $key => $condition ) {
-			$scope = ".e-menu[data-e-collapse=\"{$key}\"]:has(> {$toggle})";
+			$condition = self::get_collapse_media_condition( $max_width );
+			$scope = self::get_collapse_scope( $key );
 
 			$css[] = "{$condition}{"
 				. "{$scope}{flex-wrap:wrap;position:relative}"
+				. ":where({$scope}[data-e-collapsed-position=\"in-flow\"]){flex-direction:column;align-items:flex-start}"
 				. "{$scope} > {$toggle}{display:flex;order:-1;flex:0 0 auto;width:auto;align-items:center;justify-content:center}"
 				. "{$scope} > {$items}{display:none}"
-				. ":where({$scope} > {$items}){flex-direction:column;flex-basis:100%;width:100%}"
+				. ":where({$scope} > {$items}){flex-basis:auto;max-width:100vw}"
+				. ":where({$scope}) > ul{$items}{background-color:#ffffff;margin-block-start:16px}"
+				. ":where({$scope}) > ul{$items},:where({$scope}) > ul{$items} :is(a,span){color:#1a1a1a}"
 				. "{$scope}[data-e-open=\"true\"] > {$items}{display:flex}"
-				. "{$scope}[data-e-collapsed-position=\"overlay\"] > {$items}{position:absolute;top:100%;inset-inline-start:0;z-index:10;max-height:calc(100dvh - var(--e-menu-items-top,0px));overflow-y:auto;overscroll-behavior:contain}"
+				. "{$scope}[data-e-collapsed-position=\"overlay\"] > {$items}{position:absolute;top:100%;inset-inline-start:0;z-index:10;max-height:calc(100dvh - var(--e-menu-items-top,0px) - 16px);overflow-y:auto;overscroll-behavior:contain}"
 				. '}';
 		}
 
@@ -559,7 +573,7 @@ class Atomic_Menu extends Atomic_Element_Base {
 
 	public function register_frontend_handlers() {
 		$assets_url = ELEMENTOR_ASSETS_URL;
-		$min_suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix( true );
 
 		foreach ( [ 'menu-handler', 'menu-preview-handler' ] as $handle ) {
 			wp_register_script(

@@ -234,7 +234,13 @@ abstract class Module extends Base_Object {
 		$url = $this->get_assets_base_url() . $relative_url . $file_name;
 
 		if ( 'default' === $add_min_suffix ) {
-			$add_min_suffix = ! $is_test_mode;
+			$use_unminified = $is_test_mode;
+
+			if ( $use_unminified && 'js' === $file_extension && ELEMENTOR_URL === $this->get_assets_base_url() ) {
+				$use_unminified = Utils::has_unminified_js_assets();
+			}
+
+			$add_min_suffix = ! $use_unminified;
 		}
 
 		if ( $add_min_suffix ) {
