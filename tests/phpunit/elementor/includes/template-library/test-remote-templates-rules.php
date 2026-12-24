@@ -39,6 +39,34 @@ class Elementor_Test_Remote_Templates_Rules extends Elementor_Test_Base {
 		$this->assertTrue( Remote_Templates_Rules::is_hidden( [ 'type' => 'block', 'subtype' => 'Link in Bio' ] ) );
 	}
 
+	public function test_filter_hidden__resolves_the_hidden_terms_filter_once() {
+		$calls = 0;
+
+		add_filter( 'elementor/template-library/remote/hidden_terms', function ( $terms ) use ( &$calls ) {
+			$calls++;
+
+			return $terms;
+		} );
+
+		$templates = [
+			$this->template( 1, ConnectModule::ACCESS_TIER_FREE, 'hero' ),
+			$this->template( 2, ConnectModule::ACCESS_TIER_FREE, 'Link in Bio' ),
+			$this->template( 3, ConnectModule::ACCESS_TIER_FREE, 'about' ),
+		];
+
+		$this->assertSame( [ 1, 3 ], array_column( Remote_Templates_Rules::filter_hidden( $templates ), 'template_id' ) );
+		$this->assertSame( 1, $calls );
+
+		$calls = 0;
+
+		Remote_Templates_Rules::filter_types_data( [
+			'block' => [ 'categories' => [ 'about', 'Link in Bio', 'hero' ] ],
+			'popup' => [ 'categories' => [ 'classic', 'fly-in' ] ],
+		] );
+
+		$this->assertSame( 1, $calls );
+	}
+
 	public function test_hidden_terms__can_be_cleared_with_a_filter() {
 		add_filter( 'elementor/template-library/remote/hidden_terms', '__return_empty_array' );
 

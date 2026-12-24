@@ -56,12 +56,16 @@ class Remote_Templates_Rules {
 	/**
 	 * Whether a template (prepared or raw remote data) should be hidden.
 	 *
-	 * @param array $template Template data with optional `type` and `subtype` keys.
+	 * @param array         $template     Template data with optional `type` and `subtype` keys.
+	 * @param string[]|null $hidden_terms Optional. Normalized hidden terms from `get_hidden_terms()`,
+	 *                                    to resolve the filter once when checking many templates.
 	 *
 	 * @return bool
 	 */
-	public static function is_hidden( array $template ): bool {
-		$hidden_terms = self::get_hidden_terms();
+	public static function is_hidden( array $template, ?array $hidden_terms = null ): bool {
+		if ( null === $hidden_terms ) {
+			$hidden_terms = self::get_hidden_terms();
+		}
 
 		if ( empty( $hidden_terms ) ) {
 			return false;
@@ -88,10 +92,11 @@ class Remote_Templates_Rules {
 	 * @return array[]
 	 */
 	public static function filter_hidden( array $templates ): array {
+		$hidden_terms = self::get_hidden_terms();
 		$visible = [];
 
 		foreach ( $templates as $template ) {
-			if ( is_array( $template ) && self::is_hidden( $template ) ) {
+			if ( is_array( $template ) && self::is_hidden( $template, $hidden_terms ) ) {
 				continue;
 			}
 
@@ -162,16 +167,17 @@ class Remote_Templates_Rules {
 	 * @return array
 	 */
 	public static function filter_types_data( array $types_data ): array {
+		$hidden_terms = self::get_hidden_terms();
 		$filtered = [];
 
 		foreach ( $types_data as $type => $type_data ) {
-			if ( self::is_hidden( [ 'type' => $type ] ) ) {
+			if ( self::is_hidden( [ 'type' => $type ], $hidden_terms ) ) {
 				continue;
 			}
 
 			if ( is_array( $type_data ) && ! empty( $type_data['categories'] ) && is_array( $type_data['categories'] ) ) {
-				$type_data['categories'] = array_values( array_filter( $type_data['categories'], function ( $category ) {
-					return ! self::is_hidden( [ 'subtype' => $category ] );
+				$type_data['categories'] = array_values( array_filter( $type_data['categories'], function ( $category ) use ( $hidden_terms ) {
+					return ! self::is_hidden( [ 'subtype' => $category ], $hidden_terms );
 				} ) );
 			}
 
