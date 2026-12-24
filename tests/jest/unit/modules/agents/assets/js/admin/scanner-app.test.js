@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { ScannerApp } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-app';
 import {
+	FIX_WITH_INFO,
 	FIX_WITH_TOGGLE,
 	HTTP_TOO_MANY_REQUESTS,
 	PRIORITY_REQUIRED,
@@ -11,6 +12,7 @@ import {
 	SCORE_TIER_LOW,
 	SCORE_TIER_MID,
 	SCANNER_MOTION,
+	STAGE_COMMERCE,
 	STAGE_REACH,
 } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-constants';
 import { getMockScanResult, getProgressScanGateDurationMs } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-mock-data';
@@ -29,7 +31,13 @@ jest.mock( 'elementor/modules/agents/assets/js/admin/api', () => ( {
 	undoCheckFix: jest.fn(),
 } ) );
 
+jest.mock( 'elementor/modules/agents/assets/js/admin/scanner/open-angie', () => ( {
+	deliverPendingAngiePrompt: jest.fn(),
+	openAngieWithPrompt: jest.fn(),
+} ) );
+
 import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from 'elementor/modules/agents/assets/js/admin/api';
+import { openAngieWithPrompt } from 'elementor/modules/agents/assets/js/admin/scanner/open-angie';
 
 const HTTP_UNPROCESSABLE_ENTITY = 422;
 const SITE_DOMAIN = 'example.com';
@@ -196,7 +204,7 @@ describe( 'Agent Ready scanner', () => {
 		expect( screen.getByRole( 'button', { name: 'Turn settings on' } ) ).toBeTruthy();
 		expect( screen.getByRole( 'button', { name: 'Rescan' } ).textContent ).toBe( '' );
 		expect( screen.getByRole( 'link', { name: /Open agent readiness settings/ } ).getAttribute( 'href' ) ).toBe( AGENT_ACCESS_URL );
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 		expect( screen.queryByText( /\+\d+\s*pts/ ) ).toBeNull();
 	} );
 
@@ -213,7 +221,7 @@ describe( 'Agent Ready scanner', () => {
 		// Assert
 		expect( screen.getAllByText( 'Check' ) ).toHaveLength( 1 );
 		expect( screen.getAllByText( 'Actions' ) ).toHaveLength( 1 );
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 		expect( screen.getByText( 'Agents can\'t find a path into your site' ) ).toBeTruthy();
 		expect( screen.queryByText( 'Agents can\'t read clean versions of your pages' ) ).toBeNull();
 		expect( screen.getByRole( 'button', { name: 'Hide failed checks' } ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
@@ -331,31 +339,43 @@ describe( 'Agent Ready scanner', () => {
 		expect( row.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
 	} );
 
-	it( 'opens the install dialog from Fix with Angie when Angie is not active', async () => {
+	it( 'attempts openAngieWithPrompt from Fix with AI and logs an error when AI is unavailable', async () => {
 		// Arrange
+		const openError = new Error( 'Angie unavailable' );
+		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		openAngieWithPrompt.mockRejectedValueOnce( openError );
 		await runFirstScan();
 		showFixChecks();
 
 		// Act
-		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with Angie' } ) );
+		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with AI' } ) );
+		await flushPendingSave();
 
 		// Assert
 		expect( applyCheckFix ).not.toHaveBeenCalled();
-		expect( screen.getByRole( 'heading', { name: 'Prepare your site for agents (with Angie)' } ) ).toBeTruthy();
-		expect( screen.getByRole( 'button', { name: 'Install Angie & fix issue' } ).hasAttribute( 'disabled' ) ).toBe( true );
+		expect( openAngieWithPrompt ).toHaveBeenCalledWith( 'Add your opening hours to your site\'s structured data.' );
+		expect( consoleErrorSpy ).toHaveBeenCalledWith( 'Opening AI failed:', openError );
+
+		consoleErrorSpy.mockRestore();
 	} );
 
-	it( 'offers to activate Angie when it is installed but inactive', async () => {
+	it( 'delegates Fix with AI to the setup sidebar when maybeShowSetupSidebar handles it', async () => {
 		// Arrange
-		await runFirstScan( { isAngieInstalled: true } );
+		const maybeShowSetupSidebar = jest.fn().mockReturnValue( true );
+		const originalSetup = window.elementorAdminAngieSetup;
+		window.elementorAdminAngieSetup = { maybeShowSetupSidebar };
+		openAngieWithPrompt.mockClear();
+		await runFirstScan();
 		showFixChecks();
 
 		// Act
-		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with Angie' } ) );
+		fireEvent.click( within( getRowByTitle( 'Agents can\'t tell when you\'re open' ) ).getByRole( 'button', { name: 'Fix with AI' } ) );
 
 		// Assert
-		expect( screen.getByRole( 'button', { name: 'Activate Angie & fix issue' } ) ).toBeTruthy();
-		expect( screen.queryByRole( 'button', { name: 'Install Angie & fix issue' } ) ).toBeNull();
+		expect( maybeShowSetupSidebar ).toHaveBeenCalledWith( expect.any( Function ) );
+		expect( openAngieWithPrompt ).not.toHaveBeenCalled();
+
+		window.elementorAdminAngieSetup = originalSetup;
 	} );
 
 	it( 'opens How to fix from Copy prompt and copies that prompt', async () => {
@@ -406,6 +426,84 @@ describe( 'Agent Ready scanner', () => {
 	};
 
 	const getScanWithWebmcpCheck = () => getScanWithToggleCheck( 'webmcp-support', 'WebMCP support' );
+
+	it( 'offers the Commerce filter only when the scan has commerce findings', async () => {
+		// Arrange
+		const scan = getScanWithToggleCheck( 'pricing-info', 'Product pricing info' );
+		runSiteScan.mockResolvedValue( {
+			...scan,
+			checks: scan.checks.map( ( check ) => ( 'pricing-info' === check.id ? { ...check, stage: STAGE_COMMERCE } : check ) ),
+		} );
+
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
+	} );
+
+	it( 'does not count an informational commerce row as a failed check', async () => {
+		// Arrange
+		const scan = getMockScanResult();
+		runSiteScan.mockResolvedValue( {
+			...scan,
+			checks: [
+				...scan.checks,
+				{
+					id: 'ap2-support',
+					title: 'Agent Payments Protocol (AP2)',
+					points: 0,
+					priority: null,
+					status: 'neutral',
+					stage: STAGE_COMMERCE,
+					evidence: '',
+					explanation: { whatItMeans: '', howToFix: 'No action needed.' },
+					fixWith: FIX_WITH_INFO,
+					fixPrompt: '',
+					resolvedByActivation: false,
+				},
+			],
+		} );
+
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByRole( 'button', { name: 'Commerce' } ) ).toBeTruthy();
+	} );
+
+	it( 'shows the Commerce stage only on a store', async () => {
+		// Act
+		await runFirstScan( { isStore: true } );
+
+		// Assert
+		expect( screen.getByText( 'Coming soon' ) ).toBeTruthy();
+	} );
+
+	it( 'hides the Commerce stage when the site is not a store', async () => {
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'hides the Commerce stage from the first-run preview when the site is not a store', () => {
+		// Act
+		renderScanner();
+
+		// Assert
+		expect( screen.queryByText( 'Coming soon' ) ).toBeNull();
+	} );
+
+	it( 'hides the Commerce filter when the scan has no commerce findings', async () => {
+		// Act
+		await runFirstScan();
+
+		// Assert
+		expect( screen.queryByRole( 'button', { name: 'Commerce' } ) ).toBeNull();
+	} );
 
 	it( 'shows Undo and Rescan instead of Create for me when WebMCP support is on but the scan still reports it as failing', async () => {
 		// Arrange
@@ -474,7 +572,7 @@ describe( 'Agent Ready scanner', () => {
 		await runFirstScan( { browserToolsConfig } );
 
 		// Assert
-		expect( screen.getByText( '8 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '8 failed checks to be fixed. Activating agent access settings fixes 2 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps checks whose module is already enabled in the failing list but out of the activation fix count', async () => {
@@ -488,7 +586,7 @@ describe( 'Agent Ready scanner', () => {
 		showFixChecks();
 
 		// Assert
-		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 1 of them, the others require Angie or a manual fix.' ) ).toBeTruthy();
+		expect( screen.getByText( '7 failed checks to be fixed. Activating agent access settings fixes 1 of them, the others require AI or a manual fix.' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps the check listed with Undo and Rescan and the scan score when Create for me is clicked', async () => {

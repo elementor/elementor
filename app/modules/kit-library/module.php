@@ -60,6 +60,7 @@ class Module extends BaseModule {
 			'access_tier' => ConnectModule::ACCESS_TIER_FREE,
 			'plan_type' => ConnectModule::ACCESS_TIER_FREE,
 			'app_url' => Plugin::$instance->app->get_base_url() . '#/' . $this->get_name(),
+			'kit_import_nonce' => wp_create_nonce( 'kit-library-import' ),
 			'urls' => [
 				'createNewPage' => Plugin::$instance->documents->get_create_new_post_url(),
 			],
@@ -127,13 +128,14 @@ class Module extends BaseModule {
 				wp_die( esc_html__( 'Not Authorized', 'elementor' ), esc_html__( 'Error', 'elementor' ), 403 );
 			}
 
-			$suffix = ( ElementorUtils::is_script_debug() || ElementorUtils::is_elementor_tests() ) ? '' : '.min';
+			$lib_suffix = ( ElementorUtils::is_script_debug() || ElementorUtils::is_elementor_tests() ) ? '' : '.min';
+			$js_suffix = ElementorUtils::get_js_min_suffix( true );
 
 			show_admin_bar( false );
 
 			wp_enqueue_script(
 				'dom-to-image',
-				ELEMENTOR_ASSETS_URL . "/lib/dom-to-image/js/dom-to-image{$suffix}.js",
+				ELEMENTOR_ASSETS_URL . "/lib/dom-to-image/js/dom-to-image{$lib_suffix}.js",
 				[],
 				'2.6.0',
 				true
@@ -141,7 +143,7 @@ class Module extends BaseModule {
 
 			wp_enqueue_script(
 				'html2canvas',
-				ELEMENTOR_ASSETS_URL . "/lib/html2canvas/js/html2canvas{$suffix}.js",
+				ELEMENTOR_ASSETS_URL . "/lib/html2canvas/js/html2canvas{$lib_suffix}.js",
 				[],
 				'1.4.1',
 				true
@@ -149,7 +151,7 @@ class Module extends BaseModule {
 
 			wp_enqueue_script(
 				'cloud-library-screenshot',
-				ELEMENTOR_ASSETS_URL . "/js/cloud-library-screenshot{$suffix}.js",
+				ELEMENTOR_ASSETS_URL . "/js/cloud-library-screenshot{$js_suffix}.js",
 				[ 'dom-to-image', 'html2canvas', 'elementor-common', 'elementor-common-modules' ],
 				ELEMENTOR_VERSION,
 				true

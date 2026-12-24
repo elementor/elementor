@@ -11,14 +11,14 @@ describe( 'variables manager header location', () => {
 
 	it( 'should render injected items', () => {
 		// Arrange.
-		const TestAction = () => <button type="button">Angie</button>;
+		const TestAction = () => <button type="button">AI</button>;
 		injectIntoVariablesManagerHeader( { id: 'test-action', component: TestAction } );
 
 		// Act.
 		render( <VariablesManagerHeaderSlot /> );
 
 		// Assert.
-		expect( screen.getByRole( 'button', { name: 'Angie' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'AI' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render nothing when nothing is injected', () => {

@@ -814,4 +814,16 @@ class Test_Validation extends Elementor_Test_Base {
 			grant_super_admin( get_current_user_id() );
 		}
 	}
+
+	public function test_is_valid_interaction_item__does_not_fail_on_a_config_without_a_value() {
+		// Arrange.
+		$item = $this->create_prop_type_interaction();
+		$item['value']['animation']['value']['config'] = [ '$$type' => 'animation-config' ];
+
+		// Act.
+		$is_valid = $this->validation()->is_valid_interaction_item( $item );
+
+		// Assert.
+		$this->assertTrue( $is_valid );
+	}
 }

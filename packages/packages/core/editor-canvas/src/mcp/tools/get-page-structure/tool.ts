@@ -1,9 +1,12 @@
 import { getCurrentDocument } from '@elementor/editor-documents';
+import { getCurrentDocumentContainer } from '@elementor/editor-elements';
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
 import { type HttpResponse, httpService } from '@elementor/http-client';
 import { z } from '@elementor/schema';
 
 import { getMcpErrorMessage } from '../../utils/get-mcp-error-message';
+import { serializeDocumentElements } from '../../utils/serialize-document-elements';
+import { unwrapMcpProxyResponse } from '../../utils/unwrap-mcp-proxy-response';
 
 const MCP_PROXY_URL = 'elementor/v1/mcp-proxy';
 
@@ -46,11 +49,14 @@ export const initGetPageStructureTool = ( reg: MCPRegistryEntry ) => {
 				),
 		},
 		handler: async ( { postId, elementId, includeContent } ) => {
-			const resolvedPostId = postId ?? getCurrentDocument()?.id;
+			const currentPostId = getCurrentDocument()?.id;
+			const resolvedPostId = postId ?? currentPostId;
 
 			if ( ! resolvedPostId ) {
 				throw new Error( 'No post ID provided and no active document found.' );
 			}
+
+			const documentContainer = resolvedPostId === currentPostId ? getCurrentDocumentContainer() : null;
 
 			try {
 				const { data } = await httpService().post< HttpResponse< GetPageStructureResponse > >( MCP_PROXY_URL, {
@@ -59,11 +65,16 @@ export const initGetPageStructureTool = ( reg: MCPRegistryEntry ) => {
 						post_id: resolvedPostId,
 						...( elementId ? { element_id: elementId } : {} ),
 						...( includeContent ? { include_content: true } : {} ),
+						...( documentContainer
+							? { document_elements: serializeDocumentElements( documentContainer ) }
+							: {} ),
 					},
 				} );
 
+				const payload = unwrapMcpProxyResponse( data, 'get-page-structure' );
+
 				return {
-					elements: data.data.elements,
+					elements: payload.elements,
 				};
 			} catch ( error ) {
 				throw new Error( getMcpErrorMessage( error, 'get-page-structure' ) );

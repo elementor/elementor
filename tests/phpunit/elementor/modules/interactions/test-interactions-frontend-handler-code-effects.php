@@ -47,7 +47,6 @@ class Test_Interactions_Frontend_Handler_Code_Effects extends TestCase {
 
 	private function printed_interactions(): array {
 		$output = $this->printed_output();
-
 		preg_match(
 			'/<script[^>]*id="' . preg_quote( Module::SCRIPT_ID_INTERACTIONS_DATA, '/' ) . '"[^>]*>(.*?)<\/script>/s',
 			$output,

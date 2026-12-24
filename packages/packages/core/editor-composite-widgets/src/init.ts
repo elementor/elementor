@@ -2,6 +2,7 @@ import { registerMyWidgetsSection } from '@elementor/editor-elements-panel';
 import { __registerSlice as registerSlice } from '@elementor/store';
 import { __ } from '@wordpress/i18n';
 
+import { initPartSelectionGuard } from './closed-structure/part-selection-guard';
 import { initStructureGuards } from './closed-structure/structure-guards';
 import { initWidgetGeneral } from './general/init-widget-general';
 import { initHandle } from './handle/init-handle';
@@ -13,6 +14,7 @@ import { MY_ELEMENTS_SECTION_ID } from './panel/consts';
 import { initElementTiles } from './panel/init-element-tiles';
 import { loadCompositeWidgetsFromConfig } from './store/load-composite-widgets';
 import { slice } from './store/store';
+import { initWidgetStructureLock } from './structure-lock/init-widget-structure-lock';
 import { initWidgetStyle } from './style/init-widget-style';
 import { initExpandWidgetOnDrop } from './sync/expand-widget-on-drop';
 import { initWidgetSettings } from './widget-settings/init-widget-settings';
@@ -24,6 +26,8 @@ export function init() {
 
 	initExpandWidgetOnDrop();
 	initStructureGuards();
+	initWidgetStructureLock();
+	initPartSelectionGuard();
 	initWidgetGeneral();
 	initWidgetHeader();
 	initWidgetStyle();

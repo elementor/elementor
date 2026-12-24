@@ -8,6 +8,7 @@ import {
 } from '../boot-angie-sdk';
 import { resetHelpCenterAbilityForTests } from '../help-center-ability';
 import { init } from '../init';
+import { getEditorInitialPrompts } from '../initial-prompts';
 import {
 	clearPendingConsentRequest,
 	consumePendingConsentRequest,
@@ -21,6 +22,7 @@ const mockLoadSidebarV2 = jest.fn();
 const mockTriggerAngie = jest.fn();
 const mockWaitForReady = jest.fn();
 const mockRegisterLocalServer = jest.fn();
+const mockRegisterProfileMenuAbility = jest.fn().mockResolvedValue( undefined );
 const mockToggleAngieSidebar = jest.fn();
 const mockGetAngieIframe = jest.fn();
 const mockSdkState = {
@@ -51,6 +53,7 @@ jest.mock( '@elementor/editor-angie-sdk', () => ( {
 	toggleAngieSidebar: ( ...args: unknown[] ) => mockToggleAngieSidebar( ...args ),
 	isAngiePluginAvailable: () => mockSdkState.pluginInstalled,
 	getAngieIframe: () => mockGetAngieIframe(),
+	registerProfileMenuAbility: ( ...args: unknown[] ) => mockRegisterProfileMenuAbility( ...args ),
 } ) );
 
 const mockAttachAngieSdk = jest.fn();
@@ -179,6 +182,7 @@ describe( 'editor angie host', () => {
 				},
 			},
 			widgetConfig: {
+				brandName: 'AI',
 				localServers: {
 					skipLoading: true,
 				},
@@ -190,9 +194,15 @@ describe( 'editor angie host', () => {
 					enabled: false,
 				},
 				userProfileMenu: {
+					enabled: true,
+				},
+				feedback: {
 					enabled: false,
 				},
 				closeButton: 'close',
+				suggestions: {
+					items: getEditorInitialPrompts(),
+				},
 			},
 			callbacks: {
 				getSessionToken: expect.any( Function ),
@@ -219,6 +229,26 @@ describe( 'editor angie host', () => {
 			},
 		} );
 		expect( mockRegisterLocalServer ).toHaveBeenCalledTimes( 1 );
+		expect( mockRegisterProfileMenuAbility ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps the SDK booted when the profile menu ability fails to register', async () => {
+		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		mockRegisterProfileMenuAbility.mockRejectedValueOnce( new Error( 'fail' ) );
+		mountIframe();
+		mockGetAngieIframe.mockReturnValue( document.querySelector( 'iframe' ) );
+
+		const first = await bootAngieSdk();
+		const second = await bootAngieSdk();
+
+		expect( second ).toBe( first );
+		expect( AngieMcpSdkMock ).toHaveBeenCalledTimes( 1 );
+		expect( consoleErrorSpy ).toHaveBeenCalledWith(
+			'Angie profile menu registration failed:',
+			expect.any( Error )
+		);
+
+		consoleErrorSpy.mockRestore();
 	} );
 
 	it( 'keeps the SDK booted when the help-center ability fails to register', async () => {
@@ -447,6 +477,27 @@ describe( 'editor angie host', () => {
 
 		// Assert
 		expect( calls ).toEqual( [ 'attach', 'trigger' ] );
+	} );
+
+	it( 'does not open the installed Angie plugin sidebar when AI is blocked by site or disabled by user', async () => {
+		// Arrange
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
+		const pluginIframe = document.createElement( 'iframe' );
+		mockGetAngieIframe.mockReturnValue( pluginIframe );
+		window.elementorEditorAngie = {
+			isExperimentActive: true,
+			isAngiePluginActive: true,
+			isBlockedBySite: true,
+		};
+
+		// Act
+		await openAngie( { prompt: 'Write a heading' } );
+
+		// Assert
+		expect( mockToggleAngieSidebar ).not.toHaveBeenCalled();
+		expect( openPanel ).not.toHaveBeenCalled();
+		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 	} );
 
 	it( 'opens the Angie plugin and leaves the Core SDK closed when the plugin is active', async () => {

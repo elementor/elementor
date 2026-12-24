@@ -21,7 +21,7 @@ class Module extends BaseModule {
 	}
 
 	public function enqueue_assets() {
-		$suffix = Utils::is_script_debug() ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'e-wc-product-editor',

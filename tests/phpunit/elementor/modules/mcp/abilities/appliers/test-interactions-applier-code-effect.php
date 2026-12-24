@@ -4,6 +4,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! function_exists( 'wp_is_numeric_array' ) ) {
+	function wp_is_numeric_array( $data ) {
+		return is_array( $data ) && array_keys( $data ) === array_filter( array_keys( $data ), 'is_int' );
+	}
+}
+
 if ( ! function_exists( '__' ) ) {
 	function __( $text, $domain = null ) {
 		return $text;
@@ -52,14 +58,16 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		bool $is_code_interactions_active = true,
 		$stored_code_effects = [],
 		bool $can_author_code_effects = true,
-		?Closure $get_item_warnings = null
+		?Closure $get_item_warnings = null,
+		?Closure $filter_code_effect_plain_item = null
 	): Interactions_Applier {
 		return new Interactions_Applier(
 			$this->make_plain_values_resolver(),
 			fn() => $is_code_interactions_active,
 			$get_item_warnings ?? fn() => [],
 			fn() => $can_author_code_effects,
-			$stored_code_effects
+			$stored_code_effects,
+			$filter_code_effect_plain_item ?? fn( array $plain_item ) => $plain_item
 		);
 	}
 
@@ -89,6 +97,79 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 			'result' => $result,
 			'items' => $index['hero']['interactions']['items'] ?? [],
 		];
+	}
+
+	public function test_apply__plain_item_filter_runs_before_validation_and_warnings() {
+		// Arrange.
+		$converted_ref = 'ce-converted';
+		$seen_by_warnings = [];
+		$filter = function ( array $plain_item ) use ( $converted_ref ) {
+			$plain_item['animation']['code_effect']['ref'] = $converted_ref;
+
+			return $plain_item;
+		};
+		$collect_warnings = function ( array $plain_item ) use ( &$seen_by_warnings ) {
+			$seen_by_warnings[] = $plain_item['animation']['code_effect']['ref'];
+
+			return [];
+		};
+		$applier = $this->make_applier( true, [], true, $collect_warnings, $filter );
+
+		// Act.
+		$applied = $this->apply_item( $applier, $this->code_effect_item( 'ce-original' ) );
+
+		// Assert.
+		$saved_ref = $applied['items'][0]['value']['animation']['value']['code_effect']['value']['ref']['value'];
+		$this->assertSame( $converted_ref, $saved_ref );
+		$this->assertSame( [ $converted_ref ], $seen_by_warnings );
+	}
+
+	public function test_apply__plain_item_filter_receives_the_stored_item() {
+		// Arrange.
+		$stored_item = [ 'value' => [ 'interaction_id' => [ 'value' => 'int-keep' ] ] ];
+		$received = [];
+		$applier = $this->make_applier(
+			true,
+			[ 'int-keep' => $stored_item ],
+			true,
+			null,
+			function ( array $plain_item, int $item_index, string $config_id, $warnings, ?array $stored ) use ( &$received ) {
+				$received[] = $stored;
+
+				return $plain_item;
+			}
+		);
+
+		// Act.
+		$this->apply_item( $applier, $this->code_effect_item( 'ce-1', [], 'int-keep' ) );
+
+		// Assert.
+		$this->assertSame( [ $stored_item ], $received );
+	}
+
+	public function test_apply__plain_item_filter_returning_null_rejects_the_item() {
+		// Arrange.
+		$applier = $this->make_applier( true, [], true, null, fn() => null );
+
+		// Act.
+		$applied = $this->apply_item( $applier, $this->code_effect_item() );
+
+		// Assert.
+		$this->assertSame( [], $applied['result']['warnings']->all() );
+		$this->assertSame( [], $applied['items'] );
+	}
+
+	public function test_apply__plain_item_filter_returning_null_keeps_the_stored_item() {
+		// Arrange.
+		$stored_item = [ 'value' => [ 'interaction_id' => [ 'value' => 'int-keep' ] ] ];
+		$applier = $this->make_applier( true, [ 'int-keep' => $stored_item ], true, null, fn() => null );
+
+		// Act.
+		$applied = $this->apply_item( $applier, $this->code_effect_item( 'ce-1', [], 'int-keep' ) );
+
+		// Assert.
+		$this->assertSame( [], $applied['result']['warnings']->all() );
+		$this->assertSame( [ $stored_item ], $applied['items'] );
 	}
 
 	public function test_apply__fills_code_effect_defaults() {

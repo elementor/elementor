@@ -14,9 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Human- and machine-readable Markdown describing how agents authenticate:
  * which methods are accepted and how to obtain credentials.
  *
- * MCP endpoint, server card, and protected-resource URLs are included only
- * when `elementor/agents/link_headers/emit_mcp_card` is true, matching
- * Link headers and Oauth_Protected_Resource.
+ * MCP endpoint and server-card URLs are included only when
+ * `elementor/agents/link_headers/emit_mcp_card` is true. The protected-resource
+ * URL is included only when Oauth_Protected_Resource::is_applicable() is true.
  *
  * Content type: text/markdown
  *
@@ -111,7 +111,7 @@ class Auth_Md extends Abstract_Well_Known_Endpoint {
 	private function metadata_lines( string $home, bool $advertise_mcp ): string {
 		$lines = [];
 
-		if ( $advertise_mcp ) {
+		if ( ( new Oauth_Protected_Resource() )->is_applicable() ) {
 			$lines[] = '> - Protected resource: `' . $home . '.well-known/oauth-protected-resource`';
 		}
 
