@@ -1,5 +1,13 @@
-import { findStructureLockOwner, type V1Element } from '@elementor/editor-elements';
-import { registerDataHook } from '@elementor/editor-v1-adapters';
+import {
+	findStructureLockOwner,
+	getContainer,
+	getSelectedElements,
+	isInsideStructureLock,
+	STRUCTURE_LOCK_CHANGE_EVENT,
+	type StructureLockChangeDetail,
+	type V1Element,
+} from '@elementor/editor-elements';
+import { __privateRunCommand as runCommand, registerDataHook } from '@elementor/editor-v1-adapters';
 
 import { isContainerInlineEditable } from '../legacy/replacements/inline-editing/inline-editing-eligibility';
 import { requestFieldFocus } from './field-focus-request';
@@ -17,6 +25,23 @@ export function initLockedSelection() {
 
 		return true;
 	} );
+
+	window.addEventListener( STRUCTURE_LOCK_CHANGE_EVENT, ( event ) => {
+		if ( ( event as CustomEvent< StructureLockChangeDetail > ).detail.locked ) {
+			reselectLockedElements();
+		}
+	} );
+}
+
+// Locking doesn't run a select, so the selection is re-run through the redirect to land on the new lock owner.
+function reselectLockedElements() {
+	const containers = getSelectedElements()
+		.map( ( { id } ) => getContainer( id ) )
+		.filter( ( container ): container is V1Element => !! container );
+
+	if ( containers.some( isInsideStructureLock ) ) {
+		runCommand( SELECT_COMMAND, { containers } );
+	}
 }
 
 // Rewriting the args keeps it one select command, so history and the panel see only the owner.
