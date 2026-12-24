@@ -1,4 +1,4 @@
-import { dispatchV1ReadyEvent, buildCompositeWidgetId } from 'test-utils';
+import { buildCompositeWidgetId, dispatchV1ReadyEvent } from 'test-utils';
 import { registerElementTiles } from '@elementor/editor-elements-panel';
 import {
 	__createStore,

@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { httpService } from '@elementor/http-client';
 import {
 	__createStore,
@@ -5,7 +6,6 @@ import {
 	__getState as getState,
 	__registerSlice as registerSlice,
 } from '@elementor/store';
-import { buildCompositeWidgetId } from 'test-utils';
 
 import { getCompositeWidgetDefinition } from '../../sync/get-composite-widget-definition';
 import { type CompositeWidgetDefinition } from '../../types';

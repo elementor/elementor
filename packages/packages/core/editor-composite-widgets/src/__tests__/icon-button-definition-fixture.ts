@@ -1,5 +1,5 @@
-import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 import { buildCompositeWidgetClassPrefix, buildCompositeWidgetId } from 'test-utils';
+import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 import { type CompositeWidgetDefinition } from '../types';
 

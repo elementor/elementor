@@ -17,7 +17,8 @@ class Composite_Widget_Id {
 	const ACME_PREFIX = 'acme/widgets/';
 	const TEST_PREFIX = 'test/widgets/';
 
-	const CORE_CLASS_PREFIX = 'e-w-' . self::VENDOR . '_' . self::GROUP_CORE . '_';
+	const CORE_KEY_PREFIX = self::VENDOR . '_' . self::GROUP_CORE . '_';
+	const CORE_CLASS_PREFIX = 'e-w-' . self::CORE_KEY_PREFIX;
 	const TEST_CLASS_PREFIX = 'e-w-test_widgets_';
 
 	public static function build( string $name, string $group = self::GROUP_CORE, string $vendor = self::VENDOR ): string {

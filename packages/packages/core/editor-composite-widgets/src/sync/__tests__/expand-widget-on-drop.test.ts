@@ -1,4 +1,4 @@
-import { createHooksRegistry, setupHooksRegistry, buildCompositeWidgetId } from 'test-utils';
+import { buildCompositeWidgetId, createHooksRegistry, setupHooksRegistry } from 'test-utils';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
@@ -74,7 +74,12 @@ describe( 'initExpandWidgetOnDrop', () => {
 
 	it( 'blocks the drop when the widget definition is missing', () => {
 		// Arrange.
-		const args: DropArgs = { model: { elType: 'e-flexbox', custom: { compositeWidgetId: buildCompositeWidgetId( 'missing', 'widgets', 'acme' ) } } };
+		const args: DropArgs = {
+			model: {
+				elType: 'e-flexbox',
+				custom: { compositeWidgetId: buildCompositeWidgetId( 'missing', 'widgets', 'acme' ) },
+			},
+		};
 
 		// Act.
 		const result = runDropHook( args );

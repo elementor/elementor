@@ -1,4 +1,4 @@
-import { createMockElement, buildCompositeWidgetId } from 'test-utils';
+import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 import { type V1Element, type V1ElementModelProps } from '@elementor/editor-elements';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
@@ -51,7 +51,12 @@ export function setupClosedStructureFixture(): ClosedStructureFixture {
 	);
 	const nestedPart = add( { id: 'nested-part', widgetType: 'e-heading', part: 'label' }, nestedRoot );
 	const unknownRoot = add(
-		{ id: 'unknown-root', elType: 'e-flexbox', part: 'root', widget: { id: buildCompositeWidgetId( 'missing', 'widgets', 'acme' ), version: 1 } },
+		{
+			id: 'unknown-root',
+			elType: 'e-flexbox',
+			part: 'root',
+			widget: { id: buildCompositeWidgetId( 'missing', 'widgets', 'acme' ), version: 1 },
+		},
 		document
 	);
 	const unknownPart = add( { id: 'unknown-part', widgetType: 'e-heading', part: 'label' }, unknownRoot );

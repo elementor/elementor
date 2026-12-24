@@ -1,4 +1,4 @@
-import { createMockElement, buildCompositeWidgetId } from 'test-utils';
+import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 import {
 	createElements,
 	removeElements,

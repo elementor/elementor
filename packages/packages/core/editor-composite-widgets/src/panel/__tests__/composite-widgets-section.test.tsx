@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { renderWithStore, buildCompositeWidgetId } from 'test-utils';
+import { buildCompositeWidgetId, renderWithStore } from 'test-utils';
 import { hasProInstalled } from '@elementor/utils';
 import { screen } from '@testing-library/react';
 

@@ -1,6 +1,6 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { type InteractionItemPropValue, type V1ElementData } from '@elementor/editor-elements';
 import { isTempId } from '@elementor/editor-interactions';
-import { buildCompositeWidgetId } from 'test-utils';
 
 import { prepareWidgetTemplateForInsert } from '../prepare-widget-template-for-insert';
 import { createIconButtonDefinition as createDefinition, GLOBAL_CLASS_ID } from './icon-button-definition-fixture';

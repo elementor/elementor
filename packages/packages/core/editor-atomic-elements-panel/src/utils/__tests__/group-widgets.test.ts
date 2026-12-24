@@ -1,5 +1,5 @@
-import { type RegisteredElementTile } from '@elementor/editor-elements-panel';
 import { buildCompositeWidgetId } from 'test-utils';
+import { type RegisteredElementTile } from '@elementor/editor-elements-panel';
 
 import { filterGroups } from '../filter-groups';
 import { type WidgetsCache } from '../get-atomic-widgets';
@@ -295,11 +295,18 @@ describe( 'groupWidgets', () => {
 			const groups = groupWidgets(
 				widgets,
 				[],
-				[ registered( buildCompositeWidgetId( 'icon-button' ), 'basic' ), registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'basic' ) ]
+				[
+					registered( buildCompositeWidgetId( 'icon-button' ), 'basic' ),
+					registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'basic' ),
+				]
 			);
 
 			// Assert.
-			expect( tileTypes( groups, 'basic' ) ).toEqual( [ 'e-heading', buildCompositeWidgetId( 'icon-button' ), buildCompositeWidgetId( 'card', 'widgets', 'acme' ) ] );
+			expect( tileTypes( groups, 'basic' ) ).toEqual( [
+				'e-heading',
+				buildCompositeWidgetId( 'icon-button' ),
+				buildCompositeWidgetId( 'card', 'widgets', 'acme' ),
+			] );
 		} );
 
 		it( 'should keep the registered tile data as registered', () => {
@@ -326,7 +333,10 @@ describe( 'groupWidgets', () => {
 				{},
 				[],
 				[
-					{ ...registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'basic' ), keywords: [ 'plan', 'price' ] },
+					{
+						...registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'basic' ),
+						keywords: [ 'plan', 'price' ],
+					},
 					registered( buildCompositeWidgetId( 'icon-button' ), 'basic' ),
 				]
 			);
@@ -340,10 +350,16 @@ describe( 'groupWidgets', () => {
 
 		it( 'should fall back to Atomic Elements for an unknown group', () => {
 			// Act.
-			const groups = groupWidgets( {}, [], [ registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'acme-group' ) ] );
+			const groups = groupWidgets(
+				{},
+				[],
+				[ registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'acme-group' ) ]
+			);
 
 			// Assert.
-			expect( tileTypes( groups, 'v4-elements' ) ).toEqual( [ buildCompositeWidgetId( 'card', 'widgets', 'acme' ) ] );
+			expect( tileTypes( groups, 'v4-elements' ) ).toEqual( [
+				buildCompositeWidgetId( 'card', 'widgets', 'acme' ),
+			] );
 		} );
 	} );
 } );

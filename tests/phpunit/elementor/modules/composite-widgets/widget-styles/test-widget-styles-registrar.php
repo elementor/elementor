@@ -111,7 +111,7 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 		// Assert.
 		$path = Widget_Styles_Registrar::get_styles_path( self::ICON_BUTTON_ID );
 		$this->assertSame( [ $this->handle( $path ) ], array_keys( $this->registered ) );
-		$this->assertSame( [ 'widget', 'elementor_icon-button' ], $path );
+		$this->assertSame( [ 'widget', Composite_Widget_Id::CORE_KEY_PREFIX . 'icon-button' ], $path );
 
 		$styles = ( $this->registered[ $this->handle( $path ) ]['get_styles'] )();
 		$this->assertSame( [

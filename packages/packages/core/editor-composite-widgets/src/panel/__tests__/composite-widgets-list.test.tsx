@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { renderWithStore, buildCompositeWidgetId } from 'test-utils';
+import { buildCompositeWidgetId, renderWithStore } from 'test-utils';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { CompositeWidgetsList } from '../composite-widgets-list';
@@ -55,7 +55,9 @@ describe( 'CompositeWidgetsList', () => {
 
 	it( 'should keep non-insertable site widgets listed, so an expired license shows them disabled', () => {
 		// Arrange.
-		const store = setupStore( [ createDefinition( buildCompositeWidgetId( 'locked', 'site' ), { title: 'Locked', insertable: false } ) ] );
+		const store = setupStore( [
+			createDefinition( buildCompositeWidgetId( 'locked', 'site' ), { title: 'Locked', insertable: false } ),
+		] );
 
 		// Act.
 		renderWithStore( <CompositeWidgetsList />, store );

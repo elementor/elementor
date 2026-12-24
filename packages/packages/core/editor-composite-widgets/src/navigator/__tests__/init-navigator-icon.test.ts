@@ -1,4 +1,5 @@
 import { buildCompositeWidgetId } from 'test-utils';
+
 import { COMPOSITE_WIDGET_ICON, resolveNavigatorIcon } from '../init-navigator-icon';
 
 const FLEXBOX_ICON = 'eicon-flexbox';

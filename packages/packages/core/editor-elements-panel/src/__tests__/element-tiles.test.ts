@@ -1,4 +1,5 @@
 import { buildCompositeWidgetId } from 'test-utils';
+
 import type * as ElementTilesApi from '../element-tiles';
 
 const ICON_BUTTON = {

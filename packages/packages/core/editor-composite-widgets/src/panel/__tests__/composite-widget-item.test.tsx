@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { renderWithTheme, buildCompositeWidgetId } from 'test-utils';
+import { buildCompositeWidgetId, renderWithTheme } from 'test-utils';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { CompositeWidgetItem } from '../composite-widget-item';

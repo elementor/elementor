@@ -1,5 +1,5 @@
-import { __deleteStore as deleteStore } from '@elementor/store';
 import { buildCompositeWidgetId } from 'test-utils';
+import { __deleteStore as deleteStore } from '@elementor/store';
 
 import {
 	createIconButtonDefinition,

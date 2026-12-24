@@ -1,4 +1,5 @@
 import { buildCompositeWidgetId } from 'test-utils';
+
 import { type CompositeWidgetDefinition } from '../../types';
 import { partitionBySource } from '../partition-by-source';
 
