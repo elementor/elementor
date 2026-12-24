@@ -40,6 +40,7 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 					{
 						'data-control-variant': control.value.props?.controlVariant,
 						'data-layout': control.value.meta?.layout,
+						'data-top-divider': control.value.meta?.topDivider,
 					},
 					`${ control.value.label } -> ${ element.id }`
 				),
@@ -179,6 +180,38 @@ describe( '<WidgetGeneralTab />', () => {
 			expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).not.toHaveAttribute( 'data-layout' );
 		}
 	);
+
+	it( "should drop the control's own top divider and keep the rest of its meta", () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+		const paragraphControl = createControl( 'paragraph' );
+		const paragraphType = createMockElementType( {
+			key: 'e-paragraph',
+			controls: [
+				{
+					...paragraphControl,
+					value: { ...paragraphControl.value, meta: { topDivider: true, layout: 'two-columns' } },
+				},
+			],
+		} );
+
+		jest.mocked( getElementType ).mockImplementation( ( type ) =>
+			type === 'e-paragraph' ? paragraphType : ELEMENT_TYPES[ type ] ?? null
+		);
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+
+		// Assert
+		const field = screen.getByText( `Text -> ${ fixture.label.id }` );
+
+		expect( field ).toHaveAttribute( 'data-top-divider', 'false' );
+		expect( field ).toHaveAttribute( 'data-layout', 'two-columns' );
+	} );
 
 	it( "should render the root's own settings after the fields", () => {
 		// Arrange

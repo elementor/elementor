@@ -16,6 +16,7 @@ const CLASS_STATES: StyleDefinitionClassState[] = [
 	'e--current',
 	'e--current-ancestor',
 	'e--expanded',
+	'e--root-hovered',
 ];
 
 function getAdditionalStates( state: StyleDefinitionState ): StyleDefinitionAdditionalPseudoState[] {

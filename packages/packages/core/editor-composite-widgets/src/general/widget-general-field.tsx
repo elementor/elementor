@@ -53,7 +53,8 @@ export function toQuickAccessControl( control: Control, label: string ): Control
 			...control.value,
 			label,
 			props: { ...control.value.props, controlVariant: QUICK_ACCESS_CONTROL_VARIANT },
-			...( layout && { meta: { ...control.value.meta, layout } } ),
+			// The divider separates the control from its neighbors in the atom's own settings, which aren't here.
+			meta: { ...control.value.meta, ...( layout && { layout } ), topDivider: false },
 		},
 	};
 }
