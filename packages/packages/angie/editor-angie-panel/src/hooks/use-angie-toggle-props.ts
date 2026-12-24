@@ -1,4 +1,4 @@
-import { getAngieState, openInstalledAngieSidebar } from '@elementor/editor-angie';
+import { getAngieState } from '@elementor/editor-angie';
 import { type ToggleActionProps } from '@elementor/editor-app-bar';
 import { AngieIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
@@ -17,12 +17,6 @@ export function useAngieToggleProps(): ToggleActionProps {
 		icon: AngieIcon,
 		selected: isOpen,
 		visible: angieState !== 'hidden',
-		onClick: () => {
-			if ( openInstalledAngieSidebar() ) {
-				return;
-			}
-
-			toggle();
-		},
+		onClick: toggle,
 	};
 }
