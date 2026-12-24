@@ -4,6 +4,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! function_exists( 'wp_is_numeric_array' ) ) {
+	function wp_is_numeric_array( $data ) {
+		return is_array( $data ) && array_keys( $data ) === array_filter( array_keys( $data ), 'is_int' );
+	}
+}
+
 if ( ! function_exists( '__' ) ) {
 	function __( $text, $domain = null ) {
 		return $text;
@@ -116,6 +122,29 @@ class Test_Interactions_Applier_Code_Effect extends TestCase {
 		$saved_ref = $applied['items'][0]['value']['animation']['value']['code_effect']['value']['ref']['value'];
 		$this->assertSame( $converted_ref, $saved_ref );
 		$this->assertSame( [ $converted_ref ], $seen_by_warnings );
+	}
+
+	public function test_apply__plain_item_filter_receives_the_stored_item() {
+		// Arrange.
+		$stored_item = [ 'value' => [ 'interaction_id' => [ 'value' => 'int-keep' ] ] ];
+		$received = [];
+		$applier = $this->make_applier(
+			true,
+			[ 'int-keep' => $stored_item ],
+			true,
+			null,
+			function ( array $plain_item, int $item_index, string $config_id, $warnings, ?array $stored ) use ( &$received ) {
+				$received[] = $stored;
+
+				return $plain_item;
+			}
+		);
+
+		// Act.
+		$this->apply_item( $applier, $this->code_effect_item( 'ce-1', [], 'int-keep' ) );
+
+		// Assert.
+		$this->assertSame( [ $stored_item ], $received );
 	}
 
 	public function test_apply__plain_item_filter_returning_null_rejects_the_item() {

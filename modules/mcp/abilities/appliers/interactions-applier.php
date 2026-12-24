@@ -11,8 +11,10 @@ use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
+use Elementor\Modules\Interactions\Validation;
 use Elementor\Modules\Interactions\Validators\Event_Value;
 use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Defaults;
+use Elementor\Modules\Mcp\Abilities\Utils\Interaction_Reasons;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -44,7 +46,7 @@ class Interactions_Applier {
 		$stored_code_effects = [],
 		?Closure $filter_code_effect_plain_item = null
 	) {
-		$this->code_effect_plain_item_filter = $filter_code_effect_plain_item ?? fn( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ) => apply_filters( self::CODE_EFFECT_PLAIN_ITEM_FILTER, $plain_item, $item_index, $config_id, $warnings );
+		$this->code_effect_plain_item_filter = $filter_code_effect_plain_item ?? fn( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings, ?array $stored_item ) => apply_filters( self::CODE_EFFECT_PLAIN_ITEM_FILTER, $plain_item, $item_index, $config_id, $warnings, $stored_item );
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
 		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id, ?array $stored_item ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id, $stored_item );
@@ -155,7 +157,7 @@ class Interactions_Applier {
 			if ( $this->is_code_effect_item( $plain_item ) ) {
 				$plain_item = Code_Effect_Defaults::fill( $plain_item );
 				$stored_item = $this->find_stored_code_effect_item( $plain_item );
-				$plain_item = $this->filter_code_effect_plain_item( $plain_item, (int) $item_index, $config_id, $warnings );
+				$plain_item = $this->filter_code_effect_plain_item( $plain_item, (int) $item_index, $config_id, $warnings, $stored_item );
 
 				if ( null === $plain_item ) {
 					if ( null !== $stored_item ) {
@@ -186,6 +188,26 @@ class Interactions_Applier {
 				continue;
 			}
 
+			$invalid_config_messages = Interaction_Reasons::invalid_config_messages( $resolved, $item_index );
+
+			if ( ! empty( $invalid_config_messages ) ) {
+				foreach ( $invalid_config_messages as $message ) {
+					$warnings->add( 'interaction_invalid', $message, $config_id );
+				}
+
+				continue;
+			}
+
+			if ( ! ( new Validation() )->is_valid_interaction_item( $resolved ) ) {
+				$warnings->add(
+					'interaction_invalid',
+					sprintf( 'Interaction at index %d was not saved because it is invalid. Check trigger, animation.effect, animation.type, animation.direction and timing_config (required, with units and no negative values) against elementor://interactions/schema.', $item_index ),
+					$config_id
+				);
+				continue;
+			}
+
+			$this->warn_about_ignored_fields( $plain_item, $resolved, $item_index, $config_id, $warnings );
 			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $stored_item, $warnings );
 
 			$built[ $item_index ] = $resolved;
@@ -194,6 +216,13 @@ class Interactions_Applier {
 		return $built;
 	}
 
+	private function warn_about_ignored_fields( array $plain_item, array $resolved, $item_index, string $config_id, Warnings_Bag $warnings ): void {
+		$message = Interaction_Reasons::ignored_fields_message( $plain_item, $resolved, $item_index );
+
+		if ( null !== $message ) {
+			$warnings->add( 'interaction_field_ignored', $message, $config_id );
+		}
+	}
 	private function get_stored_code_effects(): array {
 		if ( $this->stored_code_effects instanceof Closure ) {
 			$this->stored_code_effects = ( $this->stored_code_effects )();
@@ -202,8 +231,8 @@ class Interactions_Applier {
 		return $this->stored_code_effects;
 	}
 
-	private function filter_code_effect_plain_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): ?array {
-		$filtered = ( $this->code_effect_plain_item_filter )( $plain_item, $item_index, $config_id, $warnings );
+	private function filter_code_effect_plain_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings, ?array $stored_item ): ?array {
+		$filtered = ( $this->code_effect_plain_item_filter )( $plain_item, $item_index, $config_id, $warnings, $stored_item );
 
 		if ( null === $filtered ) {
 			return null;

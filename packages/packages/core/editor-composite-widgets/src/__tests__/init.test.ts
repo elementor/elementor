@@ -13,6 +13,7 @@ jest.mock( '../header/init-widget-header', () => ( { initWidgetHeader: jest.fn()
 jest.mock( '../navigator/init-navigator-icon', () => ( { initNavigatorIcon: jest.fn() } ) );
 jest.mock( '../navigator/init-navigator-title', () => ( { initNavigatorTitle: jest.fn() } ) );
 jest.mock( '../style/init-widget-style', () => ( { initWidgetStyle: jest.fn() } ) );
+jest.mock( '../structure-lock/init-widget-structure-lock', () => ( { initWidgetStructureLock: jest.fn() } ) );
 jest.mock( '../sync/expand-widget-on-drop', () => ( { initExpandWidgetOnDrop: jest.fn() } ) );
 jest.mock( '../panel/init-element-tiles', () => ( { initElementTiles: jest.fn() } ) );
 
