@@ -1,4 +1,4 @@
-import { createMockElement } from 'test-utils';
+import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 import { type V1Element, type V1ElementModelProps } from '@elementor/editor-elements';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
@@ -6,7 +6,7 @@ import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-wid
 import { type CompositeWidgetDefinition } from '../../types';
 import { isExposedInlineEditing } from '../inline-editing-guard';
 
-const WIDGET_ID = 'elementor/card';
+const WIDGET_ID = buildCompositeWidgetId( 'card' );
 
 const DEFINITION: CompositeWidgetDefinition = {
 	id: WIDGET_ID,

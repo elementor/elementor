@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
 import { createIconButtonDefinition } from '../../__tests__/icon-button-definition-fixture';
@@ -66,7 +67,7 @@ describe( 'resolveNavigatorTitle', () => {
 	it.each( [
 		[ 'a widget part', { part: 'icon' } ],
 		[ 'an element without markers', {} ],
-		[ 'an unknown widget id', { widget: { id: 'elementor/unknown', version: 1 } } ],
+		[ 'an unknown widget id', { widget: { id: buildCompositeWidgetId( 'unknown' ), version: 1 } } ],
 	] )( 'should keep the incoming title for %s', ( _, attributes ) => {
 		// Arrange
 		const model = createModel( attributes );

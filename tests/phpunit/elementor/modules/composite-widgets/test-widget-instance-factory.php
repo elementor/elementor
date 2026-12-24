@@ -6,17 +6,20 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Structure_Lock;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 	const ICON_BUTTON_PATH = __DIR__ . '/fixtures/icon-button.json';
 	const PRICING_CARD_PATH = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json';
 	const GLOBAL_CLASS_ID = 'g-123abc';
 	const ICON_BUTTON_MARKER = [
-		'id' => 'elementor/icon-button',
+		'id' => Composite_Widget_Id::CORE_PREFIX . 'icon-button',
 		'version' => 1,
 		'values' => [ 'presets' => [ 'button_style' => 'filled' ] ],
 	];
@@ -80,7 +83,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$instance = $this->instance_factory->create( $definition );
 
 		// Assert.
-		$this->assertSame( [ 'id' => 'elementor/icon-button', 'version' => 1 ], $instance['widget'] );
+		$this->assertSame( [ 'id' => Composite_Widget_Id::build( 'icon-button' ), 'version' => 1 ], $instance['widget'] );
 	}
 
 	public function test_create__locks_every_part_except_the_root() {

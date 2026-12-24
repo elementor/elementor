@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { type InteractionItemPropValue, type V1ElementData } from '@elementor/editor-elements';
 import { isTempId } from '@elementor/editor-interactions';
 
@@ -60,7 +61,7 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 
 		// Assert.
 		expect( result.widget ).toEqual( {
-			id: 'elementor/icon-button',
+			id: buildCompositeWidgetId( 'icon-button' ),
 			version: 1,
 			values: { presets: { button_style: 'filled' } },
 		} );
@@ -77,7 +78,7 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		const result = prepareWidgetTemplateForInsert( definition );
 
 		// Assert.
-		expect( result.widget ).toEqual( { id: 'elementor/icon-button', version: 1 } );
+		expect( result.widget ).toEqual( { id: buildCompositeWidgetId( 'icon-button' ), version: 1 } );
 	} );
 
 	it( 'locks the structure of the root only', () => {

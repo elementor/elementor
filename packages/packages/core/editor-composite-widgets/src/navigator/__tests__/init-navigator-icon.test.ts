@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { addLegacyFilter } from '@elementor/editor-v1-adapters';
 
 import {
@@ -33,7 +34,7 @@ describe( 'initNavigatorIcon', () => {
 describe( 'resolveNavigatorIcon', () => {
 	it( 'should return the composite widget icon for a widget root', () => {
 		// Arrange
-		const model = createModel( { widget: { id: 'elementor/icon-button', version: 1 } } );
+		const model = createModel( { widget: { id: buildCompositeWidgetId( 'icon-button' ), version: 1 } } );
 
 		// Act
 		const icon = resolveNavigatorIcon( FLEXBOX_ICON, model );
