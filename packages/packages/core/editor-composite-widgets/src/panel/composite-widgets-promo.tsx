@@ -7,7 +7,15 @@ import { CompositeWidgetsEicon } from './composite-widgets-eicon';
 
 export const COMPOSITE_WIDGETS_UPGRADE_URL = 'https://go.elementor.com/go-pro-saved-widgets/';
 
-export function CompositeWidgetsPromo() {
+export type CompositeWidgetsPromoProps = {
+	url?: string;
+	ctaLabel?: string;
+};
+
+export function CompositeWidgetsPromo( {
+	url = COMPOSITE_WIDGETS_UPGRADE_URL,
+	ctaLabel = __( 'Upgrade now', 'elementor' ),
+}: CompositeWidgetsPromoProps ) {
 	return (
 		<Stack alignItems="center" gap={ 2 } sx={ { px: 2, py: 3 } }>
 			<Stack alignItems="center" gap={ 1 } color="text.secondary">
@@ -24,11 +32,11 @@ export function CompositeWidgetsPromo() {
 				color="promotion"
 				size="small"
 				startIcon={ <CrownFilledIcon /> }
-				href={ COMPOSITE_WIDGETS_UPGRADE_URL }
+				href={ url }
 				target="_blank"
 				rel="noopener noreferrer"
 			>
-				{ __( 'Upgrade now', 'elementor' ) }
+				{ ctaLabel }
 			</Button>
 		</Stack>
 	);

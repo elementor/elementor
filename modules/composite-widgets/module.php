@@ -15,11 +15,14 @@ use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Handlers\Advanced_Widget_Handler;
+use Elementor\Modules\CompositeWidgets\Handlers\Registry_Widget_Handler;
+use Elementor\Modules\CompositeWidgets\Handlers\Widget_Handlers;
 use Elementor\Modules\CompositeWidgets\Interactions\Definition_Code_Effects;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Site\Live_Copies_Notifier;
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Visibility;
+use Elementor\Modules\CompositeWidgets\Site\Widget_Visibility;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
@@ -39,6 +42,7 @@ class Module extends BaseModule {
 	const EXPERIMENT_NAME = 'e_composite_widgets';
 	const REGISTER_HOOK = 'elementor/composite-widgets/register';
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
+	const REGISTER_HANDLERS_HOOK = 'elementor/composite-widgets/register-handlers';
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
 	];
@@ -59,6 +63,8 @@ class Module extends BaseModule {
 	private ?Widgets_Definitions_Registry $registry = null;
 	private ?Closed_Structure $closed_structure = null;
 	private ?Core_Widgets $core_widgets = null;
+	private ?Widget_Handlers $widget_handlers = null;
+	private Compiled_Definitions_Cache $definitions_cache;
 	/**
 	 * The site provider loads its saved widget documents while the registry is built, and each load runs
 	 * the lock sync, which needs the registry: without this flag the build would start over without end.
@@ -95,7 +101,49 @@ class Module extends BaseModule {
 	public static function get_active_widget_instance_expander(): ?Widget_Instance_Expander {
 		$module = Plugin::$instance->modules_manager->get_modules( self::MODULE_NAME );
 
-		return $module instanceof self ? new Widget_Instance_Expander( fn () => $module->get_registry() ) : null;
+		return $module instanceof self
+			? new Widget_Instance_Expander( fn () => $module->get_registry(), null, fn () => $module->get_widget_handlers() )
+			: null;
+	}
+
+	/**
+	 * Null while the experiment is off, like `get_active_closed_structure()`.
+	 */
+	public static function get_active_widget_handlers(): ?Widget_Handlers {
+		$module = Plugin::$instance->modules_manager->get_modules( self::MODULE_NAME );
+
+		return $module instanceof self ? $module->get_widget_handlers() : null;
+	}
+
+	/**
+	 * Core's handlers for each group, then the owning plugins' replacements through the hook. Groups without an
+	 * entry (other vendors) use the registry handler.
+	 *
+	 * @param callable(): array<string, array> $get_definitions Definitions by id, read only when a copy is checked.
+	 */
+	public static function make_widget_handlers( callable $get_definitions ): Widget_Handlers {
+		$registry_handler = new Registry_Widget_Handler( $get_definitions );
+		$advanced_handler = new Advanced_Widget_Handler();
+		$handlers = new Widget_Handlers( $registry_handler );
+
+		$handlers->register( Widget_Definition::GROUP_CORE, $registry_handler );
+		$handlers->register( Widget_Definition::GROUP_PRO, $advanced_handler );
+		$handlers->register( Widget_Definition::GROUP_SITE, $advanced_handler );
+
+		do_action( self::REGISTER_HANDLERS_HOOK, $handlers );
+
+		return $handlers;
+	}
+
+	/**
+	 * Built on first use, after every plugin has hooked its handlers.
+	 */
+	public function get_widget_handlers(): Widget_Handlers {
+		if ( null === $this->widget_handlers ) {
+			$this->widget_handlers = self::make_widget_handlers( fn () => $this->definitions_cache->get() );
+		}
+
+		return $this->widget_handlers;
 	}
 
 	public static function get_experimental_data() {
@@ -125,8 +173,9 @@ class Module extends BaseModule {
 		add_filter( 'elementor/document/load/data', fn ( $data, $document ) => $this->sync_widget_locks( $data, $document ), self::SYNC_LOCKS_PRIORITY, 2 );
 
 		$definitions_cache = new Compiled_Definitions_Cache( fn () => $this->get_render_definitions() );
+		$this->definitions_cache = $definitions_cache;
 
-		( new Site_Widgets_Visibility( fn () => $definitions_cache->get() ) )->register_hooks();
+		( new Widget_Visibility( fn () => $this->get_widget_handlers() ) )->register_hooks();
 		( new Legacy_Panel_Widgets() )->register_hooks();
 		( new Definition_Code_Effects( fn () => $this->get_registry() ) )->register_hooks();
 		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();

@@ -6,8 +6,11 @@ import { initPartSelectionGuard } from './closed-structure/part-selection-guard'
 import { initStructureGuards } from './closed-structure/structure-guards';
 import { initWidgetGeneral } from './general/init-widget-general';
 import { initHandle } from './handle/init-handle';
+import { initGeneralTabHiding } from './handlers/init-general-tab-hiding';
+import { initWidgetPlaceholder } from './handlers/init-widget-placeholder';
 import { initWidgetHeader } from './header/init-widget-header';
 import { initWidgetInteractions } from './interactions/init-widget-interactions';
+import { initNavigatorChildren } from './navigator/init-navigator-children';
 import { initNavigatorIcon } from './navigator/init-navigator-icon';
 import { initNavigatorTitle } from './navigator/init-navigator-title';
 import { CompositeWidgetsSection } from './panel/composite-widgets-section';
@@ -26,6 +29,8 @@ export function init() {
 	loadCompositeWidgetsFromConfig();
 
 	initExpandWidgetOnDrop();
+	initWidgetPlaceholder();
+	initGeneralTabHiding();
 	initStructureGuards();
 	initWidgetStructureLock();
 	initPartSelectionGuard();
@@ -37,6 +42,7 @@ export function init() {
 	initWidgetSettings();
 	initNavigatorIcon();
 	initNavigatorTitle();
+	initNavigatorChildren();
 	initHandle();
 	initElementTiles();
 

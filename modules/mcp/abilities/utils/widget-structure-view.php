@@ -29,6 +29,7 @@ class Widget_Structure_View {
 
 	const UNAVAILABLE_KEY = 'unavailable';
 	const UNAVAILABLE_PRO_REQUIRED = 'pro_required';
+	const UNAVAILABLE_NOT_REGISTERED = 'not_registered';
 	const REPEATER_KEY = 'repeater';
 	const SUBMENU_KEY = 'submenu';
 	const WIDGET_STYLES_KEY = 'widget_styles';
@@ -198,12 +199,12 @@ class Widget_Structure_View {
 	/**
 	 * Only the root, flagged: the copy is hidden on the page, so its children and content aren't returned.
 	 */
-	public static function build_unavailable_site_widget( array $skeleton, array $node ): array {
+	public static function build_unavailable_widget( array $skeleton, array $node, string $reason ): array {
 		unset( $skeleton['elements'] );
 
 		$skeleton[ Widget_Markers::WIDGET_KEY ] = [
 			'id' => Widget_Markers::sanitize_widget( $node[ Widget_Markers::WIDGET_KEY ] )['id'],
-			self::UNAVAILABLE_KEY => self::UNAVAILABLE_PRO_REQUIRED,
+			self::UNAVAILABLE_KEY => $reason,
 		];
 
 		return $skeleton;

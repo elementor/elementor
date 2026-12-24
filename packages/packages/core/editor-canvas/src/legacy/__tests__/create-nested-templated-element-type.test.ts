@@ -1,6 +1,7 @@
 import { mockLegacyElementor } from 'test-utils';
 
 import { createNestedTemplatedElementView } from '../create-nested-templated-element-type';
+import { registerElementPlaceholderResolver } from '../element-placeholder';
 import { type ElementView, type LegacyWindow } from '../types';
 
 const MOCK_ELEMENT_TYPE = 'test-nested-element';
@@ -100,5 +101,52 @@ describe( 'createNestedTemplatedElementView', () => {
 				collapse_breakpoints: { laptop: 'tablet' },
 			} )
 		);
+	} );
+
+	describe( 'with an element placeholder', () => {
+		let unregister: () => void;
+
+		afterEach( () => {
+			unregister?.();
+		} );
+
+		const renderWithPlaceholder = async ( placeholder: string ) => {
+			unregister = registerElementPlaceholderResolver( () => placeholder );
+
+			const ViewClass = createNestedTemplatedElementView( {
+				type: MOCK_ELEMENT_TYPE,
+				renderer: createMockRenderer(),
+				element: createMockElementConfig(),
+			} );
+			const view = createRenderableView( ViewClass );
+			const el = document.createElement( 'div' );
+
+			el.innerHTML = '<span>template</span>';
+			view.$el = { get: () => el, on: jest.fn(), off: jest.fn() } as unknown as ElementView[ '$el' ];
+			view.getHandlesOverlay = () => null;
+
+			await view._renderTemplate();
+			await view._renderChildren();
+
+			return { el };
+		};
+
+		it( 'should render the placeholder instead of the template content and children', async () => {
+			// Act.
+			const { el } = await renderWithPlaceholder( '<p>Upgrade</p>' );
+
+			// Assert.
+			expect( el.innerHTML ).toBe( '<p>Upgrade</p>' );
+			expect( el ).toHaveStyle( { display: '' } );
+		} );
+
+		it( 'should hide the element for an empty placeholder', async () => {
+			// Act.
+			const { el } = await renderWithPlaceholder( '' );
+
+			// Assert.
+			expect( el ).toBeEmptyDOMElement();
+			expect( el ).toHaveStyle( { display: 'none' } );
+		} );
 	} );
 } );

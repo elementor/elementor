@@ -5,6 +5,7 @@ import { getWidgetsCache } from '@elementor/editor-elements';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { ElementProvider } from '../../contexts/element-context';
+import { registerGeneralTabHiddenResolver } from '../../general-tab-hidden-resolver';
 import { useDefaultPanelSettings } from '../../hooks/use-default-panel-settings';
 import { useStateByElement } from '../../hooks/use-state-by-element';
 import { ContentOnlyInfotip } from '../content-only-infotip';
@@ -292,6 +293,40 @@ describe( '<EditingPanelTabs />', () => {
 		expect( screen.getByText( SETTINGS_TAB_PANEL_TEXT ) ).toBeInTheDocument();
 		expect( screen.queryByText( STYLE_TAB_PANEL_TEXT ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( INTERACTIONS_TAB_PANEL_TEXT ) ).not.toBeInTheDocument();
+	} );
+
+	describe( 'with a General tab hidden resolver', () => {
+		let unregister: () => void;
+
+		beforeEach( () => {
+			unregister = registerGeneralTabHiddenResolver( ( element ) => element.id === ELEMENT_ID );
+		} );
+
+		afterEach( () => {
+			unregister();
+		} );
+
+		it( 'should hide the General tab and open Style', () => {
+			// Act
+			renderEditingPanelTabs();
+
+			// Assert
+			expect( screen.queryByRole( 'tab', { name: TAB_GENERAL } ) ).not.toBeInTheDocument();
+			expect( getTabByName( TAB_STYLE ) ).toHaveAttribute( 'aria-selected', 'true' );
+			expect( screen.queryByText( SETTINGS_TAB_PANEL_TEXT ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'should keep the General tab for a content-only user', () => {
+			// Arrange
+			jest.mocked( useHasContentOnlyAccess ).mockReturnValue( true );
+
+			// Act
+			renderEditingPanelTabs();
+
+			// Assert
+			expect( getTabByName( TAB_GENERAL ) ).toHaveAttribute( 'aria-selected', 'true' );
+			expect( screen.getByText( SETTINGS_TAB_PANEL_TEXT ) ).toBeInTheDocument();
+		} );
 	} );
 
 	it( 'should show the tab stored for the element, including one set from outside the panel', () => {

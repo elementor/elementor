@@ -1,0 +1,109 @@
+// Canvas stand-in for an element whose provider (Elementor Pro) is missing.
+
+// The modifier keeps these rules off the atomic elements' promotion cards, which share the block class.
+.e-pro-promotion-placeholder.e-pro-promotion-placeholder--composite {
+	$block: ".e-pro-promotion-placeholder";
+	$accent: #93003f;
+	$accent-contrast: #fff;
+	$background: #fff;
+	$border-color: #e6e8ea;
+	$button-border-color: #babfc5;
+	$icon-color: #757575;
+	$title-color: #0c0d0e;
+	$text-color: #515962;
+	$text-font: Poppins, Roboto, sans-serif;
+	$button-font: Roboto, sans-serif;
+
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	min-height: 260px;
+	padding: 32px 16px;
+	box-sizing: border-box;
+	border: 1px dashed $border-color;
+	background-color: $background;
+	font-family: $text-font;
+	text-align: center;
+
+	// Nested under the root so site theme rules for `p`, `a` and `button` don't win.
+	#{$block}__icon {
+		margin-block-end: 16px;
+		font-size: 40px;
+		color: $icon-color;
+	}
+
+	#{$block}__title {
+		margin: 0;
+		font-family: $text-font;
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.5;
+		color: $title-color;
+	}
+
+	#{$block}__description {
+		margin: 0;
+		font-family: $text-font;
+		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.5;
+		color: $text-color;
+	}
+
+	#{$block}__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-self: stretch;
+		justify-content: center;
+		gap: 8px;
+		margin-block-start: 20px;
+	}
+
+	#{$block}__unlock-btn,
+	#{$block}__remove-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: auto;
+		height: auto;
+		min-height: 32px;
+		margin: 0;
+		padding: 6px 12px;
+		border: 1px solid transparent;
+		border-radius: 4px;
+		box-sizing: border-box;
+		font-family: $button-font;
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 1.25;
+		letter-spacing: normal;
+		text-transform: none;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	#{$block}__unlock-btn {
+		border-color: $accent;
+		background-color: $accent;
+		color: $accent-contrast;
+
+		&:hover,
+		&:focus {
+			color: $accent-contrast;
+		}
+	}
+
+	#{$block}__remove-btn {
+		border-color: $button-border-color;
+		background-color: transparent;
+		color: $text-color;
+
+		&:hover,
+		&:focus {
+			background-color: $border-color;
+			color: $title-color;
+		}
+	}
+}

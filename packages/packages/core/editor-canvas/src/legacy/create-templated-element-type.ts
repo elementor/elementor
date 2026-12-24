@@ -3,7 +3,9 @@ import { type V1ElementConfig } from '@elementor/editor-elements';
 import { computeHtmlTag } from '../renderers/compute-html-tag';
 import { type DomRenderer } from '../renderers/create-dom-renderer';
 import { signalizedProcess } from '../utils/signalized-process';
+import { bindProPromotionActions, unbindProPromotionActions } from './bind-pro-promotion-actions';
 import { createElementViewClassDeclaration } from './create-element-type';
+import { getElementPlaceholder } from './element-placeholder';
 import { addElementRenderContext } from './element-render-context';
 import {
 	createAfterRender,
@@ -82,6 +84,7 @@ export function createTemplatedElementView( {
 		_abortController: AbortController | null = null;
 		_lastResolvedSettingsHash: string | null = null;
 		_domUpdateWasSkipped = false;
+		_placeholder: string | null = null;
 
 		getTemplateType() {
 			return 'twig';
@@ -123,6 +126,10 @@ export function createTemplatedElementView( {
 		}
 
 		async _renderChildren() {
+			if ( this._placeholder !== null ) {
+				return;
+			}
+
 			if ( this._shouldReuseChildren() ) {
 				rerenderExistingChildren( this );
 			} else {
@@ -138,6 +145,7 @@ export function createTemplatedElementView( {
 
 		async _renderTemplate() {
 			this.triggerMethod( 'before:render:template' );
+			this._syncPlaceholder();
 
 			const process = signalizedProcess( this._abortController?.signal as AbortSignal )
 				.then( ( _, signal ) => {
@@ -185,7 +193,7 @@ export function createTemplatedElementView( {
 						return;
 					}
 
-					this.$el.html( html );
+					this.$el.html( this._placeholder ?? html );
 				} );
 
 			await process.execute();
@@ -193,6 +201,18 @@ export function createTemplatedElementView( {
 			this.bindUIElements();
 
 			this.triggerMethod( 'render:template' );
+		}
+
+		// A state change must re-render even when the settings didn't change.
+		_syncPlaceholder() {
+			const placeholder = getElementPlaceholder( this.model );
+
+			if ( placeholder === this._placeholder ) {
+				return;
+			}
+
+			this._placeholder = placeholder;
+			this._lastResolvedSettingsHash = null;
 		}
 
 		afterSettingsResolve( settings: { [ key: string ]: unknown } ) {
@@ -204,7 +224,18 @@ export function createTemplatedElementView( {
 		}
 
 		_afterRender() {
+			if ( this._placeholder ) {
+				bindProPromotionActions( this );
+			} else {
+				unbindProPromotionActions( this );
+			}
+
 			createAfterRender( this as unknown as TwigViewInterface );
+		}
+
+		onDestroy( ...args: unknown[] ) {
+			super.onDestroy( ...args );
+			unbindProPromotionActions( this );
 		}
 
 		_doAfterRender( callback: () => void ) {

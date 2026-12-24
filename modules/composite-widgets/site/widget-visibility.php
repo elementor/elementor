@@ -3,25 +3,27 @@
 namespace Elementor\Modules\CompositeWidgets\Site;
 
 use Elementor\Element_Base;
+use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\Handlers\Widget_Handlers;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
 /**
- * A copy of a site widget whose definition no provider registered is skipped at render, the same way Pro's
- * display conditions hide an element: the copy stays in the page data, and neither it nor its children are
- * rendered. Once the provider is back, the copy renders again.
+ * A widget copy its group's handler won't render is skipped, the same way Pro's display conditions hide an
+ * element: the copy stays in the page data, and neither it nor its children are rendered. Once the handler
+ * renders it again (its provider is back), the copy shows again.
  */
-class Site_Widgets_Visibility {
-	/** @var callable(): array<string, array> Definitions by id. */
-	private $get_definitions;
+class Widget_Visibility {
+	/** @var callable(): Widget_Handlers */
+	private $get_handlers;
 
 	/** @var string[] */
 	private array $hidden_element_ids = [];
 
-	public function __construct( callable $get_definitions ) {
-		$this->get_definitions = $get_definitions;
+	public function __construct( callable $get_handlers ) {
+		$this->get_handlers = $get_handlers;
 	}
 
 	public function register_hooks(): void {
@@ -54,13 +56,14 @@ class Site_Widgets_Visibility {
 	}
 
 	/**
-	 * Most elements aren't site widget roots, so the definitions are read only for one.
+	 * Most elements aren't widget roots, so the handlers are built only for one.
 	 */
 	private function should_hide( Element_Base $element ): bool {
 		$data = $element->get_data();
+		$marker = Widget_Markers::sanitize_widget( $data[ Widget_Markers::WIDGET_KEY ] ?? null );
 
-		return Site_Widget_Instances::is_site_widget_root( $data )
-			&& Site_Widget_Instances::is_unavailable( $data, ( $this->get_definitions )() );
+		return ! empty( $marker )
+			&& ! ( $this->get_handlers )()->for_id( $marker['id'] )->should_render( $data );
 	}
 
 	private function get_should_render_hook( Element_Base $element ): string {

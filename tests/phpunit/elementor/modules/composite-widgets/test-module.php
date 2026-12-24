@@ -10,6 +10,8 @@ use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Ca
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
+use Elementor\Modules\CompositeWidgets\Handlers\Registry_Widget_Handler;
+use Elementor\Modules\CompositeWidgets\Handlers\Widget_Handlers;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
@@ -299,10 +301,11 @@ class Test_Module extends Elementor_Test_Base {
 	/**
 	 * @dataProvider site_widget_render_provider
 	 */
-	public function test_frontend_render__renders_site_widget_copies_only_when_a_provider_registers_them( bool $is_registered, ?bool $provider_answer, bool $is_copy_rendered ) {
+	public function test_frontend_render__renders_site_widget_copies_only_when_a_provider_handles_them( bool $is_registered, ?bool $provider_answer, bool $is_copy_rendered ) {
 		// Arrange.
 		if ( $is_registered ) {
 			$this->register_site_widget();
+			$this->given_a_provider_renders_site_widgets();
 		}
 
 		$this->given_filter_answer( Module::CAN_INSERT_FILTER, $provider_answer );
@@ -344,6 +347,37 @@ class Test_Module extends Elementor_Test_Base {
 			'registered, no provider answer' => [ true, null, true ],
 			'registered, provider refuses new copies and part edits' => [ true, false, true ],
 			'no provider (Pro missing or deactivated)' => [ false, null, false ],
+		];
+	}
+
+	/**
+	 * @dataProvider code_widget_render_provider
+	 */
+	public function test_frontend_render__renders_code_widget_copies_only_while_registered( string $widget_id, bool $is_copy_rendered ) {
+		// Arrange.
+		$this->detach_booted_module_render_hooks();
+		new Module();
+		$copy = $this->create_element( [
+			'id' => 'codecopy',
+			'part' => 'root',
+			'widget' => [
+				'id' => $widget_id,
+				'version' => 1,
+			],
+		] );
+
+		// Act.
+		$html = $this->render( $copy );
+
+		// Assert.
+		$this->assertSame( $is_copy_rendered, false !== strpos( $html, 'codecopy' ) );
+	}
+
+	public function code_widget_render_provider(): array {
+		return [
+			'a registered core widget' => [ self::ICON_BUTTON_ID, true ],
+			'an unknown core widget' => [ Composite_Widget_Id::build( 'removed' ), false ],
+			'an unregistered third-party widget' => [ self::UNREGISTERED_WIDGET_ID, false ],
 		];
 	}
 
@@ -407,8 +441,17 @@ class Test_Module extends Elementor_Test_Base {
 		Plugin::$instance->editor->set_edit_mode( null );
 		remove_all_filters( Module::CAN_INSERT_FILTER );
 		remove_all_filters( Module::CAN_EDIT_PARTS_FILTER );
+		remove_all_actions( Module::REGISTER_HANDLERS_HOOK );
 
 		parent::tearDown();
+	}
+
+	private function given_a_provider_renders_site_widgets(): void {
+		add_action( Module::REGISTER_HANDLERS_HOOK, function ( Widget_Handlers $handlers ) {
+			$handlers->register( Widget_Definition::GROUP_SITE, new Registry_Widget_Handler( fn () => [
+				Site_Definition_Fixture::WIDGET_ID => Site_Definition_Fixture::definition(),
+			] ) );
+		} );
 	}
 
 	private function given_filter_answer( string $filter, ?bool $answer ): void {

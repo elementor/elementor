@@ -16,6 +16,8 @@ class Widget_Definition {
 	const SOURCE_CODE = 'code';
 	const SOURCE_SITE = 'site';
 	const ID_SEPARATOR = '/';
+	const GROUP_CORE = 'elementor/core';
+	const GROUP_PRO = 'elementor/pro';
 	const GROUP_SITE = 'elementor/site';
 	const DEFAULT_VERSION = 1;
 	const SETTINGS_KEY = 'settings';
