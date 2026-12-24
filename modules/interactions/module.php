@@ -106,7 +106,7 @@ class Module extends BaseModule {
 		( new Code_Effect_Source_Rest_API() )->register_hooks();
 
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
-		add_filter( 'elementor/document/save_elements', [ $this, 'wrap_validated_save_elements' ], 10, 2 );
+		add_filter( 'elementor/document/update_elements_meta', [ $this, 'wrap_validated_elements_update' ], 10, 3 );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
 
 		// Collect interactions from documents before they render (header, footer, post content)
@@ -143,8 +143,8 @@ class Module extends BaseModule {
 		return $data_with_ids;
 	}
 
-	public function wrap_validated_save_elements( callable $save_elements, Document $document ): callable {
-		return fn() => Validated_Save::run_if_marked( $document->get_id(), $save_elements );
+	public function wrap_validated_elements_update( callable $update, Document $document, string $elements_json ): callable {
+		return fn() => Validated_Save::run_if_marked( $document->get_id(), $elements_json, $update );
 	}
 
 	/**

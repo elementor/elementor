@@ -596,6 +596,39 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_document_save__sanitizes_other_data_written_by_hooks_during_the_save() {
+		// Arrange.
+		$this->act_as_admin_or_network_admin();
+		$other_post_id = $this->factory()->post->create( [ 'post_type' => 'post' ] );
+		$this->act_as_admin();
+		$this->revoke_unfiltered_html();
+		$untrusted_data = wp_json_encode( [
+			$this->element_with_interactions( 'el-2', [ $this->create_code_effect_item( 'new-1', 'alert("xss");' ) ] ),
+		] );
+
+		$write_other_post = function ( $meta_id, $post_id, $meta_key ) use ( $other_post_id, $untrusted_data ) {
+			if ( $this->post_id === $post_id && '_elementor_data' === $meta_key ) {
+				update_post_meta( $other_post_id, '_elementor_data', wp_slash( $untrusted_data ) );
+			}
+		};
+		add_action( 'added_post_meta', $write_other_post, 10, 3 );
+		add_action( 'updated_post_meta', $write_other_post, 10, 3 );
+
+		try {
+			// Act.
+			Plugin::$instance->documents->get( $this->post_id, false )->save( [
+				'elements' => [ $this->element_with_interactions( 'el-1', [] ) ],
+			] );
+
+			// Assert.
+			$this->assertNotEmpty( get_post_meta( $other_post_id, '_elementor_data', true ) );
+			$this->assertSame( [], $this->interaction_ids_saved_for( $other_post_id ) );
+		} finally {
+			remove_action( 'added_post_meta', $write_other_post );
+			remove_action( 'updated_post_meta', $write_other_post );
+		}
+	}
+
 	private function create_code_ref_item( string $id, string $code ): array {
 		$item = $this->create_code_effect_item( $id, $code );
 		$hash = Code_Effect_Source_Store::put( $code );

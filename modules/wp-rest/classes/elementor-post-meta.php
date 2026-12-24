@@ -115,7 +115,10 @@ class Elementor_Post_Meta {
 		}
 
 		// WHY - Interactions run first: kses turns the ">" of code like "=>" into "&gt;", so trusted code would no longer match.
-		$elementor_data = $this->sanitize_interactions( $elementor_data );
+		if ( ! Interactions_Validated_Save::is_validated( $value ) ) {
+			$elementor_data = $this->sanitize_interactions( $elementor_data );
+		}
+
 		$elementor_data = Utils::kses_post_deep( $elementor_data );
 		$elementor_data = $this->sanitize_stored_links( $elementor_data );
 		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
@@ -219,10 +222,6 @@ class Elementor_Post_Meta {
 	}
 
 	private function sanitize_interactions( array $elements ): array {
-		if ( Interactions_Validated_Save::is_active() ) {
-			return $elements;
-		}
-
 		$element_ids_with_array_interactions = $this->collect_element_ids_with_array_interactions( $elements );
 
 		$trusted = $this->get_trusted_code_effects( $elements );
