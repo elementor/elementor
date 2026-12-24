@@ -3,9 +3,11 @@
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
+use Elementor\Modules\Interactions\Code_Effect_Source_Store;
 use Elementor\Modules\Interactions\Interactions_Collector;
 use Elementor\Modules\Interactions\Interactions_Frontend_Handler;
 use Elementor\Modules\Interactions\Module;
+use Elementor\Modules\Interactions\Props\Code_Ref_Prop_Type;
 use Elementor\Modules\Interactions\Untrusted_Code_Effects;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -193,40 +195,35 @@ class Test_Untrusted_Code_Effects extends Elementor_Test_Base {
 		$this->assertSame( [ $preset_item ], Interactions_Collector::instance()->get( 'el-cached' ) );
 	}
 
-	/**
-	 * @dataProvider experiment_states_provider
-	 */
-	public function test_preview_config__marks_untrusted_post_as_untrusted_even_for_admin( bool $experiment_active ) {
+	public function test_frontend_data_filter__never_receives_code_refs_or_event_items_of_untrusted_posts() {
 		// Arrange.
-		$this->set_code_interactions_experiment( $experiment_active );
-		$this->act_as_admin();
 		$post_id = $this->post_last_edited_by( 'author' );
-		$module = new Module();
+		$preset_item = $this->item( 'fade' );
+		$code_ref_item = $this->item( 'code' );
+		$code_ref_item['value']['animation']['value']['code_effect'] = [
+			'$$type' => 'code-effect',
+			'value' => [ 'options' => [ 'value' => [ [ 'value' => [ 'code' => Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( 'ref()' ) ) ] ] ] ] ],
+		];
+		$received = null;
+		add_filter( Interactions_Frontend_Handler::FRONTEND_DATA_FILTER, function ( $rows ) use ( &$received ) {
+			$received = $rows;
+			return $rows;
+		} );
+		$handler = new Interactions_Frontend_Handler();
+		$elements = $this->elements_with_interactions( 'el-1', [
+			$code_ref_item,
+			$this->item( 'code', 'load', [ 'fires_event' => [ '$$type' => 'string', 'value' => 'hero-ready' ] ] ),
+			$this->item( 'fade', 'event', [ 'event' => [ '$$type' => 'string', 'value' => 'hero-ready' ] ] ),
+			$preset_item,
+		] );
 
 		// Act.
-		$config = $module->get_preview_config( $post_id );
+		$handler->collect_document_interactions( $elements, $post_id );
+		ob_start();
+		$handler->print_interactions_data();
+		ob_end_clean();
 
 		// Assert.
-		$this->assertFalse( $config['codeEffectsTrusted'] );
-		$this->assertFalse( $config['codeInteractionsEnabled'] );
-		$this->assertFalse( $config['eventTriggerSupported'] );
-	}
-
-	/**
-	 * @dataProvider experiment_states_provider
-	 */
-	public function test_preview_config__marks_trusted_post_as_trusted( bool $experiment_active ) {
-		// Arrange.
-		$this->set_code_interactions_experiment( $experiment_active );
-		$post_id = $this->post_last_edited_by( 'administrator' );
-		$module = new Module();
-
-		// Act.
-		$config = $module->get_preview_config( $post_id );
-
-		// Assert.
-		$this->assertTrue( $config['codeEffectsTrusted'] );
-		$this->assertTrue( $config['eventTriggerSupported'] );
-		$this->assertSame( Module::is_code_interactions_active(), $config['codeInteractionsEnabled'] );
+		$this->assertSame( [ $preset_item ], $received[0]['interactions'] );
 	}
 }

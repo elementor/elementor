@@ -7,7 +7,6 @@ use Elementor\Core\Base\Document;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Resolvers_Registry;
-use Elementor\Modules\AtomicWidgets\Utils\Custom_Attributes_Trust;
 use Elementor\Modules\Interactions\Cache\Interactions_Postmeta;
 use Elementor\Modules\Interactions\PlainResolvers\Code_Effect_Param_Plain_Resolver;
 use Elementor\Modules\Interactions\Props\Code_Effect_Param_Prop_Type;
@@ -173,43 +172,6 @@ class Module extends BaseModule {
 		];
 	}
 
-	public function get_preview_config( ?int $post_id = null ): array {
-		$config = $this->get_config();
-		$is_trusted = $this->is_preview_post_trusted( $post_id );
-
-		$config['codeInteractionsEnabled'] = $config['codeInteractionsEnabled'] && $is_trusted;
-		$config['eventTriggerSupported'] = $config['eventTriggerSupported'] && $is_trusted;
-		$config['codeEffectsTrusted'] = $is_trusted;
-
-		return $config;
-	}
-
-	public function is_preview_post_trusted( ?int $post_id = null ): bool {
-		$resolved_post_id = $post_id ?? $this->get_preview_post_id();
-
-		if ( $resolved_post_id <= 0 ) {
-			return false;
-		}
-
-		return Custom_Attributes_Trust::is_post_trusted( $resolved_post_id );
-	}
-
-	private function get_preview_post_id(): int {
-		$post_id = (int) Plugin::$instance->preview->get_post_id();
-
-		if ( $post_id > 0 ) {
-			return $post_id;
-		}
-
-		$document = Plugin::$instance->documents->get_current();
-
-		if ( $document instanceof Document ) {
-			return (int) $document->get_main_id();
-		}
-
-		return (int) get_the_ID();
-	}
-
 	private function get_active_breakpoints() {
 		$breakpoints_config = Plugin::$instance->breakpoints->get_breakpoints_config();
 		$active_breakpoints = Plugin::$instance->breakpoints->get_active_breakpoints();
@@ -270,7 +232,7 @@ class Module extends BaseModule {
 		wp_localize_script(
 			self::HANDLE_EDITOR,
 			self::JS_CONFIG_OBJECT,
-			$this->get_preview_config()
+			$this->get_config()
 		);
 	}
 }
