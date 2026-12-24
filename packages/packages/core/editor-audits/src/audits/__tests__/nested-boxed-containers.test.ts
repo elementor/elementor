@@ -46,7 +46,8 @@ describe( audit.id, () => {
 
 		if ( result.status === 'fail' ) {
 			expect( result.violations[ 0 ].angieFix ).toBe( true );
-			expect( result.violations[ 0 ].angiePrompt ).toEqual( expect.stringContaining( 'Full Width' ) );
+			expect( result.violations[ 0 ].angiePrompt ).toBe( 'Fix the nested boxed containers on this page.' );
+			expect( result.violations[ 0 ].angieInstructions ).toEqual( expect.stringContaining( 'Full Width' ) );
 		}
 	} );
 } );

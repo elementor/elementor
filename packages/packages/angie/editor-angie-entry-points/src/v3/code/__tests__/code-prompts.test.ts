@@ -1,9 +1,13 @@
 import { buildAngieV3CodePrompt } from '../../../prompts';
 
+jest.mock( '@elementor/editor-elements', () => ( {
+	getElementLabel: jest.fn( () => 'HTML' ),
+} ) );
+
 describe( 'buildAngieV3CodePrompt', () => {
-	it( 'includes element, control, language, and the write-back tool name without embedding the current value', () => {
-		// Arrange / Act
-		const prompt = buildAngieV3CodePrompt( {
+	it( 'shows a plain request and keeps the IDs and tool guidance hidden', () => {
+		// Act
+		const { prompt, agentContext } = buildAngieV3CodePrompt( {
 			elementId: 'el-1',
 			controlName: 'custom_css',
 			controlType: 'code',
@@ -12,20 +16,22 @@ describe( 'buildAngieV3CodePrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'el-1' );
-		expect( prompt ).toContain( 'custom_css' );
-		expect( prompt ).not.toContain( '.foo' );
-		expect( prompt ).toContain( 'existing code' );
-		expect( prompt ).toContain( 'action "get"' );
-		expect( prompt ).toContain( 'action "set"' );
-		expect( prompt ).toContain( 'v3-code-control' );
-		expect( prompt ).toContain( 'Language: css.' );
-		expect( prompt ).toContain( 'Write improved css' );
+		expect( prompt ).toBe( 'Improve the CSS code in this HTML.' );
+		expect( agentContext ).toMatchObject( {
+			entryPoint: 'classic-code',
+			editor: 'classic',
+			elementId: 'el-1',
+			controlName: 'custom_css',
+			language: 'css',
+		} );
+		expect( agentContext?.instructions ).toContain( 'action "get"' );
+		expect( agentContext?.instructions ).toContain( 'Use only v3-code-control' );
+		expect( JSON.stringify( { prompt, agentContext } ) ).not.toContain( '.foo' );
 	} );
 
-	it( 'mentions an empty control when there is no current value', () => {
-		// Arrange / Act
-		const prompt = buildAngieV3CodePrompt( {
+	it( 'asks to write new code when the control is empty', () => {
+		// Act
+		const { prompt, agentContext } = buildAngieV3CodePrompt( {
 			elementId: 'el-1',
 			controlName: 'html',
 			controlType: 'code',
@@ -33,8 +39,8 @@ describe( 'buildAngieV3CodePrompt', () => {
 		} );
 
 		// Assert
-		expect( prompt ).toContain( 'currently empty' );
-		expect( prompt ).toContain( 'Write new code' );
-		expect( prompt ).toContain( 'Language is unspecified.' );
+		expect( prompt ).toBe( 'Write the code for this HTML.' );
+		expect( agentContext?.instructions ).toContain( 'The control is empty.' );
+		expect( agentContext?.language ).toBe( 'unspecified' );
 	} );
 } );
