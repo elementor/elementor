@@ -77,6 +77,25 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 		$this->assertContains( 'other/other.php', $active_plugins );
 	}
 
+	public function test_deactivate_angie_after_activation__deactivates_network_wide_angie_plugin() {
+		// Arrange
+		$compatibility = new Angie_Plugin_Compatibility();
+		$original_sitewide = get_site_option( 'active_sitewide_plugins', [] );
+		update_site_option( 'active_sitewide_plugins', [
+			Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE => time(),
+			'other/other.php' => time(),
+		] );
+
+		// Act
+		$compatibility->deactivate_angie_after_activation( Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE, true );
+
+		// Assert
+		$sitewide_plugins = get_site_option( 'active_sitewide_plugins', [] );
+		update_site_option( 'active_sitewide_plugins', $original_sitewide );
+		$this->assertArrayNotHasKey( Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE, $sitewide_plugins );
+		$this->assertArrayHasKey( 'other/other.php', $sitewide_plugins );
+	}
+
 	public function test_deactivate_angie_if_active__deactivates_active_angie_plugin() {
 		// Arrange
 		$compatibility = new Angie_Plugin_Compatibility();

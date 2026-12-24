@@ -22,6 +22,7 @@ class Angie_Plugin_Compatibility {
 	public function register(): void {
 		add_action( 'activate_plugin', [ $this, 'prevent_angie_activation_hook' ], self::EARLY_PRIORITY, 1 );
 		add_action( 'activated_plugin', [ $this, 'deactivate_angie_after_activation' ], self::EARLY_PRIORITY, 2 );
+		add_action( 'plugins_loaded', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
 		add_action( 'admin_init', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
 		add_action( 'admin_menu', [ $this, 'redirect_angie_routes' ], self::EARLY_PRIORITY );
 		add_filter( 'plugin_action_links_' . self::ANGIE_PLUGIN_FILE, [ $this, 'remove_activate_action_link' ] );
@@ -47,11 +48,12 @@ class Angie_Plugin_Compatibility {
 	public function deactivate_angie_if_active(): void {
 		$this->ensure_plugin_functions_loaded();
 
-		if ( ! is_plugin_active( self::ANGIE_PLUGIN_FILE ) ) {
+		if ( ! function_exists( 'is_plugin_active' ) || ! is_plugin_active( self::ANGIE_PLUGIN_FILE ) ) {
 			return;
 		}
 
-		$this->deactivate_angie( is_plugin_active_for_network( self::ANGIE_PLUGIN_FILE ) );
+		$network_wide = function_exists( 'is_plugin_active_for_network' ) && is_plugin_active_for_network( self::ANGIE_PLUGIN_FILE );
+		$this->deactivate_angie( $network_wide );
 	}
 
 	public function redirect_angie_routes(): void {
@@ -87,11 +89,16 @@ class Angie_Plugin_Compatibility {
 
 	private function deactivate_angie( bool $network_wide = false ): void {
 		$this->ensure_plugin_functions_loaded();
+
+		if ( ! function_exists( 'deactivate_plugins' ) ) {
+			return;
+		}
+
 		deactivate_plugins( self::ANGIE_PLUGIN_FILE, true, $network_wide );
 	}
 
 	private function ensure_plugin_functions_loaded(): void {
-		if ( ! function_exists( 'deactivate_plugins' ) || ! function_exists( 'is_plugin_active' ) ) {
+		if ( ( ! function_exists( 'deactivate_plugins' ) || ! function_exists( 'is_plugin_active' ) ) && file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 	}
