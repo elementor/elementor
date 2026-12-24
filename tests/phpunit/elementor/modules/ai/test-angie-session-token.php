@@ -98,9 +98,10 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 			'credits' => [
 				'used' => 10,
 				'quota' => 100,
+				'percentage' => 10,
 				'plan' => 'one',
 				'upgradeUrl' => 'https://my.elementor.com/upgrade-angie/',
-				'topupUrl' => 'https://my.elementor.com/buy-credits/',
+				'ctaText' => 'Upgrade your plan',
 				'secret' => 'ignored',
 			],
 		] );
@@ -119,9 +120,117 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 			'credits' => [
 				'used' => 10,
 				'quota' => 100,
+				'percentage' => 10,
 				'plan' => 'one',
 				'upgradeUrl' => 'https://my.elementor.com/upgrade-angie/',
-				'topupUrl' => 'https://my.elementor.com/buy-credits/',
+				'ctaText' => 'Upgrade your plan',
+			],
+		], $response->get_data() );
+	}
+
+	public function test_should_return_tokenless_response_with_credits_when_quota_is_exhausted() {
+		// Arrange.
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
+			'token' => null,
+			'expiresAt' => null,
+			'user' => [
+				'id' => '42',
+				'email' => 'user@example.com',
+			],
+			'credits' => [
+				'used' => 100,
+				'quota' => 100,
+				'plan' => 'one',
+				'upgradeUrl' => 'https://my.elementor.com/upgrade-one/',
+				'ctaText' => 'Upgrade your plan',
+			],
+		] );
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertInstanceOf( \WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( [
+			'token' => null,
+			'expiresAt' => null,
+			'user' => [
+				'id' => '42',
+				'email' => 'user@example.com',
+			],
+			'credits' => [
+				'used' => 100,
+				'quota' => 100,
+				'plan' => 'one',
+				'upgradeUrl' => 'https://my.elementor.com/upgrade-one/',
+				'ctaText' => 'Upgrade your plan',
+			],
+		], $response->get_data() );
+	}
+
+	public function test_should_return_502_when_token_is_null_without_credits() {
+		// Arrange.
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
+			'token' => null,
+			'expiresAt' => null,
+		] );
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertWPError( $response );
+		$this->assertSame( 502, $response->get_error_data()['status'] );
+	}
+
+	public function test_should_return_502_when_token_is_null_with_junk_only_credits() {
+		// Arrange.
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
+			'token' => null,
+			'expiresAt' => null,
+			'credits' => [
+				'unknown' => 1,
+			],
+		] );
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertWPError( $response );
+		$this->assertSame( 502, $response->get_error_data()['status'] );
+	}
+
+	public function test_should_pass_through_tokenless_response_without_a_cta_url() {
+		// Arrange.
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
+			'token' => null,
+			'expiresAt' => null,
+			'credits' => [
+				'used' => 100,
+				'quota' => 100,
+				'plan' => 'one',
+			],
+		] );
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertInstanceOf( \WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( [
+			'token' => null,
+			'expiresAt' => null,
+			'credits' => [
+				'used' => 100,
+				'quota' => 100,
+				'plan' => 'one',
 			],
 		], $response->get_data() );
 	}

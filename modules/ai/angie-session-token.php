@@ -26,7 +26,7 @@ class Angie_Session_Token {
 
 	const USER_FIELDS = [ 'id', 'email' ];
 
-	const CREDITS_FIELDS = [ 'used', 'quota', 'plan', 'upgradeUrl', 'topupUrl' ];
+	const CREDITS_FIELDS = [ 'used', 'quota', 'percentage', 'plan', 'upgradeUrl', 'ctaText' ];
 
 	const APP_ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
 
@@ -155,9 +155,25 @@ class Angie_Session_Token {
 	}
 
 	private function is_valid_token_response( $response ): bool {
-		return is_array( $response )
-			&& ! empty( $response['token'] ) && is_string( $response['token'] )
+		if ( ! is_array( $response ) ) {
+			return false;
+		}
+
+		$has_session = ! empty( $response['token'] ) && is_string( $response['token'] )
 			&& ! empty( $response['expiresAt'] ) && is_string( $response['expiresAt'] );
+
+		if ( $has_session ) {
+			return true;
+		}
+
+		// A tokenless response is valid when the quota is exhausted and the response carries credits.
+		// The CTA URL is optional — the frontend falls back to its own messaging when it is missing.
+		if ( ! array_key_exists( 'token', $response ) || null !== $response['token']
+			|| ! array_key_exists( 'expiresAt', $response ) || null !== $response['expiresAt'] ) {
+			return false;
+		}
+
+		return ! empty( $this->pick_fields( $response['credits'] ?? null, self::CREDITS_FIELDS ) );
 	}
 
 	private function get_ai_app(): ?Ai {
