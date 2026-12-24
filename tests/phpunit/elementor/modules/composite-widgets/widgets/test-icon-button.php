@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Icon_Button extends Elementor_Test_Base {
-	const CLASS_PREFIX = 'e-w-elementor_icon-button';
+	const CLASS_PREFIX = 'e-w-elementor_core_icon-button';
 
 	public function test_registry__registers_the_icon_button_with_its_style_section() {
 		// Act.

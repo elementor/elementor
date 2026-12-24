@@ -143,7 +143,7 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$root = [
 			'id' => 'widget-root',
 			'widget' => [
-				'id' => 'test/missing',
+				'id' => 'test/widgets/missing',
 				'version' => 1,
 				'values' => [ 'presets' => [ 'tone' => 'dark' ] ],
 			],
@@ -289,7 +289,7 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 			[
 				'id' => 'orphan',
 				'elType' => 'e-flexbox',
-				'widget' => $this->widget_marker( 'test/missing' ),
+				'widget' => $this->widget_marker( 'test/widgets/missing' ),
 				'elements' => [],
 			],
 		];

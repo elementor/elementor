@@ -25,10 +25,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/fixtures/site-definition-fixture.php';
 
 class Test_Module extends Elementor_Test_Base {
-	const ICON_BUTTON_ID = 'elementor/icon-button';
-	const THIRD_PARTY_ID = 'acme/badge';
-	const LOCKING_WIDGET_ID = 'acme/card';
-	const UNREGISTERED_WIDGET_ID = 'acme/removed';
+	const ICON_BUTTON_ID = 'elementor/core/icon-button';
+	const THIRD_PARTY_ID = 'acme/widgets/badge';
+	const LOCKING_WIDGET_ID = 'acme/widgets/card';
+	const UNREGISTERED_WIDGET_ID = 'acme/widgets/removed';
 
 	private string $original_atomic_panel_default;
 
@@ -51,7 +51,7 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( Widgets_Definitions_Registry::STAGE_PUBLISHED, $icon_button[ Widgets_Definitions_Registry::STAGE_KEY ] );
 		$this->assertSame( Icon_Button::KEYWORDS, $icon_button[ Module::EDITOR_KEYWORDS_KEY ] );
 		$this->assertSame(
-			'e-w-elementor_icon-button__root--icon_position--left',
+			'e-w-elementor_core_icon-button__root--icon_position--left',
 			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['icon_position']['left']['root']
 		);
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $icon_button['source'] );

@@ -15,7 +15,7 @@ describe( 'CompositeWidgetsSection', () => {
 	it( 'should render only the upgrade promo when Pro is not installed', () => {
 		// Arrange.
 		jest.mocked( hasProInstalled ).mockReturnValue( false );
-		const store = setupStore( [ createDefinition( 'site/card', { title: 'Card' } ) ] );
+		const store = setupStore( [ createDefinition( 'elementor/site/card', { title: 'Card' } ) ] );
 
 		// Act.
 		renderWithStore( <CompositeWidgetsSection />, store );
@@ -31,7 +31,7 @@ describe( 'CompositeWidgetsSection', () => {
 	it( 'should render the saved widgets when Pro is installed', () => {
 		// Arrange.
 		jest.mocked( hasProInstalled ).mockReturnValue( true );
-		const store = setupStore( [ createDefinition( 'site/card', { title: 'Card' } ) ] );
+		const store = setupStore( [ createDefinition( 'elementor/site/card', { title: 'Card' } ) ] );
 
 		// Act.
 		renderWithStore( <CompositeWidgetsSection />, store );
