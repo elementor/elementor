@@ -14,7 +14,6 @@ import {
 } from '@elementor/ui';
 
 import { useBoundProp } from '../../bound-prop-context';
-import { DEFAULT_UNIT } from '../../utils/size-control';
 import { NumberInput } from '../number-input';
 
 type TextFieldInnerSelectionProps = {
@@ -108,7 +107,7 @@ export const SelectionEndAdornment = < T extends string >( {
 		popupState.close();
 	};
 
-	const { placeholder, showPrimaryColor } = useUnitPlaceholder( value );
+	const isUnitHighlighted = useIsUnitHighlighted( value );
 	const itemStyles = {
 		display: 'flex',
 		flexDirection: 'column',
@@ -117,12 +116,12 @@ export const SelectionEndAdornment = < T extends string >( {
 	return (
 		<InputAdornment position="end">
 			<StyledButton
-				isPrimaryColor={ showPrimaryColor }
+				isPrimaryColor={ isUnitHighlighted }
 				size="small"
 				disabled={ disabled }
 				{ ...bindTrigger( popupState ) }
 			>
-				{ placeholder ?? alternativeOptionLabels[ value ] ?? value }
+				{ alternativeOptionLabels[ value ] ?? value }
 			</StyledButton>
 			<Menu MenuListProps={ { dense: true } } { ...bindMenu( popupState ) }>
 				{ options.map( ( option, index ) => (
@@ -149,29 +148,10 @@ export const SelectionEndAdornment = < T extends string >( {
 	);
 };
 
-function useUnitPlaceholder( value: string ) {
-	const { value: externalValue, placeholder } = useBoundProp( sizePropTypeUtil );
-	const size = externalValue?.size;
-	const unit = externalValue?.unit;
+function useIsUnitHighlighted( value: string ) {
+	const { value: externalValue } = useBoundProp( sizePropTypeUtil );
 
-	const isCustomUnitWithSize = value === 'custom' && Boolean( size );
-	const isAutoUnit = value === 'auto';
-	const showPrimaryColor = isAutoUnit || isCustomUnitWithSize || Boolean( size );
-
-	if ( ! placeholder ) {
-		return {
-			placeholder: null,
-			showPrimaryColor,
-		};
-	}
-
-	const isMissingUnit = ! unit;
-	const showPlaceholder = isMissingUnit && value === DEFAULT_UNIT;
-
-	return {
-		placeholder: showPlaceholder ? placeholder.unit : undefined,
-		showPrimaryColor,
-	};
+	return value === 'auto' || Boolean( externalValue?.size );
 }
 
 const StyledButton = styled( Button, {

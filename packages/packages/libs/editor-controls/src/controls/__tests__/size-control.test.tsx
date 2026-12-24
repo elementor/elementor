@@ -915,6 +915,98 @@ describe( 'SizeControl', () => {
 		} );
 	} );
 
+	describe( 'Inherited unit', () => {
+		const bind = 'select';
+
+		const mockInheritedCustom = () => mockSizeProp( { size: 'calc(1px + 1rem)', unit: 'custom' } );
+
+		it( 'should show the picked unit instead of the inherited custom unit', () => {
+			// Arrange.
+			const props = { value: null, bind, propType, placeholder: mockInheritedCustom() };
+
+			renderControl( <SizeControl units={ mockLengthUnits() } />, props );
+
+			// Act.
+			fireEvent.click( screen.getByRole( 'button' ) );
+			fireEvent.click( screen.getByText( 'PX' ) );
+
+			// Assert.
+			expect( screen.getByRole( 'button' ) ).toHaveTextContent( 'px' );
+		} );
+
+		it( 'should show the inherited unit after clearing the local value', () => {
+			// Arrange.
+			const setValue = jest.fn();
+			const props = {
+				setValue,
+				value: mockSizeProp( { size: 10, unit: 'em' } ),
+				bind,
+				propType,
+				placeholder: mockSizeProp( { size: 2, unit: 'rem' } ),
+			};
+
+			const { rerender } = renderControl( <SizeControl units={ mockLengthUnits() } />, props );
+
+			// Act.
+			fireEvent.input( screen.getByRole( 'spinbutton' ), { target: { value: '' } } );
+
+			rerender( <SizeControl units={ mockLengthUnits() } />, { value: { [ bind ]: null } } );
+
+			// Assert.
+			expect( setValue ).toHaveBeenLastCalledWith( null );
+			expect( screen.getByRole( 'spinbutton' ) ).toHaveAttribute( 'placeholder', '2' );
+			expect( screen.getByRole( 'button' ) ).toHaveTextContent( 'rem' );
+		} );
+
+		it( 'should follow the inherited unit when it changes and there is no local value', () => {
+			// Arrange.
+			const props = { value: null, bind, propType, placeholder: mockSizeProp( { size: 2, unit: 'rem' } ) };
+
+			const { rerender } = renderControl( <SizeControl units={ mockLengthUnits() } />, props );
+
+			// Act.
+			rerender( <SizeControl units={ mockLengthUnits() } />, {
+				placeholder: { [ bind ]: mockSizeProp( { size: 3, unit: 'em' } ) },
+			} );
+
+			// Assert.
+			expect( screen.getByRole( 'button' ) ).toHaveTextContent( /^em$/ );
+		} );
+
+		it( 'should show the picked unit after leaving a local auto value', () => {
+			// Arrange.
+			const props = {
+				value: mockSizeProp( { size: '', unit: 'auto' } ),
+				bind,
+				propType,
+				placeholder: mockSizeProp( { size: 2, unit: 'rem' } ),
+			};
+			const control = <SizeControl units={ mockLengthUnits() } extendedOptions={ [ 'auto' ] } />;
+
+			const { rerender } = renderControl( control, props );
+
+			// Act.
+			fireEvent.click( screen.getByRole( 'button' ) );
+			fireEvent.click( screen.getByText( 'PX' ) );
+
+			rerender( control, { value: { [ bind ]: null } } );
+
+			// Assert.
+			expect( screen.getByRole( 'button' ) ).toHaveTextContent( 'px' );
+		} );
+
+		it( 'should prefer the inherited unit over the default unit', () => {
+			// Arrange.
+			const props = { value: null, bind, propType, placeholder: mockInheritedCustom() };
+
+			// Act.
+			renderControl( <SizeControl units={ mockLengthUnits() } defaultUnit="%" />, props );
+
+			// Assert.
+			expect( screen.getByRole( 'button' ) ).toContainHTML( customOptionElement );
+		} );
+	} );
+
 	describe( 'Preserving the selected unit when the value is cleared', () => {
 		it( 'should keep the selected unit after clearing the value, before and after blur', () => {
 			// Arrange.
