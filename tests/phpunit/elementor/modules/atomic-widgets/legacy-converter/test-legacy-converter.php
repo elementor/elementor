@@ -113,6 +113,17 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 		$this->assertSame( '#ff0000', $props['color']['value'] );
 	}
 
+	public function test_get_legacy_types__lists_every_mapped_type() {
+		// Act.
+		$types = Legacy_Converter::make()->get_legacy_types();
+
+		// Assert.
+		foreach ( [ 'container', 'heading', 'form', 'toggle', 'video', 'nav-menu', 'testimonial-carousel' ] as $type ) {
+			$this->assertContains( $type, $types );
+		}
+		$this->assertNotContains( 'posts', $types );
+	}
+
 	public function test_convert__keeps_an_element_without_a_mapper_and_reports_it() {
 		// Act.
 		$result = Legacy_Converter::make()->convert( [

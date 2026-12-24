@@ -234,3 +234,26 @@ export const buildAngieV3LayoutPrompt = ( {
 			);
 	}
 };
+
+export type AngieV3ConvertWidgetPromptContext = {
+	elementId: string;
+	widgetTitle?: string;
+};
+
+/**
+ * Convert to atomic widget: Angie reads the classic widget with v3-widget-snapshot and saves an atomic
+ * widget with the same content, look and behavior in My Elements. The prompt stays one line; the
+ * snapshot tool's result carries the workflow.
+ *
+ * @param context
+ * @param context.elementId
+ * @param context.widgetTitle
+ */
+export const buildAngieV3ConvertWidgetPrompt = ( {
+	elementId,
+	widgetTitle,
+}: AngieV3ConvertWidgetPromptContext ): string => {
+	const name = widgetTitle ? sanitizeAngiePromptQuotedLabel( widgetTitle ) : 'widget';
+
+	return `Convert the ${ name } (element ${ elementId }) to an atomic widget. Start with v3-widget-snapshot.`;
+};

@@ -21,6 +21,8 @@ class Legacy_Converter_Integration {
 	public function register_hooks(): void {
 		$this->register_experiment();
 
+		( new Legacy_Converter_Rest_Api() )->register_hooks();
+
 		add_filter(
 			'elementor/template-library/sources/remote/get_data',
 			fn( $data, $args ) => $this->convert_template_data( $data, (array) $args ),
