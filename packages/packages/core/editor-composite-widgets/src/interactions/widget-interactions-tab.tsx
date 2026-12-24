@@ -2,12 +2,12 @@ import * as React from 'react';
 import { Section, SectionsList, useElement } from '@elementor/editor-editing-panel';
 import { type ElementID, useElementEditorSettings } from '@elementor/editor-elements';
 import { InteractionsTab } from '@elementor/editor-interactions';
-import { Divider } from '@elementor/ui';
+import { Divider, Typography } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { useWidgetDefinition } from '../general/use-widget-definition';
 import { type CompositeWidgetDefinition } from '../types';
-import { useWidgetInteractionsSections } from './use-widget-interactions-sections';
+import { useWidgetInteractionsSections, type WidgetInteractionsItem } from './use-widget-interactions-sections';
 
 export function WidgetInteractionsTab() {
 	const { element } = useElement();
@@ -38,27 +38,31 @@ function WidgetPartsInteractions( { rootId, definition }: WidgetPartsInteraction
 			<Divider />
 			{ sections.map( ( section ) => (
 				<Section key={ section.title } title={ section.title }>
-					{ section.items.map( ( item ) =>
-						'itemId' in item ? (
-							<RepeaterPartInteractions
-								key={ item.elementId }
-								elementId={ item.elementId }
-								itemId={ item.itemId }
-								index={ item.itemIndex }
-							/>
-						) : (
-							<InteractionsTab
-								key={ item.elementId }
-								elementId={ item.elementId }
-								label={ item.label }
-								showEmptyState={ false }
-							/>
-						)
-					) }
+					{ section.items.map( ( item ) => (
+						<SectionItem key={ 'heading' in item ? item.part : item.elementId } item={ item } />
+					) ) }
 				</Section>
 			) ) }
 		</>
 	);
+}
+
+function SectionItem( { item }: { item: WidgetInteractionsItem } ) {
+	if ( 'heading' in item ) {
+		return (
+			<Typography variant="caption" color="text.tertiary" fontWeight="bold">
+				{ item.heading }
+			</Typography>
+		);
+	}
+
+	if ( 'itemId' in item ) {
+		return (
+			<RepeaterPartInteractions elementId={ item.elementId } itemId={ item.itemId } index={ item.itemIndex } />
+		);
+	}
+
+	return <InteractionsTab elementId={ item.elementId } label={ item.label } showEmptyState={ false } />;
 }
 
 type RepeaterPartInteractionsProps = {

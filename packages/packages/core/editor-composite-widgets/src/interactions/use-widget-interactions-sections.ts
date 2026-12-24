@@ -22,6 +22,10 @@ export type WidgetInteractionsItem =
 			elementId: ElementID;
 			itemId: ElementID;
 			itemIndex: number;
+	  }
+	| {
+			part: string;
+			heading: string;
 	  };
 
 export type WidgetInteractionsSection = {
@@ -67,26 +71,31 @@ function resolveSection(
 	repeaters: CompositeWidgetRepeater[],
 	section: CompositeWidgetInteractionsSection
 ): WidgetInteractionsSection {
+	const hasSeveralFields = section.fields.length > 1;
+
 	return {
 		title: section.section,
-		items: section.fields.flatMap( ( field ) => resolveFieldItems( root, repeaters, field ) ),
+		items: section.fields.flatMap( ( field ) => resolveFieldItems( root, repeaters, field, hasSeveralFields ) ),
 	};
 }
 
 function resolveFieldItems(
 	root: V1Element,
 	repeaters: CompositeWidgetRepeater[],
-	field: CompositeWidgetInteractionsField
+	field: CompositeWidgetInteractionsField,
+	hasSeveralFields: boolean
 ): WidgetInteractionsItem[] {
 	const { part } = field.target;
 	const repeater = repeaters.find( ( candidate ) => containsPart( candidate.prototype, part ) );
 
 	if ( repeater ) {
-		return getRepeaterItemElements( root, repeater ).flatMap( ( item, itemIndex ) => {
+		const items = getRepeaterItemElements( root, repeater ).flatMap( ( item, itemIndex ) => {
 			const elementId = findPartElementId( root, part, item );
 
 			return elementId ? [ { elementId, itemId: item.id, itemIndex } ] : [];
 		} );
+
+		return hasSeveralFields && items.length ? [ { part, heading: field.label }, ...items ] : items;
 	}
 
 	const elementId = findPartElementId( root, part );

@@ -201,6 +201,45 @@ describe( '<WidgetInteractionsTab />', () => {
 				within( featuresSection ).getByText( `${ ITEM_TITLES[ 0 ] } -> ${ fixture.texts[ 0 ].id }` )
 			).toBeInTheDocument();
 			expect( within( featuresSection ).getByText( `Item 2 -> ${ fixture.texts[ 1 ].id }` ) ).toBeInTheDocument();
+			expect( within( featuresSection ).queryByText( 'Feature text' ) ).not.toBeInTheDocument();
+		} );
+
+		it( "should head each repeated part's lists with its field label when a section has several fields", () => {
+			// Arrange
+			setCompositeWidgetDefinitions( {
+				[ REPEATER_WIDGET_ID ]: {
+					...REPEATER_DEFINITION,
+					interactions: {
+						sections: [
+							{
+								section: 'Features',
+								fields: [
+									{ label: 'Feature text', target: { part: 'feature_text' } },
+									{ label: 'Feature icon', target: { part: 'feature_icon' } },
+								],
+							},
+						],
+					},
+				},
+			} );
+
+			// Act
+			renderTab( fixture.root.id );
+			openSection( 'Features' );
+
+			// Assert
+			const headingsAndLists = within( screen.getByLabelText( 'Features section content' ) )
+				.getAllByText( / -> |^Feature (text|icon)$/ )
+				.map( ( node ) => node.textContent );
+
+			expect( headingsAndLists ).toEqual( [
+				'Feature text',
+				`${ ITEM_TITLES[ 0 ] } -> ${ fixture.texts[ 0 ].id }`,
+				`Item 2 -> ${ fixture.texts[ 1 ].id }`,
+				'Feature icon',
+				`${ ITEM_TITLES[ 0 ] } -> ${ fixture.icons[ 0 ].id }`,
+				`Item 2 -> ${ fixture.icons[ 1 ].id }`,
+			] );
 		} );
 
 		it( 'should list a newly added repeater item only once its inner part has rendered', async () => {
