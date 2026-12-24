@@ -45,7 +45,7 @@ class Template_Parts {
 	public static function describe( array $template, ?array $repeated_names = null ): array {
 		$parts = [];
 
-		self::walk( $template, function ( array &$element, string $part ) use ( &$parts ) {
+		self::walk( $template, function ( array &$element, string $part ) use ( &$parts ): void {
 			$parts[ $part ] = [ 'type' => self::get_element_type( $element ) ];
 
 			if ( ! empty( $element[ Widget_Markers::SLOT_KEY ] ) ) {
@@ -68,7 +68,7 @@ class Template_Parts {
 	public static function get_repeated_names( array $element ): array {
 		$names = [];
 
-		self::walk( $element, function ( array &$part_element, string $part ) use ( &$names ) {
+		self::walk( $element, function ( array &$part_element, string $part ) use ( &$names ): void {
 			$names[] = $part;
 		} );
 

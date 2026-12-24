@@ -80,7 +80,7 @@ class Robots_Txt_Parser {
 		$group_signal = [];
 		$group_open   = false;
 
-		$flush = function () use ( &$removed, &$group_agents, &$group_signal, $managed ) {
+		$flush = function () use ( &$removed, &$group_agents, &$group_signal, $managed ): void {
 			if ( $group_agents && ! array_diff( $group_agents, $managed ) ) {
 				$removed = array_merge( $removed, $group_signal );
 			}

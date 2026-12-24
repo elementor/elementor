@@ -40,7 +40,7 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
-		add_action( 'elementor/editor/before_enqueue_scripts', function () {
+		add_action( 'elementor/editor/before_enqueue_scripts', function (): void {
 			$this->enqueue_scripts();
 		} );
 

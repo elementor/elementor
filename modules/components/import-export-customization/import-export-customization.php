@@ -15,15 +15,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Import_Export_Customization {
 	public function register_hooks(): void {
-		add_action( 'elementor/import-export-customization/export-kit', function ( Export $export ) {
+		add_action( 'elementor/import-export-customization/export-kit', function ( Export $export ): void {
 			$export->register( new Export_Runner() );
 		} );
 
-		add_action( 'elementor/import-export-customization/import-kit', function ( Import $import ) {
+		add_action( 'elementor/import-export-customization/import-kit', function ( Import $import ): void {
 			$import->register( new Import_Runner(), Import::PRIORITY_COMPONENTS );
 		} );
 
-		add_action( 'elementor/import-export-customization/revert-kit', function ( Revert $revert ) {
+		add_action( 'elementor/import-export-customization/revert-kit', function ( Revert $revert ): void {
 			$revert->register( new Revert_Runner() );
 		} );
 	}

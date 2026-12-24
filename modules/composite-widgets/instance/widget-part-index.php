@@ -38,7 +38,7 @@ class Widget_Part_Index {
 		$taken = [];
 		$repeaters_by_part = self::get_repeaters_by_part( $definition );
 
-		Template_Parts::walk( $root, function ( array &$element, string $part ) use ( &$index, &$taken, $prefix, $repeaters_by_part ) {
+		Template_Parts::walk( $root, function ( array &$element, string $part ) use ( &$index, &$taken, $prefix, $repeaters_by_part ): void {
 			if ( ! isset( $repeaters_by_part[ $part ] ) ) {
 				self::add_element( $index, self::get_part_key( $prefix, $part ), $element, $taken );
 			}
@@ -67,7 +67,7 @@ class Widget_Part_Index {
 	}
 
 	private static function add_item_parts( array &$index, array &$root, array $entry, string $prefix, array &$taken ): void {
-		Template_Parts::walk( $root, function ( array &$container, string $part ) use ( &$index, $entry, $prefix, &$taken ) {
+		Template_Parts::walk( $root, function ( array &$container, string $part ) use ( &$index, $entry, $prefix, &$taken ): void {
 			if ( $part !== $entry[ Repeaters::CONTAINER_KEY ] || ! is_array( $container['elements'] ?? null ) ) {
 				return;
 			}
@@ -81,7 +81,7 @@ class Widget_Part_Index {
 
 				$item_key = self::get_item_key( $prefix, $entry[ Repeaters::REPEATER_KEY ], $item_index++ );
 
-				Template_Parts::walk( $container['elements'][ $child_key ], function ( array &$element, string $item_part ) use ( &$index, $item_key, &$taken ) {
+				Template_Parts::walk( $container['elements'][ $child_key ], function ( array &$element, string $item_part ) use ( &$index, $item_key, &$taken ): void {
 					self::add_element( $index, self::get_part_key( $item_key, $item_part ), $element, $taken );
 				} );
 			}

@@ -172,7 +172,7 @@ class Compatibility {
 
 		// Fix WC session not defined in editor.
 		if ( class_exists( 'woocommerce' ) ) {
-			add_action( 'elementor/editor/before_enqueue_scripts', function() {
+			add_action( 'elementor/editor/before_enqueue_scripts', function(): void {
 				remove_action( 'woocommerce_shortcode_before_product_cat_loop', 'wc_print_notices' );
 				remove_action( 'woocommerce_before_shop_loop', 'wc_print_notices' );
 				remove_action( 'woocommerce_before_single_product', 'wc_print_notices' );
@@ -190,7 +190,7 @@ class Compatibility {
 
 		// Fix Jetpack Contact Form in Editor Mode.
 		if ( class_exists( 'Grunion_Editor_View' ) ) {
-			add_action( 'elementor/editor/before_enqueue_scripts', function() {
+			add_action( 'elementor/editor/before_enqueue_scripts', function(): void {
 				remove_action( 'media_buttons', 'grunion_media_button', 999 );
 				remove_action( 'admin_enqueue_scripts', 'grunion_enable_spam_recheck' );
 
@@ -201,7 +201,7 @@ class Compatibility {
 
 		// Fix Popup Maker in Editor Mode.
 		if ( class_exists( 'PUM_Admin_Shortcode_UI' ) ) {
-			add_action( 'elementor/editor/before_enqueue_scripts', function() {
+			add_action( 'elementor/editor/before_enqueue_scripts', function(): void {
 				$pum_admin_instance = \PUM_Admin_Shortcode_UI::instance();
 
 				remove_action( 'print_media_templates', [ $pum_admin_instance, 'print_media_templates' ] );
@@ -294,7 +294,7 @@ class Compatibility {
 			return array_merge( $meta_excludelist, $exclude_list );
 		} );
 
-		add_action( 'duplicate_post_post_copy', function( $new_post_id, $post ) {
+		add_action( 'duplicate_post_post_copy', function( $new_post_id, $post ): void {
 			$original_template_type = get_post_meta( $post->ID, Document::TYPE_META_KEY, true );
 			if ( ! empty( $original_template_type ) ) {
 				update_post_meta( $new_post_id, Document::TYPE_META_KEY, $original_template_type );

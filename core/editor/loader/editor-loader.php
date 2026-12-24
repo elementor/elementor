@@ -414,7 +414,7 @@ final class Editor_Loader {
 			);
 		}
 
-		add_action( 'elementor/assets-manager/register_scripts', function( $assets ) use ( $source_map ) {
+		add_action( 'elementor/assets-manager/register_scripts', function( $assets ) use ( $source_map ): void {
 			foreach ( $source_map as $handle => $script ) {
 				$assets->append(
 					$handle,
@@ -490,7 +490,7 @@ final class Editor_Loader {
 			);
 		}
 
-		add_action( 'elementor/assets-manager/register_styles', function( $assets ) use ( $source_map ) {
+		add_action( 'elementor/assets-manager/register_styles', function( $assets ) use ( $source_map ): void {
 			foreach ( $source_map as $handle => $style ) {
 				$assets->append(
 					$handle,

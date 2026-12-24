@@ -447,7 +447,7 @@ class Module extends BaseModule {
 
 			// The query itself only has to be manipulated when pages are viewed in the front end.
 			if ( ! is_admin() || wp_doing_ajax() ) {
-				add_action( 'pre_get_posts', function ( $query ) {
+				add_action( 'pre_get_posts', function ( $query ): void {
 					$this->adjust_landing_page_query( $query );
 				} );
 
@@ -458,11 +458,11 @@ class Module extends BaseModule {
 			}
 		}
 
-		add_action( 'elementor/documents/register', function( Documents_Manager $documents_manager ) {
+		add_action( 'elementor/documents/register', function( Documents_Manager $documents_manager ): void {
 			$documents_manager->register_document_type( self::DOCUMENT_TYPE, Landing_Page::get_class_full_name() );
 		} );
 
-		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ) {
+		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ): void {
 			$this->register_editor_one_menu( $menu_data_provider );
 		} );
 
@@ -486,7 +486,7 @@ class Module extends BaseModule {
 		} );
 
 		// When deleting posts in Landing Page CPT, force Elementor to check again whether this feature should be activated.
-		add_action( 'deleted_post_' . self::CPT, function () {
+		add_action( 'deleted_post_' . self::CPT, function (): void {
 			delete_option( self::ACTIVATION_KEY );
 		} );
 
@@ -499,7 +499,7 @@ class Module extends BaseModule {
 		} );
 
 		// In the Landing Pages Admin Table page - Overwrite Template type column row values.
-		add_action( 'manage_' . Landing_Pages_Module::CPT . '_posts_custom_column', function( $column_name, $post_id ) {
+		add_action( 'manage_' . Landing_Pages_Module::CPT . '_posts_custom_column', function( $column_name, $post_id ): void {
 			/** @var Landing_Page $document */
 			$document = Plugin::$instance->documents->get( $post_id );
 
@@ -508,7 +508,7 @@ class Module extends BaseModule {
 
 		// Overwrite the Admin Bar's 'New +' Landing Page URL with the link that creates the new LP in Elementor
 		// with the Template Library modal open.
-		add_action( 'admin_bar_menu', function( $admin_bar ) {
+		add_action( 'admin_bar_menu', function( $admin_bar ): void {
 			// Get the Landing Page menu node.
 			$new_landing_page_node = $admin_bar->get_node( 'new-e-landing-page' );
 

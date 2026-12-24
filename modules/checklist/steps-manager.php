@@ -31,7 +31,7 @@ class Steps_Manager {
 		$this->module = $module;
 		$this->register_steps();
 
-		add_action( 'elementor/init', function() {
+		add_action( 'elementor/init', function(): void {
 			$this->filter_steps();
 		} );
 	}

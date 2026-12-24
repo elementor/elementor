@@ -336,7 +336,7 @@ class App extends BaseApp {
 			$this->add_component( 'onboarding', new OnboardingModule() );
 		}
 
-		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ) {
+		add_action( 'elementor/editor-one/menu/register', function ( Menu_Data_Provider $menu_data_provider ): void {
 			$this->register_editor_one_menu( $menu_data_provider );
 		} );
 

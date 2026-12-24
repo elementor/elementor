@@ -18,7 +18,7 @@ class Feedback extends Module {
 	 * @access public
 	 */
 	public function __construct() {
-		add_action( 'current_screen', function () {
+		add_action( 'current_screen', function (): void {
 			if ( ! $this->is_plugins_screen() ) {
 				return;
 			}

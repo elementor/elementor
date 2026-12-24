@@ -26,7 +26,7 @@ class Module extends BaseModule {
 
 		add_action( 'admin_post_elementor_do_pro_install', [ $this, 'admin_post_elementor_do_pro_install' ] );
 
-		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ) {
+		add_action( 'elementor/connect/apps/register', function ( ConnectModule $connect_module ): void {
 			$connect_module->register_app( 'pro-install', Connect::get_class_name() );
 		} );
 
@@ -35,7 +35,7 @@ class Module extends BaseModule {
 			return $excluded_slugs;
 		} );
 
-		add_action( 'elementor/editor-one/menu/register', function( Menu_Data_Provider $menu_data_provider ) {
+		add_action( 'elementor/editor-one/menu/register', function( Menu_Data_Provider $menu_data_provider ): void {
 			$menu_data_provider->register_menu(
 				new Editor_One_Connect_Account_Menu_Item(
 					$this->get_connect_app(),

@@ -33,7 +33,7 @@ abstract class Base_Database_Updater {
 	}
 
 	public function register() {
-		add_action( 'admin_init', function () {
+		add_action( 'admin_init', function (): void {
 			$this->up();
 		} );
 	}

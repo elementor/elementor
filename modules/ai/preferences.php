@@ -18,15 +18,15 @@ class Preferences {
 	 * @return void
 	 */
 	public function register() {
-		add_action( 'personal_options', function ( \WP_User $user ) {
+		add_action( 'personal_options', function ( \WP_User $user ): void {
 			$this->add_personal_options_settings( $user );
 		} );
 
-		add_action( 'personal_options_update', function ( $user_id ) {
+		add_action( 'personal_options_update', function ( $user_id ): void {
 			$this->update_personal_options_settings( $user_id );
 		} );
 
-		add_action( 'edit_user_profile_update', function ( $user_id ) {
+		add_action( 'edit_user_profile_update', function ( $user_id ): void {
 			$this->update_personal_options_settings( $user_id );
 		} );
 	}

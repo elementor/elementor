@@ -26,7 +26,7 @@ class Module extends BaseModule implements Elementor_Counter_Adapter_Interface {
 		$this->wordpress_adapter = $wordpress_adapter ?? new Wordpress_Adapter();
 
 		if ( self::$should_count_editor ) {
-			add_action( 'elementor/editor/init', function () {
+			add_action( 'elementor/editor/init', function (): void {
 				$this->increment( self::EDITOR_COUNTER_KEY );
 			}, 10 );
 

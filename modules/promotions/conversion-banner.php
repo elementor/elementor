@@ -75,7 +75,7 @@ class Conversion_Banner {
 		}
 
 		add_action( 'in_admin_header', [ $this, 'render_banner_container' ], 11 );
-		add_action( 'admin_enqueue_scripts', function () use ( $placement ) {
+		add_action( 'admin_enqueue_scripts', function () use ( $placement ): void {
 			$this->enqueue_assets( $placement );
 		} );
 	}

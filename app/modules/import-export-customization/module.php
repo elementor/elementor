@@ -129,7 +129,7 @@ class Module extends BaseModule {
 			'sections' => [
 				'intro' => [
 					'label' => $label,
-					'callback' => function() {
+					'callback' => function(): void {
 						$this->render_import_export_tab_content();
 					},
 					'fields' => [],

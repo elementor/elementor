@@ -59,7 +59,7 @@ class Export extends Export_Runner_Base {
 		$skip_migration = true;
 
 		Default_Styles_Repository::make( $kit )->each_item(
-			static function ( array $style_data ) use ( &$files ) {
+			static function ( array $style_data ) use ( &$files ): void {
 				if ( empty( $style_data['id'] ) || ! is_string( $style_data['id'] ) ) {
 					return;
 				}

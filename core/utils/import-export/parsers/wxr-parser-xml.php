@@ -157,15 +157,15 @@ class WXR_Parser_XML {
 		xml_parser_set_option( $xml, XML_OPTION_SKIP_WHITE, 1 );
 		xml_parser_set_option( $xml, XML_OPTION_CASE_FOLDING, 0 );
 
-		xml_set_character_data_handler( $xml, function ( $parser, $cdata ) {
+		xml_set_character_data_handler( $xml, function ( $parser, $cdata ): void {
 			$this->cdata( $cdata );
 		} );
 
-		$tag_open_callback = function ( $parse, $tag, $attr ) {
+		$tag_open_callback = function ( $parse, $tag, $attr ): void {
 			$this->tag_open( $tag, $attr );
 		};
 
-		$tag_close_callback = function ( $parser, $tag ) {
+		$tag_close_callback = function ( $parser, $tag ): void {
 			$this->tag_close( $tag );
 		};
 

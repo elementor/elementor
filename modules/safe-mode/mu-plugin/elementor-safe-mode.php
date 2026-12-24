@@ -78,7 +78,7 @@ class Safe_Mode {
 			return 'elementor-safe';
 		} );
 
-		add_action( 'elementor/init', function () {
+		add_action( 'elementor/init', function (): void {
 			do_action( 'elementor/safe_mode/init' );
 		} );
 	}
