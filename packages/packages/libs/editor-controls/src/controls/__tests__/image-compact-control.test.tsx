@@ -256,11 +256,11 @@ describe( 'ImageControl compact variant', () => {
 				sizes={ SIZES }
 				label="Image"
 				controlVariant="compact"
-				mutedPreview={ { label: 'Show image', onRestore } }
+				mutedPreview={ { label: 'Restore image', onRestore } }
 			/>,
 			{ bind: 'image', propType, setValue: jest.fn(), value: createImageValue( 101 ) }
 		);
-		const restoreButton = screen.getByRole( 'button', { name: 'Show image' } );
+		const restoreButton = screen.getByRole( 'button', { name: 'Restore image' } );
 		fireEvent.click( restoreButton );
 
 		// Assert.

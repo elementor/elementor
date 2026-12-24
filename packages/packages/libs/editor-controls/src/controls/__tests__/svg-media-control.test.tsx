@@ -789,12 +789,12 @@ describe( 'SvgMediaControl', () => {
 
 		// Act.
 		renderControl(
-			<SvgMediaControl controlVariant="compact" mutedPreview={ { label: 'Show icon', onRestore } } />,
+			<SvgMediaControl controlVariant="compact" mutedPreview={ { label: 'Restore icon', onRestore } } />,
 			props
 		);
 
 		// Assert.
-		const restoreButton = screen.getByRole( 'button', { name: 'Show icon' } );
+		const restoreButton = screen.getByRole( 'button', { name: 'Restore icon' } );
 
 		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', DEFAULT_UNION_SVG_URL );
 		expect( within( restoreButton ).getByRole( 'presentation' ) ).toHaveStyle( { opacity: '0.4' } );
@@ -818,13 +818,13 @@ describe( 'SvgMediaControl', () => {
 
 		// Act.
 		renderControl(
-			<SvgMediaControl controlVariant="compact" mutedPreview={ { label: 'Show icon', onRestore } } />,
+			<SvgMediaControl controlVariant="compact" mutedPreview={ { label: 'Restore icon', onRestore } } />,
 			props
 		);
 
 		// Assert.
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();
-		expect( screen.queryByRole( 'button', { name: 'Show icon' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Restore icon' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'should preview the inherited placeholder in the compact variant when the union value is unset', () => {

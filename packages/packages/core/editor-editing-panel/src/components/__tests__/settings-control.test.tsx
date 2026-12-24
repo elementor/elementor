@@ -89,7 +89,7 @@ describe( '<SettingsControl />', () => {
 		expect( screen.getByRole( 'cell' ) ).toContainElement( screen.getByRole( 'button', { name: 'Hide image' } ) );
 		expect( screen.getAllByRole( 'button' ) ).toHaveLength( 1 );
 		expect( onToggle ).toHaveBeenCalledTimes( 1 );
-		expect( screen.queryByRole( 'button', { name: 'Show image' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Restore image' } ) ).not.toBeInTheDocument();
 		expect( control.value.props ).toEqual( { controlVariant: 'compact' } );
 	} );
 
@@ -102,11 +102,10 @@ describe( '<SettingsControl />', () => {
 		renderWithTheme(
 			<SettingsControl control={ control } removable={ { label: 'Icon', isShown: false, onToggle } } />
 		);
-		const [ previewButton, noneCell ] = screen.getAllByRole( 'button', { name: 'Show icon' } );
-		fireEvent.click( previewButton );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Restore icon' } ) );
 
 		// Assert.
-		expect( noneCell ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( screen.getByRole( 'button', { name: 'Show icon' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( onToggle ).toHaveBeenCalledWith( false );
 	} );
 

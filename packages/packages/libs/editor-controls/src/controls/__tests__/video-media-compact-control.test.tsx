@@ -100,11 +100,11 @@ describe( 'VideoMediaControl compact variant', () => {
 			<VideoMediaControl
 				label="Video"
 				controlVariant="compact"
-				mutedPreview={ { label: 'Show video', onRestore } }
+				mutedPreview={ { label: 'Restore video', onRestore } }
 			/>,
 			{ bind: 'source', propType, setValue: jest.fn(), value: createVideoValue( 102 ) }
 		);
-		fireEvent.click( screen.getByRole( 'button', { name: 'Show video' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Restore video' } ) );
 
 		// Assert.
 		expect( screen.getByLabelText( 'Video preview' ) ).toHaveStyle( { opacity: '0.4' } );

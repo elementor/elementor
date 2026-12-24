@@ -128,3 +128,10 @@ export function getRemovableActionLabel( isShown: boolean, label: string ): stri
 	/* translators: %s: Name of the widget part, e.g. "icon". */
 	return sprintf( __( 'Show %s', 'elementor' ), label );
 }
+
+// The name of a hidden part's faint media preview, which shows the part again on click. It differs from the
+// "None" cell's "Show {part}" so the two buttons of the bar stay apart for assistive tech and tests.
+export function getRemovableRestoreLabel( label: string ): string {
+	/* translators: %s: Name of the widget part, e.g. "icon". */
+	return sprintf( __( 'Restore %s', 'elementor' ), label );
+}

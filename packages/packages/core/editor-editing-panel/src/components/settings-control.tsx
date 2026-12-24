@@ -9,7 +9,7 @@ import { controlsRegistry, type ControlType } from '../controls-registry/control
 import { SettingsField } from '../controls-registry/settings-field';
 import { getFieldIndicators } from '../field-indicators-registry';
 import { ControlLabel } from './control-label';
-import { getRemovableActionLabel, hasNoneCell, type Removable, RemovableButton, RemovableCell } from './removable';
+import { getRemovableRestoreLabel, hasNoneCell, type Removable, RemovableButton, RemovableCell } from './removable';
 
 // Inline-editing renders its own label above the field. Wrapping the remove button beside the
 // control would sit it mid-row next to the text box; those controls take the button as `headerEnd` instead.
@@ -124,7 +124,7 @@ const ControlLayout = ( {
 
 function getMutedPreview( removable: Removable ): MutedPreview {
 	return {
-		label: getRemovableActionLabel( false, removable.label.toLowerCase() ),
+		label: getRemovableRestoreLabel( removable.label.toLowerCase() ),
 		onRestore: removable.onToggle,
 	};
 }
