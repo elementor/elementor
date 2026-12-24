@@ -3,17 +3,20 @@
 namespace Elementor\Testing\Modules\CompositeWidgets\Site;
 
 use Elementor\Modules\CompositeWidgets\Site\Site_Widget_Instances;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use PHPUnit\Framework\TestCase;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Site_Widget_Instances extends TestCase {
 	/**
 	 * @dataProvider roots_provider
 	 */
-	public function test_is_site_widget_root__matches_only_the_site_namespace( array $element_data, bool $expected ) {
+	public function test_is_site_widget_root__matches_only_the_site_group( array $element_data, bool $expected ) {
 		// Act.
 		$result = Site_Widget_Instances::is_site_widget_root( $element_data );
 
@@ -23,9 +26,9 @@ class Test_Site_Widget_Instances extends TestCase {
 
 	public function roots_provider(): array {
 		return [
-			'a site widget root' => [ $this->widget_root( 'site/promo-card' ), true ],
-			'a code widget root' => [ $this->widget_root( 'elementor/icon-button' ), false ],
-			'a namespace that only starts with site' => [ $this->widget_root( 'sitebuilder/card' ), false ],
+			'a site widget root' => [ $this->widget_root( Composite_Widget_Id::build( 'promo-card', 'site' ) ), true ],
+			'a code widget root' => [ $this->widget_root( Composite_Widget_Id::build( 'icon-button' ) ), false ],
+			'a group that only starts with site' => [ $this->widget_root( 'elementor/sitebuilder/card' ), false ],
 			'an element without a marker' => [ [ 'elType' => 'e-flexbox' ], false ],
 		];
 	}
@@ -42,12 +45,12 @@ class Test_Site_Widget_Instances extends TestCase {
 	}
 
 	public function unavailable_provider(): array {
-		$registered = [ 'site/promo-card' => [ 'id' => 'site/promo-card' ] ];
+		$registered = [ Composite_Widget_Id::build( 'promo-card', 'site' ) => [ 'id' => Composite_Widget_Id::build( 'promo-card', 'site' ) ] ];
 
 		return [
-			'a registered site widget' => [ $this->widget_root( 'site/promo-card' ), $registered, false ],
-			'a site widget without a provider' => [ $this->widget_root( 'site/promo-card' ), [], true ],
-			'an unregistered code widget' => [ $this->widget_root( 'acme/removed' ), [], false ],
+			'a registered site widget' => [ $this->widget_root( Composite_Widget_Id::build( 'promo-card', 'site' ) ), $registered, false ],
+			'a site widget without a provider' => [ $this->widget_root( Composite_Widget_Id::build( 'promo-card', 'site' ) ), [], true ],
+			'an unregistered code widget' => [ $this->widget_root( Composite_Widget_Id::build( 'removed', 'widgets', 'acme' ) ), [], false ],
 			'an element without a marker' => [ [ 'elType' => 'e-flexbox' ], [], false ],
 		];
 	}

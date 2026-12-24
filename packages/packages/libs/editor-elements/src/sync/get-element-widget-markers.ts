@@ -2,7 +2,7 @@ import { z } from '@elementor/schema';
 
 import { type V1Element, type V1ElementWidgetMarker } from './types';
 
-const WIDGET_ID_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+$/;
+const WIDGET_ID_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/;
 const PART_PATTERN = /^[a-z][a-z0-9_]*$/;
 const MIN_VERSION = 1;
 

@@ -15,10 +15,13 @@ use Elementor\Modules\Mcp\Preview\Preview_Token;
 use Elementor\Modules\Mcp\Preview\Public_Preview_Handler;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/../../composite-widgets/fixtures/composite-widget-id.php';
 
 /**
  * @group Elementor\Modules\Mcp
@@ -28,7 +31,7 @@ class Test_Public_Preview_Handler extends Elementor_Test_Base {
 	const LIVE_COLOR = '#111111';
 	const STAGED_COLOR = '#222222';
 	const MIGRATIONS_MANIFEST_HASH = 'manifest-hash';
-	const ICON_BUTTON_ID = 'elementor/icon-button';
+	const ICON_BUTTON_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
 	const ICON_BUTTON_ROOT_PART = 'root';
 	const ICON_BUTTON_LABEL_PART = 'label';
 	const ICON_POSITION_PRESET = 'icon_position';

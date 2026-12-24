@@ -9,16 +9,19 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Widget_Render_Classes extends Elementor_Test_Base {
 	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const MIGRATIONS_DIR = __DIR__ . '/../../../../../../migrations/';
 	const LOCAL_CLASS = 'e-label-local';
-	const WIDGET_ID = 'test/icon-button';
+	const WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'icon-button';
 
 	private Widgets_Definitions_Registry $registry;
 
@@ -50,9 +53,9 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		$html = $this->render( $root );
 
 		// Assert.
-		$this->assertMatchesRegularExpression( '/class="[^"]*e-w-test_icon-button__root [^"]*e-w-test_icon-button__root--button_style--outline/', $html );
+		$this->assertMatchesRegularExpression( '/class="[^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__root [^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__root--button_style--outline/', $html );
 		$this->assertMatchesRegularExpression(
-			'/class="[^"]*e-w-test_icon-button__label--button_style--outline ' . self::LOCAL_CLASS . '/',
+			'/class="[^"]*' . Composite_Widget_Id::TEST_CLASS_PREFIX . 'icon-button__label--button_style--outline ' . self::LOCAL_CLASS . '/',
 			$html
 		);
 	}
@@ -98,7 +101,7 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 	}
 
 	/**
-	 * Under its own id: the module renders the native Icon button's classes for `elementor/icon-button` too.
+	 * Under its own id: the module renders the native Icon button's classes for `elementor/core/icon-button` too.
 	 */
 	private function icon_button_fixture(): array {
 		$definition = wp_json_file_decode( self::ICON_BUTTON_PATH, [ 'associative' => true ] );

@@ -8,13 +8,16 @@ use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Icon_Button extends Elementor_Test_Base {
-	const CLASS_PREFIX = 'e-w-elementor_icon-button';
+	const CLASS_PREFIX = Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button';
 
 	public function test_registry__registers_the_icon_button_with_its_style_section() {
 		// Act.
