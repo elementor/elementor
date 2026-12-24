@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 
 import { buildAngieV3ConvertWidgetPrompt } from '../../prompts';
 import { shouldShowAngieEntryPoints } from '../is-angie-entry-points-enabled';
+import { hasConverterMapper } from './apply-convert-element-entry-point';
 
 export const CONVERT_WIDGET_ACTION_NAME = 'convert-to-atomic';
 
@@ -77,6 +78,7 @@ export const openAngieToConvertWidget = ( view: WidgetElementView ): void => {
 /**
  * Adds "Convert to atomic widget" to a classic widget's context menu, next to "Save as a global".
  * Angie reads the widget and saves an atomic widget with the same look in My Elements; the page is not changed.
+ * Widgets the site's legacy converter maps get "Convert to atomic element" instead, which is exact and needs no AI.
  *
  * @param groups
  * @param currentElement
@@ -86,6 +88,10 @@ export function applyAngieConvertWidgetContextMenu(
 	currentElement: WidgetElementView
 ): ContextMenuGroup[] {
 	if ( ! shouldShowAngieEntryPoints() || ! isClassicWidget( currentElement ) ) {
+		return groups;
+	}
+
+	if ( currentElement.options?.model && hasConverterMapper( currentElement.options.model ) ) {
 		return groups;
 	}
 

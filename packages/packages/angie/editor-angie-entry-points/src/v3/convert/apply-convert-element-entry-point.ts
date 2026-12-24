@@ -88,7 +88,12 @@ export const withoutIds = ( model: V1ElementModelProps ): V1ElementModelProps =>
 	} as V1ElementModelProps;
 };
 
-const hasMapper = ( model: WidgetModel ): boolean =>
+/**
+ * Whether the site's legacy converter maps this widget's type (false until the types are loaded).
+ *
+ * @param model
+ */
+export const hasConverterMapper = ( model: WidgetModel ): boolean =>
 	convertibleTypes?.has( String( model.get( 'widgetType' ) ?? '' ) ) ?? false;
 
 const isClassicWidget = ( view: WidgetElementView ): boolean => {
@@ -158,7 +163,7 @@ export function applyConvertElementContextMenu(
 ): ContextMenuGroup[] {
 	const model = currentElement.options?.model;
 
-	if ( ! model || ! isClassicWidget( currentElement ) || ! hasMapper( model ) ) {
+	if ( ! model || ! isClassicWidget( currentElement ) || ! hasConverterMapper( model ) ) {
 		return groups;
 	}
 

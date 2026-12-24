@@ -1,6 +1,7 @@
 import { createElement, deleteElement, getContainer } from '@elementor/editor-elements';
 import { httpService } from '@elementor/http-client';
 
+import { applyAngieConvertWidgetContextMenu } from '../apply-angie-convert-widget-entry-point';
 import {
 	applyConvertElementContextMenu,
 	CONVERT_ELEMENT_ACTION_NAME,
@@ -17,6 +18,14 @@ jest.mock( '@elementor/editor-elements', () => ( {
 
 jest.mock( '@elementor/http-client', () => ( {
 	httpService: jest.fn(),
+} ) );
+
+jest.mock( '@elementor/editor-mcp', () => ( {
+	sendPromptToAngie: jest.fn(),
+} ) );
+
+jest.mock( '../../is-angie-entry-points-enabled', () => ( {
+	shouldShowAngieEntryPoints: jest.fn( () => true ),
 } ) );
 
 const mockedHttpService = httpService as jest.MockedFunction< typeof httpService >;
@@ -77,6 +86,28 @@ describe( 'applyConvertElementContextMenu', () => {
 		( window as unknown as EditorWindow ).elementor = { helpers: { isAtomicWidget: () => true } };
 
 		expect( applyConvertElementContextMenu( makeGroups(), makeView( 'form' ) )[ 0 ].actions ).toHaveLength( 1 );
+	} );
+
+	it( 'hides the AI item for a widget the converter maps', async () => {
+		setHttp();
+		await loadConvertibleTypes();
+
+		const groups = applyConvertElementContextMenu(
+			applyAngieConvertWidgetContextMenu( makeGroups(), makeView( 'form' ) as never ),
+			makeView( 'form' )
+		);
+
+		expect( groups[ 0 ].actions.map( ( a ) => a.name ) ).toEqual( [
+			CONVERT_ELEMENT_ACTION_NAME,
+			'save-as-global',
+		] );
+
+		const unmapped = applyConvertElementContextMenu(
+			applyAngieConvertWidgetContextMenu( makeGroups(), makeView( 'counter' ) as never ),
+			makeView( 'counter' )
+		);
+
+		expect( unmapped[ 0 ].actions.map( ( a ) => a.name ) ).toEqual( [ 'convert-to-atomic', 'save-as-global' ] );
 	} );
 
 	it( 'offers nothing when the types request fails (converter off)', async () => {
