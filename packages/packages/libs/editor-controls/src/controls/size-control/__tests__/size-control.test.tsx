@@ -1244,6 +1244,98 @@ describe( 'SizeControl', () => {
 		} );
 	} );
 
+	describe( 'Inherited extended unit', () => {
+		const bind = 'select';
+
+		const extendedPropType = createSizePropType( {
+			settings: { available_units: [ 'px', 'rem', 'auto', 'custom' ] },
+		} );
+
+		beforeEach( () => {
+			mockIsExtendedUnit.mockImplementation( ( unit ) => unit === 'auto' || unit === 'custom' );
+		} );
+
+		it.each( [
+			{ size: 'calc(1px + 1rem)', unit: 'custom' },
+			{ size: '', unit: 'auto' },
+		] as const )( 'should not save anything when switching from inherited $unit to px', ( inherited ) => {
+			// Arrange.
+			const setValue = jest.fn();
+			const props = {
+				setValue,
+				value: null,
+				bind,
+				propType: extendedPropType,
+				placeholder: mockSizeProp( inherited ),
+			};
+
+			renderControl( <UnstableSizeControl />, props );
+
+			// Act.
+			fireEvent.click( screen.getByRole( 'button' ) );
+			fireEvent.click( screen.getByText( 'PX' ) );
+
+			// Assert.
+			expect( setValue ).not.toHaveBeenCalled();
+			expect( screen.getByRole( 'button' ) ).toHaveTextContent( 'px' );
+		} );
+
+		it( 'should not save the custom expression with a regular unit when leaving a local custom value', () => {
+			// Arrange.
+			const setValue = jest.fn();
+			const props = {
+				setValue,
+				value: mockSizeProp( { size: 'calc(2px + 2px)', unit: 'custom' } ),
+				bind,
+				propType: extendedPropType,
+			};
+
+			renderControl( <UnstableSizeControl />, props );
+
+			// Act.
+			fireEvent.click( screen.getByRole( 'button' ) );
+			fireEvent.click( screen.getByText( 'PX' ) );
+
+			// Assert.
+			expect( setValue ).toHaveBeenCalledTimes( 1 );
+			expect( setValue ).toHaveBeenCalledWith( null );
+		} );
+
+		it( 'should show the inherited unit after leaving auto, typing, clearing and blurring', () => {
+			// Arrange.
+			const setValue = jest.fn();
+			const props = {
+				setValue,
+				value: mockSizeProp( { size: '', unit: 'auto' } ),
+				bind,
+				propType: extendedPropType,
+				placeholder: mockSizeProp( { size: 2, unit: 'rem' } ),
+			};
+
+			const { rerender } = renderControl( <UnstableSizeControl />, props );
+			const setBoundValue = ( value: ReturnType< typeof mockSizeProp > | null ) =>
+				rerender( <UnstableSizeControl />, { value: { [ bind ]: value } } );
+
+			// Act.
+			fireEvent.click( screen.getByRole( 'button' ) );
+			fireEvent.click( screen.getByText( 'PX' ) );
+			setBoundValue( null );
+
+			fireEvent.input( screen.getByRole( 'spinbutton' ), { target: { value: '5' } } );
+			setBoundValue( mockSizeProp( { size: 5, unit: 'px' } ) );
+
+			fireEvent.input( screen.getByRole( 'spinbutton' ), { target: { value: '' } } );
+			setBoundValue( mockSizeProp( { size: '', unit: 'px' } ) );
+
+			fireEvent.blur( screen.getByRole( 'spinbutton' ) );
+			setBoundValue( null );
+
+			// Assert.
+			expect( screen.getByRole( 'spinbutton' ) ).toHaveAttribute( 'placeholder', '2' );
+			expect( screen.getByRole( 'button' ) ).toHaveTextContent( 'rem' );
+		} );
+	} );
+
 	describe( 'Preserving the selected unit when the value is cleared', () => {
 		const bind = 'select';
 
@@ -1286,7 +1378,7 @@ describe( 'SizeControl', () => {
 			expect( screen.getByRole( 'button', { name: 'rem' } ) ).toBeInTheDocument();
 		} );
 
-		it( 'should keep the selected unit over the inherited placeholder unit after clearing and blurring', () => {
+		it( 'should show the inherited placeholder unit after clearing and blurring', () => {
 			// Arrange.
 			const setValue = jest.fn();
 
@@ -1296,7 +1388,7 @@ describe( 'SizeControl', () => {
 			// Assert.
 			expect( screen.getByRole( 'spinbutton' ) ).toHaveDisplayValue( '' );
 			expect( screen.getByRole( 'spinbutton' ) ).toHaveAttribute( 'placeholder', '0' );
-			expect( screen.getByRole( 'button', { name: 'rem' } ) ).toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'px' } ) ).toBeInTheDocument();
 		} );
 
 		it( 'should use the preserved unit when typing a new value after clearing', () => {
