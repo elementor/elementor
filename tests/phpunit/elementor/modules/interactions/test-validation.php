@@ -644,6 +644,55 @@ class Test_Validation extends Elementor_Test_Base {
 		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
 	}
 
+	public function test_sanitize__keeps_a_ref_item_while_authoring() {
+		// Arrange.
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect_ref() ] );
+
+		// Act.
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
+
+		// Assert.
+		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_new_ref_item_when_not_authoring() {
+		// Arrange.
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect_ref() ] );
+
+		// Act.
+		$result = $this->validation()->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__keeps_a_stored_ref_item_when_not_authoring() {
+		// Arrange.
+		$animation_overrides = [ 'code_effect' => $this->create_code_effect_ref() ];
+		$document = $this->document_with_code_item( $animation_overrides );
+		$validation = new Validation( [ '1' => $this->code_item( $animation_overrides ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__restores_the_stored_ref_when_an_editor_save_points_to_another_ref() {
+		// Arrange.
+		$stored_effect = $this->create_code_effect_ref( 'stored' );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect_ref( 'swapped' ) ] );
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$saved = json_decode( $result['elements'][0]['interactions'], true );
+		$this->assertSame( $stored_effect, $saved['items'][0]['value']['animation']['value']['code_effect'] );
+	}
+
 	public function test_sanitize__keeps_selected_and_param_value_changes_on_a_stored_code_effect_item() {
 		// Arrange.
 		$second_option = $this->create_code_effect_option( [ 'name' => [ '$$type' => 'string', 'value' => 'Second' ] ] );
