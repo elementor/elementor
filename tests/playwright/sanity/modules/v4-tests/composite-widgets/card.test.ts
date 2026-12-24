@@ -40,7 +40,7 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 
 	const selectHoverEffect = async ( option: string ): Promise<void> => {
 		await editor.v4Panel.openTab( 'general' );
-		await getField( 'Hover effect' ).getByRole( 'combobox' ).click();
+		await getField( 'Hover' ).getByRole( 'combobox' ).click();
 		await editor.page.getByRole( 'option', { name: option } ).click();
 	};
 
@@ -73,17 +73,18 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await context.close();
 	} );
 
-	test( 'General shows the content, link and motion fields', async () => {
+	test( 'General shows the content, link and hover fields', async () => {
 		// Act
 		await insertCard();
 		await editor.v4Panel.openTab( 'general' );
 
 		// Assert
-		for ( const label of [ 'Image', 'Label', 'Title', 'Text', 'Button', 'Link', 'Hover effect', 'Speed' ] ) {
+		for ( const label of [ 'Image', 'Label', 'Title', 'Text', 'Button', 'Link', 'Hover', 'Speed' ] ) {
 			await expect( getField( label ) ).toBeVisible();
 		}
 
 		await expect( editor.page.getByRole( 'button', { name: 'Card link section' } ) ).toBeVisible();
+		await expect( editor.page.getByRole( 'button', { name: 'Hover section' } ) ).toBeVisible();
 		await expect( getLinkInput() ).toHaveValue( '#' );
 	} );
 

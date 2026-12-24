@@ -164,9 +164,9 @@ class Card implements Has_Frontend_Handlers {
 				],
 			],
 			[
-				'section' => __( 'Motion', 'elementor' ),
+				'section' => __( 'Hover', 'elementor' ),
 				'fields' => [
-					self::setting_field( __( 'Hover effect', 'elementor' ), 'hover' ),
+					self::setting_field( __( 'Hover', 'elementor' ), 'hover' ),
 					self::setting_field( __( 'Speed', 'elementor' ), 'speed' ),
 				],
 			],
@@ -211,7 +211,7 @@ class Card implements Has_Frontend_Handlers {
 			->setting(
 				'hover',
 				String_Prop_Type::make()->enum( array_keys( $hover_labels ) )->default( self::HOVER_ZOOM ),
-				self::select( 'hover', __( 'Hover effect', 'elementor' ), $hover_labels )
+				self::select( 'hover', __( 'Hover', 'elementor' ), $hover_labels )
 			)
 			->setting(
 				'speed',

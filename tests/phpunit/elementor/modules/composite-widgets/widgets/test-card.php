@@ -24,11 +24,19 @@ class Test_Card extends Elementor_Test_Base {
 		$definition = $this->get_registered_definition();
 
 		// Assert.
-		$this->assertSame( [ 'Content', 'Card link', 'Motion' ], array_column( $definition['general'], 'section' ) );
+		$this->assertSame( [ 'Content', 'Card link', 'Hover' ], array_column( $definition['general'], 'section' ) );
 		$this->assertSame( [ 'Layout', 'Look' ], array_column( $definition['style']['sections'], 'section' ) );
 		$this->assertSame(
-			[ 'layout', 'ratio', 'align', 'spacing', 'look' ],
+			[ 'layout', 'ratio', 'align', 'look' ],
 			array_column( array_merge( ...array_column( $definition['style']['sections'], 'fields' ) ), 'id' )
+		);
+		$this->assertContains(
+			[
+				'label' => 'Gap',
+				'style_prop' => 'gap',
+				'targets' => [ 'body' ],
+			],
+			$definition['style']['sections'][0]['fields']
 		);
 	}
 

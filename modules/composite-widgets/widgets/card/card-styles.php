@@ -64,7 +64,7 @@ class Card_Styles {
 					->preset( self::layout_preset() )
 					->preset( self::ratio_preset() )
 					->preset( self::align_preset() )
-					->preset( self::spacing_preset() )
+					->quick_edit( self::quick_edit( 'gap', __( 'Gap', 'elementor' ), [ 'body' ] ) )
 			)
 			->style_section(
 				Style_Section::make( __( 'Look', 'elementor' ) )
@@ -272,30 +272,6 @@ class Card_Styles {
 			->style( 'body', self::style( [ 'text-align' => self::string( $text_align ) ] ) )
 			->style( 'extra', self::style( [ 'align-items' => self::string( $flex_align ) ] ) )
 			->style( 'button', self::style( [ 'align-self' => self::string( $flex_align ) ] ) );
-	}
-
-	private static function spacing_preset(): Preset {
-		return Preset::make( 'spacing' )
-			->label( __( 'Spacing', 'elementor' ) )
-			->default( 'regular' )
-			->options( [
-				Preset_Option::make( 'compact' )
-					->label( __( 'Compact', 'elementor' ) )
-					->style( 'body', self::style( [
-						'padding' => self::px( 16 ),
-						'gap' => self::px( 8 ),
-					] ) ),
-				Preset_Option::make( 'regular' )->label( __( 'Regular', 'elementor' ) ),
-				Preset_Option::make( 'roomy' )
-					->label( __( 'Roomy', 'elementor' ) )
-					->style( 'body', self::style(
-						[
-							'padding' => self::px( 36 ),
-							'gap' => self::px( 16 ),
-						],
-						[ 'padding' => self::px( 28 ) ]
-					) ),
-			] );
 	}
 
 	private static function look_preset(): Preset {
