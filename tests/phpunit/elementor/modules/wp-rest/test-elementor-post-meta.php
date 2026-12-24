@@ -3,7 +3,9 @@
 namespace Elementor\Testing\Modules\WpRest;
 
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Modules\Interactions\Code_Effect_Source_Store;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Props\Code_Ref_Prop_Type;
 use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Modules\WpRest\Classes\Elementor_Post_Meta;
 use Elementor\Plugin;
@@ -589,6 +591,104 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 				: $saved[0]['interactions'];
 			$ids = array_map( fn( $item ) => $item['value']['interaction_id']['value'], $interactions['items'] );
 			$this->assertSame( [ 'stored-1', 'trusted-1' ], $ids );
+		} finally {
+			remove_filter( Interactions_Module::TRUSTED_CODE_EFFECTS_FILTER, $trust_filter );
+		}
+	}
+
+	private function create_code_ref_item( string $id, string $code ): array {
+		$item = $this->create_code_effect_item( $id, $code );
+		$hash = Code_Effect_Source_Store::put( $code );
+		$item['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code'] = Code_Ref_Prop_Type::make_ref( $hash );
+
+		return $item;
+	}
+
+	private function interaction_ids_saved_for( int $post_id ): array {
+		$saved = json_decode( get_post_meta( $post_id, '_elementor_data', true ), true );
+		$interactions = is_string( $saved[0]['interactions'] ) ? json_decode( $saved[0]['interactions'], true ) : $saved[0]['interactions'];
+
+		return array_map( fn( $item ) => $item['value']['interaction_id']['value'], $interactions['items'] ?? [] );
+	}
+
+	public function test_rest_meta_write__keeps_a_stored_code_ref_and_drops_new_and_unknown_code_for_editor() {
+		// Arrange.
+		$this->act_as_admin_or_network_admin();
+		$stored_item = $this->create_code_ref_item( 'stored-1', 'element.style.opacity = 1;' );
+		$new_item = $this->create_code_effect_item( 'new-1', 'alert("xss");' );
+		$unknown_ref_item = $this->create_code_effect_item( 'unknown-1', 'x' );
+		$unknown_ref_item['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code'] = Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( 'never stored' ) );
+
+		update_post_meta(
+			$this->post_id,
+			'_elementor_data',
+			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
+		);
+
+		$this->act_as_admin();
+		$this->revoke_unfiltered_html();
+
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$request->set_param( 'meta', [
+			'_elementor_data' => wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item, $new_item, $unknown_ref_item ] ) ] ),
+		] );
+
+		// Act.
+		$response = rest_get_server()->dispatch( $request );
+
+		// Assert.
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( [ 'stored-1' ], $this->interaction_ids_saved_for( $this->post_id ) );
+	}
+
+	public function test_document_save_under_rest_api_init__keeps_a_stored_code_ref_for_editor() {
+		// Arrange.
+		$this->act_as_admin_or_network_admin();
+		$stored_item = $this->create_code_ref_item( 'stored-1', 'element.style.opacity = 1;' );
+
+		update_post_meta(
+			$this->post_id,
+			'_elementor_data',
+			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
+		);
+
+		$this->act_as_admin();
+		$this->revoke_unfiltered_html();
+		$document = Plugin::$instance->documents->get( $this->post_id, false );
+
+		// Act.
+		$document->save( [ 'elements' => [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ] );
+
+		// Assert.
+		$this->assertSame( [ 'stored-1' ], $this->interaction_ids_saved_for( $this->post_id ) );
+	}
+
+	public function test_rest_meta_write__keeps_trusted_arrow_function_code_under_a_new_interaction_id() {
+		// Arrange.
+		$this->act_as_admin();
+		$this->revoke_unfiltered_html();
+		$code = '( { element } ) => { element.style.opacity = 1; }';
+		$trusted_item = $this->create_code_effect_item( 'trusted-1', $code );
+		$incoming_item = $this->create_code_effect_item( 'copy-1', $code );
+
+		$trust_filter = function ( $trusted ) use ( $trusted_item ) {
+			$trusted['trusted-1'] = $trusted_item;
+			return $trusted;
+		};
+		add_filter( Interactions_Module::TRUSTED_CODE_EFFECTS_FILTER, $trust_filter );
+
+		try {
+			$request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+			$request->set_param( 'meta', [
+				'_elementor_data' => wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $incoming_item ] ) ] ),
+			] );
+
+			// Act.
+			$response = rest_get_server()->dispatch( $request );
+
+			// Assert.
+			$this->assertSame( 200, $response->get_status() );
+			$this->assertCount( 1, $this->interaction_ids_saved_for( $this->post_id ) );
 		} finally {
 			remove_filter( Interactions_Module::TRUSTED_CODE_EFFECTS_FILTER, $trust_filter );
 		}

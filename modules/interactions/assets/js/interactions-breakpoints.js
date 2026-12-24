@@ -56,7 +56,7 @@ function attachEventListeners() {
 }
 
 function getBreakpointsList() {
-	return ElementorInteractionsConfig?.breakpoints || {};
+	return window.ElementorInteractionsConfig?.breakpoints || {};
 }
 
 export function initBreakpoints( { onChange } = {} ) {

@@ -2,6 +2,7 @@ import { createMockElement } from 'test-utils';
 import { type V1Element, type V1ElementModelProps } from '@elementor/editor-elements';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
+import { mirrorChildrenToModel } from '../../__tests__/mirror-children-to-model';
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
 import { type CompositeWidgetDefinition } from '../../types';
 
@@ -26,7 +27,7 @@ export function setupClosedStructureFixture(): ClosedStructureFixture {
 	const elements = new Map< string, V1Element >();
 
 	const add = ( model: Partial< V1ElementModelProps > & { id: string }, parent?: V1Element ) => {
-		const element = createMockElement( { model, parent } );
+		const element = mirrorChildrenToModel( createMockElement( { model, parent } ) );
 
 		elements.set( model.id, element );
 		parent?.children?.push( element );

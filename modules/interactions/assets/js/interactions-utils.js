@@ -112,7 +112,7 @@ export function parseAnimationName( name ) {
  * Returns array of { elementId, dataId, interactions: [...] }
  */
 export function getInteractionsData() {
-	const scriptTag = document.getElementById( 'elementor-interactions-data' );
+	const scriptTag = document.querySelector( 'script#elementor-interactions-data' );
 	if ( ! scriptTag ) {
 		return null;
 	}

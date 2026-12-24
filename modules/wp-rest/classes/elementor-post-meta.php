@@ -6,6 +6,7 @@ use Elementor\Core\Base\Document;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs as Interactions_Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Parser as Interactions_Parser;
 use Elementor\Modules\Interactions\Validated_Save as Interactions_Validated_Save;
@@ -113,10 +114,11 @@ class Elementor_Post_Meta {
 			return wp_kses_post( $value );
 		}
 
+		// WHY - Interactions run first: kses turns the ">" of code like "=>" into "&gt;", so trusted code would no longer match.
+		$elementor_data = $this->sanitize_interactions( $elementor_data );
 		$elementor_data = Utils::kses_post_deep( $elementor_data );
 		$elementor_data = $this->sanitize_stored_links( $elementor_data );
 		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
-		$elementor_data = $this->sanitize_interactions( $elementor_data );
 
 		return wp_json_encode( $elementor_data );
 	}
@@ -228,7 +230,7 @@ class Elementor_Post_Meta {
 		$document = ( new Interactions_Parser( self::$current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
 
 		$elements = $this->restore_array_interactions_where_needed(
-			$document['elements'],
+			Interactions_Code_Effect_Code_Refs::store_in_elements( $document['elements'] ),
 			$element_ids_with_array_interactions
 		);
 

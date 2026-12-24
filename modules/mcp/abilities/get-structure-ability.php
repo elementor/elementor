@@ -11,6 +11,7 @@ use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widget_Instances;
 use Elementor\Modules\DefaultStyles\Default_Styles_Repository;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3_Node_Bridge;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\V3_Control_Visibility;
@@ -408,7 +409,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 		$prop_type = Interaction_Item_Prop_Type::make();
 		$plain = [];
 
-		foreach ( $interactions['items'] as $item ) {
+		foreach ( Code_Effect_Code_Refs::inline_in_items( $interactions['items'] ) as $item ) {
 			$serialized = $resolver->resolve_value( $item, $prop_type );
 
 			if ( is_array( $serialized ) && ! empty( $serialized ) ) {

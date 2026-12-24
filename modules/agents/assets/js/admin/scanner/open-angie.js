@@ -43,8 +43,6 @@ const saveSidebarState = ( isOpen ) => {
 	writeSidebarState( isOpen );
 };
 
-const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
-
 const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
 
 export const canOpenAngie = ( isAiEnabled = false ) => Boolean( isAiEnabled ) || isAngiePluginActive() || Boolean( getAngieIframe() );
@@ -88,7 +86,7 @@ const bootSdk = () => {
 				onToggle: saveSidebarState,
 			},
 			widgetConfig: {
-				...getSharedAngieWidgetConfig( isDebugMode() ),
+				...getSharedAngieWidgetConfig(),
 				suggestions: {
 					items: getAdminInitialPrompts(),
 				},
