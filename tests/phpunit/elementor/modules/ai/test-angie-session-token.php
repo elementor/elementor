@@ -182,7 +182,7 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 		$this->assertSame( 502, $response->get_error_data()['status'] );
 	}
 
-	public function test_should_return_502_when_token_is_null_without_a_cta_url() {
+	public function test_should_pass_through_tokenless_response_without_a_cta_url() {
 		// Arrange.
 		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
 		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
@@ -199,8 +199,17 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
 
 		// Assert.
-		$this->assertWPError( $response );
-		$this->assertSame( 502, $response->get_error_data()['status'] );
+		$this->assertInstanceOf( \WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( [
+			'token' => null,
+			'expiresAt' => null,
+			'credits' => [
+				'used' => 100,
+				'quota' => 100,
+				'plan' => 'one',
+			],
+		], $response->get_data() );
 	}
 
 	public function test_should_return_401_when_user_is_not_connected() {
