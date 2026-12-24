@@ -602,7 +602,7 @@ class Menu_Data_Provider {
 		return 'admin.php?page=' . $normalized_slug;
 	}
 
-	private function resolve_event_id( Menu_Item_Interface $item, string $item_slug ): string {
+	public function resolve_event_id( Menu_Item_Interface $item, string $item_slug ): string {
 		if ( $item instanceof Menu_Item_With_Event_Id_Interface ) {
 			return $item->get_event_id();
 		}

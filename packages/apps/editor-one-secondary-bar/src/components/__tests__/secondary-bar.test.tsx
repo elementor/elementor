@@ -7,15 +7,15 @@ import { SecondaryBar } from '../secondary-bar';
 const createConfig = ( overrides: Partial< SecondaryBarConfig > = {} ): SecondaryBarConfig => ( {
 	label: 'Settings',
 	tabs: [
-		{ id: 'settings', label: 'Settings', url: '/settings', is_active: true },
-		{ id: 'tools', label: 'Tools', url: '/tools', is_active: false },
+		{ id: 'settings', event_id: 'settings', label: 'Settings', url: '/settings', is_active: true },
+		{ id: 'tools', event_id: 'tools', label: 'Tools', url: '/tools', is_active: false },
 	],
 	addons: [],
 	is_finder_available: true,
 	...overrides,
 } );
 
-const addons = [ { id: 'dev-tools', label: 'Dev Tools', url: '/dev-tools' } ];
+const addons = [ { id: 'dev-tools', event_id: 'dev_tools', label: 'Dev Tools', url: '/dev-tools' } ];
 
 const getFinderDivider = ( finder: HTMLElement ) =>
 	// eslint-disable-next-line testing-library/no-node-access
@@ -40,8 +40,15 @@ describe( '<SecondaryBar />', () => {
 	it( 'should render the tag of a tab inside its link', () => {
 		// Arrange
 		const tabs = [
-			{ id: 'readiness-score', label: 'Readiness Score', url: '/readiness', is_active: true, tag: 'Beta' },
-			{ id: 'tools', label: 'Tools', url: '/tools', is_active: false },
+			{
+				id: 'readiness-score',
+				event_id: 'agents_ready',
+				label: 'Readiness Score',
+				url: '/readiness',
+				is_active: true,
+				tag: 'Beta',
+			},
+			{ id: 'tools', event_id: 'tools', label: 'Tools', url: '/tools', is_active: false },
 		];
 
 		// Act
@@ -204,5 +211,26 @@ describe( '<SecondaryBar />', () => {
 
 		// Assert
 		expect( screen.queryByRole( 'button', { name: 'Guided tours' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should report every click on a tab, including the active one, and on an addon', () => {
+		// Arrange
+		const onNavClick = jest.fn();
+		window.addEventListener( 'elementor/admin/nav-click', onNavClick );
+		render( <SecondaryBar config={ createConfig( { addons } ) } /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'link', { name: 'Settings' } ) );
+		const addonsButton = screen.getByRole( 'button', { name: 'Addons' } );
+		fireEvent.click( addonsButton );
+		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Dev Tools' } ) );
+
+		// Assert
+		expect( addonsButton ).toHaveAttribute( 'data-id', 'addons_dropdown_open' );
+		expect( onNavClick.mock.calls.map( ( [ event ] ) => event.detail ) ).toEqual( [
+			{ itemId: 'settings', area: 'contextual_nav' },
+			{ itemId: 'dev_tools', area: 'addons_dropdown' },
+		] );
+		window.removeEventListener( 'elementor/admin/nav-click', onNavClick );
 	} );
 } );

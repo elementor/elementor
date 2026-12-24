@@ -4,6 +4,7 @@ import { Chip, Link, Stack, withDirection } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { SECONDARY_BAR_ICON_ACTIONS_GAP_PX } from '../constants';
+import { NAV_AREAS, trackNavClick } from '../tracking';
 import { type GuidedToursConfig, type SecondaryBarConfig } from '../types';
 import { AddonsMenu } from './addons-menu';
 import { FinderButton } from './finder-button';
@@ -75,6 +76,7 @@ export function SecondaryBar( { config }: Props ) {
 						underline="none"
 						aria-current={ tab.is_active ? 'page' : undefined }
 						sx={ getTabSx( tab.is_active ) }
+						onClick={ () => trackNavClick( tab.event_id, NAV_AREAS.CONTEXTUAL_NAV ) }
 					>
 						{ tab.label }
 						{ tab.opens_in_app && <DirectionalArrowIcon fontSize="tiny" sx={ { ml: 0.5 } } /> }
