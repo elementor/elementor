@@ -1,4 +1,4 @@
-import { createMockElement, buildCompositeWidgetId } from 'test-utils';
+import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 
 import { getContainerPart, getContainerWidgetMarker, isContainerSlot } from '../get-element-widget-markers';
 

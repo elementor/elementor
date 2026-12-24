@@ -1,5 +1,5 @@
-import { ELEMENT_WIDGET_MARKER_CHANGE_EVENT, updateElementWidgetMarker } from '@elementor/editor-elements';
 import { buildCompositeWidgetId } from 'test-utils';
+import { ELEMENT_WIDGET_MARKER_CHANGE_EVENT, updateElementWidgetMarker } from '@elementor/editor-elements';
 
 import { getContainer } from '../get-container';
 
