@@ -37,16 +37,21 @@ export default function AngiePanel() {
 	const hasRequestedBoot = useRef( false );
 	const skipSharedStateWrite = useRef( true );
 	const [ step, setStep ] = useState< AngiePanelStep >( () => getInitialAngiePanelStep() );
+	const [ autoTriggerConnect, setAutoTriggerConnect ] = useState( false );
 
 	const handleConsented = () => {
+		const nextStep = getAngiePanelStepAfterConsent();
+
 		if ( getHasSiteConsent() ) {
 			setHasConsent();
-			setStep( getAngiePanelStepAfterConsent() );
+			setAutoTriggerConnect( nextStep === 'connect' );
+			setStep( nextStep );
 			return;
 		}
 
 		if ( getCanSaveSiteConsent() ) {
-			setStep( getAngiePanelStepAfterConsent() );
+			setAutoTriggerConnect( nextStep === 'connect' );
+			setStep( nextStep );
 			return;
 		}
 
@@ -112,6 +117,7 @@ export default function AngiePanel() {
 				) }
 				{ step === 'connect' && (
 					<AngieConnectPanel
+						autoTrigger={ autoTriggerConnect }
 						connectUrl={ connectUrl }
 						onClose={ handleClosePanel }
 						onConnected={ () => {
@@ -144,7 +150,7 @@ export default function AngiePanel() {
 							<AngieIcon fontSize="large" />
 						</Box>
 						<Typography variant="h6" fontWeight={ 600 }>
-							{ __( 'An admin needs to enable Angie', 'elementor' ) }
+							{ __( 'An admin needs to enable AI', 'elementor' ) }
 						</Typography>
 						<Typography variant="body2" color="text.secondary">
 							{ __(

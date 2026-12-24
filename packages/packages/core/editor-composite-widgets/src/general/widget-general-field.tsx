@@ -1,6 +1,12 @@
 import * as React from 'react';
 import { type ControlVariant } from '@elementor/editor-controls';
-import { ElementProvider, SettingsControl, useControlsByWidgetType } from '@elementor/editor-editing-panel';
+import {
+	ElementProvider,
+	type Removable,
+	RemovableRow,
+	SettingsControl,
+	useControlsByWidgetType,
+} from '@elementor/editor-editing-panel';
 import { type Control, type ControlLayout, type ElementID } from '@elementor/editor-elements';
 import { SessionStorageProvider } from '@elementor/session';
 import { Box } from '@elementor/ui';
@@ -14,22 +20,23 @@ type Props = {
 	rootId?: ElementID;
 	field: CompositeWidgetField;
 	partElement: WidgetPartElement | null;
+	removable?: Removable | null;
 };
 
-export function WidgetGeneralField( { rootId, field, partElement }: Props ) {
+export function WidgetGeneralField( { rootId, field, partElement, removable }: Props ) {
 	const controls = useControlsByWidgetType( partElement?.element.type ?? '' );
 	const control = controls[ field.target.prop ];
 	const focusRef = useFieldFocus< HTMLDivElement >( { rootId, part: field.target.part } );
 
-	if ( ! partElement || ! control ) {
-		return null;
+	if ( ! partElement || ! control || removable?.isShown === false ) {
+		return removable ? <RemovableRow removable={ removable } /> : null;
 	}
 
 	return (
 		<Box ref={ focusRef }>
 			<ElementProvider { ...partElement }>
 				<SessionStorageProvider prefix={ partElement.element.id }>
-					<SettingsControl control={ toQuickAccessControl( control, field.label ) } />
+					<SettingsControl control={ toQuickAccessControl( control, field.label ) } removable={ removable } />
 				</SessionStorageProvider>
 			</ElementProvider>
 		</Box>
@@ -41,6 +48,7 @@ const QUICK_ACCESS_CONTROL_VARIANT: ControlVariant = 'compact';
 // Compact controls that sit beside their label instead of under it.
 const QUICK_ACCESS_LAYOUTS: Partial< Record< string, ControlLayout > > = {
 	'svg-media': 'two-columns',
+	video: 'two-columns',
 };
 
 export function toQuickAccessControl( control: Control, label: string ): Control {

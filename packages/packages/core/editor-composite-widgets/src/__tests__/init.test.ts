@@ -6,6 +6,7 @@ import { initElementTiles } from '../panel/init-element-tiles';
 
 jest.mock( '@elementor/editor-elements-panel', () => ( { registerMyWidgetsSection: jest.fn() } ) );
 jest.mock( '../closed-structure/structure-guards', () => ( { initStructureGuards: jest.fn() } ) );
+jest.mock( '../closed-structure/part-selection-guard', () => ( { initPartSelectionGuard: jest.fn() } ) );
 jest.mock( '../general/init-widget-general', () => ( { initWidgetGeneral: jest.fn() } ) );
 jest.mock( '../handle/init-handle', () => ( { initHandle: jest.fn() } ) );
 jest.mock( '../header/init-widget-header', () => ( { initWidgetHeader: jest.fn() } ) );

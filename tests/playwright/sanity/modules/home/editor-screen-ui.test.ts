@@ -1,12 +1,15 @@
 import { expect, request } from '@playwright/test';
 import { parallelTest as test } from '../../../parallelTest';
 import { saveHomepageSettings, restoreHomepageSettings, mockHomeScreenData, transformMockDataByLicense, navigateToHomeScreen, expectScreenshot, type HomepageSettings } from './home-screen.helper';
+import { resetAdminNavigation, useLegacyAdminNavigation } from '../../../assets/admin-navigation';
 
 test.describe( 'Editor screen UI tests', () => {
 	const VIEWPORT_SIZE = { width: 1920, height: 4000 };
 	let originalHomepageSettings: HomepageSettings | null = null;
 
 	test.beforeAll( async ( { browser, apiRequests } ) => {
+		await useLegacyAdminNavigation();
+
 		const context = await browser.newContext();
 		const page = await context.newPage();
 		const requestContext = page.context().request;
@@ -16,6 +19,8 @@ test.describe( 'Editor screen UI tests', () => {
 	} );
 
 	test.afterAll( async ( { browser, apiRequests } ) => {
+		await resetAdminNavigation();
+
 		const context = await browser.newContext();
 		const page = await context.newPage();
 

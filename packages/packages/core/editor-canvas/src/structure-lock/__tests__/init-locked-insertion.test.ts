@@ -19,14 +19,17 @@ describe( 'initLockedInsertion', () => {
 	const runHook = ( command: string, args: Record< string, unknown > ) =>
 		hooksRegistry.getByCommand( command )?.apply( args );
 
+	let unregisterBypassOrigin: () => void;
+
 	beforeEach( () => {
 		setupHooksRegistry( hooksRegistry );
-		registerStructureLockBypassOrigin( BYPASS_ORIGIN );
+		unregisterBypassOrigin = registerStructureLockBypassOrigin( BYPASS_ORIGIN );
 
 		initLockedInsertion();
 	} );
 
 	afterEach( () => {
+		unregisterBypassOrigin();
 		jest.clearAllMocks();
 	} );
 
@@ -119,5 +122,17 @@ describe( 'initLockedInsertion', () => {
 
 		// Assert.
 		expect( result ).toBe( true );
+	} );
+
+	it( 'blocks an origin again once it is unregistered', () => {
+		// Arrange.
+		const { locked } = createStructureLockFixture();
+		unregisterBypassOrigin();
+
+		// Act.
+		const result = runHook( CREATE, { container: locked, options: { origin: BYPASS_ORIGIN } } );
+
+		// Assert.
+		expect( result ).toBe( false );
 	} );
 } );

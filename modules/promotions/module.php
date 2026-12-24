@@ -205,12 +205,16 @@ class Module extends Base_Module {
 			return $menu;
 		}
 
+		// With the admin navigation the empty placeholder shares the slug, so every labelled item is renamed.
 		foreach ( $submenu[ $parent_slug ] as &$item ) {
-			if ( isset( $item[2] ) && $upgrade_slug === $item[2] ) {
-				$item[0] = esc_html( $assets_data['label'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-				break;
+			if ( ! isset( $item[2] ) || $upgrade_slug !== $item[2] || '' === (string) ( $item[0] ?? '' ) ) {
+				continue;
 			}
+
+			$item[0] = esc_html( $assets_data['label'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
+
+		unset( $item );
 
 		return $menu;
 	}
@@ -239,7 +243,7 @@ class Module extends Base_Module {
 			return;
 		}
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'e-react-promotions',
@@ -270,7 +274,7 @@ class Module extends Base_Module {
 			return;
 		}
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'editor-v4-opt-in-alphachip',

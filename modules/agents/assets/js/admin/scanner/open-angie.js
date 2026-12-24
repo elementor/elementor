@@ -28,6 +28,7 @@ import {
 	SHARED_SDK_STATE_KEY,
 } from 'elementor/modules/ai/assets/js/admin/abilities-reader/shared-admin-angie-sdk';
 import { enableEndSideResize, injectEndSideStyles } from './end-side-sidebar';
+import { getAdminInitialPrompts } from './initial-prompts';
 
 const PROMPT_HASH_KEY = 'angie-prompt';
 const PENDING_PROMPT_STORAGE_KEY = 'elementor_agent_ready_pending_angie_prompt';
@@ -41,8 +42,6 @@ const getSdkState = () => getAdminAngieSdkState();
 const saveSidebarState = ( isOpen ) => {
 	writeSidebarState( isOpen );
 };
-
-const isDebugMode = () => Boolean( window.elementorAdminAngieConfig?.isDebug );
 
 const wasSidebarLeftOpen = () => SIDEBAR_STATE_OPEN === readSidebarState();
 
@@ -86,7 +85,12 @@ const bootSdk = () => {
 				onClose: releaseReservedSidebarSpace,
 				onToggle: saveSidebarState,
 			},
-			widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
+			widgetConfig: {
+				...getSharedAngieWidgetConfig(),
+				suggestions: {
+					items: getAdminInitialPrompts(),
+				},
+			},
 		} );
 
 		enableEndSideResize();

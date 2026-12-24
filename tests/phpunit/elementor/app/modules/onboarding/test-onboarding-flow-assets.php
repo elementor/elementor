@@ -134,9 +134,9 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @dataProvider unsupported_variant_provider
+	 * @dataProvider supported_variant_provider
 	 */
-	public function test_ignores_unsupported_variant_until_gate_opens( string $variant ): void {
+	public function test_supported_variant_passes_through_once_gate_open( string $variant ): void {
 		$this->serve_cdn( [
 			'is_active' => true,
 			'onboardingFlowVariant' => $variant,
@@ -144,14 +144,49 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
-		$this->assertSame( 'existing', $config['variant'] );
+		$this->assertSame( $variant, $config['variant'] );
 	}
 
-	public function unsupported_variant_provider(): array {
+	public function supported_variant_provider(): array {
 		return [
+			'existing' => [ 'existing' ],
 			'choice_after_theme' => [ 'choice_after_theme' ],
 			'choice_after_connect' => [ 'choice_after_connect' ],
 		];
+	}
+
+	public function test_supported_variants_are_all_known(): void {
+		// The CDN gate (SUPPORTED_FLOW_VARIANTS) and the sanitizing filter (KNOWN_FLOW_VARIANTS) are separate lists
+		// with separate roles. A variant may only be gated on once it is also known: otherwise the filter would
+		// revalidate it against KNOWN_FLOW_VARIANTS and fall back to Existing, silently undoing the gate.
+		foreach ( Onboarding_Flow_Assets::SUPPORTED_FLOW_VARIANTS as $variant ) {
+			$this->assertContains(
+				$variant,
+				Onboarding_Flow_Assets::KNOWN_FLOW_VARIANTS,
+				"Supported variant '{$variant}' must also be a known variant."
+			);
+		}
+	}
+
+	public function test_partial_flow_config_filter_keeps_cdn_variant(): void {
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => 'choice_after_connect',
+			'showWebsiteTemplates' => true,
+		] );
+
+		// A third-party filter that returns only some keys must not reset the CDN-selected variant.
+		add_filter(
+			'elementor/onboarding/flow_config',
+			static function (): array {
+				return [ 'showWebsiteTemplates' => false ];
+			}
+		);
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		$this->assertSame( 'choice_after_connect', $config['variant'] );
+		$this->assertFalse( $config['showWebsiteTemplates'] );
 	}
 
 	/**
@@ -289,7 +324,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$this->act_as_role( 'editor' );
 		$this->serve_cdn( [
 			'is_active' => true,
-			'showWebsiteTemplates' => false,
+			'showWebsiteTemplates' => true,
 			'showAgentReady' => true,
 		] );
 
@@ -308,8 +343,11 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
 		$this->assertSame( 'existing', $config['variant'] );
-		$this->assertFalse( $config['showWebsiteTemplates'] );
-		$this->assertTrue( $config['showAgentReady'] );
+		// A non-bool filter value (the string 'no') is dropped, falling back to the already-validated value.
+		$this->assertTrue( $config['showWebsiteTemplates'] );
+		// Agent Readiness is gated to admins server-side, so it is false for this editor even though the CDN enabled
+		// it; the filter cannot turn it back on (its non-bool 'no' falls back to the gated value).
+		$this->assertFalse( $config['showAgentReady'] );
 		$this->assertFalse( $config['isMcpAvailable'] );
 	}
 
@@ -344,7 +382,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	public function test_mcp_available_for_admin_when_mcp_is_active(): void {
-		if ( ! Mcp_Module::is_active() ) {
+		if ( ! Mcp_Module::is_mcp_server_active() ) {
 			$this->markTestSkipped( 'MCP is not active in this environment.' );
 		}
 
@@ -357,7 +395,7 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 	}
 
 	public function test_mcp_unavailable_for_admin_when_mcp_is_inactive(): void {
-		if ( Mcp_Module::is_active() ) {
+		if ( Mcp_Module::is_mcp_server_active() ) {
 			$this->markTestSkipped( 'MCP is active in this environment.' );
 		}
 
@@ -367,5 +405,20 @@ class Test_Onboarding_Flow_Assets extends Elementor_Test_Base {
 		$config = Onboarding_Flow_Assets::get_editor_config();
 
 		$this->assertFalse( $config['isMcpAvailable'] );
+	}
+
+	public function test_agent_ready_hidden_from_non_admin_even_when_cdn_enables_it(): void {
+		$this->act_as_role( 'editor' );
+		$this->serve_cdn( [
+			'is_active' => true,
+			'onboardingFlowVariant' => 'choice_after_connect',
+			'showAgentReady' => true,
+		] );
+
+		$config = Onboarding_Flow_Assets::get_editor_config();
+
+		// The Agent Readiness card links to a page gated by `manage_options`; a non-admin must never be offered it,
+		// even if the CDN feed turns it on.
+		$this->assertFalse( $config['showAgentReady'] );
 	}
 }

@@ -5,8 +5,8 @@ import { commandEndEvent } from '@elementor/editor-v1-adapters';
 
 import { findWidgetPart, findWidgetPartIds } from '../general/find-widget-part';
 import { toWidgetPartElement, type WidgetPartElement } from '../general/use-widget-part-elements';
+import { useThrottledListenTo } from '../hooks/use-throttled-listen-to';
 import { type CompositeWidgetQuickEdit } from '../types';
-import { useThrottledListenTo } from './use-throttled-listen-to';
 
 export type QuickEditTargets = {
 	readTarget: WidgetPartElement;
@@ -54,7 +54,7 @@ function getQuickEditTargets( rootId: ElementID, parts: string[] ): QuickEditTar
 	}
 
 	const firstContainer = parts.map( ( part ) => findWidgetPart( root, part ) ).find( Boolean );
-	const readTarget = firstContainer ? toWidgetPartElement( firstContainer ) : null;
+	const readTarget = firstContainer ? toWidgetPartElement( firstContainer.model ) : null;
 	const classesProp = firstContainer ? getElementClassesProp( firstContainer.id ) : null;
 
 	if ( ! firstContainer || ! readTarget || ! classesProp ) {

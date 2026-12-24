@@ -2,7 +2,13 @@ import * as React from 'react';
 import { ThemeProvider } from '@elementor/editor-ui';
 import { Box, Divider, Stack, type Theme } from '@elementor/ui';
 
-import { APP_BAR_HEIGHT, SIDEBAR_CLASS, SIDEBAR_WIDTH_VAR } from '../constants';
+import {
+	ANGIE_SIDEBAR_ACTIVE_SELECTOR,
+	ANGIE_SIDEBAR_WIDTH_VAR,
+	APP_BAR_HEIGHT,
+	SIDEBAR_CLASS,
+	SIDEBAR_WIDTH_VAR,
+} from '../constants';
 import { sidebarFooter, SidebarFooterSlot, sidebarTools, SidebarToolsSlot } from '../locations';
 import { sidebarRailIconButtonsSx } from '../sidebar-rail-icon-buttons-sx';
 
@@ -33,6 +39,9 @@ export default function Sidebar() {
 					insetBlockStart: APP_BAR_HEIGHT,
 					insetBlockEnd: 0,
 					insetInlineStart: 0,
+					[ `${ ANGIE_SIDEBAR_ACTIVE_SELECTOR } &` ]: {
+						insetInlineStart: `var(${ ANGIE_SIDEBAR_WIDTH_VAR })`,
+					},
 					width: `var(${ SIDEBAR_WIDTH_VAR })`,
 					display: 'flex',
 					flexDirection: 'column',

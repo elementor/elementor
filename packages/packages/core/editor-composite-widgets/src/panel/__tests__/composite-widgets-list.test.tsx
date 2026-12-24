@@ -38,6 +38,21 @@ describe( 'CompositeWidgetsList', () => {
 		expect( screen.queryByText( 'Icon button' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'should hide in-progress site widgets until they are published', () => {
+		// Arrange.
+		const store = setupStore( [
+			createDefinition( 'site/draft', { title: 'Draft', stage: 'in_progress' } ),
+			createDefinition( 'site/live', { title: 'Live', stage: 'published' } ),
+		] );
+
+		// Act.
+		renderWithStore( <CompositeWidgetsList />, store );
+
+		// Assert.
+		expect( screen.queryByText( 'Draft' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Live' ) ).toBeInTheDocument();
+	} );
+
 	it( 'should keep non-insertable site widgets listed, so an expired license shows them disabled', () => {
 		// Arrange.
 		const store = setupStore( [ createDefinition( 'site/locked', { title: 'Locked', insertable: false } ) ] );

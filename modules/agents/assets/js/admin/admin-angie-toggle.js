@@ -10,7 +10,7 @@ const ADMIN_BAR_ANGIE_TOGGLE_SELECTOR = '#wp-admin-bar-elementor-angie-toggle > 
 
 const logAngieError = ( error ) => {
 	// eslint-disable-next-line no-console
-	console.error( 'Toggling Angie failed:', error );
+	console.error( 'Toggling AI failed:', error );
 };
 
 const getSetupSidebarInitialStep = () => {
@@ -20,7 +20,7 @@ const getSetupSidebarInitialStep = () => {
 		return 'consent';
 	}
 
-	if ( false === config.isConnected ) {
+	if ( ! config?.isConnected ) {
 		return 'connect';
 	}
 

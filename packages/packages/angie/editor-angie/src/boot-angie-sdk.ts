@@ -5,12 +5,14 @@ import {
 	getAngieSdk,
 	LAYOUT_SIDEBAR,
 	type LoadSidebarV2Options,
+	registerProfileMenuAbility,
 	SHARED_ANGIE_INSTANCE_ID,
 	toggleAngieSidebar,
 } from '@elementor/editor-angie-sdk';
 
 import { attachEditorMcpServers } from './attach-editor-mcp-servers';
 import { ensureHelpCenterAbility } from './help-center-ability';
+import { getEditorInitialPrompts } from './initial-prompts';
 import { fetchSessionToken } from './session-token';
 import { getSharedAngieWidgetConfig } from './shared-widget-config';
 
@@ -29,8 +31,6 @@ let bootPromise: Promise< AngieMcpSdk > | null = null;
 export const registerAngieCloseHandler = ( handler: () => void ) => {
 	closeHandler = handler;
 };
-
-const isDebugMode = () => Boolean( window.elementorEditorAngie?.isDebug );
 
 const waitForAngieContainer = async () => {
 	for ( let attempt = 0; attempt < CONTAINER_POLL_ATTEMPTS; attempt++ ) {
@@ -70,7 +70,12 @@ export const getLoadSidebarOptions = (): LoadSidebarV2Options => ( {
 			selector: '',
 		},
 	},
-	widgetConfig: getSharedAngieWidgetConfig( isDebugMode() ),
+	widgetConfig: {
+		...getSharedAngieWidgetConfig(),
+		suggestions: {
+			items: getEditorInitialPrompts(),
+		},
+	},
 	callbacks: {
 		getSessionToken: fetchSessionToken,
 		onClose: () => closeHandler?.(),
@@ -124,6 +129,13 @@ export const bootAngieSdk = (): Promise< AngieMcpSdk > => {
 				// eslint-disable-next-line no-console
 				console.error( 'Angie help-center ability registration failed:', error );
 			} );
+
+			await registerProfileMenuAbility( instance, { refreshSessionInfo: fetchSessionToken } ).catch(
+				( error ) => {
+					// eslint-disable-next-line no-console
+					console.error( 'Angie profile menu registration failed:', error );
+				}
+			);
 
 			return instance;
 		} catch ( error ) {

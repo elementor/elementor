@@ -7,15 +7,12 @@ use Elementor\Modules\Mcp\Abilities\Ability_Definition;
 use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
 use Elementor\Modules\Mcp\Abilities\Manage_Form_Submissions_Pro_Features_Discovery_Ability;
 use Elementor\Modules\Mcp\Abilities\Manage_Site_Parts_Pro_Features_Discovery_Ability;
-use Elementor\Modules\Mcp\Abilities\Manage_Variable_Ability;
-use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Forms_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Abilities\Utils\Site_Parts_Pro_Features_Discovery;
-use Elementor\Modules\Mcp\Abilities\Utils\Variables_Pro_Features_Discovery;
 use Elementor\Modules\Mcp\Events\Mcp_Event_Dispatcher;
 use Elementor\Modules\Mcp\Events\Pro_Feature_Suggestion_Tracker;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
-use Elementor\Modules\Variables\Services\Variables_Service;
 use Elementor\Utils;
 use ElementorEditorTesting\Elementor_Test_Base;
 use Mock_Pro_License_API;
@@ -35,6 +32,10 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function setUp(): void {
 		parent::setUp();
+
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP requires the WordPress Abilities API (WordPress 6.9+).' );
+		}
 
 		if ( Utils::has_pro() ) {
 			$this->markTestSkipped( 'Requires Elementor Pro to be inactive.' );
@@ -100,7 +101,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 	public function test_build_composition__fires_once_for_a_successful_build_with_skipped_features() {
 		// Arrange
 		$post_id = $this->factory()->create_and_get_custom_post( [ 'post_status' => 'draft' ] )->ID;
-		$xml = '<e-div-block configuration-id="section"><e-heading configuration-id="title"/><e-form configuration-id="form-1"><e-form-input configuration-id="input-1"/></e-form><e-component configuration-id="card"/></e-div-block>';
+		$xml = '<e-div-block configuration-id="section"><e-heading configuration-id="title"/><e-form configuration-id="form-1"><e-form-input configuration-id="input-1"/></e-form></e-div-block>';
 
 		// Act
 		$result = ( new Build_Composition_Ability() )->execute_guarded( [ 'post_id' => $post_id, 'dry_run' => true, 'xml_structure' => $xml ] );
@@ -111,7 +112,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 		$this->assertCount( 1, $events );
 		$this->assertSame( 'elementor/build-composition', $events[0]['tool_name'] );
 		$this->assertSame( Forms_Pro_Features_Discovery::PRO_FEATURE, $events[0]['pro_feature'] );
-		$this->assertSame( [ Forms_Pro_Features_Discovery::PRO_FEATURE, Components_Pro_Features_Discovery::PRO_FEATURE ], $events[0]['pro_features'] );
+		$this->assertSame( [ Forms_Pro_Features_Discovery::PRO_FEATURE ], $events[0]['pro_features'] );
 		$this->assertSame( Forms_Pro_Features_Discovery::UPGRADE_URL, $events[0]['upgrade_url'] );
 		$this->assertArrayNotHasKey( 'document_types', $events[0] );
 	}
@@ -141,24 +142,9 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 		$this->assertSame( [], $this->suggestion_events() );
 	}
 
-	public function test_manage_variable__fires_once_for_a_batch_of_size_operations() {
-		// Arrange
-		$size_operation = [ 'action' => 'create', 'type' => Manage_Variable_Ability::TYPE_SIZE, 'label' => 'spacing', 'value' => '16px' ];
-		$ability = new Manage_Variable_Ability( $this->createMock( Variables_Service::class ) );
-
-		// Act
-		$ability->execute_guarded( [ 'operations' => [ $size_operation, $size_operation ] ] );
-
-		// Assert
-		$events = $this->suggestion_events();
-		$this->assertCount( 1, $events );
-		$this->assertSame( 'elementor/manage-global-variable', $events[0]['tool_name'] );
-		$this->assertSame( Variables_Pro_Features_Discovery::PRO_FEATURE, $events[0]['pro_feature'] );
-	}
-
 	public function test_flush__does_not_fire_when_the_agent_received_a_different_error() {
 		// Arrange
-		Variables_Pro_Features_Discovery::for_size_variables();
+		Forms_Pro_Features_Discovery::for_widget();
 
 		// Act
 		Pro_Feature_Suggestion_Tracker::flush( 'elementor/any-tool', new \WP_Error( 'invalid_input', 'Bad input.' ) );
@@ -169,7 +155,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function test_flush__reports_only_the_returned_error_when_a_pro_error_is_the_result() {
 		// Arrange
-		Variables_Pro_Features_Discovery::for_size_variables();
+		Site_Parts_Pro_Features_Discovery::for_widget();
 		$returned_error = Forms_Pro_Features_Discovery::for_widget();
 
 		// Act
@@ -199,7 +185,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function test_execute_guarded__new_call_with_its_own_pro_gate_does_not_repeat_the_suggestion_from_another_call() {
 		// Arrange
-		Variables_Pro_Features_Discovery::for_size_variables();
+		Forms_Pro_Features_Discovery::for_widget();
 		$ability = new Manage_Site_Parts_Pro_Features_Discovery_Ability();
 
 		// Act
@@ -213,7 +199,7 @@ class Test_Pro_Feature_Suggested_Event extends Elementor_Test_Base {
 
 	public function test_execute_guarded__new_call_without_a_pro_gate_does_not_repeat_the_suggestion_from_another_call() {
 		// Arrange
-		Variables_Pro_Features_Discovery::for_size_variables();
+		Forms_Pro_Features_Discovery::for_widget();
 		$ability = $this->make_ability_returning_a_normal_result();
 
 		// Act

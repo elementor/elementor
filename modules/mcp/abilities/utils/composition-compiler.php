@@ -13,6 +13,7 @@ use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\GlobalClasses\Global_Classes_Repository;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
+use Elementor\Modules\Interactions\Stored_Code_Effects;
 use Elementor\Modules\Mcp\Abilities\Appliers\Class_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Element_Config_Applier;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
@@ -86,9 +87,11 @@ final class Composition_Compiler {
 			return $dom;
 		}
 
+		$warnings = Warnings_Bag::make();
+
 		$pro_features_discovery = $this->unique_by_message( array_merge(
 			( new Pro_Elements_Remover( $xml_parser ) )->remove_and_collect_errors( $dom ),
-			$widget_placeholders->remove_unavailable( $dom, $element_config )
+			$widget_placeholders->remove_unavailable( $dom, $element_config, $warnings )
 		) );
 
 		[
@@ -107,8 +110,6 @@ final class Composition_Compiler {
 		if ( $validation_error ) {
 			return $validation_error;
 		}
-
-		$warnings = Warnings_Bag::make();
 
 		$wrapping_result = $this->wrap_document_root_content( $dom, $widget_configs, $parent_id, $type_resolver, $xml_parser );
 		if ( is_wp_error( $wrapping_result ) ) {
@@ -131,7 +132,7 @@ final class Composition_Compiler {
 
 		$subtrees = $subtree_builder->build( $dom, $widget_configs );
 		if ( empty( $subtrees ) ) {
-			return $pro_features_discovery[0] ?? new \WP_Error(
+			return $pro_features_discovery[0] ?? $this->get_skipped_widgets_error( $warnings ) ?? new \WP_Error(
 				'empty_composition',
 				__( 'xml_structure did not contain any elements. Pass raw XML tags (e.g. <e-div-block configuration-id="..."></e-div-block>) — do not wrap the value in <![CDATA[...]]> or other text-only content.', 'elementor' ),
 				[ 'status' => \WP_Http::BAD_REQUEST ]
@@ -145,34 +146,35 @@ final class Composition_Compiler {
 			return $expansion_error;
 		}
 
+		Menu_Composition_Content::warn_unmatched_keys(
+			$index,
+			[
+				'element_config' => $element_config,
+				'style' => $this->as_map( $input['style'] ?? [] ),
+				'classes' => $this->as_map( $input['classes'] ?? [] ),
+			],
+			$warnings
+		);
+
 		$widget_configs = $widget_placeholders->add_type_configs( $subtrees, $widget_configs, $type_resolver );
 
-		$variables_service = Css_Converter_Factory::create_variables_service();
-
-		$config_applier = new Element_Config_Applier( $type_resolver, $this->get_plain_values_resolver() );
-		$config_result = $config_applier->apply( $index, $element_config, $widget_configs, $document );
-		if ( $config_result['error'] ) {
-			return $config_result['error'];
+		$applied = $this->apply_inputs(
+			$index,
+			array_merge( $input, [ 'element_config' => $element_config ] ),
+			$widget_configs,
+			$type_resolver,
+			$document,
+			$this->get_surviving_tree( $document_tree, $parent_id, $mode )
+		);
+		if ( is_wp_error( $applied ) ) {
+			return $applied;
 		}
-		$warnings->merge( $config_result['warnings'] );
-
-		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
-
-		$editor_global_classes = ! empty( $input['dry_run'] )
-			? $this->as_map( $input['editor_global_classes'] ?? [] )
-			: [];
-
-		$class_applier = new Class_Applier( $this->create_global_classes_repository(), $editor_global_classes );
-		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
-
-		$style_applier = new Style_Applier( Css_Converter_Factory::create( $variables_service ), $this->get_active_breakpoints(), $variables_service );
-		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
-		Grid_Empty_Rows_Warnings::report( $index, $warnings );
-
-		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $this->get_surviving_tree( $document_tree, $parent_id, $mode ) )['warnings'] );
+		$warnings->merge( $applied );
 
 		$label = fn( array $node ) => $this->label_of( $node );
 		$omitted = [];
+
+		( new Menu_Composition_Content( $xml_parser ) )->hydrate( $subtrees, $dom, $warnings );
 
 		$submenu = ( new Menu_Submenu_Reconciler() )->reconcile( $subtrees, null, $label );
 		$subtrees = $this->apply_omissions( $submenu, $dom, $xml_parser, $warnings, $omitted );
@@ -181,6 +183,8 @@ final class Composition_Compiler {
 		foreach ( $submenu['warnings'] as $warning ) {
 			$warnings->add( $warning['code'], $warning['message'], '' !== $warning['element_id'] ? $warning['element_id'] : null );
 		}
+
+		$subtrees = $this->seed_empty_toggle_shells( $subtrees, $dom, $xml_parser );
 
 		$menu_structure = Menu_Structure_Guard::sanitize( $subtrees, $label );
 		$subtrees = $this->apply_omissions( $menu_structure, $dom, $xml_parser, $warnings, $omitted );
@@ -219,6 +223,50 @@ final class Composition_Compiler {
 			'xml_parser' => $xml_parser,
 			'pro_features_discovery' => $pro_features_discovery,
 		];
+	}
+
+	/**
+	 * The appliers `compile()` runs on the built elements: element_config, editor_settings, classes, style (patched into
+	 * each element's local style) and interactions. Elementor Pro's `elementor/manage-widget` calls it on a saved widget's
+	 * parts (indexed with `Widget_Part_Index`) to change them in place, so it is a Core–Pro contract like `compile()`
+	 * (pinned by `Test_Composition_Compiler_Contract`).
+	 *
+	 * @param array<string, array&> $index          Key => element reference, keyed like the input maps; the elements change in place.
+	 * @param array                 $input          The `element_config`, `editor_settings`, `classes`, `style` and `interactions` maps.
+	 * @param array                 $widget_configs Element type => its type config, for every element type in `$index`.
+	 * @param Widget_Type_Resolver  $type_resolver
+	 * @param ?Document             $document       Context for resolving dynamic values.
+	 * @param array                 $document_tree  The tree the elements end up in, for the interaction checks.
+	 *
+	 * @return Warnings_Bag|\WP_Error
+	 */
+	public function apply_inputs( array &$index, array $input, array $widget_configs, Widget_Type_Resolver $type_resolver, ?Document $document = null, array $document_tree = [] ) {
+		$warnings = Warnings_Bag::make();
+		$variables_service = Css_Converter_Factory::create_variables_service();
+
+		$config_applier = new Element_Config_Applier( $type_resolver, $this->get_plain_values_resolver() );
+		$config_result = $config_applier->apply( $index, $this->as_map( $input['element_config'] ?? [] ), $widget_configs, $document );
+		if ( $config_result['error'] ) {
+			return $config_result['error'];
+		}
+		$warnings->merge( $config_result['warnings'] );
+
+		$warnings->merge( $this->apply_editor_settings( $index, $this->as_map( $input['editor_settings'] ?? [] ) ) );
+
+		$editor_global_classes = ! empty( $input['dry_run'] )
+			? $this->as_map( $input['editor_global_classes'] ?? [] )
+			: [];
+
+		$class_applier = new Class_Applier( $this->create_global_classes_repository(), $editor_global_classes );
+		$warnings->merge( $class_applier->apply( $index, $this->as_map( $input['classes'] ?? [] ) )['warnings'] );
+
+		$style_applier = new Style_Applier( Css_Converter_Factory::create( $variables_service ), $this->get_active_breakpoints(), $variables_service );
+		$warnings->merge( $style_applier->apply( $index, $this->as_map( $input['style'] ?? [] ), 'patch' )['warnings'] );
+		Grid_Empty_Rows_Warnings::report( $index, $warnings );
+
+		$warnings->merge( $this->apply_interactions( $index, $this->as_map( $input['interactions'] ?? [] ), $document_tree, $document )['warnings'] );
+
+		return $warnings;
 	}
 
 	/**
@@ -341,6 +389,53 @@ final class Composition_Compiler {
 				$parent->appendChild( $added );
 			}
 		}
+	}
+
+	private function seed_empty_toggle_shells( array $nodes, \DOMDocument $dom, Xml_Parser $xml_parser ): array {
+		$changes = [];
+		$nodes = $this->seed_toggle_shells_in( $nodes, [], $changes );
+		$this->sync_submenu_layers_to_dom( $changes, $dom, $xml_parser );
+
+		return $nodes;
+	}
+
+	private function seed_toggle_shells_in( array $nodes, array $path, array &$changes ): array {
+		foreach ( $nodes as $index => $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+
+			$node_path = array_merge( $path, [ $index ] );
+
+			if ( ! empty( $node['elements'] ) && is_array( $node['elements'] ) ) {
+				$nodes[ $index ]['elements'] = $this->seed_toggle_shells_in( $node['elements'], $node_path, $changes );
+			}
+
+			if ( Menu_Structure_Guard::TOGGLE !== Nesting_Guard::get_type( $node ) || ! empty( $node['elements'] ) ) {
+				continue;
+			}
+
+			$shells = [];
+
+			foreach ( [ Menu_Structure_Guard::TOGGLE_CLOSED, Menu_Structure_Guard::TOGGLE_OPEN ] as $position => $state ) {
+				$shell = [
+					'elType' => $state,
+					'settings' => [],
+					'elements' => [],
+				];
+				$shells[] = $shell;
+				$changes[] = [
+					'kind' => Menu_Submenu_Reconciler::CHANGE_ADDED,
+					'parent_path' => $node_path,
+					'index' => $position,
+					'node' => $shell,
+				];
+			}
+
+			$nodes[ $index ]['elements'] = $shells;
+		}
+
+		return $nodes;
 	}
 
 	private function seed_empty_toggle_states( array $nodes, \DOMDocument $dom, Xml_Parser $xml_parser, Warnings_Bag $warnings, callable $label ): array {
@@ -705,6 +800,23 @@ final class Composition_Compiler {
 		return array_values( $unique );
 	}
 
+	private function get_skipped_widgets_error( Warnings_Bag $warnings ): ?\WP_Error {
+		$skipped = array_filter(
+			$warnings->all(),
+			fn ( array $warning ) => Widget_Instance_Expander::NOT_INSERTABLE_WARNING === $warning['code']
+		);
+
+		if ( empty( $skipped ) ) {
+			return null;
+		}
+
+		return new \WP_Error(
+			Widget_Instance_Expander::NOT_INSERTABLE_ERROR_CODE,
+			implode( ' ', array_column( $skipped, 'message' ) ),
+			[ 'status' => \WP_Http::BAD_REQUEST ]
+		);
+	}
+
 	/**
 	 * @return string[]
 	 */
@@ -768,7 +880,7 @@ final class Composition_Compiler {
 	 *
 	 * @return array{error: null, warnings: Warnings_Bag}
 	 */
-	private function apply_interactions( array &$index, array $interactions, array $document_tree ): array {
+	private function apply_interactions( array &$index, array $interactions, array $document_tree, ?Document $document = null ): array {
 		if ( empty( $interactions ) ) {
 			return [
 				'error' => null,
@@ -786,7 +898,8 @@ final class Composition_Compiler {
 			];
 		}
 
-		$applier = new Interactions_Applier( $this->get_plain_values_resolver() );
+		$stored_code_effects = $document instanceof Document ? fn() => Stored_Code_Effects::collect( $document ) : [];
+		$applier = new Interactions_Applier( $this->get_plain_values_resolver(), null, null, null, $stored_code_effects );
 
 		return $applier->apply( $index, $interactions, $document_tree );
 	}

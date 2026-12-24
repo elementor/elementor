@@ -4,7 +4,6 @@ namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\MCP\Composer\Admin\McpSettingsController;
 use Elementor\Modules\Agents\Components\Discovery\Mcp_Discovery;
-use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Mcp_Server_Card;
 use Elementor\Modules\Agents\Content_Generator;
 use Elementor\Modules\Agents\Llms_Cache;
@@ -14,7 +13,7 @@ use ElementorEditorTesting\Elementor_Test_Base;
 
 class Test_Mcp_Discovery extends Elementor_Test_Base {
 
-	const MAX_CARD_DESCRIPTION_LENGTH = 100;
+	const MAX_CARD_DESCRIPTION_LENGTH = 160;
 
 	const CARD_ROUTE = '/mcp/mcp-adapter-default-server/server-card';
 
@@ -194,12 +193,25 @@ class Test_Mcp_Discovery extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertCount( 1, $entries );
-		$this->assertSame( 'urn:air:' . $host . ':server:elementor-mcp', $entries[0]['identifier'] );
-		$this->assertSame( 'application/json', $entries[0]['type'] );
+		$this->assertSame( 'urn:air:' . $host . ':elementor-mcp:server', $entries[0]['identifier'] );
+		$this->assertSame( 'application/mcp-server-card+json', $entries[0]['type'] );
 		$this->assertSame( Mcp_Discovery::get_server_card_url(), $entries[0]['url'] );
 		$this->assertNotEmpty( $entries[0]['displayName'] );
 		$this->assertNotEmpty( $entries[0]['description'] );
 		$this->assertNotEmpty( $entries[0]['representativeQueries'] );
+	}
+
+	public function test_server_card_endpoint__returns_correct_content_type() {
+		// Arrange
+		$this->activate_mcp();
+		$this->init_rest_server();
+
+		// Act
+		$response = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', self::CARD_ROUTE ) );
+
+		// Assert
+		$this->assertSame( self::HTTP_OK, $response->get_status() );
+		$this->assertSame( 'application/mcp-server-card+json', $response->get_headers()['Content-Type'] );
 	}
 
 	public function test_llms_txt__includes_mcp_server_url_when_active() {
@@ -215,11 +227,6 @@ class Test_Mcp_Discovery extends Elementor_Test_Base {
 		$this->assertStringContainsString( '## ' . Content_Generator::MCP_SECTION_TITLE, $llms );
 		$this->assertStringContainsString( '(' . esc_url_raw( Mcp_Discovery::get_server_url() ) . ')', $llms );
 		$this->assertStringContainsString( '## ' . Content_Generator::MCP_SECTION_TITLE, $llms_full );
-	}
-
-	public function test_agent_skills__queries_the_category_registered_by_mcp_module() {
-		// Assert
-		$this->assertSame( 'elementor', Agent_Skills::ABILITY_CATEGORY );
 	}
 
 	public function test_mcp_option_update__flushes_llms_and_well_known_caches() {
@@ -238,7 +245,7 @@ class Test_Mcp_Discovery extends Elementor_Test_Base {
 	}
 
 	private function activate_mcp(): void {
-		if ( ! Mcp_Module::is_active() ) {
+		if ( ! Mcp_Module::is_mcp_server_active() ) {
 			$this->markTestSkipped( 'MCP adapter or Abilities API is not available.' );
 		}
 

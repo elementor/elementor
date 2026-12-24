@@ -9,6 +9,7 @@ import Connect from '../../utils/connect';
 import { OnboardingEventTracking } from '../../utils/onboarding-event-tracking';
 import { addExperimentTrackingToUrl } from '../../utils/utils';
 import { isChoosePathFlow } from '../../utils/flow';
+import Ga4Tracker from '../../utils/modules/ga4/ga4-tracker';
 
 function getCurrentStepForTracking( pageId, currentStep ) {
 	return pageId || currentStep || 'account';
@@ -91,6 +92,15 @@ export default function Layout( props ) {
 			rel: 'opener',
 			onClick: () => {
 				OnboardingEventTracking.sendEventOrStore( 'CREATE_MY_ACCOUNT', { currentStep: stepNumber, createAccountClicked: 'topbar' } );
+
+				Ga4Tracker.trackClick( props.pageId || state.currentStep, {
+					type: 'cta',
+					section: 'top bar',
+					element_name: 'create account',
+					outcome: 'opening create account',
+					english_text: 'Create Account',
+					includeFlowVariant: true,
+				} );
 
 				elementorCommon.events.dispatchEvent( {
 					event: 'create account',
