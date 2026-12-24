@@ -1362,7 +1362,17 @@ class Module extends BaseModule {
 			'lastReport'             => $this->scanner_store->get_last_report(),
 			'scoreTiers'             => Score_Tiers::to_array(),
 			'retryAt'                => null === $retry_at ? null : gmdate( 'c', $retry_at ),
+			'scoreHistoryEnabled'    => $this->is_score_history_enabled(),
 		];
+	}
+
+	private function is_score_history_enabled(): bool {
+		/**
+		 * Filters whether the Agent Ready score-history Progress card is enabled.
+		 *
+		 * @param bool $enabled Whether score history is enabled.
+		 */
+		return (bool) apply_filters( 'elementor/agents/scanner/score_history_enabled', true );
 	}
 
 	private function get_browser_tools_state( array $unavailable_reasons ): array {

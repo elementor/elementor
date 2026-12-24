@@ -39,6 +39,7 @@ const mountScanner = ( rootElement, config, isRTL ) => {
 			botAccessConfig={ config.botAccess }
 			agentDiscoveryConfig={ config.agentDiscovery }
 			browserToolsConfig={ config.browserTools }
+			scoreHistoryEnabled={ !! scannerConfig.scoreHistoryEnabled }
 		/>
 	), rootElement );
 };
