@@ -2,10 +2,14 @@
 
 namespace Elementor\Modules\WpRest\Classes;
 
+use Elementor\Core\Base\Document;
 use Elementor\Modules\AtomicWidgets\PropTypes\Attributes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs as Interactions_Code_Effect_Code_Refs;
+use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Parser as Interactions_Parser;
+use Elementor\Modules\Interactions\Validated_Save as Interactions_Validated_Save;
 use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -17,9 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Elementor_Post_Meta {
 	const REJECTED_STATUS = 400;
 
+	private static ?int $current_rest_post_id = null;
 
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
+
+		add_filter( 'rest_post_dispatch', [ $this, 'clear_rest_post_id' ] );
 
 		foreach ( $post_types as $post_type ) {
 			$this->register_edit_mode_meta( $post_type );
@@ -107,10 +114,14 @@ class Elementor_Post_Meta {
 			return wp_kses_post( $value );
 		}
 
+		// WHY - Interactions run first: kses turns the ">" of code like "=>" into "&gt;", so trusted code would no longer match.
+		if ( ! Interactions_Validated_Save::is_validated( $value ) ) {
+			$elementor_data = $this->sanitize_interactions( $elementor_data );
+		}
+
 		$elementor_data = Utils::kses_post_deep( $elementor_data );
 		$elementor_data = $this->sanitize_stored_links( $elementor_data );
 		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
-		$elementor_data = $this->sanitize_interactions( $elementor_data );
 
 		return wp_json_encode( $elementor_data );
 	}
@@ -172,10 +183,19 @@ class Elementor_Post_Meta {
 		return $elements;
 	}
 
+	public function clear_rest_post_id( $result ) {
+		self::$current_rest_post_id = null;
+
+		return $result;
+	}
+
 	public function reject_excess_interactions( $prepared_post, $request ) {
 		if ( is_wp_error( $prepared_post ) || current_user_can( 'unfiltered_html' ) ) {
 			return $prepared_post;
 		}
+
+		$post_id = isset( $prepared_post->ID ) ? (int) $prepared_post->ID : (int) $request->get_param( 'id' );
+		self::$current_rest_post_id = $post_id > 0 ? $post_id : null;
 
 		$meta = $request->get_param( 'meta' );
 		$value = is_array( $meta ) ? ( $meta['_elementor_data'] ?? null ) : null;
@@ -186,7 +206,8 @@ class Elementor_Post_Meta {
 		}
 
 		try {
-			$validation = new Interactions_Validation();
+			$trusted = $this->get_trusted_code_effects( $elements );
+			$validation = new Interactions_Validation( $trusted );
 			$validation->sanitize( [ 'elements' => $elements ] );
 			$validation->validate();
 		} catch ( \Exception $e ) {
@@ -203,15 +224,30 @@ class Elementor_Post_Meta {
 	private function sanitize_interactions( array $elements ): array {
 		$element_ids_with_array_interactions = $this->collect_element_ids_with_array_interactions( $elements );
 
-		$document = ( new Interactions_Validation() )->sanitize( [ 'elements' => $elements ] );
-		$document = ( new Interactions_Parser( 0 ) )->assign_interaction_ids( $document );
+		$trusted = $this->get_trusted_code_effects( $elements );
+		$document = ( new Interactions_Validation( $trusted ) )->sanitize( [ 'elements' => $elements ] );
+		$document = ( new Interactions_Parser( self::$current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
 
 		$elements = $this->restore_array_interactions_where_needed(
-			$document['elements'],
+			Interactions_Code_Effect_Code_Refs::store_in_elements( $document['elements'] ),
 			$element_ids_with_array_interactions
 		);
 
 		return $this->sanitize_interactions_extension( $elements );
+	}
+
+	private function get_trusted_code_effects( array $elements ): array {
+		$document = null;
+
+		if ( self::$current_rest_post_id ) {
+			$candidate = Plugin::$instance->documents->get( self::$current_rest_post_id );
+
+			if ( $candidate instanceof Document ) {
+				$document = $candidate;
+			}
+		}
+
+		return Interactions_Module::get_trusted_code_effects( [ 'elements' => $elements ], $document );
 	}
 
 	private function collect_element_ids_with_array_interactions( array $elements ): array {
