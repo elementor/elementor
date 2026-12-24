@@ -24,7 +24,12 @@ export function WidgetListField( { rootId, field }: Props ) {
 
 	return (
 		<SettingsFieldTargetsProvider elementIds={ targetIds }>
-			<WidgetGeneralField field={ field } partElement={ partElements[ part ] ?? null } removable={ removable } />
+			<WidgetGeneralField
+				rootId={ rootId }
+				field={ field }
+				partElement={ partElements[ part ] ?? null }
+				removable={ removable }
+			/>
 		</SettingsFieldTargetsProvider>
 	);
 }

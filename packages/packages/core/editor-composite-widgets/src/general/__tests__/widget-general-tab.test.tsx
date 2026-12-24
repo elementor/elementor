@@ -43,7 +43,7 @@ jest.mock( '@elementor/editor-editing-panel', () => {
 					},
 					`${ control.value.label } -> ${ element.id }`
 				),
-				removable && createElement( actual.RemovableRow, { removable } )
+				removable && createElement( actual.RemovableRow, { removable, control } )
 			);
 		},
 	};
@@ -148,9 +148,12 @@ describe( '<WidgetGeneralTab />', () => {
 		);
 	} );
 
-	it.each( [ 'svg-media', 'video' ] )(
-		'should lay out %s fields in two columns and leave other fields as they are',
-		( controlType ) => {
+	it.each( [
+		{ controlType: 'svg-media', layout: 'two-columns' },
+		{ controlType: 'video', layout: 'custom' },
+	] )(
+		'should lay out $controlType fields as $layout and leave other fields as they are',
+		( { controlType, layout } ) => {
 			// Arrange
 			const element = { id: fixture.root.id, type: 'e-flexbox' };
 			const paragraphType = createMockElementType( {
@@ -172,10 +175,7 @@ describe( '<WidgetGeneralTab />', () => {
 			);
 
 			// Assert
-			expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toHaveAttribute(
-				'data-layout',
-				'two-columns'
-			);
+			expect( screen.getByText( `Text -> ${ fixture.label.id }` ) ).toHaveAttribute( 'data-layout', layout );
 			expect( screen.getByText( `Panel link -> ${ fixture.slot.id }` ) ).not.toHaveAttribute( 'data-layout' );
 		}
 	);
@@ -322,6 +322,58 @@ describe( '<WidgetGeneralTab />', () => {
 		expect( removeElements ).toHaveBeenCalledWith(
 			expect.objectContaining( { elementIds: [ fixture.label.id ] } )
 		);
+		expect( createElements ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				elements: [ expect.objectContaining( { container: fixture.root } ) ],
+			} )
+		);
+	} );
+
+	it( 'should show a hidden media part again from the None cell of its row', () => {
+		// Arrange
+		const element = { id: fixture.root.id, type: 'e-flexbox' };
+		const svgType = createMockElementType( {
+			key: 'e-svg',
+			controls: [ { type: 'control', value: { bind: 'svg', label: 'svg', type: 'svg-media', props: {} } } ],
+		} );
+
+		jest.mocked( getElementType ).mockImplementation( ( type ) =>
+			type === 'e-svg' ? svgType : ELEMENT_TYPES[ type ] ?? null
+		);
+
+		setCompositeWidgetDefinitions( {
+			[ WIDGET_ID ]: {
+				...WIDGET_DEFINITION,
+				template: {
+					elType: 'e-flexbox',
+					part: 'root',
+					elements: [ { elType: 'widget', widgetType: 'e-svg', part: 'icon' } ],
+				},
+				general: [
+					{
+						section: 'Content',
+						fields: [ { label: 'Icon', target: { part: 'icon', prop: 'svg' }, removable: true } ],
+					},
+				],
+			},
+		} );
+
+		// Act
+		renderWithTheme(
+			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
+				<WidgetGeneralTab />
+			</ElementProvider>
+		);
+		const noneCell = screen.getByRole( 'button', { name: 'Show icon' } );
+
+		// Assert: the hidden row keeps the whole control, bound under the widget root, with "None" pressed.
+		expect( screen.getByText( `Icon -> ${ fixture.root.id }` ) ).toBeInTheDocument();
+		expect( noneCell ).toHaveAttribute( 'aria-pressed', 'true' );
+
+		// Act
+		fireEvent.click( noneCell );
+
+		// Assert
 		expect( createElements ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				elements: [ expect.objectContaining( { container: fixture.root } ) ],

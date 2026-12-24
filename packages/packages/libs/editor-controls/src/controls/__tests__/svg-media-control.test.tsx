@@ -3,7 +3,7 @@ import { createMockPropType, renderControl } from 'test-utils';
 import { useCurrentUserCapabilities } from '@elementor/editor-current-user';
 import { type UseQueryResult } from '@elementor/query';
 import { type Attachment, useWpMediaAttachment, useWpMediaFrame } from '@elementor/wp-media';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { useUnfilteredFilesUpload, useUpdateUnfilteredFilesUpload } from '../../hooks/use-unfiltered-files-upload';
 import { IconLibraryPopover } from '../icon-library/icon-library-popover';
@@ -748,6 +748,24 @@ describe( 'SvgMediaControl', () => {
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();
 	} );
 
+	it( 'should render the end cell as the last segment of the compact bar', () => {
+		// Arrange.
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = { setValue: jest.fn(), value: {}, bind: 'svg', propType };
+
+		// Act.
+		renderControl(
+			<SvgMediaControl controlVariant="compact" endCell={ <button type="button">None</button> } />,
+			props
+		);
+
+		// Assert.
+		const buttons = within( screen.getByRole( 'group', { name: 'Icon' } ) ).getAllByRole( 'button' );
+
+		expect( buttons ).toHaveLength( 3 );
+		expect( buttons[ 2 ] ).toHaveAccessibleName( 'None' );
+	} );
+
 	it( 'should treat a null value as the default in the compact variant', () => {
 		// Arrange.
 		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
@@ -760,6 +778,53 @@ describe( 'SvgMediaControl', () => {
 		// Assert.
 		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', DEFAULT_UNION_SVG_URL );
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toHaveAttribute( 'aria-pressed', 'true' );
+	} );
+
+	it( 'should draw a muted preview faint and unpressed, and restore it on click instead of opening the library', () => {
+		// Arrange.
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const onRestore = jest.fn();
+		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType: createDefaultSvgUnionPropType() };
+
+		// Act.
+		renderControl(
+			<SvgMediaControl controlVariant="compact" mutedPreview={ { label: 'Restore icon', onRestore } } />,
+			props
+		);
+
+		// Assert.
+		const restoreButton = screen.getByRole( 'button', { name: 'Restore icon' } );
+
+		expect( screen.getByRole( 'img', { name: 'Preview SVG' } ) ).toHaveAttribute( 'src', DEFAULT_UNION_SVG_URL );
+		expect( within( restoreButton ).getByRole( 'presentation' ) ).toHaveStyle( { opacity: '0.4' } );
+		expect( restoreButton ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.queryByRole( 'button', { name: 'Icon Library' } ) ).not.toBeInTheDocument();
+
+		// Act.
+		fireEvent.click( restoreButton );
+
+		// Assert.
+		expect( onRestore ).toHaveBeenCalledWith( true );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should still open the library from a muted cell when there is no icon to restore', () => {
+		// Arrange.
+		jest.mocked( useWpMediaAttachment ).mockReturnValue( {} as never );
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const onRestore = jest.fn();
+		const props = { setValue: jest.fn(), value: null, bind: 'svg', propType };
+
+		// Act.
+		renderControl(
+			<SvgMediaControl controlVariant="compact" mutedPreview={ { label: 'Restore icon', onRestore } } />,
+			props
+		);
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Restore icon' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'should preview the inherited placeholder in the compact variant when the union value is unset', () => {

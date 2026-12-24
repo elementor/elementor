@@ -58,18 +58,59 @@ describe( 'VideoMediaControl compact variant', () => {
 		jest.resetAllMocks();
 	} );
 
-	it( 'should render the bar with the video, Upload and Insert URL, without the card', () => {
+	it( 'should render the label and the bar with the video, Upload and Insert URL, without the card', () => {
 		// Act.
 		renderCompact( createVideoValue( 101 ) );
 
 		// Assert.
 		const group = screen.getByRole( 'group', { name: 'Video' } );
 
+		expect( screen.getByText( 'Video' ) ).toBeInTheDocument();
 		expect( within( group ).getAllByRole( 'button' ) ).toHaveLength( 3 );
 		expect( within( group ).getByRole( 'button', { name: 'Select video' } ) ).toBeInTheDocument();
 		expect( within( group ).getByRole( 'button', { name: 'Upload' } ) ).toBeInTheDocument();
 		expect( within( group ).getByRole( 'button', { name: 'Insert URL' } ) ).toBeInTheDocument();
 		expect( screen.queryByAltText( 'No video selected' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should render the end cell as the last cell of the bar', () => {
+		// Act.
+		renderControl(
+			<VideoMediaControl
+				label="Video"
+				controlVariant="compact"
+				endCell={ <button type="button">None</button> }
+			/>,
+			{ bind: 'source', propType, setValue: jest.fn(), value: createVideoValue( 101 ) }
+		);
+
+		// Assert.
+		const buttons = within( screen.getByRole( 'group', { name: 'Video' } ) ).getAllByRole( 'button' );
+
+		expect( buttons ).toHaveLength( 4 );
+		expect( buttons[ 3 ] ).toHaveAccessibleName( 'None' );
+	} );
+
+	it( 'should draw a muted preview faint and restore it on click instead of opening the library', () => {
+		// Arrange.
+		const onRestore = jest.fn();
+
+		// Act.
+		renderControl(
+			<VideoMediaControl
+				label="Video"
+				controlVariant="compact"
+				mutedPreview={ { label: 'Restore video', onRestore } }
+			/>,
+			{ bind: 'source', propType, setValue: jest.fn(), value: createVideoValue( 102 ) }
+		);
+		fireEvent.click( screen.getByRole( 'button', { name: 'Restore video' } ) );
+
+		// Assert.
+		expect( screen.getByLabelText( 'Video preview' ) ).toHaveStyle( { opacity: '0.4' } );
+		expect( screen.queryByRole( 'button', { name: 'Select video' } ) ).not.toBeInTheDocument();
+		expect( onRestore ).toHaveBeenCalledWith( true );
+		expect( open ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should preview the first frame of the selected video', () => {

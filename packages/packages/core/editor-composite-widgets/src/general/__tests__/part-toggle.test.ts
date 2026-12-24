@@ -2,6 +2,7 @@ import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 import {
 	createElements,
 	removeElements,
+	updateElementSettings,
 	type V1Element,
 	type V1ElementData,
 	type V1ElementModelProps,
@@ -16,12 +17,13 @@ import {
 	type CompositeWidgetRepeater,
 	type CompositeWidgetTemplateNode,
 } from '../../types';
-import { isPartEnabled, setPartEnabled } from '../part-toggle';
+import { getHiddenPartSettings, isPartEnabled, setPartEnabled, updatePartSettings } from '../part-toggle';
 
 jest.mock( '@elementor/editor-elements', () => ( {
 	...jest.requireActual( '@elementor/editor-elements' ),
 	createElements: jest.fn(),
 	removeElements: jest.fn(),
+	updateElementSettings: jest.fn(),
 	getElementLabel: jest.fn( () => 'Pricing card' ),
 } ) );
 
@@ -132,7 +134,7 @@ const PRICING_CARD_DEFINITION: CompositeWidgetDefinition = {
 			fields: [
 				{ label: 'Badge', target: { part: 'badge', prop: 'paragraph' }, removable: true },
 				{ label: 'Eyebrow', target: { part: 'eyebrow', prop: 'paragraph' }, removable: true },
-				{ label: 'Title', target: { part: 'title', prop: 'title' } },
+				{ label: 'Title', target: { part: 'title', prop: 'title' }, removable: { part: 'header' } },
 				{ label: 'Subtitle', target: { part: 'subtitle', prop: 'paragraph' }, removable: true },
 				{ label: 'Price', target: { part: 'price', prop: 'paragraph' }, removable: true },
 				{
@@ -470,6 +472,93 @@ describe( 'part toggle (isPartEnabled / setPartEnabled)', () => {
 				paragraph: { $$type: 'escaped-html', value: 'Most popular' },
 			} )
 		);
+	} );
+
+	it( 'shows a part with the given settings on top of its stash or template', () => {
+		// Arrange.
+		const paragraph = { $$type: 'escaped-html', value: 'Picked from the hidden row' };
+		setPartEnabled( fixture.root.id, 'badge', false );
+
+		// Act: restore the stash with an override.
+		setPartEnabled( fixture.root.id, 'badge', true, { badge: { paragraph } } );
+
+		// Assert.
+		const [ { elements: fromStash } ] = jest.mocked( createElements ).mock.calls[ 0 ];
+
+		expect( fromStash[ 0 ].model ).toEqual( expect.objectContaining( { id: 'badge-1', settings: { paragraph } } ) );
+
+		// Act: no stash, so the override goes on the template default.
+		setPartEnabled( fixture.root.id, 'badge', false );
+		sessionStorage.clear();
+		setPartEnabled( fixture.root.id, 'badge', true, { badge: { paragraph } } );
+
+		// Assert.
+		const [ { elements: fromTemplate } ] = jest.mocked( createElements ).mock.calls[ 1 ];
+
+		expect( fromTemplate[ 0 ].model ).toEqual(
+			expect.objectContaining( { settings: expect.objectContaining( { paragraph } ) } )
+		);
+	} );
+
+	it( 'lays settings over a part nested in the shown part', () => {
+		// Arrange.
+		const svg = { $$type: 'string', value: 'picked' };
+		setPartEnabled( fixture.root.id, 'header', false );
+		sessionStorage.clear();
+
+		// Act: `subtitle` sits inside `header`.
+		setPartEnabled( fixture.root.id, 'header', true, { subtitle: { paragraph: svg } } );
+
+		// Assert.
+		const [ { elements } ] = jest.mocked( createElements ).mock.calls[ 0 ];
+		const header = elements[ 0 ].model as unknown as V1ElementData;
+
+		expect( header.part ).toBe( 'header' );
+		expect( header.elements?.map( ( child ) => [ child.part, child.settings ] ) ).toEqual( [
+			[ 'eyebrow', expect.objectContaining( { paragraph: { $$type: 'escaped-html', value: 'Plan' } } ) ],
+			[ 'title', expect.objectContaining( { title: { $$type: 'escaped-html', value: 'Pro' } } ) ],
+			[ 'subtitle', expect.objectContaining( { paragraph: svg } ) ],
+		] );
+	} );
+
+	it( 'reads the settings a hidden part comes back with: its stash, else the template', () => {
+		// Assert: the template, while the part was never hidden here.
+		sessionStorage.clear();
+		expect( getHiddenPartSettings( fixture.root.id, 'badge' ) ).toEqual( {
+			paragraph: { $$type: 'escaped-html', value: 'Most popular' },
+		} );
+		expect( getHiddenPartSettings( fixture.root.id, 'header', 'subtitle' ) ).toEqual( {
+			paragraph: { $$type: 'escaped-html', value: 'Best for teams' },
+		} );
+		expect( getHiddenPartSettings( fixture.root.id, 'header', 'badge' ) ).toBeNull();
+		expect( getHiddenPartSettings( fixture.root.id, 'unknown_part' ) ).toBeNull();
+
+		// Act.
+		setPartEnabled( fixture.root.id, 'badge', false );
+
+		// Assert: the stash.
+		expect( getHiddenPartSettings( fixture.root.id, 'badge' ) ).toEqual( {
+			paragraph: { $$type: 'escaped-html', value: 'Custom VIP badge' },
+		} );
+	} );
+
+	it( 'writes settings to every live element of a shown part in the given scope', () => {
+		// Arrange.
+		const svg = { $$type: 'string', value: 'picked' };
+
+		// Act: the root scope reaches both items' icons, the second item only its own, an unknown part nothing.
+		updatePartSettings( fixture.root.id, 'feature_icon', { svg } );
+		updatePartSettings( fixture.items[ 1 ].id, 'feature_icon', { svg } );
+		updatePartSettings( fixture.root.id, 'unknown_part', { svg } );
+
+		// Assert.
+		expect( jest.mocked( updateElementSettings ).mock.calls ).toEqual( [
+			// From the root scope.
+			[ { id: 'feature-icon-0', props: { svg }, withHistory: false } ],
+			[ { id: 'feature-icon-1', props: { svg }, withHistory: false } ],
+			// From the second item's scope.
+			[ { id: 'feature-icon-1', props: { svg }, withHistory: false } ],
+		] );
 	} );
 
 	it( 'ignores toggle requests for non-removable parts and already-matching states', () => {

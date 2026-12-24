@@ -16,7 +16,7 @@ export {
 	injectIntoSettingsTab,
 	injectIntoStyleTabContent,
 } from './components/editing-panel-tabs';
-export { type Removable, RemovableRow } from './components/removable';
+export { hasNoneCell, type Removable, RemovableRow } from './components/removable';
 export { Section } from './components/section';
 export { SectionContent } from './components/section-content';
 export { SectionsList } from './components/sections-list';

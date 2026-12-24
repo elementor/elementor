@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 import ControlActions from '../control-actions/control-actions';
 import { createControl } from '../create-control';
 import { type ControlVariant } from '../utils/types';
+import { type MutedPreview } from './compact-media-bar';
 import { MediaSelectActions } from './media-select-actions';
 import { TILES_GRADIENT_FORMULA } from './svg-media-control';
 import { useVideoMediaActions } from './use-video-media-actions';
@@ -15,18 +16,24 @@ const PLACEHOLDER_IMAGE = window.elementorCommon?.config?.urls?.assets + '/shape
 type VideoMediaControlProps = {
 	label?: string;
 	controlVariant?: ControlVariant;
+	// Compact variant only: an optional last cell of the bar, e.g. a "None" choice.
+	endCell?: React.ReactNode;
+	// Compact variant only: the element doesn't show the video right now (e.g. its part is hidden).
+	mutedPreview?: MutedPreview | null;
 };
 
 export const VideoMediaControl = createControl(
-	( { label = __( 'Video', 'elementor' ), controlVariant }: VideoMediaControlProps ) =>
+	( { label = __( 'Video', 'elementor' ), controlVariant, endCell, mutedPreview }: VideoMediaControlProps ) =>
 		controlVariant === 'compact' ? (
-			<VideoMediaCompactControl label={ label } />
+			<VideoMediaCompactControl label={ label } endCell={ endCell } mutedPreview={ mutedPreview } />
 		) : (
 			<VideoMediaCardControl label={ label } />
 		)
 );
 
-const VideoMediaCompactControl = ( { label }: { label: string } ) => {
+type VideoMediaCompactControlProps = { label: string; endCell?: React.ReactNode; mutedPreview?: MutedPreview | null };
+
+const VideoMediaCompactControl = ( { label, endCell, mutedPreview }: VideoMediaCompactControlProps ) => {
 	const { previewUrl, isFetching, onSelect, onUpload, onInsertUrl } = useVideoMediaActions();
 
 	return (
@@ -37,6 +44,8 @@ const VideoMediaCompactControl = ( { label }: { label: string } ) => {
 			onSelect={ onSelect }
 			onUpload={ onUpload }
 			onInsertUrl={ onInsertUrl }
+			endCell={ endCell }
+			mutedPreview={ mutedPreview }
 		/>
 	);
 };
