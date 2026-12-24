@@ -5,22 +5,17 @@ import { ArrowsMaximizeIcon, LinkIcon, PlusIcon, UploadIcon } from '@elementor/i
 import { Box, CircularProgress, Menu, styled, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { StyledToggleButton, StyledToggleButtonGroup } from '../components/control-toggle-button-group';
+import { StyledToggleButton } from '../components/control-toggle-button-group';
 import ControlActions from '../control-actions/control-actions';
+import { CompactMediaBar, getCompactMediaBarWidth } from './compact-media-bar';
 
 const COMPACT_TOGGLE_SIZE = 'tiny';
 const COMPACT_LOADER_SIZE = 12;
 
-// The bar has five cells: the image (two cells), Upload, Insert URL and Resolution.
+// The bar has five cells: the image (two cells), Upload, Insert URL and Resolution, plus an optional end cell.
 const IMAGE_CELL_SPAN = 2;
-const SRC_CELLS = 4;
+export const SRC_CELLS = 4;
 const SIZE_CELLS = 1;
-
-// Each cell is a quarter of the control column, like the toggle button groups (e.g. Align self).
-// The control column is half of the row minus the 16px gap, so five cells take `(100% - 16px) * 5 / 8`.
-export const COMPACT_GROUP_WIDTH = `calc((100% - 16px) * ${ SRC_CELLS + SIZE_CELLS } / 8)`;
-// The same height as the toggle button groups, borders included.
-const COMPACT_GROUP_HEIGHT = 28;
 
 // Tooltips open below the bar so they don't cover the control actions (dynamic tags) that float above it.
 const TOOLTIP_PLACEMENT = 'bottom';
@@ -30,38 +25,30 @@ const UPLOAD_LABEL = __( 'Upload', 'elementor' );
 const INSERT_URL_LABEL = __( 'Insert URL', 'elementor' );
 const RESOLUTION_LABEL = __( 'Resolution', 'elementor' );
 
-// The shared toggle button group draws the frame, the rounded ends and the dividers between the buttons.
-export const ImageCompactGroup = styled( StyledToggleButtonGroup )( {
-	display: 'grid',
-	flexShrink: 0,
-	gridTemplateColumns: `repeat(${ SRC_CELLS + SIZE_CELLS }, minmax(0, 1fr))`,
-	height: COMPACT_GROUP_HEIGHT,
-	width: COMPACT_GROUP_WIDTH,
-	'& .MuiToggleButton-root': {
-		height: '100%',
-		minWidth: 0,
-	},
-} );
+export function getImageBarCells( hasEndCell: boolean ): number {
+	return SRC_CELLS + SIZE_CELLS + ( hasEndCell ? 1 : 0 );
+}
 
-// While a dynamic tag replaces the image cells, Resolution stays on its own beside it.
-export const ImageCompactDynamicRow = styled( 'div' )( {
+// While a dynamic tag replaces the image cells, Resolution (and the end cell) stay on their own beside it.
+export const ImageCompactDynamicRow = styled( 'div', {
+	shouldForwardProp: ( prop ) => prop !== 'cells',
+} )< { cells: number } >( ( { cells } ) => ( {
 	alignItems: 'center',
 	display: 'flex',
 	flexShrink: 0,
 	gap: '8px',
 	minWidth: 0,
-	width: COMPACT_GROUP_WIDTH,
+	width: getCompactMediaBarWidth( cells ),
 	'& > :first-of-type': {
 		flex: `${ SRC_CELLS } 1 0`,
 		minWidth: 0,
 	},
-} );
+} ) );
 
-export const ImageSizeCompactGroup = styled( ImageCompactGroup )( {
-	flex: `${ SIZE_CELLS } 1 0`,
-	gridTemplateColumns: 'minmax(0, 1fr)',
+export const ImageSizeCompactGroup = styled( CompactMediaBar )( ( { cells } ) => ( {
+	flex: `${ cells } 1 0`,
 	width: 'auto',
-} );
+} ) );
 
 type ImageSrcCompactProps = {
 	src: string | null;
@@ -72,6 +59,8 @@ type ImageSrcCompactProps = {
 	label: string;
 	// The Resolution cell. It binds `size`, so the caller renders it with its own prop context.
 	sizeCell: React.ReactNode;
+	// An optional last cell, e.g. a "None" choice that removes the image from the element.
+	endCell?: React.ReactNode;
 };
 
 // The control actions (dynamic tags) wrap the whole bar so they sit at its end, like on other controls.
@@ -84,9 +73,10 @@ export const ImageSrcCompact = ( {
 	onInsertUrl,
 	label,
 	sizeCell,
+	endCell,
 }: ImageSrcCompactProps ) => (
 	<ControlActions>
-		<ImageCompactGroup role="group" aria-label={ label }>
+		<CompactMediaBar role="group" aria-label={ label } cells={ getImageBarCells( Boolean( endCell ) ) }>
 			<Tooltip title={ SELECT_IMAGE_LABEL } placement={ TOOLTIP_PLACEMENT } disableFocusListener>
 				<StyledToggleButton
 					value="select"
@@ -125,7 +115,8 @@ export const ImageSrcCompact = ( {
 				</StyledToggleButton>
 			</Tooltip>
 			{ sizeCell }
-		</ImageCompactGroup>
+			{ endCell }
+		</CompactMediaBar>
 	</ControlActions>
 );
 

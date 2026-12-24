@@ -11,16 +11,23 @@ jest.mock( '../../controls-registry/settings-field', () => ( {
 } ) );
 
 jest.mock( '../../controls-registry/control', () => ( {
-	Control: ( { type, props }: { type: string; props: { headerEnd?: React.ReactNode } } ) => (
+	Control: ( {
+		type,
+		props,
+	}: {
+		type: string;
+		props: { headerEnd?: React.ReactNode; endCell?: React.ReactNode };
+	} ) => (
 		<div role="group" aria-label={ type }>
 			{ props.headerEnd }
+			{ props.endCell && <span role="cell">{ props.endCell }</span> }
 		</div>
 	),
 } ) );
 
-const createControl = ( type: string ): Control => ( {
+const createControl = ( type: string, props: Record< string, unknown > = {} ): Control => ( {
 	type: 'control',
-	value: { bind: 'text', label: 'Text', type, props: {} },
+	value: { bind: 'text', label: 'Text', type, props },
 } );
 
 describe( '<SettingsControl />', () => {
@@ -56,6 +63,40 @@ describe( '<SettingsControl />', () => {
 		expect( screen.getByRole( 'group', { name: 'text' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'group', { name: 'text' } ) ).toBeEmptyDOMElement();
 		expect( onToggle ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'passes a None cell to a compact media control instead of the button', () => {
+		// Arrange.
+		const onToggle = jest.fn();
+		const control = createControl( 'image', { controlVariant: 'compact' } );
+
+		// Act.
+		renderWithTheme(
+			<SettingsControl control={ control } removable={ { label: 'Image', isShown: true, onToggle } } />
+		);
+		fireEvent.click( screen.getByRole( 'button', { name: 'Hide image' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'cell' ) ).toContainElement( screen.getByRole( 'button', { name: 'Hide image' } ) );
+		expect( screen.getAllByRole( 'button' ) ).toHaveLength( 1 );
+		expect( onToggle ).toHaveBeenCalledTimes( 1 );
+		expect( control.value.props ).toEqual( { controlVariant: 'compact' } );
+	} );
+
+	it( 'places the button beside a media card', () => {
+		// Act.
+		renderWithTheme(
+			<SettingsControl
+				control={ createControl( 'image' ) }
+				removable={ { label: 'Image', isShown: true, onToggle: jest.fn() } }
+			/>
+		);
+
+		// Assert.
+		expect( screen.queryByRole( 'cell' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'group', { name: 'image' } ) ).not.toContainElement(
+			screen.getByRole( 'button', { name: 'Hide image' } )
+		);
 	} );
 
 	it( 'renders no button when the control is not removable', () => {

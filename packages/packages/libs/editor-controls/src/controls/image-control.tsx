@@ -20,17 +20,31 @@ type ImageControlProps = Partial< ControlProps > & {
 	label?: string;
 	promotion?: AppPromotion;
 	controlVariant?: ControlVariant;
+	// Compact variant only: an optional last cell of the bar, e.g. a "None" choice.
+	endCell?: React.ReactNode;
 };
 
 export const ImageControl = createControl(
-	( { sizes, promotion, label = __( 'Image', 'elementor' ), context, controlVariant }: ImageControlProps ) => {
+	( {
+		sizes,
+		promotion,
+		label = __( 'Image', 'elementor' ),
+		context,
+		controlVariant,
+		endCell,
+	}: ImageControlProps ) => {
 		const propContext = useImagePropContext();
 		const mediaTypes = useImageMediaTypes();
 
 		if ( controlVariant === 'compact' ) {
 			return (
 				<PropProvider { ...propContext }>
-					<ImageCompactControl label={ label } sizes={ sizes } mediaTypes={ mediaTypes } />
+					<ImageCompactControl
+						label={ label }
+						sizes={ sizes }
+						mediaTypes={ mediaTypes }
+						endCell={ endCell }
+					/>
 				</PropProvider>
 			);
 		}

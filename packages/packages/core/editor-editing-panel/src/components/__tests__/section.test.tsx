@@ -51,6 +51,24 @@ describe( 'Section', () => {
 		expect( screen.getByText( 'Content' ) ).toBeInTheDocument();
 	} );
 
+	it( 'puts the chevron before the title', () => {
+		// Arrange.
+		render(
+			<Section title={ SECTION_TITLE }>
+				<span>Content</span>
+			</Section>
+		);
+		const header = screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } );
+		// eslint-disable-next-line testing-library/no-node-access -- the chevron is a decorative svg with no accessible role.
+		const chevron = header.querySelector( 'svg' ) as SVGElement;
+
+		// Assert.
+		expect( chevron ).not.toBeNull();
+		expect( chevron.compareDocumentPosition( screen.getByText( SECTION_TITLE ) ) ).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING
+		);
+	} );
+
 	it( 'opens and scrolls to the section when it is revealed', () => {
 		// Arrange.
 		const onRevealed = jest.fn();
@@ -153,7 +171,24 @@ describe( 'Section', () => {
 			// Assert.
 			expect( header ).toHaveAttribute( 'tabindex', '-1' );
 			expect( header ).not.toHaveAttribute( 'aria-controls' );
+			// eslint-disable-next-line testing-library/no-node-access -- the chevron is a decorative svg with no accessible role.
+			expect( header.querySelector( 'svg' ) ).toBeNull();
 			expect( screen.queryByText( 'Content' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'keeps the show button out of the header, at its end', () => {
+			// Arrange.
+			render(
+				<Section title={ SECTION_TITLE } removable={ createRemovable( false ) }>
+					<span>Content</span>
+				</Section>
+			);
+			const header = screen.getByRole( 'button', { name: `${ SECTION_TITLE } section` } );
+			const showButton = screen.getByRole( 'button', { name: 'Show cta' } );
+
+			// Assert.
+			expect( header ).not.toContainElement( showButton );
+			expect( header.compareDocumentPosition( showButton ) ).toBe( Node.DOCUMENT_POSITION_FOLLOWING );
 		} );
 
 		it( 'opens a collapsed section when it is shown', () => {

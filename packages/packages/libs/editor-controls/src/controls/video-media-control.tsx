@@ -15,18 +15,20 @@ const PLACEHOLDER_IMAGE = window.elementorCommon?.config?.urls?.assets + '/shape
 type VideoMediaControlProps = {
 	label?: string;
 	controlVariant?: ControlVariant;
+	// Compact variant only: an optional last cell of the bar, e.g. a "None" choice.
+	endCell?: React.ReactNode;
 };
 
 export const VideoMediaControl = createControl(
-	( { label = __( 'Video', 'elementor' ), controlVariant }: VideoMediaControlProps ) =>
+	( { label = __( 'Video', 'elementor' ), controlVariant, endCell }: VideoMediaControlProps ) =>
 		controlVariant === 'compact' ? (
-			<VideoMediaCompactControl label={ label } />
+			<VideoMediaCompactControl label={ label } endCell={ endCell } />
 		) : (
 			<VideoMediaCardControl label={ label } />
 		)
 );
 
-const VideoMediaCompactControl = ( { label }: { label: string } ) => {
+const VideoMediaCompactControl = ( { label, endCell }: { label: string; endCell?: React.ReactNode } ) => {
 	const { previewUrl, isFetching, onSelect, onUpload, onInsertUrl } = useVideoMediaActions();
 
 	return (
@@ -37,6 +39,7 @@ const VideoMediaCompactControl = ( { label }: { label: string } ) => {
 			onSelect={ onSelect }
 			onUpload={ onUpload }
 			onInsertUrl={ onInsertUrl }
+			endCell={ endCell }
 		/>
 	);
 };

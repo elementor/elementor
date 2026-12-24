@@ -13,9 +13,11 @@ import { SvgMediaPreview } from './svg-media-preview';
 export const SVG_MEDIA_COMPACT_GROUP_TEST_ID = 'svg-media-compact-group';
 
 const COMPACT_PREVIEW_SIZE = 16;
+// Upload and the icon library, plus an optional end cell.
 const COMPACT_SEGMENT_COLUMNS = 2;
-// Each segment is a quarter of the row, like the Overflow control, so the bar spans 50% and sits on the right.
-const COMPACT_GROUP_WIDTH_PERCENT = 50;
+// Each segment is a quarter of the row, like the Overflow control, so the bar sits on the right and spans 50%
+// (75% with the end cell).
+const COMPACT_SEGMENT_WIDTH_PERCENT = 25;
 const COMPACT_TOGGLE_SIZE = 'tiny';
 
 const UPLOAD_SVG_TOOLTIP = __( 'Upload SVG', 'elementor' );
@@ -23,16 +25,18 @@ const ICON_LIBRARY_TOOLTIP = __( 'Icon Library', 'elementor' );
 
 const ICON_GROUP_LABEL = __( 'Icon', 'elementor' );
 
-const CompactSegmentGroup = styled( 'div' )( ( { theme } ) => ( {
+const CompactSegmentGroup = styled( 'div', {
+	shouldForwardProp: ( prop ) => prop !== 'columns',
+} )< { columns: number } >( ( { theme, columns } ) => ( {
 	border: `1px solid ${ theme.palette.divider }`,
 	borderRadius: '8px',
 	// The divider is drawn inside this gap, so it doesn't take width from either segment.
 	columnGap: '1px',
 	display: 'grid',
-	gridTemplateColumns: `repeat(${ COMPACT_SEGMENT_COLUMNS }, minmax(0, 1fr))`,
+	gridTemplateColumns: `repeat(${ columns }, minmax(0, 1fr))`,
 	marginInlineStart: 'auto',
 	overflow: 'hidden',
-	width: `${ COMPACT_GROUP_WIDTH_PERCENT }%`,
+	width: `${ COMPACT_SEGMENT_WIDTH_PERCENT * columns }%`,
 } ) );
 
 const CompactSegmentCell = styled( 'div' )( ( { theme } ) => ( {
@@ -75,6 +79,8 @@ type SvgMediaCompactProps = {
 	onUpload: () => void;
 	previewButtonRef: React.Ref< HTMLButtonElement >;
 	src: string | null;
+	// An optional last segment, e.g. a "None" choice that removes the icon from the element.
+	endCell?: React.ReactNode;
 };
 
 export const SvgMediaCompact = ( {
@@ -89,6 +95,7 @@ export const SvgMediaCompact = ( {
 	onUpload,
 	previewButtonRef,
 	src,
+	endCell,
 }: SvgMediaCompactProps ) => {
 	const uploadToggle = (
 		<StyledToggleButton
@@ -115,6 +122,7 @@ export const SvgMediaCompact = ( {
 				data-testid={ SVG_MEDIA_COMPACT_GROUP_TEST_ID }
 				role="group"
 				aria-label={ ICON_GROUP_LABEL }
+				columns={ COMPACT_SEGMENT_COLUMNS + ( endCell ? 1 : 0 ) }
 			>
 				<CompactSegmentCell>
 					<ConditionalTooltip label={ UPLOAD_SVG_TOOLTIP } showTooltip>
@@ -175,6 +183,7 @@ export const SvgMediaCompact = ( {
 						</StyledToggleButton>
 					</ConditionalTooltip>
 				</CompactSegmentCell>
+				{ endCell && <CompactSegmentCell>{ endCell }</CompactSegmentCell> }
 			</CompactSegmentGroup>
 		</ControlActions>
 	);

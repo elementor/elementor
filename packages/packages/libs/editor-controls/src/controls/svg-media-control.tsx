@@ -51,10 +51,16 @@ const StyledCardMediaContainer = styled( Stack )`
 type SvgMediaControlProps = {
 	controlVariant?: ControlVariant;
 	label?: string;
+	// Compact variant only: an optional last segment of the bar, e.g. a "None" choice.
+	endCell?: React.ReactNode;
 };
 
-export const SvgMediaControl = createControl( ( { controlVariant, label }: SvgMediaControlProps ) =>
-	controlVariant === 'compact' ? <SvgMediaCompactControl /> : <SvgMediaCardControl label={ label } />
+export const SvgMediaControl = createControl( ( { controlVariant, label, endCell }: SvgMediaControlProps ) =>
+	controlVariant === 'compact' ? (
+		<SvgMediaCompactControl endCell={ endCell } />
+	) : (
+		<SvgMediaCardControl label={ label } />
+	)
 );
 
 const SvgMediaCardControl = ( { label }: { label?: string } ) => {

@@ -9,11 +9,12 @@ import { controlsRegistry, type ControlType } from '../controls-registry/control
 import { SettingsField } from '../controls-registry/settings-field';
 import { getFieldIndicators } from '../field-indicators-registry';
 import { ControlLabel } from './control-label';
-import { type Removable, RemovableButton } from './removable';
+import { hasNoneCell, type Removable, RemovableButton, RemovableCell } from './removable';
 
 // Inline-editing renders its own label above the field. Wrapping the remove button beside the
 // control would sit it mid-row next to the text box; those controls take the button as `headerEnd` instead.
 // Other `layout: 'custom'` controls are not listed here until they support `headerEnd`.
+// Compact media controls (see `hasNoneCell`) take a "None" cell as `endCell` of their bar instead.
 const CONTROL_TYPES_WITH_HEADER: string[] = [ 'inline-editing' ];
 
 const Wrapper = styled( 'span' )`
@@ -28,6 +29,10 @@ type SettingsControlProps = {
 export const SettingsControl = ( { control, removable }: SettingsControlProps ) => {
 	if ( ! removable ) {
 		return <SettingsControlContent control={ control } />;
+	}
+
+	if ( hasNoneCell( control ) ) {
+		return <SettingsControlContent control={ control } endCell={ <RemovableCell { ...removable } /> } />;
 	}
 
 	const button = <RemovableButton { ...removable } />;
@@ -49,15 +54,20 @@ export const SettingsControl = ( { control, removable }: SettingsControlProps ) 
 type SettingsControlContentProps = {
 	control: Control | ElementControl;
 	headerEnd?: React.ReactNode;
+	endCell?: React.ReactNode;
 };
 
-const SettingsControlContent = ( { control: { value, type }, headerEnd }: SettingsControlContentProps ) => {
+const SettingsControlContent = ( { control: { value, type }, headerEnd, endCell }: SettingsControlContentProps ) => {
 	if ( ! controlsRegistry.get( value.type as ControlType ) ) {
 		return null;
 	}
 
 	const layout = value.meta?.layout || controlsRegistry.getLayout( value.type as ControlType );
-	const controlProps = populateChildControlProps( headerEnd ? { ...value.props, headerEnd } : value.props );
+	const controlProps = populateChildControlProps( {
+		...value.props,
+		...( headerEnd && { headerEnd } ),
+		...( endCell && { endCell } ),
+	} );
 
 	if ( layout === 'custom' || value.type === 'video' || value.type === 'svg-media' ) {
 		controlProps.label = value.label;

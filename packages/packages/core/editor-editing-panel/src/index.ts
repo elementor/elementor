@@ -11,7 +11,7 @@ export { injectIntoClassSelectorActions } from './components/css-classes/css-cla
 export { CustomCssIndicator } from './components/custom-css-indicator';
 export { injectIntoPanelHeader, injectIntoPanelHeaderTop } from './components/editing-panel';
 export { EditingPanelTabs, injectIntoSettingsTab, injectIntoStyleTabContent } from './components/editing-panel-tabs';
-export { type Removable, RemovableRow } from './components/removable';
+export { hasNoneCell, type Removable, RemovableRow } from './components/removable';
 export { Section } from './components/section';
 export { SectionContent } from './components/section-content';
 export { SectionsList } from './components/sections-list';

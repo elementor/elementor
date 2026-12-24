@@ -12,8 +12,13 @@ import {
 	useSvgMediaActions,
 } from './use-svg-media-actions';
 
+type SvgMediaCompactControlProps = {
+	// An optional last segment of the bar, e.g. a "None" choice.
+	endCell?: React.ReactNode;
+};
+
 // The icon segment previews the user's pick, otherwise the inherited placeholder (the default), otherwise a plus icon.
-export const SvgMediaCompactControl = () => {
+export const SvgMediaCompactControl = ( { endCell }: SvgMediaCompactControlProps ) => {
 	const { value: svgValue, placeholder: svgPlaceholder } = useBoundProp( svgSrcPropTypeUtil );
 	const { value: iconValue, placeholder: iconPlaceholder } = useBoundProp( iconPropTypeUtil );
 	const previewButtonRef = useRef< HTMLButtonElement >( null );
@@ -51,6 +56,7 @@ export const SvgMediaCompactControl = () => {
 				onOpenIconLibrary={ handleOpenIconLibrary }
 				infotipTitle={ UNFILTERED_UPLOAD_INFOTIP_TITLE }
 				infotipDescription={ <UnfilteredUploadInfotipDescription /> }
+				endCell={ endCell }
 			/>
 		</SvgMediaControlShell>
 	);

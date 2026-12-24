@@ -3,7 +3,7 @@ import { createMockPropType, renderControl } from 'test-utils';
 import { useCurrentUserCapabilities } from '@elementor/editor-current-user';
 import { type UseQueryResult } from '@elementor/query';
 import { type Attachment, useWpMediaAttachment, useWpMediaFrame } from '@elementor/wp-media';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { useUnfilteredFilesUpload, useUpdateUnfilteredFilesUpload } from '../../hooks/use-unfiltered-files-upload';
 import { IconLibraryPopover } from '../icon-library/icon-library-popover';
@@ -746,6 +746,24 @@ describe( 'SvgMediaControl', () => {
 		expect( screen.queryByRole( 'button', { name: 'None' } ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Upload SVG' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Icon Library' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should render the end cell as the last segment of the compact bar', () => {
+		// Arrange.
+		jest.mocked( useWpMediaFrame ).mockReturnValue( { open: jest.fn() } );
+		const props = { setValue: jest.fn(), value: {}, bind: 'svg', propType };
+
+		// Act.
+		renderControl(
+			<SvgMediaControl controlVariant="compact" endCell={ <button type="button">None</button> } />,
+			props
+		);
+
+		// Assert.
+		const buttons = within( screen.getByRole( 'group', { name: 'Icon' } ) ).getAllByRole( 'button' );
+
+		expect( buttons ).toHaveLength( 3 );
+		expect( buttons[ 2 ] ).toHaveAccessibleName( 'None' );
 	} );
 
 	it( 'should treat a null value as the default in the compact variant', () => {

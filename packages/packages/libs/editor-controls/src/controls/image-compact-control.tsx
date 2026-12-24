@@ -11,11 +11,13 @@ import { ControlPopoverAnchorProvider } from '../control-popover-anchor';
 import { useControlReplacement } from '../control-replacements';
 import { createControl } from '../create-control';
 import {
+	getImageBarCells,
 	ImageCompactDynamicRow,
 	ImageSizeCompact,
 	ImageSizeCompactGroup,
 	type ImageSizeOption,
 	ImageSrcCompact,
+	SRC_CELLS,
 } from './image-media-compact';
 import { useImageMediaActions } from './use-image-media-actions';
 import { formatImageDimensions, formatSizeLabelDimensions, useImageSizeDimensions } from './use-image-size-dimensions';
@@ -26,19 +28,27 @@ type ImageCompactControlProps = {
 	label: string;
 	sizes: ImageSizeOption[];
 	mediaTypes: MediaType[];
+	endCell?: React.ReactNode;
 };
 
-// One row: the label, then a bar with the image (opens the media library), Upload, Insert URL and Resolution.
-// `src` and `size` stay separate bound controls, like the default image control: the control actions (dynamic
-// tags) belong to `src`, and a dynamic tag replaces only the image cells while Resolution keeps working.
-export const ImageCompactControl = ( { label, sizes, mediaTypes }: ImageCompactControlProps ) => {
+// One row: the label, then a bar with the image (opens the media library), Upload, Insert URL and Resolution,
+// and an optional end cell. `src` and `size` stay separate bound controls, like the default image control: the
+// control actions (dynamic tags) belong to `src`, and a dynamic tag replaces only the image cells while
+// Resolution keeps working.
+export const ImageCompactControl = ( { label, sizes, mediaTypes, endCell }: ImageCompactControlProps ) => {
 	const rowRef = useRef< HTMLDivElement >( null );
 
 	return (
 		<Stack ref={ rowRef } direction="row" alignItems="center" justifyContent="space-between" gap={ 2 }>
 			<ControlLabel>{ label }</ControlLabel>
 			<PropKeyProvider bind="src">
-				<ImageSrcCompactSlot label={ label } mediaTypes={ mediaTypes } sizes={ sizes } rowRef={ rowRef } />
+				<ImageSrcCompactSlot
+					label={ label }
+					mediaTypes={ mediaTypes }
+					sizes={ sizes }
+					endCell={ endCell }
+					rowRef={ rowRef }
+				/>
 			</PropKeyProvider>
 		</Stack>
 	);
@@ -48,13 +58,14 @@ type ImageSrcCompactProps = {
 	label: string;
 	mediaTypes: MediaType[];
 	sizes: ImageSizeOption[];
+	endCell?: React.ReactNode;
 };
 
 type ImageSrcCompactSlotProps = ImageSrcCompactProps & {
 	rowRef: React.RefObject< HTMLDivElement >;
 };
 
-const ImageSrcCompactSlot = ( { label, mediaTypes, sizes, rowRef }: ImageSrcCompactSlotProps ) => {
+const ImageSrcCompactSlot = ( { label, mediaTypes, sizes, endCell, rowRef }: ImageSrcCompactSlotProps ) => {
 	// Only `isReplaced` is read here; `ImageSrcCompactControl` renders the replacement itself.
 	const { isReplaced } = useControlReplacement(
 		ImageSrcCompactControl as unknown as Parameters< typeof useControlReplacement >[ 0 ]
@@ -62,25 +73,34 @@ const ImageSrcCompactSlot = ( { label, mediaTypes, sizes, rowRef }: ImageSrcComp
 	const { value, placeholder } = useBoundProp();
 
 	if ( ! isReplaced ) {
-		return <ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizes={ sizes } />;
+		return <ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizes={ sizes } endCell={ endCell } />;
 	}
 
+	const sideCells = getImageBarCells( Boolean( endCell ) ) - SRC_CELLS;
+
 	return (
-		<ImageCompactDynamicRow>
+		<ImageCompactDynamicRow cells={ getImageBarCells( Boolean( endCell ) ) }>
 			{ /* The dynamic tag sits left of Resolution, so its popovers anchor to the row to stay inside the panel. */ }
 			<ControlPopoverAnchorProvider anchorRef={ rowRef }>
 				<ImageSrcCompactControl label={ label } mediaTypes={ mediaTypes } sizes={ null } />
 			</ControlPopoverAnchorProvider>
-			<ImageSizeCompactGroup role="group" aria-label={ label }>
+			<ImageSizeCompactGroup role="group" aria-label={ label } cells={ sideCells }>
 				<ImageSizeCell sizes={ sizes } srcValue={ value ?? placeholder ?? null } />
+				{ endCell }
 			</ImageSizeCompactGroup>
 		</ImageCompactDynamicRow>
 	);
 };
 
-// `sizes` is null while a dynamic tag replaces the image cells: Resolution then renders beside the tag instead.
+// `sizes` is null while a dynamic tag replaces the image cells: Resolution and the end cell then render beside
+// the tag instead.
 const ImageSrcCompactControl = createControl(
-	( { label, mediaTypes, sizes }: Omit< ImageSrcCompactProps, 'sizes' > & { sizes: ImageSizeOption[] | null } ) => {
+	( {
+		label,
+		mediaTypes,
+		sizes,
+		endCell,
+	}: Omit< ImageSrcCompactProps, 'sizes' > & { sizes: ImageSizeOption[] | null } ) => {
 		const { src, isFetching, onSelect, onUpload, onInsertUrl } = useImageMediaActions( { mediaTypes } );
 		const { value, placeholder } = useBoundProp();
 
@@ -93,6 +113,7 @@ const ImageSrcCompactControl = createControl(
 				onUpload={ onUpload }
 				onInsertUrl={ onInsertUrl }
 				sizeCell={ sizes && <ImageSizeCell sizes={ sizes } srcValue={ value ?? placeholder ?? null } /> }
+				endCell={ sizes && endCell }
 			/>
 		);
 	}
