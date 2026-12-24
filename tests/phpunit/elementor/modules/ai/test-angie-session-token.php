@@ -182,6 +182,25 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 		$this->assertSame( 502, $response->get_error_data()['status'] );
 	}
 
+	public function test_should_return_502_when_token_is_null_with_junk_only_credits() {
+		// Arrange.
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
+			'token' => null,
+			'expiresAt' => null,
+			'credits' => [
+				'unknown' => 1,
+			],
+		] );
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertWPError( $response );
+		$this->assertSame( 502, $response->get_error_data()['status'] );
+	}
+
 	public function test_should_pass_through_tokenless_response_without_a_cta_url() {
 		// Arrange.
 		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );

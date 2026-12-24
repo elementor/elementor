@@ -168,9 +168,12 @@ class Angie_Session_Token {
 
 		// A tokenless response is valid when the quota is exhausted and the response carries credits.
 		// The CTA URL is optional — the frontend falls back to its own messaging when it is missing.
-		return array_key_exists( 'token', $response ) && null === $response['token']
-			&& array_key_exists( 'expiresAt', $response ) && null === $response['expiresAt']
-			&& ! empty( $response['credits'] ) && is_array( $response['credits'] );
+		if ( ! array_key_exists( 'token', $response ) || null !== $response['token']
+			|| ! array_key_exists( 'expiresAt', $response ) || null !== $response['expiresAt'] ) {
+			return false;
+		}
+
+		return ! empty( $this->pick_fields( $response['credits'] ?? null, self::CREDITS_FIELDS ) );
 	}
 
 	private function get_ai_app(): ?Ai {
