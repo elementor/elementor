@@ -164,7 +164,7 @@ class Validation {
 		}
 
 		if ( Code_Effect_Authoring::is_active() ) {
-			return $item;
+			return Code_Effect_Code_Refs::has_unknown_ref( $item ) ? null : $item;
 		}
 
 		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];

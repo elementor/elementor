@@ -102,6 +102,9 @@ class Module extends BaseModule {
 			fn ( Plain_Resolvers_Registry $registry ) => $registry->register( Code_Effect_Param_Prop_Type::get_key(), new Code_Effect_Param_Plain_Resolver() )
 		);
 
+		add_action( 'init', [ Code_Effect_Source_Store::class, 'register_post_type' ] );
+		( new Code_Effect_Source_Rest_API() )->register_hooks();
+
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
 
@@ -128,7 +131,13 @@ class Module extends BaseModule {
 		$validation->validate();
 
 		$parser = new Parser( $document->get_main_id() );
-		return $parser->assign_interaction_ids( $document_after_sanitization );
+		$data_with_ids = $parser->assign_interaction_ids( $document_after_sanitization );
+
+		if ( isset( $data_with_ids['elements'] ) ) {
+			$data_with_ids['elements'] = Code_Effect_Code_Refs::store_in_elements( $data_with_ids['elements'] );
+		}
+
+		return $data_with_ids;
 	}
 
 	/**
