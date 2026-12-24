@@ -1,4 +1,5 @@
 import { initCanvasMcp } from '../canvas-mcp';
+import { initBreakpointsResource } from '../resources/breakpoints-resource';
 import { initDeleteElementTool } from '../tools/delete-element/tool';
 import { initFindIconsTool } from '../tools/find-icons/tool';
 
@@ -28,10 +29,24 @@ describe( 'initCanvasMcp', () => {
 		const reg = { addTool: jest.fn() } as never;
 
 		// Act.
-		initCanvasMcp( reg );
+		initCanvasMcp( reg, {} as never );
 
 		// Assert.
 		expect( initFindIconsTool ).toHaveBeenCalledWith( reg );
 		expect( initDeleteElementTool ).toHaveBeenCalledWith( reg );
+	} );
+
+	it( 'should register the breakpoints resource on the canvas and interactions servers', () => {
+		// Arrange.
+		const canvasEntry = { name: 'canvas' } as never;
+		const interactionsEntry = { name: 'interactions' } as never;
+
+		// Act.
+		initCanvasMcp( canvasEntry, interactionsEntry );
+
+		// Assert.
+		expect( initBreakpointsResource ).toHaveBeenCalledTimes( 2 );
+		expect( initBreakpointsResource ).toHaveBeenCalledWith( canvasEntry );
+		expect( initBreakpointsResource ).toHaveBeenCalledWith( interactionsEntry );
 	} );
 } );
