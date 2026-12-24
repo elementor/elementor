@@ -290,7 +290,7 @@ class Module extends BaseModule {
 	 * locks; the flags only hide them from new drops.
 	 */
 	private function get_editor_definitions(): array {
-		$keys = array_flip( array_merge( self::EDITOR_DEFINITION_KEYS, [ Widgets_Definitions_Registry::ARCHIVED_KEY, Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ] ) );
+		$keys = array_flip( array_merge( self::EDITOR_DEFINITION_KEYS, [ Widgets_Definitions_Registry::ARCHIVED_KEY ] ) );
 
 		return array_map(
 			fn ( array $definition ) => array_merge(

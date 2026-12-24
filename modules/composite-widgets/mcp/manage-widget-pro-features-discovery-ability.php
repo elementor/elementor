@@ -61,7 +61,6 @@ class Manage_Widget_Pro_Features_Discovery_Ability extends Abstract_Ability {
 				],
 				'widget_id' => [ 'type' => 'string' ],
 				'from_widget_id' => [ 'type' => 'string' ],
-				'archive_source' => [ 'type' => 'boolean' ],
 				'title' => [ 'type' => 'string' ],
 				'description' => [ 'type' => 'string' ],
 				'xml_structure' => [ 'type' => 'string' ],

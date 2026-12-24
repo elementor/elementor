@@ -58,7 +58,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 	protected function get_definition(): Ability_Definition {
 		return new Ability_Definition(
 			__( 'Get Elementor Page Structure', 'elementor' ),
-			__( 'Returns a lean Elementor element tree skeleton (id, elType, widgetType, title, nested elements) for a single post or page ID. V4 (atomic, `e-` types) nodes and the V3 widgets elementor/list-widget-schemas lists can be modified via elementor/manage-elements or referenced by elementor/build-composition element_config; their elementor/get-widget-schemas response has `widget_version` 3 for V3 widgets. Other V3 nodes are returned for context only and must be edited directly in the Elementor editor, except for their layer name. Each `e-menu-entry` node carries `submenu` (true when its Submenu is on, with no need for include_content). `title` is the layer name shown in the Structure panel: rename any node (v3 or v4) with elementor/manage-elements `editor_settings.name`, never through `settings`. Optionally scope to a subtree via element_id. Set include_content=true (requires element_id) to also return each node\'s settings and styles, plus editor_settings (name, decorative) when set; editor_settings is separate from settings and is written back through the `editor_settings` input. On published pages the tree includes staged MCP changes (`staged: true`). V4 settings use the same plain shape that manage-elements.update.settings / build-composition.element_config accept, so a value can be sent back as-is. All nodes return styles as { css } where css is a raw CSS string round-trippable to manage-elements.update.style / build-composition.style in replace mode; V4 nodes additionally include __style_id when a local style is present, interactions, the rendered HTML tag, and default_styles; V3 widgets with `style_targets` additionally include default_styles in the same style-target CSS as their styles. A composite widget instance has `widget` on its root (with `values.presets`, its chosen option per preset, and `settings`, its widget settings in the plain shape build-composition element_config.<id>.settings accepts, and `superseded_by`, the id of the newest widget made from this one when there is one: suggest it to the user, don\'t swap on your own) and `part` (plus `slot: true` on parts that take children) on its atoms; its structure is closed, so only settings and styles of its parts can be changed. Only works for posts saved with Elementor.', 'elementor' ),
+			__( 'Returns a lean Elementor element tree skeleton (id, elType, widgetType, title, nested elements) for a single post or page ID. V4 (atomic, `e-` types) nodes and the V3 widgets elementor/list-widget-schemas lists can be modified via elementor/manage-elements or referenced by elementor/build-composition element_config; their elementor/get-widget-schemas response has `widget_version` 3 for V3 widgets. Other V3 nodes are returned for context only and must be edited directly in the Elementor editor, except for their layer name. Each `e-menu-entry` node carries `submenu` (true when its Submenu is on, with no need for include_content). `title` is the layer name shown in the Structure panel: rename any node (v3 or v4) with elementor/manage-elements `editor_settings.name`, never through `settings`. Optionally scope to a subtree via element_id. Set include_content=true (requires element_id) to also return each node\'s settings and styles, plus editor_settings (name, decorative) when set; editor_settings is separate from settings and is written back through the `editor_settings` input. On published pages the tree includes staged MCP changes (`staged: true`). V4 settings use the same plain shape that manage-elements.update.settings / build-composition.element_config accept, so a value can be sent back as-is. All nodes return styles as { css } where css is a raw CSS string round-trippable to manage-elements.update.style / build-composition.style in replace mode; V4 nodes additionally include __style_id when a local style is present, interactions, the rendered HTML tag, and default_styles; V3 widgets with `style_targets` additionally include default_styles in the same style-target CSS as their styles. A composite widget instance has `widget` on its root (with `values.presets`, its chosen option per preset, and `settings`, its widget settings in the plain shape build-composition element_config.<id>.settings accepts) and `part` (plus `slot: true` on parts that take children) on its atoms; its structure is closed, so only settings and styles of its parts can be changed. Only works for posts saved with Elementor.', 'elementor' ),
 			'elementor',
 			[
 				'type' => 'object',
@@ -143,7 +143,6 @@ class Get_Structure_Ability extends Abstract_Ability {
 		$active_presets_by_root_id = $widget_index[ Widget_Structure_View::PRESETS_KEY ];
 		$settings_by_root_id = $widget_index[ Widget_Structure_View::SETTINGS_KEY ];
 		$widget_styles_by_element_id = $widget_index[ Widget_Structure_View::STYLES_KEY ];
-		$superseded_by_root_id = $widget_index[ Widget_Structure_View::SUPERSEDED_BY_KEY ];
 
 		if ( '' !== $element_id ) {
 			$subtree = Utils::find_element_recursive( $elements, $element_id );
@@ -162,7 +161,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 		$is_staged = ! $has_live_tree && Document_Mutation_Save::is_staged( $document );
 
 		$response = [
-			'elements' => $this->prune_elements( $elements, $include_content, $document_root_ids, $repeater_item_ids, $active_presets_by_root_id, $widget_styles_by_element_id, $settings_by_root_id, $superseded_by_root_id ),
+			'elements' => $this->prune_elements( $elements, $include_content, $document_root_ids, $repeater_item_ids, $active_presets_by_root_id, $widget_styles_by_element_id, $settings_by_root_id ),
 			'staged' => $is_staged,
 		];
 
@@ -173,8 +172,8 @@ class Get_Structure_Ability extends Abstract_Ability {
 		return $response;
 	}
 
-	private function prune_elements( array $elements, bool $include_content = false, array $document_root_ids = [], array $repeater_item_ids = [], array $active_presets_by_root_id = [], array $widget_styles_by_element_id = [], array $settings_by_root_id = [], array $superseded_by_root_id = [] ): array {
-		return Plugin::$instance->db->iterate_data( $elements, function ( $node ) use ( $include_content, $document_root_ids, $repeater_item_ids, $active_presets_by_root_id, $widget_styles_by_element_id, $settings_by_root_id, $superseded_by_root_id ) {
+	private function prune_elements( array $elements, bool $include_content = false, array $document_root_ids = [], array $repeater_item_ids = [], array $active_presets_by_root_id = [], array $widget_styles_by_element_id = [], array $settings_by_root_id = [] ): array {
+		return Plugin::$instance->db->iterate_data( $elements, function ( $node ) use ( $include_content, $document_root_ids, $repeater_item_ids, $active_presets_by_root_id, $widget_styles_by_element_id, $settings_by_root_id ) {
 			$skeleton = [
 				'id' => $node['id'] ?? null,
 				'elType' => $node['elType'] ?? null,
@@ -194,7 +193,7 @@ class Get_Structure_Ability extends Abstract_Ability {
 				$skeleton['title'] = $title;
 			}
 
-			$skeleton = Widget_Structure_View::add_markers( $skeleton, $node, $repeater_item_ids, $active_presets_by_root_id, $settings_by_root_id, $superseded_by_root_id );
+			$skeleton = Widget_Structure_View::add_markers( $skeleton, $node, $repeater_item_ids, $active_presets_by_root_id, $settings_by_root_id );
 
 			if ( ! empty( $node['elements'] ) ) {
 				$skeleton['elements'] = $node['elements'];
@@ -224,7 +223,6 @@ class Get_Structure_Ability extends Abstract_Ability {
 				Widget_Structure_View::PRESETS_KEY => [],
 				Widget_Structure_View::SETTINGS_KEY => [],
 				Widget_Structure_View::STYLES_KEY => [],
-				Widget_Structure_View::SUPERSEDED_BY_KEY => [],
 			];
 	}
 

@@ -44,10 +44,6 @@ class Widget_Schema_Builder {
 			$schema['description'] = $definition['description'];
 		}
 
-		if ( isset( $definition[ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ] ) ) {
-			$schema[ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ] = $definition[ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY ];
-		}
-
 		return $schema;
 	}
 

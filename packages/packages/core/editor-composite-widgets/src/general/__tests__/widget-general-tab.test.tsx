@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { createMockElement, createMockElementType, dispatchCommandAfter, renderWithStore } from 'test-utils';
+import { createMockElement, createMockElementType, dispatchCommandAfter, renderWithTheme } from 'test-utils';
 import { ElementProvider, type Removable } from '@elementor/editor-editing-panel';
 import {
 	type Control,
@@ -9,7 +9,6 @@ import {
 	getElementType,
 	removeElements,
 } from '@elementor/editor-elements';
-import { __getStore as getStore, type Store } from '@elementor/store';
 import { act, fireEvent, screen } from '@testing-library/react';
 
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
@@ -93,8 +92,6 @@ const ELEMENT_TYPES: Record< string, ElementType > = {
 	'e-paragraph': createMockElementType( { key: 'e-paragraph', controls: [ createControl( 'paragraph' ) ] } ),
 };
 
-const renderWithCurrentStore = ( ui: React.ReactElement ) => renderWithStore( ui, getStore() as Store );
-
 describe( '<WidgetGeneralTab />', () => {
 	let fixture: ClosedStructureFixture;
 
@@ -117,7 +114,7 @@ describe( '<WidgetGeneralTab />', () => {
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -134,7 +131,7 @@ describe( '<WidgetGeneralTab />', () => {
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -168,7 +165,7 @@ describe( '<WidgetGeneralTab />', () => {
 			);
 
 			// Act
-			renderWithCurrentStore(
+			renderWithTheme(
 				<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 					<WidgetGeneralTab />
 				</ElementProvider>
@@ -188,7 +185,7 @@ describe( '<WidgetGeneralTab />', () => {
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -206,7 +203,7 @@ describe( '<WidgetGeneralTab />', () => {
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -245,7 +242,7 @@ describe( '<WidgetGeneralTab />', () => {
 		} );
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -261,7 +258,7 @@ describe( '<WidgetGeneralTab />', () => {
 		const element = { id: fixture.root.id, type: 'e-flexbox' };
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -305,7 +302,7 @@ describe( '<WidgetGeneralTab />', () => {
 		} );
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -353,7 +350,7 @@ describe( '<WidgetGeneralTab />', () => {
 			},
 		} );
 
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -411,7 +408,7 @@ describe( '<WidgetGeneralTab />', () => {
 		} );
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -448,7 +445,7 @@ describe( '<WidgetGeneralTab />', () => {
 		} );
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -496,7 +493,7 @@ describe( '<WidgetGeneralTab />', () => {
 		} );
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -538,7 +535,7 @@ describe( '<WidgetGeneralTab />', () => {
 			},
 		} );
 
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>
@@ -583,7 +580,7 @@ describe( '<WidgetGeneralTab />', () => {
 		} );
 
 		// Act
-		renderWithCurrentStore(
+		renderWithTheme(
 			<ElementProvider element={ element } elementType={ ELEMENT_TYPES[ 'e-flexbox' ] } settings={ {} }>
 				<WidgetGeneralTab />
 			</ElementProvider>

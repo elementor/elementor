@@ -150,7 +150,6 @@ export type CompositeWidgetDefinition = {
 	insertable?: boolean;
 	parts_editable?: boolean;
 	stage: 'in_progress' | 'published';
-	superseded_by?: string;
 };
 
 export type CompositeWidgetDefinitions = Record< string, CompositeWidgetDefinition >;
