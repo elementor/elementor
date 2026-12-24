@@ -546,6 +546,111 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_rest_meta_write__sets_stripped_header_only_when_dropped_without_unfiltered_html() {
+		// Arrange.
+		$this->act_as_admin();
+		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
+		$untrusted_item = $this->create_code_effect_item( 'new-1', 'alert("xss");' );
+
+		update_post_meta(
+			$this->post_id,
+			'_elementor_data',
+			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
+		);
+		Plugin::$instance->documents->get( $this->post_id, false );
+
+		$this->act_as_editor();
+		$deny_unfiltered_html = function ( $allcaps ) {
+			$allcaps['unfiltered_html'] = false;
+			return $allcaps;
+		};
+		add_filter( 'user_has_cap', $deny_unfiltered_html );
+
+		$drop_request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$drop_request->set_param( 'meta', [
+			'_elementor_data' => wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item, $untrusted_item ] ) ] ),
+		] );
+
+		$clean_request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+		$clean_request->set_param( 'meta', [
+			'_elementor_data' => wp_json_encode( [ [ 'id' => 'el-1', 'elType' => 'e-flexbox', 'settings' => [], 'elements' => [] ] ] ),
+		] );
+
+		try {
+			// Act.
+			$drop_response = rest_get_server()->dispatch( $drop_request );
+			$clean_response = rest_get_server()->dispatch( $clean_request );
+		} finally {
+			remove_filter( 'user_has_cap', $deny_unfiltered_html );
+		}
+
+		$this->act_as_admin();
+		$admin_response = rest_get_server()->dispatch( $drop_request );
+
+		// Assert.
+		$this->assertSame( 200, $drop_response->get_status() );
+		$this->assertSame( '1', $drop_response->get_headers()[ Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER ] ?? null );
+		$this->assertArrayNotHasKey( Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER, $clean_response->get_headers() );
+		$this->assertArrayNotHasKey( Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER, $admin_response->get_headers() );
+	}
+
+	public function test_document_save_return_data__reports_stripped_code_effects_only_when_dropped() {
+		// Arrange.
+		$this->act_as_admin();
+		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
+		$untrusted_item = $this->create_code_effect_item( 'new-1', 'alert("xss");' );
+
+		update_post_meta(
+			$this->post_id,
+			'_elementor_data',
+			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
+		);
+
+		$this->act_as_editor();
+		$this->revoke_unfiltered_html();
+
+		$document = Plugin::$instance->documents->get( $this->post_id, false );
+
+		// Act.
+		$document->save( [
+			'elements' => [
+				$this->element_with_interactions( 'el-1', [ $stored_item, $untrusted_item ] ),
+			],
+		] );
+		$return_data_after_drop = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ], $document );
+
+		$document->save( [
+			'elements' => [],
+		] );
+		$return_data_after_clean_save = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ], $document );
+
+		// Assert.
+		$this->assertSame( 1, $return_data_after_drop['code_effects_stripped'] ?? null );
+		$this->assertArrayNotHasKey( 'code_effects_stripped', $return_data_after_clean_save );
+	}
+
+	public function test_document_save_return_data__does_not_report_stripped_code_effects_to_a_user_who_can_author_code() {
+		// Arrange.
+		$this->act_as_admin_or_network_admin();
+		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
+		$pasted_item = $this->create_code_effect_item( 'pasted-1', 'alert("pasted");' );
+
+		update_post_meta(
+			$this->post_id,
+			'_elementor_data',
+			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
+		);
+
+		$document = Plugin::$instance->documents->get( $this->post_id, false );
+
+		// Act.
+		$document->save( [ 'elements' => [ $this->element_with_interactions( 'el-1', [ $stored_item, $pasted_item ] ) ] ] );
+		$return_data = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ], $document );
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'code_effects_stripped', $return_data );
+	}
+
 	public function test_document_save_under_rest_api_init__keeps_stored_and_trusted_code_effects_for_editor() {
 		// Arrange.
 		$this->act_as_admin_or_network_admin();
