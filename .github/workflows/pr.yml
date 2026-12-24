@@ -272,7 +272,6 @@ jobs:
     with:
       product-name: 'Elementor'
       artifact-name: ${{ needs.build.outputs.artifact_name }}
-      model: ${{ vars.PR_REVIEW_MODEL }}
     secrets:
       CURSOR_APIKEY: ${{ secrets.CURSOR_APIKEY }}
 
