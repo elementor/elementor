@@ -1,6 +1,6 @@
 import { type ElementID, getContainer, type V1Element } from '@elementor/editor-elements';
 
-import { findWidgetPart, findWidgetPartIds } from '../general/find-widget-part';
+import { findWidgetPart } from '../general/find-widget-part';
 import { getGeneralEntries, isRepeater } from '../general/general-fields';
 import { PART_STRUCTURE_EVENTS } from '../general/part-structure-events';
 import { getRepeaterItemElements } from '../general/use-repeater-items';
@@ -94,8 +94,9 @@ function resolveFieldItems(
 	return elementId ? [ { elementId, label: field.label } ] : [];
 }
 
+// Only rendered parts: InteractionsTab throws for an ID without a container, and rendering one refreshes the list.
 function findPartElementId( root: V1Element, part: string, scope: V1Element = root ): ElementID | null {
-	return findWidgetPart( root, part, scope )?.id ?? findWidgetPartIds( scope, part )[ 0 ] ?? null;
+	return findWidgetPart( root, part, scope )?.id ?? null;
 }
 
 function containsPart( node: CompositeWidgetTemplateNode, part: string ): boolean {

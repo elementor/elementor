@@ -70,6 +70,8 @@ const getTabTexts = () => screen.getAllByText( / -> / ).map( ( node ) => node.te
 const openSection = ( title: string ) =>
 	fireEvent.click( screen.getByRole( 'button', { name: `${ title } section` } ) );
 
+const waitForNextFrame = () => new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
+
 describe( '<WidgetInteractionsTab />', () => {
 	afterEach( () => {
 		sessionStorage.clear();
@@ -201,20 +203,20 @@ describe( '<WidgetInteractionsTab />', () => {
 			expect( within( featuresSection ).getByText( `Item 2 -> ${ fixture.texts[ 1 ].id }` ) ).toBeInTheDocument();
 		} );
 
-		it( 'should show a newly added repeater item even before its inner atomic children render containers', async () => {
+		it( 'should list a newly added repeater item only once its inner part has rendered', async () => {
 			// Arrange
 			renderTab( fixture.root.id );
 			openSection( 'Features' );
-			const newTextModel = createMockElement( {
+			const newText = createMockElement( {
 				model: { id: 'feature-text-2', widgetType: 'e-paragraph', part: 'feature_text' },
-			} ).model;
+			} );
 			const newItem = createMockElement( {
 				model: {
 					id: 'feature-2',
 					elType: 'e-flexbox',
 					part: 'feature',
 					editor_settings: { title: 'Reliable' },
-					elements: [ newTextModel ] as never,
+					elements: [ newText.model ] as never,
 				},
 				parent: fixture.features,
 			} );
@@ -232,8 +234,17 @@ describe( '<WidgetInteractionsTab />', () => {
 
 			// Act
 			act( () => dispatchCommandAfter( 'document/elements/create', { container: newItem } ) );
+			await act( () => waitForNextFrame() );
+			const textsBeforeRender = getTabTexts();
+
+			newText.parent = newItem;
+			Object.assign( newItem, { children: [ newText ] } );
+			act( () => {
+				window.dispatchEvent( new CustomEvent( 'elementor/editor/element-rendered' ) );
+			} );
 
 			// Assert
+			expect( textsBeforeRender ).not.toContain( 'Reliable -> feature-text-2' );
 			await waitFor( () =>
 				expect( getTabTexts() ).toEqual( [
 					`Root -> ${ fixture.root.id }`,
