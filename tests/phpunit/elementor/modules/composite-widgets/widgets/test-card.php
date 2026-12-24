@@ -25,7 +25,7 @@ class Test_Card extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [ 'Content', 'Card link', 'Hover' ], array_column( $definition['general'], 'section' ) );
-		$this->assertSame( [ 'Layout', 'Quick access' ], array_column( $definition['style']['sections'], 'section' ) );
+		$this->assertSame( [ 'Presets', 'Quick access' ], array_column( $definition['style']['sections'], 'section' ) );
 		$this->assertSame(
 			[ 'layout', 'ratio', 'look', 'align' ],
 			array_column( array_merge( ...array_column( $definition['style']['sections'], 'fields' ) ), 'id' )
@@ -36,7 +36,7 @@ class Test_Card extends Elementor_Test_Base {
 				'style_prop' => 'gap',
 				'targets' => [ 'body' ],
 			],
-			$definition['style']['sections'][0]['fields']
+			$definition['style']['sections'][1]['fields']
 		);
 	}
 

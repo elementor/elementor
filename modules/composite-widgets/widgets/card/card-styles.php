@@ -60,15 +60,15 @@ class Card_Styles {
 
 		$definition
 			->style_section(
-				Style_Section::make( __( 'Layout', 'elementor' ) )
+				Style_Section::make( __( 'Presets', 'elementor' ) )
 					->preset( self::layout_preset() )
 					->preset( self::ratio_preset() )
 					->preset( self::look_preset() )
 					->preset( self::align_preset() )
-					->quick_edit( self::quick_edit( 'gap', __( 'Gap', 'elementor' ), [ 'body' ] ) )
 			)
 			->style_section(
 				Style_Section::make( __( 'Quick access', 'elementor' ) )
+					->quick_edit( self::quick_edit( 'gap', __( 'Gap', 'elementor' ), [ 'body' ] ) )
 					->quick_edit( self::quick_edit( 'border-radius', __( 'Corner radius', 'elementor' ), [ 'root' ] ) )
 					->quick_edit( self::quick_edit( 'font-size', __( 'Title size', 'elementor' ), [ 'title' ] ) )
 					->quick_edit( self::quick_edit( 'font-family', __( 'Title font', 'elementor' ), [ 'title' ] ) )
