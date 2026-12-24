@@ -166,10 +166,16 @@ class Angie_Session_Token {
 			return true;
 		}
 
-		// A tokenless response is valid when the quota is exhausted and the response carries credits with a CTA.
-		return array_key_exists( 'token', $response ) && null === $response['token']
-			&& array_key_exists( 'expiresAt', $response ) && null === $response['expiresAt']
-			&& ! empty( $response['credits'] ) && is_array( $response['credits'] );
+		// A tokenless response is valid only when the quota is exhausted and it carries credits with a CTA.
+		if ( ! array_key_exists( 'token', $response ) || null !== $response['token']
+			|| ! array_key_exists( 'expiresAt', $response ) || null !== $response['expiresAt']
+			|| ! is_array( $response['credits'] ?? null ) ) {
+			return false;
+		}
+
+		$cta_urls = array_intersect_key( $response['credits'], array_flip( [ 'upgradeUrl', 'topupUrl' ] ) );
+
+		return ! empty( array_filter( $cta_urls, 'is_string' ) );
 	}
 
 	private function get_ai_app(): ?Ai {
