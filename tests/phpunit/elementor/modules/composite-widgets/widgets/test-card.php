@@ -25,9 +25,9 @@ class Test_Card extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [ 'Content', 'Card link', 'Hover' ], array_column( $definition['general'], 'section' ) );
-		$this->assertSame( [ 'Layout', 'Look' ], array_column( $definition['style']['sections'], 'section' ) );
+		$this->assertSame( [ 'Layout', 'Quick access' ], array_column( $definition['style']['sections'], 'section' ) );
 		$this->assertSame(
-			[ 'layout', 'ratio', 'align', 'look' ],
+			[ 'layout', 'ratio', 'look', 'align' ],
 			array_column( array_merge( ...array_column( $definition['style']['sections'], 'fields' ) ), 'id' )
 		);
 		$this->assertContains(
