@@ -546,15 +546,17 @@ describe( 'part toggle (isPartEnabled / setPartEnabled)', () => {
 		// Arrange.
 		const svg = { $$type: 'string', value: 'picked' };
 
-		// Act.
+		// Act: the root scope reaches both items' icons, the second item only its own, an unknown part nothing.
 		updatePartSettings( fixture.root.id, 'feature_icon', { svg } );
 		updatePartSettings( fixture.items[ 1 ].id, 'feature_icon', { svg } );
 		updatePartSettings( fixture.root.id, 'unknown_part', { svg } );
 
 		// Assert.
 		expect( jest.mocked( updateElementSettings ).mock.calls ).toEqual( [
+			// From the root scope.
 			[ { id: 'feature-icon-0', props: { svg }, withHistory: false } ],
 			[ { id: 'feature-icon-1', props: { svg }, withHistory: false } ],
+			// From the second item's scope.
 			[ { id: 'feature-icon-1', props: { svg }, withHistory: false } ],
 		] );
 	} );
