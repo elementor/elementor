@@ -264,4 +264,31 @@ describe( 'Lightbox dialog accessibility', () => {
 		// Assert
 		expect( widget.attr( 'aria-label' ) ).toBe( 'Product demo' );
 	} );
+
+	it( 'should wrap Shift+Tab to the last button when focus is on the dialog container', () => {
+		// Arrange
+		const lastButton = { trigger: jest.fn() };
+		const firstButton = { trigger: jest.fn() };
+		const buttons = [ firstButton, lastButton ];
+		buttons.each = ( callback ) => {
+			buttons.forEach( ( _, index ) => callback( index ) );
+		};
+		buttons.last = () => lastButton;
+		buttons.first = () => firstButton;
+		global.jQuery = () => ( { is: () => false } );
+		lightbox.showLightboxUi = jest.fn();
+		lightbox.$buttons = buttons;
+		const event = {
+			which: 9,
+			shiftKey: true,
+			preventDefault: jest.fn(),
+		};
+
+		// Act
+		lightbox.activeKeyDown( event );
+
+		// Assert
+		expect( event.preventDefault ).toHaveBeenCalled();
+		expect( lastButton.trigger ).toHaveBeenCalledWith( 'focus' );
+	} );
 } );

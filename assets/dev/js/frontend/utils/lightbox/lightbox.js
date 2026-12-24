@@ -945,7 +945,7 @@ module.exports = elementorModules.ViewModule.extend( {
 			} );
 
 			if ( event.shiftKey ) {
-				if ( isFirst ) {
+				if ( isFirst || ! focusedButton ) {
 					event.preventDefault();
 
 					$buttons.last().trigger( 'focus' );
