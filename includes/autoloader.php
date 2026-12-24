@@ -147,6 +147,7 @@ class Autoloader {
 			'TemplateLibrary\Classes\Import_Images' => 'includes/template-library/classes/class-import-images.php',
 			'TemplateLibrary\Classes\Media_Collector' => 'includes/template-library/classes/class-media-collector.php',
 			'TemplateLibrary\Classes\Media_Mapper' => 'includes/template-library/classes/class-media-mapper.php',
+			'TemplateLibrary\Classes\Remote_Templates_Rules' => 'includes/template-library/classes/class-remote-templates-rules.php',
 			'TemplateLibrary\Forms\New_Template_Form' => 'includes/template-library/forms/new-template-form.php',
 			'TemplateLibrary\Manager' => 'includes/template-library/manager.php',
 			'TemplateLibrary\Source_Base' => 'includes/template-library/sources/base.php',
