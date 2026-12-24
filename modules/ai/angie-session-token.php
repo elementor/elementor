@@ -155,9 +155,21 @@ class Angie_Session_Token {
 	}
 
 	private function is_valid_token_response( $response ): bool {
-		return is_array( $response )
-			&& ! empty( $response['token'] ) && is_string( $response['token'] )
+		if ( ! is_array( $response ) ) {
+			return false;
+		}
+
+		$has_session = ! empty( $response['token'] ) && is_string( $response['token'] )
 			&& ! empty( $response['expiresAt'] ) && is_string( $response['expiresAt'] );
+
+		if ( $has_session ) {
+			return true;
+		}
+
+		// A tokenless response is valid when the quota is exhausted and the response carries credits with a CTA.
+		return array_key_exists( 'token', $response ) && null === $response['token']
+			&& array_key_exists( 'expiresAt', $response ) && null === $response['expiresAt']
+			&& ! empty( $response['credits'] ) && is_array( $response['credits'] );
 	}
 
 	private function get_ai_app(): ?Ai {

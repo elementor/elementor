@@ -126,6 +126,62 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 		], $response->get_data() );
 	}
 
+	public function test_should_return_tokenless_response_with_credits_when_quota_is_exhausted() {
+		// Arrange.
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
+			'token' => null,
+			'expiresAt' => null,
+			'user' => [
+				'id' => '42',
+				'email' => 'user@example.com',
+			],
+			'credits' => [
+				'used' => 100,
+				'quota' => 100,
+				'plan' => 'one',
+				'topupUrl' => 'https://my.elementor.com/topup-one/',
+			],
+		] );
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertInstanceOf( \WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( [
+			'token' => null,
+			'expiresAt' => null,
+			'user' => [
+				'id' => '42',
+				'email' => 'user@example.com',
+			],
+			'credits' => [
+				'used' => 100,
+				'quota' => 100,
+				'plan' => 'one',
+				'topupUrl' => 'https://my.elementor.com/topup-one/',
+			],
+		], $response->get_data() );
+	}
+
+	public function test_should_return_502_when_token_is_null_without_credits() {
+		// Arrange.
+		$this->ai_app_mock->method( 'is_connected' )->willReturn( true );
+		$this->ai_app_mock->method( 'get_angie_session_token' )->willReturn( [
+			'token' => null,
+			'expiresAt' => null,
+		] );
+
+		// Act.
+		$response = ( new Angie_Session_Token() )->handle_request( $this->create_request() );
+
+		// Assert.
+		$this->assertWPError( $response );
+		$this->assertSame( 502, $response->get_error_data()['status'] );
+	}
+
 	public function test_should_return_401_when_user_is_not_connected() {
 		// Arrange.
 		$this->ai_app_mock->method( 'is_connected' )->willReturn( false );
