@@ -16,6 +16,10 @@ jest.mock( '../layout/init-layout', () => ( {
 	initV3Layout: jest.fn(),
 } ) );
 
+jest.mock( '../convert/init-convert', () => ( {
+	initV3ConvertWidget: jest.fn(),
+} ) );
+
 jest.mock( '../text/init-text', () => ( {
 	initV3TextControls: jest.fn(),
 } ) );
@@ -29,6 +33,7 @@ import { __privateListenTo as listenTo, isExperimentActive, v1ReadyEvent } from 
 import { initV3AnimationControls } from '../animation/init-animation';
 import { applyAngieControlBehavior } from '../apply-angie-control-behavior';
 import { initV3CodeControls } from '../code/init-code';
+import { initV3ConvertWidget } from '../convert/init-convert';
 import { initV3 } from '../init-v3';
 import { initV3Layout } from '../layout/init-layout';
 import { initV3PlaceholderControls } from '../placeholders/init-placeholders';
@@ -54,6 +59,7 @@ describe( 'initV3', () => {
 		expect( initV3AnimationControls ).not.toHaveBeenCalled();
 		expect( initV3PlaceholderControls ).not.toHaveBeenCalled();
 		expect( initV3Layout ).not.toHaveBeenCalled();
+		expect( initV3ConvertWidget ).not.toHaveBeenCalled();
 	} );
 
 	it( 'listens to v1 ready and registers filter with priority 20 when experiment is on', () => {
@@ -73,6 +79,7 @@ describe( 'initV3', () => {
 		expect( initV3AnimationControls ).toHaveBeenCalled();
 		expect( initV3PlaceholderControls ).toHaveBeenCalled();
 		expect( initV3Layout ).toHaveBeenCalled();
+		expect( initV3ConvertWidget ).toHaveBeenCalled();
 		expect( listenTo ).toHaveBeenCalledWith( v1ReadyEvent(), expect.any( Function ) );
 
 		const readyCallback = jest.mocked( listenTo ).mock.calls[ 0 ][ 1 ];
