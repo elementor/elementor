@@ -10,5 +10,29 @@
 			"icon_position": [ "left", "right" ]
 		},
 		"settings": {}
+	},
+	"elementor/rotating-headline": {
+		"parts": {
+			"root": { "type": "e-flexbox" },
+			"before": { "type": "e-paragraph" },
+			"words": { "type": "e-div-block" },
+			"word": { "type": "e-paragraph", "repeated": true },
+			"after": { "type": "e-paragraph" }
+		},
+		"presets": {
+			"layout": [ "inline", "own_line" ],
+			"space": [ "fit", "longest" ],
+			"align": [ "start", "center", "end" ],
+			"size": [ "medium", "large", "display", "huge" ],
+			"highlight": [ "color", "underline", "marker", "pill", "plain" ]
+		},
+		"settings": {
+			"animation": "string",
+			"interval": "size",
+			"speed": "size",
+			"loop": "boolean",
+			"cursor": "boolean",
+			"pause_on_hover": "boolean"
+		}
 	}
 }
