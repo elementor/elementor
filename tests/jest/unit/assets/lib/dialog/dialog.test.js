@@ -157,4 +157,57 @@ describe.each( [
 		expect( $widget.attr( 'aria-label' ) ).toBe( 'Delete Confirmation' );
 		expect( $widget.attr( 'aria-labelledby' ) ).toBe( 'confirm-heading' );
 	} );
+
+	test( 'should name the dialog from the header text when no aria label is set', () => {
+		// Arrange
+		const manager = new DialogsManager.Instance();
+
+		// Act
+		const widget = manager.createWidget( 'confirm', {
+			id: 'confirm-delete',
+			headerMessage: '<strong>Delete this item?</strong>',
+		} );
+		const $widget = widget.getElements( 'widget' );
+		const $header = widget.getElements( 'header' );
+
+		// Assert
+		expect( $header.attr( 'id' ) ).toBe( 'confirm-delete-heading' );
+		expect( $widget.attr( 'aria-labelledby' ) ).toBe( 'confirm-delete-heading' );
+		expect( $widget.attr( 'aria-label' ) ).toBeUndefined();
+	} );
+
+	test( 'should keep a custom aria label instead of the header id', () => {
+		// Arrange
+		const manager = new DialogsManager.Instance();
+
+		// Act
+		const widget = manager.createWidget( 'alert', {
+			id: 'alert-saved',
+			headerMessage: 'Saved',
+			aria: {
+				label: 'Notice',
+			},
+		} );
+		const $widget = widget.getElements( 'widget' );
+
+		// Assert
+		expect( $widget.attr( 'aria-label' ) ).toBe( 'Notice' );
+		expect( $widget.attr( 'aria-labelledby' ) ).toBeUndefined();
+	} );
+
+	test( 'should not point aria-labelledby at an empty header', () => {
+		// Arrange
+		const manager = new DialogsManager.Instance();
+
+		// Act
+		const widget = manager.createWidget( 'lightbox', {
+			id: 'empty-header',
+			headerMessage: '<span>   </span>',
+		} );
+		const $widget = widget.getElements( 'widget' );
+
+		// Assert
+		expect( $widget.attr( 'aria-labelledby' ) ).toBeUndefined();
+		expect( widget.getElements( 'header' ).attr( 'id' ) ).toBeUndefined();
+	} );
 } );

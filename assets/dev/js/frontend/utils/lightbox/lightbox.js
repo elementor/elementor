@@ -152,6 +152,7 @@ module.exports = elementorModules.ViewModule.extend( {
 			DialogsManager.getWidgetType( 'lightbox' ).prototype.onShow.apply( modal, arguments );
 
 			self.setEntranceAnimation();
+			self.focusDialog();
 		};
 
 		modal.onHide = function() {
@@ -197,7 +198,54 @@ module.exports = elementorModules.ViewModule.extend( {
 				self.setHTMLContent( options.html );
 		}
 
+		this.setAccessibleName( options.title || this.getInitialSlideTitle( options ) );
+
 		modal.show();
+	},
+
+	getInitialSlideTitle( options ) {
+		const slides = options.slideshow?.slides;
+
+		if ( ! slides?.length ) {
+			return '';
+		}
+
+		const initialSlide = options.slideshow?.swiper?.initialSlide || 0;
+
+		return slides[ initialSlide ]?.title || slides[ 0 ]?.title || '';
+	},
+
+	setAccessibleName( title ) {
+		const fallbackName = elementorFrontend.config?.i18n?.lightbox || 'Lightbox';
+		const name = this.normalizeAccessibleName( title );
+		const $widget = this.getModal().getElements( 'widget' );
+
+		$widget.attr( 'aria-label', name || fallbackName );
+		$widget.removeAttr( 'aria-labelledby' );
+	},
+
+	normalizeAccessibleName( title ) {
+		if ( 'string' !== typeof title && 'number' !== typeof title ) {
+			return '';
+		}
+
+		return String( title ).trim();
+	},
+
+	getActiveSlideTitle( $activeSlide, $image ) {
+		const imageTitle = $image.attr( 'data-title' );
+
+		if ( 'string' === typeof imageTitle && imageTitle.trim() ) {
+			return imageTitle;
+		}
+
+		const slideTitle = $activeSlide.attr( 'data-title' );
+
+		return 'string' === typeof slideTitle ? slideTitle : '';
+	},
+
+	focusDialog() {
+		this.getModal().getElements( 'widget' ).trigger( 'focus' );
 	},
 
 	createLightbox( element ) {
@@ -703,6 +751,10 @@ module.exports = elementorModules.ViewModule.extend( {
 
 			const $slide = $( '<div>', { class: slideClass } );
 
+			if ( slide.title ) {
+				$slide.attr( 'data-title', slide.title );
+			}
+
 			if ( isVideo ) {
 				$slide.attr( 'data-elementor-slideshow-video', slide.video );
 
@@ -911,15 +963,18 @@ module.exports = elementorModules.ViewModule.extend( {
 	},
 
 	updateFooterText() {
+		const $activeSlide = this.getSlide( 'active' ),
+			$image = $activeSlide.find( '.elementor-lightbox-image' ),
+			titleText = this.getActiveSlideTitle( $activeSlide, $image );
+
+		this.setAccessibleName( titleText );
+
 		if ( ! this.elements.$footer ) {
 			return;
 		}
 
 		const classes = this.getSettings( 'classes' ),
-			$activeSlide = this.getSlide( 'active' ),
-			$image = $activeSlide.find( '.elementor-lightbox-image' ),
-			titleText = $image.data( 'title' ),
-			descriptionText = $image.data( 'description' ),
+			descriptionText = $image.attr( 'data-description' ),
 			$title = this.elements.$footer.find( '.' + classes.slideshow.title ),
 			$description = this.elements.$footer.find( '.' + classes.slideshow.description );
 

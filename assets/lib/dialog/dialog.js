@@ -1,5 +1,5 @@
 /*!
- * Dialogs Manager v4.9.4
+ * Dialogs Manager v4.9.5
  * https://github.com/kobizz/dialogs-manager
  *
  * Copyright Kobi Zaltzberg
@@ -9,6 +9,8 @@
 
 (function($, global) {
 	'use strict';
+
+	var accessibleHeadingCount = 0;
 
 	/*
 	 * Dialog Manager
@@ -352,6 +354,19 @@
 
 			if (settings.aria.labelledby) {
 				widgetAttrs['aria-labelledby'] = settings.aria.labelledby;
+			}
+
+			var headerText = 'string' === typeof settings.headerMessage
+				? settings.headerMessage.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim()
+				: '';
+
+			if (headerText && !widgetAttrs['aria-label'] && !widgetAttrs['aria-labelledby']) {
+				accessibleHeadingCount++;
+
+				var headerId = (id ? String(id) : 'elementor-dialog-' + accessibleHeadingCount) + '-heading';
+
+				elements.header.attr('id', headerId);
+				widgetAttrs['aria-labelledby'] = headerId;
 			}
 
 			elements.widget

@@ -420,7 +420,7 @@ class Frontend extends App {
 			[
 				'jquery-ui-position',
 			],
-			'4.9.4',
+			'4.9.5',
 			true
 		);
 
@@ -1437,6 +1437,7 @@ class Frontend extends App {
 				'previous' => esc_html__( 'Previous', 'elementor' ),
 				'next' => esc_html__( 'Next', 'elementor' ),
 				'close' => esc_html__( 'Close', 'elementor' ),
+				'lightbox' => esc_html__( 'Lightbox', 'elementor' ),
 				'a11yCarouselPrevSlideMessage' => __( 'Previous slide', 'elementor' ),
 				'a11yCarouselNextSlideMessage' => __( 'Next slide', 'elementor' ),
 				'a11yCarouselFirstSlideMessage' => __( 'This is the first slide', 'elementor' ),
