@@ -262,7 +262,7 @@ class Webmcp_Browser_Tools extends Feature_Component {
 			return;
 		}
 
-		$min_suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix( true );
 
 		wp_enqueue_script(
 			self::SCRIPT_HANDLE,
