@@ -136,39 +136,37 @@ export const FixesSection = ( { checks, flow, agentAccessUrl, seoPluginSearchUrl
 				onPriorityChange={ setPriority }
 				onStageChange={ setSelectedType }
 			/>
-			{ isFixListVisible && (
-				<Stack gap={ SHOW_ALL_FIXES_GAP }>
-					{ ! isActivated && (
-						<ChecksSummary
-							checks={ checks }
-							activationFixes={ activationFixes }
-							isExpanded={ isExpanded }
-							isLoading={ isLoading }
-							onToggle={ flow.toggleChecksExpanded }
-						>
-							{ isExpanded && (
-								<FixTableRows checks={ shownChecks } flow={ flow } agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } isLoading={ isLoading } />
-							) }
-						</ChecksSummary>
-					) }
-					{ isActivated && (
-						<FixTable checks={ shownChecks } flow={ flow } agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } isLoading={ isLoading } />
-					) }
-					{ hiddenFixCount > 0 && (
-						<Stack direction="row" justifyContent="flex-end">
-							<Button variant="text" color="info" size="medium" onClick={ () => setIsShowAllFixes( ( current ) => ! current ) }>
-								{ isShowAllFixes
-									? __( 'Show less', 'elementor' )
-									: sprintf(
-										/* Translators: %d: Number of fixes not shown in the list. */
-										__( 'Show all fixes (+%d)', 'elementor' ),
-										hiddenFixCount,
-									) }
-							</Button>
-						</Stack>
-					) }
-				</Stack>
-			) }
+			<Stack gap={ SHOW_ALL_FIXES_GAP }>
+				{ ! isActivated && (
+					<ChecksSummary
+						checks={ checks }
+						activationFixes={ activationFixes }
+						isExpanded={ isExpanded }
+						isLoading={ isLoading }
+						onToggle={ flow.toggleChecksExpanded }
+					>
+						{ isExpanded && (
+							<FixTableRows checks={ shownChecks } flow={ flow } agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } isLoading={ isLoading } />
+						) }
+					</ChecksSummary>
+				) }
+				{ isActivated && (
+					<FixTable checks={ shownChecks } flow={ flow } agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } isLoading={ isLoading } />
+				) }
+				{ isFixListVisible && hiddenFixCount > 0 && (
+					<Stack direction="row" justifyContent="flex-end">
+						<Button variant="text" color="info" size="medium" onClick={ () => setIsShowAllFixes( ( current ) => ! current ) }>
+							{ isShowAllFixes
+								? __( 'Show less', 'elementor' )
+								: sprintf(
+									/* Translators: %d: Number of fixes not shown in the list. */
+									__( 'Show all fixes (+%d)', 'elementor' ),
+									hiddenFixCount,
+								) }
+						</Button>
+					</Stack>
+				) }
+			</Stack>
 		</Stack>
 	);
 };
