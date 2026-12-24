@@ -153,6 +153,24 @@ const useScrollListFade = ( isExpanded, visibleScanCount ) => {
 	return { listRef, showFade, updateScrollFade };
 };
 
+const getTooltipHeading = ( { scannedAt, scans } ) => {
+	if ( scans.length > 1 ) {
+		return sprintf(
+			/* Translators: 1: Short date, 2: Number of scans on that day. */
+			_n( '%1$s · %2$d scan', '%1$s · %2$d scans', scans.length, 'elementor' ),
+			formatShortDate( scannedAt ),
+			scans.length,
+		);
+	}
+
+	return sprintf(
+		/* Translators: 1: Short date, 2: Scan time (HH:MM). */
+		__( '%1$s · Scan · %2$s', 'elementor' ),
+		formatShortDate( scannedAt ),
+		formatTime( scans[ 0 ].scannedAt ),
+	);
+};
+
 const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 	const [ showAllScans, setShowAllScans ] = useState( false );
 	const {
@@ -185,7 +203,6 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 	const horizontalPosition = isFlipped
 		? { right: chartWidth - point.x + tooltipGap }
 		: { left: point.x + tooltipGap };
-	const singleScan = ! hasMultipleScans && point.scans[ 0 ];
 	const arrowTipOffset = tooltipArrowMarginTop + ( tooltipArrowHeight / 2 );
 
 	useLayoutEffect( () => {
@@ -257,21 +274,7 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 					</Box>
 					<Box flex={ 1 } minWidth={ 0 }>
 						<Typography variant="body2" color="text.tertiary" whiteSpace="nowrap">
-							{ hasMultipleScans
-								? sprintf(
-									/* Translators: 1: Short date, 2: Number of scans on that day. */
-									_n( '%1$s · %2$d scan', '%1$s · %2$d scans', point.scans.length, 'elementor' ),
-									formatShortDate( point.scannedAt ),
-									point.scans.length,
-								)
-								: singleScan
-									? sprintf(
-										/* Translators: 1: Short date, 2: Scan time (HH:MM). */
-										__( '%1$s · Scan · %2$s', 'elementor' ),
-										formatShortDate( point.scannedAt ),
-										formatTime( singleScan.scannedAt ),
-									)
-									: formatShortDate( point.scannedAt ) }
+							{ getTooltipHeading( point ) }
 						</Typography>
 						<Typography
 							variant={ hasMultipleScans ? 'subtitle1' : 'body2' }
