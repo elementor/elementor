@@ -659,6 +659,16 @@ class Editor {
 			return;
 		}
 
+		// Only the editor's media frames need the WordPress upload pipeline.
+		if (
+			doing_action( 'admin_action_elementor' ) &&
+			function_exists( 'wp_send_document_isolation_policy_header' ) &&
+			wp_is_client_side_media_processing_enabled() &&
+			wp_send_document_isolation_policy_header()
+		) {
+			return;
+		}
+
 		header( 'Document-Isolation-Policy: isolate-and-credentialless' );
 	}
 
