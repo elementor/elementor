@@ -2,14 +2,20 @@ import { __privateListenTo as listenTo, isExperimentActive, v1ReadyEvent } from 
 
 import { getExtendedWindow } from '../types';
 import { applyAngieConvertWidgetContextMenu } from './apply-angie-convert-widget-entry-point';
+import { applyConvertElementContextMenu, loadConvertibleTypes } from './apply-convert-element-entry-point';
 
 const WIDGET_CONTEXT_MENU_FILTER = 'elements/widget/contextMenuGroups';
 const COMPOSITE_WIDGETS_EXPERIMENT = 'e_composite_widgets';
 const FILTER_PRIORITY = 20;
 
+type ContextMenuGroups = Parameters< typeof applyAngieConvertWidgetContextMenu >[ 0 ];
+type WidgetView = Parameters< typeof applyAngieConvertWidgetContextMenu >[ 1 ];
+
 /**
- * Convert to atomic widget: Angie rebuilds a classic widget as a saved atomic widget.
- * Needs composite widgets, which is where the saved widget lives.
+ * Two ways to convert a classic widget, side by side in its context menu:
+ * - Convert to atomic element: the site's legacy converter replaces it on the page (types it maps, no AI).
+ * - Convert to atomic widget: Angie rebuilds it as a saved atomic widget; the page is not changed.
+ * Both need composite widgets, which is where the saved widget lives.
  */
 export function initV3ConvertWidget(): void {
 	if ( ! isExperimentActive( COMPOSITE_WIDGETS_EXPERIMENT ) ) {
@@ -23,9 +29,14 @@ export function initV3ConvertWidget(): void {
 			return;
 		}
 
+		loadConvertibleTypes();
+
+		const applyConvertActions = ( groups: ContextMenuGroups, view: WidgetView ) =>
+			applyConvertElementContextMenu( applyAngieConvertWidgetContextMenu( groups, view ), view );
+
 		hooks.addFilter(
 			WIDGET_CONTEXT_MENU_FILTER,
-			applyAngieConvertWidgetContextMenu as unknown as (
+			applyConvertActions as unknown as (
 				behaviors: Record< string, unknown >,
 				view: unknown
 			) => Record< string, unknown >,

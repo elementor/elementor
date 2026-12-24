@@ -6,6 +6,15 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 
 jest.mock( '@elementor/editor-elements', () => ( {
 	getElementLabel: jest.fn(),
+	createElement: jest.fn(),
+	deleteElement: jest.fn(),
+	getContainer: jest.fn(),
+} ) );
+
+const httpGet = jest.fn( () => Promise.resolve( { data: { data: [ 'form' ] } } ) );
+
+jest.mock( '@elementor/http-client', () => ( {
+	httpService: () => ( { get: httpGet } ),
 } ) );
 
 import { __privateListenTo as listenTo, isExperimentActive, v1ReadyEvent } from '@elementor/editor-v1-adapters';
@@ -41,6 +50,7 @@ describe( 'initV3ConvertWidget', () => {
 		} );
 
 		expect( addFilter ).toHaveBeenCalledWith( 'elements/widget/contextMenuGroups', expect.any( Function ), 20 );
+		expect( httpGet ).toHaveBeenCalledWith( 'elementor/v1/legacy-converter/types' );
 	} );
 
 	it( 'does nothing without the composite widgets experiment', () => {

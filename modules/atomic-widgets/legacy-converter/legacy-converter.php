@@ -93,6 +93,13 @@ class Legacy_Converter {
 	}
 
 	/**
+	 * @return string[] The legacy element types that have a mapper, so callers can tell up front what converts.
+	 */
+	public function get_legacy_types(): array {
+		return array_keys( $this->mappers );
+	}
+
+	/**
 	 * @param array[] $elements
 	 *
 	 * @return array{elements: array[], report: array}
