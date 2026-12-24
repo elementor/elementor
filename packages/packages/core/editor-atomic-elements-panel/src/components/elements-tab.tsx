@@ -10,8 +10,10 @@ import { Box, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useAtomicWidgets } from '../hooks/use-atomic-widgets';
+import { useCustomCategoryWidgets } from '../hooks/use-custom-category-widgets';
 import { buildFavoritesGroup, getFavoriteTypes, toggleFavorite } from '../utils/favorites';
 import { filterGroups } from '../utils/filter-groups';
+import { getCustomCategories } from '../utils/get-custom-categories';
 import { getPromotionTiles } from '../utils/get-promotion-tiles';
 import { type ElementTile, groupWidgets } from '../utils/group-widgets';
 import { ElementGroup } from './element-group';
@@ -23,10 +25,15 @@ type ElementsTabProps = {
 
 export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 	const [ query, setQuery ] = useState( '' );
-	const widgets = useAtomicWidgets();
+	const atomicWidgets = useAtomicWidgets();
+	const customCategoryWidgets = useCustomCategoryWidgets();
+	const widgets = useMemo(
+		() => ( { ...atomicWidgets, ...customCategoryWidgets } ),
+		[ atomicWidgets, customCategoryWidgets ]
+	);
 	const registeredTiles = useRegisteredElementTiles();
 	const allGroups = useMemo(
-		() => groupWidgets( widgets, getPromotionTiles( widgets ), registeredTiles ),
+		() => groupWidgets( widgets, getPromotionTiles( widgets ), registeredTiles, getCustomCategories() ),
 		[ widgets, registeredTiles ]
 	);
 	const filteredGroups = filterGroups( allGroups, query );

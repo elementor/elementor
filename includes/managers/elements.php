@@ -147,7 +147,7 @@ class Elements_Manager {
 		}
 
 		if ( ! isset( $this->categories[ $category_name ] ) ) {
-			$this->categories[ $category_name ] = $category_properties;
+			$this->categories[ $category_name ] = array_merge( [ 'isAddedCategory' => true ], $category_properties );
 		}
 	}
 

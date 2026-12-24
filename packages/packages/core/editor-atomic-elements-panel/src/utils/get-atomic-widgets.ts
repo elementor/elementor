@@ -11,19 +11,20 @@ export type WidgetConfig = V1ElementConfig< {
 } >;
 export type WidgetsCache = Record< string, WidgetConfig >;
 
-const EXCLUDED_CATEGORIES = [ 'angie-widgets', 'custom-widgets' ];
+export const EXCLUDED_CATEGORIES = [ 'angie-widgets', 'custom-widgets' ];
 
 export function getAtomicWidgets( cache: WidgetsCache | null ): WidgetsCache {
 	const resolvedCache = cache ?? {};
 
 	return Object.fromEntries(
-		Object.entries( resolvedCache ).filter( ( [ , widget ] ) => isListed( widget, resolvedCache ) )
+		Object.entries( resolvedCache ).filter(
+			( [ , widget ] ) => widget.atomic === true && isListed( widget, resolvedCache )
+		)
 	);
 }
 
-function isListed( widget: WidgetConfig, cache: WidgetsCache ) {
+export function isListed( widget: WidgetConfig, cache: WidgetsCache ) {
 	return (
-		widget.atomic === true &&
 		!! widget.title &&
 		widget.show_in_panel !== false &&
 		! isReplaced( widget, cache ) &&

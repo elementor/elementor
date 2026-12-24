@@ -19,7 +19,7 @@ const COLUMN_GAP = 4;
 const MAX_TILE_SHARE = `calc((100% - ${ ( MIN_TILES_PER_ROW - 1 ) * COLUMN_GAP }px) / ${ MIN_TILES_PER_ROW })`;
 
 export function ElementGroup( { group, forceOpen = false, favorites, onToggleFavorite }: ElementGroupProps ) {
-	const [ isExpanded, setIsExpanded ] = useState( true );
+	const [ isExpanded, setIsExpanded ] = useState( group.isOpenByDefault ?? true );
 	const isOpen = isExpanded || forceOpen;
 	const contentId = useId();
 
