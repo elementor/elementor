@@ -11,7 +11,6 @@ import { ToggleButton, ToggleButtonGroup } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { LEGACY_ELEMENTS_ROUTE } from '../consts';
-import { useIsDragging } from '../hooks/use-is-dragging';
 import { trackPanelSwitched } from '../utils/tracking';
 
 export type ElementsPanelSwitcherProps = {
@@ -28,7 +27,6 @@ const FOCUS_HANDOFF_TTL_MS = 1000;
 let pendingFocus: { value: ElementsPanelSelection; at: number } | null = null;
 
 export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanelSwitcherProps ) {
-	const isDragging = useIsDragging();
 	const groupRef = useRef< HTMLDivElement >( null );
 
 	useEffect( () => {
@@ -54,7 +52,7 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 	}, [ value ] );
 
 	const onChange = async ( _: React.MouseEvent, next: ElementsPanelSelection | null ) => {
-		if ( ! next || next === value || isDragging || isBlocked ) {
+		if ( ! next || next === value || isBlocked ) {
 			return;
 		}
 
@@ -85,7 +83,6 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 			exclusive
 			value={ value }
 			onChange={ onChange }
-			disabled={ isDragging }
 			aria-label={ __( 'Elements panel', 'elementor' ) }
 			sx={ {
 				p: '3px',
@@ -107,7 +104,6 @@ export function ElementsPanelSwitcher( { value, isBlocked, open }: ElementsPanel
 						boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.12)',
 					},
 					'&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
-					'&.Mui-disabled': { color: 'action.disabled', border: 0 },
 				},
 			} }
 		>

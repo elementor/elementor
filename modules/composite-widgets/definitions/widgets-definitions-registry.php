@@ -51,7 +51,7 @@ class Widgets_Definitions_Registry {
 
 	/**
 	 * The code provider's entry point: only `source: code` is accepted, so a definition can't opt out of
-	 * the global-reference rule by declaring itself a site widget. The `site/` id namespace belongs to site widgets.
+	 * the global-reference rule by declaring itself a site widget. The `elementor/site` id group belongs to site widgets.
 	 * Invalid definitions are dropped with `_doing_it_wrong`, so a broken addon can't break the editor.
 	 *
 	 * @param Widget_Definition|array $definition
@@ -71,7 +71,7 @@ class Widgets_Definitions_Registry {
 			return false;
 		}
 
-		if ( Widget_Definition::is_site_namespace( $id ) ) {
+		if ( Widget_Definition::is_site_group( $id ) ) {
 			$this->report_invalid( $id, 'id: ' . Definition_Error_Codes::DEFINITION_INVALID );
 			return false;
 		}
@@ -118,7 +118,7 @@ class Widgets_Definitions_Registry {
 
 		unset( $definition[ self::ARCHIVED_KEY ], $definition[ self::STAGE_KEY ] );
 
-		if ( ! Widget_Definition::is_site_namespace( $id ) ) {
+		if ( ! Widget_Definition::is_site_group( $id ) ) {
 			$this->report_invalid( $id, 'id: ' . Definition_Error_Codes::DEFINITION_INVALID );
 			return false;
 		}

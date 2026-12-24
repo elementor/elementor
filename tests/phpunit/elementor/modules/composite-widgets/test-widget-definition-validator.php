@@ -8,10 +8,13 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 	const EXAMPLES_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/';
@@ -620,6 +623,22 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assert_has_error( $result, 'general.1.item_fields.0.help', Definition_Error_Codes::DEFINITION_KEY_UNKNOWN );
 	}
 
+	public function test_validate__rejects_a_removable_repeater_item_part() {
+		// Arrange.
+		$definition = $this->read_example( 'pricing-card.json' );
+		$definition['general'][1]['list_fields'][] = [
+			'label' => 'All items',
+			'target' => [ 'part' => 'feature_text', 'prop' => 'paragraph' ],
+			'removable' => [ 'part' => 'feature' ],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.1.list_fields.1.removable', Definition_Error_Codes::REMOVABLE_PART_INVALID );
+	}
+
 	public function test_validate__rejects_removable_root_and_missing_removable_part() {
 		// Arrange.
 		$definition = $this->icon_button();
@@ -1092,7 +1111,7 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 
 	private function tabs_like_with_slot(): array {
 		return [
-			'id' => 'test/tabs-like',
+			'id' => Composite_Widget_Id::build( 'tabs-like', 'widgets', 'test' ),
 			'version' => 1,
 			'source' => 'code',
 			'title' => 'Tabs like',

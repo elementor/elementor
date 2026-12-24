@@ -12,11 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/composite-widget-id.php';
+
 class Composite_Widgets_Registry_Factory {
-	const CODE_WIDGET_ID = 'test/card';
-	const REPEATER_WIDGET_ID = 'test/list';
-	const SITE_WIDGET_ID = 'site/promo';
-	const ARCHIVED_SITE_WIDGET_ID = 'site/old-promo';
+	const CODE_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'card';
+	const REPEATER_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'list';
+	const SITE_WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'promo';
+	const ARCHIVED_SITE_WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'old-promo';
 	const WIDGET_VERSION = 1;
 	const ROOT_PADDING_PX = 12;
 	const PRESET_ID = 'tone';
@@ -26,19 +28,34 @@ class Composite_Widgets_Registry_Factory {
 	const DARK_COLOR = '#ffffff';
 
 	public static function make(): Widgets_Definitions_Registry {
+		return self::build( function ( Site_Definitions_Registrar $registrar ) {
+			$registrar->register( self::definition( self::SITE_WIDGET_ID ) );
+			$registrar->register( self::definition( self::ARCHIVED_SITE_WIDGET_ID ), true );
+		} );
+	}
+
+	/**
+	 * The registry as Core builds it without a site provider (Elementor Pro missing or deactivated).
+	 */
+	public static function make_without_site_widgets(): Widgets_Definitions_Registry {
+		return self::build( null );
+	}
+
+	private static function build( ?callable $register_site_definitions ): Widgets_Definitions_Registry {
 		$registry = new Widgets_Definitions_Registry(
 			Widget_Definition_Validator::make(),
 			new Definition_Migrator( Migrations_Orchestrator::make() ),
-			function ( Site_Definitions_Registrar $registrar ) {
-				$registrar->register( self::definition( self::SITE_WIDGET_ID ) );
-				$registrar->register( self::definition( self::ARCHIVED_SITE_WIDGET_ID ), true );
-			}
+			$register_site_definitions
 		);
 
 		$registry->register( self::definition( self::CODE_WIDGET_ID ) );
 		$registry->register( self::repeater_definition() );
 
-		foreach ( [ self::CODE_WIDGET_ID, self::REPEATER_WIDGET_ID, self::SITE_WIDGET_ID, self::ARCHIVED_SITE_WIDGET_ID ] as $id ) {
+		$expected_ids = $register_site_definitions
+			? [ self::CODE_WIDGET_ID, self::REPEATER_WIDGET_ID, self::SITE_WIDGET_ID, self::ARCHIVED_SITE_WIDGET_ID ]
+			: [ self::CODE_WIDGET_ID, self::REPEATER_WIDGET_ID ];
+
+		foreach ( $expected_ids as $id ) {
 			if ( ! $registry->get( $id ) ) {
 				throw new \RuntimeException( "The test composite widget \"{$id}\" did not register." );
 			}

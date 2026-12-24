@@ -13,6 +13,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Module;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -21,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
 
 class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 	private Widget_Definition_Validator $validator;
@@ -53,7 +55,7 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 
 	public function test_build__omits_settings_when_none_are_declared() {
 		// Act.
-		$definition = Widget_Definition::make( 'test/plain' )->build();
+		$definition = Widget_Definition::make( Composite_Widget_Id::build( 'plain', 'widgets', 'test' ) )->build();
 
 		// Assert.
 		$this->assertArrayNotHasKey( Widget_Definition::SETTINGS_KEY, $definition );
@@ -233,7 +235,7 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [ 'duration', 'message' ], array_keys( $schema ) );
-		$this->assertSame( [], $core_widgets->get_settings_schema( 'test/unknown' ) );
+		$this->assertSame( [], $core_widgets->get_settings_schema( Composite_Widget_Id::build( 'unknown', 'widgets', 'test' ) ) );
 	}
 
 	/**

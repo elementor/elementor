@@ -4,17 +4,19 @@ namespace Elementor\Testing\Modules\CompositeWidgets\Definitions;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Definitions_Revision;
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
-	const WIDGET_ID = 'acme/badge';
-	const OTHER_WIDGET_ID = 'acme/card';
-	const REMOVED_WIDGET_ID = 'acme/banner';
+	const WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'badge';
+	const OTHER_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'card';
+	const REMOVED_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'banner';
 
 	private int $builds = 0;
 
@@ -134,17 +136,16 @@ class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
 		$this->assertSame( [ [ self::WIDGET_ID ] ], $this->reported_changes );
 	}
 
-	public function test_revision__changes_with_the_site_widgets_access() {
+	public function test_revision__changes_when_a_provider_adds_or_drops_its_part() {
 		// Arrange.
-		add_filter( Site_Widgets_Access_Controller::ACCESS_FILTER, fn () => Site_Widgets_Access_Controller::ACCESS_NONE );
-		$without_access = Definitions_Revision::get();
+		$without_provider = Definitions_Revision::get();
 
 		// Act.
-		add_filter( Site_Widgets_Access_Controller::ACCESS_FILTER, fn () => Site_Widgets_Access_Controller::ACCESS_ACTIVE, 20 );
-		$with_access = Definitions_Revision::get();
+		add_filter( Definitions_Revision::FILTER, fn ( array $parts ) => $parts + [ 'site_widgets' => 1 ] );
+		$with_provider = Definitions_Revision::get();
 
 		// Assert.
-		$this->assertNotSame( $without_access, $with_access );
+		$this->assertNotSame( $without_provider, $with_provider );
 	}
 
 	private function make_cache( ?array $definitions = null ): Compiled_Definitions_Cache {

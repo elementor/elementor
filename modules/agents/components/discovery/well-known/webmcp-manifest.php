@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\Agents\Components\Discovery\Well_Known;
 
+use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -43,6 +45,10 @@ class Webmcp_Manifest extends Abstract_Well_Known_Endpoint {
 		 * @param bool $applicable Default false (Phase 1.1 feature).
 		 */
 		return (bool) apply_filters( 'elementor/agents/webmcp/is_applicable', false );
+	}
+
+	protected function get_sanitizer_context(): string {
+		return Prompt_Injection_Sanitizer::CONTEXT_WEBMCP;
 	}
 
 	protected function generate_content(): array {

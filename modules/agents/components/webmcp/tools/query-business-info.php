@@ -77,7 +77,7 @@ class Query_Business_Info extends Abstract_Webmcp_Tool {
 		}
 
 		return [
-			'details' => $this->sanitizer->sanitize( $details ),
+			'details' => $this->sanitizer->sanitize( $details, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
 			'source' => self::SOURCE_MANUAL,
 		];
 	}
@@ -95,7 +95,7 @@ class Query_Business_Info extends Abstract_Webmcp_Tool {
 	private function get_business_info( array $extracted ): array {
 		$info = array_merge(
 			[
-				'name' => $this->sanitizer->sanitize( get_bloginfo( 'name' ) ),
+				'name' => $this->sanitizer->sanitize( get_bloginfo( 'name' ), Prompt_Injection_Sanitizer::CONTEXT_WEBMCP ),
 				'url' => home_url( '/' ),
 			],
 			$extracted

@@ -17,9 +17,11 @@ use Elementor\Modules\Interactions\Props\Code_Prop_Type;
 use Elementor\Modules\Interactions\Props\Interaction_Item_Prop_Type;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Interactions\Stored_Code_Effects;
+use Elementor\Modules\Interactions\Validation;
 use Elementor\Modules\Interactions\Validators\Event_Value;
 use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Defaults;
 use Elementor\Modules\Mcp\Abilities\Appliers\CodeEffect\Code_Effect_Selected_Resolver;
+use Elementor\Modules\Mcp\Abilities\Utils\Interaction_Reasons;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,6 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Interactions_Applier {
 	const ITEM_WARNINGS_FILTER = 'elementor/mcp/interactions/item_warnings';
+	const CODE_EFFECT_PLAIN_ITEM_FILTER = 'elementor/mcp/interactions/code_effect_plain_item';
 
 	private Plain_Values_Resolver $plain_values_resolver;
 
@@ -36,6 +39,8 @@ class Interactions_Applier {
 	private Closure $get_item_warnings;
 
 	private Closure $can_author_code_effects;
+
+	private Closure $code_effect_plain_item_filter;
 
 	/** @var array<string, array>|Closure */
 	private $stored_code_effects;
@@ -47,8 +52,10 @@ class Interactions_Applier {
 		?Closure $is_code_interactions_active = null,
 		?Closure $get_item_warnings = null,
 		?Closure $can_author_code_effects = null,
-		$stored_code_effects = []
+		$stored_code_effects = [],
+		?Closure $filter_code_effect_plain_item = null
 	) {
+		$this->code_effect_plain_item_filter = $filter_code_effect_plain_item ?? fn( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings, ?array $stored_item ) => apply_filters( self::CODE_EFFECT_PLAIN_ITEM_FILTER, $plain_item, $item_index, $config_id, $warnings, $stored_item );
 		$this->plain_values_resolver = $plain_values_resolver ?? Atomic_Widgets_Module::instance()->get_settings_plain_values_resolver();
 		$this->is_code_interactions_active = $is_code_interactions_active ?? fn() => Interactions_Module::is_code_interactions_active();
 		$this->get_item_warnings = $get_item_warnings ?? fn( array $plain_item, array $resolved, $item_index, string $config_id, ?array $stored_item ) => apply_filters( self::ITEM_WARNINGS_FILTER, [], $plain_item, $resolved, $item_index, $config_id, $stored_item );
@@ -192,6 +199,22 @@ class Interactions_Applier {
 				continue;
 			}
 
+			$invalid_config_messages = Interaction_Reasons::invalid_config_messages( $resolved, $item_index );
+
+			if ( ! empty( $invalid_config_messages ) ) {
+				foreach ( $invalid_config_messages as $message ) {
+					$warnings->add( 'interaction_invalid', $message, $config_id );
+				}
+
+				continue;
+			}
+
+			if ( ! ( new Validation() )->is_valid_interaction_item( $resolved ) ) {
+				$this->add_invalid_item_warnings( $plain_item, $item_index, $config_id, $warnings );
+				continue;
+			}
+
+			$this->warn_about_ignored_fields( $plain_item, $incoming_resolved, $item_index, $config_id, $warnings );
 			$this->warn_when_code_cannot_be_authored( $incoming_resolved, $stored_item, $item_index, $config_id, $warnings );
 			$this->add_item_warnings( $plain_item, $resolved, $item_index, $config_id, $stored_item, $warnings );
 
@@ -201,11 +224,25 @@ class Interactions_Applier {
 		return $built;
 	}
 
+	private function warn_about_ignored_fields( array $plain_item, array $resolved, $item_index, string $config_id, Warnings_Bag $warnings ): void {
+		$message = Interaction_Reasons::ignored_fields_message( $plain_item, $resolved, $item_index );
+
+		if ( null !== $message ) {
+			$warnings->add( 'interaction_field_ignored', $message, $config_id );
+		}
+	}
+
 	private function prepare_code_effect_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings ): array {
 		$plain_item = Code_Effect_Defaults::fill( $plain_item );
 		$stored_item = $this->find_stored_code_effect_item( $plain_item );
 
-		if ( ! $this->discards_incoming_options( $stored_item ) && $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $stored_item, $warnings ) ) {
+		if ( $this->discards_incoming_options( $stored_item ) ) {
+			return [ $this->selected_resolver->resolve( $plain_item, $item_index, $config_id, $warnings ), $stored_item ];
+		}
+
+		$plain_item = $this->filter_code_effect_plain_item( $plain_item, $item_index, $config_id, $warnings, $stored_item );
+
+		if ( null === $plain_item || $this->reject_invalid_code_effect_plain_item( $plain_item, $item_index, $config_id, $stored_item, $warnings ) ) {
 			return [ null, $stored_item ];
 		}
 
@@ -258,6 +295,16 @@ class Interactions_Applier {
 			),
 			$config_id
 		);
+	}
+
+	private function filter_code_effect_plain_item( array $plain_item, int $item_index, string $config_id, Warnings_Bag $warnings, ?array $stored_item ): ?array {
+		$filtered = ( $this->code_effect_plain_item_filter )( $plain_item, $item_index, $config_id, $warnings, $stored_item );
+
+		if ( null === $filtered ) {
+			return null;
+		}
+
+		return is_array( $filtered ) ? $filtered : $plain_item;
 	}
 
 	private function is_code_effect_item_resolved( array $resolved ): bool {
@@ -444,7 +491,7 @@ class Interactions_Applier {
 
 		$warnings->add(
 			'interaction_invalid',
-			sprintf( 'Interaction at index %d could not be resolved. See elementor://interactions/schema.', $item_index ),
+			sprintf( 'Interaction at index %d was not saved because it is invalid. Check trigger, animation.effect, animation.type, animation.direction and timing_config (required, with units and no negative values) against elementor://interactions/schema.', $item_index ),
 			$config_id
 		);
 	}

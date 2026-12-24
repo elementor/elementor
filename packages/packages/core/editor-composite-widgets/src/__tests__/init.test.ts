@@ -6,12 +6,14 @@ import { initElementTiles } from '../panel/init-element-tiles';
 
 jest.mock( '@elementor/editor-elements-panel', () => ( { registerMyWidgetsSection: jest.fn() } ) );
 jest.mock( '../closed-structure/structure-guards', () => ( { initStructureGuards: jest.fn() } ) );
+jest.mock( '../closed-structure/part-selection-guard', () => ( { initPartSelectionGuard: jest.fn() } ) );
 jest.mock( '../general/init-widget-general', () => ( { initWidgetGeneral: jest.fn() } ) );
 jest.mock( '../handle/init-handle', () => ( { initHandle: jest.fn() } ) );
 jest.mock( '../header/init-widget-header', () => ( { initWidgetHeader: jest.fn() } ) );
 jest.mock( '../navigator/init-navigator-icon', () => ( { initNavigatorIcon: jest.fn() } ) );
 jest.mock( '../navigator/init-navigator-title', () => ( { initNavigatorTitle: jest.fn() } ) );
 jest.mock( '../style/init-widget-style', () => ( { initWidgetStyle: jest.fn() } ) );
+jest.mock( '../structure-lock/init-widget-structure-lock', () => ( { initWidgetStructureLock: jest.fn() } ) );
 jest.mock( '../sync/expand-widget-on-drop', () => ( { initExpandWidgetOnDrop: jest.fn() } ) );
 jest.mock( '../panel/init-element-tiles', () => ( { initElementTiles: jest.fn() } ) );
 
