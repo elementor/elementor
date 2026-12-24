@@ -57,7 +57,7 @@ class Test_Invalidation_Notifier extends Elementor_Test_Base {
 		$document = $this->factory()->documents->create_and_get();
 
 		// Act.
-		$document->save( [ 'settings' => [ 'post_title' => 'x' ] ] );
+		$document->save( [ 'settings' => [ 'post_title' => 'x', 'post_status' => 'publish' ] ] );
 
 		// Assert.
 		$this->assertContains( [ $document->get_main_id(), 'document_saved' ], $this->events );
@@ -69,7 +69,7 @@ class Test_Invalidation_Notifier extends Elementor_Test_Base {
 		$template = $this->factory()->documents->create_and_get_template( 'section' );
 
 		// Act.
-		$template->save( [ 'settings' => [ 'post_title' => 'x' ] ] );
+		$template->save( [ 'settings' => [ 'post_title' => 'x', 'post_status' => 'publish' ] ] );
 
 		// Assert.
 		$this->assertContains( [ $template->get_main_id(), 'document_saved' ], $this->events );
