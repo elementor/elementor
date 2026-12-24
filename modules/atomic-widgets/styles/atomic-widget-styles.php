@@ -3,6 +3,7 @@
 namespace Elementor\Modules\AtomicWidgets\Styles;
 
 use Elementor\Core\Base\Document;
+use Elementor\Core\Files\Base as Files_Base;
 use Elementor\Modules\AtomicWidgets\Utils\Utils;
 use Elementor\Modules\GlobalClasses\Utils\Atomic_Elements_Utils;
 use Elementor\Utils as ElementorUtils;
@@ -25,7 +26,9 @@ class Atomic_Widget_Styles {
 
 		add_action(
 			'elementor/core/files/clear_cache',
-			fn() => $this->invalidate_cache(),
+			fn() => Files_Base::is_optimized_css_files_active()
+				? do_action( 'elementor/atomic-widgets/styles/invalidate', [ self::STYLES_KEY ] )
+				: $this->invalidate_cache(),
 		);
 
 		add_action(

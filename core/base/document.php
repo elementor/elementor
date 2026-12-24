@@ -4,7 +4,7 @@ namespace Elementor\Core\Base;
 use Elementor\Core\Base\Elements_Iteration_Actions\Assets as Assets_Iteration_Action;
 use Elementor\Core\Base\Elements_Iteration_Actions\Base as Elements_Iteration_Action;
 use Elementor\Core\Behaviors\Interfaces\Lock_Behavior;
-use Elementor\Core\Files\CSS\Post as Post_CSS;
+use Elementor\Core\Files\Invalidation_Notifier;
 use Elementor\Core\Settings\Page\Model as Page_Model;
 use Elementor\Core\Utils\Collection;
 use Elementor\Core\Utils\Exceptions;
@@ -885,9 +885,7 @@ abstract class Document extends Controls_Stack {
 		$this->save_version();
 
 		// Remove Post CSS
-		$post_css = Post_CSS::create( $this->post->ID );
-
-		$post_css->delete();
+		Invalidation_Notifier::invalidate_document_css( $this->post->ID, 'document_saved' );
 
 		// Remove Document Cache
 		$this->delete_cache();

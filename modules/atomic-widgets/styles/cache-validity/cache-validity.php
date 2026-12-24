@@ -61,6 +61,8 @@ class Cache_Validity {
 	 * @return void
 	 */
 	public function invalidate( array $keys ): void {
+		Cache_Validity_Notifier::notify( $keys );
+
 		$root = array_shift( $keys );
 		$cache_item = new Cache_Validity_Item( $root );
 

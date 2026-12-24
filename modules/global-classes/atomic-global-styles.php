@@ -2,6 +2,7 @@
 
 namespace Elementor\Modules\GlobalClasses;
 
+use Elementor\Core\Files\Base as Files_Base;
 use Elementor\Modules\AtomicWidgets\Styles\CacheValidity\Cache_Validity;
 use Elementor\Plugin;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
@@ -39,7 +40,7 @@ class Atomic_Global_Styles {
 
 		add_action(
 			'elementor/core/files/clear_cache',
-			fn() => $this->invalidate_all_cache(),
+			fn() => $this->invalidate_all_cache( null, ! Files_Base::is_optimized_css_files_active() ),
 		);
 
 		add_filter(
@@ -381,9 +382,13 @@ class Atomic_Global_Styles {
 		}
 	}
 
-	private function invalidate_all_cache( ?string $context = null ) {
+	private function invalidate_all_cache( ?string $context = null, bool $delete_files = true ) {
+		$action = $delete_files
+			? 'elementor/atomic-widgets/styles/clear'
+			: 'elementor/atomic-widgets/styles/invalidate';
+
 		if ( empty( $context ) || Global_Classes_Repository::CONTEXT_FRONTEND === $context ) {
-			do_action( 'elementor/atomic-widgets/styles/clear', [ $this->get_cache_root_key() ] );
+			do_action( $action, [ $this->get_cache_root_key() ] );
 
 			$cache_validity = new Cache_Validity();
 			$cache_validity->invalidate( [ $this->get_cache_root_key( self::RELATED_KEY ) ] );
@@ -392,7 +397,7 @@ class Atomic_Global_Styles {
 			return;
 		}
 
-		do_action( 'elementor/atomic-widgets/styles/clear', [ $this->get_cache_root_key(), $context ] );
+		do_action( $action, [ $this->get_cache_root_key(), $context ] );
 	}
 
 	private function transform_classes_names( $ids ) {

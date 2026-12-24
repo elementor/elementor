@@ -2,7 +2,9 @@
 
 namespace Elementor\Modules\DesignSystemSync\Classes;
 
+use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Core\Files\Base as Base_File;
+use Elementor\Core\Files\Manager as Files_Manager;
 use Elementor\Core\Kits\Manager as Kits_Manager;
 use Elementor\Modules\DesignSystemSync\Classes\Global_Classes_Sync_Map;
 use Elementor\Modules\GlobalClasses\Global_Class_Post_Type;
@@ -478,8 +480,9 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		$this->assertFileExists( $this->stylesheet_manager->get_path() );
 	}
 
-	public function test_invalidate_sync_stylesheet__deletes_file_on_clear_cache() {
+	public function test_invalidate_sync_stylesheet__keeps_file_on_clear_cache() {
 		// Arrange
+		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_ACTIVE );
 		$this->generate_with_synced_class();
 		$this->assertFileExists( $this->stylesheet_manager->get_path() );
 
@@ -487,7 +490,7 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		do_action( 'elementor/core/files/clear_cache' );
 
 		// Assert
-		$this->assertFileDoesNotExist( $this->stylesheet_manager->get_path() );
+		$this->assertFileExists( $this->stylesheet_manager->get_path() );
 	}
 
 	public function test_invalidate_sync_stylesheet__deletes_file_when_active_kit_changes() {
@@ -504,7 +507,7 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		$this->assertNotSame( $previous_active_kit, $new_kit_id );
 	}
 
-	public function test_invalidate_sync_stylesheet__deletes_file_after_variables_save_clears_files_cache() {
+	public function test_invalidate_sync_stylesheet__regenerates_file_after_variables_save_clears_files_cache() {
 		// Arrange
 		$this->set_kit_variables( [
 			'var-1' => [
@@ -527,11 +530,15 @@ class Test_Stylesheet_Manager extends Elementor_Test_Base {
 		] );
 		Variables_Provider::clear_cache();
 
-		// Act — mirrors Variables REST API after persisting kit variables.
-		Plugin::$instance->files_manager->clear_cache();
+		Plugin::$instance->experiments->set_feature_default_state( 'e_optimized_css_files', Experiments_Manager::STATE_ACTIVE );
 
-		// Assert
-		$this->assertFileDoesNotExist( $this->stylesheet_manager->get_path() );
+		// Act — mirrors Variables REST API after persisting kit variables.
+		( new Files_Manager() )->clear_cache();
+
+		// Assert — file is kept on disk after clear_cache and regenerated lazily on enqueue.
+		$this->assertFileExists( $this->stylesheet_manager->get_path() );
+		( new Stylesheet_Manager() )->enqueue();
+		$this->assertStringContainsString( 'var(--Secondary)', file_get_contents( $this->stylesheet_manager->get_path() ) );
 	}
 
 	public function test_enqueue__regenerates_stale_file_after_synced_classes_change() {

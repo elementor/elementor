@@ -262,6 +262,16 @@ abstract class Base {
 	}
 
 	/**
+	 * Invalidate the file meta so the file is regenerated on next use, keeping the file on disk.
+	 *
+	 * @since 4.5.0
+	 * @access public
+	 */
+	public function invalidate() {
+		$this->delete_meta();
+	}
+
+	/**
 	 * Get meta data.
 	 *
 	 * Retrieve the CSS file meta data. Returns an array of all the data, or if
@@ -366,7 +376,7 @@ abstract class Base {
 	 *
 	 * @return bool
 	 */
-	private static function is_optimized_css_files_active() {
+	public static function is_optimized_css_files_active() {
 		return Plugin::$instance->experiments->is_feature_active( 'e_optimized_css_files' );
 	}
 
