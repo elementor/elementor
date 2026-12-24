@@ -1,8 +1,6 @@
 import type { AngieLocalServerConfig, AngieMcpSdk } from '@elementor/editor-angie-sdk';
 import { WpSearchMcpServer } from '@elementor-external/wp-search-mcp';
 
-import { isAngiePluginActive } from './is-angie-plugin-active';
-
 const HELP_CENTER_URL = 'https://elementor.com/help';
 const HELP_CENTER_SERVER_NAME = 'elementor-help-center';
 const HELP_CENTER_SERVER_VERSION = '1.2.0';
@@ -56,12 +54,11 @@ export const resetHelpCenterAbilityForTests = (): void => {
 
 /**
  * Registers the help-center ability on the Core SDK once.
- * Skipped while the Angie plugin is active, because that host already exposes it.
  *
  * @param sdk - Core Angie SDK instance that hosts the ability.
  */
 export const ensureHelpCenterAbility = async ( sdk: AngieMcpSdk ): Promise< void > => {
-	if ( isAngiePluginActive() || didRegister ) {
+	if ( didRegister ) {
 		return;
 	}
 

@@ -86,14 +86,14 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->assertTrue( Module::is_ai_assistant_enabled() );
 	}
 
-	public function test_is_angie_enabled__true_with_active_plugin() {
+	public function test_is_angie_enabled__false_with_active_plugin_without_consent() {
 		// Arrange
 		add_filter( 'pre_option_active_plugins', fn() => [ 'angie/angie.php' ] );
 
 		$this->activate_experiment();
 
 		// Act & Assert
-		$this->assertTrue( Module::is_ai_assistant_enabled() );
+		$this->assertFalse( Module::is_ai_assistant_enabled() );
 	}
 
 	public function test_is_angie_enabled__false_when_blocked_by_site() {
@@ -373,11 +373,11 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 
 	public function angie_plugin_active_provider(): array {
 		$connect_flags = '"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":false,"isDebug":true,' . $connect_flags;
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"canSaveSiteConsent":false,"isDebug":true,' . $connect_flags;
 
 		return [
-			'angie plugin active' => [ [ 'angie/angie.php' ], '{"isAngiePluginActive":true,"showEntryPoints":true,' . $shared_flags . '}' ],
-			'angie plugin inactive without consent' => [ [], '{"isAngiePluginActive":false,"showEntryPoints":true,' . $shared_flags . '}' ],
+			'angie plugin active' => [ [ 'angie/angie.php' ], '{"showEntryPoints":true,' . $shared_flags . '}' ],
+			'angie plugin inactive without consent' => [ [], '{"showEntryPoints":true,' . $shared_flags . '}' ],
 		];
 	}
 
@@ -402,10 +402,10 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":false,"isBlockedBySite":true,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":false,"isBlockedBySite":true,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
 
 		$this->assertSame(
-			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
+			[ 'var elementorEditorAngie = {"showEntryPoints":false,' . $shared_flags . '};' ],
 			array_values( array_filter( wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) )
 		);
 	}
@@ -430,10 +430,10 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":false,"isBlockedBySite":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
 
 		$this->assertSame(
-			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":true,' . $shared_flags . '};' ],
+			[ 'var elementorEditorAngie = {"showEntryPoints":true,' . $shared_flags . '};' ],
 			array_values( array_filter( wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) )
 		);
 	}
@@ -459,10 +459,10 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":true,"hasSiteConsent":true,"isUserDisabled":true,"isBlockedBySite":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
 
 		$this->assertSame(
-			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
+			[ 'var elementorEditorAngie = {"showEntryPoints":false,' . $shared_flags . '};' ],
 			array_values( array_filter( wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) )
 		);
 	}
@@ -486,10 +486,10 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":true,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":true,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
 
 		$this->assertSame(
-			[ 'var elementorEditorAngie = {"isAngiePluginActive":true,"showEntryPoints":false,' . $shared_flags . '};' ],
+			[ 'var elementorEditorAngie = {"showEntryPoints":false,' . $shared_flags . '};' ],
 			array_values( array_filter( wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) )
 		);
 	}
@@ -513,10 +513,10 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":true,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":true,"isBlockedBySite":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
 
 		$this->assertSame(
-			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
+			[ 'var elementorEditorAngie = {"showEntryPoints":false,' . $shared_flags . '};' ],
 			array_values( array_filter( wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) )
 		);
 	}
@@ -541,10 +541,10 @@ class Test_Angie_In_Panels_Experiment extends Elementor_Test_Base {
 		$this->get_ai_module()->print_ai_config();
 
 		// Assert.
-		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"isPluginInstalled":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
+		$shared_flags = '"isExperimentActive":true,"hasConsent":false,"hasSiteConsent":false,"isUserDisabled":false,"isBlockedBySite":false,"canSaveSiteConsent":true,"isDebug":true,"isConnected":false,"connectUrl":"https:\/\/example.test\/angie-connect"';
 
 		$this->assertSame(
-			[ 'var elementorEditorAngie = {"isAngiePluginActive":false,"showEntryPoints":false,' . $shared_flags . '};' ],
+			[ 'var elementorEditorAngie = {"showEntryPoints":false,' . $shared_flags . '};' ],
 			array_values( array_filter( wp_scripts()->get_data( self::ANGIE_SCRIPT_HANDLE, 'before' ) ) )
 		);
 

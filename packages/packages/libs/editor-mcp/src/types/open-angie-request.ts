@@ -1,6 +1,6 @@
 import type { AngieTriggerRequest } from '@elementor/editor-angie-sdk';
 
-export type AngieState = 'plugin' | 'sdk' | 'promo' | 'hidden';
+export type AngieState = 'sdk' | 'promo' | 'hidden';
 
 export type OpenAngieCommonProperties = {
 	prompt: string;

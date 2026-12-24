@@ -11,7 +11,7 @@ jest.mock( '@elementor/editor-notifications', () => ( {
 } ) );
 
 const setHost = (
-	state: 'plugin' | 'sdk' | 'promo' | 'hidden',
+	state: 'sdk' | 'promo' | 'hidden',
 	editorAngie: { getAngieState: () => typeof state; openAngie?: jest.Mock } = {
 		getAngieState: () => state,
 		openAngie: jest.fn().mockResolvedValue( undefined ),
@@ -36,7 +36,7 @@ describe( 'useAngieActionProps', () => {
 		expect( result.current.visible ).toBe( false );
 	} );
 
-	it.each( [ 'sdk', 'plugin', 'promo' ] as const )(
+	it.each( [ 'sdk', 'promo' ] as const )(
 		'opens Angie through the editor host when state is %s',
 		async ( state ) => {
 			const openAngie = jest.fn().mockResolvedValue( undefined );
@@ -56,7 +56,7 @@ describe( 'useAngieActionProps', () => {
 		}
 	);
 
-	it.each( [ 'sdk', 'plugin', 'promo' ] as const )(
+	it.each( [ 'sdk', 'promo' ] as const )(
 		'shows an error notification when openAngie is missing in %s state',
 		async ( state ) => {
 			setHost( state, { getAngieState: () => state } );

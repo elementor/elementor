@@ -6,7 +6,6 @@ import { useAngieToggleProps } from '../use-angie-toggle-props';
 
 jest.mock( '@elementor/editor-angie', () => ( {
 	getAngieState: jest.fn(),
-	openInstalledAngieSidebar: jest.fn(),
 } ) );
 
 jest.mock( '../../editor-panel', () => ( {

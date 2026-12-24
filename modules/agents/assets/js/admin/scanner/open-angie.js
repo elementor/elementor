@@ -4,7 +4,6 @@ import {
 	clearReferrerRedirect,
 	getAngieIframe,
 	isAngiePluginActive,
-	isAngiePluginAvailable,
 	LAYOUT_SIDEBAR,
 	loadWidth,
 	saveState,
@@ -155,11 +154,6 @@ export const toggleSdkSidebar = () => {
 };
 
 export const openAngieWithPrompt = ( prompt ) => {
-	if ( getAngieIframe() || isAngiePluginAvailable() ) {
-		sendPromptToPlugin( prompt );
-		return Promise.resolve();
-	}
-
 	return sendPromptToSdk( prompt );
 };
 
