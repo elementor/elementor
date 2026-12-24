@@ -32,6 +32,9 @@ export const { Slot: SettingsTabSlot, inject: injectIntoSettingsTab } = createRe
 export const { Slot: StyleTabContentSlot, inject: injectIntoStyleTabContent } =
 	createReplaceableLocation< TabSlotProps >();
 
+export const { Slot: InteractionsTabSlot, inject: injectIntoInteractionsTab } =
+	createReplaceableLocation< TabSlotProps >();
+
 export const EditingPanelTabs = () => {
 	const { element } = useElement();
 
@@ -135,7 +138,9 @@ const PanelTabContent = () => {
 							</StyleTabContentSlot>
 						</TabPanel>
 						<TabPanel { ...getTabPanelProps( 'interactions' ) } disablePadding>
-							<InteractionsTab />
+							<InteractionsTabSlot element={ element } elementType={ elementType }>
+								<InteractionsTab />
+							</InteractionsTabSlot>
 						</TabPanel>
 					</>
 				) }

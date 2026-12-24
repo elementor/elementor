@@ -134,7 +134,9 @@ export function createNestedTemplatedElementView( {
 			const behaviors = parentBehaviors.call( this );
 			const model = this.model ?? this.options?.model;
 
-			return model && getElementPlaceholder( model ) !== null ? withoutPlaceholderBehaviors( behaviors ) : behaviors;
+			return model && getElementPlaceholder( model ) !== null
+				? withoutPlaceholderBehaviors( behaviors )
+				: behaviors;
 		},
 
 		getContextMenuGroups() {

@@ -46,7 +46,7 @@ class Module extends BaseModule {
 	const CORE_DEFINITIONS = [
 		Widgets\Icon_Button\Icon_Button::class,
 	];
-	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'style', Widget_Definition::SETTINGS_KEY ];
+	const EDITOR_DEFINITION_KEYS = [ 'id', 'version', 'source', 'title', 'icon', 'category', 'template', 'general', 'interactions', 'style', Widget_Definition::SETTINGS_KEY ];
 	const EDITOR_KEYWORDS_KEY = 'keywords';
 	const EDITOR_WIDGET_STYLES_KEY = 'widget_styles';
 	const RENDER_DEFINITION_KEYS = [ 'id', 'title', 'style' ];

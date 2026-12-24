@@ -9,6 +9,7 @@ import { initHandle } from './handle/init-handle';
 import { initGeneralTabHiding } from './handlers/init-general-tab-hiding';
 import { initWidgetPlaceholder } from './handlers/init-widget-placeholder';
 import { initWidgetHeader } from './header/init-widget-header';
+import { initWidgetInteractions } from './interactions/init-widget-interactions';
 import { initNavigatorChildren } from './navigator/init-navigator-children';
 import { initNavigatorIcon } from './navigator/init-navigator-icon';
 import { initNavigatorTitle } from './navigator/init-navigator-title';
@@ -35,6 +36,7 @@ export function init() {
 	initPartSelectionGuard();
 	initWidgetGeneral();
 	initWidgetHeader();
+	initWidgetInteractions();
 	initWidgetStyle();
 	initWidgetStyles();
 	initWidgetSettings();

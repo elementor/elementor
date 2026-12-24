@@ -1,4 +1,3 @@
-import { createMockElement } from 'test-utils';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
@@ -7,14 +6,11 @@ import { resolveShowChildren } from '../init-navigator-children';
 
 const CORE_WIDGET_ID = 'elementor/core/icon-button';
 
-const modelWithMarker = ( widgetId?: string ) =>
-	createMockElement( {
-		model: {
-			id: 'root',
-			elType: 'e-flexbox',
-			...( widgetId ? { part: 'root', widget: { id: widgetId, version: 1 } } : {} ),
-		},
-	} ).model;
+function createModel( widgetId?: string ) {
+	const attributes: Record< string, unknown > = widgetId ? { widget: { id: widgetId, version: 1 } } : {};
+
+	return { get: ( key: string ) => attributes[ key ] };
+}
 
 describe( 'resolveShowChildren', () => {
 	beforeEach( () => {
@@ -40,7 +36,7 @@ describe( 'resolveShowChildren', () => {
 		[ 'an unknown widget root', 'acme/widgets/removed' ],
 	] )( 'should hide the children of %s', ( _, widgetId ) => {
 		// Act & Assert.
-		expect( resolveShowChildren( true, modelWithMarker( widgetId ) ) ).toBe( false );
+		expect( resolveShowChildren( true, createModel( widgetId ) ) ).toBe( false );
 	} );
 
 	it.each( [
@@ -48,7 +44,7 @@ describe( 'resolveShowChildren', () => {
 		[ 'a regular element', undefined ],
 	] )( 'should keep the incoming value for %s', ( _, widgetId ) => {
 		// Act & Assert.
-		expect( resolveShowChildren( true, modelWithMarker( widgetId ) ) ).toBe( true );
-		expect( resolveShowChildren( false, modelWithMarker( widgetId ) ) ).toBe( false );
+		expect( resolveShowChildren( true, createModel( widgetId ) ) ).toBe( true );
+		expect( resolveShowChildren( false, createModel( widgetId ) ) ).toBe( false );
 	} );
 } );
