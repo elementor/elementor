@@ -1,12 +1,7 @@
 import * as React from 'react';
 import { renderWithTheme } from 'test-utils';
 import { createFloatingPanel, init as initFloatingPanels } from '@elementor/editor-floating-panels';
-import {
-	__createStore,
-	__deleteStore,
-	__getStore,
-	__StoreProvider as StoreProvider,
-} from '@elementor/store';
+import { __createStore, __deleteStore, __getStore, __StoreProvider as StoreProvider } from '@elementor/store';
 
 import AngiePanel from '../components/angie-panel';
 import { angiePanel } from '../editor-panel';
