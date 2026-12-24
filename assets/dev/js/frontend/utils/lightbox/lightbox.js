@@ -263,7 +263,7 @@ module.exports = elementorModules.ViewModule.extend( {
 		} else {
 			let apiProvider;
 
-			if ( -1 !== options.url.indexOf( 'vimeo.com' ) ) {
+			if ( options.url.match( /^(?:https?:\/\/)?(?:www\.)?(?:player\.)?vimeo\.com\// ) ) {
 				apiProvider = elementorFrontend.utils.vimeo;
 			} else if ( options.url.match( /^(?:https?:\/\/)?(?:www\.)?(?:m\.)?(?:youtu\.be\/|youtube\.com|youtube-nocookie\.com)/ ) ) {
 				apiProvider = elementorFrontend.utils.youtube;
@@ -947,7 +947,7 @@ module.exports = elementorModules.ViewModule.extend( {
 
 		$videoContainer.append( $videoWrapper );
 
-		if ( -1 !== videoURL.indexOf( 'vimeo.com' ) ) {
+		if ( videoURL.match( /^(?:https?:\/\/)?(?:www\.)?(?:player\.)?vimeo\.com\// ) ) {
 			videoType = 'vimeo';
 			apiProvider = elementorFrontend.utils.vimeo;
 		} else if ( videoURL.match( /^(?:https?:\/\/)?(?:www\.)?(?:m\.)?(?:youtu\.be\/|youtube\.com|youtube-nocookie\.com)/ ) ) {
