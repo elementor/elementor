@@ -212,7 +212,7 @@ module.exports = elementorModules.ViewModule.extend( {
 
 		const initialSlide = options.slideshow?.swiper?.initialSlide || 0;
 
-		return slides[ initialSlide ]?.title || slides[ 0 ]?.title || '';
+		return slides[ initialSlide ]?.title || '';
 	},
 
 	setAccessibleName( title ) {

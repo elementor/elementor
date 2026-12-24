@@ -125,6 +125,50 @@ describe( 'Lightbox dialog accessibility', () => {
 		expect( widget.trigger ).toHaveBeenCalledWith( 'focus' );
 	} );
 
+	it( 'should name a slideshow from the initial slide title', () => {
+		// Arrange
+		const slideshow = {
+			slides: [
+				{ title: 'First photo' },
+				{ title: 'Second photo' },
+			],
+			swiper: {
+				initialSlide: 1,
+			},
+		};
+
+		// Act
+		lightbox.showModal( {
+			type: 'slideshow',
+			slideshow,
+		} );
+
+		// Assert
+		expect( widget.attr( 'aria-label' ) ).toBe( 'Second photo' );
+	} );
+
+	it( 'should use the Lightbox name when the initial slide has no title', () => {
+		// Arrange
+		const slideshow = {
+			slides: [
+				{ title: 'First photo' },
+				{ title: '' },
+			],
+			swiper: {
+				initialSlide: 1,
+			},
+		};
+
+		// Act
+		lightbox.showModal( {
+			type: 'slideshow',
+			slideshow,
+		} );
+
+		// Assert
+		expect( widget.attr( 'aria-label' ) ).toBe( 'Lightbox' );
+	} );
+
 	it( 'should use the translated Lightbox name when the slide has no title', () => {
 		// Arrange
 		lightbox.getSlide = () => ( {
