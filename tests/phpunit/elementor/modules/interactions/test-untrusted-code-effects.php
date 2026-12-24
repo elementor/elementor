@@ -7,6 +7,7 @@ use Elementor\Modules\Interactions\Code_Effect_Source_Store;
 use Elementor\Modules\Interactions\Interactions_Collector;
 use Elementor\Modules\Interactions\Interactions_Frontend_Handler;
 use Elementor\Modules\Interactions\Module;
+use Elementor\Modules\Interactions\Motion_Build;
 use Elementor\Modules\Interactions\Props\Code_Ref_Prop_Type;
 use Elementor\Modules\Interactions\Untrusted_Code_Effects;
 use Elementor\Plugin;
@@ -26,6 +27,10 @@ class Test_Untrusted_Code_Effects extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		Interactions_Collector::instance()->reset();
+		Motion_Build::reset();
+		remove_filter( 'script_loader_src', [ Motion_Build::class, 'filter_script_src' ] );
+		wp_dequeue_script( Module::HANDLE_MOTION_JS );
+		wp_dequeue_script( Module::HANDLE_FRONTEND );
 
 		Plugin::$instance->experiments->set_feature_default_state(
 			Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
