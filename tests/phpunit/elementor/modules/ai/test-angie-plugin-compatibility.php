@@ -78,6 +78,10 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 	}
 
 	public function test_deactivate_angie_after_activation__deactivates_network_wide_angie_plugin() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Requires multisite.' );
+		}
+
 		// Arrange
 		$compatibility = new Angie_Plugin_Compatibility();
 		$original_sitewide = get_site_option( 'active_sitewide_plugins', [] );

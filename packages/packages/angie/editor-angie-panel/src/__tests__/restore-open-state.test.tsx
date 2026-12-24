@@ -4,7 +4,6 @@ import { createFloatingPanel, init as initFloatingPanels } from '@elementor/edit
 import {
 	__createStore,
 	__deleteStore,
-	__getState,
 	__getStore,
 	__StoreProvider as StoreProvider,
 } from '@elementor/store';
@@ -51,8 +50,6 @@ jest.mock( '@elementor/editor-angie', () => ( {
 	registerAngieCloseHandler: jest.fn(),
 	registerAngiePanelOpener: jest.fn(),
 } ) );
-
-const isAngiePanelOpen = (): boolean => __getState().floatingPanels.byId[ angiePanel.panel.id ].isOpen;
 
 describe( 'Angie panel shared sidebar open state', () => {
 	beforeEach( () => {
