@@ -23,18 +23,13 @@ jest.mock( '@elementor/editor-app-bar', () => ( {
 	},
 } ) );
 
-const mockCanUseAngiePluginSidebar = jest.fn( () => false );
-
 const mockIsAngieEnabled = jest.fn( () => true );
 
 jest.mock( '@elementor/editor-angie', () => ( {
-	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
 	isAngieEnabled: () => mockIsAngieEnabled(),
 	registerAngieCloseHandler: jest.fn(),
 	registerAngiePanelOpener: jest.fn(),
 	bootAngieSdk: jest.fn(),
-	openInstalledAngieSidebar: jest.fn( () => false ),
-	isAngiePluginInstalled: () => mockCanUseAngiePluginSidebar(),
 	getAngieState: jest.fn( () => 'sdk' ),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
 } ) );
@@ -81,17 +76,5 @@ describe( 'editor angie panel init', () => {
 
 		// Assert
 		expect( closeFloatingPanel ).toHaveBeenCalledWith( ANGIE_PANEL_ID );
-	} );
-
-	it( 'skips the app-bar toggle when the Angie plugin sidebar can be used', () => {
-		// Arrange
-		mockCanUseAngiePluginSidebar.mockReturnValueOnce( true );
-
-		// Act
-		init();
-
-		// Assert
-		expect( utilitiesMenu.registerToggleAction ).not.toHaveBeenCalled();
-		expect( registerFloatingPanel ).toHaveBeenCalled();
 	} );
 } );
