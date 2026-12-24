@@ -13,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 const ROOT_KEY = 'test';
 
 class Test_Cache_Validity extends Elementor_Test_Base {
+	const SECOND_ROOT_KEY = ROOT_KEY . '_second';
+
+	private array $option_writes = [];
 
 	public function tear_down() {
 		parent::tear_down();
@@ -26,6 +29,43 @@ class Test_Cache_Validity extends Elementor_Test_Base {
 	 */
 	private function clear_cache_validity_options(): void {
 		delete_option( Cache_Validity_Item::CACHE_KEY_PREFIX . ROOT_KEY );
+		delete_option( Cache_Validity_Item::CACHE_KEY_PREFIX . self::SECOND_ROOT_KEY );
+	}
+
+	private function track_option_writes( string $root ): void {
+		$option = Cache_Validity_Item::CACHE_KEY_PREFIX . $root;
+		$this->option_writes[ $root ] = 0;
+
+		add_filter( 'query', function ( $query ) use ( $root, $option ) {
+			$is_write = preg_match( '/^\s*(INSERT|UPDATE)\b/i', $query );
+
+			if ( $is_write && false !== strpos( $query, "'" . $option . "'" ) ) {
+				++$this->option_writes[ $root ];
+			}
+
+			return $query;
+		} );
+	}
+
+	private function get_stored_tree( string $root = ROOT_KEY ): ?array {
+		global $wpdb;
+
+		$value = $wpdb->get_var( $wpdb->prepare(
+			"SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
+			Cache_Validity_Item::CACHE_KEY_PREFIX . $root
+		) );
+
+		return null === $value ? null : maybe_unserialize( $value );
+	}
+
+	private function replace_stored_tree_concurrently( array $tree ): void {
+		global $wpdb;
+
+		$wpdb->update(
+			$wpdb->options,
+			[ 'option_value' => maybe_serialize( $tree ) ],
+			[ 'option_name' => Cache_Validity_Item::CACHE_KEY_PREFIX . ROOT_KEY ]
+		);
 	}
 
 	public function test_validation_on_root_key() {
@@ -529,18 +569,13 @@ class Test_Cache_Validity extends Elementor_Test_Base {
 		$cache_validity = new Cache_Validity();
 		$cache_validity->validate( [ ROOT_KEY, 'post-1', 'desktop' ], [ 'should_exist' => true ] );
 
-		$option_updates = 0;
-		add_filter( 'pre_update_option_' . Cache_Validity_Item::CACHE_KEY_PREFIX . ROOT_KEY, function ( $value ) use ( &$option_updates ) {
-			++$option_updates;
-
-			return $value;
-		} );
+		$this->track_option_writes( ROOT_KEY );
 
 		// Act.
 		$cache_validity->validate( [ ROOT_KEY, 'post-1', 'desktop' ], [ 'should_exist' => true ] );
 
 		// Assert.
-		$this->assertSame( 0, $option_updates );
+		$this->assertSame( 0, $this->option_writes[ ROOT_KEY ] );
 	}
 
 	public function test_is_valid__reflects_option_deleted_outside_cache_validity() {
@@ -553,5 +588,284 @@ class Test_Cache_Validity extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertFalse( $cache_validity->is_valid( [ ROOT_KEY, 'post-1' ] ) );
+	}
+
+	public function test_defer__writes_each_changed_root_once() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$this->track_option_writes( ROOT_KEY );
+		$this->track_option_writes( self::SECOND_ROOT_KEY );
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+			$cache_validity->validate( [ ROOT_KEY, 'post-1', 'desktop' ], [ 'should_exist' => true ] );
+
+			$other_instance = new Cache_Validity();
+			$other_instance->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+			$other_instance->validate( [ self::SECOND_ROOT_KEY, 'rel-1' ], [ 10 ] );
+
+			$this->assertTrue( $other_instance->is_valid( [ ROOT_KEY, 'post-1', 'desktop' ] ) );
+			$this->assertSame( 0, $this->option_writes[ ROOT_KEY ] );
+			$this->assertSame( 0, $this->option_writes[ self::SECOND_ROOT_KEY ] );
+		} );
+
+		// Assert.
+		$this->assertSame( 1, $this->option_writes[ ROOT_KEY ] );
+		$this->assertSame( 1, $this->option_writes[ self::SECOND_ROOT_KEY ] );
+
+		wp_cache_flush();
+		$this->assertTrue( $cache_validity->is_valid( [ ROOT_KEY, 'post-1', 'desktop' ] ) );
+		$this->assertSame( 'v2', $cache_validity->get_meta( [ ROOT_KEY, 'post-2' ] ) );
+		$this->assertSame( [ 10 ], $cache_validity->get_meta( [ self::SECOND_ROOT_KEY, 'rel-1' ] ) );
+	}
+
+	public function test_defer__skips_write_when_tree_is_unchanged() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-1', 'desktop' ], [ 'should_exist' => true ] );
+		$this->track_option_writes( ROOT_KEY );
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-1', 'desktop' ], [ 'should_exist' => true ] );
+		} );
+
+		// Assert.
+		$this->assertSame( 0, $this->option_writes[ ROOT_KEY ] );
+	}
+
+	public function test_validate__writes_immediately_outside_defer() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->is_valid( [ ROOT_KEY, 'post-1' ] );
+		$this->track_option_writes( ROOT_KEY );
+
+		// Act.
+		$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+		$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+
+		// Assert.
+		$this->assertSame( 2, $this->option_writes[ ROOT_KEY ] );
+
+		$stored = get_option( Cache_Validity_Item::CACHE_KEY_PREFIX . ROOT_KEY );
+		$this->assertArrayHasKey( 'post-1', $stored['children'] );
+		$this->assertArrayHasKey( 'post-2', $stored['children'] );
+	}
+
+	public function test_defer__nested_defer_writes_once_when_outermost_ends() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$this->track_option_writes( ROOT_KEY );
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+
+			$cache_validity->defer_writes( function () use ( $cache_validity ) {
+				$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+			} );
+
+			$this->assertSame( 0, $this->option_writes[ ROOT_KEY ] );
+		} );
+
+		// Assert.
+		$this->assertSame( 1, $this->option_writes[ ROOT_KEY ] );
+	}
+
+	public function test_defer__writes_pending_validations_when_callback_throws() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$caught = null;
+
+		// Act.
+		try {
+			$cache_validity->defer_writes( function () use ( $cache_validity ) {
+				$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+
+				throw new \RuntimeException( 'render failed' );
+			} );
+		} catch ( \RuntimeException $e ) {
+			$caught = $e;
+		}
+
+		// Assert.
+		$this->assertSame( 'render failed', $caught->getMessage() );
+		$this->assertSame( 'v1', $this->get_stored_tree()['children']['post-1']['meta'] );
+
+		$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+		$this->assertSame( 'v2', $this->get_stored_tree()['children']['post-2']['meta'] );
+	}
+
+	public function test_validate__does_not_overwrite_concurrent_change() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+
+		$concurrent_tree = [
+			'state' => false,
+			'children' => [
+				'post-3' => [
+					'state' => true,
+					'meta' => 'v3',
+				],
+			],
+		];
+
+		$this->replace_stored_tree_concurrently( $concurrent_tree );
+
+		// Act.
+		$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+
+		// Assert.
+		$this->assertSame( $concurrent_tree, $this->get_stored_tree() );
+	}
+
+	public function test_defer__drops_validations_when_option_changed_concurrently() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+
+		$concurrent_tree = [
+			'state' => false,
+			'children' => [
+				'post-3' => [
+					'state' => true,
+					'meta' => 'v3',
+				],
+			],
+		];
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity, $concurrent_tree ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+
+			$this->replace_stored_tree_concurrently( $concurrent_tree );
+		} );
+
+		// Assert.
+		$this->assertSame( $concurrent_tree, $this->get_stored_tree() );
+		$this->assertFalse( $cache_validity->is_valid( [ ROOT_KEY, 'post-2' ] ) );
+		$this->assertTrue( $cache_validity->is_valid( [ ROOT_KEY, 'post-3' ] ) );
+	}
+
+	public function test_defer__does_not_recreate_option_deleted_concurrently() {
+		// Arrange.
+		global $wpdb;
+
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity, $wpdb ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+
+			$wpdb->delete( $wpdb->options, [ 'option_name' => Cache_Validity_Item::CACHE_KEY_PREFIX . ROOT_KEY ] );
+		} );
+
+		// Assert.
+		$this->assertNull( $this->get_stored_tree() );
+		$this->assertFalse( $cache_validity->is_valid( [ ROOT_KEY, 'post-2' ] ) );
+	}
+
+	public function test_defer__does_not_overwrite_option_created_concurrently() {
+		// Arrange.
+		global $wpdb;
+
+		$cache_validity = new Cache_Validity();
+
+		$concurrent_tree = [
+			'state' => false,
+			'children' => [
+				'post-1' => [
+					'state' => true,
+					'meta' => 'theirs',
+				],
+			],
+		];
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity, $wpdb, $concurrent_tree ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'mine' );
+
+			$wpdb->insert( $wpdb->options, [
+				'option_name' => Cache_Validity_Item::CACHE_KEY_PREFIX . ROOT_KEY,
+				'option_value' => maybe_serialize( $concurrent_tree ),
+				'autoload' => 'off',
+			] );
+		} );
+
+		// Assert.
+		$this->assertSame( $concurrent_tree, $this->get_stored_tree() );
+	}
+
+	public function test_invalidate__applies_on_top_of_concurrent_change() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+		$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+
+		$this->replace_stored_tree_concurrently( [
+			'state' => false,
+			'children' => [
+				'post-1' => [
+					'state' => true,
+					'meta' => 'v1',
+				],
+				'post-2' => [
+					'state' => true,
+					'meta' => 'v2',
+				],
+				'post-3' => [
+					'state' => true,
+					'meta' => 'v3',
+				],
+			],
+		] );
+
+		// Act.
+		$cache_validity->invalidate( [ ROOT_KEY, 'post-1' ] );
+
+		// Assert.
+		$stored = $this->get_stored_tree();
+		$this->assertArrayNotHasKey( 'post-1', $stored['children'] );
+		$this->assertSame( 'v2', $stored['children']['post-2']['meta'] );
+		$this->assertSame( 'v3', $stored['children']['post-3']['meta'] );
+	}
+
+	public function test_invalidate__during_defer_is_written_immediately() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+		$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity ) {
+			$cache_validity->invalidate( [ ROOT_KEY, 'post-1' ] );
+
+			// Assert.
+			$this->assertArrayNotHasKey( 'post-1', $this->get_stored_tree()['children'] );
+		} );
+
+		// Assert.
+		$this->assertSame( 'v2', $this->get_stored_tree()['children']['post-2']['meta'] );
+	}
+
+	public function test_defer__drops_validations_when_option_deleted_in_same_request() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-0' ], 'v0' );
+		$this->track_option_writes( ROOT_KEY );
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+
+			delete_option( Cache_Validity_Item::CACHE_KEY_PREFIX . ROOT_KEY );
+		} );
+
+		// Assert.
+		$this->assertSame( 0, $this->option_writes[ ROOT_KEY ] );
+		$this->assertNull( $this->get_stored_tree() );
 	}
 }

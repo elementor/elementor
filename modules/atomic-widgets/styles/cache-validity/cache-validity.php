@@ -10,6 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 
 class Cache_Validity {
+	private static bool $is_deferring_writes = false;
+
+	private static array $roots_with_deferred_writes = [];
+
 	/**
 	 * @param array<string> $keys
 	 * @return bool
@@ -53,7 +57,41 @@ class Cache_Validity {
 		$root = array_shift( $keys );
 		$cache_item = new Cache_Validity_Item( $root );
 
-		$cache_item->validate( $keys, $meta );
+		$cache_item->validate( $keys, $meta, self::$is_deferring_writes );
+
+		if ( self::$is_deferring_writes ) {
+			self::$roots_with_deferred_writes[ $root ] = true;
+		}
+	}
+
+	/**
+	 * Validations made inside the callback are written once per root when it returns.
+	 * Invalidations are still written immediately.
+	 */
+	public function defer_writes( callable $callback ): void {
+		if ( self::$is_deferring_writes ) {
+			$callback();
+
+			return;
+		}
+
+		self::$is_deferring_writes = true;
+
+		try {
+			$callback();
+		} finally {
+			self::$is_deferring_writes = false;
+			$this->write_deferred();
+		}
+	}
+
+	private function write_deferred(): void {
+		$roots = array_keys( self::$roots_with_deferred_writes );
+		self::$roots_with_deferred_writes = [];
+
+		foreach ( $roots as $root ) {
+			( new Cache_Validity_Item( (string) $root ) )->write_pending_data();
+		}
 	}
 
 	/**
