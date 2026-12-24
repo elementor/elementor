@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elementor Agent Ready Scan</title>
+<style>
+  :root {
+    --e-paper: #ffffff;
+    --e-surface: #f3f4f7;
+    --e-row-hover: #f9fafa;
+    --e-border: #e6e8ec;
+    --e-ring-track: #edeef2;
+    --e-text-primary: #0c0d0e;
+    --e-text-secondary: #515962;
+    --e-text-tertiary: #69727d;
+    --e-text-disabled: #9da5ae;
+    --e-accent: #c00bb9;
+    --e-accent-soft: #fbf2fb;
+    --e-pass-fg: #0a875a;
+    --e-pass-bg: #ecfdf5;
+    --e-pass-dot: #10b981;
+    --e-mid-fg: #b45309;
+    --e-mid-bg: #fffbeb;
+    --e-mid-dot: #f59e0b;
+    --e-fail-fg: #b91c1c;
+    --e-fail-bg: #fef2f2;
+    --e-fail-dot: #ef4444;
+    --e-info-fg: #383e44;
+    --e-info-bg: #f0f0f2;
+    --e-info-dot: #9da5ae;
+    --e-radius-card: 12px;
+    --e-radius-pill: 8px;
+    --e-font: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Oxygen, Ubuntu, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: var(--e-font);
+    background: transparent;
+    color: var(--e-text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding: 4px;
+  }
+
+  .card {
+    background: var(--e-paper);
+    border: 1px solid var(--e-border);
+    border-radius: var(--e-radius-card);
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--e-border);
+    background: var(--e-paper);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--e-text-primary);
+    letter-spacing: 0.01em;
+  }
+
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--e-accent-soft);
+    color: var(--e-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .tier-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .tier-badge.high { background: var(--e-pass-bg); color: var(--e-pass-fg); }
+  .tier-badge.mid { background: var(--e-mid-bg); color: var(--e-mid-fg); }
+  .tier-badge.low { background: var(--e-fail-bg); color: var(--e-fail-fg); }
+  .tier-badge.neutral { background: var(--e-info-bg); color: var(--e-info-fg); }
+
+  .tier-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .summary {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 20px;
+    border-bottom: 1px solid var(--e-border);
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+  }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-value {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 30px;
+    color: var(--e-text-primary);
+  }
+
+  .ring-max {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--e-text-disabled);
+    font-weight: 500;
+  }
+
+  .summary-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .summary-heading {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--e-text-primary);
+    margin-bottom: 4px;
+  }
+
+  .summary-desc {
+    font-size: 13px;
+    color: var(--e-text-secondary);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .summary-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--e-text-tertiary);
+  }
+
+  .meta-sep {
+    color: var(--e-text-disabled);
+  }
+
+  .section {
+    padding: 16px 20px;
+  }
+
+  .section + .section {
+    border-top: 1px solid var(--e-border);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--e-text-secondary);
+  }
+
+  .stages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .stage-card {
+    padding: 12px;
+    border-radius: var(--e-radius-pill);
+    background: var(--e-row-hover);
+    border: 1px solid var(--e-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .stage-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--e-text-secondary);
+  }
+
+  .stage-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--e-text-primary);
+  }
+
+  .stage-track {
+    position: relative;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--e-ring-track);
+    overflow: hidden;
+  }
+
+  .stage-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 600ms cubic-bezier(.33, 1, .68, 1);
+  }
+
+  .stage-fill.high { background: var(--e-pass-dot); }
+  .stage-fill.mid { background: var(--e-mid-dot); }
+  .stage-fill.low { background: var(--e-fail-dot); }
+  .stage-fill.neutral { background: var(--e-info-dot); }
+
+  .stage-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .stage-health.high { color: var(--e-pass-fg); font-weight: 600; }
+  .stage-health.mid { color: var(--e-mid-fg); font-weight: 600; }
+  .stage-health.low { color: var(--e-fail-fg); font-weight: 600; }
+  .stage-health.neutral { color: var(--e-text-disabled); }
+
+  .stage-question {
+    font-size: 11px;
+    color: var(--e-text-tertiary);
+    line-height: 1.35;
+  }
+
+  .filter-tabs {
+    display: inline-flex;
+    gap: 4px;
+    background: var(--e-surface);
+    padding: 3px;
+    border-radius: 8px;
+  }
+
+  .filter-tab {
+    border: 0;
+    background: transparent;
+    color: var(--e-text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+  }
+
+  .filter-tab.active {
+    background: var(--e-paper);
+    color: var(--e-text-primary);
+    box-shadow: 0 1px 2px rgba(12, 13, 14, 0.08);
+  }
+
+  .checks-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (max-width: 560px) {
+    .summary {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .checks-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .check-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 11px;
+    border-radius: var(--e-radius-pill);
+    border: 1px solid transparent;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  .check-pill.pass {
+    background: var(--e-pass-bg);
+    color: var(--e-pass-fg);
+  }
+
+  .check-pill.partial {
+    background: var(--e-mid-bg);
+    color: var(--e-mid-fg);
+  }
+
+  .check-pill.fail {
+    background: var(--e-fail-bg);
+    color: var(--e-fail-fg);
+  }
+
+  .check-pill.neutral {
+    background: var(--e-info-bg);
+    color: var(--e-info-fg);
+  }
+
+  .check-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .check-icon {
+    font-weight: 700;
+    flex-shrink: 0;
+    width: 14px;
+    text-align: center;
+  }
+
+  .check-label {
+    flex: 1;
+    font-weight: 500;
+    min-width: 0;
+  }
+
+  .check-tier {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.7);
+    color: inherit;
+    flex-shrink: 0;
+  }
+
+  .check-detail {
+    font-size: 11.5px;
+    color: var(--e-text-secondary);
+    padding-left: 21px;
+    line-height: 1.4;
+  }
+
+  .empty-state {
+    padding: 36px 24px;
+    text-align: center;
+    color: var(--e-text-secondary);
+  }
+
+  .empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--e-text-primary);
+    margin-bottom: 6px;
+  }
+
+  .empty-desc {
+    font-size: 13px;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SCORE_MAX = 100;
+  var LOW_MAX = 30;
+  var HIGH_MIN = 81;
+  var RING_SIZE = 100;
+  var RING_STROKE = 10;
+  var RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
+  var RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+  var RING_CENTER = RING_SIZE / 2;
+
+  var GRADIENTS = {
+    low: { from: '#93003F', to: '#EF4444' },
+    mid: { from: '#D97706', to: '#FFCB00' },
+    high: { from: '#0A875A', to: '#10B981' }
+  };
+
+  var STAGE_ORDER = ['reach', 'identify', 'act', 'commerce'];
+  var STAGE_LABELS = {
+    reach: 'Find',
+    identify: 'Read',
+    act: 'Act',
+    commerce: 'Commerce'
+  };
+  var STAGE_QUESTIONS = {
+    reach: 'Can agents get to your site?',
+    identify: 'Can agents understand what you offer?',
+    act: 'Can agents take action on your site?',
+    commerce: 'Can agents browse and buy?'
+  };
+  var LAYER_TO_STAGE = {
+    discovery: 'reach',
+    accessibility: 'identify',
+    usability: 'act',
+    payments: 'commerce'
+  };
+  var TASK_TO_STAGE = {
+    find: 'reach',
+    read: 'identify',
+    act: 'act',
+    commerce: 'commerce'
+  };
+
+  var state = {
+    report: null,
+    retryAt: null,
+    filter: 'all',
+    initialized: false
+  };
+
+  function getScoreTier(score) {
+    if (typeof score !== 'number') return 'neutral';
+    if (score <= LOW_MAX) return 'low';
+    if (score < HIGH_MIN) return 'mid';
+    return 'high';
+  }
+
+  function getHealthLabel(tier) {
+    if (tier === 'high') return 'Strong';
+    if (tier === 'mid') return 'Getting there';
+    if (tier === 'low') return 'Needs work';
+    return 'Pending';
+  }
+
+  function getScoreCopy(score) {
+    if (typeof score !== 'number') {
+      return {
+        heading: 'No scan report yet',
+        description: 'Run the Agent Ready scan to see how well AI agents can find, read, and act on your site.'
+      };
+    }
+    if (score <= 39) {
+      return {
+        heading: 'Where you stand',
+        description: 'Some of what agents need is in place, but key gaps still prevent them from reading your content or taking action.'
+      };
+    }
+    if (score <= 69) {
+      return {
+        heading: 'Getting there',
+        description: 'Agents can use parts of your site, but several gaps still keep them from acting for your visitors.'
+      };
+    }
+    if (score <= 89) {
+      return {
+        heading: 'In good shape',
+        description: 'Most of what agents need is in place. A few gaps still stop them from using everything your site offers.'
+      };
+    }
+    return {
+      heading: 'Leading the way',
+      description: 'Agents can find, understand, and act on your site. Only small gaps remain.'
+    };
+  }
+
+  function getCheckStage(check) {
+    var task = typeof check.task === 'string' ? check.task.toLowerCase() : '';
+    var layer = typeof check.layer === 'string' ? check.layer.toLowerCase() : '';
+    return TASK_TO_STAGE[task] || LAYER_TO_STAGE[layer] || 'reach';
+  }
+
+  function normalizeStatus(status) {
+    var s = typeof status === 'string' ? status.toLowerCase() : '';
+    if (s === 'pass') return 'pass';
+    if (s === 'partial') return 'partial';
+    if (s === 'fail') return 'fail';
+    return 'neutral';
+  }
+
+  function formatTimestamp(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return 'Checked ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) +
+      ' at ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function extractDomain(url) {
+    if (!url) return '';
+    try {
+      return new URL(url).hostname;
+    } catch (e) {
+      return String(url);
+    }
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) {
+        if (key === 'className') {
+          node.className = attrs[key];
+        } else if (key === 'text') {
+          node.textContent = attrs[key];
+        } else if (key.indexOf('on') === 0 && typeof attrs[key] === 'function') {
+          node.addEventListener(key.slice(2).toLowerCase(), attrs[key]);
+        } else {
+          node.setAttribute(key, attrs[key]);
+        }
+      });
+    }
+    if (children) {
+      children.forEach(function (child) {
+        if (child) node.appendChild(child);
+      });
+    }
+    return node;
+  }
+
+  function buildScoreRing(score) {
+    var normalized = typeof score === 'number' ? Math.round(Math.min(Math.max(score, 0), SCORE_MAX)) : null;
+    var tier = getScoreTier(normalized);
+    var grad = GRADIENTS[tier] || GRADIENTS.mid;
+    var offset = normalized === null ? RING_CIRCUMFERENCE : RING_CIRCUMFERENCE * (1 - normalized / SCORE_MAX);
+
+    var wrap = el('div', { className: 'ring-wrap', role: 'img', 'aria-label': normalized !== null ? 'Agent readiness score ' + normalized + ' out of 100' : 'Score unavailable' });
+    wrap.innerHTML =
+      '<svg width="100" height="100" viewBox="0 0 100 100" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="e-score-grad" gradientUnits="userSpaceOnUse" gradientTransform="rotate(90 50 50)" x1="-28" y1="-35.5" x2="95.5" y2="56">' +
+            '<stop offset="0%" stop-color="' + grad.from + '" />' +
+            '<stop offset="100%" stop-color="' + grad.to + '" />' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<circle cx="50" cy="50" r="' + RING_RADIUS + '" fill="none" stroke="#edeef2" stroke-width="' + RING_STROKE + '" />' +
+        '<circle cx="50" cy="50" r="' + RING_RADIUS + '" fill="none" stroke="url(#e-score-grad)" stroke-width="' + RING_STROKE + '" stroke-linecap="round" stroke-dasharray="' + RING_CIRCUMFERENCE + '" stroke-dashoffset="' + offset + '" transform="rotate(-90 50 50)" />' +
+      '</svg>';
+
+    var center = el('div', { className: 'ring-center' }, [
+      el('span', { className: 'ring-value', text: normalized !== null ? String(normalized) : '--' }),
+      normalized !== null ? el('span', { className: 'ring-max', text: '/ 100' }) : null
+    ]);
+    wrap.appendChild(center);
+    return wrap;
+  }
+
+  function buildBrandMark() {
+    var span = el('span', { className: 'brand-mark', 'aria-hidden': 'true' });
+    span.innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">' +
+        '<path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>' +
+      '</svg>';
+    return span;
+  }
+
+  function computeStages(checks) {
+    return STAGE_ORDER.map(function (stageId) {
+      var stageChecks = checks.filter(function (c) {
+        return getCheckStage(c) === stageId && c.status !== 'na' && c.scorable !== false;
+      });
+      var passed = stageChecks.filter(function (c) {
+        return normalizeStatus(c.status) === 'pass';
+      }).length;
+      return {
+        id: stageId,
+        label: STAGE_LABELS[stageId],
+        question: STAGE_QUESTIONS[stageId],
+        earned: passed,
+        total: stageChecks.length
+      };
+    }).filter(function (stage) {
+      return stage.id !== 'commerce' || stage.total > 0;
+    });
+  }
+
+  function render() {
+    var root = document.getElementById('root');
+    root.innerHTML = '';
+
+    var card = el('div', { className: 'card' });
+    var report = state.report;
+    var score = report && typeof report.score === 'number' ? Math.round(report.score) : null;
+    var tier = getScoreTier(score);
+
+    var topbar = el('div', { className: 'topbar' }, [
+      el('div', { className: 'brand' }, [
+        buildBrandMark(),
+        el('span', { text: 'Elementor Agent Ready' })
+      ]),
+      el('span', { className: 'tier-badge ' + tier }, [
+        el('span', { className: 'tier-dot' }),
+        el('span', { text: score !== null ? getHealthLabel(tier) : (state.initialized ? 'Waiting for scan' : 'Loading') })
+      ])
+    ]);
+    card.appendChild(topbar);
+
+    if (!report) {
+      card.appendChild(el('div', { className: 'empty-state' }, [
+        el('div', { className: 'empty-title', text: state.initialized ? 'No Agent Ready scan report yet' : 'Loading Agent Ready report…' }),
+        el('div', { className: 'empty-desc', text: state.initialized ? 'Run elementor/agent-ready-scan with action "run" to scan your site and view the readiness breakdown.' : 'Waiting for scan results from Elementor.' })
+      ]));
+      root.appendChild(card);
+      notifySize();
+      return;
+    }
+
+    var copy = getScoreCopy(score);
+    var domain = extractDomain(report.url);
+    var checkedLabel = formatTimestamp(report.scannedAt);
+    var metaItems = [];
+    if (domain) metaItems.push(el('span', { text: domain }));
+    if (domain && checkedLabel) metaItems.push(el('span', { className: 'meta-sep', text: '·' }));
+    if (checkedLabel) metaItems.push(el('span', { text: checkedLabel }));
+
+    var summary = el('div', { className: 'summary' }, [
+      buildScoreRing(score),
+      el('div', { className: 'summary-copy' }, [
+        el('div', { className: 'summary-heading', text: copy.heading }),
+        el('div', { className: 'summary-desc', text: copy.description }),
+        metaItems.length ? el('div', { className: 'summary-meta' }, metaItems) : null
+      ])
+    ]);
+    card.appendChild(summary);
+
+    var checks = Array.isArray(report.checks) ? report.checks : [];
+    var stages = computeStages(checks);
+
+    if (stages.length > 0) {
+      var stagesGrid = el('div', { className: 'stages-grid' }, stages.map(function (stage) {
+        var pct = stage.total > 0 ? Math.round((stage.earned / stage.total) * 100) : 0;
+        var stageTier = stage.total > 0 ? getScoreTier(pct) : 'neutral';
+        return el('div', { className: 'stage-card' }, [
+          el('div', { className: 'stage-head' }, [
+            el('span', { className: 'stage-label', text: stage.label }),
+            el('span', { className: 'stage-count', text: stage.earned + ' / ' + stage.total })
+          ]),
+          el('div', { className: 'stage-track' }, [
+            el('div', { className: 'stage-fill ' + stageTier, style: 'width:' + pct + '%' })
+          ]),
+          el('div', { className: 'stage-foot' }, [
+            el('span', { className: 'stage-health ' + stageTier, text: getHealthLabel(stageTier) })
+          ]),
+          el('div', { className: 'stage-question', text: stage.question })
+        ]);
+      }));
+
+      card.appendChild(el('div', { className: 'section' }, [
+        el('div', { className: 'section-header' }, [
+          el('div', { className: 'section-title', text: 'Readiness Breakdown' })
+        ]),
+        stagesGrid
+      ]));
+    }
+
+    var visibleChecks = checks.filter(function (c) {
+      return c.status !== 'na';
+    });
+    var failingCount = visibleChecks.filter(function (c) {
+      var st = normalizeStatus(c.status);
+      return st === 'fail' || st === 'partial';
+    }).length;
+    var passingCount = visibleChecks.filter(function (c) {
+      return normalizeStatus(c.status) === 'pass';
+    }).length;
+
+    var filteredChecks = visibleChecks.filter(function (c) {
+      var st = normalizeStatus(c.status);
+      if (state.filter === 'fix') return st === 'fail' || st === 'partial';
+      if (state.filter === 'pass') return st === 'pass';
+      return true;
+    });
+
+    var tabs = el('div', { className: 'filter-tabs', role: 'tablist' }, [
+      el('button', {
+        type: 'button',
+        className: 'filter-tab' + (state.filter === 'all' ? ' active' : ''),
+        text: 'All (' + visibleChecks.length + ')',
+        onClick: function () { state.filter = 'all'; render(); }
+      }),
+      el('button', {
+        type: 'button',
+        className: 'filter-tab' + (state.filter === 'fix' ? ' active' : ''),
+        text: 'Needs fix (' + failingCount + ')',
+        onClick: function () { state.filter = 'fix'; render(); }
+      }),
+      el('button', {
+        type: 'button',
+        className: 'filter-tab' + (state.filter === 'pass' ? ' active' : ''),
+        text: 'Passing (' + passingCount + ')',
+        onClick: function () { state.filter = 'pass'; render(); }
+      })
+    ]);
+
+    var checksGrid = el('div', { className: 'checks-grid' }, filteredChecks.map(function (check) {
+      var st = normalizeStatus(check.status);
+      var icon = st === 'pass' ? '✓' : (st === 'partial' ? '!' : (st === 'fail' ? '✕' : '•'));
+      var tierText = typeof check.tier === 'string' && check.tier ? check.tier : '';
+      var detail = (st !== 'pass' && (check.fixDetails || check.message)) ? (check.fixDetails || check.message) : '';
+
+      return el('div', { className: 'check-pill ' + st }, [
+        el('div', { className: 'check-top' }, [
+          el('span', { className: 'check-icon', text: icon }),
+          el('span', { className: 'check-label', text: check.label || check.id || 'Check' }),
+          tierText ? el('span', { className: 'check-tier', text: tierText }) : null
+        ]),
+        detail ? el('div', { className: 'check-detail', text: detail }) : null
+      ]);
+    }));
+
+    card.appendChild(el('div', { className: 'section' }, [
+      el('div', { className: 'section-header' }, [
+        el('div', { className: 'section-title', text: 'Checks' }),
+        tabs
+      ]),
+      checksGrid
+    ]));
+
+    root.appendChild(card);
+    notifySize();
+  }
+
+  function applyPayload(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    if (payload.report !== undefined) {
+      state.report = payload.report;
+      state.retryAt = payload.retryAt || null;
+    } else if (typeof payload.score === 'number' || Array.isArray(payload.checks)) {
+      state.report = payload;
+    }
+    state.initialized = true;
+    render();
+  }
+
+  function parseToolResult(params) {
+    if (!params || typeof params !== 'object') return;
+    if (params.structuredContent && typeof params.structuredContent === 'object') {
+      applyPayload(params.structuredContent);
+      return;
+    }
+    if (Array.isArray(params.content)) {
+      for (var i = 0; i < params.content.length; i++) {
+        var item = params.content[i];
+        if (item && item.type === 'text' && typeof item.text === 'string') {
+          try {
+            applyPayload(JSON.parse(item.text));
+            return;
+          } catch (e) {
+            // Ignore non-JSON text blocks.
+          }
+        }
+      }
+    }
+  }
+
+  function postRpc(message) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(message, '*');
+    }
+  }
+
+  function notifySize() {
+    var height = document.documentElement.scrollHeight;
+    var width = document.documentElement.scrollWidth;
+    postRpc({
+      jsonrpc: '2.0',
+      method: 'ui/notifications/size-changed',
+      params: { width: width, height: height }
+    });
+  }
+
+  var initRequestId = 'e-init-1';
+
+  window.addEventListener('message', function (event) {
+    var msg = event.data;
+    if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0') return;
+
+    if (msg.id === initRequestId && msg.result) {
+      state.initialized = true;
+      postRpc({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} });
+      render();
+      return;
+    }
+
+    if (msg.method === 'ui/notifications/tool-result') {
+      parseToolResult(msg.params);
+    }
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifySize).observe(document.documentElement);
+  }
+
+  if (window.__ELEMENTOR_PREVIEW_DATA__) {
+    applyPayload(window.__ELEMENTOR_PREVIEW_DATA__);
+  } else {
+    render();
+    postRpc({
+      jsonrpc: '2.0',
+      id: initRequestId,
+      method: 'ui/initialize',
+      params: {
+        protocolVersion: '2026-01-26',
+        appInfo: { name: 'elementor-agent-ready-scan', version: '1.0.0' },
+        appCapabilities: {}
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
