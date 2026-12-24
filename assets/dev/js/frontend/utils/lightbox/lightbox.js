@@ -198,7 +198,7 @@ module.exports = elementorModules.ViewModule.extend( {
 				self.setHTMLContent( options.html );
 		}
 
-		this.setAccessibleName( options.title || this.getInitialSlideTitle( options ) );
+		this.setAccessibleName( this.normalizeAccessibleName( options.title ) || this.getInitialSlideTitle( options ) );
 
 		modal.show();
 	},
@@ -212,7 +212,7 @@ module.exports = elementorModules.ViewModule.extend( {
 
 		const initialSlide = options.slideshow?.swiper?.initialSlide || 0;
 
-		return slides[ initialSlide ]?.title || '';
+		return slides[ initialSlide ]?.title ?? '';
 	},
 
 	setAccessibleName( title ) {
@@ -751,7 +751,7 @@ module.exports = elementorModules.ViewModule.extend( {
 
 			const $slide = $( '<div>', { class: slideClass } );
 
-			if ( slide.title ) {
+			if ( '' !== this.normalizeAccessibleName( slide.title ) ) {
 				$slide.attr( 'data-title', slide.title );
 			}
 

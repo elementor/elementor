@@ -291,4 +291,18 @@ describe( 'Lightbox dialog accessibility', () => {
 		expect( event.preventDefault ).toHaveBeenCalled();
 		expect( lastButton.trigger ).toHaveBeenCalledWith( 'focus' );
 	} );
+
+	it( 'should preserve numeric 0 as the dialog name on open', () => {
+		// Act
+		lightbox.showModal( {
+			type: 'slideshow',
+			slideshow: {
+				slides: [ { title: 0 } ],
+				swiper: { initialSlide: 0 },
+			},
+		} );
+
+		// Assert
+		expect( widget.attr( 'aria-label' ) ).toBe( '0' );
+	} );
 } );
