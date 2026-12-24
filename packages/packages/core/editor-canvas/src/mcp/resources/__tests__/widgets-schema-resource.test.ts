@@ -1,4 +1,9 @@
+import { getWidgetsCache } from '@elementor/editor-elements';
 import { httpService } from '@elementor/http-client';
+
+jest.mock( '@elementor/editor-elements', () => ( {
+	getWidgetsCache: jest.fn(),
+} ) );
 
 jest.mock( '@elementor/http-client', () => ( {
 	httpService: jest.fn(),
@@ -38,6 +43,7 @@ const captureHandlers = () => {
 describe( 'widgets-schema-resource', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		jest.mocked( getWidgetsCache ).mockReturnValue( {} as never );
 	} );
 
 	it( 'lists widget types fetched from the server via list-widget-schemas with summary=true', async () => {
@@ -116,6 +122,81 @@ describe( 'widgets-schema-resource', () => {
 		// Act & Assert
 		await expect( readHandler( uri, { widgetType: 'e-missing' } ) ).rejects.toThrow(
 			'Unknown widget type: e-missing.'
+		);
+	} );
+
+	it( 'returns the V3 controls schema directly without calling the proxy for V3 widgets', async () => {
+		// Arrange
+		const post = jest.fn();
+		mockedHttpService.mockReturnValue( { post } as never );
+		jest.mocked( getWidgetsCache ).mockReturnValue( {
+			heading: {
+				controls: {
+					title: { type: 'text', label: 'Title' },
+					section_style: { type: 'section' },
+					title_tablet: { type: 'text', responsive: true },
+				},
+			},
+		} as never );
+		const { readHandler } = captureHandlers();
+		const uri = new URL( 'elementor://widgets/schema/heading' );
+
+		// Act
+		const result = await readHandler( uri, { widgetType: 'heading' } );
+
+		// Assert
+		expect( post ).not.toHaveBeenCalled();
+		const schema = JSON.parse( result.contents[ 0 ].text );
+		expect( schema.version ).toBe( 'v3' );
+		expect( schema.properties.title ).toMatchObject( { type: 'text', responsive: true } );
+		expect( schema.properties.section_style ).toBeUndefined();
+		expect( schema.properties.title_tablet ).toBeUndefined();
+	} );
+
+	it( 'does not fall back to V3 schema for atomic widgets when the proxy returns no schema', async () => {
+		// Arrange
+		const post = jest.fn().mockResolvedValue( {
+			data: {
+				data: {
+					schemas: {},
+					errors: {
+						'e-heading': { code: 'elementor_not_found', message: 'Schema missing for e-heading.' },
+					},
+				},
+			},
+		} );
+		mockedHttpService.mockReturnValue( { post } as never );
+		jest.mocked( getWidgetsCache ).mockReturnValue( {
+			'e-heading': {
+				atomic_props_schema: { title: { kind: 'plain' } },
+				controls: { title: { type: 'text', label: 'Title' } },
+			},
+		} as never );
+		const { readHandler } = captureHandlers();
+		const uri = new URL( 'elementor://widgets/schema/e-heading' );
+
+		// Act & Assert
+		await expect( readHandler( uri, { widgetType: 'e-heading' } ) ).rejects.toThrow(
+			'Schema missing for e-heading.'
+		);
+	} );
+
+	it( 'propagates proxy network errors for atomic widgets', async () => {
+		// Arrange
+		const post = jest.fn().mockRejectedValue( new Error( 'Request failed with status 500' ) );
+		mockedHttpService.mockReturnValue( { post } as never );
+		jest.mocked( getWidgetsCache ).mockReturnValue( {
+			'e-heading': {
+				atomic_props_schema: { title: { kind: 'plain' } },
+				controls: { title: { type: 'text', label: 'Title' } },
+			},
+		} as never );
+		const { readHandler } = captureHandlers();
+		const uri = new URL( 'elementor://widgets/schema/e-heading' );
+
+		// Act & Assert
+		await expect( readHandler( uri, { widgetType: 'e-heading' } ) ).rejects.toThrow(
+			'Request failed with status 500'
 		);
 	} );
 
