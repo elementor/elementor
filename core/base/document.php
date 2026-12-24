@@ -86,6 +86,13 @@ abstract class Document extends Controls_Stack {
 
 	private $suspended_core_revision_hooks = [];
 
+	/**
+	 * Decoded JSON meta, keyed by meta key, with the raw string it came from.
+	 *
+	 * @var array
+	 */
+	private $json_meta_cache = [];
+
 	private static $properties = [];
 
 	/**
@@ -1074,7 +1081,25 @@ abstract class Document extends Controls_Stack {
 		$meta = get_post_meta( $this->post->ID, $key, true );
 
 		if ( is_string( $meta ) && ! empty( $meta ) ) {
+			// Reuse the decoded value while the raw meta string is unchanged. Any write
+			// changes the string, so the cache invalidates itself.
+			if ( isset( $this->json_meta_cache[ $key ] ) && $this->json_meta_cache[ $key ]['raw'] === $meta ) {
+				return $this->json_meta_cache[ $key ]['decoded'];
+			}
+
+			$raw = $meta;
 			$meta = json_decode( $meta, true );
+
+			if ( empty( $meta ) ) {
+				$meta = [];
+			}
+
+			$this->json_meta_cache[ $key ] = [
+				'raw' => $raw,
+				'decoded' => $meta,
+			];
+
+			return $meta;
 		}
 
 		if ( empty( $meta ) ) {
@@ -1409,6 +1434,25 @@ abstract class Document extends Controls_Stack {
 	 *
 	 * @param array $elements
 	 */
+	/**
+	 * Whether to render the document to plain text and store it in `post_content`.
+	 *
+	 * The plain text is a second full render of the page plus a `wp_update_post()`.
+	 * Autosaves skip it: the plain text is only needed for the published content
+	 * (search, feeds, plugin deactivation), and autosaves run on a timer.
+	 *
+	 * @return bool
+	 */
+	protected function should_save_plain_text() {
+		/**
+		 * Filters whether to save the plain text version of the document.
+		 *
+		 * @param bool     $should_save Whether to save. Default is false for autosaves, true otherwise.
+		 * @param Document $document    The document instance.
+		 */
+		return (bool) apply_filters( 'elementor/document/save_plain_text', ! $this->is_autosave(), $this );
+	}
+
 	protected function save_elements( $elements ) {
 		$editor_data = $this->get_elements_raw_data( $elements );
 
@@ -1430,7 +1474,9 @@ abstract class Document extends Controls_Stack {
 		 */
 		do_action( 'elementor/db/before_save', $this->post->post_status, $is_meta_updated );
 
-		Plugin::$instance->db->save_plain_text( $this->post->ID );
+		if ( $this->should_save_plain_text() ) {
+			Plugin::$instance->db->save_plain_text( $this->post->ID );
+		}
 
 		$elements_iteration_actions = $this->get_elements_iteration_actions();
 
