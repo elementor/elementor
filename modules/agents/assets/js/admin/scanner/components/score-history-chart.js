@@ -186,6 +186,7 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 		? { right: chartWidth - point.x + tooltipGap }
 		: { left: point.x + tooltipGap };
 	const singleScan = ! hasMultipleScans && point.scans[ 0 ];
+	const arrowTipOffset = tooltipArrowMarginTop + ( tooltipArrowHeight / 2 );
 
 	useLayoutEffect( () => {
 		setShowAllScans( false );
@@ -201,7 +202,7 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 	return (
 		<Box
 			position="absolute"
-			top={ point.y }
+			top={ point.y - arrowTipOffset }
 			display="flex"
 			flexDirection={ isFlipped ? 'row-reverse' : 'row' }
 			alignItems="flex-start"
@@ -209,7 +210,6 @@ const ScoreHistoryTooltip = ( { point, chartWidth } ) => {
 			zIndex={ 2 }
 			sx={ {
 				...horizontalPosition,
-				transform: 'translateY(-50%)',
 				filter: SCANNER_COLORS.scoreHistoryTooltipShadow,
 				pointerEvents: 'none',
 			} }
