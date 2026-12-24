@@ -18,4 +18,5 @@ missing and the PR is **opened** or marked **ready for review**.
 
 - Leave `## Visual proof` out of the PR body unless a human already put it there
 - Do not ask the user to fill it in
-- Capture (`visual-proof-shots`) tries to follow CI-written **Steps** via storyboard actor; when that produces no screenshots, it falls back to generic Admin → Pages → Edit with Elementor walk
+- Capture (`visual-proof-shots`) drives a live Playwright MCP browser on a ddev WordPress site to follow CI-written **Steps**, produces an inline GIF and PNGs, and verifies them against **Pass** / **Fail**
+- Opt out with `#skip_proof` under `## Visual proof` when the change cannot be shown on the ddev WordPress site

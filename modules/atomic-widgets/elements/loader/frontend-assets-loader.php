@@ -24,7 +24,7 @@ class Frontend_Assets_Loader {
 
 	private function register_package_scripts() {
 		$assets_url = ELEMENTOR_ASSETS_URL;
-		$min_suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix( true );
 
 		wp_register_script(
 			self::ALPINEJS_HANDLE,

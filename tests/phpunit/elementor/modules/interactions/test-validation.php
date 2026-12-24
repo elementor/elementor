@@ -3,8 +3,10 @@
 use ElementorEditorTesting\Elementor_Test_Base;
 
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Source_Store;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Props\Code_Effect_Options_Prop_Type;
+use Elementor\Modules\Interactions\Props\Code_Ref_Prop_Type;
 use Elementor\Modules\Interactions\Validation;
 
 require_once __DIR__ . '/utils.php';
@@ -675,6 +677,49 @@ class Test_Validation extends Elementor_Test_Base {
 		$this->assertSame( $stored_effect, $saved['items'][0]['value']['animation']['value']['code_effect'] );
 	}
 
+	public function test_sanitize__keeps_a_stored_code_ref_when_an_editor_save_sends_the_same_code_inline() {
+		// Arrange.
+		$code = '({ element }) => { element.dataset.ran = "1"; }';
+		$ref_option = $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( $code ) ) ] );
+		$inline_option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $code ] ] );
+		$stored_effect = $this->create_code_effect( [ $ref_option ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $inline_option ] ) ], 'temp-1' );
+		$validation = new Validation( [ '1' => $this->code_item( [ 'code_effect' => $stored_effect ] ) ] );
+
+		// Act.
+		$result = $validation->sanitize( $document );
+
+		// Assert.
+		$saved = json_decode( $result['elements'][0]['interactions'], true );
+		$this->assertSame( $stored_effect, $saved['items'][0]['value']['animation']['value']['code_effect'] );
+	}
+
+	public function test_sanitize__removes_a_code_ref_to_unknown_code_while_authoring() {
+		// Arrange.
+		$unknown_ref = Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( 'never stored' ) );
+		$option = $this->create_code_effect_option( [ 'code' => $unknown_ref ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $option ] ) ] );
+
+		// Act.
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__keeps_a_code_ref_to_stored_code_while_authoring() {
+		// Arrange.
+		$hash = Code_Effect_Source_Store::put( '({ element }) => { element.dataset.ran = "stored"; }' );
+		$option = $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( $hash ) ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $option ] ) ] );
+
+		// Act.
+		$result = Code_Effect_Authoring::run( fn() => $this->validation()->sanitize( $document ) );
+
+		// Assert.
+		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
+	}
+
 	public function test_sanitize__restores_the_stored_param_definition_when_an_editor_save_changes_it() {
 		// Arrange.
 		$stored_effect = $this->create_code_effect();
@@ -995,5 +1040,17 @@ class Test_Validation extends Elementor_Test_Base {
 		if ( is_multisite() ) {
 			grant_super_admin( get_current_user_id() );
 		}
+	}
+
+	public function test_is_valid_interaction_item__does_not_fail_on_a_config_without_a_value() {
+		// Arrange.
+		$item = $this->create_prop_type_interaction();
+		$item['value']['animation']['value']['config'] = [ '$$type' => 'animation-config' ];
+
+		// Act.
+		$is_valid = $this->validation()->is_valid_interaction_item( $item );
+
+		// Assert.
+		$this->assertTrue( $is_valid );
 	}
 }
