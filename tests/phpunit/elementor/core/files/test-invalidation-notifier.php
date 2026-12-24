@@ -170,43 +170,50 @@ class Test_Invalidation_Notifier extends Elementor_Test_Base {
 		// Arrange.
 		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
 		$cache_validity = new Cache_Validity();
+		$post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
+		$preview_post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
 
 		// Act.
-		$cache_validity->invalidate( [ 'local', 12 ] );
-		$cache_validity->invalidate( [ 'local', 12 ] );
-		$cache_validity->invalidate( [ 'local', 13, 'preview' ] );
+		$cache_validity->invalidate( [ 'local', $post_id ] );
+		$cache_validity->invalidate( [ 'local', $post_id ] );
+		$cache_validity->invalidate( [ 'local', $preview_post_id, 'preview' ] );
 
 		// Assert.
-		$this->assertSame( [ [ 12, 'local_styles' ] ], $this->events );
+		$this->assertSame( [ [ $post_id, 'local_styles' ] ], $this->events );
 	}
 
 	public function test_cache_validity_invalidate__global_styles_fire_expected_hooks() {
 		// Arrange.
 		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
 		$cache_validity = new Cache_Validity();
+		$global_post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
+		$preview_post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
+		$component_post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
+		$template_post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
+		$popup_post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
 
 		// Act.
 		$cache_validity->invalidate( [ 'global' ] );
-		$cache_validity->invalidate( [ 'global', 5 ] );
-		$cache_validity->invalidate( [ 'global', 6, 'preview' ] );
+		$cache_validity->invalidate( [ 'global', $global_post_id ] );
+		$cache_validity->invalidate( [ 'global', $preview_post_id, 'preview' ] );
 		$cache_validity->invalidate( [ 'base' ] );
 		$cache_validity->invalidate( [ 'default' ] );
 		$cache_validity->invalidate( [ 'widget', 'acme/badge' ] );
-		$cache_validity->invalidate( [ 'component-styles-related-posts', 9 ] );
-		$cache_validity->invalidate( [ 'template-styles-related-posts', 14 ] );
-		$cache_validity->invalidate( [ 'popup-trigger-styles-related-posts', 15 ] );
+		$cache_validity->invalidate( [ 'component-styles-related-posts', $component_post_id ] );
+		$cache_validity->invalidate( [ 'template-styles-related-posts', $template_post_id ] );
+		$cache_validity->invalidate( [ 'popup-trigger-styles-related-posts', $popup_post_id ] );
 
 		// Assert.
 		$this->assertSame(
 			[
 				[ null, 'global_classes' ],
-				[ 5, 'global_classes' ],
+				[ $global_post_id, 'global_classes' ],
 				[ null, 'base_styles' ],
 				[ null, 'default_styles' ],
 				[ null, 'widget_styles' ],
-				[ 9, 'component_styles' ],
-				[ 14, 'template_styles' ],
-				[ 15, 'popup_trigger_styles' ],
+				[ $component_post_id, 'component_styles' ],
+				[ $template_post_id, 'template_styles' ],
+				[ $popup_post_id, 'popup_trigger_styles' ],
 			],
 			$this->events
 		);

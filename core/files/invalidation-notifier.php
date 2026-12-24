@@ -37,14 +37,14 @@ class Invalidation_Notifier {
 
 		$post_css->invalidate();
 
-		if ( wp_is_post_autosave( $post_id ) || 'publish' !== get_post_status( $post_id ) ) {
-			return;
-		}
-
 		self::document( $post_id, $reason );
 	}
 
 	public static function document( int $post_id, string $reason ): void {
+		if ( wp_is_post_autosave( $post_id ) || 'publish' !== get_post_status( $post_id ) ) {
+			return;
+		}
+
 		self::fire( $post_id, $reason );
 	}
 
