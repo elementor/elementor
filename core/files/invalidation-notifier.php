@@ -9,8 +9,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Invalidation_Notifier {
 
+	private static bool $suppressed = false;
+
 	public static function is_active(): bool {
 		return Base::is_optimized_css_files_active();
+	}
+
+	public static function suppress( callable $callback ): void {
+		$was_suppressed = self::$suppressed;
+		self::$suppressed = true;
+
+		try {
+			$callback();
+		} finally {
+			self::$suppressed = $was_suppressed;
+		}
 	}
 
 	public static function invalidate_document_css( int $post_id, string $reason ): void {
@@ -24,6 +37,10 @@ class Invalidation_Notifier {
 
 		$post_css->invalidate();
 
+		if ( wp_is_post_autosave( $post_id ) || 'publish' !== get_post_status( $post_id ) ) {
+			return;
+		}
+
 		self::document( $post_id, $reason );
 	}
 
@@ -36,7 +53,7 @@ class Invalidation_Notifier {
 	}
 
 	private static function fire( ?int $post_id, string $reason ): void {
-		if ( ! self::is_active() ) {
+		if ( self::$suppressed || ! self::is_active() ) {
 			return;
 		}
 
@@ -51,7 +68,7 @@ class Invalidation_Notifier {
 		 *
 		 * @param int|null $post_id The ID of the document whose CSS was invalidated, or null when the
 		 *                          invalidation is not tied to a single existing document (site-wide
-		 *                          events, drafts, deleted entries).
+		 *                          events, deleted entries).
 		 * @param string   $reason  Why the CSS was invalidated, e.g. `document_saved`, `clear_cache`.
 		 */
 		do_action( 'elementor/core/files/css_invalidated', $post_id, $reason );

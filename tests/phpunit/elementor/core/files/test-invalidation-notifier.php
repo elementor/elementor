@@ -137,7 +137,33 @@ class Test_Invalidation_Notifier extends Elementor_Test_Base {
 		$manager->clear_cache();
 
 		// Assert.
-		$this->assertSame( 1, count( array_keys( $this->events, [ null, 'clear_cache' ], true ) ) );
+		$this->assertSame( [ [ null, 'clear_cache' ] ], $this->events );
+	}
+
+	public function test_draft_save__does_not_fire_hook() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		$document = $this->factory()->documents->create_and_get( [ 'post_status' => 'draft' ] );
+
+		// Act.
+		$document->save( [ 'settings' => [ 'post_title' => 'draft-title' ] ] );
+
+		// Assert.
+		$this->assertSame( [], $this->events );
+	}
+
+	public function test_autosave__does_not_fire_hook() {
+		// Arrange.
+		$this->set_experiment_state( Experiments_Manager::STATE_ACTIVE );
+		$document = $this->factory()->documents->create_and_get();
+		$autosave = $document->get_autosave( 0, true );
+		$this->events = [];
+
+		// Act.
+		$autosave->save( [ 'settings' => [ 'post_title' => 'autosave-title' ] ] );
+
+		// Assert.
+		$this->assertSame( [], $this->events );
 	}
 
 	public function test_cache_validity_invalidate__local_styles_fire_hook_once() {
@@ -167,6 +193,8 @@ class Test_Invalidation_Notifier extends Elementor_Test_Base {
 		$cache_validity->invalidate( [ 'default' ] );
 		$cache_validity->invalidate( [ 'widget', 'acme/badge' ] );
 		$cache_validity->invalidate( [ 'component-styles-related-posts', 9 ] );
+		$cache_validity->invalidate( [ 'template-styles-related-posts', 14 ] );
+		$cache_validity->invalidate( [ 'popup-trigger-styles-related-posts', 15 ] );
 
 		// Assert.
 		$this->assertSame(
@@ -177,6 +205,8 @@ class Test_Invalidation_Notifier extends Elementor_Test_Base {
 				[ null, 'default_styles' ],
 				[ null, 'widget_styles' ],
 				[ 9, 'component_styles' ],
+				[ 14, 'template_styles' ],
+				[ 15, 'popup_trigger_styles' ],
 			],
 			$this->events
 		);

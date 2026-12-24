@@ -16,9 +16,17 @@ class Cache_Validity_Notifier {
 		'default' => 'default_styles',
 		'widget' => 'widget_styles',
 		'component-styles-related-posts' => 'component_styles',
+		'template-styles-related-posts' => 'template_styles',
+		'popup-trigger-styles-related-posts' => 'popup_trigger_styles',
 	];
 
-	const POST_SCOPED_ROOTS = [ 'local', 'global', 'component-styles-related-posts' ];
+	const POST_SCOPED_ROOTS = [
+		'local',
+		'global',
+		'component-styles-related-posts',
+		'template-styles-related-posts',
+		'popup-trigger-styles-related-posts',
+	];
 
 	const MAX_FRONTEND_PATH_LENGTH = 2;
 

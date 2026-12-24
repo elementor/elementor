@@ -154,14 +154,16 @@ class Manager {
 
 		$this->reset_assets_data();
 
-		/**
-		 * Elementor clear files.
-		 *
-		 * Fires after Elementor clears files
-		 *
-		 * @since 2.1.0
-		 */
-		do_action( 'elementor/core/files/clear_cache' );
+		Invalidation_Notifier::suppress( function () {
+			/**
+			 * Elementor clear files.
+			 *
+			 * Fires after Elementor clears files
+			 *
+			 * @since 2.1.0
+			 */
+			do_action( 'elementor/core/files/clear_cache' );
+		} );
 
 		if ( $is_optimized_css_files_active ) {
 			Invalidation_Notifier::all( 'clear_cache' );
@@ -209,12 +211,30 @@ class Manager {
 			return;
 		}
 
+		$files_by_post_id = [];
+
 		foreach ( $file_paths as $file_path ) {
 			if ( ! is_file( $file_path ) ) {
 				continue;
 			}
 
-			if ( preg_match( '/^post-(\d+)(?:-preview)?\.css$/', basename( $file_path ), $matches ) && ! get_post( (int) $matches[1] ) ) {
+			if ( preg_match( '/^post-(\d+)(?:-preview)?\.css$/', basename( $file_path ), $matches ) ) {
+				$files_by_post_id[ (int) $matches[1] ][] = $file_path;
+			}
+		}
+
+		if ( empty( $files_by_post_id ) ) {
+			return;
+		}
+
+		_prime_post_caches( array_keys( $files_by_post_id ), false, false );
+
+		foreach ( $files_by_post_id as $post_id => $post_files ) {
+			if ( get_post( $post_id ) ) {
+				continue;
+			}
+
+			foreach ( $post_files as $file_path ) {
 				wp_delete_file( $file_path );
 			}
 		}
