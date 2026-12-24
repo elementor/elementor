@@ -1197,7 +1197,7 @@ class Test_Manage_Elements_Ability extends Elementor_Test_Base {
 			$interactions = json_decode( $interactions, true );
 		}
 		$items = is_array( $interactions ) ? ( $interactions['items'] ?? $interactions ) : $interactions;
-		$this->assertTrue( empty( $items ) );
+		$this->assertEmpty( $items );
 	}
 
 	public function test_execute__update_stores_decorative_editor_setting() {

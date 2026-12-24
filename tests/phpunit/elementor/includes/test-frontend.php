@@ -68,8 +68,8 @@ class Test_Frontend extends Elementor_Test_Base {
 		$result = $frontend->body_class( [] );
 
 		// Assert
-		$this->assertTrue( in_array( 'elementor-default', $result, true ) );
-		$this->assertTrue( in_array( 'elementor-page elementor-page-' . $document->get_id() , $result, true ) );
+		$this->assertContains( 'elementor-default', $result );
+		$this->assertContains( 'elementor-page elementor-page-' . $document->get_id(), $result );
 	}
 
 	public function test_body_classes__when_the_post_is_not_edit_with_elementor() {
@@ -87,8 +87,8 @@ class Test_Frontend extends Elementor_Test_Base {
 		$result = $frontend->body_class( [] );
 
 		// Assert
-		$this->assertTrue( in_array( 'elementor-default', $result, true ) );
-		$this->assertFalse( in_array( 'elementor-page elementor-page-' . $post->ID , $result, true ) );
+		$this->assertContains( 'elementor-default', $result );
+		$this->assertNotContains( 'elementor-page elementor-page-' . $post->ID, $result );
 	}
 
 	public function test_get_list_of_google_fonts_by_type() {

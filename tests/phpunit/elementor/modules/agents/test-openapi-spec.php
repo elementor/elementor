@@ -164,7 +164,7 @@ class Test_Openapi_Spec extends Elementor_Test_Base {
 			}
 		}
 
-		$this->assertSame( count( $operation_ids ), count( array_unique( $operation_ids ) ) );
+		$this->assertCount( count( $operation_ids ), array_unique( $operation_ids ) );
 	}
 
 	public function test_generates_spec_without_anyof_oneof_allof_nullable() {

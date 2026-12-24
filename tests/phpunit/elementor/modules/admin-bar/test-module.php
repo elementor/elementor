@@ -48,10 +48,10 @@ class Elementor_Test_Module extends Elementor_Test_Base {
 		$admin_bar_key = array_search( 'admin-bar', $queue );
 		$elementor_admin_bar_key = array_search( 'elementor-admin-bar', $queue );
 
-		$this->assertTrue( $admin_bar_key >= 0 );
-		$this->assertTrue( $elementor_admin_bar_key >= 0 );
+		$this->assertGreaterThanOrEqual( 0, $admin_bar_key );
+		$this->assertGreaterThanOrEqual( 0, $elementor_admin_bar_key );
 
-		$this->assertTrue( $admin_bar_key > $elementor_admin_bar_key );
+		$this->assertGreaterThan( $elementor_admin_bar_key, $admin_bar_key );
 	}
 
 	public function test_it_should_returns_a_valid_config() {
@@ -65,7 +65,7 @@ class Elementor_Test_Module extends Elementor_Test_Base {
 
 		$config = $this->module->get_settings();
 
-		$this->assertTrue( isset( $config['elementor_edit_page'] ) );
+		$this->assertArrayHasKey( 'elementor_edit_page', $config );
 
 		$editButtonConfig = $config['elementor_edit_page'];
 

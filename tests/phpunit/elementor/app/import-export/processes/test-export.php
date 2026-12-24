@@ -212,7 +212,7 @@ class Test_Export extends Elementor_Test_Base {
 
 		$extracted_zip_path = Plugin::$instance->uploads_manager->extract_and_validate_zip( $result['file_name'], [ 'json', 'xml' ] )['extraction_directory'];
 
-		$this->assertFalse( is_dir( $extracted_zip_path . 'templates' ) );
+		$this->assertDirectoryDoesNotExist( $extracted_zip_path . 'templates' );
 
 		// Cleanups
 		Plugin::$instance->uploads_manager->remove_file_or_dir( $extracted_zip_path );
@@ -363,7 +363,7 @@ class Test_Export extends Elementor_Test_Base {
 				$this->assertEquals( $expected_document->get_name(), $post_settings['doc_type'] );
 				$this->assertEquals( get_the_post_thumbnail_url($expected_post), $post_settings['thumbnail'] );
 				$this->assertEquals( get_permalink($expected_post), $post_settings['url'] );
-				$this->assertTrue( isset($post_settings['terms']) );
+				$this->assertArrayHasKey( 'terms', $post_settings );
 
 				// Unsetting the IDs since the export function change them.
 				$post_file = ImportExportUtils::read_json_file( $extracted_zip_path . 'content/' . $post_type_key . '/' . $post_id );

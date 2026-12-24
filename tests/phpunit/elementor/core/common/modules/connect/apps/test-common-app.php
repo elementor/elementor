@@ -230,7 +230,7 @@ class Test_Common_App extends Elementor_Test_Base {
 		$result = $this->app_stub->proxy_http_request( 'POST', 'test', [], [ 'return_type' => Base_App::HTTP_RETURN_TYPE_ARRAY ] );
 
 		// Assert
-		$this->assertTrue( is_array( $result ) );
+		$this->assertIsArray( $result );
 		$this->assertEqualSets( [ 'message' => 'as array' ], $result );
 	}
 

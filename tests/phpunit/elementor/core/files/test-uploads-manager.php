@@ -106,8 +106,8 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 		$registered_file_type_handlers = Plugin::$instance->uploads_manager->get_file_type_handlers();
 
 		foreach ( self::$file_types as $file_type ) {
-			$this->assertTrue( array_key_exists( $file_type, $registered_file_type_handlers ) );
-			$this->assertTrue( $registered_file_type_handlers[ $file_type ] instanceof File_Type_Base );
+			$this->assertArrayHasKey( $file_type, $registered_file_type_handlers );
+			$this->assertInstanceOf( File_Type_Base::class, $registered_file_type_handlers[ $file_type ] );
 		}
 	}
 
@@ -115,7 +115,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 		$file_type_handlers = Plugin::$instance->uploads_manager->get_file_type_handlers();
 
 		// Test that get_file_type_handlers() returns an array.
-		$this->assertTrue( is_array( $file_type_handlers ) );
+		$this->assertIsArray( $file_type_handlers );
 
 		$are_all_array_items_handlers = true;
 
@@ -133,7 +133,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 		// Test fetching a specific file type handler
 		$json_handler = Plugin::$instance->uploads_manager->get_file_type_handlers( 'json' );
 
-		$this->assertTrue( $json_handler instanceof Json );
+		$this->assertInstanceOf( Json::class, $json_handler );
 	}
 
 	public function test_extract_and_validate_zip() {
@@ -172,8 +172,8 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 		$this->assertTrue( $is_extract_successful );
 		$this->assertCount( 1, $result['files'] );
 		$this->assertEquals( $result['extraction_directory'] . self::$template_json_file_name, $result['files'][0] );
-		$this->assertTrue( file_exists( $result['extraction_directory'] . self::$template_json_file_name ) );
-		$this->assertFalse( file_exists( $result['extraction_directory'] . $invalid_file_basename ) );
+		$this->assertFileExists( $result['extraction_directory'] . self::$template_json_file_name );
+		$this->assertFileDoesNotExist( $result['extraction_directory'] . $invalid_file_basename );
 
 		// Cleanup.
 		Plugin::$instance->uploads_manager->remove_file_or_dir( $result['extraction_directory'] );
@@ -264,7 +264,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 
 		$validation_result = Plugin::$instance->uploads_manager->handle_elementor_wp_media_upload( $file );
 
-		$this->assertTrue( ! isset( $validation_result['error'] ) );
+		$this->assertFalse( isset( $validation_result['error'] ) );
 	}
 
 	public function test_handle_elementor_wp_media_upload_is_hooked_on_sideload() {
@@ -334,7 +334,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 	public function test_create_temp_file() {
 		$temp_file_path = Plugin::$instance->uploads_manager->create_temp_file( json_encode( self::$mock_template ), 'test.json' );
 
-		$this->assertTrue( file_exists( $temp_file_path ) );
+		$this->assertFileExists( $temp_file_path );
 
 		$temp_dir = dirname( $temp_file_path );
 
@@ -391,7 +391,7 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 	public function test_create_unique_dir() {
 		$unique_dir = Plugin::$instance->uploads_manager->create_unique_dir();
 
-		$this->assertTrue( is_dir( $unique_dir ) );
+		$this->assertDirectoryExists( $unique_dir );
 
 		// Delete temp directory.
 		rmdir( $unique_dir );
@@ -435,15 +435,15 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 		$temp_file = $temp_dir . self::$template_json_file_name;
 		file_put_contents( $temp_file, json_encode( self::$mock_template ) );
 
-		$this->assertTrue( file_exists( $temp_file ) );
+		$this->assertFileExists( $temp_file );
 
 		Plugin::$instance->uploads_manager->remove_file_or_dir( $temp_file );
 
-		$this->assertFalse( file_exists( $temp_file ) );
+		$this->assertFileDoesNotExist( $temp_file );
 
 		Plugin::$instance->uploads_manager->remove_file_or_dir( $temp_dir );
 
-		$this->assertFalse( is_dir( $temp_dir ) );
+		$this->assertDirectoryDoesNotExist( $temp_dir );
 	}
 
 	public function test_remove_file_or_dir_refuses_path_outside_elementor() {
@@ -455,8 +455,8 @@ class Test_Uploads_Manager extends Elementor_Test_Base {
 		Plugin::$instance->uploads_manager->remove_file_or_dir( $outside_file );
 		Plugin::$instance->uploads_manager->remove_file_or_dir( $outside_path );
 
-		$this->assertTrue( file_exists( $outside_file ) );
-		$this->assertTrue( is_dir( $outside_path ) );
+		$this->assertFileExists( $outside_file );
+		$this->assertDirectoryExists( $outside_path );
 
 		unlink( $outside_file );
 		rmdir( $outside_path );
