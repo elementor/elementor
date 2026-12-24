@@ -1,3 +1,4 @@
+import { EditorOneEventManager } from 'elementor-editor-utils/editor-one-events';
 import WpDashboardTracking, { NAV_AREAS } from '../wp-dashboard-tracking';
 import BaseTracking from './base-tracking';
 
@@ -86,7 +87,19 @@ class NavigationTracking extends BaseTracking {
 		const itemId = this.extractItemId( link );
 		const area = this.determineNavArea( link );
 
-		WpDashboardTracking.trackNavClicked( itemId, isTopLevel ? null : this.extractRootItemId( menuElement ), area );
+		const rootItem = isTopLevel ? null : this.extractRootItemId( menuElement );
+
+		if ( this.isRedesignedSidebar( menuElement ) ) {
+			EditorOneEventManager.sendSidebarMenuItemClicked( { eventId: itemId, rootItem, area } );
+			return;
+		}
+
+		WpDashboardTracking.trackNavClicked( itemId, rootItem, area );
+	}
+
+	static isRedesignedSidebar( menuElement ) {
+		return document.body.classList.contains( 'e-admin-navigation-active' ) &&
+			menuElement.matches( ELEMENTOR_MENU_SELECTORS.ELEMENTOR_HOME_TOP_LEVEL );
 	}
 
 	static extractRootItemId( menuElement ) {

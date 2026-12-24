@@ -327,7 +327,7 @@ export class EditorOneEventManager {
 		} ) );
 	}
 
-	static sendSidebarMenuItemClicked( { eventId, groupEventId } ) {
+	static sendSidebarMenuItemClicked( { eventId, groupEventId, rootItem = groupEventId, area } ) {
 		try {
 			const config = this.getConfig();
 			const payload = this.createBasePayload( {
@@ -349,7 +349,7 @@ export class EditorOneEventManager {
 			const dispatched = this.dispatchEvent( config?.names?.editorOne?.sidebarMenuItemClicked, payload );
 
 			window.dispatchEvent( new CustomEvent( ADMIN_NAV_CLICK_EVENT, {
-				detail: { itemId: eventId, rootItem: groupEventId, navClickId },
+				detail: { itemId: eventId, rootItem, navClickId, area },
 			} ) );
 
 			return dispatched;
