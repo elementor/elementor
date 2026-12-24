@@ -390,6 +390,8 @@ class Widgets_Manager {
 	public function ajax_get_widget_types_controls_config( array $data ) {
 		Plugin::$instance->documents->check_permissions( $data['editor_post_id'] );
 
+		$previously_initialized_widget_stacks = $this->get_initialized_widget_stack_keys();
+
 		wp_raise_memory_limit( 'admin' );
 
 		$config = [];
@@ -405,6 +407,8 @@ class Widgets_Manager {
 			];
 		}
 
+		$this->delete_widget_stacks_initialized_since( $previously_initialized_widget_stacks );
+
 		return $config;
 	}
 
@@ -413,6 +417,8 @@ class Widgets_Manager {
 	 */
 	public function ajax_refresh_widgets_config( array $data ) {
 		Plugin::$instance->documents->check_permissions( $data['editor_post_id'] );
+
+		$previously_initialized_widget_stacks = $this->get_initialized_widget_stack_keys();
 
 		wp_raise_memory_limit( 'admin' );
 
@@ -429,13 +435,18 @@ class Widgets_Manager {
 			$widgets[ $widget_key ] = $widget_config;
 		}
 
-		return [
+		$widgets_config = [
 			'widgets' => $widgets,
 			'categories' => Plugin::$instance->elements_manager->get_categories(),
 		];
+		$this->delete_widget_stacks_initialized_since( $previously_initialized_widget_stacks );
+
+		return $widgets_config;
 	}
 
 	public function ajax_get_widgets_default_value_translations( array $data = [] ) {
+		$previously_initialized_widget_stacks = $this->get_initialized_widget_stack_keys();
+
 		$locale = empty( $data['locale'] )
 			? get_locale()
 			: $data['locale'];
@@ -458,7 +469,52 @@ class Widgets_Manager {
 
 		$force_locale->restore();
 
+		$this->delete_widget_stacks_initialized_since( $previously_initialized_widget_stacks );
+
 		return $controls;
+	}
+
+	/**
+	 * Get keys of widget types whose controls stack is already initialized.
+	 *
+	 * Uses Controls_Manager::get_element_stack(), which does not initialize
+	 * a stack, so checking does not change the state being measured.
+	 *
+	 * @return array Widget keys with an initialized controls stack, as keys.
+	 */
+	private function get_initialized_widget_stack_keys() {
+		$initialized_widget_stack_keys = [];
+
+		foreach ( $this->get_widget_types() as $widget_key => $widget ) {
+			if ( null !== Plugin::$instance->controls_manager->get_element_stack( $widget ) ) {
+				$initialized_widget_stack_keys[ $widget_key ] = true;
+			}
+		}
+
+		return $initialized_widget_stack_keys;
+	}
+
+	/**
+	 * Delete widget controls stacks initialized since a snapshot was taken.
+	 *
+	 * Stacks that were already initialized in the snapshot are left untouched,
+	 * so a handler that initialized a stack only to read its config does not
+	 * leak that initialization into later handlers in the same request, and
+	 * does not tear down stacks earlier code in the request relies on.
+	 *
+	 * @param array $previously_initialized_widget_stacks Snapshot from
+	 *        get_initialized_widget_stack_keys().
+	 */
+	private function delete_widget_stacks_initialized_since( array $previously_initialized_widget_stacks ) {
+		foreach ( $this->get_widget_types() as $widget_key => $widget ) {
+			if ( isset( $previously_initialized_widget_stacks[ $widget_key ] ) ) {
+				continue;
+			}
+
+			if ( null !== Plugin::$instance->controls_manager->get_element_stack( $widget ) ) {
+				Plugin::$instance->controls_manager->delete_stack( $widget );
+			}
+		}
 	}
 
 	/**
