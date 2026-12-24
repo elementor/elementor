@@ -5,15 +5,18 @@ namespace Elementor\Testing\Modules\CompositeWidgets\Site;
 use Elementor\Core\Base\Document;
 use Elementor\Modules\CompositeWidgets\Site\Live_Copies_Notifier;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Live_Copies_Notifier extends Elementor_Test_Base {
-	const SITE_WIDGET_ID = 'site/promo-abc123';
-	const NESTED_SITE_WIDGET_ID = 'site/badge-def456';
-	const CODE_WIDGET_ID = 'elementor/icon-button';
+	const SITE_WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'promo-abc123';
+	const NESTED_SITE_WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'badge-def456';
+	const CODE_WIDGET_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
 
 	/** @var array<array{0: string[], 1: int}> */
 	private array $notifications = [];

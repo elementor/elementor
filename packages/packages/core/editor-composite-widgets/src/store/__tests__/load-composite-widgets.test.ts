@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { httpService } from '@elementor/http-client';
 import {
 	__createStore,
@@ -13,8 +14,8 @@ import { selectCodeDefinitions, selectDefinitions, selectSiteDefinitions, slice 
 
 jest.mock( '@elementor/http-client', () => ( { httpService: jest.fn() } ) );
 
-const CONFIG_WIDGET_ID = 'elementor/icon-button';
-const SITE_WIDGET_ID = 'site/promo-card';
+const CONFIG_WIDGET_ID = buildCompositeWidgetId( 'icon-button' );
+const SITE_WIDGET_ID = buildCompositeWidgetId( 'promo-card', 'site' );
 
 const createDefinition = ( id: string, overrides: Partial< CompositeWidgetDefinition > = {} ) => ( {
 	id,

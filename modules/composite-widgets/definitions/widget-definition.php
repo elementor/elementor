@@ -15,7 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Widget_Definition {
 	const SOURCE_CODE = 'code';
 	const SOURCE_SITE = 'site';
-	const ID_NAMESPACE_SEPARATOR = '/';
+	const ID_SEPARATOR = '/';
+	const GROUP_SITE = 'elementor/site';
 	const DEFAULT_VERSION = 1;
 	const SETTINGS_KEY = 'settings';
 	const SETTINGS_SCHEMA_KEY = 'schema';
@@ -46,16 +47,15 @@ class Widget_Definition {
 	private array $settings_controls = [];
 
 	/**
-	 * Ids are `<namespace>/<name>`; site widgets use the `site` namespace.
+	 * Ids are `<vendor>/<group>/<name>`. The group is `<vendor>/<group>`: `elementor/core` is built into Core,
+	 * `elementor/pro` into Pro, and `elementor/site` holds the widgets saved on the site.
 	 */
-	public static function get_id_namespace( string $id ): string {
-		$separator_position = strpos( $id, self::ID_NAMESPACE_SEPARATOR );
-
-		return false === $separator_position ? '' : substr( $id, 0, $separator_position );
+	public static function get_group( string $id ): string {
+		return implode( self::ID_SEPARATOR, array_slice( explode( self::ID_SEPARATOR, $id ), 0, 2 ) );
 	}
 
-	public static function is_site_namespace( string $id ): bool {
-		return self::SOURCE_SITE === self::get_id_namespace( $id );
+	public static function is_site_group( string $id ): bool {
+		return self::GROUP_SITE === self::get_group( $id );
 	}
 
 	public static function make( string $id ): self {

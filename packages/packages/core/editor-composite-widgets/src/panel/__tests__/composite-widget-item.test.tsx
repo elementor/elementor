@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { renderWithTheme } from 'test-utils';
+import { buildCompositeWidgetId, renderWithTheme } from 'test-utils';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { CompositeWidgetItem } from '../composite-widget-item';
 import { createDefinition } from './panel-definitions-fixture';
 
-const DEFINITION = createDefinition( 'site/card', { title: 'Card' } );
+const DEFINITION = createDefinition( buildCompositeWidgetId( 'card', 'site' ), { title: 'Card' } );
 
 describe( 'CompositeWidgetItem', () => {
 	it( 'should render a disabled, non-draggable item by default', () => {
