@@ -1,3 +1,4 @@
+import { buildCompositeWidgetClassPrefix, buildCompositeWidgetId } from 'test-utils';
 import { type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
 
 import { type CompositeWidgetDefinition } from '../types';
@@ -18,10 +19,13 @@ const FILLED_ROOT_VARIANT = desktopVariant( { 'border-color': color( '#111111' )
 const FILLED_LABEL_VARIANT = desktopVariant( { color: color( '#ffffff' ) } );
 const OUTLINE_LABEL_VARIANT = desktopVariant( { color: color( '#111111' ) } );
 
-export const ROOT_CLASS = 'e-w-elementor_icon-button__root';
-export const FILLED_ROOT_CLASS = 'e-w-elementor_icon-button__root--button_style--filled';
-export const FILLED_LABEL_CLASS = 'e-w-elementor_icon-button__label--button_style--filled';
-export const OUTLINE_LABEL_CLASS = 'e-w-elementor_icon-button__label--button_style--outline';
+const WIDGET_ID = buildCompositeWidgetId( 'icon-button' );
+const CLASS_PREFIX = buildCompositeWidgetClassPrefix( WIDGET_ID );
+
+export const ROOT_CLASS = `${ CLASS_PREFIX }__root`;
+export const FILLED_ROOT_CLASS = `${ CLASS_PREFIX }__root--button_style--filled`;
+export const FILLED_LABEL_CLASS = `${ CLASS_PREFIX }__label--button_style--filled`;
+export const OUTLINE_LABEL_CLASS = `${ CLASS_PREFIX }__label--button_style--outline`;
 
 const classStyle = ( id: string, label: string, variant: StyleDefinitionVariant ): StyleDefinition => ( {
 	id,
@@ -32,7 +36,7 @@ const classStyle = ( id: string, label: string, variant: StyleDefinitionVariant 
 
 export function createIconButtonDefinition(): CompositeWidgetDefinition {
 	return {
-		id: 'elementor/icon-button',
+		id: WIDGET_ID,
 		version: 1,
 		source: 'code',
 		stage: 'published',

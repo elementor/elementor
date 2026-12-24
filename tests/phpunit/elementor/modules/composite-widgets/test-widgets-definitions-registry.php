@@ -12,6 +12,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Module;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -20,12 +21,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/fixtures/site-definition-fixture.php';
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 	const EXAMPLES_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/';
 	const MIGRATIONS_DIR = __DIR__ . '/../../../../../migrations/';
-	const ICON_BUTTON_ID = 'elementor/icon-button';
-	const NEWER_WIDGET_ID = 'site/promo-v2';
+	const ICON_BUTTON_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
+	const NEWER_WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'promo-v2';
 	const INCORRECT_USAGE = Widgets_Definitions_Registry::class . '::register';
 
 	private Widgets_Definitions_Registry $registry;
@@ -56,7 +58,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 			$this->assertTrue( $registered, basename( $file ) );
 		}
 
-		$this->assertSame( [ 'elementor/pricing-card' ], array_keys( $this->registry->all() ) );
+		$this->assertSame( [ Composite_Widget_Id::build( 'pricing-card' ) ], array_keys( $this->registry->all() ) );
 	}
 
 	public function test_register__defaults_source_to_code() {
@@ -163,7 +165,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->registry->register( $definition );
 
 		// Assert.
-		$registered = $this->registry->get( 'elementor/pricing-card' );
+		$registered = $this->registry->get( Composite_Widget_Id::build( 'pricing-card' ) );
 		$default_props = $registered['style']['defaults']['root']['variants'][0]['props'];
 		$preset_props = $registered['style']['sections'][0]['fields'][0]['options'][1]['styles']['root']['variants'][0]['props'];
 
@@ -175,7 +177,7 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		}
 	}
 
-	public function test_register__rejects_a_code_definition_in_the_site_namespace() {
+	public function test_register__rejects_a_code_definition_in_the_site_group() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
 		$definition = $this->read_fixture();
@@ -277,12 +279,12 @@ class Test_Widgets_Definitions_Registry extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( Widgets_Definitions_Registry::SUPERSEDED_BY_KEY, $registered );
 	}
 
-	public function test_construct__drops_site_definitions_outside_the_site_namespace() {
+	public function test_construct__drops_site_definitions_outside_the_site_group() {
 		// Arrange.
 		$this->setExpectedIncorrectUsage( self::INCORRECT_USAGE );
 
 		// Act.
-		$registry = $this->make_registry_with_site_definitions( [ [ Site_Definition_Fixture::definition( 'acme/spoofed' ), false ] ] );
+		$registry = $this->make_registry_with_site_definitions( [ [ Site_Definition_Fixture::definition( Composite_Widget_Id::build( 'spoofed', 'widgets', 'acme' ) ), false ] ] );
 
 		// Assert.
 		$this->assertSame( [], $registry->all() );

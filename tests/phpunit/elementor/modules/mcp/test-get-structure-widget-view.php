@@ -5,6 +5,7 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp;
 use Elementor\Modules\Mcp\Abilities\Get_Structure_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Widget_Structure_View;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -13,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/../composite-widgets/fixtures/composite-widgets-registry-factory.php';
+require_once __DIR__ . '/../composite-widgets/fixtures/composite-widget-id.php';
 
 /**
  * @group Elementor\Modules\Mcp
@@ -160,7 +162,7 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$root = [
 			'id' => 'widget-root',
 			'widget' => [
-				'id' => 'test/missing',
+				'id' => Composite_Widget_Id::build( 'missing', 'widgets', 'test' ),
 				'version' => 1,
 				'values' => [ 'presets' => [ 'tone' => 'dark' ] ],
 			],
@@ -306,7 +308,7 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 			[
 				'id' => 'orphan',
 				'elType' => 'e-flexbox',
-				'widget' => $this->widget_marker( 'test/missing' ),
+				'widget' => $this->widget_marker( Composite_Widget_Id::build( 'missing', 'widgets', 'test' ) ),
 				'elements' => [],
 			],
 		];

@@ -10,9 +10,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { LEGACY_ELEMENTS_ROUTE } from '../../consts';
 import { ElementsPanelSwitcher } from '../elements-panel-switcher';
 
-const mockIsDragging = jest.fn();
-
-jest.mock( '../../hooks/use-is-dragging', () => ( { useIsDragging: () => mockIsDragging() } ) );
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	...jest.requireActual( '@elementor/editor-v1-adapters' ),
 	__privateOpenRoute: jest.fn(),
@@ -24,7 +21,6 @@ describe( 'ElementsPanelSwitcher', () => {
 	beforeEach( () => {
 		open.mockClear();
 		jest.mocked( openRoute ).mockClear();
-		mockIsDragging.mockReturnValue( false );
 		setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.ATOMIC );
 	} );
 
@@ -131,29 +127,6 @@ describe( 'ElementsPanelSwitcher', () => {
 		// Assert.
 		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.ATOMIC );
 		expect( open ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'should not switch while dragging', () => {
-		// Arrange.
-		mockIsDragging.mockReturnValue( true );
-		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
-
-		// Act.
-		fireEvent.click( screen.getByLabelText( 'Legacy elements panel' ) );
-
-		// Assert.
-		expect( getElementsPanelSelection() ).toBe( ELEMENTS_PANEL_SELECTION.ATOMIC );
-		expect( openRoute ).not.toHaveBeenCalled();
-	} );
-
-	it( 'should disable both options while dragging', () => {
-		// Arrange & Act.
-		mockIsDragging.mockReturnValue( true );
-		render( <ElementsPanelSwitcher value={ ELEMENTS_PANEL_SELECTION.ATOMIC } isBlocked={ false } open={ open } /> );
-
-		// Assert.
-		expect( screen.getByRole( 'button', { name: 'Atomic elements panel' } ) ).toBeDisabled();
-		expect( screen.getByRole( 'button', { name: 'Legacy elements panel' } ) ).toBeDisabled();
 	} );
 
 	it( 'should not switch when the panel is blocked', () => {

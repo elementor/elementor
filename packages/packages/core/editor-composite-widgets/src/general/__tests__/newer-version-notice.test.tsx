@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { renderWithStore } from 'test-utils';
+import { buildCompositeWidgetId, renderWithStore } from 'test-utils';
 import {
 	__createStore as createStore,
 	__deleteStore as deleteStore,
@@ -14,8 +14,8 @@ import { slice } from '../../store/store';
 import { type CompositeWidgetDefinition, type CompositeWidgetDefinitions } from '../../types';
 import { NewerVersionNotice } from '../newer-version-notice';
 
-const OLD_WIDGET_ID = 'site/promo';
-const NEW_WIDGET_ID = 'site/promo-v2';
+const OLD_WIDGET_ID = buildCompositeWidgetId( 'promo', 'site' );
+const NEW_WIDGET_ID = buildCompositeWidgetId( 'promo-v2', 'site' );
 const NOTICE = 'A newer widget based on this one is available: Promo v2';
 
 const OLD_WIDGET: CompositeWidgetDefinition = {

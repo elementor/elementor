@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * A copy of a site widget is recognised by its root marker: only site widgets use the `site` id namespace.
+ * A copy of a site widget is recognised by its root marker: only site widgets use the `elementor/site` id group.
  */
 class Site_Widget_Instances {
 	public static function is_site_widget_root( array $element_data ): bool {
@@ -21,7 +21,7 @@ class Site_Widget_Instances {
 	public static function get_site_widget_id( array $element_data ): ?string {
 		$marker = Widget_Markers::sanitize_widget( $element_data[ Widget_Markers::WIDGET_KEY ] ?? null );
 
-		return ! empty( $marker ) && Widget_Definition::is_site_namespace( $marker['id'] ) ? $marker['id'] : null;
+		return ! empty( $marker ) && Widget_Definition::is_site_group( $marker['id'] ) ? $marker['id'] : null;
 	}
 
 	/**

@@ -4,6 +4,7 @@ namespace Elementor\Testing\Modules\CompositeWidgets\Mcp;
 
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Schema_Builder;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use PHPUnit\Framework\TestCase;
 
@@ -62,7 +63,7 @@ class Test_Widget_Schema_Builder extends TestCase {
 
 	public function test_build__names_the_newer_widget_only_when_there_is_one() {
 		// Arrange.
-		$newer_widget_id = 'site/promo-v2';
+		$newer_widget_id = Composite_Widget_Id::SITE_PREFIX . 'promo-v2';
 		$definition = $this->code_definition();
 		$superseded = $definition + [ Widgets_Definitions_Registry::SUPERSEDED_BY_KEY => $newer_widget_id ];
 

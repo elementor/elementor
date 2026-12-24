@@ -43,8 +43,8 @@
 		},
 		"widgetId": {
 			"type": "string",
-			"pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
-			"description": "Namespaced widget ID, for example elementor/pricing-card or site/promo-button."
+			"pattern": "^[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$",
+			"description": "Widget ID as vendor/group/name, for example elementor/core/pricing-card or elementor/site/promo-button."
 		},
 		"partName": {
 			"type": "string",

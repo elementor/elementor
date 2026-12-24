@@ -15,6 +15,7 @@ use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -23,12 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/fixtures/site-definition-fixture.php';
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Module extends Elementor_Test_Base {
-	const ICON_BUTTON_ID = 'elementor/icon-button';
-	const THIRD_PARTY_ID = 'acme/badge';
-	const LOCKING_WIDGET_ID = 'acme/card';
-	const UNREGISTERED_WIDGET_ID = 'acme/removed';
+	const ICON_BUTTON_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
+	const THIRD_PARTY_ID = Composite_Widget_Id::ACME_PREFIX . 'badge';
+	const LOCKING_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'card';
+	const UNREGISTERED_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'removed';
 
 	private string $original_atomic_panel_default;
 
@@ -51,7 +53,7 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertSame( Widgets_Definitions_Registry::STAGE_PUBLISHED, $icon_button[ Widgets_Definitions_Registry::STAGE_KEY ] );
 		$this->assertSame( Icon_Button::KEYWORDS, $icon_button[ Module::EDITOR_KEYWORDS_KEY ] );
 		$this->assertSame(
-			'e-w-elementor_icon-button__root--icon_position--left',
+			Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root--icon_position--left',
 			$icon_button[ Module::EDITOR_WIDGET_STYLES_KEY ]['classes']['presets']['icon_position']['left']['root']
 		);
 		$this->assertSame( Widget_Definition::SOURCE_CODE, $icon_button['source'] );
@@ -195,7 +197,7 @@ class Test_Module extends Elementor_Test_Base {
 
 	public function test_editor_settings__name_the_newer_widget_of_a_superseded_site_widget() {
 		// Arrange.
-		$newer_widget_id = 'site/promo-v2';
+		$newer_widget_id = Composite_Widget_Id::SITE_PREFIX . 'promo-v2';
 		$this->register_site_widget( false, false, $newer_widget_id );
 		new Module();
 

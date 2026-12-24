@@ -1,7 +1,7 @@
 import FavoriteType from '../../favorite-type';
 import PanelCategoryBehavior from './behaviors/panel-category-behavior';
 
-const SITE_WIDGET_ID_PREFIX = 'site/';
+const SITE_WIDGET_ID_PREFIX = 'elementor/site/';
 
 export default class Widgets extends FavoriteType {
 	constructor() {
