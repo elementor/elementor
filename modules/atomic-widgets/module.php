@@ -150,6 +150,7 @@ use Elementor\Modules\AtomicWidgets\Styles\Atomic_Widget_Styles;
 use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Schema;
 use Elementor\Modules\AtomicWidgets\CssConverter\Css_Converter_REST_API;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Legacy_Converter_Integration;
 use Elementor\Modules\AtomicWidgets\Database\Atomic_Widgets_Database_Updater;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Background_Video\Atomic_Background_Video;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Background_Video\Atomic_Background_Video_Content\Atomic_Background_Video_Content;
@@ -322,6 +323,7 @@ class Module extends BaseModule {
 		Atomic_Prop_Remap::register_builtin_handlers();
 		( new Atomic_Widgets_Database_Updater() )->register();
 		( new Css_Converter_REST_API() )->register_hooks();
+		( new Legacy_Converter_Integration() )->register_hooks();
 		( new Pro_Promotion_Data_Preservation() )->register_hooks();
 		Custom_Attributes_Trust::register_hooks();
 		( new Nesting_Save_Guard() )->register();

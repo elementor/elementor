@@ -62,4 +62,5 @@ export {
 	registerStructureLockInlineEditingGuard,
 	type StructureLockInlineEditingGuard,
 } from './structure-lock/inline-editing-gate';
+export { registerStructureLockBypassOrigin } from './structure-lock/init-locked-insertion';
 export { isStructureLockUiVisible, registerStructureLockUi } from './structure-lock/ui-gate';
