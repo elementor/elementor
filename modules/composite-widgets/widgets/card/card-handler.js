@@ -222,103 +222,6 @@ const tilt = ( card, speedMs, signal ) => {
 	};
 };
 
-/**
- * Only the title shows until the card is hovered or focused. Works where the card keeps its size meanwhile: the
- * cover layout. Skipped on touch screens, where nothing would open it.
- *
- * @param {HTMLElement} card
- * @param {number}      speedMs
- * @param {AbortSignal} signal
- */
-const revealText = ( card, speedMs, signal ) => {
-	const body = getOwnPart( card, 'body' );
-	const media = getOwnPart( card, 'media' );
-	const isCover = media && 'absolute' === window.getComputedStyle( media ).position;
-
-	if ( ! body || ! isCover || ! matches( '(hover: hover)' ) ) {
-		return () => {};
-	}
-
-	const parts = [ 'text', 'extra', 'actions' ]
-		.map( ( part ) => getOwnPart( card, part ) )
-		.filter( ( part ) => part?.offsetHeight );
-	const gap = parseFloat( window.getComputedStyle( body ).rowGap ) || 0;
-	const closedStyles = { height: '0px', marginTop: `${ -gap }px`, opacity: '0', overflow: 'hidden' };
-	const getFrame = ( part ) => {
-		const { height, marginTop, opacity } = window.getComputedStyle( part );
-
-		return { height, marginTop, opacity, overflow: 'hidden' };
-	};
-
-	const animations = new Map();
-	let restores = [];
-	let isHovered = false;
-	let isFocused = false;
-	let isOpen = true;
-
-	const setOpen = ( shouldOpen ) => {
-		if ( shouldOpen ) {
-			restores.forEach( ( restore ) => restore() );
-			restores = [];
-		} else {
-			restores = parts.map( ( part ) => setInlineStyles( part, closedStyles ) );
-		}
-
-		isOpen = shouldOpen;
-	};
-
-	const update = () => {
-		const shouldOpen = isHovered || isFocused;
-
-		if ( shouldOpen === isOpen ) {
-			return;
-		}
-
-		const startFrames = parts.map( getFrame );
-
-		animations.forEach( ( animation ) => animation.cancel() );
-		setOpen( shouldOpen );
-
-		const endFrames = parts.map( getFrame );
-
-		parts.forEach( ( part, index ) => {
-			animations.set( part, part.animate( [ startFrames[ index ], endFrames[ index ] ], { duration: speedMs, easing: EASING } ) );
-		} );
-	};
-
-	setOpen( false );
-
-	onHover( card, signal, {
-		enter: () => {
-			isHovered = true;
-			update();
-		},
-		leave: () => {
-			isHovered = false;
-			update();
-		},
-	} );
-
-	card.addEventListener( 'focusin', ( { target } ) => {
-		if ( target.matches( ':focus-visible' ) ) {
-			isFocused = true;
-			update();
-		}
-	}, { signal } );
-
-	card.addEventListener( 'focusout', ( { relatedTarget } ) => {
-		if ( ! card.contains( relatedTarget ) ) {
-			isFocused = false;
-			update();
-		}
-	}, { signal } );
-
-	return () => {
-		animations.forEach( ( animation ) => animation.cancel() );
-		setOpen( true );
-	};
-};
-
 const applyHoverEffect = ( card, effect, speedMs, signal ) => {
 	switch ( effect ) {
 		case 'lift':
@@ -329,9 +232,6 @@ const applyHoverEffect = ( card, effect, speedMs, signal ) => {
 
 		case 'tilt':
 			return tilt( card, speedMs, signal );
-
-		case 'reveal':
-			return revealText( card, speedMs, signal );
 
 		default:
 			return () => {};

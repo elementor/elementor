@@ -87,26 +87,26 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await expect( getLinkInput() ).toHaveValue( '#' );
 	} );
 
-	test( 'The cover layout puts the text over the image', async () => {
+	test( 'The side layout puts the image next to the text', async () => {
 		// Arrange
 		const rootId = await insertCard();
 		const root = editor.getPreviewFrame().locator( editor.getWidgetSelector( rootId ) );
 
 		// Act
-		await selectLayout( 'Cover' );
+		await selectLayout( 'Image start' );
 
 		// Assert
-		await expect( root ).toHaveClass( new RegExp( `${ CLASS_PREFIX }__root--layout--cover` ) );
-		await expect( root.locator( `.${ CLASS_PREFIX }__media` ) ).toHaveCSS( 'position', 'absolute' );
+		await expect( root ).toHaveClass( new RegExp( `${ CLASS_PREFIX }__root--layout--start` ) );
+		await expect( root ).toHaveCSS( 'flex-direction', 'row' );
 	} );
 
 	test( 'An empty slot is a drop area in the editor and is left out of the live page', async () => {
 		// Arrange
 		const rootId = await insertCard();
-		const slot = editor.getPreviewFrame().locator( editor.getWidgetSelector( rootId ) ).locator( `.${ CLASS_PREFIX }__extra_actions` );
+		const slot = editor.getPreviewFrame().locator( editor.getWidgetSelector( rootId ) ).locator( `.${ CLASS_PREFIX }__extra` );
 
 		// Assert
-		await expect( slot ).toHaveCSS( 'min-width', '80px' );
+		await expect( slot ).toBeVisible();
 
 		// Act
 		await editor.publishAndViewPage();
@@ -114,7 +114,6 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		// Assert
 		await expect( getLivePart( 'button' ) ).toBeVisible();
 		await expect( getLivePart( 'extra' ) ).toHaveCount( 0 );
-		await expect( getLivePart( 'extra_actions' ) ).toHaveCount( 0 );
 	} );
 
 	test( 'On the live page the image zooms on hover and a click on the card follows its link', async () => {
@@ -165,28 +164,5 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 
 		// Assert
 		await expect( root ).toHaveCSS( 'transform', LIFTED );
-	} );
-
-	test( 'On the live page the hidden text of a cover card opens with the keyboard', async () => {
-		// Arrange
-		await insertCard();
-		await editor.v4Panel.openTab( 'general' );
-		await setCardLink( LINK );
-		await selectHoverEffect( 'Reveal text' );
-		await selectLayout( 'Cover' );
-		await editor.publishAndViewPage();
-
-		const text = getLivePart( 'text' );
-
-		await expect( text ).toHaveCSS( 'opacity', '0' );
-
-		// Act
-		await getLivePart( 'title' ).getByRole( 'link' ).focus();
-		await editor.page.keyboard.press( 'Shift+Tab' );
-		await editor.page.keyboard.press( 'Tab' );
-
-		// Assert
-		await expect( text ).not.toHaveCSS( 'opacity', '0' );
-		await expect( text ).not.toHaveCSS( 'height', '0px' );
 	} );
 } );

@@ -279,10 +279,7 @@ describe( 'card handler', () => {
 					<h3 class="${ PART }title">${ hasLink ? '<a href="#target">Title</a>' : 'Title' }</h3>
 					<p class="${ PART }text">Text</p>
 					<div class="${ PART }extra">${ extra }</div>
-					<div class="${ PART }actions">
-						<span class="${ PART }button">Button</span>
-						<div class="${ PART }extra_actions"></div>
-					</div>
+					<span class="${ PART }button">Button</span>
 				</div>
 			</div>`;
 

@@ -2,16 +2,11 @@
 
 namespace Elementor\Modules\CompositeWidgets\Widgets\Card;
 
-use Elementor\Modules\AtomicWidgets\PropTypes\Background_Color_Overlay_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Background_Gradient_Overlay_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Background_Overlay_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Box_Shadow_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Color_Stop_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Dimensions_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Flex_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Gradient_Color_Stop_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Key_Value_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
@@ -48,7 +43,6 @@ class Card_Styles {
 
 	const STACKED_WIDTH_PX = 420;
 	const SIDE_WIDTH_PX = 760;
-	const COVER_HEIGHT_PX = 420;
 	const SIDE_MEDIA_PERCENT = 42;
 
 	const TRANSITION_MS = 400;
@@ -79,7 +73,7 @@ class Card_Styles {
 					->quick_edit( self::quick_edit( 'font-size', __( 'Title size', 'elementor' ), [ 'title' ] ) )
 					->quick_edit( self::quick_edit( 'font-family', __( 'Title font', 'elementor' ), [ 'title' ] ) )
 					->quick_edit( self::quick_edit( 'font-size', __( 'Text size', 'elementor' ), [ 'text' ] ) )
-					->quick_edit( self::quick_edit( 'font-family', __( 'Text font', 'elementor' ), [ 'label', 'text', 'button', 'extra', 'extra_actions' ] ) )
+					->quick_edit( self::quick_edit( 'font-family', __( 'Text font', 'elementor' ), [ 'label', 'text', 'button', 'extra' ] ) )
 					->quick_edit( self::quick_edit( 'color', __( 'Text color', 'elementor' ), [ 'body' ] ) )
 			);
 	}
@@ -99,13 +93,6 @@ class Card_Styles {
 				'flex' => Flex_Prop_Type::generate( [ 'flexShrink' => Number_Prop_Type::generate( 0 ) ] ),
 			] ),
 			'image' => self::image_style(),
-			// Only the cover layout shows it.
-			'shade' => self::style( [
-				'display' => self::string( 'none' ),
-				'min-width' => self::px( 0 ),
-				'padding' => self::px( 0 ),
-				'pointer-events' => self::string( 'none' ),
-			] ),
 			'body' => self::style( [
 				'width' => self::percent( 100 ),
 				'min-width' => self::px( 0 ),
@@ -116,8 +103,7 @@ class Card_Styles {
 				'gap' => self::px( 12 ),
 				'flex' => Flex_Prop_Type::generate( [ 'flexGrow' => Number_Prop_Type::generate( 1 ) ] ),
 			] ),
-			// These inherit from `body`, which the cover layout and the "Text color" quick edit set, over the site's own heading
-			// and paragraph colors.
+			// These inherit from `body`, which the "Text color" quick edit sets, over the site's own heading and paragraph colors.
 			'label' => self::style( [
 				'color' => Color_Prop_Type::generate( self::INHERIT ),
 				'font-weight' => self::string( '600' ),
@@ -147,10 +133,6 @@ class Card_Styles {
 				'flex-direction' => self::string( 'column' ),
 				'gap' => self::px( 8 ),
 			] ),
-			'actions' => self::style( array_merge( self::actions_row_props(), [
-				'width' => self::percent( 100 ),
-				'margin' => Dimensions_Prop_Type::generate( [ 'block-start' => self::auto() ] ),
-			] ) ),
 			'button' => self::style( [
 				'font-weight' => self::string( '600' ),
 				'font-size' => self::px( 15 ),
@@ -166,8 +148,10 @@ class Card_Styles {
 				'border-radius' => self::px( 8 ),
 				'background' => self::background( self::DARK ),
 				'display' => self::string( 'inline-block' ),
+				'align-self' => self::string( 'flex-start' ),
+				// Keeps the buttons of cards in a row on one line, whatever the length of their texts.
+				'margin' => Dimensions_Prop_Type::generate( [ 'block-start' => self::auto() ] ),
 			] ),
-			'extra_actions' => self::style( array_merge( self::actions_row_props(), [ 'width' => self::auto() ] ) ),
 		];
 	}
 
@@ -178,8 +162,6 @@ class Card_Styles {
 			'max-width' => self::px( self::STACKED_WIDTH_PX ),
 			'overflow' => self::string( 'hidden' ),
 			'position' => self::string( 'relative' ),
-			// Its own stacking context, so the cover image stays behind the text and not behind the card.
-			'z-index' => Number_Prop_Type::generate( 0 ),
 			'color' => Color_Prop_Type::generate( self::DARK ),
 			'padding' => self::px( 0 ),
 			'border-radius' => self::px( 16 ),
@@ -228,7 +210,6 @@ class Card_Styles {
 					->style( 'root', self::style( [ 'flex-direction' => self::string( 'column-reverse' ) ] ) ),
 				self::side_layout( 'start', __( 'Image start', 'elementor' ), 'row' ),
 				self::side_layout( 'end', __( 'Image end', 'elementor' ), 'row-reverse' ),
-				self::cover_layout(),
 			] );
 	}
 
@@ -253,38 +234,6 @@ class Card_Styles {
 				[ 'height' => self::percent( 100 ) ],
 				[ 'height' => self::auto() ]
 			) );
-	}
-
-	/**
-	 * The image fills the card behind the text, and the shade over it keeps the text readable.
-	 */
-	private static function cover_layout(): Preset_Option {
-		return Preset_Option::make( 'cover' )
-			->label( __( 'Cover', 'elementor' ) )
-			->style( 'root', self::style( [
-				'min-height' => self::px( self::COVER_HEIGHT_PX ),
-				'border-width' => self::px( 0 ),
-				'justify-content' => self::string( 'flex-end' ),
-				'background' => self::cover_backdrop(),
-			] ) )
-			->style( 'media', self::style( array_merge( self::fill_parent_props(), [
-				'height' => self::percent( 100 ),
-				'z-index' => Number_Prop_Type::generate( -1 ),
-				'background' => self::background( self::DARK ),
-			] ) ) )
-			->style( 'image', self::style( [ 'height' => self::percent( 100 ) ] ) )
-			->style( 'shade', self::style( array_merge( self::fill_parent_props(), [
-				'display' => self::string( 'block' ),
-				'background' => self::cover_shade(),
-			] ) ) )
-			->style( 'body', self::style( [
-				'color' => Color_Prop_Type::generate( self::WHITE ),
-				'flex' => Flex_Prop_Type::generate( [ 'flexGrow' => Number_Prop_Type::generate( 0 ) ] ),
-			] ) )
-			->style( 'button', self::style( [
-				'color' => Color_Prop_Type::generate( self::DARK ),
-				'background' => self::background( self::WHITE ),
-			] ) );
 	}
 
 	private static function ratio_preset(): Preset {
@@ -322,8 +271,7 @@ class Card_Styles {
 			->label( $label )
 			->style( 'body', self::style( [ 'text-align' => self::string( $text_align ) ] ) )
 			->style( 'extra', self::style( [ 'align-items' => self::string( $flex_align ) ] ) )
-			->style( 'actions', self::style( [ 'justify-content' => self::string( $flex_align ) ] ) )
-			->style( 'extra_actions', self::style( [ 'justify-content' => self::string( $flex_align ) ] ) );
+			->style( 'button', self::style( [ 'align-self' => self::string( $flex_align ) ] ) );
 	}
 
 	private static function spacing_preset(): Preset {
@@ -385,42 +333,6 @@ class Card_Styles {
 		] );
 	}
 
-	/**
-	 * Keeps the white text readable when the image is removed. The color is an overlay too, because the Look options
-	 * replace the root's background color and leave its overlays.
-	 */
-	private static function cover_backdrop(): array {
-		return Background_Prop_Type::generate( [
-			'color' => Color_Prop_Type::generate( self::DARK ),
-			'background-overlay' => Background_Overlay_Prop_Type::generate( [
-				Background_Color_Overlay_Prop_Type::generate( [ 'color' => Color_Prop_Type::generate( self::DARK ) ] ),
-			] ),
-		] );
-	}
-
-	private static function cover_shade(): array {
-		return Background_Prop_Type::generate( [
-			'background-overlay' => Background_Overlay_Prop_Type::generate( [
-				Background_Gradient_Overlay_Prop_Type::generate( [
-					'type' => self::string( 'linear' ),
-					'angle' => Number_Prop_Type::generate( 0 ),
-					'stops' => Gradient_Color_Stop_Prop_Type::generate( [
-						self::color_stop( 'rgba(0,0,0,0.82)', 0 ),
-						self::color_stop( 'rgba(0,0,0,0.5)', 50 ),
-						self::color_stop( 'rgba(0,0,0,0.1)', 100 ),
-					] ),
-				] ),
-			] ),
-		] );
-	}
-
-	private static function color_stop( string $color, int $offset ): array {
-		return Color_Stop_Prop_Type::generate( [
-			'color' => Color_Prop_Type::generate( $color ),
-			'offset' => Number_Prop_Type::generate( $offset ),
-		] );
-	}
-
 	private static function transition(): array {
 		return Transition_Prop_Type::generate( [
 			Selection_Size_Prop_Type::generate( [
@@ -440,28 +352,6 @@ class Card_Styles {
 			->add_prop( 'transform', Transform_Prop_Type::generate( [
 				'transform-functions' => Transform_Functions_Prop_Type::generate( [ $transform_function ] ),
 			] ) );
-	}
-
-	private static function fill_parent_props(): array {
-		return [
-			'position' => self::string( 'absolute' ),
-			'inset-block-start' => self::px( 0 ),
-			'inset-inline-end' => self::px( 0 ),
-			'inset-block-end' => self::px( 0 ),
-			'inset-inline-start' => self::px( 0 ),
-		];
-	}
-
-	private static function actions_row_props(): array {
-		return [
-			'min-width' => self::px( 0 ),
-			'padding' => self::px( 0 ),
-			'display' => self::string( 'flex' ),
-			'flex-direction' => self::string( 'row' ),
-			'gap' => self::px( 12 ),
-			'flex-wrap' => self::string( 'wrap' ),
-			'align-items' => self::string( 'center' ),
-		];
 	}
 
 	private static function quick_edit( string $style_prop, string $label, array $targets ): Quick_Edit {

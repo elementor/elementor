@@ -23,8 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * An image, label, title, text and button where the whole card follows the title's link. The two slots take
- * anything else (a price, a list, a second button).
+ * An image, label, title, text and button where the whole card follows the title's link. The slot takes
+ * anything else (a price, a rating, a list).
  */
 class Card implements Has_Frontend_Handlers {
 	const ID = 'elementor/card';
@@ -38,12 +38,11 @@ class Card implements Has_Frontend_Handlers {
 	const HOVER_LIFT = 'lift';
 	const HOVER_ZOOM = 'zoom';
 	const HOVER_TILT = 'tilt';
-	const HOVER_REVEAL = 'reveal';
 
 	public static function definition(): Widget_Definition {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Card', 'elementor' ) )
-			->description( __( 'A card with an image, small label, title, text and button, where the whole card is one link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating, list or second button goes in its two slots. With no setup the image zooms on hover and the card slides in when it scrolls into view. Hover effect and speed are widget settings; the slide is an interaction on the root, which can be changed or removed.', 'elementor' ) )
+			->description( __( 'A card with an image, small label, title, text and button, where the whole card is one link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button. With no setup the image zooms on hover and the card slides in when it scrolls into view. Hover effect and speed are widget settings; the slide is an interaction on the root, which can be changed or removed.', 'elementor' ) )
 			->icon( 'eicon-image-box' )
 			->category( 'v4-elements' )
 			->detachable( true )
@@ -80,7 +79,6 @@ class Card implements Has_Frontend_Handlers {
 				self::container( 'e-div-block', 'media', __( 'Media', 'elementor' ) )
 					->children( [
 						self::widget( 'e-image', 'image', __( 'Image', 'elementor' ) ),
-						self::shade(),
 					] )
 					->build(),
 				self::container( 'e-flexbox', 'body', __( 'Body', 'elementor' ) )
@@ -99,32 +97,13 @@ class Card implements Has_Frontend_Handlers {
 							'paragraph' => Escaped_Html_Prop_Type::generate( __( 'Use this space to say what this is about and why it is worth a click.', 'elementor' ) ),
 						] ),
 						self::container( 'e-flexbox', 'extra', __( 'Extra content', 'elementor' ) )->slot()->build(),
-						self::container( 'e-flexbox', 'actions', __( 'Actions', 'elementor' ) )
-							->children( [
-								self::widget( 'e-button', 'button', __( 'Button', 'elementor' ), [
-									'text' => Escaped_Html_Prop_Type::generate( __( 'Learn more', 'elementor' ) ),
-									// The title carries the card's link, so the button is only a visual cue.
-									'tag' => String_Prop_Type::generate( 'span' ),
-								] ),
-								self::container( 'e-flexbox', 'extra_actions', __( 'Extra actions', 'elementor' ) )->slot()->build(),
-							] )
-							->build(),
+						self::widget( 'e-button', 'button', __( 'Button', 'elementor' ), [
+							'text' => Escaped_Html_Prop_Type::generate( __( 'Learn more', 'elementor' ) ),
+							// The title carries the card's link, so the button is only a visual cue.
+							'tag' => String_Prop_Type::generate( 'span' ),
+						] ),
 					] )
 					->build(),
-			] )
-			->build();
-	}
-
-	/**
-	 * Darkens the image under the cover layout's text. It covers the whole card, whatever the padding, size or background
-	 * of `body`. A decorative layer has no "add element" placeholder in the editor.
-	 */
-	private static function shade(): array {
-		return Element_Builder::make( 'e-div-block' )
-			->part( 'shade' )
-			->editor_settings( [
-				'title' => __( 'Shade', 'elementor' ),
-				'decorative' => true,
 			] )
 			->build();
 	}
@@ -226,7 +205,6 @@ class Card implements Has_Frontend_Handlers {
 			self::HOVER_LIFT => __( 'Lift', 'elementor' ),
 			self::HOVER_ZOOM => __( 'Zoom image', 'elementor' ),
 			self::HOVER_TILT => __( 'Tilt', 'elementor' ),
-			self::HOVER_REVEAL => __( 'Reveal text (cover layout)', 'elementor' ),
 		];
 
 		$definition

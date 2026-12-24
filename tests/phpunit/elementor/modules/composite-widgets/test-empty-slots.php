@@ -38,13 +38,10 @@ class Test_Empty_Slots extends Elementor_Test_Base {
 		] );
 		$filled_slot = array_merge( $slot, [ 'elements' => [ $this->container( 'content' ) ] ] );
 		$decoration = $this->container( 'shape', [], [ 'part' => 'shape' ] );
-		$row = fn ( array $children ) => $this->container( 'row', $children, [ 'part' => 'row' ] );
 
 		return [
 			'an empty slot is left out, the root stays' => [ [ $slot ], [ 'root' ] ],
 			'a filled slot stays' => [ [ $filled_slot ], [ 'root', 'slot', 'content' ] ],
-			'a part with only empty slots is left out' => [ [ $row( [ $slot ] ) ], [ 'root' ] ],
-			'a part with anything else keeps its row' => [ [ $row( [ $decoration, $slot ] ) ], [ 'root', 'row', 'shape' ] ],
 			'an empty container that is not a slot stays' => [ [ $decoration ], [ 'root', 'shape' ] ],
 		];
 	}

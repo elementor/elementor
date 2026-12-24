@@ -101,34 +101,18 @@ class Test_Card extends Elementor_Test_Base {
 		$this->assertSame( Card::HOVER_TILT, $this->get_handler_settings( $html )['hover'] );
 	}
 
-	public function test_render__the_cover_layout_styles_every_part_it_changes() {
+	public function test_render__the_alignment_moves_the_text_and_the_button() {
 		// Arrange.
 		$instance = $this->create_instance();
-		$instance['widget']['values']['presets']['layout'] = 'cover';
+		$instance['widget']['values']['presets']['align'] = 'center';
 
 		// Act.
 		$html = $this->render( $instance );
 
 		// Assert.
-		foreach ( [ 'root', 'media', 'image', 'shade', 'body', 'button' ] as $part ) {
-			$this->assertStringContainsString( self::CLASS_PREFIX . "__{$part}--layout--cover", $html );
+		foreach ( [ 'body', 'button' ] as $part ) {
+			$this->assertStringContainsString( self::CLASS_PREFIX . "__{$part}--align--center", $html );
 		}
-	}
-
-	public function test_styles__the_cover_backdrop_stays_dark_with_every_look() {
-		// Arrange.
-		$fields = array_merge( ...array_column( $this->get_registered_definition()['style']['sections'], 'fields' ) );
-		$options = array_column( array_column( $fields, 'options', 'id' )['look'], 'styles', 'id' );
-		$cover = array_column( array_column( $fields, 'options', 'id' )['layout'], 'styles', 'id' )['cover'];
-
-		// Act.
-		$cover_css = $this->render_style( 'root', $cover['root'] );
-		$look_css = implode( '', array_map( fn ( $styles ) => isset( $styles['root'] ) ? $this->render_style( 'root', $styles['root'] ) : '', $options ) );
-
-		// Assert: the looks replace the background color, so the dark image is what stays.
-		$this->assertStringContainsString( 'background-image:linear-gradient(#111827, #111827)', $cover_css );
-		$this->assertStringContainsString( 'background-color:', $look_css );
-		$this->assertStringNotContainsString( 'background-image', $look_css );
 	}
 
 	public function test_styles__the_text_parts_follow_the_body_color() {
