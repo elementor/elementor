@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { endDragElementFromPanel, startDragElementFromPanel } from '../drag-element-from-panel';
 import { type CanvasExtendedWindow } from '../types';
 
@@ -63,12 +64,12 @@ describe( 'drag-element-from-panel', () => {
 			} as unknown as React.DragEvent;
 
 			// Act
-			startDragElementFromPanel( { elType: 'e-flexbox', custom: { compositeWidgetId: 'site/card' } }, mockEvent );
+			startDragElementFromPanel( { elType: 'e-flexbox', custom: { compositeWidgetId: buildCompositeWidgetId( 'card', 'site' ) } }, mockEvent );
 
 			// Assert
 			expect( mockReply ).toHaveBeenCalledWith( 'element:selected', {
 				model: expect.objectContaining( {
-					custom: { compositeWidgetId: 'site/card', isPreset: false, preset_settings: undefined },
+					custom: { compositeWidgetId: buildCompositeWidgetId( 'card', 'site' ), isPreset: false, preset_settings: undefined },
 				} ),
 			} );
 		} );

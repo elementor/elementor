@@ -3,8 +3,9 @@ import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import { wpCli } from '../../../../assets/wp-cli';
+import { buildCompositeWidgetId } from './composite-widget-id';
 
-const WIDGET_ID = 'elementor/icon-button';
+const WIDGET_ID = buildCompositeWidgetId( 'icon-button' );
 const ROOT_TYPE = 'e-flexbox';
 const REMOVABLE_PART = 'icon_box';
 const LABEL_PART = 'label';

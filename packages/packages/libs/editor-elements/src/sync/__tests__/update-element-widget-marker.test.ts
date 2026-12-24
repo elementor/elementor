@@ -1,4 +1,5 @@
 import { ELEMENT_WIDGET_MARKER_CHANGE_EVENT, updateElementWidgetMarker } from '@elementor/editor-elements';
+import { buildCompositeWidgetId } from 'test-utils';
 
 import { getContainer } from '../get-container';
 
@@ -6,7 +7,7 @@ jest.mock( '../get-container' );
 jest.mock( '@elementor/editor-v1-adapters' );
 
 const ELEMENT_ID = 'root-id';
-const MARKER = { id: 'elementor/timer', version: 1 };
+const MARKER = { id: buildCompositeWidgetId( 'timer' ), version: 1 };
 
 describe( 'updateElementWidgetMarker', () => {
 	beforeEach( () => {

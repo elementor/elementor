@@ -1,8 +1,9 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { type CompositeWidgetDefinition } from '../../types';
 import { partitionBySource } from '../partition-by-source';
 
-const CODE_WIDGET_ID = 'elementor/icon-button';
-const SITE_WIDGET_ID = 'site/promo-card';
+const CODE_WIDGET_ID = buildCompositeWidgetId( 'icon-button' );
+const SITE_WIDGET_ID = buildCompositeWidgetId( 'promo-card', 'site' );
 
 const createDefinition = ( id: string, source: CompositeWidgetDefinition[ 'source' ] ): CompositeWidgetDefinition => ( {
 	id,

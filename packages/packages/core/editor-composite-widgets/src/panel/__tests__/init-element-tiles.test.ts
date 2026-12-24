@@ -1,4 +1,4 @@
-import { dispatchV1ReadyEvent } from 'test-utils';
+import { dispatchV1ReadyEvent, buildCompositeWidgetId } from 'test-utils';
 import { registerElementTiles } from '@elementor/editor-elements-panel';
 import {
 	__createStore,
@@ -13,9 +13,9 @@ import { CONTENT_GROUP_ID, ELEMENT_TILES_SOURCE_ID, initElementTiles, toTile } f
 
 jest.mock( '@elementor/editor-elements-panel', () => ( { registerElementTiles: jest.fn() } ) );
 
-const ICON_BUTTON_ID = 'elementor/icon-button';
-const THIRD_PARTY_ID = 'acme/card';
-const SITE_WIDGET_ID = 'site/promo-card';
+const ICON_BUTTON_ID = buildCompositeWidgetId( 'icon-button' );
+const THIRD_PARTY_ID = buildCompositeWidgetId( 'card', 'widgets', 'acme' );
+const SITE_WIDGET_ID = buildCompositeWidgetId( 'promo-card', 'site' );
 
 const createDefinition = (
 	id: string,

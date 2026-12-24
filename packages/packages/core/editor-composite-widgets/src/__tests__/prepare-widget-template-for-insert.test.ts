@@ -1,5 +1,6 @@
 import { type InteractionItemPropValue, type V1ElementData } from '@elementor/editor-elements';
 import { isTempId } from '@elementor/editor-interactions';
+import { buildCompositeWidgetId } from 'test-utils';
 
 import { prepareWidgetTemplateForInsert } from '../prepare-widget-template-for-insert';
 import { createIconButtonDefinition as createDefinition, GLOBAL_CLASS_ID } from './icon-button-definition-fixture';
@@ -60,7 +61,7 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 
 		// Assert.
 		expect( result.widget ).toEqual( {
-			id: 'elementor/icon-button',
+			id: buildCompositeWidgetId( 'icon-button' ),
 			version: 1,
 			values: { presets: { button_style: 'filled' } },
 		} );
@@ -77,7 +78,7 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		const result = prepareWidgetTemplateForInsert( definition );
 
 		// Assert.
-		expect( result.widget ).toEqual( { id: 'elementor/icon-button', version: 1 } );
+		expect( result.widget ).toEqual( { id: buildCompositeWidgetId( 'icon-button' ), version: 1 } );
 	} );
 
 	it( 'locks every part except the root, and leaves slot content unlocked', () => {

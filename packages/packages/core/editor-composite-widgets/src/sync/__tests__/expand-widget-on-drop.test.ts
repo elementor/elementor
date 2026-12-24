@@ -1,4 +1,4 @@
-import { createHooksRegistry, setupHooksRegistry } from 'test-utils';
+import { createHooksRegistry, setupHooksRegistry, buildCompositeWidgetId } from 'test-utils';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
 import { setCompositeWidgetDefinitions } from '../../__tests__/set-composite-widget-definitions';
@@ -9,7 +9,7 @@ import { initExpandWidgetOnDrop } from '../expand-widget-on-drop';
 jest.mock( '../../prepare-widget-template-for-insert' );
 
 const DROP_COMMAND = 'preview/drop';
-const WIDGET_ID = 'elementor/icon-button';
+const WIDGET_ID = buildCompositeWidgetId( 'icon-button' );
 
 const DEFINITION: CompositeWidgetDefinition = {
 	id: WIDGET_ID,
@@ -74,7 +74,7 @@ describe( 'initExpandWidgetOnDrop', () => {
 
 	it( 'blocks the drop when the widget definition is missing', () => {
 		// Arrange.
-		const args: DropArgs = { model: { elType: 'e-flexbox', custom: { compositeWidgetId: 'acme/missing' } } };
+		const args: DropArgs = { model: { elType: 'e-flexbox', custom: { compositeWidgetId: buildCompositeWidgetId( 'missing', 'widgets', 'acme' ) } } };
 
 		// Act.
 		const result = runDropHook( args );

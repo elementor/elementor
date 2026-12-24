@@ -1,11 +1,11 @@
-import { createMockElement } from 'test-utils';
+import { createMockElement, buildCompositeWidgetId } from 'test-utils';
 
 import { getContainerPart, getContainerWidgetMarker, isContainerSlot } from '../get-element-widget-markers';
 
 describe( 'getContainerWidgetMarker', () => {
 	it( 'returns the widget marker of the container', () => {
 		// Arrange.
-		const widget = { id: 'elementor/icon-button', version: 1, values: { icon: false } };
+		const widget = { id: buildCompositeWidgetId( 'icon-button' ), version: 1, values: { icon: false } };
 
 		// Act.
 		const result = getContainerWidgetMarker( createMockElement( { model: { widget } } ) );
@@ -16,7 +16,7 @@ describe( 'getContainerWidgetMarker', () => {
 
 	it( 'defaults missing values to an empty object', () => {
 		// Arrange.
-		const widget = { id: 'elementor/icon-button', version: 1 };
+		const widget = { id: buildCompositeWidgetId( 'icon-button' ), version: 1 };
 
 		// Act.
 		const result = getContainerWidgetMarker( createMockElement( { model: { widget } } ) );
@@ -28,7 +28,7 @@ describe( 'getContainerWidgetMarker', () => {
 	it( 'keeps keys the editor does not know', () => {
 		// Arrange.
 		const config = { duration: { $$type: 'number', value: 3 } };
-		const widget = { id: 'elementor/icon-button', version: 1, config, future_key: true };
+		const widget = { id: buildCompositeWidgetId( 'icon-button' ), version: 1, config, future_key: true };
 
 		// Act.
 		const result = getContainerWidgetMarker( createMockElement( { model: { widget } } ) );
@@ -38,15 +38,15 @@ describe( 'getContainerWidgetMarker', () => {
 	} );
 
 	it.each( [
-		[ 'a missing version', { id: 'elementor/icon-button' } ],
-		[ 'a zero version', { id: 'elementor/icon-button', version: 0 } ],
-		[ 'a string version', { id: 'elementor/icon-button', version: '1' } ],
+		[ 'a missing version', { id: buildCompositeWidgetId( 'icon-button' ) } ],
+		[ 'a zero version', { id: buildCompositeWidgetId( 'icon-button' ), version: 0 } ],
+		[ 'a string version', { id: buildCompositeWidgetId( 'icon-button' ), version: '1' } ],
 	] )( 'defaults %s to version 1', ( _, widget ) => {
 		// Act.
 		const result = getContainerWidgetMarker( createMockElement( { model: { widget } as never } ) );
 
 		// Assert.
-		expect( result ).toEqual( { id: 'elementor/icon-button', version: 1, values: {} } );
+		expect( result ).toEqual( { id: buildCompositeWidgetId( 'icon-button' ), version: 1, values: {} } );
 	} );
 
 	it( 'returns null when the container is not a widget root', () => {
@@ -67,8 +67,8 @@ describe( 'getContainerWidgetMarker', () => {
 
 	it.each( [
 		[ 'a non-namespaced id', { id: 'icon-button', version: 1 } ],
-		[ 'array values', { id: 'elementor/icon-button', version: 1, values: [] } ],
-		[ 'a non-object marker', 'elementor/icon-button' ],
+		[ 'array values', { id: buildCompositeWidgetId( 'icon-button' ), version: 1, values: [] } ],
+		[ 'a non-object marker', buildCompositeWidgetId( 'icon-button' ) ],
 	] )( 'returns null for %s', ( _, widget ) => {
 		// Act.
 		const result = getContainerWidgetMarker( createMockElement( { model: { widget } as never } ) );

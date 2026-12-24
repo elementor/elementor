@@ -12,17 +12,20 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Styles_Registrar;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const MIGRATIONS_DIR = __DIR__ . '/../../../../../../migrations/';
-	const ICON_BUTTON_ID = 'elementor/icon-button';
-	const BADGE_ID = 'acme/badge';
-	const UNKNOWN_ID = 'acme/unknown';
+	const ICON_BUTTON_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
+	const BADGE_ID = Composite_Widget_Id::ACME_PREFIX . 'badge';
+	const UNKNOWN_ID = Composite_Widget_Id::ACME_PREFIX . 'unknown';
 
 	private array $definitions = [];
 
@@ -112,11 +115,11 @@ class Test_Widget_Styles_Registrar extends Elementor_Test_Base {
 
 		$styles = ( $this->registered[ $this->handle( $path ) ]['get_styles'] )();
 		$this->assertSame( [
-			'e-w-elementor_icon-button__root',
-			'e-w-elementor_icon-button__root--button_style--filled',
-			'e-w-elementor_icon-button__label--button_style--filled',
-			'e-w-elementor_icon-button__root--button_style--outline',
-			'e-w-elementor_icon-button__label--button_style--outline',
+			Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root',
+			Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root--button_style--filled',
+			Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__label--button_style--filled',
+			Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__root--button_style--outline',
+			Composite_Widget_Id::CORE_CLASS_PREFIX . 'icon-button__label--button_style--outline',
 		], array_column( $styles, 'id' ) );
 	}
 
