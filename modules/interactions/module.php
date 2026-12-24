@@ -134,7 +134,7 @@ class Module extends BaseModule {
 
 		$validation->validate();
 
-		$this->record_stripped_code_effects( $document, $validation->get_stripped_count() );
+		$this->record_stripped_code_effects( $document, Code_Effect_Authoring::can_author() ? 0 : $validation->get_stripped_count() );
 
 		Validated_Save::mark( $document->get_id() );
 

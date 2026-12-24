@@ -606,8 +606,8 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
 		);
 
-		$editor = $this->act_as_editor();
-		$editor->add_cap( 'unfiltered_html', false );
+		$this->act_as_editor();
+		$this->revoke_unfiltered_html();
 
 		$document = Plugin::$instance->documents->get( $this->post_id, false );
 
@@ -627,6 +627,28 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 1, $return_data_after_drop['code_effects_stripped'] ?? null );
 		$this->assertArrayNotHasKey( 'code_effects_stripped', $return_data_after_clean_save );
+	}
+
+	public function test_document_save_return_data__does_not_report_stripped_code_effects_to_a_user_who_can_author_code() {
+		// Arrange.
+		$this->act_as_admin_or_network_admin();
+		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
+		$pasted_item = $this->create_code_effect_item( 'pasted-1', 'alert("pasted");' );
+
+		update_post_meta(
+			$this->post_id,
+			'_elementor_data',
+			wp_slash( wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ] ) )
+		);
+
+		$document = Plugin::$instance->documents->get( $this->post_id, false );
+
+		// Act.
+		$document->save( [ 'elements' => [ $this->element_with_interactions( 'el-1', [ $stored_item, $pasted_item ] ) ] ] );
+		$return_data = apply_filters( 'elementor/documents/ajax_save/return_data', [ 'status' => 'publish' ], $document );
+
+		// Assert.
+		$this->assertArrayNotHasKey( 'code_effects_stripped', $return_data );
 	}
 
 	public function test_document_save_under_rest_api_init__keeps_stored_and_trusted_code_effects_for_editor() {
