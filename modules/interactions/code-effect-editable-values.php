@@ -51,6 +51,7 @@ class Code_Effect_Editable_Values {
 	}
 
 	private static function option_definition( $option ) {
+		$option = self::with_code_hash( $option );
 		$params = $option['value']['params']['value'] ?? null;
 
 		if ( ! is_array( $params ) ) {
@@ -64,6 +65,19 @@ class Code_Effect_Editable_Values {
 		}
 
 		$option['value']['params']['value'] = $params;
+
+		return $option;
+	}
+
+	private static function with_code_hash( $option ) {
+		if ( ! is_array( $option['value'] ?? null ) ) {
+			return $option;
+		}
+
+		$code_hash = Code_Effect_Code_Refs::get_option_hash( $option );
+
+		unset( $option['value']['code'] );
+		$option['value']['code_hash'] = $code_hash;
 
 		return $option;
 	}

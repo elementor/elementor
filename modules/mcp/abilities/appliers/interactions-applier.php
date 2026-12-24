@@ -6,6 +6,7 @@ use Closure;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Code_Effect_Editable_Values;
 use Elementor\Modules\Interactions\Fired_Events;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
@@ -255,7 +256,7 @@ class Interactions_Applier {
 
 	private function get_stored_code_effects(): array {
 		if ( $this->stored_code_effects instanceof Closure ) {
-			$this->stored_code_effects = ( $this->stored_code_effects )();
+			$this->stored_code_effects = Code_Effect_Code_Refs::inline_in_items( ( $this->stored_code_effects )() );
 		}
 
 		return $this->stored_code_effects;
