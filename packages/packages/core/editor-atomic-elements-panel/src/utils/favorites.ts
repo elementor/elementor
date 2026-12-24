@@ -1,6 +1,7 @@
 import { type ExtendedWindow } from '../types';
 import { type WidgetsCache } from './get-atomic-widgets';
 import { type ElementGroup, type ElementTile } from './group-widgets';
+import { trackFavoriteToggled } from './tracking';
 
 export const FAVORITES_CATEGORY = 'favorites';
 export const FAVORITES_GROUP_ID = 'favorites';
@@ -33,6 +34,8 @@ export function toggleFavorite( tile: ElementTile, widgets: WidgetsCache, isFavo
 	}
 
 	const categories = widget.categories ?? [];
+
+	trackFavoriteToggled( tile.widgetType, ! isFavorite );
 
 	if ( isFavorite ) {
 		widget.categories = categories.filter( ( category ) => category !== FAVORITES_CATEGORY );

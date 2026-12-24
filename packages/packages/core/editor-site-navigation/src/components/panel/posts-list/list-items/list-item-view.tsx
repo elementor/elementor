@@ -26,6 +26,7 @@ import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { useCloseOnEscape } from '../../../../hooks/use-close-on-escape';
 import { type Post } from '../../../../types';
+import { trackSiteContent } from '../../../../utils/tracking';
 import PageTitleAndStatus from '../../../shared/page-title-and-status';
 import Delete, { DeleteDialog } from '../../actions-menu/actions/delete';
 import Duplicate from '../../actions-menu/actions/duplicate';
@@ -143,6 +144,8 @@ export default function ListItemView( { post }: { post: Post } ) {
 					if ( isTrashed || isActive ) {
 						return;
 					}
+
+					trackSiteContent( 'itemOpened', { content_type: type, status: post.status, is_home: isHome } );
 
 					// Stay in the Site content panel when moving between existing documents.
 					navigateToDocument( post.id, { shouldNavigateToDefaultRoute: false } );

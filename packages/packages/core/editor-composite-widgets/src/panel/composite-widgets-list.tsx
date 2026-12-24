@@ -23,7 +23,16 @@ const MIN_TILES_PER_ROW = 3;
 const GAP = 4;
 const MAX_TILE_SHARE = `calc((100% - ${ ( MIN_TILES_PER_ROW - 1 ) * GAP }px) / ${ MIN_TILES_PER_ROW })`;
 
-const renderDefaultItem: RenderCompositeWidgetItem = ( definition ) => {
+const getAddContext = ( fromSearch: boolean ) => ( {
+	panel: 'atomic',
+	tab: 'my_widgets',
+	category: 'components',
+	add_method: 'drag',
+	from_search: fromSearch,
+	switched_from_atomic: false,
+} );
+
+const renderDefaultItem = ( definition: CompositeWidgetDefinition, fromSearch = false ) => {
 	const disabled = definition.insertable === false;
 
 	return (
@@ -31,17 +40,20 @@ const renderDefaultItem: RenderCompositeWidgetItem = ( definition ) => {
 			definition={ definition }
 			disabled={ disabled }
 			draggable={ ! disabled }
-			onDragStart={ ( event ) => startDragElementFromPanel( buildCompositeDropModel( definition ), event ) }
+			onDragStart={ ( event ) =>
+				startDragElementFromPanel(
+					buildCompositeDropModel( definition ),
+					event,
+					undefined,
+					getAddContext( fromSearch )
+				)
+			}
 			onDragEnd={ endDragElementFromPanel }
 		/>
 	);
 };
 
-export function CompositeWidgetsList( {
-	renderItem = renderDefaultItem,
-	searchQuery = '',
-	onClearSearch,
-}: CompositeWidgetsListProps ) {
+export function CompositeWidgetsList( { renderItem, searchQuery = '', onClearSearch }: CompositeWidgetsListProps ) {
 	const definitions = useListedCompositeWidgets();
 
 	if ( ! definitions.length ) {
@@ -65,7 +77,7 @@ export function CompositeWidgetsList( {
 		>
 			{ matches.map( ( definition ) => (
 				<Box key={ definition.id } role="listitem" sx={ { minWidth: 0 } }>
-					{ renderItem( definition ) }
+					{ renderItem?.( definition ) ?? renderDefaultItem( definition, !! searchQuery.trim() ) }
 				</Box>
 			) ) }
 		</Box>

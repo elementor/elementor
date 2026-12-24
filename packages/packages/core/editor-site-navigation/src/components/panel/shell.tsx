@@ -14,6 +14,7 @@ import {
 import { PostListContextProvider } from '../../contexts/post-list-context';
 import { SiteContentSectionToolbarProvider } from '../../contexts/site-content-section-toolbar';
 import useAccessiblePanelPostTypes from '../../hooks/use-accessible-panel-post-types';
+import { trackSiteContent } from '../../utils/tracking';
 import { getContentPanelShellHeaderStackSx } from './content-panel-chrome';
 import ContentPanelHeaderAdd from './content-panel-header-add';
 import ContentPanelSectionHeaderActions from './content-panel-section-header-actions';
@@ -63,7 +64,13 @@ const Shell = () => {
 						</>
 					) : (
 						<>
-							<SiteContentSectionHeader sectionId={ activeView } onBack={ goHome } />
+							<SiteContentSectionHeader
+								sectionId={ activeView }
+								onBack={ () => {
+									trackSiteContent( 'backClicked', { section: activeView } );
+									goHome();
+								} }
+							/>
 							<ContentPanelSectionHeaderActions />
 						</>
 					) }

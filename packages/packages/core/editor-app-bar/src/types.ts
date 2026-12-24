@@ -9,6 +9,7 @@ export type ExtendedWindow = Window & {
 				elements: Record< string, string >;
 				names: {
 					topBar: Record< string, string >;
+					editorOne?: Record< string, string >;
 				};
 			};
 		};

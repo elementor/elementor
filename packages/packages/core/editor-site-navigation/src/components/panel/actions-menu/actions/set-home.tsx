@@ -8,6 +8,7 @@ import { usePostListContext } from '../../../../contexts/post-list-context';
 import { useHomepageActions } from '../../../../hooks/use-homepage-actions';
 import useUser from '../../../../hooks/use-user';
 import { type Post } from '../../../../types';
+import { trackSiteContentItemAction } from '../../../../utils/tracking';
 import ActionMenuItem from '../action-menu-item';
 
 type SetHomeProps = {
@@ -17,6 +18,7 @@ type SetHomeProps = {
 };
 
 export default function SetHome( { post, closeMenu, onRequestRemoveHomepage }: SetHomeProps ) {
+	const { type } = usePostListContext();
 	const { updateSettingsMutation } = useHomepageActions();
 	const { setError } = usePostListContext();
 	const { data: user } = useUser();
@@ -26,6 +28,7 @@ export default function SetHome( { post, closeMenu, onRequestRemoveHomepage }: S
 	const handleSetHomepage = async () => {
 		try {
 			await updateSettingsMutation.mutateAsync( { show_on_front: 'page', page_on_front: post.id } );
+			trackSiteContentItemAction( 'set_as_homepage', type, post.status );
 		} catch {
 			setError();
 		} finally {
@@ -69,7 +72,7 @@ type RemoveHomepageDialogProps = {
 
 export function RemoveHomepageDialog( { open, onClose }: RemoveHomepageDialogProps ) {
 	const { updateSettingsMutation } = useHomepageActions();
-	const { setError } = usePostListContext();
+	const { setError, type } = usePostListContext();
 
 	if ( ! open ) {
 		return null;
@@ -80,6 +83,7 @@ export function RemoveHomepageDialog( { open, onClose }: RemoveHomepageDialogPro
 			return;
 		}
 
+		trackSiteContentItemAction( 'remove_as_homepage', type, undefined, 'cancelled' );
 		onClose();
 	};
 
@@ -90,6 +94,7 @@ export function RemoveHomepageDialog( { open, onClose }: RemoveHomepageDialogPro
 
 		try {
 			await updateSettingsMutation.mutateAsync( { show_on_front: 'posts' } );
+			trackSiteContentItemAction( 'remove_as_homepage', type, undefined );
 			onClose();
 		} catch {
 			setError();

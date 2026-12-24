@@ -121,6 +121,10 @@ const eventsConfig = {
 		help: 'Help',
 		elementorLogoDropdown: 'top_bar_elementor_logo_dropdown',
 		elementorLogo: 'Elementor Logo',
+		siteContent: 'Site Content',
+		componentsPanel: 'Components Panel',
+		history: 'History',
+		themeBuilder: 'Theme Builder',
 		eLogoMenu: 'E-logo Menu',
 		notes: 'Notes',
 		siteSettings: 'Site Settings',
@@ -234,6 +238,8 @@ const eventsConfig = {
 			elementorLogoDropdown: 'open_e_menu',
 			connectAccount: 'connect_account',
 			accountConnected: 'account_connected',
+			myElementor: 'top_bar_elementor_logo_dropdown_my_elementor',
+			aiAssistant: 'top_bar_ai_assistant',
 		},
 		// ChecklistSteps event names are generated dynamically, based on stepId and action type taken: title, action, done, undone, upgrade
 		elementorEditor: {
@@ -327,9 +333,22 @@ const eventsConfig = {
 			wpDashThemeBuilderClick: 'wpdash_theme_builder_click',
 			sidebarMenuItemClicked: 'sidebar_menu_item_clicked',
 			sidebarMenuGroupToggled: 'sidebar_menu_group_toggled',
+			sidebarItemClicked: 'editor_sidebar_item_clicked',
+			helpMenuItemClicked: 'help_menu_item_clicked',
 		},
 		interactions: {
 			created: 'interactions_created',
+		},
+		siteContent: {
+			sectionOpened: 'site_content_section_opened',
+			addNew: 'site_content_add_new',
+			itemOpened: 'site_content_item_opened',
+			itemAction: 'site_content_item_action',
+			search: 'site_content_search',
+			filterChanged: 'site_content_filter_changed',
+			sortChanged: 'site_content_sort_changed',
+			backClicked: 'site_content_back_clicked',
+			listExpanded: 'site_content_list_expanded',
 		},
 		promotions: {
 			viewPromotion: 'view_promotion',

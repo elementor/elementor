@@ -3,6 +3,7 @@ import { HelpIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
 import { type ExtendedWindow } from '../../../types';
+import { getRailLocation } from '../../../utils/get-rail-location';
 
 export const HELP_CENTER_URL = 'https://go.elementor.com/editor-top-bar-learn/';
 export const HELP_CENTER_ANGIE_PROMPT = `${ __( 'Help me with', 'elementor' ) } `;
@@ -13,7 +14,7 @@ export const dispatchHelpClickEvent = () => {
 
 	if ( config ) {
 		extendedWindow.elementorCommon.eventsManager.dispatchEvent( config.names.topBar.help, {
-			location: config.locations.topBar,
+			location: getRailLocation( config.locations ),
 			secondaryLocation: config.secondaryLocations.help,
 			trigger: config.triggers.click,
 			element: config.elements.buttonIcon,

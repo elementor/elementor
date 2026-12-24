@@ -3,6 +3,7 @@ import { dropElement } from '@elementor/editor-elements';
 import { type ExtendedWindow } from '../types';
 import { buildElementModel } from './build-element-model';
 import { type ElementTile } from './group-widgets';
+import { type AddContext } from './tracking';
 
 const getElementor = () => ( window as unknown as ExtendedWindow ).elementor;
 
@@ -12,7 +13,7 @@ export function canInsertElements() {
 	return !! elementor?.getPreviewContainer?.() && !! elementor.userCan?.( 'design' );
 }
 
-export function insertElement( tile: ElementTile ) {
+export function insertElement( tile: ElementTile, context?: AddContext ) {
 	const target = resolveTarget();
 
 	if ( ! target ) {
@@ -29,7 +30,7 @@ export function insertElement( tile: ElementTile ) {
 		} );
 
 		if ( result ) {
-			trackAddElement( model );
+			trackAddElement( model, context );
 		}
 	} catch {
 		// A failed drop must leave the document untouched, so there is nothing to recover.
@@ -72,7 +73,7 @@ function getSelectedInDocument() {
 	} );
 }
 
-function trackAddElement( model: ReturnType< typeof buildElementModel > ) {
+function trackAddElement( model: ReturnType< typeof buildElementModel >, context?: AddContext ) {
 	const { elType, widgetType } = model;
 
 	( window as unknown as ExtendedWindow ).elementorCommon?.eventsManager?.dispatchEvent?.( 'add_element', {
@@ -80,5 +81,6 @@ function trackAddElement( model: ReturnType< typeof buildElementModel > ) {
 		element_name: elType === 'widget' ? widgetType : elType,
 		element_type: elType,
 		widget_type: widgetType,
+		...context,
 	} );
 }

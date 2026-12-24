@@ -28,6 +28,7 @@ import DocumentComponent from './document/component';
 import PostOnboardingTracker from '../../../../app/modules/onboarding/assets/js/utils/modules/post-onboarding-tracker.js';
 import DataGlobalsComponent from './data/globals/component';
 import ControlConditions from './utils/control-conditions';
+import { createDebouncedWidgetPanelSearch } from './utils/editor-one-events';
 import PromotionModule from 'elementor/modules/promotions/assets/js/editor/module';
 
 import FloatingButtonsLibraryModule from 'elementor/modules/floating-buttons/assets/js/floating-buttons/editor/module';
@@ -1321,13 +1322,33 @@ export default class EditorBase extends Marionette.Application {
 
 		this.previewLoadedOnce = true;
 
+		this.trackElementsPanelSearches();
+
 		const eventsManager = elementorCommon.eventsManager;
 
 		if ( eventsManager ) {
-			eventsManager.dispatchEvent( eventsManager.config?.names?.elementorEditor?.editorLoaded, {} );
+			eventsManager.dispatchEvent( eventsManager.config?.names?.elementorEditor?.editorLoaded, this.getElementsPanelState() );
 		}
 
 		PostOnboardingTracker.checkAndSendEditorLoadedFromOnboarding();
+	}
+
+	getElementsPanelState() {
+		const isNewEditor = !! window.elementorV2?.editorSidebar?.isEditorExperienceEnabled?.();
+		const selection = window.elementorV2?.editorElementsPanel?.getElementsPanelSelection?.();
+
+		return {
+			selected_panel: isNewEditor && 'atomic' === selection ? 'atomic' : 'classic',
+			is_new_editor: isNewEditor,
+		};
+	}
+
+	trackElementsPanelSearches() {
+		const trackSearch = createDebouncedWidgetPanelSearch();
+
+		window.addEventListener( 'elementor/editor/elements-panel-search', ( { detail } ) => {
+			trackSearch( detail.resultsCount, detail.userInput, detail.panel );
+		} );
 	}
 
 	onEditModeSwitched() {

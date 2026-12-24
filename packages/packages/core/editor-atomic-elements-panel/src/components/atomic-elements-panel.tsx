@@ -14,6 +14,7 @@ import { SET_TAB_EVENT } from '../consts';
 import { hasPerfectScrollbar, usePerfectScrollbar } from '../hooks/use-perfect-scrollbar';
 import { getGridColumnCount } from '../utils/get-grid-column-count';
 import { getNavigationTarget } from '../utils/get-navigation-target';
+import { trackTabClicked } from '../utils/tracking';
 import { AtomicPanelFallback } from './atomic-panel-fallback';
 import { ElementsPanelSwitcher, type ElementsPanelSwitcherProps } from './elements-panel-switcher';
 import { ElementsTab } from './elements-tab';
@@ -76,6 +77,11 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 		}
 
 		setCurrentTab( event, tab );
+	};
+
+	const onTabClick = ( event: React.SyntheticEvent, tab: ElementsPanelTab ) => {
+		trackTabClicked( tab );
+		onTabChange( event, tab );
 	};
 
 	const onTabChangeRef = useRef( onTabChange );
@@ -143,7 +149,7 @@ export function AtomicElementsPanel( { close, ...switcherProps }: AtomicElements
 				<Tabs
 					className={ ENTER_CLASS }
 					value={ currentTab }
-					onChange={ onTabChange }
+					onChange={ onTabClick }
 					variant="fullWidth"
 					aria-label={ __( 'Elements panel tabs', 'elementor' ) }
 					sx={ TABS_SX }

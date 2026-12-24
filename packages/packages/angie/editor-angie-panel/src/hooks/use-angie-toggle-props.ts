@@ -4,6 +4,7 @@ import { AngieIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
 import { angiePanel } from '../editor-panel';
+import { trackAiAssistantClicked } from '../tracking';
 
 export function useAngieToggleProps(): ToggleActionProps {
 	const { isOpen } = angiePanel.useFloatingPanelStatus();
@@ -19,9 +20,11 @@ export function useAngieToggleProps(): ToggleActionProps {
 		visible: angieState !== 'hidden',
 		onClick: () => {
 			if ( openInstalledAngieSidebar() ) {
+				trackAiAssistantClicked( 'ai_opened' );
 				return;
 			}
 
+			trackAiAssistantClicked( isOpen ? 'panel_closed' : 'panel_opened' );
 			toggle();
 		},
 	};

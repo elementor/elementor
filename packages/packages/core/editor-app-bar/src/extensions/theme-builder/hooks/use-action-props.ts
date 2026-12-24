@@ -3,6 +3,7 @@ import { ThemeBuilderIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
 import { type ActionProps, type ExtendedWindow } from '../../../types';
+import { getRailLocation, getRailSecondaryLocation } from '../../../utils/get-rail-location';
 
 export default function useActionProps(): ActionProps {
 	return {
@@ -15,8 +16,8 @@ export default function useActionProps(): ActionProps {
 
 			if ( config ) {
 				extendedWindow.elementorCommon.eventsManager.dispatchEvent( config.names.topBar.themeBuilder, {
-					location: config.locations.topBar,
-					secondaryLocation: config.secondaryLocations.elementorLogo,
+					location: getRailLocation( config.locations ),
+					secondaryLocation: getRailSecondaryLocation( config.secondaryLocations, 'themeBuilder' ),
 					trigger: config.triggers.click,
 					element: config.elements.link,
 				} );

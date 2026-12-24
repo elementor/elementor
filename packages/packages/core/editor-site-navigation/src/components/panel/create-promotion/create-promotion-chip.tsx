@@ -28,12 +28,19 @@ export const CreatePromotionChip = forwardRef< CreatePromotionChipRef, Props >( 
 	const trackingData: PromotionTrackingData = {
 		target_name: promotion.trackingTargetName,
 		target_location: 'widget_panel',
+		location_l1: 'site_content',
+		location_l2: promotion.trackingTargetName,
 	};
 
 	const toggle = useCallback( () => {
 		setIsOpen( ( previous ) => {
 			if ( ! previous ) {
-				trackViewPromotion( { target_name: promotion.trackingTargetName, target_location: 'widget_panel' } );
+				trackViewPromotion( {
+					target_name: promotion.trackingTargetName,
+					target_location: 'widget_panel',
+					location_l1: 'site_content',
+					location_l2: promotion.trackingTargetName,
+				} );
 			}
 
 			return ! previous;

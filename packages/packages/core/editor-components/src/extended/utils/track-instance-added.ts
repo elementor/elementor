@@ -1,12 +1,25 @@
 import { useEffect } from 'react';
 import { ELEMENT_ADDED_EVENT, type ElementAddedEvent } from '@elementor/editor-canvas';
 import { type V1Element, type V1ElementData } from '@elementor/editor-elements';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { registerDataHook } from '@elementor/editor-v1-adapters';
 import { __getState as getState } from '@elementor/store';
 
 import { selectComponentByUid, selectCreatedThisSession } from '../../store/store';
 import { type ExtendedWindow } from '../../types';
 import { type ExecutedBy, trackComponentEvent } from '../../utils/tracking';
+
+type AddMethod = 'click' | 'drag';
+
+let pendingAddMethod: AddMethod | undefined;
+
+export function markComponentAddMethod( addMethod: AddMethod ) {
+	pendingAddMethod = addMethod;
+}
+
+export function clearComponentAddMethod() {
+	pendingAddMethod = undefined;
+}
 
 export function TrackInstanceAdded() {
 	useEffect( () => {
@@ -49,12 +62,11 @@ function onElementAdded( element: V1ElementData, executedBy: ExecutedBy ) {
 
 	const eventsManagerConfig = ( window as unknown as ExtendedWindow ).elementorCommon.eventsManager.config;
 	const { locations, secondaryLocations } = eventsManagerConfig;
-	const componentPanelLocation = {
-		location: locations.widgetPanel,
-		secondary_location: secondaryLocations.componentsTab,
-	};
+	const componentPanelLocation = isEditorExperienceEnabled()
+		? { location: locations.sidebar, secondary_location: secondaryLocations.componentsPanel }
+		: { location: locations.widgetPanel, secondary_location: secondaryLocations.componentsTab };
 
-	let eventData = {
+	let eventData: Record< string, unknown > = {
 		// TODO: remove `source` in version 4.4.0
 		source: executedBy,
 		executedBy,
@@ -68,7 +80,9 @@ function onElementAdded( element: V1ElementData, executedBy: ExecutedBy ) {
 		eventData = {
 			...eventData,
 			...componentPanelLocation,
+			add_method: pendingAddMethod,
 		};
+		clearComponentAddMethod();
 	}
 
 	trackComponentEvent( {

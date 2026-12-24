@@ -3,6 +3,8 @@ import { createContext, type Dispatch, type ReactNode, type SetStateAction, useC
 
 import { type Slug } from '../api/post';
 
+export type SiteContentCreateSource = 'header_menu' | 'section_add' | 'empty_state';
+
 type EditMode =
 	| {
 			mode: 'rename';
@@ -12,7 +14,9 @@ type EditMode =
 	  }
 	| {
 			mode: 'create';
-			details: Record< string, never >;
+			details: {
+				source?: SiteContentCreateSource;
+			};
 	  }
 	| {
 			mode: 'duplicate';
