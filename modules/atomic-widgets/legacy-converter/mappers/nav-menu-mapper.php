@@ -245,7 +245,9 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 			self::SUBMENU => self::ITEMS,
 			self::SUB_ITEM => self::ITEM,
 		] as $from => $to ) {
-			foreach ( $router->get_target( $from )[ Legacy_Css_Collector::DESKTOP ][''] ?? [] as $property => $value ) {
+			$desktop = $router->get_target( $from )[ Legacy_Css_Collector::DESKTOP ] ?? [];
+
+			foreach ( $desktop[''] ?? [] as $property => $value ) {
 				$router->set( $to, $property, $value, $collapse );
 			}
 		}
@@ -286,24 +288,26 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 			return $id;
 		};
 
+		$entry_of = fn( $item ) => [ (string) $item->title, (string) $item->url, '_blank' === (string) ( $item->target ?? '' ) ];
 		$items = [];
 		$deeper = false;
 
+		// Top-level items first, whatever the order WordPress returns; an item whose parent is gone is top-level,
+		// as the WordPress menu walker shows it.
 		foreach ( $menu_items as $item ) {
-			$new_tab = '_blank' === (string) ( $item->target ?? '' );
-			$entry = [ (string) $item->title, (string) $item->url, $new_tab ];
+			if ( empty( $item->menu_item_parent ) || ! isset( $parents[ (int) $item->menu_item_parent ] ) ) {
+				$items[ (int) $item->ID ] = array_merge( $entry_of( $item ), [ [] ] );
+			}
+		}
 
-			if ( empty( $item->menu_item_parent ) ) {
-				$items[ (int) $item->ID ] = array_merge( $entry, [ [] ] );
+		foreach ( $menu_items as $item ) {
+			if ( isset( $items[ (int) $item->ID ] ) ) {
 				continue;
 			}
 
 			$top = $top_level_of( (int) $item->ID );
 			$deeper = $deeper || $top !== (int) $item->menu_item_parent;
-
-			if ( isset( $items[ $top ] ) ) {
-				$items[ $top ][3][] = $entry;
-			}
+			$items[ $top ][3][] = $entry_of( $item );
 		}
 
 		if ( $deeper ) {
