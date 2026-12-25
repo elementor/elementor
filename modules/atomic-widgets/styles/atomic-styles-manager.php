@@ -25,11 +25,15 @@ class Atomic_Styles_Manager {
 
 	private array $post_ids = [];
 
+	private array $enqueued_post_ids = [];
+
 	private CSS_Files_Manager $css_files_manager;
 
 	const DEFAULT_BREAKPOINT = 'desktop';
 
 	private array $fonts = [];
+
+	private bool $is_persistent = true;
 
 	public function __construct() {
 		$this->cache_validity = new Cache_Validity();
@@ -48,10 +52,18 @@ class Atomic_Styles_Manager {
 		add_action( 'elementor/frontend/after_enqueue_post_styles', fn() => $this->enqueue_styles() );
 
 		add_action( 'elementor/post/render', function( $post_id ) {
-			$this->post_ids[] = $post_id;
+			$this->post_ids[ $post_id ] = $post_id;
 		} );
 
 		add_action( 'elementor/atomic-widgets/styles/clear', fn( array $path ) => $this->clear_styles( $path ) );
+	}
+
+	public function render_in_request(): void {
+		$this->is_persistent = false;
+	}
+
+	public function is_persistent(): bool {
+		return $this->is_persistent;
 	}
 
 	public function register( array $path, callable $get_style_defs ) {
@@ -64,11 +76,13 @@ class Atomic_Styles_Manager {
 	}
 
 	private function enqueue_styles() {
-		if ( empty( $this->post_ids ) ) {
+		if ( ! $this->has_post_ids_to_enqueue() ) {
 			return;
 		}
 
-		do_action( 'elementor/atomic-widgets/styles/register', $this, $this->post_ids );
+		$this->enqueued_post_ids = $this->post_ids;
+
+		do_action( 'elementor/atomic-widgets/styles/register', $this, array_values( $this->post_ids ) );
 
 		$get_styles_memo = new Memo();
 
@@ -88,8 +102,16 @@ class Atomic_Styles_Manager {
 		$this->after_render( $styles_by_key );
 	}
 
+	private function has_post_ids_to_enqueue(): bool {
+		return ! empty( array_diff_key( $this->post_ids, $this->enqueued_post_ids ) );
+	}
+
 	private function before_render( array $styles_by_key ) {
 		$this->fonts = [];
+
+		if ( ! $this->is_persistent ) {
+			return;
+		}
 
 		foreach ( $styles_by_key as $style_key => $style_params ) {
 			$path = $style_params['path'];
@@ -115,8 +137,6 @@ class Atomic_Styles_Manager {
 				$path = $style_params['path'];
 				$render_css = fn() => $this->render_css_by_breakpoints( $style_params['get_styles'], $style_key, $breakpoint_key, $group_by_breakpoint_memo );
 
-				$version = $this->cache_validity->get_meta( $path );
-
 				$breakpoint_media = $this->get_breakpoint_media( $breakpoint_key );
 
 				if ( ! $breakpoint_media ) {
@@ -124,6 +144,14 @@ class Atomic_Styles_Manager {
 				}
 
 				$breakpoint_path = array_merge( $path, [ $breakpoint_key ] );
+
+				if ( ! $this->is_persistent ) {
+					$this->enqueue_inline_css( $this->convert_path_to_handle( $breakpoint_path ), $render_css() );
+
+					continue;
+				}
+
+				$version = $this->cache_validity->get_meta( $path );
 
 				// `CSS_Files_Manager::get()` owns the per-breakpoint decision: it consults the
 				// cache-validity leaf under `$breakpoint_path` (including the `should_exist`
@@ -151,13 +179,39 @@ class Atomic_Styles_Manager {
 		}
 	}
 
-	private function render_css( array $styles, string $style_key ) {
-		$style_fonts = Style_Fonts::make( $style_key );
+	private function enqueue_inline_css( string $handle, string $css ): void {
+		if ( empty( $css ) ) {
+			return;
+		}
 
+		wp_register_style( $handle, false, [], ELEMENTOR_VERSION );
+		wp_enqueue_style( $handle );
+		wp_add_inline_style( $handle, $this->escape_style_closing_tags( $css ) );
+	}
+
+	private function escape_style_closing_tags( string $css ): string {
+		$escaped_css = preg_replace( '/<\/(style)/i', '<\\\\/$1', $css );
+
+		return is_string( $escaped_css ) ? $escaped_css : $css;
+	}
+
+	private function render_css( array $styles, string $style_key ) {
 		return Styles_Renderer::make(
 			Plugin::$instance->breakpoints->get_breakpoints_config()
-		)->on_font_enqueue( fn( $font ) => $style_fonts->add( $font ) )
+		)->on_font_enqueue( $this->get_font_collector( $style_key ) )
 			->render( $styles );
+	}
+
+	private function get_font_collector( string $style_key ): callable {
+		if ( ! $this->is_persistent ) {
+			return function( $font ) {
+				$this->fonts = array_values( array_unique( array_merge( $this->fonts, [ $font ] ) ) );
+			};
+		}
+
+		$style_fonts = Style_Fonts::make( $style_key );
+
+		return fn( $font ) => $style_fonts->add( $font );
 	}
 
 	private function get_breakpoint_media( string $breakpoint_key ): ?string {
@@ -213,8 +267,10 @@ class Atomic_Styles_Manager {
 	}
 
 	private function after_render( array $styles_by_key ) {
-		foreach ( $styles_by_key as $style_key => $style_params ) {
-			$this->add_fonts_to_enqueue( $style_key );
+		if ( $this->is_persistent ) {
+			foreach ( $styles_by_key as $style_key => $style_params ) {
+				$this->add_fonts_to_enqueue( $style_key );
+			}
 		}
 
 		$this->enqueue_fonts();

@@ -208,9 +208,10 @@ was found: the old build reported 0 console errors where the new one reported 1.
 - **No banner is emitted, and none ever was.** The old `usebanner` task wrote to files that were
   being overwritten in the same concurrent block, so zero shipped `.js` or `.css` files carried it.
 - **core-js polyfills land in frontend entries only**, injected by `@babel/preset-env` with
-  `useBuiltIns: 'usage'`: `es.array.push`, `es.iterator.*`, `esnext.iterator.*` and
-  `web.dom-exception.stack`. The iterator helpers are the only ones not natively available across the
-  `.browserslistrc` range, and they appear because Babel cannot prove that `.map()`/`.filter()`
-  receivers are arrays, not because the source uses iterator helpers.
+  `useBuiltIns: 'usage'`: `es.array.includes`, `es.iterator.*`, `esnext.iterator.*`, `es.json.stringify`
+  and `web.dom-exception.stack`. `es.array.push` is no longer injected now that the minimum is Chrome
+  125 / Firefox 126 / Safari 17.5. The iterator helpers are the only ones not natively available across
+  the `.browserslistrc` range (Baseline Widely Available, pinned by date), and they appear because Babel
+  cannot prove that `.map()`/`.filter()` receivers are arrays, not because the source uses iterator helpers.
 - **Output volume.** 432 files under `assets/js` including 55 package directories, 236 under
   `assets/css`, and `assets/data/responsive-widgets.json`.

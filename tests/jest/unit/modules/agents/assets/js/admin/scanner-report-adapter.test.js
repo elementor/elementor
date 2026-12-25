@@ -1,0 +1,570 @@
+import {
+	FIX_WITH_ANGIE,
+	FIX_WITH_INFO,
+	FIX_WITH_MANUAL,
+	FIX_WITH_SEO,
+	FIX_WITH_TOGGLE,
+	OUTSIDE_SCAN_STATUS_FAILED,
+	OUTSIDE_SCAN_STATUS_OK,
+	PRIORITY_RECOMMENDED,
+	PRIORITY_REQUIRED,
+	STAGE_ACT,
+	STAGE_COMMERCE,
+	STAGE_IDENTIFY,
+	STAGE_REACH,
+} from 'elementor/modules/agents/assets/js/admin/scanner/scanner-constants';
+import * as checkCopy from 'elementor/modules/agents/assets/js/admin/scanner/scanner-check-copy';
+import { toFailedScanResult, toScanResult } from 'elementor/modules/agents/assets/js/admin/scanner/scanner-report-adapter';
+
+const RETRY_AT = '2026-10-21T10:00:00Z';
+
+const LLMS_TXT_EXISTS_FIX_DETAILS = 'Turn on Elementor Agent Ready > llms.txt.';
+const AGENT_INSTRUCTION_MARKDOWN = '## Fix agent usage guidance\n\nAdd concrete suitable tasks and starting URLs.';
+
+const getReport = () => ( {
+	score: 80,
+	scannedAt: '2026-10-21T09:55:00Z',
+	retryAt: '2026-10-21T09:58:00Z',
+	layers: {
+		discovery: { weight: 20, earned: 4, possible: 5 },
+		accessibility: { weight: 30, earned: 30, possible: 40 },
+		usability: { weight: 40, earned: 30, possible: 40 },
+		payments: { weight: 10, earned: 0, possible: 0 },
+	},
+	checks: [
+		{ id: 'sitemap', label: 'Sitemap exists', layer: 'accessibility', tier: 'required', status: 'pass', earned: 2, possible: 2, scorable: true, description: 'Sitemaps help agents.', message: 'Found sitemap.xml' },
+		{
+			id: 'llms-txt-exists',
+			label: 'llms.txt exists',
+			layer: 'accessibility',
+			tier: 'required',
+			status: 'fail',
+			earned: 0,
+			possible: 1,
+			scorable: true,
+			fix: 'Publish llms.txt.',
+			fixBy: 'Agent Ready toggle',
+			fixDetails: LLMS_TXT_EXISTS_FIX_DETAILS,
+		},
+		{
+			id: 'llms-txt-formatting',
+			label: 'llms.txt formatting',
+			layer: 'accessibility',
+			tier: 'recommended',
+			status: 'partial',
+			earned: 1,
+			possible: 2,
+			scorable: true,
+			fix: 'Install an SEO plugin.',
+			fixBy: 'SEO Plugin',
+		},
+		{
+			id: 'unmapped-toggle',
+			label: 'Unmapped toggle',
+			layer: 'accessibility',
+			tier: 'recommended',
+			status: 'fail',
+			earned: 0,
+			possible: 1,
+			scorable: true,
+			fix: 'Turn it on.',
+			fixBy: 'Agent Ready toggle',
+		},
+		{
+			id: 'public-api',
+			label: 'Public API',
+			layer: 'usability',
+			tier: 'required',
+			status: 'fail',
+			earned: 0,
+			possible: 7,
+			scorable: true,
+			description: 'Agents need an API.',
+			message: 'No API found',
+			fix: 'Publish an API.',
+			fixBy: 'Manual',
+		},
+		{
+			id: 'agent-ua-markdown',
+			label: 'Bot-UA markdown',
+			layer: 'accessibility',
+			tier: 'emerging',
+			status: 'fail',
+			earned: 0,
+			possible: 0,
+			scorable: false,
+			fix: 'Serve markdown to bot user agents.',
+			fixBy: 'Angie',
+			fixDetails: 'PROMPT: "Serve markdown to bot user agents."',
+		},
+		{
+			id: 'agent-instruction',
+			label: 'Agent instruction',
+			layer: 'accessibility',
+			tier: 'recommended',
+			status: 'fail',
+			earned: 0,
+			possible: 1,
+			scorable: true,
+			fix: 'Add agent usage guidance.',
+			fixBy: 'Angie',
+			fixDetails: AGENT_INSTRUCTION_MARKDOWN,
+		},
+		{
+			id: 'webmcp-support',
+			label: 'WebMCP support',
+			layer: 'accessibility',
+			tier: 'required',
+			status: 'fail',
+			earned: 0,
+			possible: 2,
+			scorable: true,
+			fix: 'Turn on Agent browser tools in Agent Ready.',
+			fixBy: 'Built In',
+		},
+		{ id: 'ai-catalog-published', label: 'AI Catalog', layer: 'discovery', tier: 'recommended', status: 'na', earned: 0, possible: 0, scorable: false },
+	],
+} );
+
+describe( 'toScanResult', () => {
+	it( 'maps layers to stages in order and marks an empty commerce stage as coming soon', () => {
+		// Act
+		const result = toScanResult( getReport() );
+
+		// Assert
+		expect( result.stages ).toEqual( [
+			{ id: STAGE_REACH, earned: 0, total: 0 },
+			{ id: STAGE_IDENTIFY, earned: 1, total: 6 },
+			{ id: STAGE_ACT, earned: 0, total: 1 },
+			{ id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true },
+		] );
+	} );
+
+	it( 'opens the commerce stage for a Commerce task check, whatever its layer', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'pricing-info', label: 'Pricing info', layer: 'accessibility', task: 'Commerce', status: 'fail', scorable: true },
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'pass', scorable: true },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', task: 'Commerce', status: 'fail', scorable: false },
+			],
+		};
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.stages ).toContainEqual( { id: STAGE_COMMERCE, earned: 1, total: 3 } );
+		expect( result.checks.map( ( check ) => check.stage ) ).toEqual( [ STAGE_COMMERCE, STAGE_COMMERCE ] );
+	} );
+
+	it( 'counts unscorable payments checks with a result in the commerce stage', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'mpp-support', label: 'MPP', layer: 'payments', status: 'fail', scorable: false },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'pass', scorable: false },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'neutral', scorable: false },
+			],
+		};
+
+		// Act
+		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
+
+		// Assert
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 1, total: 2 } );
+	} );
+
+	it( 'keeps the commerce stage coming soon when its checks are neutral or pending', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'neutral', scorable: false },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'pending', scorable: false },
+			],
+		};
+
+		// Act
+		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
+
+		// Assert
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true } );
+	} );
+
+	it( 'keeps the commerce stage coming soon when its checks are not applicable', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'na', scorable: false },
+				{ id: 'sitemap', label: 'Sitemap', layer: 'accessibility', task: 'Find', status: 'pass', scorable: true },
+			],
+		};
+
+		// Act
+		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
+
+		// Assert
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true } );
+	} );
+
+	it( 'ignores the casing of check statuses in the commerce stage', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', status: 'Neutral', scorable: false },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', status: 'NA', scorable: false },
+				{ id: 'mpp-support', label: 'MPP', layer: 'payments', status: 'PASS', scorable: false },
+			],
+		};
+
+		// Act
+		const commerce = toScanResult( report ).stages.find( ( stage ) => STAGE_COMMERCE === stage.id );
+
+		// Assert
+		expect( commerce ).toEqual( { id: STAGE_COMMERCE, earned: 1, total: 1 } );
+	} );
+
+	it( 'counts passed over scorable checks per task, regardless of layer', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'robots-txt', label: 'robots.txt', layer: 'discovery', task: 'Find', status: 'pass', scorable: true },
+				{ id: 'sitemap', label: 'Sitemap', layer: 'accessibility', task: 'Find', status: 'fail', scorable: true },
+				{ id: 'bot-detection', label: 'Bots', layer: 'accessibility', task: 'Find', status: 'pass', scorable: false },
+				{ id: 'ai-catalog', label: 'AI Catalog', layer: 'discovery', task: 'Find', status: 'na', scorable: false },
+				{ id: 'json-ld', label: 'JSON-LD', layer: 'accessibility', task: 'Read', status: 'partial', scorable: true },
+			],
+		};
+
+		// Act
+		const [ reach, identify ] = toScanResult( report ).stages;
+
+		// Assert
+		expect( reach ).toEqual( { id: STAGE_REACH, earned: 1, total: 2 } );
+		expect( identify ).toEqual( { id: STAGE_IDENTIFY, earned: 0, total: 1 } );
+	} );
+
+	it( 'uses the task for each row stage and falls back to the layer without one', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'sitemap', label: 'Sitemap', layer: 'accessibility', task: 'Find', status: 'fail', scorable: true },
+				{ id: 'legacy', label: 'Legacy', layer: 'usability', status: 'fail', scorable: true },
+			],
+		};
+
+		// Act
+		const stages = toScanResult( report ).checks.map( ( check ) => check.stage );
+
+		// Assert
+		expect( stages ).toEqual( expect.arrayContaining( [ STAGE_REACH, STAGE_ACT ] ) );
+	} );
+
+	it( 'maps the task to a stage regardless of its casing', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'a', label: 'A', layer: 'usability', task: 'find', status: 'pass', scorable: true },
+				{ id: 'b', label: 'B', layer: 'usability', task: 'READ', status: 'fail', scorable: true },
+				{ id: 'c', label: 'C', layer: 'discovery', task: 'Act', status: 'pass', scorable: true },
+			],
+		};
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.stages ).toEqual( [
+			{ id: STAGE_REACH, earned: 1, total: 1 },
+			{ id: STAGE_IDENTIFY, earned: 0, total: 1 },
+			{ id: STAGE_ACT, earned: 1, total: 1 },
+			{ id: STAGE_COMMERCE, earned: 0, total: 0, isComingSoon: true },
+		] );
+		expect( result.checks[ 0 ].stage ).toBe( STAGE_IDENTIFY );
+	} );
+
+	it( 'splits checks into fixes and passing rows, ordered by score impact', () => {
+		// Act
+		const result = toScanResult( getReport() );
+
+		// Assert
+		expect( result.checks.map( ( check ) => check.id ) ).toEqual( [
+			'public-api',
+			'webmcp-support',
+			'llms-txt-exists',
+			'llms-txt-formatting',
+			'unmapped-toggle',
+			'agent-instruction',
+			'agent-ua-markdown',
+		] );
+		expect( result.passingChecks ).toEqual( [ {
+			id: 'sitemap',
+			title: 'Sitemap exists',
+			technicalName: 'Sitemap exists',
+			description: 'Sitemaps help agents.',
+			evidence: 'Found sitemap.xml',
+			stage: STAGE_IDENTIFY,
+			points: 2,
+		} ] );
+	} );
+
+	it( 'weights check points by their layer share of the score', () => {
+		// Act
+		const [ publicApi ] = toScanResult( getReport() ).checks;
+
+		// Assert
+		expect( publicApi ).toMatchObject( {
+			title: 'Public API',
+			technicalName: 'Public API',
+			points: 8,
+			priority: PRIORITY_REQUIRED,
+			status: 'fail',
+			stage: STAGE_ACT,
+			evidence: 'No API found',
+			explanation: { whatItMeans: 'Agents need an API.', howToFix: 'Publish an API.' },
+			fixPrompt: '',
+			fixWith: FIX_WITH_MANUAL,
+		} );
+	} );
+
+	it( 'uses a mapped user-facing title and keeps the technical name', () => {
+		// Arrange
+		const MAPPED_TITLE = 'Mapped public API title';
+		const spy = jest.spyOn( checkCopy, 'getCheckTitle' ).mockImplementation( ( checkId, label, isPassing ) => (
+			'public-api' === checkId && ! isPassing ? MAPPED_TITLE : label
+		) );
+
+		// Act
+		const [ publicApi ] = toScanResult( getReport() ).checks;
+
+		// Assert
+		expect( publicApi ).toMatchObject( {
+			title: MAPPED_TITLE,
+			technicalName: 'Public API',
+		} );
+
+		spy.mockRestore();
+	} );
+
+	it( 'classifies fixBy and fixDetails into toggle, Angie, SEO search, or manual', () => {
+		// Act
+		const checks = toScanResult( getReport() ).checks;
+		const byId = ( id ) => checks.find( ( check ) => check.id === id );
+
+		// Assert
+		expect( byId( 'agent-ua-markdown' ) ).toMatchObject( {
+			fixWith: FIX_WITH_ANGIE,
+			fixPrompt: 'Serve markdown to bot user agents.',
+			explanation: { howToFix: 'Serve markdown to bot user agents.' },
+			tier: 'emerging',
+			priority: null,
+			status: 'fail',
+			resolvedByActivation: false,
+			points: 0,
+		} );
+		expect( byId( 'llms-txt-formatting' ) ).toMatchObject( { status: 'partial' } );
+		expect( byId( 'agent-instruction' ) ).toMatchObject( {
+			fixWith: FIX_WITH_ANGIE,
+			fixPrompt: AGENT_INSTRUCTION_MARKDOWN,
+			explanation: { howToFix: AGENT_INSTRUCTION_MARKDOWN },
+		} );
+		expect( byId( 'llms-txt-exists' ) ).toMatchObject( {
+			fixWith: FIX_WITH_TOGGLE,
+			fixPrompt: '',
+			explanation: { howToFix: LLMS_TXT_EXISTS_FIX_DETAILS },
+		} );
+		expect( byId( 'llms-txt-formatting' ) ).toMatchObject( { fixWith: FIX_WITH_SEO, priority: PRIORITY_RECOMMENDED } );
+		expect( byId( 'public-api' ) ).toMatchObject( { fixWith: FIX_WITH_MANUAL, resolvedByActivation: false } );
+		expect( byId( 'unmapped-toggle' ) ).toMatchObject( { fixWith: FIX_WITH_MANUAL } );
+		expect( byId( 'webmcp-support' ) ).toMatchObject( {
+			fixWith: FIX_WITH_TOGGLE,
+			fixPrompt: '',
+			explanation: { howToFix: 'Turn on Agent browser tools in Agent Ready.' },
+		} );
+	} );
+
+	it( 'gives every commerce finding without worker guidance a fix path and never a toggle', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'pricing-info', label: 'Pricing info', layer: 'accessibility', task: 'Commerce', status: 'fail', scorable: true },
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'fail', scorable: true },
+				{ id: 'ucp-support', label: 'UCP', layer: 'payments', task: 'Commerce', status: 'fail', scorable: false },
+				{ id: 'acp-support', label: 'ACP', layer: 'payments', task: 'Commerce', status: 'neutral', scorable: false },
+			],
+		};
+
+		// Act
+		const checks = toScanResult( report ).checks;
+		const byId = ( id ) => checks.find( ( check ) => check.id === id );
+
+		// Assert
+		expect( byId( 'pricing-info' ) ).toMatchObject( { fixWith: FIX_WITH_ANGIE } );
+		expect( byId( 'pricing-info' ).fixPrompt ).toContain( 'JSON-LD' );
+		[ 'guest-checkout', 'ucp-support', 'acp-support' ].forEach( ( id ) => {
+			expect( byId( id ).fixWith ).toBe( FIX_WITH_MANUAL );
+			expect( byId( id ).explanation.howToFix ).not.toBe( '' );
+		} );
+		checks.forEach( ( check ) => {
+			expect( check.fixWith ).not.toBe( FIX_WITH_TOGGLE );
+			expect( check.explanation.whatItMeans ).not.toBe( '' );
+		} );
+	} );
+
+	it( 'keeps worker fix guidance over the client fallback for scored commerce checks', () => {
+		// Arrange
+		const WORKER_GUIDANCE = 'Worker supplied guidance.';
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'fail', scorable: true, fix: WORKER_GUIDANCE, fixBy: 'Manual', description: 'Worker description.' },
+			],
+		};
+
+		// Act
+		const [ guestCheckout ] = toScanResult( report ).checks;
+
+		// Assert
+		expect( guestCheckout ).toMatchObject( {
+			fixWith: FIX_WITH_MANUAL,
+			explanation: { whatItMeans: 'Worker description.', howToFix: WORKER_GUIDANCE },
+		} );
+	} );
+
+	it( 'lists a neutral commerce check as an informational row without changing the stage counts', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'pass', scorable: true },
+				{ id: 'ap2-support', label: 'AP2', layer: 'payments', task: 'Commerce', status: 'neutral', scorable: false, fix: 'Do something.', fixBy: 'Manual' },
+			],
+		};
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.stages ).toContainEqual( { id: STAGE_COMMERCE, earned: 1, total: 1 } );
+		expect( result.checks ).toHaveLength( 1 );
+		expect( result.checks[ 0 ] ).toMatchObject( {
+			id: 'ap2-support',
+			status: 'neutral',
+			points: 0,
+			stage: STAGE_COMMERCE,
+			fixWith: FIX_WITH_INFO,
+			fixPrompt: '',
+		} );
+	} );
+
+	it( 'does not list neutral checks outside the commerce stage', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [ { id: 'sitemap', label: 'Sitemap', layer: 'accessibility', task: 'Find', status: 'neutral', scorable: false } ],
+		};
+
+		// Act
+		const result = toScanResult( report );
+
+		// Assert
+		expect( result.checks ).toEqual( [] );
+	} );
+
+	it( 'lists an unmapped neutral commerce check as an informational row with the worker guidance', () => {
+		// Arrange
+		const WORKER_GUIDANCE = 'Worker supplied note.';
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'future-protocol', label: 'Future protocol', layer: 'payments', task: 'Commerce', status: 'neutral', scorable: false, fix: WORKER_GUIDANCE, fixBy: 'Manual' },
+			],
+		};
+
+		// Act
+		const [ futureProtocol ] = toScanResult( report ).checks;
+
+		// Assert
+		expect( futureProtocol ).toMatchObject( {
+			fixWith: FIX_WITH_INFO,
+			fixPrompt: '',
+			explanation: { howToFix: WORKER_GUIDANCE },
+		} );
+	} );
+
+	it( 'resolves the owner-friendly title and commerce fix for a padded mixed-case check id', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: ' Guest-Checkout ', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'fail', scorable: true },
+			],
+		};
+
+		// Act
+		const [ guestCheckout ] = toScanResult( report ).checks;
+
+		// Assert
+		expect( guestCheckout.title ).toBe( 'Guest checkout is turned off' );
+		expect( guestCheckout.fixWith ).toBe( FIX_WITH_MANUAL );
+	} );
+
+	it( 'treats a mixed-case status the same as its lowercase form', () => {
+		// Arrange
+		const report = {
+			...getReport(),
+			checks: [
+				{ id: 'ap2-support', label: 'AP2', layer: 'payments', task: 'Commerce', status: 'Neutral', scorable: false },
+				{ id: 'guest-checkout', label: 'Guest checkout', layer: 'payments', task: 'Commerce', status: 'FAIL', scorable: true },
+			],
+		};
+
+		// Act
+		const checks = toScanResult( report ).checks;
+
+		// Assert
+		expect( checks.map( ( check ) => check.id ).sort() ).toEqual( [ 'ap2-support', 'guest-checkout' ] );
+		expect( checks.find( ( check ) => 'ap2-support' === check.id ).fixWith ).toBe( FIX_WITH_INFO );
+	} );
+
+	it( 'prefers the retryAt returned by the endpoint over the stored report', () => {
+		// Act
+		const result = toScanResult( getReport(), RETRY_AT );
+
+		// Assert
+		expect( result ).toMatchObject( {
+			score: 80,
+			ranAt: '2026-10-21T09:55:00Z',
+			retryAt: RETRY_AT,
+			outsideScan: { status: OUTSIDE_SCAN_STATUS_OK, reason: null },
+		} );
+	} );
+
+	it( 'rounds fractional readiness scores to whole numbers', () => {
+		// Act
+		const result = toScanResult( { ...getReport(), score: 64.6 } );
+
+		// Assert
+		expect( result.score ).toBe( 65 );
+	} );
+} );
+
+describe( 'toFailedScanResult', () => {
+	it( 'marks the outside scan as failed with the given reason', () => {
+		// Act
+		const result = toFailedScanResult( 'local' );
+
+		// Assert
+		expect( result.score ).toBeNull();
+		expect( result.outsideScan ).toEqual( { status: OUTSIDE_SCAN_STATUS_FAILED, reason: 'local' } );
+	} );
+} );

@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\Agents;
 
+use Elementor\Modules\Agents\Classes\Robots_Txt_Parser;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -9,9 +11,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Manages the Elementor Agent Ready block in WordPress's virtual robots.txt.
  *
- * Adds an Allow rule and a Content-Signal line for every bot the site owner
- * manages in the Bot access control module. Bots outside that list get no
- * stanza and fall back to the site's `User-agent: *` rules.
+ * Adds a group with a Content-Signal line for every bot the site owner manages
+ * in the Bot access control module. A crawler that has its own group ignores
+ * `User-agent: *`, so each group repeats the site's `*` rules, unless the site
+ * already defines a group for that bot. A bot with every permission off gets
+ * `Disallow: /`. Bots outside that list get no group and fall back to the
+ * site's `User-agent: *` rules. Content-Signal lines the site already has in a
+ * managed bot's own group are replaced by the admin's choice. The callback runs
+ * at the last filter priority so it sees rules added by SEO plugins.
  *
  * The rules are wrapped in a delimited block so they can be identified and
  * replaced idempotently:
@@ -29,6 +36,8 @@ class Robots_Txt_Handler {
 
 	const BLOCK_BEGIN = '# BEGIN Elementor Agent Ready';
 	const BLOCK_END   = '# END Elementor Agent Ready';
+
+	const FILTER_PRIORITY = PHP_INT_MAX;
 
 	const SITE_WIDE_CONTENT_SIGNAL = [
 		Agent_Ready_Settings::BOT_PERMISSION_SEARCH   => true,
@@ -51,8 +60,11 @@ class Robots_Txt_Handler {
 	 */
 	private bool $physical_file_exists = false;
 
-	public function __construct( Agent_Ready_Settings $settings ) {
+	private Robots_Txt_Parser $parser;
+
+	public function __construct( Agent_Ready_Settings $settings, ?Robots_Txt_Parser $parser = null ) {
 		$this->settings = $settings;
+		$this->parser   = $parser ?? new Robots_Txt_Parser();
 	}
 
 	/**
@@ -70,7 +82,7 @@ class Robots_Txt_Handler {
 			return;
 		}
 
-		add_filter( 'robots_txt', [ $this, 'add_rules' ], 20, 2 );
+		add_filter( 'robots_txt', [ $this, 'add_rules' ], self::FILTER_PRIORITY, 2 );
 	}
 
 	/**
@@ -85,16 +97,14 @@ class Robots_Txt_Handler {
 			return $this->strip_block( $output );
 		}
 
-		$block = $this->build_block();
+		$site_output = $this->parser->strip_content_signals(
+			$this->strip_block( $output ),
+			array_keys( $this->settings->get_managed_bots() )
+		);
 
-		if ( false !== strpos( $output, self::BLOCK_BEGIN ) ) {
-			$pattern = '/' . preg_quote( self::BLOCK_BEGIN, '/' ) . '.*?' . preg_quote( self::BLOCK_END, '/' ) . '/s';
-			$output  = preg_replace( $pattern, $block, $output );
+		$block = $this->build_block( $this->parser->parse( $site_output ) );
 
-			return rtrim( $output ) . "\n";
-		}
-
-		return rtrim( $output ) . "\n\n" . $block . "\n";
+		return rtrim( $site_output ) . "\n\n" . $block . "\n";
 	}
 
 	/**
@@ -131,7 +141,10 @@ class Robots_Txt_Handler {
 		return is_string( $stripped ) ? $stripped : $output;
 	}
 
-	private function build_block(): string {
+	/**
+	 * @param array{ wildcard_rules: string[], user_agents: string[] } $site_rules Rules parsed from the output without this block.
+	 */
+	private function build_block( array $site_rules ): string {
 		$lines = [];
 
 		$lines[] = self::BLOCK_BEGIN;
@@ -139,7 +152,11 @@ class Robots_Txt_Handler {
 
 		foreach ( $this->settings->get_managed_bots() as $token => $permissions ) {
 			$lines[] = 'User-agent: ' . $token;
-			$lines[] = 'Allow: /';
+
+			foreach ( $this->get_bot_rules( $token, $permissions, $site_rules ) as $rule ) {
+				$lines[] = $rule;
+			}
+
 			$lines[] = $this->format_content_signal( $permissions );
 			$lines[] = '';
 		}
@@ -151,6 +168,41 @@ class Robots_Txt_Handler {
 		$lines[] = self::BLOCK_END;
 
 		return implode( "\n", $lines );
+	}
+
+	/**
+	 * @param string                                                   $token       User-agent token of the managed bot.
+	 * @param array<string, bool>                                      $permissions Permission flags keyed by Agent_Ready_Settings::BOT_PERMISSION_*.
+	 * @param array{ wildcard_rules: string[], user_agents: string[] } $site_rules  Rules parsed from the site's robots.txt.
+	 * @return string[]
+	 */
+	private function get_bot_rules( string $token, array $permissions, array $site_rules ): array {
+		if ( $this->is_fully_blocked( $permissions ) ) {
+			return [ 'Disallow: /' ];
+		}
+
+		if ( in_array( strtolower( $token ), $site_rules['user_agents'], true ) ) {
+			return [];
+		}
+
+		if ( empty( $site_rules['wildcard_rules'] ) ) {
+			return [ 'Allow: /' ];
+		}
+
+		return $site_rules['wildcard_rules'];
+	}
+
+	/**
+	 * @param array<string, bool> $permissions Permission flags keyed by Agent_Ready_Settings::BOT_PERMISSION_*.
+	 */
+	private function is_fully_blocked( array $permissions ): bool {
+		foreach ( array_keys( self::CONTENT_SIGNAL_KEYS ) as $permission ) {
+			if ( ! empty( $permissions[ $permission ] ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

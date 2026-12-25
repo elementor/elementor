@@ -254,6 +254,35 @@ class Test_Document extends Elementor_Test_Base {
 		wp_set_current_user( $before_user->ID );
 	}
 
+	public function test_filter_admin_row_actions__escapes_edit_url_in_href() {
+		// Arrange
+		$this->act_as_admin();
+		$document = $this->factory()->documents->create_and_get();
+
+		$filter_callback = function( $url ) {
+			return 'https://example.org/wp-admin/post.php?post=1&action=elementor&x=" onfocus="x';
+		};
+
+		add_filter( 'elementor/document/urls/edit', $filter_callback, PHP_INT_MAX );
+
+		// Act
+		$actions = $document->filter_admin_row_actions( [] );
+
+		// Assert
+		$this->assertArrayHasKey( 'edit_with_elementor', $actions );
+
+		preg_match( '/href="([^"]*)"/', $actions['edit_with_elementor'], $matches );
+		$this->assertNotEmpty( $matches, 'href attribute not found' );
+
+		$href_value = $matches[1];
+		$this->assertStringNotContainsString( '"', html_entity_decode( $href_value, ENT_QUOTES ) );
+
+		$this->assertStringNotContainsString( ' onfocus="', $actions['edit_with_elementor'] );
+
+		// Cleanup
+		remove_filter( 'elementor/document/urls/edit', $filter_callback, PHP_INT_MAX );
+	}
+
 	public function test_get_autosave__creates_autosave_when_not_exists() {
 		// Arrange.
 		$this->act_as_admin();
@@ -268,7 +297,48 @@ class Test_Document extends Elementor_Test_Base {
 		$this->assertNotEquals( $document->get_id(), $autosave->get_id() );
 	}
 
+	public function test_save__autosave_outside_ajax_does_not_define_doing_autosave() {
+		// Arrange.
+		$this->act_as_admin();
+		$document = Plugin::$instance->documents->get( $this->factory()->create_and_get_default_post()->ID );
+		$data = self::$document_mock_default;
+		$data['settings']['post_status'] = \Elementor\Core\Base\Document::STATUS_AUTOSAVE;
+
+		// Act.
+		$document->save( $data );
+
+		// Assert.
+		$this->assertFalse( defined( 'DOING_AUTOSAVE' ) );
+	}
+
+	public function test_save__autosave_restores_core_revision_hooks() {
+		// Arrange.
+		$this->act_as_admin();
+		$document = Plugin::$instance->documents->get( $this->factory()->create_and_get_default_post()->ID );
+		$data = self::$document_mock_default;
+		$data['settings']['post_status'] = \Elementor\Core\Base\Document::STATUS_AUTOSAVE;
+		$revision_hooks_during_save = [];
+
+		add_action( 'elementor/document/after_save', function () use ( &$revision_hooks_during_save ) {
+			$revision_hooks_during_save = [
+				has_action( 'post_updated', 'wp_save_post_revision' ),
+				has_action( 'wp_after_insert_post', 'wp_save_post_revision_on_insert' ),
+			];
+		} );
+
+		// Act.
+		$document->save( $data );
+
+		// Assert.
+		$this->assertSame( [ false, false ], $revision_hooks_during_save );
+		$this->assertSame( 10, has_action( 'post_updated', 'wp_save_post_revision' ) );
+		$this->assertSame( 9, has_action( 'wp_after_insert_post', 'wp_save_post_revision_on_insert' ) );
+	}
+
 	public function tearDown(): void {
+		unset( $_GET['active-document'] );
+		unset( $_GET['active-tab'] );
+
 		parent::tearDown();
 
 		remove_action( 'elementor/element/section/section_layout/after_section_start', [ __CLASS__, 'add_external_control' ] );

@@ -1,19 +1,24 @@
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
 import { __privateListenTo as listenTo, commandEndEvent } from '@elementor/editor-v1-adapters';
 
+type DocumentLike = {
+	id?: number;
+	config?: {
+		settings?: {
+			post_title?: string;
+		};
+	};
+};
+
 type ExtendedWindow = Window & {
 	angieConfig?: {
 		plugins?: Record< string, unknown >;
 	};
 	elementor?: {
 		documents?: {
-			getCurrent?: () => {
-				config?: {
-					settings?: {
-						post_title?: string;
-					};
-				};
-			};
+			get?: ( id: number ) => DocumentLike | null | undefined;
+			getCurrent?: () => DocumentLike | null | undefined;
+			getInitialId?: () => number | null | undefined;
 		};
 	};
 };
@@ -25,24 +30,55 @@ export const initGeneralContextResource = ( reg: MCPRegistryEntry ) => {
 
 	let lastSerializedPayload: string | null = null;
 
+	const getDocumentsManager = () => ( window as ExtendedWindow ).elementor?.documents;
+
+	const getInitialDocument = (): DocumentLike | null | undefined => {
+		const documents = getDocumentsManager();
+		const initialId = documents?.getInitialId?.();
+		const currentDocument = documents?.getCurrent?.();
+
+		if ( initialId !== null && initialId !== undefined ) {
+			return documents?.get?.( initialId ) ?? ( currentDocument?.id === initialId ? currentDocument : null );
+		}
+
+		return currentDocument;
+	};
+
 	const getPageTitle = (): string | null => {
-		const extendedWindow = window as ExtendedWindow;
-		const title = extendedWindow.elementor?.documents?.getCurrent?.()?.config?.settings?.post_title;
+		const title = getInitialDocument()?.config?.settings?.post_title;
 		if ( ! title?.trim() ) {
 			return null;
 		}
 		return title;
 	};
 
+	const getPostIdFromUrl = (): number | null => {
+		const postParam = new URLSearchParams( location.search ).get( 'post' );
+		const parsedPostId = postParam ? Number( postParam ) : null;
+		return parsedPostId !== null && Number.isFinite( parsedPostId ) ? parsedPostId : null;
+	};
+
+	// The editor rewrites `?post=` only after `editor/documents/switch` ends, so the URL is stale here.
+	// Prefer the initial document id so opening Site Settings (kit) or editing a template in place keeps the page id.
+	const getPostId = (): number | null => {
+		const documents = getDocumentsManager();
+		return documents?.getInitialId?.() ?? documents?.getCurrent?.()?.id ?? getPostIdFromUrl();
+	};
+
+	const getPageUrl = ( postId: number | null ): string => {
+		const urlObject = new URL( window.location.href );
+		if ( postId !== null ) {
+			urlObject.searchParams.set( 'post', postId.toString() );
+		}
+		return urlObject.pathname + urlObject.search;
+	};
+
 	const buildPayload = () => {
 		const extendedWindow = window as ExtendedWindow;
 		const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-		const postParam = new URLSearchParams( location.search ).get( 'post' );
-		const parsedPostId = postParam ? Number( postParam ) : null;
-		const postId = parsedPostId !== null && Number.isFinite( parsedPostId ) ? parsedPostId : null;
+		const postId = getPostId();
 		const pageTitle = getPageTitle();
-		const urlObject = new URL( window.location.href );
-		const pageUrl = urlObject.pathname + urlObject.search;
+		const pageUrl = getPageUrl( postId );
 		const pageName = pageTitle || 'Elementor Editor';
 		const plugins = extendedWindow.angieConfig?.plugins;
 

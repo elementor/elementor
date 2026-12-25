@@ -8,6 +8,7 @@ use Elementor\Modules\EditorOne\Classes\Legacy_Submenu_Interceptor;
 use Elementor\Modules\EditorOne\Classes\Menu_Config;
 use Elementor\Modules\EditorOne\Classes\Menu_Data_Provider;
 use Elementor\Modules\EditorOne\Classes\Slug_Normalizer;
+use Elementor\Modules\EditorOne\Module as Editor_One_Module;
 use Elementor\Plugin;
 use Elementor\Utils;
 
@@ -46,6 +47,7 @@ class Elementor_One_Menu_Manager {
 		add_action( 'admin_menu', [ $this, 'register_flyout_items_as_hidden_submenus' ], 10004 );
 		add_action( 'admin_menu', [ $this, 'remove_all_submenus_for_edit_posts_users' ], 10005 );
 		add_action( 'admin_menu', [ $this, 'override_elementor_page_for_edit_posts_users' ], 1006 );
+		add_filter( 'menu_order', [ $this, 'place_elementor_above_woocommerce' ], 20 );
 		add_filter( 'add_menu_classes', [ $this, 'fix_theme_builder_submenu_url' ] );
 		add_action( 'admin_head', [ $this, 'hide_flyout_items_from_wp_menu' ] );
 		add_action( 'admin_head', [ $this, 'hide_legacy_templates_menu' ] );
@@ -144,6 +146,17 @@ class Elementor_One_Menu_Manager {
 		}
 	}
 
+	public function place_elementor_above_woocommerce( array $menu_order ): array {
+		if ( ! in_array( 'woocommerce', $menu_order, true ) || ! in_array( Menu_Config::ELEMENTOR_HOME_MENU_SLUG, $menu_order, true ) ) {
+			return $menu_order;
+		}
+
+		$menu_order = array_values( array_diff( $menu_order, [ Menu_Config::ELEMENTOR_HOME_MENU_SLUG ] ) );
+		array_splice( $menu_order, array_search( 'woocommerce', $menu_order, true ), 0, Menu_Config::ELEMENTOR_HOME_MENU_SLUG );
+
+		return $menu_order;
+	}
+
 	public function render_editor_page(): void {
 		Plugin::instance()->settings->display_home_screen();
 	}
@@ -174,6 +187,10 @@ class Elementor_One_Menu_Manager {
 	}
 
 	public function fix_theme_builder_submenu_url( $menu ) {
+		if ( Editor_One_Module::is_admin_navigation_active() && current_user_can( Menu_Config::CAPABILITY_MANAGE_OPTIONS ) ) {
+			return $menu;
+		}
+
 		global $submenu;
 
 		$menu_slugs = [ Menu_Config::ELEMENTOR_HOME_MENU_SLUG ];
@@ -253,10 +270,12 @@ class Elementor_One_Menu_Manager {
 		$capability = $item->get_capability();
 		$position = $item->get_position();
 
+		$menu_label = method_exists( $item, 'get_wp_menu_label' ) ? $item->get_wp_menu_label() : $item->get_label();
+
 		return add_submenu_page(
 			$parent_slug,
 			$page_title,
-			$item->get_label(),
+			$menu_label,
 			$capability,
 			$item_slug,
 			$callback,
@@ -332,14 +351,19 @@ class Elementor_One_Menu_Manager {
 
 	public function enqueue_admin_menu_assets(): void {
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$css_min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$js_min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_style(
 			'elementor-admin-menu',
-			ELEMENTOR_ASSETS_URL . 'css/modules/editor-one/admin-menu' . $min_suffix . '.css',
+			ELEMENTOR_ASSETS_URL . 'css/modules/editor-one/admin-menu' . $css_min_suffix . '.css',
 			[],
 			ELEMENTOR_VERSION
 		);
+
+		if ( Editor_One_Module::is_admin_navigation_active() ) {
+			return;
+		}
 
 		$config = [
 			'editorFlyout' => $this->menu_data_provider->get_third_level_data(
@@ -349,7 +373,7 @@ class Elementor_One_Menu_Manager {
 
 		wp_enqueue_script(
 			'editor-one-menu',
-			ELEMENTOR_ASSETS_URL . 'js/editor-one-menu' . $min_suffix . '.js',
+			ELEMENTOR_ASSETS_URL . 'js/editor-one-menu' . $js_min_suffix . '.js',
 			[],
 			ELEMENTOR_VERSION,
 			true

@@ -7,7 +7,6 @@ use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\Components\Circular_Dependency_Validator;
-use Elementor\Modules\Components\Components_Access_Controller;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Components\Documents\Component_Overridable_Prop;
@@ -17,7 +16,6 @@ use Elementor\Modules\Components\PropTypes\Override_Prop_Type;
 use Elementor\Modules\Components\PropTypes\Overrides_Prop_Type;
 use Elementor\Modules\Components\Utils\Parsing_Utils;
 use Elementor\Modules\Components\Widgets\Component_Instance;
-use Elementor\Modules\Mcp\Abilities\Utils\Insufficient_Permissions_Error;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -59,11 +57,6 @@ class Component_Instance_Applier {
 	public function apply( array &$config_id_index, array $component_instances, ?Document $document ): ?\WP_Error {
 		if ( empty( $component_instances ) ) {
 			return null;
-		}
-
-		$access_error = $this->get_access_error( $document );
-		if ( $access_error ) {
-			return $access_error;
 		}
 
 		$errors = [];
@@ -167,11 +160,6 @@ class Component_Instance_Applier {
 			return null;
 		}
 
-		$access_error = $this->get_access_error( $document );
-		if ( $access_error ) {
-			return $access_error;
-		}
-
 		$errors = [];
 
 		foreach ( $partial_shorthands as $config_id => $shorthand ) {
@@ -247,24 +235,6 @@ class Component_Instance_Applier {
 			implode( ' ', $errors ),
 			[ 'status' => \WP_Http::BAD_REQUEST ]
 		);
-	}
-
-	private function get_access_error( ?Document $document ): ?\WP_Error {
-		if ( $document instanceof Component_Document ) {
-			return Components_Access_Controller::can_edit()
-				? null
-				: Insufficient_Permissions_Error::for_action( 'update' );
-		}
-
-		if ( null === $document ) {
-			return Components_Access_Controller::can_create()
-				? null
-				: Insufficient_Permissions_Error::for_action( 'create' );
-		}
-
-		return Components_Access_Controller::can_add_to_page()
-			? null
-			: Insufficient_Permissions_Error::for_action( 'add_to_page' );
 	}
 
 	private function assemble_envelope( int $component_id, array $overrides_list ): array {

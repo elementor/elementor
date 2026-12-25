@@ -32,6 +32,9 @@ class Well_Known_Router {
 	/** @var Abstract_Well_Known_Endpoint[] Keyed by well-known slug. */
 	private array $endpoints = [];
 
+	/** @var array<string, string> Legacy slug => canonical redirect target slug. */
+	private array $legacy_redirects = [];
+
 	private Agent_Ready_Settings $settings;
 
 	public function __construct( Agent_Ready_Settings $settings ) {
@@ -61,6 +64,10 @@ class Well_Known_Router {
 		foreach ( $endpoint->get_slug_aliases() as $alias ) {
 			$this->endpoints[ $alias ] = $endpoint;
 		}
+
+		foreach ( $endpoint->get_legacy_redirect_slugs() as $legacy_slug ) {
+			$this->legacy_redirects[ $legacy_slug ] = $endpoint->get_well_known_slug();
+		}
 	}
 
 	/**
@@ -81,7 +88,25 @@ class Well_Known_Router {
 		$slug = substr( $path, strlen( self::WELL_KNOWN_PREFIX ) );
 		$slug = rtrim( strtok( $slug, '?' ), '/' );
 
-		if ( '' === $slug || ! isset( $this->endpoints[ $slug ] ) ) {
+		if ( '' === $slug ) {
+			return;
+		}
+
+		if ( isset( $this->legacy_redirects[ $slug ] ) ) {
+			$target_slug = $this->legacy_redirects[ $slug ];
+			$target      = $this->endpoints[ $target_slug ] ?? null;
+
+			if ( $target instanceof Abstract_Well_Known_Endpoint
+				&& $target->is_enabled()
+				&& $target->is_applicable()
+			) {
+				$this->redirect_legacy_slug( $slug ); // exits
+			}
+
+			return;
+		}
+
+		if ( ! isset( $this->endpoints[ $slug ] ) ) {
 			return; // Unknown endpoint — let WordPress 404.
 		}
 
@@ -92,6 +117,31 @@ class Well_Known_Router {
 		}
 
 		$endpoint->handle_request(); // exits
+	}
+
+	/**
+	 * Resolve the absolute Location URL for a registered legacy slug, or null.
+	 */
+	public function get_legacy_redirect_location( string $slug ): ?string {
+		if ( ! isset( $this->legacy_redirects[ $slug ] ) ) {
+			return null;
+		}
+
+		return trailingslashit( home_url() ) . ltrim( self::WELL_KNOWN_PREFIX, '/' ) . $this->legacy_redirects[ $slug ];
+	}
+
+	private function redirect_legacy_slug( string $slug ): void {
+		$location = $this->get_legacy_redirect_location( $slug );
+
+		if ( null === $location ) {
+			return;
+		}
+
+		if ( ! wp_safe_redirect( $location, 301 ) ) {
+			return;
+		}
+
+		exit;
 	}
 
 	/**
@@ -155,25 +205,7 @@ class Well_Known_Router {
 	 * subdirectory WordPress installs — the same logic used by Request_Path::matches().
 	 */
 	private function get_normalized_path(): string {
-		$request_uri = isset( $_SERVER['REQUEST_URI'] )
-			? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) )
-			: '';
-
-		$path = wp_parse_url( $request_uri, PHP_URL_PATH );
-
-		if ( ! is_string( $path ) ) {
-			return '';
-		}
-
-		$home_path = wp_parse_url( home_url(), PHP_URL_PATH );
-
-		if ( is_string( $home_path ) && '' !== $home_path && '/' !== $home_path ) {
-			$home_path = untrailingslashit( $home_path );
-
-			if ( 0 === strpos( $path, $home_path ) ) {
-				$path = substr( $path, strlen( $home_path ) );
-			}
-		}
+		$path = \Elementor\Modules\Agents\Classes\Request_Path::get_relative_path();
 
 		return untrailingslashit( $path );
 	}

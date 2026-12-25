@@ -6,12 +6,13 @@ use Elementor\Core\Admin\Menu\Admin_Menu_Manager;
 use Elementor\Core\Experiments\Manager as ExperimentsManager;
 use Elementor\Modules\WebCli\Module as WebCLIModule;
 use Elementor\Core\Base\App as BaseApp;
+use Elementor\Core\Editor\Editor;
 use Elementor\Core\Settings\Manager as SettingsManager;
 use Elementor\Plugin;
 use Elementor\TemplateLibrary\Source_Local;
 use Elementor\User;
 use Elementor\Utils;
-use Elementor\Core\Utils\Promotions\Filtered_Promotions_Manager;
+use Elementor\Modules\Promotions\Theme_Builder_Promotion;
 use Elementor\Core\Utils\Assets_Config_Provider;
 use Elementor\Core\Utils\Collection;
 use Elementor\Core\Utils\Assets_Translation_Loader;
@@ -85,6 +86,8 @@ class App extends BaseApp {
 	public function admin_init() {
 		do_action( 'elementor/app/init', $this );
 
+		Editor::send_document_isolation_policy_header();
+
 		// Add the introduction and user settings only when it is needed (when loading the app and not in the editor or admin pages)
 		$this->set_settings( 'user', [
 			'introduction' => (object) User::get_introduction_meta(),
@@ -120,11 +123,7 @@ class App extends BaseApp {
 			'login_url' => wp_login_url(),
 			'base_url' => $this->get_base_url(),
 			'home_url' => home_url(),
-			'promotion' => Filtered_Promotions_Manager::get_filtered_promotion_data(
-				[ 'upgrade_url' => 'https://go.elementor.com/go-pro-theme-builder/' ],
-				'elementor/site-editor/promotion',
-				'upgrade_url'
-			),
+			'promotion' => Theme_Builder_Promotion::get_app_promotion_settings_for_config(),
 		];
 	}
 
@@ -172,7 +171,7 @@ class App extends BaseApp {
 
 		Collection::make( [ 'ui', 'icons', 'store', 'query', 'utils', 'events', 'onboarding', 'schema' ] )
 			->each( function( $package ) use ( $assets_config_provider ) {
-				$suffix = Utils::is_script_debug() ? '' : '.min';
+				$suffix = Utils::get_js_min_suffix();
 				$config = $assets_config_provider->load( $package )->get( $package );
 
 				if ( ! $config ) {

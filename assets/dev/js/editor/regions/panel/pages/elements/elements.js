@@ -1,4 +1,5 @@
 import { isWidgetNew as checkIsWidgetNew } from './utils/is-widget-new';
+import { filterCollections } from './utils/filter-collections';
 
 var PanelElementsCategoriesCollection = require( './collections/categories' ),
 	PanelElementsElementsCollection = require( './collections/elements' ),
@@ -9,8 +10,8 @@ var PanelElementsCategoriesCollection = require( './collections/categories' ),
 	PanelElementsWidgetCreationView = require( './views/widget-creation' ),
 	PanelElementsLayoutView;
 
-function elementorIsAngieIframeInDocument() {
-	return !! document.querySelector( 'iframe[src*="angie/"]' );
+function elementorIsAngiePluginActive() {
+	return Boolean( elementor.config?.widgetCreation?.isAngiePluginActive );
 }
 
 PanelElementsLayoutView = Marionette.LayoutView.extend( {
@@ -41,6 +42,15 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 		this.initElementsCollection();
 
 		this.initCategoriesCollection();
+
+		// Applies the `panel/elements/collections` filter before the region views read the collections.
+		const filtered = filterCollections( {
+			elementsCollection: this.elementsCollection,
+			categoriesCollection: this.categoriesCollection,
+		} );
+
+		this.elementsCollection = filtered.elementsCollection;
+		this.categoriesCollection = filtered.categoriesCollection;
 
 		this.initRegionViews();
 	},
@@ -120,6 +130,19 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 					promotionType: type,
 					widgetType: widget.name,
 				} );
+			} );
+		} );
+
+		( elementor.config.compositeWidgetsPanelItems || [] ).forEach( ( widget ) => {
+			elementsCollection.add( {
+				name: widget.name,
+				title: widget.title,
+				icon: widget.icon,
+				categories: widget.categories,
+				elType: widget.elType,
+				custom: widget.custom,
+				disabled: widget.disabled,
+				keywords: [],
 			} );
 		} );
 
@@ -325,6 +348,13 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 			return;
 		}
 
+		// Don't steal focus from the atomic/legacy panel switcher right after it was used to get here.
+		// `data-elements-panel-switcher` is set by the React `ElementsPanelSwitcher` (editor-atomic-elements-panel),
+		// which has a test for it. Keep both in sync when renaming.
+		if ( this.el.ownerDocument.activeElement?.closest?.( '[data-elements-panel-switcher]' ) ) {
+			return;
+		}
+
 		this.search.currentView.ui.input.trigger( 'focus' );
 	},
 
@@ -345,10 +375,7 @@ PanelElementsLayoutView = Marionette.LayoutView.extend( {
 			return;
 		}
 
-		const isAngiePresent = elementorIsAngieIframeInDocument();
-		const isAdministrator = elementor.config.user.is_administrator;
-
-		if ( ! isAngiePresent && ! isAdministrator ) {
+		if ( ! elementorIsAngiePluginActive() || ! elementor.config.user.is_administrator ) {
 			this.widgetCreation.empty();
 			return;
 		}

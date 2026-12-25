@@ -4,6 +4,13 @@ import {
 	__useActiveDocument as useActiveDocument,
 	__useActiveDocumentActions as useActiveDocumentActions,
 } from '@elementor/editor-documents';
+import {
+	ELEMENTS_PANEL_SELECTION,
+	setElementsPanelSelection,
+	useOnSwitchToLegacyElementsPanel,
+} from '@elementor/editor-elements-panel';
+import { __useOpenPanelId as useOpenPanelId, useOnFinderOpenPanel } from '@elementor/editor-panels';
+import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { SaveChangesDialog, ThemeProvider, useDialog } from '@elementor/editor-ui';
 import {
 	__privateListenTo as listenTo,
@@ -13,7 +20,15 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import { usePanelActions, usePanelStatus } from '../design-system-panel';
-import { type DesignSystemTab, getActiveDesignSystemTab, setPendingDesignSystemTab } from '../initial-tab';
+import { captureOpenContext, skipElementsPanelRestore } from '../design-system-session';
+import {
+	type DesignSystemTab,
+	getActiveDesignSystemView,
+	setPendingDesignSystemHome,
+	setPendingDesignSystemTab,
+} from '../initial-tab';
+import { leaveDesignSystem } from '../leave-design-system';
+import { requestLeave } from '../leave-requester';
 
 const V1_ELEMENTS_PANEL_ROUTE = 'panel/elements/categories';
 const EVENT_OPEN_DEFAULTS = 'elementor/open-default-styles';
@@ -21,6 +36,7 @@ const EVENT_OPEN_VARIABLES = 'elementor/open-variables-manager';
 const EVENT_OPEN_CLASSES = 'elementor/open-global-classes-manager';
 const EVENT_TOGGLE = 'elementor/toggle-design-system';
 const EVENT_SET_TAB = 'elementor/design-system/set-tab';
+const EVENT_GO_HOME = 'elementor/design-system/go-home';
 
 const ACTIVE_PANEL_PARAM = 'active-panel';
 const PANEL_ID = 'design-system';
@@ -79,15 +95,76 @@ export function DesignSystemEntrypoints() {
 	const isOpenRef = useRef( isOpen );
 	isOpenRef.current = isOpen;
 
+	useOnFinderOpenPanel( PANEL_ID, () => {
+		const isOnHome = isOpenRef.current && getActiveDesignSystemView() === null;
+
+		if ( ! isOnHome ) {
+			setElementsPanelSelection( ELEMENTS_PANEL_SELECTION.ATOMIC );
+			window.dispatchEvent( new CustomEvent( EVENT_TOGGLE, { detail: { home: true } } ) );
+		}
+	} );
+
+	useOnSwitchToLegacyElementsPanel( () => {
+		if ( isEditorExperienceEnabled() && isOpenRef.current ) {
+			requestLeave( () => {
+				// The Legacy panel opens next, so the atomic panel would never consume a restore tab.
+				skipElementsPanelRestore();
+				void close();
+			} );
+		}
+	} );
+
+	// Watch the panel store, not `isOpen`: `isOpen` also turns false when only the edit mode changes (Ctrl+P preview).
+	const isDesignSystemInStore = useOpenPanelId() === PANEL_ID;
+	const wasInStoreRef = useRef( isDesignSystemInStore );
+
+	useEffect( () => {
+		if ( isEditorExperienceEnabled() && wasInStoreRef.current && ! isDesignSystemInStore ) {
+			// The panel left the store without its own close(): another rail item, a route change or a document switch.
+			leaveDesignSystem( { restoreContext: false } ).catch( () => {} );
+		}
+
+		wasInStoreRef.current = isDesignSystemInStore;
+	}, [ isDesignSystemInStore ] );
+
 	useEffect( () => {
 		const handler = ( event: Event ) => {
-			const tab = ( event as CustomEvent< { tab: DesignSystemTab } > ).detail?.tab;
+			const detail = ( event as CustomEvent< { tab?: DesignSystemTab; home?: true; close?: true } > ).detail;
+
+			if ( detail?.close ) {
+				if ( isOpenRef.current ) {
+					requestLeave( () => void close() );
+				}
+
+				return;
+			}
+
+			if ( detail?.home ) {
+				if ( isOpenRef.current && getActiveDesignSystemView() === null ) {
+					requestLeave( () => void close() );
+					return;
+				}
+
+				if ( isOpenRef.current ) {
+					window.dispatchEvent( new CustomEvent( EVENT_GO_HOME ) );
+					return;
+				}
+
+				gatedOpen( () => {
+					captureOpenContext();
+					pendingHomeRef.current = true;
+					openRoute( V1_ELEMENTS_PANEL_ROUTE );
+				} );
+				return;
+			}
+
+			const tab = detail?.tab;
 			if ( tab !== 'defaults' && tab !== 'variables' && tab !== 'classes' ) {
 				return;
 			}
 
-			if ( isOpenRef.current && getActiveDesignSystemTab() === tab ) {
-				void close();
+			if ( isOpenRef.current && getActiveDesignSystemView() === tab ) {
+				requestLeave( () => void close() );
 				return;
 			}
 
@@ -109,6 +186,7 @@ export function DesignSystemEntrypoints() {
 	}, [ close, gatedOpen ] );
 
 	const pendingTabRef = useRef< DesignSystemTab | null >( null );
+	const pendingHomeRef = useRef( false );
 	const [ readyToOpenFromEvent, setReadyToOpenFromEvent ] = useState( false );
 
 	useEffect( () => {
@@ -120,6 +198,13 @@ export function DesignSystemEntrypoints() {
 
 	useEffect( () => {
 		return listenTo( routeOpenEvent( V1_ELEMENTS_PANEL_ROUTE ), () => {
+			if ( pendingHomeRef.current ) {
+				pendingHomeRef.current = false;
+				setPendingDesignSystemHome();
+				setReadyToOpenFromEvent( true );
+				return;
+			}
+
 			const tab = pendingTabRef.current;
 			if ( tab ) {
 				pendingTabRef.current = null;
@@ -132,6 +217,14 @@ export function DesignSystemEntrypoints() {
 	useEffect( () => {
 		const bind = ( eventName: string, tab: DesignSystemTab ) => {
 			const handler = () => {
+				// Already open (e.g. the duplicate-label dialog after a save): keep the captured context and don't
+				// round-trip through the route, which would end the session and re-capture it as 'other'.
+				if ( isOpenRef.current ) {
+					window.dispatchEvent( new CustomEvent( EVENT_SET_TAB, { detail: { tab } } ) );
+					return;
+				}
+
+				captureOpenContext();
 				pendingTabRef.current = tab;
 				openRoute( V1_ELEMENTS_PANEL_ROUTE );
 			};
@@ -163,6 +256,7 @@ export function DesignSystemEntrypoints() {
 		}
 
 		let targetTab: DesignSystemTab | null = null;
+		let openHome = false;
 
 		if ( activePanel === PANEL_ID ) {
 			const tab = urlParams.get( 'design-system-tab' );
@@ -170,8 +264,10 @@ export function DesignSystemEntrypoints() {
 				targetTab = 'classes';
 			} else if ( tab === 'variables' ) {
 				targetTab = 'variables';
-			} else {
+			} else if ( tab === 'defaults' ) {
 				targetTab = 'defaults';
+			} else {
+				openHome = true;
 			}
 		} else if ( activePanel === LEGACY_DEFAULT_STYLES_PANEL ) {
 			targetTab = 'defaults';
@@ -191,10 +287,15 @@ export function DesignSystemEntrypoints() {
 			hasOpenedFromUrl.current = true;
 
 			requestAnimationFrame( () => {
-				if ( targetTab ) {
+				if ( openHome ) {
+					setPendingDesignSystemHome();
+				} else if ( targetTab ) {
 					setPendingDesignSystemTab( targetTab );
 				}
-				gatedOpen( () => void open() );
+				gatedOpen( () => {
+					captureOpenContext();
+					void open();
+				} );
 			} );
 		} );
 

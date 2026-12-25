@@ -2,7 +2,9 @@
 
 namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
+use Elementor\Core\Base\Document;
 use Elementor\Core\Documents_Manager;
+use Elementor\Core\Settings\Page\Manager as Page_Settings_Manager;
 use Elementor\Core\Utils\Document\Document_Mutator;
 use Elementor\Modules\Mcp\Abilities\Publish_Document_Ability;
 use Elementor\Plugin;
@@ -191,6 +193,79 @@ class Test_Publish_Document_Ability extends Elementor_Test_Base {
 		$this->assertNull( get_post( $autosave_id ), 'Promoted autosave should be deleted.' );
 	}
 
+	public function test_execute__clears_live_element_cache_when_promoting_autosave() {
+		// Arrange
+		$this->act_as_admin();
+		$post = $this->factory()->create_and_get_custom_post( [ 'post_status' => 'publish' ] );
+		$main_document = Plugin::$instance->documents->get( $post->ID );
+		$main_document->set_is_built_with_elementor( true );
+		$main_document->save( [ 'elements' => $this->containers( 1 ) ] );
+		$main_document->set_document_cache( [
+			'content' => 'stale',
+			'scripts' => [],
+			'styles' => [],
+		] );
+
+		Document_Mutator::instance()->save_as_draft( $main_document, $this->containers( 2 ), true );
+
+		$this->assertNotEmpty( get_post_meta( $post->ID, Document::CACHE_META_KEY, true ), 'Live cache must survive the staged write.' );
+
+		// Act
+		$this->ability->execute( [ 'post_id' => $post->ID ] );
+
+		// Assert
+		$this->assertEmpty( get_post_meta( $post->ID, Document::CACHE_META_KEY, true ) );
+	}
+
+	public function test_execute__refreshes_post_content_and_modified_date_when_promoting_autosave() {
+		// Arrange
+		$this->act_as_admin();
+		$post = $this->factory()->create_and_get_custom_post( [ 'post_status' => 'publish' ] );
+		$main_document = Plugin::$instance->documents->get( $post->ID );
+		$main_document->set_is_built_with_elementor( true );
+		$main_document->save( [ 'elements' => $this->heading_container( 'Old words' ) ] );
+
+		$stale_modified_gmt = '2000-01-01 00:00:00';
+		wp_update_post( [
+			'ID' => $post->ID,
+			'post_modified' => get_date_from_gmt( $stale_modified_gmt ),
+			'post_modified_gmt' => $stale_modified_gmt,
+			'edit_date' => true,
+		] );
+
+		Document_Mutator::instance()->save_as_draft( $main_document, $this->heading_container( 'New words' ), true );
+
+		// Act
+		$this->ability->execute( [ 'post_id' => $post->ID ] );
+
+		// Assert
+		clean_post_cache( $post->ID );
+		$refreshed_post = get_post( $post->ID );
+		$this->assertStringContainsString( 'New words', $refreshed_post->post_content );
+		$this->assertStringNotContainsString( 'Old words', $refreshed_post->post_content );
+		$this->assertNotSame( $stale_modified_gmt, $refreshed_post->post_modified_gmt );
+	}
+
+	public function test_execute__removes_live_page_settings_missing_from_the_autosave() {
+		// Arrange
+		$this->act_as_admin();
+		$post = $this->factory()->create_and_get_custom_post( [ 'post_status' => 'publish' ] );
+		$main_document = Plugin::$instance->documents->get( $post->ID );
+		$main_document->set_is_built_with_elementor( true );
+		$main_document->save( [ 'elements' => $this->containers( 1 ) ] );
+		update_post_meta( $post->ID, Page_Settings_Manager::META_KEY, [ 'hide_title' => 'yes' ] );
+
+		$autosave = Document_Mutator::instance()->save_as_draft( $main_document, $this->containers( 2 ), true );
+		delete_metadata( 'post', $autosave->get_post()->ID, Page_Settings_Manager::META_KEY );
+
+		// Act
+		$this->ability->execute( [ 'post_id' => $post->ID ] );
+
+		// Assert
+		$this->assertFalse( metadata_exists( 'post', $post->ID, Page_Settings_Manager::META_KEY ) );
+		$this->assertCount( 2, Plugin::$instance->documents->get( $post->ID, false )->get_elements_data() );
+	}
+
 	public function test_execute__already_published_without_autosave_is_noop_success() {
 		// Arrange
 		$this->act_as_admin();
@@ -244,6 +319,21 @@ class Test_Publish_Document_Ability extends Elementor_Test_Base {
 		} finally {
 			remove_filter( 'elementor/documents/get/post_id', $filter );
 		}
+	}
+
+	private function heading_container( string $title ): array {
+		$container = $this->containers( 1 )[0];
+		$container['elements'] = [
+			[
+				'id' => 'h0000001',
+				'elType' => 'widget',
+				'widgetType' => 'heading',
+				'settings' => [ 'title' => $title ],
+				'elements' => [],
+			],
+		];
+
+		return [ $container ];
 	}
 
 	private function containers( int $count ): array {

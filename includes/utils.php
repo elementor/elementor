@@ -1,6 +1,7 @@
 <?php
 namespace Elementor;
 
+use Elementor\Core\Common\Modules\Connect\Module as ConnectModule;
 use Elementor\Core\Files\Fonts\Google_Font;
 use Elementor\Core\Utils\Collection;
 
@@ -21,6 +22,17 @@ class Utils {
 	const DEPRECATION_RANGE = 0.4;
 
 	const EDITOR_BREAK_LINES_OPTION_KEY = 'elementor_editor_break_lines';
+
+	const CUSTOM_ATTRIBUTE_NAME_PATTERN = '/^[a-zA-Z0-9_-]+$/D';
+
+	const CUSTOM_ATTRIBUTE_PAIR_PATTERN = '/([a-zA-Z0-9_-]+)\s*=\s*(["\'])(.*?)\2/s';
+
+	const EVENT_HANDLER_ATTRIBUTE_NAME_PATTERN = '/^on[a-z]*$/iD';
+	const BLOCKED_CUSTOM_ATTRIBUTE_NAME_PREFIXES = [ 'x-' ];
+
+	const URL_CUSTOM_ATTRIBUTE_NAMES = [ 'action', 'formaction', 'href', 'src' ];
+
+	const HTML_CUSTOM_ATTRIBUTE_NAMES = [ 'srcdoc' ];
 
 	/**
 	 * A list of safe tags for `validate_html_tag` method.
@@ -140,6 +152,13 @@ class Utils {
 	}
 
 	/**
+	 * Cached result of whether unminified Core JS assets exist on disk.
+	 *
+	 * @var bool|null
+	 */
+	private static $has_unminified_js_assets = null;
+
+	/**
 	 * Whether script debug is enabled or not.
 	 *
 	 * @since 1.0.0
@@ -150,6 +169,64 @@ class Utils {
 	 */
 	public static function is_script_debug() {
 		return defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG;
+	}
+
+	public static function has_unminified_js_assets() {
+		if ( null === self::$has_unminified_js_assets ) {
+			self::$has_unminified_js_assets = file_exists( ELEMENTOR_ASSETS_PATH . 'js/frontend.js' );
+		}
+
+		return self::$has_unminified_js_assets;
+	}
+
+	public static function get_js_min_suffix( $include_tests = false ) {
+		$use_unminified = self::is_script_debug() || ( $include_tests && self::is_elementor_tests() );
+
+		if ( $use_unminified && self::has_unminified_js_assets() ) {
+			return '';
+		}
+
+		return '.min';
+	}
+
+	public static function fallback_minified_js_src( $src ) {
+		if ( ! is_string( $src ) ) {
+			return $src;
+		}
+
+		$js_base_url = ELEMENTOR_ASSETS_URL . 'js/';
+
+		if ( 0 !== strpos( $src, $js_base_url ) ) {
+			return $src;
+		}
+
+		$query_pos = strpos( $src, '?' );
+		$url_without_query = false === $query_pos ? $src : substr( $src, 0, $query_pos );
+		$query = false === $query_pos ? '' : substr( $src, $query_pos );
+
+		if ( '.js' !== substr( $url_without_query, -3 )
+			|| '.min.js' === substr( $url_without_query, -7 )
+			|| '.strings.js' === substr( $url_without_query, -11 )
+		) {
+			return $src;
+		}
+
+		$relative_js_path = substr( $url_without_query, strlen( $js_base_url ) );
+		$min_relative_path = substr( $relative_js_path, 0, -3 ) . '.min.js';
+
+		static $resolved_urls = [];
+
+		if ( ! array_key_exists( $url_without_query, $resolved_urls ) ) {
+			$resolved_urls[ $url_without_query ] = file_exists( ELEMENTOR_ASSETS_PATH . 'js/' . $min_relative_path )
+				? $js_base_url . $min_relative_path
+				: null;
+		}
+
+		if ( null === $resolved_urls[ $url_without_query ] ) {
+			return $src;
+		}
+
+		return $resolved_urls[ $url_without_query ] . $query;
 	}
 
 	/**
@@ -392,7 +469,7 @@ class Utils {
 	 * @return string Random string.
 	 */
 	public static function generate_random_string() {
-		return dechex( rand() );
+		return dechex( wp_rand() );
 	}
 
 	/**
@@ -663,6 +740,18 @@ class Utils {
 		return class_exists( '\ElementorPro\License\API' ) && \ElementorPro\License\API::is_license_active();
 	}
 
+	public static function is_license_expired(): bool {
+		return class_exists( '\ElementorPro\License\API' ) && \ElementorPro\License\API::is_license_expired();
+	}
+
+	public static function get_license_access_tier(): string {
+		if ( ! self::is_license_active() ) {
+			return ConnectModule::ACCESS_TIER_FREE;
+		}
+
+		return (string) \ElementorPro\License\API::get_access_tier();
+	}
+
 	public static function is_pro_installed_and_not_active(): bool {
 		if ( ! function_exists( 'get_plugins' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -671,7 +760,15 @@ class Utils {
 		$file_path = self::get_elementor_pro_file_path();
 		$installed_plugins = get_plugins();
 
-		return isset( $installed_plugins[ $file_path ] );
+		if ( ! isset( $installed_plugins[ $file_path ] ) ) {
+			return false;
+		}
+
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		return ! is_plugin_active( $file_path );
 	}
 
 	private static function get_elementor_pro_file_path(): string {
@@ -747,6 +844,84 @@ class Utils {
 		}
 
 		return $result;
+	}
+
+	public static function is_allowed_custom_attribute_name( $name, bool $allow_unfiltered_names = false ): bool {
+		if ( ! is_string( $name ) || ! preg_match( self::CUSTOM_ATTRIBUTE_NAME_PATTERN, $name ) ) {
+			return false;
+		}
+
+		if ( $allow_unfiltered_names ) {
+			return true;
+		}
+
+		$normalized_name = strtolower( $name );
+
+		if ( self::is_html_custom_attribute_name( $normalized_name ) ) {
+			return false;
+		}
+
+		if ( preg_match( self::EVENT_HANDLER_ATTRIBUTE_NAME_PATTERN, $name ) ) {
+			return false;
+		}
+
+		foreach ( self::BLOCKED_CUSTOM_ATTRIBUTE_NAME_PREFIXES as $prefix ) {
+			if ( 0 === strpos( $normalized_name, $prefix ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private static function is_html_custom_attribute_name( string $name ): bool {
+		return in_array( strtolower( $name ), self::HTML_CUSTOM_ATTRIBUTE_NAMES, true );
+	}
+
+	private static function escape_custom_attribute_value( string $name, string $value ): string {
+		if ( self::is_html_custom_attribute_name( $name ) ) {
+			return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8', true );
+		}
+
+		return esc_attr( $value );
+	}
+
+	public static function sanitize_custom_attribute_value( string $name, string $value ): string {
+		$normalized_name = strtolower( $name );
+
+		if ( in_array( $normalized_name, self::URL_CUSTOM_ATTRIBUTE_NAMES, true ) ) {
+			return wp_kses_bad_protocol( $value, wp_allowed_protocols() );
+		}
+
+		if ( self::is_html_custom_attribute_name( $normalized_name ) ) {
+			return wp_kses_post( $value );
+		}
+
+		return $value;
+	}
+
+	public static function sanitize_custom_attributes_string( $attributes_string, bool $allow_unfiltered_names = false ): string {
+		if ( ! is_string( $attributes_string ) || '' === $attributes_string ) {
+			return '';
+		}
+
+		preg_match_all( self::CUSTOM_ATTRIBUTE_PAIR_PATTERN, $attributes_string, $matches, PREG_SET_ORDER );
+
+		$sanitized = [];
+
+		foreach ( $matches as $match ) {
+			$name = $match[1];
+
+			if ( ! self::is_allowed_custom_attribute_name( $name, $allow_unfiltered_names ) ) {
+				continue;
+			}
+
+			$value = html_entity_decode( $match[3], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$value = self::sanitize_custom_attribute_value( $name, $value );
+			$sanitized[] = $name . '="' . self::escape_custom_attribute_value( $name, $value ) . '"';
+		}
+
+		return implode( ' ', $sanitized );
 	}
 
 	public static function find_element_recursive( $elements, $id ) {
@@ -961,6 +1136,24 @@ class Utils {
 			return false;
 		}
 		return file_get_contents( $file, ...$args );
+	}
+
+	public static function get_wp_filesystem(): \WP_Filesystem_Base {
+		global $wp_filesystem;
+
+		if ( $wp_filesystem instanceof \WP_Filesystem_Direct ) {
+			return $wp_filesystem;
+		}
+
+		static $direct_filesystem = null;
+
+		if ( null === $direct_filesystem ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+			require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+			$direct_filesystem = new \WP_Filesystem_Direct( null );
+		}
+
+		return $direct_filesystem;
 	}
 
 	public static function get_super_global_value( $super_global, $key ) {

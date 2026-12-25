@@ -24,7 +24,6 @@ export const PLUGIN_FILE_PATTERNS = [
 	'!assets/js/qunit-tests*',
 	'!bin/**',
 	'!build/**',
-	'!composer.json',
 	'!composer.lock',
 	'!core/**/assets/**',
 	'!cypress.json',

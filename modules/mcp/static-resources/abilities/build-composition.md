@@ -1,15 +1,15 @@
 # SITE PARTS (Pro)
-If the user asks about a header, footer, 404, single, archive, or search-results, that content lives in a SEPARATE document — not the current page. Call `elementor/list-site-parts` (or `elementor/manage-site-parts` to create) first to get the correct `post_id`, then invoke this tool on that id. This capability requires Elementor Pro; skip when the site-parts tools are not registered. Read [elementor://wordpress/best-practices] for repeating-layout patterns (one single template driven by dynamic data — not N duplicated pages).
+If the user asks about a header, footer, 404, single, archive, or search-results, that content lives in a SEPARATE document — not the current page. Call `elementor/list-site-parts` when that tool is available (or `elementor/manage-site-parts` to create) first to get the correct `post_id`, then invoke this tool on that id. This capability requires Elementor Pro; without it `elementor/manage-site-parts` still responds with the upgrade link, so call it anyway when the request needs a site part. Read [elementor://wordpress/best-practices] for repeating-layout patterns (one single template driven by dynamic data — not N duplicated pages).
 
 # RESOURCES (Read before use)
 - [elementor://wordpress/best-practices] - Opinionated WordPress patterns: repeating layouts, condition scoping, Post Content placement, dynamic tags
 - [elementor://global-classes] - Reusable CSS classes from the active kit, ordered from highest to lowest CSS priority; check FIRST before adding inline styles
 - [elementor://global-variables] - Design tokens from the active kit; use labels in CSS as `var(--label)` or `var(--label, fallback)`; ONLY variables listed here are valid
 - [elementor://interactions/schema] - Native interaction item shape and allowed enums for `interactions`
-- [elementor/list-widget-schemas?summary=true] - Available widget types this tool can configure
-- `elementor/list-assets` - Images and videos (via `type: "video"`) already in the Media Library; call before placing an `e-image` (for real dimensions and `srcset`), and before `e-self-hosted-video` / `e-background-video` when using a library video. Also lists uploaded SVG files for `e-svg`<!--if:svg_library-->, but prefer `elementor/find-icons` for iconography<!--endif:svg_library-->
-<!--if:svg_library-->- `elementor/find-icons` - Font Awesome and site-uploaded icon libraries for `e-svg`; call before placing an `e-svg` so the icon renders without asking the user to upload anything (see ICONS)<!--endif:svg_library-->
-- `elementor/list-components` - Discover reusable widget compositions and the component capabilities available for the current license tier (see COMPONENTS)
+- `elementor/list-widget-schemas` with `summary=true` - Short index of available widget types this tool can configure
+- `elementor/list-assets` - Images and videos (via `type: "video"`) already in the Media Library; call before placing an `e-image` (for real dimensions and `srcset`), and before `e-self-hosted-video` / `e-background-video` when using a library video. Also lists uploaded SVG files for `e-svg`, but prefer `elementor/find-icons` for iconography
+- `elementor/find-icons` - Font Awesome and site-uploaded icon libraries for `e-svg`; call before placing an `e-svg` so the icon renders without asking the user to upload anything (see ICONS)
+- `elementor/list-components` - Discover reusable widget compositions and the component capabilities available to the current user (see COMPONENTS)
 
 # TOOL SUPPORT
 Discover valid `widget_type` values via `elementor/list-widget-schemas?summary=true`. Any type it lists is workable through the same uniform contract (`element_config`, `style`, `classes`, `interactions`); anything it does not list must be edited manually in the Elementor editor.
@@ -18,7 +18,7 @@ Discover valid `widget_type` values via `elementor/list-widget-schemas?summary=t
 1. Check/create global variables via `elementor/manage-global-variable`
 2. Check/create global classes via `elementor/manage-classes`
 3. When component capabilities permit, prefer reusable components for cohesive structures that are repeated or likely to be reused
-4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout
+4. Read the schema via `elementor/get-widget-schemas` for every element type you will use (in one call; not for menu parts), including basic containers like `e-div-block` and `e-flexbox` — their `llm_guidance.default_styles` shape the layout. If the prompt asks for a menu, navigation, nav links, a dropdown or a hamburger, follow MENU FLOW.
 5. Build composition (THIS TOOL) - minimal inline styles; attach existing global classes via `classes`
 6. Use returned element IDs for subsequent configuration changes
 
@@ -49,12 +49,16 @@ Never put element ids in `xml_structure`. The server generates a **new** id for 
 | Rule | Detail |
 |------|--------|
 | Format | Server-generated lowercase hexadecimal string (one new id per inserted element). |
-| Where to read | After a non-`dry_run` call: `resolved_xml` (each tag gains an `id="..."` attribute) and `root_element_ids` (top-level inserts). `dry_run` does not assign ids. |
+| Where to read | `resolved_xml` (each tag gains an `id="..."` attribute) and `root_element_ids` (top-level inserts). A `dry_run` call returns the ids it would assign, but nothing is saved, so they only exist once something applies the result. |
 | Reuse vs create | **Create:** every element in this composition gets a fresh server id — do not invent or recycle ids in input. **Reuse:** `parent_id` must be an existing container element id in the document (from `elementor/get-page-structure` or from `resolved_xml` of a prior save on this document). Use `document` (or omit `parent_id`) for root-level insertion. |
 | Follow-up edits | For `elementor/manage-elements`, use only element ids from **this** response's `resolved_xml` (see write-conflict rules above). Never substitute a `configuration-id` where an element id is required. |
 
 ## component_id (inside `element_config` for `<e-component>` only)
 Integer post id of a reusable component from `elementor/list-components`. This is neither a `configuration-id` nor an element id.
+
+# COMPOSITE WIDGETS
+When `elementor/list-resources` lists [elementor://composite-widgets], read it before placing a ready-made widget with the `<e-widget>` tag; it has the widget ids, the rules for configuring their parts, each widget's presets, picked at insertion with `element_config.x.presets` (`{ "<preset id>": "<option id>" }`), and each widget's settings, set at insertion with `element_config.x.settings` (`{ "<setting key>": <plain value> }`). Without that resource, `<e-widget>` is not available.
+Before building a block from atoms, check that resource and prefer an insertable widget whose `description` matches the request, placing it with `<e-widget>`.
 
 # COMPONENTS (only when explicitly requested)
 Elementor components are reusable widget compositions; global classes are reusable styles. Do not substitute one for the other.
@@ -69,6 +73,7 @@ Place a component as the self-closing leaf tag `<e-component configuration-id="m
 # XML STRUCTURE
 - Use widget tags: `<e-button configuration-id="primary-button"></e-button>`
 - Containers: "e-div-block", "e-grid", "e-flexbox"
+- Navigation menus (links, dropdowns, hamburgers): `e-menu` (see MENUS); never plain containers.
 - Every element needs a unique `configuration-id` — see **ID RULES**
 - No other attributes, classes, element ids, or text nodes in XML
 - Multiple root elements are allowed. Every opening tag needs exactly one matching closing tag (or use a self-closing tag); a stray or missing closing tag fails the whole call with `invalid_xml`, even on `dry_run`
@@ -90,8 +95,8 @@ Some elements have internal tree structures (nesting). When using these elements
 # CONFIGURATION
 - Map configuration-id → element_config (props) + style (plain CSS string) + classes (global class labels)
 - **element_config uses plain JSON values** — send scalars and objects exactly as shown in the widget schema.
-- **Prop names must come from the widget schema (use elementor/get-widget-schemas tool with the widget type). A key not in the schema, an unresolvable value, an unknown global class label, a bad interaction item, or unparseable CSS is skipped, the rest is saved, and each skip is returned as a warning (with `code` and `config_id` in `warning_details`). Every warning is fixable; only errors fail the call. Correct only that field via `elementor/manage-elements`; do not rebuild the composition and do not treat the skip as unsupported.**
-- style is a plain CSS string (e.g. `color: red; padding-top: 1rem;`); supports `&:hover`/`&:focus`/`&:active` nesting and `@media(--breakpoint)` blocks (e.g. `@media(--mobile) { font-size: 2rem; }`). The server converts most declarations into native atomic styles. See **Style conversion** below.
+- **Prop names must come from the widget schema (use elementor/get-widget-schemas tool with the widget type). A key not in the schema, an unresolvable value, an unknown global class label, a bad interaction item, or unparseable CSS is skipped, the rest is saved, and each skip is returned as a warning (with `code` and `config_id` in `warning_details`). Every warning is fixable except `custom_css_fallback`, which needs no action; only errors fail the call. Correct only that field via `elementor/manage-elements`; do not rebuild the composition and do not treat the skip as unsupported.**
+- style is a plain CSS string (e.g. `color: red; padding-top: 1rem;`); supports `&:hover`/`&:focus`/`&:active` nesting and `@media(--breakpoint)` blocks (e.g. `@media(--mobile) { font-size: 2rem; }`). On an `e-menu-item`, `&:current`, `&:current-ancestor` and `&:expanded` style the Current, Current Ancestor and Expanded states. The server converts most declarations into native atomic styles. See **Style conversion** below.
 - classes is configuration-id → array of existing global class **labels** from [elementor://global-classes]
 - LINKS: a `link` prop is valid only when the target widget's schema (via `elementor/get-widget-schemas`) includes a `link` property. On widgets without it, `link` is skipped with a warning — send it on a widget whose schema includes `link`, or wrap the element in a linkable container instead. Plain link shape: `{ "destination": "https://example.com", "isTargetBlank": true, "tag": "a" }`
 - Check `llm_guidance.default_settings` in widget schemas — omit only keys listed there from element_config unless the user explicitly asks to change them
@@ -111,6 +116,21 @@ The server converts most CSS into **native atomic styles** (breakpoint variants,
 
 **`padding` / `margin` shorthands are supported** — use them; do not split into longhand unnecessarily.
 
+### V3 widget style targets
+V3 widgets (non `e-` types such as `nav-menu`) are styled per **style target**, not with selectors. `elementor/get-widget-schemas` returns `default_style_target` and `style_targets`; each target lists its `states` and its `properties`.
+- Bare declarations and `&:state { }` style the `default_style_target`.
+- Every other target is a block named by its alias: `dropdown { }`, `pointer:hover { }`. Blocks cannot be nested.
+- A property listed for a target may only be bound in some states (e.g. a hover pointer color); the warning names the state to use.
+- `wrapper` is the widget's Advanced tab (margin, padding, width, position, background, border).
+- A value the widget cannot store for a target (unsupported property, value outside the allowed options such as `font-weight: 650`, non-px box-shadow) is written to the widget's custom CSS for that target when Elementor Pro is active; the warning gives the reason and, when known, the allowed values. Prefer an allowed value so it stays editable in the panel. Media queries other than `@media(--<breakpoint>)` are kept verbatim in the same custom CSS.
+- Never use class, element or descendant selectors — they are dropped.
+
+```json
+"style": {
+  "Main Menu": "color: #292925; font-size: 0.875rem; &:hover { color: #000000; } pointer:hover { background: #171714; color: #ffffff; } dropdown { background: #ffffff; border-radius: 12px; box-shadow: 0 16px 32px rgba(23,23,20,0.12); } toggle { color: #171714; } wrapper { flex-grow: 1; } @media(--mobile) { dropdown { padding-block-start: 6px; padding-block-end: 6px; } }"
+}
+```
+
 ## element_config FORMAT
 Match the widget schema shape:
 - **string / enum / url**: plain string (`"h2"`, `"https://example.com"`)
@@ -122,8 +142,8 @@ Match the widget schema shape:
 - **image**: two forms, `id` and `url` are mutually exclusive — send one, not both:
   - Library asset (from `elementor/list-assets` tool): `{ "src": { "id": 123 }, "size": "full" }`. Don't send `alt` with `id`; library images render the attachment's Media Library alt text, so ask the user to update it there if it's missing.
   - External URL: `{ "src": { "url": "https://example.com/photo.jpg" }, "size": "full" }` — works. If no library asset fits and no on-brand external image is available, tell the user which images to upload.
-- **svg** (the `svg` prop on `e-svg`):<!--if:svg_library--> two mutually exclusive forms — send one, not both. See ICONS for which to pick.<!--endif:svg_library-->
-<!--if:svg_library-->  - Icon from a library (preferred for iconography): `{ "value": "fa-solid fa-cart-shopping", "library": "fa-solid" }`. Both fields come verbatim from `elementor/find-icons` — never assemble them yourself.<!--endif:svg_library-->
+- **svg** (the `svg` prop on `e-svg`): two mutually exclusive forms — send one, not both. See ICONS for which to pick.
+  - Icon from a library (preferred for iconography): `{ "value": "fa-solid fa-cart-shopping", "library": "fa-solid" }`. Both fields come verbatim from `elementor/find-icons` — never assemble them yourself.
   - Uploaded SVG file (for custom artwork, logos): `{ "id": <attachment id from elementor/list-assets with type: "svg"> }`. An external URL on `e-svg` renders an empty div, and a fabricated id renders nothing.
 - **video** (the `source` prop on `e-self-hosted-video` and `e-background-video`): two forms, `id` and `url` are mutually exclusive — send one, not both:
   - Library asset (from `elementor/list-assets` with `type: "video"`): `{ "id": 123 }`
@@ -138,7 +158,8 @@ Read [elementor://global-variables] before styling. Create or update via `elemen
 - `font-family: var(--font-heading)` or `font-size: var(--spacing-lg, 1.5rem)`
 - Literal `font-family` values MUST be a single Google Font family name (e.g. `Playfair Display`). NEVER pass fallback stacks (`Inter, sans-serif`) or generic families as the primary value.
 - Do NOT use the internal `e-gv-` id prefix (e.g. `var(--e-gv-wc26-gold)` is wrong; use `var(--wc26-gold)`)
-- Unrecognized variable references fall back to `custom_css`
+- Unrecognized variable references fall back to `custom_css` and return an `unknown_variable` warning
+- Other declarations with no Style panel control (for example `align-items: baseline`, `white-space: nowrap`, `box-shadow: none`) are saved as `custom_css` and return a `custom_css_fallback` warning. It needs no action: they render as written, and only the Style panel can't edit them. Don't swap in lookalikes to silence it (`text-align: left/right` differ from `start/end` in right-to-left languages)
 
 ## GLOBAL CLASSES
 Read [elementor://global-classes] before composing. Create or update via `elementor/manage-classes`. Use `elementor/reorder-classes` when conflicting global class declarations need a priority change. Use class **labels** from that list — not internal ids.
@@ -165,8 +186,9 @@ Read [elementor://global-classes] before composing. Create or update via `elemen
 **DO NOT specify height or width unless you have a specific visual reason.**
 
 Flexbox and CSS already handle sizing automatically:
-- Containers grow to fit their content
+- Containers grow to fit their content vertically; horizontally `e-flexbox` and `e-div-block` are `width: 100%` of their parent
 - Flex children distribute space via flex properties, not width/height
+- A nested `e-flexbox` / `e-div-block` inside a row takes the whole row unless it can shrink: to size it to its content, set `width: auto` on it. Never use `flex: 0 0 auto` or `flex-shrink: 0` without `width: auto`; that squeezes its siblings to zero width
 - Text elements size to their content
 
 WHEN TO SPECIFY SIZE:
@@ -176,7 +198,7 @@ WHEN TO SPECIFY SIZE:
 
 NEVER SPECIFY:
 - height on nested containers (causes overflow)
-- width on flex children (use flex-basis or gap instead)
+- fixed widths on flex children (use flex-basis or gap instead; `width: auto` on a nested container is fine)
 - 100vh on anything except root-level sections
 - Any size "just to be safe" - if unsure, OMIT IT
 
@@ -221,7 +243,11 @@ BAD: `<e-div-block style="height:100vh"><e-div-block style="height:100vh">overfl
 - Use rem/em exclusively for responsive scaling
 - Generous padding on CTAs: min 1rem 2.5rem
 
-<!--if:svg_library--># ICONS
+# MENUS (e-menu)
+
+First, read `elementor://tools/menu-guide` before building anything. Skip `get-widget-schemas` and `list-widget-schemas` for menu parts. Set `submenu: true` on every entry that has a dropdown, in the same call as its links; without it the server drops the dropdown (`menu_structure_element_removed` warning). An empty `e-menu-item` returns `menu_item_empty`; put the label inside it. An e-paragraph directly inside `e-menu-item` renders as an inline `span` unless you set `tag` in `element_config`. A `style`, `classes` or `element_config` key that matches no `configuration-id` returns `configuration_id_not_found` and is ignored; copy the id exactly. Ask nothing: pick defaults. Build with `dry_run: true`, then save the same input with `dry_run` false. If the save returns an error and nothing was saved, resend the full Menu with the fix; at most two fix passes, then stop. If it saved with a menu warning, do not resend: a resend in append mode duplicates the Menu. Report the warning instead. On `elementor_editor_unsaved_changes` (409), stop and ask the user to save or discard their editor changes; do not retry. Menu warnings with a `menu_` code: read `elementor://tools/menu-guide/errors/<code>` and follow it; other error codes: stop and report. End with: "Menu saved as a draft on page <post_id>. Contains: <links, submenus>. Defaults used: <list, incl. default icons>. Placeholder links: <list>. Not live until published."
+
+# ICONS
 `e-svg` renders either a library icon or an uploaded SVG file. Prefer a library icon for iconography — carts, arrows, social marks, check marks — because it needs no upload and inherits `color` via `currentColor`. Use an uploaded SVG only for custom artwork such as a brand logo.
 
 Call `elementor/find-icons` to resolve icons, then copy its `value` and `library` verbatim into the `svg` prop. Do not assemble those strings yourself: Font Awesome renamed many icons between major versions (`shopping-cart` became `cart-shopping`), so a plausible-looking guess renders nothing.
@@ -252,13 +278,13 @@ Size an `e-svg` with `width` / `height` in `style` and colour it with `color` �
 
 The response includes the Font Awesome version in use (`font_awesome_version`); the installed `libraries` and `categories` are listed only when nothing matched or when browsing without a query. Brand marks live in `fa-brands`, not `fa-solid`. Sites may add their own uploaded icon libraries, which `find-icons` returns alongside Font Awesome and which match on icon name only. When a query returns no matches, refine the wording rather than paginating, and fall back to a text label rather than inventing a name.
 
-<!--endif:svg_library--># INTERACTIONS
+# INTERACTIONS
 Attach element interactions via the `interactions` parameter — a record mapping `configuration-id` → array of native-shape interaction items. Read [elementor://interactions/schema] for the full shape and allowed enum values. Send `[]` for a `configuration-id` to clear its interactions.
 
 # HARD CONSTRAINTS
 - Variables ONLY from [elementor://global-variables]; reference **labels** in `style` as `var(--label)` — the `e-gv-` prefix is internal only
 - Classes ONLY from [elementor://global-classes]; reference **labels** in `classes` — internal `g-` ids must not be sent in `classes`
-<!--if:svg_library-->- Icons ONLY from `elementor/find-icons`; copy `value` and `library` verbatim into the `svg` prop. Never invent an icon name — FA renamed many icons between versions and a guess renders nothing<!--endif:svg_library-->
+- Icons ONLY from `elementor/find-icons`; copy `value` and `library` verbatim into the `svg` prop. Never invent an icon name — FA renamed many icons between versions and a guess renders nothing
 - Uploaded SVG files ONLY from `elementor/list-assets` with `type: "svg"`, referenced by `id`. External URLs on `e-svg` render an empty div; never fabricate an id
 - Check `llm_guidance` in widget schemas (`default_styles`, nesting, required children)
 
@@ -273,7 +299,7 @@ Redesigning an existing parent? Use `mode: 'replace_children'` with the parent's
 - **xml_structure**: Valid XML with configuration-id attributes on every element
 - **element_config**: configuration-id → plain widget settings (see PLAIN element_config FORMAT). For `<e-component>` config-ids the value is `{ component_id, overrides? }` (see COMPONENTS section).
 - **editor_settings**: configuration-id → editor-only fields, separate from `element_config`. Currently `{ "decorative": true }` on `e-div-block`, `e-flexbox` and `e-grid` for visual-only containers that stay empty (see the `editor_settings` section of the widget schema). Never put these in `element_config`, and do not send `name` here — the layer name comes from `configuration-id`.
-- **style**: configuration-id → plain CSS string (e.g. `"color: red; padding-top: 1rem;"`). Supports `&:hover`/`&:focus`/`&:active` nesting and `@media(--breakpoint)` blocks (e.g. `@media(--mobile)`). Variables by **label** via `var(--label)`
+- **style**: configuration-id → plain CSS string (e.g. `"color: red; padding-top: 1rem;"`). Supports `&:hover`/`&:focus`/`&:active` nesting and `@media(--breakpoint)` blocks (e.g. `@media(--mobile)`). On an `e-menu-item`, `&:current`, `&:current-ancestor` and `&:expanded` style the Current, Current Ancestor and Expanded states. Variables by **label** via `var(--label)`
 - **classes**: configuration-id → list of existing global class **labels** to attach
 - **interactions**: configuration-id → array of native-shape interaction items (see INTERACTIONS section; read [elementor://interactions/schema] for allowed values)
 - **parent_id**: ID of the parent container (omit to insert at document root)

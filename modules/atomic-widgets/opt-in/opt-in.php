@@ -3,8 +3,10 @@
 namespace Elementor\Modules\AtomicWidgets\OptIn;
 
 use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
+use Elementor\Core\Experiments\Exceptions\Dependency_Exception;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\AtomicWidgets\Module as AtomicWidgetsModule;
+use Elementor\Modules\EditorExperience\Module as EditorExperienceModule;
 use Elementor\Plugin;
 
 class Opt_In {
@@ -46,17 +48,15 @@ class Opt_In {
 		]);
 	}
 
-	private function opt_out_v4() {
+	public function opt_out_v4() {
 		foreach ( self::OPT_OUT_FEATURES as $feature ) {
-			$feature_key = Plugin::$instance->experiments->get_feature_option_key( $feature );
-			update_option( $feature_key, Experiments_Manager::STATE_INACTIVE );
+			Plugin::$instance->experiments->set_feature_state( $feature, Experiments_Manager::STATE_INACTIVE );
 		}
 	}
 
-	private function opt_in_v4() {
+	public function opt_in_v4() {
 		foreach ( self::OPT_IN_FEATURES as $feature ) {
-			$feature_key = Plugin::$instance->experiments->get_feature_option_key( $feature );
-			update_option( $feature_key, Experiments_Manager::STATE_ACTIVE );
+			Plugin::$instance->experiments->set_feature_state( $feature, Experiments_Manager::STATE_ACTIVE );
 		}
 
 		update_option( self::OPT_IN_CLICKED_OPTION, true );
@@ -84,7 +84,28 @@ class Opt_In {
 	}
 
 	private function handle_rest_opt_in_v4() {
-		$this->ajax_opt_in_v4();
+		try {
+			$this->ajax_opt_in_v4();
+		} catch ( \Exception $e ) {
+			$status = $e instanceof Dependency_Exception ? \WP_Http::CONFLICT : \WP_Http::INTERNAL_SERVER_ERROR;
+
+			return new \WP_Error( 'opt_in_v4_failed', $e->getMessage(), [ 'status' => $status ] );
+		}
+
+		return new \WP_REST_Response( [
+			'success' => true,
+		], 200 );
+	}
+
+	private function handle_rest_opt_in_editor_experience() {
+		try {
+			Plugin::$instance->experiments->set_feature_state( EditorExperienceModule::EXPERIMENT_NAME, Experiments_Manager::STATE_ACTIVE );
+		} catch ( \Exception $e ) {
+			$status = $e instanceof Dependency_Exception ? \WP_Http::CONFLICT : \WP_Http::INTERNAL_SERVER_ERROR;
+
+			return new \WP_Error( 'opt_in_editor_experience_failed', $e->getMessage(), [ 'status' => $status ] );
+		}
+
 		return new \WP_REST_Response( [
 			'success' => true,
 		], 200 );
@@ -94,6 +115,12 @@ class Opt_In {
 		register_rest_route( 'elementor/v1', '/operations/opt-in-v4', [
 			'methods' => 'POST',
 			'callback' => fn() => $this->handle_rest_opt_in_v4(),
+			'permission_callback' => fn() => current_user_can( 'manage_options' ),
+		] );
+
+		register_rest_route( 'elementor/v1', '/operations/opt-in-editor-experience', [
+			'methods' => 'POST',
+			'callback' => fn() => $this->handle_rest_opt_in_editor_experience(),
 			'permission_callback' => fn() => current_user_can( 'manage_options' ),
 		] );
 	}

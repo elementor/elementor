@@ -1,0 +1,33 @@
+import * as React from 'react';
+import { sendPromptToAngie } from '@elementor/editor-mcp';
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import { mockAngieEntryPointsEnabled } from '../../__tests__/mock-angie-entry-points-enabled';
+import { getGenerateWithAiLabel } from '../../labels';
+import { ANGIE_PROMPTS } from '../../prompts';
+import { AngieVariablesManagerHeaderAction } from '../angie-variables-manager-header-action';
+
+jest.mock( '@elementor/editor-mcp', () => ( {
+	sendPromptToAngie: jest.fn(),
+} ) );
+
+describe( 'AngieVariablesManagerHeaderAction', () => {
+	beforeEach( () => {
+		mockAngieEntryPointsEnabled();
+	} );
+
+	afterEach( () => {
+		jest.clearAllMocks();
+	} );
+
+	it( 'opens Angie with the variables manager prompt when clicked', () => {
+		// Arrange
+		render( <AngieVariablesManagerHeaderAction /> );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
+
+		// Assert
+		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.variablesManager() );
+	} );
+} );

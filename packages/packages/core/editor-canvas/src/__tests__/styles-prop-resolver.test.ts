@@ -17,6 +17,7 @@ import {
 	colorStopPropTypeUtil,
 	colorToneFilterPropTypeUtil,
 	cssFilterFunctionPropUtil,
+	cursorPropTypeUtil,
 	dimensionsPropTypeUtil,
 	filterPropTypeUtil,
 	gradientColorStopPropTypeUtil,
@@ -387,6 +388,33 @@ describe( 'styles prop resolver', () => {
 			},
 			expected: {
 				'mix-blend-mode': 'multiply',
+			},
+		},
+		{
+			name: 'cursor',
+			props: {
+				cursor: cursorPropTypeUtil.create( 'grab' ),
+			},
+			expected: {
+				cursor: 'grab',
+			},
+		},
+		{
+			name: 'pointer-events none',
+			props: {
+				'pointer-events': stringPropTypeUtil.create( 'none' ),
+			},
+			expected: {
+				'pointer-events': 'none',
+			},
+		},
+		{
+			name: 'pointer-events auto',
+			props: {
+				'pointer-events': stringPropTypeUtil.create( 'auto' ),
+			},
+			expected: {
+				'pointer-events': 'auto',
 			},
 		},
 		{

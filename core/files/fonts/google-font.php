@@ -236,7 +236,7 @@ class Google_Font {
 				// Use copy and unlink because rename breaks streams.
 				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				$is_font_file_saved = @copy( $tmp_font_file, $dest_file );
-				@unlink( $tmp_font_file );
+				wp_delete_file( $tmp_font_file );
 
 				if ( ! $is_font_file_saved ) {
 					return '';
@@ -273,7 +273,7 @@ class Google_Font {
 			$path = $folder['path'] . '*';
 
 			foreach ( glob( $path ) as $file_path ) {
-				unlink( $file_path );
+				wp_delete_file( $file_path );
 			}
 		}
 

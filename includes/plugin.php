@@ -25,6 +25,7 @@ use Elementor\Modules\System_Info\Module as System_Info_Module;
 use Elementor\Data\Manager as Data_Manager;
 use Elementor\Data\V2\Manager as Data_Manager_V2;
 use Elementor\Core\Files\Uploads_Manager;
+use Elementor\Modules\Mcp\Site_Flag;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -618,9 +619,15 @@ class Plugin {
 	 * @access public
 	 */
 	public function init() {
+		Site_Flag::register();
+
 		$this->add_cpt_support();
 
 		$this->init_components();
+
+		if ( Utils::is_script_debug() && ! Utils::has_unminified_js_assets() ) {
+			add_filter( 'script_loader_src', [ Utils::class, 'fallback_minified_js_src' ] );
+		}
 
 		/**
 		 * Elementor init.

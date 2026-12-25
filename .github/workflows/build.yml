@@ -1,7 +1,6 @@
 name: Build
 
 on:
-  merge_group:
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -50,6 +49,7 @@ jobs:
 
       - name: Check if this is only a changelog PR
         id: changelog_diff_files
+        if: github.event_name != 'push' || (!github.event.forced && github.event.before != '0000000000000000000000000000000000000000')
         uses: technote-space/get-diff-action@v6
         with:
           PATTERNS: |
@@ -86,6 +86,7 @@ jobs:
           BUILD_SCRIPT_PATH: './.github/scripts/build-zip.sh'
         env:
           MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
+          GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
 
       - uses: actions/upload-artifact@v7
         id: upload-artifact

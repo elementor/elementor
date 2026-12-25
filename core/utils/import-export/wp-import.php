@@ -2,6 +2,7 @@
 namespace Elementor\Core\Utils\ImportExport;
 
 use Elementor\Core\Utils\ImportExport\Parsers\WXR_Parser;
+use Elementor\Utils;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -563,7 +564,11 @@ class WP_Import extends \WP_Importer {
 			}
 
 			// Export gets meta straight from the DB so could have a serialized string
-			$value = maybe_unserialize( $meta['value'] );
+			$value = $this->unserialize_meta_value( $meta['value'] );
+
+			if ( $this->contains_object( $value ) ) {
+				continue;
+			}
 
 			add_term_meta( $term_id, wp_slash( $key ), wp_slash_strings_only( $value ) );
 
@@ -576,6 +581,33 @@ class WP_Import extends \WP_Importer {
 			 */
 			do_action( 'import_term_meta', $term_id, $key, $value );
 		}
+	}
+
+	private function unserialize_meta_value( $value ) {
+		if ( ! is_serialized( $value ) ) {
+			return $value;
+		}
+
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged
+		return @unserialize( trim( $value ), [ 'allowed_classes' => false ] );
+	}
+
+	private function contains_object( $value ): bool {
+		if ( is_object( $value ) ) {
+			return true;
+		}
+
+		if ( ! is_array( $value ) ) {
+			return false;
+		}
+
+		foreach ( $value as $item ) {
+			if ( $this->contains_object( $item ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -810,7 +842,11 @@ class WP_Import extends \WP_Importer {
 					do_action( 'wp_import_insert_comment', $inserted_comments[ $key ], $comment, $comment_post_id, $post );
 
 					foreach ( $comment['commentmeta'] as $meta ) {
-						$value = maybe_unserialize( $meta['value'] );
+						$value = $this->unserialize_meta_value( $meta['value'] );
+
+						if ( $this->contains_object( $value ) ) {
+							continue;
+						}
 
 						add_comment_meta( $inserted_comments[ $key ], wp_slash( $meta['key'] ), wp_slash_strings_only( $value ) );
 					}
@@ -843,7 +879,11 @@ class WP_Import extends \WP_Importer {
 					if ( $key ) {
 						// Export gets meta straight from the DB so could have a serialized string.
 						if ( ! $value ) {
-							$value = maybe_unserialize( $meta['value'] );
+							$value = $this->unserialize_meta_value( $meta['value'] );
+						}
+
+						if ( $this->contains_object( $value ) ) {
+							continue;
 						}
 
 						add_post_meta( $post_id, wp_slash( $key ), wp_slash_strings_only( $value ) );
@@ -953,8 +993,10 @@ class WP_Import extends \WP_Importer {
 		}
 
 		// wp_update_nav_menu_item expects CSS classes as a space separated string
-		$_menu_item_classes = maybe_unserialize( $post_meta_key_value['_menu_item_classes'] );
-		if ( is_array( $_menu_item_classes ) ) {
+		$_menu_item_classes = $this->unserialize_meta_value( $post_meta_key_value['_menu_item_classes'] );
+		if ( $this->contains_object( $_menu_item_classes ) ) {
+			$_menu_item_classes = '';
+		} elseif ( is_array( $_menu_item_classes ) ) {
 			$_menu_item_classes = implode( ' ', $_menu_item_classes );
 		}
 
@@ -1070,7 +1112,7 @@ class WP_Import extends \WP_Importer {
 		] );
 
 		if ( is_wp_error( $remote_response ) ) {
-			@unlink( $tmp_file_name );
+			wp_delete_file( $tmp_file_name );
 
 			return new WP_Error( 'import_file_error', sprintf( /* translators: 1: WordPress error message, 2: WordPress error code. */ esc_html__( 'Request failed due to an error: %1$s (%2$s)', 'elementor' ), esc_html( $remote_response->get_error_message() ), esc_html( $remote_response->get_error_code() ) ) );
 		}
@@ -1079,7 +1121,7 @@ class WP_Import extends \WP_Importer {
 
 		// Make sure the fetch was successful.
 		if ( 200 !== $remote_response_code ) {
-			@unlink( $tmp_file_name );
+			wp_delete_file( $tmp_file_name );
 
 			return new WP_Error( 'import_file_error', sprintf( /* translators: 1: HTTP error message, 2: HTTP error code. */ esc_html__( 'Remote server returned the following unexpected result: %1$s (%2$s)', 'elementor' ), get_status_header_desc( $remote_response_code ), esc_html( $remote_response_code ) ) );
 		}
@@ -1088,7 +1130,7 @@ class WP_Import extends \WP_Importer {
 
 		// Request failed.
 		if ( ! $headers ) {
-			@unlink( $tmp_file_name );
+			wp_delete_file( $tmp_file_name );
 
 			return new WP_Error( 'import_file_error', esc_html__( 'Remote server did not respond', 'elementor' ) );
 		}
@@ -1096,20 +1138,20 @@ class WP_Import extends \WP_Importer {
 		$filesize = (int) filesize( $tmp_file_name );
 
 		if ( 0 === $filesize ) {
-			@unlink( $tmp_file_name );
+			wp_delete_file( $tmp_file_name );
 
 			return new WP_Error( 'import_file_error', esc_html__( 'Zero size file downloaded', 'elementor' ) );
 		}
 
 		if ( ! isset( $headers['content-encoding'] ) && isset( $headers['content-length'] ) && $filesize !== (int) $headers['content-length'] ) {
-			@unlink( $tmp_file_name );
+			wp_delete_file( $tmp_file_name );
 
 			return new WP_Error( 'import_file_error', esc_html__( 'Downloaded file has incorrect size', 'elementor' ) );
 		}
 
 		$max_size = (int) apply_filters( 'import_attachment_size_limit', self::DEFAULT_IMPORT_ATTACHMENT_SIZE_LIMIT );
 		if ( ! empty( $max_size ) && $filesize > $max_size ) {
-			@unlink( $tmp_file_name );
+			wp_delete_file( $tmp_file_name );
 
 			/* translators: %s: Max file size. */
 			return new WP_Error( 'import_file_error', sprintf( esc_html__( 'Remote file is too large, limit is %s', 'elementor' ), size_format( $max_size ) ) );
@@ -1158,7 +1200,7 @@ class WP_Import extends \WP_Importer {
 		$move_new_file = copy( $tmp_file_name, $new_file );
 
 		if ( ! $move_new_file ) {
-			@unlink( $tmp_file_name );
+			wp_delete_file( $tmp_file_name );
 
 			return new WP_Error( 'import_file_error', esc_html__( 'The uploaded file could not be moved', 'elementor' ) );
 		}
@@ -1166,7 +1208,7 @@ class WP_Import extends \WP_Importer {
 		// Set correct file permissions.
 		$stat = stat( dirname( $new_file ) );
 		$perms = $stat['mode'] & 0000666;
-		chmod( $new_file, $perms );
+		Utils::get_wp_filesystem()->chmod( $new_file, $perms );
 
 		$upload = [
 			'file' => $new_file,
@@ -1301,18 +1343,12 @@ class WP_Import extends \WP_Importer {
 	 * @return mixed
 	 */
 	private function handle_duplicated_nav_menu_term( $term ) {
-		$duplicate_slug = $term['slug'] . '-duplicate';
-		$duplicate_name = $term['term_name'] . ' duplicate';
+		$duplicate = Duplicate_Term::generate( $term['slug'], $term['term_name'], 'nav_menu' );
 
-		while ( term_exists( $duplicate_slug, 'nav_menu' ) ) {
-			$duplicate_slug .= '-duplicate';
-			$duplicate_name .= ' duplicate';
-		}
+		$this->mapped_terms_slug[ $term['slug'] ] = $duplicate['slug'];
 
-		$this->mapped_terms_slug[ $term['slug'] ] = $duplicate_slug;
-
-		$term['slug'] = $duplicate_slug;
-		$term['term_name'] = $duplicate_name;
+		$term['slug'] = $duplicate['slug'];
+		$term['term_name'] = $duplicate['name'];
 
 		return $term;
 	}

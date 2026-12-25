@@ -27,6 +27,7 @@ class Categories_Manager {
 		'site',
 		'settings',
 		'tools',
+		'editor_panels',
 	];
 
 	/**

@@ -8,8 +8,6 @@ use Elementor\Modules\Variables\Storage\Entities\Variable;
 use Elementor\Modules\Variables\Storage\Exceptions\BatchOperationFailed;
 use Elementor\Modules\Variables\Storage\Variables_Repository;
 use Elementor\Modules\Variables\Storage\Exceptions\FatalError;
-use Elementor\Modules\Variables\PropTypes\Size_Variable_Prop_Type;
-use Elementor\Utils as ElementorUtils;
 
 class Variables_Service {
 	private Variables_Repository $repo;
@@ -64,20 +62,14 @@ class Variables_Service {
 	}
 
 	public function load() {
-		$collection = $this->repo->load()->serialize( true );
-		foreach ( $collection['data'] as $id => $variable ) {
-			if ( ! ElementorUtils::has_pro() && Size_Variable_Prop_Type::get_key() === $variable['type'] ) {
-				unset( $collection['data'][ $id ] );
-			}
-		}
-		return $collection;
+		return $this->repo->load()->serialize( true );
 	}
 
 	/**
 	 * @throws BatchOperationFailed Thrown when one of the operations fails and $lenient is false.
 	 * @throws FatalError Failed to save after batch.
 	 */
-	public function process_batch( array $operations, bool $lenient = false ) {
+	public function process_batch( array $operations, bool $lenient = false, bool $dry_run = false ) {
 		$collection = $this->repo->load();
 		$results = [];
 		$errors = [];
@@ -120,9 +112,9 @@ class Variables_Service {
 			throw new BatchOperationFailed( 'Batch failed', $errors );
 		}
 
-		if ( ! $has_success ) {
+		if ( ! $has_success || $dry_run ) {
 			return [
-				'success' => false,
+				'success' => $has_success,
 				'results' => $results,
 				'watermark' => $collection->watermark(),
 			];
@@ -156,7 +148,6 @@ class Variables_Service {
 		if ( isset( $batch_result['variable']['type'] ) ) {
 			$result['type'] = $batch_result['variable']['type'];
 		}
-
 		return $result;
 	}
 

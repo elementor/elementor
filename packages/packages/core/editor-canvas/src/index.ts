@@ -22,6 +22,14 @@ export {
 	type NestedTemplatedElementConfig,
 } from './legacy/create-nested-templated-element-type';
 export { registerElementType, registerModelExtensions } from './legacy/init-legacy-views';
+export {
+	type ElementHandlerSettings,
+	type ElementRenderClassesResolver,
+	type ElementRenderContext,
+	type ElementRenderContextResolver,
+	registerElementRenderClassesResolver,
+	registerElementRenderContextResolver,
+} from './legacy/element-render-context';
 export { waitForChildrenToComplete } from './legacy/twig-rendering-utils';
 export * from './legacy/types';
 export { createPropsResolver, type PropsResolver } from './renderers/create-props-resolver';
@@ -45,3 +53,10 @@ export { useCanvasDocument } from './hooks/use-canvas-document';
 export { useEscapeOnCanvas } from './hooks/use-escape-on-canvas';
 export { doAfterRender } from './utils/after-render';
 export { ELEMENT_ADDED_EVENT, type ElementAddedEvent } from './sync/element-added-event';
+export { type FieldFocusRequest, registerFieldFocusHandler } from './structure-lock/field-focus-request';
+export {
+	registerStructureLockInlineEditingGuard,
+	type StructureLockInlineEditingGuard,
+} from './structure-lock/inline-editing-gate';
+export { registerStructureLockBypassOrigin } from './structure-lock/init-locked-insertion';
+export { isStructureLockUiVisible, registerStructureLockUi } from './structure-lock/ui-gate';

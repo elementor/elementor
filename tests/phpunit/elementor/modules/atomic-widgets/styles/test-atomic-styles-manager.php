@@ -5,6 +5,8 @@ namespace Elementor\Testing\Modules\AtomicWidgets\Styles;
 use Elementor\Modules\AtomicWidgets\Parsers\Style_Parser;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\AtomicWidgets\Styles\CacheValidity\Cache_Validity;
+use Elementor\Modules\AtomicWidgets\Styles\CacheValidity\Cache_Validity_Item;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Fonts;
 use Elementor\Plugin;
 use Elementor\Utils;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -15,6 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
+	const LOOP_ITEMS_COUNT = 3;
+
 	private $test_style_key = 'test-style';
 	private $test_additional_style_key = 'another-style';
 	private $filesystemMock;
@@ -210,6 +214,82 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 		$this->assertEquals( $version, $mobile_style->ver );
 
 		$this->assertContains( 'Poppins', Plugin::$instance->frontend->fonts_to_enqueue );
+	}
+
+	public function test_enqueue__in_request_prints_inline_without_persisting() {
+		// Arrange.
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+		$styles_manager->render_in_request();
+
+		$this->filesystemMock->expects( $this->never() )->method( 'put_contents' );
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager ) {
+			$styles_manager->register( [ $this->test_style_key ], fn() => $this->get_test_style_defs() );
+		}, 100, 1 );
+
+		do_action( 'elementor/post/render', 1 );
+
+		// Act.
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		// Assert.
+		global $wp_styles;
+
+		$this->assertSame(
+			[ '.elementor .test-style{font-family:Poppins;color:red;}.elementor .test-style:hover,.elementor .test-style:focus-visible{color:yellow;}' ],
+			$wp_styles->get_data( $this->test_style_key . '-desktop', 'after' )
+		);
+		$this->assertSame(
+			[ '@media(max-width:767px){.elementor .test-style{color:blue;}}' ],
+			$wp_styles->get_data( $this->test_style_key . '-mobile', 'after' )
+		);
+		$this->assertFalse( $wp_styles->registered[ $this->test_style_key . '-desktop' ]->src );
+		$this->assertFalse( get_option( Cache_Validity_Item::CACHE_KEY_PREFIX . $this->test_style_key ) );
+		$this->assertSame( [], Style_Fonts::make( $this->test_style_key )->get() );
+		$this->assertContains( 'Poppins', Plugin::$instance->frontend->fonts_to_enqueue );
+	}
+
+	public function test_enqueue__in_request_escapes_style_closing_tags() {
+		// Arrange.
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+		$styles_manager->render_in_request();
+
+		$get_style_defs = fn() => [
+			[
+				'id' => $this->test_style_key,
+				'type' => 'class',
+				'variants' => [
+					[
+						'meta' => [
+							'breakpoint' => 'desktop',
+						],
+						'props' => [],
+						'custom_css' => [
+							'raw' => Utils::encode_string( 'color:red;</STYLE><script>alert(1)</script>' ),
+						],
+					],
+				],
+			],
+		];
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager ) use ( $get_style_defs ) {
+			$styles_manager->register( [ $this->test_style_key ], $get_style_defs );
+		}, 100, 1 );
+
+		do_action( 'elementor/post/render', 1 );
+
+		// Act.
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		// Assert.
+		global $wp_styles;
+
+		$inline_css = implode( '', $wp_styles->get_data( $this->test_style_key . '-desktop', 'after' ) );
+
+		$this->assertStringNotContainsStringIgnoringCase( '</style', $inline_css );
+		$this->assertStringContainsString( '<\/STYLE><script>alert(1)</script>', $inline_css );
 	}
 
 	public function test_enqueue__with_multiple_styles_from_multiple_keys() {
@@ -638,7 +718,8 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 
 		$this->assertEquals( 1, $call_count, 'First render invokes get_styles once' );
 
-		// Act - second render: files are still missing on disk.
+		// Act - next request: files are still missing on disk.
+		$this->simulate_next_request();
 		do_action( 'elementor/frontend/after_enqueue_post_styles' );
 
 		// Assert - CSS_Files_Manager notices the missing files (should_exist=true but exists=false)
@@ -689,7 +770,8 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 
 		$this->assertEquals( 1, $call_count );
 
-		// Act - second render.
+		// Act - next request.
+		$this->simulate_next_request();
 		do_action( 'elementor/frontend/after_enqueue_post_styles' );
 
 		// Assert - no regeneration for breakpoints that legitimately produced no CSS.
@@ -746,5 +828,124 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 			$wp_styles->registered,
 			'A failed write must not enqueue a broken asset URL'
 		);
+	}
+
+	public function test_enqueue__skips_repeated_passes_without_newly_rendered_posts() {
+		// Arrange.
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+
+		$this->filesystemMock->method( 'put_contents' )->willReturn( true );
+
+		$register_calls = 0;
+		$get_styles_calls = 0;
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager ) use ( &$register_calls, &$get_styles_calls ) {
+			++$register_calls;
+
+			$styles_manager->register( [ $this->test_style_key ], function () use ( &$get_styles_calls ) {
+				++$get_styles_calls;
+
+				return $this->get_test_style_defs();
+			} );
+		}, 10, 1 );
+
+		// Act.
+		for ( $i = 0; $i < self::LOOP_ITEMS_COUNT; $i++ ) {
+			do_action( 'elementor/post/render', 1 );
+			do_action( 'elementor/frontend/after_enqueue_post_styles' );
+		}
+
+		// Assert.
+		$this->assertSame( 1, $register_calls );
+		$this->assertSame( 1, $get_styles_calls );
+	}
+
+	public function test_enqueue__later_pass_regenerates_only_new_or_invalid_styles() {
+		// Arrange.
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+
+		$this->filesystemMock->method( 'put_contents' )->willReturn( true );
+		$this->filesystemMock->method( 'exists' )->willReturn( true );
+		$this->filesystemMock->method( 'size' )->willReturn( 1024 );
+
+		$registered_post_ids = [];
+		$get_styles_calls = [];
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager, $post_ids ) use ( &$registered_post_ids, &$get_styles_calls ) {
+			$registered_post_ids[] = $post_ids;
+
+			foreach ( $post_ids as $post_id ) {
+				$styles_manager->register( [ $this->test_style_key, $post_id ], function () use ( $post_id, &$get_styles_calls ) {
+					$get_styles_calls[ $post_id ] = ( $get_styles_calls[ $post_id ] ?? 0 ) + 1;
+
+					return $this->get_test_style_defs();
+				} );
+			}
+		}, 10, 2 );
+
+		// Act.
+		do_action( 'elementor/post/render', 1 );
+		do_action( 'elementor/post/render', 1 );
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		do_action( 'elementor/post/render', 2 );
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		// Assert.
+		global $wp_styles;
+
+		$this->assertSame( [ [ 1 ], [ 1, 2 ] ], $registered_post_ids );
+		$this->assertSame( [ 1 => 1, 2 => 1 ], $get_styles_calls );
+		$this->assertArrayHasKey( $this->test_style_key . '-2-desktop', $wp_styles->registered );
+	}
+
+	public function test_enqueue__later_pass_retries_styles_whose_write_failed() {
+		// Arrange.
+		$styles_manager = new Atomic_Styles_Manager();
+		$styles_manager->register_hooks();
+
+		$is_write_failing = true;
+		$this->filesystemMock->method( 'put_contents' )->willReturnCallback( function () use ( &$is_write_failing ) {
+			return ! $is_write_failing;
+		} );
+
+		$get_styles_calls = 0;
+
+		add_action( 'elementor/atomic-widgets/styles/register', function ( $styles_manager ) use ( &$get_styles_calls ) {
+			$styles_manager->register( [ $this->test_style_key ], function () use ( &$get_styles_calls ) {
+				++$get_styles_calls;
+
+				return $this->get_test_style_defs();
+			} );
+		}, 10, 1 );
+
+		do_action( 'elementor/post/render', 1 );
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		$is_write_failing = false;
+
+		// Act.
+		do_action( 'elementor/post/render', 2 );
+		do_action( 'elementor/frontend/after_enqueue_post_styles' );
+
+		// Assert.
+		global $wp_styles;
+
+		$this->assertSame( 2, $get_styles_calls );
+		$this->assertArrayHasKey( $this->test_style_key . '-desktop', $wp_styles->registered );
+	}
+
+	private function simulate_next_request(): void {
+		remove_all_actions( 'elementor/frontend/after_enqueue_post_styles' );
+		remove_all_actions( 'elementor/post/render' );
+		remove_all_actions( 'elementor/atomic-widgets/styles/clear' );
+
+		wp_cache_flush();
+
+		( new Atomic_Styles_Manager() )->register_hooks();
+
+		do_action( 'elementor/post/render', 1 );
 	}
 }

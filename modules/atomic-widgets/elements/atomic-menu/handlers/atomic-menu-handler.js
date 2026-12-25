@@ -1,0 +1,132 @@
+import { register } from '@elementor/frontend-handlers';
+import { Alpine } from '@elementor/alpinejs';
+import { getItems, getToggle, getItemsId, resolveItemsId, getFirstFocusable } from './utils';
+
+const scrollLockOwners = new Set();
+
+const isPinned = ( element ) => {
+	for ( let current = element; current && current !== document.documentElement; current = current.parentElement ) {
+		const { position } = getComputedStyle( current );
+
+		if ( 'fixed' === position || 'sticky' === position ) {
+			return true;
+		}
+	}
+
+	return false;
+};
+
+const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
+
+register( {
+	elementType: 'e-menu',
+	id: 'e-menu-handler',
+	callback: ( { element } ) => {
+		const menuId = element.dataset.id;
+
+		Alpine.data( `eMenu${ menuId }`, () => ( {
+			open: false,
+
+			init() {
+				const items = getItems( this.$el );
+
+				if ( items && ! items.id ) {
+					items.id = getItemsId( menuId );
+				}
+
+				this.$watch( 'open', () => this.syncOverlayScroll() );
+			},
+
+			isScrollableOverlay() {
+				const toggle = getToggle( this.$el );
+
+				return 'overlay' === this.$el.dataset.eCollapsedPosition &&
+					!! toggle && 'none' !== getComputedStyle( toggle ).display;
+			},
+
+			syncOverlayScroll() {
+				const root = document.documentElement;
+
+				if ( ! this.open || ! this.isScrollableOverlay() || ! isPinned( this.$el ) ) {
+					this.$el.style.removeProperty( '--e-menu-items-top' );
+
+					if ( scrollLockOwners.delete( this.$el ) && 0 === scrollLockOwners.size ) {
+						root.style.removeProperty( 'overflow' );
+					}
+
+					return;
+				}
+
+				this.$el.style.setProperty( '--e-menu-items-top', `${ Math.max( 0, this.$el.getBoundingClientRect().bottom ) }px` );
+
+				if ( ! isEditMode() ) {
+					scrollLockOwners.add( this.$el );
+					root.style.setProperty( 'overflow', 'hidden' );
+				}
+			},
+
+			destroy() {
+				this.open = false;
+				this.syncOverlayScroll();
+			},
+
+			close( { restoreFocus = false } = {} ) {
+				if ( ! this.open ) {
+					return;
+				}
+
+				this.open = false;
+
+				if ( restoreFocus ) {
+					getToggle( this.$el )?.focus();
+				}
+			},
+
+			root: {
+				':data-e-open'() {
+					return this.open ? 'true' : undefined;
+				},
+				'@resize.window'() {
+					if ( this.open ) {
+						this.syncOverlayScroll();
+					}
+				},
+				'@keydown.escape.window'() {
+					this.close( { restoreFocus: true } );
+				},
+				'@click.outside'() {
+					if ( 'overlay' === this.$el.dataset.eCollapsedPosition ) {
+						this.close();
+					}
+				},
+			},
+
+			toggle: {
+				'@click'( event ) {
+					this.open = ! this.open;
+
+					const isKeyboardActivation = 0 === event?.detail;
+
+					if ( this.open && isKeyboardActivation ) {
+						this.$nextTick( () => getFirstFocusable( getItems( this.$root ) )?.focus() );
+					}
+				},
+				':aria-expanded'() {
+					return this.open ? 'true' : 'false';
+				},
+				':aria-controls'() {
+					return resolveItemsId( this.$root, menuId );
+				},
+				':aria-label'() {
+					if ( this.$el.dataset.eCustomLabel ) {
+						return this.$el.getAttribute( 'aria-label' );
+					}
+
+					const { eLabelOpen, eLabelClose } = this.$el.dataset;
+
+					return this.open ? eLabelClose : eLabelOpen;
+				},
+			},
+		} ) );
+	},
+} );

@@ -7,13 +7,19 @@ import AccountContentA from '../components/account-content-a';
 import AccountContentB from '../components/account-content-b';
 import { safeDispatchEvent } from '../utils/utils';
 import { OnboardingEventTracking, ONBOARDING_STORAGE_KEYS } from '../utils/onboarding-event-tracking';
+import { getNextStep } from '../utils/flow';
+import {
+	buildDisconnectedPageTexts,
+	getLegacyAccountScreenConfig,
+} from '../utils/account-screen-config';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function Account() {
 	const { state, updateState, getStateObjectToUpdate } = useContext( OnboardingContext ),
 		[ noticeState, setNoticeState ] = useState( null ),
-		nextStep = getNextStep(),
-		navigate = useNavigate(),
 		pageId = 'account',
+		nextStep = getNextStep( pageId, state ),
+		navigate = useNavigate(),
 		actionButtonRef = useRef(),
 		alreadyHaveAccountLinkRef = useRef();
 
@@ -36,11 +42,18 @@ export default function Account() {
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [] );
 
+	const experiment101Variant = localStorage.getItem( ONBOARDING_STORAGE_KEYS.EXPERIMENT101_VARIANT );
+	const accountScreen =
+		! state.isLibraryConnected && 'B' !== experiment101Variant
+			? getLegacyAccountScreenConfig()
+			: null;
+
 	let skipButton;
 
 	if ( 'completed' !== state.steps[ pageId ] ) {
 		skipButton = {
-			text: __( 'Skip setup', 'elementor' ),
+			text: accountScreen?.skipCtaLabel ?? __( 'Skip setup', 'elementor' ),
+			englishText: 'Skip setup',
 			action: () => {
 				OnboardingEventTracking.trackStepAction( 1, 'skip' );
 				OnboardingEventTracking.sendEventOrStore( 'SKIP', { currentStep: 1 } );
@@ -57,6 +70,7 @@ export default function Account() {
 				);
 
 				updateState( getStateObjectToUpdate( state, 'steps', pageId, 'skipped' ) );
+				OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 				navigate( 'onboarding/' + nextStep );
 			},
 		};
@@ -79,22 +93,30 @@ export default function Account() {
 				],
 		};
 	} else {
-		pageTexts = elementorAppConfig.onboarding.experiment ? {
-			firstLine: <>{ __( 'To get the most of Elementor, we\'ll connect your account.', 'elementor' ) }  <br /> { __( 'Then you can:', 'elementor' ) }</>,
-			listItems: [
-				__( 'Access dozens of professionally designed templates', 'elementor' ),
-				__( 'Manage all your sites from the My Elementor dashboard', 'elementor' ),
-				__( 'Unlock tools that streamline your workflow and site setup', 'elementor' ),
-			],
-		} : {
-			firstLine: __( 'To get the most out of Elementor, we\'ll connect your account.', 'elementor' ) +
-			' ' + __( 'Then you can:', 'elementor' ),
-			listItems: [
-				__( 'Choose from countless professional templates', 'elementor' ),
-				__( 'Manage your site with our handy dashboard', 'elementor' ),
-				__( 'Take part in the community forum, share & grow together', 'elementor' ),
-			],
-		};
+		const cdnPageTexts = buildDisconnectedPageTexts( accountScreen );
+
+		if ( cdnPageTexts ) {
+			pageTexts = cdnPageTexts;
+		} else if ( elementorAppConfig.onboarding.experiment ) {
+			pageTexts = {
+				firstLine: <>{ __( 'To get the most of Elementor, we\'ll connect your account.', 'elementor' ) }  <br /> { __( 'Then you can:', 'elementor' ) }</>,
+				listItems: [
+					__( 'Access dozens of professionally designed templates', 'elementor' ),
+					__( 'Manage all your sites from the My Elementor dashboard', 'elementor' ),
+					__( 'Unlock tools that streamline your workflow and site setup', 'elementor' ),
+				],
+			};
+		} else {
+			pageTexts = {
+				firstLine: __( 'To get the most out of Elementor, we\'ll connect your account.', 'elementor' ) +
+				' ' + __( 'Then you can:', 'elementor' ),
+				listItems: [
+					__( 'Choose from countless professional templates', 'elementor' ),
+					__( 'Manage your site with our handy dashboard', 'elementor' ),
+					__( 'Take part in the community forum, share & grow together', 'elementor' ),
+				],
+			};
+		}
 	}
 
 	// If the user is not connected, the on-click action is handled by the <Connect> component, so there is no onclick
@@ -118,15 +140,23 @@ export default function Account() {
 
 			updateState( getStateObjectToUpdate( state, 'steps', pageId, 'completed' ) );
 
+			OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 			navigate( 'onboarding/' + nextStep );
 		};
 	} else {
-		actionButton.text = __( 'Start setup', 'elementor' );
+		actionButton.text = accountScreen?.primaryCtaLabel ?? __( 'Start setup', 'elementor' );
 		actionButton.href = elementorAppConfig.onboarding.urls.signUp + elementorAppConfig.onboarding.utms.connectCta;
 		actionButton.ref = actionButtonRef;
 		actionButton.onClick = () => {
 			OnboardingEventTracking.trackStepAction( 1, 'create' );
 			OnboardingEventTracking.sendEventOrStore( 'CREATE_MY_ACCOUNT', { currentStep: 1, createAccountClicked: 'main_cta' } );
+
+			Ga4Tracker.trackClick( pageId, {
+				type: 'cta',
+				element_name: 'connect for free',
+				outcome: 'opening connect account',
+				english_text: 'Start setup',
+			} );
 
 			safeDispatchEvent(
 				'new_account_connect',
@@ -166,16 +196,9 @@ export default function Account() {
 		} );
 
 		OnboardingEventTracking.sendStepEndState( 1 );
+		OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 		navigate( 'onboarding/' + nextStep );
 	};
-
-	function getNextStep() {
-		if ( ! state.isHelloThemeActivated ) {
-			return 'hello';
-		}
-
-		return elementorAppConfig.onboarding.experiment ? 'chooseFeatures' : 'siteName';
-	}
 
 	const connectFailureCallback = () => {
 		elementorCommon.events.dispatchEvent( {
@@ -197,10 +220,10 @@ export default function Account() {
 			message: __( 'Oops, the connection failed. Try again.', 'elementor' ),
 		} );
 
+		OnboardingEventTracking.trackBypassIfNeeded( pageId, nextStep );
 		navigate( 'onboarding/' + nextStep );
 	};
 
-	const experiment101Variant = localStorage.getItem( ONBOARDING_STORAGE_KEYS.EXPERIMENT101_VARIANT );
 	const ContentComponent = 'B' === experiment101Variant ? AccountContentB : AccountContentA;
 
 	return (
@@ -224,16 +247,23 @@ export default function Account() {
 				pageId={ pageId }
 			/>
 			{
-				! state.isLibraryConnected && 'B' !== experiment101Variant && (
+				! state.isLibraryConnected && 'B' !== experiment101Variant && ( ! accountScreen || accountScreen.showExistingAccount ) && (
 					<div className="e-onboarding__footnote">
 						<p>
-							{ __( 'Already have an account?', 'elementor' ) + ' ' }
+							{ ( accountScreen?.existingAccountPrefix ?? __( 'Already have an account?', 'elementor' ) ) + ' ' }
 							<a
 								ref={ alreadyHaveAccountLinkRef }
 								href={ elementorAppConfig.onboarding.urls.connect + elementorAppConfig.onboarding.utms.connectCtaLink }
 								onClick={ () => {
 									OnboardingEventTracking.trackStepAction( 1, 'connect' );
 									OnboardingEventTracking.sendEventOrStore( 'STEP1_CLICKED_CONNECT', { currentStep: state.currentStep } );
+
+									Ga4Tracker.trackClick( pageId, {
+										type: 'ui',
+										element_name: 'sign in',
+										outcome: 'opening sign in',
+										english_text: 'Click here to connect',
+									} );
 
 									safeDispatchEvent(
 										'existing_account_connect',
@@ -247,7 +277,7 @@ export default function Account() {
 									);
 								} }
 							>
-								{ __( 'Click here to connect', 'elementor' ) }
+								{ accountScreen?.existingAccountLinkText ?? __( 'Click here to connect', 'elementor' ) }
 							</a>
 						</p>
 						<Connect

@@ -2,7 +2,6 @@
 
 namespace Elementor\Testing\Modules\AtomicWidgets\PropsResolver;
 
-use Elementor\Modules\AtomicWidgets\PropsResolver\Custom_Icon_Svg;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Icon_Catalog;
 use Elementor\Modules\AtomicWidgets\PropsResolver\Icon_Search;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -25,12 +24,11 @@ class Test_Icon_Search extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		remove_all_filters( 'elementor/atomic-widgets/font-awesome-7/json-base-path' );
-		remove_all_filters( 'elementor/atomic-widgets/custom-icon-libraries/enabled' );
-		remove_all_filters( 'elementor/icons_manager/additional_tabs' );
-		remove_all_filters( 'elementor/atomic-widgets/icon/svg-converters' );
+		remove_all_filters( 'elementor/atomic-widgets/icon/custom-libraries' );
+		remove_all_filters( 'elementor/atomic-widgets/icon/library-values' );
+		remove_all_filters( 'elementor/atomic-widgets/icon/is-renderable' );
 
 		Icon_Catalog::reset();
-		Custom_Icon_Svg\Resolver::reset_memory();
 
 		parent::tearDown();
 	}
@@ -57,6 +55,38 @@ class Test_Icon_Search extends Elementor_Test_Base {
 			'numeric query' => [ '0', 'fa-solid fa-0', Icon_Search::MATCHED_ON_NAME ],
 			'plain-language phrase' => [ 'add to cart icon', 'fa-solid fa-cart-plus', Icon_Search::MATCHED_ON_TERM ],
 		];
+	}
+
+	/**
+	 * @dataProvider data_queries_without_latin_characters
+	 */
+	public function test_search__returns_no_matches_for_a_query_that_has_no_latin_characters( string $query ) {
+		// Act.
+		$result = $this->search( [ 'queries' => [ $query ] ] )[0];
+
+		// Assert.
+		$this->assertSame( 0, $result['total'] );
+		$this->assertSame( [], $result['matches'] );
+		$this->assertFalse( $result['truncated'] );
+	}
+
+	public function data_queries_without_latin_characters(): array {
+		return [
+			'cyrillic' => [ 'корзина' ],
+			'cjk' => [ '日本' ],
+			'emoji' => [ '😀' ],
+			'punctuation only' => [ '!!!' ],
+			'single dash' => [ '-' ],
+		];
+	}
+
+	public function test_search__answers_the_other_queries_when_one_has_no_latin_characters() {
+		// Act.
+		$results = $this->search( [ 'queries' => [ 'корзина', 'cart-shopping' ] ] );
+
+		// Assert.
+		$this->assertSame( 0, $results[0]['total'] );
+		$this->assertSame( 'fa-solid fa-cart-shopping', $results[1]['matches'][0]['value'] );
 	}
 
 	public function test_search__answers_every_query_in_one_call() {
@@ -95,29 +125,15 @@ class Test_Icon_Search extends Elementor_Test_Base {
 
 	public function test_search__includes_renderable_custom_library_icons() {
 		// Arrange.
-		add_filter( 'elementor/atomic-widgets/custom-icon-libraries/enabled', '__return_true' );
-		add_filter( 'elementor/icons_manager/additional_tabs', static fn( $tabs ) => $tabs + [
-			'test-pack' => [
-				'name' => 'test-pack',
-				'label' => 'Test Pack',
-				'prefix' => 'test-',
-				'custom_icon_type' => 'fontello',
-				'icons' => [ 'shopping-bag' ],
-				'native' => false,
-			],
-		] );
-		add_filter( 'elementor/atomic-widgets/icon/svg-converters', static fn() => [
-			new class() implements Custom_Icon_Svg\Svg_Converter {
-				public function supports( array $tab ): bool {
-					return 'test-pack' === ( $tab['name'] ?? '' );
-				}
-
-				public function convert( array $tab, string $icon_value ): string {
-					return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z"/></svg>';
-				}
-			},
-		] );
-		Custom_Icon_Svg\Resolver::reset_memory();
+		add_filter( 'elementor/atomic-widgets/icon/custom-libraries', static fn() => [ 'test-pack' => 'Test Pack' ] );
+		add_filter( 'elementor/atomic-widgets/icon/library-values', static fn( $result, $library ) => 'test-pack' === $library
+			? [
+				'values' => [ 'shopping-bag' => 'test test-shopping-bag' ],
+				'truncated' => false,
+				'total' => 1,
+			]
+			: $result, 10, 2 );
+		add_filter( 'elementor/atomic-widgets/icon/is-renderable', '__return_true' );
 
 		// Act.
 		$response = Icon_Search::search( [ 'library' => 'test-pack' ] );
@@ -127,6 +143,43 @@ class Test_Icon_Search extends Elementor_Test_Base {
 		$this->assertSame( 'test test-shopping-bag', $response['results'][0]['matches'][0]['value'] );
 		$this->assertSame( 'Test Pack', $response['custom_libraries']['test-pack'] );
 		$this->assertSame( 'test test-shopping-bag', $shopping['results'][0]['matches'][0]['value'] );
+	}
+
+	public function test_search__returns_string_library_names_for_a_numeric_looking_custom_library() {
+		// Arrange.
+		add_filter( 'elementor/atomic-widgets/icon/custom-libraries', static fn() => [ '-1' => 'Numeric Pack', '2024' => 'Year Pack' ] );
+		add_filter( 'elementor/atomic-widgets/icon/library-values', static fn( $result, $library ) => [
+			'values' => [ 'shopping-bag' => 'pack pack-shopping-bag' ],
+			'truncated' => false,
+			'total' => 1,
+		], 10, 2 );
+		add_filter( 'elementor/atomic-widgets/icon/is-renderable', '__return_true' );
+
+		// Act.
+		$matched = Icon_Search::search( [ 'queries' => [ 'shopping bag' ] ] );
+		$browsing = Icon_Search::search( [ 'library' => '-1' ] );
+
+		// Assert.
+		foreach ( array_merge( $matched['results'][0]['matches'], $browsing['results'][0]['matches'] ) as $match ) {
+			$this->assertIsString( $match['library'] );
+		}
+
+		$this->assertSame( [ '-1', '2024' ], array_slice( $browsing['libraries'], -2 ) );
+
+		foreach ( $browsing['libraries'] as $library ) {
+			$this->assertIsString( $library );
+		}
+	}
+
+	public function test_search__serializes_custom_libraries_as_an_object_for_a_pack_named_zero() {
+		// Arrange.
+		add_filter( 'elementor/atomic-widgets/icon/custom-libraries', static fn() => [ '0' => 'Zero Pack' ] );
+
+		// Act.
+		$response = Icon_Search::search( [ 'library' => 'zzz-unknown' ] );
+
+		// Assert.
+		$this->assertSame( '{"0":"Zero Pack"}', wp_json_encode( $response['custom_libraries'] ) );
 	}
 
 	public function test_search__sends_site_facets_only_when_nothing_matched_or_browsing() {
@@ -140,6 +193,15 @@ class Test_Icon_Search extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'libraries', $matched );
 		$this->assertArrayHasKey( 'categories', $unmatched );
 		$this->assertArrayHasKey( 'libraries', $browsing );
+	}
+
+	public function test_is_searchable_query__requires_latin_letters_or_digits() {
+		// Assert.
+		$this->assertTrue( Icon_Search::is_searchable_query( 'Add to cart' ) );
+		$this->assertTrue( Icon_Search::is_searchable_query( '404' ) );
+		$this->assertFalse( Icon_Search::is_searchable_query( 'корзина' ) );
+		$this->assertFalse( Icon_Search::is_searchable_query( '!!!' ) );
+		$this->assertFalse( Icon_Search::is_searchable_query( '' ) );
 	}
 
 	private function search( array $args ): array {

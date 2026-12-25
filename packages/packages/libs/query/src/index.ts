@@ -8,6 +8,7 @@ export {
 	useQueryClient,
 	QueryClient,
 	QueryClientProvider,
+	keepPreviousData,
 	type UseQueryResult,
 } from '@tanstack/react-query';
 

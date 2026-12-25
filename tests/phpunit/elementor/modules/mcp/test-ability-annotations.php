@@ -17,10 +17,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Test_Ability_Annotations extends Elementor_Test_Base {
 
 	const DESTRUCTIVE_TOOL_IDS = [
+		'elementor/clear-cache',
 		'elementor/manage-classes',
 		'elementor/manage-component',
 		'elementor/manage-default-styles',
+		'elementor/manage-experiments',
 		'elementor/manage-global-variable',
+		'elementor/manage-revisions',
 		'elementor/publish-document',
 		'elementor/reorder-classes',
 		'elementor/update-page-settings',
@@ -46,6 +49,14 @@ class Test_Ability_Annotations extends Elementor_Test_Base {
 	public function test_tools__only_global_and_publish_tools_are_destructive() {
 		// Arrange
 		$definitions = $this->tool_definitions();
+		$expected_destructive_ids = self::DESTRUCTIVE_TOOL_IDS;
+
+		if ( ! Module::is_revision_snapshots_active() ) {
+			$expected_destructive_ids = array_values( array_diff(
+				$expected_destructive_ids,
+				[ 'elementor/manage-revisions' ]
+			) );
+		}
 
 		// Act
 		$destructive_ids = array_keys( array_filter(
@@ -55,7 +66,7 @@ class Test_Ability_Annotations extends Elementor_Test_Base {
 		sort( $destructive_ids );
 
 		// Assert
-		$this->assertSame( self::DESTRUCTIVE_TOOL_IDS, $destructive_ids );
+		$this->assertSame( $expected_destructive_ids, $destructive_ids );
 	}
 
 	public function test_tools__declare_mutates_page_explicitly() {

@@ -8,6 +8,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Testing\Modules\AtomicWidgets\Props_Factory;
 use Elementor\Utils;
 use Spatie\Snapshots\MatchesSnapshots;
+use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
 use Elementor\Modules\AtomicWidgets\Styles\Styles_Renderer;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -1522,6 +1523,52 @@ class Test_Styles_Renderer extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'color: red;', $css );
 	}
 
+	public function test_render__style_variant_custom_css_emits_real_newline() {
+		// Arrange.
+		$styles = [
+			[
+				'id' => 'test-style',
+				'type' => 'class',
+				'variants' => [
+					[
+						'props' => [
+							'color' => 'red',
+						],
+						'meta' => [ 'state' => 'hover' ],
+						'custom_css' => [ 'raw' => Utils::encode_string( 'background: yellow;' ) ],
+					],
+				],
+			],
+		];
+
+		$styles_renderer = Styles_Renderer::make( [], '' );
+
+		// Act.
+		$css = $styles_renderer->render( $styles );
+
+		// Assert.
+		$this->assertSame( ".test-style:hover,.test-style:focus-visible{color:red;background: yellow;\n}", $css );
+		$this->assertStringNotContainsString( '\n', $css );
+	}
+
+	public function test_style_variant__set_custom_css_encodes_raw_and_omits_when_unset() {
+		// Arrange.
+		$custom_css = 'background: yellow;';
+
+		// Act.
+		$variant_with_custom_css = Style_Variant::make()
+			->set_custom_css( $custom_css )
+			->build();
+		$variant_without_custom_css = Style_Variant::make()->build();
+
+		// Assert.
+		$this->assertSame(
+			[ 'raw' => Utils::encode_string( $custom_css ) ],
+			$variant_with_custom_css['custom_css'] ?? null
+		);
+		$this->assertArrayNotHasKey( 'custom_css', $variant_without_custom_css );
+	}
+
 	public function test_render__style_with_zero_number_values() {
 		// Arrange.
 		$styles = [
@@ -1612,5 +1659,125 @@ class Test_Styles_Renderer extends Elementor_Test_Base {
 				200,
 			],
 		];
+	}
+
+	public function test_render__class_state_selector_comes_after_the_base_rule() {
+		// Arrange.
+		$styles = [
+			[
+				'id' => 'menu-item-style',
+				'type' => 'class',
+				'variants' => [
+					[
+						'props' => [ 'color' => 'blue' ],
+						'meta' => [ 'breakpoint' => null, 'state' => null ],
+					],
+					[
+						'props' => [ 'color' => 'red' ],
+						'meta' => [ 'breakpoint' => null, 'state' => 'e--current' ],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$css = Styles_Renderer::make( [], '' )->render( $styles );
+
+		// Assert.
+		$this->assertStringContainsString( '.menu-item-style{color:blue;}', $css );
+		$this->assertStringContainsString( '.menu-item-style.e--current{color:red;}', $css );
+		$this->assertLessThan( strpos( $css, '.menu-item-style.e--current' ), strpos( $css, '.menu-item-style{' ) );
+	}
+
+	public function test_render__variant_with_breakpoint_renders_only_inside_its_media_query() {
+		// Arrange.
+		$styles = [
+			[
+				'id' => 'items-style',
+				'type' => 'class',
+				'variants' => [
+					[
+						'props' => [ 'flex-direction' => 'column' ],
+						'meta' => [ 'breakpoint' => 'mobile', 'state' => null ],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$css = Styles_Renderer::make( [
+			'mobile' => [ 'direction' => 'max', 'value' => 768, 'is_enabled' => true ],
+		], '' )->render( $styles );
+
+		// Assert.
+		$this->assertSame( '@media(max-width:768px){.items-style{flex-direction:column;}}', $css );
+	}
+
+	public function test_render__class_state_with_breakpoint_renders_inside_the_media_query() {
+		// Arrange.
+		$styles = [
+			[
+				'id' => 'item-style',
+				'type' => 'class',
+				'variants' => [
+					[
+						'props' => [ 'color' => 'red' ],
+						'meta' => [ 'breakpoint' => 'mobile', 'state' => 'e--current' ],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$css = Styles_Renderer::make( [
+			'mobile' => [ 'direction' => 'max', 'value' => 768, 'is_enabled' => true ],
+		], '' )->render( $styles );
+
+		// Assert.
+		$this->assertSame( '@media(max-width:768px){.item-style.e--current{color:red;}}', $css );
+	}
+
+	public function test_render__class_state_without_a_base_variant_leaves_no_base_rule() {
+		// Arrange.
+		$styles = [
+			[
+				'id' => 'item-style',
+				'type' => 'class',
+				'variants' => [
+					[
+						'props' => [ 'color' => 'red' ],
+						'meta' => [ 'breakpoint' => null, 'state' => 'e--current' ],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$css = Styles_Renderer::make( [], '' )->render( $styles );
+
+		// Assert.
+		$this->assertSame( '.item-style.e--current{color:red;}', $css );
+	}
+
+	public function test_render__styles_keep_their_source_order() {
+		// Arrange.
+		$styles = [
+			[
+				'id' => 'global-class',
+				'type' => 'class',
+				'variants' => [ [ 'props' => [ 'color' => 'blue' ], 'meta' => [ 'breakpoint' => null, 'state' => null ] ] ],
+			],
+			[
+				'id' => 'local-style',
+				'type' => 'class',
+				'variants' => [ [ 'props' => [ 'color' => 'red' ], 'meta' => [ 'breakpoint' => null, 'state' => null ] ] ],
+			],
+		];
+
+		// Act.
+		$css = Styles_Renderer::make( [], '' )->render( $styles );
+
+		// Assert.
+		$this->assertSame( '.global-class{color:blue;}.local-style{color:red;}', $css );
 	}
 }

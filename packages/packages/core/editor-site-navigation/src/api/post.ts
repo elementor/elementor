@@ -1,6 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
-import { __ } from '@wordpress/i18n';
 
+import { getSiteContentType, getSiteContentTypes } from '../content-types';
+import { DEFAULT_SITE_CONTENT_SORT, getRestOrderForSiteContentSort } from '../site-content-sort';
 import { type Post } from '../types';
 
 export type NewPost = {
@@ -10,22 +11,40 @@ export type NewPost = {
 
 export type UpdatePost = {
 	id: number;
+	status?: 'draft' | 'publish';
 	title?: string;
 };
 
-export type Slug = keyof typeof postTypesMap;
+/** A registered site content type slug, see `registerSiteContentType`. */
+export type Slug = string;
 
-export const postTypesMap = {
-	page: {
-		labels: {
-			singular_name: __( 'Page', 'elementor' ),
-			plural_name: __( 'Pages', 'elementor' ),
-		},
-		rest_base: 'pages',
-	},
-};
+function getRestPath( postTypeSlug: Slug ) {
+	return `/wp/v2/${ getSiteContentType( postTypeSlug ).restBase }`;
+}
+
+export function getPanelPostTypeSlugs(): Slug[] {
+	return getSiteContentTypes().map( ( { slug } ) => slug );
+}
+
+export function getPostTypeCreateCapability( postTypeSlug: Slug ): string {
+	return getSiteContentType( postTypeSlug ).capability;
+}
+
+export function getAccessiblePanelPostTypes( capabilities: Record< string, boolean > ): Slug[] {
+	return getPanelPostTypeSlugs().filter( ( slug ) => capabilities[ getPostTypeCreateCapability( slug ) ] );
+}
+
+export function canAccessSiteContentPanel( capabilities: Record< string, boolean > ): boolean {
+	return getAccessiblePanelPostTypes( capabilities ).length > 0;
+}
+
+export function getCannotEditPanelItemMessage( postTypeSlug: Slug ): string {
+	return getSiteContentType( postTypeSlug ).messages.cannotEdit;
+}
 
 export const POST_PER_PAGE = 10;
+
+export const COUNT_QUERY_PER_PAGE = 1;
 
 type WpPostsResponse = {
 	json: () => Promise< Post[] >;
@@ -41,18 +60,34 @@ export type PostsResponse = {
 	currentPage: number;
 };
 
-export const getRequest = async ( postTypeSlug: Slug, page: number ): Promise< PostsResponse > => {
-	const baseUri = `/wp/v2/${ postTypesMap[ postTypeSlug ].rest_base }`;
+export const getRequest = async (
+	postTypeSlug: Slug,
+	page: number,
+	search = '',
+	status: string = 'any',
+	perPage = POST_PER_PAGE,
+	sort = DEFAULT_SITE_CONTENT_SORT
+): Promise< PostsResponse > => {
+	const baseUri = getRestPath( postTypeSlug );
 
 	const keys: Array< keyof Post > = [ 'id', 'type', 'title', 'link', 'status', 'user_can' ];
+	const { order, orderby } = getRestOrderForSiteContentSort( sort );
 
 	const queryParams = new URLSearchParams( {
-		status: 'any',
-		order: 'asc',
+		status,
+		order,
+		orderby,
 		page: page.toString(),
-		per_page: POST_PER_PAGE.toString(),
+		per_page: perPage.toString(),
 		_fields: keys.join( ',' ),
+		...getSiteContentType( postTypeSlug ).restQueryParams,
 	} );
+
+	const trimmedSearch = search.trim();
+
+	if ( trimmedSearch ) {
+		queryParams.set( 'search', trimmedSearch );
+	}
 
 	const uri = baseUri + '?' + queryParams.toString();
 
@@ -71,17 +106,21 @@ export const getRequest = async ( postTypeSlug: Slug, page: number ): Promise< P
 };
 
 export const createRequest = ( postTypeSlug: Slug, newPost: NewPost ) => {
-	const path = `/wp/v2/${ postTypesMap[ postTypeSlug ].rest_base }`;
+	const { create } = getSiteContentType( postTypeSlug );
+
+	if ( create ) {
+		return create( newPost.title );
+	}
 
 	return apiFetch< { id: number } >( {
-		path,
+		path: getRestPath( postTypeSlug ),
 		method: 'POST',
 		data: newPost,
 	} );
 };
 
 export const updateRequest = ( postTypeSlug: Slug, updatedPost: UpdatePost ) => {
-	const path = `/wp/v2/${ postTypesMap[ postTypeSlug ].rest_base }`;
+	const path = getRestPath( postTypeSlug );
 	const { id, ...data } = updatedPost;
 
 	return apiFetch( {
@@ -91,13 +130,20 @@ export const updateRequest = ( postTypeSlug: Slug, updatedPost: UpdatePost ) => 
 	} );
 };
 
-export const deleteRequest = ( postTypeSlug: Slug, postId: number ) => {
-	const path = `/wp/v2/${ postTypesMap[ postTypeSlug ].rest_base }`;
+export const deleteRequest = ( postTypeSlug: Slug, postId: number, force = false ) => {
+	const path = getRestPath( postTypeSlug );
+	const forceQuery = force ? '?force=true' : '';
 
 	return apiFetch( {
-		path: `${ path }/${ postId }`,
+		path: `${ path }/${ postId }${ forceQuery }`,
 		method: 'DELETE',
 	} );
+};
+
+export const fetchPostsTotal = async ( postTypeSlug: Slug, status = 'any', search = '' ): Promise< number > => {
+	const response = await getRequest( postTypeSlug, 1, search, status, COUNT_QUERY_PER_PAGE );
+
+	return response.totalPosts;
 };
 
 export const duplicateRequest = ( originalPost: UpdatePost ) => {

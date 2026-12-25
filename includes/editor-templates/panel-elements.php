@@ -1,8 +1,8 @@
 <?php
 namespace Elementor;
 
-use Elementor\Core\Utils\Hints;
 use Elementor\Core\Utils\Promotions\Filtered_Promotions_Manager;
+use Elementor\Modules\Promotions\Sticky_Panel_Promotion;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		'button_text' => __( 'Upgrade Now', 'elementor' ),
 		'show_banner' => ! $has_pro,
 	] );
-	$promotion_data_sticky = Filtered_Promotions_Manager::get_editor_panel_sticky_promotion();
+	$promotion_data_sticky = ! $has_pro ? Sticky_Panel_Promotion::get_promotion_for_editor() : [];
 	?>
 	<?php if ( $get_pro_details['show_banner'] ) : ?>
 	<div id="elementor-panel-get-pro-elements" class="elementor-nerd-box">
@@ -79,7 +79,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 </script>
 
 <script type="text/template" id="tmpl-elementor-element-library-element">
-	<# const v4Categories = ['v4-elements', 'atomic-form']; #>
+	<# const v4Categories = ['v4-elements', 'atomic-form', 'atomic-widgets']; #>
 	<button class="elementor-element" data-library-element-type="{{ elType === 'widget' ? widgetType : elType }}">
 	<# if ( obj.integration ) { #>
 			<i class="eicon-plug"></i>
@@ -102,13 +102,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 </script>
 
 <?php
-$widget_creation_cta_text = Hints::is_plugin_active( 'angie' )
-	? __( 'Create custom widget', 'elementor' )
-	: __( 'Try for free', 'elementor' );
+$widget_creation_cta_text = __( 'Create custom widget', 'elementor' );
 ?>
 <script type="text/template" id="tmpl-elementor-panel-elements-widget-creation-empty-state">
-	<div class="elementor-panel-elements-widget-creation__title"><?php echo esc_html__( 'No widget found for', 'elementor' ); ?> "{{{ searchTerm }}}"</div>
-	<div class="elementor-panel-elements-widget-creation__message"><?php echo esc_html__( 'Build a custom widget with Angie by describing what you need.', 'elementor' ); ?></div>
+	<div class="elementor-panel-elements-widget-creation__title"><?php echo esc_html__( 'No widget found for', 'elementor' ); ?> "{{ searchTerm }}"</div>
+	<div class="elementor-panel-elements-widget-creation__message"><?php echo esc_html__( 'Build a custom widget with AI by describing what you need.', 'elementor' ); ?></div>
 	<?php if ( current_user_can( 'manage_options' ) ) : ?>
 	<button type="button" class="elementor-panel-elements-widget-creation__cta"><?php echo esc_html( $widget_creation_cta_text ); ?></button>
 	<?php endif; ?>
@@ -116,7 +114,7 @@ $widget_creation_cta_text = Hints::is_plugin_active( 'angie' )
 
 <script type="text/template" id="tmpl-elementor-panel-elements-widget-creation-search-footer">
 	<div class="elementor-panel-elements-widget-creation__title"><?php echo esc_html__( "Couldn't find what you're looking for?", 'elementor' ); ?></div>
-	<div class="elementor-panel-elements-widget-creation__message"><?php echo esc_html__( 'Build a custom widget with Angie by describing what you need.', 'elementor' ); ?></div>
+	<div class="elementor-panel-elements-widget-creation__message"><?php echo esc_html__( 'Build a custom widget with AI by describing what you need.', 'elementor' ); ?></div>
 	<?php if ( current_user_can( 'manage_options' ) ) : ?>
 	<button type="button" class="elementor-panel-elements-widget-creation__cta"><?php echo esc_html( $widget_creation_cta_text ); ?></button>
 	<?php endif; ?>

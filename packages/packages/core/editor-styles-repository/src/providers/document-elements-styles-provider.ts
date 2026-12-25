@@ -6,6 +6,7 @@ import {
 	updateElementStyle,
 } from '@elementor/editor-elements';
 import { __privateListenTo as listenTo } from '@elementor/editor-v1-adapters';
+import { throttleToFrame } from '@elementor/utils';
 
 import { ActiveDocumentMustExistError, InvalidElementsStyleProviderMetaError } from '../errors';
 import { createStylesProvider } from '../utils/create-styles-provider';
@@ -31,25 +32,11 @@ export const documentElementsStylesProvider = createStylesProvider( {
 	priority: 50,
 	isPregeneratedLink: ( { id } ) => PREGENERATED_LINK_PATTERN.test( id ),
 	subscribe: ( cb ) => {
-		let scheduledFrame: number | null = null;
-
-		const unsubscribe = listenTo( styleRerenderEvents, () => {
-			if ( scheduledFrame !== null ) {
-				return;
-			}
-
-			scheduledFrame = requestAnimationFrame( () => {
-				scheduledFrame = null;
-				cb();
-			} );
-		} );
+		const notify = throttleToFrame( () => cb() );
+		const unsubscribe = listenTo( styleRerenderEvents, () => notify() );
 
 		return () => {
-			if ( scheduledFrame !== null ) {
-				cancelAnimationFrame( scheduledFrame );
-				scheduledFrame = null;
-			}
-
+			notify.cancel();
 			unsubscribe();
 		};
 	},
@@ -84,6 +71,7 @@ export const documentElementsStylesProvider = createStylesProvider( {
 				styleId: args.id,
 				meta: args.meta,
 				props: args.props,
+				mode: args.mode,
 			} );
 		},
 

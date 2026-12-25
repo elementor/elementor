@@ -72,6 +72,11 @@
       "fromType": "border-width",
       "toType": "border-width-v2",
       "path": "operations/border-width-to-border-width-v2.json"
+    },
+    "string-to-cursor": {
+      "fromType": "string",
+      "toType": "cursor",
+      "path": "operations/string-to-cursor.json"
     }
   }
 }

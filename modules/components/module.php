@@ -9,6 +9,7 @@ use Elementor\Modules\AtomicWidgets\PropsResolver\Transformers_Registry;
 use Elementor\Modules\Components\Styles\Component_Styles;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Components\Component_Lock_Manager;
+use Elementor\Modules\Components\ImportExportCustomization\Import_Export_Customization;
 use Elementor\Modules\Components\PropTypes\Component_Instance_Prop_Type;
 use Elementor\Modules\Components\Transformers\Component_Instance_Transformer;
 use Elementor\Modules\Components\PropTypes\Overridable_Prop_Type;
@@ -30,13 +31,11 @@ class Module extends BaseModule {
 	const EXPERIMENT_NAME = AtomicWidgetsModule::EXPERIMENT_NAME;
 	const EXPERIMENT_VARIANTS_NAME = 'e_component_variants';
 	const PACKAGES        = [ 'editor-components' ];
+	const PRO_COMPONENTS_PACKAGE = 'editor-components-extended';
 
 	/**
-	 * Local kill switch for components import/export. Off by default: on export the
-	 * `elementor_component` post type is excluded, on import any `e-component` widgets
-	 * that survived from a foreign zip are stripped. Flip to `true` in the source
-	 * to unblock the flag-on branch when working on the real feature (`Remap_Component_Instance_Ids`
-	 * and its test cover that path today).
+	 * Local kill switch for components import/export. Keep it enabled for local export
+	 * testing while the dedicated import runner is still incomplete.
 	 *
 	 * Not an experiment on purpose: experiments are serialized into exported kits by
 	 * `Site_Settings::export_experiments()` and rehydrated on import, so a hidden experiment
@@ -44,8 +43,11 @@ class Module extends BaseModule {
 	 *
 	 * Remove this constant, `is_import_export_supported()` and every `! is_import_export_supported()`
 	 * branch once components are a first-class part of import/export.
+	 *
+	 * @todo Remove in 4.8.0
+	 * @deprecated 4.8.0
 	 */
-	const IS_IMPORT_EXPORT_SUPPORTED = false;
+	const IS_IMPORT_EXPORT_SUPPORTED = true;
 
 	/**
 	 * Variants meta must be persisted before `Global_Classes_Relations::on_document_save()`
@@ -67,8 +69,10 @@ class Module extends BaseModule {
 		$this->register_variants_experiment();
 
 		$this->register_component_post_type();
+		( new Import_Export_Customization() )->register_hooks();
 
 		add_filter( 'elementor/editor/v2/packages', fn ( $packages ) => $this->add_packages( $packages ) );
+		add_filter( 'elementor-pro/editor/v2/packages', fn ( $packages ) => $this->remove_pro_components_package( $packages ) );
 		add_filter( 'elementor/atomic-widgets/props-schema', fn ( $schema ) => $this->modify_props_schema( $schema ) );
 		add_action( 'elementor/documents/register', fn ( $documents_manager ) => $this->register_document_type( $documents_manager ) );
 		add_action( 'elementor/document/before_save', fn( Document $document, array $data ) => $this->validate_circular_dependencies( $document, $data ), 10, 2 );
@@ -115,25 +119,33 @@ class Module extends BaseModule {
 	/**
 	 * Single entry point for import runners to normalize the elements tree of an imported
 	 * document with respect to component instances. When components round-trip is enabled
-	 * (flag on) it rewrites source-site component ids to their destination-site equivalents;
+	 * (flag on) it rewrites source-site component ids (and override `schema_source` ids) to their
+	 * destination-site equivalents and strips instances whose component was not imported;
 	 * when disabled (flag off) it strips any `e-component` widget that survived from a
 	 * legacy zip so the destination editor never opens a document with dangling instances.
+	 *
+	 * The map must hold component ids only: the generic post ids map also holds pages and
+	 * templates, so an unmapped source component id could match one of them by accident.
 	 *
 	 * Kept as a static helper on the module so both `import-export-customization` and legacy
 	 * `import-export` import paths stay in sync when `IS_IMPORT_EXPORT_SUPPORTED` flips.
 	 */
-	public static function prepare_imported_elements( array $elements, array $post_ids_map ): array {
-		return self::is_import_export_supported()
-			? Remap_Component_Instance_Ids::apply( $elements, $post_ids_map )
-			: Strip_Component_Instances::apply( $elements );
+	public static function prepare_imported_elements( array $elements, array $component_ids_map ): array {
+		if ( ! self::is_import_export_supported() ) {
+			return Strip_Component_Instances::apply( $elements );
+		}
+
+		$elements = Remap_Component_Instance_Ids::apply( $elements, $component_ids_map );
+
+		return Strip_Component_Instances::apply( $elements, array_map( 'intval', array_values( $component_ids_map ) ) );
 	}
 
 	/**
-	 * Post types that must be excluded from the import/export runners when components
-	 * round-trip is disabled. Same gating as `prepare_imported_elements()`.
+	 * Components are owned by the dedicated `components` runners and should never be
+	 * handled by the generic `elementor-content` runners.
 	 */
 	public static function excluded_import_export_post_types(): array {
-		return self::is_import_export_supported() ? [] : [ Component_Document::TYPE ];
+		return [ Component_Document::TYPE ];
 	}
 
 	/**
@@ -160,6 +172,17 @@ class Module extends BaseModule {
 
 	private function add_packages( $packages ) {
 		return array_merge( $packages, self::PACKAGES );
+	}
+
+	private function remove_pro_components_package( $packages ) {
+		if ( ! is_array( $packages ) ) {
+			return $packages;
+		}
+
+		return array_values( array_filter(
+			$packages,
+			static fn( $package ) => self::PRO_COMPONENTS_PACKAGE !== $package
+		) );
 	}
 
 	private function modify_props_schema( array $schema ) {
@@ -211,10 +234,6 @@ class Module extends BaseModule {
 			return;
 		}
 
-		if ( ! Components_Access_Controller::can_edit() ) {
-			throw new \Exception( esc_html__( 'You do not have permission to edit component source.', 'elementor' ) );
-		}
-
 		/* @var Component_Document $document */
 		$result = $document->update_overridable_props( $data['settings']['overridable_props'] );
 
@@ -231,10 +250,6 @@ class Module extends BaseModule {
 			( ! isset( $data['settings']['variants'] ) )
 		) {
 			return;
-		}
-
-		if ( ! Components_Access_Controller::can_edit() ) {
-			throw new \Exception( esc_html__( 'You do not have permission to edit component source.', 'elementor' ) );
 		}
 
 		/* @var Component_Document $document */

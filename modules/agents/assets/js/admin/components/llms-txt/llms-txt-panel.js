@@ -1,32 +1,49 @@
 import { useState } from 'react';
 import { AlertCircleIcon } from '@elementor/icons';
+import Alert from '@elementor/ui/Alert';
+import Button from '@elementor/ui/Button';
 import Chip from '@elementor/ui/Chip';
+import Link from '@elementor/ui/Link';
 import Stack from '@elementor/ui/Stack';
 import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { FILE_TYPE_LLMS_TXT } from '../../analytics/agent-ready-events';
+import { trackFileOpened } from '../../analytics/track-agent-ready-event';
+import { LLMS_FILE_NAME, LLMS_SETTINGS_KEY } from '../../constants';
+import { ConfirmDialog } from '../confirm-dialog';
+import { ContentEditDialog } from '../content-edit-dialog';
 import { PostTypeList } from '../post-type-list';
-import { LlmsPreviewDialog } from './llms-preview-dialog';
+import { CustomTextSection } from './custom-text-section';
 import { LlmsPreviewPane } from './llms-preview-pane';
 
-const getWarningMessage = ( hasPhysicalFile, isManuallyEdited ) => {
-	if ( hasPhysicalFile ) {
-		return __( 'LLMs.txt file already exists and can’t be managed here.', 'elementor' );
-	}
-
-	if ( isManuallyEdited ) {
-		return __( 'This file was edited manually and no longer syncs automatically.', 'elementor' );
-	}
-
-	return '';
-};
+const DIALOG_MODE_EDIT = 'edit';
+const DIALOG_MODE_VIEW = 'view';
+const DIALOG_MODE_REVERT = 'revert';
+const DIALOG_MODE_TAKE_OVER = 'take-over';
 
 export const LlmsTxtPanel = ( { settings } ) => {
-	const { content, hasPhysicalFile, isEnabled, isManuallyEdited, isSaving, postTypes, saveContent, togglePostType } = settings;
+	const {
+		content,
+		customText,
+		excludedPostIds,
+		flushExclusions,
+		hasPhysicalFile,
+		isEnabled,
+		isManuallyEdited,
+		isSaving,
+		maxCustomTextLength,
+		postTypes,
+		revertContent,
+		saveContent,
+		saveCustomText,
+		takeOverFile,
+		togglePostExclusion,
+		togglePostType,
+	} = settings;
 	const [ dialogMode, setDialogMode ] = useState( null );
-
-	const warningMessage = getWarningMessage( hasPhysicalFile, isManuallyEdited );
+	const canChooseItems = ! hasPhysicalFile && ! isManuallyEdited;
 
 	// Edited rows keep their values so the admin still sees what the file was generated from; nothing is generated from a server file.
 	const displayedPostTypes = hasPhysicalFile
@@ -34,6 +51,11 @@ export const LlmsTxtPanel = ( { settings } ) => {
 		: postTypes;
 
 	const closeDialog = () => setDialogMode( null );
+
+	const handleEdit = () => {
+		trackFileOpened( { fileType: FILE_TYPE_LLMS_TXT } );
+		setDialogMode( DIALOG_MODE_EDIT );
+	};
 
 	return (
 		<Stack direction="row" width="100%" maxWidth="100%" minWidth={ 0 } overflow="auto">
@@ -50,33 +72,78 @@ export const LlmsTxtPanel = ( { settings } ) => {
 						postTypes={ displayedPostTypes }
 						isDisabled={ ! isEnabled || isManuallyEdited || isSaving }
 						onToggle={ togglePostType }
+						exclusions={ canChooseItems ? {
+							module: LLMS_SETTINGS_KEY,
+							excludedPostIds,
+							onToggle: togglePostExclusion,
+							onClose: flushExclusions,
+						} : undefined }
 					/>
 				</Stack>
-				{ warningMessage && (
-					<Stack direction="row">
+				{ ! hasPhysicalFile && (
+					<CustomTextSection
+						customText={ customText }
+						maxLength={ maxCustomTextLength }
+						isDisabled={ ! isEnabled || isManuallyEdited || isSaving }
+						onSave={ saveCustomText }
+					/>
+				) }
+				{ hasPhysicalFile && (
+					<Stack alignItems="flex-start" spacing={ 1 }>
 						<Chip
 							icon={ <AlertCircleIcon /> }
-							label={ warningMessage }
+							label={ __( 'This file is managed outside Agent Ready and can’t be controlled from here.', 'elementor' ) }
 							color="warning"
 							size="small"
 							shape="rounded"
 							variant="standard"
 						/>
+						<Button variant="outlined" size="small" onClick={ () => setDialogMode( DIALOG_MODE_TAKE_OVER ) }>
+							{ __( 'Take over llms.txt', 'elementor' ) }
+						</Button>
 					</Stack>
 				) }
 			</Stack>
 			{ ( isEnabled || hasPhysicalFile ) && (
 				<LlmsPreviewPane
 					content={ hasPhysicalFile ? '' : content }
+					footer={ isManuallyEdited && ! hasPhysicalFile && (
+						<Alert severity="warning">
+							{ __( 'You’re editing llms.txt by hand. Switch back to auto-sync to use this field.', 'elementor' ) }
+							{ ' ' }
+							<Link component="button" type="button" variant="body2" color="inherit" onClick={ () => setDialogMode( DIALOG_MODE_REVERT ) }>
+								{ __( 'Switch back', 'elementor' ) }
+							</Link>
+						</Alert>
+					) }
 					hasActions={ ! hasPhysicalFile }
-					onEdit={ () => setDialogMode( 'edit' ) }
-					onExpand={ () => setDialogMode( 'view' ) }
+					onEdit={ handleEdit }
+					onExpand={ () => setDialogMode( DIALOG_MODE_VIEW ) }
 				/>
 			) }
-			{ dialogMode && (
-				<LlmsPreviewDialog
+			{ DIALOG_MODE_REVERT === dialogMode && (
+				<ConfirmDialog
+					title={ __( 'Revert to generated version?', 'elementor' ) }
+					message={ __( 'Your manual edits will be discarded. llms.txt will be regenerated from your current site content and kept up to date automatically.', 'elementor' ) }
+					confirmLabel={ __( 'Revert', 'elementor' ) }
+					onConfirm={ revertContent }
+					onClose={ closeDialog }
+				/>
+			) }
+			{ DIALOG_MODE_TAKE_OVER === dialogMode && (
+				<ConfirmDialog
+					title={ __( 'Take over llms.txt?', 'elementor' ) }
+					message={ __( 'The existing llms.txt file will be replaced with the version generated by Agent Ready. Its current content will be overwritten and can’t be recovered.', 'elementor' ) }
+					confirmLabel={ __( 'Take over', 'elementor' ) }
+					onConfirm={ takeOverFile }
+					onClose={ closeDialog }
+				/>
+			) }
+			{ [ DIALOG_MODE_EDIT, DIALOG_MODE_VIEW ].includes( dialogMode ) && (
+				<ContentEditDialog
+					title={ LLMS_FILE_NAME }
 					content={ content }
-					isEditing={ 'edit' === dialogMode }
+					isEditing={ DIALOG_MODE_EDIT === dialogMode }
 					onClose={ closeDialog }
 					onSave={ saveContent }
 				/>
@@ -88,12 +155,20 @@ export const LlmsTxtPanel = ( { settings } ) => {
 LlmsTxtPanel.propTypes = {
 	settings: PropTypes.shape( {
 		content: PropTypes.string.isRequired,
+		customText: PropTypes.string.isRequired,
+		excludedPostIds: PropTypes.arrayOf( PropTypes.number ).isRequired,
+		flushExclusions: PropTypes.func.isRequired,
 		hasPhysicalFile: PropTypes.bool.isRequired,
 		isEnabled: PropTypes.bool.isRequired,
 		isManuallyEdited: PropTypes.bool.isRequired,
 		isSaving: PropTypes.bool.isRequired,
+		maxCustomTextLength: PropTypes.number.isRequired,
 		postTypes: PropTypes.array.isRequired,
+		revertContent: PropTypes.func.isRequired,
 		saveContent: PropTypes.func.isRequired,
+		saveCustomText: PropTypes.func.isRequired,
+		takeOverFile: PropTypes.func.isRequired,
+		togglePostExclusion: PropTypes.func.isRequired,
 		togglePostType: PropTypes.func.isRequired,
 	} ).isRequired,
 };

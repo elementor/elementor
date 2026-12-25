@@ -80,14 +80,31 @@ class Atomic_Element_Usage_Calculator implements Element_Usage_Calculator {
 				continue;
 			}
 
-			foreach ( $item->get_items() as $control ) {
-				if ( $control instanceof Atomic_Control_Base ) {
-					$map[ $control->get_bind() ] = $item->get_label();
-				}
+			foreach ( $this->get_section_controls( $item ) as $control ) {
+				$map[ $control->get_bind() ] = $item->get_label();
 			}
 		}
 
 		return $map;
+	}
+
+	/**
+	 * The controls of a section, including those in its groups (sections nested one level down).
+	 *
+	 * @return Atomic_Control_Base[]
+	 */
+	private function get_section_controls( Section $section ): array {
+		$controls = [];
+
+		foreach ( $section->get_items() as $item ) {
+			if ( $item instanceof Section ) {
+				$controls = array_merge( $controls, $this->get_section_controls( $item ) );
+			} elseif ( $item instanceof Atomic_Control_Base ) {
+				$controls[] = $item;
+			}
+		}
+
+		return $controls;
 	}
 
 	private function count_props_usage( array $settings, array $control_sections, array &$usage, string $type ): int {

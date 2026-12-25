@@ -1,8 +1,9 @@
-import { Fragment } from 'react';
+import { Fragment, useId } from 'react';
 import * as React from 'react';
 import { useHasContentOnlyAccess } from '@elementor/editor-current-user';
-import { getWidgetsCache } from '@elementor/editor-elements';
-import { Divider, Stack, Tab, TabPanel, Tabs, useTabs } from '@elementor/ui';
+import { type Element, type ElementType, getWidgetsCache } from '@elementor/editor-elements';
+import { createReplaceableLocation } from '@elementor/locations';
+import { Divider, Stack, Tab, TabPanel, Tabs } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useElement } from '../contexts/element-context';
@@ -20,6 +21,19 @@ const CONTENT_ONLY_TAB: TabValue = 'settings';
 
 const DESIGN_TABS: TabValue[] = [ 'style', 'interactions' ];
 
+type TabSlotProps = {
+	element: Element;
+	elementType: ElementType;
+};
+
+export const { Slot: SettingsTabSlot, inject: injectIntoSettingsTab } = createReplaceableLocation< TabSlotProps >();
+
+export const { Slot: StyleTabContentSlot, inject: injectIntoStyleTabContent } =
+	createReplaceableLocation< TabSlotProps >();
+
+export const { Slot: InteractionsTabSlot, inject: injectIntoInteractionsTab } =
+	createReplaceableLocation< TabSlotProps >();
+
 export const EditingPanelTabs = () => {
 	const { element } = useElement();
 
@@ -33,18 +47,33 @@ export const EditingPanelTabs = () => {
 };
 
 const PanelTabContent = () => {
-	const { element } = useElement();
+	const { element, elementType } = useElement();
 	const editorDefaults = useDefaultPanelSettings();
 	const defaultComponentTab = editorDefaults.defaultTab as TabValue;
-	const isPromotedElement = !! getWidgetsCache()?.[ element.type ]?.meta?.is_pro_promotion;
+	const elementMeta = getWidgetsCache()?.[ element.type ]?.meta;
+	const isPromotedElement = !! elementMeta?.is_pro_promotion;
+	const hasDesignTabs = ! elementMeta?.hide_design_tabs;
 	const hasContentOnlyAccess = useHasContentOnlyAccess();
 
 	// A promoted element has no General tab, and its Style tab only renders an upsell, so restricting it would leave the panel empty.
 	const areDesignTabsRestricted = hasContentOnlyAccess && ! isPromotedElement;
 
 	const [ storedTab, setCurrentTab ] = useStateByElement< TabValue >( 'tab', defaultComponentTab );
-	const currentTab = resolveCurrentTab( { storedTab, isPromotedElement, areDesignTabsRestricted } );
-	const { getTabProps, getTabPanelProps, getTabsProps } = useTabs< TabValue >( currentTab );
+	const currentTab = resolveCurrentTab( { storedTab, isPromotedElement, areDesignTabsRestricted, hasDesignTabs } );
+	const tabsId = useId();
+
+	// Controlled by the stored tab, so a tab set from outside the panel (see `focusElementPanel`) shows at once.
+	const getTabProps = ( tab: TabValue ) => ( {
+		id: `tab-${ tabsId }-${ tab }`,
+		'aria-controls': `tabpanel-${ tabsId }-${ tab }`,
+		value: tab,
+	} );
+
+	const getTabPanelProps = ( tab: TabValue ) => ( {
+		id: `tabpanel-${ tabsId }-${ tab }`,
+		'aria-labelledby': `tab-${ tabsId }-${ tab }`,
+		hidden: currentTab !== tab,
+	} );
 
 	const getDesignTabProps = ( tab: TabValue ) => ( {
 		...getTabProps( tab ),
@@ -63,42 +92,51 @@ const PanelTabContent = () => {
 						variant="fullWidth"
 						size="small"
 						sx={ { mt: 0.5 } }
-						{ ...getTabsProps() }
+						value={ currentTab }
 						onChange={ ( _: unknown, newValue: TabValue ) => {
 							if ( areDesignTabsRestricted && DESIGN_TABS.includes( newValue ) ) {
 								return;
 							}
 
-							getTabsProps().onChange( _, newValue );
 							setCurrentTab( newValue );
 						} }
 					>
 						{ ! isPromotedElement && (
 							<Tab label={ __( 'General', 'elementor' ) } { ...getTabProps( 'settings' ) } />
 						) }
-						<Tab
-							label={ withRestrictionInfotip( __( 'Style', 'elementor' ) ) }
-							{ ...getDesignTabProps( 'style' ) }
-						/>
-						<Tab
-							label={ withRestrictionInfotip( __( 'Interactions', 'elementor' ) ) }
-							{ ...getDesignTabProps( 'interactions' ) }
-						/>
+						{ hasDesignTabs && (
+							<Tab
+								label={ withRestrictionInfotip( __( 'Style', 'elementor' ) ) }
+								{ ...getDesignTabProps( 'style' ) }
+							/>
+						) }
+						{ hasDesignTabs && (
+							<Tab
+								label={ withRestrictionInfotip( __( 'Interactions', 'elementor' ) ) }
+								{ ...getDesignTabProps( 'interactions' ) }
+							/>
+						) }
 					</Tabs>
 					<Divider />
 				</Stack>
 				{ ! isPromotedElement && (
 					<TabPanel { ...getTabPanelProps( 'settings' ) } disablePadding>
-						<SettingsTab />
+						<SettingsTabSlot element={ element } elementType={ elementType }>
+							<SettingsTab />
+						</SettingsTabSlot>
 					</TabPanel>
 				) }
-				{ ! areDesignTabsRestricted && (
+				{ hasDesignTabs && ! areDesignTabsRestricted && (
 					<>
 						<TabPanel { ...getTabPanelProps( 'style' ) } disablePadding>
-							<StyleTab />
+							<StyleTabContentSlot element={ element } elementType={ elementType }>
+								<StyleTab />
+							</StyleTabContentSlot>
 						</TabPanel>
 						<TabPanel { ...getTabPanelProps( 'interactions' ) } disablePadding>
-							<InteractionsTab />
+							<InteractionsTabSlot element={ element } elementType={ elementType }>
+								<InteractionsTab />
+							</InteractionsTabSlot>
 						</TabPanel>
 					</>
 				) }
@@ -111,12 +149,14 @@ const resolveCurrentTab = ( {
 	storedTab,
 	isPromotedElement,
 	areDesignTabsRestricted,
+	hasDesignTabs,
 }: {
 	storedTab: TabValue;
 	isPromotedElement: boolean;
 	areDesignTabsRestricted: boolean;
+	hasDesignTabs: boolean;
 } ): TabValue => {
-	if ( areDesignTabsRestricted && DESIGN_TABS.includes( storedTab ) ) {
+	if ( ( areDesignTabsRestricted || ! hasDesignTabs ) && DESIGN_TABS.includes( storedTab ) ) {
 		return CONTENT_ONLY_TAB;
 	}
 

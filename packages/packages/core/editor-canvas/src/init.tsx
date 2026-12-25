@@ -6,6 +6,9 @@ import { ElementsOverlays } from './components/elements-overlays';
 import { InteractionsRenderer } from './components/interactions-renderer';
 import { StyleRenderer } from './components/style-renderer';
 import { initFormAncestorEnforcement } from './form-structure/enforce-form-ancestor-commands';
+import { initFormAtomAddedHints } from './form-structure/form-atom-added-hints';
+import { initHiddenFieldHint } from './form-structure/hidden-field-hint';
+import { initDuplicateFormAtomsPrevention } from './form-structure/prevent-duplicate-form-atoms-commands';
 import { initFormNestingPrevention } from './form-structure/prevent-form-nesting-commands';
 import { initSettingsTransformers } from './init-settings-transformers';
 import { initStyleTransformers } from './init-style-transformers';
@@ -15,16 +18,23 @@ import { initViewReplacements } from './legacy/replacements/manager';
 import { initTabsModelExtensions } from './legacy/tabs-model-extensions';
 import { initCanvasMcp } from './mcp/canvas-mcp';
 import { mcpDescription } from './mcp/mcp-description';
+import { initMenuPlacementPrevention } from './menu-structure/prevent-menu-placement-commands';
 import { initLinkInLinkPrevention } from './prevent-link-in-link-commands';
+import { initStructureLock } from './structure-lock/init-structure-lock';
 import { initStyleCommands } from './style-commands/init-style-commands';
 
 export function init() {
 	initStyleTransformers();
 	initStyleCommands();
 
+	initMenuPlacementPrevention();
 	initLinkInLinkPrevention();
 	initFormNestingPrevention();
 	initFormAncestorEnforcement();
+	initHiddenFieldHint();
+	initDuplicateFormAtomsPrevention();
+	initFormAtomAddedHints();
+	initStructureLock();
 
 	initViewReplacements();
 
@@ -57,6 +67,7 @@ export function init() {
 			instructions: `Everything related to V4 ( Atomic ) canvas.
 # Canvas workflow
 - Configure element settings and styles with configure-element
+- Delete existing V3 or V4 elements with delete-element
 - Get page structure and element configuration values
 `,
 			docs: mcpDescription,

@@ -2,9 +2,6 @@
 
 namespace Elementor\Modules\Agents\Classes;
 
-use Elementor\Modules\Agents\Module;
-use Elementor\Plugin;
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -13,7 +10,7 @@ abstract class Feature_Component {
 
 	/**
 	 * Stable string identifier, e.g. 'markdown_endpoint'.
-	 * Used as the registry key and audit-log channel.
+	 * Used as the registry key.
 	 */
 	abstract public function get_id(): string;
 
@@ -34,11 +31,22 @@ abstract class Feature_Component {
 	/**
 	 * Whether this component is enabled.
 	 *
-	 * Gated on the agent_ready experiment. Subclasses override ONLY to
-	 * express additional hard dependency gates (e.g. mcp-adapter present).
+	 * Subclasses override ONLY to express additional hard dependency gates
+	 * (e.g. mcp-adapter present). Per-module toggles are enforced at runtime.
 	 */
 	public function is_enabled(): bool {
-		return Plugin::$instance->experiments->is_feature_active( Module::EXPERIMENT_NAME );
+		return true;
+	}
+
+	/**
+	 * Module dependencies required for this component to be registered.
+	 * When non-empty, the component is registered only when at least one of
+	 * the required modules is active.
+	 *
+	 * @return string[] Array of Agent_Ready_Settings::MODULE_* constants.
+	 */
+	public function get_required_modules(): array {
+		return [];
 	}
 
 	/**

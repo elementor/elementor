@@ -25,6 +25,7 @@ import ElementsColorPicker from 'elementor/modules/elements-color-picker/assets/
 import Breakpoints from 'elementor-utils/breakpoints';
 import Events from 'elementor-utils/events';
 import DocumentComponent from './document/component';
+import PostOnboardingTracker from '../../../../app/modules/onboarding/assets/js/utils/modules/post-onboarding-tracker.js';
 import DataGlobalsComponent from './data/globals/component';
 import ControlConditions from './utils/control-conditions';
 import PromotionModule from 'elementor/modules/promotions/assets/js/editor/module';
@@ -1081,9 +1082,11 @@ export default class EditorBase extends Marionette.Application {
 		}
 	}
 
-	reloadPreview() {
+	reloadPreview( { shouldNavigateToDefaultRoute = true } = {} ) {
 		// TODO: Should be command?
 		jQuery( '#elementor-preview-loading' ).show();
+
+		this.shouldNavigateToDefaultRouteOnPreviewLoad = shouldNavigateToDefaultRoute;
 
 		this.$preview[ 0 ].src = this.config.initial_document.urls.preview;
 	}
@@ -1304,7 +1307,11 @@ export default class EditorBase extends Marionette.Application {
 
 		this.trigger( 'preview:loaded', ! this.loaded /* IsFirst */ );
 
-		$e.internal( 'editor/documents/attach-preview' ).then( () => jQuery( '#elementor-loading, #elementor-preview-loading' ).fadeOut( 600 ) );
+		const shouldNavigateToDefaultRoute = false !== this.shouldNavigateToDefaultRouteOnPreviewLoad;
+
+		this.shouldNavigateToDefaultRouteOnPreviewLoad = true;
+
+		$e.internal( 'editor/documents/attach-preview', { shouldNavigateToDefaultRoute } ).then( () => jQuery( '#elementor-loading, #elementor-preview-loading' ).fadeOut( 600 ) );
 
 		this.loaded = true;
 	}
@@ -1319,6 +1326,8 @@ export default class EditorBase extends Marionette.Application {
 		if ( eventsManager ) {
 			eventsManager.dispatchEvent( eventsManager.config?.names?.elementorEditor?.editorLoaded, {} );
 		}
+
+		PostOnboardingTracker.checkAndSendEditorLoadedFromOnboarding();
 	}
 
 	onEditModeSwitched() {

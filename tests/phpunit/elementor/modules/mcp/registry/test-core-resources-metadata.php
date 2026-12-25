@@ -6,6 +6,7 @@ use Elementor\Modules\Mcp\Abilities\Global_Classes_Resource_Ability;
 use Elementor\Modules\Mcp\Abilities\Global_Variables_Resource_Ability;
 use Elementor\Modules\Mcp\Abilities\Interactions_Schema_Resource_Ability;
 use Elementor\Modules\Mcp\Abilities\List_Dynamic_Tags_Ability;
+use Elementor\Modules\Mcp\Abilities\Menu_Guide_Ability;
 use Elementor\Modules\Mcp\Abilities\Manage_Variable_Guide_Ability;
 use Elementor\Modules\Mcp\Abilities\Style_Best_Practices_Ability;
 use Elementor\Modules\Mcp\Abilities\Wordpress_Best_Practices_Ability;
@@ -23,6 +24,27 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @group Elementor\Modules\Mcp
  */
 class Test_Core_Resources_Metadata extends TestCase {
+
+	public function test_active_variables__omits_deleted_variables() {
+		// Arrange.
+		$variables = [
+			'e-gv-live' => [
+				'label' => 'Primary',
+				'value' => '#111111',
+			],
+			'e-gv-gone' => [
+				'label' => 'Old',
+				'value' => '#222222',
+				'deleted' => true,
+			],
+		];
+
+		// Act.
+		$active = Global_Variables_Resource_Ability::active_variables( $variables );
+
+		// Assert.
+		$this->assertSame( [ 'e-gv-live' ], array_keys( $active ) );
+	}
 
 	/**
 	 * @dataProvider core_resource_abilities
@@ -74,6 +96,11 @@ class Test_Core_Resources_Metadata extends TestCase {
 				List_Dynamic_Tags_Ability::class,
 				List_Dynamic_Tags_Ability::URI,
 				'application/json',
+			],
+			'menu-guide' => [
+				Menu_Guide_Ability::class,
+				Menu_Guide_Ability::URI,
+				'text/markdown',
 			],
 			'interactions-schema' => [
 				Interactions_Schema_Resource_Ability::class,

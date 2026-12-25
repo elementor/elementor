@@ -8,6 +8,7 @@ import { Schema } from '@elementor/editor-props';
 import { getStylesSchema, getVariantByMeta } from '@elementor/editor-styles';
 import { __privateRunCommandSync } from '@elementor/editor-v1-adapters';
 
+import { undoableLocalStyleWrite } from '../../../style-commands/undoable-actions/local-style-write';
 import { doUpdateElementProperty, UnsupportedPropertyError } from '../do-update-element-property';
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -33,6 +34,14 @@ jest.mock( '@elementor/editor-styles', () => ( {
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
 	__privateRunCommandSync: jest.fn(),
+	undoable: jest.fn(
+		( actions: { do: ( payload: unknown ) => unknown } ) => ( payload: unknown ) => actions.do( payload )
+	),
+} ) );
+
+jest.mock( '../../../style-commands/undoable-actions/local-style-write', () => ( {
+	...jest.requireActual( '../../../style-commands/undoable-actions/local-style-write' ),
+	undoableLocalStyleWrite: jest.fn( ( { write }: { write: () => void } ) => write() ),
 } ) );
 
 const ELEMENT_ID = 'test-element-id';
@@ -80,7 +89,7 @@ describe( 'doUpdateElementProperty', () => {
 		jest.mocked( Schema.validatePropValue ).mockReturnValue( {
 			jsonSchema: EXPECTED_JSON_SCHEMA_SNIPPET,
 			valid: false,
-			errorMessages: 'error',
+			errorMessages: 'Error at value: is not one of enum values: click,hover',
 			errors: [],
 		} );
 
@@ -100,6 +109,8 @@ describe( 'doUpdateElementProperty', () => {
 		// Assert
 		expect( thrown ).toBeInstanceOf( Error );
 		expect( ( thrown as Error ).message ).toMatch( /Invalid PropValue/ );
+		expect( ( thrown as Error ).message ).toContain( `"${ PROPERTY_NAME }"` );
+		expect( ( thrown as Error ).message ).toContain( 'is not one of enum values: click,hover' );
 		expect( ( thrown as Error ).message ).toContain( ELEMENT_ID );
 		expect( ( thrown as Error ).message ).toContain( PROP_SCHEMA_ENTRY.key );
 		expect( ( thrown as Error ).message ).toContain( EXPECTED_JSON_SCHEMA_SNIPPET );
@@ -160,7 +171,7 @@ describe( 'doUpdateElementProperty', () => {
 			props: {
 				[ PROPERTY_NAME ]: propertyValue,
 			},
-			withHistory: false,
+			withHistory: true,
 		} );
 		expect( __privateRunCommandSync ).toHaveBeenCalledWith(
 			'document/save/set-is-modified',
@@ -208,7 +219,7 @@ describe( 'doUpdateElementProperty', () => {
 			props: {
 				[ PROPERTY_NAME ]: propertyValue,
 			},
-			withHistory: false,
+			withHistory: true,
 		} );
 	} );
 
@@ -320,6 +331,24 @@ describe( 'doUpdateElementProperty', () => {
 			expect.objectContaining( {
 				props: { color: null },
 			} )
+		);
+	} );
+
+	it( 'routes _styles writes through the undoable local style write', () => {
+		// Arrange
+		jest.mocked( getElementStyles ).mockReturnValue( {} );
+
+		// Act
+		doUpdateElementProperty( {
+			elementId: ELEMENT_ID,
+			elementType: ELEMENT_TYPE,
+			propertyName: '_styles',
+			propertyValue: { custom_css: ADDITIONAL_CUSTOM_CSS },
+		} );
+
+		// Assert
+		expect( undoableLocalStyleWrite ).toHaveBeenCalledWith(
+			expect.objectContaining( { elementId: ELEMENT_ID, write: expect.any( Function ) } )
 		);
 	} );
 } );

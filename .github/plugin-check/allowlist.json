@@ -1,0 +1,27 @@
+[
+	{
+		"file": "includes/beta-testers.php",
+		"code": "plugin_updater_detected",
+		"reason": "Beta testers updater is kept by decision"
+	},
+	{
+		"file": "includes/beta-testers.php",
+		"code": "update_modification_detected",
+		"reason": "Beta testers updater is kept by decision"
+	},
+	{
+		"file": "readme.txt",
+		"code": "stable_tag_mismatch",
+		"reason": "Stable tag is set by the release process"
+	},
+	{
+		"file": "core/editor/loader/editor-loader.php",
+		"code": "PluginCheck.CodeAnalysis.Offloading.OffloadedContent",
+		"reason": "Ace editor loaded from CDN (ED-26597)"
+	},
+	{
+		"file": "core/editor/loader/editor-loader.php",
+		"code": "PluginCheck.CodeAnalysis.EnqueuedResourceOffloading.OffloadedContent",
+		"reason": "Ace editor loaded from CDN (ED-26597)"
+	}
+]

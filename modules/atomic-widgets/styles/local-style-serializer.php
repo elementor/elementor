@@ -35,4 +35,14 @@ class Local_Style_Serializer {
 			'css'        => $local_style->to_css(),
 		];
 	}
+
+	/**
+	 * The same CSS format for style variants that are not stored in an element's `styles` map, such as a widget
+	 * definition's part styles. Elementor Pro's `manage-widget` reads definition styles back through it.
+	 */
+	public static function variants_to_css( array $variants ): string {
+		$local_style = Local_Style::from_styles_map( [ [ 'variants' => $variants ] ] );
+
+		return null === $local_style ? '' : $local_style->to_css();
+	}
 }

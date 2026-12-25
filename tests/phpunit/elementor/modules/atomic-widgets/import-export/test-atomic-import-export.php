@@ -8,12 +8,14 @@ use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Button\Atomic_Button;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Heading\Atomic_Heading;
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Image\Atomic_Image;
+use Elementor\Modules\AtomicWidgets\Elements\Flexbox\Flexbox;
 use Elementor\Modules\AtomicWidgets\ImportExport\Atomic_Import_Export;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Image_Overlay_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Overlay_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Background_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Classes_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Image_Attachment_Id_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Image_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Image_Src_Prop_Type;
@@ -26,13 +28,17 @@ use Elementor\Plugin;
 use Elementor\TemplateLibrary\Manager;
 use Elementor\Testing\Modules\AtomicWidgets\DynamicTags\Mocks\Mock_Dynamic_Tag;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Spatie\Snapshots\MatchesSnapshots;
 use Elementor\TemplateLibrary\Classes\Import_Images;
 
 require_once __DIR__ . '/../dynamic-tags/mocks/mock-dynamic-tag.php';
+require_once __DIR__ . '/../../interactions/utils.php';
+require_once __DIR__ . '/../../composite-widgets/fixtures/composite-widget-id.php';
 
 class Test_Atomic_Import_Export extends Elementor_Test_Base {
 	use MatchesSnapshots;
+	use \Interactions_Utils;
 
 	private $old_templates_manager;
 	private $original_dynamic_tags;
@@ -264,6 +270,57 @@ class Test_Atomic_Import_Export extends Elementor_Test_Base {
 		], $result );
 	}
 
+	public function test_template_export_import__keeps_widget_markers() {
+		// Arrange.
+		( new Atomic_Import_Export() )->register_hooks();
+
+		$source = Plugin::$instance->templates_manager->get_source( 'local' );
+		$process_content = new \ReflectionMethod( $source, 'process_export_import_content' );
+		$process_content->setAccessible( true );
+		$replace_ids = new \ReflectionMethod( $source, 'replace_elements_ids' );
+		$replace_ids->setAccessible( true );
+
+		$widget_marker = [
+			'id' => Composite_Widget_Id::build( 'icon-button' ),
+			'version' => 1,
+			'values' => [ 'icon' => true ],
+		];
+
+		$content = [
+			[
+				'id' => 'root-id',
+				'elType' => Flexbox::get_element_type(),
+				'widget' => $widget_marker,
+				'part' => 'root',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'heading-id',
+						'elType' => 'widget',
+						'widgetType' => Atomic_Heading::get_element_type(),
+						'part' => 'label',
+						'settings' => [
+							'title' => Escaped_Html_Prop_Type::generate( 'Click me' ),
+						],
+						'elements' => [],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$exported = $process_content->invoke( $source, $content, 'on_export' );
+		$imported = $process_content->invoke( $source, $replace_ids->invoke( $source, $exported ), 'on_import' );
+		$saved = Plugin::$instance->elements_manager->create_element_instance( $imported[0] )->get_data_for_save();
+
+		// Assert.
+		$this->assertNotSame( 'root-id', $saved['id'] );
+		$this->assertSame( $widget_marker, $saved['widget'] );
+		$this->assertSame( 'root', $saved['part'] );
+		$this->assertSame( 'label', $saved['elements'][0]['part'] );
+		$this->assertArrayNotHasKey( 'widget', $saved['elements'][0] );
+	}
+
 	public function test_on_export__dynamic_tag_includes_group() {
 		// Arrange.
 		Plugin::$instance->dynamic_tags = new Dynamic_Tags_Manager();
@@ -412,5 +469,48 @@ class Test_Atomic_Import_Export extends Elementor_Test_Base {
 		$this->assertEquals( 'dynamic', $imported_text['$$type'] );
 		$this->assertEquals( 'mock-dynamic-tag', $imported_text['value']['name'] );
 		$this->assertEquals( 'custom-group', $imported_text['value']['group'] );
+	}
+
+	public function test_export_import__keeps_code_effect_with_every_option() {
+		// Arrange.
+		( new Atomic_Import_Export() )->register_hooks();
+
+		$animation = $this->create_animation( [ 'effect' => 'code' ] );
+		$animation['value']['code_effect'] = $this->create_code_effect(
+			[
+				$this->create_code_effect_option(),
+				$this->create_code_effect_option( [ 'name' => [ '$$type' => 'string', 'value' => 'Second option' ] ] ),
+			],
+			1
+		);
+
+		$item = $this->create_interaction_item( 'code-effect-item', [
+			'trigger' => $this->create_trigger( 'load' ),
+			'animation' => $animation,
+		] );
+
+		$data = [
+			[
+				'id' => 'test-container',
+				'elType' => Flexbox::get_element_type(),
+				'settings' => [],
+				'styles' => [],
+				'interactions' => $this->create_interactions_list_array( [ $item ] ),
+				'elements' => [],
+			],
+		];
+
+		// Act.
+		$exported = apply_filters( 'elementor/template_library/sources/local/export/elements', $data );
+		$imported = apply_filters( 'elementor/template_library/sources/local/import/elements', $exported );
+
+		// Assert.
+		$expected_code_effect = $animation['value']['code_effect'];
+
+		foreach ( [ $exported, $imported ] as $result ) {
+			$code_effect = $result[0]['interactions']['items'][0]['value']['animation']['value']['code_effect'];
+
+			$this->assertEquals( $expected_code_effect, $code_effect );
+		}
 	}
 }
