@@ -72,6 +72,32 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		$this->assertSame( Conversion_Report::CONVERTED, $plain['status'], 'A plain line converts without a note' );
 	}
 
+	public function test_map__absolutely_positioned_widget_keeps_its_position_and_offsets() {
+		// Act.
+		[ $node ] = $this->convert( 'icon', [
+			'selected_icon' => [
+				'value' => 'fas fa-star',
+				'library' => 'fa-solid',
+			],
+			'_position' => 'absolute',
+			'_offset_x' => [
+				'unit' => '%',
+				'size' => 0,
+			],
+			'_offset_orientation_v' => 'end',
+			'_offset_y_end' => [
+				'unit' => '%',
+				'size' => 5,
+			],
+		] );
+
+		// Assert.
+		$props = $this->desktop_props( $node );
+		$this->assertSame( 'absolute', $props['position']['value'] ?? null, wp_json_encode( array_keys( $props ) ) );
+		$this->assertSame( 5, $props['inset-block-end']['value']['size'] ?? null );
+		$this->assertSame( 0, $props['inset-inline-start']['value']['size'] ?? null );
+	}
+
 	public function test_map__hover_animation_is_noted_as_lost() {
 		// Act.
 		[ , $entry ] = $this->convert( 'icon', [
