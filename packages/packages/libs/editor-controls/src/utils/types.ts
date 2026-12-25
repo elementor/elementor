@@ -3,3 +3,5 @@ export type ControlProps< TControlProps = unknown > = TControlProps & {
 		elementId: string;
 	};
 };
+
+export type ControlVariant = 'default' | 'compact';

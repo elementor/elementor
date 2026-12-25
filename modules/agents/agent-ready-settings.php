@@ -2,6 +2,8 @@
 
 namespace Elementor\Modules\Agents;
 
+use Elementor\Modules\Agents\Classes\Post_Exclusions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -26,7 +28,10 @@ class Agent_Ready_Settings {
 
 	const ACTIVATED_KEY = 'activated';
 
+	const POPPY_ENABLED_KEY = 'poppy_enabled';
+
 	const MAX_BUSINESS_DETAILS_LENGTH = 2000;
+	const MAX_LLMS_CUSTOM_TEXT_LENGTH = 2000;
 
 	const BOT_PERMISSION_SEARCH = 'search';
 	const BOT_PERMISSION_AI_INPUT = 'ai_input';
@@ -115,6 +120,10 @@ class Agent_Ready_Settings {
 		return (bool) $this->get_module_settings( self::MODULE_LLMS_TXT )['is_manually_edited'];
 	}
 
+	public function get_llms_custom_text(): string {
+		return (string) $this->get_module_settings( self::MODULE_LLMS_TXT )['custom_text'];
+	}
+
 	/**
 	 * Until the admin saves a selection, every available post type is included,
 	 * so post types registered later still show up by default.
@@ -123,6 +132,13 @@ class Agent_Ready_Settings {
 	 */
 	public function get_llms_post_types(): array {
 		return $this->get_included_post_types( self::MODULE_LLMS_TXT );
+	}
+
+	/**
+	 * @return int[]
+	 */
+	public function get_llms_excluded_post_ids(): array {
+		return $this->get_excluded_post_ids( self::MODULE_LLMS_TXT );
 	}
 
 	public function is_markdown_enabled(): bool {
@@ -138,12 +154,28 @@ class Agent_Ready_Settings {
 		return $this->get_included_post_types( self::MODULE_MARKDOWN_CONTENT );
 	}
 
+	/**
+	 * @return int[]
+	 */
+	public function get_markdown_excluded_post_ids(): array {
+		return $this->get_excluded_post_ids( self::MODULE_MARKDOWN_CONTENT );
+	}
+
+	public function is_post_excluded( string $module, int $post_id ): bool {
+		return in_array( $post_id, $this->get_excluded_post_ids( $module ), true );
+	}
+
 	public function is_bot_access_enabled(): bool {
 		return (bool) $this->get_module_settings( self::MODULE_BOT_ACCESS_CONTROL )['enabled'];
 	}
 
 	public function is_agent_discovery_enabled(): bool {
 		return (bool) $this->get_module_settings( self::MODULE_AGENT_DISCOVERY )['enabled'];
+	}
+
+	public function is_poppy_enabled(): bool {
+		return $this->is_module_active( self::MODULE_AGENT_DISCOVERY )
+			&& (bool) $this->get_module_settings( self::MODULE_AGENT_DISCOVERY )[ self::POPPY_ENABLED_KEY ];
 	}
 
 	public function is_browser_tools_enabled(): bool {
@@ -230,6 +262,7 @@ class Agent_Ready_Settings {
 			self::MODULE_LLMS_TXT => [
 				'enabled'            => false,
 				'is_manually_edited' => false,
+				'custom_text'        => '',
 			],
 			self::MODULE_MARKDOWN_CONTENT => [
 				'enabled' => false,
@@ -239,7 +272,8 @@ class Agent_Ready_Settings {
 				'bots'    => array_fill_keys( $this->bot_catalog->get_popular_tokens(), self::DEFAULT_BOT_PERMISSIONS ),
 			],
 			self::MODULE_AGENT_DISCOVERY => [
-				'enabled' => false,
+				'enabled'               => false,
+				self::POPPY_ENABLED_KEY => false,
 			],
 			self::MODULE_BROWSER_TOOLS => [
 				'enabled'          => false,
@@ -272,10 +306,10 @@ class Agent_Ready_Settings {
 	 */
 	private function get_module_sanitizers(): array {
 		return [
-			self::MODULE_LLMS_TXT            => fn( array $settings ) => $this->sanitize_content_module( $settings ),
+			self::MODULE_LLMS_TXT            => fn( array $settings ) => $this->sanitize_llms_module( $settings ),
 			self::MODULE_MARKDOWN_CONTENT    => fn( array $settings ) => $this->sanitize_content_module( $settings ),
 			self::MODULE_BOT_ACCESS_CONTROL  => fn( array $settings ) => $this->sanitize_bot_access_module( $settings ),
-			self::MODULE_AGENT_DISCOVERY     => fn( array $settings ) => $this->sanitize_toggle_module( $settings ),
+			self::MODULE_AGENT_DISCOVERY     => fn( array $settings ) => $this->sanitize_agent_discovery_module( $settings ),
 			self::MODULE_BROWSER_TOOLS       => fn( array $settings ) => $this->sanitize_browser_tools_module( $settings ),
 		];
 	}
@@ -283,24 +317,35 @@ class Agent_Ready_Settings {
 	private function sanitize_browser_tools_module( array $settings ): array {
 		return [
 			'enabled'          => rest_sanitize_boolean( $settings['enabled'] ?? false ),
-			'business_details' => $this->sanitize_business_details( $settings['business_details'] ?? '' ),
+			'business_details' => $this->sanitize_bounded_text( $settings['business_details'] ?? '', self::MAX_BUSINESS_DETAILS_LENGTH ),
 		];
 	}
 
+	private function sanitize_llms_module( array $settings ): array {
+		$clean = $this->sanitize_content_module( $settings );
+
+		if ( isset( $settings['custom_text'] ) ) {
+			$clean['custom_text'] = $this->sanitize_bounded_text( $settings['custom_text'], self::MAX_LLMS_CUSTOM_TEXT_LENGTH );
+		}
+
+		return $clean;
+	}
+
 	/**
-	 * @param mixed $details Incoming business details.
+	 * @param mixed $text Incoming text.
 	 */
-	private function sanitize_business_details( $details ): string {
-		if ( ! is_scalar( $details ) ) {
+	private function sanitize_bounded_text( $text, int $max_length ): string {
+		if ( ! is_scalar( $text ) ) {
 			return '';
 		}
 
-		return mb_substr( trim( sanitize_textarea_field( (string) $details ) ), 0, self::MAX_BUSINESS_DETAILS_LENGTH );
+		return mb_substr( trim( sanitize_textarea_field( (string) $text ) ), 0, $max_length );
 	}
 
-	private function sanitize_toggle_module( array $settings ): array {
+	private function sanitize_agent_discovery_module( array $settings ): array {
 		return [
-			'enabled' => rest_sanitize_boolean( $settings['enabled'] ?? false ),
+			'enabled'               => rest_sanitize_boolean( $settings['enabled'] ?? false ),
+			self::POPPY_ENABLED_KEY => rest_sanitize_boolean( $settings[ self::POPPY_ENABLED_KEY ] ?? false ),
 		];
 	}
 
@@ -351,7 +396,23 @@ class Agent_Ready_Settings {
 			);
 		}
 
+		if ( isset( $settings['excluded_post_ids'] ) ) {
+			$clean['excluded_post_ids'] = Post_Exclusions::sanitize_ids(
+				$settings['excluded_post_ids'],
+				$this->get_available_post_type_names()
+			);
+		}
+
 		return $clean;
+	}
+
+	/**
+	 * @return int[]
+	 */
+	private function get_excluded_post_ids( string $module ): array {
+		$ids = $this->get_module_settings( $module )['excluded_post_ids'] ?? [];
+
+		return is_array( $ids ) ? array_map( 'intval', $ids ) : [];
 	}
 
 	/**

@@ -5,6 +5,7 @@ import { DEFAULT_TIME_UNIT, TIME_UNITS } from '../configs/time-constants';
 import {
 	type AnimationPresetPropValue,
 	type BooleanPropValue,
+	type CodeEffectProp,
 	type ConfigPropValue,
 	type ElementInteractions,
 	type ExcludedBreakpointsPropValue,
@@ -17,9 +18,13 @@ import {
 	type TimingConfigPropValue,
 } from '../types';
 import { formatSizeValue, parseSizeValue } from '../utils/size-transform-utils';
+import { getSelectedOption } from './code-effect-utils';
 import { type PlainCustomEffect, toCustomEffectPropValue } from './custom-effect-to-prop-value';
 import { getInteractionsConfig } from './get-interactions-config';
 import { generateTempInteractionId } from './temp-id-utils';
+
+export const CODE_EFFECT = 'code';
+export const EVENT_TRIGGER = 'event';
 
 export const createString = ( value: string ): StringPropValue => ( {
 	$$type: 'string',
@@ -116,6 +121,9 @@ export const createAnimationPreset = ( {
 	start,
 	end,
 	customEffects,
+	codeEffect,
+	firesEvent,
+	event,
 }: {
 	effect: string;
 	type: string;
@@ -130,6 +138,9 @@ export const createAnimationPreset = ( {
 	start?: SizeStringValue;
 	end?: SizeStringValue;
 	customEffects?: PropValue | PlainCustomEffect;
+	codeEffect?: PropValue;
+	firesEvent?: string;
+	event?: string;
 } ): AnimationPresetPropValue => {
 	const customEffectProp = toCustomEffectPropValue( customEffects );
 	return {
@@ -137,6 +148,9 @@ export const createAnimationPreset = ( {
 		value: {
 			effect: createString( effect ),
 			...( customEffectProp !== undefined && { custom_effect: customEffectProp } ),
+			...( effect === CODE_EFFECT && codeEffect !== undefined && { code_effect: codeEffect } ),
+			...( effect === CODE_EFFECT && !! firesEvent && { fires_event: createString( firesEvent ) } ),
+			...( !! event && { event: createString( event ) } ),
 			type: createString( type ),
 			direction: createString( direction ?? '' ),
 			timing_config: createTimingConfig( duration, delay ),
@@ -170,6 +184,7 @@ export const createInteractionItem = ( {
 	end,
 	excludedBreakpoints,
 	customEffects,
+	codeEffect,
 }: {
 	trigger?: string;
 	effect?: string;
@@ -187,6 +202,7 @@ export const createInteractionItem = ( {
 	end?: number;
 	excludedBreakpoints?: string[];
 	customEffects?: PropValue | PlainCustomEffect;
+	codeEffect?: PropValue;
 } ): InteractionItemPropValue => ( {
 	$$type: 'interaction-item',
 	value: {
@@ -206,6 +222,7 @@ export const createInteractionItem = ( {
 			start,
 			end,
 			customEffects,
+			codeEffect,
 		} ),
 		...( excludedBreakpoints &&
 			excludedBreakpoints.length > 0 && {
@@ -256,14 +273,22 @@ const capitalize = ( str: string ): string => {
 	return str.charAt( 0 ).toUpperCase() + str.slice( 1 );
 };
 
+export const extractCodeEffectName = ( codeEffect?: PropValue ): string | undefined => {
+	const effect = codeEffect as CodeEffectProp | undefined;
+
+	return effect?.value?.options?.value?.length ? getSelectedOption( effect )?.value?.name?.value : undefined;
+};
+
 export const buildDisplayLabel = ( item: InteractionItemValue ): string => {
 	const trigger = extractString( item.trigger );
 	const effect = extractString( item.animation.value.effect );
 	const type = extractString( item.animation.value.type );
 
 	const triggerLabel = TRIGGER_LABELS[ trigger ] || capitalize( trigger );
-	const effectLabel = capitalize( effect );
-	const typeLabel = 'custom' === effect ? '' : capitalize( type );
+	const codeEffectName =
+		CODE_EFFECT === effect ? extractCodeEffectName( item.animation.value.code_effect ) : undefined;
+	const effectLabel = codeEffectName ?? capitalize( effect );
+	const typeLabel = 'custom' === effect || CODE_EFFECT === effect ? '' : capitalize( type );
 
 	return `${ triggerLabel }: ${ effectLabel } ${ typeLabel }`;
 };

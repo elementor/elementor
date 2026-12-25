@@ -8,6 +8,8 @@
  * Author URI: https://elementor.com/?utm_source=wp-plugins&utm_campaign=author-uri&utm_medium=wp-dash
  * Requires PHP: 7.4
  * Requires at least: 6.8
+ * License: GPLv3
+ * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain: elementor
  *
  * @package Elementor
@@ -47,6 +49,14 @@ define( 'ELEMENTOR_ASSETS_URL', ELEMENTOR_URL . 'assets/' );
 
 if ( ! defined( 'ELEMENTOR_EDITOR_EVENTS_MIXPANEL_TOKEN' ) ) {
 	define( 'ELEMENTOR_EDITOR_EVENTS_MIXPANEL_TOKEN', '' );
+}
+
+if ( ! defined( 'ELEMENTOR_EDITOR_EVENTS_GA4_API_SECRET' ) ) {
+	define( 'ELEMENTOR_EDITOR_EVENTS_GA4_API_SECRET', '' );
+}
+
+if ( ! defined( 'ELEMENTOR_EDITOR_EVENTS_GA4_MEASUREMENT_ID' ) ) {
+	define( 'ELEMENTOR_EDITOR_EVENTS_GA4_MEASUREMENT_ID', '' );
 }
 
 if ( file_exists( ELEMENTOR_PATH . 'vendor/autoload_packages.php' ) ) {

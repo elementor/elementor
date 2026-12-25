@@ -30,6 +30,10 @@ class Test_Mcp_V4_Gate_Integration extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP requires the WordPress Abilities API (WordPress 6.9+).' );
+		}
+
 		global $wp_rest_server;
 
 		$wp_rest_server = new \WP_REST_Server();
@@ -151,6 +155,21 @@ class Test_Mcp_V4_Gate_Integration extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertStringContainsString( self::ATOMIC_EDITOR_DESCRIPTION_NOTICE, $description );
+	}
+
+	public function test_execute_guarded__normalizes_null_and_empty_object_input_for_parameterless_resource() {
+		// Arrange
+		$this->act_as_admin();
+		$ability = new Style_Best_Practices_Ability();
+
+		// Act
+		$from_object = $ability->execute_guarded( (object) [] );
+		$from_null = $ability->execute_guarded( null );
+
+		// Assert
+		$this->assertIsString( $from_object );
+		$this->assertNotEmpty( $from_object );
+		$this->assertSame( $from_object, $from_null );
 	}
 
 	private function resource_catalog_by_uri(): array {

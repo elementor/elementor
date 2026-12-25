@@ -1,0 +1,14 @@
+{
+	"elementor/core/icon-button": {
+		"parts": {
+			"root": { "type": "e-flexbox" },
+			"label": { "type": "e-paragraph" },
+			"icon_box": { "type": "e-flexbox" },
+			"icon": { "type": "e-svg" }
+		},
+		"presets": {
+			"icon_position": [ "left", "right" ]
+		},
+		"settings": {}
+	}
+}

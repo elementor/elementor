@@ -7,6 +7,8 @@ export {
 	bindSettingsReconcile,
 	type ChildDependenciesConfig,
 	type ChildDependencyRule,
+	type ChildrenStash,
+	createChildrenStash,
 	evaluateWhen,
 	reconcileInitialChildren,
 } from './children-dependencies';
@@ -19,6 +21,7 @@ export {
 	type UseElementChildrenOptions,
 } from './hooks/use-element-children';
 export { useElementEditorSettings } from './hooks/use-element-editor-settings';
+export { useElementStructureLocked } from './hooks/use-element-structure-locked';
 export { useParentElement } from './hooks/use-parent-element';
 export { useSelectedElement } from './hooks/use-selected-element';
 export { useSelectedElementSettings } from './hooks/use-selected-element-settings';
@@ -50,9 +53,29 @@ export { getElementTitle } from './sync/get-element-title';
 export { getElementSetting, getElementSettings } from './sync/get-element-setting';
 export { getElementStyles } from './sync/get-element-styles';
 export { getElementType } from './sync/get-element-type';
+export { isAtomicElement } from './sync/is-atomic-element';
+export {
+	getContainerPart,
+	getContainerWidgetMarker,
+	isContainerSlot,
+	WIDGET_MARKER_KEYS,
+} from './sync/get-element-widget-markers';
+export { ELEMENT_WIDGET_MARKER_CHANGE_EVENT, updateElementWidgetMarker } from './sync/update-element-widget-marker';
+export {
+	findStructureLockOwner,
+	isContainerStructureLocked,
+	isInsertionBlockedByStructureLock,
+	isInsideStructureLock,
+	STRUCTURE_LOCK_CHANGE_EVENT,
+	STRUCTURE_LOCKED_KEY,
+	type StructureLockChangeDetail,
+	updateElementStructureLocked,
+} from './sync/structure-lock';
+export { regenerateLocalStyleIds } from './sync/regenerate-local-style-ids';
 export { getAllDescendants } from './sync/get-all-descendants';
 export {
 	findChildRecursive,
+	findChildrenRecursive,
 	getElementChildren as getElementChildrenWithFallback,
 	type ModelResult,
 } from './sync/model-utils';

@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 
-import { activateAgentsReady, applyCheckFix, runSiteScan, undoCheckFix } from '../api';
+import { getScannerAttribution } from '../analytics/scanner-attribution';
+import { trackCheckSiteClicked } from '../analytics/track-agent-ready-event';
+import { activateAgentsReady, applyCheckFix, runSiteScan, saveAgentReadySettings, undoCheckFix } from '../api';
 import { getSaveErrorMessage } from '../hooks/get-save-error-message';
-import { canOpenAngie, openAngieWithPrompt } from './open-angie';
+import { openAngieWithPrompt } from './open-angie';
 import {
 	getInitialModuleEnabled,
 	getModuleUnavailableReason,
 	getToggleModuleKey,
+	hasAnyAgentModuleEnabled,
 	hasDirtyModuleChecks,
 	isAgentReadyModuleToggleDisabled,
 } from './scanner-check-settings';
@@ -75,7 +78,6 @@ export const useScannerFlow = ( {
 	initialScan = null,
 	initialRetryAt = null,
 	isActivated: initialIsActivated = false,
-	isAngieActive = false,
 	llmsConfig,
 	markdownConfig,
 	botAccessConfig,
@@ -95,6 +97,7 @@ export const useScannerFlow = ( {
 		[ moduleConfigs ],
 	);
 	const isMountedRef = useRef( true );
+	const isActivatedRef = useRef( initialIsActivated );
 	const initialModuleEnabledRef = useRef( getInitialModuleEnabled( {
 		llmsConfig,
 		markdownConfig,
@@ -118,9 +121,12 @@ export const useScannerFlow = ( {
 	const [ preferences, setPreferences ] = useState( {} );
 	const [ areChecksExpanded, setAreChecksExpanded ] = useState( false );
 	const [ actionError, setActionError ] = useState( '' );
-	const [ installCheck, setInstallCheck ] = useState( null );
 	const [ howToFixId, setHowToFixId ] = useState( null );
 	const [ savingCheckIds, setSavingCheckIds ] = useState( {} );
+	const [ isTurningAgentAccessOn, setIsTurningAgentAccessOn ] = useState( false );
+	const [ attribution ] = useState( getScannerAttribution );
+
+	const isAgentAccessOn = hasAnyAgentModuleEnabled( moduleEnabled );
 
 	useEffect( () => {
 		isMountedRef.current = true;
@@ -156,13 +162,20 @@ export const useScannerFlow = ( {
 
 	const retryAt = getLaterRetryAt( scan?.retryAt, cooldownRetryAt );
 
-	const startScan = useCallback( async () => {
-		if ( isRetryAhead( retryAt ) ) {
+	// `ignoreCooldown` is only for the first activation, which clears the server cooldown too.
+	const runScan = useCallback( async ( { ignoreCooldown = false } = {} ) => {
+		if ( ! ignoreCooldown && isRetryAhead( retryAt ) ) {
 			return;
 		}
 
+		if ( ignoreCooldown ) {
+			setCooldownRetryAt( null );
+		}
+
+		const currentScan = ignoreCooldown && scan ? { ...scan, retryAt: null } : scan;
+
 		setActionError( '' );
-		const isRescan = Boolean( scan );
+		const isRescan = Boolean( currentScan );
 
 		if ( isRescan ) {
 			setView( SCANNER_STATE_RESCANNING );
@@ -193,11 +206,11 @@ export const useScannerFlow = ( {
 
 			setCooldownRetryAt( throttledRetryAt );
 
-			if ( scan ) {
-				const hasFailedOutsideScan = OUTSIDE_SCAN_STATUS_FAILED === scan.outsideScan?.status;
+			if ( currentScan ) {
+				const hasFailedOutsideScan = OUTSIDE_SCAN_STATUS_FAILED === currentScan.outsideScan?.status;
 
-				setScan( { ...scan, retryAt: throttledRetryAt } );
-				setView( hasFailedOutsideScan ? SCANNER_STATE_ERROR_REPORT : getReportView( isActivated ) );
+				setScan( { ...currentScan, retryAt: throttledRetryAt } );
+				setView( hasFailedOutsideScan ? SCANNER_STATE_ERROR_REPORT : getReportView( isActivatedRef.current ) );
 				return;
 			}
 
@@ -206,7 +219,7 @@ export const useScannerFlow = ( {
 		}
 
 		if ( ! result || OUTSIDE_SCAN_STATUS_FAILED === result.outsideScan?.status ) {
-			setScan( result ?? withFailedOutsideScan( scan, scanError?.reason ?? null ) );
+			setScan( result ?? withFailedOutsideScan( currentScan, scanError?.reason ?? null ) );
 
 			if ( isRescan ) {
 				setView( SCANNER_STATE_ERROR_REPORT );
@@ -224,8 +237,26 @@ export const useScannerFlow = ( {
 		setDirtyModuleKeys( {} );
 		setOpenIds( {} );
 		setRingDurationMs( SCANNER_MOTION.ringArriveMs );
-		setView( getReportView( isActivated ) );
-	}, [ isActivated, playProgressStepsUntilScanGate, progressSteps.length, retryAt, showScanFailure, scan ] );
+		setView( getReportView( isActivatedRef.current ) );
+	}, [ playProgressStepsUntilScanGate, progressSteps.length, retryAt, showScanFailure, scan ] );
+
+	// Only button clicks go through here, so only they are tracked. `runScan` also runs without a click (after activation).
+	// The Check row Rescan isn't disabled during the cooldown, so the event is sent only when a scan really starts.
+	const startScan = useCallback( ( { targetName, targetLocation } ) => {
+		if ( isRetryAhead( retryAt ) ) {
+			return;
+		}
+
+		trackCheckSiteClicked( {
+			targetName,
+			targetLocation,
+			isRescan: Boolean( scan ),
+			source: attribution.source,
+			flowVariant: attribution.flowVariant,
+		} );
+
+		runScan();
+	}, [ attribution, retryAt, runScan, scan ] );
 
 	const activate = useCallback( async () => {
 		const previousView = view;
@@ -234,8 +265,11 @@ export const useScannerFlow = ( {
 		setRingDurationMs( SCANNER_MOTION.ringActivatingMs );
 		setView( SCANNER_STATE_ACTIVATING );
 
+		// The first-scan banner hands over to the rescan skeleton, so it skips the activation animation.
+		const activationMinMs = SCANNER_STATE_FIRST_CHECK === previousView ? 0 : SCANNER_MOTION.ringActivatingMs;
+
 		try {
-			await Promise.all( [ activateAgentsReady(), wait( SCANNER_MOTION.ringActivatingMs ) ] );
+			await Promise.all( [ activateAgentsReady(), wait( activationMinMs ) ] );
 		} catch ( error ) {
 			if ( isMountedRef.current ) {
 				setActionError( getSaveErrorMessage( error ) );
@@ -256,11 +290,78 @@ export const useScannerFlow = ( {
 		} );
 		moduleEnabledRef.current = nextModuleEnabled;
 		setModuleEnabled( nextModuleEnabled );
+		isActivatedRef.current = true;
 		setIsActivated( true );
 		setOpenIds( {} );
+
+		// Only the first-scan banner auto-rescans, so the user sees the score change right after the click.
+		if ( SCANNER_STATE_FIRST_CHECK === previousView ) {
+			runScan( { ignoreCooldown: true } );
+			return;
+		}
+
 		setRingDurationMs( SCANNER_MOTION.ringLandMs );
 		setView( SCANNER_STATE_FIXES );
-	}, [ isModuleToggleDisabled, moduleConfigs, view ] );
+	}, [ isModuleToggleDisabled, moduleConfigs, runScan, view ] );
+
+	const enableAllToggleableModules = useCallback( () => {
+		const nextModuleEnabled = { ...moduleEnabledRef.current };
+
+		Object.keys( nextModuleEnabled ).forEach( ( moduleKey ) => {
+			if ( ! isModuleToggleDisabled( moduleKey ) ) {
+				nextModuleEnabled[ moduleKey ] = true;
+			}
+		} );
+
+		return nextModuleEnabled;
+	}, [ isModuleToggleDisabled ] );
+
+	const buildEnableAllModulesPatch = useCallback( () => {
+		const patch = {};
+
+		Object.keys( moduleEnabledRef.current ).forEach( ( moduleKey ) => {
+			if ( ! isModuleToggleDisabled( moduleKey ) ) {
+				patch[ moduleKey ] = { enabled: true };
+			}
+		} );
+
+		return patch;
+	}, [ isModuleToggleDisabled ] );
+
+	const turnAgentAccessBackOn = useCallback( async () => {
+		if ( ! isActivated ) {
+			await activate();
+			return;
+		}
+
+		setActionError( '' );
+		setIsTurningAgentAccessOn( true );
+
+		const patch = buildEnableAllModulesPatch();
+
+		try {
+			await saveAgentReadySettings( patch );
+		} catch ( error ) {
+			if ( isMountedRef.current ) {
+				setActionError( getSaveErrorMessage( error ) );
+			}
+			return;
+		} finally {
+			if ( isMountedRef.current ) {
+				setIsTurningAgentAccessOn( false );
+			}
+		}
+
+		if ( ! isMountedRef.current ) {
+			return;
+		}
+
+		const nextModuleEnabled = enableAllToggleableModules();
+
+		moduleEnabledRef.current = nextModuleEnabled;
+		setModuleEnabled( nextModuleEnabled );
+		setOpenIds( {} );
+	}, [ activate, buildEnableAllModulesPatch, enableAllToggleableModules, isActivated ] );
 
 	const toggleRow = useCallback( ( checkId ) => {
 		setOpenIds( ( current ) => ( current[ checkId ] ? withoutKey( current, checkId ) : { ...current, [ checkId ]: true } ) );
@@ -289,38 +390,22 @@ export const useScannerFlow = ( {
 			} );
 	}, [] );
 
-	const undoFix = useCallback( ( check ) => {
-		const previousPayload = resolvedIds[ check.id ];
-
-		setActionError( '' );
-		setResolvedIds( ( current ) => withoutKey( current, check.id ) );
-		setSavingCheckIds( ( current ) => ( { ...current, [ check.id ]: true } ) );
-
-		undoCheckFix( check.id )
-			.catch( ( error ) => {
-				if ( isMountedRef.current ) {
-					setResolvedIds( ( current ) => ( { ...current, [ check.id ]: previousPayload } ) );
-					setActionError( getSaveErrorMessage( error ) );
-				}
-			} )
-			.finally( () => {
-				if ( isMountedRef.current ) {
-					setSavingCheckIds( ( current ) => withoutKey( current, check.id ) );
-				}
-			} );
-	}, [ resolvedIds ] );
-
 	const fixWithAngie = useCallback( ( check ) => {
-		if ( canOpenAngie( isAngieActive ) ) {
-			openAngieWithPrompt( check.fixPrompt );
+		const openWithPrompt = () => openAngieWithPrompt( check.fixPrompt ).catch( ( error ) => {
+			// eslint-disable-next-line no-console
+			console.error( 'Opening AI failed:', error );
+		} );
+
+		const showSetupSidebar = window.elementorAdminAngieSetup?.maybeShowSetupSidebar;
+
+		if ( showSetupSidebar?.( openWithPrompt ) ) {
 			return;
 		}
 
-		setInstallCheck( check );
-	}, [ isAngieActive ] );
+		openWithPrompt();
+	}, [] );
 
 	const openHowToFix = useCallback( ( check ) => {
-		setInstallCheck( null );
 		setHowToFixId( check.id );
 	}, [] );
 
@@ -330,10 +415,6 @@ export const useScannerFlow = ( {
 
 	const showHowToFix = useCallback( ( checkId ) => {
 		setHowToFixId( checkId );
-	}, [] );
-
-	const closeInstallDialog = useCallback( () => {
-		setInstallCheck( null );
 	}, [] );
 
 	const setModuleFlag = useCallback( ( moduleKey, isEnabled ) => {
@@ -379,6 +460,34 @@ export const useScannerFlow = ( {
 			} );
 	}, [ setModuleFlag ] );
 
+	const undoFix = useCallback( ( check ) => {
+		const moduleKey = getToggleModuleKey( check.id );
+
+		if ( moduleKey ) {
+			setCheckEnabled( check, false );
+			return;
+		}
+
+		const previousPayload = resolvedIds[ check.id ];
+
+		setActionError( '' );
+		setResolvedIds( ( current ) => withoutKey( current, check.id ) );
+		setSavingCheckIds( ( current ) => ( { ...current, [ check.id ]: true } ) );
+
+		undoCheckFix( check.id )
+			.catch( ( error ) => {
+				if ( isMountedRef.current ) {
+					setResolvedIds( ( current ) => ( { ...current, [ check.id ]: previousPayload } ) );
+					setActionError( getSaveErrorMessage( error ) );
+				}
+			} )
+			.finally( () => {
+				if ( isMountedRef.current ) {
+					setSavingCheckIds( ( current ) => withoutKey( current, check.id ) );
+				}
+			} );
+	}, [ resolvedIds, setCheckEnabled ] );
+
 	const setPreference = useCallback( ( checkId, value ) => {
 		setPreferences( ( current ) => ( { ...current, [ checkId ]: value } ) );
 	}, [] );
@@ -422,6 +531,8 @@ export const useScannerFlow = ( {
 		completedStepsCount,
 		scan,
 		isActivated,
+		isAgentAccessOn,
+		isTurningAgentAccessOn,
 		visibleChecks,
 		ringScore: getBaseScore( scan ),
 		ringDurationMs,
@@ -429,24 +540,24 @@ export const useScannerFlow = ( {
 		resolvedIds,
 		moduleEnabled,
 		isModuleToggleDisabled: isCheckToggleDisabled,
+		isModuleUnavailable: isModuleToggleDisabled,
 		getToggleDisabledReason,
 		savingModuleKeys,
 		openIds,
 		preferences,
 		areChecksExpanded,
 		actionError,
-		installCheck,
 		howToFixId,
 		savingCheckIds,
 		retryAt,
 		startScan,
 		activate,
+		turnAgentAccessBackOn,
 		toggleRow,
 		openRow,
 		openHowToFix,
 		closeHowToFix,
 		showHowToFix,
-		closeInstallDialog,
 		fixWithAngie,
 		undoFix,
 		setCheckEnabled,

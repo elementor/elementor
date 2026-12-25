@@ -15,6 +15,11 @@ export const FIX_WITH_PREFERENCE = 'preference';
 export const FIX_WITH_LINK = 'link';
 export const FIX_WITH_SEO = 'seo';
 export const FIX_WITH_MANUAL = 'manual';
+export const FIX_WITH_INFO = 'info';
+
+export const isInformationalCheck = ( check ) => FIX_WITH_INFO === check?.fixWith;
+
+export const isPromptBasedFix = ( check ) => FIX_WITH_ANGIE === check?.fixWith && Boolean( check?.fixPrompt );
 
 export const FIX_BY_SEO_PLUGIN = 'seo plugin';
 export const FIX_BY_ANGIE = 'angie';
@@ -58,10 +63,18 @@ export const getCheckPriorityLabel = ( { tier, priority } ) => {
 export const CHECK_STATUS_PASS = 'pass';
 export const CHECK_STATUS_FAIL = 'fail';
 export const CHECK_STATUS_PARTIAL = 'partial';
+export const CHECK_STATUS_NOT_APPLICABLE = 'na';
+export const CHECK_STATUS_NEUTRAL = 'neutral';
+export const CHECK_STATUS_PENDING = 'pending';
 
 export const FAILING_CHECK_STATUSES = [ CHECK_STATUS_FAIL, CHECK_STATUS_PARTIAL ];
+export const RESULTLESS_CHECK_STATUSES = [ CHECK_STATUS_NOT_APPLICABLE, CHECK_STATUS_NEUTRAL, CHECK_STATUS_PENDING ];
 
 const normalizeCheckStatus = ( status ) => ( 'string' === typeof status ? status.toLowerCase() : '' );
+
+export const normalizeCheckId = ( checkId ) => ( 'string' === typeof checkId ? checkId.trim().toLowerCase() : '' );
+
+export const isNeutralCheck = ( check ) => CHECK_STATUS_NEUTRAL === normalizeCheckStatus( check?.status );
 
 export const getCheckStatusDotColor = ( status ) => {
 	const normalized = normalizeCheckStatus( status );
@@ -72,6 +85,10 @@ export const getCheckStatusDotColor = ( status ) => {
 
 	if ( CHECK_STATUS_PASS === normalized ) {
 		return 'success.light';
+	}
+
+	if ( CHECK_STATUS_NEUTRAL === normalized ) {
+		return 'text.disabled';
 	}
 
 	return 'error.light';
@@ -92,6 +109,10 @@ export const getCheckStatusLabel = ( status ) => {
 		return __( 'Fail', 'elementor' );
 	}
 
+	if ( CHECK_STATUS_NEUTRAL === normalized ) {
+		return __( 'Info', 'elementor' );
+	}
+
 	return '';
 };
 
@@ -99,6 +120,7 @@ export const OUTSIDE_SCAN_STATUS_OK = 'ok';
 export const OUTSIDE_SCAN_STATUS_FAILED = 'failed';
 
 export const SCAN_FAILURE_REASON_BLOCKED = 'blocked';
+export const SCAN_FAILURE_REASON_LOCAL = 'local';
 
 export const HTTP_TOO_MANY_REQUESTS = 429;
 
@@ -129,7 +151,6 @@ export const getStageQuestions = () => ( {
 } );
 
 export const SCANNER_COLORS = {
-	page: '#fcfcfc',
 	paper: '#fff',
 	tableHeader: '#f3f4f7',
 	ringTrack: '#edeef2',
@@ -173,9 +194,6 @@ export const DOT_FIELD = {
 export const SCORE_TIER_LOW = 'low';
 export const SCORE_TIER_MID = 'mid';
 export const SCORE_TIER_HIGH = 'high';
-export const SCORE_TIER_LOW_MAX = 30;
-export const SCORE_TIER_HIGH_MIN = 80;
-
 const SCORE_RING_GRADIENT_VECTOR = { x1: -28, y1: -35.5, x2: 95.5, y2: 56 };
 
 export const SCORE_RING_GRADIENTS = {
@@ -184,13 +202,24 @@ export const SCORE_RING_GRADIENTS = {
 	[ SCORE_TIER_HIGH ]: { from: '#0A875A', to: '#10B981', ...SCORE_RING_GRADIENT_VECTOR },
 };
 
+export const getStageHealthLabels = () => ( {
+	[ SCORE_TIER_LOW ]: __( 'Needs work', 'elementor' ),
+	[ SCORE_TIER_MID ]: __( 'Getting there', 'elementor' ),
+	[ SCORE_TIER_HIGH ]: __( 'Strong', 'elementor' ),
+} );
+
+export const STAGE_HEALTH_COLORS = {
+	[ SCORE_TIER_LOW ]: { fill: 'error.light', text: 'error.main' },
+	[ SCORE_TIER_MID ]: { fill: 'warning.light', text: 'warning.main' },
+	[ SCORE_TIER_HIGH ]: { fill: 'success.light', text: 'success.main' },
+};
+
+export const STAGE_COMING_SOON_FILL = 'action.disabled';
+
 export const SCANNER_LAYOUT = {
 	pageGap: 32,
 	summaryBlockBottomSpace: 48,
 	progressCardWidth: 450,
-	progressBarWidth: 198,
-	progressBarHeight: 4,
-	progressBarRadius: '50px',
 	progressTrackWash: 0.6,
 	wrapInlinePadding: 32,
 	wrapBlockStart: 24,
@@ -202,6 +231,7 @@ export const SCANNER_LAYOUT = {
 	actionColumnWidth: 200,
 	statusIconSlot: 20,
 	completedIconSize: 24,
+	completedActionHeight: 28,
 	chevronSize: 24,
 	countBadgeSize: 24,
 	drawerRadius: '12px',
@@ -224,6 +254,9 @@ export const SCANNER_LAYOUT = {
 	ringSize: 100,
 	ringStroke: 10,
 	cardRadius: '12px',
+	floatingBarWidth: 500,
+	floatingBarHeight: 52,
+	floatingBarBottomOffset: 24,
 	featureCardRadius: '16px',
 };
 
@@ -235,7 +268,6 @@ export const SCANNER_MOTION = {
 	chevronMs: 220,
 	completedCheckMs: 320,
 	rowAppearMs: 260,
-	progressBarMs: 450,
 	dotShimmerMs: 12000,
 	errorProgressPauseMs: 1500,
 	rescanMinMs: 800,
@@ -264,7 +296,7 @@ export const VISUALLY_HIDDEN_SX = {
 	whiteSpace: 'nowrap',
 };
 
-export const SCAN_SOURCE_URL = 'https://ora.ai/docs';
+export const SCAN_SOURCE_URL = 'https://ora.ai/';
 
 export const sectionHeadingSx = {
 	fontSize: '15px',

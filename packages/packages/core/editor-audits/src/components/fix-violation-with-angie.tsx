@@ -4,35 +4,35 @@ import { AngieIcon } from '@elementor/icons';
 import { Button, IconButton, Tooltip } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { ANGIE_FIX_ENTRY_POINT, CREATE_WIDGET_EVENT } from '../constants';
+import { type AuditMeta } from '../types';
+import { trackFindingClicked } from '../utils/tracking';
 
 type Props = {
+	audit: AuditMeta;
 	prompt: string;
 	panelZIndex: number;
 	variant?: 'icon' | 'button';
 };
 
-export default function FixViolationWithAngie( { prompt, panelZIndex, variant = 'icon' }: Props ) {
-	const label = __( 'Fix with Angie', 'elementor' );
+export default function FixViolationWithAngie( { audit, prompt, panelZIndex, variant = 'icon' }: Props ) {
+	if ( ! isAngieAvailable() ) {
+		return null;
+	}
+
+	const label = __( 'Fix with AI', 'elementor' );
 	const href = `#angie-prompt=${ encodeURIComponent( prompt ) }`;
 
 	const handleClick = ( event: React.MouseEvent< HTMLAnchorElement > ) => {
 		event.stopPropagation();
 		event.preventDefault();
 
-		if ( isAngieAvailable() ) {
-			sendPromptToAngie( prompt );
-			return;
-		}
-
-		window.dispatchEvent(
-			new CustomEvent( CREATE_WIDGET_EVENT, {
-				detail: {
-					entry_point: ANGIE_FIX_ENTRY_POINT,
-					prompt,
-				},
-			} )
-		);
+		sendPromptToAngie( prompt );
+		trackFindingClicked( {
+			audit,
+			locationL2: 'issues',
+			actionType: 'fix_with_angie',
+			interactionResult: 'angie_prompt_sent',
+		} );
 	};
 
 	if ( variant === 'button' ) {

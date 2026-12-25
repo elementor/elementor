@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { IMPORT_STATUS } from '../context/import-context';
 import { ImportExportError } from '../../shared/error/import-export-error';
+import { resolveComponentsCustomization } from '../../shared/utils';
 
 async function request( {
 	data,
@@ -59,8 +60,15 @@ export function useImportKit( { data, includes, customization, isProcessing, dis
 				} );
 
 				const runnerKey = 'elementor-content' === runner ? 'content' : runner;
+				const pluginsSkipped = result.data.imported_data?.plugins_skipped || result.data.plugins_skipped;
 
-				dispatch( { type: 'SET_RUNNERS_STATE', payload: { [ runnerKey ]: result.data.imported_data?.[ runnerKey ] || result.data[ runnerKey ] } } );
+				dispatch( {
+					type: 'SET_RUNNERS_STATE',
+					payload: {
+						[ runnerKey ]: result.data.imported_data?.[ runnerKey ] || result.data[ runnerKey ],
+						...( pluginsSkipped && { pluginsSkipped } ),
+					},
+				} );
 			} catch ( e ) {
 				stopIterations = e;
 				setError( e );
@@ -92,7 +100,10 @@ export function useImportKit( { data, includes, customization, isProcessing, dis
 				referrer: data.kitUploadParams?.referrer,
 				session: data?.uploadedData?.session,
 				include: includes,
-				customization,
+				customization: {
+					...customization,
+					components: resolveComponentsCustomization( { customization, includes, data, isImport: true } ),
+				},
 			};
 
 			const result = await request( {

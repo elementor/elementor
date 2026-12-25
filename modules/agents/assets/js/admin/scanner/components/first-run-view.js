@@ -5,11 +5,14 @@ import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { TARGET_LOCATION_HERO, TARGET_NAME_CHECK_MY_SITE } from '../../analytics/agent-ready-events';
 import { SCANNER_COLORS, SCANNER_LAYOUT } from '../scanner-constants';
 import { getMockScanResult } from '../scanner-mock-data';
 import { getBaseScore, getVisibleChecks } from '../scanner-score';
+import { BetaChip } from '../../components/beta-chip';
 import { AgentReadyStarIcon } from './agent-ready-star-icon';
 import { FixesSection } from './fixes-section';
+import { FloatingCheckBar } from './floating-check-bar';
 import { PassingTable } from './passing-table';
 import { ScoreRow, ScoreSummaryBlock, useNextScanLabel } from './score-summary-block';
 import { StageBars } from './stage-bars';
@@ -81,7 +84,7 @@ FeatureCard.propTypes = {
 	body: PropTypes.string.isRequired,
 };
 
-const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain } ) => {
+const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, isStore } ) => {
 	const scan = getMockScanResult();
 	const score = getBaseScore( scan );
 
@@ -106,20 +109,21 @@ const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain } ) =>
 						score={ score }
 						ringDurationMs={ PREVIEW_RING_DURATION_MS }
 						isActivated
+						isAgentAccessOn
 						siteDomain={ siteDomain }
 						ranAt={ scan.ranAt }
 						agentAccessUrl={ agentAccessUrl }
 						onRescan={ noop }
+						onTurnBackOn={ noop }
 					/>
 				</ScoreSummaryBlock>
-				<StageBars stages={ scan.stages } />
+				<StageBars stages={ scan.stages } isStore={ isStore } />
 				<FixesSection
 					checks={ getVisibleChecks( scan ) }
 					flow={ PREVIEW_FLOW }
 					agentAccessUrl={ agentAccessUrl }
 					seoPluginSearchUrl={ seoPluginSearchUrl }
 					isActivated
-					score={ score }
 				/>
 				<PassingTable checks={ scan.passingChecks } />
 			</Stack>
@@ -131,9 +135,10 @@ ScannerPreview.propTypes = {
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
 	siteDomain: PropTypes.string.isRequired,
+	isStore: PropTypes.bool,
 };
 
-export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, onStart, retryAt = null } ) => {
+export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, onStart, retryAt = null, isStore = false } ) => {
 	const nextScanLabel = useNextScanLabel( retryAt );
 	const isCoolingDown = '' !== nextScanLabel;
 
@@ -141,6 +146,7 @@ export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, 
 		<Stack alignItems="center" width="100%">
 			<Stack alignItems="center" spacing={ HERO_SECTION_GAP } textAlign="center" width="100%">
 				<Stack alignItems="center" spacing={ 1 }>
+					<BetaChip />
 					<Typography variant="h4" component="h2" color="text.primary">
 						{ __( 'Is your site ready for agents?', 'elementor' ) }
 					</Typography>
@@ -150,9 +156,8 @@ export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, 
 				</Stack>
 				<Button
 					variant="contained"
-					color="primary"
 					size="large"
-					onClick={ onStart }
+					onClick={ () => onStart( { targetName: TARGET_NAME_CHECK_MY_SITE, targetLocation: TARGET_LOCATION_HERO } ) }
 					disabled={ isCoolingDown }
 				>
 					{ isCoolingDown ? nextScanLabel : __( 'Check my site', 'elementor' ) }
@@ -163,7 +168,8 @@ export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, 
 					) ) }
 				</Stack>
 			</Stack>
-			<ScannerPreview agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } siteDomain={ siteDomain } />
+			<ScannerPreview agentAccessUrl={ agentAccessUrl } seoPluginSearchUrl={ seoPluginSearchUrl } siteDomain={ siteDomain } isStore={ isStore } />
+			<FloatingCheckBar retryAt={ retryAt } onCheck={ onStart } />
 		</Stack>
 	);
 };
@@ -174,4 +180,5 @@ FirstRunView.propTypes = {
 	siteDomain: PropTypes.string.isRequired,
 	onStart: PropTypes.func.isRequired,
 	retryAt: PropTypes.string,
+	isStore: PropTypes.bool,
 };

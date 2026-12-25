@@ -17,6 +17,15 @@ else
 	echo "Warning: MIXPANEL_TOKEN not found."
 fi
 
+# Inject GA4 Measurement Protocol API secret
+if [[ -n "$GA4_API_SECRET" ]]; then
+	echo "Injecting GA4 API secret."
+	sed -i "s/define( 'ELEMENTOR_EDITOR_EVENTS_GA4_API_SECRET', '' );/define( 'ELEMENTOR_EDITOR_EVENTS_GA4_API_SECRET', '${GA4_API_SECRET}' );/g" elementor.php
+	echo "GA4 API secret injected successfully."
+else
+	echo "Warning: GA4_API_SECRET not found."
+fi
+
 npm run build
 mv build elementor
 

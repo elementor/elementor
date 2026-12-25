@@ -30,10 +30,14 @@ Use Node from [.nvmrc](.nvmrc). From **this repo root**:
 
 ### 1. Install dependencies
 
+Node packages, then a full Composer install so PHP dev tools are present:
+
 ```bash
-npm run install
-# = npm ci --ignore-scripts --no-audit && composer install
+npm ci --ignore-scripts --no-audit
+composer install
 ```
+
+`npm run install` is those two commands (`npm ci --ignore-scripts --no-audit && composer install`). Use it on a fresh checkout when you want both. It is not how you put PHP dev packages back after a production Composer install. Composer has no `install` script, so `composer run install` is not a setup step.
 
 ### 2. Build once (dev assets)
 
@@ -55,7 +59,17 @@ npm run build
 npm run watch
 ```
 
-Note: `start` / `watch` run `composer:no-dev` and strip PHPUnit. Before PHPUnit, restore with `composer install` or `npm run install`.
+### Composer: production tree vs tests
+
+`npm run start`, `npm run watch`, and `npm run composer:no-dev` finish with `composer install --no-dev`. That removes PHPUnit, PHPCS, and php-scoper from `vendor/` on purpose, so the Composer tree matches what ships.
+
+Anything that needs those packages needs the full install. After a clone, and again after `start`, `watch`, or `composer:no-dev`:
+
+```bash
+composer install
+```
+
+Check that `vendor/bin/phpunit` exists before PHP tests. Do not restore dev packages with `npm run install`, `npm run start`, or `npm run watch`. `start` and `watch` remove them again.
 
 ### 4. Run WordPress (pick one)
 
@@ -79,6 +93,8 @@ npm run test:qunit    # QUnit via karma
 ```
 
 ### 6. PHPUnit
+
+Requires a full `composer install` (`vendor/bin/phpunit`). If that binary is missing, run `composer install` first. See [Composer: production tree vs tests](#composer-production-tree-vs-tests).
 
 Fast, no WordPress/MySQL (only for pure PHP subjects):
 
@@ -112,7 +128,8 @@ Details live in Pro [AGENTS.md](../elementor-pro/AGENTS.md).
 
 | Goal | Script |
 |------|--------|
-| Deps | `npm run install` |
+| Deps (npm + full Composer) | `npm run install` |
+| PHP dev packages (PHPUnit, PHPCS, php-scoper) | `composer install` |
 | CI deps | `npm run install:ci` then `npm run composer:no-dev` |
 | Dev one-shot build | `npm run start` |
 | Production build (`./build`) | `npm run build` |
@@ -122,6 +139,7 @@ Details live in Pro [AGENTS.md](../elementor-pro/AGENTS.md).
 | QUnit | `npm run test:qunit` |
 | Playground | `npm run wp-playground` |
 | Watch + playground + Playwright UI | `npm run full-e2e-local` |
+| DDEV per-worktree site | `npm run env:ddev` (install once: `env:ddev:install:mac` / `env:ddev:install:linux`); assets watch without host PHP: `npm run watch:assets` |
 | Playwright Docker setup | `SKIP_CONFIRMATION=true npm run env:setup` |
 | Playwright run | `npm run test:playwright` |
 | PHPUnit (CI-like) | `composer run test` |
@@ -135,6 +153,28 @@ Details live in Pro [AGENTS.md](../elementor-pro/AGENTS.md).
 | **WP Playground** (`npm run wp-playground`) | No Docker; WordPress in WASM; quick editor checks | http://127.0.0.1:9400 |
 | **wp-lite-env** (`env:setup`) | Docker parity with Playwright CI (`.github/workflows/playwright.yml`) | :8888 and :8889 |
 | **wp-env** (`npm run wp-env`, [.wp-env.json](.wp-env.json)) | Alternative Docker `@wordpress/env` | after `wp-env start` |
+| **DDEV** (`npm run env:ddev`, [.ddev/](.ddev/config.yaml)) | Persistent per-worktree site with MySQL; Core + Pro mounted live; no admin rights | `http://<worktree-dir>.ddev.site:<port>` (printed) |
+
+### DDEV per-worktree site
+
+Each worktree (Orca or `git worktree`) gets its own DDEV project, named after its folder, with its own database and URL. Requires a running Docker provider (Docker Desktop, OrbStack, or Colima).
+
+```bash
+npm run env:ddev:install:mac    # once per machine: brew install ddev/ddev/ddev
+npm run env:ddev:install:linux  # once per machine (Linux / Cursor Cloud): official DDEV install script
+npm run start                   # Core must be built (or keep `npm run watch` running)
+npm run env:ddev                # start + install WordPress on first run; prints the wp-admin URL (admin / password)
+npm run env:ddev:destroy        # delete containers, database and the generated .ddev-wp/
+```
+
+- The worktree is mounted live as the `elementor` plugin; `.ddev-wp/` holds WordPress and is gitignored.
+- Pro is mounted only from a **built** checkout (`elementor-pro.php` plus `assets/js`). Set `ELEMENTOR_PRO_PATH` to that directory if auto-discovery misses it. Discovery order: `ELEMENTOR_PRO_PATH`, Orca `elementor-pro` on the same branch, any built Orca Pro worktree, then `../elementor-pro`.
+- Every `npm run env:ddev` run reapplies the debug constants; the theme and the permalink structure are only set when the theme is missing or inactive and the structure is still the default (safe to rerun after a partial first install).
+- `WP_DEBUG`, `SCRIPT_DEBUG` and `ELEMENTOR_SHOW_HIDDEN_EXPERIMENTS` are on; errors go to `.ddev-wp/wp-content/debug.log`, not the page.
+- Hosts without PHP: run `npm run start` once where PHP is available, or build assets another way; for ongoing edits use `npm run watch:assets` (skips `composer:no-dev`). Run `ddev composer install` inside DDEV when PHP dependencies are needed in the container.
+- PHPUnit in DDEV: `ddev composer install` (dev deps), then once per worktree `ddev exec "WP_TESTS_DIR=/var/www/html/tmp/wordpress-tests-lib WP_CORE_DIR=/var/www/html/tmp/wordpress/ bash bin/install-wp-tests.sh wordpress_test root root db latest"` (needs `subversion` in the web image — see `.ddev/config.yaml`), then `ddev exec vendor/bin/phpunit --filter '<Class>'`.
+- WP-CLI: `ddev wp <command>`. Stop without deleting: `ddev stop`.
+- If PHP in the container reports parse errors for files that are valid on the host, restart to refresh Docker file sharing: `ddev restart`.
 
 Playground uses [tests/playwright/blueprints/local.json](tests/playwright/blueprints/local.json), so PHP/WordPress versions may differ from [tests/playwright/.playwright-wp-lite-env.json](tests/playwright/.playwright-wp-lite-env.json). For CI-style mounted build output use `npm run wp-playground:ci` (expects `./build`).
 
@@ -202,8 +242,8 @@ Same commands as local. Extra context for this VM only:
 
 | Layer | What |
 |-------|------|
-| **Snapshot** | Node (`.nvmrc` via nvm), PHP 8.3 + mysqli, Composer, svn, Docker; both repos already ran `npm run install` + `npm run start`; MySQL `wp-mysql` + Core `tmp/` from `bin/install-wp-tests.sh` |
-| **Update script (every session)** | `npm run install` in Core and Pro only. No builds, no service starts |
+| **Snapshot** | Node (`.nvmrc` via nvm), PHP 8.3 + mysqli, Composer, svn, Docker; both repos already ran `npm run install` + `npm run start`, so `vendor/` may have no dev packages; MySQL `wp-mysql` + Core `tmp/` from `bin/install-wp-tests.sh` |
+| **Update script (every session)** | `npm run install` in Core and Pro only. No builds, no service starts. Before PHPUnit or PHPCS, run `composer install` and confirm `vendor/bin/phpunit` exists |
 
 - `/exec-daemon/node` may shadow nvm — confirm `which node` matches `.nvmrc`.
 - Prefer shell cwd `/agent` (wp-playground chroots under `/tmp/node-playground-cli-site-*` break `/bin/bash`).

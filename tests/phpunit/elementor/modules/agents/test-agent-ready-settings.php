@@ -231,6 +231,88 @@ class Test_Agent_Ready_Settings extends Elementor_Test_Base {
 		$this->assertSame( [ 'page' ], $this->settings->get_llms_post_types() );
 	}
 
+	public function test_rest_update__keeps_only_existing_excluded_posts_per_module() {
+		// Arrange
+		$page_id    = $this->factory()->post->create( [ 'post_type' => 'page', 'post_status' => 'publish' ] );
+		$post_id    = $this->factory()->post->create( [ 'post_type' => 'post', 'post_status' => 'publish' ] );
+		$trashed_id = $this->factory()->post->create( [ 'post_type' => 'post', 'post_status' => 'trash' ] );
+		$missing_id = $post_id + 1000;
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [
+				'excluded_post_ids' => [ $page_id, (string) $page_id, $trashed_id, $missing_id, 'not-an-id' ],
+			],
+			Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT => [
+				'excluded_post_ids' => [ $post_id ],
+			],
+		] );
+
+		// Assert
+		$this->assertSame( [ $page_id ], $this->settings->get_llms_excluded_post_ids() );
+		$this->assertSame( [ $post_id ], $this->settings->get_markdown_excluded_post_ids() );
+		$this->assertTrue( $this->settings->is_post_excluded( Agent_Ready_Settings::MODULE_LLMS_TXT, $page_id ) );
+		$this->assertFalse( $this->settings->is_post_excluded( Agent_Ready_Settings::MODULE_LLMS_TXT, $post_id ) );
+	}
+
+	public function test_rest_update__keeps_excluded_posts_when_only_post_types_are_saved() {
+		// Arrange
+		$page_id = $this->factory()->post->create( [ 'post_type' => 'page', 'post_status' => 'publish' ] );
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [ 'excluded_post_ids' => [ $page_id ] ],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [ 'post_types' => [ 'page' ] ],
+		] );
+
+		// Assert
+		$this->assertSame( [ $page_id ], $this->settings->get_llms_excluded_post_ids() );
+	}
+
+	public function test_get_generated_llms_txt__leaves_out_excluded_posts() {
+		// Arrange
+		$this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Kept Page Title',
+		] );
+		$excluded_id = $this->factory()->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Excluded Page Title',
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [ 'excluded_post_ids' => [ $excluded_id ] ],
+		] );
+		$output = $this->module->get_generated_llms_txt();
+
+		// Assert
+		$this->assertStringContainsString( 'Kept Page Title', $output );
+		$this->assertStringNotContainsString( 'Excluded Page Title', $output );
+	}
+
+	public function test_get_generated_llms_full_txt__leaves_out_excluded_posts() {
+		// Arrange
+		$excluded_id = $this->factory()->post->create( [
+			'post_type'   => 'post',
+			'post_status' => 'publish',
+			'post_title'  => 'Excluded Full Post Title',
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [ 'excluded_post_ids' => [ $excluded_id ] ],
+		] );
+		$output = $this->module->get_generated_llms_full_txt();
+
+		// Assert
+		$this->assertStringNotContainsString( 'Excluded Full Post Title', $output );
+	}
+
 	public function test_rest_update__invalidates_llms_cache() {
 		// Arrange
 		$fired = false;
@@ -337,10 +419,68 @@ class Test_Agent_Ready_Settings extends Elementor_Test_Base {
 		// Assert
 		$this->assertFalse( $this->settings->is_agent_discovery_enabled() );
 		$this->assertSame(
-			[ 'enabled' => false ],
+			[
+				'enabled'       => false,
+				'poppy_enabled' => false,
+			],
 			$this->settings->get_module_settings( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY )
 		);
 		$this->assertTrue( $this->settings->is_llms_enabled() );
+	}
+
+	public function test_is_poppy_enabled__false_after_activation() {
+		// Act & Assert
+		$this->assertTrue( $this->settings->is_agent_discovery_enabled() );
+		$this->assertFalse( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_is_poppy_enabled__false_for_a_stored_option_without_the_poppy_key() {
+		// Arrange
+		update_option( Agent_Ready_Settings::OPTION, [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true ],
+		] );
+
+		// Act & Assert
+		$this->assertFalse( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_rest_update__turns_poppy_on_and_keeps_agent_discovery() {
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => true ],
+		] );
+
+		// Assert
+		$this->assertTrue( $this->settings->is_poppy_enabled() );
+		$this->assertTrue( $this->settings->is_agent_discovery_enabled() );
+	}
+
+	public function test_rest_update__keeps_poppy_when_only_the_discovery_toggle_is_saved() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'poppy_enabled' => true ],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [ 'enabled' => true ],
+		] );
+
+		// Assert
+		$this->assertTrue( $this->settings->is_poppy_enabled() );
+	}
+
+	public function test_is_poppy_enabled__false_while_agent_discovery_is_off() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY => [
+				'enabled'       => false,
+				'poppy_enabled' => true,
+			],
+		] );
+
+		// Act & Assert
+		$this->assertFalse( $this->settings->is_poppy_enabled() );
 	}
 
 	public function test_is_browser_tools_enabled__true_after_activation() {
@@ -382,6 +522,43 @@ class Test_Agent_Ready_Settings extends Elementor_Test_Base {
 
 		$this->assertStringStartsWith( "Open daily\n", $saved );
 		$this->assertSame( Agent_Ready_Settings::MAX_BUSINESS_DETAILS_LENGTH, mb_strlen( $saved ) );
+	}
+
+	public function test_get_llms_custom_text__defaults_to_empty() {
+		// Act & Assert
+		$this->assertSame( '', $this->settings->get_llms_custom_text() );
+	}
+
+	public function test_rest_update__sanitizes_and_limits_llms_custom_text() {
+		// Arrange
+		$custom_text = "<b>Hello</b> agents\n" . str_repeat( 'a', Agent_Ready_Settings::MAX_LLMS_CUSTOM_TEXT_LENGTH );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [ 'custom_text' => $custom_text ],
+		] );
+
+		// Assert
+		$saved = $this->settings->get_llms_custom_text();
+
+		$this->assertStringStartsWith( "Hello agents\n", $saved );
+		$this->assertSame( Agent_Ready_Settings::MAX_LLMS_CUSTOM_TEXT_LENGTH, mb_strlen( $saved ) );
+	}
+
+	public function test_rest_update__keeps_llms_custom_text_when_only_the_toggle_is_saved() {
+		// Arrange
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [ 'custom_text' => 'Hello agents' ],
+		] );
+
+		// Act
+		$this->put_settings( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT => [ 'enabled' => false ],
+		] );
+
+		// Assert
+		$this->assertSame( 'Hello agents', $this->settings->get_llms_custom_text() );
+		$this->assertFalse( $this->settings->is_llms_enabled() );
 	}
 
 	public function test_rest_update__keeps_business_details_when_only_the_toggle_is_saved() {

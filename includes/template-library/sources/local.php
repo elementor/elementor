@@ -454,12 +454,19 @@ class Source_Local extends Source_Base {
 
 		$query_args = wp_parse_args( $args, $defaults );
 
+		// This source only lists its own post type.
+		$query_args['post_type'] = self::CPT;
+
 		$templates_query = new \WP_Query( $query_args );
 
 		$templates = [];
 
 		if ( $templates_query->have_posts() ) {
 			foreach ( $templates_query->get_posts() as $post ) {
+				if ( ! is_post_status_viewable( $post->post_status ) && ! current_user_can( 'read_post', $post->ID ) ) {
+					continue;
+				}
+
 				$templates[] = $this->get_item( $post->ID );
 			}
 		}
@@ -814,7 +821,7 @@ class Source_Local extends Source_Base {
 
 		$this->serve_file( $file_data['content'] );
 
-		die;
+		$this->halt_export();
 	}
 
 	private function validate_template_export_permissions( $template_id ) {
@@ -832,7 +839,43 @@ class Source_Local extends Source_Base {
 			return new \WP_Error( 'template_error', esc_html__( 'You do not have permission to export this template.', 'elementor' ) );
 		}
 
+		if ( post_password_required( $post_id ) && ! current_user_can( 'edit_post', $post_id ) ) {
+			return new \WP_Error( 'template_error', esc_html__( 'You do not have permission to access this template.', 'elementor' ) );
+		}
+
 		return null;
+	}
+
+	protected function halt_export(): void {
+		die;
+	}
+
+	private function get_template_ids_for_bulk_export( array $template_ids ): array {
+		if ( $this->current_user_can_export_all_templates() ) {
+			return array_values( $template_ids );
+		}
+
+		$allowed_ids = [];
+
+		foreach ( $template_ids as $template_id ) {
+			if ( is_wp_error( $this->validate_template_export_permissions( $template_id ) ) ) {
+				continue;
+			}
+
+			$allowed_ids[] = $template_id;
+		}
+
+		return $allowed_ids;
+	}
+
+	private function current_user_can_export_all_templates(): bool {
+		if ( is_super_admin() ) {
+			return true;
+		}
+
+		$user = wp_get_current_user();
+
+		return in_array( 'administrator', (array) $user->roles, true );
 	}
 
 	/**
@@ -849,6 +892,7 @@ class Source_Local extends Source_Base {
 	 */
 	public function export_multiple_templates( array $template_ids ) {
 		$files = [];
+		$template_ids = $this->get_template_ids_for_bulk_export( $template_ids );
 
 		$wp_upload_dir = wp_upload_dir();
 
@@ -899,16 +943,16 @@ class Source_Local extends Source_Base {
 		$zip_archive->close();
 
 		foreach ( $files as $file ) {
-			unlink( $file['path'] );
+			wp_delete_file( $file['path'] );
 		}
 
 		$this->send_file_headers( $zip_archive_filename, $this->filesize( $zip_complete_path ) );
 
 		$this->serve_zip( $zip_complete_path );
 
-		unlink( $zip_complete_path );
+		wp_delete_file( $zip_complete_path );
 
-		die;
+		$this->halt_export();
 	}
 
 	/**
@@ -1669,7 +1713,7 @@ class Source_Local extends Source_Base {
 			'plural' => '',
 		];
 
-		$template_type = Utils::get_super_global_value( $_GET, self::TAXONOMY_TYPE_SLUG );
+		$template_type = sanitize_key( Utils::get_super_global_value( $_GET, self::TAXONOMY_TYPE_SLUG ) ?? '' );
 
 		if ( $template_type ) {
 			return $this->get_template_labels_by_type( $template_type );

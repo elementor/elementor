@@ -12,6 +12,10 @@ export function regenerateLocalStyleIds( container ) {
 		return model && Object.keys( model.get( 'styles' ) ?? {} ).length > 0;
 	} );
 
+	if ( ! styledElements.length ) {
+		return;
+	}
+
 	updateElementsStyleIdsInsideOut( styledElements );
 }
 

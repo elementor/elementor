@@ -8,6 +8,8 @@ import Content from '../../../../../../assets/js/layout/content';
 import Connect from '../../utils/connect';
 import { OnboardingEventTracking } from '../../utils/onboarding-event-tracking';
 import { addExperimentTrackingToUrl } from '../../utils/utils';
+import { isChoosePathFlow } from '../../utils/flow';
+import Ga4Tracker from '../../utils/modules/ga4/ga4-tracker';
 
 function getCurrentStepForTracking( pageId, currentStep ) {
 	return pageId || currentStep || 'account';
@@ -91,6 +93,15 @@ export default function Layout( props ) {
 			onClick: () => {
 				OnboardingEventTracking.sendEventOrStore( 'CREATE_MY_ACCOUNT', { currentStep: stepNumber, createAccountClicked: 'topbar' } );
 
+				Ga4Tracker.trackClick( props.pageId || state.currentStep, {
+					type: 'cta',
+					section: 'top bar',
+					element_name: 'create account',
+					outcome: 'opening create account',
+					english_text: 'Create Account',
+					includeFlowVariant: true,
+				} );
+
 				elementorCommon.events.dispatchEvent( {
 					event: 'create account',
 					version: '',
@@ -169,7 +180,9 @@ export default function Layout( props ) {
 				/>
 				<div className={ 'eps-app__main e-onboarding__page-' + props.pageId }>
 					<Content className="e-onboarding__content">
-						<ProgressBar />
+						{ isChoosePathFlow()
+							? <div className="e-onboarding__progress-bar e-onboarding__progress-bar--placeholder" aria-hidden="true" />
+							: <ProgressBar /> }
 						{ props.children }
 					</Content>
 				</div>

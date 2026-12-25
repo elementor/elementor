@@ -22,6 +22,18 @@ jest.mock( '@elementor/editor-floating-panels', () => ( {
 	useFloatingPanelZIndex: jest.fn( () => 1000 ),
 } ) );
 
+const mockIsAngieAvailable = jest.fn();
+
+jest.mock( '@elementor/editor-mcp', () => {
+	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
+
+	return {
+		toolPrompts,
+		isAngieAvailable: () => mockIsAngieAvailable(),
+		sendPromptToAngie: jest.fn(),
+	};
+} );
+
 const AUDIT: AuditMeta = {
 	id: 'audits/page-title',
 	title: 'Page title',
@@ -39,6 +51,7 @@ function renderExpanded( violations?: AuditViolation[] ) {
 describe( 'ViolationRow', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
+		mockIsAngieAvailable.mockReturnValue( true );
 	} );
 
 	it( 'calls onToggleExpand when the header is clicked', () => {
@@ -60,7 +73,7 @@ describe( 'ViolationRow', () => {
 		expect( onToggleExpand ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'uses the violation angiePrompt as the Fix with Angie prompt when provided', () => {
+	it( 'uses the violation angiePrompt as the Fix with AI prompt when provided', () => {
 		// Arrange.
 		const angiePrompt = "Based on this page's contents, generate a title for this page.";
 
@@ -68,7 +81,7 @@ describe( 'ViolationRow', () => {
 		renderExpanded( [ { auditId: AUDIT.id, label: 'Page has no title.', angieFix: true, angiePrompt } ] );
 
 		// Assert.
-		const fixWithAngieLink = screen.getByRole( 'link', { name: 'Fix with Angie' } );
+		const fixWithAngieLink = screen.getByRole( 'link', { name: 'Fix with AI' } );
 		expect( fixWithAngieLink ).toHaveAttribute( 'href', `#angie-prompt=${ encodeURIComponent( angiePrompt ) }` );
 	} );
 
@@ -79,7 +92,7 @@ describe( 'ViolationRow', () => {
 		] );
 
 		// Assert.
-		const fixWithAngieLink = screen.getByRole( 'link', { name: 'Fix with Angie' } );
+		const fixWithAngieLink = screen.getByRole( 'link', { name: 'Fix with AI' } );
 		expect( fixWithAngieLink ).toHaveAttribute(
 			'href',
 			`#angie-prompt=${ encodeURIComponent(
@@ -88,7 +101,7 @@ describe( 'ViolationRow', () => {
 		);
 	} );
 
-	it( 'reads the audit panel z-index so the Fix with Angie tooltip renders above the floating panel', () => {
+	it( 'reads the audit panel z-index so the Fix with AI tooltip renders above the floating panel', () => {
 		// Arrange & Act.
 		renderExpanded( [ { auditId: AUDIT.id, label: 'Page has no title.', angieFix: true } ] );
 
@@ -96,7 +109,7 @@ describe( 'ViolationRow', () => {
 		expect( useFloatingPanelZIndex ).toHaveBeenCalledWith( AUDIT_PANEL_ID );
 	} );
 
-	it( 'renders Fix with Angie only on the affected item row, not inside the guidance box', () => {
+	it( 'renders Fix with AI only on the affected item row, not inside the guidance box', () => {
 		// Arrange & Act.
 		renderExpanded( [
 			{ auditId: AUDIT.id, label: 'Page has no title.', angieFix: true },
@@ -104,10 +117,10 @@ describe( 'ViolationRow', () => {
 		] );
 
 		// Assert.
-		expect( screen.getAllByRole( 'link', { name: 'Fix with Angie' } ) ).toHaveLength( 2 );
+		expect( screen.getAllByRole( 'link', { name: 'Fix with AI' } ) ).toHaveLength( 2 );
 	} );
 
-	it( 'renders a single shared Fix with Angie action when every violation has the same angiePrompt', () => {
+	it( 'renders a single shared Fix with AI action when every violation has the same angiePrompt', () => {
 		// Arrange.
 		const sharedPrompt = 'Set every nested container inside a boxed container to Full Width.';
 
@@ -137,7 +150,7 @@ describe( 'ViolationRow', () => {
 		] );
 
 		// Assert.
-		const fixWithAngieLinks = screen.getAllByRole( 'link', { name: 'Fix with Angie' } );
+		const fixWithAngieLinks = screen.getAllByRole( 'link', { name: 'Fix with AI' } );
 		expect( fixWithAngieLinks ).toHaveLength( 1 );
 		expect( fixWithAngieLinks[ 0 ] ).toHaveAttribute(
 			'href',

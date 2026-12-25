@@ -10,7 +10,7 @@ class PanelChip {
 	}
 
 	public function enqueue_scripts() {
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'editor-v4-opt-in-alphachip',

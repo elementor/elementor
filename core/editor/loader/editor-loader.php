@@ -37,6 +37,7 @@ final class Editor_Loader {
 		'editor-current-user',
 		'editor-elements-panel-notice',
 		'elementor-mcp-common',
+		'editor-angie-sdk',
 		'editor-embedded-documents-manager',
 	];
 
@@ -47,9 +48,8 @@ final class Editor_Loader {
 		'editor-panels',
 		'editor-elements-panel',
 		'unlock-v4-promo',
+		'pro-setup-promotion',
 		'editor-mcp',
-		'elementor-v3-mcp',
-		'elementor-kit-mcp',
 	];
 
 	const ADDITIONAL_DEPS = [
@@ -91,13 +91,13 @@ final class Editor_Loader {
 		$this->register_base_scripts();
 
 		$assets_url = $this->config->get( 'assets_url' );
-		$min_suffix = $this->config->get( 'min_suffix' );
+		$js_min_suffix = $this->config->get( 'js_min_suffix' ) ?? $this->config->get( 'min_suffix' );
 
 		foreach ( $this->assets_config_provider->all() as $package => $config ) {
 			if ( self::ENV_PACKAGE === $package ) {
 				wp_register_script(
 					'elementor-editor-environment',
-					"{$assets_url}js/editor-environment{$min_suffix}.js",
+					"{$assets_url}js/editor-environment{$js_min_suffix}.js",
 					[ $config['handle'] ],
 					ELEMENTOR_VERSION,
 					true
@@ -107,7 +107,7 @@ final class Editor_Loader {
 			if ( self::APP_PACKAGE === $package ) {
 				wp_register_script(
 					'elementor-editor-loader',
-					"{$assets_url}js/editor-loader{$min_suffix}.js",
+					"{$assets_url}js/editor-loader{$js_min_suffix}.js",
 					[ 'elementor-editor', $config['handle'] ],
 					ELEMENTOR_VERSION,
 					true
@@ -119,7 +119,7 @@ final class Editor_Loader {
 
 			wp_register_script(
 				$config['handle'],
-				"{$assets_url}js/packages/{$package}/{$package}{$min_suffix}.js",
+				"{$assets_url}js/packages/{$package}/{$package}{$js_min_suffix}.js",
 				$deps,
 				ELEMENTOR_VERSION,
 				true
@@ -269,13 +269,13 @@ final class Editor_Loader {
 
 		return [
 			'ace' => [
-				'src' => 'https://cdn.jsdelivr.net/npm/ace-builds@1.43.2/src-min-noconflict/ace.min.js',
+				'src' => "{$assets_url}lib/ace/ace.min.js",
 				'deps' => [],
 				'ver' => '1.43.2',
 			],
 
 			'ace-language-tools' => [
-				'src' => 'https://cdn.jsdelivr.net/npm/ace-builds@1.43.2/src-min-noconflict/ext-language_tools.js',
+				'src' => "{$assets_url}lib/ace/ext-language_tools.js",
 				'deps' => [ 'ace' ],
 				'ver' => '1.43.2',
 			],
@@ -328,10 +328,11 @@ final class Editor_Loader {
 	private function register_base_scripts() {
 		$assets_url = $this->config->get( 'assets_url' );
 		$min_suffix = $this->config->get( 'min_suffix' );
+		$js_min_suffix = $this->config->get( 'js_min_suffix' ) ?? $min_suffix;
 
 		wp_register_script(
 			'elementor-editor-modules',
-			"{$assets_url}js/editor-modules{$min_suffix}.js",
+			"{$assets_url}js/editor-modules{$js_min_suffix}.js",
 			[ 'elementor-common-modules' ],
 			ELEMENTOR_VERSION,
 			true
@@ -339,7 +340,7 @@ final class Editor_Loader {
 
 		wp_register_script(
 			'elementor-editor-document',
-			"{$assets_url}js/editor-document{$min_suffix}.js",
+			"{$assets_url}js/editor-document{$js_min_suffix}.js",
 			[ 'elementor-common-modules' ],
 			ELEMENTOR_VERSION,
 			true
@@ -426,7 +427,7 @@ final class Editor_Loader {
 
 		wp_register_script(
 			'elementor-editor',
-			"{$assets_url}js/editor{$min_suffix}.js",
+			"{$assets_url}js/editor{$js_min_suffix}.js",
 			[
 				'elementor-common',
 				'elementor-editor-modules',
@@ -457,7 +458,7 @@ final class Editor_Loader {
 
 		wp_register_script(
 			'elementor-responsive-bar',
-			"{$assets_url}js/responsive-bar{$min_suffix}.js",
+			"{$assets_url}js/responsive-bar{$js_min_suffix}.js",
 			[ 'elementor-editor' ],
 			ELEMENTOR_VERSION,
 			true

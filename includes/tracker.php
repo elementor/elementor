@@ -436,6 +436,16 @@ class Tracker {
 	}
 
 	/**
+	 * Get usage of AI assistant settings.
+	 * 'Elementor->Settings->AI assistant'.
+	 *
+	 * @return array
+	 */
+	public static function get_settings_ai_assistant_usage() {
+		return self::get_tracking_data_from_settings( Settings::TAB_AI_ASSISTANT );
+	}
+
+	/**
 	 * Get usage of performance settings.
 	 * 'Elementor->Settings->Performance'.
 	 *
@@ -577,6 +587,7 @@ class Tracker {
 				'settings' => [
 					'general' => self::get_settings_general_usage(),
 					'advanced' => self::get_settings_advanced_usage(),
+					'ai-assistant' => self::get_settings_ai_assistant_usage(),
 					'experiments' => self::get_settings_experiments_usage(),
 				],
 				'tools' => [

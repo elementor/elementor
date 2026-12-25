@@ -5,6 +5,7 @@ import {
 	LLMS_SETTINGS_KEY,
 	MARKDOWN_SETTINGS_KEY,
 } from '../constants';
+import { normalizeCheckId } from './scanner-constants';
 
 const TOGGLE_CHECK_MODULE_KEYS = {
 	'agent-path': AGENT_DISCOVERY_SETTINGS_KEY,
@@ -17,6 +18,7 @@ const TOGGLE_CHECK_MODULE_KEYS = {
 	'llms-txt': LLMS_SETTINGS_KEY,
 	'markdown-pages': MARKDOWN_SETTINGS_KEY,
 	'markdown-content': MARKDOWN_SETTINGS_KEY,
+	'code-fence-validity': MARKDOWN_SETTINGS_KEY,
 	'agent-friendly-404s': MARKDOWN_SETTINGS_KEY,
 	'agent-friendly-404': MARKDOWN_SETTINGS_KEY,
 	'webmcp-support': BROWSER_TOOLS_SETTINGS_KEY,
@@ -36,8 +38,6 @@ const UNAVAILABLE_REASON_CONFIG_KEYS = {
 const isSettingEnabled = ( config ) => Boolean( config?.enabled );
 
 const isAvailable = ( config ) => ! config?.unavailableReason;
-
-const normalizeCheckId = ( checkId ) => ( 'string' === typeof checkId ? checkId.trim().toLowerCase() : '' );
 
 export const getToggleModuleKey = ( checkId ) => TOGGLE_CHECK_MODULE_KEYS[ normalizeCheckId( checkId ) ] ?? null;
 
@@ -81,3 +81,5 @@ export const hasDirtyModuleChecks = ( checks, dirtyModuleKeys ) => checks.some( 
 
 	return Boolean( moduleKey && dirtyModuleKeys?.[ moduleKey ] );
 } );
+
+export const hasAnyAgentModuleEnabled = ( moduleEnabledMap = {} ) => Object.values( moduleEnabledMap ).some( Boolean );

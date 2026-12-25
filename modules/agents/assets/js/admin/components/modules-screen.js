@@ -1,10 +1,14 @@
 import { useState } from 'react';
+import { ArrowRightIcon } from '@elementor/icons';
 import Alert from '@elementor/ui/Alert';
+import Button from '@elementor/ui/Button';
 import Container from '@elementor/ui/Container';
 import Divider from '@elementor/ui/Divider';
 import Stack from '@elementor/ui/Stack';
+import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
+import { FEATURE_BOT_ACCESS, FEATURE_LLMS_TXT } from '../analytics/agent-ready-events';
 import {
 	AGENT_DISCOVERY_SETTINGS_KEY,
 	BOT_ACCESS_SETTINGS_KEY,
@@ -52,7 +56,7 @@ const getStatus = ( isEnabled, hasWarning = false ) => {
 	return isEnabled ? MODULE_STATUS_ENABLED : MODULE_STATUS_DISABLED;
 };
 
-export const ModulesScreen = ( { agentDiscoveryConfig, botAccessConfig, browserToolsConfig, llmsConfig, markdownConfig } ) => {
+export const ModulesScreen = ( { readinessScoreUrl, agentDiscoveryConfig, botAccessConfig, browserToolsConfig, llmsConfig, markdownConfig } ) => {
 	const agentDiscoverySettings = useAgentDiscoverySettings( agentDiscoveryConfig );
 	const botAccessSettings = useBotAccessSettings( botAccessConfig );
 	const browserToolsSettings = useBrowserToolsSettings( browserToolsConfig );
@@ -62,9 +66,9 @@ export const ModulesScreen = ( { agentDiscoveryConfig, botAccessConfig, browserT
 	const isBotAccessUnavailable = Boolean( botAccessSettings.unavailableReason );
 	const isBrowserToolsUnavailable = Boolean( browserToolsSettings.unavailableReason );
 	const allModules = useAllModulesToggle( [
-		{ settingsKey: LLMS_SETTINGS_KEY, settings: llmsSettings, isToggleable: ! isLlmsUnavailable },
+		{ settingsKey: LLMS_SETTINGS_KEY, featureName: FEATURE_LLMS_TXT, settings: llmsSettings, isToggleable: ! isLlmsUnavailable },
 		{ settingsKey: MARKDOWN_SETTINGS_KEY, settings: markdownSettings, isToggleable: true },
-		{ settingsKey: BOT_ACCESS_SETTINGS_KEY, settings: botAccessSettings, isToggleable: ! isBotAccessUnavailable },
+		{ settingsKey: BOT_ACCESS_SETTINGS_KEY, featureName: FEATURE_BOT_ACCESS, settings: botAccessSettings, isToggleable: ! isBotAccessUnavailable },
 		{ settingsKey: AGENT_DISCOVERY_SETTINGS_KEY, settings: agentDiscoverySettings, isToggleable: true },
 		{ settingsKey: BROWSER_TOOLS_SETTINGS_KEY, settings: browserToolsSettings, isToggleable: ! isBrowserToolsUnavailable },
 	] );
@@ -181,11 +185,18 @@ export const ModulesScreen = ( { agentDiscoveryConfig, botAccessConfig, browserT
 	};
 
 	return (
-		<Container disableGutters maxWidth="lg" sx={ { width: '100%', minWidth: 0, pt: 6 } }>
+		<Container disableGutters maxWidth="lg" sx={ { width: '100%', minWidth: 0 } }>
 			<Stack spacing={ 5 } width="100%" minWidth={ 0 }>
 				<Stack direction="row" alignItems="center" justifyContent="space-between">
 					<PageTitle textAlign="left" />
-					<ModulesStatus score={ enabledCount } total={ totalCount } infoIcon={ scoreInfoIcon } />
+					<Stack alignItems="flex-start" spacing={ 0.5 }>
+						<ModulesStatus score={ enabledCount } total={ totalCount } infoIcon={ scoreInfoIcon } />
+						{ readinessScoreUrl && (
+							<Button variant="text" color="primary" size="small" href={ readinessScoreUrl } endIcon={ <ArrowRightIcon fontSize="tiny" /> }>
+								{ __( 'See your score', 'elementor' ) }
+							</Button>
+						) }
+					</Stack>
 				</Stack>
 				<Stack spacing={ 2 }>
 					{ allModules.saveError && (
@@ -216,9 +227,16 @@ export const ModulesScreen = ( { agentDiscoveryConfig, botAccessConfig, browserT
 };
 
 ModulesScreen.propTypes = {
+	readinessScoreUrl: PropTypes.string,
 	agentDiscoveryConfig: PropTypes.shape( {
 		enabled: PropTypes.bool.isRequired,
 		files: PropTypes.array.isRequired,
+		poppy: PropTypes.shape( {
+			enabled: PropTypes.bool.isRequired,
+			status: PropTypes.object.isRequired,
+			fileUrl: PropTypes.string.isRequired,
+			siteIdentityUrl: PropTypes.string.isRequired,
+		} ).isRequired,
 	} ).isRequired,
 	botAccessConfig: PropTypes.shape( {
 		enabled: PropTypes.bool.isRequired,
@@ -251,9 +269,13 @@ ModulesScreen.propTypes = {
 		} ),
 		fileUrl: PropTypes.string.isRequired,
 		postTypes: PropTypes.array.isRequired,
+		excludedPostIds: PropTypes.arrayOf( PropTypes.number ),
+		customText: PropTypes.string,
+		maxCustomTextLength: PropTypes.number.isRequired,
 	} ).isRequired,
 	markdownConfig: PropTypes.shape( {
 		enabled: PropTypes.bool.isRequired,
 		postTypes: PropTypes.array.isRequired,
+		excludedPostIds: PropTypes.arrayOf( PropTypes.number ),
 	} ).isRequired,
 };

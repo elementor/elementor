@@ -3,11 +3,12 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Repeater, type SetRepeaterValuesMeta } from '@elementor/editor-controls';
 import { InfoCircleFilledIcon, PlayerPlayIcon } from '@elementor/icons';
 import { Alert, AlertTitle, Box, IconButton, Tooltip } from '@elementor/ui';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 import { useInteractionsContext } from '../contexts/interactions-context';
 import { InteractionItemContextProvider } from '../contexts/interactions-item-context';
 import type { ElementInteractions, InteractionItemPropValue, InteractionItemValue } from '../types';
+import { findListenersOf, getFiredEvents } from '../utils/interaction-events';
 import { buildDisplayLabel, createDefaultInteractionItem, extractString } from '../utils/prop-value-utils';
 import {
 	dispatchScrollInteraction,
@@ -15,19 +16,28 @@ import {
 	syncGridOverlay,
 } from '../utils/scroll-interaction-event';
 import { trackInteractionCreated } from '../utils/tracking';
+import { openEventListenersDeleteDialog } from './event-listeners-delete-dialog';
 import { DEFAULT_VALUES } from './interaction-details';
+import { InteractionsHeaderSlot } from './interactions-header-location';
 import { InteractionsListItem } from './interactions-list-item';
-export const MAX_NUMBER_OF_INTERACTIONS = 5;
+export const MAX_NUMBER_OF_INTERACTIONS = 10;
 
 export type InteractionListProps = {
 	onSelectInteractions: ( interactions: ElementInteractions ) => void;
 	interactions: ElementInteractions;
 	onPlayInteraction: ( interactionId: string ) => void;
 	triggerCreateOnShowEmpty?: boolean;
+	label?: string;
 };
 
 export function InteractionsList( props: InteractionListProps ) {
-	const { interactions, onSelectInteractions, onPlayInteraction, triggerCreateOnShowEmpty } = props;
+	const {
+		interactions,
+		onSelectInteractions,
+		onPlayInteraction,
+		triggerCreateOnShowEmpty,
+		label = __( 'Interactions', 'elementor' ),
+	} = props;
 	const { elementId } = useInteractionsContext();
 
 	const hasInitializedRef = useRef( false );
@@ -65,9 +75,13 @@ export function InteractionsList( props: InteractionListProps ) {
 		<Alert color="secondary" icon={ <InfoCircleFilledIcon /> } size="small">
 			<AlertTitle>{ __( 'Interactions', 'elementor' ) }</AlertTitle>
 			<Box component="span">
-				{ __(
-					"You've reached the limit of 5 interactions for this element. Please remove an interaction before creating a new one.",
-					'elementor'
+				{ sprintf(
+					/* translators: %d: maximum number of interactions per element */
+					__(
+						"You've reached the limit of %d interactions for this element. Please remove an interaction before creating a new one.",
+						'elementor'
+					),
+					MAX_NUMBER_OF_INTERACTIONS
 				) }
 			</Box>
 		</Alert>
@@ -79,10 +93,22 @@ export function InteractionsList( props: InteractionListProps ) {
 			_: unknown,
 			meta?: SetRepeaterValuesMeta< InteractionItemPropValue >
 		) => {
-			handleUpdateInteractions( {
-				...interactions,
-				items: newItems,
-			} );
+			const applyChange = () => handleUpdateInteractions( { ...interactions, items: newItems } );
+
+			if ( meta?.action?.type === 'remove' ) {
+				const orphanedEvents = findListenersOf(
+					getFiredEvents( interactions ),
+					[ elementId ],
+					[ { ...interactions, items: newItems } ]
+				);
+
+				if ( orphanedEvents.length ) {
+					openEventListenersDeleteDialog( orphanedEvents, applyChange );
+					return;
+				}
+			}
+
+			applyChange();
 			if ( meta?.action?.type === 'add' ) {
 				const addedItem = meta.action.payload[ 0 ]?.item;
 				if ( addedItem ) {
@@ -90,7 +116,7 @@ export function InteractionsList( props: InteractionListProps ) {
 				}
 			}
 		},
-		[ interactions, handleUpdateInteractions ]
+		[ interactions, elementId, handleUpdateInteractions ]
 	);
 
 	const handleInteractionChange = useCallback(
@@ -121,7 +147,8 @@ export function InteractionsList( props: InteractionListProps ) {
 			<Repeater
 				openOnAdd
 				openItem={ triggerCreateOnShowEmpty ? 0 : undefined }
-				label={ __( 'Interactions', 'elementor' ) }
+				label={ label }
+				headerActions={ <InteractionsHeaderSlot elementId={ elementId } /> }
 				values={ interactions.items }
 				setValues={ handleRepeaterChange }
 				showDuplicate={ false }

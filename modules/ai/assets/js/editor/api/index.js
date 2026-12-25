@@ -29,8 +29,6 @@ export const getUserInformation = ( immediately ) => request( 'ai_get_user_infor
 
 export const getRemoteConfig = () => request( 'ai_get_remote_config' );
 
-export const getRemoteFrontendConfig = ( payload, immediately ) => request( 'ai_get_remote_frontend_config', { payload }, immediately );
-
 export const getCompletionText = ( payload ) => request( 'ai_get_completion_text', { payload } );
 
 export const getExcerpt = ( payload ) => request( 'ai_get_excerpt', { payload } );
@@ -38,10 +36,6 @@ export const getExcerpt = ( payload ) => request( 'ai_get_excerpt', { payload } 
 export const getFeaturedImage = ( payload ) => request( 'ai_get_featured_image', { payload } );
 
 export const getEditText = ( payload ) => request( 'ai_get_edit_text', { payload } );
-
-export const getCustomCode = ( payload ) => request( 'ai_get_custom_code', { payload } );
-
-export const getCustomCSS = ( payload ) => request( 'ai_get_custom_css', { payload } );
 
 export const setGetStarted = () => request( 'ai_set_get_started' );
 
@@ -65,38 +59,14 @@ export const getImageToImageIsolateObjects = ( payload ) => request( 'ai_get_ima
 
 export const getImageToImageReplaceBackground = ( payload ) => request( 'ai_get_image_to_image_replace_background', { payload } );
 
-export const getImageToImageRemoveText = ( image ) => request( 'ai_get_image_to_image_remove_text', { image } );
-
 export const getImagePromptEnhanced = ( prompt ) => request( 'ai_get_image_prompt_enhancer', { prompt } );
 
 export const getProductImageUnification = ( payload, immediately ) => request( 'ai_get_product_image_unification', { payload }, immediately );
-
-export const getAnimation = ( payload ) => request( 'ai_get_animation', { payload } );
 
 export const uploadImage = ( image ) => request( 'ai_upload_image', {
 	...image,
 	editor_post_id: image.image.editor_post_id,
 	unique_id: image.image.unique_id,
-} );
-
-/**
- * @typedef {Object} AttachmentPropType - See ./types/attachment.js
- * @typedef {Object} requestBody
- * @property {string}               prompt             - Prompt to generate the layout from.
- * @property {0|1|2}                [variationType]    - Type of the layout to generate (actually it's a position).
- * @property {string[]}             [prevGeneratedIds] - Previously generated ids for exclusion on regeneration.
- * @property {AttachmentPropType[]} [attachments]      - Attachments to use for the generation. currently only `json` type is supported - a container JSON to generate variations from.
- */
-
-/**
- * @param {requestBody} requestBody
- * @param {AbortSignal} [signal]
- */
-export const generateLayout = ( requestBody, signal ) => request( 'ai_generate_layout', requestBody, true, signal );
-
-export const getLayoutPromptEnhanced = ( prompt, enhanceType ) => request( 'ai_get_layout_prompt_enhancer', {
-	prompt,
-	enhance_type: enhanceType,
 } );
 
 export const getHistory = ( type, page, limit ) => request( 'ai_get_history', { type, page, limit } );

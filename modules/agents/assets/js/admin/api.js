@@ -6,6 +6,7 @@ import { toScanResult } from './scanner/scanner-report-adapter';
 
 const AGENT_READY_SETTINGS_PATH = '/elementor/v1/settings/elementor_agent_ready_settings';
 const SCANNER_SCAN_PATH = '/elementor/v1/agents-ready/scan';
+const POPPY_STATUS_PATH = '/elementor/v1/agents-ready/poppy';
 const HTTP_NOT_FOUND = 404;
 const ANGIE_PLUGIN_SLUG = 'angie';
 const PLUGIN_FOLDER_EXISTS = 'folder_exists';
@@ -65,6 +66,12 @@ export const installAngiePlugin = async () => {
 			error: isPluginError( error ) ? error.message : '',
 		};
 	}
+};
+
+export const fetchPoppyStatus = async () => {
+	const response = await apiFetch( { path: POPPY_STATUS_PATH } );
+
+	return response?.data;
 };
 
 export const activateAgentsReady = () => {
@@ -132,7 +139,10 @@ export const fetchMarkdownPreview = ( postId ) => {
 	return new Promise( ( resolve, reject ) => {
 		elementorCommon.ajax.addRequest( 'agents_ready_preview_markdown', {
 			data: { postId },
-			success: ( response ) => resolve( response?.content ?? '' ),
+			success: ( response ) => resolve( {
+				content: response?.content ?? '',
+				isOverridden: Boolean( response?.isOverridden ),
+			} ),
 			error: reject,
 		} );
 	} );
@@ -148,12 +158,35 @@ export const searchMarkdownItems = ( term ) => {
 	} );
 };
 
-export const saveLlmsContent = ( content ) => {
+export const listContentItems = ( { module, postType, term, page } ) => {
 	return new Promise( ( resolve, reject ) => {
-		elementorCommon.ajax.addRequest( 'agents_ready_save_llms_content', {
-			data: { content },
+		elementorCommon.ajax.addRequest( 'agents_ready_list_content_items', {
+			data: { module, postType, term, page },
+			success: ( response ) => resolve( {
+				items: response?.items ?? [],
+				hasMore: Boolean( response?.hasMore ),
+			} ),
+			error: reject,
+		} );
+	} );
+};
+
+const requestAjaxAction = ( action, data = {} ) => {
+	return new Promise( ( resolve, reject ) => {
+		elementorCommon.ajax.addRequest( action, {
+			data,
 			success: resolve,
 			error: reject,
 		} );
 	} );
 };
+
+export const saveLlmsContent = ( content ) => requestAjaxAction( 'agents_ready_save_llms_content', { content } );
+
+export const revertLlmsContent = () => requestAjaxAction( 'agents_ready_revert_llms_content' );
+
+export const takeOverLlmsFile = () => requestAjaxAction( 'agents_ready_takeover_llms_file' );
+
+export const saveMarkdownContent = ( postId, content ) => requestAjaxAction( 'agents_ready_save_markdown_content', { postId, content } );
+
+export const revertMarkdownContent = ( postId ) => requestAjaxAction( 'agents_ready_revert_markdown_content', { postId } );

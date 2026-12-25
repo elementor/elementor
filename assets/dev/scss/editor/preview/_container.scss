@@ -280,15 +280,50 @@
 				border-end-end-radius: 3px;
 				height: auto;
 
-				// Replace the edit eicon with Container eicon.
-				i.eicon-handle::before {
-					content: '\e9b4'; // eicon-inner-container.
+				// Sized by position, not by class: the edit icon can be swapped via the `editor/element/handle/icon` filter.
+				.elementor-editor-element-edit > i::before {
 					font-size: 20px;
 					display: block;
 					padding: 2px;
 				}
+
+				// Replace the edit eicon with Container eicon.
+				i.eicon-handle::before {
+					content: '\e9b4'; // eicon-inner-container.
+				}
 			}
 		}
+	}
+}
+
+.e-atomic-element.e-con.elementor-element:is(
+	[data-element_type="e-menu-entry"],
+	[data-element_type="e-menu-item"],
+	[data-element_type="e-menu-submenu-trigger"],
+	[data-element_type="e-menu-toggle"],
+	[data-element_type="e-menu-toggle-closed"],
+	[data-element_type="e-menu-toggle-open"]
+) {
+
+	> .elementor-element-overlay > .elementor-editor-element-settings {
+		top: auto;
+		bottom: 100%;
+		border-radius: 3px 3px 0 0;
+	}
+}
+
+.e-atomic-element.e-con.elementor-element:is(
+	[data-element_type="e-menu"],
+	[data-element_type="e-menu-items"],
+	[data-element_type="e-menu-submenu-trigger-closed"],
+	[data-element_type="e-menu-submenu-trigger-open"],
+	[data-element_type="e-menu-submenu"]
+) {
+
+	> .elementor-element-overlay > .elementor-editor-element-settings {
+		top: 100%;
+		bottom: auto;
+		border-radius: 0 0 3px 3px;
 	}
 }
 

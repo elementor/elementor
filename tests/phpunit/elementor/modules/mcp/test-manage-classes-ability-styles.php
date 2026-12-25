@@ -53,6 +53,58 @@ class Test_Manage_Classes_Ability_Styles extends Test_Manage_Classes_Ability_Bas
 		$this->assertCleanVariants( $captured_variants );
 	}
 
+	public function test_dry_run__returns_planned_classes_without_writing() {
+		// Arrange.
+		$converter = $this->createMock( Css_Converter::class );
+		$converter->method( 'parse_nested' )
+			->willReturn( [ 'blocks' => [ [ 'selector' => null, 'css' => 'color: red;' ] ] ] );
+		$converter->method( 'convert' )
+			->willReturn( [ 'props' => [ 'color' => 'red' ], 'customCss' => '', 'rejected' => [] ] );
+
+		$repository = $this->createMock( Global_Classes_Repository::class );
+		$repository->method( 'all_labels' )->willReturn( [ 'g-existing' => 'existing' ] );
+		$repository->method( 'get_order' )->willReturn( [ 'g-existing' ] );
+		$repository->method( 'get' )->willReturn( [
+			'id' => 'g-existing',
+			'label' => 'existing',
+			'variants' => [],
+		] );
+		$repository->expects( $this->never() )->method( 'apply_changes' );
+
+		// Act.
+		$result = $this->make_ability_with_converter( $repository, $converter )->execute( [
+			'operations' => [
+				[
+					'action' => 'create',
+					'label'  => 'existing',
+					'css'    => 'color: red;',
+				],
+				[
+					'action' => 'delete',
+					'id'     => 'g-existing',
+				],
+			],
+			'dry_run' => true,
+		] );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertTrue( $result['dry_run'] );
+
+		$created = $result['results'][0];
+		$this->assertSame( 'create', $created['action'] );
+		$this->assertStringStartsWith( 'g-', $created['id'] );
+		$this->assertSame( 'class', $created['type'] );
+		$this->assertSame( [ 'color' => 'red' ], $created['variants'][0]['props'] );
+		$this->assertCleanVariants( $created['variants'] );
+
+		$deleted = $result['results'][1];
+		$this->assertSame( 'g-existing', $deleted['id'] );
+		$this->assertArrayNotHasKey( 'variants', $deleted );
+
+		$this->assertSame( [ $created['id'] ], $result['order'] );
+	}
+
 	public function test_create__styles_with_hover_produces_two_variants() {
 		// Arrange.
 		$converter = $this->createMock( Css_Converter::class );
@@ -1097,6 +1149,62 @@ class Test_Manage_Classes_Ability_Styles extends Test_Manage_Classes_Ability_Bas
 				'action' => 'update',
 				'id'     => 'g-abc1234',
 				'label'  => 'renamed-class',
+			],
+		] ) );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertSame( 'renamed-class', $captured_item['label'] );
+		$this->assertSame( $existing_variants, $captured_item['variants'] );
+	}
+
+	public function test_update__replace_mode_with_empty_css_clears_all_variants() {
+		// Arrange.
+		$existing_variants = [
+			[ 'meta' => [ 'breakpoint' => 'desktop', 'state' => null ], 'props' => [ 'color' => 'red' ], 'custom_css' => null ],
+			[ 'meta' => [ 'breakpoint' => 'mobile', 'state' => null ], 'props' => [ 'font-size' => '12px' ], 'custom_css' => null ],
+		];
+		$repository = $this->make_repository_with_existing_class( 'g-abc1234', $existing_variants );
+
+		$captured_item = null;
+		$repository->method( 'apply_changes' )->willReturnCallback( function ( $touched ) use ( &$captured_item ) {
+			$captured_item = $touched['g-abc1234'];
+		} );
+
+		// Act.
+		$result = $this->make_ability( $repository )->execute( $this->operations_input( [
+			[
+				'action' => 'update',
+				'id'     => 'g-abc1234',
+				'css'    => '',
+				'mode'   => 'replace',
+			],
+		] ) );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertSame( [], $captured_item['variants'] );
+	}
+
+	public function test_update__replace_mode_without_css_preserves_existing_variants() {
+		// Arrange.
+		$existing_variants = [
+			[ 'meta' => [ 'breakpoint' => 'desktop', 'state' => null ], 'props' => [ 'color' => 'red' ], 'custom_css' => null ],
+		];
+		$repository = $this->make_repository_with_existing_class( 'g-abc1234', $existing_variants );
+
+		$captured_item = null;
+		$repository->method( 'apply_changes' )->willReturnCallback( function ( $touched ) use ( &$captured_item ) {
+			$captured_item = $touched['g-abc1234'];
+		} );
+
+		// Act.
+		$result = $this->make_ability( $repository )->execute( $this->operations_input( [
+			[
+				'action' => 'update',
+				'id'     => 'g-abc1234',
+				'label'  => 'renamed-class',
+				'mode'   => 'replace',
 			],
 		] ) );
 

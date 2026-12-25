@@ -6,12 +6,11 @@ use Elementor\Core\Base\Document;
 use Elementor\Core\Utils\Collection;
 use Elementor\Core\Utils\Document\Document_Mutator;
 use Elementor\Modules\Components\Circular_Dependency_Validator;
-use Elementor\Modules\Components\Components_Access_Controller;
 use Elementor\Modules\Components\Components_Repository;
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Components\Non_Atomic_Widget_Validator;
 use Elementor\Modules\Components\Save_Components_Validator;
-use Elementor\Modules\Mcp\Abilities\Utils\Components_Pro_Features_Discovery;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Revision_Snapshots;
@@ -65,6 +64,14 @@ class Manage_Component_Ability extends Abstract_Ability {
 	public function execute( $input = [] ) {
 		$input = is_array( $input ) ? $input : [];
 
+		if ( self::is_dry_run( $input ) && self::ACTION_CREATE !== ( $input['action'] ?? null ) ) {
+			return new \WP_Error(
+				'dry_run_unsupported',
+				__( 'Dry run is only supported for the create action.', 'elementor' ),
+				[ 'status' => \WP_Http::BAD_REQUEST ]
+			);
+		}
+
 		switch ( $input['action'] ?? null ) {
 			case self::ACTION_CREATE:
 				return $this->handle_create( $input );
@@ -82,11 +89,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_create( array $input ) {
-		$gate = $this->check_access( self::ACTION_CREATE, fn() => Components_Access_Controller::can_create() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$title = isset( $input['title'] ) ? trim( (string) $input['title'] ) : '';
 		if ( strlen( $title ) < 2 ) {
 			return $this->invalid_input( __( 'create requires a title of at least 2 characters.', 'elementor' ) );
@@ -135,6 +137,14 @@ class Manage_Component_Ability extends Abstract_Ability {
 			return $non_atomic_error;
 		}
 
+		if ( self::is_dry_run( $input ) ) {
+			return $warnings->add_to_response( [
+				'success' => true,
+				'dry_run' => true,
+				'publish_status' => $this->resolve_status( $input ),
+			] + $item );
+		}
+
 		try {
 			$component_id = $this->get_repository()->create( $title, $elements, $this->resolve_status( $input ), $uid, $settings );
 		} catch ( \Exception $e ) {
@@ -154,12 +164,11 @@ class Manage_Component_Ability extends Abstract_Ability {
 		return $warnings->add_to_response( $response );
 	}
 
-	private function handle_update( array $input ) {
-		$gate = $this->check_access( self::ACTION_UPDATE, fn() => Components_Access_Controller::can_edit() );
-		if ( $gate ) {
-			return $gate;
-		}
+	public function supports_dry_run(): bool {
+		return true;
+	}
 
+	private function handle_update( array $input ) {
 		$component_id = isset( $input['component_id'] ) ? (int) $input['component_id'] : 0;
 		if ( $component_id <= 0 ) {
 			return $this->invalid_input( __( 'update requires component_id.', 'elementor' ) );
@@ -178,11 +187,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_rename( array $input ) {
-		$gate = $this->check_access( self::ACTION_RENAME, fn() => Components_Access_Controller::can_rename() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$component_id = isset( $input['component_id'] ) ? (int) $input['component_id'] : 0;
 		$title = isset( $input['title'] ) ? trim( (string) $input['title'] ) : '';
 
@@ -202,11 +206,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_archive( array $input ) {
-		$gate = $this->check_access( self::ACTION_ARCHIVE, fn() => Components_Access_Controller::can_delete() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$component_ids = $this->normalize_ids( $input['component_ids'] ?? [] );
 		if ( empty( $component_ids ) ) {
 			return $this->invalid_input( __( 'archive requires a non-empty component_ids array of positive integers.', 'elementor' ) );
@@ -222,11 +221,6 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function handle_publish( array $input ) {
-		$gate = $this->check_access( self::ACTION_PUBLISH, fn() => Components_Access_Controller::can_publish() );
-		if ( $gate ) {
-			return $gate;
-		}
-
 		$component_id = isset( $input['component_id'] ) ? (int) $input['component_id'] : 0;
 		if ( $component_id <= 0 ) {
 			return $this->invalid_input( __( 'publish requires component_id.', 'elementor' ) );
@@ -308,10 +302,10 @@ class Manage_Component_Ability extends Abstract_Ability {
 		$undo_point = Document_Revision_Snapshots::capture( $component, $this->get_id() );
 
 		try {
-			$saved = $component->save( [
+			$saved = Code_Effect_Authoring::run( fn() => $component->save( [
 				'elements' => $elements,
 				'settings' => $settings,
-			] );
+			] ) );
 		} catch ( \Exception $e ) {
 			if ( str_contains( $e->getMessage(), 'components that contain each other' ) ) {
 				return new \WP_Error(
@@ -417,7 +411,7 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	/**
-	 * @return array{elements: array[], warnings: Warnings_Bag, dom: \DOMDocument, xml_parser: \Elementor\Modules\Mcp\Abilities\Build_Composition\Xml_Parser}|\WP_Error
+	 * @return array{elements: array[], warnings: Warnings_Bag, dom: \DOMDocument, xml_parser: \Elementor\Modules\Mcp\Abilities\Build_Composition\Xml_Parser, pro_features_discovery: \WP_Error[]}|\WP_Error
 	 */
 	private function compile_composition( array $input, ?Document $document = null ) {
 		$compiled = Composition_Compiler::make()->compile(
@@ -428,6 +422,10 @@ class Manage_Component_Ability extends Abstract_Ability {
 		);
 		if ( is_wp_error( $compiled ) ) {
 			return $compiled;
+		}
+
+		if ( $compiled['pro_features_discovery'] ) {
+			return $compiled['pro_features_discovery'][0];
 		}
 
 		if ( 1 !== count( $compiled['elements'] ) ) {
@@ -577,6 +575,8 @@ class Manage_Component_Ability extends Abstract_Ability {
 			$source_id_map[ $old_id ] = $element['id'];
 		}
 
+		$element = apply_filters( 'elementor/document/element/replace_id', $element );
+
 		if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
 			$element['elements'] = $this->assign_element_ids_recording_source_ids( $element['elements'], $source_id_map );
 		}
@@ -622,21 +622,7 @@ class Manage_Component_Ability extends Abstract_Ability {
 	}
 
 	private function get_description(): string {
-		$description = Prompt_Loader::load( 'manage-component' );
-
-		if ( Components_Access_Controller::is_pro_tier() ) {
-			return $description;
-		}
-
-		return $description . ' ' . $this->get_components_pro_notice();
-	}
-
-	private function get_components_pro_notice(): string {
-		return __( 'Note: creating, renaming, and archiving components require an active Elementor Pro license, which this site does not have. Those actions are rejected with an upgrade link — do not retry them, share the link with the user, and do not substitute global classes, variables, templates, or duplicated elements for a component as a workaround.', 'elementor' );
-	}
-
-	private function check_access( string $action, callable $can ): ?\WP_Error {
-		return $can() ? null : Components_Pro_Features_Discovery::for_action( $action );
+		return Prompt_Loader::load( 'manage-component' );
 	}
 
 	private function invalid_input( string $message ): \WP_Error {
@@ -665,6 +651,24 @@ class Manage_Component_Ability extends Abstract_Ability {
 					'type' => 'string',
 					'description' => 'Server-generated component uid, only present for create.',
 				],
+				'dry_run' => [ 'type' => 'boolean' ],
+				'title' => [
+					'type' => 'string',
+					'description' => 'create dry_run only: the planned component title.',
+				],
+				'publish_status' => [
+					'type' => 'string',
+					'description' => 'create dry_run only: the planned document status.',
+				],
+				'elements' => [
+					'type' => 'array',
+					'items' => [ 'type' => 'object' ],
+					'description' => 'create dry_run only: the planned component elements, with assigned ids and overridable envelopes.',
+				],
+				'settings' => [
+					'type' => 'object',
+					'description' => 'create dry_run only: the planned component settings, including overridable_props with group and override keys.',
+				],
 				'success_ids' => [
 					'type' => 'array',
 					'items' => [ 'type' => 'integer' ],
@@ -686,7 +690,7 @@ class Manage_Component_Ability extends Abstract_Ability {
 				'warnings' => [
 					'type' => 'array',
 					'items' => [ 'type' => 'string' ],
-					'description' => 'Every warning is fixable: one field was skipped or adjusted during XML compilation and the rest was saved. Errors fail the call instead.',
+					'description' => 'Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted during XML compilation and the rest was saved. Errors fail the call instead.',
 				],
 				'warning_details' => Warnings_Bag::get_details_schema(),
 				'undo_revision_id' => Document_Mutation_Links::undo_revision_id_schema_property(),
@@ -783,7 +787,7 @@ class Manage_Component_Ability extends Abstract_Ability {
 
 		foreach ( $elements as $element ) {
 			if ( 'e-component' === ( $element['widgetType'] ?? '' ) ) {
-				$components_count++;
+				++$components_count;
 			}
 
 			$children = $element['elements'] ?? [];

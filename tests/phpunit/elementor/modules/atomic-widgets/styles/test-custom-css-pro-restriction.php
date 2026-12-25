@@ -127,4 +127,28 @@ class Test_Custom_Css_Pro_Restriction extends Elementor_Test_Base {
 			],
 		];
 	}
+
+	public function test_is_custom_css_available__false_when_the_license_filter_removes_custom_css() {
+		// Act.
+		$is_available = Atomic_Widget_Styles::is_custom_css_available();
+
+		// Assert.
+		$this->assertFalse( $is_available );
+	}
+
+	public function test_is_custom_css_available__true_when_the_license_filter_keeps_custom_css() {
+		// Arrange.
+		add_filter(
+			'elementor/atomic_widgets/editor_data/element_styles',
+			fn ( $styles_without_custom_css, $styles ) => $styles,
+			10,
+			2
+		);
+
+		// Act.
+		$is_available = Atomic_Widget_Styles::is_custom_css_available();
+
+		// Assert.
+		$this->assertTrue( $is_available );
+	}
 }

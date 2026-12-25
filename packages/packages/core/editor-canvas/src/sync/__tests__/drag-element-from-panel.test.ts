@@ -1,3 +1,5 @@
+import { buildCompositeWidgetId } from 'test-utils';
+
 import { endDragElementFromPanel, startDragElementFromPanel } from '../drag-element-from-panel';
 import { type CanvasExtendedWindow } from '../types';
 
@@ -54,6 +56,57 @@ describe( 'drag-element-from-panel', () => {
 			expect( mockReply ).toHaveBeenCalledWith( 'element:dragged', null );
 			expect( mockReply ).toHaveBeenCalledWith( 'element:selected', expect.any( Object ) );
 			expect( mockTrigger ).toHaveBeenCalledWith( 'element:drag:start' );
+		} );
+
+		it( 'should keep the custom data next to the preset flags', () => {
+			// Arrange
+			const mockEvent = {
+				dataTransfer: { setData: jest.fn(), getData: () => '' },
+			} as unknown as React.DragEvent;
+
+			// Act
+			startDragElementFromPanel(
+				{ elType: 'e-flexbox', custom: { compositeWidgetId: buildCompositeWidgetId( 'card', 'site' ) } },
+				mockEvent
+			);
+
+			// Assert
+			expect( mockReply ).toHaveBeenCalledWith( 'element:selected', {
+				model: expect.objectContaining( {
+					custom: {
+						compositeWidgetId: buildCompositeWidgetId( 'card', 'site' ),
+						isPreset: false,
+						preset_settings: undefined,
+					},
+				} ),
+			} );
+		} );
+	} );
+
+	describe( 'startDragElementFromPanel custom', () => {
+		const Element = extendedWindow.elementor?.modules?.elements?.models?.Element as jest.Mock;
+		const mockEvent = { dataTransfer: { setData: jest.fn(), getData: () => '' } } as unknown as React.DragEvent;
+
+		it( 'should merge the custom argument into the preset metadata', () => {
+			// Act
+			startDragElementFromPanel( { elType: 'widget', widgetType: 'test', settings: { a: 1 } }, mockEvent, {
+				group: 'x',
+			} );
+
+			// Assert
+			expect( Element ).toHaveBeenLastCalledWith(
+				expect.objectContaining( { custom: { isPreset: true, preset_settings: { a: 1 }, group: 'x' } } )
+			);
+		} );
+
+		it( 'should keep the default custom data when no custom argument is passed', () => {
+			// Act
+			startDragElementFromPanel( { elType: 'widget', widgetType: 'test' }, mockEvent );
+
+			// Assert
+			expect( Element ).toHaveBeenLastCalledWith(
+				expect.objectContaining( { custom: { isPreset: false, preset_settings: undefined } } )
+			);
 		} );
 	} );
 

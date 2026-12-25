@@ -1,4 +1,5 @@
 import ContextMenu from 'elementor-behaviors/context-menu';
+import { trackAddElement } from '../utils/track-add-element';
 
 module.exports = Marionette.ItemView.extend( {
 	template: '#tmpl-elementor-element-library-element',
@@ -14,13 +15,17 @@ module.exports = Marionette.ItemView.extend( {
 			className += ' elementor-element--integration';
 		}
 
+		if ( this.isDisabled() ) {
+			className += ' elementor-element--disabled';
+		}
+
 		return className;
 	},
 
 	events() {
 		const events = {};
 
-		if ( ! this.isEditable() ) {
+		if ( ! this.isEditable() && ! this.isDisabled() ) {
 			events.mousedown = 'onMouseDown';
 		}
 
@@ -54,12 +59,16 @@ module.exports = Marionette.ItemView.extend( {
 		return !! this.model.get( 'integration' );
 	},
 
+	isDisabled() {
+		return !! this.model.get( 'disabled' );
+	},
+
 	isAtomicWidgetPromotion() {
 		return !! this.model.get( 'promotionType' );
 	},
 
 	onRender() {
-		if ( ! elementor.userCan( 'design' ) || ! this.isEditable() ) {
+		if ( ! elementor.userCan( 'design' ) || ! this.isEditable() || this.isDisabled() ) {
 			return;
 		}
 
@@ -188,7 +197,7 @@ module.exports = Marionette.ItemView.extend( {
 
 		const modelData = this.model.toJSON();
 
-		$e.run( 'preview/drop', {
+		const dropResult = $e.run( 'preview/drop', {
 			container,
 			options: {
 				...options,
@@ -197,17 +206,8 @@ module.exports = Marionette.ItemView.extend( {
 			model: modelData,
 		} );
 
-		if ( elementorCommon?.eventsManager?.dispatchEvent ) {
-			const elType = modelData?.elType ?? '';
-			const widgetType = modelData?.widgetType ?? '';
-			const elementName = 'widget' === elType ? widgetType : elType;
-
-			elementorCommon.eventsManager.dispatchEvent( 'add_element', {
-				location: 'editor_panel',
-				element_name: elementName,
-				element_type: elType,
-				widget_type: widgetType,
-			} );
+		if ( dropResult ) {
+			trackAddElement( modelData );
 		}
 	},
 

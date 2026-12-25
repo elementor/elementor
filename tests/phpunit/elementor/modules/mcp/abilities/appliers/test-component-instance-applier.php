@@ -290,41 +290,30 @@ class Test_Component_Instance_Applier extends Elementor_Test_Base {
 		$this->assertSame( $component_id, $ci['value']['component_id']['value'] );
 	}
 
-	/**
-	 * @dataProvider restricted_placement_tiers
-	 */
-	public function test_build_composition__rejects_component_placement_without_pro_access( bool $expired, string $expected_tier ) {
+	public function test_build_composition__allows_component_placement_without_pro_access() {
 		// Arrange
 		$this->act_as_admin();
-		Mock_Pro_License_API::set_license_state( false, $expired );
-		$component_id = $this->create_component( 'Restricted Component' );
+		Mock_Pro_License_API::set_license_state( false, false );
+		$component_id = $this->create_component( 'Core Component' );
 		$post_id = $this->create_real_document();
 		$ability = new Build_Composition_Ability( Document_Mutator::instance() );
 
 		// Act
 		$result = $ability->execute( [
 			'post_id' => $post_id,
-			'xml_structure' => '<e-flexbox configuration-id="section"><e-component configuration-id="restricted"></e-component></e-flexbox>',
+			'xml_structure' => '<e-flexbox configuration-id="section"><e-heading configuration-id="title"/><e-component configuration-id="placed"></e-component></e-flexbox>',
 			'element_config' => [
-				'restricted' => [
+				'placed' => [
 					'component_id' => $component_id,
 				],
 			],
 		] );
 
 		// Assert
-		$this->assertWPError( $result );
-		$this->assertSame( Pro_Features_Discovery::ERROR_CODE, $result->get_error_code() );
-		$this->assertSame( WP_Http::FORBIDDEN, $result->get_error_data()['status'] );
-		$this->assertSame( 'add_to_page', $result->get_error_data()['action'] );
-		$this->assertSame( $expected_tier, $result->get_error_data()['tier'] );
-	}
-
-	public function restricted_placement_tiers(): array {
-		return [
-			'core' => [ false, 'core' ],
-			'expired' => [ true, 'expired' ],
-		];
+		$this->assertIsArray( $result );
+		$this->assertTrue( $result['success'] );
+		$this->assertStringContainsString( 'e-component', $result['resolved_xml'] );
+		$this->assertArrayNotHasKey( 'pro_features_discovery', $result );
 	}
 
 	public function test_build_composition__allows_raw_widgets_without_pro_access() {

@@ -13,6 +13,7 @@ use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Dimensions_Property_
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Filter_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Flex_Longhand_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Flex_Property_Converter;
+use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Gap_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transform_Origin_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transform_Property_Converter;
 use Elementor\Modules\AtomicWidgets\CssConverter\Converters\Transition_Property_Converter;
@@ -43,10 +44,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Converter_Registry_Factory {
 	/**
-	 * Every Style_Schema property whose value is a single Size leaf (the schema prop is a Size_Prop_Type,
-	 * or a Union with a Size member like `gap` — a size PropValue validates against the union). All are
-	 * handled uniformly by Size_Property_Converter + Size_Value_Parser; per-property unit sets are not
-	 * enforced here because Size_Prop_Type::validate accepts any all_supported_units() unit.
+	 * Every Style_Schema property whose value is a single Size leaf. All are handled uniformly by
+	 * Size_Property_Converter + Size_Value_Parser; per-property unit sets are not enforced here because
+	 * Size_Prop_Type::validate accepts any all_supported_units() unit.
 	 */
 	const SIZE_PROPERTIES = [
 		'width',
@@ -68,7 +68,6 @@ class Converter_Registry_Factory {
 		'outline-width',
 		'outline-offset',
 		'opacity',
-		'gap',
 		'grid-auto-rows',
 		'grid-auto-columns',
 	];
@@ -146,6 +145,7 @@ class Converter_Registry_Factory {
 	const OTHER_PROPERTIES = [
 		'border-radius',
 		'border-width',
+		'gap',
 		'object-position',
 		'flex',
 		'transition',
@@ -162,7 +162,15 @@ class Converter_Registry_Factory {
 	 */
 	const BACKGROUND_FIELD_PROPERTIES = [
 		'background-color',
+	];
+
+	/**
+	 * The `background.clip` field, also written with the `-webkit-` prefix (most CSS still uses it for
+	 * `background-clip: text`). Each name gets its own Object_Field_Merge_Converter in real_converters().
+	 */
+	const BACKGROUND_CLIP_PROPERTIES = [
 		'background-clip',
+		'-webkit-background-clip',
 	];
 
 	/**
@@ -312,6 +320,7 @@ class Converter_Registry_Factory {
 		'cursor',
 		'border-style',
 		'outline-style',
+		'pointer-events',
 		'mix-blend-mode',
 		'display',
 		'flex-direction',
@@ -347,6 +356,7 @@ class Converter_Registry_Factory {
 			array_keys( self::border_side_specs() ),
 			array_keys( self::flex_longhand_specs() ),
 			self::BACKGROUND_FIELD_PROPERTIES,
+			self::BACKGROUND_CLIP_PROPERTIES,
 			self::BACKGROUND_LAYER_PROPERTIES,
 			self::NOOP_PROPERTIES,
 			self::REJECTED_PROPERTIES
@@ -453,6 +463,7 @@ class Converter_Registry_Factory {
 
 		$converters['border-radius'] = new Border_Radius_Property_Converter( 'border-radius' );
 		$converters['border-width'] = new Dimensions_Property_Converter( 'border-width', Border_Width_Prop_Type::class );
+		$converters['gap'] = new Gap_Property_Converter();
 		$converters['object-position'] = new Object_Position_Property_Converter();
 		$converters['flex'] = new Flex_Property_Converter();
 
@@ -541,15 +552,19 @@ class Converter_Registry_Factory {
 			true
 		);
 
-		$converters['background-clip'] = new Object_Field_Merge_Converter(
-			'background-clip',
-			$background_key,
-			$background_key,
-			'clip',
-			String_Prop_Type::class,
-			Background_Prop_Type::class,
-			$schema[ $background_key ]->get_shape_field( 'clip' )->get_enum()
-		);
+		$clip_enum = $schema[ $background_key ]->get_shape_field( 'clip' )->get_enum();
+
+		foreach ( self::BACKGROUND_CLIP_PROPERTIES as $clip_property ) {
+			$converters[ $clip_property ] = new Object_Field_Merge_Converter(
+				$clip_property,
+				$background_key,
+				$background_key,
+				'clip',
+				String_Prop_Type::class,
+				Background_Prop_Type::class,
+				$clip_enum
+			);
+		}
 
 		$converters['background-image'] = new Background_Image_Converter();
 

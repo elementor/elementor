@@ -11,6 +11,9 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 	const BASE_LINK = 'https://elementor.com/pro/?utm_source=wp-role-manager&utm_campaign=gopro&utm_medium=wp-dash';
 
 	public function tearDown(): void {
+		$this->reset_has_unminified_js_assets_cache();
+		$this->remove_elementor_pro_plugin_stub();
+
 		parent::tearDown();
 
 		remove_all_filters( 'elementor/allowed_html_wrapper_tags' );
@@ -144,6 +147,65 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 
 	public function test_should_return_false_from_is_script_debug() {
 		$this->assertSame( Utils::is_script_debug(), defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
+	}
+
+	public function test_has_unminified_js_assets__returns_cached_value_when_set(): void {
+		// Arrange.
+		$this->set_has_unminified_js_assets_cache( true );
+
+		// Act.
+		$has_unminified = Utils::has_unminified_js_assets();
+
+		// Assert.
+		$this->assertTrue( $has_unminified );
+
+		// Arrange.
+		$this->set_has_unminified_js_assets_cache( false );
+
+		// Act.
+		$has_unminified = Utils::has_unminified_js_assets();
+
+		// Assert.
+		$this->assertFalse( $has_unminified );
+	}
+
+	public function test_get_js_min_suffix__returns_min_when_unminified_assets_are_absent(): void {
+		// Arrange.
+		$this->set_has_unminified_js_assets_cache( false );
+
+		// Act.
+		$suffix_without_tests = Utils::get_js_min_suffix();
+		$suffix_with_tests = Utils::get_js_min_suffix( true );
+
+		// Assert.
+		$this->assertSame( '.min', $suffix_without_tests );
+		$this->assertSame( '.min', $suffix_with_tests );
+	}
+
+	public function test_get_js_min_suffix__returns_empty_only_when_unminified_assets_exist_and_debug_or_tests(): void {
+		// Arrange.
+		$this->set_has_unminified_js_assets_cache( true );
+		$expected_with_tests = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+		$expected_without_tests = Utils::is_script_debug() ? '' : '.min';
+
+		// Act.
+		$suffix_with_tests = Utils::get_js_min_suffix( true );
+		$suffix_without_tests = Utils::get_js_min_suffix();
+
+		// Assert.
+		$this->assertSame( $expected_with_tests, $suffix_with_tests );
+		$this->assertSame( $expected_without_tests, $suffix_without_tests );
+	}
+
+	private function set_has_unminified_js_assets_cache( ?bool $value ): void {
+		$reflection = new \ReflectionClass( Utils::class );
+		$property = $reflection->getProperty( 'has_unminified_js_assets' );
+		$property->setAccessible( true );
+		$property->setValue( null, $value );
+	}
+
+	private function reset_has_unminified_js_assets_cache(): void {
+		$this->set_has_unminified_js_assets_cache( null );
 	}
 
 	public function test_should_get_preview_url() {
@@ -318,6 +380,21 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertFalse( $content );
+	}
+
+	public function test_get_wp_filesystem__returns_direct_filesystem_when_global_uses_other_transport() {
+		// Arrange
+		global $wp_filesystem;
+		$original_filesystem = $wp_filesystem;
+		$wp_filesystem = $this->getMockBuilder( \WP_Filesystem_Base::class )->getMock();
+
+		// Act
+		$filesystem = Utils::get_wp_filesystem();
+
+		// Assert
+		$this->assertInstanceOf( \WP_Filesystem_Direct::class, $filesystem );
+
+		$wp_filesystem = $original_filesystem;
 	}
 
 	public function test_get_super_global_value__returns_value() {
@@ -561,5 +638,137 @@ class Elementor_Test_Utils extends Elementor_Test_Base {
 				]
 			],
 		];
+	}
+
+	private const PRO_PLUGIN_FILE = 'elementor-pro/elementor-pro.php';
+
+	private function seed_elementor_pro_plugin_on_disk(): void {
+		$plugin_dir = WP_PLUGIN_DIR . '/elementor-pro';
+
+		if ( ! is_dir( $plugin_dir ) ) {
+			wp_mkdir_p( $plugin_dir );
+		}
+
+		$plugin_path = $plugin_dir . '/elementor-pro.php';
+
+		if ( ! file_exists( $plugin_path ) ) {
+			file_put_contents(
+				$plugin_path,
+				"<?php\n/**\n * Plugin Name: Elementor Pro\n * Version: 1.0.0\n */\n"
+			);
+		}
+
+		wp_clean_plugins_cache();
+	}
+
+	private function set_pro_plugin_active( bool $active ): void {
+		remove_all_filters( 'pre_option_active_plugins' );
+		remove_all_filters( 'pre_site_option_active_sitewide_plugins' );
+
+		add_filter(
+			'pre_site_option_active_sitewide_plugins',
+			static function (): array {
+				return [];
+			}
+		);
+
+		if ( $active ) {
+			add_filter(
+				'pre_option_active_plugins',
+				static function (): array {
+					return [ PLUGIN_PATH, self::PRO_PLUGIN_FILE ];
+				}
+			);
+		} else {
+			add_filter(
+				'pre_option_active_plugins',
+				static function (): array {
+					return [ PLUGIN_PATH ];
+				}
+			);
+		}
+
+		wp_clean_plugins_cache();
+	}
+
+	private function remove_elementor_pro_plugin_stub(): void {
+		remove_all_filters( 'pre_option_active_plugins' );
+		remove_all_filters( 'pre_site_option_active_sitewide_plugins' );
+
+		deactivate_plugins( self::PRO_PLUGIN_FILE, true );
+
+		$plugin_dir = WP_PLUGIN_DIR . '/elementor-pro';
+		$plugin_path = $plugin_dir . '/elementor-pro.php';
+
+		if ( file_exists( $plugin_path ) ) {
+			wp_delete_file( $plugin_path );
+		}
+
+		if ( is_dir( $plugin_dir ) ) {
+			@rmdir( $plugin_dir );
+		}
+
+		wp_clean_plugins_cache();
+	}
+
+	public function test_is_pro_installed_and_not_active__true_when_installed_but_inactive(): void {
+		$this->seed_elementor_pro_plugin_on_disk();
+		$this->set_pro_plugin_active( false );
+
+		$this->assertTrue( Utils::is_pro_installed_and_not_active() );
+	}
+
+	public function test_is_pro_installed_and_not_active__false_when_plugin_is_active(): void {
+		$this->seed_elementor_pro_plugin_on_disk();
+		$this->set_pro_plugin_active( true );
+
+		$this->assertFalse( Utils::is_pro_installed_and_not_active() );
+	}
+
+	public function test_fallback_minified_js_src__rewrites_core_unminified_js_preserving_query(): void {
+		// Arrange.
+		$js_dir = ELEMENTOR_ASSETS_PATH . 'js';
+		$created_dir = ! is_dir( $js_dir );
+
+		if ( $created_dir ) {
+			mkdir( $js_dir, 0777, true );
+		}
+
+		$stub_min_file = $js_dir . '/test-fallback-stub.min.js';
+		file_put_contents( $stub_min_file, '' );
+
+		try {
+			$src = ELEMENTOR_ASSETS_URL . 'js/test-fallback-stub.js?ver=4.5.0';
+
+			// Act.
+			$result = Utils::fallback_minified_js_src( $src );
+
+			// Assert.
+			$this->assertSame( ELEMENTOR_ASSETS_URL . 'js/test-fallback-stub.min.js?ver=4.5.0', $result );
+		} finally {
+			if ( file_exists( $stub_min_file ) ) {
+				unlink( $stub_min_file );
+			}
+
+			if ( $created_dir && is_dir( $js_dir ) ) {
+				rmdir( $js_dir );
+			}
+		}
+	}
+
+	public function test_fallback_minified_js_src__leaves_non_core_min_and_strings_urls_unchanged(): void {
+		// Arrange.
+		$cases = [
+			'https://example.com/wp-content/plugins/elementor-pro/assets/js/frontend.js?ver=4.5.0',
+			ELEMENTOR_ASSETS_URL . 'js/frontend.min.js?ver=4.5.0',
+			ELEMENTOR_ASSETS_URL . 'js/packages/ui/ui.strings.js?ver=4.5.0',
+			ELEMENTOR_ASSETS_URL . 'lib/tipsy/tipsy.js?ver=1.0.0',
+			ELEMENTOR_ASSETS_URL . 'js/does-not-exist.js?ver=4.5.0',
+		];
+
+		// Act & Assert.
+		foreach ( $cases as $src ) {
+			$this->assertSame( $src, Utils::fallback_minified_js_src( $src ) );
+		}
 	}
 }

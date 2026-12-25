@@ -4,6 +4,7 @@ namespace Elementor\Testing\Modules\GlobalClasses;
 
 use Elementor\Core\Utils\Collection;
 use Elementor\Modules\AtomicWidgets\Styles\CacheValidity\Cache_Validity;
+use Elementor\Modules\AtomicWidgets\Styles\CacheValidity\Cache_Validity_Item;
 use Elementor\Modules\AtomicWidgets\Styles\Atomic_Styles_Manager;
 use Elementor\Modules\GlobalClasses\Atomic_Global_Styles;
 use Elementor\Modules\GlobalClasses\Global_Class_Post_Type;
@@ -71,6 +72,7 @@ class Test_Atomic_Global_Styles extends Elementor_Test_Base {
 		( new Global_Class_Post_Type() )->register_post_type();
 
 		$this->mock_atomic_styles_manager = $this->createMock( Atomic_Styles_Manager::class );
+		$this->mock_atomic_styles_manager->method( 'is_persistent' )->willReturn( true );
 
 		remove_all_actions( 'elementor/atomic-widgets/styles/register' );
 		remove_all_actions( 'elementor/atomic-widgets/settings/transformers/classes' );
@@ -143,6 +145,47 @@ class Test_Atomic_Global_Styles extends Elementor_Test_Base {
 
 		// Act.
 		do_action( 'elementor/atomic-widgets/styles/register', $this->mock_atomic_styles_manager, [ $post_id ] );
+	}
+
+	public function test_register_styles__in_request_reads_post_classes_without_storing_relations() {
+		// Arrange.
+		$relations = new Global_Classes_Relations();
+		$global_classes = new Atomic_Global_Styles( $relations );
+		$global_classes->register_hooks();
+
+		$document = $this->factory()->documents->create_and_get( [ 'post_status' => 'publish' ] );
+		$post_id = $document->get_main_id();
+		$embedded_id = $this->factory()->post->create();
+		$document->update_json_meta( '_elementor_data', [
+			[
+				'id' => 'abc123',
+				'elType' => 'e-div-block',
+				'settings' => [ 'classes' => [ 'value' => [ 'g-4-123' ] ] ],
+				'elements' => [],
+			],
+		] );
+		$relations->set_styles_for_post( $post_id, [ 'g-4-124' ] );
+		add_filter( 'elementor/document/related_posts', fn( $related, $pid ) => $pid === $post_id ? [ $embedded_id ] : $related, 10, 2 );
+
+		Global_Classes_Repository::make()->put(
+			$this->mock_global_classes['items'],
+			$this->mock_global_classes['order']
+		);
+
+		$styles_manager = $this->createMock( Atomic_Styles_Manager::class );
+		$styles_manager->method( 'is_persistent' )->willReturn( false );
+		$registered_styles = [];
+		$styles_manager->method( 'register' )->willReturnCallback( function ( $path, $get_styles ) use ( &$registered_styles ) {
+			$registered_styles = $get_styles();
+		} );
+
+		// Act.
+		do_action( 'elementor/atomic-widgets/styles/register', $styles_manager, [ $post_id ] );
+
+		// Assert.
+		$this->assertSame( [ 'pinky' ], array_column( $registered_styles, 'label' ) );
+		$this->assertSame( [ 'g-4-124' ], get_post_meta( $post_id, Global_Classes_Relations::META_KEY_FRONTEND, false ) );
+		$this->assertFalse( get_option( Cache_Validity_Item::CACHE_KEY_PREFIX . Atomic_Global_Styles::STYLES_KEY . '_' . Atomic_Global_Styles::RELATED_KEY ) );
 	}
 
 	public function test_register_styles__returns_only_document_classes() {

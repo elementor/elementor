@@ -6,6 +6,7 @@ import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 import { getIncludedFeatures } from './agent-discovery-features';
+import { PoppyRow } from './poppy-row';
 
 const FILES_PANE_WIDTH = 500;
 const CHIPS_GAP = 1.25;
@@ -19,15 +20,15 @@ const getChipLinkProps = ( url ) => ( {
 } );
 
 export const AgentDiscoveryPanel = ( { settings } ) => {
-	const { files, isEnabled } = settings;
+	const { files, isEnabled, poppy } = settings;
 
 	return (
 		<Stack direction="row" width="100%" maxWidth="100%" minWidth={ 0 } overflow="auto">
 			<Stack spacing={ 5 } pl={ 7 } pr={ 6 } py={ 4 } flexGrow={ 1 } flexShrink={ 1 } flexBasis={ 0 } minWidth={ 0 }>
 				<Stack spacing={ 1 }>
-					<Typography variant="subtitle1">{ __( 'Tell agents what this site offers them', 'elementor' ) }</Typography>
+					<Typography variant="subtitle1">{ __( 'Show agents how to use your site', 'elementor' ) }</Typography>
 					<Typography variant="body2" color="text.secondary">
-						{ __( 'Publishes a catalog of what agents can use on this site and how they can sign in if needed.', 'elementor' ) }
+						{ __( 'Publishes standard discovery files in your site’s /.well-known path. Agents can find what your site offers and how to use it.', 'elementor' ) }
 					</Typography>
 				</Stack>
 				<Stack spacing={ 2 }>
@@ -42,6 +43,7 @@ export const AgentDiscoveryPanel = ( { settings } ) => {
 						</Stack>
 					) ) }
 				</Stack>
+				{ poppy && <PoppyRow poppy={ poppy } /> }
 			</Stack>
 			<Stack
 				direction="row"
@@ -76,5 +78,6 @@ AgentDiscoveryPanel.propTypes = {
 			url: PropTypes.string.isRequired,
 		} ) ).isRequired,
 		isEnabled: PropTypes.bool.isRequired,
+		poppy: PropTypes.object,
 	} ).isRequired,
 };

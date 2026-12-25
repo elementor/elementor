@@ -103,7 +103,7 @@ class Reconcile_Component_Instance_Elements {
 		return $element;
 	}
 
-	private static function find_child_index( array $children, string $child_type ): int {
+	public static function find_child_index( array $children, string $child_type ): int {
 		foreach ( $children as $index => $child ) {
 			if ( ( $child['elType'] ?? null ) === $child_type ) {
 				return $index;
@@ -113,7 +113,7 @@ class Reconcile_Component_Instance_Elements {
 		return -1;
 	}
 
-	private static function resolve_insert_index( array $position, array $children ): int {
+	public static function resolve_insert_index( array $position, array $children ): int {
 		$last_index = count( $children );
 		$kind = $position['kind'] ?? 'last';
 

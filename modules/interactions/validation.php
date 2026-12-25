@@ -2,8 +2,11 @@
 
 namespace Elementor\Modules\Interactions;
 
+use Elementor\Modules\Interactions\Props\Code_Effect_Prop_Type;
 use Elementor\Modules\Interactions\Validators\Breakpoints_Value as BreakpointsValueValidator;
+use Elementor\Modules\Interactions\Validators\Code_Effect_Value;
 use Elementor\Modules\Interactions\Validators\Custom_Effect_Value;
+use Elementor\Modules\Interactions\Validators\Event_Value;
 use Elementor\Modules\Interactions\Validators\String_Value as StringValueValidator;
 use Elementor\Modules\Interactions\Validators\Trigger_Value as TriggerValueValidator;
 
@@ -12,13 +15,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Validation {
-	private $elements_to_interactions_counter = [];
-	private $max_number_of_interactions = 5;
+	const MAX_NUMBER_OF_INTERACTIONS = 10;
 
-	private const VALID_EFFECTS = [ 'fade', 'slide', 'scale', 'custom' ];
+	private $elements_to_interactions_counter = [];
+
 	private const VALID_TYPES = [ 'in', 'out' ];
 	private const VALID_DIRECTIONS = [ '', 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right' ];
 	private const VALID_REPEAT_MODES = [ '', 'loop', 'times' ];
+
+	private array $stored_code_effect_items;
+
+	public function __construct( array $stored_code_effect_items = [] ) {
+		$this->stored_code_effect_items = $stored_code_effect_items;
+	}
 
 	public function sanitize( $document ) {
 		return $this->sanitize_document_data( $document );
@@ -26,13 +35,13 @@ class Validation {
 
 	public function validate() {
 		foreach ( $this->elements_to_interactions_counter as $element_id => $number_of_interactions ) {
-			if ( $number_of_interactions > $this->max_number_of_interactions ) {
+			if ( $number_of_interactions > self::MAX_NUMBER_OF_INTERACTIONS ) {
 				throw new \Exception(
 					sprintf(
 						// translators: %1$s: element ID, %2$d: maximum number of interactions allowed.
 						esc_html__( 'Element %1$s has more than %2$d interactions', 'elementor' ),
 						esc_html( $element_id ),
-						esc_html( $this->max_number_of_interactions )
+						esc_html( self::MAX_NUMBER_OF_INTERACTIONS )
 					)
 				);
 			}
@@ -67,27 +76,6 @@ class Validation {
 		return $elements;
 	}
 
-	private function decode_interactions( $interactions ) {
-		if ( is_array( $interactions ) ) {
-			if ( isset( $interactions['items']['$$type'] ) && 'array' === $interactions['items']['$$type'] ) {
-				return isset( $interactions['items']['value'] ) ? $interactions['items']['value'] : [];
-			}
-			return isset( $interactions['items'] ) ? $interactions['items'] : [];
-		}
-
-		if ( is_string( $interactions ) ) {
-			$decoded = json_decode( $interactions, true );
-			if ( json_last_error() === JSON_ERROR_NONE && is_array( $decoded ) ) {
-				if ( isset( $decoded['items']['$$type'] ) && 'array' === $decoded['items']['$$type'] ) {
-					return isset( $decoded['items']['value'] ) ? $decoded['items']['value'] : [];
-				}
-				return isset( $decoded['items'] ) ? $decoded['items'] : [];
-			}
-		}
-
-		return [];
-	}
-
 	private function increment_interactions_counter_for( $element_id ) {
 		if ( ! array_key_exists( $element_id, $this->elements_to_interactions_counter ) ) {
 			$this->elements_to_interactions_counter[ $element_id ] = 0;
@@ -104,10 +92,12 @@ class Validation {
 			'version' => 1,
 		];
 
-		$list_of_interactions = $this->decode_interactions( $interactions );
+		$list_of_interactions = Interactions_Decoder::get_items( $interactions );
 
 		foreach ( $list_of_interactions as $interaction ) {
-			if ( $this->is_valid_interaction_item( $interaction ) ) {
+			$interaction = $this->with_stored_code_effect( $interaction );
+
+			if ( null !== $interaction && $this->is_valid_interaction_item( $interaction ) ) {
 				$sanitized['items'][] = $interaction;
 				$this->increment_interactions_counter_for( $element_id );
 			}
@@ -120,7 +110,7 @@ class Validation {
 		return wp_json_encode( $sanitized );
 	}
 
-	private function is_valid_interaction_item( $item ) {
+	public function is_valid_interaction_item( $item ) {
 		if ( ! is_array( $item ) ) {
 			return false;
 		}
@@ -153,7 +143,91 @@ class Validation {
 			return false;
 		}
 
-		return true;
+		if ( ! TriggerValueValidator::is_valid_for_effect( $value ) ) {
+			return false;
+		}
+
+		return Event_Value::is_valid( $value );
+	}
+
+	private function with_stored_code_effect( $item ) {
+		$animation_value = $item['value']['animation']['value'] ?? null;
+
+		if ( ! is_array( $animation_value ) ) {
+			return $item;
+		}
+
+		if ( ! Code_Effect_Value::is_effect( $animation_value ) ) {
+			unset( $item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] );
+
+			return $item;
+		}
+
+		if ( Code_Effect_Authoring::is_active() ) {
+			return $item;
+		}
+
+		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
+		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
+
+		if ( null === $stored_item ) {
+			return null;
+		}
+
+		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $this->get_code_effect( $stored_item ), $incoming_code_effect );
+
+		return $this->with_stored_event_fields( $item, $stored_item );
+	}
+
+	private function with_stored_event_fields( array $item, array $stored_item ): array {
+		$animation = $item['value']['animation']['value'];
+		$stored_animation = $stored_item['value']['animation']['value'] ?? [];
+
+		unset( $animation[ Event_Value::FIRES_EVENT_KEY ] );
+
+		if ( isset( $stored_animation[ Event_Value::FIRES_EVENT_KEY ] ) ) {
+			$animation[ Event_Value::FIRES_EVENT_KEY ] = $stored_animation[ Event_Value::FIRES_EVENT_KEY ];
+		}
+
+		if ( $this->is_same_interaction( $item, $stored_item ) && null === Event_Value::get_listened_event( $item['value'] ) && isset( $stored_animation[ Event_Value::EVENT_KEY ] ) ) {
+			$animation[ Event_Value::EVENT_KEY ] = $stored_animation[ Event_Value::EVENT_KEY ];
+		}
+
+		$item['value']['animation']['value'] = $animation;
+
+		return $item;
+	}
+
+	private function is_same_interaction( array $item, array $stored_item ): bool {
+		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+
+		return is_string( $interaction_id ) && ( $stored_item['value']['interaction_id']['value'] ?? null ) === $interaction_id;
+	}
+
+	private function find_stored_code_effect_item( array $item, $incoming_code_effect ): ?array {
+		$interaction_id = $item['value']['interaction_id']['value'] ?? null;
+
+		if ( is_string( $interaction_id ) && isset( $this->stored_code_effect_items[ $interaction_id ] ) ) {
+			return $this->stored_code_effect_items[ $interaction_id ];
+		}
+
+		$same_definition_items = array_filter( $this->stored_code_effect_items, fn( $stored_item ) => Code_Effect_Editable_Values::has_same_definition( $this->get_code_effect( $stored_item ), $incoming_code_effect ) );
+
+		return $this->prefer_same_fired_event( $same_definition_items, Event_Value::get_fired_event( $item['value'] ) );
+	}
+
+	private function prefer_same_fired_event( array $stored_items, ?string $fired_event ): ?array {
+		foreach ( $stored_items as $stored_item ) {
+			if ( Event_Value::get_fired_event( $stored_item['value'] ?? [] ) === $fired_event ) {
+				return $stored_item;
+			}
+		}
+
+		return null;
+	}
+
+	private function get_code_effect( array $item ): array {
+		return $item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
 	}
 
 	private function is_valid_trigger_prop( $data ) {
@@ -239,37 +313,26 @@ class Validation {
 			return false;
 		}
 
-		$config_value = $data['config']['value'];
+		$config_value = $data['config']['value'] ?? null;
 
-		if ( isset( $config_value['replay'] ) && ! $this->is_valid_boolean_prop( $config_value, 'replay' ) ) {
-			return false;
-		}
+		return ! is_array( $config_value ) || empty( $this->find_invalid_config_fields( $config_value ) );
+	}
 
-		if ( isset( $config_value['easing'] ) && ! $this->is_valid_string_prop( $config_value, 'easing' ) ) {
-			return false;
-		}
+	/**
+	 * @return string[] Names of the config fields that are present but have an invalid value.
+	 */
+	public function find_invalid_config_fields( array $config_value ): array {
+		$checks = [
+			'replay' => fn() => $this->is_valid_boolean_prop( $config_value, 'replay' ),
+			'easing' => fn() => $this->is_valid_string_prop( $config_value, 'easing' ),
+			'relativeTo' => fn() => $this->is_valid_string_prop( $config_value, 'relativeTo' ),
+			'repeat' => fn() => $this->is_valid_string_prop( $config_value, 'repeat', self::VALID_REPEAT_MODES ),
+			'times' => fn() => $this->is_valid_number_prop_in_range( $config_value, 'times', 1 ),
+			'start' => fn() => $this->is_valid_size_prop_in_range( $config_value, 'start', 0, 100 ),
+			'end' => fn() => $this->is_valid_size_prop_in_range( $config_value, 'end', 0, 100 ),
+		];
 
-		if ( isset( $config_value['relativeTo'] ) && ! $this->is_valid_string_prop( $config_value, 'relativeTo' ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['repeat'] ) && ! $this->is_valid_string_prop( $config_value, 'repeat', self::VALID_REPEAT_MODES ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['times'] ) && ! $this->is_valid_number_prop_in_range( $config_value, 'times', 1 ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['start'] ) && ! $this->is_valid_size_prop_in_range( $config_value, 'start', 0, 100 ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['end'] ) && ! $this->is_valid_size_prop_in_range( $config_value, 'end', 0, 100 ) ) {
-			return false;
-		}
-
-		return true;
+		return array_keys( array_filter( $checks, fn( $check, $field ) => isset( $config_value[ $field ] ) && ! $check(), ARRAY_FILTER_USE_BOTH ) );
 	}
 
 	private function is_valid_animation_prop( $data ) {
@@ -290,7 +353,7 @@ class Validation {
 		$animation_value = $animation['value'];
 
 		// Validate effect
-		if ( ! $this->is_valid_string_prop( $animation_value, 'effect', self::VALID_EFFECTS ) ) {
+		if ( ! $this->is_valid_string_prop( $animation_value, 'effect', Presets::effects_options() ) ) {
 			return false;
 		}
 
@@ -313,6 +376,10 @@ class Validation {
 		}
 
 		if ( ! Custom_Effect_Value::is_valid( $animation_value ) ) {
+			return false;
+		}
+
+		if ( ! Code_Effect_Value::is_valid( $animation_value ) ) {
 			return false;
 		}
 

@@ -4,17 +4,21 @@ namespace Elementor\Modules\Mcp\Abilities;
 
 use Elementor\Core\Base\Document;
 use Elementor\Core\Utils\Document\Document_Mutator;
+use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
+use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
+use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Composition_Persister;
 use Elementor\Modules\Mcp\Abilities\Build_Composition\Xml_Parser;
 use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Links;
+use Elementor\Modules\Mcp\Abilities\Utils\Document_Mutation_Save;
 use Elementor\Modules\Mcp\Abilities\Utils\Document_Revision_Snapshots;
 use Elementor\Modules\Mcp\Abilities\Utils\Prompt_Loader;
 use Elementor\Modules\Mcp\Abilities\Utils\Tool_Performance_Metrics;
 use Elementor\Modules\Mcp\Abilities\Utils\Warnings_Bag;
 use Elementor\Modules\Mcp\Events\Mcp_Event_Dispatcher;
+use Elementor\Modules\Mcp\Utils\Editor_Sync_State;
 use Elementor\Plugin;
-use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -28,9 +32,17 @@ class Build_Composition_Ability extends Abstract_Ability {
 	const MODE_REPLACE_CHILDREN = 'replace_children';
 
 	private ?Document_Mutator $mutator;
+	private ?Closed_Structure $closed_structure;
+	private ?Widget_Instance_Expander $widget_instance_expander;
 
-	public function __construct( ?Document_Mutator $mutator = null ) {
+	public function __construct(
+		?Document_Mutator $mutator = null,
+		?Closed_Structure $closed_structure = null,
+		?Widget_Instance_Expander $widget_instance_expander = null
+	) {
 		$this->mutator = $mutator;
+		$this->closed_structure = $closed_structure;
+		$this->widget_instance_expander = $widget_instance_expander;
 	}
 
 	protected function get_ability_id(): string {
@@ -38,13 +50,17 @@ class Build_Composition_Ability extends Abstract_Ability {
 	}
 
 	public function is_exposed_via_proxy(): bool {
-		return false;
+		return true;
+	}
+
+	public function supports_dry_run(): bool {
+		return true;
 	}
 
 	protected function get_definition(): Ability_Definition {
 		return new Ability_Definition(
 			__( 'Build Composition', 'elementor' ),
-			$this->get_ability_description(),
+			Prompt_Loader::load( 'build-composition' ),
 			'elementor',
 			$this->get_output_schema(),
 			[
@@ -91,12 +107,16 @@ class Build_Composition_Ability extends Abstract_Ability {
 			return $document;
 		}
 
-		$elements_data = $document->get_elements_data();
-		$compiled = Composition_Compiler::make()->compile(
+		$elements_data = $this->resolve_base_tree( $input, $document, $dry_run );
+		$compiled = Composition_Compiler::make(
+			$this->closed_structure,
+			$this->widget_instance_expander ?? Composite_Widgets_Module::get_active_widget_instance_expander()
+		)->compile(
 			$input,
 			$document,
-			is_array( $elements_data ) ? $elements_data : [],
-			$parent_id
+			$elements_data,
+			$parent_id,
+			$mode
 		);
 		if ( is_wp_error( $compiled ) ) {
 			$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, $compiled, null, [], $document );
@@ -106,16 +126,37 @@ class Build_Composition_Ability extends Abstract_Ability {
 		$subtrees      = $compiled['elements'];
 		$warnings      = $compiled['warnings'];
 		$warning_codes = $warnings->codes();
-		$dom           = $compiled['dom'];
-		$xml_parser    = $compiled['xml_parser'];
 
-		if ( $dry_run ) {
-			$response = $this->build_response( $post_id, $document, $xml_parser, $dom, [], $warnings, $mode, [] );
-			$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, null, $subtrees, $warning_codes, $document, $response, [] );
+		if ( ! empty( $compiled['replace_skipped'] ) ) {
+			$response = $this->build_response( $post_id, $document, $compiled['xml_parser'], $compiled['dom'], [], $compiled['warnings'], $mode, [], $compiled['pro_features_discovery'], $dry_run );
+			$response = $this->add_omitted( $response, $compiled['omitted'] );
+			$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, null, [], $warning_codes, $document, $response, [] );
 			return $response;
 		}
 
+		$dom           = $compiled['dom'];
+		$xml_parser    = $compiled['xml_parser'];
+		$skipped_pro   = $compiled['pro_features_discovery'];
+
 		$persister = new Composition_Persister( $this->get_mutator(), $xml_parser );
+
+		if ( $dry_run ) {
+			$planned = $persister->plan( $elements_data, $subtrees, $parent_id, $mode );
+			if ( is_wp_error( $planned ) ) {
+				$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, $planned, $subtrees, $warning_codes, $document );
+				return $planned;
+			}
+
+			$persister->embed_ids_into_dom( $dom, $planned['tree'], $parent_id, $planned['root_ids'] );
+
+			$response = $this->build_response( $post_id, $document, $xml_parser, $dom, $planned['root_ids'], $warnings, $mode, $planned['removed_ids'], $skipped_pro, true );
+			$response = $this->add_omitted( $response, $compiled['omitted'] ?? [] );
+			$response['dry_run'] = true;
+			$response['elements'] = $persister->get_root_elements( $planned['tree'], $parent_id, $planned['root_ids'] );
+
+			$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, null, $subtrees, $warning_codes, $document, $response, $planned['removed_ids'] );
+			return $response;
+		}
 		$undo_point = Document_Revision_Snapshots::capture( $document, $this->get_id() );
 		$persisted = $persister->insert_and_save( $document, $subtrees, $parent_id, $mode );
 		if ( is_wp_error( $persisted ) ) {
@@ -125,7 +166,8 @@ class Build_Composition_Ability extends Abstract_Ability {
 
 		$persister->embed_ids_into_dom( $dom, $persisted['tree'], $parent_id, $persisted['root_ids'] );
 
-		$response = $this->build_response( $post_id, $document, $xml_parser, $dom, $persisted['root_ids'], $warnings, $mode, $persisted['removed_ids'] );
+		$response = $this->build_response( $post_id, $persisted['document'], $xml_parser, $dom, $persisted['root_ids'], $warnings, $mode, $persisted['removed_ids'], $skipped_pro, false );
+		$response = $this->add_omitted( $response, $compiled['omitted'] ?? [] );
 
 		if ( $undo_point ) {
 			$undo_point->commit();
@@ -134,7 +176,7 @@ class Build_Composition_Ability extends Abstract_Ability {
 
 		$this->emit_mcp_build_composition_executed( $started_at, $post_id, $mode, $dry_run, null, $subtrees, $warning_codes, $document, $response, $persisted['removed_ids'] );
 
-		return $response;
+		return Editor_Sync_State::add_open_editor_notice( $response, $post_id );
 	}
 
 	private function emit_mcp_build_composition_executed(
@@ -224,20 +266,6 @@ class Build_Composition_Ability extends Abstract_Ability {
 		return $document->get_name();
 	}
 
-	private function get_ability_description(): string {
-		$description = Prompt_Loader::load( 'build-composition' );
-
-		if ( Utils::has_pro() ) {
-			return $description;
-		}
-
-		return $description . ' ' . $this->get_forms_pro_notice();
-	}
-
-	private function get_forms_pro_notice(): string {
-		return __( 'Note: forms require Elementor Pro, If the user asks for a form, tell them it requires Elementor Pro and do not recreate it with regular inputs, buttons, HTML or shortcode widgets as a workaround. Everything else builds normally.', 'elementor' );
-	}
-
 	private function get_output_schema(): array {
 		return [
 			'type' => 'object',
@@ -263,14 +291,36 @@ class Build_Composition_Ability extends Abstract_Ability {
 				'warnings' => [
 					'type' => 'array',
 					'items' => [ 'type' => 'string' ],
-					'description' => 'Every warning is fixable: one field was skipped or adjusted and the rest was saved — correct that field via manage-elements. The composition was still built. Errors fail the call instead.',
+					'description' => 'Every warning is fixable except custom_css_fallback, which needs no action: one field was skipped or adjusted and the rest was saved — correct that field via manage-elements. The composition was still built. Errors fail the call instead.',
 				],
 				'warning_details' => Warnings_Bag::get_details_schema(),
+				'omitted' => Warnings_Bag::get_omitted_schema(),
+				'elements' => [
+					'type' => 'array',
+					'items' => [ 'type' => 'object' ],
+					'description' => 'dry_run only: the planned root elements, with descendants and assigned ids, to insert under parent_id.',
+				],
+				'dry_run' => [ 'type' => 'boolean' ],
 				'removed_element_ids' => [
 					'type' => 'array',
 					'items' => [ 'type' => 'string' ],
 					'description' => 'Element IDs removed when mode is replace_children (empty when none existed).',
 				],
+				'pro_features_discovery' => [
+					'type' => 'array',
+					'description' => 'Present when some elements need Elementor Pro and were skipped; the rest was built. Relay each message following its instructions; do not retry the skipped elements.',
+					'items' => [
+						'type' => 'object',
+						'properties' => [
+							'message' => [ 'type' => 'string' ],
+							'upgrade_url' => [
+								'type' => 'string',
+								'format' => 'uri',
+							],
+						],
+					],
+				],
+				'staged' => Document_Mutation_Links::staged_schema_property(),
 				'undo_revision_id' => Document_Mutation_Links::undo_revision_id_schema_property(),
 				'llm_instructions' => Document_Mutation_Links::llm_instructions_schema_property(),
 			],
@@ -303,7 +353,7 @@ class Build_Composition_Ability extends Abstract_Ability {
 				'style' => [
 					'type' => 'object',
 					'default' => (object) [],
-					'description' => 'Record mapping configuration-id → plain CSS string. Supports &:hover/&:focus/&:active nesting and @media(--breakpoint) blocks. Keys MUST match configuration-id attributes in xml_structure.',
+					'description' => 'Record mapping configuration-id → plain CSS string. Supports &:hover/&:focus/&:active nesting (plus &:current/&:current-ancestor/&:expanded on e-menu-item) and @media(--breakpoint) blocks. Keys MUST match configuration-id attributes in xml_structure.',
 					'additionalProperties' => [ 'type' => 'string' ],
 				],
 				'classes' => [
@@ -332,7 +382,17 @@ class Build_Composition_Ability extends Abstract_Ability {
 				'dry_run' => [
 					'type' => 'boolean',
 					'default' => false,
-					'description' => 'If true, validate and return resolved tree without persisting.',
+					'description' => 'If true, validate and return the planned elements (with assigned ids) without persisting.',
+				],
+				'document_elements' => [
+					'type' => 'array',
+					'items' => [ 'type' => 'object' ],
+					'description' => 'Editor only, with dry_run: the current unsaved document tree to plan against instead of the saved one.',
+				],
+				'editor_global_classes' => [
+					'type' => 'object',
+					'additionalProperties' => [ 'type' => 'string' ],
+					'description' => 'Editor only, with dry_run: global class id => label for classes not saved to the kit yet.',
 				],
 				'mode' => [
 					'type' => 'string',
@@ -342,6 +402,16 @@ class Build_Composition_Ability extends Abstract_Ability {
 				],
 			],
 		];
+	}
+
+	private function resolve_base_tree( array $input, Document $document, bool $dry_run ): array {
+		if ( $dry_run && isset( $input['document_elements'] ) && is_array( $input['document_elements'] ) ) {
+			return $input['document_elements'];
+		}
+
+		$elements_data = $document->get_elements_data();
+
+		return is_array( $elements_data ) ? $elements_data : [];
 	}
 
 	private function validate_input( array $input ): ?\WP_Error {
@@ -394,6 +464,14 @@ class Build_Composition_Ability extends Abstract_Ability {
 		return $document;
 	}
 
+	private function add_omitted( array $response, array $omitted ): array {
+		if ( ! empty( $omitted ) ) {
+			$response['omitted'] = $omitted;
+		}
+
+		return $response;
+	}
+
 	private function build_response(
 		int $post_id,
 		Document $document,
@@ -402,7 +480,9 @@ class Build_Composition_Ability extends Abstract_Ability {
 		array $root_ids,
 		Warnings_Bag $warnings,
 		string $mode,
-		array $removed_ids
+		array $removed_ids,
+		array $skipped_pro,
+		bool $is_dry_run
 	): array {
 		$post = get_post( $post_id );
 
@@ -415,10 +495,29 @@ class Build_Composition_Ability extends Abstract_Ability {
 			'resolved_xml' => $xml_parser->serialize_children( $dom ),
 		];
 
+		if ( ! $is_dry_run ) {
+			$is_staged = Document_Mutation_Save::is_staged( $document );
+			$response['staged'] = $is_staged;
+
+			if ( $is_staged ) {
+				$response['llm_instructions'] = Document_Mutation_Links::staged_write_instructions( $document );
+			}
+		}
+
 		$response = $warnings->add_to_response( $response );
 
 		if ( self::MODE_REPLACE_CHILDREN === $mode ) {
 			$response['removed_element_ids'] = $removed_ids;
+		}
+
+		if ( ! empty( $skipped_pro ) ) {
+			$response['pro_features_discovery'] = array_map(
+				fn ( \WP_Error $error ) => [
+					'message' => $error->get_error_message(),
+					'upgrade_url' => $error->get_error_data()['upgrade_url'],
+				],
+				$skipped_pro
+			);
 		}
 
 		return $response;

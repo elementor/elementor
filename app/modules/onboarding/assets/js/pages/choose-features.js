@@ -1,11 +1,14 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useContext, useEffect, useState, useMemo } from 'react';
 import useAjax from 'elementor-app/hooks/use-ajax';
 import Message from '../components/message';
 import { getOptions, setSelectedFeatureList, addExperimentTrackingToUrl } from '../utils/utils';
 import Layout from '../components/layout/layout';
 import PageContentLayout from '../components/layout/page-content-layout';
 import useButtonAction from '../utils/use-button-action';
+import { OnboardingContext } from '../context/context';
+import { getNextStep, isChoosePathFlow } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function ChooseFeatures() {
 	const isEditorOneActive = elementorAppConfig?.onboarding?.isEditorOneActive ?? false;
@@ -18,8 +21,10 @@ export default function ChooseFeatures() {
 		},
 		[ selectedFeatures, setSelectedFeatures ] = useState( { one: [], essential: [], advanced: [] } ),
 		[ tierName, setTierName ] = useState( tiers.essential ),
+		[ tierKey, setTierKey ] = useState( 'essential' ),
 		pageId = 'chooseFeatures',
-		nextStep = 'goodToGo',
+		{ state: flowState } = useContext( OnboardingContext ),
+		nextStep = getNextStep( pageId, flowState ),
 		{ state, handleAction } = useButtonAction( pageId, nextStep ),
 		upgradeUrl = elementorAppConfig.onboarding.urls.upgrade,
 		pageHeading = elementorAppConfig.onboarding.pageHeading,
@@ -45,6 +50,23 @@ export default function ChooseFeatures() {
 				OnboardingEventTracking.sendUpgradeNowStep3( selectedFeatures, state.currentStep );
 				OnboardingEventTracking.sendStepEndState( 3 );
 
+				const selectedTexts = [
+					...selectedFeatures.one,
+					...selectedFeatures.essential,
+					...selectedFeatures.advanced,
+				];
+				Ga4Tracker.trackClick( pageId, {
+					type: 'cta',
+					element_name: 'upgrade now',
+					outcome: 'go to pricing page',
+					english_text: 'Upgrade Now',
+					level_1: tierKey,
+					additional_description: options
+						.filter( ( option ) => selectedTexts.includes( option.text ) )
+						.map( ( option ) => option.englishText.toLowerCase() )
+						.join( ', ' ),
+				} );
+
 				setAjax( {
 					data: {
 						action: 'elementor_save_onboarding_features',
@@ -65,15 +87,23 @@ export default function ChooseFeatures() {
 			text: __( 'Skip', 'elementor' ),
 			action: () => {
 				OnboardingEventTracking.trackStepAction( 3, 'skipped' );
+				OnboardingEventTracking.trackProFeaturesSelected( selectedFeatures, false );
+				OnboardingEventTracking.sendStepEndState( 3 );
 
-				setAjax( {
-					data: {
-						action: 'elementor_save_onboarding_features',
-						data: JSON.stringify( {
-							features: selectedFeatures,
-						} ),
-					},
-				} );
+				// Only save when something is selected. selectedFeatures resets to
+				// empty on remount (e.g. after navigating Back here), and an empty
+				// but shaped payload still clears the saved option server-side, so
+				// skipping with nothing selected must not overwrite an earlier save.
+				if ( isFeatureSelected( selectedFeatures ) ) {
+					setAjax( {
+						data: {
+							action: 'elementor_save_onboarding_features',
+							data: JSON.stringify( {
+								features: selectedFeatures,
+							} ),
+						},
+					} );
+				}
 
 				handleAction( 'skipped' );
 			},
@@ -87,17 +117,26 @@ export default function ChooseFeatures() {
 	useEffect( () => {
 		if ( isEditorOneActive && selectedFeatures.one && selectedFeatures.one.length > 0 ) {
 			setTierName( tiers.one );
+			setTierKey( 'one' );
 		} else if ( selectedFeatures.advanced && selectedFeatures.advanced.length > 0 ) {
 			setTierName( tiers.advanced );
+			setTierKey( 'advanced' );
 		} else {
 			setTierName( tiers.essential );
+			setTierKey( 'essential' );
 		}
 	}, [ selectedFeatures, isEditorOneActive, tiers.one, tiers.advanced, tiers.essential ] );
 
 	useEffect( () => {
 		OnboardingEventTracking.setupAllUpgradeButtons( state.currentStep );
-		OnboardingEventTracking.onStepLoad( 3 );
 	}, [ state.currentStep ] );
+
+	// The step is only viewed once per visit, so send the step-view once per mount (like the other steps) rather than
+	// on every state.currentStep change. A revisit remounts the page and sends it again.
+	useEffect( () => {
+		OnboardingEventTracking.onStepLoad( 3 );
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [] );
 
 	function isFeatureSelected( features ) {
 		return !! features.one.length || !! features.advanced.length || !! features.essential.length;
@@ -110,6 +149,8 @@ export default function ChooseFeatures() {
 				title={ pageHeading }
 				actionButton={ actionButton }
 				skipButton={ skipButton }
+				backButton={ isChoosePathFlow() }
+				pageId={ pageId }
 			>
 				<p>
 					{ pageSubheading }
@@ -129,7 +170,19 @@ export default function ChooseFeatures() {
 									<input
 										className="e-onboarding__choose-features-section__checkbox"
 										type="checkbox"
-										onChange={ ( event ) => setSelectedFeatureList( { checked: event.currentTarget.checked, id: event.target.value, text: option.text, selectedFeatures, setSelectedFeatures } ) }
+										onChange={ ( event ) => {
+											const checked = event.currentTarget.checked;
+
+											setSelectedFeatureList( { checked, id: event.target.value, text: option.text, selectedFeatures, setSelectedFeatures } );
+
+											Ga4Tracker.trackClick( pageId, {
+												type: 'ui',
+												element_name: 'feature checkbox',
+												outcome: checked ? 'select feature' : 'unselect feature',
+												english_text: option.englishText,
+												level_1: option.englishText.toLowerCase(),
+											} );
+										} }
 										id={ itemId }
 										value={ itemId }
 									/>

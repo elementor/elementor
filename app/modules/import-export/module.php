@@ -13,6 +13,7 @@ use Elementor\Tools;
 use Elementor\Utils as ElementorUtils;
 use Elementor\App\Modules\ImportExport\Utils as ImportExportUtils;
 use Elementor\Modules\CloudKitLibrary\Module as CloudKitLibrary;
+use Elementor\Modules\EditorOne\Module as EditorOneModule;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -117,11 +118,15 @@ class Module extends BaseModule {
 	 * Register the import/export tab in elementor tools.
 	 */
 	public function register_settings_tab( Tools $tools ) {
+		$label = EditorOneModule::is_admin_navigation_active()
+			? esc_html__( 'Import & Export', 'elementor' )
+			: esc_html__( 'Website Templates', 'elementor' );
+
 		$tools->add_tab( 'import-export-kit', [
-			'label' => esc_html__( 'Website Templates', 'elementor' ),
+			'label' => $label,
 			'sections' => [
 				'intro' => [
-					'label' => esc_html__( 'Website Templates', 'elementor' ),
+					'label' => $label,
 					'callback' => function() {
 						$this->render_import_export_tab_content();
 					},
@@ -632,14 +637,16 @@ class Module extends BaseModule {
 		$source = ElementorUtils::get_super_global_value( $_POST, 'source' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
 		$is_import_from_library = ! empty( $file_url );
+		$is_remote_import = $is_import_from_library || ! empty( $source );
+
+		if (
+			$is_remote_import &&
+			! wp_verify_nonce( ElementorUtils::get_super_global_value( $_POST, 'e_kit_library_nonce' ), 'kit-library-import' )
+		) {
+			throw new \Error( 'Invalid kit library nonce.' );
+		}
 
 		if ( $is_import_from_library ) {
-			if (
-				! wp_verify_nonce( ElementorUtils::get_super_global_value( $_POST, 'e_kit_library_nonce' ), 'kit-library-import' )
-			) {
-				throw new \Error( 'Invalid kit library nonce.' );
-			}
-
 			if ( ! filter_var( $file_url, FILTER_VALIDATE_URL ) || 0 !== strpos( $file_url, 'http' ) ) {
 				throw new \Error( static::KIT_LIBRARY_ERROR_KEY ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}

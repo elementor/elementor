@@ -1,0 +1,426 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"$id": "https://elementor.com/schemas/composite-widgets/widget-definition.schema.json",
+	"title": "Elementor V4 widget definition",
+	"description": "Shape of a V4 widget definition, shared by the code provider (native and third-party) and the site provider (MCP). Cross-reference rules (unique parts, targets that exist, allowed part types, the global-reference rule) are enforced by the PHP validator, not by this schema.",
+	"type": "object",
+	"required": [ "id", "version", "title", "template", "general" ],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "$ref": "#/definitions/widgetId" },
+		"version": {
+			"type": "integer",
+			"minimum": 1,
+			"description": "Informational: every instance records the version it was dropped from, and nothing branches on it. Part, slot, repeater, preset, option and setting ids are permanent, so a released definition only adds; a breaking change ships under a new widget id."
+		},
+		"source": {
+			"type": "string",
+			"enum": [ "code", "site" ],
+			"description": "Which provider registered the definition."
+		},
+		"title": { "$ref": "#/definitions/nonEmptyString" },
+		"description": { "type": "string" },
+		"icon": { "$ref": "#/definitions/nonEmptyString" },
+		"category": { "$ref": "#/definitions/nonEmptyString" },
+		"detachable": { "type": "boolean" },
+		"template": { "$ref": "#/definitions/templateNode" },
+		"general": {
+			"type": "array",
+			"items": {
+				"oneOf": [
+					{ "$ref": "#/definitions/generalSection" },
+					{ "$ref": "#/definitions/repeater" }
+				]
+			}
+		},
+		"interactions": { "$ref": "#/definitions/interactions" },
+		"style": { "$ref": "#/definitions/style" },
+		"settings": { "$ref": "#/definitions/settings" }
+	},
+	"definitions": {
+		"nonEmptyString": {
+			"type": "string",
+			"minLength": 1
+		},
+		"widgetId": {
+			"type": "string",
+			"pattern": "^[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$",
+			"description": "Widget ID as vendor/group/name, for example elementor/core/pricing-card or elementor/site/promo-button."
+		},
+		"partName": {
+			"type": "string",
+			"pattern": "^[a-z][a-z0-9_]*$"
+		},
+		"elementTypeName": {
+			"type": "string",
+			"pattern": "^[a-z][a-z0-9-]*$"
+		},
+		"propValue": {
+			"type": "object",
+			"required": [ "$$type", "value" ],
+			"properties": {
+				"$$type": { "$ref": "#/definitions/nonEmptyString" }
+			}
+		},
+		"templateNode": {
+			"type": "object",
+			"description": "An element in the template tree. Any element-level key the element itself accepts passes through to the element's own save and sanitize pipeline. Element IDs and the widget marker are not part of a template: IDs are generated and the marker is stamped on insert. Template nodes carry no styles: a part's default design lives in style.defaults.",
+			"required": [ "elType" ],
+			"properties": {
+				"elType": { "$ref": "#/definitions/elementTypeName" },
+				"widgetType": { "$ref": "#/definitions/elementTypeName" },
+				"part": { "$ref": "#/definitions/partName" },
+				"slot": {
+					"type": "boolean",
+					"description": "Open slot: the node's children are regular elements outside the widget's closed structure. Only on a container part below the root."
+				},
+				"settings": {
+					"type": "object",
+					"additionalProperties": { "$ref": "#/definitions/propValue" }
+				},
+				"editor_settings": {
+					"type": "object",
+					"description": "Editor-only fields, copied onto each part on insert and sanitized by the element's own save. The root takes no title: it shows the widget title.",
+					"additionalProperties": false,
+					"properties": {
+						"title": { "type": "string" },
+						"decorative": { "type": "boolean" }
+					}
+				},
+				"interactions": {
+					"description": "Template-node default interactions copied onto the part on every insert (distinct from the top-level interactions key, which configures panel sections). Either a list of plain items (the shape elementor://interactions/schema describes) or the stored { version, items } envelope. Each copy gets its own interaction ids on insert.",
+					"oneOf": [
+						{
+							"type": "array",
+							"items": { "type": "object" }
+						},
+						{
+							"type": "object",
+							"required": [ "items" ],
+							"properties": {
+								"version": { "type": "integer" },
+								"items": {
+									"type": "array",
+									"items": { "$ref": "#/definitions/propValue" }
+								}
+							}
+						}
+					]
+				},
+				"elements": {
+					"type": "array",
+					"items": { "$ref": "#/definitions/templateNode" }
+				}
+			},
+			"anyOf": [
+				{
+					"properties": { "elType": { "enum": [ "widget" ] } },
+					"required": [ "widgetType" ]
+				},
+				{
+					"properties": { "elType": { "not": { "enum": [ "widget" ] } } },
+					"not": { "required": [ "widgetType" ] }
+				}
+			],
+			"not": {
+				"anyOf": [
+					{ "required": [ "id" ] },
+					{ "required": [ "widget" ] },
+					{ "required": [ "styles" ] }
+				]
+			}
+		},
+		"widgetStyle": {
+			"type": "object",
+			"description": "A part's style in the widget styles layer: printed once per widget type, after the default tag styles and before global classes.",
+			"required": [ "variants" ],
+			"additionalProperties": false,
+			"properties": {
+				"variants": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [ "meta", "props" ],
+						"properties": {
+							"meta": {
+								"type": "object",
+								"required": [ "breakpoint", "state" ],
+								"properties": {
+									"breakpoint": { "$ref": "#/definitions/nonEmptyString" },
+									"state": { "type": [ "string", "null" ] }
+								}
+							},
+							"props": {
+								"type": "object",
+								"additionalProperties": { "$ref": "#/definitions/propValue" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"target": {
+			"type": "object",
+			"required": [ "part", "prop" ],
+			"additionalProperties": false,
+			"properties": {
+				"part": { "$ref": "#/definitions/partName" },
+				"prop": { "$ref": "#/definitions/nonEmptyString" }
+			}
+		},
+		"settingTarget": {
+			"type": "object",
+			"description": "A widget setting declared in settings. Section fields only: repeater fields target parts.",
+			"required": [ "setting" ],
+			"additionalProperties": false,
+			"properties": {
+				"setting": { "$ref": "#/definitions/partName" }
+			}
+		},
+		"settings": {
+			"type": "object",
+			"description": "Widget-level settings, Core widgets only: behavior configuration (a duration, a text to copy) stored per copy on the root's widget marker under config and read by the widget's frontend handler. Content stays on part props.",
+			"required": [ "schema", "controls" ],
+			"additionalProperties": false,
+			"properties": {
+				"schema": {
+					"type": "object",
+					"description": "Setting key to its serialized prop type.",
+					"patternProperties": {
+						"^[a-z][a-z0-9_]*$": {
+							"type": "object",
+							"required": [ "kind" ]
+						}
+					},
+					"additionalProperties": false
+				},
+				"controls": {
+					"type": "array",
+					"description": "One serialized atomic control per setting, bound to its key.",
+					"items": {
+						"type": "object",
+						"required": [ "type", "value" ]
+					}
+				}
+			}
+		},
+		"partReference": {
+			"type": "object",
+			"required": [ "part" ],
+			"additionalProperties": false,
+			"properties": {
+				"part": { "$ref": "#/definitions/partName" }
+			}
+		},
+		"field": {
+			"type": "object",
+			"required": [ "label", "target" ],
+			"additionalProperties": false,
+			"properties": {
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"target": {
+					"oneOf": [
+						{ "$ref": "#/definitions/target" },
+						{ "$ref": "#/definitions/settingTarget" }
+					]
+				},
+				"removable": {
+					"description": "true makes the target part removable; an object names another part to remove.",
+					"oneOf": [
+						{ "type": "boolean" },
+						{ "$ref": "#/definitions/partReference" }
+					]
+				}
+			}
+		},
+		"fieldGroup": {
+			"type": "object",
+			"required": [ "label", "fields" ],
+			"additionalProperties": false,
+			"properties": {
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"removable": { "$ref": "#/definitions/partReference" },
+				"fields": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/definitions/field" }
+				}
+			}
+		},
+		"generalSection": {
+			"type": "object",
+			"required": [ "section", "fields" ],
+			"additionalProperties": false,
+			"properties": {
+				"section": { "$ref": "#/definitions/nonEmptyString" },
+				"fields": {
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"oneOf": [
+							{ "$ref": "#/definitions/field" },
+							{ "$ref": "#/definitions/fieldGroup" }
+						]
+					}
+				}
+			}
+		},
+		"repeater": {
+			"type": "object",
+			"required": [ "repeater", "label", "item", "container", "item_fields" ],
+			"additionalProperties": false,
+			"properties": {
+				"repeater": { "$ref": "#/definitions/partName" },
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"item": { "$ref": "#/definitions/partName" },
+				"container": { "$ref": "#/definitions/partName" },
+				"item_label": { "$ref": "#/definitions/target" },
+				"item_fields": {
+					"type": "array",
+					"items": { "$ref": "#/definitions/field" }
+				},
+				"list_fields": {
+					"type": "array",
+					"items": { "$ref": "#/definitions/field" }
+				},
+				"prototype": { "$ref": "#/definitions/templateNode" },
+				"min": { "type": "integer", "minimum": 0 },
+				"max": { "type": "integer", "minimum": 1 }
+			}
+		},
+		"interactions": {
+			"type": "object",
+			"description": "Panel sections for the widget's Interactions tab, shown after the root's own interactions (distinct from templateNode.interactions, which holds default interaction items copied onto a part on insert).",
+			"additionalProperties": false,
+			"properties": {
+				"sections": {
+					"type": "array",
+					"description": "Collapsible sections in panel order, each grouping inner parts whose interactions can be edited from the widget root.",
+					"items": { "$ref": "#/definitions/interactionsSection" }
+				}
+			}
+		},
+		"interactionsSection": {
+			"type": "object",
+			"required": [ "section", "fields" ],
+			"additionalProperties": false,
+			"properties": {
+				"section": { "$ref": "#/definitions/nonEmptyString" },
+				"fields": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/definitions/interactionsField" }
+				}
+			}
+		},
+		"interactionsField": {
+			"type": "object",
+			"required": [ "label", "target" ],
+			"additionalProperties": false,
+			"properties": {
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"target": { "$ref": "#/definitions/interactionsTarget" }
+			}
+		},
+		"interactionsTarget": {
+			"type": "object",
+			"description": "An inner part targeted by an Interactions tab field. Not the root, and not a part inside a slot.",
+			"required": [ "part" ],
+			"additionalProperties": false,
+			"properties": {
+				"part": { "$ref": "#/definitions/partName" }
+			}
+		},
+		"partStyles": {
+			"type": "object",
+			"description": "Part name to its widget style.",
+			"patternProperties": {
+				"^[a-z][a-z0-9_]*$": { "$ref": "#/definitions/widgetStyle" }
+			},
+			"additionalProperties": false
+		},
+		"style": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"defaults": {
+					"description": "Each part's default design. Copies render it from the definition, so a definition update reaches every copy.",
+					"allOf": [ { "$ref": "#/definitions/partStyles" } ]
+				},
+				"sections": {
+					"type": "array",
+					"description": "The widget Style tab, in panel order, like general.",
+					"items": { "$ref": "#/definitions/styleSection" }
+				}
+			}
+		},
+		"styleSection": {
+			"type": "object",
+			"required": [ "section", "fields" ],
+			"additionalProperties": false,
+			"properties": {
+				"section": { "$ref": "#/definitions/nonEmptyString" },
+				"fields": {
+					"type": "array",
+					"description": "Presets and quick edits, in panel order. Preset ids are unique across sections, and a definition has at most 5 presets across sections.",
+					"minItems": 1,
+					"items": {
+						"oneOf": [
+							{ "$ref": "#/definitions/preset" },
+							{ "$ref": "#/definitions/quickEdit" }
+						]
+					}
+				}
+			}
+		},
+		"preset": {
+			"type": "object",
+			"required": [ "id", "label", "default", "options" ],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "$ref": "#/definitions/partName" },
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"default": {
+					"$ref": "#/definitions/partName",
+					"description": "The option a new copy starts with, and the fallback when a copy's stored option no longer exists."
+				},
+				"options": {
+					"type": "array",
+					"minItems": 1,
+					"maxItems": 6,
+					"items": { "$ref": "#/definitions/presetOption" }
+				}
+			}
+		},
+		"presetOption": {
+			"type": "object",
+			"required": [ "id", "label", "styles" ],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "$ref": "#/definitions/partName" },
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"styles": {
+					"description": "Printed after the parts' defaults and applied while the option is the copy's choice. Local styles still win. Empty for an option that keeps the defaults, which adds no class and no CSS.",
+					"allOf": [ { "$ref": "#/definitions/partStyles" } ]
+				}
+			}
+		},
+		"quickEdit": {
+			"type": "object",
+			"required": [ "label", "style_prop", "targets" ],
+			"additionalProperties": false,
+			"properties": {
+				"label": { "$ref": "#/definitions/nonEmptyString" },
+				"style_prop": {
+					"type": "string",
+					"pattern": "^[a-z][a-z-]*$"
+				},
+				"targets": {
+					"type": "array",
+					"minItems": 1,
+					"items": { "$ref": "#/definitions/partName" }
+				}
+			}
+		}
+	}
+}

@@ -3,6 +3,7 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Components\Discovery\Mcp_Discovery;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Manifest;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Auth_Md;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Oauth_Authorization_Server;
@@ -37,6 +38,11 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		$_SERVER['REQUEST_URI'] = $this->original_request_uri;
+
+		remove_all_filters( 'elementor/agents/link_headers/emit_mcp_card' );
+		remove_all_filters( 'elementor/agents/oauth_authorization_server/is_applicable' );
+		remove_all_filters( 'elementor/agents/oauth/authorization_servers' );
+		remove_all_filters( 'elementor/agents/oauth/scopes' );
 
 		delete_option( Agent_Ready_Settings::OPTION );
 
@@ -208,9 +214,10 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'oauth-protected-resource', $content );
 		$this->assertStringNotContainsString( 'server-card.json', $content );
 		$this->assertStringNotContainsString( '## MCP Endpoint', $content );
-		$this->assertStringNotContainsString( 'elementor/agents-mcp', $content );
+		$this->assertStringNotContainsString( Mcp_Discovery::get_server_url(), $content );
 		$this->assertStringNotContainsString( 'with every MCP request', $content );
 		$this->assertStringNotContainsString( '## Audit Log', $content );
+		$this->assertStringNotContainsString( 'retained for 30 days', $content );
 	}
 
 	public function test_auth_md__includes_mcp_sections_when_advertised() {
@@ -223,20 +230,57 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		// Act
 		$content = $method->invoke( $auth_md );
 
-		// Cleanup
-		remove_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
-
 		// Assert
-		$this->assertStringContainsString( 'oauth-protected-resource', $content );
+		$this->assertStringNotContainsString( 'oauth-protected-resource', $content );
 		$this->assertStringContainsString( 'server-card.json', $content );
 		$this->assertStringContainsString( '## MCP Endpoint', $content );
-		$this->assertStringContainsString( 'elementor/agents-mcp', $content );
+		$this->assertStringContainsString( Mcp_Discovery::get_server_url(), $content );
 		$this->assertStringContainsString( 'with every MCP request', $content );
-		$this->assertStringContainsString( '## Audit Log', $content );
+		$this->assertStringNotContainsString( '## Audit Log', $content );
+		$this->assertStringNotContainsString( 'retained for 30 days', $content );
 		$this->assertLessThan(
 			strpos( $content, '## Authentication Methods' ),
 			strpos( $content, '## MCP Endpoint' )
 		);
+	}
+
+	public function test_auth_md__includes_protected_resource_when_local_oauth_is_applicable() {
+		// Arrange
+		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		add_filter( 'elementor/agents/oauth_authorization_server/is_applicable', '__return_true' );
+		$auth_md = new Auth_Md();
+		$method  = new \ReflectionMethod( Auth_Md::class, 'generate_content' );
+		$method->setAccessible( true );
+
+		// Act
+		$content = $method->invoke( $auth_md );
+
+		// Assert
+		$this->assertStringContainsString(
+			'> - Protected resource: `' . trailingslashit( home_url() ) . '.well-known/oauth-protected-resource`',
+			$content
+		);
+	}
+
+	public function test_auth_md__includes_protected_resource_when_third_party_issuer_is_hooked() {
+		// Arrange
+		$issuer = 'https://idp.example/';
+		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		add_filter(
+			'elementor/agents/oauth/authorization_servers',
+			static function () use ( $issuer ) {
+				return [ $issuer ];
+			}
+		);
+		$auth_md = new Auth_Md();
+		$method  = new \ReflectionMethod( Auth_Md::class, 'generate_content' );
+		$method->setAccessible( true );
+
+		// Act
+		$content = $method->invoke( $auth_md );
+
+		// Assert
+		$this->assertStringContainsString( 'oauth-protected-resource', $content );
 	}
 
 	public function test_auth_md__omits_oauth_section_when_not_applicable() {
@@ -271,6 +315,80 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'Required capability', $content );
 	}
 
+	public function test_oauth_protected_resource__not_applicable_when_authorization_servers_empty() {
+		// Arrange
+		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		$resource = new Oauth_Protected_Resource();
+
+		// Act
+		$applicable = $resource->is_applicable();
+		$servers    = $resource->get_authorization_servers();
+
+		// Assert
+		$this->assertSame( [], $servers );
+		$this->assertFalse( $applicable );
+	}
+
+	public function test_oauth_protected_resource__uses_home_when_local_oauth_is_applicable() {
+		// Arrange
+		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		add_filter( 'elementor/agents/oauth_authorization_server/is_applicable', '__return_true' );
+		$resource = new Oauth_Protected_Resource();
+		$method   = new \ReflectionMethod( Oauth_Protected_Resource::class, 'generate_content' );
+		$method->setAccessible( true );
+		$home = trailingslashit( home_url() );
+
+		// Act
+		$servers  = $resource->get_authorization_servers();
+		$content  = $method->invoke( $resource );
+
+		// Assert
+		$this->assertTrue( $resource->is_applicable() );
+		$this->assertSame( [ $home ], $servers );
+		$this->assertSame( [ $home ], $content['authorization_servers'] );
+	}
+
+	public function test_oauth_protected_resource__uses_third_party_issuers_when_hooked() {
+		// Arrange
+		$issuers = [ 'https://idp.example/', 'https://auth.example/oauth/' ];
+		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		add_filter(
+			'elementor/agents/oauth/authorization_servers',
+			static function () use ( $issuers ) {
+				return $issuers;
+			}
+		);
+		$resource = new Oauth_Protected_Resource();
+		$method   = new \ReflectionMethod( Oauth_Protected_Resource::class, 'generate_content' );
+		$method->setAccessible( true );
+
+		// Act
+		$servers = $resource->get_authorization_servers();
+		$content = $method->invoke( $resource );
+
+		// Assert
+		$this->assertTrue( $resource->is_applicable() );
+		$this->assertSame( $issuers, $servers );
+		$this->assertSame( $issuers, $content['authorization_servers'] );
+	}
+
+	public function test_oauth_protected_resource__normalizes_filtered_authorization_servers() {
+		// Arrange
+		add_filter(
+			'elementor/agents/oauth/authorization_servers',
+			static function () {
+				return [ ' https://idp.example/ ', '', 42, 'https://idp.example/', null ];
+			}
+		);
+		$resource = new Oauth_Protected_Resource();
+
+		// Act
+		$servers = $resource->get_authorization_servers();
+
+		// Assert
+		$this->assertSame( [ 'https://idp.example/' ], $servers );
+	}
+
 	public function test_oauth_protected_resource__omits_scopes_supported_by_default() {
 		// Arrange
 		$resource = new Oauth_Protected_Resource();
@@ -286,19 +404,18 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 
 	public function test_oauth_protected_resource__includes_scopes_supported_when_filtered() {
 		// Arrange
-		$filter = static function () {
-			return [ 'elementor:read' ];
-		};
-		add_filter( 'elementor/agents/oauth/scopes', $filter );
+		add_filter(
+			'elementor/agents/oauth/scopes',
+			static function () {
+				return [ 'elementor:read' ];
+			}
+		);
 		$resource = new Oauth_Protected_Resource();
 		$method   = new \ReflectionMethod( Oauth_Protected_Resource::class, 'generate_content' );
 		$method->setAccessible( true );
 
 		// Act
 		$content = $method->invoke( $resource );
-
-		// Cleanup
-		remove_filter( 'elementor/agents/oauth/scopes', $filter );
 
 		// Assert
 		$this->assertSame( [ 'elementor:read' ], $content['scopes_supported'] );
@@ -351,7 +468,7 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'protected_resource', $content['capabilities']['auth'] );
 	}
 
-	public function test_ard_manifest__includes_protected_resource_when_mcp_card_on() {
+	public function test_ard_manifest__omits_protected_resource_when_authorization_servers_empty() {
 		// Arrange
 		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
 		$manifest = new Ard_Manifest( null );
@@ -361,8 +478,20 @@ class Test_Well_Known_Router extends Elementor_Test_Base {
 		// Act
 		$content = $method->invoke( $manifest );
 
-		// Cleanup
-		remove_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		// Assert
+		$this->assertArrayNotHasKey( 'protected_resource', $content['capabilities']['auth'] );
+	}
+
+	public function test_ard_manifest__includes_protected_resource_when_local_oauth_is_applicable() {
+		// Arrange
+		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		add_filter( 'elementor/agents/oauth_authorization_server/is_applicable', '__return_true' );
+		$manifest = new Ard_Manifest( null );
+		$method   = new \ReflectionMethod( Ard_Manifest::class, 'generate_content' );
+		$method->setAccessible( true );
+
+		// Act
+		$content = $method->invoke( $manifest );
 
 		// Assert
 		$this->assertSame(

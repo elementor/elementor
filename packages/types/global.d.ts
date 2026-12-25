@@ -48,6 +48,7 @@ interface OnboardingConfig {
 declare global {
 	interface Window {
 		$e?: {
+			route?: ( route: string ) => void;
 			routes?: {
 				getCurrent?: () => Record< string, string > | undefined;
 				register?: ( component: string, route: string, callback: () => unknown ) => unknown;
@@ -117,7 +118,20 @@ declare global {
 				dataEditMode?: {
 					request: ( key: 'activeMode' ) => string;
 				};
+				editor?: unknown;
+				panelElements?: {
+					on: ( event: string, callback: () => void ) => void;
+					off: ( event: string, callback: () => void ) => void;
+				};
 			};
+			modules?: {
+				elements?: {
+					models?: {
+						Element?: unknown;
+					};
+				};
+			};
+			userCan?: ( capability: string ) => boolean;
 			selection?: {
 				getElements: () => V1Element[];
 			};
@@ -125,6 +139,10 @@ declare global {
 			config?: {
 				angie?: {
 					autoShow?: boolean;
+				};
+				settings_page_link?: string;
+				widgetCreation?: {
+					canCreateWidget?: boolean;
 				};
 				controls?: {
 					font?: {
@@ -147,6 +165,19 @@ declare global {
 					url: string;
 					message: string;
 					button_text: string;
+				} | null;
+				proSetupPromotion?: {
+					state: 'install' | 'activate' | 'connect';
+					banner: {
+						title: string;
+						description: string;
+					};
+					popover: {
+						title: string;
+						description: string;
+						ctaLabel: string;
+					};
+					connectUrl?: string;
 				};
 				user?: {
 					top_bar?: {
@@ -201,8 +232,6 @@ declare global {
 			onboarding?: OnboardingConfig;
 		};
 		ElementorInteractionsConfig?: InteractionsConfig;
-		ElementorVariablesQuotaConfig?: Record< string, number >;
-		ElementorVariablesQuotaConfigExtended?: Record< string, number >;
 		wpApiSettings?: {
 			root: string;
 			nonce: string;

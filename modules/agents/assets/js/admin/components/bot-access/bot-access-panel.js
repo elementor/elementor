@@ -36,7 +36,10 @@ export const BotAccessPanel = ( { settings } ) => {
 		<Stack spacing={ SECTIONS_SPACING } px={ 6 } py={ 3 }>
 			<Stack spacing={ 2 }>
 				<Typography variant="subtitle1">
-					{ __( 'Control how agents use your content', 'elementor' ) }
+					{ __( 'Decide how AI agents can use your content', 'elementor' ) }
+				</Typography>
+				<Typography variant="body2" color="text.secondary">
+					{ __( 'Turning off every option blocks a bot in robots.txt. Other options are content signals that bots may choose to follow.', 'elementor' ) }
 				</Typography>
 				{ hasPhysicalFile && (
 					<Stack direction="row">

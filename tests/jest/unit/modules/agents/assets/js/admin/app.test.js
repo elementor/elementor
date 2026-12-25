@@ -102,6 +102,8 @@ const llmsConfig = {
 	hasPhysicalFile: false,
 	fileUrl: 'https://example.com/llms.txt',
 	postTypes: [ { name: 'page', label: 'Pages', count: 2, included: true } ],
+	customText: '',
+	maxCustomTextLength: 2000,
 };
 
 const markdownConfig = {
@@ -119,6 +121,12 @@ const botAccessConfig = {
 const agentDiscoveryConfig = {
 	enabled: true,
 	files: [ { slug: 'agent.json', url: 'https://example.com/.well-known/agent.json' } ],
+	poppy: {
+		enabled: false,
+		status: { state: 'off', reason: null, message: '' },
+		fileUrl: 'https://example.com/.well-known/poppy.json',
+		siteIdentityUrl: 'https://example.com/wp-admin/customize.php',
+	},
 };
 
 const browserToolsConfig = {
@@ -180,7 +188,7 @@ describe( 'Agents Ready App', () => {
 
 		// Assert
 		expect( screen.getByRole( 'button', { name: 'Activate' } ) ).toBeTruthy();
-		expect( screen.queryByText( 'LLMs.txt' ) ).toBeNull();
+		expect( screen.queryByText( 'llms.txt: site guide for AI' ) ).toBeNull();
 	} );
 
 	it( 'uses the Argon theme palette', () => {
@@ -196,11 +204,11 @@ describe( 'Agents Ready App', () => {
 		renderActiveApp();
 
 		// Assert
-		expect( screen.getByText( 'LLMs.txt' ) ).toBeTruthy();
-		expect( screen.getByText( 'Markdown content' ) ).toBeTruthy();
-		expect( screen.getByText( 'Bot access control' ) ).toBeTruthy();
-		expect( screen.getByText( 'Agent discovery' ) ).toBeTruthy();
-		expect( screen.getByText( 'Agent browser tools' ) ).toBeTruthy();
+		expect( screen.getByText( 'llms.txt: site guide for AI' ) ).toBeTruthy();
+		expect( screen.getByText( 'Markdown pages: clean text for AI' ) ).toBeTruthy();
+		expect( screen.getByText( 'robots.txt rules: AI bot access' ) ).toBeTruthy();
+		expect( screen.getByText( 'Discovery files (/.well-known)' ) ).toBeTruthy();
+		expect( screen.getByText( 'WebMCP tools: in-browser agent actions' ) ).toBeTruthy();
 		expect( screen.getByText( '5/5' ) ).toBeTruthy();
 		expect( screen.queryByRole( 'tab' ) ).toBeNull();
 		expect( screen.queryByRole( 'button', { name: 'Activate' } ) ).toBeNull();
@@ -535,20 +543,20 @@ describe( 'Agents Ready App', () => {
 		render( <App isActivated agentDiscoveryConfig={ agentDiscoveryConfig } botAccessConfig={ botAccessConfig } llmsConfig={ llmsConfig } markdownConfig={ markdownConfig } browserToolsConfig={ browserToolsConfig } /> );
 
 		// Assert - the first module starts open; the rest stay collapsed
-		expect( screen.queryByText( 'Guide AI agents through your site' ) ).toBeNull();
+		expect( screen.queryByText( 'Help AI agents understand and recommend your site' ) ).toBeNull();
 		expect( screen.getByText( 'Help agents find your content' ) ).toBeTruthy();
-		expect( screen.getByText( 'Make your content easier to read' ) ).toBeTruthy();
-		expect( screen.getByText( 'Control how agents use your content' ) ).toBeTruthy();
-		expect( screen.getByText( 'Tell agents what this site offers them' ) ).toBeTruthy();
+		expect( screen.getByText( 'Help agents get clearer content' ) ).toBeTruthy();
+		expect( screen.getByText( 'Decide how AI agents can use your content' ) ).toBeTruthy();
+		expect( screen.getByText( 'Help agents find what your site offers' ) ).toBeTruthy();
 
 		// Act
-		fireEvent.click( screen.getByText( 'LLMs.txt' ) );
+		fireEvent.click( screen.getByText( 'llms.txt: site guide for AI' ) );
 
 		// Assert
-		expect( screen.getByText( 'Guide AI agents through your site' ) ).toBeTruthy();
+		expect( screen.getByText( 'Help AI agents understand and recommend your site' ) ).toBeTruthy();
 		expect( screen.queryByText( 'Help agents find your content' ) ).toBeNull();
-		expect( screen.getByText( 'Make your content easier to read' ) ).toBeTruthy();
-		expect( screen.getByText( 'Control how agents use your content' ) ).toBeTruthy();
+		expect( screen.getByText( 'Help agents get clearer content' ) ).toBeTruthy();
+		expect( screen.getByText( 'Decide how AI agents can use your content' ) ).toBeTruthy();
 	} );
 
 	it( 'keeps the welcome screen when activation fails', async () => {
@@ -601,5 +609,68 @@ describe( 'ModulesStatus', () => {
 		// Assert
 		expect( screen.getByText( '0/4' ) ).toBeTruthy();
 		expect( screen.getByTestId( 'circle-x-icon' ) ).toBeTruthy();
+	} );
+} );
+
+describe( 'Agents Ready App analytics', () => {
+	let dispatchEvent;
+
+	beforeEach( () => {
+		dispatchEvent = jest.fn();
+		window.elementorCommon = { eventsManager: { dispatchEvent } };
+	} );
+
+	afterEach( () => {
+		delete window.elementorCommon;
+	} );
+
+	it( 'tracks the browser tools module as a feature toggle', async () => {
+		// Arrange
+		renderActiveApp();
+
+		// Act
+		fireEvent.click( getModuleSwitch( BROWSER_TOOLS_SWITCH_INDEX ) );
+
+		// Assert
+		expect( dispatchEvent ).toHaveBeenCalledWith( 'agent_readiness_feature_toggled', expect.objectContaining( {
+			feature_name: 'browser_tools',
+			interaction_result: 'feature_disabled',
+			has_conflict: false,
+		} ) );
+		await waitFor( () => {
+			expect( getModuleSwitch( BROWSER_TOOLS_SWITCH_INDEX ).disabled ).toBe( false );
+		} );
+	} );
+
+	it( 'tracks a conflict for every module with a physical file when the master toggle is used', async () => {
+		// Arrange
+		renderActiveApp( {
+			llmsConfig: { ...llmsConfig, hasPhysicalFile: true, unavailableReason: PHYSICAL_LLMS_REASON },
+			botAccessConfig: { ...botAccessConfig, hasPhysicalFile: true, unavailableReason: PHYSICAL_ROBOTS_REASON },
+		} );
+
+		// Act
+		clickTurnOff();
+		confirmTurnOff();
+
+		// Assert
+		const conflictFeatures = dispatchEvent.mock.calls
+			.filter( ( [ eventName ] ) => 'agent_readiness_feature_conflict_detected' === eventName )
+			.map( ( [ , payload ] ) => payload.feature_name );
+		expect( conflictFeatures ).toEqual( [ 'llms_txt', 'bot_access' ] );
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).toBeNull() );
+	} );
+
+	it( 'does not track a conflict when the master toggle is used without a physical file', async () => {
+		// Arrange
+		renderActiveApp();
+
+		// Act
+		clickTurnOff();
+		confirmTurnOff();
+
+		// Assert
+		expect( dispatchEvent ).not.toHaveBeenCalledWith( 'agent_readiness_feature_conflict_detected', expect.anything() );
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).toBeNull() );
 	} );
 } );

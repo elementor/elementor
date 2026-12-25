@@ -12,7 +12,8 @@
 		"elementor-config": "./tests/wp-env/config",
 		"elementor-playwright-templates": "./templates/playwright",
 		"elementor-playwright": "./tests/playwright",
-		"wp-content/mu-plugins": "./tests/playwright/mu-plugins"
+		"wp-content/mu-plugins": "./tests/playwright/mu-plugins",
+		"wp-cli.yml": "./tests/playwright/wp-cli/wp-cli.yml"
 	},
 	"config": {
 		"ELEMENTOR_SHOW_HIDDEN_EXPERIMENTS": true,

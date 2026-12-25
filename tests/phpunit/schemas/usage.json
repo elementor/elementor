@@ -964,6 +964,22 @@
 							},
 							"additionalProperties": false
 						},
+						"ai-assistant": {
+							"$id": "#/usages/settings/ai-assistant",
+							"title": "The AI assistant settings schema",
+							"properties": {
+								"ai_assistant": {
+									"$id": "#/usages/settings/ai-assistant/ai_assistant",
+									"enum": [
+										"0",
+										"1"
+									],
+									"title": "AI Assistant",
+									"default": "1"
+								}
+							},
+							"additionalProperties": false
+						},
 						"performance": {
 							"$id": "#/usages/settings/performance",
 							"title": "The performance settings schema",

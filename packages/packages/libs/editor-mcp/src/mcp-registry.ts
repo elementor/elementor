@@ -3,19 +3,11 @@ import { McpServer, type ToolCallback } from '@modelcontextprotocol/sdk/server/m
 import { type RequestHandlerExtra } from '@modelcontextprotocol/sdk/shared/protocol.js';
 import { type ServerNotification, type ServerRequest } from '@modelcontextprotocol/sdk/types.js';
 
-import { AngieMcpAdapter } from './adapters/angie-adapter';
 import { type IMcpRegistrationAdapter, type McpResourceHandler, type McpResourceUriOrTemplate } from './adapters/types';
 import { WebMCPAdapter } from './adapters/web-mcp-adapter';
-import {
-	ANGIE_MODEL_PREFERENCES,
-	ANGIE_REQUIRED_RESOURCES,
-	type AngieModelPreferences,
-	createDefaultModelPreferences,
-} from './angie-annotations';
+import { ANGIE_MODEL_PREFERENCES, ANGIE_REQUIRED_RESOURCES, type AngieModelPreferences } from './angie-annotations';
 import { mockMcpRegistry } from './test-utils/mock-mcp-registry';
 import { getModelContext } from './utils/get-model-context';
-import { getSDK } from './utils/get-sdk';
-import { isAngieAvailable } from './utils/is-angie-available';
 import { mergeRequiredResources, type ResourceList } from './utils/merge-required-resources';
 import { registerServerDocsResource } from './utils/register-server-docs-resource';
 import { toMCPTitle } from './utils/to-mcp-title';
@@ -58,15 +50,25 @@ export const signalMcpReady = (): void => {
 	resolveReady();
 };
 
+export const waitForMcpReady = (): Promise< void > => readyPromise;
+
+/**
+ * Registers and activates an adapter that becomes available after startup.
+ * Waits for the startup activation so the adapter is activated exactly once.
+ *
+ * @param adapter - Adapter to register and activate.
+ */
+export const activateMcpAdapter = async ( adapter: IMcpRegistrationAdapter ): Promise< void > => {
+	await readyPromise;
+	registerMcpAdapter( adapter );
+	await adapter.activate();
+};
+
 export const createAndRegisterAdapters = async (): Promise< void > => {
 	const modelContext = getModelContext();
 
 	if ( modelContext ) {
 		registerMcpAdapter( new WebMCPAdapter( modelContext ) );
-	}
-
-	if ( isAngieAvailable() ) {
-		registerMcpAdapter( new AngieMcpAdapter( getSDK(), getRegisteredMcpServers ) );
 	}
 
 	await Promise.all( registrationAdapters.map( ( adapter ) => adapter.activate() ) );
@@ -259,7 +261,7 @@ function createToolRegistry( server: McpServer, serverName: string, serverDocsUr
 		};
 		const mergedResources = mergeRequiredResources( opts.requiredResources, serverDocsUri );
 		const angieAnnotations = {
-			[ ANGIE_MODEL_PREFERENCES ]: opts.modelPreferences ?? createDefaultModelPreferences(),
+			...( opts.modelPreferences ? { [ ANGIE_MODEL_PREFERENCES ]: opts.modelPreferences } : {} ),
 			[ ANGIE_REQUIRED_RESOURCES ]: mergedResources,
 		};
 		server.registerTool(

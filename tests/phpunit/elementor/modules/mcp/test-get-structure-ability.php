@@ -5,7 +5,9 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp;
 use Elementor\Core\Documents_Manager;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Prop_Type;
 use Elementor\Modules\AtomicWidgets\DynamicTags\Dynamic_Tags_Module;
+use Elementor\Modules\AtomicWidgets\Elements\Atomic_Heading\Atomic_Heading;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Prop_Sensitivity;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Adapters\V3_Control_Adapter_Registry;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Map_Default_Styles;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Map_Style_Reader;
@@ -29,6 +31,7 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 
 	private Get_Structure_Ability $ability;
 	private Documents_Manager $original_documents;
+	private bool $has_sensitive_props_filter = false;
 
 	public function setUp(): void {
 		parent::setUp();
@@ -39,6 +42,14 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		Plugin::$instance->documents = $this->original_documents;
+
+		if ( $this->has_sensitive_props_filter ) {
+			remove_filter( 'elementor/atomic-widgets/props-schema', [ $this, 'add_sensitive_props' ] );
+
+			// Re-register so the cached widget config doesn't keep the test props.
+			Plugin::$instance->widgets_manager->register( new Atomic_Heading( [], [] ) );
+			$this->has_sensitive_props_filter = false;
+		}
 
 		parent::tearDown();
 	}
@@ -877,6 +888,51 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$this->assertSame( 'p', $settings['tag'] );
 	}
 
+	public function test_execute__omits_sensitive_props_from_settings() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+		$this->given_heading_with_sensitive_props();
+
+		$this->mock_document_with_elements( $post_id, [
+			$this->make_atomic_widget( 'heading1', 'e-heading', [
+				'tag' => String_Prop_Type::generate( 'h3' ),
+				'test_api_key' => String_Prop_Type::generate( 'secret-key' ),
+				'test_list_id' => String_Prop_Type::generate( 'list-1' ),
+			] ),
+		] );
+
+		// Act
+		$node = $this->read_node_with_content( $post_id, 'heading1' );
+
+		// Assert
+		$settings = (array) $node['settings'];
+
+		$this->assertArrayNotHasKey( 'test_api_key', $settings );
+		$this->assertSame( 'list-1', $settings['test_list_id'] );
+		$this->assertSame( 'h3', $settings['tag'] );
+		$this->assertStringNotContainsString( 'secret-key', wp_json_encode( $node ) );
+	}
+
+	public function test_execute__returns_empty_settings_when_only_sensitive_props_are_set() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+		$this->given_heading_with_sensitive_props();
+
+		$this->mock_document_with_elements( $post_id, [
+			$this->make_atomic_widget( 'heading1', 'e-heading', [
+				'test_api_key' => String_Prop_Type::generate( 'secret-key' ),
+			] ),
+		] );
+
+		// Act
+		$node = $this->read_node_with_content( $post_id, 'heading1' );
+
+		// Assert
+		$this->assertEquals( (object) [], $node['settings'] );
+	}
+
 	public function test_execute__returns_link_in_writable_shape_and_keeps_rendered_tag() {
 		// Arrange
 		$this->act_as_admin();
@@ -1129,6 +1185,148 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'decorative', (array) $node['settings'] );
 	}
 
+	public function test_execute__reads_the_staged_autosave_of_a_published_page() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_document_with_elements( 'publish', [ $this->make_atomic_widget( 'live1', 'e-heading', [] ) ] );
+		$this->backdate_post( $post_id );
+		Plugin::$instance->documents->get( $post_id, false )
+			->get_autosave( 0, true )
+			->save( [ 'elements' => [ $this->make_atomic_widget( 'staged1', 'e-heading', [] ) ] ] );
+
+		// Act
+		$result = $this->ability->execute( [ 'post_id' => $post_id ] );
+
+		// Assert
+		$this->assertIsArray( $result, is_wp_error( $result ) ? $result->get_error_message() : 'unknown' );
+		$this->assertSame( [ 'staged1' ], array_column( $result['elements'], 'id' ) );
+		$this->assertTrue( $result['staged'] );
+		$this->assertStringContainsString( 'elementor/publish-document', $result['llm_instructions'] );
+	}
+
+	public function test_execute__reports_not_staged_for_a_draft() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_document_with_elements( 'draft', [ $this->make_atomic_widget( 'draft1', 'e-heading', [] ) ] );
+
+		// Act
+		$result = $this->ability->execute( [ 'post_id' => $post_id ] );
+
+		// Assert
+		$this->assertSame( [ 'draft1' ], array_column( $result['elements'], 'id' ) );
+		$this->assertFalse( $result['staged'] );
+		$this->assertArrayNotHasKey( 'llm_instructions', $result );
+	}
+
+	public function test_execute__uses_live_document_elements_when_provided() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+		$saved_entry = [
+			'id' => 'entry1',
+			'elType' => 'e-menu-entry',
+			'settings' => [ 'submenu' => [ '$$type' => 'boolean', 'value' => false ] ],
+			'styles' => [],
+			'elements' => [
+				[ 'id' => 'item1', 'elType' => 'e-menu-item', 'settings' => [], 'styles' => [], 'elements' => [] ],
+			],
+		];
+		$live_entry = [
+			'id' => 'entry1',
+			'elType' => 'e-menu-entry',
+			'settings' => [ 'submenu' => [ '$$type' => 'boolean', 'value' => true ] ],
+			'styles' => [],
+			'elements' => [
+				[ 'id' => 'item1', 'elType' => 'e-menu-item', 'settings' => [], 'styles' => [], 'elements' => [] ],
+				[ 'id' => 'trig1', 'elType' => 'e-menu-submenu-trigger', 'settings' => [], 'styles' => [], 'elements' => [] ],
+				[ 'id' => 'sub1', 'elType' => 'e-menu-submenu', 'settings' => [], 'styles' => [], 'elements' => [] ],
+			],
+		];
+		$this->mock_document_with_elements( $post_id, [ $saved_entry ] );
+
+		// Act
+		$full = $this->ability->execute( [
+			'post_id' => $post_id,
+			'document_elements' => [ $live_entry ],
+		] );
+		$scoped = $this->ability->execute( [
+			'post_id' => $post_id,
+			'element_id' => 'entry1',
+			'include_content' => true,
+			'document_elements' => [ $live_entry ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $full );
+		$this->assertFalse( $full['staged'] );
+		$this->assertArrayNotHasKey( 'llm_instructions', $full );
+		$this->assertTrue( $full['elements'][0]['submenu'] );
+		$this->assertSame( [ 'item1', 'trig1', 'sub1' ], array_column( $full['elements'][0]['elements'], 'id' ) );
+
+		$this->assertIsArray( $scoped );
+		$this->assertTrue( $scoped['elements'][0]['submenu'] );
+		$this->assertSame( [ 'item1', 'trig1', 'sub1' ], array_column( $scoped['elements'][0]['elements'], 'id' ) );
+	}
+
+	public function test_execute__uses_empty_live_document_elements_without_falling_back_to_saved() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+		$this->mock_document_with_elements( $post_id, [ $this->make_atomic_widget( 'saved1', 'e-heading', [] ) ] );
+
+		// Act
+		$result = $this->ability->execute( [
+			'post_id' => $post_id,
+			'document_elements' => [],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result );
+		$this->assertSame( [], $result['elements'] );
+	}
+
+	public function test_execute__reports_not_staged_when_reading_live_document_elements() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->create_document_with_elements( 'publish', [ $this->make_atomic_widget( 'live1', 'e-heading', [] ) ] );
+		$this->backdate_post( $post_id );
+		Plugin::$instance->documents->get( $post_id, false )
+			->get_autosave( 0, true )
+			->save( [ 'elements' => [ $this->make_atomic_widget( 'staged1', 'e-heading', [] ) ] ] );
+
+		// Act
+		$result = $this->ability->execute( [
+			'post_id' => $post_id,
+			'document_elements' => [ $this->make_atomic_widget( 'editor1', 'e-heading', [] ) ],
+		] );
+
+		// Assert
+		$this->assertIsArray( $result );
+		$this->assertSame( [ 'editor1' ], array_column( $result['elements'], 'id' ) );
+		$this->assertFalse( $result['staged'] );
+		$this->assertArrayNotHasKey( 'llm_instructions', $result );
+	}
+
+	private function create_document_with_elements( string $post_status, array $elements ): int {
+		$post_id = $this->factory()->create_and_get_custom_post( [ 'post_status' => $post_status ] )->ID;
+		$document = Plugin::$instance->documents->get( $post_id, false );
+		$document->set_is_built_with_elementor( true );
+		$document->save( [ 'elements' => $elements ] );
+
+		return $post_id;
+	}
+
+	/**
+	 * Autosave detection requires the autosave's `post_modified_gmt` to be strictly newer than the
+	 * main post's.
+	 */
+	private function backdate_post( int $post_id ): void {
+		global $wpdb;
+
+		$wpdb->update( $wpdb->posts, [ 'post_modified_gmt' => gmdate( 'Y-m-d H:i:s', strtotime( '-1 day' ) ) ], [ 'ID' => $post_id ] );
+		clean_post_cache( $post_id );
+	}
+
 	private function make_atomic_widget( string $id, string $widget_type, array $settings, string $el_type = 'widget' ): array {
 		$element = [
 			'id' => $id,
@@ -1143,6 +1341,148 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		}
 
 		return $element;
+	}
+
+	public function test_execute__uses_document_elements_over_saved_document_for_v3_and_v4_elements() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+		$saved_elements = [
+			[
+				'id' => 'saved-el',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'elements' => [],
+			],
+		];
+		$live_elements = [
+			[
+				'id' => 'unsaved-v4',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'unsaved-v4-heading',
+						'elType' => 'widget',
+						'widgetType' => 'e-heading',
+						'settings' => [
+							'title' => [
+								'$$type' => 'escaped-html',
+								'value' => 'Live V4 Heading',
+							],
+						],
+						'elements' => [],
+					],
+				],
+			],
+			[
+				'id' => 'unsaved-v3-container',
+				'elType' => 'container',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'unsaved-v3-heading',
+						'elType' => 'widget',
+						'widgetType' => 'heading',
+						'settings' => [
+							'title' => 'Live V3 Heading',
+						],
+						'elements' => [],
+					],
+				],
+			],
+		];
+		$this->mock_document_with_elements( $post_id, $saved_elements );
+
+		// Act
+		$result = $this->ability->execute( [
+			'post_id' => $post_id,
+			'document_elements' => $live_elements,
+		] );
+
+		// Assert
+		$this->assertIsArray( $result );
+		$this->assertCount( 2, $result['elements'] );
+		$this->assertSame( 'unsaved-v4', $result['elements'][0]['id'] );
+		$this->assertSame( 'unsaved-v4-heading', $result['elements'][0]['elements'][0]['id'] );
+		$this->assertSame( 'unsaved-v3-container', $result['elements'][1]['id'] );
+		$this->assertSame( 'unsaved-v3-heading', $result['elements'][1]['elements'][0]['id'] );
+	}
+
+	public function test_execute__finds_unsaved_element_by_element_id_with_include_content() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+		$this->mock_document_with_elements( $post_id, [] );
+		$live_elements = [
+			[
+				'id' => 'unsaved-v4',
+				'elType' => 'e-div-block',
+				'settings' => [],
+				'elements' => [
+					[
+						'id' => 'unsaved-v4-heading',
+						'elType' => 'widget',
+						'widgetType' => 'e-heading',
+						'settings' => [
+							'title' => [
+								'$$type' => 'escaped-html',
+								'value' => 'Live Unsaved Heading',
+							],
+						],
+						'elements' => [],
+					],
+				],
+			],
+		];
+
+		// Act
+		$result = $this->ability->execute( [
+			'post_id' => $post_id,
+			'element_id' => 'unsaved-v4-heading',
+			'include_content' => true,
+			'document_elements' => $live_elements,
+		] );
+
+		// Assert
+		$this->assertIsArray( $result );
+		$this->assertCount( 1, $result['elements'] );
+		$this->assertSame( 'unsaved-v4-heading', $result['elements'][0]['id'] );
+		$this->assertSame( 'Live Unsaved Heading', $result['elements'][0]['settings']['title'] );
+	}
+
+	public function test_execute__validates_document_elements_in_input_schema() {
+		// Arrange
+		$input = [
+			'post_id' => 1,
+			'document_elements' => [
+				[
+					'id' => 'unsaved-el',
+					'elType' => 'e-div-block',
+				],
+			],
+		];
+
+		// Act
+		$validation = $this->ability->validate_input_against_schema( $input );
+
+		// Assert
+		$this->assertTrue( $validation );
+	}
+
+	public function add_sensitive_props( array $schema ): array {
+		$schema['test_api_key'] = String_Prop_Type::make()->meta( Prop_Sensitivity::sensitive() );
+		$schema['test_list_id'] = String_Prop_Type::make()->meta( Prop_Sensitivity::not_exportable() );
+
+		return $schema;
+	}
+
+	private function given_heading_with_sensitive_props(): void {
+		add_filter( 'elementor/atomic-widgets/props-schema', [ $this, 'add_sensitive_props' ] );
+		$this->has_sensitive_props_filter = true;
+
+		// A fresh type instance, so its config is built with the filtered schema.
+		Plugin::$instance->widgets_manager->register( new Atomic_Heading( [], [] ) );
 	}
 
 	private function read_node_with_content( int $post_id, string $element_id ): array {

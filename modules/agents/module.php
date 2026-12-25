@@ -2,35 +2,64 @@
 
 namespace Elementor\Modules\Agents;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+use Elementor\Api;
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
 use Elementor\Core\Kits\Documents\Kit;
+use Elementor\Core\Utils\Assets_Translation_Loader;
 use Elementor\Core\Utils\Exceptions;
 use Elementor\Core\Utils\Hints;
 use Elementor\Modules\Agents\AdminMenuItems\Editor_One_Agent_Access_Menu;
 use Elementor\Modules\Agents\AdminMenuItems\Editor_One_Agents_Ready_Menu;
+use Elementor\Modules\Agents\AdminNotices\Agent_Ready_Notice;
+use Elementor\Modules\Agents\Classes\Agents_Sidebar_Config;
+use Elementor\Modules\Agents\Classes\Commerce_Signal;
+use Elementor\Modules\Agents\Classes\Content_Items_Ajax;
+use Elementor\Modules\Agents\Classes\Dashboard_Overview_Block;
+use Elementor\Modules\Agents\Classes\Edge_Purge_Urls;
 use Elementor\Modules\Agents\Classes\Feature_Component;
 use Elementor\Modules\Agents\Classes\Feature_Registry;
 use Elementor\Modules\Agents\Classes\Llms_Content_Ajax;
+use Elementor\Modules\Agents\Classes\Llms_Revert_Ajax;
+use Elementor\Modules\Agents\Classes\Llms_Takeover_Ajax;
+use Elementor\Modules\Agents\Classes\Markdown_Content_Ajax;
 use Elementor\Modules\Agents\Classes\Module_Availability;
 use Elementor\Modules\Agents\Classes\Seo_Llms_Txt_Detector;
 use Elementor\Modules\Agents\Classes\Markdown_Content_Catalog;
 use Elementor\Modules\Agents\Classes\Markdown_Preview_Ajax;
+use Elementor\Modules\Agents\Classes\Markdown_Revert_Ajax;
 use Elementor\Modules\Agents\Classes\Markdown_Search_Ajax;
+use Elementor\Modules\Agents\Classes\Poppy_Rest_Api;
+use Elementor\Modules\Agents\Classes\Post_Exclusions;
 use Elementor\Modules\Agents\Classes\Request_Path;
 use Elementor\Modules\Agents\Classes\Scanner_Client;
 use Elementor\Modules\Agents\Classes\Scanner_Report_Store;
+use Elementor\Modules\Agents\Classes\Scanner_Orchestrator;
 use Elementor\Modules\Agents\Classes\Scanner_Rest_Api;
+use Elementor\Modules\Agents\Classes\Score_Tiers;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Self_Check;
+use Elementor\Modules\Agents\Components\Discovery\Poppy\Poppy_Status;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Agent_Skills;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Api_Catalog;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Catalog;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Ard_Manifest;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Auth_Md;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Mcp_Server_Card;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Oauth_Authorization_Server;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Oauth_Protected_Resource;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Poppy_Json;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Webmcp_Manifest;
 use Elementor\Modules\Agents\Components\Discovery\Well_Known\Well_Known_Router;
 use Elementor\Modules\Agents\Components\Discovery\Link_Headers;
+use Elementor\Modules\Agents\Components\Discovery\Mcp_Discovery;
+use Elementor\Modules\Agents\Components\Discovery\Openapi_Spec;
+use Elementor\Modules\Agents\Components\Discovery\Ucp_Discovery;
 use Elementor\Modules\Agents\Components\Readability\Markdown_Endpoint;
+use Elementor\Modules\Agents\Components\Readability\Markdown_Not_Found;
 use Elementor\Modules\Agents\Components\Webmcp\Business_Info_Extractor;
 use Elementor\Modules\Agents\Components\Webmcp\Business_Schema_Parser;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Get_Site_Structure;
@@ -38,18 +67,19 @@ use Elementor\Modules\Agents\Components\Webmcp\Tools\Query_Business_Info;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Read_Page_Content;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Search_Site_Content;
 use Elementor\Modules\Agents\Components\Webmcp\Webmcp_Browser_Tools;
+use Elementor\Modules\Ai\Module as Ai_Module;
 use Elementor\Modules\EditorOne\Classes\Menu_Data_Provider;
 use Elementor\Plugin;
 use Elementor\Utils;
-
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
 
 class Module extends BaseModule {
 
 	/** Default HTTP max-age for the served response (5 minutes). */
 	const DEFAULT_CACHE_MAX_AGE = 300;
+
+	const SITE_IDENTITY_OPTIONS = [ 'blogname', 'home', 'permalink_structure', 'site_icon', 'site_logo', 'siteurl' ];
+
+	const THEME_MODS_OPTION_PREFIX = 'theme_mods_';
 
 	const PAGE_ID = 'elementor-agents-ready';
 
@@ -63,7 +93,26 @@ class Module extends BaseModule {
 
 	const CONFIG_OBJECT_NAME = 'elementorAgentsReadyConfig';
 
+	const DASHBOARD_TRACKING_SCRIPT_HANDLE = 'e-agents-dashboard-widget';
+
+	const DASHBOARD_HOOK_SUFFIX = 'index.php';
+
 	const AJAX_ACTIVATE_ACTION = 'agents_ready_activate';
+
+	const ADMIN_BAR_ANGIE_TOGGLE_ID = 'elementor-angie-toggle';
+
+	const ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE = 'e-admin-angie-toggle';
+	const ADMIN_ANGIE_CONFIG_OBJECT_NAME = 'elementorAdminAngieConfig';
+
+	const ADMIN_ANGIE_TOGGLE_CONFIG_OBJECT_NAME = 'elementorAdminAngieToggleConfig';
+
+	const ADMIN_ANGIE_CONSENT_PACKAGE = 'ai-consent';
+
+	const ADMIN_ANGIE_CONSENT_PACKAGE_HANDLE = 'elementor-v2-ai-consent';
+
+	const ADMIN_BAR_ANGIE_TOGGLE_PRIORITY = 999;
+
+	const ANGIE_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false" style="vertical-align:middle"><path d="M12.1354 2.43213C12.5964 2.43223 12.9703 2.80704 12.9703 3.26807C12.9701 7.15272 10.6738 10.5031 7.37268 11.9995C10.6742 13.496 12.9703 16.8479 12.9703 20.7329C12.9701 21.1937 12.5962 21.5678 12.1354 21.5679C11.6745 21.5678 11.3007 21.1937 11.3004 20.7329C11.3004 16.3629 7.80112 12.8356 3.50842 12.8354C3.0475 12.8354 2.67373 12.4614 2.67346 12.0005C2.67346 11.5683 3.00167 11.2124 3.42249 11.1694C3.45068 11.1666 3.47947 11.1655 3.50842 11.1655L3.90784 11.1548C8.01591 10.944 11.3002 7.50149 11.3004 3.26807C11.3004 2.80701 11.6743 2.43218 12.1354 2.43213Z"/><path d="M18.2184 9.3833C18.2918 9.198 18.554 9.19814 18.6276 9.3833C19.1023 10.6019 19.8968 11.5659 21.1901 12.0132C21.372 12.0773 21.3719 12.3348 21.1901 12.3989C19.8968 12.8462 19.1023 13.8103 18.6276 15.0288C18.5541 15.2142 18.2918 15.2142 18.2184 15.0288C17.7437 13.8105 16.9092 12.8463 15.608 12.3989C15.4259 12.3349 15.4259 12.0772 15.608 12.0132C16.901 11.5658 17.7355 10.6017 18.2184 9.3833Z"/></svg>';
 
 	const EDITOR_ONE_MENU_REGISTER_PRIORITY = 12;
 
@@ -82,19 +131,33 @@ class Module extends BaseModule {
 	 */
 	const OPTION_OVERRIDES = 'elementor_agents_llms_overrides';
 
+	const EDGE_VISIBLE_MODULES = [
+		Agent_Ready_Settings::MODULE_LLMS_TXT,
+		Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
+		Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL,
+		Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+		Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+	];
+
 	private Feature_Registry $feature_registry;
 	private Llms_Cache $cache;
 	private Content_Generator $generator;
 	private Robots_Txt_Handler $robots_handler;
 	private Well_Known_Router $well_known_router;
+	private Poppy_Status $poppy_status;
+	private Edge_Purge_Urls $edge_purge_urls;
 	private Agent_Ready_Settings $settings;
 	private Llms_Manual_Content $manual_content;
 	private Bot_Catalog $bot_catalog;
 	private Markdown_Endpoint $markdown_endpoint;
+
+	private Markdown_Manual_Content $markdown_manual_content;
 	private Scanner_Report_Store $scanner_store;
+	private Scanner_Orchestrator $scanner_orchestrator;
 	private Webmcp_Browser_Tools $webmcp_browser_tools;
 	private Seo_Llms_Txt_Detector $seo_detector;
 	private Module_Availability $module_availability;
+	private Dashboard_Overview_Block $dashboard_overview_block;
 
 	public function get_name() {
 		return 'agents';
@@ -111,15 +174,27 @@ class Module extends BaseModule {
 		$this->settings         = new Agent_Ready_Settings( $this->generator, $this->bot_catalog );
 		$this->robots_handler   = new Robots_Txt_Handler( $this->settings );
 		$this->manual_content   = new Llms_Manual_Content( $this->generator );
-		$this->scanner_store    = new Scanner_Report_Store();
+		$this->scanner_store        = new Scanner_Report_Store();
+		$this->scanner_orchestrator = new Scanner_Orchestrator( new Scanner_Client(), $this->scanner_store );
 		$this->seo_detector     = new Seo_Llms_Txt_Detector();
 		$this->module_availability = new Module_Availability( $this->seo_detector, $this->robots_handler );
 
 		$this->settings->register();
 
-		( new Scanner_Rest_Api( new Scanner_Client(), $this->scanner_store ) )->register_hooks();
+		( new Scanner_Rest_Api( $this->scanner_orchestrator ) )->register_hooks();
 
-		foreach ( [ Agent_Ready_Settings::OPTION, Llms_Manual_Content::OPTION, self::OPTION_EXISTING_FILE_DECISION ] as $option ) {
+		$this->dashboard_overview_block = new Dashboard_Overview_Block( $this->scanner_store );
+		$this->dashboard_overview_block->register();
+		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_dashboard_tracking' ] );
+		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_angie_toggle' ] );
+		add_action( 'admin_bar_menu', [ $this, 'add_angie_toggle_to_admin_bar' ], self::ADMIN_BAR_ANGIE_TOGGLE_PRIORITY );
+
+		$watched_options = array_merge(
+			[ Agent_Ready_Settings::OPTION, Llms_Manual_Content::OPTION, self::OPTION_EXISTING_FILE_DECISION ],
+			Mcp_Discovery::get_settings_option_names()
+		);
+
+		foreach ( $watched_options as $option ) {
 			add_action( "add_option_{$option}", [ $this, 'on_settings_add' ], 10, 2 );
 			add_action( "update_option_{$option}", [ $this, 'on_settings_update' ], 10, 3 );
 		}
@@ -130,6 +205,9 @@ class Module extends BaseModule {
 		add_action( 'update_option_rank_math_modules', [ $this, 'on_seo_plugin_option_change' ] );
 		add_action( 'add_option_aioseo_options', [ $this, 'on_seo_plugin_option_change' ] );
 		add_action( 'update_option_aioseo_options', [ $this, 'on_seo_plugin_option_change' ] );
+
+		add_action( 'added_option', [ $this, 'on_site_identity_option_change' ] );
+		add_action( 'updated_option', [ $this, 'on_site_identity_option_change' ] );
 
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_LLMS_TXT ) ) {
 			add_action( 'template_redirect', [ $this, 'maybe_serve_llms_txt' ], 1 );
@@ -151,6 +229,16 @@ class Module extends BaseModule {
 			add_action( 'activated_plugin', [ $this, 'on_global_change' ] );
 			add_action( 'deactivated_plugin', [ $this, 'on_global_change' ] );
 			add_action( 'elementor/core/files/clear_cache', [ $this, 'on_global_change' ] );
+
+			add_action( 'wp_update_nav_menu', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'created_term', [ $this, 'on_term_change' ], 10, 3 );
+			add_action( 'edited_term', [ $this, 'on_term_change' ], 10, 3 );
+			add_action( 'delete_term', [ $this, 'on_term_change' ], 10, 3 );
+			add_action( 'update_option_page_on_front', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'update_option_show_on_front', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'update_option_blog_public', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'update_option_blogname', [ $this, 'on_discovery_input_change' ] );
+			add_action( 'update_option_blogdescription', [ $this, 'on_discovery_input_change' ] );
 		}
 
 		add_action( 'elementor/ajax/register_actions', [ $this, 'register_ajax_actions' ] );
@@ -164,6 +252,7 @@ class Module extends BaseModule {
 
 		$this->well_known_router = new Well_Known_Router( $this->settings );
 		$this->add_component( 'well_known_router', $this->well_known_router );
+		$this->edge_purge_urls = new Edge_Purge_Urls( $this->well_known_router );
 
 		if ( $this->settings->is_module_active( Agent_Ready_Settings::MODULE_AGENT_DISCOVERY ) ) {
 			$this->well_known_router->init();
@@ -176,17 +265,28 @@ class Module extends BaseModule {
 		$this->register_well_known_endpoint( new Api_Catalog() );
 		$this->register_well_known_endpoint( new Agent_Skills() );
 		$this->register_well_known_endpoint( new Ard_Manifest( $this ) );
+		$this->register_well_known_endpoint( new Ard_Catalog( $this ) );
+		$this->register_well_known_endpoint( new Mcp_Server_Card() );
+		$this->register_poppy();
 
-		$this->markdown_endpoint = new Markdown_Endpoint( $this->settings );
+		$this->markdown_manual_content = new Markdown_Manual_Content( $this->generator );
+		$this->markdown_endpoint       = new Markdown_Endpoint( $this->settings, $this->markdown_manual_content );
 
+		$this->register_component( new Mcp_Discovery() );
+		$this->register_component( new Openapi_Spec( $this->settings ) );
+		$this->register_component( new Ucp_Discovery() );
 		$this->register_component( new Link_Headers( $this->markdown_endpoint, $this->settings, $this ) );
 		$this->register_component( $this->markdown_endpoint );
+		$this->register_component( new Markdown_Not_Found( $this->settings, $this->markdown_endpoint, $this ) );
 
 		$this->webmcp_browser_tools = $this->create_webmcp_browser_tools( $sanitizer );
 		$this->register_component( $this->webmcp_browser_tools );
 
 		add_action( 'admin_init', [ $this, 'maybe_detect_existing_file' ] );
 
+		( new Agents_Sidebar_Config() )->register();
+
+		add_filter( 'elementor/core/admin/notices', [ $this, 'register_admin_notices' ] );
 		add_action( 'elementor/editor-one/menu/register', [ $this, 'register_editor_one_menu' ], self::EDITOR_ONE_MENU_REGISTER_PRIORITY );
 		add_action( 'elementor/editor-one/menu/after_register_hidden_submenus', [ $this, 'enqueue_assets_for_editor_one_menu' ] );
 	}
@@ -203,6 +303,12 @@ class Module extends BaseModule {
 	public function register_editor_one_menu( Menu_Data_Provider $menu_data_provider ): void {
 		$menu_data_provider->register_menu( new Editor_One_Agents_Ready_Menu() );
 		$menu_data_provider->register_menu( new Editor_One_Agent_Access_Menu() );
+	}
+
+	public function register_admin_notices( array $notices ): array {
+		$notices[] = new Agent_Ready_Notice( $this->settings, $this->scanner_store );
+
+		return $notices;
 	}
 
 	public function enqueue_assets_for_editor_one_menu( array $hooks ): void {
@@ -231,17 +337,164 @@ class Module extends BaseModule {
 		wp_set_script_translations( self::SCRIPT_HANDLE, 'elementor' );
 	}
 
+	public function enqueue_angie_toggle(): void {
+		if ( ! $this->should_show_sdk_ai_toggle() ) {
+			return;
+		}
+
+		$this->register_admin_package( self::ADMIN_ANGIE_CONSENT_PACKAGE );
+
+		$ai_module = Plugin::$instance->modules_manager->get_modules( 'ai' );
+		$angie_connect_config = $ai_module instanceof Ai_Module
+			? $ai_module->get_angie_connect_config()
+			: [
+				'isConnected' => false,
+				'connectUrl' => '',
+			];
+
+		wp_enqueue_script(
+			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
+			$this->get_js_assets_url( 'admin-angie-toggle' ),
+			[
+				'react',
+				'react-dom',
+				'elementor-common',
+				'elementor-v2-ui',
+				'elementor-v2-icons',
+				self::ADMIN_ANGIE_CONSENT_PACKAGE_HANDLE,
+				'wp-api-fetch',
+			],
+			ELEMENTOR_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
+			self::ADMIN_ANGIE_TOGGLE_CONFIG_OBJECT_NAME,
+			[
+				'hasConsent'         => Ai_Module::is_ai_assistant_enabled(),
+				'canSaveSiteConsent' => current_user_can( 'manage_options' ),
+				'isConnected'        => $angie_connect_config['isConnected'],
+				'connectUrl'         => $angie_connect_config['connectUrl'],
+			]
+		);
+
+		Assets_Translation_Loader::for_handles(
+			[ self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE, self::ADMIN_ANGIE_CONSENT_PACKAGE_HANDLE ],
+			'elementor'
+		);
+	}
+
+	private function register_admin_package( string $package ): void {
+		if ( wp_script_is( self::ADMIN_ANGIE_CONSENT_PACKAGE_HANDLE, 'registered' ) ) {
+			return;
+		}
+
+		$config = include ELEMENTOR_ASSETS_PATH . "js/packages/{$package}/{$package}.asset.php";
+		$suffix = Utils::get_js_min_suffix();
+
+		if ( ! is_array( $config ) ) {
+			return;
+		}
+
+		wp_register_script(
+			$config['handle'],
+			ELEMENTOR_ASSETS_URL . "js/packages/{$package}/{$package}{$suffix}.js",
+			$config['deps'],
+			ELEMENTOR_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			self::ADMIN_ANGIE_TOGGLE_SCRIPT_HANDLE,
+			self::ADMIN_ANGIE_CONFIG_OBJECT_NAME,
+			[ 'isDebug' => Utils::is_elementor_debug() ]
+		);
+	}
+
+	public function add_angie_toggle_to_admin_bar( \WP_Admin_Bar $admin_bar ): void {
+		if ( ! $this->should_show_sdk_ai_toggle() ) {
+			return;
+		}
+
+		$admin_bar->add_node( [
+			'id'     => self::ADMIN_BAR_ANGIE_TOGGLE_ID,
+			'parent' => 'top-secondary',
+			'title'  => self::ANGIE_ICON_SVG . '<span class="screen-reader-text">' . esc_html__( 'Toggle AI', 'elementor' ) . '</span>',
+			'href'   => '#',
+		] );
+	}
+
+	private function should_show_sdk_ai_toggle(): bool {
+		$ai_module = Plugin::$instance->modules_manager->get_modules( 'ai' );
+
+		if ( ! $ai_module || ! $ai_module->is_ai_enabled() ) {
+			return false;
+		}
+
+		if ( ! Ai_Module::is_ai_in_panels_active() ) {
+			return false;
+		}
+
+		if ( Ai_Module::is_current_user_ai_disabled() || Ai_Module::is_ai_blocked_by_site() ) {
+			return false;
+		}
+
+		if ( ! Ai_Module::has_site_consent() && ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+
+		return is_admin()
+			&& current_user_can( 'edit_posts' )
+			&& ! Hints::is_plugin_active( 'angie' );
+	}
+
+	public function enqueue_dashboard_tracking( string $hook_suffix ): void {
+		if ( self::DASHBOARD_HOOK_SUFFIX !== $hook_suffix || ! $this->dashboard_overview_block->should_render() ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			self::DASHBOARD_TRACKING_SCRIPT_HANDLE,
+			$this->get_js_assets_url( 'agents-dashboard-widget' ),
+			[ 'elementor-common' ],
+			ELEMENTOR_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			self::DASHBOARD_TRACKING_SCRIPT_HANDLE,
+			self::CONFIG_OBJECT_NAME,
+			[ 'siteKey' => Api::get_site_key() ]
+		);
+	}
+
 	public function register_ajax_actions( Ajax $ajax ): void {
 		$ajax->register_ajax_action( self::AJAX_ACTIVATE_ACTION, [ $this, 'ajax_activate' ] );
 
 		$llms_content_ajax = new Llms_Content_Ajax( $this->settings, $this->manual_content );
 		$ajax->register_ajax_action( Llms_Content_Ajax::ACTION, [ $llms_content_ajax, 'handle' ] );
 
+		$llms_revert_ajax = new Llms_Revert_Ajax( $this->settings, $this->manual_content );
+		$ajax->register_ajax_action( Llms_Revert_Ajax::ACTION, [ $llms_revert_ajax, 'handle' ] );
+
+		$llms_takeover_ajax = new Llms_Takeover_Ajax( $this->settings, $this->manual_content );
+		$ajax->register_ajax_action( Llms_Takeover_Ajax::ACTION, [ $llms_takeover_ajax, 'handle' ] );
+
 		$markdown_preview_ajax = new Markdown_Preview_Ajax( $this->markdown_endpoint );
 		$ajax->register_ajax_action( Markdown_Preview_Ajax::ACTION, [ $markdown_preview_ajax, 'handle' ] );
 
-		$markdown_search_ajax = new Markdown_Search_Ajax( $this->settings, new Markdown_Content_Catalog() );
+		$markdown_content_ajax = new Markdown_Content_Ajax( $this->markdown_endpoint, $this->markdown_manual_content );
+		$ajax->register_ajax_action( Markdown_Content_Ajax::ACTION, [ $markdown_content_ajax, 'handle' ] );
+
+		$markdown_revert_ajax = new Markdown_Revert_Ajax( $this->markdown_manual_content );
+		$ajax->register_ajax_action( Markdown_Revert_Ajax::ACTION, [ $markdown_revert_ajax, 'handle' ] );
+
+		$markdown_search_ajax = new Markdown_Search_Ajax( $this->settings, new Markdown_Content_Catalog( $this->markdown_manual_content ) );
 		$ajax->register_ajax_action( Markdown_Search_Ajax::ACTION, [ $markdown_search_ajax, 'handle' ] );
+
+		$content_items_ajax = new Content_Items_Ajax( $this->settings, new Markdown_Content_Catalog( $this->markdown_manual_content ) );
+		$ajax->register_ajax_action( Content_Items_Ajax::ACTION, [ $content_items_ajax, 'handle' ] );
 	}
 
 	public function ajax_activate(): void {
@@ -249,10 +502,78 @@ class Module extends BaseModule {
 			throw new \Exception( esc_html__( 'Permission denied.', 'elementor' ), Exceptions::FORBIDDEN ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
+		$this->activate_agent_ready();
+	}
+
+	/**
+	 * @return array{
+	 *     activated: bool,
+	 *     enabledModules: string[],
+	 *     skippedModules: array<string, array{code: string, message: string}>
+	 * }
+	 */
+	public function activate_agent_ready(): array {
 		$unavailable_reasons = $this->module_availability->get_unavailable_reasons();
 		$skip_modules        = array_keys( $unavailable_reasons );
 
+		$was_activated = $this->settings->is_activated();
+
 		$this->settings->activate( $skip_modules );
+
+		if ( ! $was_activated ) {
+			// The first activation changes the score, so let the UI rescan right away instead of waiting out the cooldown.
+			$this->scanner_store->clear_cooldown();
+		}
+
+		return $this->build_activation_result( $unavailable_reasons );
+	}
+
+	public function get_scanner_orchestrator(): Scanner_Orchestrator {
+		return $this->scanner_orchestrator;
+	}
+
+	/**
+	 * @param array<string, array{code: string, message: string}> $unavailable_reasons
+	 */
+	private function build_activation_result( array $unavailable_reasons ): array {
+		$enabled_modules = [];
+
+		foreach (
+			[
+				Agent_Ready_Settings::MODULE_LLMS_TXT,
+				Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT,
+				Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL,
+				Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+				Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+			] as $module
+		) {
+			if ( $this->module_is_enabled( $module ) ) {
+				$enabled_modules[] = $module;
+			}
+		}
+
+		return [
+			'activated'      => $this->settings->is_activated(),
+			'enabledModules' => $enabled_modules,
+			'skippedModules' => $unavailable_reasons,
+		];
+	}
+
+	private function module_is_enabled( string $module ): bool {
+		switch ( $module ) {
+			case Agent_Ready_Settings::MODULE_LLMS_TXT:
+				return $this->settings->is_llms_enabled();
+			case Agent_Ready_Settings::MODULE_MARKDOWN_CONTENT:
+				return $this->settings->is_markdown_enabled();
+			case Agent_Ready_Settings::MODULE_BOT_ACCESS_CONTROL:
+				return $this->settings->is_bot_access_enabled();
+			case Agent_Ready_Settings::MODULE_AGENT_DISCOVERY:
+				return $this->settings->is_agent_discovery_enabled();
+			case Agent_Ready_Settings::MODULE_BROWSER_TOOLS:
+				return $this->settings->is_browser_tools_enabled();
+			default:
+				return false;
+		}
 	}
 
 	// -------------------------------------------------------------------------
@@ -433,8 +754,8 @@ class Module extends BaseModule {
 			return $cached;
 		}
 
-		$overrides = $this->get_overrides();
-		$content   = $this->generator->generate_llms_txt( $overrides, $this->settings->get_llms_post_types() );
+		$overrides = array_merge( $this->get_overrides(), [ 'custom_text' => $this->settings->get_llms_custom_text() ] );
+		$content   = $this->generator->generate_llms_txt( $overrides, $this->settings->get_llms_post_types(), $this->settings->get_llms_excluded_post_ids() );
 
 		if ( '' !== $content ) {
 			$this->cache->set_llms( $content );
@@ -454,7 +775,7 @@ class Module extends BaseModule {
 		}
 
 		$overrides = $this->get_overrides();
-		$content   = $this->generator->generate_llms_full_txt( $overrides, $this->settings->get_llms_post_types() );
+		$content   = $this->generator->generate_llms_full_txt( $overrides, $this->settings->get_llms_post_types(), $this->settings->get_llms_excluded_post_ids() );
 
 		if ( '' !== $content ) {
 			$this->cache->set_llms_full( $content );
@@ -607,12 +928,53 @@ class Module extends BaseModule {
 		do_action( 'elementor/agents/llms_txt/cache_invalidated', 0 );
 	}
 
+	public function on_term_change( $term_id, $tt_id, $taxonomy ): void {
+		$term_id  = (int) $term_id;
+		$tt_id    = (int) $tt_id;
+		$taxonomy = (string) $taxonomy;
+
+		if ( ! $this->settings->has_any_active( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT,
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+		] ) ) {
+			return;
+		}
+
+		if ( 'category' !== $taxonomy && 'product_cat' !== $taxonomy ) {
+			return;
+		}
+
+		$this->on_discovery_input_change();
+	}
+
+	/**
+	 * Clears discovery/llms assembled-output caches without bumping the
+	 * per-post inline content generation counter.
+	 *
+	 * Used for inputs that only affect discovery artifacts (menus, terms,
+	 * site title, front page settings), not every post's rendered content.
+	 */
+	public function on_discovery_input_change(): void {
+		if ( ! $this->settings->has_any_active( [
+			Agent_Ready_Settings::MODULE_LLMS_TXT,
+			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
+			Agent_Ready_Settings::MODULE_BROWSER_TOOLS,
+		] ) ) {
+			return;
+		}
+
+		$this->invalidate_cache( 0 );
+	}
+
 	/**
 	 * Invalidate cache when Agent Ready settings are added via add_option.
 	 * Handles add_option_{$option} hook (2 args: $option, $value).
 	 */
 	public function on_settings_add( string $option, $value ): void {
-		$this->invalidate_cache( 0 );
+		$should_notify_edge = $this->should_notify_edge();
+
+		$this->invalidate_cache( 0, $should_notify_edge );
 
 		if ( isset( $this->well_known_router ) ) {
 			$this->well_known_router->flush_all_caches();
@@ -624,6 +986,10 @@ class Module extends BaseModule {
 		if ( Agent_Ready_Settings::OPTION === $option ) {
 			$this->clear_caches_for_newly_active_modules( null, $value );
 		}
+
+		if ( $should_notify_edge ) {
+			$this->purge_edge_urls();
+		}
 	}
 
 	/**
@@ -631,7 +997,10 @@ class Module extends BaseModule {
 	 * Handles update_option_{$option} hook (3 args: $old_value, $value, $option).
 	 */
 	public function on_settings_update( $old_value, $new_value, string $option ): void {
-		$this->invalidate_cache( 0 );
+		$previous_settings  = Agent_Ready_Settings::OPTION === $option ? $old_value : null;
+		$should_notify_edge = $this->should_notify_edge( $previous_settings );
+
+		$this->invalidate_cache( 0, $should_notify_edge );
 
 		if ( isset( $this->well_known_router ) ) {
 			$this->well_known_router->flush_all_caches();
@@ -642,6 +1011,18 @@ class Module extends BaseModule {
 
 		if ( Agent_Ready_Settings::OPTION === $option ) {
 			$this->clear_caches_for_newly_active_modules( $old_value, $new_value );
+		}
+
+		if ( $should_notify_edge ) {
+			$this->purge_edge_urls();
+		}
+	}
+
+	public function on_site_identity_option_change( string $option ): void {
+		$is_site_identity_option = in_array( $option, self::SITE_IDENTITY_OPTIONS, true ) || 0 === strpos( $option, self::THEME_MODS_OPTION_PREFIX );
+
+		if ( $is_site_identity_option && isset( $this->well_known_router ) ) {
+			$this->well_known_router->flush_all_caches();
 		}
 	}
 
@@ -752,6 +1133,16 @@ class Module extends BaseModule {
 		return self::$physical_file_cache[ $blog_id ];
 	}
 
+	public static function delete_physical_llms_file(): bool {
+		$file_path = self::get_llms_file_root_path() . self::LLMS_FILENAME;
+
+		wp_delete_file( $file_path );
+		clearstatcache( true, $file_path );
+		self::reset_physical_file_cache();
+
+		return ! file_exists( $file_path );
+	}
+
 	/**
 	 * Get the root directory where llms.txt would be served from.
 	 *
@@ -761,7 +1152,7 @@ class Module extends BaseModule {
 	 *
 	 * @return string Path with trailing slash.
 	 */
-	private static function get_llms_file_root_path(): string {
+	public static function get_llms_file_root_path(): string {
 		$home_url = trailingslashit( home_url() );
 		$site_url = trailingslashit( site_url() );
 
@@ -888,10 +1279,10 @@ class Module extends BaseModule {
 		exit;
 	}
 
-	private function invalidate_cache( int $post_id = 0 ): void {
+	private function invalidate_cache( int $post_id = 0, bool $force_signal = false ): void {
 		$this->cache->invalidate();
 
-		if ( ! $this->settings->has_any_active( [
+		if ( ! $force_signal && ! $this->settings->has_any_active( [
 			Agent_Ready_Settings::MODULE_LLMS_TXT,
 			Agent_Ready_Settings::MODULE_AGENT_DISCOVERY,
 		] ) ) {
@@ -907,6 +1298,41 @@ class Module extends BaseModule {
 		do_action( 'elementor/agents/llms_txt/cache_invalidated', $post_id );
 	}
 
+	private function should_notify_edge( $previous_settings = null ): bool {
+		return $this->settings->has_any_active( self::EDGE_VISIBLE_MODULES )
+			|| $this->has_enabled_module( $previous_settings );
+	}
+
+	private function has_enabled_module( $settings ): bool {
+		if ( ! is_array( $settings ) ) {
+			return false;
+		}
+
+		foreach ( self::EDGE_VISIBLE_MODULES as $module ) {
+			if ( ! empty( $settings[ $module ]['enabled'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function purge_edge_urls(): void {
+		if ( ! isset( $this->edge_purge_urls ) ) {
+			return;
+		}
+
+		/**
+		 * Fires when Agent Ready settings change, so a CDN or edge cache can purge the
+		 * affected URLs. Markdown variants are per post and content-negotiated, so
+		 * subscribers that can purge a whole site should do so.
+		 *
+		 * @param string[] $urls      Absolute URLs of Agent Ready resources.
+		 * @param bool     $purge_all Whether every Agent Ready response on the site is stale.
+		 */
+		do_action( 'elementor/agents/purge_urls', $this->edge_purge_urls->get_urls(), true );
+	}
+
 	private function get_app_config(): array {
 		$this->settings->ensure_option_exists();
 
@@ -914,6 +1340,8 @@ class Module extends BaseModule {
 
 		return [
 			'isActivated'        => $this->settings->is_activated(),
+			'siteKey'            => Api::get_site_key(),
+			'readinessScoreUrl'  => admin_url( 'admin.php?page=' . self::PAGE_ID ),
 			'llms'               => $this->get_llms_state( $unavailable_reasons ),
 			'markdown'           => $this->get_markdown_state(),
 			'botAccess'          => $this->get_bot_access_state( $unavailable_reasons ),
@@ -930,11 +1358,9 @@ class Module extends BaseModule {
 			'siteDomain'           => wp_parse_url( home_url(), PHP_URL_HOST ),
 			'agentAccessUrl'         => admin_url( 'admin.php?page=' . self::AGENT_ACCESS_PAGE_ID ),
 			'seoPluginSearchUrl'     => admin_url( 'plugin-install.php?s=SEO&tab=search&type=term' ),
-			'angiePluginSearchUrl'   => admin_url( 'plugin-install.php?s=angie&tab=search&type=term' ),
-			'angieAppUrl'            => admin_url( 'admin.php?page=angie-app' ),
-			'angieInstallHeroUrl'    => plugins_url( 'assets/images/angie-install-hero.png', __FILE__ ),
-			'isAngieActive'          => Hints::is_plugin_active( 'angie' ),
+			'isStore'                => ( new Commerce_Signal() )->is_store(),
 			'lastReport'             => $this->scanner_store->get_last_report(),
+			'scoreTiers'             => Score_Tiers::to_array(),
 			'retryAt'                => null === $retry_at ? null : gmdate( 'c', $retry_at ),
 		];
 	}
@@ -957,7 +1383,7 @@ class Module extends BaseModule {
 			$this->settings,
 			$extractor,
 			[
-				new Search_Site_Content( $this->settings, new Markdown_Content_Catalog(), $this->generator, $sanitizer ),
+				new Search_Site_Content( $this->settings, new Markdown_Content_Catalog( $this->markdown_manual_content ), $this->generator, $sanitizer ),
 				new Get_Site_Structure( $this->generator, $sanitizer ),
 				new Read_Page_Content( $this->settings, $this->markdown_endpoint, $sanitizer ),
 				new Query_Business_Info( $this->settings, $extractor, $sanitizer ),
@@ -965,10 +1391,33 @@ class Module extends BaseModule {
 		);
 	}
 
+	private function register_poppy(): void {
+		$poppy_json = new Poppy_Json( $this->settings, $this );
+
+		$this->register_well_known_endpoint( $poppy_json );
+
+		$this->poppy_status = new Poppy_Status( $this->settings, $poppy_json, new Poppy_Self_Check() );
+
+		( new Poppy_Rest_Api( $this->poppy_status ) )->register_hooks();
+	}
+
+	private function get_poppy_state(): array {
+		return [
+			'enabled'         => $this->settings->is_poppy_enabled(),
+			'status'          => $this->poppy_status->resolve(),
+			'fileUrl'         => $this->poppy_status->get_file_url(),
+			'siteIdentityUrl' => $this->poppy_status->get_site_identity_url(),
+		];
+	}
+
 	private function get_agent_discovery_state(): array {
 		$files = [];
 
 		foreach ( array_keys( $this->well_known_router->get_applicable_endpoints() ) as $slug ) {
+			if ( Poppy_Json::SLUG === $slug ) {
+				continue;
+			}
+
 			$files[] = [
 				'slug' => $slug,
 				'url'  => home_url( Well_Known_Router::WELL_KNOWN_PREFIX . $slug ),
@@ -978,6 +1427,7 @@ class Module extends BaseModule {
 		return [
 			'enabled' => $this->settings->is_agent_discovery_enabled(),
 			'files'   => $files,
+			'poppy'   => $this->get_poppy_state(),
 		];
 	}
 
@@ -1020,29 +1470,36 @@ class Module extends BaseModule {
 
 	private function get_llms_state( array $unavailable_reasons ): array {
 		return [
-			'enabled'            => $this->settings->is_llms_enabled(),
-			'isManuallyEdited'   => $this->settings->is_llms_manually_edited(),
-			'hasPhysicalFile'    => self::has_physical_llms_file(),
-			'unavailableReason'  => $unavailable_reasons[ Agent_Ready_Settings::MODULE_LLMS_TXT ] ?? null,
-			'fileUrl'            => home_url( '/' . self::LLMS_FILENAME ),
-			'postTypes'          => $this->get_post_type_rows( $this->settings->get_llms_post_types() ),
+			'enabled'             => $this->settings->is_llms_enabled(),
+			'isManuallyEdited'    => $this->settings->is_llms_manually_edited(),
+			'hasPhysicalFile'     => self::has_physical_llms_file(),
+			'unavailableReason'   => $unavailable_reasons[ Agent_Ready_Settings::MODULE_LLMS_TXT ] ?? null,
+			'fileUrl'             => home_url( '/' . self::LLMS_FILENAME ),
+			'postTypes'           => $this->get_post_type_rows( $this->settings->get_llms_post_types(), $this->settings->get_llms_excluded_post_ids() ),
+			'excludedPostIds'     => $this->settings->get_llms_excluded_post_ids(),
+			'customText'          => $this->settings->get_llms_custom_text(),
+			'maxCustomTextLength' => Agent_Ready_Settings::MAX_LLMS_CUSTOM_TEXT_LENGTH,
 		];
 	}
 
 	private function get_markdown_state(): array {
 		return [
-			'enabled'   => $this->settings->is_markdown_enabled(),
-			'postTypes' => $this->get_post_type_rows( $this->settings->get_markdown_post_types() ),
+			'enabled'         => $this->settings->is_markdown_enabled(),
+			'postTypes'       => $this->get_post_type_rows( $this->settings->get_markdown_post_types(), $this->settings->get_markdown_excluded_post_ids() ),
+			'excludedPostIds' => $this->settings->get_markdown_excluded_post_ids(),
 		];
 	}
 
 	/**
 	 * @param string[] $included_post_types
+	 * @param int[]    $excluded_post_ids
 	 */
-	private function get_post_type_rows( array $included_post_types ): array {
-		$post_types = [];
+	private function get_post_type_rows( array $included_post_types, array $excluded_post_ids = [] ): array {
+		$available_post_types = $this->generator->get_available_post_types();
+		$excluded_counts      = Post_Exclusions::count_published_by_post_type( $excluded_post_ids, array_keys( $available_post_types ) );
+		$post_types           = [];
 
-		foreach ( $this->generator->get_available_post_types() as $name => $label ) {
+		foreach ( $available_post_types as $name => $label ) {
 			$count = (int) ( wp_count_posts( $name )->publish ?? 0 );
 
 			if ( $count <= 0 ) {
@@ -1050,10 +1507,11 @@ class Module extends BaseModule {
 			}
 
 			$post_types[] = [
-				'name'     => $name,
-				'label'    => $label,
-				'count'    => $count,
-				'included' => in_array( $name, $included_post_types, true ),
+				'name'          => $name,
+				'label'         => $label,
+				'count'         => $count,
+				'included'      => in_array( $name, $included_post_types, true ),
+				'excludedCount' => $excluded_counts[ $name ] ?? 0,
 			];
 		}
 

@@ -5,7 +5,7 @@ export const getAgentDiscoveryFeatures = () => [
 		id: 'capability-catalog',
 		title: __( 'Capability catalog', 'elementor' ),
 		description: __( 'Lists everything agents can use on this site, so they find it in one fetch.', 'elementor' ),
-		slugs: [ 'agent.json' ],
+		slugs: [ 'agent.json', 'ard.json' ],
 	},
 	{
 		id: 'api-catalog',
@@ -22,8 +22,8 @@ export const getAgentDiscoveryFeatures = () => [
 	{
 		id: 'agent-skills',
 		title: __( 'Agent skills', 'elementor' ),
-		description: __( 'Lists the actions this site lets agents perform.', 'elementor' ),
-		slugs: [ 'agent-skills' ],
+		description: __( 'Publishes the public Agent Skills discovery index for this site.', 'elementor' ),
+		slugs: [ 'agent-skills/index.json' ],
 	},
 ];
 

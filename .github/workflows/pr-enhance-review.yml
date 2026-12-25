@@ -1,23 +1,20 @@
 name: Enhanced PR Review
 
 on:
+  merge_group:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - '**.md'
-      - '**.txt'
-      - 'bin/**'
-      - '.gitignore'
-      - 'docs/**'
-      - '.vscode/**'
+
+env:
+  REVIEW_ENVIRONMENT: stg
 
 jobs:
   check-label:
     name: Check Auto-Reviewed Label
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && startsWith(github.repository, 'elementor/')
+    if: github.event_name == 'pull_request' && startsWith(github.repository, 'elementor/')
     outputs:
-      should_skip: ${{ steps.check.outputs.should_skip || 'true' }}
+      should_skip: ${{ steps.check.outputs.should_skip == 'true' || steps.filter.outputs.reviewable == 'false' }}
     permissions:
       pull-requests: read
     
@@ -26,28 +23,46 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          GH_REPO: ${{ github.repository }}
         run: |
+          PR_NUMBER="${{ github.event.pull_request.number }}"
           echo "Checking if PR #$PR_NUMBER has 'auto-reviewed' label..."
           
-          LABELS=$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json labels --jq '.labels[].name')
+          LABELS=$(gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" --json labels --jq '.labels[].name')
           
           if echo "$LABELS" | grep -q "^auto-reviewed$"; then
-            echo "should_skip=true" >> $GITHUB_OUTPUT
+            echo "✅ PR already has 'auto-reviewed' label, skipping review"
+            echo "should_skip=true" >> "$GITHUB_OUTPUT"
           else
-            echo "should_skip=false" >> $GITHUB_OUTPUT
+            echo "No 'auto-reviewed' label found, proceeding with review"
+            echo "should_skip=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Detect release-metadata-only changes
+        if: steps.check.outputs.should_skip != 'true'
+        uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          token: ${{ github.token }}
+          predicate-quantifier: 'every'
+          filters: |
+            reviewable:
+              - '!changelog.txt'
+              - '!readme.txt'
 
   enhanced-review:
     name: Enhanced Code Review
     runs-on: ubuntu-latest
     needs: [check-label]
-    if: needs.check-label.outputs.should_skip != 'true'
+    concurrency:
+      group: pr-enhance-review-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    if: |
+      github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.check-label.outputs.should_skip != 'true'
     permissions:
       contents: read
       pull-requests: write
       checks: write
+      id-token: write
 
     steps:
       - name: Checkout repository
@@ -55,85 +70,147 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '18'
-
       - name: Extract PR Information
         id: pr-info
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          # Checkout the PR head SHA for automatic trigger
-          git checkout "$PR_HEAD_SHA"
-          
-          # Set outputs for automatic trigger
-          echo "pr_number=$PR_NUMBER" >> $GITHUB_OUTPUT
-          echo "pr_head_sha=$PR_HEAD_SHA" >> $GITHUB_OUTPUT
-          echo "pr_base_sha=$PR_BASE_SHA" >> $GITHUB_OUTPUT
-          echo "is_manual=false" >> $GITHUB_OUTPUT
+          git checkout "${{ github.event.pull_request.head.sha }}"
+          {
+            echo "pr_number=${{ github.event.pull_request.number }}"
+            echo "pr_head_sha=${{ github.event.pull_request.head.sha }}"
+            echo "pr_base_sha=${{ github.event.pull_request.base.sha }}"
+            echo "is_manual=false"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Fetch base branch for prompt and config
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: git fetch origin "$BASE_REF"
 
       - name: Install Cursor CLI
         run: |
           curl https://cursor.com/install -fsS | bash
-          echo "$HOME/.cursor/bin" >> $GITHUB_PATH        
+          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
+
+      - name: Build PR Review Prompt
+        id: build-prompt
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PROMPT_FILE: ${{ runner.temp }}/pr-review-prompt.md
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          PROMPT_GIT_PATH=".github/pr-instructions/pr-review-prompt.md"
+          if ! git cat-file -e "origin/${BASE_REF}:${PROMPT_GIT_PATH}" 2>/dev/null; then
+            echo "::error::Review prompt not found at origin/${BASE_REF}:${PROMPT_GIT_PATH}"
+            exit 1
+          fi
+          git show "origin/${BASE_REF}:${PROMPT_GIT_PATH}" > "$PROMPT_FILE"
+          echo "prompt_file=$PROMPT_FILE" >> "$GITHUB_OUTPUT"
 
       - name: Load PR Review Configuration
         id: config
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          if [ -f ".github/pr-instructions/pr-review-config.json" ]; then
-            echo "Using custom PR review configuration"
-            CONFIG=$(cat .github/pr-instructions/pr-review-config.json | jq -c .)
+          CONFIG_PATH=".github/pr-instructions/pr-review-config.json"
+          DEFAULT_CONFIG='{"testCoverageReview":{"enabled":true},"rules":{"enforceAAPattern":true,"requireDescriptiveNames":true}}'
+          if git cat-file -e "origin/${BASE_REF}:${CONFIG_PATH}" 2>/dev/null; then
+            echo "Using PR review configuration from origin/${BASE_REF}"
+            CONFIG=$(git show "origin/${BASE_REF}:${CONFIG_PATH}" | jq -c .)
           else
             echo "Using default PR review configuration"
-            CONFIG='{"testCoverageReview":{"enabled":true},"rules":{"enforceAAPattern":true,"requireDescriptiveNames":true}}'
+            CONFIG="$DEFAULT_CONFIG"
           fi
-          echo "config=$CONFIG" >> $GITHUB_OUTPUT
+          echo "config=$CONFIG" >> "$GITHUB_OUTPUT"
+      
+      - name: Login to GCP
+        if: vars.GCP_PROJECT_ID != '' && vars.GCP_PROJECT_ID_NUM != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: 'projects/${{ vars.GCP_PROJECT_ID_NUM }}/locations/global/workloadIdentityPools/${{ env.REVIEW_ENVIRONMENT }}-pool/providers/github-provider'
+          service_account: 'github-actions-sa@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com'
+
+      - name: Read Cursor creds secret
+        id: cursor-creds
+        if: vars.GCP_PROJECT_ID != '' && vars.GCP_PROJECT_ID_NUM != ''
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          secrets: |-
+            cursor-token:${{ vars.GCP_PROJECT_ID }}/app-github-cursor-token
+
+      - name: Extract Cursor API key
+        id: extract-cursor-api-key
+        if: vars.GCP_PROJECT_ID != '' && vars.GCP_PROJECT_ID_NUM != ''
+        env:
+          CURSOR_CREDS_JSON: ${{ steps.cursor-creds.outputs.cursor-token }}
+        run: |
+          key=$(jq -r '.CURSOR_API_KEY' <<< "$CURSOR_CREDS_JSON")
+          if [ -z "$key" ] || [ "$key" = "null" ]; then
+            echo "CURSOR_API_KEY missing from secret" >&2
+            exit 1
+          fi
+          echo "::add-mask::$key"
+          echo "CURSOR_API_KEY=$key" >> "$GITHUB_OUTPUT"
 
       - name: Perform enhanced code review
         env:
-          CURSOR_API_KEY: ${{ secrets.CURSOR_APIKEY }}
+          WIF_CURSOR_API_KEY: ${{ steps.extract-cursor-api-key.outputs.CURSOR_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           CONFIG: ${{ steps.config.outputs.config }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pr-info.outputs.pr_number }}
           PR_HEAD_SHA: ${{ steps.pr-info.outputs.pr_head_sha }}
           PR_BASE_SHA: ${{ steps.pr-info.outputs.pr_base_sha }}
+          PROMPT_FILE: ${{ steps.build-prompt.outputs.prompt_file }}
         run: |
-          echo "Starting PR review with 3-minute timeout..."
-          
-          cd $GITHUB_WORKSPACE
-          if [ ! -f ".github/pr-instructions/pr-review-prompt.md" ]; then
-            echo "Error: .github/pr-instructions/pr-review-prompt.md not found in $(pwd)"
+          set -euo pipefail
+          echo "Starting PR review with 5-minute timeout..."
+
+          has_gcp_vars=false
+          if [ -n "${{ vars.GCP_PROJECT_ID }}" ] && [ -n "${{ vars.GCP_PROJECT_ID_NUM }}" ]; then
+            has_gcp_vars=true
+          fi
+
+          if [ "$has_gcp_vars" = true ]; then
+            if [ -z "${WIF_CURSOR_API_KEY:-}" ]; then
+              echo "::error::GCP_PROJECT_ID vars are set but the Cursor API key could not be read"
+              exit 1
+            fi
+            echo "Cursor auth: WIF (env=${{ env.REVIEW_ENVIRONMENT }})"
+            export CURSOR_API_KEY="$WIF_CURSOR_API_KEY"
+          else
+            echo "::error::Set Actions variables GCP_PROJECT_ID and GCP_PROJECT_ID_NUM for Cursor WIF auth."
             exit 1
           fi
           
-          PROMPT=$(cat .github/pr-instructions/pr-review-prompt.md)
+          if [ ! -f "$PROMPT_FILE" ]; then
+            echo "❌ Error: PR review prompt not found at $PROMPT_FILE"
+            exit 1
+          fi
+          
+          PROMPT=$(cat "$PROMPT_FILE")
           
           DYNAMIC_CONTEXT=$(cat << EOF
           ## Context
-          - Repository: $GITHUB_REPOSITORY
-          - PR Number: $PR_NUMBER
-          - PR Head SHA: $PR_HEAD_SHA
-          - PR Base SHA: $PR_BASE_SHA
-          - Configuration: $CONFIG
+          - Repository: ${{ github.repository }}
+          - PR Number: ${{ steps.pr-info.outputs.pr_number }}
+          - PR Head SHA: ${{ steps.pr-info.outputs.pr_head_sha }}
+          - PR Base SHA: ${{ steps.pr-info.outputs.pr_base_sha }}
+          - Configuration: ${{ steps.config.outputs.config }}
           EOF
           )
           
-          timeout 180 cursor-agent --force --model "${{ vars.PR_REVIEW_MODEL }}" --output-format=text --print "$PROMPT" "$DYNAMIC_CONTEXT" || {
+          timeout 300 cursor-agent --force --model "${{ vars.PR_REVIEW_MODEL }}" --output-format=text --print "$PROMPT" "$DYNAMIC_CONTEXT" || {
             exit_code=$?
             if [ $exit_code -eq 124 ]; then
-              echo "Review timed out after 3 minutes"
+              echo "❌ Review timed out after 5 minutes"
               exit 1
             else
-              echo "Review failed with exit code: $exit_code"
+              echo "❌ Review failed with exit code: $exit_code"
               exit $exit_code
             fi
-          }
+          }          
           echo "✅ PR review completed successfully"
 
   add-label:
@@ -149,14 +226,17 @@ jobs:
       - name: Add auto-reviewed label
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          GH_REPO: ${{ github.repository }}
         run: |
+          PR_NUMBER="${{ github.event.pull_request.number }}"
+          
           # Create label if it doesn't exist
+          echo "Ensuring 'auto-reviewed' label exists..."
           gh label create "auto-reviewed" \
-            --repo "$GH_REPO" \
+            --repo "${{ github.repository }}" \
             --description "PR has been automatically reviewed by CI" \
             --color "0e8a16" \
             --force 2>/dev/null || true
           
-          gh pr edit "$PR_NUMBER" --repo "$GH_REPO" --add-label "auto-reviewed"
+          echo "Adding 'auto-reviewed' label to PR #$PR_NUMBER..."
+          gh pr edit "$PR_NUMBER" --repo "${{ github.repository }}" --add-label "auto-reviewed"
+          echo "✅ Label added successfully"

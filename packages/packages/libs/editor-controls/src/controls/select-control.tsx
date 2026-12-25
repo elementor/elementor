@@ -1,7 +1,15 @@
 import * as React from 'react';
-import { stringPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
+import { type PropTypeUtil, stringPropTypeUtil, type StringPropValue } from '@elementor/editor-props';
 import { MenuListItem } from '@elementor/editor-ui';
-import { MenuSubheader, Select, type SelectChangeEvent, type SelectProps, Typography } from '@elementor/ui';
+import {
+	MenuSubheader,
+	Select,
+	type SelectChangeEvent,
+	type SelectProps,
+	type SxProps,
+	type Theme,
+	Typography,
+} from '@elementor/ui';
 
 import { useBoundProp } from '../bound-prop-context';
 import ControlActions from '../control-actions/control-actions';
@@ -24,19 +32,31 @@ type SelectControlProps = {
 	onChange?: ( newValue: string | null, previousValue: string | null | undefined ) => void;
 	MenuProps?: SelectProps[ 'MenuProps' ];
 	ariaLabel?: string;
+	fallbackValues?: Record< string, string >;
+	propTypeUtil?: PropTypeUtil< string, string | null >;
 };
+
+const MENU_LIST_MAX_HEIGHT = '160px';
 
 const DEFAULT_MENU_PROPS = {
 	MenuListProps: {
 		sx: {
-			maxHeight: '160px',
+			maxHeight: MENU_LIST_MAX_HEIGHT,
 		},
 	},
 };
 
 export const SelectControl = createControl(
-	( { options = [], groups = [], onChange, MenuProps = DEFAULT_MENU_PROPS, ariaLabel }: SelectControlProps ) => {
-		const { value, setValue, disabled, placeholder } = useBoundProp( stringPropTypeUtil );
+	( {
+		options = [],
+		groups = [],
+		onChange,
+		MenuProps = DEFAULT_MENU_PROPS,
+		ariaLabel,
+		fallbackValues,
+		propTypeUtil = stringPropTypeUtil,
+	}: SelectControlProps ) => {
+		const { value, setValue, disabled, placeholder } = useBoundProp( propTypeUtil );
 		const handleChange = ( event: SelectChangeEvent< StringPropValue[ 'value' ] > ) => {
 			const newValue = event.target.value || null;
 
@@ -44,7 +64,10 @@ export const SelectControl = createControl(
 			setValue( newValue );
 		};
 		const flatOptions = flattenGroupedOptions( options, groups );
+		const isStoredValueAvailable = flatOptions.some( ( option ) => option.value === value );
+		const resolvedValue = ( ! isStoredValueAvailable && value && fallbackValues?.[ value ] ) || value;
 		const isDisabled = disabled || flatOptions.length === 0;
+		const menuProps = groups.length ? getStickyGroupMenuProps( MenuProps ) : MenuProps;
 
 		return (
 			<ControlActions>
@@ -52,12 +75,12 @@ export const SelectControl = createControl(
 					sx={ { overflow: 'hidden' } }
 					displayEmpty
 					size="tiny"
-					MenuProps={ MenuProps }
+					MenuProps={ menuProps }
 					aria-label={ ariaLabel || placeholder }
 					renderValue={ ( selectedValue: string | null ) =>
 						getSelectRenderValue( flatOptions, placeholder, selectedValue )
 					}
-					value={ value ?? '' }
+					value={ resolvedValue ?? '' }
 					onChange={ handleChange }
 					disabled={ isDisabled }
 					fullWidth
@@ -73,9 +96,32 @@ export const SelectControl = createControl(
 
 const GROUPED_OPTION_INDENT = 3.5;
 
+function getStickyGroupMenuProps( menuProps: SelectProps[ 'MenuProps' ] ): SelectProps[ 'MenuProps' ] {
+	const listProps = menuProps?.MenuListProps;
+
+	return {
+		...menuProps,
+		MenuListProps: {
+			...listProps,
+			// Sticky labels only stick while their own list is the element that scrolls.
+			sx: [ ...toSxArray( listProps?.sx ), { overflowY: 'auto', paddingTop: 0 } ],
+		},
+	};
+}
+
+function toSxArray( sx: SxProps< Theme > | undefined ) {
+	if ( ! sx ) {
+		return [];
+	}
+
+	return Array.isArray( sx ) ? sx : [ sx ];
+}
+
+const GROUP_LABEL_SX = { fontWeight: 400, color: 'text.tertiary' } as const;
+
 function renderGroup( group: SelectOptionGroup ): React.ReactNode[] {
 	return [
-		<MenuSubheader key={ `group-${ group.label }` } sx={ { fontWeight: 400, color: 'text.tertiary' } }>
+		<MenuSubheader key={ `group-${ group.label }` } sx={ GROUP_LABEL_SX }>
 			{ group.label }
 		</MenuSubheader>,
 		...group.options.map( ( option ) => renderOption( option, true ) ),

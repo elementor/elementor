@@ -1,13 +1,18 @@
 import * as React from 'react';
 import { useState } from 'react';
+import { CollapseIcon } from '@elementor/editor-ui';
 import { styled, SvgIcon, type SvgIconProps, ToggleButton, type ToggleButtonProps } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
+
+import { LOGO_CHEVRON_TEST_ID, SIDEBAR_LOGO_SIZE } from '../../constants';
 
 interface StyledElementorLogoProps extends SvgIconProps {
 	showMenuIcon?: boolean;
 }
 
-type ToolbarLogoProps = Omit< ToggleButtonProps, 'value' >;
+type ToolbarLogoProps = Omit< ToggleButtonProps, 'value' > & {
+	alignWithSidebar?: boolean;
+};
 
 const ElementorLogo = ( props: SvgIconProps ) => {
 	return (
@@ -26,6 +31,7 @@ const ElementorLogo = ( props: SvgIconProps ) => {
 const StyledToggleButton = styled( ToggleButton )( ( { theme } ) => ( {
 	padding: 0,
 	border: 0,
+	gap: theme.spacing( 0.5 ),
 	color: theme.palette.text.primary,
 	'&.MuiToggleButton-root:hover': {
 		backgroundColor: 'initial',
@@ -62,7 +68,7 @@ const StyledElementorLogo = styled( ElementorLogo, {
 	},
 } ) );
 
-export default function ToolbarLogo( props: ToolbarLogoProps ) {
+export default function ToolbarLogo( { alignWithSidebar = false, ...props }: ToolbarLogoProps ) {
 	const [ isHoverState, setIsHoverState ] = useState( false );
 	const showMenuIcon = props.selected || isHoverState;
 
@@ -75,10 +81,14 @@ export default function ToolbarLogo( props: ToolbarLogoProps ) {
 			onMouseLeave={ () => setIsHoverState( false ) }
 		>
 			<StyledElementorLogo
-				fontSize="large"
+				fontSize={ alignWithSidebar ? 'inherit' : 'large' }
 				showMenuIcon={ showMenuIcon }
+				sx={ alignWithSidebar ? { fontSize: SIDEBAR_LOGO_SIZE } : undefined }
 				titleAccess={ __( 'Elementor Logo', 'elementor' ) }
 			/>
+			{ alignWithSidebar && (
+				<CollapseIcon open={ !! props.selected } fontSize="small" data-testid={ LOGO_CHEVRON_TEST_ID } />
+			) }
 		</StyledToggleButton>
 	);
 }
