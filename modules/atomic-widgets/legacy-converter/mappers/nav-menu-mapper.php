@@ -288,7 +288,11 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 			return $id;
 		};
 
-		$entry_of = fn( $item ) => [ (string) $item->title, (string) $item->url, '_blank' === (string) ( $item->target ?? '' ) ];
+		$entry_of = function ( $item ): array {
+			$target = (string) ( $item->target ?? '' );
+
+			return [ (string) $item->title, (string) $item->url, '_blank' === $target ];
+		};
 		$items = [];
 		$deeper = false;
 
