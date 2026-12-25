@@ -59,6 +59,14 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 			$context->note( 'Style not converted: ' . $dropped );
 		}
 
+		// Legacy positions a widget with a class (`elementor-absolute`, `elementor-fixed`), which the collector cannot
+		// see; the offsets themselves are inline CSS and arrive on their own.
+		$position = (string) ( $node['settings']['_position'] ?? '' );
+
+		if ( in_array( $position, [ 'absolute', 'fixed' ], true ) ) {
+			$router->set( self::ROOT, 'position', $position );
+		}
+
 		// Image, icon, button, social icons and more: a CSS keyframe class no atomic element plays.
 		$hover_animation = (string) ( $node['settings']['hover_animation'] ?? '' );
 
