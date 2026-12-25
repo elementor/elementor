@@ -1780,4 +1780,71 @@ class Test_Styles_Renderer extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( '.global-class{color:blue;}.local-style{color:red;}', $css );
 	}
+
+	public function test_render__resolves_style_schema_once_per_render() {
+		// Arrange.
+		$schema_calls = 0;
+		$callback = function ( $schema ) use ( &$schema_calls ) {
+			++$schema_calls;
+
+			return $schema;
+		};
+		add_filter( 'elementor/atomic-widgets/styles/schema', $callback );
+
+		$variants = [];
+		for ( $i = 0; $i < 5; $i++ ) {
+			$variants[] = [
+				'props' => [ 'color' => 'red' ],
+				'meta' => [ 'breakpoint' => 'desktop', 'state' => 'hover' ],
+			];
+		}
+
+		$styles = [];
+		for ( $i = 0; $i < 3; $i++ ) {
+			$styles[] = [
+				'id' => 'style-' . $i,
+				'type' => 'class',
+				'variants' => $variants,
+			];
+		}
+
+		$renderer = Styles_Renderer::make( [], '' );
+
+		try {
+			// Act.
+			$first_css = $renderer->render( $styles );
+			$calls_after_first = $schema_calls;
+			$second_css = $renderer->render( $styles );
+		} finally {
+			remove_filter( 'elementor/atomic-widgets/styles/schema', $callback );
+		}
+
+		// Assert.
+		$this->assertSame( 1, $calls_after_first );
+		$this->assertSame( 2, $schema_calls );
+		$this->assertSame( $first_css, $second_css );
+		$this->assertStringContainsString( '.style-0:hover,.style-0:focus-visible{color:red;}', $first_css );
+	}
+
+	public function test_render__empty_styles_does_not_resolve_style_schema() {
+		// Arrange.
+		$schema_calls = 0;
+		$callback = function ( $schema ) use ( &$schema_calls ) {
+			++$schema_calls;
+
+			return $schema;
+		};
+		add_filter( 'elementor/atomic-widgets/styles/schema', $callback );
+
+		try {
+			// Act.
+			$css = Styles_Renderer::make( [], '' )->render( [] );
+		} finally {
+			remove_filter( 'elementor/atomic-widgets/styles/schema', $callback );
+		}
+
+		// Assert.
+		$this->assertSame( '', $css );
+		$this->assertSame( 0, $schema_calls );
+	}
 }
