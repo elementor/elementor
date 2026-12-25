@@ -256,9 +256,12 @@ class Posts_Mapper extends Widget_Mapper_Base {
 		$router->add_default( self::IMAGE, 'flex-shrink', '0' );
 
 		if ( $is_side ) {
+			// The image keeps its DOM place (row-reverse for a right thumbnail), so the gap toward the text is the
+			// image's inline end on the left and its inline start on the right, as the legacy stylesheet draws it.
+			$gap_side = 'right' === $thumbnail ? 'margin-inline-start' : 'margin-inline-end';
 			$router->rewrite( self::IMAGE, 'margin-right', fn( $value ) => [ 'margin-inline-end' => $value ] );
-			$router->rewrite( self::IMAGE, 'margin-left', fn( $value ) => [ 'margin-inline-end' => $value ] );
-			$router->add_default( self::IMAGE, 'margin-inline-end', self::DEFAULT_IMAGE_GAP );
+			$router->rewrite( self::IMAGE, 'margin-left', fn( $value ) => [ 'margin-inline-start' => $value ] );
+			$router->add_default( self::IMAGE, $gap_side, self::DEFAULT_IMAGE_GAP );
 		} else {
 			$router->add_default( self::IMAGE, 'margin-bottom', self::DEFAULT_IMAGE_GAP );
 		}

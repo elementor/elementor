@@ -386,6 +386,38 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		$this->assertSame( 'Continue', end( $this->widgets( $item ) )['settings']['paragraph']['value'] );
 	}
 
+	public function test_map__posts_cards_skin_with_a_side_image_lays_the_item_out_as_a_row() {
+		foreach ( Posts_Mapper::REQUIRED_TYPES as $type ) {
+			if ( ! Conversion_Context::has_type( $type ) || ! $this->has_pro_widget( 'posts' ) ) {
+				$this->markTestSkipped( 'The posts widget and the atomic loop need Elementor Pro' );
+			}
+		}
+
+		// Act.
+		[ $node, $entry ] = $this->convert( 'posts', [
+			'_skin' => 'cards',
+			'cards_columns' => '4',
+			'cards_thumbnail' => 'right',
+			'cards_show_excerpt' => '',
+			'cards_show_read_more' => '',
+		] );
+
+		// Assert.
+		$this->assertSame( 'e-collection-loop', $node['elType'] );
+		$this->assertContains( 'The card badge and avatar were left out', $entry['notes'] );
+
+		$layout = $this->find( $node, 'e-collection-loop-layout' );
+		$this->assertSame( 'repeat(4, 1fr)', $this->desktop_props( $layout )['grid-template-columns']['value'] );
+
+		$item = $this->find( $node, 'e-collection-loop-item' );
+		$this->assertSame( 'row-reverse', $this->desktop_props( $item )['flex-direction']['value'], 'The image sits on the right' );
+		$this->assertSame( [ 'e-image', 'e-heading', 'e-paragraph', 'e-paragraph', 'e-paragraph' ], array_column( $this->widgets( $item ), 'widgetType' ), 'Image, title, date, separator, comments; no excerpt, no read more' );
+
+		$margin = $this->desktop_props( $this->find_widget( $item, 'e-image' ) )['margin']['value'];
+		$this->assertSame( 20, $margin['inline-start']['value']['size'], 'The gap faces the text on the left' );
+		$this->assertArrayNotHasKey( 'inline-end', $margin );
+	}
+
 	private function convert( string $type, array $settings ): array {
 		$result = Legacy_Converter::make()->convert( [
 			[
