@@ -143,11 +143,13 @@ class Css_Variants_Builder {
 		)[ self::LICENSE_FILTER_STYLE_ID ]['variants'];
 
 		$dropped_css = [];
+		$dropped_declarations = [];
 		$kept_declarations = [];
 
 		foreach ( $fallback_css as $index => $css ) {
 			if ( empty( $kept_variants[ $index ]['custom_css'] ) ) {
 				$dropped_css[] = $css;
+				$dropped_declarations = array_merge( $dropped_declarations, $this->split_declarations( $css ) );
 				continue;
 			}
 
@@ -162,7 +164,8 @@ class Css_Variants_Builder {
 					__( 'These CSS properties or values are not supported and were not saved: %s', 'elementor' ),
 					self::truncate_css_snippet( implode( ' ', $dropped_css ) )
 				),
-				$config_id
+				$config_id,
+				[ 'declarations' => array_values( array_unique( $dropped_declarations ) ) ]
 			);
 		}
 
@@ -174,7 +177,8 @@ class Css_Variants_Builder {
 					__( 'Saved as custom CSS and rendered as written; no action needed. They have no Style panel control, so change them only if the user needs to edit them in the panel, and don\'t swap in lookalikes: text-align left/right differ from start/end in right-to-left languages, and box-shadow: none is meant to be custom CSS. %s', 'elementor' ),
 					self::truncate_css_snippet( implode( '; ', array_unique( $kept_declarations ) ) . ';' )
 				),
-				$config_id
+				$config_id,
+				[ 'declarations' => array_values( array_unique( $kept_declarations ) ) ]
 			);
 		}
 	}
