@@ -520,6 +520,125 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 		$this->assertContains( 'spacer', $this->types( $result['elements'] ) );
 	}
 
+	public function test_convert__container_with_a_background_video_becomes_the_background_video_element() {
+		// Act.
+		$result = Legacy_Converter::make()->convert( [
+			$this->container( 'c1', [
+				$this->widget( 'h1', 'heading', [ 'title' => 'Hello' ] ),
+			], [
+				'background_background' => 'video',
+				'background_video_link' => 'https://example.com/clip.mp4',
+				'background_video_start' => 3,
+				'background_play_once' => 'yes',
+			] ),
+		] );
+
+		// Assert.
+		$root = $result['elements'][0];
+		$this->assertSame( 'e-background-video', $root['elType'] );
+		$this->assertSame( 'https://example.com/clip.mp4', $root['settings']['source']['value']['url']['value'] );
+		$this->assertSame( 3, $root['settings']['start_time']['value'] );
+		$this->assertFalse( $root['settings']['loop']['value'] );
+		$this->assertTrue( $root['settings']['mute']['value'] );
+		$this->assertFalse( $root['settings']['show_controls']['value'] );
+
+		$content = $root['elements'][0];
+		$this->assertSame( 'e-background-video-content', $content['elType'] );
+		$this->assertSame( 'Content Area', $content['editor_settings']['title'] );
+		$this->assertSame( 'e-heading', $content['elements'][0]['widgetType'] );
+		$this->assertSame( 'column', $this->props( $content )['flex-direction']['value'] );
+
+		$this->assertSame( Conversion_Report::PARTIAL, $this->statuses( $result['report'] )['c1'] );
+		$this->assertSame( [ 'The background video also plays on mobile' ], $this->notes( $result['report'], 'c1' ) );
+	}
+
+	public function test_convert__youtube_background_video_stays_a_flexbox_with_a_note() {
+		// Act.
+		$result = Legacy_Converter::make()->convert( [
+			$this->container( 'c1', [], [
+				'background_background' => 'video',
+				'background_video_link' => 'https://www.youtube.com/watch?v=abc',
+			] ),
+		] );
+
+		// Assert.
+		$this->assertSame( 'e-flexbox', $result['elements'][0]['elType'] );
+		$this->assertContains( 'The background video was left out: the atomic background video plays only uploaded video files', $this->notes( $result['report'], 'c1' ) );
+	}
+
+	public function test_convert__container_with_a_background_slideshow_lays_a_fade_carousel_under_its_content() {
+		if ( ! Conversion_Context::has_type( 'e-carousel' ) ) {
+			$this->markTestSkipped( 'The atomic carousel needs Elementor Pro' );
+		}
+
+		// Act.
+		$result = Legacy_Converter::make()->convert( [
+			$this->container( 'c1', [
+				$this->widget( 'h1', 'heading', [ 'title' => 'Hello' ] ),
+			], [
+				'content_width' => 'full',
+				'background_background' => 'slideshow',
+				'background_slideshow_gallery' => [
+					[ 'url' => 'https://example.com/a.jpg' ],
+					[ 'url' => 'https://example.com/b.jpg' ],
+				],
+				'background_slideshow_slide_duration' => 3000,
+				'background_slideshow_background_position_tablet' => 'center right',
+				'background_slideshow_ken_burns' => 'yes',
+			] ),
+		] );
+
+		// Assert.
+		$root = $result['elements'][0];
+		$this->assertSame( 'e-flexbox', $root['elType'] );
+		$this->assertSame( 'relative', $this->props( $root )['position']['value'] );
+		$this->assertSame( 0, $this->props( $root )['z-index']['value'] );
+		$this->assertSame( [ 'e-carousel', 'e-heading' ], array_map( fn( $child ) => $child['widgetType'] ?? $child['elType'], $root['elements'] ) );
+
+		$carousel = $root['elements'][0];
+		$this->assertSame( 'Background slideshow', $carousel['editor_settings']['title'] );
+		$this->assertSame( 'fade', $carousel['settings']['transition_type']['value'] );
+		$this->assertTrue( $carousel['settings']['autoplay']['value'] );
+		$this->assertSame( 3000, $carousel['settings']['autoplay_delay']['value'] );
+		$this->assertFalse( $carousel['settings']['pause_on_hover']['value'] );
+		$this->assertSame( 'absolute', $this->props( $carousel )['position']['value'] );
+		$this->assertSame( -1, $this->props( $carousel )['z-index']['value'] );
+
+		$slides = $carousel['elements'][0]['elements'][0]['elements'];
+		$this->assertSame( [ 'e-carousel-slide', 'e-carousel-slide' ], array_column( $slides, 'elType' ) );
+		$slide_json = wp_json_encode( $slides[1]['styles'] );
+		$this->assertStringContainsString( 'https://example.com/b.jpg', $slide_json );
+		$this->assertStringContainsString( '"tablet"', $slide_json );
+
+		$this->assertSame( [ 'The Ken Burns zoom of the background slideshow was left out' ], $this->notes( $result['report'], 'c1' ) );
+	}
+
+	private function notes( array $report, string $id ): array {
+		foreach ( $report['entries'] as $entry ) {
+			if ( $id === $entry['id'] ) {
+				return $entry['notes'];
+			}
+		}
+
+		return [];
+	}
+
+	/**
+	 * The desktop props of the node's local class.
+	 */
+	private function props( array $node ): array {
+		$style_id = $node['settings']['classes']['value'][0] ?? null;
+		$variants = $style_id ? $node['styles'][ $style_id ]['variants'] : [];
+
+		foreach ( $variants as $variant ) {
+			if ( 'desktop' === $variant['meta']['breakpoint'] && null === $variant['meta']['state'] ) {
+				return $variant['props'];
+			}
+		}
+
+		return [];
+	}
+
 	private function require_pro_widget( string $type ): void {
 		if ( ! Plugin::$instance->widgets_manager->get_widget_types( $type ) ) {
 			$this->markTestSkipped( sprintf( 'The %s widget needs Elementor Pro', $type ) );

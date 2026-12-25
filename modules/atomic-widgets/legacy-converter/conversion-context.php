@@ -3,6 +3,7 @@
 namespace Elementor\Modules\AtomicWidgets\LegacyConverter;
 
 use Elementor\Element_Base;
+use Elementor\Modules\AtomicWidgets\Elements\Promotions\Atomic_Pro_Promotion_Element_Base;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
@@ -259,9 +260,17 @@ class Conversion_Context {
 	}
 
 	/**
-	 * Whether this site registers the atomic type: Pro adds some (carousel, form fields, loop).
+	 * Whether this site registers the atomic type: Pro adds some (carousel, form fields, loop). Without Pro, core
+	 * registers a promotion placeholder under some of those types (`e-carousel`, `e-collection-loop`, `e-form`); a
+	 * placeholder has none of the real element's settings and is not the type.
 	 */
 	public static function has_type( string $type ): bool {
+		$element = Plugin::$instance->elements_manager->get_element_types( $type );
+
+		if ( $element instanceof Atomic_Pro_Promotion_Element_Base ) {
+			return false;
+		}
+
 		return self::is_element_type( $type ) || null !== Plugin::$instance->widgets_manager->get_widget_types( $type );
 	}
 
