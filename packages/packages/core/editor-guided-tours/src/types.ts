@@ -4,7 +4,10 @@ export type GeneratedTourStep = {
 	description: string;
 	side?: 'top' | 'right' | 'bottom' | 'left';
 	clickBeforeNext?: boolean;
+	/** The box to highlight: the whole control a label belongs to. */
 	resolveTarget: () => Element | null;
+	/** The control itself, for `clickBeforeNext`; defaults to the highlighted element. */
+	resolveClickTarget?: () => Element | null;
 };
 
 export type TourSpecStep = {
@@ -35,6 +38,8 @@ export type GeneratedTour = {
 
 export type GuidedToursRunner = {
 	startGeneratedTour?: ( tour: GeneratedTour ) => boolean;
+	/** Shows a "Start tour" chip and starts the tour when the user clicks it. */
+	offerGeneratedTour?: ( tour: GeneratedTour ) => boolean;
 	saveGeneratedTour?: ( title?: string ) => Promise< SavedTour | null >;
 	getLastGeneratedTour?: () => SavedTour | null;
 	getSavedTours?: () => SavedTour[];

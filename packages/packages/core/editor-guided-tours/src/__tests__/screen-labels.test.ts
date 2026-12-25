@@ -79,7 +79,7 @@ describe( 'collectScreenLabels', () => {
 		] );
 	} );
 
-	it( 'never scans the preview, Angie, hidden regions or the tour popover', () => {
+	it( 'never scans the preview, the AI panel, hidden regions or the tour popover', () => {
 		// Act.
 		const labels = labelsOf( collectScreenLabels() );
 

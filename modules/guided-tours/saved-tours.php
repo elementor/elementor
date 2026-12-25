@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Tours generated in the editor (e.g. by Angie) that a user chose to keep, stored per user.
+ * Tours generated in the editor (e.g. by the AI assistant) that a user chose to keep, stored per user.
  * Steps address their targets by label, so a saved tour replays against whatever the editor shows at the time.
  */
 class Saved_Tours {

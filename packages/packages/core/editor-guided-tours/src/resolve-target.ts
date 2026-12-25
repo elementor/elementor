@@ -2,7 +2,10 @@ import { collectScreenLabels, SCREEN_REGIONS, type ScreenLabelEntry, type Screen
 
 export type ResolvedTarget = {
 	entry: ScreenLabelEntry;
+	/** The matched control: what a `clickBeforeNext` step clicks. */
 	element: Element;
+	/** The box to highlight: the whole field or row the label belongs to, never just the text. */
+	highlight: Element;
 	/** How the target was matched; the tool reports it so the AI can tighten a loose match. */
 	match: 'handle' | 'exact' | 'case-insensitive' | 'contains';
 };
@@ -10,6 +13,28 @@ export type ResolvedTarget = {
 type ParsedHandle = { region: ScreenRegionId; label: string; index: number | null };
 
 const REGION_IDS = new Set< string >( SCREEN_REGIONS.map( ( region ) => region.id ) );
+
+/** Substring matches on very short labels hit almost anything, so they need a few characters. */
+const MIN_CONTAINS_LENGTH = 3;
+
+/** A field row or a section header is never taller than this; anything taller is a container. */
+const MAX_ROW_HEIGHT = 200;
+
+const MAX_CLIMB = 6;
+
+const FIELD_CONTROL_SELECTOR = [
+	'input',
+	'select',
+	'textarea',
+	'button',
+	'[role="combobox"]',
+	'[role="switch"]',
+	'[role="checkbox"]',
+	'[role="radio"]',
+	'[role="slider"]',
+	'[role="button"]',
+	'[contenteditable="true"]',
+].join( ', ' );
 
 /**
  * `panel:Items per page#0` → region, label and occurrence. Anything else is a plain label.
@@ -45,12 +70,12 @@ const pickByLabel = (
 	entries: ScreenLabelEntry[],
 	label: string,
 	region: ScreenRegionId | null
-): Omit< ResolvedTarget, 'element' > | null => {
+): Omit< ResolvedTarget, 'element' | 'highlight' > | null => {
 	const lower = label.toLowerCase();
 	const strategies: Array< [ ResolvedTarget[ 'match' ], ( entry: ScreenLabelEntry ) => boolean ] > = [
 		[ 'exact', ( entry ) => entry.label === label ],
 		[ 'case-insensitive', ( entry ) => entry.label.toLowerCase() === lower ],
-		[ 'contains', ( entry ) => entry.label.toLowerCase().includes( lower ) ],
+		[ 'contains', ( entry ) => lower.length >= MIN_CONTAINS_LENGTH && entry.label.toLowerCase().includes( lower ) ],
 	];
 
 	for ( const [ match, predicate ] of strategies ) {
@@ -62,6 +87,76 @@ const pickByLabel = (
 	}
 
 	return null;
+};
+
+const height = ( element: Element ): number => element.getBoundingClientRect().height || 0;
+
+const containsOtherControl = ( container: Element, element: Element ): boolean => {
+	return Array.from( container.querySelectorAll( FIELD_CONTROL_SELECTOR ) ).some(
+		( control ) => control !== element && ! element.contains( control )
+	);
+};
+
+const rowIsComplete = (
+	node: Element,
+	element: Element,
+	kind: ScreenLabelEntry[ 'kind' ],
+	forControl: Element | null
+): boolean => {
+	if ( 'section' === kind ) {
+		return ( node.textContent ?? '' ).trim().length > 0;
+	}
+
+	if ( forControl ) {
+		return node.contains( forControl );
+	}
+
+	return containsOtherControl( node, element );
+};
+
+/**
+ * The element a tour should highlight for a label. A text label (Classes, Font family) is only the caption of a
+ * field, so the highlight climbs to the row that also holds the field's control; a section header's toggle climbs
+ * to the full header row. Buttons, tabs, inputs and menu items are already their own box.
+ * @param entry Matched screen label.
+ */
+export const getHighlightElement = ( entry: ScreenLabelEntry ): Element => {
+	const { element, kind } = entry;
+
+	if ( ! [ 'control', 'heading', 'section' ].includes( kind ) ) {
+		return element;
+	}
+
+	// A section toggle that carries its own visible text already is the header row.
+	if ( 'section' === kind && ( element.textContent ?? '' ).trim() ) {
+		return element;
+	}
+
+	const forControl = 'control' === kind ? ( element as HTMLLabelElement ).control : null;
+	let candidate: Element = element;
+	let node = element.parentElement;
+
+	for ( let level = 0; node && level < MAX_CLIMB; level++, node = node.parentElement ) {
+		if ( node.matches( '#elementor-panel, aside, header, [role="dialog"], [role="menu"]' ) ) {
+			break;
+		}
+
+		if ( height( node ) > MAX_ROW_HEIGHT ) {
+			break;
+		}
+
+		const completesRow = rowIsComplete( node, element, kind, forControl );
+
+		if ( completesRow ) {
+			candidate = node;
+
+			if ( 'section' === kind ) {
+				break;
+			}
+		}
+	}
+
+	return candidate;
 };
 
 /**
@@ -90,11 +185,16 @@ export const resolveTarget = (
 		const byIndex = null === handle.index ? sameLabel[ 0 ] : sameLabel[ handle.index ] ?? sameLabel[ 0 ];
 
 		if ( byIndex ) {
-			return { entry: byIndex, element: byIndex.element, match: 'handle' };
+			return {
+				entry: byIndex,
+				element: byIndex.element,
+				highlight: getHighlightElement( byIndex ),
+				match: 'handle',
+			};
 		}
 	}
 
 	const picked = pickByLabel( entries, handle?.label ?? trimmed, handle?.region ?? null );
 
-	return picked ? { ...picked, element: picked.entry.element } : null;
+	return picked ? { ...picked, element: picked.entry.element, highlight: getHighlightElement( picked.entry ) } : null;
 };

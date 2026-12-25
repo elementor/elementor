@@ -23,8 +23,8 @@ const isAtomicOpen = () => isPressed( ATOMIC_SWITCH );
 const isLegacyOpen = () => isPressed( LEGACY_SWITCH );
 const isElementsPanelOpen = () => isAtomicOpen() || isLegacyOpen();
 
-const waitFor = ( predicate ) => new Promise( ( resolve ) => {
-	const deadline = Date.now() + EDITOR_ACTION_TIMEOUT_MS;
+const waitFor = ( predicate, timeoutMs = EDITOR_ACTION_TIMEOUT_MS ) => new Promise( ( resolve ) => {
+	const deadline = Date.now() + timeoutMs;
 
 	const poll = () => {
 		let isDone = Date.now() >= deadline;
@@ -157,6 +157,38 @@ const waitForFrames = ( count ) => new Promise( ( resolve ) => {
  *                                  two frames are enough for a tab switch or a panel route change to render.
  * @return {Promise<boolean>} Whether the click happened.
  */
+/**
+ * Wait until `predicate` holds or `timeoutMs` passes.
+ *
+ * @param {Function} predicate
+ * @param {number}   timeoutMs
+ * @return {Promise<void>}
+ */
+export const waitForCondition = ( predicate, timeoutMs ) => waitFor( predicate, timeoutMs );
+
+/**
+ * A modal dialog of the editor (not the tour popover, not the preview) is open, e.g. "You have unsaved changes".
+ *
+ * @return {boolean}
+ */
+export const isBlockingDialogOpen = () => {
+	return Array.from( document.querySelectorAll( '[role="dialog"]' ) ).some( ( dialog ) => {
+		return ! dialog.classList.contains( 'driver-popover' ) &&
+			! dialog.closest( PREVIEW_SELECTOR ) &&
+			dialog.getBoundingClientRect().width > 0;
+	} );
+};
+
+/**
+ * Sections, tabs and toggles that are already open or selected must not be clicked again: the click would close them.
+ *
+ * @param {Element} element
+ * @return {boolean}
+ */
+export const isAlreadyActivated = ( element ) => {
+	return [ 'aria-expanded', 'aria-selected', 'aria-pressed' ].some( ( attribute ) => 'true' === element?.getAttribute?.( attribute ) );
+};
+
 export const clickStepTarget = async ( element, isSettled = null ) => {
 	if ( ! isEditorChromeElement( element ) ) {
 		return false;

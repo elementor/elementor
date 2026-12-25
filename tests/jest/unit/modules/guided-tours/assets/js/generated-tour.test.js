@@ -302,27 +302,6 @@ describe( 'saved tours', () => {
 		expect( request ).not.toHaveBeenCalled();
 	} );
 
-	it( 'adds a Save tour button to generated tour popovers that saves on click', async () => {
-		// Arrange.
-		request.mockResolvedValue( jsonResponse( { success: true, data: { tour: { id: 'generated-9', ...SPEC } } } ) );
-		const guidedTours = new GuidedTours( createConfig(), driverFactory, request );
-		guidedTours.init();
-		startGenerated( guidedTours );
-		const driverConfig = driverFactory.mock.calls[ 0 ][ 0 ];
-
-		// Act.
-		driverConfig.onPopoverRender( popover, { state: { activeStep: driverConfig.steps[ 0 ] } } );
-		const button = popover.footer.querySelector( '.elementor-guided-tour__save' );
-		button.click();
-		await flush();
-		await flush();
-
-		// Assert.
-		expect( button.textContent ).toBe( 'Saved' );
-		expect( button.disabled ).toBe( true );
-		expect( guidedTours.isSavedTour( 'generated-9' ) ).toBe( true );
-	} );
-
 	it( 'deletes a saved tour', async () => {
 		// Arrange.
 		const guidedTours = new GuidedTours( createConfig( [ { id: 'generated-1', ...SPEC } ] ), driverFactory, request );
@@ -352,4 +331,205 @@ describe( 'saved tours', () => {
 		expect( driverConfig.steps[ 1 ].element() ).toBe( document.getElementById( 'loop' ) );
 		expect( guidedTours.getTourStepById( 'generated-1-step-0' ).clickBeforeNext ).toBe( true );
 	} );
+} );
+
+describe( 'generated tour UX', () => {
+	let driverFactory;
+	let popover;
+
+	beforeEach( () => {
+		popover = { wrapper: document.createElement( 'div' ), progress: { textContent: '' }, nextButton: { textContent: '' } };
+		driverFactory = jest.fn( ( config ) => ( {
+			config,
+			destroy: jest.fn(),
+			drive: jest.fn(),
+			getConfig: jest.fn( ( key ) => ( 'steps' === key ? config.steps : undefined ) ),
+			getState: jest.fn( ( key ) => ( 'popover' === key ? popover : undefined ) ),
+			isActive: jest.fn( () => true ),
+			moveNext: jest.fn(),
+			movePrevious: jest.fn(),
+			moveTo: jest.fn(),
+		} ) );
+		document.body.innerHTML = [
+			'<aside id="elementor-panel"><button id="loop">Loop</button><div id="typography" role="button" aria-expanded="true">Typography</div></aside>',
+			'<main id="elementor-preview"></main>',
+		].join( '' );
+		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function() {
+			return 'elementor-preview' === this.id
+				? { width: 800, height: 600, left: 320, top: 48 }
+				: { width: 10, height: 10, left: 0, top: 0 };
+		} );
+		jest.spyOn( window, 'requestAnimationFrame' ).mockImplementation( ( callback ) => setTimeout( callback, 0 ) );
+	} );
+
+	afterEach( () => {
+		jest.restoreAllMocks();
+	} );
+
+	const config = { ...CONFIG, i18n: { ...CONFIG.i18n, startTour: 'Start tour', dismiss: 'Dismiss' } };
+
+	const tour = ( steps ) => ( {
+		id: 'generated-2',
+		title: 'Typography',
+		intro: 'Hi.',
+		steps: steps ?? [
+			{ id: 's0', title: 'Open', description: 'Opens.', clickBeforeNext: true, resolveTarget: () => document.getElementById( 'typography' ) },
+			{ id: 's1', title: 'Font', description: 'Font.', resolveTarget: () => document.getElementById( 'loop' ) },
+		],
+	} );
+
+	it( 'offers the tour behind a Start tour chip pinned to the canvas corner and starts it on click', () => {
+		// Arrange.
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+
+		// Act.
+		const offered = guidedTours.offerGeneratedTour( tour() );
+		const chip = document.querySelector( '.elementor-guided-tour-chip' );
+
+		// Assert.
+		expect( offered ).toBe( true );
+		expect( driverFactory ).not.toHaveBeenCalled();
+		expect( chip.style.getPropertyValue( '--e-tour-canvas-left' ) ).toBe( '336px' );
+		expect( chip.style.getPropertyValue( '--e-tour-canvas-top' ) ).toBe( '64px' );
+		expect( chip.querySelector( '.elementor-guided-tour-chip__start' ).textContent ).toBe( 'Start tour: Typography' );
+		expect( guidedTours.getLastGeneratedTour() ).toBeNull();
+
+		// Act.
+		chip.querySelector( '.elementor-guided-tour-chip__start' ).click();
+
+		// Assert.
+		expect( document.querySelector( '.elementor-guided-tour-chip' ) ).toBeNull();
+		expect( driverFactory ).toHaveBeenCalledTimes( 1 );
+		expect( guidedTours.getOfferedTour() ).toBeNull();
+	} );
+
+	it( 'dismisses an offered tour and replaces an earlier offer', () => {
+		// Arrange.
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+
+		// Act.
+		guidedTours.offerGeneratedTour( tour() );
+		guidedTours.offerGeneratedTour( { ...tour(), id: 'generated-3' } );
+
+		// Assert.
+		expect( document.querySelectorAll( '.elementor-guided-tour-chip' ) ).toHaveLength( 1 );
+		expect( guidedTours.getOfferedTour().id ).toBe( 'generated-3' );
+
+		// Act.
+		document.querySelector( '.elementor-guided-tour-chip__dismiss' ).click();
+
+		// Assert.
+		expect( document.querySelector( '.elementor-guided-tour-chip' ) ).toBeNull();
+		expect( guidedTours.getOfferedTour() ).toBeNull();
+		expect( driverFactory ).not.toHaveBeenCalled();
+	} );
+
+	it( 'pins the intro popover to the canvas corner and leaves other steps alone', () => {
+		// Arrange.
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+		guidedTours.startGeneratedTour( tour() );
+		const driverConfig = driverFactory.mock.calls[ 0 ][ 0 ];
+
+		// Act.
+		driverConfig.onPopoverRender( popover, { state: { activeStep: driverConfig.steps[ 0 ] } } );
+
+		// Assert.
+		expect( popover.wrapper.classList.contains( 'elementor-guided-tour--intro' ) ).toBe( true );
+		expect( popover.wrapper.style.getPropertyValue( '--e-tour-canvas-top' ) ).toBe( '64px' );
+		expect( popover.wrapper.querySelector( '.elementor-guided-tour__save' ) ).toBeNull();
+
+		// Act.
+		driverConfig.onPopoverRender( popover, { state: { activeStep: driverConfig.steps[ 1 ] } } );
+
+		// Assert.
+		expect( popover.wrapper.classList.contains( 'elementor-guided-tour--intro' ) ).toBe( false );
+		expect( driverConfig.stagePadding ).toBe( 4 );
+	} );
+
+	it( 'does not click a section that is already open', async () => {
+		// Arrange.
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+		guidedTours.startGeneratedTour( { ...tour(), intro: undefined } );
+		const driverConfig = driverFactory.mock.calls[ 0 ][ 0 ];
+		const driver = driverFactory.mock.results[ 0 ].value;
+		const onClick = jest.fn();
+		document.getElementById( 'typography' ).addEventListener( 'click', onClick );
+
+		// Act.
+		driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver } );
+		await guidedTours.pendingAction;
+		await flush();
+
+		// Assert.
+		expect( onClick ).not.toHaveBeenCalled();
+		expect( driver.moveNext ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'clicks the control, not the highlighted row, when both are given', async () => {
+		// Arrange.
+		document.getElementById( 'typography' ).setAttribute( 'aria-expanded', 'false' );
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+		guidedTours.startGeneratedTour( { ...tour(), intro: undefined, steps: [
+			{
+				id: 's0',
+				title: 'Open',
+				description: 'Opens.',
+				clickBeforeNext: true,
+				resolveTarget: () => document.getElementById( 'elementor-panel' ),
+				resolveClickTarget: () => document.getElementById( 'typography' ),
+			},
+			{ id: 's1', title: 'Font', description: 'Font.', resolveTarget: () => document.getElementById( 'loop' ) },
+		] } );
+		const driverConfig = driverFactory.mock.calls[ 0 ][ 0 ];
+		const driver = driverFactory.mock.results[ 0 ].value;
+		const onClick = jest.fn();
+		document.getElementById( 'typography' ).addEventListener( 'click', onClick );
+
+		// Act.
+		driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver } );
+		await guidedTours.pendingAction;
+
+		// Assert.
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
+		expect( driver.moveNext ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'pauses while an editor dialog blocks the next target and resumes when it closes', async () => {
+		// Arrange.
+		document.getElementById( 'typography' ).setAttribute( 'aria-expanded', 'false' );
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+		guidedTours.startGeneratedTour( { ...tour(), intro: undefined, steps: [
+			{ id: 's0', title: 'Open', description: 'Opens.', clickBeforeNext: true, resolveTarget: () => document.getElementById( 'typography' ) },
+			{ id: 's1', title: 'Manager', description: 'M.', resolveTarget: () => document.getElementById( 'manager' ) },
+		] } );
+		const driverConfig = driverFactory.mock.calls[ 0 ][ 0 ];
+		const driver = driverFactory.mock.results[ 0 ].value;
+		document.getElementById( 'typography' ).addEventListener( 'click', () => {
+			document.body.insertAdjacentHTML( 'beforeend', '<div id="dialog" role="dialog">Unsaved changes</div>' );
+		} );
+
+		// Act.
+		driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver } );
+		await new Promise( ( resolve ) => setTimeout( resolve, 3100 ) );
+
+		// Assert.
+		expect( document.body.classList.contains( 'elementor-guided-tour-paused' ) ).toBe( true );
+		expect( driver.moveNext ).not.toHaveBeenCalled();
+
+		// Act.
+		document.getElementById( 'dialog' ).remove();
+		document.getElementById( 'elementor-panel' ).insertAdjacentHTML( 'beforeend', '<button id="manager">Manager</button>' );
+		await guidedTours.pendingAction;
+		await flush();
+
+		// Assert.
+		expect( document.body.classList.contains( 'elementor-guided-tour-paused' ) ).toBe( false );
+		expect( driver.moveNext ).toHaveBeenCalledTimes( 1 );
+	}, 10000 );
 } );

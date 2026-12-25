@@ -57,7 +57,7 @@ export const stripHtml = ( value: unknown ): string => {
 	}
 
 	return value
-		.replace( /<[^>]*>/g, ' ' )
+		.replace( /<[^<>]*>/g, ' ' )
 		.replace( /&(amp|lt|gt|quot|#39|apos|nbsp);/g, ( entity ) => ENTITIES[ entity ] ?? entity )
 		.replace( /\s+/g, ' ' )
 		.trim();

@@ -1,4 +1,4 @@
-import { parseHandle, resolveTarget } from '../resolve-target';
+import { getHighlightElement, parseHandle, resolveTarget } from '../resolve-target';
 import { type ScreenLabelEntry, type ScreenRegionId } from '../screen-labels';
 
 const entry = ( region: ScreenRegionId, label: string, index = 0 ): ScreenLabelEntry => ( {
@@ -73,5 +73,116 @@ describe( 'resolveTarget', () => {
 		expect( resolveTarget( '', ENTRIES ) ).toBeNull();
 		expect( resolveTarget( '   ', ENTRIES ) ).toBeNull();
 		expect( resolveTarget( 'Nothing like this', ENTRIES ) ).toBeNull();
+	} );
+} );
+
+describe( 'getHighlightElement', () => {
+	const byId = ( id: string ): HTMLElement => document.getElementById( id ) as HTMLElement;
+	const sized = ( element: HTMLElement, height: number ) => {
+		element.getBoundingClientRect = () =>
+			( { height, width: 300, top: 0, left: 0, bottom: height, right: 300 } ) as DOMRect;
+
+		return element;
+	};
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	it( 'climbs from a caption to the row that holds its field', () => {
+		// Arrange.
+		document.body.innerHTML = `
+			<aside id="elementor-panel">
+				<div id="section">
+					<div id="row"><label id="caption">Font family</label><div role="combobox" id="field"></div></div>
+					<div><label>Font weight</label><div role="combobox"></div></div>
+				</div>
+			</aside>`;
+		sized( byId( 'row' ), 40 );
+		sized( byId( 'section' ), 600 );
+		const caption = byId( 'caption' );
+
+		// Act.
+		const highlight = getHighlightElement( {
+			handle: 'panel:Font family#0',
+			region: 'panel',
+			label: 'Font family',
+			kind: 'control',
+			element: caption,
+		} );
+
+		// Assert.
+		expect( highlight ).toBe( document.getElementById( 'row' ) );
+	} );
+
+	it( 'climbs from a section toggle to its header row and stops there', () => {
+		// Arrange.
+		document.body.innerHTML = `
+			<aside id="elementor-panel">
+				<div id="list">
+					<div id="header"><span>Typography</span><button id="toggle" aria-expanded="false" aria-label="Typography section"></button></div>
+					<div id="content" style="height:0"><label>Font family</label><input /></div>
+				</div>
+			</aside>`;
+		sized( byId( 'header' ), 48 );
+		sized( byId( 'list' ), 120 );
+
+		// Act.
+		const highlight = getHighlightElement( {
+			handle: 'panel:Typography section#0',
+			region: 'panel',
+			label: 'Typography section',
+			kind: 'section',
+			element: byId( 'toggle' ),
+		} );
+
+		// Assert.
+		expect( highlight ).toBe( document.getElementById( 'header' ) );
+	} );
+
+	it( 'leaves buttons, tabs and inputs as they are', () => {
+		// Arrange.
+		document.body.innerHTML =
+			'<aside id="elementor-panel"><div id="tabs"><button role="tab" id="tab">Style</button></div></aside>';
+
+		// Act.
+		const highlight = getHighlightElement( {
+			handle: 'panel:Style#0',
+			region: 'panel',
+			label: 'Style',
+			kind: 'tab',
+			element: byId( 'tab' ),
+		} );
+
+		// Assert.
+		expect( highlight ).toBe( document.getElementById( 'tab' ) );
+	} );
+
+	it( 'returns both the control and the highlight from resolveTarget', () => {
+		// Arrange.
+		document.body.innerHTML =
+			'<aside id="elementor-panel"><div id="row"><label id="caption">Classes</label><input id="input" /></div></aside>';
+		sized( byId( 'row' ), 60 );
+		const entries: ScreenLabelEntry[] = [
+			{
+				handle: 'panel:Classes#0',
+				region: 'panel',
+				label: 'Classes',
+				kind: 'control',
+				element: byId( 'caption' ),
+			},
+		];
+
+		// Act.
+		const resolved = resolveTarget( 'panel:Classes#0', entries );
+
+		// Assert.
+		expect( resolved?.element ).toBe( document.getElementById( 'caption' ) );
+		expect( resolved?.highlight ).toBe( document.getElementById( 'row' ) );
+	} );
+
+	it( 'ignores substring matches for very short targets', () => {
+		expect( resolveTarget( 'Si', ENTRIES ) ).toBeNull();
+		expect( resolvedText( 'per page' ) ).toBe( 'panel/Items per page/0' );
 	} );
 } );

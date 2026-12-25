@@ -67,7 +67,7 @@ export const SCREEN_REGIONS: RegionDefinition[] = [
 	},
 ];
 
-/** Never part of a tour: the preview iframe, Angie itself, and the tour popover. */
+/** Never part of a tour: the preview iframe, the AI panel, and the tour popover. */
 const EXCLUDED_SELECTOR = [
 	'#elementor-preview',
 	'aside[aria-label="Angie"]',
@@ -125,7 +125,38 @@ const isVisible = ( element: Element ): boolean => {
 
 	const style = window.getComputedStyle( element );
 
-	return 'none' !== style.display && 'hidden' !== style.visibility;
+	return 'none' !== style.display && 'hidden' !== style.visibility && ! isClipped( element, rect );
+};
+
+/**
+ * A control inside a collapsed section keeps a box of its own while its container is clipped to zero height,
+ * so a rect check alone would call it visible.
+ * @param element Element to check.
+ * @param rect    Its bounding rect.
+ */
+const isClipped = ( element: Element, rect: DOMRect ): boolean => {
+	let ancestor = element.parentElement;
+
+	while ( ancestor && ancestor !== element.ownerDocument.body ) {
+		const { overflow, overflowX, overflowY } = window.getComputedStyle( ancestor );
+
+		if ( [ overflow, overflowX, overflowY ].some( ( value ) => 'visible' !== value && '' !== value ) ) {
+			const box = ancestor.getBoundingClientRect();
+
+			if (
+				rect.bottom <= box.top ||
+				rect.top >= box.bottom ||
+				rect.right <= box.left ||
+				rect.left >= box.right
+			) {
+				return true;
+			}
+		}
+
+		ancestor = ancestor.parentElement;
+	}
+
+	return false;
 };
 
 const isExcluded = ( element: Element ): boolean => Boolean( element.closest( EXCLUDED_SELECTOR ) );
@@ -347,7 +378,7 @@ const collectRegionEntries = ( region: RegionDefinition, roots: Element[] ): Scr
 
 /**
  * Everything labelled in the editor chrome right now, grouped by region, with its element.
- * The preview iframe and Angie are never scanned.
+ * The preview iframe and the AI panel are never scanned.
  * @param doc Document to scan; the editor document by default.
  */
 export const collectScreenLabels = ( doc: Document = document ): ScreenLabelEntry[] => {

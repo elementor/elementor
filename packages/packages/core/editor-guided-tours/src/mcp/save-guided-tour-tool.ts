@@ -18,8 +18,8 @@ export const initSaveGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 	reg.addTool( {
 		name: SAVE_GUIDED_TOUR_TOOL_NAME,
 		description:
-			'Keep the most recently generated guided tour for this user, so it can be replayed later from the editor Help menu (Tours). ' +
-			'Call it when the user asks to save, keep or bookmark the tour you just started. Optionally rename it.',
+			'Keep the most recently prepared guided tour for this user, so it can be replayed later from the editor Help menu (Tours). ' +
+			'Call it when the user agrees to keep the tour you offered, or asks to save or bookmark it. Optionally rename it.',
 		schema: {
 			title: z.string().optional().describe( 'Name shown in the Tours menu. Defaults to the tour title.' ),
 		},
@@ -47,7 +47,7 @@ export const initSaveGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 				return {
 					success: false,
 					savedTours: listSaved(),
-					message: 'No generated tour to save. Start one with start-guided-tour first.',
+					message: 'No generated tour to save. Prepare one with start-guided-tour first.',
 				};
 			}
 

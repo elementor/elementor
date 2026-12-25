@@ -112,7 +112,7 @@ describe( 'guided tours MCP', () => {
 			const result = start( { title: 'Loop', intro: 'Hi', steps } );
 
 			// Assert.
-			expect( result ).toMatchObject( { success: true, started: true, stepCount: 3, skipped: [], errors: [] } );
+			expect( result ).toMatchObject( { success: true, ready: true, stepCount: 3, skipped: [], errors: [] } );
 			expect( result.deferred ).toEqual( [ { index: 1, target: 'Source' } ] );
 
 			const tour = startGeneratedTour.mock.calls[ 0 ][ 0 ];
@@ -153,7 +153,7 @@ describe( 'guided tours MCP', () => {
 			const result = start( { steps: [ { target: 'Not here', title: 'Ghost', text: 'Nothing.' } ] } );
 
 			// Assert.
-			expect( result ).toMatchObject( { success: false, started: false, stepCount: 0 } );
+			expect( result ).toMatchObject( { success: false, ready: false, stepCount: 0 } );
 			expect( startGeneratedTour ).not.toHaveBeenCalled();
 		} );
 
@@ -186,8 +186,46 @@ describe( 'guided tours MCP', () => {
 			const result = start( { steps } );
 
 			// Assert.
-			expect( result ).toMatchObject( { success: false, started: false } );
+			expect( result ).toMatchObject( { success: false, ready: false } );
 			expect( result.message ).toContain( 'runner' );
 		} );
+	} );
+
+	it( 'prefers the Start tour chip when the runner offers one', () => {
+		// Arrange.
+		const offerGeneratedTour = jest.fn().mockReturnValue( true );
+		window.elementorGuidedTours = { startGeneratedTour, offerGeneratedTour };
+
+		// Act.
+		const result = captureHandler( initStartGuidedTourTool )( {
+			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' } ],
+		} ) as StartGuidedTourResult;
+
+		// Assert.
+		expect( result ).toMatchObject( { success: true, ready: true } );
+		expect( result.message ).toContain( 'Start tour' );
+		expect( offerGeneratedTour ).toHaveBeenCalledTimes( 1 );
+		expect( startGeneratedTour ).not.toHaveBeenCalled();
+		const step = offerGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 0 ];
+		expect( step.resolveTarget() ).toBe( step.resolveClickTarget() );
+	} );
+
+	it( 'refuses a classes tour while no global class exists', () => {
+		// Arrange.
+		( window as unknown as { elementorV2?: unknown } ).elementorV2 = {
+			store: { __getState: () => ( { globalClasses: { data: { items: {} } } } ) },
+		};
+
+		// Act.
+		const result = captureHandler( initStartGuidedTourTool )( {
+			title: 'Global classes',
+			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' } ],
+		} ) as StartGuidedTourResult;
+		delete ( window as unknown as { elementorV2?: unknown } ).elementorV2;
+
+		// Assert.
+		expect( result.success ).toBe( false );
+		expect( result.errors[ 0 ] ).toContain( 'manage-classes' );
+		expect( startGeneratedTour ).not.toHaveBeenCalled();
 	} );
 } );

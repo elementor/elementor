@@ -49,7 +49,7 @@ class Module extends BaseModule {
 	}
 
 	/**
-	 * The editor package exposes the generated-tour MCP tools (screen labels, start a tour) to Angie.
+	 * The editor package exposes the generated-tour MCP tools (screen labels, start a tour) to the AI assistant.
 	 *
 	 * @param array $packages
 	 * @return array
@@ -174,8 +174,8 @@ class Module extends BaseModule {
 				'next' => esc_html__( 'Next', 'elementor' ),
 				'previous' => esc_html__( 'Previous', 'elementor' ),
 				'close' => esc_html__( 'Close', 'elementor' ),
-				'saveTour' => esc_html__( 'Save tour', 'elementor' ),
-				'tourSaved' => esc_html__( 'Saved', 'elementor' ),
+				'startTour' => esc_html__( 'Start tour', 'elementor' ),
+				'dismiss' => esc_html__( 'Dismiss', 'elementor' ),
 				/* translators: 1: Current step number, 2: Total steps in the tour. */
 				'progress' => esc_html__( '%1$s of %2$s', 'elementor' ),
 			],
@@ -271,6 +271,7 @@ class Module extends BaseModule {
 			wp_send_json_error( null, \WP_Http::FORBIDDEN );
 		}
 
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON; Saved_Tours::save() sanitizes every field.
 		$raw = wp_unslash( $_POST['tour'] ?? '' );
 		$tour = is_string( $raw ) ? json_decode( $raw, true ) : null;
 

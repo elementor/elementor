@@ -7,43 +7,62 @@ import { initStartGuidedTourTool } from './start-guided-tour-tool';
 export const GUIDED_TOURS_MCP_NAMESPACE = 'guided_tours';
 
 export const GUIDED_TOURS_MCP_INSTRUCTIONS =
-	'Walk the user through the live editor with a generated guided tour: screen-labels lists what is on screen, start-guided-tour highlights it step by step.';
+	'Walk the user through the live editor with a generated guided tour: screen-labels lists what is on screen, start-guided-tour prepares the tour the user starts with one click.';
 
 export const GUIDED_TOURS_MCP_DOCS = `# Guided tours
 Explain a feature by walking the user through the live editor instead of describing it. A tour is a sequence of
 driver.js popovers, each pinned to an element of the editor chrome (top bar, left rail, side panel, structure
-panel, open menus). The preview canvas is never a target.
+panel, open menus). The preview canvas is never a target. A tour can only click; it cannot type, pick options or
+create anything.
 
 ## Workflow
-1. Call \`screen-labels\` first, every time. It returns the labels visible right now, grouped by region, with a
-   \`handle\` per entry (\`region:Label#index\`). Write steps against these; never invent labels.
-2. Adapt to the current state. If the element the user asks about is not on the page, start by inserting one:
-   target its card in the elements panel ("Add Element" in the sidebar opens the panel if it is closed) and set
-   \`clickBeforeNext: true\` so advancing inserts it and opens its editing panel.
-   A tour can only click; it cannot type or pick options. When the feature needs something to exist first (a
-   global class, a variable, a component, a page), create it with the matching tool before the tour, say so to
-   the user, and then tour the result: the class applied in the Classes field, the variable in its picker.
-3. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. Plain text only.
-4. Read the result: steps whose target is not on screen (and does not follow a click that could reveal it) are
+1. Prepare the state before anything else. If the feature needs an object to exist (a global class, a variable,
+   a component), create it with that feature's own tool first (manage-classes + apply-global-class,
+   manage-global-variable, manage-component) and tell the user what you created. \`start-guided-tour\` refuses a
+   tour about classes or variables while none exist.
+2. Always start the tour by inserting a fresh element of the right kind, even if a similar one is already on the
+   page or selected: target its card in the elements panel ("Add Element" in the sidebar opens the panel if it
+   is closed) with \`clickBeforeNext: true\`, so advancing inserts it and opens its editing panel. The only
+   exception is when the user asks about an element that is already on the page.
+3. Call \`screen-labels\` right before writing the steps, every time. It returns the labels visible now, grouped by
+   region, with a \`handle\` per entry (\`region:Label#index\`). Write steps against these; never invent labels.
+4. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. The tour does
+   not start by itself: a "Start tour" chip appears at the top of the canvas and the user clicks it when ready.
+5. Read the result: steps whose target is not on screen (and does not follow a click that could reveal it) are
    skipped and listed; tell the user which parts you could not show.
-5. Saving: the popover offers "Save tour". If the user asks you to keep the tour, call \`save-guided-tour\`;
-   saved tours replay from Help > Tours in the editor sidebar, and the user can delete them there.
+6. End your reply with two short things: "Click Start tour when you're ready", and an offer to keep the tour for
+   later. If the user says yes, call \`save-guided-tour\`; saved tours replay from Help > Tours in the editor
+   sidebar, where the user can also delete them.
 
 ## Writing steps
 - \`target\`: always a handle from \`screen-labels\` (\`region:Label#index\`). A plain label also works but
   collides easily: "Structure" is both the top-bar button and the panel section ("Structure section"), and an
   exact match anywhere beats the one you meant. Matching is exact, then case-insensitive, then substring; the
   handle's region wins ties, otherwise the first match on screen.
+- The highlight covers the whole control a label belongs to (the field row for "Font family", the full header
+  row for a section), so target the label of the thing you explain.
 - A target must be visible when its step is reached. Controls inside a collapsed section or an unselected tab
-  need a preceding step that clicks the section header or the tab (\`clickBeforeNext: true\`).
-- \`title\`: 2–5 words. \`text\`: 1–2 sentences on what this control does and why it matters here.
+  need a preceding step that clicks the section header or the tab (\`clickBeforeNext: true\`). A section that is
+  already open is left open: the click is skipped, never toggled closed.
 - \`clickBeforeNext: true\` clicks the target when the user presses Next: use it to open a panel, insert an
   element, switch a tab, or expand a section before the next step points into it. It is ignored on the last
   step. The step after a click may target something that only appears after it.
+- Some panels need a saved page: opening the Design System with unsaved changes shows a "save first" dialog.
+  The tour pauses while the dialog is open and resumes when the user closes it, but it is better to save the
+  page yourself after your preparation, or to say in the intro that the editor will ask to save.
 - \`side\`: where the popover sits relative to the target (top, right, bottom, left); omit to let driver.js pick.
-- \`intro\` (optional): one or two sentences shown centered before the first step. \`title\` names the tour.
+- \`intro\` (optional): one or two sentences shown at the top of the canvas before the first step. \`title\`
+  names the tour on the chip and in Help > Tours.
 - Labels repeat (several "Size" controls, every card has "Add to Favorites"): pick the handle with the right
   index, or point at the section heading instead.
+
+## Writing the text
+- Plain words a first-time user knows. No jargon, no metaphors ("plug into", "lives in"), no marketing.
+- \`title\`: 2–5 words naming the control as the UI names it ("Font family", "Classes field").
+- \`text\`: one sentence on what the control does, one on what to do here. Name buttons and tabs exactly as the
+  UI does. Say "Press Next to open it" when the step clicks something.
+- Example: "Variables can be used in style fields such as font family and text color. Press Next to open the
+  Typography section." Not: "Variables plug into style fields."
 
 ## Example
 \`\`\`json
@@ -52,9 +71,9 @@ panel, open menus). The preview canvas is never a target.
   "intro": "A collection loop repeats a template for every post of a query. Let's add one and tune it.",
   "steps": [
     { "target": "panel:Loop#0", "title": "Insert a loop", "text": "This card adds a Collection Loop to the page. Press Next to insert it.", "clickBeforeNext": true },
-    { "target": "panel:Source#0", "title": "Choose the source", "text": "Pick which content the loop repeats: posts, pages or a custom type." },
-    { "target": "panel:Items per page#0", "title": "How many items", "text": "Limits the number of items each page of results shows." },
-    { "target": "panel:Order by#0", "title": "Sorting", "text": "Date, title or a custom field decide the order." }
+    { "target": "panel:Source#0", "title": "Source", "text": "Choose which content the loop repeats: posts, pages or a custom type." },
+    { "target": "panel:Items per page#0", "title": "Items per page", "text": "Sets how many items one page of results shows." },
+    { "target": "panel:Order by#0", "title": "Order by", "text": "Choose the field that decides the order: date, title or a custom field." }
   ]
 }
 \`\`\``;

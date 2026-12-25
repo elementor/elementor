@@ -3,14 +3,27 @@ import { showCompletionModal } from './completion-modal';
 import {
 	ELEMENT_WAIT_TIMEOUT,
 	GENERATED_TOUR_VERSION,
+	CANVAS_OFFSET,
+	DIALOG_WAIT_TIMEOUT_MS,
+	GENERATED_STAGE_PADDING,
+	INTRO_POPOVER_CLASS,
+	PAUSED_BODY_CLASS,
 	POPOVER_CLASS,
 	POPOVER_OFFSET,
-	SAVE_BUTTON_CLASS,
 	SAVED_TOURS_CHANGED_EVENT,
 	STAGE_PADDING,
+	START_CHIP_CLASS,
 	START_TOUR_EVENT,
 } from './constants';
-import { captureEditorPanelState, clickStepTarget, restoreEditorPanelState, runStepAction } from './editor-step-actions';
+import {
+	captureEditorPanelState,
+	clickStepTarget,
+	isAlreadyActivated,
+	isBlockingDialogOpen,
+	restoreEditorPanelState,
+	runStepAction,
+	waitForCondition,
+} from './editor-step-actions';
 import { showInvitation } from './invitation';
 import { formatProgressText, getPopoverSide, isValidSelector } from './popover-utils';
 import { hasStepTarget, removeUnionTargets, resolveStepTarget } from './step-target';
@@ -36,6 +49,9 @@ export class GuidedTours {
 		this.pendingAction = null;
 		this.savedTours = Array.isArray( config?.savedTours ) ? [ ...config.savedTours ] : [];
 		this.lastGeneratedSpec = null;
+		this.offeredTour = null;
+		this.chip = null;
+		this.repositionChip = () => this.positionOnCanvas( this.chip );
 	}
 
 	init() {
@@ -145,7 +161,7 @@ export class GuidedTours {
 	}
 
 	/**
-	 * Run a tour assembled at run time (e.g. by Angie) instead of one from the assets index.
+	 * Run a tour assembled at run time (e.g. by the AI assistant) instead of one from the assets index.
 	 * It is never stored: no progress requests, no panel restore, no completion modal.
 	 *
 	 * @param {Object}          tour
@@ -157,10 +173,11 @@ export class GuidedTours {
 	 * @return {boolean} Whether the tour started.
 	 */
 	startGeneratedTour( tour ) {
-		if ( ! this.driverFactory || ! this.isEditor() || ! tour?.id || ! Array.isArray( tour.steps ) ) {
+		if ( ! this.isGeneratedTourValid( tour ) ) {
 			return false;
 		}
 
+		this.dismissOfferedTour();
 		this.lastGeneratedSpec = tour.spec ? { ...tour.spec, id: tour.id } : null;
 
 		const steps = tour.steps.filter( ( step ) => 'function' === typeof step.resolveTarget );
@@ -187,6 +204,88 @@ export class GuidedTours {
 
 	isTransientTour( tour = this.activeTour ) {
 		return Boolean( tour?.transient );
+	}
+
+	isGeneratedTourValid( tour ) {
+		return Boolean( this.driverFactory && this.isEditor() && tour?.id && Array.isArray( tour.steps ) );
+	}
+
+	/**
+	 * Hold a generated tour behind a "Start tour" chip at the top of the canvas, so the user starts it when they
+	 * have finished reading the AI's answer. Replaces any earlier offer.
+	 *
+	 * @param {Object} tour Same shape as `startGeneratedTour`.
+	 * @return {boolean} Whether the chip is showing.
+	 */
+	offerGeneratedTour( tour ) {
+		if ( ! this.isGeneratedTourValid( tour ) ) {
+			return false;
+		}
+
+		this.dismissOfferedTour();
+		this.closeForRestart();
+		this.offeredTour = tour;
+		this.lastGeneratedSpec = tour.spec ? { ...tour.spec, id: tour.id } : null;
+
+		const chip = document.createElement( 'div' );
+		chip.className = START_CHIP_CLASS;
+
+		const start = document.createElement( 'button' );
+		start.type = 'button';
+		start.className = `${ START_CHIP_CLASS }__start`;
+		start.textContent = tour.title
+			? `${ this.config.i18n?.startTour ?? 'Start tour' }: ${ tour.title }`
+			: this.config.i18n?.startTour ?? 'Start tour';
+		start.addEventListener( 'click', () => {
+			const offered = this.offeredTour;
+
+			this.dismissOfferedTour();
+			this.startGeneratedTour( offered );
+		} );
+
+		const dismiss = document.createElement( 'button' );
+		dismiss.type = 'button';
+		dismiss.className = `${ START_CHIP_CLASS }__dismiss`;
+		dismiss.setAttribute( 'aria-label', this.config.i18n?.dismiss ?? 'Dismiss' );
+		dismiss.textContent = '×';
+		dismiss.addEventListener( 'click', () => this.dismissOfferedTour() );
+
+		chip.append( start, dismiss );
+		document.body.appendChild( chip );
+		this.chip = chip;
+		this.positionOnCanvas( chip );
+		window.addEventListener( 'resize', this.repositionChip );
+
+		return true;
+	}
+
+	dismissOfferedTour() {
+		window.removeEventListener( 'resize', this.repositionChip );
+		this.chip?.remove();
+		this.chip = null;
+		this.offeredTour = null;
+	}
+
+	getOfferedTour() {
+		return this.offeredTour;
+	}
+
+	/**
+	 * Pin an element to the top-left corner of the preview canvas: under the top bar, right of the panel.
+	 *
+	 * @param {HTMLElement|null} element
+	 */
+	positionOnCanvas( element ) {
+		if ( ! element ) {
+			return;
+		}
+
+		const canvas = document.getElementById( 'elementor-preview' )?.getBoundingClientRect();
+		const left = ( canvas?.left ?? 0 ) + CANVAS_OFFSET;
+		const top = ( canvas?.top ?? 0 ) + CANVAS_OFFSET;
+
+		element.style.setProperty( '--e-tour-canvas-left', `${ left }px` );
+		element.style.setProperty( '--e-tour-canvas-top', `${ top }px` );
 	}
 
 	/**
@@ -298,6 +397,15 @@ export class GuidedTours {
 				clickBeforeNext: Boolean( step.clickBeforeNext ),
 				resolveTarget: () => {
 					try {
+						const resolved = resolveTarget( step.target );
+
+						return resolved?.highlight ?? resolved?.element ?? null;
+					} catch ( error ) {
+						return null;
+					}
+				},
+				resolveClickTarget: () => {
+					try {
 						return resolveTarget( step.target )?.element ?? null;
 					} catch ( error ) {
 						return null;
@@ -384,7 +492,7 @@ export class GuidedTours {
 			prevBtnText: this.config.i18n?.previous,
 			showProgress: true,
 			skipMissingElement: true,
-			stagePadding: STAGE_PADDING,
+			stagePadding: this.isTransientTour() ? GENERATED_STAGE_PADDING : STAGE_PADDING,
 			smoothScroll: true,
 			steps,
 			waitForElement: ELEMENT_WAIT_TIMEOUT,
@@ -520,27 +628,77 @@ export class GuidedTours {
 		const driver = this.driver;
 		const currentStep = this.getTourStepById( stepId );
 		const nextStep = this.getNeighborStep( stepId, direction );
-		const shouldClick = direction > 0 && Boolean( currentStep?.clickBeforeNext ) && 'function' === typeof currentStep.resolveTarget;
 		const isNextVisible = 'function' === typeof nextStep?.resolveTarget
 			? () => Boolean( nextStep.resolveTarget() )
 			: null;
+		const clickTarget = direction > 0 && Boolean( currentStep?.clickBeforeNext )
+			? this.resolveClickTarget( currentStep )
+			: null;
+		// A section or tab that is already open stays open: clicking it again would close it.
+		const shouldClick = Boolean( clickTarget ) && ! ( isAlreadyActivated( clickTarget ) && ( ! isNextVisible || isNextVisible() ) );
 		const action = shouldClick
-			? clickStepTarget( currentStep.resolveTarget(), isNextVisible )
+			? clickStepTarget( clickTarget, isNextVisible )
 			: Promise.resolve();
 
-		const pendingAction = action.catch( () => {} ).then( () => {
-			if ( this.pendingAction === pendingAction ) {
-				this.pendingAction = null;
-			}
+		const pendingAction = action
+			.catch( () => {} )
+			.then( () => this.pauseWhileDialogBlocks( driver, isNextVisible ) )
+			.then( () => {
+				if ( this.pendingAction === pendingAction ) {
+					this.pendingAction = null;
+				}
 
-			if ( this.driver !== driver || false === driver?.isActive?.() ) {
-				return;
-			}
+				if ( this.driver !== driver || false === driver?.isActive?.() ) {
+					return;
+				}
 
-			this.moveToNearestGeneratedStep( driver, stepId, direction );
-		} );
+				this.moveToNearestGeneratedStep( driver, stepId, direction );
+			} );
 
 		this.pendingAction = pendingAction;
+	}
+
+	/**
+	 * The control a `clickBeforeNext` step clicks: the matched element, not the (wider) highlighted box.
+	 *
+	 * @param {GeneratedStep} step
+	 * @return {Element|null}
+	 */
+	resolveClickTarget( step ) {
+		const resolve = step?.resolveClickTarget ?? step?.resolveTarget;
+
+		if ( 'function' !== typeof resolve ) {
+			return null;
+		}
+
+		try {
+			return resolve() ?? null;
+		} catch ( error ) {
+			return null;
+		}
+	}
+
+	/**
+	 * A click can open a modal dialog of the editor ("You have unsaved changes") instead of the next target. The
+	 * tour then steps aside (overlay and popover hidden) until the user closes the dialog, then carries on.
+	 *
+	 * @param {Object}        driver
+	 * @param {Function|null} isNextVisible
+	 * @return {Promise<void>}
+	 */
+	pauseWhileDialogBlocks( driver, isNextVisible ) {
+		if ( ! isBlockingDialogOpen() || ( isNextVisible && isNextVisible() ) ) {
+			return Promise.resolve();
+		}
+
+		document.body.classList.add( PAUSED_BODY_CLASS );
+
+		return waitForCondition(
+			() => this.driver !== driver || ! isBlockingDialogOpen() || ( isNextVisible && isNextVisible() ),
+			DIALOG_WAIT_TIMEOUT_MS,
+		).then( () => {
+			document.body.classList.remove( PAUSED_BODY_CLASS );
+		} );
 	}
 
 	/**
@@ -914,41 +1072,29 @@ export class GuidedTours {
 			popover.nextButton.textContent = this.config.i18n?.next ?? 'Next';
 		}
 
-		this.syncSaveButton( popover );
+		this.syncIntroPopover( popover, stepId );
 	}
 
 	/**
-	 * Generated tours get a "Save tour" button in the popover footer so the user can keep them.
+	 * A step without a target (the intro) sits at the top-left of the canvas instead of the middle of the screen.
 	 *
 	 * @param {Object} popover
+	 * @param {string} stepId
 	 */
-	syncSaveButton( popover ) {
-		const footer = popover.footer;
+	syncIntroPopover( popover, stepId ) {
+		const wrapper = popover.wrapper;
 
-		if ( ! footer || ! this.isTransientTour() || ! this.lastGeneratedSpec || ! this.config?.ajax?.saveAction ) {
+		if ( ! wrapper ) {
 			return;
 		}
 
-		let button = footer.querySelector( `.${ SAVE_BUTTON_CLASS }` );
-
-		if ( ! button ) {
-			button = document.createElement( 'button' );
-			button.type = 'button';
-			button.className = SAVE_BUTTON_CLASS;
-			button.addEventListener( 'click', ( event ) => {
-				event.stopPropagation();
-				button.disabled = true;
-				this.saveGeneratedTour().then( ( saved ) => {
-					button.disabled = Boolean( saved );
-					button.textContent = saved ? this.config.i18n?.tourSaved ?? 'Saved' : this.config.i18n?.saveTour ?? 'Save tour';
-				} );
-			} );
-			footer.insertBefore( button, footer.firstChild );
+		if ( ! this.getTourStepById( stepId )?.centered ) {
+			wrapper.classList.remove( INTRO_POPOVER_CLASS );
+			return;
 		}
 
-		const isSaved = this.isSavedTour( this.lastGeneratedSpec.id );
-		button.disabled = isSaved;
-		button.textContent = isSaved ? this.config.i18n?.tourSaved ?? 'Saved' : this.config.i18n?.saveTour ?? 'Save tour';
+		wrapper.classList.add( INTRO_POPOVER_CLASS );
+		this.positionOnCanvas( wrapper );
 	}
 
 	resolveAdminUrl( path ) {
