@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Icon_List_Mapper extends Widget_Mapper_Base {
 	const ITEM = 'item';
+	const DIVIDED_ITEM = 'divided-item';
 	const MARKER = 'marker';
 	const ICON = 'icon';
 	const TEXT = 'text';
@@ -93,11 +94,13 @@ class Icon_List_Mapper extends Widget_Mapper_Base {
 
 		$is_inline = 'inline' === ( $settings['view'] ?? 'traditional' );
 
-		if ( 'yes' === ( $settings['divider'] ?? '' ) ) {
-			$context->note( 'The dividers between list items were left out' );
-		}
+		$has_divider = 'yes' === ( $settings['divider'] ?? '' );
 
-		$this->lay_out( $router, $settings, $is_inline );
+		$this->lay_out( $router, $settings, $is_inline, $has_divider );
+
+		if ( $has_divider ) {
+			$this->add_divider( $router, $settings, $is_inline );
+		}
 
 		$has_icons = false;
 		$list_items = [];
@@ -120,8 +123,10 @@ class Icon_List_Mapper extends Widget_Mapper_Base {
 
 			$item_children[] = Conversion_Context::named( $context->make_node( 'e-list-item-content', [], '', [ $text ] ), 'Content' );
 
+			$item_target = $has_divider && $index < count( $items ) - 1 ? self::DIVIDED_ITEM : self::ITEM;
+
 			$list_items[] = Conversion_Context::named(
-				$context->make_node( 'e-list-item', [ 'show_markers' => null !== $svg ], $router->css( self::ITEM ), $item_children ),
+				$context->make_node( 'e-list-item', [ 'show_markers' => null !== $svg ], $router->css( $item_target ), $item_children ),
 				(string) ( $item['text'] ?? '' ),
 				sprintf( 'List item %d', $index + 1 )
 			);
@@ -132,7 +137,37 @@ class Icon_List_Mapper extends Widget_Mapper_Base {
 		];
 	}
 
-	private function lay_out( Style_Router $router, array $settings, bool $is_inline ): void {
+	/**
+	 * The legacy divider is an `:after` line on every item but the last, in the middle of the space between items.
+	 * Here each item but the last gets a border on its end side, with half the space as padding before it and the
+	 * other half as the list gap after it.
+	 */
+	private function add_divider( Style_Router $router, array $settings, bool $is_inline ): void {
+		$router->copy_target( self::ITEM, self::DIVIDED_ITEM );
+
+		$weight = self::size( $settings['divider_weight'] ?? null ) ?? '1px';
+		$router->set( self::DIVIDED_ITEM, 'border-width', $is_inline ? '0px ' . $weight . ' 0px 0px' : '0px 0px ' . $weight . ' 0px' );
+		$router->set( self::DIVIDED_ITEM, 'border-style', (string) ( $settings['divider_style'] ?? 'solid' ) );
+		$router->set( self::DIVIDED_ITEM, 'border-color', (string) ( $settings['divider_color'] ?? '#ddd' ) );
+
+		foreach ( [ Legacy_Css_Collector::DESKTOP, 'tablet', 'mobile' ] as $breakpoint ) {
+			$gap = $router->get( self::ROOT, $is_inline ? 'column-gap' : 'gap', $breakpoint );
+
+			if ( null !== $gap ) {
+				$router->set( self::DIVIDED_ITEM, $is_inline ? 'padding-inline-end' : 'padding-bottom', $gap, $breakpoint );
+			}
+		}
+	}
+
+	private static function half( string $size ): string {
+		if ( preg_match( '/^([\d.]+)([a-z%]*)$/', trim( $size ), $m ) ) {
+			return round( (float) $m[1] / 2, 2 ) . $m[2];
+		}
+
+		return 'calc(' . $size . ' / 2)';
+	}
+
+	private function lay_out( Style_Router $router, array $settings, bool $is_inline, bool $has_divider = false ): void {
 		$router->set( self::ROOT, 'display', 'flex' );
 		$router->set( self::ROOT, 'flex-direction', $is_inline ? 'row' : 'column' );
 
@@ -161,7 +196,8 @@ class Icon_List_Mapper extends Widget_Mapper_Base {
 			$space = self::size( $settings[ 'space_between' . $suffix ] ?? null );
 
 			if ( null !== $space || Legacy_Css_Collector::DESKTOP === $breakpoint ) {
-				$router->set( self::ROOT, $is_inline ? 'column-gap' : 'gap', $space ?? ( $is_inline ? self::DEFAULT_INLINE_GAP : '0px' ), $breakpoint );
+				$space = $space ?? ( $is_inline ? self::DEFAULT_INLINE_GAP : '0px' );
+				$router->set( self::ROOT, $is_inline ? 'column-gap' : 'gap', $has_divider ? self::half( $space ) : $space, $breakpoint );
 			}
 
 			$size = $router->get( self::ICON, 'width', $breakpoint );

@@ -47,6 +47,7 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 
 		$router->route( Legacy_Css_Collector::collect( $instance ) );
 		$router->compose_transforms( self::ROOT );
+		$router->complete_background_layers( self::ROOT );
 
 		// Atomic containers carry the legacy `e-con` class and so `width: var(--width)` (100%); a legacy widget is
 		// as wide as its content unless it reads `--container-widget-width`.
@@ -56,6 +57,21 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 
 		foreach ( $router->get_dropped() as $dropped ) {
 			$context->note( 'Style not converted: ' . $dropped );
+		}
+
+		// Legacy positions a widget with a class (`elementor-absolute`, `elementor-fixed`), which the collector cannot
+		// see; the offsets themselves are inline CSS and arrive on their own.
+		$position = (string) ( $node['settings']['_position'] ?? '' );
+
+		if ( in_array( $position, [ 'absolute', 'fixed' ], true ) ) {
+			$router->set( self::ROOT, 'position', $position );
+		}
+
+		// Image, icon, button, social icons and more: a CSS keyframe class no atomic element plays.
+		$hover_animation = (string) ( $node['settings']['hover_animation'] ?? '' );
+
+		if ( '' !== $hover_animation ) {
+			$context->note( sprintf( 'The "%s" hover animation has no atomic equivalent', $hover_animation ) );
 		}
 
 		return $router;
@@ -72,6 +88,14 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 		return [
 			'target' => $target,
 			'state' => Style_Router::STATE_HOVER,
+		];
+	}
+
+	/** The open accordion item's header, the current menu item: a class state the frontend toggles. */
+	protected static function selected( string $target = self::ROOT ): array {
+		return [
+			'target' => $target,
+			'state' => Style_Router::STATE_SELECTED,
 		];
 	}
 

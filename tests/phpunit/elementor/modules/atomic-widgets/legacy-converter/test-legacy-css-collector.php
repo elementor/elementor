@@ -19,6 +19,11 @@ class Test_Legacy_Css_Collector extends TestCase {
 		$this->assertSame( [ '.a:not(.b, .c)', '.d > .e' ], $parts );
 	}
 
+	public function test_query_hash_to_breakpoint__desktop_plus_is_the_desktop() {
+		$this->assertSame( 'desktop', Legacy_Css_Collector::query_hash_to_breakpoint( 'all' ) );
+		$this->assertSame( 'desktop', Legacy_Css_Collector::query_hash_to_breakpoint( 'min_desktop' ) );
+	}
+
 	public function test_relative_selector__strips_the_wrapper_and_normalizes_spaces() {
 		$this->assertSame( ' .elementor-heading-title', Legacy_Css_Collector::relative_selector( '.legacy-wrapper   .elementor-heading-title' ) );
 		$this->assertSame( ':not(.x)', Legacy_Css_Collector::relative_selector( '.legacy-wrapper:not( .x )' ) );

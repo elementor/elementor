@@ -53,6 +53,14 @@ class Form_Mapper extends Widget_Mapper_Base {
 
 	const REQUIRED_TYPES = [ 'e-form', 'e-form-input', 'e-form-label', 'e-form-submit-button' ];
 
+	/**
+	 * The legacy `mark_required` switch writes an asterisk after each required field's label (the escaped-html prop
+	 * keeps the span, not its attributes).
+	 */
+	const REQUIRED_MARK = ' <span>*</span>';
+
+	private bool $mark_required = false;
+
 	public function get_legacy_type(): string {
 		return 'form';
 	}
@@ -153,9 +161,7 @@ class Form_Mapper extends Widget_Mapper_Base {
 			$context->note( 'Inline labels were placed above their fields' );
 		}
 
-		if ( ! empty( $settings['mark_required'] ) ) {
-			$context->note( 'The required-field asterisk was left out' );
-		}
+		$this->mark_required = ! empty( $settings['mark_required'] );
 
 		$items = [];
 
@@ -308,7 +314,7 @@ class Form_Mapper extends Widget_Mapper_Base {
 
 		if ( $show_labels && '' !== trim( $label_text ) && ! in_array( $type, [ 'hidden', 'html', 'acceptance', 'honeypot', 'recaptcha', 'recaptcha_v3', 'step' ], true ) ) {
 			$nodes[] = $context->make_node( 'e-form-label', [
-				'text' => $label_text,
+				'text' => $this->mark_required && $required ? $label_text . self::REQUIRED_MARK : $label_text,
 				'input-id' => $id,
 			], $router->css( self::LABEL ) );
 		}

@@ -17,6 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * with the max width and the flex layout) and becomes an `e-flexbox` inside an `e-flexbox`.
  *
  * The legacy defaults come from the stylesheet, not the settings, so they're written out explicitly here.
+ *
+ * A background video makes the container an `e-background-video` (a flex container that plays a video behind its
+ * `e-background-video-content`). A background slideshow has no atomic container: it becomes a fade carousel of
+ * image slides laid under the content, with the container as the stacking context the slides paint in.
  */
 class Container_Mapper implements Element_Mapper {
 	const OUTER = 'outer';
@@ -58,14 +62,25 @@ class Container_Mapper implements Element_Mapper {
 		}
 
 		self::overlay_to_background_layer( $router, $context );
+
+		$background = (string) ( $settings['background_background'] ?? '' );
+		$slideshow = 'slideshow' === $background ? self::slideshow_carousel( $settings, $router, $context ) : null;
+		$video = 'video' === $background ? self::video_settings( $settings, $context ) : null;
+
+		$router->complete_background_layers( self::OUTER );
 		$router->gaps_to_shorthand( self::INNER, self::DEFAULT_GAP );
 		self::add_legacy_defaults( $router );
 
 		$is_boxed = 'boxed' === ( $settings['content_width'] ?? ( empty( $node['isInner'] ) ? 'boxed' : 'full' ) );
 		$outer_settings = self::tag_and_link( $settings, $context );
 
+		if ( $video ) {
+			return [ self::background_video( $node, $children, $settings, $outer_settings, $video, $is_boxed, $router, $context ) ];
+		}
+
 		if ( ! $is_boxed ) {
 			$router->merge_target( self::INNER, self::OUTER );
+			$children = $slideshow ? array_merge( [ $slideshow ], $children ) : $children;
 
 			return [
 				$context->make_node( 'e-flexbox', $outer_settings, $router->css( self::OUTER ), $children, $node['id'] ?? null ),
@@ -75,10 +90,189 @@ class Container_Mapper implements Element_Mapper {
 		self::add_boxed_defaults( $router, $settings );
 
 		$inner = $context->make_node( 'e-flexbox', [], $router->css( self::INNER ), $children );
+		$outer_children = $slideshow ? [ $slideshow, $inner ] : [ $inner ];
 
 		return [
-			$context->make_node( 'e-flexbox', $outer_settings, $router->css( self::OUTER ), [ $inner ], $node['id'] ?? null ),
+			$context->make_node( 'e-flexbox', $outer_settings, $router->css( self::OUTER ), $outer_children, $node['id'] ?? null ),
 		];
+	}
+
+	/**
+	 * The legacy slideshow is a Swiper of one slide per gallery image under the content, fading (or sliding) on a
+	 * timer. The atomic carousel does the same with `transition_type: fade`; laid over the whole container at
+	 * `z-index: -1` it paints above the container's background and under its content, so the container must be a
+	 * stacking context. The color overlay, which legacy paints over the slides, becomes the top layer of every
+	 * slide. The Ken Burns zoom has no atomic equivalent.
+	 *
+	 * @return array|null The carousel node, or null when there is nothing to show or no carousel to show it in.
+	 */
+	private static function slideshow_carousel( array $settings, Style_Router $router, Conversion_Context $context ): ?array {
+		$images = array_values( array_filter(
+			(array) ( $settings['background_slideshow_gallery'] ?? [] ),
+			fn( $image ) => is_array( $image ) && ( ! empty( $image['id'] ) || ! empty( $image['url'] ) )
+		) );
+
+		if ( ! $images ) {
+			return null;
+		}
+
+		if ( ! Carousel_Builder::is_available() ) {
+			$context->note( 'The background slideshow was left out: the atomic carousel needs Elementor Pro' );
+
+			return null;
+		}
+
+		$overlay = $router->get( self::OUTER, 'background-image' );
+		$router->rewrite( self::OUTER, 'background-image', fn() => [] );
+
+		$breakpoints = [
+			'' => Legacy_Css_Collector::DESKTOP,
+			'_tablet' => 'tablet',
+			'_mobile' => 'mobile',
+		];
+
+		$slide_css = [];
+
+		foreach ( $images as $index => $image ) {
+			$target = 'slide-' . $index;
+			$url = ! empty( $image['id'] ) ? wp_get_attachment_image_url( (int) $image['id'], 'full' ) : '';
+			$url = $url ? $url : (string) ( $image['url'] ?? '' );
+			$layer = 'url("' . esc_url_raw( $url ) . '")';
+
+			$router->set( $target, 'height', '100%' );
+
+			// An atomic background layer is the image with its size and position: a breakpoint that changes
+			// either repeats the whole layer.
+			foreach ( $breakpoints as $suffix => $breakpoint ) {
+				$size = (string) ( $settings[ 'background_slideshow_background_size' . $suffix ] ?? '' );
+				$position = (string) ( $settings[ 'background_slideshow_background_position' . $suffix ] ?? '' );
+
+				if ( Legacy_Css_Collector::DESKTOP !== $breakpoint && '' === $size && '' === $position ) {
+					continue;
+				}
+
+				$router->set( $target, 'background-image', $overlay ? "$overlay, $layer" : $layer, $breakpoint );
+				$router->set( $target, 'background-repeat', 'no-repeat', $breakpoint );
+				$router->set( $target, 'background-size', '' !== $size ? $size : 'cover', $breakpoint );
+				$router->set( $target, 'background-position', '' !== $position ? $position : 'center center', $breakpoint );
+			}
+
+			$slide_css[] = $router->css( $target );
+		}
+
+		if ( 'yes' === ( $settings['background_slideshow_ken_burns'] ?? '' ) ) {
+			$context->note( 'The Ken Burns zoom of the background slideshow was left out' );
+		}
+
+		$router->add_default( self::OUTER, 'position', 'relative' );
+		$router->add_default( self::OUTER, 'z-index', '0' );
+
+		$options = [
+			'slides_per_view' => [ Legacy_Css_Collector::DESKTOP => 1 ],
+			'slides_to_scroll' => [ Legacy_Css_Collector::DESKTOP => 1 ],
+			'autoplay' => true,
+			'autoplay_delay' => $settings['background_slideshow_slide_duration'] ?? 5000,
+			'pause_on_hover' => false,
+			'pause_on_interaction' => false,
+			'loop' => 'yes' === ( $settings['background_slideshow_loop'] ?? 'yes' ),
+			'speed' => $settings['background_slideshow_transition_duration'] ?? 500,
+			'fade' => 'fade' === ( $settings['background_slideshow_slide_transition'] ?? 'fade' ),
+			'arrows' => false,
+			'dots' => false,
+		];
+
+		$css = [
+			'root' => 'position: absolute; top: 0px; left: 0px; width: 100%; height: 100%; z-index: -1; pointer-events: none;',
+			'viewport' => 'height: 100%;',
+			'track' => 'height: 100%;',
+			'slide' => $slide_css,
+		];
+
+		$carousel = Carousel_Builder::build( $context, array_fill( 0, count( $images ), [] ), $options, $css );
+
+		return Conversion_Context::named( $carousel, 'Background slideshow' );
+	}
+
+	/**
+	 * The atomic background video plays an uploaded video file, muted, behind its content. YouTube and Vimeo
+	 * backgrounds stay out (the container keeps its fallback image), and so does the legacy "play on mobile"
+	 * switch: the atomic video plays everywhere.
+	 *
+	 * @return array|null The plain `e-background-video` settings, or null to stay a flexbox.
+	 */
+	private static function video_settings( array $settings, Conversion_Context $context ): ?array {
+		$url = trim( (string) ( $settings['background_video_link'] ?? '' ) );
+
+		if ( '' === $url ) {
+			return null;
+		}
+
+		if ( ! Conversion_Context::has_type( 'e-background-video' ) || ! Conversion_Context::has_type( 'e-background-video-content' ) ) {
+			$context->note( 'The background video was left out: the atomic background video is not available' );
+
+			return null;
+		}
+
+		if ( preg_match( '~(youtube\.com|youtu\.be|vimeo\.com)~i', $url ) ) {
+			$context->note( 'The background video was left out: the atomic background video plays only uploaded video files' );
+
+			return null;
+		}
+
+		if ( 'yes' !== ( $settings['background_play_on_mobile'] ?? '' ) ) {
+			$context->note( 'The background video also plays on mobile' );
+		}
+
+		$video = [
+			'source' => [
+				'$$type' => 'video-src',
+				'value' => [
+					'id' => null,
+					'url' => [
+						'$$type' => 'url',
+						'value' => $url,
+					],
+				],
+			],
+			'autoplay' => true,
+			'mute' => true,
+			'loop' => 'yes' !== ( $settings['background_play_once'] ?? '' ),
+			'show_controls' => false,
+		];
+
+		foreach ( [
+			'background_video_start' => 'start_time',
+			'background_video_end' => 'end_time',
+		] as $legacy => $prop ) {
+			if ( is_numeric( $settings[ $legacy ] ?? null ) ) {
+				$video[ $prop ] = (int) $settings[ $legacy ];
+			}
+		}
+
+		return $video;
+	}
+
+	/**
+	 * `e-background-video` › `e-background-video-content` › the children: the outer box keeps the padding, the
+	 * fallback image and the min height, the content box (already a flex column at `z-index: 1`, growing to fill)
+	 * takes the flex layout and, when boxed, the content width.
+	 */
+	private static function background_video( array $node, array $children, array $settings, array $outer_settings, array $video, bool $is_boxed, Style_Router $router, Conversion_Context $context ): array {
+		if ( $is_boxed ) {
+			self::add_boxed_defaults( $router, $settings );
+		}
+
+		if ( 'a' === ( $outer_settings['tag'] ?? '' ) ) {
+			$context->note( 'The container link was left out: the background video has no link' );
+			$outer_settings = [ 'tag' => 'div' ];
+		}
+
+		$content = Conversion_Context::named(
+			$context->make_node( 'e-background-video-content', [], $router->css( self::INNER ), $children ),
+			'Content Area'
+		);
+
+		return $context->make_node( 'e-background-video', array_merge( $outer_settings, $video ), $router->css( self::OUTER ), [ $content ], $node['id'] ?? null );
 	}
 
 	/**
@@ -141,6 +335,8 @@ class Container_Mapper implements Element_Mapper {
 			' > .e-con-inner > .elementor-background-video-container::before' => false,
 			' > .elementor-background-slideshow::before' => false,
 			' > .e-con-inner > .elementor-background-slideshow::before' => false,
+			// The slides' size and position are read from the settings.
+			' .elementor-background-slideshow__slide__image' => false,
 			' > .elementor-motion-effects-container > .elementor-motion-effects-layer::before' => false,
 			' > .e-con-inner' => [
 				'target' => self::INNER,

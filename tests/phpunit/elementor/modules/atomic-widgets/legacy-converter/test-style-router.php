@@ -58,6 +58,12 @@ class Test_Style_Router extends TestCase {
 		$this->assertCount( 3, $router->get_dropped() );
 	}
 
+	public function test_route__strips_css_comments_from_values() {
+		$router = $this->router()->route( [ $this->rule( '', [ 'order' => '-99999 /* order start hack */' ] ) ] );
+
+		$this->assertSame( '-99999', $router->get( 'root', 'order' ) );
+	}
+
 	public function test_unwrap_legacy_variables() {
 		$this->assertSame( '20px', Style_Router::unwrap_legacy_variables( 'var(--container-widget-width, 20px)' ) );
 		$this->assertSame( '30px', Style_Router::unwrap_legacy_variables( 'calc(10px + 20px)' ) );
@@ -256,6 +262,70 @@ class Test_Style_Router extends TestCase {
 
 		// Assert.
 		$this->assertSame( 'color: red; &:hover { color: blue; } @media(--mobile) { color: green; }', $router->css( 'root' ) );
+	}
+
+	public function test_css__writes_the_selected_state() {
+		// Arrange.
+		$router = ( new Style_Router( [
+			'' => [ 'target' => 'root', 'state' => null ],
+			'.active' => [ 'target' => 'root', 'state' => Style_Router::STATE_SELECTED ],
+		] ) )->route( [
+			$this->rule( '', [ 'color' => 'red' ] ),
+			$this->rule( '.active', [ 'color' => 'blue' ] ),
+		] );
+
+		// Assert.
+		$this->assertSame( 'color: red; &:selected { color: blue; }', $router->css( 'root' ) );
+	}
+
+	public function test_complete_background_layers__fills_a_smaller_breakpoint_and_hover_from_the_cascade() {
+		// Arrange.
+		$router = $this->router()->route( [
+			$this->rule( '', [ 'background-image' => 'url(a.jpg)', 'background-size' => 'cover', 'background-repeat' => 'no-repeat' ] ),
+			$this->rule( '', [ 'background-position' => 'top center' ], 'mobile' ),
+			$this->rule( ':hover', [ 'background-image' => 'url(b.jpg)' ] ),
+			$this->rule( '', [ 'color' => 'red' ], 'tablet' ),
+		] );
+
+		// Act.
+		$router->complete_background_layers( 'root' );
+
+		// Assert.
+		$this->assertSame(
+			[ 'background-image' => 'url(a.jpg)', 'background-position' => 'top center', 'background-size' => 'cover', 'background-repeat' => 'no-repeat' ],
+			$router->get_target( 'root' )['mobile'][''],
+			'The mobile layer gets the desktop image first, then the fields it did not set'
+		);
+		$this->assertSame(
+			[ 'background-image' => 'url(b.jpg)', 'background-size' => 'cover', 'background-repeat' => 'no-repeat' ],
+			$router->get_target( 'root' )['desktop']['hover'],
+			'The hover keeps its own image and takes the other fields'
+		);
+		$this->assertSame( [ 'color' => 'red' ], $router->get_target( 'root' )['tablet'][''], 'A breakpoint without background fields is left alone' );
+	}
+
+	public function test_complete_background_layers__drops_fields_without_an_image_and_puts_the_image_first() {
+		// Arrange.
+		$no_image = $this->router()->route( [
+			$this->rule( '', [ 'background-size' => 'cover', 'color' => 'red' ] ),
+			$this->rule( '', [ 'background-repeat' => 'no-repeat' ], 'mobile' ),
+		] );
+		$image_last = $this->router()->route( [
+			$this->rule( '', [ 'background-attachment' => 'fixed', 'width' => '10px', 'background-image' => 'url(a.jpg)' ] ),
+		] );
+
+		// Act.
+		$no_image->complete_background_layers( 'root' );
+		$image_last->complete_background_layers( 'root' );
+
+		// Assert.
+		$this->assertSame( [ 'color' => 'red' ], $no_image->get_target( 'root' )['desktop'][''], 'Fields with no image to paint are dropped' );
+		$this->assertSame( [], $no_image->get_target( 'root' )['mobile'][''] );
+		$this->assertSame(
+			[ 'width' => '10px', 'background-image' => 'url(a.jpg)', 'background-attachment' => 'fixed' ],
+			$image_last->get_target( 'root' )['desktop'][''],
+			'The image is written before the other layer fields'
+		);
 	}
 
 	public function test_expand_logical_pairs__splits_two_values_into_start_and_end() {
