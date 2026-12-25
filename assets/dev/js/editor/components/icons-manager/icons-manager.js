@@ -50,7 +50,7 @@ export default class extends elementorModules.Module {
 	loadIconLibraries() {
 		if ( ! this.cache.loaded ) {
 			elementor.config.icons.libraries.forEach( ( library ) => {
-				if ( 'all' === library.name ) {
+				if ( 'all' === library.name || library.wpIconCollection ) {
 					return;
 				}
 				elementor.iconManager.library.initIconType( library );
@@ -125,6 +125,12 @@ export default class extends elementorModules.Module {
 		// Selected Library exists
 		if ( ! Object.keys( icons ).some( ( library ) => library === activeTab ) ) {
 			activeTab = icons[ 0 ].name;
+		}
+
+		if ( 'wp-icon' === selected.library ) {
+			const collection = 'string' === typeof selected.value ? selected.value.split( '/' )[ 0 ] : '',
+				wpTab = icons.find( ( tab ) => tab.wpIconCollection === collection );
+			activeTab = wpTab ? wpTab.name : icons[ 0 ].name;
 		}
 
 		// Show recommended tab if selected from it

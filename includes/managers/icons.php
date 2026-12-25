@@ -22,6 +22,8 @@ class Icons_Manager {
 
 	const FONT_ICON_SVG_CLASS_NAME = 'e-font-icon-svg';
 
+	const WP_ICON_LIBRARY = 'wp-icon';
+
 	const LOAD_FA4_SHIM_OPTION_KEY = 'elementor_load_fa4_shim';
 
 	const ELEMENTOR_ICONS_VERSION = '5.60.0';
@@ -71,6 +73,8 @@ class Icons_Manager {
 		 */
 		if ( 'svg' === $icon['library'] ) {
 			$output = self::render_uploaded_svg_icon( $icon['value'] );
+		} elseif ( self::WP_ICON_LIBRARY === $icon['library'] ) {
+			$output = self::render_wp_icon( $icon, $attributes );
 		} else {
 			$output = self::render_font_icon( $icon, $attributes, $tag );
 		}
@@ -200,7 +204,43 @@ class Icons_Manager {
 		 */
 		$additional_tabs = apply_filters( 'elementor/icons_manager/additional_tabs', $additional_tabs );
 
-		return array_replace( self::$tabs, $additional_tabs );
+		return array_replace( self::$tabs, self::get_wp_icon_collection_tabs(), $additional_tabs );
+	}
+
+	public static function is_wp_icon_registry_supported() {
+		return class_exists( 'WP_Icon_Collections_Registry' ) && function_exists( 'wp_get_icon' );
+	}
+
+	private static function get_wp_icon_collection_tabs() {
+		if ( ! self::is_wp_icon_registry_supported() ) {
+			return [];
+		}
+
+		$tabs = [];
+		$collections = \WP_Icon_Collections_Registry::get_instance()->get_all_registered();
+
+		foreach ( $collections as $collection ) {
+			// WP 7.2 adds the `public` flag; on WP 7.1 all collections are public.
+			if ( isset( $collection['public'] ) && ! $collection['public'] ) {
+				continue;
+			}
+
+			if ( ! isset( $collection['slug'] ) || ! is_string( $collection['slug'] ) || '' === $collection['slug'] || ! isset( $collection['label'] ) || ! is_string( $collection['label'] ) ) {
+				continue;
+			}
+
+			$slug = $collection['slug'];
+
+			$tabs[ self::WP_ICON_LIBRARY . '-' . $slug ] = [
+				'name' => self::WP_ICON_LIBRARY . '-' . $slug,
+				'label' => $collection['label'],
+				'labelIcon' => 'eicon-apps',
+				'native' => true,
+				'wpIconCollection' => $slug,
+			];
+		}
+
+		return $tabs;
 	}
 
 	public static function enqueue_shim() {
@@ -304,6 +344,60 @@ class Icons_Manager {
 		}
 
 		return Svg::get_inline_svg( $value['id'] );
+	}
+
+	public static function render_wp_icon( $icon, $attributes = [] ) {
+		if ( ! self::is_wp_icon_registry_supported() || empty( $icon['value'] ) || ! is_string( $icon['value'] ) ) {
+			return '';
+		}
+
+		$name_parts = explode( '/', $icon['value'], 2 );
+		if ( 2 !== count( $name_parts ) || '' === $name_parts[0] || '' === $name_parts[1] ) {
+			return '';
+		}
+
+		$wp_args = [
+			'size' => null,
+		];
+
+		if ( ! empty( $attributes['class'] ) ) {
+			$classes = is_array( $attributes['class'] ) ? $attributes['class'] : preg_split( '/\s+/', $attributes['class'], -1, PREG_SPLIT_NO_EMPTY );
+			$classes = array_filter( $classes, 'is_string' );
+
+			if ( ! empty( $classes ) ) {
+				$wp_args['class'] = implode( ' ', $classes );
+			}
+			unset( $attributes['class'] );
+		}
+
+		if ( ! empty( $attributes['aria-label'] ) && is_string( $attributes['aria-label'] ) ) {
+			$wp_args['label'] = $attributes['aria-label'];
+			unset( $attributes['aria-label'] );
+		}
+
+		$svg = wp_get_icon( $icon['value'], $wp_args );
+
+		if ( '' === $svg || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return $svg;
+		}
+
+		$processor = new \WP_HTML_Tag_Processor( $svg );
+		if ( ! $processor->next_tag( 'svg' ) ) {
+			return '';
+		}
+
+		if ( 'none' !== $processor->get_attribute( 'fill' ) ) {
+			$processor->set_attribute( 'fill', 'currentColor' );
+		}
+
+		foreach ( $attributes as $attr_name => $attr_value ) {
+			if ( ! is_string( $attr_name ) || ! is_scalar( $attr_value ) ) {
+				continue;
+			}
+			$processor->set_attribute( $attr_name, (string) $attr_value );
+		}
+
+		return $processor->get_updated_html();
 	}
 
 	public static function render_font_icon( $icon, $attributes = [], $tag = 'i' ) {
