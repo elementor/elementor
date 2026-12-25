@@ -143,11 +143,13 @@ class Css_Variants_Builder {
 		)[ self::LICENSE_FILTER_STYLE_ID ]['variants'];
 
 		$dropped_css = [];
+		$dropped_declarations = [];
 		$kept_declarations = [];
 
 		foreach ( $fallback_css as $index => $css ) {
 			if ( empty( $kept_variants[ $index ]['custom_css'] ) ) {
 				$dropped_css[] = $css;
+				$dropped_declarations = array_merge( $dropped_declarations, $this->split_declarations( $css ) );
 				continue;
 			}
 
@@ -163,7 +165,7 @@ class Css_Variants_Builder {
 					self::truncate_css_snippet( implode( ' ', $dropped_css ) )
 				),
 				$config_id,
-				[ 'declarations' => array_values( $dropped_css ) ]
+				[ 'declarations' => array_values( array_unique( $dropped_declarations ) ) ]
 			);
 		}
 
