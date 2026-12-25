@@ -187,6 +187,49 @@ class Test_Form_Mapper extends Elementor_Test_Base {
 		$this->assertContains( 'The form had no action after submit; the new form falls back to the email action', $entry['notes'] );
 	}
 
+	public function test_map__marks_required_labels_only_when_mark_required_is_on() {
+		$fields = [
+			[
+				'_id' => 'a',
+				'custom_id' => 'a',
+				'field_type' => 'text',
+				'field_label' => 'Name',
+				'required' => 'true',
+			],
+			[
+				'_id' => 'b',
+				'custom_id' => 'b',
+				'field_type' => 'email',
+				'field_label' => 'Email',
+			],
+		];
+
+		// Act.
+		[ $marked ] = $this->convert( [
+			'form_fields' => $fields,
+			'mark_required' => 'yes',
+		] );
+		[ $plain ] = $this->convert( [ 'form_fields' => $fields ] );
+
+		// Assert.
+		$this->assertSame( [ 'Name' . Form_Mapper::REQUIRED_MARK, 'Email' ], $this->label_texts( $marked ), 'Only the required label gets the asterisk' );
+		$this->assertSame( [ 'Name', 'Email' ], $this->label_texts( $plain ), 'No asterisk when the switch is off' );
+	}
+
+	private function label_texts( array $node ): array {
+		$texts = [];
+
+		if ( 'e-form-label' === ( $node['widgetType'] ?? '' ) ) {
+			$texts[] = $node['settings']['text']['value'];
+		}
+
+		foreach ( $node['elements'] ?? [] as $child ) {
+			$texts = array_merge( $texts, $this->label_texts( $child ) );
+		}
+
+		return $texts;
+	}
+
 	public function test_map__uses_the_legacy_email_action_when_the_setting_is_missing() {
 		// Act.
 		[ $node, $entry ] = $this->convert( [
