@@ -228,4 +228,41 @@ describe( 'guided tours MCP', () => {
 		expect( result.errors[ 0 ] ).toContain( 'manage-classes' );
 		expect( startGeneratedTour ).not.toHaveBeenCalled();
 	} );
+
+	it( 'passes rightClickBeforeNext through and keeps the step that follows it', () => {
+		// Act.
+		const result = captureHandler( initStartGuidedTourTool )( {
+			steps: [
+				{
+					target: 'app-bar:Publish#0',
+					title: 'Container',
+					text: 'Right-click it.',
+					rightClickBeforeNext: true,
+				},
+				{ target: 'Create component', title: 'Create', text: 'Pick this.' },
+			],
+		} ) as StartGuidedTourResult;
+
+		// Assert.
+		expect( result ).toMatchObject( { success: true, stepCount: 2, skipped: [] } );
+		expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 0 ].rightClickBeforeNext ).toBe( true );
+	} );
+
+	it( 'refuses a components tour while no component exists', () => {
+		// Arrange.
+		( window as unknown as { elementorV2?: unknown } ).elementorV2 = {
+			store: { __getState: () => ( { components: { data: [] } } ) },
+		};
+
+		// Act.
+		const result = captureHandler( initStartGuidedTourTool )( {
+			title: 'Create a component',
+			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' } ],
+		} ) as StartGuidedTourResult;
+		delete ( window as unknown as { elementorV2?: unknown } ).elementorV2;
+
+		// Assert.
+		expect( result.success ).toBe( false );
+		expect( result.errors[ 0 ] ).toContain( 'manage-component' );
+	} );
 } );

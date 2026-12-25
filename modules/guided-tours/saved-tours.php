@@ -27,7 +27,7 @@ class Saved_Tours {
 	}
 
 	/**
-	 * @param array $tour Raw tour from the client: title, intro, steps[]{ target, title, text, side?, clickBeforeNext? }.
+	 * @param array $tour Raw tour from the client: title, intro, steps[]{ target, title, text, side?, clickBeforeNext?, rightClickBeforeNext? }.
 	 * @return array The stored tour, or [] when it is invalid.
 	 */
 	public function save( array $tour, ?int $user_id = null ): array {
@@ -108,6 +108,7 @@ class Saved_Tours {
 			'title' => $title,
 			'text' => $text,
 			'clickBeforeNext' => ! empty( $step['clickBeforeNext'] ) && 'false' !== $step['clickBeforeNext'],
+			'rightClickBeforeNext' => ! empty( $step['rightClickBeforeNext'] ) && 'false' !== $step['rightClickBeforeNext'],
 		];
 
 		if ( in_array( $step['side'] ?? '', self::ALLOWED_SIDES, true ) ) {

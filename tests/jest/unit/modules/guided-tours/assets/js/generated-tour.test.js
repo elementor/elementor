@@ -356,7 +356,7 @@ describe( 'generated tour UX', () => {
 		].join( '' );
 		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function() {
 			return 'elementor-preview' === this.id
-				? { width: 800, height: 600, left: 320, top: 48 }
+				? { width: 800, height: 600, left: 320, top: 48, right: 1120 }
 				: { width: 10, height: 10, left: 0, top: 0 };
 		} );
 		jest.spyOn( window, 'requestAnimationFrame' ).mockImplementation( ( callback ) => setTimeout( callback, 0 ) );
@@ -469,6 +469,30 @@ describe( 'generated tour UX', () => {
 		expect( driver.moveNext ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'still clicks a control that driver.js marked as expanded by highlighting it', async () => {
+		// Arrange.
+		const button = document.getElementById( 'loop' );
+		button.setAttribute( 'aria-expanded', 'true' );
+		button.setAttribute( 'aria-controls', 'driver-popover-content' );
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+		guidedTours.startGeneratedTour( { ...tour(), intro: undefined, steps: [
+			{ id: 's0', title: 'Add', description: 'A.', clickBeforeNext: true, resolveTarget: () => button },
+			{ id: 's1', title: 'Font', description: 'Font.', resolveTarget: () => document.getElementById( 'typography' ) },
+		] } );
+		const driverConfig = driverFactory.mock.calls[ 0 ][ 0 ];
+		const driver = driverFactory.mock.results[ 0 ].value;
+		const onClick = jest.fn();
+		button.addEventListener( 'click', onClick );
+
+		// Act.
+		driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver } );
+		await guidedTours.pendingAction;
+
+		// Assert.
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'clicks the control, not the highlighted row, when both are given', async () => {
 		// Arrange.
 		document.getElementById( 'typography' ).setAttribute( 'aria-expanded', 'false' );
@@ -497,6 +521,66 @@ describe( 'generated tour UX', () => {
 		// Assert.
 		expect( onClick ).toHaveBeenCalledTimes( 1 );
 		expect( driver.moveNext ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'opens the context menu of a rightClickBeforeNext step instead of clicking it', async () => {
+		// Arrange.
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+		guidedTours.startGeneratedTour( { ...tour(), intro: undefined, steps: [
+			{ id: 's0', title: 'Container', description: 'C.', rightClickBeforeNext: true, resolveTarget: () => document.getElementById( 'loop' ) },
+			{ id: 's1', title: 'Create', description: 'Cr.', resolveTarget: () => document.getElementById( 'create' ) },
+		] } );
+		const driverConfig = driverFactory.mock.calls[ 0 ][ 0 ];
+		const driver = driverFactory.mock.results[ 0 ].value;
+		const onClick = jest.fn();
+		const onContextMenu = jest.fn( ( event ) => {
+			event.preventDefault();
+			document.getElementById( 'elementor-panel' ).insertAdjacentHTML( 'beforeend', '<div id="create">Create component</div>' );
+		} );
+		document.getElementById( 'loop' ).addEventListener( 'click', onClick );
+		document.getElementById( 'loop' ).addEventListener( 'contextmenu', onContextMenu );
+
+		// Act.
+		driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver } );
+		await guidedTours.pendingAction;
+		await flush();
+
+		// Assert.
+		expect( onClick ).not.toHaveBeenCalled();
+		expect( onContextMenu ).toHaveBeenCalledTimes( 1 );
+		expect( onContextMenu.mock.calls[ 0 ][ 0 ].button ).toBe( 2 );
+		expect( driver.moveNext ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'hands generated text to driver.js escaped, never as markup', () => {
+		// Arrange.
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+
+		// Act.
+		guidedTours.startGeneratedTour( { ...tour(), intro: 'Hi <b>there</b>', steps: [
+			{ id: 's0', title: '<img src=x onerror=alert(1)>', description: 'a & b', resolveTarget: () => document.getElementById( 'loop' ) },
+		] } );
+		const steps = driverFactory.mock.calls[ 0 ][ 0 ].steps;
+
+		// Assert.
+		expect( steps[ 0 ].popover.description ).toBe( 'Hi &lt;b&gt;there&lt;/b&gt;' );
+		expect( steps[ 1 ].popover.title ).toBe( '&lt;img src=x onerror=alert(1)&gt;' );
+		expect( steps[ 1 ].popover.description ).toBe( 'a &amp; b' );
+	} );
+
+	it( 'places the chip at the top-right of the canvas', () => {
+		// Arrange.
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+
+		// Act.
+		guidedTours.offerGeneratedTour( tour() );
+
+		// Assert.
+		const chip = document.querySelector( '.elementor-guided-tour-chip' );
+		expect( chip.style.getPropertyValue( '--e-tour-canvas-right' ) ).toBe( `${ window.innerWidth - 1120 + 16 }px` );
 	} );
 
 	it( 'pauses while an editor dialog blocks the next target and resumes when it closes', async () => {

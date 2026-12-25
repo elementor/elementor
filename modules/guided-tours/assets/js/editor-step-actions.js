@@ -186,7 +186,11 @@ export const isBlockingDialogOpen = () => {
  * @return {boolean}
  */
 export const isAlreadyActivated = ( element ) => {
-	return [ 'aria-expanded', 'aria-selected', 'aria-pressed' ].some( ( attribute ) => 'true' === element?.getAttribute?.( attribute ) );
+	// Driver.js marks the highlighted element itself with aria-expanded="true" (it "owns" the popover): not the UI's state.
+	const ownsPopover = 'driver-popover-content' === element?.getAttribute?.( 'aria-controls' );
+	const attributes = ownsPopover ? [ 'aria-selected', 'aria-pressed' ] : [ 'aria-expanded', 'aria-selected', 'aria-pressed' ];
+
+	return attributes.some( ( attribute ) => 'true' === element?.getAttribute?.( attribute ) );
 };
 
 export const clickStepTarget = async ( element, isSettled = null ) => {
@@ -196,6 +200,46 @@ export const clickStepTarget = async ( element, isSettled = null ) => {
 
 	try {
 		element.click();
+	} catch ( error ) {
+		return false;
+	}
+
+	if ( isSettled ) {
+		await waitFor( isSettled );
+	} else {
+		await waitForFrames( 2 );
+	}
+
+	return true;
+};
+
+/**
+ * Open the context menu of an editor-chrome element, as a right-click would, then wait for the next target.
+ *
+ * @param {Element}       element
+ * @param {Function|null} isSettled
+ * @return {Promise<boolean>}
+ */
+export const rightClickStepTarget = async ( element, isSettled = null ) => {
+	if ( ! isEditorChromeElement( element ) ) {
+		return false;
+	}
+
+	try {
+		const rect = element.getBoundingClientRect();
+		const init = {
+			bubbles: true,
+			cancelable: true,
+			button: 2,
+			buttons: 2,
+			clientX: rect.left + ( rect.width / 2 ),
+			clientY: rect.top + ( rect.height / 2 ),
+			view: window,
+		};
+
+		element.dispatchEvent( new MouseEvent( 'mousedown', init ) );
+		element.dispatchEvent( new MouseEvent( 'mouseup', init ) );
+		element.dispatchEvent( new MouseEvent( 'contextmenu', init ) );
 	} catch ( error ) {
 		return false;
 	}

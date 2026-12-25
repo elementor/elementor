@@ -147,4 +147,24 @@ describe( 'collectScreenLabels', () => {
 		// Assert.
 		expect( getElementLabel( input ) ).toBe( 'Size' );
 	} );
+
+	it( 'labels Structure panel rows by their element name', () => {
+		// Arrange.
+		document.body.innerHTML = `
+			<div id="elementor-navigator">
+				<div class="elementor-navigator__element">
+					<div class="elementor-navigator__item" tabindex="0">
+						<div class="elementor-navigator__element__list-toggle"><span class="elementor-screen-only">Show/hide inner elements</span></div>
+						<div class="elementor-navigator__element__title"><span class="elementor-navigator__element__title__text">Div Block</span></div>
+					</div>
+				</div>
+			</div>`;
+
+		// Act.
+		const handles = collectScreenLabels().map( ( entry ) => entry.handle );
+
+		// Assert.
+		expect( handles ).toContain( 'structure:Div Block#0' );
+		expect( handles ).not.toContain( 'structure:Show/hide inner elements Div Block#0' );
+	} );
 } );

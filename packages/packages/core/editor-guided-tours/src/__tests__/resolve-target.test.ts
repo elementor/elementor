@@ -53,8 +53,13 @@ describe( 'resolveTarget', () => {
 		expect( resolvedText( 'panel:Loop' ) ).toBe( 'panel/Loop/0' );
 	} );
 
-	it( 'keeps the handle region as a preference when its label match fails', () => {
+	it( 'keeps searching inside the handle region when its label match fails', () => {
 		expect( resolvedText( 'structure:loop' ) ).toBe( 'structure/Loop/0' );
+	} );
+
+	it( 'never leaves the handle region for a label that only exists elsewhere', () => {
+		expect( resolveTarget( 'panel:Publish#0', ENTRIES ) ).toBeNull();
+		expect( resolvedText( 'Publish' ) ).toBe( 'app-bar/Publish/0' );
 	} );
 
 	it( 'matches a plain label exactly, then case-insensitively, then by substring', () => {

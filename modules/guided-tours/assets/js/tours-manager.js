@@ -23,6 +23,7 @@ import {
 	restoreEditorPanelState,
 	runStepAction,
 	waitForCondition,
+	rightClickStepTarget,
 } from './editor-step-actions';
 import { showInvitation } from './invitation';
 import { formatProgressText, getPopoverSide, isValidSelector } from './popover-utils';
@@ -35,6 +36,12 @@ import {
 	getTourProgressNumbers,
 	isLastTourStep,
 } from './tour-steps';
+
+const escapeHtml = ( value ) => String( value ?? '' )
+	.replace( /&/g, '&amp;' )
+	.replace( /</g, '&lt;' )
+	.replace( />/g, '&gt;' )
+	.replace( /"/g, '&quot;' );
 
 export class GuidedTours {
 	constructor( config, driverFactory = window.driver?.js?.driver, request = null ) {
@@ -180,14 +187,17 @@ export class GuidedTours {
 		this.dismissOfferedTour();
 		this.lastGeneratedSpec = tour.spec ? { ...tour.spec, id: tour.id } : null;
 
-		const steps = tour.steps.filter( ( step ) => 'function' === typeof step.resolveTarget );
+		// Driver.js injects title and description as HTML; generated text is plain text and stays that way.
+		const steps = tour.steps
+			.filter( ( step ) => 'function' === typeof step.resolveTarget )
+			.map( ( step ) => ( { ...step, title: escapeHtml( step.title ), description: escapeHtml( step.description ) } ) );
 
 		if ( tour.intro ) {
 			steps.unshift( {
 				id: `${ tour.id }-intro`,
 				centered: true,
-				title: tour.title ?? '',
-				description: tour.intro,
+				title: escapeHtml( tour.title ?? '' ),
+				description: escapeHtml( tour.intro ),
 			} );
 		}
 
@@ -283,9 +293,11 @@ export class GuidedTours {
 		const canvas = document.getElementById( 'elementor-preview' )?.getBoundingClientRect();
 		const left = ( canvas?.left ?? 0 ) + CANVAS_OFFSET;
 		const top = ( canvas?.top ?? 0 ) + CANVAS_OFFSET;
+		const right = window.innerWidth - ( canvas?.right ?? window.innerWidth ) + CANVAS_OFFSET;
 
 		element.style.setProperty( '--e-tour-canvas-left', `${ left }px` );
 		element.style.setProperty( '--e-tour-canvas-top', `${ top }px` );
+		element.style.setProperty( '--e-tour-canvas-right', `${ right }px` );
 	}
 
 	/**
@@ -395,6 +407,7 @@ export class GuidedTours {
 				description: step.text,
 				side: step.side,
 				clickBeforeNext: Boolean( step.clickBeforeNext ),
+				rightClickBeforeNext: Boolean( step.rightClickBeforeNext ),
 				resolveTarget: () => {
 					try {
 						const resolved = resolveTarget( step.target );
@@ -631,14 +644,19 @@ export class GuidedTours {
 		const isNextVisible = 'function' === typeof nextStep?.resolveTarget
 			? () => Boolean( nextStep.resolveTarget() )
 			: null;
-		const clickTarget = direction > 0 && Boolean( currentStep?.clickBeforeNext )
-			? this.resolveClickTarget( currentStep )
-			: null;
+		const wantsRightClick = direction > 0 && Boolean( currentStep?.rightClickBeforeNext );
+		const wantsClick = direction > 0 && Boolean( currentStep?.clickBeforeNext ) && ! wantsRightClick;
+		const clickTarget = wantsClick || wantsRightClick ? this.resolveClickTarget( currentStep ) : null;
 		// A section or tab that is already open stays open: clicking it again would close it.
-		const shouldClick = Boolean( clickTarget ) && ! ( isAlreadyActivated( clickTarget ) && ( ! isNextVisible || isNextVisible() ) );
-		const action = shouldClick
-			? clickStepTarget( clickTarget, isNextVisible )
-			: Promise.resolve();
+		const shouldClick = wantsClick && Boolean( clickTarget ) &&
+			! ( isAlreadyActivated( clickTarget ) && ( ! isNextVisible || isNextVisible() ) );
+		let action = Promise.resolve();
+
+		if ( wantsRightClick && clickTarget ) {
+			action = rightClickStepTarget( clickTarget, isNextVisible );
+		} else if ( shouldClick ) {
+			action = clickStepTarget( clickTarget, isNextVisible );
+		}
 
 		const pendingAction = action
 			.catch( () => {} )

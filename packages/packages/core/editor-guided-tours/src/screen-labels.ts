@@ -62,6 +62,7 @@ export const SCREEN_REGIONS: RegionDefinition[] = [
 			'[role="dialog"]',
 			'[role="menu"]',
 			'[role="listbox"]',
+			'.elementor-context-menu',
 		],
 		description: 'Open menus, dialogs and dropdowns.',
 	},
@@ -89,6 +90,7 @@ const INTERACTIVE_SELECTOR = [
 	'[role="button"]',
 	'[role="tab"]',
 	'[role="menuitem"]',
+	'.elementor-context-menu-list__item',
 	'[role="menuitemcheckbox"]',
 	'[role="menuitemradio"]',
 	'[role="option"]',
@@ -98,7 +100,11 @@ const INTERACTIVE_SELECTOR = [
 	'[role="combobox"]',
 	'[role="link"]',
 	'[role="treeitem"]',
+	'.elementor-navigator__item',
 ].join( ', ' );
+
+/** Rows of the Structure panel carry their name in a child span, next to icons with screen-reader text. */
+const STRUCTURE_ROW_TITLE_SELECTOR = '.elementor-navigator__element__title__text';
 
 const TEXT_SELECTOR = 'h1, h2, h3, h4, h5, h6, label, legend, [role="heading"]';
 
@@ -187,6 +193,14 @@ export const getElementLabel = ( element: Element ): string => {
 		return ariaLabel;
 	}
 
+	const structureTitle = element.classList.contains( 'elementor-navigator__item' )
+		? normalizeLabel( element.querySelector( STRUCTURE_ROW_TITLE_SELECTOR )?.textContent )
+		: '';
+
+	if ( structureTitle ) {
+		return structureTitle;
+	}
+
 	const labelledBy = normalizeLabel( getLabelledByText( element ) );
 
 	if ( labelledBy ) {
@@ -202,6 +216,13 @@ export const getElementLabel = ( element: Element ): string => {
 	return normalizeLabel( element.textContent ) || title;
 };
 
+/**
+ * driver.js sets aria-expanded on the element it highlights; that is the tour's state, not the control's.
+ * @param element
+ */
+const hasOwnExpandedState = ( element: Element ): boolean =>
+	element.hasAttribute( 'aria-expanded' ) && 'driver-popover-content' !== element.getAttribute( 'aria-controls' );
+
 const getKind = ( element: Element ): ScreenLabelKind => {
 	const role = element.getAttribute( 'role' );
 	const tag = element.tagName;
@@ -211,7 +232,7 @@ const getKind = ( element: Element ): ScreenLabelKind => {
 		return 'tab';
 	}
 
-	if ( element.hasAttribute( 'aria-expanded' ) && ( 'BUTTON' === tag || 'button' === role || 'SUMMARY' === tag ) ) {
+	if ( hasOwnExpandedState( element ) && ( 'BUTTON' === tag || 'button' === role || 'SUMMARY' === tag ) ) {
 		return 'section';
 	}
 
@@ -264,7 +285,7 @@ const getState = ( element: Element ): Pick< ScreenLabel, 'expanded' | 'selected
 			: undefined;
 
 	return {
-		expanded: getBooleanAttribute( element, 'aria-expanded' ),
+		expanded: hasOwnExpandedState( element ) ? getBooleanAttribute( element, 'aria-expanded' ) : undefined,
 		selected,
 		disabled,
 	};

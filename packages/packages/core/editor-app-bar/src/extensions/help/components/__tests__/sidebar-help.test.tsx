@@ -66,6 +66,33 @@ describe( 'SidebarHelp', () => {
 		expect( screen.getByRole( 'menuitem', { name: 'Help Center' } ) ).toBeInTheDocument();
 	} );
 
+	it( 'should ask before deleting a saved tour and keep it on cancel', async () => {
+		// Arrange.
+		const deleteSavedTour = jest.fn( () => Promise.resolve( true ) );
+		setRuntime( {
+			getSavedTours: () => [ { id: 'generated-1', title: 'Collection loop' } ],
+			deleteSavedTour,
+		} );
+		renderWithTheme( <SidebarHelp /> );
+		openToursMenu();
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Delete tour' } ) );
+
+		// Assert.
+		expect( screen.getByText( 'Delete this tour?' ) ).toBeInTheDocument();
+		expect( deleteSavedTour ).not.toHaveBeenCalled();
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
+
+		// Assert.
+		expect( deleteSavedTour ).not.toHaveBeenCalled();
+		await waitFor( () => {
+			expect( screen.queryByText( 'Delete this tour?' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
 	it( 'should list saved tours with a delete button and follow runtime updates', async () => {
 		// Arrange.
 		let saved = [ { id: 'generated-1', title: 'Collection loop' } ];
@@ -90,6 +117,7 @@ describe( 'SidebarHelp', () => {
 
 		// Act.
 		fireEvent.click( screen.getByRole( 'button', { name: 'Delete tour' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Delete' } ) );
 
 		// Assert.
 		expect( deleteSavedTour ).toHaveBeenCalledWith( 'generated-1' );

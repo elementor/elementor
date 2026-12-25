@@ -51,6 +51,17 @@ const hasVariables = (): boolean | null => {
 	}
 };
 
+const hasComponents = (): boolean | null => {
+	const state = getStoreState();
+	const slice = state?.components as { data?: unknown[] } | undefined;
+
+	if ( ! Array.isArray( slice?.data ) ) {
+		return null;
+	}
+
+	return slice.data.length > 0;
+};
+
 export const PREREQUISITES: Prerequisite[] = [
 	{
 		id: 'global-class',
@@ -65,6 +76,13 @@ export const PREREQUISITES: Prerequisite[] = [
 		exists: hasVariables,
 		instruction:
 			'No global variable exists yet. Create one with the variables tool (manage-global-variable), tell the user, then start the tour so the variable picker and the Variables manager have something to show.',
+	},
+	{
+		id: 'component',
+		keywords: /\bcomponents?\b/i,
+		exists: hasComponents,
+		instruction:
+			'No component exists yet. Create one with the components tool (manage-component) from a container with an element inside, tell the user, then start the tour so the Components panel lists a real component. Still let the user create one by hand in the tour: a step with rightClickBeforeNext on the container in the Structure panel, then a step on "Create component" in the menu that opens.',
 	},
 ];
 

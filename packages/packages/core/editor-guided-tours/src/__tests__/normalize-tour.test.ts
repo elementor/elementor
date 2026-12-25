@@ -21,7 +21,10 @@ describe( 'normalizeTourRequest', () => {
 		const result = normalizeTourRequest( {
 			title: 'Publishing',
 			intro: 'Two steps.',
-			steps: [ step(), step( { target: 'panel:Size#0', side: 'left', clickBeforeNext: true } ) ],
+			steps: [
+				step(),
+				step( { target: 'panel:Size#0', side: 'left', clickBeforeNext: true, rightClickBeforeNext: false } ),
+			],
 		} );
 
 		// Assert.
@@ -29,8 +32,22 @@ describe( 'normalizeTourRequest', () => {
 		expect( result.title ).toBe( 'Publishing' );
 		expect( result.intro ).toBe( 'Two steps.' );
 		expect( result.steps ).toEqual( [
-			{ target: 'Publish', title: 'Publish', text: 'Saves the page.', side: undefined, clickBeforeNext: false },
-			{ target: 'panel:Size#0', title: 'Publish', text: 'Saves the page.', side: 'left', clickBeforeNext: true },
+			{
+				target: 'Publish',
+				title: 'Publish',
+				text: 'Saves the page.',
+				side: undefined,
+				clickBeforeNext: false,
+				rightClickBeforeNext: false,
+			},
+			{
+				target: 'panel:Size#0',
+				title: 'Publish',
+				text: 'Saves the page.',
+				side: 'left',
+				clickBeforeNext: true,
+				rightClickBeforeNext: false,
+			},
 		] );
 	} );
 

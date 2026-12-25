@@ -78,8 +78,12 @@ const pickByLabel = (
 		[ 'contains', ( entry ) => lower.length >= MIN_CONTAINS_LENGTH && entry.label.toLowerCase().includes( lower ) ],
 	];
 
+	// A handle names a region on purpose: the same word in another region is a different thing ("Heading" is a
+	// card in the elements panel and a row in the Structure panel), so the search never leaves that region.
+	const scoped = region ? entries.filter( ( entry ) => entry.region === region ) : entries;
+
 	for ( const [ match, predicate ] of strategies ) {
-		const candidates = entries.filter( predicate ).sort( byRegionFirst( region ) );
+		const candidates = scoped.filter( predicate ).sort( byRegionFirst( region ) );
 
 		if ( candidates.length ) {
 			return { entry: candidates[ 0 ], match };
@@ -161,8 +165,8 @@ export const getHighlightElement = ( entry: ScreenLabelEntry ): Element => {
 
 /**
  * Resolve a step target (a handle from `screen-labels`, or a plain label) against what is on screen now.
- * Handle first (its region and index), then exact, case-insensitive and substring label matches; the handle's
- * region wins ties, otherwise the first visible match in reading order does.
+ * Handle first (its region and index), then exact, case-insensitive and substring label matches inside the
+ * handle's region; a plain label searches every region and the first visible match in reading order wins.
  * @param target  Handle or label.
  * @param entries Labels on screen; collected now by default.
  */

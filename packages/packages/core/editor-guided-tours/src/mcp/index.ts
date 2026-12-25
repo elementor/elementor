@@ -16,14 +16,19 @@ panel, open menus). The preview canvas is never a target. A tour can only click;
 create anything.
 
 ## Workflow
-1. Prepare the state before anything else. If the feature needs an object to exist (a global class, a variable,
-   a component), create it with that feature's own tool first (manage-classes + apply-global-class,
-   manage-global-variable, manage-component) and tell the user what you created. \`start-guided-tour\` refuses a
-   tour about classes or variables while none exist.
+1. Prepare the state before anything else. Whatever the tour points at has to exist: a class to apply, a
+   variable to pick, a component in the Components panel. Create it with that feature's own tool first
+   (manage-classes + apply-global-class, manage-global-variable, manage-component) and tell the user what you
+   created. \`start-guided-tour\` refuses a tour about classes, variables or components while none exist. This
+   does not replace doing it in the tour: when the point of the tour is creating the thing, the user still
+   creates one inside the tour (see "The tour has to make it happen"); your prepared one only makes sure the
+   panels the tour visits are not empty.
 2. Always start the tour by inserting a fresh element of the right kind, even if a similar one is already on the
    page or selected: target its card in the elements panel ("Add Element" in the sidebar opens the panel if it
    is closed) with \`clickBeforeNext: true\`, so advancing inserts it and opens its editing panel. The only
-   exception is when the user asks about an element that is already on the page.
+   exception is when the user asks about an element that is already on the page. Inserting an element switches
+   the panel to that element's settings, so before inserting another one add a step that clicks "Add Element"
+   in the sidebar (\`sidebar:Add Element#0\`, \`clickBeforeNext\`) to bring the elements panel back.
 3. Call \`screen-labels\` right before writing the steps, every time. It returns the labels visible now, grouped by
    region, with a \`handle\` per entry (\`region:Label#index\`). Write steps against these; never invent labels.
 4. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. The tour does
@@ -34,11 +39,19 @@ create anything.
    later. If the user says yes, call \`save-guided-tour\`; saved tours replay from Help > Tours in the editor
    sidebar, where the user can also delete them.
 
+## The tour has to make it happen
+A tour that only describes an action teaches nothing. Every action the feature needs is done inside the tour:
+either a step does it (\`clickBeforeNext\` inserts, opens, switches; \`rightClickBeforeNext\` opens a context
+menu) or the user does it on the control the step highlights (clicks a menu item, types a name in a dialog).
+The tour then goes on to show the result (the new item in its panel, the editor in its new mode). Never write
+"the tour can't do this part" or end before the thing exists. If an action is only reachable by a right-click,
+use \`rightClickBeforeNext\` on the element in the Structure panel and target the menu item in the next step.
+
 ## Writing steps
 - \`target\`: always a handle from \`screen-labels\` (\`region:Label#index\`). A plain label also works but
   collides easily: "Structure" is both the top-bar button and the panel section ("Structure section"), and an
-  exact match anywhere beats the one you meant. Matching is exact, then case-insensitive, then substring; the
-  handle's region wins ties, otherwise the first match on screen.
+  exact match anywhere beats the one you meant. A handle is matched exactly, then case-insensitively, then by
+  substring, but only inside its region; a plain label searches the whole screen.
 - The highlight covers the whole control a label belongs to (the field row for "Font family", the full header
   row for a section), so target the label of the thing you explain.
 - A target must be visible when its step is reached. Controls inside a collapsed section or an unselected tab
@@ -47,6 +60,11 @@ create anything.
 - \`clickBeforeNext: true\` clicks the target when the user presses Next: use it to open a panel, insert an
   element, switch a tab, or expand a section before the next step points into it. It is ignored on the last
   step. The step after a click may target something that only appears after it.
+- \`rightClickBeforeNext: true\` opens the context menu of the target when the user presses Next, instead of
+  clicking it. Use it for actions that live in a right-click menu, such as "Create component" on a container in
+  the Structure panel: one step on the container with \`rightClickBeforeNext\`, then a step whose target is the
+  menu item's label. The user clicks the item and fills in any dialog themselves; the tour waits while the dialog
+  is open and continues afterwards. Never tell the user the tour cannot right-click: it can.
 - Some panels need a saved page: opening the Design System with unsaved changes shows a "save first" dialog.
   The tour pauses while the dialog is open and resumes when the user closes it, but it is better to save the
   page yourself after your preparation, or to say in the intro that the editor will ask to save.

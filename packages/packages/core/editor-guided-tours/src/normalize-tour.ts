@@ -8,6 +8,7 @@ export type TourStepInput = {
 	text?: unknown;
 	side?: unknown;
 	clickBeforeNext?: unknown;
+	rightClickBeforeNext?: unknown;
 };
 
 export type TourRequest = {
@@ -22,6 +23,7 @@ export type NormalizedStep = {
 	text: string;
 	side?: Side;
 	clickBeforeNext: boolean;
+	rightClickBeforeNext: boolean;
 };
 
 export type NormalizedTour = {
@@ -108,7 +110,14 @@ export const normalizeTourRequest = ( request: TourRequest ): NormalizedTour => 
 			}
 		}
 
-		steps.push( { target, title, text, side, clickBeforeNext: true === raw?.clickBeforeNext } );
+		steps.push( {
+			target,
+			title,
+			text,
+			side,
+			clickBeforeNext: true === raw?.clickBeforeNext,
+			rightClickBeforeNext: true === raw?.rightClickBeforeNext,
+		} );
 	} );
 
 	return {

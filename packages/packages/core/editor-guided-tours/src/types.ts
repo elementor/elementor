@@ -4,6 +4,8 @@ export type GeneratedTourStep = {
 	description: string;
 	side?: 'top' | 'right' | 'bottom' | 'left';
 	clickBeforeNext?: boolean;
+	/** Open the target's context menu (right-click) when the user advances, so the next step can point into it. */
+	rightClickBeforeNext?: boolean;
 	/** The box to highlight: the whole control a label belongs to. */
 	resolveTarget: () => Element | null;
 	/** The control itself, for `clickBeforeNext`; defaults to the highlighted element. */
@@ -16,6 +18,7 @@ export type TourSpecStep = {
 	text: string;
 	side?: 'top' | 'right' | 'bottom' | 'left';
 	clickBeforeNext: boolean;
+	rightClickBeforeNext: boolean;
 };
 
 /** Serializable form of a generated tour: what gets saved and replayed. */
