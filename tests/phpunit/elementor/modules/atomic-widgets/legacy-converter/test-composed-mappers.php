@@ -106,7 +106,7 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		// Assert.
 		$this->assertSame( 'e-accordion', $node['elType'] );
 		$this->assertSame( Conversion_Report::PARTIAL, $entry['status'] );
-		$this->assertSame( [ 'The icon moved to the end of the title', 'Active-title colors were left out' ], $entry['notes'] );
+		$this->assertSame( [ 'The icon moved to the end of the title' ], $entry['notes'] );
 		$this->assertCount( 2, $node['elements'] );
 
 		$items = $node['elements'];
@@ -122,6 +122,61 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 			$this->assertNotNull( $open_icon );
 			$this->assertSame( '#ff0000', $this->desktop_props( $open_icon )['color']['value'] ?? null );
 		}
+
+		// The active title color is the header's selected state; the title inherits it.
+		$header = $this->find( $items[0], 'e-accordion-item-header' );
+		$this->assertSame( '#ff0000', $this->state_props( $header, 'e--selected' )['color']['value'] ?? null );
+		$this->assertSame( 'inherit', $this->desktop_props( $this->widgets( $header )[0] )['color']['value'] ?? null );
+	}
+
+	public function test_map__icon_list_dividers_become_borders_on_every_item_but_the_last() {
+		// Act.
+		[ $node, $entry ] = $this->convert( 'icon-list', [
+			'divider' => 'yes',
+			'divider_weight' => [ 'size' => 2, 'unit' => 'px' ],
+			'divider_color' => '#123456',
+			'space_between' => [ 'size' => 20, 'unit' => 'px' ],
+			'icon_list' => [
+				[ '_id' => 'a', 'text' => 'First' ],
+				[ '_id' => 'b', 'text' => 'Second' ],
+				[ '_id' => 'c', 'text' => 'Third' ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( Conversion_Report::CONVERTED, $entry['status'] );
+		$this->assertSame( '10', (string) $this->desktop_props( $node )['gap']['value']['size'], 'Half the space is the gap, the other half the padding before the line' );
+
+		[ $first, , $last ] = $node['elements'];
+		$first_props = $this->desktop_props( $first );
+		$this->assertSame( '#123456', $first_props['border-color']['value'] );
+		$this->assertSame( 2, $first_props['border-width']['value']['block-end']['value']['size'] );
+		$this->assertSame( 10, $first_props['padding']['value']['block-end']['value']['size'] );
+		$this->assertArrayNotHasKey( 'border-color', $this->desktop_props( $last ) );
+	}
+
+	public function test_map__social_icons_in_fixed_columns_become_a_grid() {
+		if ( ! Conversion_Context::has_type( 'e-grid' ) ) {
+			$this->markTestSkipped( 'The atomic grid is not registered' );
+		}
+
+		// Act.
+		[ $node, $entry ] = $this->convert( 'social-icons', [
+			'columns' => '2',
+			'social_icon_list' => [
+				[ '_id' => 'a', 'social_icon' => [ 'value' => 'fab fa-facebook', 'library' => 'fa-brands' ] ],
+				[ '_id' => 'b', 'social_icon' => [ 'value' => 'fab fa-x-twitter', 'library' => 'fa-brands' ] ],
+				[ '_id' => 'c', 'social_icon' => [ 'value' => 'fab fa-youtube', 'library' => 'fa-brands' ] ],
+			],
+		] );
+
+		// Assert.
+		$this->assertSame( Conversion_Report::CONVERTED, $entry['status'] );
+		$this->assertSame( 'e-grid', $node['elType'] );
+		$props = $this->desktop_props( $node );
+		$this->assertSame( 'repeat(2, auto)', $props['grid-template-columns']['value'] );
+		$this->assertArrayNotHasKey( 'flex-direction', $props );
+		$this->assertCount( 3, $node['elements'] );
 	}
 
 	public function test_map__nav_menu_becomes_a_menu_with_the_top_level_items() {
@@ -252,6 +307,18 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		foreach ( $node['styles'] ?? [] as $style ) {
 			foreach ( $style['variants'] as $variant ) {
 				if ( 'desktop' === $variant['meta']['breakpoint'] && null === $variant['meta']['state'] ) {
+					return $variant['props'];
+				}
+			}
+		}
+
+		return [];
+	}
+
+	private function state_props( array $node, string $state ): array {
+		foreach ( $node['styles'] ?? [] as $style ) {
+			foreach ( $style['variants'] as $variant ) {
+				if ( 'desktop' === $variant['meta']['breakpoint'] && $state === $variant['meta']['state'] ) {
 					return $variant['props'];
 				}
 			}

@@ -52,6 +52,20 @@ class Test_Css_Variants_Builder extends TestCase {
 		$this->assertArrayNotHasKey( 'null_props', $variants['mobile/normal'] );
 	}
 
+	public function test_build_style__writes_a_class_state_block_with_its_class() {
+		// Arrange.
+		$builder = $this->make_builder();
+		$warnings = Warnings_Bag::make();
+
+		// Act.
+		$result = $builder->build_style( 'color: #111111; &:selected { color: #222222; }', self::CONFIG_ID, $warnings );
+
+		// Assert.
+		$this->assertNull( $result['error'] );
+		$this->assertTrue( $warnings->is_empty() );
+		$this->assertEqualsCanonicalizing( [ null, 'e--selected' ], array_column( array_column( $result['style']['variants'], 'meta' ), 'state' ) );
+	}
+
 	public function test_build_style__matches_the_local_style_written_by_style() {
 		// Arrange.
 		$css = 'gap: 8px; border-radius: 999px; &:hover { opacity: 0.8; } @media(--tablet) { gap: 4px; }';

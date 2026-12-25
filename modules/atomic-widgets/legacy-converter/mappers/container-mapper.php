@@ -58,6 +58,7 @@ class Container_Mapper implements Element_Mapper {
 		}
 
 		self::overlay_to_background_layer( $router, $context );
+		$router->complete_background_layers( self::OUTER );
 		$router->gaps_to_shorthand( self::INNER, self::DEFAULT_GAP );
 		self::add_legacy_defaults( $router );
 

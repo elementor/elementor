@@ -47,6 +47,7 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 
 		$router->route( Legacy_Css_Collector::collect( $instance ) );
 		$router->compose_transforms( self::ROOT );
+		$router->complete_background_layers( self::ROOT );
 
 		// Atomic containers carry the legacy `e-con` class and so `width: var(--width)` (100%); a legacy widget is
 		// as wide as its content unless it reads `--container-widget-width`.
@@ -72,6 +73,14 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 		return [
 			'target' => $target,
 			'state' => Style_Router::STATE_HOVER,
+		];
+	}
+
+	/** The open accordion item's header, the current menu item: a class state the frontend toggles. */
+	protected static function selected( string $target = self::ROOT ): array {
+		return [
+			'target' => $target,
+			'state' => Style_Router::STATE_SELECTED,
 		];
 	}
 

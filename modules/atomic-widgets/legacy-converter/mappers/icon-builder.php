@@ -171,6 +171,8 @@ class Icon_Builder {
 			$routes[ '.elementor-view-' . $each . $box . ' i' ] = $route;
 			$routes[ '.elementor-view-' . $each . $box . ' svg' ] = $route;
 			$routes[ '.elementor-view-' . $each . $box . ':hover' ] = $hover_route;
+			$routes[ '.elementor-view-' . $each . $box . ':hover i' ] = $hover_route;
+			$routes[ '.elementor-view-' . $each . $box . ':hover svg' ] = $hover_route;
 			$routes[ '.elementor-view-' . $each . ' ' . ltrim( $box ) . ':hover' ] = $hover_route;
 			$routes[ '.elementor-view-' . $each . ':hover' . $box ] = false;
 			$routes[ '.elementor-view-' . $each . ':has(:hover)' . $box ] = false;
@@ -187,7 +189,7 @@ class Icon_Builder {
 		$is_boxed = in_array( $view, [ 'stacked', 'framed' ], true );
 
 		// `fill` and the glyph's own transform target the inner `<i>`/`<svg>`; on e-svg `color` drives the fill.
-		$router->rewrite( $target, 'fill', fn() => [] );
+		$router->rewrite( $target, 'fill', fn( $value ) => [ 'color' => $value ] );
 		$router->rewrite( $target, 'transition-duration', fn( $value ) => [ 'transition' => 'all ' . trim( $value ) ] );
 
 		$router->add_default( $target, 'color', 'stacked' === $view ? self::DEFAULT_SECONDARY : self::DEFAULT_PRIMARY );

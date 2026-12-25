@@ -20,7 +20,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Accordion_Mapper extends Widget_Mapper_Base {
 	const ITEM = 'item';
 	const HEADER = 'header';
-	const HEADER_ACTIVE = 'header-active';
 	const TITLE = 'title';
 	const ICON = 'icon';
 	const ICON_ACTIVE = 'icon-active';
@@ -50,12 +49,12 @@ class Accordion_Mapper extends Widget_Mapper_Base {
 			' .elementor-' . $prefix . '-item' => self::base( self::ITEM ),
 			' .elementor-' . $prefix . '-item:not(:last-child)' => false,
 			' .elementor-tab-title' => self::base( self::HEADER ),
-			' .elementor-tab-title.elementor-active' => self::base( self::HEADER_ACTIVE ),
+			' .elementor-tab-title.elementor-active' => self::selected( self::HEADER ),
 			' .elementor-' . $prefix . '-title' => self::base( self::TITLE ),
 			' .elementor-' . $prefix . '-icon' => self::base( self::ICON ),
 			' .elementor-' . $prefix . '-icon i:before' => self::base( self::ICON ),
 			' .elementor-' . $prefix . '-icon svg' => self::base( self::ICON ),
-			' .elementor-tab-title.elementor-active a' => self::base( self::HEADER_ACTIVE ),
+			' .elementor-tab-title.elementor-active a' => self::selected( self::HEADER ),
 			' .elementor-tab-title.elementor-active .elementor-' . $prefix . '-icon i:before' => self::base( self::ICON_ACTIVE ),
 			' .elementor-tab-title.elementor-active .elementor-' . $prefix . '-icon' => self::base( self::ICON_ACTIVE ),
 			' .elementor-tab-title.elementor-active .elementor-' . $prefix . '-icon svg' => self::base( self::ICON_ACTIVE ),
@@ -112,11 +111,17 @@ class Accordion_Mapper extends Widget_Mapper_Base {
 			}
 		}
 
-		if ( $router->get_target( self::HEADER_ACTIVE ) ) {
-			$context->note( 'Active-title colors were left out' );
+		// The open item's title color is the header's selected state (`e--selected`, kept in sync with `open` by the
+		// frontend): the title text inherits it, so its own color moves up to the header.
+		$title_color = $router->get( self::TITLE, 'color' );
+
+		if ( $title_color ) {
+			$router->add_default( self::HEADER, 'color', $title_color );
 		}
 
-		$router->remove_target( self::HEADER_ACTIVE );
+		$router->rewrite( self::TITLE, 'color', fn() => [] );
+		$router->add_default( self::TITLE, 'color', 'inherit' );
+
 		$router->rewrite( self::ICON, 'fill', fn( $value ) => [ 'color' => $value ] );
 		$router->rewrite( self::ICON_ACTIVE, 'fill', fn( $value ) => [ 'color' => $value ] );
 

@@ -26,6 +26,12 @@ class Divider_Mapper extends Widget_Mapper_Base {
 		return [
 			' .elementor-divider-separator' => self::base( 'line' ),
 			' .elementor-divider' => self::base( 'spacing' ),
+			// A divider with text or an icon becomes a plain line.
+			' .elementor-divider__text' => false,
+			' .elementor-divider__element' => false,
+			' .elementor-icon' => false,
+			' .elementor-icon i' => false,
+			' .elementor-icon svg' => false,
 		];
 	}
 
@@ -61,9 +67,9 @@ class Divider_Mapper extends Widget_Mapper_Base {
 			$context->note( sprintf( 'The "%s" divider style became a solid line', $style ) );
 		}
 
-		if ( ! empty( $settings['look'] ) && 'line' !== $settings['look'] ) {
-			$context->note( 'The divider text or icon was left out' );
-		}
+		// The legacy align control writes `margin-{{VALUE}}: 0`, which is `margin-center` for a centered line.
+		$router->rewrite( 'spacing', 'margin-center', fn() => [] );
+		$router->rewrite( 'line', 'margin-center', fn() => [] );
 
 		// The gap above and below the line is padding on the legacy wrapper; margins on the atomic line.
 		$router->rewrite( 'spacing', 'padding-block-start', fn( $value ) => [ 'margin-top' => $value ] );

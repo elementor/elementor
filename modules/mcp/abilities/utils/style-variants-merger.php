@@ -139,7 +139,8 @@ class Style_Variants_Merger {
 			return $name;
 		}
 
-		return Style_States::MENU_ITEM_STATE_ALIASES[ $name ] ?? null;
+		// A class state (`&:selected`, `&:current`…) is written with its class, as the panel saves it.
+		return Style_States::MENU_ITEM_STATE_ALIASES[ $name ] ?? Style_States::get_class_states_map()[ $name ]['value'] ?? null;
 	}
 
 	private static function add_variant( array &$variants, array &$fallback_css, array $built ): void {

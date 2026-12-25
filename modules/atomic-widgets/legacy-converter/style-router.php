@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Style_Router {
 	const STATE_HOVER = 'hover';
+	const STATE_SELECTED = 'selected';
 
 	/**
 	 * Background selectors Elementor adds for motion effects: the same values as the plain background, on a layer
@@ -412,6 +413,57 @@ class Style_Router {
 		return $this;
 	}
 
+	const BACKGROUND_LAYER_FIELDS = [ 'background-image', 'background-size', 'background-position', 'background-repeat', 'background-attachment' ];
+
+	/**
+	 * Legacy writes only the background fields a breakpoint or a hover changes (`background-position: top` on
+	 * mobile) and the image cascades down. An atomic background layer is one value per breakpoint, so a
+	 * breakpoint or state that touches the layer gets the whole layer: the fields it doesn't set are filled from
+	 * the cascade, and the image is written first, since the builder attaches the other fields to the image it
+	 * has already read. Fields without any image (a background whose image was removed) paint nothing and are
+	 * dropped.
+	 */
+	public function complete_background_layers( string $target ): self {
+		foreach ( $this->buckets[ $target ] ?? [] as $breakpoint => $states ) {
+			foreach ( $states as $state => $declarations ) {
+				$layer = array_intersect_key( $declarations, array_flip( self::BACKGROUND_LAYER_FIELDS ) );
+
+				if ( ! $layer ) {
+					continue;
+				}
+
+				$image = $declarations['background-image'] ?? $this->cascaded( $target, 'background-image', $breakpoint );
+
+				if ( null === $image ) {
+					$this->buckets[ $target ][ $breakpoint ][ $state ] = array_diff_key( $declarations, $layer );
+					continue;
+				}
+
+				$layer['background-image'] = $image;
+
+				foreach ( self::BACKGROUND_LAYER_FIELDS as $field ) {
+					if ( ! isset( $layer[ $field ] ) ) {
+						$value = $this->cascaded( $target, $field, $breakpoint );
+
+						if ( null !== $value ) {
+							$layer[ $field ] = $value;
+						}
+					}
+				}
+
+				$ordered = [ 'background-image' => $layer['background-image'] ];
+
+				foreach ( $layer as $field => $value ) {
+					$ordered[ $field ] = $value;
+				}
+
+				$this->buckets[ $target ][ $breakpoint ][ $state ] = array_diff_key( $declarations, $layer ) + $ordered;
+			}
+		}
+
+		return $this;
+	}
+
 	/**
 	 * Copies every bucket of `$from` into `$to`, for one style shared by several nodes that each get their own.
 	 */
@@ -476,8 +528,10 @@ class Style_Router {
 		$desktop = $by_breakpoint[ Legacy_Css_Collector::DESKTOP ] ?? [];
 		$css .= self::declarations( $desktop[''] ?? [] );
 
-		if ( ! empty( $desktop[ self::STATE_HOVER ] ) ) {
-			$css .= ' &:hover { ' . self::declarations( $desktop[ self::STATE_HOVER ] ) . ' }';
+		foreach ( $desktop as $state => $declarations ) {
+			if ( '' !== $state && ! empty( $declarations ) ) {
+				$css .= ' &:' . $state . ' { ' . self::declarations( $declarations ) . ' }';
+			}
 		}
 
 		foreach ( $by_breakpoint as $breakpoint => $states ) {
@@ -529,7 +583,8 @@ class Style_Router {
 			return;
 		}
 
-		$value = self::unwrap_legacy_variables( $value );
+		// The legacy order control writes `-99999 /* order start hack */`.
+		$value = trim( preg_replace( '#/\*.*?\*/#s', '', self::unwrap_legacy_variables( $value ) ) );
 
 		$target = $route['target'];
 

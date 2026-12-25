@@ -30,7 +30,7 @@ class Conversion_Context {
 
 	private bool $in_widget = false;
 
-	const PADDED_CONTAINERS = [ 'e-div-block', 'e-flexbox', 'e-list-item-content', 'e-form' ];
+	const PADDED_CONTAINERS = [ 'e-div-block', 'e-flexbox', 'e-grid', 'e-list-item-content', 'e-form' ];
 
 	/**
 	 * @var string[] Notes for the legacy element being mapped right now; the converter moves them into the report.
@@ -210,7 +210,10 @@ class Conversion_Context {
 	 */
 	private static function describe_style_warning( array $warning ): string {
 		$declarations = [];
-		preg_match_all( '/([a-z-]+:\s*[^;]+;)/', (string) $warning['message'], $matches );
+		$message = (string) $warning['message'];
+		// The builder's prose ends with "…custom CSS." and the declarations follow it.
+		$tail = false !== strrpos( $message, 'custom CSS.' ) ? substr( $message, strrpos( $message, 'custom CSS.' ) + strlen( 'custom CSS.' ) ) : $message;
+		preg_match_all( '/([a-z-]+:\s*[^;]+;)/', $tail, $matches );
 
 		foreach ( $matches[1] ?? [] as $declaration ) {
 			// Sentences in the message ("…: none is meant to be…") also look like declarations; keep CSS-shaped ones.
