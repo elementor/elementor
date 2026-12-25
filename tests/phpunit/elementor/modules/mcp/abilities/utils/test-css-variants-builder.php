@@ -96,6 +96,7 @@ class Test_Css_Variants_Builder extends TestCase {
 		$this->assertSame( self::CONFIG_ID, $warnings->all()[0]['config_id'] );
 		$this->assertStringContainsString( 'align-items: baseline', $warnings->all()[0]['message'] );
 		$this->assertStringNotContainsString( 'color: red', $warnings->all()[0]['message'] );
+		$this->assertSame( [ 'align-items: baseline' ], $warnings->all()[0]['data']['declarations'] );
 	}
 
 	public function test_build__skips_the_custom_css_warning_when_opted_out() {
@@ -135,6 +136,7 @@ class Test_Css_Variants_Builder extends TestCase {
 		// Assert.
 		$this->assertSame( [ Css_Variants_Builder::UNSUPPORTED_CSS_CODE ], $warnings->codes() );
 		$this->assertStringContainsString( 'align-items: baseline', $warnings->all()[0]['message'] );
+		$this->assertSame( [ 'align-items: baseline' ], $warnings->all()[0]['data']['declarations'] );
 	}
 
 	public function test_build__leaves_unknown_variables_out_of_the_custom_css_warning() {

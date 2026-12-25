@@ -29,6 +29,16 @@ final class Warnings_Bag {
 					'code' => [ 'type' => 'string' ],
 					'config_id' => [ 'type' => [ 'string', 'null' ] ],
 					'message' => [ 'type' => 'string' ],
+					'data' => [
+						'type' => 'object',
+						'description' => 'Machine-readable detail, only on warnings that have it. For the CSS warnings: declarations, the CSS declarations the message lists, so they need not be parsed out of the message.',
+						'properties' => [
+							'declarations' => [
+								'type' => 'array',
+								'items' => [ 'type' => 'string' ],
+							],
+						],
+					],
 				],
 			],
 		];
