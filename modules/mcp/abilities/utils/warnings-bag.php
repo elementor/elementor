@@ -55,12 +55,22 @@ final class Warnings_Bag {
 		];
 	}
 
-	public function add( string $code, string $message, ?string $config_id = null ): self {
-		$this->warnings[] = [
+	/**
+	 * @param array $data Optional machine-readable detail (such as the CSS declarations a message lists), for callers
+	 *                    that must not parse the translated message.
+	 */
+	public function add( string $code, string $message, ?string $config_id = null, array $data = [] ): self {
+		$warning = [
 			'code' => $code,
 			'config_id' => $config_id,
 			'message' => null === $config_id ? $message : sprintf( '[%s] %s', $config_id, $message ),
 		];
+
+		if ( ! empty( $data ) ) {
+			$warning['data'] = $data;
+		}
+
+		$this->warnings[] = $warning;
 
 		return $this;
 	}

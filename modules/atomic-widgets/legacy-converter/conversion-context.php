@@ -209,18 +209,7 @@ class Conversion_Context {
 	 * The builder's warnings are written for AI agents; the report needs one short line a person can read.
 	 */
 	private static function describe_style_warning( array $warning ): string {
-		$declarations = [];
-		$message = (string) $warning['message'];
-		// The builder's prose ends with "…custom CSS." and the declarations follow it.
-		$tail = false !== strrpos( $message, 'custom CSS.' ) ? substr( $message, strrpos( $message, 'custom CSS.' ) + strlen( 'custom CSS.' ) ) : $message;
-		preg_match_all( '/([a-z-]+:\s*[^;]+;)/', $tail, $matches );
-
-		foreach ( $matches[1] ?? [] as $declaration ) {
-			// Sentences in the message ("…: none is meant to be…") also look like declarations; keep CSS-shaped ones.
-			if ( ! preg_match( '/\s(is|are|be|only|if)\s/', $declaration ) ) {
-				$declarations[] = $declaration;
-			}
-		}
+		$declarations = self::warning_declarations( $warning );
 
 		$list = empty( $declarations ) ? '' : ': ' . implode( ' ', $declarations );
 
@@ -234,6 +223,30 @@ class Conversion_Context {
 			default:
 				return preg_replace( '/^\[[^\]]+\]\s*/', '', (string) $warning['message'] );
 		}
+	}
+
+	/**
+	 * The CSS declarations a builder warning is about, each ending in ";": from the warning's data when the builder
+	 * attached them, else picked out of the (translated) message.
+	 *
+	 * @return string[]
+	 */
+	private static function warning_declarations( array $warning ): array {
+		if ( ! empty( $warning['data']['declarations'] ) && is_array( $warning['data']['declarations'] ) ) {
+			return array_map( fn( $declaration ) => rtrim( trim( (string) $declaration ), ';' ) . ';', $warning['data']['declarations'] );
+		}
+
+		$declarations = [];
+		preg_match_all( '/([a-z-]+:\s*[^;]+;)/', (string) $warning['message'], $matches );
+
+		foreach ( $matches[1] ?? [] as $declaration ) {
+			// Sentences in the message ("…: none is meant to be…") also look like declarations; keep CSS-shaped ones.
+			if ( ! preg_match( '/\s(is|are|be|only|if)\s/', $declaration ) ) {
+				$declarations[] = $declaration;
+			}
+		}
+
+		return $declarations;
 	}
 
 	/**
