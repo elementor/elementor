@@ -56,8 +56,11 @@ final class Warnings_Bag {
 	}
 
 	/**
-	 * @param array $data Optional machine-readable detail (such as the CSS declarations a message lists), for callers
-	 *                    that must not parse the translated message.
+	 * @param string      $code      The warning code.
+	 * @param string      $message   The message for people, translated.
+	 * @param string|null $config_id The config the warning is about, if any.
+	 * @param array       $data      Optional machine-readable detail (such as the CSS declarations the message lists),
+	 *                               for callers that must not parse the translated message.
 	 */
 	public function add( string $code, string $message, ?string $config_id = null, array $data = [] ): self {
 		$warning = [
