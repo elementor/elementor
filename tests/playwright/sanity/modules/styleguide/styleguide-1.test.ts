@@ -294,6 +294,12 @@ async function isStyleguidePreviewUserPreferencesEnabled( page: Page ) {
 }
 
 async function styleguideSaveChanges( page: Page ) {
+	const saveChangesDialog = page.locator( '.dialog-confirm-widget-content' ).filter( {
+		has: page.locator( '.dialog-header', { hasText: 'Save Changes' } ),
+	} );
+
+	await saveChangesDialog.first().waitFor( { state: 'visible', timeout: timeouts.action } ).catch( () => {} );
+
 	for ( const dialog of await page.locator( '.dialog-confirm-widget-content' ).all() ) {
 		if ( ! await dialog.isVisible() ) {
 			continue;
@@ -305,6 +311,15 @@ async function styleguideSaveChanges( page: Page ) {
 		}
 
 		const saveButton = dialog.locator( '.dialog-button:has-text("Save")' );
-		await saveButton.click();
+		await Promise.all( [
+			page.waitForResponse( ( response ) => response.url().includes( 'admin-ajax.php' ) && response.ok() ),
+			saveButton.click(),
+		] );
+		await saveChangesDialog.first().waitFor( { state: 'hidden', timeout: timeouts.longAction } ).catch( () => {} );
 	}
+
+	await page.waitForFunction(
+		() => ( window as unknown as { $e: { routes: { current: { panel?: string } } } } ).$e.routes.current.panel === 'panel/global/menu',
+		{ timeout: timeouts.longAction },
+	);
 }
