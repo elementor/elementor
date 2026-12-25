@@ -137,7 +137,7 @@ class Container_Mapper implements Element_Mapper {
 			$target = 'slide-' . $index;
 			$url = ! empty( $image['id'] ) ? wp_get_attachment_image_url( (int) $image['id'], 'full' ) : '';
 			$url = $url ? $url : (string) ( $image['url'] ?? '' );
-			$layer = 'url("' . $url . '")';
+			$layer = 'url("' . esc_url_raw( $url ) . '")';
 
 			$router->set( $target, 'height', '100%' );
 
