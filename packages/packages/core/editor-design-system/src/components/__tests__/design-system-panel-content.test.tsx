@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useEffect } from 'react';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { getInitialDesignSystemView, notifyDesignSystemViewChange, persistDesignSystemTab } from '../../initial-tab';
 import { requestLeave } from '../../leave-requester';
@@ -13,12 +13,17 @@ const mockDefaultStylesTabEmbedded = jest.fn();
 const mockTrackDefaultStyles = jest.fn();
 
 jest.mock( '@elementor/editor-default-styles', () => ( {
+	DefaultStylesHeaderSlot: () => <button type="button">Default styles action</button>,
 	DefaultStylesTabEmbedded: ( props: unknown ) => mockDefaultStylesTabEmbedded( props ),
 	trackDefaultStyles: ( ...args: unknown[] ) => mockTrackDefaultStyles( ...args ),
 } ) );
 
 jest.mock( '../design-system-header-menu', () => ( {
-	DesignSystemHeaderMenu: () => null,
+	DesignSystemHeaderMenu: () => (
+		<button type="button" aria-label="Design system actions">
+			Menu
+		</button>
+	),
 } ) );
 
 const mockDefaultsCloseAttempt = jest.fn();
@@ -50,6 +55,7 @@ jest.mock( '../../initial-tab', () => ( {
 const mockTrackGlobalClasses = jest.fn();
 
 jest.mock( '@elementor/editor-global-classes', () => ( {
+	ClassManagerHeaderSlot: () => <button type="button">Classes action</button>,
 	ClassManagerPanelEmbedded: jest.fn(),
 	trackGlobalClasses: ( ...args: unknown[] ) => mockTrackGlobalClasses( ...args ),
 } ) );
@@ -57,6 +63,7 @@ jest.mock( '@elementor/editor-global-classes', () => ( {
 const mockTrackVariablesManagerEvent = jest.fn();
 
 jest.mock( '@elementor/editor-variables', () => ( {
+	VariablesManagerHeaderSlot: () => <button type="button">Variables action</button>,
 	VariablesManagerPanelEmbedded: jest.fn(),
 	trackVariablesManagerEvent: ( ...args: unknown[] ) => mockTrackVariablesManagerEvent( ...args ),
 } ) );
@@ -511,5 +518,52 @@ describe( 'DesignSystemPanelContent', () => {
 		// Assert.
 		expect( after ).toHaveBeenCalledTimes( 1 );
 		expect( mockDefaultsCloseAttempt ).not.toHaveBeenCalled();
+	} );
+
+	describe( 'section header actions', () => {
+		const SECTION_SLOTS = [
+			{ view: 'defaults', action: 'Default styles action' },
+			{ view: 'variables', action: 'Variables action' },
+			{ view: 'classes', action: 'Classes action' },
+		] as const;
+
+		it.each( SECTION_SLOTS )(
+			'should render only the $view header action, inside the header and before the menu',
+			( { view, action } ) => {
+				// Arrange.
+				jest.mocked( getInitialDesignSystemView ).mockReturnValue( view );
+
+				// Act.
+				render( <DesignSystemPanelContent onRequestClose={ onRequestClose } /> );
+
+				// Assert.
+				const header = within( screen.getByRole( 'banner' ) );
+				const headerButtons = header.getAllByRole( 'button' );
+				const slotIndex = headerButtons.indexOf( header.getByRole( 'button', { name: action } ) );
+				const menuIndex = headerButtons.indexOf(
+					header.getByRole( 'button', { name: 'Design system actions' } )
+				);
+
+				expect( slotIndex ).toBeGreaterThan( -1 );
+				expect( slotIndex ).toBe( menuIndex - 1 );
+
+				SECTION_SLOTS.filter( ( other ) => other.view !== view ).forEach( ( other ) => {
+					expect( screen.queryByRole( 'button', { name: other.action } ) ).not.toBeInTheDocument();
+				} );
+			}
+		);
+
+		it( 'should not render a section header action on the home view', () => {
+			// Arrange.
+			jest.mocked( getInitialDesignSystemView ).mockReturnValue( null );
+
+			// Act.
+			render( <DesignSystemPanelContent onRequestClose={ onRequestClose } /> );
+
+			// Assert.
+			SECTION_SLOTS.forEach( ( { action } ) => {
+				expect( screen.queryByRole( 'button', { name: action } ) ).not.toBeInTheDocument();
+			} );
+		} );
 	} );
 } );
