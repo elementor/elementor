@@ -8,8 +8,6 @@ export const {
 	useInjections: useComponentsTabHeaderInjections,
 } = createLocation();
 
-// With the Editor Experience the Components panel has a header of its own that holds the slot.
-// The legacy elements-panel tab has none, so the slot stays inline beside the search field there.
 export const ComponentsTabInlineHeaderSlot = () => {
 	if ( isEditorExperienceEnabled() ) {
 		return null;
