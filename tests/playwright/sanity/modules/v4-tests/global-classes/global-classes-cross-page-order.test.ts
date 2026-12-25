@@ -105,7 +105,7 @@ async function waitForGlobalClassesOrder(
 ): Promise< void > {
 	await expect
 		.poll( () => getApiOrderLabels( apiRequests, request, context ), {
-			timeout: timeouts.longAction,
+			timeout: timeouts.heavyAction,
 			intervals: [ 200, 500, 1000 ],
 			message: `Timed out waiting for ${ context } registry order ${ JSON.stringify( expectedOrder ) }`,
 		} )

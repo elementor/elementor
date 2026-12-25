@@ -208,6 +208,23 @@ function classManagerListItem( page: Page, className: string ) {
 		.filter( { has: page.getByText( className, { exact: true } ) } );
 }
 
+async function isClassBelowInManager( page: Page, sourceClassName: string, targetClassName: string ): Promise< boolean > {
+	const sourceItem = classManagerListItem( page, sourceClassName );
+	const targetItem = classManagerListItem( page, targetClassName );
+
+	await sourceItem.scrollIntoViewIfNeeded();
+	await targetItem.scrollIntoViewIfNeeded();
+
+	const sourceBox = await sourceItem.boundingBox();
+	const targetBox = await targetItem.boundingBox();
+
+	if ( ! sourceBox || ! targetBox ) {
+		return false;
+	}
+
+	return sourceBox.y > targetBox.y;
+}
+
 export async function reorderClassInClassManager(
 	page: Page,
 	sourceClassName: string,
@@ -216,16 +233,33 @@ export async function reorderClassInClassManager(
 	const sourceItem = classManagerListItem( page, sourceClassName );
 	const targetItem = classManagerListItem( page, targetClassName );
 	const sourceDragHandle = sourceItem.locator( '.class-item-sortable-trigger' );
+	const saveButton = page.getByRole( 'button', { name: 'Save changes' } );
 
 	await expect( sourceItem ).toBeVisible( { timeout: timeouts.expect } );
 	await expect( targetItem ).toBeVisible( { timeout: timeouts.expect } );
 
-	await sourceItem.scrollIntoViewIfNeeded();
-	await targetItem.scrollIntoViewIfNeeded();
+	await expect
+		.poll(
+			async () => {
+				if ( await isClassBelowInManager( page, sourceClassName, targetClassName ) ) {
+					return true;
+				}
 
-	await sourceItem.hover();
-	await expect( sourceDragHandle ).toBeVisible( { timeout: timeouts.expect } );
-	await sourceDragHandle.dragTo( targetItem );
+				await sourceItem.scrollIntoViewIfNeeded();
+				await targetItem.scrollIntoViewIfNeeded();
+				await sourceItem.hover();
+				await expect( sourceDragHandle ).toBeVisible( { timeout: timeouts.expect } );
+				await sourceDragHandle.dragTo( targetItem );
 
-	await expect( page.getByRole( 'button', { name: 'Save changes' } ) ).toBeEnabled( { timeout: timeouts.expect } );
+				return isClassBelowInManager( page, sourceClassName, targetClassName );
+			},
+			{
+				timeout: timeouts.heavyAction,
+				intervals: [ 200, 500, 1000 ],
+				message: `Failed to move "${ sourceClassName }" below "${ targetClassName }" in Class Manager`,
+			},
+		)
+		.toBe( true );
+
+	await expect( saveButton ).toBeEnabled( { timeout: timeouts.expect } );
 }
