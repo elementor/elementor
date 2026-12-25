@@ -67,6 +67,14 @@ class Divider_Mapper extends Widget_Mapper_Base {
 			$context->note( sprintf( 'The "%s" divider style became a solid line', $style ) );
 		}
 
+		$look = $settings['look'] ?? 'line';
+
+		if ( 'line_text' === $look ) {
+			$context->note( sprintf( 'The divider text "%s" was left out: the atomic divider is a plain line', (string) ( $settings['text'] ?? '' ) ) );
+		} elseif ( 'line_icon' === $look ) {
+			$context->note( 'The divider icon was left out: the atomic divider is a plain line' );
+		}
+
 		// The legacy align control writes `margin-{{VALUE}}: 0`, which is `margin-center` for a centered line.
 		$router->rewrite( 'spacing', 'margin-center', fn() => [] );
 		$router->rewrite( 'line', 'margin-center', fn() => [] );
