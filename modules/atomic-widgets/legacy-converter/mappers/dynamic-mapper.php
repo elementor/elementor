@@ -52,21 +52,13 @@ class Dynamic_Mapper implements Element_Mapper {
 	}
 
 	public function map( array $node, array $children, Conversion_Context $context ): ?array {
-		$tag = Dynamic_Tags_Module::instance()->registry->get_tag( $this->tag );
+		$dynamic = self::tag( $this->tag, $context );
 
-		if ( ! $tag ) {
-			$context->note( sprintf( 'The "%s" dynamic tag is not available', $this->tag ) );
+		if ( null === $dynamic ) {
 			return null;
 		}
 
-		$this->dynamic = [
-			'$$type' => 'dynamic',
-			'value' => [
-				'name' => $this->tag,
-				'group' => (string) ( $tag['group'] ?? '' ),
-				'settings' => self::default_settings( $tag['props_schema'] ?? [] ),
-			],
-		];
+		$this->dynamic = $dynamic;
 
 		// The base mapper needs a static value to build the element; the dynamic tag replaces it.
 		$node['settings'] = array_merge( $node['settings'] ?? [], $this->placeholder_settings );
@@ -78,7 +70,7 @@ class Dynamic_Mapper implements Element_Mapper {
 
 		$bound = array_map( fn( $each ) => $this->bind( $each ), $nodes );
 
-		if ( ! $this->is_valid( $bound ) ) {
+		if ( ! self::is_valid( $bound ) ) {
 			$context->note( sprintf( 'The "%s" dynamic tag could not be connected', $this->tag ) );
 			return null;
 		}
@@ -87,6 +79,28 @@ class Dynamic_Mapper implements Element_Mapper {
 	}
 
 	private array $dynamic = [];
+
+	/**
+	 * The dynamic value for an atomic prop, bound to the tag with its default settings; null (with a note) when
+	 * the site has no such tag.
+	 */
+	public static function tag( string $name, Conversion_Context $context ): ?array {
+		$tag = Dynamic_Tags_Module::instance()->registry->get_tag( $name );
+
+		if ( ! $tag ) {
+			$context->note( sprintf( 'The "%s" dynamic tag is not available', $name ) );
+			return null;
+		}
+
+		return [
+			'$$type' => 'dynamic',
+			'value' => [
+				'name' => $name,
+				'group' => (string) ( $tag['group'] ?? '' ),
+				'settings' => self::default_settings( $tag['props_schema'] ?? [] ),
+			],
+		];
+	}
 
 	private static function default_settings( array $schema ): array {
 		$settings = [];
@@ -105,7 +119,11 @@ class Dynamic_Mapper implements Element_Mapper {
 	/**
 	 * The same check the document runs on save, for every node the dynamic value went into.
 	 */
-	private function is_valid( array $nodes ): bool {
+	/**
+	 * Whether every node's settings still parse against its schema, as the document checks on save: a bound
+	 * dynamic value is not resolved by `make_node()`.
+	 */
+	public static function is_valid( array $nodes ): bool {
 		foreach ( $nodes as $node ) {
 			$type = $node['widgetType'] ?? $node['elType'];
 			$class = Conversion_Context::is_element_type( $type )
@@ -116,7 +134,7 @@ class Dynamic_Mapper implements Element_Mapper {
 				return false;
 			}
 
-			if ( ! $this->is_valid( $node['elements'] ?? [] ) ) {
+			if ( ! self::is_valid( $node['elements'] ?? [] ) ) {
 				return false;
 			}
 		}

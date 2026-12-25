@@ -6,6 +6,7 @@ use Elementor\Modules\AtomicWidgets\LegacyConverter\Conversion_Context;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Conversion_Report;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Legacy_Converter;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Nav_Menu_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Posts_Mapper;
 use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\Promotions\Widgets\Pro_Widget_Promotion;
@@ -341,6 +342,48 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		$paragraphs = array_filter( $this->widgets( $node ), fn( $widget ) => 'e-paragraph' === $widget['widgetType'] );
 		$linked = array_map( fn( $widget ) => $widget['settings']['link']['value']['destination']['value'] ?? null, array_values( $paragraphs ) );
 		$this->assertSame( [ null, 'https://example.com/dana', 'https://example.com/dana' ], $linked, 'The quote has no link; the name and the job do' );
+	}
+
+	public function test_map__posts_become_a_collection_loop_bound_to_post_tags() {
+		foreach ( Posts_Mapper::REQUIRED_TYPES as $type ) {
+			if ( ! Conversion_Context::has_type( $type ) || ! $this->has_pro_widget( 'posts' ) ) {
+				$this->markTestSkipped( 'The posts widget and the atomic loop need Elementor Pro' );
+			}
+		}
+
+		// Act.
+		[ $node, $entry ] = $this->convert( 'posts', [
+			'classic_columns' => '2',
+			'classic_posts_per_page' => 4,
+			'classic_title_tag' => 'h2',
+			'classic_read_more_text' => 'Continue',
+			'classic_meta_data' => [ 'date' ],
+			'posts_orderby' => 'post_title',
+			'posts_order' => 'asc',
+		] );
+
+		// Assert.
+		$this->assertSame( 'e-collection-loop', $node['elType'] );
+		$this->assertNotSame( Conversion_Report::KEPT_LEGACY, $entry['status'] );
+
+		$query = $node['settings']['query']['value'];
+		$this->assertSame( 4, $query['posts_per_page']['value'] );
+		$this->assertSame( 'post_title', $query['orderby']['value'] );
+		$this->assertSame( 'asc', $query['order']['value'] );
+
+		$layout = $this->find( $node, 'e-collection-loop-layout' );
+		$this->assertSame( 'repeat(2, 1fr)', $this->desktop_props( $layout )['grid-template-columns']['value'] );
+
+		$item = $this->find( $node, 'e-collection-loop-item' );
+		$widgets = array_column( $this->widgets( $item ), 'widgetType' );
+		$this->assertSame( [ 'e-image', 'e-heading', 'e-paragraph', 'e-paragraph', 'e-paragraph' ], $widgets, 'Image, title, date, excerpt, read more' );
+
+		$title = $this->find_widget( $item, 'e-heading' );
+		$this->assertSame( 'h2', $title['settings']['tag']['value'] );
+		$this->assertSame( 'post-title', $title['settings']['title']['value']['name'] );
+		$this->assertSame( 'post-url', $title['settings']['link']['value']['destination']['value']['name'] );
+		$this->assertSame( 'post-featured-image', $this->find_widget( $item, 'e-image' )['settings']['image']['value']['src']['value']['name'] );
+		$this->assertSame( 'Continue', end( $this->widgets( $item ) )['settings']['paragraph']['value'] );
 	}
 
 	private function convert( string $type, array $settings ): array {
