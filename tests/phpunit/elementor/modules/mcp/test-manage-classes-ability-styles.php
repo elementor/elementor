@@ -461,6 +461,62 @@ class Test_Manage_Classes_Ability_Styles extends Test_Manage_Classes_Ability_Bas
 		$this->assertCleanVariants( $captured_variants );
 	}
 
+	public function test_create__selected_state_becomes_a_state_variant_while_disabled_stays_custom_css() {
+		// Arrange.
+		$converter = $this->createMock( Css_Converter::class );
+		$converter->method( 'parse_nested' )
+			->willReturn( [
+				'blocks' => [
+					[ 'selector' => null, 'css' => 'color: red;' ],
+					[ 'selector' => ':selected', 'css' => ' color: blue; ' ],
+					[ 'selector' => ':disabled', 'css' => ' color: grey; ' ],
+				],
+			] );
+		$converter->method( 'convert' )
+			->willReturnMap( [
+				[ 'color: red;', [ 'props' => [ 'color' => 'red' ], 'customCss' => '', 'rejected' => [] ] ],
+				[ ' color: blue; ', [ 'props' => [ 'color' => 'blue' ], 'customCss' => '', 'rejected' => [] ] ],
+			] );
+
+		$captured_variants = null;
+		$repository        = $this->createMock( Global_Classes_Repository::class );
+		$repository->method( 'all_labels' )->willReturn( [] );
+		$repository->method( 'get_order' )->willReturn( [] );
+		$repository->method( 'apply_changes' )->willReturnCallback( function ( $touched ) use ( &$captured_variants ) {
+			$item              = reset( $touched );
+			$captured_variants = $item['variants'];
+		} );
+
+		// Act.
+		$result = $this->make_ability_with_converter( $repository, $converter )->execute( $this->operations_input( [
+			[
+				'action' => 'create',
+				'label'  => 'test-class',
+				'css'    => 'color: red; &:selected { color: blue; } &:disabled { color: grey; }',
+			],
+		] ) );
+
+		// Assert.
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertCount( 2, $captured_variants );
+
+		$by_state = [];
+		foreach ( $captured_variants as $v ) {
+			$by_state[ $v['meta']['state'] ?? 'null' ] = $v;
+		}
+
+		$this->assertSame( [ 'color' => 'red' ], $by_state['null']['props'] );
+		$decoded_base = base64_decode( $by_state['null']['custom_css']['raw'] );
+		$this->assertStringContainsString( '&:disabled { color: grey; }', $decoded_base );
+		$this->assertStringNotContainsString( 'selected', $decoded_base );
+		$this->assertArrayHasKey( 'e--selected', $by_state );
+		$this->assertSame( [ 'color' => 'blue' ], $by_state['e--selected']['props'] );
+		$this->assertSame( 'desktop', $by_state['e--selected']['meta']['breakpoint'] );
+		$this->assertNull( $by_state['e--selected']['custom_css'] );
+		$this->assertArrayNotHasKey( 'disabled', $by_state );
+		$this->assertCleanVariants( $captured_variants );
+	}
+
 	public function test_create__only_unrecognised_selector_no_base_declarations() {
 		// Arrange.
 		$converter = $this->createMock( Css_Converter::class );
