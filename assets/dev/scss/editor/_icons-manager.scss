@@ -209,6 +209,16 @@
 
 		&__icon {
 			font-size: 25px;
+
+			svg {
+				width: 1em;
+				height: 1em;
+				vertical-align: middle;
+			}
+
+			svg:not([fill="none"]) {
+				fill: currentColor;
+			}
 		}
 
 		&__name {

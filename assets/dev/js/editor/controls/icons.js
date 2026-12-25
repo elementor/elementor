@@ -301,6 +301,14 @@ class ControlIconsView extends ControlMultipleBaseItemView {
 			} );
 		}
 
+		if ( 'wp-icon' === iconType ) {
+			return elementor.helpers.fetchWpIconSvg( iconValue, ( svg ) => {
+				if ( this.getControlValue().value === iconValue ) {
+					iconContainer.html( svg || '' );
+				}
+			} );
+		}
+
 		if ( 'media' === skin || 'svg' !== iconType ) {
 			const iconClass = 'string' === typeof iconValue ? _.escape( iconValue ) : '';
 			const previewHTML = '<i class="' + iconClass + '"></i>';
@@ -313,7 +321,7 @@ class ControlIconsView extends ControlMultipleBaseItemView {
 
 	setDefaultIconLibraryLabel( defaultIcon, iconContainer ) {
 		// Check if the control has a default icon
-		if ( '' !== defaultIcon.value && 'svg' !== defaultIcon.library ) {
+		if ( '' !== defaultIcon.value && 'svg' !== defaultIcon.library && 'wp-icon' !== defaultIcon.library ) {
 			// If the default icon is not an SVG, set the icon-library label's icon to the default icon
 			iconContainer.html( '<i class="' + _.escape( defaultIcon.value ) + '"></i>' );
 		} else {

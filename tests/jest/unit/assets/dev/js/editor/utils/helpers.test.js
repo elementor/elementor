@@ -215,3 +215,137 @@ describe( 'elementor.helpers.fetchInlineSvg', () => {
 		} );
 	} );
 } );
+
+describe( 'elementor.helpers WP icon registry helpers', () => {
+	const originalFetch = global.fetch;
+	const svgContent = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 12h20"/><script>alert(1)</script></svg>';
+
+	beforeEach( () => {
+		global.fetch = jest.fn();
+		helpers._wpIconSvgs = {};
+		helpers._wpIconSvgCallbacks = {};
+		helpers._wpIconSvgErrors = {};
+		global.elementor = {
+			config: {
+				icons: {
+					restUrl: 'https://example.test/wp-json/wp/v2/icons',
+					restNonce: 'test-nonce',
+				},
+			},
+		};
+	} );
+
+	afterEach( () => {
+		global.fetch = originalFetch;
+		delete global.elementor;
+	} );
+
+	test( 'fetchWpIconSvg fetches the namespaced icon and caches sanitized SVG', ( done ) => {
+		global.fetch.mockResolvedValue( {
+			ok: true,
+			json: () => Promise.resolve( { name: 'core/arrow-right', content: svgContent } ),
+		} );
+
+		helpers.fetchWpIconSvg( 'core/arrow-right', ( svg ) => {
+			expect( global.fetch ).toHaveBeenCalledTimes( 1 );
+			expect( global.fetch.mock.calls[ 0 ][ 0 ] ).toBe( 'https://example.test/wp-json/wp/v2/icons/core/arrow-right' );
+			expect( global.fetch.mock.calls[ 0 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'test-nonce' );
+			expect( svg ).toContain( '<svg' );
+			expect( svg ).not.toContain( 'script' );
+
+			helpers.fetchWpIconSvg( 'core/arrow-right', ( cached ) => {
+				expect( cached ).toBe( svg );
+				expect( global.fetch ).toHaveBeenCalledTimes( 1 );
+				done();
+			} );
+		} );
+	} );
+
+	test( 'fetchWpIconSvg queues concurrent callbacks without extra requests', ( done ) => {
+		global.fetch.mockResolvedValue( {
+			ok: true,
+			json: () => Promise.resolve( { name: 'core/arrow-right', content: svgContent } ),
+		} );
+
+		const results = [];
+		const onResult = ( svg ) => {
+			results.push( svg );
+			if ( 2 === results.length ) {
+				expect( results[ 0 ] ).toContain( '<svg' );
+				expect( results[ 1 ] ).toBe( results[ 0 ] );
+				done();
+			}
+		};
+
+		helpers.fetchWpIconSvg( 'core/arrow-right', onResult );
+		helpers.fetchWpIconSvg( 'core/arrow-right', onResult );
+		expect( global.fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'fetchWpIconSvg returns empty string for invalid names and failed requests without caching failures forever', ( done ) => {
+		helpers.fetchWpIconSvg( 'invalid-name', ( svg ) => {
+			expect( svg ).toBe( '' );
+		} );
+
+		global.fetch.mockResolvedValueOnce( { ok: false } );
+		helpers.fetchWpIconSvg( 'core/missing', ( svg ) => {
+			expect( svg ).toBe( '' );
+			expect( helpers._wpIconSvgs[ 'core/missing' ] ).toBeUndefined();
+
+			helpers.fetchWpIconSvg( 'core/missing', ( cooldownSvg ) => {
+				expect( cooldownSvg ).toBe( '' );
+				expect( global.fetch ).toHaveBeenCalledTimes( 1 );
+
+				const now = Date.now();
+				const nowSpy = jest.spyOn( Date, 'now' ).mockReturnValue( now + 31000 );
+				global.fetch.mockResolvedValueOnce( {
+					ok: true,
+					json: () => Promise.resolve( { name: 'core/missing', content: '<svg viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>' } ),
+				} );
+
+				helpers.fetchWpIconSvg( 'core/missing', ( retriedSvg ) => {
+					nowSpy.mockRestore();
+					expect( global.fetch ).toHaveBeenCalledTimes( 2 );
+					expect( retriedSvg ).toContain( '<svg' );
+					done();
+				} );
+			} );
+		} );
+	} );
+
+	test( 'fetchWpIconSvg extends rest_route for plain permalinks', ( done ) => {
+		global.elementor.config.icons.restUrl = 'https://example.test/index.php?rest_route=%2Fwp%2Fv2%2Ficons';
+		global.fetch.mockResolvedValue( {
+			ok: true,
+			json: () => Promise.resolve( { name: 'core/arrow-right', content: svgContent } ),
+		} );
+
+		helpers.fetchWpIconSvg( 'core/arrow-right', ( svg ) => {
+			const calledUrl = new URL( global.fetch.mock.calls[ 0 ][ 0 ] );
+			expect( calledUrl.searchParams.get( 'rest_route' ) ).toBe( '/wp/v2/icons/core/arrow-right' );
+			expect( svg ).toContain( '<svg' );
+			done();
+		} );
+	} );
+
+	test( 'renderIcon renders cached wp-icon inline SVG for panel and string return types', () => {
+		const svg = helpers.sanitizeInlineSvg( svgContent );
+		helpers._wpIconSvgs[ 'core/arrow-right' ] = svg;
+
+		expect( helpers.renderIcon( null, { library: 'wp-icon', value: 'core/arrow-right' }, {}, 'i', 'panel' ) ).toBe( svg );
+		expect( helpers.renderIcon( null, { library: 'wp-icon', value: 'core/arrow-right' }, {}, 'i', 'value' ) ).toBe( svg );
+		expect( helpers.renderIcon( null, { library: 'wp-icon', value: 'core/arrow-right' }, {}, 'i', 'object' ) ).toEqual( { rendered: true, value: svg } );
+	} );
+
+	test( 'renderIcon fetches uncached wp-icon and returns empty until cached', () => {
+		const view = { render: jest.fn() };
+		global.fetch.mockResolvedValue( {
+			ok: true,
+			json: () => Promise.resolve( { name: 'core/arrow-right', content: svgContent } ),
+		} );
+
+		const initial = helpers.renderIcon( view, { library: 'wp-icon', value: 'core/arrow-right' }, {}, 'i', 'object' );
+		expect( initial ).toEqual( { rendered: false } );
+		expect( global.fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+} );

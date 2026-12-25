@@ -23,6 +23,18 @@ class IconsManager extends Component {
 
 	cache = {};
 
+	componentDidMount = () => {
+		this.props.icons.forEach( ( tab ) => {
+			if ( tab.wpIconCollection ) {
+				elementor.iconManager.library.initIconType( { ... tab }, ( library ) => {
+					this.cache[ library.name ] = library;
+					delete this.cache.all;
+					this.updateLoaded( library.name );
+				} );
+			}
+		} );
+	};
+
 	loadAllTabs = () => {
 		const { loaded } = this.state;
 		const { icons } = this.props;
@@ -90,7 +102,7 @@ class IconsManager extends Component {
 	}
 
 	isNativeTab( tab ) {
-		return ( 'all' === tab.name || 'recommended' === tab.name || 'fa-' === tab.name.substr( 0, 3 ) ) && tab.native;
+		return ( 'all' === tab.name || 'recommended' === tab.name || 'fa-' === tab.name.substr( 0, 3 ) || Boolean( tab.wpIconCollection ) ) && tab.native;
 	}
 
 	getIconTabsLinks = ( native = true ) => {
@@ -142,8 +154,17 @@ class IconsManager extends Component {
 			return this.getAllIcons();
 		}
 
+		const librarySettings = this.props.icons.filter( ( library ) => activeTab === library.name );
+
+		if ( librarySettings[ 0 ] && librarySettings[ 0 ].wpIconCollection ) {
+			if ( librarySettings[ 0 ].icons ) {
+				return librarySettings[ 0 ].icons;
+			}
+
+			return this.cache[ activeTab ] ? this.cache[ activeTab ].icons : {};
+		}
+
 		if ( ! this.state.loaded[ activeTab ] ) {
-			const librarySettings = this.props.icons.filter( ( library ) => activeTab === library.name );
 			return elementor.iconManager.library.initIconType( { ... librarySettings[ 0 ] }, ( library ) => {
 				this.cache[ library.name ] = library;
 				this.updateLoaded( library.name );
