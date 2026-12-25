@@ -1,6 +1,7 @@
 import { EDITOR_ACTION_TIMEOUT_MS } from './constants';
 
 const ELEMENTS_ROUTE = 'panel/elements';
+const PREVIEW_SELECTOR = '#elementor-preview';
 const ELEMENTS_CATEGORIES_ROUTE = 'panel/elements/categories';
 const ATOMIC_PANEL_ROUTE = 'panel/v2';
 const ATOMIC_SELECTION = 'atomic';
@@ -130,6 +131,50 @@ export const runStepAction = async ( action ) => {
 	try {
 		await run();
 	} catch ( error ) {}
+};
+
+/**
+ * Generated tours may only click editor chrome: an element of this document that is not part of the preview.
+ *
+ * @param {*} element
+ * @return {boolean}
+ */
+export const isEditorChromeElement = ( element ) => {
+	return element instanceof Element && document.contains( element ) && ! element.closest( PREVIEW_SELECTOR );
+};
+
+const waitForFrames = ( count ) => new Promise( ( resolve ) => {
+	const tick = ( left ) => ( left <= 0 ? resolve() : window.requestAnimationFrame( () => tick( left - 1 ) ) );
+
+	tick( count );
+} );
+
+/**
+ * Click a step target on behalf of the user, then wait for the UI it opens.
+ *
+ * @param {Element|null}  element
+ * @param {Function|null} isSettled Predicate that turns true once the next target is on screen; without one,
+ *                                  two frames are enough for a tab switch or a panel route change to render.
+ * @return {Promise<boolean>} Whether the click happened.
+ */
+export const clickStepTarget = async ( element, isSettled = null ) => {
+	if ( ! isEditorChromeElement( element ) ) {
+		return false;
+	}
+
+	try {
+		element.click();
+	} catch ( error ) {
+		return false;
+	}
+
+	if ( isSettled ) {
+		await waitFor( isSettled );
+	} else {
+		await waitForFrames( 2 );
+	}
+
+	return true;
 };
 
 export const captureEditorPanelState = () => {

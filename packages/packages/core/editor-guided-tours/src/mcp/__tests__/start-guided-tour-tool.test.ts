@@ -1,0 +1,193 @@
+import type * as EditorMcp from '@elementor/editor-mcp';
+
+import { GUIDED_TOURS_MCP_NAMESPACE } from '../index';
+import { initScreenLabelsTool, type ScreenLabelsResult } from '../screen-labels-tool';
+import { initStartGuidedTourTool, type StartGuidedTourResult } from '../start-guided-tour-tool';
+
+const { getMCPByDomain } = jest.requireActual< typeof EditorMcp >( '@elementor/editor-mcp' );
+
+type Handler = ( args: Record< string, unknown > ) => unknown;
+
+const captureHandler = ( init: ( reg: EditorMcp.MCPRegistryEntry ) => void ): Handler => {
+	let handler: Handler | null = null;
+	const reg = {
+		addTool: jest.fn( ( opts: { handler: Handler } ) => {
+			handler = opts.handler;
+		} ),
+		resource: jest.fn(),
+		setMCPDescription: jest.fn(),
+		sendResourceUpdated: jest.fn(),
+		waitForReady: jest.fn(),
+	};
+
+	init( reg as unknown as EditorMcp.MCPRegistryEntry );
+
+	return ( args ) => {
+		if ( ! handler ) {
+			throw new Error( 'addTool was not called' );
+		}
+
+		return handler( args );
+	};
+};
+
+const EDITOR_HTML = `
+<div id="elementor-editor-wrapper-v2">
+	<header class="MuiAppBar-root"><button>Publish</button></header>
+</div>
+<aside id="elementor-panel">
+	<button>Loop</button>
+	<label>Items per page</label>
+</aside>
+<main id="elementor-preview"><button>Canvas</button></main>
+`;
+
+describe( 'guided tours MCP', () => {
+	let startGeneratedTour: jest.Mock;
+
+	beforeEach( () => {
+		document.body.innerHTML = EDITOR_HTML;
+		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockReturnValue( {
+			width: 10,
+			height: 10,
+			top: 0,
+			left: 0,
+			right: 10,
+			bottom: 10,
+			x: 0,
+			y: 0,
+			toJSON: () => ( {} ),
+		} );
+		startGeneratedTour = jest.fn().mockReturnValue( true );
+		window.elementorGuidedTours = { startGeneratedTour };
+	} );
+
+	afterEach( () => {
+		jest.restoreAllMocks();
+		delete window.elementorGuidedTours;
+	} );
+
+	it( 'has a namespace the MCP registry accepts', () => {
+		expect( () => getMCPByDomain( GUIDED_TOURS_MCP_NAMESPACE ) ).not.toThrow();
+	} );
+
+	describe( 'screen-labels', () => {
+		it( 'returns the visible chrome grouped by region without elements', () => {
+			// Act.
+			const result = captureHandler( initScreenLabelsTool )( {} ) as ScreenLabelsResult;
+
+			// Assert.
+			expect( result.success ).toBe( true );
+			expect( result.count ).toBe( 3 );
+			expect( result.regions.map( ( group ) => group.region ) ).toEqual( [ 'app-bar', 'panel' ] );
+			expect( result.regions[ 1 ].items ).toEqual( [
+				{ handle: 'panel:Loop#0', region: 'panel', label: 'Loop', kind: 'button' },
+				{ handle: 'panel:Items per page#0', region: 'panel', label: 'Items per page', kind: 'control' },
+			] );
+			expect( JSON.stringify( result ) ).not.toContain( 'Canvas' );
+		} );
+
+		it( 'limits the scan to the requested regions', () => {
+			// Act.
+			const result = captureHandler( initScreenLabelsTool )( { regions: [ 'panel' ] } ) as ScreenLabelsResult;
+
+			// Assert.
+			expect( result.regions.map( ( group ) => group.region ) ).toEqual( [ 'panel' ] );
+			expect( result.count ).toBe( 2 );
+		} );
+	} );
+
+	describe( 'start-guided-tour', () => {
+		const start = ( args: Record< string, unknown > ) =>
+			captureHandler( initStartGuidedTourTool )( args ) as StartGuidedTourResult;
+
+		const steps = [
+			{ target: 'panel:Loop#0', title: 'Insert', text: 'Adds a loop.', clickBeforeNext: true },
+			{ target: 'Source', title: 'Source', text: 'Appears after the insert.' },
+			{ target: 'Items per page', title: 'Count', text: 'How many.' },
+		];
+
+		it( 'hands resolvable steps to the runner and resolves targets at run time', () => {
+			// Act.
+			const result = start( { title: 'Loop', intro: 'Hi', steps } );
+
+			// Assert.
+			expect( result ).toMatchObject( { success: true, started: true, stepCount: 3, skipped: [], errors: [] } );
+			expect( result.deferred ).toEqual( [ { index: 1, target: 'Source' } ] );
+
+			const tour = startGeneratedTour.mock.calls[ 0 ][ 0 ];
+			expect( tour ).toMatchObject( { title: 'Loop', intro: 'Hi' } );
+			expect( tour.steps.map( ( step: { clickBeforeNext: boolean } ) => step.clickBeforeNext ) ).toEqual( [
+				true,
+				false,
+				false,
+			] );
+			expect( tour.steps[ 0 ].resolveTarget() ).toBe( document.querySelector( '#elementor-panel button' ) );
+			expect( tour.steps[ 1 ].resolveTarget() ).toBeNull();
+
+			// Arrange: the click revealed the control.
+			document.getElementById( 'elementor-panel' )?.insertAdjacentHTML( 'beforeend', '<label>Source</label>' );
+
+			// Assert.
+			expect( tour.steps[ 1 ].resolveTarget()?.textContent ).toBe( 'Source' );
+		} );
+
+		it( 'skips steps that cannot be on screen and says so instead of failing', () => {
+			// Act.
+			const result = start( {
+				steps: [
+					{ target: 'Not here', title: 'Ghost', text: 'Nothing matches.' },
+					{ target: 'Publish', title: 'Publish', text: 'Saves.' },
+				],
+			} );
+
+			// Assert.
+			expect( result.success ).toBe( true );
+			expect( result.stepCount ).toBe( 1 );
+			expect( result.skipped ).toEqual( [ expect.objectContaining( { index: 0, target: 'Not here' } ) ] );
+			expect( result.message ).toContain( 'skipped' );
+		} );
+
+		it( 'does not start when nothing resolves', () => {
+			// Act.
+			const result = start( { steps: [ { target: 'Not here', title: 'Ghost', text: 'Nothing.' } ] } );
+
+			// Assert.
+			expect( result ).toMatchObject( { success: false, started: false, stepCount: 0 } );
+			expect( startGeneratedTour ).not.toHaveBeenCalled();
+		} );
+
+		it( 'reports validation errors without touching the runner', () => {
+			// Act.
+			const result = start( { steps: [ { target: 'Publish', title: '', text: 'x' } ] } );
+
+			// Assert.
+			expect( result.success ).toBe( false );
+			expect( result.errors ).toEqual( [ 'Step 1: title is required.' ] );
+			expect( startGeneratedTour ).not.toHaveBeenCalled();
+		} );
+
+		it( 'strips HTML before handing text to the runner', () => {
+			// Act.
+			start( { steps: [ { target: 'Publish', title: '<b>Publish</b>', text: 'Click <img onerror=x> here' } ] } );
+
+			// Assert.
+			expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 0 ] ).toMatchObject( {
+				title: 'Publish',
+				description: 'Click here',
+			} );
+		} );
+
+		it( 'fails cleanly when the runner is not loaded', () => {
+			// Arrange.
+			delete window.elementorGuidedTours;
+
+			// Act.
+			const result = start( { steps } );
+
+			// Assert.
+			expect( result ).toMatchObject( { success: false, started: false } );
+			expect( result.message ).toContain( 'runner' );
+		} );
+	} );
+} );

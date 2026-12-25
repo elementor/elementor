@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Module extends BaseModule {
 	const AJAX_ACTION = 'elementor_guided_tours_update_progress';
 	const RESTART_AJAX_ACTION = 'elementor_guided_tours_restart';
+	const SAVE_AJAX_ACTION = 'elementor_guided_tours_save';
+	const DELETE_AJAX_ACTION = 'elementor_guided_tours_delete';
 	const NONCE_ACTION = 'elementor-guided-tours-progress';
 	const EDITOR_SCREEN_ID = 'elementor-editor';
 
@@ -19,24 +21,45 @@ class Module extends BaseModule {
 	private const DRIVER_SCRIPT_HANDLE = 'elementor-guided-tours-driver';
 	private const SCRIPT_HANDLE = 'elementor-guided-tours';
 	private const THEME_TOKENS_HANDLE = 'e-theme-ui-light';
+	private const EDITOR_PACKAGES = [ 'editor-guided-tours' ];
 
 	private Progress_Manager $progress_manager;
 	private Tours_Repository $tours_repository;
+	private Saved_Tours $saved_tours;
 
 	public function __construct(
 		?Tours_Repository $tours_repository = null,
-		?Progress_Manager $progress_manager = null
+		?Progress_Manager $progress_manager = null,
+		?Saved_Tours $saved_tours = null
 	) {
 		parent::__construct();
 
 		$this->tours_repository = $tours_repository ?? new Tours_Repository();
 		$this->progress_manager = $progress_manager ?? new Progress_Manager();
+		$this->saved_tours = $saved_tours ?? new Saved_Tours();
 
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_assets' ] );
 		add_action( 'elementor/editor/after_enqueue_scripts', [ $this, 'enqueue_editor_assets' ] );
 		add_action( 'wp_ajax_' . self::AJAX_ACTION, [ $this, 'update_progress' ] );
 		add_action( 'wp_ajax_' . self::RESTART_AJAX_ACTION, [ $this, 'restart_tour' ] );
+		add_action( 'wp_ajax_' . self::SAVE_AJAX_ACTION, [ $this, 'save_tour' ] );
+		add_action( 'wp_ajax_' . self::DELETE_AJAX_ACTION, [ $this, 'delete_tour' ] );
 		add_filter( 'elementor/editor-one/secondary-bar/guided_tours', [ $this, 'get_secondary_bar_tours' ] );
+		add_filter( 'elementor/editor/v2/packages', [ $this, 'add_editor_packages' ] );
+	}
+
+	/**
+	 * The editor package exposes the generated-tour MCP tools (screen labels, start a tour) to Angie.
+	 *
+	 * @param array $packages
+	 * @return array
+	 */
+	public function add_editor_packages( $packages ): array {
+		if ( ! $this->can_current_user_view_tours() ) {
+			return (array) $packages;
+		}
+
+		return array_merge( (array) $packages, self::EDITOR_PACKAGES );
 	}
 
 	public function get_name(): string {
@@ -109,7 +132,8 @@ class Module extends BaseModule {
 			}
 		}
 
-		if ( empty( $tour ) && empty( $menu_tours ) ) {
+		// The editor always loads the runner: generated tours are started from the MCP tools, not from the index.
+		if ( empty( $tour ) && empty( $menu_tours ) && $is_admin ) {
 			return;
 		}
 
@@ -150,6 +174,8 @@ class Module extends BaseModule {
 				'next' => esc_html__( 'Next', 'elementor' ),
 				'previous' => esc_html__( 'Previous', 'elementor' ),
 				'close' => esc_html__( 'Close', 'elementor' ),
+				'saveTour' => esc_html__( 'Save tour', 'elementor' ),
+				'tourSaved' => esc_html__( 'Saved', 'elementor' ),
 				/* translators: 1: Current step number, 2: Total steps in the tour. */
 				'progress' => esc_html__( '%1$s of %2$s', 'elementor' ),
 			],
@@ -159,10 +185,13 @@ class Module extends BaseModule {
 			'resumeStepId' => $resume_step['id'] ?? '',
 			'shouldInvite' => $should_invite,
 			'menuTours' => $menu_tours,
+			'savedTours' => $is_admin ? [] : $this->saved_tours->all(),
 			'ajax' => [
 				'url' => admin_url( 'admin-ajax.php' ),
 				'action' => self::AJAX_ACTION,
 				'restartAction' => self::RESTART_AJAX_ACTION,
+				'saveAction' => self::SAVE_AJAX_ACTION,
+				'deleteAction' => self::DELETE_AJAX_ACTION,
 				'nonce' => wp_create_nonce( self::NONCE_ACTION ),
 			],
 		] );
@@ -233,6 +262,45 @@ class Module extends BaseModule {
 		wp_send_json_success( [
 			'url' => admin_url( $first_step['url'] ?? '' ),
 		] );
+	}
+
+	public function save_tour(): void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+
+		if ( ! $this->can_current_user_view_tours() ) {
+			wp_send_json_error( null, \WP_Http::FORBIDDEN );
+		}
+
+		$raw = wp_unslash( $_POST['tour'] ?? '' );
+		$tour = is_string( $raw ) ? json_decode( $raw, true ) : null;
+
+		if ( ! is_array( $tour ) ) {
+			wp_send_json_error( null, \WP_Http::BAD_REQUEST );
+		}
+
+		$saved = $this->saved_tours->save( $tour );
+
+		if ( empty( $saved ) ) {
+			wp_send_json_error( null, \WP_Http::BAD_REQUEST );
+		}
+
+		wp_send_json_success( [ 'tour' => $saved ] );
+	}
+
+	public function delete_tour(): void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+
+		if ( ! $this->can_current_user_view_tours() ) {
+			wp_send_json_error( null, \WP_Http::FORBIDDEN );
+		}
+
+		$tour_id = sanitize_key( wp_unslash( $_POST['tourId'] ?? '' ) );
+
+		if ( ! $tour_id || ! $this->saved_tours->delete( $tour_id ) ) {
+			wp_send_json_error( null, \WP_Http::NOT_FOUND );
+		}
+
+		wp_send_json_success();
 	}
 
 	private function get_resume_step( array $steps, array $progress, string $screen_id, string $context ): array {

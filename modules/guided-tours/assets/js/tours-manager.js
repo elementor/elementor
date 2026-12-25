@@ -1,7 +1,16 @@
 import { expandAdminSidebar, restoreAdminSidebar } from './admin-sidebar';
 import { showCompletionModal } from './completion-modal';
-import { ELEMENT_WAIT_TIMEOUT, POPOVER_CLASS, POPOVER_OFFSET, STAGE_PADDING, START_TOUR_EVENT } from './constants';
-import { captureEditorPanelState, restoreEditorPanelState, runStepAction } from './editor-step-actions';
+import {
+	ELEMENT_WAIT_TIMEOUT,
+	GENERATED_TOUR_VERSION,
+	POPOVER_CLASS,
+	POPOVER_OFFSET,
+	SAVE_BUTTON_CLASS,
+	SAVED_TOURS_CHANGED_EVENT,
+	STAGE_PADDING,
+	START_TOUR_EVENT,
+} from './constants';
+import { captureEditorPanelState, clickStepTarget, restoreEditorPanelState, runStepAction } from './editor-step-actions';
 import { showInvitation } from './invitation';
 import { formatProgressText, getPopoverSide, isValidSelector } from './popover-utils';
 import { hasStepTarget, removeUnionTargets, resolveStepTarget } from './step-target';
@@ -25,6 +34,8 @@ export class GuidedTours {
 		this.isNavigating = false;
 		this.isRestarting = false;
 		this.pendingAction = null;
+		this.savedTours = Array.isArray( config?.savedTours ) ? [ ...config.savedTours ] : [];
+		this.lastGeneratedSpec = null;
 	}
 
 	init() {
@@ -123,6 +134,7 @@ export class GuidedTours {
 	 */
 	restartTour( tourId ) {
 		if ( ! this.tours.has( tourId ) ) {
+			this.startSavedTour( tourId );
 			return;
 		}
 
@@ -130,6 +142,184 @@ export class GuidedTours {
 		clearTourOrigin();
 		this.requestRestart( tourId );
 		this.startTour( tourId, 0 );
+	}
+
+	/**
+	 * Run a tour assembled at run time (e.g. by Angie) instead of one from the assets index.
+	 * It is never stored: no progress requests, no panel restore, no completion modal.
+	 *
+	 * @param {Object}          tour
+	 * @param {string}          tour.id
+	 * @param {string}          [tour.intro] Plain text shown in a centered popover before the first target.
+	 * @param {string}          [tour.title] Title of the intro popover.
+	 * @param {GeneratedStep[]} tour.steps   Steps with a `resolveTarget` function instead of a selector.
+	 * @param {Object}          [tour.spec]  Serializable form of the tour (label targets); needed to save it.
+	 * @return {boolean} Whether the tour started.
+	 */
+	startGeneratedTour( tour ) {
+		if ( ! this.driverFactory || ! this.isEditor() || ! tour?.id || ! Array.isArray( tour.steps ) ) {
+			return false;
+		}
+
+		this.lastGeneratedSpec = tour.spec ? { ...tour.spec, id: tour.id } : null;
+
+		const steps = tour.steps.filter( ( step ) => 'function' === typeof step.resolveTarget );
+
+		if ( tour.intro ) {
+			steps.unshift( {
+				id: `${ tour.id }-intro`,
+				centered: true,
+				title: tour.title ?? '',
+				description: tour.intro,
+			} );
+		}
+
+		if ( ! steps.length ) {
+			return false;
+		}
+
+		this.closeForRestart();
+		clearTourOrigin();
+		this.registerTour( { id: tour.id, version: GENERATED_TOUR_VERSION, transient: true, steps } );
+
+		return this.startTour( tour.id, 0 );
+	}
+
+	isTransientTour( tour = this.activeTour ) {
+		return Boolean( tour?.transient );
+	}
+
+	/**
+	 * Tours the current user kept, newest first: `{ id, title, intro, steps }` with label targets.
+	 *
+	 * @return {Object[]}
+	 */
+	getSavedTours() {
+		return this.savedTours.map( ( tour ) => ( { ...tour } ) );
+	}
+
+	/**
+	 * The serializable form of the tour that was generated last, or null.
+	 *
+	 * @return {Object|null}
+	 */
+	getLastGeneratedTour() {
+		return this.lastGeneratedSpec ? { ...this.lastGeneratedSpec } : null;
+	}
+
+	isSavedTour( tourId ) {
+		return this.savedTours.some( ( tour ) => tour.id === tourId );
+	}
+
+	/**
+	 * Persist the last generated tour for this user. Resolves with the stored tour, or null.
+	 *
+	 * @param {string} [title] Overrides the generated title.
+	 * @return {Promise<Object|null>}
+	 */
+	saveGeneratedTour( title = '' ) {
+		const spec = this.lastGeneratedSpec;
+
+		if ( ! spec || ! this.config?.ajax?.saveAction ) {
+			return Promise.resolve( null );
+		}
+
+		const body = new URLSearchParams( {
+			action: this.config.ajax.saveAction,
+			nonce: this.config.ajax.nonce,
+			tour: JSON.stringify( { ...spec, title: title || spec.title } ),
+		} );
+
+		return this.requestJson( body ).then( ( response ) => {
+			const saved = response?.success ? response.data?.tour : null;
+
+			if ( ! saved?.id ) {
+				return null;
+			}
+
+			this.savedTours = [ saved, ...this.savedTours.filter( ( tour ) => tour.id !== saved.id ) ];
+			this.emitSavedToursChanged();
+
+			return saved;
+		} );
+	}
+
+	/**
+	 * @param {string} tourId
+	 * @return {Promise<boolean>}
+	 */
+	deleteSavedTour( tourId ) {
+		if ( ! this.isSavedTour( tourId ) || ! this.config?.ajax?.deleteAction ) {
+			return Promise.resolve( false );
+		}
+
+		const body = new URLSearchParams( {
+			action: this.config.ajax.deleteAction,
+			nonce: this.config.ajax.nonce,
+			tourId,
+		} );
+
+		return this.requestJson( body ).then( ( response ) => {
+			if ( ! response?.success ) {
+				return false;
+			}
+
+			this.savedTours = this.savedTours.filter( ( tour ) => tour.id !== tourId );
+			this.emitSavedToursChanged();
+
+			return true;
+		} );
+	}
+
+	/**
+	 * Replay a saved tour: its label targets are resolved by the editor package at run time.
+	 *
+	 * @param {string} tourId
+	 * @return {boolean}
+	 */
+	startSavedTour( tourId ) {
+		const saved = this.savedTours.find( ( tour ) => tour.id === tourId );
+		const resolveTarget = window.elementorV2?.editorGuidedTours?.resolveTarget;
+
+		if ( ! saved || 'function' !== typeof resolveTarget ) {
+			return false;
+		}
+
+		return this.startGeneratedTour( {
+			id: saved.id,
+			title: saved.title,
+			intro: saved.intro,
+			spec: saved,
+			steps: ( saved.steps ?? [] ).map( ( step, index ) => ( {
+				id: `${ saved.id }-step-${ index }`,
+				title: step.title,
+				description: step.text,
+				side: step.side,
+				clickBeforeNext: Boolean( step.clickBeforeNext ),
+				resolveTarget: () => {
+					try {
+						return resolveTarget( step.target )?.element ?? null;
+					} catch ( error ) {
+						return null;
+					}
+				},
+			} ) ),
+		} );
+	}
+
+	emitSavedToursChanged() {
+		window.dispatchEvent( new CustomEvent( SAVED_TOURS_CHANGED_EVENT, { detail: { tours: this.getSavedTours() } } ) );
+	}
+
+	requestJson( body ) {
+		return this.request( this.config.ajax.url, {
+			body,
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/x-www-form-urlencoded',
+			},
+			method: 'POST',
+		} ).then( ( response ) => response?.json?.() ?? null ).catch( () => null );
 	}
 
 	closeForRestart() {
@@ -164,17 +354,17 @@ export class GuidedTours {
 		const registeredTour = this.tours.get( tourId );
 
 		if ( ! registeredTour ) {
-			return;
+			return false;
 		}
 
 		const tourSteps = stepsOnScreen ?? registeredTour.tour.steps;
 		this.activeTour = registeredTour.tour;
 		const steps = tourSteps
-			.filter( ( step ) => isValidSelector( step.selector ) && this.canDriveStep( step ) )
+			.filter( ( step ) => this.hasDrivableTarget( step ) && this.canDriveStep( step ) )
 			.map( ( step ) => this.toDriverStep( step ) );
 
 		if ( ! steps.length ) {
-			return;
+			return false;
 		}
 
 		const startStepIndex = Math.max( 0, steps.findIndex( ( step ) => {
@@ -213,10 +403,20 @@ export class GuidedTours {
 
 		if ( this.isEditor() ) {
 			this.driveEditorTour( startStepIndex );
-			return;
+			return true;
 		}
 
 		this.driver.drive( startStepIndex );
+
+		return true;
+	}
+
+	/**
+	 * @param {TourStep|GeneratedStep} step
+	 * @return {boolean}
+	 */
+	hasDrivableTarget( step ) {
+		return Boolean( step.centered ) || 'function' === typeof step.resolveTarget || isValidSelector( step.selector );
 	}
 
 	isStepTargetAvailable( step ) {
@@ -234,6 +434,11 @@ export class GuidedTours {
 			return this.isStepTargetAvailable( step );
 		}
 
+		// Generated steps are resolved when reached: a target can appear only after an earlier step's click.
+		if ( this.isTransientTour() ) {
+			return true;
+		}
+
 		return Boolean( step.action ) || hasStepTarget( step.selector );
 	}
 
@@ -241,7 +446,7 @@ export class GuidedTours {
 		const driver = this.driver;
 		const startStep = this.getTourStepById( this.driverSteps[ startStepIndex ]?.data?.id );
 
-		this.panelSnapshot = captureEditorPanelState();
+		this.panelSnapshot = this.isTransientTour() ? null : captureEditorPanelState();
 		this.runEditorAction( startStep?.action, () => {
 			if ( this.driver === driver ) {
 				driver.drive( startStepIndex );
@@ -279,6 +484,11 @@ export class GuidedTours {
 			return;
 		}
 
+		if ( this.isTransientTour() ) {
+			this.moveGeneratedTour( stepId, direction );
+			return;
+		}
+
 		const driver = this.driver;
 		const targetStep = this.findEditorTargetStep( stepId, direction );
 
@@ -297,6 +507,93 @@ export class GuidedTours {
 				driver.movePrevious();
 			}
 		} );
+	}
+
+	/**
+	 * Generated tours have no whitelisted actions: a step flagged `clickBeforeNext` clicks its own target when the
+	 * user advances, and the move waits for the next step's target to show up (bounded by the action timeout).
+	 *
+	 * @param {string} stepId
+	 * @param {1|-1}   direction
+	 */
+	moveGeneratedTour( stepId, direction ) {
+		const driver = this.driver;
+		const currentStep = this.getTourStepById( stepId );
+		const nextStep = this.getNeighborStep( stepId, direction );
+		const shouldClick = direction > 0 && Boolean( currentStep?.clickBeforeNext ) && 'function' === typeof currentStep.resolveTarget;
+		const isNextVisible = 'function' === typeof nextStep?.resolveTarget
+			? () => Boolean( nextStep.resolveTarget() )
+			: null;
+		const action = shouldClick
+			? clickStepTarget( currentStep.resolveTarget(), isNextVisible )
+			: Promise.resolve();
+
+		const pendingAction = action.catch( () => {} ).then( () => {
+			if ( this.pendingAction === pendingAction ) {
+				this.pendingAction = null;
+			}
+
+			if ( this.driver !== driver || false === driver?.isActive?.() ) {
+				return;
+			}
+
+			this.moveToNearestGeneratedStep( driver, stepId, direction );
+		} );
+
+		this.pendingAction = pendingAction;
+	}
+
+	/**
+	 * Jump over generated steps whose target is still missing instead of letting Driver wait for each of them.
+	 *
+	 * @param {Object} driver
+	 * @param {string} stepId
+	 * @param {1|-1}   direction
+	 */
+	moveToNearestGeneratedStep( driver, stepId, direction ) {
+		const steps = this.driverSteps ?? [];
+		const index = steps.findIndex( ( step ) => step.data.id === stepId );
+
+		for ( let i = index + direction; i >= 0 && i < steps.length; i += direction ) {
+			const tourStep = this.getTourStepById( steps[ i ].data.id );
+			const isAvailable = Boolean( tourStep?.centered ) || Boolean( this.toDriverElement( tourStep )() );
+
+			if ( ! isAvailable ) {
+				continue;
+			}
+
+			if ( i === index + direction || 'function' !== typeof driver.moveTo ) {
+				if ( direction > 0 ) {
+					driver.moveNext();
+				} else {
+					driver.movePrevious();
+				}
+			} else {
+				driver.moveTo( i );
+			}
+
+			return;
+		}
+
+		if ( direction > 0 ) {
+			driver.destroy();
+		}
+	}
+
+	/**
+	 * @param {string} stepId
+	 * @param {1|-1}   direction
+	 * @return {TourStep|GeneratedStep|null}
+	 */
+	getNeighborStep( stepId, direction ) {
+		const steps = this.driverSteps ?? [];
+		const index = steps.findIndex( ( step ) => step.data.id === stepId );
+
+		if ( -1 === index ) {
+			return null;
+		}
+
+		return this.getTourStepById( steps[ index + direction ]?.data?.id );
 	}
 
 	/**
@@ -419,7 +716,8 @@ export class GuidedTours {
 
 		return {
 			data: { id: step.id },
-			element: () => resolveStepTarget( step.selector ),
+			// Driver centers the popover when a step has no element at all.
+			...( ! step.centered && { element: this.toDriverElement( step ) } ),
 			popover: {
 				...( canNavigateBack && { disableButtons: [] } ),
 				description: step.description,
@@ -427,6 +725,20 @@ export class GuidedTours {
 				title: step.title,
 			},
 		};
+	}
+
+	toDriverElement( step ) {
+		if ( 'function' === typeof step.resolveTarget ) {
+			return () => {
+				try {
+					return step.resolveTarget() ?? null;
+				} catch ( error ) {
+					return null;
+				}
+			};
+		}
+
+		return () => resolveStepTarget( step.selector );
 	}
 
 	shouldNavigateOnAdvance( tourStep, stepId, tour = this.activeTour ) {
@@ -601,6 +913,42 @@ export class GuidedTours {
 		if ( ! this.isLastStep( stepId ) && popover.nextButton ) {
 			popover.nextButton.textContent = this.config.i18n?.next ?? 'Next';
 		}
+
+		this.syncSaveButton( popover );
+	}
+
+	/**
+	 * Generated tours get a "Save tour" button in the popover footer so the user can keep them.
+	 *
+	 * @param {Object} popover
+	 */
+	syncSaveButton( popover ) {
+		const footer = popover.footer;
+
+		if ( ! footer || ! this.isTransientTour() || ! this.lastGeneratedSpec || ! this.config?.ajax?.saveAction ) {
+			return;
+		}
+
+		let button = footer.querySelector( `.${ SAVE_BUTTON_CLASS }` );
+
+		if ( ! button ) {
+			button = document.createElement( 'button' );
+			button.type = 'button';
+			button.className = SAVE_BUTTON_CLASS;
+			button.addEventListener( 'click', ( event ) => {
+				event.stopPropagation();
+				button.disabled = true;
+				this.saveGeneratedTour().then( ( saved ) => {
+					button.disabled = Boolean( saved );
+					button.textContent = saved ? this.config.i18n?.tourSaved ?? 'Saved' : this.config.i18n?.saveTour ?? 'Save tour';
+				} );
+			} );
+			footer.insertBefore( button, footer.firstChild );
+		}
+
+		const isSaved = this.isSavedTour( this.lastGeneratedSpec.id );
+		button.disabled = isSaved;
+		button.textContent = isSaved ? this.config.i18n?.tourSaved ?? 'Saved' : this.config.i18n?.saveTour ?? 'Save tour';
 	}
 
 	resolveAdminUrl( path ) {
@@ -667,6 +1015,11 @@ export class GuidedTours {
 	}
 
 	saveProgress( status, stepId, callback = null ) {
+		if ( this.isTransientTour() ) {
+			callback?.();
+			return;
+		}
+
 		const body = this.createProgressBody( status, stepId );
 
 		this.postAjax( body, callback );

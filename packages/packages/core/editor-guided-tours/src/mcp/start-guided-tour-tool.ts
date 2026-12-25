@@ -1,0 +1,185 @@
+import { type MCPRegistryEntry } from '@elementor/editor-mcp';
+import { z } from '@elementor/schema';
+
+import { MAX_STEPS, MIN_STEPS, type NormalizedStep, normalizeTourRequest, SIDES } from '../normalize-tour';
+import { resolveTarget } from '../resolve-target';
+import { collectScreenLabels } from '../screen-labels';
+import { type GeneratedTourStep, getGuidedToursRunner } from '../types';
+
+export const START_GUIDED_TOUR_TOOL_NAME = 'start-guided-tour';
+
+type SkippedStep = { index: number; target: string; reason: string };
+
+export type StartGuidedTourResult = {
+	success: boolean;
+	started: boolean;
+	stepCount: number;
+	skipped: SkippedStep[];
+	deferred: Array< { index: number; target: string } >;
+	errors: string[];
+	message: string;
+};
+
+type PlannedStep = NormalizedStep & { index: number; resolvedNow: boolean };
+
+/**
+ * Keep every step whose target is on screen, plus steps that follow a `clickBeforeNext` step, since the click
+ * can reveal their target. Anything else can never be shown and is skipped with a note.
+ * @param steps
+ */
+export const planSteps = ( steps: PlannedStep[] ): { kept: PlannedStep[]; skipped: SkippedStep[] } => {
+	const kept: PlannedStep[] = [];
+	const skipped: SkippedStep[] = [];
+	let afterClick = false;
+
+	for ( const step of steps ) {
+		if ( step.resolvedNow || afterClick ) {
+			kept.push( step );
+			afterClick = afterClick || step.clickBeforeNext;
+			continue;
+		}
+
+		skipped.push( {
+			index: step.index,
+			target: step.target,
+			reason: 'No visible element matches this target and no earlier step clicks something that could reveal it.',
+		} );
+	}
+
+	return { kept, skipped };
+};
+
+const toGeneratedStep = ( step: PlannedStep, tourId: string ): GeneratedTourStep => ( {
+	id: `${ tourId }-step-${ step.index }`,
+	title: step.title,
+	description: step.text,
+	side: step.side,
+	clickBeforeNext: step.clickBeforeNext,
+	resolveTarget: () => resolveTarget( step.target )?.element ?? null,
+} );
+
+export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
+	reg.addTool( {
+		name: START_GUIDED_TOUR_TOOL_NAME,
+		description:
+			'Start a guided tour in the live editor: driver.js highlights one editor element per step with your title and text, and the user clicks Next through it. ' +
+			`Call screen-labels first and use its handles (or exact labels) as targets. ${ MIN_STEPS }–${ MAX_STEPS } steps, plain text only. ` +
+			'A step with clickBeforeNext clicks its target when the user advances (opens a panel, inserts an element, switches a tab). ' +
+			'Steps whose target cannot be found are skipped and reported, never fatal.',
+		schema: {
+			title: z.string().optional().describe( 'Short tour name, shown on the intro popover.' ),
+			intro: z.string().optional().describe( 'One or two sentences shown centered before the first step.' ),
+			steps: z
+				.array(
+					z.object( {
+						target: z
+							.string()
+							.describe( 'A handle from screen-labels (region:Label#index) or a visible label.' ),
+						title: z.string().describe( 'Popover title, 2–5 words.' ),
+						text: z.string().describe( 'Popover body, 1–2 plain-text sentences.' ),
+						side: z.enum( SIDES ).optional().describe( 'Popover placement relative to the target.' ),
+						clickBeforeNext: z
+							.boolean()
+							.optional()
+							.describe(
+								'Click the target when the user presses Next. Editor chrome only; ignored on the last step.'
+							),
+					} )
+				)
+				.min( MIN_STEPS )
+				.max( MAX_STEPS ),
+		},
+		outputSchema: {
+			success: z.boolean(),
+			started: z.boolean(),
+			stepCount: z.number().describe( 'Steps handed to the tour runner.' ),
+			skipped: z.array( z.object( { index: z.number(), target: z.string(), reason: z.string() } ) ),
+			deferred: z
+				.array( z.object( { index: z.number(), target: z.string() } ) )
+				.describe(
+					'Steps not on screen yet; they show only if an earlier click reveals them, otherwise the runner skips them.'
+				),
+			errors: z.array( z.string() ),
+			message: z.string(),
+		},
+		handler: ( input ): StartGuidedTourResult => {
+			const runner = getGuidedToursRunner();
+			const normalized = normalizeTourRequest( input );
+			const fail = ( message: string, errors: string[] = [] ): StartGuidedTourResult => ( {
+				success: false,
+				started: false,
+				stepCount: 0,
+				skipped: [],
+				deferred: [],
+				errors,
+				message,
+			} );
+
+			if ( ! runner ) {
+				return fail( 'The guided tours runner is not loaded in this editor, so no tour can be shown.' );
+			}
+
+			if ( normalized.errors.length ) {
+				return fail( 'The tour request is invalid; fix the listed errors and call again.', normalized.errors );
+			}
+
+			const onScreen = collectScreenLabels();
+			const planned: PlannedStep[] = normalized.steps.map( ( step, index ) => ( {
+				...step,
+				index,
+				resolvedNow: Boolean( resolveTarget( step.target, onScreen ) ),
+			} ) );
+			const { kept, skipped } = planSteps( planned );
+
+			if ( ! kept.length ) {
+				return fail(
+					'None of the step targets is on screen. Call screen-labels and target what it returns.',
+					skipped.map( ( step ) => `Step ${ step.index + 1 } (${ step.target }): ${ step.reason }` )
+				);
+			}
+
+			const tourId = `generated-${ Date.now() }`;
+			const started = runner.startGeneratedTour?.( {
+				id: tourId,
+				title: normalized.title || undefined,
+				intro: normalized.intro || undefined,
+				steps: kept.map( ( step ) => toGeneratedStep( step, tourId ) ),
+				// The full request, skipped steps included: a saved tour replays on screens where they may exist.
+				spec: {
+					title: normalized.title || kept[ 0 ].title,
+					intro: normalized.intro,
+					steps: normalized.steps,
+				},
+			} );
+			const deferred = kept
+				.filter( ( step ) => ! step.resolvedNow )
+				.map( ( step ) => ( { index: step.index, target: step.target } ) );
+
+			if ( ! started ) {
+				return fail( 'The tour runner refused to start the tour.', [] );
+			}
+
+			const notes = [
+				`Tour started with ${ kept.length } step(s).`,
+				skipped.length
+					? `${ skipped.length } step(s) skipped: ${ skipped.map( ( step ) => step.target ).join( ', ' ) }.`
+					: '',
+				deferred.length
+					? `${ deferred.length } step(s) depend on an earlier click revealing their target.`
+					: '',
+				'Tell the user to follow the popovers and press Next; mention anything you could not show.',
+				'The popover has a "Save tour" button; the user can also ask you to save it (save-guided-tour).',
+			].filter( Boolean );
+
+			return {
+				success: true,
+				started: true,
+				stepCount: kept.length,
+				skipped,
+				deferred,
+				errors: [],
+				message: notes.join( ' ' ),
+			};
+		},
+	} );
+};

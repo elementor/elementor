@@ -8,3 +8,6 @@ export const STAGE_PADDING = 0;
 export const ORIGIN_STORAGE_KEY = 'elementorGuidedToursOrigin';
 export const INVITATION_BODY_CLASS = 'elementor-guided-tour-invitation-active';
 export const FOLDED_SIDEBAR_CLASSES = [ 'folded', 'auto-fold' ];
+export const GENERATED_TOUR_VERSION = 0;
+export const SAVED_TOURS_CHANGED_EVENT = 'elementor/guided-tours/saved-tours-changed';
+export const SAVE_BUTTON_CLASS = 'elementor-guided-tour__save';

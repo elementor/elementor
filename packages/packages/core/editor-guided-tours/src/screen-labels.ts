@@ -1,0 +1,361 @@
+export type ScreenRegionId = 'app-bar' | 'sidebar' | 'panel' | 'structure' | 'popup';
+
+export type ScreenLabelKind =
+	| 'tab'
+	| 'section'
+	| 'button'
+	| 'link'
+	| 'select'
+	| 'toggle'
+	| 'input'
+	| 'control'
+	| 'heading'
+	| 'menu-item';
+
+export type ScreenLabel = {
+	/** Stable address the AI can hand back: `<region>:<label>#<index>`. */
+	handle: string;
+	region: ScreenRegionId;
+	label: string;
+	kind: ScreenLabelKind;
+	expanded?: boolean;
+	selected?: boolean;
+	disabled?: boolean;
+};
+
+export type ScreenLabelEntry = ScreenLabel & { element: Element };
+
+type RegionDefinition = { id: ScreenRegionId; selectors: string[]; description: string };
+
+/**
+ * Editor chrome regions, in reading order. Only the first visible root of each region is scanned, except popups,
+ * which may be several (a menu over a dialog).
+ */
+export const SCREEN_REGIONS: RegionDefinition[] = [
+	{
+		id: 'app-bar',
+		selectors: [ '#elementor-editor-wrapper-v2 > header', 'header.MuiAppBar-root' ],
+		description: 'Top bar: document title, device switcher, structure, publish.',
+	},
+	{
+		id: 'sidebar',
+		selectors: [ '#elementor-editor-wrapper-v2 aside.e-editor-sidebar' ],
+		description: 'Left icon rail: Add Element, Design System, Components, Site content, Page Settings, History.',
+	},
+	{
+		id: 'panel',
+		selectors: [ '#elementor-panel' ],
+		description:
+			'The side panel: elements panel, or the editing panel of the selected element (tabs, sections, controls).',
+	},
+	{
+		id: 'structure',
+		selectors: [ '#elementor-navigator' ],
+		description: 'Structure (navigator) panel listing the elements of the page.',
+	},
+	{
+		id: 'popup',
+		selectors: [
+			'.MuiPopover-root',
+			'.MuiDialog-root',
+			'.MuiDrawer-modal',
+			'[role="dialog"]',
+			'[role="menu"]',
+			'[role="listbox"]',
+		],
+		description: 'Open menus, dialogs and dropdowns.',
+	},
+];
+
+/** Never part of a tour: the preview iframe, Angie itself, and the tour popover. */
+const EXCLUDED_SELECTOR = [
+	'#elementor-preview',
+	'aside[aria-label="Angie"]',
+	'.driver-popover',
+	'.driver-overlay',
+	'.elementor-guided-tour-target',
+	'script',
+	'style',
+	'template',
+].join( ', ' );
+
+const INTERACTIVE_SELECTOR = [
+	'button',
+	'a[href]',
+	'input',
+	'select',
+	'textarea',
+	'summary',
+	'[role="button"]',
+	'[role="tab"]',
+	'[role="menuitem"]',
+	'[role="menuitemcheckbox"]',
+	'[role="menuitemradio"]',
+	'[role="option"]',
+	'[role="switch"]',
+	'[role="checkbox"]',
+	'[role="radio"]',
+	'[role="combobox"]',
+	'[role="link"]',
+	'[role="treeitem"]',
+].join( ', ' );
+
+const TEXT_SELECTOR = 'h1, h2, h3, h4, h5, h6, label, legend, [role="heading"]';
+
+const MAX_LABEL_LENGTH = 80;
+
+export const normalizeLabel = ( text: string | null | undefined ): string => {
+	return ( text ?? '' ).replace( /\s+/g, ' ' ).trim().slice( 0, MAX_LABEL_LENGTH );
+};
+
+const isVisible = ( element: Element ): boolean => {
+	if ( ! ( element instanceof HTMLElement ) && ! ( element instanceof SVGElement ) ) {
+		return false;
+	}
+
+	if ( 'true' === element.getAttribute( 'aria-hidden' ) || element.hasAttribute( 'hidden' ) ) {
+		return false;
+	}
+
+	const rect = element.getBoundingClientRect();
+
+	if ( rect.width <= 0 || rect.height <= 0 ) {
+		return false;
+	}
+
+	const style = window.getComputedStyle( element );
+
+	return 'none' !== style.display && 'hidden' !== style.visibility;
+};
+
+const isExcluded = ( element: Element ): boolean => Boolean( element.closest( EXCLUDED_SELECTOR ) );
+
+const getLabelledByText = ( element: Element ): string => {
+	const ids = element.getAttribute( 'aria-labelledby' )?.split( /\s+/ ).filter( Boolean ) ?? [];
+
+	return ids.map( ( id ) => element.ownerDocument.getElementById( id )?.textContent ?? '' ).join( ' ' );
+};
+
+const getAssociatedLabelText = ( element: Element ): string => {
+	const input = element as HTMLInputElement;
+	const labels = 'labels' in input ? input.labels : null;
+
+	if ( labels?.length ) {
+		return Array.from( labels )
+			.map( ( label ) => label.textContent ?? '' )
+			.join( ' ' );
+	}
+
+	return element.getAttribute( 'placeholder' ) ?? '';
+};
+
+export const getElementLabel = ( element: Element ): string => {
+	const ariaLabel = normalizeLabel( element.getAttribute( 'aria-label' ) );
+
+	if ( ariaLabel ) {
+		return ariaLabel;
+	}
+
+	const labelledBy = normalizeLabel( getLabelledByText( element ) );
+
+	if ( labelledBy ) {
+		return labelledBy;
+	}
+
+	if ( [ 'INPUT', 'SELECT', 'TEXTAREA' ].includes( element.tagName ) ) {
+		return normalizeLabel( getAssociatedLabelText( element ) );
+	}
+
+	const title = normalizeLabel( element.getAttribute( 'title' ) );
+
+	return normalizeLabel( element.textContent ) || title;
+};
+
+const getKind = ( element: Element ): ScreenLabelKind => {
+	const role = element.getAttribute( 'role' );
+	const tag = element.tagName;
+	const inputType = ( element as HTMLInputElement ).type;
+
+	if ( 'tab' === role ) {
+		return 'tab';
+	}
+
+	if ( element.hasAttribute( 'aria-expanded' ) && ( 'BUTTON' === tag || 'button' === role || 'SUMMARY' === tag ) ) {
+		return 'section';
+	}
+
+	if ( 'combobox' === role || 'SELECT' === tag ) {
+		return 'select';
+	}
+
+	if ( [ 'switch', 'checkbox', 'radio' ].includes( role ?? '' ) || [ 'checkbox', 'radio' ].includes( inputType ) ) {
+		return 'toggle';
+	}
+
+	if ( 'INPUT' === tag || 'TEXTAREA' === tag ) {
+		return 'input';
+	}
+
+	if ( [ 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'treeitem' ].includes( role ?? '' ) ) {
+		return 'menu-item';
+	}
+
+	if ( 'A' === tag || 'link' === role ) {
+		return 'link';
+	}
+
+	if ( 'LABEL' === tag || 'LEGEND' === tag ) {
+		return 'control';
+	}
+
+	if ( /^H[1-6]$/.test( tag ) || 'heading' === role ) {
+		return 'heading';
+	}
+
+	return 'button';
+};
+
+const getBooleanAttribute = ( element: Element, name: string ): boolean | undefined => {
+	const value = element.getAttribute( name );
+
+	return null === value ? undefined : 'true' === value;
+};
+
+const getState = ( element: Element ): Pick< ScreenLabel, 'expanded' | 'selected' | 'disabled' > => {
+	const selected =
+		getBooleanAttribute( element, 'aria-selected' ) ??
+		getBooleanAttribute( element, 'aria-pressed' ) ??
+		getBooleanAttribute( element, 'aria-checked' ) ??
+		( ( element as HTMLInputElement ).checked ? true : undefined );
+	const disabled =
+		( element as HTMLButtonElement ).disabled || 'true' === element.getAttribute( 'aria-disabled' )
+			? true
+			: undefined;
+
+	return {
+		expanded: getBooleanAttribute( element, 'aria-expanded' ),
+		selected,
+		disabled,
+	};
+};
+
+const getRegionRoots = ( region: RegionDefinition, doc: Document ): Element[] => {
+	const roots: Element[] = [];
+
+	for ( const selector of region.selectors ) {
+		const matches = Array.from( doc.querySelectorAll( selector ) ).filter(
+			( root ) => isVisible( root ) && ! isExcluded( root )
+		);
+
+		roots.push( ...matches );
+
+		if ( roots.length && 'popup' !== region.id ) {
+			break;
+		}
+	}
+
+	return roots;
+};
+
+/**
+ * A text element duplicates an interactive one when either wraps the other with the same label
+ * (an icon button's tooltip span, a section heading inside its toggle).
+ * @param element     Text element to check.
+ * @param label       Its normalized label.
+ * @param interactive Interactive entries already collected.
+ */
+const duplicatesInteractive = ( element: Element, label: string, interactive: ScreenLabelEntry[] ): boolean => {
+	return interactive.some(
+		( entry ) => entry.label === label && ( entry.element.contains( element ) || element.contains( entry.element ) )
+	);
+};
+
+const collectRegionEntries = ( region: RegionDefinition, roots: Element[] ): ScreenLabelEntry[] => {
+	const entries: ScreenLabelEntry[] = [];
+	const seen = new Set< Element >();
+	const interactive: ScreenLabelEntry[] = [];
+
+	const add = ( element: Element, kind: ScreenLabelKind ) => {
+		const label = getElementLabel( element );
+
+		if ( ! label || seen.has( element ) ) {
+			return null;
+		}
+
+		seen.add( element );
+		const entry: ScreenLabelEntry = { handle: '', region: region.id, label, kind, ...getState( element ), element };
+		entries.push( entry );
+
+		return entry;
+	};
+
+	for ( const root of roots ) {
+		for ( const element of Array.from( root.querySelectorAll( INTERACTIVE_SELECTOR ) ) ) {
+			if ( ! isVisible( element ) || isExcluded( element ) ) {
+				continue;
+			}
+
+			const entry = add( element, getKind( element ) );
+
+			if ( entry ) {
+				interactive.push( entry );
+			}
+		}
+	}
+
+	for ( const root of roots ) {
+		for ( const element of Array.from( root.querySelectorAll( TEXT_SELECTOR ) ) ) {
+			if ( ! isVisible( element ) || isExcluded( element ) || seen.has( element ) ) {
+				continue;
+			}
+
+			const label = getElementLabel( element );
+
+			if ( ! label || duplicatesInteractive( element, label, interactive ) ) {
+				continue;
+			}
+
+			add( element, getKind( element ) );
+		}
+	}
+
+	// Restore DOM order across the two passes so "first match" means what a user sees first.
+	entries.sort( ( a, b ) => {
+		const position = a.element.compareDocumentPosition( b.element );
+
+		// eslint-disable-next-line no-bitwise
+		if ( position & Node.DOCUMENT_POSITION_FOLLOWING ) {
+			return -1;
+		}
+
+		// eslint-disable-next-line no-bitwise
+		return position & Node.DOCUMENT_POSITION_PRECEDING ? 1 : 0;
+	} );
+
+	const counters = new Map< string, number >();
+
+	for ( const entry of entries ) {
+		const key = entry.label.toLowerCase();
+		const index = counters.get( key ) ?? 0;
+
+		counters.set( key, index + 1 );
+		entry.handle = `${ entry.region }:${ entry.label }#${ index }`;
+	}
+
+	return entries;
+};
+
+/**
+ * Everything labelled in the editor chrome right now, grouped by region, with its element.
+ * The preview iframe and Angie are never scanned.
+ * @param doc Document to scan; the editor document by default.
+ */
+export const collectScreenLabels = ( doc: Document = document ): ScreenLabelEntry[] => {
+	return SCREEN_REGIONS.flatMap( ( region ) => {
+		const roots = getRegionRoots( region, doc );
+
+		return roots.length ? collectRegionEntries( region, roots ) : [];
+	} );
+};
+
+export const toScreenLabel = ( { element, ...label }: ScreenLabelEntry ): ScreenLabel => label;
