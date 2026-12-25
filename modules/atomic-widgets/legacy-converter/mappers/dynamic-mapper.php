@@ -117,9 +117,6 @@ class Dynamic_Mapper implements Element_Mapper {
 	}
 
 	/**
-	 * The same check the document runs on save, for every node the dynamic value went into.
-	 */
-	/**
 	 * Whether every node's settings still parse against its schema, as the document checks on save: a bound
 	 * dynamic value is not resolved by `make_node()`.
 	 */
