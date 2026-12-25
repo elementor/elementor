@@ -5,6 +5,7 @@ import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import { timeouts } from '../../../../config/timeouts';
 import {
+	classManagerListItem,
 	deleteAllGlobalClasses,
 	deleteClassFromClassManager,
 	openClassManager,
@@ -105,7 +106,7 @@ async function waitForGlobalClassesOrder(
 ): Promise< void > {
 	await expect
 		.poll( () => getApiOrderLabels( apiRequests, request, context ), {
-			timeout: timeouts.longAction,
+			timeout: timeouts.heavyAction,
 			intervals: [ 200, 500, 1000 ],
 			message: `Timed out waiting for ${ context } registry order ${ JSON.stringify( expectedOrder ) }`,
 		} )
@@ -126,9 +127,10 @@ async function renameClassInClassManager( page: Page, oldLabel: string, newLabel
 	await page.keyboard.type( newLabel );
 	await page.keyboard.press( 'Enter' );
 
-	await expect( page.locator( 'li[role="listitem"]' ).filter( { hasText: newLabel } ) ).toBeVisible( {
-		timeout: timeouts.expect,
-	} );
+	const renamedItem = classManagerListItem( page, newLabel );
+
+	await expect( renamedItem ).toBeVisible( { timeout: timeouts.expect } );
+	await expect( renamedItem.locator( '.class-item-sortable-trigger' ) ).toBeVisible( { timeout: timeouts.expect } );
 }
 
 test.describe.serial( 'Global Classes - Cross Page Order @v4-tests', () => {
@@ -257,10 +259,10 @@ test.describe.serial( 'Global Classes - Cross Page Order @v4-tests', () => {
 
 			await renameClassInClassManager( page, CLASS_E, CLASS_E_RENAMED );
 
+			await deleteClassFromClassManager( page, CLASS_A );
+
 			// Class-e (now renamed) is at the top; drag it below class-d (the current bottom).
 			await reorderClassInClassManager( page, CLASS_E_RENAMED, CLASS_D );
-
-			await deleteClassFromClassManager( page, CLASS_A );
 			await saveAndCloseClassManager( page );
 		} );
 

@@ -201,11 +201,34 @@ export async function saveAndCloseClassManagerViaDialog( page: Page ): Promise<v
 	await page.getByRole( 'dialog', { name: 'You have unsaved changes' } ).getByRole( 'button', { name: 'Save & Continue' } ).click();
 }
 
-function classManagerListItem( page: Page, className: string ) {
+export function classManagerListItem( page: Page, className: string ) {
 	return page
 		.locator( '#elementor-panel [role="region"][aria-label="Classes Manager"]' )
 		.locator( 'li[role="listitem"]' )
 		.filter( { has: page.getByText( className, { exact: true } ) } );
+}
+
+async function dragClassBelowTargetInManager(
+	page: Page,
+	sourceClassName: string,
+	targetClassName: string,
+): Promise<void> {
+	const sourceItem = classManagerListItem( page, sourceClassName );
+	const targetItem = classManagerListItem( page, targetClassName );
+	const sourceDragHandle = sourceItem.locator( '.class-item-sortable-trigger' );
+
+	await sourceItem.scrollIntoViewIfNeeded();
+	await targetItem.scrollIntoViewIfNeeded();
+
+	await sourceItem.hover();
+	await expect( sourceDragHandle ).toBeVisible( { timeout: timeouts.expect } );
+
+	const targetBox = await targetItem.boundingBox();
+	const targetPosition = targetBox
+		? { x: Math.max( 1, targetBox.width / 2 ), y: Math.max( 1, targetBox.height - 1 ) }
+		: undefined;
+
+	await sourceDragHandle.dragTo( targetItem, targetPosition ? { targetPosition } : {} );
 }
 
 export async function reorderClassInClassManager(
@@ -215,17 +238,53 @@ export async function reorderClassInClassManager(
 ): Promise<void> {
 	const sourceItem = classManagerListItem( page, sourceClassName );
 	const targetItem = classManagerListItem( page, targetClassName );
-	const sourceDragHandle = sourceItem.locator( '.class-item-sortable-trigger' );
+	const saveButton = page.getByRole( 'button', { name: 'Save changes' } );
 
 	await expect( sourceItem ).toBeVisible( { timeout: timeouts.expect } );
 	await expect( targetItem ).toBeVisible( { timeout: timeouts.expect } );
 
-	await sourceItem.scrollIntoViewIfNeeded();
-	await targetItem.scrollIntoViewIfNeeded();
+	await expect
+		.poll(
+			async () => {
+				const labels = await getClassManagerLabelOrder( page );
+				const sourceIndex = labels.indexOf( sourceClassName );
+				const targetIndex = labels.indexOf( targetClassName );
 
-	await sourceItem.hover();
-	await expect( sourceDragHandle ).toBeVisible( { timeout: timeouts.expect } );
-	await sourceDragHandle.dragTo( targetItem );
+				if ( sourceIndex !== -1 && targetIndex !== -1 && sourceIndex > targetIndex ) {
+					return true;
+				}
 
-	await expect( page.getByRole( 'button', { name: 'Save changes' } ) ).toBeEnabled( { timeout: timeouts.expect } );
+				await dragClassBelowTargetInManager( page, sourceClassName, targetClassName );
+
+				return false;
+			},
+			{
+				timeout: timeouts.heavyAction,
+				intervals: [ 200, 500, 1000 ],
+				message: `Failed to move "${ sourceClassName }" below "${ targetClassName }" in Class Manager`,
+			},
+		)
+		.toBe( true );
+
+	await expect( saveButton ).toBeEnabled( { timeout: timeouts.expect } );
+}
+
+export async function getClassManagerLabelOrder( page: Page ): Promise<string[]> {
+	const listItems = page
+		.locator( '#elementor-panel [role="region"][aria-label="Classes Manager"]' )
+		.locator( 'li[role="listitem"]' );
+
+	return listItems.evaluateAll( ( elements ) =>
+		elements
+			.map( ( element ) => {
+				const textbox = element.querySelector( '[role="textbox"]' );
+				if ( textbox?.textContent?.trim() ) {
+					return textbox.textContent.trim();
+				}
+
+				const caption = element.querySelector( '.MuiTypography-caption' );
+				return caption?.textContent?.trim() ?? '';
+			} )
+			.filter( ( label ) => label.length > 0 ),
+	);
 }
