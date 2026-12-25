@@ -59,6 +59,13 @@ abstract class Widget_Mapper_Base implements Element_Mapper {
 			$context->note( 'Style not converted: ' . $dropped );
 		}
 
+		// Image, icon, button, social icons and more: a CSS keyframe class no atomic element plays.
+		$hover_animation = (string) ( $node['settings']['hover_animation'] ?? '' );
+
+		if ( '' !== $hover_animation ) {
+			$context->note( sprintf( 'The "%s" hover animation has no atomic equivalent', $hover_animation ) );
+		}
+
 		return $router;
 	}
 
