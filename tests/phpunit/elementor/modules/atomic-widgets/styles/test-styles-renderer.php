@@ -1823,7 +1823,7 @@ class Test_Styles_Renderer extends Elementor_Test_Base {
 		$this->assertSame( 1, $calls_after_first );
 		$this->assertSame( 2, $schema_calls );
 		$this->assertSame( $first_css, $second_css );
-		$this->assertStringContainsString( '.style-0:hover{color:red;}', $first_css );
+		$this->assertStringContainsString( '.style-0:hover,.style-0:focus-visible{color:red;}', $first_css );
 	}
 
 	public function test_render__empty_styles_does_not_resolve_style_schema() {
