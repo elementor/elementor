@@ -1,11 +1,23 @@
 import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DefaultStylesTabEmbedded, trackDefaultStyles } from '@elementor/editor-default-styles';
-import { ClassManagerPanelEmbedded, trackGlobalClasses } from '@elementor/editor-global-classes';
+import {
+	DefaultStylesHeaderSlot,
+	DefaultStylesTabEmbedded,
+	trackDefaultStyles,
+} from '@elementor/editor-default-styles';
+import {
+	ClassManagerHeaderSlot,
+	ClassManagerPanelEmbedded,
+	trackGlobalClasses,
+} from '@elementor/editor-global-classes';
 import { Panel, PanelBody, PanelHeader, PanelHeaderTitle } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
 import { ThemeProvider } from '@elementor/editor-ui';
-import { trackVariablesManagerEvent, VariablesManagerPanelEmbedded } from '@elementor/editor-variables';
+import {
+	trackVariablesManagerEvent,
+	VariablesManagerHeaderSlot,
+	VariablesManagerPanelEmbedded,
+} from '@elementor/editor-variables';
 import { Box, CloseButton, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
@@ -34,6 +46,12 @@ const INITIAL_SECTION_MOUNT_KEYS: Record< DesignSystemTab, number > = {
 	defaults: 0,
 	variables: 0,
 	classes: 0,
+};
+
+const SECTION_HEADER_SLOTS: Record< DesignSystemTab, React.ComponentType > = {
+	defaults: DefaultStylesHeaderSlot,
+	variables: VariablesManagerHeaderSlot,
+	classes: ClassManagerHeaderSlot,
 };
 
 const trackDesignSystemSectionOpened = ( tab: DesignSystemTab ) => {
@@ -287,6 +305,7 @@ export function DesignSystemPanelContent( { onRequestClose }: DesignSystemPanelC
 	};
 
 	const showHome = currentView === null;
+	const SectionHeaderSlot = currentView ? SECTION_HEADER_SLOTS[ currentView ] : null;
 
 	return (
 		<ThemeProvider>
@@ -306,6 +325,7 @@ export function DesignSystemPanelContent( { onRequestClose }: DesignSystemPanelC
 						) : (
 							<DesignSystemSectionHeader section={ currentView } onBack={ attemptBackFromSection } />
 						) }
+						{ SectionHeaderSlot && <SectionHeaderSlot /> }
 						<DesignSystemHeaderMenu />
 						{ ! sidebarPanelChrome && (
 							<CloseButton
