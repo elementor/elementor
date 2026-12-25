@@ -5,6 +5,11 @@ namespace Elementor\Testing\Modules\AtomicWidgets\LegacyConverter;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Conversion_Context;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Conversion_Report;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Legacy_Converter;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Nav_Menu_Mapper;
+use Elementor\Modules\CompositeWidgets\Module as Composite_Widgets_Module;
+use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
+use Elementor\Modules\Promotions\Widgets\Pro_Widget_Promotion;
+use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -155,6 +160,43 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'border-color', $this->desktop_props( $last ) );
 	}
 
+	public function test_map__button_with_an_icon_becomes_the_composite_icon_button() {
+		$registry = Composite_Widgets_Module::get_active_registry();
+
+		if ( ! $registry || ! $registry->get( Icon_Button::ID ) ) {
+			$this->markTestSkipped( 'The composite Icon button is not registered' );
+		}
+
+		// Act.
+		[ $node, $entry ] = $this->convert( 'button', [
+			'text' => 'Go',
+			'link' => [ 'url' => 'https://example.com' ],
+			'selected_icon' => [ 'value' => 'fas fa-arrow-right', 'library' => 'fa-solid' ],
+			'icon_align' => 'right',
+			'icon_indent' => [ 'size' => 12, 'unit' => 'px' ],
+			'size' => 'md',
+		] );
+
+		// Assert.
+		$this->assertSame( Conversion_Report::CONVERTED, $entry['status'], wp_json_encode( $entry['notes'] ) );
+		$this->assertSame( 'e-flexbox', $node['elType'] );
+		$this->assertSame( 'root', $node['part'] );
+		$this->assertSame( Icon_Button::ID, $node['widget']['id'] );
+		$this->assertSame( [ 'icon_position' => 'right' ], $node['widget']['values']['presets'] );
+		$this->assertSame( 'https://example.com', $node['settings']['link']['value']['destination']['value'] );
+
+		[ $label, $icon_box ] = $node['elements'];
+		$this->assertSame( [ 'label', 'icon_box' ], [ $label['part'], $icon_box['part'] ] );
+		$this->assertTrue( $label['isLocked'] );
+		$this->assertSame( 'Go', $label['settings']['paragraph']['value'] );
+		$this->assertSame( 'icon', $icon_box['elements'][0]['part'] );
+		$this->assertSame( 'e-svg', $icon_box['elements'][0]['widgetType'] );
+
+		$props = $this->desktop_props( $node );
+		$this->assertSame( 12, $props['gap']['value']['size'] );
+		$this->assertSame( 16, $props['font-size']['value']['size'], 'The md size' );
+	}
+
 	public function test_map__social_icons_in_fixed_columns_become_a_grid() {
 		if ( ! Conversion_Context::has_type( 'e-grid' ) ) {
 			$this->markTestSkipped( 'The atomic grid is not registered' );
@@ -208,17 +250,52 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( 'e-menu', $node['elType'] );
-		$this->assertSame( Conversion_Report::PARTIAL, $entry['status'], 'The sub-menu item is reported' );
 
 		$items = $this->find( $node, 'e-menu-items' );
 		$this->assertNotNull( $items );
-		$this->assertCount( 1, $items['elements'], 'Only the top-level item' );
+		$this->assertCount( 1, $items['elements'], 'Only the top-level item is an entry' );
 		$this->assertStringContainsString( '"Home"', wp_json_encode( $items['elements'][0] ) );
-		$this->assertStringNotContainsString( '"Child"', wp_json_encode( $items['elements'][0] ) );
 
 		$link = $this->find( $items['elements'][0], 'e-menu-item' )['settings']['link']['value'];
 		$this->assertSame( 'https://example.com/', $link['destination']['value'] );
 		$this->assertTrue( $link['isTargetBlank']['value'], 'The menu item opens in a new tab' );
+
+		$submenu = $this->find( $items['elements'][0], 'e-menu-submenu' );
+
+		$has_submenu_types = ! array_filter( Nav_Menu_Mapper::SUBMENU_TYPES, fn( $type ) => ! Conversion_Context::has_type( $type ) );
+
+		if ( $has_submenu_types ) {
+			// With Pro: the child is a sub-menu item behind a trigger.
+			$this->assertSame( Conversion_Report::CONVERTED, $entry['status'] );
+			$this->assertTrue( $items['elements'][0]['settings']['submenu']['value'] );
+			$this->assertNotNull( $this->find( $items['elements'][0], 'e-menu-submenu-trigger' ) );
+			$this->assertSame( 'Child', $submenu['elements'][0]['settings']['paragraph']['value'] );
+			$this->assertSame( 'https://example.com/child', $submenu['elements'][0]['settings']['link']['value']['destination']['value'] );
+		} else {
+			$this->assertSame( Conversion_Report::PARTIAL, $entry['status'], 'The sub-menu item is reported' );
+			$this->assertNull( $submenu );
+			$this->assertStringNotContainsString( '"Child"', wp_json_encode( $items['elements'][0] ) );
+		}
+	}
+
+	public function test_map__nav_menu_dropdown_styles_paint_the_collapsed_menu() {
+		if ( ! Conversion_Context::has_type( 'e-menu' ) || ! $this->has_pro_widget( 'nav-menu' ) ) {
+			$this->markTestSkipped( 'The legacy nav menu styles need Elementor Pro' );
+		}
+
+		// Act.
+		[ $node, $entry ] = $this->convert( 'nav-menu', [
+			'dropdown' => 'mobile',
+			'background_color_dropdown_item' => '#111111',
+			'color_dropdown_item' => '#eeeeee',
+		] );
+
+		// Assert.
+		$this->assertNotContains( 'The dropdown (collapsed menu) styles were left out', $entry['notes'] );
+		$items = $this->find( $node, 'e-menu-items' );
+		$this->assertSame( '#111111', $this->breakpoint_props( $items, 'mobile' )['background']['value']['color']['value'] ?? null, wp_json_encode( [ $entry['notes'], $items['styles'] ] ) );
+		$item = $this->find( $node, 'e-menu-item' );
+		$this->assertSame( '#eeeeee', $this->breakpoint_props( $item, 'mobile' )['color']['value'] ?? null );
 	}
 
 	public function test_map__icon_box_with_a_p_title_is_body_text_and_an_empty_one_stays_legacy() {
@@ -307,6 +384,27 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		foreach ( $node['styles'] ?? [] as $style ) {
 			foreach ( $style['variants'] as $variant ) {
 				if ( 'desktop' === $variant['meta']['breakpoint'] && null === $variant['meta']['state'] ) {
+					return $variant['props'];
+				}
+			}
+		}
+
+		return [];
+	}
+
+	/**
+	 * Core registers a promotion placeholder for every Pro widget; only the real one renders style controls.
+	 */
+	private function has_pro_widget( string $type ): bool {
+		$widget = Plugin::$instance->widgets_manager->get_widget_types( $type );
+
+		return $widget && ! $widget instanceof Pro_Widget_Promotion;
+	}
+
+	private function breakpoint_props( array $node, string $breakpoint ): array {
+		foreach ( $node['styles'] ?? [] as $style ) {
+			foreach ( $style['variants'] as $variant ) {
+				if ( $breakpoint === $variant['meta']['breakpoint'] && null === $variant['meta']['state'] ) {
 					return $variant['props'];
 				}
 			}
