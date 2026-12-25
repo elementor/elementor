@@ -167,7 +167,7 @@ class Container_Mapper implements Element_Mapper {
 		$router->add_default( self::OUTER, 'position', 'relative' );
 		$router->add_default( self::OUTER, 'z-index', '0' );
 
-		$carousel = Carousel_Builder::build( $context, array_fill( 0, count( $images ), [] ), [
+		$options = [
 			'slides_per_view' => [ Legacy_Css_Collector::DESKTOP => 1 ],
 			'slides_to_scroll' => [ Legacy_Css_Collector::DESKTOP => 1 ],
 			'autoplay' => true,
@@ -179,12 +179,16 @@ class Container_Mapper implements Element_Mapper {
 			'fade' => 'fade' === ( $settings['background_slideshow_slide_transition'] ?? 'fade' ),
 			'arrows' => false,
 			'dots' => false,
-		], [
+		];
+
+		$css = [
 			'root' => 'position: absolute; top: 0px; left: 0px; width: 100%; height: 100%; z-index: -1; pointer-events: none;',
 			'viewport' => 'height: 100%;',
 			'track' => 'height: 100%;',
 			'slide' => $slide_css,
-		] );
+		];
+
+		$carousel = Carousel_Builder::build( $context, array_fill( 0, count( $images ), [] ), $options, $css );
 
 		return Conversion_Context::named( $carousel, 'Background slideshow' );
 	}
