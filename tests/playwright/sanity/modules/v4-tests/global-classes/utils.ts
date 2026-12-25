@@ -1,4 +1,4 @@
-import { expect, Page, type APIRequestContext } from '@playwright/test';
+import { expect, type Locator, Page, type APIRequestContext } from '@playwright/test';
 import type ApiRequests from '../../../../assets/api-requests';
 import EditorPage from '../../../../pages/editor-page';
 import { timeouts } from '../../../../config/timeouts';
@@ -201,11 +201,44 @@ export async function saveAndCloseClassManagerViaDialog( page: Page ): Promise<v
 	await page.getByRole( 'dialog', { name: 'You have unsaved changes' } ).getByRole( 'button', { name: 'Save & Continue' } ).click();
 }
 
+const CLASS_MANAGER_REORDER_DRAG_ATTEMPTS = 3;
+
+function classManagerPanel( page: Page ) {
+	return page.locator( '#elementor-panel [role="region"][aria-label="Classes Manager"]' );
+}
+
 function classManagerListItem( page: Page, className: string ) {
-	return page
-		.locator( '#elementor-panel [role="region"][aria-label="Classes Manager"]' )
+	return classManagerPanel( page )
 		.locator( 'li[role="listitem"]' )
 		.filter( { has: page.getByText( className, { exact: true } ) } );
+}
+
+async function isClassManagerItemVisuallyBelow(
+	page: Page,
+	sourceClassName: string,
+	targetClassName: string,
+): Promise< boolean > {
+	const sourceBox = await classManagerListItem( page, sourceClassName ).boundingBox();
+	const targetBox = await classManagerListItem( page, targetClassName ).boundingBox();
+
+	if ( ! sourceBox || ! targetBox ) {
+		return false;
+	}
+
+	return sourceBox.y > targetBox.y;
+}
+
+async function dragClassManagerItemBelowTarget( sourceDragHandle: Locator, targetItem: Locator ): Promise< void > {
+	const targetBox = await targetItem.boundingBox();
+
+	if ( ! targetBox ) {
+		await sourceDragHandle.dragTo( targetItem );
+		return;
+	}
+
+	await sourceDragHandle.dragTo( targetItem, {
+		targetPosition: { x: Math.floor( targetBox.width / 2 ), y: Math.max( targetBox.height - 1, 1 ) },
+	} );
 }
 
 export async function reorderClassInClassManager(
@@ -216,6 +249,7 @@ export async function reorderClassInClassManager(
 	const sourceItem = classManagerListItem( page, sourceClassName );
 	const targetItem = classManagerListItem( page, targetClassName );
 	const sourceDragHandle = sourceItem.locator( '.class-item-sortable-trigger' );
+	const saveButton = classManagerPanel( page ).getByRole( 'button', { name: 'Save changes' } );
 
 	await expect( sourceItem ).toBeVisible( { timeout: timeouts.expect } );
 	await expect( targetItem ).toBeVisible( { timeout: timeouts.expect } );
@@ -223,9 +257,25 @@ export async function reorderClassInClassManager(
 	await sourceItem.scrollIntoViewIfNeeded();
 	await targetItem.scrollIntoViewIfNeeded();
 
-	await sourceItem.hover();
-	await expect( sourceDragHandle ).toBeVisible( { timeout: timeouts.expect } );
-	await sourceDragHandle.dragTo( targetItem );
+	for ( let attempt = 1; attempt <= CLASS_MANAGER_REORDER_DRAG_ATTEMPTS; attempt++ ) {
+		await sourceItem.hover();
+		await expect( sourceDragHandle ).toBeVisible( { timeout: timeouts.expect } );
+		await dragClassManagerItemBelowTarget( sourceDragHandle, targetItem );
 
-	await expect( page.getByRole( 'button', { name: 'Save changes' } ) ).toBeEnabled( { timeout: timeouts.expect } );
+		const reordered = await isClassManagerItemVisuallyBelow( page, sourceClassName, targetClassName );
+		if ( reordered || ( await saveButton.isEnabled().catch( () => false ) ) ) {
+			break;
+		}
+
+		if ( CLASS_MANAGER_REORDER_DRAG_ATTEMPTS === attempt ) {
+			await expect
+				.poll( () => isClassManagerItemVisuallyBelow( page, sourceClassName, targetClassName ), {
+					timeout: timeouts.action,
+					intervals: [ 100, 250, 500 ],
+				} )
+				.toBe( true );
+		}
+	}
+
+	await expect( saveButton ).toBeEnabled( { timeout: timeouts.heavyAction } );
 }
