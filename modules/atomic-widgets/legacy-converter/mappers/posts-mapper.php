@@ -28,6 +28,12 @@ class Posts_Mapper extends Widget_Mapper_Base {
 	const SKINS = [ 'classic', 'cards' ];
 
 	/** Legacy `--grid-column-gap` / `--grid-row-gap` defaults and the stylesheet's part defaults. */
+	// Pro's `columns` control: 3 on desktop, 2 on tablet and 1 on mobile unless the template says otherwise.
+	const DEFAULT_COLUMNS = [
+		Legacy_Css_Collector::DESKTOP => 3,
+		'tablet' => 2,
+		'mobile' => 1,
+	];
 	const DEFAULT_COLUMN_GAP = '30px';
 	const DEFAULT_ROW_GAP = '35px';
 	const DEFAULT_IMAGE_GAP = '20px';
@@ -192,14 +198,14 @@ class Posts_Mapper extends Widget_Mapper_Base {
 		$router->set( self::LAYOUT, 'display', 'grid' );
 		$router->set( self::LAYOUT, 'grid-auto-rows', 'auto' );
 
-		foreach ( [ Legacy_Css_Collector::DESKTOP, 'tablet', 'mobile' ] as $breakpoint ) {
+		foreach ( self::DEFAULT_COLUMNS as $breakpoint => $default ) {
 			$suffix = Legacy_Css_Collector::DESKTOP === $breakpoint ? '' : '_' . $breakpoint;
 			$columns = $this->skin_setting( $settings, 'columns' . $suffix );
 
 			if ( null !== $columns && (int) $columns > 0 ) {
 				$router->set( self::LAYOUT, 'grid-template-columns', sprintf( 'repeat(%d, 1fr)', (int) $columns ), $breakpoint );
-			} elseif ( Legacy_Css_Collector::DESKTOP === $breakpoint ) {
-				$router->add_default( self::LAYOUT, 'grid-template-columns', 'repeat(3, 1fr)' );
+			} else {
+				$router->add_default( self::LAYOUT, 'grid-template-columns', sprintf( 'repeat(%d, 1fr)', $default ), $breakpoint );
 			}
 		}
 

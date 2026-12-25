@@ -380,6 +380,8 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 
 		$layout = $this->find( $node, 'e-collection-loop-layout' );
 		$this->assertSame( 'repeat(2, 1fr)', $this->desktop_props( $layout )['grid-template-columns']['value'] );
+		$this->assertSame( 'repeat(2, 1fr)', $this->breakpoint_props( $layout, 'tablet' )['grid-template-columns']['value'] ?? null, 'Pro defaults to 2 columns on tablet' );
+		$this->assertSame( 'repeat(1, 1fr)', $this->breakpoint_props( $layout, 'mobile' )['grid-template-columns']['value'] ?? null, 'Pro defaults to 1 column on mobile' );
 
 		$item = $this->find( $node, 'e-collection-loop-item' );
 		$widgets = array_column( $this->widgets( $item ), 'widgetType' );
@@ -404,6 +406,7 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		[ $node, $entry ] = $this->convert( 'posts', [
 			'_skin' => 'cards',
 			'cards_columns' => '4',
+			'cards_columns_tablet' => '3',
 			'cards_thumbnail' => 'right',
 			'cards_show_excerpt' => '',
 			'cards_show_read_more' => '',
@@ -415,6 +418,7 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 
 		$layout = $this->find( $node, 'e-collection-loop-layout' );
 		$this->assertSame( 'repeat(4, 1fr)', $this->desktop_props( $layout )['grid-template-columns']['value'] );
+		$this->assertSame( 'repeat(3, 1fr)', $this->breakpoint_props( $layout, 'tablet' )['grid-template-columns']['value'] ?? null, 'An explicit tablet column count wins over the default' );
 
 		$item = $this->find( $node, 'e-collection-loop-item' );
 		$this->assertSame( 'row-reverse', $this->desktop_props( $item )['flex-direction']['value'], 'The image sits on the right' );
