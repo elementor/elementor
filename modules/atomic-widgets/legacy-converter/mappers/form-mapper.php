@@ -53,8 +53,11 @@ class Form_Mapper extends Widget_Mapper_Base {
 
 	const REQUIRED_TYPES = [ 'e-form', 'e-form-input', 'e-form-label', 'e-form-submit-button' ];
 
-	/** The legacy `mark_required` switch writes an asterisk after each required field's label. */
-	const REQUIRED_MARK = ' <span aria-hidden="true">*</span>';
+	/**
+	 * The legacy `mark_required` switch writes an asterisk after each required field's label (the escaped-html prop
+	 * keeps the span, not its attributes).
+	 */
+	const REQUIRED_MARK = ' <span>*</span>';
 
 	private bool $mark_required = false;
 
