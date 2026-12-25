@@ -11,6 +11,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Style_Variants_Merger {
+	const CLASS_STATES = [
+		'selected' => Style_States::SELECTED,
+	];
+
 
 	const PSEUDO_STATES = [ 'hover', 'focus', 'active' ];
 
@@ -139,8 +143,9 @@ class Style_Variants_Merger {
 			return $name;
 		}
 
-		// A class state (`&:selected`, `&:current`…) is written with its class, as the panel saves it.
-		return Style_States::MENU_ITEM_STATE_ALIASES[ $name ] ?? Style_States::get_class_states_map()[ $name ]['value'] ?? null;
+		// `&:selected` is the one class state with no CSS pseudo-class of the same name, so it is written with its
+		// class as the panel saves it; `&:disabled` and the like stay custom CSS, where the pseudo-class applies.
+		return Style_States::MENU_ITEM_STATE_ALIASES[ $name ] ?? self::CLASS_STATES[ $name ] ?? null;
 	}
 
 	private static function add_variant( array &$variants, array &$fallback_css, array $built ): void {
