@@ -57,6 +57,37 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		$this->assertSame( 'First', $item['elements'][1]['elements'][0]['settings']['paragraph']['value'] );
 	}
 
+	public function test_map__divider_with_text_notes_the_text_it_leaves_out() {
+		// Act.
+		[ $node, $entry ] = $this->convert( 'divider', [
+			'look' => 'line_text',
+			'text' => '01',
+		] );
+
+		// Assert.
+		$this->assertSame( 'e-divider', $node['widgetType'] );
+		$this->assertSame( Conversion_Report::PARTIAL, $entry['status'] );
+		$this->assertContains( 'The divider text "01" was left out: the atomic divider is a plain line', $entry['notes'] );
+
+		[ , $plain ] = $this->convert( 'divider', [] );
+		$this->assertSame( Conversion_Report::CONVERTED, $plain['status'], 'A plain line converts without a note' );
+	}
+
+	public function test_map__hover_animation_is_noted_as_lost() {
+		// Act.
+		[ , $entry ] = $this->convert( 'icon', [
+			'selected_icon' => [
+				'value' => 'fas fa-star',
+				'library' => 'fa-solid',
+			],
+			'hover_animation' => 'grow',
+		] );
+
+		// Assert.
+		$this->assertSame( Conversion_Report::PARTIAL, $entry['status'] );
+		$this->assertContains( 'The "grow" hover animation has no atomic equivalent', $entry['notes'] );
+	}
+
 	public function test_map__social_icons_become_a_row_of_linked_icons() {
 		// Act.
 		[ $node, $entry ] = $this->convert( 'social-icons', [
