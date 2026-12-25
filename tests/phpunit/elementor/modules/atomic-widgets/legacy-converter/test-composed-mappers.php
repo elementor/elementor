@@ -235,10 +235,16 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 			'menu-item-target' => '_blank',
 			'menu-item-status' => 'publish',
 		] );
-		wp_update_nav_menu_item( $menu_id, 0, [
+		$child = wp_update_nav_menu_item( $menu_id, 0, [
 			'menu-item-title' => 'Child',
 			'menu-item-url' => 'https://example.com/child',
 			'menu-item-parent-id' => $parent,
+			'menu-item-status' => 'publish',
+		] );
+		wp_update_nav_menu_item( $menu_id, 0, [
+			'menu-item-title' => 'Grandchild',
+			'menu-item-url' => 'https://example.com/grandchild',
+			'menu-item-parent-id' => $child,
 			'menu-item-status' => 'publish',
 		] );
 
@@ -250,6 +256,7 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( 'e-menu', $node['elType'] );
+		$this->assertContains( 'Sub-menu items deeper than one level moved up a level', $entry['notes'] );
 
 		$items = $this->find( $node, 'e-menu-items' );
 		$this->assertNotNull( $items );
@@ -266,13 +273,13 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 
 		if ( $has_submenu_types ) {
 			// With Pro: the child is a sub-menu item behind a trigger.
-			$this->assertSame( Conversion_Report::CONVERTED, $entry['status'] );
+			$this->assertSame( Conversion_Report::PARTIAL, $entry['status'], 'Only the deeper-level note' );
 			$this->assertTrue( $items['elements'][0]['settings']['submenu']['value'] );
 			$this->assertNotNull( $this->find( $items['elements'][0], 'e-menu-submenu-trigger' ) );
-			$this->assertSame( 'Child', $submenu['elements'][0]['settings']['paragraph']['value'] );
+			$this->assertSame( [ 'Child', 'Grandchild' ], array_column( array_column( array_column( $submenu['elements'], 'settings' ), 'paragraph' ), 'value' ), 'The grandchild moved up under the top-level item' );
 			$this->assertSame( 'https://example.com/child', $submenu['elements'][0]['settings']['link']['value']['destination']['value'] );
 		} else {
-			$this->assertSame( Conversion_Report::PARTIAL, $entry['status'], 'The sub-menu item is reported' );
+			$this->assertContains( 'Sub-menu items were left out', $entry['notes'] );
 			$this->assertNull( $submenu );
 			$this->assertStringNotContainsString( '"Child"', wp_json_encode( $items['elements'][0] ) );
 		}
