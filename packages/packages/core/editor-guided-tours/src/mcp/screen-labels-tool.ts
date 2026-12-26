@@ -9,6 +9,7 @@ import {
 	type ScreenRegionId,
 	toScreenLabel,
 } from '../screen-labels';
+import { rememberWalkStart } from '../walk-state';
 
 export const SCREEN_LABELS_TOOL_NAME = 'screen-labels';
 
@@ -75,7 +76,7 @@ export const initScreenLabelsTool = ( reg: MCPRegistryEntry ) => {
 				.string()
 				.optional()
 				.describe(
-					'A handle to click before reading, so the labels it reveals are listed (editor chrome only; never Publish, Update, Delete). What it opens stays open; a tab or section that is already open is not clicked again.'
+					'A handle to click before reading, so the labels it reveals are listed (editor chrome only; never Publish, Update, Delete). A tab or section that is already open is not clicked again. The editor is put back as it was when start-guided-tour is called, so the tour performs these clicks for real.'
 				),
 		},
 		outputSchema: {
@@ -137,6 +138,7 @@ export const initScreenLabelsTool = ( reg: MCPRegistryEntry ) => {
 			const alreadyOpen = true === resolved.entry.expanded || true === resolved.entry.selected;
 
 			if ( ! alreadyOpen ) {
+				rememberWalkStart();
 				( resolved.element as HTMLElement ).click?.();
 				await wait( OPEN_SETTLE_MS );
 			}

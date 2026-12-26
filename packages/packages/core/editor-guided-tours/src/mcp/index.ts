@@ -51,7 +51,8 @@ create anything.
    \`open: "sidebar:Site content#0"\` lists the Site content panel (Add new, Pages, Posts), then
    \`open: "panel:Add new#0"\` lists what that offers, and so on until the control that finishes the task. The
    result marks the labels each click revealed; those are the targets of the step after the one that clicks it.
-   What you opened stays open: close menus with the same control, or begin the tour from that state.
+   When you call \`start-guided-tour\`, the editor is put back as it was before the walk, so write the tour from
+   the user's starting screen: the first step clicks what opens the path, it does not assume it is open.
    The settings of an element are not on screen until it exists, so insert one with the canvas tools
    (\`build-composition\` or \`configure-element\`), read its labels, then delete it with \`delete-element\` when
    the tour inserts a fresh one, or start the tour on it when the user asked about an element already on the page.

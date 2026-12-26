@@ -6,6 +6,7 @@ import { findMissingPrerequisites } from '../prerequisites';
 import { parseHandle, resolveTarget } from '../resolve-target';
 import { collectScreenLabels, type ScreenLabelEntry } from '../screen-labels';
 import { type GeneratedTourStep, getGuidedToursRunner } from '../types';
+import { restoreWalk } from '../walk-state';
 
 export const START_GUIDED_TOUR_TOOL_NAME = 'start-guided-tour';
 
@@ -167,7 +168,7 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 			errors: z.array( z.string() ),
 			message: z.string(),
 		},
-		handler: ( input ): StartGuidedTourResult => {
+		handler: async ( input ): Promise< StartGuidedTourResult > => {
 			const runner = getGuidedToursRunner();
 			const normalized = normalizeTourRequest( input );
 			const fail = ( message: string, errors: string[] = [] ): StartGuidedTourResult => ( {
@@ -197,6 +198,9 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 				);
 			}
 
+			// Whatever screen-labels opened while the AI walked the path is closed again, so the first step is
+			// resolved against the screen the user had, and the tour's clicks really open things.
+			const restored = await restoreWalk();
 			const onScreen = collectScreenLabels();
 			const planned: PlannedStep[] = normalized.steps.map( ( step, index ) => ( {
 				...step,
@@ -258,6 +262,9 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 
 			const notes = [
 				`Tour ready with ${ kept.length } step(s); a "Start tour" prompt is showing at the top of the canvas.`,
+				restored
+					? 'The panels and menus you opened while walking the path were closed again; the tour opens them itself.'
+					: '',
 				deferred.length
 					? `${ deferred.length } step(s) depend on an earlier click revealing their target.`
 					: '',

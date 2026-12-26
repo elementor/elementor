@@ -1,5 +1,6 @@
 import type * as EditorMcp from '@elementor/editor-mcp';
 
+import { forgetWalk } from '../../walk-state';
 import { GUIDED_TOURS_MCP_NAMESPACE } from '../index';
 import { initScreenLabelsTool, type ScreenLabelsResult } from '../screen-labels-tool';
 import { initStartGuidedTourTool, type StartGuidedTourResult } from '../start-guided-tour-tool';
@@ -72,10 +73,11 @@ describe( 'guided tours MCP', () => {
 
 	afterEach( () => {
 		jest.restoreAllMocks();
+		forgetWalk();
 		delete window.elementorGuidedTours;
 	} );
 
-	it( 'has a namespace the MCP registry accepts', () => {
+	it( 'has a namespace the MCP registry accepts', async () => {
 		expect( () => getMCPByDomain( GUIDED_TOURS_MCP_NAMESPACE ) ).not.toThrow();
 	} );
 
@@ -123,6 +125,35 @@ describe( 'guided tours MCP', () => {
 			expect( result.message ).toContain( 'Opened "Site content"' );
 		} );
 
+		it( 'puts the editor back as it was before the walk when a tour is prepared', async () => {
+			// Arrange: a tab bar where Elements is selected, and a menu button that opens a popover.
+			const panel = document.getElementById( 'elementor-panel' ) as HTMLElement;
+			panel.insertAdjacentHTML(
+				'beforeend',
+				'<div role="tablist"><button role="tab" aria-selected="true">Elements</button><button role="tab" aria-selected="false">Site content</button></div>'
+			);
+			const tabs = Array.from( panel.querySelectorAll< HTMLButtonElement >( '[role="tab"]' ) );
+			const select = ( which: number ) =>
+				tabs.forEach( ( tab, index ) => tab.setAttribute( 'aria-selected', String( index === which ) ) );
+			tabs[ 0 ].addEventListener( 'click', () => select( 0 ) );
+			tabs[ 1 ].addEventListener( 'click', () => select( 1 ) );
+
+			// Act: the walk switches tabs, then a tour is prepared.
+			await captureHandler( initScreenLabelsTool )( { open: 'panel:Site content#0' } );
+			expect( tabs[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
+			const result = ( await captureHandler( initStartGuidedTourTool )( {
+				steps: [
+					{ target: 'panel:Site content#0', title: 'Site content', text: 'Open it.', clickBeforeNext: true },
+					...FILLER,
+				],
+			} ) ) as StartGuidedTourResult;
+
+			// Assert.
+			expect( result.success ).toBe( true );
+			expect( tabs[ 0 ] ).toHaveAttribute( 'aria-selected', 'true' );
+			expect( result.message ).toContain( 'closed again' );
+		} );
+
 		it( 'never clicks Publish through open', async () => {
 			// Arrange.
 			const onClick = jest.fn();
@@ -152,7 +183,7 @@ describe( 'guided tours MCP', () => {
 
 	describe( 'start-guided-tour', () => {
 		const start = ( args: Record< string, unknown > ) =>
-			captureHandler( initStartGuidedTourTool )( args ) as StartGuidedTourResult;
+			captureHandler( initStartGuidedTourTool )( args ) as Promise< StartGuidedTourResult >;
 
 		const steps = [
 			{ target: 'panel:Loop#0', title: 'Insert', text: 'Adds a loop.', clickBeforeNext: true },
@@ -160,9 +191,9 @@ describe( 'guided tours MCP', () => {
 			{ target: 'Items per page', title: 'Count', text: 'How many.' },
 		];
 
-		it( 'hands resolvable steps to the runner and resolves targets at run time', () => {
+		it( 'hands resolvable steps to the runner and resolves targets at run time', async () => {
 			// Act.
-			const result = start( { title: 'Loop', intro: 'Hi', steps } );
+			const result = await start( { title: 'Loop', intro: 'Hi', steps } );
 
 			// Assert.
 			expect( result ).toMatchObject( { success: true, ready: true, stepCount: 3, skipped: [], errors: [] } );
@@ -185,9 +216,9 @@ describe( 'guided tours MCP', () => {
 			expect( tour.steps[ 1 ].resolveTarget()?.textContent ).toBe( 'Source' );
 		} );
 
-		it( 'does not start a tour around a step whose target is not on screen, and names close labels', () => {
+		it( 'does not start a tour around a step whose target is not on screen, and names close labels', async () => {
 			// Act.
-			const result = start( {
+			const result = await start( {
 				steps: [
 					{ target: 'Loop query settings', title: 'Ghost', text: 'Nothing matches.' },
 					{ target: 'Publish', title: 'Publish', text: 'Saves.' },
@@ -208,18 +239,20 @@ describe( 'guided tours MCP', () => {
 			expect( startGeneratedTour ).not.toHaveBeenCalled();
 		} );
 
-		it( 'does not start when nothing resolves', () => {
+		it( 'does not start when nothing resolves', async () => {
 			// Act.
-			const result = start( { steps: [ { target: 'Not here', title: 'Ghost', text: 'Nothing.' }, ...FILLER ] } );
+			const result = await start( {
+				steps: [ { target: 'Not here', title: 'Ghost', text: 'Nothing.' }, ...FILLER ],
+			} );
 
 			// Assert.
 			expect( result ).toMatchObject( { success: false, ready: false, stepCount: 0 } );
 			expect( startGeneratedTour ).not.toHaveBeenCalled();
 		} );
 
-		it( 'reports validation errors without touching the runner', () => {
+		it( 'reports validation errors without touching the runner', async () => {
 			// Act.
-			const result = start( { steps: [ { target: 'Publish', title: '', text: 'x' }, ...FILLER ] } );
+			const result = await start( { steps: [ { target: 'Publish', title: '', text: 'x' }, ...FILLER ] } );
 
 			// Assert.
 			expect( result.success ).toBe( false );
@@ -227,9 +260,9 @@ describe( 'guided tours MCP', () => {
 			expect( startGeneratedTour ).not.toHaveBeenCalled();
 		} );
 
-		it( 'strips HTML before handing text to the runner', () => {
+		it( 'strips HTML before handing text to the runner', async () => {
 			// Act.
-			start( {
+			await start( {
 				steps: [
 					{ target: 'Publish', title: '<b>Publish</b>', text: 'Click <img onerror=x> here' },
 					...FILLER,
@@ -243,12 +276,12 @@ describe( 'guided tours MCP', () => {
 			} );
 		} );
 
-		it( 'fails cleanly when the runner is not loaded', () => {
+		it( 'fails cleanly when the runner is not loaded', async () => {
 			// Arrange.
 			delete window.elementorGuidedTours;
 
 			// Act.
-			const result = start( { steps } );
+			const result = await start( { steps } );
 
 			// Assert.
 			expect( result ).toMatchObject( { success: false, ready: false } );
@@ -256,15 +289,15 @@ describe( 'guided tours MCP', () => {
 		} );
 	} );
 
-	it( 'prefers the Start tour prompt when the runner offers one', () => {
+	it( 'prefers the Start tour prompt when the runner offers one', async () => {
 		// Arrange.
 		const offerGeneratedTour = jest.fn().mockReturnValue( true );
 		window.elementorGuidedTours = { startGeneratedTour, offerGeneratedTour };
 
 		// Act.
-		const result = captureHandler( initStartGuidedTourTool )( {
+		const result = ( await captureHandler( initStartGuidedTourTool )( {
 			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' }, ...FILLER ],
-		} ) as StartGuidedTourResult;
+		} ) ) as StartGuidedTourResult;
 
 		// Assert.
 		expect( result ).toMatchObject( { success: true, ready: true } );
@@ -275,17 +308,17 @@ describe( 'guided tours MCP', () => {
 		expect( step.resolveTarget() ).toBe( step.resolveClickTarget() );
 	} );
 
-	it( 'refuses a classes tour while no global class exists', () => {
+	it( 'refuses a classes tour while no global class exists', async () => {
 		// Arrange.
 		( window as unknown as { elementorV2?: unknown } ).elementorV2 = {
 			store: { __getState: () => ( { globalClasses: { data: { items: {} } } } ) },
 		};
 
 		// Act.
-		const result = captureHandler( initStartGuidedTourTool )( {
+		const result = ( await captureHandler( initStartGuidedTourTool )( {
 			title: 'Global classes',
 			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' }, ...FILLER ],
-		} ) as StartGuidedTourResult;
+		} ) ) as StartGuidedTourResult;
 		delete ( window as unknown as { elementorV2?: unknown } ).elementorV2;
 
 		// Assert.
@@ -294,15 +327,15 @@ describe( 'guided tours MCP', () => {
 		expect( startGeneratedTour ).not.toHaveBeenCalled();
 	} );
 
-	it( 'drops clickBeforeNext on Publish and says so', () => {
+	it( 'drops clickBeforeNext on Publish and says so', async () => {
 		// Act.
-		const result = captureHandler( initStartGuidedTourTool )( {
+		const result = ( await captureHandler( initStartGuidedTourTool )( {
 			steps: [
 				{ target: 'panel:Loop#0', title: 'Insert', text: 'Adds it.', clickBeforeNext: true },
 				{ target: 'app-bar:Publish#0', title: 'Publish', text: 'Go live.', clickBeforeNext: true },
 				...FILLER,
 			],
-		} ) as StartGuidedTourResult;
+		} ) ) as StartGuidedTourResult;
 
 		// Assert.
 		expect( result ).toMatchObject( { success: true, stepCount: 4 } );
@@ -311,9 +344,9 @@ describe( 'guided tours MCP', () => {
 		expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 1 ].clickBeforeNext ).toBe( false );
 	} );
 
-	it( 'passes rightClickBeforeNext through and keeps the step that follows it', () => {
+	it( 'passes rightClickBeforeNext through and keeps the step that follows it', async () => {
 		// Act.
-		const result = captureHandler( initStartGuidedTourTool )( {
+		const result = ( await captureHandler( initStartGuidedTourTool )( {
 			steps: [
 				{
 					target: 'app-bar:Publish#0',
@@ -324,24 +357,24 @@ describe( 'guided tours MCP', () => {
 				{ target: 'Create component', title: 'Create', text: 'Pick this.' },
 				...FILLER,
 			],
-		} ) as StartGuidedTourResult;
+		} ) ) as StartGuidedTourResult;
 
 		// Assert.
 		expect( result ).toMatchObject( { success: true, stepCount: 4, skipped: [] } );
 		expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 0 ].rightClickBeforeNext ).toBe( true );
 	} );
 
-	it( 'refuses a components tour while no component exists', () => {
+	it( 'refuses a components tour while no component exists', async () => {
 		// Arrange.
 		( window as unknown as { elementorV2?: unknown } ).elementorV2 = {
 			store: { __getState: () => ( { components: { data: [] } } ) },
 		};
 
 		// Act.
-		const result = captureHandler( initStartGuidedTourTool )( {
+		const result = ( await captureHandler( initStartGuidedTourTool )( {
 			title: 'Create a component',
 			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' }, ...FILLER ],
-		} ) as StartGuidedTourResult;
+		} ) ) as StartGuidedTourResult;
 		delete ( window as unknown as { elementorV2?: unknown } ).elementorV2;
 
 		// Assert.
