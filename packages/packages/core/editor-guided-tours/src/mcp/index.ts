@@ -46,11 +46,15 @@ create anything.
    \`expanded: false\`. A card you expect but do not see (Menu, Tabs, Accordion, Loop) is inside such a category:
    add a step on the header with \`clickBeforeNext: true\` and target the card in the next step. Never ask the
    user to search or scroll the panel for you.
-4. Learn the labels of the panel the tour will open before you write the steps about it. The settings of an
-   element are not on screen until it is inserted, so insert one yourself with the canvas tools
-   (\`build-composition\` or \`configure-element\`), call \`screen-labels\` with it selected, then write the tour.
-   Delete it again with \`delete-element\` when the tour inserts a fresh one, or start the tour on it when the user
-   asked about an element already on the page.
+4. Walk the path before you write it. A tour is a sequence of clicks that gets the user to the result, and you
+   can only target what you have seen, so open each stop yourself first with \`screen-labels\` and \`open\`:
+   \`open: "sidebar:Site content#0"\` lists the Site content panel (Add new, Pages, Posts), then
+   \`open: "panel:Add new#0"\` lists what that offers, and so on until the control that finishes the task. The
+   result marks the labels each click revealed; those are the targets of the step after the one that clicks it.
+   What you opened stays open: close menus with the same control, or begin the tour from that state.
+   The settings of an element are not on screen until it exists, so insert one with the canvas tools
+   (\`build-composition\` or \`configure-element\`), read its labels, then delete it with \`delete-element\` when
+   the tour inserts a fresh one, or start the tour on it when the user asked about an element already on the page.
 5. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. The tour does
    not start by itself: a "Start tour" prompt (title, intro, Start tour / Dismiss) appears at the top of the canvas and the user clicks it when ready.
 6. Read the result. When a target is not on screen the tour is not started and the missing targets are listed
@@ -61,6 +65,13 @@ create anything.
    tour when you're ready", and an offer to keep the tour for later. Do not repeat the steps in chat and do not
    add a manual how-to next to the tour. If the user says yes to keeping it, call \`save-guided-tour\`; saved
    tours replay from Help > Tours in the editor sidebar, where the user can also delete them.
+
+## A tour is made of clicks, not pointers
+A tour for "how do I add a page" opens Site content, clicks Add new, picks Page and ends on the new page with
+Publish highlighted: the user did the thing by pressing Next. A tour that points at the menu, the panel icon,
+the Structure button and Publish with a sentence under each is a slideshow and teaches nothing. At least one
+step in any how-to tour has \`clickBeforeNext\` or \`rightClickBeforeNext\`, and the steps follow the order of
+the clicks you walked with \`screen-labels\` + \`open\`.
 
 ## The tour ends where the question is answered
 The last step shows the thing the user asked about, done: the submenu item in the Menu items list, the new

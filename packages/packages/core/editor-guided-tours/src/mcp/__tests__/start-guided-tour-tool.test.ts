@@ -80,9 +80,9 @@ describe( 'guided tours MCP', () => {
 	} );
 
 	describe( 'screen-labels', () => {
-		it( 'returns the visible chrome grouped by region without elements', () => {
+		it( 'returns the visible chrome grouped by region without elements', async () => {
 			// Act.
-			const result = captureHandler( initScreenLabelsTool )( {} ) as ScreenLabelsResult;
+			const result = ( await captureHandler( initScreenLabelsTool )( {} ) ) as ScreenLabelsResult;
 
 			// Assert.
 			expect( result.success ).toBe( true );
@@ -102,9 +102,47 @@ describe( 'guided tours MCP', () => {
 			expect( JSON.stringify( result ) ).not.toContain( 'Canvas' );
 		} );
 
-		it( 'limits the scan to the requested regions', () => {
+		it( 'clicks the control passed as open and reports the labels it revealed', async () => {
+			// Arrange: a button that reveals a control when clicked.
+			const panel = document.getElementById( 'elementor-panel' ) as HTMLElement;
+			const opener = document.createElement( 'button' );
+			opener.textContent = 'Site content';
+			opener.addEventListener( 'click', () => {
+				panel.insertAdjacentHTML( 'beforeend', '<button>Add new</button>' );
+			} );
+			panel.appendChild( opener );
+
 			// Act.
-			const result = captureHandler( initScreenLabelsTool )( { regions: [ 'panel' ] } ) as ScreenLabelsResult;
+			const result = ( await captureHandler( initScreenLabelsTool )( {
+				open: 'panel:Site content#0',
+			} ) ) as ScreenLabelsResult;
+
+			// Assert.
+			expect( result.success ).toBe( true );
+			expect( result.revealed ).toEqual( [ 'panel:Add new#0' ] );
+			expect( result.message ).toContain( 'Opened "Site content"' );
+		} );
+
+		it( 'never clicks Publish through open', async () => {
+			// Arrange.
+			const onClick = jest.fn();
+			document.querySelector( 'header button' )?.addEventListener( 'click', onClick );
+
+			// Act.
+			const result = ( await captureHandler( initScreenLabelsTool )( {
+				open: 'app-bar:Publish#0',
+			} ) ) as ScreenLabelsResult;
+
+			// Assert.
+			expect( result.success ).toBe( false );
+			expect( onClick ).not.toHaveBeenCalled();
+		} );
+
+		it( 'limits the scan to the requested regions', async () => {
+			// Act.
+			const result = ( await captureHandler( initScreenLabelsTool )( {
+				regions: [ 'panel' ],
+			} ) ) as ScreenLabelsResult;
 
 			// Assert.
 			expect( result.regions.map( ( group ) => group.region ) ).toEqual( [ 'panel' ] );
