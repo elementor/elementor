@@ -189,7 +189,8 @@ export const waitForCondition = ( predicate, timeoutMs ) => waitFor( predicate, 
  *
  * @return {boolean}
  */
-const BLOCKING_DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"], .MuiDialog-root, .MuiPopover-root';
+// Dialogs only: a menu or popover is something a tour points into, never a reason to pause it.
+const BLOCKING_DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"], .MuiDialog-root';
 
 export const isBlockingDialogOpen = () => {
 	return Array.from( document.querySelectorAll( BLOCKING_DIALOG_SELECTOR ) ).some( ( dialog ) => {

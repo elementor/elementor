@@ -159,6 +159,23 @@ describe( 'generated tours', () => {
 		expect( drivers[ 0 ].destroy ).not.toHaveBeenCalled();
 	} );
 
+	it( 'does not pause for an open menu or popover', async () => {
+		// Arrange.
+		start( createTour( { intro: undefined } ) );
+
+		// Act: a menu (MUI popover) opens, as after a right-click or a walk of the path.
+		const menu = document.createElement( 'div' );
+		menu.className = 'MuiPopover-root MuiModal-root';
+		menu.innerHTML = '<div role="presentation"><ul role="menu"><li role="menuitem">Page</li></ul></div>';
+		document.body.appendChild( menu );
+		await flush();
+		await flush();
+
+		// Assert.
+		expect( document.body.classList.contains( 'elementor-guided-tour-paused' ) ).toBe( false );
+		menu.remove();
+	} );
+
 	it( 'hides the tour while an editor dialog is open and brings it back when it closes', async () => {
 		// Arrange.
 		start( createTour( { intro: undefined } ) );
