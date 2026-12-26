@@ -19,6 +19,19 @@ $popover-shadow: 0 -6px 10px 2px rgba(0, 0, 0, 0.025), 6px 0 10px 2px rgba(0, 0,
 		visibility: hidden !important;
 		pointer-events: none !important;
 	}
+
+	// Driver.js turns pointer events off for the whole page while a tour is active; the dialog the tour paused for
+	// has to stay usable.
+	&.driver-active {
+		[role="dialog"],
+		[role="dialog"] *,
+		[role="alertdialog"],
+		[role="alertdialog"] *,
+		.MuiModal-root,
+		.MuiModal-root * {
+			pointer-events: auto !important;
+		}
+	}
 }
 
 .driver-popover.elementor-guided-tour {

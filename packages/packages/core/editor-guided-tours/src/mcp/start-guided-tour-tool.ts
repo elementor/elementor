@@ -62,6 +62,7 @@ export const isDestructiveTarget = ( target: string ): boolean =>
 
 const toGeneratedStep = ( step: PlannedStep, tourId: string ): GeneratedTourStep => ( {
 	id: `${ tourId }-step-${ step.index }`,
+	target: step.target,
 	title: step.title,
 	description: step.text,
 	side: step.side,

@@ -189,8 +189,10 @@ export const waitForCondition = ( predicate, timeoutMs ) => waitFor( predicate, 
  *
  * @return {boolean}
  */
+const BLOCKING_DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"], .MuiDialog-root, .MuiPopover-root';
+
 export const isBlockingDialogOpen = () => {
-	return Array.from( document.querySelectorAll( '[role="dialog"]' ) ).some( ( dialog ) => {
+	return Array.from( document.querySelectorAll( BLOCKING_DIALOG_SELECTOR ) ).some( ( dialog ) => {
 		return ! dialog.classList.contains( 'driver-popover' ) &&
 			! dialog.closest( PREVIEW_SELECTOR ) &&
 			dialog.getBoundingClientRect().width > 0;

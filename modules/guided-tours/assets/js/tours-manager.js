@@ -62,6 +62,7 @@ export class GuidedTours {
 		this.offeredTour = null;
 		this.offerInvitation = null;
 		this.highlightWatch = [];
+		this.dialogWatch = null;
 	}
 
 	init() {
@@ -212,7 +213,50 @@ export class GuidedTours {
 		clearTourOrigin();
 		this.registerTour( { id: tour.id, version: GENERATED_TOUR_VERSION, transient: true, steps } );
 
-		return this.startTour( tour.id, 0 );
+		const started = this.startTour( tour.id, 0 );
+
+		if ( started ) {
+			this.startDialogWatch();
+		}
+
+		return started;
+	}
+
+	/**
+	 * While a generated tour runs, hide it whenever the editor opens a dialog (save prompt, name form, menu) so the
+	 * user can use the dialog, and bring it back when the dialog closes.
+	 */
+	startDialogWatch() {
+		this.stopDialogWatch();
+
+		if ( 'undefined' === typeof MutationObserver ) {
+			return;
+		}
+
+		let scheduled = false;
+		const sync = () => {
+			scheduled = false;
+
+			if ( ! this.driver ) {
+				return;
+			}
+
+			document.body.classList.toggle( PAUSED_BODY_CLASS, isBlockingDialogOpen() );
+		};
+
+		this.dialogWatch = new MutationObserver( () => {
+			if ( ! scheduled ) {
+				scheduled = true;
+				window.requestAnimationFrame( sync );
+			}
+		} );
+		this.dialogWatch.observe( document.body, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'style', 'class', 'aria-hidden' ] } );
+	}
+
+	stopDialogWatch() {
+		this.dialogWatch?.disconnect();
+		this.dialogWatch = null;
+		document.body.classList.remove( PAUSED_BODY_CLASS );
 	}
 
 	isTransientTour( tour = this.activeTour ) {
@@ -407,6 +451,7 @@ export class GuidedTours {
 			spec: saved,
 			steps: ( saved.steps ?? [] ).map( ( step, index ) => ( {
 				id: `${ saved.id }-step-${ index }`,
+				target: step.target,
 				title: step.title,
 				description: step.text,
 				side: step.side,
@@ -515,6 +560,7 @@ export class GuidedTours {
 			waitForElement: ELEMENT_WAIT_TIMEOUT,
 			onDestroyed: ( element, step, options ) => {
 				this.clearHighlightWatch();
+				this.stopDialogWatch();
 				removeUnionTargets();
 				this.handleDestroyed( step, options.reason );
 			},
@@ -649,6 +695,8 @@ export class GuidedTours {
 		const isNextVisible = 'function' === typeof nextStep?.resolveTarget
 			? () => Boolean( nextStep.resolveTarget() )
 			: null;
+		// A click that opens a dialog (save prompt) is settled too: the tour then pauses for the dialog at once.
+		const isSettled = isNextVisible ? () => isNextVisible() || isBlockingDialogOpen() : null;
 		const wantsRightClick = direction > 0 && Boolean( currentStep?.rightClickBeforeNext );
 		const wantsClick = direction > 0 && Boolean( currentStep?.clickBeforeNext ) && ! wantsRightClick &&
 			! currentStep?.openedOnArrival;
@@ -659,9 +707,9 @@ export class GuidedTours {
 		let action = Promise.resolve();
 
 		if ( wantsRightClick && clickTarget ) {
-			action = rightClickStepTarget( clickTarget, isNextVisible );
+			action = rightClickStepTarget( clickTarget, isSettled );
 		} else if ( shouldClick ) {
-			action = clickStepTarget( clickTarget, isNextVisible );
+			action = clickStepTarget( clickTarget, isSettled );
 		}
 
 		const pendingAction = action
@@ -726,7 +774,8 @@ export class GuidedTours {
 	}
 
 	/**
-	 * Jump over generated steps whose target is still missing instead of letting Driver wait for each of them.
+	 * Move to the next generated step. A step whose target is not on screen is not skipped silently: it is shown
+	 * at the canvas corner with a note saying what could not be found, so the user understands the jump.
 	 *
 	 * @param {Object} driver
 	 * @param {string} stepId
@@ -740,7 +789,7 @@ export class GuidedTours {
 			const tourStep = this.getTourStepById( steps[ i ].data.id );
 			const isAvailable = Boolean( tourStep?.centered ) || Boolean( this.toDriverElement( tourStep )() );
 
-			if ( ! isAvailable ) {
+			if ( ! isAvailable && ! this.showMissingStep( steps[ i ], tourStep ) ) {
 				continue;
 			}
 
@@ -760,6 +809,31 @@ export class GuidedTours {
 		if ( direction > 0 ) {
 			driver.destroy();
 		}
+	}
+
+	/**
+	 * Turn a generated step whose target is missing into a centered one that says so. Driver centers a step that
+	 * has no element; the step object is shared with Driver, so it is changed in place.
+	 *
+	 * @param {Object}        driverStep
+	 * @param {GeneratedStep} tourStep
+	 * @return {boolean} Whether the step can now be shown.
+	 */
+	showMissingStep( driverStep, tourStep ) {
+		if ( ! tourStep || ! this.isTransientTour() || ! driverStep?.popover ) {
+			return false;
+		}
+
+		const label = String( tourStep.target ?? tourStep.title ?? '' ).replace( /^[a-z-]+:(.+?)(?:#\d+)?$/, '$1' );
+		const note = ( this.config.i18n?.missingTarget ?? 'Could not find "%s" on this screen.' ).replace( '%s', escapeHtml( label ) );
+
+		tourStep.centered = true;
+		tourStep.clickBeforeNext = false;
+		tourStep.rightClickBeforeNext = false;
+		delete driverStep.element;
+		driverStep.popover.description = `${ driverStep.popover.description }<br><em>${ note }</em>`;
+
+		return true;
 	}
 
 	/**
@@ -973,6 +1047,7 @@ export class GuidedTours {
 
 		clickStepTarget( control, () => Boolean( getOpenControlledRegion( control, step.controlsId ?? null ) ) || isAlreadyActivated( control ) )
 			.catch( () => false )
+			.then( () => this.pauseWhileDialogBlocks( driver, null ) )
 			.then( () => {
 				if ( this.driver !== driver || false === driver?.isActive?.() || driver.getActiveStep?.() !== driverStep ) {
 					return;

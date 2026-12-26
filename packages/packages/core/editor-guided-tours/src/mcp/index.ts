@@ -57,6 +57,12 @@ The tour then goes on to show the result (the new item in its panel, the editor 
 "the tour can't do this part" or end before the thing exists. If an action is only reachable by a right-click,
 use \`rightClickBeforeNext\` on the element in the Structure panel and target the menu item in the next step.
 
+## Wording
+- Say what the user does or gets, not what the thing "is": "Save a font once and reuse it anywhere on the
+  site", not "A font variable is a named font you define once". No definitions, no jargon.
+- The intro is one or two short sentences on what the tour will do. Each step: one sentence on what this is,
+  one on what to do (or what happens on Next). Under 25 words per step.
+
 ## Writing steps
 - \`target\`: always a handle from \`screen-labels\` (\`region:Label#index\`). A plain label also works but
   collides easily: "Structure" is both the top-bar button and the panel section ("Structure section"), and an

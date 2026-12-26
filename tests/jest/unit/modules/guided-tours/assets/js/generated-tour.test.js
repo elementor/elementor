@@ -128,15 +128,14 @@ describe( 'generated tours', () => {
 		expect( drivers[ 0 ].moveNext ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'jumps over steps whose target is still missing', async () => {
+	it( 'shows a step whose target is missing at the canvas corner with a note instead of skipping it', async () => {
 		// Arrange.
 		const { guidedTours } = start( createTour( {
 			intro: undefined,
 			steps: [
 				{ id: 's0', title: 'A', description: 'a', resolveTarget: () => document.getElementById( 'loop' ) },
-				{ id: 's1', title: 'B', description: 'b', resolveTarget: () => null },
+				{ id: 's1', target: 'panel:Items per page#0', title: 'B', description: 'b', clickBeforeNext: true, resolveTarget: () => null },
 				{ id: 's2', title: 'C', description: 'c', resolveTarget: () => document.getElementById( 'loop' ) },
-				{ id: 's3', title: 'D', description: 'd', resolveTarget: () => null },
 			],
 		} ) );
 
@@ -144,16 +143,46 @@ describe( 'generated tours', () => {
 		driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver: drivers[ 0 ] } );
 		await guidedTours.pendingAction;
 
-		// Assert.
-		expect( drivers[ 0 ].moveTo ).toHaveBeenCalledWith( 2 );
-		expect( drivers[ 0 ].moveNext ).not.toHaveBeenCalled();
+		// Assert: the missing step became a centered one and is moved to, not jumped over.
+		expect( drivers[ 0 ].moveNext ).toHaveBeenCalled();
+		expect( drivers[ 0 ].moveTo ).not.toHaveBeenCalled();
+		expect( driverConfig.steps[ 1 ].element ).toBeUndefined();
+		expect( driverConfig.steps[ 1 ].popover.description ).toBe( 'b<br><em>Could not find "Items per page" on this screen.</em>' );
+		expect( guidedTours.getTourStepById( 's1' ) ).toMatchObject( { centered: true, clickBeforeNext: false } );
 
-		// Act: nothing resolvable is left ahead.
-		driverConfig.onNextClick( null, driverConfig.steps[ 2 ], { driver: drivers[ 0 ] } );
+		// Act: Next on the missing step clicks nothing and moves on.
+		driverConfig.onNextClick( null, driverConfig.steps[ 1 ], { driver: drivers[ 0 ] } );
 		await guidedTours.pendingAction;
 
 		// Assert.
-		expect( drivers[ 0 ].destroy ).toHaveBeenCalled();
+		expect( drivers[ 0 ].moveNext ).toHaveBeenCalledTimes( 2 );
+		expect( drivers[ 0 ].destroy ).not.toHaveBeenCalled();
+	} );
+
+	it( 'hides the tour while an editor dialog is open and brings it back when it closes', async () => {
+		// Arrange.
+		start( createTour( { intro: undefined } ) );
+		const waitForObserver = async () => {
+			await flush();
+			await flush();
+		};
+
+		// Act: a dialog opens.
+		const dialog = document.createElement( 'div' );
+		dialog.setAttribute( 'role', 'dialog' );
+		dialog.textContent = 'You have unsaved changes';
+		document.body.appendChild( dialog );
+		await waitForObserver();
+
+		// Assert.
+		expect( document.body.classList.contains( 'elementor-guided-tour-paused' ) ).toBe( true );
+
+		// Act: it closes.
+		dialog.remove();
+		await waitForObserver();
+
+		// Assert.
+		expect( document.body.classList.contains( 'elementor-guided-tour-paused' ) ).toBe( false );
 	} );
 
 	it( 'moves without clicking when the step has no clickBeforeNext', async () => {
