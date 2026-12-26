@@ -105,6 +105,8 @@ const showCurtain = () => {
 	const style = document.createElement( 'style' );
 
 	label.className = LABEL_CLASS;
+	// The strings may be untranslated on an RTL site; each line keeps its own direction so "…" stays at the end.
+	label.setAttribute( 'dir', 'auto' );
 	label.textContent = phases()[ 0 ];
 	track.style.cssText =
 		'width:240px;height:4px;margin-top:16px;border-radius:2px;background:#e6e8ea;overflow:hidden;';
