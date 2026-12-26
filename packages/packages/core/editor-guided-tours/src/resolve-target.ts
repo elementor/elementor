@@ -67,15 +67,58 @@ const byRegionFirst = ( region: ScreenRegionId | null ) => ( a: ScreenLabelEntry
 };
 
 /** Words the AI tends to add around a label ("Create variable" for "Add variable", "Variables tab" for "Variables"). */
-const LEADING_FILLER = /^(?:(?:add|create|new|open|insert|choose|select|pick|click|press|go to|the|a|an)\s+)+/;
-const TRAILING_FILLER = /(?:\s+(?:button|tab|section|panel|icon|field|option|menu|link|toggle|switch|card))+$/;
+const LEADING_FILLER = new Set( [
+	'add',
+	'create',
+	'new',
+	'open',
+	'insert',
+	'choose',
+	'select',
+	'pick',
+	'click',
+	'press',
+	'go',
+	'to',
+	'the',
+	'a',
+	'an',
+] );
+const TRAILING_FILLER = new Set( [
+	'button',
+	'tab',
+	'section',
+	'panel',
+	'icon',
+	'field',
+	'option',
+	'menu',
+	'link',
+	'toggle',
+	'switch',
+	'card',
+] );
 
 /**
- * A label with its filler words stripped: what the user would call the thing.
+ * A label with its filler words stripped: what the user would call the thing. A word walk, not a regular
+ * expression, so it stays linear on any input.
  * @param label Label text.
  */
-export const looseLabel = ( label: string ): string =>
-	label.toLowerCase().trim().replace( LEADING_FILLER, '' ).replace( TRAILING_FILLER, '' ).trim();
+export const looseLabel = ( label: string ): string => {
+	const words = label.toLowerCase().trim().split( /\s+/ );
+	let start = 0;
+	let end = words.length;
+
+	while ( start < end && LEADING_FILLER.has( words[ start ] ) ) {
+		start++;
+	}
+
+	while ( end > start && TRAILING_FILLER.has( words[ end - 1 ] ) ) {
+		end--;
+	}
+
+	return words.slice( start, end ).join( ' ' );
+};
 
 const pickByLabel = (
 	entries: ScreenLabelEntry[],
