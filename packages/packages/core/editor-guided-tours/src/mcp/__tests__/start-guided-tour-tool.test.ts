@@ -1,6 +1,6 @@
 import type * as EditorMcp from '@elementor/editor-mcp';
 
-import { forgetWalk } from '../../walk-state';
+import { CURTAIN_ID, forgetWalk } from '../../walk-state';
 import { GUIDED_TOURS_MCP_NAMESPACE } from '../index';
 import { initScreenLabelsTool, type ScreenLabelsResult } from '../screen-labels-tool';
 import { initStartGuidedTourTool, type StartGuidedTourResult } from '../start-guided-tour-tool';
@@ -141,6 +141,7 @@ describe( 'guided tours MCP', () => {
 			// Act: the walk switches tabs, then a tour is prepared.
 			await captureHandler( initScreenLabelsTool )( { open: 'panel:Site content#0' } );
 			expect( tabs[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
+			expect( document.getElementById( CURTAIN_ID )?.textContent ).toBe( 'Preparing your tour…' );
 			const result = ( await captureHandler( initStartGuidedTourTool )( {
 				steps: [
 					{ target: 'panel:Site content#0', title: 'Site content', text: 'Open it.', clickBeforeNext: true },
@@ -152,6 +153,7 @@ describe( 'guided tours MCP', () => {
 			expect( result.success ).toBe( true );
 			expect( tabs[ 0 ] ).toHaveAttribute( 'aria-selected', 'true' );
 			expect( result.message ).toContain( 'closed again' );
+			expect( document.getElementById( CURTAIN_ID ) ).toBeNull();
 		} );
 
 		it( 'never clicks Publish through open', async () => {

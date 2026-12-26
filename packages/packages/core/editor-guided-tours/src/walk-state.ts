@@ -4,7 +4,61 @@ import { collectScreenLabels, type ScreenLabel, toScreenLabel } from './screen-l
 /** Time the editor gets to render after a restoring click. */
 const RESTORE_SETTLE_MS = 300;
 
+/** A walk that is not followed by another open or a tour within this time is undone on its own. */
+const WALK_IDLE_MS = 20000;
+
+export const CURTAIN_ID = 'elementor-guided-tour-curtain';
+
 const wait = ( ms: number ) => new Promise< void >( ( resolve ) => setTimeout( resolve, ms ) );
+
+type ToursConfig = { i18n?: { preparingTour?: string } };
+
+const preparingText = () =>
+	( window as unknown as { elementorGuidedToursConfig?: ToursConfig } ).elementorGuidedToursConfig?.i18n
+		?.preparingTour ?? 'Preparing your tour…';
+
+/**
+ * While the AI opens panels and menus to learn the path, the user sees a curtain instead of the editor jumping
+ * around; it comes down when the tour is offered or the walk is undone.
+ */
+const showCurtain = () => {
+	if ( document.getElementById( CURTAIN_ID ) ) {
+		return;
+	}
+
+	const curtain = document.createElement( 'div' );
+
+	curtain.id = CURTAIN_ID;
+	curtain.setAttribute( 'role', 'status' );
+	curtain.setAttribute( 'aria-live', 'polite' );
+	curtain.style.cssText =
+		'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;' +
+		'background:rgba(255,255,255,.94);font:500 16px/1.4 Roboto,Arial,sans-serif;color:#0c0d0e;';
+	curtain.textContent = preparingText();
+	document.body.appendChild( curtain );
+};
+
+const hideCurtain = () => document.getElementById( CURTAIN_ID )?.remove();
+
+let idleTimer: ReturnType< typeof setTimeout > | null = null;
+
+const armIdleRestore = () => {
+	if ( idleTimer ) {
+		clearTimeout( idleTimer );
+	}
+
+	idleTimer = setTimeout( () => {
+		idleTimer = null;
+		void restoreWalk();
+	}, WALK_IDLE_MS );
+};
+
+const disarmIdleRestore = () => {
+	if ( idleTimer ) {
+		clearTimeout( idleTimer );
+		idleTimer = null;
+	}
+};
 
 /**
  * What the editor looked like before the AI started opening things to learn a tour's path: the selected rail item
@@ -16,12 +70,17 @@ export const rememberWalkStart = () => {
 	if ( ! snapshot ) {
 		snapshot = collectScreenLabels().map( toScreenLabel );
 	}
+
+	showCurtain();
+	armIdleRestore();
 };
 
 export const hasWalkToRestore = () => null !== snapshot;
 
 export const forgetWalk = () => {
 	snapshot = null;
+	disarmIdleRestore();
+	hideCurtain();
 };
 
 const closeOpenMenus = () => {
@@ -50,6 +109,7 @@ export const restoreWalk = async (): Promise< boolean > => {
 	const before = snapshot;
 
 	snapshot = null;
+	disarmIdleRestore();
 	closeOpenMenus();
 	await wait( RESTORE_SETTLE_MS );
 
@@ -79,6 +139,8 @@ export const restoreWalk = async (): Promise< boolean > => {
 	if ( collapse.length ) {
 		await wait( RESTORE_SETTLE_MS );
 	}
+
+	hideCurtain();
 
 	return true;
 };
