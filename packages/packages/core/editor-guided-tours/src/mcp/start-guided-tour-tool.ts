@@ -77,7 +77,7 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 		description:
 			'Prepare a guided tour of the live editor: a "Start tour" prompt appears in the editor and, once the user clicks it, driver.js highlights one editor element per step with your title and text while the user presses Next. ' +
 			`Call screen-labels first and use its handles as targets. ${ MIN_STEPS }–${ MAX_STEPS } steps, plain text only. ` +
-			'A step with clickBeforeNext clicks its target when the user advances (opens a panel, inserts an element, switches a tab); rightClickBeforeNext opens its context menu instead, so the next step can point at a menu item such as "Create component". ' +
+			'A step with clickBeforeNext clicks its target when the user advances (opens a panel, inserts an element); a tab or collapsible section opens as soon as its step appears instead; rightClickBeforeNext opens its context menu instead, so the next step can point at a menu item such as "Create component". ' +
 			'Steps whose target cannot be found are skipped and reported, never fatal. ' +
 			'Refuses when the feature needs something that does not exist yet (a global class, a variable, a component) and names the tool that creates it.',
 		schema: {

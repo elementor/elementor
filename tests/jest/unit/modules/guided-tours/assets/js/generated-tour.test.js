@@ -482,6 +482,89 @@ describe( 'generated tour UX', () => {
 		expect( closed ).toBe( document.getElementById( 'border' ) );
 	} );
 
+	it( 'opens a tab or section as soon as its step appears and does not click it again on Next', async () => {
+		// Arrange.
+		document.body.innerHTML = [
+			'<aside id="elementor-panel">',
+			'<button id="style" role="tab" aria-selected="false" aria-controls="style-panel">Style</button>',
+			'<div id="style-panel" style="display:none"></div>',
+			'<div id="background" role="button" aria-controls="background-body">Background</div>',
+			'<div id="background-body" style="display:none"><label>Color</label></div>',
+			'<button id="insert">Button</button>',
+			'</aside><main id="elementor-preview"></main>',
+		].join( '' );
+		const clicks = jest.fn();
+		document.getElementById( 'style' ).addEventListener( 'click', ( event ) => {
+			clicks( 'style' );
+			event.currentTarget.setAttribute( 'aria-selected', 'true' );
+			document.getElementById( 'style-panel' ).style.display = 'block';
+		} );
+		document.getElementById( 'background' ).addEventListener( 'click', () => {
+			clicks( 'background' );
+			document.getElementById( 'background-body' ).style.display = 'block';
+		} );
+		document.getElementById( 'insert' ).addEventListener( 'click', () => clicks( 'insert' ) );
+		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function() {
+			return 'none' === this.style?.display ? { width: 0, height: 0 } : { width: 10, height: 10, left: 0, top: 0 };
+		} );
+		const guidedTours = new GuidedTours( config, driverFactory, jest.fn() );
+		guidedTours.init();
+		const byId = ( id ) => document.getElementById( id );
+		guidedTours.startGeneratedTour( tour( [
+			{ id: 's0', title: 'Style', description: 'S.', clickBeforeNext: true, resolveTarget: () => byId( 'style' ), resolveClickTarget: () => byId( 'style' ) },
+			{ id: 's1', title: 'Background', description: 'B.', clickBeforeNext: true, resolveTarget: () => byId( 'background' ), resolveClickTarget: () => byId( 'background' ) },
+			{ id: 's2', title: 'Insert', description: 'I.', clickBeforeNext: true, resolveTarget: () => byId( 'insert' ), resolveClickTarget: () => byId( 'insert' ) },
+			{ id: 's3', title: 'End', description: 'E.', resolveTarget: () => byId( 'insert' ) },
+		] ) );
+		const driver = driverFactory.mock.results[ 0 ].value;
+		const steps = driver.config.steps;
+		driver.getActiveIndex = jest.fn( () => 1 );
+		driver.getActiveStep = jest.fn( () => steps[ 1 ] );
+
+		// Act: the tab step appears.
+		steps[ 1 ].element();
+		driver.config.onHighlighted( byId( 'style' ), steps[ 1 ] );
+		await flush();
+		await flush();
+
+		// Assert: opened on arrival and re-highlighted; the box covers the tab and its panel even though driver.js has
+		// replaced the tab's aria-controls meanwhile.
+		expect( clicks ).toHaveBeenCalledWith( 'style' );
+		expect( driver.moveTo ).toHaveBeenCalledWith( 1 );
+		byId( 'style' ).setAttribute( 'aria-controls', 'driver-popover-content' );
+		expect( steps[ 1 ].element().classList.contains( 'elementor-guided-tour-target' ) ).toBe( true );
+
+		// Act: Next on the tab step.
+		clicks.mockClear();
+		driver.config.onNextClick( null, steps[ 1 ], {} );
+		await flush();
+		await flush();
+
+		// Assert: not clicked again.
+		expect( clicks ).not.toHaveBeenCalled();
+
+		// Act: the section step appears, then the insert step appears.
+		driver.getActiveIndex = jest.fn( () => 2 );
+		driver.getActiveStep = jest.fn( () => steps[ 2 ] );
+		steps[ 2 ].element();
+		driver.config.onHighlighted( byId( 'background' ), steps[ 2 ] );
+		await flush();
+		await flush();
+		driver.getActiveStep = jest.fn( () => steps[ 3 ] );
+		steps[ 3 ].element();
+		driver.config.onHighlighted( byId( 'insert' ), steps[ 3 ] );
+		await flush();
+
+		// Assert: the section opened on arrival (and is now lit with its body), the insert button waits for Next.
+		expect( clicks.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ 'background' ] );
+		expect( steps[ 2 ].element().classList.contains( 'elementor-guided-tour-target' ) ).toBe( true );
+		clicks.mockClear();
+		driver.config.onNextClick( null, steps[ 3 ], {} );
+		await flush();
+		await flush();
+		expect( clicks ).toHaveBeenCalledWith( 'insert' );
+	} );
+
 	it( 're-highlights a step whose node was replaced by a re-render', () => {
 		// Arrange.
 		jest.useFakeTimers();
@@ -510,6 +593,19 @@ describe( 'generated tour UX', () => {
 		jest.advanceTimersByTime( 2000 );
 
 		// Assert.
+		expect( driver.moveTo ).not.toHaveBeenCalled();
+
+		// Act: the same node grows (a section finished expanding).
+		driver.refresh = jest.fn();
+		const node = document.getElementById( 'typography' );
+		node.getBoundingClientRect = jest.fn()
+			.mockReturnValueOnce( { left: 0, top: 0, width: 10, height: 10 } )
+			.mockReturnValue( { left: 0, top: 0, width: 10, height: 200 } );
+		driver.config.onHighlighted( node, step );
+		jest.advanceTimersByTime( 200 );
+
+		// Assert.
+		expect( driver.refresh ).toHaveBeenCalled();
 		expect( driver.moveTo ).not.toHaveBeenCalled();
 		jest.useRealTimers();
 	} );

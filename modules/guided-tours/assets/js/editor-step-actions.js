@@ -1,4 +1,5 @@
 import { EDITOR_ACTION_TIMEOUT_MS } from './constants';
+import { getOpenControlledRegion } from './step-target';
 
 const ELEMENTS_ROUTE = 'panel/elements';
 const PREVIEW_SELECTOR = '#elementor-preview';
@@ -202,6 +203,37 @@ export const isBlockingDialogOpen = () => {
  * @param {Element} element
  * @return {boolean}
  */
+/**
+ * A control that only reveals part of the editor: a tab, or a header that expands a section. A tour opens such a
+ * control as soon as its step appears (the user should see what the step talks about), while buttons that insert
+ * or change something wait for Next. Read it before driver.js highlights the element: driver overwrites
+ * `aria-expanded` and `aria-controls` on the highlighted element.
+ *
+ * @param {Element|null} element
+ * @return {boolean}
+ */
+export const isDisclosureControl = ( element ) => {
+	if ( ! ( element instanceof Element ) ) {
+		return false;
+	}
+
+	if ( 'tab' === element.getAttribute( 'role' ) ) {
+		return true;
+	}
+
+	const ownsPopover = 'driver-popover-content' === element.getAttribute( 'aria-controls' );
+
+	return ! ownsPopover && ( element.hasAttribute( 'aria-expanded' ) || element.hasAttribute( 'aria-controls' ) );
+};
+
+/**
+ * Whether a disclosure control is open already: its tab is selected, or the region it controls is on screen.
+ *
+ * @param {Element|null} element
+ * @return {boolean}
+ */
+export const isDisclosureOpen = ( element ) => isAlreadyActivated( element ) || Boolean( getOpenControlledRegion( element ) );
+
 export const isAlreadyActivated = ( element ) => {
 	// Driver.js marks the highlighted element itself with aria-expanded="true" (it "owns" the popover): not the UI's state.
 	const ownsPopover = 'driver-popover-content' === element?.getAttribute?.( 'aria-controls' );

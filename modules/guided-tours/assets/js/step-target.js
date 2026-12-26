@@ -77,10 +77,12 @@ export const hasStepTarget = ( selector ) => getVisibleElements( selector ).leng
  * driver.js's own popover. A section header with its open body, a tab with its visible tab panel.
  *
  * @param {Element|null} element
+ * @param {string|null}  controlsId The element's original `aria-controls`, for while driver.js has replaced it.
  * @return {Element|null}
  */
-export const getOpenControlledRegion = ( element ) => {
-	const id = element?.getAttribute?.( 'aria-controls' );
+export const getOpenControlledRegion = ( element, controlsId = null ) => {
+	const own = element?.getAttribute?.( 'aria-controls' );
+	const id = own && 'driver-popover-content' !== own ? own : controlsId;
 
 	if ( ! id || 'driver-popover-content' === id ) {
 		return null;

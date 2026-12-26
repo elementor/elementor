@@ -55,11 +55,12 @@ use \`rightClickBeforeNext\` on the element in the Structure panel and target th
 - The highlight covers the whole control a label belongs to (the field row for "Font family", an open section
   with its body, a panel title with its whole panel), so target the label of the thing you explain.
 - A target must be visible when its step is reached. Controls inside a collapsed section or an unselected tab
-  need a preceding step that clicks the section header or the tab (\`clickBeforeNext: true\`). A section that is
-  already open is left open: the click is skipped, never toggled closed.
-- \`clickBeforeNext: true\` clicks the target when the user presses Next: use it to open a panel, insert an
-  element, switch a tab, or expand a section before the next step points into it. It is ignored on the last
-  step. The step after a click may target something that only appears after it. It is never applied to Publish,
+  need a preceding step on the section header or the tab with \`clickBeforeNext: true\`. A tab or section opens
+  as soon as that step appears, so the user sees it open while reading: write "This is the Style tab", never
+  "Press Next to open it". A section that is already open is left open, never toggled closed.
+- \`clickBeforeNext: true\` on anything else (insert an element, open a panel from the sidebar, press a button)
+  clicks the target when the user presses Next, so the page changes only after the user read why. It is ignored
+  on the last step. The step after a click may target something that only appears after it. It is never applied to Publish,
   Update, Delete, Discard or Trash: the step highlights such a control and the user clicks it themselves.
 - \`rightClickBeforeNext: true\` opens the context menu of the target when the user presses Next, instead of
   clicking it. Use it for actions that live in a right-click menu, such as "Create component" on a container in

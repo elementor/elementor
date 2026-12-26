@@ -20,6 +20,9 @@ import {
 	clickStepTarget,
 	isAlreadyActivated,
 	isBlockingDialogOpen,
+	isDestructiveControl,
+	isDisclosureControl,
+	isDisclosureOpen,
 	restoreEditorPanelState,
 	runStepAction,
 	waitForCondition,
@@ -647,7 +650,8 @@ export class GuidedTours {
 			? () => Boolean( nextStep.resolveTarget() )
 			: null;
 		const wantsRightClick = direction > 0 && Boolean( currentStep?.rightClickBeforeNext );
-		const wantsClick = direction > 0 && Boolean( currentStep?.clickBeforeNext ) && ! wantsRightClick;
+		const wantsClick = direction > 0 && Boolean( currentStep?.clickBeforeNext ) && ! wantsRightClick &&
+			! currentStep?.openedOnArrival;
 		const clickTarget = wantsClick || wantsRightClick ? this.resolveClickTarget( currentStep ) : null;
 		// A section or tab that is already open stays open: clicking it again would close it.
 		const shouldClick = wantsClick && Boolean( clickTarget ) &&
@@ -909,6 +913,8 @@ export class GuidedTours {
 		if ( 'function' === typeof step.resolveTarget ) {
 			return () => {
 				try {
+					this.noteDisclosure( step );
+
 					return this.expandGeneratedHighlight( step );
 				} catch ( error ) {
 					return null;
@@ -917,6 +923,63 @@ export class GuidedTours {
 		}
 
 		return () => resolveStepTarget( step.selector );
+	}
+
+	/**
+	 * Decide, before driver.js touches the element's attributes, whether this step's click target is a closed tab or
+	 * section that should open as soon as the step appears.
+	 *
+	 * @param {GeneratedStep} step
+	 */
+	noteDisclosure( step ) {
+		const control = this.resolveClickTarget( step );
+		const controlsId = control?.getAttribute?.( 'aria-controls' );
+
+		// Remembered because driver.js replaces it with its own popover id while the element is highlighted.
+		if ( controlsId && 'driver-popover-content' !== controlsId ) {
+			step.controlsId = controlsId;
+		}
+
+		if ( ! step.clickBeforeNext || step.openedOnArrival ) {
+			step.opensOnArrival = false;
+			return;
+		}
+
+		step.opensOnArrival = isDisclosureControl( control ) && ! isDisclosureOpen( control ) && ! isDestructiveControl( control );
+	}
+
+	/**
+	 * Open the tab or section a step points at as soon as the step is shown, then re-highlight so the opened body
+	 * is lit together with its header. Next then no longer clicks it.
+	 *
+	 * @param {Object} driverStep
+	 */
+	openDisclosureOnArrival( driverStep ) {
+		const driver = this.driver;
+		const step = this.getTourStepById( driverStep?.data?.id );
+
+		if ( ! step?.opensOnArrival || step.openedOnArrival ) {
+			return;
+		}
+
+		const control = this.resolveClickTarget( step );
+
+		if ( ! control ) {
+			return;
+		}
+
+		step.openedOnArrival = true;
+		step.opensOnArrival = false;
+
+		clickStepTarget( control, () => Boolean( getOpenControlledRegion( control, step.controlsId ?? null ) ) || isAlreadyActivated( control ) )
+			.catch( () => false )
+			.then( () => {
+				if ( this.driver !== driver || false === driver?.isActive?.() || driver.getActiveStep?.() !== driverStep ) {
+					return;
+				}
+
+				driver.moveTo( driver.getActiveIndex() );
+			} );
 	}
 
 	/**
@@ -934,7 +997,7 @@ export class GuidedTours {
 		}
 
 		const control = this.resolveClickTarget( step ) ?? highlight;
-		const region = getOpenControlledRegion( control ) ?? getOpenControlledRegion( highlight );
+		const region = getOpenControlledRegion( control, step.controlsId ?? null ) ?? getOpenControlledRegion( highlight );
 
 		if ( ! region || highlight.contains( region ) ) {
 			return highlight;
@@ -946,7 +1009,7 @@ export class GuidedTours {
 	/**
 	 * The editor re-renders panels after a click, which can replace the node a step points at while driver.js keeps
 	 * the old one (its popover then drifts to the top-left corner). Re-resolve a generated step a few times after it
-	 * is shown and re-highlight when its node was swapped out.
+	 * is shown: re-highlight when its node was swapped out, redraw when it changed size.
 	 *
 	 * @param {Object} driverStep
 	 */
@@ -959,19 +1022,20 @@ export class GuidedTours {
 			return;
 		}
 
+		const rectOf = ( element ) => {
+			const rect = element?.getBoundingClientRect?.();
+
+			return rect ? [ rect.left, rect.top, rect.width, rect.height ].map( Math.round ).join( ',' ) : '';
+		};
+
 		this.highlightWatch = HIGHLIGHT_RECHECK_DELAYS.map( ( delay ) => setTimeout( () => {
 			if ( this.driver !== driver || false === driver.isActive?.() || driver.getActiveStep?.() !== driverStep ) {
 				return;
 			}
 
 			const active = driver.getActiveElement?.();
-			const rect = active?.getBoundingClientRect?.();
-			const isStale = ! active || ! active.isConnected || ! rect?.width || ! rect?.height;
-
-			if ( ! isStale ) {
-				return;
-			}
-
+			const before = rectOf( active );
+			const isStale = ! active || ! active.isConnected || ! active.getBoundingClientRect?.().width;
 			let fresh = null;
 
 			try {
@@ -981,7 +1045,12 @@ export class GuidedTours {
 			}
 
 			if ( fresh && fresh !== active ) {
-				driver.moveTo( driver.getActiveIndex() );
+				if ( isStale ) {
+					driver.moveTo( driver.getActiveIndex() );
+				}
+			} else if ( fresh && rectOf( fresh ) !== before ) {
+				// Same node, new size (a section finished expanding, a panel re-laid out): redraw the stage around it.
+				driver.refresh?.();
 			}
 		}, delay ) );
 	}
@@ -1211,6 +1280,7 @@ export class GuidedTours {
 	handleHighlighted( step ) {
 		this.saveProgress( 'in_progress', step.data.id );
 		this.emit( 'step', { stepId: step.data.id, tourId: this.activeTour.id } );
+		this.openDisclosureOnArrival( step );
 		this.watchGeneratedHighlight( step );
 
 		const popover = this.driver?.getState?.( 'popover' );
