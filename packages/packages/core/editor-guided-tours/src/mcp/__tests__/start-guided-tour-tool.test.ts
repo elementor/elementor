@@ -186,6 +186,73 @@ describe( 'guided tours MCP', () => {
 			expect( document.getElementById( CURTAIN_ID ) ).toBeNull();
 		} );
 
+		it( 'undoes page changes the walk made when a tour is prepared', async () => {
+			// Arrange: a button that adds an item to the page and records it in the undo history.
+			const panel = document.getElementById( 'elementor-panel' ) as HTMLElement;
+			panel.insertAdjacentHTML(
+				'beforeend',
+				'<button id="create-interaction">Create an interaction</button><div id="interactions"></div>'
+			);
+			const history = { items: [] as { get: ( key: string ) => string }[] };
+			const historyManager = {
+				items: {
+					get length() {
+						return history.items.length;
+					},
+					at: ( index: number ) => history.items[ index ],
+				},
+			};
+			const undo = jest.fn( () => {
+				const done = history.items.find( ( item ) => 'not_applied' === item.get( 'status' ) );
+
+				if ( done ) {
+					( done as unknown as { status: string } ).status = 'applied';
+					( document.getElementById( 'interactions' ) as HTMLElement ).innerHTML = '';
+				}
+			} );
+			const item = ( status: string ) => {
+				const model = { status, get: ( key: string ) => ( 'status' === key ? model.status : '' ) };
+
+				return model;
+			};
+			history.items.push( item( 'not_applied' ) );
+			( window as unknown as { elementor: unknown } ).elementor = {
+				documents: { getCurrent: () => ( { history: historyManager } ) },
+			};
+			( window as unknown as { $e: unknown } ).$e = { run: undo };
+			document.getElementById( 'create-interaction' )?.addEventListener( 'click', () => {
+				history.items.unshift( item( 'not_applied' ) );
+				( document.getElementById( 'interactions' ) as HTMLElement ).innerHTML = '<button>Fade In</button>';
+			} );
+
+			// Act: the walk clicks the creating button, then a tour is prepared.
+			const opened = ( await captureHandler( initScreenLabelsTool )( {
+				open: 'panel:Create an interaction#0',
+			} ) ) as ScreenLabelsResult;
+			const result = ( await captureHandler( initStartGuidedTourTool )( {
+				steps: [
+					{
+						target: 'panel:Create an interaction#0',
+						title: 'Create',
+						text: 'Press Next.',
+						clickBeforeNext: true,
+					},
+					{ target: 'panel:Fade In#0', title: 'The new interaction', text: 'Open it.' },
+					...FILLER,
+				],
+			} ) ) as StartGuidedTourResult;
+
+			// Assert: the walk reported the change, the undo ran once, and the page is as it was.
+			expect( opened.message ).toContain( 'changed the page' );
+			expect( result.success ).toBe( true );
+			expect( undo ).toHaveBeenCalledTimes( 1 );
+			expect( undo ).toHaveBeenCalledWith( 'document/history/undo' );
+			expect( document.getElementById( 'interactions' )?.textContent ).toBe( '' );
+
+			delete ( window as unknown as { elementor?: unknown } ).elementor;
+			delete ( window as unknown as { $e?: unknown } ).$e;
+		} );
+
 		it( 'never clicks Publish through open', async () => {
 			// Arrange.
 			const onClick = jest.fn();

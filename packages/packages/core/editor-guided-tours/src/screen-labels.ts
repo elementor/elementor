@@ -108,6 +108,36 @@ const STRUCTURE_ROW_TITLE_SELECTOR = '.elementor-navigator__element__title__text
 
 const TEXT_SELECTOR = 'h1, h2, h3, h4, h5, h6, label, legend, [role="heading"]';
 
+/** A popover or dialog that an item renders inside its own markup is a different thing, not part of its name. */
+const NESTED_SURFACE_SELECTOR = '[role="dialog"], [role="tooltip"], .MuiPopover-root, .MuiPopper-root';
+
+/**
+ * The element's own text: text nodes that do not sit inside a nested control or popover, so a list item that
+ * renders its edit popover inline is still named by its title alone.
+ * @param element
+ */
+const getOwnText = ( element: Element ): string => {
+	const walker = element.ownerDocument.createTreeWalker( element, NodeFilter.SHOW_TEXT );
+	const parts: string[] = [];
+
+	for ( let node = walker.nextNode(); node; node = walker.nextNode() ) {
+		let nested = false;
+
+		for ( let parent = node.parentElement; parent && parent !== element; parent = parent.parentElement ) {
+			if ( parent.matches( INTERACTIVE_SELECTOR ) || parent.matches( NESTED_SURFACE_SELECTOR ) ) {
+				nested = true;
+				break;
+			}
+		}
+
+		if ( ! nested ) {
+			parts.push( node.textContent ?? '' );
+		}
+	}
+
+	return parts.join( ' ' );
+};
+
 const MAX_LABEL_LENGTH = 80;
 
 export const normalizeLabel = ( text: string | null | undefined ): string => {
@@ -213,7 +243,7 @@ export const getElementLabel = ( element: Element ): string => {
 
 	const title = normalizeLabel( element.getAttribute( 'title' ) );
 
-	return normalizeLabel( element.textContent ) || title;
+	return normalizeLabel( getOwnText( element ) ) || normalizeLabel( element.textContent ) || title;
 };
 
 /**

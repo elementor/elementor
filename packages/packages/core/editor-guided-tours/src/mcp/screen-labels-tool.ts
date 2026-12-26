@@ -9,7 +9,7 @@ import {
 	type ScreenRegionId,
 	toScreenLabel,
 } from '../screen-labels';
-import { rememberRevealedBy, rememberSeen, rememberWalkStart } from '../walk-state';
+import { countWalkChanges, rememberRevealedBy, rememberSeen, rememberWalkStart } from '../walk-state';
 
 export const SCREEN_LABELS_TOOL_NAME = 'screen-labels';
 
@@ -141,11 +141,15 @@ export const initScreenLabelsTool = ( reg: MCPRegistryEntry ) => {
 
 			const alreadyOpen = true === resolved.entry.expanded || true === resolved.entry.selected;
 
+			const changesBefore = countWalkChanges();
+
 			if ( ! alreadyOpen ) {
 				rememberWalkStart();
 				( resolved.element as HTMLElement ).click?.();
 				await wait( OPEN_SETTLE_MS );
 			}
+
+			const changedPage = countWalkChanges() > changesBefore;
 
 			const after = read();
 			const known = new Set( before.labels.map( ( item ) => item.handle ) );
@@ -163,6 +167,10 @@ export const initScreenLabelsTool = ( reg: MCPRegistryEntry ) => {
 				message = `Opened "${ label }": ${ revealed.length } new label(s) appeared: ${ revealed.join(
 					', '
 				) }. In the tour, a step on ${ open } with clickBeforeNext brings the user here; the next step can target any of them.`;
+			}
+
+			if ( changedPage ) {
+				message += ` "${ label }" changed the page; that change is undone when the tour starts, and the tour step that clicks it makes it for real.`;
 			}
 
 			return { success: true, count, regions: grouped, revealed, message };

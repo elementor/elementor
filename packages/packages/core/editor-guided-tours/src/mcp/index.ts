@@ -62,6 +62,9 @@ create anything.
    ends at inserting it and the chat reply says to ask again for its settings once it is on the page.
    A step after a click may only target what \`screen-labels\` listed behind that click; a label you have not
    seen is refused.
+   A click in the walk that changes the page (Create an interaction, Add item) is allowed: \`screen-labels\`
+   says so in its message, the change is undone when the tour starts, and the tour step that clicks it makes
+   it for real, so the steps behind it find what you saw.
    The settings of a selected element sit in collapsible sections listed as \`panel:Layout section#0\`,
    \`panel:Spacing section#0\` and so on, with \`expanded\`; the fields inside (Direction, Gaps, Wrap) are listed
    only while the section is open, so open it with \`open\` to see them. At run time a step on such a field

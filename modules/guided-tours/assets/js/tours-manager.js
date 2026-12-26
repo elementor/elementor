@@ -1135,7 +1135,6 @@ export class GuidedTours {
 
 			const active = driver.getActiveElement?.();
 			const before = rectOf( active );
-			const isStale = ! active || ! active.isConnected || ! active.getBoundingClientRect?.().width;
 			let fresh = null;
 
 			try {
@@ -1145,9 +1144,8 @@ export class GuidedTours {
 			}
 
 			if ( fresh && fresh !== active ) {
-				if ( isStale ) {
-					driver.moveTo( driver.getActiveIndex() );
-				}
+				// Swapped out by a re-render, or resolved to a different box now that the layout has settled.
+				driver.moveTo( driver.getActiveIndex() );
 			} else if ( fresh && rectOf( fresh ) !== before ) {
 				// Same node, new size (a section finished expanding, a panel re-laid out): redraw the stage around it.
 				driver.refresh?.();

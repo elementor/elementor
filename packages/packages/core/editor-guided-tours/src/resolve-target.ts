@@ -158,6 +158,19 @@ const pickByLabel = (
 
 const height = ( element: Element ): number => element.getBoundingClientRect().height || 0;
 
+const CAPTION_SELECTOR = 'label, legend, h1, h2, h3, h4, h5, h6, [role="heading"]';
+
+/**
+ * Another field's caption inside the node means the node is a group of fields, never one field's row.
+ * @param container
+ * @param element
+ */
+const containsOtherCaption = ( container: Element, element: Element ): boolean => {
+	return Array.from( container.querySelectorAll( CAPTION_SELECTOR ) ).some(
+		( caption ) => caption !== element && ! element.contains( caption )
+	);
+};
+
 const containsOtherControl = ( container: Element, element: Element ): boolean => {
 	return Array.from( container.querySelectorAll( FIELD_CONTROL_SELECTOR ) ).some(
 		( control ) => control !== element && ! element.contains( control )
@@ -227,6 +240,11 @@ export const getHighlightElement = ( entry: ScreenLabelEntry ): Element => {
 		}
 
 		if ( height( node ) > MAX_ROW_HEIGHT ) {
+			break;
+		}
+
+		// Sizes lie while a popover is still animating open, so a group of fields is also told apart by its captions.
+		if ( 'section' !== kind && containsOtherCaption( node, element ) ) {
 			break;
 		}
 

@@ -70,6 +70,24 @@ describe( 'collectScreenLabels', () => {
 		jest.restoreAllMocks();
 	} );
 
+	it( 'names an item by its own text, not by the popover it renders inside itself', () => {
+		// Arrange.
+		document
+			.getElementById( 'elementor-panel' )
+			?.insertAdjacentHTML(
+				'beforeend',
+				'<div role="button">On page load: Fade In<div role="dialog"><label>Trigger</label><button>Page load</button></div></div>'
+			);
+
+		// Act.
+		const labels = collectScreenLabels().map( ( entry ) => entry.label );
+
+		// Assert.
+		expect( labels ).toContain( 'On page load: Fade In' );
+		expect( labels ).toContain( 'Page load' );
+		expect( labels.some( ( label ) => label.startsWith( 'On page load: Fade InTrigger' ) ) ).toBe( false );
+	} );
+
 	it( 'treats an aria-controls header as a section whose state is whether its body shows', () => {
 		// Act.
 		const entries = collectScreenLabels();

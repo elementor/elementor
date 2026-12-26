@@ -17,6 +17,54 @@ const TOP_BAR_SELECTOR = '#elementor-editor-wrapper-v2 > header, header.MuiAppBa
 
 const wait = ( ms: number ) => new Promise< void >( ( resolve ) => setTimeout( resolve, ms ) );
 
+type HistoryItem = { get: ( key: string ) => unknown };
+type HistoryManager = { items: { length: number; at: ( index: number ) => HistoryItem | undefined } };
+
+/** The v1 undo history of the open document; null where the editor is not loaded. */
+const getHistory = (): HistoryManager | null => {
+	const editor = (
+		window as unknown as { elementor?: { documents?: { getCurrent?: () => { history?: HistoryManager } } } }
+	 ).elementor;
+
+	return editor?.documents?.getCurrent?.()?.history ?? null;
+};
+
+const runUndo = () => {
+	const commands = ( window as unknown as { $e?: { run?: ( command: string ) => unknown } } ).$e;
+
+	commands?.run?.( 'document/history/undo' );
+};
+
+let historyMark: number | null = null;
+
+/** How many page changes the walk has made since it started: the history items added on top of the mark that are still done. */
+export const countWalkChanges = (): number => {
+	const history = getHistory();
+
+	if ( ! history || null === historyMark ) {
+		return 0;
+	}
+
+	let count = 0;
+
+	for ( let index = 0; index < history.items.length - historyMark; index++ ) {
+		if ( 'not_applied' === history.items.at( index )?.get( 'status' ) ) {
+			count++;
+		}
+	}
+
+	return count;
+};
+
+/** A click in the walk that changed the page (added an item, applied a value) is taken back, newest first. */
+const undoWalkChanges = () => {
+	for ( let changes = countWalkChanges(); changes > 0; changes-- ) {
+		runUndo();
+	}
+
+	historyMark = null;
+};
+
 type ToursI18n = {
 	preparingTour?: string;
 	preparingLooking?: string;
@@ -156,6 +204,7 @@ let snapshot: ScreenLabel[] | null = null;
 export const rememberWalkStart = () => {
 	if ( ! snapshot ) {
 		snapshot = collectScreenLabels().map( toScreenLabel );
+		historyMark = getHistory()?.items.length ?? null;
 	}
 
 	showCurtain();
@@ -213,6 +262,7 @@ export const forgetSeen = () => {
 
 export const forgetWalk = () => {
 	snapshot = null;
+	historyMark = null;
 	forgetSeen();
 	disarmIdleRestore();
 	hideCurtain();
@@ -246,6 +296,7 @@ export const restoreWalk = async (): Promise< boolean > => {
 	snapshot = null;
 	disarmIdleRestore();
 	closeOpenMenus();
+	undoWalkChanges();
 	await wait( RESTORE_SETTLE_MS );
 
 	const now = collectScreenLabels().map( toScreenLabel );

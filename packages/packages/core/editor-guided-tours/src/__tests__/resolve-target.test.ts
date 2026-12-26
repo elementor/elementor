@@ -130,6 +130,31 @@ describe( 'getHighlightElement', () => {
 		expect( highlight ).toBe( document.getElementById( 'row' ) );
 	} );
 
+	it( 'stops at the field row even while the group around it still measures small', () => {
+		// Arrange: a popover mid-animation, where every box reports a tiny height.
+		document.body.innerHTML = `
+			<aside id="elementor-panel">
+				<div id="stack">
+					<div id="trigger-row"><div><label id="caption">Trigger</label></div><div role="combobox"></div></div>
+					<div><div><label>Effect</label></div><div role="combobox"></div></div>
+				</div>
+			</aside>`;
+		sized( byId( 'trigger-row' ), 12 );
+		sized( byId( 'stack' ), 30 );
+
+		// Act.
+		const highlight = getHighlightElement( {
+			handle: 'panel:Trigger#0',
+			region: 'panel',
+			label: 'Trigger',
+			kind: 'control',
+			element: byId( 'caption' ),
+		} );
+
+		// Assert.
+		expect( highlight ).toBe( byId( 'trigger-row' ) );
+	} );
+
 	it( 'lights the whole panel for the heading in its header', () => {
 		// Arrange.
 		document.body.innerHTML = `

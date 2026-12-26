@@ -680,6 +680,16 @@ describe( 'generated tour UX', () => {
 		// Assert.
 		expect( driver.moveTo ).not.toHaveBeenCalled();
 
+		// Act: the step now resolves to a different box than the one lit (a popover finished animating open).
+		driver.getActiveElement = jest.fn( () => document.getElementById( 'typography' ).parentElement );
+		driver.config.onHighlighted( null, step );
+		jest.advanceTimersByTime( 200 );
+
+		// Assert.
+		expect( driver.moveTo ).toHaveBeenCalledWith( 1 );
+		driver.moveTo.mockClear();
+		driver.getActiveElement = jest.fn( () => document.getElementById( 'typography' ) );
+
 		// Act: the same node grows (a section finished expanding).
 		driver.refresh = jest.fn();
 		const node = document.getElementById( 'typography' );
