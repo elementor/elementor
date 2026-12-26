@@ -43,6 +43,7 @@ const EDITOR_HTML = `
 	<div id="interactive-cards"></div>
 </aside>
 <main id="elementor-preview"><button>Canvas</button></main>
+<aside aria-label="Angie"><button>Ask AI</button></aside>
 `;
 
 // Steps that always resolve, so a short test case still meets the tour's minimum length.
@@ -56,16 +57,22 @@ describe( 'guided tours MCP', () => {
 
 	beforeEach( () => {
 		document.body.innerHTML = EDITOR_HTML;
-		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockReturnValue( {
-			width: 10,
-			height: 10,
-			top: 0,
-			left: 0,
-			right: 10,
-			bottom: 10,
-			x: 0,
-			y: 0,
-			toJSON: () => ( {} ),
+		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function ( this: Element ) {
+			const isAiPanel = 'ASIDE' === this.tagName && 'Angie' === this.getAttribute( 'aria-label' );
+			const left = isAiPanel ? window.innerWidth - 400 : 0;
+			const width = isAiPanel ? 400 : 10;
+
+			return {
+				width,
+				height: 10,
+				top: 0,
+				left,
+				right: left + width,
+				bottom: 10,
+				x: left,
+				y: 0,
+				toJSON: () => ( {} ),
+			};
 		} );
 		startGeneratedTour = jest.fn().mockReturnValue( true );
 		window.elementorGuidedTours = { startGeneratedTour };
@@ -141,7 +148,9 @@ describe( 'guided tours MCP', () => {
 			// Act: the walk switches tabs, then a tour is prepared.
 			await captureHandler( initScreenLabelsTool )( { open: 'panel:Site content#0' } );
 			expect( tabs[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
-			expect( document.getElementById( CURTAIN_ID )?.textContent ).toBe( 'Preparing your tour…' );
+			expect( document.getElementById( CURTAIN_ID )?.textContent ).toContain( 'Preparing your tour…' );
+			expect( document.getElementById( CURTAIN_ID )?.style.right ).toBe( '400px' );
+			expect( document.getElementById( CURTAIN_ID )?.style.top ).toBe( '10px' );
 			const result = ( await captureHandler( initStartGuidedTourTool )( {
 				steps: [
 					{ target: 'panel:Site content#0', title: 'Site content', text: 'Open it.', clickBeforeNext: true },

@@ -9,6 +9,12 @@ const WALK_IDLE_MS = 20000;
 
 export const CURTAIN_ID = 'elementor-guided-tour-curtain';
 
+/** The AI chat panel stays readable while the tour is prepared, so the curtain stops at its edge. */
+const AI_PANEL_SELECTOR = 'aside[aria-label="Angie"]';
+
+/** The top bar stays visible too: the user keeps the document name and Publish in sight. */
+const TOP_BAR_SELECTOR = '#elementor-editor-wrapper-v2 > header, header.MuiAppBar-root';
+
 const wait = ( ms: number ) => new Promise< void >( ( resolve ) => setTimeout( resolve, ms ) );
 
 type ToursConfig = { i18n?: { preparingTour?: string } };
@@ -34,7 +40,39 @@ const showCurtain = () => {
 	curtain.style.cssText =
 		'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;' +
 		'background:rgba(255,255,255,.94);font:500 16px/1.4 Roboto,Arial,sans-serif;color:#0c0d0e;';
-	curtain.textContent = preparingText();
+
+	const topBar = document.querySelector( TOP_BAR_SELECTOR )?.getBoundingClientRect();
+
+	if ( topBar && topBar.height > 0 ) {
+		curtain.style.top = `${ Math.max( 0, topBar.bottom ) }px`;
+	}
+
+	const aiPanel = document.querySelector( AI_PANEL_SELECTOR )?.getBoundingClientRect();
+
+	if ( aiPanel && aiPanel.width > 0 ) {
+		if ( aiPanel.left > window.innerWidth / 2 ) {
+			curtain.style.right = `${ Math.max( 0, window.innerWidth - aiPanel.left ) }px`;
+		} else {
+			curtain.style.left = `${ Math.max( 0, aiPanel.right ) }px`;
+		}
+	}
+
+	const label = document.createElement( 'div' );
+	const track = document.createElement( 'div' );
+	const bar = document.createElement( 'div' );
+	const style = document.createElement( 'style' );
+
+	label.textContent = preparingText();
+	track.style.cssText =
+		'width:240px;height:4px;margin-top:16px;border-radius:2px;background:#e6e8ea;overflow:hidden;';
+	bar.style.cssText =
+		'width:40%;height:100%;border-radius:2px;background:#c00bb9;' +
+		'animation:elementor-guided-tour-curtain-slide 1.2s ease-in-out infinite;';
+	style.textContent =
+		'@keyframes elementor-guided-tour-curtain-slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}';
+	curtain.style.flexDirection = 'column';
+	track.appendChild( bar );
+	curtain.append( style, label, track );
 	document.body.appendChild( curtain );
 };
 
