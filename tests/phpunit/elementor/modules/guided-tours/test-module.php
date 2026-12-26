@@ -143,7 +143,7 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertStringContainsString( '"shouldInvite":""', $data );
 	}
 
-	public function test_editor_tour_not_enqueued_when_experiments_inactive(): void {
+	public function test_editor_loads_runtime_without_tour_when_experiments_inactive(): void {
 		// Arrange.
 		$this->act_as_admin();
 		$this->set_remote_tours( [ $this->get_remote_editor_tour( [ 'required_experiments' => [ 'e_atomic_elements' ] ] ) ] );
@@ -153,7 +153,11 @@ class Test_Module extends Elementor_Test_Base {
 		$module->enqueue_editor_assets();
 
 		// Assert.
-		$this->assertFalse( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
+		// The runtime always loads in the editor so generated tours can run; no authored tour is offered.
+		$this->assertTrue( wp_script_is( 'elementor-guided-tours', 'enqueued' ) );
+		$data = wp_scripts()->get_data( 'elementor-guided-tours', 'data' );
+		$this->assertStringContainsString( '"tour":[]', $data );
+		$this->assertStringContainsString( '"menuTours":[]', $data );
 	}
 
 	public function test_editor_does_not_resume_in_progress_tour_on_load(): void {
