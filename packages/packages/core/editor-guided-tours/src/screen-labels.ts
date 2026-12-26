@@ -223,6 +223,42 @@ export const getElementLabel = ( element: Element ): string => {
 const hasOwnExpandedState = ( element: Element ): boolean =>
 	element.hasAttribute( 'aria-expanded' ) && 'driver-popover-content' !== element.getAttribute( 'aria-controls' );
 
+/**
+ * The body a header controls through `aria-controls` (the Style tab's sections have no `aria-expanded`; their
+ * state is whether that body is shown).
+ * @param element
+ */
+export const getControlledRegion = ( element: Element ): Element | null => {
+	const id = element.getAttribute( 'aria-controls' );
+
+	if ( ! id || 'driver-popover-content' === id ) {
+		return null;
+	}
+
+	const region = element.ownerDocument.getElementById( id );
+
+	return region && region !== element && ! region.contains( element ) ? region : null;
+};
+
+/**
+ * Some sections drop their body from the DOM while collapsed, so the id alone marks the header.
+ * @param element
+ */
+const hasControlsId = ( element: Element ): boolean => {
+	const id = element.getAttribute( 'aria-controls' );
+
+	return Boolean( id ) && 'driver-popover-content' !== id;
+};
+
+const isDisclosureHeader = ( element: Element ): boolean => hasOwnExpandedState( element ) || hasControlsId( element );
+
+/**
+ * The body a collapsed section would show: its controlled region, else the element right after it.
+ * @param header
+ */
+export const getSectionBody = ( header: Element ): Element | null =>
+	getControlledRegion( header ) ?? header.nextElementSibling;
+
 const getKind = ( element: Element ): ScreenLabelKind => {
 	const role = element.getAttribute( 'role' );
 	const tag = element.tagName;
@@ -232,7 +268,7 @@ const getKind = ( element: Element ): ScreenLabelKind => {
 		return 'tab';
 	}
 
-	if ( hasOwnExpandedState( element ) && ( 'BUTTON' === tag || 'button' === role || 'SUMMARY' === tag ) ) {
+	if ( isDisclosureHeader( element ) && ( 'BUTTON' === tag || 'button' === role || 'SUMMARY' === tag ) ) {
 		return 'section';
 	}
 
@@ -284,11 +320,17 @@ const getState = ( element: Element ): Pick< ScreenLabel, 'expanded' | 'selected
 			? true
 			: undefined;
 
-	return {
-		expanded: hasOwnExpandedState( element ) ? getBooleanAttribute( element, 'aria-expanded' ) : undefined,
-		selected,
-		disabled,
-	};
+	let expanded: boolean | undefined;
+
+	if ( hasOwnExpandedState( element ) ) {
+		expanded = getBooleanAttribute( element, 'aria-expanded' );
+	} else if ( hasControlsId( element ) ) {
+		const controlled = getControlledRegion( element );
+
+		expanded = Boolean( controlled ) && isVisible( controlled as Element );
+	}
+
+	return { expanded, selected, disabled };
 };
 
 const getRegionRoots = ( region: RegionDefinition, doc: Document ): Element[] => {
@@ -322,7 +364,12 @@ const duplicatesInteractive = ( element: Element, label: string, interactive: Sc
 	);
 };
 
-const collectRegionEntries = ( region: RegionDefinition, roots: Element[] ): ScreenLabelEntry[] => {
+const collectRegionEntries = (
+	region: RegionDefinition,
+	roots: Element[],
+	includeHidden = false
+): ScreenLabelEntry[] => {
+	const shown = ( element: Element ) => includeHidden || isVisible( element );
 	const entries: ScreenLabelEntry[] = [];
 	const seen = new Set< Element >();
 	const interactive: ScreenLabelEntry[] = [];
@@ -343,7 +390,7 @@ const collectRegionEntries = ( region: RegionDefinition, roots: Element[] ): Scr
 
 	for ( const root of roots ) {
 		for ( const element of Array.from( root.querySelectorAll( INTERACTIVE_SELECTOR ) ) ) {
-			if ( ! isVisible( element ) || isExcluded( element ) ) {
+			if ( ! shown( element ) || isExcluded( element ) ) {
 				continue;
 			}
 
@@ -357,7 +404,7 @@ const collectRegionEntries = ( region: RegionDefinition, roots: Element[] ): Scr
 
 	for ( const root of roots ) {
 		for ( const element of Array.from( root.querySelectorAll( TEXT_SELECTOR ) ) ) {
-			if ( ! isVisible( element ) || isExcluded( element ) || seen.has( element ) ) {
+			if ( ! shown( element ) || isExcluded( element ) || seen.has( element ) ) {
 				continue;
 			}
 
@@ -408,6 +455,17 @@ export const collectScreenLabels = ( doc: Document = document ): ScreenLabelEntr
 
 		return roots.length ? collectRegionEntries( region, roots ) : [];
 	} );
+};
+
+/**
+ * The labels inside one element, shown or not: used to look behind a collapsed section header.
+ * @param regionId
+ * @param root
+ */
+export const collectHiddenLabelsIn = ( regionId: ScreenRegionId, root: Element ): ScreenLabelEntry[] => {
+	const region = SCREEN_REGIONS.find( ( item ) => item.id === regionId );
+
+	return region ? collectRegionEntries( region, [ root ], true ) : [];
 };
 
 export const toScreenLabel = ( { element, ...label }: ScreenLabelEntry ): ScreenLabel => label;

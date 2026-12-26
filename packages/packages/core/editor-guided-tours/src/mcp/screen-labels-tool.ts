@@ -9,7 +9,7 @@ import {
 	type ScreenRegionId,
 	toScreenLabel,
 } from '../screen-labels';
-import { rememberSeen, rememberWalkStart } from '../walk-state';
+import { rememberRevealedBy, rememberSeen, rememberWalkStart } from '../walk-state';
 
 export const SCREEN_LABELS_TOOL_NAME = 'screen-labels';
 
@@ -150,6 +150,8 @@ export const initScreenLabelsTool = ( reg: MCPRegistryEntry ) => {
 			const after = read();
 			const known = new Set( before.labels.map( ( item ) => item.handle ) );
 			const revealed = after.labels.map( ( item ) => item.handle ).filter( ( handle ) => ! known.has( handle ) );
+
+			rememberRevealedBy( revealed, resolved.entry.handle );
 			const grouped = groupScreenLabels( after.labels, regions );
 			const count = grouped.reduce( ( total, group ) => total + group.items.length, 0 );
 

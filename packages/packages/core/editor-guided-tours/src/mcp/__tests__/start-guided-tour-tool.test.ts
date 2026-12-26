@@ -152,7 +152,13 @@ describe( 'guided tours MCP', () => {
 			const select = ( which: number ) =>
 				tabs.forEach( ( tab, index ) => tab.setAttribute( 'aria-selected', String( index === which ) ) );
 			tabs[ 0 ].addEventListener( 'click', () => select( 0 ) );
-			tabs[ 1 ].addEventListener( 'click', () => select( 1 ) );
+			tabs[ 1 ].addEventListener( 'click', () => {
+				select( 1 );
+
+				if ( ! document.getElementById( 'add-new' ) ) {
+					panel.insertAdjacentHTML( 'beforeend', '<button id="add-new">Add new</button>' );
+				}
+			} );
 
 			// Act: the walk switches tabs, then a tour is prepared.
 			await captureHandler( initScreenLabelsTool )( { open: 'panel:Site content#0' } );
@@ -163,12 +169,17 @@ describe( 'guided tours MCP', () => {
 			const result = ( await captureHandler( initStartGuidedTourTool )( {
 				steps: [
 					{ target: 'panel:Site content#0', title: 'Site content', text: 'Open it.', clickBeforeNext: true },
+					{ target: 'panel:Add new#0', title: 'Add new', text: 'Appears in Site content.' },
 					...FILLER,
 				],
 			} ) ) as StartGuidedTourResult;
 
-			// Assert.
+			// Assert: the step behind the click remembers what revealed its target.
 			expect( result.success ).toBe( true );
+			expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 1 ] ).toMatchObject( {
+				target: 'panel:Add new#0',
+				opener: 'panel:Site content#0',
+			} );
 			expect( tabs[ 0 ] ).toHaveAttribute( 'aria-selected', 'true' );
 			expect( result.message ).toContain( 'closed again' );
 			expect( document.getElementById( CURTAIN_ID ) ).toBeNull();
@@ -210,6 +221,43 @@ describe( 'guided tours MCP', () => {
 			{ target: 'Source', title: 'Source', text: 'Appears after the insert.' },
 			{ target: 'Items per page', title: 'Count', text: 'How many.' },
 		];
+
+		it( 'keeps a step whose target the walk revealed even without a click step before it', async () => {
+			// Arrange: "Source" appears only while the Loop card's section is open; the walk opened it.
+			const panel = document.getElementById( 'elementor-panel' ) as HTMLElement;
+			panel.insertAdjacentHTML(
+				'beforeend',
+				'<button aria-expanded="false" aria-controls="query-body">Query</button>'
+			);
+			const query = panel.lastElementChild as HTMLButtonElement;
+			query.addEventListener( 'click', () => {
+				const open = 'true' !== query.getAttribute( 'aria-expanded' );
+
+				query.setAttribute( 'aria-expanded', String( open ) );
+				document.getElementById( 'query-body' )?.remove();
+
+				if ( open ) {
+					query.insertAdjacentHTML( 'afterend', '<div id="query-body"><label>Source</label></div>' );
+				}
+			} );
+			await captureHandler( initScreenLabelsTool )( { open: 'panel:Query#0' } );
+
+			// Act: start restores the walk (Query closes), so Source is off screen when the tour is planned.
+			const result = await start( {
+				title: 'Loop',
+				intro: 'Hi',
+				steps: [
+					{ target: 'panel:Items per page#0', title: 'Items', text: 'How many.' },
+					{ target: 'Source', title: 'Source', text: 'Inside Query.' },
+					{ target: 'panel:Loop#0', title: 'Loop', text: 'The card.' },
+				],
+			} );
+
+			// Assert.
+			expect( result ).toMatchObject( { success: true, skipped: [] } );
+			expect( result.deferred ).toEqual( [ { index: 1, target: 'Source' } ] );
+			expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 1 ].opener ).toBe( 'panel:Query#0' );
+		} );
 
 		it( 'refuses a step behind a click whose target the walk never saw', async () => {
 			// Act.

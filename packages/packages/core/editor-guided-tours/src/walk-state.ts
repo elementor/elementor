@@ -183,8 +183,30 @@ export const rememberSeen = ( entries: ScreenLabelEntry[] ) => {
 
 export const wasSeen = ( target: string ) => Boolean( resolveTarget( target, seen ) );
 
+/** Which `open` handle made each revealed handle appear, so a tour can open the same thing at run time. */
+let revealedBy = new Map< string, string >();
+
+export const rememberRevealedBy = ( revealed: string[], opener: string ) => {
+	for ( const handle of revealed ) {
+		if ( ! revealedBy.has( handle ) ) {
+			revealedBy.set( handle, opener );
+		}
+	}
+};
+
+/**
+ * The handle that revealed a target during the walk, when one did.
+ * @param target
+ */
+export const getOpener = ( target: string ): string | undefined => {
+	const resolved = resolveTarget( target, seen );
+
+	return resolved ? revealedBy.get( resolved.entry.handle ) : undefined;
+};
+
 export const forgetSeen = () => {
 	seen = [];
+	revealedBy = new Map();
 };
 
 export const forgetWalk = () => {

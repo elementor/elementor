@@ -128,6 +128,45 @@ describe( 'generated tours', () => {
 		expect( drivers[ 0 ].moveNext ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'opens the collapsed section a step target hides in before moving to it', async () => {
+		// Arrange: "Direction" sits in a section body that is hidden until its header is clicked.
+		document.getElementById( 'elementor-panel' ).insertAdjacentHTML( 'beforeend',
+			'<div id="layout-header" role="button" aria-controls="layout-body">Layout</div>' +
+			'<div id="layout-body" hidden><label id="direction">Direction</label></div>' );
+		const header = document.getElementById( 'layout-header' );
+		header.addEventListener( 'click', () => document.getElementById( 'layout-body' ).removeAttribute( 'hidden' ) );
+		const revealTarget = jest.fn( async ( target ) => {
+			if ( 'Direction' !== target ) {
+				return false;
+			}
+
+			header.click();
+
+			return true;
+		} );
+		window.elementorV2 = { editorGuidedTours: { revealTarget } };
+		const isShown = () => ! document.getElementById( 'layout-body' ).hidden;
+		const { guidedTours } = start( createTour( {
+			intro: undefined,
+			steps: [
+				{ id: 's0', title: 'Insert', description: 'Adds a loop.', resolveTarget: () => document.getElementById( 'loop' ) },
+				{ id: 's1', target: 'Direction', opener: 'panel:Layout section#0', title: 'Direction', description: 'Row or column.', resolveTarget: () => ( isShown() ? document.getElementById( 'direction' ) : null ) },
+			],
+		} ) );
+
+		// Act.
+		driverConfig.onNextClick( null, driverConfig.steps[ 0 ], { driver: drivers[ 0 ] } );
+		await guidedTours.pendingAction;
+		await flush();
+
+		// Assert.
+		expect( revealTarget ).toHaveBeenCalledWith( 'Direction', 'panel:Layout section#0' );
+		expect( isShown() ).toBe( true );
+		expect( drivers[ 0 ].moveNext ).toHaveBeenCalledTimes( 1 );
+		expect( driverConfig.steps[ 1 ].element() ).toBe( document.getElementById( 'direction' ) );
+		delete window.elementorV2;
+	} );
+
 	it( 'shows a step whose target is missing at the canvas corner with a note instead of skipping it', async () => {
 		// Arrange.
 		const { guidedTours } = start( createTour( {

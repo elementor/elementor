@@ -6,7 +6,7 @@ import { findMissingPrerequisites } from '../prerequisites';
 import { parseHandle, resolveTarget } from '../resolve-target';
 import { collectScreenLabels, type ScreenLabelEntry } from '../screen-labels';
 import { type GeneratedTourStep, getGuidedToursRunner } from '../types';
-import { forgetSeen, restoreWalk, wasSeen } from '../walk-state';
+import { forgetSeen, getOpener, restoreWalk, wasSeen } from '../walk-state';
 
 export const START_GUIDED_TOUR_TOOL_NAME = 'start-guided-tour';
 
@@ -32,17 +32,20 @@ type PlannedStep = NormalizedStep & { index: number; resolvedNow: boolean };
  * it, since the missing step is usually the point of the tour and a tour of the remaining steps teaches nothing.
  * @param steps
  * @param seenBefore Whether a target was listed by screen-labels earlier (behind a click).
+ * @param canReveal  Whether the walk recorded what reveals the target, so the tour can open it itself.
  */
 export const planSteps = (
 	steps: PlannedStep[],
-	seenBefore: ( target: string ) => boolean = () => true
+	seenBefore: ( target: string ) => boolean = () => true,
+	canReveal: ( target: string ) => boolean = () => false
 ): { kept: PlannedStep[]; skipped: SkippedStep[] } => {
 	const kept: PlannedStep[] = [];
 	const skipped: SkippedStep[] = [];
 	let afterClick = false;
 
 	for ( const step of steps ) {
-		if ( step.resolvedNow || ( afterClick && seenBefore( step.target ) ) ) {
+		// A target the walk revealed (a field in a collapsed section) is opened the same way at run time.
+		if ( step.resolvedNow || canReveal( step.target ) || ( afterClick && seenBefore( step.target ) ) ) {
 			kept.push( step );
 			afterClick = afterClick || step.clickBeforeNext || step.rightClickBeforeNext;
 			continue;
@@ -112,6 +115,7 @@ export const isDestructiveTarget = ( target: string ): boolean =>
 const toGeneratedStep = ( step: PlannedStep, tourId: string ): GeneratedTourStep => ( {
 	id: `${ tourId }-step-${ step.index }`,
 	target: step.target,
+	opener: getOpener( step.target ),
 	title: step.title,
 	description: step.text,
 	side: step.side,
@@ -218,7 +222,7 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 			const unclicked = normalized.steps
 				.filter( ( step ) => step.clickBeforeNext && isDestructiveTarget( step.target ) )
 				.map( ( step ) => step.target );
-			const { kept, skipped } = planSteps( planned, wasSeen );
+			const { kept, skipped } = planSteps( planned, wasSeen, ( target ) => Boolean( getOpener( target ) ) );
 
 			if ( skipped.length ) {
 				return {

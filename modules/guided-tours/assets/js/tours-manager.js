@@ -715,6 +715,7 @@ export class GuidedTours {
 		const pendingAction = action
 			.catch( () => {} )
 			.then( () => this.pauseWhileDialogBlocks( driver, isNextVisible ) )
+			.then( () => this.revealHiddenTarget( nextStep ) )
 			.then( () => {
 				if ( this.pendingAction === pendingAction ) {
 					this.pendingAction = null;
@@ -728,6 +729,30 @@ export class GuidedTours {
 			} );
 
 		this.pendingAction = pendingAction;
+	}
+
+	/**
+	 * A step whose target is off screen (a field inside a collapsed Style section, an item of a closed menu) gets
+	 * it revealed before the step is shown: the package clicks what revealed it during the AI's walk, or the
+	 * section that hides it, instead of the step being reported missing.
+	 *
+	 * @param {GeneratedStep|null} step
+	 * @return {Promise<boolean>} Whether a section was opened.
+	 */
+	revealHiddenTarget( step ) {
+		const revealTarget = window.elementorV2?.editorGuidedTours?.revealTarget;
+
+		if ( ! step?.target || step.centered || 'function' !== typeof revealTarget ) {
+			return Promise.resolve( false );
+		}
+
+		if ( this.toDriverElement( step )() ) {
+			return Promise.resolve( false );
+		}
+
+		return Promise.resolve()
+			.then( () => revealTarget( step.target, step.opener ) )
+			.then( ( shown ) => Boolean( shown ), () => false );
 	}
 
 	/**

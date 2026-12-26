@@ -1,3 +1,5 @@
+import { findSectionHiding } from '../resolve-target';
+import { revealTarget } from '../reveal-target';
 import { collectScreenLabels, getElementLabel, type ScreenLabelEntry } from '../screen-labels';
 
 const EDITOR_HTML = `
@@ -26,6 +28,9 @@ const EDITOR_HTML = `
 		<label>Size</label>
 		<div role="combobox" aria-expanded="false">Posts</div>
 		<button aria-expanded="false">Display Conditions</button>
+		<div role="button" aria-controls="layout-body" aria-label="Layout section">Layout</div>
+		<div id="layout-body" style="display:none"><label>Direction</label><button>Row</button></div>
+		<div role="button" aria-controls="spacing-body" aria-label="Spacing section">Spacing</div>
 	</aside>
 	<main id="elementor-preview"><button>Inside preview</button></main>
 	<aside id="elementor-navigator" style="display:none"><button>Hidden element</button></aside>
@@ -63,6 +68,62 @@ describe( 'collectScreenLabels', () => {
 
 	afterEach( () => {
 		jest.restoreAllMocks();
+	} );
+
+	it( 'treats an aria-controls header as a section whose state is whether its body shows', () => {
+		// Act.
+		const entries = collectScreenLabels();
+		const section = entries.find( ( item ) => 'Layout section' === item.label );
+
+		// Assert.
+		expect( section ).toMatchObject( { kind: 'section', expanded: false } );
+		expect( labelsOf( entries, 'panel' ) ).not.toContain( 'Direction' );
+		expect( findSectionHiding( 'Direction', entries ) ).toBe( section?.element );
+		expect( findSectionHiding( 'panel:Row#0', entries ) ).toBe( section?.element );
+		expect( findSectionHiding( 'Nowhere', entries ) ).toBeNull();
+	} );
+
+	it( 'treats a header whose body is not in the DOM as a collapsed section', () => {
+		// Act.
+		const spacing = collectScreenLabels().find( ( item ) => 'Spacing section' === item.label );
+
+		// Assert.
+		expect( spacing ).toMatchObject( { kind: 'section', expanded: false } );
+	} );
+
+	it( 'reveals an off-screen target through its opener, else by trying collapsed sections', async () => {
+		// Arrange: the Spacing section mounts its body (with "Padding") only once clicked.
+		const spacing = document.querySelector< HTMLElement >( '[aria-controls="spacing-body"]' ) as HTMLElement;
+		const layout = document.querySelector< HTMLElement >( '[aria-controls="layout-body"]' ) as HTMLElement;
+		spacing.addEventListener( 'click', () => {
+			if ( ! document.getElementById( 'spacing-body' ) ) {
+				spacing.insertAdjacentHTML( 'afterend', '<div id="spacing-body"><label>Padding</label></div>' );
+			} else {
+				document.getElementById( 'spacing-body' )?.remove();
+			}
+		} );
+		layout.addEventListener( 'click', () => {
+			const body = document.getElementById( 'layout-body' ) as HTMLElement;
+
+			body.style.display = 'none' === body.style.display ? '' : 'none';
+			hidden = new Set(
+				'none' === body.style.display ? [ body, ...Array.from( body.querySelectorAll( '*' ) ) ] : []
+			);
+		} );
+		const layoutClicks = jest.fn();
+		layout.addEventListener( 'click', layoutClicks );
+
+		// Act + Assert: the opener is used first when given.
+		expect( await revealTarget( 'panel:Padding#0', 'panel:Spacing section#0' ) ).toBe( true );
+		expect( document.getElementById( 'spacing-body' ) ).not.toBeNull();
+		expect( layoutClicks ).not.toHaveBeenCalled();
+
+		// Without an opener and without a body to look into, the closed sections are tried; Layout is closed again
+		// after it did not help.
+		spacing.click();
+		expect( await revealTarget( 'panel:Padding#0' ) ).toBe( true );
+		expect( layoutClicks ).toHaveBeenCalledTimes( 2 );
+		expect( document.getElementById( 'layout-body' ) ).toHaveStyle( { display: 'none' } );
 	} );
 
 	it( 'groups labels by region in reading order', () => {
@@ -109,6 +170,8 @@ describe( 'collectScreenLabels', () => {
 			'Size',
 			'Posts',
 			'Display Conditions',
+			'Layout section',
+			'Spacing section',
 		] );
 		expect( panel.filter( ( entry ) => 'Layout' === entry.label ) ).toHaveLength( 1 );
 	} );

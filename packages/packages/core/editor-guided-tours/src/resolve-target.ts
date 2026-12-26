@@ -1,4 +1,11 @@
-import { collectScreenLabels, SCREEN_REGIONS, type ScreenLabelEntry, type ScreenRegionId } from './screen-labels';
+import {
+	collectHiddenLabelsIn,
+	collectScreenLabels,
+	getSectionBody,
+	SCREEN_REGIONS,
+	type ScreenLabelEntry,
+	type ScreenRegionId,
+} from './screen-labels';
 
 export type ResolvedTarget = {
 	entry: ScreenLabelEntry;
@@ -275,4 +282,31 @@ export const resolveTarget = (
 	const picked = pickByLabel( entries, handle?.label ?? trimmed, handle?.region ?? null );
 
 	return picked ? { ...picked, element: picked.entry.element, highlight: getHighlightElement( picked.entry ) } : null;
+};
+
+/**
+ * The collapsed section header whose body holds the target: a tour step on a field inside a closed section
+ * opens that section on arrival instead of reporting the field missing.
+ * @param target
+ * @param entries
+ */
+export const findSectionHiding = (
+	target: string,
+	entries: ScreenLabelEntry[] = collectScreenLabels()
+): Element | null => {
+	const closed = entries.filter( ( entry ) => 'section' === entry.kind && false === entry.expanded );
+
+	for ( const header of closed ) {
+		const body = getSectionBody( header.element );
+
+		if ( ! body ) {
+			continue;
+		}
+
+		if ( resolveTarget( target, collectHiddenLabelsIn( header.region, body ) ) ) {
+			return header.element;
+		}
+	}
+
+	return null;
 };

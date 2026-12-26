@@ -2,6 +2,8 @@ export type GeneratedTourStep = {
 	id: string;
 	/** The label handle the step was written against; shown when it cannot be found at run time. */
 	target?: string;
+	/** The handle that revealed the target while the AI walked the path; clicked when the target is off screen. */
+	opener?: string;
 	title: string;
 	description: string;
 	side?: 'top' | 'right' | 'bottom' | 'left';

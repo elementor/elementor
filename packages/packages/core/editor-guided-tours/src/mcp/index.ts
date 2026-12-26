@@ -62,6 +62,10 @@ create anything.
    ends at inserting it and the chat reply says to ask again for its settings once it is on the page.
    A step after a click may only target what \`screen-labels\` listed behind that click; a label you have not
    seen is refused.
+   The settings of a selected element sit in collapsible sections listed as \`panel:Layout section#0\`,
+   \`panel:Spacing section#0\` and so on, with \`expanded\`; the fields inside (Direction, Gaps, Wrap) are listed
+   only while the section is open, so open it with \`open\` to see them. At run time a step on such a field
+   opens its section by itself, so no step on the header is needed unless the header is the point.
 5. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. The tour does
    not start by itself: a "Start tour" prompt (title, intro, Start tour / Dismiss) appears at the top of the canvas and the user clicks it when ready.
 6. Read the result. When a target is not on screen the tour is not started and the missing targets are listed
