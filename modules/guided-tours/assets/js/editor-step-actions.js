@@ -143,6 +143,23 @@ export const isEditorChromeElement = ( element ) => {
 	return element instanceof Element && document.contains( element ) && ! element.closest( PREVIEW_SELECTOR );
 };
 
+const DESTRUCTIVE_CONTROL_LABEL = /\b(publish|update|delete|discard|trash)\b/i;
+
+const getControlLabel = ( element ) => {
+	const label = element?.getAttribute?.( 'aria-label' ) || element?.getAttribute?.( 'title' ) || element?.textContent || '';
+
+	return label.replace( /\s+/g, ' ' ).trim();
+};
+
+/**
+ * Controls a tour must never click for the user: publishing, updating or deleting something. Such a step still
+ * highlights the control, and the user clicks it themselves.
+ *
+ * @param {Element} element
+ * @return {boolean}
+ */
+export const isDestructiveControl = ( element ) => DESTRUCTIVE_CONTROL_LABEL.test( getControlLabel( element ) );
+
 const waitForFrames = ( count ) => new Promise( ( resolve ) => {
 	const tick = ( left ) => ( left <= 0 ? resolve() : window.requestAnimationFrame( () => tick( left - 1 ) ) );
 
@@ -194,7 +211,7 @@ export const isAlreadyActivated = ( element ) => {
 };
 
 export const clickStepTarget = async ( element, isSettled = null ) => {
-	if ( ! isEditorChromeElement( element ) ) {
+	if ( ! isEditorChromeElement( element ) || isDestructiveControl( element ) ) {
 		return false;
 	}
 

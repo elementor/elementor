@@ -41,7 +41,7 @@ export type GeneratedTour = {
 
 export type GuidedToursRunner = {
 	startGeneratedTour?: ( tour: GeneratedTour ) => boolean;
-	/** Shows a "Start tour" chip and starts the tour when the user clicks it. */
+	/** Shows a "Start tour" prompt and starts the tour when the user clicks it. */
 	offerGeneratedTour?: ( tour: GeneratedTour ) => boolean;
 	saveGeneratedTour?: ( title?: string ) => Promise< SavedTour | null >;
 	getLastGeneratedTour?: () => SavedTour | null;

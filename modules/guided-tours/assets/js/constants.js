@@ -10,9 +10,10 @@ export const INVITATION_BODY_CLASS = 'elementor-guided-tour-invitation-active';
 export const FOLDED_SIDEBAR_CLASSES = [ 'folded', 'auto-fold' ];
 export const GENERATED_TOUR_VERSION = 0;
 export const SAVED_TOURS_CHANGED_EVENT = 'elementor/guided-tours/saved-tours-changed';
-export const START_CHIP_CLASS = 'elementor-guided-tour-chip';
 export const INTRO_POPOVER_CLASS = 'elementor-guided-tour--intro';
 export const PAUSED_BODY_CLASS = 'elementor-guided-tour-paused';
 export const GENERATED_STAGE_PADDING = 4;
 export const CANVAS_OFFSET = 16;
 export const DIALOG_WAIT_TIMEOUT_MS = 60000;
+/** Delays (ms) after a generated step is shown at which its target is checked for a re-rendered node. */
+export const HIGHLIGHT_RECHECK_DELAYS = [ 150, 500, 1200 ];

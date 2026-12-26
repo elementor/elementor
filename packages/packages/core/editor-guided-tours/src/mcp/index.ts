@@ -32,7 +32,7 @@ create anything.
 3. Call \`screen-labels\` right before writing the steps, every time. It returns the labels visible now, grouped by
    region, with a \`handle\` per entry (\`region:Label#index\`). Write steps against these; never invent labels.
 4. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. The tour does
-   not start by itself: a "Start tour" chip appears at the top of the canvas and the user clicks it when ready.
+   not start by itself: a "Start tour" prompt (title, intro, Start tour / Dismiss) appears at the top of the canvas and the user clicks it when ready.
 5. Read the result: steps whose target is not on screen (and does not follow a click that could reveal it) are
    skipped and listed; tell the user which parts you could not show.
 6. End your reply with two short things: "Click Start tour when you're ready", and an offer to keep the tour for
@@ -52,14 +52,15 @@ use \`rightClickBeforeNext\` on the element in the Structure panel and target th
   collides easily: "Structure" is both the top-bar button and the panel section ("Structure section"), and an
   exact match anywhere beats the one you meant. A handle is matched exactly, then case-insensitively, then by
   substring, but only inside its region; a plain label searches the whole screen.
-- The highlight covers the whole control a label belongs to (the field row for "Font family", the full header
-  row for a section), so target the label of the thing you explain.
+- The highlight covers the whole control a label belongs to (the field row for "Font family", an open section
+  with its body, a panel title with its whole panel), so target the label of the thing you explain.
 - A target must be visible when its step is reached. Controls inside a collapsed section or an unselected tab
   need a preceding step that clicks the section header or the tab (\`clickBeforeNext: true\`). A section that is
   already open is left open: the click is skipped, never toggled closed.
 - \`clickBeforeNext: true\` clicks the target when the user presses Next: use it to open a panel, insert an
   element, switch a tab, or expand a section before the next step points into it. It is ignored on the last
-  step. The step after a click may target something that only appears after it.
+  step. The step after a click may target something that only appears after it. It is never applied to Publish,
+  Update, Delete, Discard or Trash: the step highlights such a control and the user clicks it themselves.
 - \`rightClickBeforeNext: true\` opens the context menu of the target when the user presses Next, instead of
   clicking it. Use it for actions that live in a right-click menu, such as "Create component" on a container in
   the Structure panel: one step on the container with \`rightClickBeforeNext\`, then a step whose target is the
@@ -70,7 +71,7 @@ use \`rightClickBeforeNext\` on the element in the Structure panel and target th
   page yourself after your preparation, or to say in the intro that the editor will ask to save.
 - \`side\`: where the popover sits relative to the target (top, right, bottom, left); omit to let driver.js pick.
 - \`intro\` (optional): one or two sentences shown at the top of the canvas before the first step. \`title\`
-  names the tour on the chip and in Help > Tours.
+  names the tour on the prompt and in Help > Tours.
 - Labels repeat (several "Size" controls, every card has "Add to Favorites"): pick the handle with the right
   index, or point at the section heading instead.
 

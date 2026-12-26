@@ -3,7 +3,7 @@ import { z } from '@elementor/schema';
 
 import { MAX_STEPS, MIN_STEPS, type NormalizedStep, normalizeTourRequest, SIDES } from '../normalize-tour';
 import { findMissingPrerequisites } from '../prerequisites';
-import { resolveTarget } from '../resolve-target';
+import { parseHandle, resolveTarget } from '../resolve-target';
 import { collectScreenLabels } from '../screen-labels';
 import { type GeneratedTourStep, getGuidedToursRunner } from '../types';
 
@@ -13,7 +13,7 @@ type SkippedStep = { index: number; target: string; reason: string };
 
 export type StartGuidedTourResult = {
 	success: boolean;
-	/** The tour is prepared and waits behind a "Start tour" chip in the editor. */
+	/** The tour is prepared and waits behind a "Start tour" prompt in the editor. */
 	ready: boolean;
 	stepCount: number;
 	skipped: SkippedStep[];
@@ -51,6 +51,15 @@ export const planSteps = ( steps: PlannedStep[] ): { kept: PlannedStep[]; skippe
 	return { kept, skipped };
 };
 
+const DESTRUCTIVE_CONTROL_LABEL = /\b(publish|update|delete|discard|trash)\b/i;
+
+/**
+ * A tour never clicks a control that publishes, updates or deletes something: the user does that themselves.
+ * @param target Step target string.
+ */
+export const isDestructiveTarget = ( target: string ): boolean =>
+	DESTRUCTIVE_CONTROL_LABEL.test( parseHandle( target )?.label ?? target );
+
 const toGeneratedStep = ( step: PlannedStep, tourId: string ): GeneratedTourStep => ( {
 	id: `${ tourId }-step-${ step.index }`,
 	title: step.title,
@@ -66,13 +75,13 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 	reg.addTool( {
 		name: START_GUIDED_TOUR_TOOL_NAME,
 		description:
-			'Prepare a guided tour of the live editor: a "Start tour" chip appears in the editor and, once the user clicks it, driver.js highlights one editor element per step with your title and text while the user presses Next. ' +
+			'Prepare a guided tour of the live editor: a "Start tour" prompt appears in the editor and, once the user clicks it, driver.js highlights one editor element per step with your title and text while the user presses Next. ' +
 			`Call screen-labels first and use its handles as targets. ${ MIN_STEPS }–${ MAX_STEPS } steps, plain text only. ` +
 			'A step with clickBeforeNext clicks its target when the user advances (opens a panel, inserts an element, switches a tab); rightClickBeforeNext opens its context menu instead, so the next step can point at a menu item such as "Create component". ' +
 			'Steps whose target cannot be found are skipped and reported, never fatal. ' +
 			'Refuses when the feature needs something that does not exist yet (a global class, a variable, a component) and names the tool that creates it.',
 		schema: {
-			title: z.string().optional().describe( 'Short tour name, shown on the chip and the intro popover.' ),
+			title: z.string().optional().describe( 'Short tour name, shown on the Start tour prompt.' ),
 			intro: z.string().optional().describe( 'One or two sentences shown before the first step.' ),
 			steps: z
 				.array(
@@ -102,7 +111,7 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 		},
 		outputSchema: {
 			success: z.boolean(),
-			ready: z.boolean().describe( 'The tour waits behind a "Start tour" chip in the editor.' ),
+			ready: z.boolean().describe( 'The tour waits behind a "Start tour" prompt in the editor.' ),
 			stepCount: z.number().describe( 'Steps handed to the tour runner.' ),
 			skipped: z.array( z.object( { index: z.number(), target: z.string(), reason: z.string() } ) ),
 			deferred: z
@@ -147,8 +156,12 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 			const planned: PlannedStep[] = normalized.steps.map( ( step, index ) => ( {
 				...step,
 				index,
+				clickBeforeNext: step.clickBeforeNext && ! isDestructiveTarget( step.target ),
 				resolvedNow: Boolean( resolveTarget( step.target, onScreen ) ),
 			} ) );
+			const unclicked = normalized.steps
+				.filter( ( step ) => step.clickBeforeNext && isDestructiveTarget( step.target ) )
+				.map( ( step ) => step.target );
 			const { kept, skipped } = planSteps( planned );
 
 			if ( ! kept.length ) {
@@ -183,12 +196,17 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 			}
 
 			const notes = [
-				`Tour ready with ${ kept.length } step(s); a "Start tour" chip is showing at the top of the canvas.`,
+				`Tour ready with ${ kept.length } step(s); a "Start tour" prompt is showing at the top of the canvas.`,
 				skipped.length
 					? `${ skipped.length } step(s) skipped: ${ skipped.map( ( step ) => step.target ).join( ', ' ) }.`
 					: '',
 				deferred.length
 					? `${ deferred.length } step(s) depend on an earlier click revealing their target.`
+					: '',
+				unclicked.length
+					? `clickBeforeNext was dropped for ${ unclicked.join(
+							', '
+					  ) }: a tour never clicks Publish, Update, Delete, Discard or Trash for the user; the step highlights it and the user clicks it.`
 					: '',
 				'Tell the user to click Start tour when ready and press Next through it; mention anything you could not show.',
 				'End your reply by offering to keep the tour: if the user says yes afterwards, call save-guided-tour.',

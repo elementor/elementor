@@ -21,56 +21,6 @@ $popover-shadow: 0 -6px 10px 2px rgba(0, 0, 0, 0.025), 6px 0 10px 2px rgba(0, 0,
 	}
 }
 
-.elementor-guided-tour-chip {
-	position: fixed;
-	right: var(--e-tour-canvas-right, 16px);
-	top: var(--e-tour-canvas-top, 16px);
-	z-index: 99999;
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	padding: 4px 4px 4px 12px;
-	border-radius: 999px;
-	background: var(--e-a-bg-default);
-	color: var(--e-a-color-txt);
-	box-shadow: $popover-shadow;
-	font-family: var(--e-a-font-family);
-	font-size: 13px;
-
-	button {
-		border: 0;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-
-	&__start {
-		padding: 4px 8px;
-		border-radius: 999px;
-		color: var(--e-a-color-txt-accent);
-		font-weight: 500;
-
-		&:hover,
-		&:focus-visible {
-			background: var(--e-a-bg-hover);
-		}
-	}
-
-	&__dismiss {
-		width: 24px;
-		height: 24px;
-		border-radius: 50%;
-		font-size: 16px;
-		line-height: 1;
-
-		&:hover,
-		&:focus-visible {
-			background: var(--e-a-bg-hover);
-		}
-	}
-}
-
 .driver-popover.elementor-guided-tour {
 	min-width: 0;
 	max-width: $popover-width;

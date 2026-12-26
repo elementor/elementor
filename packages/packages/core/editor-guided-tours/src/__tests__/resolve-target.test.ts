@@ -17,6 +17,8 @@ const ENTRIES: ScreenLabelEntry[] = [
 	entry( 'panel', 'Size', 1 ),
 	entry( 'panel', 'Items per page' ),
 	entry( 'panel', 'Loop' ),
+	entry( 'panel', 'Add variable' ),
+	entry( 'panel', 'Variables' ),
 	entry( 'structure', 'Loop' ),
 ];
 
@@ -69,6 +71,14 @@ describe( 'resolveTarget', () => {
 		expect( resolvedText( 'per page' ) ).toBe( 'panel/Items per page/0' );
 	} );
 
+	it( 'ignores filler words the AI adds around a label, as a last resort', () => {
+		expect( resolveTarget( 'Create variable', ENTRIES ) ).toMatchObject( { match: 'loose' } );
+		expect( resolvedText( 'Create variable' ) ).toBe( 'panel/Add variable/0' );
+		expect( resolvedText( 'panel:Create a new variable#0' ) ).toBe( 'panel/Add variable/0' );
+		expect( resolvedText( 'Variables tab' ) ).toBe( 'panel/Variables/0' );
+		expect( resolveTarget( 'Delete variable', ENTRIES ) ).toBeNull();
+	} );
+
 	it( 'returns the first visible match in reading order when several share a label', () => {
 		expect( resolvedText( 'Loop' ) ).toBe( 'panel/Loop/0' );
 		expect( resolvedText( 'Size' ) ).toBe( 'panel/Size/0' );
@@ -118,6 +128,31 @@ describe( 'getHighlightElement', () => {
 
 		// Assert.
 		expect( highlight ).toBe( document.getElementById( 'row' ) );
+	} );
+
+	it( 'lights the whole panel for the heading in its header', () => {
+		// Arrange.
+		document.body.innerHTML = `
+			<aside id="elementor-panel">
+				<div id="paper">
+					<header id="header"><button aria-label="Back"></button><h6 id="title">Variables</h6></header>
+					<div id="body"><input placeholder="Search" /></div>
+				</div>
+			</aside>`;
+		sized( byId( 'header' ), 47 );
+		sized( byId( 'paper' ), 1000 );
+
+		// Act.
+		const highlight = getHighlightElement( {
+			handle: 'panel:Variables#0',
+			region: 'panel',
+			label: 'Variables',
+			kind: 'heading',
+			element: byId( 'title' ),
+		} );
+
+		// Assert.
+		expect( highlight ).toBe( byId( 'paper' ) );
 	} );
 
 	it( 'climbs from a section toggle to its header row and stops there', () => {

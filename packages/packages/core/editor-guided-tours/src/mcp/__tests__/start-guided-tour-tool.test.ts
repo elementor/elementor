@@ -191,7 +191,7 @@ describe( 'guided tours MCP', () => {
 		} );
 	} );
 
-	it( 'prefers the Start tour chip when the runner offers one', () => {
+	it( 'prefers the Start tour prompt when the runner offers one', () => {
 		// Arrange.
 		const offerGeneratedTour = jest.fn().mockReturnValue( true );
 		window.elementorGuidedTours = { startGeneratedTour, offerGeneratedTour };
@@ -227,6 +227,22 @@ describe( 'guided tours MCP', () => {
 		expect( result.success ).toBe( false );
 		expect( result.errors[ 0 ] ).toContain( 'manage-classes' );
 		expect( startGeneratedTour ).not.toHaveBeenCalled();
+	} );
+
+	it( 'drops clickBeforeNext on Publish and says so', () => {
+		// Act.
+		const result = captureHandler( initStartGuidedTourTool )( {
+			steps: [
+				{ target: 'panel:Loop#0', title: 'Insert', text: 'Adds it.', clickBeforeNext: true },
+				{ target: 'app-bar:Publish#0', title: 'Publish', text: 'Go live.', clickBeforeNext: true },
+			],
+		} ) as StartGuidedTourResult;
+
+		// Assert.
+		expect( result ).toMatchObject( { success: true, stepCount: 2 } );
+		expect( result.message ).toContain( 'clickBeforeNext was dropped for app-bar:Publish#0' );
+		expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 0 ].clickBeforeNext ).toBe( true );
+		expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 1 ].clickBeforeNext ).toBe( false );
 	} );
 
 	it( 'passes rightClickBeforeNext through and keeps the step that follows it', () => {

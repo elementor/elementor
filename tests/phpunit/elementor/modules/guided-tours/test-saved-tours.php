@@ -44,6 +44,7 @@ class Test_Saved_Tours extends Elementor_Test_AJAX {
 			'steps' => [
 				[ 'target' => 'panel:Loop#0', 'title' => 'Insert', 'text' => 'Adds <i>it</i>.', 'side' => 'left', 'clickBeforeNext' => true ],
 				[ 'target' => '', 'title' => 'Broken', 'text' => 'No target.' ],
+				[ 'target' => 'structure:Div Block#0', 'title' => 'Menu', 'text' => 'Opens.', 'rightClickBeforeNext' => true ],
 				[ 'target' => 'Publish', 'title' => 'Publish', 'text' => 'Done.', 'side' => 'middle' ],
 			],
 		] );
@@ -53,8 +54,9 @@ class Test_Saved_Tours extends Elementor_Test_AJAX {
 		$this->assertSame( 'Collection loop', $saved['title'] );
 		$this->assertSame( 'Hi', $saved['intro'] );
 		$this->assertSame( [
-			[ 'target' => 'panel:Loop#0', 'title' => 'Insert', 'text' => 'Adds it.', 'clickBeforeNext' => true, 'side' => 'left' ],
-			[ 'target' => 'Publish', 'title' => 'Publish', 'text' => 'Done.', 'clickBeforeNext' => false ],
+			[ 'target' => 'panel:Loop#0', 'title' => 'Insert', 'text' => 'Adds it.', 'clickBeforeNext' => true, 'rightClickBeforeNext' => false, 'side' => 'left' ],
+			[ 'target' => 'structure:Div Block#0', 'title' => 'Menu', 'text' => 'Opens.', 'clickBeforeNext' => false, 'rightClickBeforeNext' => true ],
+			[ 'target' => 'Publish', 'title' => 'Publish', 'text' => 'Done.', 'clickBeforeNext' => false, 'rightClickBeforeNext' => false ],
 		], $saved['steps'] );
 		$this->assertSame( [ $saved ], $saved_tours->all() );
 	}

@@ -71,3 +71,43 @@ export const resolveStepTarget = ( selector ) => {
 };
 
 export const hasStepTarget = ( selector ) => getVisibleElements( selector ).length > 0;
+
+/**
+ * The region an element controls (`aria-controls`), when it is open on screen and not the element itself or
+ * driver.js's own popover. A section header with its open body, a tab with its visible tab panel.
+ *
+ * @param {Element|null} element
+ * @return {Element|null}
+ */
+export const getOpenControlledRegion = ( element ) => {
+	const id = element?.getAttribute?.( 'aria-controls' );
+
+	if ( ! id || 'driver-popover-content' === id ) {
+		return null;
+	}
+
+	const region = document.getElementById( id );
+
+	if ( ! region || ! isVisible( region ) || region === element || region.contains( element ) || element.contains( region ) ) {
+		return null;
+	}
+
+	return region;
+};
+
+/**
+ * One box around several elements, keyed so the same step reuses its box.
+ *
+ * @param {string}    key
+ * @param {Element[]} elements
+ * @return {Element}
+ */
+export const getUnionTargetFor = ( key, elements ) => {
+	const visible = elements.filter( ( element ) => element && isVisible( element ) );
+
+	if ( visible.length <= 1 ) {
+		return visible[ 0 ] ?? null;
+	}
+
+	return getUnionTarget( `generated:${ key }`, visible );
+};

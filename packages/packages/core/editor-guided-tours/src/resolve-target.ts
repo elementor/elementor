@@ -7,7 +7,7 @@ export type ResolvedTarget = {
 	/** The box to highlight: the whole field or row the label belongs to, never just the text. */
 	highlight: Element;
 	/** How the target was matched; the tool reports it so the AI can tighten a loose match. */
-	match: 'handle' | 'exact' | 'case-insensitive' | 'contains';
+	match: 'handle' | 'exact' | 'case-insensitive' | 'contains' | 'loose';
 };
 
 type ParsedHandle = { region: ScreenRegionId; label: string; index: number | null };
@@ -66,16 +66,29 @@ const byRegionFirst = ( region: ScreenRegionId | null ) => ( a: ScreenLabelEntry
 	return b.region === region ? 1 : 0;
 };
 
+/** Words the AI tends to add around a label ("Create variable" for "Add variable", "Variables tab" for "Variables"). */
+const LEADING_FILLER = /^(?:(?:add|create|new|open|insert|choose|select|pick|click|press|go to|the|a|an)\s+)+/;
+const TRAILING_FILLER = /(?:\s+(?:button|tab|section|panel|icon|field|option|menu|link|toggle|switch|card))+$/;
+
+/**
+ * A label with its filler words stripped: what the user would call the thing.
+ * @param label Label text.
+ */
+export const looseLabel = ( label: string ): string =>
+	label.toLowerCase().trim().replace( LEADING_FILLER, '' ).replace( TRAILING_FILLER, '' ).trim();
+
 const pickByLabel = (
 	entries: ScreenLabelEntry[],
 	label: string,
 	region: ScreenRegionId | null
 ): Omit< ResolvedTarget, 'element' | 'highlight' > | null => {
 	const lower = label.toLowerCase();
+	const loose = looseLabel( label );
 	const strategies: Array< [ ResolvedTarget[ 'match' ], ( entry: ScreenLabelEntry ) => boolean ] > = [
 		[ 'exact', ( entry ) => entry.label === label ],
 		[ 'case-insensitive', ( entry ) => entry.label.toLowerCase() === lower ],
 		[ 'contains', ( entry ) => lower.length >= MIN_CONTAINS_LENGTH && entry.label.toLowerCase().includes( lower ) ],
+		[ 'loose', ( entry ) => loose.length >= MIN_CONTAINS_LENGTH && looseLabel( entry.label ) === loose ],
 	];
 
 	// A handle names a region on purpose: the same word in another region is a different thing ("Heading" is a
@@ -118,6 +131,17 @@ const rowIsComplete = (
 	return containsOtherControl( node, element );
 };
 
+const getPanelOfHeading = ( heading: Element ): Element | null => {
+	const header = heading.closest( 'header' );
+	const panel = header?.parentElement;
+
+	if ( ! header || ! panel || panel.matches( '#elementor-panel, aside, body' ) ) {
+		return null;
+	}
+
+	return height( panel ) > height( header ) ? panel : null;
+};
+
 /**
  * The element a tour should highlight for a label. A text label (Classes, Font family) is only the caption of a
  * field, so the highlight climbs to the row that also holds the field's control; a section header's toggle climbs
@@ -134,6 +158,13 @@ export const getHighlightElement = ( entry: ScreenLabelEntry ): Element => {
 	// A section toggle that carries its own visible text already is the header row.
 	if ( 'section' === kind && ( element.textContent ?? '' ).trim() ) {
 		return element;
+	}
+
+	// A panel's title names the whole panel (Variables, Edit Button): light the panel, not its header strip.
+	const panel = 'heading' === kind ? getPanelOfHeading( element ) : null;
+
+	if ( panel ) {
+		return panel;
 	}
 
 	const forControl = 'control' === kind ? ( element as HTMLLabelElement ).control : null;
@@ -165,8 +196,8 @@ export const getHighlightElement = ( entry: ScreenLabelEntry ): Element => {
 
 /**
  * Resolve a step target (a handle from `screen-labels`, or a plain label) against what is on screen now.
- * Handle first (its region and index), then exact, case-insensitive and substring label matches inside the
- * handle's region; a plain label searches every region and the first visible match in reading order wins.
+ * Handle first (its region and index), then exact, case-insensitive, substring and loose (filler words such as
+ * "Create", "tab" ignored) label matches inside the handle's region; a plain label searches every region and the first visible match in reading order wins.
  * @param target  Handle or label.
  * @param entries Labels on screen; collected now by default.
  */

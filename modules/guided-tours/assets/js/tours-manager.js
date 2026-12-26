@@ -4,6 +4,7 @@ import {
 	ELEMENT_WAIT_TIMEOUT,
 	GENERATED_TOUR_VERSION,
 	CANVAS_OFFSET,
+	HIGHLIGHT_RECHECK_DELAYS,
 	DIALOG_WAIT_TIMEOUT_MS,
 	GENERATED_STAGE_PADDING,
 	INTRO_POPOVER_CLASS,
@@ -12,7 +13,6 @@ import {
 	POPOVER_OFFSET,
 	SAVED_TOURS_CHANGED_EVENT,
 	STAGE_PADDING,
-	START_CHIP_CLASS,
 	START_TOUR_EVENT,
 } from './constants';
 import {
@@ -27,7 +27,7 @@ import {
 } from './editor-step-actions';
 import { showInvitation } from './invitation';
 import { formatProgressText, getPopoverSide, isValidSelector } from './popover-utils';
-import { hasStepTarget, removeUnionTargets, resolveStepTarget } from './step-target';
+import { getOpenControlledRegion, getUnionTargetFor, hasStepTarget, removeUnionTargets, resolveStepTarget } from './step-target';
 import { clearTourOrigin, rememberTourOrigin, restoreTourOrigin } from './tour-origin';
 import {
 	getNextTourStep,
@@ -57,8 +57,8 @@ export class GuidedTours {
 		this.savedTours = Array.isArray( config?.savedTours ) ? [ ...config.savedTours ] : [];
 		this.lastGeneratedSpec = null;
 		this.offeredTour = null;
-		this.chip = null;
-		this.repositionChip = () => this.positionOnCanvas( this.chip );
+		this.offerInvitation = null;
+		this.highlightWatch = [];
 	}
 
 	init() {
@@ -221,11 +221,11 @@ export class GuidedTours {
 	}
 
 	/**
-	 * Hold a generated tour behind a "Start tour" chip at the top of the canvas, so the user starts it when they
-	 * have finished reading the AI's answer. Replaces any earlier offer.
+	 * Hold a generated tour behind a "Start tour" invitation at the top of the canvas (the same popover the editor
+	 * tour uses), so the user starts it when they have finished reading the AI's answer. Replaces any earlier offer.
 	 *
 	 * @param {Object} tour Same shape as `startGeneratedTour`.
-	 * @return {boolean} Whether the chip is showing.
+	 * @return {boolean} Whether the invitation is showing.
 	 */
 	offerGeneratedTour( tour ) {
 		if ( ! this.isGeneratedTourValid( tour ) ) {
@@ -237,43 +237,44 @@ export class GuidedTours {
 		this.offeredTour = tour;
 		this.lastGeneratedSpec = tour.spec ? { ...tour.spec, id: tour.id } : null;
 
-		const chip = document.createElement( 'div' );
-		chip.className = START_CHIP_CLASS;
+		const i18n = this.config.i18n ?? {};
 
-		const start = document.createElement( 'button' );
-		start.type = 'button';
-		start.className = `${ START_CHIP_CLASS }__start`;
-		start.textContent = tour.title
-			? `${ this.config.i18n?.startTour ?? 'Start tour' }: ${ tour.title }`
-			: this.config.i18n?.startTour ?? 'Start tour';
-		start.addEventListener( 'click', () => {
-			const offered = this.offeredTour;
+		this.offerInvitation = showInvitation( {
+			driverFactory: this.driverFactory,
+			invitation: {
+				title: escapeHtml( tour.title || i18n.startTour || 'Start tour' ),
+				description: escapeHtml( tour.intro || i18n.tourReady || 'Your tour is ready. Start it when you are ready.' ),
+				start_label: i18n.startTour ?? 'Start tour',
+				dismiss_label: i18n.dismiss ?? 'Dismiss',
+			},
+			onPopoverRender: ( popover ) => this.pinPopoverToCanvas( popover ),
+			onStart: () => {
+				const offered = this.offeredTour;
 
-			this.dismissOfferedTour();
-			this.startGeneratedTour( offered );
+				this.offerInvitation = null;
+				this.offeredTour = null;
+				// The invitation already showed the intro, so the tour opens on its first target.
+				this.startGeneratedTour( { ...offered, intro: undefined } );
+			},
+			onDismiss: () => {
+				this.offerInvitation = null;
+				this.offeredTour = null;
+			},
 		} );
 
-		const dismiss = document.createElement( 'button' );
-		dismiss.type = 'button';
-		dismiss.className = `${ START_CHIP_CLASS }__dismiss`;
-		dismiss.setAttribute( 'aria-label', this.config.i18n?.dismiss ?? 'Dismiss' );
-		dismiss.textContent = '×';
-		dismiss.addEventListener( 'click', () => this.dismissOfferedTour() );
+		if ( ! this.offerInvitation ) {
+			this.offeredTour = null;
+		}
 
-		chip.append( start, dismiss );
-		document.body.appendChild( chip );
-		this.chip = chip;
-		this.positionOnCanvas( chip );
-		window.addEventListener( 'resize', this.repositionChip );
-
-		return true;
+		return Boolean( this.offerInvitation );
 	}
 
 	dismissOfferedTour() {
-		window.removeEventListener( 'resize', this.repositionChip );
-		this.chip?.remove();
-		this.chip = null;
+		const invitation = this.offerInvitation;
+
+		this.offerInvitation = null;
 		this.offeredTour = null;
+		invitation?.closeWithoutDismiss();
 	}
 
 	getOfferedTour() {
@@ -510,6 +511,7 @@ export class GuidedTours {
 			steps,
 			waitForElement: ELEMENT_WAIT_TIMEOUT,
 			onDestroyed: ( element, step, options ) => {
+				this.clearHighlightWatch();
 				removeUnionTargets();
 				this.handleDestroyed( step, options.reason );
 			},
@@ -907,7 +909,7 @@ export class GuidedTours {
 		if ( 'function' === typeof step.resolveTarget ) {
 			return () => {
 				try {
-					return step.resolveTarget() ?? null;
+					return this.expandGeneratedHighlight( step );
 				} catch ( error ) {
 					return null;
 				}
@@ -915,6 +917,78 @@ export class GuidedTours {
 		}
 
 		return () => resolveStepTarget( step.selector );
+	}
+
+	/**
+	 * The box a generated step highlights: its control's row, plus the region that control has open (a section's
+	 * body, a tab's panel), so an open section is lit as a whole rather than only its header.
+	 *
+	 * @param {GeneratedStep} step
+	 * @return {Element|null}
+	 */
+	expandGeneratedHighlight( step ) {
+		const highlight = step.resolveTarget() ?? null;
+
+		if ( ! highlight ) {
+			return null;
+		}
+
+		const control = this.resolveClickTarget( step ) ?? highlight;
+		const region = getOpenControlledRegion( control ) ?? getOpenControlledRegion( highlight );
+
+		if ( ! region || highlight.contains( region ) ) {
+			return highlight;
+		}
+
+		return getUnionTargetFor( step.id, [ highlight, region ] ) ?? highlight;
+	}
+
+	/**
+	 * The editor re-renders panels after a click, which can replace the node a step points at while driver.js keeps
+	 * the old one (its popover then drifts to the top-left corner). Re-resolve a generated step a few times after it
+	 * is shown and re-highlight when its node was swapped out.
+	 *
+	 * @param {Object} driverStep
+	 */
+	watchGeneratedHighlight( driverStep ) {
+		const driver = this.driver;
+
+		this.clearHighlightWatch();
+
+		if ( ! this.isTransientTour() || 'function' !== typeof driverStep?.element ) {
+			return;
+		}
+
+		this.highlightWatch = HIGHLIGHT_RECHECK_DELAYS.map( ( delay ) => setTimeout( () => {
+			if ( this.driver !== driver || false === driver.isActive?.() || driver.getActiveStep?.() !== driverStep ) {
+				return;
+			}
+
+			const active = driver.getActiveElement?.();
+			const rect = active?.getBoundingClientRect?.();
+			const isStale = ! active || ! active.isConnected || ! rect?.width || ! rect?.height;
+
+			if ( ! isStale ) {
+				return;
+			}
+
+			let fresh = null;
+
+			try {
+				fresh = driverStep.element();
+			} catch ( error ) {
+				fresh = null;
+			}
+
+			if ( fresh && fresh !== active ) {
+				driver.moveTo( driver.getActiveIndex() );
+			}
+		}, delay ) );
+	}
+
+	clearHighlightWatch() {
+		( this.highlightWatch ?? [] ).forEach( ( timer ) => clearTimeout( timer ) );
+		this.highlightWatch = [];
 	}
 
 	shouldNavigateOnAdvance( tourStep, stepId, tour = this.activeTour ) {
@@ -1111,6 +1185,21 @@ export class GuidedTours {
 			return;
 		}
 
+		this.pinPopoverToCanvas( popover );
+	}
+
+	/**
+	 * Move a popover without a target (the intro, the invitation) to the top-left of the canvas.
+	 *
+	 * @param {Object} popover
+	 */
+	pinPopoverToCanvas( popover ) {
+		const wrapper = popover?.wrapper;
+
+		if ( ! wrapper ) {
+			return;
+		}
+
 		wrapper.classList.add( INTRO_POPOVER_CLASS );
 		this.positionOnCanvas( wrapper );
 	}
@@ -1122,6 +1211,7 @@ export class GuidedTours {
 	handleHighlighted( step ) {
 		this.saveProgress( 'in_progress', step.data.id );
 		this.emit( 'step', { stepId: step.data.id, tourId: this.activeTour.id } );
+		this.watchGeneratedHighlight( step );
 
 		const popover = this.driver?.getState?.( 'popover' );
 
