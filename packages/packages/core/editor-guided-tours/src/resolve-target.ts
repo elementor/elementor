@@ -166,9 +166,20 @@ const CAPTION_SELECTOR = 'label, legend, h1, h2, h3, h4, h5, h6, [role="heading"
  * @param element
  */
 const containsOtherCaption = ( container: Element, element: Element ): boolean => {
-	return Array.from( container.querySelectorAll( CAPTION_SELECTOR ) ).some(
-		( caption ) => caption !== element && ! element.contains( caption )
-	);
+	return Array.from( container.querySelectorAll( CAPTION_SELECTOR ) ).some( ( caption ) => {
+		if ( caption === element || element.contains( caption ) ) {
+			return false;
+		}
+
+		// An outlined input draws its notch with a legend of its own; that is part of the field, not a caption.
+		const insideControl = caption.parentElement?.closest( FIELD_CONTROL_SELECTOR + ', fieldset' );
+
+		if ( insideControl && container.contains( insideControl ) ) {
+			return false;
+		}
+
+		return ( caption.textContent ?? '' ).replace( /[\u200B\s]/g, '' ).length > 0;
+	} );
 };
 
 const containsOtherControl = ( container: Element, element: Element ): boolean => {

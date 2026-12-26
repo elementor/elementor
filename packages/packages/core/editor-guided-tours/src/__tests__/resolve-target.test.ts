@@ -135,7 +135,7 @@ describe( 'getHighlightElement', () => {
 		document.body.innerHTML = `
 			<aside id="elementor-panel">
 				<div id="stack">
-					<div id="trigger-row"><div><label id="caption">Trigger</label></div><div role="combobox"></div></div>
+					<div id="trigger-row"><div><label id="caption">Trigger</label></div><div><div role="combobox"></div><fieldset><legend><span>&#8203;</span></legend></fieldset></div></div>
 					<div><div><label>Effect</label></div><div role="combobox"></div></div>
 				</div>
 			</aside>`;

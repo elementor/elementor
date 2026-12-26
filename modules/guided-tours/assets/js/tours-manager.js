@@ -63,6 +63,7 @@ export class GuidedTours {
 		this.offerInvitation = null;
 		this.highlightWatch = [];
 		this.dialogWatch = null;
+		this.dialogFrame = null;
 	}
 
 	init() {
@@ -233,9 +234,8 @@ export class GuidedTours {
 			return;
 		}
 
-		let scheduled = false;
 		const sync = () => {
-			scheduled = false;
+			this.dialogFrame = null;
 
 			if ( ! this.driver ) {
 				return;
@@ -245,9 +245,8 @@ export class GuidedTours {
 		};
 
 		this.dialogWatch = new MutationObserver( () => {
-			if ( ! scheduled ) {
-				scheduled = true;
-				window.requestAnimationFrame( sync );
+			if ( null === this.dialogFrame ) {
+				this.dialogFrame = window.requestAnimationFrame( sync );
 			}
 		} );
 		this.dialogWatch.observe( document.body, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'style', 'class', 'aria-hidden' ] } );
@@ -256,6 +255,12 @@ export class GuidedTours {
 	stopDialogWatch() {
 		this.dialogWatch?.disconnect();
 		this.dialogWatch = null;
+
+		if ( null !== this.dialogFrame ) {
+			window.cancelAnimationFrame( this.dialogFrame );
+			this.dialogFrame = null;
+		}
+
 		document.body.classList.remove( PAUSED_BODY_CLASS );
 	}
 
