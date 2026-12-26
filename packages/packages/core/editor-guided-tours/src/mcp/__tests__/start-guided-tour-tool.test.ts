@@ -38,9 +38,17 @@ const EDITOR_HTML = `
 <aside id="elementor-panel">
 	<button>Loop</button>
 	<label>Items per page</label>
+	<button aria-expanded="false" aria-controls="interactive-cards">Interactive</button>
+	<div id="interactive-cards"></div>
 </aside>
 <main id="elementor-preview"><button>Canvas</button></main>
 `;
+
+// Steps that always resolve, so a short test case still meets the tour's minimum length.
+const FILLER = [
+	{ target: 'panel:Items per page#0', title: 'Items', text: 'How many.' },
+	{ target: 'panel:Loop#0', title: 'Loop', text: 'The card.' },
+];
 
 describe( 'guided tours MCP', () => {
 	let startGeneratedTour: jest.Mock;
@@ -78,11 +86,18 @@ describe( 'guided tours MCP', () => {
 
 			// Assert.
 			expect( result.success ).toBe( true );
-			expect( result.count ).toBe( 3 );
+			expect( result.count ).toBe( 4 );
 			expect( result.regions.map( ( group ) => group.region ) ).toEqual( [ 'app-bar', 'panel' ] );
 			expect( result.regions[ 1 ].items ).toEqual( [
 				{ handle: 'panel:Loop#0', region: 'panel', label: 'Loop', kind: 'button' },
 				{ handle: 'panel:Items per page#0', region: 'panel', label: 'Items per page', kind: 'control' },
+				{
+					handle: 'panel:Interactive#0',
+					region: 'panel',
+					label: 'Interactive',
+					kind: 'section',
+					expanded: false,
+				},
 			] );
 			expect( JSON.stringify( result ) ).not.toContain( 'Canvas' );
 		} );
@@ -93,7 +108,7 @@ describe( 'guided tours MCP', () => {
 
 			// Assert.
 			expect( result.regions.map( ( group ) => group.region ) ).toEqual( [ 'panel' ] );
-			expect( result.count ).toBe( 2 );
+			expect( result.count ).toBe( 3 );
 		} );
 	} );
 
@@ -138,6 +153,7 @@ describe( 'guided tours MCP', () => {
 				steps: [
 					{ target: 'Loop query settings', title: 'Ghost', text: 'Nothing matches.' },
 					{ target: 'Publish', title: 'Publish', text: 'Saves.' },
+					...FILLER,
 				],
 			} );
 
@@ -150,12 +166,13 @@ describe( 'guided tours MCP', () => {
 			expect( result.message ).toContain( 'clickBeforeNext' );
 			expect( result.errors[ 0 ] ).toContain( 'Step 1 (Loop query settings)' );
 			expect( result.errors[ 0 ] ).toContain( 'Close labels on screen: panel:Loop#0' );
+			expect( result.errors[ 0 ] ).toContain( 'Collapsed sections that may hold it: panel:Interactive#0' );
 			expect( startGeneratedTour ).not.toHaveBeenCalled();
 		} );
 
 		it( 'does not start when nothing resolves', () => {
 			// Act.
-			const result = start( { steps: [ { target: 'Not here', title: 'Ghost', text: 'Nothing.' } ] } );
+			const result = start( { steps: [ { target: 'Not here', title: 'Ghost', text: 'Nothing.' }, ...FILLER ] } );
 
 			// Assert.
 			expect( result ).toMatchObject( { success: false, ready: false, stepCount: 0 } );
@@ -164,7 +181,7 @@ describe( 'guided tours MCP', () => {
 
 		it( 'reports validation errors without touching the runner', () => {
 			// Act.
-			const result = start( { steps: [ { target: 'Publish', title: '', text: 'x' } ] } );
+			const result = start( { steps: [ { target: 'Publish', title: '', text: 'x' }, ...FILLER ] } );
 
 			// Assert.
 			expect( result.success ).toBe( false );
@@ -174,7 +191,12 @@ describe( 'guided tours MCP', () => {
 
 		it( 'strips HTML before handing text to the runner', () => {
 			// Act.
-			start( { steps: [ { target: 'Publish', title: '<b>Publish</b>', text: 'Click <img onerror=x> here' } ] } );
+			start( {
+				steps: [
+					{ target: 'Publish', title: '<b>Publish</b>', text: 'Click <img onerror=x> here' },
+					...FILLER,
+				],
+			} );
 
 			// Assert.
 			expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 0 ] ).toMatchObject( {
@@ -203,7 +225,7 @@ describe( 'guided tours MCP', () => {
 
 		// Act.
 		const result = captureHandler( initStartGuidedTourTool )( {
-			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' } ],
+			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' }, ...FILLER ],
 		} ) as StartGuidedTourResult;
 
 		// Assert.
@@ -224,7 +246,7 @@ describe( 'guided tours MCP', () => {
 		// Act.
 		const result = captureHandler( initStartGuidedTourTool )( {
 			title: 'Global classes',
-			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' } ],
+			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' }, ...FILLER ],
 		} ) as StartGuidedTourResult;
 		delete ( window as unknown as { elementorV2?: unknown } ).elementorV2;
 
@@ -240,11 +262,12 @@ describe( 'guided tours MCP', () => {
 			steps: [
 				{ target: 'panel:Loop#0', title: 'Insert', text: 'Adds it.', clickBeforeNext: true },
 				{ target: 'app-bar:Publish#0', title: 'Publish', text: 'Go live.', clickBeforeNext: true },
+				...FILLER,
 			],
 		} ) as StartGuidedTourResult;
 
 		// Assert.
-		expect( result ).toMatchObject( { success: true, stepCount: 2 } );
+		expect( result ).toMatchObject( { success: true, stepCount: 4 } );
 		expect( result.message ).toContain( 'clickBeforeNext was dropped for app-bar:Publish#0' );
 		expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 0 ].clickBeforeNext ).toBe( true );
 		expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 1 ].clickBeforeNext ).toBe( false );
@@ -261,11 +284,12 @@ describe( 'guided tours MCP', () => {
 					rightClickBeforeNext: true,
 				},
 				{ target: 'Create component', title: 'Create', text: 'Pick this.' },
+				...FILLER,
 			],
 		} ) as StartGuidedTourResult;
 
 		// Assert.
-		expect( result ).toMatchObject( { success: true, stepCount: 2, skipped: [] } );
+		expect( result ).toMatchObject( { success: true, stepCount: 4, skipped: [] } );
 		expect( startGeneratedTour.mock.calls[ 0 ][ 0 ].steps[ 0 ].rightClickBeforeNext ).toBe( true );
 	} );
 
@@ -278,7 +302,7 @@ describe( 'guided tours MCP', () => {
 		// Act.
 		const result = captureHandler( initStartGuidedTourTool )( {
 			title: 'Create a component',
-			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' } ],
+			steps: [ { target: 'app-bar:Publish#0', title: 'Publish', text: 'Saves.' }, ...FILLER ],
 		} ) as StartGuidedTourResult;
 		delete ( window as unknown as { elementorV2?: unknown } ).elementorV2;
 

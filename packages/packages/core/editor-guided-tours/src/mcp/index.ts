@@ -41,16 +41,32 @@ create anything.
    in the sidebar (\`sidebar:Add Element#0\`, \`clickBeforeNext\`) to bring the elements panel back.
 3. Call \`screen-labels\` right before writing the steps, every time. It returns the labels visible now, grouped by
    region, with a \`handle\` per entry (\`region:Label#index\`). Write steps against these; never invent labels.
-4. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. The tour does
+   The elements panel groups its cards in collapsible categories (Layout, Content, Media, Interactive, Form).
+   A collapsed category's cards are not on screen and not in the list, but the category header is, with
+   \`expanded: false\`. A card you expect but do not see (Menu, Tabs, Accordion, Loop) is inside such a category:
+   add a step on the header with \`clickBeforeNext: true\` and target the card in the next step. Never ask the
+   user to search or scroll the panel for you.
+4. Learn the labels of the panel the tour will open before you write the steps about it. The settings of an
+   element are not on screen until it is inserted, so insert one yourself with the canvas tools
+   (\`build-composition\` or \`configure-element\`), call \`screen-labels\` with it selected, then write the tour.
+   Delete it again with \`delete-element\` when the tour inserts a fresh one, or start the tour on it when the user
+   asked about an element already on the page.
+5. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. The tour does
    not start by itself: a "Start tour" prompt (title, intro, Start tour / Dismiss) appears at the top of the canvas and the user clicks it when ready.
-5. Read the result. When a target is not on screen the tour is not started and the missing targets are listed
+6. Read the result. When a target is not on screen the tour is not started and the missing targets are listed
    with close labels. If the missing control is the feature itself (the Loop card when the site has no Pro, a
    panel this page type does not have), do not try again with the step removed: answer in text that the feature
    is not available here and what would make it available. Otherwise fix those targets and call again.
-6. After the tour is ready, keep the chat reply to two or three short sentences: what it will show, "click Start
+7. After the tour is ready, keep the chat reply to two or three short sentences: what it will show, "click Start
    tour when you're ready", and an offer to keep the tour for later. Do not repeat the steps in chat and do not
    add a manual how-to next to the tour. If the user says yes to keeping it, call \`save-guided-tour\`; saved
    tours replay from Help > Tours in the editor sidebar, where the user can also delete them.
+
+## The tour ends where the question is answered
+The last step shows the thing the user asked about, done: the submenu item in the Menu items list, the new
+variable in its panel, the animation set on the element. A tour that inserts the element and stops at its first
+setting is not a tour of the feature. If reaching that state needs the user to act on a control (add an item,
+pick a value), the step highlights that control and says what to do, and a later step shows the result.
 
 ## No filler steps
 Every step is part of doing the thing the user asked about. Never pad a tour with steps that only point at a

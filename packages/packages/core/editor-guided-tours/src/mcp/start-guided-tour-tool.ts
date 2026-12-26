@@ -75,6 +75,23 @@ export const suggestHandles = ( target: string, onScreen: ScreenLabelEntry[] ): 
 		.slice( 0, MAX_HINTS );
 };
 
+/**
+ * Collapsed sections in the target's region: a collapsed category of the elements panel removes its cards from
+ * the page, so a missing card is often inside one of these.
+ * @param target   Step target string.
+ * @param onScreen Labels on screen.
+ */
+export const collapsedSectionsNear = ( target: string, onScreen: ScreenLabelEntry[] ): string[] => {
+	const region = parseHandle( target )?.region;
+
+	return onScreen
+		.filter(
+			( entry ) => 'section' === entry.kind && false === entry.expanded && ( ! region || entry.region === region )
+		)
+		.map( ( entry ) => entry.handle )
+		.slice( 0, MAX_HINTS );
+};
+
 const DESTRUCTIVE_CONTROL_LABEL = /\b(publish|update|delete|discard|trash)\b/i;
 
 /**
@@ -198,9 +215,16 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 						'Not started: some step targets are not on screen. A target that appears only after a click (a card in the elements panel while another panel is open, a control in an unopened tab) needs a step before it with clickBeforeNext on what reveals it. A wrong label gets retargeted from screen-labels. Only when the control truly does not exist here (another plan, plugin or page type) make no tour: say in text that it is not available and why. Fix the steps and call again.',
 						skipped.map( ( step ) => {
 							const hints = suggestHandles( step.target, onScreen );
+							const collapsed = collapsedSectionsNear( step.target, onScreen );
 
 							return `Step ${ step.index + 1 } (${ step.target }): ${ step.reason }${
 								hints.length ? ` Close labels on screen: ${ hints.join( ', ' ) }.` : ''
+							}${
+								collapsed.length
+									? ` Collapsed sections that may hold it: ${ collapsed.join(
+											', '
+									  ) }; add a step on the section with clickBeforeNext before this one.`
+									: ''
 							}`;
 						} )
 					),

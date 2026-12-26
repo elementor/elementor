@@ -24,6 +24,7 @@ describe( 'normalizeTourRequest', () => {
 			steps: [
 				step(),
 				step( { target: 'panel:Size#0', side: 'left', clickBeforeNext: true, rightClickBeforeNext: false } ),
+				step( { target: 'panel:Color#0' } ),
 			],
 		} );
 
@@ -48,6 +49,14 @@ describe( 'normalizeTourRequest', () => {
 				clickBeforeNext: true,
 				rightClickBeforeNext: false,
 			},
+			{
+				target: 'panel:Color#0',
+				title: 'Publish',
+				text: 'Saves the page.',
+				side: undefined,
+				clickBeforeNext: false,
+				rightClickBeforeNext: false,
+			},
 		] );
 	} );
 
@@ -66,7 +75,7 @@ describe( 'normalizeTourRequest', () => {
 	it( 'reports missing fields per step', () => {
 		// Act.
 		const result = normalizeTourRequest( {
-			steps: [ step( { target: '' } ), step( { title: '<br>', text: undefined } ) ],
+			steps: [ step( { target: '' } ), step( { title: '<br>', text: undefined } ), step() ],
 		} );
 
 		// Assert.
@@ -78,14 +87,14 @@ describe( 'normalizeTourRequest', () => {
 	} );
 
 	it( 'rejects an unknown side', () => {
-		expect( normalizeTourRequest( { steps: [ step( { side: 'middle' } ) ] } ).errors ).toEqual( [
+		expect( normalizeTourRequest( { steps: [ step( { side: 'middle' } ), step(), step() ] } ).errors ).toEqual( [
 			'Step 1: side must be one of top, right, bottom, left.',
 		] );
 	} );
 
 	it( 'rejects a missing, empty or oversized step list', () => {
 		expect( normalizeTourRequest( {} ).errors ).toEqual( [ 'steps must be an array.' ] );
-		expect( normalizeTourRequest( { steps: [] } ).errors ).toEqual( [ 'At least 1 step is required.' ] );
+		expect( normalizeTourRequest( { steps: [] } ).errors[ 0 ] ).toContain( 'At least 3 steps are required' );
 
 		const tooMany = normalizeTourRequest( { steps: Array.from( { length: MAX_STEPS + 1 }, () => step() ) } );
 		expect( tooMany.errors ).toEqual( [ `At most ${ MAX_STEPS } steps are allowed; got ${ MAX_STEPS + 1 }.` ] );
