@@ -7,13 +7,23 @@ import { initStartGuidedTourTool } from './start-guided-tour-tool';
 export const GUIDED_TOURS_MCP_NAMESPACE = 'guided_tours';
 
 export const GUIDED_TOURS_MCP_INSTRUCTIONS =
-	'Walk the user through the live editor with a generated guided tour: screen-labels lists what is on screen, start-guided-tour prepares the tour the user starts with one click.';
+	'Walk the user through the live editor with a generated guided tour: screen-labels lists what is on screen, start-guided-tour prepares the tour the user starts with one click. ' +
+	'Start one at once when the user asks to be shown or walked through something ("show me", "walk me through", "guide me", "where is"); for a plain how-to question answer in text and offer to show it in the editor.';
 
 export const GUIDED_TOURS_MCP_DOCS = `# Guided tours
 Explain a feature by walking the user through the live editor instead of describing it. A tour is a sequence of
 driver.js popovers, each pinned to an element of the editor chrome (top bar, left rail, side panel, structure
 panel, open menus). The preview canvas is never a target. A tour can only click; it cannot type, pick options or
 create anything.
+
+## When to make a tour
+- Start one right away when the user asks to be shown: "show me", "walk me through", "guide me", "take me
+  through", "where is", "where do I find", or when they accept an offer to show them.
+- A plain how-to question about the editor ("how do I add an animation?") gets a short text answer, then one
+  line offering the tour: "Want me to show you in the editor?". Build the tour only when they say yes.
+- Conceptual or general questions ("what is a variable?", "does Elementor support X?", pricing, plans, help
+  center topics) get a text answer and no tour offer.
+- Never make a tour the user did not ask for or accept: it takes over the editor and may change the page.
 
 ## Workflow
 1. Prepare the state before anything else. Whatever the tour points at has to exist: a class to apply, a
