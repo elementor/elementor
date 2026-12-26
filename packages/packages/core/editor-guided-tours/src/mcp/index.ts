@@ -53,9 +53,15 @@ create anything.
    result marks the labels each click revealed; those are the targets of the step after the one that clicks it.
    When you call \`start-guided-tour\`, the editor is put back as it was before the walk, so write the tour from
    the user's starting screen: the first step clicks what opens the path, it does not assume it is open.
-   The settings of an element are not on screen until it exists, so insert one with the canvas tools
-   (\`build-composition\` or \`configure-element\`), read its labels, then delete it with \`delete-element\` when
-   the tour inserts a fresh one, or start the tour on it when the user asked about an element already on the page.
+   The walk only opens and selects things in the editor chrome. It never builds, changes or deletes anything on
+   the page: a tour is never prepared with \`build-composition\`, \`configure-element\` or \`delete-element\`,
+   and the user never sees a temporary element. An element's settings are on screen only while it is selected:
+   when the user asks about an element already on the page, select it in the structure panel
+   (\`open: "structure:Flexbox#0"\`) and open its tabs and sections to read them. When the tour inserts a new
+   element, read the settings steps from an existing element of the same kind; if the page has none, the tour
+   ends at inserting it and the chat reply says to ask again for its settings once it is on the page.
+   A step after a click may only target what \`screen-labels\` listed behind that click; a label you have not
+   seen is refused.
 5. Call \`start-guided-tour\` with 4–8 steps. One idea per step, in the order a user would do it. The tour does
    not start by itself: a "Start tour" prompt (title, intro, Start tour / Dismiss) appears at the top of the canvas and the user clicks it when ready.
 6. Read the result. When a target is not on screen the tour is not started and the missing targets are listed

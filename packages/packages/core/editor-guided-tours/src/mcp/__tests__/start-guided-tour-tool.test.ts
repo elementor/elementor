@@ -52,6 +52,15 @@ const FILLER = [
 	{ target: 'panel:Loop#0', title: 'Loop', text: 'The card.' },
 ];
 
+const walkPast = async ( label: string ) => {
+	const control = document.createElement( 'button' );
+
+	control.textContent = label;
+	document.querySelector( '#elementor-panel' )?.appendChild( control );
+	await captureHandler( initScreenLabelsTool )( {} );
+	control.remove();
+};
+
 describe( 'guided tours MCP', () => {
 	let startGeneratedTour: jest.Mock;
 
@@ -202,7 +211,21 @@ describe( 'guided tours MCP', () => {
 			{ target: 'Items per page', title: 'Count', text: 'How many.' },
 		];
 
+		it( 'refuses a step behind a click whose target the walk never saw', async () => {
+			// Act.
+			const result = await start( { title: 'Loop', intro: 'Hi', steps } );
+
+			// Assert.
+			expect( result ).toMatchObject( { success: false, ready: false } );
+			expect( result.skipped.map( ( step ) => step.target ) ).toEqual( [ 'Source' ] );
+			expect( result.errors[ 0 ] ).toContain( 'screen-labels never listed it' );
+			expect( startGeneratedTour ).not.toHaveBeenCalled();
+		} );
+
 		it( 'hands resolvable steps to the runner and resolves targets at run time', async () => {
+			// Arrange: the walk saw "Source" behind the insert.
+			await walkPast( 'Source' );
+
 			// Act.
 			const result = await start( { title: 'Loop', intro: 'Hi', steps } );
 
@@ -356,6 +379,9 @@ describe( 'guided tours MCP', () => {
 	} );
 
 	it( 'passes rightClickBeforeNext through and keeps the step that follows it', async () => {
+		// Arrange: the walk saw the context menu entry.
+		await walkPast( 'Create component' );
+
 		// Act.
 		const result = ( await captureHandler( initStartGuidedTourTool )( {
 			steps: [

@@ -1,5 +1,5 @@
 import { resolveTarget } from './resolve-target';
-import { collectScreenLabels, type ScreenLabel, toScreenLabel } from './screen-labels';
+import { collectScreenLabels, type ScreenLabel, type ScreenLabelEntry, toScreenLabel } from './screen-labels';
 
 /** Time the editor gets to render after a restoring click. */
 const RESTORE_SETTLE_MS = 300;
@@ -162,8 +162,34 @@ export const rememberWalkStart = () => {
 
 export const hasWalkToRestore = () => null !== snapshot;
 
+/**
+ * Every label screen-labels has listed since the last tour: a step whose target is not on screen when the tour
+ * is planned may only count on it when the AI has actually seen it behind a click, never from a guess.
+ */
+let seen: ScreenLabelEntry[] = [];
+
+export const rememberSeen = ( entries: ScreenLabelEntry[] ) => {
+	const known = new Set( seen.map( ( entry ) => `${ entry.region }:${ entry.label }` ) );
+
+	for ( const entry of entries ) {
+		const key = `${ entry.region }:${ entry.label }`;
+
+		if ( ! known.has( key ) ) {
+			known.add( key );
+			seen.push( entry );
+		}
+	}
+};
+
+export const wasSeen = ( target: string ) => Boolean( resolveTarget( target, seen ) );
+
+export const forgetSeen = () => {
+	seen = [];
+};
+
 export const forgetWalk = () => {
 	snapshot = null;
+	forgetSeen();
 	disarmIdleRestore();
 	hideCurtain();
 };

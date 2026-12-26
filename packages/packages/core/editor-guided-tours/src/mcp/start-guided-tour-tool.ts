@@ -6,7 +6,7 @@ import { findMissingPrerequisites } from '../prerequisites';
 import { parseHandle, resolveTarget } from '../resolve-target';
 import { collectScreenLabels, type ScreenLabelEntry } from '../screen-labels';
 import { type GeneratedTourStep, getGuidedToursRunner } from '../types';
-import { restoreWalk } from '../walk-state';
+import { forgetSeen, restoreWalk, wasSeen } from '../walk-state';
 
 export const START_GUIDED_TOUR_TOOL_NAME = 'start-guided-tour';
 
@@ -26,18 +26,23 @@ export type StartGuidedTourResult = {
 type PlannedStep = NormalizedStep & { index: number; resolvedNow: boolean };
 
 /**
- * A step whose target is on screen, or that follows a `clickBeforeNext` step (the click can reveal its target),
- * can be shown. Anything else is missing: the tour is not started around it, since the missing step is usually
- * the point of the tour and a tour of the remaining steps teaches nothing.
+ * A step whose target is on screen can be shown. A step after a `clickBeforeNext` step can target what that click
+ * reveals, but only something the AI has seen while walking the path with screen-labels: a guessed label would
+ * show up as a missing step in the middle of the tour. Anything else is missing: the tour is not started around
+ * it, since the missing step is usually the point of the tour and a tour of the remaining steps teaches nothing.
  * @param steps
+ * @param seenBefore Whether a target was listed by screen-labels earlier (behind a click).
  */
-export const planSteps = ( steps: PlannedStep[] ): { kept: PlannedStep[]; skipped: SkippedStep[] } => {
+export const planSteps = (
+	steps: PlannedStep[],
+	seenBefore: ( target: string ) => boolean = () => true
+): { kept: PlannedStep[]; skipped: SkippedStep[] } => {
 	const kept: PlannedStep[] = [];
 	const skipped: SkippedStep[] = [];
 	let afterClick = false;
 
 	for ( const step of steps ) {
-		if ( step.resolvedNow || afterClick ) {
+		if ( step.resolvedNow || ( afterClick && seenBefore( step.target ) ) ) {
 			kept.push( step );
 			afterClick = afterClick || step.clickBeforeNext || step.rightClickBeforeNext;
 			continue;
@@ -46,7 +51,9 @@ export const planSteps = ( steps: PlannedStep[] ): { kept: PlannedStep[]; skippe
 		skipped.push( {
 			index: step.index,
 			target: step.target,
-			reason: 'No element on screen matches this target and no earlier step clicks something that could reveal it.',
+			reason: afterClick
+				? 'Not on screen now, and screen-labels never listed it while you walked the path: open what reveals it with screen-labels `open` and target what that lists.'
+				: 'No element on screen matches this target and no earlier step clicks something that could reveal it.',
 		} );
 	}
 
@@ -211,7 +218,7 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 			const unclicked = normalized.steps
 				.filter( ( step ) => step.clickBeforeNext && isDestructiveTarget( step.target ) )
 				.map( ( step ) => step.target );
-			const { kept, skipped } = planSteps( planned );
+			const { kept, skipped } = planSteps( planned, wasSeen );
 
 			if ( skipped.length ) {
 				return {
@@ -259,6 +266,8 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 			if ( ! ready ) {
 				return fail( 'The tour runner refused the tour.', [] );
 			}
+
+			forgetSeen();
 
 			const notes = [
 				`Tour ready with ${ kept.length } step(s); a "Start tour" prompt is showing at the top of the canvas.`,
