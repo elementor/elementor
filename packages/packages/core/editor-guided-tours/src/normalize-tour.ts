@@ -33,7 +33,7 @@ export type NormalizedTour = {
 	errors: string[];
 };
 
-export const MIN_STEPS = 3;
+export const MIN_STEPS = 1;
 export const MAX_STEPS = 12;
 const MAX_TITLE_LENGTH = 80;
 const MAX_TEXT_LENGTH = 500;
@@ -75,9 +75,7 @@ export const normalizeTourRequest = ( request: TourRequest ): NormalizedTour => 
 	if ( ! Array.isArray( request.steps ) ) {
 		errors.push( 'steps must be an array.' );
 	} else if ( rawSteps.length < MIN_STEPS ) {
-		errors.push(
-			`At least ${ MIN_STEPS } steps are required: a tour that stops right after inserting an element teaches nothing.`
-		);
+		errors.push( 'At least one step is required.' );
 	} else if ( rawSteps.length > MAX_STEPS ) {
 		errors.push( `At most ${ MAX_STEPS } steps are allowed; got ${ rawSteps.length }.` );
 	}

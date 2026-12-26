@@ -94,7 +94,7 @@ describe( 'normalizeTourRequest', () => {
 
 	it( 'rejects a missing, empty or oversized step list', () => {
 		expect( normalizeTourRequest( {} ).errors ).toEqual( [ 'steps must be an array.' ] );
-		expect( normalizeTourRequest( { steps: [] } ).errors[ 0 ] ).toContain( 'At least 3 steps are required' );
+		expect( normalizeTourRequest( { steps: [] } ).errors ).toEqual( [ 'At least one step is required.' ] );
 
 		const tooMany = normalizeTourRequest( { steps: Array.from( { length: MAX_STEPS + 1 }, () => step() ) } );
 		expect( tooMany.errors ).toEqual( [ `At most ${ MAX_STEPS } steps are allowed; got ${ MAX_STEPS + 1 }.` ] );
