@@ -132,20 +132,25 @@ describe( 'guided tours MCP', () => {
 			expect( tour.steps[ 1 ].resolveTarget()?.textContent ).toBe( 'Source' );
 		} );
 
-		it( 'skips steps that cannot be on screen and says so instead of failing', () => {
+		it( 'does not start a tour around a step whose target is not on screen, and names close labels', () => {
 			// Act.
 			const result = start( {
 				steps: [
-					{ target: 'Not here', title: 'Ghost', text: 'Nothing matches.' },
+					{ target: 'Loop query settings', title: 'Ghost', text: 'Nothing matches.' },
 					{ target: 'Publish', title: 'Publish', text: 'Saves.' },
 				],
 			} );
 
 			// Assert.
-			expect( result.success ).toBe( true );
-			expect( result.stepCount ).toBe( 1 );
-			expect( result.skipped ).toEqual( [ expect.objectContaining( { index: 0, target: 'Not here' } ) ] );
-			expect( result.message ).toContain( 'skipped' );
+			expect( result ).toMatchObject( { success: false, ready: false, stepCount: 0 } );
+			expect( result.skipped ).toEqual( [
+				expect.objectContaining( { index: 0, target: 'Loop query settings' } ),
+			] );
+			expect( result.message ).toContain( 'Not started' );
+			expect( result.message ).toContain( 'clickBeforeNext' );
+			expect( result.errors[ 0 ] ).toContain( 'Step 1 (Loop query settings)' );
+			expect( result.errors[ 0 ] ).toContain( 'Close labels on screen: panel:Loop#0' );
+			expect( startGeneratedTour ).not.toHaveBeenCalled();
 		} );
 
 		it( 'does not start when nothing resolves', () => {

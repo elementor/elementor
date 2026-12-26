@@ -4,7 +4,7 @@ import { z } from '@elementor/schema';
 import { MAX_STEPS, MIN_STEPS, type NormalizedStep, normalizeTourRequest, SIDES } from '../normalize-tour';
 import { findMissingPrerequisites } from '../prerequisites';
 import { parseHandle, resolveTarget } from '../resolve-target';
-import { collectScreenLabels } from '../screen-labels';
+import { collectScreenLabels, type ScreenLabelEntry } from '../screen-labels';
 import { type GeneratedTourStep, getGuidedToursRunner } from '../types';
 
 export const START_GUIDED_TOUR_TOOL_NAME = 'start-guided-tour';
@@ -25,8 +25,9 @@ export type StartGuidedTourResult = {
 type PlannedStep = NormalizedStep & { index: number; resolvedNow: boolean };
 
 /**
- * Keep every step whose target is on screen, plus steps that follow a `clickBeforeNext` step, since the click
- * can reveal their target. Anything else can never be shown and is skipped with a note.
+ * A step whose target is on screen, or that follows a `clickBeforeNext` step (the click can reveal its target),
+ * can be shown. Anything else is missing: the tour is not started around it, since the missing step is usually
+ * the point of the tour and a tour of the remaining steps teaches nothing.
  * @param steps
  */
 export const planSteps = ( steps: PlannedStep[] ): { kept: PlannedStep[]; skipped: SkippedStep[] } => {
@@ -44,11 +45,34 @@ export const planSteps = ( steps: PlannedStep[] ): { kept: PlannedStep[]; skippe
 		skipped.push( {
 			index: step.index,
 			target: step.target,
-			reason: 'No visible element matches this target and no earlier step clicks something that could reveal it.',
+			reason: 'No element on screen matches this target and no earlier step clicks something that could reveal it.',
 		} );
 	}
 
 	return { kept, skipped };
+};
+
+const MAX_HINTS = 3;
+
+/**
+ * Labels on screen that share a word with the missing target, so the AI can retarget without guessing.
+ * @param target   Step target string.
+ * @param onScreen Labels on screen.
+ */
+export const suggestHandles = ( target: string, onScreen: ScreenLabelEntry[] ): string[] => {
+	const label = ( parseHandle( target )?.label ?? target ).toLowerCase();
+	const words = label.split( /[^a-z0-9]+/ ).filter( ( word ) => word.length > 2 );
+	const seen = new Set< string >();
+
+	return onScreen
+		.filter( ( entry ) => {
+			const candidate = entry.label.toLowerCase();
+
+			return candidate !== label && words.some( ( word ) => candidate.includes( word ) );
+		} )
+		.map( ( entry ) => entry.handle )
+		.filter( ( handle ) => ! seen.has( handle ) && seen.add( handle ) )
+		.slice( 0, MAX_HINTS );
 };
 
 const DESTRUCTIVE_CONTROL_LABEL = /\b(publish|update|delete|discard|trash)\b/i;
@@ -80,7 +104,7 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 			'Use it when the user asks to be shown or walked through something, or accepts your offer to show them; a plain how-to question gets a text answer plus the offer first. ' +
 			`Call screen-labels first and use its handles as targets. ${ MIN_STEPS }–${ MAX_STEPS } steps, plain text only. ` +
 			'A step with clickBeforeNext clicks its target when the user advances (opens a panel, inserts an element); a tab or collapsible section opens as soon as its step appears instead; rightClickBeforeNext opens its context menu instead, so the next step can point at a menu item such as "Create component". ' +
-			'Steps whose target cannot be found are skipped and reported, never fatal. ' +
+			'Does not start when a step target is not on screen: it lists the missing targets with close matches, so fix them or, when the missing control is the feature itself, answer in text that it is not available here instead of making a tour. ' +
 			'Refuses when the feature needs something that does not exist yet (a global class, a variable, a component) and names the tool that creates it.',
 		schema: {
 			title: z.string().optional().describe( 'Short tour name, shown on the Start tour prompt.' ),
@@ -115,7 +139,9 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 			success: z.boolean(),
 			ready: z.boolean().describe( 'The tour waits behind a "Start tour" prompt in the editor.' ),
 			stepCount: z.number().describe( 'Steps handed to the tour runner.' ),
-			skipped: z.array( z.object( { index: z.number(), target: z.string(), reason: z.string() } ) ),
+			skipped: z
+				.array( z.object( { index: z.number(), target: z.string(), reason: z.string() } ) )
+				.describe( 'Steps whose target is not on screen; when any is listed the tour was not started.' ),
 			deferred: z
 				.array( z.object( { index: z.number(), target: z.string() } ) )
 				.describe(
@@ -166,11 +192,20 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 				.map( ( step ) => step.target );
 			const { kept, skipped } = planSteps( planned );
 
-			if ( ! kept.length ) {
-				return fail(
-					'None of the step targets is on screen. Call screen-labels and target what it returns.',
-					skipped.map( ( step ) => `Step ${ step.index + 1 } (${ step.target }): ${ step.reason }` )
-				);
+			if ( skipped.length ) {
+				return {
+					...fail(
+						'Not started: some step targets are not on screen. A target that appears only after a click (a card in the elements panel while another panel is open, a control in an unopened tab) needs a step before it with clickBeforeNext on what reveals it. A wrong label gets retargeted from screen-labels. Only when the control truly does not exist here (another plan, plugin or page type) make no tour: say in text that it is not available and why. Fix the steps and call again.',
+						skipped.map( ( step ) => {
+							const hints = suggestHandles( step.target, onScreen );
+
+							return `Step ${ step.index + 1 } (${ step.target }): ${ step.reason }${
+								hints.length ? ` Close labels on screen: ${ hints.join( ', ' ) }.` : ''
+							}`;
+						} )
+					),
+					skipped,
+				};
 			}
 
 			const tourId = `generated-${ Date.now() }`;
@@ -199,9 +234,6 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 
 			const notes = [
 				`Tour ready with ${ kept.length } step(s); a "Start tour" prompt is showing at the top of the canvas.`,
-				skipped.length
-					? `${ skipped.length } step(s) skipped: ${ skipped.map( ( step ) => step.target ).join( ', ' ) }.`
-					: '',
 				deferred.length
 					? `${ deferred.length } step(s) depend on an earlier click revealing their target.`
 					: '',
@@ -210,8 +242,7 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 							', '
 					  ) }: a tour never clicks Publish, Update, Delete, Discard or Trash for the user; the step highlights it and the user clicks it.`
 					: '',
-				'Tell the user to click Start tour when ready and press Next through it; mention anything you could not show.',
-				'End your reply by offering to keep the tour: if the user says yes afterwards, call save-guided-tour.',
+				'Reply in two or three short sentences: what the tour will show, "click Start tour when you are ready", and an offer to keep the tour for later. Do not list the steps in chat; the tour is the explanation. If the user says yes to keeping it afterwards, call save-guided-tour.',
 			].filter( Boolean );
 
 			return {
