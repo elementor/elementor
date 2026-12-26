@@ -108,7 +108,7 @@ class Custom_Css_Sanitizer {
 	}
 
 	private function remove_blocked_declarations( string $css ): string {
-		$css = preg_replace( '/\bbehavior\s*:[^;}]*/i', '', $css );
+		$css = preg_replace( '/(?<![\w-])behavior\s*:[^;}]*/i', '', $css );
 		$css = preg_replace( '/-moz-binding\s*:[^;}]*/i', '', $css );
 
 		return $css ?? '';
