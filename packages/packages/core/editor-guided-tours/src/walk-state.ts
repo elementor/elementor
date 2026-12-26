@@ -17,11 +17,53 @@ const TOP_BAR_SELECTOR = '#elementor-editor-wrapper-v2 > header, header.MuiAppBa
 
 const wait = ( ms: number ) => new Promise< void >( ( resolve ) => setTimeout( resolve, ms ) );
 
-type ToursConfig = { i18n?: { preparingTour?: string } };
+type ToursI18n = {
+	preparingTour?: string;
+	preparingLooking?: string;
+	preparingChecking?: string;
+	preparingAlmost?: string;
+};
 
-const preparingText = () =>
-	( window as unknown as { elementorGuidedToursConfig?: ToursConfig } ).elementorGuidedToursConfig?.i18n
-		?.preparingTour ?? 'Preparing your tour…';
+const i18n = (): ToursI18n =>
+	( window as unknown as { elementorGuidedToursConfig?: { i18n?: ToursI18n } } ).elementorGuidedToursConfig?.i18n ??
+	{};
+
+/** The headline advances while the AI works, so a long preparation does not look stuck. */
+const PHASE_MS = 6000;
+
+const phases = () => [
+	i18n().preparingTour ?? 'Preparing your tour…',
+	i18n().preparingLooking ?? 'Looking around the editor…',
+	i18n().preparingChecking ?? 'Checking each step…',
+	i18n().preparingAlmost ?? 'Almost there…',
+];
+
+const LABEL_CLASS = `${ CURTAIN_ID }-label`;
+
+let phaseTimer: ReturnType< typeof setInterval > | null = null;
+
+const startPhases = ( label: HTMLElement ) => {
+	let index = 0;
+
+	phaseTimer = setInterval( () => {
+		const list = phases();
+
+		index = Math.min( index + 1, list.length - 1 );
+		label.textContent = list[ index ];
+
+		if ( index === list.length - 1 && phaseTimer ) {
+			clearInterval( phaseTimer );
+			phaseTimer = null;
+		}
+	}, PHASE_MS );
+};
+
+const stopPhases = () => {
+	if ( phaseTimer ) {
+		clearInterval( phaseTimer );
+		phaseTimer = null;
+	}
+};
 
 /**
  * While the AI opens panels and menus to learn the path, the user sees a curtain instead of the editor jumping
@@ -62,7 +104,8 @@ const showCurtain = () => {
 	const bar = document.createElement( 'div' );
 	const style = document.createElement( 'style' );
 
-	label.textContent = preparingText();
+	label.className = LABEL_CLASS;
+	label.textContent = phases()[ 0 ];
 	track.style.cssText =
 		'width:240px;height:4px;margin-top:16px;border-radius:2px;background:#e6e8ea;overflow:hidden;';
 	bar.style.cssText =
@@ -74,9 +117,13 @@ const showCurtain = () => {
 	track.appendChild( bar );
 	curtain.append( style, label, track );
 	document.body.appendChild( curtain );
+	startPhases( label );
 };
 
-const hideCurtain = () => document.getElementById( CURTAIN_ID )?.remove();
+const hideCurtain = () => {
+	stopPhases();
+	document.getElementById( CURTAIN_ID )?.remove();
+};
 
 let idleTimer: ReturnType< typeof setTimeout > | null = null;
 

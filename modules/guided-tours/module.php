@@ -180,6 +180,9 @@ class Module extends BaseModule {
 				/* translators: %s: The label of the editor control a tour step points at. */
 				'missingTarget' => esc_html__( 'Could not find "%s" on this screen.', 'elementor' ),
 				'preparingTour' => esc_html__( 'Preparing your tour…', 'elementor' ),
+				'preparingLooking' => esc_html__( 'Looking around the editor…', 'elementor' ),
+				'preparingChecking' => esc_html__( 'Checking each step…', 'elementor' ),
+				'preparingAlmost' => esc_html__( 'Almost there…', 'elementor' ),
 				/* translators: 1: Current step number, 2: Total steps in the tour. */
 				'progress' => esc_html__( '%1$s of %2$s', 'elementor' ),
 			],
