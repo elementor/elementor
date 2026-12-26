@@ -286,7 +286,7 @@ export const initStartGuidedTourTool = ( reg: MCPRegistryEntry ) => {
 							', '
 					  ) }: a tour never clicks Publish, Update, Delete, Discard or Trash for the user; the step highlights it and the user clicks it.`
 					: '',
-				'Reply in two or three short sentences: what the tour will show, "click Start tour when you are ready", and an offer to keep the tour for later. Do not list the steps in chat; the tour is the explanation. If the user says yes to keeping it afterwards, call save-guided-tour.',
+				'Reply in two or three short sentences: what the tour will show, "click Start tour when you are ready", and an offer to keep the tour for later. Do not list the steps in chat; the tour is the explanation. If the tour ends at inserting an element because its settings were not on screen, say that asking again once it is on the page gives a tour of its settings. If the user says yes to keeping it afterwards, call save-guided-tour.',
 			].filter( Boolean );
 
 			return {

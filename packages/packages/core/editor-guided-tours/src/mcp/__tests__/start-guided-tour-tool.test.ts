@@ -182,6 +182,7 @@ describe( 'guided tours MCP', () => {
 			} );
 			expect( tabs[ 0 ] ).toHaveAttribute( 'aria-selected', 'true' );
 			expect( result.message ).toContain( 'closed again' );
+			expect( result.message ).toContain( 'asking again once it is on the page' );
 			expect( document.getElementById( CURTAIN_ID ) ).toBeNull();
 		} );
 

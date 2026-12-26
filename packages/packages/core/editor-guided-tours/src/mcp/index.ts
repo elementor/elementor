@@ -90,6 +90,14 @@ variable in its panel, the animation set on the element. A tour that inserts the
 setting is not a tour of the feature. If reaching that state needs the user to act on a control (add an item,
 pick a value), the step highlights that control and says what to do, and a later step shows the result.
 
+## When the element is not on the page yet
+Settings exist only on an element that is on the page, and the walk never inserts one. When the user asks about
+an element the page does not have (a responsive Flexbox, a hero, a form), the tour is the insert: the steps that
+reach its card and insert it, and nothing after. Do not pad it with steps that are on screen but beside the
+point, such as switching device views or opening unrelated panels. Say in the chat reply that the tour puts the
+element on the page and that asking again once it is there gives a tour of its settings; the second tour reads
+those settings from the real element.
+
 ## No filler steps
 Every step is part of doing the thing the user asked about. Never pad a tour with steps that only point at a
 panel that is already open ("the elements panel, already open here"), at the search field, at the Structure
