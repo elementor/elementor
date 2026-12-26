@@ -27,4 +27,15 @@ describe( 'injectEndSideStyles', () => {
 			/html body\.angie-sidebar-active \.interface-interface-skeleton__actions,\s*html body\.angie-sidebar-active \.editor-post-publish-panel\s*\{\s*inset-inline-end:\s*var\(--angie-sidebar-width\)\s*!important;\s*\}/,
 		);
 	} );
+
+	it( 'draws a start-side border on the sidebar so it is separated from the admin page', () => {
+		// Act
+		injectEndSideStyles();
+
+		// Assert
+		const style = document.getElementById( STYLES_ID );
+		expect( style.textContent ).toMatch(
+			/body #angie-sidebar-container\s*\{[^}]*border-inline-start:\s*1px solid rgba\(0, 0, 0, 0\.1\);/,
+		);
+	} );
 } );
