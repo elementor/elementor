@@ -30,6 +30,7 @@ import {
 	persistDesignSystemTab,
 } from '../initial-tab';
 import { registerLeaveRequester } from '../leave-requester';
+import { getDesignSystemOpenedFrom } from '../opened-from';
 import { getSectionCloseAttempt, type SectionCloseAttempts } from '../section-close-attempt';
 import { DesignSystemHeaderMenu } from './design-system-header-menu';
 import { DesignSystemHome } from './design-system-home';
@@ -55,15 +56,22 @@ const SECTION_HEADER_SLOTS: Record< DesignSystemTab, React.ComponentType > = {
 };
 
 const trackDesignSystemSectionOpened = ( tab: DesignSystemTab ) => {
+	const origin = { hub: 'design_system', openedFrom: getDesignSystemOpenedFrom() };
+
 	switch ( tab ) {
 		case 'defaults':
-			trackDefaultStyles( { event: 'panelOpened' } );
+			trackDefaultStyles( { event: 'panelOpened', hub: origin.hub, opened_from: origin.openedFrom } );
 			break;
 		case 'classes':
-			trackGlobalClasses( { event: 'classManagerOpened', source: 'system-panel' } );
+			trackGlobalClasses( {
+				event: 'classManagerOpened',
+				source: 'system-panel',
+				hub: origin.hub,
+				opened_from: origin.openedFrom,
+			} );
 			break;
 		case 'variables':
-			trackVariablesManagerEvent( { action: 'openManager', source: 'system-panel' } );
+			trackVariablesManagerEvent( { action: 'openManager', source: 'system-panel', ...origin } );
 			break;
 	}
 };
