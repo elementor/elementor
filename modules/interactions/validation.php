@@ -32,7 +32,7 @@ class Validation {
 	}
 
 	/**
-	 * Don't remove: save flows use this to tell users that code effects were removed (ED-26707).
+	 * Elementor Pro calls this, so it is a Core–Pro contract: keep the signature, and deprecate before changing it.
 	 */
 	public function get_stripped_count(): int {
 		return $this->stripped_count;
