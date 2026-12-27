@@ -32,7 +32,17 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		$document = Plugin::$instance->documents->get( $this->post_id );
 		$document->set_is_built_with_elementor( true );
 
+		$this->remove_sanitizers_leaked_by_earlier_tests();
+
 		do_action( 'rest_api_init' );
+	}
+
+	/**
+	 * The WP test library restores meta hooks separately from other hooks, so sanitizers leaked by earlier
+	 * tests outlive the post ID filter registered with them, and would strip the stored code effects.
+	 */
+	private function remove_sanitizers_leaked_by_earlier_tests(): void {
+		remove_all_filters( 'sanitize_post_meta__elementor_data_for_post' );
 	}
 
 	public function test_register() {
