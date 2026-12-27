@@ -23,7 +23,7 @@ class Styles_Props_Modifier {
 	}
 
 	public function run( array $element ) {
-		if ( empty( $element['styles'] ) && ! is_array( $element['styles'] ) ) {
+		if ( empty( $element['styles'] ) || ! is_array( $element['styles'] ) ) {
 			return $element;
 		}
 

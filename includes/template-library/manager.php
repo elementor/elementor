@@ -7,6 +7,8 @@ use Elementor\Core\Settings\Manager as SettingsManager;
 use Elementor\Includes\TemplateLibrary\Data\Controller;
 use Elementor\TemplateLibrary\Classes\Import_Images;
 use Elementor\Core\Utils\Template_Library_Import_Export_Utils;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Plugin;
 use Elementor\User;
 use Elementor\Utils;
@@ -25,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Manager {
 
+	const ERROR_CODE_EFFECTS_NOT_ALLOWED = 'Moving this template needs permission to save custom code. Copy it instead, and the code will be left out.';
 	const ERROR_TEMPLATE_SOURCE_NOT_FOUND = 'Template source not found.';
 	const ERROR_TEMPLATE_IDS_MISSING = 'Template IDs are missing.';
 	const ERROR_JSON_UPLOAD_NOT_ALLOWED = 'Uploading JSON files is not allowed for this user.';
@@ -352,7 +355,11 @@ class Manager {
 			return $args;
 		}
 
-		$template_id = $source->save_item( $args );
+		if ( $this->would_lose_code_effects( $args['content'] ?? null ) ) {
+			return new \WP_Error( 'template_error', self::ERROR_CODE_EFFECTS_NOT_ALLOWED );
+		}
+
+		$template_id = Code_Effect_Authoring::run( fn () => $source->save_item( $args ) );
 
 		if ( is_wp_error( $template_id ) ) {
 			return $template_id;
@@ -386,7 +393,7 @@ class Manager {
 			return $args;
 		}
 
-		$template_id = $source->save_item( $args );
+		$template_id = Code_Effect_Authoring::run( fn () => $source->save_item( $args ) );
 
 		if ( is_wp_error( $template_id ) ) {
 			return $template_id;
@@ -521,6 +528,10 @@ class Manager {
 		do_action( 'elementor/template-library/before_get_source_data', $args, $source );
 
 		$data = $source->get_data( $args );
+
+		if ( 'cloud' === $args['source'] && Code_Effect_Authoring::can_author() && is_array( $data ) && ! empty( $data['content'] ) ) {
+			$data['content'] = Code_Effect_Code_Refs::store_in_elements( $data['content'] );
+		}
 
 		do_action( 'elementor/template-library/after_get_source_data', $args, $source );
 
@@ -1225,6 +1236,11 @@ class Manager {
 		}
 
 		$bulk_args = $from_source->format_args_for_bulk_action( $args );
+		$bulk_args = array_values( array_filter( $bulk_args, fn ( $item_args ) => ! $this->would_lose_code_effects( $item_args['content'] ?? null ) ) );
+
+		if ( empty( $bulk_args ) ) {
+			return new \WP_Error( 'template_error', self::ERROR_CODE_EFFECTS_NOT_ALLOWED );
+		}
 
 		if ( $source->supports_quota() && ! $this->is_action_to_same_source( $args ) ) {
 			$quota_validation = $source->validate_quota( $bulk_args );
@@ -1238,7 +1254,7 @@ class Manager {
 			}
 		}
 
-		$bulk_save = $source->save_bulk_items( $bulk_args );
+		$bulk_save = Code_Effect_Authoring::run( fn () => $source->save_bulk_items( $bulk_args ) );
 		$saved_source_ids = $this->get_saved_source_template_ids( $bulk_args, $bulk_save );
 
 		if ( ! empty( $saved_source_ids ) ) {
@@ -1249,6 +1265,10 @@ class Manager {
 		}
 
 		return $bulk_save;
+	}
+
+	private function would_lose_code_effects( $content ): bool {
+		return ! Code_Effect_Authoring::can_author() && Code_Effect_Code_Refs::has_unstored_code( $content );
 	}
 
 	private function get_saved_source_template_ids( array $bulk_args, $bulk_save ): array {
@@ -1306,7 +1326,7 @@ class Manager {
 			}
 		}
 
-		return $source->save_bulk_items( $bulk_args );
+		return Code_Effect_Authoring::run( fn () => $source->save_bulk_items( $bulk_args ) );
 	}
 
 	public function get_templates_quota( array $args ) {

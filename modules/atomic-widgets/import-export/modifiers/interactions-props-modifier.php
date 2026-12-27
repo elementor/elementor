@@ -9,6 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Interactions_Props_Modifier {
+	const TIMING_KEYS = [ 'duration', 'delay' ];
+	const TIMING_UNIT = 'ms';
+
 	private Import_Export_Props_Resolver $props_resolver;
 
 	private array $schema;
@@ -47,12 +50,36 @@ class Interactions_Props_Modifier {
 
 			$interactions['items'][ $index ]['value'] = $this->props_resolver->resolve(
 				$this->schema,
-				$item['value']
+				$this->with_size_timing( $item['value'] )
 			);
 		}
 
 		$element['interactions'] = $interactions;
 
 		return $element;
+	}
+
+	private function with_size_timing( array $value ): array {
+		$timing = $value['animation']['value']['timing_config']['value'] ?? null;
+
+		if ( ! is_array( $timing ) ) {
+			return $value;
+		}
+
+		foreach ( self::TIMING_KEYS as $key ) {
+			if ( 'number' === ( $timing[ $key ]['$$type'] ?? null ) && is_numeric( $timing[ $key ]['value'] ?? null ) ) {
+				$timing[ $key ] = [
+					'$$type' => 'size',
+					'value' => [
+						'size' => $timing[ $key ]['value'],
+						'unit' => self::TIMING_UNIT,
+					],
+				];
+			}
+		}
+
+		$value['animation']['value']['timing_config']['value'] = $timing;
+
+		return $value;
 	}
 }
