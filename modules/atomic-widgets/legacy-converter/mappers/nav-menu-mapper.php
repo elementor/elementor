@@ -279,10 +279,14 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 			$parents[ (int) $item->ID ] = (int) $item->menu_item_parent;
 		}
 
-		// The atomic sub-menu is one level: a deeper item goes under its top-level ancestor.
+		// The atomic sub-menu is one level: a deeper item goes under its top-level ancestor. A parent chain that
+		// loops back on itself (corrupt menu data) stops at the first repeated item.
 		$top_level_of = function ( int $id ) use ( $parents ): int {
-			while ( ! empty( $parents[ $id ] ) && isset( $parents[ $parents[ $id ] ] ) ) {
+			$seen = [ $id => true ];
+
+			while ( ! empty( $parents[ $id ] ) && isset( $parents[ $parents[ $id ] ] ) && ! isset( $seen[ $parents[ $id ] ] ) ) {
 				$id = $parents[ $id ];
+				$seen[ $id ] = true;
 			}
 
 			return $id;
@@ -310,6 +314,13 @@ class Nav_Menu_Mapper extends Widget_Mapper_Base {
 			}
 
 			$top = $top_level_of( (int) $item->ID );
+
+			if ( ! isset( $items[ $top ] ) ) {
+				// No top-level ancestor: the item is part of a parent loop, so it is shown at the top level.
+				$items[ (int) $item->ID ] = array_merge( $entry_of( $item ), [ [] ] );
+				continue;
+			}
+
 			$deeper = $deeper || $top !== (int) $item->menu_item_parent;
 			$items[ $top ][3][] = $entry_of( $item );
 		}

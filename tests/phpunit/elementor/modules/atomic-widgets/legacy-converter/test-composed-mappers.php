@@ -342,6 +342,51 @@ class Test_Composed_Mappers extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_map__nav_menu_with_a_parent_loop_shows_the_looped_items_at_the_top_level() {
+		if ( ! Conversion_Context::has_type( 'e-menu' ) ) {
+			$this->markTestSkipped( 'The atomic menu is not registered' );
+		}
+
+		// Arrange.
+		$menu_id = wp_create_nav_menu( 'Converter loop menu ' . wp_generate_password( 6, false ) );
+		wp_update_nav_menu_item( $menu_id, 0, [
+			'menu-item-title' => 'Home',
+			'menu-item-url' => 'https://example.com/',
+			'menu-item-status' => 'publish',
+		] );
+		$first = wp_update_nav_menu_item( $menu_id, 0, [
+			'menu-item-title' => 'First',
+			'menu-item-url' => 'https://example.com/first',
+			'menu-item-status' => 'publish',
+		] );
+		$second = wp_update_nav_menu_item( $menu_id, 0, [
+			'menu-item-title' => 'Second',
+			'menu-item-url' => 'https://example.com/second',
+			'menu-item-parent-id' => $first,
+			'menu-item-status' => 'publish',
+		] );
+		// Corrupt data: the first item's parent is its own child.
+		update_post_meta( $first, '_menu_item_menu_item_parent', (string) $second );
+
+		// Act.
+		[ $node ] = $this->convert( 'nav-menu', [
+			'menu' => (string) $menu_id,
+			'layout' => 'horizontal',
+		] );
+
+		// Assert.
+		$items = $this->find( $node, 'e-menu-items' );
+		$this->assertNotNull( $items );
+		$titles = array_map( fn( $item ) => $this->find_widget( $item, 'e-paragraph' )['settings']['paragraph']['value'] ?? null, $items['elements'] );
+		$this->assertSame( [ 'Home', 'First' ], $titles, 'The loop is cut at its first item, which is shown at the top level instead of hanging the conversion' );
+
+		$has_submenu_types = ! array_filter( Nav_Menu_Mapper::SUBMENU_TYPES, fn( $type ) => ! Conversion_Context::has_type( $type ) );
+
+		if ( $has_submenu_types ) {
+			$this->assertStringContainsString( '"Second"', wp_json_encode( $items['elements'][1] ), 'The other looped item is kept under the first' );
+		}
+	}
+
 	public function test_map__nav_menu_dropdown_styles_paint_the_collapsed_menu() {
 		if ( ! Conversion_Context::has_type( 'e-menu' ) || ! $this->has_pro_widget( 'nav-menu' ) ) {
 			$this->markTestSkipped( 'The legacy nav menu styles need Elementor Pro' );
