@@ -34,7 +34,7 @@ describe( 'initV3PlaceholderControls', () => {
 		expect( prompt ).toContain( 'image agent' );
 	} );
 
-	it( 'does not reference v3-kit-site-identity for generic media controls', () => {
+	it( 'builds a generic media prompt that references v3-media-control and upload-media', () => {
 		// Arrange
 		initV3PlaceholderControls();
 		const mediaControl = getV3AngieControl( 'media' );
@@ -52,7 +52,9 @@ describe( 'initV3PlaceholderControls', () => {
 
 		// Assert
 		expect( prompt ).not.toContain( 'v3-kit-site-identity' );
+		expect( prompt ).toContain( 'v3-media-control' );
+		expect( prompt ).toContain( 'upload-media' );
 		expect( prompt ).toContain( 'el-1' );
-		expect( prompt ).toContain( 'image' );
+		expect( prompt ).toContain( 'control "image"' );
 	} );
 } );
