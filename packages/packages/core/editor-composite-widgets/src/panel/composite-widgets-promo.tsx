@@ -5,7 +5,7 @@ import { __ } from '@wordpress/i18n';
 
 import { CompositeWidgetsEicon } from './composite-widgets-eicon';
 
-export const COMPOSITE_WIDGETS_UPGRADE_URL = 'https://go.elementor.com/go-pro-saved-widgets/';
+export const COMPOSITE_WIDGETS_UPGRADE_URL = 'https://go.elementor.com/go-pro-custom-widgets/';
 
 export type CompositeWidgetsPromoProps = {
 	url?: string;
@@ -14,7 +14,7 @@ export type CompositeWidgetsPromoProps = {
 
 export function CompositeWidgetsPromo( {
 	url = COMPOSITE_WIDGETS_UPGRADE_URL,
-	ctaLabel = __( 'Upgrade now', 'elementor' ),
+	ctaLabel = __( 'Unlock with Pro', 'elementor' ),
 }: CompositeWidgetsPromoProps ) {
 	return (
 		<Stack alignItems="center" gap={ 2 } sx={ { px: 2, py: 3 } }>

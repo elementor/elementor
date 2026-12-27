@@ -23,9 +23,9 @@ describe( 'CompositeWidgetsSection', () => {
 		renderWithStore( <CompositeWidgetsSection onStatusChange={ onStatusChange } />, store );
 
 		// Assert.
-		expect( screen.getByRole( 'link', { name: 'Upgrade now' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Unlock with Pro' } ) ).toHaveAttribute(
 			'href',
-			'https://go.elementor.com/go-pro-saved-widgets/'
+			'https://go.elementor.com/go-pro-custom-widgets/'
 		);
 		expect( screen.queryByText( 'Card' ) ).not.toBeInTheDocument();
 		expect( onStatusChange ).toHaveBeenCalledWith( 'promotion', 0 );
