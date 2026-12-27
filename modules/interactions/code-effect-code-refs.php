@@ -13,11 +13,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Code_Effect_Code_Refs {
 	public static function store_in_elements( $elements ) {
-		return self::map_elements( $elements, [ self::class, 'store_option_code' ] );
+		return self::map_elements( $elements, fn( array $items ) => self::map_items( $items, [ self::class, 'store_option_code' ] ) );
 	}
 
 	public static function inline_in_elements( $elements ) {
-		return self::map_elements( $elements, [ self::class, 'inline_option_code' ] );
+		return self::map_elements( $elements, fn( array $items ) => self::map_items( $items, [ self::class, 'inline_option_code' ] ) );
+	}
+
+	public static function remove_code_effects( $elements ) {
+		return self::map_elements( $elements, fn( array $items ) => array_values( array_filter( $items, fn( $item ) => ! self::is_code_effect_item( $item ) ) ) );
+	}
+
+	public static function remove_unstored_code_effects( $elements ) {
+		return self::map_elements( $elements, fn( array $items ) => array_values( array_filter( $items, fn( $item ) => ! self::is_code_effect_item( $item ) || self::has_only_stored_code( $item ) ) ) );
 	}
 
 	public static function inline_in_items( array $items ): array {
@@ -162,7 +170,7 @@ class Code_Effect_Code_Refs {
 		return $option;
 	}
 
-	private static function map_elements( $elements, callable $map_option ) {
+	private static function map_elements( $elements, callable $map_items ) {
 		if ( ! is_array( $elements ) ) {
 			return $elements;
 		}
@@ -173,18 +181,18 @@ class Code_Effect_Code_Refs {
 			}
 
 			if ( isset( $element['interactions'] ) ) {
-				$elements[ $index ]['interactions'] = self::map_interactions( $element['interactions'], $map_option );
+				$elements[ $index ]['interactions'] = self::map_interactions( $element['interactions'], $map_items );
 			}
 
 			if ( isset( $element['elements'] ) ) {
-				$elements[ $index ]['elements'] = self::map_elements( $element['elements'], $map_option );
+				$elements[ $index ]['elements'] = self::map_elements( $element['elements'], $map_items );
 			}
 		}
 
 		return $elements;
 	}
 
-	private static function map_interactions( $interactions, callable $map_option ) {
+	private static function map_interactions( $interactions, callable $map_items ) {
 		$decoded = Interactions_Decoder::decode( $interactions );
 
 		if ( null === $decoded || ! is_array( $decoded['items'] ?? null ) ) {
@@ -192,9 +200,9 @@ class Code_Effect_Code_Refs {
 		}
 
 		if ( 'array' === ( $decoded['items']['$$type'] ?? null ) ) {
-			$decoded['items']['value'] = self::map_items( is_array( $decoded['items']['value'] ?? null ) ? $decoded['items']['value'] : [], $map_option );
+			$decoded['items']['value'] = $map_items( is_array( $decoded['items']['value'] ?? null ) ? $decoded['items']['value'] : [] );
 		} else {
-			$decoded['items'] = self::map_items( $decoded['items'], $map_option );
+			$decoded['items'] = $map_items( $decoded['items'] );
 		}
 
 		return is_string( $interactions ) ? wp_json_encode( $decoded, JSON_HEX_TAG | JSON_HEX_AMP ) : $decoded;

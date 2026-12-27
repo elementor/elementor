@@ -1,3 +1,4 @@
+import { canAuthorCode, confirmPastingCode, hasCodeEffects } from 'elementor-editor-utils/code-effects-clipboard';
 import ContainerHelper from 'elementor-editor-utils/container-helper';
 
 export class Paste extends $e.modules.editor.document.CommandHistoryBase {
@@ -37,12 +38,15 @@ export class Paste extends $e.modules.editor.document.CommandHistoryBase {
 		let storageDataElements = storageData.elements;
 
 		if ( storageData.siteurl !== elementorCommon.config.urls.rest ) {
+			const withCode = hasCodeEffects( storageDataElements ) && canAuthorCode() && await confirmPastingCode();
+
 			try {
 				storageDataElements = await new Promise( ( resolve, reject ) => elementorCommon.ajax.addRequest(
 					'import_from_json',
 					{
 						data: {
 							elements: JSON.stringify( storageDataElements ),
+							with_code: withCode,
 						},
 						success: resolve,
 						error: reject,

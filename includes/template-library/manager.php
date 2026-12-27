@@ -695,6 +695,7 @@ class Manager {
 		}
 
 		$elements = json_decode( $args['elements'], true );
+		$with_code = filter_var( $args['with_code'] ?? false, FILTER_VALIDATE_BOOLEAN );
 
 		$document = Plugin::$instance->documents->get( $args['editor_post_id'] );
 		if ( ! $document ) {
@@ -708,10 +709,30 @@ class Manager {
 			[ 'post_ids' => [] ]
 		);
 
-		return Plugin::$instance->db->iterate_data( $content, function( $element_data ) {
+		return Plugin::$instance->db->iterate_data( $this->resolve_pasted_code_effects( $content, $with_code ), function( $element_data ) {
 			unset( $element_data['htmlCache'] );
 			return $element_data;
 		} );
+	}
+
+	public function inline_code_effects( array $args ) {
+		$validate_args = $this->ensure_args( [ 'elements' ], $args );
+
+		if ( is_wp_error( $validate_args ) ) {
+			return $validate_args;
+		}
+
+		$elements = json_decode( $args['elements'], true );
+
+		return Code_Effect_Authoring::can_author() ? Code_Effect_Code_Refs::inline_in_elements( $elements ) : $elements;
+	}
+
+	private function resolve_pasted_code_effects( $content, bool $with_code ) {
+		if ( ! $with_code || ! Code_Effect_Authoring::can_author() ) {
+			return Code_Effect_Code_Refs::remove_code_effects( $content );
+		}
+
+		return Code_Effect_Code_Refs::remove_unstored_code_effects( Code_Effect_Code_Refs::store_in_elements( $content ) );
 	}
 
 	public function process_global_styles( array $args ) {
@@ -1088,6 +1109,7 @@ class Manager {
 			'import_template',
 			'mark_template_as_favorite',
 			'import_from_json',
+			'inline_code_effects',
 			'get_item_children',
 			'search_templates',
 			'rename_template',

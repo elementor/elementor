@@ -1,3 +1,4 @@
+import { embedCodeInSystemClipboard } from 'elementor-editor-utils/code-effects-clipboard';
 import { omitPropsByMeta } from 'elementor-editor-utils/omit-props-by-meta';
 
 export class Copy extends $e.modules.editor.CommandContainerBase {
@@ -49,6 +50,8 @@ export class Copy extends $e.modules.editor.CommandContainerBase {
 		clipboard.select();
 		document.execCommand( 'copy' );
 		document.body.removeChild( clipboard );
+
+		embedCodeInSystemClipboard( storageData );
 	}
 }
 

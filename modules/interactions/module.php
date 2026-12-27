@@ -161,6 +161,7 @@ class Module extends BaseModule {
 			'constants' => $this->get_presets()->defaults(),
 			'breakpoints' => $this->get_active_breakpoints(),
 			'codeInteractionsEnabled' => self::is_code_interactions_active(),
+			'canAuthorCode' => Code_Effect_Authoring::can_author(),
 			'eventTriggerSupported' => true,
 		];
 	}
