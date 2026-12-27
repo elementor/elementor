@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
 import { useElement } from '../../contexts/element-context';
-import { useDefaultPanelSettings } from '../use-default-panel-settings';
+import { registerElementPanelDefaultsResolver, useDefaultPanelSettings } from '../use-default-panel-settings';
 
 jest.mock( '../../contexts/element-context' );
 
@@ -38,5 +38,53 @@ describe( 'useDefaultPanelSettings', () => {
 
 		// Assert.
 		expect( defaults.defaultSectionsExpanded.settings ).toEqual( [ 'content', 'settings' ] );
+	} );
+
+	describe( 'defaults resolvers', () => {
+		const resolvedDefaults = {
+			defaultSectionsExpanded: { settings: [ 'content' ], style: [] },
+			defaultTab: 'settings',
+		};
+
+		let unregister: () => void;
+
+		afterEach( () => {
+			unregister?.();
+		} );
+
+		it( 'uses the resolved defaults over the element type defaults', () => {
+			// Arrange.
+			unregister = registerElementPanelDefaultsResolver( ( element ) =>
+				element.id === 'mock-id' ? resolvedDefaults : null
+			);
+
+			// Act.
+			const defaults = getDefaultsFor( 'e-flexbox' );
+
+			// Assert.
+			expect( defaults ).toBe( resolvedDefaults );
+		} );
+
+		it( 'falls back to the element type defaults when no resolver matches', () => {
+			// Arrange.
+			unregister = registerElementPanelDefaultsResolver( () => null );
+
+			// Act.
+			const defaults = getDefaultsFor( 'e-flexbox' );
+
+			// Assert.
+			expect( defaults.defaultTab ).toBe( 'style' );
+		} );
+
+		it( 'stops using a resolver once it is unregistered', () => {
+			// Arrange.
+			registerElementPanelDefaultsResolver( () => resolvedDefaults )();
+
+			// Act.
+			const defaults = getDefaultsFor( 'e-flexbox' );
+
+			// Assert.
+			expect( defaults.defaultTab ).toBe( 'style' );
+		} );
 	} );
 } );

@@ -1,3 +1,5 @@
+import { type Element } from '@elementor/editor-elements';
+
 import { useElement } from '../contexts/element-context';
 
 type Defaults = {
@@ -5,7 +7,10 @@ type Defaults = {
 	defaultTab: string;
 };
 
-export type { Defaults as ElementPanelDefaults };
+// Picks defaults for one element, where its type alone can't tell, e.g. a composite widget whose root is a container.
+type DefaultsResolver = ( element: Element ) => Defaults | null;
+
+export type { Defaults as ElementPanelDefaults, DefaultsResolver as ElementPanelDefaultsResolver };
 
 const fallbackEditorSettings: Defaults = {
 	defaultSectionsExpanded: {
@@ -64,7 +69,27 @@ export function registerElementPanelDefaults( type: string, defaults: Defaults )
 	elementPanelDefaults[ type ] = defaults;
 }
 
+const resolvers = new Set< DefaultsResolver >();
+
+export function registerElementPanelDefaultsResolver( resolver: DefaultsResolver ): () => void {
+	resolvers.add( resolver );
+
+	return () => resolvers.delete( resolver );
+}
+
+const resolveDefaults = ( element: Element ): Defaults | null => {
+	for ( const resolver of resolvers ) {
+		const defaults = resolver( element );
+
+		if ( defaults ) {
+			return defaults;
+		}
+	}
+
+	return null;
+};
+
 export const useDefaultPanelSettings = () => {
 	const { element } = useElement();
-	return elementPanelDefaults[ element.type ] ?? fallbackEditorSettings;
+	return resolveDefaults( element ) ?? elementPanelDefaults[ element.type ] ?? fallbackEditorSettings;
 };
