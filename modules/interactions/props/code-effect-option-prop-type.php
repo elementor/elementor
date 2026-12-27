@@ -13,13 +13,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Code_Effect_Option_Prop_Type extends Object_Prop_Type {
 	const MAX_NAME_LENGTH = 60;
 	const MIN_FX_VERSION = 1;
+	const REF_PLACEHOLDER_CODE = '()=>{}';
 
 	public static function get_key(): string {
 		return 'code-effect-option';
 	}
 
 	protected function validate_value( $value ): bool {
-		return parent::validate_value( $value ) && $this->has_valid_fx_version( $value );
+		return $this->validate_shape( $value ) && $this->has_valid_fx_version( $value );
+	}
+
+	private function validate_shape( $value ): bool {
+		if ( is_array( $value ) && Code_Ref_Prop_Type::is_ref( $value['code'] ?? null ) ) {
+			$value['code'] = Code_Prop_Type::generate( self::REF_PLACEHOLDER_CODE );
+		}
+
+		return parent::validate_value( $value );
 	}
 
 	private function has_valid_fx_version( array $value ): bool {
