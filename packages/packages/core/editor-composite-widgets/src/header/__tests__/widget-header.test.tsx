@@ -93,6 +93,17 @@ describe( 'WidgetHeader', () => {
 		expect( screen.getByRole( 'heading', { name: userTitle } ) ).toBeInTheDocument();
 	} );
 
+	it( 'should title a selected slot "Slot" instead of its element type', () => {
+		// Arrange.
+		mockSelection( fixture.slot );
+
+		// Act.
+		renderWithTheme( <WidgetHeader /> );
+
+		// Assert.
+		expect( screen.getByRole( 'heading', { name: 'Slot' } ) ).toBeInTheDocument();
+	} );
+
 	it( 'should select the widget root when the widget crumb is clicked', () => {
 		// Arrange.
 		mockSelection( fixture.label );

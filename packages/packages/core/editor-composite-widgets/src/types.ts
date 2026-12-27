@@ -21,6 +21,14 @@ export type CompositeWidgetField = {
 	removable?: boolean | CompositeWidgetPartReference;
 };
 
+export type CompositeWidgetSlotField = {
+	label: string;
+	target: CompositeWidgetPartReference & { prop?: never };
+	removable?: boolean | CompositeWidgetPartReference;
+};
+
+export type CompositeWidgetPartField = CompositeWidgetField | CompositeWidgetSlotField;
+
 export type CompositeWidgetSettingTarget = {
 	setting: string;
 };
@@ -31,7 +39,7 @@ export type CompositeWidgetSettingField = {
 	removable?: CompositeWidgetPartReference;
 };
 
-export type CompositeWidgetSectionField = CompositeWidgetField | CompositeWidgetSettingField;
+export type CompositeWidgetSectionField = CompositeWidgetPartField | CompositeWidgetSettingField;
 
 export type CompositeWidgetFieldGroup = {
 	label: string;
@@ -49,7 +57,7 @@ export type CompositeWidgetRepeater = {
 	label: string;
 	item: string;
 	container: string;
-	item_fields: CompositeWidgetField[];
+	item_fields: CompositeWidgetPartField[];
 	list_fields?: CompositeWidgetField[];
 	prototype: CompositeWidgetTemplateNode;
 	min?: number;
@@ -57,6 +65,22 @@ export type CompositeWidgetRepeater = {
 };
 
 export type CompositeWidgetGeneralEntry = CompositeWidgetGeneralSection | CompositeWidgetRepeater;
+
+export type CompositeWidgetInteractionsTarget = CompositeWidgetPartReference;
+
+export type CompositeWidgetInteractionsField = {
+	label: string;
+	target: CompositeWidgetInteractionsTarget;
+};
+
+export type CompositeWidgetInteractionsSection = {
+	section: string;
+	fields: CompositeWidgetInteractionsField[];
+};
+
+export type CompositeWidgetInteractions = {
+	sections?: CompositeWidgetInteractionsSection[];
+};
 
 export type CompositeWidgetQuickEdit = {
 	label: string;
@@ -132,6 +156,7 @@ export type CompositeWidgetDefinition = {
 	keywords?: string[];
 	template: CompositeWidgetTemplateNode;
 	general?: CompositeWidgetGeneralEntry[];
+	interactions?: CompositeWidgetInteractions;
 	style?: CompositeWidgetStyle;
 	settings?: CompositeWidgetSettings;
 	initial_states?: CompositeWidgetInitialState[];

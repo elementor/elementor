@@ -11,11 +11,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/composite-widget-id.php';
+
 /**
  * A native widget with a frontend handler and no settings.
  */
 class Handler_Widget_Fixture implements Has_Frontend_Handlers {
-	const ID = 'test/handler';
+	const ID = Composite_Widget_Id::TEST_PREFIX . 'handler';
 
 	public static function register_frontend_handlers(): void {}
 
