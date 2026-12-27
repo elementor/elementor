@@ -37,7 +37,7 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$post_id = $this->given_document_with_widget( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID );
 
 		// Act.
-		$result = $this->make_ability()->execute( [ 'post_id' => $post_id ] );
+		$result = $this->make_ability_with_widget_styles()->execute( [ 'post_id' => $post_id ] );
 
 		// Assert.
 		$root = $result['elements'][0];
@@ -46,6 +46,7 @@ class Test_Get_Structure_Widget_View extends Elementor_Test_Base {
 		$this->assertSame( [
 			'id' => Composite_Widgets_Registry_Factory::CODE_WIDGET_ID,
 			'version' => Composite_Widgets_Registry_Factory::WIDGET_VERSION,
+			'values' => [ 'presets' => [ Composite_Widgets_Registry_Factory::PRESET_ID => Composite_Widgets_Registry_Factory::DEFAULT_OPTION_ID ] ],
 		], $root['widget'] );
 		$this->assertSame( 'root', $root['part'] );
 		$this->assertSame( 'title', $title['part'] );
