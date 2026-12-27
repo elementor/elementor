@@ -6,6 +6,7 @@ use Elementor\Core\Experiments\Manager as Experiments_Manager;
 use Elementor\Modules\Interactions\Code_Effect_Source_Store;
 use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Props\Code_Ref_Prop_Type;
+use Elementor\Modules\Interactions\Validated_Save as Interactions_Validated_Save;
 use Elementor\Modules\Interactions\Validation as Interactions_Validation;
 use Elementor\Modules\WpRest\Classes\Elementor_Post_Meta;
 use Elementor\Plugin;
@@ -16,6 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Elementor_Post_Meta extends Elementor_Test_Base {
+	const PROBE_VALUE = '[]';
+
 	protected Elementor_Post_Meta $post_meta;
 
 	protected int $post_id;
@@ -627,6 +630,39 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 			remove_action( 'added_post_meta', $write_other_post );
 			remove_action( 'updated_post_meta', $write_other_post );
 		}
+	}
+
+	public function test_document_save_without_elements__does_not_leave_a_validated_mark() {
+		// Arrange.
+		$this->act_as_admin();
+		$document = Plugin::$instance->documents->get( $this->post_id, false );
+
+		// Act.
+		$document->save( [ 'settings' => [ 'post_title' => 'Settings only' ] ] );
+
+		// Assert.
+		$this->assertFalse( $this->has_validated_mark( $this->post_id ) );
+	}
+
+	public function test_document_save_by_a_user_who_cannot_edit__does_not_leave_a_validated_mark() {
+		// Arrange.
+		$this->act_as_subscriber();
+		$document = Plugin::$instance->documents->get( $this->post_id, false );
+
+		// Act.
+		$saved_result = $document->save( [ 'elements' => [ $this->element_with_interactions( 'el-1', [] ) ] ] );
+
+		// Assert.
+		$this->assertFalse( $saved_result );
+		$this->assertFalse( $this->has_validated_mark( $this->post_id ) );
+	}
+
+	private function has_validated_mark( int $document_id ): bool {
+		return Interactions_Validated_Save::run_if_marked(
+			$document_id,
+			self::PROBE_VALUE,
+			fn() => Interactions_Validated_Save::is_validated( self::PROBE_VALUE )
+		);
 	}
 
 	public function test_revision_restore_during_rest__keeps_code_effects_stored_on_the_restored_post_for_editor() {

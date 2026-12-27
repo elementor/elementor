@@ -106,6 +106,7 @@ class Module extends BaseModule {
 		( new Code_Effect_Source_Rest_API() )->register_hooks();
 
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
+		add_action( 'elementor/document/before_save', [ $this, 'mark_validated_elements_save' ], 10, 2 );
 		add_filter( 'elementor/document/update_elements_meta', [ $this, 'wrap_validated_elements_update' ], 10, 3 );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
 
@@ -131,8 +132,6 @@ class Module extends BaseModule {
 
 		$validation->validate();
 
-		Validated_Save::mark( $document->get_id() );
-
 		$parser = new Parser( $document->get_main_id() );
 		$data_with_ids = $parser->assign_interaction_ids( $document_after_sanitization );
 
@@ -141,6 +140,15 @@ class Module extends BaseModule {
 		}
 
 		return $data_with_ids;
+	}
+
+	/**
+	 * Marked here rather than on the data filter, which also runs for saves that never write elements.
+	 */
+	public function mark_validated_elements_save( Document $document, $data ): void {
+		if ( isset( $data['elements'] ) && is_array( $data['elements'] ) ) {
+			Validated_Save::mark( $document->get_id() );
+		}
 	}
 
 	public function wrap_validated_elements_update( callable $update, Document $document, string $elements_json ): callable {
