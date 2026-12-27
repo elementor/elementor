@@ -282,6 +282,8 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 	public function test_register__blocks_activation_hooks_and_queues_one_time_notice() {
 		// Arrange
 		$this->act_as_admin();
+		remove_all_actions( 'load-plugins.php' );
+		remove_all_filters( 'rest_request_before_callbacks' );
 		$compatibility = $this->create_redirect_spy();
 		$compatibility->register();
 		$_REQUEST['action'] = 'activate';
