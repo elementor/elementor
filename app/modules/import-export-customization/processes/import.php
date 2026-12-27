@@ -11,6 +11,7 @@ use Elementor\Core\Base\Document;
 use Elementor\Core\Kits\Documents\Kit;
 use Elementor\Modules\AtomicWidgets\Utils\Atomic_Prop_Remap;
 use Elementor\Modules\Components\Module as Components_Module;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Plugin;
 
 use Elementor\App\Modules\ImportExportCustomization\Runners\Import\Elementor_Content;
@@ -29,6 +30,9 @@ class Import {
 	const ZIP_FILE_ERROR_KEY = 'invalid-zip-file';
 
 	const ZIP_ARCHIVE_ERROR_KEY = 'zip-archive-module-missing';
+
+	// Runs before the default-priority save filters so the interactions guard never sees imported elements before the final save.
+	const SAVE_DATA_CAPTURE_PRIORITY = 5;
 
 	const PRIORITY_SITE_SETTINGS = -60;
 
@@ -333,7 +337,7 @@ class Import {
 		$this->init_import_session();
 
 		remove_filter( 'elementor/document/save/data', [ Plugin::$instance->modules_manager->get_modules( 'content-sanitizer' ), 'sanitize_content' ] );
-		add_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], 10, 2 );
+		add_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], static::SAVE_DATA_CAPTURE_PRIORITY, 2 );
 
 		// Set the Request's state as an Elementor upload request, in order to support unfiltered file uploads.
 		Plugin::$instance->uploads_manager->set_elementor_upload_state( true );
@@ -350,7 +354,7 @@ class Import {
 		// After the upload complete, set the elementor upload state back to false.
 		Plugin::$instance->uploads_manager->set_elementor_upload_state( false );
 
-		remove_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], 10 );
+		remove_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], static::SAVE_DATA_CAPTURE_PRIORITY );
 
 		$this->finalize_import_session_option();
 
@@ -376,7 +380,7 @@ class Import {
 
 		$data = $this->build_runner_data();
 
-		add_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], 10, 2 );
+		add_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], static::SAVE_DATA_CAPTURE_PRIORITY, 2 );
 
 		// Set the Request's state as an Elementor upload request, in order to support unfiltered file uploads.
 		Plugin::$instance->uploads_manager->set_elementor_upload_state( true );
@@ -397,7 +401,7 @@ class Import {
 		// After the upload complete, set the elementor upload state back to false.
 		Plugin::$instance->uploads_manager->set_elementor_upload_state( false );
 
-		remove_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], 10 );
+		remove_filter( 'elementor/document/save/data', [ $this, 'prevent_saving_elements_on_post_creation' ], static::SAVE_DATA_CAPTURE_PRIORITY );
 
 		$is_last_runner = $this->is_last_runner( $runner_name, $data );
 		if ( $is_last_runner ) {
@@ -920,7 +924,7 @@ class Import {
 				$data['settings'] = $document->on_import_update_settings( $data['settings'], $imported_data_replacements );
 			}
 
-			$document->save( $data );
+			Code_Effect_Authoring::run( fn () => $document->save( $data ) );
 		}
 	}
 

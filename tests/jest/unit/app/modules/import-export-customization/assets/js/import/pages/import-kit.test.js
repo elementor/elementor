@@ -140,18 +140,40 @@ describe( 'ImportKit Page', () => {
 		expect( screen.getByTestId( 'drop-zone' ) ).toBeTruthy();
 	} );
 
-	it( 'dispatches SET_FILE when file is dropped on DropZone', () => {
+	it( 'asks for confirmation before dispatching SET_FILE when a file is dropped on DropZone', () => {
 		// Arrange
 		setup();
 		render( <ImportKit /> );
 		const dropZone = screen.getByTestId( 'drop-zone' );
 		const file = new File( [ 'dummy' ], 'test.zip', { type: 'application/zip' } );
+
 		// Act
 		fireEvent.drop( dropZone, {
 			dataTransfer: {
 				files: [ file ],
 			},
 		} );
+
+		// Assert
+		expect( screen.getByText( 'Warning: JSON or ZIP files may be unsafe' ) ).toBeTruthy();
+		expect( mockDispatch ).not.toHaveBeenCalledWith( { type: 'SET_FILE', payload: file } );
+	} );
+
+	it( 'dispatches SET_FILE after the unsafe file warning is confirmed', () => {
+		// Arrange
+		setup();
+		render( <ImportKit /> );
+		const dropZone = screen.getByTestId( 'drop-zone' );
+		const file = new File( [ 'dummy' ], 'test.zip', { type: 'application/zip' } );
+		fireEvent.drop( dropZone, {
+			dataTransfer: {
+				files: [ file ],
+			},
+		} );
+
+		// Act
+		fireEvent.click( screen.getByText( 'Continue' ) );
+
 		// Assert
 		expect( mockDispatch ).toHaveBeenCalledWith( { type: 'SET_FILE', payload: file } );
 	} );

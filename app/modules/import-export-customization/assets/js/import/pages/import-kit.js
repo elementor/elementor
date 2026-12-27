@@ -2,14 +2,18 @@ import { useEffect } from 'react';
 import { useNavigate } from '@reach/router';
 import { Box, Typography, Link, CircularProgress, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
+import useConfirmAction from 'elementor-app/hooks/use-confirm-action';
 import useQueryParams from 'elementor-app/hooks/use-query-params';
 import { BaseLayout, TopBar, PageHeader, CenteredContent } from '../../shared/components';
 import DropZone from '../components/drop-zone';
 import { IMPORT_STATUS, ACTION_TYPE, useImportContext } from '../context/import-context';
 import { useUploadKit } from '../hooks/use-upload-kit';
+import { UnsafeFileWarningDialog } from '../components/unsafe-file-warning-dialog';
 import { ProcessingErrorDialog } from '../../shared/components/error/processing-error-dialog';
 import { AppsEventTracking } from 'elementor-app/event-track/apps-event-tracking';
 import useReturnToRedirect from '../../shared/hooks/use-return-to-redirect';
+
+const UPLOAD_WARNING_KEY = 'upload_json_warning_generic_message';
 
 export default function ImportKit() {
 	const { data, dispatch } = useImportContext();
@@ -24,10 +28,13 @@ export default function ImportKit() {
 		<PageHeader title={ __( 'Import', 'elementor' ) } />
 	);
 
-	const onFileSelect = ( file ) => {
-		dispatch( { type: 'SET_IMPORT_STATUS', payload: IMPORT_STATUS.UPLOADING } );
-		dispatch( { type: 'SET_FILE', payload: file } );
-	};
+	const { runAction: onFileSelect, dialog: warningDialog, checkbox: warningCheckbox } = useConfirmAction( {
+		doNotShowAgainKey: UPLOAD_WARNING_KEY,
+		action: ( file ) => {
+			dispatch( { type: 'SET_IMPORT_STATUS', payload: IMPORT_STATUS.UPLOADING } );
+			dispatch( { type: 'SET_FILE', payload: file } );
+		},
+	} );
 
 	const handleTryAgain = () => {
 		uploadKit();
@@ -167,6 +174,13 @@ export default function ImportKit() {
 			topBar={ <TopBar>{ headerContent }</TopBar> }
 		>
 			{ renderContent() }
+			<UnsafeFileWarningDialog
+				open={ warningDialog.isOpen }
+				onClose={ warningDialog.dismiss }
+				onConfirm={ warningDialog.approve }
+				isDoNotShowAgainChecked={ warningCheckbox.isChecked }
+				onDoNotShowAgainChange={ warningCheckbox.setIsChecked }
+			/>
 			<ProcessingErrorDialog
 				error={ error }
 				handleClose={ handleCloseError }
