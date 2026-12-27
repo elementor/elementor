@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { type Post } from '../../../../types';
+import { trackSiteContentItemAction } from '../../../../utils/tracking';
 import ActionMenuItem from '../action-menu-item';
 
 export default function View( { post }: { post: Post } ) {
@@ -18,7 +19,10 @@ export default function View( { post }: { post: Post } ) {
 			title={ title }
 			icon={ EyeIcon }
 			MenuItemProps={ {
-				onClick: () => window.open( post.link, '_blank' ),
+				onClick: () => {
+					trackSiteContentItemAction( 'view', type, post.status );
+					window.open( post.link, '_blank' );
+				},
 			} }
 		/>
 	);
