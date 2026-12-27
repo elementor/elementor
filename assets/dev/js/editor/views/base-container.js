@@ -1,7 +1,7 @@
 import ContainerHelper from 'elementor-editor-utils/container-helper';
 import { cloneElementTree } from 'elementor/packages/packages/libs/editor-elements/src/sync/clone-element-tree';
 import { isCompoundAtomicType } from 'elementor-editor/utils/element-types';
-import { trackAddElement } from 'elementor-panel/pages/elements/utils/track-add-element';
+import { getClassicAddContext, trackAddElement } from 'elementor-panel/pages/elements/utils/track-add-element';
 
 /**
  * @typedef {import('elementor/assets/lib/backbone/backbone.marionette')} Marionette
@@ -253,10 +253,13 @@ module.exports = Marionette.CompositeView.extend( {
 		args.container = this.getContainer();
 		args.options = options;
 
+		const source = elementor.channels.panelElements.request( 'element:selected' );
+		const addContext = source?.$el ? getClassicAddContext( source, 'drag' ) : source?.trackingContext;
+
 		const dropResult = $e.run( 'preview/drop', args );
 
 		if ( dropResult ) {
-			trackAddElement( args.model );
+			trackAddElement( args.model, addContext );
 		}
 	},
 

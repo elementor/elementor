@@ -16,6 +16,7 @@ export {
 	type MyWidgetsSectionStatus,
 } from './my-widgets-sections';
 export {
+	consumeSwitchedFromAtomic,
 	ELEMENTS_PANEL_SELECTION,
 	getElementsPanelSelection,
 	setElementsPanelSelection,
