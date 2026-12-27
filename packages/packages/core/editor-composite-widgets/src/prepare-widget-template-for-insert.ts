@@ -15,7 +15,7 @@ export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert 
 
 	return {
 		...root,
-		elements: ( root.elements ?? [] ).map( lockPartsRecursive ),
+		elements: withoutRemovedParts( root.elements ).map( lockPartsRecursive ),
 		widget: {
 			id,
 			version,
@@ -24,7 +24,8 @@ export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert 
 	};
 }
 
-export function preparePartForInsert( node: CompositeWidgetTemplateNode ): V1ElementData {
+// A removed part is added on its own, by its field: only the parts below it are left out.
+export function preparePartForInsert( { removed: _removed, ...node }: CompositeWidgetTemplateNode ): V1ElementData {
 	return lockPartsRecursive( cloneTemplateNode( node ) );
 }
 
@@ -43,8 +44,15 @@ function lockPartsRecursive( element: V1ElementData ): V1ElementData {
 		...element,
 		...( element.part && { isLocked: true } ),
 		...( element.slot && element.editor_settings && { editor_settings: withoutTitle( element.editor_settings ) } ),
-		elements: ( element.elements ?? [] ).map( lockPartsRecursive ),
+		elements: ( element.slot ? element.elements ?? [] : withoutRemovedParts( element.elements ) ).map(
+			lockPartsRecursive
+		),
 	};
+}
+
+// The template keeps removed parts so their field can add them back; new widgets start without them.
+function withoutRemovedParts( elements: V1ElementData[] = [] ): V1ElementData[] {
+	return elements.filter( ( element ) => ! ( element as CompositeWidgetTemplateNode ).removed );
 }
 
 function withoutTitle( editorSettings: EditorSettings ): EditorSettings {

@@ -40,6 +40,7 @@ class Definition_Error_Codes {
 	const SETTING_DEFAULT_INVALID = 'widget_setting_default_invalid';
 	const SETTING_CONTROL_INVALID = 'widget_setting_control_invalid';
 	const REMOVABLE_PART_INVALID = 'widget_removable_part_invalid';
+	const REMOVED_PART_INVALID = 'widget_removed_part_invalid';
 	const PRESET_STYLE_INVALID = 'widget_preset_style_invalid';
 	const PRESET_DEFAULT_INVALID = 'widget_preset_default_invalid';
 	const PRESETS_LIMIT_EXCEEDED = 'widget_presets_limit_exceeded';

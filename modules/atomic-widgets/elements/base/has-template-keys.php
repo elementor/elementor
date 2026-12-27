@@ -7,16 +7,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Keys read only by composite widget templates (`part` names an atom, `interactions` holds plain items
- * resolved by the composite definitions registry). Default children of regular atomic elements don't pass
- * through that registry, so they must not call these.
+ * Keys read only by composite widget templates (`part` names an atom, `removed` leaves a part out of new widgets,
+ * `interactions` holds plain items resolved by the composite definitions registry). Default children of regular
+ * atomic elements don't pass through that registry, so they must not call these.
  */
 trait Has_Template_Keys {
 	protected string $part = '';
+	protected bool $is_removed = false;
 	protected array $interactions = [];
 
 	public function part( string $part ) {
 		$this->part = $part;
+		return $this;
+	}
+
+	/**
+	 * New widgets start without this part, and its removable field adds it back. Only for a named part below the
+	 * root that a field can remove.
+	 */
+	public function removed() {
+		$this->is_removed = true;
 		return $this;
 	}
 
@@ -31,6 +41,10 @@ trait Has_Template_Keys {
 	private function add_template_keys( array $element_data ): array {
 		if ( '' !== $this->part ) {
 			$element_data[ Widget_Markers::PART_KEY ] = $this->part;
+		}
+
+		if ( $this->is_removed ) {
+			$element_data[ Widget_Markers::REMOVED_KEY ] = true;
 		}
 
 		if ( ! empty( $this->interactions ) ) {
