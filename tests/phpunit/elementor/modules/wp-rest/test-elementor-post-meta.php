@@ -629,6 +629,58 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		}
 	}
 
+	public function test_revision_restore_during_rest__keeps_code_effects_stored_on_the_restored_post_for_editor() {
+		// Arrange.
+		$this->act_as_admin_or_network_admin();
+		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
+		$elements = [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ];
+		$this->store_elements( $this->post_id, $elements );
+		$revision_id = _wp_put_post_revision( get_post( $this->post_id ) );
+		update_metadata( 'post', $revision_id, '_elementor_data', wp_slash( wp_json_encode( $elements ) ) );
+
+		$this->act_as_admin();
+		$this->revoke_unfiltered_html();
+
+		// Act.
+		Plugin::$instance->db->copy_elementor_meta( $revision_id, $this->post_id );
+
+		// Assert.
+		$this->assertSame( [ 'stored-1' ], $this->interaction_ids_saved_for( $this->post_id ) );
+	}
+
+	public function test_rest_meta_write__does_not_trust_the_requested_post_code_on_another_post() {
+		// Arrange.
+		$this->act_as_admin_or_network_admin();
+		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
+		$elements = [ $this->element_with_interactions( 'el-1', [ $stored_item ] ) ];
+		$this->store_elements( $this->post_id, $elements );
+		$other_post_id = $this->factory()->post->create( [ 'post_type' => 'post' ] );
+
+		$this->act_as_admin();
+		$this->revoke_unfiltered_html();
+
+		$write_other_post = fn() => $this->store_elements( $other_post_id, $elements );
+		add_action( 'rest_after_insert_post', $write_other_post );
+
+		try {
+			$request = new \WP_REST_Request( 'POST', '/wp/v2/posts/' . $this->post_id );
+			$request->set_param( 'meta', [ '_elementor_data' => wp_json_encode( $elements ) ] );
+
+			// Act.
+			rest_get_server()->dispatch( $request );
+
+			// Assert.
+			$this->assertSame( [ 'stored-1' ], $this->interaction_ids_saved_for( $this->post_id ) );
+			$this->assertSame( [], $this->interaction_ids_saved_for( $other_post_id ) );
+		} finally {
+			remove_action( 'rest_after_insert_post', $write_other_post );
+		}
+	}
+
+	private function store_elements( int $post_id, array $elements ): void {
+		update_post_meta( $post_id, '_elementor_data', wp_slash( wp_json_encode( $elements ) ) );
+	}
+
 	private function create_code_ref_item( string $id, string $code ): array {
 		$item = $this->create_code_effect_item( $id, $code );
 		$hash = Code_Effect_Source_Store::put( $code );
