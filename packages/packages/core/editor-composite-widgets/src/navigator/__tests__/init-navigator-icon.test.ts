@@ -1,6 +1,6 @@
 import { buildCompositeWidgetId } from 'test-utils';
 
-import { COMPOSITE_WIDGET_ICON, resolveNavigatorIcon } from '../init-navigator-icon';
+import { COMPOSITE_WIDGET_ICON, resolveNavigatorIcon, SLOT_ICON } from '../init-navigator-icon';
 
 const FLEXBOX_ICON = 'eicon-flexbox';
 
@@ -40,5 +40,21 @@ describe( 'resolveNavigatorIcon', () => {
 
 		// Assert
 		expect( icon ).toBe( FLEXBOX_ICON );
+	} );
+
+	it( 'should return the slot icon for a slot, renamed or not', () => {
+		// Arrange
+		const slot = createModel( { part: 'tab_content', slot: true } );
+		const renamedSlot = createModel( {
+			part: 'tab_content',
+			slot: true,
+			editor_settings: { title: 'First tab' },
+		} );
+
+		// Act
+		const icons = [ slot, renamedSlot ].map( ( model ) => resolveNavigatorIcon( FLEXBOX_ICON, model ) );
+
+		// Assert
+		expect( icons ).toEqual( [ SLOT_ICON, SLOT_ICON ] );
 	} );
 } );
