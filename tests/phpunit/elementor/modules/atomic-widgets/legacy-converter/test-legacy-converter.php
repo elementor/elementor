@@ -121,7 +121,7 @@ class Test_Legacy_Converter extends Elementor_Test_Base {
 		foreach ( [ 'container', 'heading', 'form', 'toggle', 'video', 'nav-menu', 'testimonial-carousel' ] as $type ) {
 			$this->assertContains( $type, $types );
 		}
-		$this->assertNotContains( 'posts', $types );
+		$this->assertNotContains( 'star-rating', $types );
 	}
 
 	public function test_convert__keeps_an_element_without_a_mapper_and_reports_it() {
