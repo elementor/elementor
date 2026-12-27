@@ -10,6 +10,7 @@ import { FileSettingsIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
 import { type ExtendedWindow } from '../../../types';
+import { getRailLocation } from '../../../utils/get-rail-location';
 
 export default function useActionProps() {
 	const activeDocument = useActiveDocument();
@@ -37,7 +38,7 @@ export default function useActionProps() {
 
 			if ( config ) {
 				extendedWindow.elementorCommon.eventsManager.dispatchEvent( config.names.topBar.documentSettings, {
-					location: config.locations.topBar,
+					location: getRailLocation( config.locations ),
 					secondaryLocation: config.secondaryLocations[ 'document-settings' ],
 					trigger: config.triggers.click,
 					element: config.elements.buttonIcon,

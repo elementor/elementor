@@ -15,7 +15,8 @@ type PanelElementProps = Omit< V1ElementModelProps, 'id' > & {
 export const startDragElementFromPanel = (
 	props: PanelElementProps,
 	event: React.DragEvent,
-	custom?: Record< string, unknown >
+	custom?: Record< string, unknown >,
+	trackingContext?: Record< string, unknown >
 ) => {
 	setDragGroups( event );
 
@@ -24,7 +25,7 @@ export const startDragElementFromPanel = (
 	channels?.editor.reply( 'element:dragged', null );
 
 	channels?.panelElements
-		.reply( 'element:selected', getLegacyPanelElementView( props, custom ) )
+		.reply( 'element:selected', { ...getLegacyPanelElementView( props, custom ), trackingContext } )
 		.trigger( 'element:drag:start' );
 };
 

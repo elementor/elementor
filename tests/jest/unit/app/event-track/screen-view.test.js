@@ -8,7 +8,27 @@ jest.mock( 'elementor-app/event-track/dashboard/utils' );
 describe( 'ScreenViewTracking', () => {
 	beforeEach( () => {
 		jest.clearAllMocks();
-		ScreenViewTracking.trackedScreens.clear();
+		ScreenViewTracking.destroy();
+		window.history.replaceState( null, '', '/' );
+	} );
+
+	test( 'should track a revisited screen and skip back-to-back identical screens', () => {
+		// Arrange
+		DashboardUtils.isElementorPage.mockReturnValue( true );
+		window.history.replaceState( null, '', '/?page=elementor-tools#general' );
+		ScreenViewTracking.init();
+
+		// Act
+		window.history.pushState( null, '', '#replace-url' );
+		window.dispatchEvent( new Event( 'popstate' ) );
+		window.history.pushState( null, '', '#general' );
+
+		// Assert
+		expect( WpDashboardTracking.trackScreenViewed.mock.calls.map( ( [ screenId ] ) => screenId ) ).toEqual( [
+			'elementor-tools-general',
+			'elementor-tools-replace-url',
+			'elementor-tools-general',
+		] );
 	} );
 
 	test( 'init should track initial screen view if it is an Elementor page', () => {
