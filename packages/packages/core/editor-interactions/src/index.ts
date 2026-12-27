@@ -10,6 +10,7 @@ export {
 
 export { ELEMENTS_INTERACTIONS_PROVIDER_KEY_PREFIX } from './providers/document-elements-interactions-provider';
 export { init } from './init';
+export { BREAKPOINTS_SCHEMA_URI, initBreakpointsResource } from './mcp/resources/breakpoints-resource';
 export { injectIntoInteractionsHeader, type InteractionsHeaderProps } from './components/interactions-header-location';
 export { registerInteractionsControl } from './interactions-controls-registry';
 export type {
