@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Social Icons → an `e-flexbox` row of `e-svg` icons, each linked.
+ * Social Icons → an `e-flexbox` row (or an `e-grid` of fixed columns) of `e-svg` icons, each linked.
  *
  * Every icon is a stacked icon box: `--icon-size` and `--icon-padding` on the wrapper, the network's brand color as
  * the background (from the widget's own stylesheet) unless the widget or the item sets one.
@@ -40,7 +40,7 @@ class Social_Icons_Mapper extends Widget_Mapper_Base {
 			return null;
 		}
 
-		$this->lay_out( $router, $settings, $context );
+		$root_type = $this->lay_out( $router, $settings, $context );
 
 		$icons = [];
 
@@ -90,7 +90,7 @@ class Social_Icons_Mapper extends Widget_Mapper_Base {
 		}
 
 		return [
-			$context->make_node( 'e-flexbox', [], $router->css( self::ROOT ), $icons, $node['id'] ?? null ),
+			$context->make_node( $root_type, [], $router->css( self::ROOT ), $icons, $node['id'] ?? null ),
 		];
 	}
 
@@ -142,7 +142,11 @@ class Social_Icons_Mapper extends Widget_Mapper_Base {
 		return $routes;
 	}
 
-	private function lay_out( Style_Router $router, array $settings, Conversion_Context $context ): void {
+	/**
+	 * @return string The root element type: a flex row, or an `e-grid` when the legacy icons sit in a fixed
+	 *                number of columns (`repeat(N, auto)`), as the legacy `inline-grid` did.
+	 */
+	private function lay_out( Style_Router $router, array $settings, Conversion_Context $context ): string {
 		$router->set( self::ROOT, 'display', 'flex' );
 		$router->set( self::ROOT, 'flex-direction', 'row' );
 		$router->set( self::ROOT, 'flex-wrap', 'wrap' );
@@ -165,15 +169,27 @@ class Social_Icons_Mapper extends Widget_Mapper_Base {
 		} );
 		$router->add_default( self::ROOT, 'justify-content', 'center' );
 
+		$root_type = 'e-flexbox';
 		$columns = $router->get( self::ROOT, '__columns' );
 		$router->rewrite( self::ROOT, '__columns', fn() => [] );
 
 		if ( $columns && ! preg_match( '/repeat\(\s*0\s*,/', $columns ) ) {
-			$context->note( 'A fixed number of icon columns became a wrapping row' );
+			if ( Conversion_Context::has_type( 'e-grid' ) ) {
+				$root_type = 'e-grid';
+				$router->set( self::ROOT, 'display', 'grid' );
+				$router->set( self::ROOT, 'grid-template-columns', $columns );
+				$router->set( self::ROOT, 'grid-template-rows', 'auto' );
+				$router->rewrite( self::ROOT, 'flex-direction', fn() => [] );
+				$router->rewrite( self::ROOT, 'flex-wrap', fn() => [] );
+			} else {
+				$context->note( 'A fixed number of icon columns became a wrapping row' );
+			}
 		}
 
 		$router->add_default( self::ICON, 'font-size', '25px' );
 		$router->set( self::ICON, 'opacity', '0.9', Legacy_Css_Collector::DESKTOP, Style_Router::STATE_HOVER );
+
+		return $root_type;
 	}
 
 

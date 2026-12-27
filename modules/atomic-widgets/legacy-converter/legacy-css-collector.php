@@ -150,6 +150,11 @@ class Legacy_Css_Collector extends Css_Base {
 			return null;
 		}
 
+		// A `(desktop+)` control writes `min_desktop`: the desktop and anything wider.
+		if ( 'min' === $matches[1] && self::DESKTOP === $matches[2] ) {
+			return self::DESKTOP;
+		}
+
 		$active_breakpoints = Plugin::$instance->breakpoints->get_active_breakpoints();
 
 		// Breakpoint controls hash by name (`max_mobile`), custom queries by width (`max_767`).
