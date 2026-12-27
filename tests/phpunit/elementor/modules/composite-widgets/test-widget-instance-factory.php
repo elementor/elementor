@@ -121,6 +121,38 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'isLocked', $slot['elements'][0] );
 	}
 
+	public function test_create__leaves_out_removed_parts_and_the_parts_inside_them() {
+		// Arrange.
+		$definition = $this->read_icon_button();
+		$definition['template']['elements'][] = [
+			'elType' => 'e-div-block',
+			'part' => 'content',
+			'slot' => true,
+			'removed' => true,
+		];
+		$definition['template']['elements'][] = [
+			'elType' => 'e-div-block',
+			'part' => 'panel',
+			'elements' => [
+				[
+					'elType' => 'widget',
+					'widgetType' => 'e-heading',
+					'part' => 'note',
+					'removed' => true,
+				],
+			],
+		];
+
+		// Act.
+		$instance = $this->instance_factory->create( $definition );
+
+		// Assert.
+		$this->assertSame( [ 'icon', 'label', 'panel' ], array_column( $instance['elements'], 'part' ) );
+		$this->assertSame( [], $instance['elements'][2]['elements'] );
+		$this->assertNotContains( true, array_column( $this->flatten( $instance ), 'removed' ) );
+		$this->assertSame( 'content', $definition['template']['elements'][2]['part'] );
+	}
+
 	public function test_create__copies_layer_names_and_decorative_onto_each_part() {
 		// Arrange.
 		$definition = $this->read_icon_button();

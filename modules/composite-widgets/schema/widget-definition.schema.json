@@ -74,6 +74,10 @@
 					"type": "boolean",
 					"description": "Open slot: the node's children are regular elements outside the widget's closed structure. Only on a container part below the root."
 				},
+				"removed": {
+					"const": true,
+					"description": "New widgets start without this part, and the field that removes it adds it back. Only on a part below the root that a field's removable names."
+				},
 				"settings": {
 					"type": "object",
 					"additionalProperties": { "$ref": "#/definitions/propValue" }
