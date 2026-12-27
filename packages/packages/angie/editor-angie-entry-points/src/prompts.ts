@@ -97,6 +97,22 @@ export const buildAngieSiteLogoPrompt = (): string =>
 		'Do not invent other write paths.',
 	].join( '\n\n' );
 
+export const buildAngieV3MediaPrompt = ( {
+	elementId,
+	controlName,
+}: {
+	elementId?: string;
+	controlName?: string;
+} ): string =>
+	[
+		`Update the V3 media / image control "${ controlName }" on element "${ elementId }".`,
+		'Before creating an image, call v3-media-control with action "get" to check that this control can be changed. If it fails, tell the user and do not create or import an image.',
+		'Use the image agent to create or pick the image. Do not use an MCP tool for image generation.',
+		'When you have a public HTTPS image URL, show the image and wait for the user to approve it, then call upload-media once (with consent: true) to import it into the WordPress Media Library.',
+		'Call v3-media-control with action "set" and value { id, url } using the attachment_id and url from the upload step. If it fails, retry with the same attachment and do not import the image again.',
+		'Do not invent other write paths.',
+	].join( '\n\n' );
+
 export const buildAngieV3TextPrompt = ( {
 	elementId,
 	controlName,
@@ -175,62 +191,19 @@ export const buildAngieV3CodePrompt = ( {
 	].join( '\n\n' );
 };
 
-export type AngieV3LayoutPromptMode = 'new-layout' | 'container-variation' | 'library-variation';
+export type AngieV3LayoutPromptMode = 'new-layout';
 
 export type AngieV3LayoutPromptContext = {
 	mode: AngieV3LayoutPromptMode;
 	documentType?: string;
 	at?: number | null;
-	targetContainerId?: string;
-	parentContainerId?: string;
-	replaceElementId?: string;
-	targetElementTitle?: string;
-	libraryTemplateId?: string | number;
-	libraryTemplateTitle?: string;
 };
 
-export const buildAngieV3LayoutPrompt = ( {
-	mode,
-	documentType,
-	at,
-	targetContainerId,
-	parentContainerId,
-	replaceElementId,
-	targetElementTitle,
-	libraryTemplateId,
-	libraryTemplateTitle,
-}: AngieV3LayoutPromptContext ): string => {
+export const buildAngieV3LayoutPrompt = ( { documentType, at }: AngieV3LayoutPromptContext ): string => {
 	const positionHint =
 		'number' === typeof at
 			? `Canvas position index: ${ at }.`
 			: 'Use the canvas position where the button was clicked.';
 
-	const parentHint = parentContainerId ? `Parent container id: ${ parentContainerId }.` : '';
-	const replaceHint = replaceElementId
-		? `Replace element id: ${ replaceElementId } (pass this as the layout tool replace/target id).`
-		: '';
-
-	switch ( mode ) {
-		case 'container-variation':
-			return [
-				`Help with a layout variation for container "${ targetContainerId }"${
-					targetElementTitle ? ` (${ targetElementTitle })` : ''
-				}.`,
-				`Document type: ${
-					documentType || 'unknown'
-				}. ${ positionHint } ${ parentHint } ${ replaceHint }`.trim(),
-			].join( '\n\n' );
-		case 'library-variation':
-			return [
-				`Help with a variation from template library item ${ libraryTemplateId ?? 'unknown' }${
-					libraryTemplateTitle ? ` (${ libraryTemplateTitle })` : ''
-				}.`,
-				`Document type: ${ documentType || 'unknown' }. ${ positionHint }`,
-			].join( '\n\n' );
-		case 'new-layout':
-		default:
-			return [ `Help build a layout for document type "${ documentType || 'unknown' }".`, positionHint ].join(
-				'\n\n'
-			);
-	}
+	return [ `Help build a layout for document type "${ documentType || 'unknown' }".`, positionHint ].join( '\n\n' );
 };

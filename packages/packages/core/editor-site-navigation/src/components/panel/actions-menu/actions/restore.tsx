@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { usePostActions } from '../../../../hooks/use-posts-actions';
 import { type Post } from '../../../../types';
+import { trackSiteContentItemAction } from '../../../../utils/tracking';
 import ActionMenuItem from '../action-menu-item';
 
 export default function Restore( { post }: { post: Post } ) {
@@ -14,6 +15,7 @@ export default function Restore( { post }: { post: Post } ) {
 	const handleClick = async () => {
 		try {
 			await restorePost.mutateAsync( post.id );
+			trackSiteContentItemAction( 'restore', type, post.status );
 		} catch {
 			setError();
 		}

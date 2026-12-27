@@ -33,12 +33,19 @@ export const NAV_AREAS = {
 	HOVER_MENU: 'hover_menu',
 	TOP_BAR: 'top_bar',
 	SIDEBAR_MENU: 'sidebar',
+	CONTEXTUAL_NAV: 'contextual_nav',
+	ADDONS_DROPDOWN: 'addons_dropdown',
 };
 
 export const SCREEN_TYPES = {
 	TAB: 'tab',
 	POPUP: 'popup',
 	APP_SCREEN: 'app_screen',
+};
+
+const NAV_UI_VARIANTS = {
+	CURRENT: 'editor_one_current',
+	REDESIGN: 'editor_one_redesign',
 };
 
 export default class WpDashboardTracking {
@@ -110,6 +117,11 @@ export default class WpDashboardTracking {
 		return elementorCommon?.config?.editor_events?.menuEventIds?.[ slug ] ?? null;
 	}
 
+	static getSubscriptionActionUrl() {
+		const elementorCommon = this.getElementorCommon();
+		return elementorCommon?.config?.editor_events?.subscriptionActionUrl ?? null;
+	}
+
 	static isEditorOneActive() {
 		const elementorCommon = this.getElementorCommon();
 		return elementorCommon?.config?.editor_events?.isEditorOneActive ?? false;
@@ -174,7 +186,13 @@ export default class WpDashboardTracking {
 		}
 
 		const elementorCommon = this.getElementorCommon();
-		elementorCommon?.eventsManager?.dispatchEvent( eventName, properties, options );
+		elementorCommon?.eventsManager?.dispatchEvent( eventName, { ...properties, nav_ui_variant: this.getNavUiVariant() }, options );
+	}
+
+	static getNavUiVariant() {
+		return document.body.classList.contains( 'e-admin-navigation-active' )
+			? NAV_UI_VARIANTS.REDESIGN
+			: NAV_UI_VARIANTS.CURRENT;
 	}
 
 	static updateActivity() {
@@ -390,7 +408,7 @@ export default class WpDashboardTracking {
 		this.dispatchEvent( 'wpdash_action_control', properties );
 	}
 
-	static trackPromoClicked( promoName, destination, clickPath ) {
+	static trackPromoClicked( promoName, destination, clickPath, options = {} ) {
 		this.updateActivity();
 
 		const properties = {
@@ -399,7 +417,7 @@ export default class WpDashboardTracking {
 			wpdash_promo_clicked_path: clickPath,
 		};
 
-		this.dispatchEvent( 'wpdash_promo_clicked', properties );
+		this.dispatchEvent( 'wpdash_promo_clicked', properties, options );
 	}
 
 	static trackSessionEnd( reason = 'timeout' ) {
@@ -457,12 +475,12 @@ window.addEventListener( 'elementor/admin/init', () => {
 	}
 
 	NavigationTracking.init();
+	MenuPromotionTracking.init();
 
 	if ( isElementorPage ) {
 		WpDashboardTracking.init();
 		ScreenViewTracking.init();
 		PromotionTracking.init();
-		MenuPromotionTracking.init();
 		ActionControlTracking.init();
 	}
 } );
