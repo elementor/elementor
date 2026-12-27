@@ -18,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * working with the Interactions_Collector for data storage and Adapter for data transformation.
  */
 class Interactions_Frontend_Handler {
+	const FRONTEND_DATA_FILTER = 'elementor/interactions/frontend_data';
+	const CONFIG_FILTER = 'elementor/interactions/config';
+
 	/**
 	 * @var callable|null
 	 */
@@ -85,11 +88,20 @@ class Interactions_Frontend_Handler {
 
 		$this->enqueue_interactions_assets( $elements_with_interactions );
 
-		// Output as JSON script tag
-		$json_data = wp_json_encode( $elements_with_interactions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$this->print_json_script( Module::SCRIPT_ID_INTERACTIONS_DATA, $elements_with_interactions );
+
+		$config = $this->get_interactions_config();
+
+		if ( ! empty( $config ) ) {
+			$this->print_json_script( Module::SCRIPT_ID_INTERACTIONS_CONFIG, $config );
+		}
+	}
+
+	private function print_json_script( string $id, array $data ) {
+		$json = wp_json_encode( $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON data is already encoded
-		echo '<script type="application/json" id="' . Module::SCRIPT_ID_INTERACTIONS_DATA . '">' . $json_data . '</script>';
+		echo '<script type="application/json" id="' . $id . '">' . $json . '</script>';
 	}
 
 	private function elements_with_interactions() {
@@ -111,11 +123,13 @@ class Interactions_Frontend_Handler {
 			];
 		}
 
-		return $elements_with_interactions;
+		return apply_filters( self::FRONTEND_DATA_FILTER, $elements_with_interactions );
 	}
 
 	private function get_interactions_config() {
-		return $this->config_provider ? call_user_func( $this->config_provider ) : [];
+		$config = $this->config_provider ? call_user_func( $this->config_provider ) : [];
+
+		return apply_filters( self::CONFIG_FILTER, $config );
 	}
 
 	private function enqueue_interactions_assets( array $elements_with_interactions ) {
@@ -123,11 +137,5 @@ class Interactions_Frontend_Handler {
 
 		wp_enqueue_script( Module::HANDLE_MOTION_JS );
 		wp_enqueue_script( Module::HANDLE_FRONTEND );
-
-		wp_localize_script(
-			Module::HANDLE_FRONTEND,
-			Module::JS_CONFIG_OBJECT,
-			$this->get_interactions_config()
-		);
 	}
 }

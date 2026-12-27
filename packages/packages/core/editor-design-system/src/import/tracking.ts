@@ -11,7 +11,7 @@ type EventMap = {
 	imported: object;
 	importFailed: object;
 	export: object;
-	opened: object;
+	opened: { opened_from: string };
 };
 
 export type DesignSystemTrackingEvent = {
