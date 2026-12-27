@@ -44,6 +44,7 @@ class Admin_Flow_Map {
 
 			$tabs[ $tab_id ] = [
 				'id' => $tab_id,
+				'event_id' => $this->menu_data_provider->resolve_event_id( $item, $item->get_slug() ),
 				'label' => $item->get_label(),
 				'tag' => $item instanceof Menu_Item_With_Tag_Interface ? $item->get_tag() : '',
 				'url' => $this->resolve_tab_url( $tab, $item_url ),

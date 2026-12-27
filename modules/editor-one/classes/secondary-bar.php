@@ -39,6 +39,7 @@ class Secondary_Bar {
 			if ( '' !== $label ) {
 				$addons[] = [
 					'id' => $item['slug'],
+					'event_id' => $item['event_id'],
 					'label' => $label,
 					'url' => esc_url_raw( $item['url'] ),
 				];
@@ -60,6 +61,7 @@ class Secondary_Bar {
 
 			$prepared[] = [
 				'id' => $tab_id,
+				'event_id' => $tab['event_id'],
 				'label' => $label,
 				'tag' => $this->plain_label( $tab['tag'] ?? '' ),
 				'url' => esc_url_raw( $tab['url'] ),
