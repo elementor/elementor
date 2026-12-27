@@ -126,7 +126,7 @@ describe( 'structure lock row toggle', () => {
 		await act( async () => mountRowToggle( { id: WIDGET_ID, item, model } ) );
 
 		// Assert.
-		expect( item.children ).toHaveLength( 1 );
+		expect( screen.getAllByRole( 'button' ) ).toHaveLength( 1 );
 
 		await act( async () => unmountRowToggle( { id: WIDGET_ID, item } ) );
 		expect( item ).toBeEmptyDOMElement();
