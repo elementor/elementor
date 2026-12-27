@@ -61,7 +61,7 @@ class Template_Rules {
 	private Template_Interactions_Rules $interactions_rules;
 	private Parse_Errors $errors;
 
-	/** @var array<string, array{path: string, schema: array}> */
+	/** @var array<string, array{path: string, schema: array, is_slot: bool}> */
 	private array $parts = [];
 
 	/** @var array<string, string> Repeater container part => item part */
@@ -80,7 +80,7 @@ class Template_Rules {
 	}
 
 	/**
-	 * @return array<string, array{path: string, schema: array}> Part name => where it is and its element's props schema.
+	 * @return array<string, array{path: string, schema: array, is_slot: bool}> Part name => where it is, its element's props schema, and whether it's a slot.
 	 */
 	public function validate( array $definition, Parse_Errors $errors ): array {
 		$this->errors = $errors;
@@ -141,7 +141,7 @@ class Template_Rules {
 		$part = $this->drop_part_inside_slot( $path, $part );
 
 		if ( null !== $part && $indexes_parts ) {
-			$this->index_part( $part, $path, $schema );
+			$this->index_part( $part, $path, $schema, $is_slot );
 		}
 
 		if ( null !== $schema ) {
@@ -374,7 +374,7 @@ class Template_Rules {
 	/**
 	 * The element's props schema is kept so field targets can be checked against it later.
 	 */
-	private function index_part( string $part, string $path, ?array $schema ): void {
+	private function index_part( string $part, string $path, ?array $schema, bool $is_slot ): void {
 		if ( isset( $this->parts[ $part ] ) ) {
 			$this->errors->add( "{$path}.part", Definition_Error_Codes::PART_DUPLICATE );
 			return;
@@ -383,6 +383,7 @@ class Template_Rules {
 		$this->parts[ $part ] = [
 			'path' => $path,
 			'schema' => $schema ?? [],
+			'is_slot' => $is_slot,
 		];
 	}
 
