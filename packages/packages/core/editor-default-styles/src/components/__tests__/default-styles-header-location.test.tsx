@@ -9,21 +9,21 @@ describe( 'default styles header location', () => {
 		flushAllInjections();
 	} );
 
-	it( 'should render injected items with the selected tag', () => {
+	it( 'should render injected items', () => {
 		// Arrange.
-		const TestAction = ( { tag }: { tag: string } ) => <button type="button">{ `AI ${ tag }` }</button>;
+		const TestAction = () => <button type="button">AI</button>;
 		injectIntoDefaultStylesHeader( { id: 'test-action', component: TestAction } );
 
 		// Act.
-		render( <DefaultStylesHeaderSlot tag="h1" /> );
+		render( <DefaultStylesHeaderSlot /> );
 
 		// Assert.
-		expect( screen.getByRole( 'button', { name: 'AI h1' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'AI' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should render nothing when nothing is injected', () => {
 		// Act.
-		const { container } = render( <DefaultStylesHeaderSlot tag="h1" /> );
+		const { container } = render( <DefaultStylesHeaderSlot /> );
 
 		// Assert.
 		expect( container ).toBeEmptyDOMElement();

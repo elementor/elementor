@@ -17,6 +17,7 @@ import { getSiteContentType } from '../../../../content-types';
 import { usePostListContext } from '../../../../contexts/post-list-context';
 import { usePostActions } from '../../../../hooks/use-posts-actions';
 import { type Post } from '../../../../types';
+import { trackSiteContentItemAction } from '../../../../utils/tracking';
 import ActionMenuItem from '../action-menu-item';
 
 type DeleteProps = {
@@ -63,6 +64,7 @@ export function DeleteDialog( { post, onClose }: { post: Post; onClose: () => vo
 	const deletePage = async () => {
 		try {
 			await deletePost.mutateAsync( post.id );
+			trackSiteContentItemAction( 'delete', type, post.status );
 			onClose();
 		} catch {
 			setError();
@@ -75,6 +77,7 @@ export function DeleteDialog( { post, onClose }: { post: Post; onClose: () => vo
 			return;
 		}
 
+		trackSiteContentItemAction( 'delete', type, post.status, 'cancelled' );
 		onClose();
 	};
 

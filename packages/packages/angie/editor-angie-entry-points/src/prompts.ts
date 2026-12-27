@@ -105,19 +105,6 @@ const classicOpen = ( scope: string ): string => `${ scope }\n\nI want: `;
 
 const IMAGE_APPROVAL = "Show the image and wait for the user's approval before importing it.";
 
-// Titles come HTML-encoded from WordPress. The browser decodes every entity, including
-// named ones like &rsquo; and emoji, the same way the site navigation does.
-const decodeHtmlEntities = ( value: string ): string => {
-	if ( typeof document === 'undefined' ) {
-		return value;
-	}
-
-	const textarea = document.createElement( 'textarea' );
-	textarea.innerHTML = value;
-
-	return textarea.value;
-};
-
 const joinInstructions = ( ...lines: Array< string | false | undefined > ): string =>
 	lines.filter( ( line ): line is string => Boolean( line ) ).join( '\n' );
 
@@ -343,8 +330,12 @@ export const buildAngieV3MediaPrompt = ( {
 		elementId,
 		controlName,
 		instructions: joinInstructions(
-			'Change only this image control. Create or pick the image with the image agent.',
-			IMAGE_APPROVAL
+			'Change only this image control.',
+			'1. Call v3-media-control with action "get" to check that this control can be changed. If it fails, tell the user and do not create or import an image.',
+			'2. Create or pick the image with the image agent. Do not use an MCP tool to generate images.',
+			`3. ${ IMAGE_APPROVAL } After the user approves, import it once with upload-media (consent: true) using a public HTTPS image URL.`,
+			'4. Save it with v3-media-control action "set" and value { id, url } from the upload result. If it fails, retry with the same attachment and do not import the image again.',
+			'Use no other write paths.'
 		),
 	} );
 };
@@ -503,7 +494,7 @@ export const buildAngieV3CodePrompt = ( {
 	} );
 };
 
-export type AngieV3LayoutPromptMode = 'new-layout' | 'container-variation' | 'library-variation';
+export type AngieV3LayoutPromptMode = 'new-layout';
 
 export type AngieV3LayoutPromptContext = {
 	mode: AngieV3LayoutPromptMode;
@@ -511,95 +502,25 @@ export type AngieV3LayoutPromptContext = {
 	editor?: Editor;
 	documentType?: string;
 	at?: number | null;
-	targetContainerId?: string;
-	parentContainerId?: string;
-	replaceElementId?: string;
-	targetElementTitle?: string;
-	libraryTemplateId?: string | number;
-	libraryTemplateTitle?: string;
 };
 
 const POSITION_INSTRUCTIONS = {
 	index: 'Insert it at canvas index insertAt.',
 	end: 'Add it at the end of the page, after the last element.',
-	after: 'Add it right after this container.',
 };
 
 export const buildAngieV3LayoutPrompt = ( {
-	mode,
 	editor = 'classic',
 	documentType,
 	at,
-	targetContainerId,
-	parentContainerId,
-	replaceElementId,
-	targetElementTitle,
-	libraryTemplateId,
-	libraryTemplateTitle,
 }: AngieV3LayoutPromptContext ): AngiePrompt => {
 	const hasIndex = 'number' === typeof at;
-	const placement = {
+
+	// A complete request in both editors; only the editor in the hidden context changes.
+	return withContext( 'Build a new section here about: ', editor, {
+		entryPoint: `${ editor }-new-layout`,
 		documentType: documentType || 'unknown',
 		insertAt: hasIndex ? at : undefined,
-	};
-	const positionInstruction = hasIndex ? POSITION_INSTRUCTIONS.index : POSITION_INSTRUCTIONS.end;
-	// Layout prompts are complete requests in both editors; only the editor in the hidden context changes.
-	const layout = ( request: string, context: AngieAgentContext ): AngiePrompt =>
-		withContext( request, editor, context );
-
-	switch ( mode ) {
-		case 'container-variation': {
-			let variationPlacement = POSITION_INSTRUCTIONS.after;
-
-			if ( replaceElementId ) {
-				variationPlacement =
-					'Replace this container with the variation. Pass replaceElementId to the layout tool as the replace/target ID.';
-			} else if ( hasIndex ) {
-				variationPlacement = POSITION_INSTRUCTIONS.index;
-			}
-
-			return layout(
-				targetElementTitle
-					? `Create a layout variation of the "${ sanitizeAngiePromptQuotedLabel(
-							targetElementTitle
-					  ) }" container.`
-					: 'Create a layout variation of this container.',
-				{
-					entryPoint: `${ editor }-container-variation`,
-					...placement,
-					targetContainerId,
-					parentContainerId,
-					replaceElementId,
-					instructions: joinInstructions(
-						"Read the container's content first and reuse it (text, images, buttons). Change only the layout.",
-						variationPlacement
-					),
-				}
-			);
-		}
-		case 'library-variation':
-			return layout(
-				libraryTemplateTitle
-					? `Create a variation of the "${ sanitizeAngiePromptQuotedLabel(
-							decodeHtmlEntities( libraryTemplateTitle )
-					  ) }" block from the Template Library.`
-					: 'Create a variation of this block from the Template Library.',
-				{
-					entryPoint: `${ editor }-library-variation`,
-					...placement,
-					libraryTemplateId: libraryTemplateId ?? 'unknown',
-					instructions: joinInstructions(
-						"If you can't read this template, build a new section inspired by its title, and tell the user it's inspired by the block, not a copy.",
-						positionInstruction
-					),
-				}
-			);
-		case 'new-layout':
-		default:
-			return layout( 'Build a new section here about: ', {
-				entryPoint: `${ editor }-new-layout`,
-				...placement,
-				instructions: positionInstruction,
-			} );
-	}
+		instructions: hasIndex ? POSITION_INSTRUCTIONS.index : POSITION_INSTRUCTIONS.end,
+	} );
 };

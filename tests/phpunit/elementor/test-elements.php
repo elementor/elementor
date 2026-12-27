@@ -191,7 +191,7 @@ class Elementor_Test_Elements extends Elementor_Test_Base {
 
 		// Assert
 		$categories = $manager->get_categories();
-		$this->assertSame( $properties, $categories['test-promote-props'] );
+		$this->assertSame( array_merge( [ 'isAddedCategory' => true ], $properties ), $categories['test-promote-props'] );
 	}
 
 	public function test_promote_category_after__places_pro_before_layout() {

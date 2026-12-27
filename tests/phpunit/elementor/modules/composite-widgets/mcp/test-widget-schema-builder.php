@@ -60,6 +60,42 @@ class Test_Widget_Schema_Builder extends TestCase {
 		$this->assertSame( Widgets_Definitions_Registry::STAGE_IN_PROGRESS, $schema['stage'] );
 	}
 
+	public function test_build__leaves_slot_fields_out() {
+		// Arrange.
+		$slot_field = [
+			'label' => 'Slot',
+			'target' => [ 'part' => 'content' ],
+		];
+		$text_field = [
+			'label' => 'Text',
+			'target' => [
+				'part' => 'title',
+				'prop' => 'title',
+			],
+		];
+		$definition = $this->code_definition();
+		$definition['general'] = [
+			[
+				'section' => 'Content',
+				'fields' => [ $slot_field, $text_field ],
+			],
+			[
+				'repeater' => 'items',
+				'label' => 'Items',
+				'item' => 'item',
+				'container' => 'items',
+				'item_fields' => [ $slot_field, $text_field ],
+			],
+		];
+
+		// Act.
+		$schema = Widget_Schema_Builder::build( $definition );
+
+		// Assert.
+		$this->assertSame( [ [ 'section' => 'Content' ] + $text_field ], $schema['fields'] );
+		$this->assertSame( [ $text_field ], $schema['repeaters'][0]['item_fields'] );
+	}
+
 	private function code_definition(): array {
 		return Composite_Widgets_Registry_Factory::definition( Composite_Widgets_Registry_Factory::CODE_WIDGET_ID ) + [
 			'source' => 'code',

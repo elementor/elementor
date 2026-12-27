@@ -44,11 +44,11 @@ describe( 'openAngieForV3Layout', () => {
 		jest.mocked( isExperimentActive ).mockReturnValue( true );
 
 		// Act
-		openAngieForV3Layout( { mode: 'container-variation', editor: 'classic', targetContainerId: 'c1' } );
+		openAngieForV3Layout( { mode: 'new-layout', editor: 'classic', documentType: 'wp-page' } );
 
 		// Assert
 		expect( sentContext().agentContext ).toEqual(
-			expect.objectContaining( { entryPoint: 'classic-container-variation', editor: 'classic' } )
+			expect.objectContaining( { entryPoint: 'classic-new-layout', editor: 'classic' } )
 		);
 	} );
 } );

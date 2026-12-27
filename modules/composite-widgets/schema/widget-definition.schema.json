@@ -219,8 +219,10 @@
 			"properties": {
 				"label": { "$ref": "#/definitions/nonEmptyString" },
 				"target": {
+					"description": "A part without a prop is a slot field: a button that opens the slot. Section and item fields only.",
 					"oneOf": [
 						{ "$ref": "#/definitions/target" },
+						{ "$ref": "#/definitions/partReference" },
 						{ "$ref": "#/definitions/settingTarget" }
 					]
 				},
