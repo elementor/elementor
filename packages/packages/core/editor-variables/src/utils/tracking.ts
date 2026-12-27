@@ -48,9 +48,18 @@ type VariablesManagerEventData = {
 	source?: VariablesManagerOpenSource;
 	varType?: string;
 	controlPath?: string;
+	hub?: string;
+	openedFrom?: string;
 };
 
-export const trackVariablesManagerEvent = ( { action, source, varType, controlPath }: VariablesManagerEventData ) => {
+export const trackVariablesManagerEvent = ( {
+	action,
+	source,
+	varType,
+	controlPath,
+	hub,
+	openedFrom,
+}: VariablesManagerEventData ) => {
 	const { dispatchEvent, config } = getMixpanel();
 	if ( ! config?.names?.variables?.[ action ] ) {
 		return;
@@ -65,6 +74,11 @@ export const trackVariablesManagerEvent = ( { action, source, varType, controlPa
 
 	if ( source ) {
 		eventData.source = source;
+	}
+
+	if ( hub && openedFrom ) {
+		eventData.hub = hub;
+		eventData.opened_from = openedFrom;
 	}
 
 	if ( varType ) {

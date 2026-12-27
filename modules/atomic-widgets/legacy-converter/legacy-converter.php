@@ -18,6 +18,7 @@ use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Social_Icons_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Image_Box_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Image_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Nav_Menu_Mapper;
+use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Posts_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Price_List_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Price_Table_Mapper;
 use Elementor\Modules\AtomicWidgets\LegacyConverter\Mappers\Video_Mapper;
@@ -74,6 +75,7 @@ class Legacy_Converter {
 			new Accordion_Mapper( 'toggle' ),
 			new Tabs_Mapper(),
 			new Nav_Menu_Mapper(),
+			new Posts_Mapper(),
 			new Testimonial_Mapper(),
 			new Price_List_Mapper(),
 			new Price_Table_Mapper(),

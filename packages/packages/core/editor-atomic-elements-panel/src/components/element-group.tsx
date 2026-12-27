@@ -5,6 +5,7 @@ import { Box, ButtonBase, Collapse, Typography } from '@elementor/ui';
 
 import { MIN_TILES_PER_ROW, TILE_MIN_WIDTH } from '../consts';
 import { type ElementGroup as ElementGroupData, type ElementTile as ElementTileData } from '../utils/group-widgets';
+import { trackSectionToggled } from '../utils/tracking';
 import { ElementTile } from './element-tile';
 
 type ElementGroupProps = {
@@ -19,9 +20,17 @@ const COLUMN_GAP = 4;
 const MAX_TILE_SHARE = `calc((100% - ${ ( MIN_TILES_PER_ROW - 1 ) * COLUMN_GAP }px) / ${ MIN_TILES_PER_ROW })`;
 
 export function ElementGroup( { group, forceOpen = false, favorites, onToggleFavorite }: ElementGroupProps ) {
-	const [ isExpanded, setIsExpanded ] = useState( true );
+	const [ isExpanded, setIsExpanded ] = useState( group.isOpenByDefault ?? true );
 	const isOpen = isExpanded || forceOpen;
 	const contentId = useId();
+
+	const onHeaderClick = () => {
+		if ( ! forceOpen ) {
+			trackSectionToggled( group.id, ! isExpanded );
+		}
+
+		setIsExpanded( ! isExpanded );
+	};
 
 	return (
 		<Box
@@ -37,7 +46,7 @@ export function ElementGroup( { group, forceOpen = false, favorites, onToggleFav
 				data-nav-item="header"
 				data-group-id={ group.id }
 				aria-controls={ contentId }
-				onClick={ () => setIsExpanded( ( expanded ) => ! expanded ) }
+				onClick={ onHeaderClick }
 				sx={ {
 					width: '100%',
 					justifyContent: 'space-between',
@@ -76,6 +85,7 @@ export function ElementGroup( { group, forceOpen = false, favorites, onToggleFav
 							tile={ tile }
 							groupId={ group.id }
 							isFavorite={ favorites?.has( tile.widgetType ) }
+							isSearchResult={ forceOpen }
 							onToggleFavorite={ onToggleFavorite }
 						/>
 					) ) }
