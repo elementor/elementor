@@ -342,6 +342,26 @@ describe( 'editor angie host', () => {
 		} );
 	} );
 
+	it( 'keeps the editor source when the caller context has its own source', async () => {
+		// Arrange
+		registerAngiePanelOpener( jest.fn() );
+		mountIframe();
+		mockGetAngieIframe.mockReturnValueOnce( null );
+
+		// Act
+		await openAngie( {
+			prompt: 'Edit the text in this Heading.',
+			sdk: { context: { source: 'some-caller', entryPoint: 'atomic-text' } },
+		} );
+
+		// Assert
+		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
+			prompt: 'Edit the text in this Heading.',
+			context: { source: 'elementor-editor-core', entryPoint: 'atomic-text' },
+			options: undefined,
+		} );
+	} );
+
 	it( 'does not open Angie when the experiment keeps Angie hidden', async () => {
 		// Arrange
 		window.elementorEditorAngie = { isExperimentActive: false };
