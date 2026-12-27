@@ -48,6 +48,24 @@ class Code_Effect_Code_Refs {
 		return false;
 	}
 
+	public static function has_only_stored_code( array $item ): bool {
+		$options = self::get_options( $item );
+
+		if ( empty( $options ) ) {
+			return false;
+		}
+
+		foreach ( $options as $option ) {
+			$hash = self::get_option_hash( $option );
+
+			if ( null === $hash || ! Code_Effect_Source_Store::has( $hash ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	private static function get_options( array $item ): array {
 		$code_effect = $item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? null;
 		$options = is_array( $code_effect ) ? ( $code_effect['value']['options']['value'] ?? [] ) : [];

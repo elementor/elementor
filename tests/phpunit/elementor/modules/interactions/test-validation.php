@@ -720,6 +720,60 @@ class Test_Validation extends Elementor_Test_Base {
 		$this->assertSame( $document['elements'][0]['interactions'], $result['elements'][0]['interactions'] );
 	}
 
+	public function test_sanitize__keeps_a_new_code_effect_item_whose_code_is_already_stored_for_a_user_who_can_author() {
+		// Arrange.
+		$code = '({ element }) => { element.dataset.reused = "1"; }';
+		Code_Effect_Source_Store::put( $code );
+		$ref_option = $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( $code ) ) ] );
+		$inline_option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $code ] ] );
+
+		// Act.
+		$ref_result = $this->validation()->sanitize( $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $ref_option ] ) ], 'temp-1' ) );
+		$inline_result = $this->validation()->sanitize( $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $inline_option ] ) ], 'temp-2' ) );
+
+		// Assert.
+		$this->assertNotEmpty( $ref_result['elements'][0]['interactions'] );
+		$this->assertNotEmpty( $inline_result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_new_code_effect_item_whose_code_is_already_stored_for_a_user_who_cannot_author() {
+		// Arrange.
+		$code = '({ element }) => { element.dataset.reused = "1"; }';
+		Code_Effect_Source_Store::put( $code );
+		$ref_option = $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( $code ) ) ] );
+		$document = $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $ref_option ] ) ], 'temp-1' );
+		add_filter( 'user_has_cap', function ( $caps ) {
+			$caps['unfiltered_html'] = false;
+
+			return $caps;
+		} );
+
+		// Act.
+		$result = $this->validation()->sanitize( $document );
+
+		// Assert.
+		$this->assertEquals( [], $result['elements'][0]['interactions'] );
+	}
+
+	public function test_sanitize__removes_a_new_code_effect_item_with_unknown_code_even_for_a_user_who_can_author() {
+		// Arrange.
+		$stored_code = '({ element }) => { element.dataset.stored = "1"; }';
+		Code_Effect_Source_Store::put( $stored_code );
+		$stored_option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $stored_code ] ] );
+		$unknown_inline = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => 'alert(1)' ] ] );
+		$unknown_ref = $this->create_code_effect_option( [ 'code' => Code_Ref_Prop_Type::make_ref( Code_Effect_Source_Store::hash_for( 'never stored' ) ) ] );
+
+		// Act.
+		$inline_result = $this->validation()->sanitize( $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $unknown_inline ] ) ], 'temp-1' ) );
+		$ref_result = $this->validation()->sanitize( $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $unknown_ref ] ) ], 'temp-2' ) );
+		$mixed_result = $this->validation()->sanitize( $this->document_with_code_item( [ 'code_effect' => $this->create_code_effect( [ $stored_option, $unknown_inline ] ) ], 'temp-3' ) );
+
+		// Assert.
+		$this->assertEquals( [], $inline_result['elements'][0]['interactions'] );
+		$this->assertEquals( [], $ref_result['elements'][0]['interactions'] );
+		$this->assertEquals( [], $mixed_result['elements'][0]['interactions'] );
+	}
+
 	public function test_sanitize__restores_the_stored_param_definition_when_an_editor_save_changes_it() {
 		// Arrange.
 		$stored_effect = $this->create_code_effect();

@@ -11,8 +11,15 @@ use ElementorEditorTesting\Elementor_Test_Base;
 
 require_once __DIR__ . '/mocks/extended-library-document.php';
 require_once __DIR__ . '/mocks/non-library-document.php';
+require_once __DIR__ . '/../../modules/interactions/utils.php';
 
 class Test_Local extends Elementor_Test_Base {
+	use \Interactions_Utils;
+
+	const EFFECT_CODE = '({ element }) => { element.dataset.imported = "1"; }';
+	const CODE_EFFECT_ITEM_ID = 'code-item';
+	const PRESET_ITEM_ID = 'preset-item';
+
 	/**
 	 * @var \Elementor\TemplateLibrary\Source_Local
 	 */
@@ -48,6 +55,119 @@ class Test_Local extends Elementor_Test_Base {
 		// Clean - globals.
 		$post_type = null;
 		$wp_list_table = null;
+	}
+
+	public function test_import_template__keeps_code_effects_for_a_user_with_unfiltered_html() {
+		// Arrange
+		$this->act_with_unfiltered_html();
+
+		// Act
+		$item = $this->import_template_with_code_effect()[0];
+
+		// Assert
+		$items = $this->get_template_interaction_items( $item['template_id'] );
+		$this->assertArrayHasKey( self::PRESET_ITEM_ID, $items );
+		$this->assertArrayHasKey( self::CODE_EFFECT_ITEM_ID, $items );
+		$this->assertSame( self::EFFECT_CODE, $this->get_item_code( $items[ self::CODE_EFFECT_ITEM_ID ] ) );
+	}
+
+	public function test_import_template__drops_code_effects_but_keeps_presets_without_unfiltered_html() {
+		// Arrange
+		$this->act_with_unfiltered_html();
+		add_filter( 'user_has_cap', function ( $caps ) {
+			$caps['unfiltered_html'] = false;
+
+			return $caps;
+		} );
+
+		// Act
+		$item = $this->import_template_with_code_effect()[0];
+
+		// Assert
+		$items = $this->get_template_interaction_items( $item['template_id'] );
+		$this->assertArrayHasKey( self::PRESET_ITEM_ID, $items );
+		$this->assertArrayNotHasKey( self::CODE_EFFECT_ITEM_ID, $items );
+	}
+
+	public function test_import_template__keeps_code_effects_after_the_template_is_inserted_into_a_page() {
+		// Arrange
+		$this->act_with_unfiltered_html();
+		$item = $this->import_template_with_code_effect()[0];
+		$content = $this->source->get_data( [ 'template_id' => $item['template_id'] ] )['content'];
+		$page = Plugin::$instance->documents->create( 'wp-page', [ 'post_title' => 'Target', 'post_status' => 'publish' ] );
+
+		// Act
+		$page->save( [ 'elements' => $content ] );
+
+		// Assert
+		$items = $this->get_template_interaction_items( $page->get_main_id() );
+		$this->assertArrayHasKey( self::CODE_EFFECT_ITEM_ID, $items );
+	}
+
+	private function act_with_unfiltered_html(): void {
+		$this->act_as_admin();
+
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+	}
+
+	private function import_template_with_code_effect(): array {
+		$code_effect_item = $this->create_interaction_item( self::CODE_EFFECT_ITEM_ID, [
+			'trigger' => $this->create_trigger( 'load' ),
+			'animation' => [
+				'$$type' => 'animation-preset-props',
+				'value' => [
+					'effect' => [ '$$type' => 'string', 'value' => 'code' ],
+					'type' => [ '$$type' => 'string', 'value' => 'in' ],
+					'direction' => [ '$$type' => 'string', 'value' => '' ],
+					'timing_config' => [ '$$type' => 'timing-config', 'value' => [ 'duration' => [ '$$type' => 'number', 'value' => 600 ], 'delay' => [ '$$type' => 'number', 'value' => 0 ] ] ],
+					'code_effect' => $this->create_code_effect( [ $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => self::EFFECT_CODE ] ] ) ], 0 ),
+				],
+			],
+		] );
+		$preset_item = $this->create_interaction_item( self::PRESET_ITEM_ID, [
+			'trigger' => $this->create_trigger( 'load' ),
+			'animation' => $this->create_animation(),
+		] );
+
+		$path = wp_tempnam( 'template.json' );
+		file_put_contents( $path, wp_json_encode( [
+			'version' => '0.4',
+			'title' => 'With code effect',
+			'type' => 'page',
+			'page_settings' => [],
+			'content' => [ [
+				'id' => 'imported-el',
+				'elType' => 'e-flexbox',
+				'settings' => [],
+				'elements' => [],
+				'interactions' => $this->create_interactions_list( [ $code_effect_item, $preset_item ] ),
+			] ],
+		] ) );
+
+		$result = $this->source->import_template( 'template.json', $path );
+		unlink( $path );
+
+		return $result;
+	}
+
+	private function get_template_interaction_items( int $post_id ): array {
+		$elements = Plugin::$instance->documents->get( $post_id )->get_json_meta( '_elementor_data' );
+		$elements = \Elementor\Modules\Interactions\Code_Effect_Code_Refs::inline_in_elements( $elements );
+		$interactions = $elements[0]['interactions'] ?? [];
+		$decoded = is_string( $interactions ) ? json_decode( $interactions, true ) : $interactions;
+		$items = [];
+
+		foreach ( $decoded['items'] ?? [] as $item ) {
+			$items[ $item['value']['interaction_id']['value'] ] = $item;
+		}
+
+		return $items;
+	}
+
+	private function get_item_code( array $item ): string {
+		return $item['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code']['value'];
 	}
 
 	public function test_save_item__subscribers_cannot_create_template() {

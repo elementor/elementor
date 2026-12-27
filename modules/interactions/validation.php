@@ -171,12 +171,20 @@ class Validation {
 		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
 		if ( null === $stored_item ) {
-			return null;
+			return $this->can_reuse_stored_code( $item ) ? $item : null;
 		}
 
 		$item['value']['animation']['value'][ Code_Effect_Prop_Type::ANIMATION_KEY ] = Code_Effect_Editable_Values::merge( $this->get_code_effect( $stored_item ), $incoming_code_effect );
 
 		return $this->with_stored_event_fields( $item, $stored_item );
+	}
+
+	/**
+	 * Code the site already stores was written by someone allowed to author it, so a user who may author code
+	 * can bring it onto another page (an inserted template, a pasted element). New code is never accepted here.
+	 */
+	private function can_reuse_stored_code( array $item ): bool {
+		return Code_Effect_Authoring::can_author() && Code_Effect_Code_Refs::has_only_stored_code( $item );
 	}
 
 	private function with_stored_event_fields( array $item, array $stored_item ): array {
