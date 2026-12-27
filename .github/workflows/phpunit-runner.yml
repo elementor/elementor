@@ -19,6 +19,11 @@ on:
         required: false
         type: boolean
         default: false
+      test_paths:
+        description: 'Space-separated PHPUnit file or directory paths; empty runs the full suite'
+        required: false
+        type: string
+        default: ''
 
 jobs:
   run-tests:
@@ -76,10 +81,18 @@ jobs:
         run: |
           composer run coverage
       - name: Run Tests without Coverage
-        if: ${{ !matrix.multisite && env.COVERAGE == 'false' }}
+        if: ${{ !matrix.multisite && env.COVERAGE == 'false' && inputs.test_paths == '' }}
         run: |
           composer run test
+      - name: Run scoped tests without Coverage
+        if: ${{ !matrix.multisite && env.COVERAGE == 'false' && inputs.test_paths != '' }}
+        run: |
+          vendor/bin/phpunit ${{ inputs.test_paths }}
       - name: Run Tests - Multisite
-        if: ${{ matrix.multisite }}
+        if: ${{ matrix.multisite && inputs.test_paths == '' }}
         run: |
           WP_MULTISITE=1 composer run test
+      - name: Run scoped tests - Multisite
+        if: ${{ matrix.multisite && inputs.test_paths != '' }}
+        run: |
+          WP_MULTISITE=1 vendor/bin/phpunit ${{ inputs.test_paths }}

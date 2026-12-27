@@ -77,6 +77,8 @@ jobs:
       plugin_check_files: ${{ steps.plugin_check_files.outputs.plugin_check_files }}
       skip_checks: ${{ steps.filter.outputs.changelog == 'true' && steps.filter.outputs.all_count == steps.filter.outputs.changelog_count && !contains(github.event.pull_request.labels.*.name, 'run-tests') && !contains(github.event.pull_request.labels.*.name, 'full-browser-compatibility') }}
       twig_changed: ${{ steps.scope.outputs.twig_changed }}
+      phpunit_full_run: ${{ steps.phpunit_targets.outputs.phpunit_full_run }}
+      phpunit_paths: ${{ steps.phpunit_targets.outputs.phpunit_paths }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
@@ -168,6 +170,14 @@ jobs:
           PHP_ONLY_FILES: ${{ steps.filter.outputs.php_only_files }}
           TWIG_CHANGED: ${{ steps.filter.outputs.twig }}
         run: node .github/scripts/resolve-pr-ci-scope.mjs
+      - name: Resolve PHPUnit targets
+        id: phpunit_targets
+        if: |
+          steps.filter.outputs.php == 'true' &&
+          steps.scope.outputs.full_run != 'true'
+        env:
+          CHANGED_FILES: ${{ steps.filter.outputs.all_files }}
+        run: node .github/scripts/resolve-phpunit-targets.mjs
       - name: Resolve Plugin Check files
         id: plugin_check_files
         env:
@@ -605,13 +615,18 @@ jobs:
     if: |
       github.event.action != 'ready_for_review' &&
       needs.detect-changes.outputs.skip_checks != 'true' &&
-      needs.detect-changes.outputs.php == 'true'
+      needs.detect-changes.outputs.php == 'true' && (
+        needs.detect-changes.outputs.full_run == 'true' ||
+        needs.detect-changes.outputs.phpunit_full_run == 'true' ||
+        needs.detect-changes.outputs.phpunit_paths != ''
+      )
     uses: ./.github/workflows/phpunit-runner.yml
     with:
       job_name: PHPUnit (PR)
       wordpress_versions: '["latest"]'
       php_versions: '["8.1", "8.4"]'
       multisite: both
+      test_paths: ${{ needs.detect-changes.outputs.phpunit_paths }}
 
   plugin-check:
     name: Plugin Check
