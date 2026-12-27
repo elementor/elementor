@@ -7,6 +7,7 @@ use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Definition_Migrator;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Initial_States;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
@@ -38,7 +39,9 @@ class Test_Widget_Render_Classes extends Elementor_Test_Base {
 		);
 		$this->registry->register( $this->icon_button_fixture() );
 
-		( new Widget_Render_Classes( fn () => $this->registry->all(), new Initial_States( Core_Widgets::make( [] ) ) ) )->register_hooks();
+		$rendered_parts = new Rendered_Widget_Parts();
+		$rendered_parts->register_hooks();
+		( new Widget_Render_Classes( fn () => $this->registry->all(), $rendered_parts, new Initial_States( Core_Widgets::make( [] ) ) ) )->register_hooks();
 	}
 
 	public function tearDown(): void {

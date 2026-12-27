@@ -16,6 +16,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Site_Definitions_Registrar;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
+use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
 use Elementor\Modules\CompositeWidgets\Interactions\Definition_Code_Effects;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
@@ -137,8 +138,12 @@ class Module extends BaseModule {
 		( new Legacy_Panel_Widgets() )->register_hooks();
 		( new Definition_Code_Effects( fn () => $this->get_registry() ) )->register_hooks();
 		( new Widget_Config_Parser( $this->get_core_widgets() ) )->register_hooks();
+
+		$rendered_parts = new Rendered_Widget_Parts();
+		$rendered_parts->register_hooks();
+
 		( new Widget_Render_Settings( $this->get_core_widgets() ) )->register_hooks();
-		( new Widget_Render_Parts( $this->get_core_widgets() ) )->register_hooks();
+		( new Widget_Render_Parts( $this->get_core_widgets(), $rendered_parts ) )->register_hooks();
 		( new Widget_Scripts( $this->get_core_widgets() ) )->register_hooks();
 
 		add_filter(
@@ -152,7 +157,7 @@ class Module extends BaseModule {
 
 		$post_widget_ids = new Post_Widget_Ids();
 
-		( new Widget_Render_Classes( fn () => $definitions_cache->get(), new Initial_States( $this->get_core_widgets() ) ) )->register_hooks();
+		( new Widget_Render_Classes( fn () => $definitions_cache->get(), $rendered_parts, new Initial_States( $this->get_core_widgets() ) ) )->register_hooks();
 		$post_widget_ids->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 		( new Live_Copies_Notifier() )->register_hooks();

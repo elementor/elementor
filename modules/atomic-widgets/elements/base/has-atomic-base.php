@@ -380,7 +380,10 @@ trait Has_Atomic_Base {
 			);
 		}
 
-		return $this->transform_link_for_render( $this->add_render_handler_part( $this->add_render_handler_settings( $this->add_render_classes( $parsed, $schema ) ) ) );
+		$parsed = $this->add_render_classes( $parsed, $schema );
+		$parsed = $this->add_render_settings( $parsed );
+
+		return $this->transform_link_for_render( $parsed );
 	}
 
 	/**
@@ -404,46 +407,14 @@ trait Has_Atomic_Base {
 	}
 
 	/**
-	 * Settings a frontend handler reads that come from the element's context rather than its settings, under a
-	 * schema the element type doesn't know. They resolve through the same resolver as the element's settings, and
-	 * templates print them as `data-e-handler` and `data-e-settings`.
+	 * Settings that come from the element's context rather than its own settings, already resolved for the template.
 	 *
-	 * @internal The `elementor/atomic-widgets/render/handler-settings` filter isn't a public API yet.
+	 * @internal The `elementor/atomic-widgets/render/settings` filter isn't a public API yet.
 	 */
-	private function add_render_handler_settings( array $parsed ): array {
-		$handler_settings = apply_filters( 'elementor/atomic-widgets/render/handler-settings', null, $this );
+	private function add_render_settings( array $parsed ): array {
+		$filtered = apply_filters( 'elementor/atomic-widgets/render/settings', $parsed, $this );
 
-		if ( ! is_array( $handler_settings ) ) {
-			return $parsed;
-		}
-
-		if ( ! is_string( $handler_settings['handler'] ?? null ) || ! is_array( $handler_settings['schema'] ?? null ) ) {
-			return $parsed;
-		}
-
-		$props = is_array( $handler_settings['props'] ?? null ) ? $handler_settings['props'] : [];
-
-		$parsed['handler_settings'] = [
-			'handler' => $handler_settings['handler'],
-			'values' => Render_Props_Resolver::for_settings()->resolve( $handler_settings['schema'], $props ),
-		];
-
-		return $parsed;
-	}
-
-	/**
-	 * The element's name inside a widget whose frontend handler looks for it. Templates print it as `data-e-part`.
-	 *
-	 * @internal The `elementor/atomic-widgets/render/handler-part` filter isn't a public API yet.
-	 */
-	private function add_render_handler_part( array $parsed ): array {
-		$part = apply_filters( 'elementor/atomic-widgets/render/handler-part', '', $this );
-
-		if ( is_string( $part ) && '' !== $part ) {
-			$parsed['handler_part'] = $part;
-		}
-
-		return $parsed;
+		return is_array( $filtered ) ? $filtered : $parsed;
 	}
 
 	protected function transform_link_for_render( array $parsed ): array {

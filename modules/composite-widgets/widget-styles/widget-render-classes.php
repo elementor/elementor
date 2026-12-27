@@ -4,19 +4,21 @@ namespace Elementor\Modules\CompositeWidgets\WidgetStyles;
 
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
+use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
 /**
- * A widget root renders before its parts, so its whole closed structure is indexed by element id on the root's
+ * A widget root renders before its parts, so the classes of all its parts are indexed by element id on the root's
  * `before_render`, and each part adds its classes when it resolves its settings.
  */
 class Widget_Render_Classes {
 	/** @var callable(): array<string, array> Definitions by id. */
 	private $get_definitions;
+
+	private Rendered_Widget_Parts $rendered_parts;
 
 	private Initial_States $initial_states;
 
@@ -26,8 +28,9 @@ class Widget_Render_Classes {
 	/** @var array<string, string[]> Root element id => the element ids it indexed. */
 	private array $indexed_ids_by_root_id = [];
 
-	public function __construct( callable $get_definitions, Initial_States $initial_states ) {
+	public function __construct( callable $get_definitions, Rendered_Widget_Parts $rendered_parts, Initial_States $initial_states ) {
 		$this->get_definitions = $get_definitions;
+		$this->rendered_parts = $rendered_parts;
 		$this->initial_states = $initial_states;
 	}
 
@@ -38,8 +41,7 @@ class Widget_Render_Classes {
 	}
 
 	private function index_root( Element_Base $element ): void {
-		$data = $element->get_data();
-		$widget_marker = Widget_Markers::sanitize_widget( $data[ Widget_Markers::WIDGET_KEY ] ?? null );
+		$widget_marker = Widget_Markers::sanitize_widget( $element->get_data( Widget_Markers::WIDGET_KEY ) );
 		$definition = empty( $widget_marker ) ? null : ( ( $this->get_definitions )()[ $widget_marker['id'] ] ?? null );
 
 		if ( ! $definition ) {
@@ -47,39 +49,22 @@ class Widget_Render_Classes {
 		}
 
 		$part_classes = Part_Classes::get( $definition, $widget_marker );
-		$element_ids_by_part = $this->get_element_ids_by_part( $data );
-		$state_classes = $this->initial_states->get_classes( $definition, $widget_marker, $element_ids_by_part );
+		$parts = $this->rendered_parts->get_parts( $element->get_id() );
+		$state_classes = $this->initial_states->get_classes( $definition, $widget_marker, $parts );
 		$indexed_ids = [];
 
-		foreach ( $element_ids_by_part as $part => $element_ids ) {
-			foreach ( $element_ids as $element_id ) {
-				$classes = array_merge( $part_classes[ $part ] ?? [], $state_classes[ $element_id ] ?? [] );
+		foreach ( $parts as $element_id => $part ) {
+			$classes = array_merge( $part_classes[ $part ] ?? [], $state_classes[ $element_id ] ?? [] );
 
-				if ( empty( $classes ) ) {
-					continue;
-				}
-
-				$this->classes_by_element_id[ $element_id ] = $classes;
-				$indexed_ids[] = $element_id;
+			if ( empty( $classes ) ) {
+				continue;
 			}
+
+			$this->classes_by_element_id[ $element_id ] = $classes;
+			$indexed_ids[] = $element_id;
 		}
 
 		$this->indexed_ids_by_root_id[ $element->get_id() ] = $indexed_ids;
-	}
-
-	/**
-	 * @return array<string, string[]>
-	 */
-	private function get_element_ids_by_part( array $root ): array {
-		$element_ids_by_part = [];
-
-		Template_Parts::walk( $root, function ( array &$part_element, string $part ) use ( &$element_ids_by_part ) {
-			if ( is_string( $part_element['id'] ?? null ) ) {
-				$element_ids_by_part[ $part ][] = $part_element['id'];
-			}
-		} );
-
-		return $element_ids_by_part;
 	}
 
 	private function release_root( Element_Base $element ): void {

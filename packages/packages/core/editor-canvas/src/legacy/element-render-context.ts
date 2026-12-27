@@ -37,8 +37,7 @@ export function registerElementRenderClassesResolver( resolver: ElementRenderCla
 }
 
 // What an element renders from its context rather than its settings, the canvas twin of the
-// `elementor/atomic-widgets/render/classes`, `elementor/atomic-widgets/render/handler-settings` and
-// `elementor/atomic-widgets/render/handler-part` PHP filters.
+// `elementor/atomic-widgets/render/classes` and `elementor/atomic-widgets/render/settings` PHP filters.
 // It joins the resolved settings, so a change re-renders the element.
 export async function addElementRenderContext(
 	settings: ResolvedSettings,

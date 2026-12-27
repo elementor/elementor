@@ -7,6 +7,7 @@ use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\CompositeWidgets\Core_Widgets;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
+use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Initial_States;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Plugin;
@@ -34,7 +35,9 @@ class Test_Initial_States extends Elementor_Test_Base {
 	public function test_render__only_the_initial_item_starts_in_the_state( ?int $position, string $expected_card_id ) {
 		// Arrange.
 		$definition = Initial_State_Widget_Fixture::definition()->build();
-		( new Widget_Render_Classes( fn () => [ Initial_State_Widget_Fixture::ID => $definition ], new Initial_States( $this->core_widgets ) ) )->register_hooks();
+		$rendered_parts = new Rendered_Widget_Parts();
+		$rendered_parts->register_hooks();
+		( new Widget_Render_Classes( fn () => [ Initial_State_Widget_Fixture::ID => $definition ], $rendered_parts, new Initial_States( $this->core_widgets ) ) )->register_hooks();
 
 		// Act.
 		$html = $this->render_cards( $position );

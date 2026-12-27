@@ -11,8 +11,24 @@ import {
 const WIDGET_ID = 'elementor/pro/navigator';
 const EVENT_NAME = 'item-enter';
 
+// jsdom doesn't implement AbortSignal.any().
+const anySignal = ( signals: AbortSignal[] ) => {
+	const controller = new AbortController();
+
+	signals.forEach( ( signal ) => {
+		if ( signal.aborted ) {
+			controller.abort();
+		}
+
+		signal.addEventListener( 'abort', () => controller.abort(), { once: true } );
+	} );
+
+	return controller.signal;
+};
+
 describe( 'registerWidgetHandler', () => {
 	beforeAll( () => {
+		AbortSignal.any ??= anySignal;
 		init();
 	} );
 
@@ -81,6 +97,7 @@ describe( 'registerWidgetHandler', () => {
 			name: EVENT_NAME,
 			detail: { index: 1 },
 			widget: element,
+			signal: expect.any( AbortSignal ),
 			waitUntil: expect.any( Function ),
 		} );
 	} );
@@ -175,6 +192,55 @@ describe( 'registerWidgetHandler', () => {
 
 			// Assert.
 			expect( onFinish ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should finish and abort the event when the widget is destroyed', async () => {
+			// Arrange.
+			const listener = jest.fn();
+			document.addEventListener( WIDGET_EVENT_NAME, listener, { once: true } );
+			const { signal } = new AbortController();
+			const onFinish = fireAndTrack( { waitFor: new Promise( () => {} ), signal } );
+			const element = document.getElementById( 'outer' );
+
+			// Act.
+			window.dispatchEvent(
+				new CustomEvent( 'elementor/element/destroy', { detail: { id: 'outer', type: 'e-flexbox', element } } )
+			);
+			await jest.advanceTimersByTimeAsync( 0 );
+
+			// Assert.
+			expect( onFinish ).toHaveBeenCalledTimes( 1 );
+			expect( listener.mock.calls[ 0 ][ 0 ].detail.signal.aborted ).toBe( true );
+		} );
+
+		it( 'should not deliver an event whose signal is already aborted', async () => {
+			// Arrange.
+			const listener = jest.fn();
+			const controller = new AbortController();
+			document.addEventListener( WIDGET_EVENT_NAME, listener );
+			controller.abort();
+
+			// Act.
+			const onFinish = fireAndTrack( { signal: controller.signal } );
+			await jest.advanceTimersByTimeAsync( 0 );
+			document.removeEventListener( WIDGET_EVENT_NAME, listener );
+
+			// Assert.
+			expect( listener ).not.toHaveBeenCalled();
+			expect( onFinish ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should throw when a listener asks to wait after the event was delivered', () => {
+			// Arrange.
+			const listener = jest.fn();
+			document.addEventListener( WIDGET_EVENT_NAME, listener, { once: true } );
+			fireAndTrack( {} );
+			const { waitUntil } = listener.mock.calls[ 0 ][ 0 ].detail as WidgetEventDetail;
+
+			// Act & Assert.
+			expect( () => waitUntil( Promise.resolve() ) ).toThrow(
+				expect.objectContaining( { name: 'InvalidStateError' } )
+			);
 		} );
 	} );
 
