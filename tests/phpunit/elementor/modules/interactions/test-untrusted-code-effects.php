@@ -26,6 +26,8 @@ class Test_Untrusted_Code_Effects extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		Interactions_Collector::instance()->reset();
+		wp_dequeue_script( Module::HANDLE_MOTION_JS );
+		wp_dequeue_script( Module::HANDLE_FRONTEND );
 
 		Plugin::$instance->experiments->set_feature_default_state(
 			Module::CODE_INTERACTIONS_EXPERIMENT_NAME,
