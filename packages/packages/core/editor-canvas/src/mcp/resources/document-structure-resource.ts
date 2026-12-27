@@ -40,22 +40,32 @@ interface ExtendedWindow extends BaseExtendedWindow {
 
 export const DOCUMENT_STRUCTURE_URI = 'elementor://document/structure';
 
-export const initDocumentStructureResource = ( reg: MCPRegistryEntry ) => {
-	const { resource, sendResourceUpdated } = reg;
+type SendResourceUpdated = MCPRegistryEntry[ 'sendResourceUpdated' ];
 
-	let currentDocumentStructure: string | null = null;
+const resourceUpdateSubscribers = new Set< SendResourceUpdated >();
+let currentDocumentStructure: string | null = null;
+let isListeningToDocumentChanges = false;
 
-	const updateDocumentStructure = () => {
-		const structure = getDocumentStructure();
-		const newStructure = JSON.stringify( structure, null, 2 );
+const updateDocumentStructure = () => {
+	const newStructure = JSON.stringify( getDocumentStructure(), null, 2 );
 
-		if ( newStructure !== currentDocumentStructure ) {
-			currentDocumentStructure = newStructure;
-			sendResourceUpdated( { uri: DOCUMENT_STRUCTURE_URI } );
-		}
-	};
+	if ( newStructure === currentDocumentStructure ) {
+		return;
+	}
 
-	// Listen to document changes
+	currentDocumentStructure = newStructure;
+	resourceUpdateSubscribers.forEach( ( sendResourceUpdated ) =>
+		sendResourceUpdated( { uri: DOCUMENT_STRUCTURE_URI } )
+	);
+};
+
+const listenToDocumentChanges = () => {
+	if ( isListeningToDocumentChanges ) {
+		return;
+	}
+
+	isListeningToDocumentChanges = true;
+
 	listenTo(
 		[
 			commandEndEvent( 'document/elements/create' ),
@@ -68,8 +78,13 @@ export const initDocumentStructureResource = ( reg: MCPRegistryEntry ) => {
 		],
 		updateDocumentStructure
 	);
+};
 
-	// Initialize on load
+export const initDocumentStructureResource = ( reg: MCPRegistryEntry ) => {
+	const { resource, sendResourceUpdated } = reg;
+
+	resourceUpdateSubscribers.add( sendResourceUpdated );
+	listenToDocumentChanges();
 	updateDocumentStructure();
 
 	resource(

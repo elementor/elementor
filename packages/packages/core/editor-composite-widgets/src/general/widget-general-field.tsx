@@ -13,8 +13,10 @@ import {
 } from '@elementor/editor-editing-panel';
 import { type Control, type ControlLayout, type ElementID } from '@elementor/editor-elements';
 import { SessionStorageProvider } from '@elementor/session';
+import { Box } from '@elementor/ui';
 
 import { type CompositeWidgetDefinition, type CompositeWidgetPartField } from '../types';
+import { useFieldFocus } from './field-focus';
 import { getRemovablePart, isSlotField } from './general-fields';
 import { createHiddenPartStore, getHiddenPartElement } from './hidden-part';
 import { findPartInDefinition } from './part-template';
@@ -26,7 +28,8 @@ const HIDDEN_PART_SESSION_SCOPE = 'hidden-parts';
 
 type Props = {
 	rootId: ElementID;
-	// The element the part is toggled under (a repeater item, say); the root by default.
+	// The element the part is toggled under (a repeater item, say); the root by default. Only fields toggled
+	// under the root map to a single part and can take focus; repeater fields repeat their part names.
 	scopeId?: ElementID;
 	field: CompositeWidgetPartField;
 	partElement: WidgetPartElement | null;
@@ -35,6 +38,7 @@ type Props = {
 
 export function WidgetGeneralField( { rootId, scopeId = rootId, field, partElement, removable }: Props ) {
 	const { part } = field.target;
+	const focusRef = useFieldFocus< HTMLDivElement >( { rootId: scopeId === rootId ? rootId : undefined, part } );
 	const definition = useWidgetDefinition( rootId );
 	// A hidden part has no element, so its type comes from the template: the row then still knows its control.
 	const partType = partElement?.element.type ?? getPartTemplateType( definition, part );
@@ -80,11 +84,13 @@ export function WidgetGeneralField( { rootId, scopeId = rootId, field, partEleme
 	}
 
 	return (
-		<ElementProvider { ...partElement }>
-			<SessionStorageProvider prefix={ partElement.element.id }>
-				<SettingsControl control={ control } removable={ removable } />
-			</SessionStorageProvider>
-		</ElementProvider>
+		<Box ref={ focusRef }>
+			<ElementProvider { ...partElement }>
+				<SessionStorageProvider prefix={ partElement.element.id }>
+					<SettingsControl control={ control } removable={ removable } />
+				</SessionStorageProvider>
+			</ElementProvider>
+		</Box>
 	);
 }
 
