@@ -137,7 +137,7 @@ describe( 'createNestedTemplatedElementView', () => {
 
 			// Assert.
 			expect( el.innerHTML ).toBe( '<p>Upgrade</p>' );
-			expect( el ).toHaveStyle( { display: '' } );
+			expect( el ).not.toHaveStyle( { display: 'none' } );
 		} );
 
 		it( 'should hide the element for an empty placeholder', async () => {
