@@ -35,7 +35,14 @@
 
 	&__actions {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
 		gap: 8px;
+	}
+
+	&__remove-btn,
+	&__unlock-btn {
+		white-space: nowrap;
 	}
 
 	&__remove-btn {
