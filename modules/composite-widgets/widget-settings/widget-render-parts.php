@@ -5,7 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\WidgetSettings;
 use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\CompositeWidgets\Core_Widgets;
-use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
+use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -13,61 +13,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Names the parts of widgets with frontend handlers in the markup, so a handler finds them without relying on
- * style classes, which a part without styles doesn't have. Indexed on the root's `before_render`, like
- * `Widget_Render_Classes`, since a part doesn't know its widget.
+ * style classes, which a part without styles doesn't have. Templates print the name as `data-e-part`.
  */
 class Widget_Render_Parts {
-	const FILTER = 'elementor/atomic-widgets/render/handler-part';
+	const SETTING_KEY = 'handler_part';
 
 	private Core_Widgets $core_widgets;
 
-	/** @var array<string, array<string, string>> Root element id => part names by element id. */
-	private array $parts_by_root_id = [];
+	private Rendered_Widget_Parts $rendered_parts;
 
-	public function __construct( Core_Widgets $core_widgets ) {
+	public function __construct( Core_Widgets $core_widgets, Rendered_Widget_Parts $rendered_parts ) {
 		$this->core_widgets = $core_widgets;
+		$this->rendered_parts = $rendered_parts;
 	}
 
 	public function register_hooks(): void {
-		add_action( 'elementor/frontend/before_render', fn ( $element ) => $this->index_root( $element ) );
-		add_action( 'elementor/frontend/after_render', fn ( $element ) => $this->release_root( $element ) );
-		add_filter( self::FILTER, fn ( $part, $element ) => $this->get_part( $part, $element ), 10, 2 );
+		add_filter( Widget_Render_Settings::FILTER, fn ( $settings, $element ) => $this->add_part( $settings, $element ), 10, 2 );
 	}
 
-	private function index_root( Element_Base $element ): void {
-		$data = $element->get_data();
-		$marker = Widget_Markers::sanitize_widget( $data[ Widget_Markers::WIDGET_KEY ] ?? null );
-
-		if ( empty( $marker ) || ! $this->core_widgets->has_frontend_handlers( $marker['id'] ) ) {
-			return;
+	private function add_part( $settings, $element ) {
+		if ( ! is_array( $settings ) || ! $element instanceof Element_Base ) {
+			return $settings;
 		}
 
-		$parts = [];
+		$found = $this->rendered_parts->find( $element->get_id() );
+		$part = $found && $this->core_widgets->has_frontend_handlers( $found['widget_id'] )
+			? Widget_Markers::sanitize_part( $found['part'] )
+			: null;
 
-		Template_Parts::walk( $data, function ( array &$part_element, string $part ) use ( &$parts ) {
-			if ( is_string( $part_element['id'] ?? null ) ) {
-				$parts[ $part_element['id'] ] = Widget_Markers::sanitize_part( $part );
-			}
-		} );
-
-		$this->parts_by_root_id[ $element->get_id() ] = $parts;
-	}
-
-	private function release_root( Element_Base $element ): void {
-		unset( $this->parts_by_root_id[ $element->get_id() ] );
-	}
-
-	private function get_part( $part, $element ) {
-		if ( ! $element instanceof Element_Base ) {
-			return $part;
+		if ( $part ) {
+			$settings[ self::SETTING_KEY ] = $part;
 		}
 
-		foreach ( $this->parts_by_root_id as $parts ) {
-			if ( isset( $parts[ $element->get_id() ] ) ) {
-				return $parts[ $element->get_id() ];
-			}
-		}
-
-		return $part;
+		return $settings;
 	}
 }

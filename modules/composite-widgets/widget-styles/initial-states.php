@@ -24,17 +24,17 @@ class Initial_States {
 	}
 
 	/**
-	 * @param array                   $definition
-	 * @param array                   $widget_marker
-	 * @param array<string, string[]> $element_ids_by_part In document order.
+	 * @param array                 $definition
+	 * @param array                 $widget_marker
+	 * @param array<string, string> $parts Part names by element id, in document order.
 	 *
 	 * @return array<string, string[]> Element id => state classes.
 	 */
-	public function get_classes( array $definition, array $widget_marker, array $element_ids_by_part ): array {
+	public function get_classes( array $definition, array $widget_marker, array $parts ): array {
 		$classes = [];
 
 		foreach ( $definition[ Widget_Definition::INITIAL_STATES_KEY ] ?? [] as $initial_state ) {
-			$item_ids = $element_ids_by_part[ $initial_state[ Widget_Definition::INITIAL_STATE_PART_KEY ] ] ?? [];
+			$item_ids = array_keys( $parts, $initial_state[ Widget_Definition::INITIAL_STATE_PART_KEY ], true );
 
 			if ( empty( $item_ids ) ) {
 				continue;

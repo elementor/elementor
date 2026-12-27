@@ -11,7 +11,7 @@ export type WidgetEventDetail = {
 	name: string;
 	widget: Element;
 	detail: Record< string, unknown >;
-	signal?: AbortSignal;
+	signal: AbortSignal;
 	waitUntil: ( promise: Promise< unknown > ) => void;
 };
 
@@ -45,7 +45,12 @@ export const registerWidgetHandler = ( widgetId: string, callback: WidgetHandler
 				signal,
 				getParts: ( name ) => getWidgetParts( element, name ),
 				fireEvent: ( part, name, detail = {}, options = {} ) =>
-					fireWidgetEvent( part, { name, detail, widget: element, signal: options.signal } ),
+					fireWidgetEvent( part, {
+						name,
+						detail,
+						widget: element,
+						signal: options.signal ? AbortSignal.any( [ signal, options.signal ] ) : signal,
+					} ),
 			} ),
 	} );
 };
@@ -64,8 +69,18 @@ const getWidgetParts = ( widget: Element, name: string ) =>
 	);
 
 const fireWidgetEvent = ( part: Element, eventDetail: Omit< WidgetEventDetail, 'waitUntil' > ): Promise< void > => {
+	if ( eventDetail.signal.aborted ) {
+		return Promise.resolve();
+	}
+
 	const pending: Promise< unknown >[] = [];
+	let isDelivered = false;
+
 	const waitUntil = ( promise: Promise< unknown > ) => {
+		if ( isDelivered ) {
+			throw new DOMException( 'waitUntil() must be called while the event is delivered.', 'InvalidStateError' );
+		}
+
 		pending.push( promise );
 	};
 
@@ -75,25 +90,26 @@ const fireWidgetEvent = ( part: Element, eventDetail: Omit< WidgetEventDetail, '
 			detail: { ...eventDetail, waitUntil },
 		} )
 	);
+	isDelivered = true;
 
 	return pending.length ? waitForAll( pending, eventDetail.signal ) : Promise.resolve();
 };
 
-const waitForAll = ( pending: Promise< unknown >[], signal?: AbortSignal ): Promise< void > =>
+const waitForAll = ( pending: Promise< unknown >[], signal: AbortSignal ): Promise< void > =>
 	new Promise( ( resolve ) => {
 		const finish = () => {
 			clearTimeout( timeout );
-			signal?.removeEventListener( 'abort', finish );
+			signal.removeEventListener( 'abort', finish );
 			resolve();
 		};
 
 		const timeout = setTimeout( finish, MAX_EVENT_WAIT_MS );
 
-		if ( signal?.aborted ) {
+		if ( signal.aborted ) {
 			finish();
 			return;
 		}
 
-		signal?.addEventListener( 'abort', finish );
+		signal.addEventListener( 'abort', finish );
 		Promise.allSettled( pending ).then( finish );
 	} );
