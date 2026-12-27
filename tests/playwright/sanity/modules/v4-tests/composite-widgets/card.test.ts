@@ -39,15 +39,14 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		return editor.page.locator( '[data-type="settings-field"]' ).filter( { hasText: label } ).first();
 	};
 
-	const selectPreset = async ( preset: string, option: string ): Promise<void> => {
+	const selectLayout = async ( layout: string ): Promise<void> => {
 		await editor.v4Panel.openTab( 'style' );
-		await editor.page.getByRole( 'combobox', { name: preset, exact: true } ).click();
-		await editor.page.getByRole( 'option', { name: option } ).click();
+		await editor.page.getByRole( 'combobox', { name: 'Layout', exact: true } ).click();
+		await editor.page.getByRole( 'option', { name: layout } ).click();
 	};
-
 	const getLinkInput = (): Locator => editor.page.getByPlaceholder( 'Type or paste your URL' );
 
-	const setCardLink = async ( url: string ): Promise<void> => {
+	const setButtonLink = async ( url: string ): Promise<void> => {
 		await getLinkInput().fill( url );
 	};
 
@@ -68,17 +67,16 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await context.close();
 	} );
 
-	test( 'General shows the content and link fields', async () => {
+	test( 'General shows the content fields and the button link', async () => {
 		// Act
 		await insertCard();
 		await editor.v4Panel.openTab( 'general' );
 
 		// Assert
-		for ( const label of [ 'Image', 'Label', 'Title', 'Text', 'Button', 'Link' ] ) {
+		for ( const label of [ 'Image', 'Label', 'Title', 'Text', 'Button', 'Button link' ] ) {
 			await expect( getField( label ) ).toBeVisible();
 		}
 
-		await expect( editor.page.getByRole( 'button', { name: 'Card link section' } ) ).toBeVisible();
 		await expect( getLinkInput() ).toHaveValue( '#' );
 	} );
 
@@ -88,7 +86,7 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		const root = editor.getPreviewFrame().locator( editor.getWidgetSelector( rootId ) );
 
 		// Act
-		await selectPreset( 'Layout', 'Image start' );
+		await selectLayout( 'Image start' );
 
 		// Assert
 		await expect( root ).toHaveClass( new RegExp( `${ CLASS_PREFIX }__root--layout--start` ) );
@@ -114,11 +112,11 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await expect( editor.page.getByRole( 'button', { name: 'Edit slot' } ) ).toBeVisible();
 	} );
 
-	test( 'On the live page the image zooms on hover and a click on the card follows its link', async () => {
+	test( 'On the live page the image zooms on hover and only the button follows the link', async () => {
 		// Arrange
 		await insertCard();
 		await editor.v4Panel.openTab( 'general' );
-		await setCardLink( LINK );
+		await setButtonLink( LINK );
 		await editor.publishAndViewPage();
 
 		const image = getLivePart( 'image' );
@@ -135,13 +133,20 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await image.click();
 
 		// Assert
+		await expect( editor.page ).not.toHaveURL( new RegExp( LINK ) );
+
+		// Act
+		await getLivePart( 'button' ).click();
+
+		// Assert
 		await expect( editor.page ).toHaveURL( new RegExp( `${ LINK }$` ) );
 	} );
 
 	test( 'A new card slides in with a native interaction and still lifts on hover', async () => {
 		// Arrange
 		await insertCard();
-		await selectPreset( 'Hover', 'Lift' );
+		await editor.v4Panel.openTab( 'style' );
+		await editor.page.getByRole( 'button', { name: 'Lift', exact: true } ).click();
 
 		// Act
 		await editor.page.getByRole( 'tab', { name: 'Interactions' } ).click();

@@ -23,7 +23,7 @@ class Test_Card extends Elementor_Test_Base {
 		$definition = $this->get_registered_definition();
 
 		// Assert.
-		$this->assertSame( [ 'Content', 'Card link' ], array_column( $definition['general'], 'section' ) );
+		$this->assertSame( [ 'Content' ], array_column( $definition['general'], 'section' ) );
 		$this->assertSame( [ 'Presets', 'Quick access' ], array_column( $definition['style']['sections'], 'section' ) );
 		$this->assertSame(
 			[ 'layout', 'ratio', 'look', 'align', 'hover' ],
@@ -44,7 +44,7 @@ class Test_Card extends Elementor_Test_Base {
 		$fields = $this->get_registered_definition()['general'][0]['fields'];
 
 		// Assert.
-		$this->assertSame( [ 'Image', 'Label', 'Title', 'Text', 'Slot', 'Button' ], array_column( $fields, 'label' ) );
+		$this->assertSame( [ 'Image', 'Label', 'Title', 'Text', 'Slot', 'Button', 'Button link' ], array_column( $fields, 'label' ) );
 		$this->assertSame(
 			[
 				'label' => 'Slot',
@@ -87,7 +87,8 @@ class Test_Card extends Elementor_Test_Base {
 		$this->assertStringContainsString( self::CLASS_PREFIX . '__root', $html );
 		$this->assertStringContainsString( 'Add a short title here', $html );
 		$this->assertStringContainsString( 'Learn more', $html );
-		$this->assertStringContainsString( 'href="' . Card::DEFAULT_LINK . '"', $html );
+		$this->assertMatchesRegularExpression( '/<a href="' . Card::DEFAULT_LINK . '"[^>]*' . self::CLASS_PREFIX . '__button/', $html );
+		$this->assertSame( 1, substr_count( $html, '<a ' ) );
 		$this->assertStringNotContainsString( '--layout--', $html );
 		$this->assertStringContainsString( self::CLASS_PREFIX . '__image--hover--zoom', $html );
 	}
@@ -113,19 +114,6 @@ class Test_Card extends Elementor_Test_Base {
 			],
 			$animation['timing_config']['value']['duration']['value']
 		);
-	}
-
-	public function test_render__the_tilt_option_marks_the_root_for_the_handler() {
-		// Arrange.
-		$instance = $this->create_instance();
-		$instance['widget']['values']['presets']['hover'] = 'tilt';
-
-		// Act.
-		$html = $this->render( $instance );
-
-		// Assert.
-		$this->assertStringContainsString( self::CLASS_PREFIX . '__root--hover--tilt', $html );
-		$this->assertStringNotContainsString( '--hover--zoom', $html );
 	}
 
 	public function test_render__the_alignment_moves_the_text_and_the_button() {

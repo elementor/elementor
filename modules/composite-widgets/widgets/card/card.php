@@ -20,8 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * An image, label, title, text and button where the whole card follows the title's link. The slot takes
- * anything else (a price, a rating, a list), and new cards start without it.
+ * An image, label, title, text and a button with a link. The slot takes anything else (a price, a rating, a list),
+ * and new cards start without it.
  */
 class Card implements Has_Frontend_Handlers {
 	const ID = 'elementor/core/card';
@@ -33,7 +33,7 @@ class Card implements Has_Frontend_Handlers {
 	public static function definition(): Widget_Definition {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Card', 'elementor' ) )
-			->description( __( 'A card with an image, small label, title, text and button, where the whole card is one link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button; the slot is off until it is turned on in the widget settings. With no setup the image zooms on hover and the card slides in when it scrolls into view. The hover effect is a preset; the slide is an interaction on the root, which can be changed or removed.', 'elementor' ) )
+			->description( __( 'A card with an image, small label, title, text and a button with a link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button; the slot is off until it is turned on in the widget settings. With no setup the image zooms on hover and the card slides in when it scrolls into view. The hover effect is a preset; the slide is an interaction on the root, which can be changed or removed.', 'elementor' ) )
 			->icon( 'eicon-image-box' )
 			->category( 'v4-elements' )
 			->detachable( true )
@@ -79,9 +79,6 @@ class Card implements Has_Frontend_Handlers {
 						self::widget( 'e-heading', 'title', __( 'Title', 'elementor' ), [
 							'tag' => String_Prop_Type::generate( 'h3' ),
 							'title' => Escaped_Html_Prop_Type::generate( __( 'Add a short title here', 'elementor' ) ),
-							'link' => Link_Prop_Type::generate( [
-								'destination' => Url_Prop_Type::generate( self::DEFAULT_LINK ),
-							] ),
 						] ),
 						self::widget( 'e-paragraph', 'text', __( 'Text', 'elementor' ), [
 							'paragraph' => Escaped_Html_Prop_Type::generate( __( 'Use this space to say what this is about and why it is worth a click.', 'elementor' ) ),
@@ -90,8 +87,9 @@ class Card implements Has_Frontend_Handlers {
 						self::container( 'e-flexbox', 'extra', __( 'Extra content', 'elementor' ) )->slot()->removed()->build(),
 						self::widget( 'e-button', 'button', __( 'Button', 'elementor' ), [
 							'text' => Escaped_Html_Prop_Type::generate( __( 'Learn more', 'elementor' ) ),
-							// The title carries the card's link, so the button is only a visual cue.
-							'tag' => String_Prop_Type::generate( 'span' ),
+							'link' => Link_Prop_Type::generate( [
+								'destination' => Url_Prop_Type::generate( self::DEFAULT_LINK ),
+							] ),
 						] ),
 					] )
 					->build(),
@@ -147,12 +145,7 @@ class Card implements Has_Frontend_Handlers {
 					self::part_field( __( 'Text', 'elementor' ), 'text', 'paragraph', true ),
 					self::slot_field( __( 'Slot', 'elementor' ), 'extra' ),
 					self::part_field( __( 'Button', 'elementor' ), 'button', 'text', true ),
-				],
-			],
-			[
-				'section' => __( 'Card link', 'elementor' ),
-				'fields' => [
-					self::part_field( __( 'Link', 'elementor' ), 'title', 'link' ),
+					self::part_field( __( 'Button link', 'elementor' ), 'button', 'link' ),
 				],
 			],
 		];

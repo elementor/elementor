@@ -6,7 +6,6 @@ const HANDLER_ID = 'e-card-handler';
 const ROOT_HOVERED_CLASS = 'e--root-hovered';
 const PART = 'e-w-elementor_core_card__';
 const CARD_SELECTOR = `.${ PART }root`;
-const TILT_CLASS = `${ PART }root--hover--tilt`;
 
 describe( 'card handler', () => {
 	let callback;
@@ -33,7 +32,6 @@ describe( 'card handler', () => {
 
 	afterEach( () => {
 		document.body.innerHTML = '';
-		delete window.elementorFrontend;
 	} );
 
 	it( 'should set the hovered state on the image while the card is hovered', () => {
@@ -67,183 +65,47 @@ describe( 'card handler', () => {
 		expect( getHoveredParts() ).toEqual( [ 'image' ] );
 	} );
 
-	it( 'should leave the parts of a card inside a slot alone', () => {
+	it( 'should leave the image of a card inside a slot alone', () => {
 		// Arrange.
-		const nestedCard = `<div class="e-w-elementor_core_card__root">
-			<img class="${ PART }image">
-			<h3 class="${ PART }title"><a href="#nested">Nested</a></h3>
-		</div>`;
-		const card = buildCard( { extra: nestedCard } );
+		const card = buildCard( `<div class="${ PART }root"><img class="${ PART }image"></div>` );
 		card.querySelector( `.${ PART }media` ).remove();
-		const onNestedLinkClick = listenToLink( card );
 		mount( card );
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
-		card.querySelector( `.${ PART }text` ).click();
 
 		// Assert.
 		expect( getHoveredParts() ).toEqual( [] );
-		expect( onNestedLinkClick ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should ignore touch', () => {
 		// Arrange.
 		const card = buildCard();
 		mount( card );
-		const touch = Object.assign( new MouseEvent( 'pointerenter' ), { pointerType: 'touch' } );
 
 		// Act.
-		card.dispatchEvent( touch );
+		card.dispatchEvent( Object.assign( new MouseEvent( 'pointerenter' ), { pointerType: 'touch' } ) );
 
 		// Assert.
 		expect( getHoveredParts() ).toEqual( [] );
 	} );
 
-	it( 'should not move anything with reduced motion, and still follow the link', () => {
+	it( 'should do nothing with reduced motion', () => {
 		// Arrange.
 		isReducedMotion = true;
-		const card = buildCard( { hasLink: true } );
-		const onLinkClick = listenToLink( card );
-		mount( card );
-
-		// Act.
-		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
-		card.click();
-
-		// Assert.
-		expect( getHoveredParts() ).toEqual( [] );
-		expect( onLinkClick ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'should pass a click on the card to the title link, with its modifier keys', () => {
-		// Arrange.
-		const card = buildCard( { hasLink: true } );
-		const onLinkClick = listenToLink( card );
-		mount( card );
-
-		// Act.
-		card.querySelector( `.${ PART }text` ).dispatchEvent( new MouseEvent( 'click', { bubbles: true, metaKey: true } ) );
-
-		// Assert.
-		expect( card.style.cursor ).toBe( 'pointer' );
-		expect( onLinkClick ).toHaveBeenCalledTimes( 1 );
-		expect( onLinkClick.mock.calls[ 0 ][ 0 ].metaKey ).toBe( true );
-	} );
-
-	it( 'should outline the whole card while its link has the keyboard focus', () => {
-		// Arrange.
-		const card = buildCard( { hasLink: true } );
-		const link = card.querySelector( 'a' );
-		// The test DOM does not tell keyboard focus from mouse focus.
-		link.matches = ( selector ) => ':focus-visible' === selector;
-		mount( card );
-
-		// Act.
-		link.focus();
-
-		// Assert.
-		expect( card.style.outlineOffset ).toBe( '3px' );
-
-		// Act.
-		link.blur();
-
-		// Assert.
-		expect( card.style.outlineOffset ).toBe( '' );
-	} );
-
-	it( 'should follow the link once when the link itself is clicked', () => {
-		// Arrange.
-		const card = buildCard( { hasLink: true } );
-		const onLinkClick = listenToLink( card );
-		mount( card );
-
-		// Act.
-		card.querySelector( 'a' ).click();
-
-		// Assert.
-		expect( onLinkClick ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it.each( [
-		{ name: 'a control', html: '<button class="target"></button>' },
-		{ name: 'another card', html: '<div class="e-w-elementor_core_card__root"><p class="target"></p></div>' },
-	] )( 'should leave clicks on $name inside a slot alone', ( { html } ) => {
-		// Arrange.
-		const card = buildCard( { hasLink: true, extra: html } );
-		const onLinkClick = listenToLink( card );
-		mount( card );
-
-		// Act.
-		card.querySelector( '.target' ).click();
-
-		// Assert.
-		expect( onLinkClick ).not.toHaveBeenCalled();
-	} );
-
-	it( 'should only preview the hover effect in the editor', () => {
-		// Arrange.
-		window.elementorFrontend = { isEditMode: () => true };
-		const card = buildCard( { hasLink: true } );
-		const onLinkClick = listenToLink( card );
-		mount( card );
-
-		// Act.
-		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
-		card.click();
-
-		// Assert.
-		expect( getHoveredParts() ).toEqual( [ 'image' ] );
-		expect( onLinkClick ).not.toHaveBeenCalled();
-	} );
-
-	it( 'should lean the card towards the pointer with the tilt option, and lay it flat again', () => {
-		// Arrange.
-		const card = buildCard( { rootClass: TILT_CLASS } );
-		mount( card );
-
-		// Act.
-		movePointer( card, { clientX: 100, clientY: 0 } );
-
-		// Assert.
-		expect( card.style.transform ).toContain( 'rotateX(4.00deg) rotateY(4.00deg)' );
-
-		// Act.
-		card.dispatchEvent( new MouseEvent( 'pointerleave' ) );
-
-		// Assert.
-		expect( card.style.transform ).toBe( '' );
-	} );
-
-	it( 'should not tilt a card without the tilt option', () => {
-		// Arrange.
 		const card = buildCard();
 		mount( card );
 
 		// Act.
-		movePointer( card, { clientX: 100, clientY: 0 } );
+		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
 
 		// Assert.
-		expect( card.style.transform ).toBe( '' );
-	} );
-
-	it( 'should not tilt the card while an interaction moves it', () => {
-		// Arrange.
-		const card = buildCard( { rootClass: TILT_CLASS } );
-		mount( card );
-		card.style.transitionProperty = 'none';
-
-		// Act.
-		movePointer( card, { clientX: 100, clientY: 0 } );
-
-		// Assert.
-		expect( card.style.transform ).toBe( '' );
+		expect( getHoveredParts() ).toEqual( [] );
 	} );
 
 	it( 'should leave no trace after the cleanup', () => {
 		// Arrange.
-		const card = buildCard( { hasLink: true } );
-		const image = card.querySelector( `.${ PART }image` );
+		const card = buildCard();
 		const cleanup = mount( card );
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
 
@@ -254,53 +116,26 @@ describe( 'card handler', () => {
 
 		// Assert.
 		expect( getHoveredParts() ).toEqual( [] );
-		expect( image.style.cssText ).toBe( '' );
-		expect( card.style.cssText ).toBe( '' );
 	} );
 
 	function mount( card ) {
 		return callback( { element: card, signal: abortController.signal } );
 	}
 
-	function movePointer( card, position ) {
-		card.getBoundingClientRect = () => ( { left: 0, top: 0, width: 100, height: 100 } );
-		card.dispatchEvent( new MouseEvent( 'pointermove', position ) );
-	}
-
-	function buildCard( { hasLink = false, extra = '', rootClass = '' } = {} ) {
+	function buildCard( extra = '' ) {
 		document.body.innerHTML = `
-			<div class="${ PART }root ${ rootClass }">
+			<div class="${ PART }root">
 				<div class="${ PART }media"><img class="${ PART }image"></div>
 				<div class="${ PART }body">
-					<h3 class="${ PART }title">${ hasLink ? '<a href="#target">Title</a>' : 'Title' }</h3>
-					<p class="${ PART }text">Text</p>
 					<div class="${ PART }extra">${ extra }</div>
-					<span class="${ PART }button">Button</span>
 				</div>
 			</div>`;
 
-		const card = document.querySelector( CARD_SELECTOR );
-
-		jest.spyOn( window, 'getComputedStyle' ).mockReturnValue( { cursor: 'auto', transform: 'none' } );
-
-		return card;
-	}
-
-	function listenToLink( card ) {
-		const onClick = jest.fn( ( event ) => event.preventDefault() );
-
-		card.querySelector( 'a' ).addEventListener( 'click', onClick );
-
-		return onClick;
-	}
-
-	function getPartNames( predicate ) {
-		return [ ...document.querySelectorAll( `[class*="${ PART }"]` ) ]
-			.filter( predicate )
-			.map( ( { classList } ) => classList[ 0 ].replace( PART, '' ) );
+		return document.querySelector( CARD_SELECTOR );
 	}
 
 	function getHoveredParts() {
-		return getPartNames( ( { classList } ) => classList.contains( ROOT_HOVERED_CLASS ) );
+		return [ ...document.querySelectorAll( `.${ ROOT_HOVERED_CLASS }` ) ]
+			.map( ( { classList } ) => classList[ 0 ].replace( PART, '' ) );
 	}
 } );

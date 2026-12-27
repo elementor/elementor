@@ -301,10 +301,6 @@ class Card_Styles {
 							'z' => Number_Prop_Type::generate( 1 ),
 						] ) )
 					) ),
-				// Follows the pointer, so the handler moves the card. It finds the effect by this option's class on the root.
-				Preset_Option::make( 'tilt' )
-					->label( __( 'Tilt', 'elementor' ) )
-					->style( 'root', self::moving_style() ),
 			] );
 	}
 

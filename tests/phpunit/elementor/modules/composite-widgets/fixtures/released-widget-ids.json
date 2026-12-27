@@ -28,7 +28,7 @@
 			"ratio": [ "landscape", "wide", "square", "portrait", "original" ],
 			"align": [ "start", "center", "end" ],
 			"look": [ "outlined", "plain", "raised" ],
-			"hover": [ "none", "lift", "zoom", "tilt" ]
+			"hover": [ "none", "lift", "zoom" ]
 		},
 		"settings": {}
 	}
