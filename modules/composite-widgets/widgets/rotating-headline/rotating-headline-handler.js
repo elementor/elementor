@@ -1,7 +1,7 @@
 import { registerBySelector } from '@elementor/frontend-handlers';
 
-const HEADLINE_SELECTOR = '[data-e-handler="elementor/rotating-headline"]';
-const PART_CLASS_PREFIX = 'e-w-elementor_rotating-headline__';
+const HEADLINE_SELECTOR = '[data-e-handler="elementor/core/rotating-headline"]';
+const PART_CLASS_PREFIX = 'e-w-elementor_core_rotating-headline__';
 const LONGEST_WORD_CLASS = `${ PART_CLASS_PREFIX }words--space--longest`;
 const CURRENT_CLASS = 'e--current';
 const EDITABLE_CLASS = 'elementor-element-editable';

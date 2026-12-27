@@ -3,8 +3,8 @@ jest.mock( '@elementor/frontend-handlers', () => ( {
 } ), { virtual: true } );
 
 const HANDLER_ID = 'e-rotating-headline-handler';
-const HEADLINE_SELECTOR = '[data-e-handler="elementor/rotating-headline"]';
-const PART = 'e-w-elementor_rotating-headline__';
+const HEADLINE_SELECTOR = '[data-e-handler="elementor/core/rotating-headline"]';
+const PART = 'e-w-elementor_core_rotating-headline__';
 const CURRENT_CLASS = 'e--current';
 const EDITABLE_CLASS = 'elementor-element-editable';
 const LABEL_SELECTOR = '[data-e-rotating-headline-layer="label"]';
@@ -396,7 +396,7 @@ describe( 'rotating headline handler', () => {
 		const wrap = ( html ) => ( isTextWrapped ? `<div class="elementor-element">${ html }</div>` : html );
 
 		document.body.innerHTML = `
-			<div class="${ PART }root" data-e-handler="elementor/rotating-headline">
+			<div class="${ PART }root" data-e-handler="elementor/core/rotating-headline">
 				${ wrap( `<span class="${ PART }before">${ before }</span>` ) }
 				<div class="${ wordsClass }">
 					${ words.map( ( word ) => `<div class="elementor-element"><span class="${ PART }word">${ word }</span></div>` ).join( '' ) }

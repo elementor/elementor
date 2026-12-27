@@ -3,9 +3,10 @@ import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import { wpCli } from '../../../../assets/wp-cli';
+import { buildCompositeWidgetClassPrefix, buildCompositeWidgetId } from './composite-widget-id';
 
-const WIDGET_ID = 'elementor/rotating-headline';
-const CLASS_PREFIX = 'e-w-elementor_rotating-headline';
+const WIDGET_ID = buildCompositeWidgetId( 'rotating-headline' );
+const CLASS_PREFIX = buildCompositeWidgetClassPrefix( WIDGET_ID );
 const ROOT_TYPE = 'e-flexbox';
 const CURRENT_CLASS = 'e--current';
 // The default time per word is 2.5 s and the change takes 0.5 s.

@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The handler runs the change and reads it to screen readers as one heading with every word.
  */
 class Rotating_Headline implements Has_Frontend_Handlers {
-	const ID = 'elementor/rotating-headline';
+	const ID = 'elementor/core/rotating-headline';
 	const KEYWORDS = [ 'rotating', 'changing', 'typing', 'animated', 'headline', 'heading', 'hero', 'tagline', 'words', 'text' ];
 	const SCRIPT_HANDLE = 'elementor-rotating-headline-handler';
 

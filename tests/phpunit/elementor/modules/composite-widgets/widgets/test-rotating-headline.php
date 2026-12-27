@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Rotating_Headline extends Elementor_Test_Base {
-	const CLASS_PREFIX = 'e-w-elementor_rotating-headline';
+	const CLASS_PREFIX = 'e-w-elementor_core_rotating-headline';
 
 	public function test_registry__registers_the_headline_with_its_sections_presets_and_quick_edits() {
 		// Act.
