@@ -74,14 +74,15 @@ export class WebMCPAdapter implements IMcpRegistrationAdapter {
 				}
 
 				// Partial search fallback
-				const matches = entries.map( ( e ) => e.pattern ).filter( ( pattern ) => pattern.includes( query ) );
+				const patterns = [ ...new Set( entries.map( ( e ) => e.pattern ) ) ];
+				const matches = patterns.filter( ( pattern ) => pattern.includes( query ) );
 				if ( matches.length > 0 ) {
 					return `Found ${ matches.length } matching resource pattern(s):\n${ matches.join(
 						'\n'
 					) }\n\nProvide a full URI to retrieve the resource content.`;
 				}
 
-				const available = entries.map( ( e ) => e.pattern ).join( '\n' );
+				const available = patterns.join( '\n' );
 				throw new Error( `No resource matched '${ query }'.\n\nAvailable patterns:\n${ available }` );
 			},
 		} );
