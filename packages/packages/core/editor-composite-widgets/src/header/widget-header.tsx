@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { StructureLockToggle } from '@elementor/editor-canvas';
 import { getContainer, selectElement, useSelectedElementSettings } from '@elementor/editor-elements';
 import { PanelHeaderTitle } from '@elementor/editor-panels';
 import { isEditorExperienceEnabled } from '@elementor/editor-sidebar';
@@ -91,6 +92,7 @@ export function WidgetHeader() {
 					as={ PanelHeaderTitle }
 					sx={ animate( transition, 'title' ) }
 				/>
+				<HeaderLockToggle rootId={ root.id } />
 			</Stack>
 		);
 	}
@@ -138,6 +140,15 @@ export function WidgetHeader() {
 					sx={ { maxWidth: '100%', ...animate( transition, 'partName' ) } }
 				/>
 			</Stack>
+			<HeaderLockToggle rootId={ root.id } />
+		</Stack>
+	);
+}
+
+function HeaderLockToggle( { rootId }: { rootId: string } ) {
+	return (
+		<Stack sx={ { marginInlineStart: 'auto', flexShrink: 0 } }>
+			<StructureLockToggle elementId={ rootId } source="header" />
 		</Stack>
 	);
 }
