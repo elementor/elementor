@@ -42,23 +42,41 @@ const getEmptyValueForControlType = ( type?: string ): unknown => {
 	}
 };
 
+const generateRepeaterItemId = (): string => {
+	return Math.random().toString( 36 ).slice( 2, 9 );
+};
+
 const normalizeSliderValue = (
 	key: string,
 	rawValue: unknown,
 	control: V3ControlDefinition,
 	warnings: string[]
 ): unknown | undefined => {
+	const defaultSlider = control.default as { unit?: string } | undefined;
+	const fallbackUnit = defaultSlider?.unit ?? control.size_units?.[ 0 ] ?? DEFAULT_UNIT;
+
 	if ( rawValue && 'object' === typeof rawValue && 'size' in ( rawValue as object ) ) {
 		const obj = rawValue as { size?: unknown; unit?: string };
-		const defaultSlider = control.default as { unit?: string } | undefined;
-		const unit = obj.unit ?? defaultSlider?.unit ?? control.size_units?.[ 0 ] ?? DEFAULT_UNIT;
-		return { size: obj.size, unit };
+		const unit = obj.unit ?? fallbackUnit;
+		if ( '' === obj.size ) {
+			return { size: '', unit };
+		}
+		if ( 'number' === typeof obj.size && Number.isFinite( obj.size ) ) {
+			return { size: obj.size, unit };
+		}
+		if ( 'string' === typeof obj.size ) {
+			const parsed = parseCssSize( obj.size, unit );
+			if ( parsed ) {
+				return { size: parsed.size, unit: obj.unit ?? parsed.unit };
+			}
+		}
+		warnings.push( `Skipped invalid slider value for "${ key }".` );
+		return undefined;
 	}
 	if ( 'number' === typeof rawValue && Number.isFinite( rawValue ) ) {
-		const defaultSlider = control.default as { unit?: string } | undefined;
 		return {
 			size: rawValue,
-			unit: defaultSlider?.unit ?? control.size_units?.[ 0 ] ?? DEFAULT_UNIT,
+			unit: fallbackUnit,
 		};
 	}
 	if ( 'string' === typeof rawValue ) {
@@ -132,6 +150,9 @@ const normalizeRepeaterItem = (
 
 	for ( const [ itemKey, itemValue ] of Object.entries( item ) ) {
 		if ( ! knownKeys.has( itemKey ) ) {
+			if ( '_id' !== itemKey ) {
+				warnings.push( `Passed through unknown repeater item key "${ itemKey }" at index ${ index }.` );
+			}
 			normalized[ itemKey ] = itemValue;
 			continue;
 		}
@@ -153,7 +174,7 @@ const normalizeRepeaterItem = (
 	}
 
 	if ( ! normalized._id ) {
-		normalized._id = `mcp-${ index }`;
+		normalized._id = generateRepeaterItemId();
 	}
 	return normalized;
 };
@@ -195,11 +216,11 @@ export const normalizeV3Props = (
 			case 'font':
 			case 'animation':
 			case 'hover_animation':
-			case 'exit_animation':
-			case 'choose': {
+			case 'exit_animation': {
 				normalized = String( rawValue );
 				break;
 			}
+			case 'choose':
 			case 'select': {
 				const strVal = String( rawValue );
 				normalized = strVal;
@@ -228,7 +249,9 @@ export const normalizeV3Props = (
 				break;
 			}
 			case 'number': {
-				const num = Number( rawValue );
+				const isInvalidNumberInput =
+					'boolean' === typeof rawValue || ( 'string' === typeof rawValue && '' === rawValue.trim() );
+				const num = isInvalidNumberInput ? Number.NaN : Number( rawValue );
 				if ( Number.isFinite( num ) ) {
 					normalized = num;
 				} else {
@@ -294,9 +317,17 @@ export const normalizeV3Props = (
 					warnings.push( `Skipped invalid repeater value for "${ key }".` );
 					break;
 				}
-				normalized = rawValue.map( ( item, index ) =>
-					normalizeRepeaterItem( item as Record< string, unknown >, control.fields, warnings, index )
-				);
+				const validItems: Record< string, unknown >[] = [];
+				rawValue.forEach( ( item, index ) => {
+					if ( ! item || 'object' !== typeof item || Array.isArray( item ) ) {
+						warnings.push( `Skipped invalid repeater item at index ${ index } for "${ key }".` );
+						return;
+					}
+					validItems.push(
+						normalizeRepeaterItem( item as Record< string, unknown >, control.fields, warnings, index )
+					);
+				} );
+				normalized = validItems;
 				break;
 			}
 			default:

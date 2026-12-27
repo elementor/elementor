@@ -207,13 +207,14 @@ export const buildTypographyPatch = (
 			continue;
 		}
 		const raw = style[ cssKey ];
-		claimedKeys.push( cssKey );
 		if ( null === raw ) {
+			claimedKeys.push( cssKey );
 			settings[ controlKey ] = '';
 			continue;
 		}
-		hasTypographyValue = true;
 		if ( 'font_weight' === suffix ) {
+			claimedKeys.push( cssKey );
+			hasTypographyValue = true;
 			const mapped = FONT_WEIGHT_MAP[ raw.toLowerCase() ] ?? raw;
 			settings[ controlKey ] = mapped;
 			continue;
@@ -225,17 +226,20 @@ export const buildTypographyPatch = (
 			'word_spacing' === suffix
 		) {
 			const parsed = parseCssSize( raw, 'line_height' === suffix ? 'em' : DEFAULT_UNIT );
-			if ( parsed ) {
-				if ( 'line_height' === suffix && ! raw.match( /[a-z%]+$/i ) ) {
-					settings[ controlKey ] = { size: parsed.size, unit: 'em' };
-				} else {
-					settings[ controlKey ] = { size: parsed.size, unit: parsed.unit || DEFAULT_UNIT };
-				}
+			if ( ! parsed ) {
+				continue;
+			}
+			claimedKeys.push( cssKey );
+			hasTypographyValue = true;
+			if ( 'line_height' === suffix && ! raw.match( /[a-z%]+$/i ) ) {
+				settings[ controlKey ] = { size: parsed.size, unit: 'em' };
 			} else {
-				settings[ controlKey ] = raw;
+				settings[ controlKey ] = { size: parsed.size, unit: parsed.unit || DEFAULT_UNIT };
 			}
 			continue;
 		}
+		claimedKeys.push( cssKey );
+		hasTypographyValue = true;
 		settings[ controlKey ] = raw;
 	}
 
@@ -283,17 +287,19 @@ export const applyDimensionsSideOverrides = (
 		base = { ...EMPTY_DIMENSIONS };
 	}
 
+	let shorthandClaimed = false;
 	if ( hasShorthand && null !== style[ shorthandKey ] ) {
 		const shorthandValue = style[ shorthandKey ];
 		const parsed = 'string' === typeof shorthandValue ? parseCssDimensions( shorthandValue ) : null;
-		claimedKeys.push( shorthandKey );
 		if ( parsed ) {
+			claimedKeys.push( shorthandKey );
+			shorthandClaimed = true;
 			base = { ...parsed };
 		}
 	}
 
 	if ( ! hasSides ) {
-		return { value: base, claimedKeys };
+		return claimedKeys.length > 0 ? { value: base, claimedKeys } : { claimedKeys: [] };
 	}
 
 	const sideMap: [ string, string ][] = [
@@ -302,22 +308,47 @@ export const applyDimensionsSideOverrides = (
 		[ bottomKey, 'bottom' ],
 		[ leftKey, 'left' ],
 	];
+	const parsedSides: { cssKey: string; side: string; size: string; unit: string }[] = [];
+	const explicitUnits = new Set< string >();
+
+	if ( shorthandClaimed && base.unit ) {
+		explicitUnits.add( String( base.unit ) );
+	}
+
 	for ( const [ cssKey, side ] of sideMap ) {
 		if ( ! ( cssKey in style ) ) {
 			continue;
 		}
-		claimedKeys.push( cssKey );
 		const raw = style[ cssKey ];
 		if ( null === raw ) {
-			base[ side ] = '';
+			parsedSides.push( { cssKey, side, size: '', unit: '' } );
 			continue;
 		}
-		const parsed = parseCssSize( raw );
-		base[ side ] = parsed ? String( parsed.size ) : raw;
-		if ( parsed?.unit ) {
-			base.unit = parsed.unit;
+		const parsed = 'string' === typeof raw ? parseCssSize( raw, '' ) : null;
+		if ( ! parsed ) {
+			continue;
+		}
+		parsedSides.push( { cssKey, side, size: String( parsed.size ), unit: parsed.unit } );
+		if ( parsed.unit ) {
+			explicitUnits.add( parsed.unit );
 		}
 	}
+
+	if ( explicitUnits.size <= 1 ) {
+		for ( const sideEntry of parsedSides ) {
+			claimedKeys.push( sideEntry.cssKey );
+			base[ sideEntry.side ] = sideEntry.size;
+		}
+		const resolvedUnit = [ ...explicitUnits ][ 0 ];
+		if ( resolvedUnit ) {
+			base.unit = resolvedUnit;
+		}
+	}
+
+	if ( 0 === claimedKeys.length ) {
+		return { claimedKeys: [] };
+	}
+
 	const top = String( base.top ?? '' );
 	const right = String( base.right ?? '' );
 	const bottom = String( base.bottom ?? '' );

@@ -105,8 +105,58 @@ describe( 'normalizeV3Props', () => {
 		expect( settings.link ).toMatchObject( { url: 'https://example.com', is_external: false } );
 		expect( settings.image ).toEqual( { id: 5, url: 'https://img.test/a.png' } );
 		expect( settings.icon ).toEqual( { value: 'fa fa-star', library: 'fa-solid' } );
-		expect( settings.items ).toEqual( [ { label: 'A', _id: 'mcp-0' } ] );
+		expect( settings.items ).toEqual( [ { label: 'A', _id: expect.stringMatching( /^[a-z0-9]{7}$/ ) } ] );
 		expect( warnings ).toEqual( [] );
+	} );
+
+	it( 'rejects blank strings and booleans for number controls', () => {
+		// Arrange & Act
+		const blankResult = normalizeV3Props( { count: '   ' }, baseControls );
+		const emptyResult = normalizeV3Props( { count: '' }, baseControls );
+		const boolResult = normalizeV3Props( { count: true }, baseControls );
+
+		// Assert
+		expect( blankResult.settings.count ).toBeUndefined();
+		expect( blankResult.warnings ).toHaveLength( 1 );
+		expect( emptyResult.settings.count ).toBeUndefined();
+		expect( emptyResult.warnings ).toHaveLength( 1 );
+		expect( boolResult.settings.count ).toBeUndefined();
+		expect( boolResult.warnings ).toHaveLength( 1 );
+	} );
+
+	it( 'skips non-object repeater items with a warning and warns on unknown item keys', () => {
+		// Arrange & Act
+		const { settings, warnings } = normalizeV3Props(
+			{
+				items: [ null, 'bad', { label: 'Valid', extra_key: 'foo', _id: 'keep-id' } ],
+			},
+			baseControls
+		);
+
+		// Assert
+		expect( settings.items ).toEqual( [ { label: 'Valid', extra_key: 'foo', _id: 'keep-id' } ] );
+		expect( warnings.some( ( w ) => w.includes( 'index 0' ) ) ).toBe( true );
+		expect( warnings.some( ( w ) => w.includes( 'index 1' ) ) ).toBe( true );
+		expect( warnings.some( ( w ) => w.includes( 'extra_key' ) ) ).toBe( true );
+	} );
+
+	it( 'validates slider object size and choose options', () => {
+		// Arrange
+		const controls: V3ControlsMap = {
+			...baseControls,
+			choose_align: { type: 'choose', options: { start: 'Start', end: 'End' } },
+		};
+
+		// Act
+		const validObj = normalizeV3Props( { size: { size: '16px' } }, controls );
+		const invalidObj = normalizeV3Props( { size: { size: 'auto' }, choose_align: 'invalid' }, controls );
+
+		// Assert
+		expect( validObj.settings.size ).toEqual( { size: 16, unit: 'px' } );
+		expect( validObj.warnings ).toEqual( [] );
+		expect( invalidObj.settings.size ).toBeUndefined();
+		expect( invalidObj.warnings.some( ( w ) => w.includes( 'size' ) ) ).toBe( true );
+		expect( invalidObj.warnings.some( ( w ) => w.includes( 'invalid' ) ) ).toBe( true );
 	} );
 
 	it( 'handles responsive keys, null resets, skips, and pass-through warnings', () => {
