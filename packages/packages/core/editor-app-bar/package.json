@@ -48,6 +48,7 @@
     "@elementor/http-client": "4.5.0",
     "@elementor/editor": "4.5.0",
     "@elementor/editor-documents": "4.5.0",
+    "@elementor/editor-elements-panel": "4.5.0",
     "@elementor/editor-mcp": "4.5.0",
     "@elementor/editor-responsive": "4.5.0",
     "@elementor/editor-sidebar": "4.5.0",
