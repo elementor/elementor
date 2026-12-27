@@ -413,6 +413,18 @@
     max-width: 420px;
     margin: 0 auto;
   }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
 </style>
 </head>
 <body>
@@ -715,49 +727,69 @@
       return normalizeStatus(c.status) === 'pass';
     }).length;
 
-    var filteredChecks = visibleChecks.filter(function (c) {
-      var st = normalizeStatus(c.status);
-      if (state.filter === 'fix') return st === 'fail' || st === 'partial';
-      if (state.filter === 'pass') return st === 'pass';
-      return true;
-    });
-
-    var tabs = el('div', { className: 'filter-tabs', role: 'tablist' }, [
-      el('button', {
-        type: 'button',
-        className: 'filter-tab' + (state.filter === 'all' ? ' active' : ''),
-        text: 'All (' + visibleChecks.length + ')',
-        onClick: function () { state.filter = 'all'; render(); }
-      }),
-      el('button', {
-        type: 'button',
-        className: 'filter-tab' + (state.filter === 'fix' ? ' active' : ''),
-        text: 'Needs fix (' + failingCount + ')',
-        onClick: function () { state.filter = 'fix'; render(); }
-      }),
-      el('button', {
-        type: 'button',
-        className: 'filter-tab' + (state.filter === 'pass' ? ' active' : ''),
-        text: 'Passing (' + passingCount + ')',
-        onClick: function () { state.filter = 'pass'; render(); }
-      })
-    ]);
-
-    var checksGrid = el('div', { className: 'checks-grid' }, filteredChecks.map(function (check) {
+    function buildCheckPill(check) {
       var st = normalizeStatus(check.status);
       var icon = st === 'pass' ? '✓' : (st === 'partial' ? '!' : (st === 'fail' ? '✕' : '•'));
+      var statusLabel = st === 'pass' ? 'Passed' : (st === 'partial' ? 'Needs fix' : (st === 'fail' ? 'Failed' : 'Info'));
       var tierText = typeof check.tier === 'string' && check.tier ? check.tier : '';
       var detail = (st !== 'pass' && (check.fixDetails || check.message)) ? (check.fixDetails || check.message) : '';
 
       return el('div', { className: 'check-pill ' + st }, [
         el('div', { className: 'check-top' }, [
-          el('span', { className: 'check-icon', text: icon }),
+          el('span', { className: 'check-icon', 'aria-hidden': 'true', text: icon }),
+          el('span', { className: 'sr-only', text: statusLabel }),
           el('span', { className: 'check-label', text: check.label || check.id || 'Check' }),
           tierText ? el('span', { className: 'check-tier', text: tierText }) : null
         ]),
         detail ? el('div', { className: 'check-detail', text: detail }) : null
       ]);
+    }
+
+    var checksGrid = el('div', { className: 'checks-grid' });
+    var filterButtons = [];
+
+    function updateFilteredChecks() {
+      var filteredChecks = visibleChecks.filter(function (c) {
+        var st = normalizeStatus(c.status);
+        if (state.filter === 'fix') return st === 'fail' || st === 'partial';
+        if (state.filter === 'pass') return st === 'pass';
+        return true;
+      });
+      checksGrid.innerHTML = '';
+      filteredChecks.forEach(function (check) {
+        checksGrid.appendChild(buildCheckPill(check));
+      });
+      filterButtons.forEach(function (item) {
+        var active = state.filter === item.key;
+        item.button.className = 'filter-tab' + (active ? ' active' : '');
+        item.button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    var filterDefs = [
+      { key: 'all', label: 'All (' + visibleChecks.length + ')' },
+      { key: 'fix', label: 'Needs fix (' + failingCount + ')' },
+      { key: 'pass', label: 'Passing (' + passingCount + ')' }
+    ];
+
+    var tabs = el('div', { className: 'filter-tabs' }, filterDefs.map(function (def) {
+      var active = state.filter === def.key;
+      var btn = el('button', {
+        type: 'button',
+        className: 'filter-tab' + (active ? ' active' : ''),
+        'aria-pressed': active ? 'true' : 'false',
+        text: def.label,
+        onClick: function () {
+          state.filter = def.key;
+          updateFilteredChecks();
+          notifySize();
+        }
+      });
+      filterButtons.push({ key: def.key, button: btn });
+      return btn;
     }));
+
+    updateFilteredChecks();
 
     card.appendChild(el('div', { className: 'section' }, [
       el('div', { className: 'section-header' }, [
@@ -823,6 +855,7 @@
   var initRequestId = 'e-init-1';
 
   window.addEventListener('message', function (event) {
+    if (event.source !== window.parent) return;
     var msg = event.data;
     if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0') return;
 
