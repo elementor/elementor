@@ -83,16 +83,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			var activeType = elementor.templates.getFilter('type');
 			#>
 			<div id="elementor-template-library-filter-toolbar-remote" class="elementor-template-library-filter-toolbar">
-				<# if ( 'page' === activeType ) { #>
-					<div id="elementor-template-library-order">
-						<input type="radio" id="elementor-template-library-order-new" class="elementor-template-library-order-input" name="elementor-template-library-order" value="date">
-						<label for="elementor-template-library-order-new" class="elementor-template-library-order-label"><?php echo esc_html__( 'New', 'elementor' ); ?></label>
-						<input type="radio" id="elementor-template-library-order-trend" class="elementor-template-library-order-input" name="elementor-template-library-order" value="trendIndex">
-						<label for="elementor-template-library-order-trend" class="elementor-template-library-order-label"><?php echo esc_html__( 'Trend', 'elementor' ); ?></label>
-						<input type="radio" id="elementor-template-library-order-popular" class="elementor-template-library-order-input" name="elementor-template-library-order" value="popularityIndex">
-						<label for="elementor-template-library-order-popular" class="elementor-template-library-order-label"><?php echo esc_html__( 'Popular', 'elementor' ); ?></label>
-					</div>
-				<# } else if ( 'lb' !== activeType ) {
+				<# if ( 'page' !== activeType && 'lb' !== activeType ) {
 					var config = elementor.templates.getConfig( activeType );
 					if ( config.categories ) { #>
 						<div id="elementor-template-library-filter">
