@@ -118,6 +118,7 @@ class Test_Untrusted_Code_Effects extends Elementor_Test_Base {
 			$this->item( 'code', 'load', [ 'fires_event' => [ '$$type' => 'string', 'value' => 'hero-ready' ] ] ),
 			$this->item( 'fade', 'event', [ 'event' => [ '$$type' => 'string', 'value' => 'hero-ready' ] ] ),
 			$this->item( 'slide', 'load', [ 'fires_event' => [ '$$type' => 'string', 'value' => 'spoofed' ] ] ),
+			$this->item( 'fade', 'load', [ 'code_effect' => [ '$$type' => 'code-effect', 'value' => [] ] ] ),
 			$preset_item,
 		];
 
