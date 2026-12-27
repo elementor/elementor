@@ -5,6 +5,7 @@ use Elementor\Controls_Manager;
 use Elementor\Core\Base\Module as BaseModule;
 use Elementor\Core\Common\Modules\Connect\Module as ConnectModule;
 use Elementor\Core\Experiments\Manager as Experiments_Manager;
+use Elementor\Core\Utils\Hints;
 use Elementor\Element_Base;
 use Elementor\Modules\Ai\Connect\Ai;
 use Elementor\Plugin;
@@ -54,7 +55,7 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
-		if ( $this->is_core_angie_available() ) {
+		if ( version_compare( ELEMENTOR_VERSION, Angie_Plugin_Compatibility::MIN_CORE_VERSION, '>=' ) ) {
 			( new Angie_Plugin_Compatibility() )->register();
 		}
 
@@ -138,7 +139,7 @@ class Module extends BaseModule {
 			return false;
 		}
 
-		return true;
+		return ! Hints::is_plugin_active( 'angie' );
 	}
 
 	public function is_ai_enabled() {
@@ -147,14 +148,6 @@ class Module extends BaseModule {
 		}
 
 		return Preferences::is_ai_enabled( get_current_user_id() );
-	}
-
-	public function is_core_angie_available(): bool {
-		return defined( 'ELEMENTOR_VERSION' )
-			&& version_compare( ELEMENTOR_VERSION, Angie_Plugin_Compatibility::MIN_CORE_VERSION, '>=' )
-			&& $this->is_ai_enabled()
-			&& ! self::is_ai_blocked_by_site()
-			&& ! self::is_current_user_ai_disabled();
 	}
 
 	public static function get_ai_in_panels_experimental_data(): array {
@@ -175,6 +168,10 @@ class Module extends BaseModule {
 	public static function is_ai_assistant_enabled(): bool {
 		if ( ! self::is_ai_in_panels_active() || self::is_current_user_ai_disabled() || self::is_ai_blocked_by_site() ) {
 			return false;
+		}
+
+		if ( Hints::is_plugin_active( 'angie' ) ) {
+			return true;
 		}
 
 		return self::has_site_consent() && self::has_valid_user_ai_consent();
@@ -259,13 +256,14 @@ class Module extends BaseModule {
 		$angie_connect_config = $this->get_angie_connect_config( 'editor' );
 
 		Utils::print_js_config( 'elementor-v2-editor-angie', 'elementorEditorAngie', [
-			// Intentionally coupled to Show AI (ED-26336): entry points and the abilities reader follow elementor_enable_ai.
+			'isAngiePluginActive' => Hints::is_plugin_active( 'angie' ),
 			'showEntryPoints' => $this->is_ai_enabled() && ! self::is_ai_blocked_by_site() && ! self::is_current_user_ai_disabled(),
 			'isExperimentActive' => true,
 			'hasConsent' => self::has_site_consent() && self::has_valid_user_ai_consent(),
 			'hasSiteConsent' => self::has_site_consent(),
 			'isUserDisabled' => self::is_current_user_ai_disabled(),
 			'isBlockedBySite' => self::is_ai_blocked_by_site(),
+			'isPluginInstalled' => Hints::is_plugin_installed( 'angie' ),
 			'canSaveSiteConsent' => current_user_can( 'manage_options' ),
 			'isDebug' => Utils::is_elementor_debug(),
 			'isConnected' => $angie_connect_config['isConnected'],

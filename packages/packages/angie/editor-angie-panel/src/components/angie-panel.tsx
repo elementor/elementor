@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AngieConnectPanel, AngieConsentPanel } from '@elementor/ai-consent';
 import {
 	bootAngieSdk,
+	canUseAngiePluginSidebar,
 	clearPendingConsentRequest,
 	consumePendingConsentRequest,
 	EDITOR_ANGIE_CONTAINER_ID,
@@ -74,6 +75,12 @@ export default function AngiePanel() {
 
 	useEffect( () => {
 		if ( ! isOpen || isSetupStep( step ) ) {
+			return;
+		}
+
+		if ( canUseAngiePluginSidebar() ) {
+			skipSharedStateWrite.current = true;
+			closeFloatingPanel( ANGIE_PANEL_ID );
 			return;
 		}
 

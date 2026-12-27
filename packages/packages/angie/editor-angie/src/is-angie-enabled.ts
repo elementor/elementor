@@ -1,5 +1,7 @@
 import type { AngieState } from '@elementor/editor-mcp';
 
+import { isAngiePluginActive } from './is-angie-plugin-active';
+
 export type { AngieState };
 
 const getEditorAngieConfig = () => window.elementorEditorAngie ?? {};
@@ -15,6 +17,10 @@ export const getAngieState = (): AngieState => {
 		return 'hidden';
 	}
 
+	if ( isAngiePluginActive() ) {
+		return 'plugin';
+	}
+
 	if ( config.hasConsent ) {
 		return 'sdk';
 	}
@@ -23,5 +29,7 @@ export const getAngieState = (): AngieState => {
 };
 
 export const isAngieEnabled = (): boolean => {
-	return getAngieState() === 'sdk';
+	const state = getAngieState();
+
+	return state === 'plugin' || state === 'sdk';
 };

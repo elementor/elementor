@@ -6,6 +6,7 @@ import AngiePanel from '../components/angie-panel';
 
 const mockBootAngieSdk = jest.fn();
 const mockUseFloatingPanelStatus = jest.fn();
+const mockCanUseAngiePluginSidebar = jest.fn();
 const mockCloseFloatingPanel = jest.fn();
 const mockGetAngieState = jest.fn();
 const mockConsumePendingConsentRequest = jest.fn();
@@ -16,6 +17,7 @@ const mockSaveAngieConsent = jest.fn();
 
 jest.mock( '@elementor/editor-angie', () => ( {
 	bootAngieSdk: ( ...args: unknown[] ) => mockBootAngieSdk( ...args ),
+	canUseAngiePluginSidebar: () => mockCanUseAngiePluginSidebar(),
 	clearPendingConsentRequest: () => mockClearPendingConsentRequest(),
 	consumePendingConsentRequest: () => mockConsumePendingConsentRequest(),
 	EDITOR_ANGIE_CONTAINER_ID: 'elementor-editor-angie',
@@ -81,9 +83,20 @@ describe( 'AngiePanel lazy boot', () => {
 		localStorage.clear();
 		mockBootAngieSdk.mockResolvedValue( {} );
 		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: false } );
+		mockCanUseAngiePluginSidebar.mockReturnValue( false );
 		mockGetAngieState.mockReturnValue( 'sdk' );
 		mockConsumePendingConsentRequest.mockReturnValue( null );
 		mockOpenAngie.mockResolvedValue( undefined );
+	} );
+
+	it( 'does not boot the SDK when the Angie plugin sidebar is on the page', () => {
+		mockCanUseAngiePluginSidebar.mockReturnValue( true );
+		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+
+		renderWithTheme( <AngiePanel /> );
+
+		expect( mockBootAngieSdk ).not.toHaveBeenCalled();
+		expect( mockCloseFloatingPanel ).toHaveBeenCalledWith( 'angie-panel' );
 	} );
 
 	it( 'does not boot the SDK when the panel stays closed', () => {
@@ -159,6 +172,7 @@ describe( 'AngiePanel consent', () => {
 		mockOpenAngie.mockResolvedValue( undefined );
 		mockSaveAngieConsent.mockResolvedValue( undefined );
 		mockUseFloatingPanelStatus.mockReturnValue( { isOpen: true } );
+		mockCanUseAngiePluginSidebar.mockReturnValue( false );
 		mockGetAngieState.mockReturnValue( 'promo' );
 		mockConsumePendingConsentRequest.mockReturnValue( null );
 		delete ( window as Window & { elementorEditorAngie?: unknown } ).elementorEditorAngie;
@@ -341,6 +355,7 @@ describe( 'AngiePanel setup-step close', () => {
 		mockBootAngieSdk.mockResolvedValue( {} );
 		mockOpenAngie.mockResolvedValue( undefined );
 		mockSaveAngieConsent.mockResolvedValue( undefined );
+		mockCanUseAngiePluginSidebar.mockReturnValue( false );
 		mockConsumePendingConsentRequest.mockReturnValue( null );
 	} );
 

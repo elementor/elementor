@@ -231,19 +231,12 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 		$this->assertNull( $result );
 	}
 
-	public function test_is_core_angie_available__returns_false_when_blocked_by_site() {
-		// Arrange
-		$this->act_as_admin();
-		update_option( Module::AI_ASSISTANT_SITE_OPTION, Module::AI_ASSISTANT_DISABLED );
-		$module = new Module();
-
-		// Act & Assert
-		$this->assertFalse( $module->is_core_angie_available() );
-	}
-
 	public function test_render_deactivated_notice__renders_once_for_admin_and_clears_transient() {
 		// Arrange
 		$this->act_as_admin();
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
 		$compatibility = new Angie_Plugin_Compatibility();
 		update_option( 'active_plugins', [ Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE ] );
 		$compatibility->deactivate_angie_if_active();

@@ -12,6 +12,7 @@ use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
 use Elementor\Core\Kits\Documents\Kit;
 use Elementor\Core\Utils\Assets_Translation_Loader;
 use Elementor\Core\Utils\Exceptions;
+use Elementor\Core\Utils\Hints;
 use Elementor\Modules\Agents\AdminMenuItems\Editor_One_Agent_Access_Menu;
 use Elementor\Modules\Agents\AdminMenuItems\Editor_One_Agents_Ready_Menu;
 use Elementor\Modules\Agents\AdminNotices\Agent_Ready_Notice;
@@ -444,7 +445,8 @@ class Module extends BaseModule {
 		}
 
 		return is_admin()
-			&& current_user_can( 'edit_posts' );
+			&& current_user_can( 'edit_posts' )
+			&& ! Hints::is_plugin_active( 'angie' );
 	}
 
 	public function enqueue_dashboard_tracking( string $hook_suffix ): void {
