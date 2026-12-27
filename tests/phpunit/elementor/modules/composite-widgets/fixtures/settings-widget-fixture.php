@@ -15,11 +15,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/composite-widget-id.php';
+
 /**
  * A Core widget with settings and a frontend handler, for tests only: Core ships no widget with settings yet.
  */
 class Settings_Widget_Fixture implements Has_Frontend_Handlers {
-	const ID = 'test/timer';
+	const ID = Composite_Widget_Id::TEST_PREFIX . 'timer';
 	const DEFAULT_DURATION = 2;
 	const SCRIPT_HANDLE = 'elementor-test-timer-handler';
 

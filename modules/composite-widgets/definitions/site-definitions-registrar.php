@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Handed to the site provider (Elementor Pro) on `elementor/composite-widgets/register-site`.
- * Definitions registered here are marked `source: site` and must use the `site/` id namespace.
+ * Definitions registered here are marked `source: site` and must use the `elementor/site` id group.
  */
 class Site_Definitions_Registrar {
 	/** @var callable( array, bool, bool ): bool */
