@@ -137,4 +137,16 @@ class Utils {
 
 		return $space_between_widgets;
 	}
+
+	public static function can_activate_theme( string $theme_slug ): bool {
+		if ( ! current_user_can( 'switch_themes' ) ) {
+			return false;
+		}
+
+		if ( ! is_multisite() || current_user_can( 'manage_network_themes' ) ) {
+			return true;
+		}
+
+		return wp_get_theme( $theme_slug )->is_allowed();
+	}
 }

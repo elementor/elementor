@@ -26,7 +26,7 @@ describe( 'AngieIntroPopover', () => {
 		);
 
 		// Assert
-		expect( screen.getByText( 'Meet Angie' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Meet AI' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'New' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Build components using simple instructions.' ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Start building' } ) ).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe( 'AngieIntroPopover', () => {
 		);
 
 		// Assert
-		expect( screen.queryByText( 'Meet Angie' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Meet AI' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'should call onConfirm when clicking confirm button', () => {

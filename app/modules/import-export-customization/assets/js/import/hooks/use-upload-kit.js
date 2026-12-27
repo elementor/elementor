@@ -22,13 +22,14 @@ export function useUploadKit() {
 			}
 
 			if ( data.kitUploadParams ) {
-				const { id, source, fileUrl } = data.kitUploadParams;
+				const { id, source, fileUrl, nonce } = data.kitUploadParams;
 
 				uploadData = JSON.stringify( {
 					referrer: source,
 					source,
 					kit_id: id,
 					file_url: fileUrl,
+					e_kit_library_nonce: nonce,
 				} );
 			}
 

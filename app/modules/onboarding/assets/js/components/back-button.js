@@ -6,6 +6,7 @@ import { useNavigate } from '@reach/router';
 import Button from './button';
 import { getPrevStep, STEP_CHOOSE_PATH } from '../utils/flow';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function BackButton( { pageId, disabled = false } ) {
 	const { state } = useContext( OnboardingContext );
@@ -34,6 +35,14 @@ export default function BackButton( { pageId, disabled = false } ) {
 		}
 
 		OnboardingEventTracking.trackBackClicked( currentStep, prevStep );
+
+		Ga4Tracker.trackClick( currentStep, {
+			type: 'ui',
+			element_name: 'back',
+			outcome: Ga4Tracker.backOutcome( currentStep, state ),
+			english_text: 'Back',
+			includeFlowVariant: true,
+		} );
 
 		navigate( 'onboarding/' + prevStep );
 	};

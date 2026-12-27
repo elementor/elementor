@@ -2,7 +2,6 @@
 
 namespace Elementor\Modules\CompositeWidgets\Mcp;
 
-use Elementor\Modules\CompositeWidgets\Site\Site_Widgets_Access_Controller;
 use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 
@@ -23,7 +22,6 @@ class Site_Widgets_Pro_Features_Discovery {
 			self::UPGRADE_URL,
 			[
 				'action' => $action,
-				'access' => Site_Widgets_Access_Controller::get_access(),
 			]
 		);
 	}
@@ -36,7 +34,6 @@ class Site_Widgets_Pro_Features_Discovery {
 			self::UPGRADE_URL,
 			[
 				'action' => self::ACTION_ADD_TO_PAGE,
-				'access' => Site_Widgets_Access_Controller::get_access(),
 			]
 		);
 	}

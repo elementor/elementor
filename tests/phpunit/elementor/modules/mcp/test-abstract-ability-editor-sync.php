@@ -4,6 +4,7 @@ namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
 use Elementor\Modules\Mcp\Abilities\Ability_Definition;
 use Elementor\Modules\Mcp\Abilities\Abstract_Ability;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Modules\Mcp\Utils\Editor_Sync_State;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -22,6 +23,10 @@ class Test_Abstract_Ability_Editor_Sync extends Elementor_Test_Base {
 
 	public function setUp(): void {
 		parent::setUp();
+
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP requires the WordPress Abilities API (WordPress 6.9+).' );
+		}
 
 		$this->post_id = self::factory()->post->create();
 	}

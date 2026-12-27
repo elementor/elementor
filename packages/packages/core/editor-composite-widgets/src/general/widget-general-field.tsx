@@ -1,29 +1,43 @@
 import * as React from 'react';
 import { type ControlVariant } from '@elementor/editor-controls';
-import { ElementProvider, SettingsControl, useControlsByWidgetType } from '@elementor/editor-editing-panel';
+import {
+	ElementProvider,
+	type Removable,
+	RemovableRow,
+	SettingsControl,
+	useControlsByWidgetType,
+} from '@elementor/editor-editing-panel';
 import { type Control, type ControlLayout } from '@elementor/editor-elements';
 import { SessionStorageProvider } from '@elementor/session';
 
-import { type CompositeWidgetField } from '../types';
+import { type CompositeWidgetPartField } from '../types';
+import { isSlotField } from './general-fields';
 import { type WidgetPartElement } from './use-widget-part-elements';
+import { WidgetSlotField } from './widget-slot-field';
 
 type Props = {
-	field: CompositeWidgetField;
+	field: CompositeWidgetPartField;
 	partElement: WidgetPartElement | null;
+	removable?: Removable | null;
 };
 
-export function WidgetGeneralField( { field, partElement }: Props ) {
+export function WidgetGeneralField( { field, partElement, removable }: Props ) {
 	const controls = useControlsByWidgetType( partElement?.element.type ?? '' );
+
+	if ( isSlotField( field ) ) {
+		return <WidgetSlotField label={ field.label } partElement={ partElement } removable={ removable } />;
+	}
+
 	const control = controls[ field.target.prop ];
 
-	if ( ! partElement || ! control ) {
-		return null;
+	if ( ! partElement || ! control || removable?.isShown === false ) {
+		return removable ? <RemovableRow removable={ removable } /> : null;
 	}
 
 	return (
 		<ElementProvider { ...partElement }>
 			<SessionStorageProvider prefix={ partElement.element.id }>
-				<SettingsControl control={ toQuickAccessControl( control, field.label ) } />
+				<SettingsControl control={ toQuickAccessControl( control, field.label ) } removable={ removable } />
 			</SessionStorageProvider>
 		</ElementProvider>
 	);

@@ -4,6 +4,7 @@ import {
 	isAngiePluginAvailable,
 	waitForAngiePluginActive,
 } from '@elementor-external/angie-sdk';
+import { getAdminInitialPrompts } from 'elementor/modules/agents/assets/js/admin/scanner/initial-prompts';
 import {
 	deliverPendingAngiePrompt,
 	openAngieAfterInstall,
@@ -199,7 +200,9 @@ describe( 'openAngieWithPrompt', () => {
 				closeButton: 'close',
 				modeSwitcher: { default: 'agent', enabled: false },
 				promptLibrary: { enabled: false },
-				userProfileMenu: { enabled: false },
+				suggestions: { items: getAdminInitialPrompts() },
+				userProfileMenu: { enabled: true },
+			feedback: { enabled: false },
 			} ),
 		} ) );
 		expect( mockSdk.triggerAngie ).toHaveBeenCalledTimes( 2 );
@@ -215,11 +218,14 @@ describe( 'openAngieWithPrompt', () => {
 
 		// Assert
 		expect( mockSdk.loadSidebarV2.mock.calls[ 0 ][ 0 ].widgetConfig ).toEqual( {
+			brandName: 'AI',
 			localServers: { skipLoading: true },
 			promptLibrary: { enabled: false },
 			modeSwitcher: { default: 'agent', enabled: false },
 			userProfileMenu: { enabled: true },
+			feedback: { enabled: false },
 			closeButton: 'close',
+			suggestions: { items: getAdminInitialPrompts() },
 		} );
 		delete window.elementorAdminAngieConfig;
 	} );

@@ -22,8 +22,8 @@ export const getAgentDiscoveryFeatures = () => [
 	{
 		id: 'agent-skills',
 		title: __( 'Agent skills', 'elementor' ),
-		description: __( 'Lists the actions this site lets agents perform.', 'elementor' ),
-		slugs: [ 'agent-skills' ],
+		description: __( 'Publishes the public Agent Skills discovery index for this site.', 'elementor' ),
+		slugs: [ 'agent-skills/index.json' ],
 	},
 ];
 

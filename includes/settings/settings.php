@@ -57,7 +57,7 @@ class Settings extends Settings_Page {
 	const TAB_ADVANCED = 'advanced';
 
 	/**
-	 * Settings page AI assistant tab slug.
+	 * Settings page Elementor AI tab slug.
 	 */
 	const TAB_AI_ASSISTANT = 'ai-assistant';
 
@@ -320,19 +320,19 @@ class Settings extends Settings_Page {
 				],
 			],
 			self::TAB_AI_ASSISTANT => [
-				'label' => esc_html__( 'AI assistant', 'elementor' ),
+				'label' => esc_html__( 'Elementor AI', 'elementor' ),
 				'sections' => [
 					'ai_assistant' => [
-						'label' => esc_html__( 'AI assistant', 'elementor' ),
+						'label' => esc_html__( 'Elementor AI', 'elementor' ),
 						'callback' => function() {
 							printf(
 								'<p>%s</p><br><hr><br>',
-								esc_html__( 'Manage the AI assistant on your website.', 'elementor' )
+								esc_html__( 'Manage Elementor AI settings on your website.', 'elementor' )
 							);
 						},
 						'fields' => [
 							'ai_assistant' => [
-								'label' => esc_html__( 'Show AI assistant', 'elementor' ),
+								'label' => esc_html__( 'Show Elementor AI', 'elementor' ),
 								'field_args' => [
 									'type' => 'select',
 									'std' => Ai_Module::AI_ASSISTANT_ENABLED,
@@ -340,7 +340,7 @@ class Settings extends Settings_Page {
 										Ai_Module::AI_ASSISTANT_ENABLED => esc_html__( 'Enable', 'elementor' ),
 										Ai_Module::AI_ASSISTANT_DISABLED => esc_html__( 'Disable', 'elementor' ),
 									],
-									'desc' => esc_html__( 'Disable to turn off the AI assistant in the editor and admin pages for all users on this site.', 'elementor' ) . '<br>' . esc_html__( 'AI tools connected through MCP are not affected.', 'elementor' ),
+									'desc' => esc_html__( 'Choose whether to show the Elementor AI panel in the Editor and WordPress admin for users on this site.', 'elementor' ) . '<br>' . esc_html__( 'Disabling this option does not affect AI tools connected through MCP.', 'elementor' ),
 								],
 							],
 						],

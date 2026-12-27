@@ -9,6 +9,7 @@ import {
 	setupClosedStructureFixture,
 	WIDGET_DEFINITION,
 } from '../../closed-structure/__tests__/closed-structure-fixture';
+import { resetHeaderTransition } from '../use-header-transition';
 import { WidgetHeader } from '../widget-header';
 
 jest.mock( '@elementor/editor-elements', () => ( {
@@ -33,6 +34,7 @@ describe( 'WidgetHeader', () => {
 	beforeEach( () => {
 		fixture = setupClosedStructureFixture();
 		jest.mocked( selectElement ).mockClear();
+		resetHeaderTransition();
 	} );
 
 	afterEach( () => {
@@ -63,6 +65,21 @@ describe( 'WidgetHeader', () => {
 		expect( screen.getByRole( 'heading', { name: PARAGRAPH_TITLE } ) ).toBeInTheDocument();
 	} );
 
+	it( 'should show the widget name above the part name when a part is selected', () => {
+		// Arrange.
+		mockSelection( fixture.label );
+
+		// Act.
+		const { container } = renderWithTheme( <WidgetHeader /> );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: `Select ${ WIDGET_DEFINITION.title }` } ) ).toHaveTextContent(
+			WIDGET_DEFINITION.title
+		);
+		expect( container ).toHaveTextContent( `${ WIDGET_DEFINITION.title }${ PARAGRAPH_TITLE }` );
+		expect( screen.queryByText( '›' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'should prefer the user title of the selected part', () => {
 		// Arrange.
 		const userTitle = 'Tab label';
@@ -74,6 +91,17 @@ describe( 'WidgetHeader', () => {
 
 		// Assert.
 		expect( screen.getByRole( 'heading', { name: userTitle } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should title a selected slot "Slot" instead of its element type', () => {
+		// Arrange.
+		mockSelection( fixture.slot );
+
+		// Act.
+		renderWithTheme( <WidgetHeader /> );
+
+		// Assert.
+		expect( screen.getByRole( 'heading', { name: 'Slot' } ) ).toBeInTheDocument();
 	} );
 
 	it( 'should select the widget root when the widget crumb is clicked', () => {

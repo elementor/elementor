@@ -22,6 +22,7 @@ export const WpAbilityMcpMetaSchema = z
 	.object( {
 		public: z.boolean().optional(),
 		type: z.enum( [ 'tool', 'resource', 'prompt' ] ).optional(),
+		uri: z.string().nullish(),
 	} )
 	.partial();
 

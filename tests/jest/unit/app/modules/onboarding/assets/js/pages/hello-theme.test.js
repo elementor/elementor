@@ -139,7 +139,19 @@ describe( 'HelloTheme page routing', () => {
 
 		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/chooseFeatures' );
 		expect( mockNavigate.mock.calls[ 0 ] ).toHaveLength( 1 );
+		expect( OnboardingEventTracking.onStepLoad ).not.toHaveBeenCalledWith( 2 );
+	} );
+
+	it( 'sends the step view once per visit, even when state changes while Hello is mounted', () => {
+		const { rerenderWithNewState } = renderPage( 'existing', false );
+
+		expect( OnboardingEventTracking.onStepLoad ).toHaveBeenCalledTimes( 1 );
 		expect( OnboardingEventTracking.onStepLoad ).toHaveBeenCalledWith( 2 );
+
+		// The effect re-runs on the next state change; the ref keeps the step view from being sent again.
+		rerenderWithNewState();
+
+		expect( OnboardingEventTracking.onStepLoad ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'does not navigate and points next to choosePath in choice_after_theme when Hello is not active', () => {
@@ -219,18 +231,18 @@ describe( 'HelloTheme page routing', () => {
 		] )( 'renders Back and goes to the previous step in %s', ( variant, expected ) => {
 			const { container } = renderWithRealContent( variant );
 
-			expect( container.querySelector( '.e-onboarding__footer-start' ) ).not.toBeNull();
+			expect( container.querySelector( '.e-onboarding__footer-back' ) ).not.toBeNull();
 
 			fireEvent.click( screen.getByText( 'Back' ) );
 
 			expect( mockNavigate ).toHaveBeenCalledWith( expected );
 		} );
 
-		it( 'does not render Back or the footer start wrapper in the existing variant', () => {
+		it( 'does not render Back or the footer back row in the existing variant', () => {
 			const { container } = renderWithRealContent( 'existing' );
 
 			expect( screen.queryByText( 'Back' ) ).toBeNull();
-			expect( container.querySelector( '.e-onboarding__footer-start' ) ).toBeNull();
+			expect( container.querySelector( '.e-onboarding__footer-back' ) ).toBeNull();
 		} );
 	} );
 } );

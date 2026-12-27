@@ -74,8 +74,8 @@ class Log_Reporter extends Base {
 			$entries_string = '';
 			foreach ( $log_entries as $key => $log_entry ) {
 				if ( $log_entry['count'] ) {
-					$entries_string .= '<h3>' . sprintf( '%s: showing %s of %s', $key, $log_entry['count'], $log_entry['total_count'] ) . '</h3>';
-					$entries_string .= '<div class="elementor-log-entries">' . $log_entry['entries'] . '</div>';
+					$entries_string .= '<h3>' . esc_html( sprintf( '%s: showing %s of %s', $key, $log_entry['count'], $log_entry['total_count'] ) ) . '</h3>';
+					$entries_string .= '<div class="elementor-log-entries">' . esc_html( $log_entry['entries'] ) . '</div>';
 				}
 			}
 

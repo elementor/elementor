@@ -5,7 +5,7 @@ import { useProviders } from '@elementor/editor-styles-repository';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { mockAngieEntryPointsEnabled } from '../../__tests__/mock-angie-entry-points-enabled';
-import { getGenerateWithAngieLabel } from '../../labels';
+import { getGenerateWithAiLabel } from '../../labels';
 import { ANGIE_PROMPTS } from '../../prompts';
 import { AngieClassSelectorAction } from '../angie-class-selector-action';
 
@@ -52,7 +52,7 @@ describe( 'AngieClassSelectorAction', () => {
 		render( <AngieClassSelectorAction /> );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
 
 		// Assert
 		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.classSelector( ELEMENT_ID, CLASS_LABEL ) );
@@ -66,7 +66,7 @@ describe( 'AngieClassSelectorAction', () => {
 		render( <AngieClassSelectorAction /> );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
 
 		// Assert
 		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.styleTab( { elementId: ELEMENT_ID } ) );

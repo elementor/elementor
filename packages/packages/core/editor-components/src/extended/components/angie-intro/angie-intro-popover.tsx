@@ -85,7 +85,7 @@ function AngieIntroCard( { onClose, onConfirm }: AngieIntroCardProps ) {
 				<CardHeader
 					title={
 						<Box sx={ { display: 'flex', alignItems: 'center', gap: 1 } }>
-							<Typography variant="subtitle2">{ __( 'Meet Angie', 'elementor' ) }</Typography>
+							<Typography variant="subtitle2">{ __( 'Meet AI', 'elementor' ) }</Typography>
 							<Chip
 								label={ __( 'New', 'elementor' ) }
 								size="small"

@@ -1,4 +1,5 @@
 import { getToggleModuleKey } from './scanner-check-settings';
+import { getCommerceFix } from './scanner-commerce-fixes';
 import {
 	FIX_BY_ALLY,
 	FIX_BY_ANGIE,
@@ -8,9 +9,11 @@ import {
 	FIX_BY_SEO_PLUGIN,
 	FIX_DETAILS_NOT_APPLICABLE,
 	FIX_WITH_ANGIE,
+	FIX_WITH_INFO,
 	FIX_WITH_MANUAL,
 	FIX_WITH_SEO,
 	FIX_WITH_TOGGLE,
+	isNeutralCheck,
 } from './scanner-constants';
 
 const PROMPT_MARKER = 'prompt:';
@@ -84,7 +87,20 @@ const seoFix = ( howToFix ) => ( {
 	resolvedByActivation: false,
 } );
 
-export const classifyCheckFix = ( check ) => {
+const infoFix = ( howToFix ) => ( {
+	fixWith: FIX_WITH_INFO,
+	fixPrompt: '',
+	howToFix,
+	resolvedByActivation: false,
+} );
+
+const COMMERCE_FIX_BUILDERS = {
+	[ FIX_WITH_ANGIE ]: angieFix,
+	[ FIX_WITH_MANUAL ]: manualFix,
+	[ FIX_WITH_INFO ]: infoFix,
+};
+
+const classifyWorkerFix = ( check ) => {
 	const instructionText = getInstructionText( check );
 
 	if ( getToggleModuleKey( check?.id ) ) {
@@ -114,4 +130,19 @@ export const classifyCheckFix = ( check ) => {
 	}
 
 	return manualFix( instructionText );
+};
+
+export const classifyCheckFix = ( check ) => {
+	const workerFix = classifyWorkerFix( check );
+	const commerceFix = getCommerceFix( check?.id );
+
+	if ( ! commerceFix ) {
+		return isNeutralCheck( check ) ? infoFix( workerFix.howToFix ) : workerFix;
+	}
+
+	if ( FIX_WITH_INFO !== commerceFix.fixWith && workerFix.howToFix ) {
+		return workerFix;
+	}
+
+	return COMMERCE_FIX_BUILDERS[ commerceFix.fixWith ]( commerceFix.instruction );
 };

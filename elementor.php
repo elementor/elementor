@@ -51,6 +51,14 @@ if ( ! defined( 'ELEMENTOR_EDITOR_EVENTS_MIXPANEL_TOKEN' ) ) {
 	define( 'ELEMENTOR_EDITOR_EVENTS_MIXPANEL_TOKEN', '' );
 }
 
+if ( ! defined( 'ELEMENTOR_EDITOR_EVENTS_GA4_API_SECRET' ) ) {
+	define( 'ELEMENTOR_EDITOR_EVENTS_GA4_API_SECRET', '' );
+}
+
+if ( ! defined( 'ELEMENTOR_EDITOR_EVENTS_GA4_MEASUREMENT_ID' ) ) {
+	define( 'ELEMENTOR_EDITOR_EVENTS_GA4_MEASUREMENT_ID', '' );
+}
+
 if ( file_exists( ELEMENTOR_PATH . 'vendor/autoload_packages.php' ) ) {
 	require_once ELEMENTOR_PATH . 'vendor/autoload_packages.php';
 } elseif ( file_exists( ELEMENTOR_PATH . 'vendor/autoload.php' ) ) {

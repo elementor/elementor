@@ -11,11 +11,13 @@ export const SHARED_ANGIE_INSTANCE_ID = 'elementor-ai-sidebar';
 export const SHARED_SDK_STATE_KEY = 'elementorAdminPagesAngie';
 
 // Mirrored by `getSharedAngieWidgetConfig` in packages/packages/angie/editor-angie/src/shared-widget-config.ts.
-export const getSharedAngieWidgetConfig = ( isDebug ) => ( {
+export const getSharedAngieWidgetConfig = () => ( {
+	brandName: 'AI',
 	localServers: { skipLoading: true },
 	promptLibrary: { enabled: false },
 	modeSwitcher: { default: 'agent', enabled: false },
-	userProfileMenu: { enabled: Boolean( isDebug ) },
+	userProfileMenu: { enabled: true },
+	feedback: { enabled: false },
 	closeButton: 'close',
 } );
 

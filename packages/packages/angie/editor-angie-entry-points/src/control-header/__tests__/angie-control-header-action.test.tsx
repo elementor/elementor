@@ -4,7 +4,7 @@ import { sendPromptToAngie } from '@elementor/editor-mcp';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { mockAngieEntryPointsEnabled } from '../../__tests__/mock-angie-entry-points-enabled';
-import { getGenerateWithAngieLabel } from '../../labels';
+import { getGenerateWithAiLabel } from '../../labels';
 import { ANGIE_PROMPTS } from '../../prompts';
 import { AngieControlHeaderAction } from '../angie-control-header-action';
 
@@ -43,7 +43,7 @@ describe( 'AngieControlHeaderAction', () => {
 		);
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
 
 		// Assert
 		expect( sendPromptToAngie ).toHaveBeenCalledWith(
@@ -61,7 +61,7 @@ describe( 'AngieControlHeaderAction', () => {
 		render( <AngieControlHeaderAction controlType="image" bind="image" path={ [ 'background', 'image' ] } /> );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
 
 		// Assert
 		expect( sendPromptToAngie ).toHaveBeenCalledWith(
@@ -81,7 +81,7 @@ describe( 'AngieControlHeaderAction', () => {
 		);
 
 		// Assert
-		expect( screen.queryByRole( 'button', { name: getGenerateWithAngieLabel() } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: getGenerateWithAiLabel() } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'renders nothing when no element is known', () => {
@@ -95,6 +95,6 @@ describe( 'AngieControlHeaderAction', () => {
 		render( <AngieControlHeaderAction controlType="image" bind="image" path={ [ 'image' ] } /> );
 
 		// Assert
-		expect( screen.queryByRole( 'button', { name: getGenerateWithAngieLabel() } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: getGenerateWithAiLabel() } ) ).not.toBeInTheDocument();
 	} );
 } );

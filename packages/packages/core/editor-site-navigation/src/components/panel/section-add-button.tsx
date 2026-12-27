@@ -36,17 +36,17 @@ const SectionAddButton = forwardRef< SectionAddButtonRef, Props >( ( { disabled,
 
 	if ( isLocked && createPromotion ) {
 		return (
-			<Stack
-				alignItems="center"
-				direction="row"
-				onClick={ ( event: MouseEvent ) => {
-					event.stopPropagation();
-					onBeforeCreate?.();
-					promotionRef.current?.toggle();
-				} }
-				sx={ { cursor: 'pointer' } }
-			>
-				<ContentPanelAddIconButton aria-label={ ariaLabel } tabIndex={ -1 } />
+			<Stack alignItems="center" direction="row">
+				{ /* Not `disabled`, so it stays in the Tab order and Enter/Space opens the upgrade prompt. */ }
+				<ContentPanelAddIconButton
+					aria-label={ ariaLabel }
+					onClick={ ( event: MouseEvent ) => {
+						event.stopPropagation();
+						onBeforeCreate?.();
+						promotionRef.current?.toggle();
+					} }
+					sx={ { color: 'text.disabled', borderColor: 'action.disabled' } }
+				/>
 				<CreatePromotionChip ref={ promotionRef } promotion={ createPromotion } />
 			</Stack>
 		);

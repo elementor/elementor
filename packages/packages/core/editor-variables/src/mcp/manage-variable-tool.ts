@@ -1,7 +1,6 @@
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
 import { type HttpResponse, httpService } from '@elementor/http-client';
 import { z } from '@elementor/schema';
-import { isProActive } from '@elementor/utils';
 
 import {
 	applyPlannedVariableChange,
@@ -39,9 +38,12 @@ export const initManageVariableTool = ( reg: MCPRegistryEntry ) => {
 	const { addTool, resource } = reg;
 
 	syncPendingVariableChangesWithDocumentSave();
-	const RUNTIME_ALLOWED_VARIABLE_TYPES = isProActive()
-		? ( [ VARIABLE_TYPES.COLOR, VARIABLE_TYPES.FONT, VARIABLE_TYPES.SIZE, VARIABLE_TYPES.CUSTOM_SIZE ] as const )
-		: ( [ VARIABLE_TYPES.COLOR, VARIABLE_TYPES.FONT ] as const );
+	const RUNTIME_ALLOWED_VARIABLE_TYPES = [
+		VARIABLE_TYPES.COLOR,
+		VARIABLE_TYPES.FONT,
+		VARIABLE_TYPES.SIZE,
+		VARIABLE_TYPES.CUSTOM_SIZE,
+	] as const;
 
 	resource(
 		'manage-global-variable-guide',
@@ -78,7 +80,7 @@ export const initManageVariableTool = ( reg: MCPRegistryEntry ) => {
 				.string()
 				.optional()
 				.describe(
-					'Plain CSS value — required for create/update. Color: hex/rgba/hsl. Font: single Google Font family name only — no fallback stacks, no generic families. Size: value with unit e.g. "16px", or "auto" (Pro). Do NOT pass JSON.'
+					'Plain CSS value — required for create/update. Color: hex/rgba/hsl. Font: single Google Font family name only — no fallback stacks, no generic families. Size: value with unit e.g. "16px", or "auto". Do NOT pass JSON.'
 				),
 		},
 		outputSchema: {

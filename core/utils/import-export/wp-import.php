@@ -564,7 +564,11 @@ class WP_Import extends \WP_Importer {
 			}
 
 			// Export gets meta straight from the DB so could have a serialized string
-			$value = maybe_unserialize( $meta['value'] );
+			$value = $this->unserialize_meta_value( $meta['value'] );
+
+			if ( $this->contains_object( $value ) ) {
+				continue;
+			}
 
 			add_term_meta( $term_id, wp_slash( $key ), wp_slash_strings_only( $value ) );
 
@@ -577,6 +581,33 @@ class WP_Import extends \WP_Importer {
 			 */
 			do_action( 'import_term_meta', $term_id, $key, $value );
 		}
+	}
+
+	private function unserialize_meta_value( $value ) {
+		if ( ! is_serialized( $value ) ) {
+			return $value;
+		}
+
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged
+		return @unserialize( trim( $value ), [ 'allowed_classes' => false ] );
+	}
+
+	private function contains_object( $value ): bool {
+		if ( is_object( $value ) ) {
+			return true;
+		}
+
+		if ( ! is_array( $value ) ) {
+			return false;
+		}
+
+		foreach ( $value as $item ) {
+			if ( $this->contains_object( $item ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -811,7 +842,11 @@ class WP_Import extends \WP_Importer {
 					do_action( 'wp_import_insert_comment', $inserted_comments[ $key ], $comment, $comment_post_id, $post );
 
 					foreach ( $comment['commentmeta'] as $meta ) {
-						$value = maybe_unserialize( $meta['value'] );
+						$value = $this->unserialize_meta_value( $meta['value'] );
+
+						if ( $this->contains_object( $value ) ) {
+							continue;
+						}
 
 						add_comment_meta( $inserted_comments[ $key ], wp_slash( $meta['key'] ), wp_slash_strings_only( $value ) );
 					}
@@ -844,7 +879,11 @@ class WP_Import extends \WP_Importer {
 					if ( $key ) {
 						// Export gets meta straight from the DB so could have a serialized string.
 						if ( ! $value ) {
-							$value = maybe_unserialize( $meta['value'] );
+							$value = $this->unserialize_meta_value( $meta['value'] );
+						}
+
+						if ( $this->contains_object( $value ) ) {
+							continue;
 						}
 
 						add_post_meta( $post_id, wp_slash( $key ), wp_slash_strings_only( $value ) );
@@ -954,8 +993,10 @@ class WP_Import extends \WP_Importer {
 		}
 
 		// wp_update_nav_menu_item expects CSS classes as a space separated string
-		$_menu_item_classes = maybe_unserialize( $post_meta_key_value['_menu_item_classes'] );
-		if ( is_array( $_menu_item_classes ) ) {
+		$_menu_item_classes = $this->unserialize_meta_value( $post_meta_key_value['_menu_item_classes'] );
+		if ( $this->contains_object( $_menu_item_classes ) ) {
+			$_menu_item_classes = '';
+		} elseif ( is_array( $_menu_item_classes ) ) {
 			$_menu_item_classes = implode( ' ', $_menu_item_classes );
 		}
 

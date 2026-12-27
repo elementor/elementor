@@ -30,6 +30,10 @@ class Test_Mcp_V4_Gate_Integration extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP requires the WordPress Abilities API (WordPress 6.9+).' );
+		}
+
 		global $wp_rest_server;
 
 		$wp_rest_server = new \WP_REST_Server();

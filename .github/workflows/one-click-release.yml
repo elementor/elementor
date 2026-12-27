@@ -98,6 +98,7 @@ jobs:
           BUILD_SCRIPT_PATH: "./.github/scripts/build-zip.sh"
         env:
           MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
+          GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
       - name: Get Release Name
         uses : ./.github/workflows/get-release-name
         with:

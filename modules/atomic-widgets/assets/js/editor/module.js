@@ -5,6 +5,7 @@ import createAtomicElementViewBase from './create-atomic-element-base-view';
 import createDivBlockType from './atomic-element-types/create-div-block-type';
 import createFlexboxType from './atomic-element-types/create-flexbox-type';
 import createGridType from './atomic-element-types/create-grid-type';
+import { regenerateLocalStyleIds } from './utils/regenerate-local-style-ids';
 
 class Module extends elementorModules.editor.utils.Module {
 	onInit() {
@@ -13,6 +14,11 @@ class Module extends elementorModules.editor.utils.Module {
 		this.wireChildrenDependenciesAdapter();
 		this.exposeAtomicElementClasses();
 		this.registerAtomicElements();
+		this.registerLocalStyleIdsHook();
+	}
+
+	registerLocalStyleIdsHook() {
+		elementor.hooks.addAction( 'elementor/document/elements/create/before-history', regenerateLocalStyleIds );
 	}
 
 	wireChildrenDependenciesAdapter() {

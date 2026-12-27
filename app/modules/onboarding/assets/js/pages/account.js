@@ -12,6 +12,7 @@ import {
 	buildDisconnectedPageTexts,
 	getLegacyAccountScreenConfig,
 } from '../utils/account-screen-config';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function Account() {
 	const { state, updateState, getStateObjectToUpdate } = useContext( OnboardingContext ),
@@ -52,6 +53,7 @@ export default function Account() {
 	if ( 'completed' !== state.steps[ pageId ] ) {
 		skipButton = {
 			text: accountScreen?.skipCtaLabel ?? __( 'Skip setup', 'elementor' ),
+			englishText: 'Skip setup',
 			action: () => {
 				OnboardingEventTracking.trackStepAction( 1, 'skip' );
 				OnboardingEventTracking.sendEventOrStore( 'SKIP', { currentStep: 1 } );
@@ -148,6 +150,13 @@ export default function Account() {
 		actionButton.onClick = () => {
 			OnboardingEventTracking.trackStepAction( 1, 'create' );
 			OnboardingEventTracking.sendEventOrStore( 'CREATE_MY_ACCOUNT', { currentStep: 1, createAccountClicked: 'main_cta' } );
+
+			Ga4Tracker.trackClick( pageId, {
+				type: 'cta',
+				element_name: 'connect for free',
+				outcome: 'opening connect account',
+				english_text: 'Start setup',
+			} );
 
 			safeDispatchEvent(
 				'new_account_connect',
@@ -248,6 +257,13 @@ export default function Account() {
 								onClick={ () => {
 									OnboardingEventTracking.trackStepAction( 1, 'connect' );
 									OnboardingEventTracking.sendEventOrStore( 'STEP1_CLICKED_CONNECT', { currentStep: state.currentStep } );
+
+									Ga4Tracker.trackClick( pageId, {
+										type: 'ui',
+										element_name: 'sign in',
+										outcome: 'opening sign in',
+										english_text: 'Click here to connect',
+									} );
 
 									safeDispatchEvent(
 										'existing_account_connect',

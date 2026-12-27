@@ -6,6 +6,8 @@ import { getDefaultPresetValues, PRESETS_VALUES_KEY } from './widget-styles/pres
 
 type DefinitionForInsert = Pick< CompositeWidgetDefinition, 'id' | 'version' | 'template' | 'style' >;
 
+type EditorSettings = NonNullable< V1ElementData[ 'editor_settings' ] >;
+
 export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert ): V1ElementData {
 	const { id, version, template } = definition;
 	const root = cloneTemplateNode( template );
@@ -22,8 +24,12 @@ export function prepareWidgetTemplateForInsert( definition: DefinitionForInsert 
 	};
 }
 
+export function preparePartForInsert( node: CompositeWidgetTemplateNode ): V1ElementData {
+	return lockPartsRecursive( cloneTemplateNode( node ) );
+}
+
 export function prepareRepeaterItemForInsert( prototype: CompositeWidgetTemplateNode ): V1ElementData {
-	return lockPartsRecursive( cloneTemplateNode( prototype ) );
+	return preparePartForInsert( prototype );
 }
 
 function cloneTemplateNode( node: CompositeWidgetTemplateNode ): V1ElementData {
@@ -36,6 +42,13 @@ function lockPartsRecursive( element: V1ElementData ): V1ElementData {
 	return {
 		...element,
 		...( element.part && { isLocked: true } ),
+		...( element.slot && element.editor_settings && { editor_settings: withoutTitle( element.editor_settings ) } ),
 		elements: ( element.elements ?? [] ).map( lockPartsRecursive ),
 	};
+}
+
+function withoutTitle( editorSettings: EditorSettings ): EditorSettings {
+	const { title: _title, ...rest } = editorSettings;
+
+	return rest;
 }

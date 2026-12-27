@@ -28,6 +28,7 @@ class Test_Revert extends Elementor_Test_Base {
 
 	public function test_run__revert_all_one_imported_only() {
 		// Arrange
+		$this->act_as_admin_or_network_admin();
 		register_post_type( 'tests' );
 		register_post_type( 'sectests' );
 		register_taxonomy( 'tests_tax', [ 'tests' ], [] );
@@ -252,5 +253,138 @@ class Test_Revert extends Elementor_Test_Base {
 		$this->assertCount( 1 ,$revert_sessions_option );
 
 		$this->assert_array_have_keys( $revert_session_keys, $revert_sessions_option[0] );
+	}
+
+	public function test_revert_theme__keeps_current_theme_when_previous_theme_not_enabled_for_site() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite not enabled' );
+		}
+
+		// Arrange
+		$this->create_sample_theme( 'site-enabled-sample' );
+		$this->create_sample_theme( 'site-disabled-sample' );
+		update_site_option( 'allowedthemes', [ 'site-enabled-sample' => true ] );
+		$this->act_as_admin();
+		$switched_themes = $this->record_switched_themes();
+
+		try {
+			// Act
+			$this->revert_theme( new Revert_Site_Settings(), 'site-enabled-sample', 'site-disabled-sample' );
+
+			// Assert
+			$this->assertEmpty( $switched_themes->getArrayCopy() );
+		} finally {
+			delete_site_option( 'allowedthemes' );
+			$this->remove_sample_theme( 'site-enabled-sample' );
+			$this->remove_sample_theme( 'site-disabled-sample' );
+		}
+	}
+
+	public function test_revert_theme__does_not_install_previous_theme_without_install_themes_capability() {
+		// Arrange
+		$this->act_as_admin();
+		$switched_themes = $this->record_switched_themes();
+
+		$deny_install_themes = function ( $allcaps ) {
+			$allcaps['install_themes'] = false;
+
+			return $allcaps;
+		};
+		add_filter( 'user_has_cap', $deny_install_themes );
+
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+		$theme_upgrader_mock = $this->getMockBuilder( \Theme_Upgrader::class )
+			->onlyMethods( [ 'install' ] )
+			->getMock();
+		$theme_upgrader_mock->expects( $this->never() )->method( 'install' );
+
+		$runner = $this->getMockBuilder( Revert_Site_Settings::class )
+			->onlyMethods( [ 'get_theme_upgrader' ] )
+			->getMock();
+		$runner->method( 'get_theme_upgrader' )->willReturn( $theme_upgrader_mock );
+
+		try {
+			// Act
+			$this->revert_theme( $runner, 'current-sample', 'missing-sample' );
+
+			// Assert
+			$this->assertEmpty( $switched_themes->getArrayCopy() );
+			$this->assertFalse( wp_get_theme( 'missing-sample' )->exists() );
+		} finally {
+			remove_filter( 'user_has_cap', $deny_install_themes );
+		}
+	}
+
+	public function test_revert_theme__switches_back_to_previous_theme() {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Single site only' );
+		}
+
+		// Arrange
+		$this->create_sample_theme( 'previous-sample' );
+		$this->act_as_admin();
+		$switched_themes = $this->record_switched_themes();
+
+		try {
+			// Act
+			$this->revert_theme( new Revert_Site_Settings(), 'current-sample', 'previous-sample' );
+
+			// Assert
+			$this->assertEquals( [ 'previous-sample' ], $switched_themes->getArrayCopy() );
+		} finally {
+			$this->remove_sample_theme( 'previous-sample' );
+		}
+	}
+
+	private function revert_theme( Revert_Site_Settings $runner, string $activated_theme, string $previous_theme ): void {
+		$method = new \ReflectionMethod( $runner, 'revert_theme' );
+		$method->setAccessible( true );
+		$method->invoke( $runner, [
+			'runners' => [
+				Revert_Site_Settings::get_name() => [
+					'installed_theme' => null,
+					'activated_theme' => $activated_theme,
+					'previous_active_theme' => [
+						'slug' => $previous_theme,
+						'version' => '1.0.0',
+					],
+				],
+			],
+		] );
+	}
+
+	private function record_switched_themes(): \ArrayObject {
+		$switched_themes = new \ArrayObject();
+
+		add_action( 'switch_theme', function ( $new_name, \WP_Theme $new_theme ) use ( $switched_themes ) {
+			$switched_themes->append( $new_theme->get_stylesheet() );
+		}, 10, 2 );
+
+		return $switched_themes;
+	}
+
+	private function create_sample_theme( string $slug ): void {
+		$theme_dir = get_theme_root() . '/' . $slug;
+		wp_mkdir_p( $theme_dir );
+		file_put_contents( $theme_dir . '/style.css', "/*\nTheme Name: {$slug}\n*/\n" );
+		file_put_contents( $theme_dir . '/index.php', "<?php\n" );
+		wp_clean_themes_cache();
+	}
+
+	private function remove_sample_theme( string $slug ): void {
+		$theme_dir = get_theme_root() . '/' . $slug;
+
+		foreach ( [ 'style.css', 'index.php' ] as $file ) {
+			if ( file_exists( $theme_dir . '/' . $file ) ) {
+				unlink( $theme_dir . '/' . $file );
+			}
+		}
+
+		if ( is_dir( $theme_dir ) ) {
+			rmdir( $theme_dir );
+		}
+
+		wp_clean_themes_cache();
 	}
 }

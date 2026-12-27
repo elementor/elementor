@@ -163,6 +163,7 @@ jobs:
       channel: ${{ needs.tag.outputs.channel }}
     secrets:
       MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
+      GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
 
   # ── Job 7b ───────────────────────────────────────────────────────────────
   # Rollback: runs only if build-draft failed outright (build/validate/draft
@@ -214,6 +215,7 @@ jobs:
       channel: ${{ needs.tag.outputs.channel }}
     secrets:
       MIXPANEL_TOKEN: ${{ secrets.MIXPANEL_TOKEN }}
+      GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
       SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
       SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
       SLACK_TOKEN: ${{ secrets.SLACK_TOKEN }}

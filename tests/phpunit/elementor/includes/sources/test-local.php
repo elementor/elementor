@@ -276,4 +276,240 @@ class Test_Local extends Elementor_Test_Base {
 
 		Plugin::$instance->documents = $original_documents_manager;
 	}
+
+	public function test_get_template_ids_for_bulk_export__contributor_keeps_published_items_and_omits_unpublished() {
+		// Arrange
+		$admin_id = $this->factory()->get_administrator_user()->ID;
+		$draft_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'draft',
+			'post_author' => $admin_id,
+			'post_title' => 'Draft item',
+		] );
+		$private_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'private',
+			'post_author' => $admin_id,
+			'post_title' => 'Private item',
+		] );
+		$published_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'publish',
+			'post_author' => $admin_id,
+			'post_title' => 'Published item',
+		] );
+		$published_with_password_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'publish',
+			'post_author' => $admin_id,
+			'post_password' => 'reader-pass',
+			'post_title' => 'Published item with password',
+		] );
+
+		$this->act_as( 'contributor' );
+		$own_draft_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'draft',
+			'post_author' => get_current_user_id(),
+			'post_title' => 'Own draft',
+		] );
+
+		// Act
+		$ids = $this->get_bulk_export_template_ids( [
+			$draft_id,
+			$private_id,
+			$published_id,
+			$published_with_password_id,
+			$own_draft_id,
+		] );
+
+		// Assert
+		$this->assertEqualSets( [ $published_id, $own_draft_id ], $ids );
+	}
+
+	public function test_export_multiple_templates__contributor_omits_published_item_with_password() {
+		// Arrange
+		$this->act_as_admin();
+		$published_id = $this->create_library_item( 'Published item' );
+		$password_id = $this->create_library_item( 'Published item with password', 'reader-pass' );
+		$this->act_as( 'contributor' );
+		$source = new Bulk_Export_Probe();
+
+		// Act
+		$source->export_multiple_templates( [ $published_id, $password_id ] );
+
+		// Assert
+		$this->assertNotContains( $this->export_filename( $password_id ), $source->zip_names );
+		$this->assertContains( $this->export_filename( $published_id ), $source->zip_names );
+	}
+
+	public function test_export_template__contributor_gets_error_for_published_item_with_password() {
+		// Arrange
+		$this->act_as_admin();
+		$password_id = $this->create_library_item( 'Published item with password', 'reader-pass' );
+		$this->act_as( 'contributor' );
+
+		// Act
+		$result = $this->source->export_template( $password_id );
+
+		// Assert
+		$this->assertWPError( $result );
+		$this->assertSame( 'template_error', $result->get_error_code() );
+	}
+
+	public function test_get_template_ids_for_bulk_export__administrator_keeps_published_item_with_password() {
+		// Arrange
+		$author_id = $this->factory()->user->create( [ 'role' => 'author' ] );
+		$draft_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'draft',
+			'post_author' => $author_id,
+			'post_title' => 'Draft item',
+		] );
+		$private_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'private',
+			'post_author' => $author_id,
+			'post_title' => 'Private item',
+		] );
+		$published_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'publish',
+			'post_author' => $author_id,
+			'post_title' => 'Published item',
+		] );
+		$published_with_password_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'publish',
+			'post_author' => $author_id,
+			'post_password' => 'reader-pass',
+			'post_title' => 'Published item with password',
+		] );
+		$this->act_as_admin();
+
+		// Act
+		$ids = $this->get_bulk_export_template_ids( [
+			$draft_id,
+			$private_id,
+			$published_id,
+			$published_with_password_id,
+		] );
+
+		// Assert
+		$this->assertEqualSets( [ $draft_id, $private_id, $published_id, $published_with_password_id ], $ids );
+	}
+
+	public function test_export_multiple_templates__administrator_includes_published_item_with_password() {
+		// Arrange
+		$this->act_as_admin();
+		$published_id = $this->create_library_item( 'Published item' );
+		$password_id = $this->create_library_item( 'Published item with password', 'reader-pass' );
+		$source = new Bulk_Export_Probe();
+
+		// Act
+		$source->export_multiple_templates( [ $published_id, $password_id ] );
+
+		// Assert
+		$this->assertContains( $this->export_filename( $password_id ), $source->zip_names );
+		$this->assertContains( $this->export_filename( $published_id ), $source->zip_names );
+	}
+
+	public function test_export_template__administrator_exports_published_item_with_password() {
+		// Arrange
+		$this->act_as_admin();
+		$password_id = $this->create_library_item( 'Published item with password', 'reader-pass' );
+		$source = new Bulk_Export_Probe();
+
+		// Act
+		$result = $source->export_template( $password_id );
+
+		// Assert
+		$this->assertNotWPError( $result );
+		$this->assertStringContainsString( 'Published item with password', $source->served_file );
+	}
+
+	public function test_get_template_ids_for_bulk_export__administrator_keeps_another_users_draft() {
+		// Arrange
+		$author_id = $this->factory()->user->create( [ 'role' => 'author' ] );
+		$draft_id = $this->factory()->post->create( [
+			'post_type' => Source_Local::CPT,
+			'post_status' => 'draft',
+			'post_author' => $author_id,
+			'post_title' => 'Author draft',
+		] );
+		$this->act_as_admin();
+
+		// Act
+		$ids = $this->get_bulk_export_template_ids( [ $draft_id ] );
+
+		// Assert
+		$this->assertSame( [ $draft_id ], $ids );
+	}
+
+	private function get_bulk_export_template_ids( array $template_ids ): array {
+		$method = new \ReflectionMethod( Source_Local::class, 'get_template_ids_for_bulk_export' );
+		$method->setAccessible( true );
+
+		return $method->invoke( $this->source, $template_ids );
+	}
+
+	private function create_library_item( string $title, string $password = '' ): int {
+		$template_id = $this->source->save_item( [
+			'title' => $title,
+			'type' => 'page',
+			'content' => [
+				[
+					'id' => 'heading-item',
+					'elType' => 'widget',
+					'widgetType' => 'heading',
+					'settings' => [
+						'title' => $title,
+					],
+					'elements' => [],
+				],
+			],
+		] );
+
+		if ( '' !== $password ) {
+			wp_update_post( [
+				'ID' => $template_id,
+				'post_password' => $password,
+			] );
+		}
+
+		return $template_id;
+	}
+
+	private function export_filename( int $template_id ): string {
+		return 'elementor-' . $template_id . '-' . gmdate( 'Y-m-d' ) . '.json';
+	}
+}
+
+class Bulk_Export_Probe extends Source_Local {
+
+	public $zip_names = [];
+
+	public $served_file = '';
+
+	protected function send_file_headers( $file_name, $file_size ) {
+	}
+
+	protected function serve_file( string $file_content ): void {
+		$this->served_file = $file_content;
+	}
+
+	protected function serve_zip( $zip_complete_path ): void {
+		$zip = new \ZipArchive();
+		$zip->open( $zip_complete_path );
+
+		for ( $index = 0; $index < $zip->numFiles; $index++ ) {
+			$this->zip_names[] = $zip->getNameIndex( $index );
+		}
+
+		$zip->close();
+	}
+
+	protected function halt_export(): void {
+		return;
+	}
 }

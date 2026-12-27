@@ -69,6 +69,10 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
  * @param request - Shared prompt, plus host-specific `sdk` or `plugin` fields.
  */
 export const openAngie = async ( request: OpenAngieRequest ): Promise< void > => {
+	if ( window.elementorEditorAngie?.isBlockedBySite || window.elementorEditorAngie?.isUserDisabled ) {
+		return;
+	}
+
 	if ( openInstalledAngieSidebar() ) {
 		sendRequestToPlugin( request );
 		return;

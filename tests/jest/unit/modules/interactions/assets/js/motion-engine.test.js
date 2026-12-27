@@ -26,6 +26,7 @@ import {
 	render,
 	resize,
 	resolve,
+	schedule,
 	scroll,
 	setSkipAnimations,
 	springValue,
@@ -227,6 +228,55 @@ describe( 'motion-engine', () => {
 		} );
 	} );
 
+	describe( 'schedule', () => {
+		const createMotion = () => ( {
+			frame: { read: jest.fn(), update: jest.fn(), render: jest.fn() },
+			cancelFrame: jest.fn(),
+		} );
+
+		it.each( [ 'read', 'update', 'render' ] )( 'should schedule the %s step once by default and return a cancel function', ( step ) => {
+			// Arrange
+			const callback = jest.fn();
+			window.Motion = createMotion();
+
+			// Act
+			const cancel = schedule( step, callback );
+			cancel();
+
+			// Assert
+			expect( window.Motion.frame[ step ] ).toHaveBeenCalledWith( callback, false );
+			expect( window.Motion.cancelFrame ).toHaveBeenCalledWith( callback );
+		} );
+
+		it( 'should pass keepAlive through to the step', () => {
+			// Arrange
+			const callback = jest.fn();
+			window.Motion = createMotion();
+
+			// Act
+			schedule( 'update', callback, true );
+
+			// Assert
+			expect( window.Motion.frame.update ).toHaveBeenCalledWith( callback, true );
+		} );
+
+		it( 'should return null for an unknown step', () => {
+			// Arrange
+			window.Motion = createMotion();
+
+			// Act & Assert
+			expect( schedule( 'postRender', jest.fn() ) ).toBeNull();
+		} );
+
+		it( 'should return null when the library lacks frame steps', () => {
+			// Arrange
+			window.Motion = {};
+
+			// Act & Assert
+			expect( schedule( 'update', jest.fn() ) ).toBeNull();
+		} );
+	} );
+
 	describe( 'easings', () => {
 		it( 'should delegate each named easing to the library', () => {
 			// Arrange
@@ -368,6 +418,7 @@ describe( 'motion-engine', () => {
 				'propEffect',
 				'render',
 				'resize',
+				'schedule',
 				'scroll',
 				'setSkipAnimations',
 				'springValue',

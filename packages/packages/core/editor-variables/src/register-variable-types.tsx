@@ -1,18 +1,23 @@
 import * as React from 'react';
-import { trackUpgradePromotionClick } from '@elementor/editor-controls';
 import { colorPropTypeUtil, sizePropTypeUtil, stringPropTypeUtil } from '@elementor/editor-props';
-import { CtaButton } from '@elementor/editor-ui';
 import { BrushIcon, ExpandDiagonalIcon, RefreshIcon, RefreshOffIcon, TextIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
 import { ColorField } from './components/fields/color-field';
 import { FontField } from './components/fields/font-field';
+import { SizeField } from './components/fields/size/size-field';
 import { ColorIndicator } from './components/ui/color-indicator';
 import { colorVariablePropTypeUtil } from './prop-types/color-variable-prop-type';
 import { fontVariablePropTypeUtil } from './prop-types/font-variable-prop-type';
-import { sizeVariablePropTypeUtil } from './prop-types/size-variable-prop-type';
-import { EmptyTransformer } from './transformers/empty-transformer';
+import { GLOBAL_CUSTOM_SIZE_VARIABLE_KEY, sizeVariablePropTypeUtil } from './prop-types/size-variable-prop-type';
+import { isPropTypeCompatible } from './utils/prop-type-compatibility';
+import { getAvailableUnits } from './utils/settings';
+import { parseSizeValue } from './utils/transform-utils';
 import { registerVariableType } from './variables-registry/variable-type-registry';
+
+const parse = ( value: string, type?: string ) => {
+	return parseSizeValue( value, undefined, undefined, type );
+};
 
 export function registerVariableTypes() {
 	registerVariableType( {
@@ -57,33 +62,34 @@ export function registerVariableTypes() {
 		defaultValue: 'Roboto',
 	} );
 
-	const sizePromotions = {
-		isActive: false,
+	const commonSizeOptions = {
+		valueField: SizeField,
 		icon: ExpandDiagonalIcon,
 		propTypeUtil: sizeVariablePropTypeUtil,
 		fallbackPropTypeUtil: sizePropTypeUtil,
-		styleTransformer: EmptyTransformer,
 		variableType: 'size',
-		selectionFilter: () => [],
-		emptyState: (
-			<CtaButton
-				size="small"
-				href={ 'https://go.elementor.com/go-pro-panel-size-variable/' }
-				onClick={ () =>
-					trackUpgradePromotionClick( { target_name: 'variables_popover', location_l1: 'variables_list' } )
-				}
-			/>
-		),
+		valueTransformer: parse,
 	};
 
 	registerVariableType( {
-		...sizePromotions,
+		...commonSizeOptions,
 		key: sizeVariablePropTypeUtil.key,
 		defaultValue: '0px',
+		selectionFilter: ( variables, propType ) => {
+			const availableUnits = getAvailableUnits( propType );
+
+			return variables.filter( ( variable ) => {
+				const { unit } = parseSizeValue( variable.value );
+
+				return availableUnits.includes( unit );
+			} );
+		},
+		isCompatible: isPropTypeCompatible,
 	} );
 
 	registerVariableType( {
-		...sizePromotions,
-		key: 'global-custom-size-variable',
+		...commonSizeOptions,
+		key: GLOBAL_CUSTOM_SIZE_VARIABLE_KEY,
+		isCompatible: () => true,
 	} );
 }

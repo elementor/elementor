@@ -41,7 +41,17 @@ function createModel( attributes ) {
 	return {
 		attributes,
 		toJSON() {
-			return this.attributes;
+			const json = { ...this.attributes };
+
+			Object.entries( json ).forEach( ( [ key, value ] ) => {
+				if ( value && 'function' === typeof value.toJSON ) {
+					json[ key ] = value.toJSON();
+				} else if ( value && Array.isArray( value.models ) ) {
+					json[ key ] = value.models.map( ( model ) => model.toJSON() );
+				}
+			} );
+
+			return json;
 		},
 		get( key ) {
 			return this.attributes[ key ];

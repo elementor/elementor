@@ -61,6 +61,10 @@ class Add_New_Post extends Endpoint {
 			return new \WP_Error( 401, sprintf( 'User dont have capability to create page of type - %s.', $sanitized_post_type ), [ 'status' => 401 ] );
 		}
 
+		if ( $this->is_create_locked( $post_type ) ) {
+			return new \WP_Error( 403, 'Creating this type requires an active license.', [ 'status' => 403 ] );
+		}
+
 		// Temporary solution for the fact that documents creation not using the actual registered post types.
 		$post_type = $this->map_post_type( $post_type );
 
@@ -90,6 +94,21 @@ class Add_New_Post extends Endpoint {
 		}
 
 		return (bool) Plugin::$instance->documents->get_document_type( $post_type, false );
+	}
+
+	/**
+	 * Mirror the wp-admin "Add New" lock, so the REST endpoint can't create what the UI blocks.
+	 */
+	private function is_create_locked( $post_type ): bool {
+		$document_type = Plugin::$instance->documents->get_document_type( $post_type, false );
+
+		if ( ! $document_type ) {
+			return false;
+		}
+
+		$lock_behavior = $document_type::get_lock_behavior_v2();
+
+		return $lock_behavior && $lock_behavior->is_locked();
 	}
 
 	private function resolve_permission_post_type( $post_type ): string {

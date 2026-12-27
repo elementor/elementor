@@ -22,10 +22,11 @@ const renderFilterMenuItemContent = ( label: string, selected: boolean ) => (
 );
 
 type Props = {
+	autoFocusItem?: boolean;
 	loadCounts: boolean;
 };
 
-export default function ContentPanelStatusFilterList( { loadCounts }: Props ) {
+export default function ContentPanelStatusFilterList( { autoFocusItem = false, loadCounts }: Props ) {
 	const {
 		clearStatusFilters,
 		statusFilterCountSlugs,
@@ -56,7 +57,7 @@ export default function ContentPanelStatusFilterList( { loadCounts }: Props ) {
 			  );
 
 	return (
-		<MenuList dense>
+		<MenuList autoFocusItem={ autoFocusItem } dense>
 			<MenuItem
 				aria-checked={ isAllSelected }
 				onClick={ clearStatusFilters }

@@ -96,14 +96,16 @@ export default class Heartbeat {
 			this.onExternalChangeDetected();
 		}
 
-		elementorCommon.ajax.addRequestConstant( '_nonce', response.elementorNonce );
+		if ( response.elementorNonce ) {
+			elementorCommon.ajax.addRequestConstant( '_nonce', response.elementorNonce );
+		}
 	}
 
 	onRefreshNonce( event, response ) {
 		const nonces = response[ 'elementor-refresh-nonces' ];
 
 		if ( nonces ) {
-			if ( nonces.heartbeatNonce ) {
+			if ( nonces.elementorNonce ) {
 				elementorCommon.ajax.addRequestConstant( '_nonce', nonces.elementorNonce );
 			}
 

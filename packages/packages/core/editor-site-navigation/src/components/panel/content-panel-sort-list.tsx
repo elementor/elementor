@@ -14,11 +14,15 @@ const renderSortMenuItemContent = ( label: string, selected: boolean ) => (
 	</Stack>
 );
 
-export default function ContentPanelSortList() {
+type Props = {
+	autoFocusItem?: boolean;
+};
+
+export default function ContentPanelSortList( { autoFocusItem = false }: Props ) {
 	const { setSiteContentSort, siteContentSort } = useSiteContentSectionToolbar();
 
 	return (
-		<MenuList dense>
+		<MenuList autoFocusItem={ autoFocusItem } dense>
 			{ SITE_CONTENT_SORT_OPTIONS.map( ( option ) => {
 				const isSelected = siteContentSort === option;
 

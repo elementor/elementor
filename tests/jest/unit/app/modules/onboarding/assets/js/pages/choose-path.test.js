@@ -27,6 +27,8 @@ jest.mock( 'elementor/app/modules/onboarding/assets/js/utils/onboarding-event-tr
 		trackChoosePathBypassed: jest.fn(),
 		trackPathSelected: jest.fn(),
 		trackChoosePathHandoff: jest.fn(),
+		// By default simulate the queue flushing right away, so the page navigates through the ready callback.
+		sendChoosePathHandoff: jest.fn( ( path, options, onReady ) => onReady?.() ),
 		clearSelectedPath: jest.fn(),
 		trackBackClicked: jest.fn(),
 		markChoosePathRevisit: jest.fn(),
@@ -192,7 +194,7 @@ describe( 'ChoosePath page', () => {
 	] )( 'Back goes to the previous step (%s)', ( variant, expected ) => {
 		const { container } = renderPage( { variant } );
 
-		expect( container.querySelector( '.e-onboarding__footer-start' ) ).not.toBeNull();
+		expect( container.querySelector( '.e-onboarding__footer-back' ) ).not.toBeNull();
 
 		fireEvent.click( screen.getByText( 'Back' ) );
 
@@ -228,13 +230,13 @@ describe( 'ChoosePath page', () => {
 			fireEvent.click( screen.getByText( CONTINUE_TITLE ) );
 
 			expect( OnboardingEventTracking.trackPathSelected ).toHaveBeenCalledWith( 'continue_setup', 'chooseFeatures' );
-			expect( OnboardingEventTracking.trackChoosePathHandoff ).not.toHaveBeenCalled();
+			expect( OnboardingEventTracking.sendChoosePathHandoff ).not.toHaveBeenCalled();
 		} );
 
 		it.each( [
 			[ MCP_TITLE, 'connect_ai_tool', MCP_URL ],
 			[ AGENT_READINESS_TITLE, 'agent_ready', getAgentReadinessUrl( 'choice_after_theme' ) ],
-		] )( '%s card hands off with sendBeacon and navigates after 100ms', ( title, path, url ) => {
+		] )( '%s card hands off with sendBeacon and navigates once the handoff is flushed', ( title, path, url ) => {
 			jest.useFakeTimers();
 			const topWindow = { location: 'initial' };
 			const topSpy = jest.spyOn( window, 'top', 'get' ).mockReturnValue( topWindow );
@@ -244,15 +246,17 @@ describe( 'ChoosePath page', () => {
 			const notPrevented = fireEvent.click( screen.getByText( title ) );
 
 			expect( notPrevented ).toBe( false );
-			expect( OnboardingEventTracking.trackChoosePathHandoff ).toHaveBeenCalledWith( path, { transport: 'sendBeacon', send_immediately: true } );
+			expect( OnboardingEventTracking.sendChoosePathHandoff ).toHaveBeenCalledWith(
+				path,
+				{ transport: 'sendBeacon', send_immediately: true },
+				expect.any( Function ),
+			);
 			expect( OnboardingEventTracking.sendEventOrStore ).not.toHaveBeenCalledWith( 'EXIT', expect.anything() );
-			expect( topWindow.location ).toBe( 'initial' );
-
-			jest.advanceTimersByTime( 100 );
-
+			// The default mock flushes synchronously, so navigation runs through the ready callback, not the fallback timer.
 			expect( topWindow.location ).toBe( url );
 
 			topSpy.mockRestore();
+			jest.clearAllTimers();
 			jest.useRealTimers();
 		} );
 
@@ -271,7 +275,7 @@ describe( 'ChoosePath page', () => {
 			jest.advanceTimersByTime( 200 );
 
 			expect( notPrevented ).toBe( true );
-			expect( OnboardingEventTracking.trackChoosePathHandoff ).not.toHaveBeenCalled();
+			expect( OnboardingEventTracking.sendChoosePathHandoff ).not.toHaveBeenCalled();
 
 			jest.useRealTimers();
 		} );
@@ -289,13 +293,34 @@ describe( 'ChoosePath page', () => {
 			const notPrevented = fireEvent.click( card );
 
 			expect( notPrevented ).toBe( false );
-			expect( OnboardingEventTracking.trackChoosePathHandoff ).toHaveBeenCalledTimes( 1 );
-
-			jest.advanceTimersByTime( 100 );
+			expect( OnboardingEventTracking.sendChoosePathHandoff ).toHaveBeenCalledTimes( 1 );
 
 			expect( topWindow.location ).toBe( MCP_URL );
 
 			topSpy.mockRestore();
+			jest.clearAllTimers();
+			jest.useRealTimers();
+		} );
+
+		it( 'navigates on the fallback timer when the handoff never flushes', () => {
+			jest.useFakeTimers();
+			const topWindow = { location: 'initial' };
+			const topSpy = jest.spyOn( window, 'top', 'get' ).mockReturnValue( topWindow );
+			// Analytics never becomes ready, so the ready callback is never invoked and only the fallback timer leaves.
+			OnboardingEventTracking.sendChoosePathHandoff.mockImplementationOnce( () => {} );
+
+			renderPage();
+
+			fireEvent.click( screen.getByText( MCP_TITLE ) );
+
+			expect( topWindow.location ).toBe( 'initial' );
+
+			jest.advanceTimersByTime( 1000 );
+
+			expect( topWindow.location ).toBe( MCP_URL );
+
+			topSpy.mockRestore();
+			jest.clearAllTimers();
 			jest.useRealTimers();
 		} );
 

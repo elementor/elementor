@@ -1,6 +1,8 @@
 import { escapeHTML } from 'elementor-frontend/utils/utils';
 import DOMPurify from 'dompurify';
 
+const UNSAFE_ID_CHARACTERS = /[^\w-]/g;
+
 export default class TextPathHandler extends elementorModules.frontend.handlers.Base {
 	getDefaultSettings() {
 		return {
@@ -32,7 +34,7 @@ export default class TextPathHandler extends elementorModules.frontend.handlers.
 		this.elements = this.getDefaultElements();
 
 		this.fetchSVG().then( () => {
-			const sanitizedId = DOMPurify.sanitize( this.elements.widgetWrapper.dataset.id );
+			const sanitizedId = String( this.elements.widgetWrapper.dataset.id ?? '' ).replace( UNSAFE_ID_CHARACTERS, '' );
 			// Generate unique IDs using the wrapper's `data-id`.
 			this.pathId = `e-path-${ sanitizedId }`;
 			this.textPathId = `e-text-path-${ sanitizedId }`;

@@ -3,7 +3,7 @@ import { sendPromptToAngie } from '@elementor/editor-mcp';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { mockAngieEntryPointsEnabled } from '../../__tests__/mock-angie-entry-points-enabled';
-import { getGenerateWithAngieLabel } from '../../labels';
+import { getGenerateWithAiLabel } from '../../labels';
 import { ANGIE_PROMPTS } from '../../prompts';
 import { AngieInteractionsHeaderAction } from '../angie-interactions-header-action';
 
@@ -27,7 +27,7 @@ describe( 'AngieInteractionsHeaderAction', () => {
 		render( <AngieInteractionsHeaderAction elementId={ ELEMENT_ID } /> );
 
 		// Act
-		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAngieLabel() } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: getGenerateWithAiLabel() } ) );
 
 		// Assert
 		expect( sendPromptToAngie ).toHaveBeenCalledWith( ANGIE_PROMPTS.interactions( { elementId: ELEMENT_ID } ) );

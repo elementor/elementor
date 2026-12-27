@@ -3,6 +3,7 @@
 namespace Elementor\Tests\Phpunit\Modules\Mcp;
 
 use Elementor\Core\Base\Document;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Modules\Mcp\Utils\Editor_Sync_State;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -116,6 +117,10 @@ class Test_Editor_Sync_State extends Elementor_Test_Base {
 	}
 
 	public function test_ajax_save__rejects_stale_save_without_writing() {
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP requires the WordPress Abilities API (WordPress 6.9+).' );
+		}
+
 		// Arrange
 		$post_id = $this->factory()->create_and_get_custom_post( [ 'post_status' => 'publish' ] )->ID;
 		Plugin::$instance->documents->get( $post_id, false )->set_is_built_with_elementor( true );
@@ -143,6 +148,10 @@ class Test_Editor_Sync_State extends Elementor_Test_Base {
 	}
 
 	public function test_ajax_save__returns_server_time_in_save_response() {
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP requires the WordPress Abilities API (WordPress 6.9+).' );
+		}
+
 		// Arrange
 		$before = time();
 

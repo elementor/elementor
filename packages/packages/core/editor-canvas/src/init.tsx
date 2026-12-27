@@ -67,6 +67,7 @@ export function init() {
 			instructions: `Everything related to V4 ( Atomic ) canvas.
 # Canvas workflow
 - Configure element settings and styles with configure-element
+- Delete existing V3 or V4 elements with delete-element
 - Get page structure and element configuration values
 `,
 			docs: mcpDescription,

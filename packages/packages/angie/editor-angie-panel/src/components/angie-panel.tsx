@@ -150,7 +150,7 @@ export default function AngiePanel() {
 							<AngieIcon fontSize="large" />
 						</Box>
 						<Typography variant="h6" fontWeight={ 600 }>
-							{ __( 'An admin needs to enable Angie', 'elementor' ) }
+							{ __( 'An admin needs to enable AI', 'elementor' ) }
 						</Typography>
 						<Typography variant="body2" color="text.secondary">
 							{ __(

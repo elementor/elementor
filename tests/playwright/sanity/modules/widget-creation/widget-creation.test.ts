@@ -12,9 +12,6 @@ test.describe.skip( 'Widget Creation @widget-creation', () => {
 	const WIDGET_CREATION_CTA = '.elementor-panel-elements-widget-creation__cta';
 	const WIDGET_CREATION_TITLE = '.elementor-panel-elements-widget-creation__title';
 	const WIDGET_CREATION_MESSAGE = '.elementor-panel-elements-widget-creation__message';
-	const CREATE_WIDGET_MODAL = '[role="dialog"].MuiDialog-paper';
-	const INSTALL_ANGIE_BUTTON = 'button:has-text("Install & Activate")';
-	const TERMS_CHECKBOX = 'input[type="checkbox"]';
 	const SEARCH_RESULTS = '#elementor-panel-elements .elementor-element-wrapper .elementor-element';
 	const CREATE_WIDGET_EVENT = 'elementor/editor/create-widget';
 	const CUSTOM_WIDGETS_CATEGORY = '#elementor-panel-category-custom-widgets';
@@ -23,12 +20,6 @@ test.describe.skip( 'Widget Creation @widget-creation', () => {
 		const searchInput = page.locator( WIDGET_SEARCH_INPUT );
 		await searchInput.clear();
 		await searchInput.pressSequentially( searchTerm, { delay: 50 } );
-	}
-
-	async function clearSearch( page: Page ) {
-		const searchInput = page.locator( WIDGET_SEARCH_INPUT );
-		await searchInput.fill( '' );
-		await searchInput.dispatchEvent( 'input' );
 	}
 
 	test.describe( 'Angie Not Installed', () => {
@@ -47,7 +38,7 @@ test.describe.skip( 'Widget Creation @widget-creation', () => {
 			await context?.close();
 		} );
 
-		test( 'Widget creation CTA and modal functionality', async () => {
+		test( 'Widget creation CTA functionality', async () => {
 			editor = await wpAdmin.openNewPage();
 			await editor.openElementsPanel();
 
@@ -73,13 +64,13 @@ test.describe.skip( 'Widget Creation @widget-creation', () => {
 				const cta = page.locator( WIDGET_CREATION_CTA );
 				await cta.scrollIntoViewIfNeeded();
 				await expect( cta ).toBeVisible();
-				await expect( cta ).toContainText( 'Try for free' );
+				await expect( cta ).toContainText( 'Create custom widget' );
 
 				const title = page.locator( WIDGET_CREATION_TITLE );
 				await expect( title ).toHaveText( "Couldn't find what you're looking for?" );
 
 				const message = page.locator( WIDGET_CREATION_MESSAGE );
-				await expect( message ).toContainText( 'Build a custom widget with Angie' );
+				await expect( message ).toContainText( 'Build a custom widget with AI' );
 			} );
 
 			await test.step( 'Search with no results shows empty state with search term', async () => {
@@ -92,34 +83,11 @@ test.describe.skip( 'Widget Creation @widget-creation', () => {
 				const cta = page.locator( WIDGET_CREATION_CTA );
 				await cta.scrollIntoViewIfNeeded();
 				await expect( cta ).toBeVisible();
-				await expect( cta ).toContainText( 'Try for free' );
+				await expect( cta ).toContainText( 'Create custom widget' );
 
 				const title = page.locator( WIDGET_CREATION_TITLE );
 				await expect( title ).toContainText( 'No widget found for' );
 				await expect( title ).toContainText( nonExistentWidget );
-			} );
-
-			await test.step( 'Clicking CTA opens Angie promotion modal', async () => {
-				await searchWidgets( page, 'heading' );
-
-				const cta = page.locator( WIDGET_CREATION_CTA );
-				await cta.click();
-
-				const modal = page.locator( CREATE_WIDGET_MODAL );
-				await expect( modal ).toBeVisible();
-				await expect( modal ).toContainText( 'Create custom widgets with Angie' );
-				await expect( modal ).toContainText( 'Build custom widgets, sections, and code using simple instructions. Install once to start building directly from the editor.' );
-
-				const installButton = modal.locator( INSTALL_ANGIE_BUTTON );
-				await expect( installButton ).toBeVisible();
-			} );
-
-			await test.step( 'Modal can be closed', async () => {
-				const modal = page.locator( CREATE_WIDGET_MODAL );
-				const closeButton = modal.locator( 'button[aria-label="Close"]' );
-				await closeButton.click();
-
-				await expect( modal ).toBeHidden();
 			} );
 
 			await test.step( 'CTA dispatches create-widget event', async () => {
@@ -138,33 +106,6 @@ test.describe.skip( 'Widget Creation @widget-creation', () => {
 					return ( window as unknown as ExtendedWindow ).__createWidgetPrompt;
 				} );
 				expect( eventPrompt ).toContain( 'Create a widget for me' );
-
-				const modal = page.locator( CREATE_WIDGET_MODAL );
-				const closeButton = modal.locator( 'button[aria-label="Close"]' );
-				await closeButton.click();
-				await expect( modal ).toBeHidden();
-			} );
-
-			await test.step( 'Clicking Install navigates to plugin install page', async () => {
-				await clearSearch( page );
-				await searchWidgets( page, 'divider' );
-
-				const cta = page.locator( WIDGET_CREATION_CTA );
-				await cta.click();
-
-				const modal = page.locator( CREATE_WIDGET_MODAL );
-				await expect( modal ).toBeVisible();
-
-				const termsCheckbox = modal.locator( TERMS_CHECKBOX );
-				await termsCheckbox.check();
-
-				const installButton = modal.locator( INSTALL_ANGIE_BUTTON );
-				await expect( installButton ).toBeEnabled();
-				await installButton.click();
-
-				await page.waitForURL( /admin\.php.*angie-app/ );
-				expect( page.url() ).toContain( 'admin.php' );
-				expect( page.url() ).toContain( 'angie-app' );
 			} );
 		} );
 	} );

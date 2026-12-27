@@ -1,19 +1,15 @@
 import * as React from 'react';
-import { createElement, useRef } from 'react';
+import { createElement } from 'react';
 import { EllipsisWithTooltip } from '@elementor/editor-ui';
 import { GripVerticalIcon } from '@elementor/icons';
 import { IconButton, Stack, TableRow, type UnstableSortableItemRenderProps } from '@elementor/ui';
 
-import { useQuotaPermissions } from '../../../hooks/use-quota-permissions';
 import { type TVariablesList } from '../../../storage';
 import { type getVariableType } from '../../../variables-registry/variable-type-registry';
 import { LabelField } from '../../fields/label-field';
-import { VariablePromotionChip, type VariablePromotionChipRef } from '../../ui/variable-promotion-chip';
 import { VariableEditableCell } from '../variable-editable-cell';
 import { VariableEditMenu, type VariableManagerMenuAction } from './variable-edit-menu';
 import { VariableTableCell } from './variable-table-cell';
-
-const TRACKING_DATA = { target_name: 'variables_manager', target_location: 'variables_manager' } as const;
 
 export type Row = ReturnType< typeof getVariableType > & {
 	id: string;
@@ -52,8 +48,6 @@ export const VariableRow = (
 		setTriggerRef,
 		isSorting,
 	} = props;
-	const promotionRef = useRef< VariablePromotionChipRef >( null );
-	const isDisabled = ! useQuotaPermissions( row.type ).canEdit();
 
 	const showIndicationBefore = showDropIndication && dropPosition === 'before';
 	const showIndicationAfter = showDropIndication && dropPosition === 'after';
@@ -64,11 +58,6 @@ export const VariableRow = (
 			ref={ itemProps.ref }
 			selected={ isDragged }
 			sx={ {
-				...( isDisabled && {
-					'& td, & th': {
-						color: 'text.disabled',
-					},
-				} ),
 				...( showIndicationBefore && {
 					'& td, & th': {
 						borderTop: '2px solid',
@@ -92,11 +81,6 @@ export const VariableRow = (
 				},
 			} }
 			style={ { ...itemStyle, ...triggerStyle } }
-			onClick={ () => {
-				if ( isDisabled ) {
-					promotionRef.current?.toggle();
-				}
-			} }
 		>
 			<VariableTableCell noPadding width={ 10 } maxWidth={ 10 }>
 				<IconButton size="small" ref={ setTriggerRef } { ...triggerProps } disabled={ isSorting } draggable>
@@ -107,7 +91,7 @@ export const VariableRow = (
 				<VariableEditableCell
 					initialValue={ row.name }
 					onChange={ ( value ) => {
-						if ( value !== row.name && ! isDisabled ) {
+						if ( value !== row.name ) {
 							handleOnChange( {
 								...variables,
 								[ row.id ]: { ...variables[ row.id ], label: value },
@@ -116,7 +100,7 @@ export const VariableRow = (
 					} }
 					prefixElement={ createElement( row.icon, {
 						fontSize: 'inherit',
-						color: isDisabled ? 'disabled' : 'inherit',
+						color: 'inherit',
 					} ) }
 					editableElement={ ( { value, onChange, onValidationChange, error } ) => (
 						<LabelField
@@ -135,11 +119,10 @@ export const VariableRow = (
 							variables={ variables }
 						/>
 					) }
-					autoEdit={ autoEditVariableId === row.id && ! isDisabled }
+					autoEdit={ autoEditVariableId === row.id }
 					onRowRef={ handleRowRef( row.id ) }
 					onAutoEditComplete={ autoEditVariableId === row.id ? onAutoEditComplete : undefined }
 					fieldType="label"
-					disabled={ isDisabled }
 				>
 					<EllipsisWithTooltip title={ row.name } sx={ { border: '4px solid transparent' } }>
 						{ row.name }
@@ -150,7 +133,7 @@ export const VariableRow = (
 				<VariableEditableCell
 					initialValue={ row.value }
 					onChange={ ( value ) => {
-						if ( value !== row.value && ! isDisabled ) {
+						if ( value !== row.value ) {
 							handleOnChange( {
 								...variables,
 								[ row.id ]: { ...variables[ row.id ], value },
@@ -162,7 +145,7 @@ export const VariableRow = (
 							value,
 							onChange,
 							onPropTypeKeyChange: ( type ) => {
-								if ( ! isDisabled && type !== row.type ) {
+								if ( type !== row.type ) {
 									handleOnChange( {
 										...variables,
 										[ row.id ]: { ...variables[ row.id ], type },
@@ -180,7 +163,6 @@ export const VariableRow = (
 					onRowRef={ handleRowRef( row.id ) }
 					gap={ 0.25 }
 					fieldType="value"
-					disabled={ isDisabled }
 				>
 					{ row.startIcon && row.startIcon( { value: row.value } ) }
 					<EllipsisWithTooltip
@@ -197,14 +179,6 @@ export const VariableRow = (
 			</VariableTableCell>
 			<VariableTableCell align="right" noPadding width={ 16 } maxWidth={ 16 } sx={ { paddingInlineEnd: 1 } }>
 				<Stack role="toolbar" direction="row" justifyContent="flex-end" alignItems="center">
-					{ isDisabled && (
-						<VariablePromotionChip
-							variableType={ row.variableType }
-							upgradeUrl={ `https://go.elementor.com/renew-license-manager-${ row.variableType }-variable` }
-							ref={ promotionRef }
-							trackingData={ TRACKING_DATA }
-						/>
-					) }
 					<VariableEditMenu menuActions={ menuActions( row.id ) } disabled={ isSorting } itemId={ row.id } />
 				</Stack>
 			</VariableTableCell>

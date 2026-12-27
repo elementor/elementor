@@ -14,6 +14,7 @@ use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\Kit_Settings_Host;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Compiler;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\Maps\V3_Widget_Map_Registry;
 use Elementor\Modules\Mcp\Abilities\Appliers\V3\V3_Style_Serializer;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -137,6 +138,10 @@ class Test_V3_Woocommerce_Notices_Map extends Elementor_Test_Base {
 	}
 
 	public function test_execute_guarded__drops_kit_writes_the_ability_did_not_save() {
+		if ( ! Mcp_Module::is_active() ) {
+			$this->markTestSkipped( 'MCP requires the WordPress Abilities API (WordPress 6.9+).' );
+		}
+
 		// Arrange.
 		$this->registry();
 		$ability = $this->unsaved_style_ability( $this->applier(), $this->node() );

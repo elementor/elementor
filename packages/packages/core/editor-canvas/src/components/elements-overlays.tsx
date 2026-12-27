@@ -1,5 +1,10 @@
 import * as React from 'react';
-import { getElements, useSelectedElement } from '@elementor/editor-elements';
+import {
+	getElements,
+	isInsideStructureLock,
+	STRUCTURE_LOCK_CHANGE_EVENT,
+	useSelectedElement,
+} from '@elementor/editor-elements';
 import {
 	__privateUseIsRouteActive as useIsRouteActive,
 	__privateUseListenTo as useListenTo,
@@ -7,6 +12,7 @@ import {
 	windowEvent,
 } from '@elementor/editor-v1-adapters';
 
+import { getHighlightedElementId, HIGHLIGHT_CHANGE_EVENT } from '../sync/highlight-element';
 import type { ElementOverlayConfig } from '../types/element-overlay';
 import { GridEmptyCellPositioner, GridOutlineOverlay } from './grid-outline';
 import { OutlineOverlay } from './outline-overlay';
@@ -35,6 +41,7 @@ const overlayRegistry: ElementOverlayConfig[] = [
 export function ElementsOverlays() {
 	const selected = useSelectedElement();
 	const elements = useElementsDom();
+	const highlightedId = useListenTo( windowEvent( HIGHLIGHT_CHANGE_EVENT ), getHighlightedElementId );
 	const currentEditMode = useEditMode();
 
 	const isEditMode = currentEditMode === 'edit';
@@ -56,6 +63,7 @@ export function ElementsOverlays() {
 						id={ id }
 						element={ domElement }
 						isSelected={ isSelected }
+						isHighlighted={ highlightedId === id }
 						isGlobal={ isGlobal }
 						widgetType={ widgetType }
 					/>
@@ -73,10 +81,15 @@ type ElementData = {
 
 function useElementsDom(): ElementData[] {
 	return useListenTo(
-		[ windowEvent( 'elementor/editor/element-rendered' ), windowEvent( 'elementor/editor/element-destroyed' ) ],
+		[
+			windowEvent( 'elementor/editor/element-rendered' ),
+			windowEvent( 'elementor/editor/element-destroyed' ),
+			windowEvent( STRUCTURE_LOCK_CHANGE_EVENT ),
+		],
 		(): ElementData[] => {
 			return getElements()
 				.filter( ( el ) => isV4Element( el.view?.el?.dataset ) )
+				.filter( ( el ) => ! isInsideStructureLock( el ) )
 				.map( ( element ) => ( {
 					id: element.id,
 					domElement: element.view?.getDomElement?.()?.get?.( 0 ),

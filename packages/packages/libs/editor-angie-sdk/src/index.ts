@@ -10,10 +10,18 @@ export {
 	LAYOUT_SIDEBAR,
 	type LoadSidebarV2Options,
 	MessageEventType,
+	type PromptSuggestion,
 	saveState,
 	setAngieInteractionMode,
 	setReferrerRedirect,
 	toggleAngieSidebar,
 } from '@elementor-external/angie-sdk';
 export { EDITOR_ANGIE_APP_ID, getAngieSdk, SHARED_ANGIE_INSTANCE_ID } from './get-sdk';
+export { registerProfileMenuAbility } from './profile-menu/profile-menu-ability';
 export { fetchAngieSessionToken } from './session-token';
+export {
+	type AngieSessionCredits,
+	type AngieSessionInfo,
+	type AngieSessionUser,
+	getAngieSessionInfo,
+} from './session-info';

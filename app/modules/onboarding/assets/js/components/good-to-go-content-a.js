@@ -4,6 +4,7 @@ import Card from './card';
 import FooterButtons from './layout/footer-buttons';
 import { OnboardingEventTracking } from '../utils/onboarding-event-tracking';
 import { shouldShowWebsiteTemplates } from '../utils/flow-config';
+import Ga4Tracker from '../utils/modules/ga4/ga4-tracker';
 
 export default function GoodToGoContentA( { skipButton, backButton, pageId } ) {
 	const kitLibraryLink = elementorAppConfig.onboarding.urls.kitLibrary + '&referrer=onboarding';
@@ -30,6 +31,13 @@ export default function GoodToGoContentA( { skipButton, backButton, pageId } ) {
 					link={ elementorAppConfig.onboarding.urls.createNewPage }
 					clickAction={ () => {
 						OnboardingEventTracking.handleSiteStarterChoice( 'blank_canvas' );
+
+						Ga4Tracker.trackClick( pageId, {
+							type: 'cta',
+							element_name: 'edit blank canvas',
+							outcome: 'open elementor editor',
+							english_text: 'Edit a blank canvas with the Elementor Editor',
+						} );
 					} }
 				/>
 				{ showWebsiteTemplates && (
@@ -41,6 +49,13 @@ export default function GoodToGoContentA( { skipButton, backButton, pageId } ) {
 						link={ kitLibraryLink }
 						clickAction={ () => {
 							OnboardingEventTracking.handleSiteStarterChoice( 'kit_library' );
+
+							Ga4Tracker.trackClick( pageId, {
+								type: 'cta',
+								element_name: 'choose template',
+								outcome: 'go to template library',
+								english_text: 'Choose a professionally-designed template or import your own',
+							} );
 
 							location.href = kitLibraryLink;
 							location.reload();

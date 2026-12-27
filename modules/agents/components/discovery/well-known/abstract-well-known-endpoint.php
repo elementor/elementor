@@ -88,6 +88,24 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 		return [];
 	}
 
+	/**
+	 * Legacy well-known slugs that 301 to this endpoint's canonical slug.
+	 *
+	 * @return string[]
+	 */
+	public function get_legacy_redirect_slugs(): array {
+		return [];
+	}
+
+	/**
+	 * Extra HTTP response headers for this endpoint (name => value).
+	 *
+	 * @return array<string, string>
+	 */
+	protected function get_extra_response_headers(): array {
+		return [];
+	}
+
 	// ------------------------------------------------------------------
 	// Feature_Component contract
 	// ------------------------------------------------------------------
@@ -169,7 +187,16 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 	 * Strips HTML and neutralises prompt-injection patterns.
 	 */
 	protected function sanitize( string $text ): string {
-		return ( new Prompt_Injection_Sanitizer() )->sanitize( $text );
+		return ( new Prompt_Injection_Sanitizer() )->sanitize( $text, $this->get_sanitizer_context() );
+	}
+
+	/**
+	 * Channel context for prompt-injection sanitization.
+	 * Empty context always runs the pattern pass. Subclasses override when they
+	 * belong to a named channel (e.g. webmcp).
+	 */
+	protected function get_sanitizer_context(): string {
+		return '';
 	}
 
 	// ------------------------------------------------------------------
@@ -224,6 +251,10 @@ abstract class Abstract_Well_Known_Endpoint extends Feature_Component {
 		header( 'Cache-Control: public, max-age=' . max( 0, $max_age ) );
 		header( 'ETag: ' . $etag );
 		header( 'Last-Modified: ' . $last_modified );
+
+		foreach ( $this->get_extra_response_headers() as $name => $value ) {
+			header( $name . ': ' . $value );
+		}
 
 		Utils::print_unescaped_internal_string( $body );
 		exit;

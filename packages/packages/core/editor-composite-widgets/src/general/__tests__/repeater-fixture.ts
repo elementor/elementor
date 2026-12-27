@@ -1,4 +1,4 @@
-import { createMockElement } from 'test-utils';
+import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 import { type V1Element, type V1ElementModelProps, type V1ElementSettingsProps } from '@elementor/editor-elements';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
@@ -9,7 +9,7 @@ import {
 	type CompositeWidgetTemplateNode,
 } from '../../types';
 
-export const REPEATER_WIDGET_ID = 'elementor/features-list';
+export const REPEATER_WIDGET_ID = buildCompositeWidgetId( 'features-list' );
 
 const FEATURE_PROTOTYPE: CompositeWidgetTemplateNode = {
 	elType: 'e-flexbox',
@@ -120,6 +120,38 @@ export function setupRepeaterFixture(): RepeaterFixture {
 	};
 
 	return { root, features, heading, items, icons, texts };
+}
+
+export function addSlotToItems( fixture: RepeaterFixture ): V1Element[] {
+	return fixture.items.map( ( item, index ) => {
+		const slot = createMockElement( {
+			model: { id: `feature-slot-${ index }`, elType: 'e-flexbox', part: 'feature_slot', slot: true },
+			parent: item,
+		} );
+
+		item.children?.push( slot );
+		item.model.set( 'elements', ( item.children ?? [] ).map( ( { model } ) => model ) as never );
+
+		return slot;
+	} );
+}
+
+export function removePartFromItems( fixture: RepeaterFixture, part: string ) {
+	fixture.items.forEach( ( item ) => {
+		if ( item.children ) {
+			item.children = item.children.filter( ( child ) => child.model.get( 'part' ) !== part );
+			item.model.set( 'elements', ( item.children ?? [] ).map( ( { model } ) => model ) as never );
+		}
+	} );
+}
+
+export function removeRepeaterContainer( fixture: RepeaterFixture ) {
+	if ( ! fixture.root.children ) {
+		return;
+	}
+
+	fixture.root.children = fixture.root.children.filter( ( child ) => child.id !== fixture.features.id );
+	fixture.root.model.set( 'elements', ( fixture.root.children ?? [] ).map( ( { model } ) => model ) as never );
 }
 
 export function cleanupRepeaterFixture() {

@@ -71,7 +71,7 @@ class Module extends BaseModule {
 
 		$this->is_gutenberg_editor_active = true;
 
-		$suffix = Utils::is_script_debug() ? '' : '.min';
+		$suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script( 'elementor-gutenberg', ELEMENTOR_ASSETS_URL . 'js/gutenberg' . $suffix . '.js', [ 'jquery' ], ELEMENTOR_VERSION, true );
 

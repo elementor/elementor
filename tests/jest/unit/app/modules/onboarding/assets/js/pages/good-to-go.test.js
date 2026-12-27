@@ -71,17 +71,17 @@ describe( 'GoodToGo page Back button', () => {
 	] )( 'Back goes to Choose Features (%s, templates: %s)', ( variant, showWebsiteTemplates ) => {
 		const { container } = renderPage( variant, showWebsiteTemplates );
 
-		expect( container.querySelector( '.e-onboarding__footer-start' ) ).not.toBeNull();
+		expect( container.querySelector( '.e-onboarding__footer-back' ) ).not.toBeNull();
 
 		fireEvent.click( screen.getByText( 'Back' ) );
 
 		expect( mockNavigate ).toHaveBeenCalledWith( 'onboarding/chooseFeatures' );
 	} );
 
-	it( 'does not render Back or the footer start wrapper in the existing variant', () => {
+	it( 'does not render Back or the footer back row in the existing variant', () => {
 		const { container } = renderPage( 'existing' );
 
 		expect( screen.queryByText( 'Back' ) ).toBeNull();
-		expect( container.querySelector( '.e-onboarding__footer-start' ) ).toBeNull();
+		expect( container.querySelector( '.e-onboarding__footer-back' ) ).toBeNull();
 	} );
 } );

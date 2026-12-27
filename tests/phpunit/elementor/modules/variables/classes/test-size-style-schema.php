@@ -6,6 +6,7 @@ use \PHPUnit\Framework\TestCase;
 
 use Elementor\Modules\AtomicWidgets\PropTypes\Base\Array_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Grid_Track_Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Contracts\Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
@@ -71,7 +72,22 @@ class Test_Size_Style_Schema extends TestCase {
 		$this->assertSchemaIsEqual( $expected, $schema );
 	}
 
-public function test_augment__does_not_change_size_with_time_units() {
+	public function test_augment__will_convert_grid_track_size_prop_type() {
+		$style_def = [
+			'grid-template-columns' => Grid_Track_Size_Prop_Type::make(),
+		];
+
+		$schema = $this->style_schema()->augment( $style_def );
+
+		$expected = [
+			'grid-template-columns' => Union_Prop_Type::create_from( Grid_Track_Size_Prop_Type::make() )
+				->add_prop_type( Size_Variable_Prop_Type::make() ),
+		];
+
+		$this->assertSchemaIsEqual( $expected, $schema );
+	}
+
+	public function test_augment__does_not_change_size_with_time_units() {
 		// Arrange.
 		$style_def = [
 			'duration' => Size_Prop_Type::make()->units( Size_Constants::transition() ),

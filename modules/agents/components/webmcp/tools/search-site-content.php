@@ -141,8 +141,8 @@ class Search_Site_Content extends Abstract_Webmcp_Tool {
 	}
 
 	private function sanitize_item( array $item ): array {
-		$item['title']   = $this->sanitizer->sanitize( $item['title'] );
-		$item['excerpt'] = $this->sanitizer->sanitize( $item['excerpt'] );
+		$item['title']   = $this->sanitizer->sanitize( $item['title'], Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
+		$item['excerpt'] = $this->sanitizer->sanitize( $item['excerpt'], Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
 
 		return $item;
 	}

@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Fields_Rules {
-	const REPEATER_FIELD_LISTS = [ 'item_fields', 'list_fields' ];
+	const ITEM_FIELDS_KEY = 'item_fields';
+	const REPEATER_FIELD_LISTS = [ self::ITEM_FIELDS_KEY, 'list_fields' ];
 	const REPEATER_PART_KEYS = [ Repeaters::CONTAINER_KEY, Repeaters::ITEM_KEY ];
 	const SECTION_KEYS = [ 'section', 'fields' ];
 	const GROUP_KEYS = [ 'label', 'removable', 'fields' ];
@@ -19,6 +20,7 @@ class Fields_Rules {
 	const REPEATER_KEYS = [ 'repeater', 'label', 'item', 'container', 'item_label', 'item_fields', 'list_fields', 'prototype', 'min', 'max' ];
 	const ALLOWS_GROUPS = true;
 	const ALLOWS_SETTINGS = true;
+	const ALLOWS_SLOTS = true;
 	const SETTING_TARGET_KEY = 'setting';
 	const MIN_ITEMS_FLOOR = 0;
 	const MAX_ITEMS_FLOOR = 1;
@@ -26,7 +28,7 @@ class Fields_Rules {
 	private Parse_Errors $errors;
 	private array $definition = [];
 
-	/** @var array<string, array{path: string, schema: array}> */
+	/** @var array<string, array{path: string, schema: array, is_slot: bool}> */
 	private array $parts = [];
 	private ?string $root_part = null;
 
@@ -84,8 +86,9 @@ class Fields_Rules {
 	/**
 	 * Groups exist only at section level: a group's own fields, and a repeater's fields, are plain fields.
 	 * Only section fields (grouped or not) may target a widget setting: repeater fields are read per item.
+	 * A list field edits every item at once, so it can't target a slot, which is opened one at a time.
 	 */
-	private function validate_fields( $fields, string $path, bool $allows_groups, bool $allows_settings = self::ALLOWS_SETTINGS ): void {
+	private function validate_fields( $fields, string $path, bool $allows_groups, bool $allows_settings = self::ALLOWS_SETTINGS, bool $allows_slots = self::ALLOWS_SLOTS ): void {
 		if ( ! is_array( $fields ) ) {
 			$this->errors->add( $path, Definition_Error_Codes::DEFINITION_INVALID );
 			return;
@@ -100,7 +103,7 @@ class Fields_Rules {
 			}
 
 			if ( ! isset( $field['fields'] ) ) {
-				$this->validate_field( $field, $field_path, $allows_settings );
+				$this->validate_field( $field, $field_path, $allows_settings, $allows_slots );
 				continue;
 			}
 
@@ -120,7 +123,7 @@ class Fields_Rules {
 		}
 	}
 
-	private function validate_field( array $field, string $path, bool $allows_settings ): void {
+	private function validate_field( array $field, string $path, bool $allows_settings, bool $allows_slots ): void {
 		Unknown_Keys::validate( $field, self::FIELD_KEYS, $path, $this->errors );
 
 		$target = $field['target'] ?? null;
@@ -138,7 +141,7 @@ class Fields_Rules {
 			return;
 		}
 
-		$is_target_valid = $this->validate_field_target( $target, "{$path}.target" );
+		$is_target_valid = $this->validate_field_target( $target, "{$path}.target", $allows_slots );
 
 		if ( true === $removable && $is_target_valid ) {
 			$this->validate_removable_part( $field['target']['part'], "{$path}.removable" );
@@ -170,7 +173,7 @@ class Fields_Rules {
 
 		foreach ( self::REPEATER_FIELD_LISTS as $key ) {
 			if ( isset( $repeater[ $key ] ) ) {
-				$this->validate_fields( $repeater[ $key ], "{$path}.{$key}", ! self::ALLOWS_GROUPS, ! self::ALLOWS_SETTINGS );
+				$this->validate_fields( $repeater[ $key ], "{$path}.{$key}", ! self::ALLOWS_GROUPS, ! self::ALLOWS_SETTINGS, self::ITEM_FIELDS_KEY === $key );
 			}
 		}
 
@@ -284,7 +287,11 @@ class Fields_Rules {
 	/**
 	 * The widget General always shows the root's own settings, so a field on the root would duplicate one of them.
 	 */
-	private function validate_field_target( $target, string $path ): bool {
+	private function validate_field_target( $target, string $path, bool $allows_slots ): bool {
+		if ( $allows_slots && self::is_slot_target( $target ) && ! empty( $this->parts[ $target['part'] ]['is_slot'] ) ) {
+			return true;
+		}
+
 		if ( ! $this->validate_target( $target, $path ) ) {
 			return false;
 		}
@@ -299,6 +306,13 @@ class Fields_Rules {
 
 	public static function is_setting_target( $target ): bool {
 		return is_array( $target ) && array_key_exists( self::SETTING_TARGET_KEY, $target );
+	}
+
+	/**
+	 * A slot field opens the slot instead of editing one of its props, so its target has no `prop`.
+	 */
+	public static function is_slot_target( $target ): bool {
+		return is_array( $target ) && is_string( $target['part'] ?? null ) && ! array_key_exists( 'prop', $target );
 	}
 
 	private function validate_setting_target( array $target, string $path ): void {
@@ -350,6 +364,21 @@ class Fields_Rules {
 	private function validate_removable_part( string $part, string $path ): void {
 		if ( ! isset( $this->parts[ $part ] ) || $this->root_part === $part ) {
 			$this->errors->add( $path, Definition_Error_Codes::REMOVABLE_PART_INVALID );
+			return;
 		}
+
+		if ( $this->is_repeater_item_part( $part ) ) {
+			$this->errors->add( $path, Definition_Error_Codes::REMOVABLE_PART_INVALID );
+		}
+	}
+
+	private function is_repeater_item_part( string $part ): bool {
+		foreach ( Repeaters::get_entries( $this->definition ) as $entry ) {
+			if ( ( $entry[ Repeaters::ITEM_KEY ] ?? null ) === $part ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

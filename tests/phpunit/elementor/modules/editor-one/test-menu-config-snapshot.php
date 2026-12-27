@@ -5,6 +5,7 @@ namespace Elementor\Tests\Phpunit\Elementor\Modules\EditorOne;
 use Elementor\App\Modules\KitLibrary\Module as KitLibraryModule;
 use Elementor\Modules\Agents\Module as Agents_Module;
 use Elementor\Modules\EditorOne\Classes\Menu_Data_Provider;
+use Elementor\Modules\Mcp\Module as Mcp_Module;
 use Elementor\Plugin;
 use Elementor\TemplateLibrary\Source_Local;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -81,7 +82,25 @@ class Test_Menu_Config_Snapshot extends Elementor_Test_Base {
 		}
 
 		$expected_config = $this->load_snapshot();
+
+		if ( ! Mcp_Module::is_active() ) {
+			$expected_config = $this->without_mcp_menu_item( $expected_config );
+		}
+
 		$this->assertConfigEqualsIgnoringPostIds( $expected_config, $actual_config );
+	}
+
+	private function without_mcp_menu_item( array $config ): array {
+		if ( ! isset( $config['editorFlyout']['items'] ) || ! is_array( $config['editorFlyout']['items'] ) ) {
+			return $config;
+		}
+
+		$config['editorFlyout']['items'] = array_values( array_filter(
+			$config['editorFlyout']['items'],
+			static fn( $item ) => ( $item['slug'] ?? '' ) !== 'elementor-mcp'
+		) );
+
+		return $config;
 	}
 
 
