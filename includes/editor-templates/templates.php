@@ -83,7 +83,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 			var activeType = elementor.templates.getFilter('type');
 			#>
 			<div id="elementor-template-library-filter-toolbar-remote" class="elementor-template-library-filter-toolbar">
-				<# if ( 'page' !== activeType && 'lb' !== activeType ) {
+				<# if ( 'page' === activeType ) { #>
+					<div id="elementor-template-library-order">
+						<input type="radio" id="elementor-template-library-order-new" class="elementor-template-library-order-input" name="elementor-template-library-order" value="date">
+						<label for="elementor-template-library-order-new" class="elementor-template-library-order-label"><?php echo esc_html__( 'New', 'elementor' ); ?></label>
+						<input type="radio" id="elementor-template-library-order-trend" class="elementor-template-library-order-input" name="elementor-template-library-order" value="trendIndex">
+						<label for="elementor-template-library-order-trend" class="elementor-template-library-order-label"><?php echo esc_html__( 'Trend', 'elementor' ); ?></label>
+						<input type="radio" id="elementor-template-library-order-popular" class="elementor-template-library-order-input" name="elementor-template-library-order" value="popularityIndex">
+						<label for="elementor-template-library-order-popular" class="elementor-template-library-order-label"><?php echo esc_html__( 'Popular', 'elementor' ); ?></label>
+					</div>
+				<# } else if ( 'lb' !== activeType ) {
 					var config = elementor.templates.getConfig( activeType );
 					if ( config.categories ) { #>
 						<div id="elementor-template-library-filter">
@@ -468,17 +477,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<a class="elementor-template-library-template-action elementor-template-library-template-apply-ai elementor-button e-primary">
 		<i class="eicon-file-download" aria-hidden="true"></i>
 		<span class="elementor-button-title"><?php echo esc_html__( 'Apply', 'elementor' ); ?></span>
-	</a>
-</script>
-
-<script type="text/template" id="tmpl-elementor-template-library-insert-and-ai-variations-buttons">
-	<a class="elementor-template-library-template-action elementor-template-library-template-insert elementor-button e-primary" role="button" tabindex="0">
-		<i class="eicon-library-download" aria-hidden="true"></i>
-		<span class="elementor-button-title"><?php echo esc_html__( 'Insert', 'elementor' ); ?></span>
-	</a>
-	<a class="elementor-template-library-template-action elementor-template-library-template-generate-variation elementor-button e-btn-txt e-btn-txt-border" role="button" tabindex="0">
-		<i class="eicon-ai" aria-hidden="true"></i>
-		<span class="elementor-button-title"><?php echo esc_html__( 'Generate Variations', 'elementor' ); ?></span>
 	</a>
 </script>
 
