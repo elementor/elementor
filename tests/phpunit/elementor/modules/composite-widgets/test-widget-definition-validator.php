@@ -8,10 +8,13 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 	const EXAMPLES_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/';
@@ -1108,7 +1111,7 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 
 	private function tabs_like_with_slot(): array {
 		return [
-			'id' => 'test/tabs-like',
+			'id' => Composite_Widget_Id::build( 'tabs-like', 'widgets', 'test' ),
 			'version' => 1,
 			'source' => 'code',
 			'title' => 'Tabs like',

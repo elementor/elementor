@@ -3,9 +3,10 @@ import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import { wpCli } from '../../../../assets/wp-cli';
+import { buildCompositeWidgetClassPrefix, buildCompositeWidgetId } from './composite-widget-id';
 
-const WIDGET_ID = 'elementor/icon-button';
-const CLASS_PREFIX = 'e-w-elementor_icon-button';
+const WIDGET_ID = buildCompositeWidgetId( 'icon-button' );
+const CLASS_PREFIX = buildCompositeWidgetClassPrefix( WIDGET_ID );
 const ROOT_TYPE = 'e-flexbox';
 
 test.describe( 'Native composite widget: Icon button @atomic-widgets', () => {

@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
 import {
@@ -12,7 +13,7 @@ import { widgetStylesProvider } from '../widget-styles-provider';
 
 describe( 'widgetStylesProvider', () => {
 	beforeEach( () => {
-		setCompositeWidgetDefinitions( { 'elementor/icon-button': createIconButtonDefinition() } );
+		setCompositeWidgetDefinitions( { [ buildCompositeWidgetId( 'icon-button' ) ]: createIconButtonDefinition() } );
 	} );
 
 	afterEach( () => {
@@ -47,7 +48,7 @@ describe( 'widgetStylesProvider', () => {
 		const first = widgetStylesProvider.actions.all();
 		const second = widgetStylesProvider.actions.all();
 
-		setCompositeWidgetDefinitions( { 'elementor/icon-button': createIconButtonDefinition() } );
+		setCompositeWidgetDefinitions( { [ buildCompositeWidgetId( 'icon-button' ) ]: createIconButtonDefinition() } );
 
 		const afterChange = widgetStylesProvider.actions.all();
 

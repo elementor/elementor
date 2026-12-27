@@ -5,14 +5,17 @@ namespace Elementor\Testing\Modules\CompositeWidgets\Site;
 use Elementor\Core\Base\Document;
 use Elementor\Modules\CompositeWidgets\Site\Site_Widget_Instances;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Site_Widget_Copies extends Elementor_Test_Base {
-	const WIDGET_ID = 'site/promo-card-a1b2c3';
-	const OTHER_WIDGET_ID = 'site/promo-card-a1b2c';
+	const WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'promo-card-a1b2c3';
+	const OTHER_WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'promo-card-a1b2c';
 	const SCHEDULED_POST_DATE = '2999-01-01 00:00:00';
 
 	/**
