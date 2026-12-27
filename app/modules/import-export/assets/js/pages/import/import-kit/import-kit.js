@@ -29,6 +29,7 @@ export default function ImportKit() {
 		{ kitState, kitActions, KIT_STATUS_MAP } = useKit(),
 		[ errorType, setErrorType ] = useState( '' ),
 		[ isLoading, setIsLoading ] = useState( false ),
+		[ isCodeEffectsDialogOpen, setIsCodeEffectsDialogOpen ] = useState( false ),
 		{ referrer, currentPage } = sharedContext.data,
 		resetImportProcess = () => {
 			importContext.dispatch( { type: 'SET_FILE', payload: null } );
@@ -112,12 +113,37 @@ export default function ImportKit() {
 		}
 	}, [ kitState.status ] );
 
+	const continueToImport = () => {
+		const url = importContext.data.uploadedData.manifest.plugins ? '/import/plugins' : '/import/content';
+
+		navigate( url );
+	};
+
+	const cancelCodeEffectsImport = () => {
+		setIsCodeEffectsDialogOpen( false );
+
+		if ( isLoadingKitFromCloud ) {
+			navigate( '/kit-library/cloud' );
+			return;
+		}
+
+		resetImportProcess();
+	};
+
+	const confirmCodeEffectsImport = () => {
+		setIsCodeEffectsDialogOpen( false );
+		continueToImport();
+	};
+
 	// After kit was uploaded.
 	useEffect( () => {
 		if ( importContext.data.uploadedData && importContext.data.file ) {
-			const url = importContext.data.uploadedData.manifest.plugins ? '/import/plugins' : '/import/content';
+			if ( importContext.data.uploadedData.code_effects?.has_code_effects ) {
+				setIsCodeEffectsDialogOpen( true );
+				return;
+			}
 
-			navigate( url );
+			continueToImport();
 		}
 	}, [ importContext.data.uploadedData ] );
 
@@ -195,6 +221,20 @@ export default function ImportKit() {
 						}
 					</>
 				) }
+				{ isCodeEffectsDialogOpen &&
+					<Dialog
+						title={ __( 'This template contains custom code', 'elementor' ) }
+						text={ importContext.data.uploadedData?.code_effects?.can_author
+							? __( 'This template includes interactions that run custom code. Only import it if you trust its source.', 'elementor' )
+							: __( 'This template includes interactions that run custom code. You do not have permission to save custom code, so it will be left out of the import.', 'elementor' ) }
+						approveButtonColor="link"
+						approveButtonText={ __( 'Continue', 'elementor' ) }
+						approveButtonOnClick={ confirmCodeEffectsImport }
+						dismissButtonText={ __( 'Cancel', 'elementor' ) }
+						dismissButtonOnClick={ cancelCodeEffectsImport }
+						onClose={ cancelCodeEffectsImport }
+					/>
+				}
 				{ errorType && <ProcessFailedDialog
 					errorType={ errorType }
 					onApprove={ resetImportProcess }

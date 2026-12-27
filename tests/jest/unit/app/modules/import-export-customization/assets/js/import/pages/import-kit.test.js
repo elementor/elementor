@@ -237,4 +237,60 @@ describe( 'ImportKit Page', () => {
 		expect( mockDispatch ).toHaveBeenCalledWith( { type: 'SET_IMPORT_STATUS', payload: 'CUSTOMIZING' } );
 		expect( mockNavigate ).toHaveBeenCalledWith( 'import-customization/content' );
 	} );
+
+	describe( 'kit with code effects', () => {
+		const codeEffectsUploadedData = ( canAuthor = true ) => ( {
+			manifest: { content: { post1: {} } },
+			code_effects: { has_code_effects: true, can_author: canAuthor },
+		} );
+
+		it( 'holds apply-all behind a confirmation dialog', () => {
+			// Arrange
+			setup( { data: { actionType: 'apply-all', uploadedData: codeEffectsUploadedData() } } );
+
+			// Act
+			render( <ImportKit /> );
+
+			// Assert
+			expect( screen.getByText( 'This template contains custom code' ) ).toBeTruthy();
+			expect( mockNavigate ).not.toHaveBeenCalled();
+			expect( mockDispatch ).not.toHaveBeenCalledWith( { type: 'SET_IMPORT_STATUS', payload: 'IMPORTING' } );
+		} );
+
+		it( 'continues the import after the dialog is confirmed', () => {
+			// Arrange
+			setup( { data: { actionType: 'apply-all', uploadedData: codeEffectsUploadedData() } } );
+			render( <ImportKit /> );
+
+			// Act
+			fireEvent.click( screen.getByText( 'Continue' ) );
+
+			// Assert
+			expect( mockNavigate ).toHaveBeenCalledWith( 'import-customization/process' );
+		} );
+
+		it( 'resets the import when the dialog is cancelled', () => {
+			// Arrange
+			setup( { data: { actionType: null, uploadedData: codeEffectsUploadedData() } } );
+			render( <ImportKit /> );
+
+			// Act
+			fireEvent.click( screen.getByText( 'Cancel' ) );
+
+			// Assert
+			expect( mockNavigate ).not.toHaveBeenCalled();
+			expect( mockDispatch ).toHaveBeenCalledWith( { type: 'RESET_STATE' } );
+		} );
+
+		it( 'tells users who cannot author that the code will be left out', () => {
+			// Arrange
+			setup( { data: { actionType: null, uploadedData: codeEffectsUploadedData( false ) } } );
+
+			// Act
+			render( <ImportKit /> );
+
+			// Assert
+			expect( screen.getByText( /will be left out of the import/ ) ).toBeTruthy();
+		} );
+	} );
 } );

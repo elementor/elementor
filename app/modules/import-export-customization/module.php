@@ -9,6 +9,8 @@ use Elementor\Core\Files\Uploads_Manager;
 use Elementor\Modules\CloudKitLibrary\Module as CloudKitLibrary;
 use Elementor\Modules\EditorOne\Module as EditorOneModule;
 use Elementor\Modules\GlobalClasses\Global_Classes_REST_API;
+use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Kit_Scanner;
 use Elementor\Modules\System_Info\Reporters\Server;
 use Elementor\Modules\Variables\Storage\Constants;
 use Elementor\Modules\Variables\Storage\Variables_Collection;
@@ -367,6 +369,14 @@ class Module extends BaseModule {
 			'session' => $this->import->get_session_id(),
 			'manifest' => $this->import->get_manifest(),
 			'conflicts' => $this->import->get_settings_conflicts(),
+			'code_effects' => $this->get_code_effects_upload_info(),
+		];
+	}
+
+	private function get_code_effects_upload_info(): array {
+		return [
+			'has_code_effects' => Code_Effect_Kit_Scanner::directory_has_code_effects( $this->import->get_extracted_directory_path() ),
+			'can_author' => Code_Effect_Authoring::can_author(),
 		];
 	}
 

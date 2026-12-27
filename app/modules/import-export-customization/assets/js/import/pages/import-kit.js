@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from '@reach/router';
 import { Box, Typography, Link, CircularProgress, Stack } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
@@ -8,6 +8,7 @@ import { BaseLayout, TopBar, PageHeader, CenteredContent } from '../../shared/co
 import DropZone from '../components/drop-zone';
 import { IMPORT_STATUS, ACTION_TYPE, useImportContext } from '../context/import-context';
 import { useUploadKit } from '../hooks/use-upload-kit';
+import { CodeEffectsWarningDialog } from '../components/code-effects-warning-dialog';
 import { UnsafeFileWarningDialog } from '../components/unsafe-file-warning-dialog';
 import { ProcessingErrorDialog } from '../../shared/components/error/processing-error-dialog';
 import { AppsEventTracking } from 'elementor-app/event-track/apps-event-tracking';
@@ -21,6 +22,7 @@ export default function ImportKit() {
 
 	const { id, referrer, file_url: fileUrl, action_type: actionType, nonce, return_to: returnToParam, no_automatic_redirect: noAutomaticRedirectParam } = useQueryParams().getAll();
 
+	const [ isCodeEffectsDialogOpen, setIsCodeEffectsDialogOpen ] = useState( false );
 	const { uploading, error, uploadKit } = useUploadKit();
 	const { attemptRedirect } = useReturnToRedirect( data.returnTo );
 
@@ -62,36 +64,64 @@ export default function ImportKit() {
 		dispatch( { type: 'RESET_STATE' } );
 	}, [ dispatch ] );
 
-	useEffect( () => {
-		if ( data.uploadedData ) {
-			if ( data.actionType === ACTION_TYPE.APPLY_ALL ) {
-				const includes = [];
+	const continueImport = () => {
+		if ( data.actionType === ACTION_TYPE.APPLY_ALL ) {
+			const includes = [];
 
-				if ( data.uploadedData?.manifest?.[ 'site-settings' ] ) {
-					includes.push( 'settings' );
-				}
-
-				if ( 0 < Object.keys( data.uploadedData?.manifest?.templates || {} ).length ) {
-					includes.push( 'templates' );
-				}
-
-				if ( data.uploadedData?.manifest?.content ) {
-					includes.push( 'content' );
-				}
-
-				if ( data.uploadedData?.manifest?.plugins ) {
-					includes.push( 'plugins' );
-				}
-
-				dispatch( { type: 'ADD_INCLUDES', payload: includes } );
-				dispatch( { type: 'SET_IMPORT_STATUS', payload: IMPORT_STATUS.IMPORTING } );
-				navigate( 'import-customization/process' );
-			} else {
-				dispatch( { type: 'SET_IMPORT_STATUS', payload: IMPORT_STATUS.CUSTOMIZING } );
-				navigate( 'import-customization/content' );
+			if ( data.uploadedData?.manifest?.[ 'site-settings' ] ) {
+				includes.push( 'settings' );
 			}
+
+			if ( 0 < Object.keys( data.uploadedData?.manifest?.templates || {} ).length ) {
+				includes.push( 'templates' );
+			}
+
+			if ( data.uploadedData?.manifest?.content ) {
+				includes.push( 'content' );
+			}
+
+			if ( data.uploadedData?.manifest?.plugins ) {
+				includes.push( 'plugins' );
+			}
+
+			dispatch( { type: 'ADD_INCLUDES', payload: includes } );
+			dispatch( { type: 'SET_IMPORT_STATUS', payload: IMPORT_STATUS.IMPORTING } );
+			navigate( 'import-customization/process' );
+		} else {
+			dispatch( { type: 'SET_IMPORT_STATUS', payload: IMPORT_STATUS.CUSTOMIZING } );
+			navigate( 'import-customization/content' );
 		}
-	}, [ data.uploadedData, dispatch, navigate, data.actionType ] );
+	};
+
+	const confirmCodeEffectsImport = () => {
+		setIsCodeEffectsDialogOpen( false );
+		continueImport();
+	};
+
+	const cancelCodeEffectsImport = () => {
+		setIsCodeEffectsDialogOpen( false );
+
+		if ( data.kitUploadParams ) {
+			handleCloseError();
+			return;
+		}
+
+		dispatch( { type: 'RESET_STATE' } );
+	};
+
+	useEffect( () => {
+		if ( ! data.uploadedData ) {
+			return;
+		}
+
+		if ( data.uploadedData.code_effects?.has_code_effects ) {
+			setIsCodeEffectsDialogOpen( true );
+			return;
+		}
+
+		continueImport();
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ data.uploadedData ] );
 
 	useEffect( () => {
 		if ( id || fileUrl ) {
@@ -180,6 +210,12 @@ export default function ImportKit() {
 				onConfirm={ warningDialog.approve }
 				isDoNotShowAgainChecked={ warningCheckbox.isChecked }
 				onDoNotShowAgainChange={ warningCheckbox.setIsChecked }
+			/>
+			<CodeEffectsWarningDialog
+				open={ isCodeEffectsDialogOpen }
+				canAuthor={ !! data.uploadedData?.code_effects?.can_author }
+				onClose={ cancelCodeEffectsImport }
+				onConfirm={ confirmCodeEffectsImport }
 			/>
 			<ProcessingErrorDialog
 				error={ error }
