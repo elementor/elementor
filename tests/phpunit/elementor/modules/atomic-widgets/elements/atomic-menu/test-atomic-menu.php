@@ -1353,6 +1353,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$props = $config['base_styles']['e-menu-items-base']['variants'][0]['props'];
 		$this->assertArrayNotHasKey( 'flex-direction', $props );
 		$this->assertSame( 'flex', $props['display']['value'] );
+		$this->assertSame( 'wrap', $props['flex-wrap']['value'] );
 		$this->assertSame( 'none', $props['list-style-type']['value'] );
 		$this->assertSame( 16, $props['gap']['value']['size'] );
 	}
@@ -1374,7 +1375,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
 		$this->assertStringContainsString(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="desktop"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}',
 			$desktop_css
 		);
 
@@ -1393,7 +1394,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 			$this->assertArrayHasKey( $key, $variants_by_breakpoint );
 			$variant_css = Utils::decode_string( $variants_by_breakpoint[ $key ]['custom_css']['raw'] ?? '', '' );
 			$this->assertStringContainsString(
-				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+				"@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"{$key}\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}",
 				$variant_css
 			);
 			$this->assertStringNotContainsString( 'width:max-content', $variant_css );
@@ -1401,7 +1402,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		}
 
 		$this->assertStringContainsString(
-			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(max-width:{$tablet}px){.elementor .e-menu-items-base{@media(scripting:enabled){:where(.e-menu[data-e-collapse=\"tablet\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}",
 			$rendered
 		);
 	}
@@ -1425,11 +1426,11 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$desktop_css = Utils::decode_string( $variants[0]['custom_css']['raw'] ?? '', '' );
 		$this->assertNull( $variants[0]['meta']['breakpoint'] );
 		$this->assertStringContainsString(
-			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"desktop\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}",
 			$desktop_css
 		);
 		$this->assertStringContainsString(
-			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}",
+			"@media(scripting:enabled) and (max-width:{$desktop_max}px){:where(.e-menu[data-e-collapse=\"widescreen\"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}",
 			$desktop_css
 		);
 
@@ -1440,9 +1441,36 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 
 		$this->assertArrayHasKey( 'widescreen', $by_breakpoint );
 		$this->assertSame(
-			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;}}',
+			'@media(scripting:enabled){:where(.e-menu[data-e-collapse="widescreen"]:has(> .e-menu-toggle-base)) > &{flex-direction:column;flex-wrap:nowrap;}}',
 			$by_breakpoint['widescreen']
 		);
+	}
+
+	public function test_menu_items_base_styles__wraps_by_default_and_resets_nowrap_in_collapsed_scopes() {
+		// Arrange.
+		$this->register_elements_with_experiment( Experiments_Manager::STATE_ACTIVE );
+		$collapsible_keys = array_merge(
+			array_keys( Atomic_Menu::get_collapsible_breakpoints() ),
+			[ Atomic_Menu::COLLAPSE_DESKTOP ]
+		);
+
+		// Act.
+		$base_style = $this->get_config( 'e-menu-items' )['base_styles']['e-menu-items-base'];
+		$rendered = Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( [ $base_style ] );
+
+		// Assert.
+		$this->assertMatchesRegularExpression( '/^\.elementor \.e-menu-items-base\{[^{]*flex-wrap:wrap;/', $rendered );
+
+		foreach ( $collapsible_keys as $key ) {
+			$scope = Atomic_Menu::get_collapse_scope( $key );
+			$this->assertStringContainsString(
+				":where({$scope}) > &{flex-direction:column;flex-wrap:nowrap;}",
+				$rendered,
+				$key
+			);
+		}
+
+		$this->assertStringNotContainsString( 'data-e-collapse="none"', $rendered );
 	}
 
 	public function test_get_collapse_css__defaults_items_layout_with_zero_specificity() {
