@@ -1,4 +1,4 @@
-export type ElementsPanelTab = 'elements' | 'my-widgets';
+export type ElementsPanelTab = 'elements' | 'my-widgets' | ( string & {} );
 
 const DEFAULT_TAB: ElementsPanelTab = 'elements';
 

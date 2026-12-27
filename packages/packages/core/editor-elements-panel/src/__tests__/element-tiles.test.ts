@@ -1,15 +1,17 @@
+import { buildCompositeWidgetId } from 'test-utils';
+
 import type * as ElementTilesApi from '../element-tiles';
 
 const ICON_BUTTON = {
 	elType: 'e-flexbox',
-	widgetType: 'elementor/icon-button',
+	widgetType: buildCompositeWidgetId( 'icon-button' ),
 	title: 'Icon button',
 	groupId: 'basic',
 };
 
 const THIRD_PARTY_TILE = {
 	elType: 'e-flexbox',
-	widgetType: 'acme/card',
+	widgetType: buildCompositeWidgetId( 'card', 'widgets', 'acme' ),
 	title: 'Card',
 	groupId: 'basic',
 };

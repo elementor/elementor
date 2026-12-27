@@ -1,12 +1,13 @@
 import {
 	type CompositeWidgetDefinition,
-	type CompositeWidgetField,
 	type CompositeWidgetFieldGroup,
 	type CompositeWidgetGeneralEntry,
 	type CompositeWidgetGeneralSection,
+	type CompositeWidgetPartField,
 	type CompositeWidgetRepeater,
 	type CompositeWidgetSectionField,
 	type CompositeWidgetSettingField,
+	type CompositeWidgetSlotField,
 } from '../types';
 
 export function getGeneralEntries( definition: CompositeWidgetDefinition ): CompositeWidgetGeneralEntry[] {
@@ -21,8 +22,12 @@ export function isSettingField( field: CompositeWidgetSectionField ): field is C
 	return 'setting' in field.target;
 }
 
-export function isPartField( field: CompositeWidgetSectionField ): field is CompositeWidgetField {
+export function isPartField( field: CompositeWidgetSectionField ): field is CompositeWidgetPartField {
 	return 'part' in field.target;
+}
+
+export function isSlotField( field: CompositeWidgetPartField ): field is CompositeWidgetSlotField {
+	return ! ( 'prop' in field.target );
 }
 
 export function isSection( entry: CompositeWidgetGeneralEntry ): entry is CompositeWidgetGeneralSection {

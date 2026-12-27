@@ -216,6 +216,8 @@ describe( 'DesignSystemPanelContent', () => {
 			expect( mockTrackGlobalClasses ).toHaveBeenCalledWith( {
 				event: 'classManagerOpened',
 				source: 'system-panel',
+				hub: 'design_system',
+				opened_from: 'top_bar',
 			} );
 		} );
 
@@ -224,7 +226,11 @@ describe( 'DesignSystemPanelContent', () => {
 
 			fireEvent.click( screen.getByRole( 'button', { name: 'Default styles' } ) );
 
-			expect( mockTrackDefaultStyles ).toHaveBeenCalledWith( { event: 'panelOpened' } );
+			expect( mockTrackDefaultStyles ).toHaveBeenCalledWith( {
+				event: 'panelOpened',
+				hub: 'design_system',
+				opened_from: 'top_bar',
+			} );
 		} );
 
 		it( 'should track openManager with system-panel when Variables is chosen from home', () => {
@@ -235,6 +241,8 @@ describe( 'DesignSystemPanelContent', () => {
 			expect( mockTrackVariablesManagerEvent ).toHaveBeenCalledWith( {
 				action: 'openManager',
 				source: 'system-panel',
+				hub: 'design_system',
+				openedFrom: 'top_bar',
 			} );
 		} );
 	} );

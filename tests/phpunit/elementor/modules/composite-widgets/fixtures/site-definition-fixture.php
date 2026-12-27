@@ -6,8 +6,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/composite-widget-id.php';
+
 class Site_Definition_Fixture {
-	const WIDGET_ID = 'site/promo-card';
+	const WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'promo-card';
 	const GLOBAL_CLASS_ID = 'g-9f1d2e';
 
 	/**

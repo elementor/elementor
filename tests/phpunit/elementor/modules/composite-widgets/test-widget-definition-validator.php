@@ -8,10 +8,13 @@ use Elementor\Modules\CompositeWidgets\Definitions\Validation\Style_Preset_Rules
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 	const EXAMPLES_DIR = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/';
@@ -1029,6 +1032,146 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		$this->assertSame( '', $result->errors()->to_string() );
 	}
 
+	public function test_validate__accepts_a_slot_field_without_a_prop() {
+		// Arrange.
+		$definition = $this->tabs_like_with_slot();
+		$definition['general'] = [
+			[
+				'section' => 'Content',
+				'fields' => [
+					[
+						'label' => 'Slot',
+						'target' => [ 'part' => 'content' ],
+						'removable' => true,
+					],
+				],
+			],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame( '', $result->errors()->to_string() );
+	}
+
+	public function test_validate__requires_a_prop_for_a_field_on_a_regular_part() {
+		// Arrange.
+		$definition = $this->tabs_like_with_slot();
+		$definition['general'] = [
+			[
+				'section' => 'Content',
+				'fields' => [
+					[
+						'label' => 'Title',
+						'target' => [ 'part' => 'title' ],
+					],
+				],
+			],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assert_has_error( $result, 'general.0.fields.0.target.prop', Definition_Error_Codes::TARGET_PROP_NOT_FOUND );
+	}
+
+	public function test_validate__accepts_a_slot_field_in_item_fields_only() {
+		// Arrange.
+		$slot_field = [
+			'label' => 'Slot',
+			'target' => [ 'part' => 'item_content' ],
+		];
+		$definition = $this->tabs_like_with_slot();
+		$definition['template']['elements'][] = [
+			'elType' => 'e-flexbox',
+			'part' => 'items',
+			'elements' => [
+				[
+					'elType' => 'e-flexbox',
+					'part' => 'item',
+					'elements' => [
+						[
+							'elType' => 'e-flexbox',
+							'part' => 'item_content',
+							'slot' => true,
+						],
+					],
+				],
+			],
+		];
+		$definition['general'] = [
+			[
+				'repeater' => 'items',
+				'label' => 'Items',
+				'item' => 'item',
+				'container' => 'items',
+				'item_label' => [ 'part' => 'item_content' ],
+				'item_fields' => [ $slot_field ],
+				'list_fields' => [ $slot_field ],
+			],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame(
+			[
+				[
+					'key' => 'general.0.item_label.prop',
+					'error' => Definition_Error_Codes::TARGET_PROP_NOT_FOUND,
+				],
+				[
+					'key' => 'general.0.list_fields.0.target.prop',
+					'error' => Definition_Error_Codes::TARGET_PROP_NOT_FOUND,
+				],
+			],
+			$result->errors()->all()
+		);
+	}
+
+	public function test_validate__rejects_repeater_items_and_prototypes_that_differ_in_slots() {
+		// Arrange.
+		$slot_item = $this->item_with_content( [ 'slot' => true ] );
+		$plain_item = $this->item_with_content( [] );
+		$definition = $this->tabs_like_with_slot();
+		$definition['template']['elements'][] = [
+			'elType' => 'e-flexbox',
+			'part' => 'items',
+			'elements' => [ $slot_item, $slot_item, $plain_item ],
+		];
+		$definition['general'] = [
+			[
+				'repeater' => 'items',
+				'label' => 'Items',
+				'item' => 'item',
+				'container' => 'items',
+				'item_fields' => [],
+				'prototype' => $plain_item,
+			],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame(
+			[
+				[
+					'key' => 'template.elements.2.elements.2',
+					'error' => Definition_Error_Codes::REPEATER_ITEM_SHAPE_MISMATCH,
+				],
+				[
+					'key' => 'general.0.prototype',
+					'error' => Definition_Error_Codes::REPEATER_ITEM_SHAPE_MISMATCH,
+				],
+			],
+			$result->errors()->all()
+		);
+	}
+
 	public function test_validate__rejects_invalid_slots() {
 		// Arrange.
 		$definition = $this->tabs_like_with_slot();
@@ -1106,9 +1249,22 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		);
 	}
 
+	private function item_with_content( array $content_markers ): array {
+		return [
+			'elType' => 'e-flexbox',
+			'part' => 'item',
+			'elements' => [
+				array_merge( [
+					'elType' => 'e-flexbox',
+					'part' => 'item_content',
+				], $content_markers ),
+			],
+		];
+	}
+
 	private function tabs_like_with_slot(): array {
 		return [
-			'id' => 'test/tabs-like',
+			'id' => Composite_Widget_Id::build( 'tabs-like', 'widgets', 'test' ),
 			'version' => 1,
 			'source' => 'code',
 			'title' => 'Tabs like',
