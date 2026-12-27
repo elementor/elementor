@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { createMockElement, createMockElementType, dispatchCommandAfter, renderWithTheme } from 'test-utils';
+import { highlightElement } from '@elementor/editor-canvas';
 import { ElementProvider, type Removable } from '@elementor/editor-editing-panel';
 import {
 	type Control,
@@ -19,9 +20,17 @@ import {
 	WIDGET_DEFINITION,
 	WIDGET_ID,
 } from '../../closed-structure/__tests__/closed-structure-fixture';
-import { type CompositeWidgetGeneralEntry } from '../../types';
+import { type CompositeWidgetGeneralEntry, type CompositeWidgetSlotField } from '../../types';
+import { editSlot } from '../edit-slot';
 import { WidgetGeneralTab } from '../widget-general-tab';
 import { actAndFlushFrame } from './act-and-flush-frame';
+
+jest.mock( '../edit-slot' );
+
+jest.mock( '@elementor/editor-canvas', () => ( {
+	...jest.requireActual( '@elementor/editor-canvas' ),
+	highlightElement: jest.fn(),
+} ) );
 
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
@@ -597,5 +606,96 @@ describe( '<WidgetGeneralTab />', () => {
 		expect( createElements ).toHaveBeenCalledWith(
 			expect.objectContaining( { elements: [ expect.objectContaining( { container: fixture.root } ) ] } )
 		);
+	} );
+
+	describe( 'slot field', () => {
+		const setSlotField = ( field: Partial< CompositeWidgetSlotField > = {} ) =>
+			setCompositeWidgetDefinitions( {
+				[ WIDGET_ID ]: {
+					...WIDGET_DEFINITION,
+					template: {
+						elType: 'e-flexbox',
+						part: 'root',
+						elements: [ { elType: 'e-flexbox', part: 'tab_content', slot: true } ],
+					},
+					general: [
+						{
+							section: 'Content',
+							fields: [ { label: 'Panel', target: { part: 'tab_content' }, ...field } ],
+						},
+					],
+				},
+			} );
+
+		const renderTab = () =>
+			renderWithTheme(
+				<ElementProvider
+					element={ { id: fixture.root.id, type: 'e-flexbox' } }
+					elementType={ ELEMENT_TYPES[ 'e-flexbox' ] }
+					settings={ {} }
+				>
+					<WidgetGeneralTab />
+				</ElementProvider>
+			);
+
+		it( "should render the field's label and a button that edits the slot", () => {
+			// Arrange
+			setSlotField();
+			renderTab();
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Edit slot' } ) );
+
+			// Assert
+			expect( screen.getByText( 'Panel' ) ).toBeInTheDocument();
+			expect( editSlot ).toHaveBeenCalledWith( fixture.slot.id );
+		} );
+
+		it( 'should outline the slot on the canvas only while its button is hovered', () => {
+			// Arrange
+			setSlotField();
+			const { unmount } = renderTab();
+			const button = screen.getByRole( 'button', { name: 'Edit slot' } );
+
+			// Act & Assert
+			fireEvent.mouseEnter( button );
+			expect( highlightElement ).toHaveBeenLastCalledWith( fixture.slot.id );
+
+			fireEvent.mouseLeave( button );
+			expect( highlightElement ).toHaveBeenLastCalledWith( null );
+
+			fireEvent.mouseEnter( button );
+			unmount();
+			expect( highlightElement ).toHaveBeenLastCalledWith( null );
+		} );
+
+		it( 'should hide the button of a removable slot that is toggled off', () => {
+			// Arrange
+			setSlotField( { removable: true } );
+			const { unmount } = renderTab();
+
+			// Assert
+			expect( screen.getByRole( 'button', { name: 'Edit slot' } ) ).toBeInTheDocument();
+
+			// Act
+			fireEvent.click( screen.getByRole( 'button', { name: 'Hide panel' } ) );
+
+			// Assert
+			expect( removeElements ).toHaveBeenCalledWith(
+				expect.objectContaining( { elementIds: [ fixture.slot.id ] } )
+			);
+
+			// Arrange
+			unmount();
+			const { children: rootChildren = [] } = fixture.root;
+			rootChildren.splice( rootChildren.indexOf( fixture.slot ), 1 );
+
+			// Act
+			renderTab();
+
+			// Assert
+			expect( screen.getByRole( 'button', { name: 'Show panel' } ) ).toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: 'Edit slot' } ) ).not.toBeInTheDocument();
+		} );
 	} );
 } );
