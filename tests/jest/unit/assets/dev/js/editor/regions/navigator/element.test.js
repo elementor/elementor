@@ -97,3 +97,57 @@ describe( 'Navigator element icon', () => {
 		expect( view.ui.icon.html ).not.toHaveBeenCalled();
 	} );
 } );
+
+describe( 'Navigator element lifecycle events', () => {
+	const RENDER_EVENT = 'elementor/navigator/element/render';
+	const DESTROY_EVENT = 'elementor/navigator/element/destroy';
+	const ELEMENT_ID = 'element-id';
+
+	let NavigatorElement;
+
+	beforeAll( async () => {
+		global.Marionette = { CompositeView: class {} };
+
+		NavigatorElement = ( await import( 'elementor/assets/dev/js/editor/regions/navigator/element' ) ).default;
+	} );
+
+	afterAll( () => {
+		delete global.Marionette;
+	} );
+
+	const createView = ( item ) => {
+		const view = Object.create( NavigatorElement.prototype );
+
+		view.model = { get: ( key ) => ( 'id' === key ? ELEMENT_ID : 'container' ) };
+		view.ui = { item: [ item ] };
+		view.isNavigatorContainer = () => false;
+
+		return view;
+	};
+
+	it.each( [
+		[ 'render', RENDER_EVENT, 'dispatchElementEvent' ],
+		[ 'destroy', DESTROY_EVENT, 'onDestroy' ],
+	] )( 'announces the %s of a row with its id, item and model', ( _, eventName, method ) => {
+		// Arrange.
+		const item = document.createElement( 'div' );
+		const view = createView( item );
+		const listener = jest.fn();
+
+		window.addEventListener( eventName, listener );
+
+		// Act.
+		if ( 'onDestroy' === method ) {
+			view.onDestroy();
+		} else {
+			view.dispatchElementEvent( eventName );
+		}
+
+		// Assert.
+		expect( listener ).toHaveBeenCalledWith( expect.objectContaining( {
+			detail: { id: ELEMENT_ID, item, model: view.model },
+		} ) );
+
+		window.removeEventListener( eventName, listener );
+	} );
+} );
