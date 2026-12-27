@@ -568,6 +568,7 @@ class Source_Cloud extends Source_Base {
 			$bulk_args[] = array_merge(
 				$args,
 				[
+					'source_template_id' => $template['template_id'],
 					'title' => $template['title'],
 					'type' => $template['type'],
 					'content' => $content['content'],
