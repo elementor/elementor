@@ -137,6 +137,32 @@ describe( 'prepareWidgetTemplateForInsert', () => {
 		expect( icon.editor_settings ).toEqual( { title: 'Plan icon', decorative: true } );
 	} );
 
+	it( 'drops the template layer name of a slot and keeps its other editor settings', () => {
+		// Arrange.
+		const definition = createDefinition();
+
+		definition.template.elements?.push(
+			{ elType: 'e-flexbox', part: 'first', slot: true, editor_settings: { title: 'first-panel' } },
+			{
+				elType: 'e-flexbox',
+				part: 'second',
+				slot: true,
+				editor_settings: { title: 'second-panel', decorative: true },
+				elements: [ { elType: 'widget', widgetType: 'e-heading', editor_settings: { title: 'Slot heading' } } ],
+			}
+		);
+
+		// Act.
+		const result = prepareWidgetTemplateForInsert( definition );
+
+		// Assert.
+		const [ , , first, second ] = result.elements ?? [];
+
+		expect( first.editor_settings?.title ).toBeUndefined();
+		expect( second.editor_settings ).toEqual( { decorative: true } );
+		expect( second.elements?.[ 0 ].editor_settings ).toEqual( { title: 'Slot heading' } );
+	} );
+
 	it( 'does not mutate the definition template', () => {
 		// Arrange.
 		const definition = createDefinition();

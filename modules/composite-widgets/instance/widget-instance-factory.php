@@ -5,6 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\Instance;
 use Elementor\Core\Utils\Document\Document_Mutator;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Structure_Lock;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
+use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Preset_Values;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -42,6 +43,10 @@ class Widget_Instance_Factory {
 		foreach ( array_keys( $root['elements'] ?? [] ) as $index ) {
 			Template_Parts::walk( $root['elements'][ $index ], function ( array &$element ) {
 				$element[ self::LOCKED_KEY ] = true;
+
+				if ( ! empty( $element[ Widget_Markers::SLOT_KEY ] ) ) {
+					unset( $element[ Template_Rules::EDITOR_SETTINGS_KEY ][ Template_Rules::EDITOR_TITLE_KEY ] );
+				}
 			} );
 		}
 

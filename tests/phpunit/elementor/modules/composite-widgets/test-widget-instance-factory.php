@@ -155,6 +155,36 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertSame( [ 'decorative' => true ], $glow['editor_settings'] );
 	}
 
+	public function test_create__drops_the_template_layer_name_of_a_slot() {
+		// Arrange.
+		$definition = $this->read_icon_button();
+		$definition['template']['elements'][] = [
+			'elType' => 'e-div-block',
+			'part' => 'content',
+			'slot' => true,
+			'editor_settings' => [
+				'title' => 'content-panel',
+				'decorative' => true,
+			],
+			'elements' => [
+				[
+					'elType' => 'widget',
+					'widgetType' => 'e-heading',
+					'editor_settings' => [ 'title' => 'Slot heading' ],
+				],
+			],
+		];
+
+		// Act.
+		$instance = $this->instance_factory->create( $definition );
+
+		// Assert.
+		$slot = $instance['elements'][2];
+
+		$this->assertSame( [ 'decorative' => true ], $slot['editor_settings'] );
+		$this->assertSame( [ 'title' => 'Slot heading' ], $slot['elements'][0]['editor_settings'] );
+	}
+
 	public function test_create__does_not_mutate_the_definition() {
 		// Arrange.
 		$definition = $this->read_icon_button();

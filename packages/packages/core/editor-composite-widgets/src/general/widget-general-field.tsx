@@ -11,22 +11,29 @@ import { type Control, type ControlLayout, type ElementID } from '@elementor/edi
 import { SessionStorageProvider } from '@elementor/session';
 import { Box } from '@elementor/ui';
 
-import { type CompositeWidgetField } from '../types';
+import { type CompositeWidgetPartField } from '../types';
 import { useFieldFocus } from './field-focus';
+import { isSlotField } from './general-fields';
 import { type WidgetPartElement } from './use-widget-part-elements';
+import { WidgetSlotField } from './widget-slot-field';
 
 type Props = {
 	// Only fields that map to a single part can take focus; repeater fields repeat their part names.
 	rootId?: ElementID;
-	field: CompositeWidgetField;
+	field: CompositeWidgetPartField;
 	partElement: WidgetPartElement | null;
 	removable?: Removable | null;
 };
 
 export function WidgetGeneralField( { rootId, field, partElement, removable }: Props ) {
 	const controls = useControlsByWidgetType( partElement?.element.type ?? '' );
-	const control = controls[ field.target.prop ];
 	const focusRef = useFieldFocus< HTMLDivElement >( { rootId, part: field.target.part } );
+
+	if ( isSlotField( field ) ) {
+		return <WidgetSlotField label={ field.label } partElement={ partElement } removable={ removable } />;
+	}
+
+	const control = controls[ field.target.prop ];
 
 	if ( ! partElement || ! control || removable?.isShown === false ) {
 		return removable ? <RemovableRow removable={ removable } /> : null;

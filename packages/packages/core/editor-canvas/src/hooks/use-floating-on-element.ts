@@ -4,15 +4,17 @@ import { autoUpdate, offset, size, useFloating } from '@floating-ui/react';
 type Options = {
 	element: HTMLElement;
 	isSelected: boolean;
+	isHighlighted?: boolean;
 };
 
-export function useFloatingOnElement( { element, isSelected }: Options ) {
+export function useFloatingOnElement( { element, isSelected, isHighlighted = false }: Options ) {
 	const [ isOpen, setIsOpen ] = useState( false );
+	const isVisible = isOpen || isSelected || isHighlighted;
 	const sizeModifier = 2;
 
 	const { refs, floatingStyles, context } = useFloating( {
 		// Must be controlled for interactions (like hover) to work.
-		open: isOpen || isSelected,
+		open: isVisible,
 		onOpenChange: setIsOpen,
 
 		// The reference lives inside the preview iframe, where Floating UI cannot observe it moving when only
@@ -47,7 +49,7 @@ export function useFloatingOnElement( { element, isSelected }: Options ) {
 	}, [ element, refs ] );
 
 	return {
-		isVisible: isOpen || isSelected,
+		isVisible,
 		context,
 		floating: {
 			setRef: refs.setFloating,

@@ -7,6 +7,7 @@ import {
 	initNavigatorIcon,
 	NAVIGATOR_ICON_FILTER,
 	resolveNavigatorIcon,
+	SLOT_ICON,
 } from '../init-navigator-icon';
 
 jest.mock( '@elementor/editor-v1-adapters', () => ( {
@@ -63,5 +64,21 @@ describe( 'resolveNavigatorIcon', () => {
 
 		// Assert
 		expect( icon ).toBe( FLEXBOX_ICON );
+	} );
+
+	it( 'should return the slot icon for a slot, renamed or not', () => {
+		// Arrange
+		const slot = createModel( { part: 'tab_content', slot: true } );
+		const renamedSlot = createModel( {
+			part: 'tab_content',
+			slot: true,
+			editor_settings: { title: 'First tab' },
+		} );
+
+		// Act
+		const icons = [ slot, renamedSlot ].map( ( model ) => resolveNavigatorIcon( FLEXBOX_ICON, model ) );
+
+		// Assert
+		expect( icons ).toEqual( [ SLOT_ICON, SLOT_ICON ] );
 	} );
 } );
