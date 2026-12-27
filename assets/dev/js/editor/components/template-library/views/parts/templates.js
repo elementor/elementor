@@ -4,6 +4,7 @@ const TemplateLibraryTemplateCloudView = require( 'elementor-templates/views/tem
 
 import Select2 from 'elementor-editor-utils/select2.js';
 import { rovingTabindex } from 'elementor-editor-utils/keyboard-nav';
+import { freeFirstComparator } from 'elementor-templates/utils/free-first';
 import { SAVE_CONTEXTS, QUOTA_WARNINGS, QUOTA_BAR_STATES } from './../../constants';
 
 const TemplateLibraryCollectionView = Marionette.CompositeView.extend( {
@@ -235,24 +236,6 @@ const TemplateLibraryCollectionView = Marionette.CompositeView.extend( {
 		title( model ) {
 			return model.get( 'title' ).toLowerCase();
 		},
-		popularityIndex( model ) {
-			var popularityIndex = model.get( 'popularityIndex' );
-
-			if ( ! popularityIndex ) {
-				popularityIndex = model.get( 'date' );
-			}
-
-			return -popularityIndex;
-		},
-		trendIndex( model ) {
-			var trendIndex = model.get( 'trendIndex' );
-
-			if ( ! trendIndex ) {
-				trendIndex = model.get( 'date' );
-			}
-
-			return -trendIndex;
-		},
 	},
 
 	getChildView( childModel ) {
@@ -373,6 +356,11 @@ const TemplateLibraryCollectionView = Marionette.CompositeView.extend( {
 
 		if ( reverseOrder ) {
 			comparator = this.reverseOrder( comparator );
+		}
+
+		if ( 'remote' === elementor.templates.getFilter( 'source' ) ) {
+			// Free templates stay ahead of Pro ones; the chosen sort applies within each group.
+			comparator = freeFirstComparator( comparator );
 		}
 
 		this.collection.comparator = comparator;
