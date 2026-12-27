@@ -6,6 +6,7 @@ use Elementor\App\Modules\ImportExportCustomization\Runners\Export\Export_Runner
 use Elementor\Modules\Components\Documents\Component as Component_Document;
 use Elementor\Modules\Components\Module as Components_Module;
 use Elementor\Modules\Components\Utils\Collect_Component_Dependencies;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -79,7 +80,7 @@ class Export extends Export_Runner_Base {
 	 * remain valid in the exported kit.
 	 */
 	private function export_elements( Component_Document $document ): array {
-		return Plugin::$instance->db->iterate_data( $document->get_elements_data(), function ( $element_data ) use ( $document ) {
+		return Plugin::$instance->db->iterate_data( Code_Effect_Code_Refs::inline_in_elements( $document->get_elements_data() ), function ( $element_data ) use ( $document ) {
 			$element = Plugin::$instance->elements_manager->create_element_instance( $element_data );
 
 			return $element ? $document->process_element_import_export( $element, 'on_export' ) : null;
