@@ -67,10 +67,14 @@ function cleanBundleOutput() {
 	}
 }
 
-function writeRuntimePlaceholders() {
+function writeRuntimePlaceholders( { prodOnly = false } = {} ) {
 	mkdirSync( ASSETS_JS, { recursive: true } );
 
-	for ( const fileName of RUNTIME_PLACEHOLDER_NAMES ) {
+	const names = prodOnly
+		? RUNTIME_PLACEHOLDER_NAMES.filter( ( fileName ) => fileName.endsWith( '.min.js' ) )
+		: RUNTIME_PLACEHOLDER_NAMES;
+
+	for ( const fileName of names ) {
 		writeFileSync( join( ASSETS_JS, fileName ), RUNTIME_PLACEHOLDER_SOURCE );
 	}
 }
@@ -192,7 +196,7 @@ export async function buildScripts( { targets, watch, devOnly, prodOnly, clean }
 		}
 	}
 
-	writeRuntimePlaceholders();
+	writeRuntimePlaceholders( { prodOnly } );
 
 	if ( ! watch ) {
 		verifyElementorOneLocaleAssets();

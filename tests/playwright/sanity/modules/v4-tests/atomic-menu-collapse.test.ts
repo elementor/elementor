@@ -584,6 +584,47 @@ test.describe( 'Atomic Menu toggle and collapse @atomic-widgets', () => {
 			await expect( getItems( getNav() ) ).toHaveCSS( 'flex-direction', 'column' );
 		} );
 
+		test( 'The collapsed menu opens on an opaque panel under the toggle', async () => {
+			// Arrange
+			await addMenu();
+			await viewFrontend();
+
+			// Act
+			await editor.page.setViewportSize( DESKTOP );
+
+			await expect( getItems( getNav() ) ).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+			await expect( getItems( getNav() ) ).toHaveCSS( 'margin-top', '0px' );
+
+			await editor.page.setViewportSize( TABLET );
+			await getToggle( getNav() ).click();
+
+			// Assert
+			await expect( getItems( getNav() ) ).toHaveCSS( 'background-color', 'rgb(255, 255, 255)' );
+			await expect( getItems( getNav() ) ).toHaveCSS( 'margin-top', '16px' );
+		} );
+
+		test( 'Author background and margin on the items override the collapsed panel defaults', async () => {
+			// Arrange
+			const menuId = await addMenu();
+			const itemsId = await getChildId( getMenuRoot( menuId ), 'e-menu-items' );
+
+			// Act
+			await editor.selectElement( itemsId );
+			await editor.v4Panel.openTab( 'style' );
+			await editor.v4Panel.style.openSection( 'Background' );
+			await editor.v4Panel.style.setBackgroundColor( '#2B1D16' );
+			await editor.v4Panel.style.closeSection( 'Background' );
+			await editor.v4Panel.style.openSection( 'Spacing' );
+			await editor.v4Panel.style.setSpacingSectionValue( 'Margin', 'Top', 4, UNITS.px );
+			await viewFrontend();
+			await editor.page.setViewportSize( TABLET );
+			await getToggle( getNav() ).click();
+
+			// Assert
+			await expect( getItems( getNav() ) ).toHaveCSS( 'background-color', 'rgb(43, 29, 22)' );
+			await expect( getItems( getNav() ) ).toHaveCSS( 'margin-top', '4px' );
+		} );
+
 		test( 'Author layout on the items overrides the collapsed default at the breakpoint', async () => {
 			// Arrange
 			const menuId = await addMenu();

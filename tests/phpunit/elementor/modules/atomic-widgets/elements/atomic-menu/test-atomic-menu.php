@@ -828,7 +828,7 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$css = Atomic_Menu::get_collapse_css();
 
 		// Assert.
-		$this->assertStringContainsString( 'max-height:calc(100dvh - var(--e-menu-items-top,0px));overflow-y:auto;overscroll-behavior:contain}', $css );
+		$this->assertStringContainsString( 'max-height:calc(100dvh - var(--e-menu-items-top,0px) - 16px);overflow-y:auto;overscroll-behavior:contain}', $css );
 	}
 
 	public function test_collapse_breakpoint_schema__accepts_desktop_and_none() {
@@ -1292,6 +1292,45 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertGreaterThan( 1, $blocks );
 		$this->assertSame( $blocks, substr_count( $css, '> .e-menu-items-base){flex-basis:auto;max-width:100vw}' ) );
 		$this->assertSame( $blocks, substr_count( $css, '[data-e-collapsed-position="in-flow"]){flex-direction:column;align-items:flex-start}' ) );
+	}
+
+	public function test_get_collapse_css__gives_the_collapsed_items_an_opaque_background_and_room_under_the_toggle() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$blocks = substr_count( $css, '@media(scripting:enabled)' );
+		$this->assertSame( $blocks, substr_count( $css, ':has(> .e-menu-toggle-base)) > ul.e-menu-items-base{background-color:#ffffff;margin-block-start:16px}' ) );
+	}
+
+	public function test_get_collapse_css__keeps_the_panel_defaults_one_step_below_the_items_styles() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$this->assertMatchesRegularExpression( '/:where\(\.e-menu\[data-e-collapse="[^"]+"\]:has\(> \.e-menu-toggle-base\)\) > ul\.e-menu-items-base\{background-color:#ffffff;margin-block-start:16px\}/', $css );
+		$this->assertDoesNotMatchRegularExpression( '/\]:has\(> \.e-menu-toggle-base\) > \.e-menu-items-base\{[^}]*(background-color|margin-block-start)/', $css );
+	}
+
+	public function test_get_collapse_css__gives_the_collapsed_items_and_their_links_a_readable_text_color() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$blocks = substr_count( $css, '@media(scripting:enabled)' );
+		$this->assertSame( $blocks, substr_count( $css, ' > ul.e-menu-items-base :is(a,span){color:#1a1a1a}' ) );
+		$this->assertDoesNotMatchRegularExpression( '/\]:has\(> \.e-menu-toggle-base\) > \.e-menu-items-base[^{]*\{[^}]*[^-]color:/', $css );
+	}
+
+	public function test_get_collapse_css__leaves_the_expanded_items_unstyled() {
+		// Act.
+		$css = Atomic_Menu::get_collapse_css();
+
+		// Assert.
+		$outside_collapse_blocks = substr( $css, 0, strpos( $css, '@media' ) );
+		$this->assertNotEmpty( $outside_collapse_blocks );
+		$this->assertStringNotContainsString( 'e-menu-items-base{background-color', $outside_collapse_blocks );
+		$this->assertStringNotContainsString( 'margin-block-start', $outside_collapse_blocks );
 	}
 
 	public function test_get_collapse_css__uses_logical_properties_so_rtl_flips() {

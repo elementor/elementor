@@ -253,8 +253,7 @@ class Module extends BaseModule {
 
 		Utils::print_js_config( 'elementor-v2-editor-angie', 'elementorEditorAngie', [
 			'isAngiePluginActive' => Hints::is_plugin_active( 'angie' ),
-			// Intentionally coupled to Show AI (ED-26336): entry points and the abilities reader follow elementor_enable_ai.
-			'showEntryPoints' => $this->is_ai_enabled(),
+			'showEntryPoints' => $this->is_ai_enabled() && ! self::is_ai_blocked_by_site() && ! self::is_current_user_ai_disabled(),
 			'isExperimentActive' => true,
 			'hasConsent' => self::has_site_consent() && self::has_valid_user_ai_consent(),
 			'hasSiteConsent' => self::has_site_consent(),

@@ -243,7 +243,7 @@ class Module extends Base_Module {
 			return;
 		}
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'e-react-promotions',
@@ -274,7 +274,7 @@ class Module extends Base_Module {
 			return;
 		}
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'editor-v4-opt-in-alphachip',

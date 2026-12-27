@@ -4,6 +4,7 @@ namespace Elementor\TemplateLibrary;
 use Elementor\Api;
 use Elementor\Core\Common\Modules\Connect\Module as ConnectModule;
 use Elementor\Plugin;
+use Elementor\TemplateLibrary\Classes\Remote_Templates_Rules;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -85,7 +86,7 @@ class Source_Remote extends Source_Base {
 			$templates[] = $this->prepare_template( $template_data );
 		}
 
-		return $templates;
+		return Remote_Templates_Rules::apply( $templates );
 	}
 
 	/**
@@ -202,6 +203,16 @@ class Source_Remote extends Source_Base {
 
 		$data['content'] = $this->replace_elements_ids( $data['content'] );
 		$data['content'] = $this->process_export_import_content( $data['content'], 'on_import' );
+
+		/**
+		 * Remote template data.
+		 *
+		 * Filters a library template once its media is imported, before the editor gets its elements.
+		 *
+		 * @param array $data The template data: `content` and, when requested, `page_settings`.
+		 * @param array $args The request arguments.
+		 */
+		$data = apply_filters( 'elementor/template-library/sources/remote/get_data', $data, $args );
 
 		$post_id = $args['editor_post_id'];
 		$document = Plugin::$instance->documents->get( $post_id );

@@ -23,12 +23,16 @@ class Image_Transformer extends Transformer_Base {
 
 			[ $src, $width, $height ] = $image_src;
 
+			$size = $value['size'] ?? 'full';
+			$srcset = wp_get_attachment_image_srcset( $value['src']['id'], $size );
+
 			return [
 				'id' => $value['src']['id'],
 				'src' => $src,
 				'width' => (int) $width,
 				'height' => (int) $height,
-				'srcset' => wp_get_attachment_image_srcset( $value['src']['id'], $value['size'] ),
+				'srcset' => $srcset,
+				'sizes' => $srcset ? wp_get_attachment_image_sizes( $value['src']['id'], $size ) : false,
 				'alt' => get_post_meta( $value['src']['id'], '_wp_attachment_image_alt', true ),
 			];
 		}
