@@ -8,7 +8,7 @@ import { __ } from '@wordpress/i18n';
 
 import { findOwnerWidgetRoot } from '../closed-structure/find-locking-widget-root';
 import { CompositeWidgetsEicon } from '../panel/composite-widgets-eicon';
-import { getUserTitle, getWidgetRootTitle } from '../sync/get-element-titles';
+import { getSlotTitle, getUserTitle, getWidgetRootTitle } from '../sync/get-element-titles';
 import { type HeaderTransition, useHeaderTransition } from './use-header-transition';
 
 const PANEL_HEADER_INSET_X = 2;
@@ -133,7 +133,7 @@ export function WidgetHeader() {
 					/>
 				</ButtonBase>
 				<EllipsisWithTooltip
-					title={ getUserTitle( container.model ) ?? elementType.title }
+					title={ getSlotTitle( container.model ) ?? getUserTitle( container.model ) ?? elementType.title }
 					as={ PanelHeaderTitle }
 					sx={ { maxWidth: '100%', ...animate( transition, 'partName' ) } }
 				/>
