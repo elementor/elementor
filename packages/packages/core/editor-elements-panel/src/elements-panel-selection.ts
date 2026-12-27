@@ -15,6 +15,8 @@ const listeners = new Set< () => void >();
 
 let currentSelection: ElementsPanelSelection | null = null;
 
+let switchedFromAtomic = false;
+
 function readStoredSelection(): ElementsPanelSelection {
 	try {
 		const stored = window.localStorage.getItem( STORAGE_KEY ) as ElementsPanelSelection | null;
@@ -31,7 +33,19 @@ export function getElementsPanelSelection(): ElementsPanelSelection {
 	return currentSelection;
 }
 
+export function consumeSwitchedFromAtomic() {
+	const value = switchedFromAtomic;
+
+	switchedFromAtomic = false;
+
+	return value;
+}
+
 export function setElementsPanelSelection( selection: ElementsPanelSelection ) {
+	if ( selection !== getElementsPanelSelection() ) {
+		switchedFromAtomic = selection === ELEMENTS_PANEL_SELECTION.NON_ATOMIC;
+	}
+
 	currentSelection = selection;
 
 	try {

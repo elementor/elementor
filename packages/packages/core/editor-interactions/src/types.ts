@@ -119,7 +119,7 @@ export type CodeEffectOption = {
 	$$type: 'code-effect-option';
 	value: {
 		name: CodeEffectStringProp;
-		code: TransformablePropValue< 'code', string >;
+		code: TransformablePropValue< 'code', string > | TransformablePropValue< 'code-ref', string >;
 		fx_version?: CodeEffectNumberProp;
 		params?: TransformablePropValue< 'code-effect-params', CodeEffectParam[] >;
 	};

@@ -3,7 +3,7 @@ import { getMixpanel } from '@elementor/events';
 import { type AllowedHtmlTag } from '../allowed-tags';
 
 type EventMap = {
-	panelOpened: object;
+	panelOpened: { hub?: string; opened_from?: string };
 	tagSaved: { tag: AllowedHtmlTag; action: 'set' | 'unset'; sections_modified: string[] };
 	saveFailed: { tags_changed_count: number };
 	changesDiscarded: { tags_discarded: AllowedHtmlTag[]; tags_discarded_count: number };
