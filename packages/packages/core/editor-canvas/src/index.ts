@@ -36,6 +36,7 @@ export { createPropsResolver, type PropsResolver } from './renderers/create-prop
 export { settingsTransformersRegistry } from './settings-transformers-registry';
 export { styleTransformersRegistry } from './style-transformers-registry';
 export { endDragElementFromPanel, startDragElementFromPanel } from './sync/drag-element-from-panel';
+export { highlightElement } from './sync/highlight-element';
 export { GLOBAL_STYLES_IMPORTED_EVENT, type ImportedGlobalStylesPayload } from './sync/global-styles-imported-event';
 export { DOCUMENT_STRUCTURE_URI, initDocumentStructureResource } from './mcp/resources/document-structure-resource';
 export {
