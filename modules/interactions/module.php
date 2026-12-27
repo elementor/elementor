@@ -106,6 +106,7 @@ class Module extends BaseModule {
 		( new Code_Effect_Source_Rest_API() )->register_hooks();
 
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
+		add_filter( 'elementor/documents/ajax_save/return_data', [ $this, 'add_removed_code_effects_to_save_response' ] );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
 
 		// Collect interactions from documents before they render (header, footer, post content)
@@ -129,6 +130,7 @@ class Module extends BaseModule {
 		$document_after_sanitization = $validation->sanitize( $data );
 
 		$validation->validate();
+		Code_Effect_Removals::record( $validation->get_removed_code_effects_count() );
 
 		$parser = new Parser( $document->get_main_id() );
 		$data_with_ids = $parser->assign_interaction_ids( $document_after_sanitization );
@@ -149,6 +151,16 @@ class Module extends BaseModule {
 		$trusted = apply_filters( self::TRUSTED_CODE_EFFECTS_FILTER, $stored, $data, $document );
 
 		return is_array( $trusted ) ? $trusted : $stored;
+	}
+
+	public function add_removed_code_effects_to_save_response( $return_data ) {
+		$removed = Code_Effect_Removals::consume();
+
+		if ( $removed > 0 && is_array( $return_data ) ) {
+			$return_data[ Code_Effect_Removals::RESPONSE_KEY ] = $removed;
+		}
+
+		return $return_data;
 	}
 
 	public function handle_interactions_cache( Document $document, $data ) {

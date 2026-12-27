@@ -25,12 +25,18 @@ class Validation {
 
 	private array $stored_code_effect_items;
 
+	private int $removed_code_effects = 0;
+
 	public function __construct( array $stored_code_effect_items = [] ) {
 		$this->stored_code_effect_items = $stored_code_effect_items;
 	}
 
 	public function sanitize( $document ) {
 		return $this->sanitize_document_data( $document );
+	}
+
+	public function get_removed_code_effects_count(): int {
+		return $this->removed_code_effects;
 	}
 
 	public function validate() {
@@ -96,6 +102,10 @@ class Validation {
 
 		foreach ( $list_of_interactions as $interaction ) {
 			$interaction = $this->with_stored_code_effect( $interaction );
+
+			if ( null === $interaction ) {
+				++$this->removed_code_effects;
+			}
 
 			if ( null !== $interaction && $this->is_valid_interaction_item( $interaction ) ) {
 				$sanitized['items'][] = $interaction;

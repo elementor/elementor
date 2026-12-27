@@ -1,3 +1,5 @@
+import { notifyCodeEffectsRemoved } from 'elementor-editor-utils/code-effects-removed-notice';
+
 const HTTP_CONFLICT = 409;
 
 export class Save extends $e.modules.CommandInternalBase {
@@ -112,6 +114,8 @@ export class Save extends $e.modules.CommandInternalBase {
 		if ( document.config.elements ) {
 			document.config.elements = elements;
 		}
+
+		notifyCodeEffectsRemoved( data.code_effects_removed );
 
 		// TODO: Remove - Backwards compatibility
 		elementor.channels.editor.trigger( 'saved', data );

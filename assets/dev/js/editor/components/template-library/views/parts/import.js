@@ -1,8 +1,17 @@
+import { getCodeEffectsRemovedMessage } from 'elementor-editor-utils/code-effects-removed-notice';
 import FilesUploadHandler from '../../../../utils/files-upload-handler';
 import { showJsonUploadWarningMessageIfNeeded } from 'elementor-utils/json-upload-warning-message';
 import { showGlobalStylesDialog } from './global-styles-dialog';
 
 var TemplateLibraryImportView;
+
+const getImportMessage = ( successData ) => {
+	/* Translators: 1: Number of templates */
+	const message = sprintf( __( 'You successfully imported %1$d template(s).', 'elementor' ), successData.length );
+	const removedCodeEffects = successData[ 0 ]?.code_effects_removed;
+
+	return removedCodeEffects ? `${ message } ${ getCodeEffectsRemovedMessage( removedCodeEffects ) }` : message;
+};
 
 TemplateLibraryImportView = Marionette.ItemView.extend( {
 	tagName: 'main',
@@ -60,7 +69,7 @@ TemplateLibraryImportView = Marionette.ItemView.extend( {
 					show: true,
 					options: {
 						/* Translators: 1: Number of templates */
-						message: sprintf( __( 'You successfully imported %1$d template(s).', 'elementor' ), successData.length ),
+						message: getImportMessage( successData ),
 						position: {
 							my: 'right bottom',
 							at: 'right-10 bottom-10',

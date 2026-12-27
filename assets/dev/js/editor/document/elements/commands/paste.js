@@ -1,4 +1,5 @@
 import { canAuthorCode, confirmPastingCode, hasCodeEffects } from 'elementor-editor-utils/code-effects-clipboard';
+import { notifyCodeLeftOut } from 'elementor-editor-utils/code-effects-removed-notice';
 import ContainerHelper from 'elementor-editor-utils/container-helper';
 
 export class Paste extends $e.modules.editor.document.CommandHistoryBase {
@@ -38,7 +39,12 @@ export class Paste extends $e.modules.editor.document.CommandHistoryBase {
 		let storageDataElements = storageData.elements;
 
 		if ( storageData.siteurl !== elementorCommon.config.urls.rest ) {
-			const withCode = hasCodeEffects( storageDataElements ) && canAuthorCode() && await confirmPastingCode();
+			const containsCode = hasCodeEffects( storageDataElements );
+			const withCode = containsCode && canAuthorCode() && await confirmPastingCode();
+
+			if ( containsCode && ! canAuthorCode() ) {
+				notifyCodeLeftOut();
+			}
 
 			try {
 				storageDataElements = await new Promise( ( resolve, reject ) => elementorCommon.ajax.addRequest(
