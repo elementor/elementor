@@ -14,12 +14,13 @@ import {
 import { type Control, type ControlLayout, type ElementID } from '@elementor/editor-elements';
 import { SessionStorageProvider } from '@elementor/session';
 
-import { type CompositeWidgetDefinition, type CompositeWidgetField } from '../types';
-import { getRemovablePart } from './general-fields';
+import { type CompositeWidgetDefinition, type CompositeWidgetPartField } from '../types';
+import { getRemovablePart, isSlotField } from './general-fields';
 import { createHiddenPartStore, getHiddenPartElement } from './hidden-part';
 import { findPartInDefinition } from './part-template';
 import { useWidgetDefinition } from './use-widget-definition';
 import { type WidgetPartElement } from './use-widget-part-elements';
+import { WidgetSlotField } from './widget-slot-field';
 
 const HIDDEN_PART_SESSION_SCOPE = 'hidden-parts';
 
@@ -27,7 +28,7 @@ type Props = {
 	rootId: ElementID;
 	// The element the part is toggled under (a repeater item, say); the root by default.
 	scopeId?: ElementID;
-	field: CompositeWidgetField;
+	field: CompositeWidgetPartField;
 	partElement: WidgetPartElement | null;
 	removable?: Removable | null;
 };
@@ -37,7 +38,9 @@ export function WidgetGeneralField( { rootId, scopeId = rootId, field, partEleme
 	const definition = useWidgetDefinition( rootId );
 	// A hidden part has no element, so its type comes from the template: the row then still knows its control.
 	const partType = partElement?.element.type ?? getPartTemplateType( definition, part );
-	const baseControl = useControlsByWidgetType( partType ?? '' )[ field.target.prop ];
+	const controls = useControlsByWidgetType( partType ?? '' );
+	// A slot field has no prop: it gets no control of its own.
+	const baseControl = isSlotField( field ) ? null : controls[ field.target.prop ];
 	const control = baseControl ? toQuickAccessControl( baseControl, field.label ) : null;
 	const removablePart = getRemovablePart( field ) ?? part;
 	const hiddenPart = useMemo(
@@ -47,6 +50,10 @@ export function WidgetGeneralField( { rootId, scopeId = rootId, field, partEleme
 	const hiddenPartStore = useMemo( () => createHiddenPartStore( hiddenPart ), [ hiddenPart ] );
 	const hiddenPartTargets = useMemo( () => [ scopeId ], [ scopeId ] );
 	const isHidden = removable?.isShown === false;
+
+	if ( isSlotField( field ) ) {
+		return <WidgetSlotField label={ field.label } partElement={ partElement } removable={ removable } />;
+	}
 
 	// A hidden media part keeps its whole bar, with "None" pressed: picking from it shows the part with the pick.
 	const hiddenPartElement =

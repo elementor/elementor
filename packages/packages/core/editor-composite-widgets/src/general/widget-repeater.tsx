@@ -6,7 +6,7 @@ import { type CreateOptions } from '@elementor/editor-props';
 import { Stack, TextField } from '@elementor/ui';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { type CompositeWidgetField, type CompositeWidgetRepeater } from '../types';
+import { type CompositeWidgetPartField, type CompositeWidgetRepeater } from '../types';
 import { getRemovablePart, isRemovablePart } from './general-fields';
 import { usePartEnabled } from './part-toggle';
 import { addRepeaterItem, duplicateRepeaterItems, moveRepeaterItem, removeRepeaterItems } from './repeater-actions';
@@ -154,7 +154,7 @@ function ItemFields( { value }: { value: RepeaterItemValue } ) {
 
 type ItemFieldProps = {
 	itemId: ElementID;
-	field: CompositeWidgetField;
+	field: CompositeWidgetPartField;
 	partElement: WidgetPartElement | null;
 };
 
