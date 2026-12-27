@@ -6,7 +6,6 @@ use Elementor\Core\Common\Modules\Ajax\Module as Ajax;
 use Elementor\Core\Settings\Manager as SettingsManager;
 use Elementor\Includes\TemplateLibrary\Data\Controller;
 use Elementor\TemplateLibrary\Classes\Import_Images;
-use Elementor\TemplateLibrary\Classes\Remote_Templates_Rules;
 use Elementor\Core\Utils\Template_Library_Import_Export_Utils;
 use Elementor\Plugin;
 use Elementor\User;
@@ -238,7 +237,7 @@ class Manager {
 
 		$full_library_data = [
 			'templates' => $this->get_templates( $filter_sources, $force_update ),
-			'config' => Remote_Templates_Rules::filter_types_data( $library_data['types_data'] ?? [] ),
+			'config' => $library_data['types_data'],
 		];
 
 		/**
