@@ -42,8 +42,22 @@ describe( 'NavigationTracking redesigned sidebar', () => {
 		// Assert
 		expect( dispatchEvent ).toHaveBeenCalledTimes( 1 );
 		expect( dispatchEvent ).toHaveBeenCalledWith( 'sidebar_menu_item_clicked', expect.objectContaining( { target_name: 'tools' } ) );
+		const [ , payload ] = dispatchEvent.mock.calls[ 0 ];
+		expect( payload ).not.toHaveProperty( 'location_l1' );
+		expect( payload.nav_click_id ).toEqual( expect.any( String ) );
 		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledTimes( 1 );
-		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledWith( 'tools', null, expect.any( String ), expect.any( String ) );
+		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledWith( 'tools', null, 'submenu', payload.nav_click_id );
+	} );
+
+	it.each( [ 'contextual_nav', 'addons_dropdown' ] )( 'should forward the %s area of a nav click event', ( area ) => {
+		// Arrange
+		const event = new CustomEvent( 'elementor/admin/nav-click', { detail: { itemId: 'tools', area } } );
+
+		// Act
+		window.dispatchEvent( event );
+
+		// Assert
+		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledWith( 'tools', null, area, undefined );
 	} );
 
 	it( 'should not send the sidebar event under the legacy navigation', () => {
