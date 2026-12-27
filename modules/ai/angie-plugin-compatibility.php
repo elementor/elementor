@@ -15,6 +15,8 @@ class Angie_Plugin_Compatibility {
 
 	const ANGIE_REST_ROUTE = '/wp/v2/plugins/angie/angie';
 
+	const DEACTIVATED_NOTICE_TRANSIENT = 'elementor_angie_plugin_deactivated_notice';
+
 	const ANGIE_ADMIN_PAGES = [
 		'angie-app',
 		'angie-consent',
@@ -31,6 +33,8 @@ class Angie_Plugin_Compatibility {
 		add_action( 'plugins_loaded', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
 		add_action( 'admin_init', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
 		add_action( 'admin_menu', [ $this, 'redirect_angie_routes' ], self::EARLY_PRIORITY );
+		add_action( 'admin_notices', [ $this, 'render_deactivated_notice' ] );
+		add_action( 'network_admin_notices', [ $this, 'render_deactivated_notice' ] );
 		add_filter( 'plugin_action_links_' . self::ANGIE_PLUGIN_FILE, [ $this, 'remove_activate_action_link' ] );
 		add_filter( 'network_admin_plugin_action_links_' . self::ANGIE_PLUGIN_FILE, [ $this, 'remove_activate_action_link' ] );
 	}
@@ -46,6 +50,7 @@ class Angie_Plugin_Compatibility {
 			$plugin = isset( $_REQUEST['plugin'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['plugin'] ) ) : '';
 
 			if ( self::ANGIE_PLUGIN_FILE === $plugin ) {
+				$this->queue_deactivated_notice();
 				$this->redirect_to_plugins_page();
 				return;
 			}
@@ -54,11 +59,29 @@ class Angie_Plugin_Compatibility {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( ( 'activate-selected' === $action || 'activate-selected' === $action2 ) && isset( $_POST['checked'] ) && is_array( $_POST['checked'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			$_POST['checked'] = array_values( array_filter(
-				wp_unslash( $_POST['checked'] ),
-				fn( $plugin ) => self::ANGIE_PLUGIN_FILE !== $plugin
-			) );
+			$checked = wp_unslash( $_POST['checked'] );
+
+			if ( in_array( self::ANGIE_PLUGIN_FILE, $checked, true ) ) {
+				$this->queue_deactivated_notice();
+				$_POST['checked'] = array_values( array_filter(
+					$checked,
+					fn( $plugin ) => self::ANGIE_PLUGIN_FILE !== $plugin
+				) );
+			}
 		}
+	}
+
+	public function render_deactivated_notice(): void {
+		if ( ! current_user_can( 'activate_plugins' ) || ! get_transient( self::DEACTIVATED_NOTICE_TRANSIENT ) ) {
+			return;
+		}
+
+		delete_transient( self::DEACTIVATED_NOTICE_TRANSIENT );
+
+		printf(
+			'<div class="notice notice-info is-dismissible"><p>%s</p></div>',
+			esc_html__( 'Elementor deactivated the standalone Angie plugin because Angie AI is now built into Elementor.', 'elementor' )
+		);
 	}
 
 	public function block_angie_rest_activation( $response, array $handler, \WP_REST_Request $request ) {
@@ -154,6 +177,11 @@ class Angie_Plugin_Compatibility {
 		}
 
 		deactivate_plugins( self::ANGIE_PLUGIN_FILE, true, $network_wide );
+		$this->queue_deactivated_notice();
+	}
+
+	private function queue_deactivated_notice(): void {
+		set_transient( self::DEACTIVATED_NOTICE_TRANSIENT, true, DAY_IN_SECONDS );
 	}
 
 	private function ensure_plugin_functions_loaded(): void {

@@ -35,6 +35,9 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 		$_REQUEST = $this->original_request;
 		update_option( 'active_plugins', $this->original_active_plugins );
 		delete_option( Module::AI_ASSISTANT_SITE_OPTION );
+		delete_transient( Angie_Plugin_Compatibility::DEACTIVATED_NOTICE_TRANSIENT );
+		remove_all_actions( 'load-plugins.php' );
+		remove_all_filters( 'rest_request_before_callbacks' );
 		remove_all_actions( 'activate_' . Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE );
 		remove_all_actions( 'activate_other/other.php' );
 
@@ -236,6 +239,65 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 
 		// Act & Assert
 		$this->assertFalse( $module->is_core_angie_available() );
+	}
+
+	public function test_render_deactivated_notice__renders_once_for_admin_and_clears_transient() {
+		// Arrange
+		$this->act_as_admin();
+		$compatibility = new Angie_Plugin_Compatibility();
+		update_option( 'active_plugins', [ Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE ] );
+		$compatibility->deactivate_angie_if_active();
+
+		// Act
+		ob_start();
+		$compatibility->render_deactivated_notice();
+		$first_output = ob_get_clean();
+
+		ob_start();
+		$compatibility->render_deactivated_notice();
+		$second_output = ob_get_clean();
+
+		// Assert
+		$this->assertStringContainsString( 'Elementor', $first_output );
+		$this->assertStringContainsString( 'notice-info', $first_output );
+		$this->assertSame( '', $second_output );
+		$this->assertFalse( get_transient( Angie_Plugin_Compatibility::DEACTIVATED_NOTICE_TRANSIENT ) );
+	}
+
+	public function test_render_deactivated_notice__does_not_render_without_capability() {
+		// Arrange
+		$this->act_as_subscriber();
+		set_transient( Angie_Plugin_Compatibility::DEACTIVATED_NOTICE_TRANSIENT, true, DAY_IN_SECONDS );
+		$compatibility = new Angie_Plugin_Compatibility();
+
+		// Act
+		ob_start();
+		$compatibility->render_deactivated_notice();
+		$output = ob_get_clean();
+
+		// Assert
+		$this->assertSame( '', $output );
+	}
+
+	public function test_register__blocks_activation_hooks_and_queues_one_time_notice() {
+		// Arrange
+		$this->act_as_admin();
+		$compatibility = $this->create_redirect_spy();
+		$compatibility->register();
+		$_REQUEST['action'] = 'activate';
+		$_REQUEST['plugin'] = Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE;
+		$rest_request = new \WP_REST_Request( 'POST', Angie_Plugin_Compatibility::ANGIE_REST_ROUTE );
+		$rest_request->set_param( 'status', 'active' );
+
+		// Act
+		do_action( 'load-plugins.php' );
+		$rest_result = apply_filters( 'rest_request_before_callbacks', null, [], $rest_request );
+
+		// Assert
+		$this->assertTrue( $compatibility->redirected_to_plugins );
+		$this->assertTrue( (bool) get_transient( Angie_Plugin_Compatibility::DEACTIVATED_NOTICE_TRANSIENT ) );
+		$this->assertInstanceOf( \WP_Error::class, $rest_result );
+		$this->assertSame( 'angie_plugin_activation_blocked', $rest_result->get_error_code() );
 	}
 
 	private function create_redirect_spy(): Angie_Plugin_Compatibility {
