@@ -38,8 +38,26 @@ describe( 'WpDashboardTracking', () => {
 
 			WpDashboardTracking.dispatchEvent( 'my_event', { a: 1 }, { send_immediately: true } );
 
-			expect( dispatchEvent ).toHaveBeenCalledWith( 'my_event', { a: 1 }, { send_immediately: true } );
+			expect( dispatchEvent ).toHaveBeenCalledWith( 'my_event', { a: 1, nav_ui_variant: 'editor_one_current' }, { send_immediately: true } );
 		} );
+	} );
+
+	test( 'dispatchEvent marks events sent under the redesigned navigation', () => {
+		// Arrange
+		const dispatchEvent = jest.fn();
+		window.elementorCommon = { config: { editor_events: { can_send_events: true } }, eventsManager: { dispatchEvent } };
+		document.body.classList.add( 'e-admin-navigation-active' );
+
+		jest.isolateModules( () => {
+			const WpDashboardTracking = require( 'elementor-app/event-track/wp-dashboard-tracking' ).default;
+
+			// Act
+			WpDashboardTracking.dispatchEvent( 'my_event' );
+		} );
+
+		// Assert
+		expect( dispatchEvent ).toHaveBeenCalledWith( 'my_event', { nav_ui_variant: 'editor_one_redesign' }, {} );
+		document.body.classList.remove( 'e-admin-navigation-active' );
 	} );
 
 	describe( 'isElementorPage', () => {
