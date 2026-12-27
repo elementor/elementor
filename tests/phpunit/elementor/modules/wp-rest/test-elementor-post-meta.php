@@ -594,6 +594,45 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER, $admin_response->get_headers() );
 	}
 
+	public function test_rest_meta_write__stripped_header_belongs_only_to_the_request_that_dropped_code() {
+		// Arrange.
+		$this->act_as_editor();
+		$this->revoke_unfiltered_html();
+		$data = wp_json_encode( [ $this->element_with_interactions( 'el-1', [ $this->create_code_effect_item( 'new-1', 'alert("xss");' ) ] ) ] );
+
+		$create_request = new \WP_REST_Request( 'POST', '/wp/v2/posts' );
+		$create_request->set_param( 'title', 'Stripped header' );
+		$create_request->set_param( 'meta', [ '_elementor_data' => $data ] );
+
+		// Act.
+		$create_response = rest_get_server()->dispatch( $create_request );
+		update_post_meta( $this->post_id, '_elementor_data', wp_slash( $data ) );
+		$read_response = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/wp/v2/posts/' . $this->post_id ) );
+
+		// Assert.
+		$this->assertSame( '1', $create_response->get_headers()[ Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER ] ?? null );
+		$this->assertArrayNotHasKey( Elementor_Post_Meta::STRIPPED_CODE_EFFECTS_HEADER, $read_response->get_headers() );
+	}
+
+	public function test_autosave_of_published_post__reports_stripped_code_effects() {
+		// Arrange.
+		$this->act_as_editor();
+		$this->revoke_unfiltered_html();
+		$post_id = $this->factory()->post->create( [ 'post_status' => 'publish' ] );
+		update_post_meta( $post_id, '_elementor_edit_mode', 'builder' );
+
+		// Act.
+		$return_data = Plugin::$instance->documents->ajax_save( [
+			'editor_post_id' => $post_id,
+			'status' => 'autosave',
+			'elements' => [ $this->element_with_interactions( 'el-1', [ $this->create_code_effect_item( 'new-1', 'alert("xss");' ) ] ) ],
+			'settings' => [],
+		] );
+
+		// Assert.
+		$this->assertSame( 1, $return_data['code_effects_stripped'] ?? null );
+	}
+
 	public function test_document_save_return_data__reports_stripped_code_effects_only_when_dropped() {
 		// Arrange.
 		$this->act_as_admin();
