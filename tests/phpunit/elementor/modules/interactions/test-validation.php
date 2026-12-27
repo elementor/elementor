@@ -748,6 +748,10 @@ class Test_Validation extends Elementor_Test_Base {
 			return $caps;
 		} );
 
+		if ( is_multisite() ) {
+			revoke_super_admin( get_current_user_id() );
+		}
+
 		// Act.
 		$result = $this->validation()->sanitize( $document );
 

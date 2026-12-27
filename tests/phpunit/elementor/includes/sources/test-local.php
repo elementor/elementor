@@ -19,6 +19,7 @@ class Test_Local extends Elementor_Test_Base {
 	const EFFECT_CODE = '({ element }) => { element.dataset.imported = "1"; }';
 	const CODE_EFFECT_ITEM_ID = 'code-item';
 	const PRESET_ITEM_ID = 'preset-item';
+	const DURATION_MS = 600;
 
 	/**
 	 * @var \Elementor\TemplateLibrary\Source_Local
@@ -74,11 +75,7 @@ class Test_Local extends Elementor_Test_Base {
 	public function test_import_template__drops_code_effects_but_keeps_presets_without_unfiltered_html() {
 		// Arrange
 		$this->act_with_unfiltered_html();
-		add_filter( 'user_has_cap', function ( $caps ) {
-			$caps['unfiltered_html'] = false;
-
-			return $caps;
-		} );
+		$this->revoke_unfiltered_html();
 
 		// Act
 		$item = $this->import_template_with_code_effect()[0];
@@ -112,6 +109,28 @@ class Test_Local extends Elementor_Test_Base {
 		}
 	}
 
+	private function revoke_unfiltered_html(): void {
+		add_filter( 'user_has_cap', function ( $caps ) {
+			$caps['unfiltered_html'] = false;
+
+			return $caps;
+		} );
+
+		if ( is_multisite() ) {
+			revoke_super_admin( get_current_user_id() );
+		}
+	}
+
+	private function create_size_timing_config(): array {
+		return [
+			'$$type' => 'timing-config',
+			'value' => [
+				'duration' => [ '$$type' => 'size', 'value' => [ 'size' => self::DURATION_MS, 'unit' => 'ms' ] ],
+				'delay' => [ '$$type' => 'size', 'value' => [ 'size' => 0, 'unit' => 'ms' ] ],
+			],
+		];
+	}
+
 	private function import_template_with_code_effect(): array {
 		$code_effect_item = $this->create_interaction_item( self::CODE_EFFECT_ITEM_ID, [
 			'trigger' => $this->create_trigger( 'load' ),
@@ -121,14 +140,16 @@ class Test_Local extends Elementor_Test_Base {
 					'effect' => [ '$$type' => 'string', 'value' => 'code' ],
 					'type' => [ '$$type' => 'string', 'value' => 'in' ],
 					'direction' => [ '$$type' => 'string', 'value' => '' ],
-					'timing_config' => [ '$$type' => 'timing-config', 'value' => [ 'duration' => [ '$$type' => 'number', 'value' => 600 ], 'delay' => [ '$$type' => 'number', 'value' => 0 ] ] ],
+					'timing_config' => $this->create_size_timing_config(),
 					'code_effect' => $this->create_code_effect( [ $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => self::EFFECT_CODE ] ] ) ], 0 ),
 				],
 			],
 		] );
+		$preset_animation = $this->create_animation();
+		$preset_animation['value']['timing_config'] = $this->create_size_timing_config();
 		$preset_item = $this->create_interaction_item( self::PRESET_ITEM_ID, [
 			'trigger' => $this->create_trigger( 'load' ),
-			'animation' => $this->create_animation(),
+			'animation' => $preset_animation,
 		] );
 
 		$path = wp_tempnam( 'template.json' );
@@ -141,6 +162,7 @@ class Test_Local extends Elementor_Test_Base {
 				'id' => 'imported-el',
 				'elType' => 'e-flexbox',
 				'settings' => [],
+				'styles' => [],
 				'elements' => [],
 				'interactions' => $this->create_interactions_list( [ $code_effect_item, $preset_item ] ),
 			] ],
@@ -160,7 +182,8 @@ class Test_Local extends Elementor_Test_Base {
 		$items = [];
 
 		foreach ( $decoded['items'] ?? [] as $item ) {
-			$items[ $item['value']['interaction_id']['value'] ] = $item;
+			$is_code_effect = 'code' === $item['value']['animation']['value']['effect']['value'];
+			$items[ $is_code_effect ? self::CODE_EFFECT_ITEM_ID : self::PRESET_ITEM_ID ] = $item;
 		}
 
 		return $items;
