@@ -64,6 +64,8 @@ jobs:
       has_js_root: ${{ steps.scope.outputs.has_js_root }}
       has_node_tests: ${{ steps.scope.outputs.has_node_tests }}
       js: ${{ steps.filter.outputs.js }}
+      jest_packages_files: ${{ steps.scope.outputs.jest_packages_files }}
+      jest_root_files: ${{ steps.scope.outputs.jest_root_files }}
       js_packages_files: ${{ steps.scope.outputs.js_packages_files }}
       js_qunit: ${{ steps.scope.outputs.js_qunit }}
       js_root_files: ${{ steps.scope.outputs.js_root_files }}
@@ -147,6 +149,8 @@ jobs:
               - 'eslint*'
               - 'tsconfig*'
               - 'jest.config*'
+              - 'tests/jest/**'
+              - 'packages/**/package.json'
               - 'turbo.json'
               - 'phpunit.xml'
               - 'tests/bootstrap.php'
@@ -376,16 +380,22 @@ jobs:
       - name: Lint root JS files
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
-          needs.detect-changes.outputs.js_root_files != ''
-        run: npx eslint ${{ needs.detect-changes.outputs.js_root_files }}
+          needs.detect-changes.outputs.js_root_files != '[]'
+        env:
+          JS_ROOT_FILES_JSON: ${{ needs.detect-changes.outputs.js_root_files }}
+        run: |
+          mapfile -t FILES < <(jq -r '.[]' <<< "$JS_ROOT_FILES_JSON")
+          npx eslint "${FILES[@]}"
       - name: Lint package JS files
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
-          needs.detect-changes.outputs.js_packages_files != ''
+          needs.detect-changes.outputs.js_packages_files != '[]'
         working-directory: packages
+        env:
+          JS_PACKAGES_FILES_JSON: ${{ needs.detect-changes.outputs.js_packages_files }}
         run: |
-          PACKAGE_FILES=$(echo "${{ needs.detect-changes.outputs.js_packages_files }}" | tr ' ' '\n' | sed 's|^packages/||' | tr '\n' ' ')
-          npx eslint --report-unused-disable-directives-severity error ${PACKAGE_FILES}
+          mapfile -t FILES < <(jq -r '.[]' <<< "$JS_PACKAGES_FILES_JSON" | sed 's|^packages/||')
+          npx eslint --report-unused-disable-directives-severity error "${FILES[@]}"
           npx tsc && npx tsc -p packages/tools/generate-font-awesome-7/tsconfig.json --noEmit
 
   lint-php:
@@ -422,10 +432,12 @@ jobs:
       - name: Run Lint on changed PHP files
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
-          needs.detect-changes.outputs.php_files != ''
+          needs.detect-changes.outputs.php_files != '[]'
+        env:
+          PHP_FILES_JSON: ${{ needs.detect-changes.outputs.php_files }}
         run: |
-          vendor/bin/phpcs -p -s -n --standard=./ruleset.xml --extensions=php \
-            ${{ needs.detect-changes.outputs.php_files }}
+          mapfile -t FILES < <(jq -r '.[]' <<< "$PHP_FILES_JSON")
+          vendor/bin/phpcs -p -s -n --standard=./ruleset.xml --extensions=php "${FILES[@]}"
       - name: Twig safety check
         if: |
           !cancelled() && (
@@ -448,12 +460,14 @@ jobs:
       - name: Run PHP Syntax Lint 7.4 on changed files
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
-          needs.detect-changes.outputs.php_files != ''
+          needs.detect-changes.outputs.php_files != '[]'
+        env:
+          PHP_FILES_JSON: ${{ needs.detect-changes.outputs.php_files }}
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
-          php vendor/bin/parallel-lint --blame \
-            ${{ needs.detect-changes.outputs.php_files }}
+          mapfile -t FILES < <(jq -r '.[]' <<< "$PHP_FILES_JSON")
+          php vendor/bin/parallel-lint --blame "${FILES[@]}"
       - name: Setup PHP 8.0
         uses: shivammathur/setup-php@v2
         with:
@@ -469,12 +483,14 @@ jobs:
       - name: Run PHP Syntax Lint 8.0 on changed files
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
-          needs.detect-changes.outputs.php_files != ''
+          needs.detect-changes.outputs.php_files != '[]'
+        env:
+          PHP_FILES_JSON: ${{ needs.detect-changes.outputs.php_files }}
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
-          php vendor/bin/parallel-lint --blame \
-            ${{ needs.detect-changes.outputs.php_files }}
+          mapfile -t FILES < <(jq -r '.[]' <<< "$PHP_FILES_JSON")
+          php vendor/bin/parallel-lint --blame "${FILES[@]}"
       - name: Setup PHP 8.1
         uses: shivammathur/setup-php@v2
         with:
@@ -490,12 +506,14 @@ jobs:
       - name: Run PHP Syntax Lint 8.1 on changed files
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
-          needs.detect-changes.outputs.php_files != ''
+          needs.detect-changes.outputs.php_files != '[]'
+        env:
+          PHP_FILES_JSON: ${{ needs.detect-changes.outputs.php_files }}
         run: |
           export PATH=$HOME/.composer/vendor/bin:$PATH
           php -v
-          php vendor/bin/parallel-lint --blame \
-            ${{ needs.detect-changes.outputs.php_files }}
+          mapfile -t FILES < <(jq -r '.[]' <<< "$PHP_FILES_JSON")
+          php vendor/bin/parallel-lint --blame "${FILES[@]}"
 
   jest:
     name: Jest
@@ -524,17 +542,21 @@ jobs:
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
           needs.detect-changes.outputs.has_js_root == 'true'
+        env:
+          JEST_ROOT_FILES_JSON: ${{ needs.detect-changes.outputs.jest_root_files }}
         run: |
           node scripts/motion/build-motion.mjs --if-needed
-          npx jest --config='./tests/jest/jest.config.js' --findRelatedTests --passWithNoTests \
-            ${{ needs.detect-changes.outputs.js_root_files }}
+          mapfile -t FILES < <(jq -r '.[]' <<< "$JEST_ROOT_FILES_JSON")
+          npx jest --config='./tests/jest/jest.config.js' --findRelatedTests --passWithNoTests "${FILES[@]}"
       - name: Run package Jest related tests
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
           needs.detect-changes.outputs.has_js_packages == 'true'
+        env:
+          JEST_PACKAGES_FILES_JSON: ${{ needs.detect-changes.outputs.jest_packages_files }}
         run: |
-          npx jest --config='./packages/jest.config.js' --findRelatedTests --passWithNoTests \
-            ${{ needs.detect-changes.outputs.js_packages_files }}
+          mapfile -t FILES < <(jq -r '.[]' <<< "$JEST_PACKAGES_FILES_JSON")
+          npx jest --config='./packages/jest.config.js' --findRelatedTests --passWithNoTests "${FILES[@]}"
       - name: Run Node tests
         if: |
           needs.detect-changes.outputs.full_run != 'true' &&
