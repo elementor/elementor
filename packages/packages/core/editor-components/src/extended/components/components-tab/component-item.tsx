@@ -19,6 +19,7 @@ import { renameComponent } from '../../store/actions/rename-component';
 import { validateComponentName } from '../../utils/component-name-validation';
 import { createComponentModel } from '../../utils/create-component-model';
 import { getContainerForNewElement } from '../../utils/get-container-for-new-element';
+import { clearComponentAddMethod, markComponentAddMethod } from '../../utils/track-instance-added';
 import { DeleteConfirmationDialog } from './delete-confirmation-dialog';
 
 export function ComponentItem( { component }: ComponentItemProps ) {
@@ -48,13 +49,20 @@ export function ComponentItem( { component }: ComponentItemProps ) {
 	} );
 
 	const handleClick = () => {
-		addComponentToPage( componentModel );
+		markComponentAddMethod( 'click' );
+		try {
+			addComponentToPage( componentModel );
+		} finally {
+			clearComponentAddMethod();
+		}
 	};
 
 	const handleDragEnd = () => {
 		loadComponentsAssets( [ componentModel as V1ElementData ] );
 
 		endDragElementFromPanel();
+
+		clearComponentAddMethod();
 	};
 
 	const handleDeleteClick = () => {
@@ -89,7 +97,10 @@ export function ComponentItem( { component }: ComponentItemProps ) {
 					component={ component }
 					draggable
 					disabled={ false }
-					onDragStart={ ( event: React.DragEvent ) => startDragElementFromPanel( componentModel, event ) }
+					onDragStart={ ( event: React.DragEvent ) => {
+						markComponentAddMethod( 'drag' );
+						startDragElementFromPanel( componentModel, event );
+					} }
 					onDragEnd={ handleDragEnd }
 					onClick={ handleClick }
 					isEditing={ isEditing }

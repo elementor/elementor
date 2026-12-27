@@ -16,6 +16,7 @@ import { filterGroups } from '../utils/filter-groups';
 import { getCustomCategories } from '../utils/get-custom-categories';
 import { getPromotionTiles } from '../utils/get-promotion-tiles';
 import { type ElementTile, groupWidgets } from '../utils/group-widgets';
+import { trackSearch } from '../utils/tracking';
 import { ElementGroup } from './element-group';
 import { ElementsSearch } from './elements-search';
 
@@ -43,7 +44,15 @@ export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 		? filteredGroups
 		: [ ...buildFavoritesGroup( filteredGroups, favorites, __( 'Favorites', 'elementor' ) ), ...filteredGroups ];
 
+	const resultsCount = groups.reduce( ( total, { tiles } ) => total + tiles.length, 0 );
+
 	useEffect( () => setFavorites( getFavoriteTypes( widgets ) ), [ widgets ] );
+
+	useEffect( () => {
+		if ( isSearching ) {
+			trackSearch( query, resultsCount );
+		}
+	}, [ query, isSearching, resultsCount ] );
 
 	useEffect( () => {
 		window.dispatchEvent( new Event( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ) );
@@ -64,7 +73,7 @@ export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 				value={ query }
 				isSearching={ isSearching }
 				onChange={ setQuery }
-				resultsCount={ groups.reduce( ( total, { tiles } ) => total + tiles.length, 0 ) }
+				resultsCount={ resultsCount }
 			/>
 			{ showPromotion ? <ElementsPanelNoticeArea /> : null }
 			<Box sx={ { px: 2, pb: 4 } }>
