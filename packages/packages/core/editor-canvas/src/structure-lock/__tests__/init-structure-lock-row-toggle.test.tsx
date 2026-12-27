@@ -115,6 +115,23 @@ describe( 'structure lock row toggle', () => {
 		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'should keep a single mount node when the same row mounts again, and remove it on unmount', async () => {
+		// Arrange.
+		const item = createRow();
+		const model = models[ WIDGET_ID ];
+
+		await act( async () => mountRowToggle( { id: WIDGET_ID, item, model } ) );
+
+		// Act.
+		await act( async () => mountRowToggle( { id: WIDGET_ID, item, model } ) );
+
+		// Assert.
+		expect( item.children ).toHaveLength( 1 );
+
+		await act( async () => unmountRowToggle( { id: WIDGET_ID, item } ) );
+		expect( item ).toBeEmptyDOMElement();
+	} );
+
 	it( 'should keep the toggle of a rebuilt row when the old row is destroyed', async () => {
 		// Arrange.
 		const oldItem = createRow();

@@ -19,7 +19,7 @@ type NavigatorElementDetail = {
 	model?: ElementModel;
 };
 
-const roots = new Map< string, { root: Root; item: HTMLElement } >();
+const roots = new Map< string, { root: Root; item: HTMLElement; mountNode: HTMLElement } >();
 
 export function initStructureLockRowToggle() {
 	window.addEventListener( NAVIGATOR_ELEMENT_RENDER_EVENT, ( event ) => {
@@ -81,7 +81,7 @@ export function mountRowToggle( detail: NavigatorElementDetail ) {
 		</ThemeProvider>
 	);
 
-	roots.set( id, { root, item } );
+	roots.set( id, { root, item, mountNode } );
 }
 
 // A row can be rebuilt before the old view is destroyed, so only the row that owns the root may unmount it.
@@ -93,5 +93,6 @@ export function unmountRowToggle( { id, item }: NavigatorElementDetail ) {
 	}
 
 	mounted.root.unmount();
+	mounted.mountNode.remove();
 	roots.delete( id );
 }
