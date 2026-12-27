@@ -35,7 +35,8 @@ describe( 'drag-element', () => {
 		expect( startDragElementFromPanel ).toHaveBeenCalledWith(
 			{ elType: 'widget', widgetType: 'e-heading', title: 'Heading' },
 			event,
-			tile.custom
+			tile.custom,
+			undefined
 		);
 	} );
 

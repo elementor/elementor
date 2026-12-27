@@ -7,6 +7,7 @@ import { isDraggableTile, startTileDrag } from '../utils/drag-element';
 import { type ElementTile as ElementTileData } from '../utils/group-widgets';
 import { canInsertElements, insertElement } from '../utils/insert-element';
 import { setDragPreview } from '../utils/set-drag-preview';
+import { getAtomicAddContext } from '../utils/tracking';
 
 const ICON_SIZE = 28;
 
@@ -75,10 +76,17 @@ type ElementTileProps = {
 	tile: ElementTileData;
 	groupId: string;
 	isFavorite?: boolean;
+	isSearchResult?: boolean;
 	onToggleFavorite?: ( tile: ElementTileData ) => void;
 };
 
-export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavorite }: ElementTileProps ) {
+export function ElementTile( {
+	tile,
+	groupId,
+	isFavorite = false,
+	isSearchResult = false,
+	onToggleFavorite,
+}: ElementTileProps ) {
 	const isLocked = !! tile.promotionType;
 
 	const openPromotion = ( event: React.MouseEvent< HTMLElement > ) => {
@@ -97,7 +105,7 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 		}
 
 		if ( canInsertElements() ) {
-			insertElement( tile );
+			insertElement( tile, getAtomicAddContext( groupId, isSearchResult, 'click' ) );
 		}
 	};
 
@@ -105,7 +113,7 @@ export function ElementTile( { tile, groupId, isFavorite = false, onToggleFavori
 
 	const onDragStart = ( event: React.DragEvent< HTMLElement > ) => {
 		setDragPreview( event, DRAG_PREVIEW_CLASS );
-		startTileDrag( tile, event );
+		startTileDrag( tile, event, getAtomicAddContext( groupId, isSearchResult, 'drag' ) );
 	};
 
 	const canFavorite = ! isLocked && tile.favoritable !== false && !! onToggleFavorite;
