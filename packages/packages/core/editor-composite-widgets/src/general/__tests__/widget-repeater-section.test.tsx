@@ -16,10 +16,12 @@ import {
 	type CompositeWidgetGeneralSection,
 	type CompositeWidgetRepeater,
 } from '../../types';
+import { editSlot } from '../edit-slot';
 import { type SectionToggle } from '../general-fields';
 import { addRepeaterItem, removeRepeaterItems } from '../repeater-actions';
 import { WidgetRepeaterSection } from '../widget-repeater-section';
 import {
+	addSlotToItems,
 	cleanupRepeaterFixture,
 	FEATURES_REPEATER,
 	ITEM_TITLES,
@@ -30,6 +32,13 @@ import {
 	type RepeaterFixture,
 	setupRepeaterFixture,
 } from './repeater-fixture';
+
+jest.mock( '../edit-slot' );
+
+jest.mock( '@elementor/editor-canvas', () => ( {
+	...jest.requireActual( '@elementor/editor-canvas' ),
+	highlightElement: jest.fn(),
+} ) );
 
 jest.mock( '@elementor/editor-editing-panel', () => {
 	const actual = jest.requireActual( '@elementor/editor-editing-panel' );
@@ -166,6 +175,23 @@ describe( '<WidgetRepeaterSection />', () => {
 
 		// Assert
 		expect( screen.getByText( `Text -> ${ fixture.texts[ 1 ].id }` ) ).toBeInTheDocument();
+	} );
+
+	it( "should edit the opened item's own slot", () => {
+		// Arrange
+		const slots = addSlotToItems( fixture );
+
+		renderSection( {
+			...FEATURES_REPEATER,
+			item_fields: [ { label: 'Slot', target: { part: 'feature_slot' } } ],
+		} );
+		fireEvent.click( screen.getAllByLabelText( 'Open item' )[ 1 ] );
+
+		// Act
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit slot', hidden: true } ) );
+
+		// Assert
+		expect( editSlot ).toHaveBeenCalledWith( slots[ 1 ].id );
 	} );
 
 	it( 'should add an item through the repeater actions', () => {

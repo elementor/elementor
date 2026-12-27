@@ -128,6 +128,26 @@ class Test_Widget_Definition_Schema extends TestCase {
 		$this->assertSame( [], $errors );
 	}
 
+	public function test_slot_field__matches_schema() {
+		// Arrange.
+		$definition = $this->read_json_as_array( self::ICON_BUTTON_FIXTURE );
+		$definition['general'][] = [
+			'section' => 'Content',
+			'fields' => [
+				[
+					'label' => 'Slot',
+					'target' => [ 'part' => 'content' ],
+				],
+			],
+		];
+
+		// Act.
+		$errors = $this->validate( $this->to_json_object( $definition ) );
+
+		// Assert.
+		$this->assertSame( [], $errors );
+	}
+
 	public function example_files_provider(): array {
 		return [
 			'pricing card' => [ 'pricing-card.json' ],
@@ -306,10 +326,10 @@ class Test_Widget_Definition_Schema extends TestCase {
 					return $definition;
 				},
 			],
-			'field target without prop' => [
+			'field target without part' => [
 				self::ICON_BUTTON_FIXTURE,
 				function ( array $definition ) {
-					unset( $definition['general'][0]['fields'][0]['target']['prop'] );
+					unset( $definition['general'][0]['fields'][0]['target']['part'] );
 					return $definition;
 				},
 			],
