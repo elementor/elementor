@@ -3,6 +3,7 @@
 namespace Elementor\Modules\AtomicWidgets\LegacyConverter;
 
 use Elementor\Element_Base;
+use Elementor\Modules\AtomicWidgets\Elements\Promotions\Atomic_Pro_Promotion_Element_Base;
 use Elementor\Modules\AtomicWidgets\Module as Atomic_Widgets_Module;
 use Elementor\Modules\AtomicWidgets\Parsers\Props_Parser;
 use Elementor\Modules\AtomicWidgets\PlainResolvers\Plain_Values_Resolver;
@@ -30,7 +31,7 @@ class Conversion_Context {
 
 	private bool $in_widget = false;
 
-	const PADDED_CONTAINERS = [ 'e-div-block', 'e-flexbox', 'e-list-item-content', 'e-form' ];
+	const PADDED_CONTAINERS = [ 'e-div-block', 'e-flexbox', 'e-grid', 'e-list-item-content', 'e-form' ];
 
 	/**
 	 * @var string[] Notes for the legacy element being mapped right now; the converter moves them into the report.
@@ -209,15 +210,7 @@ class Conversion_Context {
 	 * The builder's warnings are written for AI agents; the report needs one short line a person can read.
 	 */
 	private static function describe_style_warning( array $warning ): string {
-		$declarations = [];
-		preg_match_all( '/([a-z-]+:\s*[^;]+;)/', (string) $warning['message'], $matches );
-
-		foreach ( $matches[1] ?? [] as $declaration ) {
-			// Sentences in the message ("…: none is meant to be…") also look like declarations; keep CSS-shaped ones.
-			if ( ! preg_match( '/\s(is|are|be|only|if)\s/', $declaration ) ) {
-				$declarations[] = $declaration;
-			}
-		}
+		$declarations = self::warning_declarations( $warning );
 
 		$list = empty( $declarations ) ? '' : ': ' . implode( ' ', $declarations );
 
@@ -234,6 +227,30 @@ class Conversion_Context {
 	}
 
 	/**
+	 * The CSS declarations a builder warning is about, each ending in ";": from the warning's data when the builder
+	 * attached them, else picked out of the (translated) message.
+	 *
+	 * @return string[]
+	 */
+	private static function warning_declarations( array $warning ): array {
+		if ( ! empty( $warning['data']['declarations'] ) && is_array( $warning['data']['declarations'] ) ) {
+			return array_map( fn( $declaration ) => rtrim( trim( (string) $declaration ), ';' ) . ';', $warning['data']['declarations'] );
+		}
+
+		$declarations = [];
+		preg_match_all( '/([a-z-]+:\s*[^;]+;)/', (string) $warning['message'], $matches );
+
+		foreach ( $matches[1] ?? [] as $declaration ) {
+			// Sentences in the message ("…: none is meant to be…") also look like declarations; keep CSS-shaped ones.
+			if ( ! preg_match( '/\s(is|are|be|only|if)\s/', $declaration ) ) {
+				$declarations[] = $declaration;
+			}
+		}
+
+		return $declarations;
+	}
+
+	/**
 	 * Atomic elements (flexbox, list, accordion, form…) are saved with their own `elType`; atomic widgets with
 	 * `elType: widget`.
 	 */
@@ -243,9 +260,17 @@ class Conversion_Context {
 	}
 
 	/**
-	 * Whether this site registers the atomic type: Pro adds some (carousel, form fields, loop).
+	 * Whether this site registers the atomic type: Pro adds some (carousel, form fields, loop). Without Pro, core
+	 * registers a promotion placeholder under some of those types (`e-carousel`, `e-collection-loop`, `e-form`); a
+	 * placeholder has none of the real element's settings and is not the type.
 	 */
 	public static function has_type( string $type ): bool {
+		$element = Plugin::$instance->elements_manager->get_element_types( $type );
+
+		if ( $element instanceof Atomic_Pro_Promotion_Element_Base ) {
+			return false;
+		}
+
 		return self::is_element_type( $type ) || null !== Plugin::$instance->widgets_manager->get_widget_types( $type );
 	}
 

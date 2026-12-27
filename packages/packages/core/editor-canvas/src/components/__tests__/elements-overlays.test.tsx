@@ -13,6 +13,7 @@ import {
 } from '@elementor/editor-v1-adapters';
 import { act, screen, waitFor } from '@testing-library/react';
 
+import { highlightElement } from '../../sync/highlight-element';
 import { ElementsOverlays } from '../elements-overlays';
 import { CANVAS_WRAPPER_ID } from '../outline-overlay';
 
@@ -220,5 +221,23 @@ describe( '<ElementsOverlays />', () => {
 		// Assert
 		const overlay = await screen.findByRole( 'presentation' );
 		expect( overlay ).toHaveAttribute( 'data-element-overlay', 'atomic1' );
+	} );
+
+	it( 'should outline a highlighted element until the highlight is cleared', async () => {
+		// Arrange
+		renderWithTheme( <ElementsOverlays /> );
+
+		// Act
+		act( () => highlightElement( 'atomic1' ) );
+
+		// Assert
+		const overlay = await screen.findByRole( 'presentation' );
+		expect( overlay ).toHaveAttribute( 'data-element-overlay', 'atomic1' );
+
+		// Act
+		act( () => highlightElement( null ) );
+
+		// Assert
+		expect( screen.queryByRole( 'presentation' ) ).not.toBeInTheDocument();
 	} );
 } );

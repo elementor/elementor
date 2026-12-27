@@ -67,16 +67,12 @@ PanelElementsCategoryView = Marionette.CompositeView.extend( {
 	onTitleClick() {
 		this.toggle();
 
-		elementorCommon.eventsManager.dispatchEvent(
-			elementorCommon.eventsManager.config.names[ this.model.get( 'name' ) ]?.v1,
-			{
-				location: elementorCommon.eventsManager.config.locations.widgetPanel,
-				secondaryLocation:
-          elementorCommon.eventsManager.config.secondaryLocations[ this.model.get( 'name' ) ],
-				trigger: elementorCommon.eventsManager.config.triggers.accordionClick,
-				element: elementorCommon.eventsManager.config.elements.accordionSection,
-			},
-		);
+		elementorCommon.eventsManager.dispatchEvent( 'elements_panel_section_toggled', {
+			panel: 'classic',
+			section: this.model.get( 'name' ),
+			is_expanded: this.$el.hasClass( 'elementor-active' ),
+			location: 'widget_panel',
+		} );
 	},
 
 	toggle( state, animate = true ) {

@@ -42,6 +42,7 @@ export function FinderButton( { withLeadingInset = true, withTrailingInset = tru
 			/>
 			<IconButton
 				aria-label={ __( 'Finder', 'elementor' ) }
+				data-id="finder_button"
 				disableRipple
 				onClick={ () => window.$e?.route?.( 'finder' ) }
 				sx={ {
