@@ -1,5 +1,5 @@
 {
-	"id": "elementor/pricing-card",
+	"id": "elementor/core/pricing-card",
 	"version": 1,
 	"source": "code",
 	"title": "Pricing card",
@@ -121,6 +121,22 @@
 			"max": 10
 		}
 	],
+	"interactions": {
+		"sections": [
+			{
+				"section": "Button",
+				"fields": [
+					{ "label": "Button", "target": { "part": "button" } }
+				]
+			},
+			{
+				"section": "Features",
+				"fields": [
+					{ "label": "Feature", "target": { "part": "feature" } }
+				]
+			}
+		]
+	},
 	"style": {
 		"defaults": {
 			"root": {

@@ -8,7 +8,7 @@ import {
 	type WidgetHandler,
 } from '../index';
 
-const WIDGET_ID = 'elementor-pro/navigator';
+const WIDGET_ID = 'elementor/pro/navigator';
 const EVENT_NAME = 'item-enter';
 
 describe( 'registerWidgetHandler', () => {
@@ -20,7 +20,7 @@ describe( 'registerWidgetHandler', () => {
 		document.body.innerHTML = `
 			<div id="outer" data-id="outer" data-e-type="e-flexbox" data-e-part="root" data-e-handler="${ WIDGET_ID }" data-e-settings='{"initial":2}'>
 				<div id="outer-card" data-e-part="card">
-					<div data-id="inner" data-e-type="e-flexbox" data-e-part="root" data-e-handler="acme/other" data-e-settings="{}">
+					<div data-id="inner" data-e-type="e-flexbox" data-e-part="root" data-e-handler="acme/widgets/other" data-e-settings="{}">
 						<div id="inner-card" data-e-part="card"></div>
 					</div>
 				</div>
