@@ -11,6 +11,10 @@ class Angie_Plugin_Compatibility {
 
 	const ANGIE_PLUGIN_FILE = 'angie/angie.php';
 
+	const MIN_CORE_VERSION = '4.5.0';
+
+	const ANGIE_REST_ROUTE = '/wp/v2/plugins/angie/angie';
+
 	const ANGIE_ADMIN_PAGES = [
 		'angie-app',
 		'angie-consent',
@@ -20,6 +24,8 @@ class Angie_Plugin_Compatibility {
 	const EARLY_PRIORITY = 1;
 
 	public function register(): void {
+		add_action( 'load-plugins.php', [ $this, 'block_angie_activation_request' ], self::EARLY_PRIORITY );
+		add_filter( 'rest_request_before_callbacks', [ $this, 'block_angie_rest_activation' ], self::EARLY_PRIORITY, 3 );
 		add_action( 'activate_plugin', [ $this, 'prevent_angie_activation_hook' ], self::EARLY_PRIORITY, 1 );
 		add_action( 'activated_plugin', [ $this, 'deactivate_angie_after_activation' ], self::EARLY_PRIORITY, 2 );
 		add_action( 'plugins_loaded', [ $this, 'deactivate_angie_if_active' ], self::EARLY_PRIORITY );
@@ -27,6 +33,54 @@ class Angie_Plugin_Compatibility {
 		add_action( 'admin_menu', [ $this, 'redirect_angie_routes' ], self::EARLY_PRIORITY );
 		add_filter( 'plugin_action_links_' . self::ANGIE_PLUGIN_FILE, [ $this, 'remove_activate_action_link' ] );
 		add_filter( 'network_admin_plugin_action_links_' . self::ANGIE_PLUGIN_FILE, [ $this, 'remove_activate_action_link' ] );
+	}
+
+	public function block_angie_activation_request(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$action2 = isset( $_REQUEST['action2'] ) ? sanitize_key( wp_unslash( $_REQUEST['action2'] ) ) : '';
+
+		if ( 'activate' === $action ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$plugin = isset( $_REQUEST['plugin'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['plugin'] ) ) : '';
+
+			if ( self::ANGIE_PLUGIN_FILE === $plugin ) {
+				$this->redirect_to_plugins_page();
+				return;
+			}
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( ( 'activate-selected' === $action || 'activate-selected' === $action2 ) && isset( $_POST['checked'] ) && is_array( $_POST['checked'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$_POST['checked'] = array_values( array_filter(
+				wp_unslash( $_POST['checked'] ),
+				fn( $plugin ) => self::ANGIE_PLUGIN_FILE !== $plugin
+			) );
+		}
+	}
+
+	public function block_angie_rest_activation( $response, array $handler, \WP_REST_Request $request ) {
+		$route = $request->get_route();
+		$status = $request->get_param( 'status' );
+
+		if ( ! in_array( $status, [ 'active', 'network-active' ], true ) ) {
+			return $response;
+		}
+
+		$is_angie_update = self::ANGIE_REST_ROUTE === $route;
+		$is_angie_install = '/wp/v2/plugins' === $route && 'angie' === $request->get_param( 'slug' );
+
+		if ( ! $is_angie_update && ! $is_angie_install ) {
+			return $response;
+		}
+
+		return new \WP_Error(
+			'angie_plugin_activation_blocked',
+			esc_html__( 'The standalone Angie plugin cannot be activated while Elementor AI is active.', 'elementor' ),
+			[ 'status' => 400 ]
+		);
 	}
 
 	public function prevent_angie_activation_hook( string $plugin ): void {
@@ -84,6 +138,11 @@ class Angie_Plugin_Compatibility {
 
 	protected function redirect_to_elementor_home(): void {
 		wp_safe_redirect( Menu_Config::get_elementor_home_url() );
+		exit;
+	}
+
+	protected function redirect_to_plugins_page(): void {
+		wp_safe_redirect( self_admin_url( 'plugins.php' ) );
 		exit;
 	}
 

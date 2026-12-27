@@ -54,7 +54,9 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
-		( new Angie_Plugin_Compatibility() )->register();
+		if ( $this->is_core_angie_available() ) {
+			( new Angie_Plugin_Compatibility() )->register();
+		}
 
 		if ( is_admin() ) {
 			( new Preferences() )->register();
@@ -145,6 +147,14 @@ class Module extends BaseModule {
 		}
 
 		return Preferences::is_ai_enabled( get_current_user_id() );
+	}
+
+	public function is_core_angie_available(): bool {
+		return defined( 'ELEMENTOR_VERSION' )
+			&& version_compare( ELEMENTOR_VERSION, Angie_Plugin_Compatibility::MIN_CORE_VERSION, '>=' )
+			&& $this->is_ai_enabled()
+			&& ! self::is_ai_blocked_by_site()
+			&& ! self::is_current_user_ai_disabled();
 	}
 
 	public static function get_ai_in_panels_experimental_data(): array {

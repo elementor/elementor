@@ -2,6 +2,7 @@
 namespace Elementor\Testing\Modules\Ai;
 
 use Elementor\Modules\Ai\Angie_Plugin_Compatibility;
+use Elementor\Modules\Ai\Module;
 use ElementorEditorTesting\Elementor_Test_Base;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,6 +13,10 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 
 	private $original_get = [];
 
+	private $original_post = [];
+
+	private $original_request = [];
+
 	private $original_active_plugins = [];
 
 	public function setUp(): void {
@@ -19,12 +24,17 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 
 		remove_all_filters( 'pre_option_active_plugins' );
 		$this->original_get = $_GET;
+		$this->original_post = $_POST;
+		$this->original_request = $_REQUEST;
 		$this->original_active_plugins = get_option( 'active_plugins', [] );
 	}
 
 	public function tearDown(): void {
 		$_GET = $this->original_get;
+		$_POST = $this->original_post;
+		$_REQUEST = $this->original_request;
 		update_option( 'active_plugins', $this->original_active_plugins );
+		delete_option( Module::AI_ASSISTANT_SITE_OPTION );
 		remove_all_actions( 'activate_' . Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE );
 		remove_all_actions( 'activate_other/other.php' );
 
@@ -165,12 +175,81 @@ class Test_Angie_Plugin_Compatibility extends Elementor_Test_Base {
 		$this->assertFalse( $compatibility->redirected );
 	}
 
+	public function test_block_angie_activation_request__redirects_single_activation() {
+		// Arrange
+		$_REQUEST['action'] = 'activate';
+		$_REQUEST['plugin'] = Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE;
+		$compatibility = $this->create_redirect_spy();
+
+		// Act
+		$compatibility->block_angie_activation_request();
+
+		// Assert
+		$this->assertTrue( $compatibility->redirected_to_plugins );
+	}
+
+	public function test_block_angie_activation_request__strips_angie_from_bulk_activation() {
+		// Arrange
+		$_REQUEST['action'] = 'activate-selected';
+		$_POST['checked'] = [ Angie_Plugin_Compatibility::ANGIE_PLUGIN_FILE, 'other/other.php' ];
+		$compatibility = new Angie_Plugin_Compatibility();
+
+		// Act
+		$compatibility->block_angie_activation_request();
+
+		// Assert
+		$this->assertSame( [ 'other/other.php' ], $_POST['checked'] );
+	}
+
+	public function test_block_angie_rest_activation__blocks_angie_activation() {
+		// Arrange
+		$compatibility = new Angie_Plugin_Compatibility();
+		$request = new \WP_REST_Request( 'POST', Angie_Plugin_Compatibility::ANGIE_REST_ROUTE );
+		$request->set_param( 'status', 'active' );
+
+		// Act
+		$result = $compatibility->block_angie_rest_activation( null, [], $request );
+
+		// Assert
+		$this->assertInstanceOf( \WP_Error::class, $result );
+		$this->assertSame( 'angie_plugin_activation_blocked', $result->get_error_code() );
+	}
+
+	public function test_block_angie_rest_activation__allows_other_plugins() {
+		// Arrange
+		$compatibility = new Angie_Plugin_Compatibility();
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/plugins/other/other' );
+		$request->set_param( 'status', 'active' );
+
+		// Act
+		$result = $compatibility->block_angie_rest_activation( null, [], $request );
+
+		// Assert
+		$this->assertNull( $result );
+	}
+
+	public function test_is_core_angie_available__returns_false_when_blocked_by_site() {
+		// Arrange
+		$this->act_as_admin();
+		update_option( Module::AI_ASSISTANT_SITE_OPTION, Module::AI_ASSISTANT_DISABLED );
+		$module = new Module();
+
+		// Act & Assert
+		$this->assertFalse( $module->is_core_angie_available() );
+	}
+
 	private function create_redirect_spy(): Angie_Plugin_Compatibility {
 		return new class() extends Angie_Plugin_Compatibility {
 			public bool $redirected = false;
 
+			public bool $redirected_to_plugins = false;
+
 			protected function redirect_to_elementor_home(): void {
 				$this->redirected = true;
+			}
+
+			protected function redirect_to_plugins_page(): void {
+				$this->redirected_to_plugins = true;
 			}
 		};
 	}
