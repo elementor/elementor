@@ -58,13 +58,13 @@ test.describe( 'Native composite widget: Rotating headline @atomic-widgets', () 
 		await context.close();
 	} );
 
-	test( 'General shows the text, the list of words and the motion settings', async () => {
+	test( 'General shows the text, the heading level, the list of words and the motion settings', async () => {
 		// Act
 		await insertHeadline();
 		await editor.v4Panel.openTab( 'general' );
 
 		// Assert
-		for ( const label of [ 'Before', 'After', 'Animation', 'Time per word', 'Change speed', 'Loop', 'Typing cursor', 'Pause on hover' ] ) {
+		for ( const label of [ 'Before', 'After', 'Heading level', 'Time per word', 'Change speed', 'Loop', 'Typing cursor', 'Pause on hover' ] ) {
 			await expect( getField( label ) ).toBeVisible();
 		}
 
@@ -83,7 +83,7 @@ test.describe( 'Native composite widget: Rotating headline @atomic-widgets', () 
 		await expect( words ).toHaveCount( 3 );
 		await expect( getCurrentWord( root ) ).toHaveText( 'Word 1' );
 		await expect( words.nth( 0 ) ).toHaveCSS( 'opacity', '1' );
-		await expect( words.nth( 1 ) ).toBeHidden();
+		await expect( words.nth( 1 ) ).toHaveCSS( 'opacity', '0' );
 
 		// Act
 		await editor.v4Panel.openTab( 'general' );
@@ -102,16 +102,28 @@ test.describe( 'Native composite widget: Rotating headline @atomic-widgets', () 
 		const root = editor.page.locator( `.${ CLASS_PREFIX }__root` );
 		const current = getCurrentWord( root );
 
-		// Assert
+		// Assert: the server prints the heading, with every word in it.
 		await expect( root ).toHaveAttribute( 'role', 'heading' );
 		await expect( root ).toHaveAttribute( 'aria-level', '2' );
-		await expect( editor.page.getByRole( 'heading', { name: 'Before Word 1, Word 2, Word 3 After' } ) ).toBeVisible();
+		await expect( editor.page.getByRole( 'heading', { name: /Before\s*Word 1\s*Word 2\s*Word 3\s*After/ } ) ).toBeVisible();
 		await expect( current ).toHaveText( 'Word 1' );
 
 		// Act: the word changes by itself.
 
 		// Assert
 		await expect( current ).toHaveText( 'Word 2', { timeout: ONE_CHANGE_MS } );
-		await expect( root.locator( `.${ CLASS_PREFIX }__word` ).filter( { hasText: 'Word 3' } ) ).toBeHidden();
+		await expect( root.locator( `.${ CLASS_PREFIX }__word` ).filter( { hasText: 'Word 3' } ) ).toHaveCSS( 'opacity', '0' );
+	} );
+
+	test( 'The animation is a style preset on the words', async () => {
+		// Arrange
+		const rootId = await insertHeadline();
+
+		// Act
+		await editor.v4Panel.openTab( 'style' );
+
+		// Assert
+		await expect( editor.page.getByText( 'Animation', { exact: true } ).first() ).toBeVisible();
+		await expect( getEditorRoot( rootId ).locator( `.${ CLASS_PREFIX }__word--animation--slide_up` ) ).toHaveCount( 3 );
 	} );
 } );

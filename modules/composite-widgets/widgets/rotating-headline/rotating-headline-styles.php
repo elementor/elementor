@@ -9,13 +9,23 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Border_Width_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Color_Stop_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Dimensions_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Filters\Css_Filter_Func_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Filters\Filter_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Filters\Functions\Blur_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Flex_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Gradient_Color_Stop_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Key_Value_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Layout_Direction_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Selection_Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Span_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Move_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Functions\Transform_Rotate_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Transform_Functions_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Transform\Transform_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Transition_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Definition;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\AtomicWidgets\Styles\Style_Variant;
@@ -32,16 +42,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The headline's default styles, presets and quick edits, as props only.
  *
- * Every word sits in the same grid cell and is see-through until the handler gives it the `e--current` state, so the
- * words never show on top of each other before the handler runs. The "Longest word" option is also read by the
- * handler, from its class on the `words` part.
+ * The words share one grid cell. A word waits see-through and out of the layout; the handler moves `e--current` to the
+ * word that shows and `e--leaving` to the one that goes, and marks the box `e--playing` while a change runs. Each
+ * animation is a preset whose transitions sit on those two states only, so a word that finished leaving jumps back
+ * unseen. Their length is the `--e-rotating-headline-speed` variable, which the handler sets from "Change speed".
  */
 class Rotating_Headline_Styles {
 	const DESKTOP = 'desktop';
 	const MOBILE = 'mobile';
 
-	const SPACE_PRESET = 'space';
-	const SPACE_LONGEST = 'longest';
+	const ANIMATION_PRESET = 'animation';
+	const ANIMATION_SLIDE_UP = 'slide_up';
+	const ANIMATION_SLIDE_DOWN = 'slide_down';
+	const ANIMATION_FADE = 'fade';
+	const ANIMATION_BLUR = 'blur';
+	const ANIMATION_FLIP = 'flip';
+	const ANIMATION_TYPE = 'type';
+
+	const SPEED_VARIABLE = '--e-rotating-headline-speed';
+	const DEFAULT_SPEED = '0.5s';
 
 	const TEXT_COLOR = '#151412';
 	const HIGHLIGHT_COLOR = '#6D28D9';
@@ -49,6 +68,14 @@ class Rotating_Headline_Styles {
 	const TRANSPARENT = 'transparent';
 	const MARKER_COLOR = 'color-mix(in srgb, currentColor 22%, transparent)';
 	const PILL_COLOR = 'color-mix(in srgb, currentColor 13%, transparent)';
+
+	// Clips a word sliding out of the line or into it, a little above the box for accents; sideways the word is free.
+	const SLIDE_CLIP = 'inset(-0.05em -100vw 0 -100vw)';
+	const SLIDE_SHARE = 100;
+	const BLUR_SHARE = 25;
+	const BLUR_EM = 0.12;
+	const FLIP_DEG = 90;
+	const FLIP_PERSPECTIVE_EM = 4;
 
 	public static function add_to( Widget_Definition $definition ): void {
 		foreach ( self::get_defaults() as $part => $style ) {
@@ -59,13 +86,16 @@ class Rotating_Headline_Styles {
 			->style_section(
 				Style_Section::make( __( 'Layout', 'elementor' ) )
 					->preset( self::layout_preset() )
-					->preset( self::space_preset() )
 					->preset( self::align_preset() )
 			)
 			->style_section(
 				Style_Section::make( __( 'Look', 'elementor' ) )
 					->preset( self::size_preset() )
 					->preset( self::highlight_preset() )
+			)
+			->style_section(
+				Style_Section::make( __( 'Motion', 'elementor' ) )
+					->preset( self::animation_preset() )
 			)
 			->style_section(
 				Style_Section::make( __( 'Quick access', 'elementor' ) )
@@ -126,24 +156,32 @@ class Rotating_Headline_Styles {
 		];
 	}
 
+	/**
+	 * A waiting word is see-through and out of the layout, so with "Fit each word" the box is as wide as the words
+	 * that show. The one that shows and the one that leaves stay in the shared cell, so neither wraps mid-change.
+	 */
 	private static function word_style(): Style_Definition {
+		$in_layout = [ 'position' => self::string( 'relative' ) ];
+
 		return self::style( [
 			'width' => self::auto(),
 			'min-width' => self::px( 0 ),
 			'max-width' => self::percent( 100 ),
 			'padding' => self::px( 0 ),
 			'display' => self::string( 'block' ),
+			'position' => self::string( 'absolute' ),
 			'grid-column' => Span_Prop_Type::generate( '1' ),
 			'grid-row' => Span_Prop_Type::generate( '1' ),
 			'opacity' => self::percent( 0 ),
-		] )->add_variant(
-			Style_Variant::make()
-				->set_breakpoint( self::DESKTOP )
-				->set_state( Style_States::CURRENT )
-				->add_prop( 'opacity', self::percent( 100 ) )
-		);
+		] )
+			->add_variant( self::state( Style_States::CURRENT, [ 'opacity' => self::percent( 100 ) ] + $in_layout ) )
+			->add_variant( self::state( Style_States::LEAVING, $in_layout ) );
 	}
 
+	/**
+	 * Where the word sits, and how wide its box is. "Longest word" keeps every word in the layout, so the box is as wide
+	 * as the longest one and never moves; otherwise it fits each word.
+	 */
 	private static function layout_preset(): Preset {
 		$own_line = self::style( [
 			'flex' => Flex_Prop_Type::generate( [
@@ -152,29 +190,31 @@ class Rotating_Headline_Styles {
 				'flexBasis' => self::percent( 100 ),
 			] ),
 		] );
+		$longest_words = self::style( [ 'justify-items' => self::string( 'stretch' ) ] );
+		$longest_word = self::style( [
+			'text-align' => self::string( 'center' ),
+			'position' => self::string( 'relative' ),
+		] );
 
 		return Preset::make( 'layout' )
 			->label( __( 'Layout', 'elementor' ) )
 			->default( 'inline' )
 			->options( [
 				Preset_Option::make( 'inline' )->label( __( 'In the sentence', 'elementor' ) ),
+				Preset_Option::make( 'inline_longest' )
+					->label( __( 'In the sentence, longest word', 'elementor' ) )
+					->style( 'words', $longest_words )
+					->style( 'word', $longest_word ),
 				Preset_Option::make( 'own_line' )
 					->label( __( 'Word on its own line', 'elementor' ) )
 					->style( 'before', $own_line )
 					->style( 'after', $own_line ),
-			] );
-	}
-
-	private static function space_preset(): Preset {
-		return Preset::make( self::SPACE_PRESET )
-			->label( __( 'Word space', 'elementor' ) )
-			->default( 'fit' )
-			->options( [
-				Preset_Option::make( 'fit' )->label( __( 'Fit each word', 'elementor' ) ),
-				Preset_Option::make( self::SPACE_LONGEST )
-					->label( __( 'Longest word', 'elementor' ) )
-					->style( 'words', self::style( [ 'justify-items' => self::string( 'stretch' ) ] ) )
-					->style( 'word', self::style( [ 'text-align' => self::string( 'center' ) ] ) ),
+				Preset_Option::make( 'own_line_longest' )
+					->label( __( 'Own line, longest word', 'elementor' ) )
+					->style( 'before', $own_line )
+					->style( 'after', $own_line )
+					->style( 'words', $longest_words )
+					->style( 'word', $longest_word ),
 			] );
 	}
 
@@ -258,6 +298,78 @@ class Rotating_Headline_Styles {
 	}
 
 	/**
+	 * How a word comes in and goes out. A waiting word sits where the next one comes from; the transitions are on the
+	 * showing and leaving states only.
+	 */
+	private static function animation_preset(): Preset {
+		return Preset::make( self::ANIMATION_PRESET )
+			->label( __( 'Animation', 'elementor' ) )
+			->default( self::ANIMATION_SLIDE_UP )
+			->options( [
+				self::slide_option( self::ANIMATION_SLIDE_UP, __( 'Slide up', 'elementor' ), 1 ),
+				self::slide_option( self::ANIMATION_SLIDE_DOWN, __( 'Slide down', 'elementor' ), -1 ),
+				self::motion_option( self::ANIMATION_FADE, __( 'Fade', 'elementor' ), [], [], [] ),
+				self::motion_option(
+					self::ANIMATION_BLUR,
+					__( 'Blur', 'elementor' ),
+					[
+						'filter' => self::blur( self::BLUR_EM ),
+						'transform' => self::move( self::BLUR_SHARE ),
+					],
+					[
+						'filter' => self::blur( 0 ),
+						'transform' => self::move( 0 ),
+					],
+					[
+						'filter' => self::blur( self::BLUR_EM ),
+						'transform' => self::move( -self::BLUR_SHARE ),
+					]
+				),
+				self::motion_option(
+					self::ANIMATION_FLIP,
+					__( 'Flip', 'elementor' ),
+					[ 'transform' => self::flip( self::FLIP_DEG ) ],
+					[ 'transform' => self::flip( 0 ) ],
+					[ 'transform' => self::flip( -self::FLIP_DEG ) ]
+				)->style( 'words', self::style( [
+					'transform' => Transform_Prop_Type::generate( [ 'perspective' => self::em( self::FLIP_PERSPECTIVE_EM ) ] ),
+				] ) ),
+				// The handler types and erases the words itself. Restating the waiting look gives the words this option's
+				// class, which is how the handler knows.
+				Preset_Option::make( self::ANIMATION_TYPE )
+					->label( __( 'Type', 'elementor' ) )
+					->style( 'word', self::style( [ 'opacity' => self::percent( 0 ) ] ) ),
+			] );
+	}
+
+	/**
+	 * @param string $id
+	 * @param string $label
+	 * @param int    $direction 1 to move up, -1 to move down.
+	 */
+	private static function slide_option( string $id, string $label, int $direction ): Preset_Option {
+		return self::motion_option(
+			$id,
+			$label,
+			[ 'transform' => self::move( $direction * self::SLIDE_SHARE ) ],
+			[ 'transform' => self::move( 0 ) ],
+			[ 'transform' => self::move( -$direction * self::SLIDE_SHARE ) ]
+		)->style( 'words', Style_Definition::make()->add_variant(
+			self::state( Style_States::PLAYING, [ 'clip-path' => self::string( self::SLIDE_CLIP ) ] )
+		) );
+	}
+
+	private static function motion_option( string $id, string $label, array $waiting, array $current, array $leaving ): Preset_Option {
+		$transition = [ 'transition' => self::transition() ];
+		$word = self::style( [ 'opacity' => self::percent( 0 ) ] + $waiting );
+
+		$word->add_variant( self::state( Style_States::CURRENT, [ 'opacity' => self::percent( 100 ) ] + $current + $transition ) );
+		$word->add_variant( self::state( Style_States::LEAVING, [ 'opacity' => self::percent( 0 ) ] + $leaving + $transition ) );
+
+		return Preset_Option::make( $id )->label( $label )->style( 'word', $word );
+	}
+
+	/**
 	 * A band of the text color behind the lower part of the letters.
 	 */
 	private static function marker_background(): array {
@@ -281,8 +393,66 @@ class Rotating_Headline_Styles {
 		] );
 	}
 
+	/**
+	 * All properties, for as long as the "Change speed" setting says.
+	 */
+	private static function transition(): array {
+		return Transition_Prop_Type::generate( [
+			Selection_Size_Prop_Type::generate( [
+				'selection' => Key_Value_Prop_Type::generate( [
+					'key' => self::string( 'All properties' ),
+					'value' => self::string( 'all' ),
+				] ),
+				'size' => self::custom_size( 'var(' . self::SPEED_VARIABLE . ', ' . self::DEFAULT_SPEED . ')' ),
+			] ),
+		] );
+	}
+
+	/**
+	 * Moves the word up or down by a share of its own height.
+	 *
+	 * @param int $share_percent
+	 */
+	private static function move( int $share_percent ): array {
+		return self::transform( Transform_Move_Prop_Type::generate( [
+			'x' => self::px( 0 ),
+			'y' => self::percent( $share_percent ),
+			'z' => self::px( 0 ),
+		] ) );
+	}
+
+	private static function flip( int $degrees ): array {
+		return self::transform( Transform_Rotate_Prop_Type::generate( [
+			'x' => self::size( $degrees, 'deg' ),
+			'y' => self::size( 0, 'deg' ),
+			'z' => self::size( 0, 'deg' ),
+		] ) );
+	}
+
+	private static function transform( array $transform_function ): array {
+		return Transform_Prop_Type::generate( [
+			'transform-functions' => Transform_Functions_Prop_Type::generate( [ $transform_function ] ),
+		] );
+	}
+
+	/**
+	 * @param int|float $size_em
+	 */
+	private static function blur( $size_em ): array {
+		return Filter_Prop_Type::generate( [
+			Css_Filter_Func_Prop_Type::generate( [
+				'func' => self::string( 'blur' ),
+				'args' => Blur_Prop_Type::generate( [ 'size' => self::em( $size_em ) ] ),
+			] ),
+		] );
+	}
+
 	private static function quick_edit( string $style_prop, string $label, array $targets ): Quick_Edit {
 		return Quick_Edit::make( $style_prop )->label( $label )->targets( $targets );
+	}
+
+	private static function state( string $state, array $props ): Style_Variant {
+		return Style_Variant::make()->set_breakpoint( self::DESKTOP )->set_state( $state )->add_props( $props );
 	}
 
 	private static function style( array $props, array $mobile_props = [] ): Style_Definition {

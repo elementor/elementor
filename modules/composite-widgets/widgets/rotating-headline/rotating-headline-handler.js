@@ -1,658 +1,300 @@
-import { registerBySelector } from '@elementor/frontend-handlers';
+import { registerWidgetHandler } from '@elementor/frontend-handlers';
+import { createClock } from '../../assets/js/frontend/clock';
+import { createTyping } from './rotating-headline-typing';
 
-const HEADLINE_SELECTOR = '[data-e-handler="elementor/core/rotating-headline"]';
-const PART_CLASS_PREFIX = 'e-w-elementor_core_rotating-headline__';
-const LONGEST_WORD_CLASS = `${ PART_CLASS_PREFIX }words--space--longest`;
+const WIDGET_ID = 'elementor/core/rotating-headline';
+
 const CURRENT_CLASS = 'e--current';
+const LEAVING_CLASS = 'e--leaving';
+const PLAYING_CLASS = 'e--playing';
+const PAUSED_CLASS = 'e--paused';
 const EDITABLE_CLASS = 'elementor-element-editable';
-const LAYER_ATTRIBUTE = 'data-e-rotating-headline-layer';
-const ZERO_WIDTH_SPACE = '\u200b';
+const TYPE_OPTION_SUFFIX = '--animation--type';
+const SPEED_VARIABLE = '--e-rotating-headline-speed';
 
-const EASE_IN = 'cubic-bezier(0.22, 0.7, 0.2, 1)';
-const EASE_OUT = 'cubic-bezier(0.4, 0, 0.2, 1)';
+const PAUSED_OFF_SCREEN = 'off-screen';
+const PAUSED_IN_HIDDEN_TAB = 'hidden-tab';
+const PAUSED_BY_HOVER = 'hover';
+const PAUSED_BY_FOCUS = 'focus';
+const PAUSED_BY_USER = 'user';
+
 const MS_IN_SECOND = 1000;
+const MIN_INTERVAL_SECONDS = 0.1;
 const MAX_SPEED_SECONDS = 3;
-const PAUSED_RETRY_SECONDS = 0.3;
-const OUT_DURATION_RATIO = 0.9;
-const FADE_IN_DELAY_RATIO = 0.4;
-const CURSOR_BLINK_MS = 1000;
-const MIN_SECONDS_PER_LETTER = 0.025;
-const MAX_SECONDS_PER_LETTER = 0.12;
-
-const DEFAULTS = {
-	animation: 'slide_up',
-	interval: 2.5,
-	speed: 0.5,
-	loop: true,
-	cursor: true,
-	pauseOnHover: true,
-};
-
-const SLIDE_DIRECTIONS = { slide_up: 1, slide_down: -1 };
-
-const VISUALLY_HIDDEN = {
-	position: 'absolute',
-	width: '1px',
-	height: '1px',
-	margin: '0',
-	padding: '0',
-	overflow: 'hidden',
-	clipPath: 'inset(50%)',
-	whiteSpace: 'nowrap',
-	border: '0',
-};
-
-const CURSOR_STYLES = {
-	display: 'inline-block',
-	width: '0.06em',
-	height: '0.85em',
-	marginInlineStart: '0.06em',
-	verticalAlign: '-0.08em',
-	background: 'currentColor',
-};
+const WIDTH_EASING = 'cubic-bezier(0.22, 0.7, 0.2, 1)';
+const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, summary, [tabindex], [contenteditable]';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
-const prefersReducedMotion = () => window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 
-const getText = ( element ) => ( element ? element.textContent.replaceAll( ZERO_WIDTH_SPACE, '' ).trim() : '' );
+const getText = ( element ) => element.textContent.trim();
 
-const getSeconds = ( value, fallback ) => {
-	const { size, unit } = value && 'object' === typeof value ? value : { size: value };
+/**
+ * A word's width in the layout, to the fraction of a pixel. Not its box on screen, which is wider while it's tilted,
+ * as in Flip, and not `offsetWidth`, which rounds down and would wrap a word held at it.
+ *
+ * @param {HTMLElement} word
+ * @return {{css: string, outer: number}} The width as its `width` style, and with its padding and border.
+ */
+const getLayoutWidth = ( word ) => {
+	const style = getComputedStyle( word );
+	const width = parseFloat( style.width ) || 0;
+	const around = [ 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth' ]
+		.reduce( ( sum, property ) => sum + ( parseFloat( style[ property ] ) || 0 ), 0 );
+
+	return { css: style.width, outer: 'border-box' === style.boxSizing ? width : width + around };
+};
+
+const getSeconds = ( value ) => {
+	const { size, unit } = value && 'object' === typeof value ? value : {};
 	const seconds = Number( size ) / ( 'ms' === unit ? MS_IN_SECOND : 1 );
 
-	return Number.isFinite( seconds ) && seconds > 0 ? seconds : fallback;
+	return Number.isFinite( seconds ) ? Math.max( 0, seconds ) : 0;
 };
 
-const getBoolean = ( value, fallback ) => ( 'boolean' === typeof value ? value : fallback );
-
-const getOptions = ( settings ) => ( {
-	animation: 'string' === typeof settings.animation && settings.animation ? settings.animation : DEFAULTS.animation,
-	interval: getSeconds( settings.interval, DEFAULTS.interval ),
-	speed: Math.min( MAX_SPEED_SECONDS, getSeconds( settings.speed, DEFAULTS.speed ) ),
-	loop: getBoolean( settings.loop, DEFAULTS.loop ),
-	cursor: getBoolean( settings.cursor, DEFAULTS.cursor ),
-	pauseOnHover: getBoolean( settings.pause_on_hover, DEFAULTS.pauseOnHover ),
-} );
-
-const getParts = ( headline, part ) => [ ...headline.querySelectorAll( `.${ PART_CLASS_PREFIX }${ part }` ) ];
+// The Type option is the one animation the styles can't do, so its class is how the handler knows to type.
+const isTyped = ( word ) => [ ...word.classList ].some( ( name ) => name.endsWith( TYPE_OPTION_SUFFIX ) );
 
 /**
- * Remembers the inline styles and attributes the handler touches, so the cleanup can put them back.
- */
-const createRestorer = () => {
-	const styles = new Map();
-	const attributes = new Map();
-	const unstyled = new Set();
-
-	return {
-		style( element, values ) {
-			const previous = styles.get( element ) ?? {};
-
-			if ( ! styles.has( element ) && ! element.hasAttribute( 'style' ) ) {
-				unstyled.add( element );
-			}
-
-			Object.keys( values ).forEach( ( name ) => {
-				if ( ! ( name in previous ) ) {
-					previous[ name ] = element.style[ name ];
-				}
-			} );
-
-			styles.set( element, previous );
-			Object.assign( element.style, values );
-		},
-		attribute( element, name, value ) {
-			const previous = attributes.get( element ) ?? {};
-
-			if ( ! ( name in previous ) ) {
-				previous[ name ] = element.getAttribute( name );
-			}
-
-			attributes.set( element, previous );
-			element.setAttribute( name, value );
-		},
-		restore() {
-			styles.forEach( ( previous, element ) => {
-				Object.assign( element.style, previous );
-
-				if ( unstyled.has( element ) && ! element.style.cssText ) {
-					element.removeAttribute( 'style' );
-				}
-			} );
-			attributes.forEach( ( previous, element ) => Object.entries( previous ).forEach( ( [ name, value ] ) => {
-				if ( null === value ) {
-					element.removeAttribute( name );
-				} else {
-					element.setAttribute( name, value );
-				}
-			} ) );
-		},
-	};
-};
-
-/**
- * The parts are looked up on every change in the editor, because it can render a word again while the headline stays.
+ * Shows the word without its way in, for the word a headline starts on.
  *
- * @param {HTMLElement} headline
+ * @param {HTMLElement} word
  */
-const getStructure = ( headline ) => {
-	const box = getParts( headline, 'words' )[ 0 ];
+const showAtOnce = ( word ) => {
+	const hadStyle = word.hasAttribute( 'style' );
+	const { transition } = word.style;
 
-	return {
-		box,
-		before: getParts( headline, 'before' )[ 0 ],
-		after: getParts( headline, 'after' )[ 0 ],
-		words: box ? getParts( box, 'word' ) : [],
-	};
-};
+	word.style.transition = 'none';
+	word.classList.add( CURRENT_CLASS );
+	void word.offsetWidth; // Applies the class before the transitions come back.
+	word.style.transition = transition;
 
-const fitsEachWord = ( box ) => ! box.classList.contains( LONGEST_WORD_CLASS );
-
-/**
- * Shows the word at `index`. With "Fit each word" the others leave the layout, so a longer hidden word can't push the
- * box past the edge; with "Longest word" they keep their space.
- *
- * @param {HTMLElement[]} words
- * @param {number}        index
- * @param {boolean}       fit
- * @param {Object}        restorer
- */
-const showWord = ( words, index, fit, restorer ) => words.forEach( ( word, position ) => {
-	const isCurrent = position === index;
-
-	if ( word.classList.contains( CURRENT_CLASS ) !== isCurrent ) {
-		word.classList.toggle( CURRENT_CLASS, isCurrent );
+	if ( ! hadStyle && ! word.style.cssText ) {
+		word.removeAttribute( 'style' );
 	}
+};
 
-	restorer.style( word, { display: isCurrent || ! fit ? '' : 'none' } );
-} );
+const showOnly = ( words, shown ) => words.forEach( ( word ) => {
+	if ( word === shown ) {
+		if ( ! word.classList.contains( CURRENT_CLASS ) ) {
+			showAtOnce( word );
+		}
 
-const hideEmptyTexts = ( texts, restorer ) => texts.forEach( ( text ) => {
-	if ( text && ! getText( text ) ) {
-		restorer.style( text, { display: 'none' } );
-	}
-} );
-
-/**
- * Whether the part, or the editor's wrapper around it, is the one selected, and not something it sits in.
- *
- * @param {HTMLElement} part
- * @param {HTMLElement} container The element the part sits in.
- */
-const isBeingEdited = ( part, container ) => (
-	part.classList.contains( EDITABLE_CLASS ) || part.closest( `.${ EDITABLE_CLASS }` ) !== container.closest( `.${ EDITABLE_CLASS }` )
-);
-
-/**
- * Hides an empty text before or after, and shows it again once it has text or is selected. Editing a text in place
- * empties it for a moment, so it is checked again on every change instead of once.
- *
- * @param {HTMLElement[]} texts
- * @param {HTMLElement}   headline
- * @param {Object}        restorer
- */
-const toggleEmptyTexts = ( texts, headline, restorer ) => texts.forEach( ( text ) => {
-	if ( ! text ) {
 		return;
 	}
 
-	const isShown = getText( text ) || isBeingEdited( text, headline );
-
-	if ( ! isShown || 'none' === text.style.display ) {
-		restorer.style( text, { display: isShown ? '' : 'none' } );
-	}
+	// Only a real change: touching the class attribute wakes the editor's observer, which would call this again.
+	[ CURRENT_CLASS, LEAVING_CLASS ]
+		.filter( ( name ) => word.classList.contains( name ) )
+		.forEach( ( name ) => word.classList.remove( name ) );
 } );
 
 /**
- * In the editor nothing moves: the word being edited shows, or else the first one with text.
+ * In the editor nothing moves: the word being edited shows, or else the first one with text. The editor renders a
+ * word again while the headline stays, so the parts are looked up on every change.
  *
- * @param {HTMLElement} headline
- * @param {AbortSignal} signal
+ * @param {Object}      params
+ * @param {HTMLElement} params.element
+ * @param {Function}    params.getParts
  */
-const previewInEditor = ( headline, signal ) => {
-	const restorer = createRestorer();
-
+const previewInEditor = ( { element, getParts } ) => {
 	const update = () => {
-		const { box, before, after, words } = getStructure( headline );
+		const box = getParts( 'words' )[ 0 ];
+		const words = getParts( 'word' );
 
-		if ( ! box ) {
+		if ( ! box || ! words.length ) {
 			return;
 		}
 
-		const edited = words.findIndex( ( word ) => isBeingEdited( word, box ) );
-		const first = words.findIndex( ( word ) => getText( word ) );
+		const isEdited = ( word ) => word.closest( `.${ EDITABLE_CLASS }` ) !== box.closest( `.${ EDITABLE_CLASS }` );
 
-		toggleEmptyTexts( [ before, after ], headline, restorer );
-		showWord( words, edited >= 0 ? edited : Math.max( first, 0 ), fitsEachWord( box ), restorer );
+		showOnly( words, words.find( isEdited ) ?? words.find( getText ) ?? words[ 0 ] );
 	};
 
 	const observer = new MutationObserver( update );
 
-	observer.observe( headline, { subtree: true, childList: true, attributes: true, attributeFilter: [ 'class' ] } );
-	signal.addEventListener( 'abort', () => observer.disconnect() );
+	observer.observe( element, { subtree: true, childList: true, attributes: true, attributeFilter: [ 'class' ] } );
 	update();
 
 	return () => {
 		observer.disconnect();
-		getStructure( headline ).words.forEach( ( word ) => word.classList.remove( CURRENT_CLASS ) );
-		restorer.restore();
+		showOnly( getParts( 'word' ), null );
 	};
 };
 
 /**
- * One heading for screen readers, with every word read once. Commas only: no English "or" in a Hebrew headline.
- *
- * @param {HTMLElement}   headline
- * @param {Object}        parts
- * @param {HTMLElement[]} words
- * @param {Object}        restorer
+ * @param {Object}      params
+ * @param {HTMLElement} params.element
+ * @param {Object}      params.settings
+ * @param {AbortSignal} params.signal
+ * @param {Function}    params.getParts
  */
-const announceAsHeading = ( headline, parts, words, restorer ) => {
-	const { before, after } = parts;
-	const label = document.createElement( 'span' );
+const rotate = ( { element, settings, signal, getParts } ) => {
+	const box = getParts( 'words' )[ 0 ];
+	const allWords = getParts( 'word' );
+	const words = allWords.filter( getText );
 
-	label.setAttribute( LAYER_ATTRIBUTE, 'label' );
-	label.textContent = [ getText( before ), words.map( getText ).join( ', ' ), getText( after ) ].filter( Boolean ).join( ' ' );
-	Object.assign( label.style, VISUALLY_HIDDEN );
-
-	if ( ! headline.hasAttribute( 'role' ) ) {
-		restorer.attribute( headline, 'role', 'heading' );
-		restorer.attribute( headline, 'aria-level', '2' );
+	if ( ! box || ! words.length ) {
+		return undefined;
 	}
 
-	[ ...headline.children ].forEach( ( child ) => restorer.attribute( child, 'aria-hidden', 'true' ) );
-	headline.prepend( label );
-
-	return () => label.remove();
-};
-
-const getKeyframes = ( animation, isIncoming ) => {
-	const [ from, to ] = isIncoming ? [ 0, 1 ] : [ 1, 0 ];
-	const opacity = [ from, to ];
-
-	if ( animation in SLIDE_DIRECTIONS ) {
-		const offset = `0 ${ SLIDE_DIRECTIONS[ animation ] * ( isIncoming ? 100 : -100 ) }%`;
-
-		return { opacity, translate: isIncoming ? [ offset, '0 0' ] : [ '0 0', offset ] };
-	}
-
-	if ( 'blur' === animation ) {
-		return {
-			opacity,
-			filter: isIncoming ? [ 'blur(0.12em)', 'blur(0)' ] : [ 'blur(0)', 'blur(0.12em)' ],
-			translate: isIncoming ? [ '0 25%', '0 0' ] : [ '0 0', '0 -25%' ],
-		};
-	}
-
-	if ( 'flip' === animation ) {
-		return { opacity, rotate: isIncoming ? [ 'x 90deg', 'x 0deg' ] : [ 'x 0deg', 'x -90deg' ] };
-	}
-
-	return { opacity };
-};
-
-/**
- * Splits each word into letters for the Type animation, and returns a function that puts the words back.
- *
- * @param {HTMLElement[]} words
- */
-const splitIntoLetters = ( words ) => {
-	const originals = words.map( ( word ) => word.innerHTML );
-
-	const letters = words.map( ( word ) => {
-		const text = getText( word );
-
-		word.textContent = ZERO_WIDTH_SPACE;
-
-		return [ ...text ].map( ( character ) => {
-			const letter = document.createElement( 'span' );
-
-			letter.textContent = character;
-			word.appendChild( letter );
-
-			return letter;
-		} );
+	const speed = Math.min( MAX_SPEED_SECONDS, getSeconds( settings.speed ) );
+	const clock = createClock( {
+		signal,
+		pauseReasons: [ PAUSED_OFF_SCREEN, ...( document.hidden ? [ PAUSED_IN_HIDDEN_TAB ] : [] ) ],
 	} );
+	const typing = isTyped( words[ 0 ] ) ? createTyping( { words, clock, speed, hasCursor: !! settings.cursor } ) : null;
+	const previousSpeed = element.style.getPropertyValue( SPEED_VARIABLE );
+	const previousWrap = box.style.overflowWrap;
+	const cleanups = [];
 
-	return {
-		letters,
-		restore: () => words.forEach( ( word, index ) => {
-			word.innerHTML = originals[ index ];
-		} ),
-	};
-};
-
-/**
- * @param {HTMLElement} headline
- * @param {Object}      settings
- * @param {AbortSignal} signal
- */
-const rotate = ( headline, settings, signal ) => {
-	const parts = getStructure( headline );
-	const { box } = parts;
-
-	if ( ! box ) {
-		return () => {};
-	}
-
-	const options = getOptions( settings );
-	const isTyping = 'type' === options.animation;
-	const restorer = createRestorer();
-	const cleanups = [ () => restorer.restore() ];
-	const cleanup = () => cleanups.reverse().forEach( ( callback ) => callback() );
-
-	hideEmptyTexts( [ parts.before, parts.after ], restorer );
-
-	parts.words.forEach( ( word ) => {
-		restorer.style( word, { overflowWrap: 'anywhere' } );
-
-		if ( ! getText( word ) ) {
-			restorer.style( word, { display: 'none' } );
-		}
-	} );
-
-	const words = parts.words.filter( getText );
-
-	if ( ! words.length ) {
-		return cleanup;
-	}
-
-	const fit = fitsEachWord( box );
-	const isCalm = prefersReducedMotion();
-
-	cleanups.push( announceAsHeading( headline, parts, words, restorer ) );
-	cleanups.push( () => parts.words.forEach( ( word ) => word.classList.remove( CURRENT_CLASS ) ) );
+	// The styles' transitions last as long as this variable says.
+	element.style.setProperty( SPEED_VARIABLE, `${ speed }s` );
+	// A long word breaks anywhere instead of pushing the page wider. There's no style prop for it yet.
+	box.style.overflowWrap = 'anywhere';
 
 	let index = 0;
-	let isSwapping = false;
-	let timer = null;
+	let widthAnimations = [];
 
-	const animations = new Set();
-	const play = ( element, keyframes, timing ) => {
-		const animation = element.animate( keyframes, timing );
-		const forget = () => animations.delete( animation );
+	showOnly( allWords, words[ index ] );
+	typing?.show( index );
 
-		animations.add( animation );
-		animation.finished.then( forget, forget );
+	const cleanup = () => {
+		clock.stop();
+		widthAnimations.forEach( ( animation ) => animation.cancel() );
+		cleanups.forEach( ( callback ) => callback() );
+		typing?.cleanup();
+		showOnly( allWords, null );
+		box.classList.remove( PLAYING_CLASS );
+		element.classList.remove( PAUSED_CLASS );
+		element.style.setProperty( SPEED_VARIABLE, previousSpeed );
+		box.style.overflowWrap = previousWrap;
 
-		return animation;
-	};
-
-	const later = ( callback, seconds ) => {
-		clearTimeout( timer );
-		timer = setTimeout( callback, seconds * MS_IN_SECOND );
-	};
-
-	cleanups.push( () => {
-		clearTimeout( timer );
-		animations.forEach( ( animation ) => animation.cancel() );
-	} );
-
-	/**
-	 * Measures the word at its free width (it may wrap on a narrow screen), then eases the box to it. The computed
-	 * width is not rounded down like `offsetWidth`, so the last letter is never shaved.
-	 *
-	 * @param {boolean} isSmooth
-	 */
-	const fitBox = ( isSmooth ) => {
-		if ( ! fit || isTyping ) {
-			return 0;
-		}
-
-		const previous = box.style.width;
-
-		box.style.transition = 'none';
-		box.style.width = '';
-
-		const width = Math.ceil( parseFloat( window.getComputedStyle( words[ index ] ).width ) ) || words[ index ].offsetWidth;
-
-		box.style.width = previous;
-		void box.offsetWidth; // Applies the old width, so the transition starts from it.
-		restorer.style( box, {
-			transition: isSmooth && ! isCalm ? `width ${ options.speed }s ${ EASE_IN }` : 'none',
-			width: `${ width }px`,
+		[ element, box ].forEach( ( part ) => {
+			if ( ! part.style.cssText ) {
+				part.removeAttribute( 'style' );
+			}
 		} );
-
-		return width;
 	};
 
-	showWord( words, index, fit, restorer );
-	fitBox( false );
-
-	const resizeObserver = new ResizeObserver( () => {
-		if ( ! isSwapping ) {
-			fitBox( false );
-		}
-	} );
-
-	words.forEach( ( word ) => resizeObserver.observe( word ) );
-	document.fonts?.ready?.then( () => ! signal.aborted && fitBox( false ) );
-	cleanups.push( () => resizeObserver.disconnect() );
-
-	if ( words.length < 2 || isCalm ) {
+	if ( words.length < 2 || window.matchMedia( REDUCED_MOTION_QUERY ).matches ) {
 		return cleanup;
 	}
 
-	let isVisible = false;
-	let isHovered = false;
-	let isFocused = false;
-	let hasStarted = false;
+	const interval = Math.max( MIN_INTERVAL_SECONDS, getSeconds( settings.interval ) );
 
-	const isPaused = () => ! isVisible || isHovered || isFocused || document.hidden;
-	const isLastStop = () => ! options.loop && index === words.length - 1;
+	/**
+	 * With "Fit each word" the box eases to the new word's width; while it does, the wider word is clipped sideways.
+	 * Both words keep their own width for as long, so neither rewraps and the line keeps its height. All of it is
+	 * animations that end with the change, so nothing stays inline and the box follows the screen again. With "Longest
+	 * word" the widths match and nothing eases.
+	 *
+	 * @param {number}        fromWidth The box's width before the change.
+	 * @param {number}        extra     The box's padding and border, around the word.
+	 * @param {HTMLElement[]} changing  The leaving and the coming word, both in the layout.
+	 * @return {Animation[]} The running width animations.
+	 */
+	const easeWidth = ( fromWidth, extra, changing ) => {
+		const wordWidths = changing.map( getLayoutWidth );
+		const toWidth = wordWidths[ 1 ].outer + extra;
 
-	const freeWidth = ( word ) => {
-		word.style.width = '';
-		word.style.maxWidth = '';
+		if ( ! speed || Math.abs( toWidth - fromWidth ) < 1 ) {
+			return [];
+		}
+
+		const timing = { duration: speed * MS_IN_SECOND, easing: WIDTH_EASING };
+
+		return [
+			box.animate( { width: [ `${ fromWidth }px`, `${ toWidth }px` ], overflowX: [ 'clip', 'clip' ] }, timing ),
+			...changing.map( ( word, i ) => word.animate( { width: [ wordWidths[ i ].css, wordWidths[ i ].css ], maxWidth: [ 'none', 'none' ] }, timing ) ),
+		];
 	};
 
-	let settleSwap = null;
+	const swapClasses = ( from, to ) => {
+		to.classList.remove( LEAVING_CLASS );
+		from.classList.replace( CURRENT_CLASS, LEAVING_CLASS );
+		to.classList.add( CURRENT_CLASS );
+	};
 
-	const swap = () => {
-		// A busy or throttled tab can run the last change late: it ends now, so its cleanup can't undo this one.
-		settleSwap?.( true );
-
-		const outgoing = words[ index ];
+	const change = async () => {
+		const from = words[ index ];
 
 		index = ( index + 1 ) % words.length;
 
-		const incoming = words[ index ];
-		const { animation, speed } = options;
+		const to = words[ index ];
 
-		isSwapping = true;
-
-		if ( animation in SLIDE_DIRECTIONS ) {
-			restorer.style( box, { clipPath: 'inset(-0.05em -100vw 0 -100vw)' } );
-		}
-
-		if ( 'flip' === animation ) {
-			restorer.style( box, { perspective: '4em' } );
-		}
-
-		if ( fit ) {
-			// While the box eases to the new width, the wider word is clipped sideways instead of widening the page.
-			restorer.style( box, { overflowX: 'clip' } );
-			// Both words keep their own width while the box eases, so neither wraps to a second line mid-change.
-			restorer.style( outgoing, {
-				width: `${ Math.ceil( parseFloat( window.getComputedStyle( outgoing ).width ) ) }px`,
-				maxWidth: 'none',
+		if ( typing ) {
+			await typing.change( from, to, () => {
+				swapClasses( from, to );
+				from.classList.remove( LEAVING_CLASS );
 			} );
+
+			return;
 		}
 
-		outgoing.classList.remove( CURRENT_CLASS );
-		incoming.classList.add( CURRENT_CLASS );
-		restorer.style( incoming, { display: '' } );
+		const fromWidth = box.getBoundingClientRect().width;
+		const extra = fromWidth - getLayoutWidth( from ).outer;
 
-		const isFading = 'fade' === animation || 'flip' === animation;
-		const out = play( outgoing, getKeyframes( animation, false ), {
-			duration: speed * MS_IN_SECOND * OUT_DURATION_RATIO,
-			easing: EASE_OUT,
-		} );
-		const into = play( incoming, getKeyframes( animation, true ), {
-			duration: speed * MS_IN_SECOND,
-			easing: EASE_IN,
-			delay: isFading ? speed * MS_IN_SECOND * FADE_IN_DELAY_RATIO : 0,
-			fill: 'backwards',
-		} );
+		box.classList.add( PLAYING_CLASS );
+		swapClasses( from, to );
+		widthAnimations = easeWidth( fromWidth, extra, [ from, to ] );
 
-		const width = fitBox( true );
+		// The words' own transitions, and the width animations, which are theirs and the box's.
+		const running = [ box, from, to ].flatMap( ( part ) => part.getAnimations() );
 
-		if ( fit && width ) {
-			restorer.style( incoming, { width: `${ width }px`, maxWidth: 'none' } );
-		}
+		await Promise.allSettled( running.map( ( { finished } ) => finished ) );
 
-		let isSettled = false;
+		widthAnimations = [];
+		from.classList.remove( LEAVING_CLASS );
+		box.classList.remove( PLAYING_CLASS );
+	};
 
-		const settle = ( isInterrupted = false ) => {
-			if ( isSettled ) {
+	const isLastStop = () => ! settings.loop && index === words.length - 1;
+
+	const run = async () => {
+		while ( await clock.wait( interval ) ) {
+			await change();
+
+			if ( signal.aborted || isLastStop() ) {
 				return;
 			}
-
-			isSettled = true;
-			isSwapping = false;
-
-			if ( settleSwap === settle ) {
-				settleSwap = null;
-			}
-
-			if ( isInterrupted ) {
-				out.cancel();
-				into.cancel();
-			}
-
-			if ( signal.aborted ) {
-				return;
-			}
-
-			if ( fit && words[ index ] !== outgoing ) {
-				outgoing.style.display = 'none';
-			}
-
-			freeWidth( outgoing );
-			freeWidth( incoming );
-			Object.assign( box.style, { clipPath: '', perspective: '', overflowX: '' } );
-		};
-
-		settleSwap = settle;
-		Promise.all( [ out.finished, into.finished ] ).then( () => settle(), () => settle() );
-	};
-
-	let letters = [];
-	let cursor = null;
-
-	if ( isTyping ) {
-		const split = splitIntoLetters( words );
-
-		letters = split.letters;
-		cleanups.push( split.restore );
-
-		if ( options.cursor ) {
-			cursor = document.createElement( 'span' );
-			cursor.setAttribute( LAYER_ATTRIBUTE, 'cursor' );
-			cursor.setAttribute( 'aria-hidden', 'true' );
-			Object.assign( cursor.style, CURSOR_STYLES );
-			words[ 0 ].appendChild( cursor );
-			play( cursor, { opacity: [ 1, 1, 0, 0 ] }, { duration: CURSOR_BLINK_MS, iterations: Infinity, easing: 'linear' } );
-			cleanups.push( () => cursor.remove() );
-		}
-	}
-
-	const longestWord = Math.max( 1, ...letters.map( ( wordLetters ) => wordLetters.length ) );
-	const secondsPerLetter = Math.max( MIN_SECONDS_PER_LETTER, Math.min( MAX_SECONDS_PER_LETTER, ( options.speed * 2 ) / longestWord ) );
-
-	let tick = () => {};
-
-	const typeIn = ( position ) => {
-		const wordLetters = letters[ index ];
-
-		if ( position >= wordLetters.length ) {
-			if ( ! isLastStop() ) {
-				later( tick, options.interval );
-			}
-
-			return;
-		}
-
-		wordLetters[ position ].style.display = '';
-		later( () => typeIn( position + 1 ), secondsPerLetter );
-	};
-
-	const erase = ( position ) => {
-		if ( position < 0 ) {
-			index = ( index + 1 ) % words.length;
-			letters[ index ].forEach( ( letter ) => {
-				letter.style.display = 'none';
-			} );
-			showWord( words, index, fit, restorer );
-
-			if ( cursor ) {
-				words[ index ].appendChild( cursor );
-			}
-
-			later( () => typeIn( 0 ), secondsPerLetter * 3 );
-
-			return;
-		}
-
-		letters[ index ][ position ].style.display = 'none';
-		later( () => erase( position - 1 ), secondsPerLetter * 0.5 );
-	};
-
-	tick = () => {
-		if ( isPaused() ) {
-			later( tick, PAUSED_RETRY_SECONDS );
-			return;
-		}
-
-		if ( isTyping ) {
-			erase( letters[ index ].length - 1 );
-			return;
-		}
-
-		swap();
-
-		if ( ! isLastStop() ) {
-			later( tick, options.interval + options.speed );
 		}
 	};
 
-	const intersectionObserver = new IntersectionObserver( ( entries ) => {
-		isVisible = entries[ entries.length - 1 ].isIntersecting;
+	const pauseWhile = ( isPaused, reason ) => ( isPaused ? clock.pause( reason ) : clock.resume( reason ) );
 
-		if ( isVisible && ! hasStarted ) {
-			hasStarted = true;
-			later( tick, options.interval );
-		}
+	const observer = new IntersectionObserver( ( entries ) => {
+		pauseWhile( ! entries[ entries.length - 1 ].isIntersecting, PAUSED_OFF_SCREEN );
 	}, { threshold: 0 } );
 
-	intersectionObserver.observe( headline );
-	cleanups.push( () => intersectionObserver.disconnect() );
+	observer.observe( element );
+	cleanups.push( () => observer.disconnect() );
 
-	if ( options.pauseOnHover ) {
-		headline.addEventListener( 'pointerenter', ( { pointerType } ) => {
-			isHovered = 'mouse' === pointerType;
-		}, { signal } );
+	document.addEventListener( 'visibilitychange', () => pauseWhile( document.hidden, PAUSED_IN_HIDDEN_TAB ), { signal } );
 
-		headline.addEventListener( 'pointerleave', () => {
-			isHovered = false;
-		}, { signal } );
+	if ( settings.pause_on_hover ) {
+		element.addEventListener( 'pointerenter', ( { pointerType } ) => pauseWhile( 'mouse' === pointerType, PAUSED_BY_HOVER ), { signal } );
+		element.addEventListener( 'pointerleave', () => clock.resume( PAUSED_BY_HOVER ), { signal } );
 	}
 
-	headline.addEventListener( 'focusin', () => {
-		isFocused = true;
+	element.addEventListener( 'focusin', () => clock.pause( PAUSED_BY_FOCUS ), { signal } );
+	element.addEventListener( 'focusout', ( { relatedTarget } ) => pauseWhile( element.contains( relatedTarget ), PAUSED_BY_FOCUS ), { signal } );
+
+	// Touch screens can't hover, so a tap pauses and the next one plays again (WCAG 2.2.2). A link still just opens.
+	element.addEventListener( 'click', ( { pointerType, target } ) => {
+		if ( ! [ 'touch', 'pen' ].includes( pointerType ) || target.closest( INTERACTIVE_SELECTOR ) ) {
+			return;
+		}
+
+		const isPaused = ! clock.isPaused( PAUSED_BY_USER );
+
+		pauseWhile( isPaused, PAUSED_BY_USER );
+		element.classList.toggle( PAUSED_CLASS, isPaused );
 	}, { signal } );
 
-	headline.addEventListener( 'focusout', ( { relatedTarget } ) => {
-		isFocused = headline.contains( relatedTarget );
-	}, { signal } );
+	run();
 
 	return cleanup;
 };
 
-registerBySelector( {
-	id: 'e-rotating-headline-handler',
-	selector: HEADLINE_SELECTOR,
-	callback: ( { element, signal, settings } ) => (
-		isEditMode() ? previewInEditor( element, signal ) : rotate( element, settings ?? {}, signal )
-	),
-} );
+registerWidgetHandler( WIDGET_ID, ( params ) => ( isEditMode() ? previewInEditor( params ) : rotate( params ) ) );

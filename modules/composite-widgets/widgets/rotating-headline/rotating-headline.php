@@ -23,7 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * A headline whose highlighted word keeps changing in place, between an optional text before and after it.
- * The handler runs the change and reads it to screen readers as one heading with every word.
+ * The handler picks the word and runs the clock; how a word comes and goes is a style preset. The root is printed as
+ * a heading of the chosen level, so screen readers read every word in it, with or without the handler.
  */
 class Rotating_Headline implements Has_Frontend_Handlers {
 	const ID = 'elementor/core/rotating-headline';
@@ -33,20 +34,27 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 	const MIN_WORDS = 1;
 	const MAX_WORDS = 8;
 
-	const ANIMATION_SLIDE_UP = 'slide_up';
-	const ANIMATION_SLIDE_DOWN = 'slide_down';
-	const ANIMATION_FADE = 'fade';
-	const ANIMATION_BLUR = 'blur';
-	const ANIMATION_FLIP = 'flip';
-	const ANIMATION_TYPE = 'type';
-
 	const DEFAULT_INTERVAL_SECONDS = 2.5;
 	const DEFAULT_SPEED_SECONDS = 0.5;
+
+	const NO_HEADING = 'none';
+	const DEFAULT_LEVEL = 'h2';
+	const HEADING_LEVELS = [
+		'h1' => 1,
+		'h2' => 2,
+		'h3' => 3,
+		'h4' => 4,
+		'h5' => 5,
+		'h6' => 6,
+	];
+
+	// After the handler settings reach the root.
+	const HEADING_FILTER_PRIORITY = 20;
 
 	public static function definition(): Widget_Definition {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Rotating headline', 'elementor' ) )
-			->description( __( 'A headline with one highlighted word that keeps changing in place, like "We design [websites / brands / shops] that people remember". Use it for hero headlines and taglines that list services, audiences or benefits ("rotating text", "changing word", "typing headline"); not for text that scrolls past or reveals as the visitor scrolls. It animates by itself with no setup, and screen readers hear it as one H2 with all the words, so don\'t use it as the page\'s H1. Keep the words short and of similar length. The words are a list of up to eight; the animation, time per word, change speed, loop, typing cursor and pause on hover are widget settings.', 'elementor' ) )
+			->description( __( 'A headline with one highlighted word that keeps changing in place, like "We design [websites / brands / shops] that people remember". Use it for hero headlines and taglines that list services, audiences or benefits ("rotating text", "changing word", "typing headline"); not for text that scrolls past or reveals as the visitor scrolls. It animates by itself with no setup, and screen readers hear it as one heading with all the words, an H2 unless the heading level setting says otherwise. Keep the words short and of similar length. The words are a list of up to eight; the heading level, time per word, change speed, loop, typing cursor and pause on hover are widget settings, and the animation is a style preset.', 'elementor' ) )
 			->icon( 'eicon-animated-headline' )
 			->category( 'v4-elements' )
 			->detachable( true )
@@ -69,6 +77,36 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 			ELEMENTOR_VERSION,
 			true
 		);
+
+		if ( ! has_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_heading_role' ] ) ) {
+			add_filter( 'elementor/atomic-widgets/render/settings', [ self::class, 'add_heading_role' ], self::HEADING_FILTER_PRIORITY, 2 );
+		}
+	}
+
+	/**
+	 * Prints the root as a heading of the chosen level. A flexbox can't be an `h1`-`h6`, so it's a role, printed by the
+	 * server so it's there without the handler. A role the site set itself in the root's attributes wins.
+	 *
+	 * @param mixed $settings The root's render settings.
+	 * @return mixed
+	 */
+	public static function add_heading_role( $settings ) {
+		$handler_settings = is_array( $settings ) ? ( $settings['handler_settings'] ?? null ) : null;
+
+		if ( self::ID !== ( $handler_settings['handler'] ?? null ) ) {
+			return $settings;
+		}
+
+		$level = self::HEADING_LEVELS[ $handler_settings['values']['level'] ?? self::DEFAULT_LEVEL ] ?? null;
+		$attributes = is_string( $settings['attributes'] ?? null ) ? $settings['attributes'] : '';
+
+		if ( ! $level || preg_match( '/(^|\s)role\s*=/i', $attributes ) ) {
+			return $settings;
+		}
+
+		$settings['attributes'] = trim( $attributes . sprintf( ' role="heading" aria-level="%d"', $level ) );
+
+		return $settings;
 	}
 
 	public static function get_script_depends(): array {
@@ -122,6 +160,7 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 				'fields' => [
 					self::part_field( __( 'Before', 'elementor' ), 'before', true ),
 					self::part_field( __( 'After', 'elementor' ), 'after', true ),
+					self::setting_field( __( 'Heading level', 'elementor' ), 'level' ),
 				],
 			],
 			[
@@ -143,7 +182,6 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 			[
 				'section' => __( 'Motion', 'elementor' ),
 				'fields' => [
-					self::setting_field( __( 'Animation', 'elementor' ), 'animation' ),
 					self::setting_field( __( 'Time per word', 'elementor' ), 'interval' ),
 					self::setting_field( __( 'Change speed', 'elementor' ), 'speed' ),
 					self::setting_field( __( 'Loop', 'elementor' ), 'loop' ),
@@ -178,20 +216,21 @@ class Rotating_Headline implements Has_Frontend_Handlers {
 	}
 
 	private static function add_settings( Widget_Definition $definition ): void {
-		$animation_labels = [
-			self::ANIMATION_SLIDE_UP => __( 'Slide up', 'elementor' ),
-			self::ANIMATION_SLIDE_DOWN => __( 'Slide down', 'elementor' ),
-			self::ANIMATION_FADE => __( 'Fade', 'elementor' ),
-			self::ANIMATION_BLUR => __( 'Blur', 'elementor' ),
-			self::ANIMATION_FLIP => __( 'Flip', 'elementor' ),
-			self::ANIMATION_TYPE => __( 'Type', 'elementor' ),
+		$level_labels = [
+			'h1' => 'H1',
+			'h2' => 'H2',
+			'h3' => 'H3',
+			'h4' => 'H4',
+			'h5' => 'H5',
+			'h6' => 'H6',
+			self::NO_HEADING => __( 'Not a heading', 'elementor' ),
 		];
 
 		$definition
 			->setting(
-				'animation',
-				String_Prop_Type::make()->enum( array_keys( $animation_labels ) )->default( self::ANIMATION_SLIDE_UP ),
-				self::select( 'animation', __( 'Animation', 'elementor' ), $animation_labels )
+				'level',
+				String_Prop_Type::make()->enum( array_keys( $level_labels ) )->default( self::DEFAULT_LEVEL ),
+				self::select( 'level', __( 'Heading level', 'elementor' ), $level_labels )
 			)
 			->setting(
 				'interval',

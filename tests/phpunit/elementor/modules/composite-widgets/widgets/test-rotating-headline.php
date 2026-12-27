@@ -26,10 +26,10 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [ 'Content', null, 'Motion' ], array_map( fn ( $entry ) => $entry['section'] ?? null, $definition['general'] ) );
-		$this->assertSame( [ 'Layout', 'Look', 'Quick access' ], array_column( $definition['style']['sections'], 'section' ) );
+		$this->assertSame( [ 'Layout', 'Look', 'Motion', 'Quick access' ], array_column( $definition['style']['sections'], 'section' ) );
 		$this->assertSame(
-			[ 'layout', 'space', 'align', 'size', 'highlight' ],
-			array_column( array_merge( ...array_column( array_slice( $definition['style']['sections'], 0, 2 ), 'fields' ) ), 'id' )
+			[ 'layout', 'align', 'size', 'highlight', 'animation' ],
+			array_column( array_merge( ...array_column( array_slice( $definition['style']['sections'], 0, 3 ), 'fields' ) ), 'id' )
 		);
 		$this->assertContains(
 			[
@@ -37,7 +37,7 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 				'style_prop' => 'color',
 				'targets' => [ 'words' ],
 			],
-			$definition['style']['sections'][2]['fields']
+			$definition['style']['sections'][3]['fields']
 		);
 	}
 
@@ -79,7 +79,7 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'data-e-handler="' . Rotating_Headline::ID . '"', html_entity_decode( $html ) );
 		$this->assertEquals(
 			[
-				'animation' => Rotating_Headline::ANIMATION_SLIDE_UP,
+				'level' => Rotating_Headline::DEFAULT_LEVEL,
 				'interval' => [
 					'size' => Rotating_Headline::DEFAULT_INTERVAL_SECONDS,
 					'unit' => 's',
@@ -108,7 +108,6 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		// Arrange.
 		$instance = $this->create_instance();
 		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [
-			'animation' => String_Prop_Type::generate( Rotating_Headline::ANIMATION_TYPE ),
 			'loop' => Boolean_Prop_Type::generate( false ),
 		];
 
@@ -116,22 +115,85 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$settings = $this->get_handler_settings( $this->render( $instance ) );
 
 		// Assert.
-		$this->assertSame( Rotating_Headline::ANIMATION_TYPE, $settings['animation'] );
 		$this->assertFalse( $settings['loop'] );
 		$this->assertTrue( $settings['pause_on_hover'] );
 	}
 
-	public function test_render__the_longest_word_option_marks_the_words_for_the_handler() {
+	public function test_render__the_root_is_a_heading_of_the_chosen_level() {
 		// Arrange.
+		Rotating_Headline::register_frontend_handlers();
+
 		$instance = $this->create_instance();
-		$instance['widget']['values']['presets']['space'] = 'longest';
+		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [
+			'level' => String_Prop_Type::generate( 'h3' ),
+		];
+
+		// Act.
+		$default_html = $this->render( $this->create_instance() );
+		$html = $this->render( $instance );
+
+		// Assert.
+		$this->assertStringContainsString( 'role="heading" aria-level="2"', $default_html );
+		$this->assertStringContainsString( 'role="heading" aria-level="3"', $html );
+		$this->assertSame( 1, substr_count( $html, 'role="heading"' ) );
+		$this->assertStringNotContainsString( 'aria-hidden', $html );
+	}
+
+	public function test_render__the_root_is_no_heading_when_the_level_says_so() {
+		// Arrange.
+		Rotating_Headline::register_frontend_handlers();
+
+		$instance = $this->create_instance();
+		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [
+			'level' => String_Prop_Type::generate( Rotating_Headline::NO_HEADING ),
+		];
 
 		// Act.
 		$html = $this->render( $instance );
 
-		// Assert: the handler reads this class name.
-		$this->assertStringContainsString( self::CLASS_PREFIX . '__words--space--longest', $html );
-		$this->assertStringContainsString( self::CLASS_PREFIX . '__word--space--longest', $html );
+		// Assert.
+		$this->assertStringNotContainsString( 'role=', $html );
+		$this->assertStringNotContainsString( 'aria-level', $html );
+	}
+
+	public function test_add_heading_role__keeps_a_role_the_site_set_and_leaves_other_elements_alone() {
+		// Arrange.
+		$handler_settings = [
+			'handler' => Rotating_Headline::ID,
+			'values' => [ 'level' => 'h2' ],
+		];
+
+		// Act.
+		$own_role = Rotating_Headline::add_heading_role( [
+			'attributes' => 'role="banner"',
+			'handler_settings' => $handler_settings,
+		] );
+		$other_widget = Rotating_Headline::add_heading_role( [
+			'attributes' => '',
+			'handler_settings' => [ 'handler' => 'elementor/core/icon-button' ] + $handler_settings,
+		] );
+		$not_a_root = Rotating_Headline::add_heading_role( [ 'attributes' => '' ] );
+
+		// Assert.
+		$this->assertSame( 'role="banner"', $own_role['attributes'] );
+		$this->assertSame( '', $other_widget['attributes'] );
+		$this->assertSame( '', $not_a_root['attributes'] );
+	}
+
+	public function test_render__each_option_marks_the_parts_it_styles() {
+		// Arrange.
+		$instance = $this->create_instance();
+		$instance['widget']['values']['presets']['layout'] = 'own_line_longest';
+		$instance['widget']['values']['presets']['animation'] = 'type';
+
+		// Act.
+		$html = $this->render( $instance );
+
+		// Assert: the handler knows to type by this class name.
+		$this->assertStringContainsString( self::CLASS_PREFIX . '__word--animation--type', $html );
+		$this->assertStringContainsString( self::CLASS_PREFIX . '__words--layout--own_line_longest', $html );
+		$this->assertStringContainsString( self::CLASS_PREFIX . '__word--layout--own_line_longest', $html );
+		$this->assertStringContainsString( self::CLASS_PREFIX . '__before--layout--own_line_longest', $html );
 	}
 
 	public function test_styles__the_words_share_one_cell_and_only_the_current_one_shows() {
@@ -145,7 +207,35 @@ class Test_Rotating_Headline extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'grid-column:1;', $css );
 		$this->assertStringContainsString( 'grid-row:1;', $css );
 		$this->assertStringContainsString( 'opacity:0%;', $css );
-		$this->assertStringContainsString( '.word.' . Style_States::CURRENT . '{opacity:100%;}', $css );
+		$this->assertStringContainsString( 'position:absolute;', $css );
+		$this->assertStringContainsString( '.word.' . Style_States::CURRENT . '{position:relative;opacity:100%;}', $css );
+		$this->assertStringContainsString( '.word.' . Style_States::LEAVING . '{position:relative;}', $css );
+	}
+
+	public function test_styles__an_animation_moves_on_the_showing_and_leaving_states_only() {
+		// Arrange.
+		$style = $this->get_preset_option_style( 'animation', 'slide_up', 'word' );
+
+		// Act.
+		$css = $this->render_style( 'word', $style );
+
+		// Assert.
+		$transition = 'transition:all var(--e-rotating-headline-speed, 0.5s);';
+
+		$this->assertStringContainsString( '.word{opacity:0%;transform:translate3d(0px, 100%, 0px);}', $css );
+		$this->assertStringContainsString( '.word.' . Style_States::CURRENT . '{opacity:100%;transform:translate3d(0px, 0%, 0px);' . $transition . '}', $css );
+		$this->assertStringContainsString( '.word.' . Style_States::LEAVING . '{opacity:0%;transform:translate3d(0px, -100%, 0px);' . $transition . '}', $css );
+	}
+
+	public function test_styles__a_slide_clips_the_words_only_while_they_change() {
+		// Arrange.
+		$style = $this->get_preset_option_style( 'animation', 'slide_down', 'words' );
+
+		// Act.
+		$css = $this->render_style( 'words', $style );
+
+		// Assert.
+		$this->assertStringContainsString( '.words.' . Style_States::PLAYING . '{clip-path:inset(-0.05em -100vw 0 -100vw);}', $css );
 	}
 
 	public function test_styles__the_underline_draws_only_the_bottom_border() {
