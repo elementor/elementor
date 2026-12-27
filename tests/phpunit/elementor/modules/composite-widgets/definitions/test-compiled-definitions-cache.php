@@ -5,15 +5,18 @@ namespace Elementor\Testing\Modules\CompositeWidgets\Definitions;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Compiled_Definitions_Cache;
 use Elementor\Modules\CompositeWidgets\Definitions\Cache\Definitions_Revision;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Compiled_Definitions_Cache extends Elementor_Test_Base {
-	const WIDGET_ID = 'acme/badge';
-	const OTHER_WIDGET_ID = 'acme/card';
-	const REMOVED_WIDGET_ID = 'acme/banner';
+	const WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'badge';
+	const OTHER_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'card';
+	const REMOVED_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'banner';
 
 	private int $builds = 0;
 

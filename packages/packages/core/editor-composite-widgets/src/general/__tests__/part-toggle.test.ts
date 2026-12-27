@@ -1,4 +1,4 @@
-import { createMockElement } from 'test-utils';
+import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 import {
 	createElements,
 	removeElements,
@@ -25,7 +25,7 @@ jest.mock( '@elementor/editor-elements', () => ( {
 	getElementLabel: jest.fn( () => 'Pricing card' ),
 } ) );
 
-const PRICING_CARD_ID = 'elementor/pricing-card';
+const PRICING_CARD_ID = buildCompositeWidgetId( 'pricing-card' );
 
 const FEATURE_PROTOTYPE: CompositeWidgetTemplateNode = {
 	elType: 'e-flexbox',

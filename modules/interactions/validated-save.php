@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Validated_Save {
-	private static int $depth = 0;
+	private static ?string $validated_value = null;
 
 	/** @var array<int, bool> */
 	private static array $marked = [];
@@ -16,27 +16,31 @@ class Validated_Save {
 		self::$marked[ $document_id ] = true;
 	}
 
-	public static function run_if_marked( int $document_id, callable $callback ) {
+	public static function run_if_marked( int $document_id, string $value, callable $callback ) {
 		if ( empty( self::$marked[ $document_id ] ) ) {
 			return $callback();
 		}
 
 		unset( self::$marked[ $document_id ] );
 
-		return self::run( $callback );
+		return self::run( $value, $callback );
 	}
 
-	public static function run( callable $callback ) {
-		++self::$depth;
+	public static function run( string $value, callable $callback ) {
+		$previous_value = self::$validated_value;
+		self::$validated_value = $value;
 
 		try {
 			return $callback();
 		} finally {
-			--self::$depth;
+			self::$validated_value = $previous_value;
 		}
 	}
 
-	public static function is_active(): bool {
-		return self::$depth > 0;
+	/**
+	 * Matching the exact value keeps meta hooks that write other data during the update fully sanitized.
+	 */
+	public static function is_validated( string $value ): bool {
+		return self::$validated_value === $value;
 	}
 }

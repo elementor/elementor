@@ -2,20 +2,24 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets;
 
+use Elementor\Modules\AtomicWidgets\Elements\Base\Structure_Lock;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 	const ICON_BUTTON_PATH = __DIR__ . '/fixtures/icon-button.json';
 	const PRICING_CARD_PATH = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json';
 	const GLOBAL_CLASS_ID = 'g-123abc';
 	const ICON_BUTTON_MARKER = [
-		'id' => 'elementor/icon-button',
+		'id' => Composite_Widget_Id::CORE_PREFIX . 'icon-button',
 		'version' => 1,
 		'values' => [ 'presets' => [ 'button_style' => 'filled' ] ],
 	];
@@ -79,7 +83,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$instance = $this->instance_factory->create( $definition );
 
 		// Assert.
-		$this->assertSame( [ 'id' => 'elementor/icon-button', 'version' => 1 ], $instance['widget'] );
+		$this->assertSame( [ 'id' => Composite_Widget_Id::build( 'icon-button' ), 'version' => 1 ], $instance['widget'] );
 	}
 
 	public function test_create__locks_every_part_except_the_root() {
@@ -92,6 +96,18 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 
 		foreach ( $instance['elements'] as $part ) {
 			$this->assertTrue( $part['isLocked'] );
+		}
+	}
+
+	public function test_create__locks_the_structure_of_the_root_only() {
+		// Act.
+		$instance = $this->instance_factory->create( $this->read_icon_button() );
+
+		// Assert.
+		$this->assertTrue( $instance[ Structure_Lock::KEY ] );
+
+		foreach ( $this->flatten( $instance['elements'][0] ) as $part ) {
+			$this->assertArrayNotHasKey( Structure_Lock::KEY, $part );
 		}
 	}
 
@@ -139,6 +155,36 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertSame( [ 'decorative' => true ], $glow['editor_settings'] );
 	}
 
+	public function test_create__drops_the_template_layer_name_of_a_slot() {
+		// Arrange.
+		$definition = $this->read_icon_button();
+		$definition['template']['elements'][] = [
+			'elType' => 'e-div-block',
+			'part' => 'content',
+			'slot' => true,
+			'editor_settings' => [
+				'title' => 'content-panel',
+				'decorative' => true,
+			],
+			'elements' => [
+				[
+					'elType' => 'widget',
+					'widgetType' => 'e-heading',
+					'editor_settings' => [ 'title' => 'Slot heading' ],
+				],
+			],
+		];
+
+		// Act.
+		$instance = $this->instance_factory->create( $definition );
+
+		// Assert.
+		$slot = $instance['elements'][2];
+
+		$this->assertSame( [ 'decorative' => true ], $slot['editor_settings'] );
+		$this->assertSame( [ 'title' => 'Slot heading' ], $slot['elements'][0]['editor_settings'] );
+	}
+
 	public function test_create__does_not_mutate_the_definition() {
 		// Arrange.
 		$definition = $this->read_icon_button();
@@ -171,6 +217,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertSame( self::ICON_BUTTON_MARKER, $saved['widget'] );
 		$this->assertSame( 'root', $saved['part'] );
 		$this->assertArrayNotHasKey( 'isLocked', $saved );
+		$this->assertTrue( $saved[ Structure_Lock::KEY ] );
 		$this->assertSame( [ 'icon', 'label' ], array_column( $saved['elements'], 'part' ) );
 		$this->assertSame( [], array_column( $saved['elements'], 'isLocked' ) );
 	}

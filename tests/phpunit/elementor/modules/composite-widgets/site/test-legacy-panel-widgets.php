@@ -9,6 +9,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Widgets_Definitions_Registry;
 use Elementor\Modules\CompositeWidgets\Site\Legacy_Panel_Widgets;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Utils;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -16,9 +17,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
-	const SITE_ID = 'site/promo-card';
-	const CODE_ID = 'elementor/icon-button';
+	const SITE_ID = Composite_Widget_Id::SITE_PREFIX . 'promo-card';
+	const CODE_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
 
 	private string $original_atomic_panel_default;
 
@@ -26,7 +29,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 		// Arrange.
 		$definitions = [
 			self::SITE_ID => $this->definition( self::SITE_ID, Widget_Definition::SOURCE_SITE ),
-			'site/old' => $this->definition( 'site/old', Widget_Definition::SOURCE_SITE, [ Widgets_Definitions_Registry::ARCHIVED_KEY => true ] ),
+			Composite_Widget_Id::build( 'old', 'site' ) => $this->definition( Composite_Widget_Id::build( 'old', 'site' ), Widget_Definition::SOURCE_SITE, [ Widgets_Definitions_Registry::ARCHIVED_KEY => true ] ),
 		];
 
 		// Act.
@@ -52,7 +55,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 	public function test_build_items__skips_in_progress_site_widgets() {
 		// Arrange.
 		$definitions = [
-			'site/draft' => $this->definition( 'site/draft', Widget_Definition::SOURCE_SITE, [
+			Composite_Widget_Id::build( 'draft', 'site' ) => $this->definition( Composite_Widget_Id::build( 'draft', 'site' ), Widget_Definition::SOURCE_SITE, [
 				Widgets_Definitions_Registry::STAGE_KEY => Widgets_Definitions_Registry::STAGE_IN_PROGRESS,
 			] ),
 			self::SITE_ID => $this->definition( self::SITE_ID, Widget_Definition::SOURCE_SITE, [
@@ -114,7 +117,7 @@ class Test_Legacy_Panel_Widgets extends Elementor_Test_Base {
 		// Arrange.
 		$definitions = [
 			self::SITE_ID => $this->definition( self::SITE_ID, Widget_Definition::SOURCE_SITE ),
-			'site/other' => $this->definition( 'site/other', Widget_Definition::SOURCE_SITE ),
+			Composite_Widget_Id::build( 'other', 'site' ) => $this->definition( Composite_Widget_Id::build( 'other', 'site' ), Widget_Definition::SOURCE_SITE ),
 		];
 
 		// Act.

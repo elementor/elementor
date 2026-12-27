@@ -181,6 +181,7 @@ function WidgetSectionField( { rootId, field, definition, partElements }: Widget
 	if ( ! isSettingField( field ) ) {
 		return (
 			<WidgetGeneralField
+				rootId={ rootId }
 				field={ field }
 				partElement={ partElements[ field.target.part ] ?? null }
 				removable={ removable }

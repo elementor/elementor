@@ -22,7 +22,7 @@ class Elementor_Post_Meta {
 	const REJECTED_STATUS = 400;
 	const STRIPPED_CODE_EFFECTS_HEADER = 'X-Elementor-Code-Effects-Stripped';
 
-	private static ?int $current_rest_post_id = null;
+	private ?int $meta_object_id = null;
 
 	private \SplObjectStorage $stripped_code_effects_by_request;
 
@@ -33,7 +33,7 @@ class Elementor_Post_Meta {
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
 
-		add_filter( 'rest_post_dispatch', [ $this, 'clear_rest_post_id' ] );
+		add_filter( 'get_object_subtype_post', [ $this, 'capture_meta_object_id' ], PHP_INT_MAX, 2 );
 
 		foreach ( $post_types as $post_type ) {
 			$this->register_edit_mode_meta( $post_type );
@@ -106,7 +106,20 @@ class Elementor_Post_Meta {
 		]);
 	}
 
+	/**
+	 * Meta sanitize callbacks don't receive the post ID. WordPress resolves the object subtype right before
+	 * sanitizing a meta write, so this is the post being written, whichever request or hook writes it.
+	 */
+	public function capture_meta_object_id( $object_subtype, $object_id ) {
+		$this->meta_object_id = (int) $object_id;
+
+		return $object_subtype;
+	}
+
 	public function sanitize_elementor_data( $value ) {
+		$post_id = $this->meta_object_id;
+		$this->meta_object_id = null;
+
 		if ( current_user_can( 'unfiltered_html' ) ) {
 			return $value;
 		}
@@ -123,7 +136,10 @@ class Elementor_Post_Meta {
 		}
 
 		// WHY - Interactions run first: kses turns the ">" of code like "=>" into "&gt;", so trusted code would no longer match.
-		$elementor_data = $this->sanitize_interactions( $elementor_data );
+		if ( ! Interactions_Validated_Save::is_validated( $value ) ) {
+			$elementor_data = $this->sanitize_interactions( $elementor_data, $post_id );
+		}
+
 		$elementor_data = Utils::kses_post_deep( $elementor_data );
 		$elementor_data = $this->sanitize_stored_links( $elementor_data );
 		$elementor_data = $this->sanitize_custom_attributes( $elementor_data );
@@ -199,19 +215,12 @@ class Elementor_Post_Meta {
 		return $response;
 	}
 
-	public function clear_rest_post_id( $result ) {
-		self::$current_rest_post_id = null;
-
-		return $result;
-	}
-
 	public function reject_excess_interactions( $prepared_post, $request ) {
 		if ( is_wp_error( $prepared_post ) || current_user_can( 'unfiltered_html' ) ) {
 			return $prepared_post;
 		}
 
 		$post_id = isset( $prepared_post->ID ) ? (int) $prepared_post->ID : (int) $request->get_param( 'id' );
-		self::$current_rest_post_id = $post_id > 0 ? $post_id : null;
 
 		$meta = $request->get_param( 'meta' );
 		$value = is_array( $meta ) ? ( $meta['_elementor_data'] ?? null ) : null;
@@ -222,7 +231,7 @@ class Elementor_Post_Meta {
 		}
 
 		try {
-			$trusted = $this->get_trusted_code_effects( $elements );
+			$trusted = $this->get_trusted_code_effects( $elements, $post_id );
 			$validation = new Interactions_Validation( $trusted );
 			$validation->sanitize( [ 'elements' => $elements ] );
 			$validation->validate();
@@ -238,16 +247,12 @@ class Elementor_Post_Meta {
 		return $prepared_post;
 	}
 
-	private function sanitize_interactions( array $elements ): array {
-		if ( Interactions_Validated_Save::is_active() ) {
-			return $elements;
-		}
-
+	private function sanitize_interactions( array $elements, ?int $post_id ): array {
 		$element_ids_with_array_interactions = $this->collect_element_ids_with_array_interactions( $elements );
 
-		$trusted = $this->get_trusted_code_effects( $elements );
+		$trusted = $this->get_trusted_code_effects( $elements, $post_id );
 		$document = ( new Interactions_Validation( $trusted ) )->sanitize( [ 'elements' => $elements ] );
-		$document = ( new Interactions_Parser( self::$current_rest_post_id ?? 0 ) )->assign_interaction_ids( $document );
+		$document = ( new Interactions_Parser( $post_id ?? 0 ) )->assign_interaction_ids( $document );
 
 		$elements = $this->restore_array_interactions_where_needed(
 			Interactions_Code_Effect_Code_Refs::store_in_elements( $document['elements'] ),
@@ -257,18 +262,10 @@ class Elementor_Post_Meta {
 		return $this->sanitize_interactions_extension( $elements );
 	}
 
-	private function get_trusted_code_effects( array $elements ): array {
-		$document = null;
+	private function get_trusted_code_effects( array $elements, ?int $post_id ): array {
+		$document = $post_id ? Plugin::$instance->documents->get( $post_id ) : null;
 
-		if ( self::$current_rest_post_id ) {
-			$candidate = Plugin::$instance->documents->get( self::$current_rest_post_id );
-
-			if ( $candidate instanceof Document ) {
-				$document = $candidate;
-			}
-		}
-
-		return Interactions_Module::get_trusted_code_effects( [ 'elements' => $elements ], $document );
+		return Interactions_Module::get_trusted_code_effects( [ 'elements' => $elements ], $document instanceof Document ? $document : null );
 	}
 
 	private function collect_element_ids_with_array_interactions( array $elements ): array {

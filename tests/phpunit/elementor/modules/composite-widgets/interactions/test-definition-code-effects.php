@@ -12,6 +12,7 @@ use Elementor\Modules\Interactions\Module as Interactions_Module;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -20,11 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
 
 class Test_Definition_Code_Effects extends Elementor_Test_Base {
-	const CODED_WIDGET_ID = 'test/coded-card';
+	const CODED_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'coded-card';
 	const CODE = '( { element, fx } ) => fx.animate( element, { opacity: [ 0, 1 ] } )';
-	const UNREGISTERED_WIDGET_ID = 'test/not-registered';
+	const UNREGISTERED_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'not-registered';
 	const OTHER_CODE = '( { element, fx } ) => fx.animate( element, { opacity: [ 1, 0 ] } )';
 	const TITLE_INDEX = 0;
 	const SELECTED_OPTION = 0;

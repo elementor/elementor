@@ -5,6 +5,7 @@ import { Divider } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { Components } from '../components-tab/components';
+import { ComponentsTabHeaderSlot } from '../components-tab/components-tab-header-location';
 
 const COMPONENTS_TAB_ID = 'components';
 
@@ -14,7 +15,8 @@ export function ComponentsPanel() {
 	return (
 		<Panel>
 			<PanelHeader>
-				<PanelHeaderTitle>{ __( 'Components', 'elementor' ) }</PanelHeaderTitle>
+				<PanelHeaderTitle sx={ { flex: 1, minWidth: 0 } }>{ __( 'Components', 'elementor' ) }</PanelHeaderTitle>
+				<ComponentsTabHeaderSlot />
 			</PanelHeader>
 			<Divider />
 			<PanelBody sx={ { display: 'flex', flexDirection: 'column' } }>

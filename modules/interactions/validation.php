@@ -31,6 +31,9 @@ class Validation {
 		$this->stored_code_effect_items = $stored_code_effect_items;
 	}
 
+	/**
+	 * Sent to the `editor-interactions` package as `code_effects_stripped` after a save (ED-26707).
+	 */
 	public function get_stripped_count(): int {
 		return $this->stripped_count;
 	}
