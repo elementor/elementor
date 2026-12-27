@@ -74,7 +74,11 @@ describe( 'manage-component required resources', () => {
 		const unreadableUris = readableUris.filter( ( _, index ) => results[ index ].status === 'rejected' );
 
 		// Assert.
-		expect( readableUris ).toEqual( expect.arrayContaining( [ 'elementor://document/structure' ] ) );
+		expect( readableUris ).toEqual( [
+			'elementor://components/list',
+			'elementor://document/structure',
+			'elementor://widgets/schema/e-heading',
+		] );
 		expect( unreadableUris ).toEqual( [] );
 	} );
 } );
