@@ -27,10 +27,10 @@ trait Interactions_Utils {
 							'$$type' => 'number',
 							'value' => $details['duration'] ?? 600,
 						],
-					],
-					'delay' => [
-						'$$type' => 'number',
-						'value' => $details['delay'] ?? 0,
+						'delay' => [
+							'$$type' => 'number',
+							'value' => $details['delay'] ?? 0,
+						],
 					],
 				],
 
