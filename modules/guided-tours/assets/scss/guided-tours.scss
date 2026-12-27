@@ -6,6 +6,34 @@ $popover-shadow: 0 -6px 10px 2px rgba(0, 0, 0, 0.025), 6px 0 10px 2px rgba(0, 0,
 	z-index: 100000000 !important;
 }
 
+.driver-popover.elementor-guided-tour.elementor-guided-tour--intro {
+	left: var(--e-tour-canvas-left, 50%) !important;
+	top: var(--e-tour-canvas-top, 50%) !important;
+	right: auto !important;
+	bottom: auto !important;
+}
+
+.elementor-guided-tour-paused {
+	.driver-overlay,
+	.driver-popover.elementor-guided-tour {
+		visibility: hidden !important;
+		pointer-events: none !important;
+	}
+
+	// Driver.js turns pointer events off for the whole page while a tour is active; the dialog the tour paused for
+	// has to stay usable.
+	&.driver-active {
+		[role="dialog"],
+		[role="dialog"] *,
+		[role="alertdialog"],
+		[role="alertdialog"] *,
+		.MuiModal-root,
+		.MuiModal-root * {
+			pointer-events: auto !important;
+		}
+	}
+}
+
 .driver-popover.elementor-guided-tour {
 	min-width: 0;
 	max-width: $popover-width;

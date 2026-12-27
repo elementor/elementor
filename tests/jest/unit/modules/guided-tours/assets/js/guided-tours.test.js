@@ -592,6 +592,8 @@ describe( 'GuidedTours', () => {
 		let drivers;
 		let startListeners;
 
+		const editorTours = [];
+
 		beforeEach( () => {
 			drivers = [];
 			startListeners = [];
@@ -629,11 +631,14 @@ describe( 'GuidedTours', () => {
 
 		afterEach( () => {
 			startListeners.forEach( ( listener ) => window.removeEventListener( START_TOUR_EVENT, listener ) );
+			// A frame the dialog watch left pending would run after jsdom closes the window.
+			editorTours.splice( 0 ).forEach( ( guidedTours ) => guidedTours.stopDialogWatch() );
 			jest.restoreAllMocks();
 		} );
 
 		const startEditorTour = async ( overrides = {} ) => {
 			const guidedTours = new GuidedTours( createEditorConfig( overrides ), driverFactory, request );
+			editorTours.push( guidedTours );
 			guidedTours.init();
 			startTourEvent();
 			await flush();

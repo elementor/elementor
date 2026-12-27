@@ -3,8 +3,20 @@ import { getPopoverSide } from './popover-utils';
 
 const INVITATION_POPOVER_CLASS = `${ POPOVER_CLASS } ${ POPOVER_CLASS }--invitation`;
 
-export const showInvitation = ( { driverFactory, invitation, onStart, onDismiss } ) => {
-	if ( ! document.querySelector( invitation.selector ) ) {
+/**
+ * A non-blocking driver.js popover offering to start a tour. Anchored to `invitation.selector` when given,
+ * otherwise centered (the caller may reposition it in `onPopoverRender`).
+ *
+ * @param {Object}        options
+ * @param {Function}      options.driverFactory
+ * @param {Object}        options.invitation        `{ selector?, title, description, start_label, dismiss_label }`.
+ * @param {Function}      options.onStart
+ * @param {Function}      options.onDismiss
+ * @param {Function|null} [options.onPopoverRender]
+ * @return {{ closeWithoutDismiss: Function }|null}
+ */
+export const showInvitation = ( { driverFactory, invitation, onStart, onDismiss, onPopoverRender = null } ) => {
+	if ( invitation.selector && ! document.querySelector( invitation.selector ) ) {
 		return null;
 	}
 
@@ -28,11 +40,12 @@ export const showInvitation = ( { driverFactory, invitation, onStart, onDismiss 
 			onStart();
 		},
 		onPrevClick: () => invitationDriver.destroy(),
+		...( onPopoverRender ? { onPopoverRender } : {} ),
 	} );
 
 	document.body.classList.add( INVITATION_BODY_CLASS );
 	invitationDriver.highlight( {
-		element: invitation.selector,
+		...( invitation.selector ? { element: invitation.selector } : {} ),
 		popover: {
 			description: invitation.description,
 			nextBtnText: invitation.start_label,
