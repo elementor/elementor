@@ -548,7 +548,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 	public function test_rest_meta_write__sets_stripped_header_only_when_dropped_without_unfiltered_html() {
 		// Arrange.
-		$this->act_as_admin();
+		$this->act_as_admin_or_network_admin();
 		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
 		$untrusted_item = $this->create_code_effect_item( 'new-1', 'alert("xss");' );
 
@@ -584,7 +584,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 			remove_filter( 'user_has_cap', $deny_unfiltered_html );
 		}
 
-		$this->act_as_admin();
+		$this->act_as_admin_or_network_admin();
 		$admin_response = rest_get_server()->dispatch( $drop_request );
 
 		// Assert.
@@ -635,7 +635,7 @@ class Test_Elementor_Post_Meta extends Elementor_Test_Base {
 
 	public function test_document_save_return_data__reports_stripped_code_effects_only_when_dropped() {
 		// Arrange.
-		$this->act_as_admin();
+		$this->act_as_admin_or_network_admin();
 		$stored_item = $this->create_code_effect_item( 'stored-1', 'element.style.opacity = 1;' );
 		$untrusted_item = $this->create_code_effect_item( 'new-1', 'alert("xss");' );
 
