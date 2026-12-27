@@ -37,6 +37,7 @@ class Template_Rules {
 	const EDITOR_SETTINGS_KEY = 'editor_settings';
 	const EDITOR_TITLE_KEY = 'title';
 	const EDITOR_DECORATIVE_KEY = 'decorative';
+	const SLOT_PART_SUFFIX = ':slot';
 	/**
 	 * The editor-only fields a template node may carry: its layer name and the decorative flag. Insert
 	 * copies them onto each part, so a rename on one copy stays on that copy.
@@ -127,7 +128,7 @@ class Template_Rules {
 	}
 
 	/**
-	 * @return string[] Part names in the node's subtree, used to compare repeater items.
+	 * @return string[] Part names in the node's subtree, with a suffix on slots, used to compare repeater items.
 	 */
 	private function validate_node( $node, string $path, bool $indexes_parts ): array {
 		if ( ! is_array( $node ) || ! empty( array_intersect_key( $node, array_flip( self::FORBIDDEN_NODE_KEYS ) ) ) ) {
@@ -162,7 +163,7 @@ class Template_Rules {
 			$this->validate_no_global_references( $node, $path );
 		}
 
-		$parts = null !== $part ? [ $part ] : [];
+		$parts = null !== $part ? [ $is_slot ? $part . self::SLOT_PART_SUFFIX : $part ] : [];
 		$children_parts = $this->in_slot_scope(
 			$is_slot,
 			fn () => $this->validate_children( $node, $path, $part, $indexes_parts )
@@ -265,7 +266,7 @@ class Template_Rules {
 
 	/**
 	 * Items repeat the same part names: only the first item is indexed, and every later item
-	 * must have the same set of parts as the first one.
+	 * must have the same set of parts and slots as the first one.
 	 */
 	private function validate_repeater_children( array $children, string $path, string $item_part, bool $indexes_parts ): array {
 		$parts = [];

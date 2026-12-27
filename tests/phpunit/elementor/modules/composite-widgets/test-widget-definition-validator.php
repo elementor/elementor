@@ -1132,6 +1132,46 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 		);
 	}
 
+	public function test_validate__rejects_repeater_items_and_prototypes_that_differ_in_slots() {
+		// Arrange.
+		$slot_item = $this->item_with_content( [ 'slot' => true ] );
+		$plain_item = $this->item_with_content( [] );
+		$definition = $this->tabs_like_with_slot();
+		$definition['template']['elements'][] = [
+			'elType' => 'e-flexbox',
+			'part' => 'items',
+			'elements' => [ $slot_item, $slot_item, $plain_item ],
+		];
+		$definition['general'] = [
+			[
+				'repeater' => 'items',
+				'label' => 'Items',
+				'item' => 'item',
+				'container' => 'items',
+				'item_fields' => [],
+				'prototype' => $plain_item,
+			],
+		];
+
+		// Act.
+		$result = $this->validator->validate( $definition );
+
+		// Assert.
+		$this->assertSame(
+			[
+				[
+					'key' => 'template.elements.2.elements.2',
+					'error' => Definition_Error_Codes::REPEATER_ITEM_SHAPE_MISMATCH,
+				],
+				[
+					'key' => 'general.0.prototype',
+					'error' => Definition_Error_Codes::REPEATER_ITEM_SHAPE_MISMATCH,
+				],
+			],
+			$result->errors()->all()
+		);
+	}
+
 	public function test_validate__rejects_invalid_slots() {
 		// Arrange.
 		$definition = $this->tabs_like_with_slot();
@@ -1207,6 +1247,19 @@ class Test_Widget_Definition_Validator extends Elementor_Test_Base {
 			],
 			$result->errors()->all()
 		);
+	}
+
+	private function item_with_content( array $content_markers ): array {
+		return [
+			'elType' => 'e-flexbox',
+			'part' => 'item',
+			'elements' => [
+				array_merge( [
+					'elType' => 'e-flexbox',
+					'part' => 'item_content',
+				], $content_markers ),
+			],
+		];
 	}
 
 	private function tabs_like_with_slot(): array {
