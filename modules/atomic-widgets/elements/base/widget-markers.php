@@ -10,6 +10,10 @@ class Widget_Markers {
 	const WIDGET_KEY = 'widget';
 	const PART_KEY = 'part';
 	const SLOT_KEY = 'slot';
+	/**
+	 * Template only: the part is left out of new widgets until its field adds it. Never on an instance.
+	 */
+	const REMOVED_KEY = 'removed';
 	const VALUES_KEY = 'values';
 	const CONFIG_KEY = 'config';
 	const LOCKED_KEY = 'isLocked';
