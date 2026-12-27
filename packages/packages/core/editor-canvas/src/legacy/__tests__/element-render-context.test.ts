@@ -70,7 +70,7 @@ describe( 'addElementRenderContext', () => {
 				elementId === 'root'
 					? {
 							handlerSettings: {
-								handler: 'test/timer',
+								handler: 'test/widgets/timer',
 								schema: { duration: NUMBER_PROP_TYPE, message: STRING_PROP_TYPE },
 								props: { message: { $$type: 'string', value: 'Done' } },
 							},
@@ -86,7 +86,7 @@ describe( 'addElementRenderContext', () => {
 		expect( settings ).toEqual( {
 			tag: 'div',
 			classes: [ 'context-class' ],
-			handler_settings: { handler: 'test/timer', values: { duration: 2, message: 'Done' } },
+			handler_settings: { handler: 'test/widgets/timer', values: { duration: 2, message: 'Done' } },
 		} );
 	} );
 

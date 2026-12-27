@@ -5,17 +5,20 @@ namespace Elementor\Testing\Modules\CompositeWidgets;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 	const ICON_BUTTON_PATH = __DIR__ . '/fixtures/icon-button.json';
 	const PRICING_CARD_PATH = __DIR__ . '/../../../../../modules/composite-widgets/schema/examples/pricing-card.json';
 	const GLOBAL_CLASS_ID = 'g-123abc';
 	const ICON_BUTTON_MARKER = [
-		'id' => 'elementor/icon-button',
+		'id' => Composite_Widget_Id::CORE_PREFIX . 'icon-button',
 		'version' => 1,
 		'values' => [ 'presets' => [ 'button_style' => 'filled' ] ],
 	];
@@ -79,7 +82,7 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$instance = $this->instance_factory->create( $definition );
 
 		// Assert.
-		$this->assertSame( [ 'id' => 'elementor/icon-button', 'version' => 1 ], $instance['widget'] );
+		$this->assertSame( [ 'id' => Composite_Widget_Id::build( 'icon-button' ), 'version' => 1 ], $instance['widget'] );
 	}
 
 	public function test_create__locks_every_part_except_the_root() {
@@ -137,6 +140,36 @@ class Test_Widget_Instance_Factory extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( 'editor_settings', $icon );
 		$this->assertSame( [ 'title' => 'Button label' ], $label['editor_settings'] );
 		$this->assertSame( [ 'decorative' => true ], $glow['editor_settings'] );
+	}
+
+	public function test_create__drops_the_template_layer_name_of_a_slot() {
+		// Arrange.
+		$definition = $this->read_icon_button();
+		$definition['template']['elements'][] = [
+			'elType' => 'e-div-block',
+			'part' => 'content',
+			'slot' => true,
+			'editor_settings' => [
+				'title' => 'content-panel',
+				'decorative' => true,
+			],
+			'elements' => [
+				[
+					'elType' => 'widget',
+					'widgetType' => 'e-heading',
+					'editor_settings' => [ 'title' => 'Slot heading' ],
+				],
+			],
+		];
+
+		// Act.
+		$instance = $this->instance_factory->create( $definition );
+
+		// Assert.
+		$slot = $instance['elements'][2];
+
+		$this->assertSame( [ 'decorative' => true ], $slot['editor_settings'] );
+		$this->assertSame( [ 'title' => 'Slot heading' ], $slot['elements'][0]['editor_settings'] );
 	}
 
 	public function test_create__does_not_mutate_the_definition() {

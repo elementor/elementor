@@ -5,12 +5,7 @@ jest.mock( '@elementor/editor-v1-adapters', () => ( {
 
 import { __privateListenTo as listenTo, v1ReadyEvent } from '@elementor/editor-v1-adapters';
 
-import {
-	ANGIE_LAYOUT_FILTER_PRIORITY,
-	applyAngieAddSectionBehavior,
-	applyAngieTemplateLibraryBehaviors,
-	filterLibraryActionButtonTemplate,
-} from '../apply-angie-layout-entry-points';
+import { ANGIE_LAYOUT_FILTER_PRIORITY, applyAngieAddSectionBehavior } from '../apply-angie-layout-entry-points';
 import { initV3Layout } from '../init-layout';
 
 describe( 'initV3Layout', () => {
@@ -44,20 +39,21 @@ describe( 'initV3Layout', () => {
 			applyAngieAddSectionBehavior,
 			ANGIE_LAYOUT_FILTER_PRIORITY
 		);
-		expect( addFilter ).toHaveBeenCalledWith(
+		expect( addFilter ).toHaveBeenCalledTimes( 1 );
+		expect( addFilter ).not.toHaveBeenCalledWith(
 			'elements/container/contextMenuGroups',
-			expect.any( Function ),
-			ANGIE_LAYOUT_FILTER_PRIORITY
+			expect.anything(),
+			expect.anything()
 		);
-		expect( addFilter ).toHaveBeenCalledWith(
+		expect( addFilter ).not.toHaveBeenCalledWith(
 			'elementor/editor/template-library/template/behaviors',
-			applyAngieTemplateLibraryBehaviors,
-			ANGIE_LAYOUT_FILTER_PRIORITY
+			expect.anything(),
+			expect.anything()
 		);
-		expect( addFilter ).toHaveBeenCalledWith(
+		expect( addFilter ).not.toHaveBeenCalledWith(
 			'elementor/editor/template-library/template/action-button',
-			filterLibraryActionButtonTemplate,
-			11
+			expect.anything(),
+			expect.anything()
 		);
 	} );
 } );

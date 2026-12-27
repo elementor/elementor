@@ -6,14 +6,17 @@ use Elementor\Core\Base\Document;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
+
 class Test_Post_Widget_Ids extends Elementor_Test_Base {
-	const ICON_BUTTON_ID = 'elementor/icon-button';
-	const BADGE_ID = 'acme/badge';
+	const ICON_BUTTON_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
+	const BADGE_ID = Composite_Widget_Id::ACME_PREFIX . 'badge';
 
 	private Post_Widget_Ids $post_widget_ids;
 

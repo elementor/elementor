@@ -14,8 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/composite-widget-id.php';
+
 class Initial_State_Widget_Fixture {
-	const ID = 'test/cards';
+	const ID = Composite_Widget_Id::TEST_PREFIX . 'cards';
 	const DEFAULT_POSITION = 2;
 
 	public static function definition(): Widget_Definition {
