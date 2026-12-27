@@ -2,7 +2,7 @@ import NavigationTracking from 'elementor-app/event-track/dashboard/navigation';
 import WpDashboardTracking from 'elementor-app/event-track/wp-dashboard-tracking';
 import eventsConfig from 'elementor/core/common/modules/events-manager/assets/js/events-config';
 
-describe( 'NavigationTracking redesigned sidebar', () => {
+describe( 'NavigationTracking', () => {
 	let dispatchEvent;
 
 	beforeEach( () => {
@@ -32,7 +32,7 @@ describe( 'NavigationTracking redesigned sidebar', () => {
 		jest.restoreAllMocks();
 	} );
 
-	it( 'should send one sidebar event and one nav click for a redesigned menu link', () => {
+	it( 'should send only a nav click for a redesigned menu link', () => {
 		// Arrange
 		document.body.classList.add( 'e-admin-navigation-active' );
 
@@ -40,13 +40,9 @@ describe( 'NavigationTracking redesigned sidebar', () => {
 		document.querySelector( 'a' ).click();
 
 		// Assert
-		expect( dispatchEvent ).toHaveBeenCalledTimes( 1 );
-		expect( dispatchEvent ).toHaveBeenCalledWith( 'sidebar_menu_item_clicked', expect.objectContaining( { target_name: 'tools' } ) );
-		const [ , payload ] = dispatchEvent.mock.calls[ 0 ];
-		expect( payload ).not.toHaveProperty( 'location_l1' );
-		expect( payload.nav_click_id ).toEqual( expect.any( String ) );
+		expect( dispatchEvent ).not.toHaveBeenCalled();
 		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledTimes( 1 );
-		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledWith( 'tools', null, 'submenu', payload.nav_click_id );
+		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledWith( 'tools', null, 'submenu' );
 	} );
 
 	it.each( [ 'contextual_nav', 'addons_dropdown' ] )( 'should forward the %s area of a nav click event', ( area ) => {
@@ -58,14 +54,5 @@ describe( 'NavigationTracking redesigned sidebar', () => {
 
 		// Assert
 		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledWith( 'tools', null, area, undefined );
-	} );
-
-	it( 'should not send the sidebar event under the legacy navigation', () => {
-		// Act
-		document.querySelector( 'a' ).click();
-
-		// Assert
-		expect( dispatchEvent ).not.toHaveBeenCalled();
-		expect( WpDashboardTracking.trackNavClicked ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

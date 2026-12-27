@@ -10,7 +10,8 @@ describe( 'ActionControlTracking secondary bar', () => {
 		document.body.innerHTML = `
 			<div id="editor-one-secondary-bar">
 				<a href="#settings">Settings</a>
-				<button data-id="addons_dropdown_open">Addons</button>
+				<button data-id="finder_button">Finder</button>
+				<button>Addons</button>
 			</div>
 			<div id="editor-one-secondary-bar-addons">
 				<a href="#dev-tools">Dev Tools</a>
@@ -34,12 +35,12 @@ describe( 'ActionControlTracking secondary bar', () => {
 		expect( WpDashboardTracking.trackActionControl ).not.toHaveBeenCalled();
 	} );
 
-	it( 'should track the Addons button', () => {
+	it( 'should track only the buttons with a control identifier', () => {
 		// Act
-		document.querySelector( 'button' ).click();
+		document.querySelectorAll( 'button' ).forEach( ( button ) => button.click() );
 
 		// Assert
 		expect( WpDashboardTracking.trackActionControl ).toHaveBeenCalledTimes( 1 );
-		expect( WpDashboardTracking.trackActionControl ).toHaveBeenCalledWith( 'addons_dropdown_open', CONTROL_TYPES.BUTTON );
+		expect( WpDashboardTracking.trackActionControl ).toHaveBeenCalledWith( 'finder_button', CONTROL_TYPES.BUTTON );
 	} );
 } );

@@ -213,6 +213,24 @@ describe( '<SecondaryBar />', () => {
 		expect( screen.queryByRole( 'button', { name: 'Guided tours' } ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'should identify the Finder and guided tours buttons for action control tracking', () => {
+		// Arrange
+		const guidedTours = {
+			ajax: { url: '/ajax', action: 'restart', nonce: 'nonce' },
+			items: [ { id: 'admin-navigation', label: 'Take a tour' } ],
+		};
+
+		// Act
+		render( <SecondaryBar config={ createConfig( { guided_tours: guidedTours } ) } /> );
+
+		// Assert
+		expect( screen.getByRole( 'button', { name: 'Finder' } ) ).toHaveAttribute( 'data-id', 'finder_button' );
+		expect( screen.getByRole( 'button', { name: 'Guided tours' } ) ).toHaveAttribute(
+			'data-id',
+			'guided_tours_button'
+		);
+	} );
+
 	it( 'should report every click on a tab, including the active one, and on an addon', () => {
 		// Arrange
 		const onNavClick = jest.fn();
@@ -226,7 +244,7 @@ describe( '<SecondaryBar />', () => {
 		fireEvent.click( screen.getByRole( 'menuitem', { name: 'Dev Tools' } ) );
 
 		// Assert
-		expect( addonsButton ).toHaveAttribute( 'data-id', 'addons_dropdown_open' );
+		expect( addonsButton ).not.toHaveAttribute( 'data-id' );
 		expect( onNavClick.mock.calls.map( ( [ event ] ) => event.detail ) ).toEqual( [
 			{ itemId: 'settings', area: 'contextual_nav' },
 			{ itemId: 'dev_tools', area: 'addons_dropdown' },

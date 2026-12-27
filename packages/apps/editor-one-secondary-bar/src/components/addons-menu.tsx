@@ -35,7 +35,6 @@ export function AddonsMenu( { addons }: Props ) {
 		<>
 			<Button
 				color="secondary"
-				data-id="addons_dropdown_open"
 				disableRipple
 				endIcon={ <ChevronDownIcon sx={ { fontSize: 14 } } /> }
 				sx={ {
