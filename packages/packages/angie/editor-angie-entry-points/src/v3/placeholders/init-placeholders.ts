@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 
-import { buildAngieSiteLogoPrompt } from '../../prompts';
+import { buildAngieSiteLogoPrompt, buildAngieV3MediaPrompt } from '../../prompts';
 import { registerV3AngieControl } from '../registry';
 import type { V3ControlView } from '../types';
 
@@ -29,10 +29,10 @@ export function initV3PlaceholderControls(): void {
 				return buildAngieSiteLogoPrompt();
 			}
 
-			return [
-				`Update the media / image control "${ context.controlName }" on element "${ context.elementId }".`,
-				'Help the user create or replace this image with AI.',
-			].join( '\n\n' );
+			return buildAngieV3MediaPrompt( {
+				elementId: context.elementId,
+				controlName: context.controlName,
+			} );
 		},
 		getButtonLabel: () => __( 'Create with AI', 'elementor' ),
 	} );

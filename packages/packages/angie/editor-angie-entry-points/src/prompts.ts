@@ -97,6 +97,22 @@ export const buildAngieSiteLogoPrompt = (): string =>
 		'Do not invent other write paths.',
 	].join( '\n\n' );
 
+export const buildAngieV3MediaPrompt = ( {
+	elementId,
+	controlName,
+}: {
+	elementId?: string;
+	controlName?: string;
+} ): string =>
+	[
+		`Update the V3 media / image control "${ controlName }" on element "${ elementId }".`,
+		'Before creating an image, call v3-media-control with action "get" to check that this control can be changed. If it fails, tell the user and do not create or import an image.',
+		'Use the image agent to create or pick the image. Do not use an MCP tool for image generation.',
+		'When you have a public HTTPS image URL, show the image and wait for the user to approve it, then call upload-media once (with consent: true) to import it into the WordPress Media Library.',
+		'Call v3-media-control with action "set" and value { id, url } using the attachment_id and url from the upload step. If it fails, retry with the same attachment and do not import the image again.',
+		'Do not invent other write paths.',
+	].join( '\n\n' );
+
 export const buildAngieV3TextPrompt = ( {
 	elementId,
 	controlName,
