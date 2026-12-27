@@ -29,6 +29,16 @@ final class Warnings_Bag {
 					'code' => [ 'type' => 'string' ],
 					'config_id' => [ 'type' => [ 'string', 'null' ] ],
 					'message' => [ 'type' => 'string' ],
+					'data' => [
+						'type' => 'object',
+						'description' => 'Machine-readable detail, only on warnings that have it. For the CSS warnings: declarations, the CSS declarations the message lists, so they need not be parsed out of the message.',
+						'properties' => [
+							'declarations' => [
+								'type' => 'array',
+								'items' => [ 'type' => 'string' ],
+							],
+						],
+					],
 				],
 			],
 		];
@@ -55,12 +65,25 @@ final class Warnings_Bag {
 		];
 	}
 
-	public function add( string $code, string $message, ?string $config_id = null ): self {
-		$this->warnings[] = [
+	/**
+	 * @param string      $code      The warning code.
+	 * @param string      $message   The message for people, translated.
+	 * @param string|null $config_id The config the warning is about, if any.
+	 * @param array       $data      Optional machine-readable detail (such as the CSS declarations the message lists),
+	 *                               for callers that must not parse the translated message.
+	 */
+	public function add( string $code, string $message, ?string $config_id = null, array $data = [] ): self {
+		$warning = [
 			'code' => $code,
 			'config_id' => $config_id,
 			'message' => null === $config_id ? $message : sprintf( '[%s] %s', $config_id, $message ),
 		];
+
+		if ( ! empty( $data ) ) {
+			$warning['data'] = $data;
+		}
+
+		$this->warnings[] = $warning;
 
 		return $this;
 	}
