@@ -7,6 +7,7 @@ import {
 	type WidgetEventDetail,
 	type WidgetHandler,
 } from '../index';
+import { waitForObserver } from './utils';
 
 const WIDGET_ID = 'elementor/pro/navigator';
 const EVENT_NAME = 'item-enter';
@@ -32,7 +33,7 @@ describe( 'registerWidgetHandler', () => {
 		init();
 	} );
 
-	beforeEach( () => {
+	beforeEach( async () => {
 		document.body.innerHTML = `
 			<div id="outer" data-id="outer" data-e-type="e-flexbox" data-e-part="root" data-e-handler="${ WIDGET_ID }" data-e-settings='{"initial":2}'>
 				<div id="outer-card" data-e-part="card">
@@ -42,6 +43,8 @@ describe( 'registerWidgetHandler', () => {
 				</div>
 			</div>
 		`;
+		// A late observer frame would render the widget again in the middle of a test.
+		await waitForObserver();
 	} );
 
 	afterEach( () => {
