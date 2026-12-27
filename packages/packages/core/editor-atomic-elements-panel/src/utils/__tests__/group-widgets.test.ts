@@ -1,3 +1,4 @@
+import { buildCompositeWidgetId } from 'test-utils';
 import { type RegisteredElementTile } from '@elementor/editor-elements-panel';
 
 import { filterGroups } from '../filter-groups';
@@ -294,11 +295,18 @@ describe( 'groupWidgets', () => {
 			const groups = groupWidgets(
 				widgets,
 				[],
-				[ registered( 'elementor/icon-button', 'basic' ), registered( 'acme/card', 'basic' ) ]
+				[
+					registered( buildCompositeWidgetId( 'icon-button' ), 'basic' ),
+					registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'basic' ),
+				]
 			);
 
 			// Assert.
-			expect( tileTypes( groups, 'basic' ) ).toEqual( [ 'e-heading', 'elementor/icon-button', 'acme/card' ] );
+			expect( tileTypes( groups, 'basic' ) ).toEqual( [
+				'e-heading',
+				buildCompositeWidgetId( 'icon-button' ),
+				buildCompositeWidgetId( 'card', 'widgets', 'acme' ),
+			] );
 		} );
 
 		it( 'should keep the registered tile data as registered', () => {
@@ -306,15 +314,15 @@ describe( 'groupWidgets', () => {
 			const groups = groupWidgets(
 				{},
 				[],
-				[ { ...registered( 'elementor/icon-button', 'basic' ), favoritable: false } ]
+				[ { ...registered( buildCompositeWidgetId( 'icon-button' ), 'basic' ), favoritable: false } ]
 			);
 
 			// Assert.
 			expect( groups[ 0 ].tiles[ 0 ] ).toEqual( {
 				elType: 'e-flexbox',
-				widgetType: 'elementor/icon-button',
-				title: 'elementor/icon-button',
-				custom: { compositeWidgetId: 'elementor/icon-button' },
+				widgetType: buildCompositeWidgetId( 'icon-button' ),
+				title: buildCompositeWidgetId( 'icon-button' ),
+				custom: { compositeWidgetId: buildCompositeWidgetId( 'icon-button' ) },
 				favoritable: false,
 			} );
 		} );
@@ -325,8 +333,11 @@ describe( 'groupWidgets', () => {
 				{},
 				[],
 				[
-					{ ...registered( 'acme/card', 'basic' ), keywords: [ 'plan', 'price' ] },
-					registered( 'elementor/icon-button', 'basic' ),
+					{
+						...registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'basic' ),
+						keywords: [ 'plan', 'price' ],
+					},
+					registered( buildCompositeWidgetId( 'icon-button' ), 'basic' ),
 				]
 			);
 
@@ -334,15 +345,21 @@ describe( 'groupWidgets', () => {
 			const results = filterGroups( groups, 'plan' );
 
 			// Assert.
-			expect( tileTypes( results, 'basic' ) ).toEqual( [ 'acme/card' ] );
+			expect( tileTypes( results, 'basic' ) ).toEqual( [ buildCompositeWidgetId( 'card', 'widgets', 'acme' ) ] );
 		} );
 
 		it( 'should fall back to Atomic Elements for an unknown group', () => {
 			// Act.
-			const groups = groupWidgets( {}, [], [ registered( 'acme/card', 'acme-group' ) ] );
+			const groups = groupWidgets(
+				{},
+				[],
+				[ registered( buildCompositeWidgetId( 'card', 'widgets', 'acme' ), 'acme-group' ) ]
+			);
 
 			// Assert.
-			expect( tileTypes( groups, 'v4-elements' ) ).toEqual( [ 'acme/card' ] );
+			expect( tileTypes( groups, 'v4-elements' ) ).toEqual( [
+				buildCompositeWidgetId( 'card', 'widgets', 'acme' ),
+			] );
 		} );
 	} );
 } );

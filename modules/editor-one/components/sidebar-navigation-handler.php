@@ -47,18 +47,19 @@ class Sidebar_Navigation_Handler {
 			return;
 		}
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$css_min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$js_min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_style(
 			'elementor-sidebar-navigation',
-			ELEMENTOR_ASSETS_URL . 'css/modules/editor-one/sidebar-navigation' . $min_suffix . '.css',
+			ELEMENTOR_ASSETS_URL . 'css/modules/editor-one/sidebar-navigation' . $css_min_suffix . '.css',
 			[],
 			ELEMENTOR_VERSION
 		);
 
 		wp_enqueue_script(
 			'editor-one-sidebar-navigation',
-			ELEMENTOR_ASSETS_URL . 'js/editor-one-sidebar-navigation' . $min_suffix . '.js',
+			ELEMENTOR_ASSETS_URL . 'js/editor-one-sidebar-navigation' . $js_min_suffix . '.js',
 			[
 				'react',
 				'react-dom',

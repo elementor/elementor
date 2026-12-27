@@ -573,7 +573,7 @@ class Atomic_Menu extends Atomic_Element_Base {
 
 	public function register_frontend_handlers() {
 		$assets_url = ELEMENTOR_ASSETS_URL;
-		$min_suffix = ( Utils::is_script_debug() || Utils::is_elementor_tests() ) ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix( true );
 
 		foreach ( [ 'menu-handler', 'menu-preview-handler' ] as $handle ) {
 			wp_register_script(

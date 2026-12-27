@@ -23,6 +23,7 @@ type Props = ControlProps< {
 	label?: string;
 	promotion?: AppPromotion;
 	controlVariant?: ControlVariant;
+	headerEnd?: React.ReactNode;
 } >;
 
 // Numbers are theme spacing units, strings are CSS lengths.
@@ -62,7 +63,16 @@ const VARIANTS: Record< ControlVariant, VariantConfig > = {
 };
 
 export const InlineEditingControl = createControl(
-	( { sx, attributes, props, label, promotion, controlVariant = 'default', context: { elementId } }: Props ) => {
+	( {
+		sx,
+		attributes,
+		props,
+		label,
+		promotion,
+		controlVariant = 'default',
+		headerEnd,
+		context: { elementId },
+	}: Props ) => {
 		const variant = VARIANTS[ controlVariant ];
 		const { setValue, placeholder, value } = useBoundProp( escapedHtmlPropTypeUtil );
 		const { value: rawValue } = usePropKeyContext();
@@ -157,7 +167,7 @@ export const InlineEditingControl = createControl(
 		const hasThirdPartyHeaderActions =
 			Boolean( elementId ) && hasExternalControlHeaderInjections( headerInjections );
 
-		if ( ! label && ! promotion && ! hasThirdPartyHeaderActions ) {
+		if ( ! label && ! promotion && ! hasThirdPartyHeaderActions && ! headerEnd ) {
 			return editorField;
 		}
 
@@ -171,6 +181,7 @@ export const InlineEditingControl = createControl(
 							controlType="inline-editing"
 							promotion={ promotion }
 						/>
+						{ headerEnd }
 					</Stack>
 				</Stack>
 				{ editorField }
