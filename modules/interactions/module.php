@@ -106,6 +106,8 @@ class Module extends BaseModule {
 		( new Code_Effect_Source_Rest_API() )->register_hooks();
 
 		add_filter( 'elementor/document/save/data', [ $this, 'handle_interactions' ], 10, 2 );
+		add_action( 'elementor/document/before_save', [ $this, 'mark_validated_elements_save' ], 10, 2 );
+		add_filter( 'elementor/document/update_elements_meta', [ $this, 'wrap_validated_elements_update' ], 10, 3 );
 		add_action( 'elementor/document/after_save', [ $this, 'handle_interactions_cache' ], 10, 2 );
 
 		// Collect interactions from documents before they render (header, footer, post content)
@@ -125,7 +127,7 @@ class Module extends BaseModule {
 	 * @return array
 	 */
 	public function handle_interactions( $data, $document ) {
-		$validation = new Validation( $this->get_trusted_code_effects( $data, $document ) );
+		$validation = new Validation( self::get_trusted_code_effects( $data, $document ) );
 		$document_after_sanitization = $validation->sanitize( $data );
 
 		$validation->validate();
@@ -141,11 +143,24 @@ class Module extends BaseModule {
 	}
 
 	/**
+	 * Marked here rather than on the data filter, which also runs for saves that never write elements.
+	 */
+	public function mark_validated_elements_save( Document $document, $data ): void {
+		if ( isset( $data['elements'] ) && is_array( $data['elements'] ) ) {
+			Validated_Save::mark( $document->get_id() );
+		}
+	}
+
+	public function wrap_validated_elements_update( callable $update, Document $document, string $elements_json ): callable {
+		return fn() => Validated_Save::run_if_marked( $document->get_id(), $elements_json, $update );
+	}
+
+	/**
 	 * A save that isn't authoring code keeps only code effects whose code matches one of these: the document's
 	 * stored ones, plus what a filter adds from other trusted sources (code the site already runs).
 	 */
-	private function get_trusted_code_effects( $data, $document ): array {
-		$stored = Stored_Code_Effects::collect( $document );
+	public static function get_trusted_code_effects( array $data, ?Document $document = null ): array {
+		$stored = $document instanceof Document ? Stored_Code_Effects::collect( $document ) : [];
 		$trusted = apply_filters( self::TRUSTED_CODE_EFFECTS_FILTER, $stored, $data, $document );
 
 		return is_array( $trusted ) ? $trusted : $stored;
