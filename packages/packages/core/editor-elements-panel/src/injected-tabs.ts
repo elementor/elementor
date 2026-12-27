@@ -17,6 +17,12 @@ export function addInjectedTab( tab: InjectedTab ) {
 	listeners.forEach( ( listener ) => listener() );
 }
 
+export function __resetInjectedTabs() {
+	registry.clear();
+	snapshot = [];
+	listeners.forEach( ( listener ) => listener() );
+}
+
 export function getInjectedTabs(): InjectedTab[] {
 	return snapshot;
 }

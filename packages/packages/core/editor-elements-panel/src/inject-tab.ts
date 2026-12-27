@@ -22,13 +22,12 @@ type Config = {
 };
 
 export function injectTab( { id, label, component, position, panel }: Config ) {
-	registerTab( { id, label, component } );
-
 	if ( panel !== 'legacy' ) {
 		addInjectedTab( { id, label, component } );
 	}
 
 	if ( panel !== 'atomic' ) {
+		registerTab( { id, label, component } );
 		injectLegacyTab( { id, label, position } );
 	}
 }

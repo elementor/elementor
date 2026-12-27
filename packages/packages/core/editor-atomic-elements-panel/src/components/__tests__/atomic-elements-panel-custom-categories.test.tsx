@@ -40,4 +40,35 @@ describe( 'ElementsTab custom categories', () => {
 		expect( screen.getByRole( 'button', { name: 'My Widget' } ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Legacy Widget' } ) ).not.toBeInTheDocument();
 	} );
+
+	it( 'should show an empty category that opted out of hiding, collapsed when inactive', () => {
+		// Arrange.
+		Object.assign( window, {
+			elementor: {
+				config: {
+					document: {
+						panel: {
+							elements_categories: {
+								'my-plugin': {
+									title: 'My Plugin',
+									isAddedCategory: true,
+									active: false,
+									hideIfEmpty: false,
+								},
+								'hidden-when-empty': { title: 'Hidden When Empty', isAddedCategory: true },
+							},
+						},
+					},
+				},
+			},
+		} );
+		jest.mocked( getWidgetsCache ).mockReturnValue( {} as never );
+
+		// Act.
+		render( <ElementsTab /> );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'My Plugin' } ) ).toHaveAttribute( 'aria-expanded', 'false' );
+		expect( screen.queryByRole( 'button', { name: 'Hidden When Empty' } ) ).not.toBeInTheDocument();
+	} );
 } );

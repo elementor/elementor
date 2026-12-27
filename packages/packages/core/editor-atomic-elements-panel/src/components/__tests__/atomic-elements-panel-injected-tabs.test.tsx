@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { injectTab } from '@elementor/editor-elements-panel';
+import { __resetInjectedTabs, injectTab } from '@elementor/editor-elements-panel';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { useAtomicWidgets } from '../../hooks/use-atomic-widgets';
@@ -22,6 +22,7 @@ const props = { isBlocked: false, open: jest.fn(), close: jest.fn() };
 
 describe( 'AtomicElementsPanel injected tabs', () => {
 	beforeEach( () => {
+		__resetInjectedTabs();
 		jest.mocked( useAtomicWidgets ).mockReturnValue( {} );
 	} );
 
