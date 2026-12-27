@@ -10,10 +10,7 @@ const FLEX_CSS_MAP: Record< string, string > = {
 	'flex-wrap': 'flex_wrap',
 };
 
-const normalizeFlexKeywordForControl = (
-	value: string,
-	options?: Record< string, unknown >
-): string | null => {
+const normalizeFlexKeywordForControl = ( value: string, options?: Record< string, unknown > ): string | null => {
 	if ( ! options || 'object' !== typeof options || 0 === Object.keys( options ).length ) {
 		return value;
 	}
