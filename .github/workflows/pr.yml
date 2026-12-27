@@ -146,9 +146,11 @@ jobs:
               - 'composer.json'
               - 'composer.lock'
               - 'ruleset.xml'
-              - 'eslint*'
-              - 'tsconfig*'
-              - 'jest.config*'
+              - '**/eslint*'
+              - '**/tsconfig*'
+              - '**/jest.config*'
+              - 'bin/check-twig-safety.sh'
+              - 'bin/strip-comments.php'
               - 'tests/jest/**'
               - 'packages/**/package.json'
               - 'turbo.json'
@@ -396,7 +398,12 @@ jobs:
         run: |
           mapfile -t FILES < <(jq -r '.[]' <<< "$JS_PACKAGES_FILES_JSON" | sed 's|^packages/||')
           npx eslint --report-unused-disable-directives-severity error "${FILES[@]}"
-          npx tsc && npx tsc -p packages/tools/generate-font-awesome-7/tsconfig.json --noEmit
+      - name: Typecheck packages
+        if: |
+          needs.detect-changes.outputs.full_run != 'true' &&
+          needs.detect-changes.outputs.has_js_packages == 'true'
+        working-directory: packages
+        run: npx tsc && npx tsc -p packages/tools/generate-font-awesome-7/tsconfig.json --noEmit
 
   lint-php:
     name: Lint PHP
@@ -442,7 +449,8 @@ jobs:
         if: |
           !cancelled() && (
             needs.detect-changes.outputs.full_run == 'true' ||
-            needs.detect-changes.outputs.twig_changed == 'true'
+            needs.detect-changes.outputs.twig_changed == 'true' ||
+            needs.detect-changes.outputs.php_files != '[]'
           )
         run: composer run check-twig-safety
       - name: Setup PHP 7.4

@@ -63,12 +63,12 @@ export function resolvePrCiScope( {
 		hasJsPackages: jestPackagesFiles.length > 0,
 		hasJsRoot: jestRootFiles.length > 0,
 		hasNodeTests: nodeTestsChanged === true,
-		jestPackagesFiles,
-		jestRootFiles,
-		jsPackagesFiles,
+		jestPackagesFiles: fullRun ? [] : jestPackagesFiles,
+		jestRootFiles: fullRun ? [] : jestRootFiles,
+		jsPackagesFiles: fullRun ? [] : jsPackagesFiles,
 		jsQunit,
-		jsRootFiles,
-		phpFiles,
+		jsRootFiles: fullRun ? [] : jsRootFiles,
+		phpFiles: fullRun ? [] : phpFiles,
 		twigChanged: twigChanged === true,
 	};
 }
