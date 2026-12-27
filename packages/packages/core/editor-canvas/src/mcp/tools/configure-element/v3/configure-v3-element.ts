@@ -92,14 +92,6 @@ export const configureV3Element = ( opts: {
 	const transformer = getV3WidgetTransformer( elementType );
 	const warnings: string[] = [];
 
-	const transformPropsResult = transformer?.transformProps?.( propertiesToChange, controls ) ?? {
-		settings: {},
-		remainingProps: propertiesToChange,
-	};
-	if ( transformPropsResult.warnings?.length ) {
-		warnings.push( ...transformPropsResult.warnings );
-	}
-
 	const transformStyleResult = transformer?.transformStyle?.( style, controls ) ?? {
 		settings: {},
 		remainingStyle: style,
@@ -109,7 +101,7 @@ export const configureV3Element = ( opts: {
 	}
 
 	const { settings: normalizedPropSettings, warnings: propWarnings } = normalizeV3Props(
-		transformPropsResult.remainingProps,
+		propertiesToChange,
 		controls
 	);
 	warnings.push( ...propWarnings );
@@ -142,7 +134,6 @@ export const configureV3Element = ( opts: {
 	const mergedSettings = {
 		...normalizedPropSettings,
 		...commonStyleSettings,
-		...transformPropsResult.settings,
 		...transformStyleResult.settings,
 	};
 

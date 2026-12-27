@@ -23,12 +23,6 @@ export type V3ControlsMap = Record< string, V3ControlDefinition >;
 
 export type V3StyleMap = Record< string, string | null >;
 
-export type V3TransformPropsResult = {
-	settings: Record< string, unknown >;
-	remainingProps: Record< string, unknown >;
-	warnings?: string[];
-};
-
 export type V3TransformStyleResult = {
 	settings: Record< string, unknown >;
 	remainingStyle: V3StyleMap;
@@ -37,7 +31,6 @@ export type V3TransformStyleResult = {
 
 export type V3WidgetTransformer = {
 	widgetType: string;
-	transformProps?: ( props: Record< string, unknown >, controls: V3ControlsMap ) => V3TransformPropsResult;
 	transformStyle?: ( style: V3StyleMap, controls: V3ControlsMap ) => V3TransformStyleResult;
 };
 

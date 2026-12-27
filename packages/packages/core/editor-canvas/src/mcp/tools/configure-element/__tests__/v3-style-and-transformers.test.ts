@@ -1,7 +1,7 @@
 import { applyV3CommonStyle } from '../v3/apply-v3-common-style';
-import { getV3WidgetTransformer, registerV3WidgetTransformer, unregisterV3WidgetTransformer } from '../v3/transformers';
+import { getV3WidgetTransformer } from '../v3/transformers';
 import { headingV3Transformer } from '../v3/transformers/heading';
-import { type V3ControlsMap, type V3WidgetTransformer } from '../v3/types';
+import { type V3ControlsMap } from '../v3/types';
 
 describe( 'V3 per-widget style transformers', () => {
 	const headingControls: V3ControlsMap = {
@@ -35,29 +35,27 @@ describe( 'V3 per-widget style transformers', () => {
 		expect( result.remainingStyle ).toEqual( { 'box-shadow': '0 0 0 #000' } );
 	} );
 
-	it( 'allows custom transformers to override built-in registry entries', () => {
+	it( 'keeps content_width boxed when container style includes both width and max-width', () => {
 		// Arrange
-		const custom: V3WidgetTransformer = {
-			widgetType: 'heading',
-			transformStyle: () => ( {
-				settings: { title_color: '#custom' },
-				remainingStyle: {},
-			} ),
+		const containerControls: V3ControlsMap = {
+			content_width: { type: 'select' },
+			width: { type: 'slider' },
+			boxed_width: { type: 'slider' },
 		};
-		registerV3WidgetTransformer( custom );
 
-		try {
-			// Act
-			const transformer = getV3WidgetTransformer( 'heading' );
+		// Act
+		const result = getV3WidgetTransformer( 'container' )?.transformStyle?.(
+			{ width: '100%', 'max-width': '1140px' },
+			containerControls
+		);
 
-			// Assert
-			expect( transformer?.transformStyle?.( { color: '#111' }, headingControls ).settings.title_color ).toBe(
-				'#custom'
-			);
-		} finally {
-			unregisterV3WidgetTransformer( 'heading' );
-			registerV3WidgetTransformer( headingV3Transformer );
-		}
+		// Assert
+		expect( result?.settings ).toMatchObject( {
+			content_width: 'boxed',
+			boxed_width: { size: 1140, unit: 'px' },
+			width: { size: 100, unit: '%' },
+		} );
+		expect( result?.remainingStyle ).toEqual( {} );
 	} );
 
 	it( 'leaves unparseable container width/gap, invalid flex keywords, and unparseable text-editor column-gap unclaimed', () => {

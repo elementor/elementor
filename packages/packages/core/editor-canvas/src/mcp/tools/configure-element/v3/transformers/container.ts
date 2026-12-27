@@ -67,10 +67,16 @@ const transformContainerStyle = ( style: V3StyleMap, controls: V3ControlsMap ) =
 		settings.overflow = null === style.overflow ? '' : style.overflow;
 	}
 
+	mapSlider( style, 'max-width', 'boxed_width', controls, settings, claimedKeys );
+	const hasBoxedWidth = 'boxed_width' in settings && '' !== settings.boxed_width;
+	if ( hasBoxedWidth && 'content_width' in controls ) {
+		settings.content_width = 'boxed';
+	}
+
 	if ( 'width' in style && 'width' in controls ) {
 		if ( null === style.width ) {
 			claimedKeys.push( 'width' );
-			if ( 'content_width' in controls ) {
+			if ( ! hasBoxedWidth && 'content_width' in controls ) {
 				settings.content_width = '';
 			}
 			settings.width = '';
@@ -78,15 +84,13 @@ const transformContainerStyle = ( style: V3StyleMap, controls: V3ControlsMap ) =
 			const parsed = parseCssSize( style.width );
 			if ( parsed ) {
 				claimedKeys.push( 'width' );
-				if ( 'content_width' in controls ) {
+				if ( ! hasBoxedWidth && 'content_width' in controls ) {
 					settings.content_width = 'full';
 				}
 				settings.width = { size: parsed.size, unit: parsed.unit };
 			}
 		}
 	}
-
-	mapSlider( style, 'max-width', 'boxed_width', controls, settings, claimedKeys );
 
 	return {
 		settings,
