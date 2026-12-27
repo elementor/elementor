@@ -1,15 +1,16 @@
+import { initBreakpointsResource } from '@elementor/editor-interactions';
+
 import { initCanvasMcp } from '../canvas-mcp';
-import { initBreakpointsResource } from '../resources/breakpoints-resource';
 import { initDeleteElementTool } from '../tools/delete-element/tool';
 import { initFindIconsTool } from '../tools/find-icons/tool';
 
+jest.mock( '@elementor/editor-interactions', () => ( { initBreakpointsResource: jest.fn() } ) );
 jest.mock( '@elementor/editor-props', () => ( {
 	Schema: { setDynamicTagNamesResolver: jest.fn() },
 } ) );
 
 jest.mock( '../resources/available-widgets-resource', () => ( { initAvailableWidgetsResource: jest.fn() } ) );
 jest.mock( '../resources/best-practices-resource', () => ( { initBestPracticesResource: jest.fn() } ) );
-jest.mock( '../resources/breakpoints-resource', () => ( { initBreakpointsResource: jest.fn() } ) );
 jest.mock( '../resources/document-structure-resource', () => ( { initDocumentStructureResource: jest.fn() } ) );
 jest.mock( '../resources/dynamic-tags-resource', () => ( { initDynamicTagsResource: jest.fn() } ) );
 jest.mock( '../resources/editor-state-resource', () => ( { initEditorStateResource: jest.fn() } ) );
@@ -29,24 +30,22 @@ describe( 'initCanvasMcp', () => {
 		const reg = { addTool: jest.fn() } as never;
 
 		// Act.
-		initCanvasMcp( reg, {} as never );
+		initCanvasMcp( reg );
 
 		// Assert.
 		expect( initFindIconsTool ).toHaveBeenCalledWith( reg );
 		expect( initDeleteElementTool ).toHaveBeenCalledWith( reg );
 	} );
 
-	it( 'should register the breakpoints resource on the canvas and interactions servers', () => {
+	it( 'should register the breakpoints resource on the canvas server', () => {
 		// Arrange.
 		const canvasEntry = { name: 'canvas' } as never;
-		const interactionsEntry = { name: 'interactions' } as never;
 
 		// Act.
-		initCanvasMcp( canvasEntry, interactionsEntry );
+		initCanvasMcp( canvasEntry );
 
 		// Assert.
-		expect( initBreakpointsResource ).toHaveBeenCalledTimes( 2 );
+		expect( initBreakpointsResource ).toHaveBeenCalledTimes( 1 );
 		expect( initBreakpointsResource ).toHaveBeenCalledWith( canvasEntry );
-		expect( initBreakpointsResource ).toHaveBeenCalledWith( interactionsEntry );
 	} );
 } );
