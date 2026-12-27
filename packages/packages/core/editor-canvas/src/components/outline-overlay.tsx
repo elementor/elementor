@@ -29,11 +29,12 @@ const OverlayBox = styled( Box, {
 export const OutlineOverlay = ( {
 	element,
 	isSelected,
+	isHighlighted = false,
 	id,
 	isGlobal = false,
 	widgetType,
 }: Props ): React.ReactElement | false => {
-	const { context, floating, isVisible } = useFloatingOnElement( { element, isSelected } );
+	const { context, floating, isVisible } = useFloatingOnElement( { element, isSelected, isHighlighted } );
 	const { getFloatingProps, getReferenceProps } = useInteractions( [ useHover( context ) ] );
 	const hasOverlapping = useHasOverlapping();
 

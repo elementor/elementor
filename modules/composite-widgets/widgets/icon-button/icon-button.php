@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the page until the user styles it.
  */
 class Icon_Button {
-	const ID = 'elementor/icon-button';
+	const ID = 'elementor/core/icon-button';
 	const KEYWORDS = [ 'button', 'icon', 'cta', 'link', 'click' ];
 	const DESKTOP = 'desktop';
 	const INHERIT = 'inherit';
@@ -54,6 +54,7 @@ class Icon_Button {
 			->detachable( true )
 			->template( self::template() )
 			->general( self::general() )
+			->interactions( self::interactions() )
 			->default_style( 'root', self::root_default_style() )
 			->default_style( 'label', self::style( [ 'color' => Color_Prop_Type::generate( self::INHERIT ) ] ) )
 			->default_style( 'icon_box', self::icon_box_default_style() )
@@ -114,6 +115,26 @@ class Icon_Button {
 							'prop' => 'svg',
 						],
 						'removable' => [ 'part' => 'icon_box' ],
+					],
+				],
+			],
+		];
+	}
+
+	private static function interactions(): array {
+		return [
+			'sections' => [
+				[
+					'section' => __( 'Content', 'elementor' ),
+					'fields' => [
+						[
+							'label' => __( 'Label', 'elementor' ),
+							'target' => [ 'part' => 'label' ],
+						],
+						[
+							'label' => __( 'Icon', 'elementor' ),
+							'target' => [ 'part' => 'icon' ],
+						],
 					],
 				],
 			],
