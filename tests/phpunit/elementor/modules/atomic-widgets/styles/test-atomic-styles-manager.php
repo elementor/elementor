@@ -953,19 +953,13 @@ class Test_Atomic_Styles_Manager extends Elementor_Test_Base {
 			$related_root => 0,
 		];
 
-		add_filter( 'query', function ( $query ) use ( &$writes ) {
-			if ( ! preg_match( '/^\s*(INSERT|UPDATE)\b/i', $query ) ) {
-				return $query;
-			}
+		foreach ( array_keys( $writes ) as $root ) {
+			add_filter( 'pre_update_option_' . Cache_Validity_Item::CACHE_KEY_PREFIX . $root, function ( $value ) use ( &$writes, $root ) {
+				++$writes[ $root ];
 
-			foreach ( array_keys( $writes ) as $root ) {
-				if ( false !== strpos( $query, "'" . Cache_Validity_Item::CACHE_KEY_PREFIX . $root . "'" ) ) {
-					++$writes[ $root ];
-				}
-			}
-
-			return $query;
-		} );
+				return $value;
+			} );
+		}
 
 		add_action( 'elementor/atomic-widgets/styles/register', function ( $manager, $post_ids ) use ( $related_root ) {
 			// Mirrors Atomic_Global_Styles::persist_relation_maps creating its own Cache_Validity instance.
