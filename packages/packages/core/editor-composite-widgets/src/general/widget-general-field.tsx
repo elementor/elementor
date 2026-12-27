@@ -53,7 +53,9 @@ const QUICK_ACCESS_LAYOUTS: Partial< Record< string, ControlLayout > > = {
 
 export function toQuickAccessControl( control: Control, label: string ): Control {
 	const layout = QUICK_ACCESS_LAYOUTS[ control.value.type ];
-	// A promotion belongs to the atom's own settings: here it would repeat on every part field.
+	// Drop the control's promotion (e.g. Ally's "Improve" on Heading and Paragraph text). The widget's General tab
+	// reuses each part atom's control, so the same promotion would repeat on every text field of the widget.
+	// The atom's own settings panel still shows it.
 	const { promotion: _promotion, ...props } = control.value.props ?? {};
 
 	return {

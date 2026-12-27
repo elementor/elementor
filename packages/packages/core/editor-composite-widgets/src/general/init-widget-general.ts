@@ -1,4 +1,4 @@
-import { injectIntoSettingsTab, registerElementPanelDefaultsResolver } from '@elementor/editor-editing-panel';
+import { injectIntoSettingsTab, registerElementPanelDefaults } from '@elementor/editor-editing-panel';
 
 import { isSelectedWidgetRoot } from '../closed-structure/is-selected-widget-root';
 import { WidgetGeneralTab } from './widget-general-tab';
@@ -19,7 +19,5 @@ export function initWidgetGeneral() {
 		component: WidgetGeneralTab,
 	} );
 
-	registerElementPanelDefaultsResolver( ( element ) =>
-		isSelectedWidgetRoot( element ) ? WIDGET_ROOT_PANEL_DEFAULTS : null
-	);
+	registerElementPanelDefaults( isSelectedWidgetRoot, WIDGET_ROOT_PANEL_DEFAULTS );
 }

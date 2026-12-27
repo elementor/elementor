@@ -1,13 +1,13 @@
 import { renderHook } from '@testing-library/react';
 
 import { useElement } from '../../contexts/element-context';
-import { registerElementPanelDefaultsResolver, useDefaultPanelSettings } from '../use-default-panel-settings';
+import { registerElementPanelDefaults, useDefaultPanelSettings } from '../use-default-panel-settings';
 
 jest.mock( '../../contexts/element-context' );
 
-const getDefaultsFor = ( type: string ) => {
+const getDefaultsFor = ( type: string, id = 'mock-id' ) => {
 	jest.mocked( useElement ).mockReturnValue( {
-		element: { type, id: 'mock-id' },
+		element: { type, id },
 	} as ReturnType< typeof useElement > );
 
 	const { result } = renderHook( () => useDefaultPanelSettings() );
@@ -40,48 +40,29 @@ describe( 'useDefaultPanelSettings', () => {
 		expect( defaults.defaultSectionsExpanded.settings ).toEqual( [ 'content', 'settings' ] );
 	} );
 
-	describe( 'defaults resolvers', () => {
-		const resolvedDefaults = {
+	describe( 'defaults by condition', () => {
+		const conditionalDefaults = {
 			defaultSectionsExpanded: { settings: [ 'content' ], style: [] },
 			defaultTab: 'settings',
 		};
 
-		let unregister: () => void;
-
-		afterEach( () => {
-			unregister?.();
-		} );
-
-		it( 'uses the resolved defaults over the element type defaults', () => {
+		it( 'uses the matching condition defaults over the element type defaults', () => {
 			// Arrange.
-			unregister = registerElementPanelDefaultsResolver( ( element ) =>
-				element.id === 'mock-id' ? resolvedDefaults : null
-			);
+			registerElementPanelDefaults( ( element ) => element.id === 'widget-root', conditionalDefaults );
 
 			// Act.
-			const defaults = getDefaultsFor( 'e-flexbox' );
+			const defaults = getDefaultsFor( 'e-flexbox', 'widget-root' );
 
 			// Assert.
-			expect( defaults ).toBe( resolvedDefaults );
+			expect( defaults ).toBe( conditionalDefaults );
 		} );
 
-		it( 'falls back to the element type defaults when no resolver matches', () => {
+		it( 'falls back to the element type defaults when no condition matches', () => {
 			// Arrange.
-			unregister = registerElementPanelDefaultsResolver( () => null );
+			registerElementPanelDefaults( () => false, conditionalDefaults );
 
 			// Act.
-			const defaults = getDefaultsFor( 'e-flexbox' );
-
-			// Assert.
-			expect( defaults.defaultTab ).toBe( 'style' );
-		} );
-
-		it( 'stops using a resolver once it is unregistered', () => {
-			// Arrange.
-			registerElementPanelDefaultsResolver( () => resolvedDefaults )();
-
-			// Act.
-			const defaults = getDefaultsFor( 'e-flexbox' );
+			const defaults = getDefaultsFor( 'e-flexbox', 'plain-flexbox' );
 
 			// Assert.
 			expect( defaults.defaultTab ).toBe( 'style' );

@@ -80,9 +80,8 @@ export { getStylesFieldComponent, type StylesFieldComponent } from './styles-fie
 export { registerEditingPanelReplacement } from './editing-panel-replacement-registry';
 export {
 	registerElementPanelDefaults,
-	registerElementPanelDefaultsResolver,
 	type ElementPanelDefaults,
-	type ElementPanelDefaultsResolver,
+	type ElementPanelDefaultsCondition,
 } from './hooks/use-default-panel-settings';
 
 export { doApplyClasses, doGetAppliedClasses, doUnapplyClass } from './apply-unapply-actions';

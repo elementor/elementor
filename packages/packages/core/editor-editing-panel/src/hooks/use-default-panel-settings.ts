@@ -7,10 +7,10 @@ type Defaults = {
 	defaultTab: string;
 };
 
-// Picks defaults for one element, where its type alone can't tell, e.g. a composite widget whose root is a container.
-type DefaultsResolver = ( element: Element ) => Defaults | null;
+// Matches elements that need their own defaults where the type alone can't tell, e.g. a composite widget whose root is a container.
+type ElementCondition = ( element: Element ) => boolean;
 
-export type { Defaults as ElementPanelDefaults, DefaultsResolver as ElementPanelDefaultsResolver };
+export type { Defaults as ElementPanelDefaults, ElementCondition as ElementPanelDefaultsCondition };
 
 const fallbackEditorSettings: Defaults = {
 	defaultSectionsExpanded: {
@@ -65,31 +65,23 @@ const elementPanelDefaults: Record< string, Defaults > = {
 	},
 };
 
-export function registerElementPanelDefaults( type: string, defaults: Defaults ): void {
-	elementPanelDefaults[ type ] = defaults;
-}
+const conditionalDefaults: Array< { condition: ElementCondition; defaults: Defaults } > = [];
 
-const resolvers = new Set< DefaultsResolver >();
+// Registers defaults by element type, or by a condition on the element. Conditions are checked first.
+export function registerElementPanelDefaults( match: string | ElementCondition, defaults: Defaults ): void {
+	if ( typeof match === 'string' ) {
+		elementPanelDefaults[ match ] = defaults;
 
-export function registerElementPanelDefaultsResolver( resolver: DefaultsResolver ): () => void {
-	resolvers.add( resolver );
-
-	return () => resolvers.delete( resolver );
-}
-
-const resolveDefaults = ( element: Element ): Defaults | null => {
-	for ( const resolver of resolvers ) {
-		const defaults = resolver( element );
-
-		if ( defaults ) {
-			return defaults;
-		}
+		return;
 	}
 
-	return null;
-};
+	conditionalDefaults.push( { condition: match, defaults } );
+}
+
+const getConditionalDefaults = ( element: Element ): Defaults | undefined =>
+	conditionalDefaults.find( ( { condition } ) => condition( element ) )?.defaults;
 
 export const useDefaultPanelSettings = () => {
 	const { element } = useElement();
-	return resolveDefaults( element ) ?? elementPanelDefaults[ element.type ] ?? fallbackEditorSettings;
+	return getConditionalDefaults( element ) ?? elementPanelDefaults[ element.type ] ?? fallbackEditorSettings;
 };
