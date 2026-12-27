@@ -3,9 +3,10 @@ import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import { wpCli } from '../../../../assets/wp-cli';
+import { buildCompositeWidgetClassPrefix, buildCompositeWidgetId } from './composite-widget-id';
 
-const WIDGET_ID = 'elementor/card';
-const CLASS_PREFIX = 'e-w-elementor_card';
+const WIDGET_ID = buildCompositeWidgetId( 'card' );
+const CLASS_PREFIX = buildCompositeWidgetClassPrefix( WIDGET_ID );
 const ROOT_TYPE = 'e-flexbox';
 const LINK = '#card-target';
 const ZOOMED = 'matrix(1.06, 0, 0, 1.06, 0, 0)';

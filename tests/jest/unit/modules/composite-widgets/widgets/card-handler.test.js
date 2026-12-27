@@ -3,9 +3,9 @@ jest.mock( '@elementor/frontend-handlers', () => ( {
 } ), { virtual: true } );
 
 const HANDLER_ID = 'e-card-handler';
-const CARD_SELECTOR = '[data-e-handler="elementor/card"]';
+const CARD_SELECTOR = '[data-e-handler="elementor/core/card"]';
 const ROOT_HOVERED_CLASS = 'e--root-hovered';
-const PART = 'e-w-elementor_card__';
+const PART = 'e-w-elementor_core_card__';
 
 describe( 'card handler', () => {
 	let callback;
@@ -71,7 +71,7 @@ describe( 'card handler', () => {
 
 	it( 'should leave the parts of a card inside a slot alone', () => {
 		// Arrange.
-		const nestedCard = `<div data-e-handler="elementor/card">
+		const nestedCard = `<div data-e-handler="elementor/core/card">
 			<img class="${ PART }image">
 			<h3 class="${ PART }title"><a href="#nested">Nested</a></h3>
 		</div>`;
@@ -185,7 +185,7 @@ describe( 'card handler', () => {
 
 	it.each( [
 		{ name: 'a control', html: '<button class="target"></button>' },
-		{ name: 'another card', html: '<div data-e-handler="elementor/card"><p class="target"></p></div>' },
+		{ name: 'another card', html: '<div data-e-handler="elementor/core/card"><p class="target"></p></div>' },
 	] )( 'should leave clicks on $name inside a slot alone', ( { html } ) => {
 		// Arrange.
 		const card = buildCard( { hasLink: true, extra: html } );
@@ -273,7 +273,7 @@ describe( 'card handler', () => {
 
 	function buildCard( { hasLink = false, extra = '' } = {} ) {
 		document.body.innerHTML = `
-			<div class="${ PART }root" data-e-handler="elementor/card">
+			<div class="${ PART }root" data-e-handler="elementor/core/card">
 				<div class="${ PART }media"><img class="${ PART }image"></div>
 				<div class="${ PART }body">
 					<h3 class="${ PART }title">${ hasLink ? '<a href="#target">Title</a>' : 'Title' }</h3>

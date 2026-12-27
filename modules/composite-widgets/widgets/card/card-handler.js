@@ -1,7 +1,7 @@
 import { registerBySelector } from '@elementor/frontend-handlers';
 
-const CARD_SELECTOR = '[data-e-handler="elementor/card"]';
-const PART_CLASS_PREFIX = 'e-w-elementor_card__';
+const CARD_SELECTOR = '[data-e-handler="elementor/core/card"]';
+const PART_CLASS_PREFIX = 'e-w-elementor_core_card__';
 const ROOT_HOVERED_CLASS = 'e--root-hovered';
 const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, label, summary, iframe, video, audio, [role="button"], [tabindex], [contenteditable]';
 

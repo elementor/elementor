@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * anything else (a price, a rating, a list).
  */
 class Card implements Has_Frontend_Handlers {
-	const ID = 'elementor/card';
+	const ID = 'elementor/core/card';
 	const KEYWORDS = [ 'card', 'box', 'image', 'teaser', 'blog', 'product', 'service', 'feature', 'team', 'link' ];
 	const SCRIPT_HANDLE = 'elementor-card-handler';
 

@@ -11,7 +11,7 @@
 		},
 		"settings": {}
 	},
-	"elementor/card": {
+	"elementor/core/card": {
 		"parts": {
 			"root": { "type": "e-flexbox" },
 			"media": { "type": "e-div-block" },

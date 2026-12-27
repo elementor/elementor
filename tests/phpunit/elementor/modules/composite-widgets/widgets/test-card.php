@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Test_Card extends Elementor_Test_Base {
-	const CLASS_PREFIX = 'e-w-elementor_card';
+	const CLASS_PREFIX = 'e-w-elementor_core_card';
 
 	public function test_registry__registers_the_card_with_its_sections_and_presets() {
 		// Act.
