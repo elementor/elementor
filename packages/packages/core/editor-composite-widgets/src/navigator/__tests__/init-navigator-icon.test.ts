@@ -1,3 +1,5 @@
+import { buildCompositeWidgetId } from 'test-utils';
+
 import { COMPOSITE_WIDGET_ICON, resolveNavigatorIcon } from '../init-navigator-icon';
 
 const FLEXBOX_ICON = 'eicon-flexbox';
@@ -9,7 +11,7 @@ function createModel( attributes: Record< string, unknown > ) {
 describe( 'resolveNavigatorIcon', () => {
 	it( 'should return the composite widget icon for a widget root', () => {
 		// Arrange
-		const model = createModel( { widget: { id: 'elementor/icon-button', version: 1 } } );
+		const model = createModel( { widget: { id: buildCompositeWidgetId( 'icon-button' ), version: 1 } } );
 
 		// Act
 		const icon = resolveNavigatorIcon( FLEXBOX_ICON, model );

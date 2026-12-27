@@ -1,4 +1,4 @@
-import { createMockElement } from 'test-utils';
+import { buildCompositeWidgetId, createMockElement } from 'test-utils';
 import { type V1Element, type V1ElementModelProps, type V1ElementSettingsProps } from '@elementor/editor-elements';
 import { __deleteStore as deleteStore } from '@elementor/store';
 
@@ -9,7 +9,7 @@ import {
 	type CompositeWidgetTemplateNode,
 } from '../../types';
 
-export const REPEATER_WIDGET_ID = 'elementor/features-list';
+export const REPEATER_WIDGET_ID = buildCompositeWidgetId( 'features-list' );
 
 const FEATURE_PROTOTYPE: CompositeWidgetTemplateNode = {
 	elType: 'e-flexbox',

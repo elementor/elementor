@@ -16,6 +16,7 @@ use Elementor\Modules\Mcp\Abilities\Build_Composition_Ability;
 use Elementor\Modules\Mcp\Abilities\Utils\Composition_Compiler;
 use Elementor\Modules\Mcp\Utils\Pro_Features_Discovery;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -24,9 +25,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
 
 class Test_Widget_Instance_Expander extends Elementor_Test_Base {
-	const ANIMATED_WIDGET_ID = 'test/animated-card';
+	const ANIMATED_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'animated-card';
 	const STORED_INTERACTION_ID = '12-abc-1';
 
 	private Widgets_Definitions_Registry $registry;
@@ -116,7 +118,7 @@ class Test_Widget_Instance_Expander extends Elementor_Test_Base {
 	public function invalid_instances_provider(): array {
 		return [
 			'missing widget id' => [ [], 'widget_id' ],
-			'unknown widget' => [ [ 'widget_id' => 'test/missing' ], 'Unknown widget' ],
+			'unknown widget' => [ [ 'widget_id' => Composite_Widget_Id::build( 'missing', 'widgets', 'test' ) ], 'Unknown widget' ],
 			'archived site widget' => [ [ 'widget_id' => Composite_Widgets_Registry_Factory::ARCHIVED_SITE_WIDGET_ID ], 'archived' ],
 		];
 	}
