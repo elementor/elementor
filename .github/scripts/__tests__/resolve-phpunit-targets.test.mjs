@@ -162,6 +162,38 @@ describe( 'resolvePhpunitTargets', () => {
 		assert.deepEqual( result, { fullRun: false, paths: [] } );
 	} );
 
+	test( 'returns full run for unmapped PHP files outside source areas', () => {
+		// Arrange
+		const changedFiles = [ 'license/third-party/foo.php' ];
+		const existsSync = createExistsSync( changedFiles );
+
+		// Act
+		const result = resolvePhpunitTargets( changedFiles, {
+			existsSync,
+			repoRoot: REPO_ROOT,
+		} );
+
+		// Assert
+		assert.deepEqual( result, { fullRun: true, paths: [] } );
+	} );
+
+	test( 'resolves elementor phpunit helper files to the nearest test directory', () => {
+		// Arrange
+		const helperFile = 'tests/phpunit/elementor/modules/foo/support-helper.php';
+		const parentDir = 'tests/phpunit/elementor/modules/foo';
+		const changedFiles = [ helperFile ];
+		const existsSync = createExistsSync( [ parentDir ] );
+
+		// Act
+		const result = resolvePhpunitTargets( changedFiles, {
+			existsSync,
+			repoRoot: REPO_ROOT,
+		} );
+
+		// Assert
+		assert.deepEqual( result, { fullRun: false, paths: [ parentDir ] } );
+	} );
+
 	test( 'maps core source files under tests/phpunit/elementor/core', () => {
 		// Arrange
 		const sourceFile = 'core/files/uploads.php';

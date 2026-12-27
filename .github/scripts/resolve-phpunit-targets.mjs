@@ -69,6 +69,28 @@ function resolveExistingTestTarget( testFile ) {
 	return [ normalizePath( testFile ) ];
 }
 
+function isUnderElementorPhpunit( filePath ) {
+	return normalizePath( filePath ).startsWith( `${ PHPUNIT_ELEMENTOR_ROOT }/` );
+}
+
+function resolveElementorPhpunitSupportFile( filePath, existsSync ) {
+	if (
+		! filePath.endsWith( '.php' ) ||
+		isTestFile( filePath ) ||
+		! isUnderElementorPhpunit( filePath )
+	) {
+		return undefined;
+	}
+
+	const directory = path.posix.dirname( normalizePath( filePath ) );
+	const nearest = walkToNearestExistingDirectory( directory, existsSync );
+	if ( nearest === null ) {
+		return { fullRun: true, paths: [] };
+	}
+
+	return { fullRun: false, paths: [ nearest ] };
+}
+
 function resolveSourceFileTarget( sourceFile, repoRoot, existsSync ) {
 	const normalized = normalizePath( sourceFile );
 	const area = SOURCE_AREAS.find( ( candidate ) =>
@@ -156,6 +178,17 @@ export function resolvePhpunitTargets(
 			continue;
 		}
 
+		const supportTarget = resolveElementorPhpunitSupportFile( filePath, ( target ) =>
+			existsSync( path.join( repoRoot, target ) ),
+		);
+		if ( supportTarget !== undefined ) {
+			if ( supportTarget.fullRun ) {
+				return supportTarget;
+			}
+			supportTarget.paths.forEach( ( target ) => resolvedPaths.add( target ) );
+			continue;
+		}
+
 		if ( ! filePath.endsWith( '.php' ) ) {
 			continue;
 		}
@@ -164,7 +197,7 @@ export function resolvePhpunitTargets(
 			existsSync( path.join( repoRoot, target ) ),
 		);
 		if ( sourceTarget === null ) {
-			continue;
+			return { fullRun: true, paths: [] };
 		}
 		if ( sourceTarget.fullRun ) {
 			return sourceTarget;

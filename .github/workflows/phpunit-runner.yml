@@ -86,13 +86,19 @@ jobs:
           composer run test
       - name: Run scoped tests without Coverage
         if: ${{ !matrix.multisite && env.COVERAGE == 'false' && inputs.test_paths != '' }}
+        env:
+          TEST_PATHS: ${{ inputs.test_paths }}
         run: |
-          vendor/bin/phpunit ${{ inputs.test_paths }}
+          read -r -a paths <<< "$TEST_PATHS"
+          vendor/bin/phpunit "${paths[@]}"
       - name: Run Tests - Multisite
         if: ${{ matrix.multisite && inputs.test_paths == '' }}
         run: |
           WP_MULTISITE=1 composer run test
       - name: Run scoped tests - Multisite
         if: ${{ matrix.multisite && inputs.test_paths != '' }}
+        env:
+          TEST_PATHS: ${{ inputs.test_paths }}
         run: |
-          WP_MULTISITE=1 vendor/bin/phpunit ${{ inputs.test_paths }}
+          read -r -a paths <<< "$TEST_PATHS"
+          WP_MULTISITE=1 vendor/bin/phpunit "${paths[@]}"
