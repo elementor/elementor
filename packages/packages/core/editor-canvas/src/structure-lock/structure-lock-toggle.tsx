@@ -31,7 +31,6 @@ export function StructureLockToggle( { elementId, source, canToggle = true, comp
 		<IconButton
 			size="tiny"
 			aria-label={ interactive ? label : __( 'Structure locked', 'elementor' ) }
-			aria-pressed={ ! locked }
 			data-locked={ locked }
 			disabled={ ! interactive }
 			sx={ {
