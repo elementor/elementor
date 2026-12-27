@@ -37,6 +37,9 @@ class Image_Mapper extends Widget_Mapper_Base {
 			return null;
 		}
 
+		// The hover animation's duration is written on the <img>; on the atomic image it is the transition.
+		$router->rewrite( self::IMG, 'transition-duration', fn( $value ) => [ 'transition' => 'all ' . trim( $value ) ] );
+
 		// The legacy image widget is centered unless its alignment is set.
 		if ( ! $router->has( self::ROOT, 'text-align' ) ) {
 			$router->add_default( self::ROOT, 'text-align', 'center' );
