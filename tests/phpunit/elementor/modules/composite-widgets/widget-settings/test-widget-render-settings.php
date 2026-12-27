@@ -10,6 +10,7 @@ use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Scripts;
 use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Plugin;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Detaches_Booted_Module_Render_Hooks;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -17,9 +18,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/../fixtures/detaches-booted-module-render-hooks.php';
 require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
 
 class Test_Widget_Render_Settings extends Elementor_Test_Base {
+	use Detaches_Booted_Module_Render_Hooks;
+
 	const HANDLER_SETTINGS_KEY = 'handler_settings';
 	const LATE_PRIORITY = 20;
 
@@ -29,6 +33,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
+		$this->detach_booted_module_render_hooks();
 		$this->core_widgets = Core_Widgets::make( [ Settings_Widget_Fixture::class, Icon_Button::class ] );
 		$this->render_settings = new Widget_Render_Settings( $this->core_widgets );
 		$this->render_settings->register_hooks();

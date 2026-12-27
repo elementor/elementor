@@ -18,6 +18,7 @@ use Elementor\Modules\CompositeWidgets\Widgets\Icon_Button\Icon_Button;
 use Elementor\Modules\EditorExperience\Module as Editor_Experience_Module;
 use Elementor\Plugin;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Detaches_Booted_Module_Render_Hooks;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Site_Definition_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
 
@@ -27,8 +28,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/fixtures/site-definition-fixture.php';
 require_once __DIR__ . '/fixtures/composite-widget-id.php';
+require_once __DIR__ . '/fixtures/detaches-booted-module-render-hooks.php';
 
 class Test_Module extends Elementor_Test_Base {
+	use Detaches_Booted_Module_Render_Hooks;
+
 	const ICON_BUTTON_ID = Composite_Widget_Id::CORE_PREFIX . 'icon-button';
 	const THIRD_PARTY_ID = Composite_Widget_Id::ACME_PREFIX . 'badge';
 	const LOCKING_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'card';
@@ -458,15 +462,6 @@ class Test_Module extends Elementor_Test_Base {
 		if ( null !== $answer ) {
 			add_filter( $filter, fn ( bool $default, array $definition ) => Widget_Definition::SOURCE_SITE === $definition['source'] ? $answer : $default, 10, 2 );
 		}
-	}
-
-	/**
-	 * The module booted with the plugin keeps its compiled definitions in memory, built before this test
-	 * registered its site widget, so its visibility hooks would hide the copy.
-	 */
-	private function detach_booted_module_render_hooks(): void {
-		remove_all_actions( 'elementor/frontend/before_render' );
-		remove_all_actions( 'elementor/frontend/after_render' );
 	}
 
 	private function create_element( array $data ) {

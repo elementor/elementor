@@ -119,7 +119,7 @@ class Module extends BaseModule {
 	 * Core's handlers for each group, then the owning plugins' replacements through the hook. Groups without an
 	 * entry (other vendors) use the registry handler.
 	 *
-	 * @param callable(): array<string, array> $get_definitions Definitions by id, read only when a copy is checked.
+	 * @param callable $get_definitions Returns definitions by id, read only when a copy is checked.
 	 */
 	public static function make_widget_handlers( callable $get_definitions ): Widget_Handlers {
 		$registry_handler = new Registry_Widget_Handler( $get_definitions );
