@@ -1,4 +1,5 @@
 import { APIRequest, APIRequestContext, Page, chromium, APIResponse } from '@playwright/test';
+import { timeouts } from './config/timeouts';
 
 export async function login( apiRequest: APIRequest, user: string, password: string, baseUrl: string ) {
 	// Important: make sure we authenticate in a clean environment by unsetting storage state.
@@ -16,7 +17,7 @@ export async function login( apiRequest: APIRequest, user: string, password: str
 }
 
 export async function fetchNonce( context: APIRequestContext, baseUrl: string ) {
-	const response = await context.get( `${ baseUrl }/wp-admin/post-new.php` );
+	const response = await context.get( `${ baseUrl }/wp-admin/post-new.php`, { timeout: timeouts.navigation } );
 
 	await validateResponse( response, 'Failed to fetch page' );
 
@@ -41,7 +42,7 @@ async function updateDatabase( context: APIRequestContext, baseUrl: string ): Pr
 	await page.getByText( 'Update WordPress Database' ).click();
 	await page.getByText( 'Continue' ).click();
 
-	const retryResponse = await context.get( `${ baseUrl }/wp-admin/post-new.php` );
+	const retryResponse = await context.get( `${ baseUrl }/wp-admin/post-new.php`, { timeout: timeouts.navigation } );
 
 	const pageText = await retryResponse.text();
 	await browser.close();
