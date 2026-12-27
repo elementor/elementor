@@ -59,7 +59,8 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
 
 	await sdk.triggerAngie( {
 		prompt: request.prompt,
-		context: { source: EDITOR_ANGIE_APP_ID, ...request.sdk?.context },
+		// The editor's source always wins, so a caller's context cannot replace it.
+		context: { ...request.sdk?.context, source: EDITOR_ANGIE_APP_ID },
 		options: request.sdk?.options,
 	} );
 };
