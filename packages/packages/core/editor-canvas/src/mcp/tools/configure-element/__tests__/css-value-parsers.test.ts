@@ -53,7 +53,7 @@ describe( 'buildTypographyPatch', () => {
 		);
 
 		// Assert
-		expect( result.claimedKeys ).toEqual( [ 'font-size', 'line-height', 'font-weight' ] );
+		expect( result.claimedKeys ).toEqual( [ 'font-size', 'font-weight', 'line-height' ] );
 		expect( result.settings ).toEqual( {
 			typography_font_size: { size: 24, unit: 'px' },
 			typography_line_height: { size: 1.5, unit: 'em' },
@@ -64,7 +64,10 @@ describe( 'buildTypographyPatch', () => {
 
 	it( 'leaves unparseable slider typography values unclaimed', () => {
 		// Arrange & Act
-		const result = buildTypographyPatch( { 'font-size': 'large', 'line-height': 'clamp(1rem, 2vw, 2rem)' }, controls );
+		const result = buildTypographyPatch(
+			{ 'font-size': 'large', 'line-height': 'clamp(1rem, 2vw, 2rem)' },
+			controls
+		);
 
 		// Assert
 		expect( result.claimedKeys ).toEqual( [] );
