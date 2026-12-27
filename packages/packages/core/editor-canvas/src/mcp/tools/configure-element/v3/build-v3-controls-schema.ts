@@ -1,5 +1,6 @@
 import { getWidgetsCache } from '@elementor/editor-elements';
 
+import { hasV3Controls } from '../../../utils/element-data-util';
 import {
 	RESPONSIVE_SUFFIXES,
 	UI_ONLY_CONTROL_TYPES,
@@ -9,23 +10,19 @@ import {
 	type V3ElementConfigWindow,
 } from './types';
 
-const isNonEmptyControls = ( controls?: V3ControlsMap | null ): controls is V3ControlsMap => {
-	return Boolean( controls && 'object' === typeof controls && Object.keys( controls ).length > 0 );
-};
-
 export const getV3ElementControls = ( elementType: string, container?: V3Container | null ): V3ControlsMap | null => {
-	if ( isNonEmptyControls( container?.controls ) ) {
+	if ( container?.controls && hasV3Controls( container.controls ) ) {
 		return container.controls;
 	}
 
 	const cacheControls = getWidgetsCache()?.[ elementType ]?.controls as V3ControlsMap | undefined;
-	if ( isNonEmptyControls( cacheControls ) ) {
+	if ( cacheControls && hasV3Controls( cacheControls ) ) {
 		return cacheControls;
 	}
 
 	const windowControls = ( window as unknown as V3ElementConfigWindow )?.elementor?.config?.elements?.[ elementType ]
 		?.controls;
-	if ( isNonEmptyControls( windowControls ) ) {
+	if ( windowControls && hasV3Controls( windowControls ) ) {
 		return windowControls;
 	}
 
@@ -95,12 +92,16 @@ export const buildV3ControlsSchema = (
 			continue;
 		}
 		const baseName = getBaseControlName( name );
-		if ( baseName && name !== baseName ) {
+		if ( baseName && name !== baseName && resolved[ baseName ] ) {
 			continue;
 		}
 		const isResponsive =
 			responsiveBases.has( name ) || Boolean( control.responsive ) || Boolean( control.is_responsive );
 		properties[ name ] = buildSchemaProperty( control, isResponsive );
+	}
+
+	if ( 0 === Object.keys( properties ).length ) {
+		return null;
 	}
 
 	return {
