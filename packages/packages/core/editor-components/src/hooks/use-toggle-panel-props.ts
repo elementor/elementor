@@ -3,6 +3,7 @@ import { ComponentsIcon } from '@elementor/icons';
 import { __ } from '@wordpress/i18n';
 
 import { usePanelActions, usePanelStatus } from '../components/components-panel/panel';
+import { trackComponentsPanelToggled } from '../utils/track-sidebar-item';
 
 export function useTogglePanelProps() {
 	const { isOpen, isBlocked } = usePanelStatus();
@@ -13,7 +14,11 @@ export function useTogglePanelProps() {
 		id: 'e-editor-components',
 		title: __( 'Components', 'elementor' ),
 		icon: ComponentsIcon,
-		onClick: () => ( isOpen ? close() : open() ),
+		onClick: () => {
+			trackComponentsPanelToggled( ! isOpen );
+
+			return isOpen ? close() : open();
+		},
 		selected: isOpen,
 		disabled: isBlocked || isLegacy,
 	};

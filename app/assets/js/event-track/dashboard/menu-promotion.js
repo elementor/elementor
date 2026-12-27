@@ -6,6 +6,13 @@ const PROMO_MENU_ITEMS = {
 	'elementor-one-upgrade': 'Upgrade',
 };
 
+const SUBSCRIPTION_ACTION_NAMES = {
+	RENEW: 'Renew',
+	UNLOCK: 'Unlock',
+};
+
+const RENEW_URL_MARKER = 'renew';
+
 class MenuPromotionTracking extends BaseTracking {
 	static init() {
 		this.attachDelegatedTracking();
@@ -57,11 +64,16 @@ class MenuPromotionTracking extends BaseTracking {
 	}
 
 	static handleMenuPromoClick( menuItem, menuItemKey ) {
-		const destination = menuItem.getAttribute( 'href' );
-		const promoName = PROMO_MENU_ITEMS[ menuItemKey ];
+		const subscriptionActionUrl = WpDashboardTracking.getSubscriptionActionUrl();
+		const destination = subscriptionActionUrl || menuItem.getAttribute( 'href' );
+		const promoName = subscriptionActionUrl ? this.getSubscriptionActionName( subscriptionActionUrl ) : PROMO_MENU_ITEMS[ menuItemKey ];
 		const path = menuItemKey.replace( 'elementor_', '' ).replace( /_/g, '/' );
 
-		WpDashboardTracking.trackPromoClicked( promoName, destination, path );
+		WpDashboardTracking.trackPromoClicked( promoName, destination, path, { send_immediately: true } );
+	}
+
+	static getSubscriptionActionName( url ) {
+		return url.includes( RENEW_URL_MARKER ) ? SUBSCRIPTION_ACTION_NAMES.RENEW : SUBSCRIPTION_ACTION_NAMES.UNLOCK;
 	}
 }
 
