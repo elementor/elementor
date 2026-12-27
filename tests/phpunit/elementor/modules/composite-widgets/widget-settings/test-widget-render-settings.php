@@ -6,6 +6,7 @@ use Elementor\Element_Base;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Instance\Rendered_Widget_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Scripts;
@@ -39,7 +40,6 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 
 	public function tearDown(): void {
 		remove_all_filters( Widget_Render_Settings::FILTER );
-		remove_all_filters( Widget_Render_Parts::FILTER );
 		wp_deregister_script( Settings_Widget_Fixture::SCRIPT_HANDLE );
 
 		parent::tearDown();
@@ -108,7 +108,9 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 	 */
 	public function test_render__names_the_parts_of_widgets_with_handlers_only( string $widget_id, array $expected_parts ) {
 		// Arrange.
-		( new Widget_Render_Parts( $this->core_widgets ) )->register_hooks();
+		$rendered_parts = new Rendered_Widget_Parts();
+		$rendered_parts->register_hooks();
+		( new Widget_Render_Parts( $this->core_widgets, $rendered_parts ) )->register_hooks();
 		$root = $this->make_root( $widget_id, [], [
 			[
 				'id' => 'label',
@@ -162,7 +164,7 @@ class Test_Widget_Render_Settings extends Elementor_Test_Base {
 		$this->assertContains( Settings_Widget_Fixture::SCRIPT_HANDLE, $root->get_script_depends() );
 	}
 
-	public function test_get_atomic_settings__ignores_handler_settings_that_are_not_an_array() {
+	public function test_get_atomic_settings__ignores_filtered_settings_that_are_not_an_array() {
 		// Arrange.
 		$root = $this->make_root( Settings_Widget_Fixture::ID );
 		add_filter( Widget_Render_Settings::FILTER, fn () => 'invalid', self::LATE_PRIORITY );
