@@ -5,6 +5,7 @@ namespace Elementor\Modules\CompositeWidgets\Definitions;
 use Elementor\Core\Utils\Api\Parse_Errors;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Template_Rules;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Mcp\Abilities\Appliers\Interactions_Applier;
 
@@ -180,6 +181,17 @@ class Template_Interactions {
 		} );
 
 		return $items;
+	}
+
+	/**
+	 * A page stores code effect code apart from its page data, so a definition read from a page names it by
+	 * hash. Hashes mean nothing on another site, so a portable definition carries the code itself.
+	 */
+	public function inline_code( array $definition ): array {
+		return $this->map_nodes(
+			$definition,
+			fn ( array $node ) => Code_Effect_Code_Refs::inline_in_elements( [ $node ] )[0]
+		);
 	}
 
 	/**

@@ -11,6 +11,7 @@ use Elementor\Modules\CompositeWidgets\Definitions\Template_Interactions;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Modules\Interactions\Presets;
 use Elementor\Modules\Interactions\Schema\Interactions_Schema;
 use Elementor\Modules\Interactions\Validation;
@@ -24,8 +25,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
+require_once __DIR__ . '/../../interactions/utils.php';
 
 class Test_Template_Interactions extends Elementor_Test_Base {
+	use \Interactions_Utils;
+
 	const ICON_BUTTON_PATH = __DIR__ . '/../fixtures/icon-button.json';
 	const LABEL_PATH = 'template.elements.1';
 	const LABEL_INDEX = 1;
@@ -257,6 +261,77 @@ class Test_Template_Interactions extends Elementor_Test_Base {
 		$interactions = is_string( $interactions ) ? json_decode( $interactions, true ) : $interactions;
 
 		return $interactions['items'][0]['value']['interaction_id']['value'] ?? null;
+	}
+
+	public function test_inline_code__replaces_code_refs_in_the_template_children_and_prototypes() {
+		// Arrange.
+		$code = '({ element }) => { element.hidden = false; }';
+		$definition = [
+			'template' => $this->with_code_effect_node( 'root', $code, [ $this->with_code_effect_node( 'child', $code ) ] ),
+			'general' => [
+				[
+					'repeater' => 'items',
+					'container' => 'list',
+					'item' => 'entry',
+					'prototype' => $this->with_code_effect_node( 'prototype', $code ),
+				],
+			],
+		];
+		$stored = [ 'template' => $this->store_code( $definition['template'] ) ];
+		$stored['general'] = [ array_merge( $definition['general'][0], [ 'prototype' => $this->store_code( $definition['general'][0]['prototype'] ) ] ) ];
+		$this->assertSame( 'code-ref', $this->get_option_code( $stored['template'] )['$$type'] );
+
+		// Act.
+		$result = Template_Interactions::make()->inline_code( $stored );
+
+		// Assert.
+		$this->assertSame( $code, $this->get_option_code( $result['template'] )['value'] );
+		$this->assertSame( $code, $this->get_option_code( $result['template']['elements'][0] )['value'] );
+		$this->assertSame( $code, $this->get_option_code( $result['general'][0]['prototype'] )['value'] );
+	}
+
+	public function test_inline_code__keeps_inline_code_and_definitions_without_interactions() {
+		// Arrange.
+		$code = '({ element }) => { element.id; }';
+		$inline = [ 'template' => $this->with_code_effect_node( 'root', $code ) ];
+		$plain = [ 'template' => [ 'id' => 'root', 'elType' => 'e-flexbox', 'elements' => [] ] ];
+
+		// Act.
+		$inline_result = Template_Interactions::make()->inline_code( $inline );
+		$plain_result = Template_Interactions::make()->inline_code( $plain );
+
+		// Assert.
+		$this->assertSame( $inline, $inline_result );
+		$this->assertSame( $plain, $plain_result );
+	}
+
+	private function with_code_effect_node( string $id, string $code, array $children = [] ): array {
+		$option = $this->create_code_effect_option( [ 'code' => [ '$$type' => 'code', 'value' => $code ] ] );
+		$item = $this->create_interaction_item( "{$id}-interaction", [
+			'trigger' => $this->create_trigger( 'load' ),
+			'animation' => [
+				'$$type' => 'animation-preset-props',
+				'value' => [
+					'effect' => [ '$$type' => 'string', 'value' => 'code' ],
+					'code_effect' => $this->create_code_effect( [ $option ], 0 ),
+				],
+			],
+		] );
+
+		return [
+			'id' => $id,
+			'elType' => 'e-flexbox',
+			'interactions' => $this->create_interactions_list_array( [ $item ] ),
+			'elements' => $children,
+		];
+	}
+
+	private function store_code( array $node ): array {
+		return Code_Effect_Code_Refs::store_in_elements( [ $node ] )[0];
+	}
+
+	private function get_option_code( array $node ): array {
+		return $node['interactions']['items'][0]['value']['animation']['value']['code_effect']['value']['options']['value'][0]['value']['code'];
 	}
 
 	private function fade_in(): array {
