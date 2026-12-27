@@ -3,10 +3,11 @@ import { parallelTest as test } from '../../../../parallelTest';
 import WpAdminPage from '../../../../pages/wp-admin-page';
 import EditorPage from '../../../../pages/editor-page';
 import { wpCli } from '../../../../assets/wp-cli';
+import { buildCompositeWidgetId } from './composite-widget-id';
 
 const BUILT_IN_WIDGETS = [
-	{ id: 'elementor/icon-button', title: 'Icon button' },
-	{ id: 'elementor/rotating-headline', title: 'Rotating headline' },
+	{ id: buildCompositeWidgetId( 'icon-button' ), title: 'Icon button' },
+	{ id: buildCompositeWidgetId( 'rotating-headline' ), title: 'Rotating headline' },
 ];
 
 const CONTENT_GROUP_ID = 'basic';

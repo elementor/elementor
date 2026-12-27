@@ -1,5 +1,5 @@
 {
-	"elementor/icon-button": {
+	"elementor/core/icon-button": {
 		"parts": {
 			"root": { "type": "e-flexbox" },
 			"label": { "type": "e-paragraph" },

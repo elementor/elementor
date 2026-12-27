@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { renderWithStore } from 'test-utils';
+import { buildCompositeWidgetId, renderWithStore } from 'test-utils';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { CompositeWidgetsList } from '../composite-widgets-list';
@@ -9,8 +9,8 @@ describe( 'CompositeWidgetsList', () => {
 	it( 'should render the stored site widgets', () => {
 		// Arrange.
 		const store = setupStore( [
-			createDefinition( 'site/card', { title: 'Card' } ),
-			createDefinition( 'site/hero', { title: 'Hero' } ),
+			createDefinition( buildCompositeWidgetId( 'card', 'site' ), { title: 'Card' } ),
+			createDefinition( buildCompositeWidgetId( 'hero', 'site' ), { title: 'Hero' } ),
 		] );
 
 		// Act.
@@ -24,9 +24,9 @@ describe( 'CompositeWidgetsList', () => {
 	it( 'should hide archived and built-in widgets', () => {
 		// Arrange.
 		const store = setupStore( [
-			createDefinition( 'site/card', { title: 'Card' } ),
-			createDefinition( 'site/old', { title: 'Old', archived: true } ),
-			createDefinition( 'elementor/icon-button', { title: 'Icon button', source: 'code' } ),
+			createDefinition( buildCompositeWidgetId( 'card', 'site' ), { title: 'Card' } ),
+			createDefinition( buildCompositeWidgetId( 'old', 'site' ), { title: 'Old', archived: true } ),
+			createDefinition( buildCompositeWidgetId( 'icon-button' ), { title: 'Icon button', source: 'code' } ),
 		] );
 
 		// Act.
@@ -41,8 +41,8 @@ describe( 'CompositeWidgetsList', () => {
 	it( 'should hide in-progress site widgets until they are published', () => {
 		// Arrange.
 		const store = setupStore( [
-			createDefinition( 'site/draft', { title: 'Draft', stage: 'in_progress' } ),
-			createDefinition( 'site/live', { title: 'Live', stage: 'published' } ),
+			createDefinition( buildCompositeWidgetId( 'draft', 'site' ), { title: 'Draft', stage: 'in_progress' } ),
+			createDefinition( buildCompositeWidgetId( 'live', 'site' ), { title: 'Live', stage: 'published' } ),
 		] );
 
 		// Act.
@@ -55,7 +55,9 @@ describe( 'CompositeWidgetsList', () => {
 
 	it( 'should keep non-insertable site widgets listed, so an expired license shows them disabled', () => {
 		// Arrange.
-		const store = setupStore( [ createDefinition( 'site/locked', { title: 'Locked', insertable: false } ) ] );
+		const store = setupStore( [
+			createDefinition( buildCompositeWidgetId( 'locked', 'site' ), { title: 'Locked', insertable: false } ),
+		] );
 
 		// Act.
 		renderWithStore( <CompositeWidgetsList />, store );
@@ -66,7 +68,7 @@ describe( 'CompositeWidgetsList', () => {
 
 	it( 'should render items through the given renderer', () => {
 		// Arrange.
-		const store = setupStore( [ createDefinition( 'site/card', { title: 'Card' } ) ] );
+		const store = setupStore( [ createDefinition( buildCompositeWidgetId( 'card', 'site' ), { title: 'Card' } ) ] );
 
 		// Act.
 		renderWithStore(
@@ -81,8 +83,8 @@ describe( 'CompositeWidgetsList', () => {
 	it( 'should filter widgets by title, case-insensitively', () => {
 		// Arrange.
 		const store = setupStore( [
-			createDefinition( 'site/card', { title: 'Card' } ),
-			createDefinition( 'site/hero', { title: 'Hero' } ),
+			createDefinition( buildCompositeWidgetId( 'card', 'site' ), { title: 'Card' } ),
+			createDefinition( buildCompositeWidgetId( 'hero', 'site' ), { title: 'Hero' } ),
 		] );
 
 		// Act.
@@ -96,7 +98,7 @@ describe( 'CompositeWidgetsList', () => {
 	it( 'should show the query and a clear action when nothing matches', () => {
 		// Arrange.
 		const onClearSearch = jest.fn();
-		const store = setupStore( [ createDefinition( 'site/card', { title: 'Card' } ) ] );
+		const store = setupStore( [ createDefinition( buildCompositeWidgetId( 'card', 'site' ), { title: 'Card' } ) ] );
 		renderWithStore( <CompositeWidgetsList searchQuery="zzz" onClearSearch={ onClearSearch } />, store );
 
 		// Act.
@@ -109,7 +111,7 @@ describe( 'CompositeWidgetsList', () => {
 
 	it( 'should render nothing when there are no site widgets', () => {
 		// Arrange.
-		const store = setupStore( [ createDefinition( 'elementor/icon-button', { source: 'code' } ) ] );
+		const store = setupStore( [ createDefinition( buildCompositeWidgetId( 'icon-button' ), { source: 'code' } ) ] );
 
 		// Act.
 		const { container } = renderWithStore( <CompositeWidgetsList />, store );

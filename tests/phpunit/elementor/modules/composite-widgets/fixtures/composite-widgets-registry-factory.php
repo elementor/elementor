@@ -12,11 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/composite-widget-id.php';
+
 class Composite_Widgets_Registry_Factory {
-	const CODE_WIDGET_ID = 'test/card';
-	const REPEATER_WIDGET_ID = 'test/list';
-	const SITE_WIDGET_ID = 'site/promo';
-	const ARCHIVED_SITE_WIDGET_ID = 'site/old-promo';
+	const CODE_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'card';
+	const REPEATER_WIDGET_ID = Composite_Widget_Id::TEST_PREFIX . 'list';
+	const SITE_WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'promo';
+	const ARCHIVED_SITE_WIDGET_ID = Composite_Widget_Id::SITE_PREFIX . 'old-promo';
 	const WIDGET_VERSION = 1;
 	const ROOT_PADDING_PX = 12;
 	const PRESET_ID = 'tone';

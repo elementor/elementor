@@ -18,10 +18,13 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Plugin;
 use ElementorEditorTesting\Elementor_Test_Base;
 use Elementor\Modules\Components\PropTypes\Overridable_Prop_Type;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
+
+require_once __DIR__ . '/../composite-widgets/fixtures/composite-widget-id.php';
 
 class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 
@@ -692,7 +695,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$widget = $this->make_mock_widget( [
 			'element_data' => [
 				'widget' => [
-					'id' => 'elementor/icon-button',
+					'id' => Composite_Widget_Id::build( 'icon-button' ),
 					'version' => 2,
 					'values' => [ 'icon' => false ],
 				],
@@ -706,7 +709,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 
 		// Assert.
 		$expected_widget = [
-			'id' => 'elementor/icon-button',
+			'id' => Composite_Widget_Id::build( 'icon-button' ),
 			'version' => 2,
 			'values' => [ 'icon' => false ],
 		];
@@ -722,7 +725,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$widget = $this->make_mock_widget( [
 			'element_data' => [
 				'widget' => [
-					'id' => 'elementor/icon-button',
+					'id' => Composite_Widget_Id::build( 'icon-button' ),
 					'version' => 1,
 					'values' => [],
 				],
@@ -734,7 +737,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [
-			'id' => 'elementor/icon-button',
+			'id' => Composite_Widget_Id::build( 'icon-button' ),
 			'version' => 1,
 		], $data_for_save['widget'] );
 	}
@@ -770,9 +773,9 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 	public function invalid_widget_marker_provider(): array {
 		return [
 			'not namespaced id' => [ [ 'id' => 'icon-button', 'version' => 1 ] ],
-			'uppercase id' => [ [ 'id' => 'Elementor/Icon-Button', 'version' => 1 ] ],
+			'uppercase id' => [ [ 'id' => 'Elementor/Core/Icon-Button', 'version' => 1 ] ],
 			'missing id' => [ [ 'version' => 1 ] ],
-			'not an array' => [ 'elementor/icon-button' ],
+			'not an array' => [ Composite_Widget_Id::build( 'icon-button' ) ],
 		];
 	}
 
@@ -790,7 +793,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$raw_data = $widget->get_raw_data();
 
 		// Assert.
-		$expected_widget = [ 'id' => 'elementor/icon-button', 'version' => 1 ];
+		$expected_widget = [ 'id' => Composite_Widget_Id::build( 'icon-button' ), 'version' => 1 ];
 
 		$this->assertSame( $expected_widget, $data_for_save['widget'] );
 		$this->assertSame( $expected_widget, $raw_data['widget'] );
@@ -798,10 +801,10 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 
 	public function invalid_widget_marker_version_provider(): array {
 		return [
-			'missing version' => [ [ 'id' => 'elementor/icon-button' ] ],
-			'version zero' => [ [ 'id' => 'elementor/icon-button', 'version' => 0 ] ],
-			'negative version' => [ [ 'id' => 'elementor/icon-button', 'version' => -2 ] ],
-			'string version' => [ [ 'id' => 'elementor/icon-button', 'version' => '1' ] ],
+			'missing version' => [ [ 'id' => Composite_Widget_Id::build( 'icon-button' ) ] ],
+			'version zero' => [ [ 'id' => Composite_Widget_Id::build( 'icon-button' ), 'version' => 0 ] ],
+			'negative version' => [ [ 'id' => Composite_Widget_Id::build( 'icon-button' ), 'version' => -2 ] ],
+			'string version' => [ [ 'id' => Composite_Widget_Id::build( 'icon-button' ), 'version' => '1' ] ],
 		];
 	}
 
@@ -819,7 +822,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$widget = $this->make_mock_widget( [
 			'element_data' => [
 				'widget' => [
-					'id' => 'elementor/count-up',
+					'id' => Composite_Widget_Id::build( 'count-up' ),
 					'version' => 3,
 					'config' => $config,
 					'future_key' => false,
@@ -833,7 +836,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 
 		// Assert.
 		$expected_widget = [
-			'id' => 'elementor/count-up',
+			'id' => Composite_Widget_Id::build( 'count-up' ),
 			'version' => 3,
 			'config' => $config,
 			'future_key' => false,
@@ -848,7 +851,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$widget = $this->make_mock_widget( [
 			'element_data' => [
 				'widget' => [
-					'id' => 'elementor/count-up',
+					'id' => Composite_Widget_Id::build( 'count-up' ),
 					'version' => 1,
 					'Bad Key!' => 'dropped',
 					'object' => new \stdClass(),
@@ -869,7 +872,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [
-			'id' => 'elementor/count-up',
+			'id' => Composite_Widget_Id::build( 'count-up' ),
 			'version' => 1,
 			'config' => [ 'label' => 'Total' ],
 		], $data_for_save['widget'] );
@@ -882,7 +885,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$widget = $this->make_mock_widget( [
 			'element_data' => [
 				'widget' => [
-					'id' => 'elementor/count-up',
+					'id' => Composite_Widget_Id::build( 'count-up' ),
 					'version' => 1,
 					'config' => [
 						'kept_branch' => 'yes',
@@ -898,7 +901,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [
-			'id' => 'elementor/count-up',
+			'id' => Composite_Widget_Id::build( 'count-up' ),
 			'version' => 1,
 			'at_limit' => $at_limit,
 		], $data_for_save['widget'] );
@@ -909,7 +912,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$too_deep = $this->make_nested_array( Widget_Markers::MAX_STRUCTURE_DEPTH + 1 );
 
 		$marker = [
-			'id' => 'elementor/count-up',
+			'id' => Composite_Widget_Id::build( 'count-up' ),
 			'version' => 1,
 			'values' => $too_deep,
 			'too_deep' => $too_deep,
@@ -930,7 +933,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$widget = $this->make_mock_widget( [
 			'element_data' => [
 				'widget' => [
-					'id' => 'elementor/count-up',
+					'id' => Composite_Widget_Id::build( 'count-up' ),
 					'version' => 1,
 					'config' => [ 'blob' => str_repeat( 'a', Widget_Markers::MAX_STRUCTURE_BYTES ) ],
 					'small' => [ 'kept' => 'yes' ],
@@ -943,7 +946,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 
 		// Assert.
 		$this->assertSame( [
-			'id' => 'elementor/count-up',
+			'id' => Composite_Widget_Id::build( 'count-up' ),
 			'version' => 1,
 			'small' => [ 'kept' => 'yes' ],
 		], $data_for_save['widget'] );
@@ -1051,7 +1054,7 @@ class Test_Atomic_Widget_Base extends Elementor_Test_Base {
 		$widget = $this->make_mock_widget( [
 			'element_data' => [
 				'widget' => [
-					'id' => 'elementor/pricing-card',
+					'id' => Composite_Widget_Id::build( 'pricing-card' ),
 					'version' => 1,
 					'values' => [
 						'badge' => true,
