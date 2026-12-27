@@ -101,7 +101,7 @@ function resolveSourceFileTarget( sourceFile, repoRoot, existsSync ) {
 	}
 
 	const relativeWithinArea = normalized.slice( area.length + 1 );
-	const basename = path.posix.basename( relativeWithinArea, '.php' );
+	const basename = path.posix.basename( relativeWithinArea ).replace( /\.(php|twig)$/, '' );
 	if ( ! basename ) {
 		return { fullRun: true, paths: [] };
 	}
@@ -189,7 +189,7 @@ export function resolvePhpunitTargets(
 			continue;
 		}
 
-		if ( ! filePath.endsWith( '.php' ) ) {
+		if ( ! /\.(php|twig)$/.test( filePath ) ) {
 			continue;
 		}
 

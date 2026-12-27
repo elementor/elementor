@@ -90,7 +90,9 @@ jobs:
           TEST_PATHS: ${{ inputs.test_paths }}
         run: |
           read -r -a paths <<< "$TEST_PATHS"
-          vendor/bin/phpunit "${paths[@]}"
+          for p in "${paths[@]}"; do
+            vendor/bin/phpunit "$p"
+          done
       - name: Run Tests - Multisite
         if: ${{ matrix.multisite && inputs.test_paths == '' }}
         run: |
@@ -101,4 +103,6 @@ jobs:
           TEST_PATHS: ${{ inputs.test_paths }}
         run: |
           read -r -a paths <<< "$TEST_PATHS"
-          WP_MULTISITE=1 vendor/bin/phpunit "${paths[@]}"
+          for p in "${paths[@]}"; do
+            WP_MULTISITE=1 vendor/bin/phpunit "$p"
+          done
