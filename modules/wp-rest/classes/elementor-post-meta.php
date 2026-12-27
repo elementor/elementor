@@ -20,8 +20,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Elementor_Post_Meta {
 	const REJECTED_STATUS = 400;
+	const STRIPPED_CODE_EFFECTS_HEADER = 'X-Elementor-Code-Effects-Stripped';
 
 	private static ?int $current_rest_post_id = null;
+
+	private \SplObjectStorage $stripped_code_effects_by_request;
+
+	public function __construct() {
+		$this->stripped_code_effects_by_request = new \SplObjectStorage();
+	}
 
 	public function register(): void {
 		$post_types = get_post_types_by_support( 'elementor' );
@@ -35,6 +42,7 @@ class Elementor_Post_Meta {
 			$this->register_page_settings_meta( $post_type );
 
 			add_filter( "rest_pre_insert_{$post_type}", [ $this, 'reject_excess_interactions' ], 10, 2 );
+			add_filter( "rest_prepare_{$post_type}", [ $this, 'attach_stripped_code_effects_header' ], 10, 3 );
 
 			if ( Utils::has_pro() ) {
 				$this->register_conditions_meta( $post_type );
@@ -180,6 +188,17 @@ class Elementor_Post_Meta {
 		return $elements;
 	}
 
+	public function attach_stripped_code_effects_header( $response, $post, $request ) {
+		$stripped_count = $this->stripped_code_effects_by_request[ $request ] ?? 0;
+		unset( $this->stripped_code_effects_by_request[ $request ] );
+
+		if ( $stripped_count > 0 && $response instanceof \WP_HTTP_Response ) {
+			$response->header( self::STRIPPED_CODE_EFFECTS_HEADER, (string) $stripped_count );
+		}
+
+		return $response;
+	}
+
 	public function clear_rest_post_id( $result ) {
 		self::$current_rest_post_id = null;
 
@@ -207,6 +226,7 @@ class Elementor_Post_Meta {
 			$validation = new Interactions_Validation( $trusted );
 			$validation->sanitize( [ 'elements' => $elements ] );
 			$validation->validate();
+			$this->stripped_code_effects_by_request[ $request ] = $validation->get_stripped_count();
 		} catch ( \Exception $e ) {
 			return new \WP_Error(
 				'elementor_interactions_limit_exceeded',
