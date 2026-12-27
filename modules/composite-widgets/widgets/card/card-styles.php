@@ -34,8 +34,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The card's default styles, presets and quick edits.
  *
- * The hover looks are variants of the `e--root-hovered` state: the card's handler sets it on the part the chosen
- * effect moves (the image, or the card itself) while the card is hovered.
+ * The Hover preset decides what moves. Lift is a normal hover style of the card. Zoom moves the image while the card is
+ * hovered, which styles can't express, so it uses the `e--root-hovered` state that the card's handler sets on the image.
  */
 class Card_Styles {
 	const DESKTOP = 'desktop';
@@ -65,6 +65,7 @@ class Card_Styles {
 					->preset( self::ratio_preset() )
 					->preset( self::look_preset() )
 					->preset( self::align_preset() )
+					->preset( self::hover_preset() )
 			)
 			->style_section(
 				Style_Section::make( __( 'Quick access', 'elementor' ) )
@@ -172,14 +173,7 @@ class Card_Styles {
 			'display' => self::string( 'flex' ),
 			'flex-direction' => self::string( 'column' ),
 			'gap' => self::px( 0 ),
-			'transition' => self::transition(),
-		] )->add_variant(
-			self::hovered_variant( Transform_Move_Prop_Type::generate( [
-				'x' => self::px( 0 ),
-				'y' => self::px( self::LIFT_PX ),
-				'z' => self::px( 0 ),
-			] ) )
-		);
+		] );
 	}
 
 	private static function image_style(): Style_Definition {
@@ -189,14 +183,7 @@ class Card_Styles {
 			'aspect-ratio' => self::string( '3 / 2' ),
 			'object-fit' => self::string( 'cover' ),
 			'display' => self::string( 'block' ),
-			'transition' => self::transition(),
-		] )->add_variant(
-			self::hovered_variant( Transform_Scale_Prop_Type::generate( [
-				'x' => Number_Prop_Type::generate( self::ZOOM_SCALE ),
-				'y' => Number_Prop_Type::generate( self::ZOOM_SCALE ),
-				'z' => Number_Prop_Type::generate( 1 ),
-			] ) )
-		);
+		] );
 	}
 
 	private static function layout_preset(): Preset {
@@ -290,6 +277,41 @@ class Card_Styles {
 			] );
 	}
 
+	private static function hover_preset(): Preset {
+		return Preset::make( 'hover' )
+			->label( __( 'Hover', 'elementor' ) )
+			->default( 'zoom' )
+			->options( [
+				Preset_Option::make( 'none' )->label( __( 'None', 'elementor' ) ),
+				Preset_Option::make( 'lift' )
+					->label( __( 'Lift', 'elementor' ) )
+					->style( 'root', self::moving_style()->add_variant(
+						self::transform_variant( Style_States::HOVER, Transform_Move_Prop_Type::generate( [
+							'x' => self::px( 0 ),
+							'y' => self::px( self::LIFT_PX ),
+							'z' => self::px( 0 ),
+						] ) )
+					) ),
+				Preset_Option::make( 'zoom' )
+					->label( __( 'Zoom image', 'elementor' ) )
+					->style( 'image', self::moving_style()->add_variant(
+						self::transform_variant( Style_States::ROOT_HOVERED, Transform_Scale_Prop_Type::generate( [
+							'x' => Number_Prop_Type::generate( self::ZOOM_SCALE ),
+							'y' => Number_Prop_Type::generate( self::ZOOM_SCALE ),
+							'z' => Number_Prop_Type::generate( 1 ),
+						] ) )
+					) ),
+				// Follows the pointer, so the handler moves the card. It finds the effect by this option's class on the root.
+				Preset_Option::make( 'tilt' )
+					->label( __( 'Tilt', 'elementor' ) )
+					->style( 'root', self::moving_style() ),
+			] );
+	}
+
+	private static function moving_style(): Style_Definition {
+		return self::style( [ 'transition' => self::transition() ] );
+	}
+
 	private static function borderless( array $props ): Style_Definition {
 		return self::style( array_merge( [ 'border-width' => self::px( 0 ) ], $props ) );
 	}
@@ -318,10 +340,10 @@ class Card_Styles {
 		] );
 	}
 
-	private static function hovered_variant( array $transform_function ): Style_Variant {
+	private static function transform_variant( string $state, array $transform_function ): Style_Variant {
 		return Style_Variant::make()
 			->set_breakpoint( self::DESKTOP )
-			->set_state( Style_States::ROOT_HOVERED )
+			->set_state( $state )
 			->add_prop( 'transform', Transform_Prop_Type::generate( [
 				'transform-functions' => Transform_Functions_Prop_Type::generate( [ $transform_function ] ),
 			] ) );

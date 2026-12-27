@@ -2,15 +2,12 @@
 
 namespace Elementor\Modules\CompositeWidgets\Widgets\Card;
 
-use Elementor\Modules\AtomicWidgets\Controls\Types\Select_Control;
-use Elementor\Modules\AtomicWidgets\Controls\Types\Size_Control;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Builder;
 use Elementor\Modules\AtomicWidgets\Elements\Loader\Frontend_Assets_Loader;
 use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
-use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
@@ -32,24 +29,17 @@ class Card implements Has_Frontend_Handlers {
 	const SCRIPT_HANDLE = 'elementor-card-handler';
 
 	const DEFAULT_LINK = '#';
-	const DEFAULT_SPEED_SECONDS = 0.4;
-
-	const HOVER_NONE = 'none';
-	const HOVER_LIFT = 'lift';
-	const HOVER_ZOOM = 'zoom';
-	const HOVER_TILT = 'tilt';
 
 	public static function definition(): Widget_Definition {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Card', 'elementor' ) )
-			->description( __( 'A card with an image, small label, title, text and button, where the whole card is one link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button; the slot is off until it is turned on in the widget settings. With no setup the image zooms on hover and the card slides in when it scrolls into view. Hover effect and speed are widget settings; the slide is an interaction on the root, which can be changed or removed.', 'elementor' ) )
+			->description( __( 'A card with an image, small label, title, text and button, where the whole card is one link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button; the slot is off until it is turned on in the widget settings. With no setup the image zooms on hover and the card slides in when it scrolls into view. The hover effect is a preset; the slide is an interaction on the root, which can be changed or removed.', 'elementor' ) )
 			->icon( 'eicon-image-box' )
 			->category( 'v4-elements' )
 			->detachable( true )
 			->template( self::template() )
 			->general( self::general() );
 
-		self::add_settings( $definition );
 		Card_Styles::add_to( $definition );
 
 		return $definition;
@@ -165,13 +155,6 @@ class Card implements Has_Frontend_Handlers {
 					self::part_field( __( 'Link', 'elementor' ), 'title', 'link' ),
 				],
 			],
-			[
-				'section' => __( 'Hover', 'elementor' ),
-				'fields' => [
-					self::setting_field( __( 'Hover', 'elementor' ), 'hover' ),
-					self::setting_field( __( 'Speed', 'elementor' ), 'speed' ),
-				],
-			],
 		];
 	}
 
@@ -203,57 +186,5 @@ class Card implements Has_Frontend_Handlers {
 			'target' => [ 'part' => $part ],
 			'removable' => true,
 		];
-	}
-
-	private static function setting_field( string $label, string $setting ): array {
-		return [
-			'label' => $label,
-			'target' => [ 'setting' => $setting ],
-		];
-	}
-
-	private static function add_settings( Widget_Definition $definition ): void {
-		$hover_labels = [
-			self::HOVER_NONE => __( 'None', 'elementor' ),
-			self::HOVER_LIFT => __( 'Lift', 'elementor' ),
-			self::HOVER_ZOOM => __( 'Zoom image', 'elementor' ),
-			self::HOVER_TILT => __( 'Tilt', 'elementor' ),
-		];
-
-		$definition
-			->setting(
-				'hover',
-				String_Prop_Type::make()->enum( array_keys( $hover_labels ) )->default( self::HOVER_ZOOM ),
-				self::select( 'hover', __( 'Hover', 'elementor' ), $hover_labels )
-			)
-			->setting(
-				'speed',
-				Size_Prop_Type::make()
-					->units( Size_Constants::time() )
-					->default_unit( Size_Constants::UNIT_SECOND )
-					->default( [
-						'size' => self::DEFAULT_SPEED_SECONDS,
-						'unit' => Size_Constants::UNIT_SECOND,
-					] ),
-				Size_Control::bind_to( 'speed' )
-					->set_label( __( 'Speed', 'elementor' ) )
-					->set_variant( 'time' )
-					->set_units( Size_Constants::time() )
-					->set_default_unit( Size_Constants::UNIT_SECOND )
-					->set_disable_custom( true )
-			);
-	}
-
-	private static function select( string $setting, string $label, array $labels_by_value ): Select_Control {
-		$options = [];
-
-		foreach ( $labels_by_value as $value => $option_label ) {
-			$options[] = [
-				'value' => $value,
-				'label' => $option_label,
-			];
-		}
-
-		return Select_Control::bind_to( $setting )->set_label( $label )->set_options( $options );
 	}
 }

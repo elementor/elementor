@@ -27,11 +27,9 @@
 			"layout": [ "top", "bottom", "start", "end" ],
 			"ratio": [ "landscape", "wide", "square", "portrait", "original" ],
 			"align": [ "start", "center", "end" ],
-			"look": [ "outlined", "plain", "raised" ]
+			"look": [ "outlined", "plain", "raised" ],
+			"hover": [ "none", "lift", "zoom", "tilt" ]
 		},
-		"settings": {
-			"hover": "string",
-			"speed": "size"
-		}
+		"settings": {}
 	}
 }

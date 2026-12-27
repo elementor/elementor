@@ -3,9 +3,10 @@ jest.mock( '@elementor/frontend-handlers', () => ( {
 } ), { virtual: true } );
 
 const HANDLER_ID = 'e-card-handler';
-const CARD_SELECTOR = '[data-e-handler="elementor/core/card"]';
 const ROOT_HOVERED_CLASS = 'e--root-hovered';
 const PART = 'e-w-elementor_core_card__';
+const CARD_SELECTOR = `.${ PART }root`;
+const TILT_CLASS = `${ PART }root--hover--tilt`;
 
 describe( 'card handler', () => {
 	let callback;
@@ -35,19 +36,16 @@ describe( 'card handler', () => {
 		delete window.elementorFrontend;
 	} );
 
-	it.each( [
-		{ hover: 'zoom', hoveredPart: 'image' },
-		{ hover: 'lift', hoveredPart: 'root' },
-	] )( 'should set the hovered state on the $hoveredPart when the card is hovered with $hover', ( { hover, hoveredPart } ) => {
+	it( 'should set the hovered state on the image while the card is hovered', () => {
 		// Arrange.
 		const card = buildCard();
-		mount( card, { hover } );
+		mount( card );
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
 
 		// Assert.
-		expect( getHoveredParts() ).toEqual( [ hoveredPart ] );
+		expect( getHoveredParts() ).toEqual( [ 'image' ] );
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerleave' ) );
@@ -59,7 +57,7 @@ describe( 'card handler', () => {
 	it( 'should find an image that the editor rendered again', () => {
 		// Arrange.
 		const card = buildCard();
-		mount( card, { hover: 'zoom' } );
+		mount( card );
 		card.querySelector( `.${ PART }media` ).innerHTML = `<img class="${ PART }image">`;
 
 		// Act.
@@ -71,14 +69,14 @@ describe( 'card handler', () => {
 
 	it( 'should leave the parts of a card inside a slot alone', () => {
 		// Arrange.
-		const nestedCard = `<div data-e-handler="elementor/core/card">
+		const nestedCard = `<div class="e-w-elementor_core_card__root">
 			<img class="${ PART }image">
 			<h3 class="${ PART }title"><a href="#nested">Nested</a></h3>
 		</div>`;
 		const card = buildCard( { extra: nestedCard } );
 		card.querySelector( `.${ PART }media` ).remove();
 		const onNestedLinkClick = listenToLink( card );
-		mount( card, { hover: 'zoom' } );
+		mount( card );
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
@@ -92,7 +90,7 @@ describe( 'card handler', () => {
 	it( 'should ignore touch', () => {
 		// Arrange.
 		const card = buildCard();
-		mount( card, { hover: 'zoom' } );
+		mount( card );
 		const touch = Object.assign( new MouseEvent( 'pointerenter' ), { pointerType: 'touch' } );
 
 		// Act.
@@ -107,7 +105,7 @@ describe( 'card handler', () => {
 		isReducedMotion = true;
 		const card = buildCard( { hasLink: true } );
 		const onLinkClick = listenToLink( card );
-		mount( card, { hover: 'zoom' } );
+		mount( card );
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
@@ -116,22 +114,6 @@ describe( 'card handler', () => {
 		// Assert.
 		expect( getHoveredParts() ).toEqual( [] );
 		expect( onLinkClick ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it.each( [
-		{ speed: { size: 0.4, unit: 's' }, duration: '' },
-		{ speed: { size: 1.5, unit: 's' }, duration: '1500ms' },
-		{ speed: { size: 250, unit: 'ms' }, duration: '250ms' },
-		{ speed: undefined, duration: '' },
-	] )( 'should turn the speed $speed into the duration "$duration"', ( { speed, duration } ) => {
-		// Arrange.
-		const card = buildCard();
-
-		// Act.
-		mount( card, { hover: 'zoom', speed } );
-
-		// Assert.
-		expect( card.querySelector( `.${ PART }image` ).style.transitionDuration ).toBe( duration );
 	} );
 
 	it( 'should pass a click on the card to the title link, with its modifier keys', () => {
@@ -185,7 +167,7 @@ describe( 'card handler', () => {
 
 	it.each( [
 		{ name: 'a control', html: '<button class="target"></button>' },
-		{ name: 'another card', html: '<div data-e-handler="elementor/core/card"><p class="target"></p></div>' },
+		{ name: 'another card', html: '<div class="e-w-elementor_core_card__root"><p class="target"></p></div>' },
 	] )( 'should leave clicks on $name inside a slot alone', ( { html } ) => {
 		// Arrange.
 		const card = buildCard( { hasLink: true, extra: html } );
@@ -204,7 +186,7 @@ describe( 'card handler', () => {
 		window.elementorFrontend = { isEditMode: () => true };
 		const card = buildCard( { hasLink: true } );
 		const onLinkClick = listenToLink( card );
-		mount( card, { hover: 'zoom' } );
+		mount( card );
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
@@ -215,41 +197,54 @@ describe( 'card handler', () => {
 		expect( onLinkClick ).not.toHaveBeenCalled();
 	} );
 
-	it.each( [ 'pointerenter', 'pointermove' ] )( 'should lift again on %s after an interaction moved the card', ( eventName ) => {
+	it( 'should lean the card towards the pointer with the tilt option, and lay it flat again', () => {
 		// Arrange.
-		const card = buildCard();
-		mount( card, { hover: 'lift', speed: { size: 1, unit: 's' } } );
-		card.style.cssText = 'transform: none;';
+		const card = buildCard( { rootClass: TILT_CLASS } );
+		mount( card );
 
 		// Act.
-		card.dispatchEvent( new MouseEvent( eventName ) );
+		movePointer( card, { clientX: 100, clientY: 0 } );
+
+		// Assert.
+		expect( card.style.transform ).toContain( 'rotateX(4.00deg) rotateY(4.00deg)' );
+
+		// Act.
+		card.dispatchEvent( new MouseEvent( 'pointerleave' ) );
 
 		// Assert.
 		expect( card.style.transform ).toBe( '' );
-		expect( card.style.transitionDuration ).toBe( '1000ms' );
 	} );
 
-	it( 'should leave the card alone while an interaction moves it', () => {
+	it( 'should not tilt a card without the tilt option', () => {
 		// Arrange.
 		const card = buildCard();
-		mount( card, { hover: 'lift' } );
-		card.style.cssText = '';
-		card.style.transitionProperty = 'none';
-		card.style.transform = 'none';
+		mount( card );
 
 		// Act.
-		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
+		movePointer( card, { clientX: 100, clientY: 0 } );
 
 		// Assert.
-		expect( card.style.transform ).toBe( 'none' );
-		expect( card.style.transitionTimingFunction ).toBeFalsy();
+		expect( card.style.transform ).toBe( '' );
+	} );
+
+	it( 'should not tilt the card while an interaction moves it', () => {
+		// Arrange.
+		const card = buildCard( { rootClass: TILT_CLASS } );
+		mount( card );
+		card.style.transitionProperty = 'none';
+
+		// Act.
+		movePointer( card, { clientX: 100, clientY: 0 } );
+
+		// Assert.
+		expect( card.style.transform ).toBe( '' );
 	} );
 
 	it( 'should leave no trace after the cleanup', () => {
 		// Arrange.
 		const card = buildCard( { hasLink: true } );
 		const image = card.querySelector( `.${ PART }image` );
-		const cleanup = mount( card, { hover: 'zoom', speed: { size: 1, unit: 's' } } );
+		const cleanup = mount( card );
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
 
 		// Act.
@@ -263,17 +258,18 @@ describe( 'card handler', () => {
 		expect( card.style.cssText ).toBe( '' );
 	} );
 
-	function mount( card, settings = {} ) {
-		return callback( {
-			element: card,
-			signal: abortController.signal,
-			settings: { hover: 'none', ...settings },
-		} );
+	function mount( card ) {
+		return callback( { element: card, signal: abortController.signal } );
 	}
 
-	function buildCard( { hasLink = false, extra = '' } = {} ) {
+	function movePointer( card, position ) {
+		card.getBoundingClientRect = () => ( { left: 0, top: 0, width: 100, height: 100 } );
+		card.dispatchEvent( new MouseEvent( 'pointermove', position ) );
+	}
+
+	function buildCard( { hasLink = false, extra = '', rootClass = '' } = {} ) {
 		document.body.innerHTML = `
-			<div class="${ PART }root" data-e-handler="elementor/core/card">
+			<div class="${ PART }root ${ rootClass }">
 				<div class="${ PART }media"><img class="${ PART }image"></div>
 				<div class="${ PART }body">
 					<h3 class="${ PART }title">${ hasLink ? '<a href="#target">Title</a>' : 'Title' }</h3>
@@ -285,7 +281,7 @@ describe( 'card handler', () => {
 
 		const card = document.querySelector( CARD_SELECTOR );
 
-		jest.spyOn( window, 'getComputedStyle' ).mockReturnValue( { cursor: 'auto' } );
+		jest.spyOn( window, 'getComputedStyle' ).mockReturnValue( { cursor: 'auto', transform: 'none' } );
 
 		return card;
 	}

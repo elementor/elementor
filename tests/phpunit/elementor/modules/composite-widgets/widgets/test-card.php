@@ -2,8 +2,6 @@
 
 namespace Elementor\Testing\Modules\CompositeWidgets\Widgets;
 
-use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
-use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\AtomicWidgets\Styles\Styles_Renderer;
 use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
@@ -25,10 +23,10 @@ class Test_Card extends Elementor_Test_Base {
 		$definition = $this->get_registered_definition();
 
 		// Assert.
-		$this->assertSame( [ 'Content', 'Card link', 'Hover' ], array_column( $definition['general'], 'section' ) );
+		$this->assertSame( [ 'Content', 'Card link' ], array_column( $definition['general'], 'section' ) );
 		$this->assertSame( [ 'Presets', 'Quick access' ], array_column( $definition['style']['sections'], 'section' ) );
 		$this->assertSame(
-			[ 'layout', 'ratio', 'look', 'align' ],
+			[ 'layout', 'ratio', 'look', 'align', 'hover' ],
 			array_column( array_merge( ...array_column( $definition['style']['sections'], 'fields' ) ), 'id' )
 		);
 		$this->assertContains(
@@ -78,7 +76,7 @@ class Test_Card extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'custom_css', $style );
 	}
 
-	public function test_render__a_new_copy_renders_its_content_presets_and_handler_settings() {
+	public function test_render__a_new_copy_renders_its_content_and_presets() {
 		// Arrange.
 		$instance = $this->create_instance();
 
@@ -91,17 +89,7 @@ class Test_Card extends Elementor_Test_Base {
 		$this->assertStringContainsString( 'Learn more', $html );
 		$this->assertStringContainsString( 'href="' . Card::DEFAULT_LINK . '"', $html );
 		$this->assertStringNotContainsString( '--layout--', $html );
-		$this->assertStringContainsString( 'data-e-handler="' . Card::ID . '"', html_entity_decode( $html ) );
-		$this->assertEquals(
-			[
-				'hover' => Card::HOVER_ZOOM,
-				'speed' => [
-					'size' => Card::DEFAULT_SPEED_SECONDS,
-					'unit' => 's',
-				],
-			],
-			$this->get_handler_settings( $html )
-		);
+		$this->assertStringContainsString( self::CLASS_PREFIX . '__image--hover--zoom', $html );
 	}
 
 	public function test_create__a_new_copy_slides_in_with_an_interaction() {
@@ -127,16 +115,17 @@ class Test_Card extends Elementor_Test_Base {
 		);
 	}
 
-	public function test_render__a_chosen_hover_effect_reaches_the_handler() {
+	public function test_render__the_tilt_option_marks_the_root_for_the_handler() {
 		// Arrange.
 		$instance = $this->create_instance();
-		$instance['widget'][ Widget_Markers::CONFIG_KEY ] = [ 'hover' => String_Prop_Type::generate( Card::HOVER_TILT ) ];
+		$instance['widget']['values']['presets']['hover'] = 'tilt';
 
 		// Act.
 		$html = $this->render( $instance );
 
 		// Assert.
-		$this->assertSame( Card::HOVER_TILT, $this->get_handler_settings( $html )['hover'] );
+		$this->assertStringContainsString( self::CLASS_PREFIX . '__root--hover--tilt', $html );
+		$this->assertStringNotContainsString( '--hover--zoom', $html );
 	}
 
 	public function test_render__the_alignment_moves_the_text_and_the_button() {
@@ -164,24 +153,27 @@ class Test_Card extends Elementor_Test_Base {
 	}
 
 	/**
-	 * @dataProvider hovered_part_provider
+	 * @dataProvider hover_option_provider
 	 */
-	public function test_styles__move_the_hovered_part( string $part, string $expected_transform ) {
+	public function test_styles__the_hover_option_moves_its_part( string $option_id, string $part, string $expected_css ) {
 		// Arrange.
-		$style = $this->get_registered_definition()['style']['defaults'][ $part ];
+		$fields = $this->get_registered_definition()['style']['sections'][0]['fields'];
+		$hover = array_column( $fields, null, 'id' )['hover'];
+		$styles = array_column( $hover['options'], 'styles', 'id' )[ $option_id ];
 
 		// Act.
-		$css = $this->render_style( $part, $style );
+		$css = $this->render_style( $part, $styles[ $part ] );
 
 		// Assert.
+		$this->assertSame( [ $part ], array_keys( $styles ) );
 		$this->assertStringContainsString( 'transition:all 400ms;', $css );
-		$this->assertStringContainsString( ".{$part}." . Style_States::ROOT_HOVERED . "{transform:{$expected_transform}", $css );
+		$this->assertStringContainsString( $expected_css, $css );
 	}
 
-	public function hovered_part_provider(): array {
+	public function hover_option_provider(): array {
 		return [
-			'lift moves the card' => [ 'root', 'translate3d(0px, -8px, 0px)' ],
-			'zoom scales the image' => [ 'image', 'scale3d(1.06, 1.06, 1)' ],
+			'lift moves the card on a normal hover' => [ 'lift', 'root', '.root:hover,.elementor .root:focus-visible{transform:translate3d(0px, -8px, 0px)' ],
+			'zoom scales the image when the card is hovered' => [ 'zoom', 'image', '.image.' . Style_States::ROOT_HOVERED . '{transform:scale3d(1.06, 1.06, 1)' ],
 		];
 	}
 
@@ -201,12 +193,6 @@ class Test_Card extends Elementor_Test_Base {
 		} );
 
 		return $parts;
-	}
-
-	private function get_handler_settings( string $html ): array {
-		preg_match( '/data-e-settings="([^"]*)"/', $html, $matches );
-
-		return json_decode( html_entity_decode( $matches[1] ?? '' ), true ) ?? [];
 	}
 
 	private function render_style( string $part, array $style ): string {
