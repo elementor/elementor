@@ -53,7 +53,7 @@ Configure an existing element on the page.
 # **CRITICAL - REQUIRED INFORMATION (Must read before using this tool)**
 1. [${ WIDGET_SCHEMA_URI }] — schema for the element type. **V4** widgets (atomic) use PropType schemas; **V3** widgets and layout elements (\`container\`, \`section\`, \`column\`) use a V3 controls schema (\`version: "v3"\`).
 2. [elementor://global-variables] — **Design tokens for styling**: use labels in CSS as \`var(--label)\` or \`var(--label, fallback)\`; only variables listed here are valid.
-3. **Styling** (\`style\` parameter): flat map of CSS property → value strings — **not** PropValues. V4: converted to atomic styles; leftover declarations become custom CSS. V3: mapped to native widget/wrapper controls (with per-widget transformers for common widgets) or \`custom_css\` when Elementor Pro is active.
+3. **Styling** (\`style\` parameter): flat map of CSS property → value strings — **not** PropValues. V4: converted to atomic styles; leftover declarations become custom CSS. V3: mapped to native widget/wrapper controls (with per-widget transformers for common widgets); unmapped declarations may fall back to custom CSS.
 4. **Current state**: \`get-element-configuration-values\` returns V4 \`properties\` as PropValues and \`style\` in stored form; when writing V4, send raw CSS in \`style\`, not copied PropValues.
 
 Before using this tool, read the schema at editor-canvas__elementor://widgets/schema/{widgetType}
@@ -62,7 +62,7 @@ Before using this tool, read the schema at editor-canvas__elementor://widgets/sc
 \`propertiesToChange\` uses PropValues with \`$$type\` wrappers. \`style\` is raw CSS converted server-side to atomic styles.
 
 # V3 elements (no atomic_props_schema)
-Includes legacy widgets and layout elements \`container\`, \`section\`, \`column\`. \`propertiesToChange\` uses plain control values matching the V3 controls schema at [${ WIDGET_SCHEMA_URI }] — **no** \`$$type\` wrapper. \`style\` is raw CSS mapped to native controls (e.g. \`heading\`, \`button\`, \`text-editor\`, \`image\`, \`container\` transformers) and unmapped declarations fall back to \`custom_css\` when Elementor Pro is active (otherwise skipped with a warning).
+Includes legacy widgets and layout elements \`container\`, \`section\`, \`column\`. \`propertiesToChange\` uses plain control values matching the V3 controls schema at [${ WIDGET_SCHEMA_URI }] — **no** \`$$type\` wrapper. \`style\` is raw CSS mapped to native controls (e.g. \`heading\`, \`button\`, \`text-editor\`, \`image\`, \`container\` transformers) and unmapped declarations may fall back to custom CSS (otherwise skipped with a warning).
 
 # When to use this tool
 When a user requires to change anything in an element, such as updating text, colors, sizes, or other configurable properties.

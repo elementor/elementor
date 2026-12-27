@@ -245,6 +245,40 @@ describe( 'configure-element handler V3 elements', () => {
 		expect( doUpdateElementProperty ).not.toHaveBeenCalled();
 	} );
 
+	it( 'applies V3 common styles including percentage opacity', async () => {
+		// Arrange
+		jest.mocked( getWidgetsCache ).mockReturnValue( { heading: {} } as never );
+		jest.mocked( getContainer ).mockReturnValue( {
+			settings: { get: () => 'heading' },
+			controls: {
+				_z_index: { type: 'number' },
+				_opacity: { type: 'slider' },
+			},
+		} as never );
+		const handler = getHandler();
+
+		// Act
+		const result = await handler( {
+			elementId: ELEMENT_ID,
+			elementType: 'heading',
+			propertiesToChange: {},
+			style: { 'z-index': '5', opacity: '50%' },
+		} );
+
+		// Assert
+		expect( result.success ).toBe( true );
+		expect( updateElementSettings ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: ELEMENT_ID,
+				props: {
+					_z_index: 5,
+					_opacity: { size: 0.5, unit: 'px' },
+				},
+				withHistory: true,
+			} )
+		);
+	} );
+
 	it( 'configures layout elements not present in widgetsCache', async () => {
 		// Arrange
 		jest.mocked( getWidgetsCache ).mockReturnValue( {} as never );

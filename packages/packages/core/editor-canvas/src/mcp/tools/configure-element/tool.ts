@@ -16,7 +16,7 @@ import { CONFIGURE_ELEMENT_GUIDE_URI, generatePrompt } from './prompt';
 import { inputSchema as schema, outputSchema } from './schema';
 import { getV3ElementControls } from './v3/build-v3-controls-schema';
 import { configureV3Element } from './v3/configure-v3-element';
-import { type V3Container } from './v3/types';
+import { V3_LAYOUT_ELEMENT_TYPES, type V3Container } from './v3/types';
 
 export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 	const { addTool, resource } = reg;
@@ -60,7 +60,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 			const isElementTypeMatchingId =
 				container.settings?.get?.( 'widgetType' ) === elementType ||
 				container.model?.get?.( 'widgetType' ) === elementType ||
-				container.model?.get?.( 'elType' ) === elementType ||
+				( V3_LAYOUT_ELEMENT_TYPES.has( elementType ) && container.model?.get?.( 'elType' ) === elementType ) ||
 				containerRecord.type === elementType;
 			if ( ! isElementTypeMatchingId ) {
 				throw new Error( `Element with ID ${ elementId } is not of type ${ elementType }` );

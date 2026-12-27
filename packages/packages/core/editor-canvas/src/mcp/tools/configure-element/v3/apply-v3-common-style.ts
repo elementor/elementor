@@ -128,9 +128,10 @@ const applyMiscWrapperStyles = ( ctx: StyleContext ): void => {
 		} else {
 			const opacityValue = readStyleValue( ctx.style, 'opacity' );
 			const parsed = opacityValue ? parseCssSize( opacityValue, '' ) : null;
-			if ( parsed ) {
+			if ( parsed && ( '' === parsed.unit || '%' === parsed.unit ) ) {
+				const normalizedOpacity = '%' === parsed.unit ? parsed.size / 100 : parsed.size;
 				ctx.claimedKeys.add( 'opacity' );
-				ctx.settings[ opacityKey ] = { size: parsed.size, unit: 'px' };
+				ctx.settings[ opacityKey ] = { size: normalizedOpacity, unit: 'px' };
 			}
 		}
 	}
