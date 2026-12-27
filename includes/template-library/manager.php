@@ -719,11 +719,14 @@ class Manager {
 	}
 
 	private function with_removed_code_effects( $import_result, int $removed ) {
-		if ( $removed > 0 && is_array( $import_result ) && is_array( $import_result[0] ?? null ) ) {
-			$import_result[0][ Code_Effect_Removals::RESPONSE_KEY ] = $removed;
+		if ( is_wp_error( $import_result ) ) {
+			return $import_result;
 		}
 
-		return $import_result;
+		return [
+			'templates' => $import_result,
+			Code_Effect_Removals::RESPONSE_KEY => $removed,
+		];
 	}
 
 	public function inline_code_effects( array $args ) {

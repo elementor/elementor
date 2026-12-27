@@ -5,10 +5,9 @@ import { showGlobalStylesDialog } from './global-styles-dialog';
 
 var TemplateLibraryImportView;
 
-const getImportMessage = ( successData ) => {
+const getImportMessage = ( templates, removedCodeEffects ) => {
 	/* Translators: 1: Number of templates */
-	const message = sprintf( __( 'You successfully imported %1$d template(s).', 'elementor' ), successData.length );
-	const removedCodeEffects = successData[ 0 ]?.code_effects_removed;
+	const message = sprintf( __( 'You successfully imported %1$d template(s).', 'elementor' ), templates.length );
 
 	return removedCodeEffects ? `${ message } ${ getCodeEffectsRemovedMessage( removedCodeEffects ) }` : message;
 };
@@ -62,14 +61,13 @@ TemplateLibraryImportView = Marionette.ItemView.extend( {
 				fileData,
 				source: activeSource,
 			},
-			success: ( successData ) => {
+			success: ( { templates: importedTemplates, code_effects_removed: removedCodeEffects } ) => {
 				elementor.templates.clearLastRemovedItems();
-				elementor.templates.getTemplatesCollection().add( successData );
+				elementor.templates.getTemplatesCollection().add( importedTemplates );
 				elementor.templates.setToastConfig( {
 					show: true,
 					options: {
-						/* Translators: 1: Number of templates */
-						message: getImportMessage( successData ),
+						message: getImportMessage( importedTemplates, removedCodeEffects ),
 						position: {
 							my: 'right bottom',
 							at: 'right-10 bottom-10',
@@ -83,7 +81,7 @@ TemplateLibraryImportView = Marionette.ItemView.extend( {
 				elementor.templates.eventManager.sendTemplateImportEvent( {
 					library_type: activeSource,
 					file_type: fileName.split( '.' ).pop(),
-					template_count: successData.length,
+					template_count: importedTemplates.length,
 				} );
 			},
 			error: ( errorData ) => {
