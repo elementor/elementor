@@ -6,6 +6,7 @@ use Elementor\Core\Utils\Exceptions;
 use Elementor\Modules\AtomicWidgets\Utils\Utils as Atomic_Widgets_Utils;
 use Elementor\Modules\CloudLibrary\Connect\Cloud_Library;
 use Elementor\Modules\CloudLibrary\Documents\Cloud_Template_Preview;
+use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
 use Elementor\Plugin;
 use Elementor\DB;
 
@@ -146,6 +147,8 @@ class Source_Cloud extends Source_Base {
 		if ( ! $this->is_elements_list( $content ) ) {
 			return $content;
 		}
+
+		$content = Code_Effect_Code_Refs::inline_in_elements( $content );
 
 		return Plugin::$instance->db->iterate_data( $content, function ( $element_data ) {
 			if ( ! is_array( $element_data['settings'] ?? null ) ) {

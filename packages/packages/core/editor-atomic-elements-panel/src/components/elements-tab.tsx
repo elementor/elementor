@@ -10,10 +10,13 @@ import { Box, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
 import { useAtomicWidgets } from '../hooks/use-atomic-widgets';
+import { useCustomCategoryWidgets } from '../hooks/use-custom-category-widgets';
 import { buildFavoritesGroup, getFavoriteTypes, toggleFavorite } from '../utils/favorites';
 import { filterGroups } from '../utils/filter-groups';
+import { getCustomCategories } from '../utils/get-custom-categories';
 import { getPromotionTiles } from '../utils/get-promotion-tiles';
 import { type ElementTile, groupWidgets } from '../utils/group-widgets';
+import { trackSearch } from '../utils/tracking';
 import { ElementGroup } from './element-group';
 import { ElementsSearch } from './elements-search';
 
@@ -23,10 +26,15 @@ type ElementsTabProps = {
 
 export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 	const [ query, setQuery ] = useState( '' );
-	const widgets = useAtomicWidgets();
+	const atomicWidgets = useAtomicWidgets();
+	const customCategoryWidgets = useCustomCategoryWidgets();
+	const widgets = useMemo(
+		() => ( { ...atomicWidgets, ...customCategoryWidgets } ),
+		[ atomicWidgets, customCategoryWidgets ]
+	);
 	const registeredTiles = useRegisteredElementTiles();
 	const allGroups = useMemo(
-		() => groupWidgets( widgets, getPromotionTiles( widgets ), registeredTiles ),
+		() => groupWidgets( widgets, getPromotionTiles( widgets ), registeredTiles, getCustomCategories() ),
 		[ widgets, registeredTiles ]
 	);
 	const filteredGroups = filterGroups( allGroups, query );
@@ -36,7 +44,15 @@ export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 		? filteredGroups
 		: [ ...buildFavoritesGroup( filteredGroups, favorites, __( 'Favorites', 'elementor' ) ), ...filteredGroups ];
 
+	const resultsCount = groups.reduce( ( total, { tiles } ) => total + tiles.length, 0 );
+
 	useEffect( () => setFavorites( getFavoriteTypes( widgets ) ), [ widgets ] );
+
+	useEffect( () => {
+		if ( isSearching ) {
+			trackSearch( query, resultsCount );
+		}
+	}, [ query, isSearching, resultsCount ] );
 
 	useEffect( () => {
 		window.dispatchEvent( new Event( ELEMENTS_PANEL_NOTICE_SLOT_CHANGED_EVENT ) );
@@ -57,7 +73,7 @@ export function ElementsTab( { showPromotion = true }: ElementsTabProps ) {
 				value={ query }
 				isSearching={ isSearching }
 				onChange={ setQuery }
-				resultsCount={ groups.reduce( ( total, { tiles } ) => total + tiles.length, 0 ) }
+				resultsCount={ resultsCount }
 			/>
 			{ showPromotion ? <ElementsPanelNoticeArea /> : null }
 			<Box sx={ { px: 2, pb: 4 } }>
