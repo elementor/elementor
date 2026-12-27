@@ -17,7 +17,6 @@ jest.mock( '../../utils/set-drag-preview', () => ( {
 } ) );
 
 jest.mock( '../../utils/drag-element', () => ( {
-	endTileDrag: jest.fn(),
 	isDraggableTile: ( { promotionType }: { promotionType?: string } ) => ! promotionType,
 	startTileDrag: jest.fn(),
 } ) );

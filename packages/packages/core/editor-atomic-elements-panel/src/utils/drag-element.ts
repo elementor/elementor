@@ -1,6 +1,5 @@
 import { endDragElementFromPanel, startDragElementFromPanel } from '@elementor/editor-canvas';
 
-import { setPanelDragging } from '../drag-state';
 import { buildElementModel } from './build-element-model';
 import { type ElementTile } from './group-widgets';
 
@@ -23,16 +22,5 @@ export function startTileDrag( tile: ElementTile, event: React.DragEvent ) {
 	const { custom, ...model } = buildElementModel( tile );
 
 	startDragElementFromPanel( model, event, custom );
-	setPanelDragging( true );
-	window.elementor?.channels?.panelElements?.on( 'element:drag:end', onChannelDragEnd );
-}
-
-export function endTileDrag() {
-	endDragElementFromPanel();
-	setPanelDragging( false );
-}
-
-function onChannelDragEnd() {
-	window.elementor?.channels?.panelElements?.off( 'element:drag:end', onChannelDragEnd );
-	setPanelDragging( false );
+	event.currentTarget.addEventListener( 'dragend', endDragElementFromPanel, { once: true } );
 }
