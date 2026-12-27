@@ -792,4 +792,52 @@ class Test_Cache_Validity extends Elementor_Test_Base {
 		$this->assertSame( 0, $this->option_writes[ ROOT_KEY ] );
 		$this->assertNull( $this->get_stored_tree() );
 	}
+
+	public function test_defer__conflict_on_one_root_does_not_drop_other_roots() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+
+		$concurrent_tree = [
+			'state' => false,
+			'children' => [
+				'post-3' => [
+					'state' => true,
+					'meta' => 'v3',
+				],
+			],
+		];
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity, $concurrent_tree ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+			$cache_validity->validate( [ self::SECOND_ROOT_KEY, 'post-2' ], 'v2' );
+
+			$this->replace_stored_tree_concurrently( $concurrent_tree );
+		} );
+
+		// Assert.
+		$this->assertSame( $concurrent_tree, $this->get_stored_tree() );
+		$this->assertSame( 'v2', $this->get_stored_tree( self::SECOND_ROOT_KEY )['children']['post-2']['meta'] );
+	}
+
+	public function test_defer__does_not_recreate_root_invalidated_between_validations() {
+		// Arrange.
+		$cache_validity = new Cache_Validity();
+		$cache_validity->validate( [ ROOT_KEY, 'post-0' ], 'v0' );
+
+		// Act.
+		$cache_validity->defer_writes( function () use ( $cache_validity ) {
+			$cache_validity->validate( [ ROOT_KEY, 'post-1' ], 'v1' );
+			$cache_validity->invalidate( [ ROOT_KEY ] );
+
+			$this->assertNull( $this->get_stored_tree() );
+
+			$cache_validity->validate( [ ROOT_KEY, 'post-2' ], 'v2' );
+		} );
+
+		// Assert.
+		$this->assertNull( $this->get_stored_tree() );
+		$this->assertFalse( $cache_validity->is_valid( [ ROOT_KEY, 'post-2' ] ) );
+	}
 }
