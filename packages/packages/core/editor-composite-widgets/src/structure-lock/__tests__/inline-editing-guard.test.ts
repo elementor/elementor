@@ -13,6 +13,7 @@ const DEFINITION: CompositeWidgetDefinition = {
 	version: 1,
 	source: 'code',
 	title: 'Card',
+	stage: 'published',
 	template: { elType: 'e-flexbox', part: 'root' },
 	general: [
 		{
