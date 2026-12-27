@@ -32,7 +32,7 @@ class Validation {
 	}
 
 	/**
-	 * Elementor Pro calls this, so it is a Core–Pro contract: keep the signature, and deprecate before changing it.
+	 * Sent to the `editor-interactions` package as `code_effects_stripped` after a save (ED-26707).
 	 */
 	public function get_stripped_count(): int {
 		return $this->stripped_count;
