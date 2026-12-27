@@ -132,7 +132,9 @@ class Widget_Schema_Builder {
 				$group_fields = isset( $entry['target'] ) ? [ $entry ] : ( $entry['fields'] ?? [] );
 
 				foreach ( $group_fields as $field ) {
-					if ( Fields_Rules::is_setting_target( $field['target'] ?? null ) ) {
+					$target = $field['target'] ?? null;
+
+					if ( Fields_Rules::is_setting_target( $target ) || Fields_Rules::is_slot_target( $target ) ) {
 						continue;
 					}
 
@@ -161,7 +163,9 @@ class Widget_Schema_Builder {
 	}
 
 	private static function build_repeater_fields( array $fields ): array {
-		return array_map( fn ( array $field ) => self::build_field( $field ), $fields );
+		$prop_fields = array_filter( $fields, fn ( array $field ) => ! Fields_Rules::is_slot_target( $field['target'] ) );
+
+		return array_values( array_map( fn ( array $field ) => self::build_field( $field ), $prop_fields ) );
 	}
 
 	private static function build_field( array $field ): array {
