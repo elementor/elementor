@@ -89,6 +89,40 @@ class Test_Code_Effect_Source_Store extends Elementor_Test_Base {
 		$this->assertNull( $result );
 	}
 
+	public function test_put__keeps_records_apart_after_switching_sites() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Requires multisite.' );
+		}
+
+		// Arrange.
+		$other_code = '() => "other site"';
+		$hash = Code_Effect_Source_Store::put( self::CODE );
+		$record_id = get_posts( [ 'post_type' => Code_Effect_Source_Store::POST_TYPE, 'name' => $hash, 'fields' => 'ids', 'post_status' => 'any' ] )[0];
+
+		remove_all_actions( 'wpmu_new_blog' );
+		switch_to_blog( self::factory()->blog->create() );
+		wp_insert_post( [
+			'import_id' => $record_id,
+			'post_type' => Code_Effect_Source_Store::POST_TYPE,
+			'post_status' => 'publish',
+			'post_name' => Code_Effect_Source_Store::hash_for( $other_code ),
+			'post_title' => 'other',
+		] );
+		update_post_meta( $record_id, Code_Effect_Source_Store::CODE_META_KEY, wp_slash( $other_code ) );
+
+		// Act.
+		$has_before_put = Code_Effect_Source_Store::has( $hash );
+		Code_Effect_Source_Store::put( self::CODE );
+		$stored_code = Code_Effect_Source_Store::get( $hash );
+		$other_record_code = get_post_meta( $record_id, Code_Effect_Source_Store::CODE_META_KEY, true );
+		restore_current_blog();
+
+		// Assert.
+		$this->assertFalse( $has_before_put );
+		$this->assertSame( self::CODE, $stored_code );
+		$this->assertSame( $other_code, $other_record_code );
+	}
+
 	public function test_register_post_type__includes_the_records_in_wordpress_exports() {
 		// Act.
 		$exportable = get_post_types( [ 'can_export' => true ] );

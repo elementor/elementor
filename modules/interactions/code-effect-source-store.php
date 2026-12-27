@@ -13,8 +13,6 @@ class Code_Effect_Source_Store {
 	const POST_TYPE = 'e_effect_code';
 	const CODE_META_KEY = '_e_effect_code';
 
-	private static array $known_ids = [];
-
 	public static function register_post_type(): void {
 		register_post_type( self::POST_TYPE, [
 			'public' => false,
@@ -64,9 +62,7 @@ class Code_Effect_Source_Store {
 			return null;
 		}
 
-		self::$known_ids[ $hash ] = (int) $id;
-
-		return self::$known_ids[ $hash ];
+		return (int) $id;
 	}
 
 	public static function has( string $hash ): bool {
@@ -90,10 +86,6 @@ class Code_Effect_Source_Store {
 	}
 
 	private static function find_id( string $hash ): ?int {
-		if ( isset( self::$known_ids[ $hash ] ) && self::POST_TYPE === get_post_type( self::$known_ids[ $hash ] ) ) {
-			return self::$known_ids[ $hash ];
-		}
-
 		$ids = get_posts( [
 			'post_type' => self::POST_TYPE,
 			'name' => $hash,
@@ -103,12 +95,6 @@ class Code_Effect_Source_Store {
 			'no_found_rows' => true,
 		] );
 
-		if ( empty( $ids ) ) {
-			return null;
-		}
-
-		self::$known_ids[ $hash ] = (int) $ids[0];
-
-		return self::$known_ids[ $hash ];
+		return empty( $ids ) ? null : (int) $ids[0];
 	}
 }
