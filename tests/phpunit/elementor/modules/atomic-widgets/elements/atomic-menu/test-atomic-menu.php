@@ -1654,6 +1654,35 @@ class Test_Atomic_Menu extends Elementor_Test_Base {
 		$this->assertSame( 'center', $styles['align-items']['value'] );
 	}
 
+	public function test_entry_base_styles__prevents_shrinking_and_clamps_to_container_width() {
+		// Arrange.
+		$entry = new Atomic_Menu_Entry();
+
+		// Act.
+		$base_styles = $entry->get_base_styles();
+		$props = reset( $base_styles )['variants'][0]['props'];
+		$rendered = Styles_Renderer::make( Plugin::$instance->breakpoints->get_breakpoints_config() )->render( $base_styles );
+
+		// Assert.
+		$this->assertSame( 'flex', $props['display']['value'] );
+		$this->assertSame( 'center', $props['align-items']['value'] );
+		$this->assertSame( [ 'size' => 4, 'unit' => 'px' ], $props['gap']['value'] );
+		$this->assertSame( [ 'size' => '', 'unit' => 'auto' ], $props['width']['value'] );
+
+		$this->assertArrayHasKey( 'flex', $props );
+		$this->assertSame( 'flex', $props['flex']['$$type'] );
+		$this->assertSame( 0, $props['flex']['value']['flexShrink']['value'] );
+		$this->assertSame( [ 'size' => '', 'unit' => 'auto' ], $props['flex']['value']['flexBasis']['value'] );
+
+		$this->assertArrayHasKey( 'max-width', $props );
+		$this->assertSame( 'size', $props['max-width']['$$type'] );
+		$this->assertSame( [ 'size' => 100, 'unit' => '%' ], $props['max-width']['value'] );
+
+		$this->assertStringContainsString( '.elementor .e-menu-entry-base{', $rendered );
+		$this->assertStringContainsString( 'flex:0 0 auto;', $rendered );
+		$this->assertStringContainsString( 'max-width:100%;', $rendered );
+	}
+
 	public function test_widget_descriptions__state_the_rules_an_agent_needs_to_build_a_valid_menu() {
 		// Arrange
 		$menu = Atomic_Menu::$widget_description;

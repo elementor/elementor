@@ -7,7 +7,9 @@ use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Base\Atomic_Menu_Locked
 use Elementor\Modules\AtomicWidgets\Elements\Atomic_Menu\Submenu_Entitlement;
 use Elementor\Modules\AtomicWidgets\Elements\Base\Element_Builder;
 use Elementor\Modules\AtomicWidgets\PropDependencies\Manager as Dependency_Manager;
+use Elementor\Modules\AtomicWidgets\PropTypes\Flex_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Boolean_Prop_Type;
+use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\Number_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Size_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Utils\Element_Position;
@@ -116,9 +118,20 @@ class Atomic_Menu_Entry extends Atomic_Menu_Locked_Element {
 				'size' => 4,
 				'unit' => 'px',
 			] ),
+			'flex' => Flex_Prop_Type::generate( [
+				'flexShrink' => Number_Prop_Type::generate( 0 ),
+				'flexBasis' => Size_Prop_Type::generate( [
+					'size' => '',
+					'unit' => 'auto',
+				] ),
+			] ),
 			'width' => Size_Prop_Type::generate( [
 				'size' => '',
 				'unit' => 'auto',
+			] ),
+			'max-width' => Size_Prop_Type::generate( [
+				'size' => 100,
+				'unit' => '%',
 			] ),
 		];
 	}
