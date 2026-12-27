@@ -37,6 +37,7 @@ class Template_Rules {
 	const EDITOR_SETTINGS_KEY = 'editor_settings';
 	const EDITOR_TITLE_KEY = 'title';
 	const EDITOR_DECORATIVE_KEY = 'decorative';
+	const SLOT_PART_SUFFIX = ':slot';
 	/**
 	 * The editor-only fields a template node may carry: its layer name and the decorative flag. Insert
 	 * copies them onto each part, so a rename on one copy stays on that copy.
@@ -61,7 +62,7 @@ class Template_Rules {
 	private Template_Interactions_Rules $interactions_rules;
 	private Parse_Errors $errors;
 
-	/** @var array<string, array{path: string, schema: array}> */
+	/** @var array<string, array{path: string, schema: array, is_slot: bool}> */
 	private array $parts = [];
 
 	/** @var array<string, string> Repeater container part => item part */
@@ -80,7 +81,7 @@ class Template_Rules {
 	}
 
 	/**
-	 * @return array<string, array{path: string, schema: array}> Part name => where it is and its element's props schema.
+	 * @return array<string, array{path: string, schema: array, is_slot: bool}> Part name => where it is, its element's props schema, and whether it's a slot.
 	 */
 	public function validate( array $definition, Parse_Errors $errors ): array {
 		$this->errors = $errors;
@@ -127,7 +128,7 @@ class Template_Rules {
 	}
 
 	/**
-	 * @return string[] Part names in the node's subtree, used to compare repeater items.
+	 * @return string[] Part names in the node's subtree, with a suffix on slots, used to compare repeater items.
 	 */
 	private function validate_node( $node, string $path, bool $indexes_parts ): array {
 		if ( ! is_array( $node ) || ! empty( array_intersect_key( $node, array_flip( self::FORBIDDEN_NODE_KEYS ) ) ) ) {
@@ -141,7 +142,7 @@ class Template_Rules {
 		$part = $this->drop_part_inside_slot( $path, $part );
 
 		if ( null !== $part && $indexes_parts ) {
-			$this->index_part( $part, $path, $schema );
+			$this->index_part( $part, $path, $schema, $is_slot );
 		}
 
 		if ( null !== $schema ) {
@@ -162,7 +163,7 @@ class Template_Rules {
 			$this->validate_no_global_references( $node, $path );
 		}
 
-		$parts = null !== $part ? [ $part ] : [];
+		$parts = null !== $part ? [ $is_slot ? $part . self::SLOT_PART_SUFFIX : $part ] : [];
 		$children_parts = $this->in_slot_scope(
 			$is_slot,
 			fn () => $this->validate_children( $node, $path, $part, $indexes_parts )
@@ -265,7 +266,7 @@ class Template_Rules {
 
 	/**
 	 * Items repeat the same part names: only the first item is indexed, and every later item
-	 * must have the same set of parts as the first one.
+	 * must have the same set of parts and slots as the first one.
 	 */
 	private function validate_repeater_children( array $children, string $path, string $item_part, bool $indexes_parts ): array {
 		$parts = [];
@@ -374,7 +375,7 @@ class Template_Rules {
 	/**
 	 * The element's props schema is kept so field targets can be checked against it later.
 	 */
-	private function index_part( string $part, string $path, ?array $schema ): void {
+	private function index_part( string $part, string $path, ?array $schema, bool $is_slot ): void {
 		if ( isset( $this->parts[ $part ] ) ) {
 			$this->errors->add( "{$path}.part", Definition_Error_Codes::PART_DUPLICATE );
 			return;
@@ -383,6 +384,7 @@ class Template_Rules {
 		$this->parts[ $part ] = [
 			'path' => $path,
 			'schema' => $schema ?? [],
+			'is_slot' => $is_slot,
 		];
 	}
 
