@@ -16,6 +16,7 @@ const STYLES = `
 	body #angie-sidebar-container {
 		inset-inline-start: auto;
 		inset-inline-end: 0;
+		border-inline-start: 1px solid rgba(0, 0, 0, 0.1);
 		--angie-sidebar-hide-transform: translateX(100%);
 	}
 
