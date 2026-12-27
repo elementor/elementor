@@ -4,6 +4,7 @@ namespace Elementor\TemplateLibrary;
 use Elementor\Api;
 use Elementor\Core\Common\Modules\Connect\Module as ConnectModule;
 use Elementor\Plugin;
+use Elementor\TemplateLibrary\Classes\Remote_Templates_Rules;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -85,7 +86,7 @@ class Source_Remote extends Source_Base {
 			$templates[] = $this->prepare_template( $template_data );
 		}
 
-		return $templates;
+		return Remote_Templates_Rules::apply( $templates );
 	}
 
 	/**
