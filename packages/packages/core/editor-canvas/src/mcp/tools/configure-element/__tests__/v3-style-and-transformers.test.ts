@@ -46,16 +46,57 @@ describe( 'V3 per-widget style transformers', () => {
 		};
 		registerV3WidgetTransformer( custom );
 
-		// Act
-		const transformer = getV3WidgetTransformer( 'heading' );
+		try {
+			// Act
+			const transformer = getV3WidgetTransformer( 'heading' );
 
-		// Assert
-		expect( transformer?.transformStyle?.( { color: '#111' }, headingControls ).settings.title_color ).toBe(
-			'#custom'
+			// Assert
+			expect( transformer?.transformStyle?.( { color: '#111' }, headingControls ).settings.title_color ).toBe(
+				'#custom'
+			);
+		} finally {
+			unregisterV3WidgetTransformer( 'heading' );
+			registerV3WidgetTransformer( headingV3Transformer );
+		}
+	} );
+
+	it( 'leaves unparseable container width/gap, invalid flex keywords, and unparseable text-editor column-gap unclaimed', () => {
+		// Arrange
+		const containerControls: V3ControlsMap = {
+			flex_align_items: { type: 'choose', options: { 'flex-start': 'Start', center: 'Center' } },
+			flex_justify_content: { type: 'choose', options: { 'flex-start': 'Start', center: 'Center' } },
+			flex_gap: { type: 'gaps' },
+			content_width: { type: 'select' },
+			width: { type: 'slider' },
+		};
+		const textControls: V3ControlsMap = {
+			column_gap: { type: 'slider' },
+		};
+
+		// Act
+		const containerRes = getV3WidgetTransformer( 'container' )?.transformStyle?.(
+			{
+				'align-items': 'start',
+				'justify-content': 'normal',
+				gap: 'calc(10px + 1rem)',
+				width: 'auto',
+			},
+			containerControls
+		);
+		const textRes = getV3WidgetTransformer( 'text-editor' )?.transformStyle?.(
+			{ 'column-gap': 'normal' },
+			textControls
 		);
 
-		unregisterV3WidgetTransformer( 'heading' );
-		registerV3WidgetTransformer( headingV3Transformer );
+		// Assert
+		expect( containerRes?.settings ).toEqual( { flex_align_items: 'flex-start' } );
+		expect( containerRes?.remainingStyle ).toEqual( {
+			'justify-content': 'normal',
+			gap: 'calc(10px + 1rem)',
+			width: 'auto',
+		} );
+		expect( textRes?.settings ).toEqual( {} );
+		expect( textRes?.remainingStyle ).toEqual( { 'column-gap': 'normal' } );
 	} );
 
 	it( 'maps button, text-editor, image, and container styles via built-in transformers', () => {

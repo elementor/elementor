@@ -10,6 +10,25 @@ const FLEX_CSS_MAP: Record< string, string > = {
 	'flex-wrap': 'flex_wrap',
 };
 
+const normalizeFlexKeywordForControl = (
+	value: string,
+	options?: Record< string, unknown >
+): string | null => {
+	if ( ! options || 'object' !== typeof options || 0 === Object.keys( options ).length ) {
+		return value;
+	}
+	if ( Object.prototype.hasOwnProperty.call( options, value ) ) {
+		return value;
+	}
+	if ( 'start' === value && Object.prototype.hasOwnProperty.call( options, 'flex-start' ) ) {
+		return 'flex-start';
+	}
+	if ( 'end' === value && Object.prototype.hasOwnProperty.call( options, 'flex-end' ) ) {
+		return 'flex-end';
+	}
+	return null;
+};
+
 const transformContainerStyle = ( style: V3StyleMap, controls: V3ControlsMap ) => {
 	const settings: Record< string, unknown > = {};
 	const claimedKeys: string[] = [];
@@ -18,17 +37,29 @@ const transformContainerStyle = ( style: V3StyleMap, controls: V3ControlsMap ) =
 		if ( ! ( cssKey in style ) || ! ( controlKey in controls ) ) {
 			continue;
 		}
-		claimedKeys.push( cssKey );
-		settings[ controlKey ] = null === style[ cssKey ] ? '' : style[ cssKey ];
+		const raw = style[ cssKey ];
+		if ( null === raw ) {
+			claimedKeys.push( cssKey );
+			settings[ controlKey ] = '';
+			continue;
+		}
+		const normalized = normalizeFlexKeywordForControl( raw, controls[ controlKey ]?.options );
+		if ( null !== normalized ) {
+			claimedKeys.push( cssKey );
+			settings[ controlKey ] = normalized;
+		}
 	}
 
 	if ( 'gap' in style && 'flex_gap' in controls ) {
-		claimedKeys.push( 'gap' );
 		if ( null === style.gap ) {
+			claimedKeys.push( 'gap' );
 			settings.flex_gap = { row: '', column: '', unit: 'px', isLinked: true };
 		} else {
 			const parsed = parseCssGaps( style.gap );
-			settings.flex_gap = parsed ?? { row: style.gap, column: style.gap, unit: 'px', isLinked: true };
+			if ( parsed ) {
+				claimedKeys.push( 'gap' );
+				settings.flex_gap = parsed;
+			}
 		}
 	}
 
@@ -40,18 +71,21 @@ const transformContainerStyle = ( style: V3StyleMap, controls: V3ControlsMap ) =
 	}
 
 	if ( 'width' in style && 'width' in controls ) {
-		claimedKeys.push( 'width' );
 		if ( null === style.width ) {
+			claimedKeys.push( 'width' );
 			if ( 'content_width' in controls ) {
 				settings.content_width = '';
 			}
 			settings.width = '';
 		} else {
-			if ( 'content_width' in controls ) {
-				settings.content_width = 'full';
-			}
 			const parsed = parseCssSize( style.width );
-			settings.width = parsed ? { size: parsed.size, unit: parsed.unit } : { size: style.width, unit: 'px' };
+			if ( parsed ) {
+				claimedKeys.push( 'width' );
+				if ( 'content_width' in controls ) {
+					settings.content_width = 'full';
+				}
+				settings.width = { size: parsed.size, unit: parsed.unit };
+			}
 		}
 	}
 

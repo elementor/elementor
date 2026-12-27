@@ -27,15 +27,16 @@ const transformTextEditorStyle = ( style: V3StyleMap, controls: V3ControlsMap ) 
 	}
 
 	if ( 'column-gap' in style && 'column_gap' in controls ) {
-		claimedKeys.push( 'column-gap' );
 		if ( null === style[ 'column-gap' ] ) {
+			claimedKeys.push( 'column-gap' );
 			settings.column_gap = '';
 		} else {
 			const columnGap = style[ 'column-gap' ];
 			const parsed = 'string' === typeof columnGap ? parseCssSize( columnGap ) : null;
-			settings.column_gap = parsed
-				? { size: parsed.size, unit: parsed.unit }
-				: { size: style[ 'column-gap' ], unit: 'px' };
+			if ( parsed ) {
+				claimedKeys.push( 'column-gap' );
+				settings.column_gap = { size: parsed.size, unit: parsed.unit };
+			}
 		}
 	}
 
