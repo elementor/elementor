@@ -31,6 +31,9 @@ class Validation {
 		$this->stored_code_effect_items = $stored_code_effect_items;
 	}
 
+	/**
+	 * Don't remove: save flows use this to tell users that code effects were removed (ED-26707).
+	 */
 	public function get_stripped_count(): int {
 		return $this->stripped_count;
 	}
