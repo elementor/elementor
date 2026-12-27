@@ -4,6 +4,20 @@ import { __ } from '@wordpress/i18n';
 
 import { type ExtendedWindow } from '../../../types';
 
+const dispatchMyElementorClickEvent = () => {
+	const extendedWindow = window as unknown as ExtendedWindow;
+	const config = extendedWindow?.elementorCommon?.eventsManager?.config;
+
+	if ( config ) {
+		extendedWindow.elementorCommon.eventsManager.dispatchEvent( config.names.topBar.myElementor, {
+			location: config.locations.topBar,
+			secondaryLocation: config.secondaryLocations.elementorLogo,
+			trigger: config.triggers.click,
+			element: config.elements.link,
+		} );
+	}
+};
+
 const dispatchConnectClickEvent = ( eventName: string ) => {
 	try {
 		const extendedWindow = window as unknown as ExtendedWindow;
@@ -77,6 +91,7 @@ export default function useConnectLinkConfig() {
 				href: extendedWindow?.elementor?.config.user.top_bar.my_elementor_url,
 				icon: UserIcon,
 				target: '_blank',
+				onClick: dispatchMyElementorClickEvent,
 		  }
 		: {
 				title: __( 'Connect my account', 'elementor' ),

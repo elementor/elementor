@@ -14,7 +14,8 @@ data-id="{{ id }}" data-element_type="{{ type }}" data-e-type="{{ type }}" data-
 {%- macro render_custom_attributes(settings, editor_attributes) -%}
 {%- if settings._cssid is defined and settings._cssid is not empty %} id="{{ settings._cssid | e }}"{% endif -%}
 {%- if settings.attributes is defined and settings.attributes is not empty %} {{ settings.attributes | raw }}{% endif -%}
-{%- if settings.handler_settings is defined and settings.handler_settings is not empty %} data-e-handler="{{ settings.handler_settings.handler | e('html_attr') }}" data-e-settings="{{ settings.handler_settings.values | json_encode | e('html_attr') }}"{% endif -%}
+{%- if settings.handler_settings is defined and settings.handler_settings is not empty %} data-e-handler="{{ settings.handler_settings.handler | e('html_attr') }}" data-e-settings="{{ (settings.handler_settings.values is empty ? '{}' : settings.handler_settings.values | json_encode) | e('html_attr') }}"{% endif -%}
+{%- if settings.handler_part is defined and settings.handler_part is not empty %} data-e-part="{{ settings.handler_part | e('html_attr') }}"{% endif -%}
 {%- if editor_attributes is defined and editor_attributes is not empty %} {{ editor_attributes | raw }}{% endif -%}
 {%- endmacro -%}
 

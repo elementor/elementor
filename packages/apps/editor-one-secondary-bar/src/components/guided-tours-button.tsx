@@ -45,6 +45,7 @@ export function GuidedToursButton( { guidedTours }: Props ) {
 		<>
 			<IconButton
 				aria-label={ __( 'Guided tours', 'elementor' ) }
+				data-id="guided_tours_button"
 				disableRipple
 				sx={ {
 					height: '100%',
