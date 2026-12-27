@@ -111,7 +111,10 @@ function getSharedAngiePrompt( violations?: AuditViolation[] ): AngiePrompt | un
 	}
 
 	const allShareTheSameFix = rest.every(
-		( violation ) => violation.angieFix && violation.angiePrompt === first.angiePrompt
+		( violation ) =>
+			violation.angieFix &&
+			violation.angiePrompt === first.angiePrompt &&
+			violation.angieInstructions === first.angieInstructions
 	);
 
 	// One fix for several elements: the context names the audit, not a single element.

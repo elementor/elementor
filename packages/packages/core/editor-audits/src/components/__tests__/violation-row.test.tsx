@@ -164,6 +164,29 @@ describe( 'ViolationRow', () => {
 		expect( pluginText ).not.toContain( 'el-1' );
 	} );
 
+	it( 'gives each violation its own Fix with AI when they share a prompt but not the instructions', () => {
+		// Arrange.
+		const sharedPrompt = 'Set every nested container inside a boxed container to Full Width.';
+		const violation = {
+			auditId: AUDIT.id,
+			label: 'Nested boxed container.',
+			angieFix: true,
+			angiePrompt: sharedPrompt,
+		};
+
+		// Act.
+		renderExpanded( [
+			{ ...violation, elementId: 'el-1', angieInstructions: 'Keep the padding.' },
+			{ ...violation, elementId: 'el-2', angieInstructions: 'Keep the background.' },
+		] );
+
+		// Assert.
+		const pluginTexts = screen.getAllByRole( 'link', { name: 'Fix with AI' } ).map( getPluginText );
+		expect( pluginTexts ).toHaveLength( 2 );
+		expect( pluginTexts[ 0 ] ).toContain( 'Keep the padding.' );
+		expect( pluginTexts[ 1 ] ).toContain( 'Keep the background.' );
+	} );
+
 	it( 'renders both the primary and secondary CTA buttons inside the guidance box when provided', () => {
 		// Arrange & Act.
 		renderExpanded( [

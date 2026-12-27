@@ -98,6 +98,19 @@ describe( 'buildAngieV3LayoutPrompt', () => {
 		expect( agentContext ).toMatchObject( { libraryTemplateId: 77, insertAt: 0 } );
 	} );
 
+	it( 'decodes named HTML entities and emoji in the library block title', () => {
+		// Act
+		const { prompt } = buildAngieV3LayoutPrompt( {
+			mode: 'library-variation',
+			libraryTemplateTitle: 'Tom&rsquo;s Caf&eacute; &mdash; &#127881;',
+		} );
+
+		// Assert
+		expect( prompt ).toBe(
+			'Create a variation of the "Tom\u2019s Caf\u00e9 \u2014 \u{1F389}" block from the Template Library.'
+		);
+	} );
+
 	it( 'decodes HTML entities in the library block title', () => {
 		// Act
 		const { prompt } = buildAngieV3LayoutPrompt( {

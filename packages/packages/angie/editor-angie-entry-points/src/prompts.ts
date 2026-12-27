@@ -105,16 +105,18 @@ const classicOpen = ( scope: string ): string => `${ scope }\n\nI want: `;
 
 const IMAGE_APPROVAL = "Show the image and wait for the user's approval before importing it.";
 
-const decodeHtmlEntities = ( value: string ): string =>
-	value
-		.replace( /&#(\d+);/g, ( _match, code: string ) => String.fromCharCode( Number( code ) ) )
-		.replace( /&#x([0-9a-f]+);/gi, ( _match, code: string ) => String.fromCharCode( parseInt( code, 16 ) ) )
-		.replace( /&quot;/g, '"' )
-		.replace( /&#039;|&apos;/g, "'" )
-		.replace( /&lt;/g, '<' )
-		.replace( /&gt;/g, '>' )
-		.replace( /&nbsp;/g, ' ' )
-		.replace( /&amp;/g, '&' );
+// Titles come HTML-encoded from WordPress. The browser decodes every entity, including
+// named ones like &rsquo; and emoji, the same way the site navigation does.
+const decodeHtmlEntities = ( value: string ): string => {
+	if ( typeof document === 'undefined' ) {
+		return value;
+	}
+
+	const textarea = document.createElement( 'textarea' );
+	textarea.innerHTML = value;
+
+	return textarea.value;
+};
 
 const joinInstructions = ( ...lines: Array< string | false | undefined > ): string =>
 	lines.filter( ( line ): line is string => Boolean( line ) ).join( '\n' );
