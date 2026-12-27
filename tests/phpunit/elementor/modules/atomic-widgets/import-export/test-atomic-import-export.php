@@ -28,11 +28,13 @@ use Elementor\Plugin;
 use Elementor\TemplateLibrary\Manager;
 use Elementor\Testing\Modules\AtomicWidgets\DynamicTags\Mocks\Mock_Dynamic_Tag;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Spatie\Snapshots\MatchesSnapshots;
 use Elementor\TemplateLibrary\Classes\Import_Images;
 
 require_once __DIR__ . '/../dynamic-tags/mocks/mock-dynamic-tag.php';
 require_once __DIR__ . '/../../interactions/utils.php';
+require_once __DIR__ . '/../../composite-widgets/fixtures/composite-widget-id.php';
 
 class Test_Atomic_Import_Export extends Elementor_Test_Base {
 	use MatchesSnapshots;
@@ -279,7 +281,7 @@ class Test_Atomic_Import_Export extends Elementor_Test_Base {
 		$replace_ids->setAccessible( true );
 
 		$widget_marker = [
-			'id' => 'elementor/icon-button',
+			'id' => Composite_Widget_Id::build( 'icon-button' ),
 			'version' => 1,
 			'values' => [ 'icon' => true ],
 		];

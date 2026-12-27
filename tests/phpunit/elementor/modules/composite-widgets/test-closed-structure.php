@@ -5,16 +5,18 @@ namespace Elementor\Testing\Modules\CompositeWidgets;
 use Elementor\Modules\CompositeWidgets\ClosedStructure\Closed_Structure;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Closed_Structure_Factory;
 use ElementorEditorTesting\Elementor_Test_Base;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
 require_once __DIR__ . '/fixtures/closed-structure-factory.php';
+require_once __DIR__ . '/fixtures/composite-widget-id.php';
 
 class Test_Closed_Structure extends Elementor_Test_Base {
 	const REGISTERED_WIDGET_ID = Closed_Structure_Factory::WIDGET_ID;
-	const UNKNOWN_WIDGET_ID = 'acme/missing';
+	const UNKNOWN_WIDGET_ID = Composite_Widget_Id::ACME_PREFIX . 'missing';
 
 	private Closed_Structure $closed_structure;
 
