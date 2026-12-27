@@ -142,26 +142,21 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await expect( editor.page ).toHaveURL( new RegExp( `${ LINK }$` ) );
 	} );
 
-	test( 'A new card slides in with a native interaction and still lifts on hover', async () => {
+	test( 'With the Lift option the live card rises on hover', async () => {
 		// Arrange
 		await insertCard();
 		await editor.v4Panel.openTab( 'style' );
 		await editor.page.getByRole( 'button', { name: 'Lift', exact: true } ).click();
-
-		// Act
-		await editor.page.getByRole( 'tab', { name: 'Interactions' } ).click();
-
-		// Assert
-		await expect( editor.page.getByText( 'Scroll into view: Slide In' ) ).toBeVisible();
-
-		// Act
 		await editor.publishAndViewPage();
 
 		const root = getLivePart( 'root' );
 
+		await expect( root ).toHaveCSS( 'transform', 'none' );
+
+		// Act
 		await root.hover();
 
-		// Assert: an inline transform left by the interaction would block the hover style.
+		// Assert
 		await expect( root ).toHaveCSS( 'transform', LIFTED );
 	} );
 } );

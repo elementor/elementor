@@ -9,10 +9,8 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Escaped_Html_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Link_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\PropTypes\Url_Prop_Type;
-use Elementor\Modules\AtomicWidgets\Styles\Size_Constants;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
 use Elementor\Modules\CompositeWidgets\Widgets\Has_Frontend_Handlers;
-use Elementor\Modules\Interactions\Presets;
 use Elementor\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -33,7 +31,7 @@ class Card implements Has_Frontend_Handlers {
 	public static function definition(): Widget_Definition {
 		$definition = Widget_Definition::make( self::ID )
 			->title( __( 'Card', 'elementor' ) )
-			->description( __( 'A card with an image, small label, title, text and a button with a link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button; the slot is off until it is turned on in the widget settings. With no setup the image zooms on hover and the card slides in when it scrolls into view. The hover effect is a preset; the slide is an interaction on the root, which can be changed or removed.', 'elementor' ) )
+			->description( __( 'A card with an image, small label, title, text and a button with a link. Use it for services, features, blog posts, products, team members or any teaser; each widget is one card, so place several side by side for a row or grid, and they keep the same height. Not for cards that slide, stack or move as the visitor scrolls. A price, rating or list goes in its slot, above the button; the slot is off until it is turned on in the widget settings. With no setup the image zooms on hover; the hover effect is a preset. For an entrance, add an interaction to the root.', 'elementor' ) )
 			->icon( 'eicon-image-box' )
 			->category( 'v4-elements' )
 			->detachable( true )
@@ -64,7 +62,6 @@ class Card implements Has_Frontend_Handlers {
 	private static function template(): array {
 		return Element_Builder::make( 'e-flexbox' )
 			->part( 'root' )
-			->interactions( [ self::entrance() ] )
 			->children( [
 				self::container( 'e-div-block', 'media', __( 'Media', 'elementor' ) )
 					->children( [
@@ -95,31 +92,6 @@ class Card implements Has_Frontend_Handlers {
 					->build(),
 			] )
 			->build();
-	}
-
-	/**
-	 * The card slides up into place the first time it scrolls into view.
-	 */
-	private static function entrance(): array {
-		return [
-			'trigger' => 'scrollIn',
-			'animation' => [
-				'effect' => 'slide',
-				'type' => Presets::DEFAULT_TYPE,
-				'direction' => 'bottom',
-				'timing_config' => [
-					'duration' => [
-						'size' => Presets::DEFAULT_DURATION,
-						'unit' => Size_Constants::UNIT_MILLI_SECOND,
-					],
-					'delay' => [
-						'size' => Presets::DEFAULT_DELAY,
-						'unit' => Size_Constants::UNIT_MILLI_SECOND,
-					],
-				],
-				'config' => [ 'easing' => Presets::DEFAULT_EASING ],
-			],
-		];
 	}
 
 	private static function container( string $type, string $part, string $title ): Element_Builder {

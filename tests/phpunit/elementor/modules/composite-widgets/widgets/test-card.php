@@ -91,29 +91,7 @@ class Test_Card extends Elementor_Test_Base {
 		$this->assertSame( 1, substr_count( $html, '<a ' ) );
 		$this->assertStringNotContainsString( '--layout--', $html );
 		$this->assertStringContainsString( self::CLASS_PREFIX . '__image--hover--zoom', $html );
-	}
-
-	public function test_create__a_new_copy_slides_in_with_an_interaction() {
-		// Act.
-		$items = $this->create_instance()['interactions']['items'];
-
-		// Assert.
-		$this->assertCount( 1, $items );
-
-		$animation = $items[0]['value']['animation']['value'];
-
-		$this->assertSame( 'scrollIn', $items[0]['value']['trigger']['value'] );
-		$this->assertSame( 'slide', $animation['effect']['value'] );
-		$this->assertSame( 'in', $animation['type']['value'] );
-		$this->assertSame( 'bottom', $animation['direction']['value'] );
-		$this->assertSame( 'easeIn', $animation['config']['value']['easing']['value'] );
-		$this->assertEquals(
-			[
-				'size' => 600,
-				'unit' => 'ms',
-			],
-			$animation['timing_config']['value']['duration']['value']
-		);
+		$this->assertEmpty( $instance['interactions']['items'] ?? [] );
 	}
 
 	public function test_render__the_alignment_moves_the_text_and_the_button() {
