@@ -1,3 +1,4 @@
+import { isAtomicElement } from '@elementor/editor-elements';
 import { __ } from '@wordpress/i18n';
 
 import type { AngieV3LayoutPromptContext } from '../../prompts';
@@ -94,6 +95,8 @@ export function applyAngieContainerContextMenu(
 
 		openAngieForV3Layout( {
 			mode: 'container-variation',
+			// A Classic container stays Classic even when the Atomic editor is on.
+			editor: isAtomicElement( container.model.get( 'elType' ) as string ) ? 'atomic' : 'classic',
 			documentType: getCurrentDocumentType(),
 			at: container.view._index,
 			targetContainerId: container.id,

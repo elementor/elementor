@@ -24,6 +24,21 @@ describe( 'buildAngieV3LayoutPrompt', () => {
 		} );
 	} );
 
+	it( 'names the Atomic editor in the hidden context when the layout is built in Atomic', () => {
+		// Act
+		const { prompt, agentContext } = buildAngieV3LayoutPrompt( {
+			mode: 'new-layout',
+			editor: 'atomic',
+			documentType: 'wp-page',
+		} );
+
+		// Assert
+		expect( prompt ).toBe( 'Build a new section here about: ' );
+		expect( agentContext ).toEqual(
+			expect.objectContaining( { entryPoint: 'atomic-new-layout', editor: 'atomic' } )
+		);
+	} );
+
 	it( 'adds the section at the end of the page when no index is given', () => {
 		// Act
 		const { agentContext } = buildAngieV3LayoutPrompt( { mode: 'new-layout', documentType: 'page' } );

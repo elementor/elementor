@@ -16,7 +16,9 @@ import { type VariableFormHeaderProps } from '@elementor/editor-variables';
 
 const BACKGROUND_PROP_KEY = 'background';
 
-type Editor = 'atomic' | 'classic';
+export type AngieEditor = 'atomic' | 'classic';
+
+type Editor = AngieEditor;
 
 type ControlHeaderPromptParams = Pick< ControlHeaderProps, 'controlType' | 'bind' | 'path' > & {
 	elementId: string;
@@ -503,6 +505,8 @@ export type AngieV3LayoutPromptMode = 'new-layout' | 'container-variation' | 'li
 
 export type AngieV3LayoutPromptContext = {
 	mode: AngieV3LayoutPromptMode;
+	/** The editor the new layout is built in. Defaults to Classic. */
+	editor?: Editor;
 	documentType?: string;
 	at?: number | null;
 	targetContainerId?: string;
@@ -521,6 +525,7 @@ const POSITION_INSTRUCTIONS = {
 
 export const buildAngieV3LayoutPrompt = ( {
 	mode,
+	editor = 'classic',
 	documentType,
 	at,
 	targetContainerId,
@@ -536,6 +541,9 @@ export const buildAngieV3LayoutPrompt = ( {
 		insertAt: hasIndex ? at : undefined,
 	};
 	const positionInstruction = hasIndex ? POSITION_INSTRUCTIONS.index : POSITION_INSTRUCTIONS.end;
+	// Layout prompts are complete requests in both editors; only the editor in the hidden context changes.
+	const layout = ( request: string, context: AngieAgentContext ): AngiePrompt =>
+		withContext( request, editor, context );
 
 	switch ( mode ) {
 		case 'container-variation': {
@@ -548,14 +556,14 @@ export const buildAngieV3LayoutPrompt = ( {
 				variationPlacement = POSITION_INSTRUCTIONS.index;
 			}
 
-			return classic(
+			return layout(
 				targetElementTitle
 					? `Create a layout variation of the "${ sanitizeAngiePromptQuotedLabel(
 							targetElementTitle
 					  ) }" container.`
 					: 'Create a layout variation of this container.',
 				{
-					entryPoint: 'classic-container-variation',
+					entryPoint: `${ editor }-container-variation`,
 					...placement,
 					targetContainerId,
 					parentContainerId,
@@ -568,14 +576,14 @@ export const buildAngieV3LayoutPrompt = ( {
 			);
 		}
 		case 'library-variation':
-			return classic(
+			return layout(
 				libraryTemplateTitle
 					? `Create a variation of the "${ sanitizeAngiePromptQuotedLabel(
 							decodeHtmlEntities( libraryTemplateTitle )
 					  ) }" block from the Template Library.`
 					: 'Create a variation of this block from the Template Library.',
 				{
-					entryPoint: 'classic-library-variation',
+					entryPoint: `${ editor }-library-variation`,
 					...placement,
 					libraryTemplateId: libraryTemplateId ?? 'unknown',
 					instructions: joinInstructions(
@@ -586,8 +594,8 @@ export const buildAngieV3LayoutPrompt = ( {
 			);
 		case 'new-layout':
 		default:
-			return classic( 'Build a new section here about: ', {
-				entryPoint: 'classic-new-layout',
+			return layout( 'Build a new section here about: ', {
+				entryPoint: `${ editor }-new-layout`,
 				...placement,
 				instructions: positionInstruction,
 			} );
