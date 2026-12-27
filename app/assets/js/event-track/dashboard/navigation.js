@@ -58,9 +58,9 @@ class NavigationTracking extends BaseTracking {
 			window,
 			ADMIN_NAV_CLICK_EVENT,
 			( event ) => {
-				const { itemId, rootItem, navClickId } = event.detail;
+				const { itemId, rootItem, navClickId, area = NAV_AREAS.SIDEBAR_MENU } = event.detail;
 
-				WpDashboardTracking.trackNavClicked( itemId, rootItem || null, NAV_AREAS.SIDEBAR_MENU, navClickId );
+				WpDashboardTracking.trackNavClicked( itemId, rootItem || null, area, navClickId );
 			},
 		);
 	}
