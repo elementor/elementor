@@ -102,13 +102,23 @@ test.describe( 'Native composite widget: Card @atomic-widgets', () => {
 		await expect( root ).toHaveCSS( 'flex-direction', 'row' );
 	} );
 
-	test( 'An empty slot is a drop area in the editor and is left out of the live page', async () => {
+	test( 'The slot is off on a new card, and once on, an empty slot is a drop area left out of the live page', async () => {
 		// Arrange
 		const rootId = await insertCard();
 		const slot = editor.getPreviewFrame().locator( editor.getWidgetSelector( rootId ) ).locator( `.${ CLASS_PREFIX }__extra` );
 
+		await editor.v4Panel.openTab( 'general' );
+
+		// Assert
+		await expect( slot ).toHaveCount( 0 );
+		await expect( editor.page.getByRole( 'button', { name: 'Edit slot' } ) ).toHaveCount( 0 );
+
+		// Act
+		await editor.page.getByRole( 'button', { name: 'Show slot' } ).click();
+
 		// Assert
 		await expect( slot ).toBeVisible();
+		await expect( editor.page.getByRole( 'button', { name: 'Edit slot' } ) ).toBeVisible();
 
 		// Act
 		await editor.publishAndViewPage();

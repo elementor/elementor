@@ -6,6 +6,7 @@ use Elementor\Modules\AtomicWidgets\Elements\Base\Widget_Markers;
 use Elementor\Modules\AtomicWidgets\PropTypes\Primitives\String_Prop_Type;
 use Elementor\Modules\AtomicWidgets\Styles\Style_States;
 use Elementor\Modules\AtomicWidgets\Styles\Styles_Renderer;
+use Elementor\Modules\CompositeWidgets\Instance\Template_Parts;
 use Elementor\Modules\CompositeWidgets\Instance\Widget_Instance_Factory;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Modules\CompositeWidgets\Widgets\Card\Card;
@@ -38,6 +39,35 @@ class Test_Card extends Elementor_Test_Base {
 			],
 			$definition['style']['sections'][1]['fields']
 		);
+	}
+
+	public function test_definition__the_slot_field_sits_between_the_text_and_the_button() {
+		// Act.
+		$fields = $this->get_registered_definition()['general'][0]['fields'];
+
+		// Assert.
+		$this->assertSame( [ 'Image', 'Label', 'Title', 'Text', 'Slot', 'Button' ], array_column( $fields, 'label' ) );
+		$this->assertSame(
+			[
+				'label' => 'Slot',
+				'target' => [ 'part' => 'extra' ],
+				'removable' => true,
+			],
+			$fields[4]
+		);
+	}
+
+	public function test_create__a_new_copy_starts_without_its_slot() {
+		// Arrange.
+		$definition = $this->get_registered_definition();
+
+		// Act.
+		$instance_parts = $this->collect_parts( $this->create_instance() );
+
+		// Assert.
+		$this->assertContains( 'extra', $this->collect_parts( $definition['template'] ) );
+		$this->assertNotContains( 'extra', $instance_parts );
+		$this->assertContains( 'button', $instance_parts );
 	}
 
 	public function test_definition__has_no_custom_css() {
@@ -161,6 +191,16 @@ class Test_Card extends Elementor_Test_Base {
 
 	private function create_instance(): array {
 		return ( new Widget_Instance_Factory() )->create( $this->get_registered_definition() );
+	}
+
+	private function collect_parts( array $element ): array {
+		$parts = [];
+
+		Template_Parts::walk( $element, function ( array &$part_element, string $part ) use ( &$parts ) {
+			$parts[] = $part;
+		} );
+
+		return $parts;
 	}
 
 	private function get_handler_settings( string $html ): array {
