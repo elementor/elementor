@@ -238,4 +238,64 @@ describe( 'Interactions', () => {
 		expect( animate ).toHaveBeenCalledTimes( 2 );
 		expect( stopObserving ).toHaveBeenCalledTimes( 1 );
 	} );
+
+	it.each( [
+		{ trigger: 'load', type: 'in', finalTransform: 'none', expected: '' },
+		{ trigger: 'scrollIn', type: 'in', finalTransform: 'none', expected: '' },
+		{ trigger: 'load', type: 'out', finalTransform: 'translateY(100px)', expected: 'translateY(100px)' },
+	] )( 'leaves the inline transform "$expected" after a $trigger "$type" effect that ended at "$finalTransform"', async ( {
+		trigger, type, finalTransform, expected,
+	} ) => {
+		// Arrange.
+		const animate = jest.fn( ( target ) => {
+			// Motion resolves first and writes the final value in its next frame.
+			return Promise.resolve().then( () => {
+				requestAnimationFrame( () => {
+					target.style.transform = finalTransform;
+				} );
+			} );
+		} );
+		const inView = jest.fn( ( target, callback ) => {
+			Promise.resolve().then( callback );
+
+			return jest.fn();
+		} );
+		installMotionMocks( { animate, inView, scroll: jest.fn() } );
+
+		const element = document.createElement( 'div' );
+		element.setAttribute( 'data-interaction-id', 'moved' );
+		element.style.transition = 'opacity 1s';
+		document.body.appendChild( element );
+
+		const script = document.createElement( 'script' );
+		script.id = 'elementor-interactions-data';
+		script.type = 'application/json';
+		script.textContent = JSON.stringify( [ {
+			elementId: 'moved',
+			interactions: [ {
+				trigger,
+				breakpoints: { excluded: [] },
+				animation: { effect: 'slide', type, direction: 'bottom', timing_config: { duration: 600, delay: 0 } },
+			} ],
+		} ] );
+		document.body.appendChild( script );
+
+		// Act.
+		jest.isolateModules( () => {
+			require( 'elementor/modules/interactions/assets/js/interactions.js' );
+		} );
+
+		await waitForFrames( 4 );
+
+		// Assert.
+		expect( animate ).toHaveBeenCalledTimes( 1 );
+		expect( element.style.transform ).toBe( expected );
+		expect( element.style.transition ).toBe( 'opacity 1s' );
+	} );
+
+	async function waitForFrames( count ) {
+		for ( let i = 0; i < count; i++ ) {
+			await new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
+		}
+	}
 } );
