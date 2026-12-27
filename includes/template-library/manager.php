@@ -313,7 +313,7 @@ class Manager {
 
 		$result = $this->move_template_item( $args );
 
-		if ( ! $this->is_action_to_same_source( $args ) ) {
+		if ( ! is_wp_error( $result ) && ! $this->is_action_to_same_source( $args ) ) {
 			$this->delete_template( [
 				'source' => $args['from_source'],
 				'template_id' => $args['from_template_id'],
@@ -348,6 +348,10 @@ class Manager {
 
 		$args = $from_source->format_args_for_single_action( $args );
 
+		if ( is_wp_error( $args ) ) {
+			return $args;
+		}
+
 		$template_id = $source->save_item( $args );
 
 		if ( is_wp_error( $template_id ) ) {
@@ -377,6 +381,10 @@ class Manager {
 		}
 
 		$args = $from_source->format_args_for_single_action( $args );
+
+		if ( is_wp_error( $args ) ) {
+			return $args;
+		}
 
 		$template_id = $source->save_item( $args );
 
@@ -1231,15 +1239,32 @@ class Manager {
 		}
 
 		$bulk_save = $source->save_bulk_items( $bulk_args );
+		$saved_source_ids = $this->get_saved_source_template_ids( $bulk_args, $bulk_save );
 
-		if ( ! empty( $bulk_save ) ) {
+		if ( ! empty( $saved_source_ids ) ) {
 			$this->bulk_delete_templates( [
-				'template_ids' => $args['from_template_id'],
+				'template_ids' => $saved_source_ids,
 				'source' => $args['from_source'],
 			] );
 		}
 
 		return $bulk_save;
+	}
+
+	private function get_saved_source_template_ids( array $bulk_args, $bulk_save ): array {
+		if ( ! is_array( $bulk_save ) || array_values( $bulk_save ) !== $bulk_save || count( $bulk_save ) !== count( $bulk_args ) ) {
+			return [];
+		}
+
+		$saved_ids = [];
+
+		foreach ( $bulk_args as $index => $item_args ) {
+			if ( ! empty( $bulk_save[ $index ] ) && ! is_wp_error( $bulk_save[ $index ] ) && isset( $item_args['source_template_id'] ) ) {
+				$saved_ids[] = $item_args['source_template_id'];
+			}
+		}
+
+		return $saved_ids;
 	}
 
 	public function bulk_copy_templates( array $args ) {
