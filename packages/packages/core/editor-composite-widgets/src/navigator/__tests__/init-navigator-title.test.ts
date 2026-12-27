@@ -42,6 +42,29 @@ describe( 'resolveNavigatorTitle', () => {
 		expect( title ).toBe( userTitle );
 	} );
 
+	it( 'should name a slot "Slot" by default', () => {
+		// Arrange
+		const model = createModel( { part: 'tab_content', slot: true } );
+
+		// Act
+		const title = resolveNavigatorTitle( FLEXBOX_TITLE, model );
+
+		// Assert
+		expect( title ).toBe( 'Slot' );
+	} );
+
+	it( 'should keep the user title of a renamed slot', () => {
+		// Arrange
+		const userTitle = 'First tab';
+		const model = createModel( { part: 'tab_content', slot: true, editor_settings: { title: userTitle } } );
+
+		// Act
+		const title = resolveNavigatorTitle( userTitle, model );
+
+		// Assert
+		expect( title ).toBe( userTitle );
+	} );
+
 	it.each( [
 		[ 'a widget part', { part: 'icon' } ],
 		[ 'an element without markers', {} ],
