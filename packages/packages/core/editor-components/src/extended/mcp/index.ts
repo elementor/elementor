@@ -1,3 +1,4 @@
+import { initDocumentStructureResource, initWidgetsSchemaResource } from '@elementor/editor-canvas';
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
 
 import { initComponentsListResource } from './components-list-resource';
@@ -10,6 +11,8 @@ export function initMcp( reg: MCPRegistryEntry ) {
 
 	waitForReady().then( () => {
 		initComponentsListResource( reg );
+		initDocumentStructureResource( reg );
+		initWidgetsSchemaResource( reg );
 		initManageComponentTool( reg );
 	} );
 }
