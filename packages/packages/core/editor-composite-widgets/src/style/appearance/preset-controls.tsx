@@ -5,7 +5,7 @@ import { Select, type SelectChangeEvent } from '@elementor/ui';
 
 import { usePreset } from './preset-context';
 
-const MAX_LABEL_LINES = 2;
+const MAX_LABEL_LINES = 1;
 const LABEL_SX = { minWidth: 0, textAlign: 'center' };
 
 export function PresetToggle() {
