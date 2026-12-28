@@ -2,15 +2,11 @@
 
 namespace Elementor\Modules\Agents\Components\Webmcp\Tools;
 
-use Elementor\Modules\Agents\Classes\Commerce_Signal;
-use Elementor\Modules\Agents\Components\Webmcp\Webmcp_Run_Route;
-use Elementor\Modules\Agents\Prompt_Injection_Sanitizer;
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class Search_Products extends Abstract_Webmcp_Tool {
+class Search_Products extends Abstract_Commerce_Webmcp_Tool {
 
 	const MAX_QUERY_LENGTH = 200;
 
@@ -18,23 +14,11 @@ class Search_Products extends Abstract_Webmcp_Tool {
 
 	const MAX_LIMIT = 20;
 
-	const STORE_API_ROUTE = '/wc/store/v1/products';
-
 	const CATALOG_VISIBILITY_SEARCH = 'search';
-
-	const STOCK_STATUS_IN_STOCK = 'instock';
-
-	const STOCK_STATUS_ON_BACKORDER = 'onbackorder';
-
-	const STOCK_STATUS_OUT_OF_STOCK = 'outofstock';
 
 	const HEADER_TOTAL = 'X-WP-Total';
 
 	const HEADER_TOTAL_PAGES = 'X-WP-TotalPages';
-
-	const DECIMAL_BASE = 10;
-
-	const DEFAULT_PRICE_DECIMALS = 2;
 
 	const MAX_PAGE = 100;
 
@@ -43,17 +27,6 @@ class Search_Products extends Abstract_Webmcp_Tool {
 	const MAX_PRICE = 1000000000;
 
 	const MAX_SHORT_DESCRIPTION_LENGTH = 300;
-
-	const TAG_LIKE_PATTERN = '/<[a-z\/!?]/i';
-
-	private Commerce_Signal $commerce_signal;
-
-	private Prompt_Injection_Sanitizer $sanitizer;
-
-	public function __construct( Commerce_Signal $commerce_signal, Prompt_Injection_Sanitizer $sanitizer ) {
-		$this->commerce_signal = $commerce_signal;
-		$this->sanitizer       = $sanitizer;
-	}
 
 	public function get_slug(): string {
 		return 'search-products';
@@ -69,13 +42,6 @@ class Search_Products extends Abstract_Webmcp_Tool {
 
 	public function get_admin_description(): string {
 		return __( 'Let agents find products in your store.', 'elementor' );
-	}
-
-	public function get_annotations(): array {
-		return [
-			'readOnlyHint' => true,
-			'untrustedContentHint' => true,
-		];
 	}
 
 	public function get_input_schema(): array {
@@ -128,14 +94,6 @@ class Search_Products extends Abstract_Webmcp_Tool {
 		];
 	}
 
-	public function is_relevant(): bool {
-		return $this->commerce_signal->is_store() && ! $this->commerce_signal->is_coming_soon();
-	}
-
-	public function is_listed_for_admin(): bool {
-		return $this->commerce_signal->is_store();
-	}
-
 	public function execute( $input = null ) {
 		if ( ! $this->is_relevant() ) {
 			return new \WP_Error( self::ERROR_UNAVAILABLE, __( 'This site has no store to search.', 'elementor' ) );
@@ -168,10 +126,6 @@ class Search_Products extends Abstract_Webmcp_Tool {
 			(int) ( $headers[ self::HEADER_TOTAL ] ?? 0 ),
 			(int) ( $headers[ self::HEADER_TOTAL_PAGES ] ?? 0 )
 		);
-	}
-
-	protected function get_price_decimals(): int {
-		return function_exists( 'wc_get_price_decimals' ) ? (int) wc_get_price_decimals() : self::DEFAULT_PRICE_DECIMALS;
 	}
 
 	private function has_zero_max_price( array $input ): bool {
@@ -212,14 +166,6 @@ class Search_Products extends Abstract_Webmcp_Tool {
 
 	private function to_minor_units( float $amount ): int {
 		return (int) round( $amount * ( self::DECIMAL_BASE ** $this->get_price_decimals() ) );
-	}
-
-	private function to_major_units( $minor_amount, int $decimals ): string {
-		if ( '' === (string) $minor_amount ) {
-			return '';
-		}
-
-		return number_format( (float) $minor_amount / ( self::DECIMAL_BASE ** $decimals ), $decimals, '.', '' );
 	}
 
 	private function to_result( $item ): array {
@@ -268,39 +214,11 @@ class Search_Products extends Abstract_Webmcp_Tool {
 		return false;
 	}
 
-	private function get_stock_status( array $item ): string {
-		if ( ! empty( $item['is_on_backorder'] ) ) {
-			return self::STOCK_STATUS_ON_BACKORDER;
-		}
-
-		return empty( $item['is_in_stock'] ) ? self::STOCK_STATUS_OUT_OF_STOCK : self::STOCK_STATUS_IN_STOCK;
-	}
-
 	private function get_image_url( array $item ): string {
 		$images = (array) ( $item['images'] ?? [] );
 		$first  = (array) ( $images[0] ?? [] );
 
 		return (string) ( $first['src'] ?? '' );
-	}
-
-	private function clean_text( string $text ): string {
-		$sanitized = $this->sanitizer->sanitize( $text, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
-		$decoded   = html_entity_decode( $sanitized, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-
-		if ( $this->needs_second_pass( $decoded ) ) {
-			return $this->sanitizer->sanitize( $decoded, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
-		}
-
-		return $decoded;
-	}
-
-	/**
-	 * The sanitizer strips tags, which would cut plain text such as "<5W" after entities are decoded.
-	 * Decoded text is only sanitized again when entity decoding produced markup or an injection pattern.
-	 */
-	private function needs_second_pass( string $decoded ): bool {
-		return 1 === preg_match( self::TAG_LIKE_PATTERN, $decoded )
-			|| $this->sanitizer->contains_injection( $decoded, Prompt_Injection_Sanitizer::CONTEXT_WEBMCP );
 	}
 
 	private function to_output( array $results, int $page, int $total, int $total_pages ): array {
@@ -310,16 +228,5 @@ class Search_Products extends Abstract_Webmcp_Tool {
 			'total' => $total,
 			'total_pages' => $total_pages,
 		];
-	}
-
-	private function to_error( \WP_Error $error ): \WP_Error {
-		$data   = $error->get_error_data();
-		$status = (int) ( is_array( $data ) ? ( $data['status'] ?? 0 ) : 0 );
-
-		if ( Webmcp_Run_Route::STATUS_BAD_REQUEST === $status ) {
-			return new \WP_Error( self::ERROR_INVALID_INPUT, $error->get_error_message() );
-		}
-
-		return new \WP_Error( self::ERROR_UNAVAILABLE, __( 'Product search is currently unavailable.', 'elementor' ) );
 	}
 }

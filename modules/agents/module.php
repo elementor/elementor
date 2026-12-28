@@ -62,6 +62,7 @@ use Elementor\Modules\Agents\Components\Readability\Markdown_Endpoint;
 use Elementor\Modules\Agents\Components\Readability\Markdown_Not_Found;
 use Elementor\Modules\Agents\Components\Webmcp\Business_Info_Extractor;
 use Elementor\Modules\Agents\Components\Webmcp\Business_Schema_Parser;
+use Elementor\Modules\Agents\Components\Webmcp\Tools\Get_Product_Options;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Get_Site_Structure;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Query_Business_Info;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Read_Page_Content;
@@ -1397,8 +1398,9 @@ class Module extends BaseModule {
 				new Search_Site_Content( $this->settings, new Markdown_Content_Catalog( $this->markdown_manual_content ), $this->generator, $sanitizer ),
 				new Get_Site_Structure( $this->generator, $sanitizer ),
 				new Read_Page_Content( $this->settings, $this->markdown_endpoint, $sanitizer ),
-				new Query_Business_Info( $this->settings, $extractor, $sanitizer ),
 				new Search_Products( new Commerce_Signal(), $sanitizer ),
+				new Get_Product_Options( new Commerce_Signal(), $sanitizer ),
+				new Query_Business_Info( $this->settings, $extractor, $sanitizer ),
 			]
 		);
 	}

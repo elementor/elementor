@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BriefcaseIcon, CartIcon, FileTextIcon, SearchIcon, SitemapIcon } from '@elementor/icons';
+import { BriefcaseIcon, FileTextIcon, PostIcon, SearchIcon, SitemapIcon } from '@elementor/icons';
 import Button from '@elementor/ui/Button';
 import Stack from '@elementor/ui/Stack';
 import Typography from '@elementor/ui/Typography';
@@ -17,7 +17,8 @@ const TOOL_ICONS = {
 	get_site_structure: SitemapIcon,
 	[ READ_PAGE_CONTENT_TOOL ]: FileTextIcon,
 	[ BUSINESS_INFO_TOOL ]: BriefcaseIcon,
-	search_products: CartIcon,
+	search_products: SearchIcon,
+	get_product_options: PostIcon,
 };
 
 export const BrowserToolItem = ( { tool, businessDetails = '', maxBusinessDetailsLength, onSaveBusinessDetails, isMarkdownEnabled } ) => {
