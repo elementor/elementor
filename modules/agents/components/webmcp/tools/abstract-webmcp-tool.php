@@ -14,6 +14,8 @@ abstract class Abstract_Webmcp_Tool {
 
 	const ERROR_UNAVAILABLE = 'webmcp_unavailable';
 
+	const ERROR_INVALID_INPUT = 'webmcp_invalid_input';
+
 	abstract public function get_slug(): string;
 
 	abstract public function get_label(): string;
@@ -31,6 +33,14 @@ abstract class Abstract_Webmcp_Tool {
 	abstract public function execute( $input = null );
 
 	abstract public function is_relevant(): bool;
+
+	public function is_listed_for_admin(): bool {
+		return true;
+	}
+
+	public function get_annotations(): array {
+		return [ 'readOnlyHint' => true ];
+	}
 
 	public function get_ability_name(): string {
 		return self::CATEGORY . '/' . $this->get_slug();

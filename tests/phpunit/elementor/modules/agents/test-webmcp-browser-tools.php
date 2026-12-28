@@ -3,7 +3,9 @@
 namespace Elementor\Tests\Phpunit\Elementor\Modules\Agents;
 
 use Elementor\Modules\Agents\Agent_Ready_Settings;
+use Elementor\Modules\Agents\Classes\Commerce_Signal;
 use Elementor\Modules\Agents\Classes\Markdown_Content_Catalog;
+use Elementor\Modules\Agents\Components\Discovery\Well_Known\Webmcp_Manifest;
 use Elementor\Modules\Agents\Components\Readability\Markdown_Endpoint;
 use Elementor\Modules\Agents\Components\Webmcp\Business_Info_Extractor;
 use Elementor\Modules\Agents\Components\Webmcp\Business_Schema_Parser;
@@ -165,6 +167,49 @@ class Test_Webmcp_Browser_Tools extends Elementor_Test_Base {
 		// Assert
 		$this->assertContains( 'get_site_structure', $stale );
 		$this->assertNotContains( 'get_site_structure', $fresh );
+	}
+
+	public function test_get_tool_descriptors__default_to_read_only_annotations() {
+		// Arrange
+		$this->register_all_abilities();
+
+		// Act
+		$descriptors = $this->browser_tools->get_tool_descriptors();
+
+		// Assert
+		$this->assertNotEmpty( $descriptors );
+		foreach ( $descriptors as $descriptor ) {
+			$this->assertSame( [ 'readOnlyHint' => true ], $descriptor['annotations'] );
+		}
+	}
+
+	public function test_register__flushes_relevant_tools_when_plugins_change_even_if_browser_tools_are_off() {
+		// Arrange
+		$this->settings->set_server_value( Agent_Ready_Settings::MODULE_BROWSER_TOOLS, 'enabled', false );
+		$this->browser_tools->register();
+
+		// Act & Assert
+		foreach ( [ 'activated_plugin', 'deactivated_plugin' ] as $plugin_action ) {
+			set_transient( Webmcp_Browser_Tools::RELEVANT_TOOLS_TRANSIENT, [ 'get_site_structure' ] );
+
+			do_action( $plugin_action, 'woocommerce/woocommerce.php' );
+
+			$this->assertFalse( get_transient( Webmcp_Browser_Tools::RELEVANT_TOOLS_TRANSIENT ) );
+		}
+	}
+
+	public function test_register__flushes_manifest_cache_when_coming_soon_option_changes() {
+		// Arrange
+		$manifest = new Webmcp_Manifest();
+		update_option( Commerce_Signal::COMING_SOON_OPTION, 'no' );
+		$this->browser_tools->register();
+		set_transient( $manifest->get_transient_key(), [ 'body' => '{}' ] );
+
+		// Act
+		update_option( Commerce_Signal::COMING_SOON_OPTION, 'yes' );
+
+		// Assert
+		$this->assertFalse( get_transient( $manifest->get_transient_key() ) );
 	}
 
 	public function test_register__exposes_manifest_tools_only_when_enabled() {

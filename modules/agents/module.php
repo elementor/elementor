@@ -65,6 +65,7 @@ use Elementor\Modules\Agents\Components\Webmcp\Business_Schema_Parser;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Get_Site_Structure;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Query_Business_Info;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Read_Page_Content;
+use Elementor\Modules\Agents\Components\Webmcp\Tools\Search_Products;
 use Elementor\Modules\Agents\Components\Webmcp\Tools\Search_Site_Content;
 use Elementor\Modules\Agents\Components\Webmcp\Webmcp_Browser_Tools;
 use Elementor\Modules\Ai\Module as Ai_Module;
@@ -1387,6 +1388,7 @@ class Module extends BaseModule {
 				new Get_Site_Structure( $this->generator, $sanitizer ),
 				new Read_Page_Content( $this->settings, $this->markdown_endpoint, $sanitizer ),
 				new Query_Business_Info( $this->settings, $extractor, $sanitizer ),
+				new Search_Products( new Commerce_Signal(), $sanitizer ),
 			]
 		);
 	}

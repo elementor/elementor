@@ -26,6 +26,7 @@ class Webmcp_Run_Route {
 
 	const ERROR_STATUS_MAP = [
 		'ability_invalid_input' => self::STATUS_BAD_REQUEST,
+		Abstract_Webmcp_Tool::ERROR_INVALID_INPUT => self::STATUS_BAD_REQUEST,
 		Abstract_Webmcp_Tool::ERROR_NOT_FOUND => self::STATUS_NOT_FOUND,
 		Abstract_Webmcp_Tool::ERROR_UNAVAILABLE => self::STATUS_SERVICE_UNAVAILABLE,
 	];

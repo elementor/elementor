@@ -1,5 +1,7 @@
 import { getModelContext } from './model-context';
 
+const DEFAULT_ANNOTATIONS = { readOnlyHint: true };
+
 const toTextResult = ( text, isError ) => ( {
 	content: [ { type: 'text', text } ],
 	isError,
@@ -27,13 +29,13 @@ export const registerTools = ( modelContext, config ) => {
 		return;
 	}
 
-	for ( const { name, description, inputSchema } of config.tools ) {
+	for ( const { name, description, inputSchema, annotations } of config.tools ) {
 		try {
 			modelContext.registerTool( {
 				name,
 				description,
 				inputSchema,
-				annotations: { readOnlyHint: true },
+				annotations: annotations ?? DEFAULT_ANNOTATIONS,
 				execute: ( input ) => runTool( config.runUrl, name, input ),
 			} );
 		} catch {

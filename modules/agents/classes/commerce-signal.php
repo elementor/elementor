@@ -30,6 +30,8 @@ class Commerce_Signal {
 
 	const GUEST_CHECKOUT_OPTION = 'woocommerce_enable_guest_checkout';
 
+	const COMING_SOON_OPTION = 'woocommerce_coming_soon';
+
 	const PAGE_CART = 'cart';
 
 	const PAGE_CHECKOUT = 'checkout';
@@ -69,6 +71,10 @@ class Commerce_Signal {
 
 	public function is_store(): bool {
 		return $this->is_woocommerce_active() && $this->count_published_products() > 0;
+	}
+
+	public function is_coming_soon(): bool {
+		return 'yes' === get_option( self::COMING_SOON_OPTION );
 	}
 
 	protected function is_woocommerce_active(): bool {
