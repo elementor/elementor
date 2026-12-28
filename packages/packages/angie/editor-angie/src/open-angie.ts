@@ -38,11 +38,14 @@ export const resetAngiePanelOpenerForTests = () => {
 };
 
 const sendRequestToPlugin = ( request: OpenAngieRequest ): void => {
-	if ( ! request.prompt ) {
+	// The plugin cannot receive hidden context, so it gets the full text when the caller provides one.
+	const prompt = request.plugin?.prompt || request.prompt;
+
+	if ( ! prompt ) {
 		return;
 	}
 
-	window.location.hash = `angie-prompt=${ encodeURIComponent( request.prompt ) }`;
+	window.location.hash = `angie-prompt=${ encodeURIComponent( prompt ) }`;
 };
 
 const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
@@ -56,7 +59,8 @@ const openSdkAngie = async ( request: OpenAngieRequest ): Promise< void > => {
 
 	await sdk.triggerAngie( {
 		prompt: request.prompt,
-		context: request.sdk?.context ?? { source: EDITOR_ANGIE_APP_ID },
+		// The editor's source always wins, so a caller's context cannot replace it.
+		context: { ...request.sdk?.context, source: EDITOR_ANGIE_APP_ID },
 		options: request.sdk?.options,
 	} );
 };
