@@ -11,7 +11,7 @@ import Typography from '@elementor/ui/Typography';
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
-import { BetaChip } from '../components/beta-chip';
+import { AgentReadyPageContainer } from '../components/agent-ready-page-container';
 import { ActivateBanner } from './components/activate-banner';
 import { ErrorReportCard } from './components/error-report-card';
 import { FirstRunView } from './components/first-run-view';
@@ -21,6 +21,7 @@ import { NewStandardsSection } from './components/new-standards-section';
 import { PassingTable } from './components/passing-table';
 import { ProgressView } from './components/progress-view';
 import { RescanSkeletonView } from './components/rescan-skeleton-view';
+import { ScoreHistoryCard } from './components/score-history-card';
 import { ScoreRow, ScoreSummaryBlock } from './components/score-summary-block';
 import { StageBars } from './components/stage-bars';
 import {
@@ -57,10 +58,7 @@ const ScannerShell = ( { children, hideOverline, fillViewport } ) => (
 	>
 		<Stack gap={ hideOverline ? 0 : `${ SCANNER_LAYOUT.pageGap }px` } width="100%" flex={ fillViewport ? 1 : undefined } minHeight={ fillViewport ? '100%' : undefined }>
 			{ ! hideOverline && (
-				<Box>
-					<Typography component="h2" m={ 0 } sx={ VISUALLY_HIDDEN_SX }>{ __( 'Agent Ready', 'elementor' ) }</Typography>
-					<BetaChip />
-				</Box>
+				<Typography component="h2" m={ 0 } sx={ VISUALLY_HIDDEN_SX }>{ __( 'Agent Ready', 'elementor' ) }</Typography>
 			) }
 			{ children }
 		</Stack>
@@ -73,10 +71,9 @@ ScannerShell.propTypes = {
 	fillViewport: PropTypes.bool,
 };
 
-const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, isStore } ) => {
+const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, isStore, scoreHistoryEnabled = false } ) => {
 	const { view, scan } = flow;
 	const isActivating = SCANNER_STATE_ACTIVATING === view;
-
 	const renderActivateBanner = () => (
 		<ActivateBanner
 			isActivating={ isActivating }
@@ -105,10 +102,12 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 	);
 
 	const renderReport = ( { withBanner } ) => (
-		<>
-			<ScoreSummaryBlock banner={ withBanner ? renderActivateBanner() : null }>{ renderScoreRow() }</ScoreSummaryBlock>
-			{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } isStore={ isStore } /> }
-			{ flow.actionError && <Alert severity="error">{ flow.actionError }</Alert> }
+		<Stack gap={ `${ SCANNER_LAYOUT.mainSectionGap }px` }>
+			<Stack gap={ `${ SCANNER_LAYOUT.pageGap }px` }>
+				<ScoreSummaryBlock banner={ withBanner ? renderActivateBanner() : null }>{ renderScoreRow() }</ScoreSummaryBlock>
+				{ ( scan?.stages ?? [] ).length > 0 && <StageBars stages={ scan.stages } isStore={ isStore } /> }
+				{ flow.actionError && <Alert severity="error">{ flow.actionError }</Alert> }
+			</Stack>
 			<FixesSection
 				checks={ flow.visibleChecks }
 				flow={ flow }
@@ -123,8 +122,14 @@ const ScannerView = ( { flow, siteDomain, agentAccessUrl, seoPluginSearchUrl, is
 				agentAccessUrl={ agentAccessUrl }
 				seoPluginSearchUrl={ seoPluginSearchUrl }
 			/>
+			<ScoreHistoryCard
+				enabled={ scoreHistoryEnabled }
+				history={ scan?.history }
+				onRescan={ flow.startScan }
+				isRescanDisabled={ Boolean( flow.retryAt && Date.parse( flow.retryAt ) > Date.now() ) }
+			/>
 			<PassingTable checks={ scan?.passingChecks ?? [] } />
-		</>
+		</Stack>
 	);
 
 	if ( SCANNER_STATE_FIRST_RUN === view ) {
@@ -208,6 +213,7 @@ ScannerView.propTypes = {
 	agentAccessUrl: PropTypes.string.isRequired,
 	seoPluginSearchUrl: PropTypes.string.isRequired,
 	isStore: PropTypes.bool,
+	scoreHistoryEnabled: PropTypes.bool,
 };
 
 const ScannerScreen = ( {
@@ -223,6 +229,7 @@ const ScannerScreen = ( {
 	botAccessConfig,
 	agentDiscoveryConfig,
 	browserToolsConfig,
+	scoreHistoryEnabled = false,
 } ) => {
 	const initialScan = useMemo(
 		() => ( lastReport ? toScanResult( lastReport, getLaterRetryAt( lastReport.retryAt, retryAt ) ) : null ),
@@ -245,16 +252,23 @@ const ScannerScreen = ( {
 	const isFirstRun = SCANNER_STATE_FIRST_RUN === flow.view;
 	const isScanProgress = SCANNER_STATE_PROGRESS === flow.view || SCANNER_STATE_ERROR_PROGRESS === flow.view;
 
-	return (
-		<ScannerShell hideOverline={ isFirstRun || isScanProgress } fillViewport={ isScanProgress }>
+	const pageContent = (
+		<>
 			<ScannerView
 				flow={ flow }
 				siteDomain={ siteDomain }
 				agentAccessUrl={ agentAccessUrl }
 				seoPluginSearchUrl={ seoPluginSearchUrl }
 				isStore={ isStore }
+				scoreHistoryEnabled={ scoreHistoryEnabled }
 			/>
 			<FixDialogs flow={ flow } />
+		</>
+	);
+
+	return (
+		<ScannerShell hideOverline={ isFirstRun || isScanProgress } fillViewport={ isScanProgress }>
+			{ isScanProgress ? pageContent : <AgentReadyPageContainer>{ pageContent }</AgentReadyPageContainer> }
 		</ScannerShell>
 	);
 };
@@ -272,6 +286,7 @@ ScannerScreen.propTypes = {
 	botAccessConfig: PropTypes.object,
 	agentDiscoveryConfig: PropTypes.object,
 	browserToolsConfig: PropTypes.object,
+	scoreHistoryEnabled: PropTypes.bool,
 };
 
 export const ScannerApp = ( {
@@ -288,6 +303,7 @@ export const ScannerApp = ( {
 	botAccessConfig,
 	agentDiscoveryConfig,
 	browserToolsConfig,
+	scoreHistoryEnabled = false,
 } ) => (
 	<DirectionProvider rtl={ isRTL }>
 		<LocalizationProvider>
@@ -305,6 +321,7 @@ export const ScannerApp = ( {
 					botAccessConfig={ botAccessConfig }
 					agentDiscoveryConfig={ agentDiscoveryConfig }
 					browserToolsConfig={ browserToolsConfig }
+					scoreHistoryEnabled={ scoreHistoryEnabled }
 				/>
 			</ThemeProvider>
 		</LocalizationProvider>
@@ -325,4 +342,5 @@ ScannerApp.propTypes = {
 	botAccessConfig: PropTypes.object,
 	agentDiscoveryConfig: PropTypes.object,
 	browserToolsConfig: PropTypes.object,
+	scoreHistoryEnabled: PropTypes.bool,
 };
