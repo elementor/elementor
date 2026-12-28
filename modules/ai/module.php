@@ -403,7 +403,7 @@ class Module extends BaseModule {
 		$element->add_control(
 			'ai_hover_animation',
 			[
-				'label' => esc_html__( 'Hover Animation', 'elementor' ),
+				'label' => esc_html__( 'Effect', 'elementor' ),
 				'type' => Controls_Manager::RAW_HTML,
 				'raw' => '
 <style>
