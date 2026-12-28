@@ -1,20 +1,9 @@
 import { type CompositeWidgetPreset } from '../../types';
 
-export type PresetControlType = 'inline-toggle' | 'full-width-toggle' | 'select';
+export type PresetControlType = 'toggle' | 'select';
 
-const MAX_INLINE_TOGGLE_OPTIONS = 2;
 const MAX_TOGGLE_OPTIONS = 3;
 
 export function getPresetControlType( preset: CompositeWidgetPreset ): PresetControlType {
-	const optionsCount = preset.options.length;
-
-	if ( optionsCount <= MAX_INLINE_TOGGLE_OPTIONS ) {
-		return 'inline-toggle';
-	}
-
-	if ( optionsCount <= MAX_TOGGLE_OPTIONS ) {
-		return 'full-width-toggle';
-	}
-
-	return 'select';
+	return preset.options.length <= MAX_TOGGLE_OPTIONS ? 'toggle' : 'select';
 }
