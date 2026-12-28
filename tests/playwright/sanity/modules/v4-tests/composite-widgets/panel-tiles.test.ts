@@ -7,6 +7,7 @@ import { buildCompositeWidgetId } from './composite-widget-id';
 
 const BUILT_IN_WIDGETS = [
 	{ id: buildCompositeWidgetId( 'icon-button' ), title: 'Icon button' },
+	{ id: buildCompositeWidgetId( 'card' ), title: 'Card' },
 ];
 
 const CONTENT_GROUP_ID = 'basic';
