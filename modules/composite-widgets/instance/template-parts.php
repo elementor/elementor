@@ -34,6 +34,23 @@ class Template_Parts {
 	}
 
 	/**
+	 * Leaves out the parts new widgets start without (`removed`): the template keeps them so their field can add them.
+	 */
+	public static function without_removed( array $element ): array {
+		if ( ! empty( $element[ Widget_Markers::SLOT_KEY ] ) || empty( $element['elements'] ) || ! is_array( $element['elements'] ) ) {
+			return $element;
+		}
+
+		$kept = array_filter( $element['elements'], fn ( $child ) => ! is_array( $child ) || empty( $child[ Widget_Markers::REMOVED_KEY ] ) );
+		$element['elements'] = array_values( array_map(
+			fn ( $child ) => is_array( $child ) ? self::without_removed( $child ) : $child,
+			$kept
+		) );
+
+		return $element;
+	}
+
+	/**
 	 * `$repeated_names` comes from the definition's repeaters (`Repeaters::get_repeated_part_names()`); without it,
 	 * names used more than once in the template are treated as repeated.
 	 *
