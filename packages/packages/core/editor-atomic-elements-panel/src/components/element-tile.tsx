@@ -3,8 +3,7 @@ import { WidgetsIcon } from '@elementor/icons';
 import { Box, ButtonBase, IconButton, Stack, Typography } from '@elementor/ui';
 import { __ } from '@wordpress/i18n';
 
-import { isPanelDragging } from '../drag-state';
-import { endTileDrag, isDraggableTile, startTileDrag } from '../utils/drag-element';
+import { isDraggableTile, startTileDrag } from '../utils/drag-element';
 import { type ElementTile as ElementTileData } from '../utils/group-widgets';
 import { canInsertElements, insertElement } from '../utils/insert-element';
 import { setDragPreview } from '../utils/set-drag-preview';
@@ -105,7 +104,7 @@ export function ElementTile( {
 			return;
 		}
 
-		if ( ! isPanelDragging() && canInsertElements() ) {
+		if ( canInsertElements() ) {
 			insertElement( tile, getAtomicAddContext( groupId, isSearchResult, 'click' ) );
 		}
 	};
@@ -137,7 +136,6 @@ export function ElementTile( {
 				onClick={ onClick }
 				draggable={ draggable }
 				onDragStart={ draggable ? onDragStart : undefined }
-				onDragEnd={ draggable ? endTileDrag : undefined }
 				data-nav-item="tile"
 				data-group-id={ groupId }
 				data-el-type={ tile.elType }

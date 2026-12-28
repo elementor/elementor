@@ -25,9 +25,28 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		'select' => 'string',
 		'color' => 'color',
 		'switch' => 'boolean',
+		'number' => 'number',
 	];
 
-	const NUMERIC_CONTROLS = [ 'size' ];
+	const NUMBER_CONTROL = 'number';
+
+	const NUMBER_NAMES = [
+		'COUNT',
+		'ITEMS',
+		'STEPS',
+		'LOOPS',
+		'REPEATS',
+		'ITERATIONS',
+		'QUANTITY',
+		'COLUMNS',
+		'ROWS',
+		'PIECES',
+		'STIFFNESS',
+		'DAMPING',
+		'MASS',
+	];
+
+	const NUMERIC_CONTROLS = [ 'size', self::NUMBER_CONTROL ];
 
 	const VALUE_FIELDS = [ 'value', 'default' ];
 
@@ -43,6 +62,16 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		return array_keys( self::CONTROL_VALUE_TYPES );
 	}
 
+	public static function published_controls(): array {
+		return array_values( array_diff( self::controls(), [ self::NUMBER_CONTROL ] ) );
+	}
+
+	public static function is_number_name( string $key ): bool {
+		$words = explode( '_', strtoupper( $key ) );
+
+		return in_array( end( $words ), self::NUMBER_NAMES, true );
+	}
+
 	protected function define_shape(): array {
 		return [
 			'key' => String_Prop_Type::make()
@@ -55,6 +84,7 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 				->description( 'Field label shown in the Interactions tab' ),
 			'control' => String_Prop_Type::make()
 				->enum( self::controls() )
+				->meta( 'published_enum', self::published_controls() )
 				->required()
 				->description( 'Field control. size holds a number with a unit and is the only numeric control, units is required for it, text and select hold strings, color holds a color, switch holds a boolean' ),
 			'value' => $this->make_value_prop_type()->description( 'Current value passed to the code' ),
@@ -83,10 +113,15 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 
 		$control = $value['control']['value'];
 
-		return $this->has_valid_numeric_constraints( $value, $control )
+		return $this->has_valid_number_name( $value, $control )
+			&& $this->has_valid_numeric_constraints( $value, $control )
 			&& $this->has_valid_select_options( $value )
 			&& $this->has_valid_units( $value, $control )
 			&& $this->has_valid_field_values( $value, $control );
+	}
+
+	private function has_valid_number_name( array $value, string $control ): bool {
+		return self::NUMBER_CONTROL !== $control || self::is_number_name( (string) ( $value['key']['value'] ?? '' ) );
 	}
 
 	private function has_valid_numeric_constraints( array $value, string $control ): bool {
@@ -150,6 +185,12 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 			return $this->is_valid_size( $value, $field_value['value'] );
 		}
 
+		if ( self::NUMBER_CONTROL === $expected_type ) {
+			return is_numeric( $field_value['value'] )
+				&& $this->is_within_range( $value, (float) $field_value['value'] )
+				&& $this->fits_step( $value, (float) $field_value['value'] );
+		}
+
 		if ( 'string' === $expected_type && ! $this->is_within_text_length( $field_value['value'] ) ) {
 			return false;
 		}
@@ -167,6 +208,12 @@ class Code_Effect_Param_Prop_Type extends Object_Prop_Type {
 		}
 
 		return is_numeric( $size['size'] ?? null ) && $this->is_within_range( $value, (float) $size['size'] );
+	}
+
+	private function fits_step( array $value, float $number ): bool {
+		$step = $this->get_number( $value, 'step' );
+
+		return null === $step || floor( $step ) !== $step || floor( $number ) === $number;
 	}
 
 	private function get_units( array $value ): array {

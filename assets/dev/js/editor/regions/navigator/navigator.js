@@ -56,6 +56,7 @@ export default class extends BaseRegion {
 	getDraggableOptions() {
 		return {
 			iframeFix: true,
+			scroll: false,
 			handle: '#elementor-navigator__header',
 			drag: this.onDrag.bind( this ),
 			stop: this.onDragStop.bind( this ),
