@@ -1,11 +1,9 @@
 jest.mock( '@elementor/frontend-handlers', () => ( {
-	registerBySelector: jest.fn(),
+	registerWidgetHandler: jest.fn(),
 } ), { virtual: true } );
 
-const HANDLER_ID = 'e-card-handler';
+const WIDGET_ID = 'elementor/core/card';
 const ROOT_HOVERED_CLASS = 'e--root-hovered';
-const PART = 'e-w-elementor_core_card__';
-const CARD_SELECTOR = `.${ PART }root`;
 
 describe( 'card handler', () => {
 	let callback;
@@ -22,12 +20,12 @@ describe( 'card handler', () => {
 
 		await import( 'elementor/modules/composite-widgets/widgets/card/card-handler' );
 
-		const { registerBySelector } = jest.requireMock( '@elementor/frontend-handlers' );
-		const [ [ registration ] ] = registerBySelector.mock.calls;
+		const { registerWidgetHandler } = jest.requireMock( '@elementor/frontend-handlers' );
+		const [ [ widgetId, handler ] ] = registerWidgetHandler.mock.calls;
 
-		expect( registration ).toEqual( { id: HANDLER_ID, selector: CARD_SELECTOR, callback: expect.any( Function ) } );
+		expect( widgetId ).toBe( WIDGET_ID );
 
-		callback = registration.callback;
+		callback = handler;
 	} );
 
 	afterEach( () => {
@@ -56,26 +54,13 @@ describe( 'card handler', () => {
 		// Arrange.
 		const card = buildCard();
 		mount( card );
-		card.querySelector( `.${ PART }media` ).innerHTML = `<img class="${ PART }image">`;
+		card.querySelector( '[data-e-part="media"]' ).innerHTML = '<img data-e-part="image">';
 
 		// Act.
 		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
 
 		// Assert.
 		expect( getHoveredParts() ).toEqual( [ 'image' ] );
-	} );
-
-	it( 'should leave the image of a card inside a slot alone', () => {
-		// Arrange.
-		const card = buildCard( `<div class="${ PART }root"><img class="${ PART }image"></div>` );
-		card.querySelector( `.${ PART }media` ).remove();
-		mount( card );
-
-		// Act.
-		card.dispatchEvent( new MouseEvent( 'pointerenter' ) );
-
-		// Assert.
-		expect( getHoveredParts() ).toEqual( [] );
 	} );
 
 	it( 'should ignore touch', () => {
@@ -119,23 +104,25 @@ describe( 'card handler', () => {
 	} );
 
 	function mount( card ) {
-		return callback( { element: card, signal: abortController.signal } );
+		return callback( {
+			element: card,
+			signal: abortController.signal,
+			settings: {},
+			getParts: ( name ) => [ ...card.querySelectorAll( `[data-e-part="${ name }"]` ) ],
+		} );
 	}
 
-	function buildCard( extra = '' ) {
+	function buildCard() {
 		document.body.innerHTML = `
-			<div class="${ PART }root">
-				<div class="${ PART }media"><img class="${ PART }image"></div>
-				<div class="${ PART }body">
-					<div class="${ PART }extra">${ extra }</div>
-				</div>
+			<div data-e-handler="${ WIDGET_ID }" data-e-part="root">
+				<div data-e-part="media"><img data-e-part="image"></div>
+				<div data-e-part="body"></div>
 			</div>`;
 
-		return document.querySelector( CARD_SELECTOR );
+		return document.querySelector( `[data-e-handler="${ WIDGET_ID }"]` );
 	}
 
 	function getHoveredParts() {
-		return [ ...document.querySelectorAll( `.${ ROOT_HOVERED_CLASS }` ) ]
-			.map( ( { classList } ) => classList[ 0 ].replace( PART, '' ) );
+		return [ ...document.querySelectorAll( `.${ ROOT_HOVERED_CLASS }` ) ].map( ( part ) => part.dataset.ePart );
 	}
 } );

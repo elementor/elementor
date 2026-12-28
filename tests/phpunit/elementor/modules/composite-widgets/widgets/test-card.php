@@ -94,6 +94,18 @@ class Test_Card extends Elementor_Test_Base {
 		$this->assertEmpty( $instance['interactions']['items'] ?? [] );
 	}
 
+	public function test_render__the_root_names_the_card_handler_and_the_image_part() {
+		// Arrange.
+		$instance = $this->create_instance();
+
+		// Act.
+		$html = html_entity_decode( $this->render( $instance ) );
+
+		// Assert.
+		$this->assertStringContainsString( 'data-e-handler="' . Card::ID . '"', $html );
+		$this->assertMatchesRegularExpression( '/<img[^>]*data-e-part="image"/', $html );
+	}
+
 	public function test_render__the_alignment_moves_the_text_and_the_button() {
 		// Arrange.
 		$instance = $this->create_instance();
