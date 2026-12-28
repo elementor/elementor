@@ -10,6 +10,7 @@ use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Add_New_Template_M
 use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Saved_Templates_Menu_Item;
 use Elementor\Includes\TemplateLibrary\Sources\AdminMenuItems\Templates_Categories_Menu_Item;
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
+use Elementor\Modules\Interactions\Code_Effect_Removals;
 use Elementor\Modules\Library\Documents\Library_Document;
 use Elementor\Plugin;
 use Elementor\Utils;
@@ -1589,6 +1590,8 @@ class Source_Local extends Source_Base {
 			return new \WP_Error( 'file_error', 'Invalid File' );
 		}
 
+		Code_Effect_Removals::reset();
+
 		$template_id = Code_Effect_Authoring::run( fn () => $this->save_item( [
 			'content' => $data['content'],
 			'title' => $data['title'],
@@ -1600,7 +1603,9 @@ class Source_Local extends Source_Base {
 			return $template_id;
 		}
 
-		return $this->get_item( $template_id );
+		return array_merge( $this->get_item( $template_id ), [
+			Code_Effect_Removals::RESPONSE_KEY => Code_Effect_Removals::consume(),
+		] );
 	}
 
 	/**

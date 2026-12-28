@@ -5,7 +5,10 @@ import { showGlobalStylesDialog } from './global-styles-dialog';
 
 var TemplateLibraryImportView;
 
-const getImportMessage = ( templates, removedCodeEffects ) => {
+const countRemovedCodeEffects = ( templates ) => templates.reduce( ( total, template ) => total + ( template.code_effects_removed ?? 0 ), 0 );
+
+const getImportMessage = ( templates ) => {
+	const removedCodeEffects = countRemovedCodeEffects( templates );
 	/* Translators: 1: Number of templates */
 	const message = sprintf( __( 'You successfully imported %1$d template(s).', 'elementor' ), templates.length );
 
@@ -61,13 +64,13 @@ TemplateLibraryImportView = Marionette.ItemView.extend( {
 				fileData,
 				source: activeSource,
 			},
-			success: ( { templates: importedTemplates, code_effects_removed: removedCodeEffects } ) => {
+			success: ( importedTemplates ) => {
 				elementor.templates.clearLastRemovedItems();
 				elementor.templates.getTemplatesCollection().add( importedTemplates );
 				elementor.templates.setToastConfig( {
 					show: true,
 					options: {
-						message: getImportMessage( importedTemplates, removedCodeEffects ),
+						message: getImportMessage( importedTemplates ),
 						position: {
 							my: 'right bottom',
 							at: 'right-10 bottom-10',

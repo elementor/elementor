@@ -9,7 +9,6 @@ use Elementor\TemplateLibrary\Classes\Import_Images;
 use Elementor\Core\Utils\Template_Library_Import_Export_Utils;
 use Elementor\Modules\Interactions\Code_Effect_Authoring;
 use Elementor\Modules\Interactions\Code_Effect_Code_Refs;
-use Elementor\Modules\Interactions\Code_Effect_Removals;
 use Elementor\Plugin;
 use Elementor\User;
 use Elementor\Utils;
@@ -639,8 +638,6 @@ class Manager {
 			return $upload_result;
 		}
 
-		Code_Effect_Removals::reset();
-
 		$source = $this->get_source( $data['source'] ?? 'local' );
 
 		$import_mode = $data['import_mode'] ?? 'match_site';
@@ -649,7 +646,7 @@ class Manager {
 		// Remove the temporary directory generated for the stream-uploaded file.
 		Plugin::$instance->uploads_manager->remove_file_or_dir( dirname( $upload_result['tmp_name'] ) );
 
-		return $this->with_removed_code_effects( $import_result, Code_Effect_Removals::consume() );
+		return $import_result;
 	}
 
 	/**
@@ -716,17 +713,6 @@ class Manager {
 			unset( $element_data['htmlCache'] );
 			return $element_data;
 		} );
-	}
-
-	private function with_removed_code_effects( $import_result, int $removed ) {
-		if ( is_wp_error( $import_result ) ) {
-			return $import_result;
-		}
-
-		return [
-			'templates' => $import_result,
-			Code_Effect_Removals::RESPONSE_KEY => $removed,
-		];
 	}
 
 	public function inline_code_effects( array $args ) {
