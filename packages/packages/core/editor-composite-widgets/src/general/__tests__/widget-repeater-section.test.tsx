@@ -196,6 +196,7 @@ describe( '<WidgetRepeaterSection />', () => {
 		expect( updateElementEditorSettings ).toHaveBeenCalledWith( {
 			elementId: fixture.root.id,
 			settings: { preview_item_id: fixture.items[ 1 ].id },
+			markAsModified: false,
 		} );
 		expect( render ).toHaveBeenCalledTimes( 1 );
 	} );
