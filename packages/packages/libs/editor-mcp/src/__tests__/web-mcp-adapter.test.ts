@@ -97,6 +97,47 @@ describe( 'WebMCPAdapter', () => {
 		expect( activateSettled ).toBe( true );
 	} );
 
+	describe( 'resource getter tool', () => {
+		const setupResourceGetter = async () => {
+			const registerTool = jest.fn( () => Promise.resolve() );
+			const adapter = new WebMCPAdapter( { registerTool } );
+			const handler = jest.fn();
+
+			adapter.onResourceRegistered( 'shared', 'elementor://shared/list', handler );
+			adapter.onResourceRegistered( 'shared', 'elementor://shared/list', handler );
+			adapter.onResourceRegistered( 'other', 'elementor://other/list', handler );
+			await adapter.activate();
+
+			const { execute } = ( registerTool.mock.calls as unknown as [ McpToolDescriptor ][] )[ 0 ][ 0 ];
+
+			return execute;
+		};
+
+		it( 'lists a resource pattern once when it is registered on several servers', async () => {
+			// Arrange.
+			const execute = await setupResourceGetter();
+
+			// Act.
+			const result = await execute( { uri: 'shared' } );
+
+			// Assert.
+			expect( result ).toContain( 'Found 1 matching resource pattern(s)' );
+		} );
+
+		it( 'lists each available pattern once when nothing matches', async () => {
+			// Arrange.
+			const execute = await setupResourceGetter();
+
+			// Act.
+			const message = ( await execute( { uri: 'missing' } ).catch(
+				( error: Error ) => error.message
+			) ) as string;
+
+			// Assert.
+			expect( message.match( /elementor:\/\/shared\/list/g ) ).toHaveLength( 1 );
+		} );
+	} );
+
 	it( 'registers tools asynchronously from onToolRegistered', async () => {
 		// Arrange.
 		const registerTool = jest.fn( () => Promise.resolve() );

@@ -18,7 +18,10 @@ const TRACKED_MODALS = [
 ];
 
 class ScreenViewTracking extends BaseTracking {
-	static trackedScreens = new Set();
+	static lastTrackedScreen = null;
+	static openModals = new Set();
+	static originalPushState = null;
+	static patchedPushState = null;
 
 	static init() {
 		if ( ! DashboardUtils.isElementorPage() ) {
@@ -35,7 +38,9 @@ class ScreenViewTracking extends BaseTracking {
 
 	static destroy() {
 		super.destroy();
-		this.trackedScreens.clear();
+		this.restorePushState();
+		this.lastTrackedScreen = null;
+		this.openModals.clear();
 	}
 
 	static getScreenData() {
@@ -145,7 +150,7 @@ class ScreenViewTracking extends BaseTracking {
 
 	static attachTabChangeTracking() {
 		this.attachNavTabTracking();
-		this.attachHashChangeTracking();
+		this.attachHistoryTracking();
 		this.attachSettingsTabTracking();
 		this.attachModalTracking();
 	}
@@ -172,17 +177,43 @@ class ScreenViewTracking extends BaseTracking {
 		);
 	}
 
-	static attachHashChangeTracking() {
-		this.addEventListenerTracked(
-			window,
-			'hashchange',
-			() => {
-				const screenData = this.getScreenData();
-				if ( screenData ) {
-					this.trackScreen( screenData.screenId, screenData.screenType );
-				}
-			},
-		);
+	static attachHistoryTracking() {
+		[ 'hashchange', 'popstate' ].forEach( ( type ) => {
+			this.addEventListenerTracked( window, type, () => this.trackCurrentScreen() );
+		} );
+
+		this.patchPushState();
+	}
+
+	static patchPushState() {
+		this.restorePushState();
+
+		const originalPushState = window.history.pushState;
+
+		this.originalPushState = originalPushState;
+		this.patchedPushState = ( ...args ) => {
+			originalPushState.apply( window.history, args );
+			this.trackCurrentScreen();
+		};
+
+		window.history.pushState = this.patchedPushState;
+	}
+
+	static restorePushState() {
+		if ( this.patchedPushState && window.history.pushState === this.patchedPushState ) {
+			window.history.pushState = this.originalPushState;
+		}
+
+		this.originalPushState = null;
+		this.patchedPushState = null;
+	}
+
+	static trackCurrentScreen() {
+		const screenData = this.getScreenData();
+
+		if ( screenData ) {
+			this.trackScreen( screenData.screenId, screenData.screenType );
+		}
 	}
 
 	static attachSettingsTabTracking() {
@@ -219,17 +250,27 @@ class ScreenViewTracking extends BaseTracking {
 			( mutations ) => {
 				for ( const mutation of mutations ) {
 					if ( 'childList' === mutation.type ) {
-						TRACKED_MODALS.forEach( ( modalSelector ) => {
-							const modal = document.querySelector( modalSelector );
-							if ( modal && this.isModalVisible( modal ) ) {
-								const modalId = modalSelector.replace( '#', '' );
-								this.trackScreen( modalId, SCREEN_TYPES.POPUP );
-							}
-						} );
+						TRACKED_MODALS.forEach( ( modalSelector ) => this.trackModalOpening( modalSelector ) );
 					}
 				}
 			},
 		);
+	}
+
+	static trackModalOpening( modalSelector ) {
+		const modal = document.querySelector( modalSelector );
+
+		if ( ! modal || ! this.isModalVisible( modal ) ) {
+			this.openModals.delete( modalSelector );
+			return;
+		}
+
+		if ( this.openModals.has( modalSelector ) ) {
+			return;
+		}
+
+		this.openModals.add( modalSelector );
+		this.trackScreen( modalSelector.replace( '#', '' ), SCREEN_TYPES.POPUP );
 	}
 
 	static isModalVisible( element ) {
@@ -244,11 +285,11 @@ class ScreenViewTracking extends BaseTracking {
 	static trackScreen( screenId, screenType = SCREEN_TYPES.TOP_LEVEL_PAGE ) {
 		const trackingKey = `${ screenId }-${ screenType }`;
 
-		if ( this.trackedScreens.has( trackingKey ) ) {
+		if ( this.lastTrackedScreen === trackingKey ) {
 			return;
 		}
 
-		this.trackedScreens.add( trackingKey );
+		this.lastTrackedScreen = trackingKey;
 
 		WpDashboardTracking.trackScreenViewed( screenId, screenType );
 	}
