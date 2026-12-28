@@ -17,6 +17,15 @@ const LOCAL_STYLE_WITH_VARIANT: StyleDefinition = {
 	type: 'class',
 	variants: [ { meta: LOCAL_STYLE_META, props: PREVIOUS_PROPS, custom_css: null } ],
 };
+const TABLET_META = { breakpoint: 'tablet', state: null } as const;
+const TABLET_PROPS = { color: colorPropTypeUtil.create( '#222222' ) };
+const LOCAL_STYLE_WITH_TABLET_VARIANT: StyleDefinition = {
+	...LOCAL_STYLE_WITH_VARIANT,
+	variants: [
+		{ meta: LOCAL_STYLE_META, props: PREVIOUS_PROPS, custom_css: null },
+		{ meta: TABLET_META, props: TABLET_PROPS, custom_css: null },
+	],
+};
 const LOCAL_STYLE_WITHOUT_VARIANT: StyleDefinition = {
 	...LOCAL_STYLE_WITH_VARIANT,
 	variants: [],
@@ -105,5 +114,66 @@ describe( 'undoableLocalStyleWrite', () => {
 		// Assert
 		expect( write ).toHaveBeenNthCalledWith( 1, undefined );
 		expect( write ).toHaveBeenNthCalledWith( 2, CREATED_STYLE_ID );
+	} );
+
+	it( 'restores the previous tablet variant when undone with tablet meta', () => {
+		// Arrange
+		jest.mocked( getElementStyles ).mockReturnValue( {
+			[ LOCAL_STYLE_ID ]: LOCAL_STYLE_WITH_TABLET_VARIANT,
+		} );
+		const write = jest.fn( () => undefined );
+
+		// Act
+		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } as never );
+		historyMock.instance.undo();
+
+		// Assert
+		expect( updateElementStyle ).toHaveBeenLastCalledWith( {
+			elementId: ELEMENT_ID,
+			styleId: LOCAL_STYLE_ID,
+			meta: TABLET_META,
+			props: TABLET_PROPS,
+			custom_css: null,
+			mode: 'replace',
+		} );
+	} );
+
+	it( 'leaves the desktop variant untouched when undoing the first tablet write', () => {
+		// Arrange
+		jest.mocked( getElementStyles ).mockReturnValue( {
+			[ LOCAL_STYLE_ID ]: LOCAL_STYLE_WITH_VARIANT,
+		} );
+		const write = jest.fn( () => undefined );
+
+		// Act
+		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } as never );
+		historyMock.instance.undo();
+
+		// Assert
+		expect( updateElementStyle ).toHaveBeenCalledTimes( 1 );
+		expect( updateElementStyle ).toHaveBeenLastCalledWith( {
+			elementId: ELEMENT_ID,
+			styleId: LOCAL_STYLE_ID,
+			meta: TABLET_META,
+			props: {},
+			custom_css: null,
+			mode: 'replace',
+		} );
+	} );
+
+	it( 'reapplies the tablet write when redone', () => {
+		// Arrange
+		jest.mocked( getElementStyles ).mockReturnValue( {
+			[ LOCAL_STYLE_ID ]: LOCAL_STYLE_WITH_TABLET_VARIANT,
+		} );
+		const write = jest.fn( () => undefined );
+
+		// Act
+		undoableLocalStyleWrite( { elementId: ELEMENT_ID, write, meta: TABLET_META } as never );
+		historyMock.instance.undo();
+		historyMock.instance.redo();
+
+		// Assert
+		expect( write ).toHaveBeenCalledTimes( 2 );
 	} );
 } );
