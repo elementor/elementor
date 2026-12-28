@@ -1,9 +1,16 @@
-import { onElementDestroy, onElementRender } from './lifecycle-events';
+import {
+	isElementRunning,
+	type LifecycleEventParams,
+	onElementDestroy,
+	onElementMove,
+	onElementRender,
+} from './lifecycle-events';
 
 const ATOMIC_SELECTOR = '[data-e-type]';
 
 let domMutationObserverStarted = false;
-const pendingMutationNodes = new Set< Node >();
+const pendingAddedNodes = new Set< Node >();
+const pendingRemovedNodes = new Set< Node >();
 let pendingMutationsRafId = 0;
 
 export function init() {
@@ -33,15 +40,14 @@ export function init() {
 	}
 }
 
-function triggerAtomicRender( atom: HTMLElement ) {
-	const eType = atom.dataset.eType;
-	const id = atom.dataset.id;
+function runLifecycle( atom: HTMLElement, callback: ( params: LifecycleEventParams ) => void ) {
+	const { eType, id } = atom.dataset;
 
 	if ( ! eType || ! id ) {
 		return;
 	}
 
-	onElementRender( { element: atom, elementType: eType, elementId: id } );
+	callback( { element: atom, elementType: eType, elementId: id } );
 }
 
 function collectAtomicElementsInSubtree( root: Element ): HTMLElement[] {
@@ -59,16 +65,9 @@ function collectAtomicElementsInSubtree( root: Element ): HTMLElement[] {
 }
 
 function scanDocumentForAtomicElements() {
-	document.querySelectorAll( ATOMIC_SELECTOR ).forEach( ( el ) => {
-		const atom = el as HTMLElement;
-		const { eType, id } = atom.dataset;
-
-		if ( ! eType || ! id ) {
-			return;
-		}
-
-		triggerAtomicRender( atom );
-	} );
+	document
+		.querySelectorAll< HTMLElement >( ATOMIC_SELECTOR )
+		.forEach( ( atom ) => runLifecycle( atom, onElementRender ) );
 }
 
 function startObservingDomForNewAtomicElements() {
@@ -81,7 +80,11 @@ function startObservingDomForNewAtomicElements() {
 	const observer = new MutationObserver( ( mutations ) => {
 		for ( const mutation of mutations ) {
 			mutation.addedNodes.forEach( ( node ) => {
-				pendingMutationNodes.add( node );
+				pendingAddedNodes.add( node );
+			} );
+
+			mutation.removedNodes.forEach( ( node ) => {
+				pendingRemovedNodes.add( node );
 			} );
 		}
 
@@ -95,28 +98,46 @@ function startObservingDomForNewAtomicElements() {
 }
 
 function queueProcessPendingMutationNodes() {
-	if ( pendingMutationsRafId || ! pendingMutationNodes.size ) {
+	if ( pendingMutationsRafId || ( ! pendingAddedNodes.size && ! pendingRemovedNodes.size ) ) {
 		return;
 	}
 
 	pendingMutationsRafId = requestAnimationFrame( () => {
 		pendingMutationsRafId = 0;
 
-		const roots = Array.from( pendingMutationNodes );
-		pendingMutationNodes.clear();
+		const added = takeAtomicElements( pendingAddedNodes );
+		const removed = takeAtomicElements( pendingRemovedNodes );
 
-		const atoms = new Set< HTMLElement >();
+		removed.forEach( ( atom ) => {
+			if ( ! atom.isConnected && isElementRunning( atom ) ) {
+				runLifecycle( atom, onElementDestroy );
+			}
+		} );
 
-		for ( const node of roots ) {
-			if ( Node.ELEMENT_NODE !== node.nodeType ) {
-				continue;
+		added.forEach( ( atom ) => {
+			if ( ! atom.isConnected ) {
+				return;
 			}
 
-			collectAtomicElementsInSubtree( node as Element ).forEach( ( atom ) => {
-				atoms.add( atom );
-			} );
-		}
+			// A first insertion always renders, also when the element is running: the editor can render an element
+			// before its children exist, and some handlers need them to start.
+			const isMove = removed.has( atom ) && isElementRunning( atom );
 
-		atoms.forEach( ( atom ) => triggerAtomicRender( atom ) );
+			runLifecycle( atom, isMove ? onElementMove : onElementRender );
+		} );
 	} );
+}
+
+function takeAtomicElements( pendingNodes: Set< Node > ): Set< HTMLElement > {
+	const atoms = new Set< HTMLElement >();
+
+	pendingNodes.forEach( ( node ) => {
+		if ( Node.ELEMENT_NODE === node.nodeType ) {
+			collectAtomicElementsInSubtree( node as Element ).forEach( ( atom ) => atoms.add( atom ) );
+		}
+	} );
+
+	pendingNodes.clear();
+
+	return atoms;
 }
