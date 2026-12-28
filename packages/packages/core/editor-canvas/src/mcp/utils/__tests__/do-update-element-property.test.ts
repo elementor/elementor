@@ -422,9 +422,7 @@ describe( 'doUpdateElementProperty', () => {
 			writeStyles( { breakpoint: 'tablet' }, { custom_css: ADDITIONAL_CUSTOM_CSS } );
 
 			// Assert
-			expect( updateElementStyle ).not.toHaveBeenCalledWith(
-				expect.objectContaining( { meta: DESKTOP_META } )
-			);
+			expect( updateElementStyle ).not.toHaveBeenCalledWith( expect.objectContaining( { meta: DESKTOP_META } ) );
 		} );
 
 		it( 'creates the local style with tablet meta when the element has none', () => {
