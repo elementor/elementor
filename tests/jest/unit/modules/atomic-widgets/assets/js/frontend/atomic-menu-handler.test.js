@@ -5,6 +5,21 @@ import 'elementor/modules/atomic-widgets/elements/atomic-menu/handlers/atomic-me
 jest.mock( '@elementor/frontend-handlers', () => ( { register: jest.fn() } ), { virtual: true } );
 jest.mock( '@elementor/alpinejs', () => ( { Alpine: { data: jest.fn() } } ), { virtual: true } );
 
+const createComponent = ( el, id = 'abc' ) => {
+	const { callback } = register.mock.calls[ 0 ][ 0 ];
+
+	callback( { element: { dataset: { id } } } );
+
+	const factory = Alpine.data.mock.calls.at( -1 )[ 1 ];
+
+	return Object.assign( factory(), {
+		$el: el,
+		$root: el,
+		$watch: jest.fn(),
+		$nextTick: jest.fn(),
+	} );
+};
+
 describe( 'atomic menu handler overlay scroll', () => {
 	let component;
 	let menu;
@@ -27,28 +42,13 @@ describe( 'atomic menu handler overlay scroll', () => {
 		return { el, btn };
 	};
 
-	const createComponent = ( el = menu, id = 'abc' ) => {
-		const { callback } = register.mock.calls[ 0 ][ 0 ];
-
-		callback( { element: { dataset: { id } } } );
-
-		const factory = Alpine.data.mock.calls.at( -1 )[ 1 ];
-
-		return Object.assign( factory(), {
-			$el: el,
-			$root: el,
-			$watch: jest.fn(),
-			$nextTick: jest.fn(),
-		} );
-	};
-
 	beforeEach( () => {
 		Alpine.data.mockClear();
 		document.documentElement.style.removeProperty( 'overflow' );
 
 		( { el: menu, btn: toggle } = createMenu() );
 
-		component = createComponent();
+		component = createComponent( menu );
 	} );
 
 	afterEach( () => {
@@ -213,21 +213,6 @@ describe( 'atomic menu handler anchor link close', () => {
 		return { el, btn, list };
 	};
 
-	const createComponent = ( el = menu, id = 'anchor-1' ) => {
-		const { callback } = register.mock.calls[ 0 ][ 0 ];
-
-		callback( { element: { dataset: { id } } } );
-
-		const factory = Alpine.data.mock.calls.at( -1 )[ 1 ];
-
-		return Object.assign( factory(), {
-			$el: el,
-			$root: el,
-			$watch: jest.fn(),
-			$nextTick: jest.fn(),
-		} );
-	};
-
 	const addLink = ( list, href, attrs = {} ) => {
 		const entry = document.createElement( 'li' );
 		const link = document.createElement( 'a' );
@@ -265,7 +250,7 @@ describe( 'atomic menu handler anchor link close', () => {
 
 		( { el: menu, btn: toggle, list: items } = createMenuWithItems() );
 
-		component = createComponent();
+		component = createComponent( menu, 'anchor-1' );
 		component.open = true;
 		component.syncOverlayScroll();
 	} );

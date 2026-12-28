@@ -20,7 +20,7 @@ const isPinned = ( element ) => {
 const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
 
 const isSamePageAnchorClick = ( event, menu ) => {
-	if ( event.defaultPrevented || ( event.button && 0 !== event.button ) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
+	if ( event.defaultPrevented || Boolean( event.button ) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
 		return false;
 	}
 
