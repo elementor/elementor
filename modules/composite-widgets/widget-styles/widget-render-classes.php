@@ -50,7 +50,7 @@ class Widget_Render_Classes {
 
 		$part_classes = Part_Classes::get( $definition, $widget_marker );
 		$parts = $this->rendered_parts->get_parts( $element->get_id() );
-		$state_classes = $this->initial_states->get_classes( $definition, $widget_marker, $parts );
+		$state_classes = $this->initial_states->get_classes( $element->get_id(), $definition, $widget_marker, $parts );
 		$indexed_ids = [];
 
 		foreach ( $parts as $element_id => $part ) {

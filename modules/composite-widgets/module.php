@@ -27,6 +27,7 @@ use Elementor\Modules\CompositeWidgets\WidgetStyles\Post_Widget_Ids;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Render_Classes;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Class_Map;
 use Elementor\Modules\CompositeWidgets\WidgetStyles\Widget_Style_Definitions;
+use Elementor\Modules\CompositeWidgets\WidgetSettings\Resolved_Widget_Settings;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Config_Parser;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Parts;
 use Elementor\Modules\CompositeWidgets\WidgetSettings\Widget_Render_Settings;
@@ -142,7 +143,10 @@ class Module extends BaseModule {
 		$rendered_parts = new Rendered_Widget_Parts();
 		$rendered_parts->register_hooks();
 
-		( new Widget_Render_Settings( $this->get_native_widgets() ) )->register_hooks();
+		$resolved_settings = new Resolved_Widget_Settings( $this->get_native_widgets() );
+		$resolved_settings->register_hooks();
+
+		( new Widget_Render_Settings( $this->get_native_widgets(), $resolved_settings ) )->register_hooks();
 		( new Widget_Render_Parts( $this->get_native_widgets(), $rendered_parts ) )->register_hooks();
 		( new Widget_Scripts( $this->get_native_widgets() ) )->register_hooks();
 
@@ -157,7 +161,7 @@ class Module extends BaseModule {
 
 		$post_widget_ids = new Post_Widget_Ids();
 
-		( new Widget_Render_Classes( fn () => $definitions_cache->get(), $rendered_parts, new Initial_States( $this->get_native_widgets() ) ) )->register_hooks();
+		( new Widget_Render_Classes( fn () => $definitions_cache->get(), $rendered_parts, new Initial_States( $this->get_native_widgets(), $resolved_settings ) ) )->register_hooks();
 		$post_widget_ids->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 		( new Live_Copies_Notifier() )->register_hooks();
