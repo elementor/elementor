@@ -35,6 +35,8 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 
 	const REASON_OAUTH_CONFLICT = 'oauth_conflict';
 
+	const REASON_OAUTH_METADATA_ERROR = 'oauth_metadata_error';
+
 	const DEFAULT_HTTPS_PORT = 443;
 
 	const HTTPS_SCHEME = 'https';
@@ -98,8 +100,7 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 		return self::CACHE_TTL_SECONDS;
 	}
 
-	public function flush_cache(): void {
-		parent::flush_cache();
+	public function flush_issuer_guard_cache(): void {
 		$this->issuer_guard->flush_cache();
 	}
 
@@ -139,8 +140,14 @@ class Poppy_Json extends Abstract_Well_Known_Endpoint {
 			return self::REASON_OAUTH_CONFLICT;
 		}
 
-		if ( Poppy_Issuer_Guard::RESULT_CONFLICT === $this->issuer_guard->evaluate( $this->get_domain() ) ) {
+		$guard_result = $this->issuer_guard->evaluate( $this->get_domain() );
+
+		if ( Poppy_Issuer_Guard::RESULT_CONFLICT === $guard_result ) {
 			return self::REASON_OAUTH_CONFLICT;
+		}
+
+		if ( Poppy_Issuer_Guard::RESULT_UNEXPECTED_RESPONSE === $guard_result ) {
+			return self::REASON_OAUTH_METADATA_ERROR;
 		}
 
 		return null;
