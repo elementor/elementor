@@ -1,21 +1,25 @@
-import { act } from 'react';
+import { act, createElement } from 'react';
 import { createMockStylesProvider, mockHistoryManager } from 'test-utils';
-import { createElementStyle } from '@elementor/editor-elements';
+import { createElementStyle, deleteElementStyle } from '@elementor/editor-elements';
 import { encodeString } from '@elementor/utils';
 import { renderHook } from '@testing-library/react';
 
 import { useClassesProp } from '../../contexts/classes-prop-context';
 import { useElement } from '../../contexts/element-context';
+import { LinkedElementsProvider } from '../../contexts/linked-elements-context';
 import { useStyle } from '../../contexts/style-context';
+import { getElementClassesProp, getElementLocalStyle } from '../../utils/element-local-style';
 import { useCustomCss } from '../use-custom-css';
 
 jest.mock( '../../contexts/element-context' );
 jest.mock( '../../contexts/style-context' );
 jest.mock( '../../contexts/classes-prop-context' );
+jest.mock( '../../utils/element-local-style' );
 jest.mock( '@elementor/editor-elements', () => ( {
 	...jest.requireActual( '@elementor/editor-elements' ),
 	getElementLabel: jest.fn(),
 	createElementStyle: jest.fn(),
+	deleteElementStyle: jest.fn(),
 } ) );
 
 describe( 'useCustomCss', () => {
@@ -206,5 +210,88 @@ describe( 'useCustomCss', () => {
 		} );
 
 		expect( updateCustomCss ).toHaveBeenCalledTimes( 3 );
+	} );
+
+	describe( 'with linked elements', () => {
+		const META = { breakpoint: null, state: null };
+		const PREVIOUS_CSS = { raw: encodeString( 'color: red;' ) };
+
+		const createLocalProvider = () =>
+			createMockStylesProvider(
+				{ key: 'document-elements-1', actions: { updateCustomCss: jest.fn() } },
+				[ 'local-style', 'linked-style' ].map( ( id ) => ( {
+					id,
+					type: 'class' as const,
+					label: 'local',
+					variants: [ { meta: META, props: {}, custom_css: PREVIOUS_CSS } ],
+				} ) )
+			);
+
+		const setCss = ( css: string ) => {
+			const { result } = renderHook( () => useCustomCss(), {
+				wrapper: ( { children } ) =>
+					createElement(
+						LinkedElementsProvider,
+						{ elementIds: [ 'linked-with-style', 'linked-without-style' ] },
+						children
+					),
+			} );
+
+			act( () => result.current.setCustomCss( css, { history: { propDisplayName: 'Custom CSS' } } ) );
+
+			jest.runAllTimers();
+		};
+
+		let provider: ReturnType< typeof createLocalProvider >;
+
+		beforeEach( () => {
+			provider = createLocalProvider();
+			jest.mocked( useStyle ).mockReturnValue( { id: 'local-style', provider, meta: META } as never );
+			jest.mocked( useClassesProp ).mockReturnValue( 'classes' );
+			jest.mocked( getElementClassesProp ).mockReturnValue( 'classes' );
+			jest.mocked( getElementLocalStyle ).mockImplementation( ( elementId ) =>
+				elementId === 'linked-with-style' ? { styleId: 'linked-style', provider } : null
+			);
+			jest.mocked( createElementStyle ).mockReturnValue( 'created-style' );
+		} );
+
+		it( 'should write the CSS to every linked element and undo it in one step', () => {
+			// Act.
+			setCss( 'color: blue;' );
+
+			// Assert.
+			const customCss = { raw: encodeString( 'color: blue;' ) };
+
+			expect( provider.actions.updateCustomCss ).toHaveBeenCalledWith(
+				{ id: 'local-style', meta: META, custom_css: customCss },
+				{ elementId: 'test-element-id' }
+			);
+			expect( provider.actions.updateCustomCss ).toHaveBeenCalledWith(
+				{ id: 'linked-style', meta: META, custom_css: customCss },
+				{ elementId: 'linked-with-style' }
+			);
+			expect( createElementStyle ).toHaveBeenCalledWith(
+				expect.objectContaining( { elementId: 'linked-without-style', custom_css: customCss } )
+			);
+
+			// Act.
+			act( () => historyMock.instance.undo() );
+
+			// Assert.
+			expect( provider.actions.updateCustomCss ).toHaveBeenLastCalledWith(
+				{ id: 'linked-style', meta: META, custom_css: PREVIOUS_CSS },
+				{ elementId: 'linked-with-style' }
+			);
+			expect( deleteElementStyle ).toHaveBeenCalledWith( 'linked-without-style', 'created-style' );
+		} );
+
+		it( 'should not create styles on linked elements when the CSS is cleared', () => {
+			// Act.
+			setCss( '' );
+
+			// Assert.
+			expect( provider.actions.updateCustomCss ).toHaveBeenCalledTimes( 2 );
+			expect( createElementStyle ).not.toHaveBeenCalled();
+		} );
 	} );
 } );

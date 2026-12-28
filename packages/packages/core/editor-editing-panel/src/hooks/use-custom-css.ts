@@ -1,10 +1,5 @@
 import { useMemo } from 'react';
-import {
-	createElementStyle,
-	deleteElementStyle,
-	type ElementID,
-	shouldCreateNewLocalStyle,
-} from '@elementor/editor-elements';
+import { createElementStyle, deleteElementStyle, shouldCreateNewLocalStyle } from '@elementor/editor-elements';
 import { stringPropTypeUtil } from '@elementor/editor-props';
 import {
 	type CustomCss,
@@ -18,23 +13,16 @@ import { decodeString, encodeString } from '@elementor/utils';
 
 import { useClassesProp } from '../contexts/classes-prop-context';
 import { useElement } from '../contexts/element-context';
+import { useLinkedElements } from '../contexts/linked-elements-context';
 import { useStyle } from '../contexts/style-context';
 import { StylesProviderCannotUpdatePropsError } from '../errors';
+import { type StyleTarget, withLinkedTargets } from '../utils/local-style-targets';
 import { getSubtitle, getTitle, HISTORY_DEBOUNCE_WAIT } from './use-styles-fields';
 import { useStylesRerender } from './use-styles-rerender';
 
-type UpdateStyleArgs = {
+type UpdateStyleTarget = StyleTarget & {
 	styleId: StyleDefinition[ 'id' ];
 	provider: StylesProvider;
-	customCss: CustomCss;
-	propDisplayName: string;
-};
-
-type CreateStyleArgs = {
-	styleId: null;
-	provider: null;
-	customCss: CustomCss | null;
-	propDisplayName: string;
 };
 
 type UpdateStyleReturn = {
@@ -47,8 +35,13 @@ type CreateStyleReturn = {
 	createdStyleId: StyleDefinition[ 'id' ];
 };
 
-type UndoableUpdateStylePayload = UpdateStyleArgs | CreateStyleArgs;
-type UndoableUpdateStyleReturn = UpdateStyleReturn | CreateStyleReturn;
+type UndoableUpdateStylePayload = {
+	targets: StyleTarget[];
+	customCss: CustomCss;
+	propDisplayName: string;
+};
+
+type TargetReturn = UpdateStyleReturn | CreateStyleReturn;
 
 export const useCustomCss = () => {
 	const {
@@ -56,7 +49,9 @@ export const useCustomCss = () => {
 	} = useElement();
 	const { id: styleId, meta, provider } = useStyle();
 	const style = provider?.actions.get( styleId, { elementId } );
-	const undoableUpdateStyle = useUndoableActions( { elementId, meta } );
+	const classesProp = useClassesProp();
+	const linkedElementIds = useLinkedElements();
+	const undoableUpdateStyle = useUndoableActions( { meta } );
 
 	const currentStyleId = styleId ? styleId : null;
 	const currentProvider = styleId ? provider : null;
@@ -72,11 +67,14 @@ export const useCustomCss = () => {
 		const newValue = { raw: encodeString( sanitize( raw ) ) };
 
 		undoableUpdateStyle( {
-			styleId: currentStyleId,
-			provider: currentProvider,
+			targets: withLinkedTargets( {
+				target: { elementId, classesProp, styleId: currentStyleId, provider: currentProvider },
+				linkedElementIds,
+				isClearing: ! newValue.raw,
+			} ),
 			customCss: newValue,
 			propDisplayName,
-		} as UndoableUpdateStylePayload );
+		} );
 	};
 
 	const customCss = variant?.custom_css?.raw ? { raw: decodeString( variant.custom_css.raw ) } : null;
@@ -87,65 +85,73 @@ export const useCustomCss = () => {
 	};
 };
 
-function useUndoableActions( {
-	elementId,
-	meta: { breakpoint, state },
-}: {
-	elementId: ElementID;
-	meta: StyleDefinitionVariant[ 'meta' ];
-} ) {
-	const classesProp = useClassesProp();
-
+function useUndoableActions( { meta: { breakpoint, state } }: { meta: StyleDefinitionVariant[ 'meta' ] } ) {
 	return useMemo( () => {
 		const meta = { breakpoint, state };
 
-		const createStyleArgs = { elementId, classesProp, meta, label: ELEMENTS_STYLES_RESERVED_LABEL };
-
 		return undoable(
 			{
-				do: ( payload: UndoableUpdateStylePayload ): UndoableUpdateStyleReturn => {
-					if ( shouldCreateNewLocalStyle< StylesProvider >( payload ) ) {
-						return create( payload as CreateStyleArgs );
-					}
-					return update( payload as UpdateStyleArgs );
+				do: ( { targets, customCss }: UndoableUpdateStylePayload ): TargetReturn[] =>
+					targets.map( ( target ) =>
+						shouldCreateNewLocalStyle< StylesProvider >( target )
+							? create( target, customCss )
+							: update( target as UpdateStyleTarget, customCss )
+					),
+				undo: ( { targets }: UndoableUpdateStylePayload, doReturn: TargetReturn[] ) => {
+					targets.forEach( ( target, index ) => {
+						if ( shouldCreateNewLocalStyle< StylesProvider >( target ) ) {
+							undoCreate( target, doReturn[ index ] as CreateStyleReturn );
+							return;
+						}
+
+						undoUpdate( target, doReturn[ index ] as UpdateStyleReturn );
+					} );
 				},
-				undo: ( payload: UndoableUpdateStylePayload, doReturn: UndoableUpdateStyleReturn ) => {
-					if ( shouldCreateNewLocalStyle< StylesProvider >( payload ) ) {
-						return undoCreate( payload as CreateStyleArgs, doReturn as CreateStyleReturn );
-					}
-					return undoUpdate( payload as UpdateStyleArgs, doReturn as UpdateStyleReturn );
-				},
-				redo: ( payload: UndoableUpdateStylePayload, doReturn: UndoableUpdateStyleReturn ) => {
-					if ( shouldCreateNewLocalStyle< StylesProvider >( payload ) ) {
-						return create( payload as CreateStyleArgs, doReturn as CreateStyleReturn );
-					}
-					return update( payload as UpdateStyleArgs );
-				},
+				redo: (
+					{ targets, customCss }: UndoableUpdateStylePayload,
+					doReturn: TargetReturn[]
+				): TargetReturn[] =>
+					targets.map( ( target, index ) =>
+						shouldCreateNewLocalStyle< StylesProvider >( target )
+							? create( target, customCss, doReturn[ index ] as CreateStyleReturn )
+							: update( target as UpdateStyleTarget, customCss )
+					),
 			},
 			{
-				title: ( { provider, styleId } ) => getTitle( { provider, styleId, elementId } ),
-				subtitle: ( { provider, styleId, propDisplayName } ) =>
+				title: ( { targets: [ { provider, styleId, elementId } ] } ) =>
+					getTitle( { provider, styleId, elementId } ),
+				subtitle: ( { targets: [ { provider, styleId, elementId } ], propDisplayName } ) =>
 					getSubtitle( { provider, styleId, elementId, propDisplayName } ),
 				debounce: { wait: HISTORY_DEBOUNCE_WAIT },
 			}
 		);
 
-		function create( { customCss }: CreateStyleArgs, redoArgs?: CreateStyleReturn ): CreateStyleReturn {
+		function create(
+			{ elementId, classesProp }: StyleTarget,
+			customCss: CustomCss,
+			redoArgs?: CreateStyleReturn
+		): CreateStyleReturn {
 			const createdStyle = createElementStyle( {
-				...createStyleArgs,
+				elementId,
+				classesProp,
+				meta,
+				label: ELEMENTS_STYLES_RESERVED_LABEL,
 				props: {},
-				custom_css: customCss ?? null,
+				custom_css: customCss,
 				styleId: redoArgs?.createdStyleId,
 			} );
 
 			return { createdStyleId: createdStyle };
 		}
 
-		function undoCreate( _: UndoableUpdateStylePayload, { createdStyleId }: CreateStyleReturn ) {
+		function undoCreate( { elementId }: StyleTarget, { createdStyleId }: CreateStyleReturn ) {
 			deleteElementStyle( elementId, createdStyleId );
 		}
 
-		function update( { provider, styleId, customCss }: UpdateStyleArgs ): UpdateStyleReturn {
+		function update(
+			{ elementId, provider, styleId }: UpdateStyleTarget,
+			customCss: CustomCss
+		): UpdateStyleReturn {
 			if ( ! provider.actions.updateCustomCss ) {
 				throw new StylesProviderCannotUpdatePropsError( {
 					context: { providerKey: provider.getKey() },
@@ -160,13 +166,13 @@ function useUndoableActions( {
 			return { styleId, provider, prevCustomCss };
 		}
 
-		function undoUpdate( _: UndoableUpdateStylePayload, { styleId, provider, prevCustomCss }: UpdateStyleReturn ) {
+		function undoUpdate( { elementId }: StyleTarget, { styleId, provider, prevCustomCss }: UpdateStyleReturn ) {
 			provider.actions.updateCustomCss?.(
 				{ id: styleId, meta, custom_css: prevCustomCss ?? { raw: '' } },
 				{ elementId }
 			);
 		}
-	}, [ elementId, breakpoint, state, classesProp ] );
+	}, [ breakpoint, state ] );
 }
 
 function getCurrentCustomCss( style: StyleDefinition | null, meta: StyleDefinitionVariant[ 'meta' ] ) {

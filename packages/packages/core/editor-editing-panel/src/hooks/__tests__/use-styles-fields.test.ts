@@ -10,6 +10,7 @@ import { renderHook } from '@testing-library/react';
 
 import { useClassesProp } from '../../contexts/classes-prop-context';
 import { useElement } from '../../contexts/element-context';
+import { LinkedElementsProvider } from '../../contexts/linked-elements-context';
 import { useStyle } from '../../contexts/style-context';
 import { StylesFieldTargetsProvider } from '../../contexts/styles-field-targets-context';
 import { getElementClassesProp, getElementLocalStyle } from '../../utils/element-local-style';
@@ -325,6 +326,122 @@ describe( 'useStylesFields', () => {
 			// Assert.
 			expect( globalProvider.actions.updateProps ).not.toHaveBeenCalled();
 			expect( createElementStyle ).toHaveBeenCalledWith( expect.objectContaining( { elementId: 'target-a' } ) );
+		} );
+	} );
+
+	describe( 'with linked elements', () => {
+		const LOCAL_STYLE_ID = 'local-style';
+		const LINKED_STYLE_ID = 'linked-local-style';
+		const META = { breakpoint: 'mobile' as const, state: 'hover' as const };
+
+		const createProvider = ( key: string ) =>
+			createMockStylesProvider(
+				{ key },
+				[ LOCAL_STYLE_ID, LINKED_STYLE_ID ].map( ( id ) => ( {
+					id,
+					type: 'class' as const,
+					label: 'local',
+					variants: [ { meta: META, props: { 'test-prop': `previous-${ id }` }, custom_css: null } ],
+				} ) )
+			);
+
+		const mockActiveStyle = ( provider: ReturnType< typeof createProvider > ) =>
+			jest.mocked( useStyle ).mockReturnValue( {
+				id: LOCAL_STYLE_ID,
+				provider,
+				meta: META,
+				setId: jest.fn(),
+				setMetaState: jest.fn(),
+			} );
+
+		const setValue = ( value: string | null ) => {
+			const { result } = renderHook(
+				() => useStylesFields< { 'test-prop': string | null } >( [ 'test-prop' ] as never ),
+				{
+					wrapper: ( { children } ) =>
+						createElement(
+							LinkedElementsProvider,
+							{ elementIds: [ 'linked-with-style', 'linked-without-style' ] },
+							children
+						),
+				}
+			);
+
+			act( () => {
+				result.current.setValues( { 'test-prop': value } as never, {
+					history: { propDisplayName: 'Test Prop' },
+				} );
+			} );
+
+			jest.runAllTimers();
+		};
+
+		beforeEach( () => {
+			jest.mocked( createElementStyle ).mockClear();
+			jest.mocked( useClassesProp ).mockReturnValue( 'classes' );
+			jest.mocked( getElementClassesProp ).mockReturnValue( 'classes' );
+		} );
+
+		it( 'should write a local edit to the element and its linked elements, and undo them together', () => {
+			// Arrange.
+			const provider = createProvider( 'document-elements-1' );
+			mockActiveStyle( provider );
+			jest.mocked( getElementLocalStyle ).mockImplementation( ( elementId ) =>
+				elementId === 'linked-with-style' ? { styleId: LINKED_STYLE_ID, provider } : null
+			);
+
+			// Act.
+			setValue( 'new-value' );
+
+			// Assert.
+			expect( provider.actions.updateProps ).toHaveBeenCalledWith(
+				{ id: LOCAL_STYLE_ID, meta: META, props: { 'test-prop': 'new-value' } },
+				{ elementId: 'test-element-id' }
+			);
+			expect( provider.actions.updateProps ).toHaveBeenCalledWith(
+				{ id: LINKED_STYLE_ID, meta: META, props: { 'test-prop': 'new-value' } },
+				{ elementId: 'linked-with-style' }
+			);
+			expect( createElementStyle ).toHaveBeenCalledWith(
+				expect.objectContaining( { elementId: 'linked-without-style', meta: META } )
+			);
+			expect( historyMock.instance.get()?.title ).toBe( 'Test Element' );
+
+			// Act.
+			act( () => historyMock.instance.undo() );
+
+			// Assert.
+			expect( provider.actions.updateProps ).toHaveBeenCalledWith(
+				expect.objectContaining( { props: { 'test-prop': `previous-${ LINKED_STYLE_ID }` }, mode: 'replace' } ),
+				{ elementId: 'linked-with-style' }
+			);
+		} );
+
+		it( 'should not touch linked elements when a global class is edited', () => {
+			// Arrange.
+			const provider = createProvider( 'global-classes' );
+			mockActiveStyle( provider );
+
+			// Act.
+			setValue( 'new-value' );
+
+			// Assert.
+			expect( provider.actions.updateProps ).toHaveBeenCalledTimes( 1 );
+			expect( createElementStyle ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should not create styles on linked elements when a value is cleared', () => {
+			// Arrange.
+			const provider = createProvider( 'document-elements-1' );
+			mockActiveStyle( provider );
+			jest.mocked( getElementLocalStyle ).mockReturnValue( null );
+
+			// Act.
+			setValue( null );
+
+			// Assert.
+			expect( provider.actions.updateProps ).toHaveBeenCalledTimes( 1 );
+			expect( createElementStyle ).not.toHaveBeenCalled();
 		} );
 	} );
 } );

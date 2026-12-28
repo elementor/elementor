@@ -55,6 +55,7 @@ export { getElementStylesInheritance } from './styles-inheritance/get-element-st
 export type { StylesInheritanceAPI, StylesInheritanceSnapshot } from './styles-inheritance/types';
 export { type SettingsFieldStore, SettingsFieldStoreProvider } from './contexts/settings-field-store-context';
 export { SettingsFieldTargetsProvider } from './contexts/settings-field-targets-context';
+export { LinkedElementsProvider } from './contexts/linked-elements-context';
 export { StylesFieldTargetsProvider } from './contexts/styles-field-targets-context';
 export { Control as BaseControl } from './controls-registry/control';
 export { ControlTypeContainer } from './controls-registry/control-type-container';

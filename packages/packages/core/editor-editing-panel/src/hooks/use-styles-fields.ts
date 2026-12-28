@@ -8,17 +8,18 @@ import {
 } from '@elementor/editor-elements';
 import type { Props } from '@elementor/editor-props';
 import { getVariantByMeta, type StyleDefinition, type StyleDefinitionVariant } from '@elementor/editor-styles';
-import { isElementsStylesProvider, type StylesProvider } from '@elementor/editor-styles-repository';
+import { type StylesProvider } from '@elementor/editor-styles-repository';
 import { ELEMENTS_STYLES_RESERVED_LABEL } from '@elementor/editor-styles-repository';
 import { undoable } from '@elementor/editor-v1-adapters';
 import { __ } from '@wordpress/i18n';
 
 import { useClassesProp } from '../contexts/classes-prop-context';
 import { useElement } from '../contexts/element-context';
+import { useLinkedElements } from '../contexts/linked-elements-context';
 import { useStyle } from '../contexts/style-context';
 import { useStylesFieldTargets } from '../contexts/styles-field-targets-context';
 import { StyleNotFoundUnderProviderError, StylesProviderCannotUpdatePropsError } from '../errors';
-import { getElementClassesProp, getElementLocalStyle } from '../utils/element-local-style';
+import { getLocalStyleTargets, isLocalStyle, type StyleTarget, withLinkedTargets } from '../utils/local-style-targets';
 import { useStylesRerender } from './use-styles-rerender';
 
 export const HISTORY_DEBOUNCE_WAIT = 800;
@@ -30,6 +31,7 @@ export function useStylesFields< T extends Props >( propNames: ( keyof T & strin
 	const { id: styleId, meta, provider, canEdit } = useStyle();
 	const classesProp = useClassesProp();
 	const targetElementIds = useStylesFieldTargets();
+	const linkedElementIds = useLinkedElements();
 
 	const undoableUpdateStyle = useUndoableActions( { meta } );
 
@@ -40,7 +42,11 @@ export function useStylesFields< T extends Props >( propNames: ( keyof T & strin
 	const setValues = ( props: T, { history: { propDisplayName } }: { history: { propDisplayName: string } } ) => {
 		const targets = targetElementIds
 			? getLocalStyleTargets( targetElementIds )
-			: [ { elementId, classesProp, styleId, provider } ];
+			: withLinkedTargets( {
+					target: { elementId, classesProp, styleId, provider },
+					linkedElementIds,
+					isClearing: Object.values( props ).every( ( value ) => null === value ),
+			  } );
 
 		if ( ! targets.length ) {
 			return;
@@ -50,27 +56,6 @@ export function useStylesFields< T extends Props >( propNames: ( keyof T & strin
 	};
 
 	return { values, setValues, canEdit };
-}
-
-function getLocalStyleTargets( elementIds: ElementID[] ): StyleTarget[] {
-	return elementIds.flatMap( ( elementId ) => {
-		const classesProp = getElementClassesProp( elementId );
-
-		if ( ! classesProp ) {
-			return [];
-		}
-
-		const localStyle = getElementLocalStyle( elementId );
-
-		return [
-			{
-				elementId,
-				classesProp,
-				styleId: localStyle?.styleId ?? null,
-				provider: localStyle?.provider ?? null,
-			},
-		];
-	} );
 }
 
 type GetPropsArgs = {
@@ -102,13 +87,6 @@ function getProps< T extends Props >( { styleId, elementId, provider, meta, prop
 		propNames.map( ( key ) => [ key, variant?.props[ key ] ?? null ] )
 	) as NullableValues< T >;
 }
-
-type StyleTarget = {
-	elementId: ElementID;
-	classesProp: string;
-	styleId: StyleDefinition[ 'id' ] | null;
-	provider: StylesProvider | null;
-};
 
 type UpdateStyleTarget = StyleTarget & {
 	styleId: StyleDefinition[ 'id' ];
@@ -270,9 +248,6 @@ const localStyleHistoryTitles = {
 function capitalize( str: string ) {
 	return str.charAt( 0 ).toUpperCase() + str.slice( 1 );
 }
-
-const isLocalStyle = ( provider: StylesProvider | null, styleId: StyleDefinition[ 'id' ] | null ) =>
-	! provider || ! styleId || isElementsStylesProvider( provider.getKey() );
 
 type TitleOptions = {
 	provider: StylesProvider | null;
