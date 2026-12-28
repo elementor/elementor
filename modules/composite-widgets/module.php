@@ -40,6 +40,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Module extends BaseModule {
 	const MODULE_NAME = 'composite-widgets';
 	const EXPERIMENT_NAME = 'e_composite_widgets';
+	const IMPORT_EXPORT_EXPERIMENT_NAME = 'e_composite_widgets_import_export';
 	const REGISTER_HOOK = 'elementor/composite-widgets/register';
 	const REGISTER_SITE_HOOK = 'elementor/composite-widgets/register-site';
 	const CORE_DEFINITIONS = [
@@ -121,6 +122,8 @@ class Module extends BaseModule {
 	public function __construct() {
 		parent::__construct();
 
+		$this->register_import_export_experiment();
+
 		add_filter( 'elementor/favorites/widgets/available', fn ( array $available ) => array_merge( $available, $this->get_favoritable_widget_ids() ) );
 
 		( new Definitions_REST_API( fn () => $this->get_editor_definitions() ) )->register_hooks();
@@ -160,6 +163,21 @@ class Module extends BaseModule {
 		$post_widget_ids->register_hooks();
 		( new Widget_Styles_Registrar( $definitions_cache, $post_widget_ids ) )->register_hooks();
 		( new Live_Copies_Notifier() )->register_hooks();
+	}
+
+	public static function get_import_export_experimental_data(): array {
+		return [
+			'name' => self::IMPORT_EXPORT_EXPERIMENT_NAME,
+			'title' => esc_html__( 'Composite Widgets Import/Export', 'elementor' ),
+			'description' => esc_html__( 'Enable import and export of composite widgets.', 'elementor' ),
+			'hidden' => true,
+			'default' => Experiments_Manager::STATE_INACTIVE,
+			'release_status' => Experiments_Manager::RELEASE_STATUS_DEV,
+		];
+	}
+
+	private function register_import_export_experiment(): void {
+		Plugin::$instance->experiments->add_feature( self::get_import_export_experimental_data() );
 	}
 
 	/**
