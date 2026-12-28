@@ -60,7 +60,6 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 
 	private function reset_ai_gating_state(): void {
 		delete_option( Module::AI_ASSISTANT_SITE_OPTION );
-		delete_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY );
 		delete_user_option( get_current_user_id(), Preferences::ENABLE_AI );
 		delete_option( Experiments_Manager::OPTION_PREFIX . 'container' );
 		Plugin::$instance->experiments->set_feature_default_state( 'container', Experiments_Manager::STATE_ACTIVE );
@@ -240,20 +239,6 @@ class Test_Angie_Session_Token extends Elementor_Test_Base {
 		// Assert.
 		$this->assertWPError( $result );
 		$this->assertSame( 'elementor_angie_ai_blocked_by_site', $result->get_error_code() );
-		$this->assertSame( 403, $result->get_error_data()['status'] );
-	}
-
-	public function test_has_permission__denies_with_403_when_user_has_opted_out_of_ai() {
-		// Arrange.
-		$this->act_as_admin();
-		update_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY, true );
-
-		// Act.
-		$result = ( new Angie_Session_Token() )->has_permission();
-
-		// Assert.
-		$this->assertWPError( $result );
-		$this->assertSame( 'elementor_angie_ai_user_disabled', $result->get_error_code() );
 		$this->assertSame( 403, $result->get_error_data()['status'] );
 	}
 }

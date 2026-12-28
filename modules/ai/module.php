@@ -31,8 +31,6 @@ class Module extends BaseModule {
 
 	const AI_SITE_CONSENT_OPTION = 'angie_external_scripts_consent';
 
-	const AI_USER_DISABLED_META_KEY = 'elementor_ai_disabled';
-
 	const AI_ASSISTANT_SITE_OPTION = 'elementor_ai_assistant';
 
 	const AI_ASSISTANT_ENABLED = '1';
@@ -231,11 +229,7 @@ class Module extends BaseModule {
 			return false;
 		}
 
-		if ( ! Preferences::is_ai_enabled( $user_id ) ) {
-			return true;
-		}
-
-		return (bool) get_user_meta( $user_id, self::AI_USER_DISABLED_META_KEY, true );
+		return ! Preferences::is_ai_enabled( $user_id );
 	}
 
 	public static function is_ai_blocked_by_site(): bool {

@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Test_Ai_Preferences extends Elementor_Test_Base {
 
+	const LEGACY_ASSISTANT_FIELD = 'elementor_ai_disabled';
+
 	public function set_up() {
 		parent::set_up();
 
@@ -28,7 +30,7 @@ class Test_Ai_Preferences extends Elementor_Test_Base {
 
 	public function tear_down() {
 		delete_option( Module::AI_ASSISTANT_SITE_OPTION );
-		delete_user_meta( get_current_user_id(), Module::AI_USER_DISABLED_META_KEY );
+		delete_user_meta( get_current_user_id(), self::LEGACY_ASSISTANT_FIELD );
 		delete_user_option( get_current_user_id(), Preferences::ENABLE_AI );
 		$_POST = [];
 
@@ -44,7 +46,7 @@ class Test_Ai_Preferences extends Elementor_Test_Base {
 
 		// Assert
 		$this->assertStringContainsString( 'name="' . Preferences::ENABLE_AI . '"', $html );
-		$this->assertStringNotContainsString( Module::AI_USER_DISABLED_META_KEY, $html );
+		$this->assertStringNotContainsString( self::LEGACY_ASSISTANT_FIELD, $html );
 		$this->assertStringNotContainsString( '<select', $html );
 	}
 
@@ -57,7 +59,7 @@ class Test_Ai_Preferences extends Elementor_Test_Base {
 		$html = $this->render_personal_options();
 
 		// Assert
-		$this->assertStringNotContainsString( Module::AI_USER_DISABLED_META_KEY, $html );
+		$this->assertStringNotContainsString( self::LEGACY_ASSISTANT_FIELD, $html );
 	}
 
 	public function test_saving_profile_ignores_a_posted_assistant_value() {
@@ -66,31 +68,23 @@ class Test_Ai_Preferences extends Elementor_Test_Base {
 		$user_id = get_current_user_id();
 		$_POST['_wpnonce'] = wp_create_nonce( 'update-user_' . $user_id );
 		$_POST[ Preferences::ENABLE_AI ] = '1';
-		$_POST[ Module::AI_USER_DISABLED_META_KEY ] = Module::AI_ASSISTANT_DISABLED;
+		$_POST[ self::LEGACY_ASSISTANT_FIELD ] = Module::AI_ASSISTANT_DISABLED;
 
 		// Act
 		$this->save_personal_options( $user_id );
 
 		// Assert
-		$this->assertEmpty( get_user_meta( $user_id, Module::AI_USER_DISABLED_META_KEY, true ) );
+		$this->assertEmpty( get_user_meta( $user_id, self::LEGACY_ASSISTANT_FIELD, true ) );
 		$this->assertFalse( Module::is_current_user_ai_disabled() );
 	}
 
-	public function test_saving_profile_keeps_a_previously_saved_assistant_opt_out() {
+	public function test_leftover_assistant_meta_does_not_disable_ai() {
 		// Arrange
 		$this->act_as_admin();
-		$user_id = get_current_user_id();
-		update_user_meta( $user_id, Module::AI_USER_DISABLED_META_KEY, true );
-		$_POST['_wpnonce'] = wp_create_nonce( 'update-user_' . $user_id );
-		$_POST[ Preferences::ENABLE_AI ] = '1';
-		$_POST[ Module::AI_USER_DISABLED_META_KEY ] = Module::AI_ASSISTANT_ENABLED;
+		update_user_meta( get_current_user_id(), self::LEGACY_ASSISTANT_FIELD, true );
 
-		// Act
-		$this->save_personal_options( $user_id );
-
-		// Assert
-		$this->assertNotEmpty( get_user_meta( $user_id, Module::AI_USER_DISABLED_META_KEY, true ) );
-		$this->assertTrue( Module::is_current_user_ai_disabled() );
+		// Act & Assert
+		$this->assertFalse( Module::is_current_user_ai_disabled() );
 	}
 
 	public function test_saving_profile_still_saves_the_enable_checkbox() {
