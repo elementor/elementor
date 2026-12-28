@@ -55,6 +55,27 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 		], $overrides );
 	}
 
+	private function number_overrides( array $overrides = [] ): array {
+		return array_merge( [
+			'key' => $this->string_prop( 'COLUMNS' ),
+			'control' => $this->string_prop( 'number' ),
+			'value' => [ '$$type' => 'number', 'value' => 4 ],
+			'default' => [ '$$type' => 'number', 'value' => 3 ],
+			'min' => [ '$$type' => 'number', 'value' => 1 ],
+			'max' => [ '$$type' => 'number', 'value' => 12 ],
+			'step' => [ '$$type' => 'number', 'value' => 1 ],
+		], $overrides );
+	}
+
+	public function test_published_controls__hides_the_number_control_from_agents() {
+		// Act.
+		$published = Code_Effect_Param_Prop_Type::published_controls();
+
+		// Assert.
+		$this->assertNotContains( 'number', $published );
+		$this->assertContains( 'number', Code_Effect_Param_Prop_Type::controls() );
+	}
+
 	private function string_prop( string $value ): array {
 		return [
 			'$$type' => 'string',
@@ -284,6 +305,11 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 			'size above max' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 3, 'unit' => 'px' ] ] ] ],
 			'size below min' => [ [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 0.5, 'unit' => 'px' ] ] ] ],
 			'number control' => [ [ 'control' => $this->string_prop( 'number' ) ] ],
+			'number control with a name off the list' => [ $this->number_overrides( [ 'key' => $this->string_prop( 'DURATION' ) ] ) ],
+			'number control named after a duration count' => [ $this->number_overrides( [ 'key' => $this->string_prop( 'COUNT_DURATION' ) ] ) ],
+			'number above max' => [ $this->number_overrides( [ 'value' => [ '$$type' => 'number', 'value' => 50 ] ] ) ],
+			'decimal number with a whole step' => [ $this->number_overrides( [ 'value' => [ '$$type' => 'number', 'value' => 2.5 ] ] ) ],
+			'number control with a size value' => [ $this->number_overrides( [ 'value' => [ '$$type' => 'size', 'value' => [ 'size' => 4, 'unit' => 'px' ] ] ] ) ],
 			'size without units' => [ [ 'units' => $this->string_array_prop( [] ) ] ],
 			'unknown control' => [ [ 'control' => $this->string_prop( 'dial' ) ] ],
 			'invalid key' => [ [ 'key' => $this->string_prop( '1bad-key' ) ] ],
@@ -345,6 +371,14 @@ class Test_Code_Effect_Prop_Types extends TestCase {
 	public function valid_params(): array {
 		return [
 			'unitless size within range' => [ [] ],
+			'number with a listed name' => [ $this->number_overrides() ],
+			'number with a lowercase listed name' => [ $this->number_overrides( [ 'key' => $this->string_prop( 'count' ) ] ) ],
+			'number whose last word is listed' => [ $this->number_overrides( [ 'key' => $this->string_prop( 'DELAY_COUNT' ) ] ) ],
+			'decimal number with a fractional step' => [ $this->number_overrides( [
+				'key' => $this->string_prop( 'MASS' ),
+				'step' => [ '$$type' => 'number', 'value' => 0.1 ],
+				'value' => [ '$$type' => 'number', 'value' => 2.5 ],
+			] ) ],
 			'size within range and allowed units' => [ $this->size_overrides() ],
 			'size in degrees' => [ $this->size_overrides( [
 				'value' => [ '$$type' => 'size', 'value' => [ 'size' => 90, 'unit' => 'deg' ] ],
