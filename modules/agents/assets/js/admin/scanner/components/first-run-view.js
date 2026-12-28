@@ -9,7 +9,6 @@ import { TARGET_LOCATION_HERO, TARGET_NAME_CHECK_MY_SITE } from '../../analytics
 import { SCANNER_COLORS, SCANNER_LAYOUT } from '../scanner-constants';
 import { getMockScanResult } from '../scanner-mock-data';
 import { getBaseScore, getVisibleChecks } from '../scanner-score';
-import { BetaChip } from '../../components/beta-chip';
 import { AgentReadyStarIcon } from './agent-ready-star-icon';
 import { FixesSection } from './fixes-section';
 import { FloatingCheckBar } from './floating-check-bar';
@@ -103,21 +102,23 @@ const ScannerPreview = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, isSto
 				userSelect: 'none',
 			} }
 		>
-			<Stack gap={ `${ SCANNER_LAYOUT.pageGap }px` }>
-				<ScoreSummaryBlock>
-					<ScoreRow
-						score={ score }
-						ringDurationMs={ PREVIEW_RING_DURATION_MS }
-						isActivated
-						isAgentAccessOn
-						siteDomain={ siteDomain }
-						ranAt={ scan.ranAt }
-						agentAccessUrl={ agentAccessUrl }
-						onRescan={ noop }
-						onTurnBackOn={ noop }
-					/>
-				</ScoreSummaryBlock>
-				<StageBars stages={ scan.stages } isStore={ isStore } />
+			<Stack gap={ `${ SCANNER_LAYOUT.mainSectionGap }px` }>
+				<Stack gap={ `${ SCANNER_LAYOUT.pageGap }px` }>
+					<ScoreSummaryBlock>
+						<ScoreRow
+							score={ score }
+							ringDurationMs={ PREVIEW_RING_DURATION_MS }
+							isActivated
+							isAgentAccessOn
+							siteDomain={ siteDomain }
+							ranAt={ scan.ranAt }
+							agentAccessUrl={ agentAccessUrl }
+							onRescan={ noop }
+							onTurnBackOn={ noop }
+						/>
+					</ScoreSummaryBlock>
+					<StageBars stages={ scan.stages } isStore={ isStore } />
+				</Stack>
 				<FixesSection
 					checks={ getVisibleChecks( scan ) }
 					flow={ PREVIEW_FLOW }
@@ -146,7 +147,6 @@ export const FirstRunView = ( { agentAccessUrl, seoPluginSearchUrl, siteDomain, 
 		<Stack alignItems="center" width="100%">
 			<Stack alignItems="center" spacing={ HERO_SECTION_GAP } textAlign="center" width="100%">
 				<Stack alignItems="center" spacing={ 1 }>
-					<BetaChip />
 					<Typography variant="h4" component="h2" color="text.primary">
 						{ __( 'Is your site ready for agents?', 'elementor' ) }
 					</Typography>

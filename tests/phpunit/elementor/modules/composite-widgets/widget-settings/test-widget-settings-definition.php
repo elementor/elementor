@@ -11,7 +11,7 @@ use Elementor\Modules\AtomicWidgets\PropTypes\Union_Prop_Type;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Definition_Error_Codes;
 use Elementor\Modules\CompositeWidgets\Definitions\Validation\Widget_Definition_Validator;
 use Elementor\Modules\CompositeWidgets\Definitions\Widget_Definition;
-use Elementor\Modules\CompositeWidgets\Core_Widgets;
+use Elementor\Modules\CompositeWidgets\Native_Widgets;
 use Elementor\Modules\CompositeWidgets\Module;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
@@ -30,7 +30,7 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->validator = Widget_Definition_Validator::make( Core_Widgets::make( [ Settings_Widget_Fixture::class ] ) );
+		$this->validator = Widget_Definition_Validator::make( Native_Widgets::make( [ Settings_Widget_Fixture::class ] ) );
 	}
 
 	public function test_build__emits_the_settings_schema_and_controls() {
@@ -71,7 +71,7 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 
 	public function test_validate__rejects_settings_on_a_widget_that_is_not_a_core_widget() {
 		// Arrange.
-		$validator = Widget_Definition_Validator::make( Core_Widgets::make( [] ) );
+		$validator = Widget_Definition_Validator::make( Native_Widgets::make( [] ) );
 
 		// Act.
 		$result = $validator->validate( Settings_Widget_Fixture::definition()->build() );
@@ -226,28 +226,28 @@ class Test_Widget_Settings_Definition extends Elementor_Test_Base {
 		);
 	}
 
-	public function test_core_widgets__returns_the_settings_schema_of_a_core_widget() {
+	public function test_native_widgets__returns_the_settings_schema_of_a_core_widget() {
 		// Arrange.
-		$core_widgets = Core_Widgets::make( [ Settings_Widget_Fixture::class ] );
+		$native_widgets = Native_Widgets::make( [ Settings_Widget_Fixture::class ] );
 
 		// Act.
-		$schema = $core_widgets->get_settings_schema( Settings_Widget_Fixture::ID );
+		$schema = $native_widgets->get_settings_schema( Settings_Widget_Fixture::ID );
 
 		// Assert.
 		$this->assertSame( [ 'duration', 'message' ], array_keys( $schema ) );
-		$this->assertSame( [], $core_widgets->get_settings_schema( Composite_Widget_Id::build( 'unknown', 'widgets', 'test' ) ) );
+		$this->assertSame( [], $native_widgets->get_settings_schema( Composite_Widget_Id::build( 'unknown', 'widgets', 'test' ) ) );
 	}
 
 	/**
 	 * @dataProvider core_definitions_provider
 	 */
-	public function test_core_widgets__core_definition_id_matches_its_id_constant( string $core_definition ) {
+	public function test_native_widgets__core_definition_id_matches_its_id_constant( string $core_definition ) {
 		// Act.
 		$definition = $core_definition::definition()->build();
 
 		// Assert.
 		$this->assertSame( $core_definition::ID, $definition['id'] );
-		$this->assertTrue( Core_Widgets::make()->has( $core_definition::ID ) );
+		$this->assertTrue( Native_Widgets::make()->has( $core_definition::ID ) );
 	}
 
 	public function core_definitions_provider(): array {
