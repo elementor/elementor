@@ -11,6 +11,7 @@ import {
 import { PromotionAlert } from '@elementor/editor-ui';
 import { ColorFilterIcon, PlusIcon, SettingsIcon } from '@elementor/icons';
 import { Divider, IconButton, Tooltip } from '@elementor/ui';
+import { capitalize } from '@elementor/utils';
 import { __, sprintf } from '@wordpress/i18n';
 
 import { useVariableType } from '../context/variable-type-context';
@@ -147,7 +148,11 @@ export const VariablesSelection = ( { closePopover, onAdd, onEdit, onSettings, d
 	return (
 		<SectionPopoverBody>
 			<PopoverHeader
-				title={ __( 'Variables', 'elementor' ) }
+				title={ sprintf(
+					/* translators: %s: Variable Type. */
+					__( '%s variables', 'elementor' ),
+					capitalize( variableType )
+				) }
 				icon={ <ColorFilterIcon fontSize={ SIZE } /> }
 				onClose={ closePopover }
 				actions={ actions }
