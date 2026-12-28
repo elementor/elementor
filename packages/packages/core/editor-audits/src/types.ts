@@ -39,7 +39,10 @@ export type AuditViolation = {
 	label: string;
 	detail?: string;
 	angieFix?: boolean;
+	/** What the user sees in the chat input. */
 	angiePrompt?: string;
+	/** Hidden agent instructions, sent with the prompt through the SDK. */
+	angieInstructions?: string;
 	ctaLabel?: string;
 	secondaryCtaLabel?: string;
 	secondaryCtaUrl?: string;

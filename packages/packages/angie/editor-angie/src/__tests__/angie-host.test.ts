@@ -22,6 +22,7 @@ const mockLoadSidebarV2 = jest.fn();
 const mockTriggerAngie = jest.fn();
 const mockWaitForReady = jest.fn();
 const mockRegisterLocalServer = jest.fn();
+const mockRegisterProfileMenuAbility = jest.fn().mockResolvedValue( undefined );
 const mockToggleAngieSidebar = jest.fn();
 const mockGetAngieIframe = jest.fn();
 const mockSdkState = {
@@ -52,6 +53,7 @@ jest.mock( '@elementor/editor-angie-sdk', () => ( {
 	toggleAngieSidebar: ( ...args: unknown[] ) => mockToggleAngieSidebar( ...args ),
 	isAngiePluginAvailable: () => mockSdkState.pluginInstalled,
 	getAngieIframe: () => mockGetAngieIframe(),
+	registerProfileMenuAbility: ( ...args: unknown[] ) => mockRegisterProfileMenuAbility( ...args ),
 } ) );
 
 const mockAttachAngieSdk = jest.fn();
@@ -192,6 +194,9 @@ describe( 'editor angie host', () => {
 					enabled: false,
 				},
 				userProfileMenu: {
+					enabled: true,
+				},
+				feedback: {
 					enabled: false,
 				},
 				closeButton: 'close',
@@ -224,6 +229,26 @@ describe( 'editor angie host', () => {
 			},
 		} );
 		expect( mockRegisterLocalServer ).toHaveBeenCalledTimes( 1 );
+		expect( mockRegisterProfileMenuAbility ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps the SDK booted when the profile menu ability fails to register', async () => {
+		const consoleErrorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		mockRegisterProfileMenuAbility.mockRejectedValueOnce( new Error( 'fail' ) );
+		mountIframe();
+		mockGetAngieIframe.mockReturnValue( document.querySelector( 'iframe' ) );
+
+		const first = await bootAngieSdk();
+		const second = await bootAngieSdk();
+
+		expect( second ).toBe( first );
+		expect( AngieMcpSdkMock ).toHaveBeenCalledTimes( 1 );
+		expect( consoleErrorSpy ).toHaveBeenCalledWith(
+			'Angie profile menu registration failed:',
+			expect.any( Error )
+		);
+
+		consoleErrorSpy.mockRestore();
 	} );
 
 	it( 'keeps the SDK booted when the help-center ability fails to register', async () => {
@@ -294,6 +319,46 @@ describe( 'editor angie host', () => {
 			prompt: 'Write a heading',
 			context: { source: 'elementor-editor-core' },
 			options: { newChat: true },
+		} );
+	} );
+
+	it( 'sends the hidden agent context with the prompt and keeps the editor source', async () => {
+		// Arrange
+		registerAngiePanelOpener( jest.fn() );
+		mountIframe();
+		mockGetAngieIframe.mockReturnValueOnce( null );
+
+		// Act
+		await openAngie( {
+			prompt: 'Edit the text in this Heading.',
+			sdk: { context: { entryPoint: 'atomic-text', elementId: 'abc123' } },
+		} );
+
+		// Assert
+		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
+			prompt: 'Edit the text in this Heading.',
+			context: { source: 'elementor-editor-core', entryPoint: 'atomic-text', elementId: 'abc123' },
+			options: undefined,
+		} );
+	} );
+
+	it( 'keeps the editor source when the caller context has its own source', async () => {
+		// Arrange
+		registerAngiePanelOpener( jest.fn() );
+		mountIframe();
+		mockGetAngieIframe.mockReturnValueOnce( null );
+
+		// Act
+		await openAngie( {
+			prompt: 'Edit the text in this Heading.',
+			sdk: { context: { source: 'some-caller', entryPoint: 'atomic-text' } },
+		} );
+
+		// Assert
+		expect( mockTriggerAngie ).toHaveBeenCalledWith( {
+			prompt: 'Edit the text in this Heading.',
+			context: { source: 'elementor-editor-core', entryPoint: 'atomic-text' },
+			options: undefined,
 		} );
 	} );
 
@@ -454,6 +519,27 @@ describe( 'editor angie host', () => {
 		expect( calls ).toEqual( [ 'attach', 'trigger' ] );
 	} );
 
+	it( 'does not open the installed Angie plugin sidebar when AI is blocked by site or disabled by user', async () => {
+		// Arrange
+		const openPanel = jest.fn();
+		registerAngiePanelOpener( openPanel );
+		const pluginIframe = document.createElement( 'iframe' );
+		mockGetAngieIframe.mockReturnValue( pluginIframe );
+		window.elementorEditorAngie = {
+			isExperimentActive: true,
+			isAngiePluginActive: true,
+			isBlockedBySite: true,
+		};
+
+		// Act
+		await openAngie( { prompt: 'Write a heading' } );
+
+		// Assert
+		expect( mockToggleAngieSidebar ).not.toHaveBeenCalled();
+		expect( openPanel ).not.toHaveBeenCalled();
+		expect( mockTriggerAngie ).not.toHaveBeenCalled();
+	} );
+
 	it( 'opens the Angie plugin and leaves the Core SDK closed when the plugin is active', async () => {
 		const openPanel = jest.fn();
 		registerAngiePanelOpener( openPanel );
@@ -474,6 +560,25 @@ describe( 'editor angie host', () => {
 		expect( openPanel ).not.toHaveBeenCalled();
 		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 		expect( AngieMcpSdkMock ).not.toHaveBeenCalled();
+	} );
+
+	it( 'sends the full plugin text when the plugin is active, since it cannot receive hidden context', async () => {
+		// Arrange
+		mockGetAngieIframe.mockReturnValue( document.createElement( 'iframe' ) );
+		window.elementorEditorAngie = { isAngiePluginActive: true };
+
+		// Act
+		await openAngie( {
+			prompt: 'Edit the text in this Heading.',
+			sdk: { context: { entryPoint: 'atomic-text' } },
+			plugin: { prompt: 'Change only the text.\n\nEdit the text in this Heading.' },
+		} );
+
+		// Assert
+		expect( window.location.hash ).toBe(
+			`#angie-prompt=${ encodeURIComponent( 'Change only the text.\n\nEdit the text in this Heading.' ) }`
+		);
+		expect( mockTriggerAngie ).not.toHaveBeenCalled();
 	} );
 
 	it( 'opens the plugin sidebar with the prompt when its container is already in the editor', async () => {

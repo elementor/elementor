@@ -22,16 +22,23 @@ const AUDIT: AuditMeta = {
 };
 
 jest.mock( '@elementor/editor-mcp', () => {
-	const { toolPrompts } = jest.requireActual( '@elementor/editor-mcp' ) as { toolPrompts: unknown };
+	const { toolPrompts, formatAngiePromptAsText } = jest.requireActual( '@elementor/editor-mcp' ) as {
+		toolPrompts: unknown;
+		formatAngiePromptAsText: unknown;
+	};
 
 	return {
 		toolPrompts,
+		formatAngiePromptAsText,
 		isAngieAvailable: () => mockIsAngieAvailable(),
 		sendPromptToAngie: ( ...args: unknown[] ) => mockSendPromptToAngie( ...args ),
 	};
 } );
 
-const PROMPT = 'Help me fix: Page has no title.';
+const PROMPT = {
+	prompt: 'Help me fix: Page has no title.',
+	agentContext: { entryPoint: 'audit-fix', auditId: 'audits/page-title', instructions: 'Fix it.' },
+};
 const PANEL_Z_INDEX = 1000;
 
 describe( 'FixViolationWithAngie', () => {
@@ -58,7 +65,12 @@ describe( 'FixViolationWithAngie', () => {
 
 		const link = screen.getByRole( 'link', { name: 'Fix with AI' } );
 
-		expect( link ).toHaveAttribute( 'href', `#angie-prompt=${ encodeURIComponent( PROMPT ) }` );
+		expect( link ).toHaveAttribute(
+			'href',
+			`#angie-prompt=${ encodeURIComponent(
+				'Fix it.\n\nauditId: audits/page-title\n\nHelp me fix: Page has no title.'
+			) }`
+		);
 	} );
 
 	it( 'calls sendPromptToAngie when Angie is installed', () => {

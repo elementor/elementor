@@ -14,6 +14,7 @@ use Elementor\Modules\CompositeWidgets\Mcp\Widget_Instance_Expander;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Preset_Choice;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Root_Update;
 use Elementor\Modules\CompositeWidgets\Mcp\Widget_Settings_Choice;
+use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widget_Id;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Composite_Widgets_Registry_Factory;
 use Elementor\Testing\Modules\CompositeWidgets\Fixtures\Settings_Widget_Fixture;
 use ElementorEditorTesting\Elementor_Test_Base;
@@ -24,6 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/../fixtures/composite-widgets-registry-factory.php';
 require_once __DIR__ . '/../fixtures/settings-widget-fixture.php';
+require_once __DIR__ . '/../fixtures/composite-widget-id.php';
 
 class Test_Widget_Root_Update extends Elementor_Test_Base {
 	const ROOT_ID = 'widget-root-1';
@@ -213,7 +215,7 @@ class Test_Widget_Root_Update extends Elementor_Test_Base {
 			'id' => self::ROOT_ID,
 			'elType' => 'e-flexbox',
 			Widget_Markers::WIDGET_KEY => [
-				'id' => 'test/missing',
+				'id' => Composite_Widget_Id::build( 'missing', 'widgets', 'test' ),
 				'version' => 1,
 			],
 		];

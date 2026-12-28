@@ -124,7 +124,7 @@ class Test_Media_Upload_Security extends Elementor_Test_Base {
 		// Assert
 		$this->assertLessThan(
 			strpos( $constructor, '( new Mcp_Media_Upload_REST_API() )->register_hooks();' ),
-			strpos( $constructor, 'if ( ! self::is_active() ) {' )
+			strpos( $constructor, 'if ( ! self::is_mcp_server_active() ) {' )
 		);
 		$this->assertLessThan(
 			strpos( $constructor, '( new Mcp_Media_Upload_REST_API() )->register_hooks();' ),

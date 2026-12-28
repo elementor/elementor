@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import {
 	ElementProvider,
 	getControlsByBind,
+	type Removable,
+	RemovableRow,
 	SettingsControl,
 	SettingsFieldStoreProvider,
 	useElement,
@@ -21,25 +23,26 @@ type WidgetSettingFieldProps = {
 	field: CompositeWidgetSettingField;
 	settings: CompositeWidgetSettings;
 	title: string;
+	removable?: Removable | null;
 };
 
 // The widget's settings act as the root's element type, so a setting renders with the registered control
 // (dynamic tags included) while its value lives on the root's widget marker instead of its settings.
-export function WidgetSettingField( { field, settings, title }: WidgetSettingFieldProps ) {
+export function WidgetSettingField( { field, settings, title, removable }: WidgetSettingFieldProps ) {
 	const { element } = useElement();
 	const config = useWidgetConfig( element.id );
 	const elementType = useWidgetSettingsElementType( element.type, settings, title );
 	const control = getControlsByBind( settings.controls )[ field.target.setting ];
 
-	if ( ! control ) {
-		return null;
+	if ( ! control || removable?.isShown === false ) {
+		return removable ? <RemovableRow removable={ removable } /> : null;
 	}
 
 	return (
 		<ElementProvider element={ element } elementType={ elementType } settings={ config }>
 			<SettingsFieldStoreProvider store={ widgetConfigStore }>
 				<SessionStorageProvider prefix={ `${ element.id }/${ SESSION_STORAGE_SCOPE }` }>
-					<SettingsControl control={ toQuickAccessControl( control, field.label ) } />
+					<SettingsControl control={ toQuickAccessControl( control, field.label ) } removable={ removable } />
 				</SessionStorageProvider>
 			</SettingsFieldStoreProvider>
 		</ElementProvider>

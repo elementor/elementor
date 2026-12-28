@@ -1,9 +1,9 @@
+import { initBreakpointsResource } from '@elementor/editor-interactions';
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
 import { Schema } from '@elementor/editor-props';
 
 import { initAvailableWidgetsResource } from './resources/available-widgets-resource';
 import { initBestPracticesResource } from './resources/best-practices-resource';
-import { initBreakpointsResource } from './resources/breakpoints-resource';
 import { initDocumentStructureResource } from './resources/document-structure-resource';
 import { initDynamicTagsResource } from './resources/dynamic-tags-resource';
 import { initEditorStateResource } from './resources/editor-state-resource';
@@ -12,6 +12,7 @@ import { initSelectedElementResource } from './resources/selected-element-resour
 import { initWidgetsSchemaResource } from './resources/widgets-schema-resource';
 import { initBuildCompositionTool } from './tools/build-composition/tool';
 import { initConfigureElementTool } from './tools/configure-element/tool';
+import { initDeleteElementTool } from './tools/delete-element/tool';
 import { initFindIconsTool } from './tools/find-icons/tool';
 import { initGetPageStructureTool } from './tools/get-page-structure/tool';
 import { getDynamicTagNamesByCategories } from './utils/resolve-dynamic-tag';
@@ -30,6 +31,7 @@ export const initCanvasMcp = ( reg: MCPRegistryEntry ) => {
 	initGeneralContextResource( reg );
 	initBestPracticesResource( reg );
 	initConfigureElementTool( reg );
+	initDeleteElementTool( reg );
 	initFindIconsTool( reg );
 	initGetPageStructureTool( reg );
 	initBuildCompositionTool( reg );

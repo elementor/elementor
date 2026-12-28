@@ -118,6 +118,8 @@ class Test_Manage_Variable_Ability extends TestCase {
 		$this->assertSame( 'ok', $result['status'] );
 		$this->assertSame( 'abc', $result['results'][0]['id'] );
 		$this->assertSame( 'brand', $result['results'][0]['label'] );
+		$this->assertArrayNotHasKey( 'id_is_provisional', $result['results'][0] );
+		$this->assertArrayNotHasKey( 'note', $result );
 		$this->assertArrayNotHasKey( 'variable', $result );
 		$this->assertArrayNotHasKey( 'value', $result['results'][0] );
 		$this->assertSame( 7, $result['watermark'] );
@@ -157,6 +159,98 @@ class Test_Manage_Variable_Ability extends TestCase {
 		$this->assertSame( 'ok', $result['status'] );
 		$this->assertTrue( $result['dry_run'] );
 		$this->assertSame( 'abc', $result['results'][0]['id'] );
+		$this->assertTrue( $result['results'][0]['id_is_provisional'] );
+		$this->assertArrayHasKey( 'note', $result );
+		$this->assertStringContainsString( 'var(--label)', $result['note'] );
+	}
+
+	public function test_dry_run__does_not_mark_update_or_delete_ids_as_provisional() {
+		// Arrange
+		$service = $this->createMock( Variables_Service::class );
+		$service->method( 'find_type' )->willReturn( Manage_Variable_Ability::TYPE_COLOR );
+		$service->expects( $this->once() )
+			->method( 'process_batch' )
+			->with( $this->anything(), true, true )
+			->willReturn( [
+				'success' => true,
+				'results' => [
+					[
+						'index' => 0,
+						'status' => 'ok',
+						'action' => 'update',
+						'id' => 'e-gv-existing',
+						'label' => 'brand',
+					],
+					[
+						'index' => 1,
+						'status' => 'ok',
+						'action' => 'delete',
+						'id' => 'e-gv-old',
+					],
+				],
+				'watermark' => 5,
+			] );
+
+		// Act
+		$result = $this->make_ability( $service )->execute( [
+			'operations' => [
+				[
+					'action' => 'update',
+					'id' => 'e-gv-existing',
+					'label' => 'brand',
+					'value' => '#fff',
+				],
+				[
+					'action' => 'delete',
+					'id' => 'e-gv-old',
+				],
+			],
+			'dry_run' => true,
+		] );
+
+		// Assert
+		$this->assertSame( 'ok', $result['status'] );
+		$this->assertTrue( $result['dry_run'] );
+		$this->assertArrayNotHasKey( 'id_is_provisional', $result['results'][0] );
+		$this->assertArrayNotHasKey( 'id_is_provisional', $result['results'][1] );
+		$this->assertArrayNotHasKey( 'note', $result );
+	}
+
+	public function test_get_description_for_llm__instructs_referencing_variables_by_label() {
+		// Act
+		$description = $this->make_ability()->get_description_for_llm();
+
+		// Assert
+		$this->assertStringContainsString( 'var(--label)', $description );
+		$this->assertStringContainsString( 'dry-run', $description );
+	}
+
+	public function test_output_schema__documents_dry_run_note_and_id_is_provisional() {
+		// Arrange
+		$ability = $this->make_ability();
+		$get_definition = new \ReflectionMethod( $ability, 'get_definition' );
+		$get_definition->setAccessible( true );
+
+		// Act
+		$output_schema = $get_definition->invoke( $ability )->output_schema;
+		$item_schema = $output_schema['properties']['results']['items'] ?? [];
+		$item_properties = $item_schema['properties'] ?? [];
+
+		// Assert
+		$this->assertSame( 'boolean', $output_schema['properties']['dry_run']['type'] ?? null );
+		$this->assertSame( 'string', $output_schema['properties']['note']['type'] ?? null );
+		$this->assertNotContains( 'dry_run', $output_schema['required'] );
+		$this->assertNotContains( 'note', $output_schema['required'] );
+		$this->assertSame( [ 'index', 'action', 'status' ], $item_schema['required'] ?? null );
+		$this->assertSame( 'integer', $item_properties['index']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['action']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['status']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['id']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['label']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['type']['type'] ?? null );
+		$this->assertSame( 'boolean', $item_properties['id_is_provisional']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['code']['type'] ?? null );
+		$this->assertSame( 'string', $item_properties['message']['type'] ?? null );
 	}
 
 	public function test_create__passes_planned_id_to_service() {

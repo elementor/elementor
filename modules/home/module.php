@@ -40,7 +40,7 @@ class Module extends BaseApp {
 
 		$this->enqueue_fonts();
 
-		$min_suffix = Utils::is_script_debug() ? '' : '.min';
+		$min_suffix = Utils::get_js_min_suffix();
 
 		wp_enqueue_script(
 			'e-home-screen',

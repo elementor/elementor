@@ -2,6 +2,22 @@ import { register } from '@elementor/frontend-handlers';
 import { Alpine } from '@elementor/alpinejs';
 import { getItems, getToggle, getItemsId, resolveItemsId, getFirstFocusable } from './utils';
 
+const scrollLockOwners = new Set();
+
+const isPinned = ( element ) => {
+	for ( let current = element; current && current !== document.documentElement; current = current.parentElement ) {
+		const { position } = getComputedStyle( current );
+
+		if ( 'fixed' === position || 'sticky' === position ) {
+			return true;
+		}
+	}
+
+	return false;
+};
+
+const isEditMode = () => Boolean( window.elementorFrontend?.isEditMode?.() );
+
 register( {
 	elementType: 'e-menu',
 	id: 'e-menu-handler',
@@ -17,6 +33,41 @@ register( {
 				if ( items && ! items.id ) {
 					items.id = getItemsId( menuId );
 				}
+
+				this.$watch( 'open', () => this.syncOverlayScroll() );
+			},
+
+			isScrollableOverlay() {
+				const toggle = getToggle( this.$el );
+
+				return 'overlay' === this.$el.dataset.eCollapsedPosition &&
+					!! toggle && 'none' !== getComputedStyle( toggle ).display;
+			},
+
+			syncOverlayScroll() {
+				const root = document.documentElement;
+
+				if ( ! this.open || ! this.isScrollableOverlay() || ! isPinned( this.$el ) ) {
+					this.$el.style.removeProperty( '--e-menu-items-top' );
+
+					if ( scrollLockOwners.delete( this.$el ) && 0 === scrollLockOwners.size ) {
+						root.style.removeProperty( 'overflow' );
+					}
+
+					return;
+				}
+
+				this.$el.style.setProperty( '--e-menu-items-top', `${ Math.max( 0, this.$el.getBoundingClientRect().bottom ) }px` );
+
+				if ( ! isEditMode() ) {
+					scrollLockOwners.add( this.$el );
+					root.style.setProperty( 'overflow', 'hidden' );
+				}
+			},
+
+			destroy() {
+				this.open = false;
+				this.syncOverlayScroll();
 			},
 
 			close( { restoreFocus = false } = {} ) {
@@ -34,6 +85,11 @@ register( {
 			root: {
 				':data-e-open'() {
 					return this.open ? 'true' : undefined;
+				},
+				'@resize.window'() {
+					if ( this.open ) {
+						this.syncOverlayScroll();
+					}
 				},
 				'@keydown.escape.window'() {
 					this.close( { restoreFocus: true } );

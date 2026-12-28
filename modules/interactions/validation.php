@@ -25,8 +25,17 @@ class Validation {
 
 	private array $stored_code_effect_items;
 
+	private int $stripped_count = 0;
+
 	public function __construct( array $stored_code_effect_items = [] ) {
 		$this->stored_code_effect_items = $stored_code_effect_items;
+	}
+
+	/**
+	 * Sent to the `editor-interactions` package as `code_effects_stripped` after a save (ED-26707).
+	 */
+	public function get_stripped_count(): int {
+		return $this->stripped_count;
 	}
 
 	public function sanitize( $document ) {
@@ -164,13 +173,15 @@ class Validation {
 		}
 
 		if ( Code_Effect_Authoring::is_active() ) {
-			return $item;
+			return Code_Effect_Code_Refs::has_unknown_ref( $item ) ? null : $item;
 		}
 
 		$incoming_code_effect = $animation_value[ Code_Effect_Prop_Type::ANIMATION_KEY ] ?? [];
 		$stored_item = $this->find_stored_code_effect_item( $item, $incoming_code_effect );
 
 		if ( null === $stored_item ) {
+			++$this->stripped_count;
+
 			return null;
 		}
 
@@ -313,37 +324,26 @@ class Validation {
 			return false;
 		}
 
-		$config_value = $data['config']['value'];
+		$config_value = $data['config']['value'] ?? null;
 
-		if ( isset( $config_value['replay'] ) && ! $this->is_valid_boolean_prop( $config_value, 'replay' ) ) {
-			return false;
-		}
+		return ! is_array( $config_value ) || empty( $this->find_invalid_config_fields( $config_value ) );
+	}
 
-		if ( isset( $config_value['easing'] ) && ! $this->is_valid_string_prop( $config_value, 'easing' ) ) {
-			return false;
-		}
+	/**
+	 * @return string[] Names of the config fields that are present but have an invalid value.
+	 */
+	public function find_invalid_config_fields( array $config_value ): array {
+		$checks = [
+			'replay' => fn() => $this->is_valid_boolean_prop( $config_value, 'replay' ),
+			'easing' => fn() => $this->is_valid_string_prop( $config_value, 'easing' ),
+			'relativeTo' => fn() => $this->is_valid_string_prop( $config_value, 'relativeTo' ),
+			'repeat' => fn() => $this->is_valid_string_prop( $config_value, 'repeat', self::VALID_REPEAT_MODES ),
+			'times' => fn() => $this->is_valid_number_prop_in_range( $config_value, 'times', 1 ),
+			'start' => fn() => $this->is_valid_size_prop_in_range( $config_value, 'start', 0, 100 ),
+			'end' => fn() => $this->is_valid_size_prop_in_range( $config_value, 'end', 0, 100 ),
+		];
 
-		if ( isset( $config_value['relativeTo'] ) && ! $this->is_valid_string_prop( $config_value, 'relativeTo' ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['repeat'] ) && ! $this->is_valid_string_prop( $config_value, 'repeat', self::VALID_REPEAT_MODES ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['times'] ) && ! $this->is_valid_number_prop_in_range( $config_value, 'times', 1 ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['start'] ) && ! $this->is_valid_size_prop_in_range( $config_value, 'start', 0, 100 ) ) {
-			return false;
-		}
-
-		if ( isset( $config_value['end'] ) && ! $this->is_valid_size_prop_in_range( $config_value, 'end', 0, 100 ) ) {
-			return false;
-		}
-
-		return true;
+		return array_keys( array_filter( $checks, fn( $check, $field ) => isset( $config_value[ $field ] ) && ! $check(), ARRAY_FILTER_USE_BOTH ) );
 	}
 
 	private function is_valid_animation_prop( $data ) {

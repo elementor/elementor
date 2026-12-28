@@ -5,18 +5,20 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { getSiteContentType, isSiteContentCreateLocked } from '../../../content-types';
 import { useContentPanelCoordinator } from '../../../contexts/content-panel-coordinator';
-import { usePostListContext } from '../../../contexts/post-list-context';
+import { type SiteContentCreateSource, usePostListContext } from '../../../contexts/post-list-context';
 import {
 	SiteContentSectionToolbarProvider,
 	useSiteContentSectionToolbar,
 } from '../../../contexts/site-content-section-toolbar';
 import { usePostListPagination } from '../../../hooks/use-post-list-pagination';
 import { useSectionPosts } from '../../../hooks/use-section-posts';
+import { useTrackSiteContentList } from '../../../hooks/use-track-site-content-list';
 import {
 	hasActiveSiteContentStatusFilters,
 	isSiteContentTrashFilterActive,
 	serializeSiteContentStatusFilters,
 } from '../../../site-content-status-filter';
+import { trackSiteContent } from '../../../utils/tracking';
 import { contentPanelStaleListSx, contentPanelVisuallyHiddenSx } from '../content-panel-chrome';
 import ContentPanelSectionToolbar from '../content-panel-section-toolbar';
 import { PostTypeSiteContentEmptyState } from '../post-type-site-content-empty-state';
@@ -59,24 +61,36 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	} = useSectionPosts( { type, debouncedSearch, statusFilters, siteContentSort } );
 	const statusFiltersKey = serializeSiteContentStatusFilters( statusFilters );
 
+	useTrackSiteContentList( {
+		contentType: type,
+		debouncedSearch,
+		isStale: isStale || postsPending,
+		siteContentSort,
+		statusFilters,
+		total,
+	} );
+
 	useEffect( () => {
 		if ( isTrashFilter ) {
 			resetEditMode();
 		}
 	}, [ isTrashFilter, resetEditMode ] );
 
-	const startCreate = useCallback( () => {
-		if ( isSiteContentCreateLocked( type ) ) {
-			sectionAddRef.current?.togglePromotion();
-			return;
-		}
+	const startCreate = useCallback(
+		( source: SiteContentCreateSource = 'header_menu' ) => {
+			if ( isSiteContentCreateLocked( type ) ) {
+				sectionAddRef.current?.togglePromotion();
+				return;
+			}
 
-		if ( isSiteContentTrashFilterActive( statusFilters ) ) {
-			clearStatusFilters();
-		}
+			if ( isSiteContentTrashFilterActive( statusFilters ) ) {
+				clearStatusFilters();
+			}
 
-		setEditMode( { mode: 'create', details: {} } );
-	}, [ clearStatusFilters, setEditMode, statusFilters, type ] );
+			setEditMode( { mode: 'create', details: { source } } );
+		},
+		[ clearStatusFilters, setEditMode, statusFilters, type ]
+	);
 
 	useEffect( () => {
 		registerSection( type, {
@@ -101,7 +115,13 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 		[ posts, pagination.visibleCount ]
 	);
 
+	const handleLoadMore = () => {
+		trackSiteContent( 'listExpanded', { content_type: type, action: 'load_more' } );
+		pagination.handleLoadMore();
+	};
+
 	const handleShowLess = () => {
+		trackSiteContent( 'listExpanded', { content_type: type, action: 'show_less' } );
 		focusAfterShowLessRef.current = true;
 		pagination.handleShowLess();
 
@@ -186,7 +206,7 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 	);
 
 	const listBody = showEmptyState ? (
-		<PostTypeSiteContentEmptyState onCreate={ startCreate } />
+		<PostTypeSiteContentEmptyState onCreate={ () => startCreate( 'empty_state' ) } />
 	) : (
 		<>
 			<Box aria-hidden component="li" ref={ listTopRef } sx={ { listStyle: 'none' } } />
@@ -199,7 +219,7 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 				canShowLess={ pagination.canShowLess }
 				isLoadingMore={ isFetchingNextPage }
 				loadMoreButtonRef={ loadMoreButtonRef }
-				onLoadMore={ pagination.handleLoadMore }
+				onLoadMore={ handleLoadMore }
 				onShowLess={ handleShowLess }
 			/>
 		</>
@@ -207,14 +227,18 @@ function PostsCollapsibleListContent( { isOpenByDefault = false, layout = 'accor
 
 	const isCreating = 'create' === editMode.mode;
 	const flatSectionAddAction = isTrashFilter ? undefined : (
-		<SectionAddButton ref={ sectionAddRef } disabled={ isCreating } onCreate={ startCreate } />
+		<SectionAddButton
+			ref={ sectionAddRef }
+			disabled={ isCreating }
+			onCreate={ () => startCreate( 'section_add' ) }
+		/>
 	);
 	const accordionSectionAddAction = isTrashFilter ? undefined : (
 		<SectionAddButton
 			ref={ sectionAddRef }
 			disabled={ isCreating }
 			onBeforeCreate={ () => setIsOpen( true ) }
-			onCreate={ startCreate }
+			onCreate={ () => startCreate( 'section_add' ) }
 		/>
 	);
 

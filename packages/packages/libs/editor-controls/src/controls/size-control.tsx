@@ -8,6 +8,7 @@ import { useBoundProp } from '../bound-prop-context';
 import { SizeInput } from '../components/size-control/size-input';
 import { TextFieldPopover } from '../components/text-field-popover';
 import { createControl } from '../create-control';
+import { usePickedUnit } from '../hooks/use-picked-unit';
 import { useSizeExtendedOptions } from '../hooks/use-size-extended-options';
 import { useSyncExternalState } from '../hooks/use-sync-external-state';
 import {
@@ -108,7 +109,10 @@ export const SizeControl = createControl(
 			propType,
 		} = useBoundProp( sizePropTypeUtil );
 
-		const actualDefaultUnit = defaultUnit ?? externalPlaceholder?.unit ?? defaultSelectedUnit[ variant ];
+		const { pickedUnit, setPickedUnit } = usePickedUnit( externalPlaceholder );
+		const hasInheritedValue = Boolean( externalPlaceholder );
+		const actualDefaultUnit =
+			pickedUnit ?? externalPlaceholder?.unit ?? defaultUnit ?? defaultSelectedUnit[ variant ];
 		const activeBreakpoint = useActiveBreakpoint();
 		const actualExtendedOptions = useSizeExtendedOptions( extendedOptions || [], disableCustom ?? false );
 		const actualUnits = resolveUnits( propType, enablePropTypeUnits, variant, units, actualExtendedOptions );
@@ -116,8 +120,8 @@ export const SizeControl = createControl(
 		const popupState = usePopupState( { variant: 'popover' } );
 
 		const memorizedExternalState = useMemo(
-			() => ( sizeValue ? createStateFromSizeProp( sizeValue, actualDefaultUnit ) : null ),
-			[ sizeValue, actualDefaultUnit ]
+			() => ( sizeValue || hasInheritedValue ? createStateFromSizeProp( sizeValue, actualDefaultUnit ) : null ),
+			[ sizeValue, hasInheritedValue, actualDefaultUnit ]
 		);
 
 		const [ state, setState ] = useSyncExternalState( {
@@ -140,6 +144,9 @@ export const SizeControl = createControl(
 				popupState.open( anchorRef?.current );
 			}
 
+			const isUnitWithoutSize = ! isUnitExtendedOption( newUnit ) && Number.isNaN( state.numeric );
+
+			setPickedUnit( isUnitWithoutSize ? newUnit : null );
 			setState( ( prev ) => ( { ...prev, unit: newUnit } ) );
 		};
 
@@ -151,6 +158,10 @@ export const SizeControl = createControl(
 				setState( ( prev ) => ( { ...prev, unit: controlUnit } ) );
 
 				return;
+			}
+
+			if ( isInputValid ) {
+				setPickedUnit( null );
 			}
 
 			setState(

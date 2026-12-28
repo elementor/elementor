@@ -1,6 +1,10 @@
+import { type AngieSessionInfo, setAngieSessionInfo } from './session-info';
+
 const SESSION_TOKEN_PATH = 'elementor/v1/angie/session-token';
 
-type PostSessionToken = ( path: string, data: { app_id: string } ) => Promise< { token: string } >;
+type SessionTokenResponse = AngieSessionInfo & { token: string };
+
+type PostSessionToken = ( path: string, data: { app_id: string } ) => Promise< SessionTokenResponse >;
 
 // TODO (Editor team): decide the UX for each failure. The WP route returns
 // `{ code, message, data: { status, reason } }`; read it from `error.response.data`.
@@ -13,7 +17,9 @@ type PostSessionToken = ( path: string, data: { app_id: string } ) => Promise< {
 // - 502 / 503: the exchange or upstream is down or not configured. Ask to try again later.
 // A rejection reaches the Angie iframe, which shows its own neutral "Angie isn't available right now" notice.
 export const fetchAngieSessionToken = async ( appId: string, post: PostSessionToken ): Promise< string > => {
-	const { token } = await post( SESSION_TOKEN_PATH, { app_id: appId } );
+	const { token, user, credits } = await post( SESSION_TOKEN_PATH, { app_id: appId } );
+
+	setAngieSessionInfo( { user, credits } );
 
 	return token;
 };
