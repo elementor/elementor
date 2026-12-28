@@ -37,7 +37,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 			{ description: 'Configure element guide', uri: CONFIGURE_ELEMENT_GUIDE_URI },
 			{ description: 'Dynamic tags catalog', uri: DYNAMIC_TAGS_URI },
 		],
-		handler: async ( { elementId, propertiesToChange, elementType, style } ) => {
+		handler: async ( { elementId, propertiesToChange, elementType, style, breakpoint } ) => {
 			const widgetData = getWidgetsCache()?.[ elementType ];
 			if ( ! widgetData ) {
 				throw new Error(
@@ -91,7 +91,7 @@ export const initConfigureElementTool = ( reg: MCPRegistryEntry ) => {
 					throw new Error( errorMessage );
 				}
 			}
-			await applyStyleFromCss( { elementId, elementType, style } );
+			await applyStyleFromCss( { elementId, elementType, style, breakpoint } );
 			const warnings = [
 				skippedProps.length
 					? `Skipped unsupported props (not in the "${ elementType }" schema; other changes were applied): ${ skippedProps.join(
@@ -140,8 +140,9 @@ async function applyStyleFromCss( opts: {
 	elementId: string;
 	elementType: string;
 	style: Record< string, string | null >;
+	breakpoint?: string;
 } ) {
-	const { elementId, elementType, style } = opts;
+	const { elementId, elementType, style, breakpoint } = opts;
 	if ( ! style || Object.keys( style ).length === 0 ) {
 		return;
 	}
@@ -160,6 +161,7 @@ async function applyStyleFromCss( opts: {
 			propertyName: '_styles',
 			propertyValue: styleValue,
 			customCssWriteMode: 'merge-with-stored',
+			breakpoint,
 		} );
 
 		dispatchMcpStylesAppliedEvent( { styleValue } );
