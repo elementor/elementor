@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useEffect } from 'react';
 import {
+	injectIntoMyWidgetsTabActions,
 	type MyWidgetsSectionProps,
 	type MyWidgetsSectionStatus,
 	useMyWidgetsSections,
@@ -9,7 +10,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { MyWidgetsTab } from '../my-widgets-tab';
 
-jest.mock( '@elementor/editor-elements-panel', () => ( { useMyWidgetsSections: jest.fn() } ) );
+jest.mock( '@elementor/editor-elements-panel', () => ( {
+	...jest.requireActual( '@elementor/editor-elements-panel' ),
+	useMyWidgetsSections: jest.fn(),
+} ) );
 
 const SavedWidgets = () => <p>Saved widgets list</p>;
 
@@ -135,4 +139,22 @@ describe( 'MyWidgetsTab', () => {
 		expect( screen.getByRole( 'searchbox' ) ).toHaveAccessibleName( 'Search Widget:' );
 		expect( screen.getByRole( 'searchbox' ) ).not.toHaveAttribute( 'id', 'elementor-panel-elements-search-input' );
 	} );
+
+	it.each< MyWidgetsSectionStatus >( [ 'listed', 'empty', 'promotion' ] )(
+		'should show an injected action once when the section status is %s',
+		( status ) => {
+			// Arrange.
+			injectIntoMyWidgetsTabActions( {
+				id: 'test',
+				component: () => <button>Injected action</button>,
+			} );
+			mockSection( createReportingSection( status ) );
+
+			// Act.
+			render( <MyWidgetsTab /> );
+
+			// Assert.
+			expect( screen.getByRole( 'button', { name: 'Injected action' } ) ).toBeInTheDocument();
+		}
+	);
 } );

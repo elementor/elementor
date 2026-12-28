@@ -16,6 +16,10 @@ class Module extends BaseModule {
 	const MODULE_NAME = 'widgets-library';
 	const EXPERIMENT_NAME = 'e_widgets_library';
 
+	const PACKAGES = [
+		'editor-widgets-library',
+	];
+
 	public function get_name() {
 		return self::MODULE_NAME;
 	}
@@ -45,5 +49,7 @@ class Module extends BaseModule {
 		$version_picker = new Version_Picker( ELEMENTOR_VERSION, Utils::has_pro() ? ELEMENTOR_PRO_VERSION : null );
 
 		( new Widgets_Library_REST_API( new Catalog(), $version_picker ) )->register_hooks();
+
+		add_filter( 'elementor/editor/v2/packages', fn ( array $packages ) => array_merge( $packages, self::PACKAGES ) );
 	}
 }

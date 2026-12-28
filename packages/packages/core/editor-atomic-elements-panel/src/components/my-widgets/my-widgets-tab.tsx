@@ -1,6 +1,10 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { type MyWidgetsSectionStatus, useMyWidgetsSections } from '@elementor/editor-elements-panel';
+import {
+	type MyWidgetsSectionStatus,
+	MyWidgetsTabActionsSlot,
+	useMyWidgetsSections,
+} from '@elementor/editor-elements-panel';
 import { Box } from '@elementor/ui';
 
 import { trackSearch } from '../../utils/tracking';
@@ -24,7 +28,12 @@ export function MyWidgetsTab() {
 	}, [ query, totalResults ] );
 
 	if ( ! sections.length ) {
-		return <MyWidgetsEmptyState />;
+		return (
+			<>
+				<MyWidgetsEmptyState />
+				<MyWidgetsTabActionsSlot />
+			</>
+		);
 	}
 
 	const isEmpty = sections.every( ( { id } ) => statuses[ id ] === 'empty' );
@@ -42,6 +51,7 @@ export function MyWidgetsTab() {
 					resultsCount={ totalResults }
 				/>
 			) }
+			<MyWidgetsTabActionsSlot />
 			<Box sx={ { px: 2, pt: 1, display: isEmpty ? 'none' : 'block' } }>
 				{ sections.map( ( { id, title, component: SectionComponent } ) => (
 					<MyWidgetsSectionGroup key={ id } id={ id } title={ title }>

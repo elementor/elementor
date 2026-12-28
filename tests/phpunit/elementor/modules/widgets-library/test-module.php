@@ -41,6 +41,14 @@ class Test_Module extends Elementor_Test_Base {
 		$this->assertInstanceOf( Module::class, $module );
 	}
 
+	public function test_editor_packages__include_the_library_ui() {
+		// Act.
+		$packages = apply_filters( 'elementor/editor/v2/packages', [] );
+
+		// Assert.
+		$this->assertContains( 'editor-widgets-library', $packages );
+	}
+
 	public function test_is_active__when_composite_widgets_are_available() {
 		// Assert.
 		$this->assertTrue( Module::is_active() );

@@ -1,0 +1,205 @@
+import * as React from 'react';
+import { renderWithQuery } from 'test-utils';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+
+import { createLibraryWidget } from '../../__tests__/create-library-widget';
+import { mockLibraryRequest } from '../../__tests__/mock-library-request';
+import { LibraryContent } from '../library-content';
+
+const pricing = createLibraryWidget( {
+	images: [ 'https://example.com/pricing/cover.webp', 'https://example.com/pricing/second.webp' ],
+} );
+const accordion = createLibraryWidget( {
+	id: 'accordion',
+	title: 'Accordion',
+	description: 'Collapsible items',
+	keywords: [ 'faq' ],
+	added_at: '2026-12-01',
+} );
+const unsupported = createLibraryWidget( {
+	id: 'future',
+	title: 'Future widget',
+	is_supported: false,
+	required_version: '4.8.0',
+} );
+
+const getCardTitles = () => screen.getAllByRole( 'button', { name: /./ } ).map( ( { textContent } ) => textContent );
+
+const search = ( value: string ) =>
+	fireEvent.change( screen.getByRole( 'textbox', { name: 'Search widgets' } ), {
+		target: { value },
+	} );
+
+describe( 'LibraryContent', () => {
+	it( 'should show a loading screen until the widgets arrive', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ pricing ] );
+
+		// Act.
+		renderWithQuery( <LibraryContent /> );
+
+		// Assert.
+		expect( screen.getByRole( 'status', { name: 'Loading widgets' } ) ).toBeInTheDocument();
+		expect( await screen.findByRole( 'button', { name: 'Pricing card' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'status', { name: 'Loading widgets' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should request the library route', async () => {
+		// Arrange.
+		const { get, resolveWith } = mockLibraryRequest();
+		resolveWith( [ pricing ] );
+
+		// Act.
+		renderWithQuery( <LibraryContent /> );
+		await screen.findByRole( 'button', { name: 'Pricing card' } );
+
+		// Assert.
+		expect( get ).toHaveBeenCalledTimes( 1 );
+		expect( get ).toHaveBeenCalledWith( 'elementor/v1/widgets-library' );
+	} );
+
+	it( 'should show the empty screen without a search when the library has no widgets', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [] );
+
+		// Act.
+		renderWithQuery( <LibraryContent /> );
+
+		// Assert.
+		expect( await screen.findByText( 'No widgets yet' ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'should show the error screen and load the widgets on retry', async () => {
+		// Arrange.
+		const { get, reject, resolveWith } = mockLibraryRequest();
+		reject();
+		resolveWith( [ pricing ] );
+		renderWithQuery( <LibraryContent /> );
+		const retryButton = await screen.findByRole( 'button', { name: 'Try again' } );
+		expect( screen.getByRole( 'alert' ) ).toBeInTheDocument();
+		expect( get ).toHaveBeenCalledTimes( 1 );
+
+		// Act.
+		fireEvent.click( retryButton );
+
+		// Assert.
+		expect( await screen.findByRole( 'button', { name: 'Pricing card' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'alert' ) ).not.toBeInTheDocument();
+		expect( get ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'should filter the cards, and restore them when the search is cleared', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ pricing, accordion ] );
+		renderWithQuery( <LibraryContent /> );
+		await screen.findByRole( 'button', { name: 'Pricing card' } );
+
+		// Act.
+		search( 'faq' );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Accordion' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Pricing card' } ) ).not.toBeInTheDocument();
+
+		// Act.
+		search( 'nothing like this' );
+
+		// Assert.
+		expect( screen.getByText( 'Sorry, nothing matched' ) ).toBeInTheDocument();
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Clear & try again' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Accordion' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Pricing card' } ) ).toBeInTheDocument();
+	} );
+
+	it( 'should list the newest first, and by name when selected', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ accordion, pricing ] );
+		renderWithQuery( <LibraryContent /> );
+		await screen.findByRole( 'button', { name: 'Pricing card' } );
+		expect( getCardTitles() ).toEqual( [
+			expect.stringContaining( 'Pricing card' ),
+			expect.stringContaining( 'Accordion' ),
+		] );
+
+		// Act.
+		fireEvent.mouseDown( screen.getByRole( 'combobox', { name: 'Sort by' } ) );
+		fireEvent.click( screen.getByRole( 'option', { name: 'Name' } ) );
+
+		// Assert.
+		await waitFor( () => expect( screen.queryByRole( 'listbox' ) ).not.toBeInTheDocument() );
+		expect( getCardTitles() ).toEqual( [
+			expect.stringContaining( 'Accordion' ),
+			expect.stringContaining( 'Pricing card' ),
+		] );
+	} );
+
+	it( 'should open the widget page and return to the same search and card', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ pricing, accordion ] );
+		renderWithQuery( <LibraryContent /> );
+		await screen.findByRole( 'button', { name: 'Pricing card' } );
+		search( 'pricing' );
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Pricing card' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'heading', { name: 'Pricing card' } ) ).toBeInTheDocument();
+		expect( screen.getByText( 'A plan with a price' ) ).toBeInTheDocument();
+		expect( screen.getAllByRole( 'img' ).map( ( image ) => image.getAttribute( 'alt' ) ) ).toEqual( [
+			'Pricing card, image 1 of 2',
+			'Pricing card, image 2 of 2',
+		] );
+		expect( screen.getByRole( 'button', { name: 'Back' } ) ).toHaveFocus();
+		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+
+		// Act.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Back' } ) );
+
+		// Assert.
+		expect( screen.getByRole( 'textbox', { name: 'Search widgets' } ) ).toHaveValue( 'pricing' );
+		expect( screen.getByRole( 'button', { name: 'Pricing card' } ) ).toHaveFocus();
+	} );
+
+	it( 'should keep the focus in the search when a visited card is filtered back in', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ pricing, accordion ] );
+		renderWithQuery( <LibraryContent /> );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Pricing card' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Back' } ) );
+		act( () => screen.getByRole( 'textbox', { name: 'Search widgets' } ).focus() );
+
+		// Act.
+		search( 'faq' );
+		search( '' );
+
+		// Assert.
+		expect( screen.getByRole( 'button', { name: 'Pricing card' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'textbox', { name: 'Search widgets' } ) ).toHaveFocus();
+	} );
+
+	it( 'should label an unsupported widget in its card and page', async () => {
+		// Arrange.
+		mockLibraryRequest().resolveWith( [ unsupported, accordion ] );
+		renderWithQuery( <LibraryContent /> );
+
+		// Act.
+		const card = await screen.findByRole( 'button', { name: 'Future widget' } );
+
+		// Assert.
+		expect( screen.getByText( 'Requires Elementor 4.8' ) ).toBeInTheDocument();
+		expect( card ).toHaveAccessibleDescription( expect.stringContaining( 'Requires Elementor 4.8' ) );
+
+		// Act.
+		fireEvent.click( card );
+
+		// Assert.
+		expect( screen.getByRole( 'heading', { name: 'Future widget' } ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Requires Elementor 4.8' ) ).toBeInTheDocument();
+	} );
+} );
