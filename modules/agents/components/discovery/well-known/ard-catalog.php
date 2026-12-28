@@ -60,14 +60,6 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		'Which agent-facing APIs does this site advertise via Poppy?',
 	];
 
-	/**
-	 * Short TTL while the Poppy issuer guard is mid-probe, so a Poppy-less
-	 * catalog is not retained for the default 15-minute well-known window.
-	 */
-	const POPPY_ISSUER_IN_PROGRESS_CACHE_TTL_SECONDS = 15;
-
-	private const POPPY_ISSUER_GUARD_IN_PROGRESS = 'in_progress';
-
 	private ?Module $module;
 
 	public function __construct( ?Module $module = null ) {
@@ -97,8 +89,8 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 			return parent::get_cache_ttl();
 		}
 
-		if ( $this->is_poppy_issuer_guard_in_progress() ) {
-			return self::POPPY_ISSUER_IN_PROGRESS_CACHE_TTL_SECONDS;
+		if ( ( new Poppy_Issuer_Guard() )->is_probe_in_progress() ) {
+			return Poppy_Issuer_Guard::LOCK_TTL;
 		}
 
 		return Poppy_Json::CACHE_TTL_SECONDS;
@@ -473,14 +465,6 @@ class Ard_Catalog extends Abstract_Well_Known_Endpoint {
 		$endpoint = $router->get_all_endpoints()[ Poppy_Json::SLUG ] ?? null;
 
 		return $endpoint instanceof Poppy_Json ? $endpoint : null;
-	}
-
-	private function is_poppy_issuer_guard_in_progress(): bool {
-		$cached = get_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
-
-		return is_array( $cached )
-			&& isset( $cached['result'] )
-			&& self::POPPY_ISSUER_GUARD_IN_PROGRESS === $cached['result'];
 	}
 
 	private function build_representative_queries( string $entry_id, string $entry_type ): array {

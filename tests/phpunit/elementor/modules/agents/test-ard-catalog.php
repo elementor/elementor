@@ -67,6 +67,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		delete_option( Module::OPTION_EXISTING_FILE_DECISION );
 		delete_option( Organization_Identity::YOAST_TITLES_OPTION );
 		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		delete_transient( Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY );
 
 		if ( isset( $this->ard_catalog ) ) {
 			$this->ard_catalog->flush_cache();
@@ -834,6 +835,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		// Arrange
 		$this->enable_poppy_for_https_root();
 		add_filter( 'elementor/agents/link_headers/emit_mcp_card', '__return_true' );
+		add_filter( 'elementor/agents/oauth_authorization_server/is_applicable', '__return_true' );
 
 		// Act
 		$entries = $this->index_entries_by_identifier( $this->invoke_generate_content()['entries'] );
@@ -842,6 +844,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		$this->assertArrayNotHasKey( $this->poppy_identifier(), $entries );
 
 		remove_all_filters( 'elementor/agents/link_headers/emit_mcp_card' );
+		remove_all_filters( 'elementor/agents/oauth_authorization_server/is_applicable' );
 	}
 
 	public function test_generate_content__host_display_name_matches_seo_organization_name() {
@@ -921,19 +924,16 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 		// Arrange
 		$this->enable_poppy_for_https_root();
 		set_transient(
-			Poppy_Issuer_Guard::TRANSIENT_KEY,
-			[
-				'result' => 'in_progress',
-				'domain' => 'example.org',
-			],
-			MINUTE_IN_SECONDS
+			Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY,
+			[ 'domain' => 'example.org' ],
+			Poppy_Issuer_Guard::LOCK_TTL
 		);
 
 		// Act
 		$ttl = $this->invoke_get_cache_ttl();
 
 		// Assert
-		$this->assertSame( Ard_Catalog::POPPY_ISSUER_IN_PROGRESS_CACHE_TTL_SECONDS, $ttl );
+		$this->assertSame( Poppy_Issuer_Guard::LOCK_TTL, $ttl );
 	}
 
 	private function enable_poppy_for_https_root(): void {
@@ -957,6 +957,7 @@ class Test_Ard_Catalog extends Elementor_Test_Base {
 			];
 		}, 10, 3 );
 		delete_transient( Poppy_Issuer_Guard::TRANSIENT_KEY );
+		delete_transient( Poppy_Issuer_Guard::LOCK_TRANSIENT_KEY );
 	}
 
 	private function poppy_identifier(): string {
