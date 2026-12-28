@@ -62,6 +62,16 @@ async function openExistingPageEditor( page: Page, editor: EditorPage, postId: n
 	await editor.waitForPanelToLoad();
 }
 
+async function openNewPageReliably( wpAdmin: WpAdminPage ): Promise< EditorPage > {
+	let editorPage!: EditorPage;
+
+	await expect( async () => {
+		editorPage = await wpAdmin.openNewPage();
+	} ).toPass( { timeout: timeouts.heavyAction } );
+
+	return editorPage;
+}
+
 async function assertCanvasWidgetBackground( editor: EditorPage, widgetId: string, expectedRgb: string ): Promise< void > {
 	const widget = await editor.getWidget( widgetId );
 	await expect.poll( () => getComputedBackground( widget ), { timeout: timeouts.heavyAction } ).toBe( expectedRgb );
@@ -156,7 +166,7 @@ test.describe.serial( 'Global Classes - Cross Page Order @v4-tests', () => {
 
 	test( 'Both pages share one identical class order, and deleting the winning class on one page gracefully updates the other page on the frontend', async ( { apiRequests, request } ) => {
 		await test.step( 'Page A: add a widget with class-a then class-b (class-b wins on top)', async () => {
-			editor = await wpAdmin.openNewPage();
+			editor = await openNewPageReliably( wpAdmin );
 			pageAId = Number( await editor.getPageId() );
 			widgetAId = await addDivBlockWithStyleTab( editor );
 
@@ -168,7 +178,7 @@ test.describe.serial( 'Global Classes - Cross Page Order @v4-tests', () => {
 		} );
 
 		await test.step( 'Page B: apply the existing class-b, then create class-c (class-c wins on top)', async () => {
-			editor = await wpAdmin.openNewPage();
+			editor = await openNewPageReliably( wpAdmin );
 			pageBId = Number( await editor.getPageId() );
 			widgetBId = await addDivBlockWithStyleTab( editor );
 
