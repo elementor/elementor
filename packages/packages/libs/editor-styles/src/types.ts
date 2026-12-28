@@ -37,6 +37,10 @@ export type ClassState =
 	| {
 			name: 'root-hovered';
 			value: 'e--root-hovered';
+	  }
+	| {
+			name: 'empty';
+			value: 'e--empty';
 	  };
 
 export type StyleDefinitionAdditionalPseudoState = 'focus-visible';

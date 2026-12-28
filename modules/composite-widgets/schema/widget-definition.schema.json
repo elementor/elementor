@@ -40,6 +40,10 @@
 			"type": "array",
 			"items": { "$ref": "#/definitions/initialState" }
 		},
+		"empty_states": {
+			"type": "array",
+			"items": { "$ref": "#/definitions/emptyState" }
+		},
 		"events": {
 			"type": "array",
 			"items": { "$ref": "#/definitions/event" }
@@ -207,6 +211,16 @@
 					"pattern": "^e--[a-z-]+$"
 				},
 				"setting": { "$ref": "#/definitions/partName" }
+			}
+		},
+		"emptyState": {
+			"type": "object",
+			"description": "A part that gets the e--empty class state while its text prop renders empty, so its styles can hide it or close the gap it leaves. The server adds it, so it is part of the first paint.",
+			"required": [ "part", "prop" ],
+			"additionalProperties": false,
+			"properties": {
+				"part": { "$ref": "#/definitions/partName" },
+				"prop": { "$ref": "#/definitions/nonEmptyString" }
 			}
 		},
 		"settingTarget": {
