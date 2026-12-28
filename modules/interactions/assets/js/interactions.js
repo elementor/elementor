@@ -15,18 +15,22 @@ import * as motionEngine from './motion-engine.js';
 
 /**
  * Puts back what the element had inline before the animation. An effect that ends at the element's resting place leaves
- * `transform: none`, which would win over its hover and state transforms.
+ * `transform: none` or `opacity: 1`, which would win over the element's own, hover and state styles.
  *
- * @param {HTMLElement}                               element
- * @param {{ transition: string, transform: string }} inlineStyles
+ * @param {HTMLElement}                                                element
+ * @param {{ transition: string, transform: string, opacity: string }} inlineStyles
  */
-function restoreInlineStyles( element, { transition, transform } ) {
+function restoreInlineStyles( element, { transition, transform, opacity } ) {
 	element.style.transition = transition;
 
-	// Motion writes the final transform a frame after it reports the end.
+	// Motion writes the final values a frame after it reports the end.
 	requestAnimationFrame( () => requestAnimationFrame( () => {
 		if ( 'none' === element.style.transform ) {
 			element.style.transform = transform;
+		}
+
+		if ( '1' === element.style.opacity ) {
+			element.style.opacity = opacity;
 		}
 	} ) );
 }
@@ -84,8 +88,8 @@ function applyAnimation( element, animConfig ) {
 	};
 
 	// WHY - Transition can be set on elements but once it sets it destroys all animations, so we basically put it aside.
-	const { transition, transform } = element.style;
-	const inlineStyles = { transition, transform };
+	const { transition, transform, opacity } = element.style;
+	const inlineStyles = { transition, transform, opacity };
 
 	element.style.transition = 'none';
 	if ( 'scrollOut' === animConfig.trigger ) {
