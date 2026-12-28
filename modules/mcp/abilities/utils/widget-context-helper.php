@@ -356,7 +356,7 @@ class Widget_Context_Helper {
 		return true === $prop_type->get_meta_item( 'pro' );
 	}
 
-	private static function is_prop_key_configurable( string $key, Prop_Type $prop_type ): bool {
+	public static function is_prop_key_configurable( string $key, Prop_Type $prop_type ): bool {
 		if ( Prop_Sensitivity::is_sensitive( $prop_type ) ) {
 			return false;
 		}

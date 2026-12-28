@@ -1,6 +1,6 @@
 import { getContainer, getSelectedElements, getWidgetsCache, type V1Element } from '@elementor/editor-elements';
 import { type MCPRegistryEntry } from '@elementor/editor-mcp';
-import { Schema } from '@elementor/editor-props';
+import { type PropsSchema, Schema } from '@elementor/editor-props';
 import {
 	__privateListenTo as listenTo,
 	commandEndEvent,
@@ -178,7 +178,7 @@ function getElementProperties(
 
 	const filtered: Record< string, unknown > = {};
 
-	for ( const [ key, value ] of Object.entries( settings ) ) {
+	for ( const [ key, value ] of Object.entries( withSchemaDefaults( settings, propsSchema ) ) ) {
 		if ( value === undefined || value === null || value === '' ) {
 			continue;
 		}
@@ -196,6 +196,16 @@ function getElementProperties(
 	}
 
 	return Object.keys( filtered ).length > 0 ? filtered : null;
+}
+
+function withSchemaDefaults( settings: Record< string, unknown >, propsSchema: PropsSchema = {} ) {
+	const defaults = Object.fromEntries(
+		Object.entries( propsSchema )
+			.filter( ( [ key ] ) => ! Schema.nonConfigurablePropKeys.includes( key ) )
+			.map( ( [ key, propType ] ) => [ key, settings[ key ] ?? propType.default ] )
+	);
+
+	return { ...settings, ...defaults };
 }
 
 function getElementDisplayName( container: SelectionContainer ): string {

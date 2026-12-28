@@ -391,7 +391,10 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$child = $root['elements'][0];
 		$this->assertSame( 'widget1', $child['id'] );
 		$this->assertSame(
-			[ 'title' => 'Hello' ],
+			[
+				'tag' => 'h2',
+				'title' => 'Hello',
+			],
 			$child['settings']
 		);
 		$this->assertSame( [ 'css' => '' ], $child['styles'] );
@@ -436,10 +439,7 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 
 		// Assert
 		$node = $result['elements'][0];
-		$this->assertSame(
-			[ 'classes' => [ 'g-abc' ] ],
-			$node['settings']
-		);
+		$this->assertSame( [ 'g-abc' ], $node['settings']['classes'] );
 		$this->assertSame( [ 'css' => '' ], $node['styles'] );
 	}
 
@@ -914,7 +914,7 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$this->assertStringNotContainsString( 'secret-key', wp_json_encode( $node ) );
 	}
 
-	public function test_execute__returns_empty_settings_when_only_sensitive_props_are_set() {
+	public function test_execute__returns_only_defaults_when_only_sensitive_props_are_set() {
 		// Arrange
 		$this->act_as_admin();
 		$post_id = $this->factory()->post->create();
@@ -930,7 +930,72 @@ class Test_Get_Structure_Ability extends Elementor_Test_Base {
 		$node = $this->read_node_with_content( $post_id, 'heading1' );
 
 		// Assert
-		$this->assertEquals( (object) [], $node['settings'] );
+		$this->assertSame(
+			[
+				'tag' => 'h2',
+				'title' => 'This is a title',
+			],
+			$node['settings']
+		);
+	}
+
+	public function test_execute__returns_schema_defaults_for_unset_settings() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+
+		$this->mock_document_with_elements( $post_id, [
+			$this->make_atomic_widget( 'heading1', 'e-heading', [
+				'tag' => String_Prop_Type::generate( 'h1' ),
+			] ),
+		] );
+
+		// Act
+		$node = $this->read_node_with_content( $post_id, 'heading1' );
+
+		// Assert
+		$this->assertSame(
+			[
+				'tag' => 'h1',
+				'title' => 'This is a title',
+			],
+			$node['settings']
+		);
+	}
+
+	public function test_serialize_settings__omits_generated_css_id_default() {
+		// Arrange
+		$props_schema = [
+			'_cssid' => String_Prop_Type::make()->default( 'e-form-input-1' )->meta( 'llm_configurable', true ),
+			'type' => String_Prop_Type::make()->default( 'text' ),
+		];
+
+		$method = new \ReflectionMethod( Get_Structure_Ability::class, 'serialize_settings_for_llm' );
+		$method->setAccessible( true );
+
+		// Act
+		$settings = $method->invoke( $this->ability, $props_schema, [] );
+
+		// Assert
+		$this->assertSame( [ 'type' => 'text' ], $settings );
+	}
+
+	public function test_execute__keeps_cleared_text_empty() {
+		// Arrange
+		$this->act_as_admin();
+		$post_id = $this->factory()->post->create();
+
+		$this->mock_document_with_elements( $post_id, [
+			$this->make_atomic_widget( 'heading1', 'e-heading', [
+				'title' => [ '$$type' => 'escaped-html', 'value' => '' ],
+			] ),
+		] );
+
+		// Act
+		$node = $this->read_node_with_content( $post_id, 'heading1' );
+
+		// Assert
+		$this->assertSame( '', $node['settings']['title'] );
 	}
 
 	public function test_execute__returns_link_in_writable_shape_and_keeps_rendered_tag() {
